@@ -1,6 +1,6 @@
 ---
 slug: pose-validate-jobs-progress-docs-and-regressions
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 8
 components: pose-mcp
 task_type: feature
+surface: minimal
+delivers: capability:pose-validate-jobs-progress-docs-and-regressions
 ---
 
 # Spec: Progresso ao vivo, documentação e regressões do `validate --jobs`
@@ -40,21 +42,52 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-validate-jobs-progress-docs-and-regressions.json
+- modified: docs-site/docs/cli.md
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/cli/validate_concurrent_test.go
+- created: pose-mcp/internal/cli/validate_jobs_progress_test.go
+- created: pose-mcp/internal/cli/validate_progress.go
+
+### Delivery targets
+
+- capability:pose-validate-jobs-progress-docs-and-regressions module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
-- [ ] Revisão e fechamento em lote
+- [x] Implementar e testar localmente
+- [ ] Revisão independente e fechamento
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
 
----
+Testes Go localizados e comparação de comportamento em repositório Git.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestValidationConcurrentOutputLimits
+- R2 [satisfied] test:TestValidateCancelStopsRunningChecks
+- R3 [satisfied] test:TestValidateJobsFlagRefusesBadValues
+- R4 [satisfied] test:TestValidateCancelStopsRunningChecks test:TestValidationConcurrentOutputLimits test:TestValidateKeepsMatrixOrderAndOutcomes
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+
+Progresso dos checks concorrentes no terminal, explicação das métricas, documentação de --jobs e regressões de cancelamento e limites.
+
+### Residual risks
+
+O status é emitido no início, a cada cinco segundos e no fim. Fora do terminal a saída mantém o contrato anterior.
+
+### Execution log
+
+Implementação e testes locais, sem fechamento.
+- Rodada local 07. Progresso dos checks concorrentes no terminal, explicação das métricas, documentação de --jobs e regressões de cancelamento e limites.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

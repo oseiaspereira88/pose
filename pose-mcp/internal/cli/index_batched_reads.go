@@ -44,7 +44,7 @@ func batchedGitOutputFor(files posemodel.Files, root string) batchedGitOutput {
 		if files == nil {
 			return gitOutputBounded(root, limit, args...)
 		}
-		return gitOutputBoundedInContext(files, posemodel.WithSpeculativeRead(context.Background()), root, limit, args...)
+		return gitOutputBoundedInContext(files, posemodel.WithSpeculativeFallback(context.Background(), batchedReadMaxBytes), root, limit, args...)
 	}
 }
 
@@ -77,7 +77,15 @@ func batchedCommitPatches(stream batchedGitStream, shas []string) map[string][]b
 		if wasted >= batchedReadWasteAllowance {
 			break
 		}
-		readBatchedPatches(stream, chunk, patches, &wasted)
+		window := map[string][]byte{}
+		walkPatchBatches(stream, chunk, window, &wasted, nil, func(batch []string) {
+			for _, sha := range batch {
+				if patch, ok := window[sha]; ok {
+					patches[sha] = patch
+					delete(window, sha)
+				}
+			}
+		})
 	}
 	return patches
 }
@@ -99,6 +107,34 @@ const batchedReadWasteAllowance = 512 << 20
 // missing commit alone (spec pose-index-streamed-budget-follows-history;
 // batch review F4, F5).
 func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[string][]byte, wasted *int64) {
+	walkPatchBatches(stream, chunk, patches, wasted, nil, nil)
+}
+
+// Consume a complete child (or its individual fallback) before admitting
+// its sibling. Retained bytes then belong to one window, not the whole
+// recursive tree. Recheck liveness after a failed individual read.
+func walkPatchBatches(stream batchedGitStream, chunk []string, patches map[string][]byte, wasted *int64, live func(string) bool, consume func([]string)) {
+	if live != nil {
+		active := chunk[:0]
+		for _, sha := range chunk {
+			if live(sha) {
+				active = append(active, sha)
+			}
+		}
+		chunk = active
+	}
+	if len(chunk) == 0 {
+		return
+	}
+	finish := func() {
+		if consume != nil {
+			consume(chunk)
+		}
+	}
+	divide := func(n int) {
+		walkPatchBatches(stream, chunk[:n], patches, wasted, live, consume)
+		walkPatchBatches(stream, chunk[n:], patches, wasted, live, consume)
+	}
 	// Admission, not hindsight: a read may stream at most what the
 	// allowance still covers, counting the bytes already held and not yet
 	// consumed, so the bytes refused or discarded never pass the allowance
@@ -108,16 +144,23 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 	for _, patch := range patches {
 		held += int64(len(patch))
 	}
-	limit := batchedReadWasteAllowance - *wasted - held
+	// Collecting callers may still hold data from a previous child.
+	// They share one chunk ceiling, independently of speculative waste.
+	limit := min(batchedReadWasteAllowance-*wasted, int64(batchedReadMaxBytes)) - held
 	if limit <= 0 {
+		finish()
 		return
-	}
-	if limit > batchedReadMaxBytes {
-		limit = batchedReadMaxBytes
 	}
 	args := append(patchShowArgs("--format=%x00POSE-COMMIT %H%x00"), chunk...)
 	var buf bytes.Buffer
 	err := stream(int(limit), &buf, append(args, "--")...)
+	// Splitting a shared-budget refusal into smaller successes would
+	// spend the fallback reserve on framing and an unusable prefix.
+	if errors.Is(err, posemodel.ErrSpeculativeBudget) {
+		*wasted += int64(buf.Len())
+		finish()
+		return
+	}
 	var split map[string][]byte
 	if err == nil {
 		split, err = splitBatchedPatches(buf.Bytes(), chunk)
@@ -141,8 +184,7 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 		if kept, keptBytes := countBatchedPrefix(buf.Bytes(), chunk); kept > 0 {
 			buf = bytes.Buffer{}
 			*wasted += streamed - keptBytes
-			readBatchedPatches(stream, chunk[:kept], patches, wasted)
-			readBatchedPatches(stream, chunk[kept:], patches, wasted)
+			divide(kept)
 			return
 		}
 	}
@@ -151,14 +193,16 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 		*wasted += streamed
 		if len(chunk) > 1 && (errors.Is(err, posemodel.ErrStreamReadLimit) || errors.Is(err, errBatchedSplit)) {
 			half := len(chunk) / 2
-			readBatchedPatches(stream, chunk[:half], patches, wasted)
-			readBatchedPatches(stream, chunk[half:], patches, wasted)
+			divide(half)
+			return
 		}
+		finish()
 		return
 	}
 	for sha, patch := range split {
 		patches[sha] = patch
 	}
+	finish()
 }
 
 // countBatchedPrefix counts, in the output of a read stopped at its limit,
@@ -222,7 +266,8 @@ func splitBatchedPatches(raw []byte, chunk []string) (map[string][]byte, error) 
 		if !bytes.HasPrefix(body, []byte("\n\n")) {
 			return nil, fmt.Errorf("batched show: commit %s lacks the separator", sha)
 		}
-		out[sha] = append([]byte(nil), body[2:]...)
+		out[sha] = make([]byte, len(body)-2)
+		copy(out[sha], body[2:])
 	}
 	return out, nil
 }

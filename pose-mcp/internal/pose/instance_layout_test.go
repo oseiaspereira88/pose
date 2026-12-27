@@ -26,6 +26,7 @@ func TestInstancePathsFollowTheDeclaredLayout(t *testing.T) {
 	os.MkdirAll(filepath.Join(v2, ".pose"), 0o755)
 	os.WriteFile(filepath.Join(v2, ".pose", "project.json"), []byte(`{"layout_version":2}`), 0o644)
 	for v1path, want := range map[string]string{
+		"results/report.json":            ".pose/delivery/results/report.json",
 		"review-attestations/rva-x.json": ".pose/evidence/review-attestations/rva-x.json",
 		"specs":                          ".pose/project/specs",
 		"indexes/validation-matrix.json": ".pose/governance/validation-matrix.json",
@@ -283,6 +284,14 @@ func TestDeliveryResultsAreNeverInTheCache(t *testing.T) {
 		}
 		write(filepath.Join(root, ".pose", "project.json"), project)
 		ForgetInstanceLayoutVersion(root)
+		write(InstancePath(root, "policy/delivery.json"), `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-03","results_path":".pose/results/report.json"}`)
+		want := ".pose/results/report.json"
+		if layout == 2 {
+			want = ".pose/delivery/results/report.json"
+		}
+		if got, err := LoadDeliveryPolicy(root); err != nil || got.ResultsPath != want {
+			t.Fatalf("layout %d results: %s, %v", layout, got.ResultsPath, err)
+		}
 		write(InstancePath(root, "policy/delivery.json"), `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-03","results_path":".pose/cache/results.json"}`)
 		if _, err := LoadDeliveryPolicy(root); err == nil || !strings.Contains(err.Error(), "instance cache") {
 			t.Fatalf("layout %d: a results path in the cache was accepted: %v", layout, err)

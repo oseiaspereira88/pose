@@ -13,6 +13,10 @@ import (
 // restricted a whole spec's execution. None of them is inactivity: work may
 // continue on what a request does not restrict.
 type GovernanceWaitReport struct {
+	ObservedAt    string             `json:"observed_at"`
+	Conditions    []ConditionTiming  `json:"conditions"`
+	Restrictions  []RestrictionUnion `json:"restriction_unions"`
+	Work          WorkVolume         `json:"work"`
 	SchemaVersion int                `json:"schema_version"`
 	Requests      int                `json:"requests"`
 	Resolved      int                `json:"resolved"`
@@ -37,7 +41,7 @@ type WaitDistribution struct {
 // GovernanceWaits reads action request journals. Open requests are measured
 // up to now and labelled open.
 func (s Store) GovernanceWaits(now time.Time) (GovernanceWaitReport, error) {
-	report := GovernanceWaitReport{SchemaVersion: 1, ByCause: map[string]float64{},
+	report := GovernanceWaitReport{SchemaVersion: 2, ByCause: map[string]float64{},
 		Limitations: []string{
 			"age, attributed waiting and known blocking are different measures; none is inactivity",
 			"only action requests are timed; waits recorded nowhere stay unknown",
@@ -46,65 +50,8 @@ func (s Store) GovernanceWaits(now time.Time) (GovernanceWaitReport, error) {
 	if err != nil {
 		return report, err
 	}
+	report.Work = s.workVolume()
 	return governanceWaitsFrom(report, views, now), nil
-}
-
-func governanceWaitsFrom(report GovernanceWaitReport, views []ActionRequestView, now time.Time) GovernanceWaitReport {
-	var ages []float64
-	blocking := map[string][][2]time.Time{}
-	for _, view := range views {
-		report.Requests++
-		opened, err := time.Parse(time.RFC3339, view.Request.RequestedAt)
-		if err != nil {
-			report.Unknown++
-			continue
-		}
-		end := now
-		closed := false
-		for _, event := range view.Events[1:] {
-			// Only a fulfilment the view counts closes the wait: one that does
-			// not verify is no answer (review round 4, R4-F03). One it counted
-			// still ended it after the request moved on (review round 6,
-			// R6-F03).
-			if event.Type == ActionEventFulfilled && (view.FulfilledSeq == 0 || event.Seq != view.FulfilledSeq) {
-				continue
-			}
-			if event.Type == ActionEventAnswered || event.Type == ActionEventCancelled || event.Type == ActionEventWaived || event.Type == ActionEventSuperseded || event.Type == ActionEventFulfilled {
-				if at, err := time.Parse(time.RFC3339, event.At); err == nil {
-					end, closed = at, true
-				} else {
-					report.Unknown++
-				}
-				break
-			}
-		}
-		if closed {
-			report.Resolved++
-		} else {
-			report.Open++
-		}
-		if end.Before(opened) {
-			report.Unknown++
-			continue
-		}
-		duration := end.Sub(opened).Seconds()
-		ages = append(ages, duration)
-		cause := "actor"
-		if view.Request.Kind == ActionExternalOperation {
-			cause = "external"
-		}
-		report.ByCause[cause] += duration
-		for _, effect := range view.Request.Effects {
-			if effect.Phase == PhaseExecution && effect.Mode == EffectBlock && len(effect.Scope) == 0 {
-				blocking[view.Request.Origin] = append(blocking[view.Request.Origin], [2]time.Time{opened, end})
-			}
-		}
-	}
-	report.AgeSeconds = distribution(ages)
-	for _, intervals := range blocking {
-		report.KnownBlockingSeconds += unionSeconds(intervals)
-	}
-	return report
 }
 
 func distribution(values []float64) WaitDistribution {

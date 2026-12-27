@@ -15,6 +15,10 @@ import (
 )
 
 type followup struct {
+	Dimensions *posemodel.ResidualDimensions `json:"dimensions,omitempty"`
+	Route      *posemodel.FollowupRoute      `json:"route,omitempty"`
+	posemodel.ResidualIdentity
+	Ordinal        int    `json:"ordinal,omitempty"`
 	Spec           string `json:"spec"`
 	SpecStatus     string `json:"spec_status"`
 	RawDisposition string `json:"raw_disposition"`
@@ -47,8 +51,6 @@ type nearDuplicateCandidate struct {
 var followupBullet = regexp.MustCompile(`^\s*-\s+(.*\S)\s*$`)
 var followupDisposition = regexp.MustCompile(`^\[\s*([a-z-]+)(?:\s*:\s*([^\]]+))?\s*\]\s*(.*)$`)
 var followupHTMLComment = regexp.MustCompile(`(?s)<!--.*?-->`)
-var followupMetaGroup = regexp.MustCompile(`\(([^()]*\bowner:[^()]*)\)\s*$`)
-var followupReviewDate = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
 var followupMetaField = regexp.MustCompile(`\b(?:owner|crit|review):\S`)
 
 // followupMetaMisplaced reports whether a follow-up carries ownership fields
@@ -57,7 +59,7 @@ var followupMetaField = regexp.MustCompile(`\b(?:owner|crit|review):\S`)
 // so such fields are ignored and the item reads as unowned, with no crit and no
 // review date, and never becomes overdue (spec pose-one-follow-up-format).
 func followupMetaMisplaced(text string) bool {
-	return !followupMetaGroup.MatchString(text) && followupMetaField.MatchString(text)
+	return !posemodel.FollowupMetaGroupRE.MatchString(text) && followupMetaField.MatchString(text)
 }
 
 var followupCriticality = map[string]bool{"low": true, "medium": true, "high": true}
@@ -71,6 +73,20 @@ func parseFollowupMeta(text string) (stripped, owner, crit, review, by, metaErr 
 
 func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 	locale := cliLocaleValue()
+	for _, arg := range args {
+		if arg != "--triage" {
+			continue
+		}
+		if len(args) != 3 || args[0] != "--triage" || args[2] != "--json" {
+			return usageError(stderr, "Usage: pose followups --triage <result.json> --json")
+		}
+		preview, err := cliGovernedStore(root).PreviewResidualTriage(args[1])
+		if err != nil {
+			render(stdout, stderr).Failure("pose followups --triage: " + err.Error())
+			return 1
+		}
+		return writeJSON(stdout, preview)
+	}
 	all, jsonOut, scopeSet, threshold := false, false, false, 60
 	overdueOnly, failOverdue, ownerFilter := false, false, ""
 	candidatesOnly := false
@@ -133,14 +149,22 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 	today := followupToday()
 	openEntries := make([]followup, 0, len(allEntries))
 	overdueEntries := make([]followup, 0)
+	links := []followup{}
+	routes := []followup{}
 	unowned := 0
 	for _, entry := range allEntries {
+		if entry.Route != nil && !entry.Route.Candidate && entry.Dimensions != nil && entry.Dimensions.Requirement != "" {
+			links = append(links, entry)
+		}
+		if entry.Route != nil && entry.Route.Candidate {
+			routes = append(routes, entry)
+		}
 		if followupUnresolved(entry) {
 			openEntries = append(openEntries, entry)
 			if entry.Owner == "unowned" {
 				unowned++
 			}
-			if entry.Review != "" && entry.Review < today {
+			if posemodel.ReviewOverdue(entry.Review, today) {
 				overdueEntries = append(overdueEntries, entry)
 			}
 		}
@@ -168,7 +192,7 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 			specs[entry.Spec] = true
 		}
 		payload := map[string]any{
-			"total": len(allEntries), "open": len(openEntries), "specs": len(specs),
+			"routed_commitments": links, "routing_candidates": routes, "metadata_version": 2, "review_as_of_utc": today, "total": len(allEntries), "open": len(openEntries), "specs": len(specs),
 			"overdue": len(overdueEntries), "unowned": unowned,
 			"similarity_threshold": threshold, "items": selected,
 			"near_duplicate_candidates": candidates,
@@ -220,11 +244,26 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		if entry.Review != "" {
 			meta += " review:" + entry.Review
-			if entry.Review < today && (entry.RawDisposition == "" || entry.RawDisposition == "open") {
+			if posemodel.ReviewOverdue(entry.Review, today) && (entry.RawDisposition == "" || entry.RawDisposition == "open") {
 				meta += " OVERDUE"
 			}
 		}
 		fmt.Fprintf(stdout, "- %s %s (%s)\n    %s\n", entry.Spec, tag, meta, entry.Text)
+		if entry.Dimensions != nil && entry.Dimensions.Source != "" {
+			fmt.Fprintln(stdout, "    "+entry.Dimensions.Description())
+		}
+		if entry.Route != nil {
+			fmt.Fprintln(stdout, "    "+entry.Route.Reason)
+		}
+		if entry.TrackedID != "" {
+			fmt.Fprintln(stdout, "    "+entry.TrackedID)
+		}
+		if entry.FormerID != "" {
+			fmt.Fprintln(stdout, "    from "+entry.FormerID)
+		}
+		if entry.IdentityLimit != "" {
+			fmt.Fprintln(stdout, "    "+entry.IdentityLimit)
+		}
 		if entry.MetaErr != "" {
 			render(stdout, stderr).Field("followups.meta_error."+entry.Spec, entry.MetaErr)
 		}
@@ -272,7 +311,7 @@ func collectFollowupsRead(root string) ([]followup, posemodel.SourceCoverage) {
 	read := posemodel.ReadSpecFollowups(root)
 	for _, item := range read.Items {
 		entries = append(entries, followup{
-			Spec: item.Spec, SpecStatus: item.SpecStatus,
+			Dimensions: &item.Dimensions, Route: item.Route, ResidualIdentity: item.ResidualIdentity, Ordinal: item.Ordinal, Spec: item.Spec, SpecStatus: item.SpecStatus,
 			RawDisposition: item.RawDisposition, Target: item.Target, Text: item.Text,
 			Owner: item.Owner, Criticality: item.Criticality, Review: item.Review, By: item.By, MetaErr: item.MetaErr, DispositionErr: item.DispositionErr,
 		})
@@ -286,7 +325,7 @@ func collectFollowupsRead(root string) ([]followup, posemodel.SourceCoverage) {
 // Test override: POSE_FOLLOWUP_TODAY (dogfood determinism, never documented
 // as a user surface).
 func followupToday() string {
-	if v := os.Getenv("POSE_FOLLOWUP_TODAY"); followupReviewDate.MatchString(v) {
+	if v := os.Getenv("POSE_FOLLOWUP_TODAY"); posemodel.ValidReviewDate(v) {
 		return v
 	}
 	return time.Now().UTC().Format("2006-01-02")

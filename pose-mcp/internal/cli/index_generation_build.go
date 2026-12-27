@@ -50,7 +50,7 @@ func indexBuildFailure(err error) (string, string) {
 	return "index-generation-read-view-unknown", "index generation could not be built safely: " + err.Error() + "; nothing was written"
 }
 
-func generateIndexGeneration(files posepkg.Files, root string, gate *gateOutput, out *cliout.Renderer, fail func(code, message string) int) int {
+func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, gate *gateOutput, out *cliout.Renderer, fail func(code, message string) int) int {
 	resolver, project, err := posepkg.EnvironmentArtifactResolverIn(files, root, "")
 	if err != nil {
 		return fail("invalid-project-configuration", "invalid-project-configuration: "+err.Error())
@@ -64,7 +64,7 @@ func generateIndexGeneration(files posepkg.Files, root string, gate *gateOutput,
 
 	status := 1
 	guardErr := store.WithGovernanceWriteGuardForProjects("index.generate", preflight.Projects, func(guarded posepkg.Store) error {
-		built, buildErr := captureIndexGeneration(guarded)
+		built, buildErr := op.captureIndexGeneration(guarded)
 		if buildErr != nil {
 			code, message := indexBuildFailure(buildErr)
 			status = fail(code, message)
@@ -79,7 +79,7 @@ func generateIndexGeneration(files posepkg.Files, root string, gate *gateOutput,
 
 		// Publish only after the captured read view has passed its final audit.
 		// Keep using the guarded source Files; captured Files are read-only.
-		receipt, publishErr := guarded.PublishIndexGeneration(built.Encoded, built.Inputs)
+		receipt, publishErr := guarded.PublishIndexGenerationChecked(built.Encoded, built.Inputs, op.verifySources)
 		if publishErr != nil {
 			switch {
 			case receipt.Committed:
@@ -132,10 +132,11 @@ func captureIndexMaterialPreflight(store posepkg.Store) (indexMaterialPreflight,
 	return preflight, nil
 }
 
-func captureIndexGeneration(store posepkg.Store) (indexGenerationBuild, error) {
+func (op *patchRead) captureIndexGeneration(store posepkg.Store) (indexGenerationBuild, error) {
 	var built indexGenerationBuild
 	err := store.WithGovernanceReadViewForIndexBuild("index.generate", func(captured posepkg.Store) (bool, error) {
-		attempt, err := buildIndexGenerationIn(captured)
+		op.verifySources = nil
+		attempt, err := op.buildIndexGenerationIn(captured)
 		if err != nil {
 			return false, err
 		}
@@ -151,7 +152,7 @@ func captureIndexGeneration(store posepkg.Store) (indexGenerationBuild, error) {
 // buildIndexGenerationIn is a pure in-memory projection over the captured
 // Store. It performs no publication and binds the exact federated projections
 // it used to build the output files.
-func buildIndexGenerationIn(store posepkg.Store) (indexGenerationBuild, error) {
+func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (indexGenerationBuild, error) {
 	files, root := store.FS, store.Root
 	modules, manifests, dockers, charts, readmes, scanErr := scanModulesBoundedIn(files, root)
 	if scanErr != nil {
@@ -226,7 +227,7 @@ func buildIndexGenerationIn(store posepkg.Store) (indexGenerationBuild, error) {
 	for _, roadmap := range material.Roadmaps {
 		roadmapMap[roadmap.Slug] = map[string]any{"status": roadmap.Status, "created_at": roadmap.CreatedAt, "depends_on": roadmap.DependsOn, "consumes": roadmap.Consumes, "milestones": roadmap.Milestones, "federated_acceptance": material.RoadmapAcceptances[roadmap.Slug], "path": relativePath(root, roadmap.Path)}
 	}
-	deliveryGraph, err := buildCurrentDeliveryGraphIn(files, root)
+	deliveryGraph, err := op.buildCurrentDeliveryGraphIn(files, root)
 	if err != nil {
 		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "delivery-integrity", Message: fmt.Sprintf("delivery integrity: %v", err)}
 	}

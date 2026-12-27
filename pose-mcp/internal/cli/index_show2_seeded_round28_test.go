@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -20,6 +21,7 @@ import (
 // reported as unverified.
 func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	root, _ := installFreshInstance(t)
+	localPatchAttributes(t, root)
 	withCommitIdentity(t, root)
 	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
 		t.Fatalf("new-spec: %d %s", code, out)
@@ -112,10 +114,35 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 		if id != stable || digest != seededDigest {
 			t.Fatalf("N1206: pose %v re-identified the seeded show/2 set: %s %s (%d %.1500s)", cmd, id, digest, code, out)
 		}
-		if !strings.Contains(out, "show/2") {
+		if !strings.Contains(out, "show/2") || (!strings.Contains(out, "renders differently") && !strings.Contains(out, "renderiza diferente")) {
 			t.Fatalf("N1206: pose %v did not report the show/2 drift: %d %.1500s", cmd, code, out)
 		}
 	}
+	// Both commands must expose the cause and subject without parsing prose.
+	assertWarnings := func(want string) {
+		t.Helper()
+		for _, cmd := range []string{"index", "check"} {
+			var stdout, stderr bytes.Buffer
+			inDir(t, root, func() { Main([]string{cmd, "--no-reuse", "--json"}, &stdout, &stderr) })
+			data := stdout.Bytes()
+			var record struct {
+				Findings []struct{ Severity, Code, Path, Message string }
+			}
+			if err := json.Unmarshal(data, &record); err != nil {
+				t.Fatal(err)
+			}
+			found := 0
+			for _, f := range record.Findings {
+				if f.Code == want && f.Path == "spec:alpha" && f.Severity == "warning" && strings.Contains(f.Message, "show/2") {
+					found++
+				}
+			}
+			if found != 1 {
+				t.Errorf("%s: expected one typed %s warning, got %.600s", cmd, want, data)
+			}
+		}
+	}
+	assertWarnings("patch-rendering-drift")
 	// A failed stream: the commit's blob goes, the show/2 re-rendering
 	// cannot finish, and the recorded identity still stands.
 	blob, err := gitOutputBounded(root, 4096, "rev-parse", "HEAD~1:src/alpha.txt")
@@ -126,10 +153,47 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, ".git", "objects", id[:2], id[2:])); err != nil {
 		t.Skipf("the blob is not loose: %v", err)
 	}
-	for _, cmd := range [][]string{{"index", "--no-reuse"}, {"check", "--no-reuse"}} {
+	for _, cmd := range [][]string{{"index", "--no-reuse"}, {"index", "--no-reuse", "--quiet"}, {"check", "--no-reuse", "--quiet"}, {"check", "--no-reuse"}} {
 		code, out := runPose(t, root, cmd...)
+		if !strings.Contains(out, "show/2") || (!strings.Contains(out, "unverified") && !strings.Contains(out, "sem verificação")) {
+			t.Fatalf("Patch10LegacyCoverage: pose %v did not distinguish a failed stream: %d %.1800s", cmd, code, out)
+		}
 		if id, digest := alpha(); id != stable || digest != seededDigest {
 			t.Fatalf("N1206: pose %v re-identified the seeded show/2 set after a failed stream: %s %s (%d %.1500s)", cmd, id, digest, code, out)
 		}
+	}
+	assertWarnings("patch-rendering-unverified")
+}
+
+// A failed show/3 stream, unlike a legacy warning, must abort after the
+// actual patch read and leave the previously committed generation intact.
+func TestFailedShow3StreamPreservesGeneration(t *testing.T) {
+	root, _ := installFreshInstance(t)
+	localPatchAttributes(t, root)
+	withCommitIdentity(t, root)
+	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
+		t.Fatal(out)
+	}
+	if err := os.WriteFile(filepath.Join(root, "stream.txt"), []byte("unique stream body\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-qm", "stream", "-m", "POSE-Spec: alpha")
+	if code, out := runPose(t, root, "index"); code != 0 {
+		t.Fatal(out)
+	}
+	store := posemodel.Store{Root: root}
+	before := store.ReadIndexGeneration()
+	if before.Status != posemodel.IndexGenerationCurrent {
+		t.Fatal(before.Status)
+	}
+	id := artifactGit(t, root, "rev-parse", "HEAD:stream.txt")
+	if err := os.Remove(filepath.Join(root, ".git", "objects", id[:2], id[2:])); err != nil {
+		t.Fatal(err)
+	}
+	code, out := runPose(t, root, "index", "--no-reuse")
+	after := store.ReadIndexGeneration()
+	if code == 0 || !strings.Contains(out, "show/3 patch stream") || !strings.Contains(out, "alpha") || after.Status != posemodel.IndexGenerationCurrent || after.Descriptor.GenerationID != before.Descriptor.GenerationID {
+		t.Fatalf("code=%d %.1200s", code, out)
 	}
 }

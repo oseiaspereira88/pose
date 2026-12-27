@@ -108,12 +108,13 @@ func resultCoversTarget(result DeliveryValidationResult, target DeliveryTarget) 
 }
 
 type RoadmapCriterion struct {
-	Roadmap string   `json:"roadmap"`
-	ID      string   `json:"id"`
-	Refs    []string `json:"refs"`
-	Raw     string   `json:"raw"`
-	Passed  bool     `json:"passed"`
-	Reasons []string `json:"reasons,omitempty"`
+	ManualAssurance string   `json:"manual_assurance,omitempty"`
+	Roadmap         string   `json:"roadmap"`
+	ID              string   `json:"id"`
+	Refs            []string `json:"refs"`
+	Raw             string   `json:"raw"`
+	Passed          bool     `json:"passed"`
+	Reasons         []string `json:"reasons,omitempty"`
 }
 
 func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
@@ -202,7 +203,8 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 			return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %s is in the instance cache, which holds nothing authoritative", policy.ResultsPath)
 		}
 		if InstanceLayoutVersion(root) >= 2 {
-			if delivery := InstanceRel(root, "results"); clean != delivery && !strings.HasPrefix(clean, filepath.ToSlash(filepath.Dir(filepath.FromSlash(delivery)))+"/") {
+			family := slashpath.Dir(InstanceRel(root, "results"))
+			if !strings.HasPrefix(clean, family+"/") || !withinDeliveryFamily(files, root, clean, family) {
 				return DeliveryPolicy{}, fmt.Errorf("pose: invalid delivery results path: %s is outside the delivery family, where canonical results are kept", policy.ResultsPath)
 			}
 		}
@@ -410,17 +412,36 @@ func deferredDeliveryTargets(specs []Spec) map[string]bool {
 func ParseRoadmapCriteria(roadmap Roadmap) ([]RoadmapCriterion, []string) {
 	criteria := []RoadmapCriterion{}
 	errors := []string{}
-	inSection := false
+	inSection, seen := false, false
+	ids := map[string]bool{}
+	fence := ""
 	for _, raw := range strings.Split(roadmap.Body, "\n") {
 		line := strings.TrimSpace(raw)
-		if line == "## Cut criteria" {
-			inSection = true
+		if fence != "" {
+			if strings.HasPrefix(line, fence) {
+				fence = ""
+			}
 			continue
 		}
-		if inSection && strings.HasPrefix(line, "## ") {
-			break
+		if strings.HasPrefix(line, "~~~") || strings.HasPrefix(line, "```") {
+			fence = line[:3]
+			continue
 		}
-		if !inSection || !strings.HasPrefix(line, "- ") {
+		if strings.HasPrefix(line, "#") {
+			title := strings.ToLower(strings.Join(strings.Fields(strings.Trim(line, "# ")), " "))
+			if line == "## Cut criteria" {
+				if seen {
+					errors = append(errors, "duplicate Cut criteria section")
+				}
+				seen, inSection = true, true
+			} else if strings.Contains(title, "cut criteria") || title == "release criteria" {
+				errors = append(errors, "unrecognized cut heading, use ## Cut criteria: "+line)
+			} else if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "# ") {
+				inSection = false
+			}
+			continue
+		}
+		if !inSection || line == "" || strings.HasPrefix(line, "<!--") && strings.HasSuffix(line, "-->") {
 			continue
 		}
 		m := roadmapCriterionRE.FindStringSubmatch(line)
@@ -428,12 +449,20 @@ func ParseRoadmapCriteria(roadmap Roadmap) ([]RoadmapCriterion, []string) {
 			errors = append(errors, "malformed or executable cut criterion: "+line)
 			continue
 		}
+		if ids[m[1]] {
+			errors = append(errors, "duplicate criterion "+m[1])
+			continue
+		}
+		ids[m[1]] = true
 		refs := criterionRefRE.FindAllString(m[2], -1)
 		if len(refs) == 0 {
 			errors = append(errors, m[1]+": cut criterion requires a registered delivery, check or manual-review ref")
 			continue
 		}
 		criteria = append(criteria, RoadmapCriterion{Roadmap: roadmap.Slug, ID: m[1], Refs: refs, Raw: m[2]})
+	}
+	if seen && len(criteria) == 0 && len(errors) == 0 {
+		errors = append(errors, "empty Cut criteria section, omit it for no criteria")
 	}
 	return criteria, errors
 }
@@ -617,12 +646,22 @@ func BuildDeliverySurface(graph DeliveryIntegrityGraph, specs []Spec, targets []
 					} else if deferredTargets[target.Spec+"\x00"+ref] {
 						criterion.Passed = false
 						criterion.Reasons = append(criterion.Reasons, "deferred delivery ref "+ref)
+					} else {
+						for _, f := range graph.Findings {
+							if f.Spec == target.Spec && f.Path == ref && releaseProofGap(f.Code) {
+								criterion.Passed = false
+								criterion.Reasons = append(criterion.Reasons, ref+" "+f.Code)
+							}
+						}
 					}
+				case strings.HasPrefix(ref, "evidence:"):
+					criterion.Passed = false
+					criterion.Reasons = append(criterion.Reasons, "unsupported standalone evidence evaluator: "+ref)
 				case strings.HasPrefix(ref, "check:"):
 					name := strings.TrimPrefix(ref, "check:")
 					found := false
 					for _, result := range results {
-						if result.Check == name && result.Outcome == "pass" && result.ProvenanceDigest == graph.ProvenanceDigest {
+						if result.Check == name && result.Outcome == "pass" && result.Severity == "required" && result.ProvenanceDigest != "" && result.ProvenanceDigest == graph.ProvenanceDigest {
 							found = true
 						}
 					}
@@ -631,6 +670,7 @@ func BuildDeliverySurface(graph DeliveryIntegrityGraph, specs []Spec, targets []
 						criterion.Reasons = append(criterion.Reasons, "check is missing, failing or stale: "+name)
 					}
 				case strings.HasPrefix(ref, "manual-review:"):
+					criterion.ManualAssurance = "reference-only, approval not established"
 					path := strings.TrimPrefix(ref, "manual-review:")
 					if _, err := validateArtifactPathSyntax(path); err != nil {
 						criterion.Passed = false
@@ -889,6 +929,32 @@ func sortedEvidenceClasses() []string {
 	return classes
 }
 
+// Check every existing prefix in the operation's view, including the
+// parent of a report that validation has yet to create.
+func withinDeliveryFamily(files Files, root, rel, family string) bool {
+	base, err := files.EvalSymlinks(root)
+	if err != nil {
+		return false
+	}
+	boundary := filepath.Join(base, filepath.FromSlash(family))
+	probe := boundary
+	for _, part := range strings.Split(strings.TrimPrefix(rel, family), "/") {
+		probe = filepath.Join(probe, part)
+		if _, err := files.Lstat(probe); err != nil {
+			return errors.Is(err, fs.ErrNotExist)
+		}
+		resolved, err := files.EvalSymlinks(probe)
+		if err != nil {
+			return false
+		}
+		tail, err := filepath.Rel(boundary, resolved)
+		if err != nil || !filepath.IsLocal(tail) {
+			return false
+		}
+	}
+	return true
+}
+
 // resolvesInto reports whether rel, through the links of its nearest existing
 // ancestor, leads into dir; both are project-relative.
 func resolvesInto(root, rel, dir string) bool {
@@ -953,7 +1019,7 @@ func resultsDestinationAuthorized(root, recorded, moved string) bool {
 	v1 := slashpath.Clean(filepath.ToSlash(recorded))
 	v1Instance := slashpath.Dir(layoutDeclarationRel) + "/"
 	if !strings.HasPrefix(v1, v1Instance) {
-		return false
+		return InstanceLayoutVersion(root) == LayoutVersion2 && rootReportName(v1) && moved == rootReportDestination(v1)
 	}
 	inner := strings.TrimPrefix(v1, v1Instance)
 	current := slashpath.Clean(filepath.ToSlash(ResolveInstanceRef(root, v1)))

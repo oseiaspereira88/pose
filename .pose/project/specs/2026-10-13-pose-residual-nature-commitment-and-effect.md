@@ -1,6 +1,6 @@
 ---
 slug: pose-residual-nature-commitment-and-effect
-status: draft
+status: in-progress
 created_at: 2026-10-13
 completed_at:
 depends_on: pose-residual-material-coverage-and-identity, pose-followup-metadata-and-routing-integrity, pose-obligation-contract, pose-followup-reconciliation-candidates
@@ -43,11 +43,8 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-11-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
+- modified: pose-mcp/internal/mcpserver/followup_routing_parity_test.go
 
-- created: .pose/specs/2026-10-13-pose-residual-nature-commitment-and-effect.md
-- created: .pose/starts/pose-residual-nature-commitment-and-effect.json
-- created: .pose/changelogs/unreleased/pose-residual-nature-commitment-and-effect.md
 - modified: pose-mcp/internal/pose/obligation.go
 - modified: pose-mcp/internal/pose/obligation_projection.go
 - modified: pose-mcp/internal/pose/obligation_sources.go
@@ -59,8 +56,19 @@ Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a
 - created: pose-mcp/internal/cli/residual_dimensions_test.go
 - created: pose-mcp/internal/mcpserver/residual_dimensions_test.go
 
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
 - modified: POSE.md
+
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: pose-mcp/internal/pose/techdebt.go
+- modified: pose-mcp/internal/pose/attention.go
+- modified: pose-mcp/internal/cli/followups.go
+- created: .pose/execution/starts/pose-residual-nature-commitment-and-effect.json
+- created: .pose/project/adr/2026-12-27-residual-dimensions.md
+- created: pose-mcp/internal/pose/residual_dimensions.go
 
 ### Delivery targets
 
@@ -69,6 +77,12 @@ Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a
 ### Approach and execution gates
 
 Executar depois de B22/B23. Reusar ADR 2026-10-04-obligations-are-projected-action-requests-are-persisted: read model, fontes autoritativas, dimensões separadas e gates por efeito/escopo. Decidir sintaxe/schema/compatibilidade da extensão e registrá-la em ADR prospectivo apenas onde a decisão estrutural ainda não estiver coberta; o path schema v1 é ponto de inventário atual, não autorização para redefinir sua semântica silenciosamente (versionar/criar novo path se necessário antes de start). Manter taxonomia de fonte/categoria antiga como legacy quando cabível e acrescentar dimensões de projeção com limites explícitos. Classificação não resolve compromisso; B25 adjudica triagem/risco, B26 mede condições e B37 integra release.
+
+## 4. Tasks
+
+- R1–R2 — verificar classificação explícita e controles legados.
+- R3–R5 — validar vínculo, escopo e preservação de efeitos.
+- R6–R9 — integrar projeções e testar paridade de leitura.
 
 ## 5. Decisions
 
@@ -81,7 +95,7 @@ Executar depois de B22/B23. Reusar ADR 2026-10-04-obligations-are-projected-acti
 
 ### Strategy
 
-Usar fixtures sintéticas e snapshot fixo. Os casos abaixo são planejamento de execução, não evidência de satisfação.
+Fixtures sintéticas e snapshots locais. O trace relaciona os requisitos aos testes dirigidos.
 
 | Caso planejado | Resultado esperado |
 |---|---|
@@ -96,31 +110,29 @@ Usar fixtures sintéticas e snapshot fixo. Os casos abaixo são planejamento de 
 
 ### Deterministic checks
 
-Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores alterados, incluindo controles positivos; artifact-check, surface-check, lint/check e segurança pertinentes. Registrar evidência atual na matriz e no trace. Usar race detector se houver writers concorrentes ou estruturas compartilhadas. Lint da escrita não qualifica o target funcional.
+Recorte local em pose-mcp. Executados go test com filtro de domínio, CLI e MCP para dimensões, identidade, roteamento, cobertura, Attention e schema (72 testes distintos), go vet dos três pacotes e go build ./cmd/pose. Lint estrito com dependências de B22 e B23 diferidas. Inventário local dos caminhos conferido contra o diff. Validações globais fora do recorte.
 
 ### Requirement trace
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1, V2 |
-| R2 | V2, V3 |
-| R3 | V4, V6 |
-| R4 | V3, V6 |
-| R5 | V5 |
-| R6 | V1, V4, V7 |
-| R7 | V2, V7, V8 |
-| R8 | V5–V8 |
-| R9 | V1–V8 |
+- R1 [satisfied] test:TestResidualDimensionsNature test:TestResidualDimensionsFailClosed
+- R2 [satisfied] test:TestResidualDimensionsIdentityAndScope
+- R3 [satisfied] test:TestResidualDimensionsRequirementLimits test:TestResidualDimensionsRouteKeepsCommitment
+- R4 [satisfied] test:TestResidualDimensionsIdentityAndScope test:TestCorrelationKeepsEveryDistinctRestriction
+- R5 [satisfied] test:TestResidualDimensionsIdentityAndScope test:TestResidualDimensionsRequirementLimits
+- R6 [satisfied] test:TestResidualDimensionsMCP test:TestResidualDimensionsCLI test:TestAttentionSourceOverdueFindingsAreOwed
+- R7 [satisfied] test:TestObligationSchemaMatchesTheEngineVocabulary test:TestResidualDimensionsFailClosed
+- R8 [satisfied] test:TestResidualDimensionsMCP test:TestResidualDimensionsCLI test:TestFollowupRoutingMCP
+- R9 [satisfied] test:TestResidualDimensionsNature test:TestFollowupRoutingGraph test:TestTheFollowupProducerIsIncompleteWhenASpecCannotBeRead
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec draft escrita no lote 11. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-13-pose-batch-11-authoring.md).
+Implementação local das dimensões opcionais conforme [ADR](../adr/2026-12-27-residual-dimensions.md). A fonte declara a natureza e o fundamento. O vínculo exige trecho de requisito único em andamento. O efeito continua sob autoridade do produtor da obrigação. O relatório de marcadores separa contagens por natureza. A projeção mantém candidatos de encaminhamento separados dos compromissos encaminhados e dos itens abertos.
 
 ### Residual risks
 
-Extensão de metadata e schema exige decisão prospectiva e classificação de compatibilidade. Fonte ilegível não permite inferir compromisso ou satisfação. Categoria de residual não substitui obligations/effects, e sem decisão/autoridade adequada não há aceitação de risco ou retirada de compromisso.
+A declaração não certifica a adequação da evidência. O vínculo exige citação contígua na primeira linha do requisito. Critérios alternativos e referências históricas sem prova permanecem desconhecidos. Nenhum aceite de risco, alteração de disposition, revisão independente, CI ou fechamento neste recorte.
 
 ### Follow-ups
 

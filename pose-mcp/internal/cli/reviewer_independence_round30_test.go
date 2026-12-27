@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"context"
 	"encoding/json"
 	"errors"
 	"os"
@@ -18,7 +19,7 @@ import (
 func TestAWeakerIndependenceIsRefusedBeforeAvailability(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(instPath(root, "policy"), 0o755)
-	_, _, _, code, err := routeDelegateAgent(posemodel.Store{Root: root}, "review", "spec:x", "", delegateFlags{independence: posemodel.ReviewerLevelSession}, time.Now())
+	_, _, _, code, err := routeDelegateAgent(context.Background(), posemodel.Store{Root: root}, "review", "spec:x", "", delegateFlags{independence: posemodel.ReviewerLevelSession}, time.Now())
 	if code != 2 || err == nil || !strings.Contains(err.Error(), "weaker than the project's default") || errors.Is(err, posemodel.ErrNoReviewerAdapter) {
 		t.Fatalf("N706: a weaker override was not refused first: %d %v", code, err)
 	}
@@ -48,5 +49,14 @@ func TestRetiringDelegatedReviewRemovesTheFloor(t *testing.T) {
 	}
 	if _, err := (posemodel.Store{Root: root}).GetReviewPolicy(); err != nil {
 		t.Fatalf("N702: the retired policy does not read: %v", err)
+	}
+}
+
+func TestCanceledRoutingSkipsPolicyAndProbes(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	_, _, _, code, err := routeDelegateAgent(ctx, posemodel.Store{Root: t.TempDir()}, "review", "spec:a", "", delegateFlags{}, time.Now())
+	if code != 130 || !errors.Is(err, context.Canceled) {
+		t.Fatalf("%d %v", code, err)
 	}
 }

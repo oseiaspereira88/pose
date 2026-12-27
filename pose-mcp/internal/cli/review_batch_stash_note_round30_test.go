@@ -14,7 +14,7 @@ func TestTheStashNoteQuotesTheWorktree(t *testing.T) {
 	if out, err := exec.Command("git", "init", "-q", wt).CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
-	if note := batchStashNote(wt); !strings.Contains(note, "git -C "+shellQuote(wt)+" stash") {
+	if note := batchStashNote(wt, ""); !strings.Contains(note, "git -C "+shellQuote(wt)+" stash") {
 		t.Fatalf("N906: the note does not quote the worktree: %s", note)
 	}
 }

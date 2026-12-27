@@ -60,7 +60,7 @@ never becomes overdue. `pose lint-spec` warns when it sees that.
 
 1. Run `pose followups --all` to aggregate backlog and lexical near-duplicate candidates.
 2. Judge semantic equivalence yourself; lexical candidates are hints, not verdicts.
-3. Stop and obtain user confirmation before writing `spawned`, `covered`, or `duplicate`. These transitions create work or silently discard an item if wrong. `open`, `done`, and `wont-do` do not require confirmation.
+3. Check existing user authorization and request any missing confirmation before writing `spawned`, `covered`, or `duplicate`. These transitions create work or silently discard an item if wrong. `open`, `done`, and `wont-do` do not require confirmation.
 4. Ensure every target slug exists and does not point back to the current spec.
 
 ## Recoverable plan (preferred)
@@ -99,11 +99,11 @@ Before reviewing or closing a cross-project task, run `pose context --task <xref
    Order matters. Generate, index, seal, attest, and commit **last**: the commit
    that stores a result moves the head and invalidates that result's provenance
    for a scope still open.
-4. Run a separate review pass in the canonical project: prepare and seal via `pose review bundle <spec-ref> --seal [--expect-context <digest>]`, prepare the collected half via `pose review auto-attest <bundle-id> --reviewer agent:<id>` (no `--apply`), answer each `review_attestation.pending` criterion with `pose review attest <spec-ref> --reviewer <id> --decision approved --evidence <ref> --criterion ID|passed|<evidence>|<conclusion> --apply [--expect-context <digest>]`, and verify with `pose review verify <spec-ref>` (or use `pose review record <spec-ref> ... --apply [--expect-context <digest>]` for legacy policies without review bundles). For cross-project writes, pass the qualified `xref:` as the attest/record scope, the latest context digest and an explicit project binding; a bundle ID alone does not select the authority project.
+4. Run a separate review pass in the canonical project: prepare and seal via `pose review bundle <spec-ref> --seal [--expect-context <digest>]`, prepare the collected half via `pose review auto-attest <bundle-id> --reviewer agent:<id>` (no `--apply`), answer each `review_attestation.pending` criterion with `pose review attest <spec-ref> --reviewer <id> --decision <decision> --evidence <ref> --criterion ID|<outcome>|<evidence>|<conclusion> --apply [--expect-context <digest>]`, and verify with `pose review verify <spec-ref>` (or use `pose review record <spec-ref> ... --apply [--expect-context <digest>]` for legacy policies without review bundles). For cross-project writes, pass the qualified `xref:` as the attest/record scope, the latest context digest and an explicit project binding; a bundle ID alone does not select the authority project.
 5. Require `pose review verify <spec-ref>` and `pose review-check <spec-ref>`; remediate, revalidate and supersede stale or rejected attempts.
 6. Inspect `pose followups --all` and, if useful, lower `--similarity` to broaden candidates.
-7. Propose each consequential disposition and obtain confirmation before writing it.
-8. Apply `pose close <spec-ref> [--expect-context <digest>]`; use a manual lifecycle edit only when the Git workflow requires it and preserve the same gate. For an external authority, pass its qualified `xref:<project>/spec:<slug>` and the latest context digest.
+7. Propose each consequential disposition and verify applicable authorization before writing it.
+8. Apply `pose close <spec-ref> [--expect-context <digest>]`; report legacy manual lifecycle requirements as a limitation and preserve the same gate. For an external authority, pass its qualified `xref:<project>/spec:<slug>` and the latest context digest.
    If it prints `close.next`, follow it: a milestone is closed when it is reached, not at the end of its roadmap. Seal and attest `milestone:<roadmap>/<id>`, then `pose close milestone:<roadmap>/<id>`; the close of the last milestone names `pose close roadmap:<roadmap>`. `pose state --attention` lists what is reached and open as `milestone-reached`.
    That applies to a milestone of several members. A milestone of one member has no review of its own: it stands once that spec is closed and approved, unless a review recorded on the milestone refused it or its edges do not hold, and the review of the spec answers for its exit gate. A roadmap may declare `unreviewed_milestones: <reason>` in its frontmatter for old milestones whose members are all terminal; the review of the roadmap seals and reads the reason.
 9. Produce a **changelog fragment** for the delivered spec:
@@ -125,7 +125,7 @@ Before reviewing or closing a cross-project task, run `pose context --task <xref
 - `status: done` and populated `completed_at`.
 - Changelog fragment in `.pose/project/changelogs/unreleased/<slug>.md` (or `changelog: none` in the spec frontmatter).
 - Valid disposition on every Final Report follow-up.
-- User confirmation before `spawned`, `covered`, or `duplicate`.
+- Valid user authorization before `spawned`, `covered`, or `duplicate`.
 - Successful strict spec lint.
 - Confirmed successor specs with independently validated intent.
 
@@ -138,3 +138,21 @@ Before reviewing or closing a cross-project task, run `pose context --task <xref
 - Deleting history instead of using `wont-do`.
 - Using `open` as a dumping ground when no real intent remains.
 - Writing ownership anywhere but the trailing `(owner:… crit:… review:…)` group.
+
+## Choose the next action
+
+Use the existing scope and its adopted gates. For an authorized trivial
+change run the applicable local check. Reproduce a regression and add a
+focused test. For a contract change record compatibility and affected
+callers in the relevant spec. Ask a material question only when authority
+is missing. Give options and consequences. A decision alone changes no policy.
+
+Use `pose state --attention --actor <role>` for literal matching or
+`pose state --attention --holder <principal>` for configured action roles.
+Check coverage, target and phase. Group related requests for reading,
+keeping each ID and outcome. On return recheck digest, revision, subject,
+actor, effects and current policy. Reuse sufficient authority. Remediate a
+decline before proposing any material replacement. Require evidence for
+external work. Use `pose action fulfil` only with an eligible independent
+run and recorded conclusion. Report missing capability or legacy manual
+closeout as a limitation. Never infer approval or bypass a gate.

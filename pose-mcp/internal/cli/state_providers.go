@@ -106,7 +106,7 @@ func provideFollowups(root string) string {
 	entries, coverage := collectFollowupsRead(root)
 	open := 0
 	byCrit := map[string]int{}
-	today := time.Now().UTC().Format("2006-01-02")
+	today := followupToday()
 	var overdue []followup
 	for _, f := range entries {
 		if !followupUnresolved(f) {
@@ -116,7 +116,7 @@ func provideFollowups(root string) string {
 		if f.Criticality != "" {
 			byCrit[f.Criticality]++
 		}
-		if f.Review != "" && f.Review < today {
+		if pose.ReviewOverdue(f.Review, today) {
 			overdue = append(overdue, f)
 		}
 	}

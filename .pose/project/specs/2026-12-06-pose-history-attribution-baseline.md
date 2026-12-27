@@ -1,6 +1,6 @@
 ---
 slug: pose-history-attribution-baseline
-status: draft
+status: in-progress
 created_at: 2026-12-06
 completed_at:
 supersedes: pose-retroactive-attribution-record
@@ -44,24 +44,14 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
-- created: .pose/adr/2026-12-06-history-attribution-baseline.md
-- created: .pose/specs/2026-12-06-pose-history-attribution-baseline.md
-- modified: pose-mcp/internal/pose/delivery_integrity.go
-- modified: pose-mcp/internal/pose/delivery_integrity_cache.go
-- modified: pose-mcp/internal/cli/artifact_integrity.go
-- modified: pose-mcp/internal/cli/check.go
+
+- created: .pose/execution/starts/pose-history-attribution-baseline.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: pose-mcp/internal/cli/history_baseline_test.go
 - modified: pose-mcp/internal/cli/install.go
-- created: pose-mcp/internal/cli/history_baseline_test.go
-- modified: pose-mcp/internal/cli/surface_check.go
-- modified: pose-mcp/internal/pose/index_generation.go
-- modified: pose-mcp/internal/scaffold/distpolicy/distpolicy.go
-- modified: pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go
-- removed: pose-mcp/internal/cli/artifact_attributions.go
-- removed: pose-mcp/internal/cli/artifact_attributions_test.go
-- removed: pose-mcp/internal/pose/artifact_attribution_index_test.go
-- modified: .pose/policy/artifacts.json
-- removed: .pose/policy/artifact-attributions.json
-- removed: .pose/policy/artifact-attributions.json.sig
+- modified: pose-mcp/internal/cli/maintenance.go
 
 ### Delivery targets
 - capability:history-attribution-baseline module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/artifact_integrity.go
@@ -81,17 +71,29 @@ O que não está nos requisitos abaixo.
 Testes com repositório temporário: mudança anterior e posterior à linha de base, commit sem trailer, linha de base avançada com e sem action request; `pose check --strict` do pose-dist sem o manifesto.
 
 ### Requirement trace
+
 - R1 [satisfied] test:TestHistoryBaselineJudgesOnlyLaterChanges
-- R2 [satisfied] test:TestInstallRecordsTheHistoryBaseline
+- R2 [satisfied] test:TestInstallRecordsTheHistoryBaseline test:TestUpdateOffersHistoryBaseline
 - R3 [satisfied] test:TestHistoryBaselineMovesForwardOnlyWithAnAnswer
 - R4 [satisfied] test:TestHistoryBaselineJudgesOnlyLaterChanges
-- R5 [satisfied] report:.pose/policy/artifacts.json
+- R5 [satisfied] test:TestHistoryBaselineDistAdoption
 
 ## 7. Final Report
 
 ### Delivered scope
-A linha de base de histórico: política, julgamento só de mudanças posteriores, registro na instalação e o `check` que recusa um avanço sem action request respondida. Falta a troca no pose-dist (R5).
+
+O update com atribuição estrita oferece registrar o HEAD, inclusive na prévia e com --force. A instalação conserva a adoção automática. Conferida a migração existente do pose-dist.
+
+### Residual risks
+
+Migração anterior preservada. A verificação global original permanece no registro de execução. Nesta rodada foram executados testes localizados.
 
 ### Execution log
+
 - 2026-12-06 (R5): o pose-dist registra a linha de base em f7b2fcc7, o commit que o manifesto cobria; num clone de ensaio, sem o manifesto, `pose index` e `pose check --strict` passam com os mesmos 77 avisos e 0 erros. O manifesto, a assinatura, o leitor e os testes dele foram removidos; o registro da chave em `actions.json` fica, sem uso pelo motor.
 - 2026-12-06: R1–R4 implementados; o cálculo dos caminhos anteriores à linha de base fica no resolvedor compartilhado de change sets, então vale para `index`, `check` e `artifact-check`. O `pose update` ainda não oferece registrar a linha de base (parte da R2), que fica para o passo da R5.
+- Rodada local 04. O update com atribuição estrita oferece registrar o HEAD, inclusive na prévia e com --force. A instalação conserva a adoção automática. Conferida a migração existente do pose-dist.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

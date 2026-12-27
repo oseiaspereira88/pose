@@ -474,6 +474,105 @@ The candidates are mechanical hints — the **semantic judgement** and the **con
 Source coverage (spec `pose-source-coverage-integrity`): the read reports what it could not see. `--json` carries `coverage_complete` and `coverage` (each loss names the artifact, the kind, and the spec it belongs to when the file name or a readable header shows it), the human output prints `coverage=INCOMPLETE` and each unread file, and `--fail-overdue` fails instead of certifying "none overdue" over an incomplete read.
 The backlog, `--candidates`, the project state and `pose state --attention` count one unresolved set: an explicit `[open]` and a bullet with no disposition (Attention projects the latter as `followup-undisposed`).
 The same applies to `pose assess tech-debt`, whose report states the files scanned, the ones it could not read (incomplete) and the ones it leaves out on purpose (over the size limit, binary, generated), and finds a marker after a very long line; and to the review history: `pose review-check` and `pose review verify` do not take the latest readable attempt or attestation as the current one while an unreadable record that may be later exists, and `pose review record` refuses to choose the attempt it supersedes from a history with a hole.
+
+Use `pose assess tech-debt --no-persist --json` to obtain a v2 occurrence ID.
+In an in-progress spec, put a top-level list directly under
+`### Debt commitments` with one `- covers: <id>` line per unique occurrence.
+Replace the placeholder with the complete case-sensitive ID. This records
+a commitment only. Check `candidate_refs`, `limitation` and `legacy_id` before
+reconciling ambiguous markers or old references.
+
+To track a specific follow-up across edits, write
+`- [open] @id(cache-cleanup) Remove the cache`. Keys use 1–64 lowercase ASCII
+letters, digits or hyphens and start with a letter or digit. Keep the spec
+slug and key through layout changes. On rename, use
+`- [open] @id(cleanup) @from(spec:old-work#cache-cleanup) Remove the cache`
+only for the same intention. Check `alias` and `identity_limit` in
+`pose followups --json`. See the [identity decision](.pose/project/adr/2026-12-27-residual-identity.md).
+
+Follow-up metadata v2 accepts one trailing group such as
+`(owner:@core crit:high review:2028-02-29 by:@author)`. The owner is an
+opaque ASCII alias beginning with @ or the explicit value `unowned`.
+Criticality is low, medium or high. The optional by field records attribution.
+The review day is an inclusive UTC triage date. No implementation deadline
+is implied. Invalid groups retain a diagnostic and confer no ownership or
+valid review date. A missing group leaves the review unknown.
+
+`pose followups --json` keeps routing candidates separate from open counts.
+For spawned, covered and duplicate routes it follows at most 16 specs through
+the successor's supersedes field. A conflict, cycle, missing source or
+abandoned destination calls for reconciliation. A successor does not inherit
+the original commitment. To document a direct match in a completed target,
+include `### Follow-up evidence` followed by a top-level list with entries like
+`- addresses: spec:origin#cache TestCache`. The projection checks the exact
+tracked key and the presence of a test declaration. Human judgment is still
+needed to assess relevance and results. Queries never change dispositions.
+
+
+**Preview residual triage**
+
+Run `pose followups --triage <result.json> --json` or pass the same
+filename as `triage` to `pose_get_followups`. Supply one JSON filename
+from the selected instance's results directory, up to 8 MiB. Omit other
+filters. Use snapshot schema 1 with a full `baseline_commit`, an
+`inventory.open` count and a `triage` array. Give each row a unique positive
+`snapshot_number`, a `spec`, matching `source_ref` such as `spec:work`,
+the original `text` and `raw_disposition`. Include the original ownership
+fields and qualified `tracked_id` when known.
+
+Compare `historical` with `current` by occurrence ID. Inspect
+`current_coverage` and the original sources for losses. The current list
+includes all recorded spec dispositions. Its open count excludes synthetic
+reminders. A text candidate needs manual confirmation. An unobserved item
+can have been reworded. Verify the declared baseline independently.
+This preview preserves dispositions, evaluates no authorization and
+cannot accept risk. See the [preview decision](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+
+**Residual work dimensions**
+
+Keep triage dates separate from delivery scope. Declare the basis of a
+classification in the owning spec, before the Final Report. Use one
+top-level block per tracked follow-up or covered marker.
+
+```pose-residual
+subject=spec:work#cache
+nature=technical-debt
+decision=Keep a local cache
+cost=Memory grows with tenant count
+trigger=Measure at 100 tenants
+implementer=@runtime
+urgency=next capacity review
+release=v2
+consumer=mobile
+```
+
+Use an exact tracked key or verified former key. For a marker, use its
+full v2 ID and an explicit debt commitment in the same spec. Use the
+following fields for the declared nature.
+
+| Nature | Required fields |
+|---|---|
+| technical-debt | decision, cost, trigger |
+| defect | expected, observed, reproduction |
+| incomplete-commitment | requirement, portion |
+| evidence-gap | criterion, missing |
+| adoption-operation | consumer, action, implementer |
+| optional-improvement | value, trigger |
+
+Link scope with `requirement=spec:work#R1` and `portion=retry on timeout`.
+Quote a contiguous sequence of words from the first line of a unique,
+outstanding requirement in an in-progress spec. Link a release
+only together with the affected consumer. Keep the implementation owner
+separate from the triage owner. Read the optional versioned `dimensions`
+object in follow-ups, obligation observations and technical debt items.
+Treat the basis as an author's declaration. Check the original evidence
+before deciding adequacy. A missing basis yields `unknown`.
+
+Use `attention.residual_groups` for obligation IDs by nature and tracked
+intention. Open follow-ups, routing candidates, findings and marker counts
+have different units. Inspect the original effects and coverage before
+acting. See the [decision](.pose/project/adr/2026-12-27-residual-dimensions.md).
+
 The obligation report marks a producer `incomplete` when it lost an element (an obligation refused by validation, a spec or review record it could not read).
 - `review-plan` / `review-check` / `closeout-check` — resolve a deterministic component-aware plan from governed metadata, typed overlays and a closed native-tool catalog, then validate immutable attempts against both scope and plan digests. Opt in explicitly with review-policy schema v2, `component_aware: true` and `component_aware_adopted_at`; preview the migration read-only with `pose review-plan <scope> --explain` before committing the policy. Completed attempts older than that component adoption date remain auditable, while open scopes require the new plan. `pose review record` is dry-run by default, accepts `--plan-digest` to reject drift and appends with `--apply`; recommended tools are never executed implicitly. Hierarchical closeout rolls approvals through `spec:`, `milestone:` and `roadmap:` scopes. Read-only MCP: `pose_review_plan`, `pose_closeout_state`. The JSON of `closeout-check` and `pose_closeout_state` types its blockers in `diagnostics` (code, domain, refs, satisfaction condition; text blockers the engine cannot type yet are carried as `opaque`) and its next action in `next_step`; readiness `waiting_on` entries carry a `code`, and auto-attest pendencies a `code`, `source` and `condition` (spec `pose-typed-producer-diagnostics`). The prose fields stay for people; consumers read the codes.
 - `review bundle` / `review attest` / `review auto-attest` / `review verify` / `review record` — opt-in fixed-point review (`review_bundles: true` plus an adoption date).
@@ -1564,3 +1663,109 @@ A run's proof verifies in any checkout of the project: the worktree it ran in is
 Opt in to the verification bar with `delegated_review: true` in review policy only when preparing adoption. This live bar requires a signed run reference for agent different-actor review and refuses a prefix-only identity; it does not enable or add the future catalog capability. Non-adopting instances keep declared behavior. Under explicit executor-attested trust, normalized vendor OR model difference satisfies different-actor (vendor difference preferred); unknown baselines and the same vendor/model refuse. A machine run never satisfies mandatory-human. Catalog adoption, cutoffs/rollback and automatic conclusion application remain separate capability work.
 
 Read the same current assurance through verify, review-check, MCP and `pose state --attention`: `machine-attested` names the signed executor declaration, its source, run/proof and vendor/model comparisons. Current issuer pins, project/audience/time, sealed inputs, retained artifacts and original/continuation receipts are reverified. Revocation, missing receipts, rewritten data or stale inputs remove machine assurance. The one exception is an approval carried over other scopes' changes: when only commits with another spec's trailer moved the spec's paths, `review verify` carries the approval and the approving run's proof still counts (spec `pose-review-approval-carries-over-other-scopes-changes`). Signing does not reset quotas or erase earlier rejecting runs. The origin worktree is recorded with the run, not required of the reader: a proof verifies in any checkout of the project, so a run a CI job or the Conductor performed is verified like a local one; no universal containment is claimed.
+
+### Decisões de triagem
+
+A prévia de `pose followups --triage f05.json --json` fornece o digest
+para a proposta. Consulte o [contrato de aceitação e sucessão](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+Use `pose action triage ID ACTOR KEY --json` com os identificadores da
+resposta verificada. Só `--apply` grava a decisão. No MCP, use
+`pose_action_resolve` com `operation=triage`. Em caso de dúvida após uma
+falha de disco, repita a consulta pelo mesmo ID. A validade temporal da
+última decisão acompanha o histórico. Reavalie ao vencer ou quando mudar
+a condição. Obrigações de entrega e a fonte continuam visíveis.
+
+### Tempo de resposta e condição pendente
+
+Use `pose stats governance --waits --json` ou `pose_governance_stats` com
+`waits=true`. Em v2, consulte `conditions` para idade até a observação,
+primeira resposta e intervalos pendentes em segundos UTC. O agregado
+`age_seconds` preserva a janela legada até resposta, retirada ou observação.
+Uma recusa pode encerrar a espera pela resposta e manter a condição pendente.
+A ausência de data de reabertura deixa a duração exata nula e preserva limites.
+O total de execução soma uniões por spec inteira. Evite somar escopos aninhados.
+O inventário atual em `work` separa ocorrências, cobertura, intenções e
+pares únicos de requisito ativo e parcela declarados incompletos. Confira
+as perdas e exclusões antes de interpretar zeros. Nenhum volume comprova
+produtividade, adoção ou eficácia.
+
+## Escolher a próxima ação
+
+Reutilize o escopo existente e os gates adotados. Para mudança trivial
+autorizada, execute a verificação local aplicável. Reproduza a regressão
+e acrescente um teste localizado. Para mudança de contrato, documente
+compatibilidade e consumidores na spec pertinente. Só encaminhe uma
+decisão material quando faltar autoridade. Apresente opções e consequências.
+A resposta por si só não altera a política.
+
+Use `pose state --attention --actor <role>` para busca literal ou
+`pose state --attention --holder <principal>` para papéis configurados.
+Confira cobertura, alvo e fase. Agrupe pedidos relacionados para leitura,
+preservando IDs e resultados. Na retomada revalide digest, revisão,
+objeto, ator, efeitos e política atual. Reutilize autorização suficiente.
+Trate a recusa antes de propor substituição material. Exija evidência da
+operação externa. Use `pose action fulfil` somente com execução independente
+elegível e conclusão registrada. Relate a falta de capacidade ou o fechamento
+manual legado como limite. Preserve os gates e não presuma aprovação.
+
+### Release cut preview
+
+Use `pose release plan --version vX.Y.Z --json` or `pose_release_status` with
+`version` and `plan=true`. Check coverage and blockers. Pass the returned
+`plan_digest` to `pose release prepare --version vX.Y.Z --expect-plan DIGEST`.
+Apply reevaluates current sources. A delivery target requires a current
+published graph and profile evidence. A manual reference on a roadmap only
+locates a document. For the cut, use a verified approval with that path
+as subject, the roadmap as origin and `roadmap:slug#C1` as context.
+
+### Publication evidence
+
+Status separates candidate freshness, tagged history and event assurance.
+Use `release status --json` to preview the applicable evidence contract.
+Legacy reports disclose declared identity only. A future cut can set
+`evidence_contract` to 2 with distinct SSH publisher and verifier keys and
+a verifier provider. Sign the engine's CanonicalJSON of the evidence without
+signature under `pose-release-published` or `pose-release-verified`. Verification
+names the workflow run and publication digest. Optional maps methods and
+platforms describe reported coverage by asset. Partial verification remains
+published. Supply supersedes on a replacement publication. No proof carries
+over to the replacement and no provider artifact is modified.
+
+### Interrupted release writes
+
+Run `pose release status --json` to inspect pending preparation. The writer
+persists a per-version intent under the instance releases directory before
+moving anything. It derives progress from exact pending/archive bytes, notes,
+manifest and a final receipt. Retry the identical command with its original
+flags. Preserve both copies on conflict. An archive is never recursively
+deleted to compensate for a failed move. Reconcile external edits before retry.
+A historical manifest alone cannot authorize filling in a missing snapshot.
+
+Both local writers accept `--json` for confirmed effects, uncertain writes
+and next action. Record uses version, state and evidence digest as identity.
+The journal entry is its own receipt. CAS publication preserves the old prefix
+and refuses an unterminated tail with the affected byte range. Keep the raw
+journal for reconciliation. The project guard covers cooperating local writers.
+External editors and Git can still race a check. Process interruption tests do
+not establish power-loss durability. MCP exposes status and preview only.
+
+### Release selection
+
+Omit `--scope` to preview the full pending queue. To inspect a subset use
+`pose release plan --version v1.5.0 --scope spec:alpha,beta --json`.
+Use `milestone:program/first` or `roadmap:program` to require the corresponding
+acceptance report. MCP accepts the same scope on a plan. Each selected local
+member needs a pending fragment. Review outside_cut, residuals, conditions,
+sources and blockers. Pass the same scope and `--expect-plan` on prepare.
+A queue edit invalidates that preview. An unselected fragment stays pending.
+A selected spec already assigned since the policy cutoff blocks even with
+`--allow-moved-claims`. Reconcile unreadable ownership before freezing.
+
+An explicit cut adds selection schema 1 to the manifest and binds it into
+the input digest. Upgrade readers before adopting it. Older manifests and
+whole-queue digests remain unchanged. A scoped cut makes no delivery claim
+for other outcomes. A verified maintainer or reviewer approval must bind
+the current nonempty subject. For a residual commitment with a different
+declared release, use the source spec file as subject and context
+`spec:alpha#defer/v1.5.0/spec:alpha#item` for tracked item `spec:alpha#item`.
+An inadequate successor or a separate release restriction still blocks.

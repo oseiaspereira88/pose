@@ -103,6 +103,8 @@ type reviewBundleHeaderParse struct {
 }
 
 type reviewOperationView struct {
+	treeOnce         sync.Once
+	tree             *workingTreeSnapshot
 	coordinator      *reviewOperationView
 	coordinatorStore Store
 	scopeBase        Store
@@ -548,7 +550,23 @@ func (s Store) reviewBundleHeaders(dir string, entries []os.DirEntry) (map[strin
 	return v.headers, nil
 }
 
+// Status is advisory outside a shared operation. Within one, share only
+// a successful read and recheck it before accepting the operation.
+func (s Store) reviewTreeSnapshot() *workingTreeSnapshot {
+	v := s.reviewView
+	if v == nil || v.coordinator != nil || !v.boundTo(s) {
+		return takeWorkingTreeSnapshotIn(s.fsys(), s.Root)
+	}
+	v.treeOnce.Do(func() { v.tree = takeWorkingTreeSnapshotIn(v.files, v.root) })
+	if v.tree.ok {
+		return v.tree
+	}
+	return takeWorkingTreeSnapshotIn(v.files, v.root)
+}
 func (v *reviewOperationView) validate() error {
+	if v.tree != nil && v.tree.ok && !reflect.DeepEqual(v.tree, takeWorkingTreeSnapshotIn(v.files, v.root)) {
+		return fmt.Errorf("pose: review inputs changed during operation: working tree status: %w", ErrGovernanceReadViewChanged)
+	}
 	if v.contextConflict.Load() {
 		return fmt.Errorf("pose: review inputs changed during operation: Store context")
 	}

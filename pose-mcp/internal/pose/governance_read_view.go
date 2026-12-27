@@ -614,15 +614,19 @@ func (op *governanceReadViewOperation) remainingInput() int64 {
 }
 
 func (op *governanceReadViewOperation) reserveInput(size int64) bool {
+	return op.reserveInputAbove(size, 0)
+}
+
+func (op *governanceReadViewOperation) reserveInputAbove(size, floor int64) bool {
 	if op == nil {
-		return size >= 0 && size <= governanceReadViewMaxInputBytes
+		return size >= 0 && size <= governanceReadViewMaxInputBytes-floor
 	}
 	if size < 0 {
 		return false
 	}
 	op.budgetMu.Lock()
 	defer op.budgetMu.Unlock()
-	if size > governanceReadViewMaxInputBytes-op.inputBytes {
+	if size > governanceReadViewMaxInputBytes-op.inputBytes-floor {
 		return false
 	}
 	op.inputBytes += size

@@ -67,6 +67,7 @@ type ChangeSet struct {
 	// DiffRendering names how DiffDigest's patch was rendered; a published
 	// digest is reused only under the same rendering.
 	DiffRendering string `json:"diff_rendering,omitempty"`
+	DiffOrigin    string `json:"diff_origin,omitempty"`
 	// PreBaselinePaths are observed paths that only commits at or before the
 	// history baseline changed: they are not judged for attribution.
 	PreBaselinePaths []string `json:"pre_baseline_paths,omitempty"`

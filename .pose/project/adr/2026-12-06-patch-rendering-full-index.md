@@ -29,19 +29,41 @@ therefore rendered differently as the repository grew: pose-dist now renders
    is rendered again the old way; when the bytes differ, its recorded digest
    and identity stand and the command reports the drift as the known limit
    of `show/2` (a warning, never a new identity). `show/3` sets are rendered
-   again and compared as before.
+   again and compared as before. If a legacy patch cannot be read, the
+   comparison continues through the remaining commits. Both commands
+   report each unreadable commit as an unverified warning even with
+   `--quiet`. The published digest and identity stand. Generation
+   verification alone (`index --verify`) does not compare patches.
 4. **A set whose commits change is computed fresh under `show/3`**, as any
    change of commits gave a new identity before.
-5. Where a fresh read could differ from any recorded digest — a promisor
-   clone, attributes outside the commit — no digest is reused, of either
-   rendering.
+5. **L2 retains an unverified show/2 identity.** When the guard refuses
+   reuse, render again as in decision 3. If comparison fails or drifts,
+   retain the recorded show/2 digest and ID with an explicit warning.
+   A show/3 patch without a guarded origin must pass a fresh comparison.
+   Abort publication if its stream fails or neither rendering verifies it.
+   The reuse guard checks attribute paths through the operation's
+   file view. It declines reuse if a user, system or common Git directory
+   source is outside the root, even when absent. This includes symlink
+   traversal. Git still renders fresh patches with the configured sources.
+   The JSON findings identify the affected set in `path` as `spec:<slug>`
+   and the cause in `code` as `patch-rendering-drift` or
+   `patch-rendering-unverified`.
+
+6. Derive the resolved endpoints from the actual ordered trailer commits.
+   Only a matching tuple may supply the published identity. The optional
+   `diff_origin` value `guarded-v1` records eligibility for fast reuse of
+   show/3 under a currently safe guard. It does not enter the identity.
+   Observe attribute files and the nearest existing parent of absent
+   sources through the last precommit check. These metadata samples can
+   detect transient creation on filesystems that change directory timestamps.
+   They cannot exclude an edit that restores all observed metadata.
 
 ## Consequences
 
 - Identities already cited by bundles, attestations and done specs do not
   move; no migration of closed history.
 - `show/2` digests cannot be re-derived once the abbreviation grew; they are
-  trusted as recorded, and the drift is visible.
+  retained as recorded and identified as unverified under L2.
 - Explicit-range change sets (`git diff <base> <head>`) are a historical
   query, are never reused, and are not covered by this decision.
 

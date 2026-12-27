@@ -22,3 +22,7 @@ adrs: []             # optional ADR associations: [adr:<file>.md] (closeout revi
 - target_start:                # optional, YYYY-MM-DD
 - target_due:                  # optional, YYYY-MM-DD
 - specs:                       # spec slugs, inline list: spec-a, spec-b
+
+<!-- Omit this section if the roadmap has no cut criteria. Replace the example with a registered check. -->
+## Cut criteria
+- C1: check:replace-with-registered-check

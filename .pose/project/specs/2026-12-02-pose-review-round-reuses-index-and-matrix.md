@@ -1,6 +1,6 @@
 ---
 slug: pose-review-round-reuses-index-and-matrix
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 46
 components: pose-mcp
 task_type: feature
+surface: minimal
+delivers: capability:pose-review-round-reuses-index-and-matrix
 ---
 
 # Spec: Rodadas de revisão reaproveitam índice e matriz selados
@@ -39,19 +41,49 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-review-round-reuses-index-and-matrix.json
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/validate_carry.go
+- modified: pose-mcp/internal/cli/validate_carry_test.go
+
+### Delivery targets
+
+- capability:pose-review-round-reuses-index-and-matrix module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
-- [ ] Revisão e fechamento em lote
+- [x] Implementar e testar localmente
+- [ ] Revisão independente e fechamento
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+Testes Go localizados e comparação de comportamento em repositório Git.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestReviewRoundSpecBodyCarry
+- R2 [satisfied] test:TestReviewRoundSpecBodyCarry test:TestAKeptValidationSeedsTheCarryOfADescendant
+- R3 [satisfied] test:TestCarryRunsOnlyTheChangedModule test:TestCarryFallsBackToAFullRun
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+
+A rodada informa a base, o plano de reaproveitamento e a seleção da matriz. Alterar apenas o corpo da spec preservou ambos os módulos. Uma edição em a reexecutou apenas a. Mudança de cabeçalho executou ambos.
+
+### Residual risks
+
+A rodada mantém a regeneração única do índice após gravar evidência. A matriz depende de uma base comparável e preserva dependências declaradas.
+
+### Execution log
+
+Implementação e testes locais, sem fechamento.
+- Rodada local 07. A rodada informa a base, o plano de reaproveitamento e a seleção da matriz. Alterar apenas o corpo da spec preservou ambos os módulos. Uma edição em a reexecutou apenas a. Mudança de cabeçalho executou ambos.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

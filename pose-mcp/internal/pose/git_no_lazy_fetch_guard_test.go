@@ -46,6 +46,12 @@ func TestNoLazyFetchGuardFollowsNestedGitlinksAndFailsClosed(t *testing.T) {
 		t.Fatalf("full clones were refused: %v", err)
 	}
 	git(filepath.Join(outer, "middle", "inner"), "config", "remote.origin.partialclonefilter", "blob:none")
+	if err := RequireIndexNoLazyFetch(outer, []ArtifactClaim{{Path: "f"}}); err != nil {
+		t.Fatalf("unselected nested repository blocked index: %v", err)
+	}
+	if err := RequireIndexNoLazyFetch(outer, []ArtifactClaim{{NewPath: "middle"}}); err == nil || !strings.Contains(err.Error(), "partial clone") {
+		t.Fatalf("selected nested repository was skipped: %v", err)
+	}
 	if err := RequireNoLazyFetchContext(context.Background(), outer); err == nil || !strings.Contains(err.Error(), "partial clone") {
 		t.Fatalf("a partial repository two gitlinks deep was not found: %v", err)
 	}

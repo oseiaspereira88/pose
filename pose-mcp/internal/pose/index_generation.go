@@ -530,16 +530,22 @@ func (s Store) ReadIndex(name string) ([]byte, IndexGenerationStatus, error) {
 // reader that falls back to them reports as unavailable instead of mixing.
 // Retention runs after the commit and cannot fail it.
 func (s Store) PublishIndexGeneration(outputs map[string][]byte, inputs map[string]string) (IndexGenerationReceipt, error) {
+	return s.PublishIndexGenerationChecked(outputs, inputs, nil)
+}
+
+// PublishIndexGenerationChecked revalidates operation-specific inputs under
+// the publication lock before exposing the new descriptor.
+func (s Store) PublishIndexGenerationChecked(outputs map[string][]byte, inputs map[string]string, verify func() error) (IndexGenerationReceipt, error) {
 	var receipt IndexGenerationReceipt
 	err := s.withGovernanceWriteGuard("index.publish", func(guarded Store) error {
 		var err error
-		receipt, err = guarded.publishIndexGeneration(outputs, inputs)
+		receipt, err = guarded.publishIndexGeneration(outputs, inputs, verify)
 		return err
 	})
 	return receipt, indexGenerationGuardError(s.Root, err)
 }
 
-func (s Store) publishIndexGeneration(outputs map[string][]byte, inputs map[string]string) (IndexGenerationReceipt, error) {
+func (s Store) publishIndexGeneration(outputs map[string][]byte, inputs map[string]string, verify func() error) (IndexGenerationReceipt, error) {
 	desc, err := NewIndexGenerationDescriptor(outputs, inputs)
 	if err != nil {
 		return IndexGenerationReceipt{}, err
@@ -549,14 +555,24 @@ func (s Store) publishIndexGeneration(outputs map[string][]byte, inputs map[stri
 		return IndexGenerationReceipt{}, err
 	}
 	defer unlock()
-	return s.publishGenerationLocked(desc, outputs, nil)
+	return s.publishGenerationLocked(desc, outputs, nil, verify)
 }
 
 // publishGenerationLocked publishes under the generation lock. basedOn, when set,
 // is the exact descriptor the outputs were built from (a replacement): the
 // publication is refused before anything is written, and the commit is a
 // compare-and-swap over those bytes, if the descriptor is anything else now.
-func (s Store) publishGenerationLocked(desc IndexGenerationDescriptor, outputs map[string][]byte, basedOn []byte) (IndexGenerationReceipt, error) {
+func (s Store) publishGenerationLocked(desc IndexGenerationDescriptor, outputs map[string][]byte, basedOn []byte, checks ...func() error) (IndexGenerationReceipt, error) {
+	verify := func() error {
+		for _, fn := range checks {
+			if fn != nil {
+				if err := fn(); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	}
 	descBytes, err := desc.bytes()
 	if err != nil {
 		return IndexGenerationReceipt{}, err
@@ -579,6 +595,9 @@ func (s Store) publishGenerationLocked(desc IndexGenerationDescriptor, outputs m
 	if prevExists && prevErr == nil && prev.GenerationID == desc.GenerationID {
 		// Judged on one view of the descriptor this call read, under the lock.
 		if view := s.ReadIndexGeneration(); view.Status == IndexGenerationCurrent && view.Descriptor.GenerationID == desc.GenerationID && len(view.Diverged) == 0 {
+			if err := verify(); err != nil {
+				return receipt, err
+			}
 			receipt.Unchanged = true
 			receipt.CleanupError = s.pruneIndexGenerations(desc.GenerationID)
 			return receipt, nil
@@ -638,6 +657,9 @@ func (s Store) publishGenerationLocked(desc IndexGenerationDescriptor, outputs m
 		if !reusableIndexProjection(s.fsys(), filepath.Join(indexDir(s.Root), f.Name), f) {
 			return receipt, &PublishConflictError{Path: f.Name, Expected: f.SHA256, Found: "projection changed or unavailable"}
 		}
+	}
+	if err := verify(); err != nil {
+		return receipt, err
 	}
 	commitErr := s.fsys().Publish(filepath.Join(indexDir(s.Root), indexDescriptorName), descBytes, 0o644, PublishAuthoritative, expect)
 	if commitErr != nil {

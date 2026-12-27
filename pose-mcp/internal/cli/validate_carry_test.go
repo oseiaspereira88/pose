@@ -1468,3 +1468,31 @@ func TestCarryLetsAReaderOfTheMatrixInherit(t *testing.T) {
 		t.Fatalf("N1: the matrix reader b = %+v, want carried from %s; ran %v", b, base, f.ran())
 	}
 }
+
+func TestReviewRoundSpecBodyCarry(t *testing.T) {
+	for _, kind := range []string{"body", "code", "header"} {
+		t.Run(kind, func(t *testing.T) {
+			f := newCarryFixture(t, "")
+			file := ".pose/specs/2026-11-23-example.md"
+			content := "---\nslug: example\nstatus: in-progress\n---\n\n# Example\n"
+			f.write(file, content)
+			f.commit("spec")
+			f.baseline()
+			want := ""
+			if kind == "header" {
+				content = strings.Replace(content, "in-progress", "draft", 1)
+				want = "a,b"
+			}
+			if kind == "code" {
+				f.write("a/extra.go", "package a\n")
+				want = "a"
+			}
+			f.write(file, content+"Edited prose.\n")
+			f.commit("new round")
+			code, out, run := f.validate("--carry")
+			if code != 0 || strings.Join(f.ran(), ",") != want || run.Carry == nil || !run.Carry.Used {
+				t.Fatalf("ran %v want %q: %s", f.ran(), want, out)
+			}
+		})
+	}
+}

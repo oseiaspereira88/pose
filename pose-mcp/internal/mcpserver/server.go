@@ -1323,6 +1323,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_action_resolve: invalid arguments")
 		}
+		if a.Operation == "triage" {
+			return store.TriageAction(a.ID, a.Actor, a.IdempotencyKey, a.Apply, time.Now())
+		}
 		if a.Operation == "" {
 			a.Operation = pose.ActionEventAnswered
 		}
@@ -1553,18 +1556,22 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return map[string]any{"requests": filtered, "count": len(filtered)}, nil
 	case "pose_obligations":
 		var a struct {
-			Scope string `json:"scope"`
-			Actor string `json:"actor"`
-			Kind  string `json:"kind"`
-			Phase string `json:"phase"`
-			State string `json:"state"`
+			Holder string `json:"holder"`
+			Scope  string `json:"scope"`
+			Actor  string `json:"actor"`
+			Kind   string `json:"kind"`
+			Phase  string `json:"phase"`
+			State  string `json:"state"`
 		}
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_obligations: invalid arguments")
 		}
 		// Same domain function as `pose state --attention`: the actor groups
 		// the answer, it does not hide what blocks a phase.
-		report, err := store.ProjectObligations(pose.ObligationQuery{Scope: a.Scope, Category: a.Kind, Phase: a.Phase, Satisfaction: a.State})
+		if a.Holder != "" && a.Actor != "" {
+			return nil, fmt.Errorf("choose holder or actor")
+		}
+		report, err := store.ProjectObligations(pose.ObligationQuery{Holder: a.Holder, Scope: a.Scope, Category: a.Kind, Phase: a.Phase, Satisfaction: a.State})
 		if err != nil {
 			return nil, err
 		}
@@ -1703,10 +1710,18 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return store.GetChangelog(a.Version)
 	case "pose_release_status":
 		var a struct {
+			Scope   string `json:"scope"`
+			Plan    bool   `json:"plan"`
 			Version string `json:"version"`
 		}
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_release_status: invalid arguments")
+		}
+		if a.Plan {
+			return store.PlanReleaseScope(a.Version, false, a.Scope)
+		}
+		if a.Scope != "" {
+			return nil, fmt.Errorf("scope requires plan")
 		}
 		return store.GetReleaseStatus(a.Version)
 	case "pose_list_roadmaps":
@@ -1793,6 +1808,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return store.Insights(a.GroupBy, a.SinceDays)
 	case "pose_governance_stats":
 		var a struct {
+			Waits        bool   `json:"waits"`
 			SinceDays    int    `json:"since_days"`
 			MaturityDays int    `json:"maturity_days"`
 			MinSample    int    `json:"min_sample"`
@@ -1801,6 +1817,10 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		}
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_governance_stats: invalid arguments")
+		}
+		if a.Waits {
+			w, err := store.GovernanceWaits(time.Now())
+			return map[string]any{"waits": w}, err
 		}
 		report, err := store.GovernanceOutcomes(pose.GovernanceOutcomesQuery{
 			ProjectID: store.FederatedProjectID,
@@ -1856,10 +1876,17 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return report, nil
 	case "pose_get_followups":
 		var a struct {
-			All bool `json:"all"`
+			All    bool    `json:"all"`
+			Triage *string `json:"triage,omitempty"`
 		}
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_followups: invalid arguments")
+		}
+		if a.Triage != nil {
+			if a.All {
+				return nil, fmt.Errorf("pose_get_followups: triage and all are mutually exclusive")
+			}
+			return store.PreviewResidualTriage(*a.Triage)
 		}
 		return store.Followups(ctx, a.All)
 	case "pose_check":
@@ -2053,7 +2080,7 @@ func summarizeMCPUsage(out any) mcpUsageSummary {
 	case *pose.TechDebtReportState:
 		findings := make([]usagepkg.Finding, 0, value.Summary.UncoveredCount)
 		for _, item := range value.Items {
-			if item.Coverage != "covered" {
+			if item.Coverage == "uncovered" {
 				findings = append(findings, usagepkg.Finding{ID: item.ID, Severity: "warning"})
 			}
 		}
@@ -2736,7 +2763,7 @@ func baseToolDefinitions() []map[string]any {
 				"type": "object",
 				"properties": map[string]any{
 					"id":                map[string]any{"type": "string", "description": "act-<16 hex> id"},
-					"operation":         map[string]any{"type": "string", "enum": []string{"answered", "cancelled", "waived"}, "description": "Defaults to answered; lifecycle operations require distinct bound proof"},
+					"operation":         map[string]any{"type": "string", "enum": []string{"answered", "cancelled", "waived", "triage"}, "description": "Defaults to answered. Triage rechecks a recorded signed acceptance by ID, actor and key. Other lifecycle operations require distinct bound proof"},
 					"reason":            map[string]any{"type": "string", "description": "Signed reason; required for lifecycle operations"},
 					"actor":             map[string]any{"type": "string", "description": "The answering principal (human:<id> or agent:<id>)"},
 					"answer":            map[string]any{"type": "string", "description": "An option id, or the text of an input"},
@@ -2844,7 +2871,8 @@ func baseToolDefinitions() []map[string]any {
 				"type": "object",
 				"properties": map[string]any{
 					"scope":      map[string]any{"type": "string", "description": "Optional spec:<slug>, milestone:<roadmap>/<id> or roadmap:<slug>; omit for every non-terminal spec"},
-					"actor":      map[string]any{"type": "string", "description": "Optional principal or role whose items attention lists first"},
+					"holder":     map[string]any{"type": "string", "description": "Concrete principal matching configured action roles or direct recipients. Excludes actor. No authority granted."},
+					"actor":      map[string]any{"type": "string", "description": "Literal principal or role, without membership expansion"},
 					"kind":       map[string]any{"type": "string", "description": "Optional category filter: dependency, judgment, evidence, reconciliation, remediation, release, actor-action, residual-debt"},
 					"phase":      map[string]any{"type": "string", "description": "Optional phase filter: start, execution, review, closeout, release"},
 					"state":      map[string]any{"type": "string", "description": "Optional satisfaction filter: pending, satisfied, waived, cancelled, invalidated"},
@@ -3089,6 +3117,8 @@ func baseToolDefinitions() []map[string]any {
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
+					"scope":      map[string]any{"type": "string", "description": "Plan queue, spec:slug[,slug], milestone:slug/id or roadmap:slug."},
+					"plan":       map[string]any{"type": "boolean", "description": "Evaluate the current cut for version without freezing it."},
 					"version":    map[string]any{"type": "string", "description": "Optional exact release version, e.g. v0.16.0"},
 					"project_id": map[string]any{"type": "string", "description": "Optional project to scope the .pose root (multi-project); omit for the default root"},
 				},
@@ -3236,6 +3266,7 @@ func baseToolDefinitions() []map[string]any {
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
+					"waits": map[string]any{"type": "boolean", "description": "Select v2 condition durations and current work counts instead of outcome history. Outcome filters do not apply."},
 					"since_days": map[string]any{
 						"type":        "integer",
 						"minimum":     0,
@@ -3340,6 +3371,7 @@ func baseToolDefinitions() []map[string]any {
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
+					"triage": map[string]any{"type": "string", "description": "Read-only comparison against a JSON snapshot filename in project results. Omit all."},
 					"all": map[string]any{
 						"type":        "boolean",
 						"description": "true = every follow-up (any disposition); default false = open backlog only",

@@ -6,13 +6,12 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"net/url"
+
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -92,73 +91,6 @@ func rejectReleaseArgs(args []string, allowedValues, allowedFlags map[string]boo
 	return nil
 }
 
-func releaseInputs(root, target string) (posemodel.ReleasePolicy, []posemodel.ReleaseFragment, string, map[string]string, error) {
-	if err := posemodel.ValidateReleaseVersion(target); err != nil {
-		return posemodel.ReleasePolicy{}, nil, "", nil, err
-	}
-	policy, err := posemodel.LoadReleasePolicy(root)
-	if err != nil {
-		return policy, nil, "", nil, err
-	}
-	if policy.AdoptedAt == "" || policy.Provider == "" || policy.Repository == "" {
-		return policy, nil, "", nil, fmt.Errorf("release policy is not adopted: set adopted_at, provider and repository in .pose/policy/release.json")
-	}
-	fragments, err := posemodel.LoadReleaseFragments(posemodel.InstancePath(root, "changelogs/unreleased"), posemodel.LoadChangelogPolicy(root))
-	if err != nil {
-		return policy, nil, "", nil, err
-	}
-	if len(fragments) == 0 && !policy.AllowEmpty {
-		return policy, nil, "", nil, fmt.Errorf("empty release is forbidden by policy")
-	}
-	store := posemodel.Store{Root: root}
-	for _, fragment := range fragments {
-		if _, err := store.GetSpec(fragment.Spec); err != nil {
-			return policy, nil, "", nil, fmt.Errorf("fragment %s references missing spec", fragment.Spec)
-		}
-	}
-	previous := ""
-	releasesDir := posemodel.InstancePath(root, "releases")
-	entries, err := os.ReadDir(releasesDir)
-	if err != nil {
-		// Only a directory proven not to be there is a project with no earlier release.
-		if absent, absentErr := posemodel.ProvenAbsent(releasesDir); absentErr != nil {
-			return policy, nil, "", nil, fmt.Errorf("the release directory could not be read: %w", absentErr)
-		} else if !absent {
-			return policy, nil, "", nil, fmt.Errorf("the release directory could not be read: %w", err)
-		}
-	}
-	for _, entry := range entries {
-		if entry.IsDir() && posemodel.ValidateReleaseVersion(entry.Name()) == nil && entry.Name() != target {
-			if previous == "" || versionLess(previous, entry.Name()) {
-				previous = entry.Name()
-			}
-		}
-	}
-	raw, gitErr := posemodel.ListReleaseTags(root)
-	switch {
-	case gitErr == nil:
-		for _, tag := range strings.Fields(string(raw)) {
-			if posemodel.ValidateReleaseVersion(tag) == nil && tag != target && (previous == "" || versionLess(previous, tag)) {
-				previous = tag
-			}
-		}
-	case !gitUnavailableAt(root):
-		// A repository whose tags cannot be listed has releases this cut cannot see.
-		return policy, nil, "", nil, fmt.Errorf("the release tags could not be listed: %w", gitErr)
-	}
-	evidence, err := releaseVersionEvidence(root, policy)
-	if err != nil {
-		return policy, nil, "", nil, err
-	}
-	if evidence["value"] != target {
-		return policy, nil, "", nil, fmt.Errorf("target %s differs from authoritative version evidence %s", target, evidence["value"])
-	}
-	if previous != "" && !versionLess(previous, target) {
-		return policy, nil, "", nil, fmt.Errorf("target %s must be newer than %s", target, previous)
-	}
-	return policy, fragments, previous, evidence, nil
-}
-
 // releaseVersionEvidence selects the authoritative version a cut is compared
 // with: the file the policy declares, or, only inside the engine repository, the
 // compiled engine version. Elsewhere the engine's number belongs to another
@@ -172,44 +104,28 @@ func releaseVersionEvidence(root string, policy posemodel.ReleasePolicy) (map[st
 func versionLess(a, b string) bool { return posemodel.CompareReleasePrecedence(a, b) < 0 }
 
 func cmdReleasePlan(root string, args []string, stdout, stderr io.Writer) int {
-	if err := rejectReleaseArgs(args, map[string]bool{"--version": true}, map[string]bool{"--json": true}); err != nil {
+	if err := rejectReleaseArgs(args, map[string]bool{"--version": true, "--scope": true}, map[string]bool{"--json": true, "--allow-moved-claims": true}); err != nil {
 		return usageError(stderr, err.Error())
+	}
+	scope, set, e := releaseArg(args, "--scope")
+	if e != nil || set && scope == "" {
+		return usageError(stderr, "invalid --scope")
 	}
 	target, ok, err := releaseArg(args, "--version")
 	if err != nil || !ok {
 		return usageError(stderr, "pose release plan: --version is required")
 	}
-	policy, fragments, previous, evidence, err := releaseInputs(root, target)
+	result, err := (posemodel.Store{Root: root}).PlanReleaseScope(target, releaseFlag(args, "--allow-moved-claims"), scope)
 	if err != nil {
-		fmt.Fprintf(stderr, "pose release plan: %v\n", err)
+		fmt.Fprintln(stderr, "pose release plan:", err)
 		return 1
 	}
-	manifest := posemodel.NewReleaseManifest(target, previous, "", fragments, policy, posemodel.LoadChangelogPolicy(root), evidence)
-	recommendation := "patch"
-	for _, f := range fragments {
-		if f.Breaking {
-			recommendation = "major"
-			break
-		}
-		if f.Category == "added" {
-			recommendation = "minor"
-		}
-	}
-	blockers, err := posemodel.Store{Root: root}.ForeignFragmentClaims(fragments)
-	if err != nil {
-		render(stdout, stderr).Failure("pose release plan: " + err.Error())
-		return 1
-	}
-	if blockers == nil {
-		blockers = []string{}
-	}
-	result := map[string]any{"version": target, "previous_version": previous, "fragment_count": len(fragments), "specs": manifest.Specs, "breaking": manifest.Breaking, "recommendation": recommendation, "release_input_digest": manifest.ReleaseInputDigest, "dry_run": true, "blockers": blockers}
 	if releaseFlag(args, "--json") {
 		raw, _ := json.MarshalIndent(result, "", "  ")
 		fmt.Fprintln(stdout, string(raw))
 	} else {
-		fmt.Fprintf(stdout, "Release plan %s: %d fragments, recommendation=%s, digest=%s (dry-run)\n", target, len(fragments), recommendation, manifest.ReleaseInputDigest)
-		for _, blocker := range blockers {
+		fmt.Fprintf(stdout, "Release plan %s scope=%s: %d fragments, recommendation=%s, digest=%s (dry-run)\n", target, result.Scope, result.Count, result.Recommendation, result.Binding)
+		for _, blocker := range result.Blockers {
 			render(stdout, stderr).Field("release.blocker", blocker)
 		}
 	}
@@ -217,204 +133,70 @@ func cmdReleasePlan(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int {
-	if err := rejectReleaseArgs(args, map[string]bool{"--version": true}, map[string]bool{"--apply": true, "--json": true, "--allow-moved-claims": true}); err != nil {
+	if err := rejectReleaseArgs(args, map[string]bool{"--version": true, "--expect-plan": true, "--scope": true}, map[string]bool{"--apply": true, "--json": true, "--allow-moved-claims": true}); err != nil {
 		return usageError(stderr, err.Error())
+	}
+	scope, set, e := releaseArg(args, "--scope")
+	if e != nil || set && scope == "" {
+		return usageError(stderr, "invalid --scope")
 	}
 	target, ok, _ := releaseArg(args, "--version")
 	if !ok {
 		return usageError(stderr, "pose release prepare: --version is required")
 	}
-	policy, fragments, previous, evidence, err := releaseInputs(root, target)
-	if err != nil {
-		fmt.Fprintf(stderr, "pose release prepare: %v\n", err)
-		return 1
+	store := posemodel.Store{Root: root}
+	allow := releaseFlag(args, "--allow-moved-claims")
+	expected, has, err := releaseArg(args, "--expect-plan")
+	if err != nil || has && expected == "" {
+		return usageError(stderr, "invalid --expect-plan")
 	}
-	manifest := posemodel.NewReleaseManifest(target, previous, time.Now().UTC().Format(time.RFC3339), fragments, policy, posemodel.LoadChangelogPolicy(root), evidence)
-	existing, loadErr := posemodel.LoadReleaseManifest(root, target)
-	switch {
-	case loadErr == nil:
-		if existing.ReleaseInputDigest == manifest.ReleaseInputDigest {
-			fmt.Fprintf(stdout, "Release %s already prepared (idempotent).\n", target)
+	asJSON := releaseFlag(args, "--json")
+	if !releaseFlag(args, "--apply") || allow && !asJSON {
+		p, err := store.PlanReleaseScope(target, allow, scope)
+		if err == nil && !asJSON {
+			for _, c := range p.Conditions {
+				if c.State == "waived" {
+					render(stdout, stderr).Field("release.allowed.moved-claim", c.Condition)
+				}
+			}
+		}
+		if !releaseFlag(args, "--apply") {
+			if err != nil {
+				fmt.Fprintln(stderr, err)
+				return 1
+			}
+			if has && p.Binding != expected {
+				fmt.Fprintln(stderr, "stale release plan")
+				return 1
+			}
+			if asJSON {
+				_ = writeJSON(stdout, p)
+			} else if len(p.Blockers) > 0 {
+				fmt.Fprintln(stderr, strings.Join(p.Blockers, "; "))
+			} else {
+				fmt.Fprintf(stdout, "Would prepare %s with %d fragments (dry-run); rerun with --apply.\n", target, p.Count)
+			}
+			if len(p.Blockers) > 0 {
+				return 1
+			}
 			return 0
 		}
-		fmt.Fprintln(stderr, "pose release prepare: immutable candidate already exists with different inputs")
-		return 1
-	case !errors.Is(loadErr, os.ErrNotExist) || manifestIsNotProvenAbsent(root, target):
-		// A manifest that is there and cannot be read as one (invalid, or a link whose target was
-		// lost) is a candidate someone must look at, not a place to write over.
-		render(io.Discard, stderr).Failure(fmt.Sprintf("pose release prepare: a manifest of %s exists and is not valid; it is not overwritten: %v", target, loadErr))
-		return 1
 	}
-	// Governed effects (spec pose-governed-effect-enforcement): under the
-	// adopted capability an unsatisfied action request restricting release
-	// of one of these specs refuses the freeze, and the dry-run says so.
-	releaseSpecs := []string{}
-	for _, fragment := range fragments {
-		releaseSpecs = append(releaseSpecs, fragment.Spec)
+	return releaseOperationOutput(store.PrepareReleaseScope(target, allow, expected, scope), asJSON, stdout, stderr)
+}
+func releaseOperationOutput(r posemodel.OperationResult, asJSON bool, stdout, stderr io.Writer) int {
+	if asJSON {
+		_ = writeJSON(stdout, r)
+	} else if r.Error != nil {
+		fmt.Fprintln(stderr, r.Step, r.Error.Message, r.NextAction)
+	} else if r.Outcome == posemodel.OutcomeAlreadySatisfied {
+		fmt.Fprintln(stdout, "Release already prepared or recorded (idempotent).")
+	} else {
+		fmt.Fprintln(stdout, r.Operation, r.Scope, "completed")
 	}
-	refusals, err := posemodel.Store{Root: root}.ReleaseGovernedRefusal(releaseSpecs)
-	if err != nil {
-		render(stdout, stderr).Failure("pose release prepare: " + err.Error())
+	if r.Error != nil {
 		return 1
 	}
-	if len(refusals) > 0 {
-		out := render(stdout, stderr)
-		for _, refusal := range refusals {
-			out.Field("release.refused."+refusal.Code, refusal.Message)
-		}
-		out.Failure(fmt.Sprintf("pose release prepare: %d action request(s) restrict this release", len(refusals)))
-		return 1
-	}
-	// A fragment another spec claims would leave that claim pointing at a
-	// path the freeze removes (spec pose-release-prepare-guards-claimed-fragments).
-	foreign, err := posemodel.Store{Root: root}.ForeignFragmentClaims(fragments)
-	if err != nil {
-		render(stdout, stderr).Failure("pose release prepare: " + err.Error())
-		return 1
-	}
-	if len(foreign) > 0 && releaseFlag(args, "--allow-moved-claims") {
-		// Allowed, still named: the operator sees what the freeze leaves
-		// pointing at a moved path (found in review).
-		for _, claim := range foreign {
-			render(stdout, stderr).Field("release.allowed.moved-claim", claim)
-		}
-	}
-	if len(foreign) > 0 && !releaseFlag(args, "--allow-moved-claims") {
-		out := render(stdout, stderr)
-		for _, claim := range foreign {
-			out.Field("release.refused.moved-claim", claim)
-		}
-		out.Failure(fmt.Sprintf("pose release prepare: %d claim(s) name fragments this release moves; fix them first, or pass --allow-moved-claims", len(foreign)))
-		return 1
-	}
-	if !releaseFlag(args, "--apply") {
-		fmt.Fprintf(stdout, "Would prepare %s with %d fragments (dry-run); rerun with --apply.\n", target, len(fragments))
-		return 0
-	}
-	releaseDir := filepath.Join(posemodel.InstancePath(root, "releases"), target)
-	archiveDir := filepath.Join(posemodel.InstancePath(root, "changelogs"), target)
-	notesPath := filepath.Join(posemodel.InstancePath(root, "changelogs"), target+".md")
-	if _, err := os.Stat(archiveDir); err == nil {
-		fmt.Fprintln(stderr, "pose release prepare: archive already exists without matching manifest")
-		return 1
-	}
-	if err := os.MkdirAll(releaseDir, 0o755); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if err := os.MkdirAll(archiveDir, 0o755); err != nil {
-		os.RemoveAll(releaseDir)
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	// Prepare never edits a spec. A spec that declared its fragment keeps the
-	// claim it wrote, and the manifest written below is what attests where the
-	// fragment went (spec pose-release-archival-attested-by-the-ledger).
-	// Rewriting the claim, as prepare once did, failed the action check on
-	// every released spec and changed the sealed review subject of any spec
-	// closed before the cut.
-	// Entries this run published are retracted with the moves they record,
-	// so a later attempt does not meet records of undone moves (batch round
-	// 20, N2).
-	var retracts []func() error
-	// Each journal record's retraction belongs to the fragment it moved, so
-	// the rollback retracts the records of the fragments it brought back
-	// and keeps only those of the fragments it could not (batch round 30,
-	// J12Rollback).
-	retractOf := map[string]func() error{}
-	rollback := func() {
-		// The fragments go back first. One that cannot go back keeps its
-		// archived copy, the archive directory and the journal record of its
-		// move: removing them would destroy the only copy (batch round 28,
-		// ReleaseRollbackDataLoss).
-		paths := make([]string, 0, len(fragments))
-		for _, f := range fragments {
-			paths = append(paths, f.Path)
-		}
-		unrestored := restoreArchivedFragments(archiveDir, posemodel.InstancePath(root, "changelogs/unreleased"), paths)
-		// A retraction that fails leaves a record of an undone move: the
-		// rollback says so instead of passing as complete (batch round 22,
-		// N401).
-		failed := retractRestored(paths, unrestored, retractOf)
-		if len(failed) > 0 {
-			render(io.Discard, stderr).Failure(fmt.Sprintf("pose release: the rollback is incomplete: %d relocation journal entr%s could not be retracted (%s); remove them from the journal before preparing again", len(failed), map[bool]string{true: "y", false: "ies"}[len(failed) == 1], strings.Join(failed, "; ")))
-		}
-		if len(unrestored) > 0 {
-			_ = os.Remove(notesPath)
-			_ = os.RemoveAll(releaseDir)
-			lines, recorded := []string{}, 0
-			for _, u := range unrestored {
-				line := u.path + ": " + u.why
-				if retractOf[u.path] != nil {
-					line += " (its relocation journal record stays)"
-					recorded++
-				}
-				lines = append(lines, line)
-			}
-			fix := "move each back by hand, then remove " + archiveDir
-			if recorded > 0 {
-				fix = "move each back by hand, remove the relocation journal record of each that has one, then remove " + archiveDir
-			}
-			render(io.Discard, stderr).Failure(fmt.Sprintf("pose release: the rollback is incomplete: %d fragment(s) could not go back to the unreleased directory and stay in %s: %s; %s", len(unrestored), archiveDir, strings.Join(lines, "; "), fix))
-			return
-		}
-		_ = os.Remove(notesPath)
-		_ = os.RemoveAll(archiveDir)
-		_ = os.RemoveAll(releaseDir)
-	}
-	for _, f := range fragments {
-		from := filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path)
-		to := filepath.Join(archiveDir, f.Path)
-		if err := os.Rename(from, to); err != nil {
-			rollback()
-			fmt.Fprintln(stderr, err)
-			return 1
-		}
-	}
-	// Each archived fragment enters the shared relocation journal as well as
-	// the release manifest; a move that cannot be recorded undoes the
-	// archival (batch review round 3 of pose-instance-relocation-journal,
-	// artifact-moves-unrecorded).
-	recordable, recErr := posemodel.RelocationRecordable(root)
-	if recErr != nil {
-		rollback()
-		render(io.Discard, stderr).Failure(recErr.Error())
-		return 1
-	}
-	for _, f := range fragments {
-		if !recordable {
-			break
-		}
-		from, err1 := filepath.Rel(root, filepath.Join(posemodel.InstancePath(root, "changelogs/unreleased"), f.Path))
-		to, err2 := filepath.Rel(root, filepath.Join(archiveDir, f.Path))
-		if err1 != nil || err2 != nil {
-			rollback()
-			render(io.Discard, stderr).Failure("pose release: an archived fragment is outside the project")
-			return 1
-		}
-		_, retract, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive", false)
-		if err != nil {
-			rollback()
-			render(io.Discard, stderr).Failure(err.Error())
-			return 1
-		}
-		if retract != nil {
-			retracts = append(retracts, retract)
-			retractOf[f.Path] = retract
-		}
-	}
-	notes := posemodel.RenderReleaseNotes(target, fragments, posemodel.LoadChangelogPolicy(root))
-	if err := os.WriteFile(notesPath, []byte(notes), 0o644); err != nil {
-		rollback()
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if err := os.WriteFile(filepath.Join(releaseDir, "manifest.json"), posemodel.CanonicalJSON(manifest), 0o644); err != nil {
-		rollback()
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	fmt.Fprintf(stdout, "Prepared %s: %d fragments archived; notes and manifest frozen.\n", target, len(fragments))
 	return 0
 }
 
@@ -428,6 +210,9 @@ func checkRelease(root, target string, operationFiles ...posemodel.Files) ([]str
 	manifest, err := posemodel.LoadReleaseManifestIn(files, root, target)
 	if err != nil {
 		return append([]string{"manifest missing or invalid: " + err.Error()}, releaseTagSnapshotGaps(root, target)...), nil
+	}
+	if gap := (posemodel.Store{Root: root, FS: files}).ReleasePreparationGap(target); gap != "" {
+		gaps = append(gaps, gap)
 	}
 	tagGaps, tagged := releaseTagState(root, target)
 	if tagged {
@@ -458,6 +243,9 @@ func checkRelease(root, target string, operationFiles ...posemodel.Files) ([]str
 		gaps = append(gaps, err.Error())
 	} else {
 		projection := posemodel.ProjectRelease(manifest, events)
+		if commit, ok := resolveReleaseTag(root, target); ok {
+			projection = posemodel.ProjectReleaseAtTag(root, manifest, events, commit)
+		}
 		gaps = append(gaps, projection.Gaps...)
 		// The events state that the tag exists from "tagged" on; a repository without it
 		// contradicts them, and the absence is not a candidate that was never tagged.
@@ -615,31 +403,11 @@ func cmdReleaseNotesSnapshot(root string, args []string, stdout, stderr io.Write
 }
 
 func validateReleaseEvidence(event, target string, e posemodel.ReleaseEvidence) error {
-	if e.SchemaVersion != 1 || e.Version != target || e.Tag != target || e.Provider == "" || e.Repository == "" || !immutableCommitRE.MatchString(e.Commit) {
-		return fmt.Errorf("evidence identity must include schema, provider, repository, version/tag and immutable commit")
-	}
-	if event == "published" || event == "verified" {
-		if e.URL == "" || e.PublishedAt == "" || len(e.Assets) == 0 {
-			return fmt.Errorf("publication/verification evidence requires URL, time and assets")
-		}
-		for name, digest := range e.Assets {
-			if name == "" || filepath.Base(name) != name || !assetDigestRE.MatchString(digest) {
-				return fmt.Errorf("invalid asset digest for %s", name)
-			}
-		}
-		parsed, err := url.Parse(e.URL)
-		if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
-			return fmt.Errorf("publication URL must be canonical HTTPS without credentials")
-		}
-	}
-	if event == "verified" && e.Publication == "" {
-		return fmt.Errorf("verified evidence requires publication_digest")
-	}
-	return nil
+	return posemodel.ValidateReleaseEvidence(event, target, e)
 }
 
 func cmdReleaseRecord(root string, args []string, stdout, stderr io.Writer) int {
-	if err := rejectReleaseArgs(args, map[string]bool{"--version": true, "--event": true, "--evidence": true}, nil); err != nil {
+	if err := rejectReleaseArgs(args, map[string]bool{"--version": true, "--event": true, "--evidence": true}, map[string]bool{"--json": true}); err != nil {
 		return usageError(stderr, err.Error())
 	}
 	target, ok, _ := releaseArg(args, "--version")
@@ -654,82 +422,10 @@ func cmdReleaseRecord(root string, args []string, stdout, stderr io.Writer) int 
 	if !ok {
 		return usageError(stderr, "pose release record: --evidence required")
 	}
-	full, err := confinedProjectPath(root, evidencePath)
-	if err != nil {
-		fmt.Fprintln(stderr, "pose release record: evidence path must remain inside project")
-		return 2
+	if _, err := confinedProjectPath(root, evidencePath); err != nil {
+		return usageError(stderr, "pose release record: evidence path must remain inside project")
 	}
-	raw, err := os.ReadFile(full)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	var evidence posemodel.ReleaseEvidence
-	if err := posemodel.DecodeStrictJSON(raw, &evidence); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if err := validateReleaseEvidence(state, target, evidence); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	if commit, tagged := resolveReleaseTag(root, target); (state == "tagged" || state == "published" || state == "verified") && (!tagged || commit != evidence.Commit) {
-		fmt.Fprintln(stderr, "evidence commit does not match the immutable Git tag")
-		return 1
-	}
-	manifest, err := posemodel.LoadReleaseManifest(root, target)
-	if err != nil {
-		fmt.Fprintln(stderr, "prepared manifest required")
-		return 1
-	}
-	if state == "tagged" || state == "published" || state == "verified" {
-		// The event states that the tag is the release: the tag's own tree must hold an intact
-		// snapshot, and the working tree's copy must be that same cut.
-		if gaps, _ := releaseTagState(root, target); len(gaps) > 0 {
-			render(io.Discard, stderr).Failure("the tag does not hold an intact release snapshot: " + strings.Join(gaps, "; "))
-			return 1
-		}
-		if gaps := taggedReleaseWorktreeGaps(root, target, manifest); len(gaps) > 0 {
-			render(io.Discard, stderr).Failure("the working tree is not the cut the tag holds: " + strings.Join(gaps, "; "))
-			return 1
-		}
-	}
-	events, err := posemodel.LoadReleaseEvents(root, target)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	candidate := posemodel.NewReleaseEvent(target, state, evidence, time.Now())
-	for _, event := range events {
-		if event.State == state && event.EvidenceDigest == candidate.EvidenceDigest {
-			fmt.Fprintln(stdout, "Release event already recorded (idempotent).")
-			return 0
-		}
-		if event.State == state && event.EvidenceDigest != candidate.EvidenceDigest {
-			fmt.Fprintln(stderr, "conflicting event evidence")
-			return 1
-		}
-	}
-	test := append(append([]posemodel.ReleaseEvent{}, events...), candidate)
-	projection := posemodel.ProjectRelease(manifest, test)
-	if len(projection.Gaps) > 0 {
-		fmt.Fprintln(stderr, "illegal transition:", projection.Gaps[len(projection.Gaps)-1])
-		return 1
-	}
-	path := filepath.Join(posemodel.InstancePath(root, "releases"), target, "events.jsonl")
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
-	if err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	defer file.Close()
-	line, _ := json.Marshal(candidate)
-	if _, err := file.Write(append(line, '\n')); err != nil {
-		fmt.Fprintln(stderr, err)
-		return 1
-	}
-	fmt.Fprintf(stdout, "Recorded %s for %s.\n", state, target)
-	return 0
+	return releaseOperationOutput((posemodel.Store{Root: root}).RecordReleaseEvent(target, state, evidencePath), releaseFlag(args, "--json"), stdout, stderr)
 }
 
 func confinedProjectPath(root, path string) (string, error) {
@@ -755,8 +451,12 @@ func cmdReleaseStatus(root string, args []string, stdout, stderr io.Writer) int 
 		return 0
 	}
 	fmt.Fprintf(stdout, "Pending fragments: %d\n", len(status.Pending))
+	for _, op := range status.Recovery {
+		fmt.Fprintln(stdout, op.Scope, op.Outcome, op.NextAction)
+	}
 	for _, release := range status.Releases {
 		fmt.Fprintf(stdout, "%s\t%s", release.Version, release.State)
+		fmt.Fprintf(stdout, " mode=%s trust=%s assets_complete=%t publisher=%s verifier=%s", release.Assurance.Mode, release.Assurance.Trust, release.Assurance.Complete, release.Assurance.Publisher, release.Assurance.Verifier)
 		if len(release.Gaps) > 0 {
 			fmt.Fprintf(stdout, "\tgaps=%s", strings.Join(release.Gaps, "; "))
 		}
@@ -778,7 +478,7 @@ func cmdReleaseOpenNext(root string, args []string, stdout, stderr io.Writer) in
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if len(status.Releases) == 0 || status.Releases[0].State != "verified" || !status.Releases[0].Sound() {
+	if len(status.Recovery) > 0 || len(status.Releases) == 0 || status.Releases[0].State != "verified" || !status.Releases[0].Sound() {
 		fmt.Fprintln(stderr, "pose release open-next: latest release is not verified")
 		return 1
 	}
@@ -878,41 +578,8 @@ func appendReleasePolicyChecks(checker *nativeChecker) {
 		return
 	}
 	_ = policy
-	seen := map[string]string{}
-	base := posemodel.InstancePath(checker.root, "changelogs")
-	if pending, err := posemodel.LoadReleaseFragmentsIn(checker.fsys(), filepath.Join(base, "unreleased"), posemodel.LoadChangelogPolicyIn(checker.fsys(), checker.root)); err != nil {
-		checker.failOrWarn("release: the pending fragments could not be read: " + err.Error())
-	} else {
-		for _, fragment := range pending {
-			seen[fragment.Spec] = "unreleased"
-		}
-	}
-	entries, readErr := checker.fsys().ReadDir(base)
-	if readErr != nil {
-		if absent, absentErr := posemodel.ProvenAbsentIn(checker.fsys(), base); absentErr != nil || !absent {
-			checker.failOrWarn("release: the changelog directory could not be read: " + readErr.Error())
-		}
-	}
-	for _, entry := range entries {
-		if !entry.IsDir() || posemodel.ValidateReleaseVersion(entry.Name()) != nil {
-			continue
-		}
-		if policy.LegacyCutoff != "" && !versionLess(policy.LegacyCutoff, entry.Name()) {
-			// Releases at or before the cutoff predate the governance; the policy leaves them out,
-			// and a spec they name can legitimately be delivered again by a governed one.
-			continue
-		}
-		fragments, err := posemodel.LoadArchivedFragmentIdentitiesIn(checker.fsys(), filepath.Join(base, entry.Name()))
-		if err != nil {
-			checker.failOrWarn("release: " + err.Error())
-			continue
-		}
-		for _, fragment := range fragments {
-			if prior := seen[fragment.Spec]; prior != "" {
-				checker.failOrWarn("release: fragment " + fragment.Spec + " assigned to " + prior + " and " + entry.Name())
-			}
-			seen[fragment.Spec] = entry.Name()
-		}
+	for _, msg := range (posemodel.Store{Root: checker.root, FS: checker.fsys()}).ReleaseAssignmentGaps(policy, "", nil) {
+		checker.failOrWarn("release: " + msg)
 	}
 	raw, listErr := posemodel.ListReleaseTags(checker.root)
 	if listErr != nil && !gitUnavailableAt(checker.root) {
@@ -1120,4 +787,8 @@ func restoreArchivedFragments(archiveDir, unreleasedDir string, paths []string) 
 		}
 	}
 	return unrestored
+}
+
+func releaseInputs(root, target string) (posemodel.ReleasePolicy, []posemodel.ReleaseFragment, string, map[string]string, error) {
+	return (posemodel.Store{Root: root}).ReleaseInputs(target)
 }

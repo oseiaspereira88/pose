@@ -7,6 +7,7 @@ import (
 	"regexp"
 	"sort"
 	"strings"
+	"time"
 )
 
 // SpecFollowup is one follow-up bullet of a spec's Final Report. The parser
@@ -14,6 +15,9 @@ import (
 // the same way (spec pose-obligation-projection); `pose followups` adds its
 // synthesized sources on top.
 type SpecFollowup struct {
+	Dimensions ResidualDimensions
+	Route      *FollowupRoute
+	ResidualIdentity
 	Spec           string
 	SpecStatus     string
 	Path           string
@@ -35,10 +39,22 @@ var (
 	followupBulletRE      = regexp.MustCompile(`^\s*-\s+(.*\S)\s*$`)
 	followupDispositionRE = regexp.MustCompile(`^\[\s*([a-z-]+)(?:\s*:\s*([^\]]+))?\s*\]\s*(.*)$`)
 	followupHTMLCommentRE = regexp.MustCompile(`(?s)<!--.*?-->`)
-	FollowupMetaGroupRE   = regexp.MustCompile(`\(([^()]*\bowner:[^()]*)\)\s*$`)
+	FollowupMetaGroupRE   = regexp.MustCompile(`\(([^()]*\b(?:owner|crit|review|by):[^()]*)\)\s*$`)
 	FollowupReviewDateRE  = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}$`)
+	followupOwner         = regexp.MustCompile(`^@[A-Za-z0-9][A-Za-z0-9._-]*$`)
 	followupCriticalities = map[string]bool{"low": true, "medium": true, "high": true}
 )
+
+// ValidReviewDate accepts a UTC calendar day in years 0001 through 9999.
+func ValidReviewDate(value string) bool {
+	day, err := time.Parse(time.DateOnly, value)
+	return err == nil && day.Year() > 0 && FollowupReviewDateRE.MatchString(value)
+}
+
+// ReviewOverdue compares triage dates only. The review day itself is inclusive.
+func ReviewOverdue(review, today string) bool {
+	return ValidReviewDate(review) && ValidReviewDate(today) && review < today
+}
 
 // ParseFollowupMeta extracts the trailing ownership group. metaErr describes
 // a malformed group ("" when valid or absent); an absent group reads as
@@ -46,18 +62,42 @@ var (
 func ParseFollowupMeta(text string) (stripped, owner, crit, review, by, metaErr string) {
 	m := FollowupMetaGroupRE.FindStringSubmatchIndex(text)
 	if m == nil {
+		if i := strings.LastIndex(text, "("); i >= 0 && !strings.Contains(text[i:], ")") && FollowupMetaGroupRE.MatchString(text[i:]+")") {
+			return strings.TrimSpace(text), "unowned", "", "", "", "unterminated ownership group"
+		}
 		return strings.TrimSpace(text), "unowned", "", "", "", ""
+	}
+	if FollowupMetaGroupRE.MatchString(text[:m[0]]) {
+		return strings.TrimSpace(text), "unowned", "", "", "", "duplicate ownership group"
 	}
 	group := text[m[2]:m[3]]
 	stripped = strings.TrimSpace(text[:m[0]])
 	owner = "unowned"
+	seen := map[string]bool{}
+	defer func() {
+		if metaErr != "" {
+			review = ""
+			crit = ""
+			by = ""
+		}
+	}()
 	for _, field := range strings.Fields(group) {
 		key, value, ok := strings.Cut(field, ":")
 		if !ok || value == "" {
 			return stripped, owner, crit, review, by, "malformed ownership field '" + field + "' (use key:value)"
 		}
+		if seen[key] {
+			if key == "owner" {
+				owner = "unowned"
+			}
+			return stripped, owner, crit, review, by, "duplicate ownership field '" + key + "'"
+		}
+		seen[key] = true
 		switch key {
 		case "owner":
+			if value != "unowned" && !followupOwner.MatchString(value) {
+				return stripped, owner, crit, review, by, "invalid owner (use @alias or unowned)"
+			}
 			owner = value
 		case "crit":
 			if !followupCriticalities[value] {
@@ -65,7 +105,7 @@ func ParseFollowupMeta(text string) (stripped, owner, crit, review, by, metaErr 
 			}
 			crit = value
 		case "review":
-			if !FollowupReviewDateRE.MatchString(value) {
+			if !ValidReviewDate(value) {
 				return stripped, owner, crit, review, by, "invalid review date '" + value + "' (use YYYY-MM-DD)"
 			}
 			review = value
@@ -75,7 +115,7 @@ func ParseFollowupMeta(text string) (stripped, owner, crit, review, by, metaErr 
 			return stripped, owner, crit, review, by, "unknown ownership field '" + key + "' (use owner|crit|review|by)"
 		}
 	}
-	if crit == "" || review == "" {
+	if !seen["owner"] || crit == "" || review == "" {
 		return stripped, owner, crit, review, by, "incomplete ownership group (declare owner, crit and review together)"
 	}
 	return stripped, owner, crit, review, by, ""
@@ -120,6 +160,10 @@ func ReadSpecFollowups(root string) SpecFollowupRead {
 // ReadSpecFollowupsIn reads through the operation Files binding so each
 // artifact contributing follow-up coverage belongs to the caller's read view.
 func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
+	return readFollowupDimensions(fsys, root, &residualCatalog{})
+}
+
+func readFollowupDimensions(fsys Files, root string, catalog *residualCatalog) SpecFollowupRead {
 	fsys = FilesOrNative(fsys)
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
 	entries := []SpecFollowup{}
@@ -217,6 +261,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 		}
 	}
 	sort.SliceStable(sources, func(i, j int) bool { return sources[i].path < sources[j].path })
+	var routes routeIndex
 	for _, src := range sources {
 		text := src.text
 		if first, _, _ := strings.Cut(text, "\n"); strings.TrimSpace(first) == "---" && !frontmatterClosed(text) {
@@ -234,6 +279,15 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 		if status == "" {
 			status = followupFrontmatterStatus(body)
 		}
+		catalog.add(specSlug, status, text)
+		routes.add(specSlug, status, strings.TrimSpace(fm["supersedes"]), text)
+		if routes.tests == nil && len(routes.specs[specSlug].evidence) > 0 {
+			tests, losses := (Store{Root: root, FS: fsys}).testNamesRead()
+			routes.tests = tests
+			for _, loss := range losses {
+				coverage.Add(loss)
+			}
+		}
 		path := src.path
 		inFinal, inFollowups := false, false
 		ordinal := 0
@@ -250,6 +304,10 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 				disposition, target, text = parsed[1], strings.TrimSpace(parsed[2]), strings.TrimSpace(parsed[3])
 			}
 			stripped, owner, crit, review, by, metaErr := ParseFollowupMeta(text)
+			if metaErr != "" {
+				owner = "unowned"
+			}
+			identity, stripped := parseResidualPrefix(specSlug, stripped)
 			if stripped == "" && !(strings.TrimSpace(pending) == "[open]" && status != "done") {
 				// A bullet that names a disposition and no follow-up is an item cut short or
 				// emptied: it is reported, not dropped, and no description is invented for it.
@@ -265,7 +323,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 					dispositionErr = "unknown disposition '" + disposition + "' (use open|spawned|covered|duplicate|done|wont-do); it is not a resolution"
 				}
 				entries = append(entries, SpecFollowup{
-					Spec: specSlug, SpecStatus: status, Path: path, Ordinal: ordinal,
+					ResidualIdentity: identity, Spec: specSlug, SpecStatus: status, Path: path, Ordinal: ordinal,
 					RawDisposition: disposition, Target: target, Text: stripped,
 					Owner: owner, Criticality: crit, Review: review, By: by, MetaErr: metaErr, DispositionErr: dispositionErr,
 				})
@@ -302,6 +360,16 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 			}
 		}
 		flush()
+	}
+	coverage.Normalize()
+	resolveResiduals(entries, coverage.Complete())
+	for i := range entries {
+		entry := &entries[i]
+		entry.Route = routes.resolve(*entry)
+		entry.Dimensions = catalog.followup(*entry)
+		if entry.Route != nil && entry.Route.Incomplete {
+			lose(entry.Path, entry.Spec, LossScanIncomplete, entry.Route.Reason)
+		}
 	}
 	coverage.Normalize()
 	return SpecFollowupRead{Items: entries, Coverage: coverage}

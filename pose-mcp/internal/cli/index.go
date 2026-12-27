@@ -60,11 +60,12 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	// A show/2 change set that renders differently now keeps its recorded
 	// digest and identity: said once the run ends (ADR
 	// patch-rendering-full-index).
-	takePatchRenderingDrift()
+	var op patchRead
 	defer func() {
-		reportPatchRenderingDrift(takePatchRenderingDrift(), out.Hint, func(code, message string) {
+		reportPatchRenderingDrift(op.warnings(), out.Hint, func(f cliout.Finding) {
+			reportQuietPatchFailure(out, f)
 			if out.Recording() {
-				out.Finding(cliout.Finding{State: cliout.StateWarning, Code: code, Message: message})
+				out.Finding(f)
 			}
 		})
 	}()
@@ -79,7 +80,7 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	if verify {
 		return verifyIndexGeneration(files, root, gate, out, fail)
 	}
-	return generateIndexGeneration(files, root, gate, out, fail)
+	return op.generateIndexGeneration(files, root, gate, out, fail)
 }
 
 // cmdIndex reads and writes the filesystem directly; cmdIndexIn takes the
@@ -297,15 +298,28 @@ func refreshDeliveryIndex(root string, data []byte, stderr io.Writer) {
 // part of the result, as a warning finding: a digest kept unverified is not
 // only a hint (batch round 24 of pose-index-streamed-budget-follows-history,
 // R8Comparison).
-func reportPatchRenderingDrift(entries []string, hint func(string), warn func(code, message string)) {
+func reportPatchRenderingDrift(entries []string, hint func(string), warn func(cliout.Finding)) {
 	for _, entry := range entries {
 		en, _ := patchRenderingDriftMessage(entry)
 		hint(en)
-		code := "patch-rendering-drift"
-		if strings.Contains(entry, "\x00") {
-			code = "patch-rendering-unverified"
-		}
-		warn(code, en)
+		warn(patchWarning(entry, en))
+	}
+}
+
+// Use the existing finding schema. The subject and cause remain stable
+// across locales, including when a Git error adds free-form detail.
+func patchWarning(entry, message string) cliout.Finding {
+	spec, _, unreadable := strings.Cut(entry, "\x00")
+	code := "patch-rendering-drift"
+	if unreadable {
+		code = "patch-rendering-unverified"
+	}
+	return cliout.Finding{State: cliout.StateWarning, Code: code, Path: "spec:" + spec, Message: message}
+}
+
+func reportQuietPatchFailure(out *cliout.Renderer, f cliout.Finding) {
+	if out.Quiet() && f.Code == "patch-rendering-unverified" {
+		cliout.NewPlain(out.Err(), out.Err()).Hint(f.Message)
 	}
 }
 

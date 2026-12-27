@@ -19,8 +19,10 @@ import (
 // the running execution (Waiting), and which phase of which scope it
 // restricts (Effects).
 type Obligation struct {
-	NextStep      *ActionNextStep `json:"next_step,omitempty"`
-	SchemaVersion int             `json:"schema_version"`
+	Handoff       *ActionHandoff   `json:"action_handoff,omitempty"`
+	Timing        *ConditionTiming `json:"condition_timing,omitempty"`
+	NextStep      *ActionNextStep  `json:"next_step,omitempty"`
+	SchemaVersion int              `json:"schema_version"`
 	// ID depends on the logical identity of the source, never on message
 	// text, list order or query time.
 	ID      string           `json:"id"`
@@ -76,10 +78,12 @@ type ObligationEffect struct {
 
 // ObligationObservation records what the answer was computed from.
 type ObligationObservation struct {
-	SourceRevision string   `json:"source_revision,omitempty"`
-	Freshness      string   `json:"freshness"`
-	Coverage       string   `json:"coverage"`
-	Limitations    []string `json:"limitations,omitempty"`
+	Dimensions     *ResidualDimensions `json:"dimensions,omitempty"`
+	Residual       *ResidualIdentity   `json:"residual,omitempty"`
+	SourceRevision string              `json:"source_revision,omitempty"`
+	Freshness      string              `json:"freshness"`
+	Coverage       string              `json:"coverage"`
+	Limitations    []string            `json:"limitations,omitempty"`
 }
 
 const ObligationSchemaVersion = 1

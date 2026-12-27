@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -125,8 +126,36 @@ func modeFlag(strict bool) string {
 	return "--tolerant"
 }
 
+// RegisterSkillsGate connects the read-only scanner at CLI initialization.
+// Other gates still require a process that can be killed on timeout.
+type SkillsGate func(context.Context, string, []string, io.Writer, io.Writer) int
+
+var skillsGate SkillsGate
+
+func RegisterSkillsGate(scan SkillsGate) { skillsGate = scan }
+
+func (s Store) gateExit(ctx context.Context, args []string) ([]byte, int, error) {
+	if args[0] != "skills-check" || skillsGate == nil || !inProcessRunsTheSpawnedEngine() {
+		return s.runCLIExit(ctx, args)
+	}
+	ctx, cancel := context.WithTimeout(ctx, cliTimeout)
+	defer cancel()
+	// The existing bounded runner owns cancellation and panic containment.
+	// Both streams share a buffer, exactly as in runCLIExit. A failed scan
+	// remains a verdict. The runner only reports execution failures.
+	code := -1
+	out, err := s.runInProcess(ctx, func(root string, args []string, stdout, stderr io.Writer) int {
+		code = skillsGate(ctx, root, args, stdout, stdout)
+		return 0
+	}, args)
+	if err != nil {
+		return nil, -1, err
+	}
+	return out, code, nil
+}
+
 func (s Store) runGate(ctx context.Context, args []string) (*GateResult, error) {
-	out, exitCode, err := s.runCLIExit(ctx, args)
+	out, exitCode, err := s.gateExit(ctx, args)
 	if err != nil {
 		return nil, err
 	}

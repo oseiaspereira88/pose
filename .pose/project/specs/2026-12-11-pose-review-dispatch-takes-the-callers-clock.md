@@ -1,6 +1,6 @@
 ---
 slug: pose-review-dispatch-takes-the-callers-clock
-status: draft        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: in-progress
 created_at: 2026-12-11
 completed_at:        # stamped on the transition to status: done
 supersedes:          # slug of the superseded spec (when applicable)
@@ -40,15 +40,50 @@ Mudar a contenção de processos filhos de filtros externos do Git.
 
 ### Artifacts
 
-A definir ao iniciar a spec.
+- created: .pose/execution/starts/pose-review-dispatch-takes-the-callers-clock.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/cli/reviewer_independence_round30_test.go
+- modified: pose-mcp/internal/pose/delegation_routing.go
+- created: pose-mcp/internal/pose/dispatch_caller_test.go
+- modified: pose-mcp/internal/pose/gitlink_administration.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_dispatch_gitlinks.go
+
+### Delivery targets
 
 ## 6. Validation
 
 ### Strategy
-Cada requisito tem um teste que reprova antes da correção.
+
+Testes locais em repositórios Git temporários.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestCanceledGroupPlanning test:TestRoutingProbeStopsOnCancellation test:TestCanceledRoutingSkipsPolicyAndProbes
+- R2 [satisfied] test:TestTheGitProbeRunsOnTheCallersClock test:TestAWaitForTheGitProbeEndsWithTheCallersContext
+- R3 [satisfied] test:TestGitlinkControlReadsHonorCancellation test:TestASetupEndedDuringTheBaselineNeverLaunchesTheReviewer test:TestTheVerificationStopsAGitReadAtTheSetupClock
+- R4 [satisfied] test:TestWorktreeComparisonStopsGitAtDeadline
 
 ## 7. Final Report
+
+### Delivered scope
+
+Contexto do grupo nas sondas, no planejamento e nas consultas Git. O inventário de controles usa o prazo de preparação. Treze testes locais incluíram a guarda Git e a comparação implementadas na frente 04.
+
+### Residual risks
+
+Mantidas as assinaturas públicas anteriores. Leituras síncronas de arquivos verificam o cancelamento entre operações. A contenção de descendentes de filtros externos continua fora de escopo.
 
 ### Execution log
 
 - 2026-12-11: aberta como rascunho a partir do rejulgamento por mérito dos follow-ups da rodada 26.
+- Rodada local 06. Contexto do grupo nas sondas, no planejamento e nas consultas Git. O inventário de controles usa o prazo de preparação. Treze testes locais incluíram a guarda Git e a comparação implementadas na frente 04.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

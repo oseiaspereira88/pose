@@ -294,6 +294,10 @@ func carryExclusions(root, base, head, resultsPath string) []string {
 	}
 	for _, file := range strings.Split(string(out), "\x00") {
 		file = filepath.ToSlash(file)
+		if specBodyEdit(root, base, head, file) {
+			exclude = append(exclude, file)
+			continue
+		}
 		if file == "" || !posemodel.IsAdministrativePathAt(root, file) {
 			continue
 		}
@@ -910,4 +914,40 @@ func carriedCheckIncomplete(prior checkResult, check validationCheck) string {
 		return "records severity " + strconv.Quote(prior.Severity) + " where the matrix declares " + want
 	}
 	return ""
+}
+
+// Only ordinary edits to an existing spec body qualify. Keep changes to
+// identity, file type, executable bits and declared dependencies material.
+func specBodyEdit(root, base, head, file string) bool {
+	rel, ok := strings.CutPrefix(file, posemodel.InstanceRel(root, "specs")+"/")
+	if !ok {
+		return false
+	}
+	if strings.HasSuffix(rel, "/spec.md") {
+		rel = strings.TrimSuffix(rel, "/spec.md")
+	} else if strings.HasSuffix(rel, ".md") {
+		rel = strings.TrimSuffix(rel, ".md")
+	} else {
+		return false
+	}
+	if posemodel.ValidateSlug(rel) != nil {
+		return false
+	}
+	var header string
+	for _, rev := range []string{base, head} {
+		entry, err := gitOutputBounded(root, 4096, "--literal-pathspecs", "ls-tree", "-z", rev, "--", file)
+		if err != nil || !bytes.HasPrefix(entry, []byte("100644 blob ")) {
+			return false
+		}
+		raw, err := gitOutputBounded(root, 1<<20, "show", rev+":./"+file)
+		if err != nil || bytes.IndexByte(raw, 0) >= 0 || !bytes.HasPrefix(raw, []byte("---\n")) {
+			return false
+		}
+		prefix, _, ok := strings.Cut(string(raw), "\n---\n")
+		if !ok || !strings.Contains(prefix, "\nslug: ") || header != "" && prefix != header {
+			return false
+		}
+		header = prefix
+	}
+	return true
 }

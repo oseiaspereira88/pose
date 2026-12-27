@@ -595,11 +595,12 @@
             "type": "string"
           },
           "operation": {
-            "description": "Defaults to answered; lifecycle operations require distinct bound proof",
+            "description": "Defaults to answered. Triage rechecks a recorded signed acceptance by ID, actor and key. Other lifecycle operations require distinct bound proof",
             "enum": [
               "answered",
               "cancelled",
-              "waived"
+              "waived",
+              "triage"
             ],
             "type": "string"
           },
@@ -762,7 +763,11 @@
       "inputSchema": {
         "properties": {
           "actor": {
-            "description": "Optional principal or role whose items attention lists first",
+            "description": "Literal principal or role, without membership expansion",
+            "type": "string"
+          },
+          "holder": {
+            "description": "Concrete principal matching configured action roles or direct recipients. Excludes actor. No authority granted.",
             "type": "string"
           },
           "kind": {
@@ -1011,8 +1016,16 @@
       "description": "Read pending fragments and immutable prepared, tagged, published, verified, failed or yanked release projections from the project-scoped release ledger.",
       "inputSchema": {
         "properties": {
+          "plan": {
+            "description": "Evaluate the current cut for version without freezing it.",
+            "type": "boolean"
+          },
           "project_id": {
             "description": "Optional project to scope the .pose root (multi-project); omit for the default root",
+            "type": "string"
+          },
+          "scope": {
+            "description": "Plan queue, spec:slug[,slug], milestone:slug/id or roadmap:slug.",
             "type": "string"
           },
           "version": {
@@ -1200,6 +1213,10 @@
             "description": "Optional rolling window in days; zero includes all history",
             "minimum": 0,
             "type": "integer"
+          },
+          "waits": {
+            "description": "Select v2 condition durations and current work counts instead of outcome history. Outcome filters do not apply.",
+            "type": "boolean"
           }
         },
         "type": "object"
@@ -1279,6 +1296,10 @@
           },
           "project_id": {
             "description": "Optional project to scope the .pose root (multi-project); omit for the default root",
+            "type": "string"
+          },
+          "triage": {
+            "description": "Read-only comparison against a JSON snapshot filename in project results. Omit all.",
             "type": "string"
           }
         },

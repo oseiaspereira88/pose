@@ -17,6 +17,7 @@ import (
 // ObligationQuery filters the projection. Every field is optional; an empty
 // Scope reads every non-terminal spec.
 type ObligationQuery struct {
+	Holder       string `json:"holder,omitempty"`
 	Scope        string `json:"scope,omitempty"`
 	Actor        string `json:"actor,omitempty"`
 	Category     string `json:"category,omitempty"`
@@ -134,6 +135,9 @@ const ObligationReportSchemaVersion = 1
 
 // ProjectObligations aggregates obligations read-only. It changes no file.
 func (s Store) ProjectObligations(q ObligationQuery) (ObligationReport, error) {
+	if q.Holder != "" && (!validReviewPrincipal(q.Holder) || strings.ContainsAny(q.Holder, "* \t") || q.Actor != "") {
+		return ObligationReport{}, fmt.Errorf("holder requires one concrete principal and excludes actor")
+	}
 	return s.projectObligationsAttempt(q, 0)
 }
 
@@ -198,12 +202,23 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 	}{
 		{"readiness", func(store Store) ([]Obligation, error) { return store.readinessObligations(project, specs) }},
 		{"closeout", func(store Store) ([]Obligation, error) {
-			items, err := store.closeoutObligations(project, specs, report.producerState, assurance)
-			if err != nil {
-				return nil, err
-			}
-			reached, err := store.milestoneReachedObligations(project, q.Scope, report.producerState["closeout"])
-			return append(items, reached...), err
+			// Share the bounded review catalogue without opening another Git
+			// view. Only the projection owner may audit the underlying snapshot.
+			v := &reviewOperationView{root: filepath.Clean(store.Root), files: store.fsys(), project: store.FederatedProjectID, resolver: store.FederatedResolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
+			var items []Obligation
+			var err error
+			auditErr := store.withReviewOperationView(v, func(shared Store) {
+				items, err = shared.closeoutObligations(project, specs, report.producerState, assurance)
+				if err != nil {
+					return
+				}
+				shared.withDoctorCloseoutMemo(func(query Store) {
+					var reached []Obligation
+					reached, err = query.milestoneReachedObligations(project, q.Scope, report.producerState["closeout"])
+					items = append(items, reached...)
+				})
+			})
+			return items, errors.Join(err, auditErr)
 		}},
 		{"start", func(store Store) ([]Obligation, error) {
 			return store.startObligationItems(project, specs, report.producerState["start"])
@@ -226,12 +241,19 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 				cov.State, cov.Detail = CoverageStateUnsupported, "action requests are not available in this engine"
 				return nil, nil
 			}
+			store.actionHolder = q.Holder
+			store.actionObservedAt, _ = time.Parse(time.RFC3339, report.Snapshot.GeneratedAt)
 			return actionRequestObligationSource(store, project, specs, q.Scope == "", report.producerState["action-requests"])
 		}},
 	}
 	producerStores := make([]Store, len(producers))
 	for i, producer := range producers {
 		producerStores[i] = s.withGovernanceReadView(view, producer.name).withSpecSnapshot()
+		// Bind each federated catalogue to this producer and its audited read view.
+		if resolver := producerStores[i].FederatedResolver; resolver != nil {
+			pinned := resolver.WithSpecSnapshots()
+			producerStores[i].FederatedResolver = &pinned
+		}
 	}
 	results := make([]produced, len(producers))
 	var wg sync.WaitGroup
@@ -773,6 +795,15 @@ func (s Store) startObligationItems(project string, specs []Spec, coverage *Cove
 	return out, nil
 }
 
+// Follow-up effects are advisory and local to execution. The preview and
+// obligation producer use the same decision for the same parsed item.
+func (f SpecFollowup) residualEffects() []ObligationEffect {
+	if !f.Unresolved() && (f.Route == nil || (!f.Route.Candidate && f.Dimensions.Requirement == "")) {
+		return nil
+	}
+	return []ObligationEffect{{Phase: PhaseExecution, Mode: EffectAdvisory}}
+}
+
 // followupObligations projects open follow-ups as residual debt: advisory,
 // never a delivery gate by default. Done specs keep their debt visible.
 func (s Store) followupObligations(project string, specs []Spec, scope string, coverage *Coverage) ([]Obligation, error) {
@@ -801,14 +832,20 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 	}
 	var out []Obligation
 	for _, item := range read.Items {
-		if !item.Unresolved() {
+		effects := item.residualEffects()
+		if len(effects) == 0 {
 			continue
 		}
 		if scope != "" && !inScope[item.Spec] {
 			continue
 		}
-		node := QualifyNodeRef(project, ArtifactRef{Kind: "spec", Slug: item.Spec}, "followup", fmt.Sprintf("f%d", item.Ordinal))
-		o := newObligation(project, "followups", node, "followup-ownership", normalizeObligationText(item.Text))
+		key, disc := fmt.Sprintf("f%d", item.Ordinal), normalizeObligationText(item.Text)
+		if item.TrackedID != "" {
+			_, local, _ := strings.Cut(item.TrackedID, "#")
+			key, disc = "tracked-"+local, item.TrackedID
+		}
+		node := QualifyNodeRef(project, ArtifactRef{Kind: "spec", Slug: item.Spec}, "followup", key)
+		o := newObligation(project, "followups", node, "followup-ownership", disc)
 		o.Category = ObligationResidualDebt
 		o.ReasonCode = "followup-open"
 		if item.RawDisposition == "" {
@@ -819,9 +856,21 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 			o.ReasonCode = "followup-invalid-disposition"
 		}
 		o.Condition = "the follow-up receives a disposition in its spec"
-		o.Effects = []ObligationEffect{{Phase: PhaseExecution, Mode: EffectAdvisory}}
+		if item.Route != nil {
+			o.ReasonCode = "followup-routing"
+			o.Condition = "verify the recorded " + item.RawDisposition + " destination " + item.Target + " without changing the disposition"
+			if !item.Route.Candidate {
+				o.ReasonCode = "followup-routed-commitment"
+				o.Condition = "verify the outstanding portion of " + item.Dimensions.Requirement + " at " + item.Target
+			}
+		}
+		o.Effects = effects
 		o.Waiting = WaitingNone
-		o.Observation.Limitations = []string{"follow-ups carry no stable identifier; this identity is the normalized text, so rewording the bullet yields a new id"}
+		o.Observation.Residual = &item.ResidualIdentity
+		o.Observation.Dimensions = &item.Dimensions
+		if item.IdentityLimit != "" {
+			o.Observation.Limitations = []string{item.IdentityLimit}
+		}
 		// What the parser could not make of the bullet travels with it: the backlog shows
 		// the same diagnostics, and neither rewrites the spec.
 		if item.MetaErr != "" {
@@ -834,7 +883,12 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 			o.Recipient = ObligationActor{Principal: item.Owner}
 		}
 		o.Message = item.Spec + ": " + item.Text
-		if c, ok := candidates[fmt.Sprintf("%s#%d", item.Spec, item.Ordinal)]; ok {
+		if item.Route != nil && !item.Route.Candidate {
+			o.Message += " [linked to " + item.Dimensions.Requirement + "]"
+		} else if item.Route != nil {
+			o.Message += " [reconciliation candidate: " + item.Route.Reason + "]"
+			o.Observation.Limitations = append(o.Observation.Limitations, followupCandidateLimits)
+		} else if c, ok := candidates[fmt.Sprintf("%s#%d", item.Spec, item.Ordinal)]; ok {
 			// A reconciliation reason is shown, never acted on.
 			o.Message += " [reconciliation candidate: " + strings.Join(c.Evidence, "; ") + "]"
 			o.Observation.Limitations = append(o.Observation.Limitations, c.Limits)

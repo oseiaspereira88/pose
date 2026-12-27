@@ -151,6 +151,7 @@ fi
 
 note ""
 if [[ "$fail" -eq 0 ]]; then
+  note "Coverage: native execution only on $os/$arch. Other downloaded archives received checksum and signature inspection. Other channels and native platforms remain unknown."
   note "Result: VERIFIED — signature, provenance, checksum and SBOM checked before execution."
 else
   note "Result: VERIFICATION FAILED"

@@ -159,3 +159,48 @@ func TestNoPatchIsKeptFromACutRead(t *testing.T) {
 		}
 	}
 }
+
+// Even a successful speculative read is unsafe when its bytes would
+// displace a required read. Exercise both budgets with small ceilings.
+func TestISB10Budget(t *testing.T) {
+	root, commits := batchedFixture(t)
+	sha := commits[0]
+	args := patchShowArgs("--format=", sha, "--")
+	patch, err := gitOutputBounded(root, 1<<20, args...)
+	if err != nil || len(patch) == 0 {
+		t.Fatalf("fixture: %v", err)
+	}
+	defer posemodel.SetGovernanceReadCeilings(1<<20, int64(len(patch)))()
+	err = (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+		if lists := batchedCommitNameStatus(batchedGitOutputFor(s.FS, root), commits); len(lists) > 0 {
+			t.Errorf("admitted unused prefetch despite tight captured budget")
+		}
+		// A small speculative command fits alone but the patch needs the entire allowance.
+		if err := changeSetGitStreamIn(s.FS, root, true)(1<<20, io.Discard, "rev-parse", "HEAD"); !errors.Is(err, posemodel.ErrSpeculativeBudget) {
+			t.Errorf("speculation was admitted: %v", err)
+		}
+		return changeSetGitStream(s.FS, root)(1<<20, io.Discard, args...)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+// A refunded prefix is no observation. Under a shared-budget refusal even
+// its audit would compete with the individual reads, so do not bisect it.
+func TestISB10BudgetRefundedPrefix(t *testing.T) {
+	a, b := strings.Repeat("a", 40), strings.Repeat("b", 40)
+	calls := 0
+	stream := func(limit int, sink io.Writer, args ...string) error {
+		calls++
+		_, err := io.WriteString(sink, batchedCommitMarker+a+"\x00\n\nfirst"+batchedCommitMarker+b+"\x00\n\ncut")
+		if err != nil {
+			return err
+		}
+		return posemodel.ErrSpeculativeBudget
+	}
+	patches := batchedCommitPatches(stream, []string{a, b})
+	if calls != 1 || len(patches) != 0 {
+		t.Fatalf("shared refusal: %d attempts and %d patches", calls, len(patches))
+	}
+}

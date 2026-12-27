@@ -182,6 +182,9 @@ func cmdProjectContext(root string, args []string, stdout, stderr io.Writer) int
 				[]string{"task_revision", context.TaskResolution.Revision},
 				[]string{"task_digest", context.TaskResolution.Digest},
 			)
+			if diagnostic := context.TaskResolution.Diagnostic; diagnostic != "" {
+				rows = append(rows, []string{"diagnostic", diagnostic})
+			}
 		}
 	}
 	rows = append(rows,

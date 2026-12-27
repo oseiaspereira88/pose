@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -786,5 +787,22 @@ func TestArtifactGraphTransferComposedDepth(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+func TestRedirectFutureDiagnostic(t *testing.T) {
+	resolver, _, destinationRoot, _, _ := setupSiblingTransferFixture(t)
+	plan, err := PreviewSpecTransfer(resolver, transferRequest(true), "2026-09-24")
+	if err != nil {
+		t.Fatal(err)
+	}
+	permissions := map[string]bool{"proj.source": true, "proj.destination": true, "proj.consumer": true}
+	if _, err := ApplySpecTransfer(resolver, plan, plan.Digest, permissions, nil); err != nil {
+		t.Fatal(err)
+	}
+	qualifiedFile(t, destinationRoot, "project.json", `{"project_id":"proj.destination","layout_version":999}`)
+	got := resolver.Resolve("proj.source", "spec:source-task")
+	raw, err := json.Marshal(got)
+	if err != nil || got.State != "redirect-target-unavailable-project" || !strings.Contains(string(raw), "pose update") {
+		t.Fatalf("%s %v", raw, err)
 	}
 }

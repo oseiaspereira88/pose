@@ -113,7 +113,9 @@ func TestValidateCancelStopsRunningChecks(t *testing.T) {
 		return shellCheck(name, fmt.Sprintf(`echo $$ > %[1]s/%[2]s.pid; sleep 60`, shellQuote(dir), name))
 	}
 	never := shellCheck("never", fmt.Sprintf(`touch %s/never`, shellQuote(dir)))
-	root := checksFixture(t, hold("a"), hold("b"), never)
+	barrier := shellCheck("exclusive", fmt.Sprintf("touch %s/never", shellQuote(dir)))
+	barrier["exclusive"] = true
+	root := checksFixture(t, hold("a"), hold("b"), never, barrier, shellCheck("after", "exit 8"))
 	cmd := exec.Command(poseBinary(t), "validate", "--jobs", "2", "--json", "result.json")
 	cmd.Dir = root
 	if err := cmd.Start(); err != nil {
@@ -150,6 +152,9 @@ func TestValidateCancelStopsRunningChecks(t *testing.T) {
 	var run validationRunResult
 	if err := json.Unmarshal(raw, &run); err != nil {
 		t.Fatal(err)
+	}
+	if run.Counts.Executed != 5 || len(run.Checks) != 5 {
+		t.Fatalf("cancelled count: %+v", run.Counts)
 	}
 	for _, check := range run.Checks {
 		if check.LimitState != "cancelled" {

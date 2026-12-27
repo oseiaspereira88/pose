@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -124,7 +125,7 @@ func TestABatchStoppedAtItsLimitKeepsTheWholePatchesBeforeTheCut(t *testing.T) {
 func TestRecordedTrailerPatchDigestsReuseOnlyTheSameList(t *testing.T) {
 	digest := "sha256:" + hex.EncodeToString(bytes.Repeat([]byte{7}, 32))
 	recorded := []posemodel.ChangeSet{
-		{Spec: "alpha", Selector: "trailers:alpha", Commits: []string{"a1", "a2"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
+		{Spec: "alpha", Selector: "trailers:alpha", Commits: []string{"a1", "a2"}, DiffDigest: digest, DiffRendering: patchRenderingVersion, DiffOrigin: guardedPatchOrigin},
 		{Spec: "beta", Selector: "trailers:beta", Commits: []string{"b1"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
 		{Spec: "gamma", Selector: "range:x..y", Commits: []string{"g1"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
 		// Batch review round 3, ISB-2: a digest that does not say how it was
@@ -236,15 +237,15 @@ func TestARefusedGuardNeverReidentifiesAShow2Set(t *testing.T) {
 		"beta":  {digest: current, rendering: patchRenderingVersion},
 	}
 	wanted := map[string]bool{"alpha": true, "beta": true}
-	takePatchRenderingDrift()
-	digests, rendering, pending := recordedPatchDecisions(nil, root, nil, recorded, wanted, false, false)
+	var op patchRead
+	digests, rendering, pending := op.recordedPatchDecisions(nil, root, nil, recorded, wanted, false, false)
 	if string(digests["alpha"]) != string(legacy) || rendering["alpha"] != patchRenderingLegacy {
 		t.Fatalf("a show/2 set lost its identity when the guard refused reuse: %v %v", digests, rendering)
 	}
 	if digests["beta"] != nil || pending["beta"] == nil {
 		t.Fatal("a show/3 set the guard refused was reused instead of read fresh and settled")
 	}
-	if len(takePatchRenderingDrift()) == 0 {
+	if len(op.warnings()) == 0 {
 		t.Fatal("the show/2 set was kept without being rendered again")
 	}
 	digests, _, _ = recordedPatchDecisions(nil, root, nil, recorded, wanted, true, false)
@@ -265,7 +266,7 @@ func TestARefusedGuardNeverReidentifiesAShow2Set(t *testing.T) {
 func TestAnUnverifiedLegacyDigestIsAWarningOfTheResult(t *testing.T) {
 	var hints []string
 	warnings := map[string]string{}
-	reportPatchRenderingDrift([]string{"alpha\x00object missing", "beta"}, func(h string) { hints = append(hints, h) }, func(code, message string) { warnings[code] = message })
+	reportPatchRenderingDrift([]string{"alpha\x00object missing", "beta"}, func(h string) { hints = append(hints, h) }, func(f cliout.Finding) { warnings[f.Code] = f.Message })
 	if len(hints) != 2 || !strings.Contains(warnings["patch-rendering-unverified"], "alpha") || !strings.Contains(warnings["patch-rendering-drift"], "beta") {
 		t.Fatalf("R8Comparison: hints %v, warnings %v", hints, warnings)
 	}

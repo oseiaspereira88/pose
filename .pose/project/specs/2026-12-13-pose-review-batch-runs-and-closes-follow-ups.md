@@ -1,6 +1,6 @@
 ---
 slug: pose-review-batch-runs-and-closes-follow-ups
-status: draft
+status: in-progress
 created_at: 2026-12-13
 completed_at:
 supersedes:
@@ -47,19 +47,28 @@ Mudar os requisitos já aprovados de `pose-review-batch-runs-and-closes`.
 As mudanças ficam no código citado por cada follow-up, com os testes ao lado.
 
 ### Artifacts
-- created: .pose/specs/2026-12-13-pose-review-batch-runs-and-closes-follow-ups.md
+
+- created: .pose/execution/starts/pose-review-batch-runs-and-closes-follow-ups.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/cli/review_batch_recovery_test.go
+- modified: pose-mcp/internal/cli/review_batch_stash_note_round30_test.go
+- modified: pose-mcp/internal/cli/review_batch_stash_note_test.go
 
 ### Delivery targets
 - capability:pose-review-batch-runs-and-closes-follow-ups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
-- [ ] R5
-- [ ] R6
+- [x] R1
+- [x] R2
+- [x] R3
+- [x] R4
+- [x] R5
+- [x] R6
 
 ## 6. Validation
 
@@ -68,8 +77,28 @@ Um teste por requisito de código, cada um reprovado por uma mutação que desfa
 
 ### Requirement trace
 
+- R1 [satisfied] test:TestARefusedConclusionIsCommitted
+- R2 [satisfied] test:TestSerialGroupCommitsBeforeFirstClose
+- R3 [satisfied] test:TestTruncatedGroupUsesItsLedger
+- R4 [satisfied] test:TestLegacyBatchDependencyStatus test:TestHeldApprovalNamesDependencyFix
+- R5 [satisfied] test:TestCloseRecoverySurvivesRetry
+- R6 [satisfied] test:TestCloseRecoveryUsesOwnStash
+
 ## 7. Final Report
+
+### Delivered scope
+
+R1–R4 compartilham a implementação de 789be7643. A orientação também reconhece nomes com status legado. A recuperação identifica cada stash no reflog compartilhado, preserva os IDs no registro e aplica pelo ID próprio após falha.
+
+### Residual risks
+
+A restauração automática exige HEAD inalterado e worktree limpo. Os stashes são mantidos para inspeção manual. Testes com Git local, sem alterar o lote real.
 
 ### Execution log
 
 - 2026-12-13: aberta a partir dos follow-ups N111, N112, N113, N114, N115 e N116 da rodada 32, julgados pelo mérito como correções que valem a pena.
+- Rodada local 06. R1–R4 compartilham a implementação de 789be7643. A orientação também reconhece nomes com status legado. A recuperação identifica cada stash no reflog compartilhado, preserva os IDs no registro e aplica pelo ID próprio após falha.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

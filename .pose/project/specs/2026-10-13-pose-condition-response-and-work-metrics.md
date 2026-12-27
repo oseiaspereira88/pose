@@ -1,6 +1,6 @@
 ---
 slug: pose-condition-response-and-work-metrics
-status: draft
+status: in-progress
 created_at: 2026-10-13
 completed_at:
 depends_on: pose-action-request-recovery-and-preflight, pose-residual-nature-commitment-and-effect, pose-governance-wait-rework-observability
@@ -42,19 +42,27 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-12-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
-
-- created: .pose/specs/2026-10-13-pose-condition-response-and-work-metrics.md
-- created: .pose/starts/pose-condition-response-and-work-metrics.json
-- created: .pose/changelogs/unreleased/pose-condition-response-and-work-metrics.md
-- modified: pose-mcp/internal/pose/governance_waits.go
-- modified: pose-mcp/internal/pose/governance_waits_test.go
-- modified: pose-mcp/internal/cli/governance_stats.go
-- created: pose-mcp/internal/cli/condition_work_metrics_test.go
-- created: pose-mcp/internal/mcpserver/condition_work_metrics_test.go
-
-- modified: .pose/indexes/validation-matrix.json
+- created: .pose/execution/starts/pose-condition-response-and-work-metrics.json
+- modified: .pose/governance/validation-matrix.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- created: .pose/project/adr/2026-12-27-condition-metrics.md
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
 - modified: POSE.md
+- created: pose-mcp/internal/cli/condition_work_metrics_test.go
+- modified: pose-mcp/internal/cli/governance_stats.go
+- created: pose-mcp/internal/mcpserver/condition_work_metrics_test.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
+- modified: pose-mcp/internal/pose/action_scoping.go
+- modified: pose-mcp/internal/pose/attention.go
+- created: pose-mcp/internal/pose/condition_metrics.go
+- created: pose-mcp/internal/pose/condition_work_metrics_test.go
+- modified: pose-mcp/internal/pose/governance_waits.go
+- modified: pose-mcp/internal/pose/obligation.go
+- modified: pose-mcp/internal/pose/obligation_projection.go
+- modified: pose-mcp/internal/pose/spec.go
 
 ### Delivery targets
 
@@ -63,6 +71,11 @@ Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a
 ### Approach and execution gates
 
 Executar após B10/B24. O produtor atual fecha durations no primeiro evento answered/cancelled/waived/superseded; separar response latency da satisfação/restrição e preservar unionSeconds onde aplicável. Inventariar journal/reopening facts, métricas de volume e todos consumers, completando artifacts antes do start. Reusar ADR de obligations (eixos separados, unknown e custos/resultados separados) e fundação done de observabilidade; registrar somente extensão estrutural/versionamento necessária, sem engine paralelo de métricas. Não criar dependência artificial de B25.
+
+## 4. Tasks
+
+- R1–R4 — calcular intervalos por request e unir restrições comparáveis.
+- R5–R8 — qualificar volume, cobertura, compatibilidade e paridade de leitura.
 
 ## 5. Decisions
 
@@ -94,27 +107,25 @@ Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores al
 
 ### Requirement trace
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1, V8 |
-| R2 | V2, V5 |
-| R3 | V3, V4 |
-| R4 | V2, V5 |
-| R5 | V6 |
-| R6 | V7, V8 |
-| R7 | V6, V7 |
-| R8 | V1–V8 |
+- R1 [satisfied] test:TestConditionMetricsIntervals
+- R2 [satisfied] test:TestConditionMetricsIntervals
+- R3 [satisfied] test:TestWaitsSeparateAgeAttributedWaitAndKnownBlocking test:TestConditionMetricsIntervals
+- R4 [satisfied] test:TestConditionMetricsIntervals
+- R5 [satisfied] test:TestConditionMetricsWork
+- R6 [satisfied] test:TestConditionMetricsCLI
+- R7 [satisfied] test:TestConditionMetricsCLI test:TestConditionMetricsMCP
+- R8 [satisfied] test:TestConditionMetricsIntervals test:TestConditionMetricsWork
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec draft escrita no lote 12. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-13-pose-batch-12-authoring.md).
+R1–R8. Relatório v2 com intervalos conhecidos, limites de reabertura, volumes atuais e recorte por escopo. CLI, MCP e Attention usam o mesmo cálculo por request. O caso de 86400 segundos foi reproduzido em fixture com relógio fixo.
 
 ### Residual risks
 
-História sem eventos temporais completos limita duração conhecida. Alterar semântica de métricas exige compatibilidade explícita, sem reescrever eventos. Volume documental não mede produtividade ou satisfação.
+O tempo conhecido depende dos eventos admitidos. Atividade fora do journal e eficácia do programa continuam sem medição. Consulte a cobertura por fonte antes de interpretar volumes.
 
 ### Follow-ups
 
-Manter unidades e dependências restantes na matriz. Nenhuma disposition ou migração aplicada nesta escrita.
+Revisão independente e fechamento ficam para outra etapa.

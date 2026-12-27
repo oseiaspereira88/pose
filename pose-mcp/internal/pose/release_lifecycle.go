@@ -19,14 +19,18 @@ import (
 var releaseVersionRE = regexp.MustCompile(`^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)(?:-((?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9][0-9]*|[0-9]*[A-Za-z-][0-9A-Za-z-]*))*))?$`)
 
 type ReleasePolicy struct {
-	SchemaVersion int    `json:"schema_version"`
-	AdoptedAt     string `json:"adopted_at"`
-	TagPattern    string `json:"tag_pattern"`
-	AllowEmpty    bool   `json:"allow_empty"`
-	LegacyCutoff  string `json:"legacy_cutoff"`
-	Provider      string `json:"provider"`
-	Repository    string `json:"repository"`
-	RequireVerify bool   `json:"require_verification"`
+	EvidenceContract int    `json:"evidence_contract,omitempty"`
+	PublisherKey     string `json:"publisher_key,omitempty"`
+	VerifierKey      string `json:"verifier_key,omitempty"`
+	VerifierProvider string `json:"verifier_provider,omitempty"`
+	SchemaVersion    int    `json:"schema_version"`
+	AdoptedAt        string `json:"adopted_at"`
+	TagPattern       string `json:"tag_pattern"`
+	AllowEmpty       bool   `json:"allow_empty"`
+	LegacyCutoff     string `json:"legacy_cutoff"`
+	Provider         string `json:"provider"`
+	Repository       string `json:"repository"`
+	RequireVerify    bool   `json:"require_verification"`
 	// VersionSource names the project file that holds the project's own version.
 	// It is a pointer with omitempty so a policy that leaves it unset serializes,
 	// and therefore digests, exactly as it did before the field existed.
@@ -44,6 +48,7 @@ type ReleaseFragment struct {
 }
 
 type ReleaseManifest struct {
+	Selection          *ReleaseSelection `json:"selection,omitempty"`
 	SchemaVersion      int               `json:"schema_version"`
 	Version            string            `json:"version"`
 	PreviousVersion    string            `json:"previous_version,omitempty"`
@@ -59,6 +64,10 @@ type ReleaseManifest struct {
 }
 
 type ReleaseEvidence struct {
+	Supersedes    string            `json:"supersedes,omitempty"`
+	Signature     string            `json:"signature,omitempty"`
+	Methods       map[string]string `json:"methods,omitempty"`
+	Platforms     map[string]string `json:"platforms,omitempty"`
 	SchemaVersion int               `json:"schema_version"`
 	Provider      string            `json:"provider"`
 	Repository    string            `json:"repository"`
@@ -82,17 +91,19 @@ type ReleaseEvent struct {
 }
 
 type ReleaseProjection struct {
-	Version  string           `json:"version"`
-	State    string           `json:"state"`
-	Manifest *ReleaseManifest `json:"manifest,omitempty"`
-	Events   []ReleaseEvent   `json:"events"`
-	Gaps     []string         `json:"gaps"`
+	Assurance ReleaseAssurance `json:"assurance"`
+	Version   string           `json:"version"`
+	State     string           `json:"state"`
+	Manifest  *ReleaseManifest `json:"manifest,omitempty"`
+	Events    []ReleaseEvent   `json:"events"`
+	Gaps      []string         `json:"gaps"`
 	// Snapshot is what the tree of the release's tag says, read from the tag and not from
 	// the working tree. It is absent while the release has no tag.
 	Snapshot *ReleaseSnapshot `json:"snapshot,omitempty"`
 }
 
 type ReleaseStatus struct {
+	Recovery []OperationResult   `json:"recovery,omitempty"`
 	Pending  []ReleaseFragment   `json:"pending"`
 	Releases []ReleaseProjection `json:"releases"`
 }
@@ -156,6 +167,9 @@ func LoadReleasePolicyIn(files Files, root string) (ReleasePolicy, error) {
 // ValidateReleasePolicy checks a release policy without touching the file system, so the policy
 // a cut was made under can be held to the contract it was written for.
 func ValidateReleasePolicy(policy ReleasePolicy) error {
+	if err := validateEvidencePolicy(policy); err != nil {
+		return err
+	}
 	if policy.SchemaVersion != 1 {
 		return fmt.Errorf("invalid release policy: schema_version must be 1")
 	}
@@ -340,55 +354,7 @@ func LoadReleaseEventsIn(files Files, root, version string) ([]ReleaseEvent, err
 		}
 		return nil, err
 	}
-	events := []ReleaseEvent{}
-	for i, line := range strings.Split(strings.TrimSpace(string(raw)), "\n") {
-		if strings.TrimSpace(line) == "" {
-			continue
-		}
-		var event ReleaseEvent
-		if err := json.Unmarshal([]byte(line), &event); err != nil {
-			return nil, fmt.Errorf("event line %d: %w", i+1, err)
-		}
-		events = append(events, event)
-	}
-	return events, nil
-}
-
-func ProjectRelease(manifest *ReleaseManifest, events []ReleaseEvent) ReleaseProjection {
-	p := ReleaseProjection{Version: manifest.Version, State: "prepared", Manifest: manifest, Events: events, Gaps: []string{}}
-	publicationDigest := ""
-	for _, event := range events {
-		switch event.State {
-		case "tagged":
-			if p.State == "prepared" || p.State == "failed" {
-				p.State = "tagged"
-			}
-		case "published":
-			if p.State == "tagged" || p.State == "failed" {
-				p.State = "published"
-				publicationDigest = event.EvidenceDigest
-			} else {
-				p.Gaps = append(p.Gaps, "published event lacks tagged predecessor")
-			}
-		case "verified":
-			if p.State == "published" && event.Evidence.Publication == publicationDigest {
-				p.State = "verified"
-			} else {
-				p.Gaps = append(p.Gaps, "verified evidence is not bound to current publication")
-			}
-		case "failed":
-			p.State = "failed"
-		case "yanked":
-			if p.State == "published" || p.State == "verified" {
-				p.State = "yanked"
-			} else {
-				p.Gaps = append(p.Gaps, "yanked event lacks published predecessor")
-			}
-		default:
-			p.Gaps = append(p.Gaps, "unknown event state "+event.State)
-		}
-	}
-	return p
+	return decodeReleaseJournal(path, raw)
 }
 
 // Sound reports a release whose record can be relied on as evidence: no gap in its events or in
@@ -442,6 +408,14 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 	}
 	inWorktree := map[string]bool{}
 	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".prepare-") && strings.HasSuffix(entry.Name(), ".json") {
+			v := strings.TrimSuffix(strings.TrimPrefix(entry.Name(), ".prepare-"), ".json")
+			if ValidateReleaseVersion(v) == nil && (version == "" || version == v) {
+				if r := s.releaseRecoveryStatus(v); r != nil {
+					status.Recovery = append(status.Recovery, *r)
+				}
+			}
+		}
 		if ValidateReleaseVersion(entry.Name()) == nil && !entry.IsDir() && (version == "" || entry.Name() == version) {
 			// A release written as a file or a link is not a release this record can read.
 			return nil, fmt.Errorf("pose: the release %s is %s, not a directory", entry.Name(), entry.Type())
@@ -451,6 +425,17 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 		}
 		inWorktree[entry.Name()] = true
 		manifest, err := LoadReleaseManifestIn(s.fsys(), s.Root, entry.Name())
+		if err != nil && errors.Is(err, os.ErrNotExist) {
+			interrupted := false
+			for _, op := range status.Recovery {
+				if op.Scope == entry.Name() {
+					interrupted = true
+				}
+			}
+			if interrupted {
+				continue
+			}
+		}
 		if err != nil {
 			return nil, err
 		}
@@ -474,6 +459,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 			}
 		}
 		if tagErr == nil {
+			projection = ProjectReleaseAtTag(s.Root, manifest, events, binding.Commit)
 			snap, snapErr := readReleaseSnapshotAtCommit(s.Root, entry.Name(), binding.Commit, binding.Annotated)
 			projection.Snapshot = &snap
 			switch {
@@ -494,6 +480,15 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 			}
 		} else if !errors.Is(tagErr, ErrReleaseTagMissing) {
 			projection.Gaps = append(projection.Gaps, "the tag of "+entry.Name()+" could not be resolved: "+tagErr.Error())
+		}
+		for _, op := range status.Recovery {
+			if op.Scope == entry.Name() {
+				projection.Gaps = append(projection.Gaps, "prepare incomplete: "+op.NextAction)
+			}
+		}
+		if projection.State == "verified" && !projection.Sound() {
+			projection.State = "published"
+			projection.Assurance.Complete = false
 		}
 		status.Releases = append(status.Releases, projection)
 	}
@@ -547,7 +542,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 				Gaps: []string{"tag " + tag + " exists, its release directory is missing from the working tree and its tree holds no readable snapshot: " + cause}})
 			continue
 		}
-		projection := ProjectRelease(snap.Manifest, []ReleaseEvent{})
+		projection := ProjectReleaseAtTag(s.Root, snap.Manifest, nil, binding.Commit)
 		projection.Snapshot = &snap
 		projection.Gaps = append(projection.Gaps, "the release directory is missing from the working tree; the release is read from its tag")
 		for _, issue := range snap.Issues {

@@ -256,20 +256,25 @@ func layoutAncestorsSafe(root, rel string) error {
 // does not set byte for byte: a large integer is never rounded through a
 // float (batch round 14, F13).
 func readProjectDocument(root string) (map[string]json.RawMessage, error) {
+	doc, _, err := layoutProjectInput(root)
+	return doc, err
+}
+
+func layoutProjectInput(root string) (map[string]json.RawMessage, string, error) {
 	// The declaration reader's own contract: a regular file of at most
 	// 1 MiB (batch round 25, N8-ProjectRead).
 	raw, err := readLayoutDeclaration(filepath.Join(root, ".pose", "project.json"))
 	if errors.Is(err, fs.ErrNotExist) {
-		return map[string]json.RawMessage{}, nil
+		return map[string]json.RawMessage{}, "absent", nil
 	}
 	if err != nil {
-		return nil, fmt.Errorf("pose: .pose/project.json cannot be read: %w", err)
+		return nil, "", fmt.Errorf("pose: .pose/project.json cannot be read: %w", err)
 	}
 	var doc map[string]json.RawMessage
 	if err := json.Unmarshal(raw, &doc); err != nil || doc == nil {
-		return nil, fmt.Errorf("pose: .pose/project.json is not a JSON object")
+		return nil, "", fmt.Errorf("pose: .pose/project.json is not a JSON object")
 	}
-	return doc, nil
+	return doc, digestBytes(raw), nil
 }
 
 // PlanLayoutMigration previews the move of root to layout 2.
@@ -362,6 +367,9 @@ func (s Store) PlanLayoutMigration() (LayoutPlan, error) {
 		if err := consider(name, entry); err != nil {
 			return plan, err
 		}
+	}
+	if err := planRootReport(s.Root, &plan); err != nil {
+		plan.Conflicts = append(plan.Conflicts, err.Error())
 	}
 	// The journal moves first: every later move is recorded in its
 	// destination.
@@ -458,7 +466,7 @@ func layoutPublicationCandidate(root string, moves []LayoutMove) (layoutPublicat
 			}
 		}
 	}
-	project, err := readProjectDocument(root)
+	project, source, err := layoutProjectInput(root)
 	if err != nil {
 		return layoutPublication{}, errors.New("declaration: " + err.Error())
 	}
@@ -469,6 +477,8 @@ func layoutPublicationCandidate(root string, moves []LayoutMove) (layoutPublicat
 	_, _ = fmt.Fprintf(h, "%d\x00", len(out.Ignore))
 	h.Write(out.Ignore)
 	h.Write(out.Declaration)
+	// The declaration is the last rename. Until then its original bytes must still match.
+	h.Write([]byte(source))
 	out.Digest = "sha256:" + hex.EncodeToString(h.Sum(nil))
 	return out, nil
 }
@@ -566,6 +576,9 @@ func validateLayoutProgress(progress layoutProgress, planDigest string) error {
 	}
 	for _, move := range progress.Plan.Moves {
 		from, err := cleanRelocationPath(move.From)
+		if err == nil && from == move.From && rootReportName(from) && !move.Dir && move.To == rootReportDestination(from) {
+			continue
+		}
 		if err != nil || from != move.From || !strings.HasPrefix(from, ".pose/") {
 			return fmt.Errorf("move source %q is not canonical", move.From)
 		}
@@ -597,6 +610,19 @@ func publishLayoutFile(target string, raw []byte) error {
 	}
 	defer os.Remove(tmp.Name())
 	if _, err := tmp.Write(raw); err != nil {
+		tmp.Close()
+		return err
+	}
+	if info, err := os.Lstat(target); err == nil {
+		if !info.Mode().IsRegular() {
+			tmp.Close()
+			return fmt.Errorf("pose: %s is not a regular file", target)
+		}
+		if err := tmp.Chmod(info.Mode().Perm()); err != nil {
+			tmp.Close()
+			return err
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		tmp.Close()
 		return err
 	}
@@ -677,6 +703,7 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 		return LayoutPlan{}, err
 	}
 	raw, readErr := readLayoutProgress(s.Root)
+	resumingPublication := false
 	switch {
 	case readErr == nil:
 		if err := json.Unmarshal(raw, &progress); err != nil {
@@ -686,6 +713,24 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			return LayoutPlan{}, fmt.Errorf("pose: the migration checkpoint %s cannot be resumed: %w", layoutProgressPath(s.Root), err)
 		}
 		plan = progress.Plan
+		resumingPublication = len(progress.Done) == len(plan.Moves)
+		// The ignore rewrite can only have run after the last move was recorded.
+		if len(progress.Done) < len(plan.Moves) {
+			source := "absent"
+			name := filepath.Join(s.Root, ".gitignore")
+			if info, err := os.Lstat(name); err == nil {
+				raw, err := ReadRegularFileBounded(name, info, ignoreFileMaxBytes)
+				if err != nil {
+					return plan, err
+				}
+				source = digestBytes(raw)
+			} else if !errors.Is(err, fs.ErrNotExist) {
+				return plan, err
+			}
+			if source != plan.IgnoreSource {
+				return plan, errors.New("pose: .gitignore changed since the preview before all moves were recorded")
+			}
+		}
 	case errors.Is(readErr, fs.ErrNotExist):
 		fresh, err := s.PlanLayoutMigration()
 		if err != nil {
@@ -797,11 +842,25 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 			// review round 3 of pose-instance-cache-family,
 			// migration-creates-unignored-cache).
 			if strings.HasPrefix(move.To, ".pose/"+mapLayoutV2("cache")+"/") {
-				if _, err := EnsureInstanceCache(s.Root); err != nil {
+				cache, handle, err := OpenInstanceCache(s.Root)
+				if err != nil {
 					return plan, err
 				}
-			}
-			if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
+				defer handle.Close()
+				// Never recreate a discarded cache by pathname without its wildcard.
+				if beforeCacheMove != nil {
+					beforeCacheMove(cache)
+				}
+				if filepath.Dir(to) != cache {
+					return plan, fmt.Errorf("pose: unexpected cache target %s", move.To)
+				}
+				held, herr := handle.Stat(".")
+				named, nerr := os.Lstat(cache)
+				raw, _, _, rerr := ReadRegularIn(handle, ".gitignore", int64(len(cacheIgnoreRule)))
+				if herr != nil || nerr != nil || !os.SameFile(held, named) || rerr != nil || string(raw) != cacheIgnoreRule {
+					return plan, errors.New("pose: cache disappeared or lost its ignore rule before the move")
+				}
+			} else if err := os.MkdirAll(filepath.Dir(to), 0o755); err != nil {
 				return plan, err
 			}
 			if err := os.Rename(from, to); err != nil {
@@ -921,8 +980,17 @@ func (s Store) applyLayoutMigration(planDigest string) (LayoutPlan, error) {
 	// index) goes too; os.Remove refuses one that is not empty.
 	for _, move := range plan.Moves {
 		parent := filepath.Dir(filepath.Join(s.Root, filepath.FromSlash(move.From)))
-		if filepath.Base(parent) != ".pose" {
+		if strings.HasPrefix(move.From, ".pose/transfers/") {
 			_ = os.Remove(parent)
+		}
+	}
+	indexes := filepath.Join(s.Root, ".pose", "indexes")
+	if info, err := os.Lstat(indexes); err == nil && info.IsDir() {
+		_ = os.Remove(indexes)
+	}
+	if resumingPublication {
+		if err := removeLayoutResidue(filepath.Join(s.Root, ".pose"), ".project.json.*.tmp"); err != nil {
+			return plan, err
 		}
 	}
 	// A legacy entry that appeared after the plan was made would be left
@@ -1132,7 +1200,8 @@ func inInstanceCache(p string) bool {
 // ignoreGlobMayMatchMove reports a glob rule that matches a moved path, a
 // path inside one, or one of its ancestors.
 func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
-	if !strings.HasPrefix(body, ".pose/") && !strings.HasPrefix(body, "**") && !strings.HasPrefix(body, "*/") && !strings.HasPrefix(body, ".pose*") {
+	first, _, _ := strings.Cut(body, "/")
+	if match, _ := path.Match(first, ".pose"); !match && !strings.Contains(first, "**") {
 		return false
 	}
 	// A name pattern at any depth (".pose/**/<name>" or "**/<name>") keeps
@@ -1141,6 +1210,9 @@ func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
 	for _, anyDepth := range []string{".pose/**/", "**/"} {
 		if tail, ok := strings.CutPrefix(body, anyDepth); ok && !strings.Contains(tail, "/") && !strings.Contains(tail, "**") {
 			for _, move := range moves {
+				if inInstanceCache(strings.TrimPrefix(move.To, ".pose/")) {
+					continue
+				}
 				before, _ := path.Match(tail, path.Base(move.From))
 				after, _ := path.Match(tail, path.Base(move.To))
 				if before != after {
@@ -1156,6 +1228,9 @@ func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
 		literal++
 	}
 	for _, move := range moves {
+		if inInstanceCache(strings.TrimPrefix(move.To, ".pose/")) {
+			continue
+		}
 		from := strings.Split(move.From, "/")
 		// A pattern whose literal prefix holds the whole moved path only
 		// matches inside it: rewriting that prefix keeps what it ignores.
@@ -1206,6 +1281,9 @@ func layoutDeclarationCandidate(project map[string]json.RawMessage) ([]byte, err
 // (.relocation.*.tmp, regular files) from dir, a journal directory that is
 // not a link. Call it only under the governance write guard.
 func removeJournalStagingResidue(dir string) error {
+	return removeLayoutResidue(dir, ".relocation.*.tmp")
+}
+func removeLayoutResidue(dir, pattern string) error {
 	info, err := os.Lstat(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil
@@ -1221,11 +1299,11 @@ func removeJournalStagingResidue(dir string) error {
 		return err
 	}
 	for _, entry := range entries {
-		if ok, _ := filepath.Match(".relocation.*.tmp", entry.Name()); !ok || !entry.Type().IsRegular() {
+		if ok, _ := filepath.Match(pattern, entry.Name()); !ok || !entry.Type().IsRegular() {
 			continue
 		}
 		if err := os.Remove(filepath.Join(dir, entry.Name())); err != nil && !errors.Is(err, fs.ErrNotExist) {
-			return fmt.Errorf("pose: the journal's interrupted staging file %s could not be removed: %w", entry.Name(), err)
+			return fmt.Errorf("pose: the interrupted staging file %s could not be removed: %w", entry.Name(), err)
 		}
 	}
 	return nil
@@ -1320,6 +1398,8 @@ func preflightLayoutRecords(root, journal string, moves []LayoutMove) error {
 // layoutBeforePublish is a test hook run after the layout-2 lock is held and
 // before layout 2 is published.
 var layoutBeforePublish func()
+
+var beforeCacheMove func(string)
 
 // holdLayout2GuardLock locks the governance writer lock at its layout-2
 // path, creating its directories without following a link.

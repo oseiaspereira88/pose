@@ -106,15 +106,19 @@ func StreamGovernanceRawHistoryGitIn(files Files, ctx context.Context, root, pro
 }
 
 func (op *governanceReadViewOperation) reserveStreamed(size int64) bool {
+	return op.reserveStreamedAbove(size, 0)
+}
+
+func (op *governanceReadViewOperation) reserveStreamedAbove(size, floor int64) bool {
 	if op == nil {
-		return size >= 0 && size <= governanceReadViewMaxStreamedBytes
+		return size >= 0 && size <= governanceReadViewMaxStreamedBytes-floor
 	}
 	if size < 0 {
 		return false
 	}
 	op.budgetMu.Lock()
 	defer op.budgetMu.Unlock()
-	if size > governanceReadViewMaxStreamedBytes-op.streamedBytes {
+	if size > governanceReadViewMaxStreamedBytes-op.streamedBytes-floor {
 		return false
 	}
 	op.streamedBytes += size
@@ -151,7 +155,7 @@ func (state *governanceReadViewGitState) stream(files Files, ctx context.Context
 	if speculative {
 		var mu sync.Mutex
 		admit = func(size int64) bool {
-			if !state.op.reserveStreamed(size) {
+			if !state.op.reserveStreamedAbove(size, speculativeFloor(ctx)) {
 				return false
 			}
 			mu.Lock()
@@ -164,6 +168,9 @@ func (state *governanceReadViewGitState) stream(files Files, ctx context.Context
 	if speculative && (errors.Is(runErr, errGovernanceStreamReadLimit) || errors.Is(runErr, errGovernanceReadViewBudget)) {
 		state.op.refundStreamed(admitted)
 		state.op.refundRecord(metadataCost)
+		if errors.Is(runErr, errGovernanceReadViewBudget) {
+			return ErrSpeculativeBudget
+		}
 		return errGovernanceStreamReadLimit
 	}
 	if errors.Is(runErr, errGovernanceReadViewBudget) {
@@ -433,4 +440,18 @@ func isSpeculativeRead(ctx context.Context) bool {
 	}
 	speculative, _ := ctx.Value(speculativeReadKey{}).(bool)
 	return speculative
+}
+
+type speculativeFloorKey struct{}
+
+// WithSpeculativeFallback leaves room for an individual read even if a
+// successful prefetch goes unused. Enforce the floor under the budget lock
+// without withholding the bytes from concurrent mandatory reads.
+func WithSpeculativeFallback(ctx context.Context, bytes int64) context.Context {
+	return context.WithValue(WithSpeculativeRead(ctx), speculativeFloorKey{}, max(bytes, 0))
+}
+
+func speculativeFloor(ctx context.Context) int64 {
+	floor, _ := ctx.Value(speculativeFloorKey{}).(int64)
+	return floor
 }

@@ -298,6 +298,17 @@ func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, 
 	if err != nil {
 		return nil, err
 	}
+	var conversion conversionTree
+	if bytes.Contains(out, []byte(".gitattributes\x00")) {
+		conversion, err = newConversionTree(ctx, root)
+		if err != nil {
+			return nil, &GitSnapshotError{"conversion tree", err}
+		}
+		defer conversion.close()
+		if err := conversion.loadAttributes(ctx, commit, out); err != nil {
+			return nil, &GitSnapshotError{"committed attributes", err}
+		}
+	}
 	budget := gitSnapshotBudget(gitCommittedTreeBytes(out))
 	var changed []string
 	var total int64
@@ -454,13 +465,7 @@ func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, 
 			}
 			continue
 		}
-		// A file is unchanged when its bytes are what a checkout of its blob
-		// writes under the project's attributes, with the line-ending
-		// conversion off or on; the person's own configuration and
-		// attribute files take no part (spec
-		// pose-worktree-check-ignores-personal-autocrlf R1, D1; batch round
-		// 23, N81, N82, N84).
-		same, e := materializedBytesMatch(ctx, root, path, fields[2], raw)
+		same, e := conversion.matches(ctx, path, fields[2], raw)
 		if e != nil {
 			return nil, &GitSnapshotError{"materialize " + path, e}
 		}
@@ -472,34 +477,16 @@ func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, 
 	return changed, nil
 }
 
-// materializedConversions are the two line-ending conversions a checkout
-// may have been made with; any other setting is fixed.
-var materializedConversions = []string{"false", "true"}
-
-// materializedBytesMatch reports whether raw is byte for byte what a
-// checkout writes for blob at path, under the project's attributes and one
-// of materializedConversions. Personal settings that change what a checkout
-// writes are pinned: core.autocrlf, core.eol, core.safecrlf and the
-// personal attributes file.
-//
-// The system attributes file is pinned as the personal one is (batch round
-// 24, N91), and the checkout's output is compared as it streams: it is read
-// no further than raw's length plus one byte, so a blob far larger than the
-// file on disk is never held (N92).
-func materializedBytesMatch(ctx context.Context, root, path, blob string, raw []byte) (bool, error) {
-	for _, conversion := range materializedConversions {
-		cmd := gitCommandContext(ctx, "-c", "core.autocrlf="+conversion, "-c", "core.eol=native", "-c", "core.safecrlf=false",
-			"-c", "core.attributesFile="+os.DevNull, "-C", root, "cat-file", "--filters", "--path="+path, blob)
-		cmd.Env = append(cmd.Env, "GIT_ATTR_NOSYSTEM=1")
-		same, err := streamEquals(cmd, raw)
-		if err != nil {
-			return false, err
+// Without committed attributes no conversion is possible under this policy.
+func (t conversionTree) matches(ctx context.Context, path, blob string, raw []byte) (bool, error) {
+	if t.dir == "" {
+		format := "sha1"
+		if len(blob) == 64 {
+			format = "sha256"
 		}
-		if same {
-			return true, nil
-		}
+		return gitBlobID(format, raw) == blob, nil
 	}
-	return false, nil
+	return streamEquals(t.command(ctx, "cat-file", "--filters", "--path="+path, blob), raw)
 }
 
 // streamEquals runs cmd and reports whether its standard output is exactly
@@ -904,7 +891,7 @@ func gitCommandContext(ctx context.Context, args ...string) *exec.Cmd {
 	env := make([]string, 0, len(os.Environ())+2)
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
-		if !gitRedirectingEnv[name] {
+		if !gitRedirectingEnv[name] && name != "GIT_ATTR_SOURCE" {
 			env = append(env, kv)
 		}
 	}
@@ -1103,6 +1090,23 @@ func RequireNoLazyFetch(root string) error {
 // bound or a configuration that cannot be read refuses, never passes (batch
 // review rounds 5–7). Every probe runs under ctx and a 30-second deadline.
 func RequireNoLazyFetchContext(ctx context.Context, root string) error {
+	return requireNoLazyFetchFor(ctx, root, nil)
+}
+
+// RequireIndexNoLazyFetch limits the old-Git probe to the index subject.
+// Retained repositories under modules/ are not evidence of a selected pin.
+func RequireIndexNoLazyFetch(root string, claims []ArtifactClaim) error {
+	selected := map[string]bool{}
+	for _, claim := range claims {
+		for _, name := range []string{claim.Path, claim.NewPath} {
+			if name != "" {
+				selected[filepath.ToSlash(filepath.Clean(name))] = true
+			}
+		}
+	}
+	return requireNoLazyFetchFor(context.Background(), root, selected)
+}
+func requireNoLazyFetchFor(ctx context.Context, root string, selected map[string]bool) error {
 	if honorsNoLazyFetch(ctx) {
 		return nil
 	}
@@ -1144,38 +1148,42 @@ func RequireNoLazyFetchContext(ctx context.Context, root string) error {
 		if depth > 8 || len(repos) > 1000 {
 			return fmt.Errorf("the nested repositories go past the inspected bound")
 		}
-		out, err := output("-C", repo, "rev-parse", "--git-common-dir")
-		if err != nil {
-			return fmt.Errorf("the Git directory of %s cannot be read: %v", filepath.Base(repo), err)
-		}
-		common := strings.TrimSpace(string(out))
-		if !filepath.IsAbs(common) {
-			common = filepath.Join(repo, common)
-		}
-		walkErr := filepath.WalkDir(filepath.Join(common, "modules"), func(p string, d fs.DirEntry, err error) error {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			entries++
-			if entries > 100000 {
-				return fmt.Errorf("the submodule repositories go past the inspected bound")
-			}
+		if selected == nil {
+			out, err := output("-C", repo, "rev-parse", "--git-common-dir")
 			if err != nil {
-				if errors.Is(err, fs.ErrNotExist) {
-					return nil
-				}
-				return err
+				return fmt.Errorf("the Git directory of %s cannot be read: %v", filepath.Base(repo), err)
 			}
-			if !d.IsDir() && d.Name() == "config" {
-				if !seen[filepath.Dir(p)] {
-					seen[filepath.Dir(p)] = true
-					repos = append(repos, filepath.Dir(p))
-				}
+			common := strings.TrimSpace(string(out))
+			if !filepath.IsAbs(common) {
+				common = filepath.Join(repo, common)
 			}
+			walkErr := filepath.WalkDir(filepath.Join(common, "modules"), func(p string, d fs.DirEntry, err error) error {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				entries++
+				if entries > 100000 {
+					return fmt.Errorf("the submodule repositories go past the inspected bound")
+				}
+				if err != nil {
+					if errors.Is(err, fs.ErrNotExist) {
+						return nil
+					}
+					return err
+				}
+				if !d.IsDir() && d.Name() == "config" {
+					if !seen[filepath.Dir(p)] {
+						seen[filepath.Dir(p)] = true
+						repos = append(repos, filepath.Dir(p))
+					}
+				}
+				return nil
+			})
+			if walkErr != nil {
+				return walkErr
+			}
+		} else if depth == 0 && len(selected) == 0 {
 			return nil
-		})
-		if walkErr != nil {
-			return walkErr
 		}
 		// A gitlink checked out as a standalone repository has its own Git
 		// directory, outside the common one; its own gitlinks are followed.
@@ -1188,11 +1196,20 @@ func RequireNoLazyFetchContext(ctx context.Context, root string) error {
 				continue
 			}
 			if i := strings.IndexByte(record, '\t'); i > 0 {
-				dir := filepath.Join(repo, filepath.FromSlash(record[i+1:]))
+				name := record[i+1:]
+				if depth == 0 && selected != nil && !selected[name] {
+					continue
+				}
+				if !filepath.IsLocal(name) {
+					return fmt.Errorf("invalid gitlink path")
+				}
+				dir := filepath.Join(repo, filepath.FromSlash(name))
 				if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil {
 					if err := collect(dir, depth+1); err != nil {
 						return err
 					}
+				} else if !os.IsNotExist(err) {
+					return err
 				}
 			}
 		}

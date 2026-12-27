@@ -1,6 +1,6 @@
 ---
 slug: pose-release-publication-evidence-replay
-status: draft
+status: in-progress
 created_at: 2026-10-14
 completed_at:
 depends_on: pose-historical-trust-and-review-reuse, pose-release-manifest-tag-integrity, pose-release-lifecycle-closure, pose-reproducible-release-verification
@@ -44,24 +44,19 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-13-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
-
-- created: .pose/specs/2026-10-14-pose-release-publication-evidence-replay.md
-- created: .pose/starts/pose-release-publication-evidence-replay.json
-- created: .pose/changelogs/unreleased/pose-release-publication-evidence-replay.md
+- created: .pose/execution/starts/pose-release-publication-evidence-replay.json
+- modified: .pose/governance/validation-matrix.json
+- modified: .pose/project/adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md
+- modified: POSE.md
+- created: pose-mcp/internal/cli/release_evidence_replay_test.go
+- modified: pose-mcp/internal/cli/release_lifecycle.go
+- modified: pose-mcp/internal/pose/obligation_sources_test.go
+- created: pose-mcp/internal/pose/release_evidence_replay.go
+- created: pose-mcp/internal/pose/release_evidence_replay_test.go
 - modified: pose-mcp/internal/pose/release_lifecycle.go
 - modified: pose-mcp/internal/pose/release_lifecycle_test.go
-- modified: pose-mcp/internal/cli/release_lifecycle.go
-- modified: pose-mcp/internal/mcpserver/release_status_tool_test.go
 - modified: scripts/release.sh
 - modified: tests/release/independent-verify.sh
-- modified: .github/workflows/verify-release.yml
-- modified: .pose/adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md
-- created: pose-mcp/internal/pose/release_evidence_replay_test.go
-- created: pose-mcp/internal/cli/release_temporal_evidence_test.go
-
-- modified: .pose/indexes/validation-matrix.json
-- modified: POSE.md
 
 ### Delivery targets
 
@@ -72,6 +67,11 @@ Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a
 ### Approach and execution gates
 
 Executar após B04/B38. Reusar ProjectRelease/GetReleaseStatus/LoadReleaseEvents, snapshot/tag integrity e independent verification. Confrontar os decoders atuais, contratos de identity/assets e consumidores open-next/scripts; completar paths dos schemas e report producers antes de start. O [ADR temporal proposto](../adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md) e knowledge:adr-release-temporal-evidence-review registram a proposta, não adoção; reconciliar/aceitar decisão de compatibilidade e schema antes do código. B39 define validade/lineage, B41 a persistência recuperável e B40 a seleção integrada, evitando ciclo nativo entre B39/B41.
+
+## 4. Tasks
+
+- Aplicar o [contrato de corte](../adr/2026-12-27-release-cut-contract.md) e knowledge:adr-release-temporal-evidence-review aos produtores e consumidores do recorte.
+- Verificar casos adversos e controles em diretórios temporários e registrar a cobertura por requisito.
 
 ## 5. Decisions
 
@@ -106,29 +106,27 @@ Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores al
 
 ### Requirement trace
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1, V3, V6 |
-| R2 | V2, V8 |
-| R3 | V3, V4 |
-| R4 | V4, V5 |
-| R5 | V5, V10 |
-| R6 | V1, V6 |
-| R7 | V7 |
-| R8 | V8 |
-| R9 | V8, V9, V10 |
-| R10 | V1–V10 |
+- R1 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R2 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R3 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R4 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R5 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R6 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R7 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R8 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R9 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R10 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec draft escrita no lote 13. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-14-pose-batch-13-authoring.md).
+R1–R10 — Replay temporal por tag, cobertura dos assets, sucessão explícita de tentativas e verificação SSH opt-in por papel. Consumidores distinguem declaração de prova.
 
 ### Residual risks
 
-Contratos temporais e lineage requerem aceitação prospectiva do ADR e compatibilidade/schema antes de start. Trust ausente e cobertura parcial limitam claims. Estes casos não foram executados no lote documental; história não é reescrita nem publicação mutável autorizada.
+Sem adoção real ou execução dos produtores externos. Histórico v1 continua declaratório.
 
 ### Follow-ups
 
-Manter unidades e dependências restantes na matriz. Nenhuma disposition ou migração aplicada nesta escrita.
+Revisão independente e fechamento ficam para outra etapa.

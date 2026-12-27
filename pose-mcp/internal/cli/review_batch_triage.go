@@ -260,10 +260,14 @@ func writeInsideRoot(root, rel string, data []byte) error {
 // decision (batch round 34, operator Authority7). A committed decision is
 // authoritative over this copy's, which a failed batch save can leave
 // older (operator Revision7).
-func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
-	raw, err := readCommittedTriageRecord(wt, triageRecordRel(wt, s.Slug, s.Run))
+func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) error {
+	rel := triageRecordRel(wt, s.Slug, s.Run)
+	raw, err := readCommittedTriageRecord(wt, rel)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
 	if err != nil {
-		return
+		return fmt.Errorf("cannot read committed triage %s: %w", rel, err)
 	}
 	var doc struct {
 		Schema    string          `json:"schema"`
@@ -272,19 +276,19 @@ func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
 		Batch     string          `json:"batch"`
 		FollowUps []batchFollowUp `json:"follow_ups"`
 	}
-	if json.Unmarshal(raw, &doc) != nil {
-		return
+	if err := json.Unmarshal(raw, &doc); err != nil {
+		return fmt.Errorf("cannot decode committed triage %s: %w", rel, err)
 	}
 	// Only a record of this scope and run, with a decision of the triage's
 	// own vocabulary and its reason, settles anything (batch round 20,
 	// BT203).
 	if doc.Scope != "spec:"+s.Slug || doc.Run != s.Run {
-		return
+		return nil
 	}
 	// The record is the triage's own schema, written by this batch, over
 	// exactly the follow-ups this copy lists (batch round 21, N303).
 	if doc.Schema != reviewTriageSchema || doc.Batch != batchID || len(doc.FollowUps) != len(s.Triage) {
-		return
+		return nil
 	}
 	listed := map[string]string{}
 	for _, f := range s.Triage {
@@ -293,12 +297,12 @@ func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
 	for _, f := range doc.FollowUps {
 		text, ok := listed[f.ID]
 		if !ok || text != f.Text {
-			return
+			return nil
 		}
 		delete(listed, f.ID)
 	}
 	if len(listed) != 0 {
-		return
+		return nil
 	}
 	for _, committed := range doc.FollowUps {
 		if committed.Disposition != triageFix && committed.Disposition != triageWait || strings.TrimSpace(committed.Reason) == "" {
@@ -310,6 +314,7 @@ func adoptCommittedTriage(wt, batchID string, s *reviewBatchScope) {
 			}
 		}
 	}
+	return nil
 }
 
 // triageReviewBatch records one decision (R2) and moves an approved scope on
@@ -390,7 +395,9 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 	// reuse it (batch round 33, operator N2).
 	for i := range b.Scopes {
 		if len(b.Scopes[i].Triage) > 0 {
-			adoptCommittedTriage(b.Worktree, b.ID, &b.Scopes[i])
+			if err := adoptCommittedTriage(b.Worktree, b.ID, &b.Scopes[i]); err != nil {
+				return b, err
+			}
 		}
 	}
 	if err := checkWaitReasons(b, decisions); err != nil {
@@ -787,7 +794,12 @@ func readCommittedTriageRecord(wt, rel string) ([]byte, error) {
 	obj := "HEAD:./" + filepath.ToSlash(rel)
 	size, err := posemodel.RawHistoryGit(wt, "cat-file", "-s", obj).Output()
 	if err != nil {
-		return nil, fmt.Errorf("%s is not committed: %v", rel, err)
+		// Only a successful lookup with no entry proves absence.
+		listing, lerr := posemodel.RawHistoryGit(wt, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", rel).Output()
+		if lerr == nil && len(listing) == 0 {
+			return nil, fs.ErrNotExist
+		}
+		return nil, fmt.Errorf("%s: %w", rel, err)
 	}
 	if n, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || n > triageRecordMaxBytes {
 		return nil, fmt.Errorf("%s exceeds %d bytes", rel, triageRecordMaxBytes)

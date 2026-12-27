@@ -261,7 +261,7 @@ func changeSetGitStreamIn(files posemodel.Files, root string, speculative bool) 
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		if speculative {
-			ctx = posemodel.WithSpeculativeRead(ctx)
+			ctx = posemodel.WithSpeculativeFallback(ctx, trailerPatchStreamLimit)
 		}
 		err := posemodel.StreamGovernanceRawHistoryGitIn(files, ctx, root, "index.delivery-integrity", int64(limit), sink, args...)
 		// As gitOutputBoundedIn does: keep the bounded stderr as the
@@ -297,7 +297,7 @@ const trailerPatchStreamLimit = 128 << 20
 func batchedPatchUsable(n int) bool { return n <= trailerPatchStreamLimit }
 
 func resolveGitChangeSetWithPatchDigest(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte) (posemodel.ChangeSet, error) {
-	return resolveGitChangeSetPrefetched(files, root, spec, base, head, captured, patchDigest, nil)
+	return resolveGitChangeSetPrefetched(files, root, spec, base, head, captured, patchDigest, nil, nil)
 }
 
 // resolveGitChangeSetPrefetched also takes the name-status lists the index
@@ -351,7 +351,7 @@ func trailerPathListViable(files posemodel.Files, root, sha string, nameStatusOf
 	return err
 }
 
-func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte, nameStatusOf map[string][]byte) (posemodel.ChangeSet, error) {
+func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head string, captured []string, patchDigest []byte, nameStatusOf map[string][]byte, batch *indexRevisionBatch) (posemodel.ChangeSet, error) {
 	gitOutput := func(limit int, args ...string) ([]byte, error) {
 		if files == nil {
 			return gitOutputBounded(root, limit, args...)
@@ -360,6 +360,9 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 	}
 	gitStream := changeSetGitStream(files, root)
 	resolveRevision := func(revision string) (string, error) {
+		if batch != nil && batch.resolved[revision] != "" {
+			return batch.resolved[revision], nil
+		}
 		return resolveGitRevisionWithFiles(files, root, revision)
 	}
 	if spec == "" || posemodel.ValidateSlug(spec) != nil {
@@ -498,7 +501,7 @@ func resolveGitChangeSetPrefetched(files posemodel.Files, root, spec, base, head
 		observed = paths
 	}
 	materialInputs := posemodel.MaterialInputsOf(observed)
-	materialDigest := materialSetDigestAt(gitOutput, root, materialHead, materialInputs)
+	materialDigest := materialSetDigestFromBatch(gitOutput, root, materialHead, materialInputs, batch)
 	return posemodel.ChangeSet{ID: "cs-" + hex.EncodeToString(idSum[:6]), Spec: spec, Selector: selector, Base: base, Head: head, ResolvedBase: resolvedBase, ResolvedHead: resolvedHead, Commits: commits, Paths: paths, DiffDigest: "sha256:" + hex.EncodeToString(digest[:]), DiffRendering: diffRenderingOf(trailerCommits), PreBaselinePaths: preBaseline, MaterialDigest: materialDigest, MaterialInputs: &materialInputs}, nil
 }
 
@@ -607,13 +610,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	// order, each chunk is hashed as it is used and released before the
 	// next is read (batch review F6).
 	chunks := batchedChunks(uniqueStrings(needed))
-	chunkOf := map[string]int{}
-	for i, chunk := range chunks {
-		for _, sha := range chunk {
-			chunkOf[sha] = i
-		}
-	}
-	loaded, patches := -1, map[string][]byte{}
+	patches := map[string][]byte{}
 	wasted := int64(0)
 	specsOf := map[string][]string{}
 	for _, entry := range order {
@@ -630,57 +627,44 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 		}
 		return false
 	}
-	for _, entry := range order {
-		if i, ok := chunkOf[entry.SHA]; ok && i != loaded {
-			// What the previous chunk read and no spec consumed was streamed
-			// for nothing: it spends the same allowance as a refused batch
-			// (batch round 23, AllowanceR4Cap).
-			discardBatchedPatches(patches, &wasted)
-			// Past the waste allowance, the rest is read commit by commit
-			// (batch review round 7, N1).
-			if wasted < batchedReadWasteAllowance {
-				var chunk []string
-				for _, sha := range chunks[i] {
-					if live(sha) {
-						chunk = append(chunk, sha)
-					}
+	consume := func(batch []string) {
+		for _, sha := range batch {
+			writers, specs := []io.Writer{}, []string{}
+			seen := map[string]bool{}
+			for _, spec := range specsOf[sha] {
+				if seen[spec] || !wanted[spec] || repeated[spec] || failed[spec] != nil {
+					continue
 				}
-				if len(chunk) > 0 {
-					readBatchedPatches(batchStream, chunk, patches, &wasted)
+				seen[spec] = true
+				if hashes[spec] == nil {
+					hashes[spec] = sha256.New()
 				}
+				writers, specs = append(writers, hashes[spec]), append(specs, spec)
 			}
-			loaded = i
-		}
-		writers, specs := []io.Writer{}, []string{}
-		seen := map[string]bool{}
-		for _, spec := range entry.Specs {
-			if seen[spec] || !wanted[spec] || repeated[spec] || failed[spec] != nil {
+			if len(writers) == 0 {
 				continue
 			}
-			seen[spec] = true
-			if hashes[spec] == nil {
-				hashes[spec] = sha256.New()
+			if patch, ok := patches[sha]; ok {
+				delete(patches, sha)
+				if batchedPatchUsable(len(patch)) {
+					_, _ = io.MultiWriter(writers...).Write(patch)
+					continue
+				}
+				// A patch past the per-commit bound is read again on its own;
+				// the batched copy was streamed for nothing.
+				wasted += int64(len(patch))
 			}
-			writers, specs = append(writers, hashes[spec]), append(specs, spec)
-		}
-		if len(writers) == 0 {
-			continue
-		}
-		if patch, ok := patches[entry.SHA]; ok {
-			delete(patches, entry.SHA)
-			if batchedPatchUsable(len(patch)) {
-				_, _ = io.MultiWriter(writers...).Write(patch)
-				continue
-			}
-			// A patch past the per-commit bound is read again on its own;
-			// the batched copy was streamed for nothing.
-			wasted += int64(len(patch))
-		}
-		if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), patchShowArgs("--format=", entry.SHA, "--")...); err != nil {
-			for _, spec := range specs {
-				failed[spec] = err
+			if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), patchShowArgs("--format=", sha, "--")...); err != nil {
+				for _, spec := range specs {
+					failed[spec] = err
+				}
 			}
 		}
+
+		discardBatchedPatches(patches, &wasted)
+	}
+	for _, chunk := range chunks {
+		walkPatchBatches(batchStream, chunk, patches, &wasted, live, consume)
 	}
 	added := false
 	for spec, h := range hashes {
@@ -845,11 +829,11 @@ func observedSortKey(path posemodel.ObservedPath) string {
 // collectArtifactGraphInputsWithGapsIn also returns, by spec, why a part of
 // its history could not be read; the empty key is every spec.
 func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([]posemodel.Spec, []posemodel.ArtifactClaim, []posemodel.ChangeSet, []string, posemodel.ArtifactPolicy, map[string]string, error) {
-	// No object is read where this Git would fetch it into a partial clone
-	// (batch review round 5, partial-origin-guard-coverage).
-	if err := posemodel.RequireNoLazyFetch(root); err != nil {
-		return nil, nil, nil, nil, posemodel.ArtifactPolicy{}, nil, err
-	}
+	var op patchRead
+	return op.collectArtifactGraphInputsWithGapsIn(files, root)
+}
+
+func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([]posemodel.Spec, []posemodel.ArtifactClaim, []posemodel.ChangeSet, []string, posemodel.ArtifactPolicy, map[string]string, error) {
 	store := posemodel.Store{Root: root, FS: files}
 	policy, err := posemodel.LoadArtifactPolicyIn(files, root)
 	if err != nil {
@@ -873,6 +857,11 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 			return nil, nil, nil, nil, policy, nil, err
 		}
 		specs = []posemodel.Spec{}
+	}
+	// No object is read where this Git would fetch it into a partial clone
+	// (batch review round 5, partial-origin-guard-coverage).
+	if err := posemodel.RequireIndexNoLazyFetch(root, claims); err != nil {
+		return nil, nil, nil, nil, posemodel.ArtifactPolicy{}, nil, err
 	}
 	gaps := map[string]string{}
 	refsBefore, refsErr := gitOutputBoundedIn(files, root, 8*1024*1024, "show-ref", "--head", "--dereference")
@@ -917,7 +906,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	if publishedErr != nil {
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("pose: %w", publishedErr)
 	}
-	recorded := recordedTrailerPatches(published, specTrailers)
+	recorded := recordedTrailerPatches(boundTrailerRecords(files, root, published, specTrailers), specTrailers)
 	// The guard is read wherever a trailer set is published: a recorded
 	// digest is reused only where it is safe, and a fresh digest read where
 	// it is not is published without a rendering, so no later run reuses
@@ -925,13 +914,14 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	var guardState string
 	safe := false
 	if len(recorded) > 0 || len(trailerOrder) > 0 {
+		op.verifySources = capturePatchWitness(root)
 		guardState, safe = patchReuseState(files, root)
 	}
 	// A published set keeps its digest and the rendering it was recorded
 	// with; a show/2 set is never re-identified under show/3 (ADR
 	// patch-rendering-full-index). Where a fresh read could differ — a
 	// promisor, attributes outside the commit — nothing is reused.
-	recordedDigests, renderingOf, pendingShow3 := recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
+	recordedDigests, renderingOf, pendingShow3 := op.recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
 	// The path lists come first, as the sequential resolver reads them: a
 	// spec whose list cannot be read fails before any of its patches is
 	// streamed, so its patches never spend the allowance a later spec needs
@@ -978,6 +968,11 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 			patchDigests[spec] = digest
 		}
 	}
+	for spec := range pendingShow3 {
+		if err := patchFailures[spec]; err != nil && pathFailures[spec] == nil {
+			return nil, nil, nil, nil, policy, nil, fmt.Errorf("spec %s: show/3 patch stream failed: %w", spec, err)
+		}
+	}
 	settled, mismatched := settleShow3Origins(files, root, trailerOrder, pendingShow3, patchDigests)
 	for spec, digest := range settled {
 		recordedDigests[spec], renderingOf[spec] = digest, patchRenderingVersion
@@ -999,17 +994,21 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 			patchDigests[spec] = digest
 		}
 	}
+	revisionBatch := readIndexRevisions(batchedGitOutputFor(files, root), specTrailers)
 	for _, spec := range specs {
 		if len(specTrailers[spec.Slug]) > 0 {
 			if err := patchFailures[spec.Slug]; err != nil {
 				gaps[spec.Slug] = "its trailer change set could not be read: " + err.Error()
 				continue
 			}
-			if set, err := resolveGitChangeSetPrefetched(files, root, spec.Slug, "", "", specTrailers[spec.Slug], patchDigests[spec.Slug], nameStatusOf); err == nil {
+			if set, err := resolveGitChangeSetPrefetched(files, root, spec.Slug, "", "", specTrailers[spec.Slug], patchDigests[spec.Slug], nameStatusOf, revisionBatch); err == nil {
 				if version, ok := renderingOf[spec.Slug]; ok && recordedDigests[spec.Slug] != nil {
 					set.DiffRendering = version
 				} else if !safe {
 					set.DiffRendering = ""
+				}
+				if safe && set.DiffRendering == patchRenderingVersion {
+					set.DiffOrigin = guardedPatchOrigin
 				}
 				changeSetsMap[set.ID] = set
 			} else {
@@ -1030,11 +1029,13 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	if unread > 0 && isPartialClone(files, root) {
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("the repository is a partial clone and POSE never fetches a missing object: %d spec change set(s) could not be read; fetch the full history without the clone's filter (for example `git -c remote.origin.partialclonefilter= fetch --refetch origin`), or use a clone made without --filter, and run again", unread)
 	}
-	// The guard's inputs outside the project (the attribute files of the
-	// person, the system and a linked worktree's common directory) are not
-	// captured by the operation: the guard is read again at the end, and a
-	// reuse it no longer allows is not published (batch round 23,
-	// R7ExternalBinding).
+	// Only root-bound sources can authorize a hit. Recheck their
+	// fingerprint before publishing, including directory changes.
+	if op.verifySources != nil {
+		if e := op.verifySources(); e != nil {
+			return nil, nil, nil, nil, policy, nil, e
+		}
+	}
 	if safe {
 		if after, afterSafe := patchReuseState(files, root); !afterSafe || after != guardState {
 			return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
@@ -1123,7 +1124,12 @@ func loadRecordedChangeSets(root string) []posemodel.ChangeSet {
 }
 
 func buildCurrentDeliveryGraphIn(files posemodel.Files, root string) (posemodel.DeliveryIntegrityGraph, error) {
-	specs, claims, sets, tracked, policy, gaps, err := collectArtifactGraphInputsWithGapsIn(files, root)
+	var op patchRead
+	return op.buildCurrentDeliveryGraphIn(files, root)
+}
+
+func (op *patchRead) buildCurrentDeliveryGraphIn(files posemodel.Files, root string) (posemodel.DeliveryIntegrityGraph, error) {
+	specs, claims, sets, tracked, policy, gaps, err := op.collectArtifactGraphInputsWithGapsIn(files, root)
 	if err != nil {
 		return posemodel.DeliveryIntegrityGraph{}, err
 	}
@@ -1209,6 +1215,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 		recordedRendering := ""
 		// The guard is read once, and again before the report: a reuse its
 		// state no longer backs is not reported (batch round 24, N1).
+		verifySources := capturePatchWitness(root)
 		guardState, guardSafe := patchReuseState(nil, root)
 		// The publication is read once: the digest, its rendering and the
 		// identity adopted below come from the same capture, so a
@@ -1222,6 +1229,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 		}
 		if len(specTrailers[spec]) > 0 {
 			own := map[string][]string{spec: specTrailers[spec]}
+			publishedSets = boundTrailerRecords(nil, root, publishedSets, own)
 			recorded := recordedTrailerPatches(publishedSets, own)
 			reuse := len(recorded) > 0 && guardSafe
 			digests, renderingOf, pending := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
@@ -1295,6 +1303,10 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 					sets = append(sets, set)
 				}
 			}
+		}
+		if e := verifySources(); e != nil {
+			render(stdout, stderr).Failure(e.Error())
+			return 1
 		}
 		if after, afterSafe := patchReuseState(nil, root); guardSafe && (!afterSafe || after != guardState) {
 			render(stdout, stderr).Failure("pose artifact-check: Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
@@ -1926,11 +1938,22 @@ func precedingDeletion(h *removalHistory, commits []string, path string, deletio
 // be read or the checkout is shallow: the set then carries the unreadable
 // marker and evidence is refused for it.
 func materialSetDigestAt(gitOutput func(int, ...string) ([]byte, error), root, head string, in posemodel.MaterialInputs) string {
+	return materialSetDigestFromBatch(gitOutput, root, head, in, nil)
+}
+func materialSetDigestFromBatch(gitOutput func(int, ...string) ([]byte, error), root, head string, in posemodel.MaterialInputs, batch *indexRevisionBatch) string {
 	unreadable := posemodel.MaterialDigestUnreadable
 	if shallow, err := repositoryIsShallow(gitOutput, root); err != nil || shallow {
 		return unreadable
 	}
 	names := in.Names
+	if batch != nil && batch.tree != nil && head == "HEAD" {
+		for _, name := range names {
+			if strings.ContainsAny(name, "\n\x00") {
+				return unreadable
+			}
+		}
+		return posemodel.MaterialSetDigestIn(posemodel.InstanceLayoutVersion(root), in, batch.tree)
+	}
 	tree := map[string]posemodel.TreeEntry{}
 	for start := 0; start < len(names); start += 256 {
 		end := min(start+256, len(names))
@@ -2010,6 +2033,7 @@ func repositoryIsShallow(gitOutput func(int, ...string) ([]byte, error), root st
 
 // recordedPatch is a published trailer set's digest and its rendering.
 type recordedPatch struct {
+	unproven  bool
 	digest    []byte
 	rendering string
 }
@@ -2047,7 +2071,7 @@ func recordedTrailerPatches(recorded []posemodel.ChangeSet, specTrailers map[str
 		if prior, taken := out[set.Spec]; taken && !(prior.rendering != patchRenderingLegacy && set.DiffRendering == patchRenderingLegacy) {
 			continue
 		}
-		out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering}
+		out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering, unproven: set.DiffRendering == patchRenderingVersion && set.DiffOrigin != guardedPatchOrigin}
 	}
 	return out
 }
@@ -2382,6 +2406,8 @@ func patchReuseState(files posemodel.Files, root string) (string, bool) {
 		candidates = append(candidates, filepath.Join(xdg, "git", "attributes"))
 	} else if home, err := os.UserHomeDir(); err == nil {
 		candidates = append(candidates, filepath.Join(home, ".config", "git", "attributes"))
+	} else {
+		return print.String(), false
 	}
 	// Read as Git reads a boolean variable: 0, false, no and off are false
 	// (batch review round 11, system-attribute-boolean).
@@ -2393,25 +2419,34 @@ func patchReuseState(files posemodel.Files, root string) (string, bool) {
 		}
 	}
 	for _, candidate := range candidates {
-		// Inside the project, through the operation's view; the user's and
-		// the system's files are outside it and not repository inputs.
-		stat := os.Stat
-		if rel, err := filepath.Rel(root, candidate); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			stat = files.Stat
+		// A linked worktree's common info directory may be outside
+		// this operation. Two negative host stats never bind that source.
+		rel, err := filepath.Rel(root, candidate)
+		if err != nil || !filepath.IsLocal(rel) || rel == "." {
+			return print.String(), false
 		}
-		for _, p := range []string{filepath.Dir(candidate), candidate} {
-			if info, err := stat(p); err == nil {
-				print.WriteString(fmt.Sprintf("\x00%s %d %v %d", p, info.Size(), info.Mode(), info.ModTime().UnixNano()))
-			} else {
-				print.WriteString("\x00" + p + " absent")
+		// Walk from the root without following a link into an unobserved
+		// directory. Fingerprint the nearest existing ancestor of a missing file.
+		path := root
+		parts := strings.Split(rel, string(filepath.Separator))
+		for i, part := range parts {
+			path = filepath.Join(path, part)
+			info, err := files.Lstat(path)
+			if errors.Is(err, fs.ErrNotExist) {
+				fmt.Fprintf(&print, "\x00%s absent", path)
+				break
 			}
-		}
-		info, err := stat(candidate)
-		if err == nil && info.Size() > 0 {
-			return print.String(), false
-		}
-		if err != nil && !os.IsNotExist(err) && !errors.Is(err, fs.ErrNotExist) {
-			return print.String(), false
+			if err != nil || info.Mode()&os.ModeSymlink != 0 {
+				return print.String(), false
+			}
+			if i == len(parts)-1 {
+				if !info.Mode().IsRegular() || info.Size() != 0 {
+					return print.String(), false
+				}
+			} else if !info.IsDir() {
+				return print.String(), false
+			}
+			fmt.Fprintf(&print, "\x00%s %d %v %d", path, info.Size(), info.Mode(), info.ModTime().UnixNano())
 		}
 	}
 	return print.String(), true
@@ -2450,7 +2485,7 @@ func adoptPublishedIdentity(set *posemodel.ChangeSet, published []posemodel.Chan
 	var chosen *posemodel.ChangeSet
 	for i := range published {
 		p := &published[i]
-		if p.Spec != spec || p.Selector != set.Selector || !knownPatchRendering(p.DiffRendering) || !slices.Equal(p.Commits, set.Commits) {
+		if p.Spec != spec || p.Selector != set.Selector || p.ResolvedBase != set.ResolvedBase || p.ResolvedHead != set.ResolvedHead || !knownPatchRendering(p.DiffRendering) || !slices.Equal(p.Commits, set.Commits) {
 			continue
 		}
 		if raw, ok := recordedDiffDigest(*p); !ok || !changeSetIdentityHolds(*p, raw) {
@@ -2499,17 +2534,37 @@ func recordedDiffDigest(set posemodel.ChangeSet) ([]byte, bool) {
 // path checks, and settleShow3Origins decides with that fresh digest (batch
 // round 33, Repeat17).
 func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string][]byte) {
+	var op patchRead
+	return op.recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
+}
+
+func (op *patchRead) recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string][]byte) {
 	digests, renderingOf, pending := map[string][]byte{}, map[string]string{}, map[string][]byte{}
+	legacy := map[string]bool{}
+	if !safe || bypass {
+		for spec, r := range recorded {
+			if r.rendering == patchRenderingLegacy && wanted[spec] {
+				legacy[spec] = true
+			}
+		}
+	}
+	var freshLegacy map[string][]byte
+	var failedLegacy map[string]error
+	if len(legacy) > 0 {
+		freshLegacy, failedLegacy = compareTrailerPatches(files, root, trailerOrder, legacy, func(rest ...string) []string {
+			return patchShowArgsFor(patchRenderingLegacy, rest...)
+		}, func(spec, sha string, err error) {
+			op.drift = append(op.drift, spec+"\x00"+sha+": "+err.Error())
+		})
+	}
 	for spec, r := range recorded {
 		switch {
-		case safe && !bypass:
+		case safe && !bypass && !r.unproven:
 			digests[spec], renderingOf[spec] = r.digest, r.rendering
-		case r.rendering == patchRenderingLegacy && wanted[spec]:
-			fresh, err := legacyTrailerPatchDigest(files, root, trailerOrder, spec)
-			if err != nil {
-				notePatchRenderingDrift(spec + "\x00" + err.Error())
-			} else if !bytes.Equal(fresh, r.digest) {
-				notePatchRenderingDrift(spec)
+		case legacy[spec]:
+			fresh, err := freshLegacy[spec], failedLegacy[spec]
+			if err == nil && !bytes.Equal(fresh, r.digest) {
+				op.drift = append(op.drift, spec)
 			}
 			digests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
 		case r.rendering == patchRenderingVersion && wanted[spec]:
@@ -2568,54 +2623,53 @@ func settleShow3Origins(files posemodel.Files, root string, order []posemodel.Sp
 // pass streams.
 var sharedRenderingStreamed func(sha string)
 
-// trailerPatchDigestsSharedWith renders the trailer commits of every wanted
-// spec with args in one pass: each commit is streamed once for all the
-// specs that list it, and once per repetition of a spec's trailer in it.
+// Render each commit once. A repeated trailer needs another whole copy
+// of the patch in the digest (ABAB, never AABB), even for multi-write patches.
 func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, wanted map[string]bool, args func(rest ...string) []string) (map[string][]byte, map[string]error) {
+	return compareTrailerPatches(files, root, order, wanted, args, nil)
+}
+
+// Legacy comparisons keep the published identity even after a failed
+// stream. Visit all subsequent commits so the operator sees every gap.
+func compareTrailerPatches(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, wanted map[string]bool, args func(rest ...string) []string, onFailure func(spec, sha string, err error)) (map[string][]byte, map[string]error) {
 	stream := changeSetGitStream(files, root)
 	hashes, failed := map[string]hash.Hash{}, map[string]error{}
 	for _, entry := range order {
-		// A spec whose trailer the commit repeats takes the whole patch once
-		// per repetition, as trailerPatchDigestWith streams it: one shared
-		// stream would interleave its chunks, AABB for ABAB (batch round 35,
-		// Order19). It is streamed on its own; the rest share one stream.
-		repeats := map[string]int{}
-		for _, spec := range entry.Specs {
-			repeats[spec]++
-		}
+		counts := map[string]int{}
 		var writers []io.Writer
-		var specs, alone []string
+		var repeated bool
 		for _, spec := range entry.Specs {
-			if !wanted[spec] || failed[spec] != nil || repeats[spec] <= 0 {
+			if !wanted[spec] || (onFailure == nil && failed[spec] != nil) {
+				continue
+			}
+			counts[spec]++
+			if counts[spec] > 1 {
+				repeated = true
 				continue
 			}
 			if hashes[spec] == nil {
 				hashes[spec] = sha256.New()
 			}
-			if repeats[spec] > 1 {
-				alone = append(alone, spec)
-			} else {
-				writers, specs = append(writers, hashes[spec]), append(specs, spec)
-			}
-			repeats[spec] = -repeats[spec]
+			writers = append(writers, hashes[spec])
 		}
-		if len(writers) > 0 {
-			if sharedRenderingStreamed != nil {
-				sharedRenderingStreamed(entry.SHA)
-			}
-			if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), args("--format=", entry.SHA, "--")...); err != nil {
-				for _, spec := range specs {
-					failed[spec] = err
-				}
-			}
+		if len(writers) == 0 {
+			continue
 		}
-		for _, spec := range alone {
-			for n := -repeats[spec]; n > 0 && failed[spec] == nil; n-- {
-				if sharedRenderingStreamed != nil {
-					sharedRenderingStreamed(entry.SHA)
-				}
-				if err := stream(trailerPatchStreamLimit, hashes[spec], args("--format=", entry.SHA, "--")...); err != nil {
-					failed[spec] = err
+		if sharedRenderingStreamed != nil {
+			sharedRenderingStreamed(entry.SHA)
+		}
+		show := args("--format=", entry.SHA, "--")
+		var err error
+		if repeated {
+			err = streamRepeatedPatch(stream, show, writers, counts, hashes)
+		} else {
+			err = stream(trailerPatchStreamLimit, io.MultiWriter(writers...), show...)
+		}
+		if err != nil {
+			for spec := range counts {
+				failed[spec] = err
+				if onFailure != nil {
+					onFailure(spec, entry.SHA, err)
 				}
 			}
 		}
@@ -2627,6 +2681,31 @@ func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []p
 		}
 	}
 	return digests, failed
+}
+
+// Only duplicate trailers need scratch space. Keep at most one bounded
+// patch in a private temporary file and replay it without another Git read.
+func streamRepeatedPatch(stream batchedGitStream, show []string, writers []io.Writer, counts map[string]int, hashes map[string]hash.Hash) (err error) {
+	f, err := os.CreateTemp("", "pose-patch-*")
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, f.Close(), os.Remove(f.Name())) }()
+	if err := stream(trailerPatchStreamLimit, io.MultiWriter(append(writers, f)...), show...); err != nil {
+		return err
+	}
+	size, err := f.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return err
+	}
+	for spec, count := range counts {
+		for i := 1; i < count; i++ {
+			if _, err := io.CopyN(hashes[spec], io.NewSectionReader(f, 0, size), size); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // patchShowArgsBeforeThePin is show/3 as it ran before the compression pin
@@ -2672,25 +2751,15 @@ func trailerPatchDigestWith(files posemodel.Files, root string, order []posemode
 	return h.Sum(nil), nil
 }
 
-// patchRenderingDrift collects the specs whose show/2 digest renders
-// differently now; the command reports them as warnings.
-var patchRenderingDrift struct {
-	mu    sync.Mutex
-	specs []string
+// A single graph read owns its warnings. Concurrent commands, including
+// those reading the same worktree, never share or drain another read's list.
+type patchRead struct {
+	verifySources func() error
+	drift         []string
 }
 
-func notePatchRenderingDrift(spec string) {
-	patchRenderingDrift.mu.Lock()
-	patchRenderingDrift.specs = append(patchRenderingDrift.specs, spec)
-	patchRenderingDrift.mu.Unlock()
-}
-
-// takePatchRenderingDrift returns the collected specs and clears them.
-func takePatchRenderingDrift() []string {
-	patchRenderingDrift.mu.Lock()
-	defer patchRenderingDrift.mu.Unlock()
-	out := uniqueStrings(patchRenderingDrift.specs)
-	patchRenderingDrift.specs = nil
+func (op *patchRead) warnings() []string {
+	out := uniqueStrings(op.drift)
 	sort.Strings(out)
 	return out
 }
@@ -2764,6 +2833,9 @@ var harmlessGitEnv = map[string]bool{
 func renderingGitEnv() (string, bool) {
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
+		if kv == "GIT_ATTR_NOSYSTEM=1" {
+			continue
+		}
 		if strings.HasPrefix(name, "GIT_") && !harmlessGitEnv[name] {
 			return name, true
 		}

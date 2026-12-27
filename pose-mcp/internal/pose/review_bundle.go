@@ -528,28 +528,50 @@ func (s Store) PrepareReviewBundle(ref string) (ReviewBundle, error) {
 // sealed the acceptance of its whole roadmap. It exists only so those sealed
 // bundles keep their semantics; new bundles never use it.
 func (s Store) prepareReviewBundle(ref string, legacyMilestoneManifest bool) (ReviewBundle, error) {
+	in, err := s.currentReviewInputs(ref, legacyMilestoneManifest)
+	if err != nil {
+		return ReviewBundle{}, err
+	}
+	return in.preparedBundle(), nil
+}
+
+// Verification needs the current governed inputs and live diagnostics. Only
+// sealing and explaining drift need a new bundle identity and sorted exclusions.
+type reviewInputs struct {
+	Payload            ReviewBundlePayload
+	ExcludedInputs     []ReviewBundleInput
+	RangeObservations  []ReviewBundleRangeObservation
+	Warnings, Blockers []string
+	digest             string
+}
+
+func (in reviewInputs) preparedBundle() ReviewBundle {
+	return ReviewBundle{SchemaVersion: ReviewBundleSchemaVersion, State: "prepared", Payload: in.Payload, Warnings: in.Warnings, Blockers: in.Blockers, RangeObservations: in.RangeObservations, ExcludedInputs: sortedBundleInputs(in.ExcludedInputs), BundleDigest: in.digest, BundleID: "rvb-" + strings.TrimPrefix(in.digest, "sha256:")[:16]}
+}
+
+func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (reviewInputs, error) {
 	// One index generation for the plan and for the evidence read after it.
 	if s.indexPin == nil {
 		s = s.PinIndexes()
 	}
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
-		return ReviewBundle{}, err
+		return reviewInputs{}, err
 	}
 	plan, err := s.ReviewPlan(ref)
 	if err != nil {
-		return ReviewBundle{}, err
+		return reviewInputs{}, err
 	}
-	bundle := ReviewBundle{SchemaVersion: ReviewBundleSchemaVersion, State: "prepared", Warnings: uniqueSorted(append([]string{}, plan.Warnings...)), Blockers: uniqueSorted(append([]string{}, plan.Blockers...))}
+	bundle := reviewInputs{Warnings: uniqueSorted(append([]string{}, plan.Warnings...)), Blockers: uniqueSorted(append([]string{}, plan.Blockers...))}
 	bundlePlanDigest, err := reviewBundlePlanDigest(plan)
 	if err != nil {
-		return ReviewBundle{}, err
+		return reviewInputs{}, err
 	}
 	bundle.Payload.Plan = ReviewBundlePlan{DelegatedRunProofRequired: plan.DelegatedRunProofRequired, Limitations: append([]string(nil), plan.Limitations...), PlanDigest: bundlePlanDigest, Independence: plan.Independence, Components: append([]ReviewPlanComponent{}, plan.Components...), Criteria: append([]ReviewPlanCriterion{}, plan.Criteria...), Tools: append([]ReviewPlanTool{}, plan.Tools...), SelectedProfiles: append([]ReviewPlanProfile{}, plan.SelectedProfiles...), Structure: plan.Structure, CloseoutReview: plan.CloseoutReview, AcceptedLimits: append([]ReviewAcceptedLimit(nil), plan.AcceptedLimits...), JudgedFollowUps: append([]ReviewJudgedFollowUp(nil), plan.JudgedFollowUps...), ReviewerFloor: plan.ReviewerFloor}
 
 	scopeProjection, excluded, err := s.reviewBundleScopeProjection(scope)
 	if err != nil {
-		return ReviewBundle{}, err
+		return reviewInputs{}, err
 	}
 	bundle.Payload.Scope = scopeProjection
 	bundle.ExcludedInputs = excluded
@@ -561,7 +583,7 @@ func (s Store) prepareReviewBundle(ref string, legacyMilestoneManifest bool) (Re
 		var subjectExcluded []ReviewBundleInput
 		bundle.Payload.Subject, subjectExcluded, bundle.Blockers, err = s.reviewBundleSubject(scope, bundle.Payload.Plan.Components, graph, bundle.Blockers)
 		if err != nil {
-			return ReviewBundle{}, err
+			return reviewInputs{}, err
 		}
 		bundle.ExcludedInputs = append(bundle.ExcludedInputs, subjectExcluded...)
 		bundle.Payload.Evidence = s.reviewBundleEvidence(scope, graph, bundle.Payload.Subject, bundle.Payload.Plan)
@@ -581,7 +603,7 @@ func (s Store) prepareReviewBundle(ref string, legacyMilestoneManifest bool) (Re
 	if scope.Kind != "spec" {
 		children, childBlockers, childErr := s.reviewBundleChildren(scope)
 		if childErr != nil {
-			return ReviewBundle{}, childErr
+			return reviewInputs{}, childErr
 		}
 		bundle.Payload.Children = children
 		bundle.Blockers = append(bundle.Blockers, childBlockers...)
@@ -608,14 +630,14 @@ func (s Store) prepareReviewBundle(ref string, legacyMilestoneManifest bool) (Re
 			report, err = s.FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
 		}
 		if err != nil {
-			return ReviewBundle{}, err
+			return reviewInputs{}, err
 		}
 		bundle.Payload.FederatedManifest = &report.Manifest
 	}
 	if s.FederatedResolver != nil && scope.Kind == "spec" {
 		report, applies, err := s.FederatedSpecAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
 		if err != nil {
-			return ReviewBundle{}, err
+			return reviewInputs{}, err
 		}
 		if applies {
 			bundle.Payload.FederatedManifest = &report.Manifest
@@ -631,14 +653,11 @@ func (s Store) prepareReviewBundle(ref string, legacyMilestoneManifest bool) (Re
 	}
 	bundle.Blockers = uniqueSorted(bundle.Blockers)
 	bundle.Warnings = uniqueSorted(bundle.Warnings)
-	bundle.ExcludedInputs = sortedBundleInputs(bundle.ExcludedInputs)
 	normalizeReviewBundlePayload(&bundle.Payload)
-	digest, err := reviewBundlePayloadDigest(bundle.Payload)
+	bundle.digest, err = reviewBundlePayloadDigest(bundle.Payload)
 	if err != nil {
-		return ReviewBundle{}, err
+		return reviewInputs{}, err
 	}
-	bundle.BundleDigest = digest
-	bundle.BundleID = "rvb-" + strings.TrimPrefix(digest, "sha256:")[:16]
 	return bundle, nil
 }
 
@@ -904,7 +923,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 				continue
 			}
 			if status == nil {
-				status = takeWorkingTreeSnapshotIn(s.fsys(), s.Root)
+				status = s.reviewTreeSnapshot()
 			}
 			if dirty, detail := status.change(path); dirty {
 				blockers = append(blockers, "review subject path "+path+" has working-tree-only content"+detail)
@@ -2236,10 +2255,13 @@ func joinWarnings(a, b string) string {
 // holds: equal digests once prepared carries the implementation sealed
 // recorded, which a preparation never has (spec pose-delegation-routing D3).
 func sealedBundleMatches(sealed, prepared ReviewBundle) bool {
-	if sealed.Payload.Implementation == nil || prepared.Payload.Implementation != nil {
-		return sealed.BundleDigest == prepared.BundleDigest
+	return matchesReviewInputs(sealed, prepared.Payload, prepared.BundleDigest)
+}
+func matchesReviewInputs(sealed ReviewBundle, current ReviewBundlePayload, currentDigest string) bool {
+	if sealed.Payload.Implementation == nil || current.Implementation != nil {
+		return sealed.BundleDigest == currentDigest
 	}
-	payload := prepared.Payload
+	payload := current
 	payload.Implementation = sealed.Payload.Implementation
 	digest, err := reviewBundlePayloadDigest(payload)
 	return err == nil && digest == sealed.BundleDigest
@@ -2249,9 +2271,12 @@ func sealedBundleMatches(sealed, prepared ReviewBundle) bool {
 // among the bundles holding it, the newest whose identity no other of them
 // replaced. Bundles are in seal order.
 func governingSealedBundle(bundles []ReviewBundle, prepared ReviewBundle) *ReviewBundle {
+	return governingReviewInputs(bundles, prepared.Payload, prepared.BundleDigest)
+}
+func governingReviewInputs(bundles []ReviewBundle, current ReviewBundlePayload, digest string) *ReviewBundle {
 	matching := []ReviewBundle{}
 	for i := range bundles {
-		if sealedBundleMatches(bundles[i], prepared) {
+		if matchesReviewInputs(bundles[i], current, digest) {
 			matching = append(matching, bundles[i])
 		}
 	}
@@ -2822,10 +2847,13 @@ func (s Store) CurrentReviewBundle(scope string) (*ReviewBundle, error) {
 // snapshot contains every edge of the milestone's own manifest, so revocation
 // or a source change still stales it.
 func (s Store) matchSealedReviewBundle(scope string, prepared ReviewBundle, bundles []ReviewBundle) (*ReviewBundle, error) {
-	if governing := governingSealedBundle(bundles, prepared); governing != nil {
+	return s.matchReviewInputs(scope, prepared.Payload, prepared.BundleDigest, bundles)
+}
+func (s Store) matchReviewInputs(scope string, payload ReviewBundlePayload, digest string, bundles []ReviewBundle) (*ReviewBundle, error) {
+	if governing := governingReviewInputs(bundles, payload, digest); governing != nil {
 		return governing, nil
 	}
-	if prepared.Payload.Scope.Kind != "milestone" || s.FederatedResolver == nil {
+	if payload.Scope.Kind != "milestone" || s.FederatedResolver == nil {
 		return nil, nil
 	}
 	coordinated := []ReviewBundle{}
@@ -2837,11 +2865,11 @@ func (s Store) matchSealedReviewBundle(scope string, prepared ReviewBundle, bund
 	if len(coordinated) == 0 {
 		return nil, nil
 	}
-	legacy, err := s.prepareReviewBundle(scope, true)
+	legacy, err := s.currentReviewInputs(scope, true)
 	if err != nil {
 		return nil, err
 	}
-	return governingSealedBundle(coordinated, legacy), nil
+	return governingReviewInputs(coordinated, legacy.Payload, legacy.digest), nil
 }
 
 // AutoAttestReviewBundle prepares an attestation from the bundle's validated
@@ -4054,7 +4082,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 		return verification, nil
 	}
 
-	prepared, err := s.PrepareReviewBundle(scope)
+	prepared, err := s.currentReviewInputs(scope, false)
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}
@@ -4067,12 +4095,13 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 	if len(prepared.Blockers) == 0 {
 		verification.State = "ready-to-seal"
 	}
-	current, err := s.matchSealedReviewBundle(scope, prepared, bundles)
+	current, err := s.matchReviewInputs(scope, prepared.Payload, prepared.digest, bundles)
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}
 	if current == nil {
 		if len(bundles) > 0 {
+			prepared := prepared.preparedBundle()
 			previous := reviewBundleLineage(bundles)[0]
 			delta := ReviewBundleDiff(previous, prepared)
 			// The per-criterion explanation is computed only where a person
@@ -5397,12 +5426,15 @@ func administrativeCheckoutHead(root, head string, scope ScopeRef, components []
 // derived index, never authored governance such as a review profile or the
 // module metadata (N2). ok is false otherwise.
 func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
+	return checkoutHeadChangesContext(context.Background(), root, head, checkout, scope, components)
+}
+func checkoutHeadChangesContext(ctx context.Context, root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
 	layout := InstanceLayoutVersion(root)
-	if gitCommand("-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
+	if gitCommandContext(ctx, "-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
 		return nil, false
 	}
 	// Configuration never hides a changed gitlink (review round 2, N7).
-	raw, err := gitCommand("-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--").Output()
+	raw, err := gitCommandContext(ctx, "-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--").Output()
 	if err != nil {
 		return nil, false
 	}

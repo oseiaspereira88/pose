@@ -1,6 +1,6 @@
 ---
 slug: pose-index-remaining-git-reads
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 45
 components: pose-mcp
 task_type: feature
+surface: minimal
+delivers: capability:pose-index-remaining-git-reads
 ---
 
 # Spec: As leituras de Git restantes do pose index
@@ -39,19 +41,49 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-index-remaining-git-reads.json
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- created: pose-mcp/internal/cli/index_revision_batch.go
+- created: pose-mcp/internal/cli/index_revision_batch_test.go
+
+### Delivery targets
+
+- capability:pose-index-remaining-git-reads module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
-- [ ] Revisão e fechamento em lote
+- [x] Implementar e testar localmente
+- [ ] Revisão independente e fechamento
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+Testes Go localizados e comparação de comportamento em repositório Git.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestIndexRevisionBatchEqualsIndividual
+- R2 [satisfied] test:TestIndexRevisionBatchEqualsIndividual
+- R3 [satisfied] test:TestIndexRevisionBatchEqualsIndividual
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+
+Revisões imutáveis resolvidas em lote e uma árvore de HEAD por coleta. Em 12 conjuntos de teste, 37 chamadas em 58,95 ms passaram a 2 em 4,28 ms, com revisões e digests idênticos.
+
+### Residual risks
+
+Medição localizada. Leituras acima do limite ou com pais ausentes recorrem ao resolvedor individual. A comparação integral de pose index no POSE foi interrompida na queda do Cloud.
+
+### Execution log
+
+Implementação e testes locais, sem fechamento.
+- Rodada local 07. Revisões imutáveis resolvidas em lote e uma árvore de HEAD por coleta. Em 12 conjuntos de teste, 37 chamadas em 58,95 ms passaram a 2 em 4,28 ms, com revisões e digests idênticos.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.

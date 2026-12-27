@@ -135,6 +135,7 @@ func (u instanceUpdate) text(english, portuguese string) string {
 // nothing.
 func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (result int) {
 	defer func() {
+		u.offerHistoryBaseline(files, stdout)
 		if result == 0 {
 			suggestDelegationUpdate(files, u.root, stdout)
 		}
@@ -251,7 +252,7 @@ func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (
 		} else if commandLocale == localePtBR {
 			installArgs = append(installArgs, "--locale", "pt-BR")
 		}
-		if code := cmdInstallIn(files, installArgs, stdout, stderr); code != 0 {
+		if code := installScaffold(files, installArgs, stdout, stderr, false); code != 0 {
 			// Install has already said what it wrote and what failed; a failure
 			// here is usually the instance's state after delivery, not the
 			// refresh (spec pose-update-reports-what-it-delivered).
@@ -2233,4 +2234,22 @@ func cmdReleaseNotes(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stdout, "_No user-facing changes recorded._")
 	}
 	return 0
+}
+
+// Offer the immutable candidate even when enforcing attribution made the
+// final gate fail. Only installation adopts a baseline automatically.
+func (u instanceUpdate) offerHistoryBaseline(files posemodel.Files, out io.Writer) {
+	policy, err := posemodel.LoadArtifactPolicyIn(files, u.root)
+	if err != nil || !policy.Enabled || policy.HistoryBaseline != "" || policy.Severities["undeclared"] != "error" {
+		return
+	}
+	raw, err := gitOutputBoundedIn(files, u.root, 4096, "rev-parse", "--verify", "-q", "HEAD^{commit}")
+	if err != nil {
+		return
+	}
+	head := strings.TrimSpace(string(raw))
+	if head == "" {
+		return
+	}
+	fmt.Fprintf(out, u.text("[INFO] Strict attribution is enabled. To exempt existing history, review and set history_baseline to %s in %s. No baseline was written.\n", "[INFO] A atribuição estrita está ativa. Para isentar o histórico existente, confira e defina history_baseline como %s em %s. Nenhuma linha de base foi gravada.\n"), head, posemodel.InstanceRel(u.root, "policy/artifacts.json"))
 }

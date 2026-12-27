@@ -17,6 +17,7 @@ import (
 // and every patch is read again under --no-reuse or a foreign cache.
 func TestTrailerPatchDigestsAreReusedForTheSameCommitList(t *testing.T) {
 	repo := newRemovalRepo(t)
+	localPatchAttributes(t, repo.root)
 	repo.write("a.txt", "one\n")
 	repo.commit("first\n\nPOSE-Spec: alpha")
 	repo.write("b.txt", "two\n")
@@ -189,6 +190,7 @@ func TestPatchReuseIsSafeOnlyWithoutPromisorsOrAttributes(t *testing.T) {
 		}
 	}
 	git("init", "-q")
+	localPatchAttributes(t, dir)
 	if !patchReuseIsSafe(nil, dir) {
 		t.Fatal("a plain repository was judged unsafe")
 	}
@@ -255,6 +257,7 @@ func TestReuseIsOffUnderAnyRenderingGitVariable(t *testing.T) {
 	if out, err := exec.Command("git", "-C", dir, "init", "-q").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
+	localPatchAttributes(t, dir)
 	t.Setenv("GIT_EDITOR", "true")
 	if !patchReuseIsSafe(nil, dir) {
 		t.Fatal("a harmless Git variable turned reuse off")

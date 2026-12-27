@@ -59,13 +59,15 @@ func memberStopsBatch(s *reviewBatchScope) bool {
 }
 
 type reviewBatchScope struct {
-	Slug    string `json:"slug"`
-	State   string `json:"state"`
-	Reason  string `json:"reason,omitempty"`
-	Bundle  string `json:"bundle,omitempty"`
-	Group   string `json:"group,omitempty"`
-	Run     string `json:"run,omitempty"`
-	ResetAt string `json:"reset_at,omitempty"`
+	// Persist recovery objects independently of the latest close diagnostic.
+	RecoveryStashes []string `json:"recovery_stashes,omitempty"`
+	Slug            string   `json:"slug"`
+	State           string   `json:"state"`
+	Reason          string   `json:"reason,omitempty"`
+	Bundle          string   `json:"bundle,omitempty"`
+	Group           string   `json:"group,omitempty"`
+	Run             string   `json:"run,omitempty"`
+	ResetAt         string   `json:"reset_at,omitempty"`
 	// UsageLimited is set when the member's run stopped at a typed usage
 	// limit with no session to resume: the batch stops on it whether or not
 	// the reviewer gave a reset (batch round 28, N703).
@@ -1520,6 +1522,9 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 			line += " — " + s.Reason
 		}
 		out.Field("review_batch.scope."+s.Slug, line)
+		for _, id := range s.RecoveryStashes {
+			out.Field("review_batch.recovery."+s.Slug, batchStashNote(b.Worktree, id))
+		}
 		for _, f := range s.Triage {
 			// The decision reason is a person's text: escaped as finding
 			// text is, so it cannot add lines or drive the terminal (batch
@@ -1584,6 +1589,38 @@ func batchVerdictsWithoutBlocker(b *reviewBatch) []string {
 	return out
 }
 
+// Old batches can still contain approvals held under the previous
+// dependency policy. Only a named dependency with changes blocks a retry.
+func blockedApproval(b *reviewBatch, reason string) bool {
+	_, names, ok := strings.Cut(reason, "waits for its dependencies: ")
+	if !ok {
+		return false
+	}
+	names, _, _ = strings.Cut(names, ";")
+	for _, name := range strings.Split(names, ",") {
+		// Earlier batches rendered each dependency as "slug (status)".
+		name, _, _ = strings.Cut(strings.TrimSpace(name), " (")
+		name = strings.TrimPrefix(name, "spec:")
+		if dep := b.scope(name); dep != nil && dep.State == batchChangesRequested {
+			return true
+		}
+	}
+	return false
+}
+
+func groupSettled(b *reviewBatch, g *reviewBatchGroup) bool {
+	for _, slug := range g.Members {
+		s := b.scope(slug)
+		if s == nil {
+			return false
+		}
+		if memberOfGroup(s, g.Name) && s.State != batchApproved && s.State != batchClosed && s.State != batchChangesRequested {
+			return false
+		}
+	}
+	return true
+}
+
 // batchNextAction names the command that moves the batch on (R5).
 func batchNextAction(b *reviewBatch) string {
 	if b.State == batchPreparing {
@@ -1616,9 +1653,22 @@ func batchNextAction(b *reviewBatch) string {
 			}
 		}
 	}
-	closing := []string{}
 	for _, s := range b.Scopes {
+		if len(s.FollowUps) > 0 && len(s.Triage) == 0 {
+			return "follow-ups of " + s.Slug + " were recorded before triage: run `pose review batch run` to read them again from the conclusion"
+		}
+	}
+	closing := []string{}
+	blocked := false
+	for _, s := range b.Scopes {
+		if s.State == batchFailed && (s.Group != "" || s.Run != "" || strings.Contains(s.Reason, "conclusion")) && !s.FollowUpsUnknown {
+			return "inspect the failed review of " + s.Slug + ": " + s.Reason + "; resolve the failure before completing the batch"
+		}
 		if s.State == batchApproved && len(s.undecided()) == 0 {
+			if blockedApproval(b, s.Reason) {
+				blocked = true
+				continue
+			}
 			closing = append(closing, s.Slug)
 		}
 	}
@@ -1630,6 +1680,8 @@ func batchNextAction(b *reviewBatch) string {
 		triage = convergenceInconsistencyNote(b)
 	}
 	switch {
+	case blocked && !pending && triage == "":
+		return "fix " + strings.Join(fixList(b), "; ") + " before retrying dependent approvals"
 	case len(closing) > 0 && limited == "" && !pending:
 		// The triage another scope still owes is said beside the close
 		// retry (batch round 24, N602).
@@ -1775,7 +1827,11 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			// An approval whose follow-ups no batch decided is not closed
 			// over them: R3 closes an approval once each has a disposition
 			// (batch round 23, N501).
-			if approvalFollowUps(approving, wt, "spec:"+spec.Slug) > 0 || len(approvalFixes(approving, wt, "spec:"+spec.Slug)) > 0 {
+			n, readErr := approvalFollowUps(approving, wt, "spec:"+spec.Slug)
+			if readErr != nil {
+				return b, readErr
+			}
+			if n > 0 || len(approvalFixes(approving, wt, "spec:"+spec.Slug)) > 0 {
 				continue
 			}
 			scope := &reviewBatchScope{Slug: spec.Slug, State: batchApproved}
@@ -1795,6 +1851,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		results = posemodel.InstanceRel(wt, "results/delivery-validation.json")
 	}
 	progress.Hint("pose review batch: validating at " + base[:12])
+	progress.Hint("pose review batch: reuse the current index for planning and rebuild once after recording validation, because the new commit changes indexed evidence")
 	if err := cleanForValidation(wt); err != nil {
 		return b, err
 	}
@@ -1816,8 +1873,21 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			validateArgs = append(validateArgs, "--carry")
 		}
 	}
-	if code, out, errOut := batchValidate(wt, validateArgs); code != 0 {
-		return b, fmt.Errorf("the batch validation failed (%d): %s%s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)), failedSteps(out+"\n"+errOut))
+	if len(validateArgs) == 4 {
+		progress.Hint("pose review batch: run the matrix in full because no retained validation was selected")
+	} else {
+		progress.Hint("pose review batch: carry unchanged modules for spec prose edits only when the matrix, engine and declared inputs still match. Recheck affected modules for code changes")
+	}
+	{
+		code, out, errOut := batchValidate(wt, validateArgs)
+		for _, line := range strings.Split(out+"\n"+errOut, "\n") {
+			if strings.HasPrefix(line, "[carry] ") {
+				progress.Hint(line)
+			}
+		}
+		if code != 0 {
+			return b, fmt.Errorf("the batch validation failed (%d): %s%s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)), failedSteps(out+"\n"+errOut))
+		}
 	}
 	// The results are committed first and the index regenerated once, from
 	// that commit: an index before it would be rewritten right after (spec
@@ -2117,16 +2187,26 @@ func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp
 	return fixes
 }
 
-func approvalFollowUps(store posemodel.Store, wt, ref string) int {
+func approvalFollowUps(store posemodel.Store, wt, ref string) (int, error) {
 	v, err := store.VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil {
-		return 0
+		return 0, nil
 	}
 	decided := map[string]bool{}
 	if v.Attestation.Run != nil && v.Attestation.Run.RunID != "" {
 		slug := strings.TrimPrefix(ref, "spec:")
-		if raw, err := readTriageRecord(wt, triageRecordRel(wt, slug, v.Attestation.Run.RunID)); err == nil {
+		rel := triageRecordRel(wt, slug, v.Attestation.Run.RunID)
+		raw, err := readTriageRecord(wt, rel)
+		if err == nil {
+			var doc struct {
+				FollowUps []batchFollowUp `json:"follow_ups"`
+			}
+			if err := json.Unmarshal(raw, &doc); err != nil {
+				return 0, fmt.Errorf("cannot decode triage %s: %w", rel, err)
+			}
 			decided = recordedWaits(raw, ref, v.Attestation.Run.RunID)
+		} else if !os.IsNotExist(err) {
+			return 0, fmt.Errorf("cannot read triage %s: %w", rel, err)
 		}
 	}
 	// Every finding an approval records is a follow-up: the conclusion
@@ -2137,7 +2217,7 @@ func approvalFollowUps(store posemodel.Store, wt, ref string) int {
 			n++
 		}
 	}
-	return n
+	return n, nil
 }
 
 // carryUndecidedApproval is the batch member of a current approval whose
@@ -2427,6 +2507,30 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		at, err := time.Parse(time.RFC3339Nano, s.ResetAt)
 		return err == nil && at.After(time.Now())
 	}
+	// Older records stored rendered findings only. Recover the exact inventory
+	// from this run before accepting any decisions or attempting a close.
+	for i := range b.Scopes {
+		s := &b.Scopes[i]
+		if len(s.FollowUps) == 0 || len(s.Triage) != 0 {
+			continue
+		}
+		store := cliGovernedStore(wt)
+		c, err := store.ReadReviewConclusion(s.Run)
+		if err != nil || c == nil || c.State != posemodel.ReviewConclusionRecorded || c.Scope != "spec:"+s.Slug || c.RunID != s.Run || (s.Bundle != "" && s.Bundle != c.BundleID) {
+			return b, fmt.Errorf("cannot recover the recorded conclusion for legacy follow-ups of %s (run %s)", s.Slug, s.Run)
+		}
+		findings, err := reviewRunFollowUpsChecked(store, c.BundleID, c.RunID)
+		if err != nil {
+			return b, err
+		}
+		if len(findings) != len(s.FollowUps) {
+			return b, fmt.Errorf("legacy follow-ups of %s disagree with its conclusion", s.Slug)
+		}
+		s.Triage = triageFollowUps(findings)
+		if err := saveBatch(root, b); err != nil {
+			return b, err
+		}
+	}
 	// Approved scopes whose close stopped are closed first (runs F08).
 	for i := range b.Scopes {
 		if s := &b.Scopes[i]; s.State == batchApproved {
@@ -2623,7 +2727,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			pending = append(pending, m)
 		}
 		if len(pending) == 0 {
-			g.Done = true
+			g.Done = groupSettled(b, g)
 			return groupStepSkip, nil, nil, nil
 		}
 		// A member that stopped at a usage limit waits for its reset like an
@@ -2654,7 +2758,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			}
 		}
 		if pending = kept; len(pending) == 0 {
-			g.Done = true
+			g.Done = groupSettled(b, g)
 			if err := saveBatch(root, b); err != nil {
 				return groupStepHalt, nil, nil, err
 			}
@@ -2687,13 +2791,23 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		if code != 0 && note == "" {
 			note = "the group dispatch exited " + strconv.Itoa(code)
 		}
-		g.Done = true
+		g.Done = false
 		stop := false
 		// Each member is settled by the run the dispatch reported for it,
 		// never by the newest run of its scope; a member with no run keeps
 		// what the dispatch said about it (batch round 16,
 		// DispatchResultBinding, GroupDiagnostics).
 		reported := parseGroupDispatch(out)
+		unreadable := !json.Valid([]byte(out)) && (len(out) >= batchStepOutputLimit || strings.HasPrefix(strings.TrimSpace(out), "{") || strings.Contains(errOut, "bytes and was cut"))
+		if unreadable {
+			ledger, err := batchLedger(wt)
+			if err != nil {
+				return true, err
+			}
+			reported = recoverGroupDispatch(ledger, b, g.Name, pending)
+			note = "group report unreadable; check the review ledger before retrying"
+			stop = true
+		}
 		ran := false
 		for _, m := range pending {
 			s := b.scope(m)
@@ -2708,14 +2822,10 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 					return false, err
 				}
 			}
-			// A usage limit stops the batch (R2); a group that did not start
-			// for another reason stays to do and the next groups go on: it
-			// no longer holds every later group back (batch round 16).
-			if s.State == batchInterrupted || s.State == batchNotStarted {
-				g.Done = false
-			}
+			// A usage limit stops admission even when a sibling completed.
 			stop = stop || memberStopsBatch(s)
 		}
+		g.Done = groupSettled(b, g)
 		if err := saveBatch(root, b); err != nil {
 			return false, err
 		}
@@ -2836,11 +2946,22 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 				}
 				code, out, errOut := batchStep(wt, args...)
 				b.Running = nil
+				batchClosesDeferred = true
 				stop, err := settleGroup(g, pending, code, out, errOut)
+				batchClosesDeferred = false
 				if err != nil {
 					return b, err
 				}
 				if _, err := commitRecordsUnder(wt, "chore(pose): record the batch review of group "+g.Name, b.Trailer); err != nil {
+					return b, err
+				}
+				for _, slug := range pending {
+					s := b.scope(slug)
+					if s.State == batchApproved && len(s.undecided()) == 0 {
+						settleApproval(wt, s)
+					}
+				}
+				if err := saveBatch(root, b); err != nil {
 					return b, err
 				}
 				if stop {
@@ -2909,6 +3030,22 @@ type groupDispatchMember struct {
 	// retried: its records are the member's too (batch round 28,
 	// Round3RetryRecords).
 	RetriedAfter string `json:"retried_after"`
+}
+
+func recoverGroupDispatch(ledger []posemodel.ReviewRun, b *reviewBatch, group string, pending []string) groupDispatch {
+	var report groupDispatch
+	for _, slug := range pending {
+		s := b.scope(slug)
+		ref := "spec:" + slug
+		run := latestRunOf(ledger, ref, group)
+		if run == nil || instantAfter(b.CreatedAt, run.StartedAt) || abandonedRun(run) || s.unengaged(run.RunID) || run.RunID == s.Run || (s.Bundle != "" && s.Bundle != run.BundleID) {
+			continue
+		}
+		m := groupDispatchMember{Scope: ref}
+		m.Result.Run, m.Result.Bundle = run.RunID, run.BundleID
+		report.Members = append(report.Members, m)
+	}
+	return report
 }
 
 func parseGroupDispatch(out string) groupDispatch {
@@ -3298,15 +3435,12 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
 			return
 		}
-		stash := append([]string{"stash", "push", "--include-untracked", "-m", "pose: what a stopped close of spec:" + s.Slug + " left", "--"}, changed...)
-		if _, err := batchGit(wt, stash...); err != nil {
-			s.Reason = "approved; the close stopped before its commit and what it left could not be set aside: " + err.Error() + "; nothing was committed; inspect " + wt
+		id, err := stashCloseOutputs(wt, s, changed)
+		if err != nil {
+			s.Reason = "approved; close recovery stopped: " + err.Error() + "; inspect " + wt
 			return
 		}
-		// The stash is named by its commit, with how to read and restore
-		// it, in every outcome: it may hold an operator's edit (batch round
-		// 28, N704).
-		kept := batchStashNote(wt)
+		kept := batchStashNote(wt, id)
 		if err := requireCleanStep(wt, "the close of spec:"+s.Slug+" again"); err != nil {
 			s.Reason = "approved; " + err.Error() + "; " + kept
 			return
@@ -3317,7 +3451,12 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)+"; "+kept
 			return
 		}
-		s.Reason = "approved; the close stopped again after " + kept + ": " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
+		s.Reason = "approved; the close stopped again: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; " + kept
+		if err := restoreCloseOutputs(wt, head, id); err != nil {
+			s.Reason += "; not automatically restored: " + err.Error()
+		} else {
+			s.Reason = "approved; the close stopped again: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; restored from stash " + id
+		}
 		return
 	}
 	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
@@ -3352,14 +3491,53 @@ func batchRunParallelism(root string, b *reviewBatch, started map[string]bool) (
 	return parallel, problem, nil
 }
 
+// The stash reflog is shared by all worktrees. Locate this push by a
+// unique token, even if another worktree pushes before we read the log.
+func stashCloseOutputs(wt string, s *reviewBatchScope, changed []string) (string, error) {
+	if len(changed) == 0 {
+		return "", errors.New("no close outputs to save")
+	}
+	token := "pose-close-" + newBatchID()
+	args := append([]string{"--literal-pathspecs", "stash", "push", "--include-untracked", "-m", token + " spec:" + s.Slug, "--"}, changed...)
+	if _, err := batchGit(wt, args...); err != nil {
+		return "", err
+	}
+	id, err := batchGit(wt, "reflog", "show", "--format=%H", "--grep-reflog="+token, "refs/stash")
+	if err != nil || !stashObjectID(id) {
+		return "", fmt.Errorf("cannot identify stash %s in the shared reflog", token)
+	}
+	s.RecoveryStashes = append(s.RecoveryStashes, id)
+	return id, nil
+}
+
+func stashObjectID(id string) bool {
+	_, err := hex.DecodeString(id)
+	return err == nil && (len(id) == 40 || len(id) == 64)
+}
+
+// A retry may have left its own edits or moved HEAD. Do not overlay them.
+// Keep the recovery object even on success so manual recovery stays possible.
+func restoreCloseOutputs(wt, head, id string) error {
+	if !stashObjectID(id) {
+		return errors.New("invalid recovery stash id")
+	}
+	if current, err := batchGit(wt, "rev-parse", "HEAD"); err != nil || current != head {
+		return errors.New("the close moved HEAD or HEAD is unreadable")
+	}
+	if err := requireCleanStep(wt, "restoring the stopped close"); err != nil {
+		return err
+	}
+	_, err := batchGit(wt, "stash", "apply", "--index", id)
+	return err
+}
+
 // batchStashNote names the stash a stopped close's leftovers were just put
 // in, by its commit, with how to read and restore it.
-func batchStashNote(wt string) string {
+func batchStashNote(wt, id string) string {
 	// The worktree path is one shell operand of each command (batch round
 	// 30, N906).
 	quoted := shellOperand(wt)
-	id, err := batchGit(wt, "rev-parse", "--verify", "-q", "stash@{0}")
-	if id = strings.TrimSpace(id); err != nil || id == "" {
+	if !stashObjectID(id) {
 		return "what the first attempt left is set aside in the worktree's stash (`git -C " + quoted + " stash list`)"
 	}
 	return "what the first attempt left is in stash " + id + " (read it with `git -C " + quoted + " stash show -p --include-untracked " + id + "`, restore it with `git -C " + quoted + " stash apply " + id + "`)"

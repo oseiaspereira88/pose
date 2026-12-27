@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
+	"os"
 	"strings"
 	"testing"
 
@@ -120,5 +121,47 @@ func TestInstallRecordsTheHistoryBaseline(t *testing.T) {
 	Main([]string{"install", empty, "--skip-mcp"}, &out, &errOut)
 	if policy, _ := posemodel.LoadArtifactPolicyIn(posemodel.NativeFiles(), empty); policy.HistoryBaseline != "" {
 		t.Fatalf("an empty repository recorded a baseline: %s", policy.HistoryBaseline)
+	}
+}
+
+func TestUpdateOffersHistoryBaseline(t *testing.T) {
+	root := olderInstance(t)
+	artifactGit(t, root, "add", "-A")
+	artifactGit(t, root, "commit", "--allow-empty", "-qm", "initial")
+	head := artifactGit(t, root, "rev-parse", "HEAD")
+	path := instPath(root, "policy/artifacts.json")
+	raw := []byte(`{"schema_version":1,"enabled":true,"adopted_at":"2026-08-03","governed_roots":["internal"],"severities":{"undeclared":"error"}}`)
+	if err := os.WriteFile(path, raw, 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, args := range [][]string{{"update", "--dry-run"}, {"update", "--dry-run", "--force"}, {"update", "--no-self", "--force"}} {
+		code, out := runPose(t, root, args...)
+		if code != 0 || !strings.Contains(out, "history_baseline") || !strings.Contains(out, head) {
+			t.Fatalf("%v %d %s", args, code, out)
+		}
+		if current, err := os.ReadFile(path); err != nil || !bytes.Equal(current, raw) {
+			t.Fatal("update adopted a baseline", err, string(current))
+		}
+	}
+	if _, ok := recordHistoryBaseline(posemodel.NativeFiles(), root); !ok {
+		t.Fatal("first adoption")
+	}
+	var b bytes.Buffer
+	(instanceUpdate{root: root}).offerHistoryBaseline(posemodel.NativeFiles(), &b)
+	if b.Len() != 0 {
+		t.Fatal(b.String())
+	}
+}
+
+func TestHistoryBaselineDistAdoption(t *testing.T) {
+	root := "../../.."
+	policy, err := posemodel.LoadArtifactPolicyIn(posemodel.NativeFiles(), root)
+	if err != nil || policy.HistoryBaseline == "" {
+		t.Fatal("dist baseline", err)
+	}
+	for _, suffix := range []string{"", ".sig"} {
+		if _, err := os.Lstat(posemodel.InstancePath(root, "policy/artifact-attributions.json"+suffix)); !os.IsNotExist(err) {
+			t.Fatal("retired manifest", err)
+		}
 	}
 }

@@ -189,3 +189,22 @@ Use a seleção como evidência obrigatória de cobertura por domínio real do m
 - **Foco:** correção funcional e consistência com specs; risco de regressão, segurança e operabilidade; qualidade e suficiência das validações executadas; clareza do feedback e decisão acionável.
 - **Anti-padrões:** aprovar sem evidência de validação suficiente; focar apenas em estilo e ignorar risco funcional; solicitar mudanças fora do escopo sem justificativa; bloquear progresso por preferências subjetivas.
 - **Handoff:** decisão explícita (aprovado / aprovado com ressalvas / reprovado); achados com severidade, evidência e ação esperada; condições para merge/deploy seguro; riscos aceitos e monitoramento recomendado.
+
+## Escolher a próxima ação
+
+Reutilize o escopo existente e os gates adotados. Para mudança trivial
+autorizada, execute a verificação local aplicável. Reproduza a regressão
+e acrescente um teste localizado. Para mudança de contrato, documente
+compatibilidade e consumidores na spec pertinente. Só encaminhe uma
+decisão material quando faltar autoridade. Apresente opções e consequências.
+A resposta por si só não altera a política.
+
+Use `pose state --attention --actor <role>` para busca literal ou
+`pose state --attention --holder <principal>` para papéis configurados.
+Confira cobertura, alvo e fase. Agrupe pedidos relacionados para leitura,
+preservando IDs e resultados. Na retomada revalide digest, revisão,
+objeto, ator, efeitos e política atual. Reutilize autorização suficiente.
+Trate a recusa antes de propor substituição material. Exija evidência da
+operação externa. Use `pose action fulfil` somente com execução independente
+elegível e conclusão registrada. Relate a falta de capacidade ou o fechamento
+manual legado como limite. Preserve os gates e não presuma aprovação.

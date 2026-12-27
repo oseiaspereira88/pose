@@ -165,7 +165,7 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if report.Summary.TotalMarkers != 4 || report.Summary.CoveredCount != 2 || report.Summary.UncoveredCount != 2 {
+	if report.Summary.TotalMarkers != 4 || report.Summary.CoveredCount != 0 || report.Summary.UncoveredCount != 4 {
 		t.Fatalf("debt reconciliation summary = %#v", report.Summary)
 	}
 	for _, item := range report.Items {
@@ -174,7 +174,7 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 		}
 		switch item.File {
 		case "service-a/debt.go":
-			if item.Coverage != "covered_by_spec" || item.CoverageRef != "spec:widget-maintenance" || item.Recommendation != "none" {
+			if item.Coverage != "uncovered" || len(item.CandidateRefs) != 1 || item.CandidateRefs[0] != "spec:widget-maintenance" || item.Recommendation == "none" {
 				t.Fatalf("active spec coverage = %#v", item)
 			}
 		case "service-b/untracked.go":

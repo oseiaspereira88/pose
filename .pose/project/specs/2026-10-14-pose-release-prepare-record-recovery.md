@@ -1,6 +1,6 @@
 ---
 slug: pose-release-prepare-record-recovery
-status: draft
+status: in-progress
 created_at: 2026-10-14
 completed_at:
 depends_on: pose-cli-mcp-operation-results, pose-journal-checkpoint-and-lock-recovery, pose-writer-coordination-and-atomic-publication, pose-release-manifest-tag-integrity, pose-release-lifecycle-closure
@@ -43,22 +43,17 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-13-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
-
-- created: .pose/specs/2026-10-14-pose-release-prepare-record-recovery.md
-- created: .pose/starts/pose-release-prepare-record-recovery.json
-- created: .pose/changelogs/unreleased/pose-release-prepare-record-recovery.md
+- created: .pose/execution/starts/pose-release-prepare-record-recovery.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: POSE.md
 - modified: pose-mcp/internal/cli/release_lifecycle.go
-- modified: pose-mcp/internal/cli/release_lifecycle_test.go
 - modified: pose-mcp/internal/pose/release_lifecycle.go
 - created: pose-mcp/internal/pose/release_recovery.go
 - created: pose-mcp/internal/pose/release_recovery_test.go
-- created: pose-mcp/internal/cli/release_prepare_record_recovery_test.go
-- created: pose-mcp/internal/mcpserver/release_recovery_result_test.go
-- modified: .pose/adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md
-
-- modified: .pose/indexes/validation-matrix.json
-- modified: POSE.md
+- modified: pose-mcp/internal/pose/release_sufficiency.go
 
 ### Delivery targets
 
@@ -67,6 +62,11 @@ Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a
 ### Approach and execution gates
 
 Executar após B12/B13/B14/B38. O prepare atual move fragments e só depois escreve notes/manifest, com rollback que ignora Rename errors; record valida antes do append sem coordenação demonstrada. Reusar os writers e journals existentes e completar o footprint real antes do start. Propor checkpoint/inventário somente para fatos novos de operação, não duplicar release states ou requirements. Confrontar ADR-018 e archival por ledger: prepare continua sem editar specs, snapshot final é testemunho imutável e recovery não é backfill histórico. Consultar [proposta temporal](../adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md) e knowledge:adr-release-temporal-evidence-review; fixar schema/CAS/durabilidade/compatibilidade e aceitar a decisão pertinente antes de código.
+
+## 4. Tasks
+
+- Aplicar o [contrato de corte](../adr/2026-12-27-release-cut-contract.md) e knowledge:adr-release-temporal-evidence-review aos produtores e consumidores do recorte.
+- Verificar casos adversos e controles em diretórios temporários e registrar a cobertura por requisito.
 
 ## 5. Decisions
 
@@ -99,28 +99,26 @@ Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores al
 
 ### Requirement trace
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1, V2 |
-| R2 | V1, V2 |
-| R3 | V3 |
-| R4 | V4 |
-| R5 | V4, V5, V6 |
-| R6 | V5, V7 |
-| R7 | V1, V3, V6, V8 |
-| R8 | V4, V8 |
-| R9 | V1–V8 |
+- R1 [satisfied] test:TestReleaseRecovery
+- R2 [satisfied] test:TestReleaseRecovery
+- R3 [satisfied] test:TestReleaseRecoveryConflict
+- R4 [satisfied] test:TestReleaseRecoveryConflict test:TestReleaseRecoveryRecord
+- R5 [satisfied] test:TestReleaseRecoveryRecord
+- R6 [satisfied] test:TestReleaseRecovery
+- R7 [satisfied] test:TestReleaseRecoveryConflict
+- R8 [satisfied] test:TestReleaseRecoveryRecord
+- R9 [satisfied] test:TestReleaseRecovery test:TestReleaseRecoveryRecord test:TestReleaseRecoveryConflict
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec draft escrita no lote 13. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-14-pose-batch-13-authoring.md).
+R1–R9 — Intenção por versão, pós-imagens conferidas, retomada progressiva sem remoção compensatória e receipt. Record condicionado aos bytes anteriores, com identidade pelo evento e diagnóstico de cauda. Status e efeitos tipados.
 
 ### Residual risks
 
-O bug de compensação é hipótese fundada no ramo de código; a falha Rename negada ainda será injetada na implementação. O probe histórico demonstrou fase intermediária não retomável, não power-loss safety. Recovery requer receipt válido e não reconstrói history inventada.
+Coordenação entre escritores locais participantes. Interrupções simuladas em fixtures não demonstram durabilidade após perda de energia ou exclusão de editores externos.
 
 ### Follow-ups
 
-Manter unidades e dependências restantes na matriz. Nenhuma disposition ou migração aplicada nesta escrita.
+Revisão independente e fechamento ficam para outra etapa.

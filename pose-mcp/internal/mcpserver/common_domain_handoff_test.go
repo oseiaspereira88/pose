@@ -80,11 +80,11 @@ func TestTheReadOnlyWrappersNoLongerStartTheBinary(t *testing.T) {
 	}
 }
 
-// The gates keep their process boundary: a call is an attempt to start the binary
+// Check and lint-spec keep their process boundary: a call is an attempt to start the binary
 // (refused in a test process, which is an error, not a verdict).
 func TestTheGatesKeepTheProcessBoundary(t *testing.T) {
 	ts := newTestServer(t, "")
-	for _, tc := range []struct{ tool, args string }{{"pose_check", `{}`}, {"pose_skills_check", `{}`}, {"pose_lint_spec", `{"slug":"alpha"}`}} {
+	for _, tc := range []struct{ tool, args string }{{"pose_check", `{}`}, {"pose_lint_spec", `{"slug":"alpha"}`}} {
 		before := pose.CLISpawnAttempts()
 		post(t, ts, fmt.Sprintf(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":%q,"arguments":%s}}`, tc.tool, tc.args))
 		if pose.CLISpawnAttempts()-before < 1 {

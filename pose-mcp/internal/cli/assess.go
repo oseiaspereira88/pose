@@ -841,6 +841,9 @@ func updateProjectStateArchitecture(root string, current []*pose.ComponentDiscov
 		var report pose.TechDebtReportState
 		if json.Unmarshal(debtRaw, &report) == nil {
 			debtLine := fmt.Sprintf("- divida_tecnica: total=%d coberta=%d descoberta=%d", report.Summary.TotalMarkers, report.Summary.CoveredCount, report.Summary.UncoveredCount)
+			if report.SchemaVersion < 2 {
+				debtLine += " (legado — vínculos materiais não verificados)"
+			}
 			if !report.Complete && len(report.Coverage.Losses) > 0 {
 				debtLine += " (piso: relatório de dívida incompleto — " + report.Coverage.Describe("") + "; não certificado)"
 			}
