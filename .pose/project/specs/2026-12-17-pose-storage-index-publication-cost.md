@@ -79,9 +79,21 @@ Gerar duas vezes a mesma árvore, alterar apenas um insumo, corromper o descrito
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-index-publication-cost --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestStorageScale
+- R2 [satisfied] test:TestStorageIndexOnlyReplacesChangedProjections
+- R3 [satisfied] test:TestStorageScale
+- R4 [satisfied] test:TestStorageScale
+- R5 [satisfied] test:TestGraphByteEstimateChargesSharedProvenanceOnce
+
 ## 7. Final Report
 
 ### Delivered scope
 Implementação em revisão adiada. O [ensaio de publicação](../../knowledge/reports/pose-storage-retention/2026-12-17/index-cost.md) registra os custos, o teste com leitor anterior, os controles de falha e os limites das alternativas. O encerramento depende das revisões e das dependências declaradas.
 
 Na revisão 93f4ede14, o índice de 20.998.195 bytes ultrapassou a estimativa de 96 MiB por worktree. Os 51 acessos reconstruíram o grafo. Ao contar cada região de memória compartilhada das provas uma vez, a estimativa caiu de 102.859.502 para cerca de 70.648.000 bytes, ante 52.467.258 bytes medidos no heap. O ensaio registrou uma construção e 50 acertos. A tabela temporária rastreia até 8.192 regiões. O excesso continua contabilizado de forma conservadora. Não houve alteração de formato nem dos limites do cache.
+
+### Execution log
+
+2026-12-27 — b60955e10, 6058af891 e 344c97668. A fixture de publicação alterava o manifesto e o journal após a emissão do recibo, invalidando o replay. Preservados os bytes gerados. A comparação dos dois packs usa a mesma entrada no mesmo ensaio. Sem promessa de igualdade entre novas preparações em instantes distintos. Nove testes com e sem race, incluindo TestStorageScale, verificação offline, clone e worktree sem cache.
