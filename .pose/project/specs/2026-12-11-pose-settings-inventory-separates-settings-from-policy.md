@@ -1,6 +1,6 @@
 ---
 slug: pose-settings-inventory-separates-settings-from-policy
-status: draft        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: in-progress
 created_at: 2026-12-11
 completed_at:        # stamped on the transition to status: done
 supersedes:          # slug of the superseded spec (when applicable)
@@ -40,7 +40,23 @@ Transformar policy existente em setting.
 
 ### Artifacts
 
-A definir ao iniciar a spec.
+- created: .pose/execution/starts/pose-settings-inventory-separates-settings-from-policy.json
+- created: .pose/project/adr/2026-12-27-settings-and-policy-boundaries.md
+- created: docs-site/docs/settings-inventory.md
+- modified: docs-site/mkdocs.yml
+- modified: pose-mcp/internal/cli/settings_cmd.go
+- modified: pose-mcp/internal/cli/settings_cmd_test.go
+
+### Decisions
+
+[Settings and policy boundaries](../adr/2026-12-27-settings-and-policy-boundaries.md)
+
+## 4. Tasks
+
+- [x] Registrar o critério e as alternativas no ADR.
+- [ ] Conferir inventário com o registro da engine.
+- [ ] Rastrear candidatos e motivar descartes.
+- [ ] Expor e testar o piso na listagem JSON.
 
 ## 6. Validation
 
@@ -50,5 +66,6 @@ Cada requisito tem um teste ou uma verificação determinística que reprova ant
 ## 7. Final Report
 
 ### Execution log
+- 2026-12-27. R1. Início atômico registrado. Verificação textual do critério, evidência, precedência e exemplo de piso no ADR passou.
 
 - 2026-12-11: aberta como rascunho a pedido do operador, depois da triagem da rodada 26.
