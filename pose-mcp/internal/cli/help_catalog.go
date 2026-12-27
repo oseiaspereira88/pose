@@ -1053,6 +1053,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Flags:           []FlagHelp{{"--since-days <N>", "Count events in the window, classifying reruns against full history", "Conta eventos da janela e classifica reruns pelo histórico completo"}, {"--json", "Output JSON", "Emite JSON"}, {"--html", "Write HTML report", "Grava relatório HTML"}, {"--out <file>", "Confined HTML output path", "Caminho confinado do HTML"}},
 		Examples:        []string{"pose insights --json", "pose insights --since-days 14 --html"},
 	},
+	"estimate": {Name: "estimate", SummaryEN: "Forecast throughput and acceptance", SummaryPtBR: "Estima ritmo de implementação e aceite", Usage: "pose estimate [project|roadmap:slug|milestone:slug/id] [--previous-json JSON] [--json]", DescriptionEN: "Samples weekly project deliveries and review rounds.", DescriptionPtBR: "Amostra entregas semanais e rodadas do projeto.", Examples: []string{"pose estimate project --json"}},
 	"stats": {
 		Name:            "stats",
 		SummaryEN:       "Display historical POSE engineering statistics and task metrics",

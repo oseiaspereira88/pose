@@ -1,0 +1,284 @@
+package pose
+
+import (
+	"fmt"
+	"math/rand/v2"
+	"sort"
+	"strings"
+	"time"
+)
+
+const forecastWeek = 7 * 24 * time.Hour
+
+type Forecast struct {
+	P50        *time.Time `json:"p50"`
+	P85        *time.Time `json:"p85"`
+	Samples    int        `json:"samples"`
+	Weeks      int        `json:"weeks"`
+	MeanEffort float64    `json:"mean_rounds_or_units"`
+	Backtests  int        `json:"backtests"`
+	Within50   int        `json:"within_p50"`
+	Within85   int        `json:"within_p85"`
+}
+type Estimate struct {
+	Scope          string    `json:"scope"`
+	Project        string    `json:"project"`
+	AsOf           time.Time `json:"as_of"`
+	Work           []string  `json:"work"`
+	History        int       `json:"historical_specs"`
+	Fallback       string    `json:"distribution"`
+	Implementation Forecast  `json:"implementation"`
+	Acceptance     Forecast  `json:"acceptance"`
+	Changes        []string  `json:"changes"`
+}
+
+type deliverySample struct {
+	at     time.Time
+	effort int
+}
+
+// Each draw samples a whole week (including idle weeks). For acceptance,
+// throughput and remaining work are both expressed in observed review rounds.
+func simulateDelivery(samples []deliverySample, asOf time.Time, count int) Forecast {
+	f := Forecast{}
+	capacity := make([]int, 52)
+	var efforts []int
+	for _, s := range samples {
+		if s.at.After(asOf) || s.effort < 1 {
+			continue
+		}
+		week := int(asOf.Sub(s.at) / forecastWeek)
+		if week >= len(capacity) {
+			continue
+		}
+		capacity[week] += s.effort
+		f.Weeks = max(f.Weeks, week+1)
+		f.MeanEffort += float64(s.effort)
+		efforts = append(efforts, s.effort)
+	}
+	f.Samples = len(efforts)
+	if f.Samples > 0 {
+		f.MeanEffort /= float64(f.Samples)
+	}
+	if count == 0 {
+		f.P50 = &asOf
+		f.P85 = &asOf
+		return f
+	}
+	if f.Samples < 2 || count > 100000 {
+		return f
+	}
+	sort.Ints(efforts)
+	rng := rand.New(rand.NewPCG(17, 43))
+	const trials = 1000
+	var forecast []int
+	for range trials {
+		left := 0
+		for range count {
+			left += efforts[rng.IntN(len(efforts))]
+		}
+		for w := 1; w <= 520; w++ {
+			left -= capacity[rng.IntN(f.Weeks)]
+			if left <= 0 {
+				forecast = append(forecast, w)
+				break
+			}
+		}
+	}
+	sort.Ints(forecast)
+	date := func(k int) *time.Time {
+		if k > len(forecast) {
+			return nil
+		}
+		at := asOf.Add(time.Duration(forecast[k-1]) * forecastWeek)
+		return &at
+	}
+	f.P50 = date(500)
+	f.P85 = date(850)
+	return f
+}
+
+func calibratedDelivery(samples []deliverySample, asOf time.Time, count int) Forecast {
+	f := simulateDelivery(samples, asOf, count)
+	// Reconstruct one-item forecasts at prior weekly origins. The first
+	// subsequent completion is the observation, never a training point.
+	for i := 1; i <= 12; i++ {
+		origin := asOf.Add(-time.Duration(i) * forecastWeek)
+		var observed time.Time
+		for _, s := range samples {
+			if s.at.After(origin) && !s.at.After(asOf) && (observed.IsZero() || s.at.Before(observed)) {
+				observed = s.at
+			}
+		}
+		if observed.IsZero() {
+			continue
+		}
+		past := simulateDelivery(samples, origin, 1)
+		if past.P85 == nil {
+			continue
+		}
+		f.Backtests++
+		if !observed.After(*past.P50) {
+			f.Within50++
+		}
+		if !observed.After(*past.P85) {
+			f.Within85++
+		}
+	}
+	return f
+}
+
+func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error) {
+	seen := map[string]bool{}
+	work := []string{}
+	queue := []string{scope}
+	for len(queue) > 0 {
+		raw := queue[0]
+		queue = queue[1:]
+		if seen[raw] {
+			continue
+		}
+		seen[raw] = true
+		if raw == "project" {
+			for slug, sp := range all {
+				if sp.Status == "in-progress" {
+					queue = append(queue, "spec:"+slug)
+				}
+			}
+			continue
+		}
+		if strings.HasPrefix(raw, "roadmap:") || strings.HasPrefix(raw, "milestone:") {
+			ref, err := ParseScopeRef(raw)
+			if err != nil {
+				return nil, err
+			}
+			name := ref.Roadmap
+			if ref.Kind == "roadmap" {
+				name = ref.Slug
+			}
+			rm, err := s.GetRoadmap(name)
+			if err != nil {
+				return nil, err
+			}
+			queue = append(queue, rm.DependsOn...)
+			found := false
+			for _, m := range rm.Milestones {
+				if ref.Kind == "milestone" && m.ID != ref.Milestone {
+					continue
+				}
+				found = true
+				queue = append(queue, m.Specs...)
+				for _, prior := range m.After {
+					if strings.Contains(prior, ":") {
+						queue = append(queue, prior)
+						continue
+					}
+					queue = append(queue, "milestone:"+name+"/"+prior)
+				}
+			}
+			if !found {
+				return nil, fmt.Errorf("unknown or empty scope %s", raw)
+			}
+			continue
+		}
+		slug, external := s.canonicalMember(raw)
+		sp, ok := all[slug]
+		if external || !ok {
+			return nil, fmt.Errorf("unresolved dependency %s", raw)
+		}
+		if sp.Status == "done" || sp.Status == "cancelled" {
+			continue
+		}
+		work = append(work, slug)
+		queue = append(queue, sp.DependsOn...)
+	}
+	return uniqueSorted(work), nil
+}
+
+func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate) (Estimate, error) {
+	e := Estimate{Scope: scope, AsOf: asOf.UTC(), Fallback: "project", Changes: []string{}}
+	if scope != "project" && !strings.HasPrefix(scope, "roadmap:") && !strings.HasPrefix(scope, "milestone:") {
+		return e, fmt.Errorf("unsupported forecast scope")
+	}
+	id, err := s.WriteProjectID()
+	if err != nil {
+		return e, err
+	}
+	e.Project = id
+	if prior != nil && (prior.Project != id || prior.Scope != scope || prior.AsOf.IsZero() || !prior.AsOf.Before(asOf)) {
+		return e, fmt.Errorf("incompatible prior forecast")
+	}
+	specs, err := s.ListSpecs("", "")
+	if err != nil {
+		return e, err
+	}
+	all := map[string]Spec{}
+	for _, sp := range specs {
+		all[sp.Slug] = sp
+	}
+	e.Work, err = s.estimateWork(scope, all)
+	if err != nil {
+		return e, err
+	}
+	history, err := s.SpecPhases("project")
+	if err != nil {
+		return e, err
+	}
+	var ready, accepted []deliverySample
+	already := map[string]bool{}
+	for _, row := range history.Specs {
+		var r, a time.Time
+		for _, event := range row.Events {
+			if event.At.After(asOf) {
+				continue
+			}
+			if event.Phase == "ready" {
+				r = event.At
+			}
+			if event.Phase == "accepted" {
+				a = event.At
+			}
+		}
+		if all[row.Spec].Status != "done" {
+			already[row.Spec] = !r.IsZero()
+			continue
+		}
+		e.History++
+		if !r.IsZero() {
+			ready = append(ready, deliverySample{r, 1})
+		}
+		if !a.IsZero() {
+			rounds := 0
+			for _, p := range row.Events {
+				if p.Phase == "round" && !p.At.After(a) {
+					rounds++
+				}
+			}
+			if rounds > 0 {
+				accepted = append(accepted, deliverySample{a, rounds})
+			}
+		}
+	}
+	remaining := 0
+	for _, slug := range e.Work {
+		if !already[slug] {
+			remaining++
+		}
+	}
+	e.Implementation = calibratedDelivery(ready, e.AsOf, remaining)
+	e.Acceptance = calibratedDelivery(accepted, e.AsOf, len(e.Work))
+	if prior == nil {
+		e.Changes = append(e.Changes, "no_previous_forecast")
+	} else {
+		if strings.Join(prior.Work, "\n") != strings.Join(e.Work, "\n") {
+			e.Changes = append(e.Changes, "scope")
+		}
+		if prior.Implementation.Samples*e.Implementation.Weeks != e.Implementation.Samples*prior.Implementation.Weeks || prior.Acceptance.Samples*e.Acceptance.Weeks != e.Acceptance.Samples*prior.Acceptance.Weeks {
+			e.Changes = append(e.Changes, "throughput")
+		}
+		if prior.Acceptance.MeanEffort != e.Acceptance.MeanEffort {
+			e.Changes = append(e.Changes, "rounds")
+		}
+	}
+	return e, nil
+}

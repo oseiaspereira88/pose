@@ -747,3 +747,22 @@ With all task boxes checked, the latest reachable POSE-Spec commit supplies
 an estimated implementation date. To correct that metric in the local journal,
 use `pose activity mark-ready SLUG 2026-12-02T14:00:00Z` with the actual instant.
 This neither grants approval nor changes spec status.
+
+### Weekly estimates
+
+`pose estimate project --json` selects in-progress work and its local dependencies.
+Use `roadmap:slug` or `milestone:slug/id` for explicitly planned work, including
+draft members and prerequisites. Unresolved dependencies stop the estimate.
+Use `--previous-json` with a prior JSON result from the same project and scope
+to compare membership, average pace and mean rounds. No baseline is written.
+
+Each distribution uses completed project specs with a dated observation of
+the corresponding milestone. The fallback is project-wide for all items.
+One thousand reproducible trials sample weekly totals back to the earliest
+sample within 52 weeks, including empty weeks. For acceptance the model draws
+rounds per item and weekly round capacity from observed approvals. The two
+forecasts are independent. They cannot establish the order of individual tasks.
+A question mark or JSON null means there were fewer than two observations
+or the percentile exceeded ten years. Zero remaining items use the reference date.
+Backtests measure the next observed item at up to twelve prior weekly cutoffs.
+They use the current surviving history and cannot reconstruct deleted records.

@@ -366,7 +366,7 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 			return 1
 		}
 		return cmdUpdate(root, args, stdout, stderr)
-	case "index", "knowledge-check", "knowledge-housekeeping", "knowledge-usage", "knowledge-suggest", "reports-housekeeping", "recurrence-check", "recurrence-effect", "hooks", "suggest", "commit", "publish", "fixes", "stats", "insights", "usage", "stacks", "skills-check", "record-deployment", "record-incident", "dora-metrics", "adoption-metrics", "events-housekeeping", "semantic-suggest", "suggest-feedback", "portfolio-projection", "reconcile-evidence":
+	case "index", "knowledge-check", "knowledge-housekeeping", "knowledge-usage", "knowledge-suggest", "reports-housekeeping", "recurrence-check", "recurrence-effect", "hooks", "suggest", "commit", "publish", "fixes", "estimate", "stats", "insights", "usage", "stacks", "skills-check", "record-deployment", "record-incident", "dora-metrics", "adoption-metrics", "events-housekeeping", "semantic-suggest", "suggest-feedback", "portfolio-projection", "reconcile-evidence":
 		root, err := projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose %s: %v\n", cmd, err)
@@ -419,6 +419,8 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 			return cmdSemanticSuggest(root, args, stdout, stderr)
 		case "suggest-feedback":
 			return cmdSuggestFeedback(root, args, stdout, stderr)
+		case "estimate":
+			return cmdEstimate(root, args, stdout, stderr)
 		case "portfolio-projection":
 			return cmdPortfolioProjection(root, args, stdout, stderr)
 		case "reconcile-evidence":

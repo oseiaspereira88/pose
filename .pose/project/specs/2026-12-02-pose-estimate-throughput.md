@@ -1,6 +1,6 @@
 ---
 slug: pose-estimate-throughput
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 21
 components: pose-mcp
 task_type: feature
+delivers: surface:estimate-throughput
+surface: standard
 ---
 
 # Spec: Previsão de prazo por ritmo, com rodadas de revisão modeladas
@@ -40,17 +42,48 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-estimate-throughput.json
+- created: pose-mcp/internal/pose/estimate.go
+- created: pose-mcp/internal/pose/estimate_test.go
+- created: pose-mcp/internal/cli/estimate.go
+- created: pose-mcp/internal/cli/estimate_test.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: docs-site/docs/cli.md
+
+### Delivery targets
+- surface:estimate-throughput module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 cobre recorte do projeto, roadmap, milestone e dependências. R2 compara amostras semanais incluindo semanas sem entregas, cobertura ausente e distribuição empírica de rodadas. R3 usa recorte temporal sem dados futuros. R4 compara apenas resumos compatíveis fornecidos pelo operador. As fixtures não publicam previsões.
+
+### Execution log
+
+2026-12-27 — Estimador semanal com semanas vazias, 1000 simulações, capacidade
+de revisão em rodadas e distribuição do projeto explicitada. O escopo project
+usa in-progress e dependências. Marcos explícitos também incluem drafts.
+Primeira execução em roadmap real expôs after com referência a spec misturada
+a marcos locais. Corrigido e coberto por fixture. Não há projeção por grafo.
+Os cortes retrospectivos usam o histórico sobrevivente e a próxima observação,
+não a composição integral de cada fila histórica. A previsão anterior é
+fornecida explicitamente, sem persistência oculta.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestEstimateCommitted test:TestEstimateMilestoneAfter
+- R2 [satisfied] test:TestEstimateWeekly
+- R3 [deferred-integration: falta reconstruir a composição histórica do escopo] test:TestEstimateWeekly
+- R4 [deferred-integration: falta comparar mudanças em toda a distribuição] test:TestEstimatePrevious
 
 ## 7. Final Report
 
