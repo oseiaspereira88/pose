@@ -1654,7 +1654,7 @@ Leia a mesma assurance atual por verify, review-check, MCP e `pose state --atten
 ### Decisões de triagem
 
 A prévia de `pose followups --triage f05.json --json` fornece o digest
-para a proposta. Consulte o [contrato de aceitação e sucessão](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+para a proposta. Consulte o [contrato de aceitação e sucessão](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-triage-preview.md).
 Use `pose action triage ID ACTOR KEY --json` com os identificadores da
 resposta verificada. Só `--apply` grava a decisão. No MCP, use
 `pose_action_resolve` com `operation=triage`. Em caso de dúvida após uma

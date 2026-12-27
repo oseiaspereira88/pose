@@ -488,7 +488,7 @@ letters, digits or hyphens and start with a letter or digit. Keep the spec
 slug and key through layout changes. On rename, use
 `- [open] @id(cleanup) @from(spec:old-work#cache-cleanup) Remove the cache`
 only for the same intention. Check `alias` and `identity_limit` in
-`pose followups --json`. See the [identity decision](.pose/project/adr/2026-12-27-residual-identity.md).
+`pose followups --json`. See the [identity decision](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-identity.md).
 
 Follow-up metadata v2 accepts one trailing group such as
 `(owner:@core crit:high review:2028-02-29 by:@author)`. The owner is an
@@ -526,7 +526,7 @@ includes all recorded spec dispositions. Its open count excludes synthetic
 reminders. A text candidate needs manual confirmation. An unobserved item
 can have been reworded. Verify the declared baseline independently.
 This preview preserves dispositions, evaluates no authorization and
-cannot accept risk. See the [preview decision](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+cannot accept risk. See the [preview decision](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-triage-preview.md).
 
 **Residual work dimensions**
 
@@ -571,7 +571,7 @@ before deciding adequacy. A missing basis yields `unknown`.
 Use `attention.residual_groups` for obligation IDs by nature and tracked
 intention. Open follow-ups, routing candidates, findings and marker counts
 have different units. Inspect the original effects and coverage before
-acting. See the [decision](.pose/project/adr/2026-12-27-residual-dimensions.md).
+acting. See the [decision](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-dimensions.md).
 
 The obligation report marks a producer `incomplete` when it lost an element (an obligation refused by validation, a spec or review record it could not read).
 - `review-plan` / `review-check` / `closeout-check` — resolve a deterministic component-aware plan from governed metadata, typed overlays and a closed native-tool catalog, then validate immutable attempts against both scope and plan digests. Opt in explicitly with review-policy schema v2, `component_aware: true` and `component_aware_adopted_at`; preview the migration read-only with `pose review-plan <scope> --explain` before committing the policy. Completed attempts older than that component adoption date remain auditable, while open scopes require the new plan. `pose review record` is dry-run by default, accepts `--plan-digest` to reject drift and appends with `--apply`; recommended tools are never executed implicitly. Hierarchical closeout rolls approvals through `spec:`, `milestone:` and `roadmap:` scopes. Read-only MCP: `pose_review_plan`, `pose_closeout_state`. The JSON of `closeout-check` and `pose_closeout_state` types its blockers in `diagnostics` (code, domain, refs, satisfaction condition; text blockers the engine cannot type yet are carried as `opaque`) and its next action in `next_step`; readiness `waiting_on` entries carry a `code`, and auto-attest pendencies a `code`, `source` and `condition` (spec `pose-typed-producer-diagnostics`). The prose fields stay for people; consumers read the codes.
@@ -1667,7 +1667,7 @@ Read the same current assurance through verify, review-check, MCP and `pose stat
 ### Decisões de triagem
 
 A prévia de `pose followups --triage f05.json --json` fornece o digest
-para a proposta. Consulte o [contrato de aceitação e sucessão](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+para a proposta. Consulte o [contrato de aceitação e sucessão](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-triage-preview.md).
 Use `pose action triage ID ACTOR KEY --json` com os identificadores da
 resposta verificada. Só `--apply` grava a decisão. No MCP, use
 `pose_action_resolve` com `operation=triage`. Em caso de dúvida após uma
