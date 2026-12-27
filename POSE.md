@@ -1674,3 +1674,17 @@ resposta verificada. Só `--apply` grava a decisão. No MCP, use
 falha de disco, repita a consulta pelo mesmo ID. A validade temporal da
 última decisão acompanha o histórico. Reavalie ao vencer ou quando mudar
 a condição. Obrigações de entrega e a fonte continuam visíveis.
+
+### Tempo de resposta e condição pendente
+
+Use `pose stats governance --waits --json` ou `pose_governance_stats` com
+`waits=true`. Em v2, consulte `conditions` para idade até a observação,
+primeira resposta e intervalos pendentes em segundos UTC. O agregado
+`age_seconds` preserva a janela legada até resposta, retirada ou observação.
+Uma recusa pode encerrar a espera pela resposta e manter a condição pendente.
+A ausência de data de reabertura deixa a duração exata nula e preserva limites.
+O total de execução soma uniões por spec inteira. Evite somar escopos aninhados.
+O inventário atual em `work` separa ocorrências, cobertura, intenções e
+pares únicos de requisito ativo e parcela declarados incompletos. Confira
+as perdas e exclusões antes de interpretar zeros. Nenhum volume comprova
+produtividade, adoção ou eficácia.

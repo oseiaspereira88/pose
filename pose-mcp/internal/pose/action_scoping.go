@@ -188,6 +188,10 @@ func (s Store) scopedActionObligations(project string, specs []Spec, global bool
 			continue
 		}
 		o := actionObligation(project, v)
+		if !s.actionObservedAt.IsZero() {
+			timing, _, _ := conditionTiming(v, s.actionObservedAt)
+			o.Timing = &timing
+		}
 		o.Effects = nil
 		relevant := global
 		var limits []string

@@ -226,6 +226,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 				cov.State, cov.Detail = CoverageStateUnsupported, "action requests are not available in this engine"
 				return nil, nil
 			}
+			store.actionObservedAt, _ = time.Parse(time.RFC3339, report.Snapshot.GeneratedAt)
 			return actionRequestObligationSource(store, project, specs, q.Scope == "", report.producerState["action-requests"])
 		}},
 	}

@@ -1796,6 +1796,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return store.Insights(a.GroupBy, a.SinceDays)
 	case "pose_governance_stats":
 		var a struct {
+			Waits        bool   `json:"waits"`
 			SinceDays    int    `json:"since_days"`
 			MaturityDays int    `json:"maturity_days"`
 			MinSample    int    `json:"min_sample"`
@@ -1804,6 +1805,10 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		}
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_governance_stats: invalid arguments")
+		}
+		if a.Waits {
+			w, err := store.GovernanceWaits(time.Now())
+			return map[string]any{"waits": w}, err
 		}
 		report, err := store.GovernanceOutcomes(pose.GovernanceOutcomesQuery{
 			ProjectID: store.FederatedProjectID,
@@ -3246,6 +3251,7 @@ func baseToolDefinitions() []map[string]any {
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
+					"waits": map[string]any{"type": "boolean", "description": "Select v2 condition durations and current work counts instead of outcome history. Outcome filters do not apply."},
 					"since_days": map[string]any{
 						"type":        "integer",
 						"minimum":     0,

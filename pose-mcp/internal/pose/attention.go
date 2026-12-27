@@ -7,8 +7,9 @@ import "sort"
 // obligation, merges ids or decides what blocks — the effects already say
 // that. Ordering inside a group is by id, not by urgency.
 type Attention struct {
-	ResidualGroups *ResidualGroups           `json:"residual_groups,omitempty"`
-	NextSteps      map[string]ActionNextStep `json:"next_steps,omitempty"`
+	Timings        map[string]ConditionTiming `json:"condition_timings,omitempty"`
+	ResidualGroups *ResidualGroups            `json:"residual_groups,omitempty"`
+	NextSteps      map[string]ActionNextStep  `json:"next_steps,omitempty"`
 	// Incomplete is true when any producer was not current; the reader sees
 	// this before anything that suggests continuing.
 	Incomplete bool               `json:"incomplete"`
@@ -47,6 +48,12 @@ func BuildAttention(report ObligationReport, actor string) Attention {
 		a.Incomplete = true
 	}
 	for _, o := range report.Obligations {
+		if o.Timing != nil {
+			if a.Timings == nil {
+				a.Timings = map[string]ConditionTiming{}
+			}
+			a.Timings[o.ID] = *o.Timing
+		}
 		if d := o.Observation.Dimensions; d != nil {
 			if a.ResidualGroups == nil {
 				a.ResidualGroups = &ResidualGroups{}

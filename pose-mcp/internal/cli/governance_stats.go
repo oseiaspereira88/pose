@@ -160,6 +160,18 @@ func cmdGovernanceStats(root string, args []string, stdout, stderr io.Writer) in
 
 func renderGovernanceDimensions(out interface{ Field(string, string) }, waitReport *posepkg.GovernanceWaitReport, reworkReport *posepkg.GovernanceReworkReport) {
 	if waitReport != nil {
+		out.Field("waits.observed_at", waitReport.ObservedAt)
+		for _, t := range waitReport.Conditions {
+			value := func(n *float64) string {
+				if n == nil {
+					return "unknown"
+				}
+				return fmt.Sprintf("%.3f", *n)
+			}
+			out.Field("waits.condition."+t.ID, fmt.Sprintf("age_s=%s response_s=%s pending_s=%s lower_s=%s coverage=%s", value(t.Age), value(t.Response), value(t.Pending), value(t.Lower), t.Coverage))
+		}
+		w := waitReport.Work
+		out.Field("waits.work", fmt.Sprintf("occurrences=%d tracked=%d candidates=%d observed_due_portions=%d complete=%t", w.Occurrences, w.Tracked, w.Candidates, w.Due, w.Complete))
 		out.Field("waits.requests", fmt.Sprintf("total=%d resolved=%d open=%d unknown=%d", waitReport.Requests, waitReport.Resolved, waitReport.Open, waitReport.Unknown))
 		out.Field("waits.age_seconds", fmt.Sprintf("count=%d median=%.0f max=%.0f", waitReport.AgeSeconds.Count, waitReport.AgeSeconds.Median, waitReport.AgeSeconds.Max))
 		for _, cause := range sortedFloatKeys(waitReport.ByCause) {

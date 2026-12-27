@@ -19,8 +19,9 @@ import (
 // the running execution (Waiting), and which phase of which scope it
 // restricts (Effects).
 type Obligation struct {
-	NextStep      *ActionNextStep `json:"next_step,omitempty"`
-	SchemaVersion int             `json:"schema_version"`
+	Timing        *ConditionTiming `json:"condition_timing,omitempty"`
+	NextStep      *ActionNextStep  `json:"next_step,omitempty"`
+	SchemaVersion int              `json:"schema_version"`
 	// ID depends on the logical identity of the source, never on message
 	// text, list order or query time.
 	ID      string           `json:"id"`
