@@ -1,18 +1,18 @@
 # Project Assessment: pose-dist
 
 > **Gerado por**: POSE Discovery Engine (`pose assess discover`)
-> **Data de Avaliação**: 2026-12-27T12:57:02Z
-> **Baseline Commit**: 7e63bde79ced
+> **Data de Avaliação**: 2026-12-27T12:59:54Z
+> **Baseline Commit**: 8c89e6467609
 
 ---
 
 ## 1. Resumo Executivo do Projeto
 
 - **Total de Componentes Auditados**: 4
-- **Linhas de Código de Produção**: 175033
-- **Linhas de Código de Testes**: 170284
-- **Total Geral de Linhas de Código**: 345317
-- **Total de Arquivos Auditados**: 1651
+- **Linhas de Código de Produção**: 175198
+- **Linhas de Código de Testes**: 170363
+- **Total Geral de Linhas de Código**: 345561
+- **Total de Arquivos Auditados**: 1652
 - **Completude Dinâmica da Plataforma**: 0.0%
 - **Dívidas Técnicas em Aberto**: 1 TODOs | 0 FIXMEs | 1 Panics | 0 Stubs
 - **Especificações (Specs) em Aberto**: 101
@@ -26,7 +26,7 @@
 |---|---|---|---|---|---|---|---|---|---|
 | 01 | `docs-site` | `docs-site` | `n/a` | 0 | 0 | 0 | 0 | 100% | `verified` |
 | 02 | `mcp-enforce` | `mcp-enforce` | `go` | 870 | 1029 | 17 | 0 | 100% | `verified` |
-| 03 | `pose-mcp` | `pose-mcp` | `go` | 173786 | 169255 | 1629 | 1 | 98% | `verified` |
+| 03 | `pose-mcp` | `pose-mcp` | `go` | 173951 | 169334 | 1630 | 1 | 98% | `verified` |
 | 04 | `scripts` | `scripts` | `python, shell` | 377 | 0 | 5 | 0 | 100% | `verified` |
 
 ---

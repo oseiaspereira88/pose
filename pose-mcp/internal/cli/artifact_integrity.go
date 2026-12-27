@@ -831,11 +831,6 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 }
 
 func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([]posemodel.Spec, []posemodel.ArtifactClaim, []posemodel.ChangeSet, []string, posemodel.ArtifactPolicy, map[string]string, error) {
-	// No object is read where this Git would fetch it into a partial clone
-	// (batch review round 5, partial-origin-guard-coverage).
-	if err := posemodel.RequireNoLazyFetch(root); err != nil {
-		return nil, nil, nil, nil, posemodel.ArtifactPolicy{}, nil, err
-	}
 	store := posemodel.Store{Root: root, FS: files}
 	policy, err := posemodel.LoadArtifactPolicyIn(files, root)
 	if err != nil {
@@ -859,6 +854,11 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 			return nil, nil, nil, nil, policy, nil, err
 		}
 		specs = []posemodel.Spec{}
+	}
+	// No object is read where this Git would fetch it into a partial clone
+	// (batch review round 5, partial-origin-guard-coverage).
+	if err := posemodel.RequireIndexNoLazyFetch(root, claims); err != nil {
+		return nil, nil, nil, nil, posemodel.ArtifactPolicy{}, nil, err
 	}
 	gaps := map[string]string{}
 	refsBefore, refsErr := gitOutputBoundedIn(files, root, 8*1024*1024, "show-ref", "--head", "--dereference")

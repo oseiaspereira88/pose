@@ -2,6 +2,7 @@ package pose
 
 import (
 	"context"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -100,6 +101,7 @@ func TestAnUnwritableRuntimeSaysWhatToFix(t *testing.T) {
 		ctx: ctx, cancel: cancel, hooks: t.TempDir(),
 		metadata:          filepath.Join(runtime, reviewGitlinkMetadataDir),
 		maxCommittedBytes: 1 << 30, maxEntries: 1 << 20,
+		metadataMaxEntries: reviewGitlinkStoreEntries,
 	}
 	if err := os.Mkdir(setup.metadata, 0o500); err != nil {
 		t.Fatal(err)
@@ -113,5 +115,66 @@ func TestAnUnwritableRuntimeSaysWhatToFix(t *testing.T) {
 	err = setup.checkout(origin, worktree, "child", pin, "child")
 	if err == nil || !strings.Contains(err.Error(), "runtime directory") {
 		t.Fatalf("GL15-Remedy: %v", err)
+	}
+}
+
+func TestGitlinkAdministration(t *testing.T) {
+	origin, worktree, runtime, pin := gitlinkStoreFixture(t)
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	setup := reviewGitlinkSetup{ctx: ctx, cancel: cancel, hooks: t.TempDir(), metadata: filepath.Join(runtime, reviewGitlinkMetadataDir), maxCommittedBytes: 1 << 30, maxEntries: 1 << 20, metadataMaxEntries: reviewGitlinkStoreEntries}
+	entry := ReviewBundleSubjectEntry{Class: "submodule", Path: "child", Digest: digestBytes([]byte(pin))}
+	if err := setup.materialize(origin, worktree, pin, []ReviewBundleSubjectEntry{entry, entry}); err == nil || !strings.Contains(err.Error(), "duplicate") || setup.count != 0 {
+		t.Fatal("duplicate reached transfer", err)
+	}
+	if err := setup.checkout(origin, worktree, "child", pin, "child"); err != nil {
+		t.Fatal(err)
+	}
+	before, err := setup.administration(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, rel := range []string{"1/index", "1/packed-refs", "1/objects/pack/extra.pack", "1/config.worktree"} {
+		if err := os.WriteFile(filepath.Join(setup.metadata, rel), []byte("external"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		after, err := setup.administration(ctx)
+		if err != nil || before[rel] == after[rel] {
+			t.Fatalf("missed %s: %v", rel, err)
+		}
+		before = after
+	}
+	cancel()
+	if _, err := setup.administration(ctx); err == nil {
+		t.Fatal("ignored canceled setup")
+	}
+}
+
+func TestGitlinkLeaflessTreeAdmission(t *testing.T) {
+	origin, worktree, runtime, _ := gitlinkStoreFixture(t)
+	source := filepath.Join(origin, "child")
+	tree := func(input string) string {
+		cmd := gitCommand("-C", source, "mktree")
+		cmd.Stdin = strings.NewReader(input)
+		raw, err := cmd.Output()
+		if err != nil {
+			t.Fatal(err)
+		}
+		return strings.TrimSpace(string(raw))
+	}
+	empty := tree("")
+	var listing strings.Builder
+	for i := 0; i < 120; i++ {
+		fmt.Fprintf(&listing, "040000 tree %s\tdir%03d\n", empty, i)
+	}
+	pin := snapshotTestGit(t, source, "-c", "user.name=t", "-c", "user.email=t@t", "commit-tree", tree(listing.String()), "-m", "empty directories")
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	setup := reviewGitlinkSetup{ctx: ctx, cancel: cancel, hooks: t.TempDir(), metadata: filepath.Join(runtime, reviewGitlinkMetadataDir), maxCommittedBytes: (256 << 10) + 1024, maxEntries: 1 << 20, metadataMaxEntries: reviewGitlinkStoreEntries}
+	if err := setup.checkout(origin, worktree, "child", pin, "child"); err == nil || !strings.Contains(err.Error(), "cleanup byte ceiling") {
+		t.Fatalf("leafless tree accepted or failed early: %v", err)
+	}
+	if _, err := os.Lstat(setup.metadata); !os.IsNotExist(err) {
+		t.Fatal("store created before admission", err)
 	}
 }

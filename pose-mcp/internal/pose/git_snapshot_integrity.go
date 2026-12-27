@@ -1090,6 +1090,23 @@ func RequireNoLazyFetch(root string) error {
 // bound or a configuration that cannot be read refuses, never passes (batch
 // review rounds 5–7). Every probe runs under ctx and a 30-second deadline.
 func RequireNoLazyFetchContext(ctx context.Context, root string) error {
+	return requireNoLazyFetchFor(ctx, root, nil)
+}
+
+// RequireIndexNoLazyFetch limits the old-Git probe to the index subject.
+// Retained repositories under modules/ are not evidence of a selected pin.
+func RequireIndexNoLazyFetch(root string, claims []ArtifactClaim) error {
+	selected := map[string]bool{}
+	for _, claim := range claims {
+		for _, name := range []string{claim.Path, claim.NewPath} {
+			if name != "" {
+				selected[filepath.ToSlash(filepath.Clean(name))] = true
+			}
+		}
+	}
+	return requireNoLazyFetchFor(context.Background(), root, selected)
+}
+func requireNoLazyFetchFor(ctx context.Context, root string, selected map[string]bool) error {
 	if honorsNoLazyFetch(ctx) {
 		return nil
 	}
@@ -1131,38 +1148,42 @@ func RequireNoLazyFetchContext(ctx context.Context, root string) error {
 		if depth > 8 || len(repos) > 1000 {
 			return fmt.Errorf("the nested repositories go past the inspected bound")
 		}
-		out, err := output("-C", repo, "rev-parse", "--git-common-dir")
-		if err != nil {
-			return fmt.Errorf("the Git directory of %s cannot be read: %v", filepath.Base(repo), err)
-		}
-		common := strings.TrimSpace(string(out))
-		if !filepath.IsAbs(common) {
-			common = filepath.Join(repo, common)
-		}
-		walkErr := filepath.WalkDir(filepath.Join(common, "modules"), func(p string, d fs.DirEntry, err error) error {
-			if ctx.Err() != nil {
-				return ctx.Err()
-			}
-			entries++
-			if entries > 100000 {
-				return fmt.Errorf("the submodule repositories go past the inspected bound")
-			}
+		if selected == nil {
+			out, err := output("-C", repo, "rev-parse", "--git-common-dir")
 			if err != nil {
-				if errors.Is(err, fs.ErrNotExist) {
-					return nil
-				}
-				return err
+				return fmt.Errorf("the Git directory of %s cannot be read: %v", filepath.Base(repo), err)
 			}
-			if !d.IsDir() && d.Name() == "config" {
-				if !seen[filepath.Dir(p)] {
-					seen[filepath.Dir(p)] = true
-					repos = append(repos, filepath.Dir(p))
-				}
+			common := strings.TrimSpace(string(out))
+			if !filepath.IsAbs(common) {
+				common = filepath.Join(repo, common)
 			}
+			walkErr := filepath.WalkDir(filepath.Join(common, "modules"), func(p string, d fs.DirEntry, err error) error {
+				if ctx.Err() != nil {
+					return ctx.Err()
+				}
+				entries++
+				if entries > 100000 {
+					return fmt.Errorf("the submodule repositories go past the inspected bound")
+				}
+				if err != nil {
+					if errors.Is(err, fs.ErrNotExist) {
+						return nil
+					}
+					return err
+				}
+				if !d.IsDir() && d.Name() == "config" {
+					if !seen[filepath.Dir(p)] {
+						seen[filepath.Dir(p)] = true
+						repos = append(repos, filepath.Dir(p))
+					}
+				}
+				return nil
+			})
+			if walkErr != nil {
+				return walkErr
+			}
+		} else if depth == 0 && len(selected) == 0 {
 			return nil
-		})
-		if walkErr != nil {
-			return walkErr
 		}
 		// A gitlink checked out as a standalone repository has its own Git
 		// directory, outside the common one; its own gitlinks are followed.
@@ -1175,11 +1196,20 @@ func RequireNoLazyFetchContext(ctx context.Context, root string) error {
 				continue
 			}
 			if i := strings.IndexByte(record, '\t'); i > 0 {
-				dir := filepath.Join(repo, filepath.FromSlash(record[i+1:]))
+				name := record[i+1:]
+				if depth == 0 && selected != nil && !selected[name] {
+					continue
+				}
+				if !filepath.IsLocal(name) {
+					return fmt.Errorf("invalid gitlink path")
+				}
+				dir := filepath.Join(repo, filepath.FromSlash(name))
 				if _, err := os.Lstat(filepath.Join(dir, ".git")); err == nil {
 					if err := collect(dir, depth+1); err != nil {
 						return err
 					}
+				} else if !os.IsNotExist(err) {
+					return err
 				}
 			}
 		}

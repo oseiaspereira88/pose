@@ -212,13 +212,17 @@ func TestReviewDispatchMaterializesSealedGitlinks(t *testing.T) {
 	artifactGit(t, scoped, "config", "core.hooksPath", hookDir)
 
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{
+		"changed": {Command: []string{"sh", "-ec", `cat >/dev/null
+dir=$(git -C scoped rev-parse --absolute-git-dir)
+printf changed > "$dir/packed-refs"
+echo "decision: approved"`}, Vendor: "test", Model: "test", MaxRunsPerBundle: 4},
 		"ok": {Command: []string{"sh", "-ec", `cat >/dev/null
 test "$(git -C scoped rev-parse HEAD)" = "$0"
 test "$(cat scoped/payload.txt)" = "sealed"
 test "$(cat scoped/grandchild/payload.txt)" = "nested"
 test ! -e unrelated/.git
 test ! -e unrelated/payload.txt
-echo "decision: approved"`, pin}, Vendor: "test", Model: "test", MaxRunsPerBundle: 3},
+echo "decision: approved"`, pin}, Vendor: "test", Model: "test", MaxRunsPerBundle: 4},
 	})
 	store := posemodel.Store{Root: root}
 	var treeDigest string
@@ -244,6 +248,15 @@ echo "decision: approved"`, pin}, Vendor: "test", Model: "test", MaxRunsPerBundl
 	}
 	if got := artifactGit(t, root, "worktree", "list", "--porcelain"); strings.Count(got, "worktree ") != 1 {
 		t.Fatalf("review checkout retained a registration: %s", got)
+	}
+
+	changedPlan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "changed", "private administration check")
+	if err != nil {
+		t.Fatal(err)
+	}
+	changedRun, err := store.RunReviewDispatch(changedPlan, time.Now)
+	if err != nil || changedRun.Status != posemodel.ReviewRunFailed || !strings.Contains(changedRun.Failure, "private gitlink store") {
+		t.Fatalf("modified private administration reached recursive verification: %v %s", err, changedRun.Failure)
 	}
 
 	plan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "ok", "dirty origin")

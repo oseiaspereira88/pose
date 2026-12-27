@@ -43,6 +43,17 @@ type reviewGitlinkSetup struct {
 }
 
 func (s *reviewGitlinkSetup) materialize(origin, worktree, commit string, entries []ReviewBundleSubjectEntry) error {
+	seen := map[string]bool{}
+	for _, entry := range entries {
+		if entry.Class != "submodule" {
+			continue
+		}
+		name := filepath.Clean(reviewBundleEntryPath(entry))
+		if seen[name] {
+			return fmt.Errorf("duplicate sealed gitlink %q", name)
+		}
+		seen[name] = true
+	}
 	for _, entry := range entries {
 		if entry.Class != "submodule" {
 			continue
@@ -180,7 +191,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 		return fmt.Errorf("read the commit of sealed gitlink %q: %w; %s", path, err, gitlinkLocalObjectRemedy(path))
 	}
 	commitBytes, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64)
-	if err != nil || commitBytes > reviewGitlinkMaxCommitBytes {
+	if err != nil || commitBytes < 0 || commitBytes > reviewGitlinkMaxCommitBytes {
 		return fmt.Errorf("the commit of sealed gitlink %q exceeds %d bytes", path, reviewGitlinkMaxCommitBytes)
 	}
 	// Trees are no larger than their listing; Git's own files are bounded
@@ -193,7 +204,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 	}
 	// A store fetched into one pack holds a fixed set of Git's files; it is
 	// charged before the transfer, against the stores' own ceiling.
-	if s.metadataMaxEntries > 0 && s.metadataEntries+reviewGitlinkStoreEntries > s.metadataMaxEntries {
+	if s.metadataEntries > min(s.metadataMaxEntries, int64(reviewCleanupMaxEntries))-reviewGitlinkStoreEntries {
 		return fmt.Errorf("sealed gitlink %q and its private store exceed the cleanup entry bound", path)
 	}
 	s.metadataEntries += reviewGitlinkStoreEntries
@@ -298,7 +309,7 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 // worktree snapshot sees only the .git marker, and an adapter that rewrote a
 // store's configuration (a filter, an fsmonitor, a hooks path) would have the
 // engine's recursive verification run it outside containment (batch round 15,
-// gitlinks N1). Objects and indexes are not compared: they steer nothing.
+// gitlinks N1). The separate administration inventory also covers objects and indexes.
 func gitlinkStoreControls(metadata string) (map[string]string, error) {
 	out := map[string]string{}
 	stores, err := readControlDir(metadata, gitlinkControlMaxEntries)

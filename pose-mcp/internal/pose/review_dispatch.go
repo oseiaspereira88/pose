@@ -1359,6 +1359,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		return finish(ReviewRunFailed, "sealed gitlink setup failed: "+gitlinkErr.Error())
 	}
+	storesBefore, err := gitlinks.administration(setupCtx)
+	if err != nil {
+		return finish(ReviewRunFailed, "private gitlink stores unreadable: "+err.Error())
+	}
 	duringSealedCheckoutVerification(stopSetup)
 	// The checkout's verification is setup too: the clock stops after it,
 	// and an expired setup never launches the adapter (batch round 14 of
@@ -1400,9 +1404,12 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		safety.ExecutionCause = executionCause(setupCtx)
 		return finish(ReviewRunFailed, "sealed checkout setup ended (its time bound or a cancellation) before the private stores were read")
 	}
-	storesBefore, err := gitlinkStoreControls(gitlinks.metadata)
+	storesReady, err := gitlinks.administration(setupCtx)
 	if err != nil {
 		return finish(ReviewRunFailed, "private gitlink stores unreadable: "+err.Error())
+	}
+	if !reflect.DeepEqual(storesReady, storesBefore) {
+		return finish(ReviewRunFailed, "private gitlink administration changed during setup")
 	}
 	if setupCtx.Err() != nil {
 		safety.ExecutionCause = executionCause(setupCtx)
@@ -1423,7 +1430,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// storesChanged is checked before any Git runs over the checkout after
 	// the adapter (batch round 15, gitlinks N1).
 	storesChanged := func() bool {
-		after, err := gitlinkStoreControls(gitlinks.metadata)
+		after, err := gitlinks.administration(context.Background())
 		return err != nil || !reflect.DeepEqual(storesBefore, after)
 	}
 
