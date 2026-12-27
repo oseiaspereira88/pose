@@ -10,7 +10,7 @@ priority:            # integer >= 0 (lower = higher priority); ordering preferen
 components: pose-mcp # optional, inline comma-separated list: modules/components touched (e.g. mcp-server, cli) — used by pose_list_specs' `components` filter
 task_type: feature # optional: feature | bugfix | refactor — a key of taskTypes in .pose/policy/dor.json; selects the sections the Definition of Ready requires (default: defaultTaskType)
 surface: minimal # optional: minimal | standard | full (default) — minimal drops Tasks and derivable report sections; `pose specs facts <slug>` derives them
-delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+delivers: capability:pose-settings-inventory-separates-settings-from-policy
 ---
 
 # Spec: Inventário de settings separa setting de policy
@@ -50,6 +50,10 @@ Transformar policy existente em setting.
 ### Decisions
 
 [Settings and policy boundaries](../adr/2026-12-27-settings-and-policy-boundaries.md)
+
+### Delivery targets
+
+- capability:pose-settings-inventory-separates-settings-from-policy module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
