@@ -76,7 +76,7 @@ func TestWorktreeDivergenceIgnoresPersonalAutocrlf(t *testing.T) {
 
 // Review of the batch: a fresh checkout made under core.autocrlf=true writes
 // CRLF for an LF blob; it is not reported as changed, and a real edit still is.
-func TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout(t *testing.T) {
+func TestWorktreeDivergenceRejectsPersonalConversion(t *testing.T) {
 	isolateGitAmbient(t)
 	home := t.TempDir()
 	global := filepath.Join(home, "gitconfig")
@@ -116,17 +116,17 @@ func TestWorktreeDivergenceIgnoresAutocrlfTrueCheckout(t *testing.T) {
 	if !strings.Contains(string(raw), "\r\n") {
 		t.Fatal("the checkout under autocrlf=true did not convert notes.txt")
 	}
-	if paths, err := WorktreeDivergenceFor(tree, head, nil, nil); err != nil || len(paths) != 0 {
-		t.Fatalf("a fresh checkout under autocrlf=true diverged: %v %v", paths, err)
+	if paths, err := WorktreeDivergenceFor(tree, head, nil, nil); err != nil || len(paths) != 1 || paths[0] != "notes.txt" {
+		t.Fatalf("personal conversion was accepted: %v %v", paths, err)
 	}
-	// A stat miss forces the content comparison: the converted bytes still
-	// match the commit (batch round 26, Autocrlf11FixtureCoverage).
+	// A stat miss forces the content comparison: the personal conversion still
+	// differs from the fixed checkout (batch round 26, Autocrlf11FixtureCoverage).
 	later := time.Now().Add(2 * time.Second)
 	if err := os.Chtimes(filepath.Join(tree, "notes.txt"), later, later); err != nil {
 		t.Fatal(err)
 	}
-	if paths, err := WorktreeDivergenceFor(tree, head, nil, nil); err != nil || len(paths) != 0 {
-		t.Fatalf("a converted checkout diverged after a stat miss: %v %v", paths, err)
+	if paths, err := WorktreeDivergenceFor(tree, head, nil, nil); err != nil || len(paths) != 1 || paths[0] != "notes.txt" {
+		t.Fatalf("personal conversion was accepted: %v %v", paths, err)
 	}
 	if err := os.WriteFile(filepath.Join(tree, "notes.txt"), []byte("one\r\nchanged\r\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -250,17 +250,15 @@ func TestPersonalAttributesDoNotDecideTheComparison(t *testing.T) {
 	}
 }
 
-// Batch round 23, N83: a file status calls modified only because of the
-// person's conversion settings is not reported when its bytes are the
-// checkout of its blob; a real edit still is.
-func TestStatusDoesNotOverruleTheMaterializedComparison(t *testing.T) {
+// The fixed policy rejects a personal conversion even if status accepts it.
+func TestStatusCannotAuthorizePersonalConversion(t *testing.T) {
 	root, head, _ := autocrlfFixture(t, "notes.txt", []byte("one\ntwo\n"))
 	// The bytes a checkout under core.autocrlf=true writes.
 	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("one\r\ntwo\r\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if paths, err := WorktreeDivergenceFor(root, head, nil, nil); err != nil || len(paths) != 0 {
-		t.Fatalf("N83: status overruled the materialized comparison: %v %v", paths, err)
+	if paths, err := WorktreeDivergenceFor(root, head, nil, nil); err != nil || len(paths) != 1 || paths[0] != "notes.txt" {
+		t.Fatalf("personal conversion was accepted: %v %v", paths, err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "notes.txt"), []byte("one\r\nedited\r\n"), 0o644); err != nil {
 		t.Fatal(err)
@@ -279,5 +277,44 @@ func TestNormalizedBytesAreNotACheckout(t *testing.T) {
 	}
 	if paths, err := WorktreeDivergenceFor(root, head, nil, nil); err != nil || len(paths) != 1 {
 		t.Fatalf("N84: mixed line endings were taken for a checkout: %v %v", paths, err)
+	}
+}
+
+func TestFixedReviewConversion(t *testing.T) {
+	isolateGitAmbient(t)
+	root := snapshotRepo(t, map[string]string{"nested/.gitattributes": "*.txt eol=crlf\n", "nested/file.txt": "one\n", "plain": "two\n"})
+	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
+	write := func(path, value string) {
+		t.Helper()
+		if err := os.WriteFile(path, []byte(value), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	write(filepath.Join(root, ".git/info/attributes"), "*.txt eol=lf\nplain eol=crlf\n")
+	snapshotTestGit(t, root, "config", "core.autocrlf", "true")
+	tree := filepath.Join(t.TempDir(), "tree")
+	snapshotTestGit(t, root, "worktree", "add", "--detach", "--no-checkout", tree, head)
+	t.Setenv("GIT_ATTR_SOURCE", "unresolvable")
+	if err := checkoutReviewTree(t.Context(), tree, head); err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{"nested/file.txt": "one\r\n", "plain": "two\n"} {
+		if got, err := os.ReadFile(filepath.Join(tree, path)); err != nil || string(got) != want {
+			t.Fatal(path, string(got), err)
+		}
+	}
+	if paths, err := WorktreeDivergence(tree, head, nil); err != nil || len(paths) != 0 {
+		t.Fatal(paths, err)
+	}
+	write(filepath.Join(tree, "nested/.gitattributes"), "*.txt eol=lf\n")
+	write(filepath.Join(tree, "nested/file.txt"), "one\n")
+	if err := os.Unsetenv("GIT_ATTR_SOURCE"); err != nil {
+		t.Fatal(err)
+	}
+	snapshotTestGit(t, tree, "add", "nested/.gitattributes")
+	write(filepath.Join(tree, "extra"), "untracked")
+	paths, err := WorktreeDivergence(tree, head, nil)
+	if err != nil || strings.Join(paths, ",") != "extra,nested/.gitattributes,nested/file.txt" {
+		t.Fatal(paths, err)
 	}
 }

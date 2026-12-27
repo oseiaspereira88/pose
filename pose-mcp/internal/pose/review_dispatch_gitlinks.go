@@ -242,7 +242,7 @@ func (s *reviewGitlinkSetup) checkout(origin, worktree, path, pin, within string
 }
 
 func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
-	command := gitCommand(append([]string{"-c", "core.hooksPath=" + s.hooks, "-c", "core.attributesFile=" + os.DevNull}, args...)...)
+	command := conversionCommand(s.ctx, append([]string{"-c", "core.hooksPath=" + s.hooks}, args...)...)
 	env := command.Env[:0]
 	for _, variable := range command.Env {
 		name, _, _ := strings.Cut(variable, "=")

@@ -298,6 +298,17 @@ func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, 
 	if err != nil {
 		return nil, err
 	}
+	var conversion conversionTree
+	if bytes.Contains(out, []byte(".gitattributes\x00")) {
+		conversion, err = newConversionTree(ctx, root)
+		if err != nil {
+			return nil, &GitSnapshotError{"conversion tree", err}
+		}
+		defer conversion.close()
+		if err := conversion.loadAttributes(ctx, commit, out); err != nil {
+			return nil, &GitSnapshotError{"committed attributes", err}
+		}
+	}
 	budget := gitSnapshotBudget(gitCommittedTreeBytes(out))
 	var changed []string
 	var total int64
@@ -454,13 +465,7 @@ func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, 
 			}
 			continue
 		}
-		// A file is unchanged when its bytes are what a checkout of its blob
-		// writes under the project's attributes, with the line-ending
-		// conversion off or on; the person's own configuration and
-		// attribute files take no part (spec
-		// pose-worktree-check-ignores-personal-autocrlf R1, D1; batch round
-		// 23, N81, N82, N84).
-		same, e := materializedBytesMatch(ctx, root, path, fields[2], raw)
+		same, e := conversion.matches(ctx, path, fields[2], raw)
 		if e != nil {
 			return nil, &GitSnapshotError{"materialize " + path, e}
 		}
@@ -472,34 +477,16 @@ func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, 
 	return changed, nil
 }
 
-// materializedConversions are the two line-ending conversions a checkout
-// may have been made with; any other setting is fixed.
-var materializedConversions = []string{"false", "true"}
-
-// materializedBytesMatch reports whether raw is byte for byte what a
-// checkout writes for blob at path, under the project's attributes and one
-// of materializedConversions. Personal settings that change what a checkout
-// writes are pinned: core.autocrlf, core.eol, core.safecrlf and the
-// personal attributes file.
-//
-// The system attributes file is pinned as the personal one is (batch round
-// 24, N91), and the checkout's output is compared as it streams: it is read
-// no further than raw's length plus one byte, so a blob far larger than the
-// file on disk is never held (N92).
-func materializedBytesMatch(ctx context.Context, root, path, blob string, raw []byte) (bool, error) {
-	for _, conversion := range materializedConversions {
-		cmd := gitCommandContext(ctx, "-c", "core.autocrlf="+conversion, "-c", "core.eol=native", "-c", "core.safecrlf=false",
-			"-c", "core.attributesFile="+os.DevNull, "-C", root, "cat-file", "--filters", "--path="+path, blob)
-		cmd.Env = append(cmd.Env, "GIT_ATTR_NOSYSTEM=1")
-		same, err := streamEquals(cmd, raw)
-		if err != nil {
-			return false, err
+// Without committed attributes no conversion is possible under this policy.
+func (t conversionTree) matches(ctx context.Context, path, blob string, raw []byte) (bool, error) {
+	if t.dir == "" {
+		format := "sha1"
+		if len(blob) == 64 {
+			format = "sha256"
 		}
-		if same {
-			return true, nil
-		}
+		return gitBlobID(format, raw) == blob, nil
 	}
-	return false, nil
+	return streamEquals(t.command(ctx, "cat-file", "--filters", "--path="+path, blob), raw)
 }
 
 // streamEquals runs cmd and reports whether its standard output is exactly
@@ -904,7 +891,7 @@ func gitCommandContext(ctx context.Context, args ...string) *exec.Cmd {
 	env := make([]string, 0, len(os.Environ())+2)
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
-		if !gitRedirectingEnv[name] {
+		if !gitRedirectingEnv[name] && name != "GIT_ATTR_SOURCE" {
 			env = append(env, kv)
 		}
 	}

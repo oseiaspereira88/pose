@@ -1288,7 +1288,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := RequireGitNeverFetchesContext(setupCtx); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	setup := reviewSetupCommand(setupCtx, gitCommand("-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--detach", worktree, plan.SealedCommit))
+	setup := reviewSetupCommand(setupCtx, conversionCommand(setupCtx, "-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--no-checkout", "--detach", worktree, plan.SealedCommit))
 	setupOutput := &reviewBoundedCapture{limit: 64 << 10, cancel: stopSetup}
 	setup.Stdout, setup.Stderr = setupOutput, setupOutput
 	setupErr := setup.Run()
@@ -1319,6 +1319,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "worktree registration ownership unavailable")
 	}
 	defer ownership.registry.Close()
+	if err := checkoutReviewTree(setupCtx, worktree, plan.SealedCommit); err != nil {
+		return finish(ReviewRunFailed, "review worktree checkout failed: "+err.Error())
+	}
 
 	// The gitlinks the checkout materializes, and so the ones its
 	// verification requires, are the same entries: at a batch head an entry

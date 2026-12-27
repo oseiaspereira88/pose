@@ -1,6 +1,6 @@
 ---
 slug: pose-worktree-conversion-policy-is-fixed
-status: draft
+status: in-progress
 created_at: 2026-12-08
 completed_at:
 supersedes:
@@ -43,17 +43,26 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
-- created: .pose/specs/2026-12-08-pose-worktree-conversion-policy-is-fixed.md
+
+- created: .pose/execution/starts/pose-worktree-conversion-policy-is-fixed.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- created: pose-mcp/internal/pose/git_conversion.go
 - modified: pose-mcp/internal/pose/git_snapshot_integrity.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_dispatch_gitlinks.go
+- modified: pose-mcp/internal/pose/worktree_autocrlf_test.go
 
 ### Delivery targets
 
 ## 4. Tasks
 
-- [ ] R1
-- [ ] R2
-- [ ] R3
-- [ ] R4
+- [x] R1
+- [x] R2
+- [x] R3
+- [x] R4
 
 ## 5. Decisions
 - D1: D1: Uma política, não duas: o leitor do snapshot e o do worktree chamam o mesmo construtor de ambiente Git.
@@ -63,10 +72,28 @@ O que não está nos requisitos abaixo.
 ### Strategy
 Matriz de conversão como fixture (autocrlf true/input/false, eol=crlf declarado, atributo global, `info/attributes`) com o mesmo veredito em todas; cada teste reprova sem a correção.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestFixedReviewConversion test:TestCommittedAttributeConversionIsTheCheckout
+- R2 [satisfied] test:TestFixedReviewConversion test:TestPersonalAttributesDoNotDecideTheComparison
+- R3 [satisfied] test:TestWorktreeDivergenceRejectsPersonalConversion test:TestNormalizedBytesAreNotACheckout
+- R4 [satisfied] test:TestFixedReviewConversion
+
 ## 7. Final Report
 
 ### Delivered scope
-Ainda não implementada.
+
+Checkout de revisão e comparação em ambiente Git isolado. Atributos do commit governam os bytes. Configuração pessoal, info/attributes e GIT_ATTR_SOURCE ficam fora da conversão. Staged e untracked permanecem visíveis.
+
+### Residual risks
+
+Atributos que dependem de drivers de filtro instalados apenas na máquina não carregam configurações pessoais. Checkout pessoal com conversão diferente da política passa a divergir.
 
 ### Execution log
+
 - 2026-12-08: spec aberta a partir dos follow-ups em espera da rodada 14 do lote.
+- Rodada local 04. Checkout de revisão e comparação em ambiente Git isolado. Atributos do commit governam os bytes. Configuração pessoal, info/attributes e GIT_ATTR_SOURCE ficam fora da conversão. Staged e untracked permanecem visíveis.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.
