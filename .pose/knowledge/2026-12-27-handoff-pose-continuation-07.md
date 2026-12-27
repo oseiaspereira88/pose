@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 09.06.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 09.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -188,3 +188,13 @@ de piloto. R8 em 84c5e89b5 inclui o inventário no public-claims e corrige
 a fixture de publicação que falhava também na base. 32 links, 18 testes,
 public-claims estrito de 31 superfícies, vet e build passaram. A eficácia
 do piloto permanece desconhecida. Retomar 09.06.R1.
+
+## 09.06
+
+pose-operating-practices-catalog. 09.05 confirmada em
+13777eaac259e970cc12b49a8efea57fe35ad8a0. R1 e77d7f53d, R2 9c3b98a57,
+R3 ef0fa55fc e R4 6564f8740. A sincronização e a tradução do manual em
+4ef3d7c22 e e02034f97 recuperaram paridade. O extrator de testes agora
+acompanha o dispatcher da 08.03 em 224930be1. Passaram 15 testes,
+skills-check estrito de 24 skills, build, vet e instalação com --skip-mcp
+em inglês e português após correção dos links de ADR. Próximo 09.07.R1.
