@@ -1,0 +1,163 @@
+[
+  {
+    "id": "batch-finish",
+    "state": "documented",
+    "en": {
+      "title": "Finish or abandon a batch",
+      "when": "A review batch is open.",
+      "action": "Read `pose review batch status`. Use `finish` after integrating the batch. Use `finish --abandon` only after deciding to discard the batch and preserving work you need.",
+      "why": "An abandoned batch can lose unmerged work."
+    },
+    "pt-BR": {
+      "title": "Concluir ou abandonar um lote",
+      "when": "Há um lote de revisão aberto.",
+      "action": "Consulte `pose review batch status`. Use `finish` após integrar o lote. Use `finish --abandon` apenas ao decidir descartá-lo, depois de preservar o trabalho necessário.",
+      "why": "O abandono pode perder trabalho ainda não integrado."
+    }
+  },
+  {
+    "id": "batch-triage",
+    "state": "documented",
+    "en": {
+      "title": "Judge each finding",
+      "when": "A reviewer raises a concern.",
+      "action": "Reproduce it, compare the evidence with the requirement and record the reason for fixing or deferring it.",
+      "why": "A repeated opinion adds no evidence."
+    },
+    "pt-BR": {
+      "title": "Avaliar cada achado",
+      "when": "Um revisor levanta uma dúvida.",
+      "action": "Reproduza o caso, compare a evidência com o requisito e registre por que corrigir ou adiar.",
+      "why": "Repetir uma opinião não acrescenta evidência."
+    }
+  },
+  {
+    "id": "batch-order",
+    "state": "documented",
+    "en": {
+      "title": "Preserve approvals",
+      "when": "Some members are approved and others need fixes.",
+      "action": "When closure is authorized, close eligible approved members before editing shared inputs for the others.",
+      "why": "A new input can invalidate a sealed approval."
+    },
+    "pt-BR": {
+      "title": "Preservar aprovações",
+      "when": "Parte do lote foi aprovada e parte precisa de correção.",
+      "action": "Quando houver autorização de fechamento, feche os membros aprovados e elegíveis antes de editar insumos compartilhados dos demais.",
+      "why": "Uma mudança de insumo pode invalidar a aprovação selada."
+    }
+  },
+  {
+    "id": "closed-followup",
+    "state": "documented",
+    "en": {
+      "title": "Attribute later fixes",
+      "when": "Work remains after a spec closes.",
+      "action": "Track the follow-up separately. Use the new scope for any required POSE-Spec trailer and omit the closed slug.",
+      "why": "Later changes need their own history."
+    },
+    "pt-BR": {
+      "title": "Atribuir correções posteriores",
+      "when": "Resta trabalho após fechar uma spec.",
+      "action": "Registre a pendência separadamente. Use o novo escopo no trailer POSE-Spec quando exigido e omita o slug fechado.",
+      "why": "Mudanças posteriores precisam de histórico próprio."
+    }
+  },
+  {
+    "id": "mutation-witness",
+    "state": "documented",
+    "en": {
+      "title": "Prove a regression test",
+      "when": "A test passes on the fix.",
+      "action": "In a disposable checkout, restore the specific defect and confirm the named assertion fails. Restore the fix and rerun.",
+      "why": "A build failure alone says nothing about the assertion."
+    },
+    "pt-BR": {
+      "title": "Provar o teste de regressão",
+      "when": "O teste passa com a correção.",
+      "action": "Em checkout descartável, reintroduza o defeito e confirme a falha da asserção esperada. Reponha a correção e execute novamente.",
+      "why": "Um erro de compilação diz pouco sobre a asserção."
+    }
+  },
+  {
+    "id": "fixture-identity",
+    "state": "documented",
+    "en": {
+      "title": "Resolve fixture identities",
+      "when": "A test relies on a commit, digest or generated ID.",
+      "action": "Resolve it from the fixture after creation. Check that it names the intended object.",
+      "why": "A constant copied from another checkout may name a different object."
+    },
+    "pt-BR": {
+      "title": "Resolver identidades na fixture",
+      "when": "O teste depende de commit, digest ou ID gerado.",
+      "action": "Resolva o identificador após criar a fixture e confira o objeto correspondente.",
+      "why": "Uma constante de outro checkout pode identificar um objeto diferente."
+    }
+  },
+  {
+    "id": "measure-path",
+    "state": "documented",
+    "en": {
+      "title": "Measure the path in use",
+      "when": "Comparing latency or cost.",
+      "action": "Run the same entry point, flags and corpus. Record runtime routing, cold and warm samples and output equivalence.",
+      "why": "A helper benchmark may bypass the expensive step."
+    },
+    "pt-BR": {
+      "title": "Medir o caminho utilizado",
+      "when": "Ao comparar latência ou custo.",
+      "action": "Use a mesma entrada, opções e corpus. Registre o roteamento do runtime, amostras frias e quentes e a equivalência das saídas.",
+      "why": "Medir só uma função pode omitir a etapa cara."
+    }
+  },
+  {
+    "id": "first-inventory",
+    "state": "documented",
+    "en": {
+      "title": "Ask for a full inventory",
+      "when": "Preparing the first authorized review round.",
+      "action": "Request all findings in the first round, classified by severity, scope and evidence.",
+      "why": "Early classification exposes related fixes together."
+    },
+    "pt-BR": {
+      "title": "Pedir inventário completo",
+      "when": "Na preparação da primeira rodada autorizada de revisão.",
+      "action": "Peça todos os achados na primeira rodada, classificados por gravidade, escopo e evidência.",
+      "why": "A classificação inicial permite tratar correções relacionadas em conjunto."
+    }
+  },
+  {
+    "id": "spec-need",
+    "state": "diagnosed",
+    "en": {
+      "title": "Check the need for a spec",
+      "when": "Planning or changing scope.",
+      "action": "Run `pose suggest --changes` and check the requirement, public contract and security questions before committing.",
+      "why": "The path diagnostic identifies contract surfaces but still needs judgment."
+    },
+    "pt-BR": {
+      "title": "Conferir a necessidade de spec",
+      "when": "Ao planejar ou alterar o escopo.",
+      "action": "Rode `pose suggest --changes` e confira as perguntas sobre requisito, contrato público e segurança antes do commit.",
+      "why": "O diagnóstico aponta superfícies contratuais e ainda exige julgamento."
+    },
+    "engine": "internal/cli/suggest.go#cmdSuggestChanges"
+  },
+  {
+    "id": "keep-indexes",
+    "state": "documented",
+    "en": {
+      "title": "Protect generated indexes",
+      "when": "A command can refresh the index.",
+      "action": "Use a disposable checkout for measurements. Inspect the diff and never restore `.pose/indexes` with checkout.",
+      "why": "Restoring a directory can discard someone else’s changes."
+    },
+    "pt-BR": {
+      "title": "Preservar índices gerados",
+      "when": "Um comando pode atualizar o índice.",
+      "action": "Meça em checkout descartável. Examine o diff e nunca restaure `.pose/indexes` com checkout.",
+      "why": "Restaurar o diretório pode descartar alterações de outra pessoa."
+    }
+  }
+]

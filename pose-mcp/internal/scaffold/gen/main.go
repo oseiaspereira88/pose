@@ -12,6 +12,7 @@ import (
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/scaffold/distpolicy"
 	"github.com/harne8/pose-mcp/internal/scaffold/distsource"
+	"github.com/harne8/pose-mcp/internal/scaffold/practices"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -34,6 +35,19 @@ func main() {
 
 	if _, err := os.Stat(filepath.Join(src, "install.sh")); err != nil {
 		fatal(fmt.Errorf("pose dist not found (monorepo pose-dist/ or standalone root): %w", err))
+	}
+	catalog, err := os.ReadFile(filepath.Join(src, ".pose/governance/rules/operating-practices.json"))
+	if err != nil {
+		fatal(err)
+	}
+	rows, err := practices.Parse(catalog, os.DirFS(filepath.Join(pkgDir, "../..")))
+	if err != nil {
+		fatal(err)
+	}
+	for name, body := range practices.Pages(rows) {
+		if err := os.WriteFile(filepath.Join(src, "docs-site/docs", name), []byte(body), 0644); err != nil {
+			fatal(err)
+		}
 	}
 	if err := os.RemoveAll(dst); err != nil {
 		fatal(err)
