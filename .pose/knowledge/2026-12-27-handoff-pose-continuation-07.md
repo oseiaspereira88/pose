@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 08.04.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 08.05.R1 (ADR de R4 já proposto em 601ffcb06). Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -89,3 +89,14 @@ comando sem leitura informa zero. 13 testes passaram com e sem -race,
 incluindo sockets Unix fora do sandbox. Vet, build e lint estrito passaram.
 b5ccdabb2 e ce7b30fcd declararam os alvos da CLI de 08.01 e 08.02.
 Backup anterior confirmado em a79e36ba10107ba8052a7a6e6f089cde9a3238c1.
+
+## Frente 08 — 08.04
+
+`pose-runtime-resource-limits-per-command`. 19525e743 (CPU e memória por
+comando), 4bf06512d (afinidade e io.max), feb496376 (ADR proposto) e
+5058f09d9 (medição de CPU, memória e E/S com demanda acima da cota).
+29 testes passaram com e sem -race. Vet, build Linux, compilação Windows
+amd64 e lint estrito passaram. R1, R2 e R4 aguardam integração em Linux
+com cgroup v2 delegado. TestMeasureRuntimeResourceLimits pulado no Cloud
+com montagem somente para leitura. Sem dados reais de throttling.
+Último backup confirmado em feb496376b1e9241e783be589de3508c09ecaf59.
