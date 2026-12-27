@@ -51,6 +51,9 @@ func TestReleaseProjectionRequiresPublicationBoundVerification(t *testing.T) {
 	manifest := &ReleaseManifest{Version: "v1.2.0"}
 	evidence := ReleaseEvidence{SchemaVersion: 1, Provider: "github", Repository: "owner/repo", Version: "v1.2.0", Tag: "v1.2.0", Commit: "0123456789012345678901234567890123456789"}
 	tagged := NewReleaseEvent("v1.2.0", "tagged", evidence, time.Unix(1, 0))
+	evidence.URL = "https://example.org/release"
+	evidence.PublishedAt = time.Unix(2, 0).UTC().Format(time.RFC3339)
+	evidence.Assets = map[string]string{"file": "sha256:" + strings.Repeat("a", 64)}
 	published := NewReleaseEvent("v1.2.0", "published", evidence, time.Unix(2, 0))
 	verifiedEvidence := evidence
 	verifiedEvidence.Publication = "sha256:not-the-publication"
@@ -60,6 +63,7 @@ func TestReleaseProjectionRequiresPublicationBoundVerification(t *testing.T) {
 		t.Fatalf("forged verification advanced release: %+v", projection)
 	}
 	verified.Evidence.Publication = published.EvidenceDigest
+	verified.EvidenceDigest = ReleaseDigest(verified.Evidence)
 	projection = ProjectRelease(manifest, []ReleaseEvent{tagged, published, verified})
 	if projection.State != "verified" || len(projection.Gaps) != 0 {
 		t.Fatalf("bound verification did not advance release: %+v", projection)

@@ -6,7 +6,7 @@ import (
 	"fmt"
 	"io"
 	"io/fs"
-	"net/url"
+
 	"os"
 	"path/filepath"
 	"regexp"
@@ -349,6 +349,9 @@ func checkRelease(root, target string, operationFiles ...posemodel.Files) ([]str
 		gaps = append(gaps, err.Error())
 	} else {
 		projection := posemodel.ProjectRelease(manifest, events)
+		if commit, ok := resolveReleaseTag(root, target); ok {
+			projection = posemodel.ProjectReleaseAtTag(root, manifest, events, commit)
+		}
 		gaps = append(gaps, projection.Gaps...)
 		// The events state that the tag exists from "tagged" on; a repository without it
 		// contradicts them, and the absence is not a candidate that was never tagged.
@@ -506,27 +509,7 @@ func cmdReleaseNotesSnapshot(root string, args []string, stdout, stderr io.Write
 }
 
 func validateReleaseEvidence(event, target string, e posemodel.ReleaseEvidence) error {
-	if e.SchemaVersion != 1 || e.Version != target || e.Tag != target || e.Provider == "" || e.Repository == "" || !immutableCommitRE.MatchString(e.Commit) {
-		return fmt.Errorf("evidence identity must include schema, provider, repository, version/tag and immutable commit")
-	}
-	if event == "published" || event == "verified" {
-		if e.URL == "" || e.PublishedAt == "" || len(e.Assets) == 0 {
-			return fmt.Errorf("publication/verification evidence requires URL, time and assets")
-		}
-		for name, digest := range e.Assets {
-			if name == "" || filepath.Base(name) != name || !assetDigestRE.MatchString(digest) {
-				return fmt.Errorf("invalid asset digest for %s", name)
-			}
-		}
-		parsed, err := url.Parse(e.URL)
-		if err != nil || parsed.Scheme != "https" || parsed.Host == "" || parsed.User != nil {
-			return fmt.Errorf("publication URL must be canonical HTTPS without credentials")
-		}
-	}
-	if event == "verified" && e.Publication == "" {
-		return fmt.Errorf("verified evidence requires publication_digest")
-	}
-	return nil
+	return posemodel.ValidateReleaseEvidence(event, target, e)
 }
 
 func cmdReleaseRecord(root string, args []string, stdout, stderr io.Writer) int {
@@ -596,13 +579,16 @@ func cmdReleaseRecord(root string, args []string, stdout, stderr io.Writer) int 
 			fmt.Fprintln(stdout, "Release event already recorded (idempotent).")
 			return 0
 		}
-		if event.State == state && event.EvidenceDigest != candidate.EvidenceDigest {
+		if event.State == state && event.EvidenceDigest != candidate.EvidenceDigest && state != "published" && state != "verified" && state != "failed" {
 			fmt.Fprintln(stderr, "conflicting event evidence")
 			return 1
 		}
 	}
 	test := append(append([]posemodel.ReleaseEvent{}, events...), candidate)
 	projection := posemodel.ProjectRelease(manifest, test)
+	if commit, ok := resolveReleaseTag(root, target); ok {
+		projection = posemodel.ProjectReleaseAtTag(root, manifest, test, commit)
+	}
 	if len(projection.Gaps) > 0 {
 		fmt.Fprintln(stderr, "illegal transition:", projection.Gaps[len(projection.Gaps)-1])
 		return 1
@@ -648,6 +634,7 @@ func cmdReleaseStatus(root string, args []string, stdout, stderr io.Writer) int 
 	fmt.Fprintf(stdout, "Pending fragments: %d\n", len(status.Pending))
 	for _, release := range status.Releases {
 		fmt.Fprintf(stdout, "%s\t%s", release.Version, release.State)
+		fmt.Fprintf(stdout, " mode=%s trust=%s assets_complete=%t publisher=%s verifier=%s", release.Assurance.Mode, release.Assurance.Trust, release.Assurance.Complete, release.Assurance.Publisher, release.Assurance.Verifier)
 		if len(release.Gaps) > 0 {
 			fmt.Fprintf(stdout, "\tgaps=%s", strings.Join(release.Gaps, "; "))
 		}

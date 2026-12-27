@@ -67,7 +67,7 @@ echo "URL do release: https://github.com/oseiaspereira88/pose/releases/tag/$TARG
 for i in {1..30}; do
   sleep 10
   if gh release view "$TARGET_TAG" --repo oseiaspereira88/pose >/dev/null 2>&1; then
-    echo "✅ SUCESSO: Release $TARGET_TAG publicado com sucesso no GitHub!"
+    echo "Publicação observada no GitHub para $TARGET_TAG. Verificação independente e cobertura de plataformas ainda não confirmadas."
     gh release view "$TARGET_TAG" --repo oseiaspereira88/pose
     exit 0
   fi

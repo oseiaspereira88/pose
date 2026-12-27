@@ -1717,3 +1717,16 @@ Apply reevaluates current sources. A delivery target requires a current
 published graph and profile evidence. A manual reference on a roadmap only
 locates a document. For the cut, use a verified approval with that path
 as subject, the roadmap as origin and `roadmap:slug#C1` as context.
+
+### Publication evidence
+
+Status separates candidate freshness, tagged history and event assurance.
+Use `release status --json` to preview the applicable evidence contract.
+Legacy reports disclose declared identity only. A future cut can set
+`evidence_contract` to 2 with distinct SSH publisher and verifier keys and
+a verifier provider. Sign the engine's CanonicalJSON of the evidence without
+signature under `pose-release-published` or `pose-release-verified`. Verification
+names the workflow run and publication digest. Optional maps methods and
+platforms describe reported coverage by asset. Partial verification remains
+published. Supply supersedes on a replacement publication. No proof carries
+over to the replacement and no provider artifact is modified.

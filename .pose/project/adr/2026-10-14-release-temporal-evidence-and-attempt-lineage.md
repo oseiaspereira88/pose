@@ -90,3 +90,20 @@ model. Track in knowledge:adr-release-temporal-evidence-review.
 - [B39](../specs/2026-10-14-pose-release-publication-evidence-replay.md)
 - [B41](../specs/2026-10-14-pose-release-prepare-record-recovery.md)
 - [B40](../specs/2026-10-14-pose-release-scope-selection-and-exclusivity.md)
+
+## Implementation amendment, 2026-12-27
+
+The [cut contract](2026-12-27-release-cut-contract.md) supersedes the
+unimplemented alternatives above. V1 keeps the legacy evidence digest.
+A replacement publication explicitly names the previous publication
+digest in supersedes. Reverification binds the replacement. Partial
+verification remains published. Extra assets require a new publication.
+The tagged release policy optionally adopts evidence_contract 2 with
+publisher_key, verifier_key and verifier_provider. Each role signs the
+canonical evidence without signature under pose-release-<state> using
+the existing SSHSIG verifier. Keys must differ. A valid signature
+identifies the submitting key, never every claimed execution environment.
+Status previews legacy coverage and adoption without changing policy.
+Untagged candidates use current inputs. Tags keep the contract of their
+tree. Release writers coordinate within the project and persist intent
+outside the immutable snapshot. No migration is implied.

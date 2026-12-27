@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
@@ -80,10 +81,22 @@ func TestAttentionSourceReleaseQueueSkipsSupersededReleases(t *testing.T) {
 	r.addVersion(t, "v1.0.0")
 	r.addVersion(t, "v1.2.0")
 	root := r.root
-	writeSourceFixture(t, root, ".pose/releases/v1.1.0/events.jsonl", `{"version":"v1.1.0","state":"tagged"}
-{"version":"v1.1.0","state":"published","evidence_digest":"sha256:p"}
-{"version":"v1.1.0","state":"verified","evidence":{"publication_digest":"sha256:p"}}
-`)
+	commit, _, err := ResolveReleaseTag(root, "v1.1.0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	evidence := ReleaseEvidence{SchemaVersion: 1, Version: "v1.1.0", Tag: "v1.1.0", Provider: "github", Repository: "owner/repo", Commit: commit, Assets: map[string]string{"asset": "sha256:" + strings.Repeat("b", 64)}, URL: "https://example.org/release", PublishedAt: "2026-10-02T00:00:00Z"}
+	var journal strings.Builder
+	for _, state := range []string{"tagged", "published", "verified"} {
+		event := NewReleaseEvent(evidence.Version, state, evidence, time.Now())
+		if err := json.NewEncoder(&journal).Encode(event); err != nil {
+			t.Fatal(err)
+		}
+		if state == "published" {
+			evidence.Publication = event.EvidenceDigest
+		}
+	}
+	writeSourceFixture(t, root, ".pose/releases/v1.1.0/events.jsonl", journal.String())
 	writeSourceFixture(t, root, ".pose/releases/v1.0.0/events.jsonl", `{"version":"v1.0.0","state":"failed"}
 `)
 	items := validSourceObligations(t)(Store{Root: root}.releaseQueueObligations("proj.test"))
@@ -99,8 +112,13 @@ func TestAttentionSourceReleaseQueueSkipsSupersededReleases(t *testing.T) {
 	// A later release that was tagged abandons the prepared one.
 	r.addVersion(t, "v1.3.0")
 	relGit(t, root, "tag", "v1.3.0")
-	writeSourceFixture(t, root, ".pose/releases/v1.3.0/events.jsonl", `{"version":"v1.3.0","state":"tagged"}
-`)
+	evidence.Version, evidence.Tag, evidence.Publication = "v1.3.0", "v1.3.0", ""
+	evidence.Commit, _, err = ResolveReleaseTag(root, evidence.Tag)
+	if err != nil {
+		t.Fatal(err)
+	}
+	tagEvent, _ := json.Marshal(NewReleaseEvent(evidence.Version, "tagged", evidence, time.Now()))
+	writeSourceFixture(t, root, ".pose/releases/v1.3.0/events.jsonl", string(tagEvent)+"\n")
 	items = validSourceObligations(t)(Store{Root: root}.releaseQueueObligations("proj.test"))
 	if len(items) != 1 || items[0].Source.Detail != "v1.3.0" || items[0].ReasonCode != "release-tagged" {
 		t.Fatalf("release queue after a later tag = %+v", items)
