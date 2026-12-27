@@ -4,6 +4,7 @@ import (
 	"crypto/rand"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"io"
 	"os"
 	"os/exec"
@@ -93,7 +94,7 @@ func applyControls(group *os.Root, values map[string]string) error {
 // a running PID would let startup and its first descendants escape them.
 func (l *laneLimits) runChild(args []string, out, errb io.Writer) (int, error) {
 	cmd := exec.Command("/proc/self/exe", args...)
-	cmd.Env = append(os.Environ(), "POSE_RUNTIME_CHILD=1")
+	cmd.Env = append(os.Environ(), "POSE_RUNTIME_CHILD=1", "POSE_CHILD_OUT_TTY="+strconv.FormatBool(cliout.IsTerminal(out)), "POSE_CHILD_ERR_TTY="+strconv.FormatBool(cliout.IsTerminal(errb)))
 	cmd.Stdout, cmd.Stderr = &limitedChildOutput{out, maxHostedOutput + 1}, &limitedChildOutput{errb, maxHostedOutput + 1}
 	return l.execute(cmd, nil)
 }

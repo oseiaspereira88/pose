@@ -201,6 +201,8 @@ func checkSocket(path string) (os.FileInfo, error) {
 // Request is one message to a runtime. Args, Env and DeadlineMS belong to a hosted operation:
 // the command line, the digest of the environment the caller ran in and how long it may take.
 type Request struct {
+	StdoutTTY  bool      `json:"stdout_tty,omitempty"`
+	StderrTTY  bool      `json:"stderr_tty,omitempty"`
 	Op         string    `json:"op"`
 	Identity   *Identity `json:"identity,omitempty"`
 	DrainMS    int       `json:"drain_ms,omitempty"`
@@ -620,8 +622,13 @@ func hostedDuration(deadlineMS int) time.Duration {
 // Run sends a hosted operation: the command line, the digest of the caller's environment and
 // the longest it may take (zero for the runtime's default).
 func (c Client) Run(ctx context.Context, args []string, env string, deadline time.Duration) (Reply, error) {
+	return c.RunWithTerminal(ctx, args, env, deadline, false, false)
+}
+
+// RunWithTerminal preserves each destination independently across the transport.
+func (c Client) RunWithTerminal(ctx context.Context, args []string, env string, deadline time.Duration, stdoutTTY, stderrTTY bool) (Reply, error) {
 	id := c.Identity
-	reply, err := c.roundTrip(ctx, Request{Op: "run", Identity: &id, Args: args, Env: env, DeadlineMS: int(deadline.Milliseconds())})
+	reply, err := c.roundTrip(ctx, Request{Op: "run", StdoutTTY: stdoutTTY, StderrTTY: stderrTTY, Identity: &id, Args: args, Env: env, DeadlineMS: int(deadline.Milliseconds())})
 	if err == nil && len(reply.Mismatch) > 0 {
 		// Refused before it started: the caller falls back, as for any incompatible runtime.
 		return reply, &IncompatibleError{Mismatch: reply.Mismatch}

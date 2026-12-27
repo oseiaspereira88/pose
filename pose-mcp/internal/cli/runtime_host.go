@@ -15,6 +15,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/version"
 	"github.com/harne8/pose-mcp/internal/worktreeruntime"
 )
@@ -46,7 +47,7 @@ func runtimeEnvDigest(environ []string) string {
 			}
 		}
 		switch k {
-		case "LC_ALL", "LANG", "LANGUAGE", "HOME", "NO_COLOR", "USER", "LOGNAME":
+		case "TERM", "COLUMNS", "WT_SESSION", "TERM_PROGRAM", "LC_CTYPE", "LC_ALL", "LANG", "LANGUAGE", "HOME", "NO_COLOR", "USER", "LOGNAME":
 			return true
 		}
 		return false
@@ -58,7 +59,7 @@ func runtimeEnvDigest(environ []string) string {
 		}
 	}
 	sort.Strings(pairs)
-	sum := sha256.Sum256([]byte(strings.Join(pairs, "\x00")))
+	sum := sha256.Sum256([]byte("terminal-v1\x00" + strings.Join(pairs, "\x00")))
 	return hex.EncodeToString(sum[:])
 }
 
@@ -139,11 +140,12 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 						errb.WriteString("pose: the command panicked: " + fmt.Sprint(r) + "\n")
 					}
 				}()
+				stdout, stderr := runtimeStream(&out, req.StdoutTTY), runtimeStream(&errb, req.StderrTTY)
 				if lane.limits.configured() {
-					code = lane.limits.run(req.Args, &out, &errb)
+					code = lane.limits.run(req.Args, stdout, stderr)
 					return
 				}
-				code = (*runtimeHostedRun.Load())(req.Args, &out, &errb, &hits)
+				code = (*runtimeHostedRun.Load())(req.Args, stdout, stderr, &hits)
 			}()
 
 			if out.Len()+errb.Len() > maxHostedOutput {
@@ -214,7 +216,7 @@ func runCheckWithFallback(root string, args []string, stdout, stderr io.Writer, 
 			reason = herr.Error()
 		} else {
 			var rerr error
-			reply, rerr = client.Run(context.Background(), args, runtimeEnvDigest(os.Environ()), timeout)
+			reply, rerr = client.RunWithTerminal(context.Background(), args, runtimeEnvDigest(os.Environ()), timeout, !envelope && cliout.IsTerminal(stdout), !envelope && cliout.IsTerminal(stderr))
 			var unknown *worktreeruntime.OutcomeUnknownError
 			switch {
 			case errors.As(rerr, &unknown):
@@ -272,4 +274,11 @@ func runtimeRunUnknown(stdout, stderr io.Writer, envelope bool, args []string, e
 	}
 	render(stdout, stderr).Failure(msg)
 	return 1
+}
+
+func runtimeStream(w io.Writer, tty bool) io.Writer {
+	if tty {
+		return &cliout.TerminalStream{Writer: w}
+	}
+	return w
 }

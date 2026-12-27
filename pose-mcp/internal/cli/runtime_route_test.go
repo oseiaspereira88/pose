@@ -2,7 +2,9 @@ package cli
 
 import (
 	"bytes"
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"io"
+	"strings"
 	"sync/atomic"
 	"testing"
 )
@@ -50,5 +52,31 @@ func TestAutomaticRoutingPreservesCheckResults(t *testing.T) {
 	t.Setenv("POSE_ENV_MISMATCH", "different")
 	if got, want := checkInvocation(Main, "review-check"), checkInvocation(mainCommand, "review-check"); got != want || calls.Load() != before {
 		t.Fatalf("environment mismatch: %+v want %+v", got, want)
+	}
+}
+
+func TestAutomaticRoutingPreservesTerminalColorPerStream(t *testing.T) {
+	f := newRuntimeFixture(t)
+	t.Chdir(f.root)
+	t.Setenv("TERM", "xterm")
+	t.Setenv("NO_COLOR", "")
+	t.Setenv("POSE_COLOR", "auto")
+	f.start(t)
+	original := runtimeHostedRun.Load()
+	paint := hostedRunFunc(func(args []string, out, errb io.Writer, hits *atomic.Int64) int {
+		for _, dst := range []io.Writer{out, errb} {
+			render(dst, io.Discard).Verdict(cliout.Verdict{State: cliout.StatePass})
+		}
+		return 0
+	})
+	runtimeHostedRun.Store(&paint)
+	defer runtimeHostedRun.Store(original)
+	for _, tty := range []bool{true, false} {
+		var out, errb, wantOut, wantErr bytes.Buffer
+		paint(nil, runtimeStream(&wantOut, tty), runtimeStream(&wantErr, !tty), nil)
+		code := Main([]string{"review-check"}, runtimeStream(&out, tty), runtimeStream(&errb, !tty))
+		if code != 0 || out.String() != wantOut.String() || errb.String() != wantErr.String() || strings.Contains(out.String(), "\x1b[") != tty || strings.Contains(errb.String(), "\x1b[") == tty {
+			t.Fatalf("tty=%v out=%q stderr=%q code=%d", tty, out.String(), errb.String(), code)
+		}
 	}
 }
