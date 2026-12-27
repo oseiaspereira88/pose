@@ -90,6 +90,22 @@ Synthetic fixture.
     return active, totals
 
 
+def transient_bytes(scratch, out, err):
+    """Sample the child TMPDIR and the two anonymous capture files."""
+    blocks = sum(os.fstat(f.fileno()).st_blocks for f in (out, err))
+    seen = set()
+    for name in Path(scratch).rglob("*"):
+        try:
+            st = name.lstat()
+        except FileNotFoundError:
+            continue  # the child released it before the sample
+        key = (st.st_dev, st.st_ino)
+        if key not in seen:
+            blocks += st.st_blocks
+            seen.add(key)
+    return blocks * 512
+
+
 def sample(command, root, env, timeout, scoped=False):
     # Observe actual reads on the flat synthetic transcript directory.
     # Any access (including an overflow) invalidates a scoped sample.
@@ -99,16 +115,25 @@ def sample(command, root, env, timeout, scoped=False):
     try:
         directory = root / ".pose" / "review-runs"
         check(libc.inotify_add_watch(fd, os.fsencode(directory), 1) >= 0, "watch unavailable")
-        with tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
+        with tempfile.TemporaryDirectory() as scratch, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             start = time.monotonic()
-            with subprocess.Popen(command, cwd=root, env=env, stdout=out, stderr=err,
+            with subprocess.Popen(command, cwd=root, env=dict(env, TMPDIR=scratch), stdout=out, stderr=err,
                                   start_new_session=True) as proc:
                 try:
-                    while not os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG):
-                        check(time.monotonic() - start < timeout, "sample timed out")
-                        time.sleep(0.002)
-                    elapsed = (time.monotonic() - start) * 1000
-                    io = dict(line.split(": ") for line in Path(f"/proc/{proc.pid}/io").read_text().splitlines())
+                    # Some Linux hosts deny opening /proc/<pid>/io after exit.
+                    # Bind the descriptor to our live child, then read the final
+                    # counters while waitid still pins the zombie.
+                    peak = 0
+                    with Path(f"/proc/{proc.pid}/io").open() as counters:
+                        while True:
+                            done = os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+                            peak = max(peak, transient_bytes(scratch, out, err))
+                            check(time.monotonic() - start < timeout, f"sample timed out: {command[1]}")
+                            if done:
+                                break
+                            time.sleep(0.002)
+                        elapsed = (time.monotonic() - start) * 1000
+                        io = dict(line.split(": ") for line in counters.read().splitlines())
                     _, status, usage = os.wait4(proc.pid, 0)
                     proc.returncode = os.waitstatus_to_exitcode(status)
                 finally:
@@ -136,21 +161,22 @@ def sample(command, root, env, timeout, scoped=False):
                 check(len(seen) <= BUDGET["max_scoped_transcript_reads"],
                       f"{command[1]} touched {len(seen)} unrelated transcripts")
             out.seek(0)
-            return json.load(out), (elapsed, usage.ru_maxrss, int(io["rchar"]), int(io["syscr"]))
+            return json.load(out), (elapsed, usage.ru_maxrss, int(io["rchar"]), int(io["syscr"]), peak)
     finally:
         os.close(fd)
 
 
 def summarize(rows, n, runs):
     check(len(rows) == runs and runs >= BUDGET["minimum_repetitions"], "incomplete sample")
-    times, rss, reads, calls = zip(*rows)
+    times, rss, reads, calls, peaks = zip(*rows)
     p95 = sorted(times)[math.ceil(.95 * runs) - 1]
     check(p95 <= BUDGET["max_p95_ms"][str(n)], "latency over budget")
     check(max(rss) <= BUDGET["max_rss_kib"], "RSS over budget")
     return {"first_ms": times[0], "warm_median_ms": statistics.median(times[1:]),
             "p50_ms": statistics.median(times), "p95_ms": p95,
             "stdev_ms": statistics.stdev(times), "max_rss_kib": max(rss),
-            "max_rchar": max(reads), "max_read_calls": max(calls)}
+            "max_rchar": max(reads), "max_read_calls": max(calls),
+            "sampled_peak_transient_bytes": max(peaks)}
 
 
 def run(tmp, n, binary, env, runs, timeout):
@@ -164,7 +190,7 @@ def run(tmp, n, binary, env, runs, timeout):
 
     git("init", "-q", "--object-format=sha1")
     git("add", ".")
-    git("-c", "user.name=Bench", "-c", "user.email=bench@example.org", "commit", "-qm", "fixture")
+    git("-c", "maintenance.auto=false", "-c", "gc.auto=0", "-c", "user.name=Bench", "-c", "user.email=bench@example.org", "commit", "-qm", "fixture")
     git("repack", "-adq")
     pack = sum(f.stat().st_size for f in (root / ".git/objects/pack").glob("*.pack"))
     closed = n - len(active)
