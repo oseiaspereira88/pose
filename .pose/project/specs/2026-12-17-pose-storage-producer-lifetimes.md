@@ -76,7 +76,18 @@ Reproduzir um resultado citado apenas por release, outro por digest, uma investi
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
 
+### Requirement trace
+
+- R1 [deferred-integration: validação e log local exercitados, falta cobertura dos outros produtores] test:TestValidationScratchIsolated
+- R2 [deferred-integration: promoção da validação verificada, faltam outros selos e clone independente] test:TestStoragePromotion
+- R3 [satisfied] test:TestStorageDisposition
+- R4 [deferred-integration: resultados legados protegidos por padrão, classificação de referências relocadas e de release pendente] test:TestStorageProtectedOutputs
+
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
+
+### Execution log
+
+2026-12-27 — bd0874ccd e 698a8c5c9. 20 testes normais e com race, paridade do manual embarcado, vet e build passaram. Plano de disposição somente leitura. O inventário preserva resultados de vínculo incerto sem deduzir autoridade do nome. Falta qualificar o conjunto de produtores, originais relocados e leitura em clone frio.
