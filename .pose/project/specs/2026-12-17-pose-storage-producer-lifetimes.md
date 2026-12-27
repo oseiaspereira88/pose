@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-producer-lifetimes
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-reference-closure, pose-knowledge-archive-records-its-moves
@@ -40,12 +40,20 @@ Não mover automaticamente resultados antigos nem retirar a proteção de histor
 Conectar a produção de resultados ao escritor de evidência, ao journal e à manutenção de relatórios. Consolidar uma conclusão em spec, regra ou ADR com vínculo explícito antes de propor descarte.
 
 ### Artifacts
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/pose/storage_promotion.go
 - created: pose-mcp/internal/pose/storage_promotion_test.go
-- modified: pose-mcp/internal/pose/delivery_validation_run.go
-- modified: pose-mcp/internal/pose/review_bundle.go
-- modified: pose-mcp/internal/cli/maintenance.go
-- modified: pose-mcp/internal/pose/spec_facts.go
+- created: .pose/execution/starts/pose-storage-producer-lifetimes.json
+- modified: pose-mcp/internal/cli/validate_results.go
+- modified: pose-mcp/internal/pose/storage_inventory.go
+- modified: pose-mcp/internal/cli/storage.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/storage_test.go
+- modified: pose-mcp/internal/cli/publish.go
 
 ### Delivery targets
 - capability:storage-producer-lifetimes module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go

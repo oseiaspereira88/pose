@@ -219,7 +219,8 @@ func writeValidationJSON(path string, run validationRunResult) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, payload, 0o644)
+	diagnostic := posemodel.ValidationOutput(payload, false)
+	return diagnostic.ExportDiagnostic(path, payload)
 }
 
 func marshalValidationJSON(run validationRunResult) ([]byte, error) {
@@ -269,6 +270,7 @@ func publishCanonicalValidationJSONIn(store posemodel.Store, relative, expectedP
 		if err != nil {
 			return err
 		}
+		proof := posemodel.ValidationOutput(payload, true)
 		target := filepath.Join(store.Root, filepath.FromSlash(currentPath))
 		// The results directory is made and opened one component at a time
 		// without following a link, and the path published through must
@@ -290,7 +292,8 @@ func publishCanonicalValidationJSONIn(store posemodel.Store, relative, expectedP
 		}
 		// The staging file and the replacing rename go through the checked
 		// handle, never by name (batch round 34, relocation N161).
-		return posemodel.PublishThroughHeldDir(store.FS, dir, target, payload, 0o644)
+		_, err = proof.PromoteValidation(store.FS, dir, target, payload)
+		return err
 	})
 }
 
