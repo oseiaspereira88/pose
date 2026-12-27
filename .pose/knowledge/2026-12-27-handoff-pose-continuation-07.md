@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 12.08.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 13.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -263,3 +263,15 @@ Lint estrito das dez specs passou individualmente. Retomar 12.01.R1.
   sem expurgo. 17 testes passaram, 16 com race, vet, build e lint estrito passaram.
   Faltam outros provedores, quarentena, erros por item e falhas injetadas entre efeitos.
 - 12.07 pose-storage-evidence-expiry aguarda 12.03, 12.05 e decisão de expiração.
+
+Checkpoint anterior confirmado no GitHub em c0fd7a0f2a343ff31e5a829544e3fb98006f84b2.
+- 12.08 pose-storage-housekeeping c79108280. R1–3 parciais e R4 nos temporários
+  do lote. Exclusão mútua, política inválida sem coleta nem reconciliação,
+  cursor, cadência e diagnóstico rotativo. 23 testes passaram normais e com
+  race, vet, build e lint estrito passaram. A varredura interna e os efeitos
+  iniciados podem passar do orçamento. Doctor conta bytes lógicos, não blocos
+  liberados. Falta integrar caches locais ao plano comum.
+- 12.09 pose-storage-operator-experience bloqueada por 12.05. 12.10
+  pose-storage-rollout depende de 12.03, 12.07, 12.09 e qualificação com
+  orçamentos aprovados. Não houve expurgo nem migração real.
+- TestAttentionHarne8 após 12.08, medianas quentes 6.752295434s para 2,728 s. As seis leituras candidatas ficaram abaixo de 3 s, preservando 881 obrigações e JSON normalizado. Corpus limpo.
