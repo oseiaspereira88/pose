@@ -7,6 +7,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"os"
 	"path/filepath"
 	"reflect"
@@ -37,16 +38,9 @@ type Spec struct {
 	Body        string   `json:"body,omitempty"`
 }
 
-var slugPattern = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]*$`)
+var slugPattern = regexp.MustCompile(core.SlugPattern)
 
-// ValidateSlug rejects anything that could escape .pose/specs (path
-// traversal) or that does not look like a POSE slug.
-func ValidateSlug(slug string) error {
-	if slug == "" || strings.Contains(slug, "..") || !slugPattern.MatchString(slug) {
-		return fmt.Errorf("pose: invalid spec slug %q", slug)
-	}
-	return nil
-}
+func ValidateSlug(slug string) error { return core.ValidateSlug(slug) }
 
 // Store reads POSE artifacts from one project root (ADR-013: project-scoped).
 type Store struct {

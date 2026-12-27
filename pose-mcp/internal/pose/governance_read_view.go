@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"io"
 	"io/fs"
 	"os"
@@ -42,28 +43,8 @@ var errGovernanceReadViewOutsideRoot = errors.New("pose: governance read view in
 var errGovernanceReadViewBudget = errors.New("pose: governance read view budget exceeded")
 var errGovernanceReadViewIsDirectory = errors.New("is a directory")
 
-// ReadViewMetadata identifies the inputs verified for one operation. Root
-// paths are represented by digests to avoid disclosing host paths.
-type ReadViewMetadata struct {
-	SchemaVersion  int               `json:"schema_version"`
-	ID             string            `json:"id"`
-	Scope          string            `json:"scope,omitempty"`
-	Freshness      string            `json:"freshness"`
-	EngineVersion  string            `json:"engine_version"`
-	ParserVersions map[string]string `json:"parser_versions"`
-	Bindings       []ReadViewBinding `json:"bindings"`
-	ObservedInputs int               `json:"observed_inputs"`
-	InputBytes     int64             `json:"input_bytes"`
-	Limitations    []string          `json:"limitations,omitempty"`
-}
-
-// ReadViewBinding is one authorized root in an operation's generation vector.
-type ReadViewBinding struct {
-	ProjectID       string `json:"project_id"`
-	RootDigest      string `json:"root_digest"`
-	SourceRevision  string `json:"source_revision"`
-	IndexGeneration string `json:"index_generation,omitempty"`
-}
+type ReadViewMetadata = core.ReadViewMetadata
+type ReadViewBinding = core.ReadViewBinding
 
 type governanceReadView struct {
 	root          string

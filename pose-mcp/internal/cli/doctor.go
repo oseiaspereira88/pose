@@ -1056,7 +1056,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 					}
 				}
 			}
-			doctorOptionalDependencies(root, locale, runtime.GOOS, exec.LookPath, add)
+			doctorOptionalDependencies(root, locale, runtime.GOOS, doctorSandboxPath, add)
 			// A delegation profile whose dependencies are not installed would start and
 			// fail, or run without the guarantee it names: say so before it is used (spec
 			// pose-claude-sandboxed-profile).
@@ -1760,6 +1760,17 @@ func doctorTempSpace(dir string, free func(string) (uint64, bool), locale cliLoc
 
 // Optional tools affect diagnostics only. Looking for a runtime must not
 // spawn one, and profile-specific requirements remain checked separately.
+// Only these dependency probes are supported. No external program is started.
+func doctorSandboxPath(name string) (string, error) {
+	switch name {
+	case "bwrap":
+		return exec.LookPath("bwrap")
+	case "socat":
+		return exec.LookPath("socat")
+	}
+	return "", exec.ErrNotFound
+}
+
 func doctorOptionalDependencies(root string, locale cliLocale, platform string, lookup func(string) (string, error), add func(string, string, string, string)) {
 	decisions, err := posemodel.ReadAdoptionDecisions(root)
 	if err != nil {

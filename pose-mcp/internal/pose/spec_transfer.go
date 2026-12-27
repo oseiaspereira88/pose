@@ -2,11 +2,10 @@ package pose
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"io"
 	"os"
 	"path/filepath"
@@ -1104,7 +1103,7 @@ func validateTerminalTargetRef(resolver ArtifactResolver, raw string, mustBeOpen
 	return nil
 }
 
-func digestHex(raw []byte) string { sum := sha256.Sum256(raw); return hex.EncodeToString(sum[:]) }
+func digestHex(raw []byte) string { return core.DigestHex(raw) }
 
 func transferOperationID(plan SpecTransferPlan) string {
 	plan.OperationID, plan.Digest = "", ""

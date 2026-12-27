@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"hash"
 	"io"
 	"io/fs"
@@ -189,7 +190,7 @@ func snapshotGitContext(ctx context.Context, root string, args ...string) ([]byt
 	// and rewrites the index, which a governed read view that watches .git reads as an input that
 	// changed during the operation (spec pose-git-status-leaves-the-git-directory-alone).
 	cmd.Env = append(cmd.Env, "GIT_OPTIONAL_LOCKS=0")
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return nil, &GitSnapshotError{Operation: strings.Join(args, " "), Cause: err}
 	}
@@ -456,7 +457,7 @@ func gitMaterializedChangesForInContext(ctx context.Context, files Files, root, 
 		if fields[0] == "120000" {
 			cmd := gitCommandContext(ctx, "-C", root, "hash-object", "--stdin", "--no-filters")
 			cmd.Stdin = bytes.NewReader(raw)
-			hash, e := cmd.Output()
+			hash, e := engineEffects().Output(cmd)
 			if e != nil {
 				return nil, &GitSnapshotError{"hash " + path, e}
 			}
@@ -881,32 +882,10 @@ func gitCommand(args ...string) *exec.Cmd {
 	return gitCommandContext(context.Background(), args...)
 }
 
-// gitCommandContext is gitCommand under ctx. Both read raw object history: a
-// replace ref or a graft changes what a commit is, and every gate has to judge
-// the same commit (spec pose-history-readers-read-raw R1, D1).
 func gitCommandContext(ctx context.Context, args ...string) *exec.Cmd {
-	// The graft file below is the null device, and Git hints at any graft file on
-	// stderr, which a caller that reads stderr as uncertainty would take for a failure.
-	cmd := exec.CommandContext(ctx, "git", append([]string{"-c", "advice.graftFileDeprecated=false"}, args...)...)
-	env := make([]string, 0, len(os.Environ())+2)
-	for _, kv := range os.Environ() {
-		name, _, _ := strings.Cut(kv, "=")
-		if !gitRedirectingEnv[name] && name != "GIT_ATTR_SOURCE" {
-			env = append(env, kv)
-		}
-	}
-	// An engine read never takes the optional index lock nor rewrites the
-	// index's stat cache: a concurrent reader would see .git change under
-	// it (spec pose-validate-reads-leave-the-index-alone R1).
-	// Nor does it fetch: a missing object fails instead of being imported
-	// from a promisor remote (spec pose-review-dispatch-materializes-sealed-gitlinks,
-	// batch review F1).
-	// Every engine Git call speaks the C locale, as the matrix commands
-	// do: a message the engine matches is never translated (spec
-	// pose-engine-diagnoses-operating-pitfalls R3; batch round 31, Locale).
-	cmd.Env = append(env, "GIT_NO_REPLACE_OBJECTS=1", "GIT_GRAFT_FILE="+os.DevNull, "GIT_OPTIONAL_LOCKS=0", "GIT_NO_LAZY_FETCH=1", "LC_ALL=C", "LANGUAGE=C")
-	return cmd
+	return engineEffects().Git(ctx, args...)
 }
+func engineEffects() core.Effects { return core.Native{} }
 
 // gitTreeInventory counts the entries an `ls-tree -r -l -z` listing checks
 // out (files and the directories that hold them) and its deepest path, as
@@ -1023,16 +1002,6 @@ func gitlinkMaterialized(dir, commit string) bool {
 	return derr == nil && len(diverged) == 0
 }
 
-var gitRedirectingEnv = map[string]bool{
-	"GIT_DIR": true, "GIT_WORK_TREE": true, "GIT_INDEX_FILE": true, "GIT_OBJECT_DIRECTORY": true,
-	"GIT_ALTERNATE_OBJECT_DIRECTORIES": true, "GIT_COMMON_DIR": true, "GIT_NAMESPACE": true,
-	"GIT_CEILING_DIRECTORIES": true, "GIT_PREFIX": true, "GIT_QUARANTINE_PATH": true, "GIT_REPLACE_REF_BASE": true,
-}
-
-// gitCommand is a git subprocess that reads the repository of the directory it is given with
-// -C, whatever the environment of the process says: an inherited GIT_DIR or GIT_WORK_TREE would
-// answer for another materialization than the one that was asked about.
-
 // RepositoryIsPartialClone reports a repository with a promisor remote, whose
 // objects may be missing until fetched: extensions.partialClone, a remote
 // whose promisor setting is true as Git reads booleans (batch review round 4,
@@ -1129,7 +1098,7 @@ func requireNoLazyFetchFor(ctx context.Context, root string, selected map[string
 		cmd := gitCommandContext(ctx, args...)
 		var buf bytes.Buffer
 		cmd.Stdout = &limitedBuffer{buf: &buf, limit: 4 << 20}
-		err := cmd.Run()
+		err := engineEffects().Run(cmd)
 		if lb := cmd.Stdout.(*limitedBuffer); lb.over {
 			return nil, fmt.Errorf("git output past 4 MiB")
 		}
@@ -1242,7 +1211,7 @@ func repositoryPartialCloneState(ctx context.Context, repo string) (bool, error)
 		var buf bytes.Buffer
 		lb := &limitedBuffer{buf: &buf, limit: 1 << 20}
 		cmd.Stdout = lb
-		err := cmd.Run()
+		err := engineEffects().Run(cmd)
 		if lb.over {
 			return "", fmt.Errorf("the configuration output passed 1 MiB")
 		}
@@ -1343,7 +1312,7 @@ func GitHonorsNoLazyFetchContext(ctx context.Context) bool {
 	cmd := reviewSetupCommand(ctx, gitCommand("version"))
 	var buf bytes.Buffer
 	cmd.Stdout = &limitedBuffer{buf: &buf, limit: 4 << 10}
-	if err := cmd.Run(); err != nil || ctx.Err() != nil {
+	if err := engineEffects().Run(cmd); err != nil || ctx.Err() != nil {
 		return false
 	}
 	gitNoLazyFetch.known, gitNoLazyFetch.ok = true, gitVersionHonorsNoLazyFetch(buf.String())
