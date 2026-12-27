@@ -2,6 +2,7 @@ package cli
 
 import (
 	"bytes"
+	"encoding/json"
 	"os"
 	"strings"
 	"testing"
@@ -83,5 +84,52 @@ func TestCheckReportsSettingsAndTheDeferredBatch(t *testing.T) {
 	checker.checkSettings()
 	if checker.errors != 1 {
 		t.Fatalf("an invalid value is not an error: %d\n%s", checker.errors, out.String())
+	}
+}
+
+func TestSettingsInventoryFollowsRegistry(t *testing.T) {
+	raw, err := os.ReadFile("../../../docs-site/docs/settings-inventory.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	page := string(raw)
+	for _, def := range posemodel.SettingDefinitions() {
+		if strings.Count(page, "| `"+def.Key+"` | Setting | ") != 1 {
+			t.Errorf("missing or repeated inventory row for %s", def.Key)
+		}
+	}
+	for _, slug := range []string{"pose-delivery-ci-observation-is-a-setting", "pose-flow-policy-settings", "pose-runtime-resource-limits-per-command", "pose-review-batch-groups-fit-the-workers", "pose-machine-use-settings", "pose-review-batch-runs-groups-in-parallel"} {
+		if !strings.Contains(page, "`"+slug+"` R") {
+			t.Errorf("missing requirement for %s", slug)
+		}
+	}
+}
+
+func TestSettingsListPolicyFloor(t *testing.T) {
+	root := t.TempDir()
+	for _, tc := range []struct{ policy, want string }{
+		{"", "none"},
+		{`{"schema_version":1,"enabled":false,"reviewer_independence":{"spec":"different-actor"}}`, "model"},
+		{"{", "unknown"},
+	} {
+		if tc.policy != "" {
+			mustWrite(t, posemodel.InstancePath(root, "policy/review.json"), tc.policy)
+		}
+		code, out := runSettings(t, root, "--json")
+		var doc struct {
+			Settings []map[string]any `json:"settings"`
+		}
+		if code != 0 || json.Unmarshal([]byte(out), &doc) != nil || len(doc.Settings) != len(posemodel.SettingDefinitions()) {
+			t.Fatalf("list: %s", out)
+		}
+		for _, row := range doc.Settings {
+			want := "none"
+			if row["key"] == posemodel.SettingReviewIndependence {
+				want = tc.want
+			}
+			if row["policy_floor"] != want || row["default"] == nil || row["source"] != "default" || row["value"] != row["default"] {
+				t.Fatalf("%s floor=%v want %s", row["key"], row["policy_floor"], want)
+			}
+		}
 	}
 }

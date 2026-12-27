@@ -10,6 +10,12 @@ Keep one-run targets and computed facts out of the registry.
 Use [Settings](settings.md) for values, defaults and validation. Use
 `pose settings --json` to see what this checkout resolves.
 
+The list reports `default`, `value`, `source` and `policy_floor` for every key.
+The floor is `none` without a policy minimum. For reviewer routing it is
+the strongest planned level across governed scopes, or `unknown` if the
+policy cannot be read. The configured value remains visible even if a
+subsequent policy change raised the floor.
+
 ## Registered settings
 
 | Key | Classification | Why the operator chooses it |

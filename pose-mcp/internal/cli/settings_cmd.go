@@ -181,20 +181,33 @@ func settingsList(out *cliout.Renderer, root string, settings posemodel.ProjectS
 	// refuses it (spec pose-review-convergence-rule-in-the-flow R1; batch
 	// round 33, N5): loading the policy still accepts it, so no other
 	// command stops.
-	if policy, err := (posemodel.Store{Root: root}).GetReviewPolicy(); err == nil {
+	policy, policyErr := (posemodel.Store{Root: root}).GetReviewPolicy()
+	if policyErr == nil {
 		if why := posemodel.ReviewConvergenceContradiction(policy); why != "" {
 			out.Failure("pose settings: review policy: " + why)
 			return 1
 		}
 	}
-	values := []posemodel.SettingValue{}
+	type listedSetting struct {
+		posemodel.SettingValue
+		PolicyFloor string `json:"policy_floor"`
+	}
+	values := []listedSetting{}
 	for _, def := range posemodel.SettingDefinitions() {
 		value, err := settings.Resolve(def.Key)
 		if err != nil {
 			out.Failure(fmt.Sprintf("pose settings: %v", err))
 			return 1
 		}
-		values = append(values, value)
+		floor := "none"
+		if def.Key == posemodel.SettingReviewIndependence {
+			if policyErr != nil {
+				floor = "unknown"
+			} else if level := policy.StrongestPlannedReviewerFloor(); level != "" {
+				floor = level
+			}
+		}
+		values = append(values, listedSetting{SettingValue: value, PolicyFloor: floor})
 	}
 	unknown, _ := settings.Problems()
 	gates, err := posemodel.Store{Root: root}.DeferredGates(settings)

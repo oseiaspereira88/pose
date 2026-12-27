@@ -56,16 +56,24 @@ Transformar policy existente em setting.
 - [x] Registrar o critério e as alternativas no ADR.
 - [x] Conferir inventário com o registro da engine.
 - [x] Rastrear candidatos e motivar descartes.
-- [ ] Expor e testar o piso na listagem JSON.
+- [x] Expor e testar o piso na listagem JSON.
 
 ## 6. Validation
 
 ### Strategy
 Cada requisito tem um teste ou uma verificação determinística que reprova antes da mudança.
 
+### Requirement trace
+
+- R1 [satisfied] report:.pose/project/adr/2026-12-27-settings-and-policy-boundaries.md
+- R2 [satisfied] test:TestSettingsInventoryFollowsRegistry
+- R3 [satisfied] test:TestSettingsInventoryFollowsRegistry report:docs-site/docs/settings-inventory.md
+- R4 [satisfied] test:TestSettingsListPolicyFloor
+
 ## 7. Final Report
 
 ### Execution log
+- 2026-12-27. R4. TestSettingsListPolicyFloor falhou antes por campo ausente e passou após a mudança. Sete testes da CLI, go vet ./internal/cli e go build ./cmd/pose passaram. pose settings --json mostrou preferência vendor e piso session nesta instância. O campo policy_floor usa none quando ausente e unknown para política ilegível. Sem revisão ou fechamento.
 - 2026-12-27. R2 e R3. Conferência das 14 chaves contra pose settings --json e das referências de candidatos contra as specs versionadas. A faixa de correção já é um fluxo explícito de pose fixes.
 - 2026-12-27. R1. Início atômico registrado. Verificação textual do critério, evidência, precedência e exemplo de piso no ADR passou.
 
