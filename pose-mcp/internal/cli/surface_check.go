@@ -531,6 +531,10 @@ func uniqueCLIStrings(values []string) []string {
 // pose-lint-spec-validates-delivery-profiles). A root without specs is not a
 // project, and nothing is checked.
 func lintDeliveryTargetProblems(root, slug string) []string {
+	return lintDeliveryTargetProblemsWith(root, slug, lintCatalogFor(root).getSpec)
+}
+
+func lintDeliveryTargetProblemsWith(root, slug string, lookup func(string) (*posemodel.Spec, error)) []string {
 	files := posemodel.NativeFiles()
 	if _, err := os.Stat(posemodel.InstancePath(root, "specs")); err != nil {
 		return nil
@@ -542,7 +546,7 @@ func lintDeliveryTargetProblems(root, slug string) []string {
 		}
 		profiles = map[string]posemodel.DeliveryProfile{}
 	}
-	if _, _, err := collectDeliveryTargetsWith(files, root, []posemodel.Spec{{Slug: slug}}, profiles, lintCatalogFor(root).getSpec); err != nil {
+	if _, _, err := collectDeliveryTargetsWith(files, root, []posemodel.Spec{{Slug: slug}}, profiles, lookup); err != nil {
 		return []string{fmt.Sprintf("delivery targets: %v", err)}
 	}
 	return nil

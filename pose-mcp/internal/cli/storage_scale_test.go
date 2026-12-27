@@ -141,3 +141,29 @@ func TestStorageIndexPublicationPreservesOnlyVerifiedSource(t *testing.T) {
 		})
 	}
 }
+
+func TestStorageLintVisitBinding(t *testing.T) {
+	a, b := newGitRepo(t), newGitRepo(t)
+	inputs := newLintInputs()
+	inputs.project = a
+	inputs.visiting = &posepkg.Spec{Slug: "current", Body: "local"}
+	lookup := inputs.lookup(a)
+	got, err := lookup("current")
+	if err != nil || got.Body != "local" {
+		t.Fatal(got, err)
+	}
+	got.Body = "changed"
+	if inputs.visiting.Body != "local" {
+		t.Fatal("mutated visitor")
+	}
+	if _, err := lookup("other"); err == nil {
+		t.Fatal("crossed slug")
+	}
+	if _, err := inputs.lookup(b)("current"); err == nil {
+		t.Fatal("crossed project")
+	}
+	inputs.visiting = nil
+	if _, err := lookup("current"); err == nil {
+		t.Fatal("outlived visit")
+	}
+}

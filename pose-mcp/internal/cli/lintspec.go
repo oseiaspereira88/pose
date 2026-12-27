@@ -446,9 +446,24 @@ func lintOneSpec(specPath string, requiredOnly, readyCheck bool, stdout, stderr 
 // roots by resolving each directory separately. Do not use the slug set as
 // authority for identity resolution: it is just the follow-up spelling check.
 type lintInputs struct {
-	roots map[string]string
-	slugs map[string]map[string]bool
-	cwd   func() (string, error)
+	visiting *posepkg.Spec
+	project  string
+	roots    map[string]string
+	slugs    map[string]map[string]bool
+	cwd      func() (string, error)
+}
+
+// The serial visitor has already checked uniqueness and metadata. Only
+// this body belongs to this iteration. Other roots and slugs still resolve
+// independently. VisitSpecs audits the catalogue and bodies before success.
+func (in *lintInputs) lookup(root string) func(string) (*posepkg.Spec, error) {
+	return func(slug string) (*posepkg.Spec, error) {
+		if in.visiting != nil && in.project == root && in.visiting.Slug == slug {
+			sp := *in.visiting
+			return &sp, nil
+		}
+		return lintCatalogFor(root).getSpec(slug)
+	}
 }
 
 func newLintInputs() *lintInputs {
@@ -673,7 +688,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 		}
 		// A target the index would refuse is refused before the readiness
 		// verdict (batch review B1).
-		for _, problem := range lintDeliveryTargetProblems(lintProjectRoot(specPath), slug) {
+		for _, problem := range lintDeliveryTargetProblemsWith(lintProjectRoot(specPath), slug, inputs.lookup(lintProjectRoot(specPath))) {
 			lint.finding(cliout.StateError, "delivery", problem)
 			failures++
 		}
@@ -915,7 +930,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 		// delivery policy says, so an unknown profile, module or entrypoint is
 		// found here, not after the spec is committed (spec
 		// pose-lint-spec-validates-delivery-profiles; batch review B2, B4, B5).
-		for _, problem := range lintDeliveryTargetProblems(root, slug) {
+		for _, problem := range lintDeliveryTargetProblemsWith(root, slug, inputs.lookup(root)) {
 			lint.finding(cliout.StateError, "delivery", problem)
 			traceFailures++
 		}
@@ -924,7 +939,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 			traceFailures++
 		} else if deliveryPolicy.Enabled {
 			catalog := lintCatalogFor(root)
-			if full, err := catalog.getSpec(slug); err == nil {
+			if full, err := inputs.lookup(root)(slug); err == nil {
 				if specStatus == "in-progress" {
 					if undeclared := posepkg.UndeclaredDeliveryClaims(*full, deliveryPolicy); len(undeclared) > 0 {
 						lint.finding(cliout.StateWarning, "delivery", undeclaredDeliveryWarning(undeclared, locale))
@@ -1168,7 +1183,6 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 		fmt.Fprintln(stderr, cliText(locale, "Error: provide <slug> or --all", "Erro: informe <slug> ou --all"))
 		return 2
 	}
-	specsDir := posepkg.InstancePath(root, "specs")
 
 	// out carries the result. With --json it records one document; the
 	// per-spec lint writes into it, keeping its fields only for a single spec.
@@ -1214,19 +1228,20 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 
 	if target == "--all" {
 		store := posepkg.Store{Root: root}
-		specs, err := store.ListSpecs("", "")
+		inputs.project = root
+		_, err := store.VisitSpecs(func(sp posepkg.Spec) error {
+			inputs.visiting = &sp
+			defer func() { inputs.visiting = nil }()
+			path := sp.Path
+			if !filepath.IsAbs(path) {
+				path = filepath.Join(root, filepath.FromSlash(path))
+			}
+			lintOne(path, sp.Slug)
+			return nil
+		})
 		if err != nil {
-			fmt.Fprintf(stderr, cliText(locale, "Error: specs directory not found: %s\n", "Erro: specs dir ausente: %s\n"), specsDir)
+			fmt.Fprintf(stderr, cliText(locale, "Error: reading specs: %s\n", "Erro: leitura das specs: %s\n"), err)
 			return 2
-		}
-		for _, sp := range specs {
-			specMD := sp.Path
-			if !filepath.IsAbs(specMD) {
-				specMD = filepath.Join(root, filepath.FromSlash(specMD))
-			}
-			if _, statErr := os.Stat(specMD); statErr == nil {
-				lintOne(specMD, sp.Slug)
-			}
 		}
 	}
 	var closeoutHookErr error

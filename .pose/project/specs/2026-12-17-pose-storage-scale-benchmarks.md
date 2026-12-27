@@ -42,6 +42,7 @@ Integrar o cenário de armazenamento ao harness existente em `scripts/bench_gove
 ### Artifacts
 - created: .pose/execution/starts/pose-storage-scale-benchmarks.json
 - modified: pose-mcp/internal/cli/lintspec.go
+- modified: pose-mcp/internal/cli/surface_check.go
 - created: pose-mcp/internal/cli/storage_scale_test.go
 - created: scripts/test_bench_pose_storage.py
 - modified: tests/hygiene/temp-cleanup.pins
@@ -74,6 +75,8 @@ Executar duas sementes equivalentes e comparar contagens. Injetar uma leitura ex
 Execute `pose lint-spec pose-storage-scale-benchmarks --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
 
 ### Execution log
+
+- 2026-12-27 — Na escala de 50 mil, o lint global excedeu 240 s ao acionar o fallback acima de 10 mil registros por consulta. A passagem serial usa VisitSpecs, reconfere as identidades e os corpos e limita o reuso à spec e ao projeto visitados. Passaram 10 testes localizados também com race, build e vet da CLI. TestGovernanceOperationPerformanceCapturesTrailersOnce falha igualmente em b080b4a45 e nesta branch (26, 34, 46 processos Git contra 23, 31, 43).
 
 - 2026-12-17 — A verificação de higiene da matriz encontrou três hashes anteriores a d97a72829. Revistos os pontos de criação com mktemp e os handlers EXIT do instalador, do teste de instalação e da medição de quickstart. Os três continuam confinando a limpeza aos próprios temporários. Renovados apenas esses hashes pelo procedimento do teste, sem modificar os scripts.
 
