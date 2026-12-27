@@ -21,6 +21,9 @@ import (
 )
 
 func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer) int {
+	return installScaffold(files, args, stdout, stderr, true)
+}
+func installScaffold(files posemodel.Files, args []string, stdout, stderr io.Writer, adoption bool) int {
 	commandLocale := cliLocaleValue()
 	text := func(english, portuguese string) string { return cliText(commandLocale, english, portuguese) }
 	var target, projectName, projectID, locale string
@@ -525,8 +528,10 @@ func cmdInstallIn(files posemodel.Files, args []string, stdout, stderr io.Writer
 	// A repository with history gets its history baseline at adoption: the
 	// commits made before POSE are not judged for attribution (ADR
 	// history-attribution-baseline, R2).
-	if baseline, recorded := recordHistoryBaseline(files, target); recorded {
-		log("history baseline recorded at "+baseline+": earlier commits are not judged for attribution", "linha de base de histórico registrada em "+baseline+": commits anteriores não são julgados na atribuição")
+	if adoption {
+		if baseline, recorded := recordHistoryBaseline(files, target); recorded {
+			log("history baseline recorded at "+baseline+": earlier commits are not judged for attribution", "linha de base de histórico registrada em "+baseline+": commits anteriores não são julgados na atribuição")
+		}
 	}
 	indexFailed := cmdIndexIn(files, target, nil, io.Discard, stderr) != 0
 	if indexFailed {
