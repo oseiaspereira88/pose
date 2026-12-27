@@ -1,6 +1,6 @@
 ---
 slug: pose-delivery-ci-observation-is-a-setting
-status: draft        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: in-progress
 created_at: 2026-12-11
 completed_at:        # stamped on the transition to status: done
 supersedes:          # slug of the superseded spec (when applicable)
@@ -39,7 +39,20 @@ Mudar os gates locais (`validate`, `check --strict`, gitleaks), que rodam em qua
 
 ### Artifacts
 
-A definir ao iniciar a spec.
+- created: .pose/execution/starts/pose-delivery-ci-observation-is-a-setting.json
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/cli/settings_cmd_test.go
+- modified: docs-site/docs/settings.md
+- modified: docs-site/docs/settings-inventory.md
+- modified: pose-mcp/internal/cli/publish.go
+- created: pose-mcp/internal/cli/publish_ci.go
+- created: pose-mcp/internal/cli/publish_ci_test.go
+
+## 4. Tasks
+
+- [x] Registrar e validar a escolha entre skip e watch.
+- [ ] Acompanhar o SHA enviado e propagar falhas.
+- [ ] Relatar o resultado observado no passo e no resumo de fechamento da publicação.
 
 ## 6. Validation
 
@@ -49,5 +62,6 @@ Cada requisito tem um teste ou uma verificação determinística que reprova ant
 ## 7. Final Report
 
 ### Execution log
+- 2026-12-27. R1. Registro e referência gerada com go generate -run settingsdoc. TestSettingsCIObservation verificou watch como padrão, ambos os valores e a recusa de valor inválido. Testes Settings e TestTheSettingsPageFollowsTheRegistry passaram.
 
 - 2026-12-11: aberta como rascunho a pedido do operador, depois da triagem da rodada 26.

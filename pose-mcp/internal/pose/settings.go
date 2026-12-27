@@ -20,6 +20,12 @@ import (
 // pose-settings-and-deferred-gates-mode).
 const SettingsPolicyFile = "settings.json"
 
+const (
+	SettingCIObservation = "delivery.ci_observation"
+	CIObservationWatch   = "watch"
+	CIObservationSkip    = "skip"
+)
+
 // Setting kinds.
 const (
 	SettingKindEnum = "enum"
@@ -113,6 +119,17 @@ type SettingDefinition struct {
 }
 
 var settingDefinitions = []SettingDefinition{
+	{
+		Key: SettingCIObservation, Kind: SettingKindEnum, Default: CIObservationWatch, Allowed: []string{CIObservationWatch, CIObservationSkip},
+		DescriptionEN: "whether publication watches CI for the pushed commit or finishes immediately after push",
+		Reference: `Values: watch or skip.
+
+Watch follows GitHub Actions runs for the exact pushed commit using the authenticated GitHub CLI. A failed run fails publication after the push. Skip makes no CI request.
+
+Interactions: both modes run the same local gates. A successful push alone supplies no CI evidence.
+
+When to change: choose skip when a separate process monitors CI. Include the reported observation in the delivery closeout.`,
+	},
 	{
 		Key: SettingGatesMode, Kind: SettingKindEnum, Default: GateModeFull, Allowed: []string{GateModeFull, GateModeDeferred},
 		DescriptionEN: "full runs every gate per spec; deferred lets in-progress specs wait for a batch review and closeout",

@@ -133,3 +133,24 @@ func TestSettingsListPolicyFloor(t *testing.T) {
 		}
 	}
 }
+
+func TestSettingsCIObservation(t *testing.T) {
+	root := t.TempDir()
+	key := posemodel.SettingCIObservation
+	if code, out := runSettings(t, root, "get", key); code != 0 || strings.TrimSpace(out) != "watch" {
+		t.Fatal(code, out)
+	}
+	for _, v := range []string{"skip", "watch", "invalid"} {
+		code, out := runSettings(t, root, "set", key, v, "--apply")
+		if (code == 0) != (v != "invalid") {
+			t.Fatal(code, out)
+		}
+		want := v
+		if v == "invalid" {
+			want = "watch"
+		}
+		if code, out := runSettings(t, root, "get", key); code != 0 || strings.TrimSpace(out) != want {
+			t.Fatal(code, out)
+		}
+	}
+}

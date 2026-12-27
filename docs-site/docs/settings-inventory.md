@@ -22,6 +22,7 @@ subsequent policy change raised the floor.
 | --- | --- | --- |
 | `activity.actor` | Setting | Selects a journal label. Review credentials establish authority. |
 | `activity.sinks` | Setting | Selects notification destinations within transport and origin restrictions. |
+| `delivery.ci_observation` | Setting | Selects whether to observe CI after push. Local gates and CI verdicts stay independent. |
 | `gates.batch_ceiling` | Setting | Chooses when a waiting batch merits a warning. |
 | `gates.mode` | Setting | Schedules gates per spec or in a deferred batch. Required evidence still applies at delivery. |
 | `housekeeping.auto_cleanup` | Setting | Selects automatic collection among eligible temporary directories. A held lock protects live work. |

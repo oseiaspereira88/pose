@@ -23,6 +23,7 @@ An unknown key or an invalid value is reported by `pose check`. `pose settings` 
 |---|---|---|
 | [`activity.actor`](#activityactor) | `agent-or-git-name` | who an activity event names: agent-or-git-name names the executing agent, or else the Git user name, never an email; pseudonym:&lt;id&gt; names that id |
 | [`activity.sinks`](#activitysinks) | `[]` | the consumers the activity journal is delivered to: a JSON array of {name, url, token_env, kinds}; url is https (http only to localhost), token_env names a variable POSE_ACTIVITY_TOKEN_&lt;NAME&gt;, whose token is sent only to the origin the machine sets in &lt;token_env&gt;_ORIGIN |
+| [`delivery.ci_observation`](#deliveryci_observation) | `watch` | whether publication watches CI for the pushed commit or finishes immediately after push |
 | [`gates.batch_ceiling`](#gatesbatch_ceiling) | `5` | in deferred mode, how many in-progress specs may wait before the batch closeout is due |
 | [`gates.mode`](#gatesmode) | `full` | full runs every gate per spec; deferred lets in-progress specs wait for a batch review and closeout |
 | [`housekeeping.auto_cleanup`](#housekeepingauto_cleanup) | `proven` | what pose review batch finish, and a prepare that finds the previous batch finished, collect on their own under TMPDIR: proven only the directories whose recorded owner is gone, or released by the collecting process itself, retention also those without an owner past housekeeping.unowned_retention_hours, off nothing |
@@ -65,6 +66,19 @@ Limits: at most 8 sinks; each `name` unique, lower-case letters, digits, dots, d
 Interactions: an invalid value does not fall back: `pose activity status` and `pose activity flush` fail on it until it is corrected. The events name the actor `activity.actor` resolved when each event was recorded. A sink added later is also sent the events already in the journal, with the actor they were recorded with: setting a pseudonym does not rewrite earlier events, so inspect the journal (`pose activity ls`) before adding a sink. An omitted or empty `kinds` delivers every kind.
 
 When to change: add a sink to report activity to a board or service; leave it empty to keep the journal local.
+
+## `delivery.ci_observation`
+
+- Kind: one of `watch`, `skip`
+- Default: `watch`
+
+Values: watch or skip.
+
+Watch follows GitHub Actions runs for the exact pushed commit using the authenticated GitHub CLI. A failed run fails publication after the push. Skip makes no CI request.
+
+Interactions: both modes run the same local gates. A successful push alone supplies no CI evidence.
+
+When to change: choose skip when a separate process monitors CI. Include the reported observation in the delivery closeout.
 
 ## `gates.batch_ceiling`
 
