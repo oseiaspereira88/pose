@@ -87,3 +87,5 @@ Cada requisito tem um teste que falha sem a mudança, e as condições da admiss
 - 2026-12-15: o primeiro publish parou na validação: um teste de lote ainda esperava o trailer da spec, e a tradução e a dist embutida estavam defasadas; corrigidos
 
 ### Follow-ups
+
+2026-12-27 — R1–4 já implementados. Oito testes passaram com repositórios temporários, incluindo recusa de caminhos extras, publicação local, auditoria de trailers e intervalos de revisão.
