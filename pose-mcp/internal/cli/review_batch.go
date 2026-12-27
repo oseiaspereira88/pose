@@ -59,13 +59,15 @@ func memberStopsBatch(s *reviewBatchScope) bool {
 }
 
 type reviewBatchScope struct {
-	Slug    string `json:"slug"`
-	State   string `json:"state"`
-	Reason  string `json:"reason,omitempty"`
-	Bundle  string `json:"bundle,omitempty"`
-	Group   string `json:"group,omitempty"`
-	Run     string `json:"run,omitempty"`
-	ResetAt string `json:"reset_at,omitempty"`
+	// Persist recovery objects independently of the latest close diagnostic.
+	RecoveryStashes []string `json:"recovery_stashes,omitempty"`
+	Slug            string   `json:"slug"`
+	State           string   `json:"state"`
+	Reason          string   `json:"reason,omitempty"`
+	Bundle          string   `json:"bundle,omitempty"`
+	Group           string   `json:"group,omitempty"`
+	Run             string   `json:"run,omitempty"`
+	ResetAt         string   `json:"reset_at,omitempty"`
 	// UsageLimited is set when the member's run stopped at a typed usage
 	// limit with no session to resume: the batch stops on it whether or not
 	// the reviewer gave a reset (batch round 28, N703).
@@ -1520,6 +1522,9 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 			line += " — " + s.Reason
 		}
 		out.Field("review_batch.scope."+s.Slug, line)
+		for _, id := range s.RecoveryStashes {
+			out.Field("review_batch.recovery."+s.Slug, batchStashNote(b.Worktree, id))
+		}
 		for _, f := range s.Triage {
 			// The decision reason is a person's text: escaped as finding
 			// text is, so it cannot add lines or drive the terminal (batch
@@ -1584,7 +1589,6 @@ func batchVerdictsWithoutBlocker(b *reviewBatch) []string {
 	return out
 }
 
-// batchNextAction names the command that moves the batch on (R5).
 // Old batches can still contain approvals held under the previous
 // dependency policy. Only a named dependency with changes blocks a retry.
 func blockedApproval(b *reviewBatch, reason string) bool {
@@ -1594,7 +1598,9 @@ func blockedApproval(b *reviewBatch, reason string) bool {
 	}
 	names, _, _ = strings.Cut(names, ";")
 	for _, name := range strings.Split(names, ",") {
-		name = strings.TrimPrefix(strings.TrimSpace(name), "spec:")
+		// Earlier batches rendered each dependency as "slug (status)".
+		name, _, _ = strings.Cut(strings.TrimSpace(name), " (")
+		name = strings.TrimPrefix(name, "spec:")
 		if dep := b.scope(name); dep != nil && dep.State == batchChangesRequested {
 			return true
 		}
@@ -1615,6 +1621,7 @@ func groupSettled(b *reviewBatch, g *reviewBatchGroup) bool {
 	return true
 }
 
+// batchNextAction names the command that moves the batch on (R5).
 func batchNextAction(b *reviewBatch) string {
 	if b.State == batchPreparing {
 		return errPreparing(b).Error()
@@ -2801,12 +2808,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 					return false, err
 				}
 			}
-			// A usage limit stops the batch (R2); a group that did not start
-			// for another reason stays to do and the next groups go on: it
-			// no longer holds every later group back (batch round 16).
-			if s.State == batchInterrupted || s.State == batchNotStarted {
-				g.Done = false
-			}
+			// A usage limit stops admission even when a sibling completed.
 			stop = stop || memberStopsBatch(s)
 		}
 		g.Done = groupSettled(b, g)
@@ -3419,15 +3421,12 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)
 			return
 		}
-		stash := append([]string{"stash", "push", "--include-untracked", "-m", "pose: what a stopped close of spec:" + s.Slug + " left", "--"}, changed...)
-		if _, err := batchGit(wt, stash...); err != nil {
-			s.Reason = "approved; the close stopped before its commit and what it left could not be set aside: " + err.Error() + "; nothing was committed; inspect " + wt
+		id, err := stashCloseOutputs(wt, s, changed)
+		if err != nil {
+			s.Reason = "approved; close recovery stopped: " + err.Error() + "; inspect " + wt
 			return
 		}
-		// The stash is named by its commit, with how to read and restore
-		// it, in every outcome: it may hold an operator's edit (batch round
-		// 28, N704).
-		kept := batchStashNote(wt)
+		kept := batchStashNote(wt, id)
 		if err := requireCleanStep(wt, "the close of spec:"+s.Slug+" again"); err != nil {
 			s.Reason = "approved; " + err.Error() + "; " + kept
 			return
@@ -3438,7 +3437,12 @@ func closeApproved(wt string, s *reviewBatchScope) {
 			s.State, s.Reason = batchClosed, reindexAfterClose(wt, s.Slug)+"; "+kept
 			return
 		}
-		s.Reason = "approved; the close stopped again after " + kept + ": " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
+		s.Reason = "approved; the close stopped again: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; " + kept
+		if err := restoreCloseOutputs(wt, head, id); err != nil {
+			s.Reason += "; not automatically restored: " + err.Error()
+		} else {
+			s.Reason = "approved; the close stopped again: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; restored from stash " + id
+		}
 		return
 	}
 	s.Reason = "approved; the close stopped: " + lastLine(strings.TrimSpace(out+"\n"+errOut)) + "; `pose review batch run` tries it again"
@@ -3473,14 +3477,53 @@ func batchRunParallelism(root string, b *reviewBatch, started map[string]bool) (
 	return parallel, problem, nil
 }
 
+// The stash reflog is shared by all worktrees. Locate this push by a
+// unique token, even if another worktree pushes before we read the log.
+func stashCloseOutputs(wt string, s *reviewBatchScope, changed []string) (string, error) {
+	if len(changed) == 0 {
+		return "", errors.New("no close outputs to save")
+	}
+	token := "pose-close-" + newBatchID()
+	args := append([]string{"--literal-pathspecs", "stash", "push", "--include-untracked", "-m", token + " spec:" + s.Slug, "--"}, changed...)
+	if _, err := batchGit(wt, args...); err != nil {
+		return "", err
+	}
+	id, err := batchGit(wt, "reflog", "show", "--format=%H", "--grep-reflog="+token, "refs/stash")
+	if err != nil || !stashObjectID(id) {
+		return "", fmt.Errorf("cannot identify stash %s in the shared reflog", token)
+	}
+	s.RecoveryStashes = append(s.RecoveryStashes, id)
+	return id, nil
+}
+
+func stashObjectID(id string) bool {
+	_, err := hex.DecodeString(id)
+	return err == nil && (len(id) == 40 || len(id) == 64)
+}
+
+// A retry may have left its own edits or moved HEAD. Do not overlay them.
+// Keep the recovery object even on success so manual recovery stays possible.
+func restoreCloseOutputs(wt, head, id string) error {
+	if !stashObjectID(id) {
+		return errors.New("invalid recovery stash id")
+	}
+	if current, err := batchGit(wt, "rev-parse", "HEAD"); err != nil || current != head {
+		return errors.New("the close moved HEAD or HEAD is unreadable")
+	}
+	if err := requireCleanStep(wt, "restoring the stopped close"); err != nil {
+		return err
+	}
+	_, err := batchGit(wt, "stash", "apply", "--index", id)
+	return err
+}
+
 // batchStashNote names the stash a stopped close's leftovers were just put
 // in, by its commit, with how to read and restore it.
-func batchStashNote(wt string) string {
+func batchStashNote(wt, id string) string {
 	// The worktree path is one shell operand of each command (batch round
 	// 30, N906).
 	quoted := shellOperand(wt)
-	id, err := batchGit(wt, "rev-parse", "--verify", "-q", "stash@{0}")
-	if id = strings.TrimSpace(id); err != nil || id == "" {
+	if !stashObjectID(id) {
 		return "what the first attempt left is set aside in the worktree's stash (`git -C " + quoted + " stash list`)"
 	}
 	return "what the first attempt left is in stash " + id + " (read it with `git -C " + quoted + " stash show -p --include-untracked " + id + "`, restore it with `git -C " + quoted + " stash apply " + id + "`)"

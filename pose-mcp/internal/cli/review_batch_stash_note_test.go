@@ -16,7 +16,7 @@ func TestTheStashNoteNamesTheStash(t *testing.T) {
 	}
 	groupGit(t, root, "stash", "push", "-q", "--include-untracked", "-m", "pose: what a stopped close of spec:beta left")
 	id := strings.TrimSpace(groupGit(t, root, "rev-parse", "stash@{0}"))
-	note := batchStashNote(root)
+	note := batchStashNote(root, id)
 	if !strings.Contains(note, "in stash "+id) || !strings.Contains(note, "stash apply "+id) {
 		t.Fatalf("N704: %s", note)
 	}
