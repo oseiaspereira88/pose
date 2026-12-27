@@ -903,7 +903,7 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 	if publishedErr != nil {
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("pose: %w", publishedErr)
 	}
-	recorded := recordedTrailerPatches(published, specTrailers)
+	recorded := recordedTrailerPatches(boundTrailerRecords(files, root, published, specTrailers), specTrailers)
 	// The guard is read wherever a trailer set is published: a recorded
 	// digest is reused only where it is safe, and a fresh digest read where
 	// it is not is published without a rendering, so no later run reuses
@@ -911,6 +911,7 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 	var guardState string
 	safe := false
 	if len(recorded) > 0 || len(trailerOrder) > 0 {
+		op.verifySources = capturePatchWitness(root)
 		guardState, safe = patchReuseState(files, root)
 	}
 	// A published set keeps its digest and the rendering it was recorded
@@ -964,6 +965,11 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 			patchDigests[spec] = digest
 		}
 	}
+	for spec := range pendingShow3 {
+		if err := patchFailures[spec]; err != nil && pathFailures[spec] == nil {
+			return nil, nil, nil, nil, policy, nil, fmt.Errorf("spec %s: show/3 patch stream failed: %w", spec, err)
+		}
+	}
 	settled, mismatched := settleShow3Origins(files, root, trailerOrder, pendingShow3, patchDigests)
 	for spec, digest := range settled {
 		recordedDigests[spec], renderingOf[spec] = digest, patchRenderingVersion
@@ -997,6 +1003,9 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 				} else if !safe {
 					set.DiffRendering = ""
 				}
+				if safe && set.DiffRendering == patchRenderingVersion {
+					set.DiffOrigin = guardedPatchOrigin
+				}
 				changeSetsMap[set.ID] = set
 			} else {
 				gaps[spec.Slug] = "its trailer change set could not be read: " + err.Error()
@@ -1018,6 +1027,11 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 	}
 	// Only root-bound sources can authorize a hit. Recheck their
 	// fingerprint before publishing, including directory changes.
+	if op.verifySources != nil {
+		if e := op.verifySources(); e != nil {
+			return nil, nil, nil, nil, policy, nil, e
+		}
+	}
 	if safe {
 		if after, afterSafe := patchReuseState(files, root); !afterSafe || after != guardState {
 			return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
@@ -1197,6 +1211,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 		recordedRendering := ""
 		// The guard is read once, and again before the report: a reuse its
 		// state no longer backs is not reported (batch round 24, N1).
+		verifySources := capturePatchWitness(root)
 		guardState, guardSafe := patchReuseState(nil, root)
 		// The publication is read once: the digest, its rendering and the
 		// identity adopted below come from the same capture, so a
@@ -1210,6 +1225,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 		}
 		if len(specTrailers[spec]) > 0 {
 			own := map[string][]string{spec: specTrailers[spec]}
+			publishedSets = boundTrailerRecords(nil, root, publishedSets, own)
 			recorded := recordedTrailerPatches(publishedSets, own)
 			reuse := len(recorded) > 0 && guardSafe
 			digests, renderingOf, pending := recordedPatchDecisions(nil, root, trailerOrder, recorded, map[string]bool{spec: true}, reuse, patchDigestReuseDisabled.Load())
@@ -1283,6 +1299,10 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 					sets = append(sets, set)
 				}
 			}
+		}
+		if e := verifySources(); e != nil {
+			render(stdout, stderr).Failure(e.Error())
+			return 1
 		}
 		if after, afterSafe := patchReuseState(nil, root); guardSafe && (!afterSafe || after != guardState) {
 			render(stdout, stderr).Failure("pose artifact-check: Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
@@ -1998,6 +2018,7 @@ func repositoryIsShallow(gitOutput func(int, ...string) ([]byte, error), root st
 
 // recordedPatch is a published trailer set's digest and its rendering.
 type recordedPatch struct {
+	unproven  bool
 	digest    []byte
 	rendering string
 }
@@ -2035,7 +2056,7 @@ func recordedTrailerPatches(recorded []posemodel.ChangeSet, specTrailers map[str
 		if prior, taken := out[set.Spec]; taken && !(prior.rendering != patchRenderingLegacy && set.DiffRendering == patchRenderingLegacy) {
 			continue
 		}
-		out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering}
+		out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering, unproven: set.DiffRendering == patchRenderingVersion && set.DiffOrigin != guardedPatchOrigin}
 	}
 	return out
 }
@@ -2449,7 +2470,7 @@ func adoptPublishedIdentity(set *posemodel.ChangeSet, published []posemodel.Chan
 	var chosen *posemodel.ChangeSet
 	for i := range published {
 		p := &published[i]
-		if p.Spec != spec || p.Selector != set.Selector || !knownPatchRendering(p.DiffRendering) || !slices.Equal(p.Commits, set.Commits) {
+		if p.Spec != spec || p.Selector != set.Selector || p.ResolvedBase != set.ResolvedBase || p.ResolvedHead != set.ResolvedHead || !knownPatchRendering(p.DiffRendering) || !slices.Equal(p.Commits, set.Commits) {
 			continue
 		}
 		if raw, ok := recordedDiffDigest(*p); !ok || !changeSetIdentityHolds(*p, raw) {
@@ -2523,7 +2544,7 @@ func (op *patchRead) recordedPatchDecisions(files posemodel.Files, root string, 
 	}
 	for spec, r := range recorded {
 		switch {
-		case safe && !bypass:
+		case safe && !bypass && !r.unproven:
 			digests[spec], renderingOf[spec] = r.digest, r.rendering
 		case legacy[spec]:
 			fresh, err := freshLegacy[spec], failedLegacy[spec]
@@ -2718,7 +2739,8 @@ func trailerPatchDigestWith(files posemodel.Files, root string, order []posemode
 // A single graph read owns its warnings. Concurrent commands, including
 // those reading the same worktree, never share or drain another read's list.
 type patchRead struct {
-	drift []string
+	verifySources func() error
+	drift         []string
 }
 
 func (op *patchRead) warnings() []string {

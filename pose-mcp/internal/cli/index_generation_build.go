@@ -79,7 +79,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 
 		// Publish only after the captured read view has passed its final audit.
 		// Keep using the guarded source Files; captured Files are read-only.
-		receipt, publishErr := guarded.PublishIndexGeneration(built.Encoded, built.Inputs)
+		receipt, publishErr := guarded.PublishIndexGenerationChecked(built.Encoded, built.Inputs, op.verifySources)
 		if publishErr != nil {
 			switch {
 			case receipt.Committed:
@@ -135,6 +135,7 @@ func captureIndexMaterialPreflight(store posepkg.Store) (indexMaterialPreflight,
 func (op *patchRead) captureIndexGeneration(store posepkg.Store) (indexGenerationBuild, error) {
 	var built indexGenerationBuild
 	err := store.WithGovernanceReadViewForIndexBuild("index.generate", func(captured posepkg.Store) (bool, error) {
+		op.verifySources = nil
 		attempt, err := op.buildIndexGenerationIn(captured)
 		if err != nil {
 			return false, err

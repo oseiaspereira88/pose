@@ -125,7 +125,7 @@ func TestABatchStoppedAtItsLimitKeepsTheWholePatchesBeforeTheCut(t *testing.T) {
 func TestRecordedTrailerPatchDigestsReuseOnlyTheSameList(t *testing.T) {
 	digest := "sha256:" + hex.EncodeToString(bytes.Repeat([]byte{7}, 32))
 	recorded := []posemodel.ChangeSet{
-		{Spec: "alpha", Selector: "trailers:alpha", Commits: []string{"a1", "a2"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
+		{Spec: "alpha", Selector: "trailers:alpha", Commits: []string{"a1", "a2"}, DiffDigest: digest, DiffRendering: patchRenderingVersion, DiffOrigin: guardedPatchOrigin},
 		{Spec: "beta", Selector: "trailers:beta", Commits: []string{"b1"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
 		{Spec: "gamma", Selector: "range:x..y", Commits: []string{"g1"}, DiffDigest: digest, DiffRendering: patchRenderingVersion},
 		// Batch review round 3, ISB-2: a digest that does not say how it was

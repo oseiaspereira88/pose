@@ -164,3 +164,36 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	}
 	assertWarnings("patch-rendering-unverified")
 }
+
+// A failed show/3 stream, unlike a legacy warning, must abort after the
+// actual patch read and leave the previously committed generation intact.
+func TestFailedShow3StreamPreservesGeneration(t *testing.T) {
+	root, _ := installFreshInstance(t)
+	localPatchAttributes(t, root)
+	withCommitIdentity(t, root)
+	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
+		t.Fatal(out)
+	}
+	if err := os.WriteFile(filepath.Join(root, "stream.txt"), []byte("unique stream body\n"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	groupGit(t, root, "add", "-A")
+	groupGit(t, root, "commit", "-qm", "stream", "-m", "POSE-Spec: alpha")
+	if code, out := runPose(t, root, "index"); code != 0 {
+		t.Fatal(out)
+	}
+	store := posemodel.Store{Root: root}
+	before := store.ReadIndexGeneration()
+	if before.Status != posemodel.IndexGenerationCurrent {
+		t.Fatal(before.Status)
+	}
+	id := artifactGit(t, root, "rev-parse", "HEAD:stream.txt")
+	if err := os.Remove(filepath.Join(root, ".git", "objects", id[:2], id[2:])); err != nil {
+		t.Fatal(err)
+	}
+	code, out := runPose(t, root, "index", "--no-reuse")
+	after := store.ReadIndexGeneration()
+	if code == 0 || !strings.Contains(out, "show/3 patch stream") || !strings.Contains(out, "alpha") || after.Status != posemodel.IndexGenerationCurrent || after.Descriptor.GenerationID != before.Descriptor.GenerationID {
+		t.Fatalf("code=%d %.1200s", code, out)
+	}
+}
