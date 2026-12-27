@@ -64,7 +64,7 @@ O que não está nos requisitos abaixo.
 
 - [ ] R1. Aplicar CPU e memória por comando conforme a faixa.
 - [ ] R2. Configurar e conferir afinidade e limites de E/S.
-- [ ] R3. Registrar o isolamento por processo em ADR.
+- [x] R3. Registrar o isolamento por processo em ADR.
 - [ ] R4. Medir uso e excesso num cgroup delegado.
 
 - [ ] Revisão independente e fechamento em etapa posterior.
@@ -81,3 +81,4 @@ Testar parâmetros, propagação para serve, estado efetivo e falha sem delegaç
 
 - 2026-12-27. R1. TestRuntimeLimitsParseAndPropagate, TestRuntimeLimitsFailClosedOutsideCgroup e TestRuntimeControlValues passaram. O Cloud monta cgroup2 somente para leitura. A execução de clone3 num grupo delegado ainda requer Linux com delegação.
 - 2026-12-27. R2. TestRuntimeAffinityAndIOFlags e TestRuntimeAffinityAndIOReadback passaram, inclusive máscara parcial, dispositivo incorreto e chave duplicada.
+- 2026-12-27. R3. ADR Hosted command resource limits proposto. Um filho por comando limitado preserva o processo servidor e o isolamento entre faixas.
