@@ -1856,10 +1856,17 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return report, nil
 	case "pose_get_followups":
 		var a struct {
-			All bool `json:"all"`
+			All    bool    `json:"all"`
+			Triage *string `json:"triage,omitempty"`
 		}
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_followups: invalid arguments")
+		}
+		if a.Triage != nil {
+			if a.All {
+				return nil, fmt.Errorf("pose_get_followups: triage and all are mutually exclusive")
+			}
+			return store.PreviewResidualTriage(*a.Triage)
 		}
 		return store.Followups(ctx, a.All)
 	case "pose_check":
@@ -3340,6 +3347,7 @@ func baseToolDefinitions() []map[string]any {
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
+					"triage": map[string]any{"type": "string", "description": "Read-only comparison against a JSON snapshot filename in project results. Omit all."},
 					"all": map[string]any{
 						"type":        "boolean",
 						"description": "true = every follow-up (any disposition); default false = open backlog only",

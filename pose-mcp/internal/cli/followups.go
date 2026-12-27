@@ -73,6 +73,20 @@ func parseFollowupMeta(text string) (stripped, owner, crit, review, by, metaErr 
 
 func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 	locale := cliLocaleValue()
+	for _, arg := range args {
+		if arg != "--triage" {
+			continue
+		}
+		if len(args) != 3 || args[0] != "--triage" || args[2] != "--json" {
+			return usageError(stderr, "Usage: pose followups --triage <result.json> --json")
+		}
+		preview, err := cliGovernedStore(root).PreviewResidualTriage(args[1])
+		if err != nil {
+			render(stdout, stderr).Failure("pose followups --triage: " + err.Error())
+			return 1
+		}
+		return writeJSON(stdout, preview)
+	}
 	all, jsonOut, scopeSet, threshold := false, false, false, 60
 	overdueOnly, failOverdue, ownerFilter := false, false, ""
 	candidatesOnly := false

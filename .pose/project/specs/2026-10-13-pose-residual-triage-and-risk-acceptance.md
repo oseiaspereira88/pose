@@ -1,6 +1,6 @@
 ---
 slug: pose-residual-triage-and-risk-acceptance
-status: draft
+status: in-progress
 created_at: 2026-10-13
 completed_at:
 depends_on: pose-action-answers-reverify-on-read, pose-review-disclosure-requires-proof, pose-writer-coordination-and-atomic-publication, pose-residual-nature-commitment-and-effect, pose-open-backlog-reconciliation
@@ -42,29 +42,38 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-12-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
+- modified: pose-mcp/internal/pose/obligation_projection.go
 
-- created: .pose/specs/2026-10-13-pose-residual-triage-and-risk-acceptance.md
-- created: .pose/starts/pose-residual-triage-and-risk-acceptance.json
-- created: .pose/changelogs/unreleased/pose-residual-triage-and-risk-acceptance.md
-- modified: pose-mcp/internal/pose/followup_candidates.go
-- modified: pose-mcp/internal/pose/followups_parse.go
-- modified: pose-mcp/internal/pose/obligation_sources.go
 - created: pose-mcp/internal/pose/residual_triage.go
 - created: pose-mcp/internal/pose/residual_triage_test.go
 - created: pose-mcp/internal/cli/residual_triage_test.go
 - created: pose-mcp/internal/mcpserver/residual_triage_test.go
 
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
 - modified: POSE.md
+
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: pose-mcp/internal/cli/followups.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- created: .pose/execution/starts/pose-residual-triage-and-risk-acceptance.json
+- created: .pose/project/adr/2026-12-27-residual-triage-preview.md
 
 ### Delivery targets
 
-- capability:residual-triage-and-risk-acceptance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/pose/followup_candidates.go
+- capability:residual-triage-and-risk-acceptance module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/followups.go
 
 ### Approach and execution gates
 
 Executar após B01/B14/B24, reutilizando a fundação done de reconciliação, os writers existentes e o ADR de obligations. Inventariar os handlers reais e acrescentar seus paths antes do start. O corpus 108 é histórico, não contagem atual ou meta de redução; reproduzir sua proveniência e registrar separadamente o inventário corrente. Decidir sintaxe/versionamento dos registros de risco e receipts apenas após confrontar contratos atuais; registrar extensão estrutural necessária antes do código, sem outro ledger de satisfação. Não adicionar dependência B26/B37 por proximidade temática.
+
+## 4. Tasks
+
+- R1–R2 — reconciliar corpus, preservar perdas e projetar prévia sem escrita em followups e pose_get_followups.
+- R3–R7 — antes da escrita, revisar o contrato de autoridade de action_preflight.go e publicação em writer_publication.go. Fixar inventário do writer e receipts quando o contrato estiver definido.
+- R8 — qualificar CLI e MCP por incremento.
 
 ## 5. Decisions
 
@@ -94,12 +103,22 @@ Usar fixtures sintéticas e snapshot fixo. Os casos abaixo são planejamento de 
 
 Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores alterados, incluindo controles positivos; artifact-check, surface-check, lint/check e segurança pertinentes. Registrar evidência atual na matriz e no trace. Usar race detector se houver writers concorrentes ou estruturas compartilhadas. Lint da escrita não qualifica o target funcional.
 
+### Execution log
+
+Incremento local R1–R2. O comando `pose followups --triage 2026-10-12-pose-front-05-residual-work.json --json` e o parâmetro triage de pose_get_followups compartilham a projeção. O [ADR](../adr/2026-12-27-residual-triage-preview.md) delimita o contrato de leitura.
+
+- Corpus F05 em 61c2909949fe50d2d3ca47c3c380aae688cba078, digest sha256:4abe250dbac8261d51d6eb006b6e89cab8c499dffb6485616ecd82be7cc69928. Extração isolada de .pose/specs com git archive. A leitura de followups --all encontrou 309 itens e 108 abertos. As 108 linhas do corpus coincidem uma a uma em spec, status, texto, disposition, destino e metadata.
+- Inventário local em 3b64b89ab3c17c80f9cbe3ba4c1e6917f4b3dcaa com o incremento em teste, digest sha256:d9f027cfca3e2a043659341dcc027d41febd74594007ade28eafdc5884810bcd. Foram observados 1259 itens, 853 abertos e 107 candidatos por spec e texto idênticos. O registro 107 teve texto e disposição substituídos no commit aebe238d6. A consulta não infere equivalência.
+- Nas duas leituras, bullets sem descrição em pose-instance-engine-version-tracking e pose-knowledge-durable-reference-type impedem declarar cobertura completa. Os volumes não representam produtividade.
+- go test nos pacotes internal/pose, internal/cli e internal/mcpserver com filtros de triagem, identidade, roteamento, dimensões e cobertura. 18 testes passaram. go vet dos três pacotes e go build ./cmd/pose passaram.
+
 ### Requirement trace
+
+- R1 [satisfied] test:TestResidualTriagePreview test:TestResidualTriageDuplicateOrigins
+- R2 [satisfied] test:TestResidualTriageCLI test:TestResidualTriageMCP test:TestResidualTriagePreview
 
 | Requisito | Casos planejados |
 |---|---|
-| R1 | V1 |
-| R2 | V2, V8 |
 | R3 | V2, V3, V7 |
 | R4 | V3, V4 |
 | R5 | V5, V7 |
@@ -111,11 +130,11 @@ Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores al
 
 ### Delivered scope
 
-Spec draft escrita no lote 12. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-13-pose-batch-12-authoring.md).
+R1 e R2 na prévia de leitura, com controle inicial de paridade de R8. A prévia exibe o estado observado e mantém a disposição quando não há decisão verificada. Não há autorização de escrita na resposta.
 
 ### Residual risks
 
-Formato de risco/receipt e limites transacionais exigem reconciliação antes de start. Recontagem não prova redução de trabalho. Esta spec planeja mecanismo futuro; o lote 12 não tria os 108 nem aceita risco.
+R3–R8 pendentes para aplicação, replay, risco, autoridade e paridade de escrita. O digest da projeção não é uma precondição de publicação. Nenhum aceite, alteração de policy, criação de ActionRequest, revisão ou fechamento neste incremento.
 
 ### Follow-ups
 

@@ -509,6 +509,25 @@ tracked key and the presence of a test declaration. Human judgment is still
 needed to assess relevance and results. Queries never change dispositions.
 
 
+**Preview residual triage**
+
+Run `pose followups --triage <result.json> --json` or pass the same
+filename as `triage` to `pose_get_followups`. Supply one JSON filename
+from the selected instance's results directory, up to 8 MiB. Omit other
+filters. Use snapshot schema 1 with a full `baseline_commit`, an
+`inventory.open` count and a `triage` array. Give each row a unique positive
+`snapshot_number`, a `spec`, matching `source_ref` such as `spec:work`,
+the original `text` and `raw_disposition`. Include the original ownership
+fields and qualified `tracked_id` when known.
+
+Compare `historical` with `current` by occurrence ID. Inspect
+`current_coverage` and the original sources for losses. The current list
+includes all recorded spec dispositions. Its open count excludes synthetic
+reminders. A text candidate needs manual confirmation. An unobserved item
+can have been reworded. Verify the declared baseline independently.
+This preview preserves dispositions, evaluates no authorization and
+cannot accept risk. See the [preview decision](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+
 **Residual work dimensions**
 
 Keep triage dates separate from delivery scope. Declare the basis of a

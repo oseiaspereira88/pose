@@ -773,6 +773,15 @@ func (s Store) startObligationItems(project string, specs []Spec, coverage *Cove
 	return out, nil
 }
 
+// Follow-up effects are advisory and local to execution. The preview and
+// obligation producer use the same decision for the same parsed item.
+func (f SpecFollowup) residualEffects() []ObligationEffect {
+	if !f.Unresolved() && (f.Route == nil || (!f.Route.Candidate && f.Dimensions.Requirement == "")) {
+		return nil
+	}
+	return []ObligationEffect{{Phase: PhaseExecution, Mode: EffectAdvisory}}
+}
+
 // followupObligations projects open follow-ups as residual debt: advisory,
 // never a delivery gate by default. Done specs keep their debt visible.
 func (s Store) followupObligations(project string, specs []Spec, scope string, coverage *Coverage) ([]Obligation, error) {
@@ -801,7 +810,8 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 	}
 	var out []Obligation
 	for _, item := range read.Items {
-		if !item.Unresolved() && (item.Route == nil || (!item.Route.Candidate && item.Dimensions.Requirement == "")) {
+		effects := item.residualEffects()
+		if len(effects) == 0 {
 			continue
 		}
 		if scope != "" && !inScope[item.Spec] {
@@ -832,7 +842,7 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 				o.Condition = "verify the outstanding portion of " + item.Dimensions.Requirement + " at " + item.Target
 			}
 		}
-		o.Effects = []ObligationEffect{{Phase: PhaseExecution, Mode: EffectAdvisory}}
+		o.Effects = effects
 		o.Waiting = WaitingNone
 		o.Observation.Residual = &item.ResidualIdentity
 		o.Observation.Dimensions = &item.Dimensions
