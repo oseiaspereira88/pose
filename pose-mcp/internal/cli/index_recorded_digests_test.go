@@ -236,15 +236,15 @@ func TestARefusedGuardNeverReidentifiesAShow2Set(t *testing.T) {
 		"beta":  {digest: current, rendering: patchRenderingVersion},
 	}
 	wanted := map[string]bool{"alpha": true, "beta": true}
-	takePatchRenderingDrift()
-	digests, rendering, pending := recordedPatchDecisions(nil, root, nil, recorded, wanted, false, false)
+	var op patchRead
+	digests, rendering, pending := op.recordedPatchDecisions(nil, root, nil, recorded, wanted, false, false)
 	if string(digests["alpha"]) != string(legacy) || rendering["alpha"] != patchRenderingLegacy {
 		t.Fatalf("a show/2 set lost its identity when the guard refused reuse: %v %v", digests, rendering)
 	}
 	if digests["beta"] != nil || pending["beta"] == nil {
 		t.Fatal("a show/3 set the guard refused was reused instead of read fresh and settled")
 	}
-	if len(takePatchRenderingDrift()) == 0 {
+	if len(op.warnings()) == 0 {
 		t.Fatal("the show/2 set was kept without being rendered again")
 	}
 	digests, _, _ = recordedPatchDecisions(nil, root, nil, recorded, wanted, true, false)

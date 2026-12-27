@@ -1,6 +1,6 @@
 ---
 slug: pose-index-legacy-patch-reads-are-bounded
-status: draft        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: in-progress
 created_at: 2026-12-11
 completed_at:        # stamped on the transition to status: done
 supersedes:          # slug of the superseded spec (when applicable)
@@ -46,7 +46,20 @@ Mudar a identidade publicada de um change set.
 
 ### Artifacts
 
-A definir ao iniciar a spec.
+- created: .pose/execution/starts/pose-index-legacy-patch-reads-are-bounded.json
+- created: pose-mcp/internal/cli/index_legacy_patch_test.go
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/index.go
+- modified: pose-mcp/internal/cli/index_batched_reads.go
+- modified: pose-mcp/internal/cli/index_generation_build.go
+- modified: pose-mcp/internal/cli/index_recorded_digests_test.go
+- modified: pose-mcp/internal/cli/index_show2_seeded_round28_test.go
+- modified: pose-mcp/internal/cli/patch_origin_round33_test.go
 
 ## 6. Validation
 
@@ -55,6 +68,17 @@ Cada requisito tem um teste que reprova antes da correção.
 
 ## 7. Final Report
 
+### Requirement trace
+- R1 [satisfied] test:TestPatch10LegacyFanout
+- R2 [satisfied] test:TestISB10Memory
+- R3 [satisfied] test:TestISB10DriftScope
+- R4 [satisfied] test:TestTheNoReuseCommandsKeepASeededShow2Set test:TestRecordedTrailerPatchDigestsReuseOnlyTheSameList
+
 ### Execution log
+
+- 2026-12-27: R1. O trace do Git mostrou duas e três leituras dos commits compartilhados. A passagem conjunta faz uma leitura de cada e mantém o digest individual. Para trailers repetidos, um arquivo temporário privado guarda somente o patch corrente durante a repetição, com o limite da leitura individual.
+- 2026-12-27: R2. Com 256 bytes restantes no lote, os filhos retinham 160 + 160 bytes. A admissão desconta os filhos já retidos do teto de 64 MiB. O teste mede os bytes dos patches retidos, sem estimar a memória total do processo.
+- 2026-12-27: R3. Duas operações acumulavam os avisos na primeira consulta e a segunda não recebia nenhum. Cada leitura do grafo agora coleta os próprios avisos.
+- 2026-12-27: R4. A geração show/2 e o teste das flags já existiam. O teste agora distingue divergência e falha de leitura em index e check --no-reuse e confere a identidade publicada. Testes locais, sem revisão ou fechamento. Próximo requisito R5.
 
 - 2026-12-11: aberta como rascunho a partir do rejulgamento por mérito dos follow-ups da rodada 26.

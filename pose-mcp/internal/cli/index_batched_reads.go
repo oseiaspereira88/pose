@@ -108,12 +108,11 @@ func readBatchedPatches(stream batchedGitStream, chunk []string, patches map[str
 	for _, patch := range patches {
 		held += int64(len(patch))
 	}
-	limit := batchedReadWasteAllowance - *wasted - held
+	// All successful children remain in patches until hashing starts.
+	// They share one chunk ceiling, independently of speculative waste.
+	limit := min(batchedReadWasteAllowance-*wasted, int64(batchedReadMaxBytes)) - held
 	if limit <= 0 {
 		return
-	}
-	if limit > batchedReadMaxBytes {
-		limit = batchedReadMaxBytes
 	}
 	args := append(patchShowArgs("--format=%x00POSE-COMMIT %H%x00"), chunk...)
 	var buf bytes.Buffer
@@ -222,7 +221,8 @@ func splitBatchedPatches(raw []byte, chunk []string) (map[string][]byte, error) 
 		if !bytes.HasPrefix(body, []byte("\n\n")) {
 			return nil, fmt.Errorf("batched show: commit %s lacks the separator", sha)
 		}
-		out[sha] = append([]byte(nil), body[2:]...)
+		out[sha] = make([]byte, len(body)-2)
+		copy(out[sha], body[2:])
 	}
 	return out, nil
 }

@@ -112,7 +112,7 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 		if id != stable || digest != seededDigest {
 			t.Fatalf("N1206: pose %v re-identified the seeded show/2 set: %s %s (%d %.1500s)", cmd, id, digest, code, out)
 		}
-		if !strings.Contains(out, "show/2") {
+		if !strings.Contains(out, "show/2") || (!strings.Contains(out, "renders differently") && !strings.Contains(out, "renderiza diferente")) {
 			t.Fatalf("N1206: pose %v did not report the show/2 drift: %d %.1500s", cmd, code, out)
 		}
 	}
@@ -128,6 +128,9 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	}
 	for _, cmd := range [][]string{{"index", "--no-reuse"}, {"check", "--no-reuse"}} {
 		code, out := runPose(t, root, cmd...)
+		if !strings.Contains(out, "show/2") || (!strings.Contains(out, "unverified") && !strings.Contains(out, "sem verificação")) {
+			t.Fatalf("Patch10LegacyCoverage: pose %v did not distinguish a failed stream: %d %.1800s", cmd, code, out)
+		}
 		if id, digest := alpha(); id != stable || digest != seededDigest {
 			t.Fatalf("N1206: pose %v re-identified the seeded show/2 set after a failed stream: %s %s (%d %.1500s)", cmd, id, digest, code, out)
 		}

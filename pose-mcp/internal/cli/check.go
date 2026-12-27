@@ -305,8 +305,6 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		// fields.
 		out.Hint(fmt.Sprintf("workers %d (%s)", checker.workers, checker.workerSource))
 	}
-	// Drift is collected by this run's reads only.
-	takePatchRenderingDrift()
 	phase("checkRequiredStructure", checker.checkRequiredStructure)
 	phase("checkSchemaVersion", checker.checkSchemaVersion)
 	phase("checkReferences", checker.checkReferences)
@@ -317,13 +315,6 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	phase("checkReviewCloseout", checker.checkReviewCloseout)
 	phase("checkArtifactContracts", checker.checkArtifactContracts)
 	phase("checkDeliveryContracts", checker.checkDeliveryContracts)
-	// A show/2 change set that no longer renders its recorded digest keeps
-	// its identity; the drift is the known limit of that rendering (ADR
-	// patch-rendering-full-index).
-	for _, entry := range takePatchRenderingDrift() {
-		en, pt := patchRenderingDriftMessage(entry)
-		checker.issue(cliout.StateWarning, checker.message("delivery contracts: "+en, "contratos de entrega: "+pt))
-	}
 	phase("checkChangelogs", checker.checkChangelogs)
 	// Every check runs inside a timed phase (batch review, untimed-phases).
 	phase("checkReleasePolicy", func() { appendReleasePolicyChecks(checker) })
@@ -418,7 +409,16 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 	// about five seconds each, 600 of the 635 seconds `check --strict` took. The
 	// reuse is only safe because focusSurfaceGraph no longer filters through the
 	// caller's backing array.
-	graph, graphErr := buildCurrentDeliveryGraphIn(checker.fsys(), checker.root)
+	var op patchRead
+	graph, graphErr := op.buildCurrentDeliveryGraphIn(checker.fsys(), checker.root)
+	// A show/2 change set that no longer renders its recorded digest keeps
+	// its identity; the drift is the known limit of that rendering (ADR
+	// patch-rendering-full-index).
+	for _, entry := range op.warnings() {
+		en, pt := patchRenderingDriftMessage(entry)
+		checker.issue(cliout.StateWarning, checker.message("delivery contracts: "+en, "contratos de entrega: "+pt))
+	}
+
 	if graphErr != nil {
 		checker.failOrWarn("delivery contract: " + graphErr.Error())
 		return

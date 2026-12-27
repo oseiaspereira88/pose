@@ -60,9 +60,9 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	// A show/2 change set that renders differently now keeps its recorded
 	// digest and identity: said once the run ends (ADR
 	// patch-rendering-full-index).
-	takePatchRenderingDrift()
+	var op patchRead
 	defer func() {
-		reportPatchRenderingDrift(takePatchRenderingDrift(), out.Hint, func(code, message string) {
+		reportPatchRenderingDrift(op.warnings(), out.Hint, func(code, message string) {
 			if out.Recording() {
 				out.Finding(cliout.Finding{State: cliout.StateWarning, Code: code, Message: message})
 			}
@@ -79,7 +79,7 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	if verify {
 		return verifyIndexGeneration(files, root, gate, out, fail)
 	}
-	return generateIndexGeneration(files, root, gate, out, fail)
+	return op.generateIndexGeneration(files, root, gate, out, fail)
 }
 
 // cmdIndex reads and writes the filesystem directly; cmdIndexIn takes the

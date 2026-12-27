@@ -46,8 +46,8 @@ func TestAChangedCompressionKeepsAPrePinOrigin(t *testing.T) {
 		t.Skip("fixture: a rendering still derives the origin")
 	}
 	recorded := map[string]recordedPatch{"s": {digest: origin[:], rendering: patchRenderingVersion}}
-	takePatchRenderingDrift()
-	_, _, pending := recordedPatchDecisions(nil, root, order, recorded, map[string]bool{"s": true}, true, true)
+	var op patchRead
+	_, _, pending := op.recordedPatchDecisions(nil, root, order, recorded, map[string]bool{"s": true}, true, true)
 	kept, mismatched := settleShow3Origins(nil, root, order, pending, map[string][]byte{"s": pinned[:]})
 	// Batch round 34, Proof18 and Label18: the change set is neither
 	// re-identified nor kept unverified; the mismatch names the renderings
@@ -55,7 +55,7 @@ func TestAChangedCompressionKeepsAPrePinOrigin(t *testing.T) {
 	if kept["s"] != nil || !strings.Contains(mismatched["s"], "under the pinned compression and under the repository's own") {
 		t.Fatalf("Proof18: an origin no rendering derives was not a mismatch: %x %q", kept["s"], mismatched["s"])
 	}
-	if drift := takePatchRenderingDrift(); len(drift) != 0 {
+	if drift := op.warnings(); len(drift) != 0 {
 		t.Fatalf("Label18: a show/3 mismatch was queued as show/2 drift: %v", drift)
 	}
 }

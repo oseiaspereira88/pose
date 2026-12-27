@@ -845,6 +845,11 @@ func observedSortKey(path posemodel.ObservedPath) string {
 // collectArtifactGraphInputsWithGapsIn also returns, by spec, why a part of
 // its history could not be read; the empty key is every spec.
 func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([]posemodel.Spec, []posemodel.ArtifactClaim, []posemodel.ChangeSet, []string, posemodel.ArtifactPolicy, map[string]string, error) {
+	var op patchRead
+	return op.collectArtifactGraphInputsWithGapsIn(files, root)
+}
+
+func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([]posemodel.Spec, []posemodel.ArtifactClaim, []posemodel.ChangeSet, []string, posemodel.ArtifactPolicy, map[string]string, error) {
 	// No object is read where this Git would fetch it into a partial clone
 	// (batch review round 5, partial-origin-guard-coverage).
 	if err := posemodel.RequireNoLazyFetch(root); err != nil {
@@ -931,7 +936,7 @@ func collectArtifactGraphInputsWithGapsIn(files posemodel.Files, root string) ([
 	// with; a show/2 set is never re-identified under show/3 (ADR
 	// patch-rendering-full-index). Where a fresh read could differ — a
 	// promisor, attributes outside the commit — nothing is reused.
-	recordedDigests, renderingOf, pendingShow3 := recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
+	recordedDigests, renderingOf, pendingShow3 := op.recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
 	// The path lists come first, as the sequential resolver reads them: a
 	// spec whose list cannot be read fails before any of its patches is
 	// streamed, so its patches never spend the allowance a later spec needs
@@ -1123,7 +1128,12 @@ func loadRecordedChangeSets(root string) []posemodel.ChangeSet {
 }
 
 func buildCurrentDeliveryGraphIn(files posemodel.Files, root string) (posemodel.DeliveryIntegrityGraph, error) {
-	specs, claims, sets, tracked, policy, gaps, err := collectArtifactGraphInputsWithGapsIn(files, root)
+	var op patchRead
+	return op.buildCurrentDeliveryGraphIn(files, root)
+}
+
+func (op *patchRead) buildCurrentDeliveryGraphIn(files posemodel.Files, root string) (posemodel.DeliveryIntegrityGraph, error) {
+	specs, claims, sets, tracked, policy, gaps, err := op.collectArtifactGraphInputsWithGapsIn(files, root)
 	if err != nil {
 		return posemodel.DeliveryIntegrityGraph{}, err
 	}
@@ -2499,17 +2509,37 @@ func recordedDiffDigest(set posemodel.ChangeSet) ([]byte, bool) {
 // path checks, and settleShow3Origins decides with that fresh digest (batch
 // round 33, Repeat17).
 func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string][]byte) {
+	var op patchRead
+	return op.recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
+}
+
+func (op *patchRead) recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string][]byte) {
 	digests, renderingOf, pending := map[string][]byte{}, map[string]string{}, map[string][]byte{}
+	legacy := map[string]bool{}
+	if !safe || bypass {
+		for spec, r := range recorded {
+			if r.rendering == patchRenderingLegacy && wanted[spec] {
+				legacy[spec] = true
+			}
+		}
+	}
+	var freshLegacy map[string][]byte
+	var failedLegacy map[string]error
+	if len(legacy) > 0 {
+		freshLegacy, failedLegacy = trailerPatchDigestsSharedWith(files, root, trailerOrder, legacy, func(rest ...string) []string {
+			return patchShowArgsFor(patchRenderingLegacy, rest...)
+		})
+	}
 	for spec, r := range recorded {
 		switch {
 		case safe && !bypass:
 			digests[spec], renderingOf[spec] = r.digest, r.rendering
-		case r.rendering == patchRenderingLegacy && wanted[spec]:
-			fresh, err := legacyTrailerPatchDigest(files, root, trailerOrder, spec)
+		case legacy[spec]:
+			fresh, err := freshLegacy[spec], failedLegacy[spec]
 			if err != nil {
-				notePatchRenderingDrift(spec + "\x00" + err.Error())
+				op.drift = append(op.drift, spec+"\x00"+err.Error())
 			} else if !bytes.Equal(fresh, r.digest) {
-				notePatchRenderingDrift(spec)
+				op.drift = append(op.drift, spec)
 			}
 			digests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
 		case r.rendering == patchRenderingVersion && wanted[spec]:
@@ -2568,55 +2598,45 @@ func settleShow3Origins(files posemodel.Files, root string, order []posemodel.Sp
 // pass streams.
 var sharedRenderingStreamed func(sha string)
 
-// trailerPatchDigestsSharedWith renders the trailer commits of every wanted
-// spec with args in one pass: each commit is streamed once for all the
-// specs that list it, and once per repetition of a spec's trailer in it.
+// Render each commit once. A repeated trailer needs another whole copy
+// of the patch in the digest (ABAB, never AABB), even for multi-write patches.
 func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, wanted map[string]bool, args func(rest ...string) []string) (map[string][]byte, map[string]error) {
 	stream := changeSetGitStream(files, root)
 	hashes, failed := map[string]hash.Hash{}, map[string]error{}
 	for _, entry := range order {
-		// A spec whose trailer the commit repeats takes the whole patch once
-		// per repetition, as trailerPatchDigestWith streams it: one shared
-		// stream would interleave its chunks, AABB for ABAB (batch round 35,
-		// Order19). It is streamed on its own; the rest share one stream.
-		repeats := map[string]int{}
-		for _, spec := range entry.Specs {
-			repeats[spec]++
-		}
+		counts := map[string]int{}
 		var writers []io.Writer
-		var specs, alone []string
+		var repeated bool
 		for _, spec := range entry.Specs {
-			if !wanted[spec] || failed[spec] != nil || repeats[spec] <= 0 {
+			if !wanted[spec] || failed[spec] != nil {
+				continue
+			}
+			counts[spec]++
+			if counts[spec] > 1 {
+				repeated = true
 				continue
 			}
 			if hashes[spec] == nil {
 				hashes[spec] = sha256.New()
 			}
-			if repeats[spec] > 1 {
-				alone = append(alone, spec)
-			} else {
-				writers, specs = append(writers, hashes[spec]), append(specs, spec)
-			}
-			repeats[spec] = -repeats[spec]
+			writers = append(writers, hashes[spec])
 		}
-		if len(writers) > 0 {
-			if sharedRenderingStreamed != nil {
-				sharedRenderingStreamed(entry.SHA)
-			}
-			if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), args("--format=", entry.SHA, "--")...); err != nil {
-				for _, spec := range specs {
-					failed[spec] = err
-				}
-			}
+		if len(writers) == 0 {
+			continue
 		}
-		for _, spec := range alone {
-			for n := -repeats[spec]; n > 0 && failed[spec] == nil; n-- {
-				if sharedRenderingStreamed != nil {
-					sharedRenderingStreamed(entry.SHA)
-				}
-				if err := stream(trailerPatchStreamLimit, hashes[spec], args("--format=", entry.SHA, "--")...); err != nil {
-					failed[spec] = err
-				}
+		if sharedRenderingStreamed != nil {
+			sharedRenderingStreamed(entry.SHA)
+		}
+		show := args("--format=", entry.SHA, "--")
+		var err error
+		if repeated {
+			err = streamRepeatedPatch(stream, show, writers, counts, hashes)
+		} else {
+			err = stream(trailerPatchStreamLimit, io.MultiWriter(writers...), show...)
+		}
+		if err != nil {
+			for spec := range counts {
+				failed[spec] = err
 			}
 		}
 	}
@@ -2627,6 +2647,31 @@ func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []p
 		}
 	}
 	return digests, failed
+}
+
+// Only duplicate trailers need scratch space. Keep at most one bounded
+// patch in a private temporary file and replay it without another Git read.
+func streamRepeatedPatch(stream batchedGitStream, show []string, writers []io.Writer, counts map[string]int, hashes map[string]hash.Hash) (err error) {
+	f, err := os.CreateTemp("", "pose-patch-*")
+	if err != nil {
+		return err
+	}
+	defer func() { err = errors.Join(err, f.Close(), os.Remove(f.Name())) }()
+	if err := stream(trailerPatchStreamLimit, io.MultiWriter(append(writers, f)...), show...); err != nil {
+		return err
+	}
+	size, err := f.Seek(0, io.SeekCurrent)
+	if err != nil {
+		return err
+	}
+	for spec, count := range counts {
+		for i := 1; i < count; i++ {
+			if _, err := io.CopyN(hashes[spec], io.NewSectionReader(f, 0, size), size); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
 
 // patchShowArgsBeforeThePin is show/3 as it ran before the compression pin
@@ -2672,25 +2717,14 @@ func trailerPatchDigestWith(files posemodel.Files, root string, order []posemode
 	return h.Sum(nil), nil
 }
 
-// patchRenderingDrift collects the specs whose show/2 digest renders
-// differently now; the command reports them as warnings.
-var patchRenderingDrift struct {
-	mu    sync.Mutex
-	specs []string
+// A single graph read owns its warnings. Concurrent commands, including
+// those reading the same worktree, never share or drain another read's list.
+type patchRead struct {
+	drift []string
 }
 
-func notePatchRenderingDrift(spec string) {
-	patchRenderingDrift.mu.Lock()
-	patchRenderingDrift.specs = append(patchRenderingDrift.specs, spec)
-	patchRenderingDrift.mu.Unlock()
-}
-
-// takePatchRenderingDrift returns the collected specs and clears them.
-func takePatchRenderingDrift() []string {
-	patchRenderingDrift.mu.Lock()
-	defer patchRenderingDrift.mu.Unlock()
-	out := uniqueStrings(patchRenderingDrift.specs)
-	patchRenderingDrift.specs = nil
+func (op *patchRead) warnings() []string {
+	out := uniqueStrings(op.drift)
 	sort.Strings(out)
 	return out
 }
