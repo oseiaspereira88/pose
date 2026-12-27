@@ -62,6 +62,19 @@ func TestResidualTriageDecision(t *testing.T) {
 	}
 	id := open("accept-risk", "", now.Add(time.Hour).Format(time.RFC3339))
 	stale := open("defer", "", "")
+	view, e := s.LoadActionRequest(id)
+	if e != nil {
+		t.Fatal(e)
+	}
+	view.Request.Options = view.Request.Options[:1]
+	if _, e := triageReceipt(view); e == nil {
+		t.Fatal("one-sided acceptance")
+	}
+	writeActionPolicy(t, s, keysPolicy("verified", map[string][]string{actor: {key.line("test")}}, map[string]any{"roles": map[string][]string{"maintainer": {"human:other"}}}))
+	if _, e := s.TriageAction(id, actor, "k1", true, now); e == nil {
+		t.Fatal("revoked membership")
+	}
+	writeActionPolicy(t, s, keysPolicy("verified", map[string][]string{actor: {key.line("test")}}, nil))
 	if out, e := s.TriageAction(id, actor, "k1", false, now); e != nil || out.Status != "preview" || len(out.History) != 0 {
 		t.Fatal(out, e)
 	}
@@ -83,6 +96,11 @@ func TestResidualTriageDecision(t *testing.T) {
 	if _, e := faulty.TriageAction(id, actor, "k1", true, now); !errors.Is(e, ErrPublishUnsynced) {
 		t.Fatal(e)
 	}
+	os.WriteFile(proof, []byte("changed"), 0644)
+	if out, e := s.TriageAction(id, actor, "k1", false, now); e != nil || out.Validity != "unknown" || out.Reconsider == "" {
+		t.Fatal(out, e)
+	}
+	os.WriteFile(proof, []byte("assessment"), 0644)
 	if out, e := s.TriageAction(id, actor, "k1", true, now.Add(time.Hour)); e != nil || out.Status != "recorded" || out.Reconsider == "" || len(out.History) != 1 {
 		t.Fatal(out, e)
 	}

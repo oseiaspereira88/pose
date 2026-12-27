@@ -114,6 +114,8 @@ Incremento local R1–R2. O comando `pose followups --triage 2026-10-12-pose-fro
 - Nas duas leituras, bullets sem descrição em pose-instance-engine-version-tracking e pose-knowledge-durable-reference-type impedem declarar cobertura completa. Os volumes não representam produtividade.
 - go test nos pacotes internal/pose, internal/cli e internal/mcpserver com filtros de triagem, identidade, roteamento, dimensões e cobertura. 18 testes passaram. go vet dos três pacotes e go build ./cmd/pose passaram.
 
+- R3–R8. Testes adicionais cobrem proposta sem alternativa de recusa, perda de membership, evidência alterada após aplicação e reconsulta de risco com validade inconclusiva. A confirmação original permanece no histórico.
+
 ### Requirement trace
 
 - R1 [satisfied] test:TestResidualTriagePreview test:TestResidualTriageDuplicateOrigins
