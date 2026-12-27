@@ -118,7 +118,7 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		read := store.InspectCloseoutCheckpoint(ref)
 		if read.State != posemodel.CheckpointAbsent {
-			read.Residue = store.ClassifyCloseoutCheckpoint(ref)
+			read.Residue, read.CandidateDigest = store.CheckpointResidue(ref, read)
 			plan.Checkpoint = &read
 		}
 		if jsonOutput {

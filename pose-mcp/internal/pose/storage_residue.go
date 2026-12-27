@@ -9,10 +9,11 @@ import (
 	"strings"
 )
 
-// ClassifyCloseoutCheckpoint is an observation, never authority to erase a
+// CheckpointResidue is an observation, never authority to erase a
 // historical checkpoint. A later consumer must acquire its own lease and
 // revalidate. A completed lifecycle alone does not prove terminal verification.
-func (s Store) ClassifyCloseoutCheckpoint(ref string) string {
+func (s Store) CheckpointResidue(ref string, observed CloseoutCheckpointRead) (string, string) {
+	var candidate string
 	state := "invalid"
 	err := s.withGovernanceWriteGuard("closeout.checkpoint.inspect", func(g Store) error {
 		read := g.InspectCloseoutCheckpoint(ref)
@@ -20,7 +21,7 @@ func (s Store) ClassifyCloseoutCheckpoint(ref string) string {
 			state = CheckpointAbsent
 			return nil
 		}
-		if read.State != CheckpointValid || !g.checkpointReferencesMatch(*read.Checkpoint) {
+		if read.State != CheckpointValid || !sameCheckpoint(observed, *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
 			return nil
 		}
 		plan, err := g.PlanCloseout(ref)
@@ -32,6 +33,9 @@ func (s Store) ClassifyCloseoutCheckpoint(ref string) string {
 		}
 		if plan.LifecycleDone && plan.Terminal && plan.Verification != nil && plan.Verification.Terminal {
 			state = "terminal"
+			// A planner can reconcile the observation without receiving any
+			// private paths or error messages. It must still prove closure.
+			candidate = storageDigest([]string{"checkpoint/v1", ref, plan.Digest, storageDigest(read.Checkpoint)})
 		} else if !plan.LifecycleDone {
 			sp, err := g.GetSpec(strings.TrimPrefix(ref, "spec:"))
 			if err != nil {
@@ -44,12 +48,12 @@ func (s Store) ClassifyCloseoutCheckpoint(ref string) string {
 		return nil
 	})
 	if errors.Is(err, ErrGovernanceWriteGuardBusy) {
-		return "in-use"
+		return "in-use", ""
 	}
 	if err != nil {
-		return "invalid"
+		return "invalid", ""
 	}
-	return state
+	return state, candidate
 }
 
 func sameCheckpoint(read CloseoutCheckpointRead, expected CloseoutCheckpoint) bool {

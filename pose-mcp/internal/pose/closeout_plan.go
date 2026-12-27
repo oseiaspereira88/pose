@@ -623,11 +623,12 @@ const (
 // progress; the others are never taken as absent, because an apply started
 // over them would hide what the earlier run left.
 type CloseoutCheckpointRead struct {
-	Residue    string              `json:"residue,omitempty"`
-	State      string              `json:"state"`
-	Path       string              `json:"path"`
-	Reason     string              `json:"reason,omitempty"`
-	Checkpoint *CloseoutCheckpoint `json:"recorded,omitempty"`
+	CandidateDigest string              `json:"candidate_digest,omitempty"`
+	Residue         string              `json:"residue,omitempty"`
+	State           string              `json:"state"`
+	Path            string              `json:"path"`
+	Reason          string              `json:"reason,omitempty"`
+	Checkpoint      *CloseoutCheckpoint `json:"recorded,omitempty"`
 }
 
 // maxCloseoutCheckpointBytes bounds a checkpoint.

@@ -55,7 +55,7 @@ Unificar sinais do closeout, do supervisor e do coletor de temporários com a de
 ## 4. Tasks
 
 - [ ] Criar fixtures dos checkpoints e das sessões.
-- [ ] Integrar finalização e detecção de sobras.
+- [x] Integrar finalização e detecção de sobras.
 - [ ] Verificar que um crash não altera a conclusão.
 
 ## 5. Decisions
@@ -74,10 +74,14 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 
 - R1 [satisfied] test:TestStorageResidueCheckpoint
 - R2 [deferred-integration: a repetição segura do produtor foi exercitada em fixture, a recuperação histórica via planejador depende de pose-storage-cleanup-plans] test:TestStorageResidueCheckpoint
+- R3 [deferred-integration: rotação no descritor novo verificada em Linux, falta exercitar todos os produtores e plataformas] test:TestSupervisorLogRotation
+- R4 [deferred-integration: candidatos identificados pelo digest, consumo por pose-storage-cleanup-plans pendente] test:TestStorageResidueCheckpoint
 
 ### Execution log
 
 2026-12-27 — 14 testes de checkpoint passaram com e sem detector de corridas. Build e vet da engine e CLI passaram. O produtor confere escopo, registro, referências e verificação terminal sob trava. Sem remoção retrospectiva.
+
+2026-12-27 — 46dddad8b limita a saída do supervisor a 1 MiB por invocação. O prefixo permanece disponível e a cauda circular é gravada ao término. Exige ambos os descritores vinculados ao mesmo log novo privado, sem tocar registros antigos. Seis testes com e sem race em diretório privado. As duas fixtures sintéticas de outubro oferecem identidade de candidato ao planejador somente após confirmação terminal, sem autorizar remoção.
 
 ## 7. Final Report
 
