@@ -2258,3 +2258,44 @@ func TestRetainedVerifyReportsSelectedEvidenceObservation(t *testing.T) {
 		t.Fatalf("selected evidence warning lost: %+v", verification)
 	}
 }
+
+func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
+	root, s := reviewBundleFixture(t)
+	const ref = "spec:backend"
+	sealed, err := s.SealReviewBundle(ref, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, change := range []bool{false, true} {
+		if change {
+			writeReviewFixture(t, root, "api/server.go", "package api\nfunc Ready() bool{return false}\n")
+		}
+		in, err := s.currentReviewInputs(ref, false)
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := s.matchReviewInputs(ref, in.Payload, in.digest, []ReviewBundle{sealed})
+		if err != nil || (got == nil) != change {
+			t.Fatalf("changed %v: match=%v err=%v", change, got != nil, err)
+		}
+		prepared, err := s.PrepareReviewBundle(ref)
+		if err != nil || prepared.BundleDigest != in.digest {
+			t.Fatalf("digest mismatch: %v", err)
+		}
+	}
+}
+
+func TestReviewTreeSnapshotRejectsDrift(t *testing.T) {
+	root := snapshotRepo(t, map[string]string{"file": "initial"})
+	s := Store{Root: root}
+	err := s.WithReviewOperationView(func(query Store) {
+		first := query.reviewTreeSnapshot()
+		if !first.ok || query.reviewTreeSnapshot() != first {
+			t.Fatal("status not shared")
+		}
+		writeReviewFixture(t, root, "file", "changed")
+	})
+	if err == nil || !strings.Contains(err.Error(), "working tree status") {
+		t.Fatal(err)
+	}
+}
