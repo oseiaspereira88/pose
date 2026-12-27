@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path"
@@ -259,6 +260,25 @@ func (s Store) milestonesWithRecordedApproval(refs []string) (recorded, refused 
 	return recorded, refused, nil
 }
 
+// Milestone queries visit the same legacy ledger for every receipt. Cache
+// only the prefix parser's answer, including ambiguity. Each visit still
+// reads the governed bytes and validates the requested seal time.
+type bundleScopePrefix struct {
+	ref              string
+	found, ambiguous bool
+}
+
+var bundleScopePrefixes = newKeptCache[bundleScopePrefix](8192)
+
+func readBundleScopePrefix(raw []byte) (string, bool, bool) {
+	digest := sha256.Sum256(raw)
+	p := bundleScopePrefixes.get(string(digest[:]), func() (bundleScopePrefix, bool) {
+		ref, found, ambiguous := sniffJSONString(raw, "payload", "scope", "ref")
+		return bundleScopePrefix{ref, found, ambiguous}, len(ref) <= 1024
+	})
+	return p.ref, p.found, p.ambiguous
+}
+
 // latestBundlesOf names the bundles sealed last for each of refs, more than one when
 // they share the instant: seal times have a resolution of a second, so all of them
 // have to approve, as attestationLess reads a tie. It takes scope and seal time from
@@ -300,7 +320,7 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 		if err != nil {
 			return nil, err
 		}
-		ref, found, ambiguous := sniffJSONString(raw, "payload", "scope", "ref")
+		ref, found, ambiguous := readBundleScopePrefix(raw)
 		if !found || ambiguous {
 			return nil, fmt.Errorf("pose: bundle %s names no single scope", id)
 		}

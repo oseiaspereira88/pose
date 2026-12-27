@@ -46,6 +46,8 @@ O que não está nos requisitos abaixo.
 - created: .pose/execution/starts/pose-attention-read-under-a-second.json
 - modified: pose-mcp/internal/pose/governance_history_batch.go
 - modified: pose-mcp/internal/pose/obligation_projection.go
+- modified: pose-mcp/internal/pose/roadmaps.go
+- created: pose-mcp/internal/pose/roadmap_scope_prefix_test.go
 
 ### Delivery targets
 
@@ -66,7 +68,7 @@ Testes Go localizados e comparação de comportamento em repositório Git.
 ### Requirement trace
 
 - R1 [satisfied] test:TestProjectionIsReadOnlyAndNavigableToItsSource
-- R3 [satisfied] test:TestStateAttentionAndMCPShareIDs
+- R3 [satisfied] test:TestStateAttentionAndMCPShareIDs test:TestBundleScopePrefixKeepsAmbiguityAndTruncation
 
 ## 7. Final Report
 
@@ -74,9 +76,11 @@ Testes Go localizados e comparação de comportamento em repositório Git.
 
 Harne8 1a523ef5, com GIT_TRACE2_EVENT, 97,771 s e 3700 processos passaram para 40,062 s e 1687. A projeção só diferiu em horários, idades e duração dos produtores. O perfil apontou 45,57 s de CPU na verificação de recibos e 31,66 s na preparação de revisões, com chamadas sobrepostas.
 
+Uma segunda medição de CPU mostrou 22,12 s na leitura repetida dos prefixos JSON. Com a leitura dos escopos por digest e o status compartilhado de 07.06, state --attention --json levou 12,053 s e 1643 processos Git. As 881 obrigações e a identidade do snapshot coincidiram com a versão anterior à frente. Apenas generated_at, observed_at, age_seconds e producer_seconds variaram.
+
 ### Residual risks
 
-R2 pendente. Persistem verificações de closeout e status Git. O próximo limite é 3 s, com meta de 1 s.
+R2 pendente. Closeout levou 10,80 s e start 8,06 s em paralelo. A verificação de insumos federados e o plano de revisão ainda pesam na leitura. O próximo limite é 3 s, com meta de 1 s.
 
 ### Execution log
 
