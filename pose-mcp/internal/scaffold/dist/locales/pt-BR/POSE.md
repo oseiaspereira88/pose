@@ -53,6 +53,11 @@ antes de comparar resultados. A medição mostra a classe inicial do produtor e 
 todos os arquivos. Temporários e derivados ainda podem ter obrigações.
 Estimativa nula de recuperação indica verificações pendentes.
 
+Use `pose storage disposition` para planejar o destino dos achados de uma
+investigação. Escolha manter (`keep`), encaminhar à triagem (`triage`) ou
+consolidar (`consolidate`) em um documento de conhecimento ou relatório já
+existente. O plano identifica as versões por digest e preserva o original.
+
 Use `pose storage retention` para simular prazos. Acrescente
 `--scope spec:slug` para ver as obrigações que protegem uma spec, inclusive
 após o fechamento. Essential simula 30 dias para provas e 7 para logs,
@@ -235,6 +240,7 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <caminho de .pose/>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
+pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...

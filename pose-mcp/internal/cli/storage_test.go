@@ -47,3 +47,52 @@ func TestStorageReadOnlyCLI(t *testing.T) {
 		}
 	}
 }
+
+func TestStorageDisposition(t *testing.T) {
+	root := newGitRepo(t)
+	source := ".pose/investigations/example/2026-10-01-findings.md"
+	dest := ".pose/reports/example.md"
+	writeArtifactTestFile(t, root, source, "original")
+	writeArtifactTestFile(t, root, dest, "summary")
+	for _, c := range []struct {
+		args string
+		ok   bool
+	}{
+		{"keep", true}, {"triage", true}, {"consolidate", false}, {"keep --destination " + dest, false},
+		{"consolidate --destination " + dest, true}, {"consolidate --destination .pose/review-private/log.md", false},
+		{"consolidate --destination .pose/reports/missing.md", false}, {"remove", false},
+	} {
+		var out, diag bytes.Buffer
+		code := cmdStorage(root, strings.Fields("disposition --json --findings "+source+" --choice "+c.args), &out, &diag)
+		if (code == 0) != c.ok || c.ok && (!json.Valid(out.Bytes()) || !strings.Contains(out.String(), `"preserve_original":true`) || strings.Contains(out.String(), `"original"`)) {
+			t.Fatal(c, code, out.String())
+		}
+	}
+	if raw, err := os.ReadFile(filepath.Join(root, source)); err != nil || string(raw) != "original" {
+		t.Fatal("findings changed")
+	}
+}
+
+func TestValidationScratchIsolated(t *testing.T) {
+	root := newGitRepo(t)
+	a, b := publishValidationRecord(root), publishValidationRecord(root)
+	if a == nil || b == nil || a.name == b.name {
+		t.Fatal("shared staging")
+	}
+	if _, err := a.file.WriteString("first"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := b.file.WriteString("second"); err != nil {
+		t.Fatal(err)
+	}
+	first, second := a.finish(true), b.finish(true)
+	if first == second {
+		t.Fatal("overwrote another attempt")
+	}
+	for name, want := range map[string]string{first: "first", second: "second"} {
+		got, err := os.ReadFile(name)
+		if err != nil || string(got) != want || closeEvidenceOutput(root, name) {
+			t.Fatal("unsafe record", name, err)
+		}
+	}
+}

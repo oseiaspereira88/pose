@@ -53,6 +53,11 @@ results. The inventory shows the initial producer class and preserves
 every file. Temporary and derived data may still carry obligations.
 A null recovery estimate means the necessary checks are pending.
 
+Use `pose storage disposition` to plan what happens to investigation findings.
+Choose `keep`, `triage` or `consolidate`. Consolidation requires an existing
+knowledge document or report. The plan identifies the selected versions by
+digest and always preserves the original document.
+
 Run `pose storage retention` to compare hypothetical minimum ages. Add
 `--scope spec:slug` to trace obligations that protect a spec even after it
 closes. Essential models 30 days for evidence and 7 for logs, Balanced
@@ -230,6 +235,7 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <.pose/ path>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
+pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...

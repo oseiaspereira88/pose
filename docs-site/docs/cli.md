@@ -175,6 +175,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--band baseline|elevated|critical|unknown] [--report-type standard|doc-audit|unknown] [--waits] [--rework] [--outcomes] [--json]`
 - `pose storage status [--compare <commit>] [--json]`
 - `pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]`
+- `pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]`
 - `pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]`
 - `pose suggest [<type>] [--domain <d>] [--path <p>] [--json]`
 - `pose suggest --changes [<range>] [--json]`
@@ -494,6 +495,16 @@ before any retrieval, never suggested.
 
 ## Measuring storage on development builds
 
+To plan the disposition of findings, pass a project-relative investigation
+file ending in `-findings.md`. Select `keep`, `triage` or `consolidate`.
+Only consolidation takes an existing Markdown document under knowledge or
+reports. The plan rechecks both digests and preserves the source even when
+no backlink is known. It neither changes the files nor records a decision.
+
+```sh
+pose storage disposition --findings .pose/execution/investigations/example/2026-10-01-findings.md --choice triage --json
+```
+
 Start with `pose storage status`. Use `pose storage analyze --limit 20 --json`
 to find the largest groups by family, type, producer, public scope and age.
 This local inspection keeps every artifact, including barriers and unknown
@@ -503,6 +514,7 @@ files. It creates no index, usage record or cleanup plan.
 |---|---|
 | `logical`, `root_direct`, `families` | Bytes per regular path. Direct files are a subset of the total. Family rows partition the total. Links to other paths and special files are skipped. |
 | `classes`, `details[].custody` | Initial producer class and its declared source, sensitivity, readers, Git policy, promotion, clock and release condition. Class totals partition logical paths. |
+| `protected_outputs` | Optional totals for the declared results path, other results and supporting files, and investigation originals. Unresolved or relocated results remain protected. |
 | `protected_unique`, `estimated_reclaimable_bytes` | Each identified object stays protected once, including temporary and unknown types. A null estimate means the necessary references and authorizations have yet to be established. |
 | `unique`, `allocated_bytes` | Hardlinks count once by filesystem identity. Allocation measures file blocks. Unsupported measurements are omitted. |
 | `git.head`, `git.compare` | Regular blob bytes per path at a commit. Pass a full local commit ID with `--compare`. Pack size and network transfer require separate measurements. |
