@@ -23,7 +23,7 @@ import (
 )
 
 // Spec pose-optional-worktree-runtime. The runtime is opt-in: nothing here starts it unless
-// asked, and every other command runs standalone whether it runs or not.
+// asked. Eligible checks may reuse an existing compatible instance.
 
 const runtimeStatusSchema = "pose.runtime.status/1"
 

@@ -81,7 +81,12 @@ func mainWithUsage(args []string, stdout, stderr io.Writer) int {
 		tool = commandUsageTool(original)
 	}
 	wrapped := &usageOutput{Writer: stdout}
-	code := mainCommand(args, wrapped, stderr)
+	var code int
+	if rootErr == nil && len(args) > 0 && hostedCommands[args[0]] {
+		code = runCheckWithFallback(root, args, wrapped, stderr, false, 0)
+	} else {
+		code = mainCommand(args, wrapped, stderr)
+	}
 	// An operation that recorded activity delivers it to the declared sinks,
 	// under a short deadline; the outcome of the command does not change
 	// (spec pose-activity-sink-delivery R2, R4).

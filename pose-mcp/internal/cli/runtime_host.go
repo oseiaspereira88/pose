@@ -200,6 +200,11 @@ func cmdRuntimeRun(root string, args []string, stdout, stderr io.Writer) int {
 		render(stdout, stderr).Usage(tr("usage: pose runtime run [--envelope] [--timeout <d>] <command> [args...]", "uso: pose runtime run [--envelope] [--timeout <d>] <comando> [args...]"))
 		return 2
 	}
+	return runCheckWithFallback(root, args, stdout, stderr, envelope, timeout)
+}
+
+// Both entry points share the boundary after which a command may have run.
+func runCheckWithFallback(root string, args []string, stdout, stderr io.Writer, envelope bool, timeout time.Duration) int {
 	via, reason := "standalone", ""
 	var reply worktreeruntime.Reply
 	id, err := worktreeruntime.ResolveIdentity(root, version.Version, runtimeBuild())
@@ -232,6 +237,9 @@ func cmdRuntimeRun(root string, args []string, stdout, stderr io.Writer) int {
 		reason = err.Error()
 	} else {
 		reason = "the command is not one the runtime hosts"
+	}
+	if via == "standalone" && !envelope {
+		return mainCommand(args, stdout, stderr)
 	}
 	if via == "standalone" {
 		var out, errb bytes.Buffer
