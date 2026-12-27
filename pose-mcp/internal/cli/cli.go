@@ -35,6 +35,11 @@ func Main(args []string, stdout, stderr io.Writer) int {
 		_, _ = io.WriteString(stderr, "pose: the review batch that started this command ended before registering it; nothing was done\n")
 		return 1
 	}
+	// The caller accounts for usage. A limited child runs the same dispatcher
+	// as an in-process hosted command and must never route back to its parent.
+	if len(args) > 0 && hostedCommands[args[0]] && os.Getenv("POSE_RUNTIME_CHILD") == "1" {
+		return mainCommand(args, stdout, stderr)
+	}
 	return mainWithUsage(args, stdout, stderr)
 }
 

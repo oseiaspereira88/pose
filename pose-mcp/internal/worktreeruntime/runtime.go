@@ -220,17 +220,18 @@ const (
 
 // Reply is the answer of a runtime.
 type Reply struct {
-	OK        bool      `json:"ok"`
-	Mismatch  []string  `json:"mismatch,omitempty"`
-	Error     string    `json:"error,omitempty"`
-	Identity  *Identity `json:"identity,omitempty"`
-	Epoch     string    `json:"epoch,omitempty"`
-	PID       int       `json:"pid,omitempty"`
-	StartedAt string    `json:"started_at,omitempty"`
-	UptimeMS  int64     `json:"uptime_ms,omitempty"`
-	IdleMS    int64     `json:"idle_timeout_ms,omitempty"`
-	InFlight  int64     `json:"in_flight"`
-	Served    int64     `json:"served"`
+	Resources map[string]ResourceStatus `json:"resources,omitempty"`
+	OK        bool                      `json:"ok"`
+	Mismatch  []string                  `json:"mismatch,omitempty"`
+	Error     string                    `json:"error,omitempty"`
+	Identity  *Identity                 `json:"identity,omitempty"`
+	Epoch     string                    `json:"epoch,omitempty"`
+	PID       int                       `json:"pid,omitempty"`
+	StartedAt string                    `json:"started_at,omitempty"`
+	UptimeMS  int64                     `json:"uptime_ms,omitempty"`
+	IdleMS    int64                     `json:"idle_timeout_ms,omitempty"`
+	InFlight  int64                     `json:"in_flight"`
+	Served    int64                     `json:"served"`
 	// Drained and Abandoned answer a stop: the requests in flight that finished within the
 	// drain deadline and the ones that did not.
 	Drained   int64 `json:"drained,omitempty"`
@@ -249,8 +250,9 @@ type Reply struct {
 
 // Options start a runtime.
 type Options struct {
-	Identity Identity
-	Dir      string
+	Resources func() map[string]ResourceStatus
+	Identity  Identity
+	Dir       string
 	// Idle stops the runtime after this long without a request; zero never does.
 	Idle time.Duration
 	// Metrics, when set, adds named counters to the status and handshake replies (admission,
@@ -499,7 +501,11 @@ func (s *server) state(ok bool) Reply {
 	if s.opts.Metrics != nil {
 		metrics = s.opts.Metrics()
 	}
-	return Reply{Metrics: metrics, OK: ok, Identity: &id, Epoch: s.epoch, PID: os.Getpid(), StartedAt: s.started.UTC().Format(time.RFC3339),
+	var resources map[string]ResourceStatus
+	if s.opts.Resources != nil {
+		resources = s.opts.Resources()
+	}
+	return Reply{Resources: resources, Metrics: metrics, OK: ok, Identity: &id, Epoch: s.epoch, PID: os.Getpid(), StartedAt: s.started.UTC().Format(time.RFC3339),
 		UptimeMS: time.Since(s.started).Milliseconds(), IdleMS: s.opts.Idle.Milliseconds(), InFlight: s.inflight.Load() + s.busy() - 1, Served: s.served.Load()}
 }
 
@@ -651,4 +657,13 @@ func (c Client) WaitReleased(ctx context.Context, timeout time.Duration) bool {
 // Stop asks the runtime to drain within the deadline and exit.
 func (c Client) Stop(ctx context.Context, drain time.Duration) (Reply, error) {
 	return c.roundTrip(ctx, Request{Op: "stop", DrainMS: int(drain.Milliseconds())})
+}
+
+// ResourceStatus describes one lane. Effective means that all its configured
+// controls were verified and its last command started in that cgroup.
+type ResourceStatus struct {
+	Supported  bool              `json:"supported"`
+	Configured map[string]string `json:"configured"`
+	Effective  bool              `json:"effective"`
+	Detail     string            `json:"detail,omitempty"`
 }

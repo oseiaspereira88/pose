@@ -139,6 +139,10 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 						errb.WriteString("pose: the command panicked: " + fmt.Sprint(r) + "\n")
 					}
 				}()
+				if lane.limits.configured() {
+					code = lane.limits.run(req.Args, &out, &errb)
+					return
+				}
 				code = (*runtimeHostedRun.Load())(req.Args, &out, &errb, &hits)
 			}()
 
