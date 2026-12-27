@@ -387,9 +387,9 @@ var commandHelpCatalog = map[string]CommandHelp{
 	},
 	"new-knowledge": {
 		Name:            "new-knowledge",
-		SummaryEN:       "Create a governed knowledge artifact (handoff, note, decision-log)",
-		SummaryPtBR:     "Cria um artefato de conhecimento governado (handoff, note, decision-log)",
-		Usage:           "pose new-knowledge <handoff|note|decision-log> <slug> [--owner @alias] [--ttl-days N] [--restricted]",
+		SummaryEN:       "Create a governed knowledge artifact (handoff, note, decision-log, briefing)",
+		SummaryPtBR:     "Cria um artefato de conhecimento governado (handoff, note, decision-log, briefing)",
+		Usage:           "pose new-knowledge [--type] <handoff|note|decision-log|briefing> <slug> [--owner @alias] [--ttl-days N] [--restricted]",
 		DescriptionEN:   "Scaffolds an operational knowledge file under .pose/knowledge/ with mandatory frontmatter, TTL retention expiration, and owner attribution.",
 		DescriptionPtBR: "Cria um arquivo de conhecimento operacional sob .pose/knowledge/ com frontmatter obrigatório, prazo de TTL e atribuição de responsável.",
 		Flags: []FlagHelp{

@@ -1815,6 +1815,7 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 	schemaError := func(name, message string) {
 		gate.r.Finding(cliout.Finding{State: cliout.StateError, Code: "knowledge-schema", Path: name, Message: message})
 	}
+	var briefings []map[string]string
 	errors, warnings, checked, overdue := 0, 0, 0, 0
 	now := time.Now().UTC()
 	for _, e := range entries {
@@ -1836,7 +1837,10 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 				errors++
 			}
 		}
-		if !oneOf(fm["type"], "handoff", "note", "decision-log") {
+		if fm["type"] == "briefing" {
+			briefings = append(briefings, fm)
+		}
+		if !oneOf(fm["type"], "handoff", "note", "decision-log", "briefing") {
 			errors++
 			schemaError(e.Name(), "invalid type")
 		}
@@ -1865,7 +1869,7 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 	}
 	// Consumption refs (spec pose-knowledge-consumption-traceability R1):
 	// knowledge:<slug> citations in specs must resolve to governed artifacts.
-	refFailures := validateKnowledgeRefsWith(root, gate.r)
+	refFailures := validateKnowledgeRefsWith(root, gate.r) + briefingLinks(root, briefings, schemaError)
 	errors += refFailures
 	gate.Field("knowledge.schema.errors", strconv.Itoa(errors))
 	gate.Field("knowledge.schema.warnings", strconv.Itoa(warnings))

@@ -780,3 +780,14 @@ draft under the normal start guard. Only one claimant can create the start
 record. This changes the selected spec. An interrupted start still requires
 normal start recovery. The agent label is diagnostic only. No review attempt
 is reserved by this command. The MCP tool `pose_next` only reads.
+
+### Briefings
+
+`pose new-knowledge --type briefing pilot` creates five questions covering
+the problem, evidence, options, success measure and decision. Exploration
+requires no promotion. To record a decision, set `decided_by` to the decision
+maker's handle and `promoted_to` to a comma-separated list of targets such
+as `spec:feature`, `roadmap:delivery` or `adr:2026-12-02-choice.md`.
+Each target declares `origin_briefing: knowledge:pilot` in its frontmatter.
+Run `pose knowledge-check --strict` to check both directions. Attribution
+does not grant authority or approve the target.
