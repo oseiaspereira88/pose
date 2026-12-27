@@ -118,12 +118,16 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		read := store.InspectCloseoutCheckpoint(ref)
 		if read.State != posemodel.CheckpointAbsent {
+			read.Residue = store.ClassifyCloseoutCheckpoint(ref)
 			plan.Checkpoint = &read
 		}
 		if jsonOutput {
 			return writeJSON(stdout, plan)
 		}
 		renderCloseoutPlan(out, plan)
+		if read.Residue != "" {
+			out.Field("closeout_plan.checkpoint_residue", read.Residue)
+		}
 		switch read.State {
 		case posemodel.CheckpointAbsent:
 		case posemodel.CheckpointValid:
@@ -873,8 +877,8 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 		result.Resumable = true
 		return result
 	}
-	if err := store.ClearCloseoutCheckpoint(ref); err != nil {
-		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the checkpoint of the finished run was not removed: " + err.Error() + "; remove it, since the run it records is over"})
+	if err := store.ClearOwnedCloseoutCheckpoint(checkpoint); err != nil {
+		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the checkpoint of the finished run was not removed: " + err.Error() + "; preserve the record and retry verification with `pose closeout-check " + ref + "` before planning recovery"})
 	}
 	if !ran {
 		// No operation step ran; the plan carries its readonly verification.
