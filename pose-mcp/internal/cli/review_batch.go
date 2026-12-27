@@ -1851,6 +1851,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		results = posemodel.InstanceRel(wt, "results/delivery-validation.json")
 	}
 	progress.Hint("pose review batch: validating at " + base[:12])
+	progress.Hint("pose review batch: reuse the current index for planning and rebuild once after recording validation, because the new commit changes indexed evidence")
 	if err := cleanForValidation(wt); err != nil {
 		return b, err
 	}
@@ -1872,8 +1873,21 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			validateArgs = append(validateArgs, "--carry")
 		}
 	}
-	if code, out, errOut := batchValidate(wt, validateArgs); code != 0 {
-		return b, fmt.Errorf("the batch validation failed (%d): %s%s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)), failedSteps(out+"\n"+errOut))
+	if len(validateArgs) == 4 {
+		progress.Hint("pose review batch: run the matrix in full because no retained validation was selected")
+	} else {
+		progress.Hint("pose review batch: carry unchanged modules for spec prose edits only when the matrix, engine and declared inputs still match. Recheck affected modules for code changes")
+	}
+	{
+		code, out, errOut := batchValidate(wt, validateArgs)
+		for _, line := range strings.Split(out+"\n"+errOut, "\n") {
+			if strings.HasPrefix(line, "[carry] ") {
+				progress.Hint(line)
+			}
+		}
+		if code != 0 {
+			return b, fmt.Errorf("the batch validation failed (%d): %s%s", code, lastLine(strings.TrimSpace(out+"\n"+errOut)), failedSteps(out+"\n"+errOut))
+		}
 	}
 	// The results are committed first and the index regenerated once, from
 	// that commit: an index before it would be rewritten right after (spec
