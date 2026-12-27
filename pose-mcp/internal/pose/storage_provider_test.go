@@ -1,0 +1,186 @@
+package pose
+
+import (
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+)
+
+func TestEvidenceDirectory(t *testing.T) {
+	raw := []byte("fixture")
+	item := PortableObject{Path: ".pose/review-bundles/rvb-0123456789abcdef.json", Size: int64(len(raw)), Digest: sha256Prefixed(raw)}
+	m := PortableInventory{Schema: 1, Project: "project.a", Revision: strings.Repeat("a", 40), Root: item.Path, Objects: []PortableObject{item}}
+	body, err := m.validate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	grant := sha256Prefixed(body)
+	open := func(root string) EvidenceDirectory {
+		d, err := OpenEvidenceDirectory(root, m.Project, func(p, id string, write bool) bool { return p == "project.a" && id == grant })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	source := func(PortableObject) ([]byte, error) { return raw, nil }
+	for _, kind := range []string{"local", "share"} {
+		t.Run(kind, func(t *testing.T) {
+			root := t.TempDir()
+			d := open(root)
+			if _, err := d.verifyInventory(m); !errors.Is(err, ErrEvidenceAbsent) {
+				t.Fatal(err)
+			}
+			if _, err := d.CopyEvidence(m, func(PortableObject) ([]byte, error) { return raw[1:], nil }); !errors.Is(err, ErrEvidenceCorrupt) {
+				t.Fatal(err)
+			}
+			if _, err := d.verifyInventory(m); !errors.Is(err, ErrEvidenceAbsent) {
+				t.Fatal("partial inventory", err)
+			}
+			for range 2 {
+				if id, err := d.CopyEvidence(m, source); err != nil || id != grant {
+					t.Fatal(id, err)
+				}
+			}
+			if err := d.RestoreEvidence(m, d); !errors.Is(err, ErrEvidenceDenied) {
+				t.Fatal(err)
+			}
+			dst := open(t.TempDir())
+			if err := d.RestoreEvidence(m, dst); err != nil {
+				t.Fatal(err)
+			}
+			cross := m
+			cross.Project = "other"
+			if _, err := d.CopyEvidence(cross, func(PortableObject) ([]byte, error) { t.Fatal("read before grant"); return nil, nil }); !errors.Is(err, ErrEvidenceDenied) {
+				t.Fatal(err)
+			}
+			file := filepath.Join(root, portableName(m.Project, item.Digest))
+			if err := os.WriteFile(file, raw[:1], 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.RestoreEvidence(m, dst); !errors.Is(err, ErrEvidenceCorrupt) {
+				t.Fatal(err)
+			}
+			if _, err := d.CopyEvidence(m, source); !errors.Is(err, ErrEvidenceCorrupt) {
+				t.Fatal("overwritten damaged object", err)
+			}
+			if err := os.Remove(file); err != nil {
+				t.Fatal(err)
+			}
+			if err := d.RestoreEvidence(m, dst); !errors.Is(err, ErrEvidenceAbsent) {
+				t.Fatal(err)
+			}
+			if err := os.Rename(root, root+"-gone"); err != nil {
+				t.Fatal(err)
+			}
+			defer os.Rename(root+"-gone", root)
+			if _, err := d.verifyInventory(m); !errors.Is(err, ErrEvidenceUnavailable) {
+				t.Fatal(err)
+			}
+			if err := dst.RestoreEvidence(m, open(t.TempDir())); err != nil {
+				t.Fatal("copy relied on original", err)
+			}
+		})
+	}
+	bad := m
+	bad.Schema = 2
+	if _, err := bad.validate(); !errors.Is(err, ErrEvidenceSchema) {
+		t.Fatal(err)
+	}
+	for _, p := range []string{"https://example.invalid/secret", "../outside", ".pose/review-private/key", ".pose/credentials", ".pose/keys/key.pem"} {
+		bad := m
+		bad.Root = p
+		bad.Objects = []PortableObject{{Path: p, Digest: item.Digest, Size: item.Size}}
+		if _, err := bad.validate(); err == nil {
+			t.Fatalf("accepted %q", p)
+		}
+	}
+	item.Requires = []string{".pose/review-bundles/rvb-1111111111111111.json"}
+	bad = m
+	bad.Objects = []PortableObject{item}
+	if _, err := bad.validate(); !errors.Is(err, ErrEvidenceCorrupt) {
+		t.Fatal("incomplete closure", err)
+	}
+	if _, err := readEvidencePayload(strings.NewReader("over"), 3, io.ErrShortBuffer); err != io.ErrShortBuffer {
+		t.Fatal(err)
+	}
+}
+
+func TestEvidenceDirectoryOfflineClone(t *testing.T) {
+	root := t.TempDir()
+	git := func(args ...string) string { return strings.TrimSpace(runStateTestGit(t, root, args...)) }
+	git("init", "-q")
+	storageFixture(t, root, "project.json", `{"schema_version":1,"project_id":"proj.test","name":"test"}`)
+	name := "review-bundles/rvb-0123456789abcdef.json"
+	data := "versioned test bytes"
+	storageFixture(t, root, name, data)
+	git("add", ".pose")
+	git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "fixture")
+	file := ".pose/" + name
+	digest := sha256Prefixed([]byte(data))
+	inv := PortableInventory{Schema: 1, Project: "proj.test", Revision: git("rev-parse", "HEAD"), Root: file, Objects: []PortableObject{{Path: file, Size: int64(len(data)), Digest: digest}}}
+	raw, err := inv.validate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	allowed := true
+	grant := func(project, inventory string, _ bool) bool {
+		return allowed && project == inv.Project && inventory == sha256Prefixed(raw)
+	}
+	checkout := filepath.Join(t.TempDir(), "clone")
+	git("clone", "-q", "--no-local", root, checkout)
+	local, err := OpenEvidenceDirectory(t.TempDir(), inv.Project, grant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := Store{Root: checkout}
+	if _, err := s.CopyLooseEvidence(inv, local); err != nil {
+		t.Fatal(err)
+	}
+	other, err := OpenEvidenceDirectory(t.TempDir(), inv.Project, grant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := local.RestoreEvidence(inv, other); err != nil {
+		t.Fatal(err)
+	}
+	allowed = false
+	if err := local.RestoreEvidence(inv, other); !errors.Is(err, ErrEvidenceDenied) {
+		t.Fatal("permission cached", err)
+	}
+	allowed = true
+	if err := os.WriteFile(filepath.Join(checkout, file), []byte("tamper"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.CopyLooseEvidence(inv, other); !errors.Is(err, ErrEvidenceCorrupt) {
+		t.Fatal("accepted changed source", err)
+	}
+}
+
+func TestEvidenceDirectoryLostDuringCopy(t *testing.T) {
+	root := t.TempDir()
+	d, err := OpenEvidenceDirectory(root, "proj.test", func(string, string, bool) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	p := ".pose/review-bundles/rvb-0123456789abcdef.json"
+	m := PortableInventory{Schema: 1, Project: "proj.test", Revision: strings.Repeat("a", 40), Root: p, Objects: []PortableObject{{Path: p, Digest: sha256Prefixed([]byte("x")), Size: 1}}}
+	old := filepath.Join(t.TempDir(), "old")
+	_, err = d.CopyEvidence(m, func(PortableObject) ([]byte, error) {
+		if err := os.Rename(root, old); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Mkdir(root, 0700); err != nil {
+			t.Fatal(err)
+		}
+		return []byte("x"), nil
+	})
+	if !errors.Is(err, ErrEvidenceUnavailable) {
+		t.Fatal(err)
+	}
+	if entries, err := os.ReadDir(root); err != nil || len(entries) > 0 {
+		t.Fatal("wrote into replacement", err)
+	}
+}

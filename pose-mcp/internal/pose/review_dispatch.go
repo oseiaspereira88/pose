@@ -2295,7 +2295,7 @@ func verifyDispatchInput(root, path, digest string, normalize bool) error {
 	if err != nil {
 		return &GitSnapshotError{"input " + path, err}
 	}
-	raw, readErr := io.ReadAll(io.LimitReader(file, (256<<20)+1))
+	raw, readErr := readEvidencePayload(file, 256<<20, fmt.Errorf("input exceeds 256 MiB"))
 	closeErr := file.Close()
 	if readErr != nil {
 		return &GitSnapshotError{"input " + path, readErr}
@@ -2303,9 +2303,7 @@ func verifyDispatchInput(root, path, digest string, normalize bool) error {
 	if closeErr != nil {
 		return &GitSnapshotError{"input " + path, closeErr}
 	}
-	if len(raw) > 256<<20 {
-		return &GitSnapshotError{"input " + path, fmt.Errorf("input exceeds 256 MiB")}
-	}
+
 	if normalize {
 		raw = bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))
 	}

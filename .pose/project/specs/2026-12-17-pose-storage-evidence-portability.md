@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-evidence-portability
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-reference-closure, pose-governance-ledgers-indexed-by-scope
@@ -40,6 +40,7 @@ Não introduzir dependência obrigatória de nuvem, credenciais versionadas ou a
 Colocar a interface sob os leitores do domínio, antes da decodificação. Resolver registros soltos pela ordem atual de realocação. Qualificar um segundo provedor de diretório compartilhado, sem credenciais no repositório.
 
 ### Artifacts
+- created: .pose/execution/starts/pose-storage-evidence-portability.json
 - created: pose-mcp/internal/pose/storage_provider.go
 - created: pose-mcp/internal/pose/storage_provider_test.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
@@ -51,8 +52,8 @@ Colocar a interface sob os leitores do domínio, antes da decodificação. Resol
 
 ## 4. Tasks
 
-- [ ] Definir o contrato e erros públicos.
-- [ ] Conectar leitor local e transporte opcional.
+- [x] Definir o contrato e erros públicos.
+- [x] Conectar leitor local e transporte opcional.
 - [ ] Restaurar um escopo em um segundo checkout.
 
 ## 5. Decisions
@@ -67,7 +68,18 @@ Rodar a mesma suíte em armazenamento local e diretório compartilhado. Testar o
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-evidence-portability --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestEvidenceDirectoryOfflineClone
+- R2 [satisfied] test:TestEvidenceDirectoryLostDuringCopy test:TestEvidenceDirectoryOfflineClone
+- R3 [satisfied] test:TestEvidenceDirectory
+- R4 [deferred-integration: transporte confere o fechamento declarado, derivação do inventário de testemunhos depende do contrato de packs] test:TestEvidenceDirectory
+
+### Execution log
+
+2026-12-27 — Dezesseis testes passaram com e sem race, além de vet e build. O host fornece o diretório e a permissão para o projeto e o digest do inventário. Objetos limitados a 256 MiB, conjunto a 512 MiB, manifesto a 4 MiB, 4096 entradas e 16384 arestas. Leitores de domínio continuam aplicando os seus limites, inclusive 4 MiB para bundles. Nenhum vínculo de autoridade ou substituição de original foi habilitado.
+
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+Transporte local e diretório compartilhado opcionais na engine. A cópia e a restauração verificam a identidade do inventário autorizado. A adoção depende de contratos posteriores.

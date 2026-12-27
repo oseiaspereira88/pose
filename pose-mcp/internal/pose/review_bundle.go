@@ -2417,13 +2417,11 @@ func strictJSONFileIn(files Files, path string, target any) error {
 		return err
 	}
 	defer file.Close()
-	raw, err := io.ReadAll(io.LimitReader(file, maxReviewBundleBytes+1))
+	raw, err := readEvidencePayload(file, maxReviewBundleBytes, fmt.Errorf("review artifact exceeds %d bytes", maxReviewBundleBytes))
 	if err != nil {
 		return err
 	}
-	if len(raw) > maxReviewBundleBytes {
-		return fmt.Errorf("review artifact exceeds %d bytes", maxReviewBundleBytes)
-	}
+
 	if err := rejectDuplicateJSONKeysAndControls(raw); err != nil {
 		return err
 	}
