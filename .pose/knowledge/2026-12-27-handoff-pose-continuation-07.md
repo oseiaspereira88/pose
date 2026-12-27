@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 08.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 09.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -120,3 +120,19 @@ protocolo compartilhado (R1 e R2). 33 testes Linux passaram com e sem
 cli e worktreeruntime compilados para Windows amd64. Pendente execução
 nativa da ACL, identidade e ciclo de vida. Último backup confirmado em
 a2f3b5eb91439ed0056273c4bbde3f003012dc7e.
+
+## Frente 08 — 08.07
+
+`pose-setup-offers-runtime-and-sandbox-dependencies`. ae1dce8b9 mostrou as
+dependências por plataforma (R1), 2705660b8 registrou as decisões (R2),
+37035f27d versionou o registro de início e 62c777ec0 diagnosticou ausência
+de dependências adotadas (R3). 26 testes passaram com e sem -race, com
+GIT_CONFIG_NOSYSTEM=1 para isolar a identidade Git da máquina. Build,
+vet e lint estrito passaram. Nenhum pacote instalado pelo setup.
+
+TestAttentionHarne8 repetido ao final da frente, 12 leituras equivalentes
+na revisão 1a523ef5, 881 obrigações. Mediana quente de cinco repetições
+caiu de 6,413 para 2,671 s. Todas as seis leituras candidatas abaixo de
+3 s. Pendências de integração em 08.04 e 08.06, além da meta ideal de 1 s.
+Último SHA confirmado antes deste registro em
+2b80e536b1d51a3acc82eea2af43fa7fb27f5775.
