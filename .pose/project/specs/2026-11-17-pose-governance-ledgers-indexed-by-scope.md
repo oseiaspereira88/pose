@@ -112,6 +112,18 @@ Execute `pose lint-spec pose-governance-ledgers-indexed-by-scope --strict --read
 ### Known gaps
 A aprovação de uma fixture com índice legado não garante frescor. A auditoria da fixture continua marcando a geração de entrada desconhecida, tanto antes quanto depois. O ensaio de seleção usa outra fixture, com Git temporário e auditoria completa.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestLedgerSelectionDistinctFilters
+- R2 [satisfied] test:TestLedgerSelectionCoverage
+- R3 [satisfied] test:TestLedgerSelectionCoverage
+- R4 [satisfied] test:TestLedgerSelectionAuditAndIsolation
+- R5 [satisfied] test:TestReviewLedgerMemoAttributesEveryConsumingProducer
+- R6 [satisfied] test:TestLedgerSelectionPreservesEvidence
+- R7 [satisfied] commit:d06e216c6
+- R8 [satisfied] test:TestReviewLedgerMemoIsNotServedAfterTheOperationEnds
+- R9 [satisfied] commit:d06e216c6
+
 ## 7. Final Report
 
 ### Delivered scope
@@ -127,3 +139,7 @@ A captura de atestações legadas tem custo inicial. A auditoria global ainda l�
 ### Follow-ups
 
 A revisão independente e o fechamento seguem pendentes.
+
+### Execution log
+
+2026-12-27 — d06e216c6 e 52f33b2c6. 11 testes normais e com detector de corridas. TestLedgerSelectionPreservesEvidence compara os arquivos antes e depois de duas operações em cada layout. R7 e R9 usam a medição da ADR de 2026-12-18. R8 é condicional, sem índice persistente.
