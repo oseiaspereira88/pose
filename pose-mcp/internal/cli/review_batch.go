@@ -1089,21 +1089,34 @@ func removalID() string {
 // batch that ended (by the directory when a prepare collects).
 func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.AutoCleanup {
 	store := posemodel.Store{Root: root}
-	mode, _ := posemodel.HousekeepingAutoCleanupMode(root)
+	mode, policyErr := posemodel.HousekeepingAutoCleanupMode(root)
+	skipped := &posemodel.AutoCleanup{Mode: mode, Removed: []posemodel.Leftover{}}
+	if policyErr != nil {
+		skipped.Note = policyErr.Error()
+		return skipped
+	}
+	round, err := posemodel.BeginMaintenance(root)
+	if err != nil {
+		skipped.Note = err.Error()
+		return skipped
+	}
+	if round == nil {
+		return skipped
+	}
 	// A removal's intent is written before it runs and dropped once its
 	// record is journaled: a failed append, or a stop between the removal
 	// and its record, leaves the intent, which the next collection
 	// journals (batch round 35, reclaims J9). Its deletion is finished
 	// only where the setting lets the flow collect, and counted with this
 	// collection's (batch round 38, reclaims W5).
-	resumed := reconcileRemovalIntents(store, mode, stderr)
+	resumed := reconcileRemovalIntents(store, round.Mode, stderr, round)
 	// An aside an unsettled intent names is its removal's alone: no new
 	// removal takes it under another identity (batch round 38, reclaims
 	// W7).
 	reserved := pendingRemovalAsides(root)
 	// Each removal is journaled as it succeeds, before the next starts
 	// (batch round 34, reclaims C21).
-	result := posemodel.AutoCollectLeftoversWith(root, "", time.Now(), func(e posemodel.Leftover) (posemodel.LeftoverRemoval, func(bool), error) {
+	result := posemodel.CollectMaintenance(round, root, "", time.Now(), func(e posemodel.Leftover) (posemodel.LeftoverRemoval, func(bool), error) {
 		if reserved[filepath.Base(e.Path)] {
 			return posemodel.LeftoverRemoval{}, nil, posemodel.ErrLeftoverReserved
 		}
@@ -1142,6 +1155,7 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 		result.Removed = append(result.Removed, e)
 		result.Freed += e.Bytes
 	}
+	round.Finish(&result)
 	return &result
 }
 
@@ -1345,7 +1359,7 @@ func pendingRemovalAsides(root string) map[string]bool {
 // when the directory went. An intent from an engine before the aside was
 // named is judged by its identity, and nothing is deleted for it. It
 // returns the removals journaled now.
-func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Writer) []posemodel.Leftover {
+func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Writer, round *posemodel.MaintenanceRound) []posemodel.Leftover {
 	deletedNow := []posemodel.Leftover{}
 	dir, err := openRemovalIntents(store.Root, false)
 	if err != nil {
@@ -1354,6 +1368,9 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 	defer dir.Close()
 	trusted := filepath.Clean(os.TempDir())
 	for _, name := range removalIntentNames(dir) {
+		if !round.Admit() {
+			break
+		}
 		intent, ok := readRemovalIntent(dir, name)
 		if !ok || filepath.Dir(intent.Path) != trusted {
 			continue
@@ -1367,6 +1384,9 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 			// a retention removal is not finished under proven (batch
 			// round 39, reclaims Z4).
 			destroy := mode == posemodel.AutoCleanupRetention || (mode == posemodel.AutoCleanupProven && intent.Basis == posemodel.LeftoverBasisOwner)
+			if destroy && !round.Reserve(intent.Bytes) {
+				continue
+			}
 			outcome, err := posemodel.SettleInterruptedCollection(trusted, intent.Path, intent.Aside, intent.AsideIdentity, intent.Verified, destroy)
 			if err != nil {
 				// Said, not dropped: the entry stays reserved until its

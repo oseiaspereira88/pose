@@ -1686,6 +1686,18 @@ const (
 var instanceWritableByOthers = posemodel.DirWritableByOthers
 
 func doctorLeftovers(root string, locale cliLocale) (level, message, hint string) {
+	defer func() {
+		if last := posemodel.LastMaintenance(root); !last.At.IsZero() {
+			message += fmt.Sprintf(cliText(locale, ". Last maintenance %d ms, %d entries, %d logical bytes removed", ". Última manutenção %d ms, %d entradas, %d bytes lógicos removidos"), last.ElapsedMS, last.Entries, last.LogicalBytes)
+			if last.Partial != "" {
+				if level == "ok" {
+					level = "warn"
+				}
+				hint += " " + cliText(locale, "Inspect pose cleanup before retrying", "Inspecione pose cleanup antes de repetir")
+				message += " (" + last.Partial + ")"
+			}
+		}
+	}()
 	retention, rerr := posemodel.HousekeepingRetentionHours(root)
 	if rerr != nil {
 		// No age counts, the expiry of a resumable runtime included (batch
