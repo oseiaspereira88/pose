@@ -101,9 +101,10 @@ reports/results históricos; o piloto integrado terá registros próprios.
    eventos/inputs e resultados; sessões de pessoa/agente têm protocolos separados.
    Não preencher judgment, respostas humanas ou stop/go por script.
 5. Resolver compatibilidade/formato do registro antes do código; usar ADRs
-   existentes, incluindo [obligations](../adr/2026-10-04-obligations-are-projected-action-requests-are-persisted.md)
-   e as propostas de [release](../adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md)
-   e [domínio/runtime](../adr/2026-10-14-shared-domain-and-optional-worktree-runtime.md).
+   existentes, incluindo [obligations](../adr/2026-10-04-obligations-are-projected-action-requests-are-persisted.md),
+   a proposta de [release](../adr/2026-10-14-release-temporal-evidence-and-attempt-lineage.md)
+   e [domínio/runtime](../adr/2026-10-14-shared-domain-and-optional-worktree-runtime.md), aceito em 10 de novembro no escopo entregue.
+   A integração e a qualificação dos oito percursos ainda dependem deste piloto.
    Não reabrir decisões aceitas nem adotar propostas por referência. Nova extensão
    estrutural, se necessária, deve ser explicitamente decidida antes do código.
 

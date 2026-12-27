@@ -7,6 +7,8 @@ depends_on:
 
 # Roadmap: Delegated review
 
+The accepted adapter contract defines what a run produces. See [delivery and adoption evidence](../../knowledge/reports/pose-current-delivery-adoption-and-planning.md).
+
 **Outcome:** any project can hand a sealed review to another agent — Codex,
 Claude Code or a runner such as Harne8's Conductor — and get an independent
 review whose prompt the implementer did not write, whose run is recorded and

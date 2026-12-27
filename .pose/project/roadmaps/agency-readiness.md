@@ -7,6 +7,8 @@ depends_on:
 
 # Roadmap: Agency and explainable readiness (6.4)
 
+6.4 identifies the original planning wave. See [delivery and adoption evidence](../../knowledge/reports/pose-current-delivery-adoption-and-planning.md).
+
 **Program:** POSE agency and readiness, waves 1 and 2 of 4.
 **Outcome:** one query answers what is still owed, by whom, from which source, restricting which phase of which scope, and what continues meanwhile; a material request to a person survives sessions, is resolved with adequate authority, and releases only the corresponding transition.
 

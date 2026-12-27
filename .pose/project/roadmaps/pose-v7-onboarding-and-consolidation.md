@@ -7,6 +7,8 @@ depends_on:
 
 # Roadmap: Onboarding, configuration and identity, consolidated for 7.0.0
 
+The 7.0.0 cut is historical. See [delivery and adoption evidence](../../knowledge/reports/pose-current-delivery-adoption-and-planning.md).
+
 **Outcome:** a person adopting POSE — alone or through Harne8 — enters through one command, sees one map of what is in force and what is new, answers decisions with a proof POSE can check, and learns the real lifecycle from a first spec that is itself governed. Nothing is turned on in an existing instance without the maintainer's confirmation.
 
 Source: the maintainer's review of Decision 7 on 2026-10-05, after a fresh

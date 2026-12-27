@@ -384,6 +384,9 @@ into roadmaps, implementation specs and dependency-aware release gates.
 POSE itself is developed under POSE-governed roadmaps and specifications,
 tracked under `.pose/project/roadmaps/` and `.pose/project/specs/`.
 
+For the difference between a published release, a branch feature and a pilot,
+see [delivery and adoption evidence](.pose/knowledge/reports/pose-current-delivery-adoption-and-planning.md).
+
 ## Latest release
 
 See the [Releases](https://github.com/oseiaspereira88/pose/releases) page

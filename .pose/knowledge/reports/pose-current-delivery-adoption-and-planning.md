@@ -15,7 +15,7 @@ consulte esses caminhos na revisão indicada.
 
 | Fonte e época | O que é possível concluir |
 | --- | --- |
-| [Veracidade dos registros](../../project/roadmaps/record-truthfulness.md), outubro, 6.3.x | O programa continua ativo. O corte [v6.3.0 foi retirado](../../delivery/releases/v6.3.0/withdrawn.json). O título identifica a onda de planejamento. |
+| [Veracidade dos registros](../../project/roadmaps/record-truthfulness.md), outubro, 6.3.x | O programa continua ativo. O corte [v6.3.0 foi retirado antes da criação da tag](../../delivery/releases/v6.3.0/withdrawn.json). O título identifica a onda de planejamento. |
 | [Prontidão](../../project/roadmaps/agency-readiness.md), outubro, 6.4 | O roadmap está concluído. Para escolher o binário consulte o registro de publicação. O rótulo da onda não garante a existência de uma versão 6.4. |
 | [Onboarding](../../project/roadmaps/pose-v7-onboarding-and-consolidation.md), outubro, 7.0 | O programa foi concluído. O [histórico de v7.0.0](../../delivery/releases/v7.0.0/events.jsonl) preserva os fatos daquele corte. |
 | [Governança](../../project/roadmaps/governance-efficiency.md) e [ciclo de conhecimento](../../project/roadmaps/epistemic-lifecycle.md), outubro | Governança permanece em rascunho e o segundo programa consta concluído. Para encerrar uma etapa é preciso verificar o resultado pretendido e cada gate de saída, inclusive dependências e evidências pendentes. A contagem de specs concluídas não decide o resultado. |
