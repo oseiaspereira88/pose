@@ -27,7 +27,7 @@ const (
 )
 
 var reviewBriefTemplates = map[string]string{
-	ReviewBriefKindReview:       reviewBriefTemplateOmissionsNoted,
+	ReviewBriefKindReview:       reviewBriefTemplateDraftRules,
 	ReviewBriefKindAdjudication: adjudicationBriefTemplateTyped,
 	ReviewBriefKindSmoke:        smokeBriefTemplateTyped,
 }
@@ -162,6 +162,7 @@ const (
 	// whose reason was too long to list among them, may be reported (batch
 	// round 28, N6ReasonBoundary). /22 stays as it rendered.
 	reviewBriefTemplateOmissionsNoted = "review-brief/23"
+	reviewBriefTemplateDraftRules     = "review-brief/24"
 	// reviewBriefTemplateConclusions asked for the typed conclusion and stated its rules,
 	// without the identifiers of the findings of earlier rounds.
 	// reviewBriefTemplateConclusions (/4) asked for the typed conclusion and stated the rules
@@ -273,7 +274,11 @@ func briefRulesText(template string, bundle ReviewBundle) string {
 	if reviewBriefFromJudgedFollowUps(template) {
 		text += " (o) a finding that repeats a follow-up listed under Follow-ups already judged is not reported again; one that disputes its reason opens its `summary` with `disputes <id>:` and is judged on its own;"
 	}
-	return text + " (j) the `evidence` of a `passed` criterion is of a class the criterion asks for and, when the criterion or tool belongs to a component, of that component (the Sealed evidence list names the module of each ref); (k) the `basis` of a mapping is a requirement or decision id of the scope's spec, such as R1 or D1."
+	text += " (j) the `evidence` of a `passed` criterion is of a class the criterion asks for and, when the criterion or tool belongs to a component, of that component (the Sealed evidence list names the module of each ref); (k) the `basis` of a mapping is a requirement or decision id of the scope's spec, such as R1 or D1."
+	if template == reviewBriefTemplateDraftRules {
+		text += draftChecksV24
+	}
+	return text
 }
 
 // reviewBriefStatesRules reports a template that states the rules the conclusion is
@@ -286,7 +291,7 @@ func reviewBriefStatesRules(template string) bool {
 // briefed with before the current one, newest first; a run briefed with one
 // is re-rendered with it to verify and to continue (the brief a run was sent
 // never changes under it).
-var reviewBriefEarlierTemplates = []string{reviewBriefTemplateNoneListed, reviewBriefTemplateReviewerLevel, reviewBriefTemplateLooksFirst, reviewBriefTemplateJudgedFollowUps, reviewBriefTemplateRefusalCause, reviewBriefTemplateProducerCoverage, reviewBriefTemplateValidateRefusal, reviewBriefTemplateSealedDraftCheck, reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
+var reviewBriefEarlierTemplates = []string{reviewBriefTemplateOmissionsNoted, reviewBriefTemplateNoneListed, reviewBriefTemplateReviewerLevel, reviewBriefTemplateLooksFirst, reviewBriefTemplateJudgedFollowUps, reviewBriefTemplateRefusalCause, reviewBriefTemplateProducerCoverage, reviewBriefTemplateValidateRefusal, reviewBriefTemplateSealedDraftCheck, reviewBriefTemplateSealedFallback, reviewBriefTemplateSealedEvidence, reviewBriefTemplateSealedValidation, reviewBriefTemplateSealedValidationFirstRound, reviewBriefTemplateAcceptedLimits, reviewBriefTemplateFinishCommands, reviewBriefTemplateEngineTools, reviewBriefTemplateDraftCheck, reviewBriefTemplateAllNotApplicable, reviewBriefTemplateRiskRules, reviewBriefTemplateRoundIDs, reviewBriefTemplateConclusions, reviewBriefTemplateTypedConclusion, reviewBriefTemplateRounds, reviewBriefTemplateFirst}
 
 // briefEarlierTemplates are, per kind, the templates a run may have been
 // briefed with before the current one, newest first.
@@ -878,5 +883,20 @@ func reviewBriefFromNoneListed(template string) bool {
 }
 
 func reviewBriefFromOmissionsNoted(template string) bool {
-	return template == reviewBriefTemplateOmissionsNoted
+	return template == reviewBriefTemplateOmissionsNoted || template == reviewBriefTemplateDraftRules
 }
+
+const draftChecksV24 = `
+### Draft checks
+Use exactly one pose-draft block. Start its own line with three backticks immediately followed by pose-draft, with no indentation or extra text. Close on a line containing only three backticks. Inside, write one JSON object with unique, exactly spelled schema keys and no trailing data. Use schema pose.review.draft/v1. Choose approved, changes-requested or rejected. Every decision: line outside the block must agree with the draft. An approval needs a complete approving draft. Open blockers prevent approval.
+
+Give each new finding a unique ID of 1–64 ASCII letters, digits, dots, underscores or hyphens, starting with a letter or digit and without a round prefix such as R2-. Give a nonempty summary, a nonnegative line and a severity of high, medium or low. Choose blocker or follow-up. A follow-up accepted as risk needs a permitted severity, action, owner and review date. For a within-limit follow-up, name a sealed limit and explain why it covers the finding in the summary.
+
+Use unique criterion slug IDs with passed, finding or not-applicable. Give each tool a slug ID and a disposition. For structural criteria, observed material or unknown coverage rules out not-applicable under the corresponding gate. When passing, answer each material delta exactly once and map only observed material. Use mapped with a declared basis that reaches a requirement or constraint. Explain the link for each fact. Do not cite withdrawn decisions or withdrawn or invalidated assumptions. Three or more facts on one basis with the same reason after normalizing case and whitespace require separate reasons or a proportionality finding. For missing-evidence, not-applicable or accepted-risk, give a rationale and omit the basis. A risk needs an @owner and a review-by date. Map integrity facts or raise a finding.
+
+Reuse requires the sealed gate to allow it. Each reused criterion must be unique, required and unchanged, with matching input digest and a passing source criterion in an available approving attestation and bundle. Verified sources need signed proof. Current reaffirmation needs a current passed judgment with a conclusion. The engine verifies provenance.
+
+Use each open carried ID at most once and no other prior IDs. Choose fixed, partial, not-fixed or superseded. From round two, account for all open findings, give evidence for each fix and state what you swept. A business decision needs a question and two to eight options with unique slug IDs and a consequence each.
+For adjudication or smoke verdicts, answer exactly the requested IDs once each. Use decision or requirement IDs with holds, does-not-hold or cannot-determine and a rationale. For each delivery target report observed, not-observed or not-reachable, the observation and 1–64 nonempty commands.
+
+Keep each list of findings, prior findings, criteria, tools, questions, surfaces or mappings per criterion within 500 entries. Text limits in bytes are 4000 for summaries, actions, evidence, rationales, sweep, observations, business questions and consequences, 1024 for a file or command, 256 for delta, basis, owner or tool component, and 64 for a mapping disposition or review date.`
