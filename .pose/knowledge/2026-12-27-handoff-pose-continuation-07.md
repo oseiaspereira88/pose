@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 11.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 11.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -219,3 +219,14 @@ R2–R10 aguardam operadores, coleta e decisões independentes. Próximo 10.01.R
 - 10.06 pose-instance-layout-switch 07ebcf7d8 e 054101cc1. 14 testes. R6 depende de migração externa de Harne8.
 - 10.07 pose-review-private-placement R1–4 191e860a3 e 038ac2617. Três testes normais e race.
 - 10.08 pose-spec-archive-preserves-reference-history R1 bloqueado pela ADR de 2026-11-17 ainda proposta e pelos testes de composição e paridade SYNC ausentes no Harne8. Sem movimentação de specs. Próximo 11.01.R1.
+
+## 11.01–06
+
+Frente 10 confirmada em 3ff15c23b5bd47d274017c920f4fc3a5d9422ef1.
+
+- 11.01 pose-storage-lifecycle-decision R1–5 7478aed5d, 2191ccaaf, 91df654b8. verify_baseline.py reproduziu arquivos, bytes e grafo. Só contrato base.
+- 11.02 pose-storage-artifact-classes R1–4 0e043faca, 32ae5af9d. Três testes de produtores.
+- 11.03 pose-storage-inventory R1–4 970d06450, 99a22678a e ca999ecb4. Cinco testes com CLI. Sem censo real novo.
+- 11.04 pose-storage-scale-benchmarks 6085bf204 e 4778a8cbf. R2 e R4 com medição transitória amostrada, contadores Linux e correção do fallback quadrático do lint. Passaram 4 controles Python, 10 testes Go normais e race, vet e build. Aguardar medição das quatro escalas. TestStorageScale alcança a fixture de publicação da 11.10 que altera manifesto já selado. Contagem de subprocessos em TestGovernanceOperationPerformanceCapturesTrailersOnce falha com os mesmos números na main.
+- 11.05 pose-storage-reference-closure R1–4 8cfef9cc3 e ba035af4a. Três testes de referência e perdas.
+- 11.06 pose-storage-retention-profiles R1–5 622f6bfc5 e be1600a36. Três testes de retenção. Somente simulação. Próximo 11.07.R1.
