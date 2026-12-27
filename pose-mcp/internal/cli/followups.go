@@ -15,7 +15,8 @@ import (
 )
 
 type followup struct {
-	Route *posemodel.FollowupRoute `json:"route,omitempty"`
+	Dimensions *posemodel.ResidualDimensions `json:"dimensions,omitempty"`
+	Route      *posemodel.FollowupRoute      `json:"route,omitempty"`
 	posemodel.ResidualIdentity
 	Ordinal        int    `json:"ordinal,omitempty"`
 	Spec           string `json:"spec"`
@@ -134,9 +135,13 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 	today := followupToday()
 	openEntries := make([]followup, 0, len(allEntries))
 	overdueEntries := make([]followup, 0)
+	links := []followup{}
 	routes := []followup{}
 	unowned := 0
 	for _, entry := range allEntries {
+		if entry.Route != nil && !entry.Route.Candidate && entry.Dimensions != nil && entry.Dimensions.Requirement != "" {
+			links = append(links, entry)
+		}
 		if entry.Route != nil && entry.Route.Candidate {
 			routes = append(routes, entry)
 		}
@@ -173,7 +178,7 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 			specs[entry.Spec] = true
 		}
 		payload := map[string]any{
-			"routing_candidates": routes, "metadata_version": 2, "review_as_of_utc": today, "total": len(allEntries), "open": len(openEntries), "specs": len(specs),
+			"routed_commitments": links, "routing_candidates": routes, "metadata_version": 2, "review_as_of_utc": today, "total": len(allEntries), "open": len(openEntries), "specs": len(specs),
 			"overdue": len(overdueEntries), "unowned": unowned,
 			"similarity_threshold": threshold, "items": selected,
 			"near_duplicate_candidates": candidates,
@@ -230,6 +235,9 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 			}
 		}
 		fmt.Fprintf(stdout, "- %s %s (%s)\n    %s\n", entry.Spec, tag, meta, entry.Text)
+		if entry.Dimensions != nil && entry.Dimensions.Source != "" {
+			fmt.Fprintln(stdout, "    "+entry.Dimensions.Description())
+		}
 		if entry.Route != nil {
 			fmt.Fprintln(stdout, "    "+entry.Route.Reason)
 		}
@@ -289,7 +297,7 @@ func collectFollowupsRead(root string) ([]followup, posemodel.SourceCoverage) {
 	read := posemodel.ReadSpecFollowups(root)
 	for _, item := range read.Items {
 		entries = append(entries, followup{
-			Route: item.Route, ResidualIdentity: item.ResidualIdentity, Ordinal: item.Ordinal, Spec: item.Spec, SpecStatus: item.SpecStatus,
+			Dimensions: &item.Dimensions, Route: item.Route, ResidualIdentity: item.ResidualIdentity, Ordinal: item.Ordinal, Spec: item.Spec, SpecStatus: item.SpecStatus,
 			RawDisposition: item.RawDisposition, Target: item.Target, Text: item.Text,
 			Owner: item.Owner, Criticality: item.Criticality, Review: item.Review, By: item.By, MetaErr: item.MetaErr, DispositionErr: item.DispositionErr,
 		})

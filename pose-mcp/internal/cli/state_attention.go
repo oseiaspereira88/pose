@@ -157,6 +157,9 @@ func attentionLine(o pose.Obligation) string {
 		target = o.Targets[0].String()
 	}
 	line := fmt.Sprintf("[%s %s] %s — needs %s; restricts %s; target %s; satisfied when %s", o.Category, o.ReasonCode, o.Message, who, strings.Join(phases, ","), target, o.Condition)
+	if d := o.Observation.Dimensions; d != nil {
+		line += " — " + d.Description()
+	}
 	if len(o.Observation.Limitations) > 0 {
 		line += "; limits: " + strings.Join(o.Observation.Limitations, "; ")
 	}

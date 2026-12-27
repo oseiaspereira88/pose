@@ -7,7 +7,8 @@ import "sort"
 // obligation, merges ids or decides what blocks — the effects already say
 // that. Ordering inside a group is by id, not by urgency.
 type Attention struct {
-	NextSteps map[string]ActionNextStep `json:"next_steps,omitempty"`
+	ResidualGroups *ResidualGroups           `json:"residual_groups,omitempty"`
+	NextSteps      map[string]ActionNextStep `json:"next_steps,omitempty"`
 	// Incomplete is true when any producer was not current; the reader sees
 	// this before anything that suggests continuing.
 	Incomplete bool               `json:"incomplete"`
@@ -46,14 +47,24 @@ func BuildAttention(report ObligationReport, actor string) Attention {
 		a.Incomplete = true
 	}
 	for _, o := range report.Obligations {
-		if o.Category == ObligationResidualDebt {
-			a.Residual = append(a.Residual, o.ID)
-			continue
+		if d := o.Observation.Dimensions; d != nil {
+			if a.ResidualGroups == nil {
+				a.ResidualGroups = &ResidualGroups{}
+			}
+			a.ResidualGroups.add(o.ID, *d, o.Observation.Residual)
 		}
+		restricted := false
 		for _, phase := range []string{PhaseStart, PhaseExecution, PhaseReview, PhaseCloseout, PhaseRelease} {
 			if o.Restricts(phase) {
+				restricted = true
 				a.Blocking[phase] = append(a.Blocking[phase], o.ID)
 			}
+		}
+		if o.Category == ObligationResidualDebt {
+			if !restricted {
+				a.Residual = append(a.Residual, o.ID)
+			}
+			continue
 		}
 		// What waits is what is still open: a satisfied, waived or cancelled
 		// obligation stays in the report but asks nothing of anyone, as it

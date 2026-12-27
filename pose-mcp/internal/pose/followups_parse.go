@@ -15,7 +15,8 @@ import (
 // the same way (spec pose-obligation-projection); `pose followups` adds its
 // synthesized sources on top.
 type SpecFollowup struct {
-	Route *FollowupRoute
+	Dimensions ResidualDimensions
+	Route      *FollowupRoute
 	ResidualIdentity
 	Spec           string
 	SpecStatus     string
@@ -159,6 +160,10 @@ func ReadSpecFollowups(root string) SpecFollowupRead {
 // ReadSpecFollowupsIn reads through the operation Files binding so each
 // artifact contributing follow-up coverage belongs to the caller's read view.
 func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
+	return readFollowupDimensions(fsys, root, &residualCatalog{})
+}
+
+func readFollowupDimensions(fsys Files, root string, catalog *residualCatalog) SpecFollowupRead {
 	fsys = FilesOrNative(fsys)
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
 	entries := []SpecFollowup{}
@@ -274,6 +279,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 		if status == "" {
 			status = followupFrontmatterStatus(body)
 		}
+		catalog.add(specSlug, status, text)
 		routes.add(specSlug, status, strings.TrimSpace(fm["supersedes"]), text)
 		if routes.tests == nil && len(routes.specs[specSlug].evidence) > 0 {
 			tests, losses := (Store{Root: root, FS: fsys}).testNamesRead()
@@ -360,6 +366,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 	for i := range entries {
 		entry := &entries[i]
 		entry.Route = routes.resolve(*entry)
+		entry.Dimensions = catalog.followup(*entry)
 		if entry.Route != nil && entry.Route.Incomplete {
 			lose(entry.Path, entry.Spec, LossScanIncomplete, entry.Route.Reason)
 		}

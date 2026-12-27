@@ -509,6 +509,51 @@ tracked key and the presence of a test declaration. Human judgment is still
 needed to assess relevance and results. Queries never change dispositions.
 
 
+**Residual work dimensions**
+
+Keep triage dates separate from delivery scope. Declare the basis of a
+classification in the owning spec, before the Final Report. Use one
+top-level block per tracked follow-up or covered marker.
+
+```pose-residual
+subject=spec:work#cache
+nature=technical-debt
+decision=Keep a local cache
+cost=Memory grows with tenant count
+trigger=Measure at 100 tenants
+implementer=@runtime
+urgency=next capacity review
+release=v2
+consumer=mobile
+```
+
+Use an exact tracked key or verified former key. For a marker, use its
+full v2 ID and an explicit debt commitment in the same spec. Use the
+following fields for the declared nature.
+
+| Nature | Required fields |
+|---|---|
+| technical-debt | decision, cost, trigger |
+| defect | expected, observed, reproduction |
+| incomplete-commitment | requirement, portion |
+| evidence-gap | criterion, missing |
+| adoption-operation | consumer, action, implementer |
+| optional-improvement | value, trigger |
+
+Link scope with `requirement=spec:work#R1` and `portion=retry on timeout`.
+Quote a contiguous sequence of words from the first line of a unique,
+outstanding requirement in an in-progress spec. Link a release
+only together with the affected consumer. Keep the implementation owner
+separate from the triage owner. Read the optional versioned `dimensions`
+object in follow-ups, obligation observations and technical debt items.
+Treat the basis as an author's declaration. Check the original evidence
+before deciding adequacy. A missing basis yields `unknown`.
+
+Use `attention.residual_groups` for obligation IDs by nature and tracked
+intention. Open follow-ups, routing candidates, findings and marker counts
+have different units. Inspect the original effects and coverage before
+acting. See the [decision](.pose/project/adr/2026-12-27-residual-dimensions.md).
+
 The obligation report marks a producer `incomplete` when it lost an element (an obligation refused by validation, a spec or review record it could not read).
 - `review-plan` / `review-check` / `closeout-check` — resolve a deterministic component-aware plan from governed metadata, typed overlays and a closed native-tool catalog, then validate immutable attempts against both scope and plan digests. Opt in explicitly with review-policy schema v2, `component_aware: true` and `component_aware_adopted_at`; preview the migration read-only with `pose review-plan <scope> --explain` before committing the policy. Completed attempts older than that component adoption date remain auditable, while open scopes require the new plan. `pose review record` is dry-run by default, accepts `--plan-digest` to reject drift and appends with `--apply`; recommended tools are never executed implicitly. Hierarchical closeout rolls approvals through `spec:`, `milestone:` and `roadmap:` scopes. Read-only MCP: `pose_review_plan`, `pose_closeout_state`. The JSON of `closeout-check` and `pose_closeout_state` types its blockers in `diagnostics` (code, domain, refs, satisfaction condition; text blockers the engine cannot type yet are carried as `opaque`) and its next action in `next_step`; readiness `waiting_on` entries carry a `code`, and auto-attest pendencies a `code`, `source` and `condition` (spec `pose-typed-producer-diagnostics`). The prose fields stay for people; consumers read the codes.
 - `review bundle` / `review attest` / `review auto-attest` / `review verify` / `review record` — opt-in fixed-point review (`review_bundles: true` plus an adoption date).

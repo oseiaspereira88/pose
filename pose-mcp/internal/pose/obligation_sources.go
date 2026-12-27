@@ -231,6 +231,10 @@ func (s Store) findingObligations(project string, now time.Time, coverage *Cover
 			}
 			o := newObligation(project, "findings", projectNode(project, "finding", obligationNodeID(scope+"/"+finding.ID)), "finding-review-due", attempt.ReviewID+"/"+finding.ID)
 			o.Category = ObligationJudgment
+			d := unknownDimensions("review:" + attempt.ReviewID + "#" + finding.ID)
+			d.Source = scope
+			d.Severity, d.TriageOwner, d.Review = finding.Severity, finding.Owner, finding.ReviewBy
+			o.Observation.Dimensions = &d
 			o.ReasonCode = "finding-" + finding.Disposition + "-overdue"
 			o.Condition = "the " + finding.Disposition + " finding " + finding.ID + " of " + scope + " is reconsidered and a superseding review records the outcome"
 			o.Effects = []ObligationEffect{{Phase: PhaseRelease, Mode: EffectAdvisory}}

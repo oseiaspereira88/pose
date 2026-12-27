@@ -17,33 +17,35 @@ import (
 )
 
 type TechDebtItem struct {
-	LegacyID       string   `json:"legacy_id,omitempty"`
-	CandidateRefs  []string `json:"candidate_refs,omitempty"`
-	Limitation     string   `json:"limitation,omitempty"`
-	ID             string   `json:"id"`
-	Marker         string   `json:"marker"`
-	File           string   `json:"file"`
-	Line           int      `json:"line"`
-	Snippet        string   `json:"snippet"`
-	Component      string   `json:"component"`
-	Coverage       string   `json:"coverage"`
-	CoverageRef    string   `json:"coverage_ref,omitempty"`
-	Recommendation string   `json:"recommendation"`
-	Link           string   `json:"link"`
+	Dimensions     *ResidualDimensions `json:"dimensions,omitempty"`
+	LegacyID       string              `json:"legacy_id,omitempty"`
+	CandidateRefs  []string            `json:"candidate_refs,omitempty"`
+	Limitation     string              `json:"limitation,omitempty"`
+	ID             string              `json:"id"`
+	Marker         string              `json:"marker"`
+	File           string              `json:"file"`
+	Line           int                 `json:"line"`
+	Snippet        string              `json:"snippet"`
+	Component      string              `json:"component"`
+	Coverage       string              `json:"coverage"`
+	CoverageRef    string              `json:"coverage_ref,omitempty"`
+	Recommendation string              `json:"recommendation"`
+	Link           string              `json:"link"`
 }
 
 type TechDebtSummary struct {
-	TotalMarkers         int `json:"total_markers"`
-	TODOs                int `json:"todos"`
-	FIXMEs               int `json:"fixmes"`
-	Hacks                int `json:"hacks,omitempty"`
-	Panics               int `json:"panics"`
-	Stubs                int `json:"stubs"`
-	CoveredCount         int `json:"covered_count"`
-	UncoveredCount       int `json:"uncovered_count"`
-	RecommendedFollowups int `json:"recommended_followups"`
-	RecommendedSpecs     int `json:"recommended_specs"`
-	RecommendedRoadmaps  int `json:"recommended_roadmaps"`
+	MarkerNatures        map[string]int `json:"marker_natures,omitempty"`
+	TotalMarkers         int            `json:"total_markers"`
+	TODOs                int            `json:"todos"`
+	FIXMEs               int            `json:"fixmes"`
+	Hacks                int            `json:"hacks,omitempty"`
+	Panics               int            `json:"panics"`
+	Stubs                int            `json:"stubs"`
+	CoveredCount         int            `json:"covered_count"`
+	UncoveredCount       int            `json:"uncovered_count"`
+	RecommendedFollowups int            `json:"recommended_followups"`
+	RecommendedSpecs     int            `json:"recommended_specs"`
+	RecommendedRoadmaps  int            `json:"recommended_roadmaps"`
 }
 
 type TechDebtReportState struct {
@@ -193,7 +195,7 @@ func activeAssessmentStatus(status string) bool {
 }
 
 func (s Store) debtCoverageDocuments() []debtCoverageDocument {
-	documents, _ := s.debtCoverageDocumentsRead()
+	documents, _ := s.debtCoverageDocumentsRead(&residualCatalog{})
 	return documents
 }
 
@@ -201,7 +203,7 @@ func (s Store) debtCoverageDocuments() []debtCoverageDocument {
 // not read. A marker is reported "uncovered" when no document names it; a document that
 // could not be read may have named it, so the classification is only as complete as this
 // read (spec pose-source-coverage-integrity).
-func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss) {
+func (s Store) debtCoverageDocumentsRead(catalog *residualCatalog) ([]debtCoverageDocument, []SourceLoss) {
 	var documents []debtCoverageDocument
 	var losses []SourceLoss
 	lose := func(artifact, kind, detail string) {
@@ -225,7 +227,7 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 		lose(InstanceRel(s.Root, "specs"), LossReadError, err.Error())
 	}
 	// Specs the listing cannot see at all (a file it could not read) are still backlog.
-	for _, loss := range ReadSpecFollowupsIn(s.fsys(), s.Root).Coverage.Losses {
+	for _, loss := range readFollowupDimensions(s.fsys(), s.Root, catalog).Coverage.Losses {
 		lose(loss.Artifact, loss.Kind, loss.Detail)
 	}
 	if roadmaps, err := s.ListRoadmaps(); err == nil {
@@ -345,7 +347,8 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 		items = append(items, scanAssessmentFileForDebt(file)...)
 	}
 	coverage.Normalize()
-	documents, documentLosses := s.debtCoverageDocumentsRead()
+	var catalog residualCatalog
+	documents, documentLosses := s.debtCoverageDocumentsRead(&catalog)
 	for _, loss := range documentLosses {
 		coverage.Add(loss)
 	}
@@ -360,7 +363,7 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 		componentFiles[item.Component][item.File] = true
 	}
 
-	var summary TechDebtSummary
+	summary := TechDebtSummary{MarkerNatures: map[string]int{}}
 	for index := range items {
 		item := &items[index]
 		summary.TotalMarkers++
@@ -390,6 +393,12 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 		if len(item.CandidateRefs) > 0 && item.Coverage == "uncovered" && item.Limitation == "" {
 			item.Limitation = "mention without active occurrence commitment"
 		}
+		d := unknownDimensions(item.ID)
+		if item.CoverageRef != "" && item.Limitation == "" {
+			d = catalog.describe(item.ID, "")
+		}
+		item.Dimensions = &d
+		summary.MarkerNatures[d.Nature]++
 		if item.Coverage != "uncovered" {
 			summary.CoveredCount++
 			continue
@@ -453,8 +462,8 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 %s
 ## 2. Ocorrências
 
-| ID | Marcador | Componente | Arquivo e Linha | Cobertura | Evidência | Recomendação |
-|---|---|---|---|---|---|---|
+| ID | Marcador | Natureza | Componente | Arquivo e Linha | Cobertura | Evidência | Recomendação |
+|---|---|---|---|---|---|---|---|
 `, s.projectLabel(), report.EvaluatedAt, report.BaselineCommit, report.Summary.TotalMarkers,
 		report.Summary.TODOs, report.Summary.FIXMEs, report.Summary.Hacks, report.Summary.Panics,
 		report.Summary.Stubs, report.Summary.CoveredCount, report.Summary.UncoveredCount,
@@ -466,8 +475,12 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 	}
 	for _, item := range report.Items[:limit] {
 		fileLink := fmt.Sprintf("[%s:%d](%s)", filepath.Base(item.File), item.Line, item.Link)
-		md += fmt.Sprintf("| %s | `%s` | `%s` | %s | `%s` | `%s` | `%s` |\n",
-			item.ID, item.Marker, markdownCell(item.Component), fileLink,
+		nature := "unknown"
+		if item.Dimensions != nil {
+			nature = item.Dimensions.Nature
+		}
+		md += fmt.Sprintf("| %s | `%s` | `%s` | `%s` | %s | `%s` | `%s` | `%s` |\n",
+			item.ID, item.Marker, markdownCell(nature), markdownCell(item.Component), fileLink,
 			item.Coverage, markdownCell(strings.TrimSpace(item.CoverageRef+" "+strings.Join(item.CandidateRefs, ", ")+" "+item.Limitation)), item.Recommendation)
 	}
 	if len(report.Items) > limit {

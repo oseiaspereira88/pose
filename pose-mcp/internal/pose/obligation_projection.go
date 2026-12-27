@@ -801,7 +801,7 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 	}
 	var out []Obligation
 	for _, item := range read.Items {
-		if !item.Unresolved() && (item.Route == nil || !item.Route.Candidate) {
+		if !item.Unresolved() && (item.Route == nil || (!item.Route.Candidate && item.Dimensions.Requirement == "")) {
 			continue
 		}
 		if scope != "" && !inScope[item.Spec] {
@@ -827,10 +827,15 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 		if item.Route != nil {
 			o.ReasonCode = "followup-routing"
 			o.Condition = "verify the recorded " + item.RawDisposition + " destination " + item.Target + " without changing the disposition"
+			if !item.Route.Candidate {
+				o.ReasonCode = "followup-routed-commitment"
+				o.Condition = "verify the outstanding portion of " + item.Dimensions.Requirement + " at " + item.Target
+			}
 		}
 		o.Effects = []ObligationEffect{{Phase: PhaseExecution, Mode: EffectAdvisory}}
 		o.Waiting = WaitingNone
 		o.Observation.Residual = &item.ResidualIdentity
+		o.Observation.Dimensions = &item.Dimensions
 		if item.IdentityLimit != "" {
 			o.Observation.Limitations = []string{item.IdentityLimit}
 		}
@@ -846,7 +851,9 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 			o.Recipient = ObligationActor{Principal: item.Owner}
 		}
 		o.Message = item.Spec + ": " + item.Text
-		if item.Route != nil {
+		if item.Route != nil && !item.Route.Candidate {
+			o.Message += " [linked to " + item.Dimensions.Requirement + "]"
+		} else if item.Route != nil {
 			o.Message += " [reconciliation candidate: " + item.Route.Reason + "]"
 			o.Observation.Limitations = append(o.Observation.Limitations, followupCandidateLimits)
 		} else if c, ok := candidates[fmt.Sprintf("%s#%d", item.Spec, item.Ordinal)]; ok {

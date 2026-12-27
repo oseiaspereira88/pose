@@ -15,7 +15,8 @@ import (
 // disposition: a done target or an existing test suggests the item may be
 // settled, it does not show the follow-up's intent was met.
 type FollowupCandidate struct {
-	Route *FollowupRoute `json:"route,omitempty"`
+	Dimensions ResidualDimensions `json:"dimensions"`
+	Route      *FollowupRoute     `json:"route,omitempty"`
 	ResidualIdentity
 	Spec     string   `json:"spec"`
 	Ordinal  int      `json:"ordinal"`
@@ -90,7 +91,7 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 		if !item.Unresolved() && (item.Route == nil || !item.Route.Candidate) {
 			continue
 		}
-		candidate := FollowupCandidate{ResidualIdentity: item.ResidualIdentity, Spec: item.Spec, Ordinal: item.Ordinal, Text: item.Text, Limits: followupCandidateLimits}
+		candidate := FollowupCandidate{Dimensions: item.Dimensions, ResidualIdentity: item.ResidualIdentity, Spec: item.Spec, Ordinal: item.Ordinal, Text: item.Text, Limits: followupCandidateLimits}
 		if !item.Unresolved() {
 			candidate.Route = item.Route
 			candidate.Kinds = []string{"routing"}

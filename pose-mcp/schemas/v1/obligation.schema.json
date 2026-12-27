@@ -194,6 +194,82 @@
         "coverage"
       ],
       "properties": {
+        "dimensions": {
+          "type": "object",
+          "required": [
+            "version",
+            "subject",
+            "nature"
+          ],
+          "properties": {
+            "version": {
+              "const": 1
+            },
+            "subject": {
+              "type": "string",
+              "minLength": 1
+            },
+            "nature": {
+              "enum": [
+                "unknown",
+                "technical-debt",
+                "defect",
+                "incomplete-commitment",
+                "evidence-gap",
+                "adoption-operation",
+                "optional-improvement"
+              ]
+            },
+            "source": {
+              "type": "string"
+            },
+            "declared_for": {
+              "type": "string"
+            },
+            "requirement": {
+              "type": "string"
+            },
+            "portion": {
+              "type": "string"
+            },
+            "triage_owner": {
+              "type": "string"
+            },
+            "review": {
+              "type": "string"
+            },
+            "severity": {
+              "type": "string"
+            },
+            "criticality": {
+              "type": "string"
+            },
+            "urgency": {
+              "type": "string"
+            },
+            "implementer": {
+              "type": "string"
+            },
+            "release": {
+              "type": "string"
+            },
+            "consumer": {
+              "type": "string"
+            },
+            "limit": {
+              "type": "string"
+            },
+            "basis": {
+              "type": "object",
+              "additionalProperties": {
+                "type": "string"
+              }
+            },
+            "route": {
+              "type": "object"
+            }
+          }
+        },
         "source_revision": {
           "type": "string"
         },

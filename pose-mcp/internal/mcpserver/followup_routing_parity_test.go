@@ -12,7 +12,8 @@ import (
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
-func TestFollowupRoutingMCP(t *testing.T) {
+func followupParityServer(t *testing.T, body string) *httptest.Server {
+	t.Helper()
 	binary := filepath.Join(t.TempDir(), "pose")
 	build := exec.Command("go", "build", "-buildvcs=false", "-o", binary, "../../cmd/pose")
 	if out, err := build.CombinedOutput(); err != nil {
@@ -30,7 +31,7 @@ func TestFollowupRoutingMCP(t *testing.T) {
 	}
 	write(".pose/project.json", `{"schema_version":1,"project_id":"proj.parity"}`)
 	write(".pose/policy/review.json", `{"schema_version":2,"enabled":false}`)
-	write(".pose/specs/2026-10-01-origin.md", "---\nslug: origin\nstatus: done\n---\n## 7. Final Report\n### Follow-ups\n- [covered: missing] @id(cache) Cache\n- [open] Other (owner:@a crit:low review:2026-02-29)\n")
+	write(".pose/specs/2026-10-01-origin.md", body)
 	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=f", "-c", "user.email=f@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "fixture"}} {
 		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
 			t.Fatalf("git %v: %v %s", args, err, out)
@@ -42,6 +43,11 @@ func TestFollowupRoutingMCP(t *testing.T) {
 
 	ts := httptest.NewServer(New(posemodel.Store{Root: root}).Handler("", ""))
 	t.Cleanup(ts.Close)
+	return ts
+}
+
+func TestFollowupRoutingMCP(t *testing.T) {
+	ts := followupParityServer(t, "---\nslug: origin\nstatus: done\n---\n## 7. Final Report\n### Follow-ups\n- [covered: missing] @id(cache) Cache\n- [open] Other (owner:@a crit:low review:2026-02-29)\n")
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":201,"method":"tools/call","params":{"name":"pose_get_followups","arguments":{}}}`)
 	if out.Error != nil || out.Result["isError"] != false {
 		t.Fatalf("pose_get_followups: error=%+v result=%v", out.Error, out.Result)
