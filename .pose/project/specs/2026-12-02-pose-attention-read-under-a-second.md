@@ -86,6 +86,7 @@ Uma segunda medição de CPU mostrou 22,12 s na leitura repetida dos prefixos JS
 R2 pendente. Closeout levou 10,80 s e start 8,06 s em paralelo. A verificação de insumos federados e o plano de revisão ainda pesam na leitura. O próximo limite é 3 s, com meta de 1 s.
 
 ### Execution log
+- 2026-12-27, 07.03.R2. go test -race ./internal/pose -run TestIndexMaterial -count=1 passou em 09c0b0e78. Reutilização do prefixo por produtor na operação auditada. go test ./internal/pose -run Test(LatestBundleScopes|BundleScopePrefix|ProjectionIsReadOnly|IndexMaterial) -count=1 e build da CLI passaram.
 
 - 2026-12-27, 07.03.R2 em andamento. Go 1.26.11, GOMAXPROCS=4, Harne8 1a523ef5. Na main b080b4a4, primeira leitura 7,009 s e mediana quente 6,397 s (3 amostras). O perfil mostrou 2,43 s de CPU na construção federada. Coordenei a construção por chave na operação e reutilizei os metadados já congelados. Duas leituras de diagnóstico em 7,074 s e 5,918 s, com JSON normalizado igual e 1386 processos Git na execução instrumentada. go test ./internal/pose -run Test(IndexMaterial|GovernanceReadView|ProjectionIsReadOnly) -count=1 passou, incluindo alteração do insumo após leitura concorrente.
 

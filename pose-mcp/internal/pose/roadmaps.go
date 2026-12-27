@@ -261,7 +261,7 @@ func (s Store) milestonesWithRecordedApproval(refs []string) (recorded, refused 
 }
 
 // Milestone queries visit the same legacy ledger for every receipt. Cache
-// only the prefix parser's answer, including ambiguity. Each visit still
+// only the prefix parser's answer, including ambiguity. Each producer
 // reads the governed bytes and validates the requested seal time.
 type bundleScopePrefix struct {
 	ref              string
@@ -277,6 +277,23 @@ func readBundleScopePrefix(raw []byte) (string, bool, bool) {
 		return bundleScopePrefix{ref, found, ambiguous}, len(ref) <= 1024
 	})
 	return p.ref, p.found, p.ambiguous
+}
+
+// Read the prefix once per file and producer in an audited operation.
+// Return the bytes only to the first caller. A later caller needing the
+// seal time reads the same captured bytes, without retaining another copy.
+func bundleScopeIn(files Files, file string) (bundleScopePrefix, []byte, error) {
+	var raw []byte
+	prefix, _, err := memoizedLedgerRead(files, "bundle-scope\x00"+file, func() (bundleScopePrefix, error) {
+		var err error
+		raw, err = files.ReadFile(file)
+		if err != nil {
+			return bundleScopePrefix{}, err
+		}
+		ref, found, ambiguous := readBundleScopePrefix(raw)
+		return bundleScopePrefix{ref, found, ambiguous}, nil
+	})
+	return prefix, raw, err
 }
 
 // latestBundlesOf names the bundles sealed last for each of refs, more than one when
@@ -316,16 +333,22 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	latest, sealed := map[string][]string{}, map[string]time.Time{}
 	for _, record := range records {
 		id := record.id
-		raw, err := s.fsys().ReadFile(record.file)
+		prefix, raw, err := bundleScopeIn(s.fsys(), record.file)
 		if err != nil {
 			return nil, err
 		}
-		ref, found, ambiguous := readBundleScopePrefix(raw)
-		if !found || ambiguous {
+		ref := prefix.ref
+		if !prefix.found || prefix.ambiguous {
 			return nil, fmt.Errorf("pose: bundle %s names no single scope", id)
 		}
 		if !wanted[ref] {
 			continue
+		}
+		if raw == nil {
+			raw, err = s.fsys().ReadFile(record.file)
+			if err != nil {
+				return nil, err
+			}
 		}
 		text, found, ambiguous := sniffJSONString(raw, "sealed_at")
 		at, valid := reviewInstant(text)
