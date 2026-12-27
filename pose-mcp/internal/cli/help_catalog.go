@@ -1053,6 +1053,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Flags:           []FlagHelp{{"--since-days <N>", "Count events in the window, classifying reruns against full history", "Conta eventos da janela e classifica reruns pelo histórico completo"}, {"--json", "Output JSON", "Emite JSON"}, {"--html", "Write HTML report", "Grava relatório HTML"}, {"--out <file>", "Confined HTML output path", "Caminho confinado do HTML"}},
 		Examples:        []string{"pose insights --json", "pose insights --since-days 14 --html"},
 	},
+	"next":     {Name: "next", SummaryEN: "Select local work", SummaryPtBR: "Seleciona trabalho local", Usage: "pose next implementation|review|spec:slug|review:scope [--json] [--claim --agent id]", DescriptionEN: "Only the CLI may claim a ready draft. Review selection is read-only.", DescriptionPtBR: "Só a CLI reserva um rascunho pronto. A seleção de revisão é somente leitura.", Examples: []string{"pose next implementation --json"}},
 	"estimate": {Name: "estimate", SummaryEN: "Forecast throughput and acceptance", SummaryPtBR: "Estima ritmo de implementação e aceite", Usage: "pose estimate [project|roadmap:slug|milestone:slug/id] [--previous-json JSON] [--json]", DescriptionEN: "Samples weekly project deliveries and review rounds.", DescriptionPtBR: "Amostra entregas semanais e rodadas do projeto.", Examples: []string{"pose estimate project --json"}},
 	"stats": {
 		Name:            "stats",

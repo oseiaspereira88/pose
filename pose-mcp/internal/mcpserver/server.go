@@ -1554,6 +1554,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 		}
 		return map[string]any{"requests": filtered, "count": len(filtered)}, nil
+	case "pose_next":
+		var q struct {
+			Queue string `json:"queue"`
+			Claim bool   `json:"claim"`
+		}
+		if err := json.Unmarshal(args, &q); err != nil || q.Claim || q.Queue == "" {
+			return nil, fmt.Errorf("pose_next: required argument queue must select a read-only query")
+		}
+		return store.NextWork(q.Queue)
 	case "pose_obligations":
 		var a struct {
 			Holder string `json:"holder"`
@@ -2856,6 +2865,8 @@ func baseToolDefinitions() []map[string]any {
 			},
 		},
 		{
+			"name": "pose_next", "description": "Read local implementation and review queues or a scoped next action without claiming work.", "inputSchema": map[string]any{"type": "object", "required": []string{"queue"}, "properties": map[string]any{"queue": map[string]any{"type": "string"}, "project_id": map[string]any{"type": "string", "description": "Optional project to scope the .pose root (multi-project); omit for the default root"}}},
+		}, {
 			"name": "pose_obligations",
 			"description": "Read everything still owed, projected read-only from the subsystems that own it " +
 				"(readiness, closeout, review judgment, start reconciliation, open follow-ups): one record per " +

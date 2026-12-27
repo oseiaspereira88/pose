@@ -1,6 +1,6 @@
 ---
 slug: pose-next-work-queue
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 8
 components: pose-mcp
 task_type: feature
+delivers: surface:next-work-queue
+surface: standard
 ---
 
 # Spec: Próximo trabalho livre e próxima ação, para implementação e revisão
@@ -42,17 +44,57 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
+- modified: docs-site/docs/mcp.md
+- modified: pose-mcp/internal/pose/start.go
+- created: .pose/execution/starts/pose-next-work-queue.json
+- created: pose-mcp/internal/pose/next_work.go
+- created: pose-mcp/internal/pose/next_work_test.go
+- created: pose-mcp/internal/cli/next_work.go
+- created: pose-mcp/internal/cli/next_work_test.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- modified: pose-mcp/internal/mcpserver/catalog.go
+- created: pose-mcp/internal/mcpserver/next_work_test.go
+- modified: docs-site/docs/cli.md
+
+### Delivery targets
+- surface:next-work-queue module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec e iniciar
+- [x] Completar a spec e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 verifica prioridade, bloqueios e início transacional em repositório temporário. R2 confere tentativas ativas sem despachar. R3 e R4 comparam ações e pendências observadas. R5 testa disputa e recusa segura sem criar tentativas fictícias. R6 compara JSON da CLI e MCP.
+
+### Execution log
+
+2026-12-27 — Seleção consultiva e início exclusivo de draft na CLI. Sob a
+trava de start, uma reserva recusa replay mesmo quando um start comum seria
+idempotente. O ledger de revisão requer plano de despacho, bundle, adaptador e
+motivo. A fila não inventa esses dados nem inicia revisão. A trava de start
+termina com a transação e o registro de início não prova uma sessão ativa.
+Uma spec antiga sem registro é uma sugestão com propriedade desconhecida.
+O catálogo MCP adiciona uma consulta read. A primeira execução detectou
+a descrição de project_id e a mensagem de argumento obrigatório divergentes.
+Os dois contratos foram corrigidos sem alterar as asserções.
+
+### Requirement trace
+
+- R1 [deferred-integration: sem reserva para uma spec já iniciada] test:TestNextWorkExclusive
+- R2 [deferred-integration: seleção sem reserva de tentativa ou grupo] test:TestNextWorkFlags
+- R3 [deferred-integration: falta separar validação e relatório] test:TestNextWorkRead
+- R4 [deferred-integration: faltam transições por achado e despacho] test:TestNextWorkRead
+- R5 [deferred-integration: exclusão apenas no start de draft sem expiração de sessão] test:TestNextWorkExclusive
+- R6 [deferred-integration: paridade de leitura sem mutação MCP] test:TestNextWorkParity
 
 ## 7. Final Report
 

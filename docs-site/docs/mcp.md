@@ -122,7 +122,7 @@ are logged and swallowed, bounded by the shutdown timeout.
 
 <!-- generated:risks -->
 
-**67 tools** · 7 external-side-effect · 6 gate · 4 governance-write · 50 read
+**68 tools** · 7 external-side-effect · 6 gate · 4 governance-write · 51 read
 
 | Tool | Risk | Activation |
 |---|---|---|
@@ -177,6 +177,7 @@ are logged and swallowed, bounded by the shutdown timeout.
 | `pose_list_roadmaps` | `read` | Standard |
 | `pose_list_specs` | `read` | Standard |
 | `pose_mcp_context` | `read` | Standard |
+| `pose_next` | `read` | Standard |
 | `pose_obligations` | `read` | Standard |
 | `pose_project_state` | `read` | Standard |
 | `pose_release_status` | `read` | Standard |
@@ -198,7 +199,7 @@ are logged and swallowed, bounded by the shutdown timeout.
 
 For v7.4.1 use the [tagged catalog](https://github.com/oseiaspereira88/pose/blob/v7.4.1/pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json)
 with 61 tools (48 read, 6 gate, 3 governance writes, 4 external effects).
-Development adds `pose_action_fulfil` and five delegation operations.
+Development adds `pose_action_fulfil`, `pose_next` and five delegation operations.
 
 Select the project explicitly. Use `tools/list` for required input, identity
 and preview fields. Read operations can expose governed data. A gate can change
@@ -224,6 +225,7 @@ reporters stay advertised even without credentials.
 | `pose_action_resolve` | Record a principal's answer or operation-bound `waived`/`cancelled` lifecycle event only with the principal's proof — an SSH signature by a key registered to it (`pose identity add`) or a trusted issuer's claim; without `apply` it returns the exact statement to sign and the `ssh-keygen -Y sign -n pose-action-answer` command; a call without a proof is refused under any identity assurance; risk class `governance-write` |
 | `pose_action_fulfil` | Fulfil a delegated-review request with a completed run — the same envelope as `pose action fulfil`, a CI job and the Harne8 Conductor: the engine verifies the run of the request's brief and bundle, the accepted agent, the signed proof, the attempt ledger, the containment and the conclusion it recorded at the destination the request names, and records nothing it cannot verify; a rejecting run fulfils without approving; without `apply` it previews; risk class `governance-write` |
 | `pose_action_requests` | Material requests to a person or external system with question, options, consequences, recipient, targets, per-phase effects, request digest, journal and derived state; read-only — `pose_action_open` or `pose action open` opens them, `pose_action_resolve` (signed answers) or `pose action resolve` resolves them |
+| `pose_next` | Read the next implementation, review, spec or review scope action using queue. No claims. |
 | `pose_obligations` | Everything still owed, projected read-only from readiness, closeout, review judgment, start reconciliation and open follow-ups: stable ids, qualified refs, reason codes, conditions, recipients and per-phase effects, with a snapshot and per-producer coverage (an empty list with incomplete coverage is not "nothing owed"); `attention` groups the ids for an actor. Same domain function as `pose state --attention` |
 | `pose_project_state` | Current project state in one call: curated + derived sections (specs/roadmaps, follow-ups, capabilities, decisions/knowledge, validation evidence, architecture), staleness and tamper detection, plus `effective_governance` computed live (optional `governance_scope`) |
 | `pose_start_status` | Read-only atomic start view: digest-bound start preview (readiness, dependencies, declared obligations, R/A/D baseline) and status (phase, node origins, reconciliation needs) |

@@ -766,3 +766,17 @@ A question mark or JSON null means there were fewer than two observations
 or the percentile exceeded ten years. Zero remaining items use the reference date.
 Backtests measure the next observed item at up to twelve prior weekly cutoffs.
 They use the current surviving history and cannot reconstruct deleted records.
+
+### Next work
+
+Use `pose next implementation --json` or `pose next review --json` for a
+suggestion. Use `pose next spec:slug` or `pose next review:spec:slug` to
+inspect a scope. Read limitations before acting. The first selection may
+be an older in-progress spec without a recorded owner. Verify ownership
+before working on it. An existing start record keeps the spec out of the queue.
+
+`pose next implementation --claim --agent id` selects and starts a ready
+draft under the normal start guard. Only one claimant can create the start
+record. This changes the selected spec. An interrupted start still requires
+normal start recovery. The agent label is diagnostic only. No review attempt
+is reserved by this command. The MCP tool `pose_next` only reads.

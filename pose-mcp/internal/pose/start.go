@@ -221,19 +221,31 @@ func startPlanDigest(plan StartPlan) string {
 // plan must still describe the repository; the same plan again is a no-op or
 // resumes an interrupted run, and any other plan for a started spec fails.
 func (s Store) ApplyStart(plan StartPlan, expectedDigest string, failAfter StartFailureHook) (StartRecord, error) {
+	return s.startForAgent(plan, expectedDigest, failAfter, "")
+}
+
+func (s Store) startForAgent(plan StartPlan, expectedDigest string, failAfter StartFailureHook, agent string) (StartRecord, error) {
 	var result StartRecord
 	err := s.withGovernanceWriteGuard("start.apply", func(guarded Store) error {
 		var err error
-		result, err = guarded.applyStart(plan, expectedDigest, failAfter)
+		result, err = guarded.applyStartOnce(plan, expectedDigest, failAfter, agent != "")
 		return err
 	})
 	if err == nil && result.Phase == "started" {
-		s.emitActivity(ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
+		payload := map[string]string{"status": "in-progress"}
+		if agent != "" {
+			payload["adapter"] = agent
+		}
+		s.emitActivity(ActivitySpecStarted, result.Spec, payload, result.PlanDigest)
 	}
 	return result, err
 }
 
 func (s Store) applyStart(plan StartPlan, expectedDigest string, failAfter StartFailureHook) (StartRecord, error) {
+	return s.applyStartOnce(plan, expectedDigest, failAfter, false)
+}
+
+func (s Store) applyStartOnce(plan StartPlan, expectedDigest string, failAfter StartFailureHook, exclusive bool) (StartRecord, error) {
 	adopted, err := s.AtomicStartAdopted()
 	if err != nil {
 		return StartRecord{}, err
@@ -258,6 +270,9 @@ func (s Store) applyStart(plan StartPlan, expectedDigest string, failAfter Start
 	record, exists, err := readStartRecordIn(s.fsys(), recordPath)
 	if err != nil {
 		return StartRecord{}, err
+	}
+	if exists && exclusive {
+		return StartRecord{}, startError("already-claimed")
 	}
 	if exists && record.PlanDigest != plan.Digest {
 		return record, startError("spec-already-started-with-another-plan")
