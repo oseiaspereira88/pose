@@ -4,6 +4,8 @@ package pose
 // integrity validation, not a claim that a repair worked or caused an outcome.
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
+
 	"fmt"
 	"io/fs"
 	"os"
@@ -30,20 +32,7 @@ type RemediationLink struct {
 
 // RemediationValues preserves empty members so malformed lists cannot silently
 // lose edges. An empty field/list remains the backwards-compatible opt-out.
-func RemediationValues(value string) []string {
-	value = strings.TrimSpace(value)
-	if strings.HasPrefix(value, "[") && strings.HasSuffix(value, "]") {
-		value = strings.TrimSpace(value[1 : len(value)-1])
-	}
-	if value == "" {
-		return nil
-	}
-	values := strings.Split(value, ",")
-	for i := range values {
-		values[i] = strings.TrimSpace(values[i])
-	}
-	return values
-}
+func RemediationValues(value string) []string { return specapi.RemediationValues(value) }
 
 func lineageError(code, detail string) error {
 	return fmt.Errorf("remediation-lineage/%s: %s", code, detail)

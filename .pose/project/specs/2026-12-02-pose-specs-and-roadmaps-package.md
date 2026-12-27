@@ -1,6 +1,6 @@
 ---
 slug: pose-specs-and-roadmaps-package
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 32
 components: pose-mcp
 task_type: refactor
+delivers: capability:specs-and-roadmaps-package
+surface: standard
 ---
 
 # Spec: Pacote de specs e roadmaps
@@ -39,17 +41,56 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-specs-and-roadmaps-package.json
+- modified: pose-mcp/internal/pose/spec.go
+- modified: pose-mcp/internal/pose/spec_catalogue.go
+- modified: pose-mcp/internal/pose/roadmaps.go
+- modified: pose-mcp/internal/pose/remediation_lineage.go
+- modified: pose-mcp/internal/pose/trace.go
+- modified: pose-mcp/internal/pose/trace_mutations.go
+- modified: pose-mcp/internal/pose/followups_parse.go
+- created: pose-mcp/internal/specs/spec.go
+- created: pose-mcp/internal/specs/catalogue.go
+- created: pose-mcp/internal/specs/roadmaps.go
+- created: pose-mcp/internal/specs/trace.go
+- created: pose-mcp/internal/specs/trace_mutations.go
+- created: pose-mcp/internal/specs/followups.go
+- created: pose-mcp/internal/specs/spec_test.go
+- created: pose-mcp/internal/specs/README.md
+- modified: pose-mcp/ARCHITECTURE.md
+- modified: README.md
+
+### Delivery targets
+- capability:specs-and-roadmaps-package module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 cobre parse de ciclo de vida, índices por identidade, roadmaps, trace, mutantes e metadados de follow-up. R2 compara consumidores e leituras com a versão anterior. R3 executa a guarda de imports.
+
+### Execution log
+
+Parse de specs e marcos, índice e cópias isoladas, filtros, interpretação de
+follow-ups e trace com mutantes foram extraídos. As consultas pelo adaptador
+usam o mesmo pacote. A leitura de specs divididas, o controle da descoberta e
+as mutações de ciclo de vida continuam no Store. A comparação preservou 359301
+bytes em specs --visibility all --json e 880 no lint estrito da spec de core.
+Duas sessões stdio sobre essa spec coincidiram byte a byte (67864 e 62362
+bytes, incluindo initialize e tools/list).
+
+### Requirement trace
+
+- R1 [deferred-integration: ainda falta o ciclo de escrita e a leitura de specs divididas] test:TestCatalogueProjection
+- R2 [deferred-integration: consultas passam pela fachada de compatibilidade] test:TestSpecCatalogueResolverRebindingAndConcurrentReads
+- R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report
 

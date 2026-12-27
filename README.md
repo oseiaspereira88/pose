@@ -358,7 +358,7 @@ before using them with an installed version.
 
 ## What is in the box
 
-Explore the [engine architecture](pose-mcp/ARCHITECTURE.md), [core contracts](pose-mcp/internal/core/README.md), [delivery](pose-mcp/internal/delivery/README.md), [index](pose-mcp/internal/index/README.md), [review](pose-mcp/internal/review/README.md), [delegation](pose-mcp/internal/delegation/README.md) and [settings](pose-mcp/internal/settings/README.md).
+Explore the [engine architecture](pose-mcp/ARCHITECTURE.md), [core contracts](pose-mcp/internal/core/README.md), [delivery](pose-mcp/internal/delivery/README.md), [index](pose-mcp/internal/index/README.md), [review](pose-mcp/internal/review/README.md), [delegation](pose-mcp/internal/delegation/README.md), [specs](pose-mcp/internal/specs/README.md) and [settings](pose-mcp/internal/settings/README.md).
 
 Development layout 2 paths. [Compare layouts by version](docs-site/docs/upgrade.md).
 
