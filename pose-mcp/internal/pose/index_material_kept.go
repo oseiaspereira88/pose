@@ -127,7 +127,15 @@ func buildIsolatedMaterial(op *governanceReadViewOperation, store Store, build f
 	isolatedBase, isolated := base.beginGovernanceReadView()
 	scoped := isolatedBase.withGovernanceReadView(isolated, keptMaterialProducer)
 	scoped.FederatedProjectID = store.FederatedProjectID
+	// Only this isolated operation may consume provisional batch results.
+	// Its closure is discarded on any protocol, process or diagnostic error.
+	blobs := &gitBatchReader{root: filepath.Clean(store.Root), governed: true}
+	defer blobs.close()
+	scoped.FS.(*governanceReadViewFiles).materialBlobs = blobs
 	digest, known := build(scoped)
+	if !blobs.finishGoverned() {
+		return "", nil, nil, false
+	}
 	if !known || isolated.operation == nil {
 		return "", nil, nil, false
 	}
@@ -288,10 +296,69 @@ func materialReadsSince(op *governanceReadViewOperation, before materialReadSnap
 	return reads, true
 }
 
+func materialBlobRequest(args []string) bool {
+	if len(args) != 2 || args[0] != "show" {
+		return false
+	}
+	id, path, ok := strings.Cut(args[1], ":")
+	return ok && governanceFullObjectID.MatchString(id) && governanceHistoryPath.MatchString(path)
+}
+
+// Re-read only the primary repository's immutable spec and roadmap blobs.
+// Keep the speculative batch small and discard it on any error. Capture
+// still admits and records every original command with its own allowance.
+func replayBlobs(op *governanceReadViewOperation, closure []materialRead) map[string][]byte {
+	const capBytes = 4 << 20
+	if op.remainingInput() < 8*capBytes {
+		return nil
+	}
+	root, view, state, err := op.gitRoot(op.primary.root, keptMaterialProducer)
+	if err != nil || view.begin() != nil {
+		return nil
+	}
+	defer view.end()
+	reader := gitBatchReader{root: root, governed: true}
+	defer reader.close()
+	m := map[string][]byte{}
+	left := int64(capBytes)
+	for _, read := range closure {
+		if read.kind != "git" || read.root != root || !materialBlobRequest(read.args) {
+			continue
+		}
+		key := governanceGitObservationKey(root, read.args, read.limit)
+		state.mu.Lock()
+		prior := state.observations[key] != nil
+		state.mu.Unlock()
+		if prior {
+			continue
+		}
+		b, err := reader.read(read.args[1], int(min(left, read.limit)))
+		if err != nil {
+			return nil
+		}
+		m[key] = b
+		left -= int64(len(b))
+		if len(m) >= 1024 || left <= 0 {
+			break
+		}
+	}
+	if !reader.finishGoverned() {
+		return nil
+	}
+	return m
+}
+
 // replayMaterialClosure makes every read of a kept closure again through the
 // current operation, which records it for the final audit, and reports
 // whether each returned what the build read.
 func replayMaterialClosure(op *governanceReadViewOperation, files Files, closure []materialRead) bool {
+	if f, ok := files.(*governanceReadViewFiles); ok && f.view.operation == op {
+		blobs := replayBlobs(op, closure)
+		defer clear(blobs)
+		copy := *f
+		copy.replayedBlobs = &blobs
+		files = &copy
+	}
 	for _, read := range closure {
 		if read.kind == "git" {
 			out, err := op.captureFilesBoundedContext(files, context.Background(), read.root, keptMaterialProducer, read.limit, read.args...)

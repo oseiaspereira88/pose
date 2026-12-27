@@ -14,15 +14,19 @@ import (
 
 var errGitBatchMissing = errors.New("git batch object is absent")
 
-// gitBatchReader has one owner and one consumer, confined to an assessment.
+// gitBatchReader has one owner and one consumer, confined to a single operation.
 // It reads raw blobs without filters, and never allocates beyond its caller's cap.
 type gitBatchReader struct {
-	root   string
-	cmd    *exec.Cmd
-	input  io.WriteCloser
-	output *bufio.Reader
-	cancel context.CancelFunc
-	closed bool
+	// governed is set for material builds and their replay. A batch that
+	// writes diagnostics or fails to exit cleanly invalidates that build.
+	governed    bool
+	diagnostics boundedGovernanceGitOutput
+	root        string
+	cmd         *exec.Cmd
+	input       io.WriteCloser
+	output      *bufio.Reader
+	cancel      context.CancelFunc
+	closed      bool
 }
 
 func (r *gitBatchReader) start() error {
@@ -33,7 +37,14 @@ func (r *gitBatchReader) start() error {
 		return nil
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
-	cmd := gitCommandContext(ctx, "-C", r.root, "cat-file", "--batch")
+	var cmd *exec.Cmd
+	if r.governed {
+		cmd = gitCommandContext(ctx, "--no-replace-objects", "-C", r.root, "cat-file", "--batch")
+		cmd.Env = append(cmd.Env, governanceGitEnv...)
+		cmd.WaitDelay = 2 * time.Second
+	} else {
+		cmd = gitCommandContext(ctx, "-C", r.root, "cat-file", "--batch")
+	}
 	input, err := cmd.StdinPipe()
 	if err != nil {
 		cancel()
@@ -46,6 +57,10 @@ func (r *gitBatchReader) start() error {
 		return err
 	}
 	cmd.Stderr = io.Discard
+	if r.governed {
+		r.diagnostics.limit = 4096
+		cmd.Stderr = governanceGitStream{output: &r.diagnostics, stderr: true}
+	}
 	if err := cmd.Start(); err != nil {
 		_ = input.Close()
 		_ = output.Close()
@@ -76,7 +91,7 @@ func (r *gitBatchReader) read(object string, max int) ([]byte, error) {
 		return nil, errGitBatchMissing
 	}
 	fields := strings.Fields(line)
-	if len(fields) != 3 || fields[1] != "blob" {
+	if len(fields) != 3 || fields[1] != "blob" || r.governed && !governanceFullObjectID.MatchString(fields[0]) {
 		return fail(errors.New("invalid Git batch blob header"))
 	}
 	size, err := gitBatchBlobSize(fields[2], max)
@@ -119,4 +134,21 @@ func (r *gitBatchReader) close() {
 	if r.cmd != nil {
 		_ = r.cmd.Wait()
 	}
+}
+
+// finishGoverned joins the batch before any of its observations can be
+// exported. Failed batches fall back to the caller's ordinary live reads.
+func (r *gitBatchReader) finishGoverned() bool {
+	if r.closed {
+		return false
+	}
+	if r.cmd == nil {
+		return true
+	}
+	r.closed = true
+	defer r.cancel()
+	closeErr := r.input.Close()
+	waitErr := r.cmd.Wait()
+	_, stderr, exceeded := r.diagnostics.values()
+	return closeErr == nil && waitErr == nil && len(stderr) == 0 && !exceeded && !r.diagnostics.localLimit
 }

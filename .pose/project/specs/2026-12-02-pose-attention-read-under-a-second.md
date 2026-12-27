@@ -46,6 +46,8 @@ O que não está nos requisitos abaixo.
 - created: .pose/execution/starts/pose-attention-read-under-a-second.json
 - modified: pose-mcp/internal/pose/governance_history_batch.go
 - modified: pose-mcp/internal/pose/governance_read_view.go
+- modified: pose-mcp/internal/pose/git_batch.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
 - modified: pose-mcp/internal/pose/index_material_kept.go
 - modified: pose-mcp/internal/pose/index_material_kept_test.go
 - modified: pose-mcp/internal/pose/obligation_projection.go
@@ -88,6 +90,7 @@ Uma segunda medição de CPU mostrou 22,12 s na leitura repetida dos prefixos JS
 R2 pendente. Closeout levou 10,80 s e start 8,06 s em paralelo. A verificação de insumos federados e o plano de revisão ainda pesam na leitura. O próximo limite é 3 s, com meta de 1 s.
 
 ### Execution log
+- 2026-12-27. Leitura em lote de blobs de specs e roadmaps com revisão integral na construção isolada e na reconferência. TestMaterialBatchPreservesGitEvidence passou. O perfil chegou a 930 processos Git na combinação com a resolução direta. artifact-check --strict --from 8a4320a8b^ --to f4e629261 falhou na verificação histórica show/3 de pose-clean-activation-evidence. Nenhum digest publicado foi alterado.
 - 2026-12-27, 07.03.R2. O plano lê e valida o índice a cada chamada, reaproveitando o mapa reverse por digest e produtor. go test ./internal/pose -run Test(ReviewPlan|LatestBundleScopes|ProjectionIsReadOnly) -count=1 passou. Medições intermediárias em 4,940 e 4,751 s com JSON normalizado igual. Continuidade em knowledge:pose-continuation-07.
 - 2026-12-27, 07.03.R2. go test -race ./internal/pose -run TestIndexMaterial -count=1 passou em 09c0b0e78. Reutilização do prefixo por produtor na operação auditada. go test ./internal/pose -run Test(LatestBundleScopes|BundleScopePrefix|ProjectionIsReadOnly|IndexMaterial) -count=1 e build da CLI passaram.
 

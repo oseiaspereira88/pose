@@ -335,3 +335,85 @@ func TestIndexMaterialConcurrentProducersReplayInputs(t *testing.T) {
 		t.Fatal("audit missed the modified material input")
 	}
 }
+
+func TestMaterialBatchPreservesGitEvidence(t *testing.T) {
+	store, root, _, _ := keptMaterialFixture(t)
+	file := ".pose/specs/example/spec.md"
+	path := filepath.Join(root, file)
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	body := "binary\x00content\n"
+	if err := os.WriteFile(path, []byte(body), 0600); err != nil {
+		t.Fatal(err)
+	}
+	commitMaterialFixture(t, root)
+	var want string
+	for _, batched := range []bool{false, true} {
+		_, view := store.beginGovernanceReadView()
+		files := view.filesFor(keptMaterialProducer).(*governanceReadViewFiles)
+		head, err := captureGovernanceSourceRevision(files, root, keptMaterialProducer)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if batched {
+			files.materialBlobs = &gitBatchReader{root: root, governed: true}
+			defer files.materialBlobs.close()
+		}
+		for _, name := range []string{".pose/specs/missing.md", file} {
+			data, err := captureFederatedGit(files, root, "show", head+":"+name)
+			if name != file {
+				if err == nil {
+					t.Fatal("missing object accepted")
+				}
+			} else if err != nil || string(data) != body {
+				t.Fatalf("read %q, %v", data, err)
+			}
+		}
+		if batched && (files.materialBlobs.cmd == nil || !files.materialBlobs.finishGoverned()) {
+			t.Fatal("batch did not finish cleanly")
+		}
+		digest := view.operation.git.identityDigest()
+		if batched && digest != want {
+			t.Fatalf("different Git evidence: %s != %s", digest, want)
+		}
+		want = digest
+	}
+}
+
+func TestMaterialReplayHonorsBlobLimitAndRevision(t *testing.T) {
+	store, root, _, _ := keptMaterialFixture(t)
+	const file = ".pose/roadmaps/example.md"
+	path := filepath.Join(root, file)
+	if err := os.MkdirAll(filepath.Dir(path), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte("hello"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	commitMaterialFixture(t, root)
+	_, view := store.beginGovernanceReadView()
+	files := view.filesFor(keptMaterialProducer)
+	head, err := captureGovernanceSourceRevision(files, root, keptMaterialProducer)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := materialRead{kind: "git", root: root, args: []string{"show", head + ":" + file}, limit: 4, digest: gitReadDigest([]byte("hello"), nil, "")}
+	if blobs := replayBlobs(view.operation, []materialRead{read}); len(blobs) != 0 {
+		t.Fatal("oversized blob was prefetched")
+	}
+	if materialBlobRequest([]string{"show", "HEAD:" + file}) || materialBlobRequest([]string{"show", head + ":" + file + "\nHEAD:file"}) {
+		t.Fatal("unsafe batch request")
+	}
+	read.limit = 5
+	if blobs := replayBlobs(view.operation, []materialRead{read}); len(blobs) != 1 {
+		t.Fatal("expected exactly one blob")
+	}
+	if !replayMaterialClosure(view.operation, files, []materialRead{read}) {
+		t.Fatal("matching replay failed")
+	}
+	read.digest = "different"
+	if replayMaterialClosure(view.operation, files, []materialRead{read}) {
+		t.Fatal("stale material accepted")
+	}
+}

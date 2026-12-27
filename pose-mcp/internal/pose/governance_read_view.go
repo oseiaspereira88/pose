@@ -2669,9 +2669,11 @@ func (p *governanceReadViewProof) displayPath(path string) string {
 }
 
 type governanceReadViewFiles struct {
-	view     *governanceReadView
-	producer string
-	project  string
+	materialBlobs *gitBatchReader
+	replayedBlobs *map[string][]byte
+	view          *governanceReadView
+	producer      string
+	project       string
 }
 
 func (f *governanceReadViewFiles) ReadFile(name string) ([]byte, error) {
