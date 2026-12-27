@@ -48,6 +48,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/worktreeruntime/runtime_test.go
 - modified: pose-mcp/internal/worktreeruntime/peercred_other.go
 - created: pose-mcp/internal/worktreeruntime/endpoint_unix.go
+- created: pose-mcp/internal/worktreeruntime/endpoint_unix_test.go
 - created: pose-mcp/internal/worktreeruntime/endpoint_windows.go
 - created: pose-mcp/internal/worktreeruntime/endpoint_windows_test.go
 - created: pose-mcp/internal/worktreeruntime/pipe_policy.go
@@ -76,3 +77,4 @@ Exercitar o contrato de identidade e ACL e os testes do protocolo comum no Linux
 ### Execution log
 
 - 2026-12-27. R3. ADR Windows runtime transport proposto antes do código. API Win32 pelo módulo x/sys já presente.
+- 2026-12-27. R1. TestPipePolicyIsLocalAndOwnerOnly aprovado no Linux. TestWindowsPipeHasOnlyOwnerAccess requer Windows. A separação do transporte moveu dois testes de inode e modo para o arquivo Unix.

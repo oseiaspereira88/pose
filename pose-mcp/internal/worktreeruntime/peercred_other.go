@@ -1,4 +1,4 @@
-//go:build !linux && !darwin
+//go:build !linux && !darwin && !windows
 
 package worktreeruntime
 
@@ -8,8 +8,8 @@ import (
 	"os"
 )
 
-// Supported is false where the repository has no protected local endpoint (Windows has no
-// named-pipe implementation here): every command runs standalone and the runtime says so.
+// Supported is false where the repository has no protected local endpoint
+// and every command runs standalone and the runtime says so.
 func Supported() bool { return false }
 
 func peerUID(*net.UnixConn) (uint32, error) {
