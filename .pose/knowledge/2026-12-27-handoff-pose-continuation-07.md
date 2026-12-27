@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 08.05.R1 (ADR de R4 já proposto em 601ffcb06). Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 08.06.R1 (ADR de R3 já proposto em 621b6c908). Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -100,3 +100,13 @@ amd64 e lint estrito passaram. R1, R2 e R4 aguardam integração em Linux
 com cgroup v2 delegado. TestMeasureRuntimeResourceLimits pulado no Cloud
 com montagem somente para leitura. Sem dados reais de throttling.
 Último backup confirmado em feb496376b1e9241e783be589de3508c09ecaf59.
+
+## Frente 08 — 08.05
+
+`pose-checks-route-to-the-runtime-by-default`. 601ffcb06 registrou o ADR
+antes do código (R4). 4d4e434ce reutilizou o transporte para os cinco
+checks (R1), 7d90b60fb preservou cores por fluxo (R2), 6009c64f1 incluiu
+--no-runtime e POSE_NO_RUNTIME=1 (R3). 32 testes locais passaram com e
+sem -race, além de vet, build Linux, compilação Windows e lint estrito.
+Teste optativo de 08.04 pulado. Backup anterior confirmado em
+372fb785a793ebeb68927fd1a98e7b9437cc9edb.

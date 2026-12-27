@@ -88,3 +88,4 @@ Comparar stdout, stderr e código de saída entre os modos, testar digest diverg
 - 2026-12-27. R1. TestAutomaticRoutingPreservesCheckResults passou para os cinco checks com ajuda e erro de argumentos, além do fallback com digest diferente.
 - 2026-12-27. R2. TestAutomaticRoutingPreservesTerminalColorPerStream passou para os dois sentidos de redirecionamento. O digest inclui as variáveis do perfil e distingue versões sem informação de terminal.
 - 2026-12-27. R3. TestAutomaticRoutingCanBeDisabledAndNeverStartsRuntime passou com POSE_NO_RUNTIME=1, --no-runtime, opção como valor e ausência de servidor.
+- 32 testes passaram com e sem -race. Teste optativo de cgroup pulado. Vet nos dois pacotes, builds Linux e Windows amd64 e lint estrito passaram.
