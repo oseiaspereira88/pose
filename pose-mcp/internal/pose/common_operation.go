@@ -48,9 +48,6 @@ const (
 type InProcessCommand func(root string, args []string, stdout, stderr io.Writer) int
 
 var (
-	inProcessMu       sync.RWMutex
-	inProcessCommands = map[string]InProcessCommand{}
-
 	// cliSpawnAttempts counts the times a wrapper tried to start the POSE binary:
 	// the evidence that an extracted operation no longer does (R1, R9).
 	cliSpawnAttempts atomic.Int64
@@ -65,20 +62,19 @@ var (
 // inProcessMaxRuns is the number of in-process runs a server keeps alive at once.
 const inProcessMaxRuns = 4
 
-// RegisterInProcessCommand lets the CLI package offer a read-only command to the
-// wrappers of this package. Registering a command that writes is a defect: the
-// wrapper gives it no process boundary and no way to be killed.
-func RegisterInProcessCommand(name string, run InProcessCommand) {
-	inProcessMu.Lock()
-	defer inProcessMu.Unlock()
-	inProcessCommands[name] = run
+// ReadAdapters provides only the two bounded read operations. The CLI binds
+// them once during initialization. An unbound embedding uses its executable.
+type ReadAdapters struct {
+	Suggest   func(root, taskType, domain, path string, out, err io.Writer) int
+	Followups func(root string, all bool, out, err io.Writer) int
 }
 
-func inProcessCommand(name string) (InProcessCommand, bool) {
-	inProcessMu.RLock()
-	defer inProcessMu.RUnlock()
-	run, ok := inProcessCommands[name]
-	return run, ok
+var readAdapters atomic.Pointer[ReadAdapters]
+
+func BindReadAdapters(ops ReadAdapters) {
+	if !readAdapters.CompareAndSwap(nil, &ops) {
+		panic("read adapters already bound")
+	}
 }
 
 // CLISpawnAttempts and CLIInProcessRuns report the counters for measurement.

@@ -1,6 +1,6 @@
 ---
 slug: pose-mcp-server-thin-adapter
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 36
 components: pose-mcp
 task_type: refactor
+delivers: capability:mcp-server-thin-adapter
+surface: standard
 ---
 
 # Spec: Servidor MCP como adaptador fino
@@ -39,17 +41,49 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-mcp-server-thin-adapter.json
+- modified: pose-mcp/internal/mcpserver/server.go
+- created: pose-mcp/internal/mcpserver/authentication.go
+- created: pose-mcp/internal/mcpserver/transport.go
+- modified: pose-mcp/internal/pose/cli.go
+- modified: pose-mcp/internal/pose/common_operation.go
+- modified: pose-mcp/internal/pose/common_operation_test.go
+- modified: pose-mcp/internal/cli/common_operation_register.go
+- created: pose-mcp/internal/cli/mcp_adapter_parity_test.go
+- modified: pose-mcp/ARCHITECTURE.md
+
+### Delivery targets
+- capability:mcp-server-thin-adapter module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 inspeciona arquivos e executa testes HTTP, stdio e autenticação. R2 verifica ausência de registro aberto no código de produção, paridade das operações de leitura, concorrência, cancelamento e fallback. R3 compara consultas CLI e MCP em fixture e enumera lacunas por rota.
+
+### Execution log
+
+Separados autenticação por token, transporte HTTP/SSE e stdio e despacho.
+As duas operações locais usam vínculos fixos com parâmetros tipados.
+O registro por nome existe apenas como fixture de teste. Preservados
+limite de concorrência, cancelamento e fallback quando o binário muda.
+Na comparação com a versão anterior, initialize, tools/list e pose_suggest
+coincidiram nos 62408 bytes. O teste de paridade cobre suggest e followups
+abertos e completos, e ignora somente generated_at. Outras capacidades
+têm testes próprios, sem paridade exaustiva do inventário de rotas.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestTokenAuthRejectsNoHeader
+- R2 [satisfied] test:TestMCPBoundReadParity
+- R3 [deferred-integration: ampliar a matriz para todas as capacidades comuns] test:TestMCPBoundReadParity
 
 ## 7. Final Report
 

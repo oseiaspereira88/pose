@@ -18,7 +18,7 @@ from the directory containing this file.
 | [Federation](internal/federation/README.md) | [Graph](internal/federation/graph.go), [acceptance](internal/federation/acceptance.go), [transfer](internal/federation/transfer.go) | TestFederationAdapterWrites |
 | [Validation](internal/validate/README.md) | [Matrix](internal/validate/matrix.go), [dispatch](internal/validate/dispatch.go) | TestDispatchDeferredAndCancelled |
 | [CLI](internal/cli/cli.go) | [Settings rendering](internal/cli/settings_cmd.go), [checks](internal/cli/check.go) | TestFlowPolicyQueue |
-| [MCP](internal/mcpserver/server.go) | [Tool governance](internal/mcpserver/catalog.go) | TestCatalogGovernanceBijection |
+| [MCP](internal/mcpserver/server.go) | [Transport](internal/mcpserver/transport.go), [authentication](internal/mcpserver/authentication.go), [Tool governance](internal/mcpserver/catalog.go) | TestCatalogGovernanceBijection |
 | [Store](internal/pose/spec.go) | [Read audit](internal/pose/governance_read_view.go), [publication](internal/pose/operation_files.go) | TestQualifiedArtifactGrammar |
 
 Run focused tests from the module root.

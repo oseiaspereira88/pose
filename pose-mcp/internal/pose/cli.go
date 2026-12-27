@@ -45,7 +45,13 @@ func (s Store) Suggest(ctx context.Context, taskType, domain, relPath string) (a
 	}
 	args = append(args, "--json")
 
-	raw, err := s.runCLI(ctx, args)
+	var run InProcessCommand
+	if ops := readAdapters.Load(); ops != nil && ops.Suggest != nil {
+		run = func(root string, _ []string, out, err io.Writer) int {
+			return ops.Suggest(root, taskType, domain, relPath, out, err)
+		}
+	}
+	raw, err := s.runCLI(ctx, args, run)
 	if err != nil {
 		return nil, err
 	}
@@ -75,7 +81,13 @@ func (s Store) Followups(ctx context.Context, all bool) (any, error) {
 }
 
 func (s Store) runFollowups(ctx context.Context, scope string) ([]byte, error) {
-	return s.runCLI(ctx, []string{"followups", scope, "--json"})
+	var run InProcessCommand
+	if ops := readAdapters.Load(); ops != nil && ops.Followups != nil {
+		run = func(root string, _ []string, out, err io.Writer) int {
+			return ops.Followups(root, scope == "--all", out, err)
+		}
+	}
+	return s.runCLI(ctx, []string{"followups", scope, "--json"}, run)
 }
 
 // GateResult is the outcome of a deterministic POSE gate evaluated in
@@ -169,11 +181,11 @@ func (s Store) runGate(ctx context.Context, args []string) (*GateResult, error) 
 
 // runCLI executes a JSON-emitting, side-effect-free pose command; any
 // non-zero exit is an error (these commands always succeed structurally).
-func (s Store) runCLI(ctx context.Context, args []string) ([]byte, error) {
+func (s Store) runCLI(ctx context.Context, args []string, run InProcessCommand) ([]byte, error) {
 	// A read-only command whose semantics the CLI package owns runs in process: one
 	// source of results, errors and coverage, and no second binary to start (spec
 	// pose-common-domain-and-cli-mcp-handoff R1).
-	if run, ok := inProcessCommand(args[0]); ok && inProcessRunsTheSpawnedEngine() {
+	if run != nil && inProcessRunsTheSpawnedEngine() {
 		return s.runInProcess(ctx, run, args)
 	}
 	cliSpawnAttempts.Add(1)
