@@ -83,7 +83,7 @@ func parseReviewBundleHeader(raw []byte, rel string) reviewBundleHeaderParse {
 	switch {
 	case json.Unmarshal(raw, &header) != nil:
 		loss = attributeLoss(SourceLoss{Producer: "review-bundles", Artifact: rel, Kind: LossParseError, Detail: "the record is not valid JSON"}, raw, "payload", "scope", "ref")
-	case func() bool { _, _, ambiguous := sniffJSONString(raw, "payload", "scope", "ref"); return ambiguous }():
+	case func() bool { _, _, ambiguous := readBundleScopePrefix(raw); return ambiguous }():
 		loss = SourceLoss{Producer: "review-bundles", Artifact: rel, Kind: LossInvalid, Detail: "the record names its scope more than once"}
 	case header.Payload.Scope.Ref == "":
 		loss = SourceLoss{Producer: "review-bundles", Artifact: rel, Kind: LossParseError, Detail: "the record names no scope"}

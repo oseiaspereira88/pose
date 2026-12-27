@@ -55,6 +55,8 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/pose/obligation_projection.go
 - modified: pose-mcp/internal/pose/roadmaps.go
 - modified: pose-mcp/internal/pose/review_plan.go
+- modified: pose-mcp/internal/pose/review_operation_view.go
+- created: pose-mcp/internal/cli/attention_corpus_test.go
 - modified: pose-mcp/internal/pose/review_plan_test.go
 - created: pose-mcp/internal/pose/roadmap_scope_prefix_test.go
 
@@ -92,6 +94,7 @@ Uma segunda medição de CPU mostrou 22,12 s na leitura repetida dos prefixos JS
 R2 pendente. Closeout levou 10,80 s e start 8,06 s em paralelo. A verificação de insumos federados e o plano de revisão ainda pesam na leitura. O próximo limite é 3 s, com meta de 1 s.
 
 ### Execution log
+- 2026-12-27. Execução concorrente de specs e marcos com coleta em ordem e validação final após a junção. A mesma leitura de prefixo atende à verificação de ambiguidade do cabeçalho sem substituir a validação integral. Build, go vet e 32 testes localizados com -race em internal/pose e internal/cli passaram, inclusive a equivalência dos IDs da CLI e MCP.
 - 2026-12-27. Resoluções diretas de specs reaproveitadas por catálogo e leitura auditada. Mantidas autorização, admissão de layout, travessia de dependências e verificação de redirecionamentos. TestArtifactGraphSnapshotReauthorizesAndCopiesDirectSpecs e testes ArtifactGraph passaram.
 - 2026-12-27. Leitura em lote de blobs de specs e roadmaps com revisão integral na construção isolada e na reconferência. TestMaterialBatchPreservesGitEvidence passou. O perfil chegou a 930 processos Git na combinação com a resolução direta. artifact-check --strict --from 8a4320a8b^ --to f4e629261 falhou na verificação histórica show/3 de pose-clean-activation-evidence. Nenhum digest publicado foi alterado.
 - 2026-12-27, 07.03.R2. O plano lê e valida o índice a cada chamada, reaproveitando o mapa reverse por digest e produtor. go test ./internal/pose -run Test(ReviewPlan|LatestBundleScopes|ProjectionIsReadOnly) -count=1 passou. Medições intermediárias em 4,940 e 4,751 s com JSON normalizado igual. Continuidade em knowledge:pose-continuation-07.
