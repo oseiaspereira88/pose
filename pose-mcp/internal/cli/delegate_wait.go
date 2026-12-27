@@ -9,6 +9,8 @@ package cli
 // that tracks the process is woken when the run ends.
 
 import (
+	"github.com/harne8/pose-mcp/internal/delegation"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -466,7 +468,7 @@ func cmdDelegateWait(root string, args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "wait", code, withDelegationLosses(err, lost))
 		}
-		result, terminal := posemodel.DelegationWaitOutcome(attempt)
+		result, terminal := delegation.DelegationWaitOutcome(posemodel.DelegationWaitInput(attempt))
 		if terminal && len(lost) > 0 {
 			return delegateFail(stdout, stderr, f.jsonOut, "wait", 1, withDelegationLosses(errors.New(tr("the run history could not be read whole, so the run's end cannot be told", "o histórico de runs não pôde ser lido inteiro, então o fim do run não pode ser dito")), lost))
 		}

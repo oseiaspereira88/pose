@@ -12,6 +12,8 @@ package mcpserver
 // reference or an environment value (R7).
 
 import (
+	"github.com/harne8/pose-mcp/internal/delegation"
+
 	"context"
 	"regexp"
 
@@ -21,7 +23,6 @@ import (
 	"github.com/harne8/pose-mcp/internal/pose"
 	"os"
 	"os/exec"
-	"strings"
 	"time"
 )
 
@@ -40,10 +41,8 @@ func (s *Server) WithDelegateRunner(r DelegateRunner) *Server {
 // detached run to hand its attempt back (the CLI's own bound is two minutes);
 // a status reads; a wait waits at most delegateWaitMax.
 const (
-	delegateStartBound  = 150 * time.Second
-	delegateStatusBound = 30 * time.Second
-	delegateWaitMax     = 300 * time.Second
-	delegateWaitDefault = 30 * time.Second
+	delegateStartBound  = delegation.StartBound
+	delegateStatusBound = delegation.StatusBound
 )
 
 func defaultDelegateRunner(ctx context.Context, root string, args []string) ([]byte, int, error) {
@@ -298,65 +297,28 @@ func delegateRefused(tool string, doc map[string]any) (any, error) {
 }
 
 func (s *Server) dispatchDelegate(ctx context.Context, root, name string, args json.RawMessage) (any, error) {
-	var a struct {
-		Purpose        string `json:"purpose"`
-		Target         string `json:"target"`
-		Agent          string `json:"agent"`
-		Reason         string `json:"reason"`
-		Label          string `json:"label"`
-		Lead           string `json:"lead"`
-		Run            string `json:"run"`
-		To             string `json:"to"`
-		TimeoutSeconds *int   `json:"timeout_seconds"`
-		Apply          bool   `json:"apply"`
-	}
+	var a delegation.Request
+
 	if err := json.Unmarshal(args, &a); err != nil {
 		return nil, fmt.Errorf("%s: invalid arguments", name)
 	}
-	if a.TimeoutSeconds != nil && (*a.TimeoutSeconds < 1 || *a.TimeoutSeconds > int(delegateWaitMax/time.Second)) {
-		return nil, fmt.Errorf("%s: timeout_seconds must be from 1 to %d", name, int(delegateWaitMax/time.Second))
-	}
-	wait := delegateWaitDefault
-	if a.TimeoutSeconds != nil {
-		wait = time.Duration(*a.TimeoutSeconds) * time.Second
-	}
-	// One deadline per call, shared by every subprocess it runs, chosen by
-	// the operation: an argument it does not take changes nothing (review
-	// rounds 1 and 2, B05).
-	bound := delegateStatusBound
-	switch name {
-	case "pose_delegate_wait":
-		bound = wait + delegateStatusBound
-	case "pose_delegate_start", "pose_delegate_resume", "pose_delegate_handoff":
-		if a.Apply {
-			bound = delegateStartBound
-		}
+	wait, bound, err := a.Bounds(name)
+	if err != nil {
+		return nil, err
 	}
 	ctx, cancel := context.WithTimeout(ctx, bound)
 	defer cancel()
 	// R6: the call runs in the project the server resolved for it, under the
 	// shared project-scope contract — the default project only when it is
 	// unambiguous — after the server's authorization admitted it.
-	for field, value := range map[string]string{"purpose": a.Purpose, "target": a.Target, "agent": a.Agent, "reason": a.Reason, "label": a.Label, "lead": a.Lead, "run": a.Run, "to": a.To} {
-		if strings.HasPrefix(value, "-") || strings.ContainsAny(value, "\x00\n") {
-			return nil, fmt.Errorf("%s: %s is not a value the CLI takes", name, field)
-		}
+	if err := a.ValidateValues(name); err != nil {
+		return nil, err
 	}
-	mode := "--dry-run"
-	if a.Apply {
-		mode = "--detach"
-	}
-	common := func(cli []string) []string {
-		for flag, value := range map[string]string{"--agent": a.Agent, "--label": a.Label, "--lead": a.Lead, "--reason": a.Reason} {
-			if value != "" {
-				cli = append(cli, flag, value)
-			}
-		}
-		return cli
-	}
+	mode := a.Mode()
+	common := a.AppendFlags
+
 	var doc map[string]any
 	var code int
-	var err error
 	switch name {
 	case "pose_delegate_start":
 		if a.Purpose == "" {
@@ -424,7 +386,7 @@ func (s *Server) dispatchDelegate(ctx context.Context, root, name string, args j
 		}
 		timeout := wait
 		doc, code, err = s.runDelegate(ctx, root, "wait", a.Run, "--timeout", timeout.String())
-		if err == nil && code == 50 {
+		if err == nil && code == delegation.DelegationWaitTimeout {
 			// R3: the bound passed; the run goes on.
 			doc["state"] = "still-running"
 			doc["waited"] = timeout.String()

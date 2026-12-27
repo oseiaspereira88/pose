@@ -1,6 +1,6 @@
 ---
 slug: pose-delegation-package
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 31
 components: pose-mcp
 task_type: refactor
+delivers: capability:delegation-package
+surface: standard
 ---
 
 # Spec: Pacote de delegação
@@ -39,17 +41,55 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-delegation-package.json
+- modified: pose-mcp/internal/pose/delegation_identity.go
+- modified: pose-mcp/internal/pose/delegation_env.go
+- modified: pose-mcp/internal/pose/delegation_routing.go
+- modified: pose-mcp/internal/pose/delegation_policy.go
+- modified: pose-mcp/internal/pose/delegation_wait.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- created: pose-mcp/internal/delegation/routing.go
+- created: pose-mcp/internal/delegation/env.go
+- created: pose-mcp/internal/delegation/wait.go
+- created: pose-mcp/internal/delegation/proof.go
+- created: pose-mcp/internal/delegation/dispatch.go
+- created: pose-mcp/internal/delegation/delegation_test.go
+- modified: pose-mcp/internal/mcpserver/delegate_tools.go
+- modified: pose-mcp/internal/cli/delegate_wait.go
+- created: pose-mcp/internal/delegation/README.md
+- modified: pose-mcp/ARCHITECTURE.md
+- modified: README.md
+
+### Delivery targets
+- capability:delegation-package module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 exercita seleção automática, identidade e bytes de provas, resultado terminal e ambiente sem sessão. R2 usa a guarda de imports. R3 verifica o contrato de despacho e limites MCP, incluindo prévia, recusas e espera, e goldens históricos de brief.
+
+### Execution log
+
+Rotas e espera usam observações explícitas, com ordem da política, tentativas
+esgotadas e remoção de variáveis de sessão. O pacote também define os bytes
+das provas e a requisição tipada de despacho. A CLI projeta a espera pelo
+pacote. O MCP aplica a validação e o limite da operação antes de chamar o
+executor isolado existente. Persistência, autenticação, execução e reconstrução
+de handoff ainda passam pelos adaptadores. Goldens históricos sem atualização.
+
+### Requirement trace
+
+- R1 [deferred-integration: persistência e execução ainda nos adaptadores] test:TestRouteDelegationStepsInOrder
+- R2 [satisfied] test:TestCoreDirection
+- R3 [deferred-integration: o executor MCP ainda passa pelo subprocesso CLI] test:TestDelegateToolsOverMCPMatchTheCLI
 
 ## 7. Final Report
 
