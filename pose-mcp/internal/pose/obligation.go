@@ -76,10 +76,11 @@ type ObligationEffect struct {
 
 // ObligationObservation records what the answer was computed from.
 type ObligationObservation struct {
-	SourceRevision string   `json:"source_revision,omitempty"`
-	Freshness      string   `json:"freshness"`
-	Coverage       string   `json:"coverage"`
-	Limitations    []string `json:"limitations,omitempty"`
+	Residual       *ResidualIdentity `json:"residual,omitempty"`
+	SourceRevision string            `json:"source_revision,omitempty"`
+	Freshness      string            `json:"freshness"`
+	Coverage       string            `json:"coverage"`
+	Limitations    []string          `json:"limitations,omitempty"`
 }
 
 const ObligationSchemaVersion = 1

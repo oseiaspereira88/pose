@@ -15,6 +15,7 @@ import (
 // disposition: a done target or an existing test suggests the item may be
 // settled, it does not show the follow-up's intent was met.
 type FollowupCandidate struct {
+	ResidualIdentity
 	Spec     string   `json:"spec"`
 	Ordinal  int      `json:"ordinal"`
 	Text     string   `json:"text"`
@@ -88,7 +89,7 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 		if !item.Unresolved() {
 			continue
 		}
-		candidate := FollowupCandidate{Spec: item.Spec, Ordinal: item.Ordinal, Text: item.Text, Limits: followupCandidateLimits}
+		candidate := FollowupCandidate{ResidualIdentity: item.ResidualIdentity, Spec: item.Spec, Ordinal: item.Ordinal, Text: item.Text, Limits: followupCandidateLimits}
 		seen := map[string]bool{}
 		for _, m := range followupSpecRef.FindAllStringSubmatch(item.Text, -1) {
 			slug := m[1]

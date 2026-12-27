@@ -15,6 +15,8 @@ import (
 )
 
 type followup struct {
+	posemodel.ResidualIdentity
+	Ordinal        int    `json:"ordinal,omitempty"`
 	Spec           string `json:"spec"`
 	SpecStatus     string `json:"spec_status"`
 	RawDisposition string `json:"raw_disposition"`
@@ -225,6 +227,15 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 			}
 		}
 		fmt.Fprintf(stdout, "- %s %s (%s)\n    %s\n", entry.Spec, tag, meta, entry.Text)
+		if entry.TrackedID != "" {
+			fmt.Fprintln(stdout, "    "+entry.TrackedID)
+		}
+		if entry.FormerID != "" {
+			fmt.Fprintln(stdout, "    from "+entry.FormerID)
+		}
+		if entry.IdentityLimit != "" {
+			fmt.Fprintln(stdout, "    "+entry.IdentityLimit)
+		}
 		if entry.MetaErr != "" {
 			render(stdout, stderr).Field("followups.meta_error."+entry.Spec, entry.MetaErr)
 		}
@@ -272,7 +283,7 @@ func collectFollowupsRead(root string) ([]followup, posemodel.SourceCoverage) {
 	read := posemodel.ReadSpecFollowups(root)
 	for _, item := range read.Items {
 		entries = append(entries, followup{
-			Spec: item.Spec, SpecStatus: item.SpecStatus,
+			ResidualIdentity: item.ResidualIdentity, Ordinal: item.Ordinal, Spec: item.Spec, SpecStatus: item.SpecStatus,
 			RawDisposition: item.RawDisposition, Target: item.Target, Text: item.Text,
 			Owner: item.Owner, Criticality: item.Criticality, Review: item.Review, By: item.By, MetaErr: item.MetaErr, DispositionErr: item.DispositionErr,
 		})

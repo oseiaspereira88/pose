@@ -807,8 +807,13 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 		if scope != "" && !inScope[item.Spec] {
 			continue
 		}
-		node := QualifyNodeRef(project, ArtifactRef{Kind: "spec", Slug: item.Spec}, "followup", fmt.Sprintf("f%d", item.Ordinal))
-		o := newObligation(project, "followups", node, "followup-ownership", normalizeObligationText(item.Text))
+		key, disc := fmt.Sprintf("f%d", item.Ordinal), normalizeObligationText(item.Text)
+		if item.TrackedID != "" {
+			_, local, _ := strings.Cut(item.TrackedID, "#")
+			key, disc = "tracked-"+local, item.TrackedID
+		}
+		node := QualifyNodeRef(project, ArtifactRef{Kind: "spec", Slug: item.Spec}, "followup", key)
+		o := newObligation(project, "followups", node, "followup-ownership", disc)
 		o.Category = ObligationResidualDebt
 		o.ReasonCode = "followup-open"
 		if item.RawDisposition == "" {
@@ -821,7 +826,10 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 		o.Condition = "the follow-up receives a disposition in its spec"
 		o.Effects = []ObligationEffect{{Phase: PhaseExecution, Mode: EffectAdvisory}}
 		o.Waiting = WaitingNone
-		o.Observation.Limitations = []string{"follow-ups carry no stable identifier; this identity is the normalized text, so rewording the bullet yields a new id"}
+		o.Observation.Residual = &item.ResidualIdentity
+		if item.IdentityLimit != "" {
+			o.Observation.Limitations = []string{item.IdentityLimit}
+		}
 		// What the parser could not make of the bullet travels with it: the backlog shows
 		// the same diagnostics, and neither rewrites the spec.
 		if item.MetaErr != "" {

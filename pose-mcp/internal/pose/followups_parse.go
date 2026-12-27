@@ -14,6 +14,7 @@ import (
 // the same way (spec pose-obligation-projection); `pose followups` adds its
 // synthesized sources on top.
 type SpecFollowup struct {
+	ResidualIdentity
 	Spec           string
 	SpecStatus     string
 	Path           string
@@ -250,6 +251,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 				disposition, target, text = parsed[1], strings.TrimSpace(parsed[2]), strings.TrimSpace(parsed[3])
 			}
 			stripped, owner, crit, review, by, metaErr := ParseFollowupMeta(text)
+			identity, stripped := parseResidualPrefix(specSlug, stripped)
 			if stripped == "" && !(strings.TrimSpace(pending) == "[open]" && status != "done") {
 				// A bullet that names a disposition and no follow-up is an item cut short or
 				// emptied: it is reported, not dropped, and no description is invented for it.
@@ -265,7 +267,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 					dispositionErr = "unknown disposition '" + disposition + "' (use open|spawned|covered|duplicate|done|wont-do); it is not a resolution"
 				}
 				entries = append(entries, SpecFollowup{
-					Spec: specSlug, SpecStatus: status, Path: path, Ordinal: ordinal,
+					ResidualIdentity: identity, Spec: specSlug, SpecStatus: status, Path: path, Ordinal: ordinal,
 					RawDisposition: disposition, Target: target, Text: stripped,
 					Owner: owner, Criticality: crit, Review: review, By: by, MetaErr: metaErr, DispositionErr: dispositionErr,
 				})
@@ -304,6 +306,7 @@ func ReadSpecFollowupsIn(fsys Files, root string) SpecFollowupRead {
 		flush()
 	}
 	coverage.Normalize()
+	resolveResiduals(entries, coverage.Complete())
 	return SpecFollowupRead{Items: entries, Coverage: coverage}
 }
 

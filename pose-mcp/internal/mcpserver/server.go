@@ -2053,7 +2053,7 @@ func summarizeMCPUsage(out any) mcpUsageSummary {
 	case *pose.TechDebtReportState:
 		findings := make([]usagepkg.Finding, 0, value.Summary.UncoveredCount)
 		for _, item := range value.Items {
-			if item.Coverage != "covered" {
+			if item.Coverage == "uncovered" {
 				findings = append(findings, usagepkg.Finding{ID: item.ID, Severity: "warning"})
 			}
 		}

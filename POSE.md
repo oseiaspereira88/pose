@@ -474,6 +474,22 @@ The candidates are mechanical hints — the **semantic judgement** and the **con
 Source coverage (spec `pose-source-coverage-integrity`): the read reports what it could not see. `--json` carries `coverage_complete` and `coverage` (each loss names the artifact, the kind, and the spec it belongs to when the file name or a readable header shows it), the human output prints `coverage=INCOMPLETE` and each unread file, and `--fail-overdue` fails instead of certifying "none overdue" over an incomplete read.
 The backlog, `--candidates`, the project state and `pose state --attention` count one unresolved set: an explicit `[open]` and a bullet with no disposition (Attention projects the latter as `followup-undisposed`).
 The same applies to `pose assess tech-debt`, whose report states the files scanned, the ones it could not read (incomplete) and the ones it leaves out on purpose (over the size limit, binary, generated), and finds a marker after a very long line; and to the review history: `pose review-check` and `pose review verify` do not take the latest readable attempt or attestation as the current one while an unreadable record that may be later exists, and `pose review record` refuses to choose the attempt it supersedes from a history with a hole.
+
+Use `pose assess tech-debt --no-persist --json` to obtain a v2 occurrence ID.
+In an in-progress spec, put a top-level list directly under
+`### Debt commitments` with one `- covers: <id>` line per unique occurrence.
+Replace the placeholder with the complete case-sensitive ID. This records
+a commitment only. Check `candidate_refs`, `limitation` and `legacy_id` before
+reconciling ambiguous markers or old references.
+
+To track a specific follow-up across edits, write
+`- [open] @id(cache-cleanup) Remove the cache`. Keys use 1–64 lowercase ASCII
+letters, digits or hyphens and start with a letter or digit. Keep the spec
+slug and key through layout changes. On rename, use
+`- [open] @id(cleanup) @from(spec:old-work#cache-cleanup) Remove the cache`
+only for the same intention. Check `alias` and `identity_limit` in
+`pose followups --json`. See the [identity decision](.pose/project/adr/2026-12-27-residual-identity.md).
+
 The obligation report marks a producer `incomplete` when it lost an element (an obligation refused by validation, a spec or review record it could not read).
 - `review-plan` / `review-check` / `closeout-check` — resolve a deterministic component-aware plan from governed metadata, typed overlays and a closed native-tool catalog, then validate immutable attempts against both scope and plan digests. Opt in explicitly with review-policy schema v2, `component_aware: true` and `component_aware_adopted_at`; preview the migration read-only with `pose review-plan <scope> --explain` before committing the policy. Completed attempts older than that component adoption date remain auditable, while open scopes require the new plan. `pose review record` is dry-run by default, accepts `--plan-digest` to reject drift and appends with `--apply`; recommended tools are never executed implicitly. Hierarchical closeout rolls approvals through `spec:`, `milestone:` and `roadmap:` scopes. Read-only MCP: `pose_review_plan`, `pose_closeout_state`. The JSON of `closeout-check` and `pose_closeout_state` types its blockers in `diagnostics` (code, domain, refs, satisfaction condition; text blockers the engine cannot type yet are carried as `opaque`) and its next action in `next_step`; readiness `waiting_on` entries carry a `code`, and auto-attest pendencies a `code`, `source` and `condition` (spec `pose-typed-producer-diagnostics`). The prose fields stay for people; consumers read the codes.
 - `review bundle` / `review attest` / `review auto-attest` / `review verify` / `review record` — opt-in fixed-point review (`review_bundles: true` plus an adoption date).

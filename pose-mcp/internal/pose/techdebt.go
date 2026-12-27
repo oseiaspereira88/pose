@@ -17,16 +17,19 @@ import (
 )
 
 type TechDebtItem struct {
-	ID             string `json:"id"`
-	Marker         string `json:"marker"`
-	File           string `json:"file"`
-	Line           int    `json:"line"`
-	Snippet        string `json:"snippet"`
-	Component      string `json:"component"`
-	Coverage       string `json:"coverage"`
-	CoverageRef    string `json:"coverage_ref,omitempty"`
-	Recommendation string `json:"recommendation"`
-	Link           string `json:"link"`
+	LegacyID       string   `json:"legacy_id,omitempty"`
+	CandidateRefs  []string `json:"candidate_refs,omitempty"`
+	Limitation     string   `json:"limitation,omitempty"`
+	ID             string   `json:"id"`
+	Marker         string   `json:"marker"`
+	File           string   `json:"file"`
+	Line           int      `json:"line"`
+	Snippet        string   `json:"snippet"`
+	Component      string   `json:"component"`
+	Coverage       string   `json:"coverage"`
+	CoverageRef    string   `json:"coverage_ref,omitempty"`
+	Recommendation string   `json:"recommendation"`
+	Link           string   `json:"link"`
 }
 
 type TechDebtSummary struct {
@@ -60,9 +63,10 @@ type TechDebtReportState struct {
 }
 
 type debtCoverageDocument struct {
-	Coverage string
-	Ref      string
-	Text     string
+	Commitments map[string]bool
+	Coverage    string
+	Ref         string
+	Text        string
 }
 
 var (
@@ -158,19 +162,14 @@ func (state *debtLexState) split(line string) (string, string) {
 
 func (state *debtLexState) markers(line string) []string {
 	code, comments := state.split(line)
-	seen := make(map[string]bool)
-	markers := []string{}
+	var markers []string
 	for _, match := range debtCommentMarkerRE.FindAllStringSubmatch(comments, -1) {
-		marker := strings.ToUpper(match[1])
-		if !seen[marker] {
-			markers = append(markers, marker)
-			seen[marker] = true
-		}
+		markers = append(markers, match[1])
 	}
-	if debtPanicRE.MatchString(code) {
+	for range debtPanicRE.FindAllStringIndex(code, -1) {
 		markers = append(markers, "PANIC")
 	}
-	if debtStubRE.MatchString(code) && !seen["STUB"] {
+	for range debtStubRE.FindAllStringIndex(code, -1) {
 		markers = append(markers, "STUB")
 	}
 	return markers
@@ -216,7 +215,7 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 			spec, err := s.GetSpec(item.Slug)
 			if err == nil {
 				documents = append(documents, debtCoverageDocument{
-					Coverage: "covered_by_spec", Ref: "spec:" + item.Slug, Text: strings.ToLower(spec.Body),
+					Coverage: "covered_by_spec", Ref: "spec:" + item.Slug, Text: spec.Body, Commitments: debtCommitments(spec.Body, item.Status),
 				})
 			} else {
 				lose("spec:"+item.Slug, LossReadError, err.Error())
@@ -226,7 +225,7 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 		lose(InstanceRel(s.Root, "specs"), LossReadError, err.Error())
 	}
 	// Specs the listing cannot see at all (a file it could not read) are still backlog.
-	for _, loss := range ReadSpecFollowups(s.Root).Coverage.Losses {
+	for _, loss := range ReadSpecFollowupsIn(s.fsys(), s.Root).Coverage.Losses {
 		lose(loss.Artifact, loss.Kind, loss.Detail)
 	}
 	if roadmaps, err := s.ListRoadmaps(); err == nil {
@@ -237,7 +236,7 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 			roadmap, err := s.GetRoadmap(item.Slug)
 			if err == nil {
 				documents = append(documents, debtCoverageDocument{
-					Coverage: "covered_by_roadmap", Ref: "roadmap:" + item.Slug, Text: strings.ToLower(roadmap.Body),
+					Coverage: "covered_by_roadmap", Ref: "roadmap:" + item.Slug, Text: roadmap.Body, Commitments: debtCommitments(roadmap.Body, item.Status),
 				})
 			} else {
 				lose("roadmap:"+item.Slug, LossReadError, err.Error())
@@ -276,7 +275,7 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 		for _, section := range state.Sections {
 			if section.Name == "Follow-ups" {
 				documents = append(documents, debtCoverageDocument{
-					Coverage: "covered_by_followup", Ref: "state:follow-ups", Text: strings.ToLower(section.Body),
+					Coverage: "covered_by_followup", Ref: "state:follow-ups", Text: section.Body, Commitments: debtCommitments(section.Body, "active"),
 				})
 			}
 		}
@@ -285,37 +284,7 @@ func (s Store) debtCoverageDocumentsRead() ([]debtCoverageDocument, []SourceLoss
 	return documents, losses
 }
 
-// documentCoversDebt reports whether a backlog document actually addresses this
-// debt marker. Coverage requires evidence that identifies the marker itself —
-// its file path or its stable id — never merely its component.
-//
-// Naming a component used to be enough, which meant any active spec touching a
-// module silently marked every debt marker in it as covered and dropped the
-// recommended follow-up. A component name is a location, not a commitment.
-func documentCoversDebt(document string, item TechDebtItem) bool {
-	file := strings.ToLower(filepath.ToSlash(item.File))
-	if file != "" && strings.Contains(document, file) {
-		return true
-	}
-	if id := strings.ToLower(strings.TrimSpace(item.ID)); id != "" && strings.Contains(document, id) {
-		return true
-	}
-	return false
-}
-
-// techDebtID derives a marker identifier from the marker's own identity — the
-// file it lives in, the marker keyword and the text of the line — so the same
-// marker keeps the same id across runs.
-//
-// The ids used to be positional (`DEBT-001`, `DEBT-002`, …), which meant adding
-// a marker earlier in the scan renumbered every later one: a spec, review or
-// follow-up citing `DEBT-014` silently came to mean a different marker. This is
-// the same defect pose-assessment-engine-precision fixed for integration gaps,
-// left behind on debt markers (spec pose-governance-gate-activation, R1).
-//
-// The line number is deliberately excluded: a marker that merely moves down the
-// file when unrelated code is inserted above it is still the same debt, and an
-// id that changed on every edit would be no more citable than a positional one.
+// techDebtID is the v1 reference, retained only for historical lookup.
 func techDebtID(relPath, marker, snippet string) string {
 	sum := sha256.Sum256([]byte(strings.ToLower(strings.TrimSpace(relPath)) + "\x00" +
 		strings.ToLower(strings.TrimSpace(marker)) + "\x00" +
@@ -337,11 +306,24 @@ func scanAssessmentFileForDebt(file assessmentFile) []TechDebtItem {
 		trimmed := strings.TrimSpace(line)
 		for _, marker := range lex.markers(line) {
 			result = append(result, TechDebtItem{
-				ID: techDebtID(file.RelPath, marker, trimmed), Marker: marker,
+				ID: occurrenceID("DEBT", file.RelPath, marker, trimmed), LegacyID: techDebtID(file.RelPath, marker, trimmed), Marker: marker,
 				File: file.RelPath, Line: lineNumber, Snippet: trimmed, Component: file.Component,
 				Coverage: "uncovered", Recommendation: "create_followup",
 				Link: fmt.Sprintf("file://%s#L%d", file.AbsPath, lineNumber),
 			})
+		}
+	}
+	counts := map[string]int{}
+	for _, item := range result {
+		counts[item.ID]++
+	}
+	seen := map[string]int{}
+	for i := range result {
+		item := &result[i]
+		if counts[item.ID] > 1 {
+			seen[item.ID]++
+			item.ID += fmt.Sprintf("-%d", seen[item.ID])
+			item.Limitation = "indistinguishable markers: snapshot only, reconcile manually"
 		}
 	}
 	return result
@@ -395,10 +377,18 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 			summary.Stubs++
 		}
 		for _, document := range documents {
-			if documentCoversDebt(document.Text, *item) {
-				item.Coverage, item.CoverageRef, item.Recommendation = document.Coverage, document.Ref, "none"
-				break
+			if item.Limitation == "" && document.Commitments[item.ID] {
+				if item.CoverageRef == "" {
+					item.Coverage, item.CoverageRef, item.Recommendation = document.Coverage, document.Ref, "none"
+				}
+				continue
 			}
+			if mentionsDebt(document.Text, *item) {
+				item.CandidateRefs = append(item.CandidateRefs, document.Ref)
+			}
+		}
+		if len(item.CandidateRefs) > 0 && item.Coverage == "uncovered" && item.Limitation == "" {
+			item.Limitation = "mention without active occurrence commitment"
 		}
 		if item.Coverage != "uncovered" {
 			summary.CoveredCount++
@@ -419,7 +409,7 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 	}
 
 	return &TechDebtReportState{
-		SchemaVersion: 1, EvaluatedAt: time.Now().UTC().Format(time.RFC3339),
+		SchemaVersion: 2, EvaluatedAt: time.Now().UTC().Format(time.RFC3339),
 		BaselineCommit: s.resolveGitCommit(), Summary: summary, Items: items,
 		ScannedFiles: scanned, Complete: coverage.Complete(), Coverage: coverage,
 	}, nil
@@ -478,7 +468,7 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 		fileLink := fmt.Sprintf("[%s:%d](%s)", filepath.Base(item.File), item.Line, item.Link)
 		md += fmt.Sprintf("| %s | `%s` | `%s` | %s | `%s` | `%s` | `%s` |\n",
 			item.ID, item.Marker, markdownCell(item.Component), fileLink,
-			item.Coverage, markdownCell(item.CoverageRef), item.Recommendation)
+			item.Coverage, markdownCell(strings.TrimSpace(item.CoverageRef+" "+strings.Join(item.CandidateRefs, ", ")+" "+item.Limitation)), item.Recommendation)
 	}
 	if len(report.Items) > limit {
 		md += fmt.Sprintf("\n> Exibindo %d de %d ocorrências; consulte `.pose/state/technical-debt.json` para o conjunto completo.\n", limit, len(report.Items))
