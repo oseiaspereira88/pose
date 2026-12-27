@@ -261,7 +261,7 @@ func changeSetGitStreamIn(files posemodel.Files, root string, speculative bool) 
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 		defer cancel()
 		if speculative {
-			ctx = posemodel.WithSpeculativeRead(ctx)
+			ctx = posemodel.WithSpeculativeFallback(ctx, trailerPatchStreamLimit)
 		}
 		err := posemodel.StreamGovernanceRawHistoryGitIn(files, ctx, root, "index.delivery-integrity", int64(limit), sink, args...)
 		// As gitOutputBoundedIn does: keep the bounded stderr as the
@@ -607,13 +607,7 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 	// order, each chunk is hashed as it is used and released before the
 	// next is read (batch review F6).
 	chunks := batchedChunks(uniqueStrings(needed))
-	chunkOf := map[string]int{}
-	for i, chunk := range chunks {
-		for _, sha := range chunk {
-			chunkOf[sha] = i
-		}
-	}
-	loaded, patches := -1, map[string][]byte{}
+	patches := map[string][]byte{}
 	wasted := int64(0)
 	specsOf := map[string][]string{}
 	for _, entry := range order {
@@ -630,57 +624,44 @@ func trailerPatchDigests(files posemodel.Files, root string, order []posemodel.S
 		}
 		return false
 	}
-	for _, entry := range order {
-		if i, ok := chunkOf[entry.SHA]; ok && i != loaded {
-			// What the previous chunk read and no spec consumed was streamed
-			// for nothing: it spends the same allowance as a refused batch
-			// (batch round 23, AllowanceR4Cap).
-			discardBatchedPatches(patches, &wasted)
-			// Past the waste allowance, the rest is read commit by commit
-			// (batch review round 7, N1).
-			if wasted < batchedReadWasteAllowance {
-				var chunk []string
-				for _, sha := range chunks[i] {
-					if live(sha) {
-						chunk = append(chunk, sha)
-					}
+	consume := func(batch []string) {
+		for _, sha := range batch {
+			writers, specs := []io.Writer{}, []string{}
+			seen := map[string]bool{}
+			for _, spec := range specsOf[sha] {
+				if seen[spec] || !wanted[spec] || repeated[spec] || failed[spec] != nil {
+					continue
 				}
-				if len(chunk) > 0 {
-					readBatchedPatches(batchStream, chunk, patches, &wasted)
+				seen[spec] = true
+				if hashes[spec] == nil {
+					hashes[spec] = sha256.New()
 				}
+				writers, specs = append(writers, hashes[spec]), append(specs, spec)
 			}
-			loaded = i
-		}
-		writers, specs := []io.Writer{}, []string{}
-		seen := map[string]bool{}
-		for _, spec := range entry.Specs {
-			if seen[spec] || !wanted[spec] || repeated[spec] || failed[spec] != nil {
+			if len(writers) == 0 {
 				continue
 			}
-			seen[spec] = true
-			if hashes[spec] == nil {
-				hashes[spec] = sha256.New()
+			if patch, ok := patches[sha]; ok {
+				delete(patches, sha)
+				if batchedPatchUsable(len(patch)) {
+					_, _ = io.MultiWriter(writers...).Write(patch)
+					continue
+				}
+				// A patch past the per-commit bound is read again on its own;
+				// the batched copy was streamed for nothing.
+				wasted += int64(len(patch))
 			}
-			writers, specs = append(writers, hashes[spec]), append(specs, spec)
-		}
-		if len(writers) == 0 {
-			continue
-		}
-		if patch, ok := patches[entry.SHA]; ok {
-			delete(patches, entry.SHA)
-			if batchedPatchUsable(len(patch)) {
-				_, _ = io.MultiWriter(writers...).Write(patch)
-				continue
-			}
-			// A patch past the per-commit bound is read again on its own;
-			// the batched copy was streamed for nothing.
-			wasted += int64(len(patch))
-		}
-		if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), patchShowArgs("--format=", entry.SHA, "--")...); err != nil {
-			for _, spec := range specs {
-				failed[spec] = err
+			if err := stream(trailerPatchStreamLimit, io.MultiWriter(writers...), patchShowArgs("--format=", sha, "--")...); err != nil {
+				for _, spec := range specs {
+					failed[spec] = err
+				}
 			}
 		}
+
+		discardBatchedPatches(patches, &wasted)
+	}
+	for _, chunk := range chunks {
+		walkPatchBatches(batchStream, chunk, patches, &wasted, live, consume)
 	}
 	added := false
 	for spec, h := range hashes {
@@ -1035,11 +1016,8 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 	if unread > 0 && isPartialClone(files, root) {
 		return nil, nil, nil, nil, policy, nil, fmt.Errorf("the repository is a partial clone and POSE never fetches a missing object: %d spec change set(s) could not be read; fetch the full history without the clone's filter (for example `git -c remote.origin.partialclonefilter= fetch --refetch origin`), or use a clone made without --filter, and run again", unread)
 	}
-	// The guard's inputs outside the project (the attribute files of the
-	// person, the system and a linked worktree's common directory) are not
-	// captured by the operation: the guard is read again at the end, and a
-	// reuse it no longer allows is not published (batch round 23,
-	// R7ExternalBinding).
+	// Only root-bound sources can authorize a hit. Recheck their
+	// fingerprint before publishing, including directory changes.
 	if safe {
 		if after, afterSafe := patchReuseState(files, root); !afterSafe || after != guardState {
 			return nil, nil, nil, nil, policy, nil, fmt.Errorf("Git inputs changed during artifact collection: the attribute sources the patch reuse relied on changed; retry the operation")
@@ -2392,6 +2370,8 @@ func patchReuseState(files posemodel.Files, root string) (string, bool) {
 		candidates = append(candidates, filepath.Join(xdg, "git", "attributes"))
 	} else if home, err := os.UserHomeDir(); err == nil {
 		candidates = append(candidates, filepath.Join(home, ".config", "git", "attributes"))
+	} else {
+		return print.String(), false
 	}
 	// Read as Git reads a boolean variable: 0, false, no and off are false
 	// (batch review round 11, system-attribute-boolean).
@@ -2403,25 +2383,34 @@ func patchReuseState(files posemodel.Files, root string) (string, bool) {
 		}
 	}
 	for _, candidate := range candidates {
-		// Inside the project, through the operation's view; the user's and
-		// the system's files are outside it and not repository inputs.
-		stat := os.Stat
-		if rel, err := filepath.Rel(root, candidate); err == nil && rel != ".." && !strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-			stat = files.Stat
+		// A linked worktree's common info directory may be outside
+		// this operation. Two negative host stats never bind that source.
+		rel, err := filepath.Rel(root, candidate)
+		if err != nil || !filepath.IsLocal(rel) || rel == "." {
+			return print.String(), false
 		}
-		for _, p := range []string{filepath.Dir(candidate), candidate} {
-			if info, err := stat(p); err == nil {
-				print.WriteString(fmt.Sprintf("\x00%s %d %v %d", p, info.Size(), info.Mode(), info.ModTime().UnixNano()))
-			} else {
-				print.WriteString("\x00" + p + " absent")
+		// Walk from the root without following a link into an unobserved
+		// directory. Fingerprint the nearest existing ancestor of a missing file.
+		path := root
+		parts := strings.Split(rel, string(filepath.Separator))
+		for i, part := range parts {
+			path = filepath.Join(path, part)
+			info, err := files.Lstat(path)
+			if errors.Is(err, fs.ErrNotExist) {
+				fmt.Fprintf(&print, "\x00%s absent", path)
+				break
 			}
-		}
-		info, err := stat(candidate)
-		if err == nil && info.Size() > 0 {
-			return print.String(), false
-		}
-		if err != nil && !os.IsNotExist(err) && !errors.Is(err, fs.ErrNotExist) {
-			return print.String(), false
+			if err != nil || info.Mode()&os.ModeSymlink != 0 {
+				return print.String(), false
+			}
+			if i == len(parts)-1 {
+				if !info.Mode().IsRegular() || info.Size() != 0 {
+					return print.String(), false
+				}
+			} else if !info.IsDir() {
+				return print.String(), false
+			}
+			fmt.Fprintf(&print, "\x00%s %d %v %d", path, info.Size(), info.Mode(), info.ModTime().UnixNano())
 		}
 	}
 	return print.String(), true
@@ -2526,8 +2515,10 @@ func (op *patchRead) recordedPatchDecisions(files posemodel.Files, root string, 
 	var freshLegacy map[string][]byte
 	var failedLegacy map[string]error
 	if len(legacy) > 0 {
-		freshLegacy, failedLegacy = trailerPatchDigestsSharedWith(files, root, trailerOrder, legacy, func(rest ...string) []string {
+		freshLegacy, failedLegacy = compareTrailerPatches(files, root, trailerOrder, legacy, func(rest ...string) []string {
 			return patchShowArgsFor(patchRenderingLegacy, rest...)
+		}, func(spec, sha string, err error) {
+			op.drift = append(op.drift, spec+"\x00"+sha+": "+err.Error())
 		})
 	}
 	for spec, r := range recorded {
@@ -2536,9 +2527,7 @@ func (op *patchRead) recordedPatchDecisions(files posemodel.Files, root string, 
 			digests[spec], renderingOf[spec] = r.digest, r.rendering
 		case legacy[spec]:
 			fresh, err := freshLegacy[spec], failedLegacy[spec]
-			if err != nil {
-				op.drift = append(op.drift, spec+"\x00"+err.Error())
-			} else if !bytes.Equal(fresh, r.digest) {
+			if err == nil && !bytes.Equal(fresh, r.digest) {
 				op.drift = append(op.drift, spec)
 			}
 			digests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
@@ -2601,6 +2590,12 @@ var sharedRenderingStreamed func(sha string)
 // Render each commit once. A repeated trailer needs another whole copy
 // of the patch in the digest (ABAB, never AABB), even for multi-write patches.
 func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, wanted map[string]bool, args func(rest ...string) []string) (map[string][]byte, map[string]error) {
+	return compareTrailerPatches(files, root, order, wanted, args, nil)
+}
+
+// Legacy comparisons keep the published identity even after a failed
+// stream. Visit all subsequent commits so the operator sees every gap.
+func compareTrailerPatches(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, wanted map[string]bool, args func(rest ...string) []string, onFailure func(spec, sha string, err error)) (map[string][]byte, map[string]error) {
 	stream := changeSetGitStream(files, root)
 	hashes, failed := map[string]hash.Hash{}, map[string]error{}
 	for _, entry := range order {
@@ -2608,7 +2603,7 @@ func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []p
 		var writers []io.Writer
 		var repeated bool
 		for _, spec := range entry.Specs {
-			if !wanted[spec] || failed[spec] != nil {
+			if !wanted[spec] || (onFailure == nil && failed[spec] != nil) {
 				continue
 			}
 			counts[spec]++
@@ -2637,6 +2632,9 @@ func trailerPatchDigestsSharedWith(files posemodel.Files, root string, order []p
 		if err != nil {
 			for spec := range counts {
 				failed[spec] = err
+				if onFailure != nil {
+					onFailure(spec, entry.SHA, err)
+				}
 			}
 		}
 	}
@@ -2798,6 +2796,9 @@ var harmlessGitEnv = map[string]bool{
 func renderingGitEnv() (string, bool) {
 	for _, kv := range os.Environ() {
 		name, _, _ := strings.Cut(kv, "=")
+		if kv == "GIT_ATTR_NOSYSTEM=1" {
+			continue
+		}
 		if strings.HasPrefix(name, "GIT_") && !harmlessGitEnv[name] {
 			return name, true
 		}

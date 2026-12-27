@@ -14,6 +14,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -265,7 +266,7 @@ func TestARefusedGuardNeverReidentifiesAShow2Set(t *testing.T) {
 func TestAnUnverifiedLegacyDigestIsAWarningOfTheResult(t *testing.T) {
 	var hints []string
 	warnings := map[string]string{}
-	reportPatchRenderingDrift([]string{"alpha\x00object missing", "beta"}, func(h string) { hints = append(hints, h) }, func(code, message string) { warnings[code] = message })
+	reportPatchRenderingDrift([]string{"alpha\x00object missing", "beta"}, func(h string) { hints = append(hints, h) }, func(f cliout.Finding) { warnings[f.Code] = f.Message })
 	if len(hints) != 2 || !strings.Contains(warnings["patch-rendering-unverified"], "alpha") || !strings.Contains(warnings["patch-rendering-drift"], "beta") {
 		t.Fatalf("R8Comparison: hints %v, warnings %v", hints, warnings)
 	}

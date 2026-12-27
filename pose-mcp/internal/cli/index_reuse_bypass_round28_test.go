@@ -15,6 +15,7 @@ import (
 // and cannot.
 func TestThePopulatedCollectorForwardsTheBypass(t *testing.T) {
 	root, _ := installFreshInstance(t)
+	localPatchAttributes(t, root)
 	withCommitIdentity(t, root)
 	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
 		t.Fatalf("new-spec: %d %s", code, out)

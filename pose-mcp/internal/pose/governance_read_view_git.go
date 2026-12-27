@@ -406,7 +406,7 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 	admit := state.op.reserveInput
 	if speculative {
 		admit = func(size int64) bool {
-			if !state.op.reserveInput(size) {
+			if !state.op.reserveInputAbove(size, speculativeFloor(ctx)) {
 				return false
 			}
 			admitted += size

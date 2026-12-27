@@ -416,7 +416,12 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 	// patch-rendering-full-index).
 	for _, entry := range op.warnings() {
 		en, pt := patchRenderingDriftMessage(entry)
-		checker.issue(cliout.StateWarning, checker.message("delivery contracts: "+en, "contratos de entrega: "+pt))
+		message := checker.message("delivery contracts: "+en, "contratos de entrega: "+pt)
+		f := patchWarning(entry, message)
+		out := checker.renderer()
+		out.Finding(f)
+		checker.warnings++
+		reportQuietPatchFailure(out, f)
 	}
 
 	if graphErr != nil {

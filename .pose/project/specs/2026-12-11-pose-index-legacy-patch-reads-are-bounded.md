@@ -60,6 +60,18 @@ Mudar a identidade publicada de um change set.
 - modified: pose-mcp/internal/cli/index_recorded_digests_test.go
 - modified: pose-mcp/internal/cli/index_show2_seeded_round28_test.go
 - modified: pose-mcp/internal/cli/patch_origin_round33_test.go
+- modified: .pose/project/adr/2026-12-06-patch-rendering-full-index.md
+- modified: pose-mcp/internal/cli/artifact_check_published_identity_test.go
+- modified: pose-mcp/internal/cli/artifact_check_show3_round34_test.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/index_batched_allowance_test.go
+- modified: pose-mcp/internal/cli/index_reuse_bypass_round28_test.go
+- modified: pose-mcp/internal/cli/index_unsafe_rendering_round30_test.go
+- modified: pose-mcp/internal/cli/patch_reuse_state_test.go
+- modified: pose-mcp/internal/cli/trailer_patch_digest_cache_test.go
+- modified: pose-mcp/internal/pose/governance_read_view.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
+- modified: pose-mcp/internal/pose/governance_read_view_stream.go
 
 ## 6. Validation
 
@@ -73,8 +85,20 @@ Cada requisito tem um teste que reprova antes da correção.
 - R2 [satisfied] test:TestISB10Memory
 - R3 [satisfied] test:TestISB10DriftScope
 - R4 [satisfied] test:TestTheNoReuseCommandsKeepASeededShow2Set test:TestRecordedTrailerPatchDigestsReuseOnlyTheSameList
+- R5 [satisfied] test:TestISB10Split test:TestABatchStoppedAtItsLimitKeepsTheWholePatchesBeforeTheCut
+- R6 [satisfied] test:TestISB10Comparison test:TestTheNoReuseCommandsKeepASeededShow2Set test:TestIndexVerifyNamesEveryStateAndPassesOnlyForACurrentSet
+- R7 [satisfied] test:TestISB10Budget test:TestISB10BudgetRefundedPrefix
+- R8 [satisfied] test:TestPatchExternalBinding
+- R9 [satisfied] test:TestPatchExternalBinding test:TestTheReuseGuardStateSeesATransientAttributeFile
+- R10 [satisfied] test:TestTheNoReuseCommandsKeepASeededShow2Set
 
 ### Execution log
+
+- 2026-12-27: R5. Com 512 bytes de margem, os tamanhos dos lotes eram 4, 2, 2, 1, 1 e o terceiro patch faltava. O consumidor agora processa os filhos em ordem e libera a janela entre eles. O teste exige 4, 2, 2 e todos os patches.
+- 2026-12-27: R6. Dois objetos ausentes separados por um commit válido produziam só o primeiro aviso. O trace confirma a leitura intermediária. O aviso de leitura impossível sobrevive ao modo silencioso. A verificação de geração continua sem comparar patches.
+- 2026-12-27: R7. A admissão especulativa preserva o limite de um patch individual (128 MiB) ou de uma janela de listas (64 MiB). O teste com teto reduzido reproduziu o esgotamento e agora preserva a leitura obrigatória. A recusa pelo orçamento compartilhado descarta o prefixo sem subdivisão.
+- 2026-12-27: R8 e R9. Conforme o achado R6-N4, o guarda recusa o acerto quando a fonte não pertence à raiz. A leitura nova mantém a semântica do Git. O teste usa worktree destacado vinculado e fontes externas ausentes. Sem execução de revisão independente.
+- 2026-12-27: R10. Os dois comandos registram a causa em code e a referência spec:<slug> em path. O teste confere os dois tipos de aviso nos documentos JSON de ambos os comandos.
 
 - 2026-12-27: R1. O trace do Git mostrou duas e três leituras dos commits compartilhados. A passagem conjunta faz uma leitura de cada e mantém o digest individual. Para trailers repetidos, um arquivo temporário privado guarda somente o patch corrente durante a repetição, com o limite da leitura individual.
 - 2026-12-27: R2. Com 256 bytes restantes no lote, os filhos retinham 160 + 160 bytes. A admissão desconta os filhos já retidos do teto de 64 MiB. O teste mede os bytes dos patches retidos, sem estimar a memória total do processo.

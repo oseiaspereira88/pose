@@ -16,6 +16,7 @@ import (
 // one reports.
 func TestArtifactCheckFailsAShow3SetNoRenderingVerifies(t *testing.T) {
 	root, _ := installFreshInstance(t)
+	localPatchAttributes(t, root)
 	withCommitIdentity(t, root)
 	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
 		t.Fatalf("new-spec: %d %s", code, out)
@@ -154,6 +155,7 @@ func TestTheSharedPassReplaysARepeatedTrailerWhole(t *testing.T) {
 // instead of deriving a new identity.
 func TestARepeatedTrailerSetIsStillVerified(t *testing.T) {
 	root, _ := installFreshInstance(t)
+	localPatchAttributes(t, root)
 	withCommitIdentity(t, root)
 	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
 		t.Fatalf("new-spec: %d %s", code, out)

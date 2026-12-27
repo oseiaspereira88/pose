@@ -29,12 +29,22 @@ therefore rendered differently as the repository grew: pose-dist now renders
    is rendered again the old way; when the bytes differ, its recorded digest
    and identity stand and the command reports the drift as the known limit
    of `show/2` (a warning, never a new identity). `show/3` sets are rendered
-   again and compared as before.
+   again and compared as before. If a legacy patch cannot be read, the
+   comparison continues through the remaining commits. Both commands
+   report each unreadable commit as an unverified warning even with
+   `--quiet`. The published digest and identity stand. Generation
+   verification alone (`index --verify`) does not compare patches.
 4. **A set whose commits change is computed fresh under `show/3`**, as any
    change of commits gave a new identity before.
 5. Where a fresh read could differ from any recorded digest — a promisor
    clone, attributes outside the commit — no digest is reused, of either
-   rendering.
+   rendering. The reuse guard checks attribute paths through the operation's
+   file view. It declines reuse if a user, system or common Git directory
+   source is outside the root, even when absent. This includes symlink
+   traversal. Git still renders fresh patches with the configured sources.
+   The JSON findings identify the affected set in `path` as `spec:<slug>`
+   and the cause in `code` as `patch-rendering-drift` or
+   `patch-rendering-unverified`.
 
 ## Consequences
 

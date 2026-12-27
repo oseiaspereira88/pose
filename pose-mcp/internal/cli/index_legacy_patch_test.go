@@ -98,3 +98,66 @@ func TestISB10DriftScope(t *testing.T) {
 		t.Fatalf("crossed operation warnings: %q and %q", first, second)
 	}
 }
+
+// The parent exceeds a scaled 512-byte allowance. Both halves fit when
+// successful reads are consumed before admitting the next child.
+func TestISB10Split(t *testing.T) {
+	shas := []string{strings.Repeat("a", 40), strings.Repeat("b", 40), strings.Repeat("c", 40), strings.Repeat("d", 40)}
+	var calls []int
+	stream := func(limit int, sink io.Writer, args ...string) error {
+		start := len(args) - 2
+		for start > 0 && len(args[start-1]) == 40 {
+			start--
+		}
+		commits := args[start : len(args)-1]
+		calls = append(calls, len(commits))
+		var body strings.Builder
+		for _, sha := range commits {
+			body.WriteString(batchedCommitMarker + sha + "\x00\n\n" + strings.Repeat(sha[:1], 160))
+		}
+		if body.Len() > limit {
+			return posemodel.ErrStreamReadLimit
+		}
+		_, err := io.WriteString(sink, body.String())
+		return err
+	}
+	wasted := int64(batchedReadWasteAllowance - 512)
+	patches := map[string][]byte{}
+	window := map[string][]byte{}
+	walkPatchBatches(stream, shas, window, &wasted, nil, func(batch []string) {
+		for _, sha := range batch {
+			patches[sha] = window[sha]
+			delete(window, sha)
+		}
+	})
+	for _, sha := range shas {
+		if string(patches[sha]) != strings.Repeat(sha[:1], 160) {
+			t.Fatalf("missing %s after batches %v", sha[:1], calls)
+		}
+	}
+	if len(calls) != 3 || calls[0] != 4 || calls[1] != 2 || calls[2] != 2 {
+		t.Fatalf("unexpected batches %v", calls)
+	}
+}
+
+func TestISB10Comparison(t *testing.T) {
+	root, commits := batchedFixture(t)
+	bad1, bad2 := strings.Repeat("1", 40), strings.Repeat("2", 40)
+	var order []posemodel.SpecTrailerLogEntry
+	for _, sha := range []string{bad1, commits[0], bad2} {
+		order = append(order, posemodel.SpecTrailerLogEntry{SHA: sha, Specs: []string{"old"}})
+	}
+	trace := filepath.Join(t.TempDir(), "git.trace")
+	t.Setenv("GIT_TRACE", trace)
+	recorded := map[string]recordedPatch{"old": {digest: make([]byte, 32), rendering: patchRenderingLegacy}}
+	var op patchRead
+	got, _, _ := op.recordedPatchDecisions(nil, root, order, recorded, map[string]bool{"old": true}, true, true)
+	warnings := op.warnings()
+	if !bytes.Equal(got["old"], recorded["old"].digest) || len(warnings) != 2 || !strings.Contains(warnings[0], bad1) || !strings.Contains(warnings[1], bad2) {
+		t.Fatalf("incomplete comparison: %v", warnings)
+	}
+	raw, err := os.ReadFile(trace)
+	if err != nil || !bytes.Contains(raw, []byte(commits[0])) {
+		t.Fatalf("skipped subsequent commit: %v", err)
+	}
+}

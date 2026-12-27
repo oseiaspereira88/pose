@@ -15,6 +15,7 @@ import (
 // publishes what --no-reuse publishes, instead of reusing the shaped digest.
 func TestAFreshDigestReadUnderAnUnsafeRenderingIsNotReused(t *testing.T) {
 	root, _ := installFreshInstance(t)
+	localPatchAttributes(t, root)
 	withCommitIdentity(t, root)
 	if _, set := renderingGitEnv(); set {
 		t.Skip("the test environment sets a Git variable")
