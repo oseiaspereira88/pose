@@ -1,6 +1,9 @@
 package cli
 
 import (
+	"bytes"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	"os"
 	"strings"
 	"testing"
 )
@@ -26,5 +29,55 @@ func TestSetupOffersOptionalDependencies(t *testing.T) {
 		if !strings.Contains(deps[0].Install, hint) || !strings.Contains(deps[1].Install, "pose runtime start") {
 			t.Fatal(deps)
 		}
+	}
+}
+
+func TestSetupOptionalDecisionsSurviveReload(t *testing.T) {
+	root := olderInstance(t)
+	plan := setupJSON(t, root)
+	answers := []string{"-", "n"}
+	for _, state := range plan.New {
+		switch state.ID {
+		case "claude-sandbox":
+			answers = append(answers, "d", "not used")
+		case "worktree-runtime":
+			answers = append(answers, "l", "later")
+		default:
+			answers = append(answers, "s")
+		}
+	}
+	withSetupAnswers(t, strings.Join(answers, "\n")+"\n")
+	if code, out := runPose(t, root, "setup"); code != 0 {
+		t.Fatal(out)
+	}
+	doc, err := posemodel.ReadAdoptionDecisions(root)
+	if err != nil || doc.Decisions["claude-sandbox"].Decision != "declined" || doc.Decisions["worktree-runtime"].Decision != "deferred" {
+		t.Fatal(doc, err)
+	}
+	path := posemodel.InstancePath(root, "policy/review.json")
+	before, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, id := range []string{"claude-sandbox", "worktree-runtime"} {
+		if code, _, errb := runAdopt(t, root, id, "--date", "2026-11-10", "--apply"); code != 0 {
+			t.Fatal(errb)
+		}
+		doc, err := posemodel.ReadAdoptionDecisions(root)
+		if err != nil || doc.OptionalTools[id] != "2026-11-10" || doc.Decisions[id].Decision != "" {
+			t.Fatal(doc, err)
+		}
+		if !strings.Contains(strings.Join(setupJSON(t, root).InForce, ","), id) {
+			t.Fatal(id)
+		}
+		if code, _, errb := runAdopt(t, root, id, "--off", "--apply"); code != 0 {
+			t.Fatal(errb)
+		}
+		if strings.Contains(strings.Join(setupJSON(t, root).InForce, ","), id) {
+			t.Fatal(id)
+		}
+	}
+	if after, err := os.ReadFile(path); err != nil || !bytes.Equal(before, after) {
+		t.Fatal("optional tools changed review policy")
 	}
 }

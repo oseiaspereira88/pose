@@ -72,3 +72,4 @@ Exercitar catálogo, setup em modo informativo e interativo, persistência, doct
 ### Execution log
 
 - 2026-12-27. R1. TestSetupOffersOptionalDependencies passou em instalação nova, texto e JSON, com instruções Linux, macOS e Windows/WSL 2. O runtime acompanha a CLI.
+- 2026-12-27. R2. TestSetupOptionalDecisionsSurviveReload e testes de catálogo e setup passaram. Adoções opcionais ficam em optional_tools no registro de decisões. Recusa e adiamento usam o fluxo existente. A política de revisão permaneceu idêntica. TestSetupOnAFreshInstallNamesTheNextStep precisou de GIT_CONFIG_NOSYSTEM=1 para isolar a identidade do host.
