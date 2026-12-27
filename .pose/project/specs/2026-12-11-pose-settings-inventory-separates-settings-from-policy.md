@@ -54,8 +54,8 @@ Transformar policy existente em setting.
 ## 4. Tasks
 
 - [x] Registrar o critério e as alternativas no ADR.
-- [ ] Conferir inventário com o registro da engine.
-- [ ] Rastrear candidatos e motivar descartes.
+- [x] Conferir inventário com o registro da engine.
+- [x] Rastrear candidatos e motivar descartes.
 - [ ] Expor e testar o piso na listagem JSON.
 
 ## 6. Validation
@@ -66,6 +66,7 @@ Cada requisito tem um teste ou uma verificação determinística que reprova ant
 ## 7. Final Report
 
 ### Execution log
+- 2026-12-27. R2 e R3. Conferência das 14 chaves contra pose settings --json e das referências de candidatos contra as specs versionadas. A faixa de correção já é um fluxo explícito de pose fixes.
 - 2026-12-27. R1. Início atômico registrado. Verificação textual do critério, evidência, precedência e exemplo de piso no ADR passou.
 
 - 2026-12-11: aberta como rascunho a pedido do operador, depois da triagem da rodada 26.
