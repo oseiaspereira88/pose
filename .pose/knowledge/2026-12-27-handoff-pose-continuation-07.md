@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 10.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 11.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -206,3 +206,16 @@ ab6f9c1acc6b256e8549f8d2d244c395025184a4. R1 ec867639b
 fixa J1–J8 e dois builds reproduzidos. Passaram TestIntegratedPilotRegistration,
 vet da CLI, build e lint estrito com avisos de dependências ainda abertas.
 R2–R10 aguardam operadores, coleta e decisões independentes. Próximo 10.01.R1.
+
+## 10
+
+09.07 confirmada em 53db5afa870697eec0688c44d25f5cf853d3d6dd. Lint estrito aprovado para as sete specs alteradas. As implementações já estavam na main.
+
+- 10.01 pose-review-check-time-and-output-regression-test R1–3 344d1c097, 21834260b. Duas medições de 97 processos Git com golden idêntico.
+- 10.02 pose-spec-catalogue-indexed-by-identity R1–11 b0ee27614, 8aa781e6d, 71c39852f. 14 testes, 13 com race, escala de 50 mil.
+- 10.03 pose-spec-discovery-selects-active-work 0b0464009, 224afbccc, b3f305e7c, f05f11ce0 e ee61a1c94. 17 testes. R4 e R9 aguardam integração com arquivo físico.
+- 10.04 pose-evidence-ledgers-keyed-by-scope 7744a35f0, d8343cb68, 0fe0dc767. R1–5 com 25 testes normais e race. R6 histórico.
+- 10.05 pose-governance-ledgers-indexed-by-scope d06e216c6, 52f33b2c6 e bc00202dd. R1–9 com 11 testes normais e race, vet, medição prévia e R8 condicional. Novo teste de preservação para R6.
+- 10.06 pose-instance-layout-switch 07ebcf7d8 e 054101cc1. 14 testes. R6 depende de migração externa de Harne8.
+- 10.07 pose-review-private-placement R1–4 191e860a3 e 038ac2617. Três testes normais e race.
+- 10.08 pose-spec-archive-preserves-reference-history R1 bloqueado pela ADR de 2026-11-17 ainda proposta e pelos testes de composição e paridade SYNC ausentes no Harne8. Sem movimentação de specs. Próximo 11.01.R1.
