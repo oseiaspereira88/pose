@@ -72,9 +72,16 @@ O que não está nos requisitos abaixo.
 
 Exercitar o contrato de identidade e ACL e os testes do protocolo comum no Linux. Compilar testes e CLI para Windows amd64. Reservar a validação de credenciais, ACL e ciclo de vida no kernel Windows para execução nativa.
 
+### Requirement trace
+
+- R1 [deferred-integration: ACL e SID precisam de execução nativa] test:TestPipePolicyIsLocalAndOwnerOnly test:TestWindowsPipeHasOnlyOwnerAccess
+- R2 [deferred-integration: testes de ciclo de vida precisam de execução no Windows] test:TestTheLifecycleDrainsRestartsWithANewEpochAndIdlesOut test:TestAutomaticRoutingPreservesCheckResults
+- R3 [satisfied] report:.pose/project/adr/2026-12-27-windows-runtime-transport.md
+
 ## 7. Final Report
 
 ### Execution log
 
 - 2026-12-27. R3. ADR Windows runtime transport proposto antes do código. API Win32 pelo módulo x/sys já presente.
 - 2026-12-27. R1. TestPipePolicyIsLocalAndOwnerOnly aprovado no Linux. TestWindowsPipeHasOnlyOwnerAccess requer Windows. A separação do transporte moveu dois testes de inode e modo para o arquivo Unix.
+- 2026-12-27. R2. 33 testes Linux passaram com e sem race (13 de transporte e 20 da CLI), um teste de cgroup pulado. Build Linux e Windows amd64, testes dos dois pacotes compilados para Windows, vet local e vet Windows de worktreeruntime e lint estrito passaram. Sem execução nativa Windows.

@@ -31,7 +31,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 08.06.R1 (ADR de R3 já proposto em 621b6c908). Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 08.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -110,3 +110,13 @@ checks (R1), 7d90b60fb preservou cores por fluxo (R2), 6009c64f1 incluiu
 sem -race, além de vet, build Linux, compilação Windows e lint estrito.
 Teste optativo de 08.04 pulado. Backup anterior confirmado em
 372fb785a793ebeb68927fd1a98e7b9437cc9edb.
+
+## Frente 08 — 08.06
+
+`pose-runtime-windows-named-pipe`. 621b6c908 propôs a API em ADR (R3).
+faf655141 implementou a ACL do dono, a checagem dos dois pares e o uso do
+protocolo compartilhado (R1 e R2). 33 testes Linux passaram com e sem
+-race, vet e lint estrito aprovados. CLI e binários de teste dos pacotes
+cli e worktreeruntime compilados para Windows amd64. Pendente execução
+nativa da ACL, identidade e ciclo de vida. Último backup confirmado em
+a2f3b5eb91439ed0056273c4bbde3f003012dc7e.
