@@ -882,6 +882,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		DescriptionEN:   "Reads the local activity journal (pose.activity/v1) kept in the Git common directory: each start, seal, review run, batch step and close, with its spec, branch, head and actor, the most recent first. The journal is never committed and never enters a change set, a seal or an index.",
 		DescriptionPtBR: "Lê o diário local de atividade (pose.activity/v1) mantido no diretório Git comum: cada start, selo, run de revisão, passo de lote e close, com spec, branch, head e ator, os mais recentes primeiro. O diário nunca é commitado e nunca entra em change set, selo ou índice.",
 		Subcommands: []SubcommandHelp{
+			{"mark-ready", "pose activity mark-ready SLUG RFC3339", "Correct the implementation readiness metric", "Corrige a métrica de implementação pronta"},
 			{"ls", "pose activity ls [--spec <slug>] [--since <RFC 3339 instant>] [--json]", "List events, filtered by spec or instant", "Lista eventos, filtrados por spec ou instante"},
 			{"flush", "pose activity flush [--json]", "Deliver pending events to the declared sinks now, past any backoff", "Entrega agora os eventos pendentes aos sinks declarados, ignorando o recuo"},
 			{"status", "pose activity status [--json]", "Show each sink's pending events, last success and last error", "Mostra, por sink, os eventos pendentes, o último sucesso e o último erro"},
@@ -1056,7 +1057,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "stats",
 		SummaryEN:       "Display historical POSE engineering statistics and task metrics",
 		SummaryPtBR:     "Exibe estatísticas históricas de engenharia e métricas de tarefas do POSE",
-		Usage:           "pose stats replay [--limit N] [--json] | pose stats [workflows|tasks|contexts] [--since-days N] [--json] | pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--waits] [--rework] [--outcomes] [--json]",
+		Usage:           "pose stats phases [scope] [--json] | pose stats replay [--limit N] [--json] | pose stats [workflows|tasks|contexts] [--since-days N] [--json] | pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--waits] [--rework] [--outcomes] [--json]",
 		DescriptionEN:   "Aggregates historical outcomes, or (with governance) reports separate preparation, judgment, intervention, freshness and coverage dimensions without a quality score.",
 		DescriptionPtBR: "Agrega resultados históricos ou, com governance, separa preparação, julgamento, intervenção, atualidade e cobertura sem score de qualidade.",
 		Flags: []FlagHelp{

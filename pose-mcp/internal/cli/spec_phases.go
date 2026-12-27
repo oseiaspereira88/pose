@@ -1,0 +1,57 @@
+package cli
+
+import (
+	"encoding/json"
+	"fmt"
+	pose "github.com/harne8/pose-mcp/internal/pose"
+	"io"
+	"time"
+)
+
+func cmdPhaseStats(root string, args []string, stdout, stderr io.Writer) int {
+	scope := "project"
+	asJSON, selected := false, false
+	for _, a := range args {
+		if a == "--json" && !asJSON {
+			asJSON = true
+			continue
+		}
+		if selected || a == "" || a[0] == '-' {
+			return usageError(stderr, "pose stats phases [project|spec:slug|roadmap:slug|milestone:slug/id] [--json]")
+		}
+		selected = true
+		scope = a
+	}
+	report, err := (pose.Store{Root: root}).SpecPhases(scope)
+	if err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	if asJSON {
+		if json.NewEncoder(stdout).Encode(report) != nil {
+			return 1
+		}
+		return 0
+	}
+	fmt.Fprintf(stdout, "scope=%s rounds=%d partial=%d spec_seconds=%v samples=%v\n", scope, report.Rounds, report.Partial, report.Seconds, report.Samples)
+	for _, r := range report.Specs {
+		fmt.Fprintf(stdout, "spec=%s rounds=%d partial=%t seconds=%v\n", r.Spec, r.Rounds, r.Partial, r.Seconds)
+	}
+	return 0
+}
+
+func cmdReadyMetric(root string, args []string, stdout, stderr io.Writer) int {
+	if len(args) != 2 {
+		return usageError(stderr, "pose activity mark-ready SLUG RFC3339")
+	}
+	at, err := time.Parse(time.RFC3339Nano, args[1])
+	if err != nil {
+		return usageError(stderr, "pose activity mark-ready SLUG RFC3339")
+	}
+	if err = (pose.Store{Root: root}).MarkImplementationReady(args[0], at); err != nil {
+		fmt.Fprintln(stderr, err)
+		return 1
+	}
+	fmt.Fprintln(stdout, at.UTC().Format(time.RFC3339Nano))
+	return 0
+}
