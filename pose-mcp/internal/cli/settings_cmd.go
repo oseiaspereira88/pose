@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -215,8 +216,13 @@ func settingsList(out *cliout.Renderer, root string, settings posemodel.ProjectS
 		out.Failure(fmt.Sprintf("pose settings: %v", err))
 		return 1
 	}
+	queue, err := (posemodel.Store{Root: root}).FlowQueue(settings, gates, time.Now())
+	if err != nil {
+		out.Failure(err.Error())
+		return 1
+	}
 	if asJSON {
-		return writeSettingsJSON(out, map[string]any{"settings": values, "unknown_keys": unknown, "gates": gates})
+		return writeSettingsJSON(out, map[string]any{"flow": queue, "settings": values, "unknown_keys": unknown, "gates": gates})
 	}
 	for _, value := range values {
 		out.ContractLine(fmt.Sprintf("%s = %s (%s; default %s) — %s", value.Key, value.Value, value.Source, value.Default, value.DescriptionEN))
@@ -224,6 +230,11 @@ func settingsList(out *cliout.Renderer, root string, settings posemodel.ProjectS
 	for _, key := range unknown {
 		out.Finding(cliout.Finding{State: cliout.StateWarning, Message: fmt.Sprintf("%s in %s is not a setting this engine knows", key, posemodel.InstanceRel(root, "policy/"+posemodel.SettingsPolicyFile))})
 	}
+	age := "?"
+	if queue.OldestDays != nil {
+		age = fmt.Sprint(*queue.OldestDays)
+	}
+	out.ContractLine(fmt.Sprintf("flow.queue=%v oldest_days=%s unknown_age=%d wait_reasons=%v", queue.Waiting, age, queue.UnknownAge, queue.Reasons))
 	if line := deferredGatesLine(gates); line != "" {
 		out.ContractLine(line)
 	}

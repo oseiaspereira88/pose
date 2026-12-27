@@ -24,6 +24,9 @@ subsequent policy change raised the floor.
 | `activity.sinks` | Setting | Selects notification destinations within transport and origin restrictions. |
 | `delivery.ci_observation` | Setting | Selects whether to observe CI after push. Local gates and CI verdicts stay independent. |
 | `gates.batch_ceiling` | Setting | Chooses when a waiting batch merits a warning. |
+| `flow.policy` | Setting | Select sequential, batched or continuous scheduling. |
+| `flow.batch_max_age_days` | Setting | Warn on aging batches. |
+| `flow.review_wip` | Setting | Warn on continuous review queue length. |
 | `gates.mode` | Setting | Schedules gates per spec or in a deferred batch. Required evidence still applies at delivery. |
 | `housekeeping.auto_cleanup` | Setting | Selects automatic collection among eligible temporary directories. A held lock protects live work. |
 | `housekeeping.unowned_retention_hours` | Setting | Sets the waiting time for eligible temporary residue. It cannot expire review evidence. |

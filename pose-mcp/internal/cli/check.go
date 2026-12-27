@@ -1841,6 +1841,19 @@ func (checker *nativeChecker) checkSettings() {
 		checker.issue(cliout.StateError, checker.message("settings: "+err.Error(), "configurações: "+err.Error()))
 		return
 	}
+	if policy, err := settings.Resolve(pose.SettingFlowPolicy); err == nil && policy.Value != "sequential" {
+		queue, err := (pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, time.Now())
+		if err != nil {
+			checker.issue(cliout.StateError, err.Error())
+			return
+		}
+		for _, reason := range queue.Reasons {
+			if reason == "batch_ceiling" {
+				continue
+			}
+			checker.issue(cliout.StateWarning, checker.message("review queue above flow."+reason, "fila de revisão acima de flow."+reason))
+		}
+	}
 	if gates.Mode != pose.GateModeDeferred {
 		return
 	}

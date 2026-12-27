@@ -119,6 +119,9 @@ type SettingDefinition struct {
 }
 
 var settingDefinitions = []SettingDefinition{
+	{Key: SettingFlowPolicy, Kind: SettingKindEnum, Default: "sequential", Allowed: []string{"sequential", "batched", "continuous"}, DescriptionEN: "review scheduling policy", Reference: "Values: sequential, batched or continuous. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Dispatch stays manual."},
+	{Key: SettingFlowAge, Kind: SettingKindInt, Default: "7", Min: 1, DescriptionEN: "oldest batch age warning in days", Reference: "Values: positive integer days. Batched review counts full days from the oldest in-progress creation date. An older batch produces a warning and permits starts."},
+	{Key: SettingFlowWIP, Kind: SettingKindInt, Default: "5", Min: 1, DescriptionEN: "continuous review queue warning threshold", Reference: "Values: positive integer. Continuous review warns above this many in-progress specs with all tasks checked. The queue is advisory and does not grant start authorization."},
 	{
 		Key: SettingCIObservation, Kind: SettingKindEnum, Default: CIObservationWatch, Allowed: []string{CIObservationWatch, CIObservationSkip},
 		DescriptionEN: "whether publication watches CI for the pushed commit or finishes immediately after push",
@@ -630,6 +633,12 @@ type SettingValue struct {
 // Resolve returns the value of key: the file's when set and valid, the
 // default when unset. An invalid stored value is an error, never the default.
 func (settings ProjectSettings) Resolve(key string) (SettingValue, error) {
+	if flowAlias(key) != "" {
+		return settings.resolveFlow(key)
+	}
+	return settings.resolveDirect(key)
+}
+func (settings ProjectSettings) resolveDirect(key string) (SettingValue, error) {
 	def, ok := LookupSetting(key)
 	if !ok {
 		return SettingValue{}, fmt.Errorf("pose: unknown setting %q; settings: %s", key, strings.Join(settingKeys(), ", "))
@@ -680,6 +689,9 @@ func (settings ProjectSettings) WithValue(key string, raw json.RawMessage) Proje
 	values := map[string]json.RawMessage{}
 	for k, v := range settings.Values {
 		values[k] = v
+	}
+	if alias := flowAlias(key); alias != "" {
+		delete(values, alias)
 	}
 	if raw == nil {
 		delete(values, key)
