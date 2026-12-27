@@ -45,6 +45,9 @@ O que não está nos requisitos abaixo.
 
 - created: .pose/execution/starts/pose-attention-read-under-a-second.json
 - modified: pose-mcp/internal/pose/governance_history_batch.go
+- modified: pose-mcp/internal/pose/governance_read_view.go
+- modified: pose-mcp/internal/pose/index_material_kept.go
+- modified: pose-mcp/internal/pose/index_material_kept_test.go
 - modified: pose-mcp/internal/pose/obligation_projection.go
 - modified: pose-mcp/internal/pose/roadmaps.go
 - created: pose-mcp/internal/pose/roadmap_scope_prefix_test.go
@@ -83,6 +86,8 @@ Uma segunda medição de CPU mostrou 22,12 s na leitura repetida dos prefixos JS
 R2 pendente. Closeout levou 10,80 s e start 8,06 s em paralelo. A verificação de insumos federados e o plano de revisão ainda pesam na leitura. O próximo limite é 3 s, com meta de 1 s.
 
 ### Execution log
+
+- 2026-12-27, 07.03.R2 em andamento. Go 1.26.11, GOMAXPROCS=4, Harne8 1a523ef5. Na main b080b4a4, primeira leitura 7,009 s e mediana quente 6,397 s (3 amostras). O perfil mostrou 2,43 s de CPU na construção federada. Coordenei a construção por chave na operação e reutilizei os metadados já congelados. Duas leituras de diagnóstico em 7,074 s e 5,918 s, com JSON normalizado igual e 1386 processos Git na execução instrumentada. go test ./internal/pose -run Test(IndexMaterial|GovernanceReadView|ProjectionIsReadOnly) -count=1 passou, incluindo alteração do insumo após leitura concorrente.
 
 Implementação e testes locais, sem fechamento.
 - Rodada local 07. Harne8 1a523ef5, com GIT_TRACE2_EVENT, 97,771 s e 3700 processos passaram para 40,062 s e 1687. A projeção só diferiu em horários, idades e duração dos produtores. O perfil apontou 45,57 s de CPU na verificação de recibos e 31,66 s na preparação de revisões, com chamadas sobrepostas.

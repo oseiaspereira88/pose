@@ -84,6 +84,13 @@ func keptIndexMaterialDigest(store Store) (string, bool) {
 	if !keyable {
 		return build(store)
 	}
+	// Producers of one projection often reach a cold binding together.
+	// Serialize only identical questions in this operation. Each producer
+	// still rechecks authorization and replays the reads into its own view.
+	lock, _ := op.materialBuilds.LoadOrStore(key, new(sync.Mutex))
+	mu := lock.(*sync.Mutex)
+	mu.Lock()
+	defer mu.Unlock()
 	keptIndexMaterial.Lock()
 	entry, found := keptIndexMaterial.entries[key]
 	keptIndexMaterial.Unlock()

@@ -302,3 +302,36 @@ func TestIndexMaterialIsNotKeptAcrossAuthorizationOrRegistry(t *testing.T) {
 		t.Fatal("a registry without the foreign project has the same key")
 	}
 }
+
+// A cold operation builds once, and its shared closure still detects drift.
+func TestIndexMaterialConcurrentProducersReplayInputs(t *testing.T) {
+	store, root, builds, _ := keptMaterialFixture(t)
+	base, view := store.beginGovernanceReadView()
+	results := make(chan string, 2)
+	for _, producer := range []string{"start", "closeout"} {
+		scoped := base.withGovernanceReadView(view, producer)
+		scoped.FederatedResolver = store.FederatedResolver
+		scoped.FederatedProjectID = store.FederatedProjectID
+		go func() {
+			digest, ok := IndexInputBindingForStoreIn(scoped, "federated-material")
+			if !ok {
+				digest = ""
+			}
+			results <- digest
+		}()
+	}
+	a, b := <-results, <-results
+	if a == "" || a != b || *builds != 1 {
+		t.Fatalf("builds=%d digests %q %q", *builds, a, b)
+	}
+	file := view.files[view.pathKey(filepath.Join(root, "spec.md"))]
+	if file == nil || !file.producers[keptMaterialProducer] {
+		t.Fatal("missing material evidence")
+	}
+	if err := os.WriteFile(filepath.Join(root, "spec.md"), []byte("two\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if audit := view.audit(); len(audit.ChangedPaths) == 0 {
+		t.Fatal("audit missed the modified material input")
+	}
+}

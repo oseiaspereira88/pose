@@ -104,7 +104,8 @@ type governanceReadViewOperation struct {
 	clockLatest time.Time
 	// ledgerMemo keeps values derived from the review ledger for the life of
 	// the operation (spec pose-review-ledger-is-read-once-per-operation).
-	ledgerMemo sync.Map
+	ledgerMemo     sync.Map
+	materialBuilds sync.Map // kept material key -> *sync.Mutex, local to this operation
 	// indexInputsFrom, when set, is the coordinator operation a scope
 	// operation was created under: the scope's check of the consumed index's
 	// inputs is the coordinator's, read through the coordinator's Files and
@@ -1440,7 +1441,7 @@ func (v *governanceReadView) readStatLocked(method, baseName, path, producer str
 		if o.err != nil && !errors.Is(o.err, os.ErrNotExist) {
 			v.markUnknownLocked(producer, "filesystem metadata could not be read")
 		}
-		return frozenInfo(o.info), o.err
+		return o.info, o.err
 	}
 	info, err := read(baseName)
 	if o != nil {
