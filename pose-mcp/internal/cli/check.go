@@ -869,7 +869,7 @@ func (checker *nativeChecker) checkValidationMatrix() {
 		}
 	}
 	checker.validateMatrixObjects(document, "stacks", map[string]bool{"checks": true})
-	checker.validateMatrixObjects(document, "moduleOverrides", map[string]bool{"stack": true, "mode": true, "checks": true, "replaceDefaultChecks": true})
+	checker.validateMatrixObjects(document, "moduleOverrides", map[string]bool{"stack": true, "mode": true, "checks": true, "replaceDefaultChecks": true, "mutationTest": true})
 	if profiles, exists := document["deliveryProfiles"]; exists {
 		objects, ok := profiles.(map[string]any)
 		if !ok {
@@ -930,6 +930,15 @@ func (checker *nativeChecker) validateMatrixObjects(document map[string]any, fie
 		for key := range object {
 			if !allowed[key] {
 				checker.failOrWarn(fmt.Sprintf(checker.message("validation-matrix.json: %s.%s: unknown key '%s'", "validation-matrix.json: %s.%s: chave desconhecida '%s'"), field, name, key))
+			}
+		}
+		if selector, ok := object["mutationTest"]; ok && field == "moduleOverrides" {
+			data, _ := json.Marshal(selector)
+			var m mutationTest
+			dec := json.NewDecoder(strings.NewReader(string(data)))
+			dec.DisallowUnknownFields()
+			if err := dec.Decode(&m); err != nil || !m.valid() {
+				checker.failOrWarn("validation-matrix.json: invalid mutationTest for " + name)
 			}
 		}
 		checks, exists := object["checks"]

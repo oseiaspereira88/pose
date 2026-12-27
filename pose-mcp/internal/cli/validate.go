@@ -836,6 +836,7 @@ type validationStack struct {
 }
 
 type validationOverride struct {
+	MutationTest         *mutationTest     `json:"mutationTest,omitempty"`
 	Stack                string            `json:"stack"`
 	Mode                 string            `json:"mode"`
 	Checks               []validationCheck `json:"checks"`

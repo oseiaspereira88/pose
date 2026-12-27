@@ -472,6 +472,13 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 			return 1
 		}
 		return cmdContribute(root, args, stdout, stderr)
+	case "trace-replay":
+		root, err := projectRoot()
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		return cmdTraceReplay(root, args, stdout, stderr)
 	case "lint-spec":
 		defer emitTelemetry("lint-spec")
 		return cmdLintSpec(args, stdout, stderr)

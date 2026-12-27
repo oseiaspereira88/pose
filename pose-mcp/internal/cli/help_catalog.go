@@ -194,6 +194,13 @@ var commandHelpCatalog = map[string]CommandHelp{
 			"pose check --strict",
 		},
 	},
+	"trace-replay": {
+		Name: "trace-replay", SummaryEN: "Replay mutation witnesses from a trusted commit", SummaryPtBR: "Repete os mutantes do trace de um commit confiável",
+		Usage:           "pose trace-replay <slug> --commit <revision>",
+		DescriptionEN:   "Runs the committed module matrix mutationTest in detached checkouts. Only run trusted code. Trace suffix example: mutants:[{\"file\":\"src/a.go\",\"original\":\"true\",\"replacement\":\"false\",\"test\":\"TestA\"}]",
+		DescriptionPtBR: "Executa mutationTest da matriz do módulo em checkouts separados. Use apenas commits confiáveis. O sufixo mutants: recebe uma lista JSON de objetos com file, original, replacement e test. Cada test deve constar na mesma linha do trace.",
+		Flags:           []FlagHelp{{"--commit", "Trusted revision to execute", "Revisão confiável a executar"}},
+	},
 	"lint-spec": {
 		Name:            "lint-spec",
 		SummaryEN:       "Lint specification lifecycle, sections, and requirement traceability",

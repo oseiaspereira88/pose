@@ -308,6 +308,12 @@
   },
   "moduleOverrides": {
     "pose-mcp": {
+      "mutationTest": {
+        "program": "go",
+        "args": ["test", "./...", "-count=1", "-v", "-run", "^{test}$"],
+        "pass": "--- PASS: {test} ",
+        "fail": "--- FAIL: {test} "
+      },
       "stack": "go",
       "replaceDefaultChecks": true,
       "checks": [
