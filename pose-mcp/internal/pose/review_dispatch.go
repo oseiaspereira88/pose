@@ -1713,13 +1713,8 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if note := termination.description(); safety != nil && note != "" {
 		safety.Limitations = append(safety.Limitations, note)
 	}
-	// A command the reviewer left running in a session of its own escapes the
-	// group kill; it is ended here, before the cleanup inventory reads the
-	// directories it may still write (spec
-	// pose-review-run-reaps-lingering-reviewer-processes R1, R2).
-	// The environment entry is the reviewer's to set, so it is searched only
-	// without the shim, whose subtree is the run's by construction (review
-	// round 8, N1).
+	// Outside the group, a copied checkout marker cannot prove ownership.
+	// The shim instead has a subtree by construction.
 	var reaped []string
 	shimMore := 0
 	var opaque int
