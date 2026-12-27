@@ -95,10 +95,10 @@ func (l *laneLimits) runChild(args []string, out, errb io.Writer) (int, error) {
 	cmd := exec.Command("/proc/self/exe", args...)
 	cmd.Env = append(os.Environ(), "POSE_RUNTIME_CHILD=1")
 	cmd.Stdout, cmd.Stderr = &limitedChildOutput{out, maxHostedOutput + 1}, &limitedChildOutput{errb, maxHostedOutput + 1}
-	return l.execute(cmd)
+	return l.execute(cmd, nil)
 }
 
-func (l *laneLimits) execute(cmd *exec.Cmd) (int, error) {
+func (l *laneLimits) execute(cmd *exec.Cmd, measure func(*os.Root)) (code int, failure error) {
 	parent, err := openCgroup(l.parent)
 	if err != nil {
 		return 1, err
@@ -108,7 +108,11 @@ func (l *laneLimits) execute(cmd *exec.Cmd) (int, error) {
 	if err = parent.Mkdir(name, 0700); err != nil {
 		return 1, err
 	}
-	defer parent.Remove(name)
+	defer func() {
+		if err := parent.Remove(name); err != nil && failure == nil {
+			l.record(true, "child ran but its cgroup could not be removed: "+err.Error())
+		}
+	}()
 	group, err := parent.OpenRoot(name)
 	if err != nil {
 		return 1, err
@@ -127,7 +131,11 @@ func (l *laneLimits) execute(cmd *exec.Cmd) (int, error) {
 		return 1, err
 	}
 	l.record(true, "last command started in a verified cgroup")
-	if err = cmd.Wait(); err != nil {
+	err = cmd.Wait()
+	if measure != nil {
+		measure(group)
+	}
+	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
 			if exit.ExitCode() >= 0 {

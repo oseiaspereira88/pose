@@ -75,6 +75,13 @@ O que não está nos requisitos abaixo.
 
 Testar parâmetros, propagação para serve, estado efetivo e falha sem delegação. Conferir controles e métricas com testes de contrato e medição optativa em Linux delegado. Verificar compilação em outra plataforma.
 
+### Requirement trace
+
+- R1 [deferred-integration: falta executar em cgroup delegado] test:TestRuntimeLimitsParseAndPropagate test:TestRuntimeLimitsFailClosedOutsideCgroup test:TestRuntimeControlValues
+- R2 [deferred-integration: falta conferir o kernel com delegação de cpuset e io] test:TestRuntimeAffinityAndIOReadback test:TestRuntimeAffinityAndIOFlags
+- R3 [satisfied] report:.pose/project/adr/2026-12-27-hosted-command-resource-limits.md
+- R4 [deferred-integration: Cloud sem cgroup gravável] test:TestMeasureRuntimeResourceLimits
+
 ## 7. Final Report
 
 ### Execution log
@@ -82,3 +89,4 @@ Testar parâmetros, propagação para serve, estado efetivo e falha sem delegaç
 - 2026-12-27. R1. TestRuntimeLimitsParseAndPropagate, TestRuntimeLimitsFailClosedOutsideCgroup e TestRuntimeControlValues passaram. O Cloud monta cgroup2 somente para leitura. A execução de clone3 num grupo delegado ainda requer Linux com delegação.
 - 2026-12-27. R2. TestRuntimeAffinityAndIOFlags e TestRuntimeAffinityAndIOReadback passaram, inclusive máscara parcial, dispositivo incorreto e chave duplicada.
 - 2026-12-27. R3. ADR Hosted command resource limits proposto. Um filho por comando limitado preserva o processo servidor e o isolamento entre faixas.
+- 2026-12-27. R4. TestMeasureRuntimeResourceLimits coleta cpu.stat, memory.peak e io.stat e exige throttling e escrita debitada ao dispositivo. Executar com POSE_TEST_CGROUP_PARENT delegado, POSE_TEST_IO_DEVICE major:minor e TMPDIR no dispositivo. O teste foi pulado neste Cloud. A leitura de resultados incompletos é coberta por TestRuntimeMeasurementRequiresThrottlingAndDeviceWrites. Nenhum resultado real de limitação inferido do teste de contrato.
