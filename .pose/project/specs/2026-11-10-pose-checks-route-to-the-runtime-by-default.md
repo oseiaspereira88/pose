@@ -1,6 +1,6 @@
 ---
 slug: pose-checks-route-to-the-runtime-by-default
-status: draft
+status: in-progress
 created_at: 2026-11-10
 completed_at:
 supersedes:
@@ -9,6 +9,7 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+delivers: capability:pose-checks-route-to-the-runtime-by-default
 ---
 
 # Spec: Os checks vão para o runtime quando ele existe, sem pose runtime run
@@ -40,21 +41,40 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-checks-route-to-the-runtime-by-default.json
+- created: .pose/project/adr/2026-12-27-default-check-routing.md
+- modified: pose-mcp/internal/cli/runtime_host.go
+- modified: pose-mcp/internal/cli/runtime_cmd.go
+- modified: pose-mcp/internal/cli/usage.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/runtime_limits_linux.go
+- modified: pose-mcp/internal/cli/cliout/profile.go
+- created: pose-mcp/internal/cli/runtime_route_test.go
+- modified: pose-mcp/internal/worktreeruntime/runtime.go
+
+### Delivery targets
+
+- capability:pose-checks-route-to-the-runtime-by-default module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
-- [ ] Revisão independente e fechamento
+- [x] R4. Decidir o roteamento em ADR antes do código.
+- [ ] R1. Usar o runtime compatível com fallback anterior ao início.
+- [ ] R2. Preservar o perfil de cada fluxo do terminal.
+- [ ] R3. Permitir desativação por flag e ambiente.
+
+- [ ] Revisão independente e fechamento em etapa posterior.
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
 
----
+Comparar stdout, stderr e código de saída entre os modos, testar digest divergente, opt-out, terminais e ausência de runtime. Repetir com detector de corrida e executar build e vet.
 
 ## 7. Final Report
 
-### Delivered scope
-Rascunho: nada entregue ainda.
+### Execution log
+
+- 2026-12-27. R4. ADR Default check routing proposto antes da implementação. O escopo cobre os cinco checks da lista vigente, incluindo roadmap-check.
