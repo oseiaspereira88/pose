@@ -1,7 +1,9 @@
 package cli
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -30,12 +32,30 @@ func TestThePickerPreviewIsOnePOSIXWordTheLoginShellCanParse(t *testing.T) {
 	if err != nil || !strings.Contains(string(out), "delegate watch tat-1 --no-follow --lines 3") {
 		t.Fatalf("the preview did not run with the id as an argument: %q %v", out, err)
 	}
-	// fish, when present, parses it too.
-	if fish, err := exec.LookPath("fish"); err == nil {
-		if out, err := exec.Command(fish, "-n", "-c", pickerPreviewCommand("/bin/echo", delegateFlags{lines: 3, refresh: time.Second})).CombinedOutput(); err != nil {
-			t.Fatalf("fish refuses the preview command: %s", out)
+	t.Run("fish", func(t *testing.T) {
+		fish, err := exec.LookPath("fish")
+		if err != nil {
+			if os.Getenv("CI") != "" && os.Getenv("CI") != "false" {
+				t.Fatal("fish is required for the preview regression in CI")
+			}
+			t.Skip("fish is not installed")
 		}
-	}
+		t.Setenv("HOME", t.TempDir())
+		path := filepath.Join(t.TempDir(), `a\\b' c$test\`)
+		if err := os.Symlink("/bin/echo", path); err != nil {
+			t.Fatal(err)
+		}
+		preview := pickerPreviewCommand(path, delegateFlags{lines: 3})
+		run := strings.Replace(preview, "{1}", "'tat-1'", 1)
+		if out, err := exec.Command(fish, "--no-config", "-n", "-c", pickerPreviewCommand(path, delegateFlags{lines: 3, refresh: time.Second})).CombinedOutput(); err != nil {
+			t.Fatalf("fish preview syntax: %v %s", err, out)
+		}
+		for _, cmd := range []*exec.Cmd{exec.Command(fish, "--no-config", "-c", run), exec.Command("sh", "-c", run)} {
+			if out, err := cmd.Output(); err != nil || string(out) != "delegate watch tat-1 --no-follow --lines 3\n" {
+				t.Fatalf("%s changed the path: %v %q", cmd.Path, err, out)
+			}
+		}
+	})
 }
 
 // R2: a list line carries the state, the agent and the age in columns, the label last.

@@ -234,7 +234,14 @@ func pickerPreviewCommand(self string, f delegateFlags) string {
 		// fzf replaces the preview when the cursor moves; the loop keeps the one in view current.
 		script = "while :; do clear; " + watch + "; sleep " + strconv.FormatFloat(f.refresh.Seconds(), 'f', -1, 64) + "; done"
 	}
-	return "sh -c " + shellQuote(script) + " " + shellQuote(self) + " {1}"
+	// Fish interprets paired backslashes and escaped quotes even inside
+	// single quotes. Emit each literal backslash outside the quoted spans,
+	// where both fish and sh read two backslashes as one.
+	parts := strings.Split(self, "\\")
+	for i, part := range parts {
+		parts[i] = shellQuote(part)
+	}
+	return "sh -c " + shellQuote(script) + " " + strings.Join(parts, "\\\\") + " {1}"
 }
 
 // delegateStateGlyph marks a state so a list can be read at a glance.
