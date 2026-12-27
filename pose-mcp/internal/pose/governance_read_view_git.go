@@ -44,6 +44,7 @@ type governanceReadViewGitObservation struct {
 // one read-view operation. Repeated commands replay the first result; audit
 // reruns each exact command and reports any changed or unprovable result.
 type governanceReadViewGitState struct {
+	history       map[string]*governanceHistory
 	op            *governanceReadViewOperation
 	mu            sync.Mutex
 	observations  map[string]*governanceReadViewGitObservation
@@ -430,8 +431,11 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		return nil, errGovernanceReadViewBudget
 	}
 	byObject, byHead := governancePureGitRead(args)
-	headBefore := ""
-	if byHead {
+	headBefore, last := "", ""
+	if byHead && !speculative {
+		headBefore, last = state.lastChange(ctx, files, root, args)
+	}
+	if byHead && last == "" {
 		headBefore = governanceHeadAt(ctx, files, root)
 	}
 	// A process that turned the resident memo on answers a pure read from it; the bytes are
@@ -440,7 +444,10 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 	var runErr error
 	memoKey, memoized := "", false
 	memo := residentGit.Load()
-	if memo != nil && (byObject || byHead && headBefore != "") {
+	if last != "" && int64(len(last)+1) <= limit && admit(int64(len(last)+1)) {
+		stdout, memoized = []byte(last+"\n"), true
+	}
+	if !memoized && memo != nil && (byObject || byHead && headBefore != "") {
 		if key, ok := residentGitKey(root, headBefore, state.effectiveGitConfig(ctx, files, root), args); ok {
 			memoKey = key
 			if hit, found := memo.get(key); found {

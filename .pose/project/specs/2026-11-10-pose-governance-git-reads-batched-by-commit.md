@@ -1,6 +1,6 @@
 ---
 slug: pose-governance-git-reads-batched-by-commit
-status: draft
+status: in-progress
 created_at: 2026-11-10
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+surface: minimal
+delivers: capability:pose-governance-git-reads-batched-by-commit
 ---
 
 # Spec: Leituras do Git da governança agrupadas por commit
@@ -41,21 +43,53 @@ Medição de 2026-12-02 (`pose index` no pose-dist, com um `git` de fachada): as
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-governance-git-reads-batched-by-commit.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
+- created: pose-mcp/internal/pose/governance_history_batch.go
+- created: pose-mcp/internal/pose/governance_history_batch_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
+
+### Delivery targets
+
+- capability:pose-governance-git-reads-batched-by-commit module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar localmente
 - [ ] Revisão independente e fechamento
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
 
----
+Testes Go localizados e comparação de comportamento em repositório Git.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestGovernanceHistoryMergeEquivalence
+- R2 [satisfied] test:TestGovernanceHistoryMergeEquivalence
+- R3 [satisfied] test:TestGovernanceHistoryMergeEquivalence
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+
+Histórico agrupado por raiz. Em f574f7123, review-check spec:pose-review-batch-runs-and-closes-follow-ups --json caiu de 32,793 s e 3211 processos Git para 16,240 s e 1367, com stdout e stderr idênticos e código 1 nos dois casos.
+
+### Residual risks
+
+Merges ambíguos e caminhos fora do formato conhecido usam a consulta individual.
+
+### Execution log
+
+Implementação e testes locais, sem fechamento.
+- Rodada local 07. Histórico agrupado por raiz. Em f574f7123, review-check spec:pose-review-batch-runs-and-closes-follow-ups --json caiu de 32,793 s e 3211 processos Git para 16,240 s e 1367, com stdout e stderr idênticos e código 1 nos dois casos.
+
+### Follow-ups
+
+Revisão independente e fechamento ficam para outra etapa.
