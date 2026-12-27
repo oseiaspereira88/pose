@@ -15,6 +15,7 @@ import (
 // disposition: a done target or an existing test suggests the item may be
 // settled, it does not show the follow-up's intent was met.
 type FollowupCandidate struct {
+	Route *FollowupRoute `json:"route,omitempty"`
 	ResidualIdentity
 	Spec     string   `json:"spec"`
 	Ordinal  int      `json:"ordinal"`
@@ -86,10 +87,17 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 	coverage.Normalize()
 	var out []FollowupCandidate
 	for _, item := range read.Items {
-		if !item.Unresolved() {
+		if !item.Unresolved() && (item.Route == nil || !item.Route.Candidate) {
 			continue
 		}
 		candidate := FollowupCandidate{ResidualIdentity: item.ResidualIdentity, Spec: item.Spec, Ordinal: item.Ordinal, Text: item.Text, Limits: followupCandidateLimits}
+		if !item.Unresolved() {
+			candidate.Route = item.Route
+			candidate.Kinds = []string{"routing"}
+			candidate.Evidence = []string{item.Target + " " + item.Route.Reason}
+			out = append(out, candidate)
+			continue
+		}
 		seen := map[string]bool{}
 		for _, m := range followupSpecRef.FindAllStringSubmatch(item.Text, -1) {
 			slug := m[1]
@@ -108,7 +116,7 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 				candidate.Evidence = append(candidate.Evidence, "test:"+name+" exists")
 			}
 		}
-		if item.Review != "" && item.Review < today {
+		if ReviewOverdue(item.Review, today) {
 			candidate.Kinds = appendCandidateKind(candidate.Kinds, CandidateOverdue)
 			candidate.Evidence = append(candidate.Evidence, "review date "+item.Review+" passed")
 		}

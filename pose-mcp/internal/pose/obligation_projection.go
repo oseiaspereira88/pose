@@ -801,7 +801,7 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 	}
 	var out []Obligation
 	for _, item := range read.Items {
-		if !item.Unresolved() {
+		if !item.Unresolved() && (item.Route == nil || !item.Route.Candidate) {
 			continue
 		}
 		if scope != "" && !inScope[item.Spec] {
@@ -824,6 +824,10 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 			o.ReasonCode = "followup-invalid-disposition"
 		}
 		o.Condition = "the follow-up receives a disposition in its spec"
+		if item.Route != nil {
+			o.ReasonCode = "followup-routing"
+			o.Condition = "verify the recorded " + item.RawDisposition + " destination " + item.Target + " without changing the disposition"
+		}
 		o.Effects = []ObligationEffect{{Phase: PhaseExecution, Mode: EffectAdvisory}}
 		o.Waiting = WaitingNone
 		o.Observation.Residual = &item.ResidualIdentity
@@ -842,7 +846,10 @@ func (s Store) followupObligations(project string, specs []Spec, scope string, c
 			o.Recipient = ObligationActor{Principal: item.Owner}
 		}
 		o.Message = item.Spec + ": " + item.Text
-		if c, ok := candidates[fmt.Sprintf("%s#%d", item.Spec, item.Ordinal)]; ok {
+		if item.Route != nil {
+			o.Message += " [reconciliation candidate: " + item.Route.Reason + "]"
+			o.Observation.Limitations = append(o.Observation.Limitations, followupCandidateLimits)
+		} else if c, ok := candidates[fmt.Sprintf("%s#%d", item.Spec, item.Ordinal)]; ok {
 			// A reconciliation reason is shown, never acted on.
 			o.Message += " [reconciliation candidate: " + strings.Join(c.Evidence, "; ") + "]"
 			o.Observation.Limitations = append(o.Observation.Limitations, c.Limits)

@@ -490,6 +490,25 @@ slug and key through layout changes. On rename, use
 only for the same intention. Check `alias` and `identity_limit` in
 `pose followups --json`. See the [identity decision](.pose/project/adr/2026-12-27-residual-identity.md).
 
+Follow-up metadata v2 accepts one trailing group such as
+`(owner:@core crit:high review:2028-02-29 by:@author)`. The owner is an
+opaque ASCII alias beginning with @ or the explicit value `unowned`.
+Criticality is low, medium or high. The optional by field records attribution.
+The review day is an inclusive UTC triage date. No implementation deadline
+is implied. Invalid groups retain a diagnostic and confer no ownership or
+valid review date. A missing group leaves the review unknown.
+
+`pose followups --json` keeps routing candidates separate from open counts.
+For spawned, covered and duplicate routes it follows at most 16 specs through
+the successor's supersedes field. A conflict, cycle, missing source or
+abandoned destination calls for reconciliation. A successor does not inherit
+the original commitment. To document a direct match in a completed target,
+include `### Follow-up evidence` followed by a top-level list with entries like
+`- addresses: spec:origin#cache TestCache`. The projection checks the exact
+tracked key and the presence of a test declaration. Human judgment is still
+needed to assess relevance and results. Queries never change dispositions.
+
+
 The obligation report marks a producer `incomplete` when it lost an element (an obligation refused by validation, a spec or review record it could not read).
 - `review-plan` / `review-check` / `closeout-check` — resolve a deterministic component-aware plan from governed metadata, typed overlays and a closed native-tool catalog, then validate immutable attempts against both scope and plan digests. Opt in explicitly with review-policy schema v2, `component_aware: true` and `component_aware_adopted_at`; preview the migration read-only with `pose review-plan <scope> --explain` before committing the policy. Completed attempts older than that component adoption date remain auditable, while open scopes require the new plan. `pose review record` is dry-run by default, accepts `--plan-digest` to reject drift and appends with `--apply`; recommended tools are never executed implicitly. Hierarchical closeout rolls approvals through `spec:`, `milestone:` and `roadmap:` scopes. Read-only MCP: `pose_review_plan`, `pose_closeout_state`. The JSON of `closeout-check` and `pose_closeout_state` types its blockers in `diagnostics` (code, domain, refs, satisfaction condition; text blockers the engine cannot type yet are carried as `opaque`) and its next action in `next_step`; readiness `waiting_on` entries carry a `code`, and auto-attest pendencies a `code`, `source` and `condition` (spec `pose-typed-producer-diagnostics`). The prose fields stay for people; consumers read the codes.
 - `review bundle` / `review attest` / `review auto-attest` / `review verify` / `review record` — opt-in fixed-point review (`review_bundles: true` plus an adoption date).

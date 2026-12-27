@@ -1,6 +1,6 @@
 ---
 slug: pose-followup-metadata-and-routing-integrity
-status: draft
+status: in-progress
 created_at: 2026-10-13
 completed_at:
 depends_on: pose-source-coverage-integrity, pose-residual-material-coverage-and-identity, pose-followup-ownership-sla, pose-followup-reconciliation-candidates
@@ -42,21 +42,24 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-8-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
-
-- created: .pose/specs/2026-10-13-pose-followup-metadata-and-routing-integrity.md
-- created: .pose/starts/pose-followup-metadata-and-routing-integrity.json
-- created: .pose/changelogs/unreleased/pose-followup-metadata-and-routing-integrity.md
+- created: .pose/execution/starts/pose-followup-metadata-and-routing-integrity.json
 - modified: pose-mcp/internal/pose/followups_parse.go
 - modified: pose-mcp/internal/pose/followup_candidates.go
-- modified: pose-mcp/internal/pose/followup_candidates_test.go
-- modified: pose-mcp/internal/pose/obligation_sources.go
+- created: pose-mcp/internal/pose/followup_routing.go
+- modified: pose-mcp/internal/cli/followups.go
+- modified: pose-mcp/internal/cli/state_providers.go
+- modified: pose-mcp/internal/pose/obligation_projection.go
 - created: pose-mcp/internal/pose/followup_metadata_routing_test.go
 - created: pose-mcp/internal/cli/followup_routing_parity_test.go
 - created: pose-mcp/internal/mcpserver/followup_routing_parity_test.go
 
-- modified: .pose/indexes/validation-matrix.json
+- modified: .pose/governance/validation-matrix.json
 - modified: POSE.md
+
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
 
 ### Delivery targets
 
@@ -95,26 +98,24 @@ Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores al
 
 ### Requirement trace
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1 |
-| R2 | V2, V7 |
-| R3 | V3 |
-| R4 | V4, V7 |
-| R5 | V5 |
-| R6 | V6 |
-| R7 | V3–V7 |
-| R8 | V1–V7 |
+- R1 [satisfied] test:TestFollowupMetadataCalendar
+- R2 [satisfied] test:TestFollowupMetadataCalendar test:TestFollowupMetaParsing
+- R3 [satisfied] test:TestFollowupMetadataCalendar test:TestFollowupOwnershipProjection
+- R4 [satisfied] test:TestFollowupRoutingCLI test:TestFollowupRoutingMCP
+- R5 [satisfied] test:TestFollowupRoutingGraph
+- R6 [satisfied] test:TestFollowupRoutingGraph test:TestFollowupRoutingCLI
+- R7 [satisfied] test:TestFollowupRoutingMCP test:TestFollowupParityAcrossCLIMCPAndAttention
+- R8 [satisfied] test:TestFollowupRoutingCLI test:TestFollowupRoutingGraph test:TestFollowupRoutingMCP
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec draft escrita no lote 8. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-13-pose-batch-8-authoring.md).
+Implementação local de metadata v2, calendário UTC, diagnóstico de rotas e projeção advisory. Sem mudança nas dispositions ou no modo de gates. Dependência de B22 permanece registrada para o fechamento.
 
 ### Residual risks
 
-Metadata anteriormente aceita pode passar a ter diagnóstico: classificar compatibilidade antes da implementação. Destinos semanticamente equivalentes exigem julgamento/evidência. A resolução deve limitar custo sem declarar complete quando interrompida; B06 fornece integridade e B22 fornece identidade.
+Presença de declaração de teste e referência exata são âncoras para verificação humana. Não demonstram sucesso do teste ou adequação semântica. Limite de 16 destinos por rota. Revisão, validações globais e fechamento adiados.
 
 ### Follow-ups
 

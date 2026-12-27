@@ -8,7 +8,7 @@
 |----|------------|---------------|-----------|--------------|------------|----------|--------|--------------------|
 | 01 | `docs-site` | `docs-site` | `n/a` | 0 | 0 | 0 | `verified` | [docs-site.md](./docs-site.md) |
 | 02 | `mcp-enforce` | `mcp-enforce` | `go` | 870 | 1029 | 17 | `verified` | [mcp-enforce.md](./mcp-enforce.md) |
-| 03 | `pose-mcp` | `pose-mcp` | `go` | 170619 | 167358 | 1588 | `verified` | [pose-mcp.md](./pose-mcp.md) |
+| 03 | `pose-mcp` | `pose-mcp` | `go` | 170773 | 167473 | 1592 | `verified` | [pose-mcp.md](./pose-mcp.md) |
 | 04 | `scripts` | `scripts` | `python, shell` | 377 | 0 | 5 | `verified` | [scripts.md](./scripts.md) |
 
 ## Assessments Consolidados & Governança Global
