@@ -22,3 +22,7 @@ adrs: []             # opcional, associações de ADR: [adr:arquivo.md]
 - target_start:                # opcional, YYYY-MM-DD
 - target_due:                  # opcional, YYYY-MM-DD
 - specs:                       # slugs de specs, lista inline: spec-a, spec-b
+
+<!-- Omita esta seção quando não houver critérios de corte. Substitua o exemplo por uma verificação registrada. -->
+## Cut criteria
+- C1: check:replace-with-registered-check

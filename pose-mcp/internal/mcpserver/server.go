@@ -1710,10 +1710,14 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		return store.GetChangelog(a.Version)
 	case "pose_release_status":
 		var a struct {
+			Plan    bool   `json:"plan"`
 			Version string `json:"version"`
 		}
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_release_status: invalid arguments")
+		}
+		if a.Plan {
+			return store.PlanRelease(a.Version, false)
 		}
 		return store.GetReleaseStatus(a.Version)
 	case "pose_list_roadmaps":
@@ -3109,6 +3113,7 @@ func baseToolDefinitions() []map[string]any {
 			"inputSchema": map[string]any{
 				"type": "object",
 				"properties": map[string]any{
+					"plan":       map[string]any{"type": "boolean", "description": "Evaluate the current cut for version without freezing it."},
 					"version":    map[string]any{"type": "string", "description": "Optional exact release version, e.g. v0.16.0"},
 					"project_id": map[string]any{"type": "string", "description": "Optional project to scope the .pose root (multi-project); omit for the default root"},
 				},

@@ -1707,3 +1707,13 @@ Trate a recusa antes de propor substituição material. Exija evidência da
 operação externa. Use `pose action fulfil` somente com execução independente
 elegível e conclusão registrada. Relate a falta de capacidade ou o fechamento
 manual legado como limite. Preserve os gates e não presuma aprovação.
+
+### Release cut preview
+
+Use `pose release plan --version vX.Y.Z --json` or `pose_release_status` with
+`version` and `plan=true`. Check coverage and blockers. Pass the returned
+`plan_digest` to `pose release prepare --version vX.Y.Z --expect-plan DIGEST`.
+Apply reevaluates current sources. A delivery target requires a current
+published graph and profile evidence. A manual reference on a roadmap only
+locates a document. For the cut, use a verified approval with that path
+as subject, the roadmap as origin and `roadmap:slug#C1` as context.

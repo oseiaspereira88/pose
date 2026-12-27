@@ -72,7 +72,7 @@ func loadDeliveryValidationResultsIn(files posemodel.Files, root, relative strin
 	if relative == "" {
 		return []posemodel.DeliveryValidationResult{}, nil
 	}
-	if !confinedRelativePath(relative) {
+	if posemodel.ValidateArtifactPathIn(posemodel.NativeFiles(), root, relative, false) != nil || !confinedRelativePath(relative) {
 		return nil, fmt.Errorf("validation result path must remain inside project")
 	}
 	raw, err := files.ReadFile(filepath.Join(root, filepath.FromSlash(relative)))
@@ -372,6 +372,10 @@ func roadmapGate(root, slug, milestone string) (roadmapGateResult, error) {
 	}
 	blockers := []string{}
 	blockers = append(blockers, federated.Blockers...)
+	if milestone == "" {
+		_, problems := posemodel.ParseRoadmapCriteria(*roadmap)
+		blockers = append(blockers, problems...)
+	}
 	for _, criterion := range criteria {
 		if !criterion.Passed {
 			blockers = append(blockers, criterion.ID+": "+strings.Join(criterion.Reasons, "; "))
@@ -381,11 +385,11 @@ func roadmapGate(root, slug, milestone string) (roadmapGateResult, error) {
 				continue
 			}
 			relative := strings.TrimPrefix(ref, "manual-review:")
-			if !confinedRelativePath(relative) {
+			if posemodel.ValidateArtifactPathIn(posemodel.NativeFiles(), root, relative, false) != nil || !confinedRelativePath(relative) {
 				blockers = append(blockers, criterion.ID+": manual review escapes project")
 				continue
 			}
-			if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(relative))); err != nil || info.IsDir() {
+			if info, err := os.Stat(filepath.Join(root, filepath.FromSlash(relative))); err != nil || !info.Mode().IsRegular() || info.Size() == 0 {
 				blockers = append(blockers, criterion.ID+": manual review does not resolve: "+relative)
 			}
 		}

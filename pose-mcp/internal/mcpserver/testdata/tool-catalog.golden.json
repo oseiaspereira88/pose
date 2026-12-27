@@ -1016,6 +1016,10 @@
       "description": "Read pending fragments and immutable prepared, tagged, published, verified, failed or yanked release projections from the project-scoped release ledger.",
       "inputSchema": {
         "properties": {
+          "plan": {
+            "description": "Evaluate the current cut for version without freezing it.",
+            "type": "boolean"
+          },
           "project_id": {
             "description": "Optional project to scope the .pose root (multi-project); omit for the default root",
             "type": "string"

@@ -1,6 +1,6 @@
 ---
 slug: pose-release-shared-sufficiency-contract
-status: draft
+status: in-progress
 created_at: 2026-10-13
 completed_at:
 depends_on: pose-action-answers-reverify-on-read, pose-review-disclosure-requires-proof, pose-review-approval-domain-preflight, pose-action-target-and-node-scoping, pose-spec-facts-evidence-binding, pose-release-lifecycle-closure
@@ -43,25 +43,27 @@ Esta escrita não implementa o comportamento. Preservar fontes canônicas, layou
 
 ### Artifacts
 
-Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a `pose-consolidation-batch-12-authoring`. Inventariar callers/testes e fixar ações exatas antes do start; testes abaixo ainda não existem nem foram executados.
-
-- created: .pose/specs/2026-10-13-pose-release-shared-sufficiency-contract.md
-- created: .pose/starts/pose-release-shared-sufficiency-contract.json
-- created: .pose/changelogs/unreleased/pose-release-shared-sufficiency-contract.md
-- modified: pose-mcp/internal/pose/release_lifecycle.go
-- modified: pose-mcp/internal/pose/release_lifecycle_test.go
-- modified: pose-mcp/internal/pose/delivery_surface.go
-- modified: pose-mcp/internal/pose/delivery_surface_test.go
-- modified: pose-mcp/internal/pose/review_closeout.go
-- modified: pose-mcp/internal/cli/release_lifecycle.go
-- modified: pose-mcp/internal/cli/roadmap_check_gate_test.go
-- modified: .pose/templates/roadmap.md
-- created: pose-mcp/internal/pose/release_sufficiency_test.go
-- created: pose-mcp/internal/cli/release_sufficiency_test.go
-- created: pose-mcp/internal/mcpserver/release_sufficiency_test.go
-
-- modified: .pose/indexes/validation-matrix.json
+- created: .pose/execution/starts/pose-release-shared-sufficiency-contract.json
+- modified: .pose/governance/templates/roadmap.md
+- modified: .pose/governance/validation-matrix.json
+- modified: .pose/knowledge/state/components/pose-mcp.json
+- created: .pose/project/adr/2026-12-27-release-cut-contract.md
+- modified: .pose/project/assessments/README.md
+- modified: .pose/project/assessments/consolidated.md
+- modified: .pose/project/assessments/pose-mcp.md
 - modified: POSE.md
+- modified: locales/pt-BR/.pose/templates/roadmap.md
+- modified: pose-mcp/internal/cli/release_lifecycle.go
+- created: pose-mcp/internal/cli/release_sufficiency_test.go
+- modified: pose-mcp/internal/cli/surface_check.go
+- created: pose-mcp/internal/mcpserver/release_sufficiency_test.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
+- modified: pose-mcp/internal/pose/delivery_surface.go
+- created: pose-mcp/internal/pose/release_sufficiency.go
+- created: pose-mcp/internal/pose/release_sufficiency_test.go
+- modified: pose-mcp/internal/scaffold/dist/.pose/templates/roadmap.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/templates/roadmap.md
 
 ### Delivery targets
 
@@ -70,6 +72,11 @@ Os paths são prospectivos. Somente esta spec é criada neste lote, atribuída a
 ### Approach and execution gates
 
 Executar após B01/B02/B08/B30 e reusar lifecycle done. Inventariar funções de release plan/prepare, evaluateCutCriteria/discovery, delivery proof, approval e federated acceptance; reconciliar todos handlers/template distribuídos/locales e actions antes do start. Reusar ADRs de release (manifest imutável/evidence append-only) e obligations; arquitetura exata de contrato/evaluator e schema/compatibilidade ainda prospectivos, exigindo ADR adicional somente para decisão estrutural não coberta antes do código. B38/B39/B40/B41 permanecem deltas distintos; não dependência artificial B38, não gate global nem nova engine duplicada.
+
+## 4. Tasks
+
+- Aplicar o [contrato de corte](../adr/2026-12-27-release-cut-contract.md) e knowledge:adr-release-temporal-evidence-review aos produtores e consumidores do recorte.
+- Verificar casos adversos e controles em diretórios temporários e registrar a cobertura por requisito.
 
 ## 5. Decisions
 
@@ -101,28 +108,26 @@ Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores al
 
 ### Requirement trace
 
-| Requisito | Casos planejados |
-|---|---|
-| R1 | V1, V2, V8 |
-| R2 | V1, V8 |
-| R3 | V3 |
-| R4 | V4 |
-| R5 | V5 |
-| R6 | V6 |
-| R7 | V4, V7, V8 |
-| R8 | V7 |
-| R9 | V1–V8 |
+- R1 [satisfied] test:TestReleaseSufficiencyCLI
+- R2 [satisfied] test:TestReleaseSufficiencyCLI
+- R3 [satisfied] test:TestReleaseSufficiencyCriteria test:TestDeliverySurfacePassesCurrentReachabilityAndIntegration
+- R4 [satisfied] test:TestReleaseSufficiencyCriteria
+- R5 [satisfied] test:TestReleaseSufficiencyCriteria
+- R6 [satisfied] test:TestReleaseSufficiencyCLI
+- R7 [satisfied] test:TestReleaseSufficiencyCLI
+- R8 [satisfied] test:TestDeferredIntegrationDoesNotAssertDeliveryOrSatisfyRoadmapCriterion
+- R9 [satisfied] test:TestReleaseSufficiencyMCP test:TestReleaseSufficiencyCLI
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Spec draft escrita no lote 12. Implementação, testes funcionais, revisão e closeout pendentes; consultar [relatório da escrita](../reports/2026-10-13-pose-batch-12-authoring.md).
+R1–R9. Plan, prepare e MCP compartilham a avaliação do corte. Preview com digest, cobertura, blockers de ciclo e evidência, critérios canônicos e recusa de fonte stale. Controles em fixtures temporárias.
 
 ### Residual risks
 
-Descoberta anteriormente silenciosa pode exigir diagnóstico novo; classificar compatibilidade antes do código. Refs sem evaluator e prova stale não podem virar met. Suficiência prévia e verificação de publicação efetivamente observada são tarefas distintas, sem reclassificar releases antigas.
+A leitura de entrega depende da geração publicada e atual. A avaliação manual exige aprovação vinculada. O MCP não executa freeze.
 
 ### Follow-ups
 
-Manter unidades e dependências restantes na matriz. Nenhuma disposition ou migração aplicada nesta escrita.
+Revisão independente e fechamento ficam para outra etapa.

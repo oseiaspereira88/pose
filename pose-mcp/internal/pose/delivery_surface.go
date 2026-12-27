@@ -108,12 +108,13 @@ func resultCoversTarget(result DeliveryValidationResult, target DeliveryTarget) 
 }
 
 type RoadmapCriterion struct {
-	Roadmap string   `json:"roadmap"`
-	ID      string   `json:"id"`
-	Refs    []string `json:"refs"`
-	Raw     string   `json:"raw"`
-	Passed  bool     `json:"passed"`
-	Reasons []string `json:"reasons,omitempty"`
+	ManualAssurance string   `json:"manual_assurance,omitempty"`
+	Roadmap         string   `json:"roadmap"`
+	ID              string   `json:"id"`
+	Refs            []string `json:"refs"`
+	Raw             string   `json:"raw"`
+	Passed          bool     `json:"passed"`
+	Reasons         []string `json:"reasons,omitempty"`
 }
 
 func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
@@ -410,17 +411,36 @@ func deferredDeliveryTargets(specs []Spec) map[string]bool {
 func ParseRoadmapCriteria(roadmap Roadmap) ([]RoadmapCriterion, []string) {
 	criteria := []RoadmapCriterion{}
 	errors := []string{}
-	inSection := false
+	inSection, seen := false, false
+	ids := map[string]bool{}
+	fence := ""
 	for _, raw := range strings.Split(roadmap.Body, "\n") {
 		line := strings.TrimSpace(raw)
-		if line == "## Cut criteria" {
-			inSection = true
+		if fence != "" {
+			if strings.HasPrefix(line, fence) {
+				fence = ""
+			}
 			continue
 		}
-		if inSection && strings.HasPrefix(line, "## ") {
-			break
+		if strings.HasPrefix(line, "~~~") || strings.HasPrefix(line, "```") {
+			fence = line[:3]
+			continue
 		}
-		if !inSection || !strings.HasPrefix(line, "- ") {
+		if strings.HasPrefix(line, "#") {
+			title := strings.ToLower(strings.Join(strings.Fields(strings.Trim(line, "# ")), " "))
+			if line == "## Cut criteria" {
+				if seen {
+					errors = append(errors, "duplicate Cut criteria section")
+				}
+				seen, inSection = true, true
+			} else if strings.Contains(title, "cut criteria") || title == "release criteria" {
+				errors = append(errors, "unrecognized cut heading, use ## Cut criteria: "+line)
+			} else if strings.HasPrefix(line, "## ") || strings.HasPrefix(line, "# ") {
+				inSection = false
+			}
+			continue
+		}
+		if !inSection || line == "" || strings.HasPrefix(line, "<!--") && strings.HasSuffix(line, "-->") {
 			continue
 		}
 		m := roadmapCriterionRE.FindStringSubmatch(line)
@@ -428,12 +448,20 @@ func ParseRoadmapCriteria(roadmap Roadmap) ([]RoadmapCriterion, []string) {
 			errors = append(errors, "malformed or executable cut criterion: "+line)
 			continue
 		}
+		if ids[m[1]] {
+			errors = append(errors, "duplicate criterion "+m[1])
+			continue
+		}
+		ids[m[1]] = true
 		refs := criterionRefRE.FindAllString(m[2], -1)
 		if len(refs) == 0 {
 			errors = append(errors, m[1]+": cut criterion requires a registered delivery, check or manual-review ref")
 			continue
 		}
 		criteria = append(criteria, RoadmapCriterion{Roadmap: roadmap.Slug, ID: m[1], Refs: refs, Raw: m[2]})
+	}
+	if seen && len(criteria) == 0 && len(errors) == 0 {
+		errors = append(errors, "empty Cut criteria section, omit it for no criteria")
 	}
 	return criteria, errors
 }
@@ -617,12 +645,22 @@ func BuildDeliverySurface(graph DeliveryIntegrityGraph, specs []Spec, targets []
 					} else if deferredTargets[target.Spec+"\x00"+ref] {
 						criterion.Passed = false
 						criterion.Reasons = append(criterion.Reasons, "deferred delivery ref "+ref)
+					} else {
+						for _, f := range graph.Findings {
+							if f.Spec == target.Spec && f.Path == ref && releaseProofGap(f.Code) {
+								criterion.Passed = false
+								criterion.Reasons = append(criterion.Reasons, ref+" "+f.Code)
+							}
+						}
 					}
+				case strings.HasPrefix(ref, "evidence:"):
+					criterion.Passed = false
+					criterion.Reasons = append(criterion.Reasons, "unsupported standalone evidence evaluator: "+ref)
 				case strings.HasPrefix(ref, "check:"):
 					name := strings.TrimPrefix(ref, "check:")
 					found := false
 					for _, result := range results {
-						if result.Check == name && result.Outcome == "pass" && result.ProvenanceDigest == graph.ProvenanceDigest {
+						if result.Check == name && result.Outcome == "pass" && result.Severity == "required" && result.ProvenanceDigest != "" && result.ProvenanceDigest == graph.ProvenanceDigest {
 							found = true
 						}
 					}
@@ -631,6 +669,7 @@ func BuildDeliverySurface(graph DeliveryIntegrityGraph, specs []Spec, targets []
 						criterion.Reasons = append(criterion.Reasons, "check is missing, failing or stale: "+name)
 					}
 				case strings.HasPrefix(ref, "manual-review:"):
+					criterion.ManualAssurance = "reference-only, approval not established"
 					path := strings.TrimPrefix(ref, "manual-review:")
 					if _, err := validateArtifactPathSyntax(path); err != nil {
 						criterion.Passed = false
