@@ -157,7 +157,7 @@ A revisão independente permanece adiada. A leitura de specs movidas, aliases em
 - R3 [satisfied] test:TestSpecsDiscoveryV2
 - R4 [deferred-integration: resolução de referências após arquivamento físico pendente]
 - R5 [satisfied] test:TestSpecDiscoveryNegotiation
-- R6 [satisfied] test:TestSpecDiscoveryConflictBeforeFilters
+- R6 [satisfied] test:TestSpecDiscoveryProjectsCompleteSnapshot
 - R7 [satisfied] test:TestSpecDiscoveryProjectsCompleteSnapshot
 - R8 [satisfied] test:TestSpecDiscoveryConductorLegacy
 - R9 [deferred-integration: conferir pendências de terminais após arquivamento físico]
