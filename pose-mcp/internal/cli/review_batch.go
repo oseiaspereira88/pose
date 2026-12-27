@@ -1646,6 +1646,11 @@ func batchNextAction(b *reviewBatch) string {
 			}
 		}
 	}
+	for _, s := range b.Scopes {
+		if len(s.FollowUps) > 0 && len(s.Triage) == 0 {
+			return "follow-ups of " + s.Slug + " were recorded before triage: run `pose review batch run` to read them again from the conclusion"
+		}
+	}
 	closing := []string{}
 	blocked := false
 	for _, s := range b.Scopes {
@@ -1815,7 +1820,11 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			// An approval whose follow-ups no batch decided is not closed
 			// over them: R3 closes an approval once each has a disposition
 			// (batch round 23, N501).
-			if approvalFollowUps(approving, wt, "spec:"+spec.Slug) > 0 || len(approvalFixes(approving, wt, "spec:"+spec.Slug)) > 0 {
+			n, readErr := approvalFollowUps(approving, wt, "spec:"+spec.Slug)
+			if readErr != nil {
+				return b, readErr
+			}
+			if n > 0 || len(approvalFixes(approving, wt, "spec:"+spec.Slug)) > 0 {
 				continue
 			}
 			scope := &reviewBatchScope{Slug: spec.Slug, State: batchApproved}
@@ -2157,16 +2166,26 @@ func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp
 	return fixes
 }
 
-func approvalFollowUps(store posemodel.Store, wt, ref string) int {
+func approvalFollowUps(store posemodel.Store, wt, ref string) (int, error) {
 	v, err := store.VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil {
-		return 0
+		return 0, nil
 	}
 	decided := map[string]bool{}
 	if v.Attestation.Run != nil && v.Attestation.Run.RunID != "" {
 		slug := strings.TrimPrefix(ref, "spec:")
-		if raw, err := readTriageRecord(wt, triageRecordRel(wt, slug, v.Attestation.Run.RunID)); err == nil {
+		rel := triageRecordRel(wt, slug, v.Attestation.Run.RunID)
+		raw, err := readTriageRecord(wt, rel)
+		if err == nil {
+			var doc struct {
+				FollowUps []batchFollowUp `json:"follow_ups"`
+			}
+			if err := json.Unmarshal(raw, &doc); err != nil {
+				return 0, fmt.Errorf("cannot decode triage %s: %w", rel, err)
+			}
 			decided = recordedWaits(raw, ref, v.Attestation.Run.RunID)
+		} else if !os.IsNotExist(err) {
+			return 0, fmt.Errorf("cannot read triage %s: %w", rel, err)
 		}
 	}
 	// Every finding an approval records is a follow-up: the conclusion
@@ -2177,7 +2196,7 @@ func approvalFollowUps(store posemodel.Store, wt, ref string) int {
 			n++
 		}
 	}
-	return n
+	return n, nil
 }
 
 // carryUndecidedApproval is the batch member of a current approval whose
@@ -2466,6 +2485,30 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		}
 		at, err := time.Parse(time.RFC3339Nano, s.ResetAt)
 		return err == nil && at.After(time.Now())
+	}
+	// Older records stored rendered findings only. Recover the exact inventory
+	// from this run before accepting any decisions or attempting a close.
+	for i := range b.Scopes {
+		s := &b.Scopes[i]
+		if len(s.FollowUps) == 0 || len(s.Triage) != 0 {
+			continue
+		}
+		store := cliGovernedStore(wt)
+		c, err := store.ReadReviewConclusion(s.Run)
+		if err != nil || c == nil || c.State != posemodel.ReviewConclusionRecorded || c.Scope != "spec:"+s.Slug || c.RunID != s.Run || (s.Bundle != "" && s.Bundle != c.BundleID) {
+			return b, fmt.Errorf("cannot recover the recorded conclusion for legacy follow-ups of %s (run %s)", s.Slug, s.Run)
+		}
+		findings, err := reviewRunFollowUpsChecked(store, c.BundleID, c.RunID)
+		if err != nil {
+			return b, err
+		}
+		if len(findings) != len(s.FollowUps) {
+			return b, fmt.Errorf("legacy follow-ups of %s disagree with its conclusion", s.Slug)
+		}
+		s.Triage = triageFollowUps(findings)
+		if err := saveBatch(root, b); err != nil {
+			return b, err
+		}
 	}
 	// Approved scopes whose close stopped are closed first (runs F08).
 	for i := range b.Scopes {

@@ -36,6 +36,14 @@ func TestFinishHoldsTheTriageGate(t *testing.T) {
 			if err := saveBatch(root, b); err != nil {
 				t.Fatal(err)
 			}
+			if tc.name == "legacy follow-ups only" {
+				for _, verb := range []string{"status", "run"} {
+					_, doc, out := runBatch(t, root, verb)
+					if !strings.Contains(doc.NextAction, "recorded before triage") || !strings.Contains(doc.NextAction, "batch run") || strings.Contains(doc.NextAction, "batch finish") {
+						t.Fatalf("%s: %s", verb, out)
+					}
+				}
+			}
 			if tc.gone {
 				groupGit(t, root, "merge", "-q", "--no-edit", b.Branch)
 				groupGit(t, root, "worktree", "remove", "--force", b.Worktree)

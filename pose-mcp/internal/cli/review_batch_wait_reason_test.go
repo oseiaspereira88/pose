@@ -44,6 +44,8 @@ func TestAWaitReasonNamesARealCause(t *testing.T) {
 		"not a blocker; the upstream fix is planned for the next release": true,
 		"low: it neither breaks a requirement nor a contract":             false,
 		// Batch round 34, Wait16: doubled spacing hides nothing.
+		"NOT \t a    blocker":          false,
+		"convergence    rule":          false,
 		"not  a blocker":               false,
 		"it  is\ta low; nothing  else": false,
 	} {
