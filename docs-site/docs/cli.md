@@ -66,7 +66,7 @@ Replace placeholders, select one alternative and check the effect before running
 
 ### E
 
-- `pose events-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]`
+- `pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]`
 - `pose extension <install|list|remove|verify> [...]`
 
 ### F
@@ -175,6 +175,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--band baseline|elevated|critical|unknown] [--report-type standard|doc-audit|unknown] [--waits] [--rework] [--outcomes] [--json]`
 - `pose storage status [--compare <commit>] [--json]`
 - `pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]`
+- `pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]`
 - `pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]`
 - `pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]`
 - `pose suggest [<type>] [--domain <d>] [--path <p>] [--json]`
@@ -494,6 +495,13 @@ before any retrieval, never suggested.
 [Open Open-Source POSE Contributor Mode in Maintenance and releases](maintenance.md#open-source-pose-contributor-mode)
 
 ## Measuring storage on development builds
+
+Run `pose storage cleanup --select PATH --json` for a read-only plan.
+Select one expired knowledge document or one report older than 120 days
+using its project-relative path. Repeat the same selection with
+`--apply --expect-plan DIGEST` to archive the selected document. A stale
+plan or incomplete coverage blocks the move. Archiving retains the bytes
+and records the relocation. No evidence is purged.
 
 To plan the disposition of findings, pass a project-relative investigation
 file ending in `-findings.md`. Select `keep`, `triage` or `consolidate`.

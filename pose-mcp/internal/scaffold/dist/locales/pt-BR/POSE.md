@@ -53,6 +53,13 @@ antes de comparar resultados. A medição mostra a classe inicial do produtor e 
 todos os arquivos. Temporários e derivados ainda podem ter obrigações.
 Estimativa nula de recuperação indica verificações pendentes.
 
+Use `pose storage cleanup --select PATH --json` para simular. Selecione
+um documento de conhecimento vencido ou um relatório com mais de 120 dias
+pelo caminho relativo ao projeto. Repita a seleção com
+`--apply --expect-plan DIGEST` para arquivar. Um plano desatualizado ou
+cobertura parcial impede a operação. O arquivamento preserva os bytes e
+registra a realocação. Nenhuma prova é expurgada.
+
 Use `pose storage disposition` para planejar o destino dos achados de uma
 investigação. Escolha manter (`keep`), encaminhar à triagem (`triage`) ou
 consolidar (`consolidate`) em um documento de conhecimento ou relatório já
@@ -240,6 +247,7 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <caminho de .pose/>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
+pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]
 pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
@@ -361,7 +369,7 @@ pose migrate layout --dry-run [--json] | --apply --plan-digest <digest>  # move 
 pose knowledge-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
 pose knowledge-usage [--json]
 pose reports-housekeeping <list-stale|archive-stale|purge-archived> [--older-than N] [--dry-run|--apply]
-pose events-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
+pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]
 pose hooks <install|uninstall|status> [--force]
 
 # Instalação, MCP, contribuições e telemetria

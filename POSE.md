@@ -53,6 +53,13 @@ results. The inventory shows the initial producer class and preserves
 every file. Temporary and derived data may still carry obligations.
 A null recovery estimate means the necessary checks are pending.
 
+Run `pose storage cleanup --select PATH --json` for a read-only plan.
+Select one expired knowledge document or one report older than 120 days
+using its project-relative path. Repeat the same selection with
+`--apply --expect-plan DIGEST` to archive the selected document. A stale
+plan or incomplete coverage blocks the move. Archiving retains the bytes
+and records the relocation. No evidence is purged.
+
 Use `pose storage disposition` to plan what happens to investigation findings.
 Choose `keep`, `triage` or `consolidate`. Consolidation requires an existing
 knowledge document or report. The plan identifies the selected versions by
@@ -235,6 +242,7 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <.pose/ path>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
+pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]
 pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
@@ -357,7 +365,7 @@ pose migrate evidence --dry-run [--json] | --apply --plan-digest <digest>  # lay
 pose knowledge-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
 pose knowledge-usage [--json]
 pose reports-housekeeping <list-stale|archive-stale|purge-archived> [--older-than N] [--dry-run|--apply]
-pose events-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
+pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]
 pose hooks <install|uninstall|status> [--force]
 
 # Installation, MCP, contributions and telemetry

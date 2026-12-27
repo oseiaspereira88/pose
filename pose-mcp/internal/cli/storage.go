@@ -13,6 +13,9 @@ import (
 )
 
 func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "cleanup" {
+		return cmdStorageCleanup(root, args[1:], stdout, stderr)
+	}
 	if len(args) > 0 && args[0] == "retention" {
 		return cmdStorageRetention(root, args[1:], stdout, stderr)
 	}
