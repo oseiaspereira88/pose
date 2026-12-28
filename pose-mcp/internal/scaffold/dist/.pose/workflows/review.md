@@ -13,6 +13,8 @@ Verify that a change is correct, production-safe, and aligned with its approved 
 
 ## Execution checklist
 
+See `operating-practices.json` in the instance rules. Consult `first-inventory` before the first round and `batch-triage` when classifying findings. Check `batch-order` before editing and `batch-finish` when leaving a batch.
+
 1. Resolve `pose review bundle <scope> --explain` (or `pose_review_bundle`) when bundle policy is enabled; otherwise resolve `pose review-plan <scope> --explain`.
 2. Confirm the semantic scope, patch/tree identity, mapped components and bundle plan digest.
 3. Run required active tools first, evaluate recommended tools explicitly and leave completion-only tools deferred until an attestation exists.

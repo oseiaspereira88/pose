@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"io/fs"
 	"os"
@@ -31,18 +32,18 @@ const ActivitySchema = "pose.activity/v1"
 
 // Activity kinds.
 const (
-	ActivitySpecStarted        = "spec.started"
-	ActivitySpecClosed         = "spec.closed"
-	ActivityBundleSealed       = "review.bundle.sealed"
-	ActivityRunDispatched      = "review.run.dispatched"
-	ActivityRunInterrupted     = "review.run.interrupted"
-	ActivityRunResumed         = "review.run.resumed"
-	ActivityRunConcluded       = "review.run.concluded"
-	ActivityReviewDecided      = "review.decision.recorded"
-	ActivityBatchPrepared      = "review.batch.prepared"
-	ActivityBatchRan           = "review.batch.ran"
-	ActivityBatchFinished      = "review.batch.finished"
-	ActivityLeftoverCollected  = "housekeeping.leftover.collected"
+	ActivitySpecStarted        = cfg.ActivitySpecStarted
+	ActivitySpecClosed         = cfg.ActivitySpecClosed
+	ActivityBundleSealed       = cfg.ActivityBundleSealed
+	ActivityRunDispatched      = cfg.ActivityRunDispatched
+	ActivityRunInterrupted     = cfg.ActivityRunInterrupted
+	ActivityRunResumed         = cfg.ActivityRunResumed
+	ActivityRunConcluded       = cfg.ActivityRunConcluded
+	ActivityReviewDecided      = cfg.ActivityReviewDecided
+	ActivityBatchPrepared      = cfg.ActivityBatchPrepared
+	ActivityBatchRan           = cfg.ActivityBatchRan
+	ActivityBatchFinished      = cfg.ActivityBatchFinished
+	ActivityLeftoverCollected  = cfg.ActivityLeftoverCollected
 	activityJournalName        = "pose-activity.jsonl"
 	activityJournalMaxBytes    = 4 << 20
 	activityPayloadValueMaxLen = 128

@@ -158,12 +158,8 @@ def measure(root, binary, reader):
     publish("one")
     run(binary, "release", "prepare", "--version", VERSION, "--apply")
     release = Path(".pose/delivery/releases") / VERSION
-    # Freeze only wall-clock fields in this disposable fixture.
-    manifest = json.loads((root / release / "manifest.json").read_bytes())
-    manifest["prepared_at"] = STAMP
-    write(release / "manifest.json", json.dumps(manifest, indent=2) + "\n")
-    for journal in (root / ".pose/project/relocations").glob("*.json"):
-        write(journal, json.dumps(dict(json.loads(journal.read_bytes()), at=STAMP), indent=2) + "\n")
+    # The prepare intent and receipt bind the original manifest. Rewriting
+    # even its timestamp breaks replay. Compare packs within the same run.
     commit("freeze", ".pose/project/changelogs", ".pose/project/relocations", release)
     git("tag", "-a", VERSION, "-m", VERSION)
     evidence = dict(schema_version=1, provider="github", repository="owner/repo",
@@ -175,8 +171,6 @@ def measure(root, binary, reader):
         run(binary, "release", "record", "--version", VERSION, "--event", event,
             "--evidence", "evidence.json")
     events = release / "events.jsonl"
-    records = (root / events).read_text().splitlines()
-    write(events, "".join(json.dumps(dict(json.loads(r), recorded_at=STAMP)) + "\n" for r in records))
     commit("publish", events)
     publish("release")
     projection = json.loads(read_set(root)["releases.json"])["releases"][0]

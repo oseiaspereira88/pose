@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"io/fs"
 	"net"
@@ -29,10 +30,10 @@ import (
 // deadline, and never changes the operation's outcome.
 
 // SettingActivitySinks names the sinks setting.
-const SettingActivitySinks = "activity.sinks"
+const SettingActivitySinks = cfg.SettingActivitySinks
 
 // SettingKindActivitySinks is a JSON array of sinks.
-const SettingKindActivitySinks = "activity-sinks"
+const SettingKindActivitySinks = cfg.SettingKindActivitySinks
 
 // ActivityDeliveryEnv set to "off" turns delivery off for a run (R4).
 const ActivityDeliveryEnv = "POSE_ACTIVITY_DELIVERY"
@@ -41,7 +42,6 @@ const ActivityDeliveryEnv = "POSE_ACTIVITY_DELIVERY"
 const ActivityDeliveryDeadline = 2 * time.Second
 
 const (
-	activitySinksMax          = 8
 	activityDeliveryBatchMax  = 500
 	activityDeliveryDir       = "pose-activity-delivery"
 	activityDeliveryBackoff   = 10 * time.Second
@@ -52,105 +52,11 @@ const (
 // The token variable carries this prefix: a repository's configuration names
 // the variable, so it must not be able to name an unrelated credential, such
 // as GITHUB_TOKEN, and have it sent to the sink (D3).
-const ActivityTokenEnvPrefix = "POSE_ACTIVITY_TOKEN_"
+const ActivityTokenEnvPrefix = cfg.ActivityTokenEnvPrefix
 
-var (
-	activitySinkName     = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,31}$`)
-	activitySinkTokenEnv = regexp.MustCompile(`^` + ActivityTokenEnvPrefix + `[A-Z0-9_]{1,48}$`)
-)
+type ActivitySink = cfg.ActivitySink
 
-// ActivitySink is one declared consumer (R1).
-type ActivitySink struct {
-	Name     string   `json:"name"`
-	URL      string   `json:"url"`
-	TokenEnv string   `json:"token_env"`
-	Kinds    []string `json:"kinds,omitempty"`
-}
-
-var activityKinds = map[string]bool{
-	ActivitySpecStarted: true, ActivitySpecClosed: true, ActivityBundleSealed: true,
-	ActivityRunDispatched: true, ActivityRunInterrupted: true, ActivityRunResumed: true, ActivityRunConcluded: true, ActivityReviewDecided: true,
-	ActivityBatchPrepared: true, ActivityBatchRan: true, ActivityBatchFinished: true,
-	ActivityLeftoverCollected: true,
-}
-
-// ParseActivitySinks reads and checks a sinks declaration (R1).
-func ParseActivitySinks(text string) ([]ActivitySink, error) {
-	var sinks []ActivitySink
-	// null is not an array, and a repeated field would leave an ambiguous
-	// URL or token reference (batch round 19, S12).
-	if strings.TrimSpace(text) == "null" {
-		return nil, fmt.Errorf("pose: %s must be one JSON array of {name, url, token_env, kinds}, not null", SettingActivitySinks)
-	}
-	if err := RejectDuplicateJSONKeys([]byte(text)); err != nil {
-		return nil, fmt.Errorf("pose: %s: %v", SettingActivitySinks, err)
-	}
-	if err := DecodeStrictJSON([]byte(text), &sinks); err != nil {
-		return nil, fmt.Errorf("pose: %s must be one JSON array of {name, url, token_env, kinds}: %v", SettingActivitySinks, err)
-	}
-	if len(sinks) > activitySinksMax {
-		return nil, fmt.Errorf("pose: %s declares %d sinks; at most %d", SettingActivitySinks, len(sinks), activitySinksMax)
-	}
-	seen := map[string]bool{}
-	for i, sink := range sinks {
-		where := fmt.Sprintf("pose: %s[%d]", SettingActivitySinks, i)
-		if !activitySinkName.MatchString(sink.Name) {
-			return nil, fmt.Errorf("%s: name must be lower-case letters, digits, dots, dashes or underscores, at most 32", where)
-		}
-		if seen[sink.Name] {
-			return nil, fmt.Errorf("%s: the name %s is declared twice", where, sink.Name)
-		}
-		seen[sink.Name] = true
-		if err := checkActivitySinkURL(sink.URL); err != nil {
-			return nil, fmt.Errorf("%s (%s): %v", where, sink.Name, err)
-		}
-		if !activitySinkTokenEnv.MatchString(sink.TokenEnv) {
-			return nil, fmt.Errorf("%s (%s): token_env must name a variable %s<NAME> (upper-case letters, digits, underscores): the credential never lives in the repository, and the configuration cannot name another credential", where, sink.Name, ActivityTokenEnvPrefix)
-		}
-		for _, kind := range sink.Kinds {
-			if !activityKinds[kind] {
-				return nil, fmt.Errorf("%s (%s): unknown activity kind %q", where, sink.Name, boundedSettingText(kind))
-			}
-		}
-	}
-	if sinks == nil {
-		sinks = []ActivitySink{}
-	}
-	return sinks, nil
-}
-
-// checkActivitySinkURL admits https, and plain http only to the local host;
-// no user information, query or fragment, where a secret would end up in
-// logs (constraint).
-func checkActivitySinkURL(raw string) error {
-	u, err := url.Parse(raw)
-	if err != nil || u.Host == "" {
-		return errors.New("url must be an absolute https URL")
-	}
-	if u.User != nil || u.RawQuery != "" || u.Fragment != "" || u.ForceQuery {
-		return errors.New("url must not carry user information, a query or a fragment")
-	}
-	switch u.Scheme {
-	case "https":
-		return nil
-	case "http":
-		host := u.Hostname()
-		if host == "localhost" {
-			return nil
-		}
-		if ip := net.ParseIP(host); ip != nil && ip.IsLoopback() {
-			return nil
-		}
-		return errors.New("url must use https; plain http is allowed only to localhost")
-	}
-	return errors.New("url must be an absolute https URL")
-}
-
-// activitySinksText is the canonical text of a valid declaration.
-func activitySinksText(sinks []ActivitySink) string {
-	raw, _ := json.Marshal(sinks)
-	return string(raw)
-}
+func ParseActivitySinks(text string) ([]ActivitySink, error) { return cfg.ParseActivitySinks(text) }
 
 // ActivitySinks resolves the project's declared sinks.
 func ActivitySinks(root string) ([]ActivitySink, error) {
@@ -399,7 +305,7 @@ var activityEventID = regexp.MustCompile(`^act-[0-9a-f]{24}$`)
 // receives: the schema, a known kind, an instant, and only the identifiers
 // and states the journal keeps (R5; batch round 19, S11).
 func outboundActivityEvent(e ActivityEvent) bool {
-	if e.Schema != ActivitySchema || !activityEventID.MatchString(e.EventID) || !activityKinds[e.Kind] || activityInstant(e).IsZero() || !activityValueKept(e.Actor) {
+	if e.Schema != ActivitySchema || !activityEventID.MatchString(e.EventID) || !cfg.KnownActivity(e.Kind) || activityInstant(e).IsZero() || !activityValueKept(e.Actor) {
 		return false
 	}
 	for _, v := range []string{e.ProjectID, e.Spec, e.Branch, e.Head} {
@@ -431,7 +337,7 @@ func activitySinkOrigin(raw string) string {
 
 // ActivityTokenOriginSuffix names the machine-side variable that binds a
 // token to the one origin it may be sent to (S01).
-const ActivityTokenOriginSuffix = "_ORIGIN"
+const ActivityTokenOriginSuffix = cfg.ActivityTokenOriginSuffix
 
 // postActivity sends one batch: the journal's events as recorded, nothing
 // added (R5). The token goes in the Authorization header only.

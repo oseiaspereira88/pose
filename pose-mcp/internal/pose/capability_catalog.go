@@ -23,8 +23,12 @@ import (
 // PolicyDocs are the raw policy documents a capability writes. Raw maps keep
 // every key the engine does not model; the reader validates them on Write.
 type PolicyDocs struct {
-	Review map[string]any
-	DoR    map[string]any
+	// Optional tool decisions are advisory. Keep them out of the policies
+	// that decide gates and authorize delegated execution.
+	optionalChanges  map[string]string
+	optionalSnapshot *AdoptionDecisions
+	Review           map[string]any
+	DoR              map[string]any
 	// Root is the instance the documents were loaded from, for an adoption
 	// that copies a declared value (the project id) into policy.
 	Root string
@@ -40,7 +44,7 @@ type PolicyDocs struct {
 }
 
 func LoadPolicyDocsIn(files Files, root string) (PolicyDocs, error) {
-	docs := PolicyDocs{Root: root, FS: files}
+	docs := PolicyDocs{Root: root, FS: files, optionalChanges: map[string]string{}}
 	reads := map[string]PublishExpectation{}
 	load := func(rel string) (map[string]any, []byte, error) {
 		raw, err := files.ReadFile(filepath.Join(InstancePath(root, "policy"), rel))
@@ -134,6 +138,12 @@ func (d PolicyDocs) write(root string, store Store) error {
 	review, dor, reviewChanged, dorChanged, err := d.Rendered(store)
 	if err != nil {
 		return err
+	}
+	if len(d.optionalChanges) > 0 {
+		if reviewChanged || dorChanged {
+			return errors.New("pose: decide optional tools separately from policy changes")
+		}
+		return d.writeOptionalDecisions(store)
 	}
 	var unsynced error
 	if reviewChanged {
@@ -274,6 +284,8 @@ func catalogEntries() []CatalogEntry {
 	}
 	entries := []CatalogEntry{
 		delegatedReviewCatalogEntry(),
+		optionalToolEntry("claude-sandbox", "Claude sandbox dependencies", "doctor checks for the tools needed by sandboxed Claude commands"),
+		optionalToolEntry("worktree-runtime", "optional worktree runtime", "doctor checks for a compatible running worktree runtime"),
 		governedEntry(byID["agency-readiness"], "7.0.0", "an action request that is not satisfied refuses the start, close or release it restricts"),
 		governedEntry(byID["atomic-start"], "6.0.0", "a spec moves from draft to in-progress with `pose start --apply`, which records the baseline it is reconciled against"),
 		governedEntry(byID["causality-closeout"], "6.0.0", "a review that answers for observed structure maps each material fact to a requirement or decision, with its own reason", "overlay:structural-materiality"),
@@ -542,7 +554,8 @@ type AdoptionDecision struct {
 }
 
 type AdoptionDecisions struct {
-	SchemaVersion int `json:"schema_version"`
+	OptionalTools map[string]string `json:"optional_tools,omitempty"`
+	SchemaVersion int               `json:"schema_version"`
 	// ReviewedVersion is the engine release whose capabilities this project
 	// last reviewed: a capability introduced after it, and undecided, is new
 	// (spec pose-setup-command). A fresh install records its own version.
@@ -759,6 +772,7 @@ func CapabilityStatesIn(files Files, root string) ([]CapabilityState, error) {
 	if err != nil {
 		return nil, err
 	}
+	docs.optionalSnapshot = &decisions
 	out := []CapabilityState{}
 	for _, entry := range catalogEntries() {
 		state := CapabilityState{ID: entry.ID, Summary: entry.Summary, Effect: entry.Effect, IntroducedIn: entry.IntroducedIn, DefaultForNew: entry.DefaultForNew, Requires: entry.Requires}
@@ -844,4 +858,59 @@ func closeoutReviewPolicyCatalogEntry() CatalogEntry {
 		RetireRefusal: "closeout-review-policy cannot be turned off: removing the pair would reinterpret closes already recorded under it; change the values with `pose adopt closeout-review-policy --milestone-review-required <v> --roadmap-review-required <v> --apply`",
 		Adopted:       func(docs PolicyDocs) bool { return closeoutPairPresent(docs) },
 	}
+}
+
+func optionalToolEntry(id, summary, effect string) CatalogEntry {
+	adopted := func(d PolicyDocs) bool {
+		if date, ok := d.optionalChanges[id]; ok {
+			return date != ""
+		}
+		if d.optionalSnapshot != nil {
+			return d.optionalSnapshot.OptionalTools[id] != ""
+		}
+		decisions, err := ReadAdoptionDecisionsIn(FilesOrNative(d.FS), d.Root)
+		return err == nil && decisions.OptionalTools[id] != ""
+	}
+	return CatalogEntry{ID: id, Summary: summary, Effect: effect, IntroducedIn: "7.4.1",
+		Adopted: adopted,
+		Adopt: func(d PolicyDocs, date string) []string {
+			if adopted(d) {
+				return nil
+			}
+			d.optionalChanges[id] = date
+			return []string{"record " + id + " dependency checks from " + date}
+		},
+		Retire: func(d PolicyDocs) []string {
+			if !adopted(d) {
+				return nil
+			}
+			d.optionalChanges[id] = ""
+			return []string{"retire " + id + " dependency checks"}
+		},
+	}
+}
+
+func (d PolicyDocs) writeOptionalDecisions(store Store) error {
+	files := store.fsys()
+	doc, err := ReadAdoptionDecisionsIn(files, store.Root)
+	if err != nil {
+		return err
+	}
+	if doc.OptionalTools == nil {
+		doc.OptionalTools = map[string]string{}
+	}
+	for id, date := range d.optionalChanges {
+		if date == "" {
+			delete(doc.OptionalTools, id)
+			continue
+		}
+		if _, err := time.Parse(time.DateOnly, date); err != nil {
+			return err
+		}
+		if doc.OptionalTools[id] == "" {
+			doc.OptionalTools[id] = date
+		}
+		delete(doc.Decisions, id)
+	}
+	return writeAdoptionDecisions(files, store.Root, doc)
 }

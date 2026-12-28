@@ -1,30 +1,19 @@
 package cli
 
 import (
+	index "github.com/harne8/pose-mcp/internal/index"
+
 	"errors"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"io"
 	"os"
-	"path/filepath"
 	"sort"
 	"strings"
 
 	posepkg "github.com/harne8/pose-mcp/internal/pose"
 )
 
-type indexedModule struct {
-	Name              string            `json:"name"`
-	Path              string            `json:"path"`
-	Language          string            `json:"language"`
-	HasDockerfile     bool              `json:"hasDockerfile"`
-	HasHelmChart      bool              `json:"hasHelmChart"`
-	Owner             string            `json:"owner"`
-	Criticality       string            `json:"criticality"`
-	Domain            string            `json:"domain"`
-	ValidationProfile string            `json:"validationProfile"`
-	Metadata          map[string]string `json:"metadata"`
-	MetadataStatus    map[string]any    `json:"metadataStatus"`
-}
+type indexedModule = index.Module
 
 func cmdIndexIn(files posepkg.Files, root string, args []string, stdout, stderr io.Writer) int {
 	return cmdIndexInGuarded(files, root, args, stdout, stderr)
@@ -106,48 +95,11 @@ func scanModulesIn(files posepkg.Files, root string) ([]indexedModule, []string,
 }
 
 func moduleManifestPaths(inventory posepkg.ModuleDiscoveryInventory) []string {
-	manifests := make([]string, 0, len(inventory.Manifests))
-	for _, manifest := range inventory.Manifests {
-		manifests = append(manifests, manifest.Path)
-	}
-	return manifests
+	return index.ModuleManifestPaths(inventory)
 }
 
 func indexedModulesFromInventory(root string, inventory posepkg.ModuleDiscoveryInventory) []indexedModule {
-	byDir := map[string]string{}
-	for _, manifest := range inventory.Manifests {
-		moduleDir := filepath.Join(root, filepath.FromSlash(filepath.Dir(manifest.Path)))
-		lang := manifest.Stack
-		// Preserve repo-map's existing Javascript label for package.json.
-		if lang == "node" {
-			lang = "javascript"
-		}
-		// Inventory manifests are path-sorted, matching WalkDirIn's previous
-		// lexical traversal and its last-recognized-manifest-wins behavior.
-		byDir[moduleDir] = lang
-	}
-	dirs := make([]string, 0, len(byDir))
-	for d := range byDir {
-		dirs = append(dirs, d)
-	}
-	sort.Strings(dirs)
-	mods := make([]indexedModule, 0, len(dirs))
-	androidModules := make(map[string]bool, len(inventory.AndroidModule))
-	for _, module := range inventory.AndroidModule {
-		androidModules[module] = true
-	}
-	for _, d := range dirs {
-		rel := relativePath(root, d)
-		if rel == "." {
-			rel = ""
-		}
-		lang := byDir[d]
-		if lang == "java" && androidModules[filepath.ToSlash(rel)] {
-			lang = "android"
-		}
-		mods = append(mods, indexedModule{Name: filepath.Base(d), Path: filepath.ToSlash(rel), Language: lang, HasDockerfile: containsParent(inventory.Dockerfiles, rel), HasHelmChart: containsParent(inventory.HelmCharts, rel)})
-	}
-	return mods
+	return index.IndexedModulesFromInventory(root, inventory)
 }
 
 // scanModules reads and writes the filesystem directly; scanModulesIn takes the
@@ -155,21 +107,8 @@ func indexedModulesFromInventory(root string, inventory posepkg.ModuleDiscoveryI
 func scanModules(root string) ([]indexedModule, []string, []string, []string, []string) {
 	return scanModulesIn(posepkg.NativeFiles(), root)
 }
-func containsParent(paths []string, parent string) bool {
-	for _, p := range paths {
-		if filepath.ToSlash(filepath.Dir(p)) == parent {
-			return true
-		}
-	}
-	return false
-}
-func relativePath(root, path string) string {
-	r, e := filepath.Rel(root, path)
-	if e != nil {
-		return path
-	}
-	return filepath.ToSlash(r)
-}
+func containsParent(paths []string, parent string) bool { return index.ContainsParent(paths, parent) }
+func relativePath(root, path string) string             { return index.RelativePath(root, path) }
 func loadModuleMetadataIn(files posepkg.Files, root string) (map[string]string, map[string]map[string]string) {
 	raw, e := files.ReadFile(posepkg.InstancePath(root, "indexes/module-metadata.json"))
 	if e != nil {

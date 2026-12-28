@@ -1,6 +1,8 @@
 package pose
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
+
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -10,7 +12,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
-	"sort"
+
 	"strings"
 )
 
@@ -351,15 +353,8 @@ func (s Store) captureSpecCatalogue(records, retained int, input int64) specCata
 		c.coverage = SourceCoverage{}
 	}
 	if !c.fallback {
-		sort.Slice(c.entries, func(i, j int) bool { return c.entries[i].Slug < c.entries[j].Slug })
-		c.bySlug = make(map[string]int, len(c.entries))
-		for i, sp := range c.entries {
-			if _, seen := c.bySlug[sp.Slug]; seen {
-				c.bySlug[sp.Slug] = -1
-			} else {
-				c.bySlug[sp.Slug] = i
-			}
-		}
+		c.bySlug = specapi.BuildIndex(c.entries)
+
 	}
 	return c
 }
@@ -436,12 +431,4 @@ func (s Store) lookupCatalogue(slug string, c *specCatalogue, source *string) (*
 	return full, nil
 }
 
-func hasSpecFrontmatterEnd(text string) bool {
-	_, rest, _ := strings.Cut(text, "\n")
-	for line := range strings.SplitSeq(rest, "\n") {
-		if strings.TrimSpace(line) == "---" {
-			return true
-		}
-	}
-	return false
-}
+func hasSpecFrontmatterEnd(text string) bool { return specapi.HasFrontmatterEnd(text) }

@@ -25,15 +25,16 @@ func TestAPidThatLostTheRunsEntryIsNotKilled(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = other.Process.Kill(); _ = other.Wait() })
 	entry := []byte(SealedCheckoutEnv + "=/nonexistent/run-checkout")
-	if err := killPinnedMarkedProcess(other.Process.Pid, entry); err != nil {
+	if _, _, err := reapSealedCheckoutProcesses("/nonexistent/run-checkout", reviewOpaqueProcessBaseline()); err != nil {
 		t.Fatal(err)
 	}
 	time.Sleep(100 * time.Millisecond)
 	if zombie, err := reviewProcessZombie(other.Process.Pid); err != nil || zombie {
 		t.Fatalf("a process without the run's entry was killed: zombie=%t %v", zombie, err)
 	}
-	// The same process carrying the entry is ended.
-	marked := exec.Command("sleep", "30")
+	// A process in the isolated group is still ended, even with the entry.
+	marked := exec.CommandContext(t.Context(), "sleep", "30")
+	isolateProcessGroup(marked)
 	marked.Env = append(marked.Environ(), string(entry))
 	if err := marked.Start(); err != nil {
 		t.Fatal(err)
@@ -45,7 +46,7 @@ func TestAPidThatLostTheRunsEntryIsNotKilled(t *testing.T) {
 		}
 		time.Sleep(10 * time.Millisecond)
 	}
-	if err := killPinnedMarkedProcess(marked.Process.Pid, entry); err != nil {
+	if err := killProcessGroup(marked); err != nil {
 		t.Fatal(err)
 	}
 	if err := marked.Wait(); err == nil {
@@ -254,5 +255,38 @@ func TestAChildThatAlreadyEndedIsNotReportedEnded(t *testing.T) {
 	defer func() { _ = live.Process.Kill(); _ = live.Wait() }()
 	if delivered, err := killPinnedChild(live.Process.Pid, os.Getpid()); err != nil || !delivered {
 		t.Fatalf("a live child was not ended: delivered=%t %v", delivered, err)
+	}
+}
+
+// An unrelated process can copy the checkout path. A pidfd protects
+// against PID reuse but cannot prove that the process belongs to the run.
+func TestReviewFallbackRejectsCopiedCheckout(t *testing.T) {
+	checkout := t.TempDir()
+	baseline := reviewOpaqueProcessBaseline()
+	other := exec.Command("sleep", "30")
+	other.Env = append(other.Environ(), SealedCheckoutEnv+"="+checkout)
+	if err := other.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = other.Process.Kill(); _ = other.Wait() }()
+	pid := other.Process.Pid
+	entry := []byte(SealedCheckoutEnv + "=" + checkout)
+	deadline := time.Now().Add(2 * time.Second)
+	for {
+		ok, err := reviewProcessMarked(pid, entry)
+		if err == nil && ok {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("fixture not marked: %v", err)
+		}
+		time.Sleep(10 * time.Millisecond)
+	}
+	ended, _, err := reapSealedCheckoutProcesses(checkout, baseline)
+	if err == nil || !strings.Contains(err.Error(), "ownership") || len(ended) != 0 {
+		t.Fatalf("ended=%v error=%v", ended, err)
+	}
+	if zombie, err := reviewProcessZombie(pid); err != nil || zombie {
+		t.Fatalf("unrelated process ended: %v", err)
 	}
 }

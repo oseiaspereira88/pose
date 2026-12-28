@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"github.com/harne8/pose-mcp/internal/version"
 	"golang.org/x/text/unicode/norm"
 	"io"
@@ -869,7 +870,7 @@ func (checker *nativeChecker) checkValidationMatrix() {
 		}
 	}
 	checker.validateMatrixObjects(document, "stacks", map[string]bool{"checks": true})
-	checker.validateMatrixObjects(document, "moduleOverrides", map[string]bool{"stack": true, "mode": true, "checks": true, "replaceDefaultChecks": true})
+	checker.validateMatrixObjects(document, "moduleOverrides", map[string]bool{"stack": true, "mode": true, "checks": true, "replaceDefaultChecks": true, "mutationTest": true})
 	if profiles, exists := document["deliveryProfiles"]; exists {
 		objects, ok := profiles.(map[string]any)
 		if !ok {
@@ -930,6 +931,13 @@ func (checker *nativeChecker) validateMatrixObjects(document map[string]any, fie
 		for key := range object {
 			if !allowed[key] {
 				checker.failOrWarn(fmt.Sprintf(checker.message("validation-matrix.json: %s.%s: unknown key '%s'", "validation-matrix.json: %s.%s: chave desconhecida '%s'"), field, name, key))
+			}
+		}
+		if selector, ok := object["mutationTest"]; ok && field == "moduleOverrides" {
+			data, _ := json.Marshal(selector)
+			var m mutationTest
+			if err := pose.DecodeStrictJSON(data, &m); err != nil || !m.valid() {
+				checker.failOrWarn("validation-matrix.json: invalid mutationTest for " + name)
 			}
 		}
 		checks, exists := object["checks"]
@@ -1061,7 +1069,21 @@ func (checker *nativeChecker) checkSpecs() {
 			priority = *sp.Priority
 		}
 		if fi, err := checker.fsys().Stat(sp.Path); err == nil && !fi.IsDir() {
-			fields := simpleFrontmatterIn(checker.fsys(), sp.Path)
+			raw, _ := checker.fsys().ReadFile(sp.Path)
+			body := string(raw)
+			fields := frontmatterFromText(body)
+			if sp.Body != "" {
+				body = sp.Body
+			}
+			if strings.Contains(body, " mutants:") {
+				for _, row := range mutationStatuses(checker.root, sp.Slug, body) {
+					if row.Warning {
+						checker.issue(cliout.StateWarning, "trace mutation: "+row.String())
+					} else {
+						checker.renderer().Field("trace.mutation", row.String())
+					}
+				}
+			}
 			if value := fields["priority"]; value != "" {
 				if parsed, err := strconv.Atoi(value); err != nil || parsed < 0 {
 					checker.failOrWarn("spec deps: " + sp.Slug + ": invalid priority")
@@ -1199,6 +1221,7 @@ type checkMilestone struct {
 }
 
 type checkRoadmap struct {
+	front        string
 	slug, status string
 	dependsOn    []string
 	milestones   []checkMilestone
@@ -1206,7 +1229,7 @@ type checkRoadmap struct {
 
 func parseRoadmapIn(files pose.Files, path string) checkRoadmap {
 	fields := simpleFrontmatterIn(files, path)
-	roadmap := checkRoadmap{slug: fields["slug"], status: fields["status"], dependsOn: splitInlineList(fields["depends_on"])}
+	roadmap := checkRoadmap{front: fields["vision_front"], slug: fields["slug"], status: fields["status"], dependsOn: splitInlineList(fields["depends_on"])}
 	if roadmap.slug == "" {
 		roadmap.slug = strings.TrimSuffix(filepath.Base(path), filepath.Ext(path))
 	}
@@ -1277,6 +1300,7 @@ func (checker *nativeChecker) checkRoadmaps(specs map[string]checkSpec) {
 		rm := parseRoadmapIn(checker.fsys(), path)
 		roadmaps[rm.slug] = rm
 	}
+	checker.checkVision(roadmaps)
 	owners := map[string]string{}
 	milestones := map[string]bool{}
 	roadmapEdges := map[string][]string{}
@@ -1817,6 +1841,19 @@ func (checker *nativeChecker) checkSettings() {
 	if err != nil {
 		checker.issue(cliout.StateError, checker.message("settings: "+err.Error(), "configurações: "+err.Error()))
 		return
+	}
+	if policy, err := settings.Resolve(cfg.SettingFlowPolicy); err == nil && policy.Value != "sequential" {
+		queue, err := (pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, time.Now())
+		if err != nil {
+			checker.issue(cliout.StateError, err.Error())
+			return
+		}
+		for _, reason := range queue.Reasons {
+			if reason == "batch_ceiling" {
+				continue
+			}
+			checker.issue(cliout.StateWarning, checker.message("review queue above flow."+reason, "fila de revisão acima de flow."+reason))
+		}
 	}
 	if gates.Mode != pose.GateModeDeferred {
 		return

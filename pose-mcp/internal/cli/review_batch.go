@@ -240,19 +240,20 @@ func (b *reviewBatch) restoreSplitFamilies() {
 }
 
 type reviewBatch struct {
-	Schema     string             `json:"schema"`
-	ID         string             `json:"id"`
-	State      string             `json:"state"`
-	Branch     string             `json:"branch"`
-	Worktree   string             `json:"worktree"`
-	Origin     string             `json:"origin"`
-	BaseCommit string             `json:"base_commit"`
-	Head       string             `json:"head,omitempty"`
-	Trailer    string             `json:"trailer"`
-	Lead       string             `json:"lead"`
-	CreatedAt  string             `json:"created_at"`
-	Scopes     []reviewBatchScope `json:"scopes"`
-	Groups     []reviewBatchGroup `json:"groups"`
+	MutationStatus []mutationStatus   `json:"mutations,omitempty"` // output only
+	Schema         string             `json:"schema"`
+	ID             string             `json:"id"`
+	State          string             `json:"state"`
+	Branch         string             `json:"branch"`
+	Worktree       string             `json:"worktree"`
+	Origin         string             `json:"origin"`
+	BaseCommit     string             `json:"base_commit"`
+	Head           string             `json:"head,omitempty"`
+	Trailer        string             `json:"trailer"`
+	Lead           string             `json:"lead"`
+	CreatedAt      string             `json:"created_at"`
+	Scopes         []reviewBatchScope `json:"scopes"`
+	Groups         []reviewBatchGroup `json:"groups"`
 	// SplitFamilies hold, once per proposed group that was split, its
 	// members in order and its links; the parts name it by split_from (batch
 	// round 32, Fit52: a copy per part outgrew the record).
@@ -959,6 +960,11 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		// events (batch round 19, J07).
 		warnActivity(stderr, posemodel.Store{Root: root}.RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
 	}
+	if b != nil && len(b.Scopes) > 0 && args[0] != "finish" {
+		projected := *b
+		projected.MutationStatus = batchMutationStatuses(root, b)
+		b = &projected
+	}
 	return reportBatch(stdout, stderr, args[0], b, err, flags["--json"])
 }
 
@@ -1083,21 +1089,34 @@ func removalID() string {
 // batch that ended (by the directory when a prepare collects).
 func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.AutoCleanup {
 	store := posemodel.Store{Root: root}
-	mode, _ := posemodel.HousekeepingAutoCleanupMode(root)
+	mode, policyErr := posemodel.HousekeepingAutoCleanupMode(root)
+	skipped := &posemodel.AutoCleanup{Mode: mode, Removed: []posemodel.Leftover{}}
+	if policyErr != nil {
+		skipped.Note = policyErr.Error()
+		return skipped
+	}
+	round, err := posemodel.BeginMaintenance(root)
+	if err != nil {
+		skipped.Note = err.Error()
+		return skipped
+	}
+	if round == nil {
+		return skipped
+	}
 	// A removal's intent is written before it runs and dropped once its
 	// record is journaled: a failed append, or a stop between the removal
 	// and its record, leaves the intent, which the next collection
 	// journals (batch round 35, reclaims J9). Its deletion is finished
 	// only where the setting lets the flow collect, and counted with this
 	// collection's (batch round 38, reclaims W5).
-	resumed := reconcileRemovalIntents(store, mode, stderr)
+	resumed := reconcileRemovalIntents(store, round.Mode, stderr, round)
 	// An aside an unsettled intent names is its removal's alone: no new
 	// removal takes it under another identity (batch round 38, reclaims
 	// W7).
 	reserved := pendingRemovalAsides(root)
 	// Each removal is journaled as it succeeds, before the next starts
 	// (batch round 34, reclaims C21).
-	result := posemodel.AutoCollectLeftoversWith(root, "", time.Now(), func(e posemodel.Leftover) (posemodel.LeftoverRemoval, func(bool), error) {
+	result := posemodel.CollectMaintenance(round, root, "", time.Now(), func(e posemodel.Leftover) (posemodel.LeftoverRemoval, func(bool), error) {
 		if reserved[filepath.Base(e.Path)] {
 			return posemodel.LeftoverRemoval{}, nil, posemodel.ErrLeftoverReserved
 		}
@@ -1136,6 +1155,7 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 		result.Removed = append(result.Removed, e)
 		result.Freed += e.Bytes
 	}
+	round.Finish(&result)
 	return &result
 }
 
@@ -1339,7 +1359,7 @@ func pendingRemovalAsides(root string) map[string]bool {
 // when the directory went. An intent from an engine before the aside was
 // named is judged by its identity, and nothing is deleted for it. It
 // returns the removals journaled now.
-func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Writer) []posemodel.Leftover {
+func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Writer, round *posemodel.MaintenanceRound) []posemodel.Leftover {
 	deletedNow := []posemodel.Leftover{}
 	dir, err := openRemovalIntents(store.Root, false)
 	if err != nil {
@@ -1348,6 +1368,9 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 	defer dir.Close()
 	trusted := filepath.Clean(os.TempDir())
 	for _, name := range removalIntentNames(dir) {
+		if !round.Admit() {
+			break
+		}
 		intent, ok := readRemovalIntent(dir, name)
 		if !ok || filepath.Dir(intent.Path) != trusted {
 			continue
@@ -1361,6 +1384,9 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 			// a retention removal is not finished under proven (batch
 			// round 39, reclaims Z4).
 			destroy := mode == posemodel.AutoCleanupRetention || (mode == posemodel.AutoCleanupProven && intent.Basis == posemodel.LeftoverBasisOwner)
+			if destroy && !round.Reserve(intent.Bytes) {
+				continue
+			}
 			outcome, err := posemodel.SettleInterruptedCollection(trusted, intent.Path, intent.Aside, intent.AsideIdentity, intent.Verified, destroy)
 			if err != nil {
 				// Said, not dropped: the entry stays reserved until its
@@ -1463,6 +1489,9 @@ func reportBatch(stdout, stderr io.Writer, command string, b *reviewBatch, err e
 
 func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 	out.Field("review_batch.id", b.ID)
+	for _, status := range b.MutationStatus {
+		out.Field("review_batch.mutation", status.String())
+	}
 	out.Field("review_batch.state", b.State)
 	out.Field("review_batch.worktree", b.Worktree)
 	if c := b.Cleanup; c != nil {

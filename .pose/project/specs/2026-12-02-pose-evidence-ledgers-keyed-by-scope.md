@@ -143,3 +143,5 @@ Rascunho: nada entregue ainda.
 - 2026-12-16: pose migrate evidence committed 7744a35f0d45 (plan sha256:80cb64148b160476580d4e6c6fe88e36f740c410862f93356d6b4797b21b46cc): 12782 record(s) moved, 1 left where they are, 6 journal entr(ies)
 - 2026-12-17: slice 4: keyed scan cache (deadlock-free), migrate evidence --commit; a scope judges only its own continuations; the delivery graph follows the keyed rule; pose-dist check --strict --no-reuse 1382s -> 997s, both SUCCESS
 - 2026-12-17: R4 amended by user decision: a layout-1 instance migrates in two steps, and the layout apply names pose migrate evidence; requirement trace R1-R6, decisions D1-D3 and delivery target recorded
+
+2026-12-27 — 25 testes localizados aprovados também com detector de corridas para R1–R5. R6 mantém a medição histórica de d8343cb68. Nenhum repositório real foi migrado nesta validação.

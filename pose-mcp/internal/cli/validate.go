@@ -1,6 +1,8 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
+
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -21,39 +23,15 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"sync"
+
 	"syscall"
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
-type validationWhen struct {
-	FileExists    string `json:"fileExists"`
-	FileNotExists string `json:"fileNotExists"`
-	// FileNotExistsAny (spec pose-stack-catalog-expansion): skip when ANY of
-	// these files exist — expresses manager-priority exclusion (e.g. a pip
-	// check yields to poetry/pipenv when their lockfiles are present)
-	// without needing repeated single-field checks.
-	FileNotExistsAny []string `json:"fileNotExistsAny"`
-}
-
-type validationCheck struct {
-	Name          string            `json:"name"`
-	Command       string            `json:"command"`
-	Program       string            `json:"program"`
-	Args          []string          `json:"args"`
-	Env           map[string]string `json:"env"`
-	Severity      string            `json:"severity"`
-	EvidenceClass string            `json:"evidenceClass,omitempty"`
-	When          validationWhen    `json:"when"`
-	// Runtime guardrails (spec pose-validation-runtime-guardrails).
-	TimeoutSeconds int    `json:"timeoutSeconds"` // 0 = defaults.timeoutSeconds (600)
-	Isolation      string `json:"isolation"`      // "" | "required" — required never runs locally
-	// Exclusive runs the check with no other check running (spec
-	// pose-validate-concurrent-steps R2).
-	Exclusive bool `json:"exclusive,omitempty"`
-}
+type validationWhen = valcap.When
+type validationCheck = valcap.Check
 
 // validationEntry is one line of a validation run, in matrix order: a module
 // note, a skipped check or a check to execute.
@@ -92,17 +70,7 @@ func (e *validationEntry) resolveWhen() {
 // touches nothing else, so entries can run concurrently; the caller counts.
 func (e *validationEntry) execute(parent context.Context, matrix validationMatrix, verbose bool, stdout, stderr io.Writer, beforeStream func()) {
 	check, result := e.check, &e.result
-	timeout := check.TimeoutSeconds
-	if timeout <= 0 {
-		timeout = matrix.Defaults.TimeoutSeconds
-	}
-	if timeout <= 0 {
-		timeout = 600 // documented safe default
-	}
-	maxOutput := matrix.Defaults.MaxOutputBytes
-	if maxOutput <= 0 {
-		maxOutput = 1 << 20 // 1 MiB documented safe default
-	}
+	timeout, maxOutput := valcap.Limits(check, matrix)
 	ctx, cancel := context.WithTimeout(parent, time.Duration(timeout)*time.Second)
 	capture := &tailBuffer{capacity: 4096}
 	limiter := &outputLimiter{limit: maxOutput, cancel: cancel}
@@ -345,97 +313,20 @@ func (e *validationEntry) markCancelled() {
 // a time; an exclusive check waits for the running ones and runs alone (spec
 // pose-validate-concurrent-steps R1–R2). A cancelled run starts nothing more.
 func dispatchValidationEntries(ctx context.Context, entries []*validationEntry, jobs int, matrix validationMatrix) {
-	slots := make(chan struct{}, jobs)
-	var running sync.WaitGroup
-	// A plain go test check waits for the slices and is answered by them
-	// when they ran its packages whole and passed; otherwise it runs then
-	// (spec pose-validate-derives-integration-checks R4).
-	records, _ := os.MkdirTemp("", "pose-validate-records-")
-	if records != "" {
-		defer os.RemoveAll(records)
-	}
-	deferred := []*validationEntry{}
-	recordSeq := 0
-	cancelled := func(entry *validationEntry) bool {
-		if ctx.Err() == nil {
-			return false
-		}
-		entry.markCancelled()
-		close(entry.done)
-		return true
-	}
-	for _, entry := range entries {
-		if entry.note != "" || entry.silent || entry.isolated {
-			continue
-		}
-		if records != "" {
-			if _, _, plain := plainGoTestSelection(entry.check, os.Getenv); plain {
-				deferred = append(deferred, entry)
-				continue
-			}
-			recordSeq++
-			entry.recordPath = filepath.Join(records, fmt.Sprintf("record-%d", recordSeq))
-		}
-		if entry.check.Exclusive {
-			running.Wait()
-			if cancelled(entry) {
-				continue
-			}
-			if entry.resolveWhen(); entry.skip == "" {
-				entry.execute(ctx, matrix, false, nil, nil, nil)
-			}
-			close(entry.done)
-			continue
-		}
-		select {
-		case slots <- struct{}{}:
-		case <-ctx.Done():
-			cancelled(entry)
-			continue
-		}
-		if cancelled(entry) {
-			<-slots
-			continue
-		}
-		running.Add(1)
-		go func(entry *validationEntry) {
-			defer running.Done()
-			defer func() { <-slots }()
-			if entry.resolveWhen(); entry.skip == "" {
-				entry.execute(ctx, matrix, false, nil, nil, nil)
-			}
-			close(entry.done)
-		}(entry)
-	}
-	if len(deferred) == 0 {
-		running.Wait()
-		return
-	}
-	running.Wait()
-	coverage := coverageOf(entries)
-	for _, entry := range deferred {
-		if cancelled(entry) {
-			continue
-		}
-		if entry.resolveWhen(); entry.skip != "" || deriveFromSlices(entry, coverage, os.Getenv) {
-			close(entry.done)
-			continue
-		}
-		select {
-		case slots <- struct{}{}:
-		case <-ctx.Done():
-			cancelled(entry)
-			continue
-		}
-		running.Add(1)
-		go func(entry *validationEntry) {
-			defer running.Done()
-			defer func() { <-slots }()
-			entry.execute(ctx, matrix, false, nil, nil, nil)
-			close(entry.done)
-		}(entry)
-	}
-	running.Wait()
+
+	valcap.Dispatch(ctx, entries, jobs, valcap.Hooks[*validationEntry, testCoverage]{
+		Eligible:  func(e *validationEntry) bool { return e.note == "" && !e.silent && !e.isolated },
+		Plain:     func(e *validationEntry) bool { _, _, plain := plainGoTestSelection(e.check, os.Getenv); return plain },
+		SetRecord: func(e *validationEntry, path string) { e.recordPath = path },
+		Exclusive: func(e *validationEntry) bool { return e.check.Exclusive },
+		Ready:     func(e *validationEntry) bool { e.resolveWhen(); return e.skip == "" },
+		Execute:   func(e *validationEntry) { e.execute(ctx, matrix, false, nil, nil, nil) },
+		Cancel:    func(e *validationEntry) { e.markCancelled() },
+		Finish:    func(e *validationEntry) { close(e.done) },
+		Coverage:  coverageOf,
+		Derived:   func(e *validationEntry, c testCoverage) bool { return deriveFromSlices(e, c, os.Getenv) },
+	})
+
 }
 
 // validationResources is what a run may use. memoryKnown separates an empty
@@ -831,61 +722,18 @@ func validationTimingNotes(run validationRunResult) []string {
 	return lines
 }
 
-type validationStack struct {
-	Checks []validationCheck `json:"checks"`
-}
-
-type validationOverride struct {
-	Stack                string            `json:"stack"`
-	Mode                 string            `json:"mode"`
-	Checks               []validationCheck `json:"checks"`
-	ReplaceDefaultChecks bool              `json:"replaceDefaultChecks"`
-}
-
-type validationMatrix struct {
-	Defaults struct {
-		Mode           string `json:"mode"`
-		TimeoutSeconds int    `json:"timeoutSeconds"` // safe default 600 when 0
-		MaxOutputBytes int    `json:"maxOutputBytes"` // safe default 1 MiB when 0
-	} `json:"defaults"`
-	Stacks           map[string]validationStack           `json:"stacks"`
-	ModuleOverrides  map[string]validationOverride        `json:"moduleOverrides"`
-	DeliveryProfiles map[string]posemodel.DeliveryProfile `json:"deliveryProfiles,omitempty"`
-}
+type validationStack = valcap.Stack
+type validationOverride = valcap.Override[mutationTest]
+type validationMatrix = valcap.Matrix[mutationTest, posemodel.DeliveryProfile]
+type validationModule = valcap.Module
 
 func parseValidationMatrix(raw []byte) (validationMatrix, error) {
-	var matrix validationMatrix
-	err := json.Unmarshal(raw, &matrix)
-	return matrix, err
+	return valcap.Parse[mutationTest, posemodel.DeliveryProfile](raw)
 }
-
 func parseStructuredChecks(raw []byte) ([]validationCheck, error) {
-	matrix, err := parseValidationMatrix(raw)
-	if err != nil {
-		return nil, err
-	}
-	var checks []validationCheck
-	for _, stack := range matrix.Stacks {
-		for _, check := range stack.Checks {
-			if check.Program != "" {
-				checks = append(checks, check)
-			}
-		}
-	}
-	return checks, nil
+	return valcap.StructuredChecks[mutationTest, posemodel.DeliveryProfile](raw)
 }
-
-type validationModule struct {
-	Rel, Abs, Stack string
-}
-
-func confinedRelativePath(path string) bool {
-	if strings.TrimSpace(path) == "" {
-		return true
-	}
-	clean := filepath.Clean(filepath.FromSlash(path))
-	return !filepath.IsAbs(clean) && clean != ".." && !strings.HasPrefix(clean, ".."+string(filepath.Separator))
-}
+func confinedRelativePath(path string) bool { return valcap.ConfinedRelativePath(path) }
 
 func discoverValidationModulesIn(files posemodel.Files, root string) ([]validationModule, error) {
 	// testdata/fixture(s): see index.go's scanModules for why these are
@@ -946,7 +794,7 @@ func discoverValidationModulesIn(files posemodel.Files, root string) ([]validati
 		if err != nil {
 			return nil, err
 		}
-		modules = append(modules, validationModule{filepath.ToSlash(rel), abs, stack})
+		modules = append(modules, validationModule{Rel: filepath.ToSlash(rel), Abs: abs, Stack: stack})
 	}
 	sort.Slice(modules, func(i, j int) bool { return modules[i].Rel < modules[j].Rel })
 	return modules, nil
@@ -985,31 +833,7 @@ func isAndroidModule(moduleDir string) bool {
 // check must be skipped ("" = run it). Every skip is recorded with its
 // reason in the structured result (spec pose-structured-validation-results).
 func validationSkipReason(module string, when validationWhen) string {
-	if when.FileExists != "" {
-		if !confinedRelativePath(when.FileExists) {
-			return "when.fileExists escapes the module: " + when.FileExists
-		}
-		if _, err := os.Stat(filepath.Join(module, filepath.FromSlash(when.FileExists))); err != nil {
-			return "when.fileExists not met: " + when.FileExists
-		}
-	}
-	if when.FileNotExists != "" {
-		if !confinedRelativePath(when.FileNotExists) {
-			return "when.fileNotExists escapes the module: " + when.FileNotExists
-		}
-		if _, err := os.Stat(filepath.Join(module, filepath.FromSlash(when.FileNotExists))); err == nil {
-			return "when.fileNotExists violated: " + when.FileNotExists + " exists"
-		}
-	}
-	for _, excl := range when.FileNotExistsAny {
-		if !confinedRelativePath(excl) {
-			return "when.fileNotExistsAny escapes the module: " + excl
-		}
-		if _, err := os.Stat(filepath.Join(module, filepath.FromSlash(excl))); err == nil {
-			return "when.fileNotExistsAny violated: higher-priority manager marker present: " + excl
-		}
-	}
-	return ""
+	return valcap.SkipReason(module, when)
 }
 
 func validateStructuredMatrixPaths(matrix validationMatrix) error {
@@ -1904,19 +1728,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 // pass and the executing pass share it so a filter can never mean two things
 // (spec pose-cli-output-rendering-system R6).
 func moduleValidationChecks(module validationModule, matrix validationMatrix, stackFilter, moduleFilter string) (string, []validationCheck, bool) {
-	override := matrix.ModuleOverrides[module.Rel]
-	stack := module.Stack
-	if override.Stack != "" {
-		stack = override.Stack
-	}
-	if stackFilter != "" && stack != stackFilter || moduleFilter != "" && module.Rel != moduleFilter {
-		return stack, nil, false
-	}
-	checks := append([]validationCheck(nil), matrix.Stacks[stack].Checks...)
-	if override.ReplaceDefaultChecks {
-		checks = nil
-	}
-	return stack, append(checks, override.Checks...), true
+	return valcap.Select(module, matrix, stackFilter, moduleFilter)
 }
 
 // tailLines keeps the last n lines of a check's captured output: enough to see

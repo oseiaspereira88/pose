@@ -102,7 +102,17 @@ Execute `pose lint-spec pose-storage-lifecycle-decision --strict --ready-check`.
 
 - 2026-12-17 — Versionamento do levantamento da revisão e049d2984, proposta de ADR, roadmap e planejamento dos incrementos. Os dois drafts de layout continuam em seu roadmap original. O ensaio de estrutura não aprova os contratos.
 
+### Requirement trace
+
+- R1 [satisfied] commit:7478aed5d
+- R2 [satisfied] commit:2191ccaaf
+- R3 [satisfied] commit:2191ccaaf
+- R4 [satisfied] commit:2191ccaaf
+- R5 [satisfied] commit:7478aed5d
+
 ## 7. Final Report
 
 ### Delivered scope
 Censo reproduzível e matriz de custódia disponíveis para revisão. Contrato base aceito. A revisão dos custos e o fechamento continuam pendentes.
+
+2026-12-27 — verify_baseline.py reproduziu 19.181 arquivos e 1.217.000.746 bytes de e049d2984, 79 specs sem ciclo e independência entre empacotamento e expiração. Decisão anterior limitada ao contrato base.

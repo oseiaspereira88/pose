@@ -11,6 +11,8 @@ package pose
 // runs recorded under it keep verifying.
 
 import (
+	"github.com/harne8/pose-mcp/internal/delegation"
+
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -182,13 +184,13 @@ type DelegationProbe struct {
 	Timeout string   `json:"timeout,omitempty"`
 }
 
-// Routing defaults (spec pose-delegation-routing R5, R7).
+const DelegationPreferOpposite = delegation.DelegationPreferOpposite
+const DelegationPreferAny = delegation.DelegationPreferAny
+const DelegationStepOtherModel = delegation.DelegationStepOtherModel
+const DelegationStepWait = delegation.DelegationStepWait
+const DelegationStepSameModel = delegation.DelegationStepSameModel
+
 const (
-	DelegationPreferOpposite    = "opposite-vendor-of-implementation"
-	DelegationPreferAny         = "any"
-	DelegationStepOtherModel    = "same-vendor-other-model"
-	DelegationStepWait          = "wait"
-	DelegationStepSameModel     = "same-model"
 	delegationDefaultMaxWait    = 5 * time.Hour
 	delegationProbeDefaultBound = 10 * time.Second
 	delegationProbeMaxBound     = 60 * time.Second

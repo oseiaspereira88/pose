@@ -19,6 +19,8 @@ Fluxo POSE para escalonar padrões detectados pelo recurrence-check.
 
 ## Steps
 
+Consulte `operating-practices.json` nas regras da instância. Registre uma prática recorrente como `documented`. Promova a `diagnosed` após testar o aviso do motor (veja `spec-need`) e a `enforced` após comprovar o comportamento automático e seus limites. Preserve o ID e cite a função do motor e o teste.
+
 1. Confirmar o sinal — rodar com janela mais ampla para descartar ruído:
    ```bash
    pose recurrence-check --tolerant --window-days 30 --threshold 3

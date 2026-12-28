@@ -148,59 +148,11 @@ type UnsafeError struct{ Path, Reason string }
 
 func (e *UnsafeError) Error() string { return "unsafe runtime endpoint " + e.Path + ": " + e.Reason }
 
-// EnsureDir creates dir (one level, mode 0700) when it is absent and checks it is a real
-// directory, owned by the user and closed to group and others.
-func EnsureDir(dir string) error {
-	if !Supported() {
-		return ErrUnsupported
-	}
-	info, err := os.Lstat(dir)
-	if errors.Is(err, os.ErrNotExist) {
-		if err := os.Mkdir(dir, 0o700); err != nil && !errors.Is(err, os.ErrExist) {
-			return err
-		}
-		info, err = os.Lstat(dir)
-	}
-	if err != nil {
-		return err
-	}
-	return checkDir(dir, info)
-}
-
-func checkDir(dir string, info os.FileInfo) error {
-	switch {
-	case info.Mode()&os.ModeSymlink != 0:
-		return &UnsafeError{dir, "it is a symbolic link"}
-	case !info.IsDir():
-		return &UnsafeError{dir, "it is not a directory"}
-	case info.Mode().Perm()&0o077 != 0:
-		return &UnsafeError{dir, fmt.Sprintf("its mode %o lets group or others in", info.Mode().Perm())}
-	}
-	if uid, ok := fileOwnerUID(info); ok && int(uid) != os.Getuid() {
-		return &UnsafeError{dir, fmt.Sprintf("it is owned by uid %d, not %d", uid, os.Getuid())}
-	}
-	return nil
-}
-
-// checkSocket is the check of an endpoint before it is dialled or replaced: a socket owned
-// by the user, not a link or a file someone put there.
-func checkSocket(path string) (os.FileInfo, error) {
-	info, err := os.Lstat(path)
-	if err != nil {
-		return nil, err
-	}
-	if info.Mode()&os.ModeSocket == 0 {
-		return nil, &UnsafeError{path, "it is not a socket"}
-	}
-	if uid, ok := fileOwnerUID(info); ok && int(uid) != os.Getuid() {
-		return nil, &UnsafeError{path, fmt.Sprintf("it is owned by uid %d, not %d", uid, os.Getuid())}
-	}
-	return info, nil
-}
-
 // Request is one message to a runtime. Args, Env and DeadlineMS belong to a hosted operation:
 // the command line, the digest of the environment the caller ran in and how long it may take.
 type Request struct {
+	StdoutTTY  bool      `json:"stdout_tty,omitempty"`
+	StderrTTY  bool      `json:"stderr_tty,omitempty"`
 	Op         string    `json:"op"`
 	Identity   *Identity `json:"identity,omitempty"`
 	DrainMS    int       `json:"drain_ms,omitempty"`
@@ -220,17 +172,18 @@ const (
 
 // Reply is the answer of a runtime.
 type Reply struct {
-	OK        bool      `json:"ok"`
-	Mismatch  []string  `json:"mismatch,omitempty"`
-	Error     string    `json:"error,omitempty"`
-	Identity  *Identity `json:"identity,omitempty"`
-	Epoch     string    `json:"epoch,omitempty"`
-	PID       int       `json:"pid,omitempty"`
-	StartedAt string    `json:"started_at,omitempty"`
-	UptimeMS  int64     `json:"uptime_ms,omitempty"`
-	IdleMS    int64     `json:"idle_timeout_ms,omitempty"`
-	InFlight  int64     `json:"in_flight"`
-	Served    int64     `json:"served"`
+	Resources map[string]ResourceStatus `json:"resources,omitempty"`
+	OK        bool                      `json:"ok"`
+	Mismatch  []string                  `json:"mismatch,omitempty"`
+	Error     string                    `json:"error,omitempty"`
+	Identity  *Identity                 `json:"identity,omitempty"`
+	Epoch     string                    `json:"epoch,omitempty"`
+	PID       int                       `json:"pid,omitempty"`
+	StartedAt string                    `json:"started_at,omitempty"`
+	UptimeMS  int64                     `json:"uptime_ms,omitempty"`
+	IdleMS    int64                     `json:"idle_timeout_ms,omitempty"`
+	InFlight  int64                     `json:"in_flight"`
+	Served    int64                     `json:"served"`
 	// Drained and Abandoned answer a stop: the requests in flight that finished within the
 	// drain deadline and the ones that did not.
 	Drained   int64 `json:"drained,omitempty"`
@@ -249,8 +202,9 @@ type Reply struct {
 
 // Options start a runtime.
 type Options struct {
-	Identity Identity
-	Dir      string
+	Resources func() map[string]ResourceStatus
+	Identity  Identity
+	Dir       string
 	// Idle stops the runtime after this long without a request; zero never does.
 	Idle time.Duration
 	// Metrics, when set, adds named counters to the status and handshake replies (admission,
@@ -270,61 +224,14 @@ func Serve(ctx context.Context, opts Options) error {
 	if !Supported() {
 		return ErrUnsupported
 	}
-	if err := EnsureDir(opts.Dir); err != nil {
-		return err
-	}
-	path := SocketPath(opts.Dir, opts.Identity)
-	// One lock per endpoint, held for the life of the runtime: of two concurrent starts only
-	// one holds it, so only the holder checks for, replaces or removes the socket.
-	unlock, err := lockEndpoint(path + ".lock")
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	if err := clearStale(path); err != nil {
-		return err
-	}
-	listener, err := net.Listen("unix", path)
-	if err != nil {
-		return err
-	}
-	// The listener would unlink the path on close whatever is there by then; the guard below
-	// removes it only if it is still ours.
-	if ul, ok := listener.(*net.UnixListener); ok {
-		ul.SetUnlinkOnClose(false)
-	}
-	if err := os.Chmod(path, 0o600); err != nil {
-		listener.Close()
-		return err
-	}
-	ours, _ := os.Lstat(path)
-	// The endpoint is removed only if it is still the one this process created.
-	defer func() {
-		if now, err := os.Lstat(path); err == nil && ours != nil && os.SameFile(ours, now) {
-			os.Remove(path)
-		}
-	}()
+	return serveEndpoint(ctx, opts)
+}
+
+func serveListener(ctx context.Context, opts Options, listener net.Listener) error {
 	var token [8]byte
 	_, _ = rand.Read(token[:])
 	s := &server{opts: opts, listener: listener, epoch: hex.EncodeToString(token[:]), started: time.Now(), last: time.Now().UnixNano(), done: make(chan struct{})}
 	return s.run(ctx)
-}
-
-// clearStale removes an endpoint nobody answers on, and refuses one somebody does or one
-// that is not a socket of the user.
-func clearStale(path string) error {
-	if _, err := checkSocket(path); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
-		}
-		return err
-	}
-	conn, err := net.DialTimeout("unix", path, time.Second)
-	if err == nil {
-		conn.Close()
-		return ErrAlreadyServed
-	}
-	return os.Remove(path)
 }
 
 type server struct {
@@ -401,9 +308,7 @@ func (s *server) handle(ctx context.Context, conn net.Conn) {
 	defer conn.Close()
 	atomic.StoreInt64(&s.last, time.Now().UnixNano())
 	// The operating system says who is on the other end before a byte of it is read.
-	if uc, ok := conn.(*net.UnixConn); !ok {
-		return
-	} else if uid, err := peerUID(uc); err != nil || int(uid) != os.Getuid() {
+	if !trustedPeer(conn) {
 		return
 	}
 	_ = conn.SetDeadline(time.Now().Add(requestDeadline))
@@ -499,7 +404,11 @@ func (s *server) state(ok bool) Reply {
 	if s.opts.Metrics != nil {
 		metrics = s.opts.Metrics()
 	}
-	return Reply{Metrics: metrics, OK: ok, Identity: &id, Epoch: s.epoch, PID: os.Getpid(), StartedAt: s.started.UTC().Format(time.RFC3339),
+	var resources map[string]ResourceStatus
+	if s.opts.Resources != nil {
+		resources = s.opts.Resources()
+	}
+	return Reply{Resources: resources, Metrics: metrics, OK: ok, Identity: &id, Epoch: s.epoch, PID: os.Getpid(), StartedAt: s.started.UTC().Format(time.RFC3339),
 		UptimeMS: time.Since(s.started).Milliseconds(), IdleMS: s.opts.Idle.Milliseconds(), InFlight: s.inflight.Load() + s.busy() - 1, Served: s.served.Load()}
 }
 
@@ -523,34 +432,11 @@ func (c Client) roundTrip(ctx context.Context, req Request) (Reply, error) {
 	if !Supported() {
 		return Reply{}, ErrUnsupported
 	}
-	if info, err := os.Lstat(c.Dir); err == nil {
-		if err := checkDir(c.Dir, info); err != nil {
-			return Reply{}, err
-		}
-	} else if errors.Is(err, os.ErrNotExist) {
-		return Reply{}, ErrNoRuntime
-	} else {
-		return Reply{}, err
-	}
-	path := SocketPath(c.Dir, c.Identity)
-	if _, err := checkSocket(path); err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return Reply{}, ErrNoRuntime
-		}
-		return Reply{}, err
-	}
-	dialer := net.Dialer{Timeout: 2 * time.Second}
-	conn, err := dialer.DialContext(ctx, "unix", path)
+	conn, err := c.dialEndpoint(ctx)
 	if err != nil {
-		// Nobody answers: a stale endpoint is no runtime.
-		return Reply{}, ErrNoRuntime
+		return Reply{}, err
 	}
 	defer conn.Close()
-	if uc, ok := conn.(*net.UnixConn); ok {
-		if uid, err := peerUID(uc); err != nil || int(uid) != os.Getuid() {
-			return Reply{}, &UnsafeError{path, "the process that answers is not the user's"}
-		}
-	}
 	wait := time.Duration(req.DrainMS) * time.Millisecond
 	if req.Op != "handshake" && req.Op != "status" && req.Op != "stop" {
 		wait = hostedDuration(req.DeadlineMS)
@@ -614,8 +500,13 @@ func hostedDuration(deadlineMS int) time.Duration {
 // Run sends a hosted operation: the command line, the digest of the caller's environment and
 // the longest it may take (zero for the runtime's default).
 func (c Client) Run(ctx context.Context, args []string, env string, deadline time.Duration) (Reply, error) {
+	return c.RunWithTerminal(ctx, args, env, deadline, false, false)
+}
+
+// RunWithTerminal preserves each destination independently across the transport.
+func (c Client) RunWithTerminal(ctx context.Context, args []string, env string, deadline time.Duration, stdoutTTY, stderrTTY bool) (Reply, error) {
 	id := c.Identity
-	reply, err := c.roundTrip(ctx, Request{Op: "run", Identity: &id, Args: args, Env: env, DeadlineMS: int(deadline.Milliseconds())})
+	reply, err := c.roundTrip(ctx, Request{Op: "run", StdoutTTY: stdoutTTY, StderrTTY: stderrTTY, Identity: &id, Args: args, Env: env, DeadlineMS: int(deadline.Milliseconds())})
 	if err == nil && len(reply.Mismatch) > 0 {
 		// Refused before it started: the caller falls back, as for any incompatible runtime.
 		return reply, &IncompatibleError{Mismatch: reply.Mismatch}
@@ -651,4 +542,13 @@ func (c Client) WaitReleased(ctx context.Context, timeout time.Duration) bool {
 // Stop asks the runtime to drain within the deadline and exit.
 func (c Client) Stop(ctx context.Context, drain time.Duration) (Reply, error) {
 	return c.roundTrip(ctx, Request{Op: "stop", DrainMS: int(drain.Milliseconds())})
+}
+
+// ResourceStatus describes one lane. Effective means that all its configured
+// controls were verified and its last command started in that cgroup.
+type ResourceStatus struct {
+	Supported  bool              `json:"supported"`
+	Configured map[string]string `json:"configured"`
+	Effective  bool              `json:"effective"`
+	Detail     string            `json:"detail,omitempty"`
 }

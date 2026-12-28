@@ -22,6 +22,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"io"
 	"io/fs"
 	"os"
@@ -34,46 +35,7 @@ import (
 	"time"
 )
 
-// Files is what one operation reads and changes. Paths are OS paths; a
-// relative path is taken from the working directory, as os does.
-//
-// The changes are distinct operations because the filesystem treats them
-// differently: WriteFile overwrites in place and follows a final link, so it
-// needs the file to be writable; Publish replaces the directory entry whole,
-// so it replaces a link instead of writing through it and needs the directory
-// to be writable; CreateExclusive refuses any existing entry, a dangling link
-// included.
-type Files interface {
-	ReadFile(name string) ([]byte, error)
-	Open(name string) (fs.File, error)
-	Stat(name string) (fs.FileInfo, error)
-	Lstat(name string) (fs.FileInfo, error)
-	ReadDir(name string) ([]fs.DirEntry, error)
-	Readlink(name string) (string, error)
-	EvalSymlinks(name string) (string, error)
-
-	// WriteFile is os.WriteFile.
-	WriteFile(name string, data []byte, perm fs.FileMode) error
-	// CreateExclusive creates name holding data, failing when any entry
-	// exists there; sync makes the bytes durable before it returns.
-	CreateExclusive(name string, data []byte, perm fs.FileMode, sync bool) error
-	// Publish is PublishFile.
-	Publish(name string, data []byte, perm fs.FileMode, class string, expect PublishExpectation) error
-	MkdirAll(name string, perm fs.FileMode) error
-	Mkdir(name string, perm fs.FileMode) error
-	Remove(name string) error
-	RemoveAll(name string) error
-	Symlink(oldname, newname string) error
-
-	// Preview is the preview this operation records into, nil when it
-	// applies. Code that takes a lock or spawns a process asks it, because
-	// neither is a file a view can stage.
-	Preview() *PreviewFiles
-	// Now is the instant the operation captured, so every date it writes —
-	// a policy stamp, a request id — is the same whether it applies or
-	// previews.
-	Now() time.Time
-}
+type Files = core.Files[*PreviewFiles, PublishExpectation]
 
 // NativeFiles applies every operation to the filesystem, reading the clock
 // each time it is asked.
@@ -95,7 +57,7 @@ type nativeFiles struct{ at time.Time }
 
 func (n nativeFiles) Now() time.Time {
 	if n.at.IsZero() {
-		return time.Now()
+		return engineEffects().Now()
 	}
 	return n.at
 }
@@ -320,17 +282,7 @@ type PreviewFiles struct {
 	access func(path string, dir bool) error
 }
 
-// PreviewOperation is one change a preview staged or refused, in order.
-type PreviewOperation struct {
-	Op        string `json:"op"`
-	Path      string `json:"path"`
-	Location  string `json:"location"`
-	Target    string `json:"target,omitempty"`
-	Class     string `json:"class,omitempty"`
-	Refused   string `json:"refused,omitempty"`
-	Cause     error  `json:"-"`
-	Unchanged bool   `json:"unchanged,omitempty"`
-}
+type PreviewOperation = core.PreviewOperation
 
 type previewKind int
 

@@ -28,6 +28,8 @@ Before a diff exists, use AGENTS.md. With changes, use the preflight below. New 
 
 ## Steps
 
+See `operating-practices.json` in the instance rules. Scope the change with `spec-need`. Before measuring, use `measure-path` and `keep-indexes`. When writing tests, use `fixture-identity` and `mutation-witness`.
+
 1. Resolve the task before creating or starting work: run `pose context --task <typed-or-qualified-artifact-ref> --json`. Reuse the canonical spec when it resolves; stop on ambiguity, unsupported metadata or `transfer-in-progress`. Do not infer an external task from a bare slug or matching checkout path. Before creating a spec, run `pose suggest --changes` and follow its level: `reuse:<slug>` takes that spec's trailer and an execution-log entry, `closed:<slug>` takes no new spec and none of its trailer, `spec` or any judgment question answered yes opens one. Use `pose new-spec <slug>` for a local draft. For a new cross-project authority, pass the exact `xref:<project>/spec:<slug>` and the fresh `context_revision` to `pose new-spec-qualified <slug> --task <xref> --expect-context <digest>`; the target must have an explicit `POSE_PROJECT_ROOTS` binding. The distinct verb makes pre-contract engines reject the operation. Keep requirements in the authority spec and link coordinator composition through qualified references.
 2. Run `pose assess discover --if-stale [--component <dir>]` / `pose_component_discover` before modifying code; it reuses an assessment bound to the same committed content, engine and matrix, and refreshes a stale one.
 3. Search `.pose/knowledge/` for related handoffs and decision logs; cite each one used as `knowledge:<slug>` in the spec, the form `pose knowledge-usage` counts.

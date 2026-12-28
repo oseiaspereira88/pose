@@ -150,6 +150,18 @@ Execute `pose lint-spec pose-spec-discovery-selects-active-work --strict --ready
 ### Known gaps
 A revisão independente permanece adiada. A leitura de specs movidas, aliases em transição e invalidação via journal dependem da ativação futura do provider de arquivo.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestSpecsDiscoveryV2
+- R2 [satisfied] test:TestSpecDiscoveryProjectsCompleteSnapshot
+- R3 [satisfied] test:TestSpecsDiscoveryV2
+- R4 [deferred-integration: resolução de referências após arquivamento físico pendente]
+- R5 [satisfied] test:TestSpecDiscoveryNegotiation
+- R6 [satisfied] test:TestSpecDiscoveryProjectsCompleteSnapshot
+- R7 [satisfied] test:TestSpecDiscoveryProjectsCompleteSnapshot
+- R8 [satisfied] test:TestSpecDiscoveryConductorLegacy
+- R9 [deferred-integration: conferir pendências de terminais após arquivamento físico]
+
 ## 7. Final Report
 
 ### Delivered scope
@@ -163,3 +175,6 @@ O custo da captura fria ainda acompanha o tamanho do catálogo. O teste de leitu
 ### Follow-ups
 Nenhum follow-up adicional nesta fase; o trabalho pendente está nos requisitos e tarefas desta spec.
 
+### Execution log
+
+2026-12-27 — 0b0464009, 224afbccc e b3f305e7c. 17 testes da engine, CLI e MCP aprovados. O arquivo físico depende de pose-spec-archive-preserves-reference-history.

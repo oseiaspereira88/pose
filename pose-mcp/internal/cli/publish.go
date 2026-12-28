@@ -3,6 +3,7 @@ package cli
 import (
 	"bytes"
 	"context"
+	"crypto/rand"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -294,6 +295,15 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if err != nil {
 		return fail("snapshot", 1, err.Error())
 	}
+	// Read the preference from the same pinned checkout as the gates.
+	settings, err := posemodel.LoadProjectSettings(gates)
+	if err != nil {
+		return fail("settings", 1, err.Error())
+	}
+	observation, err := settings.Resolve(posemodel.SettingCIObservation)
+	if err != nil {
+		return fail("settings", 1, err.Error())
+	}
 	// The build: in a repository that holds the engine, the binary is built
 	// from the pinned commit's source and every later step runs that
 	// binary; elsewhere the running engine is the one.
@@ -341,31 +351,21 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	// the excerpt of each failed check included, is kept in the live
 	// checkout's git directory instead, so a failure is read there and not
 	// run again (spec pose-operator-flow-gaps-of-2026-12-15 R6).
-	kept := publishValidationRecord(root)
-	var keep *os.File
-	if kept != "" {
-		if f, err := os.OpenFile(kept, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err == nil {
-			keep = f
-			publishStepKeep = f
-		} else {
-			kept = ""
-		}
+	record := publishValidationRecord(root)
+	if record != nil {
+		publishStepKeep = record.file
 	}
 	code, out := publishRunner(gates, nil, bin, "validate", "--strict")
-	if keep != nil {
+	kept := ""
+	if record != nil {
 		publishStepKeep = nil
-		if err := keep.Close(); err != nil {
-			kept = ""
-		}
+		kept = record.finish(code != 0)
 	}
 	if code != 0 {
 		if kept != "" {
 			out = strings.TrimRight(out, "\n") + "\nthe whole validation output is kept in " + kept
 		}
 		return fail("validate", code, out)
-	}
-	if kept != "" {
-		os.Remove(kept)
 	}
 	ok("validate")
 	if slug != "" && !pose("lint-spec", "lint-spec", slug) {
@@ -620,6 +620,11 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("push", code, out)
 	}
 	ok("push")
+	summary, err := observePublication(root, remote, head, observation.Value)
+	reportPublicationCI(r, head, summary)
+	if err != nil {
+		return fail("ci", 1, err.Error())
+	}
 	return 0
 }
 
@@ -673,22 +678,78 @@ func scrubGitDiagnostic(s string) string {
 // paths are inventoried and before they are staged.
 var betweenIndexInventoryAndAdd func(root string)
 
-// publishValidationRecord is where a publication keeps its validation's
-// output: in the git directory of the live checkout, never tracked, one
-// file a later publication replaces; "" when it cannot be prepared, and the
-// validation then runs as before, without keeping them.
-func publishValidationRecord(root string) string {
+// validationScratch is local to one publish attempt. Its name never enters
+// the index. A successful owner removes only its own staging file and the
+// prior diagnostic it observed. A failed attempt keeps a diagnostic.
+type validationScratch struct {
+	dir      *os.Root
+	file     *os.File
+	previous os.FileInfo
+	name     string
+	folder   string
+}
+
+func publishValidationRecord(root string) *validationScratch {
 	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--absolute-git-dir").Output()
 	if err != nil {
+		return nil
+	}
+	gitDir := strings.TrimSpace(string(out))
+	if !filepath.IsAbs(gitDir) {
+		return nil
+	}
+	folder := filepath.Join(gitDir, "pose-publish")
+	if err := os.Mkdir(folder, 0700); err != nil && !os.IsExist(err) {
+		return nil
+	}
+	d, err := posemodel.OpenInstanceDir(gitDir, "pose-publish", false)
+	if err != nil {
+		return nil
+	}
+	if st, err := d.Stat("."); err != nil || st.Mode().Perm()&0022 != 0 {
+		d.Close()
+		return nil
+	}
+	prev, err := d.Lstat("validation.log")
+	if (err != nil && !os.IsNotExist(err)) || (prev != nil && !prev.Mode().IsRegular()) {
+		d.Close()
+		return nil
+	}
+	name := "validation-" + rand.Text() + ".tmp"
+	f, err := d.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		d.Close()
+		return nil
+	}
+	return &validationScratch{d, f, prev, name, folder}
+}
+
+func (v *validationScratch) finish(failed bool) string {
+	defer v.dir.Close()
+	info, statErr := v.file.Stat()
+	syncErr := v.file.Sync()
+	closeErr := v.file.Close()
+	staged, err := v.dir.Lstat(v.name)
+	if err != nil || statErr != nil || !os.SameFile(staged, info) || !staged.Mode().IsRegular() {
 		return ""
 	}
-	dir := filepath.Join(strings.TrimSpace(string(out)), "pose-publish")
-	if err := os.MkdirAll(dir, 0o700); err != nil {
+	if syncErr != nil || closeErr != nil {
 		return ""
 	}
-	path := filepath.Join(dir, "validation.log")
-	if err := os.Remove(path); err != nil && !os.IsNotExist(err) {
+	prior, err := v.dir.Lstat("validation.log")
+	unchanged := v.previous == nil && os.IsNotExist(err) || err == nil && v.previous != nil && os.SameFile(prior, v.previous)
+	if !failed {
+		_ = v.dir.Remove(v.name)
+		if unchanged && v.previous != nil {
+			_ = v.dir.Remove("validation.log")
+		}
 		return ""
 	}
-	return path
+	// Never replace a diagnostic published by another attempt. A conflict
+	// leaves this invocation's complete diagnostic under its unique name.
+	if unchanged && v.previous == nil && v.dir.Link(v.name, "validation.log") == nil {
+		_ = v.dir.Remove(v.name)
+		v.name = "validation.log"
+	}
+	return filepath.Join(v.folder, v.name)
 }

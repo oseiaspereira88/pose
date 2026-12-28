@@ -1,6 +1,6 @@
 ---
 slug: pose-trace-records-mutation-witnesses
-status: draft
+status: in-progress
 created_at: 2026-12-15
 completed_at:
 supersedes:
@@ -41,24 +41,51 @@ Gerar mutantes automaticamente ou medir cobertura de mutação. Tornar o mutante
 
 ## 3. Technical Plan
 
-A definir quando a spec sair do rascunho. Ponto de partida: o checkout isolado do `pose publish` e o comando de teste por stack da matriz de validação.
+A CLI trace-replay resolve um commit local, aplica uma substituição por checkout e guarda observações locais por identidade da spec e do mutante. A leitura do trace nunca executa testes.
 
 ### Artifacts
 
+- created: .pose/execution/starts/pose-trace-records-mutation-witnesses.json
+- modified: pose-mcp/internal/pose/trace.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- created: pose-mcp/internal/pose/trace_mutations.go
+- created: pose-mcp/internal/pose/trace_mutations_test.go
+- created: pose-mcp/internal/cli/trace_replay.go
+- created: pose-mcp/internal/cli/trace_replay_test.go
+- modified: .pose/governance/validation-matrix.json
+
 ### Delivery targets
 - capability:trace-records-mutation-witnesses module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/cli/check.go
+
+## 4. Tasks
+
+- [x] Interpretar mutantes como sufixo JSON no trace.
+- [x] Repetir em checkouts isolados com seletor da matriz do commit.
+- [x] Exibir os resultados locais no check e no lote.
 
 ## 6. Validation
 
 ### Strategy
 
-A definir quando a spec sair do rascunho.
+Testar gramática, limites e ausência de referências falsas, depois executar contra repositório temporário com casos de falha, sobrevivência e ambiguidade. Conferir check e lote sem revisão.
 
 ### Requirement trace
+
+- R1 [satisfied] test:TestTraceMutationsBindOnlyExplicitTests mutants:[{"file":"pose-mcp/internal/pose/trace_mutations.go","test":"TestTraceMutationsBindOnlyExplicitTests","original":"item[\"replacement\"] == nil","replacement":"item[\"replacement\"] == nil && false"}]
+- R2 [satisfied] test:TestTraceReplayIsolatedAndPinned, test:TestTraceReplayRejectsAmbiguousAndMissingOutcomes
+- R3 [satisfied] test:TestTraceReplayCheckAndBatchReadLastObservation
 
 ## 7. Final Report
 
 ### Execution log
 - 2026-12-15: aberta como rascunho, de prioridade baixa, por decisão do mantenedor: aproveitar a verificação por mutantes que o agente faz à mão, mas sem trazer a ferramenta do agente para o POSE.
+
+- 2026-12-27. Quatro testes do parser e três da CLI passaram. A fixture usa sh via matriz, observa um mutante detectado e um sobrevivente e demonstra que um erro sem falha do teste não mata o mutante. A leitura no check e no lote apresenta o SHA local e o aviso, sem executar o teste.
+
+- 2026-12-27. Em b5cc1fde0 o comando pose trace-replay desta spec registrou killed para R1. A troca retirou a exigência de replacement. O teste passou na base e falhou no checkout alterado. 13 testes localizados passaram com e sem -race, além de build e vet de cli e pose.
 
 ### Follow-ups

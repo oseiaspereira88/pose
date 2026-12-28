@@ -24,6 +24,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io/fs"
 	"math"
 	"os"
@@ -40,23 +41,23 @@ import (
 // SettingHousekeepingUnownedRetentionHours is how long a leftover without an
 // owner file stays before it is collected (spec
 // pose-reclaims-its-own-leftovers R5).
-const SettingHousekeepingUnownedRetentionHours = "housekeeping.unowned_retention_hours"
+const SettingHousekeepingUnownedRetentionHours = cfg.SettingHousekeepingUnownedRetentionHours
 
 // SettingHousekeepingAutoCleanup says what the batch flow collects on its
 // own when a batch ends (spec pose-reclaims-its-own-leftovers R3, ADR
 // 2026-12-12-engine-reclaims-leftovers-within-the-flow).
-const SettingHousekeepingAutoCleanup = "housekeeping.auto_cleanup"
+const SettingHousekeepingAutoCleanup = cfg.SettingHousekeepingAutoCleanup
 
 // Values of housekeeping.auto_cleanup.
 const (
 	// AutoCleanupProven collects only the directories whose recorded owner
 	// is proven gone.
-	AutoCleanupProven = "proven"
+	AutoCleanupProven = cfg.AutoCleanupProven
 	// AutoCleanupRetention also collects the directories without an owner
 	// past housekeeping.unowned_retention_hours, as pose cleanup does.
-	AutoCleanupRetention = "retention"
+	AutoCleanupRetention = cfg.AutoCleanupRetention
 	// AutoCleanupOff collects nothing; pose cleanup still does.
-	AutoCleanupOff = "off"
+	AutoCleanupOff = cfg.AutoCleanupOff
 )
 
 // Bases of a collect decision.
@@ -362,6 +363,10 @@ func ScanLeftovers(dir string, retentionHours int, now time.Time) (LeftoverScan,
 // is in use, whatever its owner file or age says (batch round 35, reclaims
 // J4).
 func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (LeftoverScan, error) {
+	return scanMaintenance(root, dir, retentionHours, now, nil)
+}
+
+func scanMaintenance(root, dir string, retentionHours int, now time.Time, round *MaintenanceRound) (LeftoverScan, error) {
 	active := activeRuntimeNames(root)
 	if dir == "" {
 		dir = os.TempDir()
@@ -371,10 +376,25 @@ func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (Left
 	if err != nil {
 		return scan, err
 	}
+	if round != nil && round.report.Cursor != "" {
+		for i, e := range entries {
+			if maintenanceKey(e.Name()) == round.report.Cursor {
+				entries = append(entries[i+1:], entries[:i+1]...)
+				break
+			}
+		}
+		round.report.Cursor = ""
+	}
 	for _, e := range entries {
 		family := leftoverFamilyOf(e.Name())
 		if family == "" {
 			continue
+		}
+		if !round.Admit() {
+			break
+		}
+		if round != nil {
+			round.report.Cursor = maintenanceKey(e.Name())
 		}
 		path := filepath.Join(dir, e.Name())
 		info, err := os.Lstat(path)
@@ -1320,22 +1340,25 @@ func AutoCollectLeftovers(root, dir string, now time.Time, onRemoved ...func(Lef
 // function before returns is told whether the removal happened (batch
 // round 35, reclaims J9: a removal's intent is persisted before it runs).
 func AutoCollectLeftoversWith(root, dir string, now time.Time, before func(Leftover) (LeftoverRemoval, func(removed bool), error), onRemoved ...func(Leftover)) AutoCleanup {
+	return CollectMaintenance(nil, root, dir, now, before, onRemoved...)
+}
+
+func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time, before func(Leftover) (LeftoverRemoval, func(removed bool), error), onRemoved ...func(Leftover)) AutoCleanup {
 	mode, err := HousekeepingAutoCleanupMode(root)
 	result := AutoCleanup{Mode: mode, Removed: []Leftover{}}
-	notes := []string{}
 	if err != nil {
-		notes = append(notes, fmt.Sprintf("the mode is the default %s: %v", mode, err))
+		result.Note = err.Error()
+		return result
 	}
 	if mode == AutoCleanupOff {
-		result.Note = strings.Join(notes, "; ")
 		return result
 	}
 	retention, err := HousekeepingRetentionHours(root)
 	if err != nil {
-		notes = append(notes, fmt.Sprintf("the retention is the default %dh: %v", retention, err))
+		result.Note = err.Error()
+		return result
 	}
-	result.Note = strings.Join(notes, "; ")
-	scan, err := ScanLeftoversFor(root, dir, retention, now)
+	scan, err := scanMaintenance(root, dir, retention, now, round)
 	result.Dir = scan.Dir
 	result.Problems = scan.Problems
 	if err != nil {
@@ -1348,6 +1371,9 @@ func AutoCollectLeftoversWith(root, dir string, now time.Time, before func(Lefto
 		}
 		if mode == AutoCleanupProven && e.Basis != LeftoverBasisOwner {
 			result.Unproven++
+			continue
+		}
+		if !round.Reserve(e.Bytes) {
 			continue
 		}
 		how, after, err := before(e)

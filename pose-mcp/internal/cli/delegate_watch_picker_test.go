@@ -1,11 +1,12 @@
 package cli
 
 import (
+	"os"
 	"os/exec"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
-	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -30,25 +31,44 @@ func TestThePickerPreviewIsOnePOSIXWordTheLoginShellCanParse(t *testing.T) {
 	if err != nil || !strings.Contains(string(out), "delegate watch tat-1 --no-follow --lines 3") {
 		t.Fatalf("the preview did not run with the id as an argument: %q %v", out, err)
 	}
-	// fish, when present, parses it too.
-	if fish, err := exec.LookPath("fish"); err == nil {
-		if out, err := exec.Command(fish, "-n", "-c", pickerPreviewCommand("/bin/echo", delegateFlags{lines: 3, refresh: time.Second})).CombinedOutput(); err != nil {
-			t.Fatalf("fish refuses the preview command: %s", out)
+	t.Run("fish", func(t *testing.T) {
+		fish, err := exec.LookPath("fish")
+		if err != nil {
+			if os.Getenv("CI") != "" && os.Getenv("CI") != "false" {
+				t.Fatal("fish is required for the preview regression in CI")
+			}
+			t.Skip("fish is not installed")
 		}
-	}
+		t.Setenv("HOME", t.TempDir())
+		path := filepath.Join(t.TempDir(), `a\\b' c$test\`)
+		if err := os.Symlink("/bin/echo", path); err != nil {
+			t.Fatal(err)
+		}
+		preview := pickerPreviewCommand(path, delegateFlags{lines: 3})
+		run := strings.Replace(preview, "{1}", "'tat-1'", 1)
+		if out, err := exec.Command(fish, "--no-config", "-n", "-c", pickerPreviewCommand(path, delegateFlags{lines: 3, refresh: time.Second})).CombinedOutput(); err != nil {
+			t.Fatalf("fish preview syntax: %v %s", err, out)
+		}
+		for _, cmd := range []*exec.Cmd{exec.Command(fish, "--no-config", "-c", run), exec.Command("sh", "-c", run)} {
+			if out, err := cmd.Output(); err != nil || string(out) != "delegate watch tat-1 --no-follow --lines 3\n" {
+				t.Fatalf("%s changed the path: %v %q", cmd.Path, err, out)
+			}
+		}
+	})
 }
 
 // R2: a list line carries the state, the agent and the age in columns, the label last.
 func TestTheStateGlyphIsOneCellAndEveryStateHasOne(t *testing.T) {
+	t.Setenv("LC_ALL", "C.UTF-8")
 	for _, state := range []string{"running", "completed", "failed", "stalled", "interrupted", "other"} {
-		if len([]rune(delegateStateGlyph(state))) != 1 {
+		if pickerCells(delegateStateGlyph(state)) != 1 {
 			t.Errorf("state %s has no one-cell glyph", state)
 		}
 	}
 }
 
 // R2/R3: the rows and the arguments of the picker. The state column is as wide as the widest
-// "glyph state" in code points, so no state shifts the columns after it; the id leads and is
+// "glyph state" in cells, so no state shifts the columns after it; the id leads and is
 // hidden; the layout is reversed with a border and a header over the same columns.
 func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
 	candidates := []posemodel.DelegationAttempt{
@@ -62,7 +82,7 @@ func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
 			t.Errorf("the id does not lead row %d: %q", i, line)
 		}
 		_, rest, _ := strings.Cut(line, "\t")
-		at := utf8.RuneCountInString(rest[:strings.Index(rest, string(candidates[i].Agent[0])+" ")])
+		at := pickerCells(rest[:strings.Index(rest, string(candidates[i].Agent[0])+" ")])
 		agentAt = append(agentAt, at)
 	}
 	for _, at := range agentAt {
@@ -70,7 +90,7 @@ func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
 			t.Fatalf("the agent column shifts between states: %v", agentAt)
 		}
 	}
-	if want := utf8.RuneCountInString("◐ interrupted"); agentAt[0] < want {
+	if want := pickerCells("◐ interrupted"); agentAt[0] < want {
 		t.Errorf("the state column (%d) is narrower than the widest state (%d)", agentAt[0], want)
 	}
 	args := strings.Join(pickerArgs("PREVIEW", candidates), "\x00")
@@ -81,7 +101,26 @@ func TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID(t *testing.T) {
 	}
 	header := pickerArgs("P", candidates)
 	hdr := header[len(header)-1]
-	if got := utf8.RuneCountInString(hdr[:strings.Index(hdr, "AGENT")]); got != agentAt[0] {
+	if got := pickerCells(hdr[:strings.Index(hdr, "AGENT")]); got != agentAt[0] {
 		t.Errorf("the header does not line up with the rows: %q", hdr)
+	}
+}
+
+func TestThePickerCellsRespectWideCombiningAndAmbiguousGlyphs(t *testing.T) {
+	t.Setenv("LANG", "en_US.UTF-8")
+	t.Setenv("LC_CTYPE", "zh_CN.UTF-8")
+	t.Setenv("LC_ALL", "")
+	if pickerCells("界e\u0301·") != 5 || padCells("·", 3) != "· " {
+		t.Fatal("CJK cells")
+	}
+	for _, locale := range []string{"ja_JP.UTF-8", "ko-KR", "zh.UTF-8"} {
+		t.Setenv("LC_ALL", locale)
+		if pickerCells("·") != 2 {
+			t.Fatal(locale)
+		}
+	}
+	t.Setenv("LC_ALL", "C")
+	if pickerCells("界e\u0301·") != 4 || padCells("·", 3) != "·  " {
+		t.Fatal("narrow ambiguous cells")
 	}
 }

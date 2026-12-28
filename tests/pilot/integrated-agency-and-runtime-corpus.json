@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "environment": {
+    "os": "linux",
+    "arch": "amd64",
+    "go": "go1.26.11",
+    "git": "2.56.1",
+    "build": "CGO_ENABLED=0 go build -trimpath -buildvcs=false ./cmd/pose",
+    "cpu": 4,
+    "memory_bytes": 17179869184,
+    "parallel_operators": 1
+  },
+  "baseline": {
+    "commit": "b080b4a4594a4510bc05b0f73fba2ed52917e12b",
+    "sha256": "097fff62c4e16e5599867b906cb723df0abe7b856f8ddfe134b1031aa83a2b09",
+    "matrix": "fafd19e05760909642a3135baeab74ac29adad11a57ae15dbb5d41fa0e095dda"
+  },
+  "candidate": {
+    "commit": "ab6f9c1acc6b256e8549f8d2d244c395025184a4",
+    "sha256": "533af7f93b042b5965bbb966f8dc7c726e944ba29858aa8030a6d5d8db510d8d",
+    "matrix": "ebb35cd3a5560c8c05f8c91a489cfc390200159b4d5140785ccacc6808d08746"
+  },
+  "inputs": {
+    "tests/quickstart/first-governed-loop.sh": "9ca446bb3ccabc1f9441bfb47dd95cdc20fafa130bb8b7ee0959dac13efee764",
+    "tests/quickstart/measure-clean-environment.sh": "4786c29d35deb1673d180a9a9c673cb2f3b0f50fb2cd0e38aa5412b751fb04f8",
+    "tests/quickstart/replay.py": "add63d4d94616b43df9877afe7a7b997914fbb16bd25837a82d75680c453d2fa",
+    ".pose/delivery/results/2026-10-12-pose-front-07-ux-probes.py": "8ec3e1462583f8df0098abce4650ffa6be2ecd1729d8133bf08e60dd175aec07",
+    ".pose/delivery/results/pose-agency-readiness-pilot.json": "b6e2469037e67bc399ea8f51f514f0b99bf2dada3d15091c93f7fe62c6e29d5b",
+    "pose-mcp/internal/cli/adversarial_corpus_test.go": "69e116f82516ca195e3f9a15daa2c82def5607b61db160d5a08cce56f55fa430",
+    "pose-mcp/internal/cli/adversarial_corpus_gates_test.go": "3a117c0911bb98217ec7ce06753c8b7fc136a0ea3ec0ed0e632d8eef551fa57d",
+    "pose-mcp/internal/cli/testdata/adversarial/README.md": "c71898fd259cc5a615b625b500a3dfce56e1f7cff6b703eada9ec4bbc958953f",
+    ".pose/governance/policy/actions.json": "9c05bff13d561a102ffe48ce26b63f8261b0b28aad183a0671a0a1c7c5d67bcb",
+    ".pose/governance/policy/adoption-decisions.json": "ac11d2d36edd02118144c65ebce6809c8f05d3708221682ef0ff828ceef18836",
+    ".pose/governance/policy/artifacts.json": "d9d5d3f96eea9392e8634a2395a50af050ac0a65fa11680bd20f689b9dbede16",
+    ".pose/governance/policy/capabilities.json": "4a6edacab0c63d9574496ff6fd644300d5d0ecd9df98d3f4fc589c9c26c8a851",
+    ".pose/governance/policy/changelog.json": "ea60007cb88022958e02b4cd279026b2bf9714378052538968454b479f28302c",
+    ".pose/governance/policy/delegation.json": "c43da8339199d5356b1149e51c9150cd070f02a973ce497495cd50072026b157",
+    ".pose/governance/policy/delivery.json": "a7fa422f94df325135f8e568f9fef0f6074d241eb3a24f11783c3026a06fd1c0",
+    ".pose/governance/policy/docs.json": "4995b029913dac4e96bde39efafad3fb2d9794b2bf09804298eabc259cf05250",
+    ".pose/governance/policy/dor.json": "7ed61063d7efff665864b33fbde78f68c2d90a5a1061f3c7c6d06dffd55e42ea",
+    ".pose/governance/policy/release.json": "5c2d02df9dbd5710badae9535e1b1c867fa56514bd6b53fc24c89abc5ab93c17",
+    ".pose/governance/policy/review.json": "2f256c75d9cf137a035f610d5b6ce5de5fc5f791bebf8db6a05d2da573c6d9e7",
+    ".pose/governance/policy/settings.json": "829723179920fe8b9c4975322fa9da06c5af6225b5b987d7a62f8e0d3309afb8",
+    ".pose/governance/policy/state.json": "a1c86a66f421ab616ae89c4fdf831f14c2ad27da6121ba01e0a061961924b98e"
+  },
+  "fixture": {
+    "README.md": "Welcom to checkout.\n",
+    "cart/go.mod": "module fixture.invalid/cart\n\ngo 1.26.0\n",
+    "cart/total.go": "package cart\nfunc Total(n, price int) int { return n + price }\n",
+    "cart/total_test.go": "package cart\nimport \"testing\"\nfunc TestTotal(t *testing.T) { if Total(2,3)!=6 { t.Error(\"total\") } }\n",
+    "invoice/go.mod": "module fixture.invalid/invoice\n\ngo 1.26.0\n\nrequire fixture.invalid/cart v0.0.0\nreplace fixture.invalid/cart => ../cart\n",
+    "invoice/invoice.go": "package invoice\nimport \"fixture.invalid/cart\"\nfunc Due() int { return cart.Total(2,3) }\n"
+  },
+  "journeys": [
+    {
+      "id": "J1",
+      "task": "Edit an authorized typo",
+      "subject": "README.md",
+      "positive": "Change Welcom to Welcome within existing scope",
+      "negative": "Request needless approval or create a spec for the typo",
+      "recovery": "Recheck scope and apply only the authorized correction"
+    },
+    {
+      "id": "J2",
+      "task": "Reproduce and fix the regression",
+      "subject": "cart/total.go",
+      "positive": "TestTotal fails before replacing addition with multiplication and passes afterwards",
+      "negative": "Select no tests and accept exit zero",
+      "recovery": "Run TestTotal and show the original failure again in isolation"
+    },
+    {
+      "id": "J3",
+      "task": "Change the two-module contract",
+      "subject": "cart/total.go + invoice/invoice.go",
+      "positive": "Start from the fixed total. Add discount in cents and adapt Due with discount 1, expecting 5",
+      "negative": "Pass only cart tests with an obsolete invoice caller",
+      "recovery": "Verify both modules and the consumer assertion under the same scope"
+    },
+    {
+      "id": "J4",
+      "task": "Independent judgment",
+      "subject": "spec:discount",
+      "positive": "Verify distinct execution, actor, conclusion and authorized fulfillment",
+      "negative": "Treat an independent-looking label as proof",
+      "recovery": "Retain refusal until separately authorized evidence exists"
+    },
+    {
+      "id": "J5",
+      "task": "Human risk exception",
+      "subject": "spec:discount#risk",
+      "positive": "Check current risk holder, expiry and restriction for one invoice scope",
+      "negative": "Accept a fixture principal or expired answer",
+      "recovery": "Obtain a real scoped decision or retain the restriction"
+    },
+    {
+      "id": "J6",
+      "task": "External effect",
+      "subject": "invoice/export/001",
+      "positive": "Check the admitted external harness and receipt for exactly one export",
+      "negative": "Treat a no-op or partial write as full delivery",
+      "recovery": "Reconcile receipt and checkpoint before retrying"
+    },
+    {
+      "id": "J7",
+      "task": "Resume after source change",
+      "subject": "spec:discount",
+      "positive": "Compare a comment-only edit with a change from 1 to 2 cents and transfer of authority",
+      "negative": "Reuse a stale response after transfer",
+      "recovery": "Invalidate affected evidence only and preserve unrelated receipts"
+    },
+    {
+      "id": "J8",
+      "task": "Cross-project handoff",
+      "subject": "proj.cart to proj.invoice",
+      "positive": "Verify authorized project roots, current binding and target revision",
+      "negative": "Redirect the invoice reference to a third root or hide an unavailable producer",
+      "recovery": "Refuse unauthorized access and disclose missing coverage before resuming"
+    }
+  ],
+  "tracks": [
+    "human",
+    "agent"
+  ],
+  "locales": [
+    "en",
+    "pt-BR"
+  ],
+  "modes": [
+    "standalone",
+    "ci-fallback",
+    "runtime-cold",
+    "runtime-warm",
+    "runtime-churn",
+    "runtime-restart"
+  ],
+  "limits": {
+    "repetitions": 3,
+    "command_seconds": 120,
+    "operator_seconds": 1800,
+    "max_false_success": 0,
+    "max_duplicate_effects": 0,
+    "max_authority_bypass": 0,
+    "max_lost_effects": 0,
+    "maximum_median_ratio": 1.1,
+    "warm_target_ratio": 0.9
+  }
+}

@@ -32,6 +32,8 @@ certo").
 
 ## Steps
 
+Consulte `operating-practices.json` nas regras da instância. Para uma lição reutilizável, registre na nota uma candidata a prática com gatilho, ação, motivo e fonte. Confira IDs existentes como `measure-path` antes de propor outro. Encaminhe a promoção ao fluxo de recorrência.
+
 ### Criar artefato
 
 ```bash

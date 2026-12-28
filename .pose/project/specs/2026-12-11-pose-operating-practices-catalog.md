@@ -1,6 +1,6 @@
 ---
 slug: pose-operating-practices-catalog
-status: draft
+status: in-progress
 created_at: 2026-12-11
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: feature
+surface: minimal
+delivers: capability:pose-operating-practices-catalog
 ---
 
 # Spec: Catálogo distribuído de práticas de operação do POSE
@@ -43,14 +45,67 @@ Práticas de um ambiente de agente específico. Substituir o manual.
 Catálogo como arquivo estruturado do pose-dist, gerador junto ao do scaffold, testes no pacote do scaffold.
 
 ### Artifacts
-- created: .pose/specs/2026-12-11-pose-operating-practices-catalog.md
+- created: .pose/execution/starts/pose-operating-practices-catalog.json
+- created: .pose/governance/rules/operating-practices.json
+- created: pose-mcp/internal/scaffold/dist/.pose/rules/operating-practices.json
+- created: pose-mcp/internal/scaffold/practices/catalog.go
+- created: pose-mcp/internal/scaffold/practices_test.go
+- created: docs-site/docs/operating-practices.md
+- created: docs-site/docs/operating-practices.pt-BR.md
+- modified: docs-site/mkdocs.yml
+- modified: pose-mcp/internal/scaffold/gen/main.go
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/cli_surface_test.go
+- modified: .agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md
+- modified: .agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-bugfix/SKILL.md
+- modified: .agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-review/SKILL.md
+- modified: .agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: .agents/skills/pose-knowledge/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-knowledge/SKILL.md
+- modified: .agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: .pose/governance/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/feature.md
+- modified: .pose/governance/workflows/bugfix.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/bugfix.md
+- modified: .pose/governance/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/review.md
+- modified: locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-review/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-review/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-spec-closeout/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-knowledge/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-knowledge/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-recurrence-escalation/SKILL.md
+- modified: locales/pt-BR/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md
+- modified: locales/pt-BR/.pose/workflows/bugfix.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/bugfix.md
+- modified: locales/pt-BR/.pose/workflows/review.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/review.md
+
+### Delivery targets
+
+- capability:pose-operating-practices-catalog module:pose-mcp profile:composed-capability entrypoint:pose-mcp/internal/scaffold/gen/main.go
 
 ## 4. Tasks
 
-- [ ] Catálogo e primeiras práticas (R1)
-- [ ] Página gerada e testes (R2)
-- [ ] Citações nas skills (R3)
-- [ ] Caminho de promoção (R4)
+- [x] Catálogo e primeiras práticas (R1)
+- [x] Página gerada e testes (R2)
+- [x] Citações nas skills (R3)
+- [x] Caminho de promoção (R4)
 
 ## 5. Decisions
 - D1: IDs estáveis em vez de texto copiado, para que uma prática promovida mude num só lugar.
@@ -60,9 +115,19 @@ Catálogo como arquivo estruturado do pose-dist, gerador junto ao do scaffold, t
 ### Strategy
 Teste de drift da página, de paridade EN/pt-BR e de referência das práticas promovidas; mutação que remove a referência do motor reprova.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestOperatingPracticesPagesMatchCatalog
+- R2 [satisfied] test:TestOperatingPracticesPagesMatchCatalog, test:TestOperatingPracticesRejectMissingReferencesAndTranslation
+- R3 [satisfied] test:TestOperatingPracticesSkillReferences, test:TestSkillLocaleParity
+- R4 [satisfied] test:TestOperatingPracticesSkillReferences
+
 ## 7. Final Report
 
 ### Delivered scope
 
 ### Execution log
 - 2026-12-11: spec aberta a pedido do usuário, para reaproveitar em outros agentes e projetos as noções de uso do POSE aprendidas nas rodadas de revisão.
+- 2026-12-27. As dez práticas em dois idiomas geram duas páginas e seguem na distribuição. Testes rejeitaram ausência de tradução e referências inválidas nos estados promovidos. As seis skills e três workflows usam os mesmos IDs nos dois idiomas.
+- A rotina de paridade ainda lia o dispatcher anterior à 08.03. Ajustada em 224930be1. O gerador recuperou 205 linhas da fonte do manual não sincronizadas na base. A tradução voltou a cobrir sete seções ausentes. A instalação em fixture revelou referências a ADRs do projeto não distribuídos. Links agora apontam para os arquivos em b080b4a4.
+- Passaram os 15 testes de scaffold, vet, build e skills-check --strict (24 skills). Instalações em dois repositórios temporários com --skip-mcp em en e pt-BR passaram no gate estrito e receberam catálogo idêntico à fonte por cmp.

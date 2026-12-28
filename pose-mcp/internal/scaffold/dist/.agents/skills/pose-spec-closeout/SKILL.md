@@ -79,6 +79,8 @@ below are the same flow by hand, for diagnosis.
 
 ## Steps
 
+See `operating-practices.json` in the instance rules. Apply `batch-triage` and `batch-order` before closing eligible members. Consult `batch-finish` at integration and `closed-followup` for later work.
+
 Before reviewing or closing a cross-project task, run `pose context --task <xref> --json` and use its current `context_revision`. Resolve redirects to the canonical authority; stop on ambiguity, unsupported metadata, stale binding or `transfer-in-progress`. Cross-project review writes and close require an explicit `POSE_PROJECT_ROOTS` binding plus `--expect-context <context_revision>`.
 
 1. Confirm strict deterministic validation passed for affected modules (`pose validate --strict --module <affected-path>`).

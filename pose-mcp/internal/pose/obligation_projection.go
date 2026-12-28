@@ -208,15 +208,23 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			var items []Obligation
 			var err error
 			auditErr := store.withReviewOperationView(v, func(shared Store) {
-				items, err = shared.closeoutObligations(project, specs, report.producerState, assurance)
-				if err != nil {
-					return
-				}
-				shared.withDoctorCloseoutMemo(func(query Store) {
-					var reached []Obligation
-					reached, err = query.milestoneReachedObligations(project, q.Scope, report.producerState["closeout"])
-					items = append(items, reached...)
+				// Both checks read through this producer's audited view. Join
+				// before validation, and preserve spec-first result order.
+				var reached []Obligation
+				var milestoneErr error
+				milestoneCoverage := *report.producerState["closeout"]
+				var checks sync.WaitGroup
+				checks.Go(func() {
+					shared.withDoctorCloseoutMemo(func(query Store) {
+						reached, milestoneErr = query.milestoneReachedObligations(project, q.Scope, &milestoneCoverage)
+					})
 				})
+				items, err = shared.closeoutObligations(project, specs, report.producerState, assurance)
+				checks.Wait()
+				if err == nil {
+					*report.producerState["closeout"] = milestoneCoverage
+					items, err = append(items, reached...), milestoneErr
+				}
 			})
 			return items, errors.Join(err, auditErr)
 		}},
@@ -513,7 +521,7 @@ func (s Store) readinessObligations(project string, specs []Spec) ([]Obligation,
 		}
 	}
 	resolver = resolver.WithSpecSnapshots()
-	return forEachSpec(specs, func(sp Spec) ([]Obligation, error) {
+	return projectEach(specs, func(sp Spec) ([]Obligation, error) {
 		if terminalStatuses[sp.Status] {
 			return nil, nil
 		}
@@ -557,12 +565,12 @@ func (s Store) readinessObligations(project string, specs []Spec) ([]Obligation,
 	})
 }
 
-// forEachSpec runs fn per spec on a bounded pool and returns the results in
-// spec order, so the projection stays deterministic while producers that
+// projectEach runs fn per source on a bounded pool and returns the results in
+// source order, so the projection stays deterministic while producers that
 // spawn Git or parse the project in turn run side by side.
-func forEachSpec(specs []Spec, fn func(Spec) ([]Obligation, error)) ([]Obligation, error) {
-	results := make([][]Obligation, len(specs))
-	errs := make([]error, len(specs))
+func projectEach[T any](sources []T, fn func(T) ([]Obligation, error)) ([]Obligation, error) {
+	results := make([][]Obligation, len(sources))
+	errs := make([]error, len(sources))
 	workers := runtime.GOMAXPROCS(0)
 	if workers > 8 {
 		workers = 8
@@ -577,17 +585,17 @@ func forEachSpec(specs []Spec, fn func(Spec) ([]Obligation, error)) ([]Obligatio
 		go func() {
 			defer wg.Done()
 			for i := range jobs {
-				results[i], errs[i] = fn(specs[i])
+				results[i], errs[i] = fn(sources[i])
 			}
 		}()
 	}
-	for i := range specs {
+	for i := range sources {
 		jobs <- i
 	}
 	close(jobs)
 	wg.Wait()
 	var out []Obligation
-	for i := range specs {
+	for i := range sources {
 		if errs[i] != nil {
 			return nil, errs[i]
 		}
@@ -602,7 +610,7 @@ func forEachSpec(specs []Spec, fn func(Spec) ([]Obligation, error)) ([]Obligatio
 func (s Store) closeoutObligations(project string, specs []Spec, coverage map[string]*Coverage, assurance ...map[string]ReviewAssurance) ([]Obligation, error) {
 	review := coverage["review"]
 	var reviewMu sync.Mutex
-	return forEachSpec(specs, func(sp Spec) ([]Obligation, error) {
+	return projectEach(specs, func(sp Spec) ([]Obligation, error) {
 		if sp.Status != "in-progress" {
 			return nil, nil
 		}
@@ -705,15 +713,17 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 	if err != nil {
 		return lost(err)
 	}
-	var out []Obligation
-	for _, ref := range candidates {
+	// Workers return losses to the coordinator so only the first failure
+	// in candidate order controls coverage, even if another finishes first.
+	type milestoneLoss struct{ error }
+	out, err := projectEach(candidates, func(ref string) ([]Obligation, error) {
 		parsed, err := ParseScopeRef(ref)
 		if err != nil {
 			return nil, err
 		}
 		required, err := s.reviewRequiredForScope(parsed, policy)
 		if err != nil {
-			return lost(err)
+			return nil, milestoneLoss{err}
 		}
 		if policy.CloseoutReviewAdopted() {
 			// Under an adopted closeout review policy a reached milestone is
@@ -721,16 +731,16 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 			// approved review or not (spec pose-closeout-review-policy-by-cost-benefit).
 			closed, err := s.closedByReceipt(ref)
 			if err != nil {
-				return lost(err)
+				return nil, milestoneLoss{err}
 			}
 			if closed {
-				continue
+				return nil, nil
 			}
 		} else {
 			member, sole := s.soleMemberOf(parsed)
 			owed := !recorded[ref] && !(sole && recorded["spec:"+member]) && s.declaredUnreviewed(parsed) == ""
 			if !required || !owed && !refused[ref] {
-				continue
+				return nil, nil
 			}
 		}
 		source := QualifyNodeRef(project, ArtifactRef{Kind: "milestone", Slug: parsed.Roadmap, Milestone: parsed.Milestone}, "", "")
@@ -741,9 +751,12 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 		o.Effects = []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectAdvisory}}
 		o.Waiting = WaitingActor
 		o.Message = ref + " is reached: pose close " + ref
-		out = append(out, o)
+		return []Obligation{o}, nil
+	})
+	if loss, ok := err.(milestoneLoss); ok {
+		return lost(loss.error)
 	}
-	return out, nil
+	return out, err
 }
 
 // soleMemberRefs names the specs of the milestones among refs that have one member.

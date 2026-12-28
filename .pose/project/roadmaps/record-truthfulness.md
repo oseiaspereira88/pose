@@ -7,6 +7,8 @@ depends_on:
 
 # Roadmap: Record truthfulness (6.3.x)
 
+6.3.x identifies the original planning wave. See [delivery and adoption evidence](../../knowledge/reports/pose-current-delivery-adoption-and-planning.md).
+
 **Program:** POSE agency and readiness, wave 0 of 4.
 **Outcome:** POSE's records no longer imply more than the engine observed — adoption cutoffs, publication, review assurance, attribution and `blocked` mean what they say — and the existing backlog is reconciled before new features repeat delivered work.
 

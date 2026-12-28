@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/version"
 	"github.com/harne8/pose-mcp/internal/worktreeruntime"
 )
@@ -100,10 +101,10 @@ func TestACommandThatMayHaveRunIsNotRepeatedStandalone(t *testing.T) {
 	f.start(t)
 	original := runtimeHostedRun.Load()
 	var ran atomic.Int64
-	slow := hostedRunFunc(func(args []string, out, errb io.Writer) int {
+	slow := hostedRunFunc(func(args []string, out, errb io.Writer, hits *atomic.Int64) int {
 		ran.Add(1)
 		time.Sleep(400 * time.Millisecond)
-		return (*original)(args, out, errb)
+		return (*original)(args, out, errb, hits)
 	})
 	runtimeHostedRun.Store(&slow)
 	defer func() {
@@ -170,9 +171,9 @@ func TestACommandRunningPastItsDeadlineStillCountsAsInFlight(t *testing.T) {
 	f := newRuntimeFixture(t)
 	f.start(t)
 	original := runtimeHostedRun.Load()
-	slow := hostedRunFunc(func(args []string, out, errb io.Writer) int {
+	slow := hostedRunFunc(func(args []string, out, errb io.Writer, hits *atomic.Int64) int {
 		time.Sleep(700 * time.Millisecond)
-		return (*original)(args, out, errb)
+		return (*original)(args, out, errb, hits)
 	})
 	runtimeHostedRun.Store(&slow)
 	defer func() {
@@ -202,10 +203,10 @@ func TestACommandThatNeverStartedIsRefusedAndNotRunLater(t *testing.T) {
 	f.start(t)
 	original := runtimeHostedRun.Load()
 	var ran atomic.Int64
-	slow := hostedRunFunc(func(args []string, out, errb io.Writer) int {
+	slow := hostedRunFunc(func(args []string, out, errb io.Writer, hits *atomic.Int64) int {
 		ran.Add(1)
 		time.Sleep(600 * time.Millisecond)
-		return (*original)(args, out, errb)
+		return (*original)(args, out, errb, hits)
 	})
 	runtimeHostedRun.Store(&slow)
 	defer func() {
@@ -233,11 +234,11 @@ func TestAShortQueryIsNotQueuedBehindAHeavyCheckAndAFullLaneRefuses(t *testing.T
 	f := newRuntimeFixture(t)
 	f.start(t, "--heavy-slots", "1", "--heavy-queue", "0")
 	original := runtimeHostedRun.Load()
-	slow := hostedRunFunc(func(args []string, out, errb io.Writer) int {
+	slow := hostedRunFunc(func(args []string, out, errb io.Writer, hits *atomic.Int64) int {
 		if args[0] == "closeout-check" {
 			time.Sleep(900 * time.Millisecond)
 		}
-		return (*original)(args, out, errb)
+		return (*original)(args, out, errb, hits)
 	})
 	runtimeHostedRun.Store(&slow)
 	defer func() {
@@ -288,9 +289,9 @@ func TestARunningCommandIsCountedOnceAsInFlight(t *testing.T) {
 	f := newRuntimeFixture(t)
 	f.start(t)
 	original := runtimeHostedRun.Load()
-	slow := hostedRunFunc(func(args []string, out, errb io.Writer) int {
+	slow := hostedRunFunc(func(args []string, out, errb io.Writer, hits *atomic.Int64) int {
 		time.Sleep(700 * time.Millisecond)
-		return (*original)(args, out, errb)
+		return (*original)(args, out, errb, hits)
 	})
 	runtimeHostedRun.Store(&slow)
 	defer func() {
@@ -306,5 +307,53 @@ func TestARunningCommandIsCountedOnceAsInFlight(t *testing.T) {
 	status, err := worktreeruntime.Client{Identity: id, Dir: worktreeruntime.DefaultDir()}.Status(context.Background())
 	if err != nil || status.InFlight != 1 {
 		t.Fatalf("one running command with its caller waiting is %d in flight: %+v %v", status.InFlight, status, err)
+	}
+}
+
+// The short command spans a full warm heavy command but reads nothing itself.
+func TestHostedMemoHitsBelongToTheCommand(t *testing.T) {
+	root := closeoutCLIFixture(t)
+	t.Chdir(root)
+	posemodel.EnableResidentGitMemo(1 << 20)
+	defer posemodel.DisableResidentGitMemo()
+	handle := runtimeHostedHandler("", new(atomic.Int64), newHostedLanes(defaultRuntimeAdmission()))
+	run := func(args ...string) worktreeruntime.Reply {
+		r, _ := handle(context.Background(), worktreeruntime.Request{Op: "run", Args: args})
+		return r
+	}
+
+	started, release := make(chan struct{}), make(chan struct{})
+	original := runtimeHostedRun.Load()
+	overlap := hostedRunFunc(func(args []string, out, errb io.Writer, hits *atomic.Int64) int {
+		if args[0] == "surface-check" {
+			close(started)
+			<-release
+			return 0
+		}
+		store := posemodel.Store{Root: root, MemoHits: hits}
+		err := store.WithGovernanceReadView("fixture", func(bound posemodel.Store) error {
+			_, e := posemodel.CaptureGovernanceGitIn(bound.FS, root, "fixture", 1024, "log", "-1", "--format=%H", "--", "z_fixture_test.go")
+			return e
+		})
+		if err != nil {
+			io.WriteString(errb, err.Error())
+			return 1
+		}
+		return 0
+	})
+	runtimeHostedRun.Store(&overlap)
+	defer runtimeHostedRun.Store(original)
+	if first := run("closeout-check"); first.ExitCode != 0 {
+		t.Fatal(first.Stderr)
+	}
+	done := make(chan worktreeruntime.Reply, 1)
+	go func() { done <- run("surface-check") }()
+	<-started
+	heavy := run("closeout-check")
+	close(release)
+	short := <-done
+	total, _, _, _ := posemodel.ResidentGitMemoStats()
+	if heavy.MemoHits == 0 || short.MemoHits != 0 || heavy.MemoHits != total {
+		t.Fatalf("heavy=%d short=%d total=%d stderr=%s", heavy.MemoHits, short.MemoHits, total, heavy.Stderr)
 	}
 }

@@ -12,6 +12,7 @@ import (
 // slots and queue, so that a short query is never queued behind a heavy check, and a bound on
 // what waits. The defaults are the ones the measurements of the spec were made with.
 type runtimeAdmission struct {
+	resources              resourceConfig
 	HeavySlots, ShortSlots int
 	HeavyQueue, ShortQueue int
 	MemoMiB                int
@@ -33,6 +34,7 @@ var shortCommands = map[string]bool{"surface-check": true}
 
 // hostedLane is one lane of the admission policy and its counters.
 type hostedLane struct {
+	limits   laneLimits
 	name     string
 	slots    chan struct{}
 	maxQueue int64
@@ -92,7 +94,10 @@ func (l *hostedLane) metrics(out map[string]int64) {
 type hostedLanes struct{ heavy, short *hostedLane }
 
 func newHostedLanes(p runtimeAdmission) *hostedLanes {
-	return &hostedLanes{heavy: newHostedLane("heavy", p.HeavySlots, p.HeavyQueue), short: newHostedLane("short", p.ShortSlots, p.ShortQueue)}
+	lanes := &hostedLanes{heavy: newHostedLane("heavy", p.HeavySlots, p.HeavyQueue), short: newHostedLane("short", p.ShortSlots, p.ShortQueue)}
+	lanes.heavy.limits.init(p.resources.parent, p.resources.heavy)
+	lanes.short.limits.init(p.resources.parent, p.resources.short)
+	return lanes
 }
 
 func (h *hostedLanes) of(command string) *hostedLane {

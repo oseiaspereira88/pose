@@ -308,9 +308,22 @@
   },
   "moduleOverrides": {
     "pose-mcp": {
+      "mutationTest": {
+        "program": "go",
+        "args": ["test", "./...", "-count=1", "-v", "-run", "^{test}$"],
+        "pass": "--- PASS: {test} ",
+        "fail": "--- FAIL: {test} "
+      },
       "stack": "go",
       "replaceDefaultChecks": true,
       "checks": [
+        {
+          "name": "integrated-pilot-registration",
+          "program": "go",
+          "args": ["test", "./internal/cli", "-run", "^TestIntegratedPilotRegistration$", "-count=1"],
+          "severity": "required",
+          "evidenceClass": "integration"
+        },
         {
           "name": "storage-retention-profiles-integration",
           "program": "go",
@@ -329,6 +342,13 @@
           "name": "spec-discovery-v2-integration",
           "program": "go",
           "args": ["test", "./internal/pose", "./internal/cli", "./internal/mcpserver", "-run", "TestSpecsDiscoveryV2|TestSpecDiscovery|TestSpecsCommand_RecentAndFilters", "-count=1"],
+          "severity": "required",
+          "evidenceClass": "integration"
+        },
+        {
+          "name": "storage-cleanup-safety",
+          "program": "go",
+          "args": ["test", "./internal/pose", "./internal/cli", "-run", "^TestStorageCleanup", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -3089,7 +3109,7 @@
             "-race",
             "./internal/cli",
             "-run",
-            "TestThePickerPreview|TestTheStateGlyph|TestDelegateWatchPicksARun",
+            "TestThePickerPreview|TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID|TestThePickerCells|TestTheStateGlyph|TestDelegateWatchPicksARun",
             "-count=1"
           ],
           "severity": "required",

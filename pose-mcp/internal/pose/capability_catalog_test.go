@@ -95,9 +95,9 @@ func TestGovernanceWriteGuardPolicyDocsRejectsMismatchedRootBeforePublish(t *tes
 }
 
 func TestCapabilityCatalogDescribesEveryEntry(t *testing.T) {
-	want := []string{"agency-readiness", "atomic-start", "causality-closeout", "closeout-review-policy", "contract-nodes", "criterion-reuse", "definition-of-ready", "delegated-review",
+	want := []string{"agency-readiness", "atomic-start", "causality-closeout", "claude-sandbox", "closeout-review-policy", "contract-nodes", "criterion-reuse", "definition-of-ready", "delegated-review",
 		"overlay:backend-review", "overlay:engineering-judgment", "overlay:frontend-review", "overlay:high-criticality-review", "overlay:structural-materiality",
-		"qualified-artifact-refs", "signed-attestations", "spec-authority-transfer", "verified-identity"}
+		"qualified-artifact-refs", "signed-attestations", "spec-authority-transfer", "verified-identity", "worktree-runtime"}
 	got := []string{}
 	for _, entry := range CapabilityCatalog() {
 		got = append(got, entry.ID)

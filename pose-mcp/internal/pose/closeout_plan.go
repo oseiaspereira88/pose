@@ -623,10 +623,12 @@ const (
 // progress; the others are never taken as absent, because an apply started
 // over them would hide what the earlier run left.
 type CloseoutCheckpointRead struct {
-	State      string              `json:"state"`
-	Path       string              `json:"path"`
-	Reason     string              `json:"reason,omitempty"`
-	Checkpoint *CloseoutCheckpoint `json:"recorded,omitempty"`
+	CandidateDigest string              `json:"candidate_digest,omitempty"`
+	Residue         string              `json:"residue,omitempty"`
+	State           string              `json:"state"`
+	Path            string              `json:"path"`
+	Reason          string              `json:"reason,omitempty"`
+	Checkpoint      *CloseoutCheckpoint `json:"recorded,omitempty"`
 }
 
 // maxCloseoutCheckpointBytes bounds a checkpoint.
@@ -645,23 +647,30 @@ func (s Store) InspectCloseoutCheckpoint(ref string) CloseoutCheckpointRead {
 		read.State, read.Reason = state, reason
 		return read
 	}
-	info, err := os.Lstat(path)
-	if os.IsNotExist(err) {
+	scope, err := ParseScopeRef(ref)
+	if err != nil || scope.Kind != "spec" || ref != "spec:"+scope.Slug {
+		return fail(CheckpointCorrupt, "invalid checkpoint scope")
+	}
+	read.Path = InstanceRel(s.Root, closeoutCheckpointDir) + "/" + filepath.Base(path)
+	dir, err := OpenInstanceDir(s.Root, InstanceRel(s.Root, closeoutCheckpointDir), false)
+	if errors.Is(err, fs.ErrNotExist) {
 		read.State = CheckpointAbsent
 		return read
 	}
 	if err != nil {
 		return fail(CheckpointUnavailable, err.Error())
 	}
-	if !info.Mode().IsRegular() {
-		return fail(CheckpointCorrupt, "not a regular file")
-	}
-	if info.Size() > maxCloseoutCheckpointBytes {
-		return fail(CheckpointCorrupt, fmt.Sprintf("larger than %d bytes", maxCloseoutCheckpointBytes))
-	}
-	raw, err := os.ReadFile(path)
+	defer dir.Close()
+	raw, info, exists, err := ReadRegularIn(dir, filepath.Base(path), maxCloseoutCheckpointBytes)
 	if err != nil {
+		if info != nil && (!info.Mode().IsRegular() || info.Size() > maxCloseoutCheckpointBytes) {
+			return fail(CheckpointCorrupt, err.Error())
+		}
 		return fail(CheckpointUnavailable, err.Error())
+	}
+	if !exists {
+		read.State = CheckpointAbsent
+		return read
 	}
 	var version struct {
 		SchemaVersion int `json:"schema_version"`

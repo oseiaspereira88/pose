@@ -34,6 +34,9 @@ const activityUsage = "Usage: pose activity ls [--spec <slug>] [--since <RFC 333
 // cmdActivity lists the activity journal, the most recent first (spec
 // pose-activity-events-journal R4).
 func cmdActivity(root string, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "mark-ready" {
+		return cmdReadyMetric(root, args[1:], stdout, stderr)
+	}
 	if len(args) > 0 && (args[0] == "flush" || args[0] == "status") {
 		return cmdActivityDelivery(root, args, stdout, stderr)
 	}

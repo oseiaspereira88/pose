@@ -131,6 +131,20 @@ Execute `pose lint-spec pose-spec-catalogue-indexed-by-identity --strict --ready
 ### Known gaps
 O ready-check atesta estrutura documental. A decisão D2 e a ADR registram o recorte autorizado. O modo adiado mantém a revisão independente e a dependência de performance no gate de encerramento.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestSpecCataloguePointLookupsDoNotScanSnapshots
+- R2 [satisfied] test:TestDoctorResolverCatalogueIsSharedAndFresh
+- R3 [satisfied] test:TestSpecCatalogueResolverRebindingAndConcurrentReads
+- R4 [satisfied] test:TestSpecCatalogueFallbackRetainsNoPrefix
+- R5 [satisfied] test:TestSpecCatalogueLocationsAndIndependentResults
+- R6 [satisfied] test:TestDoctorResolverCataloguePreservesResolution
+- R7 [satisfied] test:TestSpecCatalogueReadBudgetsAndAudit
+- R8 [satisfied] test:TestSpecCataloguePartialDiscoveryNeverCertifiesIdentity
+- R9 [satisfied] test:TestSpecCatalogueFiftyThousand
+- R10 [satisfied] test:TestSpecCatalogueLocationsAndIndependentResults
+- R11 [satisfied] test:TestSpecCatalogueReservedArchive
+
 ## 7. Final Report
 
 ### Delivered scope
@@ -145,3 +159,7 @@ Uma resposta completa ainda materializa a lista pedida. Acima do orçamento de r
 
 ### Follow-ups
 Nenhum follow-up adicional nesta fase; o trabalho pendente está nos requisitos e tarefas desta spec.
+
+### Execution log
+
+2026-12-27 — b0ee27614 e 8aa781e6d. 14 testes aprovados, incluindo 50 mil entradas (4,54 s), e 13 com detector de corridas.

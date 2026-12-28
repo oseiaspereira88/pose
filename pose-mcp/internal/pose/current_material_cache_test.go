@@ -8,11 +8,13 @@ import (
 func withMaterialHooks(t *testing.T, head func(string) string, at func(string, string, MaterialInputs) string) {
 	t.Helper()
 	oldDigests, oldHead, oldAt := CurrentMaterialDigests, currentMaterialHead, currentMaterialAt
+	oldBatch := currentMaterialBatch
 	CurrentMaterialDigests = nil
 	SetCurrentMaterialAt(head, at)
 	currentMaterialKept.clear()
 	t.Cleanup(func() {
 		CurrentMaterialDigests, currentMaterialHead, currentMaterialAt = oldDigests, oldHead, oldAt
+		currentMaterialBatch = oldBatch
 		currentMaterialKept.clear()
 	})
 }
@@ -93,5 +95,41 @@ func TestCurrentMaterialKeptDigestsAreBounded(t *testing.T) {
 	kept := currentMaterialKept.len()
 	if kept > 3 {
 		t.Fatalf("%d digests kept past a bound of 3", kept)
+	}
+}
+
+func TestCurrentMaterialBatchBindsOnlyCacheMisses(t *testing.T) {
+	head := strings.Repeat("a", 40)
+	withMaterialHooks(t, func(string) string { return head }, func(_, ref string, _ MaterialInputs) string {
+		if ref != "HEAD" {
+			t.Fatal(ref)
+		}
+		return "fallback"
+	})
+	reads := 0
+	SetCurrentMaterialBatch(func(root, revision string, sets []ChangeSet) func(MaterialInputs) string {
+		if revision != head || root != "/r" || len(sets) != 2 {
+			t.Fatal(root, revision)
+		}
+		return func(in MaterialInputs) string {
+			reads++
+			return revision + in.Names[0]
+		}
+	})
+	sets := materialSets(2)
+	for _, prefix := range []string{"a", "a", "b", ""} {
+		head = strings.Repeat(prefix, 40)
+		for i, set := range withCurrentMaterial("/r", sets) {
+			want := head + sets[i].MaterialInputs.Names[0]
+			if head == "" {
+				want = "fallback"
+			}
+			if set.MaterialDigest != want {
+				t.Fatal(set.MaterialDigest, want)
+			}
+		}
+	}
+	if reads != 4 {
+		t.Fatal(reads)
 	}
 }

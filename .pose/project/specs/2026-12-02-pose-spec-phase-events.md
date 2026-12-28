@@ -1,6 +1,6 @@
 ---
 slug: pose-spec-phase-events
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 20
 components: pose-mcp
 task_type: feature
+delivers: surface:spec-phase-events
+surface: standard
 ---
 
 # Spec: Eventos de fase por spec
@@ -43,17 +45,55 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+Usar os eventos de atividade existentes para start, rodada, decisão e close.
+A medição não é autorização. Preservar distinção entre inferência e observação,
+indicar cobertura parcial para ausência ou inversão temporal e não copiar prompts.
+
+### Artifacts
+- created: .pose/execution/starts/pose-spec-phase-events.json
+- created: pose-mcp/internal/pose/spec_phases.go
+- created: pose-mcp/internal/pose/spec_phases_test.go
+- created: pose-mcp/internal/cli/spec_phases.go
+- created: pose-mcp/internal/cli/spec_phases_test.go
+- modified: pose-mcp/internal/cli/insights.go
+- modified: pose-mcp/internal/cli/activity.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: docs-site/docs/cli.md
+
+### Delivery targets
+- surface:spec-phase-events module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 confronta o journal e os runs observados em fixtures. R2 testa tasks,
+trailer e substituição explícita em Git temporário. R3 compara escopos e
+durações por spec. R4 cobre lacunas e ordem inválida no histórico. No piloto
+de 02/12, identificar onde a reconstrução ainda depende de artefatos externos.
+
+### Execution log
+
+2026-12-27 — A projeção reaproveita spec.started, review.run.concluded,
+review.decision.recorded e spec.closed. Complementa o journal com registros
+de início, runs concluídos e trailers de HEAD. Correção explícita altera
+apenas a métrica local. A soma por escopo informa amostras por intervalo.
+A ausência de eventos no clone não prova duração nula. A primeira fixture de
+escopo inválido tentou ler Git antes de recusar o argumento. Validação movida
+para antes da consulta.
+
+### Requirement trace
+
+- R1 [deferred-integration: falta atribuição por membro nos lotes antigos] test:TestSpecPhasesTimeline
+- R2 [satisfied] test:TestSpecPhasesOverride
+- R3 [deferred-integration: faltam rodadas coletivas e decisões com reservas] test:TestSpecPhasesTimeline
+- R4 [satisfied] test:TestSpecPhasesTimeline test:TestSpecPhasesOverride
 
 ## 7. Final Report
 

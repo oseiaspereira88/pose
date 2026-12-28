@@ -81,6 +81,14 @@ Usar relógio falso em limites exatos, ano bissexto, migração com mtime novo, 
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-retention-profiles --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
 
+### Requirement trace
+
+- R1 [satisfied] test:TestStorageRetentionCLI
+- R2 [satisfied] test:TestStorageRetentionClocks
+- R3 [satisfied] test:TestStorageRetentionProjectedClockIgnoresMtime
+- R4 [satisfied] test:TestStorageRetentionClocks
+- R5 [satisfied] test:TestStorageRetentionCLI
+
 ## 7. Final Report
 
 ### Delivered scope
@@ -90,3 +98,7 @@ No censo de 18/12/2026 sobre a revisão 8cfef9cc3, com esta spec em andamento, 5
 
 ### Residual risks
 A data de fechamento indica apenas o mínimo hipotético. A garantia anterior continua em vigor. Os futuros produtores de consolidação e liberação de obrigações terão de comprovar os demais eventos antes de usar um prazo efetivo. A prévia mantém zero arquivos elegíveis. Adoção de perfil, mudança de garantias e expiração continuam em aberto.
+
+### Execution log
+
+2026-12-27 — 622f6bfc5. Três testes aprovados para CLI, relógios e independência de mtime. Simulação sem adoção ou expiração.

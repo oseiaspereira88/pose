@@ -1,12 +1,14 @@
 package cli
 
 import (
+	relcap "github.com/harne8/pose-mcp/internal/release"
+
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"path/filepath"
-	"regexp"
+
 	"strings"
 
 	pose "github.com/harne8/pose-mcp/internal/pose"
@@ -103,43 +105,20 @@ func changelogCoverage(files pose.Files, root string) map[string]bool {
 	return covered
 }
 
-// changelogCategoryOf maps a spec's task_type to the fragment category the
-// policy accepts: a feature is added, a fix fixed, anything else changed.
 func changelogCategoryOf(taskType string, valid map[string]bool) string {
-	category := "changed"
-	switch taskType {
-	case "feature":
-		category = "added"
-	case "bugfix", "fix":
-		category = "fixed"
-	case "security":
-		category = "security"
-	}
-	if !valid[category] {
-		for _, fallback := range []string{"changed", "added", "fixed"} {
-			if valid[fallback] {
-				return fallback
-			}
-		}
-	}
-	return category
+	return relcap.ChangelogCategoryOf(taskType, valid)
 }
-
-var specTitleLine = regexp.MustCompile(`(?m)^# Spec:\s*(.+?)\s*$`)
 
 // changelogFragmentOf is the fragment a closed spec gets: its category from
 // the task type and, as the entry, the spec's title, which names the change
 // in one line; the slug when the spec has no title.
 func changelogFragmentOf(files pose.Files, root, slug, specPath string) []byte {
 	fields := simpleFrontmatterIn(files, specPath)
-	entry := slug
-	if raw, err := files.ReadFile(specPath); err == nil {
-		if m := specTitleLine.FindSubmatch(raw); m != nil && strings.TrimSpace(string(m[1])) != "" {
-			entry = strings.TrimSpace(string(m[1]))
-		}
+	raw, err := files.ReadFile(specPath)
+	if err != nil {
+		raw = nil
 	}
-	category := changelogCategoryOf(fields["task_type"], pose.LoadChangelogPolicyIn(files, root).ValidCategories())
-	return []byte("---\nspec: " + slug + "\ncategory: " + category + "\nbreaking: false\n---\n" + entry + "\n")
+	return relcap.WriteFragment(slug, fields["task_type"], raw, pose.LoadChangelogPolicyIn(files, root).ValidCategories())
 }
 
 // writeOwedFragment writes the fragment a spec owes at

@@ -8,6 +8,8 @@ package pose
 // receipt, and it says which.
 
 import (
+	"github.com/harne8/pose-mcp/internal/delegation"
+
 	"fmt"
 	"os"
 	"sort"
@@ -31,19 +33,7 @@ const (
 	IndependenceSameModel       = "same-model"
 )
 
-// ReviewBundleImplementation is the identity recorded in a sealed bundle.
-// ExecutionDigest binds the sealing session's reference without storing it.
-type ReviewBundleImplementation struct {
-	Principal       string `json:"principal,omitempty"`
-	Vendor          string `json:"vendor"`
-	Model           string `json:"model"`
-	ExecutionDigest string `json:"execution_digest,omitempty"`
-	Source          string `json:"source"`
-	// Replaces names the bundle of the same content whose identity this seal
-	// replaced, so the replacement governs whatever the seal instants say
-	// (spec pose-delegation-routing D3).
-	Replaces string `json:"replaces,omitempty"`
-}
+type ReviewBundleImplementation = delegation.ReviewBundleImplementation
 
 // sessionVendorMarkers are the variables by which an agent host tells its
 // children they run inside one of its sessions, and the variable among them

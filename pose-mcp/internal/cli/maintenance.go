@@ -729,7 +729,7 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 	if mode == "purge-archived" {
 		dir = filepath.Join(base, "archive")
 	}
-	_ = os.MkdirAll(filepath.Join(base, "archive"), 0o755)
+
 	entries, _ := os.ReadDir(dir)
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
 	for _, e := range entries {
@@ -822,6 +822,10 @@ func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Write
 // save of the source in between would lose (Overwrite; batch round 33,
 // N1503; batch round 40, knowledge Comment10).
 func archiveRecorded(root, from, to, operation string) error {
+	return archiveRecordedChecked(root, from, to, operation, "", nil)
+}
+
+func archiveRecordedChecked(root, from, to, operation, want string, check func() error) error {
 	recordable, err := posemodel.RelocationRecordable(root)
 	if err != nil {
 		return fmt.Errorf("%s: the move cannot be recorded (%w); nothing was moved", from, err)
@@ -860,6 +864,17 @@ func archiveRecorded(root, from, to, operation string) error {
 		return fmt.Errorf("%s: %w; nothing was moved", from, err)
 	}
 	defer release()
+	if check != nil {
+		if err := check(); err != nil {
+			return err
+		}
+	}
+	archive, err := posemodel.OpenInstanceDir(root, pathpkg.Dir(relTo), true)
+	if err != nil {
+		return err
+	}
+	archive.Close()
+
 	// A linked directory on either side would journal the move under an
 	// alias the purge does not resolve: the archive is refused (batch round
 	// 33, N1).
@@ -886,6 +901,11 @@ func archiveRecorded(root, from, to, operation string) error {
 	// Both parents stay pinned through the move and its undo: a parent
 	// replaced by a link after the check above is refused, not followed
 	// (batch round 34, Move4).
+	if check != nil {
+		if err := check(); err != nil {
+			return err
+		}
+	}
 	move, err := moveArchive(project, relFrom, relTo, guard)
 	var guardErr *archiveGuardError
 	if errors.As(err, &guardErr) {
@@ -944,6 +964,9 @@ func archiveRecorded(root, from, to, operation string) error {
 	}
 	if err != nil {
 		return undone(err)
+	}
+	if want != "" && move.digest != want {
+		return undone(errors.New("archive object changed during cleanup"))
 	}
 	if afterArchiveMove != nil {
 		afterArchiveMove()
@@ -1698,7 +1721,7 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 		dir = filepath.Join(base, "archive")
 	}
 	archive := filepath.Join(base, "archive")
-	_ = os.MkdirAll(archive, 0o755)
+
 	entries, _ := os.ReadDir(dir)
 	cutoff := time.Now().UTC().AddDate(0, 0, -days)
 	for _, e := range entries {
@@ -1792,6 +1815,7 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 	schemaError := func(name, message string) {
 		gate.r.Finding(cliout.Finding{State: cliout.StateError, Code: "knowledge-schema", Path: name, Message: message})
 	}
+	var briefings []map[string]string
 	errors, warnings, checked, overdue := 0, 0, 0, 0
 	now := time.Now().UTC()
 	for _, e := range entries {
@@ -1813,7 +1837,10 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 				errors++
 			}
 		}
-		if !oneOf(fm["type"], "handoff", "note", "decision-log") {
+		if fm["type"] == "briefing" {
+			briefings = append(briefings, fm)
+		}
+		if !oneOf(fm["type"], "handoff", "note", "decision-log", "briefing") {
 			errors++
 			schemaError(e.Name(), "invalid type")
 		}
@@ -1842,7 +1869,7 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 	}
 	// Consumption refs (spec pose-knowledge-consumption-traceability R1):
 	// knowledge:<slug> citations in specs must resolve to governed artifacts.
-	refFailures := validateKnowledgeRefsWith(root, gate.r)
+	refFailures := validateKnowledgeRefsWith(root, gate.r) + briefingLinks(root, briefings, schemaError)
 	errors += refFailures
 	gate.Field("knowledge.schema.errors", strconv.Itoa(errors))
 	gate.Field("knowledge.schema.warnings", strconv.Itoa(warnings))

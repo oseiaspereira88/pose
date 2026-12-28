@@ -76,9 +76,19 @@ Execute `POSE_REVIEW_CHECK_BENCH=1 go -C pose-mcp test ./internal/cli -run '^Tes
 
 ---
 
+### Requirement trace
+
+- R1 [satisfied] test:TestReviewCheckHistoryBudget
+- R2 [satisfied] test:TestReviewCheckHistoryBudget
+- R3 [satisfied] test:TestReviewCheckHistoryLimits
+
 ## 7. Final Report
 
 ### Delivered scope
 Teste opt-in implementado em revisão adiada. Em dois checkouts novos, o alvo com mudança atribuída e sem aprovação foi recusado com código 1, 96 processos Git por operação e 113 a 116 ms. O golden confere digest do escopo, perfil, garantia, frescor, 459 entradas e 335.208 bytes. Só a identidade SHA-256 da captura, vinculada à raiz temporária, é normalizada. O teste dos limites roda sem opt-in e rejeita ausência de contagem, tempo ou número de chamadas em excesso.
 
 O corpus não reproduz o tempo de produção. Mudanças intencionais de cobertura exigem inspecionar o golden antes de atualizá-lo. A revisão independente e o encerramento continuam pendentes.
+
+### Execution log
+
+2026-12-27 — 344d1c097. Duas execuções opt-in com golden preservado, 165,10 e 248,60 ms, 97 processos Git cada. Controle de recusa aprovado.

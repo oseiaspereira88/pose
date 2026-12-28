@@ -319,7 +319,17 @@ var (
 // SetCurrentMaterialAt registers the commit-bound recomputation.
 func SetCurrentMaterialAt(head func(root string) string, at func(root, head string, inputs MaterialInputs) string) {
 	currentMaterialHead, currentMaterialAt = head, at
+	currentMaterialBatch = nil
 }
+
+// SetCurrentMaterialBatch optionally supplies a graph-local reader. Like
+// SetCurrentMaterialAt it is registered at startup. The reader is called
+// only for cache misses bound to a full commit, never for symbolic HEAD.
+func SetCurrentMaterialBatch(f func(string, string, []ChangeSet) func(MaterialInputs) string) {
+	currentMaterialBatch = f
+}
+
+var currentMaterialBatch func(string, string, []ChangeSet) func(MaterialInputs) string
 
 func withCurrentMaterial(root string, sets []ChangeSet) []ChangeSet {
 	if CurrentMaterialDigests == nil && currentMaterialAt == nil {
@@ -332,17 +342,21 @@ func withCurrentMaterial(root string, sets []ChangeSet) []ChangeSet {
 	if CurrentMaterialDigests == nil && currentMaterialHead != nil {
 		head = currentMaterialHead(root)
 	}
+	var batch func(MaterialInputs) string
+	if len(sets) > 1 && CurrentMaterialDigests == nil && currentMaterialBatch != nil && isGitRevision(head) {
+		batch = currentMaterialBatch(root, head, sets)
+	}
 	out := make([]ChangeSet, len(sets))
 	for i, set := range sets {
 		if set.MaterialInputs != nil && set.MaterialDigest != "" && set.MaterialDigest != MaterialDigestUnreadable {
-			set.MaterialDigest = currentMaterialDigest(root, head, *set.MaterialInputs)
+			set.MaterialDigest = currentMaterialDigest(root, head, *set.MaterialInputs, batch)
 		}
 		out[i] = set
 	}
 	return out
 }
 
-func currentMaterialDigest(root, head string, inputs MaterialInputs) string {
+func currentMaterialDigest(root, head string, inputs MaterialInputs, batch func(MaterialInputs) string) string {
 	if CurrentMaterialDigests != nil {
 		return CurrentMaterialDigests(root, inputs)
 	}
@@ -357,7 +371,12 @@ func currentMaterialDigest(root, head string, inputs MaterialInputs) string {
 	// An unreadable tree is not the commit's answer: it is asked again
 	// (review round 1, F1).
 	return currentMaterialKept.get(key, func() (string, bool) {
-		digest := currentMaterialAt(root, head, inputs)
+		var digest string
+		if batch != nil {
+			digest = batch(inputs)
+		} else {
+			digest = currentMaterialAt(root, head, inputs)
+		}
 		return digest, digest != "" && digest != MaterialDigestUnreadable
 	})
 }

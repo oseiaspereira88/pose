@@ -1,6 +1,6 @@
 ---
 slug: pose-settings-inventory-separates-settings-from-policy
-status: draft        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: in-progress
 created_at: 2026-12-11
 completed_at:        # stamped on the transition to status: done
 supersedes:          # slug of the superseded spec (when applicable)
@@ -10,7 +10,7 @@ priority:            # integer >= 0 (lower = higher priority); ordering preferen
 components: pose-mcp # optional, inline comma-separated list: modules/components touched (e.g. mcp-server, cli) — used by pose_list_specs' `components` filter
 task_type: feature # optional: feature | bugfix | refactor — a key of taskTypes in .pose/policy/dor.json; selects the sections the Definition of Ready requires (default: defaultTaskType)
 surface: minimal # optional: minimal | standard | full (default) — minimal drops Tasks and derivable report sections; `pose specs facts <slug>` derives them
-delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+delivers: capability:pose-settings-inventory-separates-settings-from-policy
 ---
 
 # Spec: Inventário de settings separa setting de policy
@@ -40,15 +40,45 @@ Transformar policy existente em setting.
 
 ### Artifacts
 
-A definir ao iniciar a spec.
+- created: .pose/execution/starts/pose-settings-inventory-separates-settings-from-policy.json
+- created: .pose/project/adr/2026-12-27-settings-and-policy-boundaries.md
+- created: docs-site/docs/settings-inventory.md
+- modified: docs-site/mkdocs.yml
+- modified: pose-mcp/internal/cli/settings_cmd.go
+- modified: pose-mcp/internal/cli/settings_cmd_test.go
+
+### Decisions
+
+[Settings and policy boundaries](../adr/2026-12-27-settings-and-policy-boundaries.md)
+
+### Delivery targets
+
+- capability:pose-settings-inventory-separates-settings-from-policy module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
+
+## 4. Tasks
+
+- [x] Registrar o critério e as alternativas no ADR.
+- [x] Conferir inventário com o registro da engine.
+- [x] Rastrear candidatos e motivar descartes.
+- [x] Expor e testar o piso na listagem JSON.
 
 ## 6. Validation
 
 ### Strategy
 Cada requisito tem um teste ou uma verificação determinística que reprova antes da mudança.
 
+### Requirement trace
+
+- R1 [satisfied] report:.pose/project/adr/2026-12-27-settings-and-policy-boundaries.md
+- R2 [satisfied] test:TestSettingsInventoryFollowsRegistry
+- R3 [satisfied] test:TestSettingsInventoryFollowsRegistry report:docs-site/docs/settings-inventory.md
+- R4 [satisfied] test:TestSettingsListPolicyFloor
+
 ## 7. Final Report
 
 ### Execution log
+- 2026-12-27. R4. TestSettingsListPolicyFloor falhou antes por campo ausente e passou após a mudança. Sete testes da CLI, go vet ./internal/cli e go build ./cmd/pose passaram. pose settings --json mostrou preferência vendor e piso session nesta instância. O campo policy_floor usa none quando ausente e unknown para política ilegível. Sem revisão ou fechamento.
+- 2026-12-27. R2 e R3. Conferência das 14 chaves contra pose settings --json e das referências de candidatos contra as specs versionadas. A faixa de correção já é um fluxo explícito de pose fixes.
+- 2026-12-27. R1. Início atômico registrado. Verificação textual do critério, evidência, precedência e exemplo de piso no ADR passou.
 
 - 2026-12-11: aberta como rascunho a pedido do operador, depois da triagem da rodada 26.

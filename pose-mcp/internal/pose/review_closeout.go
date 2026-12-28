@@ -1,6 +1,8 @@
 package pose
 
 import (
+	reviewcap "github.com/harne8/pose-mcp/internal/review"
+
 	"bufio"
 	"bytes"
 	"crypto/sha256"
@@ -676,6 +678,19 @@ func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
 	}
 	if err != nil {
 		return ReviewPolicy{}, nil, fmt.Errorf("pose: reading review policy: %w", err)
+	}
+	// Keep the observed read above for every consumer. Only the pure parse
+	// is shared, within this operation, project and producer. Each caller
+	// owns its maps, slices and convergence settings, even on the first hit.
+	if view, carrier := governanceReadViewFromFiles(s.fsys()); view != nil && view.operation != nil && carrier != nil {
+		key := fmt.Sprintf("review-policy\x00%s\x00%x", path, sha256.Sum256(raw))
+		policy, _, err := memoizedLedgerRead(s.fsys(), key, func() (ReviewPolicy, error) {
+			return s.parseReviewPolicy(raw)
+		})
+		if err != nil {
+			return ReviewPolicy{}, nil, err
+		}
+		return deepCopyValue(policy), raw, nil
 	}
 	policy, err := s.parseReviewPolicy(raw)
 	if err != nil {
@@ -2938,81 +2953,38 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 		}
 	}
 	state.Blockers = uniqueSorted(state.Blockers)
-	state.Terminal = len(state.Blockers) == 0 && (review.Approved || !review.Required) && state.LifecycleDone && !closeOwed
-	if state.Terminal {
-		state.NextAction = "none"
-	} else if len(state.Children) > 0 {
-		for _, child := range state.Children {
-			if !child.Terminal {
-				state.NextAction = "continue " + child.Scope + ": " + child.NextAction
-				break
-			}
-		}
-		if state.NextAction == "" && state.FederatedAcceptance != nil && !state.FederatedAcceptance.Ready {
-			state.NextAction = "resolve federated roadmap blockers for roadmap:" + scope.Slug
-			if scope.Kind == "milestone" {
-				state.NextAction = "resolve federated roadmap blockers for roadmap:" + scope.Roadmap
-			}
-		}
-	} else if !review.Approved && review.Required {
-		state.NextAction = "record or remediate a fresh review for " + ref
-	} else if !state.LifecycleDone {
-		state.NextAction = "apply the guarded lifecycle transition for " + ref
-	}
-	if state.NextAction == "" && scope.Kind == "spec" && state.FederatedAcceptance != nil && !state.FederatedAcceptance.Ready {
-		state.NextAction = "resolve federated dependency blockers for " + ref
-	}
-	if state.NextAction == "" && closeOwed && len(state.Blockers) == 0 {
-		state.NextAction = "close " + ref + " with `pose close " + ref + "`, which publishes its closeout receipt"
-	}
-	if state.NextAction == "" {
-		state.NextAction = "resolve closeout blockers for " + ref
-	}
-	for _, d := range diagnostics {
-		if d.Code == "action-request-pending" && len(d.Refs) > 1 {
-			state.NextAction = "obtain a satisfying answer to action request " + d.Refs[1] + " (pose action show " + d.Refs[1] + ")"
+
+	selected := reviewcap.Selection{Ref: ref, Kind: scope.Kind, Slug: scope.Slug, Roadmap: scope.Roadmap,
+		Blocked: len(state.Blockers) > 0, Required: review.Required, Approved: review.Approved,
+		LifecycleDone: state.LifecycleDone, CloseRequired: closeOwed,
+		HasChildren: len(state.Children) > 0, FederatedBlocked: state.FederatedAcceptance != nil && !state.FederatedAcceptance.Ready}
+	for _, child := range state.Children {
+		if !child.Terminal {
+			selected.ChildPending = true
+			selected.ChildScope = child.Scope
+			selected.ChildAction = child.NextAction
 			break
 		}
 	}
+	// Human text follows encounter order. Typed refs follow sorted diagnostics.
+	selected.Request, selected.RequestPending = pendingCloseoutRequest(diagnostics)
 	SortDiagnostics(diagnostics)
 	state.Diagnostics = dedupeDiagnostics(diagnostics)
-	state.NextStep = closeoutNextStep(state, review, ref)
+	selected.StepRequest, selected.StepPending = pendingCloseoutRequest(state.Diagnostics)
+	verdict := reviewcap.Decide(selected)
+	state.Terminal = verdict.Terminal
+	state.NextAction = verdict.Action
+	state.NextStep = &Diagnostic{Domain: DiagnosticCloseout, Code: verdict.Code, Refs: verdict.Refs, Message: verdict.Action}
 	return state, nil
 }
 
-// closeoutNextStep types NextAction: the same decision, as a code and refs.
-func closeoutNextStep(state CloseoutState, review ReviewEvaluation, ref string) *Diagnostic {
-	step := func(code string, refs ...string) *Diagnostic {
-		return &Diagnostic{Code: code, Domain: DiagnosticCloseout, Refs: refs, Message: state.NextAction}
-	}
-	for _, d := range state.Diagnostics {
+func pendingCloseoutRequest(items []Diagnostic) (string, bool) {
+	for _, d := range items {
 		if d.Code == "action-request-pending" && len(d.Refs) > 1 {
-			return step("answer-action-request", d.Refs[1])
+			return d.Refs[1], true
 		}
 	}
-	switch {
-	case state.Terminal:
-		return step("none")
-	case len(state.Children) > 0:
-		for _, child := range state.Children {
-			if !child.Terminal {
-				return step("continue-child", child.Scope)
-			}
-		}
-		if state.CloseRequired && len(state.Blockers) == 0 {
-			return step("close-scope", ref)
-		}
-		return step("resolve-federated-blockers", ref)
-	case !review.Approved && review.Required:
-		return step("record-fresh-review", ref)
-	case !state.LifecycleDone:
-		return step("apply-lifecycle-transition", ref)
-	case state.FederatedAcceptance != nil && !state.FederatedAcceptance.Ready:
-		return step("resolve-federated-blockers", ref)
-	case state.CloseRequired && len(state.Blockers) == 0:
-		return step("close-scope", ref)
-	}
-	return step("resolve-closeout-blockers", ref)
+	return "", false
 }
 
 func dedupeDiagnostics(items []Diagnostic) []Diagnostic {

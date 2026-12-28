@@ -1,6 +1,6 @@
 ---
 slug: pose-runtime-resource-limits-per-command
-status: draft
+status: in-progress
 created_at: 2026-11-10
 completed_at:
 supersedes:
@@ -9,6 +9,7 @@ remediates:
 priority: 4
 components: pose-mcp
 task_type: feature
+delivers: capability:pose-runtime-resource-limits-per-command
 ---
 
 # Spec: Limites de CPU, memória e E/S por comando hospedado
@@ -40,21 +41,53 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-runtime-resource-limits-per-command.json
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/runtime_cmd.go
+- modified: pose-mcp/internal/cli/runtime_lanes.go
+- modified: pose-mcp/internal/cli/runtime_host.go
+- created: pose-mcp/internal/cli/runtime_limits.go
+- created: pose-mcp/internal/cli/runtime_limits_linux.go
+- created: pose-mcp/internal/cli/runtime_limits_other.go
+- created: pose-mcp/internal/cli/runtime_limits_test.go
+- created: pose-mcp/internal/cli/runtime_limits_linux_test.go
+- modified: pose-mcp/internal/worktreeruntime/runtime.go
+- created: .pose/project/adr/2026-12-27-hosted-command-resource-limits.md
+
+### Delivery targets
+
+- capability:pose-runtime-resource-limits-per-command module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
-- [ ] Revisão independente e fechamento
+- [ ] R1. Aplicar CPU e memória por comando conforme a faixa.
+- [ ] R2. Configurar e conferir afinidade e limites de E/S.
+- [x] R3. Registrar o isolamento por processo em ADR.
+- [ ] R4. Medir uso e excesso num cgroup delegado.
+
+- [ ] Revisão independente e fechamento em etapa posterior.
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
 
----
+Testar parâmetros, propagação para serve, estado efetivo e falha sem delegação. Conferir controles e métricas com testes de contrato e medição optativa em Linux delegado. Verificar compilação em outra plataforma.
+
+### Requirement trace
+
+- R1 [deferred-integration: falta executar em cgroup delegado] test:TestRuntimeLimitsParseAndPropagate test:TestRuntimeLimitsFailClosedOutsideCgroup test:TestRuntimeControlValues
+- R2 [deferred-integration: falta conferir o kernel com delegação de cpuset e io] test:TestRuntimeAffinityAndIOReadback test:TestRuntimeAffinityAndIOFlags
+- R3 [satisfied] report:.pose/project/adr/2026-12-27-hosted-command-resource-limits.md
+- R4 [deferred-integration: Cloud sem cgroup gravável] test:TestMeasureRuntimeResourceLimits
 
 ## 7. Final Report
 
-### Delivered scope
-Rascunho: nada entregue ainda.
+### Execution log
+
+- 2026-12-27. R1. TestRuntimeLimitsParseAndPropagate, TestRuntimeLimitsFailClosedOutsideCgroup e TestRuntimeControlValues passaram. O Cloud monta cgroup2 somente para leitura. A execução de clone3 num grupo delegado ainda requer Linux com delegação.
+- 2026-12-27. R2. TestRuntimeAffinityAndIOFlags e TestRuntimeAffinityAndIOReadback passaram, inclusive máscara parcial, dispositivo incorreto e chave duplicada.
+- 2026-12-27. R3. ADR Hosted command resource limits proposto. Um filho por comando limitado preserva o processo servidor e o isolamento entre faixas.
+- 2026-12-27. R4. TestMeasureRuntimeResourceLimits coleta cpu.stat, memory.peak e io.stat e exige throttling e escrita debitada ao dispositivo. Executar com POSE_TEST_CGROUP_PARENT delegado, POSE_TEST_IO_DEVICE major:minor e TMPDIR no dispositivo. O teste foi pulado neste Cloud. A leitura de resultados incompletos é coberta por TestRuntimeMeasurementRequiresThrottlingAndDeviceWrites. Nenhum resultado real de limitação inferido do teste de contrato.
+- 29 testes locais passaram com e sem -race (17 na CLI e 12 em worktreeruntime), um teste optativo pulado. go vet, build Linux, compilação cruzada Windows amd64 e lint estrito passaram.

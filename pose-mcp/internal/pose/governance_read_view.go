@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"io"
 	"io/fs"
 	"os"
@@ -42,28 +43,8 @@ var errGovernanceReadViewOutsideRoot = errors.New("pose: governance read view in
 var errGovernanceReadViewBudget = errors.New("pose: governance read view budget exceeded")
 var errGovernanceReadViewIsDirectory = errors.New("is a directory")
 
-// ReadViewMetadata identifies the inputs verified for one operation. Root
-// paths are represented by digests to avoid disclosing host paths.
-type ReadViewMetadata struct {
-	SchemaVersion  int               `json:"schema_version"`
-	ID             string            `json:"id"`
-	Scope          string            `json:"scope,omitempty"`
-	Freshness      string            `json:"freshness"`
-	EngineVersion  string            `json:"engine_version"`
-	ParserVersions map[string]string `json:"parser_versions"`
-	Bindings       []ReadViewBinding `json:"bindings"`
-	ObservedInputs int               `json:"observed_inputs"`
-	InputBytes     int64             `json:"input_bytes"`
-	Limitations    []string          `json:"limitations,omitempty"`
-}
-
-// ReadViewBinding is one authorized root in an operation's generation vector.
-type ReadViewBinding struct {
-	ProjectID       string `json:"project_id"`
-	RootDigest      string `json:"root_digest"`
-	SourceRevision  string `json:"source_revision"`
-	IndexGeneration string `json:"index_generation,omitempty"`
-}
+type ReadViewMetadata = core.ReadViewMetadata
+type ReadViewBinding = core.ReadViewBinding
 
 type governanceReadView struct {
 	root          string
@@ -104,7 +85,8 @@ type governanceReadViewOperation struct {
 	clockLatest time.Time
 	// ledgerMemo keeps values derived from the review ledger for the life of
 	// the operation (spec pose-review-ledger-is-read-once-per-operation).
-	ledgerMemo sync.Map
+	ledgerMemo     sync.Map
+	materialBuilds sync.Map // kept material key -> *sync.Mutex, local to this operation
 	// indexInputsFrom, when set, is the coordinator operation a scope
 	// operation was created under: the scope's check of the consumed index's
 	// inputs is the coordinator's, read through the coordinator's Files and
@@ -1440,7 +1422,7 @@ func (v *governanceReadView) readStatLocked(method, baseName, path, producer str
 		if o.err != nil && !errors.Is(o.err, os.ErrNotExist) {
 			v.markUnknownLocked(producer, "filesystem metadata could not be read")
 		}
-		return frozenInfo(o.info), o.err
+		return o.info, o.err
 	}
 	info, err := read(baseName)
 	if o != nil {
@@ -2668,9 +2650,11 @@ func (p *governanceReadViewProof) displayPath(path string) string {
 }
 
 type governanceReadViewFiles struct {
-	view     *governanceReadView
-	producer string
-	project  string
+	materialBlobs *gitBatchReader
+	replayedBlobs *map[string][]byte
+	view          *governanceReadView
+	producer      string
+	project       string
 }
 
 func (f *governanceReadViewFiles) ReadFile(name string) ([]byte, error) {

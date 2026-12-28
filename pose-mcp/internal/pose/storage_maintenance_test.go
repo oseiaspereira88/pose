@@ -1,0 +1,62 @@
+package pose
+
+import (
+	"os"
+	"path/filepath"
+	"testing"
+	"time"
+)
+
+func TestMaintenanceLimits(t *testing.T) {
+	root := t.TempDir()
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	t.Setenv("POSE_MAINTENANCE_ENTRIES", "1")
+	t.Setenv("POSE_MAINTENANCE_BYTES", "20")
+	mkLeftover(t, tmp, "pose-index-123", 0)
+	mkLeftover(t, tmp, "pose-index-456", 0)
+	for i, want := range []string{"pose-index-123", "pose-index-456"} {
+		r, err := BeginMaintenance(root)
+		if err != nil || r == nil {
+			t.Fatal(err)
+		}
+		if other, err := BeginMaintenance(root); err == nil || other != nil {
+			t.Fatal("concurrent round")
+		}
+		scan, err := scanMaintenance(root, tmp, 72, time.Now(), r)
+		if err != nil || len(scan.Entries) != 1 || filepath.Base(scan.Entries[0].Path) != want {
+			t.Fatalf("round %d: %+v %v", i, scan, err)
+		}
+		if r.Reserve(21) || !r.Reserve(20) || r.Reserve(1) {
+			t.Fatal("bytes exceeded")
+		}
+		r.Finish(&AutoCleanup{})
+		if last := LastMaintenance(root); last.Entries != 1 || last.Partial != "bytes" {
+			t.Fatal(last)
+		}
+	}
+	t.Setenv("POSE_MAINTENANCE_INTERVAL_SECONDS", "60")
+	if r, err := BeginMaintenance(root); err != nil || r != nil {
+		t.Fatal("cadence", err)
+	}
+}
+
+func TestMaintenancePolicyRefusal(t *testing.T) {
+	root := t.TempDir()
+	dir := filepath.Join(root, ".pose", "policy")
+	if err := os.MkdirAll(dir, 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, SettingsPolicyFile), []byte("{"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if r, err := BeginMaintenance(root); err == nil || r != nil {
+		t.Fatal("invalid policy allowed")
+	}
+	if _, err := os.Stat(filepath.Join(root, ".pose", "cache")); !os.IsNotExist(err) {
+		t.Fatal("created cache")
+	}
+	if got := AutoCollectLeftovers(root, t.TempDir(), time.Now()); got.Note == "" || got.Dir != "" {
+		t.Fatal(got)
+	}
+}

@@ -219,6 +219,10 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 }
 
 func cmdDelegate(root string, args []string, stdout, stderr io.Writer) int {
+	if log := ownedSupervisorLog(stdout, stderr); log != nil {
+		defer log.finish()
+		stdout, stderr = log, log
+	}
 	if len(args) == 0 {
 		dispatchCommandHelp("delegate", nil, stdout, cliLocaleValue())
 		return 0

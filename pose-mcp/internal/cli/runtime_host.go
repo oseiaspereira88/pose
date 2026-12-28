@@ -9,13 +9,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"sort"
 	"strings"
 	"sync/atomic"
 	"time"
 
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/version"
 	"github.com/harne8/pose-mcp/internal/worktreeruntime"
 )
@@ -47,7 +46,7 @@ func runtimeEnvDigest(environ []string) string {
 			}
 		}
 		switch k {
-		case "LC_ALL", "LANG", "LANGUAGE", "HOME", "NO_COLOR", "USER", "LOGNAME":
+		case "TERM", "COLUMNS", "WT_SESSION", "TERM_PROGRAM", "LC_CTYPE", "LC_ALL", "LANG", "LANGUAGE", "HOME", "NO_COLOR", "USER", "LOGNAME":
 			return true
 		}
 		return false
@@ -59,19 +58,19 @@ func runtimeEnvDigest(environ []string) string {
 		}
 	}
 	sort.Strings(pairs)
-	sum := sha256.Sum256([]byte(strings.Join(pairs, "\x00")))
+	sum := sha256.Sum256([]byte("terminal-v1\x00" + strings.Join(pairs, "\x00")))
 	return hex.EncodeToString(sum[:])
 }
 
 // runtimeHostedRun runs a hosted command; tests replace it.
-type hostedRunFunc func(args []string, out, errb io.Writer) int
+type hostedRunFunc func(args []string, out, errb io.Writer, hits *atomic.Int64) int
 
 var runtimeHostedRun atomic.Pointer[hostedRunFunc]
 
 // Set at init: mainCommand reaches this file through cmdRuntime, so a variable initialised with
 // it would be an initialization cycle.
 func init() {
-	run := hostedRunFunc(func(args []string, out, errb io.Writer) int { return mainCommand(args, out, errb) })
+	run := hostedRunFunc(mainCommandWithMemoHits)
 	runtimeHostedRun.Store(&run)
 }
 
@@ -94,7 +93,7 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 			return refuse("the caller's environment differs from the one the runtime started in")
 		}
 		started := time.Now()
-		// One hosted command at a time. The deadline covers the wait for its turn: a command
+		// The deadline covers the wait for its turn: a command
 		// that has not started by then is withdrawn and refused, so its caller may run it
 		// standalone without the runtime running it later as well.
 		limit := time.Duration(req.DeadlineMS) * time.Millisecond
@@ -131,7 +130,7 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 				}
 			}()
 			defer func() { <-lane.slots; lane.running.Add(-1) }()
-			hitsBefore, _, _, _ := posemodel.ResidentGitMemoStats()
+			var hits atomic.Int64
 			var out, errb bytes.Buffer
 			code := 1
 			func() {
@@ -140,16 +139,21 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 						errb.WriteString("pose: the command panicked: " + fmt.Sprint(r) + "\n")
 					}
 				}()
-				code = (*runtimeHostedRun.Load())(req.Args, &out, &errb)
+				stdout, stderr := runtimeStream(&out, req.StdoutTTY), runtimeStream(&errb, req.StderrTTY)
+				if lane.limits.configured() {
+					code = lane.limits.run(req.Args, stdout, stderr)
+					return
+				}
+				code = (*runtimeHostedRun.Load())(req.Args, stdout, stderr, &hits)
 			}()
-			hitsAfter, _, _, _ := posemodel.ResidentGitMemoStats()
+
 			if out.Len()+errb.Len() > maxHostedOutput {
 				// The command ran; its output is too large to send whole.
 				done <- worktreeruntime.Reply{Outcome: worktreeruntime.OutcomeError, Reason: "the command's output exceeds what the runtime sends back", ExitCode: code, ElapsedMS: time.Since(started).Milliseconds()}
 				return
 			}
 			done <- worktreeruntime.Reply{Outcome: worktreeruntime.OutcomeCompleted, ExitCode: code, Stdout: out.String(), Stderr: errb.String(),
-				ElapsedMS: time.Since(started).Milliseconds(), MemoHits: hitsAfter - hitsBefore}
+				ElapsedMS: time.Since(started).Milliseconds(), MemoHits: hits.Load()}
 		}()
 		select {
 		case reply := <-done:
@@ -197,6 +201,15 @@ func cmdRuntimeRun(root string, args []string, stdout, stderr io.Writer) int {
 		render(stdout, stderr).Usage(tr("usage: pose runtime run [--envelope] [--timeout <d>] <command> [args...]", "uso: pose runtime run [--envelope] [--timeout <d>] <comando> [args...]"))
 		return 2
 	}
+	return runCheckWithFallback(root, args, stdout, stderr, envelope, timeout)
+}
+
+// Both entry points share the boundary after which a command may have run.
+func runCheckWithFallback(root string, args []string, stdout, stderr io.Writer, envelope bool, timeout time.Duration) int {
+	return processInvocation().runCheckWithFallback(root, args, stdout, stderr, envelope, timeout)
+}
+
+func (inv Invocation) runCheckWithFallback(root string, args []string, stdout, stderr io.Writer, envelope bool, timeout time.Duration) int {
 	via, reason := "standalone", ""
 	var reply worktreeruntime.Reply
 	id, err := worktreeruntime.ResolveIdentity(root, version.Version, runtimeBuild())
@@ -206,7 +219,7 @@ func cmdRuntimeRun(root string, args []string, stdout, stderr io.Writer) int {
 			reason = herr.Error()
 		} else {
 			var rerr error
-			reply, rerr = client.Run(context.Background(), args, runtimeEnvDigest(os.Environ()), timeout)
+			reply, rerr = client.RunWithTerminal(context.Background(), args, runtimeEnvDigest(inv.Environ()), timeout, !envelope && cliout.IsTerminal(stdout), !envelope && cliout.IsTerminal(stderr))
 			var unknown *worktreeruntime.OutcomeUnknownError
 			switch {
 			case errors.As(rerr, &unknown):
@@ -230,10 +243,13 @@ func cmdRuntimeRun(root string, args []string, stdout, stderr io.Writer) int {
 	} else {
 		reason = "the command is not one the runtime hosts"
 	}
+	if via == "standalone" && !envelope {
+		return inv.mainCommandWithMemoHits(args, stdout, stderr, nil)
+	}
 	if via == "standalone" {
 		var out, errb bytes.Buffer
 		started := time.Now()
-		code := mainCommand(args, &out, &errb)
+		code := inv.mainCommandWithMemoHits(args, &out, &errb, nil)
 		reply = worktreeruntime.Reply{Outcome: worktreeruntime.OutcomeCompleted, ExitCode: code, Stdout: out.String(), Stderr: errb.String(), ElapsedMS: time.Since(started).Milliseconds()}
 	}
 	if envelope {
@@ -261,4 +277,38 @@ func runtimeRunUnknown(stdout, stderr io.Writer, envelope bool, args []string, e
 	}
 	render(stdout, stderr).Failure(msg)
 	return 1
+}
+
+func runtimeStream(w io.Writer, tty bool) io.Writer {
+	if tty {
+		return &cliout.TerminalStream{Writer: w}
+	}
+	return w
+}
+
+// checkRoutingOptions runs only at the outer CLI boundary. A path or
+// revision with the spelling of the switch is still an option value.
+func checkRoutingOptions(args []string) ([]string, bool) {
+	return processInvocation().checkRoutingOptions(args)
+}
+
+func (inv Invocation) checkRoutingOptions(args []string) ([]string, bool) {
+	standalone := inv.Getenv("POSE_NO_RUNTIME") == "1"
+	kept := []string{args[0]}
+	for i := 1; i < len(args); i++ {
+		switch args[i] {
+		case "--":
+			return append(kept, args[i:]...), standalone
+		case "--no-runtime":
+			standalone = true
+			continue
+		case "--from", "--to", "--spec", "--results":
+			if i+1 < len(args) {
+				kept = append(kept, args[i])
+				i++
+			}
+		}
+		kept = append(kept, args[i])
+	}
+	return kept, standalone
 }

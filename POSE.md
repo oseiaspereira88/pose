@@ -53,6 +53,18 @@ results. The inventory shows the initial producer class and preserves
 every file. Temporary and derived data may still carry obligations.
 A null recovery estimate means the necessary checks are pending.
 
+Run `pose storage cleanup --select PATH --json` for a read-only plan.
+Select one expired knowledge document or one report older than 120 days
+using its project-relative path. Repeat the same selection with
+`--apply --expect-plan DIGEST` to archive the selected document. A stale
+plan or incomplete coverage blocks the move. Archiving retains the bytes
+and records the relocation. No evidence is purged.
+
+Use `pose storage disposition` to plan what happens to investigation findings.
+Choose `keep`, `triage` or `consolidate`. Consolidation requires an existing
+knowledge document or report. The plan identifies the selected versions by
+digest and always preserves the original document.
+
 Run `pose storage retention` to compare hypothetical minimum ages. Add
 `--scope spec:slug` to trace obligations that protect a spec even after it
 closes. Essential models 30 days for evidence and 7 for logs, Balanced
@@ -230,6 +242,8 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <.pose/ path>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
+pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]
+pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...
@@ -351,7 +365,7 @@ pose migrate evidence --dry-run [--json] | --apply --plan-digest <digest>  # lay
 pose knowledge-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
 pose knowledge-usage [--json]
 pose reports-housekeeping <list-stale|archive-stale|purge-archived> [--older-than N] [--dry-run|--apply]
-pose events-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
+pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]
 pose hooks <install|uninstall|status> [--force]
 
 # Installation, MCP, contributions and telemetry
@@ -488,7 +502,7 @@ letters, digits or hyphens and start with a letter or digit. Keep the spec
 slug and key through layout changes. On rename, use
 `- [open] @id(cleanup) @from(spec:old-work#cache-cleanup) Remove the cache`
 only for the same intention. Check `alias` and `identity_limit` in
-`pose followups --json`. See the [identity decision](.pose/project/adr/2026-12-27-residual-identity.md).
+`pose followups --json`. See the [identity decision](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-identity.md).
 
 Follow-up metadata v2 accepts one trailing group such as
 `(owner:@core crit:high review:2028-02-29 by:@author)`. The owner is an
@@ -526,7 +540,7 @@ includes all recorded spec dispositions. Its open count excludes synthetic
 reminders. A text candidate needs manual confirmation. An unobserved item
 can have been reworded. Verify the declared baseline independently.
 This preview preserves dispositions, evaluates no authorization and
-cannot accept risk. See the [preview decision](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+cannot accept risk. See the [preview decision](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-triage-preview.md).
 
 **Residual work dimensions**
 
@@ -571,7 +585,7 @@ before deciding adequacy. A missing basis yields `unknown`.
 Use `attention.residual_groups` for obligation IDs by nature and tracked
 intention. Open follow-ups, routing candidates, findings and marker counts
 have different units. Inspect the original effects and coverage before
-acting. See the [decision](.pose/project/adr/2026-12-27-residual-dimensions.md).
+acting. See the [decision](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-dimensions.md).
 
 The obligation report marks a producer `incomplete` when it lost an element (an obligation refused by validation, a spec or review record it could not read).
 - `review-plan` / `review-check` / `closeout-check` — resolve a deterministic component-aware plan from governed metadata, typed overlays and a closed native-tool catalog, then validate immutable attempts against both scope and plan digests. Opt in explicitly with review-policy schema v2, `component_aware: true` and `component_aware_adopted_at`; preview the migration read-only with `pose review-plan <scope> --explain` before committing the policy. Completed attempts older than that component adoption date remain auditable, while open scopes require the new plan. `pose review record` is dry-run by default, accepts `--plan-digest` to reject drift and appends with `--apply`; recommended tools are never executed implicitly. Hierarchical closeout rolls approvals through `spec:`, `milestone:` and `roadmap:` scopes. Read-only MCP: `pose_review_plan`, `pose_closeout_state`. The JSON of `closeout-check` and `pose_closeout_state` types its blockers in `diagnostics` (code, domain, refs, satisfaction condition; text blockers the engine cannot type yet are carried as `opaque`) and its next action in `next_step`; readiness `waiting_on` entries carry a `code`, and auto-attest pendencies a `code`, `source` and `condition` (spec `pose-typed-producer-diagnostics`). The prose fields stay for people; consumers read the codes.
@@ -1642,7 +1656,7 @@ From `review-brief/18` on, it also says that `check:validate` passes only when a
 
 **Runs that leave work behind.** On Linux the dispatch runs the adapter under a review run shim, the same executable re-entered, which is the subreaper of the run's subtree: after the adapter exits, on a timeout, and when its dispatcher ends, it ends and reaps every process left in that subtree, even one that started its own session and cleared its environment, and reports the ended pids through a pipe the reviewer does not inherit; the dispatch lists them in the run's `safety.limitations` before the cleanup inventory.
 
-An embedder that does not enable the shim falls back to ending the processes whose environment names the run's sealed checkout (`POSE_SEALED_CHECKOUT`); on other Unix platforms only the process group is ended, and on Windows the adapter runs in a kill-on-close job object that the dispatch terminates after the run, on a timeout and, through the job's limit, when the dispatcher ends.
+On Linux without the shim, a process outside the group can copy the sealed checkout path. A matching environment entry blocks cleanup and does not authorize a signal. On other Unix systems the dispatcher waits up to one second for the group to disappear. On Windows the dispatcher terminates the job object after the run or on timeout. Closing the last job handle also ends its processes. The record lists numeric members observed just before group or job termination. Processes can enter or leave between observation and termination.
 
 The brief of template `review-brief/10` asks the reviewer to let its commands finish.
 
@@ -1667,7 +1681,7 @@ Read the same current assurance through verify, review-check, MCP and `pose stat
 ### Decisões de triagem
 
 A prévia de `pose followups --triage f05.json --json` fornece o digest
-para a proposta. Consulte o [contrato de aceitação e sucessão](.pose/project/adr/2026-12-27-residual-triage-preview.md).
+para a proposta. Consulte o [contrato de aceitação e sucessão](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-triage-preview.md).
 Use `pose action triage ID ACTOR KEY --json` com os identificadores da
 resposta verificada. Só `--apply` grava a decisão. No MCP, use
 `pose_action_resolve` com `operation=triage`. Em caso de dúvida após uma

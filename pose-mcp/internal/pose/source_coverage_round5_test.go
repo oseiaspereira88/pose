@@ -105,7 +105,7 @@ func TestAPersistedComponentStateIsValidatedBeforeItIsUsed(t *testing.T) {
 
 // R5-F04: every consumer of the bundle history orders it by instant.
 func TestNoConsumerOrdersTheBundleHistoryByText(t *testing.T) {
-	for _, file := range []string{"governance_replay.go", "governance_waits.go", "review_bundle.go"} {
+	for _, file := range []string{"governance_replay.go", "governance_waits.go", "review_bundle.go", "review_bundle_seal.go", "review_bundle_attest.go", "review_bundle_verify.go"} {
 		raw, err := os.ReadFile(file)
 		if err != nil {
 			t.Fatal(err)

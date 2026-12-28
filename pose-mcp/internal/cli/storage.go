@@ -13,6 +13,9 @@ import (
 )
 
 func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
+	if len(args) > 0 && args[0] == "cleanup" {
+		return cmdStorageCleanup(root, args[1:], stdout, stderr)
+	}
 	if len(args) > 0 && args[0] == "retention" {
 		return cmdStorageRetention(root, args[1:], stdout, stderr)
 	}
@@ -21,6 +24,36 @@ func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
 	invalid := func() int {
 		render(stdout, stderr).Failure(text("Invalid storage arguments. Run pose storage --help.", "Argumentos inválidos. Consulte pose storage --help."))
 		return 2
+	}
+	if len(args) > 0 && args[0] == "disposition" {
+		fs := flag.NewFlagSet("disposition", flag.ContinueOnError)
+		fs.SetOutput(io.Discard)
+		choice := fs.String("choice", "", "")
+		source := fs.String("findings", "", "")
+		dest := fs.String("destination", "", "")
+		asJSON := fs.Bool("json", false, "")
+		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 {
+			return invalid()
+		}
+		plan, err := pose.PlanFindingsDisposition(root, *source, *choice, *dest)
+		if err != nil {
+			return invalid()
+		}
+		if *asJSON {
+			if json.NewEncoder(stdout).Encode(plan) != nil {
+				return 1
+			}
+		} else {
+			out := render(stdout, stderr)
+			out.Field("storage.disposition", plan.Choice)
+			out.Field("storage.findings_digest", plan.FindingsDigest)
+			if plan.Destination != "" {
+				out.Field("storage.destination", plan.Destination)
+				out.Field("storage.destination_digest", plan.DestinationDigest)
+			}
+			out.ContractLine(text("Plan only. Preserve the original findings.", "Somente plano. Preserve os achados originais."))
+		}
+		return 0
 	}
 	if len(args) == 0 || (args[0] != "status" && args[0] != "analyze") {
 		return invalid()

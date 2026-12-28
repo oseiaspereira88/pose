@@ -1,6 +1,6 @@
 ---
 slug: pose-knowledge-briefing-type
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 41
 components: pose-mcp
 task_type: feature
+delivers: surface:knowledge-briefing-type
+surface: standard
 ---
 
 # Spec: Briefing como tipo de knowledge
@@ -39,17 +41,41 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- created: .pose/execution/starts/pose-knowledge-briefing-type.json
+- modified: pose-mcp/internal/cli/scaffold.go
+- modified: pose-mcp/internal/cli/maintenance.go
+- created: pose-mcp/internal/cli/briefing.go
+- created: pose-mcp/internal/cli/briefing_test.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: docs-site/docs/cli.md
+
+### Delivery targets
+- surface:knowledge-briefing-type module:pose-mcp profile:cli-surface entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 cria um briefing em fixture e confere as cinco perguntas. R2 e R3 cobrem exploração sem promoção e promoção com autoridade, referência recíproca e alvo ausente ou divergente.
+
+### Execution log
+
+2026-12-27 — Briefing bilíngue com cinco perguntas. A exploração dispensa
+uma decisão. A promoção exige responsável declarado e referências recíprocas.
+O vínculo não é uma aprovação. Testes em diretórios temporários.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestBriefingCreate
+- R2 [satisfied] test:TestBriefingPromotion test:TestBriefingCreate
+- R3 [satisfied] test:TestBriefingPromotion
 
 ## 7. Final Report
 

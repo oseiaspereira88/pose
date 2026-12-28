@@ -16,7 +16,9 @@ const (
 // cliLocaleFor resolves the process-local allowlist. Unknown values never
 // become paths or commands and fall back to English.
 func cliLocaleFor(stderr io.Writer) cliLocale {
-	value := os.Getenv("POSE_LOCALE")
+	return localeForValue(os.Getenv("POSE_LOCALE"), stderr)
+}
+func localeForValue(value string, stderr io.Writer) cliLocale {
 	switch value {
 	case "", "en":
 		return localeEN

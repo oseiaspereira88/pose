@@ -20,6 +20,8 @@ Fluxo POSE para correção cirúrgica de defeito.
 
 ## Steps
 
+Consulte `operating-practices.json` nas regras da instância. Use `spec-need` para o escopo, `measure-path` e `keep-indexes` ao reproduzir o defeito e `fixture-identity` e `mutation-witness` no teste de regressão.
+
 1. Reproduzir o defeito e registrar modo de falha observável (comando + saída esperada vs. obtida).
 2. Consultar `.pose/knowledge/` por incidents/handoffs anteriores no mesmo módulo ou padrão, citando cada um usado como `knowledge:<slug>` na spec — a forma que `pose knowledge-usage` conta:
    ```bash

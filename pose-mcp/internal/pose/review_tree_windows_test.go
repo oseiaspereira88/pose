@@ -4,6 +4,8 @@ package pose
 
 import (
 	"os/exec"
+	"strconv"
+	"strings"
 	"testing"
 	"time"
 )
@@ -13,8 +15,10 @@ import (
 // ends the descendants the reviewer started.
 func TestTheReviewersJobEndsItsDescendants(t *testing.T) {
 	// cmd starts ping as a child and waits for it: both must end with the job.
-	cmd := exec.Command("cmd", "/c", "ping -n 60 127.0.0.1 >NUL")
+	cmd := exec.CommandContext(t.Context(), "cmd", "/c", "ping -n 60 127.0.0.1 >NUL")
 	prepareReviewProcessTree(cmd)
+	var report reviewTermination
+	report.watch(cmd)
 	if err := cmd.Start(); err != nil {
 		t.Fatal(err)
 	}
@@ -23,8 +27,11 @@ func TestTheReviewersJobEndsItsDescendants(t *testing.T) {
 	}
 	time.Sleep(500 * time.Millisecond)
 	started := time.Now()
-	if err := releaseReviewProcessTree(cmd); err != nil {
+	if err := report.finish(cmd); err != nil {
 		t.Fatalf("the job did not end its processes: %v", err)
+	}
+	if got := report.description(); !strings.Contains(got, strconv.Itoa(cmd.Process.Pid)) || !strings.Contains(got, ", ") {
+		t.Fatalf("missing job members: %s", got)
 	}
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()

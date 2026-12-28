@@ -13,6 +13,8 @@ Validar se a mudança está correta, segura para produção e alinhada ao escopo
 
 ## Checklist de execução
 
+Consulte `operating-practices.json` nas regras da instância. Consulte `first-inventory` antes da primeira rodada e `batch-triage` ao classificar os achados. Confira `batch-order` antes de editar e `batch-finish` ao sair do lote.
+
 1. Resolver `pose review bundle <escopo> --explain` (ou `pose_review_bundle`) quando a policy de bundles estiver habilitada; senão, resolver `pose review-plan <escopo> --explain`.
 2. Confirmar escopo semântico, identidades de patch/tree, componentes mapeados e digest do plano do bundle.
 3. Executar primeiro as tools obrigatórias ativas, justificar o uso ou descarte das recomendadas e deixar as tools de conclusão adiadas até existir uma atestação.

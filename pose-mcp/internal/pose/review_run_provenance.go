@@ -1,6 +1,8 @@
 package pose
 
 import (
+	"github.com/harne8/pose-mcp/internal/delegation"
+
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -71,32 +73,9 @@ type ReviewRunReference struct {
 	// the level the proof establishes now (batch round 31, N807).
 	ReviewerLevel string `json:"reviewer_level,omitempty"`
 }
-type ReviewRunProofClaim struct {
-	SchemaVersion    int    `json:"schema_version"`
-	Project          string `json:"project"`
-	Audience         string `json:"audience"`
-	RunID            string `json:"run_id"`
-	RecordDigest     string `json:"record_digest"`
-	BundleDigest     string `json:"bundle_digest"`
-	Scope            string `json:"scope"`
-	Kind             string `json:"kind"`
-	AttemptID        string `json:"attempt_id"`
-	Resumes          string `json:"resumes,omitempty"`
-	TranscriptDigest string `json:"transcript_digest"`
-	OutputDigest     string `json:"output_digest"`
-	ProvenanceDigest string `json:"provenance_digest"`
-	IssuedAt         string `json:"issued_at"`
-	ExpiresAt        string `json:"expires_at,omitempty"`
-}
-type ReviewRunProof struct {
-	SchemaVersion int                 `json:"schema_version"`
-	ProofID       string              `json:"proof_id,omitempty"`
-	Issuer        string              `json:"issuer"`
-	Algorithm     string              `json:"algorithm"`
-	PublicKey     string              `json:"public_key"`
-	Signature     string              `json:"signature,omitempty"`
-	Claim         ReviewRunProofClaim `json:"claim"`
-}
+type ReviewRunProofClaim = delegation.ReviewRunProofClaim
+type ReviewRunProof = delegation.ReviewRunProof
+
 type ReviewRunAssurance struct {
 	DraftDecision    string        `json:"draft_decision"`
 	ProofIssuedAt    string        `json:"proof_issued_at"`
@@ -331,16 +310,8 @@ func (s Store) LoadProvenanceReviewRun(id string) (ReviewRun, error) {
 	}
 	return ReviewRun{}, fmt.Errorf("provenance run not found")
 }
-func runProofSigningBytes(proof ReviewRunProof) []byte {
-	proof.ProofID, proof.Signature = "", ""
-	raw, _ := json.Marshal(proof)
-	return raw
-}
-func runProofIdentity(proof ReviewRunProof) string {
-	proof.ProofID = ""
-	raw, _ := json.Marshal(proof)
-	return "rrp-" + strings.TrimPrefix(digestBytes(raw), "sha256:")
-}
+func runProofSigningBytes(proof ReviewRunProof) []byte { return delegation.SigningBytes(proof) }
+func runProofIdentity(proof ReviewRunProof) string     { return delegation.ProofIdentity(proof) }
 
 // runProofPath is where a proof of run is kept: beside the run, keyed or
 // in the proofs ledger of before (spec pose-evidence-ledgers-keyed-by-scope R1).

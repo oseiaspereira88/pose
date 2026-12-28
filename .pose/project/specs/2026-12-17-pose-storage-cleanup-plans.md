@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-cleanup-plans
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-retention-profiles, pose-storage-operational-residue, pose-storage-producer-lifetimes
@@ -41,6 +41,8 @@ Excluir deste fluxo substituição de pacotes, evidência imutável, poda do Git
 Compor os provedores de manutenção em um planejador por classe. Separar simulação, preparação, confirmação, quarentena, restauração e liberação. A falta de suporte a uma fase bloqueia aquela ação.
 
 ### Artifacts
+- created: .pose/execution/starts/pose-storage-cleanup-plans.json
+- modified: docs-site/docs/cli.md
 - modified: .pose/governance/validation-matrix.json
 - modified: pose-mcp/internal/cli/storage.go
 - created: pose-mcp/internal/pose/storage_cleanup.go
@@ -49,7 +51,7 @@ Compor os provedores de manutenção em um planejador por classe. Separar simula
 - created: pose-mcp/internal/cli/storage_cleanup_test.go
 - modified: pose-mcp/internal/cli/maintenance.go
 - modified: pose-mcp/internal/cli/dora_events.go
-- modified: pose-mcp/internal/pose/housekeeping.go
+- modified: pose-mcp/internal/pose/storage_references.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: POSE.md
 - modified: locales/pt-BR/POSE.md
@@ -72,6 +74,22 @@ Compor os provedores de manutenção em um planejador por classe. Separar simula
 O relatório de uma simulação não é credencial. Cada escrita revalida a autoridade e a seleção.
 
 ## 6. Validation
+### Execution log
+
+2026-12-27 — Seleção individual de conhecimento vencido ou relatório antigo.
+O movimento conserva o original no arquivo e usa o journal de realocação.
+O diagnóstico rotativo não autoriza replay. Em fixtures, 17 testes locais
+passaram, 16 também com race. Vet e build passaram. Check cadastrado na matriz,
+sem resultado selado. Faltam ensaios de interrupção e falta de espaço.
+
+### Requirement trace
+
+- R1 [deferred-integration: faltam consolidação e planejamento conjunto] test:TestStorageCleanupSafety
+- R2 [deferred-integration: falta conferir propriedade para outros provedores] test:TestStorageCleanupReplacement
+- R3 [deferred-integration: faltam quarentena e falhas após cada efeito] test:TestStorageCleanupConfined
+- R4 [satisfied] test:TestStorageCleanupListingsCreateNothing
+- R5 [deferred-integration: diagnóstico agregado sem detalhe de erro por item] test:TestStorageCleanupSafety
+
 
 ### Strategy
 Testar diretório ausente, simulação repetida, arquivo trocado, processo vivo, falta de espaço, digest vencido e crash após cada efeito. Repetir cada aplicação e provar que uma segunda execução não duplica remoções.

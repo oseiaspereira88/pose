@@ -1638,6 +1638,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		close(shimReportDone)
 	}
 	var runErr error
+	var termination reviewTermination
 	// admit registers the started run with the batch running this
 	// dispatch, then opens the shim's gate; a run that cannot be registered
 	// is not admitted: the gate closes unopened and the run fails (batch
@@ -1657,12 +1658,15 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		if err != nil {
 			release()
-			_ = killProcessGroup(cmd)
+			_ = termination.observe(cmd, func() error { return killProcessGroup(cmd) })
 			return func() {}, err
 		}
 		return release, nil
 	}
 	prepareReviewProcessTree(cmd)
+	if !useShim {
+		termination.watch(cmd)
+	}
 	if run.Provenance == nil {
 		if runErr = cmd.Start(); runErr == nil {
 			if runErr = attachReviewProcessTree(cmd); runErr == nil {
@@ -1705,14 +1709,12 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		<-shimReportDone
 		_ = shimRead.Close()
 	}
-	terminationErr = errors.Join(killProcessGroup(cmd), releaseReviewProcessTree(cmd))
-	// A command the reviewer left running in a session of its own escapes the
-	// group kill; it is ended here, before the cleanup inventory reads the
-	// directories it may still write (spec
-	// pose-review-run-reaps-lingering-reviewer-processes R1, R2).
-	// The environment entry is the reviewer's to set, so it is searched only
-	// without the shim, whose subtree is the run's by construction (review
-	// round 8, N1).
+	terminationErr = termination.finish(cmd)
+	if note := termination.description(); safety != nil && note != "" {
+		safety.Limitations = append(safety.Limitations, note)
+	}
+	// Outside the group, a copied checkout marker cannot prove ownership.
+	// The shim instead has a subtree by construction.
 	var reaped []string
 	shimMore := 0
 	var opaque int
@@ -2293,7 +2295,7 @@ func verifyDispatchInput(root, path, digest string, normalize bool) error {
 	if err != nil {
 		return &GitSnapshotError{"input " + path, err}
 	}
-	raw, readErr := io.ReadAll(io.LimitReader(file, (256<<20)+1))
+	raw, readErr := readEvidencePayload(file, 256<<20, fmt.Errorf("input exceeds 256 MiB"))
 	closeErr := file.Close()
 	if readErr != nil {
 		return &GitSnapshotError{"input " + path, readErr}
@@ -2301,9 +2303,7 @@ func verifyDispatchInput(root, path, digest string, normalize bool) error {
 	if closeErr != nil {
 		return &GitSnapshotError{"input " + path, closeErr}
 	}
-	if len(raw) > 256<<20 {
-		return &GitSnapshotError{"input " + path, fmt.Errorf("input exceeds 256 MiB")}
-	}
+
 	if normalize {
 		raw = bytes.ReplaceAll(raw, []byte("\r\n"), []byte("\n"))
 	}

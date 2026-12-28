@@ -23,7 +23,7 @@ import (
 )
 
 // Spec pose-optional-worktree-runtime. The runtime is opt-in: nothing here starts it unless
-// asked, and every other command runs standalone whether it runs or not.
+// asked. Eligible checks may reuse an existing compatible instance.
 
 const runtimeStatusSchema = "pose.runtime.status/1"
 
@@ -65,8 +65,9 @@ type runtimeFlags struct {
 // serveArgs are the flags `start` hands the detached `serve`.
 func (f runtimeFlags) serveArgs() []string {
 	a := f.admission
-	return []string{"--idle", f.idle.String(), "--heavy-slots", strconv.Itoa(a.HeavySlots), "--short-slots", strconv.Itoa(a.ShortSlots),
+	args := []string{"--idle", f.idle.String(), "--heavy-slots", strconv.Itoa(a.HeavySlots), "--short-slots", strconv.Itoa(a.ShortSlots),
 		"--heavy-queue", strconv.Itoa(a.HeavyQueue), "--short-queue", strconv.Itoa(a.ShortQueue), "--memo-mib", strconv.Itoa(a.MemoMiB)}
+	return append(args, a.resources.flags()...)
 }
 
 func parseRuntimeFlags(args []string) (runtimeFlags, string) {
@@ -115,7 +116,13 @@ func parseRuntimeFlags(args []string) (runtimeFlags, string) {
 			}
 			i++
 		default:
-			return f, "unknown argument " + args[i]
+			if i+1 >= len(args) {
+				return f, "missing value or unknown argument " + args[i]
+			}
+			if err := f.admission.resources.parse(args[i], args[i+1]); err != nil {
+				return f, err.Error()
+			}
+			i++
 		}
 	}
 	return f, ""
@@ -156,7 +163,7 @@ func cmdRuntime(root string, args []string, stdout, stderr io.Writer) int {
 		defer posemodel.DisableResidentGitMemo()
 		var busy atomic.Int64
 		lanes := newHostedLanes(f.admission)
-		if err := worktreeruntime.Serve(serveCtx, worktreeruntime.Options{Identity: id, Dir: client.Dir, Idle: f.idle, Busy: busy.Load, Metrics: lanes.metrics, Handler: runtimeHostedHandler(runtimeEnvDigest(os.Environ()), &busy, lanes)}); err != nil {
+		if err := worktreeruntime.Serve(serveCtx, worktreeruntime.Options{Identity: id, Dir: client.Dir, Idle: f.idle, Busy: busy.Load, Metrics: lanes.metrics, Resources: lanes.resources, Handler: runtimeHostedHandler(runtimeEnvDigest(os.Environ()), &busy, lanes)}); err != nil {
 			return runtimeFailure(out, stdout, f, "serve", err)
 		}
 		return 0
@@ -246,6 +253,9 @@ func runtimeReport(out interface{ Field(string, string) }, stdout io.Writer, f r
 		if reply.Epoch != "" {
 			doc["epoch"], doc["pid"], doc["started_at"], doc["in_flight"], doc["served"] = reply.Epoch, reply.PID, reply.StartedAt, reply.InFlight, reply.Served
 			doc["drained"], doc["abandoned"] = reply.Drained, reply.Abandoned
+			if len(reply.Resources) > 0 {
+				doc["resources"] = reply.Resources
+			}
 			if len(reply.Metrics) > 0 {
 				doc["metrics"] = reply.Metrics
 			}
@@ -263,6 +273,12 @@ func runtimeReport(out interface{ Field(string, string) }, stdout io.Writer, f r
 		out.Field("runtime.pid", fmt.Sprint(reply.PID))
 		out.Field("runtime.started_at", reply.StartedAt)
 		out.Field("runtime.in_flight", fmt.Sprint(reply.InFlight))
+		for _, lane := range []string{"heavy", "short"} {
+			if status, ok := reply.Resources[lane]; ok {
+				raw, _ := json.Marshal(status)
+				out.Field("runtime.resources."+lane, string(raw))
+			}
+		}
 		names := make([]string, 0, len(reply.Metrics))
 		for name := range reply.Metrics {
 			names = append(names, name)

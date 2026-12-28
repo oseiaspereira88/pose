@@ -7,6 +7,8 @@ depends_on:
 
 # Roadmap: Proportional and measured governance
 
+The intended outcome still needs measured evidence. See [delivery and adoption evidence](../../knowledge/reports/pose-current-delivery-adoption-and-planning.md).
+
 **Program:** POSE agency and readiness, wave 3 of 4.
 **Outcome:** governing a delivery costs less operator work without losing integrity — closeout is a recoverable plan, valid observations are reused by material equivalence, assessments and spec surface follow materiality, residual backlog drift is visible, waiting and rework are measured — and every adoption is decided by a pilot.
 

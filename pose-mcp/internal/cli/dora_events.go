@@ -12,8 +12,11 @@ package cli
 import (
 	"bufio"
 	"encoding/json"
+	"errors"
 	"fmt"
+	pose "github.com/harne8/pose-mcp/internal/pose"
 	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -325,9 +328,26 @@ func cmdEventsHousekeeping(root string, args []string, stdout, stderr io.Writer)
 	removed := 0
 	for _, kind := range []string{"deployments", "incidents"} {
 		dir := eventsDir(root, kind)
-		entries, _ := os.ReadDir(dir)
+		rel, err := filepath.Rel(root, dir)
+		if err != nil {
+			return 1
+		}
+		held, err := pose.OpenInstanceDir(root, rel, false)
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		defer held.Close()
+		entries, err := fs.ReadDir(held.FS(), ".")
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
 		for _, e := range entries {
-			if e.IsDir() || !strings.HasSuffix(e.Name(), ".jsonl") {
+			if !e.Type().IsRegular() || !strings.HasSuffix(e.Name(), ".jsonl") {
 				continue
 			}
 			month, err := time.Parse("2006-01", strings.TrimSuffix(e.Name(), ".jsonl"))
@@ -340,7 +360,15 @@ func cmdEventsHousekeeping(root string, args []string, stdout, stderr io.Writer)
 				continue
 			}
 			if apply {
-				if err := os.Remove(path); err != nil {
+				before, err := e.Info()
+				if err != nil || !before.Mode().IsRegular() {
+					return 1
+				}
+				current, err := held.Lstat(e.Name())
+				if err != nil || !os.SameFile(before, current) || current.Size() != before.Size() || !current.ModTime().Equal(before.ModTime()) {
+					return 1
+				}
+				if err := held.Remove(e.Name()); err != nil {
 					fmt.Fprintln(stderr, err)
 					return 1
 				}

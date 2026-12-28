@@ -1,6 +1,8 @@
 package pose
 
 import (
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
+
 	"errors"
 	"fmt"
 	"os"
@@ -72,12 +74,9 @@ func lockSpecTransferRoots(stores map[string]Store) (func(), error) {
 			cleanup()
 			return nil, specTransferError("path-escape")
 		}
-		if err := os.MkdirAll(transfersDir, 0o755); err != nil {
-			cleanup()
-			return nil, specTransferError("lock-unavailable")
-		}
 		lockPath := filepath.Join(transfersDir, ".authority-transfer.lock")
-		file, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o644)
+		file, err := fedcap.OpenLock(transfersDir)
+
 		if err != nil {
 			cleanup()
 			return nil, specTransferError("lock-unavailable")

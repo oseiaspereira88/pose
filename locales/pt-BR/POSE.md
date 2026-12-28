@@ -53,6 +53,18 @@ antes de comparar resultados. A medição mostra a classe inicial do produtor e 
 todos os arquivos. Temporários e derivados ainda podem ter obrigações.
 Estimativa nula de recuperação indica verificações pendentes.
 
+Use `pose storage cleanup --select PATH --json` para simular. Selecione
+um documento de conhecimento vencido ou um relatório com mais de 120 dias
+pelo caminho relativo ao projeto. Repita a seleção com
+`--apply --expect-plan DIGEST` para arquivar. Um plano desatualizado ou
+cobertura parcial impede a operação. O arquivamento preserva os bytes e
+registra a realocação. Nenhuma prova é expurgada.
+
+Use `pose storage disposition` para planejar o destino dos achados de uma
+investigação. Escolha manter (`keep`), encaminhar à triagem (`triage`) ou
+consolidar (`consolidate`) em um documento de conhecimento ou relatório já
+existente. O plano identifica as versões por digest e preserva o original.
+
 Use `pose storage retention` para simular prazos. Acrescente
 `--scope spec:slug` para ver as obrigações que protegem uma spec, inclusive
 após o fechamento. Essential simula 30 dias para provas e 7 para logs,
@@ -235,6 +247,8 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <caminho de .pose/>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
+pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]
+pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...
@@ -355,7 +369,7 @@ pose migrate layout --dry-run [--json] | --apply --plan-digest <digest>  # move 
 pose knowledge-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
 pose knowledge-usage [--json]
 pose reports-housekeeping <list-stale|archive-stale|purge-archived> [--older-than N] [--dry-run|--apply]
-pose events-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]
+pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]
 pose hooks <install|uninstall|status> [--force]
 
 # Instalação, MCP, contribuições e telemetria
@@ -480,6 +494,96 @@ Os candidatos são pistas mecânicas — o **julgamento semântico** e a **confi
 Cobertura das fontes (spec `pose-source-coverage-integrity`): a leitura informa o que não pôde ver. `--json` traz `coverage_complete` e `coverage` (cada perda nomeia o artefato, o tipo e a spec a que pertence quando o nome do arquivo ou um cabeçalho legível mostra), a saída humana imprime `coverage=INCOMPLETE` e cada arquivo não lido, e `--fail-overdue` falha em vez de certificar "nenhum vencido" sobre uma leitura incompleta.
 O backlog, `--candidates`, o estado do projeto e `pose state --attention` contam um único conjunto não resolvido: um `[open]` explícito e um bullet sem disposição (o Attention projeta o segundo como `followup-undisposed`).
 O mesmo vale para `pose assess tech-debt`, cujo relatório declara os arquivos varridos, os que não pôde ler (incompleto) e os que deixa de fora de propósito (acima do limite de tamanho, binários, gerados), e acha um marcador depois de uma linha muito longa; e para o histórico de reviews: `pose review-check` e `pose review verify` não tomam a última tentativa ou atestação legível como a corrente enquanto existir um registro ilegível que possa ser posterior, e `pose review record` recusa escolher a tentativa que substitui a partir de um histórico com buraco.
+
+Para obter o ID v2 de uma ocorrência, rode `pose assess tech-debt --no-persist --json`.
+Na spec em andamento, inclua sob `### Debt commitments` uma lista de primeiro
+nível com uma linha `- covers: <id>` por ocorrência. Preserve maiúsculas e
+minúsculas do ID completo. Isso registra apenas o compromisso. Consulte
+`candidate_refs`, `limitation` e `legacy_id` para reconciliar referências antigas
+ou marcadores ambíguos.
+
+Para acompanhar uma pendência entre edições, escreva
+`- [open] @id(cache-cleanup) Remover o cache`. Use de 1 a 64 letras ASCII
+minúsculas, dígitos ou hífens, começando com letra ou dígito. Preserve a chave e
+o slug ao mudar o layout. Ao renomear, use
+`- [open] @id(cleanup) @from(spec:old-work#cache-cleanup) Remover o cache`
+apenas para a mesma intenção. Confira `alias` e `identity_limit` em
+`pose followups --json`.
+
+Os metadados v2 aceitam um grupo final como
+`(owner:@core crit:high review:2028-02-29 by:@author)`. Use um alias ASCII
+opaco com @ ou `unowned`. A criticidade pode ser low, medium ou high. O campo
+by é opcional. A data de triagem inclui o dia UTC indicado e não fixa prazo
+de implementação. Um grupo inválido gera diagnóstico e não define responsável
+nem data válida. Sem o grupo, a data é desconhecida.
+
+Em `pose followups --json`, os candidatos a encaminhamento ficam separados da
+contagem de abertos. Nas rotas spawned, covered e duplicate, o motor percorre
+até 16 specs seguindo supersedes. Reconcilie conflitos, ciclos, origem ausente
+e destino abandonado. O sucessor não herda o compromisso. No destino concluído,
+registre sob `### Follow-up evidence` uma lista de primeiro nível com itens
+como `- addresses: spec:origin#cache TestCache`. O motor confere a chave exata
+e a declaração do teste. Cabe à pessoa avaliar a pertinência e o resultado.
+Consultas preservam as disposições.
+
+**Prévia da triagem residual**
+
+Rode `pose followups --triage <result.json> --json` ou forneça o nome do
+arquivo em `triage` no `pose_get_followups`. Use um JSON de até 8 MiB do
+diretório de resultados da instância selecionada, sem outros filtros. No
+schema 1, informe `baseline_commit` completo, total `inventory.open` e lista
+`triage`. Cada linha exige `snapshot_number` positivo e único, `spec`,
+`source_ref` correspondente como `spec:work`, `text` e `raw_disposition`
+originais. Inclua os campos de responsabilidade originais e `tracked_id`
+qualificado quando conhecido.
+
+Compare `historical` e `current` por ID de ocorrência. Confira perdas em
+`current_coverage` e nas fontes. A lista atual inclui todas as disposições
+registradas e a contagem de abertos exclui lembretes sintéticos. Confirme
+manualmente correspondências textuais e possíveis reformulações. Verifique a
+baseline em separado. A prévia preserva disposições, não avalia autorização
+e não aceita riscos.
+
+**Dimensões do trabalho residual**
+
+Separe a data de triagem do escopo de entrega. Antes do Final Report, na spec
+responsável, declare um bloco de primeiro nível por pendência ou marcador coberto.
+
+```pose-residual
+subject=spec:work#cache
+nature=technical-debt
+decision=Keep a local cache
+cost=Memory grows with tenant count
+trigger=Measure at 100 tenants
+implementer=@runtime
+urgency=next capacity review
+release=v2
+consumer=mobile
+```
+
+Use a chave exata ou uma chave anterior verificada. Para marcador, use o ID v2
+completo e o compromisso explícito na mesma spec.
+
+| Natureza | Campos obrigatórios |
+|---|---|
+| technical-debt | decision, cost, trigger |
+| defect | expected, observed, reproduction |
+| incomplete-commitment | requirement, portion |
+| evidence-gap | criterion, missing |
+| adoption-operation | consumer, action, implementer |
+| optional-improvement | value, trigger |
+
+Vincule `requirement=spec:work#R1` e `portion=retry on timeout` citando palavras
+contíguas da primeira linha de um requisito único e pendente de uma spec em
+andamento. Ao indicar uma release, informe o consumidor afetado. Distinga quem
+implementa de quem faz a triagem. Leia `dimensions` em pendências, observações
+de obrigações e dívida técnica. Confirme pela evidência original a base declarada
+pelo autor. Na ausência de base, o resultado é `unknown`.
+
+Consulte `attention.residual_groups` para IDs de obrigações por natureza e
+intenção. Pendências, candidatos, achados e marcadores usam unidades distintas.
+Confira efeitos e cobertura antes de agir.
+
 O relatório de obrigações marca um produtor como `incomplete` quando ele perdeu um elemento (uma obrigação recusada pela validação, uma spec ou um registro de review que não pôde ler).
 - `review-plan` / `review-check` / `closeout-check` — resolvem um plano determinístico por componente usando metadados governados, overlays tipados e catálogo fechado de tools nativas, e validam tentativas imutáveis contra os digests do escopo e do plano. O opt-in é explícito pela policy de review schema v2 com `component_aware: true` e `component_aware_adopted_at`; pré-visualize a migração sem escrita com `pose review-plan <escopo> --explain` antes de commitar a policy. Tentativas concluídas anteriores a essa adoção seguem auditáveis, enquanto scopes abertos exigem o plano novo. `pose review record` é dry-run por padrão, aceita `--plan-digest` para rejeitar drift e só anexa com `--apply`; tools recomendadas nunca são executadas implicitamente. O closeout hierárquico propaga aprovações por `spec:`, `milestone:` e `roadmap:`. MCP read-only: `pose_review_plan`, `pose_closeout_state`. O JSON de `closeout-check` e de `pose_closeout_state` tipa os bloqueios em `diagnostics` (código, domínio, refs, condição de satisfação; bloqueios em texto que o motor ainda não tipa vêm como `opaque`) e a próxima ação em `next_step`; entradas de `waiting_on` da readiness trazem `code`, e pendências do auto-attest trazem `code`, `source` e `condition` (spec `pose-typed-producer-diagnostics`). Os campos em prosa ficam para pessoas; consumidores leem os códigos.
 - `review bundle` / `review attest` / `review auto-attest` / `review verify` / `review record` — review de ponto fixo com opt-in (`review_bundles: true` e data de adoção).
@@ -1539,7 +1643,7 @@ Do `review-brief/18` em diante, diz também que `check:validate` só passa quand
 
 **Runs que deixam trabalho para trás.** No Linux o envio roda o adaptador sob um shim de run de review, o mesmo executável reentrado, que é o subreaper da subárvore do run: depois que o adaptador termina, num timeout e quando o envio termina, ele encerra e recolhe todo processo que restou nessa subárvore, mesmo um que abriu sessão própria e limpou o ambiente, e relata os pids encerrados por um pipe que o revisor não herda; o envio os lista em `safety.limitations` do run antes do inventário de limpeza.
 
-Quem embute o motor sem ativar o shim recorre a encerrar os processos cujo ambiente nomeia o checkout selado do run (`POSE_SEALED_CHECKOUT`); nas outras plataformas Unix só o grupo de processos é encerrado, e no Windows o adaptador roda num job object com encerramento ao fechar, que o envio termina depois do run, num timeout e, pelo limite do job, quando o envio termina.
+No Linux sem o shim, um processo fora do grupo pode copiar o caminho do checkout selado. A coincidência no ambiente impede a limpeza e não autoriza enviar um sinal. Nos demais Unix, o envio espera até um segundo pelo desaparecimento do grupo. No Windows, o envio encerra o job object após o run ou no timeout. Fechar o último handle também encerra seus processos. O registro lista os PIDs observados logo antes de encerrar o grupo ou o job. Processos podem entrar ou sair entre a observação e o encerramento.
 
 O brief do template `review-brief/10` pede ao revisor que deixe seus comandos terminarem.
 
@@ -1560,3 +1664,107 @@ A prova de um run verifica em qualquer checkout do projeto: o worktree onde rodo
 Ative a barreira de verificação com `delegated_review: true` na policy de review somente ao preparar adoção. Essa barreira viva exige prova de run para review de agente different-actor e recusa prefixo isolado; ela não adiciona nem habilita a capability futura no catálogo. Instâncias não adotantes mantêm o comportamento declared. Com confiança executor-attested explícita, vendor OU modelo normalizado diferente satisfaz different-actor (vendor distinto preferido); baseline desconhecida e mesmo vendor/modelo recusam. Run de máquina nunca satisfaz mandatory-human. Adoção no catálogo, cutoffs/rollback e aplicação automática de conclusões continuam no escopo separado da capability.
 
 Leia a mesma assurance atual por verify, review-check, MCP e `pose state --attention`: `machine-attested` identifica a declaração assinada, sua fonte, run/proof e comparação de vendor/modelo. Pins atuais, projeto/audience/tempo, inputs selados, artefatos retidos e receipts originais/de continuação são revalidados. Revogação, receipt ausente, dados reescritos ou inputs stale retiram a assurance de máquina. A exceção é a aprovação carregada sobre mudanças de outros escopos: quando só commits com trailer de outra spec mudaram os caminhos da spec, `review verify` carrega a aprovação e a prova do run que aprovou continua valendo (spec `pose-review-approval-carries-over-other-scopes-changes`). Assinar não restaura quota nem apaga runs negativos anteriores. O worktree de origem fica registrado com o run, não é exigido de quem lê: uma prova verifica em qualquer checkout do projeto, então um run feito por um job de CI ou pelo Conductor é verificado como um local; não há alegação de contenção universal.
+
+### Decisões de triagem
+
+A prévia de `pose followups --triage f05.json --json` fornece o digest
+para a proposta. Consulte o [contrato de aceitação e sucessão](https://github.com/oseiaspereira88/pose/blob/b080b4a4594a4510bc05b0f73fba2ed52917e12b/.pose/project/adr/2026-12-27-residual-triage-preview.md).
+Use `pose action triage ID ACTOR KEY --json` com os identificadores da
+resposta verificada. Só `--apply` grava a decisão. No MCP, use
+`pose_action_resolve` com `operation=triage`. Em caso de dúvida após uma
+falha de disco, repita a consulta pelo mesmo ID. A validade temporal da
+última decisão acompanha o histórico. Reavalie ao vencer ou quando mudar
+a condição. Obrigações de entrega e a fonte continuam visíveis.
+
+### Tempo de resposta e condição pendente
+
+Use `pose stats governance --waits --json` ou `pose_governance_stats` com
+`waits=true`. Em v2, consulte `conditions` para idade até a observação,
+primeira resposta e intervalos pendentes em segundos UTC. O agregado
+`age_seconds` preserva a janela legada até resposta, retirada ou observação.
+Uma recusa pode encerrar a espera pela resposta e manter a condição pendente.
+A ausência de data de reabertura deixa a duração exata nula e preserva limites.
+O total de execução soma uniões por spec inteira. Evite somar escopos aninhados.
+O inventário atual em `work` separa ocorrências, cobertura, intenções e
+pares únicos de requisito ativo e parcela declarados incompletos. Confira
+as perdas e exclusões antes de interpretar zeros. Nenhum volume comprova
+produtividade, adoção ou eficácia.
+
+## Escolher a próxima ação
+
+Reutilize o escopo existente e os gates adotados. Para mudança trivial
+autorizada, execute a verificação local aplicável. Reproduza a regressão
+e acrescente um teste localizado. Para mudança de contrato, documente
+compatibilidade e consumidores na spec pertinente. Só encaminhe uma
+decisão material quando faltar autoridade. Apresente opções e consequências.
+A resposta por si só não altera a política.
+
+Use `pose state --attention --actor <role>` para busca literal ou
+`pose state --attention --holder <principal>` para papéis configurados.
+Confira cobertura, alvo e fase. Agrupe pedidos relacionados para leitura,
+preservando IDs e resultados. Na retomada revalide digest, revisão,
+objeto, ator, efeitos e política atual. Reutilize autorização suficiente.
+Trate a recusa antes de propor substituição material. Exija evidência da
+operação externa. Use `pose action fulfil` somente com execução independente
+elegível e conclusão registrada. Relate a falta de capacidade ou o fechamento
+manual legado como limite. Preserve os gates e não presuma aprovação.
+
+### Prévia do corte
+
+Use `pose release plan --version vX.Y.Z --json` ou `pose_release_status` com
+`version` e `plan=true`. Confira cobertura e bloqueios. Passe `plan_digest`
+a `pose release prepare --version vX.Y.Z --expect-plan DIGEST`. A aplicação
+reavalia as fontes. Um alvo de entrega exige grafo publicado atual e evidência
+do perfil. A referência manual no roadmap localiza o documento. Para o corte,
+a aprovação verificada precisa vincular esse caminho ao assunto, o roadmap à
+origem e `roadmap:slug#C1` ao contexto.
+
+### Evidência de publicação
+
+Consulte `pose release status --json` para distinguir atualidade da candidata,
+histórico da tag e garantia dos eventos. Relatórios legados declaram identidade.
+Um corte futuro pode adotar `evidence_contract` 2 com chaves SSH distintas para
+publicação e verificação e provedor de verificação. A assinatura cobre o
+CanonicalJSON da evidência sem a assinatura, sob `pose-release-published` ou
+`pose-release-verified`. A verificação identifica o run e o digest da publicação.
+Os mapas opcionais methods e platforms descrevem cobertura por ativo. Verificação
+parcial mantém o estado published. Ao substituir uma publicação, use supersedes.
+As provas não se transferem e os artefatos do provedor permanecem intactos.
+
+### Recuperação de gravações interrompidas
+
+Consulte `pose release status --json`. Antes de mover arquivos, o motor registra
+uma intenção por versão no diretório de releases. O progresso deriva dos bytes
+pendentes e arquivados, das notas, do manifesto e do recibo final. Repita o
+comando com as mesmas opções. Em conflito, preserve as duas cópias e reconcilie
+edições externas. Uma falha de movimentação não autoriza apagar o arquivo
+recursivamente. O manifesto histórico sozinho não autoriza completar o snapshot.
+
+Os dois comandos locais aceitam `--json` para efeitos confirmados, gravações
+incertas e próxima ação. Record usa versão, estado e digest da evidência como
+identidade. A entrada do diário serve de recibo. A publicação por CAS preserva o
+prefixo e recusa uma cauda incompleta indicando os bytes afetados. Preserve o
+diário bruto. A proteção cobre escritores locais cooperativos. Git e editores
+externos podem concorrer. Testes de interrupção de processo não demonstram
+resistência à falta de energia. O MCP expõe apenas status e prévia.
+
+### Seleção da release
+
+Sem `--scope`, a prévia cobre a fila inteira. Para um subconjunto, use
+`pose release plan --version v1.5.0 --scope spec:alpha,beta --json`.
+`milestone:program/first` ou `roadmap:program` exigem o relatório de aceitação
+correspondente. O MCP aceita o mesmo escopo no plano. Cada membro local
+selecionado exige fragmento pendente. Examine outside_cut, residuals, conditions,
+sources e blockers. Repita o escopo e `--expect-plan` ao preparar. Uma mudança
+na fila invalida a prévia. Os fragmentos excluídos continuam pendentes.
+Uma spec já atribuída desde o corte da política bloqueia mesmo com
+`--allow-moved-claims`. Reconcilie titularidade ilegível antes de congelar.
+
+Um corte explícito inclui a seleção schema 1 no manifesto e no digest de entrada.
+Atualize os leitores antes da adoção. Manifestos antigos e digests da fila toda
+permanecem iguais. O corte só responde pelos resultados selecionados.
+A aprovação verificada de mantenedor ou revisor precisa vincular o assunto
+atual não vazio. Para compromisso residual com outra release declarada, use
+a spec de origem como assunto e `spec:alpha#defer/v1.5.0/spec:alpha#item`
+como contexto do item `spec:alpha#item`. Sucessor inadequado ou restrição
+independente da release ainda bloqueiam.

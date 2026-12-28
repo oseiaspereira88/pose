@@ -33,6 +33,7 @@ type storageClock struct {
 }
 type storagePin struct{ kind, source string }
 type storageReferences struct {
+	cleanupInputs  string
 	declared       bool
 	project        string
 	inventory      StorageReport
@@ -249,6 +250,8 @@ func storageReferenceView(ctx context.Context, root string) (*storageReferences,
 		g.loss("", "deadline")
 	}
 	g.policy = storageDigest(src.policies)
+	// Local locks and scratch usage vary on acquisition. Bind reviewed inputs, not private byte totals.
+	g.cleanupInputs = storageDigest([]any{"storage-cleanup-inputs/v1", g.project, revision, g.inventory.Layout, g.policy, src.digests, g.remote, g.losses})
 	g.digest = storageDigest([]any{"storage-references/v1", g.project, revision, g.inventory.Layout, g.policy, src.digests, g.remote, g.losses, g.inventory.Unique})
 	return g, nil
 }

@@ -1,6 +1,6 @@
 ---
 slug: pose-delegate-picker-fish-and-glyph-follow-ups
-status: draft
+status: in-progress
 created_at: 2026-11-10
 completed_at:
 supersedes:
@@ -9,6 +9,7 @@ remediates:
 priority: 3
 components: pose-mcp
 task_type: bugfix
+delivers: capability:pose-delegate-picker-fish-and-glyph-follow-ups
 ---
 
 # Spec: Follow-ups do seletor de runs: fish, glifos e a matriz
@@ -39,21 +40,41 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+
+- created: .pose/execution/starts/pose-delegate-picker-fish-and-glyph-follow-ups.json
+- modified: pose-mcp/internal/cli/delegate_watch.go
+- modified: pose-mcp/internal/cli/delegate_watch_picker_test.go
+- modified: .pose/governance/validation-matrix.json
+
+### Delivery targets
+
+- capability:pose-delegate-picker-fish-and-glyph-follow-ups module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
-- [ ] Revisão independente e fechamento
+- [x] Testar e corrigir o caminho do preview para fish e sh.
+- [x] Medir células da coluna por largura Unicode e localidade.
+- [x] Cobrir todos os testes do seletor na matriz.
+
+- [ ] Revisão independente e fechamento em etapa posterior.
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
 
----
+Executar o preview com caminhos contendo espaços, aspas e barras invertidas em sh e fish. Conferir alinhamento em CJK e caracteres combinantes. Rodar o padrão exato da matriz com race e verificar o pacote.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestThePickerPreviewIsOnePOSIXWordTheLoginShellCanParse
+- R2 [satisfied] test:TestThePickerCellsRespectWideCombiningAndAmbiguousGlyphs
+- R3 [satisfied] test:TestThePickerRowsAlignEveryStateAndTheArgumentsHideTheID
 
 ## 7. Final Report
 
-### Delivered scope
-Rascunho: nada entregue ainda.
+### Execution log
+
+- 2026-12-27. R1. O caminho com barras consecutivas, apóstrofo, espaço, dólar e barra final falhou no fish 4.0.2 por aspas desbalanceadas. Com as barras escapadas fora das aspas, sh e fish executaram o preview. O teste com CI=true passou e exige fish em CI.
+- 2026-12-27. R2. TestThePickerCellsRespectWideCombiningAndAmbiguousGlyphs e os testes de linhas, estado e seleção passaram sob LC_ALL=ja_JP.UTF-8. A largura ambígua usa LC_ALL, LC_CTYPE ou LANG. TestDelegateWatchPicksARun precisou de XDG_STATE_HOME privado fora do sandbox, que remapeia o dono de /.
+- 2026-12-27. R3. Os cinco testes de delegate-picker-integration passaram via argumentos da matriz com -race e CI=true. Build e vet da CLI passaram.

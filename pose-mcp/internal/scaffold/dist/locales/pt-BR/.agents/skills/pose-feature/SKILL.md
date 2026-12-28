@@ -30,6 +30,8 @@ Sem diff, siga a decisão de AGENTS.md. Com diff, use a prévia descrita abaixo.
 
 ## Steps
 
+Consulte `operating-practices.json` nas regras da instância. Delimite a mudança com `spec-need`. Antes de medir, consulte `measure-path` e `keep-indexes`. Ao escrever testes, consulte `fixture-identity` e `mutation-witness`.
+
 1. Resolver a tarefa antes de criar spec ou iniciar implementação:
    ```bash
    pose context --task <referência-tipificada-ou-qualificada> --json

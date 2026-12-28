@@ -151,3 +151,27 @@ func TestTheEffectiveGitConfigurationFollowsTheUsersConfigurationFile(t *testing
 		t.Fatal("a change of the user's Git configuration did not change the key")
 	}
 }
+
+// A resident hit still has to fit this operation's remaining input budget.
+func TestResidentHitCannotExceedRemainingBudget(t *testing.T) {
+	root := snapshotRepo(t, map[string]string{"a.md": "one\n"})
+	EnableResidentGitMemo(1 << 20)
+	defer DisableResidentGitMemo()
+	capture := func(exhaust bool) ([]byte, error) {
+		base, view := (Store{Root: root}).beginGovernanceReadView()
+		store := base.withGovernanceReadView(view, "memo-test")
+		op := view.operation
+		if exhaust && !op.reserveInput(op.remainingInput()-1) {
+			t.Fatal("cannot reserve fixture input")
+		}
+		return captureGovernanceGit(store.fsys(), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
+	}
+	if out, err := capture(false); err != nil || len(out) <= 1 {
+		t.Fatalf("warmup %q: %v", out, err)
+	}
+	out, err := capture(true)
+	hits, misses, _, _ := ResidentGitMemoStats()
+	if err != errGovernanceReadViewBudget || len(out) != 0 || hits != 1 || misses != 1 {
+		t.Fatalf("out=%q err=%v hits=%d misses=%d", out, err, hits, misses)
+	}
+}

@@ -1,0 +1,106 @@
+package cli
+
+import (
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+)
+
+// Bound only the diagnostic stream created for this detached invocation.
+// Never reopen a previous log for writing or touch a session, continuation
+// or review transcript. Keep the prefix live and rotate the tail in memory
+// until the owner returns, including error exits.
+const supervisorLogLimit = 1 << 20
+const supervisorGap = "\n[pose: supervisor log truncated]\n"
+
+type supervisorLog struct {
+	mu      sync.Mutex
+	out     io.Writer
+	prefix  int
+	tail    []byte
+	next    int
+	skipped bool
+	ended   bool
+}
+
+func ownedSupervisorLog(stdout, stderr io.Writer) *supervisorLog {
+	handback := os.Getenv(delegateHandback)
+	if !strings.HasSuffix(handback, ".handback") {
+		return nil
+	}
+	name := strings.TrimSuffix(handback, ".handback") + ".log"
+	if !filepath.IsAbs(name) {
+		return nil
+	}
+	info, err := os.Lstat(name)
+	if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() != 0 {
+		return nil
+	}
+	for _, w := range []io.Writer{stdout, stderr} {
+		f, ok := w.(*os.File)
+		if !ok {
+			return nil
+		}
+		st, err := f.Stat()
+		if err != nil || !os.SameFile(st, info) {
+			return nil
+		}
+	}
+	return &supervisorLog{out: stdout, prefix: supervisorLogLimit / 2}
+}
+
+func (l *supervisorLog) Write(p []byte) (int, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.ended {
+		return 0, io.ErrClosedPipe
+	}
+	total := len(p)
+	if n := min(l.prefix, total); n > 0 {
+		wrote, err := l.out.Write(p[:n])
+		l.prefix -= wrote
+		if err != nil {
+			return wrote, err
+		}
+		if wrote != n {
+			return wrote, io.ErrShortWrite
+		}
+		p = p[n:]
+	}
+	const size = supervisorLogLimit/2 - len(supervisorGap)
+	if len(l.tail) < size {
+		n := min(size-len(l.tail), len(p))
+		l.tail = append(l.tail, p[:n]...)
+		p = p[n:]
+	}
+	if len(p) > 0 {
+		l.skipped = true
+		if len(p) >= size {
+			l.next = 0
+			p = p[len(p)-size:]
+		}
+		n := copy(l.tail[l.next:], p)
+		copy(l.tail, p[n:])
+		l.next = (l.next + len(p)) % size
+	}
+	return total, nil
+}
+
+func (l *supervisorLog) finish() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.ended {
+		return
+	}
+	l.ended = true
+	if l.skipped {
+		_, _ = io.WriteString(l.out, supervisorGap)
+	}
+	_, _ = l.out.Write(l.tail[l.next:])
+	if l.next > 0 {
+		_, _ = l.out.Write(l.tail[:l.next])
+	}
+	l.tail = nil
+}

@@ -2,27 +2,6 @@
 
 package pose
 
-// Leftover reviewer processes, the fallback of an embedder that does not run
-// the adapter under the review run shim (review_shim.go), which is the Linux
-// path of the pose command (spec
-// pose-review-run-reaps-lingering-reviewer-processes R1, L6): an adapter such as
-// `codex exec` runs each command in a session of its own, so killing the
-// adapter's process group misses a command the reviewer left running, and
-// that command keeps writing into the run's runtime directory while the
-// cleanup inventory reads it. Every process of the run inherits
-// SealedCheckoutEnv naming the run's checkout, so the dispatch finds them by
-// that entry, ends them and waits for them before the inventory.
-//
-// Each process is pinned by a pidfd before it is signalled, and its
-// environment is read again through the pinned process, so a pid reused by
-// an unrelated process between the scan and the signal is never killed
-// (review round 1, N3). A scan that cannot list or read the state of the
-// processes fails. A process of this user whose environment cannot be read
-// (one that made itself non-inspectable) cannot be matched: one that already
-// existed before the adapter started is not the run's and is skipped; any
-// other may be the run's, so the scan fails and the run stays unconcludable
-// (review round 2, N2).
-
 import (
 	"bytes"
 	"errors"
@@ -34,53 +13,28 @@ import (
 	"strings"
 	"syscall"
 	"time"
-
-	"golang.org/x/sys/unix"
 )
 
-// reapSealedCheckoutProcesses ends every process whose environment names
-// worktree as its sealed checkout and returns a description of each. An
-// error means the run's processes could not be proven ended within the bound.
+// Without the shim, a process that has left the group may already be
+// reparented. A matching checkout is evidence of possible residual work,
+// never proof of ownership. Keep cleanup incomplete and do not signal it.
 func reapSealedCheckoutProcesses(worktree string, baseline map[int]string) ([]string, int, error) {
 	if worktree == "" {
 		return nil, 0, nil
 	}
-	entry := []byte(SealedCheckoutEnv + "=" + worktree)
-	var reaped []string
-	seen := map[int]bool{}
-	deadline := time.Now().Add(reviewReapWait)
-	unreadable := 0
-	for {
-		alive, opaque, err := reviewMarkedProcesses(entry, deadline)
-		if err != nil {
-			return reaped, unreadable, err
-		}
-		unreadable = 0
-		for pid, start := range opaque {
-			if prior, ok := baseline[pid]; !ok || prior != start {
-				return reaped, unreadable, fmt.Errorf("process %d of this user started during the run and cannot be inspected; it may be the run's and was not ended", pid)
-			}
-			unreadable++
-		}
-		for _, pid := range alive {
-			if !seen[pid] {
-				seen[pid] = true
-				// Only the pid: the name is the reviewer's to choose and is not
-				// recorded (review round 7, N4).
-				reaped = append(reaped, strconv.Itoa(pid))
-			}
-			if err := killPinnedMarkedProcess(pid, entry); err != nil {
-				return reaped, unreadable, err
-			}
-		}
-		if len(alive) == 0 {
-			return reaped, unreadable, nil
-		}
-		if time.Now().After(deadline) {
-			return reaped, unreadable, fmt.Errorf("%d process(es) of the run could not be ended", len(alive))
-		}
-		time.Sleep(50 * time.Millisecond)
+	alive, opaque, err := reviewMarkedProcesses([]byte(SealedCheckoutEnv+"="+worktree), time.Now().Add(reviewReapWait))
+	if err != nil {
+		return nil, 0, err
 	}
+	if len(alive) > 0 {
+		return nil, len(opaque), fmt.Errorf("cannot prove ownership of process %d matching the sealed checkout", alive[0])
+	}
+	for pid, start := range opaque {
+		if prior, ok := baseline[pid]; !ok || prior != start {
+			return nil, 0, fmt.Errorf("process %d of this user started during the run and cannot be inspected; it may be the run's and was not ended", pid)
+		}
+	}
+	return nil, len(opaque), nil
 }
 
 // reviewMarkedProcesses lists the live processes whose environment holds
@@ -134,33 +88,6 @@ func reviewMarkedProcesses(entry []byte, deadline time.Time) ([]int, map[int]str
 		out = append(out, pid)
 	}
 	return out, unreadable, nil
-}
-
-// killPinnedMarkedProcess signals pid only through a pidfd opened on it,
-// after the environment read through that same pinned process still holds
-// entry.
-func killPinnedMarkedProcess(pid int, entry []byte) error {
-	fd, err := unix.PidfdOpen(pid, 0)
-	if errors.Is(err, unix.ESRCH) {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("process %d could not be pinned: %w", pid, err)
-	}
-	defer unix.Close(fd)
-	// The pidfd names one process for its lifetime; if pid was reused before
-	// it was opened, the new process does not carry this run's entry.
-	marked, err := reviewProcessMarked(pid, entry)
-	if reviewProcessGoneErr(err) || err == nil && !marked {
-		return nil
-	}
-	if err != nil {
-		return fmt.Errorf("process %d could not be inspected: %w", pid, err)
-	}
-	if err := unix.PidfdSendSignal(fd, unix.SIGKILL, nil, 0); err != nil && !errors.Is(err, unix.ESRCH) {
-		return fmt.Errorf("process %d could not be ended: %w", pid, err)
-	}
-	return nil
 }
 
 func reviewProcessMarked(pid int, entry []byte) (bool, error) {

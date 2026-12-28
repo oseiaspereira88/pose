@@ -18,6 +18,8 @@ capabilities: read, spec-write, validate
 
 ## Steps
 
+See `operating-practices.json` in the instance rules. Use `spec-need` for scope, `measure-path` and `keep-indexes` for reproduction, then `fixture-identity` and `mutation-witness` for the regression test.
+
 1. Reproduce the defect and record expected and actual observable output.
 2. Search `.pose/knowledge/` for earlier incidents and handoffs in the same module; cite each one used as `knowledge:<slug>` in the spec, the form `pose knowledge-usage` counts.
 3. Isolate root cause and map collateral impact.

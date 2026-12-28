@@ -16,13 +16,26 @@ class Controls(unittest.TestCase):
             self.assertEqual(a, b)
 
     def test_censored_and_slow_samples(self):
-        row = (1, 100, 0, 0)
+        row = (1, 100, 0, 0, 0)
         with self.assertRaisesRegex(RuntimeError, "incomplete"):
             summarize([row] * 2, 100, 3)
         with self.assertRaisesRegex(RuntimeError, "latency"):
-            summarize([row, row, (99999, 100, 0, 0)], 100, 3)
+            summarize([row, row, (99999, 100, 0, 0, 0)], 100, 3)
         with self.assertRaisesRegex(RuntimeError, "RSS"):
-            summarize([row, row, (1, 9999999, 0, 0)], 100, 3)
+            summarize([row, row, (1, 9999999, 0, 0, 0)], 100, 3)
+
+    def test_transient_allocation_before_exit(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            fixture(root, 100, BUDGET["seed"])
+            command = ("import os, pathlib, time; "
+                       "p = pathlib.Path(os.environ['TMPDIR']) / 'data'; "
+                       "p.write_bytes(b'x' * 131072); time.sleep(.1); p.unlink(); print('{}')")
+            result, row = sample([sys.executable, "-c", command], root, os.environ, 10)
+            self.assertEqual(result, {})
+            self.assertGreaterEqual(row[-1], 131072)
+            self.assertGreater(row[2], 0)
+            self.assertGreater(row[3], 0)
 
     def test_transcript_access_and_timeout(self):
         with tempfile.TemporaryDirectory() as folder:

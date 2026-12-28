@@ -13,6 +13,8 @@ Corrigir a causa raiz com o menor impacto possível, cobertura de regressão e s
 
 ## Checklist de execução
 
+Consulte `operating-practices.json` nas regras da instância. Use `spec-need` para o escopo, `measure-path` e `keep-indexes` ao reproduzir o defeito e `fixture-identity` e `mutation-witness` no teste de regressão.
+
 1. Reproduzir o problema e definir modo de falha observável.
 2. **Consultar `.pose/knowledge/`** por incidents/handoffs anteriores no mesmo módulo ou padrão de falha; reaproveitar diagnóstico já registrado e citá-lo na spec como `knowledge:<slug>` — `pose knowledge-usage` conta exatamente essa forma, então um artefato não citado aparece como não usado e expira no TTL.
 3. Isolar causa raiz e mapear impacto colateral.

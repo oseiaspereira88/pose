@@ -1,51 +1,21 @@
 package pose
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
+
 	"crypto/sha256"
 	"fmt"
 	"os"
 	"path"
 	"path/filepath"
-	"regexp"
+
 	"sort"
 	"strings"
 	"time"
 )
 
-// Roadmap is the parsed view of a governed roadmap artifact
-// (pose-roadmap-artifact): flat frontmatter + `## Milestone: <id>` body
-// sections with flat bullets. Keep the parser in sync with
-// the native CLI indexer.
-type Roadmap struct {
-	Slug      string   `json:"slug"`
-	Status    string   `json:"status"`
-	CreatedAt string   `json:"created_at,omitempty"`
-	DependsOn []string `json:"depends_on,omitempty"`
-	Consumes  []string `json:"consumes,omitempty"`
-	// UnreviewedMilestones is the reason a roadmap gives for its reached milestones
-	// standing without a review (ADR a-milestone-of-one-member-is-that-member).
-	UnreviewedMilestones string `json:"-"`
-	// ADRs is the raw `adrs:` declaration, `[adr:<file>.md, …]`, read by the
-	// closeout review evaluator (spec pose-closeout-review-policy-by-cost-benefit).
-	// Raw so that a malformed declaration is unknown, not absent.
-	ADRs       string      `json:"-"`
-	Milestones []Milestone `json:"milestones"`
-	Path       string      `json:"path"`
-	Body       string      `json:"body,omitempty"`
-}
-
-type Milestone struct {
-	ID          string   `json:"id"`
-	After       []string `json:"after,omitempty"`
-	Consumes    []string `json:"consumes,omitempty"`
-	TargetStart string   `json:"target_start,omitempty"`
-	TargetDue   string   `json:"target_due,omitempty"`
-	Specs       []string `json:"specs"`
-	// ExitGate is the prose of the milestone's exit gate.
-	ExitGate string `json:"-"`
-}
-
-var milestoneHeadingRE = regexp.MustCompile(`^##\s+Milestone:\s*(.+?)\s*$`)
+type Roadmap = specapi.Roadmap
+type Milestone = specapi.Milestone
 
 // ReachedMilestones lists the scopes of the milestones of roadmaps not yet done
 // whose members are all terminal and which hold no approval: the milestones
@@ -261,7 +231,7 @@ func (s Store) milestonesWithRecordedApproval(refs []string) (recorded, refused 
 }
 
 // Milestone queries visit the same legacy ledger for every receipt. Cache
-// only the prefix parser's answer, including ambiguity. Each visit still
+// only the prefix parser's answer, including ambiguity. Each producer
 // reads the governed bytes and validates the requested seal time.
 type bundleScopePrefix struct {
 	ref              string
@@ -277,6 +247,23 @@ func readBundleScopePrefix(raw []byte) (string, bool, bool) {
 		return bundleScopePrefix{ref, found, ambiguous}, len(ref) <= 1024
 	})
 	return p.ref, p.found, p.ambiguous
+}
+
+// Read the prefix once per file and producer in an audited operation.
+// Return the bytes only to the first caller. A later caller needing the
+// seal time reads the same captured bytes, without retaining another copy.
+func bundleScopeIn(files Files, file string) (bundleScopePrefix, []byte, error) {
+	var raw []byte
+	prefix, _, err := memoizedLedgerRead(files, "bundle-scope\x00"+file, func() (bundleScopePrefix, error) {
+		var err error
+		raw, err = files.ReadFile(file)
+		if err != nil {
+			return bundleScopePrefix{}, err
+		}
+		ref, found, ambiguous := readBundleScopePrefix(raw)
+		return bundleScopePrefix{ref, found, ambiguous}, nil
+	})
+	return prefix, raw, err
 }
 
 // latestBundlesOf names the bundles sealed last for each of refs, more than one when
@@ -316,16 +303,22 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	latest, sealed := map[string][]string{}, map[string]time.Time{}
 	for _, record := range records {
 		id := record.id
-		raw, err := s.fsys().ReadFile(record.file)
+		prefix, raw, err := bundleScopeIn(s.fsys(), record.file)
 		if err != nil {
 			return nil, err
 		}
-		ref, found, ambiguous := readBundleScopePrefix(raw)
-		if !found || ambiguous {
+		ref := prefix.ref
+		if !prefix.found || prefix.ambiguous {
 			return nil, fmt.Errorf("pose: bundle %s names no single scope", id)
 		}
 		if !wanted[ref] {
 			continue
+		}
+		if raw == nil {
+			raw, err = s.fsys().ReadFile(record.file)
+			if err != nil {
+				return nil, err
+			}
 		}
 		text, found, ambiguous := sniffJSONString(raw, "sealed_at")
 		at, valid := reviewInstant(text)
@@ -497,78 +490,7 @@ func parseRoadmapFile(files Files, path, slug string, includeBody bool) (*Roadma
 	if err != nil {
 		return nil, err
 	}
-	fm, body := SplitFrontmatter(string(raw))
-	rm := &Roadmap{Slug: slug, Path: path, Milestones: []Milestone{}}
-	for key, value := range fm {
-		switch key {
-		case "slug":
-			if value != "" {
-				rm.Slug = value
-			}
-		case "status":
-			rm.Status = value
-		case "created_at":
-			rm.CreatedAt = value
-		case "depends_on":
-			rm.DependsOn = parseInlineList(value)
-		case "consumes":
-			rm.Consumes = parseInlineList(value)
-		case "unreviewed_milestones":
-			rm.UnreviewedMilestones = cleanValue(value)
-		case "adrs":
-			rm.ADRs = strings.TrimSpace(value)
-		}
-	}
-	var current *Milestone
-	inGate := false
-	for _, line := range strings.Split(body, "\n") {
-		stripped := strings.TrimSpace(line)
-		if inGate {
-			if stripped == "" || strings.HasPrefix(stripped, "#") || strings.HasPrefix(stripped, "- ") {
-				inGate = false
-			} else {
-				current.ExitGate += " " + stripped
-				continue
-			}
-		}
-		if text, ok := strings.CutPrefix(stripped, "**Exit gate:**"); ok && current != nil {
-			current.ExitGate, inGate = strings.TrimSpace(text), true
-			continue
-		}
-		if m := milestoneHeadingRE.FindStringSubmatch(stripped); m != nil {
-			rm.Milestones = append(rm.Milestones, Milestone{ID: m[1]})
-			current = &rm.Milestones[len(rm.Milestones)-1]
-			continue
-		}
-		if strings.HasPrefix(stripped, "## ") {
-			current = nil
-			continue
-		}
-		if current == nil || !strings.HasPrefix(stripped, "- ") {
-			continue
-		}
-		key, value, ok := strings.Cut(stripped[2:], ":")
-		if !ok {
-			continue
-		}
-		value = cleanValue(value)
-		switch strings.TrimSpace(key) {
-		case "after":
-			current.After = parseInlineList(value)
-		case "consumes":
-			current.Consumes = parseInlineList(value)
-		case "target_start":
-			current.TargetStart = value
-		case "target_due":
-			current.TargetDue = value
-		case "specs":
-			current.Specs = parseInlineList(value)
-		}
-	}
-	if includeBody {
-		rm.Body = body
-	}
-	return rm, nil
+	return specapi.ParseRoadmap(raw, path, slug, includeBody)
 }
 
 func (s Store) closeoutReviewPolicyAdopted() (bool, error) {

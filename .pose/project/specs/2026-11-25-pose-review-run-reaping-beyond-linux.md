@@ -1,6 +1,6 @@
 ---
 slug: pose-review-run-reaping-beyond-linux
-status: draft        # draft | in-progress | done | superseded | abandoned; blocked = operational wait, not terminal
+status: in-progress
 created_at: 2026-11-25
 completed_at:        # stamped on the transition to status: done
 supersedes:          # slug of the superseded spec (when applicable)
@@ -10,7 +10,7 @@ priority: 3
 components: pose-mcp
 task_type: feature
 surface: standard
-delivers:            # optional typed refs: surface:id, contract:id, capability:id, infrastructure:id, governance:id
+delivers: capability:pose-review-run-reaping-beyond-linux
 ---
 
 # Spec: pose-review-run-reaping-beyond-linux
@@ -52,24 +52,39 @@ Records written by earlier engines keep their meaning.
 `pose-mcp` review dispatch, its platform files and the manual.
 
 ### Artifacts
-Declared when the spec starts.
+- modified: pose-mcp/internal/pose/review_adapter_containment.go
+- created: .pose/execution/starts/pose-review-run-reaping-beyond-linux.json
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_dispatch_unix.go
+- modified: pose-mcp/internal/pose/review_tree_windows.go
+- modified: pose-mcp/internal/pose/review_tree_windows_test.go
+- modified: pose-mcp/internal/pose/review_reap_linux.go
+- modified: pose-mcp/internal/pose/review_reap_linux_test.go
+- created: pose-mcp/internal/pose/review_termination.go
+- created: pose-mcp/internal/pose/review_termination_unix_test.go
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 
 ### Delivery targets
-Declared when the spec starts.
+- capability:pose-review-run-reaping-beyond-linux module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ### API/contract changes
-To be detailed when the spec starts.
+Report numeric identities through existing safety limitations.
 
 ### Data/storage changes
-To be detailed when the spec starts.
+Keep the current record format.
 
 ### Technical risks
-To be detailed when the spec starts.
+A process can exit during enumeration. Refuse unproven ownership and bound the empty-group probe.
 
 ## 4. Tasks
 
 ### Planning
-- [ ] Confirm CI availability for macOS and Windows before starting.
+- [x] Confirm CI availability for macOS and Windows before starting.
+
+macOS and Windows runners only verify package channels on manual dispatch. Native Go test runs remain pending.
 
 ### Implementation
 - [ ] Implement each requirement with a test that fails before it.
@@ -92,9 +107,18 @@ Each requirement gets a regression test on its platform.
 ### Execution log
 - 2026-12-12: lint --all failed on its skeletal final report.
 
+- 2026-12-27. R1 and R2 added platform fixtures and bounded probes. A pre-termination snapshot can differ from actual membership at signal delivery. The record describes only observed PIDs. R3 reproduced termination of an unrelated marked fixture before the fix. With the fix, ownership uncertainty prevents cleanup. An overlapping sandbox process interfered with the opaque inventory test and the fixture needed to wait for /proc to expose its environment. Isolated rerun passed.
+
 ### Results summary
 
+12 Linux tests passed with and without -race, go vet ./internal/pose and CLI build passed. Test binaries compiled for darwin/amd64 and windows/amd64. Native runs and workflow integration pending.
+
 ### Requirement trace
+
+- R1 [deferred-integration: native non-Linux Unix test pending] test:TestReviewGroupRequiresProofOfExit, test:TestReviewGroupProbeFailsClosed
+- R2 [deferred-integration: native macOS and Windows tests pending] test:TestReviewTerminationListsLiveGroupMembers, test:TestTheReviewersJobEndsItsDescendants
+- R3 [satisfied] test:TestReviewFallbackRejectsCopiedCheckout, test:TestAPidThatLostTheRunsEntryIsNotKilled
+- R4 [deferred-integration: only Linux runs available locally] test:TestReviewGroupRequiresProofOfExit, test:TestTheReviewersJobEndsItsDescendants, test:TestReviewFallbackRejectsCopiedCheckout
 
 ### Known gaps
 
@@ -102,7 +126,7 @@ Each requirement gets a regression test on its platform.
 
 ### Delivered scope
 
-Nada entregue ainda: a spec é um rascunho aberto em 2026-11-25, quando o escopo de Linux foi separado.
+Implementation in progress. See the execution log for measured coverage.
 
 ### Files and modules changed
 

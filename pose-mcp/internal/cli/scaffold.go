@@ -256,6 +256,12 @@ func cmdNewKnowledge(root string, args []string, stdout, stderr io.Writer) int {
 	positionals := []string{}
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
+		case "--type":
+			if i+1 >= len(args) || len(positionals) > 0 {
+				return 2
+			}
+			i++
+			positionals = append(positionals, args[i])
 		case "--owner":
 			if i+1 >= len(args) || args[i+1] == "" {
 				fmt.Fprintln(stderr, cliText(locale, "Error: --owner requires a value.", "Erro: --owner exige um valor."))
@@ -284,12 +290,12 @@ func cmdNewKnowledge(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if len(positionals) != 2 {
-		fmt.Fprintln(stderr, cliText(locale, "Usage: pose new-knowledge <type> <slug> [--owner @owner] [--ttl-days N] [--restricted]", "Uso: pose new-knowledge <type> <slug> [--owner @owner] [--ttl-days N] [--restricted]"))
+		fmt.Fprintln(stderr, cliText(locale, "Usage: pose new-knowledge [--type] <type> <slug> [--owner @owner] [--ttl-days N] [--restricted]", "Uso: pose new-knowledge [--type] <type> <slug> [--owner @owner] [--ttl-days N] [--restricted]"))
 		return 2
 	}
 	kind, slug := positionals[0], scaffoldSlugify(positionals[1])
-	if kind != "handoff" && kind != "note" && kind != "decision-log" {
-		fmt.Fprintln(stderr, cliText(locale, "Error: invalid <type>: use handoff|note|decision-log.", "Erro: <type> inválido: use handoff|note|decision-log."))
+	if kind != "handoff" && kind != "note" && kind != "decision-log" && kind != "briefing" {
+		fmt.Fprintln(stderr, cliText(locale, "Error: invalid <type>: use handoff|note|decision-log|briefing.", "Erro: <type> inválido: use handoff|note|decision-log|briefing."))
 		return 2
 	}
 	templatePath := pose.InstancePath(root, "templates/knowledge.md")
@@ -309,6 +315,33 @@ func cmdNewKnowledge(root string, args []string, stdout, stderr io.Writer) int {
 	content := string(template)
 	for from, to := range replacements {
 		content = strings.ReplaceAll(content, from, to)
+	}
+	if kind == "briefing" {
+		if pose.ValidateSlug(slug) != nil || strings.ContainsAny(owner, "\r\n") {
+			return 2
+		}
+		content = strings.Replace(content, "source_refs:", "decided_by:\npromoted_to:\nsource_refs:", 1)
+		if i := strings.Index(content, "\n## "); i >= 0 {
+			content = content[:i]
+		}
+		content += briefingQuestions(locale)
+		dir, err := pose.OpenInstanceDir(root, pose.InstanceRel(root, "knowledge"), true)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		defer dir.Close()
+		file, err := dir.OpenFile(filepath.Base(path), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+		if err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
+		_, writeErr := file.WriteString(content)
+		if closeErr := file.Close(); writeErr != nil || closeErr != nil {
+			return 1
+		}
+		fmt.Fprintln(stdout, path)
+		return 0
 	}
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: creating knowledge artifact: %v\n", "Erro: criar knowledge: %v\n"), err)

@@ -168,3 +168,51 @@ func TestLedgerSelectionBudget(t *testing.T) {
 		t.Fatal("collection ceiling changed")
 	}
 }
+
+// Rebuilding the per-operation index must preserve even the raw bytes of
+// witnesses which are not part of the selected answer.
+func TestLedgerSelectionPreservesEvidence(t *testing.T) {
+	for _, keyed := range []bool{false, true} {
+		var s Store
+		var bundle ReviewBundle
+		if keyed {
+			s, bundle, _ = keyedFixture(t)
+		} else {
+			s, bundle, _ = retentionFixture(t)
+		}
+		snapshot := func() map[string]string {
+			files := map[string]string{}
+			err := filepath.WalkDir(filepath.Join(s.Root, ".pose"), func(path string, d os.DirEntry, err error) error {
+				if err != nil {
+					return err
+				}
+				if d.IsDir() {
+					return nil
+				}
+				if !d.Type().IsRegular() {
+					return fmt.Errorf("unexpected fixture entry %q", path)
+				}
+				b, err := os.ReadFile(path)
+				files[path] = string(b)
+				return err
+			})
+			if err != nil || len(files) == 0 {
+				t.Fatal("invalid fixture", err)
+			}
+			return files
+		}
+		before := snapshot()
+		for range 2 {
+			scoped := ledgerOperation(t, s)
+			for range 2 {
+				got, err := scoped.ReadReviewAttestations(bundle.BundleID)
+				if err != nil || len(got.Attestations) != 1 {
+					t.Fatal("read attestation", err)
+				}
+			}
+			if !reflect.DeepEqual(before, snapshot()) {
+				t.Fatal("ledger selection changed evidence")
+			}
+		}
+	}
+}

@@ -396,6 +396,9 @@ convertem essas descobertas em roadmaps, specs de implementação e gates de
 release conscientes de dependências, acompanhados em `.pose/project/roadmaps/` e
 `.pose/project/specs/`.
 
+Para distinguir publicação, recurso da branch e piloto, consulte o
+[relatório de entrega e adoção](.pose/knowledge/reports/pose-current-delivery-adoption-and-planning.md).
+
 ## Release mais recente
 
 Consulte a página de [Releases](https://github.com/oseiaspereira88/pose/releases)

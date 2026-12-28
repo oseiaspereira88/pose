@@ -451,6 +451,9 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		if key, ok := residentGitKey(root, headBefore, state.effectiveGitConfig(ctx, files, root), args); ok {
 			memoKey = key
 			if hit, found := memo.get(key); found {
+				if count := state.op.baseStore.MemoHits; count != nil {
+					count.Add(1)
+				}
 				if int64(len(hit)) > limit || !admit(int64(len(hit))) {
 					if speculative {
 						giveBack()
@@ -466,6 +469,27 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 				}
 				stdout, memoized = hit, true
 			}
+		}
+	}
+	// Keep the exact show observation and charge each blob individually.
+	// The capture lock serializes requests to the isolated reader.
+	if f, ok := files.(*governanceReadViewFiles); ok && !memoized && !speculative && ctx.Done() == nil && materialBlobRequest(args) {
+		var raw []byte
+		var hit bool
+		if f.materialBlobs != nil && f.materialBlobs.root == root {
+			var err error
+			raw, err = f.materialBlobs.read(args[1], int(limit))
+			hit = err == nil
+		} else if f.replayedBlobs != nil {
+			raw, hit = (*f.replayedBlobs)[key]
+		}
+		if hit && int64(len(raw)) <= limit {
+			if !admit(int64(len(raw))) {
+				state.mu.Unlock()
+				state.markUnknownForRoot(root, producer, "Git command output exceeded the read-view input byte budget")
+				return nil, errGovernanceReadViewBudget
+			}
+			stdout, memoized = raw, true
 		}
 	}
 	if !memoized {

@@ -42,6 +42,7 @@ Integrar o cenário de armazenamento ao harness existente em `scripts/bench_gove
 ### Artifacts
 - created: .pose/execution/starts/pose-storage-scale-benchmarks.json
 - modified: pose-mcp/internal/cli/lintspec.go
+- modified: pose-mcp/internal/cli/surface_check.go
 - created: pose-mcp/internal/cli/storage_scale_test.go
 - created: scripts/test_bench_pose_storage.py
 - modified: tests/hygiene/temp-cleanup.pins
@@ -75,9 +76,39 @@ Execute `pose lint-spec pose-storage-scale-benchmarks --strict --ready-check`. A
 
 ### Execution log
 
+- 2026-12-27 — Na escala de 50 mil, o lint global excedeu 240 s ao acionar o fallback acima de 10 mil registros por consulta. A passagem serial usa VisitSpecs, reconfere as identidades e os corpos e limita o reuso à spec e ao projeto visitados. Passaram 10 testes localizados também com race, build e vet da CLI. TestGovernanceOperationPerformanceCapturesTrailersOnce falha igualmente em b080b4a45 e nesta branch (26, 34, 46 processos Git contra 23, 31, 43).
+
 - 2026-12-17 — A verificação de higiene da matriz encontrou três hashes anteriores a d97a72829. Revistos os pontos de criação com mktemp e os handlers EXIT do instalador, do teste de instalação e da medição de quickstart. Os três continuam confinando a limpeza aos próprios temporários. Renovados apenas esses hashes pelo procedimento do teste, sem modificar os scripts.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestStorageScale
+- R2 [deferred-integration: pico amostrado é limite inferior e lint global não qualifica todo check de uma história de provas reais]
+- R3 [deferred-integration: orçamentos candidatos aguardam aprovação e execução na máquina de referência]
+- R4 [satisfied] test:TestStorageScale test:TestStorageLintVisitBinding
 
 ## 7. Final Report
 
 ### Delivered scope
 O [protocolo e a baseline](../../knowledge/reports/pose-storage-retention/2026-12-17/scale.md) registram as quatro cargas, com os mesmos commits em duas gerações. Para medir o binário real sem dependência de produção, o harness fica em Python com integração pelo teste Go da CLI. A primeira tentativa revelou uma varredura repetida no lint global. O conjunto de slugs e a resolução de raízes agora duram uma invocação. O teste de regressão e os controles negativos passaram. A aprovação dos orçamentos, a captura do pico transitório e a equivalência com histórias de prova reais continuam pendentes.
+
+### Qualificação localizada em 2026-12-27
+
+Com 6085bf204 e 4778a8cbf, quatro controles Python e o comando
+`python3 -B scripts/bench_pose_storage.py --binary /workspace/bin/pose --qualification`
+passaram em Linux x86-64, Go 1.26.11, quatro CPUs de quota e 16 GiB.
+Foram três repetições por comando com dez specs ativas e limites originais.
+A primeira execução antes da correção de escala excedeu 240 s em lint global.
+Depois da correção duas séries chegaram à restauração em todas as escalas.
+A última série desativou manutenção concorrente do Git no commit sintético.
+Ela compartilhou o executor com a preparação de 11.07. Não usar como referência
+de hardware. Cada execução monitora a pasta de temporários do filho e os dois
+arquivos de saída em intervalos de pelo menos 2 ms. O maior valor observado
+pode perder arquivos breves, desvinculados ou criados em outras pastas.
+
+| Specs | Lint global p50 ms | p95 ms | Pico amostrado do lint em bytes | Clone ms |
+|---:|---:|---:|---:|---:|
+| 100 | 60 | 73 | 4096 | 22 |
+| 1000 | 146 | 147 | 4096 | 736 |
+| 10000 | 1235 | 1268 | 4096 | 3503 |
+| 50000 | 5965 | 8258 | 4096 | 17460 |

@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-housekeeping
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-cleanup-plans, pose-storage-scale-benchmarks
@@ -40,6 +40,7 @@ Não agendar expurgo de evidência, submeter mudanças ao Git, fazer rede implí
 Integrar os pontos de término já usados pelo cleanup de lotes e a gestão de cache. Sob pressão de espaço, respeitar os mesmos limites de segurança. Usar travas do produtor e controle de cadência por instância.
 
 ### Artifacts
+- created: .pose/execution/starts/pose-storage-housekeeping.json
 - created: pose-mcp/internal/pose/storage_maintenance.go
 - created: pose-mcp/internal/pose/storage_maintenance_test.go
 - modified: pose-mcp/internal/pose/housekeeping.go
@@ -52,14 +53,33 @@ Integrar os pontos de término já usados pelo cleanup de lotes e a gestão de c
 ## 4. Tasks
 
 - [ ] Medir custo e fixar orçamentos de varredura.
-- [ ] Conectar fronteiras de término e rotação.
-- [ ] Exercitar modo desligado e falhas recuperáveis.
+- [x] Conectar fronteiras de término e rotação.
+- [x] Exercitar modo desligado e falhas recuperáveis.
 
 ## 5. Decisions
 
 Automação restrita aos itens de menor risco. A manutenção de dados compartilhados continua uma operação governada.
 
 ## 6. Validation
+
+### Execution log
+
+2026-12-27 — A coleta após lote conserva os critérios de ScanLeftoversFor,
+as intenções antes do efeito e o journal. A execução manual permanece separada.
+POSE_MAINTENANCE_MS, POSE_MAINTENANCE_ENTRIES e POSE_MAINTENANCE_BYTES limitam
+a admissão de itens (2000 ms, 128 candidatos e 1 GiB lógico por padrão).
+POSE_MAINTENANCE_INTERVAL_SECONDS opcional espaça rodadas, sem espera no comando.
+A trava é por instância. O cursor só reorganiza a varredura, sem autorizar exclusão.
+Um diagnóstico substitui o anterior. O tempo é cooperativo entre itens.
+Não há garantia de teto durante leitura de diretório, travas e remoção em curso.
+
+### Requirement trace
+
+- R1 [deferred-integration: falta incorporar caches ao planejador comum] test:TestAutoCollectFollowsTheSetting
+- R2 [deferred-integration: falta limitar varredura interna e IO lento] test:TestMaintenanceLimits
+- R3 [deferred-integration: doctor indica remoção lógica sem estimar bytes físicos] test:TestMaintenancePolicyRefusal
+- R4 [satisfied] test:TestMaintenanceLimits test:TestAPendingAsideWaitsForItsOwnRemoval
+
 
 ### Strategy
 Rodar dois lotes concorrentes, modo off, relógio deslocado, falha após retomada e leitor lento. Verificar tempo máximo, parada, veredito original e crescimento limitado do log.

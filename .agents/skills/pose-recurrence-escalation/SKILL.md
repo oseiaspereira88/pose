@@ -17,6 +17,8 @@ capabilities: read, workflow-write, rule-write
 
 ## Steps
 
+See `operating-practices.json` in the instance rules. Start a recurring practice as `documented`. Promote to `diagnosed` only after testing an engine warning (see `spec-need`), and to `enforced` only after proving automatic behavior and its limits. Keep the ID and cite the engine function and test.
+
 1. Confirm the signal with `pose recurrence-check --tolerant --window-days 30 --threshold 3`.
 2. Aggregate workflow and task outcomes with `pose stats workflows --since-days 30` and `pose stats tasks --since-days 30 --json`.
 3. Investigate common modules, root causes, repeatedly violated rules, and missing workflow prevention.

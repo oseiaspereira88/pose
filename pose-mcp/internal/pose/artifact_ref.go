@@ -1,76 +1,24 @@
 package pose
 
 import (
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 )
 
-// ArtifactRef is identity, not evidence. Project is empty only for an unbound
-// local reference. Milestone identities retain their owning roadmap.
-type ArtifactRef struct {
-	Project   string `json:"project_id,omitempty"`
-	Kind      string `json:"kind"`
-	Slug      string `json:"slug"`
-	Milestone string `json:"milestone,omitempty"`
-}
+type ArtifactRef = core.ArtifactRef
 
-func (r ArtifactRef) String() string {
-	local := r.Kind + ":" + r.Slug
-	if r.Milestone != "" {
-		local += "/" + r.Milestone
-	}
-	if r.Project != "" {
-		return "xref:" + r.Project + "/" + local
-	}
-	return local
-}
-
-// ParseArtifactRef is the shared grammar for dependency and projection readers.
-// Never clean a path-like input: rejecting traversal is part of the contract.
-func ParseArtifactRef(raw string) (ArtifactRef, error) {
-	r := ArtifactRef{Kind: "spec"}
-	bad := func() (ArtifactRef, error) { return ArtifactRef{}, errors.New("invalid-artifact-reference") }
-	if len(raw) == 0 || len(raw) > 1024 || strings.TrimSpace(raw) != raw {
-		return bad()
-	}
-	if strings.HasPrefix(raw, "xref:") {
-		var ok bool
-		r.Project, raw, ok = strings.Cut(strings.TrimPrefix(raw, "xref:"), "/")
-		if !ok || ValidateSlug(r.Project) != nil {
-			return bad()
-		}
-	}
-	if kind, rest, ok := strings.Cut(raw, ":"); ok {
-		r.Kind, raw = kind, rest
-	}
-	switch r.Kind {
-	case "spec", "roadmap":
-		r.Slug = raw
-	case "project":
-		// The project itself, for obligations no spec owns (spec
-		// pose-attention-projects-every-source).
-		r.Slug = raw
-	case "milestone":
-		var ok bool
-		r.Slug, r.Milestone, ok = strings.Cut(raw, "/")
-		if !ok || ValidateSlug(r.Milestone) != nil {
-			return bad()
-		}
-	default:
-		return bad()
-	}
-	if ValidateSlug(r.Slug) != nil {
-		return bad()
-	}
-	return r, nil
-}
+func ParseArtifactRef(raw string) (ArtifactRef, error) { return core.ParseArtifactRef(raw) }
 
 // ArtifactResolution intentionally contains no paths or artifact bodies. Digest
 // describes observed source content; it does not certify a review or closeout.
@@ -190,6 +138,28 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 		out.State = "unavailable-project"
 		out.Diagnostic = strings.TrimPrefix(err.Error(), "pose: ")
 		return out
+	}
+	// A direct spec in a captured catalogue has one body and dependency
+	// list. Admit the root and ask authorization on every traversal. Never
+	// memoize a redirect (its target needs a fresh authorization and depth
+	// check), a failure, or an aggregate with transitive decisions.
+	type directSpecKey struct {
+		snapshot *specSnapshot
+		files    *governanceReadViewFiles
+		slug     string
+		layout   int
+	}
+	var key directSpecKey
+	if files, ok := r.fsys().(*governanceReadViewFiles); ok && r.snapshots != nil && s.specs != nil && ref.Kind == "spec" && files.view.operation != nil {
+		if source, ok := s.fsys().(*governanceReadViewFiles); ok && source.view == files.view && source.producer == files.producer && files.view.begin() == nil {
+			defer files.view.end()
+			key = directSpecKey{s.specs, files, ref.Slug, InstanceLayoutVersion(s.Root)}
+			if cached, ok := r.snapshots.Load(key); ok {
+				result := cached.(ArtifactResolution)
+				result.Dependencies = slices.Clone(result.Dependencies)
+				return result
+			}
+		}
 	}
 	var pending bool
 	var operationID string
@@ -416,6 +386,11 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 	} else {
 		markArtifactResolverRevisionUnknown(r.fsys(), s.Root, ref.Project, localProject, "artifact source root is not its own Git worktree")
 	}
+	if key.snapshot != nil && out.Revision != "" {
+		saved := out
+		saved.Dependencies = slices.Clone(out.Dependencies)
+		r.snapshots.Store(key, saved)
+	}
 	return out
 }
 
@@ -439,78 +414,11 @@ func markArtifactResolverRevisionUnknown(files Files, root, project, localProjec
 // It is bounded even for adversarial cross-project graphs and produces path-free
 // diagnostics. A done node does not conceal a broken or cyclic dependency.
 func (r ArtifactResolver) ValidateGraph(project, raw string) string {
-	// Local dependency edges retain the legacy 64-depth/256-node bounds.
-	// B34's additional depth bound counts project crossings, not local edges.
-	// Keep suffix heights so a shared DAG node reached by a longer path cannot
-	// bypass either depth bound, without resolving its dependencies again.
-	type height struct{ depth, federated int }
-	visiting, visited := map[string]bool{}, map[string]height{}
-	nodes := 0
-	var visit func(string, string, int, int) string
-	visit = func(project, raw string, depth, federatedDepth int) string {
-		ref, err := ParseArtifactRef(raw)
-		if err != nil {
-			return "invalid-artifact-reference"
-		}
-		if ref.Project == "" {
-			ref.Project = project
-		}
-		if ref.Project != project {
-			federatedDepth++
-		}
-		key := ref.String()
-		if visiting[key] {
-			return "dependency-cycle"
-		}
-		suffix, seen := visited[key]
-		if depth+suffix.depth > 64 ||
-			r.governanceDepthLimit > 0 && federatedDepth+suffix.federated > r.governanceDepthLimit ||
-			!seen && nodes >= 256 {
-			r.markResolutionBudgetUnknown(ref.Project, "artifact dependency graph exceeded its depth or node budget")
-			return "resolution-limit"
-		}
-		if seen {
-			return ""
-		}
-		nodes++
-		resolved := r.Resolve(project, raw)
-		if !resolved.Resolved {
-			return resolved.State
-		}
-		// The memo is relative to the requested identity, excluding only the
-		// caller's entry crossing. Its own redirect cost belongs in every hit.
-		suffix.federated = resolved.redirectCrossings
-		federatedDepth += resolved.redirectCrossings
-		if r.governanceDepthLimit > 0 && federatedDepth > r.governanceDepthLimit {
-			r.markResolutionBudgetUnknown(ref.Project, "artifact dependency graph exceeded its federated depth budget")
-			return "resolution-limit"
-		}
-		dependencyProject := ref.Project
-		if resolved.CanonicalIdentity != nil {
-			dependencyProject = resolved.CanonicalIdentity.Project
-		}
-		visiting[key] = true
-		for _, dep := range resolved.Dependencies {
-			if reason := visit(dependencyProject, dep.String(), depth+1, federatedDepth); reason != "" {
-				return reason
-			}
-			child := visited[dep.String()]
-			if child.depth+1 > suffix.depth {
-				suffix.depth = child.depth + 1
-			}
-			crossing := 0
-			if dep.Project != dependencyProject {
-				crossing = 1
-			}
-			if cost := resolved.redirectCrossings + crossing + child.federated; cost > suffix.federated {
-				suffix.federated = cost
-			}
-		}
-		delete(visiting, key)
-		visited[key] = suffix
-		return ""
-	}
-	return visit(project, raw, 0, 0)
+	return fedcap.ValidateGraph(project, raw, r.governanceDepthLimit, func(project, raw string) fedcap.Resolution {
+		v := r.Resolve(project, raw)
+		return fedcap.Resolution{Resolved: v.Resolved, State: v.State, Dependencies: v.Dependencies, CanonicalIdentity: v.CanonicalIdentity, RedirectCrossings: v.redirectCrossings}
+	}, r.markResolutionBudgetUnknown)
+
 }
 
 func (r ArtifactResolver) markResolutionBudgetUnknown(project, reason string) {

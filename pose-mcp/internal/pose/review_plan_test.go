@@ -830,3 +830,24 @@ func TestProfileMayDemandEveryClassACheckMayEmit(t *testing.T) {
 		}
 	}
 }
+
+func TestReviewPlanSharesObservedPathsWithinProducer(t *testing.T) {
+	root, store := componentReviewFixture(t)
+	counts := countLedgerComputations(t)
+	query := ledgerOperation(t, store)
+	for _, slug := range []string{"frontend", "backend", "frontend"} {
+		if _, err := query.ReviewPlan("spec:" + slug); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := counts()["review-paths"]; n != 1 {
+		t.Fatalf("reverse index decoded %d times", n)
+	}
+	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", `{"reverse":{"new/file.go":["backend"]}}`)
+	next := ledgerOperation(t, store)
+	var context reviewPlanContext
+	next.loadObservedReviewPaths([]string{"backend"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &context)
+	if len(context.ArtifactPaths) != 1 || context.ArtifactPaths[0] != "new/file.go" || counts()["review-paths"] != 2 {
+		t.Fatalf("stale paths %v, counts %v", context.ArtifactPaths, counts())
+	}
+}

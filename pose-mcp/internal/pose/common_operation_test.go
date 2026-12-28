@@ -1,6 +1,8 @@
 package pose
 
 import (
+	"sync"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -16,40 +18,40 @@ import (
 
 func TestAnInProcessRunKeepsTheSpawnContract(t *testing.T) {
 	spawns, runs := CLISpawnAttempts(), CLIInProcessRuns()
-	RegisterInProcessCommand("t-ok", func(root string, args []string, stdout, stderr io.Writer) int {
+	registerTestCommand("t-ok", func(root string, args []string, stdout, stderr io.Writer) int {
 		_, _ = io.WriteString(stdout, `{"root":"`+root+`","args":"`+strings.Join(args, ",")+`"}`)
 		return 0
 	})
-	RegisterInProcessCommand("t-fail", func(root string, args []string, stdout, stderr io.Writer) int {
+	registerTestCommand("t-fail", func(root string, args []string, stdout, stderr io.Writer) int {
 		_, _ = io.WriteString(stderr, "no such thing\n")
 		return 1
 	})
 	block := make(chan struct{})
-	RegisterInProcessCommand("t-block", func(root string, args []string, stdout, stderr io.Writer) int {
+	registerTestCommand("t-block", func(root string, args []string, stdout, stderr io.Writer) int {
 		<-block
 		return 0
 	})
 	defer close(block)
 	s := Store{Root: "/r"}
 
-	out, err := s.runCLI(context.Background(), []string{"t-ok", "a", "b"})
+	out, err := s.runTestCLI(context.Background(), []string{"t-ok", "a", "b"})
 	if err != nil || string(out) != `{"root":"/r","args":"a,b"}` {
 		t.Fatalf("a successful run: %q %v", out, err)
 	}
-	if _, err := s.runCLI(context.Background(), []string{"t-fail"}); err == nil || err.Error() != "pose t-fail failed: no such thing" {
+	if _, err := s.runTestCLI(context.Background(), []string{"t-fail"}); err == nil || err.Error() != "pose t-fail failed: no such thing" {
 		t.Fatalf("a failing run must carry the command's own message, as the spawned one does: %v", err)
 	}
 	// A deadline is an execution failure with no verdict, never a failed result.
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Millisecond)
 	defer cancel()
-	_, err = s.runCLI(ctx, []string{"t-block"})
+	_, err = s.runTestCLI(ctx, []string{"t-block"})
 	var exec *GateExecutionError
 	if !errors.As(err, &exec) || exec.Cause != ExecutionCauseDeadline {
 		t.Fatalf("a deadline must be an execution failure: %v", err)
 	}
 	cctx, ccancel := context.WithCancel(context.Background())
 	ccancel()
-	if _, err = s.runCLI(cctx, []string{"t-block"}); !errors.As(err, &exec) || exec.Cause != ExecutionCauseCanceled {
+	if _, err = s.runTestCLI(cctx, []string{"t-block"}); !errors.As(err, &exec) || exec.Cause != ExecutionCauseCanceled {
 		t.Fatalf("a cancellation must be an execution failure: %v", err)
 	}
 	if CLISpawnAttempts() != spawns {
@@ -154,7 +156,7 @@ func TestTheHandoffKeepsTheSelectedProjectAndExposesNoPath(t *testing.T) {
 
 func TestACancelledCallerNeverStartsTheCommandAndNeverGetsAVerdict(t *testing.T) {
 	var started atomic.Int64
-	RegisterInProcessCommand("t-count", func(root string, args []string, stdout, stderr io.Writer) int {
+	registerTestCommand("t-count", func(root string, args []string, stdout, stderr io.Writer) int {
 		started.Add(1)
 		_, _ = io.WriteString(stdout, "ok")
 		return 0
@@ -162,7 +164,7 @@ func TestACancelledCallerNeverStartsTheCommandAndNeverGetsAVerdict(t *testing.T)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	for i := 0; i < 50; i++ {
-		out, err := (Store{Root: "/r"}).runCLI(ctx, []string{"t-count"})
+		out, err := (Store{Root: "/r"}).runTestCLI(ctx, []string{"t-count"})
 		var exec *GateExecutionError
 		if out != nil || !errors.As(err, &exec) || exec.Cause != ExecutionCauseCanceled {
 			t.Fatalf("a cancelled caller got a result (%q, %v) instead of an execution failure", out, err)
@@ -175,14 +177,14 @@ func TestACancelledCallerNeverStartsTheCommandAndNeverGetsAVerdict(t *testing.T)
 
 func TestACompletionThatRacesACancellationIsDiscarded(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
-	RegisterInProcessCommand("t-race", func(root string, args []string, stdout, stderr io.Writer) int {
+	registerTestCommand("t-race", func(root string, args []string, stdout, stderr io.Writer) int {
 		cancel() // the caller cancels while the command finishes
 		_, _ = io.WriteString(stdout, "late")
 		return 0
 	})
 	for i := 0; i < 20; i++ {
 		c, cc := context.WithCancel(ctx)
-		out, err := (Store{Root: "/r"}).runCLI(c, []string{"t-race"})
+		out, err := (Store{Root: "/r"}).runTestCLI(c, []string{"t-race"})
 		cc()
 		var exec *GateExecutionError
 		if out != nil || !errors.As(err, &exec) {
@@ -194,7 +196,7 @@ func TestACompletionThatRacesACancellationIsDiscarded(t *testing.T) {
 func TestAbandonedRunsDoNotAccumulateBeyondTheSlots(t *testing.T) {
 	block := make(chan struct{})
 	var alive atomic.Int64
-	RegisterInProcessCommand("t-hold", func(root string, args []string, stdout, stderr io.Writer) int {
+	registerTestCommand("t-hold", func(root string, args []string, stdout, stderr io.Writer) int {
 		alive.Add(1)
 		<-block
 		alive.Add(-1)
@@ -202,7 +204,7 @@ func TestAbandonedRunsDoNotAccumulateBeyondTheSlots(t *testing.T) {
 	})
 	for i := 0; i < 3*inProcessMaxRuns; i++ {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-		_, err := (Store{Root: "/r"}).runCLI(ctx, []string{"t-hold"})
+		_, err := (Store{Root: "/r"}).runTestCLI(ctx, []string{"t-hold"})
 		cancel()
 		var exec *GateExecutionError
 		if !errors.As(err, &exec) {
@@ -251,12 +253,12 @@ func TestAnInProcessRunIsNotTakenWhenTheSpawnWouldRunAnotherEngine(t *testing.T)
 		t.Fatal("the installed binary was replaced by an update: the command must be spawned so it runs the updated engine")
 	}
 	var inProcess atomic.Int64
-	RegisterInProcessCommand("t-engine", func(root string, args []string, stdout, stderr io.Writer) int {
+	registerTestCommand("t-engine", func(root string, args []string, stdout, stderr io.Writer) int {
 		inProcess.Add(1)
 		_, _ = io.WriteString(stdout, `{"engine":"in-memory"}`)
 		return 0
 	})
-	out, err := (Store{Root: t.TempDir()}).runCLI(context.Background(), []string{"t-engine"})
+	out, err := (Store{Root: t.TempDir()}).runTestCLI(context.Background(), []string{"t-engine"})
 	if err != nil || !strings.Contains(string(out), "updated") || inProcess.Load() != 0 {
 		t.Fatalf("a replaced binary was not asked: %q %v (in-process runs %d)", out, err, inProcess.Load())
 	}
@@ -269,15 +271,15 @@ func TestAnInProcessRunIsNotTakenWhenTheSpawnWouldRunAnotherEngine(t *testing.T)
 	if inProcessRunsTheSpawnedEngine() {
 		t.Fatal("POSE_EXECUTABLE names another binary: it takes precedence")
 	}
-	out, err = (Store{Root: t.TempDir()}).runCLI(context.Background(), []string{"t-engine"})
+	out, err = (Store{Root: t.TempDir()}).runTestCLI(context.Background(), []string{"t-engine"})
 	if err != nil || !strings.Contains(string(out), "configured") {
 		t.Fatalf("POSE_EXECUTABLE was ignored: %q %v", out, err)
 	}
 }
 
 func TestAPanicInAnInProcessCommandIsAFailedRunNotACrash(t *testing.T) {
-	RegisterInProcessCommand("t-panic", func(root string, args []string, stdout, stderr io.Writer) int { panic("boom") })
-	_, err := (Store{Root: "/r"}).runCLI(context.Background(), []string{"t-panic"})
+	registerTestCommand("t-panic", func(root string, args []string, stdout, stderr io.Writer) int { panic("boom") })
+	_, err := (Store{Root: "/r"}).runTestCLI(context.Background(), []string{"t-panic"})
 	if err == nil || !strings.Contains(err.Error(), "panic: boom") {
 		t.Fatalf("a panic must become an error carrying its message: %v", err)
 	}
@@ -315,13 +317,13 @@ func TestAHandoffForAPendingMechanicalStepNamesTheReviewerItDoesNotCarry(t *test
 // a command that leaves its goroutine through runtime.Goexit gives its slot
 // back too.
 func TestAnInProcessCommandThatExitsItsGoroutineGivesItsSlotBack(t *testing.T) {
-	RegisterInProcessCommand("t-goexit", func(root string, args []string, stdout, stderr io.Writer) int {
+	registerTestCommand("t-goexit", func(root string, args []string, stdout, stderr io.Writer) int {
 		runtime.Goexit()
 		return 0
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
-	if _, err := (Store{Root: "/r"}).runCLI(ctx, []string{"t-goexit"}); err == nil {
+	if _, err := (Store{Root: "/r"}).runTestCLI(ctx, []string{"t-goexit"}); err == nil {
 		t.Fatal("a command that never delivered an outcome succeeded")
 	}
 	deadline := time.Now().Add(2 * time.Second)
@@ -331,4 +333,27 @@ func TestAnInProcessCommandThatExitsItsGoroutineGivesItsSlotBack(t *testing.T) {
 	if len(inProcessSlots) != 0 {
 		t.Fatalf("the slot of a run that left its goroutine was kept: %d held", len(inProcessSlots))
 	}
+}
+
+// Test commands exercise deadline and fallback behavior without exposing
+// an arbitrary named command registry in the production engine.
+var inProcessMu sync.RWMutex
+var inProcessCommands = map[string]InProcessCommand{}
+
+func registerTestCommand(name string, run InProcessCommand) {
+	inProcessMu.Lock()
+	defer inProcessMu.Unlock()
+	inProcessCommands[name] = run
+}
+
+func inProcessCommand(name string) (InProcessCommand, bool) {
+	inProcessMu.RLock()
+	defer inProcessMu.RUnlock()
+	run, ok := inProcessCommands[name]
+	return run, ok
+}
+
+func (s Store) runTestCLI(ctx context.Context, args []string) ([]byte, error) {
+	run, _ := inProcessCommand(args[0])
+	return s.runCLI(ctx, args, run)
 }

@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync/atomic"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -273,6 +274,10 @@ func cmdSurfaceCheck(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func cmdRoadmapCheck(root string, args []string, stdout, stderr io.Writer) int {
+	return cmdRoadmapCheckWithMemoHits(root, args, stdout, stderr, nil)
+}
+
+func cmdRoadmapCheckWithMemoHits(root string, args []string, stdout, stderr io.Writer, hits *atomic.Int64) int {
 	if len(args) == 0 {
 		return usageError(stderr, "Usage: pose roadmap-check <slug> [--strict|--tolerant] [--json]")
 	}
@@ -294,7 +299,7 @@ func cmdRoadmapCheck(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, "pose roadmap-check: invalid roadmap slug")
 		return 2
 	}
-	gate, err := roadmapGate(root, slug, "")
+	gate, err := roadmapGateWithMemoHits(root, slug, "", hits)
 	if err != nil {
 		render(stdout, stderr).Failure("pose roadmap-check: " + err.Error())
 		return 1
@@ -339,12 +344,16 @@ type roadmapGateResult struct {
 // acceptance, which carries their source proof; local closeout cannot read
 // them.
 func roadmapGate(root, slug, milestone string) (roadmapGateResult, error) {
+	return roadmapGateWithMemoHits(root, slug, milestone, nil)
+}
+
+func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (roadmapGateResult, error) {
 	result := roadmapGateResult{}
 	graph, err := buildCurrentDeliveryGraph(root)
 	if err != nil {
 		return result, err
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.Store{Root: root, MemoHits: hits}
 	roadmap, err := store.GetRoadmap(slug)
 	if err != nil {
 		return result, err
@@ -522,6 +531,10 @@ func uniqueCLIStrings(values []string) []string {
 // pose-lint-spec-validates-delivery-profiles). A root without specs is not a
 // project, and nothing is checked.
 func lintDeliveryTargetProblems(root, slug string) []string {
+	return lintDeliveryTargetProblemsWith(root, slug, lintCatalogFor(root).getSpec)
+}
+
+func lintDeliveryTargetProblemsWith(root, slug string, lookup func(string) (*posemodel.Spec, error)) []string {
 	files := posemodel.NativeFiles()
 	if _, err := os.Stat(posemodel.InstancePath(root, "specs")); err != nil {
 		return nil
@@ -533,7 +546,7 @@ func lintDeliveryTargetProblems(root, slug string) []string {
 		}
 		profiles = map[string]posemodel.DeliveryProfile{}
 	}
-	if _, _, err := collectDeliveryTargetsWith(files, root, []posemodel.Spec{{Slug: slug}}, profiles, lintCatalogFor(root).getSpec); err != nil {
+	if _, _, err := collectDeliveryTargetsWith(files, root, []posemodel.Spec{{Slug: slug}}, profiles, lookup); err != nil {
 		return []string{fmt.Sprintf("delivery targets: %v", err)}
 	}
 	return nil

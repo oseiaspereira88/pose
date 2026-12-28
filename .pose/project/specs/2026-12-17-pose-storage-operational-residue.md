@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-operational-residue
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-reference-closure, pose-review-private-placement, pose-reclaims-its-own-leftovers
@@ -40,12 +40,14 @@ Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas 
 Unificar sinais do closeout, do supervisor e do coletor de temporários com a decisão de posicionamento privado. Separar a remoção que pertence ao próprio produtor da triagem retrospectiva.
 
 ### Artifacts
+- created: .pose/execution/starts/pose-storage-operational-residue.json
 - created: pose-mcp/internal/pose/storage_residue.go
 - created: pose-mcp/internal/pose/storage_residue_test.go
-- modified: pose-mcp/internal/pose/housekeeping.go
 - modified: pose-mcp/internal/pose/closeout_plan.go
 - modified: pose-mcp/internal/cli/closeout_plan.go
-- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/cli/delegate.go
+- created: pose-mcp/internal/cli/supervisor_log.go
+- created: pose-mcp/internal/cli/supervisor_log_test.go
 
 ### Delivery targets
 - capability:storage-operational-residue module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -53,7 +55,7 @@ Unificar sinais do closeout, do supervisor e do coletor de temporários com a de
 ## 4. Tasks
 
 - [ ] Criar fixtures dos checkpoints e das sessões.
-- [ ] Integrar finalização e detecção de sobras.
+- [x] Integrar finalização e detecção de sobras.
 - [ ] Verificar que um crash não altera a conclusão.
 
 ## 5. Decisions
@@ -67,6 +69,19 @@ Simular falha após o close, PID reutilizado, máquina remota, execução concor
 
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
+
+### Requirement trace
+
+- R1 [satisfied] test:TestStorageResidueCheckpoint
+- R2 [deferred-integration: a repetição segura do produtor foi exercitada em fixture, a recuperação histórica via planejador depende de pose-storage-cleanup-plans] test:TestStorageResidueCheckpoint
+- R3 [deferred-integration: rotação no descritor novo verificada em Linux, falta exercitar todos os produtores e plataformas] test:TestSupervisorLogRotation
+- R4 [deferred-integration: candidatos identificados pelo digest, consumo por pose-storage-cleanup-plans pendente] test:TestStorageResidueCheckpoint
+
+### Execution log
+
+2026-12-27 — 14 testes de checkpoint passaram com e sem detector de corridas. Build e vet da engine e CLI passaram. O produtor confere escopo, registro, referências e verificação terminal sob trava. Sem remoção retrospectiva.
+
+2026-12-27 — 46dddad8b limita a saída do supervisor a 1 MiB por invocação. O prefixo permanece disponível e a cauda circular é gravada ao término. Exige ambos os descritores vinculados ao mesmo log novo privado, sem tocar registros antigos. Seis testes com e sem race em diretório privado. As duas fixtures sintéticas de outubro oferecem identidade de candidato ao planejador somente após confirmação terminal, sem autorizar remoção.
 
 ## 7. Final Report
 

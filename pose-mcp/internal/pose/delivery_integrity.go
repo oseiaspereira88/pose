@@ -1,6 +1,8 @@
 package pose
 
 import (
+	delivery "github.com/harne8/pose-mcp/internal/delivery"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -18,40 +20,9 @@ import (
 
 const DeliveryIntegritySchemaVersion = 1
 
-type ArtifactPolicy struct {
-	SchemaVersion int               `json:"schema_version"`
-	Enabled       bool              `json:"enabled"`
-	AdoptedAt     string            `json:"adopted_at,omitempty"`
-	GovernedRoots []string          `json:"governed_roots"`
-	Exclusions    []string          `json:"exclusions,omitempty"`
-	NoneReasons   []string          `json:"none_reasons,omitempty"`
-	Severities    map[string]string `json:"severities,omitempty"`
-	// HistoryBaseline is the commit up to which history is not judged for
-	// attribution, and HistoryBaselineApproval the answered action request
-	// that let it move forward (ADR history-attribution-baseline).
-	HistoryBaseline         string `json:"history_baseline,omitempty"`
-	HistoryBaselineApproval string `json:"history_baseline_approval,omitempty"`
-	// LayoutVersion is the instance's declared layout, set by the loader and
-	// never written: the graph maps layout-2 paths back only for a layout-2
-	// instance (batch round 23, Resolver6Identity).
-	LayoutVersion int `json:"-"`
-}
-
-type ArtifactClaim struct {
-	Spec    string `json:"spec"`
-	Action  string `json:"action"`
-	Path    string `json:"path,omitempty"`
-	OldPath string `json:"old_path,omitempty"`
-	NewPath string `json:"new_path,omitempty"`
-	Reason  string `json:"reason,omitempty"`
-}
-
-type ObservedPath struct {
-	Action  string `json:"action"`
-	Path    string `json:"path,omitempty"`
-	OldPath string `json:"old_path,omitempty"`
-	NewPath string `json:"new_path,omitempty"`
-}
+type ArtifactPolicy = delivery.ArtifactPolicy
+type ArtifactClaim = delivery.ArtifactClaim
+type ObservedPath = delivery.ObservedPath
 
 type ChangeSet struct {
 	ID           string         `json:"id"`
@@ -78,28 +49,9 @@ type ChangeSet struct {
 	MaterialInputs *MaterialInputs `json:"material_inputs,omitempty"`
 }
 
-type DeliveryIntegrityFinding struct {
-	ID          string `json:"id"`
-	Code        string `json:"code"`
-	Severity    string `json:"severity"`
-	Spec        string `json:"spec,omitempty"`
-	Path        string `json:"path,omitempty"`
-	ChangeSet   string `json:"change_set,omitempty"`
-	Message     string `json:"message"`
-	Remediation string `json:"remediation"`
-}
-
-type DeliveryIntegrityNode struct {
-	ID         string            `json:"id"`
-	Type       string            `json:"type"`
-	Attributes map[string]string `json:"attributes,omitempty"`
-}
-
-type DeliveryIntegrityEdge struct {
-	From string `json:"from"`
-	To   string `json:"to"`
-	Type string `json:"type"`
-}
+type DeliveryIntegrityFinding = delivery.DeliveryIntegrityFinding
+type DeliveryIntegrityNode = delivery.DeliveryIntegrityNode
+type DeliveryIntegrityEdge = delivery.DeliveryIntegrityEdge
 
 type DeliveryIntegrityGraph struct {
 	SchemaVersion     int                        `json:"schema_version"`
@@ -1146,127 +1098,35 @@ func (s Store) GetDeliveryIntegrity(path string) (DeliveryIntegrityGraph, error)
 		if err := ValidateArtifactPathIn(s.fsys(), s.Root, path, false); err != nil {
 			return DeliveryIntegrityGraph{}, err
 		}
-		wanted := filepath.ToSlash(filepath.Clean(path))
-		graph.Reverse = map[string][]string{wanted: graph.Reverse[wanted]}
-		// Allocates rather than filtering through the backing array: the graph
-		// may come from the parse cache, and writing through it would narrow
-		// every later caller's findings to this one path.
-		filtered := []DeliveryIntegrityFinding{}
-		for _, finding := range graph.Findings {
-			if finding.Path == wanted {
-				filtered = append(filtered, finding)
-			}
-		}
-		graph.Findings = filtered
+		graph.Reverse, graph.Findings = delivery.SelectPath(graph.Reverse, graph.Findings, path)
 	}
 	return graph, nil
 }
 
 var datePrefixRE = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-`)
 
-func normalizeSpecPath(p string) string {
-	p = filepath.ToSlash(filepath.Clean(p))
-	if !strings.HasPrefix(p, ".pose/specs/") {
-		return p
-	}
-	rel := strings.TrimPrefix(p, ".pose/specs/")
-	if strings.HasSuffix(rel, "/spec.md") {
-		slug := strings.TrimSuffix(rel, "/spec.md")
-		slug = datePrefixRE.ReplaceAllString(slug, "")
-		return ".pose/specs/" + slug
-	}
-	if strings.HasSuffix(rel, ".md") && !strings.Contains(rel, "/") {
-		slug := strings.TrimSuffix(rel, ".md")
-		slug = datePrefixRE.ReplaceAllString(slug, "")
-		return ".pose/specs/" + slug
-	}
-	parts := strings.Split(rel, "/")
-	for i, part := range parts {
-		parts[i] = datePrefixRE.ReplaceAllString(part, "")
-	}
-	return ".pose/specs/" + strings.Join(parts, "/")
-}
+func normalizeSpecPath(p string) string { return delivery.NormalizeSpecPath(p) }
 
-func claimKey(c ArtifactClaim) string { return c.Spec + "\x00" + claimKeyNoSpec(c) }
-func claimKeyNoSpec(c ArtifactClaim) string {
-	if c.Action == "renamed" {
-		return c.Action + "\x00" + normalizeSpecPath(c.OldPath) + "\x00" + normalizeSpecPath(c.NewPath)
-	}
-	return c.Action + "\x00" + normalizeSpecPath(c.Path)
-}
-func observedKey(p ObservedPath) string {
-	if p.Action == "renamed" {
-		return p.Action + "\x00" + normalizeSpecPath(p.OldPath) + "\x00" + normalizeSpecPath(p.NewPath)
-	}
-	return p.Action + "\x00" + normalizeSpecPath(p.Path)
-}
-func observedPaths(p ObservedPath) []string {
-	if p.Action == "renamed" {
-		return []string{p.OldPath, p.NewPath}
-	}
-	return []string{p.Path}
-}
-func firstObservedPath(p ObservedPath) string {
-	if p.Action == "renamed" {
-		return p.NewPath
-	}
-	return p.Path
-}
+func claimKey(c ArtifactClaim) string         { return delivery.ClaimKey(c) }
+func claimKeyNoSpec(c ArtifactClaim) string   { return delivery.ClaimKeyNoSpec(c) }
+func observedKey(p ObservedPath) string       { return delivery.ObservedKey(p) }
+func observedPaths(p ObservedPath) []string   { return delivery.ObservedPaths(p) }
+func firstObservedPath(p ObservedPath) string { return delivery.FirstObservedPath(p) }
 func claimMatchesObserved(claims []ArtifactClaim, observed ObservedPath) bool {
-	for _, claim := range claims {
-		if claimKeyNoSpec(claim) == observedKey(observed) {
-			return true
-		}
-		if claim.Action == "created" && observed.Action == "modified" && normalizeSpecPath(claim.Path) == normalizeSpecPath(observed.Path) {
-			return true
-		}
-	}
-	return false
+	return delivery.ClaimMatchesObserved(claims, observed)
 }
 func appendUnique(values []string, value string) []string {
-	for _, existing := range values {
-		if existing == value {
-			return values
-		}
-	}
-	return append(values, value)
+	return delivery.AppendUnique(values, value)
 }
 func appendNode(nodes []DeliveryIntegrityNode, node DeliveryIntegrityNode) []DeliveryIntegrityNode {
-	for _, existing := range nodes {
-		if existing.ID == node.ID {
-			return nodes
-		}
-	}
-	return append(nodes, node)
+	return delivery.AppendNode(nodes, node)
 }
-func severity(policy ArtifactPolicy, code string) string {
-	if value := policy.Severities[code]; value != "" {
-		return value
-	}
-	return "warning"
-}
+func severity(policy ArtifactPolicy, code string) string { return delivery.Severity(policy, code) }
 func NewDeliveryIntegrityFinding(code, severity, spec, path, set, message, remediation string) DeliveryIntegrityFinding {
-	sum := sha256.Sum256([]byte(code + "\x00" + spec + "\x00" + path + "\x00" + set))
-	return DeliveryIntegrityFinding{ID: "dif-" + hex.EncodeToString(sum[:6]), Code: code, Severity: severity, Spec: spec, Path: path, ChangeSet: set, Message: message, Remediation: remediation}
+	return delivery.NewDeliveryIntegrityFinding(code, severity, spec, path, set, message, remediation)
 }
 func governedPath(path string, policy ArtifactPolicy) bool {
-	path = filepath.ToSlash(filepath.Clean(path))
-	for _, exclusion := range policy.Exclusions {
-		exclusion = strings.TrimSuffix(filepath.ToSlash(filepath.Clean(exclusion)), "/")
-		if path == exclusion || strings.HasPrefix(path, exclusion+"/") {
-			return false
-		}
-	}
-	if len(policy.GovernedRoots) == 0 {
-		return false
-	}
-	for _, root := range policy.GovernedRoots {
-		root = strings.TrimSuffix(filepath.ToSlash(filepath.Clean(root)), "/")
-		if path == root || strings.HasPrefix(path, root+"/") {
-			return true
-		}
-	}
-	return false
+	return delivery.GovernedPath(path, policy)
 }
 
 // laterRemoval finds the removal of claim's path by another spec that

@@ -279,13 +279,11 @@ func readRelocationEntryBounded(files Files, full string, limit int64) ([]byte, 
 	if opened, err := file.Stat(); err != nil || !opened.Mode().IsRegular() || (IsNativeFiles(files) && !os.SameFile(opened, info)) {
 		return nil, fmt.Errorf("pose: %s changed while it was read", full)
 	}
-	raw, err := io.ReadAll(io.LimitReader(file, limit+1))
+	raw, err := readEvidencePayload(file, limit, fmt.Errorf("pose: %s exceeds %d bytes", full, limit))
 	if err != nil {
 		return nil, err
 	}
-	if int64(len(raw)) > limit {
-		return nil, fmt.Errorf("pose: %s exceeds %d bytes", full, limit)
-	}
+
 	return raw, nil
 }
 

@@ -358,6 +358,8 @@ before using them with an installed version.
 
 ## What is in the box
 
+Explore the [engine architecture](pose-mcp/ARCHITECTURE.md), [core contracts](pose-mcp/internal/core/README.md), [delivery](pose-mcp/internal/delivery/README.md), [index](pose-mcp/internal/index/README.md), [review](pose-mcp/internal/review/README.md), [delegation](pose-mcp/internal/delegation/README.md), [specs](pose-mcp/internal/specs/README.md), [release](pose-mcp/internal/release/README.md), [federation](pose-mcp/internal/federation/README.md), [validation](pose-mcp/internal/validate/README.md) and [settings](pose-mcp/internal/settings/README.md).
+
 Development layout 2 paths. [Compare layouts by version](docs-site/docs/upgrade.md).
 
 | Path or component   | Purpose                                                                                        |
@@ -383,6 +385,9 @@ maturity and best-of-breed gaps. The governed
 into roadmaps, implementation specs and dependency-aware release gates.
 POSE itself is developed under POSE-governed roadmaps and specifications,
 tracked under `.pose/project/roadmaps/` and `.pose/project/specs/`.
+
+For the difference between a published release, a branch feature and a pilot,
+see [delivery and adoption evidence](.pose/knowledge/reports/pose-current-delivery-adoption-and-planning.md).
 
 ## Latest release
 

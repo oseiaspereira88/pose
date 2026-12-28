@@ -66,7 +66,7 @@ Replace placeholders, select one alternative and check the effect before running
 
 ### E
 
-- `pose events-housekeeping <list-expired|archive-expired|purge-archived> [--dry-run|--apply]`
+- `pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]`
 - `pose extension <install|list|remove|verify> [...]`
 
 ### F
@@ -175,6 +175,8 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--band baseline|elevated|critical|unknown] [--report-type standard|doc-audit|unknown] [--waits] [--rework] [--outcomes] [--json]`
 - `pose storage status [--compare <commit>] [--json]`
 - `pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]`
+- `pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]`
+- `pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]`
 - `pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]`
 - `pose suggest [<type>] [--domain <d>] [--path <p>] [--json]`
 - `pose suggest --changes [<range>] [--json]`
@@ -494,6 +496,23 @@ before any retrieval, never suggested.
 
 ## Measuring storage on development builds
 
+Run `pose storage cleanup --select PATH --json` for a read-only plan.
+Select one expired knowledge document or one report older than 120 days
+using its project-relative path. Repeat the same selection with
+`--apply --expect-plan DIGEST` to archive the selected document. A stale
+plan or incomplete coverage blocks the move. Archiving retains the bytes
+and records the relocation. No evidence is purged.
+
+To plan the disposition of findings, pass a project-relative investigation
+file ending in `-findings.md`. Select `keep`, `triage` or `consolidate`.
+Only consolidation takes an existing Markdown document under knowledge or
+reports. The plan rechecks both digests and preserves the source even when
+no backlink is known. It neither changes the files nor records a decision.
+
+```sh
+pose storage disposition --findings .pose/execution/investigations/example/2026-10-01-findings.md --choice triage --json
+```
+
 Start with `pose storage status`. Use `pose storage analyze --limit 20 --json`
 to find the largest groups by family, type, producer, public scope and age.
 This local inspection keeps every artifact, including barriers and unknown
@@ -503,6 +522,7 @@ files. It creates no index, usage record or cleanup plan.
 |---|---|
 | `logical`, `root_direct`, `families` | Bytes per regular path. Direct files are a subset of the total. Family rows partition the total. Links to other paths and special files are skipped. |
 | `classes`, `details[].custody` | Initial producer class and its declared source, sensitivity, readers, Git policy, promotion, clock and release condition. Class totals partition logical paths. |
+| `protected_outputs` | Optional totals for the declared results path, other results and supporting files, and investigation originals. Unresolved or relocated results remain protected. |
 | `protected_unique`, `estimated_reclaimable_bytes` | Each identified object stays protected once, including temporary and unknown types. A null estimate means the necessary references and authorizations have yet to be established. |
 | `unique`, `allocated_bytes` | Hardlinks count once by filesystem identity. Allocation measures file blocks. Unsupported measurements are omitted. |
 | `git.head`, `git.compare` | Regular blob bytes per path at a commit. Pass a full local commit ID with `--compare`. Pack size and network transfer require separate measurements. |
@@ -713,3 +733,69 @@ v7.4.1. Read [Releases and development](evolution.md) for source and status.
 
 These are additive hardening and automation changes. They do not authorize an
 agent to repair journals, remove unknown locks or accept incomplete proof.
+
+### Spec phase timing
+
+Run `pose stats phases [project|spec:slug|roadmap:slug|milestone:slug/id] [--json]`
+to inspect local phase events and completed intervals. Scope totals sum observed
+spec seconds, including overlapping work. Each interval has its own sample count.
+A missing duration is unknown. A zero round count means no rounds were observed.
+Activity is local and rotates, so another clone can have less coverage.
+The command does not attribute a group run to every current group member.
+
+With all task boxes checked, the latest reachable POSE-Spec commit supplies
+an estimated implementation date. To correct that metric in the local journal,
+use `pose activity mark-ready SLUG 2026-12-02T14:00:00Z` with the actual instant.
+This neither grants approval nor changes spec status.
+
+### Weekly estimates
+
+`pose estimate project --json` selects in-progress work and its local dependencies.
+Use `roadmap:slug` or `milestone:slug/id` for explicitly planned work, including
+draft members and prerequisites. Unresolved dependencies stop the estimate.
+Use `--previous-json` with a prior JSON result from the same project and scope
+to compare membership, average pace and mean rounds. No baseline is written.
+
+Each distribution uses completed project specs with a dated observation of
+the corresponding milestone. The fallback is project-wide for all items.
+One thousand reproducible trials sample weekly totals back to the earliest
+sample within 52 weeks, including empty weeks. For acceptance the model draws
+rounds per item and weekly round capacity from observed approvals. The two
+forecasts are independent. They cannot establish the order of individual tasks.
+A question mark or JSON null means there were fewer than two observations
+or the percentile exceeded ten years. Zero remaining items use the reference date.
+Backtests measure the next observed item at up to twelve prior weekly cutoffs.
+They use the current surviving history and cannot reconstruct deleted records.
+
+### Next work
+
+Use `pose next implementation --json` or `pose next review --json` for a
+suggestion. Use `pose next spec:slug` or `pose next review:spec:slug` to
+inspect a scope. Read limitations before acting. The first selection may
+be an older in-progress spec without a recorded owner. Verify ownership
+before working on it. An existing start record keeps the spec out of the queue.
+
+`pose next implementation --claim --agent id` selects and starts a ready
+draft under the normal start guard. Only one claimant can create the start
+record. This changes the selected spec. An interrupted start still requires
+normal start recovery. The agent label is diagnostic only. No review attempt
+is reserved by this command. The MCP tool `pose_next` only reads.
+
+### Briefings
+
+`pose new-knowledge --type briefing pilot` creates five questions covering
+the problem, evidence, options, success measure and decision. Exploration
+requires no promotion. To record a decision, set `decided_by` to the decision
+maker's handle and `promoted_to` to a comma-separated list of targets such
+as `spec:feature`, `roadmap:delivery` or `adr:2026-12-02-choice.md`.
+Each target declares `origin_briefing: knowledge:pilot` in its frontmatter.
+Run `pose knowledge-check --strict` to check both directions. Attribution
+does not grant authority or approve the target.
+
+### Project vision
+
+Read `.pose/project/vision.json` for the project's declared fronts. Each
+front has an id, owner, desired outcome and roadmap slugs. Evidence pairs
+a reported observation with its source. The file records declarations only.
+It adds no commitments to the estimate. A roadmap can set `vision_front`
+to its front id. The roadmap checks flag missing or inconsistent links.

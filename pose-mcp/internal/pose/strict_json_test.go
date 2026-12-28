@@ -59,7 +59,7 @@ var strictJSONReadersOutsideTheHelper = map[string]string{
 	"internal/pose/journal_integrity.go#decodeActionEvent":                     "a second decode of the input must return io.EOF",
 	"internal/pose/release_manifest_integrity.go#ValidateReleaseManifestBytes": "the field decode of the same bytes before it must end in io.EOF",
 	"internal/pose/review_adapter_containment.go#UnmarshalJSON":                "json.Unmarshal of the same bytes before it refuses content after the value",
-	"internal/pose/review_bundle.go#strictJSONFileIn":                          "a second decode of the input must return io.EOF",
+	"internal/pose/review_bundle_seal.go#strictJSONFileIn":                     "a second decode of the input must return io.EOF",
 	"internal/pose/review_closeout.go#parseReviewProfile":                      "json.Unmarshal of the same bytes before it refuses content after the value",
 	"internal/pose/review_rounds.go#ParseReviewDraft":                          "a Token read after the value must return io.EOF",
 	"internal/pose/spec_transfer.go#readSpecTransferPlan":                      "a second decode of the input must return io.EOF",
@@ -97,7 +97,7 @@ func TestStrictJSONReadersRequireTheEnd(t *testing.T) {
 				return true
 			})
 			site := rel + "#" + fn.Name.Name
-			if !strict || site == "internal/pose/strict_json.go#DecodeStrictJSON" {
+			if !strict || site == "internal/core/jsoncheck/strict.go#DecodeStrictJSON" {
 				continue
 			}
 			seen[site] = true

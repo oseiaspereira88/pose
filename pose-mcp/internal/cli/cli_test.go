@@ -73,17 +73,18 @@ func inDir(t *testing.T, dir string, fn func()) {
 }
 
 func TestVersionWorksOutsideRepo(t *testing.T) {
+	t.Parallel()
 	dir := t.TempDir() // not a git repo, no .pose
-	inDir(t, dir, func() {
-		var out, errB bytes.Buffer
-		code := Main([]string{"version"}, &out, &errB)
-		if code != 0 {
-			t.Fatalf("version exit=%d stderr=%s", code, errB.String())
-		}
-		if !strings.Contains(out.String(), "pose ") {
-			t.Fatalf("version output missing binary version: %q", out.String())
-		}
-	})
+
+	var out, errB bytes.Buffer
+	code := fixtureInvocation(dir).Main([]string{"version"}, &out, &errB)
+	if code != 0 {
+		t.Fatalf("version exit=%d stderr=%s", code, errB.String())
+	}
+	if !strings.Contains(out.String(), "pose ") {
+		t.Fatalf("version output missing binary version: %q", out.String())
+	}
+
 }
 
 // TestVersionWithPathArgReportsRecordedEngineVersion pins
@@ -92,31 +93,33 @@ func TestVersionWorksOutsideRepo(t *testing.T) {
 // `pose version <path>` — run from a different directory — resolves that
 // target instance and prints it, without relying on cwd.
 func TestVersionWithPathArgReportsRecordedEngineVersion(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var installOut, installErr bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &installOut, &installErr); code != 0 {
 		t.Fatalf("install exit=%d err=%s", code, installErr.String())
 	}
 	elsewhere := t.TempDir()
-	inDir(t, elsewhere, func() {
-		var out, errB bytes.Buffer
-		if code := Main([]string{"version", repo}, &out, &errB); code != 0 {
-			t.Fatalf("version exit=%d stderr=%s", code, errB.String())
-		}
-		if !strings.Contains(out.String(), "schema:") {
-			t.Errorf("version <path> did not resolve the target instance's schema: %q", out.String())
-		}
-		want := "instance last updated by: pose " + Version
-		if !strings.Contains(out.String(), want) {
-			t.Errorf("version <path> missing recorded engine version %q: %q", want, out.String())
-		}
-	})
+
+	var out, errB bytes.Buffer
+	if code := fixtureInvocation(elsewhere).Main([]string{"version", repo}, &out, &errB); code != 0 {
+		t.Fatalf("version exit=%d stderr=%s", code, errB.String())
+	}
+	if !strings.Contains(out.String(), "schema:") {
+		t.Errorf("version <path> did not resolve the target instance's schema: %q", out.String())
+	}
+	want := "instance last updated by: pose " + Version
+	if !strings.Contains(out.String(), want) {
+		t.Errorf("version <path> missing recorded engine version %q: %q", want, out.String())
+	}
+
 }
 
 // TestVersionOmitsEngineVersionForPreExistingManifest pins R4: a manifest
 // written before this field existed (no engine_version key) must not make
 // `pose version` print a guessed or blank line.
 func TestVersionOmitsEngineVersionForPreExistingManifest(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	var installOut, installErr bytes.Buffer
 	if code := cmdInstall([]string{repo, "--skip-mcp"}, &installOut, &installErr); code != 0 {
@@ -127,7 +130,7 @@ func TestVersionOmitsEngineVersionForPreExistingManifest(t *testing.T) {
 		t.Fatal(err)
 	}
 	var out, errB bytes.Buffer
-	if code := Main([]string{"version", repo}, &out, &errB); code != 0 {
+	if code := fixtureInvocation(repo).Main([]string{"version", repo}, &out, &errB); code != 0 {
 		t.Fatalf("version exit=%d stderr=%s", code, errB.String())
 	}
 	if strings.Contains(out.String(), "instance last updated by") {
@@ -136,8 +139,9 @@ func TestVersionOmitsEngineVersionForPreExistingManifest(t *testing.T) {
 }
 
 func TestUnknownCommandExit2(t *testing.T) {
+	t.Parallel()
 	var out, errB bytes.Buffer
-	code := Main([]string{"definitely-not-a-command"}, &out, &errB)
+	code := fixtureInvocation(t.TempDir()).Main([]string{"definitely-not-a-command"}, &out, &errB)
 	if code != 2 {
 		t.Fatalf("unknown command exit=%d, want 2", code)
 	}

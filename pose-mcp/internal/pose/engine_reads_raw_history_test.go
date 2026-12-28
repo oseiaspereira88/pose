@@ -32,7 +32,7 @@ func TestAReplacedTagTreeIsRefused(t *testing.T) {
 // The rule guards against a call written by habit: reflection or a generated program
 // would pass it, and it does not read shell scripts or declared external checks.
 var directGitExceptions = map[string]string{
-	"internal/pose/git_snapshot_integrity.go#gitCommandContext":            "the raw reader itself",
+	"internal/core/effects.go#Git":                                         "the raw reader itself",
 	"internal/pose/review_attempt_ledger.go#reviewHistoryGit":              "runs the arguments and environment of gitCommand under its own deadline",
 	"internal/usage/usage.go#storageDir:rev-parse":                         "asks for the common directory to place telemetry, and reads no object; the package stays free of this one",
 	"internal/cli/report.go#runReportWith:add":                             "a git add, which writes to the index the operator selected",
@@ -59,7 +59,7 @@ var dynamicLaunches = map[string]string{
 	"internal/pose/cli.go#runCLI":                                          "the pose executable",
 	"internal/pose/cli.go#runCLIExit":                                      "the pose executable",
 	"internal/pose/delegation_hook.go#RunDelegationTerminalHook":           "a declared delegation hook",
-	"internal/pose/delegation_routing.go#DelegationAvailabilityOf":         "looks a declared agent up, and starts nothing",
+	"internal/pose/delegation_routing.go#DelegationAvailabilityOfContext":  "looks a declared agent up, and starts nothing",
 	"internal/pose/delegation_routing.go#runDelegationProbe":               "a declared routing probe",
 	"internal/pose/delegation_task.go#RunDelegationTask":                   "a declared delegated agent",
 	"internal/pose/review_dispatch.go#RunReviewDispatchContext":            "a declared reviewer adapter",

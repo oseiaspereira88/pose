@@ -121,11 +121,17 @@ type Unwrapper interface {
 	UnwrapWriter() io.Writer
 }
 
+// TerminalStream carries a remote caller's stream capability through a buffer.
+type TerminalStream struct{ io.Writer }
+
 // IsTerminal reports whether w is a character device. Stdlib only: a Stat on
 // the file answers this without a dependency. Wrappers are unwrapped first, and
 // the chain is bounded so a cycle cannot hang a gate.
 func IsTerminal(w io.Writer) bool {
 	for i := 0; i < 8; i++ {
+		if _, ok := w.(*TerminalStream); ok {
+			return true
+		}
 		if f, ok := w.(*os.File); ok {
 			info, err := f.Stat()
 			return err == nil && info.Mode()&os.ModeCharDevice != 0

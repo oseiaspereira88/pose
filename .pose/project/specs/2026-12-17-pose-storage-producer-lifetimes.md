@@ -1,6 +1,6 @@
 ---
 slug: pose-storage-producer-lifetimes
-status: draft
+status: in-progress
 created_at: 2026-12-17
 completed_at:
 depends_on: pose-storage-reference-closure, pose-knowledge-archive-records-its-moves
@@ -40,12 +40,20 @@ Não mover automaticamente resultados antigos nem retirar a proteção de histor
 Conectar a produção de resultados ao escritor de evidência, ao journal e à manutenção de relatórios. Consolidar uma conclusão em spec, regra ou ADR com vínculo explícito antes de propor descarte.
 
 ### Artifacts
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: docs-site/docs/cli.md
 - created: pose-mcp/internal/pose/storage_promotion.go
 - created: pose-mcp/internal/pose/storage_promotion_test.go
-- modified: pose-mcp/internal/pose/delivery_validation_run.go
-- modified: pose-mcp/internal/pose/review_bundle.go
-- modified: pose-mcp/internal/cli/maintenance.go
-- modified: pose-mcp/internal/pose/spec_facts.go
+- created: .pose/execution/starts/pose-storage-producer-lifetimes.json
+- modified: pose-mcp/internal/cli/validate_results.go
+- modified: pose-mcp/internal/pose/storage_inventory.go
+- modified: pose-mcp/internal/cli/storage.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/storage_test.go
+- modified: pose-mcp/internal/cli/publish.go
 
 ### Delivery targets
 - capability:storage-producer-lifetimes module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -68,7 +76,18 @@ Reproduzir um resultado citado apenas por release, outro por digest, uma investi
 ### Deterministic checks
 Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`. Antes de implementar, rode `pose assess discover --if-stale --component pose-mcp`. Valide o módulo com `pose validate --strict --module pose-mcp` e os casos acima.
 
+### Requirement trace
+
+- R1 [deferred-integration: validação e log local exercitados, falta cobertura dos outros produtores] test:TestValidationScratchIsolated
+- R2 [deferred-integration: promoção da validação verificada, faltam outros selos e clone independente] test:TestStoragePromotion
+- R3 [satisfied] test:TestStorageDisposition
+- R4 [deferred-integration: resultados legados protegidos por padrão, classificação de referências relocadas e de release pendente] test:TestStorageProtectedOutputs
+
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
+
+### Execution log
+
+2026-12-27 — bd0874ccd e 698a8c5c9. 20 testes normais e com race, paridade do manual embarcado, vet e build passaram. Plano de disposição somente leitura. O inventário preserva resultados de vínculo incerto sem deduzir autoridade do nome. Falta qualificar o conjunto de produtores, originais relocados e leitura em clone frio.

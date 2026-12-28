@@ -52,26 +52,27 @@ type StorageClassTotal struct {
 }
 
 type StorageReport struct {
-	Classes              []StorageClassTotal `json:"classes"`
-	ProtectedUnique      *StorageBytes       `json:"protected_unique,omitempty"`
-	EstimatedReclaimable *int64              `json:"estimated_reclaimable_bytes"`
-	Schema               int                 `json:"schema_version"`
-	Revision             string              `json:"revision"`
-	AsOf                 string              `json:"as_of_utc"`
-	Layout               int                 `json:"layout"`
-	Complete             bool                `json:"complete"`
-	Issues               []StorageIssue      `json:"issues,omitempty"`
-	Sources              map[string]string   `json:"sources"`
-	Logical              StorageBytes        `json:"logical"`
-	Direct               StorageBytes        `json:"root_direct"`
-	Unique               *StorageBytes       `json:"unique,omitempty"`
-	Allocated            *int64              `json:"allocated_bytes,omitempty"`
-	Skipped              int                 `json:"non_regular_skipped"`
-	Git                  *StorageGit         `json:"git,omitempty"`
-	Families             []StorageRow        `json:"families"`
-	Details              []StorageRow        `json:"details,omitempty"`
-	Groups               int                 `json:"groups"`
-	Next                 string              `json:"next_cursor,omitempty"`
+	ProtectedOutputs     map[string]StorageBytes `json:"protected_outputs,omitempty"`
+	Classes              []StorageClassTotal     `json:"classes"`
+	ProtectedUnique      *StorageBytes           `json:"protected_unique,omitempty"`
+	EstimatedReclaimable *int64                  `json:"estimated_reclaimable_bytes"`
+	Schema               int                     `json:"schema_version"`
+	Revision             string                  `json:"revision"`
+	AsOf                 string                  `json:"as_of_utc"`
+	Layout               int                     `json:"layout"`
+	Complete             bool                    `json:"complete"`
+	Issues               []StorageIssue          `json:"issues,omitempty"`
+	Sources              map[string]string       `json:"sources"`
+	Logical              StorageBytes            `json:"logical"`
+	Direct               StorageBytes            `json:"root_direct"`
+	Unique               *StorageBytes           `json:"unique,omitempty"`
+	Allocated            *int64                  `json:"allocated_bytes,omitempty"`
+	Skipped              int                     `json:"non_regular_skipped"`
+	Git                  *StorageGit             `json:"git,omitempty"`
+	Families             []StorageRow            `json:"families"`
+	Details              []StorageRow            `json:"details,omitempty"`
+	Groups               int                     `json:"groups"`
+	Next                 string                  `json:"next_cursor,omitempty"`
 }
 
 var storageActions = map[string]string{
@@ -111,9 +112,11 @@ type storageHeader struct {
 }
 
 type storageScan struct {
-	sources *storageSources
-	report  StorageReport
-	files   map[string]storageFile
+	policyDigest   string
+	declaredResult string
+	sources        *storageSources
+	report         StorageReport
+	files          map[string]storageFile
 	// Only a declared spec or roadmap can give a join key a public name.
 	cohorts                 map[string]string
 	ids                     map[string]bool
@@ -203,6 +206,22 @@ func (s *storageScan) header(dir *os.Root, name string, owner *storageFile, info
 }
 
 func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) {
+	if rel == SpellInLayout(".pose/policy/delivery.json", s.report.Layout) {
+		raw, opened, exists, err := ReadRegularIn(dir, name, 1<<20)
+		if err != nil || !exists || !os.SameFile(info, opened) {
+			s.issue("access")
+		} else if s.checking {
+			if sha256Prefixed(raw) != s.policyDigest {
+				s.issue("concurrent-change")
+			}
+		} else {
+			s.policyDigest = sha256Prefixed(raw)
+			var policy DeliveryPolicy
+			if rejectDuplicateJSONKeys(raw, false, true) == nil && json.Unmarshal(raw, &policy) == nil && policy.SchemaVersion == DeliveryIntegritySchemaVersion && strings.HasPrefix(policy.ResultsPath, ".pose/") && path.Clean(policy.ResultsPath) == policy.ResultsPath {
+				s.declaredResult = SpellInLayout(policy.ResultsPath, s.report.Layout)
+			}
+		}
+	}
 	id := fileIdentity(info)
 	if s.sources != nil {
 		s.sources.observe(dir, rel, name, info, s.report.Layout, s.checking)
@@ -341,7 +360,26 @@ func storageRows(counts map[StorageGroup]StorageBytes) []StorageRow {
 func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
 	families := map[StorageGroup]StorageBytes{}
 	details := map[StorageGroup]StorageBytes{}
-	for _, f := range s.files {
+	// Only aggregate counts leave the project. This is the literal policy
+	// declaration, never a writable relocation or proof of dispensability.
+	for rel, f := range s.files {
+		group := ""
+		switch {
+		case rel == s.declaredResult:
+			group = "declared-results-path"
+		case f.kind.Type == "results":
+			group = "unresolved-results-and-auxiliaries"
+		case f.kind.Type == "investigations":
+			group = "investigation-originals"
+		}
+		if group != "" {
+			if s.report.ProtectedOutputs == nil {
+				s.report.ProtectedOutputs = map[string]StorageBytes{}
+			}
+			count := s.report.ProtectedOutputs[group]
+			count.add(f.size)
+			s.report.ProtectedOutputs[group] = count
+		}
 		family := StorageGroup{StorageKind: StorageKind{Family: f.kind.Family}}
 		c := families[family]
 		c.add(f.size)
