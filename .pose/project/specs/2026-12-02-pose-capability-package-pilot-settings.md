@@ -43,6 +43,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/settings/document.go
+- modified: pose-mcp/internal/pose/settings_test.go
 - modified: pose-mcp/internal/pose/strict_json_test.go
 - modified: pose-mcp/internal/pose/trace_mutations.go
 - modified: pose-mcp/internal/pose/residual_decision.go
@@ -85,6 +87,17 @@ R1 restringe imports do pacote por teste. R2 compara settings e check com a CLI 
 
 ### Execution log
 
+2026-12-28 — R2. Leitura por função injetada, validação estrita comum à
+leitura e à atualização e cálculo de lotes no pacote de settings. O adaptador
+ainda abre descritores confinados, publica alterações e consulta o catálogo.
+A fixture inicial usou accumulate e o registro a recusou. Corrigida para
+accumulation sem alterar os valores aceitos.
+Seis arquivos em aproximadamente quatro minutos. 37 testes localizados
+com e sem race, vet e build passaram. Comparação com fbcff36f3 em seis
+fixtures, 24 pares idênticos de stdout, stderr e código de saída. Os seis
+checks estritos retornaram 1 nas duas versões. A geração de índice em
+fixture própria retornou 0 com os oito JSON idênticos.
+
 2026-12-27 — De 23:11:51 a 23:16:30 UTC, aproximadamente 279 s no Cloud,
 25 arquivos incluindo spec e registro de início. 196b155d8 separou a validação
 JSON, fb296c124 extraiu o registro, parsing e resolução. A regra de leitores
@@ -98,7 +111,7 @@ e inválida. Os checks das fixtures incompletas retornaram 1 nos dois binários.
 ### Requirement trace
 
 - R1 [satisfied] test:TestSettingsImportBoundary
-- R2 [deferred-integration: adaptador de IO e observações ainda em pose] test:TestSettingsDefaultRoundtrip test:TestCheckReportsSettingsAndTheDeferredBatch
+- R2 [deferred-integration: adaptador de IO e observações ainda em pose] test:TestSettingsDefaultRoundtrip test:TestSettingsDeferredReadBoundary test:TestCheckReportsSettingsAndTheDeferredBatch
 - R3 [satisfied] code:pose-mcp/internal/settings/README.md
 - R4 [satisfied] code:pose-mcp/internal/settings/settings.go
 
