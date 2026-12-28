@@ -66,7 +66,7 @@ func TestRunContinuityALostClaimReleasesTheDirectory(t *testing.T) {
 	defer func() { beforeContinuationClaim = func() {} }()
 	beforeContinuationClaim = func() {
 		beforeContinuationClaim = func() {}
-		if err := f.store.claimReviewContinuation(f.run, time.Now()); err != nil {
+		if err := claimReviewContinuation(f.store.Root, f.run, time.Now()); err != nil {
 			t.Fatal(err)
 		}
 	}

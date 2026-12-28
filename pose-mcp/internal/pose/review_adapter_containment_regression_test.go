@@ -52,7 +52,7 @@ func TestAdapterContainmentCredentialSessionResumesWithPrivateOriginal(t *testin
 		a.Resume = &ReviewerResume{Command: []string{"sh", "-c", `cat >/dev/null; test "$1" = "$FIXTURE_TOKEN" || exit 1; printf 'decision: approved\n'`, "sh", "{session}"}}
 		a.Command = []string{"sh", "-c", `cat >/dev/null; printf 'session: %s\n' "$FIXTURE_TOKEN"; exit 75`}
 	})
-	stored, err := f.store.readReviewSession(f.run.SessionDigest)
+	stored, err := readReviewSession(f.store.Root, f.run.SessionDigest)
 	if err != nil || stored != secret {
 		t.Fatal("redaction changed private continuation reference", err)
 	}

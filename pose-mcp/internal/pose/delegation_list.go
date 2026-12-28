@@ -106,7 +106,7 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 		row.Runs = append(row.Runs, run.RunID)
 		row.latest = &runs[i]
 		if run.SessionDigest != "" {
-			if value, err := s.readReviewSession(run.SessionDigest); err == nil {
+			if value, err := readReviewSession(s.Root, run.SessionDigest); err == nil {
 				row.sessions = append(row.sessions, value)
 			}
 		}

@@ -44,8 +44,8 @@ type delegationLiveWriter struct {
 	read  int64
 }
 
-func (s Store) delegationLivePath(attempt string) string {
-	return filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir), attempt+".ndjson")
+func delegationLivePath(root string, attempt string) string {
+	return filepath.Join(root, filepath.FromSlash(delegationLiveDir), attempt+".ndjson")
 }
 
 // startDelegationLive opens the live file of attempt; nil when the agent's
@@ -56,7 +56,7 @@ func (s Store) startDelegationLive(attempt, format string, secrets []string, ses
 	if format != DelegationEventsCodexJSONL && format != DelegationEventsClaudeStreamJSON || !validAttemptFileName(attempt) {
 		return nil
 	}
-	if _, err := s.delegationActiveDir(true); err != nil {
+	if _, err := resolveDelegationActiveDir(s.Root, true); err != nil {
 		return nil
 	}
 	dir, err := ensureReviewArtifactDir(s.Root, delegationLiveDir, true)

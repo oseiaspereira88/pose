@@ -42,6 +42,26 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/delegation_active.go
+- modified: pose-mcp/internal/pose/delegation_active_test.go
+- modified: pose-mcp/internal/pose/delegation_events_codex_round31_test.go
+- modified: pose-mcp/internal/pose/delegation_handoff.go
+- modified: pose-mcp/internal/pose/delegation_handoff_test.go
+- modified: pose-mcp/internal/pose/delegation_hook.go
+- modified: pose-mcp/internal/pose/delegation_list.go
+- modified: pose-mcp/internal/pose/delegation_live.go
+- modified: pose-mcp/internal/pose/delegation_live_test.go
+- modified: pose-mcp/internal/pose/delegation_marker_stop_test.go
+- modified: pose-mcp/internal/pose/delegation_observation_review_test.go
+- modified: pose-mcp/internal/pose/delegation_release.go
+- modified: pose-mcp/internal/pose/delegation_release_test.go
+- modified: pose-mcp/internal/pose/delegation_supervision_linux_test.go
+- modified: pose-mcp/internal/pose/delegation_task.go
+- modified: pose-mcp/internal/pose/delegation_task_state_test.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/review_run_continuity_test.go
+- modified: pose-mcp/internal/pose/roadmaps.go
 - modified: pose-mcp/internal/settings/document.go
 - modified: pose-mcp/internal/cli/settings_cmd.go
 - modified: pose-mcp/internal/cli/check.go
@@ -81,6 +101,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. Contagem por AST dos receptores Store e *Store em internal/pose, excluindo testes e incluindo todas as plataformas, passou de 841 para 828. Onze saíram do grupo de delegação e continuidade e dois do grupo de roadmaps. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — knowledge:pose-continuation-10. R1–3. Transferência de DeferredGates para settings.Reader. Contagem AST nos arquivos de produção de internal/pose em todas as plataformas, sem testes, passou de 842 em e9109c33a para 841. A função de leitura preserva a visão de specs da operação.
 

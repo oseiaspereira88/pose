@@ -25,7 +25,7 @@ func TestRunContinuityClassificationAndWait(t *testing.T) {
 	if e != nil || status != ReviewRunInterrupted || run.Interruption.Cause != "usage-limit" || !run.Interruption.Resumable {
 		t.Fatalf("classification: %+v %v", run, e)
 	}
-	session, e := s.readReviewSession(run.SessionDigest)
+	session, e := readReviewSession(s.Root, run.SessionDigest)
 	if e != nil || session != "private-ref" {
 		t.Fatal(session, e)
 	}
@@ -105,7 +105,7 @@ func TestRunContinuityExclusiveClaimAndRewrittenPredecessor(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			if s.claimReviewContinuation(prior, time.Unix(0, 0)) == nil {
+			if claimReviewContinuation(s.Root, prior, time.Unix(0, 0)) == nil {
 				winners.Add(1)
 			}
 		}(i)
@@ -114,11 +114,11 @@ func TestRunContinuityExclusiveClaimAndRewrittenPredecessor(t *testing.T) {
 	if winners.Load() != 1 {
 		t.Fatal("claim winners", winners.Load())
 	}
-	if _, e := s.existingReviewContinuation(prior, nil); e == nil || !strings.Contains(e.Error(), "pending") {
+	if _, e := existingReviewContinuation(s.Root, prior, nil); e == nil || !strings.Contains(e.Error(), "pending") {
 		t.Fatal("pending claim not visible", e)
 	}
 	prior.Output = "rewritten"
-	if _, e := s.existingReviewContinuation(prior, nil); e == nil || !strings.Contains(e.Error(), "changed") {
+	if _, e := existingReviewContinuation(s.Root, prior, nil); e == nil || !strings.Contains(e.Error(), "changed") {
 		t.Fatal("rewritten predecessor accepted", e)
 	}
 	raw, _ := json.Marshal(prior)

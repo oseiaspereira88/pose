@@ -799,7 +799,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 		// review round 1, N2).
 		thread.Reason = "the previous round's checkout path " + heldPath + " is still in use or cannot be checked"
 	default:
-		value, rerr := s.readReviewSession(prior.SessionDigest)
+		value, rerr := readReviewSession(s.Root, prior.SessionDigest)
 		if rerr != nil {
 			thread.Reason = "the previous round's session cannot be resumed: " + rerr.Error()
 			break
@@ -1135,7 +1135,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 		// before its session is reused (review rounds 15, 23 and 24).
 		thread.Reason += ": the previous member's transcript does not verify: " + transcriptWhy
 	default:
-		value, rerr := s.readReviewSession(prior.SessionDigest)
+		value, rerr := readReviewSession(s.Root, prior.SessionDigest)
 		if rerr != nil {
 			thread.Reason += ": the previous member's session cannot be resumed: " + rerr.Error()
 			break

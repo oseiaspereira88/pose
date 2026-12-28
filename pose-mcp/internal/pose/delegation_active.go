@@ -68,8 +68,8 @@ type DelegationActiveRun struct {
 	Group         string `json:"group,omitempty"`
 }
 
-func (s Store) delegationActiveDir(create bool) (string, error) {
-	return ensureReviewArtifactDir(s.Root, delegationActiveDir, create)
+func resolveDelegationActiveDir(root string, create bool) (string, error) {
+	return ensureReviewArtifactDir(root, delegationActiveDir, create)
 }
 
 func validAttemptFileName(attempt string) bool {
@@ -88,7 +88,7 @@ func (s Store) markDelegationActive(run ReviewRun, cancel context.CancelFunc) (s
 	if !validAttemptFileName(run.AttemptID) {
 		return func(...bool) {}, cancelled, fmt.Errorf("pose: attempt %q cannot name an active marker", run.AttemptID)
 	}
-	dir, err := s.delegationActiveDir(true)
+	dir, err := resolveDelegationActiveDir(s.Root, true)
 	if err != nil {
 		return func(...bool) {}, cancelled, err
 	}
@@ -240,7 +240,7 @@ func validRunToken(token string) bool {
 // and returns as losses the markers it cannot read: a run it cannot observe is
 // reported, never listed as running nor left out in silence.
 func (s Store) ListDelegationActive() ([]DelegationActiveRun, []string, error) {
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if errors.Is(err, os.ErrNotExist) {
 		return []DelegationActiveRun{}, nil, nil
 	}
@@ -303,7 +303,7 @@ func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, err
 		if marker.Liveness == LockOwnerDead {
 			return marker, fmt.Errorf("pose: the process of attempt %s is gone (%s); nothing runs to cancel", attempt, marker.Detail)
 		}
-		dir, err := s.delegationActiveDir(false)
+		dir, err := resolveDelegationActiveDir(s.Root, false)
 		if err != nil {
 			return marker, err
 		}
@@ -328,7 +328,7 @@ func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, err
 // DelegationRunActive reports whether the run marker names is still the
 // running run of its attempt.
 func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return false
 	}
@@ -343,7 +343,7 @@ func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
 // DelegationPrivateDir is a directory of the engine's private delegation
 // state, created without following a link; Git ignores the whole private tree.
 func (s Store) DelegationPrivateDir(name string) (string, error) {
-	_, err := s.delegationActiveDir(true)
+	_, err := resolveDelegationActiveDir(s.Root, true)
 	var dir string
 	if err == nil {
 		dir, err = ensureReviewArtifactDir(s.Root, reviewPrivateDir+"/"+name, true)
@@ -369,7 +369,7 @@ func (s Store) DelegationActiveMarkerExists(attempt string) bool {
 	if !validAttemptFileName(attempt) {
 		return false
 	}
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return false
 	}
@@ -386,7 +386,7 @@ func (s Store) setDelegationMarkerContinuation(attemptID, continuesFrom string) 
 	if !validAttemptFileName(attemptID) {
 		return fmt.Errorf("pose: attempt %q cannot name an active marker", attemptID)
 	}
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return err
 	}

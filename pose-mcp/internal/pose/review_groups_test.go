@@ -272,7 +272,7 @@ func TestCancelledEscalationAndRealignedMarker(t *testing.T) {
 	if err := s.setDelegationMarkerContinuation(run.AttemptID, ""); err != nil {
 		t.Fatal(err)
 	}
-	dir, _ := s.delegationActiveDir(false)
+	dir, _ := resolveDelegationActiveDir(s.Root, false)
 	raw, err := os.ReadFile(filepath.Join(dir, run.AttemptID+".json"))
 	if err != nil || strings.Contains(string(raw), "rrn-0123456789abcdef") {
 		t.Fatalf("the marker still claims the planned continuation: %v %s", err, raw)

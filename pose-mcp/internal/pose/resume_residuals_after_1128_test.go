@@ -61,7 +61,7 @@ func TestTheHandoffPlansPendingBranches(t *testing.T) {
 		return func() {
 			beforeContinuationAwait = func() {}
 			if kind == "claim" {
-				if err := f.store.claimReviewContinuation(f.run, time.Now()); err != nil {
+				if err := claimReviewContinuation(f.store.Root, f.run, time.Now()); err != nil {
 					t.Fatal(err)
 				}
 				return

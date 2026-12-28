@@ -6,7 +6,9 @@ WithoutParentSession removes inherited session markers. SigningBytes and
 ProofIdentity define distinct proof projections. DelegationWaitOutcome maps
 an observed attempt to the public wait result, including exhausted resumes.
 
-The package has no repository or process effects. The adapter authenticates
+PublishTask creates attachments before the JSON record through the caller's
+exclusive writer. A failure leaves the record unpublished until all referenced
+attachments are present. The adapter authenticates
 requests, runs probes and subprocesses, persists records, verifies signatures
 and reads review drafts. A plan cannot grant execution authority.
 

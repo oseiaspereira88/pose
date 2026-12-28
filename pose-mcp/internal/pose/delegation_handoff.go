@@ -335,7 +335,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if e = s.checkDispatchOrigin(plan); e != nil {
 		return DispatchPlan{}, e
 	}
-	existing, e := s.existingReviewContinuation(*prior, runs)
+	existing, e := existingReviewContinuation(s.Root, *prior, runs)
 	if e != nil {
 		var pending *PendingReviewContinuation
 		if errors.As(e, &pending) {

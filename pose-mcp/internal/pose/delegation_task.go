@@ -10,6 +10,8 @@ package pose
 // refuses a task run (R5, R7; D1, D2).
 
 import (
+	"github.com/harne8/pose-mcp/internal/delegation"
+
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -502,15 +504,15 @@ func (s Store) DelegationSupervisorDir() (string, error) {
 
 // taskRunsDir is the directory a task's record goes to; it is created private
 // and refused when it is a link.
-func (s Store) taskRunsDir(record, create bool) (string, error) {
+func taskRunsDir(root string, record, create bool) (string, error) {
 	if record {
-		dir, err := ensureReviewArtifactDir(s.Root, delegationTaskRunsDir, create)
+		dir, err := ensureReviewArtifactDir(root, delegationTaskRunsDir, create)
 		if err == nil && create {
 			err = os.Chmod(dir, 0700)
 		}
 		return dir, err
 	}
-	dir, err := taskStateDir(s.Root, create)
+	dir, err := taskStateDir(root, create)
 	if err != nil {
 		return "", err
 	}
@@ -527,7 +529,7 @@ func (s Store) taskRunsDir(record, create bool) (string, error) {
 // DelegationTaskRecordDir is where a task records itself, --record or not;
 // nothing is created.
 func (s Store) DelegationTaskRecordDir(record bool) (string, error) {
-	return s.taskRunsDir(record, false)
+	return taskRunsDir(s.Root, record, false)
 }
 
 // ReadDelegationTaskRuns reads the task runs of the project from both places
@@ -536,8 +538,8 @@ func (s Store) ReadDelegationTaskRuns() ([]ReviewRun, []string) {
 	var runs []ReviewRun
 	var lost []string
 	dirs := []func() (string, error){
-		func() (string, error) { return s.taskRunsDir(false, false) },
-		func() (string, error) { return s.taskRunsDir(true, false) },
+		func() (string, error) { return taskRunsDir(s.Root, false, false) },
+		func() (string, error) { return taskRunsDir(s.Root, true, false) },
 	}
 	legacy, legacyErrs := legacyTaskStateDirs(s.Root)
 	for i := range legacy {
@@ -634,7 +636,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	if err != nil {
 		return ReviewRun{}, err
 	}
-	dir, err := s.taskRunsDir(plan.Record, true)
+	dir, err := taskRunsDir(s.Root, plan.Record, true)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -738,7 +740,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 			run.Interruption = nil
 		}
 		run.EndedAt = now().UTC().Format(time.RFC3339Nano)
-		return s.recordDelegationTask(dir, run, plan.Prompt, stdout, stderr)
+		return recordDelegationTask(dir, run, plan.Prompt, stdout, stderr)
 	}
 	if plan.OnStart != nil {
 		if err := plan.OnStart(run.AttemptID); err != nil {
@@ -779,7 +781,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	}
 	if live := s.startDelegationLive(run.AttemptID, plan.Config.Events, secrets, pattern, plan.session, safety.StreamBytes); live != nil {
 		cmd.Stdout = io.MultiWriter(out, live)
-		defer func() { _ = os.Remove(s.delegationLivePath(run.AttemptID)) }()
+		defer func() { _ = os.Remove(delegationLivePath(s.Root, run.AttemptID)) }()
 		defer live.Close()
 	}
 	isolateProcessGroup(cmd)
@@ -894,7 +896,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 // recordDelegationTask publishes a task run: its record and, beside it, the
 // prompt, the stream, the error stream and the normalized events, each
 // owner-only and bound by digest in the record (R5).
-func (s Store) recordDelegationTask(dir string, run ReviewRun, prompt string, stdout, stderr []byte) (ReviewRun, error) {
+func recordDelegationTask(dir string, run ReviewRun, prompt string, stdout, stderr []byte) (ReviewRun, error) {
 	run.RunID, run.Path = "", ""
 	run.TranscriptDigest, run.StderrDigest = digestBytes(stdout), digestBytes(stderr)
 	events := run.eventsBytes
@@ -903,29 +905,19 @@ func (s Store) recordDelegationTask(dir string, run ReviewRun, prompt string, st
 		run.EventsDigest = digestBytes(events)
 	}
 	identity, _ := json.Marshal(run)
-	sum := sha256.Sum256(identity)
-	run.RunID = "trn-" + hex.EncodeToString(sum[:])[:16]
+	run.RunID = delegation.TaskID(identity)
 	run.TranscriptPath = run.RunID + ".transcript"
 	pretty, err := json.MarshalIndent(run, "", "  ")
 	if err != nil {
 		return ReviewRun{}, err
 	}
-	files := []struct {
-		name string
-		data []byte
-	}{{".prompt", []byte(prompt)}, {".transcript", stdout}, {".stderr", stderr}}
-	if run.EventsDigest != "" {
-		files = append(files, struct {
-			name string
-			data []byte
-		}{".events.ndjson", events})
+	if run.EventsDigest == "" {
+		events = nil
 	}
-	for _, f := range files {
-		if err := PublishFile(filepath.Join(dir, run.RunID+f.name), f.data, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
-			return ReviewRun{}, err
-		}
-	}
-	if err := PublishFile(filepath.Join(dir, run.RunID+".json"), append(pretty, '\n'), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
+	err = delegation.PublishTask(run.RunID, []byte(prompt), stdout, stderr, events, pretty, func(name string, data []byte) error {
+		return PublishFile(filepath.Join(dir, name), data, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
+	})
+	if err != nil {
 		return ReviewRun{}, err
 	}
 	run.Path, run.eventsDir = filepath.Join(dir, run.RunID+".json"), dir
@@ -1008,14 +1000,14 @@ func (s Store) PlanDelegationTaskResume(id, prompt string) (DelegationTaskPlan, 
 	if len(template) == 0 {
 		return DelegationTaskPlan{}, fmt.Errorf("pose: agent %s declares no resume command for --access %s", prior.Adapter, prior.Access)
 	}
-	session, err := s.readReviewSession(prior.SessionDigest)
+	session, err := readReviewSession(s.Root, prior.SessionDigest)
 	if err != nil {
 		return DelegationTaskPlan{}, err
 	}
 	if prompt == "" {
 		prompt = DelegationTaskContinueMessage
 	}
-	plan, err := s.taskContinuationPlan(policy, *prior, prior.Adapter, template, prompt, left)
+	plan, err := taskContinuationPlan(policy, *prior, prior.Adapter, template, prompt, left)
 	plan.session = session
 	return plan, err
 }
@@ -1050,12 +1042,12 @@ func (s Store) PlanDelegationTaskHandoff(id, agentName string) (DelegationTaskPl
 	}
 	events, eventsErr := s.ReadDelegationEvents(*prior)
 	section := renderHandoffSection(*prior, events, eventsErr)
-	plan, err := s.taskContinuationPlan(policy, *prior, agentName, agent.Commands[prior.Access], original+section, left)
+	plan, err := taskContinuationPlan(policy, *prior, agentName, agent.Commands[prior.Access], original+section, left)
 	plan.handoff, plan.handoffSection = true, section
 	return plan, err
 }
 
-func (s Store) taskContinuationPlan(policy DelegationPolicy, prior ReviewRun, agentName string, template []string, prompt string, left time.Duration) (DelegationTaskPlan, error) {
+func taskContinuationPlan(policy DelegationPolicy, prior ReviewRun, agentName string, template []string, prompt string, left time.Duration) (DelegationTaskPlan, error) {
 	if err := validateTaskPrompt(prompt); err != nil {
 		return DelegationTaskPlan{}, err
 	}

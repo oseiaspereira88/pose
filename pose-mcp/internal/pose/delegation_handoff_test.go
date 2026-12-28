@@ -132,7 +132,7 @@ func TestDelegationEventsWriteCallOrdinalsOnly(t *testing.T) {
 		}
 		w.Write(stream)
 		w.Close()
-		live, err := os.ReadFile(s.delegationLivePath("att-calls"))
+		live, err := os.ReadFile(delegationLivePath(s.Root, "att-calls"))
 		if err != nil || bytes.Contains(live, []byte(secret)) || bytes.Contains(live, []byte(session)) || !bytes.Contains(live, []byte(`"call":"call-2"`)) {
 			t.Fatalf("%s live: %v %s", format, err, live)
 		}

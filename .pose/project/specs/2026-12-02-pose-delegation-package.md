@@ -42,6 +42,34 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/delegation/records.go
+- created: pose-mcp/internal/delegation/records_test.go
+- modified: pose-mcp/internal/pose/delegation_active.go
+- modified: pose-mcp/internal/pose/delegation_active_test.go
+- modified: pose-mcp/internal/pose/delegation_events_codex_round31_test.go
+- modified: pose-mcp/internal/pose/delegation_handoff.go
+- modified: pose-mcp/internal/pose/delegation_handoff_test.go
+- modified: pose-mcp/internal/pose/delegation_hook.go
+- modified: pose-mcp/internal/pose/delegation_list.go
+- modified: pose-mcp/internal/pose/delegation_live.go
+- modified: pose-mcp/internal/pose/delegation_live_test.go
+- modified: pose-mcp/internal/pose/delegation_marker_stop_test.go
+- modified: pose-mcp/internal/pose/delegation_observation_review_test.go
+- modified: pose-mcp/internal/pose/delegation_release.go
+- modified: pose-mcp/internal/pose/delegation_release_test.go
+- modified: pose-mcp/internal/pose/delegation_supervision_linux_test.go
+- modified: pose-mcp/internal/pose/delegation_task.go
+- modified: pose-mcp/internal/pose/delegation_task_state_test.go
+- modified: pose-mcp/internal/pose/resume_residuals_after_1128_test.go
+- modified: pose-mcp/internal/pose/review_adapter_containment_regression_test.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_groups_test.go
+- modified: pose-mcp/internal/pose/review_private_placement_test.go
+- modified: pose-mcp/internal/pose/review_result_return_paths_test.go
+- modified: pose-mcp/internal/pose/review_resume_race_test.go
+- modified: pose-mcp/internal/pose/review_rounds.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/review_run_continuity_test.go
 - created: pose-mcp/internal/delegation/continuity.go
 - modified: pose-mcp/internal/cli/delegate.go
 - created: .pose/execution/starts/pose-delegation-package.json
@@ -79,6 +107,8 @@ O que não está nos requisitos abaixo.
 R1 exercita seleção automática, identidade e bytes de provas, resultado terminal e ambiente sem sessão. R2 usa a guarda de imports. R3 verifica o contrato de despacho e limites MCP, incluindo prévia, recusas e espera, e goldens históricos de brief.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A publicação de tarefas ordena anexos e grava o registro por último. TestPublishTaskCommitLast injeta falha em cada etapa. O adaptador mantém a publicação exclusiva e a autorização. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R1 e R3. Seleção por agente, acesso, label e lead e escolha
 da continuação em delegation. Cinco testes com e sem race, vet e build.

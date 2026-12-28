@@ -25,7 +25,7 @@ func TestReviewPrivatePlacement(t *testing.T) {
 		}
 	}
 	const secret = "synthetic-private-reference"
-	digest, err := s.saveReviewSession(secret)
+	digest, err := saveReviewSession(s.Root, secret)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,7 +45,7 @@ func TestReviewPrivatePlacement(t *testing.T) {
 	git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "test")
 	other := filepath.Join(t.TempDir(), "other")
 	git("worktree", "add", "-q", "--detach", other, "HEAD")
-	if _, err := (Store{Root: other}).readReviewSession(digest); err == nil {
+	if _, err := readReviewSession(other, digest); err == nil {
 		t.Fatal("worktree inherited a session")
 	}
 	if _, err := os.Stat(filepath.Join(other, reviewPrivateDir)); !os.IsNotExist(err) {
@@ -58,7 +58,7 @@ func TestReviewPrivatePlacement(t *testing.T) {
 	if _, err := s.ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.readReviewSession(digest); err != nil || got != secret {
+	if got, err := readReviewSession(s.Root, digest); err != nil || got != secret {
 		t.Fatal("lost original session", err)
 	}
 	after, err := os.Stat(name)
@@ -80,7 +80,7 @@ func TestReviewPrivatePlacement(t *testing.T) {
 		t.Fatal("private data in report")
 	}
 	git("add", "-f", "--", reviewPrivateDir, ".pose/private-evidence", ".pose/.locks", ".pose/keys", ".pose/runtime")
-	if _, err := s.readReviewSession(digest); !errors.Is(err, errReviewPrivate) {
+	if _, err := readReviewSession(s.Root, digest); !errors.Is(err, errReviewPrivate) {
 		t.Fatal("accepted tracked session")
 	}
 	archive := git("archive", strings.TrimSpace(git("write-tree")))
@@ -102,7 +102,7 @@ func TestReviewPrivatePlacementAccess(t *testing.T) {
 	for _, problem := range []string{"mode", "directory", "ignore", "alias", "symlink", "swap"} {
 		t.Run(problem, func(t *testing.T) {
 			s := Store{Root: t.TempDir()}
-			digest, err := s.saveReviewSession("synthetic")
+			digest, err := saveReviewSession(s.Root, "synthetic")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -145,10 +145,10 @@ func TestReviewPrivatePlacementAccess(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.readReviewSession(digest); !errors.Is(err, errReviewPrivate) {
+			if _, err := readReviewSession(s.Root, digest); !errors.Is(err, errReviewPrivate) {
 				t.Fatal("unsafe resume", err)
 			}
-			if _, err := s.saveReviewSession("synthetic"); !errors.Is(err, errReviewPrivate) {
+			if _, err := saveReviewSession(s.Root, "synthetic"); !errors.Is(err, errReviewPrivate) {
 				t.Fatal("unsafe overwrite", err)
 			}
 		})
@@ -160,7 +160,7 @@ func TestReviewPrivatePlacementConcurrent(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			if _, err := s.saveReviewSession("synthetic"); err != nil && !errors.Is(err, errReviewPrivate) {
+			if _, err := saveReviewSession(s.Root, "synthetic"); err != nil && !errors.Is(err, errReviewPrivate) {
 				t.Error(err)
 			}
 			if _, err := s.DelegationPrivateDir("supervisors"); err != nil && !errors.Is(err, errReviewPrivate) {
@@ -169,7 +169,7 @@ func TestReviewPrivatePlacementConcurrent(t *testing.T) {
 		})
 	}
 	wg.Wait()
-	if got, err := s.readReviewSession(digestBytes([]byte("synthetic"))); err != nil || got != "synthetic" {
+	if got, err := readReviewSession(s.Root, digestBytes([]byte("synthetic"))); err != nil || got != "synthetic" {
 		t.Fatal("no intact session after concurrent creation", err)
 	}
 	if _, err := s.DelegationPrivateDir("../outside"); err == nil {

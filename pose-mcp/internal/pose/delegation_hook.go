@@ -103,7 +103,7 @@ func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
 
 // delegationHookDir is the hooks directory, reached without following a link.
 func (s Store) delegationHookDir() (string, error) {
-	if _, err := s.delegationActiveDir(true); err != nil {
+	if _, err := resolveDelegationActiveDir(s.Root, true); err != nil {
 		return "", err
 	}
 	return ensureReviewArtifactDir(s.Root, delegationHookDir, true)

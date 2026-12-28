@@ -113,8 +113,8 @@ func (s Store) LoadReviewersPolicyFor(kind string) (ReviewersPolicy, bool, error
 }
 
 // activeDelegationPolicyPath is the policy file the engine reads now.
-func (s Store) activeDelegationPolicyPath() string {
-	if _, err := os.Lstat(filepath.Join(InstancePath(s.Root, delegationPolicyPath))); err == nil {
+func activeDelegationPolicyPath(root string) string {
+	if _, err := os.Lstat(filepath.Join(InstancePath(root, delegationPolicyPath))); err == nil {
 		return delegationPolicyPath
 	}
 	return reviewersPolicyPath
@@ -1105,7 +1105,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		preparedRuntimeDir = dir
 		beforeContinuationClaim()
-		if err := s.claimReviewContinuation(*fresh.predecessor, now()); err != nil {
+		if err := claimReviewContinuation(s.Root, *fresh.predecessor, now()); err != nil {
 			if dir != "" {
 				_ = os.Remove(dir)
 			}
@@ -1141,7 +1141,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if plan.predecessor == nil {
 			err = s.finishDelegatedReviewAttempt(attempt, result)
 		} else {
-			err = s.finishReviewContinuation(result)
+			err = finishReviewContinuation(s.Root, result)
 		}
 		if err != nil {
 			resultErr = errors.Join(resultErr, fmt.Errorf("attempt result not confirmed: %w", err))
@@ -1608,7 +1608,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if live := s.startDelegationLive(run.AttemptID, plan.Config.Events, secrets, sessionPattern, plan.session, safety.StreamBytes); live != nil {
 		tee := io.MultiWriter(combined, live)
 		cmd.Stdout, cmd.Stderr = tee, tee
-		defer func() { _ = os.Remove(s.delegationLivePath(run.AttemptID)) }()
+		defer func() { _ = os.Remove(delegationLivePath(s.Root, run.AttemptID)) }()
 		defer live.Close()
 	}
 	// Adapters such as `codex exec` and `claude -p` start children; killing
@@ -2000,7 +2000,7 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	if plan.OriginWorktree == "" || origin != plan.OriginWorktree {
 		return fmt.Errorf("dispatch origin conflict: worktree identity changed")
 	}
-	if _, err := dispatchRegularInputPath(s.Root, s.activeDelegationPolicyPath()); err != nil {
+	if _, err := dispatchRegularInputPath(s.Root, activeDelegationPolicyPath(s.Root)); err != nil {
 		return err
 	}
 	policy, found, err := s.LoadReviewersPolicyFor(plan.Brief.Kind)
@@ -3514,7 +3514,7 @@ func (s Store) awaitContinuationClaim(ctx context.Context, prior ReviewRun) (*Re
 	for i := 0; i < 20; i++ {
 		if _, err := os.Lstat(claim); err == nil {
 			if runs, _, err := s.ReadReviewRuns(""); err == nil {
-				existing, e := s.existingReviewContinuation(prior, runs)
+				existing, e := existingReviewContinuation(s.Root, prior, runs)
 				var pending *PendingReviewContinuation
 				if errors.As(e, &pending) {
 					return nil, pending

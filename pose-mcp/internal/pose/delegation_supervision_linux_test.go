@@ -15,7 +15,7 @@ import (
 // when dead, one whose recorded start no longer matches it.
 func writeActiveMarker(t *testing.T, s Store, attempt string, heartbeat time.Time, dead bool) {
 	t.Helper()
-	dir, err := s.delegationActiveDir(true)
+	dir, err := resolveDelegationActiveDir(s.Root, true)
 	if err != nil {
 		t.Fatal(err)
 	}

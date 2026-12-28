@@ -64,7 +64,7 @@ func TestTheLiveCodexStreamEmitsEachCallOnce(t *testing.T) {
 	}
 	w.Write([]byte(`{"type":"item.started","item":{"id":"s1","type":"web_search"}}` + "\n" + `{"type":"item.completed","item":{"id":"s1","type":"web_search"}}` + "\n"))
 	w.Close()
-	raw, err := os.ReadFile(s.delegationLivePath(attempt))
+	raw, err := os.ReadFile(delegationLivePath(s.Root, attempt))
 	if err != nil {
 		t.Fatal(err)
 	}
