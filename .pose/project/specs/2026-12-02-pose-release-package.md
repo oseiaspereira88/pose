@@ -42,6 +42,9 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/release/cut.go
+- created: pose-mcp/internal/release/cut_test.go
+- modified: pose-mcp/internal/pose/release_selection.go
 - created: .pose/execution/starts/pose-release-package.json
 - modified: pose-mcp/internal/pose/changelogs.go
 - modified: pose-mcp/internal/pose/changelog_policy.go
@@ -73,6 +76,14 @@ R1 cobre política de categorias, formatação, notas, versões, checksums e man
 
 ### Execution log
 
+2026-12-28 — R1 e R2. SelectCut separa a fila mantendo a ordem e os
+fragmentos externos que entram no digest. O adaptador resolve e autoriza
+os membros antes da seleção. Quatro testes passaram. Cinco comparações
+com 1b6ee1223 em fixture Git isolada de dois fragmentos. O plano da fila,
+de uma spec e das duas retornou 0 nas duas versões. Membro ausente e
+duplicata retornaram 1. Saídas e erros idênticos, árvore limpa ao final.
+Nenhuma preparação ou publicação.
+
 Extraídos precedência semântica, digest e notas com contratos declarados,
 política de categorias, fragmentos, checksums e renderização Homebrew/WinGet.
 A leitura MCP de changelog já entra pelo Store e agora usa o tipo e a
@@ -82,7 +93,7 @@ a verificação de tags e a publicação ainda passam pelos adaptadores.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam corte e publicação] test:TestReleaseRendering
+- R1 [deferred-integration: faltam orquestração do corte e publicação] test:TestReleaseRendering test:TestReleaseCutMembership
 - R2 [deferred-integration: adaptadores ainda orquestram o ciclo de release] test:TestGetChangelogUnreleasedAndReleases
 - R3 [satisfied] test:TestCoreDirection
 
