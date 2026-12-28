@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"context"
 	"errors"
 	"os"
 	"path/filepath"
@@ -209,6 +210,11 @@ func TestStorageResiduePlannedRecovery(t *testing.T) {
 	if err != nil || p.Action != "quarantine" {
 		t.Fatal(p, err)
 	}
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := RecoverStorageCheckpoint(cancelled, s, sel, p.Digest); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
 	if RecoverStorageCheckpoint(t.Context(), s, sel, "wrong") == nil {
 		t.Fatal("accepted stale plan")
 	}
@@ -281,6 +287,11 @@ func TestStorageResidueRestore(t *testing.T) {
 	restore, err := PlanCheckpointRestore(t.Context(), root, sel, time.Now())
 	if err != nil || restore.Action != "restore" || restore.Digest == p.Digest {
 		t.Fatal(restore, err)
+	}
+	cancelled, cancel := context.WithCancel(t.Context())
+	cancel()
+	if err := RestoreStorageCheckpoint(cancelled, s, sel, restore.Digest); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
 	}
 	if RestoreStorageCheckpoint(t.Context(), s, sel, p.Digest) == nil {
 		t.Fatal("accepted removal authorization")

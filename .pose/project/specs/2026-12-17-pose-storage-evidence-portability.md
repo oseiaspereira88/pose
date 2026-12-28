@@ -77,6 +77,8 @@ Execute `pose lint-spec pose-storage-evidence-portability --strict --ready-check
 
 ### Execution log
 
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. TestEvidenceDirectoryInterruptedClosure interrompe a cópia do segundo objeto. O inventário só pode ser verificado depois da repetição completa. Verificações e limites em knowledge:pose-continuation-12.
+
 2026-12-28 — knowledge:pose-continuation-09. R4. SealedBundleInventory confere o fechamento dos selos locais pelos filhos, incluindo identidade, digest e escopo. TestEvidenceDirectorySealedChildren exercita cópia autorizada, restauração independente, ausência, alteração e objeto não alcançável. Sem exportação implícita de referências externas ou artefatos citados no payload.
 
 2026-12-28 — R4. TestEvidenceDirectorySharedRestore reproduziu restauração aceita com objeto ou manifesto vinculado fisicamente à origem. A transferência fixa o inventário antes dos callbacks e confere independência antes e depois da cópia. A primeira correção confundiu objeto ausente com indisponível. A suíte passou após restaurar essa distinção. RunWitnessInventory deriva apenas a testemunha v1, o registro validado e o transcript, com tamanhos e digests. A fixture de rejeição passou por duas restaurações com autorização pelo inventário. Sessão, eventos e tarefa não são admitidos por esse construtor. Permanecem pendentes o escopo completo, os packs e a decisão de adoção.

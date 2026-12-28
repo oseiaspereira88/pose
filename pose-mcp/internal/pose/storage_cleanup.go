@@ -224,7 +224,13 @@ func readCheckpointSlot(cache *os.Root) (checkpointQuarantine, error) {
 // RecoverStorageCheckpoint requires the digest of the explicit selection.
 // The producer's own terminal check runs under the same lease as the plan.
 func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	return s.withGovernanceWriteGuard("storage.checkpoint.recover", func(g Store) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		preview := func() (CleanupPlan, error) {
 			return PlanStorageCleanup(ctx, g.Root, selection, time.Now())
 		}
@@ -393,7 +399,13 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 }
 
 func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	return s.withGovernanceWriteGuard("storage.checkpoint.restore", func(g Store) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		p, _, err := checkpointRestore(ctx, g.Root, selection, time.Now())
 		if err != nil || p.Digest != digest {
 			return ErrInstanceFileChanged

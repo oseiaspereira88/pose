@@ -41,6 +41,7 @@ Excluir deste fluxo substituição de pacotes, evidência imutável, poda do Git
 Compor os provedores de manutenção em um planejador por classe. Separar simulação, preparação, confirmação, quarentena, restauração e liberação. A falta de suporte a uma fase bloqueia aquela ação.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/storage_residue_test.go
 - created: .pose/execution/starts/pose-storage-cleanup-plans.json
 - modified: docs-site/docs/cli.md
 - modified: .pose/governance/validation-matrix.json
@@ -75,6 +76,8 @@ O relatório de uma simulação não é credencial. Cada escrita revalida a auto
 
 ## 6. Validation
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A recuperação e a restauração verificam cancelamento antes e depois da aquisição da trava. TestStorageResiduePlannedRecovery e TestStorageResidueRestore exercitam a interrupção antes da escrita. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — knowledge:pose-continuation-09. TestStorageResidueRestore simula interrupção após persistência no destino, antes da retirada do recibo. Uma nova prévia finish-restore exige os mesmos bytes e referências. A aplicação mantém arquivo e data de modificação, recusa conteúdo divergente e libera a vaga.
 

@@ -347,3 +347,35 @@ func TestEvidenceDirectorySealedChildren(t *testing.T) {
 		t.Fatal("extra seal accepted")
 	}
 }
+
+func TestEvidenceDirectoryInterruptedClosure(t *testing.T) {
+	t.Parallel()
+	d, err := OpenEvidenceDirectory(t.TempDir(), "proj.test", func(string, string, bool) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := ".pose/review-bundles/rvb-0123456789abcdef.json"
+	b := ".pose/review-bundles/rvb-1123456789abcdef.json"
+	m := PortableInventory{Schema: 1, Project: "proj.test", Revision: strings.Repeat("a", 40), Root: a, Objects: []PortableObject{
+		{Path: a, Size: int64(len(a)), Digest: sha256Prefixed([]byte(a)), Requires: []string{b}},
+		{Path: b, Size: int64(len(b)), Digest: sha256Prefixed([]byte(b))},
+	}}
+	_, err = d.CopyEvidence(m, func(o PortableObject) ([]byte, error) {
+		if o.Path == b {
+			return nil, io.ErrUnexpectedEOF
+		}
+		return []byte(o.Path), nil
+	})
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatal(err)
+	}
+	if _, err = d.verifyInventory(m); !errors.Is(err, ErrEvidenceAbsent) {
+		t.Fatal("partial closure visible", err)
+	}
+	if _, err = d.CopyEvidence(m, func(o PortableObject) ([]byte, error) { return []byte(o.Path), nil }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = d.verifyInventory(m); err != nil {
+		t.Fatal(err)
+	}
+}
