@@ -354,6 +354,25 @@ Outros produtores, testes nativos de Windows e recuperação de registros
 reais permanecem fora do ensaio.
 Rotação, resíduos e interrupção também passaram com detector de corridas.
 
+### Nova passagem pela 11.08
+
+A conclusão de revisão verifica a reserva e o registro com publishProof.
+Uma falha de durabilidade não vira replay. O inventário reconhece pelo
+contrato relatórios JSON de validação com até 1 MiB e limite de 16 MiB
+por passagem para os candidatos. O digest do relatório é conferido na
+releitura. Permanecem prioritários o resultado declarado e as relocações.
+Em storage status na árvore local, dos 260 resultados, um era o declarado,
+37 eram relatórios reconhecidos (4.522.338 bytes) e 222 permaneceram sem
+classificação ou auxiliares. Os dois findings e todos os resultados ficaram
+protegidos. A classificação não promove arquivos legados a prova.
+
+Passaram 50 testes de armazenamento e conclusões. O teste real opt-in
+contou 913 escopos, 3.841 arestas, 129 referências históricas de resultados
+e 22 associadas a releases. Relatou duas lacunas de follow-up, duas de
+identidade, 66 ciclos, 11 indisponibilidades remotas e três produtores
+desconhecidos. O censo não certifica a remoção de nenhum objeto.
+Também passaram 29 testes de CLI.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

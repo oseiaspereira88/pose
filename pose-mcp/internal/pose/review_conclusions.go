@@ -755,7 +755,8 @@ func (s Store) writeReviewConclusion(result ReviewConclusion, over []byte) ([]by
 	if over != nil {
 		expect = ExpectBytes(over, true)
 	}
-	return raw, s.fsys().Publish(file, raw, 0o644, PublishAuthoritative, expect)
+	_, err = publishProof(s.fsys(), "review-conclusion", file, raw, expect)
+	return raw, err
 }
 
 // publishReviewConclusion writes result once, or in place of the
@@ -766,6 +767,10 @@ func (s Store) publishReviewConclusion(result ReviewConclusion, apply bool, over
 		return result, nil
 	}
 	if _, err := s.writeReviewConclusion(result, over); err != nil {
+		// A lost sync or a mismatched postimage cannot establish a replay.
+		if errors.Is(err, ErrPublishUnsynced) {
+			return result, err
+		}
 		// The record this write was to replace, still in place, is not a
 		// concurrent writer's: the failure is returned, not hidden as a
 		// replay (batch round 14, ledger F3).

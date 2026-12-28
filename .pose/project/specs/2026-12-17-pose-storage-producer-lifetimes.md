@@ -40,6 +40,7 @@ Não mover automaticamente resultados antigos nem retirar a proteção de histor
 Conectar a produção de resultados ao escritor de evidência, ao journal e à manutenção de relatórios. Consolidar uma conclusão em spec, regra ou ADR com vínculo explícito antes de propor descarte.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/review_conclusions.go
 - modified: pose-mcp/internal/pose/storage_reference_sources.go
 - modified: pose-mcp/internal/pose/storage_references_test.go
 - modified: pose-mcp/internal/pose/review_bundle_seal.go
@@ -86,9 +87,9 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 ### Requirement trace
 
 - R1 [deferred-integration: validação e log local exercitados, falta cobertura dos outros produtores] test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
-- R2 [deferred-integration: promoção da validação verificada, faltam outros selos] test:TestStoragePromotion test:TestStoragePromotionIndependentClone
+- R2 [deferred-integration: validação e conclusão de review verificadas, faltam outros produtores] test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement
 - R3 [satisfied] test:TestStorageDisposition
-- R4 [deferred-integration: resultados legados protegidos por padrão, classificação de referências de release pendente] test:TestStorageProtectedOutputs test:TestStorageRelocatedResult
+- R4 [deferred-integration: validações e referências de release identificadas, restam formatos legados e auxiliares] test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
 
 ## 7. Final Report
 
@@ -96,6 +97,8 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12. O inventário reconhece relatórios JSON de validação pelo contrato e confere bytes em segunda leitura. Um relatório acima de 1 MiB permanece indeterminado. Se o conjunto elegível ultrapassar 16 MiB, nenhuma classificação parcial é publicada. A conclusão de review verifica a publicação antes de aceitar a reserva ou o registro. Evidências em knowledge:pose-continuation-12.
 
 2026-12-28 — knowledge:pose-continuation-09. R4. TestStorageReferencesReleaseClaims cruza declarações estruturadas com caminhos de resultados presentes e specs de manifestos. Conta uma vez por caminho e spec nas duas grafias de layout. Preserva ambos os lados de renomeação quando presentes. Não infere identidade de conteúdo passado ou liberação de auxiliares por ausência de vínculo.
 
