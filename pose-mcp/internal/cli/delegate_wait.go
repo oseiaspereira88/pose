@@ -9,6 +9,7 @@ package cli
 // that tracks the process is woken when the run ends.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/harne8/pose-mcp/internal/delegation"
 
 	"encoding/json"
@@ -16,7 +17,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"strconv"
 	"strings"
@@ -242,7 +242,7 @@ func detachDelegateRun(root, purpose string, args []string, f delegateFlags, std
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 	}
 	defer logFile.Close()
-	cmd := exec.Command(self, child...)
+	cmd := core.SystemProcesses().NewProcess(self, child...)
 	cmd.Dir = wd
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, logFile, logFile
 	// The variables that steer a detached run are this call's alone: none
@@ -263,7 +263,7 @@ func detachDelegateRun(root, purpose string, args []string, f delegateFlags, std
 		cmd.Env = append(cmd.Env, delegatePromptPiped+"=1")
 	}
 	detachProcess(cmd)
-	if err := cmd.Start(); err != nil {
+	if err := core.SystemProcesses().Start(cmd); err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 	}
 	// The run reads the whole prompt before it hands its attempt back; this
@@ -283,7 +283,7 @@ func detachDelegateRun(root, purpose string, args []string, f delegateFlags, std
 	}
 	pid := cmd.Process.Pid
 	exited := make(chan struct{})
-	go func() { _ = cmd.Wait(); close(exited) }()
+	go func() { _ = core.SystemProcesses().Wait(cmd); close(exited) }()
 	rel := filepath.ToSlash(strings.TrimPrefix(logPath, pinned+string(filepath.Separator)))
 	deadline := time.After(delegateDetachBound)
 	attempt := ""

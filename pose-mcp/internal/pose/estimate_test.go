@@ -4,6 +4,7 @@ import (
 	"os"
 	"path/filepath"
 	"reflect"
+	"strings"
 	"testing"
 	"time"
 )
@@ -81,5 +82,27 @@ func TestEstimatePriorComposition(t *testing.T) {
 	p = priorObservation(work, prior, rows, "ready", now)
 	if p.Observed != 2 || p.Completed == nil || !p.Completed.Equal(now) || p.Within50 == nil || *p.Within50 || p.Within85 == nil || !*p.Within85 {
 		t.Fatal(p)
+	}
+}
+
+func TestEstimateFromCheckout(t *testing.T) {
+	s, path := startFixture(t, true, startSpecBody)
+	writeReviewFixture(t, s.Root, ".pose/project.json", `{"schema_version":1,"project_id":"project.a"}`)
+	runStateTestGit(t, s.Root, "add", ".pose")
+	runStateTestGit(t, s.Root, "commit", "-qm", "declare project")
+	before := t.TempDir()
+	runStateTestGit(t, s.Root, "clone", "-q", "--no-hardlinks", ".", before)
+	if err := os.WriteFile(path, []byte(strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	runStateTestGit(t, s.Root, "commit", "-qam", "start work")
+	now := time.Now().Add(time.Hour)
+	e, err := EstimateFromCheckout(s, "project", before, now)
+	if err != nil || e.Reconstructed == nil || !reflect.DeepEqual(e.Reconstructed.Work, []string{"dep"}) || !reflect.DeepEqual(e.Work, []string{"dep", "work"}) || e.Implementation.Prior == nil || e.Implementation.Prior.Members != 1 {
+		t.Fatal(e, err)
+	}
+	writeReviewFixture(t, before, ".pose/specs/uncommitted.md", "bad")
+	if _, err := EstimateFromCheckout(s, "project", before, now); err == nil {
+		t.Fatal("accepted dirty checkout")
 	}
 }

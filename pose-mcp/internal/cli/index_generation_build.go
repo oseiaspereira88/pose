@@ -5,37 +5,12 @@ import (
 	"errors"
 	"fmt"
 	"reflect"
-	"sort"
 	"strings"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/index"
 	posepkg "github.com/harne8/pose-mcp/internal/pose"
 )
-
-type indexGenerationBuild struct {
-	Encoded                 map[string][]byte
-	Inputs                  map[string]string
-	Projects                []string
-	ReferencedProjects      []string
-	RequiresPrimaryRevision bool
-	Specs                   int
-	Roadmaps                int
-	Modules                 int
-	DeliveryFindings        int
-}
-
-type indexMaterialPreflight struct {
-	Projects           []string
-	ReferencedProjects []string
-}
-
-type indexGenerationBuildFailure struct {
-	Code    string
-	Message string
-}
-
-func (e *indexGenerationBuildFailure) Error() string { return e.Message }
 
 func indexBuildFailure(err error) (string, string) {
 	switch {
@@ -44,7 +19,7 @@ func indexBuildFailure(err error) (string, string) {
 	case errors.Is(err, posepkg.ErrGovernanceReadViewChanged):
 		return "index-generation-read-view-changed", "index inputs changed during generation; nothing was written, run `pose index` again"
 	}
-	var buildErr *indexGenerationBuildFailure
+	var buildErr *index.BuildFailure
 	if errors.As(err, &buildErr) {
 		return buildErr.Code, buildErr.Message
 	}
@@ -65,23 +40,20 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 
 	status := 1
 	guardErr := store.WithGovernanceWriteGuardForProjects("index.generate", preflight.Projects, func(guarded posepkg.Store) error {
-		built, buildErr := op.captureIndexGeneration(guarded)
-		if buildErr != nil {
-			code, message := indexBuildFailure(buildErr)
-			status = fail(code, message)
-			return nil
-		}
-		expanded := expandedIndexMaterialProjects(preflight, built)
-		if len(expanded) > 0 {
-			message := "federated index material expanded after root preflight (" + strings.Join(expanded, ", ") + "); nothing was written, rerun `pose index`"
-			status = fail("index-material-expanded", message)
-			return nil
-		}
-
-		// Publish only after the captured read view has passed its final audit.
-		// Keep using the guarded source Files; captured Files are read-only.
-		receipt, publishErr := guarded.PublishIndexGenerationChecked(built.Encoded, built.Inputs, op.verifySources)
-		if publishErr != nil {
+		built, receipt, err := index.PublishCaptured(preflight, func() (index.Build, error) {
+			return op.captureIndexGeneration(guarded)
+		}, func(encoded map[string][]byte, inputs map[string]string) (posepkg.IndexGenerationReceipt, error) {
+			// Capture prepares the verifier. Only the guarded source is writable.
+			return guarded.PublishIndexGenerationChecked(encoded, inputs, op.verifySources)
+		})
+		if err != nil {
+			failure, ok := err.(*index.PublishError)
+			if !ok {
+				code, message := indexBuildFailure(err)
+				status = fail(code, message)
+				return nil
+			}
+			publishErr := failure.Err
 			switch {
 			case receipt.Committed:
 				out.RecordField("index_generation", receipt.GenerationID)
@@ -117,24 +89,24 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 	return status
 }
 
-func captureIndexMaterialPreflight(store posepkg.Store) (indexMaterialPreflight, error) {
-	var preflight indexMaterialPreflight
+func captureIndexMaterialPreflight(store posepkg.Store) (index.Preflight, error) {
+	var preflight index.Preflight
 	err := store.WithGovernanceReadViewForIndexBuild("index.generate.preflight", func(captured posepkg.Store) (bool, error) {
 		material, err := posepkg.BuildIndexFederatedMaterialIn(captured)
 		if err != nil {
 			return false, err
 		}
-		preflight = indexMaterialPreflight{Projects: material.Projects, ReferencedProjects: material.ReferencedProjects}
+		preflight = index.Preflight{Projects: material.Projects, ReferencedProjects: material.ReferencedProjects}
 		return material.RequiresPrimaryRevision, nil
 	})
 	if err != nil {
-		return indexMaterialPreflight{}, err
+		return index.Preflight{}, err
 	}
 	return preflight, nil
 }
 
-func (op *patchRead) captureIndexGeneration(store posepkg.Store) (indexGenerationBuild, error) {
-	var built indexGenerationBuild
+func (op *patchRead) captureIndexGeneration(store posepkg.Store) (index.Build, error) {
+	var built index.Build
 	err := store.WithGovernanceReadViewForIndexBuild("index.generate", func(captured posepkg.Store) (bool, error) {
 		op.verifySources = nil
 		attempt, err := op.buildIndexGenerationIn(captured)
@@ -145,7 +117,7 @@ func (op *patchRead) captureIndexGeneration(store posepkg.Store) (indexGeneratio
 		return attempt.RequiresPrimaryRevision, nil
 	})
 	if err != nil {
-		return indexGenerationBuild{}, err
+		return index.Build{}, err
 	}
 	return built, nil
 }
@@ -153,53 +125,14 @@ func (op *patchRead) captureIndexGeneration(store posepkg.Store) (indexGeneratio
 // buildIndexGenerationIn is a pure in-memory projection over the captured
 // Store. It performs no publication and binds the exact federated projections
 // it used to build the output files.
-func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (indexGenerationBuild, error) {
+func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (index.Build, error) {
 	files, root := store.FS, store.Root
 	modules, manifests, dockers, charts, readmes, scanErr := scanModulesBoundedIn(files, root)
 	if scanErr != nil {
-		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "module-discovery-unavailable", Message: fmt.Sprintf("module discovery: %v", scanErr)}
+		return index.Build{}, &index.BuildFailure{Code: "module-discovery-unavailable", Message: fmt.Sprintf("module discovery: %v", scanErr)}
 	}
 	metadataDefaults, metadata := loadModuleMetadataIn(files, root)
-	apps, services, packages := []indexedModule{}, []indexedModule{}, []indexedModule{}
-	for _, module := range modules {
-		decl := metadata[module.Path]
-		defaults := map[string]string{"owner": "unknown", "criticality": "medium", "domain": "unknown", "validationProfile": "baseline"}
-		for key, value := range metadataDefaults {
-			if value != "" {
-				defaults[key] = value
-			}
-		}
-		missing := []string{}
-		for key := range defaults {
-			if value := decl[key]; value != "" {
-				defaults[key] = value
-			} else {
-				missing = append(missing, key)
-			}
-		}
-		sort.Strings(missing)
-		module.Owner = defaults["owner"]
-		module.Criticality = defaults["criticality"]
-		module.Domain = defaults["domain"]
-		module.ValidationProfile = defaults["validationProfile"]
-		module.Metadata = defaults
-		source := "declared"
-		if len(decl) == 0 {
-			source = "defaulted"
-		} else if len(missing) > 0 {
-			source = "partial"
-		}
-		module.MetadataStatus = map[string]any{"isComplete": len(missing) == 0 && len(decl) > 0, "source": source, "missingFields": missing}
-		lower := strings.ToLower(module.Path + "/" + module.Name)
-		if strings.Contains(lower, "service") || strings.Contains(lower, "/services/") {
-			services = append(services, module)
-		} else if strings.Contains(lower, "/app") || strings.Contains(lower, "web") || strings.Contains(lower, "portal") || strings.HasSuffix(lower, "-ui") {
-			apps = append(apps, module)
-		} else {
-			packages = append(packages, module)
-		}
-	}
-	repo := map[string]any{"root": ".", "apps": apps, "services": services, "packages": packages, "manifests": manifests, "dockerfiles": dockers, "helmCharts": charts, "readmes": readmes, "moduleMetadata": map[string]any{"schemaVersion": 1, "source": posepkg.InstanceRel(store.Root, "indexes/module-metadata.json")}}
+	repo, services, packages := index.RepositoryMap(modules, manifests, dockers, charts, readmes, metadataDefaults, metadata, posepkg.InstanceRel(store.Root, "indexes/module-metadata.json"))
 
 	material, err := posepkg.BuildIndexFederatedMaterialIn(store)
 	if err != nil {
@@ -207,7 +140,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (indexGeneratio
 		if strings.Contains(err.Error(), "federated roadmap ") {
 			code = "federated-roadmap"
 		}
-		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: code, Message: err.Error()}
+		return index.Build{}, &index.BuildFailure{Code: code, Message: err.Error()}
 	}
 	specs := make([]index.SpecInput[posepkg.ArtifactResolution], 0, len(material.Specs))
 	for _, spec := range material.Specs {
@@ -215,7 +148,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (indexGeneratio
 	}
 	specGraph, ok := index.SpecGraph(root, store.FederatedProjectID, specs)
 	if !ok {
-		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "conflicting-artifact-identity", Message: "conflicting-artifact-identity"}
+		return index.Build{}, &index.BuildFailure{Code: "conflicting-artifact-identity", Message: "conflicting-artifact-identity"}
 	}
 	roadmapMap := map[string]any{}
 	for _, roadmap := range material.Roadmaps {
@@ -223,78 +156,31 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (indexGeneratio
 	}
 	deliveryGraph, err := op.buildCurrentDeliveryGraphIn(files, root)
 	if err != nil {
-		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "delivery-integrity", Message: fmt.Sprintf("delivery integrity: %v", err)}
+		return index.Build{}, &index.BuildFailure{Code: "delivery-integrity", Message: fmt.Sprintf("delivery integrity: %v", err)}
 	}
 	releaseStatus, err := store.GetReleaseStatus("")
 	if err != nil {
-		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "release-lifecycle", Message: fmt.Sprintf("release lifecycle: %v", err)}
+		return index.Build{}, &index.BuildFailure{Code: "release-lifecycle", Message: fmt.Sprintf("release lifecycle: %v", err)}
 	}
-	outputs := map[string]any{"repo-map.json": repo, "services.json": services, "packages.json": packages, "spec-graph.json": specGraph, "roadmaps.json": map[string]any{"schemaVersion": 1, "roadmaps": roadmapMap}, "delivery-integrity.json": deliveryGraph, "releases.json": releaseStatus}
-	encoded := make(map[string][]byte, len(outputs))
-	for name, value := range outputs {
-		var raw []byte
-		if graph, ok := value.(posepkg.DeliveryIntegrityGraph); ok {
-			raw, err = graph.IndexJSON()
-		} else {
-			raw, err = json.MarshalIndent(value, "", "  ")
-		}
-		if err != nil {
-			return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "encode", Message: fmt.Sprintf("encoding %s: %v", name, err)}
-		}
-		encoded[name] = append(raw, '\n')
+	encoded, err := index.Encode(repo, services, packages, specGraph, roadmapMap, deliveryGraph, releaseStatus)
+	if err != nil {
+		return index.Build{}, err
 	}
 	inputs, unknown := posepkg.IndexInputBindingsForFederatedMaterialIn(files, root, material.Projection)
 	if len(unknown) > 0 {
-		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "index-input-unknown", Message: "index inputs could not be bound: " + strings.Join(unknown, ", ")}
+		return index.Build{}, &index.BuildFailure{Code: "index-input-unknown", Message: "index inputs could not be bound: " + strings.Join(unknown, ", ")}
 	}
 	for _, name := range posepkg.IndexInputNames {
 		if strings.TrimSpace(inputs[name]) == "" {
-			return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "index-input-unknown", Message: "required index input has no binding: " + name}
+			return index.Build{}, &index.BuildFailure{Code: "index-input-unknown", Message: "required index input has no binding: " + name}
 		}
 	}
-	retainPublishedIndexSource(store, material.SpecDependencyResolutions, outputs["spec-graph.json"], encoded, inputs)
-	return indexGenerationBuild{
+	retainPublishedIndexSource(store, material.SpecDependencyResolutions, specGraph, encoded, inputs)
+	return index.Build{
 		Encoded: encoded, Inputs: inputs, Projects: material.Projects, ReferencedProjects: material.ReferencedProjects,
 		RequiresPrimaryRevision: material.RequiresPrimaryRevision, Specs: len(specs), Roadmaps: len(roadmapMap),
 		Modules: len(modules), DeliveryFindings: len(deliveryGraph.Findings),
 	}, nil
-}
-
-func expandedIndexMaterialProjects(preflight indexMaterialPreflight, guarded indexGenerationBuild) []string {
-	initialProjects := make(map[string]bool, len(preflight.Projects))
-	for _, project := range preflight.Projects {
-		initialProjects[project] = true
-	}
-	initialReferences := make(map[string]bool, len(preflight.ReferencedProjects))
-	for _, project := range preflight.ReferencedProjects {
-		initialReferences[project] = true
-	}
-	expanded := []string{}
-	for _, project := range guarded.Projects {
-		if !initialProjects[project] {
-			expanded = append(expanded, project)
-		}
-	}
-	for _, project := range guarded.ReferencedProjects {
-		if !initialReferences[project] {
-			expanded = append(expanded, project)
-		}
-	}
-	return uniqueSortedStrings(expanded)
-}
-
-func uniqueSortedStrings(values []string) []string {
-	if len(values) == 0 {
-		return values
-	}
-	sort.Strings(values)
-	unique := values[:1]
-	for _, value := range values[1:] {
-		if value != unique[len(unique)-1] {
-			unique = append(unique, value)
-		}
-	}
-	return unique
 }
 
 // A commit publishing only the index moves HEAD. Keep the source revision it

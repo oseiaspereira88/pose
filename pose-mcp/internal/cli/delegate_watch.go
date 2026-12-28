@@ -24,6 +24,7 @@ import (
 	"golang.org/x/text/width"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -156,11 +157,11 @@ func pickAttempt(root string, candidates []posemodel.DelegationAttempt, f delega
 			return "", err
 		}
 		preview := pickerPreviewCommand(self, f)
-		cmd := exec.Command(path, pickerArgs(preview, candidates)...)
+		cmd := core.SystemProcesses().NewProcess(path, pickerArgs(preview, candidates)...)
 		cmd.Dir = root
 		cmd.Stdin = strings.NewReader(strings.Join(lines, "\n") + "\n")
 		cmd.Stderr = stderr
-		out, err := cmd.Output()
+		out, err := core.SystemProcesses().Output(cmd)
 		if err != nil {
 			return "", errors.New(tr("nothing was picked", "nada foi escolhido"))
 		}

@@ -43,6 +43,9 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/index/generation.go
+- created: pose-mcp/internal/index/generation_test.go
+- modified: pose-mcp/internal/cli/index_generation_build_test.go
 - created: pose-mcp/internal/index/graph.go
 - created: pose-mcp/internal/index/graph_test.go
 - modified: pose-mcp/internal/cli/index_generation_build.go
@@ -77,6 +80,8 @@ O que não está nos requisitos abaixo.
 R1 transfere parsing de mudanças, projeção de grafo e construção do mapa de módulos. R2 verifica a rota tipada atual e o registro em processo. R3 compara a saída com a versão anterior em cópias temporárias isoladas. R4 executa o teste de direção de imports.
 
 ### Execution log
+
+2026-12-28 — knowledge:pose-continuation-10. R1 e R3. RepositoryMap reúne módulos e metadados. Encode produz os sete arquivos. PublishCaptured exige a auditoria da captura antes da escrita, recusa raízes ou referências expandidas e preserva o recibo em falha posterior ao commit. TestPublishCaptured e TestIndexGenerationEncoding. Dois clones independentes de fixture com serviços, aplicação, biblioteca, dependências e roadmap produziram os mesmos sete arquivos, descritor e cópias sob generations, com index --no-reuse e index --verify bem-sucedidos. Em Harne8 1a523ef55, os binários 2e797b7e5 e candidato recusaram graphforge/graphforge-web ausente, com stdout e stderr idênticos. Em pose-dist permanece a divergência publicada de show/3.
 
 2026-12-28 — R1 e R3. Grafo de specs no pacote index com escopo de projeto,
 recusa de duplicatas e ordem original das dependências. Mantida a referência

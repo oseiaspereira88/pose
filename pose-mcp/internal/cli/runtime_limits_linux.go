@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
 	"io"
 	"os"
 	"os/exec"
@@ -93,7 +94,7 @@ func applyControls(group *os.Root, values map[string]string) error {
 // clone3 with CLONE_INTO_CGROUP starts the child under the limits. Moving
 // a running PID would let startup and its first descendants escape them.
 func (l *laneLimits) runChild(args []string, out, errb io.Writer) (int, error) {
-	cmd := exec.Command("/proc/self/exe", args...)
+	cmd := core.SystemProcesses().NewProcess("/proc/self/exe", args...)
 	cmd.Env = append(os.Environ(), "POSE_RUNTIME_CHILD=1", "POSE_CHILD_OUT_TTY="+strconv.FormatBool(cliout.IsTerminal(out)), "POSE_CHILD_ERR_TTY="+strconv.FormatBool(cliout.IsTerminal(errb)))
 	cmd.Stdout, cmd.Stderr = &limitedChildOutput{out, maxHostedOutput + 1}, &limitedChildOutput{errb, maxHostedOutput + 1}
 	return l.execute(cmd, nil)
@@ -128,11 +129,11 @@ func (l *laneLimits) execute(cmd *exec.Cmd, measure func(*os.Root)) (code int, f
 	}
 	defer fd.Close()
 	cmd.SysProcAttr = &syscall.SysProcAttr{UseCgroupFD: true, CgroupFD: int(fd.Fd()), Pdeathsig: syscall.SIGKILL}
-	if err = cmd.Start(); err != nil {
+	if err = core.SystemProcesses().Start(cmd); err != nil {
 		return 1, err
 	}
 	l.record(true, "last command started in a verified cgroup")
-	err = cmd.Wait()
+	err = core.SystemProcesses().Wait(cmd)
 	if measure != nil {
 		measure(group)
 	}

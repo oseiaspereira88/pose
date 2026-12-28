@@ -21,10 +21,10 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -184,13 +184,13 @@ var verifyExtensionSignature = func(pkgDir string, m *extensionManifest) error {
 	// to reproduce our exact encoding); instead the convention is that the
 	// publisher signs a manifest-listed "signed_blob" file — for a
 	// directory package that is extension.json itself.
-	cmd := exec.Command("cosign", "verify-blob",
+	cmd := core.SystemProcesses().NewProcess("cosign", "verify-blob",
 		"--bundle", bundle,
 		"--certificate-identity-regexp", m.Provenance.Signer,
 		"--certificate-oidc-issuer", issuer,
 		filepath.Join(pkgDir, "extension.json"),
 	)
-	out, err := cmd.CombinedOutput()
+	out, err := core.SystemProcesses().CombinedOutput(cmd)
 	if err != nil {
 		return fmt.Errorf("signature verification failed: %s", strings.TrimSpace(string(out)))
 	}

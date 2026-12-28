@@ -175,7 +175,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--band baseline|elevated|critical|unknown] [--report-type standard|doc-audit|unknown] [--waits] [--rework] [--outcomes] [--json]`
 - `pose storage status [--compare <commit>] [--json]`
 - `pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]`
-- `pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]`
+- `pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json]`
 - `pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]`
 - `pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]`
 - `pose suggest [<type>] [--domain <d>] [--path <p>] [--json]`
@@ -503,6 +503,27 @@ using its project-relative path. Repeat the same selection with
 plan or incomplete coverage blocks the move. Archiving retains the bytes
 and records the relocation. No evidence is purged.
 
+For a terminal closeout checkpoint, select its exact project-relative path.
+Only a complete plan with action `quarantine` permits recovery. Apply it
+with the same selection and `--apply --expect-plan DIGEST`. Under the
+governance lock POSE rechecks ownership, references and terminal verification.
+One private slot in the instance cache (`storage-checkpoint-quarantine.json`)
+holds the original bytes and plan. No space savings are claimed. A different
+or invalid record blocks recovery. Preserve that slot for operator review.
+After an interruption, repeat the same command. If the plan changed, inspect
+the source and slot before requesting a new preview. Across a UTC date
+change use a fresh plan. Other inputs must still match.
+
+To reverse quarantine, preview `pose storage cleanup --restore --select PATH --json`.
+Use the returned restore digest with the same flags and
+`--apply --expect-plan DIGEST`. The original quarantine digest cannot
+authorize restoration. The destination must be absent. POSE rechecks
+the reference census and terminal verdict, publishes the original bytes
+and verifies the restored checkpoint before removing the private copy.
+If confirmation fails, inspect both locations and preview again. When the
+original bytes are already in place, a fresh `finish-restore` plan can remove
+the verified private copy without rewriting the destination.
+
 To plan the disposition of findings, pass a project-relative investigation
 file ending in `-findings.md`. Select `keep`, `triage` or `consolidate`.
 Only consolidation takes an existing Markdown document under knowledge or
@@ -562,6 +583,12 @@ Follow each chain from the reason on the left to the selected scope.
 For example, an active spec can depend on a closed spec. An open follow-up
 on that closed spec independently protects it. Check `pose followups --open`
 for outstanding work. Prose mentions confer no authority.
+
+A `historical-result-claim` counts an observed result path declared in a
+historical spec. A `release-result-claim` also links the declaring spec to a
+release manifest. These counts can overlap. Both names of a rename count
+when both exist. The link protects the path without certifying that its
+current bytes match a past release.
 
 | Simulation | Evidence minimum from spec closure | Log minimum from verified run end |
 |---|---|---|
@@ -741,7 +768,11 @@ to inspect local phase events and completed intervals. Scope totals sum observed
 spec seconds, including overlapping work. Each interval has its own sample count.
 A missing duration is unknown. A zero round count means no rounds were observed.
 Activity is local and rotates, so another clone can have less coverage.
-The command does not attribute a group run to every current group member.
+Group participation uses the membership recorded at review time.
+For project or matching group queries, `external_participation` lists qualified
+ownership references and revisions from verified sealed manifests. External
+members do not contribute to local durations or local round counts. A prerequisite
+alone does not establish participation.
 
 With all task boxes checked, the latest reachable POSE-Spec commit supplies
 an estimated implementation date. To correct that metric in the local journal,
@@ -759,6 +790,13 @@ rounds. Older files without distribution digests use averages. In JSON,
 each forecast includes a prior_observation for a nonempty previous work list.
 Percentile comparisons require dated observations for every previous member.
 No baseline is written.
+
+Without a saved forecast, use `--previous-checkout DIR` with a clean,
+trusted checkout of an earlier ancestor declaring the same project ID.
+The commit timestamp sets the cutoff. The JSON field `reconstructed`
+reports its revision, work list and forecasts. Only available history can
+be replayed. Missing event dates keep percentile comparisons unknown.
+The command checks both revisions again before returning.
 
 Each distribution uses completed project specs with a dated observation of
 the corresponding milestone. The fallback is project-wide for all items.
@@ -781,13 +819,19 @@ Log text alone cannot establish a passing check. Open findings can direct
 you to the review check before preparing another bundle.
 Read limitations before acting. The first selection may
 be an older in-progress spec without a recorded owner. Verify ownership
-before working on it. An existing start record keeps the spec out of the queue.
+before working on it. A completed start records history. An
+interrupted start requires normal start recovery.
 
-`pose next implementation --claim --agent id` selects and starts a ready
-draft under the normal start guard. Only one claimant can create the start
-record. This changes the selected spec. An interrupted start still requires
-normal start recovery. The agent label is diagnostic only. No review attempt
-is reserved by this command. The MCP tool `pose_next` only reads.
+Use `pose next implementation --claim --agent id` or
+`pose next review --claim --agent id`. Each call selects again under
+the governance lock. A ready draft also goes through atomic start.
+One reservation covers the whole review group. The local cache keeps
+the agent label and time for ten minutes. Keep the cache intact during
+that interval. An interrupted start may leave a reservation until expiry.
+The agent label conveys no authority. Reservations coordinate queue
+callers within this checkout only. Dispatch still requires its own bundle,
+plan and attempt ledger. MCP exposes read-only `pose_next` and preview or
+apply through `pose_next_claim`.
 
 ### Briefings
 

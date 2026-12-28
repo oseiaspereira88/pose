@@ -48,7 +48,7 @@ func openReviewAdapterFile(path string) (*os.File, error) {
 	return os.NewFile(uintptr(fd), path), nil
 }
 func reviewSetupCommand(ctx context.Context, source *exec.Cmd) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, source.Path, source.Args[1:]...)
+	cmd := engineEffects().NewProcessContext(ctx, source.Path, source.Args[1:]...)
 	cmd.Env = source.Env
 	isolateProcessGroup(cmd)
 	cmd.WaitDelay = time.Second
@@ -193,11 +193,11 @@ func reviewTerminationMembers(cmd *exec.Cmd) ([]int, error) {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Second)
 	defer cancel()
-	ps := exec.CommandContext(ctx, "/bin/ps", "-A", "-o", "pid=", "-o", "pgid=", "-o", "stat=")
+	ps := engineEffects().NewProcessContext(ctx, "/bin/ps", "-A", "-o", "pid=", "-o", "pgid=", "-o", "stat=")
 	ps.Env = []string{"LC_ALL=C", "PATH=/usr/bin:/bin"}
 	out := &reviewBoundedCapture{limit: 4 << 20, cancel: cancel}
 	ps.Stdout = out
-	if err := ps.Run(); err != nil {
+	if err := engineEffects().Run(ps); err != nil {
 		return nil, fmt.Errorf("cannot list review group: %w", err)
 	}
 	raw, overflow := out.result()

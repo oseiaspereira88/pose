@@ -166,3 +166,43 @@ func TestStorageCleanupAfterEffects(t *testing.T) {
 		})
 	}
 }
+
+func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
+	root := t.TempDir()
+	writeArtifactTestFile(t, root, ".pose/specs/alpha.md", "---\nslug: alpha\nstatus: done\ncreated_at: 2026-07-01\ncompleted_at: 2026-10-24\n---\n## 2. Requirements\n- R1: preserve history.\n")
+	artifactGit(t, root, "init", "-q")
+	artifactGit(t, root, "add", "-A")
+	artifactGit(t, root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "fixture")
+	s := pose.Store{Root: root}
+	cp := pose.CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	args := []string{"cleanup", "--select", s.InspectCloseoutCheckpoint(cp.Scope).Path, "--json"}
+	run := func(extra ...string) pose.CleanupPlan {
+		var out bytes.Buffer
+		var p pose.CleanupPlan
+		if cmdStorage(root, append(args, extra...), &out, &out) != 0 || json.Unmarshal(out.Bytes(), &p) != nil {
+			t.Fatal(out.String())
+		}
+		return p
+	}
+	p := run()
+	if p.Action != "quarantine" {
+		t.Fatal(p)
+	}
+	for range 2 {
+		got := run("--apply", "--expect-plan", p.Digest)
+		if got.Action != "quarantined" || got.Recovered != 0 || got.Digest != p.Digest {
+			t.Fatal(got)
+		}
+	}
+	recovery := run("--restore")
+	if recovery.Action != "restore" || recovery.Digest == p.Digest {
+		t.Fatal(recovery)
+	}
+	got := run("--restore", "--apply", "--expect-plan", recovery.Digest)
+	if got.Action != "restored" || s.InspectCloseoutCheckpoint(cp.Scope).State != pose.CheckpointValid {
+		t.Fatal(got)
+	}
+}

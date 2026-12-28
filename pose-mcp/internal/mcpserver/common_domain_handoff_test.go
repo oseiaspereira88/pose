@@ -232,9 +232,9 @@ func TestTheHandoffOverMCPCarriesNoFilesystemPath(t *testing.T) {
 	}
 }
 
-// The write points an MCP caller can reach are exactly the four admitted ones, and
+// The write points an MCP caller can reach are exactly the five admitted ones, and
 // no tool is named for applying a closeout: the plan hands that operation off.
-func TestTheAdmittedWritesAreExactlyTheKnownFour(t *testing.T) {
+func TestTheAdmittedWritesAreExactlyTheKnownFive(t *testing.T) {
 	var got []string
 	for _, name := range mcpRouteInventory.SortedTools() {
 		if mcpRouteInventory[name] == pose.RouteAdmittedWrite {
@@ -245,7 +245,7 @@ func TestTheAdmittedWritesAreExactlyTheKnownFour(t *testing.T) {
 			t.Errorf("%s looks like a closeout operation but is %s", name, mcpRouteInventory[name])
 		}
 	}
-	want := []string{"pose_action_fulfil", "pose_action_open", "pose_action_resolve", "pose_review_attest"}
+	want := []string{"pose_action_fulfil", "pose_action_open", "pose_action_resolve", "pose_next_claim", "pose_review_attest"}
 	if strings.Join(got, ",") != strings.Join(want, ",") {
 		t.Fatalf("admitted writes = %v, want %v", got, want)
 	}

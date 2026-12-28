@@ -207,12 +207,12 @@ func (s Store) discoverSpecs(coverage *SourceCoverage) ([]Spec, error) {
 	return specs, nil
 }
 
-func (s Store) catalogueSourceLoss(loss *specCatalogueLoss) SourceLoss {
+func (loss *specCatalogueLoss) sourceLoss(root string) SourceLoss {
 	kind := LossReadError
 	if loss.reason == "unrecognized-layout" {
 		kind = LossUnsupported
 	}
-	l := SourceLoss{Producer: "spec-catalogue", Artifact: filepath.ToSlash(filepath.Join(InstanceRel(s.Root, "specs"), loss.path)), Kind: kind, Detail: loss.Error()}
+	l := SourceLoss{Producer: "spec-catalogue", Artifact: filepath.ToSlash(filepath.Join(InstanceRel(root, "specs"), loss.path)), Kind: kind, Detail: loss.Error()}
 	if strings.HasSuffix(loss.path, ".md") && loss.reason == "unreadable" {
 		l.Scope, l.AttributedBy = specSlugFromPath(loss.path), "path"
 	}
@@ -344,7 +344,7 @@ func (s Store) captureSpecCatalogue(records, retained int, input int64) specCata
 		case "path-escape", "unsafe-type", "unsupported-catalogue-contract", "input-budget":
 			safe = false
 		}
-		l := s.catalogueSourceLoss(loss)
+		l := loss.sourceLoss(s.Root)
 		if reserve(l) {
 			c.coverage.Add(l)
 		}
@@ -361,8 +361,7 @@ func (s Store) captureSpecCatalogue(records, retained int, input int64) specCata
 
 // Roots.StoreFor allocates a fresh carrier per call. Its immutable binding
 // includes the view (pinned operation), producer and selected project.
-func (s Store) catalogueReaderKey() (any, bool) {
-	files := s.fsys()
+func catalogueReaderKey(files Files) (any, bool) {
 	if carrier, ok := files.(*governanceReadViewFiles); ok {
 		return *carrier, true
 	}
@@ -373,7 +372,7 @@ func (s Store) catalogueReaderKey() (any, bool) {
 }
 
 func (s Store) snapshotCatalogue() *specCatalogue {
-	reader, comparable := s.catalogueReaderKey()
+	reader, comparable := catalogueReaderKey(s.fsys())
 	if !comparable {
 		c := s.captureSpecCatalogue(catalogueRecords, catalogueMetadata, catalogueInput)
 		return &c
@@ -388,7 +387,13 @@ func (s Store) snapshotCatalogue() *specCatalogue {
 	return &s.specs.catalogue
 }
 
-func (s Store) lookupCatalogue(slug string, c *specCatalogue, source *string) (*Spec, error) {
+// A point lookup needs only the selected reader and a fallback scan.
+type catalogueLookup struct {
+	reader specapi.ListedReader
+	scan   func(SpecLocationResolver, int64, func(Spec)) ([32]byte, error)
+}
+
+func (l catalogueLookup) lookup(slug string, c *specCatalogue, source *string) (*Spec, error) {
 	var match Spec
 	count := 0
 	if c != nil && c.bySlug[slug] < 0 {
@@ -398,7 +403,7 @@ func (s Store) lookupCatalogue(slug string, c *specCatalogue, source *string) (*
 		return nil, c.err
 	}
 	if c == nil || c.fallback {
-		digest, err := s.scanSpecLocations(treeSpecLocations{}, catalogueInput, func(sp Spec) {
+		digest, err := l.scan(treeSpecLocations{}, catalogueInput, func(sp Spec) {
 			if sp.Slug == slug {
 				match = sp
 				count++
@@ -419,7 +424,7 @@ func (s Store) lookupCatalogue(slug string, c *specCatalogue, source *string) (*
 	if count == 0 {
 		return nil, fmt.Errorf("pose: spec %q not found", slug)
 	}
-	full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(match, source)
+	full, err := l.reader.Read(match, source)
 	if err != nil {
 		return nil, err
 	}

@@ -13,13 +13,14 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/core"
 )
 
 const SchemaVersion = 1
@@ -478,8 +479,8 @@ func storageDir(root string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("usage: resolve project root: %w", err)
 	}
-	cmd := exec.Command("git", "-C", absRoot, "rev-parse", "--git-common-dir")
-	if out, err := cmd.Output(); err == nil {
+	cmd := core.SystemProcesses().NewProcess("git", "-C", absRoot, "rev-parse", "--git-common-dir")
+	if out, err := core.SystemProcesses().Output(cmd); err == nil {
 		common := strings.TrimSpace(string(out))
 		if common != "" {
 			if !filepath.IsAbs(common) {

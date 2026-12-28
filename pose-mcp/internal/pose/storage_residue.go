@@ -112,6 +112,10 @@ func (s Store) checkpointReferencesMatch(cp CloseoutCheckpoint) bool {
 // ClearOwnedCloseoutCheckpoint compares the complete progress record, not just
 // its scope. The caller supplies the record it resumed or last published.
 func (s Store) ClearOwnedCloseoutCheckpoint(expected CloseoutCheckpoint) error {
+	return clearOwnedCheckpointChecked(s, expected, nil)
+}
+
+func clearOwnedCheckpointChecked(s Store, expected CloseoutCheckpoint, check func() error) error {
 	return s.withGovernanceWriteGuard("closeout.checkpoint.clear", func(g Store) error {
 		read := g.inspectCloseoutCheckpoint(expected.Scope, true)
 		if read.State == CheckpointAbsent {
@@ -126,6 +130,11 @@ func (s Store) ClearOwnedCloseoutCheckpoint(expected CloseoutCheckpoint) error {
 		}
 		if !plan.LifecycleDone || !plan.Terminal || plan.Verification == nil || !plan.Verification.Terminal {
 			return errors.New("terminal verification required")
+		}
+		if check != nil {
+			if err := check(); err != nil {
+				return err
+			}
 		}
 		if !g.checkpointReferencesMatch(expected) || !sameCheckpoint(g.inspectCloseoutCheckpoint(expected.Scope, true), expected) {
 			return ErrInstanceFileChanged

@@ -74,7 +74,7 @@ func (s Store) releasePublish(r *OperationResult, step, path string, old, data [
 	if err := s.fsys().MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err
 	}
-	if err := s.fsys().Publish(path, data, 0644, PublishAuthoritative, ExpectBytes(old, old != nil)); err != nil {
+	if _, err := publishProof(s.fsys(), "release-"+step, path, data, ExpectBytes(old, old != nil)); err != nil {
 		r.Unconfirmed = append(r.Unconfirmed, OperationUncertain{Step: step, Reason: err.Error()})
 		return err
 	}

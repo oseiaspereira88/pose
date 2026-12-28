@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -90,5 +91,66 @@ func TestSpecPhasesHistoricalParticipants(t *testing.T) {
 	b.Payload.Basis = nil
 	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
 		t.Fatal("invented membership")
+	}
+}
+
+func TestSpecPhasesSealedChildren(t *testing.T) {
+	run := ReviewRun{Scope: "roadmap:pilot", BundleID: "parent", BundleDigest: "d", RunID: "r", Status: ReviewRunCompleted}
+	bundles := map[string]ReviewBundle{}
+	add := func(id, scope string, children ...ReviewBundleChild) ReviewBundleChild {
+		bundles[id] = ReviewBundle{BundleID: id, BundleDigest: "d", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: scope}, Children: children}}
+		return ReviewBundleChild{Scope: scope, BundleID: id, BundleDigest: "d"}
+	}
+	local := add("local", "spec:alpha")
+	group := add("group", "milestone:pilot/first", local)
+	add("parent", run.Scope, group)
+	load := func(id string) (ReviewBundle, error) { return bundles[id], nil }
+	for _, federated := range []bool{false, true} {
+		if federated {
+			b := bundles["parent"]
+			b.Payload.FederatedManifest = &FederatedRoadmapManifest{Digest: "foreign"}
+			b.Payload.Basis = map[string]string{"foreign": "external"}
+			bundles["parent"] = b
+		}
+		owners, partial := phaseParticipants([]ReviewRun{run}, load)
+		got := owners[phaseRunKey{"parent", "d", "r"}]
+		if !partial || len(got) != 1 || got[0] != "alpha" {
+			t.Fatal(owners, partial)
+		}
+	}
+	local.BundleDigest = "changed"
+	add("group", group.Scope, local)
+	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
+		t.Fatal("accepted changed child", got)
+	}
+	group = add("group", "milestone:other/first", add("local", "spec:alpha"))
+	add("parent", run.Scope, group)
+	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
+		t.Fatal("accepted another roadmap", got)
+	}
+}
+
+func TestSpecPhasesExternalMembership(t *testing.T) {
+	m := FederatedRoadmapManifest{SchemaVersion: 1, Ready: true, Coordinator: ArtifactRef{Project: "root", Kind: "roadmap", Slug: "pilot"}}
+	for _, rel := range []string{"ownership", "prerequisite"} {
+		id := ArtifactRef{Project: "child", Kind: "spec", Slug: rel}
+		m.Dependencies = append(m.Dependencies, FederatedDependency{Identity: id, Ref: id.String(), Relationship: rel, SourceRevision: strings.Repeat("a", 40), SourceDigest: "sha256:" + strings.Repeat("b", 64)})
+	}
+	m.Digest = canonicalFederatedDigest(m)
+	b := ReviewBundle{BundleID: "b", BundleDigest: "d", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: "roadmap:pilot"}, FederatedManifest: &m}}
+	members := sealedExternalParticipants("root", b)
+	if len(members) != 1 || members[0].Member != "xref:child/spec:ownership" {
+		t.Fatal(members)
+	}
+	run := ReviewRun{BundleID: "b", BundleDigest: "d", Scope: "roadmap:pilot", RunID: "r", Status: ReviewRunCompleted}
+	stale := run
+	stale.BundleDigest = "stale"
+	got := externalPhaseRuns([]ReviewRun{run, run, stale}, map[string][]ExternalParticipation{"b@d": members})
+	if len(got) != 1 || got[0].Run != "r" {
+		t.Fatal(got)
+	}
+	m.Dependencies[0].Identity.Project = "other"
+	if len(sealedExternalParticipants("root", b)) != 0 {
+		t.Fatal("changed manifest accepted")
 	}
 }

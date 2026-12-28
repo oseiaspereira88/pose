@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"os/signal"
 	"runtime/debug"
 	"sort"
@@ -17,6 +16,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/version"
 	"github.com/harne8/pose-mcp/internal/worktreeruntime"
@@ -33,12 +33,12 @@ var runtimeSpawn = func(root string, serveArgs []string) error {
 	if err != nil {
 		return err
 	}
-	cmd := exec.Command(self, append([]string{"runtime", "serve"}, serveArgs...)...)
+	cmd := core.SystemProcesses().NewProcess(self, append([]string{"runtime", "serve"}, serveArgs...)...)
 	cmd.Dir = root
 	cmd.Env = os.Environ()
 	cmd.Stdin, cmd.Stdout, cmd.Stderr = nil, nil, nil
 	detachProcess(cmd)
-	if err := cmd.Start(); err != nil {
+	if err := core.SystemProcesses().Start(cmd); err != nil {
 		return err
 	}
 	return cmd.Process.Release()

@@ -40,6 +40,8 @@ Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas 
 Unificar sinais do closeout, do supervisor e do coletor de temporários com a decisão de posicionamento privado. Separar a remoção que pertence ao próprio produtor da triagem retrospectiva.
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/publish.go
+- modified: pose-mcp/internal/cli/storage_test.go
 - modified: pose-mcp/internal/pose/storage_cleanup.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/pose/residue_owner_unix.go
@@ -78,11 +80,17 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 ### Requirement trace
 
 - R1 [satisfied] test:TestStorageResidueCheckpoint
-- R2 [deferred-integration: a repetição segura do produtor foi exercitada em fixture, a recuperação histórica via planejador depende de pose-storage-cleanup-plans] test:TestStorageResidueCheckpoint test:TestStorageResidueRecovery
+- R2 [deferred-integration: repetição coberta em fixture, faltam falhas de persistência e ensaio nativo Windows] test:TestStorageResidueCheckpoint test:TestStorageResidueRecovery
 - R3 [deferred-integration: rotação no descritor novo verificada em Linux, falta exercitar todos os produtores e plataformas] test:TestSupervisorLogRotation test:TestSupervisorLogSharedFile
-- R4 [deferred-integration: consulta integrada, recuperação sob trava e autorização histórica continuam pendentes] test:TestStorageResidueCheckpoint test:TestStorageResidueCleanupPreview
+- R4 [deferred-integration: recuperação sob trava em fixtures, sem autorização para limpeza retrospectiva] test:TestStorageResidueCheckpoint test:TestStorageResidueCleanupPreview
 
 ### Execution log
+
+2026-12-28 — knowledge:pose-continuation-09. TestStorageResidueRestore simula interrupção após persistência no destino, antes da retirada do recibo. Uma nova prévia finish-restore exige os mesmos bytes e referências. A aplicação mantém arquivo e data de modificação, recusa conteúdo divergente e libera a vaga.
+
+2026-12-28 — knowledge:pose-continuation-09. R2–4. A recuperação aceita nova autorização após virada UTC apenas para o mesmo objeto e entradas. A publicação de validação divide saídas extensas em segmentos privados de 1 MiB. TestValidationScratchRotation confirma recomposição integral em falha, término com sucesso e recusa de vínculo compartilhado. Não há expurgo de diagnósticos antigos.
+
+2026-12-28 — knowledge:pose-continuation-08. R2 e R4. A recuperação de um checkpoint terminal selecionado exige o digest do plano e a trava de governança. TestStorageResiduePlannedRecovery cobre falha de remoção, repetição após sucesso, vínculo físico e substituição. TestStorageCleanupTerminalCheckpoint exercita a CLI. Nenhum registro histórico real foi movido.
 
 2026-12-28 — R4. A prévia do planejador comum antes recusava ambos os checkpoints de outubro. A seleção explícita reconhece a identidade terminal pela mesma função da observação sob trava, sem criar uma trava na simulação. O plano mantém o arquivo e contabiliza zero recuperação. Referências divergentes bloqueiam o candidato. Nenhuma remoção histórica habilitada.
 

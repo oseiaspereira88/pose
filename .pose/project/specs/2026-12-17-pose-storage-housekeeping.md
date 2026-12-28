@@ -64,6 +64,10 @@ Automação restrita aos itens de menor risco. A manutenção de dados compartil
 
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-09. R1–3. A manutenção automática compacta apenas as reservas vencidas da fila, sob trava e com gravação condicional. TestMaintenanceQueueCache confere preservação das reservas vivas. TestMaintenanceFreeSpace confere sinal e indisponibilidade. O doctor separa a variação observada de espaço no volume dos bytes lógicos. Outros escritores e descritores abertos impedem atribuição exata. A rodada reconfere o prazo depois da intenção e antes de iniciar a remoção.
+
+2026-12-28 — knowledge:pose-continuation-08. R2. POSE_MAINTENANCE_LISTING_ENTRIES aceita de 1 a 100.000 nomes por listagem superior, com padrão de 32.768. Lotes de até 64 incluem nomes alheios ao POSE. Uma leitura adicional distingue o limite exato de uma lista truncada. Se o diretório exceder o teto, a rodada automática preserva o cursor e não coleta. O operador pode ajustar o teto ou fazer o censo manual. TestMaintenanceListingCeiling cobre ordenação, limite, prazo e censo manual. O prazo não interrompe uma chamada de E/S já bloqueada.
+
 2026-12-28 — R2. TestMaintenanceNestedBudget reproduziu admissão de árvore com dois arquivos sob limite de uma entrada. TestMaintenanceInvalidCursor reproduziu a aceitação de cursor malformado. A rodada automática usa o limite de entradas também como teto separado para a soma dos descendentes inspecionados. Lê diretórios internos em lotes de até 64, até 64 níveis, verifica prazo entre leituras e conserva a árvore incompleta. Uma passagem calcula tamanho lógico e mudança mais recente. Preservadas execução manual e revalidação na remoção. O diretório superior, as travas e uma chamada de IO em andamento ainda podem exceder o prazo.
 
 2026-12-27 — A coleta após lote conserva os critérios de ScanLeftoversFor,
@@ -78,7 +82,7 @@ Não há garantia de teto durante leitura de diretório, travas e remoção em c
 ### Requirement trace
 
 - R1 [deferred-integration: falta incorporar caches ao planejador comum] test:TestAutoCollectFollowsTheSetting
-- R2 [deferred-integration: faltam limites da enumeração superior e IO lento] test:TestMaintenanceLimits test:TestMaintenanceNestedBudget test:TestMaintenanceInvalidCursor
+- R2 [deferred-integration: falta limitar E/S bloqueante] test:TestMaintenanceLimits test:TestMaintenanceNestedBudget test:TestMaintenanceInvalidCursor test:TestMaintenanceListingCeiling
 - R3 [deferred-integration: doctor indica remoção lógica sem estimar bytes físicos] test:TestMaintenancePolicyRefusal
 - R4 [satisfied] test:TestMaintenanceLimits test:TestAPendingAsideWaitsForItsOwnRemoval
 

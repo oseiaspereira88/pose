@@ -43,6 +43,8 @@ var directGitExceptions = map[string]string{
 // What starts a program the source does not name, by file and function, each with what
 // that program is. A new one has to say here that it is not git.
 var dynamicLaunches = map[string]string{
+	"internal/core/effects.go#NewProcess":                                  "native process constructor, call sites are audited below",
+	"internal/core/effects.go#NewProcessContext":                           "native process constructor with cancellation, call sites are audited below",
 	"internal/cli/publish.go#":                                             "go build, then this binary's validate, lint-spec, index and check steps",
 	"internal/cli/runtime_cmd.go#":                                         "this binary, started detached as the optional runtime",
 	"internal/cli/review_batch_parallel.go#batchChildStep":                 "this binary, one per review group a parallel batch run dispatches",
@@ -179,16 +181,16 @@ func launchesOf(t *testing.T, name, source string) []processLaunch {
 				case *ast.SelectorExpr:
 					called[fun] = true
 					pkg, ok := fun.X.(*ast.Ident)
-					if !ok || !execNames[pkg.Name] {
+					if fun.Sel.Name != "NewProcess" && fun.Sel.Name != "NewProcessContext" && (!ok || !execNames[pkg.Name]) {
 						return true
 					}
 					args := n.Args
 					switch fun.Sel.Name {
-					case "CommandContext":
+					case "CommandContext", "NewProcessContext":
 						if len(args) > 0 {
 							args = args[1:]
 						}
-					case "Command", "LookPath":
+					case "Command", "NewProcess", "LookPath":
 					default:
 						return true
 					}
@@ -207,6 +209,10 @@ func launchesOf(t *testing.T, name, source string) []processLaunch {
 					}
 				}
 			case *ast.SelectorExpr:
+				if !called[n] && (n.Sel.Name == "NewProcess" || n.Sel.Name == "NewProcessContext") {
+					found = append(found, processLaunch{"dynamic", function, ""})
+					return true
+				}
 				pkg, ok := n.X.(*ast.Ident)
 				if !ok {
 					return true
@@ -235,6 +241,9 @@ func launchesOf(t *testing.T, name, source string) []processLaunch {
 func TestTheLaunchScanSeesEveryForm(t *testing.T) {
 	const plain = "import (\n\"context\"\n\"os\"\n\"os/exec\"\n\"syscall\"\n)\nvar _, _, _, _ = context.Background, os.Args, exec.ErrDot, syscall.EINVAL\n"
 	for body, want := range map[string]string{
+		`func f(){core.SystemProcesses().NewProcess("git","status")}`:              "git",
+		`func f(){engineEffects().NewProcessContext(ctx,"sh","-c","git status")}`:  "git",
+		`func f(){launch:=processes.NewProcess;launch("git")}`:                     "dynamic",
 		`func f() { exec.Command("git", "status") }`:                               "git",
 		`func f() { exec.CommandContext(context.Background(), "git", "status") }`:  "git",
 		"func f() { exec.Command(\n\t\"git\",\n\t\"status\",\n) }":                 "git",

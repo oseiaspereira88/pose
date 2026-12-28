@@ -1,6 +1,7 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
 	valcap "github.com/harne8/pose-mcp/internal/validate"
 
 	"bytes"
@@ -84,7 +85,7 @@ func (e *validationEntry) execute(parent context.Context, matrix validationMatri
 	if e.progress != nil {
 		defer e.progress.start(e.result.ID + " " + check.Name)()
 	}
-	cmd := exec.CommandContext(ctx, check.Program, execArgs...)
+	cmd := core.SystemProcesses().NewProcessContext(ctx, check.Program, execArgs...)
 	setProcessGroup(cmd)
 	cmd.Cancel = func() error { return killProcessGroup(cmd) }
 	cmd.Dir = e.moduleDir
@@ -112,7 +113,7 @@ func (e *validationEntry) execute(parent context.Context, matrix validationMatri
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
 	started := time.Now()
-	err := cmd.Run()
+	err := core.SystemProcesses().Run(cmd)
 	deadline := ctx.Err()
 	cancel()
 	result.DurationSeconds = time.Since(started).Seconds()
@@ -1954,11 +1955,11 @@ func sanitizeGoCheckArgs(ctx context.Context, dir, program string, args []string
 	}
 
 	// Cancelling the run stops this too (review round 1, B4).
-	cmd := exec.CommandContext(ctx, "go", "list", "./...")
+	cmd := core.SystemProcesses().NewProcessContext(ctx, "go", "list", "./...")
 	cmd.Dir = dir
 	setProcessGroup(cmd)
 	cmd.Cancel = func() error { return killProcessGroup(cmd) }
-	out, err := cmd.Output()
+	out, err := core.SystemProcesses().Output(cmd)
 	if err != nil {
 		return args
 	}

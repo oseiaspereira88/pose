@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -33,7 +34,7 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 	// pose-operator-flow-gaps-of-2026-12-15 R3).
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := core.SystemProcesses().NewProcessContext(ctx, name, args...)
 	cmd.Cancel = func() error {
 		if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
 			return cmd.Process.Kill()
@@ -51,7 +52,7 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 		w := io.MultiWriter(out, publishStepKeep)
 		cmd.Stdout, cmd.Stderr = w, w
 	}
-	err := cmd.Run()
+	err := core.SystemProcesses().Run(cmd)
 	if err == nil {
 		return 0, out.String()
 	}
@@ -353,7 +354,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	// run again (spec pose-operator-flow-gaps-of-2026-12-15 R6).
 	record := publishValidationRecord(root)
 	if record != nil {
-		publishStepKeep = record.file
+		publishStepKeep = record
 	}
 	code, out := publishRunner(gates, nil, bin, "validate", "--strict")
 	kept := ""
@@ -687,6 +688,8 @@ type validationScratch struct {
 	previous os.FileInfo
 	name     string
 	folder   string
+	parts    []os.FileInfo
+	broken   bool
 }
 
 func publishValidationRecord(root string) *validationScratch {
@@ -721,26 +724,108 @@ func publishValidationRecord(root string) *validationScratch {
 		d.Close()
 		return nil
 	}
-	return &validationScratch{d, f, prev, name, folder}
+	return &validationScratch{dir: d, file: f, previous: prev, name: name, folder: folder}
+}
+
+// Rotate by segment instead of dropping the middle of a failed check.
+// Only the creating invocation can remove its completed segments.
+const validationSegmentBytes = 1 << 20
+
+func (v *validationScratch) segment(i int) string {
+	if i == 0 {
+		return v.name
+	}
+	return fmt.Sprintf("%s.part-%06d", v.name, i)
+}
+
+func (v *validationScratch) sealSegment() error {
+	info, err := v.file.Stat()
+	if err == nil && !posemodel.ExclusiveResidueFile(v.file) {
+		err = os.ErrPermission
+	}
+	err = errors.Join(err, v.file.Sync(), v.file.Close())
+	v.file = nil
+	if err != nil {
+		return err
+	}
+	staged, err := v.dir.Lstat(v.segment(len(v.parts)))
+	if err != nil || !os.SameFile(staged, info) || !staged.Mode().IsRegular() {
+		return os.ErrPermission
+	}
+	v.parts = append(v.parts, info)
+	return nil
+}
+
+func (v *validationScratch) Write(data []byte) (n int, err error) {
+	defer func() {
+		if err != nil {
+			v.broken = true
+		}
+	}()
+	for len(data) > 0 {
+		if v.file == nil || v.broken {
+			return n, io.ErrClosedPipe
+		}
+		st, err := v.file.Stat()
+		if err != nil || !posemodel.ExclusiveResidueFile(v.file) || st.Size() > validationSegmentBytes {
+			return n, os.ErrPermission
+		}
+		if st.Size() == validationSegmentBytes {
+			if err := v.sealSegment(); err != nil {
+				return n, err
+			}
+			v.file, err = v.dir.OpenFile(v.segment(len(v.parts)), os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+			if err != nil {
+				return n, err
+			}
+			continue
+		}
+		want := min(len(data), validationSegmentBytes-int(st.Size()))
+		wrote, err := v.file.Write(data[:want])
+		n += wrote
+		if err != nil {
+			return n, err
+		}
+		if wrote != want {
+			return n, io.ErrShortWrite
+		}
+		data = data[wrote:]
+	}
+	return n, nil
+}
+
+func (v *validationScratch) ownedPart(name string, expected os.FileInfo) bool {
+	f, current, exists, err := posemodel.OpenRegularIn(v.dir, name, validationSegmentBytes)
+	if err != nil || !exists {
+		return false
+	}
+	defer f.Close()
+	return os.SameFile(current, expected) && current.Size() == expected.Size() && current.ModTime() == expected.ModTime() && posemodel.ExclusiveResidueFile(f)
 }
 
 func (v *validationScratch) finish(failed bool) string {
 	defer v.dir.Close()
-	info, statErr := v.file.Stat()
-	syncErr := v.file.Sync()
-	closeErr := v.file.Close()
-	staged, err := v.dir.Lstat(v.name)
-	if err != nil || statErr != nil || !os.SameFile(staged, info) || !staged.Mode().IsRegular() {
+	if v.file == nil || v.sealSegment() != nil || v.broken {
 		return ""
 	}
-	if syncErr != nil || closeErr != nil {
-		return ""
+	for i, info := range v.parts {
+		if !v.ownedPart(v.segment(i), info) {
+			return ""
+		}
+	}
+	if len(v.parts) > 1 && failed {
+		return fmt.Sprintf("%s and .part-000001 through .part-%06d", filepath.Join(v.folder, v.name), len(v.parts)-1)
 	}
 	prior, err := v.dir.Lstat("validation.log")
 	unchanged := v.previous == nil && os.IsNotExist(err) || err == nil && v.previous != nil && os.SameFile(prior, v.previous)
 	if !failed {
-		_ = v.dir.Remove(v.name)
-		if unchanged && v.previous != nil {
+		for i, info := range v.parts {
+			name := v.segment(i)
+			if v.ownedPart(name, info) {
+				_ = v.dir.Remove(name)
+			}
+		}
+		if unchanged && v.previous != nil && v.ownedPart("validation.log", v.previous) {
 			_ = v.dir.Remove("validation.log")
 		}
 		return ""

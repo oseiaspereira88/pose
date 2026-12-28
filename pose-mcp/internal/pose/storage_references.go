@@ -222,6 +222,10 @@ func storageDigest(value any) string {
 // The digest describes one observation, never an authorization. Repeating
 // the complete capture is required before trusting a previous preview.
 func storageReferenceView(ctx context.Context, root string) (*storageReferences, error) {
+	return captureStorageReferences(ctx, root, nil)
+}
+
+func captureStorageReferences(ctx context.Context, root string, restore *checkpointQuarantine) (*storageReferences, error) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	resolver, project, err := EnvironmentArtifactResolver(root, "")
@@ -253,6 +257,19 @@ func storageReferenceView(ctx context.Context, root string) (*storageReferences,
 	// Local locks and scratch usage vary on acquisition. Bind reviewed inputs, not private byte totals.
 	g.cleanupInputs = storageDigest([]any{"storage-cleanup-inputs/v1", g.project, revision, g.inventory.Layout, g.policy, src.digests, g.remote, g.losses})
 	g.digest = storageDigest([]any{"storage-references/v1", g.project, revision, g.inventory.Layout, g.policy, src.digests, g.remote, g.losses, g.inventory.Unique})
+	if restore != nil {
+		// Removing a checkpoint changes the reference census. Reconstruct
+		// only that original entry and compare every other input exactly.
+		name := restore.Plan.Selection
+		if _, exists := src.digests[name]; exists {
+			return nil, ErrInstanceFileChanged
+		}
+		src.digests[name] = sha256Prefixed(restore.Data)
+		prior := storageDigest([]any{"storage-cleanup-inputs/v1", g.project, revision, g.inventory.Layout, g.policy, src.digests, g.remote, g.losses})
+		if prior != restore.Plan.References {
+			return nil, ErrInstanceFileChanged
+		}
+	}
 	return g, nil
 }
 

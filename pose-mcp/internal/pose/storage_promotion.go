@@ -114,3 +114,19 @@ func (o ProducerOutput) ExportDiagnostic(target string, data []byte) error {
 	}
 	return os.WriteFile(target, data, 0644)
 }
+
+// publishProof binds the producer's intended bytes before the durable
+// publication. A successful write alone is insufficient for a later seal,
+// receipt or manifest to refer to the result.
+func publishProof(files Files, owner, target string, data []byte, expect PublishExpectation) (ProducerOutput, error) {
+	proof := ProducerOutput{Class: "proof", Owner: owner, Size: int64(len(data)), Digest: sha256Prefixed(data), Recovery: "inspect-before-retry"}
+	if err := files.Publish(target, data, 0644, PublishAuthoritative, expect); err != nil {
+		return proof, err
+	}
+	got, err := readBoundedRegularIn(files, target, proof.Size)
+	if err != nil || int64(len(got)) != proof.Size || sha256Prefixed(got) != proof.Digest {
+		return proof, &PublishDurabilityError{Path: target, Err: ErrInstanceFileChanged}
+	}
+	proof.Complete = true
+	return proof, nil
+}

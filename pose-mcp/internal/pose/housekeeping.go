@@ -372,8 +372,8 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 		dir = os.TempDir()
 	}
 	scan := LeftoverScan{Dir: dir, RetentionHours: retentionHours, Entries: []Leftover{}}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
+	entries, err := round.listTop(dir)
+	if err != nil || (round != nil && round.report.Partial != "") {
 		return scan, err
 	}
 	if round != nil && round.report.Cursor != "" {
@@ -1403,6 +1403,15 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 			result.Failed = append(result.Failed, fmt.Sprintf("%s is left in place: %v", e.Path, err))
 			continue
 		}
+		var free uint64
+		var measured bool
+		if round != nil {
+			free, measured = FreeBytes(scan.Dir)
+			if !round.Reserve(0) {
+				after(false)
+				break
+			}
+		}
 		if err := RemoveLeftoverFollowed(scan.Dir, e, how); err != nil {
 			after(false)
 			if !errors.Is(err, ErrLeftoverGone) {
@@ -1410,12 +1419,19 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 			}
 			continue
 		}
+		if round != nil {
+			available, ok := FreeBytes(scan.Dir)
+			round.recordSpace(free, available, measured && ok)
+		}
 		result.Removed = append(result.Removed, e)
 		result.Freed += e.Bytes
 		for _, record := range onRemoved {
 			record(e)
 		}
 		after(true)
+	}
+	if err := round.compactWorkLedger(root); err != nil {
+		result.Problems = append(result.Problems, "work reservation maintenance unavailable")
 	}
 	return result
 }

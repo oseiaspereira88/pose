@@ -8,7 +8,13 @@ expectations so it does not depend on the adapter.
 
 Clock, Git and Processes expose separate effects. Native prepares raw-history
 Git commands with repository redirects removed, lazy fetch and optional
-locks disabled, and the C locale. Execution occurs only on Run or Output.
+locks disabled, and the C locale. NewProcess and
+NewProcessContext retain the caller's environment and arguments for
+non-history commands. Callers configure the command before Run, Output,
+CombinedOutput or Start. The caller of Start owns Wait or explicit release.
+TestCoreProcessConstruction checks adapters and capabilities on every
+platform. The launch audit in internal/pose checks the program and arguments
+at the point where the caller requests the command.
 
 TestCoreDirection checks production imports across internal packages.
 TestCoreEffects covers cancellation and inherited Git configuration.

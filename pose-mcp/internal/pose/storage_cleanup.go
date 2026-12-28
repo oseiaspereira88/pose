@@ -2,6 +2,7 @@ package pose
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -10,7 +11,7 @@ import (
 	"time"
 )
 
-// CleanupPlan selects one document or previews a retained checkpoint. A move retains every
+// CleanupPlan selects one document or selects a checkpoint. A move retains every
 // byte. Evidence, unknown files and private state are never purge targets.
 type CleanupPlan struct {
 	Schema     int          `json:"schema_version"`
@@ -43,6 +44,9 @@ func PlanStorageCleanup(ctx context.Context, root, selection string, now time.Ti
 	binding := ""
 	if selection != "" && path.Dir(selection) == InstanceRel(root, closeoutCheckpointDir) {
 		binding, err = p.previewCheckpoint(root)
+		if g.declared {
+			p.Action, p.Reason = "block", "shared-protections"
+		}
 		if err != nil {
 			return empty, err
 		}
@@ -106,7 +110,24 @@ func PlanStorageCleanup(ctx context.Context, root, selection string, now time.Ti
 		p.Action, p.Reason = "block", "incomplete-coverage"
 	}
 	p.Digest = storageDigest([]any{"storage-cleanup/v1", p, binding})
+	if p.Action == "quarantine" && !p.checkpointSlotAvailable(root) {
+		p.Action, p.Reason, p.Digest = "block", "occupied-quarantine", ""
+		p.Digest = storageDigest([]any{"storage-cleanup/v1", p, binding})
+	}
 	return p, nil
+}
+
+func (p CleanupPlan) checkpointSlotAvailable(root string) bool {
+	cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
+	if err != nil {
+		return errors.Is(err, os.ErrNotExist)
+	}
+	defer cache.Close()
+	if _, err := cache.Lstat(checkpointSlot); os.IsNotExist(err) {
+		return true
+	}
+	q, err := readCheckpointSlot(cache)
+	return err == nil && q.matches(p)
 }
 
 // A preview must not create even a lock directory. The candidate binds the
@@ -120,6 +141,10 @@ func (p *CleanupPlan) previewCheckpoint(root string) (string, error) {
 	s := Store{Root: root}
 	ref := "spec:" + slug
 	observed := s.inspectCloseoutCheckpoint(ref, true)
+	if observed.State == CheckpointAbsent && observed.Path == p.Selection {
+		p.Class, p.Bytes, p.Reason = StorageOperational, 0, "checkpoint-absent"
+		return "", nil
+	}
 	if observed.State != CheckpointValid || observed.Path != p.Selection {
 		return "", errors.New("checkpoint unavailable or unowned")
 	}
@@ -136,11 +161,282 @@ func (p *CleanupPlan) previewCheckpoint(root string) (string, error) {
 	state, candidate := s.observeCheckpoint(ref, observed)
 	switch state {
 	case "terminal":
-		p.Reason, p.Object = "terminal-checkpoint-requires-lease", candidate
+		if fileIdentity(info) == "" {
+			return "", errors.New("checkpoint identity unavailable")
+		}
+		p.Action, p.Reason, p.Object = "quarantine", "terminal-checkpoint", candidate
 	case "resumable":
 		p.Reason = "resumable-checkpoint"
 	default:
 		p.Action, p.Reason = "block", "unverified-checkpoint"
 	}
 	return storageDigest([]string{fileIdentity(info), sha256Prefixed(raw)}), nil
+}
+
+// Keep one private recovery record. An occupied slot is never overwritten.
+// Its exact bytes permit a retry after publication but before removal.
+const checkpointSlot = "storage-checkpoint-quarantine.json"
+
+type checkpointQuarantine struct {
+	Plan     CleanupPlan `json:"plan"`
+	Identity string      `json:"identity"`
+	Data     []byte      `json:"data"`
+}
+
+// Across midnight require a new preview digest. Only the day may change.
+func (q checkpointQuarantine) matches(p CleanupPlan) bool {
+	if q.Plan.Day > p.Day {
+		return false
+	}
+	q.Plan.Day = p.Day
+	q.Plan.Digest = ""
+	binding := storageDigest([]string{q.Identity, sha256Prefixed(q.Data)})
+	q.Plan.Digest = storageDigest([]any{"storage-cleanup/v1", q.Plan, binding})
+	return q.Plan == p
+}
+
+func (q checkpointQuarantine) valid() bool {
+	plan := q.Plan
+	digest := plan.Digest
+	plan.Digest = ""
+	binding := storageDigest([]string{q.Identity, sha256Prefixed(q.Data)})
+	return plan.Action == "quarantine" && q.Identity != "" && len(q.Data) > 0 && int64(len(q.Data)) == plan.Bytes &&
+		storageDigest([]any{"storage-cleanup/v1", plan, binding}) == digest
+}
+
+func readCheckpointSlot(cache *os.Root) (checkpointQuarantine, error) {
+	var q checkpointQuarantine
+	f, info, ok, err := OpenRegularIn(cache, checkpointSlot, 2*maxCloseoutCheckpointBytes)
+	if err != nil || !ok {
+		return q, ErrInstanceFileChanged
+	}
+	defer f.Close()
+	if info.Mode().Perm()&0077 != 0 || !ExclusiveResidueFile(f) {
+		return q, ErrInstanceFileChanged
+	}
+	data, current, exists, err := ReadRegularIn(cache, checkpointSlot, 2*maxCloseoutCheckpointBytes)
+	if err != nil || !exists || !os.SameFile(info, current) || rejectDuplicateJSONKeys(data, false, true) != nil || strictJSONBytes(data, &q) != nil || !q.valid() {
+		return q, ErrInstanceFileChanged
+	}
+	return q, nil
+}
+
+// RecoverStorageCheckpoint requires the digest of the explicit selection.
+// The producer's own terminal check runs under the same lease as the plan.
+func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+	return s.withGovernanceWriteGuard("storage.checkpoint.recover", func(g Store) error {
+		preview := func() (CleanupPlan, error) {
+			return PlanStorageCleanup(ctx, g.Root, selection, time.Now())
+		}
+		p, err := preview()
+		if err != nil || !p.Complete || p.Class != StorageOperational || digest == "" {
+			return ErrInstanceFileChanged
+		}
+		if p.Action == "keep" && p.Reason == "checkpoint-absent" {
+			cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
+			if err != nil {
+				return ErrInstanceFileChanged
+			}
+			defer cache.Close()
+			q, err := readCheckpointSlot(cache)
+			if err != nil || q.Plan.Selection != selection || q.Plan.Digest != digest || q.Plan.Project != p.Project {
+				return ErrInstanceFileChanged
+			}
+			return nil
+		}
+		if p.Action != "quarantine" || p.Digest != digest {
+			return ErrInstanceFileChanged
+		}
+		name := path.Base(selection)
+		ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(name, "spec-"), ".json")
+		read := g.inspectCloseoutCheckpoint(ref, true)
+		if read.State != CheckpointValid || read.Path != selection {
+			return ErrInstanceFileChanged
+		}
+		dir, err := OpenInstanceDir(g.Root, path.Dir(selection), false)
+		if err != nil {
+			return err
+		}
+		defer dir.Close()
+		raw, info, exists, err := ReadRegularIn(dir, name, maxCloseoutCheckpointBytes)
+		if err != nil || !exists {
+			return ErrInstanceFileChanged
+		}
+		q := checkpointQuarantine{p, fileIdentity(info), raw}
+		if !q.valid() {
+			return ErrInstanceFileChanged
+		}
+		record, err := json.Marshal(q)
+		if err != nil {
+			return err
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		_, cache, err := OpenInstanceCache(g.Root)
+		if err != nil {
+			return err
+		}
+		defer cache.Close()
+		if _, err := cache.Lstat(checkpointSlot); os.IsNotExist(err) {
+			if err := PublishInExpecting(cache, checkpointSlot, record, 0600, ExpectBytes(nil, false)); err != nil {
+				return err
+			}
+		}
+		if err := refreshCheckpointSlot(cache, p, record); err != nil {
+			return err
+		}
+		if err := syncRootDir(cache); err != nil {
+			return err
+		}
+		return clearOwnedCheckpointChecked(g, *read.Checkpoint, func() error {
+			current, err := preview()
+			if err != nil || current != p {
+				return ErrInstanceFileChanged
+			}
+			live, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
+			if err != nil {
+				return err
+			}
+			defer live.Close()
+			saved, err := readCheckpointSlot(live)
+			if err != nil || saved.Plan != p {
+				return ErrInstanceFileChanged
+			}
+			return ctx.Err()
+		})
+	})
+}
+
+// Update the receipt only after matching the original identity, contents,
+// revision, policy and references. Never rewrite a different slot.
+func refreshCheckpointSlot(cache *os.Root, p CleanupPlan, record []byte) error {
+	previous, err := readCheckpointSlot(cache)
+	if err != nil || !previous.matches(p) {
+		return ErrInstanceFileChanged
+	}
+	if previous.Plan == p {
+		return nil
+	}
+	raw, err := json.Marshal(previous)
+	if err != nil {
+		return err
+	}
+	return PublishInExpecting(cache, checkpointSlot, record, 0600, ExpectBytes(raw, true))
+}
+
+// PlanCheckpointRestore is separate from removal. A quarantine digest is
+// never sufficient to authorize a write back to the instance.
+func PlanCheckpointRestore(ctx context.Context, root, selection string, now time.Time) (CleanupPlan, error) {
+	p, _, err := checkpointRestore(ctx, root, selection, now)
+	return p, err
+}
+
+func checkpointRestore(ctx context.Context, root, selection string, now time.Time) (CleanupPlan, checkpointQuarantine, error) {
+	var zero checkpointQuarantine
+	invalid := func(stage string) (CleanupPlan, checkpointQuarantine, error) {
+		return CleanupPlan{}, zero, fmt.Errorf("restore %s: %w", stage, ErrInstanceFileChanged)
+	}
+	p, err := PlanStorageCleanup(ctx, root, selection, now)
+	finish := p.Reason == "occupied-quarantine" || p.Reason == "terminal-checkpoint"
+	if err != nil || !p.Complete || p.Class != StorageOperational || (!finish && p.Reason != "checkpoint-absent") {
+		return invalid("selection")
+	}
+	cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
+	if err != nil {
+		return invalid("cache")
+	}
+	defer cache.Close()
+	q, err := readCheckpointSlot(cache)
+	if err != nil || len(q.Data) > maxCloseoutCheckpointBytes || q.Plan.Selection != selection || q.Plan.Project != p.Project || q.Plan.Revision != p.Revision || q.Plan.Policy != p.Policy {
+		return invalid("receipt")
+	}
+	if finish {
+		// Publication may have succeeded before receipt removal failed.
+		// Bind the new authorization to the existing destination, never write it.
+		dir, err := OpenInstanceDir(root, path.Dir(selection), false)
+		if err != nil {
+			return invalid("destination")
+		}
+		defer dir.Close()
+		raw, _, exists, err := ReadRegularIn(dir, path.Base(selection), maxCloseoutCheckpointBytes)
+		if err != nil || !exists || sha256Prefixed(raw) != sha256Prefixed(q.Data) || p.Object != q.Plan.Object || p.References != q.Plan.References {
+			return invalid("destination")
+		}
+	}
+	if p.References != q.Plan.References {
+		original, err := captureStorageReferences(ctx, root, &q)
+		if err != nil || original.cleanupInputs != p.References {
+			return invalid("reference census")
+		}
+	}
+	ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(path.Base(selection), "spec-"), ".json")
+	read := decodeCloseoutCheckpoint(root, ref, selection, q.Data)
+	s := Store{Root: root}
+	if read.State != CheckpointValid || !s.checkpointReferencesMatch(*read.Checkpoint) {
+		return invalid("references")
+	}
+	plan, err := s.PlanCloseout(ref)
+	if err != nil || !plan.Terminal || !plan.LifecycleDone || plan.Verification == nil || !plan.Verification.Terminal {
+		return invalid("terminal state")
+	}
+	candidate := storageDigest([]string{"checkpoint/v1", ref, plan.Digest, storageDigest(read.Checkpoint)})
+	if candidate != q.Plan.Object {
+		return invalid("terminal identity")
+	}
+	p.Action, p.Reason, p.Object, p.Bytes = "restore", "verified-quarantine", candidate, q.Plan.Bytes
+	if finish {
+		p.Reason = "finish-restore"
+	}
+	p.Digest = storageDigest([]any{"storage-restore/v1", p, q.Plan.Digest})
+	return p, q, nil
+}
+
+func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+	return s.withGovernanceWriteGuard("storage.checkpoint.restore", func(g Store) error {
+		p, _, err := checkpointRestore(ctx, g.Root, selection, time.Now())
+		if err != nil || p.Digest != digest {
+			return ErrInstanceFileChanged
+		}
+		dir, err := OpenInstanceDir(g.Root, path.Dir(selection), true)
+		if err != nil {
+			return err
+		}
+		defer dir.Close()
+		current, q, err := checkpointRestore(ctx, g.Root, selection, time.Now())
+		if err != nil || current != p {
+			return ErrInstanceFileChanged
+		}
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		if p.Reason != "finish-restore" {
+			if err := PublishInExpecting(dir, path.Base(selection), q.Data, 0600, ExpectBytes(nil, false)); err != nil {
+				return err
+			}
+		}
+		// Retain the recovery copy if publication or readback is uncertain.
+		raw, _, ok, err := ReadRegularIn(dir, path.Base(selection), maxCloseoutCheckpointBytes)
+		if err != nil || !ok || sha256Prefixed(raw) != sha256Prefixed(q.Data) {
+			return ErrInstanceFileChanged
+		}
+		cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
+		if err != nil {
+			return err
+		}
+		defer cache.Close()
+		saved, err := readCheckpointSlot(cache)
+		if err != nil || saved.Plan != q.Plan || ctx.Err() != nil {
+			return ErrInstanceFileChanged
+		}
+		ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(path.Base(selection), "spec-"), ".json")
+		read := g.inspectCloseoutCheckpoint(ref, true)
+		if read.State != CheckpointValid || !g.checkpointReferencesMatch(*read.Checkpoint) || storageDigest(read.Checkpoint) != storageDigest(decodeCloseoutCheckpoint(g.Root, ref, selection, q.Data).Checkpoint) {
+			return ErrInstanceFileChanged
+		}
+		if err := cache.Remove(checkpointSlot); err != nil {
+			return err
+		}
+		return syncRootDir(cache)
+	})
 }

@@ -96,3 +96,51 @@ func TestValidationScratchIsolated(t *testing.T) {
 		}
 	}
 }
+
+func TestValidationScratchRotation(t *testing.T) {
+	root := newGitRepo(t)
+	for _, failed := range []bool{false, true} {
+		v := publishValidationRecord(root)
+		if v == nil {
+			t.Fatal("missing writer")
+		}
+		data := bytes.Repeat([]byte("prefixEND"), 300000)
+		if n, err := v.Write(data); err != nil || n != len(data) {
+			t.Fatal(n, err)
+		}
+		kept := v.finish(failed)
+		if (kept != "") != failed || len(v.parts) != 3 {
+			t.Fatal(kept, len(v.parts))
+		}
+		var got []byte
+		for i := range v.parts {
+			raw, err := os.ReadFile(filepath.Join(v.folder, v.segment(i)))
+			if !failed {
+				if !os.IsNotExist(err) {
+					t.Fatal("left segment", i)
+				}
+				continue
+			}
+			if err != nil || len(raw) > validationSegmentBytes {
+				t.Fatal(i, err)
+			}
+			got = append(got, raw...)
+		}
+		if failed && !bytes.Equal(data, got) {
+			t.Fatal("lost output")
+		}
+	}
+	v := publishValidationRecord(root)
+	if v == nil {
+		t.Fatal("missing writer")
+	}
+	if err := os.Link(filepath.Join(v.folder, v.name), filepath.Join(v.folder, "shared")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := v.Write([]byte("private")); err == nil {
+		t.Fatal("wrote shared output")
+	}
+	if v.finish(true) != "" {
+		t.Fatal("claimed complete diagnostic")
+	}
+}

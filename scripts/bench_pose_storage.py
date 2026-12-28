@@ -115,6 +115,29 @@ def transient_bytes(scratch, out, err):
     return blocks * 512
 
 
+def session_rss_kib(leader):
+    """Sum resident pages in the isolated session, including concurrent Git children.
+
+    Short-lived processes may escape sampling and shared pages count once
+    per process. Keep wait4's independent high-water mark for budget checks.
+    """
+    pages = 0
+    for pid in os.listdir("/proc"):
+        if not pid.isdecimal():
+            continue
+        try:
+            if os.getsid(int(pid)) != leader:
+                continue
+            # stat field 6 is the session, 24 is RSS. Recheck session in
+            # the same read as RSS in case the PID was recycled.
+            fields = Path("/proc", pid, "stat").read_bytes().rsplit(b")", 1)[1].split()
+            if int(fields[3]) == leader:
+                pages += max(0, int(fields[21]))
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+    return pages * os.sysconf("SC_PAGE_SIZE") // 1024
+
+
 def sample(command, root, env, timeout, scoped=False):
     # Observe actual reads on the flat synthetic transcript directory.
     # Any access (including an overflow) invalidates a scoped sample.
@@ -123,7 +146,8 @@ def sample(command, root, env, timeout, scoped=False):
     check(fd >= 0, "inotify unavailable")
     try:
         directory = root / ".pose" / "review-runs"
-        check(libc.inotify_add_watch(fd, os.fsencode(directory), 1) >= 0, "watch unavailable")
+        if scoped:
+            check(libc.inotify_add_watch(fd, os.fsencode(directory), 1) >= 0, "watch unavailable")
         with tempfile.TemporaryDirectory() as scratch, tempfile.TemporaryFile() as out, tempfile.TemporaryFile() as err:
             start = time.monotonic()
             with subprocess.Popen(command, cwd=root, env=dict(env, TMPDIR=scratch), stdout=out, stderr=err,
@@ -132,10 +156,11 @@ def sample(command, root, env, timeout, scoped=False):
                     # Some Linux hosts deny opening /proc/<pid>/io after exit.
                     # Bind the descriptor to our live child, then read the final
                     # counters while waitid still pins the zombie.
-                    peak = 0
+                    peak = session_peak = 0
                     with Path(f"/proc/{proc.pid}/io").open() as counters:
                         while True:
                             done = os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+                            session_peak = max(session_peak, session_rss_kib(proc.pid))
                             peak = max(peak, transient_bytes(scratch, out, err))
                             check(time.monotonic() - start < timeout, f"sample timed out: {command[1]}")
                             if done:
@@ -170,7 +195,7 @@ def sample(command, root, env, timeout, scoped=False):
                 check(len(seen) <= BUDGET["max_scoped_transcript_reads"],
                       f"{command[1]} touched {len(seen)} unrelated transcripts")
             out.seek(0)
-            return json.load(out), (elapsed, usage.ru_maxrss, int(io["rchar"]), int(io["syscr"]), peak)
+            return json.load(out), (elapsed, usage.ru_maxrss, int(io["rchar"]), int(io["syscr"]), session_peak, peak)
     finally:
         os.close(fd)
 
@@ -184,12 +209,18 @@ def timings(times, runs):
 
 def summarize(rows, n, runs):
     check(len(rows) == runs and runs >= BUDGET["minimum_repetitions"], "incomplete sample")
-    times, rss, reads, calls, peaks = zip(*rows)
+    times, rss, *_ = zip(*rows)
     stats = timings(times, runs)
     check(stats["p95_ms"] <= BUDGET["max_p95_ms"][str(n)], "latency over budget")
     check(max(rss) <= BUDGET["max_rss_kib"], "RSS over budget")
+    return resources(rows, stats)
+
+
+def resources(rows, stats):
+    _, rss, reads, calls, sessions, peaks = zip(*rows)
     return {**stats, "max_rss_kib": max(rss),
             "max_rchar": max(reads), "max_read_calls": max(calls),
+            "sampled_peak_session_rss_kib": max(sessions),
             "sampled_peak_transient_bytes": max(peaks)}
 
 
@@ -262,19 +293,50 @@ def run(tmp, n, binary, env, runs, timeout):
     return report
 
 
+def history_check(root, head, binary, env, runs, timeout):
+    def verify():
+        def git(*args):
+            return subprocess.check_output(["git", *args], cwd=root, env=env, timeout=timeout).strip()
+        check(git("rev-parse", "--show-toplevel") == os.fsencode(root)
+              and git("rev-parse", "HEAD") == head.encode()
+              and not git("status", "--porcelain", "--untracked-files=all"), "dirty or unexpected checkout")
+
+    rows = []
+    for _ in range(runs):
+        verify()
+        try:
+            result, row = sample([binary, "check", "--no-reuse", "--json"], root, env, timeout)
+        finally:
+            verify()
+        check(result.get("schema_version") == 1 and result.get("command") == "check"
+              and result.get("outcome") == "pass", "missing successful check verdict")
+        rows.append(row)
+    return {"mode": "history", "head": head, "runs": runs, "qualified": False,
+            **resources(rows, timings([row[0] for row in rows], runs))}
+
+
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--binary", default="pose")
     parser.add_argument("--runs", type=int, default=3)
     parser.add_argument("--timeout", type=float, default=240)
     parser.add_argument("--qualification", action="store_true")
+    parser.add_argument("--history", type=Path, help="authorized clean checkout for full checks")
+    parser.add_argument("--expect-head", help="full commit ID required with --history")
     args = parser.parse_args(argv)
+    if bool(args.history) != bool(args.expect_head) or (args.history and args.qualification):
+        parser.error("use --history and --expect-head together, separately from --qualification")
+    limit = 7200 if args.history else 900
     binary = shutil.which(args.binary)
-    if not binary or platform.system() != "Linux" or not 3 <= args.runs <= 100 or not 0 < args.timeout <= 900:
-        parser.error("requires Linux, a POSE development binary, 3..100 runs and a timeout up to 900s")
+    if not binary or platform.system() != "Linux" or not 3 <= args.runs <= 100 or not 0 < args.timeout <= limit:
+        parser.error(f"requires Linux, a POSE development binary, 3..100 runs and a timeout up to {limit}s")
     env = {"PATH": os.environ["PATH"], "GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_NOSYSTEM": "1",
            "GIT_AUTHOR_DATE": BUDGET["clock"], "GIT_COMMITTER_DATE": BUDGET["clock"],
            "POSE_USAGE_SUPPRESS_CLI": "1", "LC_ALL": "C"}
+    if args.history:
+        print(json.dumps(history_check(args.history.resolve(strict=True), args.expect_head,
+                                       str(Path(binary).resolve()), env, args.runs, args.timeout)))
+        return 0
     mode = "qualification" if args.qualification else "smoke"
     for n in BUDGET[mode]:
         with tempfile.TemporaryDirectory(prefix="pose-scale-") as tmp:

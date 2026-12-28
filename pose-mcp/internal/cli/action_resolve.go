@@ -13,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -226,11 +227,11 @@ func sshSignNamespace(keyPath string, message []byte, namespace string) (string,
 	if err != nil {
 		return "", errors.New("ssh-keygen is not installed; sign `pose action statement` elsewhere and pass --signature <file>")
 	}
-	cmd := exec.Command(keygen, "-Y", "sign", "-f", keyPath, "-n", namespace)
+	cmd := core.SystemProcesses().NewProcess(keygen, "-Y", "sign", "-f", keyPath, "-n", namespace)
 	cmd.Stdin = bytes.NewReader(message)
 	var signature, diagnostics bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &signature, &diagnostics
-	if err := cmd.Run(); err != nil {
+	if err := core.SystemProcesses().Run(cmd); err != nil {
 		return "", fmt.Errorf("ssh-keygen -Y sign failed: %v: %s", err, strings.TrimSpace(diagnostics.String()))
 	}
 	return signature.String(), nil

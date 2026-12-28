@@ -363,7 +363,7 @@ func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) 
 	}
 	v.captureSpecs(s)
 	if v.specFallback {
-		sp, err := s.lookupCatalogue(slug, &specCatalogue{fallback: true, digest: v.specDigest}, source)
+		sp, err := catalogueLookup{listedReader(s.fsys(), s.Root, s.observeReviewSpecBody), s.scanSpecLocations}.lookup(slug, &specCatalogue{fallback: true, digest: v.specDigest}, source)
 		return sp, true, err
 	}
 	index, exists := v.specBySlug[slug]

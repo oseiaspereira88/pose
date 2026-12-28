@@ -77,7 +77,7 @@ func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
 	if r.snapshots != nil {
 		// A resolver copy can be rebound to another root or captured reader.
 		// Never use a project name alone as the operation key.
-		reader, ok := s.catalogueReaderKey()
+		reader, ok := catalogueReaderKey(s.fsys())
 		if !ok {
 			return s.withSpecSnapshot()
 		}

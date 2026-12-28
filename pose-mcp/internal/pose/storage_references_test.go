@@ -117,5 +117,33 @@ func TestStorageReferencesReal(t *testing.T) {
 		t.Fatal(err)
 	}
 	g := readStorageTest(t, root)
+	totals := map[string]int{}
+	for _, pins := range g.pins {
+		for k, count := range pins {
+			if strings.HasSuffix(k.source, "result-claim") {
+				totals[k.source] += count
+			}
+		}
+	}
+	t.Logf("result claims by scope and path: %v", totals)
 	t.Logf("scopes=%d edges=%d unique=%v losses=%v", len(g.scopes), g.edges, g.inventory.Unique, g.losses)
+}
+
+func TestStorageReferencesReleaseClaims(t *testing.T) {
+	root := storageProject(t, "proj.one", map[string]string{
+		"specs/old.md":              "---\nslug: old\nstatus: done\ncompleted_at: 2024-01-01\n---\n### Artifacts\n- modified: .pose/delivery/results/current.json\n- renamed: .pose/results/prior.json -> .pose/results/current.json\n- removed: .pose/results/absent.json\n",
+		"specs/mention.md":          "---\nslug: mention\nstatus: draft\n---\nsee .pose/results/current.json\n",
+		"results/current.json":      "current",
+		"results/prior.json":        "prior",
+		"releases/v1/manifest.json": `{"version":"v1","specs":["old","mention"]}`,
+	})
+	g := readStorageTest(t, root)
+	if len(g.losses) > 0 {
+		t.Fatal(g.losses)
+	}
+	for _, source := range []string{"historical-result-claim", "release-result-claim"} {
+		if g.pins["spec:old"][storagePin{"bytes", source}] != 2 || g.pins["spec:mention"][storagePin{"bytes", source}] != 0 {
+			t.Fatal(g.pins)
+		}
+	}
 }

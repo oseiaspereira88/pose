@@ -686,6 +686,15 @@ func (s Store) inspectCloseoutCheckpoint(ref string, requireOwner bool) Closeout
 			return fail(CheckpointUnavailable, "exclusive checkpoint ownership required")
 		}
 	}
+	return decodeCloseoutCheckpoint(s.Root, ref, read.Path, raw)
+}
+
+func decodeCloseoutCheckpoint(root, ref, name string, raw []byte) CloseoutCheckpointRead {
+	read := CloseoutCheckpointRead{Path: name}
+	fail := func(state, reason string) CloseoutCheckpointRead {
+		read.State, read.Reason = state, reason
+		return read
+	}
 	var version struct {
 		SchemaVersion int `json:"schema_version"`
 	}
@@ -726,7 +735,7 @@ func (s Store) inspectCloseoutCheckpoint(ref string, requireOwner bool) Closeout
 			want := map[string]string{"review-attestations/": EvidenceAttestation, "review-bundles/": EvidenceBundle}[dir]
 			return rec.Kind == want && filepath.ToSlash(filepath.Clean(rel)) == rel
 		}
-		prefix := InstanceRel(s.Root, dir)
+		prefix := InstanceRel(root, dir)
 		rest, ok := strings.CutPrefix(rel, prefix)
 		return ok && rest != "" && !strings.Contains(rest, "/") && filepath.IsLocal(filepath.FromSlash(rel))
 	}

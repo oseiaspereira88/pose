@@ -1505,7 +1505,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, execPath, argv[1:]...)
+	cmd := engineEffects().NewProcessContext(ctx, execPath, argv[1:]...)
 	cmd.Args[0] = argv[0]
 	// The adapter runs under the review run shim, which ends what the run
 	// leaves in its subtree (review_shim.go).
@@ -1530,7 +1530,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			return finish(ReviewRunFailed, "the review run shim could not be set up: "+err.Error())
 		}
 		useShim, shimRead, shimWrite, gateRead, gateWrite = true, r, w, gr, gw
-		cmd = exec.CommandContext(ctx, self, append([]string{ReviewShimArg, cmd.Path}, argv...)...)
+		cmd = engineEffects().NewProcessContext(ctx, self, append([]string{ReviewShimArg, cmd.Path}, argv...)...)
 		cmd.ExtraFiles = []*os.File{w, gr}
 	}
 	// A setup that fails before the reviewer starts closes the shim's
@@ -1668,16 +1668,16 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		termination.watch(cmd)
 	}
 	if run.Provenance == nil {
-		if runErr = cmd.Start(); runErr == nil {
+		if runErr = engineEffects().Start(cmd); runErr == nil {
 			if runErr = attachReviewProcessTree(cmd); runErr == nil {
 				release, aerr := admit()
-				runErr = cmd.Wait()
+				runErr = engineEffects().Wait(cmd)
 				release()
 				if aerr != nil {
 					runErr = aerr
 				}
 			} else {
-				_ = cmd.Wait()
+				_ = engineEffects().Wait(cmd)
 			}
 		} else if gateWrite != nil {
 			_ = gateRead.Close()

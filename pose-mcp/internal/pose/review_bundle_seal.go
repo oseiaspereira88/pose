@@ -331,7 +331,7 @@ func writeImmutableJSONIn(files Files, path string, raw []byte) error {
 	if err := files.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	if err := files.Publish(path, raw, 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
+	if _, err := publishProof(files, "review-seal", path, raw, PublishExpectation{Mode: ExpectAbsent}); err != nil {
 		if errors.Is(err, ErrPublishConflict) {
 			return fmt.Errorf("pose: immutable review artifact already exists: %s", filepath.Base(path))
 		}

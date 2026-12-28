@@ -30,13 +30,13 @@ func cmdNextWork(root string, args []string, stdout, stderr io.Writer) int {
 			return usageError(stderr, usage)
 		}
 	}
-	if claim && (args[0] != "implementation" || agent == "") {
-		return usageError(stderr, "pose next implementation --claim --agent id (draft only)")
+	if claim && ((args[0] != "implementation" && args[0] != "review") || agent == "") {
+		return usageError(stderr, "pose next implementation|review --claim --agent id")
 	}
 	s := pose.Store{Root: root}
 	item, err := s.NextWork(args[0])
 	if err == nil && claim {
-		item, err = s.ClaimNextDraft(item, agent)
+		item, err = pose.ClaimNextWork(s, item, agent)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
@@ -47,7 +47,7 @@ func cmdNextWork(root string, args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	} else {
-		fmt.Fprintf(stdout, "action=%s scope=%s group=%v claimed=%t agent=%s limits=%v\n%s\n", item.Action, item.Scope, item.Group, item.Claimed, item.Agent, item.Limits, item.Command)
+		fmt.Fprintf(stdout, "action=%s scope=%s group=%v claimed=%t agent=%s expires_at=%s limits=%v\n%s\n", item.Action, item.Scope, item.Group, item.Claimed, item.Agent, item.ExpiresAt, item.Limits, item.Command)
 	}
 	return 0
 }

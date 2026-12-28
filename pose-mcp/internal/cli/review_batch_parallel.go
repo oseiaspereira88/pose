@@ -19,6 +19,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -460,7 +461,7 @@ func (r *batchChildRegistry) wait(cmd *exec.Cmd) error {
 		r.handleOnly[cmd] = true
 		r.reap.Unlock()
 	}
-	err := cmd.Wait()
+	err := core.SystemProcesses().Wait(cmd)
 	r.done(cmd)
 	r.reap.Lock()
 	delete(r.exited, cmd)
@@ -517,7 +518,7 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 		}
 		cmd.ExtraFiles = append(cmd.ExtraFiles, gate)
 	}
-	if err := cmd.Start(); err != nil {
+	if err := core.SystemProcesses().Start(cmd); err != nil {
 		if gate != nil {
 			gate.Close()
 			release.Close()
@@ -538,7 +539,7 @@ func (r *batchChildRegistry) start(cmd *exec.Cmd) error {
 				release.Close()
 			}
 			_ = killProcessGroup(cmd)
-			_ = cmd.Wait()
+			_ = core.SystemProcesses().Wait(cmd)
 			return fmt.Errorf("the child could not be recorded, so it was stopped: %w", err)
 		}
 	}
@@ -1116,7 +1117,7 @@ func (r *batchChildRegistry) reset(dir string) {
 
 // batchChildStep runs one pose command as its own process in dir.
 func batchChildStep(exe, dir string, args ...string) (int, string, string) {
-	cmd := exec.Command(exe, args...)
+	cmd := core.SystemProcesses().NewProcess(exe, args...)
 	cmd.Dir = dir
 	out, errOut := &batchCapture{limit: batchStepOutputLimit}, &batchCapture{limit: batchStepOutputLimit}
 	cmd.Stdout, cmd.Stderr = out, errOut

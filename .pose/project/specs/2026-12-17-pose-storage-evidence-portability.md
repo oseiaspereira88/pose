@@ -77,6 +77,8 @@ Execute `pose lint-spec pose-storage-evidence-portability --strict --ready-check
 
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-09. R4. SealedBundleInventory confere o fechamento dos selos locais pelos filhos, incluindo identidade, digest e escopo. TestEvidenceDirectorySealedChildren exercita cópia autorizada, restauração independente, ausência, alteração e objeto não alcançável. Sem exportação implícita de referências externas ou artefatos citados no payload.
+
 2026-12-28 — R4. TestEvidenceDirectorySharedRestore reproduziu restauração aceita com objeto ou manifesto vinculado fisicamente à origem. A transferência fixa o inventário antes dos callbacks e confere independência antes e depois da cópia. A primeira correção confundiu objeto ausente com indisponível. A suíte passou após restaurar essa distinção. RunWitnessInventory deriva apenas a testemunha v1, o registro validado e o transcript, com tamanhos e digests. A fixture de rejeição passou por duas restaurações com autorização pelo inventário. Sessão, eventos e tarefa não são admitidos por esse construtor. Permanecem pendentes o escopo completo, os packs e a decisão de adoção.
 
 2026-12-27 — Dezesseis testes passaram com e sem race, além de vet e build. O host fornece o diretório e a permissão para o projeto e o digest do inventário. Objetos limitados a 256 MiB, conjunto a 512 MiB, manifesto a 4 MiB, 4096 entradas e 16384 arestas. Leitores de domínio continuam aplicando os seus limites, inclusive 4 MiB para bundles. Nenhum vínculo de autoridade ou substituição de original foi habilitado.

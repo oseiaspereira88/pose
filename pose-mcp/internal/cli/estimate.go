@@ -5,21 +5,32 @@ import (
 	"fmt"
 	pose "github.com/harne8/pose-mcp/internal/pose"
 	"io"
+	"path/filepath"
 	"time"
 )
 
 func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
-	const usage = "pose estimate [project|roadmap:slug|milestone:slug/id] [--previous-json JSON] [--json]"
+	const usage = "pose estimate [project|roadmap:slug|milestone:slug/id] [--previous-json JSON | --previous-checkout DIR] [--json]"
 	scope := "project"
 	var prior *pose.Estimate
+	var previous string
 	asJSON, selected := false, false
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--json":
 			asJSON = true
+		case "--previous-checkout":
+			i++
+			if previous != "" || prior != nil || i == len(args) || args[i] == "" || args[i][0] == '-' {
+				return usageError(stderr, usage)
+			}
+			previous = args[i]
+			if !filepath.IsAbs(previous) {
+				previous = filepath.Join(root, previous)
+			}
 		case "--previous-json":
 			i++
-			if prior != nil || i == len(args) || len(args[i]) > 1<<20 || json.Unmarshal([]byte(args[i]), &prior) != nil || prior == nil {
+			if previous != "" || prior != nil || i == len(args) || len(args[i]) > 1<<20 || json.Unmarshal([]byte(args[i]), &prior) != nil || prior == nil {
 				return usageError(stderr, usage)
 			}
 		default:
@@ -30,7 +41,14 @@ func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
 			selected = true
 		}
 	}
-	e, err := (pose.Store{Root: root}).EstimateThroughput(scope, time.Now(), prior)
+	var e pose.Estimate
+	var err error
+	store := pose.Store{Root: root}
+	if previous != "" {
+		e, err = pose.EstimateFromCheckout(store, scope, previous, time.Now())
+	} else {
+		e, err = store.EstimateThroughput(scope, time.Now(), prior)
+	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -41,6 +59,9 @@ func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	} else {
 		fmt.Fprintf(stdout, "scope=%s as_of=%s work=%d history=%d distribution=%s changes=%v\n", scope, e.AsOf.Format(time.RFC3339), len(e.Work), e.History, e.Fallback, e.Changes)
+		if old := e.Reconstructed; old != nil {
+			fmt.Fprintf(stdout, "previous_revision=%s previous_as_of=%s previous_work=%d\n", old.Revision, old.AsOf.Format(time.RFC3339), len(old.Work))
+		}
 		date := func(at *time.Time) string {
 			if at == nil {
 				return "?"

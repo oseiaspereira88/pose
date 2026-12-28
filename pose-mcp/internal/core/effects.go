@@ -13,6 +13,11 @@ type Git interface {
 	Git(context.Context, ...string) *exec.Cmd
 }
 type Processes interface {
+	NewProcess(string, ...string) *exec.Cmd
+	NewProcessContext(context.Context, string, ...string) *exec.Cmd
+	Start(*exec.Cmd) error
+	Wait(*exec.Cmd) error
+	CombinedOutput(*exec.Cmd) ([]byte, error)
 	Run(*exec.Cmd) error
 	Output(*exec.Cmd) ([]byte, error)
 }
@@ -22,6 +27,17 @@ type Effects interface {
 	Processes
 }
 type Native struct{}
+
+// SystemProcesses returns the native process adapter without mutable global
+// state. Use Git instead for history reads that require a sanitized environment.
+func SystemProcesses() Processes                                { return Native{} }
+func (Native) NewProcess(name string, args ...string) *exec.Cmd { return exec.Command(name, args...) }
+func (Native) NewProcessContext(ctx context.Context, name string, args ...string) *exec.Cmd {
+	return exec.CommandContext(ctx, name, args...)
+}
+func (Native) Start(cmd *exec.Cmd) error                    { return cmd.Start() }
+func (Native) Wait(cmd *exec.Cmd) error                     { return cmd.Wait() }
+func (Native) CombinedOutput(cmd *exec.Cmd) ([]byte, error) { return cmd.CombinedOutput() }
 
 func (Native) Now() time.Time                       { return time.Now() }
 func (Native) Run(cmd *exec.Cmd) error              { return cmd.Run() }

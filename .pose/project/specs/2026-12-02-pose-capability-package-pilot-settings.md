@@ -43,6 +43,9 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/next_work.go
+- created: pose-mcp/internal/settings/storage_test.go
+- created: pose-mcp/internal/settings/storage.go
 - created: pose-mcp/internal/settings/document.go
 - modified: pose-mcp/internal/pose/settings_test.go
 - modified: pose-mcp/internal/pose/strict_json_test.go
@@ -87,6 +90,10 @@ R1 restringe imports do pacote por teste. R2 compara settings e check com a CLI 
 
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-10. R2. Removidas as reexportações sem consumidores CIObservationWatch, ActivityActorAgentOrGitName e MachineJobsChoice. Em instalação nova criada pelo binário 2e797b7e5, check --strict --json passou com stdout, stderr e código idênticos nas duas versões para ausência, full e deferred.
+
+2026-12-28 — knowledge:pose-continuation-10. R2 e R4. Reader e Disk em settings assumem leitura confinada, captura, atualização sob trava, repetição em conflito e resolução de machine.jobs. TestSettingsPublicationConflict confere reexecução e limite de oito tentativas. Nove arquivos de código, testes e README em cerca de cinco minutos. Comparação de 36 pares com o binário 2e797b7e5, incluindo ausente, full, deferred, duplicata, versão e limite. Saídas, erros, códigos, bytes e permissões iguais. Seis checks estritos em fixtures incompletas retornaram 1.
+
 2026-12-28 — R2. Leitura por função injetada, validação estrita comum à
 leitura e à atualização e cálculo de lotes no pacote de settings. O adaptador
 ainda abre descritores confinados, publica alterações e consulta o catálogo.
@@ -111,7 +118,7 @@ e inválida. Os checks das fixtures incompletas retornaram 1 nos dois binários.
 ### Requirement trace
 
 - R1 [satisfied] test:TestSettingsImportBoundary
-- R2 [deferred-integration: adaptador de IO e observações ainda em pose] test:TestSettingsDefaultRoundtrip test:TestSettingsDeferredReadBoundary test:TestCheckReportsSettingsAndTheDeferredBatch
+- R2 [deferred-integration: conferir remoção das últimas reexportações após migração dos consumidores] test:TestSettingsPublicationConflict test:TestSettingsDefaultRoundtrip test:TestSettingsDeferredReadBoundary test:TestCheckReportsSettingsAndTheDeferredBatch
 - R3 [satisfied] code:pose-mcp/internal/settings/README.md
 - R4 [satisfied] code:pose-mcp/internal/settings/settings.go
 

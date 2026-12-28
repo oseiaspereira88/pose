@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
 	"io"
 	"io/fs"
 	"net/http"
@@ -581,10 +582,10 @@ func performSelfUpdate(stdout, stderr io.Writer) (string, error) {
 // delivers it rather than the one after.
 func runSelfUpdatedBinary(execPath string, args []string, stdout, stderr io.Writer, text func(english, portuguese string) string) int {
 	forwarded := append([]string{"update", "--no-self"}, args...)
-	cmd := exec.Command(execPath, forwarded...)
+	cmd := core.SystemProcesses().NewProcess(execPath, forwarded...)
 	cmd.Stdout, cmd.Stderr = stdout, stderr
 	cmd.Stdin = os.Stdin
-	if err := cmd.Run(); err != nil {
+	if err := core.SystemProcesses().Run(cmd); err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) {
 			return exit.ExitCode()
@@ -2111,9 +2112,9 @@ func runHookRunner(root, name string, stdout, stderr io.Writer) (int, bool, erro
 	if !declared {
 		return 0, false, nil
 	}
-	cmd := exec.Command(runner, name)
+	cmd := core.SystemProcesses().NewProcess(runner, name)
 	cmd.Dir, cmd.Stdin, cmd.Stdout, cmd.Stderr = root, os.Stdin, stdout, stderr
-	err = cmd.Run()
+	err = core.SystemProcesses().Run(cmd)
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		return exit.ExitCode(), true, nil
