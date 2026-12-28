@@ -40,6 +40,8 @@ Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas 
 Unificar sinais do closeout, do supervisor e do coletor de temporários com a decisão de posicionamento privado. Separar a remoção que pertence ao próprio produtor da triagem retrospectiva.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/storage_cleanup.go
+- modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/pose/residue_owner_unix.go
 - created: pose-mcp/internal/pose/residue_owner_windows.go
 - created: pose-mcp/internal/pose/residue_owner_other.go
@@ -76,11 +78,13 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 ### Requirement trace
 
 - R1 [satisfied] test:TestStorageResidueCheckpoint
-- R2 [deferred-integration: a repetição segura do produtor foi exercitada em fixture, a recuperação histórica via planejador depende de pose-storage-cleanup-plans] test:TestStorageResidueCheckpoint
-- R3 [deferred-integration: rotação no descritor novo verificada em Linux, falta exercitar todos os produtores e plataformas] test:TestSupervisorLogRotation
-- R4 [deferred-integration: candidatos identificados pelo digest, consumo por pose-storage-cleanup-plans pendente] test:TestStorageResidueCheckpoint
+- R2 [deferred-integration: a repetição segura do produtor foi exercitada em fixture, a recuperação histórica via planejador depende de pose-storage-cleanup-plans] test:TestStorageResidueCheckpoint test:TestStorageResidueRecovery
+- R3 [deferred-integration: rotação no descritor novo verificada em Linux, falta exercitar todos os produtores e plataformas] test:TestSupervisorLogRotation test:TestSupervisorLogSharedFile
+- R4 [deferred-integration: consulta integrada, recuperação sob trava e autorização histórica continuam pendentes] test:TestStorageResidueCheckpoint test:TestStorageResidueCleanupPreview
 
 ### Execution log
+
+2026-12-28 — R4. A prévia do planejador comum antes recusava ambos os checkpoints de outubro. A seleção explícita reconhece a identidade terminal pela mesma função da observação sob trava, sem criar uma trava na simulação. O plano mantém o arquivo e contabiliza zero recuperação. Referências divergentes bloqueiam o candidato. Nenhuma remoção histórica habilitada.
 
 2026-12-28 — R3. TestSupervisorLogSharedFile reproduziu a aceitação de um log com dois nomes. A rotação agora verifica os dois descritores na entrada, o prefixo antes da escrita e a cauda antes da publicação. Os dois testes de supervisor passaram no Linux. O pacote de testes da engine compilou para Windows amd64, sem execução nativa.
 
