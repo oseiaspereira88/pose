@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"encoding/json"
 	"os"
 	"path/filepath"
 	"testing"
@@ -132,5 +133,64 @@ func TestMaintenanceListingCeiling(t *testing.T) {
 	r.deadline = time.Now().Add(-time.Second)
 	if entries, err := r.listTop(tmp); err != nil || entries != nil || r.report.Partial != "time" {
 		t.Fatal(entries, r.report, err)
+	}
+}
+
+func TestMaintenanceFreeSpace(t *testing.T) {
+	var r MaintenanceRound
+	r.recordSpace(100, 125, true)
+	r.recordSpace(150, 100, true)
+	if r.report.FreeDelta == nil || *r.report.FreeDelta != -25 {
+		t.Fatal(r.report)
+	}
+	r.recordSpace(0, 0, false)
+	r.recordSpace(1, 2, true)
+	if r.report.FreeDelta != nil {
+		t.Fatal("partial measurement reported")
+	}
+	root, tmp := t.TempDir(), t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	dir := mkLeftover(t, tmp, "pose-review-run-0000000041", 100*time.Hour)
+	writeOwnerFor(t, dir, func(o *StartLockOwner) {})
+	if err := os.WriteFile(filepath.Join(dir, runtimeLockFile), nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	round, err := BeginMaintenance(root)
+	if err != nil || round == nil {
+		t.Fatal(err)
+	}
+	result := CollectMaintenance(round, root, tmp, time.Now(), func(Leftover) (LeftoverRemoval, func(bool), error) { return LeftoverRemoval{}, func(bool) {}, nil })
+	round.Finish(&result)
+	last := LastMaintenance(root)
+	_, available := FreeBytes(tmp)
+	if len(result.Removed) != 1 || available != (last.FreeDelta != nil) || last.LogicalBytes != result.Freed {
+		t.Fatal(result, last)
+	}
+}
+
+func TestMaintenanceQueueCache(t *testing.T) {
+	root := t.TempDir()
+	r, err := BeginMaintenance(root)
+	if err != nil || r == nil {
+		t.Fatal(err)
+	}
+	defer r.Finish(&AutoCleanup{})
+	now := time.Now().UTC()
+	ledger := workLedger{1, map[string]workReservation{"old": {"one", "implementation", now.Add(-time.Hour)}, "live": {"two", "review", now}}}
+	data, _ := json.Marshal(ledger)
+	if err := PublishIn(r.cache, nextReservations, data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.compactWorkLedger(root); err != nil || r.report.ExpiredClaims != 1 {
+		t.Fatal(err, r.report)
+	}
+	saved, _, err := readWorkLedger(root, now.Add(-time.Second))
+	if err == nil {
+		t.Fatal("future time not refused", saved)
+	}
+	raw, _, ok, err := ReadRegularIn(r.cache, nextReservations, nextReservationLimit)
+	var kept workLedger
+	if !ok || err != nil || json.Unmarshal(raw, &kept) != nil || len(kept.Members) != 1 || kept.Members["live"].Agent != "two" {
+		t.Fatal(kept, err)
 	}
 }

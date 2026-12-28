@@ -15,13 +15,15 @@ const maintenanceState = "maintenance-last.json"
 
 // MaintenanceReport is advisory. It never confers removal authority.
 type MaintenanceReport struct {
-	Scope        string    `json:"scope"`
-	Cursor       string    `json:"cursor,omitempty"`
-	At           time.Time `json:"at"`
-	ElapsedMS    int64     `json:"elapsed_ms"`
-	Entries      int       `json:"entries"`
-	LogicalBytes int64     `json:"logical_bytes_removed"`
-	Partial      string    `json:"partial,omitempty"`
+	ExpiredClaims int       `json:"expired_claims,omitempty"`
+	Scope         string    `json:"scope"`
+	Cursor        string    `json:"cursor,omitempty"`
+	At            time.Time `json:"at"`
+	ElapsedMS     int64     `json:"elapsed_ms"`
+	Entries       int       `json:"entries"`
+	FreeDelta     *int64    `json:"observed_free_bytes_delta,omitempty"`
+	LogicalBytes  int64     `json:"logical_bytes_removed"`
+	Partial       string    `json:"partial,omitempty"`
 }
 
 type MaintenanceRound struct {
@@ -34,6 +36,7 @@ type MaintenanceRound struct {
 	entries           int
 	inspected         int
 	listingLimit      int
+	spaceUnknown      bool
 }
 
 func maintenanceLimit(name string, fallback, ceiling int64) (int64, error) {
@@ -57,7 +60,7 @@ func readMaintenance(cache *os.Root) (MaintenanceReport, error) {
 		if rejectDuplicateJSONKeys(raw, false, true) != nil || json.Unmarshal(raw, &report) != nil ||
 			len(report.Scope) != 64 || !isLowerHex(report.Scope) ||
 			report.Cursor != "" && (len(report.Cursor) != 64 || !isLowerHex(report.Cursor)) ||
-			report.At.IsZero() || report.Entries < 0 || report.ElapsedMS < 0 || report.LogicalBytes < 0 {
+			report.At.IsZero() || report.ExpiredClaims < 0 || report.Entries < 0 || report.ElapsedMS < 0 || report.LogicalBytes < 0 {
 			return MaintenanceReport{}, fmt.Errorf("invalid maintenance state")
 		}
 		switch report.Partial {
@@ -329,4 +332,89 @@ func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.
 		return time.Time{}, 0, false
 	}
 	return latest, size, true
+}
+
+// Free space is a volume-wide observation. Other writers, open handles
+// and shared blocks prevent attributing it to individual logical files.
+func (r *MaintenanceRound) recordSpace(before, after uint64, ok bool) {
+	if r.spaceUnknown {
+		return
+	}
+	const maxDelta = 1<<63 - 1
+	if !ok || before > maxDelta || after > maxDelta {
+		r.spaceUnknown = true
+		r.report.FreeDelta = nil
+		return
+	}
+	delta := int64(after) - int64(before)
+	if prior := r.report.FreeDelta; prior != nil {
+		sum := *prior + delta
+		if delta > 0 && sum < *prior || delta < 0 && sum > *prior {
+			r.spaceUnknown = true
+			r.report.FreeDelta = nil
+			return
+		}
+		delta = sum
+	}
+	r.report.FreeDelta = &delta
+}
+
+// Compact only the queue's own bounded local ledger, under its writer
+// lease. Recovery slots, unknown files and live reservations stay intact.
+func (r *MaintenanceRound) compactWorkLedger(root string) error {
+	if r == nil || r.report.Partial != "" || r.report.Scope != maintenanceKey(root+"\x00"+os.TempDir()) {
+		return nil
+	}
+	info, err := r.cache.Lstat(nextReservations)
+	if os.IsNotExist(err) {
+		return nil
+	}
+	if err != nil || !info.Mode().IsRegular() || info.Size() > nextReservationLimit {
+		return ErrInstanceFileChanged
+	}
+	if !r.Admit() || !r.Reserve(info.Size()) {
+		return nil
+	}
+	return (Store{Root: root}).withGovernanceWriteGuard("maintenance.queue", func(g Store) error {
+		cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
+		if err != nil {
+			return err
+		}
+		defer cache.Close()
+		f, current, exists, err := OpenRegularIn(cache, nextReservations, nextReservationLimit)
+		if err != nil || !exists {
+			return ErrInstanceFileChanged
+		}
+		defer f.Close()
+		if !os.SameFile(info, current) || !ExclusiveResidueFile(f) || current.Mode().Perm()&0077 != 0 {
+			return ErrInstanceFileChanged
+		}
+		ledger, expect, err := readWorkLedger(g.Root, time.Now().UTC())
+		if err != nil {
+			return err
+		}
+		raw, err := json.Marshal(ledger)
+		if err != nil {
+			return err
+		}
+		if int64(len(raw)) >= current.Size() || !r.Reserve(0) {
+			return nil
+		}
+		prior, _, ok, err := ReadRegularIn(cache, nextReservations, nextReservationLimit)
+		if err != nil || !ok || ExpectBytes(prior, true) != expect {
+			return ErrInstanceFileChanged
+		}
+		var original workLedger
+		if json.Unmarshal(prior, &original) != nil || len(original.Members) <= len(ledger.Members) {
+			return nil
+		}
+		if !r.Reserve(0) {
+			return nil
+		}
+		if err := PublishInExpecting(cache, nextReservations, raw, 0600, expect); err != nil {
+			return err
+		}
+		r.report.ExpiredClaims = len(original.Members) - len(ledger.Members)
+		return nil
+	})
 }

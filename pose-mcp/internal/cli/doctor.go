@@ -1689,6 +1689,12 @@ func doctorLeftovers(root string, locale cliLocale) (level, message, hint string
 	defer func() {
 		if last := posemodel.LastMaintenance(root); !last.At.IsZero() {
 			message += fmt.Sprintf(cliText(locale, ". Last maintenance %d ms, %d entries, %d logical bytes removed", ". Última manutenção %d ms, %d entradas, %d bytes lógicos removidos"), last.ElapsedMS, last.Entries, last.LogicalBytes)
+			if last.ExpiredClaims > 0 {
+				message += fmt.Sprintf(cliText(locale, ", %d expired queue reservations removed", ", %d reservas expiradas removidas"), last.ExpiredClaims)
+			}
+			if last.FreeDelta != nil {
+				message += fmt.Sprintf(cliText(locale, ", observed filesystem free space change %+d bytes", ", variação observada de espaço livre no volume %+d bytes"), *last.FreeDelta)
+			}
 			if last.Partial != "" {
 				if level == "ok" {
 					level = "warn"
