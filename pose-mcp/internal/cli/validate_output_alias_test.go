@@ -2,6 +2,8 @@ package cli
 
 import (
 	"bytes"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -34,6 +36,29 @@ func TestTheOutputClashIsSaidTheSameWayEveryTime(t *testing.T) {
 	for said := range seen {
 		if !strings.Contains(said, "--json-out and --junit") {
 			t.Fatalf("Order22: the clash is not said in the flags' order: %s", said)
+		}
+	}
+}
+
+func TestValidateKeepsDiagnosticsOffCanonicalResult(t *testing.T) {
+	root := resultFixture(t)
+	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/v.json"}`)
+	writeCloseoutCLIFile(t, root, ".pose/results/v.json", "original")
+	target := filepath.Join(root, ".pose", "results", "v.json")
+	if err := os.Link(target, filepath.Join(root, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct{ flag, name string }{
+		{"--emit-plan", ".pose/results/./v.json"}, {"--junit", ".pose/results/v.json"},
+		{"--sarif", ".pose/results/v.json"}, {"--json-out", "alias"}, {"--emit-plan", "alias"},
+	} {
+		var out, errOut bytes.Buffer
+		code := cmdValidate(root, []string{tc.flag, tc.name}, &out, &errOut)
+		if code != 2 || !strings.Contains(out.String()+errOut.String(), "results_path") {
+			t.Errorf("%s: %d %s %s", tc.flag, code, out.String(), errOut.String())
+		}
+		if got, err := os.ReadFile(target); err != nil || string(got) != "original" {
+			t.Fatal("diagnostic replaced canonical result", err)
 		}
 	}
 }

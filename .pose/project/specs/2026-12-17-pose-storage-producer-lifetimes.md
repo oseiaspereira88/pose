@@ -40,6 +40,8 @@ Não mover automaticamente resultados antigos nem retirar a proteção de histor
 Conectar a produção de resultados ao escritor de evidência, ao journal e à manutenção de relatórios. Consolidar uma conclusão em spec, regra ou ADR com vínculo explícito antes de propor descarte.
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/cli/validate_output_alias_test.go
 - modified: POSE.md
 - modified: locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/scaffold/dist/POSE.md
@@ -89,5 +91,7 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-28 — R1, knowledge:pose-continuation-07. TestValidateKeepsDiagnosticsOffCanonicalResult reproduziu a substituição do resultado canônico por --emit-plan com código zero. Plano, SARIF e JUnit usam a classificação de diagnóstico. A CLI recusa sobreposição por caminho normalizado ou identidade existente e consulta novamente a política antes de exportar. Cinco combinações passaram, incluindo vínculo físico por outro nome. A checagem não torna atômica uma escrita concorrente por processo externo.
 
 2026-12-27 — bd0874ccd e 698a8c5c9. 20 testes normais e com race, paridade do manual embarcado, vet e build passaram. Plano de disposição somente leitura. O inventário preserva resultados de vínculo incerto sem deduzir autoridade do nome. Falta qualificar o conjunto de produtores, originais relocados e leitura em clone frio.

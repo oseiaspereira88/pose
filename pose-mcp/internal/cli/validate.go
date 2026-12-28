@@ -1071,8 +1071,20 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		seenOutputs[key] = flag
 	}
 	canonicalResultsPath := ""
-	if jsonOut != "" || carry {
+	if len(seenOutputs) != 0 || carry {
 		canonicalResultsPath = configuredDeliveryResultsPath(root)
+	}
+	for _, diagnostic := range []string{junitOut, sarifOut, planOut, jsonOut} {
+		if diagnostic == "" || canonicalResultsPath == "" {
+			continue
+		}
+		if diagnostic == jsonOut && normalizeValidationOutputPath(diagnostic) == canonicalResultsPath {
+			continue // Only the canonical JSON publisher may replace the result.
+		}
+		if aliasesDeliveryResult(root, diagnostic, canonicalResultsPath) {
+			render(stdout, stderr).Failure(cliText(locale, "Diagnostic output would replace results_path.", "A saída de diagnóstico substituiria results_path."))
+			return 2
+		}
 	}
 	if carry {
 		switch {
@@ -1666,6 +1678,10 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			fmt.Fprintf(stderr, cliText(locale, "Error: creating %s result directory: %v\n", "Erro: criando diretório do resultado %s: %v\n"), name, err)
 			return 1
 		}
+		if aliasesDeliveryResult(root, writer.path, configuredDeliveryResultsPath(root)) {
+			render(stdout, stderr).Failure(cliText(locale, "Diagnostic output would replace results_path.", "A saída de diagnóstico substituiria results_path."))
+			return 1
+		}
 		if err := writer.write(target, run); err != nil {
 			fmt.Fprintf(stderr, cliText(locale, "Error: writing %s result: %v\n", "Erro: escrevendo resultado %s: %v\n"), name, err)
 			return 1
@@ -1698,6 +1714,10 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			plan.Checks = []checkResult{}
 		}
 		target := filepath.Join(root, filepath.FromSlash(planOut))
+		if aliasesDeliveryResult(root, planOut, configuredDeliveryResultsPath(root)) {
+			render(stdout, stderr).Failure(cliText(locale, "Diagnostic output would replace results_path.", "A saída de diagnóstico substituiria results_path."))
+			return 1
+		}
 		if err := writeExecutionPlan(target, plan); err != nil {
 			fmt.Fprintf(stderr, cliText(locale, "Error: writing execution plan: %v\n", "Erro: escrevendo plano de execução: %v\n"), err)
 			return 1

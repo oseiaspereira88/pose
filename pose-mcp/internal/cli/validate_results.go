@@ -211,7 +211,8 @@ func writeExecutionPlan(path string, plan executionPlan) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(payload, '\n'), 0o644)
+	payload = append(payload, '\n')
+	return posemodel.ValidationOutput(payload, false).ExportDiagnostic(path, payload)
 }
 
 func writeValidationJSON(path string, run validationRunResult) error {
@@ -240,6 +241,26 @@ func configuredDeliveryResultsPath(root string) string {
 		return ""
 	}
 	return normalizeValidationOutputPath(policy.ResultsPath)
+}
+
+// Check both normalized spelling and existing filesystem aliases. Recheck
+// after running the matrix because a producer may have changed either.
+func aliasesDeliveryResult(root, output, canonical string) bool {
+	if canonical == "" || output == "" {
+		return false
+	}
+	if normalizeValidationOutputPath(output) == canonical {
+		return true
+	}
+	result, err := os.Stat(filepath.Join(root, filepath.FromSlash(canonical)))
+	if err != nil {
+		return !os.IsNotExist(err)
+	}
+	export, err := os.Stat(filepath.Join(root, filepath.FromSlash(output)))
+	if err != nil {
+		return !os.IsNotExist(err)
+	}
+	return os.SameFile(export, result)
 }
 
 func normalizeValidationOutputPath(path string) string {
@@ -376,7 +397,8 @@ func writeValidationJUnit(path string, run validationRunResult) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append([]byte(xml.Header), append(payload, '\n')...), 0o644)
+	payload = append([]byte(xml.Header), append(payload, '\n')...)
+	return posemodel.ValidationOutput(payload, false).ExportDiagnostic(path, payload)
 }
 
 // --- SARIF projection -------------------------------------------------------
@@ -446,5 +468,6 @@ func writeValidationSARIF(path string, run validationRunResult) error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(path, append(payload, '\n'), 0o644)
+	payload = append(payload, '\n')
+	return posemodel.ValidationOutput(payload, false).ExportDiagnostic(path, payload)
 }
