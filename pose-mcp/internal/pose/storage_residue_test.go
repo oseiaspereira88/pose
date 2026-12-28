@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"testing"
 	"time"
@@ -351,4 +352,114 @@ func TestStorageResidueRestore(t *testing.T) {
 		t.Fatal("receipt remains", err)
 	}
 	preview()
+}
+
+type failedCheckpointPublish struct {
+	Files
+	path  string
+	after bool
+}
+
+func (f failedCheckpointPublish) Publish(name string, data []byte, mode os.FileMode, class string, expect PublishExpectation) error {
+	if name != f.path {
+		return f.Files.Publish(name, data, mode, class, expect)
+	}
+	if f.after {
+		if err := f.Files.Publish(name, data, mode, class, expect); err != nil {
+			return err
+		}
+	}
+	return os.ErrPermission
+}
+
+func TestStorageResiduePublishFailure(t *testing.T) {
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	first := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	next := first
+	next.Completed = []string{"context", "trace"}
+	before, err := s.PlanCloseout(first.Scope)
+	if err != nil || !before.Terminal {
+		t.Fatal(err)
+	}
+	if err := s.WriteCloseoutCheckpoint(first); err != nil {
+		t.Fatal(err)
+	}
+	for _, after := range []bool{false, true} {
+		faulty := s
+		faulty.FS = failedCheckpointPublish{s.fsys(), closeoutCheckpointPath(root, first.Scope), after}
+		if err := faulty.WriteCloseoutCheckpoint(next); !errors.Is(err, os.ErrPermission) {
+			t.Fatal(err)
+		}
+		want := first
+		if after {
+			want = next
+		}
+		if !sameCheckpoint(s.InspectCloseoutCheckpoint(first.Scope), want) {
+			t.Fatal("unrecoverable progress", after)
+		}
+		if after && s.ClearOwnedCloseoutCheckpoint(first) == nil {
+			t.Fatal("stale owner removed new checkpoint")
+		}
+	}
+	for range 2 {
+		if err := s.ClearOwnedCloseoutCheckpoint(next); err != nil {
+			t.Fatal(err)
+		}
+	}
+	final, err := s.PlanCloseout(first.Scope)
+	if err != nil || !final.Terminal || before.Digest != final.Digest {
+		t.Fatal("verdict changed", err)
+	}
+}
+
+type crashAfterCheckpoint struct {
+	Files
+	path string
+}
+
+func (f crashAfterCheckpoint) Publish(name string, data []byte, mode os.FileMode, class string, expect PublishExpectation) error {
+	err := f.Files.Publish(name, data, mode, class, expect)
+	if err == nil && name == f.path {
+		// Simulate a lost process while the governance lock is still held.
+		os.Exit(73)
+	}
+	return err
+}
+
+func TestStorageResidueProcessInterruption(t *testing.T) {
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if root := os.Getenv("POSE_TEST_CRASH_AFTER_OWN_CHECKPOINT"); root != "" {
+		s := Store{Root: root, FS: crashAfterCheckpoint{NativeFiles(), closeoutCheckpointPath(root, cp.Scope)}}
+		t.Fatal("did not interrupt publication", s.WriteCloseoutCheckpoint(cp))
+	}
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	before, err := s.PlanCloseout(cp.Scope)
+	if err != nil || !before.Terminal {
+		t.Fatal(err)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, exe, "-test.run=^TestStorageResidueProcessInterruption$")
+	cmd.Env = append(os.Environ(), "POSE_TEST_CRASH_AFTER_OWN_CHECKPOINT="+root)
+	out, err := cmd.CombinedOutput()
+	var stopped *exec.ExitError
+	if !errors.As(err, &stopped) || stopped.ExitCode() != 73 {
+		t.Fatalf("unexpected exit: %v %.300s", err, out)
+	}
+	if !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
+		t.Fatal("lost checkpoint")
+	}
+	for range 2 {
+		if err := s.ClearOwnedCloseoutCheckpoint(cp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	after, err := s.PlanCloseout(cp.Scope)
+	if err != nil || !after.Terminal || after.Digest != before.Digest || s.InspectCloseoutCheckpoint(cp.Scope).State != CheckpointAbsent {
+		t.Fatal("recovery changed terminal verification", err)
+	}
 }

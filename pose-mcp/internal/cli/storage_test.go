@@ -144,3 +144,30 @@ func TestValidationScratchRotation(t *testing.T) {
 		t.Fatal("claimed complete diagnostic")
 	}
 }
+
+func TestValidationScratchReplacedDuringRotation(t *testing.T) {
+	t.Parallel()
+	v := publishValidationRecord(newGitRepo(t))
+	if v == nil {
+		t.Fatal("missing writer")
+	}
+	defer v.finish(false)
+	if _, err := v.Write(bytes.Repeat([]byte("a"), validationSegmentBytes+1)); err != nil {
+		t.Fatal(err)
+	}
+	name := filepath.Join(v.folder, v.segment(1))
+	if err := os.Rename(name, name+".old"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(name, []byte("new"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if n, err := v.Write([]byte("private")); n != 0 || err != os.ErrPermission {
+		t.Errorf("continued writing after replacement: %d %v", n, err)
+	}
+	for path, want := range map[string]string{name: "new", name + ".old": "a"} {
+		if got, err := os.ReadFile(path); err != nil || string(got) != want {
+			t.Fatal(path, string(got), err)
+		}
+	}
+}

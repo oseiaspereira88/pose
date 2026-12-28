@@ -63,7 +63,7 @@ Unificar sinais do closeout, do supervisor e do coletor de temporários com a de
 
 - [ ] Criar fixtures dos checkpoints e das sessões.
 - [x] Integrar finalização e detecção de sobras.
-- [ ] Verificar que um crash não altera a conclusão.
+- [x] Verificar que um crash não altera a conclusão.
 
 ## 5. Decisions
 
@@ -80,11 +80,13 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 ### Requirement trace
 
 - R1 [satisfied] test:TestStorageResidueCheckpoint
-- R2 [deferred-integration: repetição coberta em fixture, faltam falhas de persistência e ensaio nativo Windows] test:TestStorageResidueCheckpoint test:TestStorageResidueRecovery
-- R3 [deferred-integration: rotação no descritor novo verificada em Linux, falta exercitar todos os produtores e plataformas] test:TestSupervisorLogRotation test:TestSupervisorLogSharedFile
+- R2 [deferred-integration: recuperação e falhas de publicação cobertas em fixture, falta ensaio nativo Windows] test:TestStorageResidueCheckpoint test:TestStorageResidueRecovery test:TestStorageResiduePublishFailure test:TestStorageResidueProcessInterruption
+- R3 [deferred-integration: rotação no descritor novo verificada em Linux, falta exercitar todos os produtores e plataformas] test:TestSupervisorLogRotation test:TestSupervisorLogReplacedWhileBuffered test:TestValidationScratchReplacedDuringRotation test:TestSupervisorLogSharedFile
 - R4 [deferred-integration: recuperação sob trava em fixtures, sem autorização para limpeza retrospectiva] test:TestStorageResidueCheckpoint test:TestStorageResidueCleanupPreview
 
 ### Execution log
+
+2026-12-28 · Continuidade 12. Reproduzida a escrita no descritor deslocado em dois produtores após rename. O supervisor e a validação conferem nome, privacidade e identidade antes da escrita. O checkpoint terminal permanece recuperável com falha antes da publicação ou perda da confirmação. Evidências em knowledge:pose-continuation-12.
 
 2026-12-28 — knowledge:pose-continuation-09. TestStorageResidueRestore simula interrupção após persistência no destino, antes da retirada do recibo. Uma nova prévia finish-restore exige os mesmos bytes e referências. A aplicação mantém arquivo e data de modificação, recusa conteúdo divergente e libera a vaga.
 

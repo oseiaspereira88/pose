@@ -341,6 +341,19 @@ de três segundos. R2 voltou a ficar pendente para este ambiente.
 A série fria aproximada em ABBAAB com POSIX_FADV_DONTNEED consultivo
 manteve 881 obrigações e medianas de 4,926 s e 4,513 s.
 
+### Nova passagem pela 11.07
+
+Os testes reproduziram escrita no arquivo deslocado por rename mesmo
+com um único vínculo. Supervisor e validação agora conferem a identidade
+do nome e as permissões antes de prosseguir. O teste de falha de gravação
+verificou o checkpoint antes e depois da publicação. Um subprocesso saiu
+com código 73 logo após publicar e antes de liberar a trava. Em três
+execuções, o processo seguinte recuperou o registro, repetiu a limpeza e
+confirmou o mesmo digest terminal. Passaram duas rodadas de 35 testes.
+Outros produtores, testes nativos de Windows e recuperação de registros
+reais permanecem fora do ensaio.
+Rotação, resíduos e interrupção também passaram com detector de corridas.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

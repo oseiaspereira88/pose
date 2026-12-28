@@ -768,7 +768,8 @@ func (v *validationScratch) Write(data []byte) (n int, err error) {
 			return n, io.ErrClosedPipe
 		}
 		st, err := v.file.Stat()
-		if err != nil || !posemodel.ExclusiveResidueFile(v.file) || st.Size() > validationSegmentBytes {
+		named, nameErr := v.dir.Lstat(v.segment(len(v.parts)))
+		if err != nil || nameErr != nil || !named.Mode().IsRegular() || named.Mode().Perm()&0077 != 0 || !os.SameFile(st, named) || !posemodel.ExclusiveResidueFile(v.file) || st.Size() > validationSegmentBytes {
 			return n, os.ErrPermission
 		}
 		if st.Size() == validationSegmentBytes {

@@ -19,7 +19,8 @@ const supervisorGap = "\n[pose: supervisor log truncated]\n"
 
 type supervisorLog struct {
 	mu      sync.Mutex
-	out     io.Writer
+	out     *os.File
+	path    string
 	prefix  int
 	tail    []byte
 	next    int
@@ -50,7 +51,18 @@ func ownedSupervisorLog(stdout, stderr io.Writer) *supervisorLog {
 			return nil
 		}
 	}
-	return &supervisorLog{out: stdout, prefix: supervisorLogLimit / 2}
+	return &supervisorLog{out: stdout.(*os.File), path: name, prefix: supervisorLogLimit / 2}
+}
+
+// The descriptor can still be exclusive after a rename. Stop as soon as
+// its original private name no longer designates the same file.
+func (l *supervisorLog) ownsLog() bool {
+	named, err := os.Lstat(l.path)
+	if err != nil || !named.Mode().IsRegular() || named.Mode().Perm()&0077 != 0 {
+		return false
+	}
+	opened, err := l.out.Stat()
+	return err == nil && os.SameFile(named, opened) && pose.ExclusiveResidueFile(l.out)
 }
 
 func (l *supervisorLog) Write(p []byte) (int, error) {
@@ -61,7 +73,7 @@ func (l *supervisorLog) Write(p []byte) (int, error) {
 	}
 	total := len(p)
 	if n := min(l.prefix, total); n > 0 {
-		if f, ok := l.out.(*os.File); ok && !pose.ExclusiveResidueFile(f) {
+		if !l.ownsLog() {
 			l.ended = true
 			l.tail = nil
 			return 0, os.ErrPermission
@@ -104,7 +116,7 @@ func (l *supervisorLog) finish() {
 	l.ended = true
 	// A second name can appear while the supervisor is running. Do not
 	// publish the buffered tail into a file that has become shared.
-	if f, ok := l.out.(*os.File); ok && !pose.ExclusiveResidueFile(f) {
+	if !l.ownsLog() {
 		l.tail = nil
 		return
 	}
