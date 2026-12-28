@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 08.04.R1 em Linux com cgroup v2 delegado. Neste Cloud, o primeiro ponto de código após as dependências de plataforma, piloto e arquivamento é 11.04.R2. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Ver também o último ensaio de 07.03.R2 ao fim do registro. Retomar 08.04.R1 em Linux com cgroup v2 delegado. Neste Cloud, o primeiro ponto de código após as dependências de plataforma, piloto e arquivamento é 11.04.R2. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -571,3 +571,37 @@ fechamentos, revisões independentes nem publicação de versões.
 | [pose-validate-jobs-progress-docs-and-regressions](../project/specs/2026-12-02-pose-validate-jobs-progress-docs-and-regressions.md) | R | 4/4 | 3507535a1 | `TestValidationConcurrentOutputLimits` |
 | [pose-validate-leaves-the-cli](../project/specs/2026-12-02-pose-validate-leaves-the-cli.md) | P | 1/3 | 0e68006b2 | `TestDispatchDeferredAndCancelled` · pendente R1, R2 |
 | [pose-worktree-conversion-policy-is-fixed](../project/specs/2026-12-08-pose-worktree-conversion-policy-is-fixed.md) | R | 4/4 | 7e63bde79 | `TestFixedReviewConversion` † |
+
+## 07.03.R2 — Repetição após 15 em 2026-12-28
+
+Frente 15 confirmada no GitHub em 4bb7902af9818379c84fccc38cec3e79613efdd2.
+Último SHA de implementação confirmado no GitHub — e464c55c2eb2f6d774d7a902a10c4dbd706f9450.
+
+A spec pose-attention-read-under-a-second permanece em andamento.
+Em 4bb7902af, medianas quentes de 6,732 e 2,825 s, frias de 7,206 e
+3,058 s, na base e na candidata. Perfil separado de CPU, 4,42 s de
+amostras. Em de069a834 a política passou a ser analisada por digest,
+projeto e produtor na operação. A leitura e a auditoria continuam por
+consumidor. Os 26 testes com e sem race passaram. Isoladamente a mudança
+não demonstrou o objetivo a frio (3,107 s).
+
+Em e464c55c2 o lote de consultas literais usa o commit completo e apenas
+as faltas no cache disparam a leitura. Sem conservar a árvore fora da
+travessia. Em erro, sobreposição de caminhos ou excesso de limites voltam
+as leituras individuais. 29 testes com e sem race, vet, build da CLI,
+lint estrito e TestAttentionHarne8 passaram. No rastreamento separado,
+143 chamadas ls-tree para o commit caíram para uma. O total de processos
+Git foi de 1.643 em b080b4a45 para 930 e depois 788.
+
+| Regime | Base b080b4a45 em segundos | Candidata em segundos | Medianas |
+| --- | --- | --- | --- |
+| Quente | 6,611 / 6,507 / 6,457 / 6,578 / 6,674 | 2,529 / 2,626 / 2,507 / 2,455 / 2,473 | 6,578 → 2,507 |
+| Frio aproximado | 7,304 / 7,136 / 7,549 | 3,057 / 2,743 / 2,795 | 7,304 → 2,795 |
+
+Quente exclui a primeira leitura de cada CLI (6,539 e 2,781 s).
+No frio, POSIX_FADV_DONTNEED por arquivo regular antes de cada execução,
+em pares alternados, sem garantia de descarte pelo kernel. Houve uma
+amostra fria acima de 3 s. Não é um teto garantido. Meta de 1 s pendente.
+Os 18 relatórios preservaram as 881 obrigações, digest local e projeção
+normalizada, incluindo as seis limitações, complete false e freshness
+unknown. Harne8 1a523ef5 limpo. Sem nova alegação de validação integral.
