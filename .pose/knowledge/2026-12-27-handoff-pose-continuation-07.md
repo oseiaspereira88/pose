@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 15.08.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 15.09.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -437,3 +437,8 @@ prévia. As contagens são testes de topo por execução, repetidos com
   os repositórios. De 21,410 s para 8.215s 8.162s 8.549s, mediana 8.215s. Race
   25,263 s. Build e vet passaram. Último SHA anterior confirmado
   45dd36a6eb5d8f7163040e8ce8ecfeaebbca3094.
+
+- 15.08 pose-validate-derives-integration-checks, 4 testes aprovados em cada modo.
+  6084ef114. R1–R4 cobertos pelos registros de fatias, cobertura e filtros.
+  R5 histórico de 16/12 com 203 derivações e 244 aprovações, de 321 para
+  212 s. Sem executar validação ampla nesta rodada.
