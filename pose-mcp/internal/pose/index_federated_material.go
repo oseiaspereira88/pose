@@ -1,6 +1,10 @@
 package pose
 
 import (
+	idx "github.com/harne8/pose-mcp/internal/index"
+
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -120,23 +124,13 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 			Roadmaps:      make([]IndexFederatedRoadmapMaterial, 0, len(roadmaps)),
 		},
 	}
-	projects := map[string]bool{}
-	referencedProjects := map[string]bool{}
-	addProject := func(id string) {
-		if id == "" || id == project {
-			return
-		}
-		referencedProjects[id] = true
+	projects := idx.ProjectSet{Local: project, Available: func(id string) bool {
 		if resolver.Authorize != nil && !resolver.Authorize(id) {
-			return
+			return false
 		}
-		if _, err := resolver.Roots.StoreFor(id); err == nil {
-			// Include only foreign roots named by this semantic projection. A
-			// project discovered for reading still has to pass the explicit-root
-			// write guard before this generation can be published.
-			projects[id] = true
-		}
-	}
+		_, err := resolver.Roots.StoreFor(id)
+		return err == nil
+	}}
 	for _, spec := range specs {
 		resolutions := make([]ArtifactResolution, 0, len(spec.DependsOn))
 		semanticResolutions := make([]ArtifactResolution, 0, len(spec.DependsOn))
@@ -152,7 +146,7 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 				semanticResolution.Revision = ""
 			}
 			semanticResolutions = append(semanticResolutions, semanticResolution)
-			addProject(resolution.Identity.Project)
+			projects.Add(resolution.Identity.Project)
 		}
 		material.SpecDependencyResolutions[spec.Slug] = resolutions
 		material.Projection.Specs = append(material.Projection.Specs, IndexFederatedSpecMaterial{
@@ -166,22 +160,13 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 		}
 		material.RoadmapAcceptances[roadmap.Slug] = acceptance
 		material.Projection.Roadmaps = append(material.Projection.Roadmaps, IndexFederatedRoadmapMaterial{
-			Slug: roadmap.Slug, Acceptance: indexSemanticAcceptanceReport(project, acceptance),
+			Slug: roadmap.Slug, Acceptance: fedcap.IndexAcceptance(project, acceptance),
 		})
 		for _, dependency := range acceptance.Manifest.Dependencies {
-			addProject(dependency.Identity.Project)
+			projects.Add(dependency.Identity.Project)
 		}
 	}
-	material.Projects = make([]string, 0, len(projects))
-	for id := range projects {
-		material.Projects = append(material.Projects, id)
-	}
-	sort.Strings(material.Projects)
-	material.ReferencedProjects = make([]string, 0, len(referencedProjects))
-	for id := range referencedProjects {
-		material.ReferencedProjects = append(material.ReferencedProjects, id)
-	}
-	sort.Strings(material.ReferencedProjects)
+	material.Projects, material.ReferencedProjects = projects.Sorted()
 	material.RequiresPrimaryRevision = indexMaterialRequiresPrimaryRevision(store, resolver, project, material)
 	return material, nil
 }
@@ -218,25 +203,6 @@ func indexMaterialRequiresPrimaryRevision(store Store, resolver ArtifactResolver
 		}
 	}
 	return false
-}
-
-// indexSemanticAcceptanceReport drops only local repository revisions whose
-// changes do not alter the accepted artifact projection. This normalized copy
-// is used only for the input binding; generated output keeps the exact report
-// produced by the federated acceptance operation. The acceptance code already
-// uses artifact-level resolution and trust digests for meaningful local and
-// foreign changes, so recompute the binding copy's digest after normalization.
-func indexSemanticAcceptanceReport(localProject string, report FederatedRoadmapAcceptanceReport) FederatedRoadmapAcceptanceReport {
-	report.Manifest.Dependencies = append([]FederatedDependency(nil), report.Manifest.Dependencies...)
-	report.Manifest.CoordinatorRevision = ""
-	for i := range report.Manifest.Dependencies {
-		if report.Manifest.Dependencies[i].Identity.Project == localProject {
-			report.Manifest.Dependencies[i].SourceRevision = ""
-		}
-	}
-	report.Manifest.Digest = ""
-	report.Manifest.Digest = canonicalFederatedDigest(report.Manifest)
-	return report
 }
 
 // IndexFederatedMaterialDigest returns the stable semantic digest bound to an

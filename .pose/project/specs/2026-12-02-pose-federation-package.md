@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/index_federated_material.go
 - created: pose-mcp/internal/federation/references.go
 - created: .pose/execution/starts/pose-federation-package.json
 - modified: pose-mcp/internal/pose/artifact_ref.go
@@ -72,6 +73,8 @@ O que não está nos requisitos abaixo.
 R1 compara resolução do grafo, manifesto de aceitação e transferência em fixtures. R2 verifica por AST as escritas de transferência e testa conflitos e bloqueios. R3 executa a guarda de imports.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A projeção federada do índice copia as dependências antes de retirar revisões locais e recalcular o digest. As consultas de autoridade permanecem no adaptador. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R1 e R2. Qualificação e comparação de referências de transferência
 passam pela capacidade de federação. Cinco referências a métodos de escrita

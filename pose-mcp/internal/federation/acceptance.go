@@ -98,3 +98,22 @@ func uniqueSorted(values []string) []string {
 	sort.Strings(out)
 	return out
 }
+
+// IndexAcceptance drops only local repository revisions whose
+// changes do not alter the accepted artifact projection. This normalized copy
+// is used only for the input binding; generated output keeps the exact report
+// produced by the federated acceptance operation. The acceptance code already
+// uses artifact-level resolution and trust digests for meaningful local and
+// foreign changes, so recompute the binding copy's digest after normalization.
+func IndexAcceptance(localProject string, report FederatedRoadmapAcceptanceReport) FederatedRoadmapAcceptanceReport {
+	report.Manifest.Dependencies = append([]FederatedDependency(nil), report.Manifest.Dependencies...)
+	report.Manifest.CoordinatorRevision = ""
+	for i := range report.Manifest.Dependencies {
+		if report.Manifest.Dependencies[i].Identity.Project == localProject {
+			report.Manifest.Dependencies[i].SourceRevision = ""
+		}
+	}
+	report.Manifest.Digest = ""
+	report.Manifest.Digest = CanonicalDigest(report.Manifest)
+	return report
+}
