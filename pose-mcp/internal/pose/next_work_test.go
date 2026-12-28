@@ -165,3 +165,26 @@ func TestNextWorkUnmarkedReservation(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestNextWorkConcurrentGroup(t *testing.T) {
+	body := strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1) + "\n## 4. Tasks\n- [x] done\n"
+	s, _ := startFixture(t, true, body)
+	writeReviewFixture(t, s.Root, ".pose/specs/2026-09-27-dep.md", strings.Replace(body, "slug: work", "slug: dep", 1))
+	writeSettingsFile(t, s.Root, `{"schema_version":1,"values":{"gates.mode":"deferred","gates.batch_ceiling":2,"review.deferred_mode":"batch","review.batch_grouping":"accumulation"}}`)
+	item, err := s.NextWork("review")
+	if err != nil || len(item.Group) != 2 {
+		t.Fatal(item, err)
+	}
+	results := make(chan error, 2)
+	for _, owner := range []string{"first", "second"} {
+		go func(agent string) { _, err := ClaimNextWork(s, item, agent); results <- err }(owner)
+	}
+	a, b := <-results, <-results
+	if (a == nil) == (b == nil) {
+		t.Fatal(a, b)
+	}
+	ledger, _, err := readWorkLedger(s.Root, time.Now())
+	if err != nil || len(ledger.Members) != 2 || ledger.Members["work"] != ledger.Members["dep"] {
+		t.Fatal(ledger, err)
+	}
+}

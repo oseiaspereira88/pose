@@ -79,6 +79,8 @@ R1 verifica prioridade, bloqueios e início transacional em repositório tempor�
 
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-09. TestNextWorkConcurrentGroup disputa o mesmo grupo com dois agentes e exige um vencedor e um único registro de posse e expiração para os dois membros.
+
 2026-12-28 — knowledge:pose-continuation-09. Reserva de fila local com
 releitura sob a trava de governança, gravação condicional em um único
 arquivo para o grupo e prazo de dez minutos do ledger. O start concluído
