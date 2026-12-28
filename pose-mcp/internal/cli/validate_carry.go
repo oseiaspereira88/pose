@@ -21,7 +21,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"unicode"
@@ -479,21 +478,7 @@ func caseInsensitiveFilesystem(root string, stat func(string) (os.FileInfo, erro
 
 // duplicateCheckID returns a check id the matrix defines more than once.
 func duplicateCheckID(matrix validationMatrix, modules []validationModule) string {
-	seen := map[string]bool{}
-	for _, module := range modules {
-		stack, checks, _ := moduleValidationChecks(module, matrix, "", "")
-		for _, check := range checks {
-			if check.Program == "" {
-				continue
-			}
-			id := module.Rel + "/" + stack + "/" + check.Name
-			if seen[id] {
-				return id
-			}
-			seen[id] = true
-		}
-	}
-	return ""
+	return valcap.DuplicateCheckID(matrix, modules)
 }
 
 // gitlinks lists the gitlinks of a tree: path and recorded commit.
@@ -872,19 +857,7 @@ func inTree(root, head, rel string) (bool, error) {
 // check, or "" when it can: its outcome must be one the engine writes, and
 // its severity the one the matrix declares now.
 func carriedCheckIncomplete(prior checkResult, check validationCheck) string {
-	switch prior.Outcome {
-	case "pass", "fail", "error":
-	default:
-		return "has no known outcome"
-	}
-	want := check.Severity
-	if want == "" {
-		want = "required"
-	}
-	if prior.Severity != want {
-		return "records severity " + strconv.Quote(prior.Severity) + " where the matrix declares " + want
-	}
-	return ""
+	return valcap.CarriedCheckIncomplete(prior.Outcome, prior.Severity, check)
 }
 
 // Only ordinary edits to an existing spec body qualify. Keep changes to

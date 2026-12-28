@@ -7,11 +7,13 @@ package cli
 // redacted; inherited environment values never enter the result.
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
+
 	"encoding/json"
 	"encoding/xml"
 	"fmt"
 	"os"
-	pathpkg "path"
+
 	"path/filepath"
 	"regexp"
 	"strings"
@@ -224,13 +226,7 @@ func writeValidationJSON(path string, run validationRunResult) error {
 	return diagnostic.ExportDiagnostic(path, payload)
 }
 
-func marshalValidationJSON(run validationRunResult) ([]byte, error) {
-	payload, err := json.MarshalIndent(run, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(payload, '\n'), nil
-}
+func marshalValidationJSON(run validationRunResult) ([]byte, error) { return valcap.MarshalResult(run) }
 
 // configuredDeliveryResultsPath identifies the project-local JSON artifact
 // that downstream delivery and closeout gates consume. Other --json-out
@@ -263,12 +259,7 @@ func aliasesDeliveryResult(root, output, canonical string) bool {
 	return os.SameFile(export, result)
 }
 
-func normalizeValidationOutputPath(path string) string {
-	if path == "" {
-		return ""
-	}
-	return filepath.ToSlash(filepath.Clean(filepath.FromSlash(path)))
-}
+func normalizeValidationOutputPath(path string) string { return valcap.NormalizeOutputPath(path) }
 
 // publishCanonicalValidationJSON rechecks the delivery policy after acquiring
 // the root lease, then publishes the exact canonical result through B14. A
@@ -283,38 +274,10 @@ func publishCanonicalValidationJSONIn(store posemodel.Store, relative, expectedP
 		if err != nil {
 			return err
 		}
-		currentPath := normalizeValidationOutputPath(policy.ResultsPath)
-		if currentPath == "" || currentPath != expectedPolicyPath || currentPath != normalizeValidationOutputPath(relative) {
-			return fmt.Errorf("configured delivery results path changed before publication; nothing was written")
-		}
-		payload, err := marshalValidationJSON(run)
-		if err != nil {
+		return valcap.PublishResult(store.Root, relative, expectedPolicyPath, policy.ResultsPath, run, posemodel.OpenInstanceDir, beforeResultsPublished, func(dir *os.Root, target string, payload []byte) error {
+			_, err := posemodel.ValidationOutput(payload, true).PromoteValidation(store.FS, dir, target, payload)
 			return err
-		}
-		proof := posemodel.ValidationOutput(payload, true)
-		target := filepath.Join(store.Root, filepath.FromSlash(currentPath))
-		// The results directory is made and opened one component at a time
-		// without following a link, and the path published through must
-		// still name that directory: an authorized spelling whose parent is
-		// a link to other files never redirects the write (batch round 33,
-		// N1511).
-		dir, err := posemodel.OpenInstanceDir(store.Root, pathpkg.Dir(currentPath), true)
-		if err != nil {
-			return fmt.Errorf("the results directory of %s cannot be opened without following a link: %w; nothing was written", currentPath, err)
-		}
-		defer dir.Close()
-		held, herr := dir.Stat(".")
-		named, nerr := os.Lstat(filepath.Dir(target))
-		if herr != nil || nerr != nil || !os.SameFile(held, named) {
-			return fmt.Errorf("the results directory of %s changed while it was opened; nothing was written", currentPath)
-		}
-		if beforeResultsPublished != nil {
-			beforeResultsPublished(filepath.Dir(target))
-		}
-		// The staging file and the replacing rename go through the checked
-		// handle, never by name (batch round 34, relocation N161).
-		_, err = proof.PromoteValidation(store.FS, dir, target, payload)
-		return err
+		})
 	})
 }
 

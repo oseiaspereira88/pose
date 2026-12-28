@@ -42,6 +42,9 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/validate_results.go
+- created: pose-mcp/internal/validate/publication.go
+- created: pose-mcp/internal/validate/reuse.go
 - created: pose-mcp/internal/validate/carry.go
 - created: pose-mcp/internal/validate/carry_test.go
 - modified: pose-mcp/internal/cli/validate_carry.go
@@ -71,6 +74,8 @@ O que não está nos requisitos abaixo.
 R1 cobre matrizes, filtros, concorrência, barreira exclusiva, cancelamento e derivação por cobertura. R2 compara resultados da CLI em fixture e verifica o adaptador de processo. R3 executa a guarda de imports.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A capacidade verifica IDs duplicados e a severidade para reutilização, confere o caminho após a trava e promove o resultado pelo diretório verificado. O adaptador fornece a política e a operação de promoção. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R1 e R2. Detecção de aliases de diretório, cruzamento
 de dependências declaradas e proteção contra exclusões no carry migraram
