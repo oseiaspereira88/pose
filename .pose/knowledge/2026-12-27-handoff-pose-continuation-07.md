@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 15.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 15.02.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -397,3 +397,17 @@ Backup anterior confirmado 2cce5d15e791130ec800bacc1c2e7d49d7c8f572.
   três itens. A dependência 14.10 continua em andamento.
 
 Último SHA confirmado antes deste lote ea4ae3e907483e3cc2e4c83e8f8ce32d2ae37fbe.
+
+## 15 — Reconciliação histórica em 2026-12-28
+
+Último SHA confirmado na entrada 539d47e5eae50c638883d05010e7d5fed46806c1.
+As oito specs já estavam iniciadas, sem impedimento em start --status,
+com lint estrito aprovado. Os hashes abaixo identificam implementação
+prévia. As contagens são testes de topo por execução, repetidos com
+-race. Nenhum veredito formal foi alterado.
+
+- 15.01 pose-check-warnings-are-real, 11 testes aprovados em cada modo.
+  cedf06f43, e157f70f9 e cb99c9a5e. R1–R5 cobertos por auxiliares e fixtures
+  de changelog, merge, avaliação e retirada. Registro v6.3.0 presente. R6 com
+  bash -n e leitura do fallback gh. Sem executar fechamento ou jornada de
+  instalação externa.
