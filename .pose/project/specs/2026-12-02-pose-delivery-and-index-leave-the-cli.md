@@ -43,6 +43,9 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/index/graph.go
+- created: pose-mcp/internal/index/graph_test.go
+- modified: pose-mcp/internal/cli/index_generation_build.go
 - created: pose-mcp/internal/delivery/README.md
 - created: pose-mcp/internal/index/README.md
 - modified: pose-mcp/ARCHITECTURE.md
@@ -75,6 +78,14 @@ R1 transfere parsing de mudanças, projeção de grafo e construção do mapa de
 
 ### Execution log
 
+2026-12-28 — R1 e R3. Grafo de specs no pacote index com escopo de projeto,
+recusa de duplicatas e ordem original das dependências. Mantida a referência
+às resoluções para verificação da origem publicada. Em fixture local limpa
+proj.index-build, index --no-reuse retornou 0 nas duas versões com stdout,
+stderr e oito arquivos JSON idênticos byte a byte, inclusive generation.json.
+Não houve gravação de índices no Harne8. Faltam coleta e publicação completas
+e paridade dos repositórios inteiros.
+
 Extração incremental de tipos, leitura de registros NUL, comparação de claims,
 projeção reversa e mapa de módulos. A orquestração Git, a montagem completa
 do grafo e a publicação continuam nos adaptadores. A rota pose_delivery_integrity
@@ -85,7 +96,7 @@ ausente de surface:harne8-abm-insights. Os 12 arquivos iguais não provam R3.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam a coleta e a publicação completas] test:TestDeliveryChangeFraming
+- R1 [deferred-integration: faltam a coleta e a publicação completas] test:TestDeliveryChangeFraming test:TestIndexSpecGraph
 - R2 [satisfied] test:TestDeliveryIntegrityToolReadsProjectScopedGraphAndReversePath
 - R3 [deferred-integration: geração recusada na base no Harne8] test:TestIndexGenerationRetriesOutputAndBindingsAsOneReadView
 - R4 [satisfied] test:TestCoreDirection
