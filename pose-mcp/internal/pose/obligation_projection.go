@@ -204,7 +204,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		{"closeout", func(store Store) ([]Obligation, error) {
 			// Share the bounded review catalogue without opening another Git
 			// view. Only the projection owner may audit the underlying snapshot.
-			v := &reviewOperationView{root: filepath.Clean(store.Root), files: store.fsys(), project: store.FederatedProjectID, resolver: store.FederatedResolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
+			v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: store.fsys(), project: store.FederatedProjectID, resolver: store.FederatedResolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
 			var items []Obligation
 			var err error
 			auditErr := store.withReviewOperationView(v, func(shared Store) {

@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -159,4 +160,22 @@ func trimNL(s string) string {
 		s = s[:len(s)-1]
 	}
 	return s
+}
+
+func TestAttentionCheckoutHeadIsAudited(t *testing.T) {
+	root := t.TempDir()
+	runStateTestGit(t, root, "init", "-q")
+	runStateTestGit(t, root, "commit", "--allow-empty", "-qm", "first")
+	v := &reviewOperationView{root: root, checkout: &checkoutObservation{}}
+	first := v.checkout.commit(root)
+	if first == "" || v.validate() != nil {
+		t.Fatal("initial checkout unavailable")
+	}
+	runStateTestGit(t, root, "commit", "--allow-empty", "-qm", "second")
+	if v.checkout.commit(root) != first || !errors.Is(v.validate(), ErrGovernanceReadViewChanged) {
+		t.Fatal("moved HEAD accepted")
+	}
+	if fresh := new(checkoutObservation).commit(root); fresh == "" || fresh == first {
+		t.Fatal("observation escaped its operation")
+	}
 }

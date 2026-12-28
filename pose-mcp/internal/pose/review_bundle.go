@@ -950,7 +950,11 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 	subject.TreeDigest = digestBytes(treeRaw)
 	subject.ImplementationDigest = reviewImplementationDigest(subject)
 	subject.Attribution = reviewBundleAttribution(s.fsys(), s.Root, sets, allowedSpecs, subject.Entries)
-	subject.CheckoutHead = administrativeCheckoutHead(s.Root, subject.Head, scope, components)
+	var checkout *checkoutObservation
+	if v := s.reviewView; v != nil && v.checkout != nil && v.boundTo(s) {
+		checkout = v.checkout
+	}
+	subject.CheckoutHead = checkoutHeadInView(s.Root, subject.Head, scope, components, checkout)
 	return subject, sortedBundleInputs(excluded), blockers, nil
 }
 

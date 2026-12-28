@@ -102,7 +102,27 @@ type reviewBundleHeaderParse struct {
 	loss  *SourceLoss
 }
 
+// checkoutObservation belongs to a single Attention producer. Only a
+// successful resolution is shared. Each scope still checks its own changes.
+type checkoutObservation struct {
+	mu   sync.Mutex
+	head string
+}
+
+func (o *checkoutObservation) commit(root string) string {
+	if o == nil {
+		return readCheckoutCommit(root)
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.head == "" {
+		o.head = readCheckoutCommit(root)
+	}
+	return o.head
+}
+
 type reviewOperationView struct {
+	checkout         *checkoutObservation
 	treeOnce         sync.Once
 	tree             *workingTreeSnapshot
 	coordinator      *reviewOperationView
@@ -564,6 +584,9 @@ func (s Store) reviewTreeSnapshot() *workingTreeSnapshot {
 	return takeWorkingTreeSnapshotIn(v.files, v.root)
 }
 func (v *reviewOperationView) validate() error {
+	if o := v.checkout; o != nil && o.head != "" && o.head != readCheckoutCommit(v.root) {
+		return fmt.Errorf("pose: review inputs changed during operation: checkout HEAD: %w", ErrGovernanceReadViewChanged)
+	}
 	if v.tree != nil && v.tree.ok && !reflect.DeepEqual(v.tree, takeWorkingTreeSnapshotIn(v.files, v.root)) {
 		return fmt.Errorf("pose: review inputs changed during operation: working tree status: %w", ErrGovernanceReadViewChanged)
 	}

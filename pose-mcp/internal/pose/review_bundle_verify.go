@@ -1586,14 +1586,22 @@ func (b ReviewBundle) CheckoutCommit() string {
 // from head and every entry changed between them is a derived record, and ""
 // otherwise (spec pose-review-subject-includes-its-index R1, R3).
 func administrativeCheckoutHead(root, head string, scope ScopeRef, components []ReviewPlanComponent) string {
-	if head == "" || !hasGitMetadata(root) {
-		return ""
-	}
+	return checkoutHeadInView(root, head, scope, components, nil)
+}
+
+func readCheckoutCommit(root string) string {
 	out, err := gitCommand("-C", root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()
 	if err != nil {
 		return ""
 	}
-	current := strings.TrimSpace(string(out))
+	return strings.TrimSpace(string(out))
+}
+
+func checkoutHeadInView(root, head string, scope ScopeRef, components []ReviewPlanComponent, observed *checkoutObservation) string {
+	if head == "" || !hasGitMetadata(root) {
+		return ""
+	}
+	current := observed.commit(root)
 	if current == "" || current == head {
 		return ""
 	}
