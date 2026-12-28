@@ -42,6 +42,9 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/release_recovery.go
+- created: pose-mcp/internal/release/journal.go
+- created: pose-mcp/internal/release/journal_test.go
 - created: pose-mcp/internal/release/cut.go
 - created: pose-mcp/internal/release/cut_test.go
 - modified: pose-mcp/internal/pose/release_selection.go
@@ -75,6 +78,8 @@ O que não está nos requisitos abaixo.
 R1 cobre política de categorias, formatação, notas, versões, checksums e manifestos de pacote sem publicar releases. R2 compara leituras pela CLI e MCP e testa os adaptadores. R3 executa a guarda de imports.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. Record coordena deduplicação, projeção, revalidação e publicação do diário de eventos. TestRecordJournal cobre repetição, conflito e falha na publicação com dados sintéticos. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R1 e R2. SelectCut separa a fila mantendo a ordem e os
 fragmentos externos que entram no digest. O adaptador resolve e autoriza

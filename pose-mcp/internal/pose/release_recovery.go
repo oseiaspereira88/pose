@@ -1,8 +1,9 @@
 package pose
 
 import (
+	relcap "github.com/harne8/pose-mcp/internal/release"
+
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -421,48 +422,40 @@ func (s Store) RecordReleaseEvent(v, state, source string) OperationResult {
 		}
 		candidate := NewReleaseEvent(v, state, e, time.Now())
 		r.Data = releaseReceipt{ReleaseDigest([]string{v, state, candidate.EvidenceDigest}), v}
-		duplicate := false
-		for _, event := range events {
-			if event.State == state && event.EvidenceDigest == candidate.EvidenceDigest {
-				duplicate = true
+		duplicate, err := relcap.Record(old, events, candidate, func(event ReleaseEvent) bool {
+			return event.State == state && event.EvidenceDigest == candidate.EvidenceDigest
+		}, func(events []ReleaseEvent) []string {
+			projection := ProjectRelease(m, events)
+			if commit != "" {
+				projection = ProjectReleaseAtTag(g.Root, m, events, commit)
 			}
-		}
-		if !duplicate {
-			events = append(events, candidate)
-		}
-		projection := ProjectRelease(m, events)
-		if commit != "" {
-			projection = ProjectReleaseAtTag(g.Root, m, events, commit)
-		}
-		if len(projection.Gaps) > 0 {
-			return fmt.Errorf("illegal transition: %v", projection.Gaps)
-		}
+			return projection.Gaps
+		}, func() error {
+			latest, _, err := ResolveReleaseTag(g.Root, v)
+			if latest != commit || err != nil && !errors.Is(err, ErrReleaseTagMissing) {
+				return errors.New("tag changed")
+			}
+			current, err := g.releaseRead(full)
+			if err != nil || !bytes.Equal(current, raw) {
+				return errors.New("evidence changed")
+			}
+			now, err := LoadReleaseManifestIn(g.fsys(), g.Root, v)
+			if err != nil || ReleaseDigest(now) != ReleaseDigest(m) {
+				return errors.New("manifest changed")
+			}
+			return nil
+		}, func(data []byte) error {
+			r.Resumable = true
+			if err := g.releasePublish(r, "event", path, old, data); err != nil {
+				return err
+			}
+			r.Resumable = false
+			return nil
+		})
 		if duplicate {
 			r.Outcome = OutcomeAlreadySatisfied
-			return nil
 		}
-		line, err := json.Marshal(candidate)
-		if err != nil {
-			return err
-		}
-		latest, _, err := ResolveReleaseTag(g.Root, v)
-		if latest != commit || err != nil && !errors.Is(err, ErrReleaseTagMissing) {
-			return errors.New("tag changed")
-		}
-		current, err := g.releaseRead(full)
-		if err != nil || !bytes.Equal(current, raw) {
-			return errors.New("evidence changed")
-		}
-		now, err := LoadReleaseManifestIn(g.fsys(), g.Root, v)
-		if err != nil || ReleaseDigest(now) != ReleaseDigest(m) {
-			return errors.New("manifest changed")
-		}
-		r.Resumable = true
-		if err := g.releasePublish(r, "event", path, old, append(append(bytes.Clone(old), line...), '\n')); err != nil {
-			return err
-		}
-		r.Resumable = false
-		return nil
+		return err
 	})
 }
 

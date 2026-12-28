@@ -8,6 +8,8 @@ ParseChecksums, HomebrewFormula and WinGetManifests render package metadata.
 GetChangelog accepts a resolved directory, a frontmatter parser and a read-only
 interface for files and directory listings. It needs no project store.
 
+Record checks the projected journal even for a replay. A new event requires
+a fresh tag, evidence and manifest check before conditional publication.
 The rendering functions do no I/O and cannot publish a release. The caller supplies
 policy, contract declarations, checksums and verified source data. The CLI
 owns flag handling and writes generated files. The store checks repository
