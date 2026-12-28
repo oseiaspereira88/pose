@@ -1,6 +1,8 @@
 package pose
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"encoding/json"
@@ -84,7 +86,7 @@ func TestAdapterContainmentEnvironmentNamesCannotBypassReservedKeys(t *testing.T
 func TestAdapterContainmentConcurrentCapture(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	w := &reviewBoundedCapture{limit: 1024, cancel: cancel}
+	w := core.NewBoundedCapture(1024, cancel)
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
@@ -96,7 +98,7 @@ func TestAdapterContainmentConcurrentCapture(t *testing.T) {
 		}()
 	}
 	wg.Wait()
-	raw, overflow := w.result()
+	raw, overflow := w.Result()
 	if len(raw) != 1024 || !overflow || ctx.Err() != context.Canceled {
 		t.Fatal(len(raw), overflow, ctx.Err())
 	}

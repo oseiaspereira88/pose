@@ -3,6 +3,8 @@
 package pose
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"errors"
 	"fmt"
@@ -195,12 +197,12 @@ func reviewTerminationMembers(cmd *exec.Cmd) ([]int, error) {
 	defer cancel()
 	ps := engineEffects().NewProcessContext(ctx, "/bin/ps", "-A", "-o", "pid=", "-o", "pgid=", "-o", "stat=")
 	ps.Env = []string{"LC_ALL=C", "PATH=/usr/bin:/bin"}
-	out := &reviewBoundedCapture{limit: 4 << 20, cancel: cancel}
+	out := core.NewBoundedCapture(4<<20, cancel)
 	ps.Stdout = out
 	if err := engineEffects().Run(ps); err != nil {
 		return nil, fmt.Errorf("cannot list review group: %w", err)
 	}
-	raw, overflow := out.result()
+	raw, overflow := out.Result()
 	if overflow {
 		return nil, fmt.Errorf("review group inventory exceeds limit")
 	}

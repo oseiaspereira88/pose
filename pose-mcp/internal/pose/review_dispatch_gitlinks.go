@@ -1,6 +1,8 @@
 package pose
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -273,12 +275,12 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 	// Standard output is the data and standard error never mixes into it;
 	// each is bounded, and a failure is reported by category, not by Git's
 	// text (batch review round 6, gitlink-setup-capture).
-	output := &reviewBoundedCapture{limit: limit, cancel: s.cancel}
-	diagnostics := &reviewBoundedCapture{limit: 64 << 10, cancel: s.cancel}
+	output := core.NewBoundedCapture(limit, s.cancel)
+	diagnostics := core.NewBoundedCapture(64<<10, s.cancel)
 	cmd.Stdout, cmd.Stderr = output, diagnostics
 	runErr := cmd.Run()
-	data, overflow := output.result()
-	_, diagOverflow := diagnostics.result()
+	data, overflow := output.Result()
+	_, diagOverflow := diagnostics.Result()
 	overflow = overflow || diagOverflow
 	terminationErr := killProcessGroup(cmd)
 	s.captureOverflow = overflow

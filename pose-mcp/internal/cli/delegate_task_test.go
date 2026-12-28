@@ -377,3 +377,26 @@ func TestDelegateTaskRedactionHoldsOnEveryPath(t *testing.T) {
 		}
 	}
 }
+
+// Project records are an independent storage mode. A private-state read
+// failure must not hide a completed project task or its prompt.
+func TestDelegateTaskProjectRecordRoundTrip(t *testing.T) {
+	root, _, prompt := taskInstance(t)
+	code, out, errOut := runPoseSplit(t, root, "delegate", "task", prompt, "--agent", "worker", "--record", "--json")
+	var doc map[string]any
+	if code != 0 || json.Unmarshal([]byte(out), &doc) != nil || doc["status"] != "completed" {
+		t.Fatalf("record: %d %s %s", code, out, errOut)
+	}
+	store := posemodel.Store{Root: root}
+	runs, lost := store.ReadDelegationTaskRuns()
+	if len(runs) != 1 || runs[0].Status != "completed" || !runs[0].Recorded {
+		t.Fatalf("history: %d, losses %v", len(runs), lost)
+	}
+	got, err := store.ReadDelegationTaskPrompt(runs[0])
+	if err != nil || got != "hello task" {
+		t.Fatalf("prompt: %q, %v", got, err)
+	}
+	if !store.IsDelegationTaskRun(runs[0].RunID) {
+		t.Fatal("project task was not identified")
+	}
+}

@@ -340,3 +340,41 @@ func TestExitedOpaqueChildIsNotLive(t *testing.T) {
 		t.Fatal("exited child retained", err)
 	}
 }
+
+func TestCheckoutInventoryUsesOriginalDeadline(t *testing.T) {
+	t.Parallel()
+	for _, mode := range []string{"clear", "still opaque", "overdue", "marked"} {
+		start := time.Unix(42, 0)
+		now := start
+		calls := 0
+		_, _, err := verifyCheckoutWithin([]byte("entry"), nil, func(_ []byte, limit time.Time) ([]int, map[int]string, error) {
+			if limit != start.Add(reviewReapWait) {
+				t.Fatal("deadline changed")
+			}
+			calls++
+			if calls > 12 {
+				switch mode {
+				case "clear":
+					return nil, nil, nil
+				case "overdue":
+					now = limit
+					return nil, nil, nil
+				case "marked":
+					return []int{90}, nil, nil
+				}
+			}
+			return nil, map[int]string{80: "start"}, nil
+		}, func() time.Time { return now }, func(d time.Duration) {
+			if d <= 0 || d > 100*time.Millisecond {
+				t.Fatal(d)
+			}
+			now = now.Add(d)
+		})
+		if (err == nil) != (mode == "clear") || calls < 13 || now.After(start.Add(reviewReapWait)) {
+			t.Fatalf("%s: %v after %d scans", mode, err, calls)
+		}
+		if mode == "marked" && calls != 13 {
+			t.Fatal("retried a live match")
+		}
+	}
+}

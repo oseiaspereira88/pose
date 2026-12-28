@@ -202,6 +202,29 @@ a geração pelo diretório ausente de surface:harne8-abm-insights. A igualdade
 dos arquivos anteriores não comprova R3. A comparação em cópias de
 pose-dist d101850c1 é registrada à parte após a execução.
 
+### Segunda passagem pela 14.06
+
+TaskProcess recebe comandos já validados e os efeitos da plataforma.
+A execução verifica a terminação após a saída do líder. O histórico
+preserva perdas de leitura e a ordem por horário e identificador.
+A continuação só libera uma reserva sua quando não publicou registro.
+O modo --record passou três vezes com agente de fixture, leitura do
+registro e conferência do prompt. Core e delegation passaram duas vezes
+com -race. Cinco testes de estado privado foram recusados pela propriedade
+de /tmp. Dois testes MCP com execução destacada tiveram a partida recusada.
+A integração de execução pelo MCP e a supervisão permanecem abertas.
+
+Uma bateria sob carga teve 19 sucessos em 20 nos dois testes MCP de
+encerramento. Após separar os diagnósticos e usar o prazo original de
+cinco segundos como limite das tentativas, duas de 20 falharam na
+varredura do checkout. Havia mais de 800 zumbis no ambiente. Verificar
+primeiro o estado do processo evita abrir o ambiente de zumbis confirmados.
+Uma incerteza de estado não autoriza ignorar o processo. A última série
+passou 20 de 20, dez de TestToolsCall_ActionFulfil e dez de
+TestRunProvenanceMCPReadsCurrentMachineProof. Passaram também os testes
+Linux de recusa, prazo, contenção e inventário. Não há garantia de que
+a intermitência esteja eliminada.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

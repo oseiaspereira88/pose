@@ -29,11 +29,25 @@ func reapSealedCheckoutProcesses(worktree string, baseline map[int]string) ([]st
 // Recheck the entire inventory under the original deadline. Never accept a
 // partial scan or retry a positive match, even when its PID later disappears.
 func verifyCheckoutProcesses(entry []byte, baseline map[int]string, scan func([]byte, time.Time) ([]int, map[int]string, error)) ([]string, int, error) {
-	deadline := engineEffects().Now().Add(reviewReapWait)
+	return verifyCheckoutWithin(entry, baseline, scan, engineEffects().Now, time.Sleep)
+}
+
+// Delays are bounded, but the original deadline is the sole retry budget.
+// Always repeat a full scan. An unreadable PID can exit during a retry and
+// another process may have inherited the marker in the meantime.
+func verifyCheckoutWithin(entry []byte, baseline map[int]string, scan func([]byte, time.Time) ([]int, map[int]string, error), now func() time.Time, sleep func(time.Duration)) ([]string, int, error) {
+	deadline := now().Add(reviewReapWait)
+	var lastOpaque int
+	incomplete := func(cause error) error {
+		if lastOpaque == 0 {
+			return cause
+		}
+		return fmt.Errorf("process %d of this user started during the run and could not be inspected; termination unconfirmed: %w", lastOpaque, cause)
+	}
 	for attempt := 0; ; attempt++ {
 		alive, opaque, err := scan(entry, deadline)
 		if err != nil {
-			return nil, 0, err
+			return nil, 0, incomplete(err)
 		}
 		if len(alive) > 0 {
 			return nil, len(opaque), fmt.Errorf("cannot prove ownership of process %d matching the sealed checkout", alive[0])
@@ -45,14 +59,20 @@ func verifyCheckoutProcesses(entry []byte, baseline map[int]string, scan func([]
 				break
 			}
 		}
+		if unknown != 0 {
+			lastOpaque = unknown
+		}
+		if !now().Before(deadline) {
+			return nil, 0, incomplete(fmt.Errorf("the run's processes could not be scanned within the bound"))
+		}
 		if unknown == 0 {
 			return nil, len(opaque), nil
 		}
-		delay := time.Duration(attempt+1) * 10 * time.Millisecond
-		if attempt >= 10 || deadline.Sub(engineEffects().Now()) <= delay {
+		delay := time.Duration(min(attempt+1, 10)) * 10 * time.Millisecond
+		if deadline.Sub(now()) <= delay {
 			return nil, 0, fmt.Errorf("process %d of this user started during the run and cannot be inspected; it may be the run's and was not ended", unknown)
 		}
-		time.Sleep(delay)
+		sleep(delay)
 	}
 }
 
@@ -73,6 +93,12 @@ func reviewMarkedProcesses(entry []byte, deadline time.Time) ([]int, map[int]str
 		}
 		pid, err := strconv.Atoi(d.Name())
 		if err != nil || pid == self {
+			continue
+		}
+		// Already exited processes cannot retain work. Avoid opening their
+		// environments or re-reading ownership and start time on busy hosts
+		// with many unreaped children. An inconclusive stat still needs a scan.
+		if zombie, zerr := reviewProcessZombie(pid); reviewProcessGoneErr(zerr) || zerr == nil && zombie {
 			continue
 		}
 		marked, err := reviewProcessMarked(pid, entry)

@@ -11,6 +11,8 @@ package pose
 // time or budget, or failed is recorded as failed, never as a review.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -1314,10 +1316,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, err.Error())
 	}
 	setup := reviewSetupCommand(setupCtx, conversionCommand(setupCtx, "-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--no-checkout", "--detach", worktree, plan.SealedCommit))
-	setupOutput := &reviewBoundedCapture{limit: 64 << 10, cancel: stopSetup}
+	setupOutput := core.NewBoundedCapture(64<<10, stopSetup)
 	setup.Stdout, setup.Stderr = setupOutput, setupOutput
 	setupErr := setup.Run()
-	_, setupOverflow := setupOutput.result()
+	_, setupOverflow := setupOutput.Result()
 	terminationErr := killProcessGroup(setup)
 	if terminationErr != nil {
 		terminationFailed = true
@@ -1598,7 +1600,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		env = append(env, checkEnv...)
 	}
 	cmd.Env = env
-	combined := &reviewBoundedCapture{limit: safety.StreamBytes, cancel: cancel}
+	combined := core.NewBoundedCapture(safety.StreamBytes, cancel)
 	cmd.Stdout, cmd.Stderr = combined, combined
 	// pose delegate watch follows the normalized, redacted events as they come
 	// (spec pose-delegated-review-completion-signal R9); the file goes when
@@ -1712,6 +1714,9 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		_ = shimRead.Close()
 	}
 	terminationErr = termination.finish(cmd)
+	if terminationErr != nil && safety != nil {
+		safety.Limitations = append(safety.Limitations, "process group termination or runtime release could not be verified")
+	}
 	if note := termination.description(); safety != nil && note != "" {
 		safety.Limitations = append(safety.Limitations, note)
 	}
@@ -1725,11 +1730,17 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		reaped, opaque, reapErr = reapSealedCheckoutProcesses(worktree, opaqueBaseline)
 		if reapErr != nil {
 			terminationErr = errors.Join(terminationErr, reapErr)
+			if safety != nil {
+				safety.Limitations = append(safety.Limitations, "sealed checkout process inventory: "+reapErr.Error())
+			}
 		}
 	}
 	if useShim && cmd.ProcessState != nil {
 		if report, err := parseReviewShimReport(shimReport); err != nil {
 			terminationErr = errors.Join(terminationErr, err)
+			if safety != nil {
+				safety.Limitations = append(safety.Limitations, "the review run shim supplied no valid termination report")
+			}
 		} else {
 			for _, pid := range report.Ended {
 				reaped = append(reaped, pid+" (orphaned)")
@@ -1766,7 +1777,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if errors.Is(runErr, exec.ErrWaitDelay) && cmd.ProcessState != nil && cmd.ProcessState.Success() {
 		runErr = nil
 	}
-	transcript, overflow := combined.result()
+	transcript, overflow := combined.Result()
 	safety.CaptureComplete = !overflow
 	if cmd.ProcessState != nil {
 		run.ExitCode = cmd.ProcessState.ExitCode()
