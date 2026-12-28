@@ -437,68 +437,15 @@ func splitSpecFiles(fsys Files, dir string) []string {
 }
 
 func parseSplitSpec(fsys Files, dir, slug string, files []string, includeBody bool) (*Spec, error) {
-	body, status, err := splitSpecContent(fsys, files)
-	if err != nil {
-		return nil, err
-	}
-	sp := &Spec{
-		Slug:   slug,
-		Status: status,
-		Title:  strings.Clone(firstHeading(body)),
-		Path:   dir,
-	}
-	if includeBody {
-		sp.Body = body
-	}
-	return sp, nil
+	return specapi.ParseSplit(fsys, dir, slug, files, includeBody)
 }
 
 func readSplitSpecBody(fsys Files, files []string) (string, error) {
-	body, _, err := splitSpecContent(fsys, files)
-	return body, err
-}
-
-func splitSpecContent(fsys Files, files []string) (string, string, error) {
-	var status string
-	sections := make([]string, 0, len(files))
-	for _, path := range files {
-		raw, err := fsys.ReadFile(path)
-		if err != nil {
-			return "", "", fmt.Errorf("pose: reading split spec section: %w", err)
-		}
-		if strings.EqualFold(filepath.Base(path), "STATUS.md") {
-			status = splitStatusFromBytes(raw)
-		}
-		section := strings.TrimSpace(string(raw))
-		if section != "" {
-			sections = append(sections, section)
-		}
-	}
-	return strings.Join(sections, "\n\n"), status, nil
+	return specapi.ReadSplitBody(fsys, files)
 }
 
 func splitSpecStatus(fsys Files, files []string) string {
-	for _, path := range files {
-		if !strings.EqualFold(filepath.Base(path), "STATUS.md") {
-			continue
-		}
-		raw, err := fsys.ReadFile(path)
-		if err != nil {
-			return ""
-		}
-		return splitStatusFromBytes(raw)
-	}
-	return ""
-}
-
-func splitStatusFromBytes(raw []byte) string {
-	content := strings.ToLower(string(raw))
-	for _, status := range []string{"done", "in-progress", "draft", "blocked"} {
-		if strings.Contains(content, status) {
-			return status
-		}
-	}
-	return ""
+	return specapi.SplitStatus(fsys, files)
 }
 
 func parseSpecFile(files Files, path, slug string, includeBody bool) (*Spec, error) {
