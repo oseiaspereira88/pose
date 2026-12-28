@@ -422,7 +422,7 @@ func (s Store) deferredStartDependencies(waiting []WaitingRef) ([]string, bool) 
 	if len(waiting) == 0 {
 		return nil, false
 	}
-	settings, err := LoadProjectSettingsIn(s.fsys(), s.Root)
+	settings, err := SettingsReader(s).Load()
 	if err != nil {
 		return nil, false
 	}

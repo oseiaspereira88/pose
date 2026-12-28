@@ -22,7 +22,7 @@ func TestSettingsReadRefusesAFIFO(t *testing.T) {
 		t.Skip(err)
 	}
 	done := make(chan error, 1)
-	go func() { _, err := LoadProjectSettings(root); done <- err }()
+	go func() { _, err := SettingsReader(Store{Root: root}).Load(); done <- err }()
 	select {
 	case err := <-done:
 		if err == nil {

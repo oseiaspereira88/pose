@@ -129,7 +129,7 @@ func gitStderr(err error) error {
 
 // ContractSurfaceGlobs reads work.contract_surfaces.
 func (s Store) ContractSurfaceGlobs() ([]string, error) {
-	settings, err := LoadProjectSettings(s.Root)
+	settings, err := SettingsReader(Store{Root: s.Root}).Load()
 	if err != nil {
 		return nil, err
 	}

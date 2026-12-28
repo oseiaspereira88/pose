@@ -43,6 +43,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/check_parallel.go
+- modified: pose-mcp/internal/cli/review_groups.go
+- modified: pose-mcp/internal/pose/settings_fifo_unix_test.go
+- modified: pose-mcp/internal/pose/settings_null_round28_test.go
 - modified: pose-mcp/internal/cli/activity.go
 - modified: pose-mcp/internal/cli/activity_after_command_test.go
 - modified: pose-mcp/internal/cli/activity_flush_test.go
@@ -139,7 +143,7 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
@@ -149,6 +153,8 @@ O que não está nos requisitos abaixo.
 R1 restringe imports do pacote por teste. R2 compara settings e check com a CLI anterior na mesma árvore e exercita erros de validação em fixtures. R3 documenta operações e efeitos. R4 registra arquivos tocados e tempo observado.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12. Foram removidos os atalhos de leitura, escrita, limite de grupo e machine.jobs em pose. Reader.ReviewGroupLimit e Disk.Replace mantêm os diagnósticos e o caminho de publicação. TestSettingsAdapterSurface verifica a ausência das funções retiradas. A passagem incluiu 28 arquivos de módulo. Evidências em knowledge:pose-continuation-12.
 
 2026-12-28 · Continuidade 12, após knowledge:pose-continuation-11. R2 e R4. Migração de consumidores e remoção de aliases do registro, tipos e parsers em 71 arquivos Go e um README, em cerca de quatro minutos. A compilação de todos os pacotes e testes passou. A comparação com 6f39abff2 em seis fixtures produziu 48 pares iguais em stdout, stderr, código e estado do arquivo de settings. Os checks das fixtures incompletas recusaram ambas as versões. Verificações em knowledge:pose-continuation-12.
 
@@ -180,7 +186,7 @@ e inválida. Os checks das fixtures incompletas retornaram 1 nos dois binários.
 ### Requirement trace
 
 - R1 [satisfied] test:TestSettingsImportBoundary
-- R2 [deferred-integration: conferir remoção das últimas reexportações após migração dos consumidores] test:TestSettingsPublicationConflict test:TestSettingsDefaultRoundtrip test:TestSettingsDeferredReadBoundary test:TestCheckReportsSettingsAndTheDeferredBatch
+- R2 [satisfied] test:TestSettingsAdapterSurface test:TestSettingsPublicationConflict test:TestSettingsDefaultRoundtrip test:TestSettingsDeferredReadBoundary test:TestCheckReportsSettingsAndTheDeferredBatch
 - R3 [satisfied] code:pose-mcp/internal/settings/README.md
 - R4 [satisfied] code:pose-mcp/internal/settings/settings.go
 

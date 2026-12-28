@@ -298,7 +298,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("snapshot", 1, err.Error())
 	}
 	// Read the preference from the same pinned checkout as the gates.
-	settings, err := posemodel.LoadProjectSettings(gates)
+	settings, err := posemodel.SettingsReader(posemodel.Store{Root: gates}).Load()
 	if err != nil {
 		return fail("settings", 1, err.Error())
 	}

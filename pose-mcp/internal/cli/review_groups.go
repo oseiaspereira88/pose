@@ -79,7 +79,7 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	// A member cap that cannot be used is reported, never taken silently
 	// for the default (batch round 28, F3).
-	maxMembers, capErr := posemodel.ReviewBatchGroupMaxMembersChecked(root)
+	maxMembers, capErr := posemodel.SettingsReader(posemodel.Store{Root: root}).ReviewGroupLimit()
 	if capErr != nil {
 		problems = append(problems, fmt.Sprintf("the group member cap: %v; the default %d is used", capErr, posemodel.ReviewGroupMaxMembers))
 	}

@@ -79,7 +79,7 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteProjectSettings(other, settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivityActor: raw}}); err != nil {
+	if err := SettingsDisk(other).Replace(settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivityActor: raw}}); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := settingapi.ParseSettingValue(mustSetting(t, settingapi.SettingActivityActor), "pseudonym:a@b"); err == nil {

@@ -117,7 +117,7 @@ func checkWorkerChoice(files posemodel.Files, root string) (int, string) {
 		}
 	}
 	if root != "" {
-		if choice := posemodel.MachineJobsIn(files, root); choice.Mode == "fixed" {
+		if choice := posemodel.SettingsReader(posemodel.Store{Root: root, FS: files}).MachineJobs(); choice.Mode == "fixed" {
 			return choice.N, "setting machine.jobs"
 		}
 	}

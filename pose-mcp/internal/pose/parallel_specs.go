@@ -383,7 +383,7 @@ func MaxParallelSpecs(root string) int {
 // MaxParallelSpecsChoice resolves work.max_parallel_specs with where it came
 // from, and why a stored value was set aside (batch review F10).
 func MaxParallelSpecsChoice(root string) (n int, source, problem string) {
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		return 1, "default", "the settings file cannot be read: " + err.Error()
 	}
@@ -439,7 +439,7 @@ func sameStatuses(a, b map[string]string) bool {
 // groups is the number of groups the batch holds: the value groups resolves
 // to it (at least one).
 func ReviewBatchParallelGroups(root string, groups int) (n int, problem string) {
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		return 1, "the settings file cannot be read: " + err.Error()
 	}

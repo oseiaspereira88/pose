@@ -248,7 +248,7 @@ func activityValueKept(value string) bool {
 // activityActor names who acted, as activity.actor says (R5): the executing
 // agent, or else the Git user name, never an email; or a pseudonym.
 func activityActor(root string) string {
-	if settings, err := LoadProjectSettings(root); err == nil {
+	if settings, err := SettingsReader(Store{Root: root}).Load(); err == nil {
 		if value, err := settings.Resolve(cfg.SettingActivityActor); err == nil {
 			if id, ok := strings.CutPrefix(value.Value, cfg.ActivityActorPseudonym); ok {
 				return id

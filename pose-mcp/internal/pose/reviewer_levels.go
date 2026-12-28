@@ -260,7 +260,7 @@ func ReviewerRoutingLevels(start, floor string) []string {
 
 // ReviewerIndependenceDefault is the project's review.independence_default.
 func ReviewerIndependenceDefault(root string) (string, error) {
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		return "", err
 	}

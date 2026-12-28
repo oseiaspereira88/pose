@@ -15,6 +15,8 @@ reads and updates. DeferredGates calls its reader only in deferred mode.
 It sorts the supplied member slice in place by creation date and slug.
 Waiting is sorted by slug and the groups retain accumulation order.
 Reader.MachineJobs uses the same operation view as the settings check.
+Reader.ReviewGroupLimit returns the configured cap or the fallback with its diagnostic.
+Disk.Replace uses the guarded update path for a complete document.
 Disk.ReadRaw reads at most 1 MiB of settings through an instance directory
 or a bounded virtual view. A native snapshot captures the checked bytes.
 Disk.Update checks existing ancestors before taking the settings lock.
@@ -31,3 +33,4 @@ pose-flow-policy-settings and pose-capability-package-pilot-settings.
 Run `go test ./internal/settings` from the module root. Use
 TestSettingsDefaultRoundtrip to check every registered default and
 TestSettingsImportBoundary to diagnose a dependency on a transport.
+TestSettingsAdapterSurface guards against reintroducing wrapper functions.

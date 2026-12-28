@@ -53,14 +53,14 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 	t.Run("the replacement is valid", func(t *testing.T) {
 		root, pose := settingsRoot(t)
 		os.WriteFile(filepath.Join(pose, "policy", settingapi.SettingsPolicyFile), []byte(replacement), 0o644)
-		if _, err := LoadProjectSettingsIn(nil, root); err != nil {
+		if _, err := SettingsReader(Store{Root: root, FS: nil}).Load(); err != nil {
 			t.Fatalf("the replacement body does not load: %v", err)
 		}
 	})
 	t.Run("native settings", func(t *testing.T) {
 		root, pose := settingsRoot(t)
 		swapped := swapOnce(t, pose, "policy", "elsewhere")
-		if _, err := LoadProjectSettingsIn(nil, root); err == nil || !*swapped {
+		if _, err := SettingsReader(Store{Root: root, FS: nil}).Load(); err == nil || !*swapped {
 			t.Fatal("R4: settings were loaded from a directory swapped after its check")
 		}
 	})
@@ -69,7 +69,7 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 		base, view := Store{Root: root}.beginGovernanceReadView()
 		files := base.withGovernanceReadView(view, "io9-settings").fsys()
 		swapped := swapOnce(t, pose, "policy", "elsewhere")
-		if _, err := LoadProjectSettingsIn(files, root); err == nil || !*swapped {
+		if _, err := SettingsReader(Store{Root: root, FS: files}).Load(); err == nil || !*swapped {
 			t.Fatalf("R4: governed settings were loaded from a directory swapped after its check (swapped %v)", *swapped)
 		}
 	})

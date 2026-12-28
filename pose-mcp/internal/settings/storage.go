@@ -229,3 +229,8 @@ func ancestorsInsideProject(root, rel string) error {
 	}
 	return nil
 }
+
+// Replace serializes a complete document through the same guarded update.
+func (d Disk) Replace(doc ProjectSettings) error {
+	return d.Update(func(ProjectSettings) ProjectSettings { return doc })
+}

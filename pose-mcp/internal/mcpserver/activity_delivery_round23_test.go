@@ -35,7 +35,7 @@ func TestAToolCallDeliversTheActivityItRecorded(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := pose.WriteProjectSettings(root, settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
+	if err := pose.SettingsDisk(root).Replace(settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
 		t.Fatal(err)
 	}
 	pose.TakeActivityRecorded()

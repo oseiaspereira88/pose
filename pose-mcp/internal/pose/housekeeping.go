@@ -310,7 +310,7 @@ func takeRuntimeLock(dir string) (string, func()) {
 // the default with the reason it could not be read.
 func HousekeepingRetentionHours(root string) (int, error) {
 	const fallback = 72
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		return fallback, fmt.Errorf("the settings cannot be read: %w", err)
 	}
@@ -1285,7 +1285,7 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 // collects on its own, or proven, the default, with the reason the setting
 // could not be read.
 func HousekeepingAutoCleanupMode(root string) (string, error) {
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		return cfg.AutoCleanupProven, fmt.Errorf("the settings cannot be read: %w", err)
 	}

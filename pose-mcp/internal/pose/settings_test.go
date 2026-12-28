@@ -23,7 +23,7 @@ func writeSettingsFile(t *testing.T, root, body string) {
 }
 
 func TestSettingsDefaultWithoutAFile(t *testing.T) {
-	settings, err := LoadProjectSettings(t.TempDir())
+	settings, err := SettingsReader(Store{Root: t.TempDir()}).Load()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestSettingValuesAreValidatedByKind(t *testing.T) {
 func TestStoredSettingsReportProblemsInsteadOfDefaults(t *testing.T) {
 	root := t.TempDir()
 	writeSettingsFile(t, root, `{"schema_version":1,"values":{"gates.mode":"fast","gates.batch_ceiling":0,"later.key":true}}`)
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestStoredSettingsReportProblemsInsteadOfDefaults(t *testing.T) {
 	}
 	for _, body := range []string{`{`, `{"schema_version":2}`, `{"schema_version":1,"extra":1}`} {
 		writeSettingsFile(t, root, body)
-		if _, err := LoadProjectSettings(root); err == nil {
+		if _, err := SettingsReader(Store{Root: root}).Load(); err == nil {
 			t.Fatalf("%s loaded", body)
 		}
 	}
@@ -83,12 +83,12 @@ func TestStoredSettingsReportProblemsInsteadOfDefaults(t *testing.T) {
 
 func TestSettingsRoundTripAndUnset(t *testing.T) {
 	root := t.TempDir()
-	settings, _ := LoadProjectSettings(root)
+	settings, _ := SettingsReader(Store{Root: root}).Load()
 	settings = settings.WithValue(cfg.SettingGatesMode, json.RawMessage(`"deferred"`))
-	if err := WriteProjectSettings(root, settings); err != nil {
+	if err := SettingsDisk(root).Replace(settings); err != nil {
 		t.Fatal(err)
 	}
-	read, err := LoadProjectSettings(root)
+	read, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestDeferredGatesCountsInProgressSpecs(t *testing.T) {
 		}
 	}
 	store := Store{Root: root}
-	settings, _ := LoadProjectSettings(root)
+	settings, _ := SettingsReader(Store{Root: root}).Load()
 	full, err := SettingsReader(store).DeferredGates(settings)
 	if err != nil || full.Mode != cfg.GateModeFull || len(full.Waiting) != 0 || full.Due {
 		t.Fatalf("full %+v %v", full, err)
@@ -133,8 +133,8 @@ func TestDeferredGatesCountsInProgressSpecs(t *testing.T) {
 
 func TestMachineJobsAcceptsAWordOrANumber(t *testing.T) {
 	root := t.TempDir()
-	if mode, n := MachineJobs(root); mode != cfg.MachineJobsAuto || n != 0 {
-		t.Fatalf("default %s %d", mode, n)
+	if choice := SettingsReader(Store{Root: root}).MachineJobs(); choice.Mode != cfg.MachineJobsAuto || choice.N != 0 {
+		t.Fatalf("default %s %d", choice.Mode, choice.N)
 	}
 	def, _ := cfg.LookupSetting(cfg.SettingMachineJobs)
 	for _, bad := range []string{"0", "max", "-2"} {
@@ -149,21 +149,21 @@ func TestMachineJobsAcceptsAWordOrANumber(t *testing.T) {
 		if err != nil || string(raw) != want {
 			t.Fatalf("%s: %s %v", text, raw, err)
 		}
-		settings, _ := LoadProjectSettings(root)
-		if err := WriteProjectSettings(root, settings.WithValue(cfg.SettingMachineJobs, raw)); err != nil {
+		settings, _ := SettingsReader(Store{Root: root}).Load()
+		if err := SettingsDisk(root).Replace(settings.WithValue(cfg.SettingMachineJobs, raw)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if mode, n := MachineJobs(root); mode != "fixed" || n != 12 {
-		t.Fatalf("fixed %s %d", mode, n)
+	if choice := SettingsReader(Store{Root: root}).MachineJobs(); choice.Mode != "fixed" || choice.N != 12 {
+		t.Fatalf("fixed %s %d", choice.Mode, choice.N)
 	}
 	writeSettingsFile(t, root, `{"schema_version":1,"values":{"machine.jobs":"all"}}`)
-	if mode, _ := MachineJobs(root); mode != cfg.MachineJobsAll {
-		t.Fatalf("all %s", mode)
+	if choice := SettingsReader(Store{Root: root}).MachineJobs(); choice.Mode != cfg.MachineJobsAll {
+		t.Fatalf("all %s", choice.Mode)
 	}
 	writeSettingsFile(t, root, `{"schema_version":1,"values":{"machine.jobs":0}}`)
-	if mode, _ := MachineJobs(root); mode != cfg.MachineJobsAuto {
-		t.Fatalf("an invalid value is not auto for a parallel command: %s", mode)
+	if choice := SettingsReader(Store{Root: root}).MachineJobs(); choice.Mode != cfg.MachineJobsAuto {
+		t.Fatalf("an invalid value is not auto for a parallel command: %s", choice.Mode)
 	}
 }
 
@@ -209,17 +209,17 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 		}
 	}
 	write(`{"schema_version":1,"values":{"gates.batch_ceiling":"5"}}`)
-	if settings, err := LoadProjectSettings(root); err == nil {
+	if settings, err := SettingsReader(Store{Root: root}).Load(); err == nil {
 		if _, err := settings.Resolve(cfg.SettingGatesBatchCeiling); err == nil {
 			t.Fatal("a quoted integer was accepted")
 		}
 	}
 	write(`{"schema_version":1,"values":{"gates.mode":"bogus","gates.mode":"full"}}`)
-	if _, err := LoadProjectSettings(root); err == nil {
+	if _, err := SettingsReader(Store{Root: root}).Load(); err == nil {
 		t.Fatal("a duplicate key was accepted")
 	}
 	write(strings.Repeat(" ", cfg.MaxBytes+1))
-	if _, err := LoadProjectSettings(root); err == nil {
+	if _, err := SettingsReader(Store{Root: root}).Load(); err == nil {
 		t.Fatal("an oversized settings file was read")
 	}
 	os.Remove(path)
@@ -230,7 +230,7 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 	if err := os.Symlink(outsideRoot, filepath.Join(linked, ".pose", "policy")); err != nil {
 		t.Fatal(err)
 	}
-	if err := UpdateProjectSettings(linked, func(s cfg.ProjectSettings) cfg.ProjectSettings {
+	if err := SettingsDisk(linked).Update(func(s cfg.ProjectSettings) cfg.ProjectSettings {
 		return s.WithValue(cfg.SettingGatesMode, json.RawMessage(`"deferred"`))
 	}); err == nil {
 		t.Fatal("settings were written through a link out of the project")
@@ -247,13 +247,13 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 		wg.Add(1)
 		go func(key string, value json.RawMessage) {
 			defer wg.Done()
-			if err := UpdateProjectSettings(root, func(s cfg.ProjectSettings) cfg.ProjectSettings { return s.WithValue(key, value) }); err != nil {
+			if err := SettingsDisk(root).Update(func(s cfg.ProjectSettings) cfg.ProjectSettings { return s.WithValue(key, value) }); err != nil {
 				t.Error(err)
 			}
 		}(change.key, change.value)
 	}
 	wg.Wait()
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil || settings.Values[cfg.SettingGatesMode] == nil || settings.Values[cfg.SettingGatesBatchCeiling] == nil {
 		t.Fatalf("a concurrent change was lost: %+v %v", settings.Values, err)
 	}
@@ -267,18 +267,18 @@ func TestSettingsRefuseCaseAliasesAndUnreadableResults(t *testing.T) {
 	path := SettingsPath(root)
 	os.MkdirAll(filepath.Dir(path), 0o755)
 	os.WriteFile(path, []byte(`{"schema_version":1,"values":{"gates.mode":"full"},"Values":{"gates.mode":"bogus"}}`), 0o644)
-	if _, err := LoadProjectSettings(root); err == nil {
+	if _, err := SettingsReader(Store{Root: root}).Load(); err == nil {
 		t.Fatal("a case alias of a field was accepted")
 	}
 	os.Remove(path)
 	huge := json.RawMessage(`"` + strings.Repeat("x", cfg.MaxBytes) + `"`)
-	if err := UpdateProjectSettings(root, func(s cfg.ProjectSettings) cfg.ProjectSettings { return s.WithValue(cfg.SettingGatesMode, huge) }); err == nil {
+	if err := SettingsDisk(root).Update(func(s cfg.ProjectSettings) cfg.ProjectSettings { return s.WithValue(cfg.SettingGatesMode, huge) }); err == nil {
 		t.Fatal("an update past the read limit was published")
 	}
 	linked := t.TempDir()
 	outside := t.TempDir()
 	os.Symlink(outside, filepath.Join(linked, ".pose"))
-	if err := UpdateProjectSettings(linked, func(s cfg.ProjectSettings) cfg.ProjectSettings {
+	if err := SettingsDisk(linked).Update(func(s cfg.ProjectSettings) cfg.ProjectSettings {
 		return s.WithValue(cfg.SettingGatesMode, json.RawMessage(`"deferred"`))
 	}); err == nil {
 		t.Fatal("settings were written through a linked instance directory")
@@ -303,17 +303,17 @@ func TestSettingsRejectedValueIsBounded(t *testing.T) {
 // so a registered key beside an unregistered capitalization is two keys, the
 // second unknown (N2).
 func TestSettingsDuplicateScanFoldsOnlyDocumentFields(t *testing.T) {
-	if key := duplicateJSONKey([]byte(`{"values":{},"VALUES":{}}`)); key == "" {
+	if key, _ := cfg.FindDuplicateJSONKey([]byte(`{"values":{},"VALUES":{}}`)); key == "" {
 		t.Fatal("two spellings of the values field were accepted")
 	}
 	// The long s folds with s under Unicode simple folding.
-	if key := duplicateJSONKey([]byte("{\"values\":{},\"value\u017f\":{}}")); key == "" {
+	if key, _ := cfg.FindDuplicateJSONKey([]byte("{\"values\":{},\"value\u017f\":{}}")); key == "" {
 		t.Fatal("a Unicode-folded spelling of the values field was accepted")
 	}
-	if key := duplicateJSONKey([]byte(`{"values":{"gates.mode":"full","Gates.Mode":"full"}}`)); key != "" {
+	if key, _ := cfg.FindDuplicateJSONKey([]byte(`{"values":{"gates.mode":"full","Gates.Mode":"full"}}`)); key != "" {
 		t.Fatalf("keys inside values were folded: %q", key)
 	}
-	if key := duplicateJSONKey([]byte(`{"values":{"gates.mode":"full","gates.mode":"deferred"}}`)); key == "" {
+	if key, _ := cfg.FindDuplicateJSONKey([]byte(`{"values":{"gates.mode":"full","gates.mode":"deferred"}}`)); key == "" {
 		t.Fatal("an exact repeat inside values was accepted")
 	}
 }
@@ -325,7 +325,7 @@ func TestASettingNamesItsFileInTheProjectsLayout(t *testing.T) {
 	os.MkdirAll(filepath.Join(root, ".pose", "governance", "policy"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"layout_version":2}`), 0o644)
 	os.WriteFile(filepath.Join(root, ".pose", "governance", "policy", cfg.SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"work.max_parallel_specs":3}}`), 0o644)
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -344,7 +344,7 @@ func TestASettingsUpdateKeepsTheFileMode(t *testing.T) {
 	if err := os.WriteFile(SettingsPath(root), []byte(`{"schema_version":1,"values":{"gates.mode":"full"}}`+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := UpdateProjectSettings(root, func(s cfg.ProjectSettings) cfg.ProjectSettings {
+	if err := SettingsDisk(root).Update(func(s cfg.ProjectSettings) cfg.ProjectSettings {
 		return s.WithValue(cfg.SettingMachineJobs, json.RawMessage(`2`))
 	}); err != nil {
 		t.Fatal(err)

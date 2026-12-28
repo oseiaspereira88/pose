@@ -282,6 +282,18 @@ primeiras quatro isoladas deram 7,947 e 7,088 s na base e 2,817 e 2,728 s
 na candidata. A medição não cobre a suíte inteira de CLI.
 Duas rodadas com -race, ordem aleatória e quatro vagas passaram em 40,243 s no total.
 
+### Segunda passagem pela 14.01
+
+Os consumidores usam Reader e Disk diretamente. pose/settings.go ficou
+com a montagem dos adaptadores, resolução do caminho e leitura confinada.
+TestSettingsAdapterSurface verifica funções que não devem voltar. Os quatro
+requisitos têm rastreabilidade satisfeita. A passagem tocou 28 arquivos
+de módulo. Passaram 49 testes em settings, pose e CLI, o teste MCP de
+entrega de atividade e core e settings com -race. Em seis estados do arquivo
+e oito comandos por estado os dois binários coincidiram em stdout, stderr,
+código, bytes e permissões. A fixture mínima recusa check --strict nas duas
+versões. A revisão e o fechamento continuam pendentes.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

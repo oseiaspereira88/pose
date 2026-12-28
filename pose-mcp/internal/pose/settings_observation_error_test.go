@@ -37,7 +37,7 @@ func TestASettingsObservationErrorIsNotAbsence(t *testing.T) {
 		t.Fatal(err)
 	}
 	files := failingCapture{Files: NativeFiles(), settings: SettingsPath(root)}
-	_, err := LoadProjectSettingsIn(files, root)
+	_, err := SettingsReader(Store{Root: root, FS: files}).Load()
 	if err == nil || !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), settingapi.SettingsPolicyFile) {
 		t.Fatalf("Round7-settings-error: a failed observation read as absence: %v", err)
 	}

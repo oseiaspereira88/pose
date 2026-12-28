@@ -118,7 +118,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 	if err != nil {
 		return result, err
 	}
-	settings, err := LoadProjectSettingsIn(s.fsys(), s.Root)
+	settings, err := SettingsReader(s).Load()
 	if err != nil {
 		return result, err
 	}
@@ -247,7 +247,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			if err != nil {
 				return result, err
 			}
-			proposals, invalid := ProposeReviewGroupsOf(groupMaxMembers(settings), candidates, claims, "review-"+time.Now().UTC().Format("20060102"), project)
+			proposals, invalid := ProposeReviewGroupsOf(settingapi.GroupMaxMembers(settings, ReviewGroupMaxMembers), candidates, claims, "review-"+time.Now().UTC().Format("20060102"), project)
 			if len(invalid) > 0 {
 				return result, fmt.Errorf("invalid group inputs")
 			}

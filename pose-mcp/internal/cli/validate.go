@@ -748,7 +748,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	if jobs == 0 {
 		// machine.jobs, then the engine's default (spec
 		// pose-machine-use-settings R2).
-		choice := posemodel.MachineJobsIn(store.FS, store.Root)
+		choice := posemodel.SettingsReader(store).MachineJobs()
 		// The machine is sampled only for a choice that uses it (batch
 		// review round 8, N7).
 		var resources valcap.Resources

@@ -46,7 +46,7 @@ const (
 
 // ActivitySinks resolves the project's declared sinks.
 func ActivitySinks(root string) ([]cfg.ActivitySink, error) {
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		return nil, err
 	}

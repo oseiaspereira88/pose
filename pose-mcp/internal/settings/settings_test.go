@@ -1,6 +1,7 @@
 package settings
 
 import (
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"path/filepath"
@@ -67,5 +68,35 @@ func TestSettingsDeferredReadBoundary(t *testing.T) {
 	got, err := DeferredGates(cfg, 6, read)
 	if err != nil || calls != 1 || !got.Due || strings.Join(got.Waiting, ",") != "a,b,z" || got.Review == nil || len(got.Review.Groups) != 1 || strings.Join(got.Review.Groups[0], ",") != "b,z" {
 		t.Fatal(got, err, calls)
+	}
+}
+
+// The pose adapter binds layout, snapshots and publication. Operations on
+// the resulting Reader or Disk belong here, even for test fixtures.
+func TestSettingsAdapterSurface(t *testing.T) {
+	t.Parallel()
+	files, err := filepath.Glob("../pose/*.go")
+	if err != nil || len(files) == 0 {
+		t.Fatal(files, err)
+	}
+	set := token.NewFileSet()
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(set, file, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, decl := range f.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Recv != nil {
+				continue
+			}
+			switch fn.Name.Name {
+			case "LoadProjectSettings", "LoadProjectSettingsIn", "UpdateProjectSettings", "WriteProjectSettings", "ReviewBatchGroupMaxMembers", "ReviewBatchGroupMaxMembersChecked", "MachineJobs", "MachineJobsIn":
+				t.Errorf("%s reintroduces settings wrapper %s", file, fn.Name)
+			}
+		}
 	}
 }

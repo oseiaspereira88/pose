@@ -37,7 +37,7 @@ func TestTheCommandBoundaryDeliversAndKeepsTheResult(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := posemodel.WriteProjectSettings(root, settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
+	if err := posemodel.SettingsDisk(root).Replace(settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
 		t.Fatal(err)
 	}
 	t.Chdir(root)

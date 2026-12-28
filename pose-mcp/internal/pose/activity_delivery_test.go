@@ -77,7 +77,7 @@ func declareSinks(t *testing.T, root string, sinks string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteProjectSettings(root, settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
+	if err := SettingsDisk(root).Replace(settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
 		t.Fatal(err)
 	}
 }
