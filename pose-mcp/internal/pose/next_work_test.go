@@ -1,9 +1,11 @@
 package pose
 
 import (
+	"encoding/json"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 func TestNextWorkExclusive(t *testing.T) {
@@ -85,5 +87,81 @@ func TestNextWorkSections(t *testing.T) {
 	log, report := nextWorkSections("## 6. Validation\n### Execution log\n- Test passed\n## 7. Final Report\n### Delivered scope\nImplemented.\n")
 	if !log || !report {
 		t.Fatal(log, report)
+	}
+}
+
+func TestNextWorkReservationLifetime(t *testing.T) {
+	s, _ := startFixture(t, true, strings.Replace(startSpecBody, "status: draft", "status: draft\npriority: 1", 1))
+	draft, err := s.NextWork("implementation")
+	if err != nil {
+		t.Fatal(err)
+	}
+	winner, err := ClaimNextWork(s, draft, "first")
+	if err != nil || !winner.Claimed || winner.ExpiresAt == "" {
+		t.Fatal(winner, err)
+	}
+	if got, err := s.NextWork("implementation"); err != nil || got.Scope != "spec:dep" {
+		t.Fatal(got, err)
+	}
+	expiry, err := time.Parse(time.RFC3339Nano, winner.ExpiresAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ledger, _, err := readWorkLedger(s.Root, expiry)
+	if err != nil || len(ledger.Members) != 0 {
+		t.Fatal(ledger, err)
+	}
+	_, cache, err := OpenInstanceCache(s.Root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cache.Close()
+	ledger.Members["work"] = workReservation{"first", "implementation", time.Now().Add(-time.Hour)}
+	raw, _ := json.Marshal(ledger)
+	if err := PublishIn(cache, nextReservations, raw, 0600); err != nil {
+		t.Fatal(err)
+	}
+	resumed, err := s.NextWork("implementation")
+	if err != nil || resumed.Action != "implement" {
+		t.Fatal(resumed, err)
+	}
+	if _, err = ClaimNextWork(s, resumed, "second"); err != nil {
+		t.Fatal(err)
+	}
+	if err := PublishIn(cache, nextReservations, []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = s.NextWork("implementation"); err == nil {
+		t.Fatal("accepted malformed ledger")
+	}
+}
+func TestNextWorkReviewReservation(t *testing.T) {
+	body := strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1) + "\n## 4. Tasks\n- [x] done\n"
+	s, _ := startFixture(t, true, body)
+	item, err := s.NextWork("review")
+	if err != nil || item.Action != "review" {
+		t.Fatal(item, err)
+	}
+	if _, err = ClaimNextWork(s, item, "first"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = ClaimNextWork(s, item, "second"); err == nil {
+		t.Fatal("duplicate")
+	}
+	if got, err := s.NextWork("review"); err != nil || got.Action != "none" {
+		t.Fatal(got, err)
+	}
+}
+
+func TestNextWorkUnmarkedReservation(t *testing.T) {
+	body := strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1) + "\n## 4. Tasks\n- [x] done\n"
+	s, _ := startFixture(t, true, body)
+	a := DelegatedReviewAttempt{SchemaVersion: 1, BundleID: "rvb-0123456789abcdef", Scope: "spec:work", Ordinal: 1, ReservedAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	a.AttemptID = attemptIdentity(a)
+	if err := s.publishDelegatedReviewAttempt(a); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := s.NextWork("review"); err != nil || got.Action != "none" {
+		t.Fatal(got, err)
 	}
 }

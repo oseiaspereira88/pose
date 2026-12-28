@@ -145,6 +145,9 @@
     "pose_next": {
       "risk": "read"
     },
+    "pose_next_claim": {
+      "risk": "governance-write"
+    },
     "pose_obligations": {
       "risk": "read"
     },
@@ -760,6 +763,36 @@
         "type": "object"
       },
       "name": "pose_action_requests"
+    },
+    {
+      "description": "Preview a local queue reservation. With apply, reserve the selected work for ten minutes and start a selected draft. Never dispatches a reviewer.",
+      "inputSchema": {
+        "properties": {
+          "agent": {
+            "type": "string"
+          },
+          "apply": {
+            "type": "boolean"
+          },
+          "project_id": {
+            "description": "Optional project to scope the .pose root (multi-project); omit for the default root",
+            "type": "string"
+          },
+          "queue": {
+            "enum": [
+              "implementation",
+              "review"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "queue",
+          "agent"
+        ],
+        "type": "object"
+      },
+      "name": "pose_next_claim"
     },
     {
       "description": "Read local implementation and review queues or a scoped next action without claiming work.",

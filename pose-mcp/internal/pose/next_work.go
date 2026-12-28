@@ -1,7 +1,12 @@
 package pose
 
 import (
+	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -12,16 +17,17 @@ import (
 )
 
 type NextWork struct {
-	Schema   int                 `json:"schema_version"`
-	Queue    string              `json:"queue"`
-	Scope    string              `json:"scope,omitempty"`
-	Action   string              `json:"action"`
-	Command  string              `json:"command,omitempty"`
-	Group    []string            `json:"group,omitempty"`
-	Claimed  bool                `json:"claimed"`
-	Agent    string              `json:"agent,omitempty"`
-	Limits   []string            `json:"limitations,omitempty"`
-	Blocking map[string][]string `json:"blocking,omitempty"`
+	Schema    int                 `json:"schema_version"`
+	Queue     string              `json:"queue"`
+	Scope     string              `json:"scope,omitempty"`
+	Action    string              `json:"action"`
+	Command   string              `json:"command,omitempty"`
+	Group     []string            `json:"group,omitempty"`
+	ExpiresAt string              `json:"expires_at,omitempty"`
+	Claimed   bool                `json:"claimed"`
+	Agent     string              `json:"agent,omitempty"`
+	Limits    []string            `json:"limitations,omitempty"`
+	Blocking  map[string][]string `json:"blocking,omitempty"`
 }
 
 func (s Store) NextWork(query string) (NextWork, error) {
@@ -107,6 +113,10 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		}
 		return result, nil
 	}
+	ledger, _, err := readWorkLedger(s.Root, time.Now().UTC())
+	if err != nil {
+		return result, err
+	}
 	settings, err := LoadProjectSettingsIn(s.fsys(), s.Root)
 	if err != nil {
 		return result, err
@@ -145,6 +155,9 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			if sp.Status == "in-progress" && phaseTasksDone(full[sp.Slug].Body) {
 				continue
 			}
+			if _, reserved := ledger.Members[sp.Slug]; reserved {
+				continue
+			}
 			lock, err := s.StartLockState(sp.Slug)
 			if err != nil {
 				return result, err
@@ -152,11 +165,11 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			if lock != nil {
 				continue
 			}
-			_, exists, err := s.GetStartRecord(sp.Slug)
+			record, exists, err := s.GetStartRecord(sp.Slug)
 			if err != nil {
 				return result, err
 			}
-			if exists {
+			if exists && (record.Phase != "started" || sp.Status != "in-progress") {
 				continue
 			}
 			ready, err := s.SpecReadiness(sp.Slug)
@@ -195,8 +208,14 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		return result, fmt.Errorf("incomplete delegation coverage")
 	}
 	busy := map[string]bool{}
+	for slug := range ledger.Members {
+		busy["spec:"+slug] = true
+	}
 	for _, marker := range active {
 		busy[marker.Scope] = true
+	}
+	if err := busyReviewReservations(s, busy); err != nil {
+		return result, err
 	}
 	var candidates []Spec
 	for _, sp := range specs {
@@ -238,7 +257,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		for _, group := range groups {
 			ok := len(group) > 0
 			for _, slug := range group {
-				if busy["spec:"+slug] || !phaseTasksDone(full[slug].Body) {
+				if full[slug].Status != "in-progress" || busy["spec:"+slug] || !phaseTasksDone(full[slug].Body) {
 					ok = false
 				}
 			}
@@ -257,10 +276,128 @@ func (s Store) NextWork(query string) (NextWork, error) {
 	return result, nil
 }
 
+// Queue reservations coordinate callers of next in one checkout. They never
+// authorize dispatch, release a ledger attempt or stand in for a start lock.
+const nextReservations = "next-work-v1.json"
+const nextReservationLimit = 1 << 20
+
+type workReservation struct {
+	Agent string    `json:"agent"`
+	Queue string    `json:"queue"`
+	Since time.Time `json:"since"`
+}
+type workLedger struct {
+	Schema  int                        `json:"schema_version"`
+	Members map[string]workReservation `json:"members"`
+}
+
+func readWorkLedger(root string, now time.Time) (workLedger, PublishExpectation, error) {
+	l := workLedger{1, map[string]workReservation{}}
+	absent := ExpectBytes(nil, false)
+	cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
+	if errors.Is(err, os.ErrNotExist) {
+		return l, absent, nil
+	}
+	if err != nil {
+		return l, absent, err
+	}
+	defer cache.Close()
+	data, _, ok, err := ReadRegularIn(cache, nextReservations, nextReservationLimit)
+	if err != nil || !ok {
+		return l, absent, err
+	}
+	l = workLedger{}
+	invalid := errors.New("invalid work reservation ledger")
+	if rejectDuplicateJSONKeys(data, false, true) != nil || strictJSONBytes(data, &l) != nil || l.Schema != 1 || l.Members == nil {
+		return l, absent, invalid
+	}
+	for slug, r := range l.Members {
+		if ValidateSlug(slug) != nil || ValidateSlug(r.Agent) != nil || !activityValueKept(r.Agent) || (r.Queue != "implementation" && r.Queue != "review") || r.Since.IsZero() || r.Since.After(now) {
+			return l, absent, invalid
+		}
+		if !now.Before(r.Since.Add(reviewOrphanReservationAge)) {
+			delete(l.Members, slug)
+		}
+	}
+	return l, ExpectBytes(data, true), nil
+}
+
+// ClaimNextWork repeats discovery inside the governance lease. One atomic
+// publication covers all members, so overlapping groups cannot both win.
+func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
+	if (item.Queue != "implementation" && item.Queue != "review") || ValidateSlug(agent) != nil || !activityValueKept(agent) {
+		return NextWork{}, fmt.Errorf("claim requires a queue and an agent id")
+	}
+	var result NextWork
+	err := s.withGovernanceWriteGuard("next.claim", func(g Store) error {
+		ledger, expect, err := readWorkLedger(g.Root, time.Now().UTC())
+		if err != nil {
+			return err
+		}
+		current, err := g.NextWork(item.Queue)
+		if err != nil {
+			return err
+		}
+		if current.Action == "none" || current.Action != item.Action || current.Scope != item.Scope || !slices.Equal(current.Group, item.Group) {
+			return fmt.Errorf("selection changed or unavailable")
+		}
+		members := current.Group
+		if current.Scope != "" {
+			members = []string{strings.TrimPrefix(current.Scope, "spec:")}
+		}
+		if len(members) == 0 {
+			return fmt.Errorf("empty work selection")
+		}
+		now := time.Now().UTC()
+		for _, slug := range members {
+			if _, busy := ledger.Members[slug]; busy || ValidateSlug(slug) != nil {
+				return fmt.Errorf("unavailable work selection")
+			}
+			ledger.Members[slug] = workReservation{agent, item.Queue, now}
+		}
+		data, err := json.Marshal(ledger)
+		if err != nil || len(data) > nextReservationLimit {
+			return fmt.Errorf("work reservation limit exceeded")
+		}
+		_, cache, err := OpenInstanceCache(g.Root)
+		if err != nil {
+			return err
+		}
+		defer cache.Close()
+		if err = PublishInExpecting(cache, nextReservations, data, 0600, expect); err != nil {
+			return err
+		}
+		if current.Action == "start" {
+			// A failed start can have persisted its baseline. Leave the
+			// bounded reservation in place for recovery, never replay it.
+			current, err = startSelectedDraft(g, current, agent)
+			if err != nil {
+				return err
+			}
+		}
+		current.Agent = agent
+		current.Claimed = true
+		current.ExpiresAt = now.Add(reviewOrphanReservationAge).Format(time.RFC3339Nano)
+		current.Limits = slices.DeleteFunc(current.Limits, func(v string) bool { return v == "ownership-unrecorded" })
+		result = current
+		return nil
+	})
+	if err != nil {
+		return NextWork{}, err
+	}
+	return result, nil
+}
+
 // ClaimNextDraft is separate from discovery. A normal start can replay a
 // completed plan. A queue claim must instead lose under the same lock.
 func (s Store) ClaimNextDraft(item NextWork, agent string) (NextWork, error) {
-	if item.Queue != "implementation" || item.Action != "start" || ValidateSlug(agent) != nil || !activityValueKept(agent) {
+	if item.Queue != "implementation" || item.Action != "start" {
+		return NextWork{}, fmt.Errorf("draft required")
+	}
+	return ClaimNextWork(s, item, agent)
+}
+func startSelectedDraft(s Store, item NextWork, agent string) (NextWork, error) {
+	if item.Queue != "implementation" || item.Action != "start" {
 		return NextWork{}, fmt.Errorf("claim requires a draft and an agent id")
 	}
 	ref, err := ParseScopeRef(item.Scope)
@@ -325,4 +462,40 @@ func nextReviewRemediation(e ReviewEvaluation) bool {
 		}
 	}
 	return false
+}
+
+// A reservation can precede its marker. Until a verified receipt exists
+// even an old reservation needs explicit reconciliation by its producer.
+func busyReviewReservations(s Store, busy map[string]bool) error {
+	dirs, err := ledgerEntriesIn(s.fsys(), s.Root, reviewAttemptDir)
+	if err != nil {
+		return err
+	}
+	budget := s.reviewReadBudget(nil)
+	for _, d := range dirs {
+		if !d.IsDir() || len(d.Name()) != 24 || !isLowerHex(d.Name()) {
+			return fmt.Errorf("invalid review attempt directory")
+		}
+		file := filepath.Join(InstancePath(s.Root, reviewAttemptDir), d.Name(), "000001.json")
+		var first DelegatedReviewAttempt
+		if err := readLedgerJSONBudgetIn(s.fsys(), file, &first, budget); err != nil {
+			return err
+		}
+		if reviewAttemptKey(first.BundleID) != d.Name() {
+			return fmt.Errorf("invalid review attempt binding")
+		}
+		attempts, err := s.readDelegatedReviewAttempts(first.BundleID, budget)
+		if err != nil {
+			return err
+		}
+		for _, a := range attempts {
+			if _, err := s.readAttemptReceipt(a, budget); err != nil {
+				if !errors.Is(err, os.ErrNotExist) {
+					return err
+				}
+				busy[a.Scope] = true
+			}
+		}
+	}
+	return nil
 }

@@ -791,13 +791,19 @@ Log text alone cannot establish a passing check. Open findings can direct
 you to the review check before preparing another bundle.
 Read limitations before acting. The first selection may
 be an older in-progress spec without a recorded owner. Verify ownership
-before working on it. An existing start record keeps the spec out of the queue.
+before working on it. A completed start records history. An
+interrupted start requires normal start recovery.
 
-`pose next implementation --claim --agent id` selects and starts a ready
-draft under the normal start guard. Only one claimant can create the start
-record. This changes the selected spec. An interrupted start still requires
-normal start recovery. The agent label is diagnostic only. No review attempt
-is reserved by this command. The MCP tool `pose_next` only reads.
+Use `pose next implementation --claim --agent id` or
+`pose next review --claim --agent id`. Each call selects again under
+the governance lock. A ready draft also goes through atomic start.
+One reservation covers the whole review group. The local cache keeps
+the agent label and time for ten minutes. Keep the cache intact during
+that interval. An interrupted start may leave a reservation until expiry.
+The agent label conveys no authority. Reservations coordinate queue
+callers within this checkout only. Dispatch still requires its own bundle,
+plan and attempt ledger. MCP exposes read-only `pose_next` and preview or
+apply through `pose_next_claim`.
 
 ### Briefings
 

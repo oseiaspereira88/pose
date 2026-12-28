@@ -1273,6 +1273,20 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 		}
 		return map[string]any{"requests": filtered, "count": len(filtered)}, nil
+	case "pose_next_claim":
+		var q struct {
+			Queue string `json:"queue"`
+			Agent string `json:"agent"`
+			Apply bool   `json:"apply"`
+		}
+		if err := json.Unmarshal(args, &q); err != nil || q.Agent == "" || (q.Queue != "implementation" && q.Queue != "review") {
+			return nil, fmt.Errorf("pose_next_claim: required arguments queue and agent")
+		}
+		item, err := store.NextWork(q.Queue)
+		if err != nil || !q.Apply {
+			return item, err
+		}
+		return pose.ClaimNextWork(store, item, q.Agent)
 	case "pose_next":
 		var q struct {
 			Queue string `json:"queue"`
@@ -2584,6 +2598,14 @@ func baseToolDefinitions() []map[string]any {
 			},
 		},
 		{
+			"name": "pose_next_claim", "description": "Preview a local queue reservation. With apply, reserve the selected work for ten minutes and start a selected draft. Never dispatches a reviewer.",
+			"inputSchema": map[string]any{"type": "object", "required": []string{"queue", "agent"}, "properties": map[string]any{
+				"queue":      map[string]any{"type": "string", "enum": []string{"implementation", "review"}},
+				"agent":      map[string]any{"type": "string"},
+				"apply":      map[string]any{"type": "boolean"},
+				"project_id": map[string]any{"type": "string", "description": "Optional project to scope the .pose root (multi-project); omit for the default root"},
+			}},
+		}, {
 			"name": "pose_next", "description": "Read local implementation and review queues or a scoped next action without claiming work.", "inputSchema": map[string]any{"type": "object", "required": []string{"queue"}, "properties": map[string]any{"queue": map[string]any{"type": "string"}, "project_id": map[string]any{"type": "string", "description": "Optional project to scope the .pose root (multi-project); omit for the default root"}}},
 		}, {
 			"name": "pose_obligations",

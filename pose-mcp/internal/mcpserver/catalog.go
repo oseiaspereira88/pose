@@ -48,6 +48,7 @@ var catalogGovernance = map[string]toolGovernance{
 	"pose_spec_amendments":    {Risk: RiskRead},
 	"pose_list_specs":         {Risk: RiskRead},
 	"pose_spec_readiness":     {Risk: RiskRead},
+	"pose_next_claim":         {Risk: RiskGovernanceWrite},
 	"pose_next":               {Risk: RiskRead},
 	"pose_obligations":        {Risk: RiskRead},
 	"pose_action_open":        {Risk: RiskGovernanceWrite},
