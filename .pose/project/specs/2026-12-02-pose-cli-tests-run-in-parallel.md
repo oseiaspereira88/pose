@@ -1,6 +1,6 @@
 ---
 slug: pose-cli-tests-run-in-parallel
-status: draft
+status: in-progress
 created_at: 2026-12-02
 completed_at:
 supersedes:
@@ -9,6 +9,8 @@ remediates:
 priority: 38
 components: pose-mcp
 task_type: refactor
+delivers: capability:cli-tests-run-in-parallel
+surface: standard
 ---
 
 # Spec: Testes da CLI rodam em paralelo dentro do pacote
@@ -39,17 +41,44 @@ O que não está nos requisitos abaixo.
 
 ## 3. Technical Plan
 
-Os artefatos e os alvos de entrega são fixados antes do start.
+### Artifacts
+- modified: pose-mcp/cmd/pose/main.go
+- created: .pose/execution/starts/pose-cli-tests-run-in-parallel.json
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/usage.go
+- modified: pose-mcp/internal/cli/runtime_host.go
+- modified: pose-mcp/internal/cli/cli_test.go
+- created: pose-mcp/internal/cli/invocation_test.go
+- modified: pose-mcp/internal/cli/locale.go
+
+### Delivery targets
+- capability:cli-tests-run-in-parallel module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
+- [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
 - [ ] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
 
-A estratégia e o rastreio dos requisitos são escritos antes do start.
+### Strategy
+
+R1 passa diretório e ambiente à entrada da CLI e testa fallback, versão, roteamento e uso. R2 migra testes sem alterar variáveis globais ou diretório. R3 compara a fatia migrada e registra o que ainda exigir a suíte completa.
+
+### Execution log
+
+A entrada Invocation.Main recebe diretório, ambiente e consulta de variáveis.
+A entrada legada fornece os valores do processo. O dispatcher, o roteamento,
+a localidade e o registro de uso passaram a usar a invocação. O protocolo
+de registro de filhos e subcomandos nativos ainda dependem do processo.
+Quatro casos de versão e comando inválido passaram a executar em paralelo.
+
+### Requirement trace
+
+- R1 [deferred-integration: faltam subcomandos e protocolo de filhos] test:TestInvocationIsolatesRootsAndRouting
+- R2 [deferred-integration: migração limitada a quatro casos] test:TestVersionWorksOutsideRepo test:TestUnknownCommandExit2
+- R3 [deferred-integration: falta medição da suíte inteira] test:TestVersionWithPathArgReportsRecordedEngineVersion
 
 ## 7. Final Report
 

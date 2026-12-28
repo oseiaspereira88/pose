@@ -4,7 +4,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"os"
 	"strconv"
 	"strings"
 	"text/tabwriter"
@@ -73,11 +72,15 @@ func noteUsageSignals(stdout io.Writer, signals ...string) {
 }
 
 func mainWithUsage(args []string, stdout, stderr io.Writer) int {
+	return processInvocation().mainWithUsage(args, stdout, stderr)
+}
+
+func (inv Invocation) mainWithUsage(args []string, stdout, stderr io.Writer) int {
 	started := time.Now()
-	root, rootErr := projectRoot()
+	root, rootErr := inv.projectRoot()
 	var standalone bool
 	if len(args) > 0 && hostedCommands[args[0]] {
-		args, standalone = checkRoutingOptions(args)
+		args, standalone = inv.checkRoutingOptions(args)
 	}
 	original := append([]string(nil), args...)
 	tool := "help"
@@ -87,9 +90,9 @@ func mainWithUsage(args []string, stdout, stderr io.Writer) int {
 	wrapped := &usageOutput{Writer: stdout}
 	var code int
 	if !standalone && rootErr == nil && len(args) > 0 && hostedCommands[args[0]] {
-		code = runCheckWithFallback(root, args, wrapped, stderr, false, 0)
+		code = inv.runCheckWithFallback(root, args, wrapped, stderr, false, 0)
 	} else {
-		code = mainCommand(args, wrapped, stderr)
+		code = inv.mainCommandWithMemoHits(args, wrapped, stderr, nil)
 	}
 	// An operation that recorded activity delivers it to the declared sinks,
 	// under a short deadline; the outcome of the command does not change
@@ -99,7 +102,7 @@ func mainWithUsage(args []string, stdout, stderr io.Writer) int {
 	if roots := posemodel.TakeActivityRecorded(); rootErr == nil && len(roots) > 0 {
 		deliverActivityAfter(roots, stderr)
 	}
-	if wrapped.noRecord || rootErr != nil || !shouldRecordCLIUsage(tool, code) {
+	if wrapped.noRecord || rootErr != nil || !inv.shouldRecordCLIUsage(tool, code) {
 		return code
 	}
 	result := defaultCommandUsage(tool, code)
@@ -182,7 +185,11 @@ func compactUsageSignals(values []string) []string {
 }
 
 func shouldRecordCLIUsage(tool string, code int) bool {
-	if os.Getenv("POSE_USAGE_SUPPRESS_CLI") == "1" || strings.EqualFold(os.Getenv("POSE_USAGE_SUPPRESS_CLI"), "true") {
+	return processInvocation().shouldRecordCLIUsage(tool, code)
+}
+
+func (inv Invocation) shouldRecordCLIUsage(tool string, code int) bool {
+	if inv.Getenv("POSE_USAGE_SUPPRESS_CLI") == "1" || strings.EqualFold(inv.Getenv("POSE_USAGE_SUPPRESS_CLI"), "true") {
 		return false
 	}
 	switch tool {

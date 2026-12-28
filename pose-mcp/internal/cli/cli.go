@@ -24,8 +24,29 @@ func init() {
 	posemodel.EngineReleaseBase = version.ReleaseBase()
 }
 
-// Main is the entrypoint used by cmd/pose. It returns the process exit code.
+// Invocation supplies the directory and environment used by the dispatcher.
+// It does not change the process directory or environment. Subcommands with
+// native effects can still consult their process, so this is not a sandbox.
+type Invocation struct {
+	Dir     string
+	Getenv  func(string) string
+	Environ func() []string
+}
+
+func processInvocation() Invocation {
+	return Invocation{Dir: ".", Getenv: os.Getenv, Environ: os.Environ}
+}
+
+// Main keeps the conventional process entry point for embedded callers.
 func Main(args []string, stdout, stderr io.Writer) int {
+	return processInvocation().Main(args, stdout, stderr)
+}
+
+func (inv Invocation) Main(args []string, stdout, stderr io.Writer) int {
+	if inv.Dir == "" || inv.Getenv == nil || inv.Environ == nil {
+		fmt.Fprintln(stderr, "pose: missing invocation directory or environment")
+		return 2
+	}
 	if len(args) > 0 && args[0] == posemodel.ReviewShimArg {
 		return posemodel.RunReviewShim(args[1:])
 	}
@@ -37,10 +58,10 @@ func Main(args []string, stdout, stderr io.Writer) int {
 	}
 	// The caller accounts for usage. A limited child runs the same dispatcher
 	// as an in-process hosted command and must never route back to its parent.
-	if len(args) > 0 && hostedCommands[args[0]] && os.Getenv("POSE_RUNTIME_CHILD") == "1" {
-		return mainCommand(args, runtimeStream(stdout, os.Getenv("POSE_CHILD_OUT_TTY") == "true"), runtimeStream(stderr, os.Getenv("POSE_CHILD_ERR_TTY") == "true"))
+	if len(args) > 0 && hostedCommands[args[0]] && inv.Getenv("POSE_RUNTIME_CHILD") == "1" {
+		return inv.mainCommandWithMemoHits(args, runtimeStream(stdout, inv.Getenv("POSE_CHILD_OUT_TTY") == "true"), runtimeStream(stderr, inv.Getenv("POSE_CHILD_ERR_TTY") == "true"), nil)
 	}
-	return mainWithUsage(args, stdout, stderr)
+	return inv.mainWithUsage(args, stdout, stderr)
 }
 
 func mainCommand(args []string, stdout, stderr io.Writer) int {
@@ -48,7 +69,11 @@ func mainCommand(args []string, stdout, stderr io.Writer) int {
 }
 
 func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atomic.Int64) int {
-	locale := cliLocaleFor(stderr)
+	return processInvocation().mainCommandWithMemoHits(args, stdout, stderr, hits)
+}
+
+func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atomic.Int64) int {
+	locale := localeForValue(inv.Getenv("POSE_LOCALE"), stderr)
 	cmd := "help"
 	if len(args) > 0 {
 		cmd = args[0]
@@ -75,107 +100,107 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 		if len(args) > 0 {
 			target = args[0]
 		}
-		return cmdVersion(stdout, target)
+		return inv.cmdVersion(stdout, target)
 	case "init":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose init: %v\n", err)
 			return 1
 		}
 		return cmdInitCommand(root, args, stdout, stderr)
 	case "context":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(io.Discard, stderr).Failure("pose context: " + err.Error())
 			return 1
 		}
 		return cmdProjectContext(root, args, stdout, stderr)
 	case "new-spec":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose new-spec: %v\n", err)
 			return 1
 		}
 		return cmdNewSpec(root, args, stdout, stderr)
 	case "new-spec-qualified":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(io.Discard, stderr).Failure("pose new-spec-qualified: " + err.Error())
 			return 1
 		}
 		return cmdNewSpecQualified(root, args, stdout, stderr)
 	case "new-roadmap":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose new-roadmap: %v\n", err)
 			return 1
 		}
 		return cmdNewRoadmap(root, args, stdout, stderr)
 	case "new-adr":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose new-adr: %v\n", err)
 			return 1
 		}
 		return cmdNewADR(root, args, stdout, stderr)
 	case "new-knowledge":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose new-knowledge: %v\n", err)
 			return 1
 		}
 		return cmdNewKnowledge(root, args, stdout, stderr)
 	case "migrate":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(io.Discard, stderr).Failure("pose migrate: " + err.Error())
 			return 1
 		}
 		return cmdMigrate(root, args, stdout, stderr)
 	case "specs":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose specs: %v\n", err)
 			return 1
 		}
 		return cmdSpecs(root, args, stdout, stderr)
 	case "storage":
-		root, err := projectRootAt(".")
+		root, err := projectRootAt(inv.Dir)
 		if err != nil {
 			render(stdout, stderr).Failure("pose storage: project root unavailable")
 			return 1
 		}
 		return cmdStorage(root, args, stdout, stderr)
 	case "path":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(io.Discard, stderr).Failure("pose path: " + err.Error())
 			return 1
 		}
 		return cmdPath(root, args, stdout, stderr)
 	case "spec-format":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose spec-format: %v\n", err)
 			return 1
 		}
 		return cmdSpecFormat(root, args, stdout, stderr)
 	case "spec-transfer":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(io.Discard, stderr).Failure("pose spec-transfer: " + err.Error())
 			return 1
 		}
 		return cmdSpecTransfer(root, args, stdout, stderr)
 	case "settings":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose settings: " + err.Error())
 			return 1
 		}
 		return cmdSettings(root, args, stdout, stderr)
 	case "followups":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose followups: %v\n", err)
 			return 1
@@ -184,136 +209,136 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 	case "amend":
 		return cmdAmend(args, stdout, stderr)
 	case "activity":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(io.Discard, stderr).Failure("pose activity: " + err.Error())
 			return 1
 		}
 		return cmdActivity(root, args, stdout, stderr)
 	case "assess":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose assess: %v\n", err)
 			return 1
 		}
 		return cmdAssess(root, args, stdout, stderr)
 	case "state":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose state: %v\n", err)
 			return 1
 		}
 		return cmdState(root, args, stdout, stderr)
 	case "docs-init":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose docs-init: %v\n", err)
 			return 1
 		}
 		return cmdDocsInit(root, args, stdout, stderr)
 	case "docs-check":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose docs-check: %v\n", err)
 			return 1
 		}
 		return cmdDocsCheck(root, args, stdout, stderr)
 	case "docs-review":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose docs-review: %v\n", err)
 			return 1
 		}
 		return cmdDocsReview(root, args, stdout, stderr)
 	case "public-claims":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose public-claims: %v\n", err)
 			return 1
 		}
 		return cmdPublicClaims(root, args, stdout, stderr)
 	case "docs-sync":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose docs-sync: %v\n", err)
 			return 1
 		}
 		return cmdDocsSync(root, args, stdout, stderr)
 	case "report-limitation", "feedback":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose report-limitation: %v\n", err)
 			return 1
 		}
 		return cmdReportLimitation(root, args, stdout, stderr)
 	case "report":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose report: %v\n", err)
 			return 1
 		}
 		return cmdReport(root, args, stdout, stderr)
 	case "validate":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose validate: %v\n", err)
 			return 1
 		}
 		return cmdValidate(root, args, stdout, stderr)
 	case "check":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose check: %v\n", err)
 			return 1
 		}
 		return cmdCheck(root, args, stdout, stderr)
 	case "start":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose start: " + err.Error())
 			return 2
 		}
 		return cmdStart(root, args, stdout, stderr)
 	case "setup":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose setup: " + err.Error())
 			return 2
 		}
 		return cmdSetup(root, args, stdout, stderr)
 	case "issuer":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose issuer: " + err.Error())
 			return 2
 		}
 		return cmdIssuer(root, args, stdout, stderr)
 	case "identity":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose identity: " + err.Error())
 			return 2
 		}
 		return cmdIdentity(root, args, stdout, stderr)
 	case "adopt":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose adopt: " + err.Error())
 			return 2
 		}
 		return cmdAdopt(root, args, stdout, stderr)
 	case "runtime":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose runtime: " + err.Error())
 			return 2
 		}
 		return cmdRuntime(root, args, stdout, stderr)
 	case "delegate":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		// The root a caller resolved and authorized wins over the one the
 		// directory would yield (spec pose-delegation-mcp R6).
-		if given := os.Getenv(posemodel.DelegateRootEnv); given != "" {
+		if given := inv.Getenv(posemodel.DelegateRootEnv); given != "" {
 			root, err = delegateGivenRoot(given)
 		}
 		if err != nil {
@@ -323,14 +348,14 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 		readDetachedCallerRoot()
 		return cmdDelegate(root, args, stdout, stderr)
 	case "action":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose action: " + err.Error())
 			return 2
 		}
 		return cmdAction(root, args, stdout, stderr)
 	case "review", "review-plan", "review-check", "closeout-check", "close", "continuous-closeout", "artifact-check", "artifact-backfill", "surface-check", "roadmap-check":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(io.Discard, stderr).Failure("pose " + cmd + ": " + err.Error())
 			return 1
@@ -360,14 +385,14 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 	case "update":
 		// The update of the binary comes before the layout guard (see
 		// cmdUpdate).
-		root, err := projectRootAt(".")
+		root, err := projectRootAt(inv.Dir)
 		if err != nil {
 			fmt.Fprintf(stderr, "pose %s: %v\n", cmd, err)
 			return 1
 		}
 		return cmdUpdate(root, args, stdout, stderr)
 	case "index", "knowledge-check", "knowledge-housekeeping", "knowledge-usage", "knowledge-suggest", "reports-housekeeping", "recurrence-check", "recurrence-effect", "hooks", "suggest", "commit", "publish", "fixes", "next", "estimate", "stats", "insights", "usage", "stacks", "skills-check", "record-deployment", "record-incident", "dora-metrics", "adoption-metrics", "events-housekeeping", "semantic-suggest", "suggest-feedback", "portfolio-projection", "reconcile-evidence":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose %s: %v\n", cmd, err)
 			return 1
@@ -431,21 +456,21 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 			return cmdStats(root, args, stdout, stderr)
 		}
 	case "changelog-fill":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			render(stdout, stderr).Failure("pose changelog-fill: " + err.Error())
 			return 1
 		}
 		return cmdChangelogFill(root, args, stdout, stderr)
 	case "release-notes":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose release-notes: %v\n", err)
 			return 1
 		}
 		return cmdReleaseNotes(root, args, stdout, stderr)
 	case "release":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose release: %v\n", err)
 			return 1
@@ -463,21 +488,21 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 		defer emitTelemetry("import")
 		return cmdImport(args, stdout, stderr)
 	case "extension":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose extension: %v\n", err)
 			return 1
 		}
 		return cmdExtension(root, args, stdout, stderr)
 	case "contribute":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintf(stderr, "pose contribute: %v\n", err)
 			return 1
 		}
 		return cmdContribute(root, args, stdout, stderr)
 	case "trace-replay":
-		root, err := projectRoot()
+		root, err := inv.projectRoot()
 		if err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
@@ -506,8 +531,10 @@ func mainCommandWithMemoHits(args []string, stdout, stderr io.Writer, hits *atom
 }
 
 // projectRoot resolves the git toplevel, falling back to the current directory.
-func projectRoot() (string, error) {
-	root, err := projectRootAt(".")
+func projectRoot() (string, error) { return processInvocation().projectRoot() }
+
+func (inv Invocation) projectRoot() (string, error) {
+	root, err := projectRootAt(inv.Dir)
 	if err != nil {
 		return "", err
 	}
@@ -539,11 +566,16 @@ func projectRootAt(dir string) (string, error) {
 // (target, or the current directory when target is ""), its schema and —
 // when recorded — the engine version that last delivered its machinery
 // (spec pose-instance-engine-version-tracking).
-func cmdVersion(w io.Writer, target string) int {
+func cmdVersion(w io.Writer, target string) int { return processInvocation().cmdVersion(w, target) }
+
+func (inv Invocation) cmdVersion(w io.Writer, target string) int {
 	fmt.Fprintf(w, "pose %s\n", Version)
-	dir := "."
+	dir := inv.Dir
 	if target != "" {
 		dir = target
+		if inv.Dir != "." && !filepath.IsAbs(target) {
+			dir = filepath.Join(inv.Dir, target)
+		}
 	}
 	if root, err := projectRootAt(dir); err == nil {
 		// A layout this engine does not know is refused before any file of

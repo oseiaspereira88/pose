@@ -9,7 +9,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"os"
 	"sort"
 	"strings"
 	"sync/atomic"
@@ -207,6 +206,10 @@ func cmdRuntimeRun(root string, args []string, stdout, stderr io.Writer) int {
 
 // Both entry points share the boundary after which a command may have run.
 func runCheckWithFallback(root string, args []string, stdout, stderr io.Writer, envelope bool, timeout time.Duration) int {
+	return processInvocation().runCheckWithFallback(root, args, stdout, stderr, envelope, timeout)
+}
+
+func (inv Invocation) runCheckWithFallback(root string, args []string, stdout, stderr io.Writer, envelope bool, timeout time.Duration) int {
 	via, reason := "standalone", ""
 	var reply worktreeruntime.Reply
 	id, err := worktreeruntime.ResolveIdentity(root, version.Version, runtimeBuild())
@@ -216,7 +219,7 @@ func runCheckWithFallback(root string, args []string, stdout, stderr io.Writer, 
 			reason = herr.Error()
 		} else {
 			var rerr error
-			reply, rerr = client.RunWithTerminal(context.Background(), args, runtimeEnvDigest(os.Environ()), timeout, !envelope && cliout.IsTerminal(stdout), !envelope && cliout.IsTerminal(stderr))
+			reply, rerr = client.RunWithTerminal(context.Background(), args, runtimeEnvDigest(inv.Environ()), timeout, !envelope && cliout.IsTerminal(stdout), !envelope && cliout.IsTerminal(stderr))
 			var unknown *worktreeruntime.OutcomeUnknownError
 			switch {
 			case errors.As(rerr, &unknown):
@@ -241,12 +244,12 @@ func runCheckWithFallback(root string, args []string, stdout, stderr io.Writer, 
 		reason = "the command is not one the runtime hosts"
 	}
 	if via == "standalone" && !envelope {
-		return mainCommand(args, stdout, stderr)
+		return inv.mainCommandWithMemoHits(args, stdout, stderr, nil)
 	}
 	if via == "standalone" {
 		var out, errb bytes.Buffer
 		started := time.Now()
-		code := mainCommand(args, &out, &errb)
+		code := inv.mainCommandWithMemoHits(args, &out, &errb, nil)
 		reply = worktreeruntime.Reply{Outcome: worktreeruntime.OutcomeCompleted, ExitCode: code, Stdout: out.String(), Stderr: errb.String(), ElapsedMS: time.Since(started).Milliseconds()}
 	}
 	if envelope {
@@ -286,7 +289,11 @@ func runtimeStream(w io.Writer, tty bool) io.Writer {
 // checkRoutingOptions runs only at the outer CLI boundary. A path or
 // revision with the spelling of the switch is still an option value.
 func checkRoutingOptions(args []string) ([]string, bool) {
-	standalone := os.Getenv("POSE_NO_RUNTIME") == "1"
+	return processInvocation().checkRoutingOptions(args)
+}
+
+func (inv Invocation) checkRoutingOptions(args []string) ([]string, bool) {
+	standalone := inv.Getenv("POSE_NO_RUNTIME") == "1"
 	kept := []string{args[0]}
 	for i := 1; i < len(args); i++ {
 		switch args[i] {
