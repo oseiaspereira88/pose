@@ -107,8 +107,85 @@ sem incorporar a atualização automática dos relatórios à implementação.
   13.06 pose-flow-automated-dispatch aguarda isolamento e revalidação.
   Nenhum despacho realizado.
 
+- 14.01 pose-capability-package-pilot-settings R2. cc21a06f1 passa
+  leitura, decodificação e formação de lotes ao pacote de settings.
+  Descritores e publicação ainda no adaptador. 37 testes de topo com e sem
+  race. Entre fbcff36f3 e cc21a06f1, 24 pares de stdout, stderr e códigos
+  iguais para ausência, full, accumulation, duplicata, versão e tamanho.
+  Os seis checks estritos em fixtures incompletas retornaram 1.
+- 14.02 pose-engine-core-package-and-import-rule R3. e65a2b6af usa a porta
+  de processos na execução CLI, relógio no cache e custo de diretório
+  comum para captura e auditoria. Vinte testes com e sem race. Restam a
+  auditoria integral, outros processos e a comparação de bundles.
+- 14.04 pose-delivery-and-index-leave-the-cli R1 e R3. e9beaa855 extrai
+  o grafo de specs, mantendo ordem e resoluções compartilhadas. Nove
+  testes com e sem race incluindo alteração durante leitura e travas de
+  material federado. Para cada uma das três extrações, index --no-reuse
+  em fixture local proj.index-build com uma spec retornou 0 e gerou oito
+  JSON idênticos byte a byte antes e depois, inclusive generation.json.
+  Faltam coleta, publicação e comparação dos repositórios completos.
+  Nenhum índice gerado no Harne8.
+- 14.06 pose-delegation-package R1 e R3. 24d079f60 leva filtros e
+  continuidade ao pacote. Cinco testes com e sem race. Oito comparações
+  de recusa iguais. O diretório privado não resolve a propriedade do
+  ancestral / por nobody. Sem alterar permissões, repetir ls e resume em
+  ambiente com ancestrais confiáveis. Faltam coordenação, sucesso e tempo.
+  Vet e build passaram nos quatro recortes de 14.01 a 14.06. Contagem AST
+  de receptores Store e *Store em produção antes de cada lote ficou em 847.
+
+- 14.07 pose-specs-and-roadmaps-package R1–2. 1b6ee1223 lê seções
+  legadas pelo leitor injetado. Doze comparações em três fixtures iguais,
+  14 testes com e sem race. Faltam ciclo de escrita e outras consultas.
+- 14.08 pose-release-package R1–2. fb0f18c7c particiona fragmentos sem
+  consumir o conjunto autorizado. Quatro testes e cinco planos idênticos,
+  três sucessos e duas recusas, apenas em fixture. Persistência e publicação
+  continuam nos adaptadores. Não preparar nem publicar release real.
+- 14.09 pose-federation-package R1–2. fe5ad288e move qualificação e
+  comparação de xrefs. A regra AST detectou cinco casos antes ignorados
+  após passar a verificar seletores de escrita indiretos. Dez testes com
+  e sem race. Preview idêntico em dois projetos Git isolados, com sucesso
+  e recusa por projeto indisponível. Faltam efeitos transitivos e coordenação.
+- 14.10 pose-validate-leaves-the-cli R1–2. d442fcea8 separa verificações
+  de alias e dependências no carry. Sete testes com e sem race. Uma
+  divergência de saída no primeiro sucesso sem causa determinada. Todos
+  os 18 pares das três repetições foram iguais. Faltam processos, decisão
+  completa de reutilização e persistência.
+- 14.11 pose-mcp-server-thin-adapter R3. e914720cf amplia de três para
+  nove casos HTTP/CLI, incluindo next, catálogo, status de início e de
+  release. Faltam a matriz completa e campos específicos de transporte.
+- 14.12 pose-store-facade-retired R1–3. 2b1f68f6b transfere a leitura de
+  entradas do catálogo para specs, com verificação de cada seção e vínculo
+  à observação da revisão. Doze pares CLI idênticos. Contagem AST de arquivos
+  de produção em internal/pose, todas as plataformas, receptores Store e
+  `*Store`, 847 antes de cada lote até 14.12 e 845 depois. Faltam os demais
+  métodos de capacidade.
+  Quatorze testes com e sem race, incluindo contenção e os nove casos
+  HTTP/CLI. O binário de comparação d442fcea8 precede o commit de teste
+  e914720cf, sem mudança intermediária de produção.
+- 14.13 pose-cli-tests-run-in-parallel R1–2. 4d4cf37e0 isola localidade
+  e registro de filhos. A primeira versão recusava o byte de autorização
+  no binário real. A entrada nativa foi corrigida e os nove pares de
+  processos incluindo pipes foram idênticos a 2b1f68f6b. Contagem AST
+  antes e depois deste lote de 845. Dez testes com e sem race. Vet e
+  build passaram. Faltam subcomandos e testes globais.
+  Não medir a suíte inteira nesta etapa, R3 continua pendente.
+- 15.03 pose-batch-review-checks-out-the-batch-head R5 continua reservado
+  à revisão real e mensuração posterior. Nenhum despacho ou revisão.
+  O ensaio de registro em 14.13 exercita somente version, relacionado aos
+  descritores de 15.02. Não substitui a prova de checkout nem a medição de
+  lote. As 23 specs adicionais e os 58 testes distintos de 15 no registro
+  anterior permanecem evidência histórica, sem nova aprovação.
+
+Nas 15 seleções pareadas das frentes 11 a 14, os logs mostram 215
+execuções de topo aprovadas por modo e 183 nomes distintos em comum,
+com e sem race. Cada par pertence ao seu checkpoint. Não extrapolar para
+a suíte inteira ou para aprovação da ponta. Não estão nessa soma os testes
+de contrato Linux, as medições de escala, as comparações entre binários,
+o ensaio do Attention nem a seleção sem race de 14.08.
+
+O binário final passou em lint-spec --strict nas 20 specs modificadas.
 Backup de implementação conferido com ls-remote e rev-parse em
-fbcff36f372c53f9cc5a9b38400591ca53420201.
+4d4cf37e0c2c6e69c70a523fc3362c439564656d.
 
 ## Attention 07.03.R2
 
@@ -132,16 +209,61 @@ observed_at, age_seconds e producer_seconds. 881 obrigações, seis limites,
 complete false, freshness unknown. Identidade da visão local conferida em
 leitura adicional sha256:4517df6ad0eaa5199f2ec7638f66de1f150de0668b9768ea19852e340cb3cc40.
 
+Após 14.06, nova comparação dos mesmos processos e corpus com 24d079f60.
+HEAD fixado e árvore limpa antes e depois. Primeiras leituras de 4,786 e
+4,579 s. A mesma falha no limite de 3 s, com todas as leituras acima dele.
+As 881 obrigações e a equivalência do JSON normalizado foram preservadas.
+A série fria conservou o mesmo hash do JSON normalizado da série de 13.02.
+
+| Série | Base | Candidata | Medianas base / candidata |
+| --- | --- | --- | --- |
+| Quente | 4,870 / 5,320 / 4,716 / 4,964 / 4,691 | 4,438 / 4,303 / 4,467 / 4,282 / 4,278 | 4,870 / 4,303 |
+| Fria aproximada | 5,149 / 4,912 / 4,420 | 4,609 / 4,431 / 4,297 | 4,912 / 4,431 |
+
+Última comparação entre 3f2c07c72 e 4d4cf37e0, com o mesmo protocolo,
+HEAD de Harne8 verificado e status limpo antes e depois. Primeiras leituras
+de 4,739 e 4,385 s. Todas as 18 leituras excederam 3 s. TestAttentionHarne8
+falhou no limite da mediana quente após comparar todas as respostas.
+A série fria separada passou na paridade. Nenhuma diferença de conteúdo
+normalizado nas duas séries. O digest do JSON frio normalizado em Python
+permaneceu igual nas três rodadas, distinto da identidade de visão acima.
+
+| Série | Base | Candidata | Medianas base / candidata |
+| --- | --- | --- | --- |
+| Quente | 4,240 / 4,434 / 4,214 / 4,080 / 3,798 | 4,443 / 4,089 / 4,153 / 4,125 / 4,052 | 4,214 / 4,125 |
+| Fria aproximada | 4,422 / 4,587 / 4,613 | 4,893 / 4,658 / 4,657 | 4,587 / 4,658 |
+
+O aumento de 0,072 s na mediana fria da última rodada motivou rastreamentos
+separados. A direção variou entre rodadas. Não atribuir causalidade à
+mudança nem comparar diretamente esses tempos com o Cloud anterior.
+
+Em processos separados da medição, GIT_TRACE2_EVENT contou 787 eventos
+start de Git na base e 788 na candidata. As listas de argumentos variaram
+em quatro chamadas adicionais e três ausentes, incluindo git log por spec.
+Os perfis de CPU usaram cópias dos dois commits fora dos repositórios,
+com entrada instrumentada por runtime/pprof e buildvcs desativado porque
+git archive não traz o diretório Git. Amostras de CPU de 6,57 e 6,86 s,
+com o mesmo conjunto de cinco funções no topo, incluindo SHA-256, cópia
+de memória e chamadas de sistema. Uma amostra por binário não isola a causa.
+As quatro leituras de diagnóstico preservaram a visão, as 881 obrigações,
+as seis limitações, complete false, freshness unknown e o JSON normalizado
+das séries frias. HEAD e status limpo de Harne8 reconferidos.
+
 ## Next checks
 
 Retomar 08.04.R1 quando houver cgroup delegado com cpuset, cpu, memory e io.
 Para 11.04 ainda faltam história integral de provas, pico completo e ensaio
-na máquina de referência com decisão de orçamento. Manter a ordem da fila
-do registro anterior nas demais frentes e conservar as condições de 15.03.
+na máquina de referência com decisão de orçamento. Em 11.04.R2,
+medir o check completo em história autorizada de provas quando disponível.
+Manter o custo do lint separado. Em 11.07.R2, integrar a recuperação
+idempotente de checkpoints ao plano com autorização, trava e nova
+conferência de propriedade antes de cada efeito. Em 13.04.R1,
+vincular posse durável à identidade do agente sem reutilizar o registro de
+start como prova de atividade. Manter a ordem e as condições de 15.03.
 
 ## Risks
 
-A carga compartilhou o executor com builds e leituras Git. O pico amostrado
+A qualificação de armazenamento compartilhou o executor com builds e leituras Git. O pico amostrado
 é limite inferior. A série não demonstra regressão contra outra máquina.
 O artifact-check de pose-storage-scale-benchmarks encontrou a recusa
 histórica show/3 de pose-clean-activation-evidence. Nenhuma prova alterada.
