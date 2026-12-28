@@ -80,6 +80,8 @@ de 02/12, identificar onde a reconstrução ainda depende de artefatos externos.
 
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-09. R1 e R3. TestSpecPhasesExternalMembership vincula participantes externos ao manifesto federado por projeto, revisão, escopo e digest. Exibe os vínculos separadamente, sem atribuir eventos locais a membros externos. Lotes sem composição autenticada continuam parciais.
+
 2026-12-28 — knowledge:pose-continuation-08. R1 e R3. TestSpecPhasesSealedChildren percorre roadmap, milestone e spec em filhos locais selados, inclusive com manifesto federado. Confere escopo, ID e digest de cada vínculo. Mantém cobertura parcial por membros externos e isentos. Limite de 10.000 vínculos adicionais por projeção. Sem extrapolar por nome de spec ou composição atual.
 
 2026-12-28 — R1 e R3. TestSpecPhasesReservations reproduziu a ausência do intervalo até approved-with-reservations. A projeção inclui essa observação sem mudar o veredito. TestSpecPhasesHistoricalParticipants confere decisão por membro, duplicata, digest divergente e ausência de composição. Rodadas coletivas locais usam apenas Basis do bundle verificado de roadmap ou milestone. A consulta individual mantém a leitura de transcripts no próprio escopo. Atribuições sem composição selada e lotes em outros diretórios indexados permanecem parciais. Sem reconstrução das datas do piloto.

@@ -4,6 +4,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
@@ -126,5 +127,30 @@ func TestSpecPhasesSealedChildren(t *testing.T) {
 	add("parent", run.Scope, group)
 	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
 		t.Fatal("accepted another roadmap", got)
+	}
+}
+
+func TestSpecPhasesExternalMembership(t *testing.T) {
+	m := FederatedRoadmapManifest{SchemaVersion: 1, Ready: true, Coordinator: ArtifactRef{Project: "root", Kind: "roadmap", Slug: "pilot"}}
+	for _, rel := range []string{"ownership", "prerequisite"} {
+		id := ArtifactRef{Project: "child", Kind: "spec", Slug: rel}
+		m.Dependencies = append(m.Dependencies, FederatedDependency{Identity: id, Ref: id.String(), Relationship: rel, SourceRevision: strings.Repeat("a", 40), SourceDigest: "sha256:" + strings.Repeat("b", 64)})
+	}
+	m.Digest = canonicalFederatedDigest(m)
+	b := ReviewBundle{BundleID: "b", BundleDigest: "d", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: "roadmap:pilot"}, FederatedManifest: &m}}
+	members := sealedExternalParticipants("root", b)
+	if len(members) != 1 || members[0].Member != "xref:child/spec:ownership" {
+		t.Fatal(members)
+	}
+	run := ReviewRun{BundleID: "b", BundleDigest: "d", Scope: "roadmap:pilot", RunID: "r", Status: ReviewRunCompleted}
+	stale := run
+	stale.BundleDigest = "stale"
+	got := externalPhaseRuns([]ReviewRun{run, run, stale}, map[string][]ExternalParticipation{"b@d": members})
+	if len(got) != 1 || got[0].Run != "r" {
+		t.Fatal(got)
+	}
+	m.Dependencies[0].Identity.Project = "other"
+	if len(sealedExternalParticipants("root", b)) != 0 {
+		t.Fatal("changed manifest accepted")
 	}
 }

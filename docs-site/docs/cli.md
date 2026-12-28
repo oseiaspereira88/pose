@@ -760,7 +760,11 @@ to inspect local phase events and completed intervals. Scope totals sum observed
 spec seconds, including overlapping work. Each interval has its own sample count.
 A missing duration is unknown. A zero round count means no rounds were observed.
 Activity is local and rotates, so another clone can have less coverage.
-The command does not attribute a group run to every current group member.
+Group participation uses the membership recorded at review time.
+For project or matching group queries, `external_participation` lists qualified
+ownership references and revisions from verified sealed manifests. External
+members do not contribute to local durations or local round counts. A prerequisite
+alone does not establish participation.
 
 With all task boxes checked, the latest reachable POSE-Spec commit supplies
 an estimated implementation date. To correct that metric in the local journal,

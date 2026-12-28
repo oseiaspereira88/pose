@@ -23,13 +23,22 @@ type PhaseRow struct {
 	Rounds  int                `json:"rounds"`
 	Partial bool               `json:"partial"`
 }
+type ExternalParticipation struct {
+	Member   string `json:"member"`
+	Revision string `json:"source_revision"`
+	Scope    string `json:"scope"`
+	Bundle   string `json:"bundle"`
+	Run      string `json:"run"`
+}
+
 type PhaseReport struct {
-	Scope   string             `json:"scope"`
-	Specs   []PhaseRow         `json:"specs"`
-	Rounds  int                `json:"rounds"`
-	Partial int                `json:"partial_specs"`
-	Seconds map[string]float64 `json:"observed_spec_seconds"`
-	Samples map[string]int     `json:"samples"`
+	External []ExternalParticipation `json:"external_participation,omitempty"`
+	Scope    string                  `json:"scope"`
+	Specs    []PhaseRow              `json:"specs"`
+	Rounds   int                     `json:"rounds"`
+	Partial  int                     `json:"partial_specs"`
+	Seconds  map[string]float64      `json:"observed_spec_seconds"`
+	Samples  map[string]int          `json:"samples"`
 }
 
 // MarkImplementationReady corrects a metric only. It changes no lifecycle gate.
@@ -192,7 +201,15 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		missing = missing || readErr != nil || len(losses) > 0
 	}
 	runs := records.runs
-	participation, incomplete := phaseParticipants(runs, s.LoadReviewBundle)
+	external := map[string][]ExternalParticipation{}
+	participation, incomplete := phaseParticipants(runs, func(id string) (ReviewBundle, error) {
+		b, err := s.LoadReviewBundle(id)
+		if err == nil && b.BundleID == id && b.Payload.FederatedManifest != nil && (scope == "project" || b.Payload.Scope.Ref == scope) {
+			external[id+"@"+b.BundleDigest] = sealedExternalParticipants(project, b)
+		}
+		return b, err
+	})
+	report.External = externalPhaseRuns(runs, external)
 	missing = missing || incomplete
 	for _, run := range runs {
 		if run.Status != ReviewRunCompleted {
@@ -391,4 +408,64 @@ func addRecordedDecisions(bySpec map[string][]ActivityEvent, owners map[phaseRun
 			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityReviewDecided, EventID: a.AttestationID, OccurredAt: a.AttestedAt, Payload: map[string]string{"decision": a.Decision, "run": a.Run.RunID, "bundle": a.BundleID}})
 		}
 	}
+}
+
+// A sealed manifest attests the name used at the time, including after a
+// transfer. Never collapse a qualified external name to a local slug.
+func sealedExternalParticipants(project string, b ReviewBundle) []ExternalParticipation {
+	m := b.Payload.FederatedManifest
+	if m == nil || m.SchemaVersion != 1 || !m.Ready || len(m.Blockers) != 0 || len(m.Dependencies) > 256 || project == "" || m.Coordinator.Project != project {
+		return nil
+	}
+	coordinator := m.Coordinator
+	coordinator.Project = ""
+	if coordinator.String() != b.Payload.Scope.Ref || (coordinator.Kind != "roadmap" && coordinator.Kind != "milestone") {
+		return nil
+	}
+	unsigned := *m
+	unsigned.Digest = ""
+	if canonicalFederatedDigest(unsigned) != m.Digest {
+		return nil
+	}
+	seen := map[string]bool{}
+	var members []ExternalParticipation
+	for _, d := range m.Dependencies {
+		if d.Relationship != "ownership" && !slices.Contains(d.Relationships, "ownership") {
+			continue
+		}
+		if d.Identity.Project == project {
+			continue
+		}
+		ref, err := ParseArtifactRef(d.Ref)
+		if err != nil || ref.Kind != "spec" || ref.Project == "" || ref != d.Identity || ref.String() != d.Ref || !isGitRevision(d.SourceRevision) || !isSHA256(d.SourceDigest) || seen[d.Ref] {
+			return nil
+		}
+		seen[d.Ref] = true
+		members = append(members, ExternalParticipation{Member: d.Ref, Revision: d.SourceRevision, Scope: b.Payload.Scope.Ref, Bundle: b.BundleID})
+	}
+	return members
+}
+
+func externalPhaseRuns(runs []ReviewRun, external map[string][]ExternalParticipation) []ExternalParticipation {
+	var result []ExternalParticipation
+	seen := map[phaseRunKey]bool{}
+	for _, r := range runs {
+		k := phaseRunKey{r.BundleID, r.BundleDigest, r.RunID}
+		if r.Status != ReviewRunCompleted || r.RunID == "" || seen[k] {
+			continue
+		}
+		members := external[r.BundleID+"@"+r.BundleDigest]
+		if len(members) == 0 || members[0].Scope != r.Scope {
+			continue
+		}
+		seen[k] = true
+		if len(members) > 100000-len(result) {
+			return nil
+		}
+		for _, m := range members {
+			m.Run = r.RunID
+			result = append(result, m)
+		}
+	}
+	return result
 }

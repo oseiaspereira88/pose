@@ -34,6 +34,9 @@ func cmdPhaseStats(root string, args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 	fmt.Fprintf(stdout, "scope=%s rounds=%d partial=%d spec_seconds=%v samples=%v\n", scope, report.Rounds, report.Partial, report.Seconds, report.Samples)
+	for _, member := range report.External {
+		fmt.Fprintf(stdout, "external=%s revision=%s scope=%s bundle=%s run=%s\n", member.Member, member.Revision, member.Scope, member.Bundle, member.Run)
+	}
 	for _, r := range report.Specs {
 		fmt.Fprintf(stdout, "spec=%s rounds=%d partial=%t seconds=%v\n", r.Spec, r.Rounds, r.Partial, r.Seconds)
 	}
