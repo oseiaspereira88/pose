@@ -20,7 +20,7 @@ source_refs:
 
 ## Context
 
-Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev/pose-continuation-07` a partir do merge b080b4a4 do PR #236. Última conferência em 2026-12-27.
+Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev/pose-continuation-07` a partir do merge b080b4a4 do PR #236. Última conferência em 2026-12-28.
 
 ## Current state
 
@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 15.09.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 08.04.R1 em Linux com cgroup v2 delegado. Neste Cloud, o primeiro ponto de código após as dependências de plataforma, piloto e arquivamento é 11.04.R2. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -442,3 +442,132 @@ prévia. As contagens são testes de topo por execução, repetidos com
   6084ef114. R1–R4 cobertos pelos registros de fatias, cobertura e filtros.
   R5 histórico de 16/12 com 203 derivações e 244 aprovações, de 321 para
   212 s. Sem executar validação ampla nesta rodada.
+
+### Inventário das specs abertas
+
+Em 28/12 havia 91 em andamento e 10 em rascunho. A classificação cruza
+requisitos, rastros, histórico Git e testes presentes no código. Os números
+na coluna Commit identificam uma alteração de referência,
+sem pretensão de listar toda a implementação. A fração conta os requisitos
+que a própria spec registra como satisfeitos sobre o total de IDs, inclusive
+os retirados. Ela não constitui novo veredito de validação.
+
+Para as 23 specs além da fila numerada, o POSE forneceu contexto e confirmou
+início prévio. As 23 passaram em lint estrito, sem follow-ups abertos no
+relatório. O teste marcado com † passou nesta rodada com e sem -race.
+Nos outros itens o exemplo identifica uma referência de rastreabilidade.
+Consulte as seções de cada frente para os recortes de teste efetivos.
+A frente 15 somou 60 execuções de testes de topo por modo, 58 nomes
+distintos, excluídas as repetições de desempenho. Não se executaram
+fechamentos, revisões independentes nem publicação de versões.
+
+- R — Implementação e testes existentes, faltando revisão (64).
+- P — Implementação parcial (20).
+- B — Bloqueada por dependência ou pré-condição externa (13).
+- T — Implementação existente, faltando testes ou execução nativa (4).
+- Implementação pendente sem dependência conhecida (0).
+- Candidata a fechamento formal posterior (0 promovidas nesta etapa).
+
+| Spec | Classe | Rastro | Commit | Teste ou pendência |
+| --- | --- | --- | --- | --- |
+| [pose-a-failed-package-is-named](../project/specs/2026-12-16-pose-a-failed-package-is-named.md) | R | 1/1 | de747ce8d | `TestAPackageThatFailedWithNoTestIsNamed` |
+| [pose-attention-read-under-a-second](../project/specs/2026-12-02-pose-attention-read-under-a-second.md) | R | 3/3 | f47b1ddcd | `TestProjectionIsReadOnlyAndNavigableToItsSource` |
+| [pose-batch-review-checks-out-the-batch-head](../project/specs/2026-12-02-pose-batch-review-checks-out-the-batch-head.md) | B | 4/5 | 79aeffb08 | `TestDelegateReviewChecksOutTheBatchHead` · R5 exige lote real |
+| [pose-brief-ties-every-conclusion-refusal](../project/specs/2026-11-10-pose-brief-ties-every-conclusion-refusal.md) | R | 3/3 | 4583cc87c | `TestEveryMessageThePreflightCanRefuseWithIsStatedByTheBriefOrExempt` |
+| [pose-capability-package-pilot-settings](../project/specs/2026-12-02-pose-capability-package-pilot-settings.md) | P | 3/4 | fb296c124 | `TestSettingsImportBoundary` · pendente R2 |
+| [pose-check-warnings-are-real](../project/specs/2026-12-16-pose-check-warnings-are-real.md) | R | 6/6 | cb99c9a5e | `TestAClosedSpecGetsItsFragmentOnce` |
+| [pose-checks-route-to-the-runtime-by-default](../project/specs/2026-11-10-pose-checks-route-to-the-runtime-by-default.md) | R | 4/4 | 6009c64f1 | `TestAutomaticRoutingPreservesCheckResults` |
+| [pose-cli-tests-run-in-parallel](../project/specs/2026-12-02-pose-cli-tests-run-in-parallel.md) | P | 0/3 | 10c7c9f00 | `TestInvocationIsolatesRootsAndRouting` · pendente R1, R2, R3 |
+| [pose-condition-response-and-work-metrics](../project/specs/2026-10-13-pose-condition-response-and-work-metrics.md) | R | 8/8 | e313e3c2f | `TestConditionMetricsIntervals` † |
+| [pose-delegate-picker-fish-and-glyph-follow-ups](../project/specs/2026-11-10-pose-delegate-picker-fish-and-glyph-follow-ups.md) | R | 3/3 | c1f844965 | `TestThePickerPreviewIsOnePOSIXWordTheLoginShellCanParse` |
+| [pose-delegation-package](../project/specs/2026-12-02-pose-delegation-package.md) | P | 1/3 | ccbf78c70 | `TestRouteDelegationStepsInOrder` · pendente R1, R3 |
+| [pose-delivery-and-index-leave-the-cli](../project/specs/2026-12-02-pose-delivery-and-index-leave-the-cli.md) | P | 2/4 | fef5fa939 | `TestDeliveryChangeFraming` · pendente R1, R3 |
+| [pose-delivery-ci-observation-is-a-setting](../project/specs/2026-12-11-pose-delivery-ci-observation-is-a-setting.md) | R | 3/3 | 6ea80e6bb | `TestSettingsCIObservation` |
+| [pose-delivery-graph-asks-git-once](../project/specs/2026-12-16-pose-delivery-graph-asks-git-once.md) | R | 2/2 | ca422c795 | `TestTheBaselineAncestorsAreListedOnce` |
+| [pose-engine-architecture-docs](../project/specs/2026-12-02-pose-engine-architecture-docs.md) | R | 4/4 | e43f48037 | `TestCapabilityReadmes` |
+| [pose-engine-core-package-and-import-rule](../project/specs/2026-12-02-pose-engine-core-package-and-import-rule.md) | P | 2/3 | 83be9a6d2 | `TestCoreDirection` · pendente R3 |
+| [pose-estimate-capacity-scenarios](../project/specs/2026-12-02-pose-estimate-capacity-scenarios.md) | B | 0/3 | — | calibração de 13.02 |
+| [pose-estimate-throughput](../project/specs/2026-12-02-pose-estimate-throughput.md) | P | 2/4 | c1b118e42 | `TestEstimateCommitted` · pendente R3, R4 |
+| [pose-evidence-ledgers-keyed-by-scope](../project/specs/2026-12-02-pose-evidence-ledgers-keyed-by-scope.md) | R | 6/6 | 751342076 | `TestEvidenceRecordOfNamesEveryRecordAndNothingElse` |
+| [pose-federation-package](../project/specs/2026-12-02-pose-federation-package.md) | P | 1/3 | 0ce83fe1f | `TestArtifactGraphSharedDAGChecksLongestPath` · pendente R1, R2 |
+| [pose-flow-automated-dispatch](../project/specs/2026-12-02-pose-flow-automated-dispatch.md) | B | 0/3 | — | isolamento e revalidação |
+| [pose-flow-policy-settings](../project/specs/2026-12-02-pose-flow-policy-settings.md) | R | 4/4 | 299e1d61f | `TestFlowPolicyAliases` |
+| [pose-followup-metadata-and-routing-integrity](../project/specs/2026-10-13-pose-followup-metadata-and-routing-integrity.md) | R | 8/8 | 37e03eb0d | `TestFollowupMetadataCalendar` † |
+| [pose-gates-run-in-process](../project/specs/2026-12-02-pose-gates-run-in-process.md) | R | 3/3 | 9aa1c3046 | `TestSkillsGateRepositoryTiming` |
+| [pose-governance-git-reads-batched-by-commit](../project/specs/2026-11-10-pose-governance-git-reads-batched-by-commit.md) | R | 3/3 | 26557cc35 | `TestGovernanceHistoryMergeEquivalence` |
+| [pose-governance-ledgers-indexed-by-scope](../project/specs/2026-11-17-pose-governance-ledgers-indexed-by-scope.md) | R | 9/9 | bc00202dd | `TestLedgerSelectionDistinctFilters` |
+| [pose-history-attribution-baseline](../project/specs/2026-12-06-pose-history-attribution-baseline.md) | R | 5/5 | 73a6dffce | `TestHistoryBaselineJudgesOnlyLaterChanges` † |
+| [pose-index-commits-carry-pose-index](../project/specs/2026-12-15-pose-index-commits-carry-pose-index.md) | R | 4/4 | 949ca7f6e | `TestPublishCommitsTheIndexUnderPOSEIndex` |
+| [pose-index-legacy-patch-reads-are-bounded](../project/specs/2026-12-11-pose-index-legacy-patch-reads-are-bounded.md) | R | 10/10 | 76ad6ff6b | `TestRecordedTrailerPatchDigestsReuseOnlyTheSameList` † |
+| [pose-index-remaining-git-reads](../project/specs/2026-12-02-pose-index-remaining-git-reads.md) | R | 3/3 | ed146811c | `TestIndexRevisionBatchEqualsIndividual` |
+| [pose-instance-cache-family-follow-ups](../project/specs/2026-12-13-pose-instance-cache-family-follow-ups.md) | R | 7/7 | 0c55e12fd | `TestLockThroughExternalProjectAlias` † |
+| [pose-instance-layout-migrator-follow-ups](../project/specs/2026-12-12-pose-instance-layout-migrator-follow-ups.md) | R | 6/6 | f181bb7a1 | `TestMigrationPublicationModes` † |
+| [pose-instance-layout-switch](../project/specs/2026-12-02-pose-instance-layout-switch.md) | B | 9/10 | f4d83e6a7 | `TestCheckDocsFlagsAPosePathThatDoesNotExist` · R6 exige migração externa |
+| [pose-instance-path-resolver-follow-ups](../project/specs/2026-12-12-pose-instance-path-resolver-follow-ups.md) | R | 4/4 | 69a7dc99f | `TestContextFutureSelection` † |
+| [pose-integrated-agency-and-runtime-pilot](../project/specs/2026-10-14-pose-integrated-agency-and-runtime-pilot.md) | B | 1/10 | ec867639b | `TestIntegratedPilotRegistration` · R2–R10 exigem operadores e julgamentos reais |
+| [pose-knowledge-briefing-type](../project/specs/2026-12-02-pose-knowledge-briefing-type.md) | R | 3/3 | ffcc72340 | `TestBriefingCreate` |
+| [pose-mcp-server-thin-adapter](../project/specs/2026-12-02-pose-mcp-server-thin-adapter.md) | T | 2/3 | 4508decf1 | `TestTokenAuthRejectsNoHeader` · paridade das demais capacidades |
+| [pose-next-work-queue](../project/specs/2026-12-02-pose-next-work-queue.md) | P | 0/6 | 60c62a402 | `TestNextWorkExclusive` · pendente R1, R2, R3, R4, R5, R6 |
+| [pose-operating-practices-catalog](../project/specs/2026-12-11-pose-operating-practices-catalog.md) | R | 4/4 | e97b9f475 | `TestOperatingPracticesPagesMatchCatalog` |
+| [pose-operator-flow-gaps-of-2026-12-15](../project/specs/2026-12-15-pose-operator-flow-gaps-of-2026-12-15.md) | R | 6/6 | 34cca1cdb | `TestPoseCommitTakesARemovalGitRmStaged` |
+| [pose-patch-rendering-full-index-follow-ups](../project/specs/2026-12-13-pose-patch-rendering-full-index-follow-ups.md) | R | 5/5 | 8c89e6467 | `TestTrailerRangeAndOrigin` † |
+| [pose-planning-and-release-narrative-reconciliation](../project/specs/2026-10-13-pose-planning-and-release-narrative-reconciliation.md) | R | 8/8 | 84c5e89b5 | `TestPublicClaimsReportsAPreparedCandidateAsPreparedNeverPublished` |
+| [pose-project-vision-artifact](../project/specs/2026-12-02-pose-project-vision-artifact.md) | R | 3/3 | 6ba65c598 | `TestVisionRecord` |
+| [pose-proportional-next-action](../project/specs/2026-10-13-pose-proportional-next-action.md) | R | 9/9 | 64012bfe7 | `TestProportionalNextActionCLI` † |
+| [pose-release-package](../project/specs/2026-12-02-pose-release-package.md) | P | 1/3 | f52423289 | `TestReleaseRendering` · pendente R1, R2 |
+| [pose-release-prepare-record-recovery](../project/specs/2026-10-14-pose-release-prepare-record-recovery.md) | R | 9/9 | 173f4f46e | `TestReleaseRecovery` † |
+| [pose-release-publication-evidence-replay](../project/specs/2026-10-14-pose-release-publication-evidence-replay.md) | R | 10/10 | e77237e06 | `TestReleaseEvidenceReplay` † |
+| [pose-release-scope-selection-and-exclusivity](../project/specs/2026-10-14-pose-release-scope-selection-and-exclusivity.md) | R | 8/8 | 486480a73 | `TestReleaseSelection` † |
+| [pose-release-shared-sufficiency-contract](../project/specs/2026-10-13-pose-release-shared-sufficiency-contract.md) | R | 9/9 | 23881da8e | `TestReleaseSufficiencyCLI` † |
+| [pose-residual-material-coverage-and-identity](../project/specs/2026-10-13-pose-residual-material-coverage-and-identity.md) | R | 8/8 | b85fa070d | `TestDocumentCoversDebtRequiresMarkerEvidence` † |
+| [pose-residual-nature-commitment-and-effect](../project/specs/2026-10-13-pose-residual-nature-commitment-and-effect.md) | R | 9/9 | 3b64b89ab | `TestResidualDimensionsNature` † |
+| [pose-residual-triage-and-risk-acceptance](../project/specs/2026-10-13-pose-residual-triage-and-risk-acceptance.md) | R | 8/8 | 6ede357a6 | `TestResidualTriagePreview` † |
+| [pose-review-batch-asks-a-disposition-per-follow-up-follow-ups](../project/specs/2026-12-13-pose-review-batch-asks-a-disposition-per-follow-up-follow-ups.md) | R | 6/6 | fa6c01fc4 | `TestAWaitReasonNamesARealCause` † |
+| [pose-review-batch-run-settles-every-member](../project/specs/2026-12-12-pose-review-batch-run-settles-every-member.md) | R | 4/4 | 789be7643 | `TestHeldApprovalNamesDependencyFix` † |
+| [pose-review-batch-runs-and-closes-follow-ups](../project/specs/2026-12-13-pose-review-batch-runs-and-closes-follow-ups.md) | R | 6/6 | f574f7123 | `TestLegacyBatchDependencyStatus` † |
+| [pose-review-check-time-and-output-regression-test](../project/specs/2026-11-10-pose-review-check-time-and-output-regression-test.md) | R | 3/3 | 344d1c097 | `TestReviewCheckHistoryBudget` |
+| [pose-review-dispatch-takes-the-callers-clock](../project/specs/2026-12-11-pose-review-dispatch-takes-the-callers-clock.md) | R | 4/4 | 7b393ec1b | `TestCanceledGroupPlanning` † |
+| [pose-review-evidence-packs-preserve-witnesses](../project/specs/2026-11-17-pose-review-evidence-packs-preserve-witnesses.md) | B | 0/7 | — | ADR e formato dos pacotes |
+| [pose-review-gitlink-stores-are-bounded-at-admission](../project/specs/2026-12-11-pose-review-gitlink-stores-are-bounded-at-admission.md) | R | 5/5 | 4f4ac19d6 | `TestGitlinkLeaflessTreeAdmission` † |
+| [pose-review-matrix-after-layout-migration](../project/specs/2026-12-18-pose-review-matrix-after-layout-migration.md) | R | 3/3 | 13340164f | `TestReviewMatrixAfterLayoutMigration` † |
+| [pose-review-package-selection-decision-audit](../project/specs/2026-12-02-pose-review-package-selection-decision-audit.md) | R | 4/4 | fa2caec14 | `TestDecisionPrecedence` |
+| [pose-review-private-placement](../project/specs/2026-12-02-pose-review-private-placement.md) | R | 4/4 | 643e53d18 | `TestReviewPrivatePlacementAccess` |
+| [pose-review-round-reuses-index-and-matrix](../project/specs/2026-12-02-pose-review-round-reuses-index-and-matrix.md) | R | 3/3 | 7f0dca95a | `TestReviewRoundSpecBodyCarry` |
+| [pose-review-run-reaping-beyond-linux](../project/specs/2026-11-25-pose-review-run-reaping-beyond-linux.md) | T | 1/4 | 9e549997c | `TestReviewGroupRequiresProofOfExit` · execução nativa |
+| [pose-review-runs-are-decoded-once-per-process](../project/specs/2026-12-16-pose-review-runs-are-decoded-once-per-process.md) | R | 4/4 | 9bbcb9428 | `TestARunRecordIsDecodedOncePerProcess` |
+| [pose-review-verification-reuses-sealed-preparation](../project/specs/2026-12-02-pose-review-verification-reuses-sealed-preparation.md) | R | 3/3 | e7377b9e2 | `TestSealedVerificationUsesCurrentInputs` |
+| [pose-runtime-memo-hits-and-git-config-key](../project/specs/2026-11-10-pose-runtime-memo-hits-and-git-config-key.md) | R | 2/3 | 224930be1 | `TestHostedMemoHitsBelongToTheCommand` · R2 retirado na spec vigente |
+| [pose-runtime-resource-limits-per-command](../project/specs/2026-11-10-pose-runtime-resource-limits-per-command.md) | T | 1/4 | 5058f09d9 | `TestRuntimeLimitsParseAndPropagate` · cgroup gravável e delegado |
+| [pose-runtime-windows-named-pipe](../project/specs/2026-11-10-pose-runtime-windows-named-pipe.md) | T | 1/3 | faf655141 | `TestPipePolicyIsLocalAndOwnerOnly` · execução nativa Windows |
+| [pose-settings-inventory-separates-settings-from-policy](../project/specs/2026-12-11-pose-settings-inventory-separates-settings-from-policy.md) | R | 4/4 | 0d6329bba | `TestSettingsInventoryFollowsRegistry` |
+| [pose-setup-offers-runtime-and-sandbox-dependencies](../project/specs/2026-11-10-pose-setup-offers-runtime-and-sandbox-dependencies.md) | R | 3/3 | 62c777ec0 | `TestSetupOffersOptionalDependencies` |
+| [pose-slow-test-variants-run-in-parallel](../project/specs/2026-12-16-pose-slow-test-variants-run-in-parallel.md) | R | 1/1 | bb503ee77 | `TestMilestoneSubjectRemovalHoldsForEveryMember` |
+| [pose-spec-archive-preserves-reference-history](../project/specs/2026-11-17-pose-spec-archive-preserves-reference-history.md) | B | 0/23 | — | decisão e revisão prévias de arquivamento |
+| [pose-spec-catalogue-indexed-by-identity](../project/specs/2026-11-17-pose-spec-catalogue-indexed-by-identity.md) | R | 11/11 | 8aa781e6d | `TestSpecCataloguePointLookupsDoNotScanSnapshots` |
+| [pose-spec-discovery-selects-active-work](../project/specs/2026-11-17-pose-spec-discovery-selects-active-work.md) | P | 7/9 | 224afbccc | `TestSpecsDiscoveryV2` · pendente R4, R9 |
+| [pose-spec-phase-events](../project/specs/2026-12-02-pose-spec-phase-events.md) | P | 2/4 | 5edf69a94 | `TestSpecPhasesTimeline` · pendente R1, R3 |
+| [pose-specs-and-roadmaps-package](../project/specs/2026-12-02-pose-specs-and-roadmaps-package.md) | P | 1/3 | d02b328ff | `TestCatalogueProjection` · pendente R1, R2 |
+| [pose-storage-artifact-classes](../project/specs/2026-12-17-pose-storage-artifact-classes.md) | R | 4/4 | 0e043faca | `TestStorageProducerCoverage` |
+| [pose-storage-cleanup-plans](../project/specs/2026-12-17-pose-storage-cleanup-plans.md) | P | 1/5 | 09e599a64 | `TestStorageCleanupSafety` · pendente R1, R2, R3, R5 |
+| [pose-storage-closure-record](../project/specs/2026-12-17-pose-storage-closure-record.md) | B | 0/5 | — | journal de 10.08 |
+| [pose-storage-evidence-expiry](../project/specs/2026-12-17-pose-storage-evidence-expiry.md) | B | 0/6 | — | 12.03, 12.05 e política de expiração |
+| [pose-storage-evidence-portability](../project/specs/2026-12-17-pose-storage-evidence-portability.md) | P | 3/4 | 53df8bb54 | `TestEvidenceDirectoryOfflineClone` · pendente R4 |
+| [pose-storage-historical-verdicts](../project/specs/2026-12-17-pose-storage-historical-verdicts.md) | B | 0/5 | — | 12.04 |
+| [pose-storage-housekeeping](../project/specs/2026-12-17-pose-storage-housekeeping.md) | P | 1/4 | c79108280 | `TestAutoCollectFollowsTheSetting` · pendente R1, R2, R3 |
+| [pose-storage-index-publication-cost](../project/specs/2026-12-17-pose-storage-index-publication-cost.md) | R | 5/5 | 344c97668 | `TestStorageScale` |
+| [pose-storage-inventory](../project/specs/2026-12-17-pose-storage-inventory.md) | R | 4/4 | 99a22678a | `TestStorageReadOnlyCLI` |
+| [pose-storage-lifecycle-decision](../project/specs/2026-12-17-pose-storage-lifecycle-decision.md) | R | 5/5 | 2191ccaaf | decisão e registros documentais |
+| [pose-storage-operational-residue](../project/specs/2026-12-17-pose-storage-operational-residue.md) | P | 1/4 | 07a55d42f | `TestStorageResidueCheckpoint` · pendente R2, R3, R4 |
+| [pose-storage-operator-experience](../project/specs/2026-12-17-pose-storage-operator-experience.md) | B | 0/4 | — | 12.05 |
+| [pose-storage-pack-adoption](../project/specs/2026-12-17-pose-storage-pack-adoption.md) | B | 0/5 | — | 12.02 e adoção |
+| [pose-storage-producer-lifetimes](../project/specs/2026-12-17-pose-storage-producer-lifetimes.md) | P | 1/4 | 698a8c5c9 | `TestValidationScratchIsolated` · pendente R1, R2, R4 |
+| [pose-storage-reference-closure](../project/specs/2026-12-17-pose-storage-reference-closure.md) | R | 4/4 | 8cfef9cc3 | `TestStorageReferencesExplainAndRevalidate` |
+| [pose-storage-retention-profiles](../project/specs/2026-12-17-pose-storage-retention-profiles.md) | R | 5/5 | 622f6bfc5 | `TestStorageRetentionCLI` |
+| [pose-storage-rollout](../project/specs/2026-12-17-pose-storage-rollout.md) | B | 0/6 | — | 12.03, 12.07, 12.09 e orçamentos |
+| [pose-storage-scale-benchmarks](../project/specs/2026-12-17-pose-storage-scale-benchmarks.md) | P | 2/4 | 6085bf204 | `TestStorageScale` · pendente R2, R3 |
+| [pose-store-facade-retired](../project/specs/2026-12-02-pose-store-facade-retired.md) | P | 1/3 | 686301c85 | `TestGetChangelogUnreleasedAndReleases` · pendente R1, R2 |
+| [pose-trace-records-mutation-witnesses](../project/specs/2026-12-15-pose-trace-records-mutation-witnesses.md) | R | 3/3 | b5cc1fde0 | `TestTraceMutationsBindOnlyExplicitTests` |
+| [pose-validate-derives-integration-checks](../project/specs/2026-12-16-pose-validate-derives-integration-checks.md) | R | 5/5 | 6084ef114 | `TestATestRecordIsReadStrictly` |
+| [pose-validate-jobs-progress-docs-and-regressions](../project/specs/2026-12-02-pose-validate-jobs-progress-docs-and-regressions.md) | R | 4/4 | 3507535a1 | `TestValidationConcurrentOutputLimits` |
+| [pose-validate-leaves-the-cli](../project/specs/2026-12-02-pose-validate-leaves-the-cli.md) | P | 1/3 | 0e68006b2 | `TestDispatchDeferredAndCancelled` · pendente R1, R2 |
+| [pose-worktree-conversion-policy-is-fixed](../project/specs/2026-12-08-pose-worktree-conversion-policy-is-fixed.md) | R | 4/4 | 7e63bde79 | `TestFixedReviewConversion` † |
