@@ -53,7 +53,15 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		log := func(state string) error {
 			// A single rotating diagnostic, never used for replay. The relocation
 			// journal and its guard are authoritative and retained separately.
-			data, err := json.Marshal(map[string]any{"schema_version": 1, "plan": p.Digest, "policy": p.Policy, "reason": p.Reason, "action": p.Action, "items": 1, "started_at": started, "observed_at": time.Now().UTC(), "result": state})
+			item := map[string]string{"object": p.Object, "result": state}
+			if state == "unconfirmed" {
+				item["error"] = "archive-unconfirmed"
+			}
+			data, err := json.Marshal(map[string]any{
+				"schema_version": 1, "plan": p.Digest, "policy": p.Policy,
+				"reason": p.Reason, "action": "archive", "items": 1, "item": item,
+				"started_at": started, "observed_at": time.Now().UTC(), "result": state,
+			})
 			if err != nil {
 				return err
 			}
@@ -72,7 +80,9 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		}
 		err = archiveRecordedChecked(root, filepath.Join(root, filepath.FromSlash(*selected)), filepath.Join(root, filepath.FromSlash(to)), operation, p.Object, check)
 		if err != nil {
-			_ = log("unconfirmed")
+			if err := log("unconfirmed"); err != nil {
+				fmt.Fprintln(stderr, tr("Local diagnostic not updated.", "Diagnóstico local não atualizado."))
+			}
 			fmt.Fprintln(stderr, tr("Archive not confirmed. Inspect the relocation journal and retry the preview.", "Arquivo não confirmado. Consulte o journal de realocação e gere nova prévia."))
 			return 1
 		}

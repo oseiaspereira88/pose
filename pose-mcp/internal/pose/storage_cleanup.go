@@ -79,6 +79,16 @@ func PlanStorageCleanup(ctx context.Context, root, selection string, now time.Ti
 				p.Action, p.Reason = "archive", "stale-report"
 			}
 		}
+		// Another name could still expose the same bytes after archival.
+		// Check the held entry on each preview, including both under lock.
+		f, current, _, openErr := OpenRegularIn(dir, name, storageRecordLimit)
+		if openErr != nil || f == nil {
+			return empty, errors.New("selected document no longer available")
+		}
+		defer f.Close()
+		if !os.SameFile(info, current) || !ExclusiveResidueFile(f) {
+			p.Action, p.Reason = "block", "shared-document"
+		}
 		if g.declared {
 			p.Action, p.Reason = "block", "shared-protections"
 		}
