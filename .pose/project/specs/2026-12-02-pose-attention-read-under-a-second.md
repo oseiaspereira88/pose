@@ -88,8 +88,8 @@ Testes Go localizados e comparação de comportamento em repositório Git.
 ### Requirement trace
 
 - R1 [satisfied] test:TestProjectionIsReadOnlyAndNavigableToItsSource
-- R2 [satisfied] test:TestAttentionHarne8
-- R3 [satisfied] test:TestStateAttentionAndMCPShareIDs test:TestBundleScopePrefixKeepsAmbiguityAndTruncation
+- R2 [deferred-integration: mediana quente de 4,224 s no Cloud na continuidade 12] test:TestAttentionHarne8
+- R3 [satisfied] test:TestStateAttentionAndMCPShareIDs test:TestBundleScopePrefixKeepsAmbiguityAndTruncation test:TestAttentionDiffOnlySharesVerifiedPairs test:TestAttentionCheckoutHeadIsAudited
 
 ## 7. Final Report
 
@@ -106,6 +106,8 @@ Em 2026-12-27, TestAttentionHarne8 passou no corpus 1a523ef5, comparando b080b4a
 A meta ideal de 1 s permanece para a próxima etapa. O corpus já tinha seis limitações de índice e freshness unknown. A cobertura permaneceu incompleta nas duas versões. O descarte de páginas é consultivo, sem garantia de cache físico vazio.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12. Pares imutáveis de commits na mesma raiz compartilham apenas diffs bem-sucedidos por projeção, limitados a 64 pares e 8 MiB. O escopo classifica cada caminho novamente. No Harne8 1a523ef55, 738 processos Git passaram para 686 e as 881 obrigações coincidiram fora dos campos de tempo. Evidências em knowledge:pose-continuation-12.
 
 2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. Uma projeção reaproveita a resolução do commit de checkout até a auditoria final. TestAttentionCheckoutHeadIsAudited recusa a mudança de HEAD. A comparação normalizada manteve as 881 obrigações em Harne8. Verificações e limites em knowledge:pose-continuation-12.
 

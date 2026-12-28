@@ -1605,7 +1605,7 @@ func checkoutHeadInView(root, head string, scope ScopeRef, components []ReviewPl
 	if current == "" || current == head {
 		return ""
 	}
-	if _, ok := checkoutHeadChanges(root, head, current, scope, components); !ok {
+	if _, ok := checkoutHeadChangesObserved(context.Background(), root, head, current, scope, components, observed); !ok {
 		return ""
 	}
 	return current
@@ -1621,16 +1621,26 @@ func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components
 	return checkoutHeadChangesContext(context.Background(), root, head, checkout, scope, components)
 }
 func checkoutHeadChangesContext(ctx context.Context, root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
+	return checkoutHeadChangesObserved(ctx, root, head, checkout, scope, components, nil)
+}
+
+func checkoutHeadChangesObserved(ctx context.Context, root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent, observed *checkoutObservation) ([]string, bool) {
 	layout := InstanceLayoutVersion(root)
-	if engineEffects().Run(gitCommandContext(ctx, "-C", root, "merge-base", "--is-ancestor", head, checkout)) != nil {
+	raw, ok := observed.diff(checkoutPair{root, head, checkout}, func() (string, bool) {
+		if engineEffects().Run(gitCommandContext(ctx, "-C", root, "merge-base", "--is-ancestor", head, checkout)) != nil {
+			return "", false
+		}
+		// Configuration never hides a changed gitlink (review round 2, N7).
+		raw, err := engineEffects().Output(gitCommandContext(ctx, "-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--"))
+		if err != nil {
+			return "", false
+		}
+		return string(raw), true
+	})
+	if !ok {
 		return nil, false
 	}
-	// Configuration never hides a changed gitlink (review round 2, N7).
-	raw, err := engineEffects().Output(gitCommandContext(ctx, "-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--"))
-	if err != nil {
-		return nil, false
-	}
-	fields := strings.Split(string(raw), "\x00")
+	fields := strings.Split(raw, "\x00")
 	var paths []string
 	for i := 0; i+1 < len(fields); i += 2 {
 		meta, name := fields[i], fields[i+1]

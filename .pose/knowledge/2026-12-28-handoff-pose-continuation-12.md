@@ -323,6 +323,24 @@ manteve 69 de 72 contratos ativos e os três avisos de consumidor ausente.
 O inventário permaneceu em 91 specs em andamento e 10 rascunhos.
 A seleção final de CLI, pose, MCP e core passou em 128 testes.
 
+### Segunda passagem pelo Attention
+
+Em Harne8 1a523ef55, a base c690bfc66 e a candidata compararam o mesmo
+checkout. Diffs de pares imutáveis ficam na projeção, com limite de 64
+pares e 8 MiB. Não se reutilizam falhas. Cada escopo classifica os caminhos
+e o produtor ainda confere HEAD ao final. O trace em arquivo separado
+passou de 738 para 686 processos Git. Merge-base e diff passaram de 62
+para 36 cada. A primeira tentativa com trace no stderr foi interrompida
+e excluída porque esse canal também é lido pelos comandos.
+
+Os 32 testes selecionados passaram duas vezes, e três testes focados
+passaram cinco vezes. Passou go vet. As 12 projeções quentes de
+TestAttentionHarne8 coincidiram nas 881 obrigações fora dos campos de
+tempo. As medianas foram 4,554 s e 4,224 s. A candidata falhou no limite
+de três segundos. R2 voltou a ficar pendente para este ambiente.
+A série fria aproximada em ABBAAB com POSIX_FADV_DONTNEED consultivo
+manteve 881 obrigações e medianas de 4,926 s e 4,513 s.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

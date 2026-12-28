@@ -5,6 +5,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -177,5 +178,38 @@ func TestAttentionCheckoutHeadIsAudited(t *testing.T) {
 	}
 	if fresh := new(checkoutObservation).commit(root); fresh == "" || fresh == first {
 		t.Fatal("observation escaped its operation")
+	}
+}
+
+func TestAttentionDiffOnlySharesVerifiedPairs(t *testing.T) {
+	t.Parallel()
+	o := new(checkoutObservation)
+	calls := 0
+	read := func() (string, bool) { calls++; return "diff", calls > 1 }
+	key := checkoutPair{"a", strings.Repeat("a", 40), strings.Repeat("b", 40)}
+	if _, ok := o.diff(key, read); ok {
+		t.Fatal("failed read accepted")
+	}
+	for range 2 {
+		if raw, ok := o.diff(key, read); !ok || raw != "diff" {
+			t.Fatal(raw, ok)
+		}
+	}
+	if calls != 2 {
+		t.Fatal(calls)
+	}
+	key.root = "b"
+	o.diff(key, read)
+	key.tip = "HEAD"
+	o.diff(key, read)
+	o.diff(key, read)
+	if calls != 5 || len(o.diffs) != 2 {
+		t.Fatal(calls, len(o.diffs))
+	}
+	key.tip = strings.Repeat("c", 40)
+	o.retained = 8 << 20
+	o.diff(key, read)
+	if len(o.diffs) != 2 {
+		t.Fatal("over budget")
 	}
 }

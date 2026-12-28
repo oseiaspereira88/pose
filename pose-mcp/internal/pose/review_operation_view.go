@@ -102,11 +102,15 @@ type reviewBundleHeaderParse struct {
 	loss  *SourceLoss
 }
 
-// checkoutObservation belongs to a single Attention producer. Only a
-// successful resolution is shared. Each scope still checks its own changes.
+type checkoutPair struct{ root, base, tip string }
+
+// checkoutObservation belongs to one Attention producer. Only successful
+// Git reads are shared. Every scope must classify the paths independently.
 type checkoutObservation struct {
-	mu   sync.Mutex
-	head string
+	diffs    map[checkoutPair]string
+	retained int
+	mu       sync.Mutex
+	head     string
 }
 
 func (o *checkoutObservation) commit(root string) string {
@@ -119,6 +123,36 @@ func (o *checkoutObservation) commit(root string) string {
 		o.head = readCheckoutCommit(root)
 	}
 	return o.head
+}
+
+// The diff is independent of scope only for immutable object names.
+// Keep no failures, symbolic references or backing arrays of oversized reads.
+func (o *checkoutObservation) diff(key checkoutPair, read func() (string, bool)) (string, bool) {
+	if o == nil || !isGitRevision(key.base) || !isGitRevision(key.tip) {
+		return read()
+	}
+	o.mu.Lock()
+	if raw, ok := o.diffs[key]; ok {
+		o.mu.Unlock()
+		return raw, true
+	}
+	o.mu.Unlock()
+	raw, ok := read()
+	if !ok {
+		return "", false
+	}
+	const maxBytes = 8 << 20
+	const maxPairs = 64
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if _, found := o.diffs[key]; !found && len(o.diffs) < maxPairs && len(raw) <= maxBytes-o.retained {
+		if o.diffs == nil {
+			o.diffs = make(map[checkoutPair]string)
+		}
+		o.diffs[key] = raw
+		o.retained += len(raw)
+	}
+	return raw, true
 }
 
 type reviewOperationView struct {
