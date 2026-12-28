@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"io/fs"
 	"net"
@@ -21,6 +20,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Activity sinks (spec pose-activity-sink-delivery; ADR
@@ -28,12 +29,6 @@ import (
 // consumers its journal is delivered to. Delivery is at least once: a sink
 // deduplicates by event_id. It runs after the operation, under a short
 // deadline, and never changes the operation's outcome.
-
-// SettingActivitySinks names the sinks setting.
-const SettingActivitySinks = cfg.SettingActivitySinks
-
-// SettingKindActivitySinks is a JSON array of sinks.
-const SettingKindActivitySinks = cfg.SettingKindActivitySinks
 
 // ActivityDeliveryEnv set to "off" turns delivery off for a run (R4).
 const ActivityDeliveryEnv = "POSE_ACTIVITY_DELIVERY"
@@ -49,26 +44,17 @@ const (
 	activityDeliveryErrorMax  = 200
 )
 
-// The token variable carries this prefix: a repository's configuration names
-// the variable, so it must not be able to name an unrelated credential, such
-// as GITHUB_TOKEN, and have it sent to the sink (D3).
-const ActivityTokenEnvPrefix = cfg.ActivityTokenEnvPrefix
-
-type ActivitySink = cfg.ActivitySink
-
-func ParseActivitySinks(text string) ([]ActivitySink, error) { return cfg.ParseActivitySinks(text) }
-
 // ActivitySinks resolves the project's declared sinks.
-func ActivitySinks(root string) ([]ActivitySink, error) {
+func ActivitySinks(root string) ([]cfg.ActivitySink, error) {
 	settings, err := LoadProjectSettings(root)
 	if err != nil {
 		return nil, err
 	}
-	value, err := settings.Resolve(SettingActivitySinks)
+	value, err := settings.Resolve(cfg.SettingActivitySinks)
 	if err != nil {
 		return nil, err
 	}
-	return ParseActivitySinks(value.Value)
+	return cfg.ParseActivitySinks(value.Value)
 }
 
 // activityRecordedRoots are the roots this process recorded an event in
@@ -335,13 +321,9 @@ func activitySinkOrigin(raw string) string {
 	return strings.ToLower(u.Scheme) + "://" + net.JoinHostPort(host, port)
 }
 
-// ActivityTokenOriginSuffix names the machine-side variable that binds a
-// token to the one origin it may be sent to (S01).
-const ActivityTokenOriginSuffix = cfg.ActivityTokenOriginSuffix
-
 // postActivity sends one batch: the journal's events as recorded, nothing
 // added (R5). The token goes in the Authorization header only.
-func postActivity(ctx context.Context, sink ActivitySink, batch []ActivityEvent) error {
+func postActivity(ctx context.Context, sink cfg.ActivitySink, batch []ActivityEvent) error {
 	token := os.Getenv(sink.TokenEnv)
 	if token == "" {
 		return fmt.Errorf("%s is not set", sink.TokenEnv)
@@ -349,16 +331,16 @@ func postActivity(ctx context.Context, sink ActivitySink, batch []ActivityEvent)
 	// The repository names the destination and the variable; only the
 	// machine binds the credential to an origin. A token is sent only to the
 	// origin its <token_env>_ORIGIN names (batch round 19, S01).
-	bound := os.Getenv(sink.TokenEnv + ActivityTokenOriginSuffix)
+	bound := os.Getenv(sink.TokenEnv + cfg.ActivityTokenOriginSuffix)
 	if bound == "" {
-		return fmt.Errorf("%s%s is not set: the machine binds the token to the origin it may be sent to", sink.TokenEnv, ActivityTokenOriginSuffix)
+		return fmt.Errorf("%s%s is not set: the machine binds the token to the origin it may be sent to", sink.TokenEnv, cfg.ActivityTokenOriginSuffix)
 	}
 	if want := activitySinkOrigin(sink.URL); want == "" || activitySinkOrigin(bound) != want {
-		return fmt.Errorf("%s%s does not authorize %s", sink.TokenEnv, ActivityTokenOriginSuffix, want)
+		return fmt.Errorf("%s%s does not authorize %s", sink.TokenEnv, cfg.ActivityTokenOriginSuffix, want)
 	}
 	for _, e := range batch {
 		if !outboundActivityEvent(e) {
-			return fmt.Errorf("the journal holds an event outside the activity contract (%s)", boundedSettingText(e.EventID))
+			return fmt.Errorf("the journal holds an event outside the activity contract (%s)", cfg.BoundedSettingText(e.EventID))
 		}
 	}
 	body, err := json.Marshal(map[string]any{"schema": ActivitySchema, "events": batch})
@@ -384,7 +366,7 @@ func postActivity(ctx context.Context, sink ActivitySink, batch []ActivityEvent)
 }
 
 // redactActivityError bounds an error and removes the token from it (R3).
-func redactActivityError(text string, sink ActivitySink) string {
+func redactActivityError(text string, sink cfg.ActivitySink) string {
 	if token := os.Getenv(sink.TokenEnv); token != "" {
 		text = strings.ReplaceAll(text, token, "[token]")
 	}
@@ -401,14 +383,14 @@ const activityDeliveryStateMax = 8 << 20
 // activityDeliveryStatePath keys a sink's state by its name and destination:
 // a sink renamed onto another URL does not inherit the acknowledgements of
 // the old one (batch round 19, S03).
-func activityDeliveryStatePath(dir string, sink ActivitySink) string {
+func activityDeliveryStatePath(dir string, sink cfg.ActivitySink) string {
 	sum := sha256.Sum256([]byte(sink.URL))
 	return filepath.Join(dir, sink.Name+"-"+hex.EncodeToString(sum[:])[:16]+".json")
 }
 
 // readActivityDeliveryState reads a sink's state: a bounded regular file
 // whose every field is valid; a missing one is a fresh state (S10).
-func readActivityDeliveryState(dir string, sink ActivitySink) (activityDeliveryState, error) {
+func readActivityDeliveryState(dir string, sink cfg.ActivitySink) (activityDeliveryState, error) {
 	var state activityDeliveryState
 	path := activityDeliveryStatePath(dir, sink)
 	f, err := openActivityFile(path, os.O_RDONLY, 0)
@@ -437,18 +419,18 @@ func readActivityDeliveryState(dir string, sink ActivitySink) (activityDeliveryS
 	}
 	for _, at := range []string{state.NextAttemptAt, state.LastSuccessAt} {
 		if _, err := time.Parse(time.RFC3339Nano, at); at != "" && err != nil {
-			return activityDeliveryState{}, fmt.Errorf("instant %q is not RFC 3339", boundedSettingText(at))
+			return activityDeliveryState{}, fmt.Errorf("instant %q is not RFC 3339", cfg.BoundedSettingText(at))
 		}
 	}
 	for _, id := range state.Delivered {
 		if !activityEventID.MatchString(id) {
-			return activityDeliveryState{}, fmt.Errorf("delivered id %q is not an event id", boundedSettingText(id))
+			return activityDeliveryState{}, fmt.Errorf("delivered id %q is not an event id", cfg.BoundedSettingText(id))
 		}
 	}
 	return state, nil
 }
 
-func writeActivityDeliveryState(dir string, sink ActivitySink, state activityDeliveryState) error {
+func writeActivityDeliveryState(dir string, sink cfg.ActivitySink, state activityDeliveryState) error {
 	raw, err := json.Marshal(state)
 	if err != nil {
 		return err

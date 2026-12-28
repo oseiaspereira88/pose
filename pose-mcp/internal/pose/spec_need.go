@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"io/fs"
 	"os"
@@ -14,6 +13,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Spec need levels (spec pose-spec-need-is-measured R2).
@@ -24,10 +25,6 @@ const (
 	SpecNeedNone   = "none"
 	SpecNeedChoose = "choose"
 )
-
-// SettingWorkContractSurfaces holds the globs of the instance's contract
-// surfaces (spec pose-spec-need-is-measured R3).
-const SettingWorkContractSurfaces = cfg.SettingWorkContractSurfaces
 
 // SpecNeedPath is what one touched path says about the need for a spec.
 type SpecNeedPath struct {
@@ -136,11 +133,11 @@ func (s Store) ContractSurfaceGlobs() ([]string, error) {
 	if err != nil {
 		return nil, err
 	}
-	value, err := settings.Resolve(SettingWorkContractSurfaces)
+	value, err := settings.Resolve(cfg.SettingWorkContractSurfaces)
 	if err != nil {
 		return nil, err
 	}
-	return ParseSurfaceGlobs(value.Value)
+	return cfg.ParseSurfaceGlobs(value.Value)
 }
 
 // MatchSurfaceGlob matches a slash path against a glob whose `**` segment
@@ -509,14 +506,6 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	need.Incomplete = incomplete
 	return need, nil
 }
-
-// SettingKindGlobs is a JSON array of path globs.
-const SettingKindGlobs = cfg.SettingKindGlobs
-
-// ParseSurfaceGlobs reads a JSON array of relative slash path globs: at most
-// 256, each at most 256 bytes, with no `..` segment and valid path.Match
-// segments.
-func ParseSurfaceGlobs(text string) ([]string, error) { return cfg.ParseSurfaceGlobs(text) }
 
 // TrailerAuditCommit is a commit the trailer audit names.
 type TrailerAuditCommit struct {

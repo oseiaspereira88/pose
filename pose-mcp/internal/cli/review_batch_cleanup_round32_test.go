@@ -7,6 +7,7 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 32, N13: only a record that reads as a finished batch lets a
@@ -39,7 +40,7 @@ func TestOnlyAFinishedRecordLetsThePrepareCollect(t *testing.T) {
 // recorded twice.
 func TestEachRemovalIsItsOwnRecord(t *testing.T) {
 	root := batchInstance(t, "")
-	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"`+posemodel.SettingHousekeepingAutoCleanup+`":"retention"}}`+"\n")
+	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingAutoCleanup+`":"retention"}}`+"\n")
 	tmp := t.TempDir()
 	isolateTempDir(t, tmp)
 	leftover := filepath.Join(tmp, "pose-index-424242")
@@ -61,7 +62,7 @@ func TestEachRemovalIsItsOwnRecord(t *testing.T) {
 	}
 	recorded := 0
 	for _, e := range events {
-		if e.Kind == posemodel.ActivityLeftoverCollected && e.Payload["entry"] == "pose-index-424242" {
+		if e.Kind == settingapi.ActivityLeftoverCollected && e.Payload["entry"] == "pose-index-424242" {
 			recorded++
 		}
 	}
@@ -73,7 +74,7 @@ func TestEachRemovalIsItsOwnRecord(t *testing.T) {
 // Batch round 32, N10: a prepare its preflight refuses collects nothing.
 func TestARefusedPrepareCollectsNothing(t *testing.T) {
 	root := batchInstance(t, "")
-	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"`+posemodel.SettingHousekeepingAutoCleanup+`":"retention"}}`+"\n")
+	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingAutoCleanup+`":"retention"}}`+"\n")
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "collect by retention", "-m", "POSE-Spec: batchspec")
 	dir, err := batchGitDir(root)

@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const maintenanceState = "maintenance-last.json"
@@ -89,7 +91,7 @@ func LastMaintenance(root string) MaintenanceReport {
 // preserves existing per-batch collection unless a cadence is requested.
 func BeginMaintenance(root string) (*MaintenanceRound, error) {
 	mode, err := HousekeepingAutoCleanupMode(root)
-	if err != nil || mode == AutoCleanupOff {
+	if err != nil || mode == settingapi.AutoCleanupOff {
 		return nil, err
 	}
 	if _, err = HousekeepingRetentionHours(root); err != nil {

@@ -33,6 +33,8 @@ import (
 	"sync/atomic"
 	"time"
 	"unicode/utf8"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // beforeRunResultPublished is a test seam called with a run just before its
@@ -1190,11 +1192,11 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// carries the same attempt (spec pose-activity-events-journal R2; batch
 	// round 19, J01 and J08).
 	{
-		kind := ActivityRunDispatched
+		kind := settingapi.ActivityRunDispatched
 		payload := map[string]string{"attempt": run.AttemptID, "bundle": plan.Bundle.BundleID, "adapter": plan.Adapter, "scope": plan.Bundle.Payload.Scope.Ref}
 		continued := run.Resumes
 		if continued != "" {
-			kind = ActivityRunResumed
+			kind = settingapi.ActivityRunResumed
 		} else if run.HandsOffFrom != "" {
 			continued = run.HandsOffFrom
 		}
@@ -2449,10 +2451,10 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 	// when the limit lifts) or concluded with its status (spec
 	// pose-activity-events-journal R2).
 	{
-		kind := ActivityRunConcluded
+		kind := settingapi.ActivityRunConcluded
 		payload := map[string]string{"run": run.RunID, "attempt": run.AttemptID, "bundle": run.BundleID, "status": run.Status, "adapter": run.Adapter, "scope": run.Scope}
 		if run.Status == ReviewRunInterrupted {
-			kind = ActivityRunInterrupted
+			kind = settingapi.ActivityRunInterrupted
 			if run.Interruption != nil {
 				payload["cause"] = run.Interruption.Cause
 				payload["release_at"] = run.Interruption.ResetAt

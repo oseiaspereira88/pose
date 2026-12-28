@@ -1,7 +1,6 @@
 package pose
 
 import (
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -13,63 +12,16 @@ import (
 	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
-// Deprecated: temporary compatibility names during the capability migration.
-// Remove when remaining engine consumers import internal/settings directly.
-const SettingsPolicyFile = cfg.SettingsPolicyFile
-const SettingCIObservation = cfg.SettingCIObservation
-const CIObservationSkip = cfg.CIObservationSkip
-const SettingKindEnum = cfg.SettingKindEnum
-const SettingKindInt = cfg.SettingKindInt
-const SettingKindEnumOrInt = cfg.SettingKindEnumOrInt
-const SettingKindEnumOrPrefixed = cfg.SettingKindEnumOrPrefixed
-const MachineJobsAuto = cfg.MachineJobsAuto
-const MachineJobsAll = cfg.MachineJobsAll
-const ReviewBatchParallelPerGroup = cfg.ReviewBatchParallelPerGroup
-const GateModeFull = cfg.GateModeFull
-const GateModeDeferred = cfg.GateModeDeferred
-const ReviewModeBatch = cfg.ReviewModeBatch
-const ReviewModePerSpec = cfg.ReviewModePerSpec
-const ReviewModeAuto = cfg.ReviewModeAuto
-const BatchGroupingAccumulate = cfg.BatchGroupingAccumulate
-const BatchGroupingAuto = cfg.BatchGroupingAuto
-const SettingReviewDeferredMode = cfg.SettingReviewDeferredMode
-const SettingReviewBatchGrouping = cfg.SettingReviewBatchGrouping
-const SettingGatesMode = cfg.SettingGatesMode
-const SettingGatesBatchCeiling = cfg.SettingGatesBatchCeiling
-const SettingMachineJobs = cfg.SettingMachineJobs
-const SettingMaxParallelSpecs = cfg.SettingMaxParallelSpecs
-const SettingReviewBatchParallelGroups = cfg.SettingReviewBatchParallelGroups
-const SettingReviewBatchGroupMaxMembers = cfg.SettingReviewBatchGroupMaxMembers
-const SettingActivityActor = cfg.SettingActivityActor
-const SettingReviewIndependence = cfg.SettingReviewIndependence
-const ActivityActorPseudonym = cfg.ActivityActorPseudonym
-
-type ProjectSettings = cfg.ProjectSettings
-type SettingDefinition = cfg.SettingDefinition
-type SettingValue = cfg.SettingValue
-
-func SettingDefinitions() []SettingDefinition            { return cfg.SettingDefinitions() }
-func LookupSetting(key string) (SettingDefinition, bool) { return cfg.LookupSetting(key) }
-func ParseSettingValue(def SettingDefinition, text string) (json.RawMessage, error) {
-	return cfg.ParseSettingValue(def, text)
-}
-func settingText(def SettingDefinition, raw json.RawMessage) (string, error) {
-	return cfg.SettingText(def, raw)
-}
-func boundedSettingText(s string) string { return cfg.BoundedSettingText(s) }
-
 // SettingsPath is the settings file of root.
 func SettingsPath(root string) string {
-	return filepath.Join(InstancePath(root, "policy"), SettingsPolicyFile)
+	return filepath.Join(InstancePath(root, "policy"), cfg.SettingsPolicyFile)
 }
 
 // LoadProjectSettingsIn reads the settings file; an absent file is empty
 // settings, every value its default.
-func LoadProjectSettingsIn(files Files, root string) (ProjectSettings, error) {
+func LoadProjectSettingsIn(files Files, root string) (cfg.ProjectSettings, error) {
 	return SettingsReader(Store{Root: root, FS: files}).Load()
 }
-
-const settingsMaxBytes = cfg.MaxBytes
 
 // SettingsDisk supplies the instance layout, confinement, lock and publisher.
 func SettingsDisk(root string) cfg.Disk {
@@ -103,38 +55,32 @@ type confinedCapture interface {
 }
 
 // LoadProjectSettings reads the settings file from disk.
-func LoadProjectSettings(root string) (ProjectSettings, error) {
+func LoadProjectSettings(root string) (cfg.ProjectSettings, error) {
 	return LoadProjectSettingsIn(nil, root)
 }
 
 // Deprecated: use SettingsDisk(root).Update.
-func UpdateProjectSettings(root string, change func(ProjectSettings) ProjectSettings) error {
+func UpdateProjectSettings(root string, change func(cfg.ProjectSettings) cfg.ProjectSettings) error {
 	return SettingsDisk(root).Update(change)
 }
 
 // duplicateJSONKey returns a key an object of raw gives twice, or "".
 func duplicateJSONKey(raw []byte) string {
-	key, _ := findDuplicateJSONKey(raw)
+	key, _ := cfg.FindDuplicateJSONKey(raw)
 	return key
 }
 
-func findDuplicateJSONKey(raw []byte) (string, bool) { return cfg.FindDuplicateJSONKey(raw) }
-
 // WriteProjectSettings replaces the settings through the bounded, confined
 // and serialized update path (batch round 14, N513).
-func WriteProjectSettings(root string, settings ProjectSettings) error {
-	return UpdateProjectSettings(root, func(ProjectSettings) ProjectSettings { return settings })
+func WriteProjectSettings(root string, settings cfg.ProjectSettings) error {
+	return UpdateProjectSettings(root, func(cfg.ProjectSettings) cfg.ProjectSettings { return settings })
 }
-
-// Deprecated: use the settings types directly.
-type DeferredGatesStatus = cfg.DeferredGatesStatus
-type DeferredReviewMode = cfg.DeferredReviewMode
 
 // SettingsReader preserves the operation's snapshots for both settings and specs.
 func SettingsReader(s Store) cfg.Reader {
 	return cfg.Reader{
 		ReadRaw:    func() ([]byte, bool, error) { return readSettingsRaw(s.fsys(), s.Root) },
-		SourcePath: func() string { return InstanceRel(s.Root, "policy/"+SettingsPolicyFile) },
+		SourcePath: func() string { return InstanceRel(s.Root, "policy/"+cfg.SettingsPolicyFile) },
 		GroupLimit: ReviewGroupMaxMembers,
 		Members: func() ([]cfg.Member, bool, error) {
 			if _, err := s.fsys().Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
@@ -169,18 +115,18 @@ func ReviewBatchGroupMaxMembersChecked(root string) (int, error) {
 	if err != nil {
 		return ReviewGroupMaxMembers, fmt.Errorf("the settings cannot be read: %w", err)
 	}
-	value, err := settings.Resolve(SettingReviewBatchGroupMaxMembers)
+	value, err := settings.Resolve(cfg.SettingReviewBatchGroupMaxMembers)
 	if err != nil {
 		return ReviewGroupMaxMembers, err
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(value.Value))
 	if err != nil || n < 1 {
-		return ReviewGroupMaxMembers, fmt.Errorf("%s is %q, not a positive integer", SettingReviewBatchGroupMaxMembers, value.Value)
+		return ReviewGroupMaxMembers, fmt.Errorf("%s is %q, not a positive integer", cfg.SettingReviewBatchGroupMaxMembers, value.Value)
 	}
 	return n, nil
 }
 
-func groupMaxMembers(settings ProjectSettings) int {
+func groupMaxMembers(settings cfg.ProjectSettings) int {
 	return cfg.GroupMaxMembers(settings, ReviewGroupMaxMembers)
 }
 

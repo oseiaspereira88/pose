@@ -7,13 +7,15 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 20, S2-N01: a sink's state replaced by a FIFO is refused
 // without waiting on it.
 func TestASinkStateFIFOIsRefusedWithoutWaiting(t *testing.T) {
 	dir := t.TempDir()
-	sink := ActivitySink{Name: "s", URL: "https://example.invalid/hook"}
+	sink := settingapi.ActivitySink{Name: "s", URL: "https://example.invalid/hook"}
 	path := activityDeliveryStatePath(dir, sink)
 	if err := syscall.Mkfifo(path, 0o600); err != nil {
 		t.Skip(err)

@@ -3,6 +3,8 @@ package pose
 import (
 	"fmt"
 	"strings"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 //go:generate go run ./settingsdoc ../../../docs-site/docs/settings.md
@@ -20,7 +22,7 @@ func SettingsReferencePage() string {
 	b.WriteString("Inspect the source of the current value and preview the change.\n\n```bash\npose settings get machine.jobs\npose settings set machine.jobs 2\n```\n\nOnly after reviewing the preview, run `pose settings set machine.jobs 2 --apply`. Restore any previous override or use `pose settings unset machine.jobs --apply` to return to the default. An unknown key such as `machine.example` fails validation.\n\nSee [operations](operate.md) for adoption and [the CLI](cli.md) for overrides.\n\n")
 	b.WriteString("An unknown key or an invalid value is reported by `pose check`. `pose settings` and `pose settings get` fail on an invalid value; most commands that read one fall back to the default, and each key below says whether its readers report it, or, for the keys whose readers stop on it instead, which commands fail.\n\n")
 	b.WriteString("| Key | Default | Summary |\n|---|---|---|\n")
-	defs := SettingDefinitions()
+	defs := settingapi.SettingDefinitions()
 	for _, def := range defs {
 		// The page may say more than the one line `pose settings` lists
 		// (batch round 32, N42).
@@ -42,7 +44,7 @@ func SettingsReferencePage() string {
 	return b.String()
 }
 
-func settingKindText(def SettingDefinition) string {
+func settingKindText(def settingapi.SettingDefinition) string {
 	quoted := func(values []string) string {
 		out := make([]string, len(values))
 		for i, v := range values {
@@ -51,17 +53,17 @@ func settingKindText(def SettingDefinition) string {
 		return strings.Join(out, ", ")
 	}
 	switch def.Kind {
-	case SettingKindEnum:
+	case settingapi.SettingKindEnum:
 		return "one of " + quoted(def.Allowed)
-	case SettingKindInt:
+	case settingapi.SettingKindInt:
 		return "integer"
-	case SettingKindEnumOrInt:
+	case settingapi.SettingKindEnumOrInt:
 		return quoted(def.Allowed) + " or an integer"
-	case SettingKindEnumOrPrefixed:
+	case settingapi.SettingKindEnumOrPrefixed:
 		return quoted(def.Allowed) + " or `" + def.Prefix + "<id>`"
-	case SettingKindGlobs:
+	case settingapi.SettingKindGlobs:
 		return "JSON array of path globs"
-	case SettingKindActivitySinks:
+	case settingapi.SettingKindActivitySinks:
 		return "JSON array of sinks"
 	}
 	return def.Kind

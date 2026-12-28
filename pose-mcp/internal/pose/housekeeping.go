@@ -24,7 +24,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io/fs"
 	"math"
 	"os"
@@ -36,28 +35,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
-)
 
-// SettingHousekeepingUnownedRetentionHours is how long a leftover without an
-// owner file stays before it is collected (spec
-// pose-reclaims-its-own-leftovers R5).
-const SettingHousekeepingUnownedRetentionHours = cfg.SettingHousekeepingUnownedRetentionHours
-
-// SettingHousekeepingAutoCleanup says what the batch flow collects on its
-// own when a batch ends (spec pose-reclaims-its-own-leftovers R3, ADR
-// 2026-12-12-engine-reclaims-leftovers-within-the-flow).
-const SettingHousekeepingAutoCleanup = cfg.SettingHousekeepingAutoCleanup
-
-// Values of housekeeping.auto_cleanup.
-const (
-	// AutoCleanupProven collects only the directories whose recorded owner
-	// is proven gone.
-	AutoCleanupProven = cfg.AutoCleanupProven
-	// AutoCleanupRetention also collects the directories without an owner
-	// past housekeeping.unowned_retention_hours, as pose cleanup does.
-	AutoCleanupRetention = cfg.AutoCleanupRetention
-	// AutoCleanupOff collects nothing; pose cleanup still does.
-	AutoCleanupOff = cfg.AutoCleanupOff
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Bases of a collect decision.
@@ -335,13 +314,13 @@ func HousekeepingRetentionHours(root string) (int, error) {
 	if err != nil {
 		return fallback, fmt.Errorf("the settings cannot be read: %w", err)
 	}
-	value, err := settings.Resolve(SettingHousekeepingUnownedRetentionHours)
+	value, err := settings.Resolve(cfg.SettingHousekeepingUnownedRetentionHours)
 	if err != nil {
 		return fallback, err
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(value.Value))
 	if err != nil || n < 1 {
-		return fallback, fmt.Errorf("%s is %q, not a positive integer", SettingHousekeepingUnownedRetentionHours, value.Value)
+		return fallback, fmt.Errorf("%s is %q, not a positive integer", cfg.SettingHousekeepingUnownedRetentionHours, value.Value)
 	}
 	// The retention every report states is the one the decision uses: an
 	// hour count past what a duration holds is the longest retention
@@ -604,7 +583,7 @@ func resumableRuntimeKept(path string, changed time.Time, retentionHours int, no
 		return "the review history of its project cannot all be read, so whether its run can be resumed cannot be checked; it is kept for the retention"
 	}
 	if id := resumableRunOf(runs, filepath.Base(path)); id != "" {
-		return fmt.Sprintf("its run %s was interrupted and can be resumed; it is kept for the %dh retention (%s)", id, retentionHours, SettingHousekeepingUnownedRetentionHours)
+		return fmt.Sprintf("its run %s was interrupted and can be resumed; it is kept for the %dh retention (%s)", id, retentionHours, cfg.SettingHousekeepingUnownedRetentionHours)
 	}
 	return ""
 }
@@ -813,7 +792,7 @@ func decideLeftover(path string, info fs.FileInfo, retentionHours int, now time.
 	}
 	limit := time.Duration(retentionHours) * time.Hour
 	if age < limit {
-		return LeftoverKeep, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and changed %s ago, within the %dh retention (%s)", age.Round(time.Minute), retentionHours, SettingHousekeepingUnownedRetentionHours)
+		return LeftoverKeep, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and changed %s ago, within the %dh retention (%s)", age.Round(time.Minute), retentionHours, cfg.SettingHousekeepingUnownedRetentionHours)
 	}
 	return LeftoverCollect, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and unchanged for %s, past the %dh retention", age.Round(time.Hour), retentionHours)
 }
@@ -1308,17 +1287,17 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 func HousekeepingAutoCleanupMode(root string) (string, error) {
 	settings, err := LoadProjectSettings(root)
 	if err != nil {
-		return AutoCleanupProven, fmt.Errorf("the settings cannot be read: %w", err)
+		return cfg.AutoCleanupProven, fmt.Errorf("the settings cannot be read: %w", err)
 	}
-	value, err := settings.Resolve(SettingHousekeepingAutoCleanup)
+	value, err := settings.Resolve(cfg.SettingHousekeepingAutoCleanup)
 	if err != nil {
-		return AutoCleanupProven, err
+		return cfg.AutoCleanupProven, err
 	}
 	switch value.Value {
-	case AutoCleanupProven, AutoCleanupRetention, AutoCleanupOff:
+	case cfg.AutoCleanupProven, cfg.AutoCleanupRetention, cfg.AutoCleanupOff:
 		return value.Value, nil
 	}
-	return AutoCleanupProven, fmt.Errorf("%s is %q, not proven, retention or off", SettingHousekeepingAutoCleanup, value.Value)
+	return cfg.AutoCleanupProven, fmt.Errorf("%s is %q, not proven, retention or off", cfg.SettingHousekeepingAutoCleanup, value.Value)
 }
 
 // AutoCleanup is what one collection inside the flow did.
@@ -1367,7 +1346,7 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 		result.Note = err.Error()
 		return result
 	}
-	if mode == AutoCleanupOff {
+	if mode == cfg.AutoCleanupOff {
 		return result
 	}
 	retention, err := HousekeepingRetentionHours(root)
@@ -1386,7 +1365,7 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 		if e.Decision != LeftoverCollect {
 			continue
 		}
-		if mode == AutoCleanupProven && e.Basis != LeftoverBasisOwner {
+		if mode == cfg.AutoCleanupProven && e.Basis != LeftoverBasisOwner {
 			result.Unproven++
 			continue
 		}

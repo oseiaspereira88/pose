@@ -14,6 +14,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // AutoAttestReviewBundle prepares an attestation from the bundle's validated
@@ -343,7 +345,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if att.Run != nil {
 		payload["run"] = att.Run.RunID
 	}
-	s.emitActivity(ActivityReviewDecided, activitySpecOf(bundle.Payload.Scope.Ref), payload, att.AttestationID)
+	s.emitActivity(settingapi.ActivityReviewDecided, activitySpecOf(bundle.Payload.Scope.Ref), payload, att.AttestationID)
 	return att, nil
 }
 

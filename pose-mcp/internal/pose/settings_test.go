@@ -3,12 +3,13 @@ package pose
 import (
 	"encoding/json"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"os"
 	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
+
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func writeSettingsFile(t *testing.T, root, body string) {
@@ -26,11 +27,11 @@ func TestSettingsDefaultWithoutAFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mode, err := settings.Resolve(SettingGatesMode)
-	if err != nil || mode.Value != GateModeFull || mode.Source != "default" {
+	mode, err := settings.Resolve(cfg.SettingGatesMode)
+	if err != nil || mode.Value != cfg.GateModeFull || mode.Source != "default" {
 		t.Fatalf("mode %+v %v", mode, err)
 	}
-	ceiling, err := settings.Resolve(SettingGatesBatchCeiling)
+	ceiling, err := settings.Resolve(cfg.SettingGatesBatchCeiling)
 	if err != nil || ceiling.Value != "5" {
 		t.Fatalf("ceiling %+v %v", ceiling, err)
 	}
@@ -40,20 +41,20 @@ func TestSettingsDefaultWithoutAFile(t *testing.T) {
 }
 
 func TestSettingValuesAreValidatedByKind(t *testing.T) {
-	mode, _ := LookupSetting(SettingGatesMode)
-	ceiling, _ := LookupSetting(SettingGatesBatchCeiling)
-	if _, err := ParseSettingValue(mode, "fast"); err == nil {
+	mode, _ := cfg.LookupSetting(cfg.SettingGatesMode)
+	ceiling, _ := cfg.LookupSetting(cfg.SettingGatesBatchCeiling)
+	if _, err := cfg.ParseSettingValue(mode, "fast"); err == nil {
 		t.Fatal("an enum accepted a value outside its list")
 	}
-	if raw, err := ParseSettingValue(mode, GateModeDeferred); err != nil || string(raw) != `"deferred"` {
+	if raw, err := cfg.ParseSettingValue(mode, cfg.GateModeDeferred); err != nil || string(raw) != `"deferred"` {
 		t.Fatalf("%s %v", raw, err)
 	}
 	for _, bad := range []string{"0", "-1", "x", "1.5"} {
-		if _, err := ParseSettingValue(ceiling, bad); err == nil {
+		if _, err := cfg.ParseSettingValue(ceiling, bad); err == nil {
 			t.Fatalf("ceiling accepted %q", bad)
 		}
 	}
-	if raw, err := ParseSettingValue(ceiling, " 7 "); err != nil || string(raw) != "7" {
+	if raw, err := cfg.ParseSettingValue(ceiling, " 7 "); err != nil || string(raw) != "7" {
 		t.Fatalf("%s %v", raw, err)
 	}
 }
@@ -65,7 +66,7 @@ func TestStoredSettingsReportProblemsInsteadOfDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := settings.Resolve(SettingGatesMode); err == nil {
+	if _, err := settings.Resolve(cfg.SettingGatesMode); err == nil {
 		t.Fatal("an invalid stored mode read as a value")
 	}
 	unknown, invalid := settings.Problems()
@@ -83,7 +84,7 @@ func TestStoredSettingsReportProblemsInsteadOfDefaults(t *testing.T) {
 func TestSettingsRoundTripAndUnset(t *testing.T) {
 	root := t.TempDir()
 	settings, _ := LoadProjectSettings(root)
-	settings = settings.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
+	settings = settings.WithValue(cfg.SettingGatesMode, json.RawMessage(`"deferred"`))
 	if err := WriteProjectSettings(root, settings); err != nil {
 		t.Fatal(err)
 	}
@@ -91,11 +92,11 @@ func TestSettingsRoundTripAndUnset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if v, _ := read.Resolve(SettingGatesMode); v.Value != GateModeDeferred || v.Source == "default" {
+	if v, _ := read.Resolve(cfg.SettingGatesMode); v.Value != cfg.GateModeDeferred || v.Source == "default" {
 		t.Fatalf("%+v", v)
 	}
-	read = read.WithValue(SettingGatesMode, nil)
-	if v, _ := read.Resolve(SettingGatesMode); v.Value != GateModeFull || v.Source != "default" {
+	read = read.WithValue(cfg.SettingGatesMode, nil)
+	if v, _ := read.Resolve(cfg.SettingGatesMode); v.Value != cfg.GateModeFull || v.Source != "default" {
 		t.Fatalf("unset %+v", v)
 	}
 }
@@ -116,15 +117,15 @@ func TestDeferredGatesCountsInProgressSpecs(t *testing.T) {
 	store := Store{Root: root}
 	settings, _ := LoadProjectSettings(root)
 	full, err := SettingsReader(store).DeferredGates(settings)
-	if err != nil || full.Mode != GateModeFull || len(full.Waiting) != 0 || full.Due {
+	if err != nil || full.Mode != cfg.GateModeFull || len(full.Waiting) != 0 || full.Due {
 		t.Fatalf("full %+v %v", full, err)
 	}
-	settings = settings.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
+	settings = settings.WithValue(cfg.SettingGatesMode, json.RawMessage(`"deferred"`))
 	deferred, err := SettingsReader(store).DeferredGates(settings)
 	if err != nil || strings.Join(deferred.Waiting, ",") != "spec-a,spec-b" || deferred.Due {
 		t.Fatalf("deferred %+v %v", deferred, err)
 	}
-	settings = settings.WithValue(SettingGatesBatchCeiling, json.RawMessage(`1`))
+	settings = settings.WithValue(cfg.SettingGatesBatchCeiling, json.RawMessage(`1`))
 	if due, _ := SettingsReader(store).DeferredGates(settings); !due.Due {
 		t.Fatalf("above the ceiling: %+v", due)
 	}
@@ -132,24 +133,24 @@ func TestDeferredGatesCountsInProgressSpecs(t *testing.T) {
 
 func TestMachineJobsAcceptsAWordOrANumber(t *testing.T) {
 	root := t.TempDir()
-	if mode, n := MachineJobs(root); mode != MachineJobsAuto || n != 0 {
+	if mode, n := MachineJobs(root); mode != cfg.MachineJobsAuto || n != 0 {
 		t.Fatalf("default %s %d", mode, n)
 	}
-	def, _ := LookupSetting(SettingMachineJobs)
+	def, _ := cfg.LookupSetting(cfg.SettingMachineJobs)
 	for _, bad := range []string{"0", "max", "-2"} {
-		if _, err := ParseSettingValue(def, bad); err == nil {
+		if _, err := cfg.ParseSettingValue(def, bad); err == nil {
 			t.Fatalf("machine.jobs accepted %q", bad)
 		}
 	}
 	// In order: the last value written is the number checked below.
 	for _, c := range [][2]string{{"all", `"all"`}, {"12", "12"}} {
 		text, want := c[0], c[1]
-		raw, err := ParseSettingValue(def, text)
+		raw, err := cfg.ParseSettingValue(def, text)
 		if err != nil || string(raw) != want {
 			t.Fatalf("%s: %s %v", text, raw, err)
 		}
 		settings, _ := LoadProjectSettings(root)
-		if err := WriteProjectSettings(root, settings.WithValue(SettingMachineJobs, raw)); err != nil {
+		if err := WriteProjectSettings(root, settings.WithValue(cfg.SettingMachineJobs, raw)); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -157,11 +158,11 @@ func TestMachineJobsAcceptsAWordOrANumber(t *testing.T) {
 		t.Fatalf("fixed %s %d", mode, n)
 	}
 	writeSettingsFile(t, root, `{"schema_version":1,"values":{"machine.jobs":"all"}}`)
-	if mode, _ := MachineJobs(root); mode != MachineJobsAll {
+	if mode, _ := MachineJobs(root); mode != cfg.MachineJobsAll {
 		t.Fatalf("all %s", mode)
 	}
 	writeSettingsFile(t, root, `{"schema_version":1,"values":{"machine.jobs":0}}`)
-	if mode, _ := MachineJobs(root); mode != MachineJobsAuto {
+	if mode, _ := MachineJobs(root); mode != cfg.MachineJobsAuto {
 		t.Fatalf("an invalid value is not auto for a parallel command: %s", mode)
 	}
 }
@@ -176,18 +177,18 @@ func TestDeferredReviewModeFollowsItsSetting(t *testing.T) {
 		mode    string
 		ask     bool
 	}{
-		{ReviewModeAuto, 3, ReviewModeBatch, true},
-		{ReviewModeAuto, 1, ReviewModePerSpec, true},
-		{ReviewModeBatch, 1, ReviewModeBatch, false},
-		{ReviewModePerSpec, 5, ReviewModePerSpec, false},
+		{cfg.ReviewModeAuto, 3, cfg.ReviewModeBatch, true},
+		{cfg.ReviewModeAuto, 1, cfg.ReviewModePerSpec, true},
+		{cfg.ReviewModeBatch, 1, cfg.ReviewModeBatch, false},
+		{cfg.ReviewModePerSpec, 5, cfg.ReviewModePerSpec, false},
 	} {
-		got := proposeDeferredReviewMode(c.setting, BatchGroupingAuto, c.waiting)
-		if got.Mode != c.mode || got.NeedsAcceptance != c.ask || got.Grouping != BatchGroupingAuto || got.Reason == "" {
+		got := proposeDeferredReviewMode(c.setting, cfg.BatchGroupingAuto, c.waiting)
+		if got.Mode != c.mode || got.NeedsAcceptance != c.ask || got.Grouping != cfg.BatchGroupingAuto || got.Reason == "" {
 			t.Fatalf("%s with %d waiting: %+v", c.setting, c.waiting, got)
 		}
 	}
-	settings := ProjectSettings{SchemaVersion: 1}.WithValue(SettingReviewDeferredMode, json.RawMessage(`"sometimes"`))
-	if _, err := settings.Resolve(SettingReviewDeferredMode); err == nil {
+	settings := cfg.ProjectSettings{SchemaVersion: 1}.WithValue(cfg.SettingReviewDeferredMode, json.RawMessage(`"sometimes"`))
+	if _, err := settings.Resolve(cfg.SettingReviewDeferredMode); err == nil {
 		t.Fatal("an unknown review mode was accepted")
 	}
 }
@@ -209,7 +210,7 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 	}
 	write(`{"schema_version":1,"values":{"gates.batch_ceiling":"5"}}`)
 	if settings, err := LoadProjectSettings(root); err == nil {
-		if _, err := settings.Resolve(SettingGatesBatchCeiling); err == nil {
+		if _, err := settings.Resolve(cfg.SettingGatesBatchCeiling); err == nil {
 			t.Fatal("a quoted integer was accepted")
 		}
 	}
@@ -217,7 +218,7 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 	if _, err := LoadProjectSettings(root); err == nil {
 		t.Fatal("a duplicate key was accepted")
 	}
-	write(strings.Repeat(" ", settingsMaxBytes+1))
+	write(strings.Repeat(" ", cfg.MaxBytes+1))
 	if _, err := LoadProjectSettings(root); err == nil {
 		t.Fatal("an oversized settings file was read")
 	}
@@ -229,8 +230,8 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 	if err := os.Symlink(outsideRoot, filepath.Join(linked, ".pose", "policy")); err != nil {
 		t.Fatal(err)
 	}
-	if err := UpdateProjectSettings(linked, func(s ProjectSettings) ProjectSettings {
-		return s.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
+	if err := UpdateProjectSettings(linked, func(s cfg.ProjectSettings) cfg.ProjectSettings {
+		return s.WithValue(cfg.SettingGatesMode, json.RawMessage(`"deferred"`))
 	}); err == nil {
 		t.Fatal("settings were written through a link out of the project")
 	}
@@ -242,18 +243,18 @@ func TestSettingsFileIsReadStrictlyAndUpdatedWithoutLosingChanges(t *testing.T) 
 	for _, change := range []struct {
 		key   string
 		value json.RawMessage
-	}{{SettingGatesMode, json.RawMessage(`"deferred"`)}, {SettingGatesBatchCeiling, json.RawMessage(`7`)}} {
+	}{{cfg.SettingGatesMode, json.RawMessage(`"deferred"`)}, {cfg.SettingGatesBatchCeiling, json.RawMessage(`7`)}} {
 		wg.Add(1)
 		go func(key string, value json.RawMessage) {
 			defer wg.Done()
-			if err := UpdateProjectSettings(root, func(s ProjectSettings) ProjectSettings { return s.WithValue(key, value) }); err != nil {
+			if err := UpdateProjectSettings(root, func(s cfg.ProjectSettings) cfg.ProjectSettings { return s.WithValue(key, value) }); err != nil {
 				t.Error(err)
 			}
 		}(change.key, change.value)
 	}
 	wg.Wait()
 	settings, err := LoadProjectSettings(root)
-	if err != nil || settings.Values[SettingGatesMode] == nil || settings.Values[SettingGatesBatchCeiling] == nil {
+	if err != nil || settings.Values[cfg.SettingGatesMode] == nil || settings.Values[cfg.SettingGatesBatchCeiling] == nil {
 		t.Fatalf("a concurrent change was lost: %+v %v", settings.Values, err)
 	}
 }
@@ -270,15 +271,15 @@ func TestSettingsRefuseCaseAliasesAndUnreadableResults(t *testing.T) {
 		t.Fatal("a case alias of a field was accepted")
 	}
 	os.Remove(path)
-	huge := json.RawMessage(`"` + strings.Repeat("x", settingsMaxBytes) + `"`)
-	if err := UpdateProjectSettings(root, func(s ProjectSettings) ProjectSettings { return s.WithValue(SettingGatesMode, huge) }); err == nil {
+	huge := json.RawMessage(`"` + strings.Repeat("x", cfg.MaxBytes) + `"`)
+	if err := UpdateProjectSettings(root, func(s cfg.ProjectSettings) cfg.ProjectSettings { return s.WithValue(cfg.SettingGatesMode, huge) }); err == nil {
 		t.Fatal("an update past the read limit was published")
 	}
 	linked := t.TempDir()
 	outside := t.TempDir()
 	os.Symlink(outside, filepath.Join(linked, ".pose"))
-	if err := UpdateProjectSettings(linked, func(s ProjectSettings) ProjectSettings {
-		return s.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
+	if err := UpdateProjectSettings(linked, func(s cfg.ProjectSettings) cfg.ProjectSettings {
+		return s.WithValue(cfg.SettingGatesMode, json.RawMessage(`"deferred"`))
 	}); err == nil {
 		t.Fatal("settings were written through a linked instance directory")
 	}
@@ -290,8 +291,8 @@ func TestSettingsRefuseCaseAliasesAndUnreadableResults(t *testing.T) {
 // Batch review round 6, settings-validation-echoes-rejected-values: a
 // rejected value is shown bounded.
 func TestSettingsRejectedValueIsBounded(t *testing.T) {
-	def, _ := LookupSetting(SettingGatesMode)
-	_, err := ParseSettingValue(def, strings.Repeat("z", 5000))
+	def, _ := cfg.LookupSetting(cfg.SettingGatesMode)
+	_, err := cfg.ParseSettingValue(def, strings.Repeat("z", 5000))
 	if err == nil || len(err.Error()) > 400 {
 		t.Fatalf("the rejected value was echoed whole: %d bytes", len(fmt.Sprint(err)))
 	}
@@ -323,7 +324,7 @@ func TestASettingNamesItsFileInTheProjectsLayout(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose", "governance", "policy"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"layout_version":2}`), 0o644)
-	os.WriteFile(filepath.Join(root, ".pose", "governance", "policy", SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"work.max_parallel_specs":3}}`), 0o644)
+	os.WriteFile(filepath.Join(root, ".pose", "governance", "policy", cfg.SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"work.max_parallel_specs":3}}`), 0o644)
 	settings, err := LoadProjectSettings(root)
 	if err != nil {
 		t.Fatal(err)
@@ -343,7 +344,9 @@ func TestASettingsUpdateKeepsTheFileMode(t *testing.T) {
 	if err := os.WriteFile(SettingsPath(root), []byte(`{"schema_version":1,"values":{"gates.mode":"full"}}`+"\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if err := UpdateProjectSettings(root, func(s ProjectSettings) ProjectSettings { return s.WithValue(SettingMachineJobs, json.RawMessage(`2`)) }); err != nil {
+	if err := UpdateProjectSettings(root, func(s cfg.ProjectSettings) cfg.ProjectSettings {
+		return s.WithValue(cfg.SettingMachineJobs, json.RawMessage(`2`))
+	}); err != nil {
 		t.Fatal(err)
 	}
 	info, err := os.Stat(SettingsPath(root))
@@ -359,7 +362,7 @@ func TestASettingsUpdateKeepsTheFileMode(t *testing.T) {
 // the walk does not stop inside it and miss a later duplicate field.
 func TestARepeatedEmptyKeyIsADuplicate(t *testing.T) {
 	for _, doc := range []string{`{"values":{"":1,"":2}}`, `{"values":{"":{"":1,"":2}},"values":{}}`} {
-		if _, found := findDuplicateJSONKey([]byte(doc)); !found {
+		if _, found := cfg.FindDuplicateJSONKey([]byte(doc)); !found {
 			t.Errorf("%s: no duplicate found", doc)
 		}
 	}
@@ -368,6 +371,6 @@ func TestARepeatedEmptyKeyIsADuplicate(t *testing.T) {
 func accumulationGroups(ordered []string, ceiling, maxMembers int) [][]string {
 	return cfg.AccumulationGroups(ordered, ceiling, maxMembers, ReviewGroupMaxMembers)
 }
-func proposeDeferredReviewMode(setting, grouping string, waiting int) *DeferredReviewMode {
+func proposeDeferredReviewMode(setting, grouping string, waiting int) *cfg.DeferredReviewMode {
 	return cfg.ProposeDeferredReviewMode(setting, grouping, waiting)
 }

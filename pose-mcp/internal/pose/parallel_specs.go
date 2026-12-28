@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // SpecFootprint is what a spec is expected to touch, for deciding which specs
@@ -385,7 +387,7 @@ func MaxParallelSpecsChoice(root string) (n int, source, problem string) {
 	if err != nil {
 		return 1, "default", "the settings file cannot be read: " + err.Error()
 	}
-	value, err := settings.Resolve(SettingMaxParallelSpecs)
+	value, err := settings.Resolve(settingapi.SettingMaxParallelSpecs)
 	if err != nil {
 		return 1, "default", err.Error()
 	}
@@ -441,16 +443,16 @@ func ReviewBatchParallelGroups(root string, groups int) (n int, problem string) 
 	if err != nil {
 		return 1, "the settings file cannot be read: " + err.Error()
 	}
-	value, err := settings.Resolve(SettingReviewBatchParallelGroups)
+	value, err := settings.Resolve(settingapi.SettingReviewBatchParallelGroups)
 	if err != nil {
 		return 1, err.Error()
 	}
-	if strings.TrimSpace(value.Value) == ReviewBatchParallelPerGroup {
+	if strings.TrimSpace(value.Value) == settingapi.ReviewBatchParallelPerGroup {
 		return max(groups, 1), ""
 	}
 	n, err = strconv.Atoi(strings.TrimSpace(value.Value))
 	if err != nil || n < 1 {
-		return 1, SettingReviewBatchParallelGroups + " is not a positive integer"
+		return 1, settingapi.SettingReviewBatchParallelGroups + " is not a positive integer"
 	}
 	return n, ""
 }

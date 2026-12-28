@@ -22,7 +22,8 @@ It rereads the file on conflicts, up to eight attempts, preserving the
 permissions of an existing file. Its change function may run repeatedly.
 The POSE adapter supplies layout resolution, directory handles, the lock,
 conditional publication and the repository scan. The CLI renders the
-results. Compatibility aliases in internal/pose are temporary.
+results. Consumers import definitions, types and parsers directly from
+internal/settings.
 
 Origin specs include pose-settings-and-deferred-gates-mode,
 pose-flow-policy-settings and pose-capability-package-pilot-settings.

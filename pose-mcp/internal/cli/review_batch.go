@@ -21,6 +21,7 @@ import (
 	"unicode/utf8"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // The review batch (ADR engine-runs-the-review-batch; specs
@@ -954,7 +955,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	// prepare, run and finish are activity events of the batch (spec
 	// pose-activity-events-journal R2); status changes nothing.
-	if kind := map[string]string{"prepare": posemodel.ActivityBatchPrepared, "run": posemodel.ActivityBatchRan, "finish": posemodel.ActivityBatchFinished}[args[0]]; kind != "" && err == nil && b != nil {
+	if kind := map[string]string{"prepare": settingapi.ActivityBatchPrepared, "run": settingapi.ActivityBatchRan, "finish": settingapi.ActivityBatchFinished}[args[0]]; kind != "" && err == nil && b != nil {
 		// The event is keyed by the state the verb left, so two runs that
 		// leave the batch open with different members advanced are two
 		// events (batch round 19, J07).
@@ -1290,7 +1291,7 @@ func journalRemoval(store posemodel.Store, intent removalIntent, stderr io.Write
 	if intent.Batch != "" {
 		payload["batch"] = intent.Batch
 	}
-	err := store.RecordActivity(posemodel.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
+	err := store.RecordActivity(settingapi.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
 	warnActivity(stderr, err)
 	return err == nil
 }
@@ -1305,7 +1306,7 @@ func removalJournaled(root, removal string) (journaled, ok bool) {
 		return false, false
 	}
 	for _, e := range events {
-		if e.Kind == posemodel.ActivityLeftoverCollected && e.Payload["removal"] == removal {
+		if e.Kind == settingapi.ActivityLeftoverCollected && e.Payload["removal"] == removal {
 			return true, true
 		}
 	}
@@ -1383,7 +1384,7 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 			// The mode now must still allow what the collection stood on:
 			// a retention removal is not finished under proven (batch
 			// round 39, reclaims Z4).
-			destroy := mode == posemodel.AutoCleanupRetention || (mode == posemodel.AutoCleanupProven && intent.Basis == posemodel.LeftoverBasisOwner)
+			destroy := mode == settingapi.AutoCleanupRetention || (mode == settingapi.AutoCleanupProven && intent.Basis == posemodel.LeftoverBasisOwner)
 			if destroy && !round.Reserve(intent.Bytes) {
 				continue
 			}
@@ -1496,7 +1497,7 @@ func renderBatch(out interface{ Field(string, string) }, b *reviewBatch) {
 	out.Field("review_batch.worktree", b.Worktree)
 	if c := b.Cleanup; c != nil {
 		out.Field("review_batch.cleanup.mode", c.Mode)
-		if c.Mode != posemodel.AutoCleanupOff {
+		if c.Mode != settingapi.AutoCleanupOff {
 			out.Field("review_batch.cleanup.removed", fmt.Sprintf("%d (%s)", len(c.Removed), humanBytes(c.Freed)))
 		}
 		if c.Unproven > 0 {

@@ -19,6 +19,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func cliGovernedStore(root string) posemodel.Store {
@@ -2200,7 +2201,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 	}
 	// The close is an activity event (spec pose-activity-events-journal R2).
 	if scope, parseErr := posemodel.ParseScopeRef(ref); parseErr == nil && scope.Kind == "spec" {
-		warnActivity(stderr, store.RecordActivity(posemodel.ActivitySpecClosed, scope.Slug, map[string]string{"status": "done"}, ref))
+		warnActivity(stderr, store.RecordActivity(settingapi.ActivitySpecClosed, scope.Slug, map[string]string{"status": "done"}, ref))
 	}
 	fmt.Fprintf(stdout, "Closed: %s\n", ref)
 	renderCloseNext(render(stdout, stderr), nextCloses(store, ref))

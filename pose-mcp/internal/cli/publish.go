@@ -22,6 +22,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // publishRunner runs one step's program in dir and returns its exit code and
@@ -301,7 +302,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	if err != nil {
 		return fail("settings", 1, err.Error())
 	}
-	observation, err := settings.Resolve(posemodel.SettingCIObservation)
+	observation, err := settings.Resolve(settingapi.SettingCIObservation)
 	if err != nil {
 		return fail("settings", 1, err.Error())
 	}

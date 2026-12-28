@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 35, reclaims J9: a removal whose record was lost after it ran
@@ -34,7 +35,7 @@ func TestALostRemovalRecordIsJournaledFromItsIntent(t *testing.T) {
 	}
 	recorded := map[string]int{}
 	for _, e := range events {
-		if e.Kind == posemodel.ActivityLeftoverCollected {
+		if e.Kind == settingapi.ActivityLeftoverCollected {
 			recorded[e.Payload["entry"]]++
 		}
 	}
@@ -79,7 +80,7 @@ func TestADoneRemovalIsJournaledOnce(t *testing.T) {
 	}
 	byRemoval := map[string]int{}
 	for _, e := range events {
-		if e.Kind == posemodel.ActivityLeftoverCollected {
+		if e.Kind == settingapi.ActivityLeftoverCollected {
 			byRemoval[e.Payload["removal"]]++
 		}
 	}
@@ -105,7 +106,7 @@ func TestAForeignIntentIsIgnored(t *testing.T) {
 	collectBatchLeftovers(root, "", os.Stderr)
 	events, _ := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
 	for _, e := range events {
-		if e.Kind == posemodel.ActivityLeftoverCollected {
+		if e.Kind == settingapi.ActivityLeftoverCollected {
 			t.Fatalf("K6: a forged intent was journaled: %+v", e.Payload)
 		}
 	}
@@ -147,7 +148,7 @@ func TestAnInterruptedRemovalIsJournaledOnce(t *testing.T) {
 	events, _ := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
 	byRemoval := map[string]int{}
 	for _, e := range events {
-		if e.Kind == posemodel.ActivityLeftoverCollected {
+		if e.Kind == settingapi.ActivityLeftoverCollected {
 			byRemoval[e.Payload["removal"]]++
 		}
 	}

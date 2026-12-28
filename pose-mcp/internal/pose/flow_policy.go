@@ -2,16 +2,13 @@ package pose
 
 import (
 	"errors"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io/fs"
 	"sort"
 	"strconv"
 	"time"
-)
 
-const SettingFlowPolicy = cfg.SettingFlowPolicy
-const SettingFlowAge = cfg.SettingFlowAge
-const SettingFlowWIP = cfg.SettingFlowWIP
+	cfg "github.com/harne8/pose-mcp/internal/settings"
+)
 
 type FlowQueue struct {
 	Policy     string   `json:"policy"`
@@ -21,19 +18,19 @@ type FlowQueue struct {
 	UnknownAge int      `json:"unknown_age"`
 }
 
-func (s Store) FlowQueue(settings ProjectSettings, gates DeferredGatesStatus, now time.Time) (FlowQueue, error) {
+func (s Store) FlowQueue(settings cfg.ProjectSettings, gates cfg.DeferredGatesStatus, now time.Time) (FlowQueue, error) {
 	q := FlowQueue{Waiting: []string{}, Reasons: []string{}}
-	policy, err := settings.Resolve(SettingFlowPolicy)
+	policy, err := settings.Resolve(cfg.SettingFlowPolicy)
 	if err != nil {
 		return q, err
 	}
 	q.Policy = policy.Value
-	limit, err := settings.Resolve(SettingFlowAge)
+	limit, err := settings.Resolve(cfg.SettingFlowAge)
 	if err != nil {
 		return q, err
 	}
 	days, _ := strconv.Atoi(limit.Value)
-	limit, err = settings.Resolve(SettingFlowWIP)
+	limit, err = settings.Resolve(cfg.SettingFlowWIP)
 	if err != nil {
 		return q, err
 	}

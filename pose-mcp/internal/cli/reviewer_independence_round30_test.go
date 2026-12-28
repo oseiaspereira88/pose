@@ -11,6 +11,7 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 30, N706: a --independence weaker than the default is a usage
@@ -19,7 +20,7 @@ import (
 func TestAWeakerIndependenceIsRefusedBeforeAvailability(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(instPath(root, "policy"), 0o755)
-	_, _, _, code, err := routeDelegateAgent(context.Background(), posemodel.Store{Root: root}, "review", "spec:x", "", delegateFlags{independence: posemodel.ReviewerLevelSession}, time.Now())
+	_, _, _, code, err := routeDelegateAgent(context.Background(), posemodel.Store{Root: root}, "review", "spec:x", "", delegateFlags{independence: settingapi.ReviewerLevelSession}, time.Now())
 	if code != 2 || err == nil || !strings.Contains(err.Error(), "weaker than the project's default") || errors.Is(err, posemodel.ErrNoReviewerAdapter) {
 		t.Fatalf("N706: a weaker override was not refused first: %d %v", code, err)
 	}

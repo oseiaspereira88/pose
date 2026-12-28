@@ -4,6 +4,7 @@ import (
 	"path/filepath"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // policyKeyCheck names one policy file, the doctor check that reports its
@@ -41,8 +42,8 @@ func (c policyKeyCheck) paths() []string {
 func policyKeyChecks() []policyKeyCheck {
 	return []policyKeyCheck{
 		{
-			file: posemodel.SettingsPolicyFile, check: "settings.policy-keys", label: "settings",
-			known: posemodel.PolicyKnownKeys(posemodel.ProjectSettings{}),
+			file: settingapi.SettingsPolicyFile, check: "settings.policy-keys", label: "settings",
+			known: posemodel.PolicyKnownKeys(settingapi.ProjectSettings{}),
 		},
 		{
 			file: "review.json", check: "review.policy-keys", label: "review",

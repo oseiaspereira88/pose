@@ -11,6 +11,7 @@ import (
 	"strings"
 	"time"
 
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
@@ -227,9 +228,9 @@ func (s Store) NextWork(query string) (NextWork, error) {
 	if len(candidates) == 0 {
 		return result, nil
 	}
-	if gates.Review != nil && gates.Review.Mode == ReviewModeBatch {
+	if gates.Review != nil && gates.Review.Mode == settingapi.ReviewModeBatch {
 		groups := gates.Review.Groups
-		if gates.Review.Grouping != BatchGroupingAccumulate {
+		if gates.Review.Grouping != settingapi.BatchGroupingAccumulate {
 			policy, err := LoadArtifactPolicyIn(s.fsys(), s.Root)
 			if err != nil {
 				return result, err

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Spec pose-review-batch-groups-fit-the-workers R1: the setting bounds the
@@ -30,11 +32,11 @@ func TestTheGroupSizeFollowsTheSetting(t *testing.T) {
 	if err := os.MkdirAll(filepath.Dir(SettingsPath(root)), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := UpdateProjectSettings(root, func(s ProjectSettings) ProjectSettings {
+	if err := UpdateProjectSettings(root, func(s settingapi.ProjectSettings) settingapi.ProjectSettings {
 		if s.Values == nil {
 			s.Values = map[string]json.RawMessage{}
 		}
-		s.Values[SettingReviewBatchGroupMaxMembers] = json.RawMessage(`3`)
+		s.Values[settingapi.SettingReviewBatchGroupMaxMembers] = json.RawMessage(`3`)
 		return s
 	}); err != nil {
 		t.Fatal(err)

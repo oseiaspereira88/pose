@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 38, reclaims W13: with the retention unreadable, pose doctor
@@ -19,9 +20,9 @@ func TestDoctorCountsNothingByAgeWithAnUnreadableRetention(t *testing.T) {
 	for i := 0; i <= doctorLeftoverWarnCount; i++ {
 		oldLeftover(t, tmp, fmt.Sprintf("pose-index-%d", 3000+i))
 	}
-	policy := filepath.Join(root, ".pose", "policy", posemodel.SettingsPolicyFile)
+	policy := filepath.Join(root, ".pose", "policy", settingapi.SettingsPolicyFile)
 	os.MkdirAll(filepath.Dir(policy), 0o755)
-	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+posemodel.SettingHousekeepingUnownedRetentionHours+`":"soon"}}`), 0o644)
+	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingUnownedRetentionHours+`":"soon"}}`), 0o644)
 	if level, message, _ := doctorLeftovers(root, localeEN); level != "ok" || !strings.Contains(message, "0 collectable") {
 		t.Fatalf("W13: doctor counted by age with an unreadable retention: %q %q", level, message)
 	}

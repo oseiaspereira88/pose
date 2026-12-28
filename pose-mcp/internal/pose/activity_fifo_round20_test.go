@@ -10,6 +10,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 20, activity-events-journal N1/N2: a FIFO in the journal's
@@ -43,7 +45,7 @@ func TestAJournalFIFOIsRefusedWithoutBlocking(t *testing.T) {
 func TestAnEventAtItsOwnHeadKeepsItsIDAcrossCommits(t *testing.T) {
 	root := activityRepo(t, "dev")
 	store := Store{Root: root}
-	if err := store.recordActivityAt(ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
+	if err := store.recordActivityAt(settingapi.ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("git", "-C", root, "commit", "-q", "--allow-empty", "-m", "unrelated")
@@ -51,7 +53,7 @@ func TestAnEventAtItsOwnHeadKeepsItsIDAcrossCommits(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	if err := store.recordActivityAt(ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
+	if err := store.recordActivityAt(settingapi.ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
 		t.Fatal(err)
 	}
 	events, err := ReadActivity(root, ActivityFilter{})

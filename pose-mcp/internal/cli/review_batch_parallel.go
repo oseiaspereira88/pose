@@ -21,6 +21,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // groupStep is what preparing a group decided.
@@ -86,7 +87,7 @@ func batchParallelismWithin(ceiling int) (int, error) {
 		return ceiling, nil
 	}
 	if reviewBatchParallel > ceiling {
-		return 0, fmt.Errorf("--parallel %d is above the %s ceiling of %d: raise the setting with `pose settings set %s %d --apply`, or ask for fewer groups", reviewBatchParallel, posemodel.SettingReviewBatchParallelGroups, ceiling, posemodel.SettingReviewBatchParallelGroups, reviewBatchParallel)
+		return 0, fmt.Errorf("--parallel %d is above the %s ceiling of %d: raise the setting with `pose settings set %s %d --apply`, or ask for fewer groups", reviewBatchParallel, settingapi.SettingReviewBatchParallelGroups, ceiling, settingapi.SettingReviewBatchParallelGroups, reviewBatchParallel)
 	}
 	return reviewBatchParallel, nil
 }

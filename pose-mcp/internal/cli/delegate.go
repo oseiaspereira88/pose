@@ -33,6 +33,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const delegateUsageText = "pose delegate <review|adjudicate|smoke|task|ls|watch|wait|resume|handoff|cancel|agents> [args] [--agent auto|<name>] [--access read|sandboxed|write|full] [--label <name>] [--lead <vendor>] [--dry-run] [--json]"
@@ -480,7 +481,7 @@ func routeReviewByLevel(root string, plan posemodel.ReviewBundlePlan, optIn stri
 // proof is required, an opt-in was given, or the plan's floor is above the
 // session level (N508).
 func routingEnforced(executionRequired bool, optIn string, plan posemodel.ReviewBundlePlan) bool {
-	return executionRequired || optIn != "" || posemodel.PlanReviewerFloor(plan) != posemodel.ReviewerLevelSession
+	return executionRequired || optIn != "" || posemodel.PlanReviewerFloor(plan) != settingapi.ReviewerLevelSession
 }
 
 // namedAgentReachesFloor refuses an agent named with --agent that cannot
@@ -492,7 +493,7 @@ func namedAgentReachesFloor(root string, plan posemodel.ReviewBundlePlan, optIn 
 	}
 	if candidate, ok := policy.Agents[name]; ok && !posemodel.AgentReachesLevel(floor, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
 		return errors.New(tr("agent "+name+" cannot reach the independence level "+floor+" this review requires", "o agente "+name+" não alcança o nível de independência "+floor+" que esta revisão exige"))
-	} else if ok && floor == posemodel.ReviewerLevelSession {
+	} else if ok && floor == settingapi.ReviewerLevelSession {
 		if why := sessionLevelUnprovable(plan, impl, candidate); why != "" {
 			return errors.New("agent " + name + ": " + why)
 		}

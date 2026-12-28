@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // failingCapture is a confined governance view whose observation of the
@@ -36,7 +38,7 @@ func TestASettingsObservationErrorIsNotAbsence(t *testing.T) {
 	}
 	files := failingCapture{Files: NativeFiles(), settings: SettingsPath(root)}
 	_, err := LoadProjectSettingsIn(files, root)
-	if err == nil || !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), SettingsPolicyFile) {
+	if err == nil || !errors.Is(err, fs.ErrPermission) || !strings.Contains(err.Error(), settingapi.SettingsPolicyFile) {
 		t.Fatalf("Round7-settings-error: a failed observation read as absence: %v", err)
 	}
 }

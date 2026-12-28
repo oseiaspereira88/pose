@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 19 of pose-activity-sink-delivery.
@@ -24,7 +26,7 @@ func sinkRepo(t *testing.T, sinks string, events ...string) (string, *activitySi
 	t.Cleanup(server.Close)
 	declareSinks(t, root, strings.ReplaceAll(sinks, "SERVER", server.URL))
 	for _, id := range events {
-		if err := (Store{Root: root}).RecordActivity(ActivitySpecStarted, id, nil, id); err != nil {
+		if err := (Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, id, nil, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -70,8 +72,8 @@ func TestASinkMovedToAnotherURLStartsAgain(t *testing.T) {
 func TestTheRecordedRootsAreTaken(t *testing.T) {
 	TakeActivityRecorded()
 	a, b := activityRepo(t, "Dev"), activityRepo(t, "Dev")
-	(Store{Root: a}).RecordActivity(ActivitySpecStarted, "x", nil, "x")
-	(Store{Root: b}).RecordActivity(ActivitySpecStarted, "y", nil, "y")
+	(Store{Root: a}).RecordActivity(settingapi.ActivitySpecStarted, "x", nil, "x")
+	(Store{Root: b}).RecordActivity(settingapi.ActivitySpecStarted, "y", nil, "y")
 	roots := TakeActivityRecorded()
 	if len(roots) != 2 || len(TakeActivityRecorded()) != 0 {
 		t.Fatalf("S05: %v", roots)
@@ -124,7 +126,7 @@ func TestAnUnsavedCursorIsReported(t *testing.T) {
 	if statuses, _ := DeliverActivity(context.Background(), root, true); statuses[0].Delivered != 1 {
 		t.Fatalf("%+v", statuses)
 	}
-	(Store{Root: root}).RecordActivity(ActivitySpecStarted, "two", nil, "two")
+	(Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "two", nil, "two")
 	dir := filepath.Join(activityGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir"), activityDeliveryDir)
 	if err := os.Chmod(dir, 0o500); err != nil {
 		t.Fatal(err)
@@ -171,10 +173,10 @@ func TestAnEventOutsideTheContractIsNotSent(t *testing.T) {
 
 // S12: null and a repeated field are refused at declaration.
 func TestASinkDeclarationRefusesNullAndRepeatedFields(t *testing.T) {
-	if _, err := ParseActivitySinks("null"); err == nil {
+	if _, err := settingapi.ParseActivitySinks("null"); err == nil {
 		t.Fatal("S12: null was accepted")
 	}
-	if _, err := ParseActivitySinks(`[{"name":"a","url":"https://a.example","url":"https://b.example","token_env":"POSE_ACTIVITY_TOKEN_A"}]`); err == nil {
+	if _, err := settingapi.ParseActivitySinks(`[{"name":"a","url":"https://a.example","url":"https://b.example","token_env":"POSE_ACTIVITY_TOKEN_A"}]`); err == nil {
 		t.Fatal("S12: a repeated url was accepted")
 	}
 }

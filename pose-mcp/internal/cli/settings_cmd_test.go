@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func runSettings(t *testing.T, root string, args ...string) (int, string) {
@@ -96,7 +97,7 @@ func TestSettingsInventoryFollowsRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	page := string(raw)
-	for _, def := range posemodel.SettingDefinitions() {
+	for _, def := range settingapi.SettingDefinitions() {
 		if strings.Count(page, "| `"+def.Key+"` | Setting | ") != 1 {
 			t.Errorf("missing or repeated inventory row for %s", def.Key)
 		}
@@ -123,12 +124,12 @@ func TestSettingsListPolicyFloor(t *testing.T) {
 		var doc struct {
 			Settings []map[string]any `json:"settings"`
 		}
-		if code != 0 || json.Unmarshal([]byte(out), &doc) != nil || len(doc.Settings) != len(posemodel.SettingDefinitions()) {
+		if code != 0 || json.Unmarshal([]byte(out), &doc) != nil || len(doc.Settings) != len(settingapi.SettingDefinitions()) {
 			t.Fatalf("list: %s", out)
 		}
 		for _, row := range doc.Settings {
 			want := "none"
-			if row["key"] == posemodel.SettingReviewIndependence {
+			if row["key"] == settingapi.SettingReviewIndependence {
 				want = tc.want
 			}
 			if row["policy_floor"] != want || row["default"] == nil || row["source"] != "default" || row["value"] != row["default"] {
@@ -141,7 +142,7 @@ func TestSettingsListPolicyFloor(t *testing.T) {
 func TestSettingsCIObservation(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	key := posemodel.SettingCIObservation
+	key := settingapi.SettingCIObservation
 	if code, out := runSettings(t, root, "get", key); code != 0 || strings.TrimSpace(out) != "watch" {
 		t.Fatal(code, out)
 	}

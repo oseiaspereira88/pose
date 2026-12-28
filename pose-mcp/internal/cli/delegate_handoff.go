@@ -21,6 +21,7 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const delegateHandoffUsage = "pose delegate handoff <run> --to <agent|auto> [--detach] [--dry-run] [--json]"
@@ -170,7 +171,7 @@ func handoffAgentCheck(root string, plan posemodel.ReviewBundlePlan, impl posemo
 	}
 	if candidate, ok := policy.Agents[agent]; ok && !posemodel.AgentReachesLevel(floor, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
 		return errors.New(tr("agent "+agent+" cannot reach the independence level "+floor+" this review requires", "o agente "+agent+" não alcança o nível de independência "+floor+" que esta revisão exige"))
-	} else if ok && floor == posemodel.ReviewerLevelSession {
+	} else if ok && floor == settingapi.ReviewerLevelSession {
 		// A session level the run could not prove is refused before the
 		// handoff is planned, as for a named dispatch (batch round 31,
 		// N804).
@@ -453,7 +454,7 @@ func reviewRoutingBounds(root string, plan posemodel.ReviewBundlePlan, optIn str
 		return posemodel.StrongerReviewerLevel(def, floor), floor, nil
 	}
 	if posemodel.ReviewerLevelBelow(optIn, def) {
-		return "", "", errors.New(tr("--independence "+optIn+" is weaker than the project's default "+def+"; it only raises the level (pose settings set "+posemodel.SettingReviewIndependence+" lowers the default, never below the floor)", "--independence "+optIn+" é mais fraco que o padrão do projeto "+def+"; ele só eleva o nível (pose settings set "+posemodel.SettingReviewIndependence+" baixa o padrão, nunca abaixo do piso)"))
+		return "", "", errors.New(tr("--independence "+optIn+" is weaker than the project's default "+def+"; it only raises the level (pose settings set "+settingapi.SettingReviewIndependence+" lowers the default, never below the floor)", "--independence "+optIn+" é mais fraco que o padrão do projeto "+def+"; ele só eleva o nível (pose settings set "+settingapi.SettingReviewIndependence+" baixa o padrão, nunca abaixo do piso)"))
 	}
 	floor = posemodel.StrongerReviewerLevel(optIn, floor)
 	return floor, floor, nil
@@ -511,7 +512,7 @@ func sessionLevelUnprovable(plan posemodel.ReviewBundlePlan, impl posemodel.Revi
 	if plan.ReviewerFloor == "" {
 		return ""
 	}
-	if posemodel.AgentReachesLevel(posemodel.ReviewerLevelModel, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
+	if posemodel.AgentReachesLevel(settingapi.ReviewerLevelModel, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
 		return ""
 	}
 	if impl.ExecutionDigest == "" {

@@ -17,6 +17,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // The instance layout resolver gives every reader and writer the path of an
@@ -187,7 +189,7 @@ func readLayoutDeclaration(path string) ([]byte, error) {
 // version), anything else, including a document that is not one object or
 // names a key twice, is invalid.
 func parseLayoutVersion(raw []byte) int {
-	if _, found := findDuplicateJSONKey(raw); found {
+	if _, found := settingapi.FindDuplicateJSONKey(raw); found {
 		return layoutVersionInvalid
 	}
 	var doc map[string]json.RawMessage

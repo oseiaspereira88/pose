@@ -10,13 +10,15 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // R1: a declaration is refused when it could leak a credential or send in
 // clear text.
 func TestAnActivitySinkDeclarationIsChecked(t *testing.T) {
 	ok := `[{"name":"conductor","url":"https://conductor.example/activity","token_env":"POSE_ACTIVITY_TOKEN_CONDUCTOR","kinds":["spec.closed"]}]`
-	if _, err := ParseActivitySinks(ok); err != nil {
+	if _, err := settingapi.ParseActivitySinks(ok); err != nil {
 		t.Fatalf("R1: a valid declaration was refused: %v", err)
 	}
 	for name, text := range map[string]string{
@@ -28,15 +30,15 @@ func TestAnActivitySinkDeclarationIsChecked(t *testing.T) {
 		"a duplicate name":         `[{"name":"a","url":"https://x.example/","token_env":"POSE_ACTIVITY_TOKEN_A"},{"name":"a","url":"https://y.example/","token_env":"POSE_ACTIVITY_TOKEN_A"}]`,
 		"an unknown field":         `[{"name":"a","url":"https://x.example/","token_env":"POSE_ACTIVITY_TOKEN_A","token":"inline"}]`,
 	} {
-		if _, err := ParseActivitySinks(text); err == nil {
+		if _, err := settingapi.ParseActivitySinks(text); err == nil {
 			t.Errorf("R1: a declaration with %s was accepted", name)
 		}
 	}
-	if _, err := ParseActivitySinks(`[{"name":"local","url":"http://127.0.0.1:8080/","token_env":"POSE_ACTIVITY_TOKEN_LOCAL"}]`); err != nil {
+	if _, err := settingapi.ParseActivitySinks(`[{"name":"local","url":"http://127.0.0.1:8080/","token_env":"POSE_ACTIVITY_TOKEN_LOCAL"}]`); err != nil {
 		t.Fatalf("R1: plain http to the local host was refused: %v", err)
 	}
-	def, _ := LookupSetting(SettingActivitySinks)
-	if _, err := ParseSettingValue(def, `[{"name":"a","url":"https://x.example/","token_env":"HOME"}]`); err == nil {
+	def, _ := settingapi.LookupSetting(settingapi.SettingActivitySinks)
+	if _, err := settingapi.ParseSettingValue(def, `[{"name":"a","url":"https://x.example/","token_env":"HOME"}]`); err == nil {
 		t.Fatal("R1: pose settings accepted an invalid declaration")
 	}
 }
@@ -70,12 +72,12 @@ func (s *activitySinkServer) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 func declareSinks(t *testing.T, root string, sinks string) {
 	t.Helper()
-	def, _ := LookupSetting(SettingActivitySinks)
-	raw, err := ParseSettingValue(def, sinks)
+	def, _ := settingapi.LookupSetting(settingapi.SettingActivitySinks)
+	raw, err := settingapi.ParseSettingValue(def, sinks)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteProjectSettings(root, ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{SettingActivitySinks: raw}}); err != nil {
+	if err := WriteProjectSettings(root, settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -95,7 +97,7 @@ func TestActivityIsDeliveredOnceAndRetriedAfterAFailure(t *testing.T) {
 	declareSinks(t, root, `[{"name":"test","url":"`+server.URL+`/activity","token_env":"POSE_ACTIVITY_TOKEN_TEST"}]`)
 	s := Store{Root: root}
 	for _, id := range []string{"one", "two"} {
-		if err := s.RecordActivity(ActivitySpecStarted, id, nil, id); err != nil {
+		if err := s.RecordActivity(settingapi.ActivitySpecStarted, id, nil, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -129,7 +131,7 @@ func TestActivityIsDeliveredOnceAndRetriedAfterAFailure(t *testing.T) {
 	if err != nil || statuses[0].Delivered != 2 || statuses[0].Pending != 0 || statuses[0].LastError != "" {
 		t.Fatalf("R3: the flush did not deliver: %+v %v", statuses, err)
 	}
-	if err := s.RecordActivity(ActivitySpecClosed, "one", nil, "close"); err != nil {
+	if err := s.RecordActivity(settingapi.ActivitySpecClosed, "one", nil, "close"); err != nil {
 		t.Fatal(err)
 	}
 	if statuses, _ = DeliverActivity(context.Background(), root, false); statuses[0].Delivered != 1 {
@@ -172,7 +174,7 @@ func TestActivityDeliveryKeepsItsDeadlineAndCanBeOff(t *testing.T) {
 	defer close(release)
 	t.Setenv("POSE_ACTIVITY_TOKEN_SLOW_ORIGIN", server.URL)
 	declareSinks(t, root, `[{"name":"slow","url":"`+server.URL+`","token_env":"POSE_ACTIVITY_TOKEN_SLOW"}]`)
-	if err := (Store{Root: root}).RecordActivity(ActivitySpecStarted, "one", nil, "one"); err != nil {
+	if err := (Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "one", nil, "one"); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv(ActivityDeliveryEnv, "off")
@@ -195,11 +197,11 @@ func TestActivityDeliveryKeepsItsDeadlineAndCanBeOff(t *testing.T) {
 // R1: a stored declaration pose settings would refuse is an error pose check
 // reports.
 func TestAnInvalidStoredSinkDeclarationIsAProblem(t *testing.T) {
-	settings := ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{SettingActivitySinks: json.RawMessage(`[{"name":"a","url":"http://x.example/","token_env":"GITHUB_TOKEN"}]`)}}
+	settings := settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: json.RawMessage(`[{"name":"a","url":"http://x.example/","token_env":"GITHUB_TOKEN"}]`)}}
 	if _, invalid := settings.Problems(); len(invalid) != 1 {
 		t.Fatalf("R1: an invalid stored declaration was not a problem: %v", invalid)
 	}
-	settings.Values[SettingActivitySinks] = json.RawMessage(`"[]"`)
+	settings.Values[settingapi.SettingActivitySinks] = json.RawMessage(`"[]"`)
 	if _, invalid := settings.Problems(); len(invalid) != 1 {
 		t.Fatalf("R1: a string holding the array was accepted: %v", invalid)
 	}

@@ -8,6 +8,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // swapOnce replaces the directory named comp by a relative link to target
@@ -44,13 +46,13 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 		pose := filepath.Join(root, ".pose")
 		for dir, body := range map[string]string{"policy": `{"schema_version":1}`, "elsewhere": replacement} {
 			os.MkdirAll(filepath.Join(pose, dir), 0o755)
-			os.WriteFile(filepath.Join(pose, dir, SettingsPolicyFile), []byte(body), 0o644)
+			os.WriteFile(filepath.Join(pose, dir, settingapi.SettingsPolicyFile), []byte(body), 0o644)
 		}
 		return root, pose
 	}
 	t.Run("the replacement is valid", func(t *testing.T) {
 		root, pose := settingsRoot(t)
-		os.WriteFile(filepath.Join(pose, "policy", SettingsPolicyFile), []byte(replacement), 0o644)
+		os.WriteFile(filepath.Join(pose, "policy", settingapi.SettingsPolicyFile), []byte(replacement), 0o644)
 		if _, err := LoadProjectSettingsIn(nil, root); err != nil {
 			t.Fatalf("the replacement body does not load: %v", err)
 		}

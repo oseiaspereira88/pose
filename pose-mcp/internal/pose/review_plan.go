@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const ReviewPlanSchemaVersion = 1
@@ -291,10 +293,10 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		// without one, another vendor or model is required as before (spec
 		// pose-reviewer-independence-levels R1).
 		switch floor := policy.EffectiveReviewerFloor(scope.Kind); floor {
-		case ReviewerLevelSession:
+		case settingapi.ReviewerLevelSession:
 			plan.ReviewerFloor = floor
 			plan.Explain = append(plan.Explain, "delegated review approves at the session level: another vendor, another model, or the same model in a session other than the one that sealed")
-		case ReviewerLevelVendor, ReviewerLevelModel:
+		case settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelModel:
 			plan.ReviewerFloor = floor
 			plan.Independence = stricterReviewIndependence(plan.Independence, "different-actor")
 			plan.Explain = append(plan.Explain, "delegated review approves at the "+floor+" level or stronger")

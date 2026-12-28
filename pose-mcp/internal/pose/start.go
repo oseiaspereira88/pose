@@ -10,8 +10,6 @@ package pose
 // policy's atomic_start_version capability, so adopting it is explicit.
 
 import (
-	specapi "github.com/harne8/pose-mcp/internal/specs"
-
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -22,6 +20,9 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
 const (
@@ -238,7 +239,7 @@ func (s Store) startForAgent(plan StartPlan, expectedDigest string, failAfter St
 		if agent != "" {
 			payload["adapter"] = agent
 		}
-		s.emitActivity(ActivitySpecStarted, result.Spec, payload, result.PlanDigest)
+		s.emitActivity(settingapi.ActivitySpecStarted, result.Spec, payload, result.PlanDigest)
 	}
 	return result, err
 }
@@ -345,7 +346,7 @@ func (s Store) ResumeStart(slug, digest string, failAfter StartFailureHook) (Sta
 	// apply did not, under the same identity, so an apply that did emit is
 	// not counted twice (batch round 24, AJ6StartRecovery).
 	if err == nil && result.Phase == "started" {
-		s.emitActivity(ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
+		s.emitActivity(settingapi.ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
 	}
 	return result, err
 }
@@ -679,8 +680,8 @@ func (s Store) deferredStartDependencies(waiting []WaitingRef) ([]string, bool) 
 	if err != nil {
 		return nil, false
 	}
-	mode, err := settings.Resolve(SettingGatesMode)
-	if err != nil || mode.Value != GateModeDeferred {
+	mode, err := settings.Resolve(settingapi.SettingGatesMode)
+	if err != nil || mode.Value != settingapi.GateModeDeferred {
 		return nil, false
 	}
 	pending := []string{}

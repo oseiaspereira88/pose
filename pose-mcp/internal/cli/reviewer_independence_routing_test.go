@@ -9,6 +9,7 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Spec pose-reviewer-independence-levels R2: the default level comes from
@@ -17,18 +18,18 @@ import (
 func TestIndependenceDefaultAndOptIn(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(instPath(root, "policy"), 0o755)
-	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelModel, Independence: "different-actor"}
+	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelModel, Independence: "different-actor"}
 	start, floor, err := reviewRoutingBounds(root, plan, "")
-	if err != nil || start != posemodel.ReviewerLevelVendor || floor != posemodel.ReviewerLevelModel {
+	if err != nil || start != settingapi.ReviewerLevelVendor || floor != settingapi.ReviewerLevelModel {
 		t.Fatalf("default bounds: %s %s %v", start, floor, err)
 	}
-	if _, _, err := reviewRoutingBounds(root, posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelSession}, posemodel.ReviewerLevelModel); err == nil {
+	if _, _, err := reviewRoutingBounds(root, posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelSession}, settingapi.ReviewerLevelModel); err == nil {
 		t.Fatal("an opt-in weaker than the default vendor was accepted")
 	}
-	if start, floor, err := reviewRoutingBounds(root, plan, posemodel.ReviewerLevelVendor); err != nil || start != posemodel.ReviewerLevelVendor || floor != posemodel.ReviewerLevelVendor {
+	if start, floor, err := reviewRoutingBounds(root, plan, settingapi.ReviewerLevelVendor); err != nil || start != settingapi.ReviewerLevelVendor || floor != settingapi.ReviewerLevelVendor {
 		t.Fatalf("the opt-in did not raise the dispatch's floor: %s %s %v", start, floor, err)
 	}
-	if got := posemodel.ReviewerRoutingLevels(posemodel.ReviewerLevelSession, posemodel.ReviewerLevelModel); len(got) != 1 || got[0] != posemodel.ReviewerLevelModel {
+	if got := posemodel.ReviewerRoutingLevels(settingapi.ReviewerLevelSession, settingapi.ReviewerLevelModel); len(got) != 1 || got[0] != settingapi.ReviewerLevelModel {
 		t.Fatalf("a start below the floor was not raised to it: %v", got)
 	}
 
@@ -40,16 +41,16 @@ func TestIndependenceDefaultAndOptIn(t *testing.T) {
 	eligible := []string{"codex", "sonnet"}
 	both := map[string]posemodel.DelegationAvailability{"codex": {State: posemodel.DelegationAgentAvailable}, "sonnet": {State: posemodel.DelegationAgentAvailable}}
 	// The default level goes first: another vendor while it is available.
-	if agent, _, err := routeByIndependence(plan, impl, policy, eligible, posemodel.ImplementationFromBundle, both, time.Now(), posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelModel); err != nil || agent != "codex" {
+	if agent, _, err := routeByIndependence(plan, impl, policy, eligible, posemodel.ImplementationFromBundle, both, time.Now(), settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelModel); err != nil || agent != "codex" {
 		t.Fatalf("the default level was not tried first: %s %v", agent, err)
 	}
 	// Another vendor limited: one level down, another model.
 	limited := map[string]posemodel.DelegationAvailability{"codex": {State: posemodel.DelegationAgentLimited}, "sonnet": {State: posemodel.DelegationAgentAvailable}}
-	if agent, _, err := routeByIndependence(plan, impl, policy, eligible, posemodel.ImplementationFromBundle, limited, time.Now(), posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelModel); err != nil || agent != "sonnet" {
+	if agent, _, err := routeByIndependence(plan, impl, policy, eligible, posemodel.ImplementationFromBundle, limited, time.Now(), settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelModel); err != nil || agent != "sonnet" {
 		t.Fatalf("routing did not descend to the model level: %s %v", agent, err)
 	}
 	// With the floor at vendor, it never descends.
-	if agent, _, err := routeByIndependence(plan, impl, policy, eligible, posemodel.ImplementationFromBundle, limited, time.Now(), posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelVendor); err == nil {
+	if agent, _, err := routeByIndependence(plan, impl, policy, eligible, posemodel.ImplementationFromBundle, limited, time.Now(), settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelVendor); err == nil {
 		t.Fatalf("routing went below the floor: %s", agent)
 	}
 }
@@ -66,7 +67,7 @@ func TestTheIndependenceDefaultIsRefusedBelowTheFloor(t *testing.T) {
 	if err := json.Unmarshal(raw, &doc); err != nil {
 		t.Fatal(err)
 	}
-	doc["reviewer_floor"] = map[string]string{"spec": posemodel.ReviewerLevelModel}
+	doc["reviewer_floor"] = map[string]string{"spec": settingapi.ReviewerLevelModel}
 	// A floor applies to a delegated review only (batch round 27, N403).
 	doc["delegated_review"] = true
 	doc["authority_audience"] = "fixture-audience"
@@ -81,10 +82,10 @@ func TestTheIndependenceDefaultIsRefusedBelowTheFloor(t *testing.T) {
 	if err := os.WriteFile(path, append(raw, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if code, out := runPose(t, root, "settings", "set", posemodel.SettingReviewIndependence, posemodel.ReviewerLevelSession); code == 0 || !strings.Contains(out, "floor") || strings.Contains(out, "cannot be read") {
+	if code, out := runPose(t, root, "settings", "set", settingapi.SettingReviewIndependence, settingapi.ReviewerLevelSession); code == 0 || !strings.Contains(out, "floor") || strings.Contains(out, "cannot be read") {
 		t.Fatalf("a default below the floor was not refused for the floor: %s", out)
 	}
-	if code, out := runPose(t, root, "settings", "set", posemodel.SettingReviewIndependence, posemodel.ReviewerLevelModel); code != 0 {
+	if code, out := runPose(t, root, "settings", "set", settingapi.SettingReviewIndependence, settingapi.ReviewerLevelModel); code != 0 {
 		t.Fatalf("a default at the floor was refused: %d %s", code, out)
 	}
 }
@@ -106,14 +107,14 @@ func TestAgentsShowTheLevels(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &doc) != nil {
 		t.Fatalf("agents: %d %s", code, out)
 	}
-	if doc.ReviewerLevels.Default != posemodel.ReviewerLevelVendor || strings.Join(doc.ReviewerLevels.Levels, ",") != "vendor,model,session" {
+	if doc.ReviewerLevels.Default != settingapi.ReviewerLevelVendor || strings.Join(doc.ReviewerLevels.Levels, ",") != "vendor,model,session" {
 		t.Fatalf("R6: the levels are not stated: %s", out)
 	}
 	byName := map[string]string{}
 	for _, row := range doc.Agents {
 		byName[row.Name] = row.ReviewerLevel
 	}
-	if byName["other"] != posemodel.ReviewerLevelVendor || byName["sibling"] != posemodel.ReviewerLevelModel {
+	if byName["other"] != settingapi.ReviewerLevelVendor || byName["sibling"] != settingapi.ReviewerLevelModel {
 		t.Fatalf("R6: the level each agent reaches: %v", byName)
 	}
 	// The bundle's explanation states the floor, the default and the levels.
@@ -129,7 +130,7 @@ func TestAgentsShowTheLevels(t *testing.T) {
 // Batch round 24, F4: a wait at the stronger level does not stop routing from
 // descending to a weaker permitted level with an agent available now.
 func TestAWaitDoesNotHideAnAvailableWeakerLevel(t *testing.T) {
-	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelModel, Independence: "different-actor"}
+	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelModel, Independence: "different-actor"}
 	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
 		"codex":  {Vendor: "openai", Model: "gpt"},
 		"sonnet": {Vendor: "anthropic", Model: "sonnet"},
@@ -140,12 +141,12 @@ func TestAWaitDoesNotHideAnAvailableWeakerLevel(t *testing.T) {
 		"codex":  {State: posemodel.DelegationAgentLimited, LimitedUntil: now.Add(time.Minute).UTC().Format(time.RFC3339Nano)},
 		"sonnet": {State: posemodel.DelegationAgentAvailable},
 	}
-	agent, record, err := routeByIndependence(plan, impl, policy, []string{"codex", "sonnet"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelModel)
+	agent, record, err := routeByIndependence(plan, impl, policy, []string{"codex", "sonnet"}, posemodel.ImplementationFromBundle, avail, now, settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelModel)
 	if err != nil || agent != "sonnet" || record.Step == posemodel.DelegationStepWait {
 		t.Fatalf("routing waited instead of descending: %s %+v %v", agent, record, err)
 	}
 	// At a vendor floor the wait stays the answer.
-	agent, record, err = routeByIndependence(plan, impl, policy, []string{"codex", "sonnet"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelVendor)
+	agent, record, err = routeByIndependence(plan, impl, policy, []string{"codex", "sonnet"}, posemodel.ImplementationFromBundle, avail, now, settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelVendor)
 	if err != nil || agent != "codex" || record.Step != posemodel.DelegationStepWait {
 		t.Fatalf("a vendor floor did not wait for the vendor agent: %s %+v %v", agent, record, err)
 	}
@@ -161,14 +162,14 @@ func TestANamedAgentIsHeldToTheFloor(t *testing.T) {
 		"sonnet": {Vendor: "anthropic", Model: "sonnet"},
 	}}
 	impl := posemodel.ReviewBundleImplementation{Vendor: "anthropic", Model: "opus", Source: posemodel.ImplementationDetected}
-	model := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelModel, Independence: "different-actor"}
+	model := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelModel, Independence: "different-actor"}
 	if err := namedAgentReachesFloor(root, model, "", impl, policy, "sonnet"); err != nil {
 		t.Fatalf("another model was refused at a model floor: %v", err)
 	}
-	if err := namedAgentReachesFloor(root, model, posemodel.ReviewerLevelVendor, impl, policy, "sonnet"); err == nil {
+	if err := namedAgentReachesFloor(root, model, settingapi.ReviewerLevelVendor, impl, policy, "sonnet"); err == nil {
 		t.Fatal("a vendor opt-in admitted a same-vendor agent")
 	}
-	vendor := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelVendor, Independence: "different-actor"}
+	vendor := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelVendor, Independence: "different-actor"}
 	if err := namedAgentReachesFloor(root, vendor, "", impl, policy, "sonnet"); err == nil {
 		t.Fatal("a vendor floor admitted a same-vendor agent")
 	}
@@ -186,7 +187,7 @@ func TestTheLevelsReportTheEffectiveFloorAndEachAgent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if floors, _ := doc["floor"].(map[string]string); floors["spec"] != posemodel.ReviewerLevelSession {
+	if floors, _ := doc["floor"].(map[string]string); floors["spec"] != settingapi.ReviewerLevelSession {
 		t.Fatalf("the legacy floor is not reported: %v", doc["floor"])
 	}
 	writeDelegation(t, root, delegationPolicy(`"other": {"vendor": "openai", "model": "gpt", "cli": "sh", "commands": {"read": ["sh"]}}`))
@@ -220,7 +221,7 @@ func TestAnExplicitIndependenceIsEnforcedWithoutDelegatedProof(t *testing.T) {
 // Batch round 26, N31: at the session level an agent of the same model
 // available now is routed before a wait for another agent's reset.
 func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
-	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelSession}
+	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelSession}
 	policy := posemodel.DelegationPolicy{SchemaVersion: 2, Agents: map[string]posemodel.DelegationAgent{
 		"codex": {Vendor: "openai", Model: "gpt"},
 		"twin":  {Vendor: "anthropic", Model: "opus", Session: &posemodel.ReviewerSession{}},
@@ -231,7 +232,7 @@ func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
 		"codex": {State: posemodel.DelegationAgentLimited, LimitedUntil: now.Add(10 * time.Minute).Format(time.RFC3339Nano)},
 		"twin":  {State: posemodel.DelegationAgentAvailable},
 	}
-	agent, record, err := routeByIndependence(plan, impl, policy, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelSession)
+	agent, record, err := routeByIndependence(plan, impl, policy, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelSession)
 	if err != nil || agent != "twin" || record.Step == posemodel.DelegationStepWait {
 		t.Fatalf("N31: an available same-model agent was hidden behind a wait: %s %+v %v", agent, record, err)
 	}
@@ -240,12 +241,12 @@ func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
 	// that captures its session.
 	unsealed := impl
 	unsealed.ExecutionDigest = ""
-	if agent, record, err := routeByIndependence(plan, unsealed, policy, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelSession); err == nil && agent == "twin" && record.Step != posemodel.DelegationStepWait {
+	if agent, record, err := routeByIndependence(plan, unsealed, policy, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelSession); err == nil && agent == "twin" && record.Step != posemodel.DelegationStepWait {
 		t.Fatal("N704: a same-model agent was routed for a seal with no execution digest")
 	}
 	uncaptured := policy
 	uncaptured.Agents = map[string]posemodel.DelegationAgent{"codex": policy.Agents["codex"], "twin": {Vendor: "anthropic", Model: "opus"}}
-	if agent, record, err := routeByIndependence(plan, impl, uncaptured, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, posemodel.ReviewerLevelVendor, posemodel.ReviewerLevelSession); err == nil && agent == "twin" && record.Step != posemodel.DelegationStepWait {
+	if agent, record, err := routeByIndependence(plan, impl, uncaptured, []string{"codex", "twin"}, posemodel.ImplementationFromBundle, avail, now, settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelSession); err == nil && agent == "twin" && record.Step != posemodel.DelegationStepWait {
 		t.Fatal("N708: a same-model agent that captures no session was routed")
 	}
 	if err := namedAgentReachesFloor(t.TempDir(), plan, "", unsealed, policy, "twin"); err == nil {
@@ -259,12 +260,12 @@ func TestTheSessionTierRoutesAnAvailableAgentBeforeWaiting(t *testing.T) {
 func TestAHandoffKeepsThePredecessorsAcceptedFloor(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(instPath(root, "policy"), 0o755)
-	plan := posemodel.ReviewBundlePlan{ReviewerFloor: posemodel.ReviewerLevelSession}
-	if _, _, err := reviewRoutingBounds(root, plan, posemodel.ReviewerLevelModel); err == nil {
+	plan := posemodel.ReviewBundlePlan{ReviewerFloor: settingapi.ReviewerLevelSession}
+	if _, _, err := reviewRoutingBounds(root, plan, settingapi.ReviewerLevelModel); err == nil {
 		t.Fatal("control: a fresh dispatch accepted an opt-in below the default")
 	}
-	start, floor, err := handoffRoutingBounds(root, plan, posemodel.ReviewerLevelModel)
-	if err != nil || start != posemodel.ReviewerLevelVendor || floor != posemodel.ReviewerLevelModel {
+	start, floor, err := handoffRoutingBounds(root, plan, settingapi.ReviewerLevelModel)
+	if err != nil || start != settingapi.ReviewerLevelVendor || floor != settingapi.ReviewerLevelModel {
 		t.Fatalf("N507: the handoff bounds: %s %s %v", start, floor, err)
 	}
 }

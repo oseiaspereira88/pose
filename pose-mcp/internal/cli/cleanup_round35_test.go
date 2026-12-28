@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 35, reclaims J16: a registration the prune would refuse, an
@@ -41,7 +42,7 @@ func TestAnUnreadableRetentionCollectsNothingByAge(t *testing.T) {
 	tmp := t.TempDir()
 	isolateTempDir(t, tmp)
 	old := oldLeftover(t, tmp, "pose-index-12")
-	settings := filepath.Join(posemodel.InstancePath(root, "policy"), posemodel.SettingsPolicyFile)
+	settings := filepath.Join(posemodel.InstancePath(root, "policy"), settingapi.SettingsPolicyFile)
 	if err := os.MkdirAll(filepath.Dir(settings), 0o755); err != nil {
 		t.Fatal(err)
 	}

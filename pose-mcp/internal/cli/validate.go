@@ -1,9 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-	valcap "github.com/harne8/pose-mcp/internal/validate"
-
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -11,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"io"
 	"io/fs"
 	"os"
@@ -24,11 +20,14 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-
 	"syscall"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
 type validationWhen = valcap.When
@@ -1418,7 +1417,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		switch choice.Mode {
 		case "fixed":
 			jobs, jobsSource = choice.N, "setting machine.jobs"
-		case posemodel.MachineJobsAll:
+		case settingapi.MachineJobsAll:
 			jobs, jobsSource = allValidationJobs(resources), "setting machine.jobs=all"
 			// Which branch all took is said: the memory budget, or the
 			// ceiling of 4 when that budget is not established (batch review

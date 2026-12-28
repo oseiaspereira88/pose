@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func writeOwnerFor(t *testing.T, dir string, mutate func(*StartLockOwner)) {
@@ -180,9 +182,9 @@ func TestAutoCollectFollowsTheSetting(t *testing.T) {
 		unproven, removed int
 	}{
 		{"", true, false, 1, 1},
-		{AutoCleanupProven, true, false, 1, 1},
-		{AutoCleanupRetention, true, true, 0, 2},
-		{AutoCleanupOff, false, false, 0, 0},
+		{settingapi.AutoCleanupProven, true, false, 1, 1},
+		{settingapi.AutoCleanupRetention, true, true, 0, 2},
+		{settingapi.AutoCleanupOff, false, false, 0, 0},
 	} {
 		t.Run("mode="+tc.mode, func(t *testing.T) {
 			root := t.TempDir()
@@ -190,7 +192,7 @@ func TestAutoCollectFollowsTheSetting(t *testing.T) {
 				if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.WriteFile(filepath.Join(root, ".pose", "policy", SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingAutoCleanup+`":"`+tc.mode+`"}}`), 0o644); err != nil {
+				if err := os.WriteFile(filepath.Join(root, ".pose", "policy", settingapi.SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingAutoCleanup+`":"`+tc.mode+`"}}`), 0o644); err != nil {
 					t.Fatal(err)
 				}
 			}
@@ -204,7 +206,7 @@ func TestAutoCollectFollowsTheSetting(t *testing.T) {
 			got := AutoCollectLeftovers(root, tmp, time.Now())
 			want := tc.mode
 			if want == "" {
-				want = AutoCleanupProven
+				want = settingapi.AutoCleanupProven
 			}
 			if got.Mode != want || got.Note != "" {
 				t.Fatalf("mode %q note %q, want %q", got.Mode, got.Note, want)
@@ -250,7 +252,7 @@ func TestTheStatedRetentionIsTheClampedOne(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(root, ".pose", "policy", SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingUnownedRetentionHours+`":2562048}}`), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(root, ".pose", "policy", settingapi.SettingsPolicyFile), []byte(`{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingUnownedRetentionHours+`":2562048}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := HousekeepingRetentionHours(root); err != nil || n != maxRetentionHours {

@@ -7,14 +7,16 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 30, N1: an enum's Values line names exactly the values the
 // setting accepts.
 func TestTheValuesLineNamesTheAcceptedValues(t *testing.T) {
 	word := regexp.MustCompile("`([^`]+)`")
-	for _, def := range SettingDefinitions() {
-		if def.Kind != SettingKindEnum {
+	for _, def := range settingapi.SettingDefinitions() {
+		if def.Kind != settingapi.SettingKindEnum {
 			continue
 		}
 		first, _, _ := strings.Cut(def.Reference, "\n")
@@ -39,22 +41,22 @@ func TestTheValuesLineNamesTheAcceptedValues(t *testing.T) {
 // pose settings list prints keeps its earlier text.
 func TestTheReferenceStatesTheValidators(t *testing.T) {
 	want := map[string][]string{
-		SettingActivityActor:                     {"1 to 64 ASCII", "fail"},
-		SettingActivitySinks:                     {"at most 8 sinks", "at most 32", "1 to 48", "loopback", "housekeeping.leftover.collected"},
-		SettingWorkContractSurfaces:              {"At most 256 globs", "256 bytes"},
-		SettingMachineJobs:                       {"1.5 GiB", "--verbose", "16 CPUs"},
-		SettingReviewBatchGrouping:               {"always forms its groups"},
-		SettingHousekeepingUnownedRetentionHours: {"2,562,047", "newest modification"},
+		settingapi.SettingActivityActor:                     {"1 to 64 ASCII", "fail"},
+		settingapi.SettingActivitySinks:                     {"at most 8 sinks", "at most 32", "1 to 48", "loopback", "housekeeping.leftover.collected"},
+		settingapi.SettingWorkContractSurfaces:              {"At most 256 globs", "256 bytes"},
+		settingapi.SettingMachineJobs:                       {"1.5 GiB", "--verbose", "16 CPUs"},
+		settingapi.SettingReviewBatchGrouping:               {"always forms its groups"},
+		settingapi.SettingHousekeepingUnownedRetentionHours: {"2,562,047", "newest modification"},
 	}
 	for key, phrases := range want {
-		def, _ := LookupSetting(key)
+		def, _ := settingapi.LookupSetting(key)
 		for _, p := range phrases {
 			if !strings.Contains(def.Reference, p) {
 				t.Fatalf("%s's reference does not say %q", key, p)
 			}
 		}
 	}
-	def, _ := LookupSetting(SettingReviewBatchGroupMaxMembers)
+	def, _ := settingapi.LookupSetting(settingapi.SettingReviewBatchGroupMaxMembers)
 	if def.DescriptionEN != "the most specs one review group holds, in pose review groups and in both kinds of review.batch_grouping; a group's members are reviewed one after another in one session, so the largest group sets how long a batch round takes" {
 		t.Fatalf("N6: the listed description changed: %s", def.DescriptionEN)
 	}

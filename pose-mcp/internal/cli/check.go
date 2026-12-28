@@ -6,8 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
-	"github.com/harne8/pose-mcp/internal/version"
 	"golang.org/x/text/unicode/norm"
 	"io"
 	"io/fs"
@@ -23,6 +21,8 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/pose"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
+	"github.com/harne8/pose-mcp/internal/version"
 )
 
 const nativeSchemaVersion = 1
@@ -1856,7 +1856,7 @@ func (checker *nativeChecker) checkSettings() {
 			checker.issue(cliout.StateWarning, checker.message("review queue above flow."+reason, "fila de revisão acima de flow."+reason))
 		}
 	}
-	if gates.Mode != pose.GateModeDeferred {
+	if gates.Mode != cfg.GateModeDeferred {
 		return
 	}
 	en := fmt.Sprintf("deferred gates: %d in-progress spec(s) wait for their batch review and closeout (ceiling %d)", len(gates.Waiting), gates.Ceiling)

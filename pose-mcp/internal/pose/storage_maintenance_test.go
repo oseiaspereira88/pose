@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func TestMaintenanceLimits(t *testing.T) {
@@ -48,7 +50,7 @@ func TestMaintenancePolicyRefusal(t *testing.T) {
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
-	if err := os.WriteFile(filepath.Join(dir, SettingsPolicyFile), []byte("{"), 0600); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, settingapi.SettingsPolicyFile), []byte("{"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	if r, err := BeginMaintenance(root); err == nil || r != nil {

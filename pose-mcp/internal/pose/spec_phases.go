@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const implementationReady = "spec.implementation.ready"
@@ -106,21 +108,21 @@ func phaseRow(sp Spec, events []ActivityEvent, inferred PhasePoint) PhaseRow {
 		}
 		p := PhasePoint{At: at, Source: e.EventID, Run: e.Payload["run"]}
 		switch e.Kind {
-		case ActivitySpecStarted:
+		case settingapi.ActivitySpecStarted:
 			p.Phase = "start"
-		case ActivityRunConcluded:
+		case settingapi.ActivityRunConcluded:
 			if e.Payload["status"] != ReviewRunCompleted || p.Run == "" || seen[p.Run] {
 				continue
 			}
 			seen[p.Run] = true
 			p.Phase = "round"
 			row.Rounds++
-		case ActivityReviewDecided:
+		case settingapi.ActivityReviewDecided:
 			if !phaseAcceptance(e.Payload["decision"]) {
 				continue
 			}
 			p.Phase = "accepted"
-		case ActivitySpecClosed:
+		case settingapi.ActivitySpecClosed:
 			p.Phase = "closed"
 		case implementationReady:
 			stamp, err := time.Parse(time.RFC3339Nano, e.Payload["from"])
@@ -219,7 +221,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 			if ref.Kind == "spec" && slug != ref.Slug {
 				continue
 			}
-			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityRunConcluded, OccurredAt: run.EndedAt, EventID: run.RunID, Payload: map[string]string{"run": run.RunID, "status": run.Status}})
+			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: settingapi.ActivityRunConcluded, OccurredAt: run.EndedAt, EventID: run.RunID, Payload: map[string]string{"run": run.RunID, "status": run.Status}})
 		}
 	}
 	if len(runs) > 0 {
@@ -234,13 +236,13 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		local := bySpec[sp.Slug]
 		hasStart := false
 		for _, e := range local {
-			if e.Kind == ActivitySpecStarted {
+			if e.Kind == settingapi.ActivitySpecStarted {
 				hasStart = true
 			}
 		}
 		if !hasStart {
 			if record, ok, err := s.GetStartRecord(sp.Slug); err == nil && ok && record.Spec == sp.Slug && record.Phase == "started" {
-				local = append(local, ActivityEvent{Kind: ActivitySpecStarted, OccurredAt: record.RecordedAt, EventID: record.PlanDigest})
+				local = append(local, ActivityEvent{Kind: settingapi.ActivitySpecStarted, OccurredAt: record.RecordedAt, EventID: record.PlanDigest})
 			}
 		}
 		row := phaseRow(sp, local, commits[sp.Slug])
@@ -390,7 +392,7 @@ func addRecordedDecisions(bySpec map[string][]ActivityEvent, owners map[phaseRun
 	seen := map[observed]bool{}
 	for slug, events := range bySpec {
 		for _, e := range events {
-			if e.Kind == ActivityReviewDecided {
+			if e.Kind == settingapi.ActivityReviewDecided {
 				seen[observed{slug, e.Payload["bundle"], e.Payload["run"], e.Payload["decision"]}] = true
 			}
 		}
@@ -405,7 +407,7 @@ func addRecordedDecisions(bySpec map[string][]ActivityEvent, owners map[phaseRun
 				continue
 			}
 			seen[k] = true
-			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityReviewDecided, EventID: a.AttestationID, OccurredAt: a.AttestedAt, Payload: map[string]string{"decision": a.Decision, "run": a.Run.RunID, "bundle": a.BundleID}})
+			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: settingapi.ActivityReviewDecided, EventID: a.AttestationID, OccurredAt: a.AttestedAt, Payload: map[string]string{"decision": a.Decision, "run": a.Run.RunID, "bundle": a.BundleID}})
 		}
 	}
 }

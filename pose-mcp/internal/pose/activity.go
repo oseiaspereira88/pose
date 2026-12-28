@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"io/fs"
 	"os"
@@ -17,6 +16,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Activity events (spec pose-activity-events-journal; ADR
@@ -30,20 +31,8 @@ import (
 // ActivitySchema names the event format.
 const ActivitySchema = "pose.activity/v1"
 
-// Activity kinds.
+// Activity journal limits.
 const (
-	ActivitySpecStarted        = cfg.ActivitySpecStarted
-	ActivitySpecClosed         = cfg.ActivitySpecClosed
-	ActivityBundleSealed       = cfg.ActivityBundleSealed
-	ActivityRunDispatched      = cfg.ActivityRunDispatched
-	ActivityRunInterrupted     = cfg.ActivityRunInterrupted
-	ActivityRunResumed         = cfg.ActivityRunResumed
-	ActivityRunConcluded       = cfg.ActivityRunConcluded
-	ActivityReviewDecided      = cfg.ActivityReviewDecided
-	ActivityBatchPrepared      = cfg.ActivityBatchPrepared
-	ActivityBatchRan           = cfg.ActivityBatchRan
-	ActivityBatchFinished      = cfg.ActivityBatchFinished
-	ActivityLeftoverCollected  = cfg.ActivityLeftoverCollected
 	activityJournalName        = "pose-activity.jsonl"
 	activityJournalMaxBytes    = 4 << 20
 	activityPayloadValueMaxLen = 128
@@ -260,8 +249,8 @@ func activityValueKept(value string) bool {
 // agent, or else the Git user name, never an email; or a pseudonym.
 func activityActor(root string) string {
 	if settings, err := LoadProjectSettings(root); err == nil {
-		if value, err := settings.Resolve(SettingActivityActor); err == nil {
-			if id, ok := strings.CutPrefix(value.Value, ActivityActorPseudonym); ok {
+		if value, err := settings.Resolve(cfg.SettingActivityActor); err == nil {
+			if id, ok := strings.CutPrefix(value.Value, cfg.ActivityActorPseudonym); ok {
 				return id
 			}
 		}
