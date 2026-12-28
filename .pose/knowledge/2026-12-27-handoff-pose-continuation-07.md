@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 15.03.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 15.04.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -415,3 +415,7 @@ prévia. As contagens são testes de topo por execução, repetidos com
 - 15.02 pose-operator-flow-gaps-of-2026-12-15, 10 testes aprovados em cada modo.
   34cca1cdb e b082c25de. R1–R6 cobertos por casos de remoção no índice,
   saída e limites de falha, sinais, descritores e retenção de log.
+
+- 15.03 pose-batch-review-checks-out-the-batch-head, 3 testes aprovados em cada modo.
+  79aeffb08 e 128843a99. R1–R4 com checkout, proveniência e opções em
+  fixture local. R5 depende de revisão real em lote e medição posterior.
