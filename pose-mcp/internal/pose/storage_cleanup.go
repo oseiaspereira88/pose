@@ -239,13 +239,10 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 			return ErrInstanceFileChanged
 		}
 		if p.Action == "keep" && p.Reason == "checkpoint-absent" {
-			cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
-			if err != nil {
-				return ErrInstanceFileChanged
-			}
-			defer cache.Close()
-			q, err := readCheckpointSlot(cache)
-			if err != nil || q.Plan.Selection != selection || q.Plan.Digest != digest || q.Plan.Project != p.Project {
+			// Rebuild the pre-removal census, including current project,
+			// policy, revision and terminal state, before acknowledging replay.
+			_, q, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
+			if err != nil || q.Plan.Digest != digest {
 				return ErrInstanceFileChanged
 			}
 			return nil

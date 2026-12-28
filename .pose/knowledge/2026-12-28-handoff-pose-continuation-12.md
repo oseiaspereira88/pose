@@ -383,6 +383,14 @@ rodadas de dez testes, a ausência de um objeto negou a restauração pela
 origem e a cópia independente continuou restaurável. Permanecem os
 limites de formatos públicos reconhecidos e do contrato de packs.
 
+### Nova passagem pela 12.06
+
+Quarentena e restauração de checkpoints compartilham diagnóstico limitado
+por item com o arquivo. Recibos só permitem repetição após reconstrução
+da prévia. Os 14 testes de limpeza e resíduos passaram. Duas rodadas dos
+testes de resíduos incluíram a recusa após mudança de revisão. Faltam os
+demais provedores e sua qualificação sob interrupção.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

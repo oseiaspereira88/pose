@@ -191,17 +191,35 @@ func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
 	if p.Action != "quarantine" {
 		t.Fatal(p)
 	}
+	logPath := filepath.Join(pose.InstancePath(root, "cache"), "storage-cleanup-last.json")
+	if _, err := os.Lstat(logPath); !os.IsNotExist(err) {
+		t.Fatal("preview produced diagnostic", err)
+	}
+	checkLog := func(plan pose.CleanupPlan, result string) {
+		t.Helper()
+		data, err := os.ReadFile(logPath)
+		var log struct {
+			Plan, Policy, Action, Result string
+			Item                         struct{ Object, Result string }
+		}
+		if err != nil || json.Unmarshal(data, &log) != nil || log.Plan != plan.Digest || log.Policy != plan.Policy || log.Action != plan.Action || log.Result != result || log.Item.Result != result || log.Item.Object != plan.Object || bytes.Contains(data, []byte("alpha")) || bytes.Contains(data, []byte(root)) {
+			t.Fatalf("invalid diagnostic: %v %s", err, data)
+		}
+	}
 	for range 2 {
 		got := run("--apply", "--expect-plan", p.Digest)
 		if got.Action != "quarantined" || got.Recovered != 0 || got.Digest != p.Digest {
 			t.Fatal(got)
 		}
 	}
+	checkLog(p, "quarantined")
 	recovery := run("--restore")
+	checkLog(p, "quarantined")
 	if recovery.Action != "restore" || recovery.Digest == p.Digest {
 		t.Fatal(recovery)
 	}
 	got := run("--restore", "--apply", "--expect-plan", recovery.Digest)
+	checkLog(recovery, "restored")
 	if got.Action != "restored" || s.InspectCloseoutCheckpoint(cp.Scope).State != pose.CheckpointValid {
 		t.Fatal(got)
 	}

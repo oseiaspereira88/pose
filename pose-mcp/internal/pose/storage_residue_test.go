@@ -463,3 +463,23 @@ func TestStorageResidueProcessInterruption(t *testing.T) {
 		t.Fatal("recovery changed terminal verification", err)
 	}
 }
+
+func TestStorageResidueReplayAfterRevisionChange(t *testing.T) {
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	sel := s.InspectCloseoutCheckpoint(cp.Scope).Path
+	p, err := PlanStorageCleanup(t.Context(), root, sel, time.Now())
+	if err != nil || p.Action != "quarantine" {
+		t.Fatal(p, err)
+	}
+	if err := RecoverStorageCheckpoint(t.Context(), s, sel, p.Digest); err != nil {
+		t.Fatal(err)
+	}
+	runStateTestGit(t, root, "commit", "--allow-empty", "-qm", "moved")
+	if err := RecoverStorageCheckpoint(t.Context(), s, sel, p.Digest); !errors.Is(err, ErrInstanceFileChanged) {
+		t.Fatal("accepted obsolete receipt", err)
+	}
+}
