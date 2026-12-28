@@ -45,6 +45,7 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/mcpserver/server_test.go
 - modified: pose-mcp/internal/mcpserver/common_domain_handoff_test.go
 - modified: pose-mcp/internal/mcpserver/route_inventory.go
 - modified: pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json
@@ -78,6 +79,8 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 R1 verifica prioridade, bloqueios e início transacional em repositório temporário. R2 confere tentativas ativas sem despachar. R3 e R4 comparam ações e pendências observadas. R5 testa disputa e recusa segura sem criar tentativas fictícias. R6 compara JSON da CLI e MCP.
 
 ### Execution log
+
+2026-12-28 — knowledge:pose-continuation-09. TestToolsList verifica a presença das duas operações de fila entre as 69 ferramentas. Em clone descartável de 1a7aaf30e, duas rodadas de quatro processos CLI disputaram a implementação. Um vencedor por rodada, escopos distintos, seis recusas por trava ocupada.
 
 2026-12-28 — knowledge:pose-continuation-09. TestNextWorkConcurrentGroup disputa o mesmo grupo com dois agentes e exige um vencedor e um único registro de posse e expiração para os dois membros.
 

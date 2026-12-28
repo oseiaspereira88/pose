@@ -122,7 +122,7 @@ are logged and swallowed, bounded by the shutdown timeout.
 
 <!-- generated:risks -->
 
-**68 tools** · 7 external-side-effect · 6 gate · 4 governance-write · 51 read
+**69 tools** · 7 external-side-effect · 6 gate · 5 governance-write · 51 read
 
 | Tool | Risk | Activation |
 |---|---|---|
