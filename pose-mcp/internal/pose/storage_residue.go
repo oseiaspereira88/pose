@@ -16,7 +16,7 @@ func (s Store) CheckpointResidue(ref string, observed CloseoutCheckpointRead) (s
 	var candidate string
 	state := "invalid"
 	err := s.withGovernanceWriteGuard("closeout.checkpoint.inspect", func(g Store) error {
-		read := g.InspectCloseoutCheckpoint(ref)
+		read := g.inspectCloseoutCheckpoint(ref, true)
 		if read.State == CheckpointAbsent {
 			state = CheckpointAbsent
 			return nil
@@ -28,7 +28,7 @@ func (s Store) CheckpointResidue(ref string, observed CloseoutCheckpointRead) (s
 		if err != nil {
 			return err
 		}
-		if !sameCheckpoint(g.InspectCloseoutCheckpoint(ref), *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
+		if !sameCheckpoint(g.inspectCloseoutCheckpoint(ref, true), *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
 			return nil
 		}
 		if plan.LifecycleDone && plan.Terminal && plan.Verification != nil && plan.Verification.Terminal {
@@ -107,7 +107,7 @@ func (s Store) checkpointReferencesMatch(cp CloseoutCheckpoint) bool {
 // its scope. The caller supplies the record it resumed or last published.
 func (s Store) ClearOwnedCloseoutCheckpoint(expected CloseoutCheckpoint) error {
 	return s.withGovernanceWriteGuard("closeout.checkpoint.clear", func(g Store) error {
-		read := g.InspectCloseoutCheckpoint(expected.Scope)
+		read := g.inspectCloseoutCheckpoint(expected.Scope, true)
 		if read.State == CheckpointAbsent {
 			return nil
 		}
@@ -121,7 +121,7 @@ func (s Store) ClearOwnedCloseoutCheckpoint(expected CloseoutCheckpoint) error {
 		if !plan.LifecycleDone || !plan.Terminal || plan.Verification == nil || !plan.Verification.Terminal {
 			return errors.New("terminal verification required")
 		}
-		if !g.checkpointReferencesMatch(expected) || !sameCheckpoint(g.InspectCloseoutCheckpoint(expected.Scope), expected) {
+		if !g.checkpointReferencesMatch(expected) || !sameCheckpoint(g.inspectCloseoutCheckpoint(expected.Scope, true), expected) {
 			return ErrInstanceFileChanged
 		}
 		return g.clearCloseoutCheckpoint(expected.Scope)

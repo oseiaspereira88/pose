@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
@@ -91,5 +92,61 @@ func TestStorageResidueCheckpoint(t *testing.T) {
 	}
 	if s.ClearOwnedCloseoutCheckpoint(cp) == nil || s.InspectCloseoutCheckpoint(cp.Scope).State != CheckpointCorrupt {
 		t.Fatal("accepted a symlink")
+	}
+}
+
+type interruptedCheckpointRemoval struct {
+	Files
+	path string
+}
+
+func (f interruptedCheckpointRemoval) Remove(name string) error {
+	if name == f.path {
+		return os.ErrPermission
+	}
+	return f.Files.Remove(name)
+}
+
+func TestStorageResidueRecovery(t *testing.T) {
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	path := closeoutCheckpointPath(root, cp.Scope)
+	before, err := s.PlanCloseout(cp.Scope)
+	if err != nil || !before.Terminal {
+		t.Fatal(err, before.Terminal)
+	}
+	failed := s
+	failed.FS = interruptedCheckpointRemoval{s.fsys(), path}
+	if err := failed.ClearOwnedCloseoutCheckpoint(cp); !errors.Is(err, os.ErrPermission) {
+		t.Fatal("missing injected error", err)
+	}
+	observed := s.InspectCloseoutCheckpoint(cp.Scope)
+	if !sameCheckpoint(observed, cp) {
+		t.Fatal("lost recovery record")
+	}
+	alias := filepath.Join(filepath.Dir(path), "shared")
+	if err := os.Link(path, alias); err != nil {
+		t.Fatal(err)
+	}
+	if state, id := s.CheckpointResidue(cp.Scope, observed); state != "invalid" || id != "" {
+		t.Error("shared record became a candidate", state)
+	}
+	if s.ClearOwnedCloseoutCheckpoint(cp) == nil || !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
+		t.Fatal("unlinked a shared checkpoint")
+	}
+	if err := os.Remove(alias); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := s.ClearOwnedCloseoutCheckpoint(cp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	after, err := s.PlanCloseout(cp.Scope)
+	if err != nil || !after.Terminal || after.Digest != before.Digest || s.InspectCloseoutCheckpoint(cp.Scope).State != CheckpointAbsent {
+		t.Fatal("retry changed verdict or left residue", err)
 	}
 }

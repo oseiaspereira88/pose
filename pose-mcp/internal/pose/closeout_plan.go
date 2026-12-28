@@ -641,6 +641,10 @@ const maxCloseoutCheckpointBytes = 1 << 20
 // is computed from the repository, and a completed step the repository does
 // not reflect is a conflict for the adapter to report (R5).
 func (s Store) InspectCloseoutCheckpoint(ref string) CloseoutCheckpointRead {
+	return s.inspectCloseoutCheckpoint(ref, false)
+}
+
+func (s Store) inspectCloseoutCheckpoint(ref string, requireOwner bool) CloseoutCheckpointRead {
 	path := closeoutCheckpointPath(s.Root, ref)
 	read := CloseoutCheckpointRead{Path: filepath.ToSlash(filepath.Join(closeoutCheckpointDir, filepath.Base(path)))}
 	fail := func(state, reason string) CloseoutCheckpointRead {
@@ -671,6 +675,16 @@ func (s Store) InspectCloseoutCheckpoint(ref string) CloseoutCheckpointRead {
 	if !exists {
 		read.State = CheckpointAbsent
 		return read
+	}
+	if requireOwner {
+		f, current, _, err := OpenRegularIn(dir, filepath.Base(path), maxCloseoutCheckpointBytes)
+		if err != nil || f == nil {
+			return fail(CheckpointUnavailable, "checkpoint no longer available")
+		}
+		defer f.Close()
+		if !os.SameFile(info, current) || !ExclusiveResidueFile(f) {
+			return fail(CheckpointUnavailable, "exclusive checkpoint ownership required")
+		}
 	}
 	var version struct {
 		SchemaVersion int `json:"schema_version"`

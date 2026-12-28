@@ -40,6 +40,9 @@ Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas 
 Unificar sinais do closeout, do supervisor e do coletor de temporários com a decisão de posicionamento privado. Separar a remoção que pertence ao próprio produtor da triagem retrospectiva.
 
 ### Artifacts
+- created: pose-mcp/internal/pose/residue_owner_unix.go
+- created: pose-mcp/internal/pose/residue_owner_windows.go
+- created: pose-mcp/internal/pose/residue_owner_other.go
 - created: .pose/execution/starts/pose-storage-operational-residue.json
 - created: pose-mcp/internal/pose/storage_residue.go
 - created: pose-mcp/internal/pose/storage_residue_test.go
@@ -78,6 +81,8 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 - R4 [deferred-integration: candidatos identificados pelo digest, consumo por pose-storage-cleanup-plans pendente] test:TestStorageResidueCheckpoint
 
 ### Execution log
+
+2026-12-28 — R2, knowledge:pose-continuation-07. TestStorageResidueRecovery reproduziu a classificação terminal e a remoção do nome de um checkpoint com dois vínculos. O produtor e a observação sob trava agora exigem titularidade e vínculo único antes e depois de planejar. O teste injeta recusa na remoção, preserva o registro compartilhado e repete a recuperação duas vezes após desfazer o vínculo adicional. Digest terminal idêntico no Linux. A leitura ordinária continua disponível.
 
 2026-12-27 — 14 testes de checkpoint passaram com e sem detector de corridas. Build e vet da engine e CLI passaram. O produtor confere escopo, registro, referências e verificação terminal sob trava. Sem remoção retrospectiva.
 
