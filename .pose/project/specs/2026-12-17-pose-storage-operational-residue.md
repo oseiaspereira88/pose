@@ -82,6 +82,8 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 
 ### Execution log
 
+2026-12-28 — R3. TestSupervisorLogSharedFile reproduziu a aceitação de um log com dois nomes. A rotação agora verifica os dois descritores na entrada, o prefixo antes da escrita e a cauda antes da publicação. Os dois testes de supervisor passaram no Linux. O pacote de testes da engine compilou para Windows amd64, sem execução nativa.
+
 2026-12-28 — R2, knowledge:pose-continuation-07. TestStorageResidueRecovery reproduziu a classificação terminal e a remoção do nome de um checkpoint com dois vínculos. O produtor e a observação sob trava agora exigem titularidade e vínculo único antes e depois de planejar. O teste injeta recusa na remoção, preserva o registro compartilhado e repete a recuperação duas vezes após desfazer o vínculo adicional. Digest terminal idêntico no Linux. A leitura ordinária continua disponível.
 
 2026-12-27 — 14 testes de checkpoint passaram com e sem detector de corridas. Build e vet da engine e CLI passaram. O produtor confere escopo, registro, referências e verificação terminal sob trava. Sem remoção retrospectiva.
