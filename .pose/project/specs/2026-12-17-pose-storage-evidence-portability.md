@@ -73,9 +73,11 @@ Execute `pose lint-spec pose-storage-evidence-portability --strict --ready-check
 - R1 [satisfied] test:TestEvidenceDirectoryOfflineClone
 - R2 [satisfied] test:TestEvidenceDirectoryLostDuringCopy test:TestEvidenceDirectoryOfflineClone
 - R3 [satisfied] test:TestEvidenceDirectory
-- R4 [deferred-integration: transporte confere o fechamento declarado, derivação do escopo integral depende do contrato de packs] test:TestEvidenceDirectory test:TestEvidenceDirectoryWitnessInventory test:TestEvidenceDirectorySharedRestore test:TestEvidenceDirectoryRejectsSessionInventory
+- R4 [deferred-integration: transporte confere o fechamento declarado, derivação do escopo integral depende do contrato de packs] test:TestEvidenceDirectory test:TestEvidenceDirectoryWitnessInventory test:TestEvidenceDirectorySharedRestore test:TestEvidenceDirectoryRejectsSessionInventory test:TestEvidenceDirectoryRestoreWithOnlyInventoryID test:TestEvidenceDirectoryReadInventoryRefusals
 
 ### Execution log
+
+2026-12-28 · Continuidade 12. EvidenceDirectory.ReadInventory recupera o manifesto pelo digest autorizado sem o checkout original. A restauração por identidade testa perda do objeto, independência do destino e recusas de acesso, formato, tamanho e projeto. Evidências em knowledge:pose-continuation-12.
 
 2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. TestEvidenceDirectoryInterruptedClosure interrompe a cópia do segundo objeto. O inventário só pode ser verificado depois da repetição completa. Verificações e limites em knowledge:pose-continuation-12.
 

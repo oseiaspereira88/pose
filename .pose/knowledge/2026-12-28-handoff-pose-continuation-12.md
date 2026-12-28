@@ -373,6 +373,16 @@ identidade, 66 ciclos, 11 indisponibilidades remotas e três produtores
 desconhecidos. O censo não certifica a remoção de nenhum objeto.
 Também passaram 29 testes de CLI.
 
+### Nova passagem pela 12.01
+
+ReadInventory permite recuperar um inventário canônico com o projeto
+e o digest autorizados, sem conservar a estrutura em memória ou o
+checkout original. O manifesto passa por limite, esquema, integridade
+e autorização. A restauração continua verificando cada objeto. Em duas
+rodadas de dez testes, a ausência de um objeto negou a restauração pela
+origem e a cópia independente continuou restaurável. Permanecem os
+limites de formatos públicos reconhecidos e do contrato de packs.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de
