@@ -132,7 +132,7 @@ func IndexPublicationSourceIn(files Files, root, revision string) (string, Index
 		}
 		return data, err
 	})
-	if why != "" || desc.validate() != nil {
+	if why != "" || desc.Validate() != nil {
 		return "", none
 	}
 	return parent, desc

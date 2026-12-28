@@ -437,7 +437,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			generated = false
 			if view.Status == IndexGenerationCurrent && strings.HasPrefix(path, InstanceRel(s.Root, "indexes/generations/")+view.Descriptor.GenerationID+"/") {
 				name := filepath.Base(path)
-				if file, found := view.Descriptor.file(name); found {
+				if file, found := view.Descriptor.File(name); found {
 					raw, readErr := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(path)))
 					generated = readErr == nil && sha256Prefixed(raw) == file.SHA256
 				}

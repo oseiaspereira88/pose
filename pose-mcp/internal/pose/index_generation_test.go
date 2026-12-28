@@ -670,7 +670,7 @@ func TestIndexGenerationConcurrentPublishersCommitOverWhatTheyRead(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	rivalBytes, _ := rivalDesc.bytes()
+	rivalBytes, _ := rivalDesc.Bytes()
 	rivalOutputs := outputsFor("rival")
 	for _, f := range rivalDesc.Files {
 		if err := PublishFile(filepath.Join(indexGenerationDir(s.Root, rivalDesc.GenerationID), f.Name), rivalOutputs[f.Name], 0o644, PublishDerived, PublishExpectation{Mode: ExpectAbsent}); err != nil {
@@ -898,7 +898,7 @@ func TestIndexGenerationRetentionProtectsTheDescriptorsGenerationNotJustItsArgum
 	ancient := time.Now().Add(-72 * time.Hour)
 	_ = os.Chtimes(filepath.Join(base, b.GenerationID), ancient, ancient)
 	// A late retention step of the older publication.
-	if err := s.pruneIndexGenerations(a.GenerationID); err != nil {
+	if err := s.indexPublisher().Prune(a.GenerationID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(base, b.GenerationID)); err != nil {
@@ -929,7 +929,7 @@ func TestIndexGenerationRetentionNeverFollowsALinkedGenerationsDirectory(t *test
 	if _, err := s.PublishIndexGeneration(outputsFor("a"), nil); err == nil {
 		t.Fatal("a generation was published through a linked generations directory")
 	}
-	if err := s.pruneIndexGenerations("gen-ffffffffffffffff"); err == nil {
+	if err := s.indexPublisher().Prune("gen-ffffffffffffffff"); err == nil {
 		t.Fatal("retention accepted a linked generations directory")
 	}
 	for _, d := range victims {
@@ -1018,7 +1018,7 @@ func TestIndexGenerationReplaceIndexIsRefusedWhenAnUnlockedWriterPublishedMeanwh
 		if phase == "replace-after-read" {
 			IndexPublishFault = nil
 			// Another writer that does not take the lock publishes a whole set.
-			if _, err := s.publishGenerationLocked(rivalDesc, rivalOutputs, nil); err != nil {
+			if _, err := s.indexPublisher().PublishLocked(rivalDesc, rivalOutputs, nil); err != nil {
 				t.Errorf("the rival: %v", err)
 			}
 		}

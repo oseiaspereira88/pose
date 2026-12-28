@@ -55,7 +55,7 @@ var strictJSONReadersOutsideTheHelper = map[string]string{
 	"internal/pose/closeout_receipt.go#parseCloseoutReceipt":                   "a second decode of the input must return io.EOF",
 	"internal/pose/delegation_policy.go#ParseDelegationPolicy":                 "a second decode of the input must return io.EOF",
 	"internal/pose/federated_acceptance.go#strictJSONBytes":                    "a second decode of the input must return io.EOF",
-	"internal/pose/index_generation.go#readIndexDescriptor":                    "a Token read after the value must return io.EOF",
+	"internal/index/reader.go#Descriptor":                                      "a Token read after the value must return io.EOF",
 	"internal/pose/journal_integrity.go#decodeActionEvent":                     "a second decode of the input must return io.EOF",
 	"internal/pose/release_manifest_integrity.go#ValidateReleaseManifestBytes": "the field decode of the same bytes before it must end in io.EOF",
 	"internal/pose/review_adapter_containment.go#UnmarshalJSON":                "json.Unmarshal of the same bytes before it refuses content after the value",

@@ -7,10 +7,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
+	idx "github.com/harne8/pose-mcp/internal/index"
 	"os"
 	"path/filepath"
-	"regexp"
 	"sort"
 	"strings"
 	"time"
@@ -39,16 +38,9 @@ import (
 // legacy names stay current for tools that read them directly; they are what
 // a clone without the (git-ignored) generations directory verifies against
 // the descriptor.
-const IndexGenerationSchemaVersion = 1
-
-const (
-	indexDescriptorName   = "generation.json"
-	indexGenerationsDir   = "generations"
-	indexGenerationPrefix = "gen-"
-	// A reader that finds the descriptor replaced while it reads starts again,
-	// this many times at most, then reports the set as changing.
-	indexReadAttempts = 3
-)
+const IndexGenerationSchemaVersion = idx.IndexGenerationSchemaVersion
+const indexDescriptorName = idx.DescriptorName
+const indexGenerationsDir = idx.GenerationsDir
 
 // Retention: the current generation and the newest others up to this many stay,
 // and nothing younger than the grace period is removed, so a reader that is still
@@ -58,31 +50,15 @@ var (
 	indexGenerationGrace = 10 * time.Minute
 )
 
-// IndexGenerationFiles are the files of a generation, in the order `pose index`
-// has always listed them.
-var IndexGenerationFiles = []string{
-	"repo-map.json", "services.json", "packages.json", "spec-graph.json",
-	"roadmaps.json", "delivery-integrity.json", "releases.json",
-}
+var IndexGenerationFiles = idx.IndexGenerationFiles
 
-// IndexGenerationStatus says what a reader may conclude from the indexes.
-type IndexGenerationStatus string
+type IndexGenerationStatus = idx.IndexGenerationStatus
 
-const (
-	// IndexGenerationCurrent: the descriptor is valid and every file read
-	// matches it. The set is whole and identified.
-	IndexGenerationCurrent IndexGenerationStatus = "current"
-	// IndexGenerationLegacy: no descriptor exists. The files are whatever
-	// they are; nothing here claims they belong together.
-	IndexGenerationLegacy IndexGenerationStatus = "legacy-unversioned"
-	// IndexGenerationUnavailable: a descriptor exists and the files do not
-	// match it, or it cannot be read. Reasons are in IndexGenerationView.Reason.
-	IndexGenerationUnavailable IndexGenerationStatus = "unavailable"
-)
+const IndexGenerationCurrent = idx.IndexGenerationCurrent
+const IndexGenerationLegacy = idx.IndexGenerationLegacy
+const IndexGenerationUnavailable = idx.IndexGenerationUnavailable
 
-// ErrIndexGenerationUnavailable is wrapped by every error a reader returns for
-// an unavailable set, so a caller can tell it from a missing file.
-var ErrIndexGenerationUnavailable = errors.New("index-generation-unavailable")
+var ErrIndexGenerationUnavailable = idx.ErrIndexGenerationUnavailable
 
 // ErrIndexGenerationBusy is wrapped by the error of a publication refused because
 // another one holds the generation lock.
@@ -121,58 +97,10 @@ func indexGenerationGuardError(root string, err error) error {
 // generation to replace a file in; the caller may keep writing the legacy file.
 var ErrIndexGenerationLegacy = errors.New("index-generation-legacy")
 
-// IndexGenerationFile names one file of a generation.
-type IndexGenerationFile struct {
-	Name   string `json:"name"`
-	SHA256 string `json:"sha256"`
-	Bytes  int    `json:"bytes"`
-}
-
-// IndexGenerationDescriptor is the commit record of a generation.
-type IndexGenerationDescriptor struct {
-	SchemaVersion int                   `json:"schema_version"`
-	GenerationID  string                `json:"generation_id"`
-	Files         []IndexGenerationFile `json:"files"`
-	// Inputs binds the generation to what it was computed from: name to
-	// "sha256:<hex>". Bindings are compared by IndexGenerationView.StaleInputs;
-	// a different input does not make the set unavailable, it makes it stale.
-	Inputs map[string]string `json:"inputs"`
-}
-
-// IndexGenerationView is what a reader got: the status, the descriptor it
-// fixed and, for a current set, the bytes it read.
-type IndexGenerationView struct {
-	Status     IndexGenerationStatus
-	Reason     string
-	Descriptor IndexGenerationDescriptor
-	Files      map[string][]byte
-	// DescriptorBytes are the exact bytes of the descriptor this view was built
-	// from; a replacement commits over them, not over whatever it reads later.
-	DescriptorBytes []byte
-	// Diverged lists the legacy names (.pose/indexes/<file>) whose bytes are not
-	// those of the generation although the generation is whole: the file was
-	// edited by hand, or a publication is running and has not committed yet.
-	// Engine readers read the generation, so they do not see the difference;
-	// `pose index --verify` does, and fails on it.
-	Diverged []string
-}
-
-// IndexGenerationReceipt is the outcome of one publication.
-type IndexGenerationReceipt struct {
-	GenerationID string
-	Previous     string
-	// Committed: the descriptor now names GenerationID, even when the call
-	// returned an error (a commit whose durability could not be confirmed).
-	Committed bool
-	// Unchanged: the descriptor already named this generation and every file,
-	// under its legacy name too, matched it, so nothing was written. A legacy
-	// name that diverged (edited by hand, a publication that stopped before the
-	// commit) is written again.
-	Unchanged bool
-	// CleanupError is the retention step failing after the generation was
-	// committed; it never makes the publication a failure.
-	CleanupError error
-}
+type IndexGenerationFile = idx.IndexGenerationFile
+type IndexGenerationDescriptor = idx.IndexGenerationDescriptor
+type IndexGenerationView = idx.IndexGenerationView
+type IndexGenerationReceipt = idx.IndexGenerationReceipt
 
 // IndexPublishFault and IndexPublishPhase let tests stop a publication between
 // phases. They are unset in production.
@@ -195,7 +123,7 @@ func indexDir(root string) string { return InstancePath(root, "indexes") }
 // legacy names change in a repository that has no descriptor yet, removed once
 // the descriptor is committed. While it exists without a descriptor the legacy
 // files may be a mixture of two runs, and readers say so.
-const indexPendingName = ".generation-pending"
+const indexPendingName = idx.PendingName
 
 func indexLockPath(root string) string { return filepath.Join(indexDir(root), ".generation.lock") }
 
@@ -203,307 +131,32 @@ func indexGenerationDir(root, id string) string {
 	return filepath.Join(indexDir(root), indexGenerationsDir, id)
 }
 
-var indexGenerationIDRE = regexp.MustCompile(`^gen-[0-9a-f]{16}$`)
-
 func sha256Prefixed(raw []byte) string {
 	sum := sha256.Sum256(raw)
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// NewIndexGenerationDescriptor builds the descriptor for these outputs. The
-// identity is a digest of the file digests and the bindings, so two runs over
-// the same inputs name the same generation and a retry converges on it.
 func NewIndexGenerationDescriptor(outputs map[string][]byte, inputs map[string]string) (IndexGenerationDescriptor, error) {
-	if len(outputs) != len(IndexGenerationFiles) {
-		return IndexGenerationDescriptor{}, fmt.Errorf("pose: an index generation has exactly %d files, got %d", len(IndexGenerationFiles), len(outputs))
-	}
-	files := make([]IndexGenerationFile, 0, len(IndexGenerationFiles))
-	for _, name := range IndexGenerationFiles {
-		raw, ok := outputs[name]
-		if !ok {
-			return IndexGenerationDescriptor{}, fmt.Errorf("pose: index generation is missing %s", name)
+	return idx.NewIndexGenerationDescriptor(outputs, inputs)
+}
+func indexReader(files Files, root string) idx.Reader {
+	return idx.Reader{Files: files, Dir: indexDir(root), AfterDescriptor: func() {
+		if IndexReadFault != nil {
+			IndexReadFault("after-descriptor")
 		}
-		files = append(files, IndexGenerationFile{Name: name, SHA256: sha256Prefixed(raw), Bytes: len(raw)})
-	}
-	bound := map[string]string{}
-	for key, value := range inputs {
-		bound[key] = value
-	}
-	identity, err := json.Marshal(struct {
-		Files  []IndexGenerationFile `json:"files"`
-		Inputs map[string]string     `json:"inputs"`
-	}{files, bound})
-	if err != nil {
-		return IndexGenerationDescriptor{}, err
-	}
-	sum := sha256.Sum256(identity)
-	return IndexGenerationDescriptor{
-		SchemaVersion: IndexGenerationSchemaVersion,
-		GenerationID:  indexGenerationPrefix + hex.EncodeToString(sum[:8]),
-		Files:         files,
-		Inputs:        bound,
-	}, nil
+	}}
 }
-
-func (d IndexGenerationDescriptor) bytes() ([]byte, error) {
-	raw, err := json.MarshalIndent(d, "", "  ")
-	if err != nil {
-		return nil, err
-	}
-	return append(raw, '\n'), nil
+func readIndexDescriptor(files Files, root string) (IndexGenerationDescriptor, []byte, bool, error) {
+	return indexReader(files, root).Descriptor()
 }
-
-func (d IndexGenerationDescriptor) file(name string) (IndexGenerationFile, bool) {
-	for _, f := range d.Files {
-		if f.Name == name {
-			return f, true
-		}
-	}
-	return IndexGenerationFile{}, false
-}
-
-// validate refuses a descriptor that is not the one this engine writes: another
-// schema, another file set, a digest that is not a SHA-256, an id that is not
-// the digest of the content.
-func (d IndexGenerationDescriptor) validate() error {
-	if d.SchemaVersion != IndexGenerationSchemaVersion {
-		return fmt.Errorf("schema_version %d is not supported (this engine reads %d)", d.SchemaVersion, IndexGenerationSchemaVersion)
-	}
-	if len(d.Files) != len(IndexGenerationFiles) {
-		return fmt.Errorf("the descriptor lists %d files, a generation has %d", len(d.Files), len(IndexGenerationFiles))
-	}
-	for i, name := range IndexGenerationFiles {
-		f := d.Files[i]
-		if f.Name != name {
-			return fmt.Errorf("file %d is %q, expected %q", i, f.Name, name)
-		}
-		if !strings.HasPrefix(f.SHA256, "sha256:") || len(f.SHA256) != len("sha256:")+64 {
-			return fmt.Errorf("%s has no SHA-256 digest", name)
-		}
-	}
-	if !indexGenerationIDRE.MatchString(d.GenerationID) {
-		return fmt.Errorf("generation_id %q is malformed", d.GenerationID)
-	}
-	identity, err := json.Marshal(struct {
-		Files  []IndexGenerationFile `json:"files"`
-		Inputs map[string]string     `json:"inputs"`
-	}{d.Files, nilToEmpty(d.Inputs)})
-	if err != nil {
-		return err
-	}
-	sum := sha256.Sum256(identity)
-	if want := indexGenerationPrefix + hex.EncodeToString(sum[:8]); want != d.GenerationID {
-		return fmt.Errorf("generation_id %s does not match the descriptor content (%s)", d.GenerationID, want)
-	}
-	return nil
-}
-
-func nilToEmpty(m map[string]string) map[string]string {
-	if m == nil {
-		return map[string]string{}
-	}
-	return m
-}
-
-// readDescriptor reads the commit record. exists is false when there is none.
-func readIndexDescriptor(files Files, root string) (desc IndexGenerationDescriptor, raw []byte, exists bool, err error) {
-	raw, readErr := files.ReadFile(filepath.Join(indexDir(root), indexDescriptorName))
-	if errors.Is(readErr, os.ErrNotExist) {
-		return IndexGenerationDescriptor{}, nil, false, nil
-	}
-	if readErr != nil {
-		return IndexGenerationDescriptor{}, nil, true, fmt.Errorf("the generation descriptor cannot be read: %w", readErr)
-	}
-	dec := json.NewDecoder(strings.NewReader(string(raw)))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(&desc); err != nil {
-		return IndexGenerationDescriptor{}, raw, true, fmt.Errorf("the generation descriptor is not valid JSON of the expected shape: %w", err)
-	}
-	if _, err := dec.Token(); err != io.EOF {
-		return IndexGenerationDescriptor{}, raw, true, errors.New("the generation descriptor has data after its value")
-	}
-	if err := desc.validate(); err != nil {
-		return IndexGenerationDescriptor{}, raw, true, fmt.Errorf("the generation descriptor is invalid: %w", err)
-	}
-	return desc, raw, true, nil
-}
-
-// readGenerationFile returns the bytes of one file of the generation that match
-// its digest: the immutable copy when it exists and matches, the legacy name
-// when that matches. When neither matches it returns the bytes it found, so the
-// caller can say what differed, and ok false.
-func readGenerationFile(files Files, root, id, name, want string) (data []byte, ok bool, err error) {
-	var lastErr error
-	for _, path := range []string{filepath.Join(indexGenerationDir(root, id), name), filepath.Join(indexDir(root), name)} {
-		raw, readErr := files.ReadFile(path)
-		if readErr != nil {
-			if lastErr == nil || !errors.Is(readErr, os.ErrNotExist) {
-				lastErr = readErr
-			}
-			continue
-		}
-		if sha256Prefixed(raw) == want {
-			return raw, true, nil
-		}
-		data, lastErr = raw, nil
-	}
-	return data, false, lastErr
-}
-
-// ReadPublishedIndexFileIn returns one file of the published generation, as
-// its descriptor records it, whether or not the generation's inputs are still
-// current: a reader that reuses what the last generation computed (the index
-// keeping its patch digests) needs the published bytes, never an edited alias
-// (spec pose-index-streamed-budget-follows-history, batch review F1). A
-// missing descriptor or a file that differs from it is an error.
 func ReadPublishedIndexFileIn(files Files, root, name string) ([]byte, error) {
-	files = FilesOrNative(files)
-	desc, _, exists, err := readIndexDescriptor(files, root)
-	if err != nil {
-		return nil, err
-	}
-	if !exists {
-		return nil, ErrIndexGenerationUnavailable
-	}
-	entry, ok := desc.file(name)
-	if !ok {
-		return nil, fmt.Errorf("pose: the generation does not publish %s", name)
-	}
-	raw, ok, err := readGenerationFile(files, root, desc.GenerationID, name, entry.SHA256)
-	if err != nil {
-		return nil, err
-	}
-	if !ok {
-		return nil, fmt.Errorf("pose: %s differs from its published generation", name)
-	}
-	return raw, nil
+	return indexReader(FilesOrNative(files), root).Published(name)
 }
-
-// ReadIndexGeneration fixes the generation named by the descriptor and returns
-// every file of it, each checked against the descriptor. It starts again if the
-// descriptor is replaced while it reads, a bounded number of times.
 func (s Store) ReadIndexGeneration() IndexGenerationView {
-	for attempt := 0; attempt < indexReadAttempts; attempt++ {
-		desc, raw, exists, err := readIndexDescriptor(s.fsys(), s.Root)
-		if err != nil {
-			return IndexGenerationView{Status: IndexGenerationUnavailable, Reason: err.Error()}
-		}
-		if !exists {
-			if indexPendingIn(s.fsys(), s.Root) {
-				return IndexGenerationView{Status: IndexGenerationUnavailable, Reason: "a first index generation was being published and did not commit: the index files may mix two runs; run `pose index`"}
-			}
-			return IndexGenerationView{Status: IndexGenerationLegacy, Reason: "no generation descriptor: the indexes were not published as a set"}
-		}
-		if IndexReadFault != nil {
-			IndexReadFault("after-descriptor")
-		}
-		files := map[string][]byte{}
-		diverged := []string{}
-		var problem string
-		for _, f := range desc.Files {
-			data, matched, readErr := readGenerationFile(s.fsys(), s.Root, desc.GenerationID, f.Name, f.SHA256)
-			if readErr != nil {
-				problem = fmt.Sprintf("%s of generation %s cannot be read: %v", f.Name, desc.GenerationID, readErr)
-				break
-			}
-			if !matched {
-				problem = fmt.Sprintf("%s does not match generation %s (descriptor %s, file %s)", f.Name, desc.GenerationID, f.SHA256, sha256Prefixed(data))
-				break
-			}
-			files[f.Name] = data
-			if legacy, legacyErr := s.fsys().ReadFile(filepath.Join(indexDir(s.Root), f.Name)); legacyErr != nil || sha256Prefixed(legacy) != f.SHA256 {
-				diverged = append(diverged, f.Name)
-			}
-		}
-		again, againRaw, _, againErr := readIndexDescriptor(s.fsys(), s.Root)
-		if againErr == nil && again.GenerationID == desc.GenerationID && string(againRaw) == string(raw) {
-			if problem != "" {
-				return IndexGenerationView{Status: IndexGenerationUnavailable, Reason: problem, Descriptor: desc}
-			}
-			return IndexGenerationView{Status: IndexGenerationCurrent, Descriptor: desc, Files: files, Diverged: diverged, DescriptorBytes: raw}
-		}
-	}
-	return IndexGenerationView{Status: IndexGenerationUnavailable, Reason: "the generation descriptor kept changing while it was read"}
+	return indexReader(s.fsys(), s.Root).ReadIndexGeneration()
 }
-
-// ReadIndex returns the bytes of one index and what may be concluded from them.
-// For a published set the file is checked against the descriptor, so a file that
-// belongs to another generation is an error that wraps ErrIndexGenerationUnavailable.
-// For a repository that never published a set the file is returned as before,
-// with status IndexGenerationLegacy and no claim of coherence. A missing file is
-// os.ErrNotExist in both cases.
 func (s Store) ReadIndex(name string) ([]byte, IndexGenerationStatus, error) {
-	known := false
-	for _, n := range IndexGenerationFiles {
-		known = known || n == name
-	}
-	if !known {
-		return nil, "", fmt.Errorf("pose: %s is not an index of a generation", name)
-	}
-	if pin := s.indexPin; pin != nil {
-		switch pin.Status {
-		case IndexGenerationCurrent:
-			raw := pin.Files[name]
-			s.governanceIndexConsumed(IndexGenerationCurrent, nil, pin)
-			return raw, IndexGenerationCurrent, nil
-		case IndexGenerationUnavailable:
-			return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: %s", ErrIndexGenerationUnavailable, pin.Reason)
-		}
-		// A pin taken while the repository had no descriptor does not keep the
-		// bytes: if a first publication has started since, the files may mix two
-		// runs, and the operation is told so instead of reading them.
-		if indexPendingIn(s.fsys(), s.Root) || indexDescriptorExists(s.fsys(), s.Root) {
-			return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: the indexes were published as a set while this operation was reading them; run it again", ErrIndexGenerationUnavailable)
-		}
-		raw, readErr := s.fsys().ReadFile(filepath.Join(indexDir(s.Root), name))
-		if indexPendingIn(s.fsys(), s.Root) || indexDescriptorExists(s.fsys(), s.Root) {
-			return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: the indexes were published as a set while %s was read; run the operation again", ErrIndexGenerationUnavailable, name)
-		}
-		s.governanceIndexConsumed(IndexGenerationLegacy, readErr, pin)
-		return raw, IndexGenerationLegacy, readErr
-	}
-	for attempt := 0; attempt < indexReadAttempts; attempt++ {
-		desc, descRaw, exists, err := readIndexDescriptor(s.fsys(), s.Root)
-		if err != nil {
-			return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: %s", ErrIndexGenerationUnavailable, err)
-		}
-		if !exists {
-			if indexPendingIn(s.fsys(), s.Root) {
-				return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: a first index generation was being published and did not commit; run `pose index`", ErrIndexGenerationUnavailable)
-			}
-			raw, readErr := s.fsys().ReadFile(filepath.Join(indexDir(s.Root), name))
-			// The repository may have moved to a first publication (pending marker or
-			// descriptor) while the file was read: the bytes then may belong to a run
-			// that is not the one before it, so start again and judge the new state.
-			if indexPendingIn(s.fsys(), s.Root) || indexDescriptorExists(s.fsys(), s.Root) {
-				continue
-			}
-			s.governanceIndexConsumed(IndexGenerationLegacy, readErr, nil)
-			return raw, IndexGenerationLegacy, readErr
-		}
-		f, _ := desc.file(name)
-		if IndexReadFault != nil {
-			IndexReadFault("after-descriptor")
-		}
-		data, matched, readErr := readGenerationFile(s.fsys(), s.Root, desc.GenerationID, name, f.SHA256)
-		again, againRaw, _, againErr := readIndexDescriptor(s.fsys(), s.Root)
-		if againErr != nil || again.GenerationID != desc.GenerationID || string(againRaw) != string(descRaw) {
-			continue
-		}
-		if readErr != nil {
-			if errors.Is(readErr, os.ErrNotExist) {
-				return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: %s of generation %s is missing (%w)", ErrIndexGenerationUnavailable, name, desc.GenerationID, readErr)
-			}
-			return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: %s: %v", ErrIndexGenerationUnavailable, name, readErr)
-		}
-		if !matched {
-			return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: %s does not match generation %s; run `pose index`", ErrIndexGenerationUnavailable, name, desc.GenerationID)
-		}
-		current := IndexGenerationView{Status: IndexGenerationCurrent, Descriptor: desc}
-		s.governanceIndexConsumed(IndexGenerationCurrent, nil, &current)
-		return data, IndexGenerationCurrent, nil
-	}
-	return nil, IndexGenerationUnavailable, fmt.Errorf("pose: %w: the generation descriptor kept changing while %s was read", ErrIndexGenerationUnavailable, name)
+	return indexReader(s.fsys(), s.Root).ReadIndex(name, s.indexPin, s.governanceIndexConsumed)
 }
 
 // PublishIndexGeneration publishes the seven supplied outputs and input
@@ -555,125 +208,31 @@ func (s Store) publishIndexGeneration(outputs map[string][]byte, inputs map[stri
 		return IndexGenerationReceipt{}, err
 	}
 	defer unlock()
-	return s.publishGenerationLocked(desc, outputs, nil, verify)
+	return s.indexPublisher().PublishLocked(desc, outputs, nil, verify)
 }
 
-// publishGenerationLocked publishes under the generation lock. basedOn, when set,
-// is the exact descriptor the outputs were built from (a replacement): the
-// publication is refused before anything is written, and the commit is a
-// compare-and-swap over those bytes, if the descriptor is anything else now.
-func (s Store) publishGenerationLocked(desc IndexGenerationDescriptor, outputs map[string][]byte, basedOn []byte, checks ...func() error) (IndexGenerationReceipt, error) {
-	verify := func() error {
-		for _, fn := range checks {
-			if fn != nil {
-				if err := fn(); err != nil {
-					return err
-				}
+func (s Store) indexPublisher() idx.Publisher {
+	files := s.fsys()
+	return idx.Publisher{
+		Reader: indexReader(files, s.Root), Keep: indexGenerationKeep, Grace: indexGenerationGrace, Fault: indexFault,
+		EnsureOwned: func() error { return ensureOwnedGenerationsDir(files, s.Root) },
+		Reusable:    func(path string, want IndexGenerationFile) bool { return reusableIndexProjection(files, path, want) },
+		Write: func(path string, data []byte, exclusive bool) error {
+			mode := ExpectAny
+			if exclusive {
+				mode = ExpectAbsent
 			}
-		}
-		return nil
+			return files.Publish(path, data, 0o644, PublishDerived, PublishExpectation{Mode: mode})
+		},
+		Commit: func(path string, data, previous []byte, exists bool) error {
+			return files.Publish(path, data, 0o644, PublishAuthoritative, ExpectBytes(previous, exists))
+		},
+		Unsynced: ErrPublishUnsynced,
+		Conflict: func(path, want, found string) error {
+			return &PublishConflictError{Path: path, Expected: want, Found: found}
+		},
+		Storage: files,
 	}
-	descBytes, err := desc.bytes()
-	if err != nil {
-		return IndexGenerationReceipt{}, err
-	}
-	prev, prevRaw, prevExists, prevErr := readIndexDescriptor(s.fsys(), s.Root)
-	receipt := IndexGenerationReceipt{GenerationID: desc.GenerationID}
-	if prevExists && prevErr == nil {
-		receipt.Previous = prev.GenerationID
-	}
-	// A descriptor that cannot be read is replaced like any other record the
-	// engine owns, over the bytes that were found.
-	expect := ExpectBytes(prevRaw, prevExists)
-	if basedOn != nil {
-		if !prevExists || !bytes.Equal(prevRaw, basedOn) {
-			return receipt, &PublishConflictError{Path: filepath.ToSlash(filepath.Join(".pose", "indexes", indexDescriptorName)), Expected: digestHex(basedOn), Found: digestHex(prevRaw)}
-		}
-		expect = ExpectBytes(basedOn, true)
-	}
-
-	if prevExists && prevErr == nil && prev.GenerationID == desc.GenerationID {
-		// Judged on one view of the descriptor this call read, under the lock.
-		if view := s.ReadIndexGeneration(); view.Status == IndexGenerationCurrent && view.Descriptor.GenerationID == desc.GenerationID && len(view.Diverged) == 0 {
-			if err := verify(); err != nil {
-				return receipt, err
-			}
-			receipt.Unchanged = true
-			receipt.CleanupError = s.pruneIndexGenerations(desc.GenerationID)
-			return receipt, nil
-		}
-	}
-
-	if err := indexFault("before-generation"); err != nil {
-		return receipt, err
-	}
-	if !prevExists {
-		if err := s.fsys().Publish(filepath.Join(indexDir(s.Root), indexPendingName), []byte(desc.GenerationID+"\n"), 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny}); err != nil {
-			return receipt, fmt.Errorf("pose: marking the first index generation as pending: %w", err)
-		}
-	}
-	dir := indexGenerationDir(s.Root, desc.GenerationID)
-	if err := ensureOwnedGenerationsDir(s.fsys(), s.Root); err != nil {
-		return receipt, err
-	}
-	for _, f := range desc.Files {
-		if err := s.fsys().Publish(filepath.Join(dir, f.Name), outputs[f.Name], 0o644, PublishDerived, PublishExpectation{Mode: ExpectAbsent}); err != nil {
-			return receipt, fmt.Errorf("pose: publishing %s of generation %s: %w", f.Name, desc.GenerationID, err)
-		}
-		if err := indexFault("after-generation-file:" + f.Name); err != nil {
-			return receipt, err
-		}
-	}
-	for _, f := range desc.Files {
-		back, err := s.fsys().ReadFile(filepath.Join(dir, f.Name))
-		if err != nil || sha256Prefixed(back) != f.SHA256 {
-			return receipt, fmt.Errorf("pose: %s of generation %s does not read back as published", f.Name, desc.GenerationID)
-		}
-	}
-	if err := indexFault("before-legacy"); err != nil {
-		return receipt, err
-	}
-	// Only reuse tracked projections that belong to both descriptors. A
-	// divergent, missing or untrusted projection is published as before.
-	var reused []IndexGenerationFile
-	for _, f := range desc.Files {
-		path := filepath.Join(indexDir(s.Root), f.Name)
-		old, ok := prev.file(f.Name)
-		if prevExists && prevErr == nil && ok && old == f && reusableIndexProjection(s.fsys(), path, f) {
-			reused = append(reused, f)
-		} else if err := s.fsys().Publish(path, outputs[f.Name], 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny}); err != nil {
-			return receipt, fmt.Errorf("pose: publishing %s: %w", f.Name, err)
-		}
-		if err := indexFault("after-legacy-file:" + f.Name); err != nil {
-			return receipt, err
-		}
-	}
-	if err := indexFault("before-commit"); err != nil {
-		return receipt, err
-	}
-	// A writer outside the lock may have changed a skipped file. Refuse
-	// the commit so a retry can repair it under the previous descriptor.
-	for _, f := range reused {
-		if !reusableIndexProjection(s.fsys(), filepath.Join(indexDir(s.Root), f.Name), f) {
-			return receipt, &PublishConflictError{Path: f.Name, Expected: f.SHA256, Found: "projection changed or unavailable"}
-		}
-	}
-	if err := verify(); err != nil {
-		return receipt, err
-	}
-	commitErr := s.fsys().Publish(filepath.Join(indexDir(s.Root), indexDescriptorName), descBytes, 0o644, PublishAuthoritative, expect)
-	if commitErr != nil {
-		if errors.Is(commitErr, ErrPublishUnsynced) {
-			// The descriptor was renamed into place: the generation is committed,
-			// only its durability is unconfirmed. Say so; retention does not run.
-			receipt.Committed = true
-		}
-		return receipt, fmt.Errorf("pose: committing generation %s: %w", desc.GenerationID, commitErr)
-	}
-	receipt.Committed = true
-	_ = s.fsys().Remove(filepath.Join(indexDir(s.Root), indexPendingName))
-	receipt.CleanupError = s.pruneIndexGenerations(desc.GenerationID)
-	return receipt, nil
 }
 
 // ReplaceIndex publishes a new generation in which one file is replaced and the
@@ -725,7 +284,7 @@ func (s Store) replaceUnderLock(view IndexGenerationView, name string, data []by
 	if err != nil {
 		return IndexGenerationReceipt{}, err
 	}
-	return s.publishGenerationLocked(desc, outputs, view.DescriptorBytes)
+	return s.indexPublisher().PublishLocked(desc, outputs, view.DescriptorBytes)
 }
 
 // ReplaceIndexOrLegacy is ReplaceIndex for a caller that, before any generation
@@ -775,15 +334,7 @@ func (s Store) PinIndexes() Store {
 	return s
 }
 
-func indexDescriptorExists(files Files, root string) bool {
-	_, err := files.Lstat(filepath.Join(indexDir(root), indexDescriptorName))
-	return err == nil
-}
-
-func indexPendingIn(files Files, root string) bool {
-	_, err := files.Lstat(filepath.Join(indexDir(root), indexPendingName))
-	return err == nil
-}
+func indexPendingIn(files Files, root string) bool { return indexReader(files, root).Pending() }
 
 // indexPending reads the filesystem directly; indexPendingIn reads the operation's files.
 func indexPending(root string) bool {
@@ -897,76 +448,6 @@ func recoverDeadIndexLock(root string, seen *IndexGenerationBusyError) (bool, er
 		return false, nil
 	}
 	return true, os.Remove(indexLockPath(root))
-}
-
-// StaleInputs lists the bindings of the generation whose current value differs
-// from the one it was computed from, and the bindings it cannot recompute. The
-// list is empty for a set computed from the inputs as they are. Compute maps a
-// binding name to its current digest.
-func (v IndexGenerationView) StaleInputs(compute func(name string) (string, bool)) []string {
-	stale := []string{}
-	names := make([]string, 0, len(v.Descriptor.Inputs))
-	for name := range v.Descriptor.Inputs {
-		names = append(names, name)
-	}
-	sort.Strings(names)
-	for _, name := range names {
-		now, ok := compute(name)
-		if !ok || now != v.Descriptor.Inputs[name] {
-			stale = append(stale, name)
-		}
-	}
-	return stale
-}
-
-// pruneIndexGenerations removes generations beyond the retention window. It
-// touches only directories of the form gen-<16 hex> directly under the
-// generations directory, never follows a link, never removes the current
-// generation, and leaves anything younger than the grace period.
-func (s Store) pruneIndexGenerations(current string) error {
-	if err := ensureOwnedGenerationsDir(s.fsys(), s.Root); err != nil {
-		return err
-	}
-	base := filepath.Join(indexDir(s.Root), indexGenerationsDir)
-	entries, err := s.fsys().ReadDir(base)
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
-		}
-		return err
-	}
-	// The generation the descriptor names now is live whatever this call was
-	// told: another publisher may have committed since.
-	live := map[string]bool{current: true}
-	if desc, _, exists, readErr := readIndexDescriptor(s.fsys(), s.Root); readErr == nil && exists {
-		live[desc.GenerationID] = true
-	}
-	type generation struct {
-		name string
-		mod  time.Time
-	}
-	others := []generation{}
-	for _, e := range entries {
-		if !indexGenerationIDRE.MatchString(e.Name()) || live[e.Name()] {
-			continue
-		}
-		info, err := s.fsys().Lstat(filepath.Join(base, e.Name()))
-		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
-			continue
-		}
-		others = append(others, generation{e.Name(), info.ModTime()})
-	}
-	sort.Slice(others, func(i, j int) bool { return others[i].mod.After(others[j].mod) })
-	var firstErr error
-	for i, g := range others {
-		if i < indexGenerationKeep-1 || s.fsys().Now().Sub(g.mod) < indexGenerationGrace {
-			continue
-		}
-		if err := s.fsys().RemoveAll(filepath.Join(base, g.name)); err != nil && firstErr == nil {
-			firstErr = err
-		}
-	}
-	return firstErr
 }
 
 // IndexInputNames are the bounded input bindings of a generation. Git history

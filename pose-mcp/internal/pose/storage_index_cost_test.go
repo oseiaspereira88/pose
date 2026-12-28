@@ -87,7 +87,7 @@ func TestStorageIndexRepairsUnsafeOrDivergedProjections(t *testing.T) {
 			}
 			view := s.ReadIndexGeneration()
 			assertWholeSet(t, view, "a")
-			entry, ok := view.Descriptor.file(name)
+			entry, ok := view.Descriptor.File(name)
 			if !ok || len(view.Diverged) != 0 || !reusableIndexProjection(s.fsys(), path, entry) {
 				t.Fatal("projection was not independently restored")
 			}

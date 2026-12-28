@@ -185,13 +185,30 @@ sem movimentação e com uma atestação sem destino. Nenhuma migração foi
 aplicada ao projeto. Inventário de 91 em andamento e 10 rascunhos.
 A avaliação de integração manteve três alertas em 72 contratos.
 
+### Segunda passagem pela 14.04
+
+Collector lê as resoluções e aceitações para a geração. Reader verifica
+descritor e arquivos. Publisher grava a geração, confere o material antes
+do commit e remove gerações antigas com a política de retenção vigente.
+O adaptador conserva travas, verificação de propriedade e gravação atômica.
+A contagem AST de métodos de Store passou de 764 para 763.
+
+Passaram 61 testes selecionados de índices, os recortes de CLI e domínio,
+a guarda de JSON estrito, core e index com -race, go vet ./..., compilação
+dos testes, lint estrito e diff --check. Em fixture Git, pose index --json
+produziu os mesmos sete arquivos e descritor (4.627 bytes), stdout, stderr
+e código zero. Em duas cópias de Harne8 1a523ef55 as duas versões recusaram
+a geração pelo diretório ausente de surface:harne8-abm-insights. A igualdade
+dos arquivos anteriores não comprova R3. A comparação em cópias de
+pose-dist d101850c1 é registrada à parte após a execução.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de
    merge-base, diff e leituras de HEAD sem eliminar auditorias. Confirmar
    o encerramento de processos sob carga e em cadeia de diretórios confiável.
-2. Concluir persistência e execução de delegações, coleta
-   federada e disco do índice, preparação de releases e integração das
+2. Concluir persistência e execução de delegações, qualificação
+   de índices nos dois repositórios, preparação de releases e integração das
    validações com os adaptadores. Continuar retirando grupos de Store e testar outras rotas.
 3. Retomar rotação dos demais logs, classificação e promoção legada,
    formatos portáteis adicionais, provedores de limpeza, caches, reconstrução

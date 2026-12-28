@@ -163,7 +163,7 @@ func (s *storageSources) consume(kind, scope, rel string, raw []byte) {
 		s.attestations[att.AttestationID] = ReviewBundleChild{Scope: scope, BundleID: att.BundleID, BundleDigest: att.BundleDigest}
 	case "generation.json":
 		var d IndexGenerationDescriptor
-		if !storageJSON(raw, &d) || d.validate() != nil {
+		if !storageJSON(raw, &d) || d.Validate() != nil {
 			g.loss("", "invalid-generation")
 			return
 		}
