@@ -2122,7 +2122,7 @@ func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error),
 	// spelling it has had, never the commit of a move (spec
 	// pose-evidence-ledgers-keyed-by-scope R5).
 	spellings := InstanceSpellings("review-bundles/" + bundleID + ".json")
-	if keyed, ok, err := s.keyedBundleRel(bundleID); err != nil {
+	if keyed, ok, err := Evidence(s).keyedBundleRel(bundleID); err != nil {
 		return false
 	} else if ok {
 		spellings = append(spellings, path.Join(keyed.Rel, keyedBundleFile))

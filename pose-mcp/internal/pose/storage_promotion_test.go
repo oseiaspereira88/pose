@@ -99,7 +99,7 @@ func TestStorageRelocatedResult(t *testing.T) {
 	runStateTestGit(t, root, "add", ".pose")
 	runStateTestGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "fixture")
 	s := Store{Root: root}
-	if _, err := s.RecordRelocation(".pose/results/old.json", ".pose/results/new.json", "layout-migration"); err != nil {
+	if _, err := Evidence(s).RecordRelocation(".pose/results/old.json", ".pose/results/new.json", "layout-migration"); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(current, []byte("refreshed"), 0600); err != nil {

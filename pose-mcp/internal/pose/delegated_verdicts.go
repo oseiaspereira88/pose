@@ -447,7 +447,7 @@ func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRu
 	if err != nil || draft == nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, fmt.Errorf("the run's draft cannot be read")
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, err
 	}

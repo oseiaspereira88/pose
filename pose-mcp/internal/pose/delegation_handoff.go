@@ -312,7 +312,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	bundle, e := s.LoadReviewBundle(prior.BundleID)
+	bundle, e := Evidence(s).LoadReviewBundle(prior.BundleID)
 	if e != nil {
 		return DispatchPlan{}, e
 	}

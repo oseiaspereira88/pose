@@ -98,7 +98,7 @@ func (s Store) CheckReviewDraft(ref, output string, now time.Time) ([]string, er
 		}
 		bundleID, briefed = run.BundleID, run.BriefRound
 	}
-	bundle, err := s.LoadReviewBundle(bundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(bundleID)
 	if err != nil {
 		return nil, err
 	}

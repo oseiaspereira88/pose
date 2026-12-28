@@ -25,7 +25,7 @@ func TestAnUnlabeledRunReferenceTakesTheLevelVerificationDerives(t *testing.T) {
 	if err != nil || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
-	recorded, err := f.store.LoadReviewAttestation(conclusion.Attestation)
+	recorded, err := Evidence(f.store).LoadReviewAttestation(conclusion.Attestation)
 	if err != nil {
 		t.Fatal(err)
 	}

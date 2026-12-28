@@ -563,7 +563,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	bundle, e := s.LoadReviewBundle(prior.BundleID)
+	bundle, e := Evidence(s).LoadReviewBundle(prior.BundleID)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -724,7 +724,7 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []stri
 		if scope == "" {
 			return false
 		}
-		keyed, ok, err := s.keyedRunByID(id)
+		keyed, ok, err := Evidence(s).keyedRunByID(id)
 		return err == nil && ok && keyed.Bundle.Scope != scope
 	}
 	entries, e := ledgerEntriesIn(files, s.Root, reviewContinuationsDir)

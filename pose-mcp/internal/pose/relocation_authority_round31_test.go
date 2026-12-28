@@ -69,7 +69,7 @@ func TestDeletingOneSideOfACommittedForkKeepsItAmbiguous(t *testing.T) {
 	root := relocationRepo(t)
 	writeRelocated(t, root, "b/lib.go", "package lib\n")
 	writeRelocated(t, root, "c/lib.go", "package lib\n")
-	first, err := (Store{Root: root}).RecordRelocation("a/lib.go", "b/lib.go", "m")
+	first, err := Evidence((Store{Root: root})).RecordRelocation("a/lib.go", "b/lib.go", "m")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -122,7 +122,7 @@ func TestAChangedDestinationIsNamedAsTheCause(t *testing.T) {
 func TestAJournalReadNamesAChangedDestination(t *testing.T) {
 	root := relocationRepo(t)
 	writeRelocated(t, root, "arch/a.md", "carried\n")
-	if _, err := (Store{Root: root}).RecordRelocation("docs/a.md", "arch/a.md", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("docs/a.md", "arch/a.md", "m"); err != nil {
 		t.Fatal(err)
 	}
 	commitAll(t, root, "move")

@@ -148,7 +148,7 @@ func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, 
 	if err != nil {
 		return err
 	}
-	bundle, err := store.LoadReviewBundle(prior.BundleID)
+	bundle, err := posemodel.Evidence(store).LoadReviewBundle(prior.BundleID)
 	if err != nil {
 		return err
 	}
@@ -213,7 +213,7 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 	if err != nil {
 		return "", nil, err
 	}
-	bundle, err := store.LoadReviewBundle(prior.BundleID)
+	bundle, err := posemodel.Evidence(store).LoadReviewBundle(prior.BundleID)
 	if err != nil {
 		return "", nil, err
 	}

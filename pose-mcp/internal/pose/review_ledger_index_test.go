@@ -160,7 +160,7 @@ func TestLedgerSelectionBudget(t *testing.T) {
 		storageFixture(t, s.Root, fmt.Sprintf("evidence/spec/example/rvb-%016x/bundle.json", i), "{}")
 	}
 	s.reviewView = &reviewOperationView{maxRecords: 1, maxInputBytes: 1024, maxRetainedText: 1024}
-	if result, err := s.listKeyedEvidence(); !errors.Is(err, errLedgerSelectionLimit) || result.Bundles != nil {
+	if result, err := Evidence(s).listKeyedEvidence(); !errors.Is(err, errLedgerSelectionLimit) || result.Bundles != nil {
 		t.Fatal("partial keyed index", err)
 	}
 	b := selectionBudget(Store{})

@@ -335,7 +335,7 @@ const relocationJournalUnreadable = -1
 // reported missing, never assumed present; the read error comes back as one
 // entry whose schema is relocationJournalUnreadable and whose From says why.
 func LoadRelocationsIn(files Files, root string) []RelocationEntry {
-	entries, err := Store{Root: root, FS: files}.ReadRelocations()
+	entries, err := Evidence(Store{Root: root, FS: files}).ReadRelocations()
 	if err == nil {
 		entries, err = authoritativeRelocations(files, root, entries)
 	}
@@ -646,7 +646,7 @@ func newRelocationIndex(relocations []RelocationEntry, normalize func(string) st
 			if e.origin != nil && idx.keyedResolve == nil {
 				store := Store{Root: e.origin.root, FS: e.origin.files}
 				idx.keyedResolve = func(path string) (string, bool) {
-					to, ok, err := store.resolveByKeyedRule(path)
+					to, ok, err := Evidence(store).resolveByKeyedRule(path)
 					return to, err == nil && ok
 				}
 			}

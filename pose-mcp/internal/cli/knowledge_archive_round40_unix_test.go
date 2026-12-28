@@ -40,7 +40,7 @@ func TestAnArchiveThatCannotBeInspectedKeepsItsEntry(t *testing.T) {
 	if _, err := os.Lstat(to); err != nil {
 		t.Fatalf("Access10: the moved note is not where its entry says: %v", err)
 	}
-	entries, err := posemodel.Store{Root: root}.ReadRelocations()
+	entries, err := posemodel.Evidence(posemodel.Store{Root: root}).ReadRelocations()
 	if err != nil {
 		t.Fatal(err)
 	}

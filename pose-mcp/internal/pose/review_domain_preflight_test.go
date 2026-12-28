@@ -199,7 +199,7 @@ func TestReviewDomainPreflightRecordsNegativesButKeepsChannelProof(t *testing.T)
 		if err != nil {
 			t.Fatalf("%s was refused: %v", decision, err)
 		}
-		if _, err := f.store.LoadReviewAttestation(recorded.AttestationID); err != nil {
+		if _, err := Evidence(f.store).LoadReviewAttestation(recorded.AttestationID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -284,7 +284,7 @@ func TestReviewDomainPreflightRefusesStaleOrSupersededBundles(t *testing.T) {
 	if blockers := requireApprovalRefusal(t, f.root, before, err); !containsSubstring(blockers, "is superseded by "+current.BundleID) {
 		t.Fatalf("the approval of a superseded bundle was written: %v", blockers)
 	}
-	if _, err := f.store.LoadReviewBundle(f.bundle.BundleID); err != nil {
+	if _, err := Evidence(f.store).LoadReviewBundle(f.bundle.BundleID); err != nil {
 		t.Fatalf("the superseded bundle was not preserved: %v", err)
 	}
 	if _, err := f.store.RecordReviewAttestation(approvedBundleAttestation(current, "agent:preflight"), f.now.Add(3*time.Minute)); err != nil {

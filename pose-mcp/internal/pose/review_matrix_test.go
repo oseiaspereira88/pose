@@ -46,7 +46,7 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, validationMatrixPath)); err != nil {
 		t.Fatal(err)
 	}
-	move, err := s.RecordRelocation(validationMatrixPath, current, "layout-migration")
+	move, err := Evidence(s).RecordRelocation(validationMatrixPath, current, "layout-migration")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -77,7 +77,7 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 	if err != nil || len(report.Deltas) != 1 || report.Deltas[0].Kind != "delivery-metadata" {
 		t.Fatalf("lost structural change: %+v %v", report.Deltas, err)
 	}
-	if _, err := s.ResolveRelocatedPath(validationMatrixPath); err == nil {
+	if _, err := Evidence(s).ResolveRelocatedPath(validationMatrixPath); err == nil {
 		t.Fatal("old reference no longer bound to its digest")
 	}
 	for _, commits := range [][]string{{old}, {migration}, {other}, {old, edit}, {other, edit, "invalid"}} {

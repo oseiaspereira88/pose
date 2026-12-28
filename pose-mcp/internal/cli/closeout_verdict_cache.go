@@ -502,7 +502,7 @@ func writeCatalogueRecord(files pose.Files, h io.Writer, name, path string, read
 // writeKeyedCatalogueDigest writes the bundles kept by scope, each by its
 // path, into the digest.
 func writeKeyedCatalogueDigest(files pose.Files, store pose.Store, h io.Writer) bool {
-	rels, err := store.KeyedReviewBundleRecords()
+	rels, err := pose.Evidence(store).KeyedReviewBundleRecords()
 	if err != nil {
 		return false
 	}

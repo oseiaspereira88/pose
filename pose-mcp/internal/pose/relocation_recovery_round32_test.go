@@ -14,7 +14,7 @@ import (
 func TestANestedJournalFileIsNotRecovered(t *testing.T) {
 	root := relocationRepo(t)
 	writeRelocated(t, root, "b/lib.go", "package lib\n")
-	if _, err := (Store{Root: root}).RecordRelocation("a/lib.go", "b/lib.go", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("a/lib.go", "b/lib.go", "m"); err != nil {
 		t.Fatal(err)
 	}
 	nested := filepath.Join(InstancePath(root, "relocations"), "sub", "big.json")
@@ -37,7 +37,7 @@ func TestANestedJournalFileIsNotRecovered(t *testing.T) {
 func TestAMoveEndsAtWhatHeadHolds(t *testing.T) {
 	root := relocationRepo(t)
 	writeRelocated(t, root, "b/lib.go", "package lib\n")
-	if _, err := (Store{Root: root}).RecordRelocation("a/lib.go", "b/lib.go", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("a/lib.go", "b/lib.go", "m"); err != nil {
 		t.Fatal(err)
 	}
 	os.Remove(filepath.Join(root, "b", "lib.go"))

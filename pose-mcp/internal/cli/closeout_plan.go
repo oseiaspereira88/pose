@@ -774,7 +774,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 				// Recorded before the next plan reads its gate, which
 				// admits only the bundle this close sealed (batch round
 				// 28, Close9BundleGate).
-				rel, relErr := store.ReviewBundleRecordRel(bundle.BundleID)
+				rel, relErr := posemodel.Evidence(store).ReviewBundleRecordRel(bundle.BundleID)
 				if relErr != nil {
 					rel = posemodel.InstanceRel(root, "review-bundles/"+bundle.BundleID+".json")
 				}
@@ -788,7 +788,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			}
 			var durability *posemodel.PublishDurabilityError
 			if errors.As(stepErr, &durability) && bundle.BundleID != "" {
-				persisted, loadErr := store.LoadReviewBundle(bundle.BundleID)
+				persisted, loadErr := posemodel.Evidence(store).LoadReviewBundle(bundle.BundleID)
 				if loadErr == nil && persisted.BundleDigest == bundle.BundleDigest {
 					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "seal-durability", Reason: "the bundle is published and readable; " + stepErr.Error()})
 					stepErr = nil
@@ -805,7 +805,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			if attestation.AttestationID != "" {
 				// Recorded before the next plan reads its gate, which admits
 				// only this close's own attestation (close-orders N1).
-				rel, relErr := store.ReviewAttestationRecordRel(attestation.AttestationID)
+				rel, relErr := posemodel.Evidence(store).ReviewAttestationRecordRel(attestation.AttestationID)
 				if relErr != nil {
 					rel = posemodel.InstanceRel(root, "review-attestations/"+attestation.AttestationID+".json")
 				}
@@ -820,7 +820,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			}
 			var durability *posemodel.PublishDurabilityError
 			if errors.As(stepErr, &durability) && attestation.AttestationID != "" {
-				persisted, loadErr := store.LoadReviewAttestation(attestation.AttestationID)
+				persisted, loadErr := posemodel.Evidence(store).LoadReviewAttestation(attestation.AttestationID)
 				if loadErr == nil && persisted.BundleDigest == attestation.BundleDigest {
 					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "attestation-durability", Reason: "the attestation is published and readable; " + stepErr.Error()})
 					stepErr = nil
@@ -998,7 +998,7 @@ func lastLine(text string) string {
 // one --criterion per pending judgment, each with a conclusion left for the
 // reviewer to write.
 func closeoutAttestTemplate(store posemodel.Store, plan posemodel.CloseoutPlan) ([]string, string) {
-	bundle, err := store.LoadReviewBundle(plan.BundleID)
+	bundle, err := posemodel.Evidence(store).LoadReviewBundle(plan.BundleID)
 	if err != nil {
 		return nil, ""
 	}

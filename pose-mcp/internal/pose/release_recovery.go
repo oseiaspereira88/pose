@@ -295,7 +295,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 			r.Step = "relocation"
 			from, _ := filepath.Rel(s.Root, mv.from)
 			to, _ := filepath.Rel(s.Root, mv.to)
-			_, undo, err := s.RecordRelocationUndoable(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive", false)
+			_, undo, err := Evidence(s).RecordRelocationUndoable(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive", false)
 			if err != nil {
 				return err
 			}

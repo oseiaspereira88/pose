@@ -303,7 +303,7 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 	// pose-evidence-ledgers-keyed-by-scope R2).
 	var all reviewRunsRead
 	var err error
-	if keyed, ok, kerr := s.keyedBundleRel(bundleID); kerr != nil {
+	if keyed, ok, kerr := Evidence(s).keyedBundleRel(bundleID); kerr != nil {
 		return nil, nil, kerr
 	} else if bundleID != "" && ok {
 		all, err = s.readReviewRunsOfScopeMemo(keyed.Scope)
@@ -392,7 +392,7 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 		// transcript is charged to the coordinator's allowance once (batch
 		// review round 4, F1; batch round 27, N803).
 		target := run.TranscriptPath
-		if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
+		if moved, err := Evidence(s).ResolveRelocatedPath(run.TranscriptPath); err == nil {
 			target = moved
 		}
 		_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
@@ -435,7 +435,7 @@ func (s Store) readReviewRunsMemo() (reviewRunsRead, error) {
 // instance keeps any keyed evidence; the read of every run otherwise (spec
 // pose-evidence-ledgers-keyed-by-scope R2).
 func (s Store) readReviewRunsOfScopeMemo(scope string) (reviewRunsRead, error) {
-	index, err := s.keyedEvidence()
+	index, err := Evidence(s).keyedEvidence()
 	if err != nil {
 		return reviewRunsRead{}, err
 	}
@@ -537,7 +537,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		run.Path = filepath.ToSlash(filepath.Join(reviewRunsDir, e.Name()))
 		out = append(out, run)
 	}
-	keyedRuns, keyedLost, err := s.readKeyedReviewRuns(scope, readBudget, witnessed)
+	keyedRuns, keyedLost, err := Evidence(s).readKeyedReviewRuns(scope, readBudget, witnessed)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -827,7 +827,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	bundle, err := s.LoadReviewBundle(brief.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(brief.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -2400,7 +2400,7 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 	run, events := identifiedReviewRun(run, transcript)
 	// A run is kept where its bundle is (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
-	place, err := s.reviewRunPlaceFor(run.BundleID, run.RunID)
+	place, err := Evidence(s).reviewRunPlaceFor(run.BundleID, run.RunID)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -2469,7 +2469,7 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 // depend on the scope's current subject: the reviewed bundle is unchanged and
 // the policy is the one the dispatch read.
 func (s Store) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
-	current, err := s.LoadReviewBundle(plan.Bundle.BundleID)
+	current, err := Evidence(s).LoadReviewBundle(plan.Bundle.BundleID)
 	if err != nil {
 		return "stale: the bundle the run reviewed can no longer be read: " + err.Error()
 	}
@@ -2580,7 +2580,7 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 	if why := s.reviewRunTranscriptIntact(*persisted); why != "" {
 		return why
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return "the bundle of the run can no longer be read: " + err.Error()
 	}
@@ -2626,7 +2626,7 @@ func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBund
 	if _, err := ReadGitHead(s.Root); err != nil {
 		return "origin HEAD unknown: " + err.Error(), ReviewBundle{}
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return "the bundle of the run can no longer be read: " + err.Error(), ReviewBundle{}
 	}
@@ -2739,7 +2739,7 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 	// reused only for the object this consumer's stat names, so one charge
 	// is one read (batch round 28, N901).
 	target := run.TranscriptPath
-	if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
+	if moved, err := Evidence(s).ResolveRelocatedPath(run.TranscriptPath); err == nil {
 		target = moved
 	}
 	full := filepath.Join(s.Root, filepath.FromSlash(target))
@@ -2784,7 +2784,7 @@ func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 	// The ADR's order, as the bundle reader follows it: the recorded path,
 	// then the journal, then the layout spelling (batch review round 3,
 	// journal-precedence).
-	moved, rerr := s.ResolveRelocatedPath(run.TranscriptPath)
+	moved, rerr := Evidence(s).ResolveRelocatedPath(run.TranscriptPath)
 	switch {
 	case rerr == nil:
 		full = filepath.Join(s.Root, filepath.FromSlash(moved))

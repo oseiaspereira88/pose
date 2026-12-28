@@ -59,14 +59,14 @@ func (s Store) reviewMatrixLocation(sets []ChangeSet) (string, error) {
 
 	// Verify the recorded file at the revision on which it moved. A later
 	// edit is a separate Git input, never a substitute for the original.
-	dest, err := s.ResolveRelocatedWritablePath(validationMatrixPath)
+	dest, err := Evidence(s).ResolveRelocatedWritablePath(validationMatrixPath)
 	if err != nil {
 		return "", err
 	}
 	if dest != current {
 		return "", fmt.Errorf("matrix moved to unexpected destination %s", dest)
 	}
-	moves, err := s.ReadRelocations()
+	moves, err := Evidence(s).ReadRelocations()
 	if err != nil {
 		return "", err
 	}

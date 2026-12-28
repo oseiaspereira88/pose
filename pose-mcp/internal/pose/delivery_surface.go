@@ -168,7 +168,7 @@ func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
 		// The results file is rewritten by every validation, so the move is
 		// followed without holding the file to the bytes it had when it moved
 		// (batch round 14, results-refresh-breaks-policy-load).
-		if moved, err := (Store{Root: root, FS: files}).ResolveRelocatedWritablePath(recorded); err == nil {
+		if moved, err := Evidence((Store{Root: root, FS: files})).ResolveRelocatedWritablePath(recorded); err == nil {
 			// Validation publishes the results over whatever the path
 			// names: a followed move must keep the file's name and stay in
 			// the instance, so no journal entry can send that write to an

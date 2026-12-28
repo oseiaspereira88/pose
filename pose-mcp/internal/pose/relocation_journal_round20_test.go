@@ -14,11 +14,11 @@ func TestARelocationThisCallWroteIsTheOneItRetracts(t *testing.T) {
 	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "b/x.txt", "x")
-	entry, retract, err := store.RecordRelocationUndoable("a/x.txt", "b/x.txt", "m", false)
+	entry, retract, err := Evidence(store).RecordRelocationUndoable("a/x.txt", "b/x.txt", "m", false)
 	if err != nil || retract == nil {
 		t.Fatalf("record: %v", err)
 	}
-	if _, again, err := store.RecordRelocationUndoable("a/x.txt", "b/x.txt", "m", false); err != nil || again != nil {
+	if _, again, err := Evidence(store).RecordRelocationUndoable("a/x.txt", "b/x.txt", "m", false); err != nil || again != nil {
 		t.Fatalf("N2: a second identical record offered to retract the first: %v", err)
 	}
 	if err := retract(); err != nil {
@@ -27,7 +27,7 @@ func TestARelocationThisCallWroteIsTheOneItRetracts(t *testing.T) {
 	if _, err := os.Lstat(filepath.Join(InstancePath(root, "relocations"), relocationEntryName(entry))); !os.IsNotExist(err) {
 		t.Fatalf("N2: the retracted entry is still in the journal: %v", err)
 	}
-	dirEntry, _, err := store.RecordRelocationUndoable("c", "b", "m", true)
+	dirEntry, _, err := Evidence(store).RecordRelocationUndoable("c", "b", "m", true)
 	if err != nil || dirEntry.Kind != "directory" {
 		t.Fatalf("N6: a directory move was not recorded as one: %+v %v", dirEntry, err)
 	}
@@ -38,17 +38,17 @@ func TestAMoveBackResolvesToTheLivePath(t *testing.T) {
 	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "b/s.md", "spec")
-	if _, err := store.RecordRelocation("a/s.md", "b/s.md", "spec-format"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("a/s.md", "b/s.md", "spec-format"); err != nil {
 		t.Fatal(err)
 	}
 	os.MkdirAll(filepath.Join(root, "a"), 0o755)
 	if err := os.Rename(filepath.Join(root, "b", "s.md"), filepath.Join(root, "a", "s.md")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.RecordRelocation("b/s.md", "a/s.md", "spec-format"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("b/s.md", "a/s.md", "spec-format"); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.ResolveRelocatedPath("b/s.md"); err != nil || got != "a/s.md" {
+	if got, err := Evidence(store).ResolveRelocatedPath("b/s.md"); err != nil || got != "a/s.md" {
 		t.Fatalf("N3: the intermediate path did not resolve to the live one: %q %v", got, err)
 	}
 }
@@ -59,7 +59,7 @@ func TestEqualMovesFromOneHeadWriteTheSameBytes(t *testing.T) {
 	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "b/x.txt", "x")
-	entry, err := store.RecordRelocation("a/x.txt", "b/x.txt", "m")
+	entry, err := Evidence(store).RecordRelocation("a/x.txt", "b/x.txt", "m")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestEqualMovesFromOneHeadWriteTheSameBytes(t *testing.T) {
 	first, _ := os.ReadFile(name)
 	os.Remove(name)
 	time.Sleep(1100 * time.Millisecond)
-	if _, err := store.RecordRelocation("a/x.txt", "b/x.txt", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("a/x.txt", "b/x.txt", "m"); err != nil {
 		t.Fatal(err)
 	}
 	if second, _ := os.ReadFile(name); string(first) != string(second) {
@@ -109,20 +109,20 @@ func TestAWritablePathRewrittenBetweenMovesResolves(t *testing.T) {
 	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "b/results.json", "one")
-	if _, err := store.RecordRelocation("a/results.json", "b/results.json", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("a/results.json", "b/results.json", "m"); err != nil {
 		t.Fatal(err)
 	}
 	writeRelocated(t, root, "c/results.json", "two")
 	if err := os.Remove(filepath.Join(root, "b", "results.json")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.RecordRelocation("b/results.json", "c/results.json", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("b/results.json", "c/results.json", "m"); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.ResolveRelocatedWritablePath("a/results.json"); err != nil || got != "c/results.json" {
+	if got, err := Evidence(store).ResolveRelocatedWritablePath("a/results.json"); err != nil || got != "c/results.json" {
 		t.Fatalf("N501: a rewritten writable path did not resolve: %q %v", got, err)
 	}
-	if _, err := store.ResolveRelocatedPath("a/results.json"); err == nil {
+	if _, err := Evidence(store).ResolveRelocatedPath("a/results.json"); err == nil {
 		t.Fatal("N501: a content-bound read accepted two contents")
 	}
 }

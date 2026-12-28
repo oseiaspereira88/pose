@@ -210,7 +210,7 @@ func defaultEscalationOptions() []ActionOption {
 // PersonRequiredByPlan reports whether the plan of the request's bundle
 // reserves the review for a person: no delegated run satisfies it.
 func (s Store) PersonRequiredByPlan(m ActionReviewRequest) bool {
-	bundle, err := s.LoadReviewBundle(m.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(m.BundleID)
 	return err == nil && bundle.Payload.Plan.Independence == "mandatory-human"
 }
 

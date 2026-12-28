@@ -503,7 +503,7 @@ func (s Store) exitGateJudgedByMember(roadmap string, milestone Milestone, child
 		if !child.Review.Approved || child.Review.BundleID == "" {
 			continue
 		}
-		bundle, err := s.LoadReviewBundle(child.Review.BundleID)
+		bundle, err := Evidence(s).LoadReviewBundle(child.Review.BundleID)
 		if err != nil {
 			continue
 		}
@@ -745,7 +745,7 @@ func (s Store) approvedBeforeAdoption(ref string) bool {
 		return false
 	}
 	for _, id := range latest[ref] {
-		bundle, err := s.LoadReviewBundle(id)
+		bundle, err := Evidence(s).LoadReviewBundle(id)
 		if err != nil || bundle.Payload.Plan.CloseoutReview != nil {
 			return false
 		}

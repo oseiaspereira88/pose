@@ -68,13 +68,13 @@ func reviewConclusionPath(root, runID string) string {
 // pose-evidence-ledgers-keyed-by-scope R1).
 func (s Store) reviewConclusionRel(runID, bundleID string) (string, error) {
 	if bundleID != "" {
-		place, err := s.reviewRunPlaceFor(bundleID, runID)
+		place, err := Evidence(s).reviewRunPlaceFor(bundleID, runID)
 		if err != nil {
 			return "", err
 		}
 		return place.Conclusion, nil
 	}
-	place, _, err := s.reviewRunPlaceByID(runID)
+	place, _, err := Evidence(s).reviewRunPlaceByID(runID)
 	if err != nil {
 		return "", err
 	}
@@ -153,7 +153,7 @@ func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *
 	if len(run.DraftProblems) > 0 {
 		reasons = append(reasons, "the draft does not account for its round: "+strings.Join(run.DraftProblems, "; "))
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return append(reasons, "the run's bundle cannot be read: "+err.Error()), nil, draft
 	}
@@ -575,7 +575,7 @@ func (s Store) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConcl
 		done.Reasons = []string{"completed from the verdict an interrupted conclusion recorded"}
 		return &done, nil
 	}
-	bundle, err := s.LoadReviewBundle(pending.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(pending.BundleID)
 	if err != nil {
 		return nil, err
 	}

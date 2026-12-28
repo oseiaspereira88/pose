@@ -168,6 +168,23 @@ nos casos pass, fail, error e skipped, com saídas 0, 1, 1 e 0. Conferiu-se
 o hash de cada executável antes de retirar a identidade do motor, o horário
 e as durações da comparação. Não houve qualificação de cgroup delegado.
 
+### Segunda passagem pela 14.12
+
+A extração de EvidenceLedger reduziu os métodos de Store de 811 para 764.
+A visão usa somente a raiz, arquivos, limites e cache da operação para
+evidências por escopo, movimentações, leitura de bundles e atestações e
+migração. A contagem inclui receptores por valor e ponteiro de todas as
+plataformas em internal/pose, sem arquivos de teste.
+
+Passaram 60 testes de evidências, movimentações, limites e migração em
+fixtures, go vet ./..., a compilação de todos os testes e o lint estrito.
+O filtro amplo Keyed também inclui um teste de histórico de delegação
+que falha pela propriedade de /tmp. A prévia migrate evidence --dry-run
+--json no pose-dist coincidiu nos 281 bytes e no código 0 antes e depois,
+sem movimentação e com uma atestação sem destino. Nenhuma migração foi
+aplicada ao projeto. Inventário de 91 em andamento e 10 rascunhos.
+A avaliação de integração manteve três alertas em 72 contratos.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

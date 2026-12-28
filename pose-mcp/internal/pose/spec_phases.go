@@ -205,7 +205,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 	runs := records.runs
 	external := map[string][]ExternalParticipation{}
 	participation, incomplete := phaseParticipants(runs, func(id string) (ReviewBundle, error) {
-		b, err := s.LoadReviewBundle(id)
+		b, err := Evidence(s).LoadReviewBundle(id)
 		if err == nil && b.BundleID == id && b.Payload.FederatedManifest != nil && (scope == "project" || b.Payload.Scope.Ref == scope) {
 			external[id+"@"+b.BundleDigest] = sealedExternalParticipants(project, b)
 		}

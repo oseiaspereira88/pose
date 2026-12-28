@@ -329,7 +329,7 @@ func (s Store) readAttemptReceipt(a DelegatedReviewAttempt, budgets ...*reviewIn
 		return r, fmt.Errorf("invalid attempt receipt %s", a.AttemptID)
 	}
 	var run ReviewRun
-	place, err := s.reviewRunPlaceFor(a.BundleID, r.RunID)
+	place, err := Evidence(s).reviewRunPlaceFor(a.BundleID, r.RunID)
 	if err != nil {
 		return r, err
 	}
@@ -474,7 +474,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 	checkTranscript := func(run ReviewRun) {
 		reached[run.RunID] = true
 		target := run.TranscriptPath
-		if moved, err := s.ResolveRelocatedPath(run.TranscriptPath); err == nil {
+		if moved, err := Evidence(s).ResolveRelocatedPath(run.TranscriptPath); err == nil {
 			target = moved
 		}
 		info, statErr := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
@@ -673,7 +673,7 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 		// A deletion the relocation journal records as a move, whose
 		// destination is there, is the move of a migration, not a loss
 		// (spec pose-evidence-ledgers-keyed-by-scope R5).
-		if status, deleted, ok := strings.Cut(line, "\t"); ok && status == "D" && s.recordedEvidenceMove(deleted) {
+		if status, deleted, ok := strings.Cut(line, "\t"); ok && status == "D" && Evidence(s).recordedEvidenceMove(deleted) {
 			continue
 		}
 		findings = append(findings, "immutable review evidence changed: "+line)

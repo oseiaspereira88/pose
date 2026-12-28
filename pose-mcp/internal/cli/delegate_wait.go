@@ -365,7 +365,7 @@ wait:
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the detached run ended without handing back its attempt (an attempt it reserved is listed by pose delegate ls); its log ("+rel+") ends with:\n", "o run destacado terminou sem devolver a tentativa (uma tentativa que ele reservou aparece em pose delegate ls); o log ("+rel+") termina com:\n")+strings.TrimSpace(string(tail))))
 	}
 	records := posemodel.InstanceRel(root, "review-runs/")
-	if (posemodel.Store{Root: root}).WritesKeyedEvidence() {
+	if posemodel.Evidence((posemodel.Store{Root: root})).WritesKeyedEvidence() {
 		// A run is kept in its bundle's directory (spec
 		// pose-evidence-ledgers-keyed-by-scope R1).
 		records = posemodel.KeyedEvidenceRoot + "/"

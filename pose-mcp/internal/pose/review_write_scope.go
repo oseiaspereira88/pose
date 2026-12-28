@@ -101,7 +101,7 @@ func (s Store) withReviewBundleWriteGuard(operation, scope string, callback func
 }
 
 func (s Store) reviewAttestationProjectSet(att ReviewAttestation) (map[string]bool, error) {
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +132,7 @@ func (s Store) withReviewAttestationWriteGuard(operation string, att ReviewAttes
 		return err
 	}
 	return s.withExplicitGovernanceWriteGuard(operation, governanceProjectIDs(lockedProjects), func(guarded Store) error {
-		bundle, err := guarded.LoadReviewBundle(att.BundleID)
+		bundle, err := Evidence(guarded).LoadReviewBundle(att.BundleID)
 		if err != nil {
 			return err
 		}
@@ -174,7 +174,7 @@ func (s Store) reviewRunProjectSet(runID string) (map[string]bool, error) {
 		// A refusal for an unreadable run writes no positive review decision.
 		return local, nil
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return local, nil
 	}

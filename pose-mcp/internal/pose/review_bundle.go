@@ -1272,7 +1272,7 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 	pendingFragment := strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), pendingFragmentDir)
 	pendingPath := filepath.ToSlash(clean)
 	if !pendingFragment {
-		moved, rerr := s.ResolveRelocatedPath(filepath.ToSlash(clean))
+		moved, rerr := Evidence(s).ResolveRelocatedPath(filepath.ToSlash(clean))
 		var inheritedMissing *InheritedDestinationMissing
 		switch {
 		case rerr == nil:

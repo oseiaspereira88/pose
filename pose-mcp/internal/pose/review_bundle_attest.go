@@ -73,7 +73,7 @@ func (s Store) PrepareReviewAttestation(bundleID, reviewer string, now time.Time
 }
 
 func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestation, []ReviewAttestationPendency, error) {
-	bundle, err := s.LoadReviewBundle(bundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(bundleID)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
 	}
@@ -283,7 +283,7 @@ func (s Store) RecordReviewAttestation(att ReviewAttestation, now time.Time) (Re
 }
 
 func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, signed bool) (ReviewAttestation, error) {
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -308,7 +308,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	// The attestation is kept where its bundle is (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
 	attDirRel := filepath.ToSlash(filepath.Join(".pose", "review-attestations"))
-	if keyed, ok, err := s.keyedBundleRel(bundle.BundleID); err != nil {
+	if keyed, ok, err := Evidence(s).keyedBundleRel(bundle.BundleID); err != nil {
 		return ReviewAttestation{}, err
 	} else if ok {
 		attDirRel = path.Join(keyed.Rel, keyedAttestationsSubdir)
@@ -319,7 +319,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 		return ReviewAttestation{}, err
 	}
 	path := filepath.Join(dir, att.AttestationID+".json")
-	if existing, loadErr := s.LoadReviewAttestation(att.AttestationID); loadErr == nil {
+	if existing, loadErr := Evidence(s).LoadReviewAttestation(att.AttestationID); loadErr == nil {
 		existingRaw, _ := json.Marshal(existing)
 		candidateRaw, _ := json.Marshal(att)
 		if bytes.Equal(existingRaw, candidateRaw) {
@@ -408,7 +408,7 @@ func completeReviewAttestation(bundle ReviewBundle, att ReviewAttestation, now t
 // confirming principal, and returns it with the canonical bytes a trusted
 // issuer signs into a ReviewAttestationEnvelope. It records nothing.
 func (s Store) SignableReviewAttestation(att ReviewAttestation, now time.Time) (ReviewAttestation, []byte, error) {
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
 	}
@@ -515,13 +515,13 @@ func (s Store) PreflightReviewAttestation(att ReviewAttestation, now time.Time) 
 		// A preview and the write agree for any decision: a within-limit
 		// finding of an unsealed limit is refused by both (spec
 		// pose-review-declared-limits-residuals, review round 1, N3).
-		bundle, err := s.LoadReviewBundle(att.BundleID)
+		bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 		if err != nil {
 			return nil
 		}
 		return unsealedLimitBlockers(bundle, att)
 	}
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil {
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
@@ -573,7 +573,7 @@ func (s Store) VerifyReviewAttestationEnvelope(envelope ReviewAttestationEnvelop
 	if err != nil || !ed25519.Verify(ed25519.PublicKey(publicKey), raw, signature) {
 		return ReviewAttestation{}, fmt.Errorf("pose: review attestation signature verification failed")
 	}
-	bundle, err := s.LoadReviewBundle(attestation.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(attestation.BundleID)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -634,13 +634,13 @@ func (s Store) ImportReviewAttestationEnvelope(rel string, apply bool) (ReviewAt
 	return result, err
 }
 
-func (s Store) LoadReviewAttestation(id string) (ReviewAttestation, error) {
+func (s EvidenceLedger) LoadReviewAttestation(id string) (ReviewAttestation, error) {
 	if !strings.HasPrefix(id, "rva-") || len(id) != 20 {
 		return ReviewAttestation{}, fmt.Errorf("pose: invalid review attestation id %q", id)
 	}
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
 	if err == nil {
-		if _, statErr := s.fsys().Lstat(filepath.Join(dir, id+".json")); !os.IsNotExist(statErr) {
+		if _, statErr := s.files.Lstat(filepath.Join(dir, id+".json")); !os.IsNotExist(statErr) {
 			return s.loadReviewAttestationFile(id, filepath.Join(dir, id+".json"), filepath.ToSlash(filepath.Join(".pose", "review-attestations", id+".json")))
 		}
 	} else if !os.IsNotExist(err) {
@@ -661,7 +661,7 @@ type keyedRecordPlace struct{ file, rel string }
 // findKeyedAttestation finds id among the keyed bundles' attestations,
 // through the index of every keyed attestation, built once per operation:
 // a lookup never probes every bundle's directory.
-func (s Store) findKeyedAttestation(id string) (*keyedRecordPlace, error) {
+func (s EvidenceLedger) findKeyedAttestation(id string) (*keyedRecordPlace, error) {
 	index, err := s.keyedAttestations()
 	if err != nil {
 		return nil, err
@@ -670,14 +670,14 @@ func (s Store) findKeyedAttestation(id string) (*keyedRecordPlace, error) {
 	if !ok {
 		return nil, nil
 	}
-	return &keyedRecordPlace{file: filepath.Join(s.Root, filepath.FromSlash(rel)), rel: rel}, nil
+	return &keyedRecordPlace{file: filepath.Join(s.root, filepath.FromSlash(rel)), rel: rel}, nil
 }
 
 // keyedAttestations maps each keyed attestation's id to its path; an id kept
 // by two bundles maps to the first path in order, as a reader by bundle
 // reports the other.
-func (s Store) keyedAttestations() (map[string]string, error) {
-	index, _, err := keyedMemo(s, "keyed-evidence-attestations\x00"+filepath.Clean(s.Root), func() (map[string]string, error) {
+func (s EvidenceLedger) keyedAttestations() (map[string]string, error) {
+	index, _, err := keyedMemo(s, "keyed-evidence-attestations\x00"+filepath.Clean(s.root), func() (map[string]string, error) {
 		bundles, err := s.keyedEvidence()
 		if err != nil {
 			return nil, err
@@ -688,10 +688,10 @@ func (s Store) keyedAttestations() (map[string]string, error) {
 		}
 		sort.Strings(rels)
 		out := map[string]string{}
-		budget := selectionBudget(s)
+		budget := s.budget
 		for _, rel := range rels {
 			dir := path.Join(rel, keyedAttestationsSubdir)
-			entries, err := s.fsys().ReadDir(filepath.Join(s.Root, filepath.FromSlash(dir)))
+			entries, err := s.files.ReadDir(filepath.Join(s.root, filepath.FromSlash(dir)))
 			if os.IsNotExist(err) {
 				continue
 			}
@@ -718,10 +718,10 @@ func (s Store) keyedAttestations() (map[string]string, error) {
 
 // loadReviewAttestationFile reads and verifies attestation id at file,
 // recorded as rel.
-func (s Store) loadReviewAttestationFile(id, file, rel string) (ReviewAttestation, error) {
+func (s EvidenceLedger) loadReviewAttestationFile(id, file, rel string) (ReviewAttestation, error) {
 	var att ReviewAttestation
 	path := file
-	if err := strictJSONFileIn(s.fsys(), path, &att); err != nil {
+	if err := strictJSONFileIn(s.files, path, &att); err != nil {
 		return ReviewAttestation{}, fmt.Errorf("pose: reading review attestation %s: %w", id, err)
 	}
 	if (att.SchemaVersion != ReviewBundleSchemaVersion && att.SchemaVersion != ReviewAttestationSchemaVersion) || att.AttestationID != id || checkAttestationReviewerLevel(att) != nil {
@@ -776,7 +776,7 @@ func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 	if err := s.readLegacyReviewAttestations(bundleID, &result, &coverage); err != nil {
 		return ReviewAttestationsRead{}, err
 	}
-	if err := s.readKeyedReviewAttestations(bundleID, &result, &coverage); err != nil {
+	if err := Evidence(s).readKeyedReviewAttestations(bundleID, &result, &coverage); err != nil {
 		return ReviewAttestationsRead{}, err
 	}
 	sort.Slice(result, func(i, j int) bool {
@@ -791,7 +791,7 @@ func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 // with every keyed bundle when it is empty. A record that names another
 // bundle than the directory it is in is a loss (spec
 // pose-evidence-ledgers-keyed-by-scope R3).
-func (s Store) readKeyedReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
+func (s EvidenceLedger) readKeyedReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
 	var keyed []keyedBundle
 	if bundleID == "" {
 		index, err := s.keyedEvidence()
@@ -809,14 +809,14 @@ func (s Store) readKeyedReviewAttestations(bundleID string, result *[]ReviewAtte
 	}
 	for _, b := range keyed {
 		rel := path.Join(b.Rel, keyedAttestationsSubdir)
-		dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, rel, false)
+		dir, err := ensureReviewArtifactDirIn(s.files, s.root, rel, false)
 		if os.IsNotExist(err) {
 			continue
 		}
 		if err != nil {
 			return err
 		}
-		entries, err := s.fsys().ReadDir(dir)
+		entries, err := s.files.ReadDir(dir)
 		if os.IsNotExist(err) {
 			continue
 		}
@@ -871,7 +871,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 			coverage.Add(loss)
 		}
 		for _, id := range index.ids[bundleID] {
-			att, err := s.LoadReviewAttestation(id)
+			att, err := Evidence(s).LoadReviewAttestation(id)
 			if err != nil {
 				return err
 			}
@@ -896,7 +896,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 		}
 		id := strings.TrimSuffix(entry.Name(), ".json")
 		rel := filepath.ToSlash(filepath.Join(".pose", "review-attestations", entry.Name()))
-		att, loadErr := s.LoadReviewAttestation(id)
+		att, loadErr := Evidence(s).LoadReviewAttestation(id)
 		if loadErr != nil {
 			loss := SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
 			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {

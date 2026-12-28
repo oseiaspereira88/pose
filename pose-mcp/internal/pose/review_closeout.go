@@ -1517,7 +1517,7 @@ func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
 		return
 	}
 	if eval.BundleID != "" {
-		if bundle, err := s.LoadReviewBundle(eval.BundleID); err == nil {
+		if bundle, err := Evidence(s).LoadReviewBundle(eval.BundleID); err == nil {
 			var att *ReviewAttestation
 			if eval.AttestationID != "" {
 				if attestations, listErr := s.ListReviewAttestations(eval.BundleID); listErr == nil {

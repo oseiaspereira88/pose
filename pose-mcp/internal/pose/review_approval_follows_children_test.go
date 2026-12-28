@@ -346,7 +346,7 @@ func persistSealedBundle(t *testing.T, s Store, bundle ReviewBundle, at time.Tim
 	if err := os.WriteFile(filepath.Join(dir, bundle.BundleID+".json"), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.LoadReviewBundle(bundle.BundleID); err != nil {
+	if _, err := Evidence(s).LoadReviewBundle(bundle.BundleID); err != nil {
 		t.Fatal(err)
 	}
 	return bundle

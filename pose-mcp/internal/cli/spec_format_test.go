@@ -146,7 +146,7 @@ func TestSpecFormatMigrateRecordsItsMoves(t *testing.T) {
 	if code := cmdSpecFormat(root, []string{"migrate", "billing", "--format", "folder"}, &stdout, &stderr); code != 0 {
 		t.Fatalf("migrate: %d %s", code, stderr.String())
 	}
-	got, err := (pose.Store{Root: root}).ResolveRelocatedPath(".pose/specs/billing.md")
+	got, err := pose.Evidence((pose.Store{Root: root})).ResolveRelocatedPath(".pose/specs/billing.md")
 	if err != nil || got != ".pose/specs/2026-07-15-billing/spec.md" {
 		t.Fatalf("the move was not recorded: %q %v", got, err)
 	}

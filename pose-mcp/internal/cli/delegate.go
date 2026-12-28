@@ -398,7 +398,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	if err != nil {
 		return "", nil, "", 1, err
 	}
-	bundle, err := store.LoadReviewBundle(brief.BundleID)
+	bundle, err := posemodel.Evidence(store).LoadReviewBundle(brief.BundleID)
 	if err != nil {
 		return "", nil, "", 1, err
 	}

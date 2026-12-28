@@ -120,7 +120,7 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		// The records of review evidence move in a second step, with their
 		// own plan: they move by the bundle each names, which only the new
 		// layout keeps (spec pose-evidence-ledgers-keyed-by-scope R4).
-		if evidence, err := store.PlanEvidenceMigration(); err == nil && len(evidence.Moves) > 0 {
+		if evidence, err := posemodel.Evidence(store).PlanEvidenceMigration(); err == nil && len(evidence.Moves) > 0 {
 			out.ContractLine(fmt.Sprintf("next: %d review record(s) move into the directory of their bundle: pose migrate evidence --dry-run", len(evidence.Moves)))
 		}
 		return 0
@@ -228,7 +228,7 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 				return 1
 			}
 		}
-		plan, err := store.ApplyEvidenceMigration(digest)
+		plan, err := posemodel.Evidence(store).ApplyEvidenceMigration(digest)
 		if err != nil {
 			out.Failure("pose migrate evidence: " + err.Error())
 			return 1
@@ -244,14 +244,14 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 		}
 		return commitEvidenceMigration(store, plan, moves, slug, trailers, out)
 	}
-	if pending, err := store.PendingEvidenceMigration(); err != nil {
+	if pending, err := posemodel.Evidence(store).PendingEvidenceMigration(); err != nil {
 		out.Failure("pose migrate evidence: " + err.Error())
 		return 1
 	} else if pending != "" && !asJSON {
 		out.ContractLine("an interrupted migration is pending: resume it with pose migrate evidence --apply --plan-digest " + pending)
 		return 0
 	}
-	plan, err := store.PlanEvidenceMigration()
+	plan, err := posemodel.Evidence(store).PlanEvidenceMigration()
 	if err != nil {
 		out.Failure("pose migrate evidence: " + err.Error())
 		return 1
@@ -323,7 +323,7 @@ func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan,
 	if _, err := posemodel.StageLayoutMoves(root, moves); err != nil {
 		return fail("the moves were applied but not staged: " + err.Error() + "; stage and commit them by hand")
 	}
-	journal, err := store.EvidenceMigrationJournalFiles(plan)
+	journal, err := posemodel.Evidence(store).EvidenceMigrationJournalFiles(plan)
 	if err != nil {
 		return fail("the journal entries cannot be listed: " + err.Error())
 	}

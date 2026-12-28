@@ -376,7 +376,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 	}
 	var bundle ReviewBundle
 	if strings.HasPrefix(target, "rvb-") {
-		loaded, err := s.LoadReviewBundle(target)
+		loaded, err := Evidence(s).LoadReviewBundle(target)
 		if err != nil {
 			return ReviewBrief{}, err
 		}

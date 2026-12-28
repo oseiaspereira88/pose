@@ -188,7 +188,7 @@ func TestReviewBundleVerifiesSyntheticMergeByPatchAndTree(t *testing.T) {
 	if bundle.Payload.Subject.PatchDigest == "" || bundle.Payload.Subject.TreeDigest == "" {
 		t.Fatalf("synthetic subject lacks stable identities: %+v", bundle.Payload.Subject)
 	}
-	loaded, err := store.LoadReviewBundle(bundle.BundleID)
+	loaded, err := Evidence(store).LoadReviewBundle(bundle.BundleID)
 	if err != nil {
 		t.Fatalf("sealed synthetic subject did not verify without provider ref: %v", err)
 	}
@@ -439,7 +439,7 @@ func TestGovernanceWriteGuardReviewAttestationReturnsCommittedUnsyncedRecord(t *
 	if recorded.AttestationID != candidate.AttestationID {
 		t.Fatalf("committed attestation identity was discarded: got %+v want %s", recorded, candidate.AttestationID)
 	}
-	loaded, err := store.LoadReviewAttestation(recorded.AttestationID)
+	loaded, err := Evidence(store).LoadReviewAttestation(recorded.AttestationID)
 	if err != nil || loaded.BundleDigest != bundle.BundleDigest {
 		t.Fatalf("published attestation is not readable after durability error: %+v %v", loaded, err)
 	}
@@ -1294,7 +1294,7 @@ func TestReviewAttestationEnvelopeTrustPolicy(t *testing.T) {
 		t.Fatalf("a sparse signed approval was admitted: %v", blockers)
 	}
 	persistHistoricalAttestation(t, store, imported, time.Now())
-	loaded, err := store.LoadReviewAttestation(imported.AttestationID)
+	loaded, err := Evidence(store).LoadReviewAttestation(imported.AttestationID)
 	if err != nil || loaded.Envelope == nil {
 		t.Fatalf("signed proof was not retained: att=%+v err=%v", loaded, err)
 	}

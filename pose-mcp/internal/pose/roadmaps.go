@@ -205,7 +205,7 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	}
 	// A bundle kept by scope is read only for a wanted scope: its
 	// directory names it (spec pose-evidence-ledgers-keyed-by-scope R1).
-	index, err := s.keyedEvidence()
+	index, err := Evidence(s).keyedEvidence()
 	if err != nil {
 		return nil, err
 	}

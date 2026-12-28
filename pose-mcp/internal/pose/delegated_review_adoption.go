@@ -25,7 +25,7 @@ func (s Store) DelegatedReviewExecutionRequired(target string) (bool, error) {
 		return p.DelegatedReview, err
 	}
 	if strings.HasPrefix(target, "rvb-") {
-		bundle, err := s.LoadReviewBundle(target)
+		bundle, err := Evidence(s).LoadReviewBundle(target)
 		return bundle.Payload.Plan.DelegatedRunProofRequired, err
 	}
 	bundle, err := s.CurrentReviewBundle(target)

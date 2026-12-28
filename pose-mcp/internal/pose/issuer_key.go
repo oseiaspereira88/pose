@@ -475,7 +475,7 @@ func (s Store) SignReviewAttestation(att ReviewAttestation, key IssuerKey, autho
 		authority = &NativeAuthority{ReviewExecution: run.RunID, ImplementationPrincipal: run.Provenance.Implementation.Principal, ImplementationExecution: run.Provenance.Implementation.Execution, TTL: ttl}
 	}
 	if authority != nil {
-		bundle, err := s.LoadReviewBundle(att.BundleID)
+		bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 		if err != nil {
 			return ReviewAttestationEnvelope{}, err
 		}

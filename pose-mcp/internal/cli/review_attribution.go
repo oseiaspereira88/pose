@@ -58,7 +58,7 @@ func cmdReviewAttributionSupplement(root string, args []string, stdout, stderr i
 	}
 	store := posemodel.Store{Root: root}
 	if !apply {
-		if _, err := store.LoadReviewAttestation(sup.AttestationID); err != nil {
+		if _, err := posemodel.Evidence(store).LoadReviewAttestation(sup.AttestationID); err != nil {
 			out.Failure(fmt.Sprintf("pose review attribution-supplement: unknown attestation %s", sup.AttestationID))
 			return 1
 		}

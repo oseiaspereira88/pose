@@ -187,7 +187,7 @@ func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, at
 	if err := s.confineRemediationReviewFile(".pose/review-attestations", parts[1]); err != nil {
 		return "", "", "", "", err
 	}
-	att, err := s.LoadReviewAttestation(parts[1])
+	att, err := Evidence(s).LoadReviewAttestation(parts[1])
 	if err != nil {
 		return "", "", "", "", lineageError("orphan", "finding attestation is missing or invalid")
 	}
@@ -203,7 +203,7 @@ func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, at
 	if err := s.confineRemediationReviewFile(".pose/review-bundles", att.BundleID); err != nil {
 		return "", "", "", "", err
 	}
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil || att.BundleDigest != bundle.BundleDigest {
 		return "", "", "", "", lineageError("orphan", "finding bundle is missing or does not match the attestation")
 	}

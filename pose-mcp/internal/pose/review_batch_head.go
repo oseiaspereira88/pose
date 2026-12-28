@@ -348,7 +348,7 @@ func materialEntriesFor(root string, bundle ReviewBundle, commit, basis string, 
 func (s Store) CheckBatchHead(ctx context.Context, target, commit string) error {
 	var bundle *ReviewBundle
 	if strings.HasPrefix(target, "rvb-") {
-		b, err := s.LoadReviewBundle(target)
+		b, err := Evidence(s).LoadReviewBundle(target)
 		if err != nil {
 			return err
 		}

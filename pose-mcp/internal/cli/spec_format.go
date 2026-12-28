@@ -320,7 +320,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 			if !recordable {
 				return
 			}
-			if _, _, err := store.RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format", info.IsDir()); err != nil {
+			if _, _, err := pose.Evidence(store).RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format", info.IsDir()); err != nil {
 				// The rollback never replaces a source recreated meanwhile.
 				if back := renameNoReplace(project, relTo, relFrom); back != nil {
 					moveErrs = append(moveErrs, err.Error()+"; the move could not be undone: "+back.Error())

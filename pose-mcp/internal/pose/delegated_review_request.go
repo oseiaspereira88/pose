@@ -271,7 +271,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 	var proofID, recorded, decision string
 	switch m.Destination {
 	case ReviewDestinationAttestation:
-		bundle, err := s.LoadReviewBundle(run.BundleID)
+		bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 		if err != nil {
 			return fail("the bundle cannot be read: %v", err)
 		}

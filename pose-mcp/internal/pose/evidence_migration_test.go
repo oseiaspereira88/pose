@@ -56,7 +56,7 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 	if _, err := store.VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
 		t.Fatalf("the proof before: %v", err)
 	}
-	plan, err := store.PlanEvidenceMigration()
+	plan, err := Evidence(store).PlanEvidenceMigration()
 	if err != nil || len(plan.Moves) == 0 || len(plan.Conflicts) != 0 || len(plan.Unplaced) != 0 {
 		t.Fatalf("plan: %+v %v", plan, err)
 	}
@@ -71,21 +71,21 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 			os.WriteFile(blocker, []byte("other"), 0o644)
 		}
 	}
-	_, err = store.ApplyEvidenceMigration(plan.Digest)
+	_, err = Evidence(store).ApplyEvidenceMigration(plan.Digest)
 	evidenceBeforeMove = nil
 	if err == nil {
 		t.Fatal("a destination holding other bytes did not stop the migration")
 	}
-	if pending, err := store.PendingEvidenceMigration(); err != nil || pending != plan.Digest {
+	if pending, err := Evidence(store).PendingEvidenceMigration(); err != nil || pending != plan.Digest {
 		t.Fatalf("the interrupted plan is not pending: %q %v", pending, err)
 	}
 	if err := os.Remove(blocker); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyEvidenceMigration(plan.Digest); err != nil {
+	if _, err := Evidence(store).ApplyEvidenceMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
-	if pending, _ := store.PendingEvidenceMigration(); pending != "" {
+	if pending, _ := Evidence(store).PendingEvidenceMigration(); pending != "" {
 		t.Fatal("the checkpoint was left")
 	}
 	for _, rel := range []string{bundleDir + "/bundle.json", bundleDir + "/attestations/" + conclusion.Attestation + ".json", runDir + "/record.json", runDir + "/transcript", runDir + "/witness.json", runDir + "/proofs/" + conclusion.ProofID + ".json", bundleDir + "/conclusions/" + run.RunID + ".json"} {
@@ -98,7 +98,7 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 			t.Errorf("the ledger %s was left", v1)
 		}
 	}
-	entries, err := store.ReadRelocations()
+	entries, err := Evidence(store).ReadRelocations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,14 +123,14 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 		t.Fatalf("scope runs: %d %v %v", len(runs), lost, err)
 	}
 	// The path the sealed record recorded leads to the keyed transcript.
-	if moved, err := store.ResolveRelocatedPath(run.TranscriptPath); err != nil || moved != runDir+"/transcript" {
+	if moved, err := Evidence(store).ResolveRelocatedPath(run.TranscriptPath); err != nil || moved != runDir+"/transcript" {
 		t.Fatalf("%s resolves to %q %v", run.TranscriptPath, moved, err)
 	}
 	findings, err := store.ReviewRunHistoryFindings()
 	if err != nil || strings.Contains(strings.Join(findings, "\n"), "immutable review evidence changed") {
 		t.Fatalf("history: %v %v", findings, err)
 	}
-	if again, err := store.PlanEvidenceMigration(); err != nil || len(again.Moves) != 0 {
+	if again, err := Evidence(store).PlanEvidenceMigration(); err != nil || len(again.Moves) != 0 {
 		t.Fatalf("a second plan: %+v %v", again, err)
 	}
 	// A spec that declared the attestation where it was before still finds
@@ -162,11 +162,11 @@ func TestAnUnplacedRecordStaysAndIsListed(t *testing.T) {
 		t.Fatal(err)
 	}
 	commitKeyedFixture(t, f.store.Root, "stray")
-	plan, err := f.store.PlanEvidenceMigration()
+	plan, err := Evidence(f.store).PlanEvidenceMigration()
 	if err != nil || len(plan.Unplaced) != 1 || !strings.HasSuffix(plan.Unplaced[0], "rva-00000000000000ff.json") {
 		t.Fatalf("plan: %+v %v", plan.Unplaced, err)
 	}
-	if _, err := f.store.ApplyEvidenceMigration(plan.Digest); err != nil {
+	if _, err := Evidence(f.store).ApplyEvidenceMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(stray); err != nil {
@@ -177,7 +177,7 @@ func TestAnUnplacedRecordStaysAndIsListed(t *testing.T) {
 // R4: a layout-1 instance is migrated by layout first.
 func TestTheKeyedMigrationNeedsLayoutTwo(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	if _, err := store.PlanEvidenceMigration(); err == nil || !strings.Contains(err.Error(), "migrate the layout first") {
+	if _, err := Evidence(store).PlanEvidenceMigration(); err == nil || !strings.Contains(err.Error(), "migrate the layout first") {
 		t.Fatalf("layout 1: %v", err)
 	}
 }
@@ -187,14 +187,14 @@ func TestTheKeyedMigrationNeedsLayoutTwo(t *testing.T) {
 func TestTheRuleWaitsForTheJournalAndAResumeRecordsOnce(t *testing.T) {
 	f, run, _ := approvedLayoutTwoFixture(t)
 	store := Store{Root: f.store.Root}
-	plan, err := store.PlanEvidenceMigration()
+	plan, err := Evidence(store).PlanEvidenceMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyEvidenceMigration(plan.Digest); err != nil {
+	if _, err := Evidence(store).ApplyEvidenceMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
-	recorded, err := store.ReadRelocations()
+	recorded, err := Evidence(store).ReadRelocations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,13 +205,13 @@ func TestTheRuleWaitsForTheJournalAndAResumeRecordsOnce(t *testing.T) {
 	time.Sleep(1100 * time.Millisecond)
 	// Interrupted after the journal, before the checkpoint went: resumed.
 	raw, _ := json.MarshalIndent(plan, "", "  ")
-	if err := os.WriteFile(InstancePath(store.Root, store.evidenceCheckpointRel()), raw, 0o644); err != nil {
+	if err := os.WriteFile(InstancePath(store.Root, Evidence(store).evidenceCheckpointRel()), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyEvidenceMigration(plan.Digest); err != nil {
+	if _, err := Evidence(store).ApplyEvidenceMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
-	entries, err := store.ReadRelocations()
+	entries, err := Evidence(store).ReadRelocations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestTheRuleWaitsForTheJournalAndAResumeRecordsOnce(t *testing.T) {
 			}
 		}
 	}
-	if moved, err := store.ResolveRelocatedPath(run.TranscriptPath); err == nil {
+	if moved, err := Evidence(store).ResolveRelocatedPath(run.TranscriptPath); err == nil {
 		t.Fatalf("%s resolved to %s without the journal", run.TranscriptPath, moved)
 	}
 }

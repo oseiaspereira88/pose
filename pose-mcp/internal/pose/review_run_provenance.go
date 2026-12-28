@@ -269,7 +269,7 @@ func (s Store) LoadProvenanceReviewRun(id string) (ReviewRun, error) {
 	// to find it (spec pose-evidence-ledgers-keyed-by-scope R2).
 	scope, found := "", false
 	var recordLost []string
-	if keyed, ok, e := s.keyedRunByID(id); e != nil {
+	if keyed, ok, e := Evidence(s).keyedRunByID(id); e != nil {
 		return ReviewRun{}, e
 	} else if ok {
 		scope, found = keyed.Bundle.Scope, true
@@ -501,7 +501,7 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 	if p.ConfigDigest != digestBytes(raw) {
 		return fail("adapter configuration differs")
 	}
-	bundle, e := s.LoadReviewBundle(run.BundleID)
+	bundle, e := Evidence(s).LoadReviewBundle(run.BundleID)
 	if e != nil {
 		return fail("the reviewed bundle cannot be read")
 	}
@@ -655,7 +655,7 @@ func (s Store) verifyRunProofAsSealed(proof ReviewRunProof, run ReviewRun) (Revi
 	if why := s.ReviewRunRecordStands(run); why != "" {
 		return fail(why)
 	}
-	bundle, e := s.LoadReviewBundle(run.BundleID)
+	bundle, e := Evidence(s).LoadReviewBundle(run.BundleID)
 	if e != nil {
 		return fail("the reviewed bundle cannot be read")
 	}
@@ -710,7 +710,7 @@ func (s Store) VerifyReviewRunProofForReading(id, proofID string) (ReviewRunAssu
 	if e != nil {
 		return ReviewRunAssurance{}, e
 	}
-	bundle, be := s.LoadReviewBundle(run.BundleID)
+	bundle, be := Evidence(s).LoadReviewBundle(run.BundleID)
 	var assurance ReviewRunAssurance
 	if be == nil && s.runApprovalAsSealed(bundle) {
 		assurance, e = s.VerifyReviewRunProofAsSealed(id, proofID)
@@ -861,7 +861,7 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 	if why := s.reviewRunTranscriptIntact(run); why != "" {
 		return why
 	}
-	bundle, e := s.LoadReviewBundle(run.BundleID)
+	bundle, e := Evidence(s).LoadReviewBundle(run.BundleID)
 	if e != nil {
 		return e.Error()
 	}
@@ -1098,7 +1098,7 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if done, err := s.scopeLifecycleDone(ref); err != nil || done {
 		return false
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return false
 	}

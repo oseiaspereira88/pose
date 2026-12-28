@@ -804,7 +804,7 @@ func resolveReviewBundleScope(store posemodel.Store, target string) (string, err
 		}
 		id = strings.TrimSuffix(filepath.Base(clean), ".json")
 	}
-	bundle, err := store.LoadReviewBundle(id)
+	bundle, err := posemodel.Evidence(store).LoadReviewBundle(id)
 	if err != nil {
 		return "", err
 	}
@@ -837,7 +837,7 @@ func resolveReviewAttestBundle(store posemodel.Store, target string) (*posemodel
 		}
 		id = strings.TrimSuffix(filepath.Base(clean), ".json")
 	}
-	bundle, err := store.LoadReviewBundle(id)
+	bundle, err := posemodel.Evidence(store).LoadReviewBundle(id)
 	if err != nil {
 		return nil, err
 	}
@@ -1151,7 +1151,7 @@ func reportCommittedAttestation(store posemodel.Store, stdout, stderr io.Writer,
 	if err == nil || !errors.As(err, &durability) || att.AttestationID == "" {
 		return false
 	}
-	persisted, readErr := store.LoadReviewAttestation(att.AttestationID)
+	persisted, readErr := posemodel.Evidence(store).LoadReviewAttestation(att.AttestationID)
 	if readErr != nil || persisted.BundleDigest != att.BundleDigest {
 		return false
 	}

@@ -386,7 +386,7 @@ func (s Store) CopyLooseEvidence(m PortableInventory, dst EvidenceDirectory) (st
 		if err := binding(); err != nil {
 			return nil, err
 		}
-		rel, err := s.ResolveRelocatedPath(o.Path)
+		rel, err := Evidence(s).ResolveRelocatedPath(o.Path)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return nil, ErrEvidenceAbsent

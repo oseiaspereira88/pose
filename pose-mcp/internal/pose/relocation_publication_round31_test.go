@@ -21,7 +21,7 @@ func TestAJournalEntryIsPublishedAndUndoneThroughItsDirectory(t *testing.T) {
 		os.Rename(dir, dir+".orig")
 		os.Symlink(outside, dir)
 	}
-	if _, err := (Store{Root: root}).RecordRelocation("docs/a.md", "docs/b.md", "m"); err == nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("docs/a.md", "docs/b.md", "m"); err == nil {
 		t.Fatal("J13Publication: an entry was published through a swapped journal directory")
 	}
 	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
@@ -29,7 +29,7 @@ func TestAJournalEntryIsPublishedAndUndoneThroughItsDirectory(t *testing.T) {
 	}
 	os.Remove(dir)
 	os.Rename(dir+".orig", dir)
-	_, undo, err := (Store{Root: root}).RecordRelocationUndoable("docs/a.md", "docs/b.md", "m", false)
+	_, undo, err := Evidence((Store{Root: root})).RecordRelocationUndoable("docs/a.md", "docs/b.md", "m", false)
 	if err != nil || undo == nil {
 		t.Fatalf("fixture: %v", err)
 	}

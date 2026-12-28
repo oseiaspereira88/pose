@@ -346,7 +346,7 @@ func (s *storageScan) resolveResult(root string) string {
 	if s.recordedResult == "" {
 		return ""
 	}
-	rel, err := (Store{Root: root}).ResolveRelocatedWritablePath(s.recordedResult)
+	rel, err := Evidence((Store{Root: root})).ResolveRelocatedWritablePath(s.recordedResult)
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
 			s.issue("relocation")

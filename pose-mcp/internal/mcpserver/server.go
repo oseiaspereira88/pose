@@ -1206,7 +1206,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			if err != nil {
 				var durability *pose.PublishDurabilityError
 				if errors.As(err, &durability) && recorded.AttestationID != "" {
-					persisted, readErr := store.LoadReviewAttestation(recorded.AttestationID)
+					persisted, readErr := pose.Evidence(store).LoadReviewAttestation(recorded.AttestationID)
 					if readErr == nil && persisted.BundleDigest == recorded.BundleDigest {
 						return map[string]any{"recorded": true, "attestation": persisted, "durability_confirmed": false, "warning": durability.Error()}, nil
 					}

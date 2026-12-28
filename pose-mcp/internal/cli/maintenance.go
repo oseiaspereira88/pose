@@ -985,9 +985,9 @@ func archiveRecordedChecked(root, from, to, operation, want string, check func()
 	store := posemodel.Store{Root: root}
 	var retract func() error
 	if move.digest != "" {
-		_, retract, err = store.RecordRelocationOfDigest(relFrom, relTo, operation, move.digest)
+		_, retract, err = posemodel.Evidence(store).RecordRelocationOfDigest(relFrom, relTo, operation, move.digest)
 	} else {
-		_, retract, err = store.RecordRelocationUndoable(relFrom, relTo, operation, false)
+		_, retract, err = posemodel.Evidence(store).RecordRelocationUndoable(relFrom, relTo, operation, false)
 	}
 	if err != nil {
 		return undone(err)
@@ -1048,7 +1048,7 @@ func archiveRecordedChecked(root, from, to, operation, want string, check func()
 	if beforeArchiveResolve != nil {
 		beforeArchiveResolve()
 	}
-	if resolved, err := store.ResolveRelocatedPath(relFrom); err != nil || resolved != relTo {
+	if resolved, err := posemodel.Evidence(store).ResolveRelocatedPath(relFrom); err != nil || resolved != relTo {
 		why := err
 		if why == nil {
 			why = fmt.Errorf("its journal resolves it to %s", resolved)
@@ -1617,7 +1617,7 @@ func journaled(root, path string) (bool, string) {
 	}
 	rel = filepath.ToSlash(rel)
 	store := posemodel.Store{Root: root}
-	entries, err := store.ReadRelocations()
+	entries, err := posemodel.Evidence(store).ReadRelocations()
 	if err != nil {
 		// An unreadable journal cannot rule a citation out.
 		return true, "the relocation journal cannot be read, so whether a recorded path resolves to it is unknown: " + err.Error()
@@ -1631,7 +1631,7 @@ func journaled(root, path string) (bool, string) {
 		resolved := map[string]bool{}
 		for _, e := range entries {
 			resolved[e.To] = true
-			if r, err := store.ResolveRelocatedPath(e.From); err == nil {
+			if r, err := posemodel.Evidence(store).ResolveRelocatedPath(e.From); err == nil {
 				resolved[filepath.ToSlash(r)] = true
 			}
 		}

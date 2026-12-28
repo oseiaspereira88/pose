@@ -37,7 +37,7 @@ func TestKnowledgeArchiveRecordsItsMoves(t *testing.T) {
 	if code := cmdKnowledgeHousekeeping(root, []string{"archive-expired", "--apply"}, &out, &errOut); code != 0 {
 		t.Fatalf("archive: %d %s %s", code, out.String(), errOut.String())
 	}
-	resolved, err := (posemodel.Store{Root: root}).ResolveRelocatedPath(rel)
+	resolved, err := posemodel.Evidence((posemodel.Store{Root: root})).ResolveRelocatedPath(rel)
 	if err != nil || resolved != ".pose/knowledge/archive/2020-01-01-note-old.md" {
 		t.Fatalf("R1: the archived note does not resolve from its recorded path: %q %v", resolved, err)
 	}

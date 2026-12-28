@@ -86,7 +86,7 @@ func TestAMovedDirectoryHoldsItsChildrenAndALinkedParentIsKept(t *testing.T) {
 	if err := os.Rename(old, moved); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable("old-reports", ".pose/knowledge/archive/reports", "layout-migration", true); err != nil {
+	if _, _, err := posemodel.Evidence((posemodel.Store{Root: root})).RecordRelocationUndoable("old-reports", ".pose/knowledge/archive/reports", "layout-migration", true); err != nil {
 		t.Fatal(err)
 	}
 	child := filepath.Join(moved, "2020-01-01-x.md")

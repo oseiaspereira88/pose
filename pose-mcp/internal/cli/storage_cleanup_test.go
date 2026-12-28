@@ -51,7 +51,7 @@ func TestStorageCleanupSafety(t *testing.T) {
 		t.Fatal("source survived")
 	}
 	run("--apply", "--expect-plan", p.Digest)
-	journal, err := (pose.Store{Root: root}).ReadRelocations()
+	journal, err := pose.Evidence((pose.Store{Root: root})).ReadRelocations()
 	if err != nil || len(journal) != 1 {
 		t.Fatal("duplicate or missing journal", err, len(journal))
 	}

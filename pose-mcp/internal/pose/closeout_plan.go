@@ -391,7 +391,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			}
 			if rec, ok := EvidenceRecordOf(path); !ok || rec.Kind != EvidenceBundle {
 				continue
-			} else if b, err := s.LoadReviewBundle(rec.ID); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
+			} else if b, err := Evidence(s).LoadReviewBundle(rec.ID); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
 				ownBundles[path] = true
 			}
 		}
@@ -552,11 +552,11 @@ type CloseoutCheckpoint struct {
 // that time, criterion by criterion, with no pendency left.
 func (s Store) isMechanicalAttestationOf(rel, slug string) bool {
 	id := strings.TrimSuffix(filepath.Base(rel), ".json")
-	att, err := s.LoadReviewAttestation(id)
+	att, err := Evidence(s).LoadReviewAttestation(id)
 	if err != nil || att.Envelope != nil || att.Run != nil || att.Authority != nil || len(att.ReusedFrom) > 0 || att.Supersedes != "" {
 		return false
 	}
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil || bundle.Payload.Scope.Ref != "spec:"+slug || bundle.BundleDigest != att.BundleDigest {
 		return false
 	}
