@@ -64,6 +64,7 @@ var commonDelegateFlags = []string{"--agent", "--access", "--label", "--lead", "
 func tr(english, portuguese string) string { return cliText(cliLocaleValue(), english, portuguese) }
 
 type delegateFlags struct {
+	reviewClaim                                  string
 	agent, access, label, lead, reason, noteFile string
 	group                                        string
 	// independence is the --independence opt-in (spec
@@ -175,6 +176,11 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 				if model != "" {
 					f.lead += "/" + model
 				}
+			case "--queue-claim":
+				if value == "" || f.reviewClaim != "" {
+					return f, "expected one queue claim"
+				}
+				f.reviewClaim = value
 			case "--reason":
 				f.reason = value
 			case "--session":
@@ -532,9 +538,12 @@ func waitForRoute(ctx context.Context, stderr io.Writer, record *posemodel.Deleg
 }
 
 func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.Writer) int {
-	f, problem := parseDelegateFlags(args, "--reason", "--note-file", "--detach", "--request", "--group", "--batch-head", "--independence")
+	f, problem := parseDelegateFlags(args, "--queue-claim", "--reason", "--note-file", "--detach", "--request", "--group", "--batch-head", "--independence")
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, purpose, problem)
+	}
+	if f.reviewClaim != "" && purpose != "review" {
+		return delegateUsage(stdout, stderr, args, purpose, "--queue-claim requires review")
 	}
 	if len(f.positional) != 1 && !(f.group != "" && len(f.positional) > 1) {
 		return delegateUsage(stdout, stderr, args, purpose, tr("Usage: ", "Uso: ")+"pose delegate "+purpose+" <scope|bundle-id> [--agent auto|<name>] [--label <name>] [--lead <vendor>] [--reason <text>] [--note-file <path>] [--dry-run] [--json] | pose delegate review --group <name> <scope|bundle-id>... [--agent <name>]")
@@ -937,6 +946,12 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if plan.Bundle.BundleID != routedBundle {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the bundle of the scope changed while the run was being routed; run pose delegate again",
 			"o bundle do escopo mudou enquanto o run era roteado; rode pose delegate de novo")))
+	}
+	if f.reviewClaim != "" {
+		if err := posemodel.CheckReviewClaim(store, plan.Brief.Scope, f.reviewClaim, core.SystemClock().Now()); err != nil {
+			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
+		}
+		plan.ReviewClaim = f.reviewClaim
 	}
 	plan.Label, plan.Purpose, plan.Lead, plan.Independence = f.label, purpose, f.lead, f.independence
 	warnings := plan.Warnings

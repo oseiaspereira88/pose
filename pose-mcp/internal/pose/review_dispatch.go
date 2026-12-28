@@ -609,6 +609,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 
 // DispatchPlan is what a dispatch will do.
 type DispatchPlan struct {
+	ReviewClaim string `json:"-"`
 	// task marks a delegated task's classification: the review's
 	// engagement rules (unengaged, no final) are a review's, never a
 	// task's (batch round 30, N71).
@@ -941,6 +942,14 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// budget; a record unchanged since it was read is not charged again (spec
 	// pose-inventory-reads-share-one-allowance R1, R2).
 	s = s.WithReviewInventory()
+	if plan.ReviewClaim != "" {
+		if plan.predecessor != nil || plan.task || plan.Purpose != "review" {
+			return ReviewRun{}, errors.New("queue claim requires a new review")
+		}
+		if err := CheckReviewClaim(s, plan.Brief.Scope, plan.ReviewClaim, now()); err != nil {
+			return ReviewRun{}, err
+		}
+	}
 	if why := routingAgainstAnotherBundle(plan); why != "" {
 		return ReviewRun{}, errors.New("pose: " + why)
 	}
@@ -1159,7 +1168,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			// receipt are recorded against it, as before the marker moved
 			// ahead of the reservation (spec
 			// pose-delegation-result-before-marker R1–R2).
-			if perr := s.publishDelegatedReviewAttempt(attempt); perr != nil {
+			if perr := publishQueueAttempt(s, attempt, plan.ReviewClaim, now); perr != nil {
 				return ReviewRun{}, perr
 			}
 			reserved = true
@@ -1168,7 +1177,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	if plan.predecessor == nil {
 		beforeAttemptPublished(s, attempt)
-		if err := s.publishDelegatedReviewAttempt(attempt); err != nil {
+		if err := publishQueueAttempt(s, attempt, plan.ReviewClaim, now); err != nil {
 			stopActive()
 			return ReviewRun{}, err
 		}

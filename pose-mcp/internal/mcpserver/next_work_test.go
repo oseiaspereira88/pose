@@ -48,7 +48,8 @@ func TestNextWorkClaimPreviewAndApply(t *testing.T) {
 	for _, apply := range []string{"false", "true"} {
 		_, out := post(t, srv, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_next_claim","arguments":{"queue":"review","agent":"worker","apply":`+apply+`}}}`)
 		got, _ := out.Result["structuredContent"].(map[string]any)
-		if got["claimed"] != (apply == "true") || got["scope"] != "spec:example" {
+		_, hasClaim := got["review_claim"].(string)
+		if hasClaim != (apply == "true") || got["claimed"] != (apply == "true") || got["scope"] != "spec:example" {
 			t.Fatal(out.Result)
 		}
 	}

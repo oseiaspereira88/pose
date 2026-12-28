@@ -12,3 +12,18 @@ func TestNextWorkFlags(t *testing.T) {
 		}
 	}
 }
+
+func TestNextWorkDispatchFlags(t *testing.T) {
+	f, problem := parseDelegateFlags([]string{"spec:work", "--queue-claim=ref"}, "--queue-claim")
+	if problem != "" || f.reviewClaim != "ref" {
+		t.Fatal(f, problem)
+	}
+	for _, args := range [][]string{{"--queue-claim="}, {"--queue-claim", "a", "--queue-claim=b"}} {
+		if _, problem := parseDelegateFlags(args, "--queue-claim"); problem == "" {
+			t.Fatal(args)
+		}
+	}
+	if cmdDelegatePurpose(t.TempDir(), "smoke", []string{"spec:work", "--queue-claim=ref"}, io.Discard, io.Discard) != 2 {
+		t.Fatal("smoke accepted review claim")
+	}
+}

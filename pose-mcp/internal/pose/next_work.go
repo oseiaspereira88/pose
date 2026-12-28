@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"crypto/rand"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -18,17 +19,18 @@ import (
 )
 
 type NextWork struct {
-	Schema    int                 `json:"schema_version"`
-	Queue     string              `json:"queue"`
-	Scope     string              `json:"scope,omitempty"`
-	Action    string              `json:"action"`
-	Command   string              `json:"command,omitempty"`
-	Group     []string            `json:"group,omitempty"`
-	ExpiresAt string              `json:"expires_at,omitempty"`
-	Claimed   bool                `json:"claimed"`
-	Agent     string              `json:"agent,omitempty"`
-	Limits    []string            `json:"limitations,omitempty"`
-	Blocking  map[string][]string `json:"blocking,omitempty"`
+	ReviewClaim string              `json:"review_claim,omitempty"`
+	Schema      int                 `json:"schema_version"`
+	Queue       string              `json:"queue"`
+	Scope       string              `json:"scope,omitempty"`
+	Action      string              `json:"action"`
+	Command     string              `json:"command,omitempty"`
+	Group       []string            `json:"group,omitempty"`
+	ExpiresAt   string              `json:"expires_at,omitempty"`
+	Claimed     bool                `json:"claimed"`
+	Agent       string              `json:"agent,omitempty"`
+	Limits      []string            `json:"limitations,omitempty"`
+	Blocking    map[string][]string `json:"blocking,omitempty"`
 }
 
 func (s Store) NextWork(query string) (NextWork, error) {
@@ -283,9 +285,11 @@ const nextReservations = "next-work-v1.json"
 const nextReservationLimit = 1 << 20
 
 type workReservation struct {
-	Agent string    `json:"agent"`
-	Queue string    `json:"queue"`
-	Since time.Time `json:"since"`
+	ClaimID string    `json:"claim_id,omitempty"`
+	Attempt string    `json:"attempt,omitempty"`
+	Agent   string    `json:"agent"`
+	Queue   string    `json:"queue"`
+	Since   time.Time `json:"since"`
 }
 type workLedger struct {
 	Schema  int                        `json:"schema_version"`
@@ -313,6 +317,12 @@ func readWorkLedger(root string, now time.Time) (workLedger, PublishExpectation,
 		return l, absent, invalid
 	}
 	for slug, r := range l.Members {
+		if r.ClaimID != "" && (r.Queue != "review" || !isSHA256(r.ClaimID)) {
+			return l, absent, invalid
+		}
+		if r.Attempt != "" && (r.ClaimID == "" || (r.Queue != "review" || !strings.HasPrefix(r.Attempt, "rat-") || len(r.Attempt) != 68 || !isLowerHex(r.Attempt[4:]))) {
+			return l, absent, invalid
+		}
 		if ValidateSlug(slug) != nil || ValidateSlug(r.Agent) != nil || !activityValueKept(r.Agent) || (r.Queue != "implementation" && r.Queue != "review") || r.Since.IsZero() || r.Since.After(now) {
 			return l, absent, invalid
 		}
@@ -350,11 +360,15 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 			return fmt.Errorf("empty work selection")
 		}
 		now := engineEffects().Now().UTC()
+		var claimID string
+		if item.Queue == "review" {
+			claimID = storageDigest(rand.Text())
+		}
 		for _, slug := range members {
 			if _, busy := ledger.Members[slug]; busy || ValidateSlug(slug) != nil {
 				return fmt.Errorf("unavailable work selection")
 			}
-			ledger.Members[slug] = workReservation{agent, item.Queue, now}
+			ledger.Members[slug] = workReservation{ClaimID: claimID, Agent: agent, Queue: item.Queue, Since: now}
 		}
 		data, err := json.Marshal(ledger)
 		if err != nil || len(data) > nextReservationLimit {
@@ -375,6 +389,9 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 			if err != nil {
 				return err
 			}
+		}
+		if item.Queue == "review" {
+			current.ReviewClaim = reviewClaimRef(g.Root, ledger.Members[members[0]])
 		}
 		current.Agent = agent
 		current.Claimed = true
@@ -499,4 +516,58 @@ func busyReviewReservations(s Store, busy map[string]bool) error {
 		}
 	}
 	return nil
+}
+
+// A checkout-local correlation value for one claim, shared by its group.
+// It does not authenticate an agent or replace dispatch admission.
+func reviewClaimRef(root string, r workReservation) string {
+	return storageDigest([]string{root, r.ClaimID, r.Agent, r.Queue, r.Since.UTC().Format(time.RFC3339Nano)})
+}
+
+func CheckReviewClaim(s Store, scope, claim string, now time.Time) error {
+	return matchReviewClaim(s, scope, claim, now, "")
+}
+
+func matchReviewClaim(s Store, scope, claim string, now time.Time, attempt string) error {
+	ledger, expect, err := readWorkLedger(s.Root, now.UTC())
+	if err != nil {
+		return err
+	}
+	slug, ok := strings.CutPrefix(scope, "spec:")
+	r := ledger.Members[slug]
+	if !ok || r.ClaimID == "" || r.Queue != "review" || r.Attempt != "" || claim != reviewClaimRef(s.Root, r) {
+		return errors.New("review queue claim expired, mismatched or already assigned")
+	}
+	if attempt == "" {
+		return nil
+	}
+	r.Attempt = attempt
+	ledger.Members[slug] = r
+	raw, err := json.Marshal(ledger)
+	if err != nil || len(raw) > nextReservationLimit {
+		return errors.New("work reservation limit exceeded")
+	}
+	cache, err := OpenInstanceDir(s.Root, InstanceRel(s.Root, "cache"), false)
+	if err != nil {
+		return err
+	}
+	defer cache.Close()
+	return PublishInExpecting(cache, nextReservations, raw, 0600, expect)
+}
+
+// Bind before publishing. On interruption or a publication conflict the
+// short lease remains consumed until expiry. Never replay a dispatch.
+func publishQueueAttempt(s Store, a DelegatedReviewAttempt, claim string, now func() time.Time) error {
+	if claim == "" {
+		return s.publishDelegatedReviewAttempt(a)
+	}
+	return s.withGovernanceWriteGuard("next.dispatch", func(g Store) error {
+		if a.AttemptID == "" || a.AttemptID != attemptIdentity(a) {
+			return errors.New("invalid review attempt")
+		}
+		if err := matchReviewClaim(g, a.Scope, claim, now(), a.AttemptID); err != nil {
+			return err
+		}
+		return g.publishDelegatedReviewAttempt(a)
+	})
 }

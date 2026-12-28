@@ -116,7 +116,7 @@ func TestNextWorkReservationLifetime(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer cache.Close()
-	ledger.Members["work"] = workReservation{"first", "implementation", time.Now().Add(-time.Hour)}
+	ledger.Members["work"] = workReservation{Agent: "first", Queue: "implementation", Since: time.Now().Add(-time.Hour)}
 	raw, _ := json.Marshal(ledger)
 	if err := PublishIn(cache, nextReservations, raw, 0600); err != nil {
 		t.Fatal(err)
@@ -186,5 +186,72 @@ func TestNextWorkConcurrentGroup(t *testing.T) {
 	ledger, _, err := readWorkLedger(s.Root, time.Now())
 	if err != nil || len(ledger.Members) != 2 || ledger.Members["work"] != ledger.Members["dep"] {
 		t.Fatal(ledger, err)
+	}
+	ref := reviewClaimRef(s.Root, ledger.Members["work"])
+	plan := attemptLedgerPlan()
+	plan.Brief.Scope = "spec:work"
+	a1, err := s.prepareDelegatedReviewAttempt(plan, time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err = publishQueueAttempt(s, a1, ref, time.Now); err != nil {
+		t.Fatal(err)
+	}
+	if err = CheckReviewClaim(s, "spec:dep", ref, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if CheckReviewClaim(s, "spec:work", ref, time.Now()) == nil {
+		t.Fatal("group member replay")
+	}
+}
+
+func TestNextWorkDispatchClaim(t *testing.T) {
+	body := strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1) + "\n## 4. Tasks\n- [x] done\n"
+	claim := func() (Store, NextWork) {
+		s, _ := startFixture(t, true, body)
+		item, err := s.NextWork("review")
+		if err != nil {
+			t.Fatal(err)
+		}
+		got, err := ClaimNextWork(s, item, "first")
+		if err != nil || !isSHA256(got.ReviewClaim) {
+			t.Fatal(got, err)
+		}
+		return s, got
+	}
+	s, c := claim()
+	other, second := claim()
+	expires, err := time.Parse(time.RFC3339Nano, c.ExpiresAt)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if CheckReviewClaim(other, c.Scope, c.ReviewClaim, time.Now()) == nil || CheckReviewClaim(s, c.Scope, c.ReviewClaim, expires) == nil || CheckReviewClaim(s, "spec:other", c.ReviewClaim, time.Now()) == nil {
+		t.Fatal("accepted mismatched or stale claim")
+	}
+	if err := CheckReviewClaim(other, second.Scope, second.ReviewClaim, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	plan := attemptLedgerPlan()
+	plan.Brief.Scope = c.Scope
+	results := make(chan error, 2)
+	for _, id := range []string{"rvb-0123456789abcdef", "rvb-fedcba9876543210"} {
+		plan.Bundle.BundleID = id
+		a, err := s.prepareDelegatedReviewAttempt(plan, time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		go func() { results <- publishQueueAttempt(s, a, c.ReviewClaim, time.Now) }()
+	}
+	a, b := <-results, <-results
+	if (a == nil) == (b == nil) {
+		t.Fatal(a, b)
+	}
+	ledger, _, err := readWorkLedger(s.Root, time.Now())
+	if err != nil || ledger.Members["work"].Attempt == "" || CheckReviewClaim(s, c.Scope, c.ReviewClaim, time.Now()) == nil {
+		t.Fatal(ledger, err)
+	}
+	busy := map[string]bool{}
+	if err := busyReviewReservations(s, busy); err != nil || !busy[c.Scope] {
+		t.Fatal(busy, err)
 	}
 }

@@ -178,7 +178,7 @@ func TestMaintenanceQueueCache(t *testing.T) {
 	}
 	defer r.Finish(&AutoCleanup{})
 	now := time.Now().UTC()
-	ledger := workLedger{1, map[string]workReservation{"old": {"one", "implementation", now.Add(-time.Hour)}, "live": {"two", "review", now}}}
+	ledger := workLedger{1, map[string]workReservation{"old": {Agent: "one", Queue: "implementation", Since: now.Add(-time.Hour)}, "live": {Agent: "two", Queue: "review", Since: now}}}
 	data, _ := json.Marshal(ledger)
 	if err := PublishIn(r.cache, nextReservations, data, 0600); err != nil {
 		t.Fatal(err)

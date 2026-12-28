@@ -414,6 +414,30 @@ uma e cinco, respectivamente. As 369 e 138 amostras mantiveram os
 resultados anteriores. Duas rodadas de testes de estimativa e calibração
 passaram. As origens sobrepostas ainda não qualificam os percentis.
 
+### Nova passagem pela 13.04
+
+A CLI e pose_next_claim retornam review_claim na aplicação da reserva.
+O valor pode ser passado a pose delegate review via --queue-claim. É um
+identificador local de correlação. A admissão normal continua obrigatória.
+A publicação sob trava vincula a tentativa antes de gravar o ledger. Uma
+interrupção entre esses passos mantém o membro reservado até a expiração.
+O despacho sem a opção permanece independente da fila.
+
+Duas rodadas cobriram a disputa entre tentativas, expiração, escopo,
+recusa entre projetos, grupos e prévia MCP. Faltam disputa entre processos,
+execução externa supervisionada e coordenação entre checkouts.
+
+### Verificação acumulada
+
+A contagem por AST ficou em 763 métodos de Store diante dos 841 da main.
+Há 91 specs em andamento e dez rascunhos. A avaliação de integração
+encontrou 69 contratos ativos em 72 e manteve os avisos de /healthz,
+/admin/refresh e /mcp. A bateria com -race passou em core, delegation,
+federation, index, release, settings, specs e validate.
+Passaram o lint estrito das 21 specs referenciadas nos commits, go vet,
+o build Linux e a compilação de todos os testes com go test ./... -run
+'^$'. Essa última verificação não executou a suíte completa.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de
@@ -424,9 +448,11 @@ passaram. As origens sobrepostas ainda não qualificam os percentis.
    validações com os adaptadores. Continuar retirando grupos de Store e testar outras rotas.
 3. Retomar rotação dos demais logs, classificação e promoção legada,
    formatos portáteis adicionais, provedores de limpeza, caches, reconstrução
-   histórica e reservas multiprojeto. Não presumir autorização para expurgo.
+   histórica e a disputa entre processos por membro de uma reserva.
+   Não presumir autorização para expurgo.
 4. Reproduzir a renderização histórica antes de qualificar o índice e
-   obter revisão independente antes de qualquer fechamento.
+   revalidar as seis entradas vencidas na prévia da 14.01. Obter revisão
+   independente antes de qualquer fechamento.
 
 ## Risks
 
