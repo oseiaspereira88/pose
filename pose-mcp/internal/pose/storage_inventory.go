@@ -487,7 +487,7 @@ func inventoryStorage(ctx context.Context, root string, opt StorageOptions, sour
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	s := storageScan{sources: sources, files: map[string]storageFile{}, cohorts: map[string]string{}, ids: map[string]bool{}}
-	s.report = StorageReport{Schema: 1, Complete: true, Layout: 1, AsOf: time.Now().UTC().Format(time.DateOnly), Unique: &StorageBytes{}, Allocated: new(int64), Sources: map[string]string{
+	s.report = StorageReport{Schema: 1, Complete: true, Layout: 1, AsOf: engineEffects().Now().UTC().Format(time.DateOnly), Unique: &StorageBytes{}, Allocated: new(int64), Sources: map[string]string{
 		"logical":   "lstat bytes per regular path, including hardlinks",
 		"unique":    "one size per filesystem identity; allocated bytes from 512-byte blocks when available",
 		"git":       "ls-tree regular blobs per path; porcelain status counts current changed and untracked files separately from ignored paths",

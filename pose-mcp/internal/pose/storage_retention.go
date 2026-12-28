@@ -183,5 +183,5 @@ func StorageRetention(ctx context.Context, root string, opt RetentionOptions) (R
 	if err != nil {
 		return RetentionReport{}, err
 	}
-	return g.forecast(time.Now().UTC(), opt)
+	return g.forecast(engineEffects().Now().UTC(), opt)
 }

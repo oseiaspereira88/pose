@@ -232,7 +232,7 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 			return err
 		}
 		preview := func() (CleanupPlan, error) {
-			return PlanStorageCleanup(ctx, g.Root, selection, time.Now())
+			return PlanStorageCleanup(ctx, g.Root, selection, engineEffects().Now())
 		}
 		p, err := preview()
 		if err != nil || !p.Complete || p.Class != StorageOperational || digest == "" {
@@ -406,7 +406,7 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		p, _, err := checkpointRestore(ctx, g.Root, selection, time.Now())
+		p, _, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
 		if err != nil || p.Digest != digest {
 			return ErrInstanceFileChanged
 		}
@@ -415,7 +415,7 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 			return err
 		}
 		defer dir.Close()
-		current, q, err := checkpointRestore(ctx, g.Root, selection, time.Now())
+		current, q, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
 		if err != nil || current != p {
 			return ErrInstanceFileChanged
 		}

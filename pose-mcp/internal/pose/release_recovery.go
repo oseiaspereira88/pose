@@ -140,7 +140,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 		if len(p.Blockers) > 0 {
 			return errors.New(strings.Join(p.Blockers, "; "))
 		}
-		in = releaseIntent{1, p.Binding, allow, p.freezeManifest(time.Now().UTC().Format(time.RFC3339), LoadChangelogPolicy(s.Root))}
+		in = releaseIntent{1, p.Binding, allow, p.freezeManifest(engineEffects().Now().UTC().Format(time.RFC3339), LoadChangelogPolicy(s.Root))}
 	} else if DecodeStrictJSON(raw, &in) != nil || !bytes.Equal(raw, CanonicalJSON(in)) || in.Schema != 1 || in.Manifest.Version != v || in.AllowMoved != allow {
 		return fmt.Errorf("invalid or conflicting immutable prepare intent %s", intent)
 	}
@@ -420,7 +420,7 @@ func (s Store) RecordReleaseEvent(v, state, source string) OperationResult {
 				return fmt.Errorf("the working tree is not the cut the tag holds: %v", gaps)
 			}
 		}
-		candidate := NewReleaseEvent(v, state, e, time.Now())
+		candidate := NewReleaseEvent(v, state, e, engineEffects().Now())
 		r.Data = releaseReceipt{ReleaseDigest([]string{v, state, candidate.EvidenceDigest}), v}
 		duplicate, err := relcap.Record(old, events, candidate, func(event ReleaseEvent) bool {
 			return event.State == state && event.EvidenceDigest == candidate.EvidenceDigest

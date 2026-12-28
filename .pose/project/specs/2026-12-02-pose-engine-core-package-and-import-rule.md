@@ -42,6 +42,14 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/release_recovery.go
+- modified: pose-mcp/internal/pose/release_sufficiency.go
+- modified: pose-mcp/internal/pose/review_bundle_verify.go
+- modified: pose-mcp/internal/pose/review_reap_linux.go
+- modified: pose-mcp/internal/pose/storage_cleanup.go
+- modified: pose-mcp/internal/pose/storage_inventory.go
+- modified: pose-mcp/internal/pose/storage_maintenance.go
+- modified: pose-mcp/internal/pose/storage_retention.go
 - modified: pose-mcp/internal/cli/action_resolve.go
 - modified: pose-mcp/internal/cli/contribute.go
 - modified: pose-mcp/internal/cli/delegate_wait.go
@@ -97,6 +105,8 @@ O que não está nos requisitos abaixo.
 R1 e R2 usam AST de imports e casos negativos. R3 exercita relógio fixo, cancelamento de processos e ambiente Git sob variáveis herdadas. Comparar saídas com o binário anterior sem alterar ou selar bundles reais.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, após knowledge:pose-continuation-11. R3. As 19 consultas de relógio em recuperação e avaliação de releases, inventário, retenção, limpeza e manutenção de armazenamento e verificação Linux usam core.Clock por engineEffects. A resolução de HEAD da projeção também usa Processes.Output. A auditoria dos demais comandos continua aberta. Verificações em knowledge:pose-continuation-12.
 
 2026-12-28 — knowledge:pose-continuation-10. R1–3. Os 29 pontos diretos de construção de processos dos adaptadores internos usam core.Processes. TestCoreProcessConstruction verifica os imports de os/exec e os seletores em todas as plataformas. TestTheLaunchScanSeesEveryForm mantém a auditoria de Git, inclusive construtores usados como valor. TestCoreNativeProcesses cobre cancelamento e saída. Uma fixture de reviewBundleFixture sem bloqueios gerou a mesma saída de 12.551 bytes em review bundle spec:backend --json nos binários 2e797b7e5 e candidato, incluindo digest e identificador. Sem atestado de equivalência de todos os bundles reais.
 

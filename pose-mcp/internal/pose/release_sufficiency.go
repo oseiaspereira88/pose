@@ -6,7 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"time"
 )
 
 type ReleaseCondition struct {
@@ -290,7 +289,7 @@ func (s Store) releaseApproval(ref, id, path string) string {
 		event := v.Events[len(v.Events)-1]
 		res := resolutionFromEvent(event, event.Seq-1)
 		res.RequestID = r.ID
-		if _, verified, pending, err := s.prepareActionResolutionAgainst(v, res, time.Now(), false); err == nil && !pending && verified.Assurance == ReviewIdentityAssuranceVerified {
+		if _, verified, pending, err := s.prepareActionResolutionAgainst(v, res, engineEffects().Now(), false); err == nil && !pending && verified.Assurance == ReviewIdentityAssuranceVerified {
 			return ReleaseDigest(event)
 		}
 	}

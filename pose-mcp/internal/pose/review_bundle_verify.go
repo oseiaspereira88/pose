@@ -1590,7 +1590,7 @@ func administrativeCheckoutHead(root, head string, scope ScopeRef, components []
 }
 
 func readCheckoutCommit(root string) string {
-	out, err := gitCommand("-C", root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()
+	out, err := engineEffects().Output(gitCommand("-C", root, "rev-parse", "--verify", "-q", "HEAD^{commit}"))
 	if err != nil {
 		return ""
 	}
