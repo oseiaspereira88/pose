@@ -5,6 +5,10 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/yuin/goldmark"
+	"github.com/yuin/goldmark/ast"
+	"github.com/yuin/goldmark/text"
 )
 
 type NextWork struct {
@@ -29,6 +33,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			return result, fmt.Errorf("invalid queue or scope")
 		}
 		result.Scope = scope
+		var logged, reported bool
 		if ref.Kind == "spec" {
 			sp, err := s.GetSpec(ref.Slug)
 			if err != nil {
@@ -56,6 +61,9 @@ func (s Store) NextWork(query string) (NextWork, error) {
 				result.Command = "pose context --task " + scope
 				return result, nil
 			}
+			if !review {
+				logged, reported = nextWorkSections(sp.Body)
+			}
 		}
 		report, err := s.ProjectObligations(ObligationQuery{Scope: scope})
 		if err != nil {
@@ -66,6 +74,18 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		if !report.Complete {
 			result.Limits = append(result.Limits, "incomplete-coverage")
 		}
+		if !review {
+			if !logged {
+				result.Action = "validate"
+				result.Command = "pose validate --strict"
+				return result, nil
+			}
+			if !reported {
+				result.Action = "write-report"
+				result.Command = "pose specs facts " + ref.Slug + " --json"
+				return result, nil
+			}
+		}
 		state, err := s.GetCloseoutState(scope)
 		if err != nil {
 			return result, err
@@ -73,6 +93,11 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		result.Command = "pose state --attention --json"
 		if state.NextStep != nil {
 			result.Action = state.NextStep.Code
+		}
+		if nextReviewRemediation(state.Review) {
+			result.Action = "fix-findings"
+			result.Command = "pose review-check " + scope + " --json"
+			return result, nil
 		}
 		if state.Review.Required && !state.Review.Approved {
 			result.Command = "pose review bundle " + scope + " --json"
@@ -257,4 +282,47 @@ func (s Store) ClaimNextDraft(item NextWork, agent string) (NextWork, error) {
 	item.Action = "implement"
 	item.Command = "pose context --task " + item.Scope
 	return item, nil
+}
+
+// The log and report guide the author. Neither is a validation verdict.
+// Ignore headings inside examples, and do not count the template's draft.
+func nextWorkSections(body string) (logged, reported bool) {
+	raw := []byte(body)
+	doc := goldmark.New().Parser().Parse(text.NewReader(raw))
+	var validation, log, report bool
+	for n := doc.FirstChild(); n != nil; n = n.NextSibling() {
+		if h, ok := n.(*ast.Heading); ok {
+			title := strings.ToLower(strings.TrimSpace(string(h.Lines().Value(raw))))
+			if h.Level <= 2 {
+				log = false
+				validation = h.Level == 2 && (title == "6. validation" || title == "validation" || title == "6. validação" || title == "validação")
+				report = h.Level == 2 && specFinalReportTitle.MatchString(title)
+			} else if h.Level == 3 {
+				log = validation && (title == "execution log" || title == "registro de execução")
+			}
+			continue
+		}
+		switch n.(type) {
+		case *ast.Paragraph, *ast.List, *ast.FencedCodeBlock, *ast.CodeBlock:
+			value := strings.ToLower(strings.TrimSpace(string(n.Text(raw))))
+			if value == "" || strings.HasPrefix(value, "rascunho:") || strings.HasPrefix(value, "draft:") {
+				continue
+			}
+			logged = logged || log
+			reported = reported || report
+		}
+	}
+	return
+}
+
+func nextReviewRemediation(e ReviewEvaluation) bool {
+	if !e.Required || e.Approved || e.Current == nil || (!e.Fresh && e.BundleState != "changes-requested" && e.BundleState != "rejected") {
+		return false
+	}
+	for _, f := range e.Current.Findings {
+		if f.Disposition == "changes-requested" || f.Disposition == "open" {
+			return true
+		}
+	}
+	return false
 }

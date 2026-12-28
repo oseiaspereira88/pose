@@ -775,7 +775,11 @@ They use the current surviving history and cannot reconstruct deleted records.
 
 Use `pose next implementation --json` or `pose next review --json` for a
 suggestion. Use `pose next spec:slug` or `pose next review:spec:slug` to
-inspect a scope. Read limitations before acting. The first selection may
+inspect a scope. After tasks are complete, a missing execution log suggests
+validation. A missing report suggests gathering facts for the author.
+Log text alone cannot establish a passing check. Open findings can direct
+you to the review check before preparing another bundle.
+Read limitations before acting. The first selection may
 be an older in-progress spec without a recorded owner. Verify ownership
 before working on it. An existing start record keeps the spec out of the queue.
 
