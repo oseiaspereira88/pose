@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 15.06.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 15.07.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -427,3 +427,7 @@ prévia. As contagens são testes de topo por execução, repetidos com
   ca422c795. R1 com ancestralidade por processo e consulta de referências
   abreviadas. R2 histórico de 16/12, 29.747 para 10.653 processos e 141 para
   90 s. Sem nova geração integral do índice.
+
+- 15.06 pose-review-runs-are-decoded-once-per-process, 3 testes aprovados em cada modo.
+  9bbcb9428. R1–R3 com decodificação, isolamento das cópias e leitura
+  limitada. R4 histórico de 16/12, 861 para 652 s. Sem novo check integral.
