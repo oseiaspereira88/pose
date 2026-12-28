@@ -80,8 +80,8 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 
 ### Requirement trace
 
-- R1 [deferred-integration: validação e log local exercitados, falta cobertura dos outros produtores] test:TestValidationScratchIsolated
-- R2 [deferred-integration: promoção da validação verificada, faltam outros selos e clone independente] test:TestStoragePromotion
+- R1 [deferred-integration: validação e log local exercitados, falta cobertura dos outros produtores] test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
+- R2 [deferred-integration: promoção da validação verificada, faltam outros selos] test:TestStoragePromotion test:TestStoragePromotionIndependentClone
 - R3 [satisfied] test:TestStorageDisposition
 - R4 [deferred-integration: resultados legados protegidos por padrão, classificação de referências relocadas e de release pendente] test:TestStorageProtectedOutputs
 
@@ -91,6 +91,8 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-28 — R2. TestStoragePromotionIndependentClone publicou bytes sintéticos, versionou a política e o resultado em fixture, clonou com --no-local e conferiu caminho, identidades distintas, tamanho e digest. Não qualifica outros selos nem um veredito de produção.
 
 2026-12-28 — R1, knowledge:pose-continuation-07. TestValidateKeepsDiagnosticsOffCanonicalResult reproduziu a substituição do resultado canônico por --emit-plan com código zero. Plano, SARIF e JUnit usam a classificação de diagnóstico. A CLI recusa sobreposição por caminho normalizado ou identidade existente e consulta novamente a política antes de exportar. Cinco combinações passaram, incluindo vínculo físico por outro nome. A checagem não torna atômica uma escrita concorrente por processo externo.
 
