@@ -294,5 +294,50 @@ func TestStorageResidueRestore(t *testing.T) {
 	if RestoreStorageCheckpoint(t.Context(), s, sel, restore.Digest) == nil {
 		t.Fatal("overwrote existing checkpoint")
 	}
+	p = preview()
+	if err := RecoverStorageCheckpoint(t.Context(), s, sel, p.Digest); err != nil {
+		t.Fatal(err)
+	}
+	// Simulate a crash between publishing the exact bytes and removing the receipt.
+	cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cache.Close()
+	q, err := readCheckpointSlot(cache)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest := filepath.Join(root, sel)
+	if err := os.MkdirAll(filepath.Dir(dest), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(dest, append(q.Data, '\n'), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := PlanCheckpointRestore(t.Context(), root, sel, time.Now()); err == nil {
+		t.Fatal("different bytes")
+	}
+	if err := os.WriteFile(dest, q.Data, 0600); err != nil {
+		t.Fatal(err)
+	}
+	before, err := os.Stat(dest)
+	if err != nil {
+		t.Fatal(err)
+	}
+	finish, err := PlanCheckpointRestore(t.Context(), root, sel, time.Now())
+	if err != nil || finish.Reason != "finish-restore" {
+		t.Fatal(finish, err)
+	}
+	if err := RestoreStorageCheckpoint(t.Context(), s, sel, finish.Digest); err != nil {
+		t.Fatal(err)
+	}
+	after, err := os.Stat(dest)
+	if err != nil || !os.SameFile(before, after) || !before.ModTime().Equal(after.ModTime()) {
+		t.Fatal("rewrote destination", err)
+	}
+	if _, err := cache.Lstat(checkpointSlot); !os.IsNotExist(err) {
+		t.Fatal("receipt remains", err)
+	}
 	preview()
 }

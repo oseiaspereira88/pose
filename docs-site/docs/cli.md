@@ -520,7 +520,9 @@ Use the returned restore digest with the same flags and
 authorize restoration. The destination must be absent. POSE rechecks
 the reference census and terminal verdict, publishes the original bytes
 and verifies the restored checkpoint before removing the private copy.
-If confirmation fails, inspect both locations before retrying.
+If confirmation fails, inspect both locations and preview again. When the
+original bytes are already in place, a fresh `finish-restore` plan can remove
+the verified private copy without rewriting the destination.
 
 To plan the disposition of findings, pass a project-relative investigation
 file ending in `-findings.md`. Select `keep`, `triage` or `consolidate`.

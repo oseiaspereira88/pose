@@ -338,7 +338,8 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 		return CleanupPlan{}, zero, fmt.Errorf("restore %s: %w", stage, ErrInstanceFileChanged)
 	}
 	p, err := PlanStorageCleanup(ctx, root, selection, now)
-	if err != nil || !p.Complete || p.Class != StorageOperational || p.Reason != "checkpoint-absent" {
+	finish := p.Reason == "occupied-quarantine" || p.Reason == "terminal-checkpoint"
+	if err != nil || !p.Complete || p.Class != StorageOperational || (!finish && p.Reason != "checkpoint-absent") {
 		return invalid("selection")
 	}
 	cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
@@ -349,6 +350,19 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 	q, err := readCheckpointSlot(cache)
 	if err != nil || len(q.Data) > maxCloseoutCheckpointBytes || q.Plan.Selection != selection || q.Plan.Project != p.Project || q.Plan.Revision != p.Revision || q.Plan.Policy != p.Policy {
 		return invalid("receipt")
+	}
+	if finish {
+		// Publication may have succeeded before receipt removal failed.
+		// Bind the new authorization to the existing destination, never write it.
+		dir, err := OpenInstanceDir(root, path.Dir(selection), false)
+		if err != nil {
+			return invalid("destination")
+		}
+		defer dir.Close()
+		raw, _, exists, err := ReadRegularIn(dir, path.Base(selection), maxCloseoutCheckpointBytes)
+		if err != nil || !exists || sha256Prefixed(raw) != sha256Prefixed(q.Data) || p.Object != q.Plan.Object || p.References != q.Plan.References {
+			return invalid("destination")
+		}
 	}
 	if p.References != q.Plan.References {
 		original, err := captureStorageReferences(ctx, root, &q)
@@ -371,6 +385,9 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 		return invalid("terminal identity")
 	}
 	p.Action, p.Reason, p.Object, p.Bytes = "restore", "verified-quarantine", candidate, q.Plan.Bytes
+	if finish {
+		p.Reason = "finish-restore"
+	}
 	p.Digest = storageDigest([]any{"storage-restore/v1", p, q.Plan.Digest})
 	return p, q, nil
 }
@@ -393,8 +410,10 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		if err := PublishInExpecting(dir, path.Base(selection), q.Data, 0600, ExpectBytes(nil, false)); err != nil {
-			return err
+		if p.Reason != "finish-restore" {
+			if err := PublishInExpecting(dir, path.Base(selection), q.Data, 0600, ExpectBytes(nil, false)); err != nil {
+				return err
+			}
 		}
 		// Retain the recovery copy if publication or readback is uncertain.
 		raw, _, ok, err := ReadRegularIn(dir, path.Base(selection), maxCloseoutCheckpointBytes)

@@ -86,6 +86,8 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-09. TestStorageResidueRestore simula interrupção após persistência no destino, antes da retirada do recibo. Uma nova prévia finish-restore exige os mesmos bytes e referências. A aplicação mantém arquivo e data de modificação, recusa conteúdo divergente e libera a vaga.
+
 2026-12-28 — knowledge:pose-continuation-09. R2–4. A recuperação aceita nova autorização após virada UTC apenas para o mesmo objeto e entradas. A publicação de validação divide saídas extensas em segmentos privados de 1 MiB. TestValidationScratchRotation confirma recomposição integral em falha, término com sucesso e recusa de vínculo compartilhado. Não há expurgo de diagnósticos antigos.
 
 2026-12-28 — knowledge:pose-continuation-08. R2 e R4. A recuperação de um checkpoint terminal selecionado exige o digest do plano e a trava de governança. TestStorageResiduePlannedRecovery cobre falha de remoção, repetição após sucesso, vínculo físico e substituição. TestStorageCleanupTerminalCheckpoint exercita a CLI. Nenhum registro histórico real foi movido.
