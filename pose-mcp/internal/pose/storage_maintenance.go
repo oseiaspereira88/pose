@@ -4,6 +4,7 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os"
 	"strconv"
 	"time"
@@ -30,6 +31,7 @@ type MaintenanceRound struct {
 	started, deadline time.Time
 	remaining         int64
 	entries           int
+	inspected         int
 }
 
 func maintenanceLimit(name string, fallback, ceiling int64) (int64, error) {
@@ -50,7 +52,12 @@ func readMaintenance(cache *os.Root) (MaintenanceReport, error) {
 	var report MaintenanceReport
 	raw, _, exists, err := ReadRegularIn(cache, maintenanceState, 4096)
 	if err == nil && exists {
-		err = json.Unmarshal(raw, &report)
+		if rejectDuplicateJSONKeys(raw, false, true) != nil || json.Unmarshal(raw, &report) != nil ||
+			len(report.Scope) != 64 || !isLowerHex(report.Scope) ||
+			report.Cursor != "" && (len(report.Cursor) != 64 || !isLowerHex(report.Cursor)) ||
+			report.At.IsZero() || report.Entries < 0 || report.ElapsedMS < 0 || report.LogicalBytes < 0 {
+			return MaintenanceReport{}, fmt.Errorf("invalid maintenance state")
+		}
 		switch report.Partial {
 		case "", "time", "entries", "bytes", "inspection":
 		default:
@@ -195,4 +202,80 @@ func (r *MaintenanceRound) Finish(result *AutoCleanup) {
 	if err != nil || PublishIn(r.cache, maintenanceState, raw, 0600) != nil {
 		result.Note += " maintenance diagnostic unavailable"
 	}
+}
+
+// inspectTree shares one descendant budget across the round. Read small
+// batches rather than materializing an entire directory before checking
+// the limit. Only a complete observation can reach the removal checks.
+func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.Time, int64, bool) {
+	latest := expected.ModTime()
+	var size int64
+	var walk func(*os.Root, os.FileInfo, int) bool
+	walk = func(dir *os.Root, expected os.FileInfo, depth int) bool {
+		defer dir.Close()
+		if depth > 64 {
+			return false
+		}
+		f, err := dir.Open(".")
+		if err != nil {
+			return false
+		}
+		defer f.Close()
+		opened, err := f.Stat()
+		if err != nil || !os.SameFile(opened, expected) {
+			return false
+		}
+		for {
+			if time.Now().After(r.deadline) {
+				r.report.Partial = "time"
+				return false
+			}
+			children, err := f.ReadDir(min(64, r.entries-r.inspected+1))
+			if err != nil && err != io.EOF {
+				return false
+			}
+			for _, child := range children {
+				if time.Now().After(r.deadline) {
+					r.report.Partial = "time"
+					return false
+				}
+				if r.inspected >= r.entries {
+					r.report.Partial = "entries"
+					return false
+				}
+				r.inspected++
+				info, e := dir.Lstat(child.Name())
+				if e != nil {
+					return false
+				}
+				if info.ModTime().After(latest) {
+					latest = info.ModTime()
+				}
+				if info.Mode().IsRegular() {
+					if info.Size() < 0 || info.Size() > r.remaining-size {
+						r.report.Partial = "bytes"
+						return false
+					}
+					size += info.Size()
+				} else if info.IsDir() {
+					sub, e := dir.OpenRoot(child.Name())
+					if e != nil || !walk(sub, info, depth+1) {
+						return false
+					}
+				}
+			}
+			if err == io.EOF {
+				after, e := f.Stat()
+				return e == nil && after.ModTime().Equal(expected.ModTime())
+			}
+		}
+	}
+	dir, err := os.OpenRoot(name)
+	if err != nil || !walk(dir, expected, 0) {
+		if r.report.Partial == "" {
+			r.report.Partial = "inspection"
+		}
+		return time.Time{}, 0, false
+	}
+	return latest, size, true
 }
