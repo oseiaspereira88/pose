@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/mcpserver/common_reads_parity_test.go
 - created: .pose/execution/starts/pose-mcp-server-thin-adapter.json
 - modified: pose-mcp/internal/mcpserver/server.go
 - created: pose-mcp/internal/mcpserver/authentication.go
@@ -69,6 +70,8 @@ O que não está nos requisitos abaixo.
 R1 inspeciona arquivos e executa testes HTTP, stdio e autenticação. R2 verifica ausência de registro aberto no código de produção, paridade das operações de leitura, concorrência, cancelamento e fallback. R3 compara consultas CLI e MCP em fixture e enumera lacunas por rota.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. TestCommonReadsHTTPCLI compara duas páginas HTTP de specs em rascunho com a seleção completa da CLI, incluindo ordem e dependências. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R3. TestMCPBoundReadParity passou em nove casos HTTP/CLI.
 Três consultas next, listagem por status, estado de início e estado de

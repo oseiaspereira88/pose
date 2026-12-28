@@ -18,6 +18,7 @@ func runSettings(t *testing.T, root string, args ...string) (int, string) {
 }
 
 func TestSettingsCommandPreviewsAppliesAndUnsets(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if code, out := runSettings(t, root); code != 0 || !strings.Contains(out, "gates.mode = full (default") {
 		t.Fatalf("list %d: %s", code, out)
@@ -46,6 +47,7 @@ func TestSettingsCommandPreviewsAppliesAndUnsets(t *testing.T) {
 }
 
 func TestSettingsCommandRefusesUnknownKeysAndBadValues(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, args := range [][]string{
 		{"set", "no.such", "1", "--apply"},
@@ -88,6 +90,7 @@ func TestCheckReportsSettingsAndTheDeferredBatch(t *testing.T) {
 }
 
 func TestSettingsInventoryFollowsRegistry(t *testing.T) {
+	t.Parallel()
 	raw, err := os.ReadFile("../../../docs-site/docs/settings-inventory.md")
 	if err != nil {
 		t.Fatal(err)
@@ -106,6 +109,7 @@ func TestSettingsInventoryFollowsRegistry(t *testing.T) {
 }
 
 func TestSettingsListPolicyFloor(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	for _, tc := range []struct{ policy, want string }{
 		{"", "none"},
@@ -135,6 +139,7 @@ func TestSettingsListPolicyFloor(t *testing.T) {
 }
 
 func TestSettingsCIObservation(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	key := posemodel.SettingCIObservation
 	if code, out := runSettings(t, root, "get", key); code != 0 || strings.TrimSpace(out) != "watch" {

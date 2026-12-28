@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/settings_cmd_test.go
 - modified: pose-mcp/internal/cli/review_batch_parallel.go
 - modified: pose-mcp/internal/cli/batch_child_gate_round32_test.go
 - modified: pose-mcp/cmd/pose/main.go
@@ -69,6 +70,8 @@ O que não está nos requisitos abaixo.
 R1 passa diretório e ambiente à entrada da CLI e testa fallback, versão, roteamento e uso. R2 migra testes sem alterar variáveis globais ou diretório. R3 compara a fatia migrada e registra o que ainda exigir a suíte completa.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. Cinco testes de settings executam em paralelo com diretórios privados. O teste que executa check permanece serial. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R1 e R2. A invocação injetada misturava idiomas no comando
 desconhecido e ignorava um registro de filho vazio. O renderer passou a
