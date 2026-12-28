@@ -584,6 +584,12 @@ For example, an active spec can depend on a closed spec. An open follow-up
 on that closed spec independently protects it. Check `pose followups --open`
 for outstanding work. Prose mentions confer no authority.
 
+A `historical-result-claim` counts an observed result path declared in a
+historical spec. A `release-result-claim` also links the declaring spec to a
+release manifest. These counts can overlap. Both names of a rename count
+when both exist. The link protects the path without certifying that its
+current bytes match a past release.
+
 | Simulation | Evidence minimum from spec closure | Log minimum from verified run end |
 |---|---|---|
 | Essential | 30 days | 7 days |

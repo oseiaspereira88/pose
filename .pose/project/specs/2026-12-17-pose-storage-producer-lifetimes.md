@@ -40,6 +40,8 @@ Não mover automaticamente resultados antigos nem retirar a proteção de histor
 Conectar a produção de resultados ao escritor de evidência, ao journal e à manutenção de relatórios. Consolidar uma conclusão em spec, regra ou ADR com vínculo explícito antes de propor descarte.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/storage_reference_sources.go
+- modified: pose-mcp/internal/pose/storage_references_test.go
 - modified: pose-mcp/internal/pose/review_bundle_seal.go
 - modified: pose-mcp/internal/pose/review_attempt_ledger.go
 - modified: pose-mcp/internal/pose/release_recovery.go
@@ -94,6 +96,8 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-28 — knowledge:pose-continuation-09. R4. TestStorageReferencesReleaseClaims cruza declarações estruturadas com caminhos de resultados presentes e specs de manifestos. Conta uma vez por caminho e spec nas duas grafias de layout. Preserva ambos os lados de renomeação quando presentes. Não infere identidade de conteúdo passado ou liberação de auxiliares por ausência de vínculo.
 
 2026-12-28 — knowledge:pose-continuation-09. R1–2. O selo, o ledger de tentativas e as publicações de release agora vinculam tamanho e digest antes da publicação autoritativa e releem o resultado antes de confirmar o efeito. TestStorageProofReplacement substitui bytes pelo mesmo tamanho e exige erro de durabilidade. TestReleaseRecovery e TestStorageProofReplacement passaram. Sem alteração de registros históricos.
 

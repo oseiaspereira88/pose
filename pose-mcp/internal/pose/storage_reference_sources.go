@@ -343,6 +343,45 @@ func (s *storageSources) target(raw, kind, reason string) {
 	s.g.pin(s.g.local(ref), kind, reason)
 }
 
+// Only structured claims on observed result paths add protections. A matching
+// name is not evidence that the current file still contains the released bytes.
+func (s *storageSources) resultClaims(sp Spec, id string) {
+	full, err := listedReader(s.texts, s.root, (Store{Root: s.root, FS: s.texts}).observeReviewSpecBody).Read(sp, nil)
+	if err != nil {
+		s.g.loss(id, "result-claim-input")
+		return
+	}
+	if !strings.Contains(full.Body, "/results/") {
+		return
+	}
+	claims, _, err := ParseArtifactClaims(*full, ArtifactPolicy{})
+	if err != nil {
+		s.g.loss(id, "result-claim-syntax")
+		return
+	}
+	reason := "result-claim"
+	if discoveryState(sp.Status) == "historical" {
+		reason = "historical-result-claim"
+	}
+	seen := map[string]bool{}
+	for _, claim := range claims {
+		for _, candidate := range []string{claim.Path, claim.OldPath, claim.NewPath} {
+			if !strings.HasPrefix(LayoutV1Path(candidate), ".pose/results/") {
+				continue
+			}
+			rel := SpellInLayout(candidate, s.g.inventory.Layout)
+			if seen[rel] || s.digests[rel] == "" {
+				continue
+			}
+			seen[rel] = true
+			s.g.pin(id, "bytes", reason)
+			if s.g.pins[id][storagePin{"bytes", "release"}] > 0 {
+				s.g.pin(id, "bytes", "release-result-claim")
+			}
+		}
+	}
+}
+
 func (s *storageSources) finish() {
 	g := s.g
 	store := Store{Root: s.root, FS: s.texts}
@@ -357,6 +396,7 @@ func (s *storageSources) finish() {
 			continue
 		}
 		g.scopes[id] = &storageClock{status: sp.Status, closed: sp.CompletedAt}
+		s.resultClaims(sp, id)
 		switch discoveryState(sp.Status) {
 		case "active":
 			g.pin(id, "bytes", "active-work")
