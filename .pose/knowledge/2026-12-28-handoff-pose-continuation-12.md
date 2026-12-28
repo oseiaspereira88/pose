@@ -391,6 +391,14 @@ da prévia. Os 14 testes de limpeza e resíduos passaram. Duas rodadas dos
 testes de resíduos incluíram a recusa após mudança de revisão. Faltam os
 demais provedores e sua qualificação sob interrupção.
 
+### Nova passagem pela 12.08
+
+A segunda inspeção automática sob trava usa o prazo da rodada, número de
+entradas e bytes do item. Duas rodadas focadas confirmaram remoção do
+item estável e devolução diante de crescimento ou prazo esgotado.
+A leitura de delegações ficou restrita a candidatos de revisão.
+E/S bloqueante, remoção já iniciada e outros caches continuam pendentes.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

@@ -94,7 +94,8 @@ type Leftover struct {
 	// scannedChange is the newest change the scan saw in the tree: a
 	// removal revalidates the tree against it once the entry is excluded
 	// (batch round 33, N6).
-	scannedChange time.Time
+	scannedChange  time.Time
+	scannedEntries int
 }
 
 // ErrLeftoverGone is an entry no longer there when its removal came: another
@@ -346,7 +347,8 @@ func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (Left
 }
 
 func scanMaintenance(root, dir string, retentionHours int, now time.Time, round *MaintenanceRound) (LeftoverScan, error) {
-	active := activeRuntimeNames(root)
+	var active map[string]bool
+	activeLoaded := false
 	if dir == "" {
 		dir = os.TempDir()
 	}
@@ -393,7 +395,9 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 			entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
 		} else {
 			var complete bool
+			start := round.inspected
 			entry.scannedChange, entry.Bytes, complete = round.inspectTree(path, info)
+			entry.scannedEntries = round.inspected - start
 			if !complete {
 				break
 			}
@@ -414,6 +418,9 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 		// cannot be established, prove nothing (batch round 36, reclaims
 		// K2; round 38, W4).
 		if entry.Decision == LeftoverCollect && family == "review-runtime" {
+			if !activeLoaded {
+				active, activeLoaded = activeRuntimeNames(root), true
+			}
 			if why := legacyRuntimeInUse(root, path, active); why != "" {
 				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, why
 			}
@@ -1160,6 +1167,10 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 
 // RemoveLeftoverFollowed is RemoveLeftover followed by how.
 func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval) error {
+	return removeScannedLeftover(scanDir, entry, how, nil)
+}
+
+func removeScannedLeftover(scanDir string, entry Leftover, how LeftoverRemoval, round *MaintenanceRound) error {
 	if entry.Decision != LeftoverCollect {
 		return fmt.Errorf("%s is kept: %s", entry.Path, entry.Reason)
 	}
@@ -1257,7 +1268,19 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 	// Excluded from new writes by its name, the tree is judged again: a
 	// write deep in it after the scan, which leaves the entry's own time
 	// unchanged, keeps it (batch round 33, N6).
-	if changed, complete := latestChange(aside, info.ModTime()); !complete || changed.After(entry.scannedChange) {
+	if round != nil {
+		// Replay only the census already admitted for this item. The initial
+		// reservation has charged its bytes, so do not charge them twice.
+		check := MaintenanceRound{deadline: round.deadline, entries: entry.scannedEntries, remaining: entry.Bytes}
+		changed, size, complete := check.inspectTree(aside, info)
+		if !complete || changed.After(entry.scannedChange) || size != entry.Bytes || check.inspected != entry.scannedEntries {
+			round.report.Partial = check.report.Partial
+			if round.report.Partial == "" {
+				round.report.Partial = "inspection"
+			}
+			return putBack("could not confirm its scanned contents")
+		}
+	} else if changed, complete := latestChange(aside, info.ModTime()); !complete || changed.After(entry.scannedChange) {
 		return putBack("was written to since the scan")
 	}
 	if how.Verified != nil {
@@ -1391,7 +1414,7 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 				break
 			}
 		}
-		if err := RemoveLeftoverFollowed(scan.Dir, e, how); err != nil {
+		if err := removeScannedLeftover(scan.Dir, e, how, round); err != nil {
 			after(false)
 			if !errors.Is(err, ErrLeftoverGone) {
 				result.Failed = append(result.Failed, err.Error())

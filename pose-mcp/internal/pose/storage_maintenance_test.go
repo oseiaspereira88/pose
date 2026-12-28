@@ -196,3 +196,51 @@ func TestMaintenanceQueueCache(t *testing.T) {
 		t.Fatal(kept, err)
 	}
 }
+
+func TestMaintenanceRecheck(t *testing.T) {
+	for _, tc := range []string{"unchanged", "bytes", "entries", "time"} {
+		t.Run(tc, func(t *testing.T) {
+			root, dir := t.TempDir(), t.TempDir()
+			path := mkLeftover(t, dir, "pose-index-123", 96*time.Hour)
+			round := &MaintenanceRound{entries: 1, remaining: 10, listingLimit: 4, deadline: time.Now().Add(time.Minute)}
+			scan, err := scanMaintenance(root, dir, 72, time.Now(), round)
+			if err != nil || len(scan.Entries) != 1 {
+				t.Fatal(scan, err)
+			}
+			e := scan.Entries[0]
+			if e.Decision != LeftoverCollect || !round.Reserve(e.Bytes) {
+				t.Fatal(e)
+			}
+			switch tc {
+			case "bytes":
+				f := filepath.Join(path, "output.txt")
+				if err := os.WriteFile(f, []byte("01234567890"), 0600); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chtimes(f, e.scannedChange, e.scannedChange); err != nil {
+					t.Fatal(err)
+				}
+			case "entries":
+				if err := os.WriteFile(filepath.Join(path, "more"), nil, 0600); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.Chtimes(path, e.scanned.ModTime(), e.scanned.ModTime()); err != nil {
+					t.Fatal(err)
+				}
+			case "time":
+				round.deadline = time.Time{}
+			}
+			err = removeScannedLeftover(dir, e, LeftoverRemoval{}, round)
+			_, statErr := os.Stat(path)
+			if tc == "unchanged" {
+				if err != nil || !os.IsNotExist(statErr) {
+					t.Fatal(err, statErr)
+				}
+				return
+			}
+			if err == nil || statErr != nil || round.report.Partial != tc {
+				t.Fatal(err, statErr, round.report)
+			}
+		})
+	}
+}
