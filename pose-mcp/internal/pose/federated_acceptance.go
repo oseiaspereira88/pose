@@ -21,8 +21,7 @@ import (
 const FederatedRoadmapPolicySchemaVersion = 1
 
 const (
-	maxFederatedPolicyBytes          = 256 << 10
-	maxFederatedGovernanceInputBytes = 2 << 20
+	maxFederatedPolicyBytes = 256 << 10
 )
 
 type FederatedProjectTrust = fedcap.FederatedProjectTrust
@@ -159,55 +158,15 @@ func isGitRevision(value string) bool {
 }
 
 func committedFederatedInputs(files Files, root string, paths []string) (map[string]string, error) {
-	inputs := make(map[string]string, len(paths))
-	for _, rel := range paths {
-		if err := ValidateArtifactPathIn(files, root, rel, false); err != nil {
-			return nil, fmt.Errorf("pose: invalid-federated-governance-input")
-		}
-		absolute := filepath.Join(root, filepath.FromSlash(rel))
-		info, err := files.Stat(absolute)
-		if err != nil {
-			return nil, fmt.Errorf("pose: missing-federated-governance-input")
-		}
-		if !info.Mode().IsRegular() || info.Size() > maxFederatedGovernanceInputBytes {
-			return nil, fmt.Errorf("pose: invalid-federated-governance-input")
-		}
-		if !artifactPathWithin(files, root, absolute) {
-			return nil, fmt.Errorf("pose: invalid-federated-governance-input")
-		}
-		file, err := files.Open(absolute)
-		if err != nil {
-			return nil, fmt.Errorf("pose: missing-federated-governance-input")
-		}
-		working, readErr := io.ReadAll(io.LimitReader(file, maxFederatedGovernanceInputBytes+1))
-		closeErr := file.Close()
-		if readErr != nil || closeErr != nil || len(working) > maxFederatedGovernanceInputBytes {
-			return nil, fmt.Errorf("pose: invalid-federated-governance-input")
-		}
-		top, err := captureFederatedGit(files, root, "rev-parse", "--show-toplevel")
-		if err != nil || !sameProjectRoot(files, root, strings.TrimSpace(string(top))) {
-			return nil, fmt.Errorf("pose: federated-project-revision-unavailable")
-		}
-		revision, err := captureFederatedGit(files, root, "rev-parse", "--verify", "HEAD")
-		if err != nil {
-			return nil, fmt.Errorf("pose: federated-project-revision-unavailable")
-		}
-		object := strings.TrimSpace(string(revision)) + ":" + filepath.ToSlash(rel)
-		blobSize, err := captureFederatedGit(files, root, "cat-file", "-s", object)
-		if err != nil {
-			return nil, fmt.Errorf("pose: federated-project-revision-unavailable")
-		}
-		var committedSize int64
-		if _, err := fmt.Sscan(strings.TrimSpace(string(blobSize)), &committedSize); err != nil || committedSize < 0 || committedSize > maxFederatedGovernanceInputBytes {
-			return nil, fmt.Errorf("pose: invalid-federated-governance-input")
-		}
-		head, err := captureFederatedGit(files, root, "show", object)
-		if err != nil || !bytes.Equal(working, head) {
-			return nil, fmt.Errorf("pose: federated-governance-input-not-committed")
-		}
-		inputs[rel] = digestBytes(working)
+	source := fedcap.GovernanceSource{
+		Files:    files,
+		Validate: func(path string) error { return ValidateArtifactPathIn(files, root, path, false) },
+		Within:   func(path string) bool { return artifactPathWithin(files, root, path) },
+		SameRoot: func(path string) bool { return sameProjectRoot(files, root, path) },
+		Git:      func(args ...string) ([]byte, error) { return captureFederatedGit(files, root, args...) },
+		Digest:   digestBytes,
 	}
-	return inputs, nil
+	return source.CommittedInputs(root, paths)
 }
 
 func canonicalFederatedDigest(value any) string { return fedcap.CanonicalDigest(value) }
@@ -878,7 +837,7 @@ func captureFederatedGit(files Files, root string, args ...string) ([]byte, erro
 
 func captureFederatedGitAs(files Files, root, fallbackProducer string, args ...string) ([]byte, error) {
 	producer := governanceProducerFromFiles(files, fallbackProducer)
-	return CaptureGovernanceRawHistoryGitIn(files, root, producer, maxFederatedGovernanceInputBytes, args...)
+	return CaptureGovernanceRawHistoryGitIn(files, root, producer, fedcap.MaxGovernanceInputBytes, args...)
 }
 
 func markFederatedGitReadUnknown(files Files, root, reason string) {
@@ -895,7 +854,7 @@ func markFederatedGitReadUnknown(files Files, root, reason string) {
 
 func federatedGitAncestorIn(files Files, root, older, newer string) bool {
 	producer := governanceProducerFromFiles(files, federatedAcceptanceProducer)
-	_, err := CaptureGovernanceRawHistoryGitIn(files, root, producer, maxFederatedGovernanceInputBytes, "merge-base", "--is-ancestor", older, newer)
+	_, err := CaptureGovernanceRawHistoryGitIn(files, root, producer, fedcap.MaxGovernanceInputBytes, "merge-base", "--is-ancestor", older, newer)
 	if err == nil {
 		return true
 	}

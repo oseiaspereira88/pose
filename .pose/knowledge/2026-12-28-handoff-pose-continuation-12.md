@@ -240,6 +240,19 @@ Build, go vet, seleções Release de pose e MCP e 56 testes CLI passaram.
 O filtro amplo também selecionou TestDetachedFixtureCleanupReleasesAndJoinsEveryStart,
 recusado pela propriedade de /tmp. Apenas ele ficou fora da repetição CLI.
 
+### Segunda passagem pela 14.09
+
+GovernanceSource verifica confinamento, limite de leitura e equivalência
+com cada blob. LockRoots e LockSpecs ordenam os alvos, eliminam duplicados
+e liberam em ordem inversa após erro. Os testes de falha na terceira
+aquisição e divergência no segundo arquivo passaram sob -race com a guarda
+de seletores ampliada e os testes de core. A guarda sintática cobre os
+adaptadores enumerados e funções locais entre arquivos. Há limites por
+seletor nas travas compartilhadas e na abertura somente de leitura. A
+resolução de métodos por tipo, a
+recuperação de transferências e a projeção de dependências seguem abertas.
+Passaram 89 testes selecionados de pose, CLI e MCP, além de build e vet dos pacotes afetados.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

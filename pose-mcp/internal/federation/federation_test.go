@@ -63,7 +63,7 @@ func directWrites(file *ast.File) []string {
 			return true
 		}
 		switch sel.Sel.Name {
-		case "OpenFile", "WriteFile", "Rename", "Remove", "RemoveAll", "Mkdir", "MkdirAll", "MkdirTemp", "Create", "CreateTemp", "Link", "Symlink", "Truncate", "Chmod", "Chown", "Publish", "CreateExclusive":
+		case "OpenFile", "WriteFile", "Rename", "Remove", "RemoveAll", "Mkdir", "MkdirAll", "MkdirTemp", "Create", "CreateTemp", "Link", "Symlink", "Truncate", "Chmod", "Chown", "Publish", "CreateExclusive", "PublishFile", "WriteExclusive", "CreateDirectory", "RenameNoReplace", "WriteFileAtomic", "RemoveFile", "ReplaceFile", "WriteAt", "Chtimes", "Lchown":
 			problems = append(problems, sel.Sel.Name)
 		}
 		return true
@@ -109,7 +109,7 @@ func TestFederationAdapterWrites(t *testing.T) {
 }
 
 func TestFederationAdapterIndirectWrites(t *testing.T) {
-	for _, body := range []string{"files.WriteFile", "store.Files.Publish", "store.fsys().CreateExclusive", "dir.Rename", "root.RemoveAll"} {
+	for _, body := range []string{"files.WriteFile", "store.Files.Publish", "store.fsys().CreateExclusive", "dir.Rename", "root.RemoveAll", "fs.WriteExclusive", "fs.CreateDirectory", "files.RenameNoReplace", "file.WriteAt"} {
 		f, err := parser.ParseFile(token.NewFileSet(), "adapter.go", "package sample;func mutate(){operation:="+body+"; operation()}", 0)
 		if err != nil || len(directWrites(f)) != 1 {
 			t.Errorf("missed %s: %v", body, err)

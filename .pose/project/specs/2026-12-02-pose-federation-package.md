@@ -42,6 +42,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/federation/helpers_test.go
+- created: pose-mcp/internal/federation/coordination_test.go
+- created: pose-mcp/internal/federation/inputs.go
+- created: pose-mcp/internal/federation/locks.go
 - modified: pose-mcp/internal/pose/index_federated_material.go
 - created: pose-mcp/internal/federation/references.go
 - created: .pose/execution/starts/pose-federation-package.json
@@ -74,6 +78,10 @@ R1 compara resolução do grafo, manifesto de aceitação e transferência em fi
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. TestFederationHelperWrites acompanha referências a funções locais entre arquivos, inclusive callbacks recursivos. Mantém limites de ocorrências para travas compartilhadas e abertura somente de leitura. Passou com -race. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12. GovernanceSource verifica arquivos e objetos Git antes de devolver a prova. LockRoots e LockSpecs ordenam as aquisições e desfazem o lote em caso de falha. TestTransferLockRollback e TestGovernanceProofRejectsPartialInputs passaram sob race. Evidências em knowledge:pose-continuation-12.
+
 2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A projeção federada do índice copia as dependências antes de retirar revisões locais e recalcular o digest. As consultas de autoridade permanecem no adaptador. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R1 e R2. Qualificação e comparação de referências de transferência
@@ -94,8 +102,8 @@ ainda autoriza os projetos, lê as provas e coordena as fases da transferência.
 
 ### Requirement trace
 
-- R1 [deferred-integration: coleta de provas e coordenação ainda no adaptador] test:TestArtifactGraphSharedDAGChecksLongestPath
-- R2 [deferred-integration: falta cobrir efeitos indiretos e outros adaptadores] test:TestFederationAdapterWrites test:TestFederationAdapterIndirectWrites
+- R1 [deferred-integration: faltam recuperação da transferência e projeção de dependências] test:TestArtifactGraphSharedDAGChecksLongestPath test:TestTransferLockRollback test:TestGovernanceProofRejectsPartialInputs
+- R2 [deferred-integration: falta cobrir efeitos indiretos e outros adaptadores] test:TestFederationAdapterWrites test:TestFederationAdapterIndirectWrites test:TestFederationHelperWrites test:TestIndirectTransferCallback
 - R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report
