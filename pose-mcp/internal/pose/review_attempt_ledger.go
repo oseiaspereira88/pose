@@ -269,7 +269,8 @@ func publishLedgerJSON(root, rel string, v any) error {
 	if len(raw) > reviewLedgerMaxBytes {
 		return fmt.Errorf("ledger record exceeds bound")
 	}
-	return PublishFile(filepath.Join(dir, filepath.Base(rel)), append(raw, '\n'), 0644, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
+	_, err = publishProof(NativeFiles(), "review-ledger", filepath.Join(dir, filepath.Base(rel)), append(raw, '\n'), PublishExpectation{Mode: ExpectAbsent})
+	return err
 }
 
 func (s Store) readDelegatedReviewAttempts(bundle string, budgets ...*reviewInventoryBudget) ([]DelegatedReviewAttempt, error) {

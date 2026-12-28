@@ -118,3 +118,29 @@ func TestStorageRelocatedResult(t *testing.T) {
 	storageFixture(t, root, "results/old.json", "restored")
 	check(0, 1, 2)
 }
+
+type replacedProofFiles struct{ Files }
+
+func (f replacedProofFiles) Publish(name string, data []byte, perm os.FileMode, class string, expect PublishExpectation) error {
+	if err := f.Files.Publish(name, data, perm, class, expect); err != nil {
+		return err
+	}
+	return os.WriteFile(name, []byte("changed!"), 0600)
+}
+
+func TestStorageProofReplacement(t *testing.T) {
+	root := t.TempDir()
+	files := replacedProofFiles{NativeFiles()}
+	raw := []byte("original")
+	if err := writeImmutableJSONIn(files, filepath.Join(root, "seal"), raw); err == nil {
+		t.Fatal("seal accepted replacement")
+	}
+	s := Store{Root: root, FS: files}
+	var r OperationResult
+	if err := s.releasePublish(&r, "manifest", filepath.Join(root, "release"), nil, raw); err == nil || len(r.Unconfirmed) != 1 || len(r.Effects) != 0 {
+		t.Fatal(r, err)
+	}
+	if string(raw) != "original" {
+		t.Fatal("producer lost original")
+	}
+}
