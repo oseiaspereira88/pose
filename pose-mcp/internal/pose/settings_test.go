@@ -115,17 +115,17 @@ func TestDeferredGatesCountsInProgressSpecs(t *testing.T) {
 	}
 	store := Store{Root: root}
 	settings, _ := LoadProjectSettings(root)
-	full, err := store.DeferredGates(settings)
+	full, err := SettingsReader(store).DeferredGates(settings)
 	if err != nil || full.Mode != GateModeFull || len(full.Waiting) != 0 || full.Due {
 		t.Fatalf("full %+v %v", full, err)
 	}
 	settings = settings.WithValue(SettingGatesMode, json.RawMessage(`"deferred"`))
-	deferred, err := store.DeferredGates(settings)
+	deferred, err := SettingsReader(store).DeferredGates(settings)
 	if err != nil || strings.Join(deferred.Waiting, ",") != "spec-a,spec-b" || deferred.Due {
 		t.Fatalf("deferred %+v %v", deferred, err)
 	}
 	settings = settings.WithValue(SettingGatesBatchCeiling, json.RawMessage(`1`))
-	if due, _ := store.DeferredGates(settings); !due.Due {
+	if due, _ := SettingsReader(store).DeferredGates(settings); !due.Due {
 		t.Fatalf("above the ceiling: %+v", due)
 	}
 }

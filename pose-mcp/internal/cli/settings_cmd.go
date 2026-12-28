@@ -40,7 +40,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 	if len(rest) > 0 {
 		verb, rest = rest[0], rest[1:]
 	}
-	settings, err := posemodel.LoadProjectSettings(root)
+	settings, err := posemodel.SettingsReader(posemodel.Store{Root: root}).Load()
 	if err != nil {
 		out.Failure(fmt.Sprintf("pose settings: %v; fix or remove the file first", err))
 		return 1
@@ -129,7 +129,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 			// The transition reported is the one applied, read from the
 			// file as the update found it (batch review round 6,
 			// settings-update-reports-stale-before).
-			if err := posemodel.UpdateProjectSettings(root, func(current cfg.ProjectSettings) cfg.ProjectSettings {
+			if err := posemodel.SettingsDisk(root).Update(func(current cfg.ProjectSettings) cfg.ProjectSettings {
 				if b, err := current.Resolve(def.Key); err == nil {
 					result["before"] = b.Value
 				}
@@ -144,7 +144,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		out.ContractLine(fmt.Sprintf("%s: %s -> %s (%s)", def.Key, before.Value, after.Value, after.Source))
 		if !apply {
-			out.ContractLine("preview only; rerun with --apply to write " + posemodel.InstanceRel(root, "policy/"+posemodel.SettingsPolicyFile))
+			out.ContractLine("preview only; rerun with --apply to write " + posemodel.InstanceRel(root, "policy/"+cfg.SettingsPolicyFile))
 		}
 		return 0
 	}
@@ -212,7 +212,7 @@ func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSetting
 		values = append(values, listedSetting{SettingValue: value, PolicyFloor: floor})
 	}
 	unknown, _ := settings.Problems()
-	gates, err := posemodel.Store{Root: root}.DeferredGates(settings)
+	gates, err := posemodel.SettingsReader(posemodel.Store{Root: root}).DeferredGates(settings)
 	if err != nil {
 		out.Failure(fmt.Sprintf("pose settings: %v", err))
 		return 1
@@ -229,7 +229,7 @@ func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSetting
 		out.ContractLine(fmt.Sprintf("%s = %s (%s; default %s) — %s", value.Key, value.Value, value.Source, value.Default, value.DescriptionEN))
 	}
 	for _, key := range unknown {
-		out.Finding(cliout.Finding{State: cliout.StateWarning, Message: fmt.Sprintf("%s in %s is not a setting this engine knows", key, posemodel.InstanceRel(root, "policy/"+posemodel.SettingsPolicyFile))})
+		out.Finding(cliout.Finding{State: cliout.StateWarning, Message: fmt.Sprintf("%s in %s is not a setting this engine knows", key, posemodel.InstanceRel(root, "policy/"+cfg.SettingsPolicyFile))})
 	}
 	age := "?"
 	if queue.OldestDays != nil {

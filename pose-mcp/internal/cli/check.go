@@ -1820,7 +1820,8 @@ func (checker *nativeChecker) checkReviewConvergence() {
 }
 
 func (checker *nativeChecker) checkSettings() {
-	settings, err := pose.LoadProjectSettingsIn(checker.fsys(), checker.root)
+	reader := pose.SettingsReader(pose.Store{Root: checker.root, FS: checker.fsys()})
+	settings, err := reader.Load()
 	if err != nil {
 		checker.issue(cliout.StateError, checker.message("settings: "+err.Error(), "configurações: "+err.Error()))
 		return
@@ -1837,7 +1838,7 @@ func (checker *nativeChecker) checkSettings() {
 	}
 	// Waiting specs are counted through the checker's own view (batch
 	// review round 6, settings-check-mixes-file-views).
-	gates, err := pose.Store{Root: checker.root, FS: checker.fsys()}.DeferredGates(settings)
+	gates, err := reader.DeferredGates(settings)
 	if err != nil {
 		checker.issue(cliout.StateError, checker.message("settings: "+err.Error(), "configurações: "+err.Error()))
 		return

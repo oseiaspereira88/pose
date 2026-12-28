@@ -11,13 +11,26 @@ import (
 	"unicode"
 )
 
+// Reader binds a single operation's document and catalogue. Full mode
+// needs no catalogue lookup, even when the directory is inaccessible.
+type Reader struct {
+	ReadRaw    func() ([]byte, bool, error)
+	SourcePath func() string
+	GroupLimit int
+	Members    func() ([]Member, bool, error)
+}
+
+func (r Reader) DeferredGates(settings ProjectSettings) (DeferredGatesStatus, error) {
+	return DeferredGates(settings, r.GroupLimit, r.Members)
+}
+
 // Load uses the confined reader before resolving the layout-specific source.
-func Load(read func() ([]byte, bool, error), sourcePath func() string) (ProjectSettings, error) {
-	raw, exists, err := read()
+func (r Reader) Load() (ProjectSettings, error) {
+	raw, exists, err := r.ReadRaw()
 	if err != nil {
 		return ProjectSettings{}, err
 	}
-	source := sourcePath()
+	source := r.SourcePath()
 	if !exists {
 		return ProjectSettings{SchemaVersion: 1}.WithSource(source), nil
 	}
@@ -247,4 +260,40 @@ func GroupMaxMembers(settings ProjectSettings, fallback int) int {
 		return fallback
 	}
 	return n
+}
+
+// MachineJobsChoice is machine.jobs as a command applies it: the mode (auto,
+// all or fixed), the number when fixed, where it came from, and why a stored
+// value was set aside (spec pose-machine-use-settings, batch review F2, F3).
+type MachineJobsChoice struct {
+	Mode    string
+	N       int
+	Source  string
+	Problem string
+	// FileUnreadable is set when the whole settings file, not machine.jobs,
+	// was set aside (batch round 14, N105).
+	FileUnreadable bool
+}
+
+// MachineJobs resolves machine.jobs through the operation's files. The
+// value validated by Resolve is the one applied, trimmed the same way, so a
+// stored value either applies or is reported as set aside.
+func (r Reader) MachineJobs() MachineJobsChoice {
+	settings, err := r.Load()
+	if err != nil {
+		return MachineJobsChoice{Mode: MachineJobsAuto, Source: "default", Problem: "the settings file cannot be read: " + err.Error(), FileUnreadable: true}
+	}
+	value, err := settings.Resolve(SettingMachineJobs)
+	if err != nil {
+		return MachineJobsChoice{Mode: MachineJobsAuto, Source: "default", Problem: err.Error()}
+	}
+	source := "setting machine.jobs"
+	if value.Source == "default" {
+		source = "default"
+	}
+	text := strings.TrimSpace(value.Value)
+	if parsed, err := strconv.Atoi(text); err == nil {
+		return MachineJobsChoice{Mode: "fixed", N: parsed, Source: source}
+	}
+	return MachineJobsChoice{Mode: text, Source: source}
 }

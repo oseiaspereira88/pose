@@ -121,7 +121,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 	if err != nil {
 		return result, err
 	}
-	gates, err := s.DeferredGates(settings)
+	gates, err := SettingsReader(s).DeferredGates(settings)
 	if err != nil {
 		return result, err
 	}
