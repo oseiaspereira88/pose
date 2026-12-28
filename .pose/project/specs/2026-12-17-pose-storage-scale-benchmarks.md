@@ -116,3 +116,25 @@ pode perder arquivos breves, desvinculados ou criados em outras pastas.
 | 1000 | 146 | 147 | 4096 | 736 |
 | 10000 | 1235 | 1268 | 4096 | 3503 |
 | 50000 | 5965 | 8258 | 4096 | 17460 |
+
+### Ensaio localizado em 2026-12-28
+
+Em 252f3ee9e e 178f83a75, com a CLI 7.4.1-dev da base 3f2c07c72,
+`python3 -B scripts/bench_governance.py storage --qualification` retornou
+zero. Linux amd64, Go 1.26.11, quota de quatro CPUs, 16 GiB, overlay,
+três repetições por operação. Houve compilações e outras leituras Git
+simultâneas. Não inferir regressão ou aprovação na máquina de referência.
+O acréscimo médio foi de 1,678 arquivo por encerramento nas quatro cargas.
+Tempos em milissegundos, p50/p95. Verificação Git inclui o clone.
+
+| Specs | Bytes adicionais por encerramento | Pack em bytes | Ativas | Lint individual | Lint global | Inventário | Clone | Verificação Git |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 2812,61 | 34944 | 19/20 | 32/37 | 42/46 | 35/39 | 96/117 | 111/133 |
+| 1000 | 2814,03 | 355944 | 42/52 | 93/110 | 198/217 | 144/250 | 324/426 | 380/492 |
+| 10000 | 2815,48 | 3571317 | 247/260 | 791/860 | 1903/1933 | 767/863 | 3816/4106 | 4211/4600 |
+| 50000 | 2816,50 | 17880831 | 4058/4772 | 9844/11613 | 13407/13730 | 7062/7697 | 27981/28443 | 29245/30220 |
+
+Com 50 mil specs, máximos do lint global de 162752 KiB de RSS, 146843135
+bytes em rchar e 603593 chamadas em syscr. Os 4096 bytes transitórios
+observados são limite inferior. rchar inclui cache. Lint e fsck não verificam
+a história completa de provas. Os tetos candidatos permanecem inalterados.
