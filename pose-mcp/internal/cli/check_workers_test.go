@@ -1,6 +1,8 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
+
 	"os"
 	"runtime"
 	"testing"
@@ -94,14 +96,14 @@ func TestCheckWorkersFollowAFixedMachineJobs(t *testing.T) {
 
 func TestAllValidationJobsUsesEveryCoreTheMemoryAllows(t *testing.T) {
 	gib := uint64(1 << 30)
-	if got := allValidationJobs(validationResources{cpus: 16, memory: 30 * gib, memoryKnown: true}); got != 16 {
+	if got := valcap.AllJobs(valcap.Resources{CPUs: 16, Memory: 30 * gib, MemoryKnown: true}); got != 16 {
 		t.Fatalf("16 cores and 30 GiB: %d", got)
 	}
-	if got := allValidationJobs(validationResources{cpus: 16, memory: 6 * gib, memoryKnown: true}); got != 4 {
+	if got := valcap.AllJobs(valcap.Resources{CPUs: 16, Memory: 6 * gib, MemoryKnown: true}); got != 4 {
 		t.Fatalf("memory bound: %d", got)
 	}
 	// Unknown memory is as conservative as auto (batch review F1).
-	if got := allValidationJobs(validationResources{cpus: 16}); got != 4 {
+	if got := valcap.AllJobs(valcap.Resources{CPUs: 16}); got != 4 {
 		t.Fatalf("unknown memory: %d", got)
 	}
 }
@@ -111,9 +113,9 @@ func TestAllValidationJobsUsesEveryCoreTheMemoryAllows(t *testing.T) {
 func ampleCheckMemory(t *testing.T) {
 	t.Helper()
 	old := checkResources
-	checkResources = func() validationResources {
+	checkResources = func() valcap.Resources {
 		// Enough for every core whatever the host (batch round 34, F3).
-		return validationResources{cpus: float64(runtime.NumCPU()), memory: uint64(runtime.NumCPU()+1) * checkWorkerMemory, memoryKnown: true}
+		return valcap.Resources{CPUs: float64(runtime.NumCPU()), Memory: uint64(runtime.NumCPU()+1) * checkWorkerMemory, MemoryKnown: true}
 	}
 	t.Cleanup(func() { checkResources = old })
 }

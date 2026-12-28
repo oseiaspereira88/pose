@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"io"
 	"os"
 	"os/exec"
@@ -308,7 +309,7 @@ const closeGitDiagnosticBytes = 8 << 10
 
 // closeGitOutput runs cmd keeping only the tail of its combined output.
 func closeGitOutput(cmd *exec.Cmd) (string, error) {
-	tail := &tailBuffer{capacity: closeGitDiagnosticBytes}
+	tail := &valcap.TailBuffer{Capacity: closeGitDiagnosticBytes}
 	cmd.Stdout, cmd.Stderr = tail, tail
 	err := cmd.Run()
 	// What Git and its hooks print loses URL credentials and terminal

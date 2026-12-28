@@ -1,6 +1,8 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
+
 	"os"
 	"testing"
 )
@@ -25,8 +27,8 @@ func TestACgroupMembershipOutsideTheMountIsUnresolved(t *testing.T) {
 		}
 		return nil, os.ErrNotExist
 	}
-	got := effectiveValidationResources(read, 64)
-	if !got.unresolved || readOutside {
-		t.Fatalf("a membership outside the hierarchy was joined onto the mount: unresolved=%v read=%v", got.unresolved, readOutside)
+	got := valcap.EffectiveResources(read, 64)
+	if !got.Unresolved || readOutside {
+		t.Fatalf("a membership outside the hierarchy was joined onto the mount: unresolved=%v read=%v", got.Unresolved, readOutside)
 	}
 }

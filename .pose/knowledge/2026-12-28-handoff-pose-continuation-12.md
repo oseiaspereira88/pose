@@ -151,14 +151,31 @@ expôs a mesma recusa de confiança na raiz /, de proprietário nobody.
 A amostra não qualifica o conjunto completo de bundles do pose-dist.
 A spec permanece aberta para essa comparação e revisão independente.
 
+### Segunda passagem pela 14.10
+
+A seleção e a contagem de etapas usam um único plano. O pacote validate
+executa os checks, serializa o acesso dos dois canais de saída ao limite
+e à captura, decide reutilização e retenção, contabiliza cancelamentos,
+calcula limites de paralelismo e produz os relatórios JSON, JUnit e SARIF.
+A CLI ainda compõe a execução, inspeciona o repositório e fornece os
+adaptadores de isolamento, publicação e evidência.
+
+Passaram os 172 testes de topo em validate*test.go e check_workers*test.go
+da CLI, core e validate com -race, go vet ./..., compilação dos testes
+de todos os pacotes e lint estrito. Em fixture com dois jobs e dois checks,
+os relatórios coincidiram com o binário da segunda passagem pela 14.07
+nos casos pass, fail, error e skipped, com saídas 0, 1, 1 e 0. Conferiu-se
+o hash de cada executável antes de retirar a identidade do motor, o horário
+e as durações da comparação. Não houve qualificação de cgroup delegado.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de
    merge-base, diff e leituras de HEAD sem eliminar auditorias. Confirmar
    o encerramento de processos sob carga e em cadeia de diretórios confiável.
 2. Concluir persistência e execução de delegações, coleta
-   federada e disco do índice, preparação de releases e execução das
-   validações. Continuar retirando grupos de Store e testar outras rotas.
+   federada e disco do índice, preparação de releases e integração das
+   validações com os adaptadores. Continuar retirando grupos de Store e testar outras rotas.
 3. Retomar rotação dos demais logs, classificação e promoção legada,
    formatos portáteis adicionais, provedores de limpeza, caches, reconstrução
    histórica e reservas multiprojeto. Não presumir autorização para expurgo.

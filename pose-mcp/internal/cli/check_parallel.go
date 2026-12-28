@@ -1,6 +1,8 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
+
 	"fmt"
 	"os"
 	"runtime"
@@ -124,8 +126,8 @@ func checkWorkerChoice(files posemodel.Files, root string) (int, string) {
 
 // checkResources is what the check may use: the validation's own reading of
 // cores, available memory and cgroup limits.
-var checkResources = func() validationResources {
-	return effectiveValidationResources(os.ReadFile, runtime.NumCPU())
+var checkResources = func() valcap.Resources {
+	return valcap.EffectiveResources(os.ReadFile, runtime.NumCPU())
 }
 
 // checkWorkerMemory is what one worker of the check is allowed. Each closeout
@@ -139,15 +141,15 @@ const checkWorkerMemory = 2 << 30
 // memoryBoundCheckWorkers is every core, bounded by the memory available at
 // checkWorkerMemory a worker, never below 8 or the core count where that is
 // fewer; an unknown memory budget gets the floor.
-func memoryBoundCheckWorkers(available validationResources) (int, string) {
-	workers, source := int(available.cpus), "default: every core"
-	if available.memoryKnown {
-		if byMemory := int(available.memory / checkWorkerMemory); byMemory < workers {
+func memoryBoundCheckWorkers(available valcap.Resources) (int, string) {
+	workers, source := int(available.CPUs), "default: every core"
+	if available.MemoryKnown {
+		if byMemory := int(available.Memory / checkWorkerMemory); byMemory < workers {
 			workers, source = byMemory, "default: available memory"
 		}
 	}
 	// Without an established memory budget the floor is all the check takes.
-	unknown := !available.memoryKnown || available.unresolved
+	unknown := !available.MemoryKnown || available.Unresolved
 	if unknown {
 		workers, source = 0, "default: memory budget unknown"
 	}
@@ -156,7 +158,7 @@ func memoryBoundCheckWorkers(available validationResources) (int, string) {
 	// source names the floor whenever it raised the count, a memory that
 	// affords no worker at all included, with the floor it applied (batch
 	// round 34, F1).
-	if floor := min(checkWorkerFloor, max(int(available.cpus), 1)); workers < floor {
+	if floor := min(checkWorkerFloor, max(int(available.CPUs), 1)); workers < floor {
 		if !unknown {
 			source = fmt.Sprintf("default: floor of %d workers", floor)
 		}

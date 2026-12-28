@@ -8,6 +8,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -619,11 +620,11 @@ func TestCarryPlansAgainstThePinnedHead(t *testing.T) {
 	}
 	digest := sha256.Sum256(raw)
 	plan := planCarry(f.root, carryResults, "strict", "sha256:"+hex.EncodeToString(digest[:]), pinned, matrix, modules)
-	if plan.record.Used && len(plan.record.Selected) != 0 {
-		t.Fatalf("selected = %v, want nothing changed up to the pinned head", plan.record.Selected)
+	if plan.Record.Used && len(plan.Record.Selected) != 0 {
+		t.Fatalf("selected = %v, want nothing changed up to the pinned head", plan.Record.Selected)
 	}
-	if !plan.record.Used && !strings.Contains(plan.record.Reason, "engine") {
-		t.Fatalf("carry unused for an unexpected reason: %q", plan.record.Reason)
+	if !plan.Record.Used && !strings.Contains(plan.Record.Reason, "engine") {
+		t.Fatalf("carry unused for an unexpected reason: %q", plan.Record.Reason)
 	}
 }
 
@@ -1200,7 +1201,8 @@ func TestCarryRefusesWorkingMetadataThatDiffersFromHead(t *testing.T) {
 // A cancelled run binds no material (review round 16, N47).
 func TestCancellationMakesBindingsUnavailable(t *testing.T) {
 	run := validationRunResult{MaterialClean: true, MaterialProvenance: map[string]string{"s": "sha256:abc"}}
-	if !finalizeCancellation(&run) || run.MaterialClean || run.MaterialProvenance["s"] != posemodel.MaterialBindingUnavailable {
+	valcap.Tally{}.Finish(&run, true, posemodel.MaterialBindingUnavailable)
+	if !run.Cancelled || run.MaterialClean || run.MaterialProvenance["s"] != posemodel.MaterialBindingUnavailable {
 		t.Fatalf("run = %+v, want a cancelled run unclean with unavailable bindings", run)
 	}
 }

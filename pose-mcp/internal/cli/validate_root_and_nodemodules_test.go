@@ -65,7 +65,7 @@ func TestSanitizeGoCheckArgs_FiltersNodeModules(t *testing.T) {
 	}
 
 	args := []string{"test", "./..."}
-	sanitized := sanitizeGoCheckArgs(context.Background(), root, "go", args)
+	sanitized := validationRunner().SanitizeGoCheckArgs(context.Background(), root, "go", args)
 
 	// Since go list will return packages or empty list for temp dir, verify node_modules is not in args
 	for _, arg := range sanitized {
