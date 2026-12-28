@@ -76,6 +76,8 @@ O relatório de uma simulação não é credencial. Cada escrita revalida a auto
 ## 6. Validation
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-09. R1–3. --restore possui prévia e autorização exclusivas. Reconstitui a entrada ausente no censo anterior, verifica a conclusão e referências, exige destino ausente e confere a publicação antes de retirar a cópia privada. TestStorageResidueRestore detectou divergência no censo pela própria retirada do checkpoint. Correção e repetição na engine e CLI aprovadas. Nenhuma limpeza retrospectiva.
+
 2026-12-28 — knowledge:pose-continuation-08. R1–3. O provedor de checkpoints mantém uma vaga de quarentena no cache com plano e bytes originais, conferidos antes da remoção e na repetição. A vaga ocupada por outro objeto bloqueia o plano. Sem liberação física declarada. Restam recuperação operacional entre dias, rotação, diagnóstico geral e outros provedores.
 
 2026-12-28 — R1–3 e R5. TestStorageCleanupSharedDocument reproduziu a seleção de documento com vínculo físico. A prévia e suas repetições sob trava agora bloqueiam esse caso. TestStorageCleanupAfterEffects injetou troca após mover e após registrar a realocação. Ambas as fixtures preservaram o original e a substituição. O diagnóstico rotativo agora inclui digest do item, estado e código de erro sem nomes ou caminhos. O journal continua sendo a autoridade. Quarentena geral e demais provedores pendentes.

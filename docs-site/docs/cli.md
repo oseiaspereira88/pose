@@ -175,7 +175,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose stats governance [--since-days N] [--maturity-days N] [--min-sample N] [--band baseline|elevated|critical|unknown] [--report-type standard|doc-audit|unknown] [--waits] [--rework] [--outcomes] [--json]`
 - `pose storage status [--compare <commit>] [--json]`
 - `pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]`
-- `pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]`
+- `pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json]`
 - `pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]`
 - `pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]`
 - `pose suggest [<type>] [--domain <d>] [--path <p>] [--json]`
@@ -511,7 +511,16 @@ One private slot in the instance cache (`storage-checkpoint-quarantine.json`)
 holds the original bytes and plan. No space savings are claimed. A different
 or invalid record blocks recovery. Preserve that slot for operator review.
 After an interruption, repeat the same command. If the plan changed, inspect
-the source and slot before requesting a new preview.
+the source and slot before requesting a new preview. Across a UTC date
+change use a fresh plan. Other inputs must still match.
+
+To reverse quarantine, preview `pose storage cleanup --restore --select PATH --json`.
+Use the returned restore digest with the same flags and
+`--apply --expect-plan DIGEST`. The original quarantine digest cannot
+authorize restoration. The destination must be absent. POSE rechecks
+the reference census and terminal verdict, publishes the original bytes
+and verifies the restored checkpoint before removing the private copy.
+If confirmation fails, inspect both locations before retrying.
 
 To plan the disposition of findings, pass a project-relative investigation
 file ending in `-findings.md`. Select `keep`, `triage` or `consolidate`.

@@ -40,6 +40,8 @@ Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas 
 Unificar sinais do closeout, do supervisor e do coletor de temporários com a decisão de posicionamento privado. Separar a remoção que pertence ao próprio produtor da triagem retrospectiva.
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/publish.go
+- modified: pose-mcp/internal/cli/storage_test.go
 - modified: pose-mcp/internal/pose/storage_cleanup.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - created: pose-mcp/internal/pose/residue_owner_unix.go
@@ -83,6 +85,8 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 - R4 [deferred-integration: recuperação sob trava em fixtures, sem autorização para limpeza retrospectiva] test:TestStorageResidueCheckpoint test:TestStorageResidueCleanupPreview
 
 ### Execution log
+
+2026-12-28 — knowledge:pose-continuation-09. R2–4. A recuperação aceita nova autorização após virada UTC apenas para o mesmo objeto e entradas. A publicação de validação divide saídas extensas em segmentos privados de 1 MiB. TestValidationScratchRotation confirma recomposição integral em falha, término com sucesso e recusa de vínculo compartilhado. Não há expurgo de diagnósticos antigos.
 
 2026-12-28 — knowledge:pose-continuation-08. R2 e R4. A recuperação de um checkpoint terminal selecionado exige o digest do plano e a trava de governança. TestStorageResiduePlannedRecovery cobre falha de remoção, repetição após sucesso, vínculo físico e substituição. TestStorageCleanupTerminalCheckpoint exercita a CLI. Nenhum registro histórico real foi movido.
 

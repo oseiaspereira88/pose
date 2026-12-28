@@ -250,3 +250,49 @@ func TestStorageResiduePlannedRecovery(t *testing.T) {
 		t.Fatal("replayed against replacement")
 	}
 }
+
+func TestStorageResidueRestore(t *testing.T) {
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	sel := s.InspectCloseoutCheckpoint(cp.Scope).Path
+	preview := func() CleanupPlan {
+		p, err := PlanStorageCleanup(t.Context(), root, sel, time.Now())
+		if err != nil || p.Action != "quarantine" {
+			t.Fatal(p, err)
+		}
+		return p
+	}
+	p := preview()
+	failed := s
+	failed.FS = interruptedCheckpointRemoval{s.fsys(), closeoutCheckpointPath(root, cp.Scope)}
+	if err := RecoverStorageCheckpoint(t.Context(), failed, sel, p.Digest); !errors.Is(err, os.ErrPermission) {
+		t.Fatal(err)
+	}
+	tomorrow, err := PlanStorageCleanup(t.Context(), root, sel, time.Now().Add(24*time.Hour))
+	if err != nil || tomorrow.Action != "quarantine" || tomorrow.Digest == p.Digest {
+		t.Fatal(tomorrow, err)
+	}
+	if err := RecoverStorageCheckpoint(t.Context(), s, sel, p.Digest); err != nil {
+		t.Fatal(err)
+	}
+	restore, err := PlanCheckpointRestore(t.Context(), root, sel, time.Now())
+	if err != nil || restore.Action != "restore" || restore.Digest == p.Digest {
+		t.Fatal(restore, err)
+	}
+	if RestoreStorageCheckpoint(t.Context(), s, sel, p.Digest) == nil {
+		t.Fatal("accepted removal authorization")
+	}
+	if err := RestoreStorageCheckpoint(t.Context(), s, sel, restore.Digest); err != nil {
+		t.Fatal(err)
+	}
+	if !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
+		t.Fatal("lost original")
+	}
+	if RestoreStorageCheckpoint(t.Context(), s, sel, restore.Digest) == nil {
+		t.Fatal("overwrote existing checkpoint")
+	}
+	preview()
+}

@@ -197,4 +197,12 @@ func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
 			t.Fatal(got)
 		}
 	}
+	recovery := run("--restore")
+	if recovery.Action != "restore" || recovery.Digest == p.Digest {
+		t.Fatal(recovery)
+	}
+	got := run("--restore", "--apply", "--expect-plan", recovery.Digest)
+	if got.Action != "restored" || s.InspectCloseoutCheckpoint(cp.Scope).State != pose.CheckpointValid {
+		t.Fatal(got)
+	}
 }

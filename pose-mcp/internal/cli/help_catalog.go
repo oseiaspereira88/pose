@@ -286,10 +286,11 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Name:            "storage",
 		SummaryEN:       "Measure storage and preview an archive move",
 		SummaryPtBR:     "Mede armazenamento e simula um arquivamento",
-		Usage:           "pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json] | pose storage status [--compare <commit>] [--json] | pose storage analyze [--limit <n>] [--cursor <token>] [--compare <commit>] [--json] | pose storage disposition --findings <path> --choice keep|triage|consolidate [--destination <path>] [--json] | pose storage retention [--profile essential|balanced|audit] [--scope <ref>] [--json]",
+		Usage:           "pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json] | pose storage status [--compare <commit>] [--json] | pose storage analyze [--limit <n>] [--cursor <token>] [--compare <commit>] [--json] | pose storage disposition --findings <path> --choice keep|triage|consolidate [--destination <path>] [--json] | pose storage retention [--profile essential|balanced|audit] [--scope <ref>] [--json]",
 		DescriptionEN:   "Use status for totals, analyze for groups by producer and age, and retention to compare time windows and inspect protections. Exit 1 reports incomplete coverage. Cleanup previews one document or checkpoint. With --apply and a matching plan, archive a document or quarantine a verified terminal checkpoint. No profile is activated.",
 		DescriptionPtBR: "Use status para totais, analyze para grupos por produtor e idade, e retention para comparar prazos e consultar proteções. Saída 1 indica cobertura parcial. Cleanup examina um documento ou checkpoint. Com --apply e o plano correspondente, arquive um documento ou coloque um checkpoint terminal verificado em quarentena. Nenhum perfil é ativado.",
 		Flags: []FlagHelp{
+			{"--restore", "Restore a verified checkpoint from quarantine", "Restaura um checkpoint verificado da quarentena"},
 			{"--select PATH", "Select a knowledge note, report or checkpoint", "Seleciona uma nota de conhecimento, relatório ou checkpoint"},
 			{"--dry-run", "Preview only (default)", "Apenas simula (padrão)"},
 			{"--apply", "Apply the selected archive or quarantine plan", "Aplica o plano de arquivamento ou quarentena selecionado"},

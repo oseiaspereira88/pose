@@ -17,15 +17,19 @@ import (
 func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int {
 	fs := flag.NewFlagSet("cleanup", flag.ContinueOnError)
 	fs.SetOutput(io.Discard)
+	restore := fs.Bool("restore", false, "")
 	dry := fs.Bool("dry-run", false, "")
 	apply := fs.Bool("apply", false, "")
 	selected := fs.String("select", "", "")
 	expected := fs.String("expect-plan", "", "")
 	asJSON := fs.Bool("json", false, "")
-	if fs.Parse(args) != nil || fs.NArg() != 0 || *dry && *apply || *apply != (*expected != "") || *apply && *selected == "" {
-		return usageError(stderr, "pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]")
+	if fs.Parse(args) != nil || fs.NArg() != 0 || *dry && *apply || *apply != (*expected != "") || (*apply || *restore) && *selected == "" {
+		return usageError(stderr, "pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json]")
 	}
 	preview := func() (pose.CleanupPlan, error) {
+		if *restore {
+			return pose.PlanCheckpointRestore(context.Background(), root, *selected, time.Now())
+		}
 		return pose.PlanStorageCleanup(context.Background(), root, *selected, time.Now())
 	}
 	p, err := preview()
@@ -33,7 +37,13 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if *apply && p.Class == pose.StorageOperational && (p.Action == "quarantine" || p.Reason == "checkpoint-absent") {
+	if *apply && *restore {
+		if p.Digest != *expected || pose.RestoreStorageCheckpoint(context.Background(), pose.Store{Root: root}, *selected, *expected) != nil {
+			fmt.Fprintln(stderr, tr("Restore unconfirmed. Inspect the source and quarantine.", "Restauração não confirmada. Confira a origem e a quarentena."))
+			return 1
+		}
+		p.Action = "restored"
+	} else if *apply && p.Class == pose.StorageOperational && (p.Action == "quarantine" || p.Reason == "checkpoint-absent") {
 		store := pose.Store{Root: root}
 		if err := pose.RecoverStorageCheckpoint(context.Background(), store, *selected, *expected); err != nil {
 			fmt.Fprintln(stderr, tr("Checkpoint recovery not confirmed. Check the plan and quarantine.", "Recuperação não confirmada. Confira o plano e a quarentena."))
