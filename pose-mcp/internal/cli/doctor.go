@@ -142,8 +142,13 @@ func redactSecretShapedContent(s string) string {
 	return s
 }
 
-func cmdDoctor(args []string, stdout, stderr io.Writer) int {
-	locale := cliLocaleValue()
+type doctorInvocation struct {
+	Invocation
+	threshold int
+}
+
+func (inv doctorInvocation) cmdDoctor(args []string, stdout, stderr io.Writer) int {
+	locale := localeForValue(inv.Getenv("POSE_LOCALE"), nil)
 	text := func(english, portuguese string) string { return cliText(locale, english, portuguese) }
 	jsonOut, fix, yes := false, false, false
 	only := ""
@@ -190,7 +195,7 @@ func cmdDoctor(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	root, findings := runDoctorDiagnostics(locale)
+	root, findings := inv.runDoctorDiagnostics(locale)
 	if !fix {
 		return doctorReport(root, findings, jsonOut, stdout, locale)
 	}
@@ -209,7 +214,7 @@ func cmdDoctor(args []string, stdout, stderr io.Writer) int {
 	if !yes {
 		return doctorFixPreview(findings, candidates, jsonOut, stdout, locale)
 	}
-	return doctorFixApply(root, findings, candidates, jsonOut, stdout, stderr, locale)
+	return inv.doctorFixApply(root, findings, candidates, jsonOut, stdout, stderr, locale)
 }
 
 func fixableCodes() []string {
@@ -222,7 +227,7 @@ func fixableCodes() []string {
 
 // runDoctorDiagnostics is the read-only diagnostic pass, factored out so
 // --fix --yes can call it again after applying fixes (recheck, R3).
-func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFinding) {
+func (inv doctorInvocation) runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFinding) {
 	text := func(english, portuguese string) string { return cliText(locale, english, portuguese) }
 	add := func(check, level, message, hint string) {
 		class, fixCode := classifyFinding(check, level)
@@ -259,7 +264,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	}
 
 	// 2. Instance.
-	r, err := projectRoot()
+	r, err := inv.projectRoot()
 	if err != nil {
 		add("instance.root", "error", fmt.Sprintf(text("could not resolve root: %v", "root não resolvido: %v"), err), "")
 		return "", findings
@@ -344,7 +349,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 		add("project.identity", "error", fileErr.Error(), text("fix .pose/project.json: {\"schema_version\":1,\"project_id\":\"proj.<name>\"}", "corrija .pose/project.json: {\"schema_version\":1,\"project_id\":\"proj.<nome>\"}"))
 	} else if !ok {
 		add("project.identity", "warn", fmt.Sprintf(text("no .pose/project.json: the project id is derived from the directory name (%s) and changes with the checkout", "sem .pose/project.json: o id do projeto vem do nome do diretório (%s) e muda com o checkout"), posemodel.DefaultProjectID(root)), text("declare it: {\"schema_version\":1,\"project_id\":\"proj.<name>\"} in .pose/project.json", "declare-o: {\"schema_version\":1,\"project_id\":\"proj.<nome>\"} em .pose/project.json"))
-	} else if env := os.Getenv("POSE_DEFAULT_PROJECT_ID"); env != "" && env != declared {
+	} else if env := inv.Getenv("POSE_DEFAULT_PROJECT_ID"); env != "" && env != declared {
 		add("project.identity", "warn", fmt.Sprintf(text("POSE_DEFAULT_PROJECT_ID is %s but .pose/project.json declares %s; resolution refuses the conflict", "POSE_DEFAULT_PROJECT_ID é %s mas .pose/project.json declara %s; a resolução recusa o conflito"), env, declared), text("make the binding (.mcp.json or the environment) name the declared id", "faça o vínculo (.mcp.json ou ambiente) usar o id declarado"))
 	} else {
 		add("project.identity", "ok", fmt.Sprintf(text("project %s declared in .pose/project.json", "projeto %s declarado em .pose/project.json"), declared), "")
@@ -385,12 +390,12 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// touched each artifact; on a long history each lookup walks it, and a
 	// commit-graph with changed-path filters answers it from the filters
 	// (spec pose-doctor-recommends-the-commit-graph).
-	graph, graphErr := readCommitGraphState(root)
+	graph, graphErr := readCommitGraphState(root, inv.threshold)
 	switch {
 	case errors.Is(graphErr, errCommitGraphNotApplicable):
 	case graphErr != nil:
 		add("git.commit-graph", "warn", text("Git commit-graph state could not be read: "+graphErr.Error(), "estado do commit-graph do Git não pôde ser lido: "+graphErr.Error()), text("check that the repository and its object directory are readable", "confira se o repositório e o diretório de objetos podem ser lidos"))
-	case graph.commits < commitGraphHistoryThreshold:
+	case graph.commits < inv.threshold:
 		add("git.commit-graph", "ok", text(fmt.Sprintf("history of %d commits does not need a commit-graph", graph.commits), fmt.Sprintf("histórico de %d commits não precisa de commit-graph", graph.commits)), "")
 	case graph.readsDisabledBy != "":
 		add("git.commit-graph-reads", "warn", text(fmt.Sprintf("Git configuration %s keeps last-commit lookups over a history of %d commits from reading changed-path filters", graph.readsDisabledBy, graph.commits), fmt.Sprintf("a configuração %s do Git impede que a busca do último commit, num histórico de %d commits, leia os filtros de caminhos alterados", graph.readsDisabledBy, graph.commits)), text("unset that setting (git config --unset), then run 'git commit-graph write --reachable --changed-paths --max-new-filters=-1'", "remova essa configuração (git config --unset) e rode 'git commit-graph write --reachable --changed-paths --max-new-filters=-1'"))
@@ -1542,7 +1547,7 @@ type doctorFixResult struct {
 // (recheck, R3) and reports whether each targeted check now reads ok —
 // applying it twice in a row is a no-op by construction, since every
 // registered fix is idempotent.
-func doctorFixApply(root string, before []doctorFinding, candidates []string, jsonOut bool, stdout, stderr io.Writer, locale cliLocale) int {
+func (inv doctorInvocation) doctorFixApply(root string, before []doctorFinding, candidates []string, jsonOut bool, stdout, stderr io.Writer, locale cliLocale) int {
 	if len(candidates) == 0 {
 		errors, warns := countLevels(before)
 		if jsonOut {
@@ -1573,7 +1578,7 @@ func doctorFixApply(root string, before []doctorFinding, candidates []string, js
 		}
 	}
 
-	_, after := runDoctorDiagnostics(locale)
+	_, after := inv.runDoctorDiagnostics(locale)
 	stillBroken := map[string]bool{}
 	for _, f := range after {
 		if f.Level != "ok" {

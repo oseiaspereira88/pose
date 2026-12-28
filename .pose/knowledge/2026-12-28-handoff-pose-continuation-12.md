@@ -266,6 +266,22 @@ os campos compartilhados da CLI e do MCP, preserva as contagens e confere
 saída, código e veredito de skills-check e lint-spec. Outras capacidades
 e os casos de erro ainda precisam de cobertura.
 
+### Segunda passagem pela 14.13
+
+O diagnóstico e a reverificação de doctor usam o diretório, idioma e
+identidade da chamada. Passaram a rodar em paralelo 27 testes de remediação
+e commit-graph. A primeira tentativa concorreu no limite global de histórico,
+confirmado por -race. A série foi descartada. O limite passou a ser um
+parâmetro por chamada com o padrão de produção constante em 500 commits.
+
+Depois da correção, três rodadas embaralhadas de 82 testes passaram, cada
+uma com código zero. Na série ABBAAB dos 27 testes alterados com quatro
+vagas e binários compilados, as medianas foram 7,947 s e 2,817 s. As
+últimas duas amostras coincidiram com a repetição dos 82 testes. As
+primeiras quatro isoladas deram 7,947 e 7,088 s na base e 2,817 e 2,728 s
+na candidata. A medição não cobre a suíte inteira de CLI.
+Duas rodadas com -race, ordem aleatória e quatro vagas passaram em 40,243 s no total.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

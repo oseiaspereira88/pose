@@ -135,13 +135,13 @@ func doctorMCPFinding(t *testing.T, root string) doctorFinding {
 	var report struct {
 		Findings []doctorFinding `json:"findings"`
 	}
-	inDir(t, root, func() {
+	{
 		var out, errB bytes.Buffer
-		_ = cmdDoctor([]string{"--json"}, &out, &errB)
+		_ = fixtureInvocation(root).Main([]string{"doctor", "--json"}, &out, &errB)
 		if err := json.Unmarshal(out.Bytes(), &report); err != nil {
 			t.Fatalf("doctor json: %v: %s %s", err, out.String(), errB.String())
 		}
-	})
+	}
 	for _, f := range report.Findings {
 		if f.Check == "mcp.config" {
 			return f

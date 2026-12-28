@@ -502,7 +502,7 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 	case "install":
 		return cmdInstall(args, stdout, stderr)
 	case "doctor":
-		return cmdDoctor(args, stdout, stderr)
+		return (doctorInvocation{inv, commitGraphHistoryThreshold}).cmdDoctor(args, stdout, stderr)
 	case "cleanup":
 		return cmdCleanup(args, stdout, stderr)
 	case "import":

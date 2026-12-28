@@ -18,6 +18,7 @@ import (
 )
 
 func TestClassifyFinding(t *testing.T) {
+	t.Parallel()
 	cases := []struct {
 		check, level, wantClass, wantFixCode string
 	}{
@@ -41,6 +42,7 @@ func TestClassifyFinding(t *testing.T) {
 }
 
 func TestRedactSecretShapedContent(t *testing.T) {
+	t.Parallel()
 	fakeAWSKeyShapedFixture := "AKIA" + "ABCDEFGHIJKLMNOP"
 	redacted := redactSecretShapedContent("evidence: " + fakeAWSKeyShapedFixture)
 	if strings.Contains(redacted, fakeAWSKeyShapedFixture) {
@@ -72,10 +74,11 @@ type doctorJSON struct {
 }
 
 func TestDoctorFindingsHaveEvidenceAndRemediationClass(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor --json exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		var report doctorJSON
@@ -113,14 +116,15 @@ func TestDoctorFindingsHaveEvidenceAndRemediationClass(t *testing.T) {
 				t.Errorf("fixable finding missing fix_code: %+v", f)
 			}
 		}
-	})
+	}
 }
 
 func TestDoctorMCPFindingIsExplicitlyStatic(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor --json exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		var report doctorJSON
@@ -143,15 +147,16 @@ func TestDoctorMCPFindingIsExplicitlyStatic(t *testing.T) {
 			return
 		}
 		t.Fatal("mcp.config finding not found")
-	})
+	}
 }
 
 func TestDoctorFixPreviewIsNonMutating(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
 	before := snapshotTree(t, repo)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--fix"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--fix"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor --fix (preview) exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "DRY-RUN") {
@@ -162,7 +167,7 @@ func TestDoctorFixPreviewIsNonMutating(t *testing.T) {
 				t.Errorf("expected preview to list %q: %s", want, out.String())
 			}
 		}
-	})
+	}
 	after := snapshotTree(t, repo)
 	added, removed, changed := diffSnapshots(before, after)
 	if len(added) != 0 || len(removed) != 0 || len(changed) != 0 {
@@ -177,16 +182,17 @@ func TestDoctorFixPreviewIsNonMutating(t *testing.T) {
 }
 
 func TestDoctorFixApplyAppliesAndRechecksAndIsIdempotent(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--fix", "--yes"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--fix", "--yes"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor --fix --yes exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "[APPLIED]") || !strings.Contains(out.String(), "Result: SUCCESS") {
 			t.Errorf("expected an APPLIED/SUCCESS recheck report: %s", out.String())
 		}
-	})
+	}
 	if _, err := os.Lstat(filepath.Join(repo, ".git", "hooks", "pre-commit")); err != nil {
 		t.Errorf("pre-commit hook was not installed: %v", err)
 	}
@@ -196,25 +202,26 @@ func TestDoctorFixApplyAppliesAndRechecksAndIsIdempotent(t *testing.T) {
 	}
 
 	// Idempotency: nothing left to fix on a second run.
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--fix", "--yes"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--fix", "--yes"}, &out, &errB); code != 0 {
 			t.Fatalf("second doctor --fix --yes exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "nothing fixable") {
 			t.Errorf("expected a no-op report on reapply: %s", out.String())
 		}
-	})
+	}
 }
 
 func TestDoctorFixOnlyScopesToOneCheck(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--fix", "--yes", "--only", "hooks.pre-commit"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--fix", "--yes", "--only", "hooks.pre-commit"}, &out, &errB); code != 0 {
 			t.Fatalf("scoped fix exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
-	})
+	}
 	if _, err := os.Lstat(filepath.Join(repo, ".git", "hooks", "pre-commit")); err != nil {
 		t.Errorf("scoped fix did not install the pre-commit hook: %v", err)
 	}
@@ -224,31 +231,33 @@ func TestDoctorFixOnlyScopesToOneCheck(t *testing.T) {
 }
 
 func TestDoctorFixRejectsInvalidOnlyCode(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		code := Main([]string{"doctor", "--fix", "--yes", "--only", "not-a-real-code"}, &out, &errB)
+		code := fixtureInvocation(repo).Main([]string{"doctor", "--fix", "--yes", "--only", "not-a-real-code"}, &out, &errB)
 		if code != 2 {
 			t.Fatalf("expected usage error, exit=%d", code)
 		}
 		if !strings.Contains(errB.String(), "not a fixable check code") {
 			t.Errorf("expected an invalid-code diagnostic: %s", errB.String())
 		}
-	})
+	}
 }
 
 func TestDoctorYesRequiresFix(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		code := Main([]string{"doctor", "--yes"}, &out, &errB)
+		code := fixtureInvocation(repo).Main([]string{"doctor", "--yes"}, &out, &errB)
 		if code != 2 {
 			t.Fatalf("expected usage error, exit=%d", code)
 		}
 		if !strings.Contains(errB.String(), "--yes requires --fix") {
 			t.Errorf("expected a --yes/--fix diagnostic: %s", errB.String())
 		}
-	})
+	}
 }
 
 // A stale-but-existing-target symlink is the real-world case
@@ -256,6 +265,7 @@ func TestDoctorYesRequiresFix(t *testing.T) {
 // the actual .agents/skills content is intact, so relinking is a genuine,
 // safe repair (not a no-op masking a still-missing target).
 func TestDoctorFixSkillsSymlinks(t *testing.T) {
+	t.Parallel()
 	repo := doctorFixture(t)
 	var staleName string
 	for name := range scaffold.ClaudeSkillLinks {
@@ -270,9 +280,9 @@ func TestDoctorFixSkillsSymlinks(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 1 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--json"}, &out, &errB); code != 1 {
 			t.Fatalf("expected the dangling symlink to fail doctor, exit=%d out=%s", code, out.String())
 		}
 		var report doctorJSON
@@ -294,13 +304,13 @@ func TestDoctorFixSkillsSymlinks(t *testing.T) {
 
 		out.Reset()
 		errB.Reset()
-		if code := Main([]string{"doctor", "--fix", "--yes", "--only", "skills.symlinks"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--fix", "--yes", "--only", "skills.symlinks"}, &out, &errB); code != 0 {
 			t.Fatalf("skills.symlinks fix exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		if !strings.Contains(out.String(), "Result: SUCCESS") {
 			t.Errorf("expected the recheck to confirm success: %s", out.String())
 		}
-	})
+	}
 
 	target, err := os.Readlink(link)
 	if err != nil {
@@ -319,6 +329,7 @@ func TestDoctorFixSkillsSymlinks(t *testing.T) {
 // contaminated content even after upgrading the pose binary — `pose doctor`
 // must surface it so the operator can fix it by hand.
 func TestDoctorDetectsContaminatedPolicyRoots(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	poseDir := filepath.Join(repo, ".pose")
 	if err := os.MkdirAll(filepath.Join(poseDir, "policy"), 0o755); err != nil {
@@ -351,9 +362,9 @@ func TestDoctorDetectsContaminatedPolicyRoots(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		var report struct {
@@ -386,12 +397,13 @@ func TestDoctorDetectsContaminatedPolicyRoots(t *testing.T) {
 		if !sawArtifact {
 			t.Error("expected a policy.artifact-roots finding for contaminated governed_roots")
 		}
-	})
+	}
 }
 
 // TestDoctorSilentOnLegitimatePolicyRoots ensures the new check does not
 // false-positive on a project whose policy roots genuinely exist on disk.
 func TestDoctorSilentOnLegitimatePolicyRoots(t *testing.T) {
+	t.Parallel()
 	repo := newGitRepo(t)
 	poseDir := filepath.Join(repo, ".pose")
 	if err := os.MkdirAll(filepath.Join(poseDir, "policy"), 0o755); err != nil {
@@ -420,9 +432,9 @@ func TestDoctorSilentOnLegitimatePolicyRoots(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	inDir(t, repo, func() {
+	{
 		var out, errB bytes.Buffer
-		if code := Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
+		if code := fixtureInvocation(repo).Main([]string{"doctor", "--json"}, &out, &errB); code != 0 {
 			t.Fatalf("doctor exit=%d out=%s err=%s", code, out.String(), errB.String())
 		}
 		var report struct {
@@ -436,5 +448,5 @@ func TestDoctorSilentOnLegitimatePolicyRoots(t *testing.T) {
 				t.Errorf("expected policy.delivery-roots=ok for legitimate roots, got %+v", f)
 			}
 		}
-	})
+	}
 }
