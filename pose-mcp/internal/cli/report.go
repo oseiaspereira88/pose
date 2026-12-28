@@ -8,9 +8,9 @@ import (
 	"encoding/json"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -238,7 +238,8 @@ func runReportWith(root string, args []string, validationLog []byte, summary *va
 	if gitStage {
 		rel, _ := filepath.Rel(root, historyPath)
 		// A write, not a reading: it goes to the index the operator selected.
-		if err := exec.Command("git", "-C", root, "add", "--", filepath.ToSlash(rel)).Run(); err != nil {
+		cmd := core.SystemProcesses().NewProcess("git", "-C", root, "add", "--", filepath.ToSlash(rel))
+		if err := core.SystemProcesses().Run(cmd); err != nil {
 			fmt.Fprintf(stderr, cliText(locale, "Error: staging history: %v\n", "Erro: adicionando histórico ao stage: %v\n"), err)
 			return 1
 		}
@@ -361,7 +362,7 @@ func reportChangedFiles(root, since string) ([]string, error) {
 		cmd := posemodel.RawGit(args...)
 		posemodel.GitEnglish(cmd)
 		cmd.Stderr = &stderr
-		if output, err = cmd.Output(); err != nil {
+		if output, err = core.SystemProcesses().Output(cmd); err != nil {
 			err = posemodel.GitReadError("git status", err, stderr.Bytes())
 		}
 	}

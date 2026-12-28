@@ -12,6 +12,7 @@ package mcpserver
 // reference or an environment value (R7).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/harne8/pose-mcp/internal/delegation"
 
 	"context"
@@ -50,10 +51,10 @@ func defaultDelegateRunner(ctx context.Context, root string, args []string) ([]b
 	if err != nil {
 		return nil, -1, err
 	}
-	cmd := exec.CommandContext(ctx, self, append([]string{"delegate"}, args...)...)
+	cmd := core.SystemProcesses().NewProcessContext(ctx, self, append([]string{"delegate"}, args...)...)
 	cmd.Dir = root
 	cmd.Env = DelegateEnv(root)
-	out, err := cmd.Output()
+	out, err := core.SystemProcesses().Output(cmd)
 	var exit *exec.ExitError
 	if errors.As(err, &exit) {
 		return out, exit.ExitCode(), nil

@@ -5,12 +5,12 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"runtime"
 	"strings"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/harne8/pose-mcp/internal/version"
 )
 
@@ -129,7 +129,7 @@ reported_at: %s
 		fmt.Fprintln(stdout, text("[INFO] Submitting report upstream to oseiaspereira88/pose on GitHub...", "[INFO] Submetendo relato ao repositório upstream oseiaspereira88/pose no GitHub..."))
 
 		var outBuf bytes.Buffer
-		cmd := exec.Command("gh", "issue", "create",
+		cmd := core.SystemProcesses().NewProcess("gh", "issue", "create",
 			"--repo", "oseiaspereira88/pose",
 			"--title", fmt.Sprintf("[%s] %s", strings.ToUpper(kind), title),
 			"--body", fullReport,
@@ -137,7 +137,7 @@ reported_at: %s
 		)
 		cmd.Stdout = io.MultiWriter(stdout, &outBuf)
 		cmd.Stderr = stderr
-		if err := cmd.Run(); err != nil {
+		if err := core.SystemProcesses().Run(cmd); err != nil {
 			fmt.Fprintf(stderr, text("[WARN] Could not submit issue automatically via gh CLI: %v\n", "[WARN] Não foi possível submeter issue automaticamente via gh CLI: %v\n"), err)
 			fmt.Fprintln(stdout, text("You can copy the local feedback file and post it manually at https://github.com/oseiaspereira88/pose/issues", "Você pode copiar o arquivo local de feedback e publicar manualmente em https://github.com/oseiaspereira88/pose/issues"))
 		} else {

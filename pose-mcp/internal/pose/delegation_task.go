@@ -767,7 +767,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	}
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, argv[0], argv[1:]...)
+	cmd := engineEffects().NewProcessContext(ctx, argv[0], argv[1:]...)
 	cmd.Dir, cmd.Env = plan.Dir, env
 	cmd.Stdin = strings.NewReader(plan.Prompt)
 	out := &reviewBoundedCapture{limit: safety.StreamBytes, cancel: cancel}
@@ -784,7 +784,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	}
 	isolateProcessGroup(cmd)
 	cmd.WaitDelay = 5 * time.Second
-	runErr := cmd.Run()
+	runErr := engineEffects().Run(cmd)
 	terminationErr := killProcessGroup(cmd)
 	if terminationErr != nil {
 		retainRuntime = true

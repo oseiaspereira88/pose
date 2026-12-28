@@ -1,8 +1,10 @@
 package core
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"go/ast"
 	"go/parser"
 	"go/token"
 	"io/fs"
@@ -141,5 +143,90 @@ func TestCoreDirectoryAuditCharge(t *testing.T) {
 	want := int64(2*2 + len("é\x000") + 128 + 2*3 + len("dir\x0020000000000") + 128)
 	if got := DirectoryMetadataBytes(entries); got != want || DirectoryMetadataBytes(nil) != 0 {
 		t.Fatal(got, want)
+	}
+}
+
+// A transport can configure an exec.Cmd, but creating one must go through
+// Processes. Inspect every platform, including imported aliases and method values.
+func TestCoreProcessConstruction(t *testing.T) {
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			if d.Name() == "testdata" || d.Name() == "dist" || d.Name() == "vendor" {
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || filepath.Clean(path) == filepath.Join("..", "core", "effects.go") {
+			return nil
+		}
+		raw, err := os.ReadFile(path)
+		if err != nil {
+			return err
+		}
+		if !bytes.Contains(raw, []byte("os/exec")) {
+			return nil
+		}
+		set := token.NewFileSet()
+		f, err := parser.ParseFile(set, path, raw, parser.SkipObjectResolution)
+		if err != nil {
+			return err
+		}
+		for _, imp := range f.Imports {
+			mod, err := strconv.Unquote(imp.Path.Value)
+			if err != nil {
+				return err
+			}
+			if mod != "os/exec" {
+				continue
+			}
+			name := "exec"
+			if imp.Name != nil {
+				name = imp.Name.Name
+			}
+			if name == "." {
+				t.Errorf("%s imports os/exec unqualified", path)
+				continue
+			}
+			ast.Inspect(f, func(n ast.Node) bool {
+				sel, ok := n.(*ast.SelectorExpr)
+				if !ok {
+					return true
+				}
+				pkg, ok := sel.X.(*ast.Ident)
+				if ok && pkg.Name == name && (sel.Sel.Name == "Command" || sel.Sel.Name == "CommandContext") {
+					t.Errorf("%s: construct commands through core.Processes", set.Position(sel.Pos()))
+				}
+				return true
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestCoreNativeProcesses(t *testing.T) {
+	p := SystemProcesses()
+	ctx, cancel := context.WithCancel(context.Background())
+	cancel()
+	if err := p.Start(p.NewProcessContext(ctx, "git", "version")); !errors.Is(err, context.Canceled) {
+		t.Fatal(err)
+	}
+	cmd := p.NewProcess("git", "version")
+	var stdout bytes.Buffer
+	cmd.Stdout = &stdout
+	if err := p.Start(cmd); err != nil {
+		t.Fatal(err)
+	}
+	if err := p.Wait(cmd); err != nil {
+		t.Fatal(err)
+	}
+	out, err := p.CombinedOutput(p.NewProcess("git", "version"))
+	if err != nil || !bytes.Equal(out, stdout.Bytes()) || !bytes.HasPrefix(out, []byte("git version")) {
+		t.Fatal(err, string(out))
 	}
 }

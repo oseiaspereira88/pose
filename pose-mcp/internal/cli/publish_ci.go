@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net/url"
 	"os"
-	"os/exec"
 	"os/signal"
 	"regexp"
 	"slices"
@@ -15,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -54,12 +54,12 @@ func publicationRuns(ctx context.Context, project, head string) ([]publicationRu
 	var runs []publicationRun
 	for page := 1; page <= 10; page++ {
 		path := fmt.Sprintf("repos/%s/actions/runs?head_sha=%s&per_page=100&page=%d", project, head, page)
-		cmd := exec.CommandContext(ctx, "gh", "api", "--hostname", "github.com", path, "--jq", `{total_count,workflow_runs:[.workflow_runs[]|{id,head_sha,name,status,conclusion}]}`)
+		cmd := core.SystemProcesses().NewProcessContext(ctx, "gh", "api", "--hostname", "github.com", path, "--jq", `{total_count,workflow_runs:[.workflow_runs[]|{id,head_sha,name,status,conclusion}]}`)
 		cmd.Env = append(os.Environ(), "GH_PROMPT_DISABLED=1")
 		cmd.WaitDelay = publishStepGrace
 		output := &publishTail{limit: 1 << 20}
 		cmd.Stdout = output
-		if err := cmd.Run(); err != nil || output.truncated {
+		if err := core.SystemProcesses().Run(cmd); err != nil || output.truncated {
 			return nil, errors.New("consulta ao GitHub Actions indisponível")
 		}
 		var response struct {

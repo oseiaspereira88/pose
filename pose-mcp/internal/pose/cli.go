@@ -196,7 +196,7 @@ func (s Store) runCLI(ctx context.Context, args []string, run InProcessCommand) 
 	ctx, cancel := context.WithTimeout(ctx, cliTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, executable, args...)
+	cmd := engineEffects().NewProcessContext(ctx, executable, args...)
 	cmd.Dir = s.Root
 	cmd.Env = append(os.Environ(), "POSE_USAGE_SUPPRESS_CLI=1")
 	cmd.WaitDelay = cliWaitDelay
@@ -234,7 +234,7 @@ func (s Store) runCLIExit(ctx context.Context, args []string) ([]byte, int, erro
 	ctx, cancel := context.WithTimeout(ctx, cliTimeout)
 	defer cancel()
 
-	cmd := exec.CommandContext(ctx, executable, args...)
+	cmd := engineEffects().NewProcessContext(ctx, executable, args...)
 	cmd.Dir = s.Root
 	cmd.Env = append(os.Environ(), "POSE_USAGE_SUPPRESS_CLI=1")
 	cmd.WaitDelay = cliWaitDelay

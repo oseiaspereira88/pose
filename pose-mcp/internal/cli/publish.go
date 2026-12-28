@@ -20,6 +20,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -33,7 +34,7 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 	// pose-operator-flow-gaps-of-2026-12-15 R3).
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	cmd := exec.CommandContext(ctx, name, args...)
+	cmd := core.SystemProcesses().NewProcessContext(ctx, name, args...)
 	cmd.Cancel = func() error {
 		if err := cmd.Process.Signal(syscall.SIGTERM); err != nil {
 			return cmd.Process.Kill()
@@ -51,7 +52,7 @@ var publishRunner = func(dir string, env []string, name string, args ...string) 
 		w := io.MultiWriter(out, publishStepKeep)
 		cmd.Stdout, cmd.Stderr = w, w
 	}
-	err := cmd.Run()
+	err := core.SystemProcesses().Run(cmd)
 	if err == nil {
 		return 0, out.String()
 	}

@@ -42,6 +42,29 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/action_resolve.go
+- modified: pose-mcp/internal/cli/contribute.go
+- modified: pose-mcp/internal/cli/delegate_wait.go
+- modified: pose-mcp/internal/cli/delegate_watch.go
+- modified: pose-mcp/internal/cli/extension.go
+- modified: pose-mcp/internal/cli/maintenance.go
+- modified: pose-mcp/internal/cli/publish.go
+- modified: pose-mcp/internal/cli/publish_ci.go
+- modified: pose-mcp/internal/cli/report.go
+- modified: pose-mcp/internal/cli/report_limitation.go
+- modified: pose-mcp/internal/cli/review_batch_parallel.go
+- modified: pose-mcp/internal/cli/runtime_cmd.go
+- modified: pose-mcp/internal/cli/runtime_limits_linux.go
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/mcpserver/delegate_tools.go
+- modified: pose-mcp/internal/pose/delegation_hook.go
+- modified: pose-mcp/internal/pose/delegation_routing.go
+- modified: pose-mcp/internal/pose/delegation_task.go
+- modified: pose-mcp/internal/pose/review_attempt_ledger.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_dispatch_unix.go
+- modified: pose-mcp/internal/pose/review_dispatch_windows.go
+- modified: pose-mcp/internal/usage/usage.go
 - modified: pose-mcp/internal/pose/cli.go
 - modified: pose-mcp/internal/cli/doctor.go
 - modified: pose-mcp/internal/pose/engine_reads_raw_history_test.go
@@ -74,6 +97,8 @@ O que não está nos requisitos abaixo.
 R1 e R2 usam AST de imports e casos negativos. R3 exercita relógio fixo, cancelamento de processos e ambiente Git sob variáveis herdadas. Comparar saídas com o binário anterior sem alterar ou selar bundles reais.
 
 ### Execution log
+
+2026-12-28 — knowledge:pose-continuation-10. R1–3. Os 29 pontos diretos de construção de processos dos adaptadores internos usam core.Processes. TestCoreProcessConstruction verifica os imports de os/exec e os seletores em todas as plataformas. TestTheLaunchScanSeesEveryForm mantém a auditoria de Git, inclusive construtores usados como valor. TestCoreNativeProcesses cobre cancelamento e saída. Uma fixture de reviewBundleFixture sem bloqueios gerou a mesma saída de 12.551 bytes em review bundle spec:backend --json nos binários 2e797b7e5 e candidato, incluindo digest e identificador. Sem atestado de equivalência de todos os bundles reais.
 
 2026-12-28 — R3. Execução das duas rotas de subprocesso da CLI por
 Processes.Run, relógio de varredura da visão por Clock e custo dos metadados

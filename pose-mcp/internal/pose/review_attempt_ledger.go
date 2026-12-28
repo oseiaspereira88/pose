@@ -11,7 +11,6 @@ import (
 	"io"
 	"io/fs"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
@@ -599,7 +598,7 @@ func reviewHistoryGit(root string, args ...string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	base := gitCommand(append([]string{"-C", root}, args...)...)
-	cmd := exec.CommandContext(ctx, "git", base.Args[1:]...)
+	cmd := engineEffects().NewProcessContext(ctx, "git", base.Args[1:]...)
 	cmd.Env = base.Env
 	if len(args) > 0 && args[0] == "diff" {
 		// A diff against the work tree reads the index without writing it
@@ -612,7 +611,7 @@ func reviewHistoryGit(root string, args ...string) ([]byte, error) {
 	}
 	var out reviewHistoryBuffer
 	cmd.Stdout = &out
-	if err := cmd.Run(); err != nil {
+	if err := engineEffects().Run(cmd); err != nil {
 		return nil, fmt.Errorf("review history Git observation unavailable: %w", err)
 	}
 	return out.Bytes(), nil

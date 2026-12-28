@@ -172,10 +172,10 @@ func runDelegationProbe(parent context.Context, probe DelegationProbe, envUnset 
 	}
 	ctx, cancel := context.WithTimeout(parent, bound)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, probe.Command[0], probe.Command[1:]...)
+	cmd := engineEffects().NewProcessContext(ctx, probe.Command[0], probe.Command[1:]...)
 	cmd.Env, _ = withoutParentSession(os.Environ(), envUnset)
 	cmd.WaitDelay = time.Second
-	err := cmd.Run()
+	err := engineEffects().Run(cmd)
 	if parent.Err() != nil {
 		return parent.Err()
 	}

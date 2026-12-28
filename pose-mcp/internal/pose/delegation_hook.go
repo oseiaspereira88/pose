@@ -80,13 +80,13 @@ func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), bound)
 	defer cancel()
-	cmd := exec.CommandContext(ctx, executable, hook.Command[1:]...)
+	cmd := engineEffects().NewProcessContext(ctx, executable, hook.Command[1:]...)
 	cmd.Args[0] = hook.Command[0]
 	cmd.Dir = InstancePath(s.Root, reviewRunPlaceOf(run).Dir)
 	cmd.Env = []string{"POSE_DELEGATE_RUN=" + run.RunID, "POSE_DELEGATE_STATE=" + run.Status}
 	isolateProcessGroup(cmd)
 	cmd.WaitDelay = time.Second
-	runErr := cmd.Run()
+	runErr := engineEffects().Run(cmd)
 	_ = killProcessGroup(cmd)
 	if cmd.ProcessState != nil {
 		outcome.ExitCode = cmd.ProcessState.ExitCode()

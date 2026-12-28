@@ -6,12 +6,12 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strings"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posepkg "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/scaffold"
 )
@@ -437,7 +437,7 @@ func cmdContributeSubmit(target string, flags []string, stdout, stderr io.Writer
 
 	label := feedbackIssueLabel(c.Type)
 	var outBuf bytes.Buffer
-	cmd := exec.Command("gh", "issue", "create",
+	cmd := core.SystemProcesses().NewProcess("gh", "issue", "create",
 		"--repo", "oseiaspereira88/pose",
 		"--title", fmt.Sprintf("[%s] %s", strings.ToUpper(c.Type), c.Title),
 		"--body", strings.TrimSpace(body),
@@ -445,7 +445,7 @@ func cmdContributeSubmit(target string, flags []string, stdout, stderr io.Writer
 	)
 	cmd.Stdout = io.MultiWriter(stdout, &outBuf)
 	cmd.Stderr = stderr
-	if err := cmd.Run(); err != nil {
+	if err := core.SystemProcesses().Run(cmd); err != nil {
 		fmt.Fprintf(stderr, text("[WARN] Could not submit issue automatically via gh CLI: %v\n", "[WARN] Não foi possível submeter issue automaticamente via gh CLI: %v\n"), err)
 		return 1
 	}

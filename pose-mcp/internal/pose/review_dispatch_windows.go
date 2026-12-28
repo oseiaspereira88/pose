@@ -16,7 +16,7 @@ func isolateProcessGroup(cmd *exec.Cmd) {}
 func killProcessGroup(cmd *exec.Cmd) error                { return nil }
 func openReviewAdapterFile(path string) (*os.File, error) { return os.Open(path) }
 func reviewSetupCommand(ctx context.Context, source *exec.Cmd) *exec.Cmd {
-	cmd := exec.CommandContext(ctx, source.Path, source.Args[1:]...)
+	cmd := engineEffects().NewProcessContext(ctx, source.Path, source.Args[1:]...)
 	cmd.Env = source.Env
 	return cmd
 }
