@@ -156,3 +156,28 @@ func TestSpecPhasesExternalMembership(t *testing.T) {
 		t.Fatal("changed manifest accepted")
 	}
 }
+
+func TestSpecPhasesNestedBasis(t *testing.T) {
+	milestone := ReviewBundle{BundleID: "group", BundleDigest: "digest", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: "milestone:pilot/first"}, Basis: map[string]string{"alpha": "a", "beta": "b"}}}
+	parent := ReviewBundle{Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: "roadmap:pilot"}, Children: []ReviewBundleChild{{Scope: milestone.Payload.Scope.Ref, BundleID: "group", BundleDigest: "digest"}}}}
+	check := func(budget int) string {
+		return strings.Join(sealedPhaseChildren(parent, func(string) (ReviewBundle, error) { return milestone, nil }, &budget), ",")
+	}
+	if check(3) != "alpha,beta" || check(2) != "" {
+		t.Fatal("incorrect nested census")
+	}
+	milestone.Payload.FederatedManifest = &FederatedRoadmapManifest{}
+	if check(3) != "" {
+		t.Fatal("accepted unqualified federated basis")
+	}
+	milestone.Payload.FederatedManifest = nil
+	milestone.Payload.Children = []ReviewBundleChild{{Scope: "spec:alpha"}}
+	if check(3) != "" {
+		t.Fatal("ignored incomplete child")
+	}
+	milestone.Payload.Children = nil
+	milestone.Payload.Basis["beta"] = ""
+	if check(3) != "" {
+		t.Fatal("accepted incomplete basis")
+	}
+}

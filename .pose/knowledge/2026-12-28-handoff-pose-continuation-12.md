@@ -399,6 +399,13 @@ item estável e devolução diante de crescimento ou prazo esgotado.
 A leitura de delegações ficou restrita a candidatos de revisão.
 E/S bloqueante, remoção já iniciada e outros caches continuam pendentes.
 
+### Nova passagem pela 13.01
+
+A reconstrução de um roadmap aceita a base local de um milestone selado
+sem filhos. Sete testes em duas rodadas cobriram a atribuição e a recusa
+de cadeias quebradas, orçamento excedido e nomes federados ambíguos.
+A cobertura continua parcial quando falta prova de composição.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

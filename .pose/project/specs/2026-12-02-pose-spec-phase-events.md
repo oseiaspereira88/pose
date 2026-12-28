@@ -80,6 +80,8 @@ de 02/12, identificar onde a reconstrução ainda depende de artefatos externos.
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. Bases locais seladas de milestones antigos sem filhos agora comprovam participação no roadmap. Cadeias quebradas, bases federadas sem qualificação e excesso de orçamento são recusados. Evidências em knowledge:pose-continuation-12.
+
 2026-12-28 — knowledge:pose-continuation-09. R1 e R3. TestSpecPhasesExternalMembership vincula participantes externos ao manifesto federado por projeto, revisão, escopo e digest. Exibe os vínculos separadamente, sem atribuir eventos locais a membros externos. Lotes sem composição autenticada continuam parciais.
 
 2026-12-28 — knowledge:pose-continuation-08. R1 e R3. TestSpecPhasesSealedChildren percorre roadmap, milestone e spec em filhos locais selados, inclusive com manifesto federado. Confere escopo, ID e digest de cada vínculo. Mantém cobertura parcial por membros externos e isentos. Limite de 10.000 vínculos adicionais por projeção. Sem extrapolar por nome de spec ou composição atual.
@@ -96,9 +98,9 @@ para antes da consulta.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam lotes sem filhos selados e membros externos] test:TestSpecPhasesTimeline test:TestSpecPhasesHistoricalParticipants test:TestSpecPhasesSealedChildren
+- R1 [deferred-integration: faltam lotes sem filhos selados e membros externos] test:TestSpecPhasesTimeline test:TestSpecPhasesHistoricalParticipants test:TestSpecPhasesSealedChildren test:TestSpecPhasesNestedBasis
 - R2 [satisfied] test:TestSpecPhasesOverride
-- R3 [deferred-integration: faltam lotes sem composição selada] test:TestSpecPhasesTimeline test:TestSpecPhasesReservations test:TestSpecPhasesHistoricalParticipants test:TestSpecPhasesSealedChildren
+- R3 [deferred-integration: faltam lotes sem composição selada] test:TestSpecPhasesTimeline test:TestSpecPhasesReservations test:TestSpecPhasesHistoricalParticipants test:TestSpecPhasesSealedChildren test:TestSpecPhasesNestedBasis
 - R4 [satisfied] test:TestSpecPhasesTimeline test:TestSpecPhasesOverride
 
 ## 7. Final Report

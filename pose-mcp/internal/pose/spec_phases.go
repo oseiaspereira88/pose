@@ -281,6 +281,23 @@ type phaseRunKey struct{ bundle, digest, run string }
 // Sealed children name only local members, including on federated bundles.
 // Do not project an external dependency onto a local spec with the same slug.
 // Missing or exempt children may have no bundle, so coverage remains partial.
+func sealedLocalBasis(b ReviewBundle, budget *int) []string {
+	basis := b.Payload.Basis
+	if b.Payload.FederatedManifest != nil || len(basis) == 0 || len(basis) > *budget {
+		return nil
+	}
+	*budget -= len(basis)
+	members := make([]string, 0, len(basis))
+	for slug, digest := range basis {
+		if ValidateSlug(slug) != nil || digest == "" {
+			return nil
+		}
+		members = append(members, slug)
+	}
+	sort.Strings(members)
+	return members
+}
+
 func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error), budget *int) []string {
 	parent, err := ParseScopeRef(b.Payload.Scope.Ref)
 	if err != nil || len(b.Payload.Children) > *budget {
@@ -312,7 +329,14 @@ func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error)
 		if ref.Kind == "spec" {
 			members = append(members, ref.Slug)
 		} else {
-			nested := sealedPhaseChildren(sealed, load, budget)
+			// Older local milestones can seal their membership in Basis
+			// alone. Never substitute it for a broken child chain.
+			var nested []string
+			if len(sealed.Payload.Children) == 0 {
+				nested = sealedLocalBasis(sealed, budget)
+			} else {
+				nested = sealedPhaseChildren(sealed, load, budget)
+			}
 			if len(nested) == 0 {
 				return nil
 			}
@@ -353,14 +377,8 @@ func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)
 						partial = true
 						members = sealedPhaseChildren(b, load, &childBudget)
 					} else {
-						for slug, digest := range b.Payload.Basis {
-							if ValidateSlug(slug) != nil || digest == "" {
-								members = nil
-								break
-							}
-							members = append(members, slug)
-						}
-						sort.Strings(members)
+						limit := remaining
+						members = sealedLocalBasis(b, &limit)
 					}
 				}
 				groups[key] = members
