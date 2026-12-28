@@ -82,6 +82,7 @@ var storageActions = map[string]string{
 	"comparison-unavailable": "Supply a complete commit ID available locally.",
 	"access":                 "Check instance permissions and retry from the project root.",
 	"layout":                 "Check the project declaration and use a supported layout.",
+	"relocation":             "Check the delivery results path and relocation journal before retrying.",
 	"deadline":               "Retry on a local, idle checkout.",
 	"limit":                  "Check the entry, depth, name and frontmatter budgets. Use a smaller isolated copy.",
 	"concurrent-change":      "Retry with writers stopped.",
@@ -112,11 +113,13 @@ type storageHeader struct {
 }
 
 type storageScan struct {
-	policyDigest   string
-	declaredResult string
-	sources        *storageSources
-	report         StorageReport
-	files          map[string]storageFile
+	policyDigest    string
+	recordedResult  string
+	declaredResult  string
+	relocatedResult string
+	sources         *storageSources
+	report          StorageReport
+	files           map[string]storageFile
 	// Only a declared spec or roadmap can give a join key a public name.
 	cohorts                 map[string]string
 	ids                     map[string]bool
@@ -218,6 +221,7 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 			s.policyDigest = sha256Prefixed(raw)
 			var policy DeliveryPolicy
 			if rejectDuplicateJSONKeys(raw, false, true) == nil && json.Unmarshal(raw, &policy) == nil && policy.SchemaVersion == DeliveryIntegritySchemaVersion && strings.HasPrefix(policy.ResultsPath, ".pose/") && path.Clean(policy.ResultsPath) == policy.ResultsPath {
+				s.recordedResult = policy.ResultsPath
 				s.declaredResult = SpellInLayout(policy.ResultsPath, s.report.Layout)
 			}
 		}
@@ -335,6 +339,26 @@ func (s *storageScan) walk(ctx context.Context, dir *os.Root, prefix string, dep
 	}
 }
 
+// A refreshed validation result can differ from the bytes first moved.
+// Follow the same writable journal as delivery, and only label an inventoried
+// path. An uncertain destination never releases any original or auxiliary.
+func (s *storageScan) resolveResult(root string) string {
+	if s.recordedResult == "" {
+		return ""
+	}
+	rel, err := (Store{Root: root}).ResolveRelocatedWritablePath(s.recordedResult)
+	if err != nil {
+		if !errors.Is(err, os.ErrNotExist) {
+			s.issue("relocation")
+		}
+		return ""
+	}
+	if _, ok := s.files[rel]; !ok || rel == s.declaredResult {
+		return ""
+	}
+	return rel
+}
+
 func storageRows(counts map[StorageGroup]StorageBytes) []StorageRow {
 	rows := make([]StorageRow, 0, len(counts))
 	for k, c := range counts {
@@ -360,13 +384,15 @@ func storageRows(counts map[StorageGroup]StorageBytes) []StorageRow {
 func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
 	families := map[StorageGroup]StorageBytes{}
 	details := map[StorageGroup]StorageBytes{}
-	// Only aggregate counts leave the project. This is the literal policy
-	// declaration, never a writable relocation or proof of dispensability.
+	// Keep the literal declaration distinct from a journal destination.
+	// Neither classification is proof of dispensability.
 	for rel, f := range s.files {
 		group := ""
 		switch {
 		case rel == s.declaredResult:
 			group = "declared-results-path"
+		case rel == s.relocatedResult:
+			group = "relocated-results-path"
 		case f.kind.Type == "results":
 			group = "unresolved-results-and-auxiliaries"
 		case f.kind.Type == "investigations":
@@ -488,11 +514,16 @@ func inventoryStorage(ctx context.Context, root string, opt StorageOptions, sour
 	}
 	s.walk(ctx, dir, storageRoot, 0)
 	if !s.stopped {
+		s.relocatedResult = s.resolveResult(root)
 		s.readGit(ctx, root, opt.Compare)
 		s.checking = true
 		s.entries = 0
 		s.names = 0
 		s.walk(ctx, dir, storageRoot, 0)
+		if s.relocatedResult != s.resolveResult(root) {
+			s.issue("concurrent-change")
+			s.relocatedResult = ""
+		}
 		declaration, _, stillPresent, readErr := ReadRegularIn(dir, path.Base(layoutDeclarationRel), 1<<20)
 		if readErr != nil || present != stillPresent || !bytes.Equal(raw, declaration) || s.verified != len(s.files) {
 			s.issue("concurrent-change")

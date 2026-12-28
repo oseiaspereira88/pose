@@ -89,3 +89,32 @@ func TestStoragePromotionIndependentClone(t *testing.T) {
 		t.Fatal("clone lost proof bytes", err)
 	}
 }
+
+func TestStorageRelocatedResult(t *testing.T) {
+	root := t.TempDir()
+	runStateTestGit(t, root, "init", "-q")
+	storageFixture(t, root, "policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/old.json"}`)
+	current := storageFixture(t, root, "results/new.json", "moved")
+	storageFixture(t, root, "results/aux", "keep")
+	runStateTestGit(t, root, "add", ".pose")
+	runStateTestGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "fixture")
+	s := Store{Root: root}
+	if _, err := s.RecordRelocation(".pose/results/old.json", ".pose/results/new.json", "layout-migration"); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(current, []byte("refreshed"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	check := func(relocated, declared, unresolved int) {
+		t.Helper()
+		r, err := InventoryStorage(t.Context(), root, StorageOptions{})
+		if err != nil || !r.Complete || r.ProtectedOutputs["relocated-results-path"].Files != relocated ||
+			r.ProtectedOutputs["declared-results-path"].Files != declared ||
+			r.ProtectedOutputs["unresolved-results-and-auxiliaries"].Files != unresolved {
+			t.Fatal(err, r.ProtectedOutputs, r.Issues)
+		}
+	}
+	check(1, 0, 1)
+	storageFixture(t, root, "results/old.json", "restored")
+	check(0, 1, 2)
+}
