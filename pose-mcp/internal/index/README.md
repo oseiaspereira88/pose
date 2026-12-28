@@ -13,3 +13,13 @@ inputs. It rejects duplicate slugs. Resolution slices are shared with the
 caller until the publication source check completes. The caller supplies
 the authorized project identity and retains responsibility for locking,
 binding inputs and publishing the generation.
+
+RepositoryMap merges per-module metadata with defaults and partitions apps,
+services and packages. Encode builds seven newline-terminated outputs in
+memory. Delivery supplies its own compact encoder through IndexJSON.
+
+Call PublishCaptured inside the project write guard. Capture must complete
+the final read audit before returning. Publication receives the resulting
+bytes and input bindings together, only if project roots and references
+are still covered by the preflight. A PublishError can include a committed
+receipt. Check that receipt before retrying.

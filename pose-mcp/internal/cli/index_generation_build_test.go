@@ -13,6 +13,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/harne8/pose-mcp/internal/index"
 	posepkg "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -241,7 +242,7 @@ func TestIndexGenerationLocksExactFederatedMaterialRoots(t *testing.T) {
 }
 
 func TestIndexBuildFailurePrioritizesAuditedClosureOverCallbackClassification(t *testing.T) {
-	callback := &indexGenerationBuildFailure{Code: "federated-roadmap", Message: "federated roadmap fixture: invalid-federation-policy-path"}
+	callback := &index.BuildFailure{Code: "federated-roadmap", Message: "federated roadmap fixture: invalid-federation-policy-path"}
 	for _, tc := range []struct {
 		name string
 		err  error
@@ -257,7 +258,7 @@ func TestIndexBuildFailurePrioritizesAuditedClosureOverCallbackClassification(t 
 			if code != tc.code {
 				t.Fatalf("code=%q want %q: %s", code, tc.code, message)
 			}
-			var recovered *indexGenerationBuildFailure
+			var recovered *index.BuildFailure
 			if !errors.As(tc.err, &recovered) || recovered != callback {
 				t.Fatalf("callback classification is no longer recoverable: %v", tc.err)
 			}
@@ -285,7 +286,7 @@ func TestIndexBuildFailureUsesRealCaptureAuditForCallbackPathFailure(t *testing.
 					t.Fatal(err)
 				}
 			}
-			callback := &indexGenerationBuildFailure{Code: "federated-roadmap", Message: "federated roadmap fixture: invalid-federation-policy-path"}
+			callback := &index.BuildFailure{Code: "federated-roadmap", Message: "federated roadmap fixture: invalid-federation-policy-path"}
 			calls := 0
 			err := (posepkg.Store{Root: root}).WithGovernanceReadViewForIndexBuild("index.generate", func(captured posepkg.Store) (bool, error) {
 				calls++
@@ -300,7 +301,7 @@ func TestIndexBuildFailureUsesRealCaptureAuditForCallbackPathFailure(t *testing.
 			if oversized {
 				want = "index-generation-read-view-unknown"
 			}
-			var recovered *indexGenerationBuildFailure
+			var recovered *index.BuildFailure
 			if calls != 1 || code != want || !errors.As(err, &recovered) || recovered != callback {
 				t.Fatalf("capture masked audited closure or retried callback: calls=%d code=%s message=%s err=%v", calls, code, message, err)
 			}

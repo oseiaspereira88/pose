@@ -177,7 +177,7 @@ func verifyIndexGeneration(files posepkg.Files, root string, gate *gateOutput, o
 			stale = append(stale, name)
 		}
 		sort.Strings(stale)
-		unknown = uniqueSortedStrings(unknown)
+		unknown = index.UniqueSortedStrings(unknown)
 		return requiresRevision, nil
 	})
 	out.RecordField("index_generation_status", string(view.Status))
