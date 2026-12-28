@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,7 +12,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/pose"
 )
@@ -243,7 +244,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 		} else if len(sp.CompletedAt) >= 10 && datePrefixRegex.MatchString(sp.CompletedAt[:10]+"-") {
 			dateStr = sp.CompletedAt[:10]
 		} else {
-			dateStr = time.Now().UTC().Format("2006-01-02")
+			dateStr = core.SystemClock().Now().UTC().Format("2006-01-02")
 		}
 
 		var targetPath string

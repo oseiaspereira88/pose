@@ -294,6 +294,35 @@ e oito comandos por estado os dois binários coincidiram em stdout, stderr,
 código, bytes e permissões. A fixture mínima recusa check --strict nas duas
 versões. A revisão e o fechamento continuam pendentes.
 
+O primeiro plano de fechamento observou a troca de revisão durante a leitura.
+A repetição de close --plan numa cópia limpa de 387f0758b observou 74.028
+entradas e 44.070.995 bytes. A verificação recusou a geração
+gen-cf8c1297058887e2 por divergências de federated-material, module-discovery,
+release-status, roadmaps, specs e validation-matrix. Nenhum fechamento,
+selo ou atestação foi aplicado.
+
+### Segunda passagem pela 14.02
+
+O inventário de tipos do alvo Linux identificou 215 chamadas em *exec.Cmd
+de Start, Wait, Run, Output ou CombinedOutput. Elas usam Processes, mantendo
+a criação, o contexto, o ambiente e os argumentos originais. A migração
+de Now incluiu valores de método usados por callbacks. A guarda de relógio
+percorre também os arquivos de outras plataformas. AuditBudget aplica
+limites de quantidade, metadados e entrada à auditoria serial de todas as
+raízes. O orçamento da captura continua separado. Os testes de core
+passaram sob -race, inclusive a recusa sem consumo parcial de saldo.
+O inventário não estabelece paridade integral de bundles nem qualificação
+de ambientes nativos.
+
+Nova varredura por tipo no Linux encontrou zero chamadas diretas das
+cinco operações em *exec.Cmd fora de core. Passaram 61 testes de leitura
+de governança, incluindo o limite de 150 mil registros. Passaram build
+Linux, compilação de todos os testes, go vet e builds cruzados amd64 de
+Windows e macOS. Os 48 pares de settings e check coincidiram. A integração
+manteve 69 de 72 contratos ativos e os três avisos de consumidor ausente.
+O inventário permaneceu em 91 specs em andamento e 10 rascunhos.
+A seleção final de CLI, pose, MCP e core passou em 128 testes.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

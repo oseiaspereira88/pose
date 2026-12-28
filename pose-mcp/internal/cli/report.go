@@ -161,7 +161,7 @@ func runReportWith(root string, args []string, validationLog []byte, summary *va
 		}
 		changeSet = &resolved
 	}
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	reports := posemodel.InstancePath(root, "reports")
 	historyDir := filepath.Join(reports, "history")
 	if err := os.MkdirAll(historyDir, 0o755); err != nil {
@@ -314,7 +314,7 @@ func reportChangedFilesNoted(root, since string, locale cliLocale) ([]string, er
 	if err == nil {
 		return files, nil
 	}
-	if since == "" && posemodel.RawGit("-C", root, "rev-parse", "--git-dir").Run() != nil {
+	if since == "" && core.SystemProcesses().Run(posemodel.RawGit("-C", root, "rev-parse", "--git-dir")) != nil {
 		return files, nil
 	}
 	// The versioned report carries a fixed note, never Git's message, so no

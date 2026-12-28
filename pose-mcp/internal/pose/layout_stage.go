@@ -20,11 +20,11 @@ import (
 const layoutStageGroup = 512
 
 func StageLayoutMoves(root string, moves []LayoutMove) (int, error) {
-	prefixOut, err := gitCommand("-C", root, "rev-parse", "--show-prefix").Output()
+	prefixOut, err := engineEffects().Output(gitCommand("-C", root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return 0, nil
 	}
-	topOut, err := gitCommand("-C", root, "rev-parse", "--show-toplevel").Output()
+	topOut, err := engineEffects().Output(gitCommand("-C", root, "rev-parse", "--show-toplevel"))
 	if err != nil {
 		return 0, nil
 	}
@@ -58,7 +58,7 @@ func StageLayoutMoves(root string, moves []LayoutMove) (int, error) {
 		for _, from := range group {
 			args = append(args, ":(literal)"+from)
 		}
-		listing, err := gitCommand(args...).Output()
+		listing, err := engineEffects().Output(gitCommand(args...))
 		if err != nil {
 			return 0, fmt.Errorf("pose: listing the tracked entries of %s: %w", strings.TrimPrefix(group[0], prefix), err)
 		}
@@ -88,7 +88,7 @@ func StageLayoutMoves(root string, moves []LayoutMove) (int, error) {
 	}
 	cmd := gitCommand("-C", top, "update-index", "-z", "--index-info")
 	cmd.Stdin = &info
-	if out, err := cmd.CombinedOutput(); err != nil {
+	if out, err := engineEffects().CombinedOutput(cmd); err != nil {
 		return 0, fmt.Errorf("pose: staging the moved entries: %v: %s", err, strings.TrimSpace(string(out)))
 	}
 	return staged, nil

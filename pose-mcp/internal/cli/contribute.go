@@ -129,7 +129,7 @@ func cmdContributeEnable(target string, flags []string, stdout, stderr io.Writer
 	}
 
 	state.Active = true
-	state.EnabledAt = time.Now().UTC().Format(time.RFC3339)
+	state.EnabledAt = core.SystemClock().Now().UTC().Format(time.RFC3339)
 	state.DisabledAt = ""
 
 	if err := writeContributorState(target, state); err != nil {
@@ -166,7 +166,7 @@ func cmdContributeDisable(target string, flags []string, stdout, stderr io.Write
 	}
 
 	state.Active = false
-	state.DisabledAt = time.Now().UTC().Format(time.RFC3339)
+	state.DisabledAt = core.SystemClock().Now().UTC().Format(time.RFC3339)
 
 	if err := writeContributorState(target, state); err != nil {
 		fmt.Fprintf(stderr, "pose contribute disable: writing state: %v\n", err)
@@ -266,7 +266,7 @@ func cmdContributeStage(target string, flags []string, stdout, stderr io.Writer,
 	if slug == "" {
 		slug = "contribution"
 	}
-	ts := time.Now().UTC().Format("20060102-150405")
+	ts := core.SystemClock().Now().UTC().Format("20060102-150405")
 	filename := fmt.Sprintf("%s-%s.md", ts, slug)
 	contribDir := instanceFile(target, "contributions")
 	_ = os.MkdirAll(contribDir, 0o755)
@@ -293,7 +293,7 @@ privacy: sanitized-synthetic
 # Contribution Draft: %s
 
 %s
-`, title, ctype, module, time.Now().UTC().Format(time.RFC3339), title, body)
+`, title, ctype, module, core.SystemClock().Now().UTC().Format(time.RFC3339), title, body)
 
 	if err := os.WriteFile(filePath, []byte(content), 0o644); err != nil {
 		fmt.Fprintf(stderr, "pose contribute stage: writing file: %v\n", err)
@@ -493,7 +493,7 @@ func updateContributionStatus(filePath, status, issueURL, reason string) error {
 	statusSet := false
 	submittedAtSet := false
 	upstreamIssueSet := false
-	now := time.Now().UTC().Format(time.RFC3339)
+	now := core.SystemClock().Now().UTC().Format(time.RFC3339)
 
 	for i, l := range lines {
 		trimmed := strings.TrimSpace(l)

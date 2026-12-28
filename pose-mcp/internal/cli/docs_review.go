@@ -9,6 +9,8 @@ package cli
 // is the human/agent act.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -201,7 +203,7 @@ func appendDocsReviewEvent(root string, ev pose.DocsReviewEvent) error {
 // in the shared refresh-log, disambiguated via Consumer.
 func logDocsReviewOutcome(root string, ev HookEvent, resolvedVia string, hits map[string][]string) {
 	entry := refreshLogEntry{
-		At: time.Now().UTC().Format(time.RFC3339), Trigger: ev.Kind, Target: ev.Target,
+		At: core.SystemClock().Now().UTC().Format(time.RFC3339), Trigger: ev.Kind, Target: ev.Target,
 		Consumer: "docs-review", ChangedSections: sortedMechanismKeys(hits), Result: "ok",
 	}
 	if resolvedVia == "docs_mapping_unavailable" {
@@ -346,7 +348,7 @@ func docsReviewResolve(root string, args []string, stdout, stderr io.Writer, loc
 		commit = gitHeadCommit(root)
 	}
 	ev := pose.DocsReviewEvent{
-		At: time.Now().UTC().Format(time.RFC3339), Doc: doc, Kind: "resolved",
+		At: core.SystemClock().Now().UTC().Format(time.RFC3339), Doc: doc, Kind: "resolved",
 		Outcome: outcome, Commit: commit, Reason: reason,
 	}
 	if err := appendDocsReviewEvent(root, ev); err != nil {
@@ -401,7 +403,7 @@ func docsReviewRequest(root string, args []string, stdout, stderr io.Writer, loc
 		return 1
 	}
 	pending := pose.PendingDocsReviews(events)
-	since := time.Now().UTC().Format(time.RFC3339)
+	since := core.SystemClock().Now().UTC().Format(time.RFC3339)
 
 	if allStale {
 		result := store.CheckDocs(context.Background(), manifest)

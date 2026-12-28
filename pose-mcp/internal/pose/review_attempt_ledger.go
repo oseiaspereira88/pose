@@ -888,7 +888,7 @@ func (s Store) delegatedReviewInsights(sinceDays int) *DelegatedReviewInsights {
 	}
 	inWindow := func(at string) bool {
 		t, _ := time.Parse(time.RFC3339Nano, at)
-		return sinceDays == 0 || !t.Before(time.Now().AddDate(0, 0, -sinceDays))
+		return sinceDays == 0 || !t.Before(engineEffects().Now().AddDate(0, 0, -sinceDays))
 	}
 	type event struct{ id, bundle, adapter, reason, at string }
 	events := []event{}

@@ -7,6 +7,8 @@ package cli
 // one event affects (hook-triggered partial refresh).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -153,7 +155,7 @@ type directedHit struct {
 // additive no-op (spec Compatibilidade) — except when mustExist is false,
 // used by init.
 func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEntry, error) {
-	started := time.Now()
+	started := core.SystemClock().Now()
 	store := pose.Store{Root: root}
 	exists := store.HasProjectState()
 	if !exists {
@@ -206,7 +208,7 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 	}
 
 	baseline := gitHeadCommit(root)
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	policy := store.LoadStatePolicy()
 
 	type rendered struct{ name, kind, status, body string }

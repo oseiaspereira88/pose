@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -9,7 +11,6 @@ import (
 	"io"
 	"path"
 	"path/filepath"
-	"time"
 
 	pose "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -28,9 +29,9 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 	}
 	preview := func() (pose.CleanupPlan, error) {
 		if *restore {
-			return pose.PlanCheckpointRestore(context.Background(), root, *selected, time.Now())
+			return pose.PlanCheckpointRestore(context.Background(), root, *selected, core.SystemClock().Now())
 		}
-		return pose.PlanStorageCleanup(context.Background(), root, *selected, time.Now())
+		return pose.PlanStorageCleanup(context.Background(), root, *selected, core.SystemClock().Now())
 	}
 	p, err := preview()
 	if err != nil {
@@ -67,7 +68,7 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 			return 1
 		}
 		defer cache.Close()
-		started := time.Now().UTC()
+		started := core.SystemClock().Now().UTC()
 		log := func(state string) error {
 			// A single rotating diagnostic, never used for replay. The relocation
 			// journal and its guard are authoritative and retained separately.
@@ -78,7 +79,7 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 			data, err := json.Marshal(map[string]any{
 				"schema_version": 1, "plan": p.Digest, "policy": p.Policy,
 				"reason": p.Reason, "action": "archive", "items": 1, "item": item,
-				"started_at": started, "observed_at": time.Now().UTC(), "result": state,
+				"started_at": started, "observed_at": core.SystemClock().Now().UTC(), "result": state,
 			})
 			if err != nil {
 				return err

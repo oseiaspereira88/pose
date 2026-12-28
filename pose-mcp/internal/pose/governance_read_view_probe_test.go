@@ -1234,7 +1234,9 @@ func TestGovernanceReadViewProbeAuditAndReplayShareInputByteCapacity(t *testing.
 			// Represent earlier roots' consumption, preserving real bounded I/O
 			// for this root at the exact aggregate boundary and one byte beyond.
 			before := base.readCalls
-			audit := view.auditSingleWithBudget(&governanceReadViewAuditBudget{inputBytes: prior})
+			budget := newGovernanceAuditBudget()
+			budget.BytesLeft -= prior
+			audit := view.auditSingleWithBudget(budget)
 			if (len(audit.UnknownProducers["capacity"]) > 0) != overflow {
 				t.Fatalf("audit disagreed with aggregate byte boundary: %+v", audit)
 			}

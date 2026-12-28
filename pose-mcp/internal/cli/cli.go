@@ -2,6 +2,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"os"
@@ -572,7 +574,7 @@ func (inv Invocation) projectRoot() (string, error) {
 // pose-instance-engine-version-tracking R2) — the same fallback shape
 // projectRoot() already had for ".".
 func projectRootAt(dir string) (string, error) {
-	out, err := posemodel.RawHistoryGit(dir, "rev-parse", "--show-toplevel").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(dir, "rev-parse", "--show-toplevel"))
 	if err == nil {
 		return strings.TrimSpace(string(out)), nil
 	}

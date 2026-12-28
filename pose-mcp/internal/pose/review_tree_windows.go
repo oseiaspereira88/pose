@@ -126,7 +126,7 @@ func terminateReviewJob(cmd *exec.Cmd) error {
 	if err := windows.TerminateJobObject(job, 1); err != nil {
 		return fmt.Errorf("the reviewer's job could not be terminated: %w", err)
 	}
-	deadline := time.Now().Add(reviewReapWait)
+	deadline := engineEffects().Now().Add(reviewReapWait)
 	for {
 		var acct jobBasicAccounting
 		if err := windows.QueryInformationJobObject(job, windows.JobObjectBasicAccountingInformation, uintptr(unsafe.Pointer(&acct)), uint32(unsafe.Sizeof(acct)), nil); err != nil {
@@ -135,7 +135,7 @@ func terminateReviewJob(cmd *exec.Cmd) error {
 		if acct.ActiveProcesses == 0 {
 			return nil
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			return fmt.Errorf("%d process(es) of the reviewer's job could not be ended", acct.ActiveProcesses)
 		}
 		time.Sleep(20 * time.Millisecond)

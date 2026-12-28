@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"bytes"
 	"encoding/json"
@@ -203,7 +205,7 @@ func commitGraphGit(root string, env []string, args ...string) (string, string, 
 	cmd.Env = append(append(cmd.Env, "LC_ALL=C", "LANGUAGE=C", "GIT_NO_LAZY_FETCH=1"), env...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	out, err := core.SystemProcesses().Output(cmd)
 	detail := strings.TrimSpace(stderr.String())
 	if len(detail) > 200 {
 		detail = detail[:200] + "…"

@@ -165,7 +165,7 @@ func Record(root string, observation Observation) error {
 	}
 	at := observation.At.UTC()
 	if at.IsZero() {
-		at = time.Now().UTC()
+		at = core.SystemClock().Now().UTC()
 	}
 	fingerprints := make([]string, 0, len(observation.Findings))
 	bySeverity := map[string]int{}
@@ -233,7 +233,7 @@ func Aggregate(root string, query Query) (Report, error) {
 	}
 	now := query.Now.UTC()
 	if now.IsZero() {
-		now = time.Now().UTC()
+		now = core.SystemClock().Now().UTC()
 	}
 	report := Report{SchemaVersion: SchemaVersion, GeneratedAt: now.Format(time.RFC3339), SinceDays: query.SinceDays, ToolFilter: query.Tool, SurfaceFilter: query.Surface, Rows: []Row{}, Adjudications: []AdjudicationRow{}}
 	verdicts, err := readVerdicts(root)
@@ -611,7 +611,7 @@ func randomID() string {
 	if _, err := rand.Read(raw[:]); err == nil {
 		return "use_" + hex.EncodeToString(raw[:])
 	}
-	return "use_" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	return "use_" + strconv.FormatInt(core.SystemClock().Now().UnixNano(), 10)
 }
 
 func normalizedSeverity(value string) string {

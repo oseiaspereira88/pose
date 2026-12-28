@@ -414,13 +414,13 @@ func (s Store) lockPrivateNameContext(ctx context.Context, dir, name string) (fu
 	if err != nil {
 		return nil, err
 	}
-	deadline := time.Now().Add(reviewConclusionLockWait)
+	deadline := engineEffects().Now().Add(reviewConclusionLockWait)
 	for {
 		unlock, err := lockSpecTransferFile(file)
 		if err == nil {
 			return func() { unlock(); file.Close() }, nil
 		}
-		if errors.Is(err, errFileLockUnsupported) || time.Now().After(deadline) {
+		if errors.Is(err, errFileLockUnsupported) || engineEffects().Now().After(deadline) {
 			file.Close()
 			return nil, fmt.Errorf("pose: the lock %s cannot be taken: %w", name, err)
 		}
@@ -458,7 +458,7 @@ func (s Store) lockReviewConclusion(runID string) (func(), error) {
 		file.Close()
 		return nil, fmt.Errorf("pose: the conclusion lock of %s changed while it was opened", runID)
 	}
-	deadline := time.Now().Add(reviewConclusionLockWait)
+	deadline := engineEffects().Now().Add(reviewConclusionLockWait)
 	for {
 		unlock, err := lockSpecTransferFile(file)
 		if err == nil {
@@ -470,7 +470,7 @@ func (s Store) lockReviewConclusion(runID string) (func(), error) {
 			file.Close()
 			return nil, fmt.Errorf("pose: a conclusion needs a file lock: %w", err)
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			file.Close()
 			return nil, fmt.Errorf("pose: another conclusion of %s holds its lock", runID)
 		}

@@ -258,7 +258,7 @@ func currentStartLockOwner(root, resource, operation string) StartLockOwner {
 		worktree = root
 	}
 	owner := StartLockOwner{SchemaVersion: StartLockOwnerSchemaVersion, Resource: resource, Worktree: worktree, Operation: operation,
-		Host: host, PID: os.Getpid(), AcquiredAt: time.Now().UTC().Format(time.RFC3339)}
+		Host: host, PID: os.Getpid(), AcquiredAt: engineEffects().Now().UTC().Format(time.RFC3339)}
 	identifyStartLockProcess(&owner)
 	return owner
 }

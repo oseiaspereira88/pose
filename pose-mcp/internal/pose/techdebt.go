@@ -418,7 +418,7 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 	}
 
 	return &TechDebtReportState{
-		SchemaVersion: 2, EvaluatedAt: time.Now().UTC().Format(time.RFC3339),
+		SchemaVersion: 2, EvaluatedAt: engineEffects().Now().UTC().Format(time.RFC3339),
 		BaselineCommit: s.resolveGitCommit(), Summary: summary, Items: items,
 		ScannedFiles: scanned, Complete: coverage.Complete(), Coverage: coverage,
 	}, nil

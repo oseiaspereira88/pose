@@ -1,10 +1,11 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -83,7 +84,7 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	if capErr != nil {
 		problems = append(problems, fmt.Sprintf("the group member cap: %v; the default %d is used", capErr, posemodel.ReviewGroupMaxMembers))
 	}
-	groups, invalid := posemodel.ProposeReviewGroupsOf(maxMembers, kept, claims, "review-"+time.Now().UTC().Format("20060102"), local)
+	groups, invalid := posemodel.ProposeReviewGroupsOf(maxMembers, kept, claims, "review-"+core.SystemClock().Now().UTC().Format("20060102"), local)
 	for _, slug := range invalid {
 		problems = append(problems, "spec "+slug+": the slug is not valid and cannot name a command")
 	}

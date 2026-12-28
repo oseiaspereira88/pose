@@ -5,6 +5,8 @@ package cli
 // MCP configuration that invokes this same binary through `pose serve-mcp`.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -107,7 +109,7 @@ func installScaffold(files posemodel.Files, args []string, stdout, stderr io.Wri
 		return 2
 	}
 	if !allowNonGit {
-		if err := posemodel.RawHistoryGit(target, "rev-parse", "--git-dir").Run(); err != nil {
+		if err := core.SystemProcesses().Run(posemodel.RawHistoryGit(target, "rev-parse", "--git-dir")); err != nil {
 			fmt.Fprintf(stderr, text("pose install: target is not a git repository: %s (use --allow-non-git)\n", "pose install: alvo não é um repositório git: %s (use --allow-non-git)\n"), target)
 			return 1
 		}

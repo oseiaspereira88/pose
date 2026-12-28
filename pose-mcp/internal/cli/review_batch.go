@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
@@ -353,7 +355,7 @@ func rollbackPreparation(root string, b *reviewBatch) string {
 // batchGitDir is the repository's common git directory: the batch's record
 // and worktree are local operational state, outside every worktree's status.
 func batchGitDir(root string) (string, error) {
-	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse --git-common-dir: %w", err)
 	}
@@ -538,7 +540,7 @@ func batchGit(dir string, args ...string) (string, error) {
 	cmd := posemodel.RawHistoryGit(dir, args...)
 	out := &batchCapture{limit: batchStepOutputLimit}
 	cmd.Stdout, cmd.Stderr = out, out
-	err := cmd.Run()
+	err := core.SystemProcesses().Run(cmd)
 	if err == nil && out.truncated {
 		err = fmt.Errorf("output exceeded %d bytes", batchStepOutputLimit)
 	}
@@ -1080,7 +1082,7 @@ func forgetBatchWorktree(root, worktree string) error {
 func removalID() string {
 	var b [8]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return strconv.FormatInt(time.Now().UnixNano(), 16)
+		return strconv.FormatInt(core.SystemClock().Now().UnixNano(), 16)
 	}
 	return hex.EncodeToString(b[:])
 }
@@ -1117,7 +1119,7 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 	reserved := pendingRemovalAsides(root)
 	// Each removal is journaled as it succeeds, before the next starts
 	// (batch round 34, reclaims C21).
-	result := posemodel.CollectMaintenance(round, root, "", time.Now(), func(e posemodel.Leftover) (posemodel.LeftoverRemoval, func(bool), error) {
+	result := posemodel.CollectMaintenance(round, root, "", core.SystemClock().Now(), func(e posemodel.Leftover) (posemodel.LeftoverRemoval, func(bool), error) {
 		if reserved[filepath.Base(e.Path)] {
 			return posemodel.LeftoverRemoval{}, nil, posemodel.ErrLeftoverReserved
 		}
@@ -1676,7 +1678,7 @@ func batchNextAction(b *reviewBatch) string {
 			// The run stops while any member's reset is ahead, so the advice
 			// is the latest of them, not the last scope's (batch round 28,
 			// Round3ResetAdvice).
-			if at, err := time.Parse(time.RFC3339Nano, s.ResetAt); err == nil && at.After(time.Now()) {
+			if at, err := time.Parse(time.RFC3339Nano, s.ResetAt); err == nil && at.After(core.SystemClock().Now()) {
 				if prev, perr := time.Parse(time.RFC3339Nano, limited); limited == "" || perr != nil || at.After(prev) {
 					limited = s.ResetAt
 				}
@@ -1753,7 +1755,7 @@ func batchNextAction(b *reviewBatch) string {
 func newBatchID() string {
 	var raw [4]byte
 	_, _ = rand.Read(raw[:])
-	return time.Now().UTC().Format("20060102T150405") + "-" + hex.EncodeToString(raw[:])
+	return core.SystemClock().Now().UTC().Format("20060102T150405") + "-" + hex.EncodeToString(raw[:])
 }
 
 // prepareReviewBatch is R1–R5 of pose-review-batch-prepares-in-a-worktree.
@@ -1813,7 +1815,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// The batch is preparing until its inventory is complete: a prepare
 	// that stopped leaves a record run and finish refuse (batch round 20,
 	// BP201).
-	b := &reviewBatch{Schema: reviewBatchSchema, ID: id, State: batchPreparing, Branch: "pose-batch/" + id, Worktree: worktree, Origin: origin, BaseCommit: base, Trailer: trailer, Lead: lead, CreatedAt: time.Now().UTC().Format(time.RFC3339)}
+	b := &reviewBatch{Schema: reviewBatchSchema, ID: id, State: batchPreparing, Branch: "pose-batch/" + id, Worktree: worktree, Origin: origin, BaseCommit: base, Trailer: trailer, Lead: lead, CreatedAt: core.SystemClock().Now().UTC().Format(time.RFC3339)}
 	// A preparation that fails before sealing leaves nothing worth keeping:
 	// the worktree, the branch and the record go, and a new prepare can run.
 	// The cleanup is in place before the worktree is created, so a failure
@@ -2535,7 +2537,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			return false
 		}
 		at, err := time.Parse(time.RFC3339Nano, s.ResetAt)
-		return err == nil && at.After(time.Now())
+		return err == nil && at.After(core.SystemClock().Now())
 	}
 	// Older records stored rendered findings only. Recover the exact inventory
 	// from this run before accepting any decisions or attempting a close.
@@ -4216,7 +4218,7 @@ func discardCloseCheckpoints(dir string) error {
 		return err
 	}
 	checkpoints := strings.TrimSuffix(posemodel.InstanceRel(dir, "closeout-plans"), "/") + "/"
-	out, err := posemodel.RawHistoryGit(dir, "ls-files", "--others", "-z", "--", checkpoints).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(dir, "ls-files", "--others", "-z", "--", checkpoints))
 	if err != nil {
 		return fmt.Errorf("git ls-files: %w", err)
 	}
@@ -4230,11 +4232,11 @@ func discardCloseCheckpoints(dir string) error {
 	// when the working tree holds a new file there: a staged deletion of a
 	// tracked checkpoint with a file recreated in its place is a change to
 	// report, never content to remove (batch round 30, N901).
-	staged, err := posemodel.RawHistoryGit(dir, "diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD", "--", checkpoints).Output()
+	staged, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(dir, "diff", "--cached", "--name-only", "--no-renames", "-z", "HEAD", "--", checkpoints))
 	if err != nil {
 		return fmt.Errorf("git diff --cached: %w", err)
 	}
-	inHead, err := posemodel.RawHistoryGit(dir, "ls-tree", "-r", "--name-only", "-z", "--full-name", "HEAD", "--", checkpoints).Output()
+	inHead, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(dir, "ls-tree", "-r", "--name-only", "-z", "--full-name", "HEAD", "--", checkpoints))
 	if err != nil {
 		return fmt.Errorf("git ls-tree: %w", err)
 	}
@@ -4692,7 +4694,7 @@ type batchSealJob struct {
 // once and not once per process (spec
 // pose-review-batch-prepare-reuses-and-parallelizes R3).
 func sealInBatch(store posemodel.Store, ref, lead string) (int, string, string) {
-	bundle, err := store.SealReviewBundleLead(ref, lead, time.Now())
+	bundle, err := store.SealReviewBundleLead(ref, lead, core.SystemClock().Now())
 	var out, errOut strings.Builder
 	if err != nil {
 		errOut.WriteString("pose review bundle: " + err.Error() + "\n")

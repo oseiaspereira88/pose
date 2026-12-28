@@ -101,7 +101,7 @@ func (s Store) markDelegationActive(run ReviewRun, cancel context.CancelFunc) (s
 	}
 	every := delegationHeartbeatEvery
 	marker := DelegationActiveRun{SchemaVersion: 1, AttemptID: run.AttemptID, RunToken: hex.EncodeToString(token), Resumes: run.Resumes, Label: run.Label, Purpose: run.Purpose, Agent: run.Adapter, Scope: run.Scope, BundleID: run.BundleID, StartedAt: run.StartedAt, Owner: owner, Round: run.Round, Group: run.Group,
-		HeartbeatAt: time.Now().UTC().Format(time.RFC3339Nano), HeartbeatEvery: int(every / time.Second)}
+		HeartbeatAt: engineEffects().Now().UTC().Format(time.RFC3339Nano), HeartbeatEvery: int(every / time.Second)}
 	if run.Thread.continued() {
 		marker.ContinuesFrom = run.Thread.From
 	}
@@ -183,7 +183,7 @@ func beatDelegationMarker(path, token string) {
 	if json.Unmarshal(raw, &marker) != nil || marker.RunToken != token {
 		return
 	}
-	marker.HeartbeatAt = time.Now().UTC().Format(time.RFC3339Nano)
+	marker.HeartbeatAt = engineEffects().Now().UTC().Format(time.RFC3339Nano)
 	next, _ := json.MarshalIndent(marker, "", "  ")
 	_ = PublishFile(path, append(next, '\n'), 0600, PublishAuthoritative, ExpectBytes(raw, true))
 }
@@ -219,7 +219,7 @@ func readDelegationStall(dir string, marker DelegationActiveRun) string {
 // reader's instant is the one every reader returns, so concurrent readers
 // agree (R4).
 func recordDelegationStall(dir string, marker DelegationActiveRun) string {
-	at := time.Now().UTC().Format(time.RFC3339Nano)
+	at := engineEffects().Now().UTC().Format(time.RFC3339Nano)
 	_ = PublishFile(stallClaimPath(dir, marker), []byte(at+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
 	return readDelegationStall(dir, marker)
 }
@@ -272,7 +272,7 @@ func (s Store) ListDelegationActive() ([]DelegationActiveRun, []string, error) {
 		}
 		marker.Liveness, marker.Detail = probeStartLockOwner(marker.Owner)
 		marker.StalledAt = readDelegationStall(dir, marker)
-		if marker.StalledAt == "" && delegationMarkerSilent(marker, time.Now()) && marker.Liveness == LockOwnerDead {
+		if marker.StalledAt == "" && delegationMarkerSilent(marker, engineEffects().Now()) && marker.Liveness == LockOwnerDead {
 			marker.StalledAt = recordDelegationStall(dir, marker)
 		}
 		if _, err := os.Lstat(cancelRequestPath(dir, marker)); err == nil {
@@ -308,7 +308,7 @@ func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, err
 			return marker, err
 		}
 		request := cancelRequestPath(dir, marker)
-		if err := PublishFile(request, []byte(time.Now().UTC().Format(time.RFC3339Nano)+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil && !errors.Is(err, os.ErrExist) {
+		if err := PublishFile(request, []byte(engineEffects().Now().UTC().Format(time.RFC3339Nano)+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil && !errors.Is(err, os.ErrExist) {
 			if _, statErr := os.Lstat(request); statErr != nil {
 				return marker, err
 			}

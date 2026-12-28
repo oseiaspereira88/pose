@@ -197,7 +197,7 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 	}
 	// A reservation an earlier engine left without a marker or a run is
 	// listed too, so it can be named and released (review round 2, N1).
-	if orphans, orphanLost, err := s.orphanReservations(time.Now()); err != nil {
+	if orphans, orphanLost, err := s.orphanReservations(engineEffects().Now()); err != nil {
 		lost = append(lost, "abandoned reservations could not be read: "+err.Error())
 	} else {
 		lost = append(lost, orphanLost...)

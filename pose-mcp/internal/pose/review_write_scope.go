@@ -205,10 +205,10 @@ func (s Store) withReviewRunWriteGuard(operation, runID string, callback func(St
 }
 
 func (s Store) withReviewRunWriteGuardRetry(operation, runID string, callback func(Store) error) error {
-	deadline := time.Now().Add(500 * time.Millisecond)
+	deadline := engineEffects().Now().Add(500 * time.Millisecond)
 	for {
 		err := s.withReviewRunWriteGuard(operation, runID, callback)
-		if !errors.Is(err, ErrGovernanceWriteGuardBusy) || !time.Now().Before(deadline) {
+		if !errors.Is(err, ErrGovernanceWriteGuardBusy) || !engineEffects().Now().Before(deadline) {
 			return err
 		}
 		time.Sleep(10 * time.Millisecond)

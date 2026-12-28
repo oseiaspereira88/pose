@@ -418,7 +418,7 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 		}
 		if reset == "" {
 			for _, line := range limitLines {
-				if at, ok := retryAtFromText(line, time.Now()); ok {
+				if at, ok := retryAtFromText(line, engineEffects().Now()); ok {
 					reset = at.UTC().Format(time.RFC3339Nano)
 					break
 				}

@@ -8,6 +8,8 @@ package cli
 // produces partial metrics, never fabricated ones.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -145,7 +147,7 @@ func cmdRecurrenceEffect(root string, args []string, stdout, stderr io.Writer) i
 				return 1
 			}
 		}
-		e := intervention{Schema: interventionSchema, At: time.Now().UTC().Format(time.RFC3339),
+		e := intervention{Schema: interventionSchema, At: core.SystemClock().Now().UTC().Format(time.RFC3339),
 			TaskSlug: task, Ref: ref, WindowDays: windowDays, Rationale: rationale, Author: author}
 		line, _ := json.Marshal(e)
 		if err := os.MkdirAll(filepath.Dir(interventionsPath(root)), 0o755); err != nil {
@@ -172,7 +174,7 @@ func cmdRecurrenceEffect(root string, args []string, stdout, stderr io.Writer) i
 		return 1
 	}
 	records, _ := readHistory(root, stderr)
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	fmt.Fprintln(stdout, "# POSE recurrence effectiveness — before/after per intervention (append-only history)")
 	if len(interventions) == 0 {
 		fmt.Fprintln(stdout, "(no interventions registered — use pose recurrence-effect --register after an escalation)")

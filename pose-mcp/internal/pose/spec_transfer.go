@@ -194,7 +194,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		return plan, specTransferError("source-and-destination-must-be-distinct-projects")
 	}
 	if effectiveDate == "" {
-		effectiveDate = time.Now().UTC().Format(time.DateOnly)
+		effectiveDate = engineEffects().Now().UTC().Format(time.DateOnly)
 	}
 	if _, err := time.Parse(time.DateOnly, effectiveDate); err != nil {
 		return plan, specTransferError("invalid-effective-date")
@@ -642,11 +642,11 @@ func transferPathClean(files Files, root, relative string) error {
 }
 
 func transferGitRevision(root string) (string, error) {
-	top, err := RawHistoryGit(root, "rev-parse", "--show-toplevel").Output()
+	top, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "--show-toplevel"))
 	if err != nil || !sameProjectRoot(NativeFiles(), root, strings.TrimSpace(string(top))) {
 		return "", errors.New("not-a-project-root")
 	}
-	head, err := RawHistoryGit(root, "rev-parse", "--verify", "HEAD").Output()
+	head, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "--verify", "HEAD"))
 	if err != nil {
 		return "", err
 	}
@@ -2051,7 +2051,7 @@ func recordTransferReceipt(root string, plan SpecTransferPlan, projectID, phase 
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	receipt := specTransferReceipt{SchemaVersion: SpecTransferSchemaVersion, OperationID: plan.OperationID, PlanDigest: plan.Digest, ProjectID: projectID, Phase: phase, Files: uniqueStrings(files), RecordedAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	receipt := specTransferReceipt{SchemaVersion: SpecTransferSchemaVersion, OperationID: plan.OperationID, PlanDigest: plan.Digest, ProjectID: projectID, Phase: phase, Files: uniqueStrings(files), RecordedAt: engineEffects().Now().UTC().Format(time.RFC3339Nano)}
 	return writeTransferJSONExclusive(path, receipt)
 }
 
@@ -2112,7 +2112,7 @@ func invalidateTransferredActions(store Store, plan SpecTransferPlan) error {
 		event := ActionEvent{Type: ActionEventInvalidated, Actor: "agent:pose-spec-transfer", Execution: plan.OperationID,
 			Reason:         "spec transferred to " + plan.Destination.String() + "; this request and any answer stay with the source project and grant nothing in the destination",
 			IdempotencyKey: "transfer:" + plan.OperationID + ":" + action.ID}
-		if _, err := store.appendActionEvent(action.ID, event, -1, time.Now()); err != nil && !errors.Is(err, ErrActionNotOpen) {
+		if _, err := store.appendActionEvent(action.ID, event, -1, engineEffects().Now()); err != nil && !errors.Is(err, ErrActionNotOpen) {
 			return specTransferError("action-request-invalidation-failed")
 		}
 	}

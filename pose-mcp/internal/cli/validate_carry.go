@@ -7,6 +7,8 @@ package cli
 // about the base runs everything and records why (R2).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -39,7 +41,7 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 		ValidRevision: safeGitRevRE.MatchString,
 		Read:          func() ([]byte, error) { return os.ReadFile(filepath.Join(root, filepath.FromSlash(resultsPath))) },
 		Ancestor: func(base, head string) bool {
-			return posemodel.RawGit("-C", root, "merge-base", "--is-ancestor", base, head).Run() == nil
+			return core.SystemProcesses().Run(posemodel.RawGit("-C", root, "merge-base", "--is-ancestor", base, head)) == nil
 		},
 		Inspect: func() (valcap.ChangedScope, string) { return inspectCarryTree(root, resultsPath, head, modules) },
 	}, matrix, modules)
@@ -149,7 +151,7 @@ func carryExclusions(root, base, head, resultsPath string) []string {
 	// Named from the root, as the selection names its changes, so an
 	// exclusion matches below the repository top too (spec
 	// pose-residuals-after-2026-11-28 R1).
-	out, err := posemodel.RawGit("-C", root, "-c", "diff.ignoreSubmodules=none", "diff", "--relative", "--ignore-submodules=none", "--name-only", "-z", "--no-renames", base, head, "--").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "-c", "diff.ignoreSubmodules=none", "diff", "--relative", "--ignore-submodules=none", "--name-only", "-z", "--no-renames", base, head, "--"))
 	if err != nil {
 		return exclude
 	}
@@ -162,7 +164,7 @@ func carryExclusions(root, base, head, resultsPath string) []string {
 		if file == "" || !posemodel.IsAdministrativePathAt(root, file) {
 			continue
 		}
-		entry, err := posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", file).Output()
+		entry, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", file))
 		if err != nil {
 			continue
 		}
@@ -290,7 +292,7 @@ func aliasingSymlink(root, head string, modules []validationModule, meta scopeMe
 // aliasingSymlinkIn scans the tree of the repository at repo, at commit, whose
 // paths sit under prefix in the project.
 func aliasingSymlinkIn(root, repo, commit, prefix string, modules []validationModule, meta scopeMetadata) (string, error) {
-	out, err := posemodel.RawGit("-C", repo, "ls-tree", "-r", "-z", commit).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "ls-tree", "-r", "-z", commit))
 	if err != nil {
 		return "", err
 	}
@@ -326,7 +328,7 @@ func aliasingSymlinkIn(root, repo, commit, prefix string, modules []validationMo
 			return "", fmt.Errorf("unexpected tree entry %q", entry)
 		}
 		link := path.Join(prefix, entry[tab+1:])
-		blob, err := posemodel.RawGit("-C", repo, "cat-file", "blob", fields[2]).Output()
+		blob, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "cat-file", "blob", fields[2]))
 		if err != nil {
 			return "", err
 		}
@@ -352,7 +354,7 @@ func caseInsensitiveFilesystem(root string, stat func(string) (os.FileInfo, erro
 
 // gitlinks lists the gitlinks of a tree: path and recorded commit.
 func gitlinks(repo, commit string) (map[string]string, error) {
-	out, err := posemodel.RawGit("-C", repo, "ls-tree", "-r", "-z", commit).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "ls-tree", "-r", "-z", commit))
 	if err != nil {
 		return nil, err
 	}
@@ -384,7 +386,7 @@ func submoduleAliases(root, head string, modules []validationModule, meta scopeM
 	// N24).
 	for sub, commit := range links {
 		repo := filepath.Join(root, filepath.FromSlash(sub))
-		if err := posemodel.RawGit("-C", repo, "cat-file", "-e", commit+"^{commit}").Run(); err != nil {
+		if err := core.SystemProcesses().Run(posemodel.RawGit("-C", repo, "cat-file", "-e", commit+"^{commit}")); err != nil {
 			return fmt.Sprintf("submodule %s is not checked out at its recorded commit, so aliases in it cannot be ruled out", sub), nil
 		}
 		nested, err := gitlinks(repo, commit)
@@ -497,7 +499,7 @@ func asciiPath(p string) bool {
 // skip-worktree: status cannot see edits to it.
 func hiddenIndexEntries(root, head string) (string, error) {
 	check := func(repo, prefix string) (string, error) {
-		out, err := posemodel.RawGit("-C", repo, "ls-files", "-v", "-z").Output()
+		out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "ls-files", "-v", "-z"))
 		if err != nil {
 			return "", err
 		}
@@ -559,7 +561,7 @@ func physicallyLexical(root, rel string) bool {
 // headReflogLength counts the entries of HEAD's reflog; -1 when it cannot be
 // read or reflogs are disabled.
 func headReflogLength(root string) int {
-	out, err := posemodel.RawGit("-C", root, "reflog", "show", "--format=%H", "HEAD", "--").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "reflog", "show", "--format=%H", "HEAD", "--"))
 	if err != nil {
 		return -1
 	}
@@ -582,7 +584,7 @@ func submodulesCheckedOut(root, head string) string {
 		if _, err := os.Stat(filepath.Join(repo, ".git")); err != nil {
 			return sub
 		}
-		out, err := posemodel.RawGit("-C", repo, "rev-parse", "HEAD").Output()
+		out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "rev-parse", "HEAD"))
 		if err != nil || strings.TrimSpace(string(out)) != commit {
 			return sub
 		}
@@ -634,7 +636,7 @@ func workingFileDiffersFromHead(root, head, rel string) (bool, error) {
 	}
 	// <head>:./<rel> names rel from the root; <head>:<rel> would name it from
 	// the repository top (R1).
-	committed, cerr := posemodel.RawGit("-C", root, "show", head+":./"+rel).Output()
+	committed, cerr := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "show", head+":./"+rel))
 	if cerr != nil {
 		return true, fmt.Errorf("%s at %s is unreadable: %v", rel, head, cerr)
 	}
@@ -691,7 +693,7 @@ func scopeMetadataAt(root, head string) (scopeMetadata, error) {
 	if !present {
 		return meta, nil
 	}
-	raw, err := posemodel.RawGit("-C", root, "show", head+":./"+rel).Output()
+	raw, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "show", head+":./"+rel))
 	if err != nil {
 		return meta, fmt.Errorf("module metadata at %s is unreadable: %v", head, err)
 	}
@@ -704,7 +706,7 @@ func scopeMetadataAt(root, head string) (scopeMetadata, error) {
 // inTree reports whether rel is an entry of head's tree, reading the tree,
 // not the blob; a tree that cannot be read is an error.
 func inTree(root, head, rel string) (bool, error) {
-	out, err := posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", rel).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", rel))
 	if err != nil {
 		return false, fmt.Errorf("the tree of %s is unreadable: %v", head, err)
 	}

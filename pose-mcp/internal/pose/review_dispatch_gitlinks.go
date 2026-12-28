@@ -278,7 +278,7 @@ func (s *reviewGitlinkSetup) git(limit int64, args ...string) ([]byte, error) {
 	output := core.NewBoundedCapture(limit, s.cancel)
 	diagnostics := core.NewBoundedCapture(64<<10, s.cancel)
 	cmd.Stdout, cmd.Stderr = output, diagnostics
-	runErr := cmd.Run()
+	runErr := engineEffects().Run(cmd)
 	data, overflow := output.Result()
 	_, diagOverflow := diagnostics.Result()
 	overflow = overflow || diagOverflow
@@ -329,7 +329,7 @@ func gitlinkStoreControlsContext(parent context.Context, metadata string) (map[s
 	if err != nil {
 		return nil, err
 	}
-	budget := &gitlinkControlBudget{ctx: ctx, entries: gitlinkControlMaxEntries, bytes: gitlinkControlMaxBytes, deadline: time.Now().Add(gitlinkControlMaxDuration)}
+	budget := &gitlinkControlBudget{ctx: ctx, entries: gitlinkControlMaxEntries, bytes: gitlinkControlMaxBytes, deadline: engineEffects().Now().Add(gitlinkControlMaxDuration)}
 	for _, store := range stores {
 		if err := ctx.Err(); err != nil {
 			return nil, err
@@ -402,7 +402,7 @@ func digestControlTree(path, rel string, out map[string]string, budget *gitlinkC
 	if budget.entries--; budget.entries < 0 {
 		return fmt.Errorf("the private gitlink stores hold more than %d control entries", gitlinkControlMaxEntries)
 	}
-	if !budget.deadline.IsZero() && time.Now().After(budget.deadline) {
+	if !budget.deadline.IsZero() && engineEffects().Now().After(budget.deadline) {
 		return fmt.Errorf("the private gitlink stores' controls were not read within %s", gitlinkControlMaxDuration)
 	}
 	info, err := os.Lstat(path)

@@ -24,7 +24,7 @@ import (
 func previewGit(root string, args ...string) ([]byte, error) {
 	cmd := gitCommand(append([]string{"-C", root}, args...)...)
 	cmd.Env = append(cmd.Env, "GIT_OPTIONAL_LOCKS=0")
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return nil, &GitSnapshotError{Operation: strings.Join(args, " "), Cause: err}
 	}
@@ -179,7 +179,7 @@ func gitCheckIgnore(root string, paths []string) (map[string]bool, error) {
 	cmd := gitCommand("-C", root, "check-ignore", "-z", "--stdin")
 	cmd.Env = append(cmd.Env, "GIT_OPTIONAL_LOCKS=0")
 	cmd.Stdin = bytes.NewReader([]byte(strings.Join(paths, "\x00") + "\x00"))
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	ignored := map[string]bool{}
 	if err != nil {
 		// Exit status 1 means none is ignored.

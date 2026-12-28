@@ -212,7 +212,7 @@ func validateRelocationEntry(entry RelocationEntry) error {
 func RelocationRecordable(root string) (bool, error) {
 	if _, err := relocationCommit(root); err == nil {
 		return true, nil
-	} else if !hasGitMetadata(root) || HeadIsUnborn(func(args ...string) ([]byte, error) { return RawHistoryGit(root, args...).Output() }) {
+	} else if !hasGitMetadata(root) || HeadIsUnborn(func(args ...string) ([]byte, error) { return engineEffects().Output(RawHistoryGit(root, args...)) }) {
 		return false, nil
 	} else {
 		return false, err
@@ -224,7 +224,7 @@ func RelocationRecordable(root string) (bool, error) {
 // branches write the same bytes and merge without an add/add conflict (batch
 // round 20, N4).
 func relocationAt(root, commit string) (string, error) {
-	out, err := RawHistoryGit(root, "show", "-s", "--format=%ct", commit).Output()
+	out, err := engineEffects().Output(RawHistoryGit(root, "show", "-s", "--format=%ct", commit))
 	if err != nil {
 		return "", fmt.Errorf("pose: the time of the commit a relocation is made on cannot be read: %w", err)
 	}
@@ -247,7 +247,7 @@ func relocationStamp(root string) (string, string, error) {
 
 // relocationCommit is the commit a move is made on: the repository's HEAD.
 func relocationCommit(root string) (string, error) {
-	out, err := RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()
+	out, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}"))
 	if err != nil {
 		return "", fmt.Errorf("pose: the commit a relocation is made on cannot be read: %w", err)
 	}
@@ -384,7 +384,7 @@ func probeLockCommonDir(root string) ([]byte, error) {
 	defer cancel()
 	cmd := RawHistoryGitContext(ctx, root, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	cmd.WaitDelay = 250 * time.Millisecond
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if ctx.Err() != nil {
 		return nil, fmt.Errorf("pose: Git common directory probe: %w", ctx.Err())
 	}
@@ -568,7 +568,7 @@ var betweenLockCheckAndOpen func(dir *os.Root, base string)
 // its place cannot make its target exist; the opened descriptor must be the
 // regular entry checked (batch round 30, IO11Create).
 func lockFileIn(dir *os.Root, base, name string) (func(), error) {
-	deadline := time.Now().Add(LockFileWait)
+	deadline := engineEffects().Now().Add(LockFileWait)
 	if info, err := dir.Lstat(base); err == nil && !info.Mode().IsRegular() {
 		dir.Close()
 		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
@@ -607,7 +607,7 @@ func lockFileIn(dir *os.Root, base, name string) (func(), error) {
 			dir.Close()
 			return nil, fmt.Errorf("pose: %s cannot be locked: %w", name, err)
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			file.Close()
 			dir.Close()
 			return nil, fmt.Errorf("pose: %s %w", name, ErrLockHeld)
@@ -654,7 +654,7 @@ func lockInstanceDirIn(dir *os.Root, name string, deadline time.Time) (func(), e
 			dir.Close()
 			return nil, fmt.Errorf("pose: the lock %s could not be taken: %w", lock, err)
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			dir.Close()
 			return nil, fmt.Errorf("pose: the lock %w; if none runs, remove %s", ErrLockHeld, lock)
 		}

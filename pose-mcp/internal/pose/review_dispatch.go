@@ -850,7 +850,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 		return DispatchPlan{}, fmt.Errorf("pose: no reviewer adapter %q; configured: %s", adapter, strings.Join(names, ", "))
 	}
 	commit := bundle.CheckoutCommit()
-	if commit == "" || RawHistoryGitContext(ctx, s.Root, "cat-file", "-e", commit+"^{commit}").Run() != nil {
+	if commit == "" || engineEffects().Run(RawHistoryGitContext(ctx, s.Root, "cat-file", "-e", commit+"^{commit}")) != nil {
 		return DispatchPlan{}, fmt.Errorf("pose: the bundle's sealed commit %q is not in this repository", commit)
 	}
 	// The checkout head is not sealed: where it is used, it must still be a
@@ -1318,7 +1318,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	setup := reviewSetupCommand(setupCtx, conversionCommand(setupCtx, "-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--no-checkout", "--detach", worktree, plan.SealedCommit))
 	setupOutput := core.NewBoundedCapture(64<<10, stopSetup)
 	setup.Stdout, setup.Stderr = setupOutput, setupOutput
-	setupErr := setup.Run()
+	setupErr := engineEffects().Run(setup)
 	_, setupOverflow := setupOutput.Result()
 	terminationErr := killProcessGroup(setup)
 	if terminationErr != nil {
@@ -2975,7 +2975,7 @@ func isChildReviewEvidenceBlocker(blocker string) bool {
 
 func sourceMaterializationDiffers(root, commit string, entries []ReviewBundleSubjectEntry) string {
 	return materializationDiffers(root, commit, entries, func(args ...string) ([]byte, error) {
-		return gitCommand(append([]string{"-C", root}, args...)...).Output()
+		return engineEffects().Output(gitCommand(append([]string{"-C", root}, args...)...))
 	}, false)
 }
 

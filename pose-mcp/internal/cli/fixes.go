@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
@@ -82,7 +84,7 @@ func cmdFixes(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func fixesGit(dir string, args ...string) (string, error) {
-	out, err := posemodel.RawGit(append([]string{"-C", dir}, args...)...).CombinedOutput()
+	out, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit(append([]string{"-C", dir}, args...)...))
 	if err != nil {
 		// The command and its output are shown bounded and sanitized, URL
 		// credentials redacted (batch round 30, N10 and N25).
@@ -341,7 +343,7 @@ func lanePath(root, p string) (string, error) {
 		// rel is relative to root, which may sit below the Git top in a
 		// nested project: HEAD:./rel reads it from root, as commitClaim
 		// does (batch round 35, operator Path8).
-		if posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel).Run() == nil {
+		if core.SystemProcesses().Run(posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel)) == nil {
 			return rel, nil
 		}
 	}

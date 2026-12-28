@@ -4,6 +4,8 @@ package cli
 // stable machine metrics without an external runtime.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"errors"
 	"fmt"
 	"io"
@@ -1259,7 +1261,7 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 		lintOne(specMD, sp.Slug)
 		if totalFailed == 0 && mode == "strict" {
 			if fm, err := readFlatFrontmatter(specMD); err == nil && fm["status"] == "done" {
-				closeoutHookErr = EmitHook(root, HookEvent{Kind: "spec_closeout", Target: target, Commit: gitHeadCommit(root), At: time.Now().UTC()})
+				closeoutHookErr = EmitHook(root, HookEvent{Kind: "spec_closeout", Target: target, Commit: gitHeadCommit(root), At: core.SystemClock().Now().UTC()})
 			}
 		}
 	}

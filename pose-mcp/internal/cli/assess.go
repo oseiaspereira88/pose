@@ -7,6 +7,8 @@ package cli
 // human judgment — nothing here computes one.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -138,7 +140,7 @@ func assessInit(root string, stdout, stderr io.Writer, locale cliLocale) int {
 // assessBaselineCommit resolves HEAD for the scaffold; "0000000" when git is
 // unavailable so the artifact still parses and the user edits it in.
 func assessBaselineCommit(root string) string {
-	out, err := pose.RawHistoryGit(root, "rev-parse", "--short=12", "HEAD").Output()
+	out, err := core.SystemProcesses().Output(pose.RawHistoryGit(root, "rev-parse", "--short=12", "HEAD"))
 	if err != nil {
 		return "0000000"
 	}
@@ -194,7 +196,7 @@ func runAssessValidationIn(files pose.Files, root string) (*assessReport, error)
 		}
 	}
 	report.CommitsLag = "unknown"
-	if out, err := pose.RawHistoryGit(root, "rev-list", "--count", assessment.BaselineCommit+"..HEAD").Output(); err == nil {
+	if out, err := core.SystemProcesses().Output(pose.RawHistoryGit(root, "rev-list", "--count", assessment.BaselineCommit+"..HEAD")); err == nil {
 		lag := strings.TrimSpace(string(out))
 		report.CommitsLag = lag
 		if n, err := strconv.Atoi(lag); err == nil && n > policy.StaleAfterCommits {
@@ -295,7 +297,7 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 
 	event := pose.CapabilitySnapshot{
 		Schema:         pose.CapabilitySnapshotSchema,
-		At:             time.Now().UTC().Format(time.RFC3339),
+		At:             core.SystemClock().Now().UTC().Format(time.RFC3339),
 		BaselineCommit: assessment.BaselineCommit,
 		ContentHash:    pose.ContentHash12(content),
 		Scores:         assessment.ScoresOf(),
@@ -335,7 +337,7 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
 	}
-	if hookErr := EmitHook(root, HookEvent{Kind: "assessment_snapshot", Commit: assessment.BaselineCommit, At: time.Now().UTC()}); hookErr != nil {
+	if hookErr := EmitHook(root, HookEvent{Kind: "assessment_snapshot", Commit: assessment.BaselineCommit, At: core.SystemClock().Now().UTC()}); hookErr != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", hookErr)
 		return 1
 	}
@@ -473,7 +475,7 @@ func capabilityTemplate(baselineCommit string) string {
 	}
 	var b strings.Builder
 	fmt.Fprintf(&b, "---\nschema_version: %d\nassessed_at: %s\nbaseline_commit: %s\nmethod: describe how this assessment was measured\n---\n\n",
-		pose.CapabilityAssessmentSchema, time.Now().UTC().Format("2006-01-02"), baselineCommit)
+		pose.CapabilityAssessmentSchema, core.SystemClock().Now().UTC().Format("2006-01-02"), baselineCommit)
 	b.WriteString("# Capability assessment\n\n")
 	b.WriteString("Scores are human judgment on a 0-5 scale; the target is not always 5.\n")
 	b.WriteString("Evidence uses typed references (spec:/report:/adr:/knowledge:/doc:/commit:/check:/url:).\n")

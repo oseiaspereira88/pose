@@ -5,6 +5,8 @@
 package worktreeruntime
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"bytes"
 	"context"
@@ -68,7 +70,7 @@ func ResolveIdentity(root, engine, build string) (Identity, error) {
 	if err != nil {
 		return Identity{}, fmt.Errorf("the worktree %s cannot be resolved: %w", root, err)
 	}
-	out, err := posemodel.RawHistoryGit(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(worktree, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 	if err != nil {
 		return Identity{}, fmt.Errorf("%s is not a Git worktree, or git failed (%v): the runtime is identified by it", worktree, err)
 	}
@@ -230,7 +232,7 @@ func Serve(ctx context.Context, opts Options) error {
 func serveListener(ctx context.Context, opts Options, listener net.Listener) error {
 	var token [8]byte
 	_, _ = rand.Read(token[:])
-	s := &server{opts: opts, listener: listener, epoch: hex.EncodeToString(token[:]), started: time.Now(), last: time.Now().UnixNano(), done: make(chan struct{})}
+	s := &server{opts: opts, listener: listener, epoch: hex.EncodeToString(token[:]), started: core.SystemClock().Now(), last: core.SystemClock().Now().UnixNano(), done: make(chan struct{})}
 	return s.run(ctx)
 }
 
@@ -306,12 +308,12 @@ func minDuration(a, b time.Duration) time.Duration {
 
 func (s *server) handle(ctx context.Context, conn net.Conn) {
 	defer conn.Close()
-	atomic.StoreInt64(&s.last, time.Now().UnixNano())
+	atomic.StoreInt64(&s.last, core.SystemClock().Now().UnixNano())
 	// The operating system says who is on the other end before a byte of it is read.
 	if !trustedPeer(conn) {
 		return
 	}
-	_ = conn.SetDeadline(time.Now().Add(requestDeadline))
+	_ = conn.SetDeadline(core.SystemClock().Now().Add(requestDeadline))
 	line, err := bufio.NewReaderSize(io.LimitReader(conn, maxRequest), 4096).ReadBytes('\n')
 	if err != nil && len(line) == 0 {
 		return
@@ -343,7 +345,7 @@ func (s *server) handle(ctx context.Context, conn net.Conn) {
 		// No new connection is accepted while the requests in flight drain.
 		s.shutdown()
 		// The reply of a long drain must still be writable.
-		_ = conn.SetDeadline(time.Now().Add(drain + requestDeadline))
+		_ = conn.SetDeadline(core.SystemClock().Now().Add(drain + requestDeadline))
 		reply := s.drain(drain)
 		writeReply(conn, reply)
 	default:
@@ -360,7 +362,7 @@ func (s *server) handle(ctx context.Context, conn net.Conn) {
 				return
 			}
 			// The reply of a long operation must still be writable.
-			_ = conn.SetDeadline(time.Now().Add(hostedDuration(req.DeadlineMS) + requestDeadline))
+			_ = conn.SetDeadline(core.SystemClock().Now().Add(hostedDuration(req.DeadlineMS) + requestDeadline))
 			if reply, ok := s.opts.Handler(ctx, req); ok {
 				id := s.opts.Identity
 				reply.Identity, reply.Epoch, reply.PID = &id, s.epoch, os.Getpid()
@@ -375,8 +377,8 @@ func (s *server) handle(ctx context.Context, conn net.Conn) {
 // drain waits, up to the deadline, for the requests in flight besides this one.
 func (s *server) drain(deadline time.Duration) Reply {
 	before := s.inflight.Load() + s.busy() - 1
-	end := time.Now().Add(deadline)
-	for s.inflight.Load()+s.busy() > 1 && time.Now().Before(end) {
+	end := core.SystemClock().Now().Add(deadline)
+	for s.inflight.Load()+s.busy() > 1 && core.SystemClock().Now().Before(end) {
 		time.Sleep(5 * time.Millisecond)
 	}
 	left := s.inflight.Load() + s.busy() - 1
@@ -441,7 +443,7 @@ func (c Client) roundTrip(ctx context.Context, req Request) (Reply, error) {
 	if req.Op != "handshake" && req.Op != "status" && req.Op != "stop" {
 		wait = hostedDuration(req.DeadlineMS)
 	}
-	_ = conn.SetDeadline(time.Now().Add(requestDeadline + wait))
+	_ = conn.SetDeadline(core.SystemClock().Now().Add(requestDeadline + wait))
 	raw, _ := json.Marshal(req)
 	if _, err := conn.Write(append(raw, '\n')); err != nil {
 		return Reply{}, &OutcomeUnknownError{Cause: err}
@@ -526,8 +528,8 @@ func (c Client) WaitReleased(ctx context.Context, timeout time.Duration) bool {
 	if !Supported() {
 		return true
 	}
-	end := time.Now().Add(timeout)
-	for time.Now().Before(end) && ctx.Err() == nil {
+	end := core.SystemClock().Now().Add(timeout)
+	for core.SystemClock().Now().Before(end) && ctx.Err() == nil {
 		if _, err := c.Status(ctx); errors.Is(err, ErrNoRuntime) {
 			if unlock, err := lockEndpoint(SocketPath(c.Dir, c.Identity) + ".lock"); err == nil {
 				unlock()

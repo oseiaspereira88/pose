@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -51,7 +53,7 @@ func cmdReviewRunSign(root string, args []string, stdout, stderr io.Writer) int 
 		render(stdout, stderr).Failure("pose review run proof: " + strings.TrimPrefix(e.Error(), "pose: "))
 		return 1
 	}
-	proof, e := cliGovernedStore(root).SignReviewRunProof(id, key, ttl, time.Now(), apply)
+	proof, e := cliGovernedStore(root).SignReviewRunProof(id, key, ttl, core.SystemClock().Now(), apply)
 	if e != nil {
 		render(stdout, stderr).Failure("pose review run proof: " + strings.TrimPrefix(e.Error(), "pose: "))
 		return 1

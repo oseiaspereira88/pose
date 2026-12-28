@@ -124,7 +124,7 @@ func newBoundedCache[V any](maxBytes, maxOwnerBytes int64, ttl time.Duration, cl
 		slots = 2
 	}
 	return &boundedCache[V]{
-		maxBytes: maxBytes, maxOwnerBytes: maxOwnerBytes, ttl: ttl, now: time.Now, clone: clone,
+		maxBytes: maxBytes, maxOwnerBytes: maxOwnerBytes, ttl: ttl, now: engineEffects().Now, clone: clone,
 		maxInflightBytes: maxBytes, maxOwnerInflightBytes: maxOwnerBytes, maxProducers: 8, maxWaiters: 128, entryOverhead: defaultEntryOverhead, maxInflightKeys: 64, maxOwnerInflightKeys: 16,
 		copySlots: make(chan struct{}, slots),
 		entries:   map[string]*cacheEntry[V]{}, lru: list.New(), owners: map[string]int64{},

@@ -45,7 +45,7 @@ type PhaseReport struct {
 
 // MarkImplementationReady corrects a metric only. It changes no lifecycle gate.
 func (s Store) MarkImplementationReady(slug string, at time.Time) error {
-	if at.IsZero() || at.After(time.Now()) {
+	if at.IsZero() || at.After(engineEffects().Now()) {
 		return fmt.Errorf("invalid readiness time")
 	}
 	if _, err := Specs(s).Get(slug); err != nil {
@@ -56,7 +56,7 @@ func (s Store) MarkImplementationReady(slug string, at time.Time) error {
 		return fmt.Errorf("activity journal unavailable")
 	}
 	stamp := at.UTC().Format(time.RFC3339Nano)
-	return s.RecordActivity(implementationReady, slug, map[string]string{"from": stamp}, stamp, time.Now().UTC().Format(time.RFC3339Nano))
+	return s.RecordActivity(implementationReady, slug, map[string]string{"from": stamp}, stamp, engineEffects().Now().UTC().Format(time.RFC3339Nano))
 }
 
 func phaseTasksDone(body string) bool {

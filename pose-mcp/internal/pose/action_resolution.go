@@ -350,7 +350,7 @@ func actionAnswerAdmitted(r ActionRequest, answer string) bool {
 // to this project, audience, request digest, principal, role and answer. A
 // declared `human:` actor without such a claim never passes as verified.
 func (s Store) verifyActionClaim(r ActionRequest, res ActionResolution, role string) error {
-	return s.verifyActionClaimAt(r, res, role, time.Now().UTC())
+	return s.verifyActionClaimAt(r, res, role, engineEffects().Now().UTC())
 }
 
 func (s Store) verifyActionClaimAt(r ActionRequest, res ActionResolution, role string, at time.Time) error {

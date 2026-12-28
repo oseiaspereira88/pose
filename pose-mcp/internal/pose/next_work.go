@@ -114,7 +114,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		}
 		return result, nil
 	}
-	ledger, _, err := readWorkLedger(s.Root, time.Now().UTC())
+	ledger, _, err := readWorkLedger(s.Root, engineEffects().Now().UTC())
 	if err != nil {
 		return result, err
 	}
@@ -247,7 +247,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			if err != nil {
 				return result, err
 			}
-			proposals, invalid := ProposeReviewGroupsOf(settingapi.GroupMaxMembers(settings, ReviewGroupMaxMembers), candidates, claims, "review-"+time.Now().UTC().Format("20060102"), project)
+			proposals, invalid := ProposeReviewGroupsOf(settingapi.GroupMaxMembers(settings, ReviewGroupMaxMembers), candidates, claims, "review-"+engineEffects().Now().UTC().Format("20060102"), project)
 			if len(invalid) > 0 {
 				return result, fmt.Errorf("invalid group inputs")
 			}
@@ -331,7 +331,7 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 	}
 	var result NextWork
 	err := s.withGovernanceWriteGuard("next.claim", func(g Store) error {
-		ledger, expect, err := readWorkLedger(g.Root, time.Now().UTC())
+		ledger, expect, err := readWorkLedger(g.Root, engineEffects().Now().UTC())
 		if err != nil {
 			return err
 		}
@@ -349,7 +349,7 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 		if len(members) == 0 {
 			return fmt.Errorf("empty work selection")
 		}
-		now := time.Now().UTC()
+		now := engineEffects().Now().UTC()
 		for _, slug := range members {
 			if _, busy := ledger.Members[slug]; busy || ValidateSlug(slug) != nil {
 				return fmt.Errorf("unavailable work selection")

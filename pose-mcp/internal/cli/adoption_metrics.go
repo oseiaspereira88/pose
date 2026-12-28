@@ -6,6 +6,8 @@ package cli
 // event ingestion needed. Team-level aggregates only, same as DORA.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -232,7 +234,7 @@ func cmdAdoptionMetrics(root string, args []string, stdout, stderr io.Writer) in
 	}
 	specs := collectSpecStatuses(root)
 	history, _ := readHistory(root, stderr)
-	report := computeAdoption(root, specs, history, time.Now().UTC())
+	report := computeAdoption(root, specs, history, core.SystemClock().Now().UTC())
 
 	if jsonOut {
 		_ = json.NewEncoder(stdout).Encode(report)

@@ -24,7 +24,7 @@ func (s Store) reviewClock() time.Time {
 	if s.reviewTime != nil {
 		return *s.reviewTime
 	}
-	return time.Now().UTC()
+	return engineEffects().Now().UTC()
 }
 
 func (s Store) atReviewTime(now time.Time) Store {

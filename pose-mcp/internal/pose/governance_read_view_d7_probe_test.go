@@ -115,7 +115,9 @@ func TestGovernanceReadViewD7ProbeAuditExhaustionIsUnknownWithoutMutation(t *tes
 	if _, err := view.filesFor("d7-probe").ReadFile(path); err != nil {
 		t.Fatal(err)
 	}
-	audit := view.auditSingleWithBudget(&governanceReadViewAuditBudget{records: governanceReadViewMaxRecords})
+	budget := newGovernanceAuditBudget()
+	budget.RecordsLeft = 0
+	audit := view.auditSingleWithBudget(budget)
 	if len(audit.UnknownProducers["d7-probe"]) == 0 {
 		t.Fatalf("audit exhaustion was certified: %+v", audit)
 	}

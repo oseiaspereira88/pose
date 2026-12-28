@@ -9,6 +9,8 @@ package cli
 // collectFollowups) instead of re-parsing artifacts on its own.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"encoding/json"
 	"errors"
@@ -355,7 +357,7 @@ func readStateHistory(path string) ([]stateHistoryEntry, error) {
 // syntactically valid placeholder so the artifact still parses, never a
 // real ref, so staleness-by-commit degrades to "unknown" at read time.
 func gitHeadCommit(root string) string {
-	out, err := pose.RawHistoryGit(root, "rev-parse", "HEAD").Output()
+	out, err := core.SystemProcesses().Output(pose.RawHistoryGit(root, "rev-parse", "HEAD"))
 	if err != nil {
 		return "0000000"
 	}

@@ -5,6 +5,8 @@ package cli
 // name: anyone can set user.email, so the proof is the key, never the name.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"os"
@@ -38,7 +40,7 @@ var principalNameUnsafe = regexp.MustCompile(`[^a-z0-9._-]+`)
 // suggestedPrincipal derives `human:<name>` from the git identity, or "".
 func suggestedPrincipal(root string) (principal, source string) {
 	read := func(key string) string {
-		out, err := posemodel.RawHistoryGit(root, "config", "--get", key).Output()
+		out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "config", "--get", key))
 		if err != nil {
 			return ""
 		}
@@ -129,7 +131,7 @@ func cmdIdentityAdd(root string, args []string, stdout, stderr io.Writer) int {
 		out.Failure("pose identity add: " + err.Error())
 		return 1
 	}
-	added, err := doc.AddKey(principal, key, key.Comment, time.Now().UTC().Format(time.DateOnly))
+	added, err := doc.AddKey(principal, key, key.Comment, core.SystemClock().Now().UTC().Format(time.DateOnly))
 	if err != nil {
 		out.Failure("pose identity add: " + err.Error())
 		return 1

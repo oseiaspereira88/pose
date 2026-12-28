@@ -932,13 +932,13 @@ func runProvenanceCommand(cmd *exec.Cmd, text string, admit ...func() (func(), e
 	if e != nil {
 		return "", 0, false, false, e
 	}
-	if e = cmd.Start(); e != nil {
+	if e = engineEffects().Start(cmd); e != nil {
 		stdin.Close()
 		return "", 0, false, false, e
 	}
 	if e = attachReviewProcessTree(cmd); e != nil {
 		stdin.Close()
-		_ = cmd.Wait()
+		_ = engineEffects().Wait(cmd)
 		return "", 0, false, true, e
 	}
 	// The run is admitted, registered with its batch, before its brief is
@@ -951,7 +951,7 @@ func runProvenanceCommand(cmd *exec.Cmd, text string, admit ...func() (func(), e
 	defer release()
 	if aerr != nil {
 		stdin.Close()
-		_ = cmd.Wait()
+		_ = engineEffects().Wait(cmd)
 		return "", 0, false, true, aerr
 	}
 	type result struct {
@@ -967,7 +967,7 @@ func runProvenanceCommand(cmd *exec.Cmd, text string, admit ...func() (func(), e
 		_, copyErr := io.Copy(writer, strings.NewReader(text))
 		done <- result{"sha256:" + hex.EncodeToString(hash.Sum(nil)), total, briefDeliveryError(copyErr, stdin.Close())}
 	}()
-	runErr = cmd.Wait()
+	runErr = engineEffects().Wait(cmd)
 	input := <-done
 	if runErr == nil && input.err != nil {
 		runErr = fmt.Errorf("review brief delivery incomplete: %w", input.err)

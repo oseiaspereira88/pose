@@ -1,6 +1,8 @@
 package mcpserver
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"bytes"
 	"context"
@@ -83,7 +85,7 @@ func (s *Server) handleMCP(w http.ResponseWriter, r *http.Request) {
 	}
 	switch req.Method {
 	case "initialize":
-		w.Header().Set("Mcp-Session-Id", fmt.Sprintf("session_%d", time.Now().UnixNano()))
+		w.Header().Set("Mcp-Session-Id", fmt.Sprintf("session_%d", core.SystemClock().Now().UnixNano()))
 		writeRPC(w, result(req.ID, map[string]any{
 			"protocolVersion": protocolVersion,
 			"capabilities":    map[string]any{"tools": map[string]any{"listChanged": false}},
@@ -112,7 +114,7 @@ func (s *Server) handleSSE(w http.ResponseWriter, r *http.Request) {
 	}
 	sessionID := r.Header.Get("Mcp-Session-Id")
 	if sessionID == "" {
-		sessionID = fmt.Sprintf("session_%d", time.Now().UnixNano())
+		sessionID = fmt.Sprintf("session_%d", core.SystemClock().Now().UnixNano())
 	}
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -156,7 +158,7 @@ func (s *Server) handleSSE(w http.ResponseWriter, r *http.Request) {
 		case <-ctx.Done():
 			return
 		case <-ticker.C:
-			if err := s.emitSSE(ctx, w, sessionID, "ping", map[string]any{"session_id": sessionID, "ts": time.Now().UTC().Format(time.RFC3339Nano)}); err == nil {
+			if err := s.emitSSE(ctx, w, sessionID, "ping", map[string]any{"session_id": sessionID, "ts": core.SystemClock().Now().UTC().Format(time.RFC3339Nano)}); err == nil {
 				flusher.Flush()
 			}
 		}

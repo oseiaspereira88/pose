@@ -641,7 +641,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	}
 	run := validationRunResult{
 		SchemaVersion: validationResultSchema,
-		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),
+		GeneratedAt:   core.SystemClock().Now().UTC().Format(time.RFC3339),
 		Mode:          mode,
 		StackFilter:   stackFilter,
 		ModuleFilter:  moduleFilter,
@@ -805,7 +805,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			}
 		}
 	}
-	wallStart := time.Now()
+	wallStart := core.SystemClock().Now()
 	if jobs > 1 {
 		go dispatchValidationEntries(runCtx, entries, jobs, matrix)
 	}
@@ -976,7 +976,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	if planOut != "" {
 		digest := sha256.Sum256(raw)
 		head := ""
-		if out, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output(); err == nil {
+		if out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "HEAD")); err == nil {
 			head = strings.TrimSpace(string(out))
 		}
 		plan := executionPlan{
@@ -1414,7 +1414,7 @@ const validationCarryCacheKeep = valcap.CacheKeep
 // repository's common Git directory, shared by its worktrees and never
 // committed.
 func validationCarryCacheDir(root string) (string, error) {
-	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 	if err != nil {
 		return "", err
 	}
@@ -1449,7 +1449,7 @@ func openValidationCarryCache(root string, create bool) (*os.Root, error) {
 	if err != nil {
 		return nil, err
 	}
-	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	prefix, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return nil, err
 	}
@@ -1554,7 +1554,7 @@ const (
 // validationCarryOrderPath is the publication order file of root's
 // project cache, beside the shared cache lock.
 func validationCarryOrderPath(root, common string) (string, error) {
-	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	prefix, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return "", err
 	}
@@ -1575,7 +1575,7 @@ func readKeptValidation(cache *os.Root, head, mode string) (validationRunResult,
 // commit of the range, so at a merge a grandparent on a short side could
 // outrank a parent on a long one (batch round 32, Distance4).
 func parentPathDistance(root, head string) (int, bool) {
-	top, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
+	top, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "HEAD"))
 	if err != nil {
 		return 0, false
 	}
@@ -1583,7 +1583,7 @@ func parentPathDistance(root, head string) (int, bool) {
 	if start == head {
 		return 0, true
 	}
-	out, err := posemodel.RawHistoryGit(root, "rev-list", "--parents", "--ancestry-path", head+"..HEAD").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-list", "--parents", "--ancestry-path", head+"..HEAD"))
 	if err != nil {
 		return 0, false
 	}
@@ -1610,7 +1610,7 @@ func seedValidationCarry(root, resultsPath, mode string) string {
 	defer cache.Close()
 	return valcap.Seed(cache, mode, validationResultSchema,
 		func(head string) bool {
-			return posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD").Run() == nil
+			return core.SystemProcesses().Run(posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD")) == nil
 		},
 		func(head string) (int, bool) { return parentPathDistance(root, head) },
 		func(run validationRunResult) error {

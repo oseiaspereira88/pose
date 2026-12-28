@@ -93,7 +93,7 @@ func Execute[M, D any](parent context.Context, r Runner, moduleDir string, check
 	for key, value := range check.Env {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
-	started := time.Now()
+	started := core.SystemClock().Now()
 	err := r.Processes.Run(cmd)
 	deadline := ctx.Err()
 	cancel()

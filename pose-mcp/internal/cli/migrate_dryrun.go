@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"os"
@@ -297,7 +299,7 @@ func structuralCommitReady(root, slug string, trailers []string) error {
 			return fmt.Errorf("%q is not a trailer line (Key: value, not POSE-Spec)", t)
 		}
 	}
-	if staged, err := posemodel.RawGit("-C", root, "diff", "--cached", "--name-only").Output(); err != nil {
+	if staged, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "diff", "--cached", "--name-only")); err != nil {
 		return fmt.Errorf("the index cannot be read: %v", err)
 	} else if len(strings.TrimSpace(string(staged))) > 0 {
 		return fmt.Errorf("the index already holds staged changes; commit or unstage them first, so the structural commit carries only the migration")
@@ -328,11 +330,11 @@ func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan,
 		return fail("the journal entries cannot be listed: " + err.Error())
 	}
 	if len(journal) > 0 {
-		if msg, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--"}, journal...)...).CombinedOutput(); err != nil {
+		if msg, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--"}, journal...)...)); err != nil {
 			return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(msg))))
 		}
 	}
-	if posemodel.RawGit("-C", root, "diff", "--cached", "--quiet").Run() == nil {
+	if core.SystemProcesses().Run(posemodel.RawGit("-C", root, "diff", "--cached", "--quiet")) == nil {
 		out.ContractLine("structural commit: nothing to commit")
 		return 0
 	}
@@ -356,10 +358,10 @@ func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan,
 	// The index holds the migration alone: it was empty before the apply
 	// (structuralCommitReady), and the apply staged only its moves and
 	// journal entries.
-	if msg, err := posemodel.RawGit("-C", root, "commit", "-q", "--cleanup=verbatim", "-F", msgFile.Name()).CombinedOutput(); err != nil {
+	if msg, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit("-C", root, "commit", "-q", "--cleanup=verbatim", "-F", msgFile.Name())); err != nil {
 		return fail("git commit: " + sanitizeGitDiagnostic(strings.TrimSpace(string(msg))) + "; the moves stay applied and staged")
 	}
-	head, err := posemodel.RawGit("-C", root, "rev-parse", "HEAD").Output()
+	head, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "rev-parse", "HEAD"))
 	if err != nil {
 		return fail("git rev-parse: " + err.Error() + "; the structural commit was made, check it with `git show -s HEAD`")
 	}

@@ -6,6 +6,8 @@ package cli
 // --yes to actually apply — never silently.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"encoding/json"
@@ -22,7 +24,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/scaffold"
@@ -1715,7 +1716,7 @@ func doctorLeftovers(root string, locale cliLocale) (level, message, hint string
 		// round 46, reclaims F16).
 		retention = math.MaxInt
 	}
-	scan, err := posemodel.ScanLeftoversFor(root, "", retention, time.Now())
+	scan, err := posemodel.ScanLeftoversFor(root, "", retention, core.SystemClock().Now())
 	if err != nil {
 		// A scan that fails is said, not hidden (batch round 38, reclaims
 		// W10).

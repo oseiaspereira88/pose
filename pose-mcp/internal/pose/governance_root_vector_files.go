@@ -170,7 +170,7 @@ func (v *governanceRootVectorFiles) Preview() *PreviewFiles {
 }
 func (v *governanceRootVectorFiles) Now() time.Time {
 	if v.clock == nil {
-		return time.Now()
+		return engineEffects().Now()
 	}
 	return v.clock.Now()
 }

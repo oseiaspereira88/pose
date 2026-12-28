@@ -53,7 +53,7 @@ func ReadOnlyIndexContext(ctx context.Context, cmd *exec.Cmd, root string) (func
 	GitEnglish(lookup)
 	var lookupErr bytes.Buffer
 	lookup.Stderr = &lookupErr
-	out, err := lookup.Output()
+	out, err := engineEffects().Output(lookup)
 	if err != nil {
 		// Not an index failure: no repository, a broken config or HEAD; Git's
 		// own words say which (review round 2, N14).
@@ -179,7 +179,7 @@ func RawGitDiffReadOnly(root string, args ...string) ([]byte, error) {
 	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return nil, GitReadError("git diff", err, stderr.Bytes())
 	}

@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	pose "github.com/harne8/pose-mcp/internal/pose"
@@ -45,9 +47,9 @@ func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
 	var err error
 	store := pose.Store{Root: root}
 	if previous != "" {
-		e, err = pose.EstimateFromCheckout(store, scope, previous, time.Now())
+		e, err = pose.EstimateFromCheckout(store, scope, previous, core.SystemClock().Now())
 	} else {
-		e, err = store.EstimateThroughput(scope, time.Now(), prior)
+		e, err = store.EstimateThroughput(scope, core.SystemClock().Now(), prior)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)

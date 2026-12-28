@@ -230,7 +230,7 @@ func ParseSinceDate(val string) (time.Time, error) {
 		// into an empty window.
 		days, err := strconv.Atoi(daysStr)
 		if err == nil && days >= 0 && days <= maxSinceDays {
-			return time.Now().UTC().AddDate(0, 0, -days), nil
+			return engineEffects().Now().UTC().AddDate(0, 0, -days), nil
 		}
 	}
 	if t, err := time.Parse("2006-01-02", val); err == nil {

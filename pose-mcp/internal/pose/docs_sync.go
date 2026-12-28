@@ -84,7 +84,7 @@ func (s Store) BuildDocsSyncBundle(ctx context.Context, projectID string) (*Docs
 	bundle := &DocsSyncBundle{
 		SchemaVersion:  DocsSyncBundleSchema,
 		ProjectID:      projectID,
-		GeneratedAt:    time.Now().UTC().Format(time.RFC3339),
+		GeneratedAt:    engineEffects().Now().UTC().Format(time.RFC3339),
 		BaselineCommit: gitHeadCommitForSync(s.Root),
 	}
 	for _, entry := range manifest.Entries {
@@ -117,7 +117,7 @@ func (s Store) lastCommitInfo(ctx context.Context, relPath string) (hash, at str
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	cmd := RawHistoryGitContext(ctx, s.Root, "log", "-1", "--format=%H%x1f%cI", "--", relPath)
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return "", ""
 	}
@@ -129,7 +129,7 @@ func (s Store) lastCommitInfo(ctx context.Context, relPath string) (hash, at str
 }
 
 func gitHeadCommitForSync(root string) string {
-	out, err := RawHistoryGit(root, "rev-parse", "HEAD").Output()
+	out, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "HEAD"))
 	if err != nil {
 		return ""
 	}

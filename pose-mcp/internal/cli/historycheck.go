@@ -4,6 +4,8 @@ package cli
 // Implements the tracked-history contract natively.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -60,7 +62,7 @@ func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, cliText(locale, "Error: history directory not found: %s\n", "Erro: history dir ausente: %s\n"), historyDir)
 		return 2
 	}
-	if err := posemodel.RawHistoryGit(root, "rev-parse", "--is-inside-work-tree").Run(); err != nil {
+	if err := core.SystemProcesses().Run(posemodel.RawHistoryGit(root, "rev-parse", "--is-inside-work-tree")); err != nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: not a git repository: %s\n", "Erro: não é um repositório git: %s\n"), root)
 		return 2
 	}
@@ -88,7 +90,7 @@ func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 		// (batch review round 3 of pose-instance-path-resolver).
 		rel, relErr := filepath.Rel(root, filepath.Join(historyDir, name))
 		rel = filepath.ToSlash(rel)
-		out, statusErr := posemodel.RawHistoryGit(root, "status", "--porcelain=v1", "--", rel).Output()
+		out, statusErr := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "status", "--porcelain=v1", "--", rel))
 		if relErr != nil || statusErr != nil {
 			gate.r.Finding(cliout.Finding{State: cliout.StateError, Code: "status-unreadable", Path: rel, Message: cliText(locale, "Git could not report the status of this history JSONL", "o Git não informou o estado deste JSONL de histórico")})
 			unreadable++

@@ -109,7 +109,7 @@ func cmdUpdate(root string, args []string, stdout, stderr io.Writer) int {
 	// One instant for the whole invocation: every date the update writes — a
 	// policy stamp, a review spec, a request id — is the same whether it
 	// applies or previews (spec pose-update-dry-run-reports-the-whole-update D2).
-	now := time.Now()
+	now := core.SystemClock().Now()
 	if dry {
 		return previewUpdate(run, now, stdout, stderr)
 	}
@@ -704,7 +704,7 @@ func ensureManagedDirSafe(root, rel string) error {
 }
 
 func cmdKnowledgeHousekeeping(root string, args []string, stdout, stderr io.Writer) int {
-	return knowledgeHousekeepingAt(root, args, stdout, stderr, time.Now().UTC())
+	return knowledgeHousekeepingAt(root, args, stdout, stderr, core.SystemClock().Now().UTC())
 }
 func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Writer, now time.Time) int {
 	mode := "list-expired"
@@ -1293,7 +1293,7 @@ func boundedArchiveName(stem, mark, ext string) string {
 func archiveNameToken() string {
 	var b [4]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return fmt.Sprintf("%08x", uint32(time.Now().UnixNano()))
+		return fmt.Sprintf("%08x", uint32(core.SystemClock().Now().UnixNano()))
 	}
 	return hex.EncodeToString(b[:])
 }
@@ -1314,7 +1314,7 @@ var archiveBeforeClaim func()
 func archiveClaimName(name string) string {
 	var b [8]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return fmt.Sprintf(".pose-archiving-%016x", uint64(time.Now().UnixNano()))
+		return fmt.Sprintf(".pose-archiving-%016x", uint64(core.SystemClock().Now().UnixNano()))
 	}
 	return ".pose-archiving-" + hex.EncodeToString(b[:])
 }
@@ -1724,7 +1724,7 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 	archive := filepath.Join(base, "archive")
 
 	entries, _ := os.ReadDir(dir)
-	cutoff := time.Now().UTC().AddDate(0, 0, -days)
+	cutoff := core.SystemClock().Now().UTC().AddDate(0, 0, -days)
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || e.Name() == "README.md" || len(e.Name()) < 11 {
 			continue
@@ -1818,7 +1818,7 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 	}
 	var briefings []map[string]string
 	errors, warnings, checked, overdue := 0, 0, 0, 0
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || strings.EqualFold(e.Name(), "README.md") {
 			continue
@@ -1999,7 +1999,7 @@ func cmdHooks(root string, args []string, stdout, stderr io.Writer) int {
 					fmt.Fprintf(stderr, "[WARN] %s exists; use --force\n", hook)
 					continue
 				}
-				backup := fmt.Sprintf("%s.backup.%d", dst, time.Now().Unix())
+				backup := fmt.Sprintf("%s.backup.%d", dst, core.SystemClock().Now().Unix())
 				if e = os.Rename(dst, backup); e != nil {
 					fmt.Fprintln(stderr, e)
 					return 1

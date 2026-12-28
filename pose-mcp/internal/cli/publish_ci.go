@@ -157,7 +157,7 @@ func observePublication(root, remote, head, mode string) (string, error) {
 	if mode == settingapi.CIObservationSkip {
 		return "CI não observado (delivery.ci_observation=skip)", nil
 	}
-	raw, err := posemodel.RawGit("-C", root, "remote", "get-url", "--push", "--all", remote).Output()
+	raw, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "remote", "get-url", "--push", "--all", remote))
 	if err != nil {
 		return "CI não observado", errors.New("destino do push indisponível")
 	}

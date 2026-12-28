@@ -250,7 +250,7 @@ func dispatchGroupsInParallel(root, wt string, b *reviewBatch, jobs []batchGroup
 					break
 				}
 			}
-			job.startedAt = time.Now()
+			job.startedAt = core.SystemClock().Now()
 			progress.Hint("pose review batch: reviewing group " + g.Name + " (" + strings.Join(job.pending, ", ") + ")")
 			go func(index int, args []string) {
 				code, out, errOut := batchDispatchChild(exe, wt, args...)
@@ -782,7 +782,7 @@ type processHandle struct {
 // recordSurvivors waits briefly for killed descendants to end and records
 // the ones still alive beside the batch lock.
 func (r *batchChildRegistry) recordSurvivors(handles []processHandle) bool {
-	until := time.Now().Add(2 * time.Second)
+	until := core.SystemClock().Now().Add(2 * time.Second)
 	for {
 		alive := []processHandle{}
 		for _, h := range handles {
@@ -796,7 +796,7 @@ func (r *batchChildRegistry) recordSurvivors(handles []processHandle) bool {
 		if len(alive) == 0 {
 			return true
 		}
-		if time.Now().After(until) {
+		if core.SystemClock().Now().After(until) {
 			// Survivors keep the killed child's record too: it already
 			// lists them, so a write that fails here loses nothing.
 			// A survivor that already has a record, such as a review shim

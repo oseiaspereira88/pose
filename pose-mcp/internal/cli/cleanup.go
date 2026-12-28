@@ -5,6 +5,8 @@ package cli
 // directory is gone (spec pose-reclaims-its-own-leftovers R2).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,7 +19,6 @@ import (
 	"regexp"
 	"strings"
 	"syscall"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -85,7 +86,7 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 	retentionUnknown := ""
 	if rootErr != nil {
 		retentionUnknown = "the project cannot be resolved: " + rootErr.Error()
-	} else if out, err := posemodel.RawHistoryGit(root, "rev-parse", "--git-dir").CombinedOutput(); err != nil {
+	} else if out, err := core.SystemProcesses().CombinedOutput(posemodel.RawHistoryGit(root, "rev-parse", "--git-dir")); err != nil {
 		rootErr = err
 		var exitErr *exec.ExitError
 		if !errors.As(err, &exitErr) || !strings.Contains(string(out), "not a git repository") {
@@ -108,7 +109,7 @@ func cmdCleanup(args []string, stdout, stderr io.Writer) int {
 	case rootErr != nil:
 		report.Note = fmt.Sprintf("outside a repository the retention is the default %dh and no worktree registration is checked", retention)
 	}
-	scan, err := posemodel.ScanLeftoversFor(root, "", retention, time.Now())
+	scan, err := posemodel.ScanLeftoversFor(root, "", retention, core.SystemClock().Now())
 	if err != nil {
 		_, _ = io.WriteString(stderr, fmt.Sprintf(text("Error: pose cleanup: %v\n", "Erro: pose cleanup: %v\n"), err))
 		return 1
@@ -369,7 +370,7 @@ func removeGoneRegistration(root, worktree string) ([]byte, error) {
 	if beforeRegistrationRetire != nil {
 		beforeRegistrationRetire()
 	}
-	out, err := posemodel.RawHistoryGit(root, "worktree", "repair", "--", held).CombinedOutput()
+	out, err := core.SystemProcesses().CombinedOutput(posemodel.RawHistoryGit(root, "worktree", "repair", "--", held))
 	heldRoot.Remove(".git")
 	heldRoot.Close()
 	if err == nil && afterRegistrationRepair != nil {
@@ -400,7 +401,7 @@ func finishRegistrationAside(root, original, held string, aside registrationAsid
 		if _, err := os.Lstat(original); errors.Is(err, fs.ErrNotExist) {
 			return nil, nil, false
 		}
-		out, rerr := posemodel.RawHistoryGit(root, "worktree", "repair", "--", original).CombinedOutput()
+		out, rerr := core.SystemProcesses().CombinedOutput(posemodel.RawHistoryGit(root, "worktree", "repair", "--", original))
 		if rerr != nil {
 			return out, fmt.Errorf("%s is there again, or cannot be checked, while its registration is moved aside to %s, and Git could not give it back (%v); run git worktree repair %s", original, held, rerr, original), true
 		}
@@ -442,7 +443,7 @@ func finishRegistrationAside(root, original, held string, aside registrationAsid
 	if beforeRegistrationRemove != nil {
 		beforeRegistrationRemove()
 	}
-	out, err := posemodel.RawHistoryGit(root, "worktree", "remove", "--", held).CombinedOutput()
+	out, err := core.SystemProcesses().CombinedOutput(posemodel.RawHistoryGit(root, "worktree", "remove", "--", held))
 	// The parent replaced while Git ran is said: a checkout restored there
 	// by renaming the fenced parent away may have lost its HEAD and index,
 	// which no fence of the same user's process can exclude (batch round
@@ -804,7 +805,7 @@ func registrationPrunable(root, worktree string) (string, error) {
 // worktreeAdminDir is the administrative directory of the registration of
 // worktree in root's repository.
 func worktreeAdminDir(root, worktree string) (string, error) {
-	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 	if err != nil {
 		return "", fmt.Errorf("the common Git directory cannot be read: %w", err)
 	}
@@ -950,7 +951,7 @@ func listPrunableRegistrations(root string) ([]string, error) {
 // kept: its removal holds the runtime's name, which a kept runtime still
 // takes (batch round 37, reclaims S9).
 func listPrunableRegistrationEntries(root string, kept *[]string, collected map[string]bool) ([]cleanupRegistration, error) {
-	raw, err := posemodel.RawHistoryGit(root, "worktree", "list", "--porcelain").Output()
+	raw, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "worktree", "list", "--porcelain"))
 	if err != nil {
 		return nil, fmt.Errorf("git worktree list: %w", err)
 	}

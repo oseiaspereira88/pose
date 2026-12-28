@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -609,7 +611,7 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 	var bundle posemodel.ReviewBundle
 	var err error
 	if seal {
-		bundle, err = store.SealReviewBundleLead(ref, lead, time.Now())
+		bundle, err = store.SealReviewBundleLead(ref, lead, core.SystemClock().Now())
 	} else {
 		bundle, err = store.PrepareReviewBundle(ref)
 	}
@@ -868,7 +870,7 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 		// A verified signature is not an admissible approval: the preview
 		// reports what the domain writer would refuse (spec
 		// pose-review-approval-domain-preflight R6).
-		if refusals := store.PreflightReviewAttestation(attestation, time.Now()); !apply && len(refusals) > 0 {
+		if refusals := store.PreflightReviewAttestation(attestation, core.SystemClock().Now()); !apply && len(refusals) > 0 {
 			reportAttestPreflight(stdout, stderr, "pose review attest", refusals)
 			return 1
 		}
@@ -1036,14 +1038,14 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 	if !apply {
 		// The preview runs the domain writer's own admission; apply gets the
 		// same answer from the writer itself.
-		if refusals := store.PreflightReviewAttestation(att, time.Now()); len(refusals) > 0 {
+		if refusals := store.PreflightReviewAttestation(att, core.SystemClock().Now()); len(refusals) > 0 {
 			reportAttestPreflight(stdout, stderr, "pose review attest", refusals)
 			return 1
 		}
 		fmt.Fprintf(stdout, "review_attestation.plan=record\nreview_attestation.bundle_id=%s\nreview_attestation.bundle_digest=%s\nreview_attestation.plan_digest=%s\nreview_attestation.apply=false\n", bundle.BundleID, bundle.BundleDigest, bundle.Payload.Plan.PlanDigest)
 		return 0
 	}
-	att, err = store.RecordReviewAttestation(att, time.Now())
+	att, err = store.RecordReviewAttestation(att, core.SystemClock().Now())
 	if reportApprovalRefusal(stdout, stderr, "pose review attest", err) {
 		return 1
 	}
@@ -1083,7 +1085,7 @@ func signAndRecordAttestation(store posemodel.Store, att posemodel.ReviewAttesta
 			authority.TTL = ttl
 		}
 	}
-	now := time.Now()
+	now := core.SystemClock().Now()
 	envelope, err := store.SignReviewAttestation(att, key, authority, now)
 	if err != nil {
 		render(stdout, stderr).Failure("pose review attest: " + strings.TrimPrefix(err.Error(), "pose: "))
@@ -1269,14 +1271,14 @@ func cmdReviewAutoAttest(root string, args []string, stdout, stderr io.Writer) i
 		fmt.Fprintf(stderr, "pose review auto-attest: %v\n", err)
 		return 1
 	}
-	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, reviewer, time.Now())
+	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, reviewer, core.SystemClock().Now())
 	att := prepared.Attestation
 	// A complete draft is an approval the writer will judge, so the preview
 	// projects that same admission instead of reporting a preparation success
 	// the apply would refuse on unchanged inputs (spec
 	// pose-review-approval-domain-preflight R5, R7).
 	if err == nil && !apply && prepared.Complete {
-		if refusals := store.PreflightReviewAttestation(att, time.Now()); len(refusals) > 0 {
+		if refusals := store.PreflightReviewAttestation(att, core.SystemClock().Now()); len(refusals) > 0 {
 			reportAttestPreflight(stdout, stderr, "pose review auto-attest", refusals)
 			return 1
 		}
@@ -1292,7 +1294,7 @@ func cmdReviewAutoAttest(root string, args []string, stdout, stderr io.Writer) i
 	if err != nil {
 		// Fall through to the single reporting site below.
 	} else if prepared.Complete {
-		att, err = store.RecordReviewAttestation(att, time.Now())
+		att, err = store.RecordReviewAttestation(att, core.SystemClock().Now())
 		if reportApprovalRefusal(stdout, stderr, "pose review auto-attest", err) {
 			return 1
 		}
@@ -1455,7 +1457,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 	if len(attempts) > 0 {
 		supersedes = attempts[len(attempts)-1].ReviewID
 	}
-	now := time.Now().UTC().Truncate(time.Second)
+	now := core.SystemClock().Now().UTC().Truncate(time.Second)
 	sum := sha256.Sum256([]byte(ref + digest + reviewer + now.Format(time.RFC3339)))
 	reviewID := "rvw-" + now.Format("20060102T150405Z") + "-" + hex.EncodeToString(sum[:4])
 	sort.Strings(evidence)
@@ -2168,7 +2170,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 		// The intent stands from before the status until the receipt: an
 		// interruption between them reads as an incomplete close, never as
 		// a roadmap closed before adoption.
-		if err := store.PublishCloseoutIntent(ref, *receiptClose, time.Now()); err != nil {
+		if err := store.PublishCloseoutIntent(ref, *receiptClose, core.SystemClock().Now()); err != nil {
 			render(io.Discard, stderr).Failure("pose close: closeout intent not recorded: " + err.Error())
 			return 1
 		}
@@ -2314,7 +2316,7 @@ func cmdContinuousCloseout(root string, args []string, stdout, stderr io.Writer)
 			fmt.Fprintf(stderr, "pose continuous-closeout: %v\n", err)
 			return 1
 		}
-		selection := continuousCloseoutSelection{SchemaVersion: 1, Scope: ref, StartedAt: time.Now().UTC().Truncate(time.Second).Format(time.RFC3339), Status: "active"}
+		selection := continuousCloseoutSelection{SchemaVersion: 1, Scope: ref, StartedAt: core.SystemClock().Now().UTC().Truncate(time.Second).Format(time.RFC3339), Status: "active"}
 		if len(args) == 2 {
 			fmt.Fprintf(stdout, "continuous.scope=%s\ncontinuous.apply=false\n", ref)
 			return 0
@@ -2425,7 +2427,7 @@ func applyLifecycleDoneIn(files posemodel.Files, path string, spec bool, judged 
 	}
 	text = posemodel.ReplaceFrontmatterValue(text, "status", "done")
 	if spec {
-		text = posemodel.ReplaceFrontmatterValue(text, "completed_at", time.Now().UTC().Format("2006-01-02"))
+		text = posemodel.ReplaceFrontmatterValue(text, "completed_at", core.SystemClock().Now().UTC().Format("2006-01-02"))
 	}
 	expect := posemodel.ExpectBytes(raw, true)
 	if judged != "" {
@@ -2602,7 +2604,7 @@ func verifyCloseoutPublication(store posemodel.Store, ref string, decision posem
 // publishCloseoutReceipt publishes the receipt of a close from the state the
 // protected region judged, then removes the close's intent.
 func publishCloseoutReceipt(store posemodel.Store, ref string, decision posemodel.CloseoutReviewDecision, judged posemodel.CloseoutState, stdout, stderr io.Writer) int {
-	receipt, err := store.NewCloseoutReceipt(ref, decision, judged.Review, judged.ScopeDigest, time.Now())
+	receipt, err := store.NewCloseoutReceipt(ref, decision, judged.Review, judged.ScopeDigest, core.SystemClock().Now())
 	if err != nil {
 		render(io.Discard, stderr).Failure("pose close: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1

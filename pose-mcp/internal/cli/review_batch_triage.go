@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -233,7 +235,7 @@ func writeInsideRoot(root, rel string, data []byte) error {
 	if err := r.MkdirAll(filepath.Dir(name), 0o755); err != nil {
 		return fmt.Errorf("%s: %w", rel, err)
 	}
-	tmp := name + ".tmp-" + strconv.FormatInt(time.Now().UnixNano(), 10)
+	tmp := name + ".tmp-" + strconv.FormatInt(core.SystemClock().Now().UnixNano(), 10)
 	f, err := r.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
 	if err != nil {
 		return fmt.Errorf("%s: %w", rel, err)
@@ -441,7 +443,7 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 			order = append(order, t.s)
 		}
 		d := decisions[n]
-		t.f.Disposition, t.f.Reason, t.f.DecidedAt = d.Disposition, strings.TrimSpace(d.Reason), time.Now().UTC().Format(time.RFC3339)
+		t.f.Disposition, t.f.Reason, t.f.DecidedAt = d.Disposition, strings.TrimSpace(d.Reason), core.SystemClock().Now().UTC().Format(time.RFC3339)
 		ids[t.s] = append(ids[t.s], d.ID)
 	}
 	// Every record is measured against the reader's bound before the first
@@ -519,7 +521,7 @@ func triageReviewBatchAll(root string, decisions []triageDecision) (*reviewBatch
 // triageRecordClean refuses a record whose worktree or index copy differs
 // from HEAD.
 func triageRecordClean(wt, rel string) error {
-	out, err := posemodel.RawGit("-C", wt, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=matching", "--", rel).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", wt, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--ignored=matching", "--", rel))
 	if err != nil {
 		return fmt.Errorf("the triage record %s cannot be checked: %v", rel, err)
 	}
@@ -532,13 +534,13 @@ func triageRecordClean(wt, rel string) error {
 // restoreTriageRecord puts the record at rel back as HEAD holds it, in the
 // index and the worktree, or removes it when HEAD holds none.
 func restoreTriageRecord(wt, rel string) error {
-	if posemodel.RawGit("-C", wt, "cat-file", "-e", "HEAD:"+rel).Run() == nil {
-		if out, err := posemodel.RawGit("-C", wt, "checkout", "HEAD", "--", rel).CombinedOutput(); err != nil {
+	if core.SystemProcesses().Run(posemodel.RawGit("-C", wt, "cat-file", "-e", "HEAD:"+rel)) == nil {
+		if out, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit("-C", wt, "checkout", "HEAD", "--", rel)); err != nil {
 			return fmt.Errorf("%v: %s", err, sanitizeGitDiagnostic(string(out)))
 		}
 		return nil
 	}
-	if out, err := posemodel.RawGit("-C", wt, "rm", "-q", "--cached", "--ignore-unmatch", "--", rel).CombinedOutput(); err != nil {
+	if out, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit("-C", wt, "rm", "-q", "--cached", "--ignore-unmatch", "--", rel)); err != nil {
 		return fmt.Errorf("%v: %s", err, sanitizeGitDiagnostic(string(out)))
 	}
 	if err := os.Remove(filepath.Join(wt, filepath.FromSlash(rel))); err != nil && !errors.Is(err, fs.ErrNotExist) {
@@ -792,10 +794,10 @@ const triageRecordMaxBytes = 4 << 20
 // holds it, bounded as the worktree copy is.
 func readCommittedTriageRecord(wt, rel string) ([]byte, error) {
 	obj := "HEAD:./" + filepath.ToSlash(rel)
-	size, err := posemodel.RawHistoryGit(wt, "cat-file", "-s", obj).Output()
+	size, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(wt, "cat-file", "-s", obj))
 	if err != nil {
 		// Only a successful lookup with no entry proves absence.
-		listing, lerr := posemodel.RawHistoryGit(wt, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", rel).Output()
+		listing, lerr := core.SystemProcesses().Output(posemodel.RawHistoryGit(wt, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", rel))
 		if lerr == nil && len(listing) == 0 {
 			return nil, fs.ErrNotExist
 		}
@@ -804,7 +806,7 @@ func readCommittedTriageRecord(wt, rel string) ([]byte, error) {
 	if n, err := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || n > triageRecordMaxBytes {
 		return nil, fmt.Errorf("%s exceeds %d bytes", rel, triageRecordMaxBytes)
 	}
-	return posemodel.RawHistoryGit(wt, "cat-file", "blob", obj).Output()
+	return core.SystemProcesses().Output(posemodel.RawHistoryGit(wt, "cat-file", "blob", obj))
 }
 
 // readTriageRecord reads a committed triage record under wt: a regular file

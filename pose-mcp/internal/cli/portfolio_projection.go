@@ -11,6 +11,8 @@ package cli
 // logical project_id.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -289,7 +291,7 @@ func cmdPortfolioProjection(root string, args []string, stdout, stderr io.Writer
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	projection := buildPortfolioProjection(now, known, maxStaleness)
 	projection = reconcileTombstones(root, projection, now)
 

@@ -1,11 +1,12 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -217,7 +218,7 @@ func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSetting
 		out.Failure(fmt.Sprintf("pose settings: %v", err))
 		return 1
 	}
-	queue, err := (posemodel.Store{Root: root}).FlowQueue(settings, gates, time.Now())
+	queue, err := (posemodel.Store{Root: root}).FlowQueue(settings, gates, core.SystemClock().Now())
 	if err != nil {
 		out.Failure(err.Error())
 		return 1

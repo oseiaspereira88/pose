@@ -764,7 +764,7 @@ func (c *designDeltaCollector) readGitBlob(oid, mode string) ([]byte, string) {
 
 func gitObjectExists(root, revision, path string) (bool, error) {
 	cmd := gitCommand("-C", root, "cat-file", "-e", revision+":"+path)
-	err := cmd.Run()
+	err := engineEffects().Run(cmd)
 	if err == nil {
 		return true, nil
 	}
@@ -790,7 +790,7 @@ func gitShowBounded(root, revision, path string, max int) ([]byte, error) {
 	writer := &designDeltaBoundedWriter{max: max}
 	cmd := gitCommand("-C", root, "show", "--no-ext-diff", "--format=", revision+":"+path)
 	cmd.Stdout, cmd.Stderr = writer, io.Discard
-	if err := cmd.Run(); err != nil {
+	if err := engineEffects().Run(cmd); err != nil {
 		return nil, err
 	}
 	return writer.buffer.Bytes(), nil

@@ -7,6 +7,8 @@ package cli
 // its record lives under the user's state directory unless --record (R5, R7).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"crypto/rand"
 	"errors"
@@ -159,7 +161,7 @@ func routeTask(store posemodel.Store, policy posemodel.DelegationPolicy, access,
 	if lead != "" {
 		from = posemodel.ImplementationFromLead
 	}
-	now := time.Now()
+	now := core.SystemClock().Now()
 	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, store.DelegationAvailabilityOf(policy, now, true), now)
 	if err != nil {
 		return "", &record, err
@@ -180,7 +182,7 @@ func runDelegateTask(root string, store posemodel.Store, ctx context.Context, pl
 	if delegateSupervised() {
 		plan.OnStart = supervisorHandback()
 	}
-	run, err := store.RunDelegationTask(ctx, plan, time.Now)
+	run, err := store.RunDelegationTask(ctx, plan, core.SystemClock().Now)
 	delegateTerminalHook(store, run, err, stdout, stderr, command)
 	code := delegatePrintTask(stdout, stderr, f.jsonOut, command, run, err, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut && !delegateSupervised() {
@@ -296,7 +298,7 @@ func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, 
 		latest := attempt.Latest()
 		var seed [1]byte
 		_, _ = rand.Read(seed[:])
-		delay, err := posemodel.ReviewResumeDelay(*latest, time.Now(), f.waitMax, time.Duration(seed[0])*time.Second/255)
+		delay, err := posemodel.ReviewResumeDelay(*latest, core.SystemClock().Now(), f.waitMax, time.Duration(seed[0])*time.Second/255)
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, err)
 		}
@@ -397,9 +399,9 @@ func delegateTaskNextActions(store posemodel.Store, a posemodel.DelegationAttemp
 		}
 		if resume.Why == "" {
 			reset, resetErr := time.Parse(time.RFC3339Nano, i.ResetAt)
-			if i.ResetAt != "" && resetErr == nil && reset.After(time.Now()) {
+			if i.ResetAt != "" && resetErr == nil && reset.After(core.SystemClock().Now()) {
 				wait := delegateNextAction{Action: "wait", Command: "pose delegate resume " + a.AttemptID + " --wait-until-reset"}
-				if _, err := posemodel.ReviewResumeDelay(latest, time.Now(), 24*time.Hour, 0); err != nil {
+				if _, err := posemodel.ReviewResumeDelay(latest, core.SystemClock().Now(), 24*time.Hour, 0); err != nil {
 					wait.Why = reason(err)
 				} else {
 					wait.Available = true

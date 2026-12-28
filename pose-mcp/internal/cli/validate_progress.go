@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"sync"
@@ -15,7 +17,7 @@ type validationProgress struct {
 }
 
 func (p *validationProgress) start(name string) func() {
-	started := time.Now()
+	started := core.SystemClock().Now()
 	write := func(state string) {
 		p.mu.Lock()
 		defer p.mu.Unlock()

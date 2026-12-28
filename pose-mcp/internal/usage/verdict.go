@@ -1,6 +1,8 @@
 package usage
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"encoding/json"
 	"errors"
@@ -44,7 +46,7 @@ type AdjudicationRow struct {
 func RecordVerdict(root string, input VerdictInput) error {
 	at := input.At.UTC()
 	if at.IsZero() {
-		at = time.Now().UTC()
+		at = core.SystemClock().Now().UTC()
 	}
 	verdict := Verdict{
 		SchemaVersion: verdictSchemaVersion, RecordedAt: at.Format(time.RFC3339Nano),

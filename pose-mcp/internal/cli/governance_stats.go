@@ -1,13 +1,14 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	posepkg "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -79,7 +80,7 @@ func cmdGovernanceStats(root string, args []string, stdout, stderr io.Writer) in
 	var waitReport *posepkg.GovernanceWaitReport
 	var reworkReport *posepkg.GovernanceReworkReport
 	if waits {
-		w, err := (posepkg.Store{Root: root}).GovernanceWaits(time.Now().UTC())
+		w, err := (posepkg.Store{Root: root}).GovernanceWaits(core.SystemClock().Now().UTC())
 		if err != nil {
 			render(stdout, stderr).Failure(err.Error())
 			return 1

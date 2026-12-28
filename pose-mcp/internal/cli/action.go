@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -9,7 +11,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -37,7 +38,7 @@ func cmdAction(root string, args []string, stdout, stderr io.Writer) int {
 				return usageError(stderr, usage)
 			}
 		}
-		result, err := (posemodel.Store{Root: root}).TriageAction(args[1], args[2], args[3], apply, time.Now())
+		result, err := (posemodel.Store{Root: root}).TriageAction(args[1], args[2], args[3], apply, core.SystemClock().Now())
 		if err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
@@ -161,7 +162,7 @@ func cmdActionOpen(root string, args []string, stdout, stderr io.Writer) int {
 	store := posemodel.Store{Root: root}
 	out := render(stdout, stderr)
 	if !apply {
-		preflight, err := store.PreflightActionOpen(r, authority, time.Now())
+		preflight, err := store.PreflightActionOpen(r, authority, core.SystemClock().Now())
 		prepared := preflight.Request
 		if err != nil {
 			out.Failure("pose action open: " + err.Error())
@@ -179,7 +180,7 @@ func cmdActionOpen(root string, args []string, stdout, stderr io.Writer) int {
 		out.Field("action.apply", "false (rerun with --apply to record it)")
 		return 0
 	}
-	view, err := store.OpenActionRequestAuthorized(r, authority, time.Now())
+	view, err := store.OpenActionRequestAuthorized(r, authority, core.SystemClock().Now())
 	if err != nil {
 		out.Failure("pose action open: " + err.Error())
 		return 1

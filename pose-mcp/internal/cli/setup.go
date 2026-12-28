@@ -7,6 +7,8 @@ package cli
 // can put the same questions to the person it works for.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"io"
 	"os"
@@ -342,10 +344,10 @@ func buildSetupPlan(root string) (setupPlan, error) {
 // setupUncommitted says why the POSE configuration is not committed yet, or
 // "" when it is.
 func setupUncommitted(root string) (string, error) {
-	if err := posemodel.RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD").Run(); err != nil {
+	if err := core.SystemProcesses().Run(posemodel.RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD")); err != nil {
 		return "the repository has no commit yet: commit the installed instance so every checkout reads the same configuration", nil
 	}
-	out, err := posemodel.RawHistoryGit(root, "status", "--porcelain", "--", ".pose", "AGENTS.md", "POSE.md").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "status", "--porcelain", "--", ".pose", "AGENTS.md", "POSE.md"))
 	if err != nil {
 		return "", err
 	}
@@ -494,7 +496,7 @@ func runSetupInteractive(root string, plan setupPlan, in *bufio.Reader, stdout, 
 		}
 		return false
 	}
-	date := time.Now().UTC().Format(time.DateOnly)
+	date := core.SystemClock().Now().UTC().Format(time.DateOnly)
 	decided := false
 	for _, step := range plan.Steps {
 		if !step.performable || step.State == "done" {

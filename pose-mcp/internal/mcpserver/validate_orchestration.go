@@ -19,6 +19,8 @@ package mcpserver
 //	                                          executor's responsibility)
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"crypto/rand"
 	"crypto/sha256"
@@ -151,7 +153,7 @@ func (o *orchestrator) request(root, projectID, stackFilter, moduleFilter, chang
 	}
 	digestSum := sha256.Sum256(matrixBytes)
 	head := ""
-	if out, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output(); err == nil {
+	if out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "HEAD")); err == nil {
 		head = strings.TrimSpace(string(out))
 	}
 	plan := ValidationPlan{
@@ -170,7 +172,7 @@ func (o *orchestrator) request(root, projectID, stackFilter, moduleFilter, chang
 	defer o.mu.Unlock()
 	req := &validationRequest{
 		ID: o.nextID(), Plan: plan, State: statePendingApproval,
-		CreatedAt: time.Now().UTC().Format(time.RFC3339),
+		CreatedAt: core.SystemClock().Now().UTC().Format(time.RFC3339),
 	}
 	o.byID[req.ID] = req
 	return req, nil
@@ -196,7 +198,7 @@ func (o *orchestrator) approve(id, planDigest, decision, rationale, runID string
 	}
 	req.ApproverRunID, req.ApproverScopes = runID, scopes
 	req.Decision, req.Rationale = decision, rationale
-	req.DecidedAt = time.Now().UTC().Format(time.RFC3339)
+	req.DecidedAt = core.SystemClock().Now().UTC().Format(time.RFC3339)
 	switch decision {
 	case "approve":
 		req.State = stateApproved
@@ -241,7 +243,7 @@ func (o *orchestrator) submit(ctx context.Context, id string, executor HarnessEx
 	}
 	req.ExecutionID = execID
 	req.State = stateSubmitted
-	req.SubmittedAt = time.Now().UTC().Format(time.RFC3339)
+	req.SubmittedAt = core.SystemClock().Now().UTC().Format(time.RFC3339)
 	return req, nil
 }
 
@@ -268,7 +270,7 @@ func (o *orchestrator) cancel(id, reason string) (*validationRequest, error) {
 		return nil, fmt.Errorf("validation request %s is already terminal (%s)", id, req.State)
 	}
 	req.State = stateCancelled
-	req.CancelledAt = time.Now().UTC().Format(time.RFC3339)
+	req.CancelledAt = core.SystemClock().Now().UTC().Format(time.RFC3339)
 	req.CancelReason = reason
 	return req, nil
 }

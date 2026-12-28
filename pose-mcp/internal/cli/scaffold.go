@@ -1,13 +1,14 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"os"
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/pose"
@@ -169,7 +170,7 @@ func cmdNewSpec(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, cliText(locale, "Error: template not found: %s\n", "Erro: template ausente: %s\n"), templatePath)
 		return 2
 	}
-	today := time.Now().UTC().Format("2006-01-02")
+	today := core.SystemClock().Now().UTC().Format("2006-01-02")
 	content := strings.ReplaceAll(string(template), "<feature-slug>", slug)
 	content = strings.ReplaceAll(content, "<YYYY-MM-DD>", today)
 	content = strings.ReplaceAll(content, "<created_at>", today)
@@ -232,7 +233,7 @@ func cmdNewADR(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	slug := scaffoldSlugify(title)
-	path := filepath.Join(pose.InstancePath(root, "adr"), time.Now().Format("2006-01-02")+"-"+slug+".md")
+	path := filepath.Join(pose.InstancePath(root, "adr"), core.SystemClock().Now().Format("2006-01-02")+"-"+slug+".md")
 	if _, err := os.Stat(path); err == nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: ADR already exists: %s\n", "Erro: ADR já existe: %s\n"), path)
 		return 1
@@ -304,7 +305,7 @@ func cmdNewKnowledge(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, cliText(locale, "Error: template not found: %s\n", "Erro: template ausente: %s\n"), templatePath)
 		return 2
 	}
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	date := now.Format("2006-01-02")
 	path := filepath.Join(pose.InstancePath(root, "knowledge"), date+"-"+kind+"-"+slug+".md")
 	if _, err := os.Stat(path); err == nil {
@@ -375,8 +376,8 @@ func cmdNewRoadmap(root string, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	content := strings.ReplaceAll(string(template), "<roadmap-slug>", slug)
-	content = strings.ReplaceAll(content, "<YYYY-MM-DD>", time.Now().UTC().Format("2006-01-02"))
-	content = strings.ReplaceAll(content, "<created_at>", time.Now().UTC().Format("2006-01-02"))
+	content = strings.ReplaceAll(content, "<YYYY-MM-DD>", core.SystemClock().Now().UTC().Format("2006-01-02"))
+	content = strings.ReplaceAll(content, "<created_at>", core.SystemClock().Now().UTC().Format("2006-01-02"))
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: creating roadmap: %v\n", "Erro: criar roadmap: %v\n"), err)
 		return 1

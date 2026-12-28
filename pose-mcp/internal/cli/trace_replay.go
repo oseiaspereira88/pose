@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -84,10 +86,12 @@ type mutationReplay struct {
 func (r *mutationReplay) checkout(use func(string) error) (err error) {
 	r.count++
 	dir := filepath.Join(r.scratch, fmt.Sprintf("trial-%d", r.count))
-	if err = pose.RawHistoryGit(r.root, "worktree", "add", "-q", "--detach", dir, r.commit).Run(); err != nil {
+	if err = core.SystemProcesses().Run(pose.RawHistoryGit(r.root, "worktree", "add", "-q", "--detach", dir, r.commit)); err != nil {
 		return fmt.Errorf("create replay checkout: %w", err)
 	}
-	defer func() { err = errors.Join(err, pose.RawHistoryGit(r.root, "worktree", "remove", "--force", dir).Run()) }()
+	defer func() {
+		err = errors.Join(err, core.SystemProcesses().Run(pose.RawHistoryGit(r.root, "worktree", "remove", "--force", dir)))
+	}()
 	if r.prefix != "" {
 		d, e := pose.OpenInstanceDir(dir, r.prefix, false)
 		if e != nil {
@@ -163,11 +167,11 @@ func cmdTraceReplay(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	fail := func(err error) int { fmt.Fprintln(stderr, "pose trace-replay:", err); return 1 }
 	slug := args[0]
-	raw, err := pose.RawHistoryGit(root, "rev-parse", "--verify", "--end-of-options", args[2]+"^{commit}").Output()
+	raw, err := core.SystemProcesses().Output(pose.RawHistoryGit(root, "rev-parse", "--verify", "--end-of-options", args[2]+"^{commit}"))
 	if err != nil {
 		return fail(err)
 	}
-	prefix, err := pose.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	prefix, err := core.SystemProcesses().Output(pose.RawHistoryGit(root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return fail(err)
 	}
@@ -313,7 +317,7 @@ func validMutationOutcome(outcome string) bool {
 // Read only a registered checkout of this repository. Do not follow an
 // arbitrary worktree path in a historical batch record.
 func batchMutationStatuses(root string, b *reviewBatch) []mutationStatus {
-	raw, err := pose.RawHistoryGit(root, "worktree", "list", "--porcelain", "-z").Output()
+	raw, err := core.SystemProcesses().Output(pose.RawHistoryGit(root, "worktree", "list", "--porcelain", "-z"))
 	if err != nil || !bytes.Contains(append([]byte{0}, raw...), []byte("\x00worktree "+filepath.ToSlash(b.Worktree)+"\x00")) {
 		return nil
 	}

@@ -375,7 +375,7 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		ctx = context.Background()
 	}
 	deadline, hasDeadline := ctx.Deadline()
-	timeout := auditTimeout(deadline, time.Now())
+	timeout := auditTimeout(deadline, engineEffects().Now())
 	auditContext := context.WithoutCancel(ctx)
 	key := governanceGitObservationKey(root, args, maxOutputBytes)
 	state.mu.Lock()
@@ -806,7 +806,7 @@ func runGovernanceGitCommandOutputAdmittedContext(ctx context.Context, files Fil
 	output := &boundedGovernanceGitOutput{limit: limit, admit: admit}
 	cmd.Stdout = governanceGitStream{output: output, stderr: false}
 	cmd.Stderr = governanceGitStream{output: output, stderr: true}
-	err := cmd.Run()
+	err := engineEffects().Run(cmd)
 	stdout, stderr, exceeded := output.values()
 	// A read past its own limit is that read's failure, recoverable by a
 	// smaller read; only the shared budget leaves the view unknown (spec

@@ -8,6 +8,8 @@ package cli
 // Uncertainty always widens toward safe execution.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"encoding/json"
 	"errors"
@@ -145,7 +147,7 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 		posemodel.GitEnglish(lsCmd)
 		var lsErr bytes.Buffer
 		lsCmd.Stderr = &lsErr
-		untracked, err := lsCmd.Output()
+		untracked, err := core.SystemProcesses().Output(lsCmd)
 		if err != nil {
 			return sel, fmt.Errorf("scope selection over %s: %v", sel.rangeLabel(), posemodel.GitReadError("git ls-files", err, lsErr.Bytes()))
 		}
@@ -303,7 +305,7 @@ func scopeDiffError(root, base, head, label string, diffErr error) error {
 		posemodel.GitEnglish(cmd)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
-		err := cmd.Run()
+		err := core.SystemProcesses().Run(cmd)
 		if err == nil {
 			continue
 		}
@@ -350,7 +352,7 @@ func scopeRootPrefix(root string) (string, error) {
 	posemodel.GitEnglish(cmd)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	out, err := core.SystemProcesses().Output(cmd)
 	if err != nil {
 		return "", posemodel.GitReadError("git rev-parse --show-prefix", err, stderr.Bytes())
 	}

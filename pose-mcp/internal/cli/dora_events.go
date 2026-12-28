@@ -10,6 +10,8 @@ package cli
 // never individual scores).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"encoding/json"
 	"errors"
@@ -128,7 +130,7 @@ func cmdRecordDeployment(root string, args []string, stdout, stderr io.Writer) i
 		fmt.Fprintln(stderr, "pose record-deployment: --source must be manual|ci|webhook")
 		return 2
 	}
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	if ev.DeployedAt == "" {
 		ev.DeployedAt = now.Format(time.RFC3339)
 	}
@@ -214,7 +216,7 @@ func cmdRecordIncident(root string, args []string, stdout, stderr io.Writer) int
 			return 2
 		}
 	}
-	ev.RecordedAt = time.Now().UTC().Format(time.RFC3339)
+	ev.RecordedAt = core.SystemClock().Now().UTC().Format(time.RFC3339)
 	line, _ := json.Marshal(ev)
 	if err := appendEvent(monthlyEventPath(root, "incidents", startedAt), line); err != nil {
 		fmt.Fprintln(stderr, err)
@@ -324,7 +326,7 @@ func cmdEventsHousekeeping(root string, args []string, stdout, stderr io.Writer)
 	if mode != "list-expired" && mode != "purge" {
 		return usageError(stderr, "pose events-housekeeping: invalid command")
 	}
-	cutoff := time.Now().UTC().AddDate(0, 0, -days)
+	cutoff := core.SystemClock().Now().UTC().AddDate(0, 0, -days)
 	removed := 0
 	for _, kind := range []string{"deployments", "incidents"} {
 		dir := eventsDir(root, kind)

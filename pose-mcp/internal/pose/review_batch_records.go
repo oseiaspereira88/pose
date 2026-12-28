@@ -40,7 +40,7 @@ func LockBatchRecords(dir string) (func(), error) {
 	} else if !info.IsDir() {
 		return nil, fmt.Errorf("%s is not a directory", dir)
 	}
-	deadline := time.Now().Add(batchRecordsLockWait)
+	deadline := engineEffects().Now().Add(batchRecordsLockWait)
 	for {
 		release, err := LockExclusive(batchRecordsLock(dir))
 		switch {
@@ -48,7 +48,7 @@ func LockBatchRecords(dir string) (func(), error) {
 			return release, nil
 		case errors.Is(err, errFileLockUnsupported):
 			return func() {}, nil
-		case !lockContended(err) || time.Now().After(deadline):
+		case !lockContended(err) || engineEffects().Now().After(deadline):
 			return nil, fmt.Errorf("the batch children records in %s cannot be locked: %w", dir, err)
 		}
 		time.Sleep(10 * time.Millisecond)

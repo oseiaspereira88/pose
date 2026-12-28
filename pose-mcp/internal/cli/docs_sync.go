@@ -8,6 +8,8 @@ package cli
 // other hook-adjacent consumers in this file family.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"encoding/json"
@@ -195,7 +197,7 @@ func buildDocsSyncBundle(root, projectID string) (*pose.DocsSyncBundle, error) {
 // adjacent consumers in this package already honor.
 func logDocsSyncPushOutcome(root, trigger, projectID string, pushErr error) {
 	entry := refreshLogEntry{
-		At: time.Now().UTC().Format(time.RFC3339), Trigger: trigger, Target: projectID,
+		At: core.SystemClock().Now().UTC().Format(time.RFC3339), Trigger: trigger, Target: projectID,
 		Consumer: "docs-sync", Result: "ok",
 	}
 	if pushErr != nil {

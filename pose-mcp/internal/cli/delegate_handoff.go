@@ -9,6 +9,8 @@ package cli
 // --json, it carries next_actions instead.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"context"
 	"errors"
@@ -128,7 +130,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	if delegateSupervised() {
 		plan.OnStart = supervisorHandback()
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, time.Now)
+	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	delegateTerminalHook(store, run, err, stdout, stderr, "handoff")
@@ -230,14 +232,14 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 			eligible = append(eligible, name)
 		}
 	}
-	avail := store.DelegationAvailabilityOf(policy, time.Now(), true)
+	avail := store.DelegationAvailabilityOf(policy, core.SystemClock().Now(), true)
 	// The prior dispatch's opt-in still binds the handoff (batch round 24,
 	// F10).
 	start, floor, err := handoffRoutingBounds(store.Root, bundle.Payload.Plan, prior.Independence)
 	if err != nil {
 		return "", nil, err
 	}
-	agent, record, err := routeByIndependence(bundle.Payload.Plan, impl, policy, eligible, from, avail, time.Now(), start, floor)
+	agent, record, err := routeByIndependence(bundle.Payload.Plan, impl, policy, eligible, from, avail, core.SystemClock().Now(), start, floor)
 	if err != nil {
 		return "", &record, err
 	}
@@ -290,9 +292,9 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 		}
 		if resume.Why == "" {
 			reset, resetErr := time.Parse(time.RFC3339Nano, i.ResetAt)
-			if i.ResetAt != "" && resetErr == nil && reset.After(time.Now()) {
+			if i.ResetAt != "" && resetErr == nil && reset.After(core.SystemClock().Now()) {
 				wait := delegateNextAction{Action: "wait", Command: "pose delegate resume " + a.AttemptID + " --wait-until-reset"}
-				if _, err := posemodel.ReviewResumeDelay(*latest, time.Now(), 24*time.Hour, 0); err != nil {
+				if _, err := posemodel.ReviewResumeDelay(*latest, core.SystemClock().Now(), 24*time.Hour, 0); err != nil {
 					wait.Why = reason(err)
 				} else {
 					wait.Available = true

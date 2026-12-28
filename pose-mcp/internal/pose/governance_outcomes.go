@@ -231,7 +231,7 @@ func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOut
 	}
 	now := query.Now.UTC()
 	if now.IsZero() {
-		now = time.Now().UTC()
+		now = engineEffects().Now().UTC()
 	}
 	report := &GovernanceOutcomesReport{
 		SchemaVersion: GovernanceOutcomesSchemaVersion,

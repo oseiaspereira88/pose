@@ -1622,11 +1622,11 @@ func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components
 }
 func checkoutHeadChangesContext(ctx context.Context, root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
 	layout := InstanceLayoutVersion(root)
-	if gitCommandContext(ctx, "-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
+	if engineEffects().Run(gitCommandContext(ctx, "-C", root, "merge-base", "--is-ancestor", head, checkout)) != nil {
 		return nil, false
 	}
 	// Configuration never hides a changed gitlink (review round 2, N7).
-	raw, err := gitCommandContext(ctx, "-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--").Output()
+	raw, err := engineEffects().Output(gitCommandContext(ctx, "-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--"))
 	if err != nil {
 		return nil, false
 	}

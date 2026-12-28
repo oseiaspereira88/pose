@@ -65,7 +65,7 @@ type ActivityEvent struct {
 }
 
 // activityNow is the clock events are dated by; tests replace it.
-var activityNow = time.Now
+var activityNow = engineEffects().Now
 
 // RecordActivity appends an event of kind for spec to the journal. identity
 // names what makes the operation the same one when it is repeated (a run id,
@@ -302,7 +302,7 @@ func activityProjectID(s Store, commonDir string) string {
 func activityGit(root string, args ...string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	out, err := gitCommandContext(ctx, append([]string{"-C", root}, args...)...).Output()
+	out, err := engineEffects().Output(gitCommandContext(ctx, append([]string{"-C", root}, args...)...))
 	if err != nil {
 		return ""
 	}
@@ -322,7 +322,7 @@ func activityJournalDir(root string) (string, error) {
 // activityJournalDirContext is activityJournalDir under the caller's
 // deadline (batch round 19, S04).
 func activityJournalDirContext(ctx context.Context, root string) (string, error) {
-	out, err := gitCommandContext(ctx, "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	out, err := engineEffects().Output(gitCommandContext(ctx, "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 	if err != nil {
 		// Git's message is localized; whether root is inside a repository is
 		// read from the file system instead.

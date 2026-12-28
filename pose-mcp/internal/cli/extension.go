@@ -557,7 +557,7 @@ func cmdExtensionInstall(root string, args []string, stdout, stderr io.Writer) i
 		return 1
 	}
 	entry := extensionLockEntry{
-		Version: m.Version, Kind: m.Kind, InstalledAt: time.Now().UTC().Format(time.RFC3339),
+		Version: m.Version, Kind: m.Kind, InstalledAt: core.SystemClock().Now().UTC().Format(time.RFC3339),
 		Digest: plan.Digest, Files: map[string]string{}, Provenance: m.Provenance, SignatureVerified: plan.SignatureOK,
 	}
 	for _, f := range m.Files {

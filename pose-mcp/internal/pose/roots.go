@@ -130,7 +130,7 @@ func (r *Roots) rebuild() {
 	r.mu.Lock()
 	r.byProject = m
 	r.conflicts = conflicts
-	r.lastScan = time.Now()
+	r.lastScan = engineEffects().Now()
 	r.mu.Unlock()
 }
 

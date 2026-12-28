@@ -77,7 +77,7 @@ func ChangedPaths(root, rangeSpec string) ([]string, error) {
 		}
 	}
 	run := func(args ...string) ([]byte, error) {
-		out, err := RawHistoryGit(root, append([]string{"-c", "core.quotePath=false"}, args...)...).Output()
+		out, err := engineEffects().Output(RawHistoryGit(root, append([]string{"-c", "core.quotePath=false"}, args...)...))
 		if err != nil {
 			return nil, fmt.Errorf("pose: git %s: %w", strings.Join(args, " "), gitStderr(err))
 		}
@@ -320,7 +320,7 @@ func providerProtocols(abs, rel string, raw []byte) []string {
 func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 	revs := []string{"HEAD"}
 	if rangeSpec != "" {
-		out, err := RawHistoryGit(root, "rev-parse", rangeSpec).Output()
+		out, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", rangeSpec))
 		if err != nil {
 			return nil, []string{rel + ": the range " + rangeSpec + " cannot be resolved, so its versions were not read"}
 		}
@@ -332,7 +332,7 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 			}
 			revs = append(revs, rev)
 		}
-	} else if RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Run() != nil {
+	} else if engineEffects().Run(RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}")) != nil {
 		return nil, nil // no commit yet: nothing to compare with
 	}
 	var versions [][]byte
@@ -340,7 +340,7 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 	for _, rev := range revs {
 		// Absence is what Git lists as none; a probe that fails is a
 		// problem said (batch round 34, spec-need Read7).
-		listed, err := RawHistoryGit(root, "ls-tree", "-z", "--full-name", rev, "--", rel).Output()
+		listed, err := engineEffects().Output(RawHistoryGit(root, "ls-tree", "-z", "--full-name", rev, "--", rel))
 		if err != nil {
 			problems = append(problems, rel+" at "+rev+": its presence cannot be read, so its provider evidence is unknown")
 			continue
@@ -348,7 +348,7 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 		if len(listed) == 0 {
 			continue // absent at this boundary
 		}
-		size, err := RawHistoryGit(root, "cat-file", "-s", rev+":"+rel).Output()
+		size, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "-s", rev+":"+rel))
 		n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64)
 		if err != nil || perr != nil {
 			problems = append(problems, rel+" at "+rev+": its size cannot be read, so its provider evidence is unknown")
@@ -358,7 +358,7 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 			problems = append(problems, fmt.Sprintf("%s at %s: %d bytes, over the %d-byte assessment bound, so it was not inspected", rel, rev, n, maxAssessmentFileSize))
 			continue
 		}
-		raw, err := RawHistoryGit(root, "cat-file", "blob", rev+":"+rel).Output()
+		raw, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "blob", rev+":"+rel))
 		if err != nil {
 			problems = append(problems, rel+" at "+rev+": its content cannot be read, so its provider evidence is unknown")
 			continue
@@ -553,7 +553,7 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 		return nil, nil, nil, "", err
 	}
 	git := func(args ...string) ([]byte, error) {
-		return RawHistoryGit(s.Root, append([]string{"-c", "core.quotePath=false"}, args...)...).Output()
+		return engineEffects().Output(RawHistoryGit(s.Root, append([]string{"-c", "core.quotePath=false"}, args...)...))
 	}
 	// The baseline is the nearest release tag, not any reachable tag; a
 	// repository with no release tag has no baseline, and a history that

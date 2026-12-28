@@ -468,7 +468,7 @@ func gitOutputIn(root string, env []string, args ...string) (string, error) {
 	}
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return "", &gitCommandError{Op: args[0], Stderr: strings.TrimSpace(stderr.String()), Err: err}
 	}

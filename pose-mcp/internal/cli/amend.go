@@ -6,6 +6,8 @@ package cli
 // closeout gate in lint-spec rejects unacknowledged changes.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -190,7 +192,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 
 	var seed *posepkg.Amendment
 	if len(events) == 0 && !baseline {
-		seed, err = (posepkg.Store{Root: root}).AmendmentBaselineFromStart(slug, adopted, author, time.Now().UTC().Format(time.RFC3339))
+		seed, err = (posepkg.Store{Root: root}).AmendmentBaselineFromStart(slug, adopted, author, core.SystemClock().Now().UTC().Format(time.RFC3339))
 		if err != nil {
 			render(stdout, stderr).Failure("pose amend: " + err.Error())
 			return 1
@@ -209,7 +211,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 	current := posepkg.CurrentRequirementHashes(string(raw))
 	event := posepkg.Amendment{
 		Schema: posepkg.AmendmentSchema,
-		At:     time.Now().UTC().Format(time.RFC3339),
+		At:     core.SystemClock().Now().UTC().Format(time.RFC3339),
 		Author: author, Reviewer: reviewer, Rationale: rationale,
 		Hashes: map[string]string{},
 	}
@@ -260,7 +262,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if hookErr := EmitHook(root, HookEvent{Kind: "spec_amend", Target: slug, Commit: gitHeadCommit(root), At: time.Now().UTC()}); hookErr != nil {
+	if hookErr := EmitHook(root, HookEvent{Kind: "spec_amend", Target: slug, Commit: gitHeadCommit(root), At: core.SystemClock().Now().UTC()}); hookErr != nil {
 		fmt.Fprintf(stderr, "pose amend: %v\n", hookErr)
 		return 1
 	}
@@ -277,7 +279,7 @@ func appendNodeAmendment(root, slug, logPath string, projection posepkg.Contract
 	acknowledged := posepkg.AcknowledgedNodeStates(events)
 	event := posepkg.Amendment{
 		Schema: posepkg.AmendmentSchemaV2,
-		At:     time.Now().UTC().Format(time.RFC3339),
+		At:     core.SystemClock().Now().UTC().Format(time.RFC3339),
 		Author: author, Reviewer: reviewer, Rationale: rationale, Assurance: "declared",
 		Hashes: map[string]string{}, Before: map[string]posepkg.NodeState{}, After: map[string]posepkg.NodeState{},
 	}
@@ -356,7 +358,7 @@ func appendNodeAmendment(root, slug, logPath string, projection posepkg.Contract
 		r.Failure(err.Error())
 		return 1
 	}
-	if hookErr := EmitHook(root, HookEvent{Kind: "spec_amend", Target: slug, Commit: gitHeadCommit(root), At: time.Now().UTC()}); hookErr != nil {
+	if hookErr := EmitHook(root, HookEvent{Kind: "spec_amend", Target: slug, Commit: gitHeadCommit(root), At: core.SystemClock().Now().UTC()}); hookErr != nil {
 		r.Failure("pose amend: " + hookErr.Error())
 		return 1
 	}

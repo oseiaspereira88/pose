@@ -136,7 +136,7 @@ func (s Store) SealLegacyLedger(ledger LegacyLedger, key IssuerKey) (LegacyLedge
 	if key.private == nil || key.Name != ledger.Issuer || key.PublicKey() != ledger.PublicKey {
 		return LegacyLedger{}, fmt.Errorf("pose: the ledger was planned for another issuer key")
 	}
-	current, err := s.PlanLegacyLedger(key, time.Now())
+	current, err := s.PlanLegacyLedger(key, engineEffects().Now())
 	if err != nil {
 		return LegacyLedger{}, err
 	}

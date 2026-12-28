@@ -135,7 +135,7 @@ func InstanceLayoutVersion(root string) int {
 			return memo.version
 		}
 	}
-	memo := layoutVersionMemo{version: LayoutVersion1, checked: time.Now()}
+	memo := layoutVersionMemo{version: LayoutVersion1, checked: engineEffects().Now()}
 	raw, err := readLayoutDeclaration(path)
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -229,7 +229,7 @@ func ForgetInstanceLayoutVersion(root string) {
 // freshLayoutVersion reads root's declaration as it is now, without
 // touching the remembered version.
 func freshLayoutVersion(root string) layoutVersionMemo {
-	memo := layoutVersionMemo{version: LayoutVersion1, checked: time.Now()}
+	memo := layoutVersionMemo{version: LayoutVersion1, checked: engineEffects().Now()}
 	raw, err := readLayoutDeclaration(filepath.Join(root, ".pose", "project.json"))
 	switch {
 	case errors.Is(err, fs.ErrNotExist):
@@ -522,7 +522,7 @@ func gitTracksAny(root, rel string) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	if err := cmd.Start(); err != nil {
+	if err := engineEffects().Start(cmd); err != nil {
 		return false, err
 	}
 	var first [1]byte
@@ -530,10 +530,10 @@ func gitTracksAny(root, rel string) (bool, error) {
 	if n > 0 {
 		// Something is tracked: the rest of the listing is not wanted.
 		cancel()
-		_ = cmd.Wait()
+		_ = engineEffects().Wait(cmd)
 		return true, nil
 	}
-	if err := cmd.Wait(); err != nil {
+	if err := engineEffects().Wait(cmd); err != nil {
 		return false, err
 	}
 	return false, nil

@@ -56,10 +56,10 @@ func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
 	if err != nil || !validAttemptFileName(run.RunID) {
 		return nil
 	}
-	if PublishFile(filepath.Join(dir, run.RunID+".claim"), []byte(time.Now().UTC().Format(time.RFC3339Nano)+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}) != nil {
+	if PublishFile(filepath.Join(dir, run.RunID+".claim"), []byte(engineEffects().Now().UTC().Format(time.RFC3339Nano)+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}) != nil {
 		return nil
 	}
-	outcome := &DelegationHookOutcome{SchemaVersion: 1, RunID: run.RunID, State: run.Status, ExitCode: -1, RanAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	outcome := &DelegationHookOutcome{SchemaVersion: 1, RunID: run.RunID, State: run.Status, ExitCode: -1, RanAt: engineEffects().Now().UTC().Format(time.RFC3339Nano)}
 	bound := delegationHookDefaultBound
 	if hook.Timeout != "" {
 		if d, err := time.ParseDuration(hook.Timeout); err == nil && d > 0 {

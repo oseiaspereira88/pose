@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"crypto/sha256"
 	"fmt"
@@ -71,7 +73,7 @@ func initDelegationGuarded(store posemodel.Store, stdout, stderr io.Writer) int 
 	}
 	if !accept {
 		docs.Review["delegated_review"] = false
-		docs.Review["delegated_review_disabled_at"] = time.Now().UTC().Format(time.DateOnly)
+		docs.Review["delegated_review_disabled_at"] = core.SystemClock().Now().UTC().Format(time.DateOnly)
 		if err := policyPublished(docs.Write(root, store), stderr); err != nil {
 			return initDelegationError(stderr, err)
 		}
@@ -100,7 +102,7 @@ func initDelegationGuarded(store posemodel.Store, stdout, stderr io.Writer) int 
 	key, err := posemodel.LoadIssuerKey(root, name)
 	if err != nil {
 		loadErr := err
-		key, err = posemodel.CreateIssuerKey(root, name, time.Now())
+		key, err = posemodel.CreateIssuerKey(root, name, core.SystemClock().Now())
 		if err != nil {
 			return initDelegationError(stderr, fmt.Errorf("load executor issuer: %v; create executor issuer: %w", loadErr, err))
 		}
@@ -122,7 +124,7 @@ func initDelegationGuarded(store posemodel.Store, stdout, stderr io.Writer) int 
 		return initDelegationError(stderr, err)
 	}
 	docs.Review["delegated_review"] = true
-	docs.Review["delegated_review_adopted_at"] = time.Now().UTC().Format(time.DateOnly)
+	docs.Review["delegated_review_adopted_at"] = core.SystemClock().Now().UTC().Format(time.DateOnly)
 	if _, _, _, _, err := docs.Rendered(store); err != nil {
 		return initDelegationError(stderr, err)
 	}

@@ -1090,7 +1090,7 @@ func rangeUnattributedOwners(files Files, root string, set ChangeSet) ([]string,
 }
 
 func gitRevListCount(root, base, head string) (int, error) {
-	out, err := gitCommand("-C", root, "rev-list", "--count", ChangeSetRange(base, head), "--").Output()
+	out, err := engineEffects().Output(gitCommand("-C", root, "rev-list", "--count", ChangeSetRange(base, head), "--"))
 	if err != nil {
 		return 0, err
 	}

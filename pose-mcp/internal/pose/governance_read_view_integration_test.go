@@ -731,22 +731,23 @@ func TestGovernanceReadViewObservationLimit(t *testing.T) {
 	const recordMetadata = 128
 
 	capture := &governanceReadViewOperation{}
-	audit := &governanceReadViewAuditBudget{}
+	audit := newGovernanceAuditBudget()
 	for i := 0; i < limit; i++ {
 		if !capture.reserveRecord(recordMetadata) {
 			t.Fatalf("capture refused record %d", i+1)
 		}
-		if !audit.reserve(recordMetadata) {
+		if !audit.Reserve(recordMetadata) {
 			t.Fatalf("audit refused record %d", i+1)
 		}
 	}
-	if capture.reserveRecord(recordMetadata) || audit.reserve(recordMetadata) {
+	if capture.reserveRecord(recordMetadata) || audit.Reserve(recordMetadata) {
 		t.Fatal("capture or audit admitted a record beyond the limit")
 	}
 
 	capture = &governanceReadViewOperation{metadataBytes: governanceReadViewMaxMetadata}
-	audit = &governanceReadViewAuditBudget{metadata: governanceReadViewMaxMetadata}
-	if capture.reserveRecord(1) || audit.reserve(1) {
+	audit = newGovernanceAuditBudget()
+	audit.MetadataLeft = 0
+	if capture.reserveRecord(1) || audit.Reserve(1) {
 		t.Fatal("the observation capacity bypassed the metadata limit")
 	}
 }

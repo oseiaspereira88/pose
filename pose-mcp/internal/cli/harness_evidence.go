@@ -14,6 +14,8 @@ package cli
 // executes).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"encoding/json"
 	"fmt"
@@ -164,13 +166,13 @@ func cmdReconcileEvidenceRecord(root string, args []string, stdout, stderr io.Wr
 		ev.SupersedesRecordedAt = prior.RecordedAt
 	}
 
-	ev.RecordedAt = time.Now().UTC().Format(time.RFC3339)
+	ev.RecordedAt = core.SystemClock().Now().UTC().Format(time.RFC3339)
 	line, _ := json.Marshal(ev)
-	if err := appendEvent(harnessEvidencePath(root, time.Now().UTC()), line); err != nil {
+	if err := appendEvent(harnessEvidencePath(root, core.SystemClock().Now().UTC()), line); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if hookErr := EmitHook(root, HookEvent{Kind: "evidence_reconciled", Target: ev.RequestID, Commit: gitHeadCommit(root), At: time.Now().UTC()}); hookErr != nil {
+	if hookErr := EmitHook(root, HookEvent{Kind: "evidence_reconciled", Target: ev.RequestID, Commit: gitHeadCommit(root), At: core.SystemClock().Now().UTC()}); hookErr != nil {
 		fmt.Fprintf(stderr, "pose reconcile-evidence record: %v\n", hookErr)
 		return 1
 	}
@@ -246,7 +248,7 @@ func cmdReconcileEvidenceHousekeeping(root string, args []string, stdout, stderr
 	if mode != "list-expired" && mode != "purge" {
 		return usageError(stderr, "pose reconcile-evidence housekeeping: invalid command")
 	}
-	cutoff := time.Now().UTC().AddDate(0, 0, -days)
+	cutoff := core.SystemClock().Now().UTC().AddDate(0, 0, -days)
 	entries, _ := os.ReadDir(harnessEvidenceDir(root))
 	removed := 0
 	for _, e := range entries {

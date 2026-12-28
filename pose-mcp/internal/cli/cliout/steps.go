@@ -14,6 +14,8 @@ package cliout
 // agent need. Animation is an affordance of the terminal, never a data channel.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"strings"
@@ -66,7 +68,7 @@ func (r *Renderer) Steps(total int) *StepSet {
 	// The group's clock starts with its first step, not with its creation: a
 	// caller that resolves arguments before starting work should not have that
 	// time counted as the run's.
-	return &StepSet{r: r, w: r.err, p: r.errP, total: total, now: time.Now, tick: spinnerInterval, counts: map[State]int{}}
+	return &StepSet{r: r, w: r.err, p: r.errP, total: total, now: core.SystemClock().Now, tick: spinnerInterval, counts: map[State]int{}}
 }
 
 // animated reports whether this destination may repaint. A redirected stream, a

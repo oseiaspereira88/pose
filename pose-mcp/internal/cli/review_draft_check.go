@@ -1,12 +1,13 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -61,9 +62,9 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 		// Inside a delegated review the sealed checkout holds no bundle: the
 		// run's own bundle, named or not, is judged from the context the
 		// dispatch wrote (review round 2, N5).
-		reasons = store.CheckReviewDraftIn(*ctx, string(raw), time.Now())
+		reasons = store.CheckReviewDraftIn(*ctx, string(raw), core.SystemClock().Now())
 	default:
-		reasons, err = store.CheckReviewDraft(bundleID, string(raw), time.Now())
+		reasons, err = store.CheckReviewDraft(bundleID, string(raw), core.SystemClock().Now())
 		if err != nil {
 			msg := strings.TrimPrefix(err.Error(), "pose: ")
 			if ctx != nil {

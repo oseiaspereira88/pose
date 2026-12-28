@@ -507,7 +507,7 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 	// past the command's own end: the pipes are closed after the grace
 	// (batch round 28, Autocrlf13PipeJoin).
 	cmd.WaitDelay = materializedMismatchGrace
-	if err := cmd.Start(); err != nil {
+	if err := engineEffects().Start(cmd); err != nil {
 		return false, err
 	}
 	// A conversion that stalls, before or during its output, is killed at
@@ -547,7 +547,7 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 		}
 		if rerr != nil {
 			_ = cmd.Process.Kill()
-			_ = cmd.Wait()
+			_ = engineEffects().Wait(cmd)
 			return false, failed(rerr)
 		}
 	}
@@ -561,7 +561,7 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 		// is killed and the mismatch stands (batch round 27,
 		// N12WaitAfterMismatch).
 		done := make(chan error, 1)
-		go func() { done <- cmd.Wait() }()
+		go func() { done <- engineEffects().Wait(cmd) }()
 		var err error
 		select {
 		case err = <-done:
@@ -585,7 +585,7 @@ func streamEquals(cmd *exec.Cmd, want []byte) (bool, error) {
 		}
 		return false, nil
 	}
-	if err := cmd.Wait(); err != nil && !errors.Is(err, exec.ErrWaitDelay) {
+	if err := engineEffects().Wait(cmd); err != nil && !errors.Is(err, exec.ErrWaitDelay) {
 		return false, failed(err)
 	}
 	return off == len(want), nil
@@ -994,7 +994,7 @@ func gitlinkMaterialized(dir, commit string) bool {
 	if g, gerr := os.Lstat(filepath.Join(dir, ".git")); gerr != nil || g.Mode()&os.ModeSymlink != 0 {
 		return false
 	}
-	out, err := gitCommand("-C", dir, "rev-parse", "--verify", "HEAD").Output()
+	out, err := engineEffects().Output(gitCommand("-C", dir, "rev-parse", "--verify", "HEAD"))
 	if err != nil || strings.TrimSpace(string(out)) != commit {
 		return false
 	}
@@ -1008,13 +1008,13 @@ func gitlinkMaterialized(dir, commit string) bool {
 // F3), or a remote with a partial-clone filter, which Git treats as a
 // promisor (round 5, promisor-config-detection).
 func RepositoryIsPartialClone(root string) bool {
-	if out, err := gitCommand("-C", root, "config", "--get", "extensions.partialClone").Output(); err == nil && strings.TrimSpace(string(out)) != "" {
+	if out, err := engineEffects().Output(gitCommand("-C", root, "config", "--get", "extensions.partialClone")); err == nil && strings.TrimSpace(string(out)) != "" {
 		return true
 	}
-	if out, err := gitCommand("-C", root, "config", "--get-regexp", `^remote\..*\.partialclonefilter$`).Output(); err == nil && strings.TrimSpace(string(out)) != "" {
+	if out, err := engineEffects().Output(gitCommand("-C", root, "config", "--get-regexp", `^remote\..*\.partialclonefilter$`)); err == nil && strings.TrimSpace(string(out)) != "" {
 		return true
 	}
-	out, err := gitCommand("-C", root, "config", "--type=bool", "--get-regexp", `^remote\..*\.promisor$`).Output()
+	out, err := engineEffects().Output(gitCommand("-C", root, "config", "--type=bool", "--get-regexp", `^remote\..*\.promisor$`))
 	if err != nil {
 		return false
 	}

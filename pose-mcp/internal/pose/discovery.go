@@ -68,7 +68,7 @@ func walkGitIgnoredPaths(files Files, dir, prefix string, ignored, visited map[s
 	// -z: line output C-quotes a non-ASCII name and trimming a line strips a
 	// leading space that is part of the name; either way the path never
 	// matched the directory a walker visits.
-	out, err := RawHistoryGit(dir, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z").Output()
+	out, err := engineEffects().Output(RawHistoryGit(dir, "ls-files", "--others", "--ignored", "--exclude-standard", "--directory", "-z"))
 	if err != nil {
 		if p := FilesOrNative(files).Preview(); p != nil && hasGitMetadata(dir) {
 			p.Incomplete("source ignore discovery " + dir + ": " + err.Error())
@@ -105,7 +105,7 @@ func walkGitIgnoredPaths(files Files, dir, prefix string, ignored, visited map[s
 // resolvesToEnclosingRepository reports that git, asked about dir, answers for a repository
 // rooted somewhere else. A git that cannot answer is left to the walk, which discloses it.
 func resolvesToEnclosingRepository(dir string) bool {
-	out, err := RawHistoryGit(dir, "rev-parse", "--show-toplevel").Output()
+	out, err := engineEffects().Output(RawHistoryGit(dir, "rev-parse", "--show-toplevel"))
 	if err != nil {
 		return false
 	}
@@ -130,7 +130,7 @@ func physicalIdentity(dir string) string {
 
 // gitSubmodulePaths lists the gitlinks (mode 160000) recorded in dir's index.
 func gitSubmodulePaths(files Files, dir string) []string {
-	out, err := RawHistoryGit(dir, "ls-files", "--stage", "-z").Output()
+	out, err := engineEffects().Output(RawHistoryGit(dir, "ls-files", "--stage", "-z"))
 	if err != nil {
 		if p := FilesOrNative(files).Preview(); p != nil && hasGitMetadata(dir) {
 			p.Incomplete("source submodule discovery " + dir + ": " + err.Error())
@@ -413,7 +413,7 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 		SchemaVersion:     1,
 		ComponentSlug:     slug,
 		Path:              cleanPath,
-		DiscoveredAt:      time.Now().UTC().Format(time.RFC3339),
+		DiscoveredAt:      engineEffects().Now().UTC().Format(time.RFC3339),
 		BaselineCommit:    s.resolveGitCommit(),
 		Status:            "verified",
 		CompletenessScore: 1.0,
@@ -578,7 +578,7 @@ func (s Store) componentMetadata(componentPath string) map[string]string {
 
 func (s Store) resolveGitCommit() string {
 	cmd := RawHistoryGit(s.Root, "rev-parse", "--short=12", "HEAD")
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return "0000000"
 	}
@@ -796,7 +796,7 @@ func (s Store) GenerateConsolidatedAssessment(states []*ComponentDiscoveryState)
 	}
 
 	commit := s.resolveGitCommit()
-	now := time.Now().UTC().Format(time.RFC3339)
+	now := engineEffects().Now().UTC().Format(time.RFC3339)
 
 	project := s.projectLabel()
 	md := fmt.Sprintf(`# Project Assessment: %s

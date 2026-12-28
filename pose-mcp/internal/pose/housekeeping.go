@@ -205,7 +205,7 @@ func holdRuntimeLock(dir string) (func(), error) {
 		return nil, err
 	}
 	release, err := lockSpecTransferFile(f)
-	for deadline := time.Now().Add(runtimeLockWait); err != nil && lockContended(err) && time.Now().Before(deadline); {
+	for deadline := engineEffects().Now().Add(runtimeLockWait); err != nil && lockContended(err) && engineEffects().Now().Before(deadline); {
 		time.Sleep(20 * time.Millisecond)
 		release, err = lockSpecTransferFile(f)
 	}
@@ -1474,7 +1474,7 @@ func holdCollectorLock(dir string) (func(), error) {
 		return nil, err
 	}
 	release, err := lockSpecTransferFile(f)
-	for deadline := time.Now().Add(30 * time.Second); err != nil && lockContended(err) && time.Now().Before(deadline); {
+	for deadline := engineEffects().Now().Add(30 * time.Second); err != nil && lockContended(err) && engineEffects().Now().Before(deadline); {
 		time.Sleep(20 * time.Millisecond)
 		release, err = lockSpecTransferFile(f)
 	}

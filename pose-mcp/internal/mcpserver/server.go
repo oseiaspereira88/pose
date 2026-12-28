@@ -5,6 +5,8 @@
 package mcpserver
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	relcap "github.com/harne8/pose-mcp/internal/release"
 
 	"bytes"
@@ -191,7 +193,7 @@ func (s *Server) federatedArtifactResolver(ctx context.Context) pose.ArtifactRes
 
 func (s *Server) runtimeMetadata() (time.Time, string) {
 	s.runtimeOnce.Do(func() {
-		s.startedAt = time.Now().UTC()
+		s.startedAt = core.SystemClock().Now().UTC()
 		var raw [12]byte
 		if _, err := rand.Read(raw[:]); err == nil {
 			s.instanceID = "mcp_" + hex.EncodeToString(raw[:])
@@ -340,7 +342,7 @@ func (s *Server) callToolCtx(ctx context.Context, principal, projectIDFromHeader
 		attribute.String("pose.mcp.risk_class", riskClass),
 	))
 	obs.Instr.InFlight.Add(ctx, 1, callAttrs)
-	start := time.Now()
+	start := core.SystemClock().Now()
 	outcome, logMsg := "ok", "ok"
 	defer func() {
 		obs.Instr.InFlight.Add(ctx, -1, callAttrs)
@@ -563,7 +565,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 	}
 	storeResolver := s.federatedArtifactResolver(ctx)
 	store.FederatedResolver = &storeResolver
-	usageStarted := time.Now()
+	usageStarted := core.SystemClock().Now()
 	_, knownUsageTool := catalogGovernance[name]
 	if name != "pose_usage" && knownUsageTool {
 		defer func() {
@@ -575,7 +577,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 				summary = summarizeMCPUsage(out)
 			}
 			_ = usagepkg.Record(store.Root, usagepkg.Observation{
-				At: time.Now().UTC(), Tool: name, Surface: "mcp",
+				At: core.SystemClock().Now().UTC(), Tool: name, Surface: "mcp",
 				DurationMS:       float64(time.Since(usageStarted).Microseconds()) / 1000,
 				ExecutionOutcome: execution, SemanticOutcome: summary.Semantic,
 				Findings: summary.Findings, FindingCount: summary.FindingCount, FindingsBySeverity: summary.FindingsBySeverity,
@@ -999,7 +1001,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			a.Authority.Channel = "mcp"
 		}
 		if !a.Apply {
-			preflight, err := store.PreflightActionOpen(r, a.Authority, time.Now())
+			preflight, err := store.PreflightActionOpen(r, a.Authority, core.SystemClock().Now())
 			prepared := preflight.Request
 			if err != nil {
 				return nil, err
@@ -1015,7 +1017,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			a.Authority.Channel = "mcp"
 		}
-		return store.OpenActionRequestAuthorized(r, a.Authority, time.Now())
+		return store.OpenActionRequestAuthorized(r, a.Authority, core.SystemClock().Now())
 	case "pose_action_resolve":
 		// The MCP way to record an answer (spec
 		// pose-mcp-action-resolve-signed-only): only an answer the principal
@@ -1043,7 +1045,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_action_resolve: invalid arguments")
 		}
 		if a.Operation == "triage" {
-			return store.TriageAction(a.ID, a.Actor, a.IdempotencyKey, a.Apply, time.Now())
+			return store.TriageAction(a.ID, a.Actor, a.IdempotencyKey, a.Apply, core.SystemClock().Now())
 		}
 		if a.Operation == "" {
 			a.Operation = pose.ActionEventAnswered
@@ -1090,7 +1092,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			statementCommand += " --role " + shellQuote(a.Role)
 		}
 		if !a.Apply {
-			preflight, err := store.PreflightActionResolution(res, time.Now())
+			preflight, err := store.PreflightActionResolution(res, core.SystemClock().Now())
 			if err != nil {
 				return nil, err
 			}
@@ -1115,7 +1117,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if strings.TrimSpace(a.Signature) == "" && (a.Claim == nil || a.Envelope == nil) {
 			return nil, fmt.Errorf("pose_action_resolve: %w: an answer over MCP needs the principal's proof — a signature by a key registered to %s over the statement the preview returns, or a trusted issuer's claim; a principal name written by an agent is not one", pose.ErrActionVerificationFailed, a.Actor)
 		}
-		return store.ResolveActionRequest(res, time.Now())
+		return store.ResolveActionRequest(res, core.SystemClock().Now())
 	case "pose_action_fulfil":
 		// The MCP channel of a delegated-review fulfilment (spec
 		// pose-delegated-review-action-fulfillment R9): the same envelope the
@@ -1153,13 +1155,13 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		env := pose.ActionFulfillmentEnvelope{RequestID: a.ID, RequestDigest: a.RequestDigest, ExpectedRevision: a.ExpectedRevision, IdempotencyKey: a.IdempotencyKey,
 			RunID: a.Run, Runner: a.Runner, Channel: channel}
 		if !a.Apply {
-			_, event, err := store.PreflightFulfillment(env, time.Now())
+			_, event, err := store.PreflightFulfillment(env, core.SystemClock().Now())
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"preview": true, "fulfillment": event.Fulfillment, "apply": "false (call again with apply: true to record it)"}, nil
 		}
-		return store.FulfilActionRequest(env, time.Now())
+		return store.FulfilActionRequest(env, core.SystemClock().Now())
 	case "pose_review_prepare":
 		// Read-only auto-attest preparation over MCP (spec
 		// pose-mcp-review-attest-signed-only R6): the criteria automation can
@@ -1177,7 +1179,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 				return nil, fmt.Errorf("pose_review_prepare: required argument %q missing", name)
 			}
 		}
-		return store.PrepareReviewAttestation(a.BundleID, a.Reviewer, time.Now())
+		return store.PrepareReviewAttestation(a.BundleID, a.Reviewer, core.SystemClock().Now())
 	case "pose_review_attest":
 		// The MCP way to record a review attestation (spec
 		// pose-mcp-review-attest-signed-only): only inside a trusted issuer's
@@ -1222,7 +1224,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			// A verified signature is identity, not admissibility: report what
 			// the domain writer would refuse before apply is attempted.
-			blockers := store.PreflightReviewAttestation(verified, time.Now())
+			blockers := store.PreflightReviewAttestation(verified, core.SystemClock().Now())
 			if blockers == nil {
 				blockers = []string{}
 			}
@@ -1231,11 +1233,11 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if a.Attestation == nil {
 			return nil, fmt.Errorf("pose_review_attest: required argument %q missing", "attestation or envelope")
 		}
-		completed, canonical, err := store.SignableReviewAttestation(*a.Attestation, time.Now())
+		completed, canonical, err := store.SignableReviewAttestation(*a.Attestation, core.SystemClock().Now())
 		if err != nil {
 			return nil, err
 		}
-		blockers := store.PreflightReviewAttestation(completed, time.Now())
+		blockers := store.PreflightReviewAttestation(completed, core.SystemClock().Now())
 		if blockers == nil {
 			blockers = []string{}
 		}
@@ -1561,7 +1563,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_governance_stats: invalid arguments")
 		}
 		if a.Waits {
-			w, err := store.GovernanceWaits(time.Now())
+			w, err := store.GovernanceWaits(core.SystemClock().Now())
 			return map[string]any{"waits": w}, err
 		}
 		report, err := store.GovernanceOutcomes(pose.GovernanceOutcomesQuery{

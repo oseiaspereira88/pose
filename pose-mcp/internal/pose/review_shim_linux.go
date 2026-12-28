@@ -81,7 +81,7 @@ func RunReviewShim(args []string) int {
 		}
 	}
 	cmd := &exec.Cmd{Path: args[0], Args: args[1:], Stdin: os.Stdin, Stdout: os.Stdout, Stderr: os.Stderr, Env: os.Environ()}
-	if err := cmd.Start(); err != nil {
+	if err := engineEffects().Start(cmd); err != nil {
 		report.Error = "the adapter could not run: " + err.Error()
 		// No adapter started: once its subtree is verified empty the run
 		// is confirmed ended, so the failure is reported and its slot is
@@ -93,7 +93,7 @@ func RunReviewShim(args []string) int {
 		return 127
 	}
 	done := make(chan error, 1)
-	go func() { done <- cmd.Wait() }()
+	go func() { done <- engineEffects().Wait(cmd) }()
 	code, stopped := 0, false
 	var signaled syscall.Signal
 	select {
@@ -145,7 +145,7 @@ func reapShimSubtree() ([]string, error) {
 	self := os.Getpid()
 	var ended []string
 	seen := map[int]bool{}
-	deadline := time.Now().Add(reviewReapWait)
+	deadline := engineEffects().Now().Add(reviewReapWait)
 	// A process that cannot be inspected or ended is not a reason to stop:
 	// the others are still ended, and the problem is reported at the end
 	// (review round 9, N3).
@@ -167,7 +167,7 @@ func reapShimSubtree() ([]string, error) {
 		for _, d := range dirs {
 			// The bound holds per process, not only per listing (review round
 			// 14, N4).
-			if time.Now().After(deadline) {
+			if engineEffects().Now().After(deadline) {
 				children++
 				note(fmt.Errorf("the run's processes could not be scanned within the bound"))
 				break
@@ -220,7 +220,7 @@ func reapShimSubtree() ([]string, error) {
 		if children == 0 && len(problems) == 0 {
 			return ended, nil
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			return ended, fmt.Errorf("%d process(es) of the run could not be ended: %s", children, strings.Join(problems, "; "))
 		}
 		time.Sleep(20 * time.Millisecond)
@@ -313,7 +313,7 @@ func readProcBatched(deadline time.Time) ([]os.DirEntry, error) {
 		if err != nil || len(batch) == 0 {
 			return out, nil
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			return out, fmt.Errorf("the run's processes could not be listed within the bound")
 		}
 	}

@@ -64,7 +64,7 @@ type batchHeadSelection struct {
 // ResolveBatchHead reads the repository's HEAD for a batch: the one commit a
 // group pins before it plans any member.
 func ResolveBatchHead(ctx context.Context, root string) (string, error) {
-	out, err := RawHistoryGitContext(ctx, root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()
+	out, err := engineEffects().Output(RawHistoryGitContext(ctx, root, "rev-parse", "--verify", "-q", "HEAD^{commit}"))
 	if err != nil {
 		return "", fmt.Errorf("pose: the batch head cannot be read: %w", err)
 	}
@@ -104,14 +104,14 @@ func batchHeadCheckout(sel *batchHeadSelection, root string, bundle ReviewBundle
 	base := bundle.CheckoutCommit()
 	plan := batchHeadPlan{commit: head, commits: []ReviewBatchCommit{}, touched: []string{}}
 	if head != base {
-		if err := RawHistoryGitContext(ctx, root, "merge-base", "--is-ancestor", base, head).Run(); err != nil {
+		if err := engineEffects().Run(RawHistoryGitContext(ctx, root, "merge-base", "--is-ancestor", base, head)); err != nil {
 			var exit *exec.ExitError
 			if errors.As(err, &exit) && exit.ExitCode() == 1 {
 				return batchHeadPlan{}, fmt.Errorf("pose: the batch head %s does not descend from the bundle's checkout commit %s; seal the bundle again on this branch", head, base)
 			}
 			return batchHeadPlan{}, fmt.Errorf("pose: the ancestry of the batch head %s cannot be read: %w", head, err)
 		}
-		raw, err := RawHistoryGitContext(ctx, root, "rev-list", "--count", base+".."+head).Output()
+		raw, err := engineEffects().Output(RawHistoryGitContext(ctx, root, "rev-list", "--count", base+".."+head))
 		if err != nil {
 			return batchHeadPlan{}, fmt.Errorf("pose: the commits up to the batch head cannot be counted: %w", err)
 		}
@@ -140,7 +140,7 @@ func batchHeadCheckout(sel *batchHeadSelection, root string, bundle ReviewBundle
 			cmd = RawHistoryGitContext(ctx, root, "--literal-pathspecs", "log", "--stdin", "--max-count="+strconv.Itoa(batchHeadMaxRange), "--reverse", "--no-color", "-z", "--format=%H%x00%s%x00%B")
 			cmd.Stdin = strings.NewReader(paths.String())
 		}
-		raw, err = cmd.Output()
+		raw, err = engineEffects().Output(cmd)
 		if err != nil {
 			return batchHeadPlan{}, fmt.Errorf("pose: the commits up to the batch head cannot be read: %w", err)
 		}
@@ -193,7 +193,7 @@ func batchHeadCheckout(sel *batchHeadSelection, root string, bundle ReviewBundle
 // entryDigestAt is the digest a subject entry would seal with at commit: the
 // pinned commit of a submodule, the bytes of a file, "" for an absent path.
 func entryDigestAt(ctx context.Context, root, commit, path string, e ReviewBundleSubjectEntry) (string, error) {
-	out, err := RawHistoryGitContext(ctx, root, "ls-tree", "-z", "--full-tree", commit, "--", path).Output()
+	out, err := engineEffects().Output(RawHistoryGitContext(ctx, root, "ls-tree", "-z", "--full-tree", commit, "--", path))
 	if err != nil {
 		return "", fmt.Errorf("pose: the subject entry %s cannot be read at %s: %w", path, commit, err)
 	}
@@ -212,7 +212,7 @@ func entryDigestAt(ctx context.Context, root, commit, path string, e ReviewBundl
 	if e.Class == "submodule" || parts[1] != "blob" {
 		return "", nil
 	}
-	raw, err := RawHistoryGitContext(ctx, root, "cat-file", "blob", parts[2]).Output()
+	raw, err := engineEffects().Output(RawHistoryGitContext(ctx, root, "cat-file", "blob", parts[2]))
 	if err != nil {
 		return "", fmt.Errorf("pose: the subject entry %s cannot be read at %s: %w", path, commit, err)
 	}
@@ -293,7 +293,7 @@ func runCheckoutMatches(root string, bundle ReviewBundle, sealedCommit, basis st
 	if basis != CheckoutBasisBatchHead || sealedCommit == "" {
 		return false
 	}
-	return RawHistoryGit(root, "merge-base", "--is-ancestor", bundle.CheckoutCommit(), sealedCommit).Run() == nil
+	return engineEffects().Run(RawHistoryGit(root, "merge-base", "--is-ancestor", bundle.CheckoutCommit(), sealedCommit)) == nil
 }
 
 // batchMaterialBundle is the bundle a batch-head run's tree is compared with:
@@ -322,7 +322,7 @@ func materialEntriesFor(root string, bundle ReviewBundle, commit, basis string, 
 		moved[p] = true
 	}
 	if commit != bundle.CheckoutCommit() {
-		raw, err := RawHistoryGit(root, "-c", "diff.relative=false", "diff", "--name-only", "-z", "--no-renames", bundle.CheckoutCommit(), commit, "--").Output()
+		raw, err := engineEffects().Output(RawHistoryGit(root, "-c", "diff.relative=false", "diff", "--name-only", "-z", "--no-renames", bundle.CheckoutCommit(), commit, "--"))
 		if err != nil {
 			// Nothing is left out: the comparison fails closed.
 			return entries
