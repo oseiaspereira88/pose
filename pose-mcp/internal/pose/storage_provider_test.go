@@ -1,6 +1,7 @@
 package pose
 
 import (
+	"encoding/json"
 	"errors"
 	"io"
 	"os"
@@ -281,5 +282,68 @@ func TestEvidenceDirectoryRejectsSessionInventory(t *testing.T) {
 	}
 	if m, err := RunWitnessInventory("proj.test", strings.Repeat("a", 40), w, r, tr); !errors.Is(err, ErrEvidenceDenied) || len(m.Objects) > 0 {
 		t.Fatalf("session not refused: %v", err)
+	}
+}
+
+func TestEvidenceDirectorySealedChildren(t *testing.T) {
+	records := map[string][]byte{}
+	seal := func(scope string, children ...ReviewBundleChild) (string, ReviewBundleChild) {
+		payload := ReviewBundlePayload{Scope: ReviewBundleScope{Ref: scope}, Children: children}
+		digest, err := reviewBundlePayloadDigest(payload)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := "rvb-" + strings.TrimPrefix(digest, "sha256:")[:16]
+		b := ReviewBundle{SchemaVersion: ReviewBundleSchemaVersion, State: "sealed", SealedAt: "2026-10-01T00:00:00Z", BundleID: id, BundleDigest: digest, Payload: payload}
+		raw, err := json.Marshal(b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dir, err := EvidenceBundleRel(scope, id)
+		if err != nil {
+			t.Fatal(err)
+		}
+		name := dir + "/" + keyedBundleFile
+		records[name] = raw
+		return name, ReviewBundleChild{Scope: scope, BundleID: id, BundleDigest: digest}
+	}
+	leaf, child := seal("spec:alpha")
+	parent, _ := seal("milestone:plan/one", child)
+	build := func() (PortableInventory, error) {
+		return SealedBundleInventory("project.a", strings.Repeat("a", 40), parent, records)
+	}
+	m, err := build()
+	if err != nil || len(m.Objects) != 2 {
+		t.Fatal(m, err)
+	}
+	encoded, _ := m.validate()
+	grant := digestBytes(encoded)
+	open := func() EvidenceDirectory {
+		d, err := OpenEvidenceDirectory(t.TempDir(), m.Project, func(p, d string, w bool) bool { return p == m.Project && d == grant })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	source := open()
+	if _, err := source.CopyEvidence(m, func(o PortableObject) ([]byte, error) { return records[o.Path], nil }); err != nil {
+		t.Fatal(err)
+	}
+	if err := source.RestoreEvidence(m, open()); err != nil {
+		t.Fatal(err)
+	}
+	raw := records[leaf]
+	delete(records, leaf)
+	if _, err := build(); !errors.Is(err, ErrEvidenceAbsent) {
+		t.Fatal(err)
+	}
+	records[leaf] = []byte(strings.Replace(string(raw), "spec:alpha", "spec:wrong", 1))
+	if _, err := build(); err == nil {
+		t.Fatal("changed scope accepted")
+	}
+	records[leaf] = raw
+	seal("spec:unrelated")
+	if _, err := build(); err == nil {
+		t.Fatal("extra seal accepted")
 	}
 }

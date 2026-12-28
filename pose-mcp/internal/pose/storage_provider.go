@@ -467,3 +467,80 @@ func RunWitnessInventory(project, revision string, witness, record, transcript [
 	}
 	return m, nil
 }
+
+// SealedBundleInventory covers the exact local seal records reachable
+// through Children. This does not attest the verdict or export subjects,
+// external dependencies, transcripts or files named inside a payload.
+// The transport grant must cover the digest of the entire inventory.
+func SealedBundleInventory(project, revision, root string, records map[string][]byte) (PortableInventory, error) {
+	var zero PortableInventory
+	if len(records) == 0 || len(records) > 4096 {
+		return zero, ErrEvidenceCorrupt
+	}
+	m := PortableInventory{Schema: 1, Project: project, Revision: revision, Root: root}
+	type seal struct {
+		path, scope, digest string
+		children            []ReviewBundleChild
+	}
+	byID := map[string]seal{}
+	remaining, edges := evidenceClosureLimit, 16384
+	for name, raw := range records {
+		record, ok := EvidenceRecordOf(name)
+		if !ok || record.Kind != EvidenceBundle || len(name) > 1024 {
+			return zero, ErrEvidenceDenied
+		}
+		if len(raw) > maxReviewBundleBytes || len(raw) > evidenceObjectLimit || len(raw) > remaining {
+			return zero, ErrEvidenceCorrupt
+		}
+		remaining -= len(raw)
+		var b ReviewBundle
+		if rejectDuplicateJSONKeysAndControls(raw) != nil || strictJSONBytes(raw, &b) != nil {
+			return zero, ErrEvidenceCorrupt
+		}
+		if b.SchemaVersion != ReviewBundleSchemaVersion {
+			return zero, ErrEvidenceSchema
+		}
+		if b.Payload.FederatedManifest != nil {
+			return zero, ErrEvidenceDenied
+		}
+		if _, ok := reviewInstant(b.SealedAt); !ok || b.State != "sealed" || b.BundleID != record.ID || !validReviewBundleID(b.BundleID) || len(b.Payload.Children) > edges {
+			return zero, ErrEvidenceCorrupt
+		}
+		if impl := b.Payload.Implementation; impl != nil && validateBundleImplementation(*impl) != nil {
+			return zero, ErrEvidenceCorrupt
+		}
+		edges -= len(b.Payload.Children)
+		digest, err := reviewBundlePayloadDigest(b.Payload)
+		if err != nil || digest != b.BundleDigest || b.BundleID != "rvb-"+strings.TrimPrefix(digest, "sha256:")[:16] {
+			return zero, ErrEvidenceCorrupt
+		}
+		dir, err := EvidenceBundleRel(b.Payload.Scope.Ref, b.BundleID)
+		if err != nil || record.Keyed && name != path.Join(dir, keyedBundleFile) {
+			return zero, ErrEvidenceCorrupt
+		}
+		if _, seen := byID[b.BundleID]; seen {
+			return zero, ErrEvidenceCorrupt
+		}
+		byID[b.BundleID] = seal{name, b.Payload.Scope.Ref, digest, b.Payload.Children}
+		m.Objects = append(m.Objects, PortableObject{Path: name, Digest: digestBytes(raw), Size: int64(len(raw))})
+	}
+	for i, o := range m.Objects {
+		rec, _ := EvidenceRecordOf(o.Path)
+		for _, child := range byID[rec.ID].children {
+			linked, ok := byID[child.BundleID]
+			if !ok {
+				return zero, ErrEvidenceAbsent
+			}
+			if linked.digest != child.BundleDigest || linked.scope != child.Scope || linked.path == o.Path {
+				return zero, ErrEvidenceCorrupt
+			}
+			m.Objects[i].Requires = append(m.Objects[i].Requires, linked.path)
+		}
+		slices.Sort(m.Objects[i].Requires)
+	}
+	slices.SortFunc(m.Objects, func(a, b PortableObject) int { return strings.Compare(a.Path, b.Path) })
+	if _, err := m.validate(); err != nil {
+		return zero, err
+	}
+	return m, nil
+}
