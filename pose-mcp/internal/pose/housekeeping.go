@@ -372,8 +372,8 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 		dir = os.TempDir()
 	}
 	scan := LeftoverScan{Dir: dir, RetentionHours: retentionHours, Entries: []Leftover{}}
-	entries, err := os.ReadDir(dir)
-	if err != nil {
+	entries, err := round.listTop(dir)
+	if err != nil || (round != nil && round.report.Partial != "") {
 		return scan, err
 	}
 	if round != nil && round.report.Cursor != "" {

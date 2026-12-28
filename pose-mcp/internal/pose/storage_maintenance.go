@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"sort"
 	"strconv"
 	"time"
 )
@@ -32,6 +33,7 @@ type MaintenanceRound struct {
 	remaining         int64
 	entries           int
 	inspected         int
+	listingLimit      int
 }
 
 func maintenanceLimit(name string, fallback, ceiling int64) (int64, error) {
@@ -98,6 +100,10 @@ func BeginMaintenance(root string) (*MaintenanceRound, error) {
 	if err != nil {
 		return nil, err
 	}
+	listing, err := maintenanceLimit("LISTING_ENTRIES", 32768, 100000)
+	if err != nil {
+		return nil, err
+	}
 	size, err := maintenanceLimit("BYTES", 1<<30, 1<<40)
 	if err != nil {
 		return nil, err
@@ -143,7 +149,7 @@ func BeginMaintenance(root string) (*MaintenanceRound, error) {
 		return nil, err
 	}
 	now := time.Now()
-	r := &MaintenanceRound{Mode: mode, cache: cache, release: func() { release(); f.Close() }, started: now, deadline: now.Add(time.Duration(ms) * time.Millisecond), remaining: size, entries: int(count)}
+	r := &MaintenanceRound{Mode: mode, cache: cache, release: func() { release(); f.Close() }, started: now, deadline: now.Add(time.Duration(ms) * time.Millisecond), remaining: size, entries: int(count), listingLimit: int(listing)}
 	r.report = MaintenanceReport{At: now.UTC(), Scope: maintenanceKey(root + "\x00" + os.TempDir())}
 	if prev.Scope == r.report.Scope {
 		if gap > 0 && now.Sub(prev.At) < time.Duration(gap)*time.Second {
@@ -153,6 +159,51 @@ func BeginMaintenance(root string) (*MaintenanceRound, error) {
 	}
 	ok = true
 	return r, nil
+}
+
+// Keep the lexical cursor order of os.ReadDir without materializing an
+// unbounded TMPDIR. Unrelated names count towards this separate ceiling.
+// A truncated directory cannot establish the next item in lexical order.
+func (r *MaintenanceRound) listTop(dir string) ([]os.DirEntry, error) {
+	if r == nil {
+		return os.ReadDir(dir)
+	}
+	f, err := os.Open(dir)
+	if err != nil {
+		return nil, err
+	}
+	defer f.Close()
+	var candidates []os.DirEntry
+	remaining := r.listingLimit
+	for {
+		if !time.Now().Before(r.deadline) {
+			r.report.Partial = "time"
+			return nil, nil
+		}
+		batch, err := f.ReadDir(min(64, remaining+1))
+		if err != nil && err != io.EOF {
+			return nil, err
+		}
+		if len(batch) > remaining {
+			r.report.Partial = "entries"
+			return nil, nil
+		}
+		remaining -= len(batch)
+		for _, entry := range batch {
+			if leftoverFamilyOf(entry.Name()) != "" {
+				candidates = append(candidates, entry)
+			}
+		}
+		if err == io.EOF {
+			break
+		}
+	}
+	sort.Slice(candidates, func(i, j int) bool { return candidates[i].Name() < candidates[j].Name() })
+	if !time.Now().Before(r.deadline) {
+		r.report.Partial = "time"
+		return nil, nil
+	}
+	return candidates, nil
 }
 
 func (r *MaintenanceRound) Admit() bool {

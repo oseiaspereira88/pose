@@ -101,3 +101,36 @@ func TestMaintenanceInvalidCursor(t *testing.T) {
 		t.Fatal("malformed cursor accepted")
 	}
 }
+
+func TestMaintenanceListingCeiling(t *testing.T) {
+	root, tmp := t.TempDir(), t.TempDir()
+	t.Setenv("POSE_MAINTENANCE_LISTING_ENTRIES", "2")
+	mkLeftover(t, tmp, "pose-index-456", 0)
+	mkLeftover(t, tmp, "pose-index-123", 0)
+	r, err := BeginMaintenance(root)
+	if err != nil || r == nil {
+		t.Fatal(err)
+	}
+	defer r.Finish(&AutoCleanup{})
+	entries, err := r.listTop(tmp)
+	if err != nil || len(entries) != 2 || entries[0].Name() != "pose-index-123" {
+		t.Fatal(entries, err)
+	}
+	if err := os.Mkdir(filepath.Join(tmp, "unrelated"), 0700); err != nil {
+		t.Fatal(err)
+	}
+	cursor := maintenanceKey("pose-index-123")
+	r.report.Cursor = cursor
+	scan, err := scanMaintenance(root, tmp, 72, time.Now(), r)
+	if err != nil || len(scan.Entries) != 0 || r.report.Partial != "entries" || r.report.Cursor != cursor {
+		t.Fatal(scan, r.report, err)
+	}
+	manual, err := ScanLeftoversFor(root, tmp, 72, time.Now())
+	if err != nil || len(manual.Entries) != 2 {
+		t.Fatal(manual, err)
+	}
+	r.deadline = time.Now().Add(-time.Second)
+	if entries, err := r.listTop(tmp); err != nil || entries != nil || r.report.Partial != "time" {
+		t.Fatal(entries, r.report, err)
+	}
+}
