@@ -290,3 +290,53 @@ func TestReviewFallbackRejectsCopiedCheckout(t *testing.T) {
 		t.Fatalf("unrelated process ended: %v", err)
 	}
 }
+
+func TestCheckoutRescanAfterTransientOpacity(t *testing.T) {
+	for _, marked := range []bool{true, false} {
+		calls := 0
+		var limit time.Time
+		_, n, err := verifyCheckoutProcesses([]byte("marker"), map[int]string{7: "old"}, func(entry []byte, d time.Time) ([]int, map[int]string, error) {
+			calls++
+			if calls == 1 {
+				limit = d
+				return nil, map[int]string{7: "new"}, nil
+			}
+			if !limit.Equal(d) || string(entry) != "marker" {
+				t.Fatal("changed scan scope")
+			}
+			if marked {
+				return []int{8}, nil, nil
+			}
+			return nil, nil, nil
+		})
+		if calls != 2 || marked != (err != nil) || n != 0 {
+			t.Fatal(calls, n, err)
+		}
+	}
+}
+
+func TestExitedOpaqueChildIsNotLive(t *testing.T) {
+	child := opaqueProcess(t)
+	pid := child.Process.Pid
+	if err := child.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
+		z, err := reviewProcessZombie(pid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if z {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("child did not exit")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	_, opaque, err := reviewMarkedProcesses([]byte("missing"), time.Now().Add(reviewReapWait))
+	if err != nil || opaque[pid] != "" {
+		t.Fatal("exited child retained", err)
+	}
+}

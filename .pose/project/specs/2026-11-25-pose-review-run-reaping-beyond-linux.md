@@ -105,6 +105,8 @@ Each requirement gets a regression test on its platform.
 - Command: `go test ./...` (in `pose-mcp`), then `pose validate --carry`.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. No fallback Linux a varredura distingue processos encerrados de PIDs vivos ilegíveis. Uma nova leitura completa usa o mesmo prazo. TestCheckoutRescanAfterTransientOpacity e TestANonInspectableProcessStartedDuringTheRunFailsTheScan cobrem a recusa. Sem qualificação nativa de outras plataformas. Verificações e limites em knowledge:pose-continuation-12.
 - 2026-12-12: lint --all failed on its skeletal final report.
 
 - 2026-12-27. R1 and R2 added platform fixtures and bounded probes. A pre-termination snapshot can differ from actual membership at signal delivery. The record describes only observed PIDs. R3 reproduced termination of an unrelated marked fixture before the fix. With the fix, ownership uncertainty prevents cleanup. An overlapping sandbox process interfered with the opaque inventory test and the fixture needed to wait for /proc to expose its environment. Isolated rerun passed.

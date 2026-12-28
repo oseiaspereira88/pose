@@ -22,19 +22,38 @@ func reapSealedCheckoutProcesses(worktree string, baseline map[int]string) ([]st
 	if worktree == "" {
 		return nil, 0, nil
 	}
-	alive, opaque, err := reviewMarkedProcesses([]byte(SealedCheckoutEnv+"="+worktree), time.Now().Add(reviewReapWait))
-	if err != nil {
-		return nil, 0, err
-	}
-	if len(alive) > 0 {
-		return nil, len(opaque), fmt.Errorf("cannot prove ownership of process %d matching the sealed checkout", alive[0])
-	}
-	for pid, start := range opaque {
-		if prior, ok := baseline[pid]; !ok || prior != start {
-			return nil, 0, fmt.Errorf("process %d of this user started during the run and cannot be inspected; it may be the run's and was not ended", pid)
+	return verifyCheckoutProcesses([]byte(SealedCheckoutEnv+"="+worktree), baseline, reviewMarkedProcesses)
+}
+
+// During exec a concurrent process can briefly deny access to environ.
+// Recheck the entire inventory under the original deadline. Never accept a
+// partial scan or retry a positive match, even when its PID later disappears.
+func verifyCheckoutProcesses(entry []byte, baseline map[int]string, scan func([]byte, time.Time) ([]int, map[int]string, error)) ([]string, int, error) {
+	deadline := time.Now().Add(reviewReapWait)
+	for attempt := 0; ; attempt++ {
+		alive, opaque, err := scan(entry, deadline)
+		if err != nil {
+			return nil, 0, err
 		}
+		if len(alive) > 0 {
+			return nil, len(opaque), fmt.Errorf("cannot prove ownership of process %d matching the sealed checkout", alive[0])
+		}
+		unknown := 0
+		for pid, start := range opaque {
+			if prior, ok := baseline[pid]; !ok || prior != start {
+				unknown = pid
+				break
+			}
+		}
+		if unknown == 0 {
+			return nil, len(opaque), nil
+		}
+		delay := time.Duration(attempt+1) * 10 * time.Millisecond
+		if attempt >= 10 || time.Until(deadline) <= delay {
+			return nil, 0, fmt.Errorf("process %d of this user started during the run and cannot be inspected; it may be the run's and was not ended", unknown)
+		}
+		time.Sleep(delay)
 	}
-	return nil, len(opaque), nil
 }
 
 // reviewMarkedProcesses lists the live processes whose environment holds
@@ -64,6 +83,11 @@ func reviewMarkedProcesses(entry []byte, deadline time.Time) ([]int, map[int]str
 			if owner, oerr := reviewProcessOwner(pid); oerr == nil && owner != uid {
 				continue // another user's process never inherits this run's environment
 			} else if reviewProcessGoneErr(oerr) {
+				continue
+			}
+			// A non-dumpable process can leave an unreadable zombie.
+			// It has exited even if its parent has not yet called Wait.
+			if zombie, zerr := reviewProcessZombie(pid); reviewProcessGoneErr(zerr) || zerr == nil && zombie {
 				continue
 			}
 			start, serr := processStartTime(pid)
