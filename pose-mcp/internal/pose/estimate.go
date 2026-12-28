@@ -24,15 +24,16 @@ type Forecast struct {
 	Within85     int               `json:"within_p85"`
 }
 type Estimate struct {
-	Scope          string    `json:"scope"`
-	Project        string    `json:"project"`
-	AsOf           time.Time `json:"as_of"`
-	Work           []string  `json:"work"`
-	History        int       `json:"historical_specs"`
-	Fallback       string    `json:"distribution"`
-	Implementation Forecast  `json:"implementation"`
-	Acceptance     Forecast  `json:"acceptance"`
-	Changes        []string  `json:"changes"`
+	Reconstructed  *HistoricalEstimate `json:"reconstructed,omitempty"`
+	Scope          string              `json:"scope"`
+	Project        string              `json:"project"`
+	AsOf           time.Time           `json:"as_of"`
+	Work           []string            `json:"work"`
+	History        int                 `json:"historical_specs"`
+	Fallback       string              `json:"distribution"`
+	Implementation Forecast            `json:"implementation"`
+	Acceptance     Forecast            `json:"acceptance"`
+	Changes        []string            `json:"changes"`
 }
 
 type deliverySample struct {
@@ -348,4 +349,77 @@ func paceChanged(before, after Forecast) bool {
 		return before.WeeklyDigest != after.WeeklyDigest
 	}
 	return (before.Samples == 0) != (after.Samples == 0) || before.Samples*after.Weeks != after.Samples*before.Weeks
+}
+
+// EstimateFromCheckout reconstructs the previous membership and training set
+// in a separate, caller-selected checkout. Never reuse today's dependency
+// graph to score an earlier week. Neither checkout is switched or updated.
+func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (Estimate, error) {
+	old := Store{Root: previousRoot}
+	project, declared, err := ReadProjectFileIn(old.fsys(), old.Root)
+	if err != nil || !declared {
+		return Estimate{}, fmt.Errorf("historical project identity required")
+	}
+	current, err := s.WriteProjectID()
+	if err != nil || current != project {
+		return Estimate{}, fmt.Errorf("historical project mismatch")
+	}
+	revision, err := ReadGitHead(old.Root)
+	if err != nil {
+		return Estimate{}, err
+	}
+	head, err := ReadGitHead(s.Root)
+	if err != nil || head == revision {
+		return Estimate{}, fmt.Errorf("a previous revision is required")
+	}
+	check := func() error {
+		changes, err := ReadGitStatus(old.Root)
+		if err != nil || len(changes) != 0 {
+			return fmt.Errorf("historical checkout must be clean")
+		}
+		other, err := ReadGitHead(old.Root)
+		if err != nil || other != revision {
+			return fmt.Errorf("historical revision changed")
+		}
+		latest, err := ReadGitHead(s.Root)
+		if err != nil || latest != head {
+			return fmt.Errorf("current revision changed")
+		}
+		return nil
+	}
+	if err = check(); err != nil {
+		return Estimate{}, err
+	}
+	if _, err = CaptureGovernanceRawHistoryGitIn(s.fsys(), s.Root, "estimate-ancestor", 1024, "merge-base", "--is-ancestor", revision, head); err != nil {
+		return Estimate{}, fmt.Errorf("historical revision is not a verified ancestor: %w", err)
+	}
+	stamp, err := CaptureGovernanceRawHistoryGitIn(old.fsys(), old.Root, "estimate-origin", 1024, "log", "-1", "--format=%cI", revision, "--")
+	if err != nil {
+		return Estimate{}, err
+	}
+	origin, err := time.Parse(time.RFC3339, strings.TrimSpace(string(stamp)))
+	if err != nil || !origin.Before(now) {
+		return Estimate{}, fmt.Errorf("invalid historical cutoff")
+	}
+	prior, err := old.EstimateThroughput(scope, origin, nil)
+	if err != nil {
+		return Estimate{}, err
+	}
+	result, err := s.EstimateThroughput(scope, now, &prior)
+	if err != nil {
+		return Estimate{}, err
+	}
+	if err = check(); err != nil {
+		return Estimate{}, err
+	}
+	result.Reconstructed = &HistoricalEstimate{Revision: revision, AsOf: prior.AsOf, Work: prior.Work, Implementation: prior.Implementation, Acceptance: prior.Acceptance}
+	return result, nil
+}
+
+type HistoricalEstimate struct {
+	Revision       string    `json:"revision"`
+	AsOf           time.Time `json:"as_of"`
+	Work           []string  `json:"work"`
+	Implementation Forecast  `json:"implementation"`
+	Acceptance     Forecast  `json:"acceptance"`
 }

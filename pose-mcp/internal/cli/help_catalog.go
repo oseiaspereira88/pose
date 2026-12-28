@@ -1054,7 +1054,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		Examples:        []string{"pose insights --json", "pose insights --since-days 14 --html"},
 	},
 	"next":     {Name: "next", SummaryEN: "Select local work", SummaryPtBR: "Seleciona trabalho local", Usage: "pose next implementation|review|spec:slug|review:scope [--json] [--claim --agent id]", DescriptionEN: "Reserve implementation or review work locally for ten minutes. A draft is started. No reviewer is dispatched.", DescriptionPtBR: "Reserve implementação ou revisão local por dez minutos. Um rascunho é iniciado. Nenhum revisor é despachado.", Examples: []string{"pose next implementation --json"}},
-	"estimate": {Name: "estimate", SummaryEN: "Forecast throughput and acceptance", SummaryPtBR: "Estima ritmo de implementação e aceite", Usage: "pose estimate [project|roadmap:slug|milestone:slug/id] [--previous-json JSON] [--json]", DescriptionEN: "Samples weekly project deliveries and review rounds.", DescriptionPtBR: "Amostra entregas semanais e rodadas do projeto.", Examples: []string{"pose estimate project --json"}},
+	"estimate": {Name: "estimate", SummaryEN: "Forecast throughput and acceptance", SummaryPtBR: "Estima ritmo de implementação e aceite", Usage: "pose estimate [project|roadmap:slug|milestone:slug/id] [--previous-json JSON | --previous-checkout DIR] [--json]", DescriptionEN: "Samples weekly project deliveries and review rounds.", DescriptionPtBR: "Amostra entregas semanais e rodadas do projeto.", Examples: []string{"pose estimate project --json"}},
 	"stats": {
 		Name:            "stats",
 		SummaryEN:       "Display historical POSE engineering statistics and task metrics",

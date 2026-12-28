@@ -770,6 +770,13 @@ each forecast includes a prior_observation for a nonempty previous work list.
 Percentile comparisons require dated observations for every previous member.
 No baseline is written.
 
+Without a saved forecast, use `--previous-checkout DIR` with a clean,
+trusted checkout of an earlier ancestor declaring the same project ID.
+The commit timestamp sets the cutoff. The JSON field `reconstructed`
+reports its revision, work list and forecasts. Only available history can
+be replayed. Missing event dates keep percentile comparisons unknown.
+The command checks both revisions again before returning.
+
 Each distribution uses completed project specs with a dated observation of
 the corresponding milestone. The fallback is project-wide for all items.
 One thousand reproducible trials sample weekly totals back to the earliest

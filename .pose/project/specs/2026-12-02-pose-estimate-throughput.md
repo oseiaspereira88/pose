@@ -69,6 +69,14 @@ R1 cobre recorte do projeto, roadmap, milestone e dependências. R2 compara amos
 
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-09. R3 e R4. A opção
+--previous-checkout permite reconstruir o recorte sem JSON salvo.
+Exige checkout limpo, projeto declarado, ancestral verificado e relógio
+do commit. Confere as duas revisões ao terminar. TestEstimateFromCheckout
+reproduz entrada de trabalho depois do corte e recusa árvore alterada.
+Datas ausentes continuam desconhecidas. A história local sobrevivente
+pode omitir eventos e incluir correções retrospectivas.
+
 2026-12-28 — R3 e R4. A previsão anterior fornecida preserva o conjunto de
 membros. O JSON só compara percentis com todas as datas observadas até o
 corte. Ainda faltam cortes sem captura prévia. Reproduzida perda de
