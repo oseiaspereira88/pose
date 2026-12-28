@@ -158,10 +158,12 @@ func (s Store) getSpec(slug string, source *string) (*Spec, error) {
 	if sp, handled, err := s.reviewViewSpec(slug, source); handled {
 		return sp, err
 	}
+	var catalogue *specCatalogue
 	if s.specs != nil {
-		return s.lookupCatalogue(slug, s.snapshotCatalogue(), source)
+		catalogue = s.snapshotCatalogue()
 	}
-	return s.lookupCatalogue(slug, nil, source)
+	lookup := catalogueLookup{listedReader(s.fsys(), s.Root, s.observeReviewSpecBody), s.scanSpecLocations}
+	return lookup.lookup(slug, catalogue, source)
 }
 
 // SpecLookup is GetSpec for many slugs of one operation: the catalogue is

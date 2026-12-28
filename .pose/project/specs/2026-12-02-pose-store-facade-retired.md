@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/artifact_ref.go
+- modified: pose-mcp/internal/pose/spec_catalogue_test.go
 - created: pose-mcp/internal/specs/listed.go
 - created: pose-mcp/internal/specs/listed_test.go
 - modified: pose-mcp/internal/pose/spec.go
@@ -73,6 +75,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-28 — knowledge:pose-continuation-08. R1–3. A chave de leitura recebe somente Files, a perda de cobertura recebe a raiz e a consulta de catálogo recebe o leitor e a função de varredura. Contagem AST em internal/pose, todas as plataformas, excluídos testes, passa de 845 na base 9f71e97dc para 842. TestSpecCatalogueFallbackRetainsNoPrefix verifica troca de entradas e duplicação após uso do caminho alternativo.
 
 2026-12-28 — R1–3. Antes do lote, 847 métodos de produção em internal/pose
 com receptor Store ou *Store por AST. Depois, 845. O leitor de entradas do

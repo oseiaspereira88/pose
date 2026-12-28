@@ -87,24 +87,25 @@ func TestSpecCatalogueFallbackRetainsNoPrefix(t *testing.T) {
 	governanceWrite(t, root, "a.md", "---\nslug: a\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: z\n---\nlate")
 	s := Store{Root: root}
+	lookup := catalogueLookup{listedReader(s.fsys(), s.Root, s.observeReviewSpecBody), s.scanSpecLocations}
 	for _, budget := range []struct{ entries, text int }{{1, 1024}, {10, 1}} {
 		c := s.captureSpecCatalogue(budget.entries, budget.text, catalogueInput)
 		if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
 			t.Fatal("retained a partial catalogue")
 		}
-		sp, err := s.lookupCatalogue("z", &c, nil)
+		sp, err := lookup.lookup("z", &c, nil)
 		if err != nil || sp.Body != "late" {
 			t.Fatalf("lost tail: %v", err)
 		}
 	}
 	c := s.captureSpecCatalogue(1, 1, catalogueInput)
 	governanceWrite(t, root, "last.md", "---\nslug: z\n---\nlate")
-	if _, err := s.lookupCatalogue("z", &c, nil); !errors.Is(err, ErrGovernanceReadViewChanged) {
+	if _, err := lookup.lookup("z", &c, nil); !errors.Is(err, ErrGovernanceReadViewChanged) {
 		t.Fatalf("mutation ignored: %v", err)
 	}
 	c = s.captureSpecCatalogue(1, 1, catalogueInput)
 	var conflict SpecIdentityConflictError
-	if _, err := s.lookupCatalogue("z", &c, nil); !errors.As(err, &conflict) {
+	if _, err := lookup.lookup("z", &c, nil); !errors.As(err, &conflict) {
 		t.Fatalf("selected duplicate: %v", err)
 	}
 	c = s.captureSpecCatalogue(1, 1, 3)
