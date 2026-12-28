@@ -59,4 +59,6 @@ O teste passa com as 38 variantes contadas no `-v`, passa no `-race`, e o tempo 
 Rascunho: nada entregue ainda.
 
 ### Execution log
+
+- 2026-12-28. R1 em Linux, quatro CPUs. A preparação anterior repetida por variante levou 21,410 s. Agora o histórico comum é criado uma vez e os dois repositórios completos são copiados para cada subteste antes das mutações. Sem compartilhar árvore, índice, objetos, resolvedor ou Store. Mesmas 38 variantes e asserções, 38 aprovadas também com -race. Três execuções isoladas com -count=1 no pacote com filtro exato deram 8.215s 8.162s 8.549s (mediana 8.215s). A medição inclui a preparação.
 - 2026-12-16: R1: each variant builds its own repository; parallel subtests run only among themselves; -race clean.
