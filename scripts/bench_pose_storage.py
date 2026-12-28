@@ -115,6 +115,29 @@ def transient_bytes(scratch, out, err):
     return blocks * 512
 
 
+def session_rss_kib(leader):
+    """Sum resident pages in the isolated session, including concurrent Git children.
+
+    Short-lived processes may escape sampling and shared pages count once
+    per process. Keep wait4's independent high-water mark for budget checks.
+    """
+    pages = 0
+    for pid in os.listdir("/proc"):
+        if not pid.isdecimal():
+            continue
+        try:
+            if os.getsid(int(pid)) != leader:
+                continue
+            # stat field 6 is the session, 24 is RSS. Recheck session in
+            # the same read as RSS in case the PID was recycled.
+            fields = Path("/proc", pid, "stat").read_bytes().rsplit(b")", 1)[1].split()
+            if int(fields[3]) == leader:
+                pages += max(0, int(fields[21]))
+        except (FileNotFoundError, ProcessLookupError):
+            continue
+    return pages * os.sysconf("SC_PAGE_SIZE") // 1024
+
+
 def sample(command, root, env, timeout, scoped=False):
     # Observe actual reads on the flat synthetic transcript directory.
     # Any access (including an overflow) invalidates a scoped sample.
@@ -132,10 +155,11 @@ def sample(command, root, env, timeout, scoped=False):
                     # Some Linux hosts deny opening /proc/<pid>/io after exit.
                     # Bind the descriptor to our live child, then read the final
                     # counters while waitid still pins the zombie.
-                    peak = 0
+                    peak = session_peak = 0
                     with Path(f"/proc/{proc.pid}/io").open() as counters:
                         while True:
                             done = os.waitid(os.P_PID, proc.pid, os.WEXITED | os.WNOWAIT | os.WNOHANG)
+                            session_peak = max(session_peak, session_rss_kib(proc.pid))
                             peak = max(peak, transient_bytes(scratch, out, err))
                             check(time.monotonic() - start < timeout, f"sample timed out: {command[1]}")
                             if done:
@@ -170,7 +194,7 @@ def sample(command, root, env, timeout, scoped=False):
                 check(len(seen) <= BUDGET["max_scoped_transcript_reads"],
                       f"{command[1]} touched {len(seen)} unrelated transcripts")
             out.seek(0)
-            return json.load(out), (elapsed, usage.ru_maxrss, int(io["rchar"]), int(io["syscr"]), peak)
+            return json.load(out), (elapsed, usage.ru_maxrss, int(io["rchar"]), int(io["syscr"]), session_peak, peak)
     finally:
         os.close(fd)
 
@@ -184,12 +208,13 @@ def timings(times, runs):
 
 def summarize(rows, n, runs):
     check(len(rows) == runs and runs >= BUDGET["minimum_repetitions"], "incomplete sample")
-    times, rss, reads, calls, peaks = zip(*rows)
+    times, rss, reads, calls, sessions, peaks = zip(*rows)
     stats = timings(times, runs)
     check(stats["p95_ms"] <= BUDGET["max_p95_ms"][str(n)], "latency over budget")
     check(max(rss) <= BUDGET["max_rss_kib"], "RSS over budget")
     return {**stats, "max_rss_kib": max(rss),
             "max_rchar": max(reads), "max_read_calls": max(calls),
+            "sampled_peak_session_rss_kib": max(sessions),
             "sampled_peak_transient_bytes": max(peaks)}
 
 
