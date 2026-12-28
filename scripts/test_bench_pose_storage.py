@@ -6,7 +6,7 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from bench_pose_storage import BUDGET, fixture, sample, summarize
+from bench_pose_storage import BUDGET, fixture, sample, summarize, restore_samples
 
 
 class Controls(unittest.TestCase):
@@ -33,6 +33,29 @@ class Controls(unittest.TestCase):
                 for key, old, new in zip(("files", "bytes"), census(before), census(after)):
                     self.assertEqual(totals["incremental_" + key], new - old)
                     self.assertLess(new - old, totals["closed_" + key])
+
+    def test_restore_rechecks_every_clone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tmp = Path(folder)
+            targets = []
+
+            def git(*args, cwd=None):
+                if args[0] == "clone":
+                    target = Path(args[-1])
+                    self.assertIn("--no-local", args)
+                    self.assertFalse(target.exists())
+                    target.mkdir()
+                    targets.append(target)
+                if args[0] == "rev-parse":
+                    return b"head"
+                if args[0] == "status" and len(targets) == 2:
+                    return b" M changed"
+                return b""
+
+            with self.assertRaisesRegex(RuntimeError, "restore mismatch"):
+                restore_samples(tmp, git, "head", 3)
+            self.assertEqual(len(targets), 2)
+            self.assertFalse(any(t.exists() for t in targets))
 
     def test_censored_and_slow_samples(self):
         row = (1, 100, 0, 0, 0)

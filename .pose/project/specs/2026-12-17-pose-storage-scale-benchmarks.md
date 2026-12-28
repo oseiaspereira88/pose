@@ -76,6 +76,8 @@ Execute `pose lint-spec pose-storage-scale-benchmarks --strict --ready-check`. A
 
 ### Execution log
 
+- 2026-12-28 — R2 e R3. Cada repetição restaura em destino novo com `git clone --no-local`. O campo histórico restore_ms continua sendo o primeiro clone. As distribuições clone e restore_git_verified separam a transferência do total até confirmar HEAD, fsck completo e árvore limpa. Ambas usam primeiro tempo, mediana posterior, p50, p95 por posto e desvio padrão amostral. O censo de blocos ocorre fora do cronômetro após a primeira verificação. Seis controles passaram, incluindo divergência na segunda cópia. Sem orçamento novo nem qualificação de provas.
+
 - 2026-12-28 — R2, retomada de knowledge:pose-continuation-07. Com 100 specs, dividir o estoque encerrado por 90 incluía um arquivo e 547 bytes preexistentes por encerramento. O gerador desconta a versão em andamento de cada spec e conta cada prova compartilhada uma vez. Os campos incrementais acompanham as médias brutas, que continuam sujeitas aos mesmos limites. Cinco controles Python passaram, incluindo censos independentes em cinco tamanhos. O ensaio curto com três repetições mediu 2812,61 e 2814,03 bytes incrementais por encerramento com 100 e 1000 specs.
 
 - 2026-12-27 — Na escala de 50 mil, o lint global excedeu 240 s ao acionar o fallback acima de 10 mil registros por consulta. A passagem serial usa VisitSpecs, reconfere as identidades e os corpos e limita o reuso à spec e ao projeto visitados. Passaram 10 testes localizados também com race, build e vet da CLI. TestGovernanceOperationPerformanceCapturesTrailersOnce falha igualmente em b080b4a45 e nesta branch (26, 34, 46 processos Git contra 23, 31, 43).
