@@ -2,6 +2,7 @@ package pose
 
 import (
 	"fmt"
+	"slices"
 	"sort"
 	"strings"
 	"time"
@@ -106,7 +107,7 @@ func phaseRow(sp Spec, events []ActivityEvent, inferred PhasePoint) PhaseRow {
 			p.Phase = "round"
 			row.Rounds++
 		case ActivityReviewDecided:
-			if e.Payload["decision"] != "approved" {
+			if !phaseAcceptance(e.Payload["decision"]) {
 				continue
 			}
 			p.Phase = "accepted"
@@ -176,26 +177,39 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 	}
 	// Use recorded scope only. Current membership cannot prove participation
 	// in an earlier group review. These records are metrics, never verdicts.
-	var runs []ReviewRun
-	var lost []string
+	s = s.WithReviewInventory()
+	var records reviewRunsRead
 	if ref.Kind == "spec" {
-		runs, lost, err = s.ReadReviewRunsOfScope(scope)
+		// The legacy ledger also contains collective runs. Do not scan
+		// unrelated keyed directories or transcripts to fill historical gaps.
+		records, err = s.readReviewRunsOfScopeMemo(scope)
 	} else {
-		runs, lost, err = s.reviewRunRecords()
+		records, err = s.readReviewRunsMemo()
 	}
-	missing := err != nil || len(lost) > 0
+	missing := err != nil || len(records.lost) > 0
+	if ref.Kind == "spec" && err == nil {
+		losses, readErr := s.reviewRunTranscriptLosses(records, func(r ReviewRun) bool { return r.Scope == scope })
+		missing = missing || readErr != nil || len(losses) > 0
+	}
+	runs := records.runs
+	participation, incomplete := phaseParticipants(runs, s.LoadReviewBundle)
+	missing = missing || incomplete
 	for _, run := range runs {
-		slug := activitySpecOf(run.Scope)
-		if slug == "" || run.Status != ReviewRunCompleted {
+		if run.Status != ReviewRunCompleted {
 			continue
 		}
-		bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityRunConcluded, OccurredAt: run.EndedAt, EventID: run.RunID, Payload: map[string]string{"run": run.RunID, "status": run.Status}})
+		for _, slug := range participation[phaseRunKey{run.BundleID, run.BundleDigest, run.RunID}] {
+			if ref.Kind == "spec" && slug != ref.Slug {
+				continue
+			}
+			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityRunConcluded, OccurredAt: run.EndedAt, EventID: run.RunID, Payload: map[string]string{"run": run.RunID, "status": run.Status}})
+		}
 	}
 	if len(runs) > 0 {
 		decisions, derr := s.ReadReviewAttestations("")
 		missing = missing || derr != nil || !decisions.Coverage.Complete()
 		if derr == nil {
-			addRecordedDecisions(bySpec, runs, decisions.Attestations)
+			addRecordedDecisions(bySpec, participation, decisions.Attestations)
 		}
 	}
 	commits := s.phaseCommits()
@@ -239,38 +253,91 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 	return report, nil
 }
 
-// addRecordedDecisions joins historical observations by both immutable
-// references. It never infers acceptance from a completed process.
-func addRecordedDecisions(bySpec map[string][]ActivityEvent, runs []ReviewRun, decisions []ReviewAttestation) {
-	type key struct{ bundle, run string }
-	owners := map[key]string{}
+func phaseAcceptance(decision string) bool {
+	return decision == "approved" || decision == "approved-with-reservations"
+}
+
+type phaseRunKey struct{ bundle, digest, run string }
+
+// Only a verified local bundle can attest past membership. A batch checkout
+// can contain unrelated commits, and today's roadmap may have changed.
+func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)) (map[phaseRunKey][]string, bool) {
+	owners := map[phaseRunKey][]string{}
+	type groupKey struct{ id, digest, scope string }
+	groups := map[groupKey][]string{}
+	partial := false
+	remaining := 100000
 	for _, r := range runs {
-		if r.Status != ReviewRunCompleted || r.BundleID == "" || r.RunID == "" {
+		if r.Status != ReviewRunCompleted || r.RunID == "" {
 			continue
 		}
-		k := key{r.BundleID, r.RunID}
-		slug := activitySpecOf(r.Scope)
-		if old, ok := owners[k]; ok && old != slug {
-			slug = ""
+		k := phaseRunKey{r.BundleID, r.BundleDigest, r.RunID}
+		members := []string{activitySpecOf(r.Scope)}
+		if members[0] == "" {
+			ref, err := ParseScopeRef(r.Scope)
+			if err != nil || (ref.Kind != "roadmap" && ref.Kind != "milestone") {
+				continue
+			}
+			key := groupKey{r.BundleID, r.BundleDigest, r.Scope}
+			var known bool
+			members, known = groups[key]
+			if !known {
+				b, err := load(r.BundleID)
+				if err == nil && b.BundleID == r.BundleID && b.BundleDigest == r.BundleDigest && b.Payload.Scope.Ref == r.Scope && b.Payload.FederatedManifest == nil {
+					for slug, digest := range b.Payload.Basis {
+						if ValidateSlug(slug) != nil || digest == "" {
+							members = nil
+							break
+						}
+						members = append(members, slug)
+					}
+					sort.Strings(members)
+				}
+				groups[key] = members
+			}
+			if len(members) == 0 {
+				partial = true
+				continue
+			}
 		}
-		owners[k] = slug
+		if old, ok := owners[k]; ok {
+			if !slices.Equal(old, members) {
+				owners[k] = nil
+				partial = true
+			}
+			continue
+		}
+		if len(members) > remaining {
+			return owners, true
+		}
+		remaining -= len(members)
+		owners[k] = members
 	}
-	seen := map[string]bool{}
-	for _, events := range bySpec {
+	return owners, partial
+}
+
+// A journal entry for one member cannot hide another member's decision.
+func addRecordedDecisions(bySpec map[string][]ActivityEvent, owners map[phaseRunKey][]string, decisions []ReviewAttestation) {
+	type observed struct{ slug, bundle, run, decision string }
+	seen := map[observed]bool{}
+	for slug, events := range bySpec {
 		for _, e := range events {
 			if e.Kind == ActivityReviewDecided {
-				seen[e.Payload["bundle"]+"\x00"+e.Payload["run"]+"\x00"+e.Payload["decision"]] = true
+				seen[observed{slug, e.Payload["bundle"], e.Payload["run"], e.Payload["decision"]}] = true
 			}
 		}
 	}
 	for _, a := range decisions {
-		if a.Run == nil || a.Decision != "approved" || seen[a.BundleID+"\x00"+a.Run.RunID+"\x00"+a.Decision] {
+		if a.Run == nil || a.BundleID == "" || !phaseAcceptance(a.Decision) {
 			continue
 		}
-		slug := owners[key{a.BundleID, a.Run.RunID}]
-		if slug == "" {
-			continue
+		for _, slug := range owners[phaseRunKey{a.BundleID, a.BundleDigest, a.Run.RunID}] {
+			k := observed{slug, a.BundleID, a.Run.RunID, a.Decision}
+			if seen[k] {
+				continue
+			}
+			seen[k] = true
+			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityReviewDecided, EventID: a.AttestationID, OccurredAt: a.AttestedAt, Payload: map[string]string{"decision": a.Decision, "run": a.Run.RunID, "bundle": a.BundleID}})
 		}
-		bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityReviewDecided, EventID: a.AttestationID, OccurredAt: a.AttestedAt, Payload: map[string]string{"decision": a.Decision, "run": a.Run.RunID}})
 	}
 }

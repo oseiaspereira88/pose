@@ -80,6 +80,8 @@ de 02/12, identificar onde a reconstrução ainda depende de artefatos externos.
 
 ### Execution log
 
+2026-12-28 — R1 e R3. TestSpecPhasesReservations reproduziu a ausência do intervalo até approved-with-reservations. A projeção inclui essa observação sem mudar o veredito. TestSpecPhasesHistoricalParticipants confere decisão por membro, duplicata, digest divergente e ausência de composição. Rodadas coletivas locais usam apenas Basis do bundle verificado de roadmap ou milestone. A consulta individual mantém a leitura de transcripts no próprio escopo. Atribuições sem composição selada e lotes em outros diretórios indexados permanecem parciais. Sem reconstrução das datas do piloto.
+
 2026-12-27 — A projeção reaproveita spec.started, review.run.concluded,
 review.decision.recorded e spec.closed. Complementa o journal com registros
 de início, runs concluídos e trailers de HEAD. Correção explícita altera
@@ -90,9 +92,9 @@ para antes da consulta.
 
 ### Requirement trace
 
-- R1 [deferred-integration: falta atribuição por membro nos lotes antigos] test:TestSpecPhasesTimeline
+- R1 [deferred-integration: falta atribuição por membro nos lotes antigos] test:TestSpecPhasesTimeline test:TestSpecPhasesHistoricalParticipants
 - R2 [satisfied] test:TestSpecPhasesOverride
-- R3 [deferred-integration: faltam rodadas coletivas e decisões com reservas] test:TestSpecPhasesTimeline
+- R3 [deferred-integration: faltam lotes sem composição selada] test:TestSpecPhasesTimeline test:TestSpecPhasesReservations test:TestSpecPhasesHistoricalParticipants
 - R4 [satisfied] test:TestSpecPhasesTimeline test:TestSpecPhasesOverride
 
 ## 7. Final Report
