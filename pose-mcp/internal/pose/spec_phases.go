@@ -259,6 +259,51 @@ func phaseAcceptance(decision string) bool {
 
 type phaseRunKey struct{ bundle, digest, run string }
 
+// Sealed children name only local members, including on federated bundles.
+// Do not project an external dependency onto a local spec with the same slug.
+// Missing or exempt children may have no bundle, so coverage remains partial.
+func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error), budget *int) []string {
+	parent, err := ParseScopeRef(b.Payload.Scope.Ref)
+	if err != nil || len(b.Payload.Children) > *budget {
+		return nil
+	}
+	*budget -= len(b.Payload.Children)
+	var members []string
+	for _, child := range b.Payload.Children {
+		ref, err := ParseScopeRef(child.Scope)
+		if err != nil || child.BundleID == "" || child.BundleDigest == "" {
+			return nil
+		}
+		switch parent.Kind {
+		case "roadmap":
+			if ref.Kind != "milestone" || ref.Roadmap != parent.Slug {
+				return nil
+			}
+		case "milestone":
+			if ref.Kind != "spec" || ValidateSlug(ref.Slug) != nil {
+				return nil
+			}
+		default:
+			return nil
+		}
+		sealed, err := load(child.BundleID)
+		if err != nil || sealed.BundleID != child.BundleID || sealed.BundleDigest != child.BundleDigest || sealed.Payload.Scope.Ref != child.Scope {
+			return nil
+		}
+		if ref.Kind == "spec" {
+			members = append(members, ref.Slug)
+		} else {
+			nested := sealedPhaseChildren(sealed, load, budget)
+			if len(nested) == 0 {
+				return nil
+			}
+			members = append(members, nested...)
+		}
+	}
+	sort.Strings(members)
+	return slices.Compact(members)
+}
+
 // Only a verified local bundle can attest past membership. A batch checkout
 // can contain unrelated commits, and today's roadmap may have changed.
 func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)) (map[phaseRunKey][]string, bool) {
@@ -267,6 +312,7 @@ func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)
 	groups := map[groupKey][]string{}
 	partial := false
 	remaining := 100000
+	childBudget := 10000
 	for _, r := range runs {
 		if r.Status != ReviewRunCompleted || r.RunID == "" {
 			continue
@@ -283,15 +329,20 @@ func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)
 			members, known = groups[key]
 			if !known {
 				b, err := load(r.BundleID)
-				if err == nil && b.BundleID == r.BundleID && b.BundleDigest == r.BundleDigest && b.Payload.Scope.Ref == r.Scope && b.Payload.FederatedManifest == nil {
-					for slug, digest := range b.Payload.Basis {
-						if ValidateSlug(slug) != nil || digest == "" {
-							members = nil
-							break
+				if err == nil && b.BundleID == r.BundleID && b.BundleDigest == r.BundleDigest && b.Payload.Scope.Ref == r.Scope && r.BundleID != "" && r.BundleDigest != "" {
+					if b.Payload.FederatedManifest != nil || len(b.Payload.Basis) == 0 {
+						partial = true
+						members = sealedPhaseChildren(b, load, &childBudget)
+					} else {
+						for slug, digest := range b.Payload.Basis {
+							if ValidateSlug(slug) != nil || digest == "" {
+								members = nil
+								break
+							}
+							members = append(members, slug)
 						}
-						members = append(members, slug)
+						sort.Strings(members)
 					}
-					sort.Strings(members)
 				}
 				groups[key] = members
 			}

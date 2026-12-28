@@ -92,3 +92,39 @@ func TestSpecPhasesHistoricalParticipants(t *testing.T) {
 		t.Fatal("invented membership")
 	}
 }
+
+func TestSpecPhasesSealedChildren(t *testing.T) {
+	run := ReviewRun{Scope: "roadmap:pilot", BundleID: "parent", BundleDigest: "d", RunID: "r", Status: ReviewRunCompleted}
+	bundles := map[string]ReviewBundle{}
+	add := func(id, scope string, children ...ReviewBundleChild) ReviewBundleChild {
+		bundles[id] = ReviewBundle{BundleID: id, BundleDigest: "d", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: scope}, Children: children}}
+		return ReviewBundleChild{Scope: scope, BundleID: id, BundleDigest: "d"}
+	}
+	local := add("local", "spec:alpha")
+	group := add("group", "milestone:pilot/first", local)
+	add("parent", run.Scope, group)
+	load := func(id string) (ReviewBundle, error) { return bundles[id], nil }
+	for _, federated := range []bool{false, true} {
+		if federated {
+			b := bundles["parent"]
+			b.Payload.FederatedManifest = &FederatedRoadmapManifest{Digest: "foreign"}
+			b.Payload.Basis = map[string]string{"foreign": "external"}
+			bundles["parent"] = b
+		}
+		owners, partial := phaseParticipants([]ReviewRun{run}, load)
+		got := owners[phaseRunKey{"parent", "d", "r"}]
+		if !partial || len(got) != 1 || got[0] != "alpha" {
+			t.Fatal(owners, partial)
+		}
+	}
+	local.BundleDigest = "changed"
+	add("group", group.Scope, local)
+	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
+		t.Fatal("accepted changed child", got)
+	}
+	group = add("group", "milestone:other/first", add("local", "spec:alpha"))
+	add("parent", run.Scope, group)
+	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
+		t.Fatal("accepted another roadmap", got)
+	}
+}
