@@ -1,6 +1,9 @@
 package core
 
-import "io/fs"
+import (
+	"fmt"
+	"io/fs"
+)
 
 // Files is what one operation reads and changes. Paths are OS paths; a
 // relative path is taken from the working directory, as os does.
@@ -76,4 +79,15 @@ type ReadViewBinding struct {
 	RootDigest      string `json:"root_digest"`
 	SourceRevision  string `json:"source_revision"`
 	IndexGeneration string `json:"index_generation,omitempty"`
+}
+
+// DirectoryMetadataBytes charges capture and audit for the same directory listing.
+func DirectoryMetadataBytes(entries []fs.DirEntry) int64 {
+	var total int64
+	for _, entry := range entries {
+		// Charge both the retained name and the canonical identity text, plus
+		// conservative slice/string metadata overhead.
+		total += int64(len(entry.Name())*2 + len(fmt.Sprintf("%s\x00%o", entry.Name(), entry.Type())) + 128)
+	}
+	return total
 }

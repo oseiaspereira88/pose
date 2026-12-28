@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/cli.go
 - modified: pose-mcp/internal/cli/doctor.go
 - modified: pose-mcp/internal/pose/engine_reads_raw_history_test.go
 - created: pose-mcp/internal/core/README.md
@@ -74,6 +75,13 @@ R1 e R2 usam AST de imports e casos negativos. R3 exercita relógio fixo, cancel
 
 ### Execution log
 
+2026-12-28 — R3. Execução das duas rotas de subprocesso da CLI por
+Processes.Run, relógio de varredura da visão por Clock e custo dos metadados
+dos diretórios compartilhado em core. A construção dos comandos continua
+visível ao verificador de lançamentos. Em fixture proj.index-build,
+index --no-reuse produziu oito arquivos JSON idênticos, mesma saída e
+código 0 antes e depois. Faltam auditoria completa e paridade dos bundles.
+
 2026-12-27 — Extraídos a gramática de identidade, digests, interfaces de arquivos,
 entradas do journal de preview, metadados de leitura, Git de histórico bruto e
 portas nativas. Permanecem no adaptador a auditoria e a execução do preview.
@@ -89,7 +97,7 @@ re-selados e migração dos demais pontos de efeito.
 
 - R1 [satisfied] test:TestCoreDirection
 - R2 [satisfied] test:TestCoreDirection
-- R3 [deferred-integration: adaptadores nativos em uso no caminho Git e relógio de arquivos, demais processos ainda diretos] test:TestCoreEffects test:TestGitCommandReadsRawHistory
+- R3 [deferred-integration: adaptadores nativos em uso no caminho Git e relógio de arquivos, demais processos ainda diretos] test:TestCoreEffects test:TestCoreDirectoryAuditCharge test:TestGitCommandReadsRawHistory
 
 ## 7. Final Report
 

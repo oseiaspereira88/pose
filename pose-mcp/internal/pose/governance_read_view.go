@@ -843,13 +843,7 @@ func (op *governanceReadViewOperation) readDirectory(files Files, name string) (
 }
 
 func readViewDirMetadataBytes(entries []fs.DirEntry) int64 {
-	var total int64
-	for _, entry := range entries {
-		// Charge both the retained name and the canonical identity text, plus
-		// conservative slice/string metadata overhead.
-		total += int64(len(entry.Name())*2 + len(fmt.Sprintf("%s\x00%o", entry.Name(), entry.Type())) + 128)
-	}
-	return total
+	return core.DirectoryMetadataBytes(entries)
 }
 
 func (s Store) beginGovernanceReadView(allowMissingPrimaryRevision ...bool) (Store, *governanceReadView) {
@@ -2819,7 +2813,7 @@ func (op *governanceReadViewOperation) rootsForProducer(roots *Roots, files File
 	op.mu.Unlock()
 	return &Roots{
 		cfg: cfg, byProject: rootMap, conflicts: conflicts, governanceStores: map[string]Store{},
-		lastScan: time.Now(), rescanWindow: time.Duration(1 << 62), fs: files,
+		lastScan: engineEffects().Now(), rescanWindow: time.Duration(1 << 62), fs: files,
 	}
 }
 
