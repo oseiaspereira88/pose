@@ -87,7 +87,7 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 		if err != nil || ref.Slug == "" || ref.Kind == "milestone" && ref.Milestone == "" {
 			return ReleasePlan{}, fmt.Errorf("invalid scope %q", scope)
 		}
-		rm, err := s.GetRoadmap(ref.Slug)
+		rm, err := Roadmaps(s).Get(ref.Slug)
 		if err != nil {
 			return ReleasePlan{}, err
 		}

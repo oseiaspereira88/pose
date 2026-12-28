@@ -269,7 +269,7 @@ func (s Store) DeriveSpecFacts(slug string) (SpecFacts, error) {
 	if s.indexPin == nil {
 		s = s.PinIndexes()
 	}
-	spec, err := s.GetSpec(slug)
+	spec, err := Specs(s).Get(slug)
 	if err != nil {
 		return SpecFacts{}, err
 	}

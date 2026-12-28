@@ -25,7 +25,7 @@ func (s Store) ForeignFragmentClaims(fragments []ReleaseFragment) ([]string, err
 	for _, f := range fragments {
 		owners[path.Join(InstanceRel(s.Root, "changelogs/unreleased"), path.Base(f.Path))] = f.Spec
 	}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		return nil, err
 	}
@@ -36,7 +36,7 @@ func (s Store) ForeignFragmentClaims(fragments []ReleaseFragment) ([]string, err
 	out := []string{}
 	for _, listed := range specs {
 		// ListSpecs carries metadata only; the claims live in the body.
-		full, err := s.GetSpec(listed.Slug)
+		full, err := Specs(s).Get(listed.Slug)
 		if err != nil || full == nil {
 			continue
 		}

@@ -86,7 +86,7 @@ func SettingsReader(s Store) cfg.Reader {
 			if _, err := s.fsys().Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
 				return nil, false, nil
 			}
-			specs, err := s.ListSpecs("in-progress", "")
+			specs, err := Specs(s).List("in-progress", "")
 			if err != nil {
 				return nil, false, err
 			}

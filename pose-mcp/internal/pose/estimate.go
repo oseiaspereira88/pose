@@ -166,7 +166,7 @@ func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error)
 			if ref.Kind == "roadmap" {
 				name = ref.Slug
 			}
-			rm, err := s.GetRoadmap(name)
+			rm, err := Roadmaps(s).Get(name)
 			if err != nil {
 				return nil, err
 			}
@@ -218,7 +218,7 @@ func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate)
 	if prior != nil && (prior.Project != id || prior.Scope != scope || prior.AsOf.IsZero() || !prior.AsOf.Before(asOf)) {
 		return e, fmt.Errorf("incompatible prior forecast")
 	}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		return e, err
 	}

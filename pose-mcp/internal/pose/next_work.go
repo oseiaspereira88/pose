@@ -42,7 +42,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		result.Scope = scope
 		var logged, reported bool
 		if ref.Kind == "spec" {
-			sp, err := s.GetSpec(ref.Slug)
+			sp, err := Specs(s).Get(ref.Slug)
 			if err != nil {
 				return result, err
 			}
@@ -127,7 +127,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		return result, err
 	}
 	full := map[string]Spec{}
-	specs, err := s.VisitSpecs(func(sp Spec) error {
+	specs, err := Specs(s).Visit(func(sp Spec) error {
 		if sp.Status == "in-progress" {
 			full[sp.Slug] = sp
 		}

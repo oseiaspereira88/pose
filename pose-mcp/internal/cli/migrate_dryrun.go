@@ -284,7 +284,7 @@ func structuralCommitReady(root, slug string, trailers []string) error {
 	if posemodel.ValidateSlug(slug) != nil {
 		return fmt.Errorf("%q is not a spec slug", slug)
 	}
-	spec, err := posemodel.Store{Root: root}.GetSpec(slug)
+	spec, err := posemodel.Specs(posemodel.Store{Root: root}).Get(slug)
 	if err != nil || spec == nil {
 		return fmt.Errorf("spec %s not found: %v", slug, err)
 	}
@@ -365,7 +365,7 @@ func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan,
 	}
 	sha := strings.TrimSpace(string(head))
 	out.ContractLine("structural-commit=" + sha)
-	spec, err := store.GetSpec(slug)
+	spec, err := posemodel.Specs(store).Get(slug)
 	if err != nil || spec == nil {
 		return fail(fmt.Sprintf("spec %s not found after the structural commit %s: %v; log it by hand", slug, sha, err))
 	}

@@ -586,7 +586,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 	case "spec":
 		slugs = append(slugs, scope.Slug)
 	case "milestone":
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return nil, err
 		}
@@ -600,7 +600,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 			return nil, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 		}
 	case "roadmap":
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -622,7 +622,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 			continue
 		}
 		canonical[slug] = true
-		sp, err := s.GetSpec(slug)
+		sp, err := Specs(s).Get(slug)
 		if err != nil {
 			return nil, err
 		}
@@ -1112,7 +1112,7 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 	if scope.Kind != "spec" {
 		return criteria, blockers
 	}
-	sp, err := s.GetSpec(scope.Slug)
+	sp, err := Specs(s).Get(scope.Slug)
 	if err != nil {
 		return criteria, blockers
 	}
@@ -1140,7 +1140,7 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 		}
 		return sealedWith[id]
 	}
-	roadmaps, err := s.ListRoadmaps()
+	roadmaps, err := Roadmaps(s).List()
 	if err != nil {
 		return criteria, blockers
 	}

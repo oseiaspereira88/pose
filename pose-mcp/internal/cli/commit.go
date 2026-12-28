@@ -137,7 +137,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		return fail(lerr.Error())
 	}
 	defer release()
-	spec, err := posemodel.Store{Root: root}.GetSpec(slug)
+	spec, err := posemodel.Specs(posemodel.Store{Root: root}).Get(slug)
 	if err != nil || spec == nil {
 		return fail(fmt.Sprintf("spec %s not found: %v", slug, err))
 	}

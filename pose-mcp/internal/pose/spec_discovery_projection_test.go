@@ -15,7 +15,7 @@ func TestSpecDiscoveryProjectsCompleteSnapshot(t *testing.T) {
 	governanceWrite(t, root, "older.md", "---\nslug: older\nstatus: done\ncompleted_at: 2025-01-01\ncomponents: api\n---\n### Follow-ups\n- [ ] Outstanding\n")
 	files := &governanceCountingFiles{Files: NativeFiles()}
 	store := Store{Root: root, FS: files}.withSpecSnapshot()
-	all, err := store.ListSpecs("", "")
+	all, err := Specs(store).List("", "")
 	if err != nil || len(all) != 7 {
 		t.Fatal(all, err)
 	}
@@ -58,7 +58,7 @@ func TestSpecDiscoveryProjectsCompleteSnapshot(t *testing.T) {
 	if err != nil || len(d.Specs) != 1 || d.Specs[0].Slug != "older" || files.reads != reads {
 		t.Fatalf("%+v %v reads %d -> %d", d, err, reads, files.reads)
 	}
-	old, err := store.GetSpec("older")
+	old, err := Specs(store).Get("older")
 	if err != nil || !strings.Contains(old.Body, "Outstanding") {
 		t.Fatalf("history inaccessible: %v", err)
 	}

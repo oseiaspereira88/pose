@@ -653,7 +653,7 @@ func (s Store) reviewBundleScopeProjection(scope ScopeRef) (ReviewBundleScope, [
 	excluded := []ReviewBundleInput{}
 	switch scope.Kind {
 	case "spec":
-		sp, err := s.GetSpec(scope.Slug)
+		sp, err := Specs(s).Get(scope.Slug)
 		if err != nil {
 			return projection, nil, err
 		}
@@ -688,7 +688,7 @@ func (s Store) reviewBundleScopeProjection(scope ScopeRef) (ReviewBundleScope, [
 		}
 		excluded = append(excluded, ReviewBundleInput{Kind: "lifecycle", Path: filepath.ToSlash(lifecyclePath), Reason: "status and completed_at do not define the reviewed semantic subject"})
 	case "milestone":
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return projection, nil, err
 		}
@@ -698,7 +698,7 @@ func (s Store) reviewBundleScopeProjection(scope ScopeRef) (ReviewBundleScope, [
 		}
 		projection.Sections = append(projection.Sections, ReviewBundleInput{Kind: "milestone", Path: scope.Milestone, Digest: digestText(content), Reason: "governed milestone exit and cut criteria"})
 	case "roadmap":
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return projection, nil, err
 		}
@@ -1149,7 +1149,7 @@ func (s Store) reviewBundleScopeSpecs(scope ScopeRef) (map[string]bool, error) {
 	case "spec":
 		result[scope.Slug] = true
 	case "milestone":
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return nil, err
 		}
@@ -1167,7 +1167,7 @@ func (s Store) reviewBundleScopeSpecs(scope ScopeRef) (map[string]bool, error) {
 		}
 		return nil, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 	case "roadmap":
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -1623,7 +1623,7 @@ func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph
 	}
 	status := ""
 	if scope.Kind == "spec" {
-		if spec, err := s.GetSpec(scope.Slug); err == nil {
+		if spec, err := Specs(s).Get(scope.Slug); err == nil {
 			status = spec.Status
 		}
 	}
@@ -1700,7 +1700,7 @@ func derivedDesignEvidence(ev ReviewBundleEvidence) bool {
 // over derived evidence stays; a new seal of it is refused by sealReviewBundle.
 func (s Store) evidenceFallsShort(scope ScopeRef, evidence []ReviewBundleEvidence) bool {
 	if scope.Kind == "spec" {
-		if sp, err := s.GetSpec(scope.Slug); err == nil && sp.Status == "done" {
+		if sp, err := Specs(s).Get(scope.Slug); err == nil && sp.Status == "done" {
 			return len(evidence) == 0
 		}
 	}
@@ -1752,7 +1752,7 @@ func (s Store) milestoneOnlyExternal(scope ScopeRef) bool {
 	if scope.Kind != "milestone" || s.FederatedResolver == nil {
 		return false
 	}
-	rm, err := s.GetRoadmap(scope.Roadmap)
+	rm, err := Roadmaps(s).Get(scope.Roadmap)
 	if err != nil {
 		return false
 	}
@@ -1773,7 +1773,7 @@ func (s Store) milestoneOnlyExternal(scope ScopeRef) bool {
 func (s Store) reviewBundleChildRefs(scope ScopeRef) ([]string, error) {
 	refs := []string{}
 	if scope.Kind == "milestone" {
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return nil, err
 		}
@@ -1795,7 +1795,7 @@ func (s Store) reviewBundleChildRefs(scope ScopeRef) ([]string, error) {
 			}
 		}
 	} else if scope.Kind == "roadmap" {
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return nil, err
 		}

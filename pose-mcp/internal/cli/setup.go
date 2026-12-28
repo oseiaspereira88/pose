@@ -297,7 +297,7 @@ func buildSetupPlan(root string) (setupPlan, error) {
 	// The onboarding spec tracks these steps (spec pose-onboarding-spec):
 	// started first, closed once nothing else is open.
 	if rel := findOnboardingSpec(root); rel != "" {
-		if spec, err := (posemodel.Store{Root: root}).GetSpec(onboardingSlug); err == nil {
+		if spec, err := posemodel.Specs((posemodel.Store{Root: root})).Get(onboardingSlug); err == nil {
 			open := 0
 			for _, other := range plan.Steps {
 				if other.State == "todo" {

@@ -30,7 +30,7 @@ func (s Store) GovernedEffectRestrictions(phase string, slugs []string) ([]Oblig
 	if actionRequestObligationSource == nil {
 		return nil, nil
 	}
-	all, err := s.ListSpecs("", "")
+	all, err := Specs(s).List("", "")
 	if err != nil {
 		return nil, err
 	}

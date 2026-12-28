@@ -209,12 +209,12 @@ func (s Store) debtCoverageDocumentsRead(catalog *residualCatalog) ([]debtCovera
 	lose := func(artifact, kind, detail string) {
 		losses = append(losses, SourceLoss{Producer: "techdebt-reconciliation", Artifact: artifact, Kind: kind, Detail: detail})
 	}
-	if specs, err := s.ListSpecs("", ""); err == nil {
+	if specs, err := Specs(s).List("", ""); err == nil {
 		for _, item := range specs {
 			if !activeAssessmentStatus(item.Status) {
 				continue
 			}
-			spec, err := s.GetSpec(item.Slug)
+			spec, err := Specs(s).Get(item.Slug)
 			if err == nil {
 				documents = append(documents, debtCoverageDocument{
 					Coverage: "covered_by_spec", Ref: "spec:" + item.Slug, Text: spec.Body, Commitments: debtCommitments(spec.Body, item.Status),
@@ -230,12 +230,12 @@ func (s Store) debtCoverageDocumentsRead(catalog *residualCatalog) ([]debtCovera
 	for _, loss := range readFollowupDimensions(s.fsys(), s.Root, catalog).Coverage.Losses {
 		lose(loss.Artifact, loss.Kind, loss.Detail)
 	}
-	if roadmaps, err := s.ListRoadmaps(); err == nil {
+	if roadmaps, err := Roadmaps(s).List(); err == nil {
 		for _, item := range roadmaps {
 			if !activeAssessmentStatus(item.Status) {
 				continue
 			}
-			roadmap, err := s.GetRoadmap(item.Slug)
+			roadmap, err := Roadmaps(s).Get(item.Slug)
 			if err == nil {
 				documents = append(documents, debtCoverageDocument{
 					Coverage: "covered_by_roadmap", Ref: "roadmap:" + item.Slug, Text: roadmap.Body, Commitments: debtCommitments(roadmap.Body, item.Status),

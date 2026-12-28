@@ -120,7 +120,7 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 			continue
 		}
 		seen[slug] = true
-		spec, err := s.GetSpec(slug)
+		spec, err := Specs(s).Get(slug)
 		if err != nil {
 			return ParallelSpecPlan{}, err
 		}
@@ -404,7 +404,7 @@ func MaxParallelSpecsChoice(root string) (n int, source, problem string) {
 
 // specStatuses is one observation of the catalogue: every spec's status.
 func (s Store) specStatuses() (map[string]string, error) {
-	all, err := s.ListSpecs("", "")
+	all, err := Specs(s).List("", "")
 	if err != nil {
 		return nil, err
 	}

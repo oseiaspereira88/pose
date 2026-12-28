@@ -218,7 +218,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			}
 		}
 	}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		return report, err
 	}

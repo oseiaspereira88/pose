@@ -179,7 +179,7 @@ func TestRoadmapSealsOverInheritedMilestones(t *testing.T) {
 	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
 		t.Fatalf("an inherited milestone was listed as reached: %v %v", items, err)
 	}
-	reached, err := s.ReachedMilestones("backend")
+	reached, err := Progress(s).ReachedMilestones("backend")
 	if err != nil || len(reached) != 0 {
 		t.Fatalf("closing the member named a milestone with nothing to do: %v %v", reached, err)
 	}
@@ -446,10 +446,10 @@ func TestAttentionKeepsLegacyRefusals(t *testing.T) {
 			if err != nil || len(items) != 1 {
 				t.Fatalf("a refusal was hidden: %v %v", items, err)
 			}
-			if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 1 {
+			if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
 				t.Fatalf("the close of the member does not name the refused milestone: %v %v", reached, err)
 			}
-			if roadmaps, err := s.RoadmapsReachedBy("backend"); err != nil || len(roadmaps) != 0 {
+			if roadmaps, err := Progress(s).RoadmapsReachedBy("backend"); err != nil || len(roadmaps) != 0 {
 				t.Fatalf("the roadmap was named over a refused milestone: %v %v", roadmaps, err)
 			}
 		})
@@ -483,7 +483,7 @@ func TestALaterLegacyApprovalReplacesALegacyRefusal(t *testing.T) {
 func TestReachedListsAnUnapprovedSingleton(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "- specs: backend, xref:source/spec:backend\n", "- specs: backend\n")
-	if reached, err := s.ReachedMilestones(""); err != nil || len(reached) != 1 {
+	if reached, err := Progress(s).ReachedMilestones(""); err != nil || len(reached) != 1 {
 		t.Fatalf("an unapproved milestone of one member was not listed: %v %v", reached, err)
 	}
 }

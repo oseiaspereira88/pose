@@ -133,7 +133,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 	if scope.Kind != "spec" {
 		return CloseoutPlan{}, fmt.Errorf("pose: the closeout plan (--plan, --apply, --resume) covers spec scopes; a %s scope closes with `pose close %s` and none of those flags, and is read with `pose closeout-check %s`", scope.Kind, ref, ref)
 	}
-	spec, err := s.GetSpec(scope.Slug)
+	spec, err := Specs(s).Get(scope.Slug)
 	if err != nil {
 		return CloseoutPlan{}, err
 	}
@@ -885,7 +885,7 @@ func (s Store) openSpecDependencies(sp Spec) []string {
 		if local == "" {
 			continue
 		}
-		dep, err := s.GetSpec(local)
+		dep, err := Specs(s).Get(local)
 		if err != nil {
 			open = append(open, raw+" (unreadable)")
 			continue

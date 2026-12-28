@@ -453,7 +453,7 @@ func (s Store) obligationScopeSpecs(scope string, catalogue *SourceCoverage) ([]
 		if ref.Kind == "milestone" {
 			slug = ref.Roadmap
 		}
-		rm, err := s.GetRoadmap(slug)
+		rm, err := Roadmaps(s).Get(slug)
 		if err != nil {
 			return nil, err
 		}
@@ -701,7 +701,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 	if ref, err := ParseScopeRef(scope); scope != "" && err == nil && ref.Kind == "spec" {
 		spec, within = ref.Slug, ""
 	}
-	candidates, err := s.milestonesWithTerminalMembers(spec, within)
+	candidates, err := Progress(s).MilestonesWithTerminalMembers(spec, within)
 	if err != nil {
 		return lost(err)
 	}

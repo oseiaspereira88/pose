@@ -11,12 +11,12 @@ import (
 // pose-attention-within-a-second).
 func TestAttentionSnapshotListsWhatTheDiskLists(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	direct, err := store.ListSpecs("", "")
+	direct, err := Specs(store).List("", "")
 	if err != nil {
 		t.Fatal(err)
 	}
 	snapshot := store.withSpecSnapshot()
-	first, err := snapshot.ListSpecs("", "")
+	first, err := Specs(snapshot).List("", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,17 +25,17 @@ func TestAttentionSnapshotListsWhatTheDiskLists(t *testing.T) {
 	}
 	if len(first) > 0 {
 		first[0].Components = append(first[0].Components, "mutated")
-		again, _ := snapshot.ListSpecs("", "")
+		again, _ := Specs(snapshot).List("", "")
 		if !reflect.DeepEqual(direct, again) {
 			t.Fatal("a caller's edit reached the snapshot")
 		}
-		one, err := snapshot.GetSpec(direct[0].Slug)
+		one, err := Specs(snapshot).Get(direct[0].Slug)
 		if err != nil || one.Slug != direct[0].Slug || one.Body == "" {
 			t.Fatalf("GetSpec through the snapshot = %+v, %v", one, err)
 		}
 	}
-	filtered, _ := snapshot.ListSpecs("in-progress", "")
-	want, _ := store.ListSpecs("in-progress", "")
+	filtered, _ := Specs(snapshot).List("in-progress", "")
+	want, _ := Specs(store).List("in-progress", "")
 	if !reflect.DeepEqual(filtered, want) {
 		t.Fatalf("a filtered snapshot read differs:\n%+v\n%+v", filtered, want)
 	}

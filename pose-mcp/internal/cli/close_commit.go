@@ -427,7 +427,7 @@ func commitPathsWithTrailer(root string, paths []string, subject, trailer string
 func commitReviewRecords(store posemodel.Store, root, ref, slug string) (string, []string, error) {
 	// The closed spec is resolved before anything is published for it
 	// (batch round 15, close-orders N13).
-	if _, err := store.GetSpec(strings.TrimPrefix(ref, "spec:")); err != nil {
+	if _, err := posemodel.Specs(store).Get(strings.TrimPrefix(ref, "spec:")); err != nil {
 		return "", nil, fmt.Errorf("%s cannot be resolved, and no record is committed for it: %w", ref, err)
 	}
 	paths, err := store.CloseoutBlockingChanges(ref)

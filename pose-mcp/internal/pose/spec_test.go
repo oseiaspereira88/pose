@@ -90,7 +90,7 @@ func TestValidateSlug(t *testing.T) {
 
 func TestGetSpec_Canonical(t *testing.T) {
 	s := fixtureStore(t)
-	sp, err := s.GetSpec("alpha")
+	sp, err := Specs(s).Get("alpha")
 	if err != nil {
 		t.Fatalf("GetSpec(alpha): %v", err)
 	}
@@ -110,7 +110,7 @@ func TestGetSpec_Canonical(t *testing.T) {
 
 func TestGetSpec_LegacyFlatWithComments(t *testing.T) {
 	s := fixtureStore(t)
-	sp, err := s.GetSpec("legacy-flat")
+	sp, err := Specs(s).Get("legacy-flat")
 	if err != nil {
 		t.Fatalf("GetSpec(legacy-flat): %v", err)
 	}
@@ -127,7 +127,7 @@ func TestGetSpec_LegacyFlatWithComments(t *testing.T) {
 
 func TestGetSpec_SplitDirectory(t *testing.T) {
 	s := fixtureStore(t)
-	sp, err := s.GetSpec("split-spec")
+	sp, err := Specs(s).Get("split-spec")
 	if err != nil {
 		t.Fatalf("GetSpec(split-spec): %v", err)
 	}
@@ -146,17 +146,17 @@ func TestGetSpec_SplitDirectory(t *testing.T) {
 
 func TestGetSpec_NotFoundAndInvalid(t *testing.T) {
 	s := fixtureStore(t)
-	if _, err := s.GetSpec("missing"); err == nil {
+	if _, err := Specs(s).Get("missing"); err == nil {
 		t.Error("expected not-found error")
 	}
-	if _, err := s.GetSpec("../escape"); err == nil {
+	if _, err := Specs(s).Get("../escape"); err == nil {
 		t.Error("expected slug validation error")
 	}
 }
 
 func TestListSpecs_SortedNoBody(t *testing.T) {
 	s := fixtureStore(t)
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		t.Fatalf("ListSpecs: %v", err)
 	}
@@ -176,18 +176,18 @@ func TestListSpecs_SortedNoBody(t *testing.T) {
 
 func TestListSpecs_StatusFilter(t *testing.T) {
 	s := fixtureStore(t)
-	done, err := s.ListSpecs("DONE", "") // case-insensitive
+	done, err := Specs(s).List("DONE", "") // case-insensitive
 	if err != nil {
 		t.Fatalf("ListSpecs(done): %v", err)
 	}
 	if len(done) != 2 {
 		t.Errorf("done count = %d, want 2", len(done))
 	}
-	draft, _ := s.ListSpecs("draft", "")
+	draft, _ := Specs(s).List("draft", "")
 	if len(draft) != 1 || draft[0].Slug != "beta" {
 		t.Errorf("draft filter mismatch: %+v", draft)
 	}
-	inProgress, _ := s.ListSpecs("in-progress", "")
+	inProgress, _ := Specs(s).List("in-progress", "")
 	if len(inProgress) != 1 || inProgress[0].Slug != "split-spec" {
 		t.Errorf("in-progress filter mismatch: %+v", inProgress)
 	}
@@ -199,7 +199,7 @@ func TestListSpecs_StatusFilter(t *testing.T) {
 func TestListSpecs_MultiStatusFilter(t *testing.T) {
 	s := fixtureStore(t)
 
-	open, err := s.ListSpecs("draft,in-progress", "")
+	open, err := Specs(s).List("draft,in-progress", "")
 	if err != nil {
 		t.Fatalf("ListSpecs(draft,in-progress): %v", err)
 	}
@@ -212,7 +212,7 @@ func TestListSpecs_MultiStatusFilter(t *testing.T) {
 	}
 
 	// Case-insensitive and tolerant of stray whitespace around commas.
-	spaced, err := s.ListSpecs(" DRAFT , In-Progress ", "")
+	spaced, err := Specs(s).List(" DRAFT , In-Progress ", "")
 	if err != nil {
 		t.Fatalf("ListSpecs(spaced): %v", err)
 	}
@@ -221,7 +221,7 @@ func TestListSpecs_MultiStatusFilter(t *testing.T) {
 	}
 
 	// A single value keeps behaving exactly as before comma-splitting existed.
-	draftOnly, err := s.ListSpecs("draft", "")
+	draftOnly, err := Specs(s).List("draft", "")
 	if err != nil {
 		t.Fatalf("ListSpecs(draft): %v", err)
 	}
@@ -237,7 +237,7 @@ func TestListSpecs_MultiStatusFilter(t *testing.T) {
 func TestListSpecs_ComponentsFilter(t *testing.T) {
 	s := fixtureStore(t)
 
-	cli, err := s.ListSpecs("", "cli")
+	cli, err := Specs(s).List("", "cli")
 	if err != nil {
 		t.Fatalf("ListSpecs(components=cli): %v", err)
 	}
@@ -250,7 +250,7 @@ func TestListSpecs_ComponentsFilter(t *testing.T) {
 	}
 
 	// Case-insensitive.
-	ciCli, err := s.ListSpecs("", "CLI")
+	ciCli, err := Specs(s).List("", "CLI")
 	if err != nil {
 		t.Fatalf("ListSpecs(components=CLI): %v", err)
 	}
@@ -259,7 +259,7 @@ func TestListSpecs_ComponentsFilter(t *testing.T) {
 	}
 
 	// OR across a comma-separated list, each value matching a different spec.
-	orFilter, err := s.ListSpecs("", "mcp-server,semantic-enricher")
+	orFilter, err := Specs(s).List("", "mcp-server,semantic-enricher")
 	if err != nil {
 		t.Fatalf("ListSpecs(components=mcp-server,semantic-enricher): %v", err)
 	}
@@ -273,7 +273,7 @@ func TestListSpecs_ComponentsFilter(t *testing.T) {
 
 	// Composable with the status filter: intersection, not just an
 	// independent OR.
-	draftCli, err := s.ListSpecs("draft", "cli")
+	draftCli, err := Specs(s).List("draft", "cli")
 	if err != nil {
 		t.Fatalf("ListSpecs(status=draft, components=cli): %v", err)
 	}
@@ -282,7 +282,7 @@ func TestListSpecs_ComponentsFilter(t *testing.T) {
 	}
 
 	// A spec with no components: tag never matches a non-empty filter.
-	noneMatch, err := s.ListSpecs("", "nonexistent-component")
+	noneMatch, err := Specs(s).List("", "nonexistent-component")
 	if err != nil {
 		t.Fatalf("ListSpecs(components=nonexistent-component): %v", err)
 	}
@@ -291,7 +291,7 @@ func TestListSpecs_ComponentsFilter(t *testing.T) {
 	}
 
 	// Empty filter applies no filtering (regression: pre-existing behavior).
-	all, err := s.ListSpecs("", "")
+	all, err := Specs(s).List("", "")
 	if err != nil || len(all) != 4 {
 		t.Errorf("ListSpecs(\"\", \"\") = %+v (err=%v), want all 4 specs", all, err)
 	}
@@ -305,14 +305,14 @@ func TestIntegration_DogfoodRepo(t *testing.T) {
 		t.Skip("monorepo instance not available (standalone dist repo)")
 	}
 	s := Store{Root: root}
-	sp, err := s.GetSpec("semql-entity-aliases")
+	sp, err := Specs(s).Get("semql-entity-aliases")
 	if err != nil {
 		t.Fatalf("GetSpec(semql-entity-aliases): %v", err)
 	}
 	if sp.Status != "done" {
 		t.Errorf("semql-entity-aliases status = %q, want done", sp.Status)
 	}
-	all, err := s.ListSpecs("", "")
+	all, err := Specs(s).List("", "")
 	if err != nil || len(all) < 2 {
 		t.Errorf("ListSpecs on repo: len=%d err=%v, want >=2 specs", len(all), err)
 	}
@@ -339,22 +339,22 @@ func TestGetSpec_HybridResolution(t *testing.T) {
 
 	s := Store{Root: root}
 
-	sp1, err := s.GetSpec("auth-flow")
+	sp1, err := Specs(s).Get("auth-flow")
 	if err != nil || sp1.Slug != "auth-flow" || sp1.Status != "done" {
 		t.Fatalf("failed to resolve date-prefixed folder: %v, %+v", err, sp1)
 	}
 
-	sp2, err := s.GetSpec("billing-api")
+	sp2, err := Specs(s).Get("billing-api")
 	if err != nil || sp2.Slug != "billing-api" || sp2.Status != "in-progress" {
 		t.Fatalf("failed to resolve date-prefixed flat file: %v, %+v", err, sp2)
 	}
 
-	sp3, err := s.GetSpec("legacy-folder")
+	sp3, err := Specs(s).Get("legacy-folder")
 	if err != nil || sp3.Slug != "legacy-folder" {
 		t.Fatalf("failed to resolve legacy folder: %v, %+v", err, sp3)
 	}
 
-	all, err := s.ListSpecs("", "")
+	all, err := Specs(s).List("", "")
 	if err != nil || len(all) != 3 {
 		t.Fatalf("ListSpecs hybrid: len=%d err=%v, want 3", len(all), err)
 	}

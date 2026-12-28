@@ -21,7 +21,7 @@ func TestSpecCataloguePointLookupsDoNotScanSnapshots(t *testing.T) {
 	scanned := 0
 	specSnapshotServed = func(n int) { scanned += n }
 	for range 8 {
-		if _, err := s.GetSpec("unit-31"); err != nil {
+		if _, err := Specs(s).Get("unit-31"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -48,7 +48,7 @@ func TestSpecCatalogueUnknownLocationBlocksCertainty(t *testing.T) {
 				governanceWrite(t, root, name+"/metadata.txt", "unknown")
 			}
 			for _, slug := range []string{"known", "absent"} {
-				_, err := s.GetSpec(slug)
+				_, err := Specs(s).Get(slug)
 				if err == nil || !strings.Contains(err.Error(), "catalogue-incomplete") || !strings.Contains(err.Error(), name) || errors.Is(err, os.ErrNotExist) {
 					t.Fatalf("%s: unqualified result %v", slug, err)
 				}
@@ -68,7 +68,7 @@ func TestSpecCatalogueReadBudgetsAndAudit(t *testing.T) {
 	v := &reviewOperationView{root: root, files: files, maxRecords: n, maxRetainedText: catalogueMetadata, maxInputBytes: catalogueInput}
 	err := s.withReviewOperationView(v, func(shared Store) {
 		for i := range q {
-			sp, err := shared.GetSpec(fmt.Sprintf("unit-%02d", i))
+			sp, err := Specs(shared).Get(fmt.Sprintf("unit-%02d", i))
 			if err != nil || sp.Body != "body\n" {
 				t.Fatalf("lookup %d: %v", i, err)
 			}
@@ -87,25 +87,25 @@ func TestSpecCatalogueFallbackRetainsNoPrefix(t *testing.T) {
 	governanceWrite(t, root, "a.md", "---\nslug: a\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: z\n---\nlate")
 	s := Store{Root: root}
-	lookup := catalogueLookup{listedReader(s.fsys(), s.Root, s.observeReviewSpecBody), s.scanSpecLocations}
+	lookup := specView(s)
 	for _, budget := range []struct{ entries, text int }{{1, 1024}, {10, 1}} {
 		c := s.captureSpecCatalogue(budget.entries, budget.text, catalogueInput)
 		if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
 			t.Fatal("retained a partial catalogue")
 		}
-		sp, err := lookup.lookup("z", &c, nil)
+		sp, err := lookup.Lookup("z", nil, c.snapshot())
 		if err != nil || sp.Body != "late" {
 			t.Fatalf("lost tail: %v", err)
 		}
 	}
 	c := s.captureSpecCatalogue(1, 1, catalogueInput)
 	governanceWrite(t, root, "last.md", "---\nslug: z\n---\nlate")
-	if _, err := lookup.lookup("z", &c, nil); !errors.Is(err, ErrGovernanceReadViewChanged) {
+	if _, err := lookup.Lookup("z", nil, c.snapshot()); !errors.Is(err, ErrGovernanceReadViewChanged) {
 		t.Fatalf("mutation ignored: %v", err)
 	}
 	c = s.captureSpecCatalogue(1, 1, catalogueInput)
 	var conflict SpecIdentityConflictError
-	if _, err := lookup.lookup("z", &c, nil); !errors.As(err, &conflict) {
+	if _, err := lookup.Lookup("z", nil, c.snapshot()); !errors.As(err, &conflict) {
 		t.Fatalf("selected duplicate: %v", err)
 	}
 	c = s.captureSpecCatalogue(1, 1, 3)
@@ -127,18 +127,18 @@ func TestSpecCatalogueLocationsAndIndependentResults(t *testing.T) {
 	}
 	files := &governanceCountingFiles{Files: NativeFiles()}
 	s := Store{Root: root, FS: files}.withSpecSnapshot()
-	list, err := s.ListSpecs("", "")
+	list, err := Specs(s).List("", "")
 	if err != nil || len(list) != 3 || files.reads != 4 {
 		t.Fatalf("listing: %v, %d reads: %v", list, files.reads, err)
 	}
 	list[0].Components[0] = "changed"
 	*list[0].Priority = 5
-	again, err := s.ListSpecs("", "")
+	again, err := Specs(s).List("", "")
 	if err != nil || again[0].Components[0] != "a" || *again[0].Priority != 1 {
 		t.Fatal("mutable metadata escaped")
 	}
 	for slug, want := range map[string]string{"flat": "text", "folder": "body", "split": "# Split\n\ndone"} {
-		got, err := s.GetSpec(slug)
+		got, err := Specs(s).Get(slug)
 		if err != nil || got.Body != want {
 			t.Fatalf("%s: %+v %v", slug, got, err)
 		}
@@ -176,7 +176,7 @@ func TestSpecCatalogueResolverRebindingAndConcurrentReads(t *testing.T) {
 		var group sync.WaitGroup
 		for range 12 {
 			group.Go(func() {
-				got, err := s.GetSpec("a")
+				got, err := Specs(s).Get("a")
 				if err != nil || got.Body != root {
 					t.Errorf("cross-project lookup %+v: %v", got, err)
 				}
@@ -197,7 +197,7 @@ func TestSpecCatalogueReservedArchive(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "spec.md"), []byte("---\nslug: a\n---\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.GetSpec("a"); err == nil || !strings.Contains(err.Error(), "unsupported-catalogue-contract") {
+	if _, err := Specs(s).Get("a"); err == nil || !strings.Contains(err.Error(), "unsupported-catalogue-contract") {
 		t.Fatalf("archive exposed without authority: %v", err)
 	}
 }
@@ -216,12 +216,12 @@ func TestSpecCatalogueFiftyThousand(t *testing.T) {
 	if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
 		t.Fatalf("unexpected retained catalogue: %d, %v", len(c.entries), c.err)
 	}
-	if sp, err := s.GetSpec("unit-49999"); err != nil || len(sp.Body) != 1000 {
+	if sp, err := Specs(s).Get("unit-49999"); err != nil || len(sp.Body) != 1000 {
 		t.Fatalf("tail: %v", err)
 	}
 	governanceWrite(t, root, "zz.md", "---\nslug: unit-00000\n---\n")
 	var conflict SpecIdentityConflictError
-	if _, err := s.withSpecSnapshot().GetSpec("unit-00000"); !errors.As(err, &conflict) {
+	if _, err := Specs(s.withSpecSnapshot()).Get("unit-00000"); !errors.As(err, &conflict) {
 		t.Fatalf("missed duplicate in last position: %v", err)
 	}
 }
@@ -240,16 +240,16 @@ func TestSpecCataloguePartialDiscoveryNeverCertifiesIdentity(t *testing.T) {
 	}
 	for _, store := range []Store{s, {Root: root}} {
 		var conflict SpecIdentityConflictError
-		if _, err := store.GetSpec("duplicate"); !errors.As(err, &conflict) {
+		if _, err := Specs(store).Get("duplicate"); !errors.As(err, &conflict) {
 			t.Fatalf("lost conflict: %v", err)
 		}
 		var loss *specCatalogueLoss
 		for _, slug := range []string{"tail", "absent"} {
-			if _, err := store.GetSpec(slug); !errors.As(err, &loss) || loss.path != "a" {
+			if _, err := Specs(store).Get(slug); !errors.As(err, &loss) || loss.path != "a" {
 				t.Fatalf("%s certified despite loss: %v", slug, err)
 			}
 		}
-		if list, err := store.ListSpecs("", ""); !errors.As(err, &loss) || list != nil {
+		if list, err := Specs(store).List("", ""); !errors.As(err, &loss) || list != nil {
 			t.Fatalf("strict list: %+v %v", list, err)
 		}
 	}

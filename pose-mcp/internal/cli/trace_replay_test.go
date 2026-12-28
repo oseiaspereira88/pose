@@ -105,7 +105,7 @@ func TestTraceReplayCheckAndBatchReadLastObservation(t *testing.T) {
 	if checker.warnings < 1 || !strings.Contains(out.String(), "survived") || !strings.Contains(out.String(), "killed") || !strings.Contains(out.String(), "R3 none") {
 		t.Fatal(out.String())
 	}
-	spec, err := (pose.Store{Root: root}).GetSpec("alpha")
+	spec, err := pose.Specs((pose.Store{Root: root})).Get("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}

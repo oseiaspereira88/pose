@@ -443,7 +443,7 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 	}
 	lookup, lookupErr := store.SpecLookup()
 	if lookupErr != nil {
-		lookup = store.GetSpec
+		lookup = pose.Specs(store).Get
 	}
 	checker.failOrWarnPerItem(len(slugs), func(i int) []string {
 		slug := slugs[i]
@@ -478,7 +478,7 @@ func (checker *nativeChecker) checkArtifactContracts() {
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
 	lookup, lookupErr := store.SpecLookup()
 	if lookupErr != nil {
-		lookup = store.GetSpec
+		lookup = pose.Specs(store).Get
 	}
 	paths := findSpecFilesIn(checker.fsys(), checker.root)
 	for _, path := range paths {
@@ -1057,7 +1057,7 @@ type checkSpec struct {
 }
 
 func (checker *nativeChecker) checkSpecs() {
-	canonical, _ := (pose.Store{Root: checker.root, FS: checker.fsys()}).ListSpecs("", "")
+	canonical, _ := pose.Specs((pose.Store{Root: checker.root, FS: checker.fsys()})).List("", "")
 	specs := map[string]checkSpec{}
 	validStatus := map[string]bool{"draft": true, "in-progress": true, "done": true, "blocked": true, "superseded": true, "abandoned": true}
 	for _, sp := range canonical {
@@ -1438,7 +1438,7 @@ func (checker *nativeChecker) checkChangelogs() {
 		}
 		covered[slug] = true
 		store := pose.Store{Root: checker.root, FS: checker.fsys()}
-		if _, err := store.GetSpec(slug); err != nil {
+		if _, err := pose.Specs(store).Get(slug); err != nil {
 			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s points to a missing spec: %s", "changelog: fragment %s aponta para spec inexistente: %s"), filepath.Base(path), slug))
 		}
 		if !valid[fields["category"]] {

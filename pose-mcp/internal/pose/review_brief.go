@@ -452,7 +452,7 @@ func (s Store) smokeScriptFor(scope ReviewBundleScope) (smokeScript, error) {
 	if scope.Slug == "" {
 		return smokeScript{}, nil
 	}
-	spec, err := s.GetSpec(scope.Slug)
+	spec, err := Specs(s).Get(scope.Slug)
 	if err != nil {
 		return smokeScript{}, err
 	}

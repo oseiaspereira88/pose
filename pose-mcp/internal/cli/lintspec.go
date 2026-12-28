@@ -1229,7 +1229,7 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 	if target == "--all" {
 		store := posepkg.Store{Root: root}
 		inputs.project = root
-		_, err := store.VisitSpecs(func(sp posepkg.Spec) error {
+		_, err := posepkg.Specs(store).Visit(func(sp posepkg.Spec) error {
 			inputs.visiting = &sp
 			defer func() { inputs.visiting = nil }()
 			path := sp.Path
@@ -1247,7 +1247,7 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 	var closeoutHookErr error
 	if target != "--all" {
 		store := posepkg.Store{Root: root}
-		sp, err := store.GetSpec(target)
+		sp, err := posepkg.Specs(store).Get(target)
 		if err != nil {
 			fmt.Fprintf(stderr, cliText(locale, "Error: spec not found: %s\n", "Erro: spec não encontrada: %s\n"), target)
 			return 2
@@ -1489,10 +1489,10 @@ func (c *lintCatalog) load() {
 		if lookup, err := store.SpecLookup(); err == nil {
 			c.lookup = lookup
 		} else {
-			c.lookup = store.GetSpec
+			c.lookup = posepkg.Specs(store).Get
 		}
 		c.statusOf = map[string]string{}
-		if summaries, err := store.ListSpecs("", ""); err == nil {
+		if summaries, err := posepkg.Specs(store).List("", ""); err == nil {
 			for _, item := range summaries {
 				c.statusOf[item.Slug] = item.Status
 			}

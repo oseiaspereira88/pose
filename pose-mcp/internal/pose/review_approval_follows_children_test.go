@@ -168,7 +168,7 @@ func TestRoadmapApprovalFollowsItsDescendants(t *testing.T) {
 // A reopened child stops standing under a done parent, though it stays approved.
 func TestChildMustBeClosedUnderADoneParent(t *testing.T) {
 	root, s, _, _, _ := approvedParentFixture(t, true)
-	spec, err := s.GetSpec("backend")
+	spec, err := Specs(s).Get("backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -500,7 +500,7 @@ func TestLatestNegativeSkipsAReplacedApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	attestChildReview(t, s, negative, now.Add(time.Minute), "rejected")
-	spec, err := s.GetSpec("backend")
+	spec, err := Specs(s).Get("backend")
 	if err != nil {
 		t.Fatal(err)
 	}

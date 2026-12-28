@@ -13,7 +13,7 @@ import (
 func lineageSpec(t *testing.T, root, slug, links string) *Spec {
 	t.Helper()
 	writeReviewFixture(t, root, ".pose/specs/"+slug+".md", "---\nslug: "+slug+"\nstatus: done\nremediates: "+links+"\n---\n# Spec\n")
-	sp, err := (Store{Root: root}).GetSpec(slug)
+	sp, err := Specs((Store{Root: root})).Get(slug)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestRemediationLineageCycleBoundsAndConfinement(t *testing.T) {
 		}
 		lineageSpec(t, bounded, fmt.Sprintf("n%d", i), links)
 	}
-	start, err := (Store{Root: bounded}).GetSpec("n0")
+	start, err := Specs((Store{Root: bounded})).Get("n0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 		t.Fatalf("missing finding: %v", err)
 	}
 	sp.Remediates = []string{"finding:" + att.AttestationID + "/F1@defect-fix"}
-	backend, err := store.GetSpec("backend")
+	backend, err := Specs(store).Get("backend")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -22,7 +22,7 @@ func TestAPremiseOutlivesItsDelivery(t *testing.T) {
 	if got := premiseObligationsFor(t, s); len(got) != 1 {
 		t.Fatalf("the fixture does not signal: %+v", got)
 	}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -316,7 +316,7 @@ func TestAWithdrawnPremiseAsksForNothing(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(s.Root, "api/payments.proto"), []byte("syntax = \"proto3\";\nmessage Charge {}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		t.Fatal(err)
 	}

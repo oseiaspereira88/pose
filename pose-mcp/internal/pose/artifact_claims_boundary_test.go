@@ -112,7 +112,7 @@ func TestArtifactClaimsSectionEnd(t *testing.T) {
 // the one that was reading past the end of its section.
 func TestArtifactClaimsRepositoryBaseline(t *testing.T) {
 	store := Store{Root: repoRootForClaims(t)}
-	specs, err := store.ListSpecs("", "")
+	specs, err := Specs(store).List("", "")
 	if err != nil {
 		t.Skipf("spec registry unavailable: %v", err)
 	}
@@ -124,7 +124,7 @@ func TestArtifactClaimsRepositoryBaseline(t *testing.T) {
 		// ListSpecs returns frontmatter without bodies, so the body has to be
 		// fetched. Measuring the listing's empty Body would have reported a clean
 		// baseline over nothing, which is what the final assertion here guards.
-		spec, err := store.GetSpec(specs[i].Slug)
+		spec, err := Specs(store).Get(specs[i].Slug)
 		if err != nil || spec == nil {
 			continue
 		}

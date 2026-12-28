@@ -48,11 +48,11 @@ func TestSpecFormatMigrate_SingleAndAll(t *testing.T) {
 
 	// Verify engine can still resolve both
 	store := pose.Store{Root: root}
-	spAuth, err := store.GetSpec("auth")
+	spAuth, err := pose.Specs(store).Get("auth")
 	if err != nil || spAuth.Slug != "auth" {
 		t.Fatalf("engine failed to resolve migrated auth: %v, %+v", err, spAuth)
 	}
-	spBilling, err := store.GetSpec("billing")
+	spBilling, err := pose.Specs(store).Get("billing")
 	if err != nil || spBilling.Slug != "billing" {
 		t.Fatalf("engine failed to resolve migrated billing: %v, %+v", err, spBilling)
 	}

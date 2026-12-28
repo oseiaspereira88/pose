@@ -2048,7 +2048,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 	}
 	var path string
 	if scope.Kind == "spec" {
-		sp, err := store.GetSpec(scope.Slug)
+		sp, err := posemodel.Specs(store).Get(scope.Slug)
 		if err != nil {
 			fmt.Fprintf(stderr, "pose close: %v\n", err)
 			return 1
@@ -2146,7 +2146,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 		}
 	}
 	if scope.Kind == "spec" {
-		sp, err := store.GetSpec(scope.Slug)
+		sp, err := posemodel.Specs(store).Get(scope.Slug)
 		if err != nil {
 			render(io.Discard, stderr).Failure("pose close: " + err.Error())
 			return 1
@@ -2220,14 +2220,14 @@ func nextCloses(store posemodel.Store, ref string) []string {
 	next := []string{}
 	switch scope.Kind {
 	case "spec":
-		reached, err := store.ReachedMilestones(scope.Slug)
+		reached, err := posemodel.Progress(store).ReachedMilestones(scope.Slug)
 		if err != nil {
 			return []string{"unavailable: " + err.Error()}
 		}
 		for _, milestone := range reached {
 			next = append(next, "pose close "+milestone)
 		}
-		roadmaps, err := store.RoadmapsReachedBy(scope.Slug)
+		roadmaps, err := posemodel.Progress(store).RoadmapsReachedBy(scope.Slug)
 		if err != nil {
 			return []string{"unavailable: " + err.Error()}
 		}
@@ -2235,7 +2235,7 @@ func nextCloses(store posemodel.Store, ref string) []string {
 			next = append(next, "pose close roadmap:"+roadmap)
 		}
 	case "milestone":
-		if store.RoadmapReached(scope.Roadmap) {
+		if posemodel.Progress(store).RoadmapReached(scope.Roadmap) {
 			next = append(next, "pose close roadmap:"+scope.Roadmap)
 		}
 	}
@@ -2444,7 +2444,7 @@ func closeTargetDigest(root string, store posemodel.Store, ref string) string {
 	path := ""
 	switch scope.Kind {
 	case "spec":
-		sp, err := store.GetSpec(scope.Slug)
+		sp, err := posemodel.Specs(store).Get(scope.Slug)
 		if err != nil {
 			return ""
 		}

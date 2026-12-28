@@ -95,7 +95,7 @@ func (s Store) AdjudicationQuestions(scope ReviewBundleScope) ([]AdjudicationQue
 	if scope.Slug == "" {
 		return nil, nil
 	}
-	spec, err := s.GetSpec(scope.Slug)
+	spec, err := Specs(s).Get(scope.Slug)
 	if err != nil {
 		return nil, err
 	}

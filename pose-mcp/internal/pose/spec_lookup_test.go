@@ -28,7 +28,7 @@ func TestASpecLookupAnswersAsGetSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, slug := range []string{"alpha", "twin", "absent"} {
-		want, wantErr := s.GetSpec(slug)
+		want, wantErr := Specs(s).Get(slug)
 		got, gotErr := lookup(slug)
 		if (wantErr == nil) != (gotErr == nil) || (wantErr != nil && wantErr.Error() != gotErr.Error()) {
 			t.Fatalf("%s: lookup error %v, GetSpec error %v", slug, gotErr, wantErr)

@@ -38,7 +38,7 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	claims := []posemodel.ArtifactClaim{}
 	problems := []string{}
 	excluded := map[string]bool{}
-	specs, err := store.VisitSpecs(func(full posemodel.Spec) error {
+	specs, err := posemodel.Specs(store).Visit(func(full posemodel.Spec) error {
 		if full.Status != "in-progress" {
 			return nil
 		}

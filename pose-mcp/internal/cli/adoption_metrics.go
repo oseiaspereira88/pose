@@ -60,7 +60,7 @@ func computeAdoptionV2(root string, report *adoptionReport) {
 	if root == "" {
 		return
 	}
-	specs, err := (posemodel.Store{Root: root}).ListSpecs("", "")
+	specs, err := posemodel.Specs((posemodel.Store{Root: root})).List("", "")
 	if err != nil {
 		report.TaskSuccessReasonV2 = "specs could not be listed: " + err.Error()
 		return

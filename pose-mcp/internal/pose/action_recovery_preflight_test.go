@@ -609,7 +609,7 @@ func TestActionRecoveryTypedNextStepReachesWriteDiagnostics(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	spec, err := s.GetSpec("storage")
+	spec, err := Specs(s).Get("storage")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -236,7 +236,7 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 	}
 	body := rm.Body
 	if body == "" {
-		if full, err := s.GetRoadmap(rm.Slug); err == nil {
+		if full, err := Roadmaps(s).Get(rm.Slug); err == nil {
 			body = full.Body
 		}
 	}
@@ -302,7 +302,7 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 			if ref.Project != "" && ref.Project != project {
 				continue // a roadmap of another project: not this association
 			}
-			if _, err := s.GetRoadmap(ref.Slug); err != nil {
+			if _, err := Roadmaps(s).Get(ref.Slug); err != nil {
 				diagnostics = append(diagnostics, fmt.Sprintf("ADR %s declares %s, which names no roadmap of this project", name, item))
 				continue
 			}
@@ -332,7 +332,7 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 			if strings.EqualFold(filepath.Base(target), "README.md") {
 				continue
 			}
-			if _, err := s.GetRoadmap(strings.TrimSuffix(filepath.Base(target), ".md")); err != nil {
+			if _, err := Roadmaps(s).Get(strings.TrimSuffix(filepath.Base(target), ".md")); err != nil {
 				diagnostics = append(diagnostics, "ADR "+name+" links to "+dest+", which could not be read as a roadmap of this project")
 				continue
 			}

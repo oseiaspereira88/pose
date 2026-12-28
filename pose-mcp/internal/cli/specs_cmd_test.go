@@ -102,7 +102,7 @@ func TestNewSpec_DatePrefixScaffold(t *testing.T) {
 	}
 
 	store := pose.Store{Root: root}
-	sp, err := store.GetSpec("checkout-flow")
+	sp, err := pose.Specs(store).Get("checkout-flow")
 	if err != nil {
 		t.Fatalf("GetSpec failed to find created dated spec: %v", err)
 	}

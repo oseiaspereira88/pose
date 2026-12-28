@@ -55,7 +55,7 @@ func TestQualifiedArtifactLayoutsIdentityAndDigest(t *testing.T) {
 		t.Fatalf("git commit: %s %v", out, err)
 	}
 	r := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.stable": root}})}
-	list, err := (Store{Root: root}).ListSpecs("", "")
+	list, err := Specs((Store{Root: root})).List("", "")
 	if err != nil || len(list) != 6 {
 		t.Fatalf("listing: %+v %v", list, err)
 	}

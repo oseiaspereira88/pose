@@ -6,15 +6,14 @@ package pose
 import (
 	specapi "github.com/harne8/pose-mcp/internal/specs"
 
-	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/core"
 	"os"
 	"path/filepath"
-	"reflect"
+
 	"regexp"
-	"sort"
+
 	"strconv"
 	"strings"
 	"sync"
@@ -136,34 +135,37 @@ func cloneSpec(sp Spec) Spec { return specapi.Clone(sp) }
 
 func (s Store) specsDir() string { return InstancePath(s.Root, "specs") }
 
-// GetSpec returns a spec by slug, body included. The canonical layout is
-// .pose/specs/<slug>/spec.md or date-prefixed .pose/specs/<YYYY-MM-DD>-<slug>/spec.md;
-// flat legacy/dated files (.pose/specs/<slug>.md, .pose/specs/<YYYY-MM-DD>-<slug>.md)
-// and section-split directories are also supported.
-func (s Store) GetSpec(slug string) (*Spec, error) {
-	return s.getSpec(slug, nil)
+// Specs binds each operation to its current authorized view. A saved
+// method value must recheck the binding even after a shared view retires.
+func Specs(store Store) specapi.Catalogue {
+	return specapi.Catalogue{Open: func() (specapi.View, error) {
+		s, err := store.prepareReviewOperationRead()
+		if err != nil {
+			return specapi.View{}, err
+		}
+		return specView(s), nil
+	}}
 }
 
-// getSpec optionally returns exactly the source that supplied the body. A
-// resolver must digest that read, never a second read of the same path.
-func (s Store) getSpec(slug string, source *string) (*Spec, error) {
-	if err := ValidateSlug(slug); err != nil {
-		return nil, err
+func specView(s Store) specapi.View {
+	return specapi.View{
+		Reader: listedReader(s.fsys(), s.Root, s.observeReviewSpecBody),
+		Scan:   specScan(s), Changed: ErrGovernanceReadViewChanged,
+		ReviewSpec: s.reviewViewSpec, ReviewList: s.reviewViewSpecs,
+		Snapshot: func() *specapi.Snapshot {
+			if s.specs == nil {
+				return nil
+			}
+			return s.snapshotCatalogue().snapshot()
+		},
+		Served: specSnapshotServed,
 	}
-	var err error
-	s, err = s.prepareReviewOperationRead()
-	if err != nil {
-		return nil, err
+}
+
+func specScan(s Store) specapi.Scan {
+	return func(visit func(Spec)) ([32]byte, error) {
+		return s.scanSpecLocations(treeSpecLocations{}, catalogueInput, visit)
 	}
-	if sp, handled, err := s.reviewViewSpec(slug, source); handled {
-		return sp, err
-	}
-	var catalogue *specCatalogue
-	if s.specs != nil {
-		catalogue = s.snapshotCatalogue()
-	}
-	lookup := catalogueLookup{listedReader(s.fsys(), s.Root, s.observeReviewSpecBody), s.scanSpecLocations}
-	return lookup.lookup(slug, catalogue, source)
 }
 
 // SpecLookup is GetSpec for many slugs of one operation: the catalogue is
@@ -182,7 +184,7 @@ func (s Store) SpecLookup() (func(slug string) (*Spec, error), error) {
 	if s.specs != nil && s.reviewView == nil {
 		s.snapshotCatalogue()
 	}
-	return s.GetSpec, nil
+	return Specs(s).Get, nil
 }
 
 func listedReader(files Files, root string, observe func(Spec, *Spec) error) specapi.ListedReader {
@@ -197,115 +199,6 @@ func listedReader(files Files, root string, observe func(Spec, *Spec) error) spe
 	}
 }
 
-// VisitSpecs reads full bodies without discovering the entire catalogue for
-// each slug. The callback consumes one body at a time; bodies are not cached.
-// The returned listing stays light. Duplicate identities and changed catalogue
-// metadata fail the whole operation, never selecting an arbitrary match.
-// This read is not an authorization snapshot: write gates must still revalidate.
-func (s Store) VisitSpecs(visit func(Spec) error) ([]Spec, error) {
-	var err error
-	s, err = s.prepareReviewOperationRead()
-	if err != nil {
-		return nil, err
-	}
-	// A prior store snapshot is unsuitable for a new capture of current inputs.
-	specs, err := s.listSpecs("", "")
-	if err != nil {
-		return nil, err
-	}
-	seen := make(map[string]bool, len(specs))
-	bodyDigests := make(map[string][32]byte, len(specs))
-	for _, listed := range specs {
-		if seen[listed.Slug] {
-			return nil, SpecIdentityConflictError{Slug: listed.Slug}
-		}
-		seen[listed.Slug] = true
-	}
-	for _, listed := range specs {
-		full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(listed, nil)
-		if err != nil {
-			return nil, err
-		}
-		metadata := *full
-		metadata.Body = ""
-		if !reflect.DeepEqual(listed, metadata) {
-			return nil, fmt.Errorf("pose: spec catalogue changed during read: %s", listed.Slug)
-		}
-		bodyDigests[listed.Slug] = sha256.Sum256([]byte(full.Body))
-		if err := visit(*full); err != nil {
-			return nil, err
-		}
-	}
-	current, err := s.listSpecs("", "")
-	if err != nil {
-		return nil, err
-	}
-	if !reflect.DeepEqual(specs, current) {
-		return nil, fmt.Errorf("pose: spec catalogue changed during read")
-	}
-	for _, listed := range current {
-		full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(listed, nil)
-		if err != nil {
-			return nil, err
-		}
-		if bodyDigests[listed.Slug] != sha256.Sum256([]byte(full.Body)) {
-			return nil, fmt.Errorf("pose: spec catalogue changed during read: %s body", listed.Slug)
-		}
-		full.Body = ""
-		if !reflect.DeepEqual(listed, *full) {
-			return nil, fmt.Errorf("pose: spec catalogue changed during read: %s", listed.Slug)
-		}
-	}
-	return specs, nil
-}
-
-// ListSpecs returns the frontmatter of every spec (no body), sorted by slug.
-// status, when non-empty, filters case-insensitively on the lifecycle state;
-// multiple states can be requested in one call as a comma-separated list
-// (e.g. "draft,in-progress,blocked") so a caller wanting "everything open"
-// does not need one round trip per status. components, when non-empty,
-// filters case-insensitively on the spec's `components:` frontmatter tags
-// (also comma-separated) with OR semantics: a spec is included when at
-// least one of its tags matches at least one requested value — a
-// cross-cutting spec tagged with several components stays visible from any
-// one of them. Either filter left empty applies no filtering on that axis,
-// preserving the pre-existing behavior for callers that only care about
-// status.
-func (s Store) ListSpecs(status, components string) ([]Spec, error) {
-	var err error
-	s, err = s.prepareReviewOperationRead()
-	if err != nil {
-		return nil, err
-	}
-	if specs, handled, err := s.reviewViewSpecs(status, components); handled {
-		return specs, err
-	}
-	if s.specs == nil {
-		return s.listSpecs(status, components)
-	}
-	c := s.snapshotCatalogue()
-	if c.err != nil {
-		return nil, c.err
-	}
-	if c.fallback {
-		return s.listCapturedSpecs(status, components, &c.digest)
-	}
-	specSnapshotServed(len(c.entries))
-	wantedStatus := splitStatusFilter(status)
-	wantedComponents := splitCommaFilter(components)
-	specs := []Spec{}
-	for _, sp := range c.entries {
-		if len(wantedStatus) > 0 && !statusMatchesAny(sp.Status, wantedStatus) {
-			continue
-		}
-		if len(wantedComponents) > 0 && !componentsMatchAny(sp.Components, wantedComponents) {
-			continue
-		}
-		specs = append(specs, cloneSpec(sp))
-	}
-	return specs, nil
-}
-
 // specSnapshotServed observes each scan of a memoized listing; tests count
 // the specs one operation copies.
 var specSnapshotServed = func(n int) {}
@@ -314,31 +207,8 @@ var specSnapshotServed = func(n int) {}
 // work separately from read-view byte capture and final audit I/O.
 var specCatalogueListed = func(root string) {}
 
-func (s Store) listSpecs(status, components string) ([]Spec, error) {
-	return s.listCapturedSpecs(status, components, nil)
-}
-
 func (s Store) listCapturedSpecs(status, components string, expected *[32]byte) ([]Spec, error) {
-	wantedStatus := splitStatusFilter(status)
-	wantedComponents := splitCommaFilter(components)
-	specs := []Spec{}
-	digest, err := s.scanSpecLocations(treeSpecLocations{}, catalogueInput, func(sp Spec) {
-		if len(wantedStatus) > 0 && !statusMatchesAny(sp.Status, wantedStatus) {
-			return
-		}
-		if len(wantedComponents) > 0 && !componentsMatchAny(sp.Components, wantedComponents) {
-			return
-		}
-		specs = append(specs, sp)
-	})
-	if err != nil {
-		return nil, err
-	}
-	if expected != nil && digest != *expected {
-		return nil, fmt.Errorf("pose: inputs-changed: %w", ErrGovernanceReadViewChanged)
-	}
-	sort.Slice(specs, func(i, j int) bool { return specs[i].Slug < specs[j].Slug })
-	return specs, nil
+	return specapi.ScanList(specScan(s), status, components, expected, ErrGovernanceReadViewChanged)
 }
 
 // splitCommaFilter parses a comma-separated filter into its wanted values. A
@@ -456,12 +326,7 @@ func cleanValue(v string) string            { return specapi.CleanFrontmatterVal
 func parseInlineList(value string) []string { return specapi.ParseInlineList(value) }
 func firstHeading(body string) string       { return specapi.FirstHeading(body) }
 
-// SpecIdentityConflictError prevents arbitrary first-file wins inside one owner.
-type SpecIdentityConflictError struct{ Slug string }
-
-func (e SpecIdentityConflictError) Error() string {
-	return fmt.Sprintf("conflicting artifact identity: spec:%s", e.Slug)
-}
+type SpecIdentityConflictError = specapi.SpecIdentityConflictError
 
 var datedSpecName = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}[-_]`)
 

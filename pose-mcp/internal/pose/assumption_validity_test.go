@@ -184,7 +184,7 @@ func TestValidityFieldsAreParsedAndDoNotChangeExistingDigests(t *testing.T) {
 
 func mustReadSpec(t *testing.T, s Store, slug string) string {
 	t.Helper()
-	sp, err := s.GetSpec(slug)
+	sp, err := Specs(s).Get(slug)
 	if err != nil {
 		t.Fatal(err)
 	}

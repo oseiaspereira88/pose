@@ -59,7 +59,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	}
 
 	// Spec layouts and statuses.
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		return inv, err
 	}

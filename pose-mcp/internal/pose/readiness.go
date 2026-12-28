@@ -22,7 +22,7 @@ func (s Store) milestoneWaitingReason(ref string) string {
 	if !ok {
 		return "malformed milestone ref (want milestone:<roadmap>/<id>)"
 	}
-	rm, err := s.GetRoadmap(roadmapSlug)
+	rm, err := Roadmaps(s).Get(roadmapSlug)
 	if err != nil {
 		return fmt.Sprintf("roadmap %q not found", roadmapSlug)
 	}
@@ -39,7 +39,7 @@ func (s Store) milestoneWaitingReason(ref string) string {
 				}
 				continue
 			}
-			dep, depErr := s.GetSpec(specSlug)
+			dep, depErr := Specs(s).Get(specSlug)
 			if depErr != nil {
 				pending = append(pending, specSlug+" (not found)")
 				continue
@@ -58,7 +58,7 @@ func (s Store) milestoneWaitingReason(ref string) string {
 
 // roadmapWaitingReason resolves a roadmap ref: empty reason = roadmap done.
 func (s Store) roadmapWaitingReason(slug string) string {
-	rm, err := s.GetRoadmap(slug)
+	rm, err := Roadmaps(s).Get(slug)
 	if err != nil {
 		return fmt.Sprintf("roadmap %q not found", slug)
 	}
@@ -142,7 +142,7 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 		// while sharing the captured operation's dependency traversal budget.
 		resolver.governanceDepthLimit = view.operation.resolver.governanceDepthLimit
 	}
-	sp, err := s.GetSpec(slug)
+	sp, err := Specs(s).Get(slug)
 	if err != nil {
 		return nil, err
 	}

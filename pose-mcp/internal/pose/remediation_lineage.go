@@ -127,7 +127,7 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 			if states[slug] == 2 {
 				continue
 			}
-			target, err := s.GetSpec(slug)
+			target, err := Specs(s).Get(slug)
 			if err != nil || target.Slug != slug {
 				return lineageError("orphan", "target spec cannot be resolved with its declared identity")
 			}
@@ -275,7 +275,7 @@ func sortedRemediationCountedCategories() []string {
 //     defect.
 func (s Store) remediationProjection(now time.Time, sinceDays, maturityDays, minSample int, band string) GovernanceRemediationDimensions {
 	dimensions := GovernanceRemediationDimensions{ByCategory: map[string]int{}, CountedCategories: sortedRemediationCountedCategories()}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		dimensions.Reason = "spec registry is unreadable"
 		return dimensions

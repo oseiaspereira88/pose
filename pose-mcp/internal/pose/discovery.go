@@ -779,7 +779,7 @@ func (s Store) GenerateConsolidatedAssessment(states []*ComponentDiscoveryState)
 
 	// Fetch open specs
 	var openSpecsCount int
-	if openSpecs, err := s.ListSpecs("draft,in_progress,in-progress", ""); err == nil {
+	if openSpecs, err := Specs(s).List("draft,in_progress,in-progress", ""); err == nil {
 		openSpecsCount = len(openSpecs)
 	}
 

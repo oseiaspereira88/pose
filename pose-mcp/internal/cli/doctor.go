@@ -494,7 +494,7 @@ func runDoctorDiagnostics(locale cliLocale) (root string, findings []doctorFindi
 	// empirically while implementing this check — spec
 	// pose-review-scope-trailer-check Decision 2.) Warn before someone hits
 	// "no immutable attributed change set exists" at seal time.
-	if specs, err := (posemodel.Store{Root: root}).ListSpecs("", ""); err == nil {
+	if specs, err := posemodel.Specs((posemodel.Store{Root: root})).List("", ""); err == nil {
 		recorded := map[string]bool{}
 		for _, set := range loadRecordedChangeSets(root) {
 			if set.Spec != "" {

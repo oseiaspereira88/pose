@@ -244,7 +244,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 	if err := requireSpecTransferCapability(NativeFiles(), destinationStore); err != nil {
 		return plan, err
 	}
-	sourceSpec, err := sourceStore.GetSpec(request.Source.Slug)
+	sourceSpec, err := Specs(sourceStore).Get(request.Source.Slug)
 	if err != nil {
 		return plan, specTransferError("source-spec-unavailable")
 	}
@@ -268,7 +268,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		return plan, specTransferError("transfer-in-progress")
 	}
 
-	destinationSpec, destErr := destinationStore.GetSpec(request.Destination.Slug)
+	destinationSpec, destErr := Specs(destinationStore).Get(request.Destination.Slug)
 	destinationExists := destErr == nil && destinationSpec != nil
 	if destErr != nil {
 		var conflict SpecIdentityConflictError
@@ -702,7 +702,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 			blockers = append(blockers, "unavailable-project:"+projectID)
 			continue
 		}
-		specs, err := store.ListSpecs("", "")
+		specs, err := Specs(store).List("", "")
 		if err != nil {
 			blockers = append(blockers, "unreadable-spec-index:"+projectID)
 			continue
@@ -724,7 +724,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 				return nil, nil, err
 			}
 		}
-		roadmaps, err := store.ListRoadmaps()
+		roadmaps, err := Roadmaps(store).List()
 		if err != nil {
 			blockers = append(blockers, "unreadable-roadmap-index:"+projectID)
 			continue
@@ -1029,7 +1029,7 @@ func validateTerminalTargetRef(resolver ArtifactResolver, raw string, mustBeOpen
 	if err != nil {
 		return specTransferError("requirement-map-target-unavailable")
 	}
-	spec, err := store.GetSpec(ref.Slug)
+	spec, err := Specs(store).Get(ref.Slug)
 	if err != nil || spec == nil {
 		return specTransferError("requirement-map-target-unavailable")
 	}
@@ -1645,7 +1645,7 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Stor
 	if sourceStore.Root == "" || destinationStore.Root == "" || sameProjectRoot(NativeFiles(), sourceStore.Root, destinationStore.Root) {
 		return specTransferError("invalid-plan")
 	}
-	source, err := sourceStore.GetSpec(plan.Source.Slug)
+	source, err := Specs(sourceStore).Get(plan.Source.Slug)
 	if err != nil {
 		return specTransferError("source-spec-unavailable")
 	}
@@ -1657,7 +1657,7 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Stor
 		return err
 	}
 	if plan.DestinationExists {
-		destination, err := destinationStore.GetSpec(plan.Destination.Slug)
+		destination, err := Specs(destinationStore).Get(plan.Destination.Slug)
 		if err != nil {
 			return specTransferError("destination-spec-unavailable")
 		}
@@ -1683,7 +1683,7 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Stor
 			return err
 		}
 		if impact.Owner.Kind == "spec" {
-			owner, err := store.GetSpec(impact.Owner.Slug)
+			owner, err := Specs(store).Get(impact.Owner.Slug)
 			if err != nil {
 				return specTransferError("reference-unavailable")
 			}
@@ -1911,7 +1911,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		if err != nil || digestHex(sourceRaw) != plan.SourceDigest {
 			return status, specTransferError("source-changed-before-stage")
 		}
-		sourceSpec, err := sourceStore.GetSpec(plan.Source.Slug)
+		sourceSpec, err := Specs(sourceStore).Get(plan.Source.Slug)
 		if err != nil {
 			return status, specTransferError("source-spec-unavailable")
 		}

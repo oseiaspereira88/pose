@@ -83,7 +83,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 	for _, slug := range m.Specs {
 		ref := "spec:" + slug
 		selected[slug] = true
-		sp, e := s.GetSpec(slug)
+		sp, e := Specs(s).Get(slug)
 		if e != nil {
 			p.add(ref, "source", "unknown", e.Error())
 			continue
@@ -129,13 +129,13 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 			p.add("claims", "moved-claim", "unmet", claim+" (resolve or pass --allow-moved-claims)")
 		}
 	}
-	roadmaps, e := s.ListRoadmaps()
+	roadmaps, e := Roadmaps(s).List()
 	if e != nil {
 		p.add("roadmaps", "coverage", "unknown", e.Error())
 	}
 	var relevant []Roadmap
 	for _, rm := range roadmaps {
-		full, e := s.GetRoadmap(rm.Slug)
+		full, e := Roadmaps(s).Get(rm.Slug)
 		if e != nil {
 			p.add("roadmap:"+rm.Slug, "coverage", "unknown", e.Error())
 			continue

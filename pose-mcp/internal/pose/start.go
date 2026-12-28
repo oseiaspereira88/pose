@@ -10,64 +10,24 @@ package pose
 // policy's atomic_start_version capability, so adopting it is explicit.
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"sort"
-	"strings"
-	"time"
 
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
 	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
 const (
-	StartSchemaVersion       = 1
+	StartSchemaVersion       = specapi.StartSchemaVersion
 	AtomicStartPolicyVersion = 1
 )
 
-// StartPlan is the digest-bound preview of a start.
-type StartPlan struct {
-	SchemaVersion int          `json:"schema_version"`
-	Spec          string       `json:"spec"`
-	SpecPath      string       `json:"spec_path"`
-	SpecDigest    string       `json:"spec_digest"`
-	Revision      string       `json:"revision"`
-	FromStatus    string       `json:"from_status"`
-	Ready         bool         `json:"ready"`
-	WaitingOn     []WaitingRef `json:"waiting_on"`
-	Reason        string       `json:"reason,omitempty"`
-	// PendingDependencies are in-progress spec dependencies a deferred-gates
-	// start accepted; the dependent's closeout still needs them done (spec
-	// pose-settings-and-deferred-gates-mode R6).
-	PendingDependencies []string `json:"pending_dependencies,omitempty"`
-	Obligations         []string `json:"obligations"`
-	// ObligationItems types Obligations: each declared review criterion the
-	// start leaves owed at closeout (spec pose-typed-producer-diagnostics).
-	ObligationItems []Diagnostic            `json:"obligation_items,omitempty"`
-	Baseline        ContractNodesProjection `json:"baseline"`
-	Digest          string                  `json:"digest"`
-	// Warnings report and do not refuse, so they stay outside the digest: closing
-	// a predecessor between preview and apply does not change what was reviewed.
-	Warnings []string `json:"warnings,omitempty"`
-}
-
-// StartRecord is the journal of one applied start.
-type StartRecord struct {
-	SchemaVersion    int                     `json:"schema_version"`
-	Spec             string                  `json:"spec"`
-	PlanDigest       string                  `json:"plan_digest"`
-	Revision         string                  `json:"revision"`
-	SpecDigestBefore string                  `json:"spec_digest_before"`
-	SpecDigestAfter  string                  `json:"spec_digest_after"`
-	Baseline         ContractNodesProjection `json:"baseline"`
-	Phase            string                  `json:"phase"` // baseline-recorded | started
-	RecordedAt       string                  `json:"recorded_at"`
-}
+type StartPlan = specapi.StartPlan[WaitingRef, Diagnostic, ContractNodesProjection]
+type StartRecord = specapi.StartRecord[ContractNodesProjection]
 
 // NodeOrigin classifies one current node against the recorded baseline.
 type NodeOrigin struct {
@@ -94,17 +54,8 @@ type StartStatus struct {
 	Lock *StartLockError `json:"lock,omitempty"`
 }
 
-// StartBaselineWriteError is a baseline that could not be published. The
-// baseline is published whole or not at all, so nothing was recorded (spec
-// pose-writer-coordination-and-atomic-publication R1/R6).
-type StartBaselineWriteError struct{ Err error }
-
-func (e *StartBaselineWriteError) Error() string { return e.Err.Error() }
-func (e *StartBaselineWriteError) Unwrap() error { return e.Err }
-
-// StartFailureHook is called after each phase apply reaches: tests return an
-// error to interrupt it, and adapters observe which phases the call reached.
-type StartFailureHook func(phase string) error
+type StartBaselineWriteError = specapi.StartBaselineWriteError
+type StartFailureHook = specapi.StartFailureHook
 
 func startError(code string) error { return fmt.Errorf("start: %s", code) }
 
@@ -134,7 +85,7 @@ func (s Store) atomicStartCutoff() string {
 // review plan and the contract-node baseline, and writes nothing.
 func (s Store) PreviewStart(slug string) (StartPlan, error) {
 	plan := StartPlan{SchemaVersion: StartSchemaVersion, Spec: slug, WaitingOn: []WaitingRef{}, Obligations: []string{}}
-	spec, err := s.GetSpec(slug)
+	spec, err := Specs(s).Get(slug)
 	if err != nil {
 		return plan, err
 	}
@@ -150,47 +101,32 @@ func (s Store) PreviewStart(slug string) (StartPlan, error) {
 	plan.SpecDigest = digestHex(raw)
 	plan.Revision = gitHeadAtRootIn(s.fsys(), s.Root, "start")
 	plan.FromStatus = spec.Status
-	if readiness, err := s.SpecReadiness(slug); err == nil {
+	readiness, readErr := s.SpecReadiness(slug)
+	if readErr == nil {
 		plan.Ready, plan.WaitingOn, plan.Reason = readiness.Ready, readiness.WaitingOn, readiness.Reason
-		if !plan.Ready {
-			if pending, ok := s.deferredStartDependencies(plan.WaitingOn); ok {
-				plan.Ready, plan.WaitingOn, plan.PendingDependencies = true, []WaitingRef{}, pending
-				plan.Reason = "ready under deferred gates; in-progress dependencies stay owed at closeout: " + strings.Join(pending, ", ")
-			}
-		}
-	} else {
-		plan.Reason = "readiness unavailable: " + err.Error()
 	}
-	// Governed effects: an unsatisfied action request restricting start
-	// keeps the plan not ready, and apply recomputes the plan, so a request
-	// opened after the preview still refuses the start.
-	if adopted, adoptErr := s.AgencyReadinessAdopted(); adoptErr == nil && adopted {
-		if restrictions, restrictErr := s.GovernedEffectRestrictions(PhaseStart, []string{slug}); restrictErr == nil {
-			for _, o := range restrictions {
-				plan.WaitingOn = append(plan.WaitingOn, WaitingRef{Ref: "action:" + o.Source.Detail, Reason: o.Message, Code: "action-request-pending"})
-				plan.Ready = false
-				if plan.Reason == "" || plan.Reason == "ready" {
-					plan.Reason = "an action request restricts start"
-				}
-			}
-		} else {
-			plan.Ready = false
-			plan.Reason = "governed effects could not be read: " + restrictErr.Error()
+	plan.CheckReadiness(readErr, s.deferredStartDependencies, func() ([]WaitingRef, error) {
+		adopted, err := s.AgencyReadinessAdopted()
+		if err != nil || !adopted {
+			return nil, nil
 		}
-	}
-	if spec.Status != "draft" {
-		plan.Ready = false
-		if plan.Reason == "" {
-			plan.Reason = fmt.Sprintf("spec status is %q; start moves a draft", spec.Status)
+		restrictions, err := s.GovernedEffectRestrictions(PhaseStart, []string{slug})
+		if err != nil {
+			return nil, err
 		}
-	}
+		var actions []WaitingRef
+		for _, o := range restrictions {
+			actions = append(actions, WaitingRef{Ref: "action:" + o.Source.Detail, Reason: o.Message, Code: "action-request-pending"})
+		}
+		return actions, nil
+	})
 	plan.Obligations = s.startObligations(slug)
 	for _, criterion := range plan.Obligations {
 		plan.ObligationItems = append(plan.ObligationItems, NewDiagnostic("review-criterion-owed", "review criterion "+criterion+" is answered at closeout", "spec:"+slug+"#criterion:"+criterion))
 	}
 	plan.Baseline = ProjectContractNodesIn(s.fsys(), slug, spec.Body)
-	plan.Digest = startPlanDigest(plan)
-	plan.Warnings = s.startWarnings(slug)
+	plan.Digest = plan.PlanDigest()
+	plan.Warnings = Progress(s).StartWarnings(slug)
 	return plan, nil
 }
 
@@ -213,11 +149,31 @@ func (s Store) startObligations(slug string) []string {
 	return out
 }
 
-func startPlanDigest(plan StartPlan) string {
-	plan.Digest, plan.Warnings = "", nil
-	raw, _ := json.Marshal(plan)
-	sum := sha256.Sum256(raw)
-	return hex.EncodeToString(sum[:])
+func startJournal(s Store) specapi.StartJournal[WaitingRef, Diagnostic, ContractNodesProjection] {
+	files := s.fsys()
+	path := func(rel string) string { return filepath.Join(s.Root, filepath.FromSlash(rel)) }
+	return specapi.StartJournal[WaitingRef, Diagnostic, ContractNodesProjection]{
+		Adopted: s.AtomicStartAdopted, Validate: ValidateSlug, Preview: s.PreviewStart, Clock: engineEffects(),
+		Lock: func(slug, op string) (func(), error) { return lockStart(s.Root, slug, op) },
+		ReadRecord: func(slug string) (StartRecord, bool, error) {
+			return readStartRecordIn(files, startRecordPath(s.Root, slug))
+		},
+		WriteRecord: func(slug string, r StartRecord, exclusive bool) error {
+			return writeStartRecordIn(files, startRecordPath(s.Root, slug), r, exclusive)
+		},
+		RemoveRecord: func(slug string) error { return files.Remove(startRecordPath(s.Root, slug)) },
+		ReadSource:   func(rel string) ([]byte, error) { return files.ReadFile(path(rel)) },
+		ReadBySlug: func(slug string) ([]byte, error) {
+			sp, err := Specs(s).Get(slug)
+			if err != nil {
+				return nil, err
+			}
+			return files.ReadFile(sp.Path)
+		},
+		Transition: func(rel string, raw []byte, digest string) error {
+			return writeStartTransition(files, path(rel), raw, digest)
+		},
+	}
 }
 
 // ApplyStart records the baseline and moves the spec to in-progress. The
@@ -231,7 +187,7 @@ func (s Store) startForAgent(plan StartPlan, expectedDigest string, failAfter St
 	var result StartRecord
 	err := s.withGovernanceWriteGuard("start.apply", func(guarded Store) error {
 		var err error
-		result, err = guarded.applyStartOnce(plan, expectedDigest, failAfter, agent != "")
+		result, err = startJournal(guarded).Apply(plan, expectedDigest, failAfter, agent != "")
 		return err
 	})
 	if err == nil && result.Phase == "started" {
@@ -242,90 +198,6 @@ func (s Store) startForAgent(plan StartPlan, expectedDigest string, failAfter St
 		s.emitActivity(settingapi.ActivitySpecStarted, result.Spec, payload, result.PlanDigest)
 	}
 	return result, err
-}
-
-func (s Store) applyStart(plan StartPlan, expectedDigest string, failAfter StartFailureHook) (StartRecord, error) {
-	return s.applyStartOnce(plan, expectedDigest, failAfter, false)
-}
-
-func (s Store) applyStartOnce(plan StartPlan, expectedDigest string, failAfter StartFailureHook, exclusive bool) (StartRecord, error) {
-	adopted, err := s.AtomicStartAdopted()
-	if err != nil {
-		return StartRecord{}, err
-	}
-	if !adopted {
-		return StartRecord{}, startError("atomic-start-capability-not-adopted")
-	}
-	if expectedDigest == "" || plan.Digest != expectedDigest || startPlanDigest(plan) != plan.Digest {
-		return StartRecord{}, startError("plan-digest-mismatch")
-	}
-	if ValidateSlug(plan.Spec) != nil {
-		return StartRecord{}, startError("invalid-spec")
-	}
-	unlock, err := lockStart(s.Root, plan.Spec, "start.apply")
-	if err != nil {
-		return StartRecord{}, err
-	}
-	defer unlock()
-
-	recordPath := startRecordPath(s.Root, plan.Spec)
-	specPath := filepath.Join(s.Root, filepath.FromSlash(plan.SpecPath))
-	record, exists, err := readStartRecordIn(s.fsys(), recordPath)
-	if err != nil {
-		return StartRecord{}, err
-	}
-	if exists && exclusive {
-		return StartRecord{}, startError("already-claimed")
-	}
-	if exists && record.PlanDigest != plan.Digest {
-		return record, startError("spec-already-started-with-another-plan")
-	}
-	if exists && record.Phase == "baseline-recorded" {
-		currentSpec, readErr := s.fsys().ReadFile(specPath)
-		if readErr != nil {
-			return record, readErr
-		}
-		if digestHex(currentSpec) == record.SpecDigestBefore {
-			// A baseline record is not authority to perform a later transition.
-			// Recompute readiness while both the root guard and lifecycle lock
-			// are held; only a transition already published may be recovered
-			// without evaluating today's restrictions again.
-			current, planErr := s.PreviewStart(plan.Spec)
-			if planErr != nil {
-				return record, planErr
-			}
-			if !current.Ready {
-				return record, startError("spec-not-ready")
-			}
-			if current.Digest != record.PlanDigest || current.Digest != plan.Digest {
-				return record, startError("stale-plan")
-			}
-		}
-	}
-	if !exists {
-		current, err := s.PreviewStart(plan.Spec)
-		if err != nil {
-			return StartRecord{}, err
-		}
-		if current.Digest != plan.Digest {
-			return StartRecord{}, startError("stale-plan")
-		}
-		if !plan.Ready {
-			return StartRecord{}, startError("spec-not-ready")
-		}
-		raw, err := s.fsys().ReadFile(specPath)
-		if err != nil {
-			return StartRecord{}, err
-		}
-		after := specapi.SetLifecycle(string(raw), plan.Spec, "in-progress")
-		record = StartRecord{SchemaVersion: StartSchemaVersion, Spec: plan.Spec, PlanDigest: plan.Digest, Revision: plan.Revision,
-			SpecDigestBefore: plan.SpecDigest, SpecDigestAfter: digestHex([]byte(after)), Baseline: plan.Baseline,
-			Phase: "baseline-recorded", RecordedAt: time.Now().UTC().Format(time.RFC3339)}
-		if err := writeStartRecordIn(s.fsys(), recordPath, record, true); err != nil {
-			return StartRecord{}, &StartBaselineWriteError{Err: err}
-		}
-	}
-	return finishStart(s.fsys(), recordPath, specPath, plan.Spec, record, failAfter)
 }
 
 // ResumeStart finishes an apply that recorded its baseline for digest and
@@ -339,7 +211,7 @@ func (s Store) ResumeStart(slug, digest string, failAfter StartFailureHook) (Sta
 	var result StartRecord
 	err := s.withGovernanceWriteGuard("start.resume", func(guarded Store) error {
 		var err error
-		result, err = guarded.resumeStart(slug, digest, failAfter)
+		result, err = startJournal(guarded).Resume(slug, digest, failAfter)
 		return err
 	})
 	// A recovered start is a start: it emits the event the interrupted
@@ -351,161 +223,35 @@ func (s Store) ResumeStart(slug, digest string, failAfter StartFailureHook) (Sta
 	return result, err
 }
 
-func (s Store) resumeStart(slug, digest string, failAfter StartFailureHook) (StartRecord, error) {
-	adopted, err := s.AtomicStartAdopted()
-	if err != nil {
-		return StartRecord{}, err
-	}
-	if !adopted {
-		return StartRecord{}, startError("atomic-start-capability-not-adopted")
-	}
-	if ValidateSlug(slug) != nil {
-		return StartRecord{}, startError("invalid-spec")
-	}
-	unlock, err := lockStart(s.Root, slug, "start.resume")
-	if err != nil {
-		return StartRecord{}, err
-	}
-	defer unlock()
-	current, err := s.PreviewStart(slug)
-	if err != nil {
-		return StartRecord{}, err
-	}
-	recordPath := startRecordPath(s.Root, slug)
-	record, exists, err := readStartRecordIn(s.fsys(), recordPath)
-	if err != nil {
-		return StartRecord{}, err
-	}
-	if !exists || digest == "" || record.PlanDigest != digest {
-		return record, startError("plan-digest-mismatch")
-	}
-	if record.Phase == "started" {
-		return record, nil
-	}
-	// Only a transition that was already published is recovered here. A
-	// spec still in its recorded "before" state has published nothing: its
-	// start is judged again by the current plan, with today's readiness and
-	// governed restrictions, never authorized by the persisted baseline.
-	specPath := filepath.Join(s.Root, filepath.FromSlash(current.SpecPath))
-	raw, err := s.fsys().ReadFile(specPath)
-	if err != nil {
-		return record, err
-	}
-	switch digestHex(raw) {
-	case record.SpecDigestAfter:
-		return finishStart(s.fsys(), recordPath, specPath, slug, record, failAfter)
-	case record.SpecDigestBefore:
-		return record, startError("transition-not-published")
-	default:
-		return record, startError("compare-and-swap-conflict")
-	}
-}
-
-// Recovery states of a start that recorded its baseline and did not finish.
 const (
-	StartRecoveryStarted   = "started"              // nothing to recover
-	StartRecoveryPublished = "transition-published" // the spec moved; the same digest finishes it
-	StartRecoveryRetry     = "retry"                // nothing published and the plan is unchanged; the same digest applies it
-	StartRecoveryStale     = "stale-baseline"       // nothing published, but the repository moved on: the digest can never apply
-	StartRecoveryConflict  = "spec-conflict"        // the spec is in neither recorded state
-	StartRecoveryNone      = ""                     // no record for this digest
+	StartRecoveryStarted   = specapi.StartRecoveryStarted
+	StartRecoveryPublished = specapi.StartRecoveryPublished
+	StartRecoveryRetry     = specapi.StartRecoveryRetry
+	StartRecoveryStale     = specapi.StartRecoveryStale
+	StartRecoveryConflict  = specapi.StartRecoveryConflict
+	StartRecoveryNone      = specapi.StartRecoveryNone
 )
 
 // StartRecovery classifies what a start recorded for digest can still do,
 // so a failure never promises a retry that cannot finish (spec
 // pose-cli-mcp-operation-results R6).
 func (s Store) StartRecovery(slug, digest string) (string, error) {
-	record, ok, err := s.GetStartRecord(slug)
-	if err != nil || !ok || record.PlanDigest != digest {
-		return StartRecoveryNone, err
-	}
-	if record.Phase == "started" {
-		return StartRecoveryStarted, nil
-	}
-	current, err := s.PreviewStart(slug)
-	if err != nil {
-		return StartRecoveryNone, err
-	}
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(current.SpecPath)))
-	if err != nil {
-		return StartRecoveryNone, err
-	}
-	switch digestHex(raw) {
-	case record.SpecDigestAfter:
-		return StartRecoveryPublished, nil
-	case record.SpecDigestBefore:
-		if current.Digest == digest {
-			return StartRecoveryRetry, nil
-		}
-		return StartRecoveryStale, nil
-	default:
-		return StartRecoveryConflict, nil
-	}
-}
-
-// finishStart moves the spec to in-progress, reconciling a transition an
-// earlier run already wrote, and records the start as started.
-func finishStart(files Files, recordPath, specPath, slug string, record StartRecord, failAfter StartFailureHook) (StartRecord, error) {
-	if record.Phase == "started" {
-		return record, nil
-	}
-	err := specapi.TransitionStart(slug, record.SpecDigestBefore, record.SpecDigestAfter,
-		func() ([]byte, error) { return files.ReadFile(specPath) },
-		func(after []byte) error { return writeStartTransition(files, specPath, after, record.SpecDigestBefore) }, failAfter)
-	if err != nil {
-		return record, err
-	}
-	record.Phase = "started"
-	if err := writeStartRecordIn(files, recordPath, record, false); err != nil {
-		return record, err
-	}
-	return record, nil
+	return startJournal(s).Recovery(slug, digest)
 }
 
 // CancelStart undoes a start that recorded its baseline but never moved the
 // spec, so no half transition is left behind.
 func (s Store) CancelStart(slug string) error {
 	return s.withGovernanceWriteGuard("start.cancel", func(guarded Store) error {
-		return guarded.cancelStart(slug)
+		return startJournal(guarded).Cancel(slug)
 	})
-}
-
-func (s Store) cancelStart(slug string) error {
-	if ValidateSlug(slug) != nil {
-		return startError("invalid-spec")
-	}
-	unlock, err := lockStart(s.Root, slug, "start.cancel")
-	if err != nil {
-		return err
-	}
-	defer unlock()
-	recordPath := startRecordPath(s.Root, slug)
-	record, exists, err := readStartRecordIn(s.fsys(), recordPath)
-	if err != nil {
-		return err
-	}
-	if !exists {
-		return startError("no-start-to-cancel")
-	}
-	spec, err := s.GetSpec(slug)
-	if err != nil {
-		return err
-	}
-	raw, err := s.fsys().ReadFile(spec.Path)
-	if err != nil {
-		return err
-	}
-	if record.Phase != "baseline-recorded" || digestHex(raw) != record.SpecDigestBefore {
-		return startError("start-already-transitioned")
-	}
-	return s.fsys().Remove(recordPath)
 }
 
 // GetStartStatus classifies the current nodes against the recorded baseline
 // and lists what needs reconciliation. It never writes.
 func (s Store) GetStartStatus(slug string) (StartStatus, error) {
 	status := StartStatus{SchemaVersion: StartSchemaVersion, Spec: slug, Phase: "not-started", Nodes: []NodeOrigin{}}
-	spec, err := s.GetSpec(slug)
+	spec, err := Specs(s).Get(slug)
 	if err != nil {
 		return status, err
 	}

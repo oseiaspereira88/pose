@@ -1795,7 +1795,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	if !supersede {
 		origin := cliGovernedStore(root)
 		runs, _ := origin.ListReviewRuns("")
-		specs, _ := origin.ListSpecs("in-progress", "")
+		specs, _ := posemodel.Specs(origin).List("in-progress", "")
 		held := []string{}
 		for _, spec := range specs {
 			if run := resumableRun(runs, "spec:"+spec.Slug); run != nil && canResume(origin, run.RunID) {
@@ -1848,7 +1848,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// was not carried, when they are sealed again (spec
 	// pose-approval-outlives-other-specs-changes R2).
 	heldBefore := batchesApproved(root)
-	if specs, err := cliGovernedStore(wt).ListSpecs("in-progress", ""); err == nil {
+	if specs, err := posemodel.Specs(cliGovernedStore(wt)).List("in-progress", ""); err == nil {
 		approving := cliGovernedStore(wt)
 		for _, spec := range specs {
 			if spec.Slug == trailer || !batchApprovalHolds(approving, "spec:"+spec.Slug) {
@@ -1937,7 +1937,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	}
 	sealing = true
 	store := cliGovernedStore(wt)
-	specs, err := store.ListSpecs("in-progress", "")
+	specs, err := posemodel.Specs(store).List("in-progress", "")
 	if err != nil {
 		return b, err
 	}
@@ -1947,7 +1947,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// round 28, TraceCatalogue).
 	lookupSpec, lookupErr := store.SpecLookup()
 	if lookupErr != nil {
-		lookupSpec = store.GetSpec
+		lookupSpec = posemodel.Specs(store).Get
 	}
 	sealed := map[string]bool{}
 	toSeal := []batchSealJob{}
@@ -3457,7 +3457,7 @@ func closeApproved(wt string, s *reviewBatchScope) {
 		if len(changed) == 0 {
 			// Nothing left: closed only when the history already holds the
 			// transition.
-			if done, derr := cliGovernedStore(wt).GetSpec(s.Slug); derr != nil || done.Status != "done" {
+			if done, derr := posemodel.Specs(cliGovernedStore(wt)).Get(s.Slug); derr != nil || done.Status != "done" {
 				s.Reason = "approved; the close reported already satisfied but the spec is not done in the history and nothing is left to commit; `pose review batch run` tries it again"
 				return
 			}

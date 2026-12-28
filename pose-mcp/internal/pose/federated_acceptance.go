@@ -213,7 +213,7 @@ func committedFederatedInputs(files Files, root string, paths []string) (map[str
 func canonicalFederatedDigest(value any) string { return fedcap.CanonicalDigest(value) }
 
 func (s Store) FederatedRoadmapAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
-	rm, err := s.GetRoadmap(slug)
+	rm, err := Roadmaps(s).Get(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, err
 	}
@@ -237,7 +237,7 @@ func (s Store) FederatedMilestoneAcceptance(projectID, slug, milestone string, r
 // keeps the depends_on of the roadmap, which is how a bundle sealed before that
 // edge moved to the roadmap reads.
 func (s Store) milestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver, roadmapDependencies bool) (FederatedRoadmapAcceptanceReport, error) {
-	rm, err := s.GetRoadmap(slug)
+	rm, err := Roadmaps(s).Get(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, err
 	}
@@ -266,7 +266,7 @@ func (s Store) milestoneAcceptance(projectID, slug, milestone string, resolver A
 // depends_on names no other project, so its review and closeout keep their
 // previous contract. Local dependencies stay governed by lifecycle checks.
 func (s Store) FederatedSpecAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, bool, error) {
-	sp, err := s.GetSpec(slug)
+	sp, err := Specs(s).Get(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, false, err
 	}
@@ -496,13 +496,13 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 func federatedArtifactLastChange(files Files, source Store, identity ArtifactRef) string {
 	var path string
 	if identity.Kind == "spec" {
-		sp, err := source.GetSpec(identity.Slug)
+		sp, err := Specs(source).Get(identity.Slug)
 		if err != nil {
 			return ""
 		}
 		path = sp.Path
 	} else {
-		rm, err := source.GetRoadmap(identity.Slug)
+		rm, err := Roadmaps(source).Get(identity.Slug)
 		if err != nil {
 			return ""
 		}
@@ -567,13 +567,13 @@ func verifyFederatedArtifactAtRevision(files Files, source Store, identity Artif
 	}
 	var path string
 	if identity.Kind == "spec" {
-		sp, err := source.GetSpec(identity.Slug)
+		sp, err := Specs(source).Get(identity.Slug)
 		if err != nil {
 			return fmt.Errorf("unavailable-artifact")
 		}
 		path = sp.Path
 	} else {
-		rm, err := source.GetRoadmap(identity.Slug)
+		rm, err := Roadmaps(source).Get(identity.Slug)
 		if err != nil {
 			return fmt.Errorf("unavailable-artifact")
 		}
@@ -702,7 +702,7 @@ func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef
 	bundle := verification.Bundle
 	eligible := federatedSourceEvidenceEligibilityIn(files, source.Root, pinnedRevision, bundle.Payload.Subject.Head)
 	if identity.Kind == "spec" {
-		spec, err := source.GetSpec(identity.Slug)
+		spec, err := Specs(source).Get(identity.Slug)
 		if err != nil {
 			return "", "", "", "", nil, nil, []string{scope + ":unavailable-artifact"}
 		}
@@ -820,7 +820,7 @@ func federatedOwnershipConflicts(files Files, projectRoots map[string]Store, res
 	owners := map[string]string{}
 	blockers := []string{}
 	for project, store := range projectRoots {
-		roadmaps, err := store.ListRoadmaps()
+		roadmaps, err := Roadmaps(store).List()
 		if err != nil {
 			blockers = append(blockers, "federated-ownership-unavailable:"+project)
 			continue

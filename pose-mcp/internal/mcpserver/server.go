@@ -716,7 +716,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_spec_amendments: required argument %q missing", "slug")
 		}
-		spec, err := store.GetSpec(a.Slug)
+		spec, err := pose.Specs(store).Get(a.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -829,7 +829,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			sinceDate = parsed
 		}
-		specs, err := store.ListSpecs(a.Status, a.Components)
+		specs, err := pose.Specs(store).List(a.Status, a.Components)
 		if err != nil {
 			return nil, err
 		}
@@ -1478,7 +1478,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		roadmaps, err := store.ListRoadmaps()
+		roadmaps, err := pose.Roadmaps(store).List()
 		if err != nil {
 			return nil, err
 		}
@@ -1498,7 +1498,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_get_roadmap: required argument %q missing", "slug")
 		}
-		return store.GetRoadmap(a.Slug)
+		return pose.Roadmaps(store).Get(a.Slug)
 	case "pose_suggest":
 		var a struct {
 			TaskType string `json:"task_type"`
@@ -2131,19 +2131,19 @@ func (s *Server) getSpecThroughTransferRedirect(ctx context.Context, store pose.
 		projectID = policyInputFromContext(ctx).ProjectID
 	}
 	if projectID == "" || s.roots == nil {
-		return store.GetSpec(slug)
+		return pose.Specs(store).Get(slug)
 	}
 	ref := pose.ArtifactRef{Project: projectID, Kind: "spec", Slug: slug}
 	resolver := s.federatedArtifactResolver(ctx)
 	resolved := resolver.Resolve(projectID, ref.String())
 	if !resolved.Resolved {
 		if resolved.State == "unknown-spec" {
-			return store.GetSpec(slug)
+			return pose.Specs(store).Get(slug)
 		}
 		return nil, fmt.Errorf("spec artifact resolution failed: %s", resolved.State)
 	}
 	if !resolved.Redirected || resolved.CanonicalIdentity == nil {
-		return store.GetSpec(slug)
+		return pose.Specs(store).Get(slug)
 	}
 	canonical := *resolved.CanonicalIdentity
 	final := resolver.Resolve(canonical.Project, canonical.String())
@@ -2159,7 +2159,7 @@ func (s *Server) getSpecThroughTransferRedirect(ctx context.Context, store pose.
 	if err != nil {
 		return nil, err
 	}
-	return target.GetSpec(canonical.Slug)
+	return pose.Specs(target).Get(canonical.Slug)
 }
 
 // dispatchReporter handles the conductor_run_* tools (external-run-reporters).

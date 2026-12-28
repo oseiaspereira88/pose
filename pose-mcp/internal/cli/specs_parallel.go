@@ -222,7 +222,7 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		out.Usage(specsParallelUsage)
 		return 2
 	}
-	spec, err := (posemodel.Store{Root: root}).GetSpec(slug)
+	spec, err := posemodel.Specs((posemodel.Store{Root: root})).Get(slug)
 	if err != nil {
 		out.Failure("pose specs worktree: " + err.Error())
 		return 1

@@ -41,7 +41,7 @@ func deriveSection(store pose.Store, name string) (body, status string) {
 }
 
 func provideSpecsRoadmaps(store pose.Store) string {
-	specs, err := store.ListSpecs("", "")
+	specs, err := pose.Specs(store).List("", "")
 	if err != nil {
 		return fmt.Sprintf("- specs: erro ao listar (%v)", err)
 	}
@@ -53,7 +53,7 @@ func provideSpecsRoadmaps(store pose.Store) string {
 			closeouts = append(closeouts, s)
 		}
 	}
-	roadmaps, err := store.ListRoadmaps()
+	roadmaps, err := pose.Roadmaps(store).List()
 	if err != nil {
 		roadmaps = nil
 	}

@@ -1408,7 +1408,7 @@ func closeTransitionUnpublished(root, ref string) bool {
 // other than by finding a difference, confirms nothing (batch round 31,
 // Verify12).
 func closeTransitionState(root, ref string) (unpublished, known bool) {
-	spec, err := cliGovernedStore(root).GetSpec(strings.TrimPrefix(ref, "spec:"))
+	spec, err := posemodel.Specs(cliGovernedStore(root)).Get(strings.TrimPrefix(ref, "spec:"))
 	if err != nil || spec == nil {
 		return false, false
 	}

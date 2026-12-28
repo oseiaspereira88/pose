@@ -124,7 +124,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 			continue
 		}
 
-		sp, err := store.GetSpec(name)
+		sp, err := pose.Specs(store).Get(name)
 		if err != nil {
 			// Try parsing directly
 			raw, err := os.ReadFile(specPath)

@@ -129,12 +129,34 @@ de dez minutos. TestEditingAClosedRoadmapStalesItsMilestone estava ativo
 e passou na seleção isolada. Não houve alteração de permissões, execução
 integral da matriz ou qualificação de plataformas externas.
 
+### Segunda passagem pela 14.07
+
+Após b240dd1d9, Catalogue atende leituras pontuais, listagens e visitas
+auditadas. Progress consulta marcos e precedências. StartPlan e StartJournal
+decidem prontidão, escrita, recuperação e cancelamento. O adaptador fornece
+a visão confinada, as travas, a política e a publicação condicional.
+A contagem AST de métodos de Store caiu de 828 para 811.
+
+Em três fixtures Git (rascunho, em andamento e slug duplicado), os dois
+binários coincidiram em stdout, stderr e código de saída nas 24 comparações.
+Foram usados specs com e sem filtro de rascunho, start com preview, status
+e slug ausente, followups, lint-spec estrito e roadmap-check program em JSON.
+Passaram go vet ./..., a compilação de testes de todos os pacotes, core e
+specs com -race, a paridade de visão governada CLI/MCP e o lint estrito
+da spec. A avaliação de integração manteve 69 de 72 contratos ativos.
+Os recortes de início, catálogo e visão de revisão em pose e de início,
+roadmap e MCP em cli passaram. O filtro amplo Start também selecionou
+três falhas de delegação na CLI. Repetir com TMPDIR privado em /workspace
+expôs a mesma recusa de confiança na raiz /, de proprietário nobody.
+A amostra não qualifica o conjunto completo de bundles do pose-dist.
+A spec permanece aberta para essa comparação e revisão independente.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de
    merge-base, diff e leituras de HEAD sem eliminar auditorias. Confirmar
    o encerramento de processos sob carga e em cadeia de diretórios confiável.
-2. Concluir persistência e execução de delegações, escrita de specs, coleta
+2. Concluir persistência e execução de delegações, coleta
    federada e disco do índice, preparação de releases e execução das
    validações. Continuar retirando grupos de Store e testar outras rotas.
 3. Retomar rotação dos demais logs, classificação e promoção legada,

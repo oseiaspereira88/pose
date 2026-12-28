@@ -627,7 +627,7 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 		commits = append(commits, c)
 	}
 	specPath := map[string]string{}
-	if specs, lerr := s.ListSpecs("", ""); lerr == nil {
+	if specs, lerr := Specs(s).List("", ""); lerr == nil {
 		for _, sp := range specs {
 			rel := sp.Path
 			if filepath.IsAbs(rel) {

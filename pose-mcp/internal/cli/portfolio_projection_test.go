@@ -275,7 +275,7 @@ func TestXrefDependsOnPassesReadyCheck(t *testing.T) {
 			t.Fatalf("new-spec exit=%d err=%s", code, errB.String())
 		}
 		store := posemodel.Store{Root: root}
-		sp, err := store.GetSpec("xref-consumer")
+		sp, err := posemodel.Specs(store).Get("xref-consumer")
 		if err != nil {
 			t.Fatal(err)
 		}

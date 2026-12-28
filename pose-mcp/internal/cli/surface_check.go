@@ -37,7 +37,7 @@ func loadDeliveryProfiles(root string) (map[string]posemodel.DeliveryProfile, er
 }
 
 func collectDeliveryTargetsIn(files posemodel.Files, root string, specs []posemodel.Spec, profiles map[string]posemodel.DeliveryProfile) ([]posemodel.Spec, []posemodel.DeliveryTarget, error) {
-	return collectDeliveryTargetsWith(files, root, specs, profiles, posemodel.Store{Root: root, FS: files}.GetSpec)
+	return collectDeliveryTargetsWith(files, root, specs, profiles, posemodel.Specs(posemodel.Store{Root: root, FS: files}).Get)
 }
 
 // collectDeliveryTargetsWith is collectDeliveryTargetsIn reading each spec
@@ -152,7 +152,7 @@ func extendCurrentDeliveryGraphIn(files posemodel.Files, root string, base posem
 		profiles = map[string]posemodel.DeliveryProfile{}
 	}
 	store := posemodel.Store{Root: root, FS: files}
-	specs, err := store.ListSpecs("", "")
+	specs, err := posemodel.Specs(store).List("", "")
 	if err != nil {
 		// errors.Is, not os.IsNotExist: the store wraps the cause, and
 		// os.IsNotExist does not unwrap. Reaching this at all is new — the
@@ -171,13 +171,13 @@ func extendCurrentDeliveryGraphIn(files posemodel.Files, root string, base posem
 	if err != nil {
 		return base, err
 	}
-	roadmapSummaries, err := store.ListRoadmaps()
+	roadmapSummaries, err := posemodel.Roadmaps(store).List()
 	if err != nil {
 		return base, err
 	}
 	roadmaps := []posemodel.Roadmap{}
 	for _, summary := range roadmapSummaries {
-		full, err := store.GetRoadmap(summary.Slug)
+		full, err := posemodel.Roadmaps(store).Get(summary.Slug)
 		if err != nil {
 			return base, err
 		}
@@ -354,7 +354,7 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 		return result, err
 	}
 	store := posemodel.Store{Root: root, MemoHits: hits}
-	roadmap, err := store.GetRoadmap(slug)
+	roadmap, err := posemodel.Roadmaps(store).Get(slug)
 	if err != nil {
 		return result, err
 	}

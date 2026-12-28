@@ -789,7 +789,7 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 	}
 	claims := []posemodel.ArtifactClaim{}
 	_, initialSpecsErr := files.Stat(posemodel.InstancePath(root, "specs"))
-	specs, err := store.VisitSpecs(func(full posemodel.Spec) error {
+	specs, err := posemodel.Specs(store).Visit(func(full posemodel.Spec) error {
 		parsed, _, err := posemodel.ParseArtifactClaims(full, policy)
 		if err != nil {
 			return err
@@ -1102,7 +1102,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 		}
 	}
 	store := posemodel.Store{Root: root}
-	full, err := store.GetSpec(spec)
+	full, err := posemodel.Specs(store).Get(spec)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose artifact-check: %v\n", err)
 		return 1
@@ -1353,7 +1353,7 @@ func cmdArtifactBackfill(root string, args []string, stdout, stderr io.Writer) i
 		return 2
 	}
 	store := posemodel.Store{Root: root}
-	specs, err := store.ListSpecs("", "")
+	specs, err := posemodel.Specs(store).List("", "")
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -1393,7 +1393,7 @@ func cmdArtifactBackfill(root string, args []string, stdout, stderr io.Writer) i
 		return writeJSON(stdout, proposal)
 	}
 	for slug, paths := range proposal.Specs {
-		full, err := store.GetSpec(slug)
+		full, err := posemodel.Specs(store).Get(slug)
 		if err != nil {
 			return 1
 		}

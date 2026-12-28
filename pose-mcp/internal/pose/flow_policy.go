@@ -42,13 +42,13 @@ func (s Store) FlowQueue(settings cfg.ProjectSettings, gates cfg.DeferredGatesSt
 	if err != nil {
 		return q, err
 	}
-	specs, err := s.ListSpecs("in-progress", "")
+	specs, err := Specs(s).List("in-progress", "")
 	if err != nil {
 		return q, err
 	}
 	for _, sp := range specs {
 		if q.Policy != "batched" {
-			full, err := s.GetSpec(sp.Slug)
+			full, err := Specs(s).Get(sp.Slug)
 			if err != nil {
 				return q, err
 			}

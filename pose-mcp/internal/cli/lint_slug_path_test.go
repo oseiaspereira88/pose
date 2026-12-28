@@ -22,7 +22,7 @@ func TestLintUsesTheIndexSlugForASpecWithoutOne(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	listed, err := posepkg.Store{Root: root}.ListSpecs("", "")
+	listed, err := posepkg.Specs(posepkg.Store{Root: root}).List("", "")
 	if err != nil || len(listed) != 2 {
 		t.Fatalf("listed %v %v", listed, err)
 	}

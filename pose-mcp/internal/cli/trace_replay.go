@@ -180,7 +180,7 @@ func cmdTraceReplay(root string, args []string, stdout, stderr io.Writer) int {
 	var trace pose.RequirementTrace
 	var matrix validationMatrix
 	err = r.checkout(func(dir string) error {
-		spec, err := (pose.Store{Root: dir}).GetSpec(slug)
+		spec, err := pose.Specs((pose.Store{Root: dir})).Get(slug)
 		if err != nil {
 			return err
 		}

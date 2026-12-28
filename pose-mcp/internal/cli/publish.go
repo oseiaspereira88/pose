@@ -342,7 +342,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	// A closed spec takes no later trailer, the index commit's included:
 	// that is refused before anything is regenerated (F14).
 	if slug != "" {
-		if spec, err := (posemodel.Store{Root: root}).GetSpec(slug); err != nil || spec == nil {
+		if spec, err := posemodel.Specs((posemodel.Store{Root: root})).Get(slug); err != nil || spec == nil {
 			return fail("lint-spec", 1, "spec "+slug+" cannot be read")
 		} else if spec.Status == "done" {
 			return fail("index-commit", 1, "spec "+slug+" is closed: its trailer goes on no later commit, the index commit's included; name an open spec")

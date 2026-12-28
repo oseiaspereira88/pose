@@ -87,7 +87,7 @@ func TestActionTargetSubjectUsesExactArtifactKindAndID(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	beta, _ := s.GetSpec("beta")
+	beta, _ := Specs(s).Get("beta")
 	want := ProjectContractNodes("beta", beta.Body).Nodes[0].Hash
 	if prepared.Subject.Digest != want {
 		t.Fatalf("subject bound origin: got %s want %s", prepared.Subject.Digest, want)

@@ -1229,7 +1229,7 @@ func (s Store) sealedDeclarationHolds(bundle *ReviewBundle) bool {
 	if bundle.Payload.Scope.Kind != "roadmap" {
 		return true
 	}
-	rm, err := s.GetRoadmap(bundle.Payload.Scope.Slug)
+	rm, err := Roadmaps(s).Get(bundle.Payload.Scope.Slug)
 	if err != nil {
 		return false
 	}
@@ -1296,7 +1296,7 @@ func (s Store) milestoneManifestWithItsRoadmapDependencies(sealed *FederatedRoad
 	if sealed == nil || sealed.Coordinator.Kind != "milestone" || s.FederatedResolver == nil {
 		return nil
 	}
-	rm, err := s.GetRoadmap(sealed.Coordinator.Slug)
+	rm, err := Roadmaps(s).Get(sealed.Coordinator.Slug)
 	if err != nil || len(rm.DependsOn) == 0 {
 		return nil
 	}
@@ -1387,7 +1387,7 @@ func (s Store) externalCommitmentUnchanged(then, now FederatedDependency) bool {
 	if err != nil {
 		return false
 	}
-	spec, err := source.GetSpec(now.Identity.Slug)
+	spec, err := Specs(source).Get(now.Identity.Slug)
 	if err != nil {
 		return false
 	}
@@ -1490,7 +1490,7 @@ func (s Store) sameRoadmapApartFromLifecycle(identity ArtifactRef, from, to stri
 	if identity.Kind != "roadmap" && identity.Kind != "milestone" {
 		return false
 	}
-	rm, err := s.GetRoadmap(identity.Slug)
+	rm, err := Roadmaps(s).Get(identity.Slug)
 	if err != nil {
 		return false
 	}
@@ -1876,14 +1876,14 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	}
 	// Only a spec in progress carries an approval (batch round 28,
 	// Carry2Status).
-	spec, err := s.GetSpec(ref.Slug)
+	spec, err := Specs(s).Get(ref.Slug)
 	if err != nil || (spec.Status != "in-progress" && spec.Status != "in_progress") {
 		return false, "only a spec in progress carries an approval"
 	}
 	// Every other spec a trailer may name, so a trailer counts only when it
 	// names a valid spec that exists (Carry2Trailer).
 	known := map[string]bool{}
-	if specs, err := s.ListSpecs("", ""); err == nil {
+	if specs, err := Specs(s).List("", ""); err == nil {
 		for _, sp := range specs {
 			known[sp.Slug] = true
 		}

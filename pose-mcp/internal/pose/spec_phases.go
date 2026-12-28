@@ -48,7 +48,7 @@ func (s Store) MarkImplementationReady(slug string, at time.Time) error {
 	if at.IsZero() || at.After(time.Now()) {
 		return fmt.Errorf("invalid readiness time")
 	}
-	if _, err := s.GetSpec(slug); err != nil {
+	if _, err := Specs(s).Get(slug); err != nil {
 		return err
 	}
 	dir, err := activityJournalDir(s.Root)
@@ -259,7 +259,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		return nil
 	}
 	if scope == "project" {
-		_, err = s.VisitSpecs(visit)
+		_, err = Specs(s).Visit(visit)
 		return report, err
 	}
 	specs, err := s.reviewScopeSpecs(ref)
