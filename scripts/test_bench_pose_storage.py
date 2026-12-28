@@ -1,15 +1,44 @@
 """Failure controls for the storage scale protocol (Linux)."""
 import os
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from bench_pose_storage import BUDGET, fixture, sample, summarize, restore_samples
+from bench_pose_storage import history_check, BUDGET, fixture, sample, summarize, restore_samples
 
 
 class Controls(unittest.TestCase):
+    def test_history_verifies_checkout_and_verdict(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder).resolve()
+            def git(*args):
+                return subprocess.check_output(["git", *args], cwd=root).decode().strip()
+            git("init", "-q")
+            git("-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "--allow-empty", "-m", "base")
+            head = git("rev-parse", "HEAD")
+            def run(revision=head):
+                return history_check(root, revision, "pose", os.environ, 3, 10)
+            verdict = {"schema_version": 1, "command": "check", "outcome": "pass"}
+            with patch("bench_pose_storage.sample", return_value=(verdict, (1, 2, 3, 4, 5, 6))) as probe:
+                with self.assertRaises(RuntimeError):
+                    run(head[:8])
+                probe.assert_not_called()
+                self.assertFalse(run()["qualified"])
+                self.assertEqual(probe.call_count, 3)
+                self.assertEqual(probe.call_args.args[0], ["pose", "check", "--no-reuse", "--json"])
+                verdict["outcome"] = "partial"
+                with self.assertRaisesRegex(RuntimeError, "verdict"):
+                    run()
+                def mutate(*args):
+                    (root / "untracked").touch()
+                    raise RuntimeError("command failed")
+                probe.side_effect = mutate
+                with self.assertRaisesRegex(RuntimeError, "dirty"):
+                    run()
+
     def test_reproducible_counts(self):
         with tempfile.TemporaryDirectory() as folder:
             a = fixture(Path(folder) / "a", 100, BUDGET["seed"])
