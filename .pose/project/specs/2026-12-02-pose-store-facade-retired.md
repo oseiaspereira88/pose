@@ -42,6 +42,13 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/specs/listed.go
+- created: pose-mcp/internal/specs/listed_test.go
+- modified: pose-mcp/internal/pose/spec.go
+- modified: pose-mcp/internal/pose/spec_catalogue.go
+- modified: pose-mcp/internal/pose/spec_need.go
+- modified: pose-mcp/internal/pose/review_operation_view.go
+- modified: pose-mcp/internal/pose/governance_read_view_d7_probe_test.go
 - created: .pose/execution/starts/pose-store-facade-retired.json
 - modified: pose-mcp/internal/pose/changelogs.go
 - modified: pose-mcp/internal/pose/changelogs_test.go
@@ -67,6 +74,13 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-28 — R1–3. Antes do lote, 847 métodos de produção em internal/pose
+com receptor Store ou *Store por AST. Depois, 845. O leitor de entradas do
+catálogo em specs recebe arquivos, verificação de contenção, seções, parser
+de arquivo e observação da leitura. Não recebe Store. Doze pares de saídas,
+erros e códigos idênticos nas fixtures de specs divididas contra d442fcea8.
+e914720cf acrescentou apenas teste e registro de paridade.
+
 Contagem AST de declarações de método em arquivos de produção diretamente
 em internal/pose, receptores Store e *Store, sem testes. A main b080b4a4 tem
 833, o início da frente 14 em 2cce5d15e e a revisão 4508decf1 têm 847.
@@ -78,7 +92,7 @@ A contagem de 664 do briefing não corresponde à base atual.
 ### Requirement trace
 
 - R1 [deferred-integration: 845 métodos ainda presentes] test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: migração limitada ao changelog] test:TestChangelogReadPort
+- R2 [deferred-integration: migração parcial de changelog e specs] test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation
 - R3 [satisfied] commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report

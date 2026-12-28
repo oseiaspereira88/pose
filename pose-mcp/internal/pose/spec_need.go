@@ -420,7 +420,7 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 			full, err := (*Spec)(nil), lookupErr
 			if !catalogue.Complete() {
 				// Report observed claims by path without claiming uniqueness.
-				full, err = s.readListedSpec(sp)
+				full, err = listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(sp, nil)
 			} else if lookupErr == nil {
 				full, err = lookup(sp.Slug)
 			}

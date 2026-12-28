@@ -183,41 +183,16 @@ func (s Store) SpecLookup() (func(slug string) (*Spec, error), error) {
 	return s.GetSpec, nil
 }
 
-func (s Store) readListedSpec(match Spec) (*Spec, error) {
-	return s.readListedSpecSource(match, nil)
-}
-
-func (s Store) readListedSpecSource(match Spec, source *string) (*Spec, error) {
-	if within, err := artifactPathWithinObserved(s.fsys(), s.Root, match.Path); err != nil {
-		return nil, fmt.Errorf("pose: spec containment unavailable: %s: %w", match.Slug, err)
-	} else if !within {
-		return nil, fmt.Errorf("pose: spec path escapes project: %s", match.Slug)
+func listedReader(files Files, root string, observe func(Spec, *Spec) error) specapi.ListedReader {
+	return specapi.ListedReader{
+		Files:    files,
+		Within:   func(path string) (bool, error) { return artifactPathWithinObserved(files, root, path) },
+		Sections: func(dir string) []string { return splitSpecFiles(files, dir) },
+		Flat: func(path, slug string, source *string) (*Spec, error) {
+			return parseSpecFileSource(files, path, slug, true, source)
+		},
+		Observe: observe,
 	}
-	var full *Spec
-	var err error
-	if info, statErr := s.fsys().Stat(match.Path); statErr == nil && info.IsDir() {
-		paths := splitSpecFiles(s.fsys(), match.Path)
-		for _, path := range paths {
-			if within, err := artifactPathWithinObserved(s.fsys(), s.Root, path); err != nil {
-				return nil, fmt.Errorf("pose: split spec containment unavailable: %s: %w", match.Slug, err)
-			} else if !within {
-				return nil, fmt.Errorf("pose: split spec path escapes project: %s", match.Slug)
-			}
-		}
-		full, err = parseSplitSpec(s.fsys(), match.Path, match.Slug, paths, true)
-		if err == nil && source != nil {
-			*source = full.Body
-		}
-	} else {
-		full, err = parseSpecFileSource(s.fsys(), match.Path, match.Slug, true, source)
-	}
-	if err != nil {
-		return nil, err
-	}
-	if err = s.observeReviewSpecBody(match, full); err != nil {
-		return nil, err
-	}
-	return full, nil
 }
 
 // VisitSpecs reads full bodies without discovering the entire catalogue for
@@ -245,7 +220,7 @@ func (s Store) VisitSpecs(visit func(Spec) error) ([]Spec, error) {
 		seen[listed.Slug] = true
 	}
 	for _, listed := range specs {
-		full, err := s.readListedSpec(listed)
+		full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(listed, nil)
 		if err != nil {
 			return nil, err
 		}
@@ -267,7 +242,7 @@ func (s Store) VisitSpecs(visit func(Spec) error) ([]Spec, error) {
 		return nil, fmt.Errorf("pose: spec catalogue changed during read")
 	}
 	for _, listed := range current {
-		full, err := s.readListedSpec(listed)
+		full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(listed, nil)
 		if err != nil {
 			return nil, err
 		}

@@ -419,7 +419,7 @@ func (s Store) lookupCatalogue(slug string, c *specCatalogue, source *string) (*
 	if count == 0 {
 		return nil, fmt.Errorf("pose: spec %q not found", slug)
 	}
-	full, err := s.readListedSpecSource(match, source)
+	full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(match, source)
 	if err != nil {
 		return nil, err
 	}

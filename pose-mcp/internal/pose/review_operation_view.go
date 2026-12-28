@@ -376,7 +376,7 @@ func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) 
 	if !exists {
 		return nil, true, fmt.Errorf("pose: spec %q not found", slug)
 	}
-	full, err := s.readListedSpecSource(cloneSpec(v.specEntries[index]), source)
+	full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(cloneSpec(v.specEntries[index]), source)
 	return full, true, err
 }
 
@@ -460,7 +460,7 @@ func (v *reviewOperationView) validateSpecs() error {
 		if !seen[i] {
 			continue
 		}
-		full, err := store.readListedSpec(listed)
+		full, err := listedReader(store.fsys(), store.Root, store.observeReviewSpecBody).Read(listed, nil)
 		if err != nil {
 			return fmt.Errorf("pose: review inputs changed during operation: %w", err)
 		}
