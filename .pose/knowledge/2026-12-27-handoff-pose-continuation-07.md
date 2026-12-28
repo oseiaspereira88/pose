@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 15.05.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 15.06.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -422,3 +422,8 @@ prévia. As contagens são testes de topo por execução, repetidos com
 
 - 15.04 pose-a-failed-package-is-named, 2 testes aprovados em cada modo.
   de747ce8d. R1 exercitado inclusive na ausência de teste individual falho.
+
+- 15.05 pose-delivery-graph-asks-git-once, 3 testes aprovados em cada modo.
+  ca422c795. R1 com ancestralidade por processo e consulta de referências
+  abreviadas. R2 histórico de 16/12, 29.747 para 10.653 processos e 141 para
+  90 s. Sem nova geração integral do índice.
