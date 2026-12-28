@@ -1,0 +1,160 @@
+---
+type: handoff
+slug: pose-continuation-12
+owner: @pose-maintainers
+sensitivity: public-internal
+created_at: 2026-12-28
+last_reviewed_at: 2026-12-28
+expires_at: 2027-01-27
+source_refs:
+  spec: "spec:pose-store-facade-retired"
+  workflow: .pose/governance/workflows/feature.md
+  commands:
+    - "pose specs --json"
+    - "pose state --attention --json"
+    - "pose estimate project --json"
+    - "pose assess integrate --no-persist"
+    - "pose artifact-check --spec pose-delegation-package --strict --json"
+  external_sources: []
+---
+
+# Continuidade 12 da modularização
+
+## Context
+
+A branch dev/pose-continuation-12 partiu de origin/main em
+6f39abff220e44bb59a46605ff1c266dbb38c5d5, após o PR 239.
+O inventário manteve 91 specs em andamento e dez em rascunho.
+Não houve fechamento, aprovação, migração de instâncias ou alteração de provas.
+
+## Current state
+
+- 14.06 e 14.12 em 744251055 e ba0eeff63. A delegação publica os anexos
+  antes do registro e mantém o escritor exclusivo do adaptador. As funções
+  de continuidade, sessão e caminhos recebem a raiz ou os dados necessários.
+  A contagem AST de métodos de Store e *Store nos arquivos de produção de
+  internal/pose, incluindo todas as plataformas, passou de 841 para 828.
+- 14.07 em ba0eeff63. O catálogo de roadmaps recebe a visão de arquivos.
+  A transição de início compara os digests antes e depois, permite retomada
+  e preserva o conflito de escrita. A transferência usa o mesmo editor.
+- 14.04 e 14.09 em f0614b98f. O índice separa projetos referenciados e
+  disponíveis. A federação prepara a projeção sem alterar a entrada.
+- 14.08 e 14.10 em e669963d2 e afc67d0de. O diário de releases coordena
+  repetição, validação e publicação. A validação controla conferências de
+  reutilização e promoção pelo diretório aberto dentro da trava do adaptador.
+- 14.11 e 14.13 em 2a663afc2. A concatenação de duas páginas HTTP de
+  rascunhos reproduziu a seleção da CLI, inclusive a ordem. Cinco testes
+  de configurações passaram a executar em paralelo.
+- 14.01 em db2cad143. Consumidores do registro, tipos, constantes e
+  parsers importam settings diretamente. O adaptador conserva operações
+  de arquivo, resolução de layout e leitura de specs. Na 14.02, em e2c6c311e, 19 leituras
+  de relógio e a obtenção do commit de checkout usam interfaces de core.
+- 12.01 e 12.06 em d4ec34a1d. Testes de interrupção cobrem o segundo
+  objeto de uma cópia e o cancelamento de recuperação e restauração.
+  A verificação de cancelamento ocorre também antes de obter a trava.
+- 13.02 em ba0eeff63. A base em checkout separado forneceu 601 specs
+  históricas. Das 369 amostras de implementação e 138 de aceitação,
+  11 e seis origens semanais admitiram comparação. Todas as primeiras
+  entregas observadas ficaram dentro dos dois percentis. A amostra curta
+  e sobreposta limita a interpretação. A fixture exclui dados futuros.
+
+### Encerramento Linux
+
+Na base, TestToolsCall_ActionFulfil falhou 18 vezes em 30 na preparação
+da fixture. Instrumentação temporária identificou PIDs novos do mesmo
+usuário com ambiente ilegível em /proc. A primeira versão de repetição
+passou 30 vezes e voltou a falhar sob carga. Em 9e085ad68 a varredura
+desconsidera zumbis confirmados e repete a leitura completa até dez vezes
+no prazo original, com até 550 ms de espera acumulada. Um processo vivo
+marcado ou a persistência da incerteza continuam impedindo a limpeza.
+TestToolsCall_ActionFulfil e TestRunProvenanceMCPReadsCurrentMachineProof
+passaram dez vezes cada. Isso não exclui recorrência.
+
+### Attention
+
+Harne8 em 1a523ef55d76f7aabae4348d81df1539d31a2480. Em ffc36d65b,
+o produtor compartilha uma leitura bem-sucedida do commit de checkout
+e confere HEAD ao final. Cada escopo continua avaliando suas mudanças.
+O trace separado registrou 788 chamadas Git na base e 738 na candidata,
+incluindo 62 e 13 consultas a HEAD^{commit}. A projeção normalizada
+manteve 881 obrigações. A contagem anterior de 787 veio de outra sessão.
+
+Primeira série com binários pré-compilados, antes das alterações finais
+de settings e relógio. TestAttentionHarne8 comparou seis execuções por
+binário e recusou a mediana quente. A série fria aproximada alternou
+ABBAAB com POSIX_FADV_DONTNEED consultivo no clone de medição.
+
+| Mediana | Base | Candidata |
+| --- | ---: | ---: |
+| Quente | 4,120 s | 4,341 s |
+| Fria aproximada | 5,322 s | 4,603 s |
+
+Uma segunda série com o binário final de e2c6c311e mediu 4,113 s na
+base e 4,133 s na candidata, em medianas quentes. A projeção normalizada
+permaneceu idêntica e o trace repetiu 738 chamadas. A redução de processos
+não demonstrou ganho de latência quente. O teste de três segundos falhou.
+
+### Integridade histórica
+
+artifact-check estrito recusou cs-60bce30354f6 de
+pose-clean-activation-evidence. O índice registra 61070054f585… para
+show/3. A reprodução dos 11 commits em ordem, com os argumentos de
+patchShowArgs, deu 71b14312740f… em Git 2.47.3 e 2.56.1. Nenhum nível
+de core.loosecompression de 0 a 9 no Git 2.56.1 reproduziu o registro.
+A variação entre níveis ficou restrita a 83279b6cd e 77715ed33, com
+patches binários de demo.gif. Isso não localiza o primeiro byte divergente
+da execução histórica. Para isso faltam os bytes originais ou um ambiente
+que reproduza o registro. Nenhum digest foi substituído.
+
+### Verificações e limites
+
+Build Linux com Go 1.27.5, go vet ./... no módulo pose-mcp e lint estrito
+das 16 specs passaram. A contagem de trailers distintos foi confirmada
+com git log. O comando pose index --verify --json recusou a geração
+gen-cf8c1297058887e2 por mudança dos insumos. A geração ficou intacta.
+
+Os pacotes core, delegation, federation, index, release, settings, specs
+e validate passaram com detector de corrida. A seleção de settings da
+CLI passou três vezes com race antes da migração dos últimos consumidores.
+As seleções de CLI, domínio e MCP passaram após a migração. A comparação
+de 48 pares em seis fixtures incluiu stdout, stderr, código e bytes e modo
+do arquivo. Os checks estritos em fixtures incompletas retornaram erro.
+A avaliação de integração repetiu 69 contratos ativos de 72, com avisos
+para /admin/refresh, /healthz e /mcp.
+
+Cinco testes de delegação falharam também na base por propriedade de
+/home ou /tmp. A seleção ampla da CLI recusou a fixture de execução
+destacada pelo mesmo motivo. A seleção ampla de domínio atingiu o limite
+de dez minutos. TestEditingAClosedRoadmapStalesItsMilestone estava ativo
+e passou na seleção isolada. Não houve alteração de permissões, execução
+integral da matriz ou qualificação de plataformas externas.
+
+## Next checks
+
+1. Repetir a série de Attention em ambiente estável. Conferir custos de
+   merge-base, diff e leituras de HEAD sem eliminar auditorias. Confirmar
+   o encerramento de processos sob carga e em cadeia de diretórios confiável.
+2. Concluir persistência e execução de delegações, escrita de specs, coleta
+   federada e disco do índice, preparação de releases e execução das
+   validações. Continuar retirando grupos de Store e testar outras rotas.
+3. Retomar rotação dos demais logs, classificação e promoção legada,
+   formatos portáteis adicionais, provedores de limpeza, caches, reconstrução
+   histórica e reservas multiprojeto. Não presumir autorização para expurgo.
+4. Reproduzir a renderização histórica antes de qualificar o índice e
+   obter revisão independente antes de qualquer fechamento.
+
+## Risks
+
+Continuam pendentes cgroup v2 delegado, Windows e macOS nativos,
+decisões de armazenamento e arquivamento, migrações externas autorizadas,
+operadores e revisões independentes. O teto de três segundos continua aberto.
+
+## Next owner
+
+@pose-maintainers
+
+## References
+
+- knowledge:pose-continuation-11
+- knowledge:pose-continuation-10
+- knowledge:pose-continuation-09
