@@ -754,7 +754,11 @@ This neither grants approval nor changes spec status.
 Use `roadmap:slug` or `milestone:slug/id` for explicitly planned work, including
 draft members and prerequisites. Unresolved dependencies stop the estimate.
 Use `--previous-json` with a prior JSON result from the same project and scope
-to compare membership, average pace and mean rounds. No baseline is written.
+to compare membership and the distributions of weekly capacity and review
+rounds. Older files without distribution digests use averages. In JSON,
+each forecast includes a prior_observation for a nonempty previous work list.
+Percentile comparisons require dated observations for every previous member.
+No baseline is written.
 
 Each distribution uses completed project specs with a dated observation of
 the corresponding milestone. The fallback is project-wide for all items.

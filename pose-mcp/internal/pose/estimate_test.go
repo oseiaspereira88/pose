@@ -48,3 +48,38 @@ func TestEstimateMilestoneAfter(t *testing.T) {
 		}
 	}
 }
+
+func TestEstimateDistributionShape(t *testing.T) {
+	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	past := now.Add(-2 * forecastWeek)
+	first := simulateDelivery([]deliverySample{{past, 1}, {past, 3}, {now, 2}}, now, 2)
+	second := simulateDelivery([]deliverySample{{past, 2}, {past, 2}, {now, 2}}, now, 2)
+	if first.EffortDigest == second.EffortDigest || paceChanged(first, second) {
+		t.Fatal("lost effort distribution with unchanged mean")
+	}
+	third := simulateDelivery([]deliverySample{{past, 2}, {now.Add(-forecastWeek), 2}, {now, 2}}, now, 2)
+	if !paceChanged(second, third) || second.EffortDigest != third.EffortDigest {
+		t.Fatal("lost weekly distribution with unchanged mean")
+	}
+	second.WeeklyDigest = ""
+	if paceChanged(second, third) {
+		t.Fatal("legacy estimate lacks distribution data")
+	}
+}
+
+func TestEstimatePriorComposition(t *testing.T) {
+	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	early := now.Add(-forecastWeek)
+	work := []string{"a", "b"}
+	prior := Forecast{P50: &early, P85: &now}
+	rows := []PhaseRow{{Spec: "a", Events: []PhasePoint{{Phase: "ready", At: early}}}, {Spec: "b", Events: []PhasePoint{{Phase: "ready", At: now.Add(time.Hour)}}}, {Spec: "unrelated", Events: []PhasePoint{{Phase: "ready", At: now}}}}
+	p := priorObservation(work, prior, rows, "ready", now)
+	if p.Observed != 1 || p.Completed != nil || p.Within50 != nil || p.Within85 != nil {
+		t.Fatal(p)
+	}
+	rows[1].Events[0].At = now
+	p = priorObservation(work, prior, rows, "ready", now)
+	if p.Observed != 2 || p.Completed == nil || !p.Completed.Equal(now) || p.Within50 == nil || *p.Within50 || p.Within85 == nil || !*p.Within85 {
+		t.Fatal(p)
+	}
+}

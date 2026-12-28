@@ -69,6 +69,13 @@ R1 cobre recorte do projeto, roadmap, milestone e dependências. R2 compara amos
 
 ### Execution log
 
+2026-12-28 — R3 e R4. A previsão anterior fornecida preserva o conjunto de
+membros. O JSON só compara percentis com todas as datas observadas até o
+corte. Ainda faltam cortes sem captura prévia. Reproduzida perda de
+distribuições distintas com médias iguais. Digests dos multiconjuntos
+semanais e de rodadas preservam frequências e semanas ociosas. Arquivos
+legados continuam comparáveis pelas médias.
+
 2026-12-27 — Estimador semanal com semanas vazias, 1000 simulações, capacidade
 de revisão em rodadas e distribuição do projeto explicitada. O escopo project
 usa in-progress e dependências. Marcos explícitos também incluem drafts.
@@ -82,8 +89,8 @@ fornecida explicitamente, sem persistência oculta.
 
 - R1 [satisfied] test:TestEstimateCommitted test:TestEstimateMilestoneAfter
 - R2 [satisfied] test:TestEstimateWeekly
-- R3 [deferred-integration: falta reconstruir a composição histórica do escopo] test:TestEstimateWeekly
-- R4 [deferred-integration: falta comparar mudanças em toda a distribuição] test:TestEstimatePrevious
+- R3 [deferred-integration: falta reconstruir a composição histórica do escopo] test:TestEstimateWeekly test:TestEstimatePriorComposition
+- R4 [deferred-integration: falta verificar séries históricas sem digests] test:TestEstimatePrevious test:TestEstimateDistributionShape
 
 ## 7. Final Report
 
