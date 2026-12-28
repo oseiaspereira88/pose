@@ -42,6 +42,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/release_lifecycle.go
+- created: pose-mcp/internal/release/check.go
+- created: pose-mcp/internal/release/prepare.go
+- created: pose-mcp/internal/release/prepare_test.go
 - modified: pose-mcp/internal/pose/release_recovery.go
 - created: pose-mcp/internal/release/journal.go
 - created: pose-mcp/internal/release/journal_test.go
@@ -79,6 +83,8 @@ R1 cobre política de categorias, formatação, notas, versões, checksums e man
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. InspectInventory, Inventory.Commit e Check.Gaps centralizam a retomada, o recibo e a escolha entre corte preparado e tag histórica. TestCutResume e TestCheckReleaseInputs passaram sob race em fixtures locais. Evidências em knowledge:pose-continuation-12.
+
 2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. Record coordena deduplicação, projeção, revalidação e publicação do diário de eventos. TestRecordJournal cobre repetição, conflito e falha na publicação com dados sintéticos. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R1 e R2. SelectCut separa a fila mantendo a ordem e os
@@ -98,8 +104,8 @@ a verificação de tags e a publicação ainda passam pelos adaptadores.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam orquestração do corte e publicação] test:TestReleaseRendering test:TestReleaseCutMembership
-- R2 [deferred-integration: adaptadores ainda orquestram o ciclo de release] test:TestGetChangelogUnreleasedAndReleases
+- R1 [deferred-integration: faltam integração da seleção de entradas e operações de tag] test:TestReleaseRendering test:TestReleaseCutMembership test:TestCutResume test:TestCheckReleaseInputs
+- R2 [deferred-integration: restam adaptadores de plano e tag] test:TestGetChangelogUnreleasedAndReleases
 - R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report

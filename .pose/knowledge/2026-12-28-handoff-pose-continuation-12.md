@@ -225,6 +225,21 @@ TestRunProvenanceMCPReadsCurrentMachineProof. Passaram também os testes
 Linux de recusa, prazo, contenção e inventário. Não há garantia de que
 a intermitência esteja eliminada.
 
+### Segunda passagem pela 14.08
+
+InspectInventory e Inventory.Commit conferem a localização de cada
+fragmento, arquivam sem substituir, revalidam as entradas e publicam o
+recibo depois de conferir o snapshot. Check.Gaps seleciona a política
+histórica ou atual e cruza a fila com o diário. TestCutResume interrompe
+depois da movimentação, recusa um snapshot incompleto, retoma sem
+duplicar publicações e detecta adulteração do arquivo. TestCheckReleaseInputs
+cobre as duas políticas. Core e release passaram com -race.
+A seleção das entradas, a leitura protegida e a ligação com Git ainda
+passam pelos adaptadores. Nenhuma versão real foi publicada.
+Build, go vet, seleções Release de pose e MCP e 56 testes CLI passaram.
+O filtro amplo também selecionou TestDetachedFixtureCleanupReleasesAndJoinsEveryStart,
+recusado pela propriedade de /tmp. Apenas ele ficou fora da repetição CLI.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

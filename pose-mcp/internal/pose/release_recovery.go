@@ -171,53 +171,9 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 	if done != nil && !bytes.Equal(done, rb) || mr != nil && !bytes.Equal(mr, mb) || mr != nil && nr == nil || done != nil && mr == nil {
 		return fmt.Errorf("immutable manifest, notes or receipt diverged for %s", v)
 	}
-	if st, err := s.fsys().Lstat(archive); err == nil {
-		if !st.IsDir() {
-			return fmt.Errorf("unsafe archive %s", archive)
-		}
-		entries, err := s.fsys().ReadDir(archive)
-		if err != nil {
-			return err
-		}
-		known := map[string]bool{}
-		for _, f := range m.Fragments {
-			known[f.Path] = true
-		}
-		for _, e := range entries {
-			if !known[e.Name()] {
-				return fmt.Errorf("unexpected archive entry %s", e.Name())
-			}
-		}
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	plan, err := relcap.InspectInventory(s.fsys(), s.releaseRead, base, archive, m.Fragments, nr != nil)
+	if err != nil {
 		return err
-	}
-	type move struct {
-		from, to string
-		pending  bool
-		digest   string
-	}
-	var moves []move
-	pending := map[string]string{}
-	for _, f := range m.Fragments {
-		if filepath.Base(f.Path) != f.Path {
-			return fmt.Errorf("invalid fragment path %s", f.Path)
-		}
-		from, to := filepath.Join(base, "unreleased", f.Path), filepath.Join(archive, f.Path)
-		a, err := s.releaseRead(from)
-		if err != nil {
-			return err
-		}
-		b, err := s.releaseRead(to)
-		if err != nil {
-			return err
-		}
-		if (a == nil) == (b == nil) || a != nil && (nr != nil || ReleaseDigest(string(a)) != f.Digest) || b != nil && ReleaseDigest(string(b)) != f.Digest {
-			return fmt.Errorf("fragment inventory conflict: %s / %s", from, to)
-		}
-		if a != nil {
-			pending[f.Path] = f.Digest
-		}
-		moves = append(moves, move{from, to, a != nil, f.Digest})
 	}
 	if done != nil {
 		if ReleaseDigest(string(nr)) != m.NotesDigest {
@@ -235,7 +191,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 			return err
 		}
 		for _, f := range m.Fragments {
-			if _, ok := pending[f.Path]; !ok {
+			if _, ok := plan.Pending[f.Path]; !ok {
 				q = append(q, f)
 			}
 		}
@@ -265,67 +221,30 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 	if err != nil {
 		return err
 	}
-	if raw == nil {
-		r.Resumable = true
-		if err := s.releasePublish(r, "intent", intent, nil, CanonicalJSON(in)); err != nil {
-			return err
-		}
+
+	cut := relcap.Cut{
+		Intent: relcap.Artifact{Path: intent, Data: CanonicalJSON(in)}, Notes: relcap.Artifact{Path: notes, Data: nb},
+		Manifest: relcap.Artifact{Path: manifest, Data: mb}, Receipt: relcap.Artifact{Path: receipt, Data: rb},
+		IntentExists: raw != nil, NotesExists: nr != nil, ManifestExists: mr != nil,
 	}
-	if err := s.fsys().MkdirAll(archive, 0755); err != nil {
-		return err
+	ops := relcap.Preparation{
+		Files: s.fsys(), Read: s.releaseRead, RenameNoReplace: RenameNoReplace, Recheck: recheck,
+		Begin: func() { r.Resumable = true }, Step: func(step string) { r.Step = step },
+		Effect: func(effect, ref string) {
+			r.Effects = append(r.Effects, OperationEffect{Step: r.Step, Effect: effect, Ref: ref})
+		},
+		Publish: func(step, path string, data []byte) error { return s.releasePublish(r, step, path, nil, data) },
+		Gaps:    func() []string { gaps, _ := ReleaseCandidateGapsIn(s.fsys(), s.Root, v, &m); return gaps },
 	}
-	for _, mv := range moves {
-		if mv.pending {
-			r.Step = "archive"
-			data, err := s.releaseRead(mv.from)
-			if err != nil || ReleaseDigest(string(data)) != mv.digest {
-				return fmt.Errorf("source changed %s: %v", mv.from, err)
-			}
-			if err := RenameNoReplace(mv.from, mv.to); err != nil {
-				return fmt.Errorf("preserved inventory %s / %s: %w", mv.from, mv.to, err)
-			}
-			delete(pending, filepath.Base(mv.from))
-			r.Effects = append(r.Effects, OperationEffect{Step: r.Step, Effect: "archived", Ref: mv.to})
-		}
-		data, err := s.releaseRead(mv.to)
-		if err != nil || ReleaseDigest(string(data)) != mv.digest {
-			return fmt.Errorf("archive changed %s: %v", mv.to, err)
-		}
-		if record {
-			r.Step = "relocation"
-			from, _ := filepath.Rel(s.Root, mv.from)
-			to, _ := filepath.Rel(s.Root, mv.to)
+	if record {
+		ops.Relocate = func(source, target string) (bool, error) {
+			from, _ := filepath.Rel(s.Root, source)
+			to, _ := filepath.Rel(s.Root, target)
 			_, undo, err := Evidence(s).RecordRelocationUndoable(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive", false)
-			if err != nil {
-				return err
-			}
-			if undo != nil {
-				r.Effects = append(r.Effects, OperationEffect{Step: r.Step, Effect: "recorded", Ref: mv.to})
-			}
+			return undo != nil, err
 		}
 	}
-	if err := recheck(); err != nil {
-		return err
-	}
-	if nr == nil {
-		if err := s.releasePublish(r, "notes", notes, nil, nb); err != nil {
-			return err
-		}
-	}
-	if mr == nil {
-		if err := s.releasePublish(r, "manifest", manifest, nil, mb); err != nil {
-			return err
-		}
-	}
-	r.Step = "snapshot"
-	actual, err := s.releaseRead(manifest)
-	if err != nil || !bytes.Equal(actual, mb) {
-		return errors.New("immutable manifest changed")
-	}
-	if gaps, _ := ReleaseCandidateGapsIn(s.fsys(), s.Root, v, &m); len(gaps) > 0 {
-		return fmt.Errorf("incomplete snapshot: %v", gaps)
-	}
-	if err := s.releasePublish(r, "receipt", receipt, nil, rb); err != nil {
+	if err := plan.Commit(cut, ops); err != nil {
 		return err
 	}
 	r.Resumable = false

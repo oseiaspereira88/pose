@@ -17,3 +17,10 @@ state, tag bindings and publication evidence.
 
 See pose-release-package and pose-package-manager-distribution. From the module
 root run `go test ./internal/release` for TestReleaseRendering.
+
+InspectInventory verifies the pending and archived copies of each fragment.
+Inventory.Commit archives pending files, rechecks inputs and publishes the
+receipt last. Inspect again after any interruption. Check.Gaps selects current
+or historical inputs and reports conflicts with the queue and the event log.
+The adapter owns protected reads, exclusive renames, relocation evidence and
+the binding to Git. TestCutResume exercises recovery in a temporary directory.
