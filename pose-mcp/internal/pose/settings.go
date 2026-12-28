@@ -17,7 +17,6 @@ import (
 // Remove when remaining engine consumers import internal/settings directly.
 const SettingsPolicyFile = cfg.SettingsPolicyFile
 const SettingCIObservation = cfg.SettingCIObservation
-const CIObservationWatch = cfg.CIObservationWatch
 const CIObservationSkip = cfg.CIObservationSkip
 const SettingKindEnum = cfg.SettingKindEnum
 const SettingKindInt = cfg.SettingKindInt
@@ -43,7 +42,6 @@ const SettingReviewBatchParallelGroups = cfg.SettingReviewBatchParallelGroups
 const SettingReviewBatchGroupMaxMembers = cfg.SettingReviewBatchGroupMaxMembers
 const SettingActivityActor = cfg.SettingActivityActor
 const SettingReviewIndependence = cfg.SettingReviewIndependence
-const ActivityActorAgentOrGitName = cfg.ActivityActorAgentOrGitName
 const ActivityActorPseudonym = cfg.ActivityActorPseudonym
 
 type ProjectSettings = cfg.ProjectSettings
@@ -195,9 +193,6 @@ func MachineJobs(root string) (mode string, n int) {
 	return choice.Mode, choice.N
 }
 
-// Deprecated: use settings.MachineJobsChoice.
-type MachineJobsChoice = cfg.MachineJobsChoice
-
-func MachineJobsIn(files Files, root string) MachineJobsChoice {
+func MachineJobsIn(files Files, root string) cfg.MachineJobsChoice {
 	return SettingsReader(Store{Root: root, FS: files}).MachineJobs()
 }

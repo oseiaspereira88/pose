@@ -90,6 +90,8 @@ R1 restringe imports do pacote por teste. R2 compara settings e check com a CLI 
 
 ### Execution log
 
+2026-12-28 — knowledge:pose-continuation-10. R2. Removidas as reexportações sem consumidores CIObservationWatch, ActivityActorAgentOrGitName e MachineJobsChoice. Em instalação nova criada pelo binário 2e797b7e5, check --strict --json passou com stdout, stderr e código idênticos nas duas versões para ausência, full e deferred.
+
 2026-12-28 — knowledge:pose-continuation-10. R2 e R4. Reader e Disk em settings assumem leitura confinada, captura, atualização sob trava, repetição em conflito e resolução de machine.jobs. TestSettingsPublicationConflict confere reexecução e limite de oito tentativas. Nove arquivos de código, testes e README em cerca de cinco minutos. Comparação de 36 pares com o binário 2e797b7e5, incluindo ausente, full, deferred, duplicata, versão e limite. Saídas, erros, códigos, bytes e permissões iguais. Seis checks estritos em fixtures incompletas retornaram 1.
 
 2026-12-28 — R2. Leitura por função injetada, validação estrita comum à
