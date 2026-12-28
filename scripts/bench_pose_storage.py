@@ -22,32 +22,8 @@ def check(condition, reason):
         raise RuntimeError(reason)
 
 
-def fixture(root, count, seed):
-    """Layout 1 synthetic histories. Auxiliary records model byte cost only."""
-    base = root / ".pose"
-    for folder in ("specs", "review-runs", "reports", "releases", "review-run-proofs"):
-        (base / folder).mkdir(parents=True)
-    (root / "example_test.go").write_text('package example\nimport "testing"\nfunc TestExample(t *testing.T) {}\n')
-    active = set()
-    totals = {"files": 0, "bytes": 0, "closed_files": 0, "closed_bytes": 0}
-
-    def write_fixture_file(folder, name, text):
-        data = text.encode()
-        (base / folder / name).write_bytes(data)
-        totals["files"] += 1
-        totals["bytes"] += len(data)
-        if closed:
-            totals["closed_files"] += 1
-            totals["closed_bytes"] += len(data)
-
-    for i in range(count):
-        closed = i >= BUDGET["active"]
-        slug = f"unit-{i:05d}"
-        if not closed:
-            active.add(slug)
-        digest = hashlib.sha256(f"{seed}-{i}".encode()).hexdigest()
-        proof = i // 8
-        write_fixture_file("specs", slug + ".md", f"""---
+def spec_text(slug, digest, closed):
+    return f"""---
 slug: {slug}
 status: {'done' if closed else 'in-progress'}
 created_at: 2020-01-01
@@ -74,7 +50,40 @@ Run TestExample.
 - R1 [satisfied] test:TestExample
 ## 7. Final Report
 Synthetic fixture.
-""")
+"""
+
+
+def fixture(root, count, seed):
+    """Layout 1 synthetic histories. Auxiliary records model byte cost only."""
+    base = root / ".pose"
+    for folder in ("specs", "review-runs", "reports", "releases", "review-run-proofs"):
+        (base / folder).mkdir(parents=True)
+    (root / "example_test.go").write_text('package example\nimport "testing"\nfunc TestExample(t *testing.T) {}\n')
+    active = set()
+    totals = {"files": 0, "bytes": 0, "closed_files": 0, "closed_bytes": 0,
+              "incremental_files": 0, "incremental_bytes": 0}
+
+    def write_fixture_file(folder, name, text, previous=None):
+        data = text.encode()
+        (base / folder / name).write_bytes(data)
+        totals["files"] += 1
+        totals["bytes"] += len(data)
+        if closed:
+            totals["closed_files"] += 1
+            totals["closed_bytes"] += len(data)
+            totals["incremental_files"] += int(previous is None)
+            totals["incremental_bytes"] += len(data) - (len(previous.encode()) if previous is not None else 0)
+
+    for i in range(count):
+        closed = i >= BUDGET["active"]
+        slug = f"unit-{i:05d}"
+        if not closed:
+            active.add(slug)
+        digest = hashlib.sha256(f"{seed}-{i}".encode()).hexdigest()
+        proof = i // 8
+        # The spec already existed. Shared records count at their first closure.
+        write_fixture_file("specs", slug + ".md", spec_text(slug, digest, closed),
+                           previous=spec_text(slug, digest, False) if closed else None)
         if closed:
             if i == BUDGET["active"] or i % 8 == 0:
                 write_fixture_file("review-run-proofs", f"{proof}.json", json.dumps({"proof": proof}))
@@ -198,6 +207,8 @@ def run(tmp, n, binary, env, runs, timeout):
               "head": git("rev-parse", "HEAD").decode().strip(), "pack_bytes": pack,
               "bytes_per_closed": totals["closed_bytes"] / closed,
               "files_per_closed": totals["closed_files"] / closed, **totals}
+    for key in ("files", "bytes"):
+        report["incremental_" + key + "_per_closed"] = totals["incremental_" + key] / closed
     for metric in ("bytes_per_closed", "files_per_closed"):
         check(report[metric] <= BUDGET["max_" + metric], metric)
     commands = {"active": ["specs", "--status", "in-progress"],

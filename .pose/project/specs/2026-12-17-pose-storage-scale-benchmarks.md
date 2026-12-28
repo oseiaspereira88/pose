@@ -76,6 +76,8 @@ Execute `pose lint-spec pose-storage-scale-benchmarks --strict --ready-check`. A
 
 ### Execution log
 
+- 2026-12-28 — R2, retomada de knowledge:pose-continuation-07. Com 100 specs, dividir o estoque encerrado por 90 incluía um arquivo e 547 bytes preexistentes por encerramento. O gerador desconta a versão em andamento de cada spec e conta cada prova compartilhada uma vez. Os campos incrementais acompanham as médias brutas, que continuam sujeitas aos mesmos limites. Cinco controles Python passaram, incluindo censos independentes em cinco tamanhos. O ensaio curto com três repetições mediu 2812,61 e 2814,03 bytes incrementais por encerramento com 100 e 1000 specs.
+
 - 2026-12-27 — Na escala de 50 mil, o lint global excedeu 240 s ao acionar o fallback acima de 10 mil registros por consulta. A passagem serial usa VisitSpecs, reconfere as identidades e os corpos e limita o reuso à spec e ao projeto visitados. Passaram 10 testes localizados também com race, build e vet da CLI. TestGovernanceOperationPerformanceCapturesTrailersOnce falha igualmente em b080b4a45 e nesta branch (26, 34, 46 processos Git contra 23, 31, 43).
 
 - 2026-12-17 — A verificação de higiene da matriz encontrou três hashes anteriores a d97a72829. Revistos os pontos de criação com mktemp e os handlers EXIT do instalador, do teste de instalação e da medição de quickstart. Os três continuam confinando a limpeza aos próprios temporários. Renovados apenas esses hashes pelo procedimento do teste, sem modificar os scripts.
