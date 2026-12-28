@@ -42,6 +42,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/current_material_cache_test.go
+- modified: pose-mcp/internal/pose/material_binding.go
+- modified: pose-mcp/internal/cli/material_engine.go
+- modified: pose-mcp/internal/cli/change_set_root_test.go
 - modified: pose-mcp/internal/pose/review_closeout.go
 - modified: pose-mcp/internal/pose/review_ledger_memo_test.go
 
@@ -99,6 +103,8 @@ Em 2026-12-27, TestAttentionHarne8 passou no corpus 1a523ef5, comparando b080b4a
 A meta ideal de 1 s permanece para a próxima etapa. O corpus já tinha seis limitações de índice e freshness unknown. A cobertura permaneceu incompleta nas duas versões. O descarte de páginas é consultivo, sem garantia de cache físico vazio.
 
 ### Execution log
+
+- 2026-12-28. R2 e R3, CLI após o lote por árvore. TestCurrentMaterialBatchBindsOnlyCacheMisses e TestAttentionMaterialGraphMatchesIndividualTrees cobrem troca de HEAD, entradas ausentes, falha do lote e equivalência por conjunto. Foram 29 testes localizados com e sem -race, vet e build. Em 1a523ef5, TestAttentionHarne8 preservou o JSON normalizado e 881 obrigações. Medianas quentes na base e na candidata 6.578279926s 2.507151538s. A frio consultivo, medianas de 7,304 s e 2,795 s. Uma leitura excedeu 3 s (3,057 s). GIT_TRACE2_EVENT em separado passou de 930 para 788 processos. A meta ideal de 1 s continua pendente.
 
 - 2026-12-28. Após a frente 15, TestAttentionHarne8 mediu medianas quentes de 6,732 s e 2,825 s. No descarte consultivo por arquivo, 7,206 s e 3,058 s (3,107 / 2,986 / 3,058). Em perfil separado foram 930 processos Git. TestAttentionPolicyParseIsOperationLocal verifica análise por consumidor com cópias independentes e atribuição de mudança na auditoria. Recorte de 26 testes normais e race, build e vet passaram. Sozinha a reutilização da política não resolveu a variação a frio (mediana de 3,107 s).
 

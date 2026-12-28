@@ -365,3 +365,62 @@ func TestChangeSetMaterialDigestKeepsAMovedFileMaterialInARange(t *testing.T) {
 		t.Fatalf("a range lost the rename into a class: %q %q", moved.MaterialDigest, edited.MaterialDigest)
 	}
 }
+
+func TestAttentionMaterialGraphMatchesIndividualTrees(t *testing.T) {
+	repo := newRemovalRepo(t)
+	repo.write("dir/a [1].go", "one\n")
+	repo.write("dir/other", "two\n")
+	head := repo.commit("fixture")
+	repo.write("dir/other", "later\n")
+	repo.commit("moved")
+	sets := []posemodel.ChangeSet{
+		{MaterialDigest: "indexed", MaterialInputs: &posemodel.MaterialInputs{Names: []string{"dir/a [1].go", "missing"}}},
+		{MaterialDigest: "indexed", MaterialInputs: &posemodel.MaterialInputs{Names: []string{"dir/other", "missing"}}},
+	}
+	calls := 0
+	fail := false
+	git := func(limit int, args ...string) ([]byte, error) {
+		if args[0] == "ls-tree" {
+			if limit != 8<<20 || args[2] != head {
+				t.Fatal(limit, args)
+			}
+			calls++
+			if fail && calls == 1 {
+				return nil, os.ErrPermission
+			}
+		}
+		return gitOutputBounded(repo.root, limit, args...)
+	}
+	want := func(in posemodel.MaterialInputs) string {
+		return materialSetDigestAt(func(limit int, args ...string) ([]byte, error) {
+			return gitOutputBounded(repo.root, limit, args...)
+		}, repo.root, head, in)
+	}
+	for _, fallback := range []bool{false, true} {
+		calls, fail = 0, fallback
+		read := materialGraphReader(git, repo.root, head, sets)
+		if calls != 0 {
+			t.Fatal("eager lookup")
+		}
+		for _, set := range sets {
+			in := *set.MaterialInputs
+			if got := read(in); got == posemodel.MaterialDigestUnreadable || got != want(in) {
+				t.Fatal(got, want(in))
+			}
+		}
+		expected := 1
+		if fallback {
+			expected = 3
+		}
+		if calls != expected {
+			t.Fatalf("fallback=%t, calls=%d", fallback, calls)
+		}
+	}
+	for _, name := range []string{"dir", "dir/../other", "bad\nname", ".", strings.Repeat("a", 129<<10)} {
+		sets[1].MaterialInputs.Names = []string{name}
+		calls = 0
+		if materialGraphTree(git, head, sets) != nil || calls != 0 {
+			t.Fatalf("batched %q", name[:min(32, len(name))])
+		}
+	}
+}
