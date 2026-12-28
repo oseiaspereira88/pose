@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/extensions.go
 - created: pose-mcp/internal/mcpserver/common_reads_parity_test.go
 - created: .pose/execution/starts/pose-mcp-server-thin-adapter.json
 - modified: pose-mcp/internal/mcpserver/server.go
@@ -71,6 +72,8 @@ R1 inspeciona arquivos e executa testes HTTP, stdio e autenticação. R2 verific
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. A matriz HTTP/CLI compara solicitações abertas, filtradas e individuais, catálogo vazio e instalado, estatísticas, insights, uso e os vereditos de skills-check e lint-spec. A projeção MCP ordena extensões e arquivos por nome. Evidências em knowledge:pose-continuation-12.
+
 2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. TestCommonReadsHTTPCLI compara duas páginas HTTP de specs em rascunho com a seleção completa da CLI, incluindo ordem e dependências. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R3. TestMCPBoundReadParity passou em nove casos HTTP/CLI.
@@ -92,8 +95,8 @@ têm testes próprios, sem paridade exaustiva do inventário de rotas.
 ### Requirement trace
 
 - R1 [satisfied] test:TestTokenAuthRejectsNoHeader
-- R2 [satisfied] test:TestMCPBoundReadParity
-- R3 [deferred-integration: ampliar a matriz para todas as capacidades comuns] test:TestMCPBoundReadParity
+- R2 [satisfied] test:TestMCPBoundReadParity test:TestCommonReadsHTTPCLI
+- R3 [deferred-integration: ampliar a matriz para todas as capacidades comuns] test:TestMCPBoundReadParity test:TestCommonReadsHTTPCLI
 
 ## 7. Final Report
 

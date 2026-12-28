@@ -10,6 +10,7 @@ package pose
 import (
 	"encoding/json"
 	"os"
+	"sort"
 )
 
 // ExtensionInfo is the read-only projection of one installed extension.
@@ -52,10 +53,12 @@ func (s Store) ListExtensions() ([]ExtensionInfo, error) {
 		for f := range e.Files {
 			files = append(files, f)
 		}
+		sort.Strings(files)
 		out = append(out, ExtensionInfo{
 			ID: id, Version: e.Version, Kind: e.Kind, InstalledAt: e.InstalledAt,
 			Digest: e.Digest, Files: files, SignatureVerified: e.SignatureVerified,
 		})
 	}
+	sort.Slice(out, func(i, j int) bool { return out[i].ID < out[j].ID })
 	return out, nil
 }

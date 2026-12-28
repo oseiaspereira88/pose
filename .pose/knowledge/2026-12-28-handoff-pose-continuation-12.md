@@ -199,8 +199,11 @@ dos testes, lint estrito e diff --check. Em fixture Git, pose index --json
 produziu os mesmos sete arquivos e descritor (4.627 bytes), stdout, stderr
 e código zero. Em duas cópias de Harne8 1a523ef55 as duas versões recusaram
 a geração pelo diretório ausente de surface:harne8-abm-insights. A igualdade
-dos arquivos anteriores não comprova R3. A comparação em cópias de
-pose-dist d101850c1 é registrada à parte após a execução.
+dos arquivos anteriores não comprova R3. Em duas cópias isoladas de
+pose-dist d101850c1, as versões anterior e posterior à extração deram
+código 1 e stdout e stderr idênticos. Ambas recusaram o digest show/3 de
+pose-clean-activation-evidence e não produziram arquivos de índice. Essa
+equivalência de falha não qualifica a geração. Provas seladas intactas.
 
 ### Segunda passagem pela 14.06
 
@@ -252,6 +255,16 @@ seletor nas travas compartilhadas e na abertura somente de leitura. A
 resolução de métodos por tipo, a
 recuperação de transferências e a projeção de dependências seguem abertas.
 Passaram 89 testes selecionados de pose, CLI e MCP, além de build e vet dos pacotes afetados.
+
+### Segunda passagem pela 14.11
+
+A matriz TestMCPBoundReadParity passou de nove para 20 cenários. Duas
+execuções passaram nos 40 subtestes. Também passaram duas vezes a leitura
+paginada, a comparação de governança e a leitura do catálogo. A lista de
+extensões e seus arquivos agora têm ordem estável. A comparação projeta
+os campos compartilhados da CLI e do MCP, preserva as contagens e confere
+saída, código e veredito de skills-check e lint-spec. Outras capacidades
+e os casos de erro ainda precisam de cobertura.
 
 ## Next checks
 
