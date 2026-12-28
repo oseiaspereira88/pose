@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/federation/references.go
 - created: .pose/execution/starts/pose-federation-package.json
 - modified: pose-mcp/internal/pose/artifact_ref.go
 - modified: pose-mcp/internal/pose/federated_acceptance.go
@@ -72,6 +73,14 @@ R1 compara resolução do grafo, manifesto de aceitação e transferência em fi
 
 ### Execution log
 
+2026-12-28 — R1 e R2. Qualificação e comparação de referências de transferência
+passam pela capacidade de federação. Cinco referências a métodos de escrita
+escapavam da análise AST. A regra ampliada cobre seletores e valores de
+método nos adaptadores examinados. Ainda falta análise transitiva de chamadas.
+Comparação com fb0f18c7c em dois projetos Git isolados. Preview válido
+retornou 0 com identidade, digest e plano idênticos. Projeto indisponível
+retornou 1 com o mesmo erro. Ambas as árvores permaneceram limpas.
+
 A travessia de xrefs recebe o resolvedor autorizado e mantém alturas de
 sufixos no DAG, ciclos, limites por projeto e auditoria de estouro. Finalize
 ordena dependências e fixa bloqueios, prontidão e digest. Arquivos de
@@ -83,7 +92,7 @@ ainda autoriza os projetos, lê as provas e coordena as fases da transferência.
 ### Requirement trace
 
 - R1 [deferred-integration: coleta de provas e coordenação ainda no adaptador] test:TestArtifactGraphSharedDAGChecksLongestPath
-- R2 [deferred-integration: falta cobrir efeitos indiretos e outros adaptadores] test:TestFederationAdapterWrites
+- R2 [deferred-integration: falta cobrir efeitos indiretos e outros adaptadores] test:TestFederationAdapterWrites test:TestFederationAdapterIndirectWrites
 - R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report

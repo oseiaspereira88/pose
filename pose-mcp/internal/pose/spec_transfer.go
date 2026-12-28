@@ -706,7 +706,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 			continue
 		}
 		for _, spec := range specs {
-			refs := matchingTransferRefs(projectID, spec.DependsOn, source)
+			refs := fedcap.MatchingTransferRefs(projectID, spec.DependsOn, source)
 			if len(refs) == 0 {
 				continue
 			}
@@ -729,12 +729,12 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 		}
 		for _, roadmap := range roadmaps {
 			var refs []string
-			refs = append(refs, matchingTransferRefs(projectID, roadmap.DependsOn, source)...)
-			refs = append(refs, matchingTransferRefs(projectID, roadmap.Consumes, source)...)
+			refs = append(refs, fedcap.MatchingTransferRefs(projectID, roadmap.DependsOn, source)...)
+			refs = append(refs, fedcap.MatchingTransferRefs(projectID, roadmap.Consumes, source)...)
 			for _, milestone := range roadmap.Milestones {
-				refs = append(refs, matchingTransferRefs(projectID, milestone.Specs, source)...)
-				refs = append(refs, matchingTransferRefs(projectID, milestone.Consumes, source)...)
-				refs = append(refs, matchingTransferRefs(projectID, explicitAfterRefs(milestone.After), source)...)
+				refs = append(refs, fedcap.MatchingTransferRefs(projectID, milestone.Specs, source)...)
+				refs = append(refs, fedcap.MatchingTransferRefs(projectID, milestone.Consumes, source)...)
+				refs = append(refs, fedcap.MatchingTransferRefs(projectID, explicitAfterRefs(milestone.After), source)...)
 			}
 			if len(refs) == 0 {
 				continue
@@ -778,23 +778,6 @@ func explicitAfterRefs(values []string) []string {
 	for _, value := range values {
 		if strings.Contains(value, ":") {
 			out = append(out, value)
-		}
-	}
-	return out
-}
-
-func matchingTransferRefs(projectID string, refs []string, source ArtifactRef) []string {
-	var out []string
-	for _, raw := range refs {
-		parsed, err := ParseArtifactRef(raw)
-		if err != nil {
-			continue
-		}
-		if parsed.Project == "" {
-			parsed.Project = projectID
-		}
-		if parsed == source {
-			out = append(out, raw)
 		}
 	}
 	return out
@@ -920,7 +903,7 @@ func renderTransferredSpec(sourceRaw string, spec Spec, sourceProject, destinati
 		if len(spec.DependsOn) == 0 {
 			continue
 		}
-		qualified := strings.Join(qualifyTransferredDependencies(spec.DependsOn, sourceProject), ", ")
+		qualified := strings.Join(fedcap.QualifyTransferredDependencies(spec.DependsOn, sourceProject), ", ")
 		if strings.HasPrefix(strings.TrimSpace(value), "[") && strings.HasSuffix(strings.TrimSpace(value), "]") {
 			qualified = "[" + qualified + "]"
 		}
@@ -928,22 +911,6 @@ func renderTransferredSpec(sourceRaw string, spec Spec, sourceProject, destinati
 		lines[i] = line[:colon+1] + " " + qualified
 	}
 	return strings.Join(lines, "\n"), nil
-}
-
-func qualifyTransferredDependencies(dependencies []string, sourceProject string) []string {
-	out := make([]string, 0, len(dependencies))
-	for _, raw := range dependencies {
-		ref, err := ParseArtifactRef(raw)
-		if err != nil {
-			out = append(out, raw)
-			continue
-		}
-		if ref.Project == "" {
-			ref.Project = sourceProject
-		}
-		out = append(out, ref.String())
-	}
-	return out
 }
 
 func setSpecLifecycle(content, slug, status string) string {
