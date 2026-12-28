@@ -32,7 +32,7 @@ Frente 07, item 07.03.R2, spec `pose-attention-read-under-a-second`. Branch `dev
 
 ## Next checks
 
-Retomar 14.11.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
+Retomar 15.01.R1. Na comparação de Attention, excluir apenas generated_at, observed_at, age_seconds e producer_seconds.
 
 ## Risks
 
@@ -377,3 +377,23 @@ Backup anterior confirmado 2cce5d15e791130ec800bacc1c2e7d49d7c8f572.
   persistência permanecem no adaptador. 23 testes normais e race. Relatórios
   de sucesso e falha equivalentes salvo tempo e identidade de cada binário,
   conferida por SHA-256. Build, vet e lint estrito passaram nas quatro specs.
+- 14.06 complemento. A versão anterior excedeu 480 s em delegate ls e
+  resume --dry-run no POSE. Sem comparação de tempo com a candidata.
+  Cinco recusas MCP e a falta de argumento CLI coincidiram.
+- 14.11 pose-mcp-server-thin-adapter 4508decf1. R1 e R2 cobertos.
+  Transporte e autenticação separados, registro tipado. R3 parcial,
+  faltam capacidades além de suggest e followups na paridade HTTP/CLI.
+  30 testes normais e race. MCP stdio equivalente em 62.408 bytes.
+- 14.12 pose-store-facade-retired 686301c85. R1 e R2 parciais, leitor de
+  changelog extraído. R3 contado por AST incluindo ponteiros em produção.
+  833 métodos na base, 847 antes da extração e 845 depois dela. 12 testes
+  normais e race. MCP stdio equivalente em 307.195 bytes.
+- 14.13 pose-cli-tests-run-in-parallel 10c7c9f00. R1–R3 parciais.
+  Contexto por invocação e quatro testes paralelos. Em cinco repetições
+  do recorte, 1,617 s antes e 1,028 s depois. Não extrapolar para a suíte.
+  14 testes normais e race. 13 comparações de saída e código de retorno
+  idênticas, inclusive erros. Faltam consumidores globais, migração
+  restante e medição integral. Build, vet e lint estrito passaram nos
+  três itens. A dependência 14.10 continua em andamento.
+
+Último SHA confirmado antes deste lote ea4ae3e907483e3cc2e4c83e8f8ce32d2ae37fbe.
