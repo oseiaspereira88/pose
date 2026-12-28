@@ -1,6 +1,8 @@
 package pose
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
+
 	fedcap "github.com/harne8/pose-mcp/internal/federation"
 
 	"bytes"
@@ -367,8 +369,8 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		plan.DestinationStatus = destinationSpec.Status
 	}
 	plan.FinalDestinationStatus = finalStatus
-	plan.DestinationStageDigest = digestHex([]byte(setSpecLifecycle(destinationRaw, request.Destination.Slug, "blocked")))
-	plan.DestinationFinalDigest = digestHex([]byte(setSpecLifecycle(destinationRaw, request.Destination.Slug, finalStatus)))
+	plan.DestinationStageDigest = digestHex([]byte(specapi.SetLifecycle(destinationRaw, request.Destination.Slug, "blocked")))
+	plan.DestinationFinalDigest = digestHex([]byte(specapi.SetLifecycle(destinationRaw, request.Destination.Slug, finalStatus)))
 	if terminal {
 		// The executor is never written: staging and activation only prove
 		// it is still the reviewed, closed file the plan was made against.
@@ -743,7 +745,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 				blockers = append(blockers, "reference-inventory-limit:10000")
 				break
 			}
-			path := filepath.Join(store.roadmapsDir(), roadmap.Slug+".md")
+			path := filepath.Join(InstancePath(store.Root, "roadmaps"), roadmap.Slug+".md")
 			if err := add(projectID, ArtifactRef{Project: projectID, Kind: "roadmap", Slug: roadmap.Slug}, path, "", refs); err != nil {
 				return nil, nil, err
 			}
@@ -872,7 +874,7 @@ func renderTransferredSpec(sourceRaw string, spec Spec, sourceProject, destinati
 	if frontmatterEnd < 0 {
 		return "", specTransferError("unsupported-spec-layout")
 	}
-	transferred := setSpecLifecycle(sourceRaw, destinationSlug, status)
+	transferred := specapi.SetLifecycle(sourceRaw, destinationSlug, status)
 	fm, _ := SplitFrontmatter(transferred)
 	if fm["slug"] != destinationSlug || fm["status"] != status {
 		return "", specTransferError("unsupported-spec-layout")
@@ -911,38 +913,6 @@ func renderTransferredSpec(sourceRaw string, spec Spec, sourceProject, destinati
 		lines[i] = line[:colon+1] + " " + qualified
 	}
 	return strings.Join(lines, "\n"), nil
-}
-
-func setSpecLifecycle(content, slug, status string) string {
-	lines := strings.Split(content, "\n")
-	inFrontmatter := false
-	statusUpdated := false
-	slugUpdated := false
-	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if i == 0 && trimmed == "---" {
-			inFrontmatter = true
-			continue
-		}
-		if inFrontmatter && trimmed == "---" {
-			break
-		}
-		if !inFrontmatter {
-			continue
-		}
-		if strings.HasPrefix(trimmed, "status:") {
-			lines[i] = "status: " + status
-			statusUpdated = true
-		}
-		if strings.HasPrefix(trimmed, "slug:") {
-			lines[i] = "slug: " + slug
-			slugUpdated = true
-		}
-	}
-	if !statusUpdated || !slugUpdated {
-		return content
-	}
-	return strings.Join(lines, "\n")
 }
 
 func renderTransferRedirectStub(source, destination ArtifactRef) string {
@@ -1923,7 +1893,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 			if currentDigest == plan.DestinationFinalDigest && sourceRetired {
 				// The intended final status already matched the original executor status.
 			} else {
-				staged := []byte(setSpecLifecycle(string(destinationCurrent), plan.Destination.Slug, "blocked"))
+				staged := []byte(specapi.SetLifecycle(string(destinationCurrent), plan.Destination.Slug, "blocked"))
 				if digestHex(staged) != plan.DestinationStageDigest {
 					return status, specTransferError("plan-digest-mismatch")
 				}
@@ -2041,7 +2011,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 			return status, specTransferError("compare-and-swap-conflict")
 		}
 	} else if stagedDigest == plan.DestinationStageDigest {
-		final := []byte(setSpecLifecycle(string(staged), plan.Destination.Slug, plan.FinalDestinationStatus))
+		final := []byte(specapi.SetLifecycle(string(staged), plan.Destination.Slug, plan.FinalDestinationStatus))
 		if digestHex(final) != plan.DestinationFinalDigest {
 			return status, specTransferError("plan-digest-mismatch")
 		}

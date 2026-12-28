@@ -1,6 +1,8 @@
 package pose
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
+
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
@@ -454,7 +456,7 @@ func (s *storageSources) finish() {
 		if filepath.Dir(filename) != roadmaps || !strings.HasSuffix(filename, ".md") || strings.EqualFold(filepath.Base(filename), "README.md") {
 			continue
 		}
-		rm, err := parseRoadmapFile(s.texts, filename, strings.TrimSuffix(filepath.Base(filename), ".md"), false)
+		rm, err := specapi.ReadRoadmap(s.texts, filename, strings.TrimSuffix(filepath.Base(filename), ".md"), false)
 		if err != nil || ValidateSlug(rm.Slug) != nil {
 			g.loss("", "roadmap")
 			continue

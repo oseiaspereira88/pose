@@ -42,6 +42,15 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/artifact_ref.go
+- modified: pose-mcp/internal/pose/closeout_adr_associations.go
+- modified: pose-mcp/internal/pose/estimate_test.go
+- modified: pose-mcp/internal/pose/spec_transfer.go
+- modified: pose-mcp/internal/pose/start.go
+- modified: pose-mcp/internal/pose/storage_reference_sources.go
+- created: pose-mcp/internal/specs/lifecycle.go
+- created: pose-mcp/internal/specs/lifecycle_test.go
+- created: pose-mcp/internal/specs/roadmap_catalogue.go
 - created: pose-mcp/internal/specs/split.go
 - created: pose-mcp/internal/specs/split_test.go
 - created: .pose/execution/starts/pose-specs-and-roadmaps-package.json
@@ -79,6 +88,8 @@ O que não está nos requisitos abaixo.
 R1 cobre parse de ciclo de vida, índices por identidade, roadmaps, trace, mutantes e metadados de follow-up. R2 compara consumidores e leituras com a versão anterior. R3 executa a guarda de imports.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. O catálogo usa a visão de arquivos do chamador. A transição de início valida os dois digests e permite retomar a publicação interrompida. TestTransitionStartResume cobre retomada e conflito. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — R1 e R2. A leitura ordenada das seções legadas usa a visão
 de arquivos fornecida pelo adaptador. Em três fixtures (status presente,

@@ -10,6 +10,8 @@ package pose
 // policy's atomic_start_version capability, so adopting it is explicit.
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -314,7 +316,7 @@ func (s Store) applyStartOnce(plan StartPlan, expectedDigest string, failAfter S
 		if err != nil {
 			return StartRecord{}, err
 		}
-		after := setSpecLifecycle(string(raw), plan.Spec, "in-progress")
+		after := specapi.SetLifecycle(string(raw), plan.Spec, "in-progress")
 		record = StartRecord{SchemaVersion: StartSchemaVersion, Spec: plan.Spec, PlanDigest: plan.Digest, Revision: plan.Revision,
 			SpecDigestBefore: plan.SpecDigest, SpecDigestAfter: digestHex([]byte(after)), Baseline: plan.Baseline,
 			Phase: "baseline-recorded", RecordedAt: time.Now().UTC().Format(time.RFC3339)}
@@ -446,33 +448,11 @@ func finishStart(files Files, recordPath, specPath, slug string, record StartRec
 	if record.Phase == "started" {
 		return record, nil
 	}
-	if failAfter != nil {
-		if err := failAfter("baseline-recorded"); err != nil {
-			return record, err
-		}
-	}
-	raw, err := files.ReadFile(specPath)
+	err := specapi.TransitionStart(slug, record.SpecDigestBefore, record.SpecDigestAfter,
+		func() ([]byte, error) { return files.ReadFile(specPath) },
+		func(after []byte) error { return writeStartTransition(files, specPath, after, record.SpecDigestBefore) }, failAfter)
 	if err != nil {
 		return record, err
-	}
-	switch digestHex(raw) {
-	case record.SpecDigestBefore:
-		after := []byte(setSpecLifecycle(string(raw), slug, "in-progress"))
-		if digestHex(after) != record.SpecDigestAfter {
-			return record, startError("plan-digest-mismatch")
-		}
-		if err := writeStartTransition(files, specPath, after, record.SpecDigestBefore); err != nil {
-			return record, err
-		}
-	case record.SpecDigestAfter:
-		// A previous run already moved the spec.
-	default:
-		return record, startError("compare-and-swap-conflict")
-	}
-	if failAfter != nil {
-		if err := failAfter("transitioned"); err != nil {
-			return record, err
-		}
 	}
 	record.Phase = "started"
 	if err := writeStartRecordIn(files, recordPath, record, false); err != nil {

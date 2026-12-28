@@ -272,7 +272,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 			out.State = "unavailable-artifact"
 			return out
 		}
-		path := filepath.Join(s.roadmapsDir(), ref.Slug+".md")
+		path := filepath.Join(InstancePath(s.Root, "roadmaps"), ref.Slug+".md")
 		if _, err := r.fsys().Lstat(path); os.IsNotExist(err) {
 			out.State = "unknown-roadmap"
 			return out

@@ -95,32 +95,12 @@ func (s Store) milestonesWithTerminalMembers(spec, scope string) ([]string, erro
 			if scope != "" && scope != ref && scope != "roadmap:"+rm.Slug {
 				continue
 			}
-			if s.milestoneMembersTerminal(milestone, statuses, spec) {
+			if specapi.MembersTerminal(milestone, statuses, spec, s.canonicalMember, s.externalMemberDone, terminalStatuses) {
 				found = append(found, ref)
 			}
 		}
 	}
 	return found, nil
-}
-
-// milestoneMembersTerminal also reports that a milestone has spec as a member,
-// when one is named.
-func (s Store) milestoneMembersTerminal(milestone Milestone, statuses map[string]string, spec string) bool {
-	member := spec == ""
-	for _, raw := range milestone.Specs {
-		slug, external := s.canonicalMember(raw)
-		if external && !s.externalMemberDone(raw) {
-			return false
-		}
-		if !external {
-			slug = strings.TrimPrefix(slug, "spec:")
-			if !terminalStatuses[statuses[slug]] {
-				return false
-			}
-			member = member || slug == spec
-		}
-	}
-	return member && len(milestone.Specs) > 0
 }
 
 // soleMemberOf names the spec a milestone is made of, when it is made of one local spec.
@@ -162,7 +142,7 @@ func (s Store) declaredUnreviewed(scope ScopeRef) string {
 		statuses[sp.Slug] = sp.Status
 	}
 	for _, milestone := range rm.Milestones {
-		if milestone.ID == scope.Milestone && s.milestoneMembersTerminal(milestone, statuses, "") {
+		if milestone.ID == scope.Milestone && specapi.MembersTerminal(milestone, statuses, "", s.canonicalMember, s.externalMemberDone, terminalStatuses) {
 			return rm.UnreviewedMilestones
 		}
 	}
@@ -445,52 +425,11 @@ func (s Store) startWarnings(spec string) []string {
 	return out
 }
 
-func (s Store) roadmapsDir() string { return InstancePath(s.Root, "roadmaps") }
-
-// GetRoadmap returns one roadmap by slug, body included.
 func (s Store) GetRoadmap(slug string) (*Roadmap, error) {
-	if err := ValidateSlug(slug); err != nil {
-		return nil, fmt.Errorf("pose: invalid roadmap slug %q", slug)
-	}
-	path := filepath.Join(s.roadmapsDir(), slug+".md")
-	rm, err := parseRoadmapFile(s.fsys(), path, slug, true)
-	if err != nil {
-		return nil, fmt.Errorf("pose: roadmap %q not found", slug)
-	}
-	return rm, nil
+	return (specapi.RoadmapCatalogue{Files: s.fsys(), Dir: InstancePath(s.Root, "roadmaps"), ValidateSlug: ValidateSlug}).Get(slug)
 }
-
-// ListRoadmaps returns every roadmap (no body), sorted by slug.
 func (s Store) ListRoadmaps() ([]Roadmap, error) {
-	entries, err := s.fsys().ReadDir(s.roadmapsDir())
-	if err != nil {
-		if os.IsNotExist(err) {
-			return []Roadmap{}, nil
-		}
-		return nil, fmt.Errorf("pose: reading roadmaps dir: %w", err)
-	}
-	roadmaps := []Roadmap{}
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || strings.EqualFold(e.Name(), "README.md") {
-			continue
-		}
-		slug := strings.TrimSuffix(e.Name(), ".md")
-		rm, err := parseRoadmapFile(s.fsys(), filepath.Join(s.roadmapsDir(), e.Name()), slug, false)
-		if err != nil {
-			continue // um artefato quebrado não derruba a listagem
-		}
-		roadmaps = append(roadmaps, *rm)
-	}
-	sort.Slice(roadmaps, func(i, j int) bool { return roadmaps[i].Slug < roadmaps[j].Slug })
-	return roadmaps, nil
-}
-
-func parseRoadmapFile(files Files, path, slug string, includeBody bool) (*Roadmap, error) {
-	raw, err := files.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	return specapi.ParseRoadmap(raw, path, slug, includeBody)
+	return (specapi.RoadmapCatalogue{Files: s.fsys(), Dir: InstancePath(s.Root, "roadmaps")}).List()
 }
 
 func (s Store) closeoutReviewPolicyAdopted() (bool, error) {

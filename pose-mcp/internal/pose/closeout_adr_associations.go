@@ -265,7 +265,7 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 		diagnostics = append(diagnostics, fmt.Sprintf("the ADR inventory has %d entries, above the limit of %d", len(entries), closeoutADRInventoryLimit))
 		entries = nil
 	}
-	roadmapPath := filepath.Clean(filepath.Join(s.roadmapsDir(), rm.Slug+".md"))
+	roadmapPath := filepath.Clean(filepath.Join(InstancePath(s.Root, "roadmaps"), rm.Slug+".md"))
 	for _, entry := range entries {
 		name := entry.Name()
 		// Every candidate is read, the associated ones included: its size,
@@ -316,7 +316,7 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 		}
 		for _, dest := range backlinks {
 			target := filepath.Clean(filepath.Join(s.adrDir(), filepath.FromSlash(dest)))
-			if filepath.Dir(target) != filepath.Clean(s.roadmapsDir()) || !strings.HasSuffix(target, ".md") {
+			if filepath.Dir(target) != filepath.Clean(InstancePath(s.Root, "roadmaps")) || !strings.HasSuffix(target, ".md") {
 				continue
 			}
 			// A link into the roadmaps namespace is an association input: one

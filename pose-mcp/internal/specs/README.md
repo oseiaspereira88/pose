@@ -6,7 +6,10 @@ with a negative position. Clone isolates mutable fields on reads.
 ParseRequirementTrace binds tests and optional mutations to requirements.
 ParseFollowupMeta and FollowupUnresolved interpret remaining work.
 
-This package does no I/O. Adapters still confine paths, resolve split files,
+RoadmapCatalogue reads through the operation's directory and file interfaces.
+TransitionStart compares the captured bytes with both planned digests and
+calls the conditional writer only for the original version.
+Adapters still confine paths, resolve split files,
 limit discovery, audit captured inputs and authorize lifecycle changes.
 See pose-specs-and-roadmaps-package and pose-spec-catalogue-indexed-by-identity.
 
