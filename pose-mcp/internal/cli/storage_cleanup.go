@@ -33,7 +33,15 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if *apply {
+	if *apply && p.Class == pose.StorageOperational && (p.Action == "quarantine" || p.Reason == "checkpoint-absent") {
+		store := pose.Store{Root: root}
+		if err := pose.RecoverStorageCheckpoint(context.Background(), store, *selected, *expected); err != nil {
+			fmt.Fprintln(stderr, tr("Checkpoint recovery not confirmed. Check the plan and quarantine.", "Recuperação não confirmada. Confira o plano e a quarentena."))
+			return 1
+		}
+		p.Action = "quarantined"
+		p.Digest = *expected
+	} else if *apply {
 		if p.Digest != *expected || p.Action != "archive" || !p.Complete {
 			fmt.Fprintln(stderr, tr("Plan changed or blocked. Preview again.", "Plano alterado ou bloqueado. Gere nova prévia."))
 			return 1

@@ -180,7 +180,7 @@ func TestStorageResidueCleanupPreview(t *testing.T) {
 		if state != "terminal" || id == "" {
 			t.Fatal(state)
 		}
-		if p.Class != StorageOperational || p.Action != "keep" || p.Object != id || p.Bytes <= 0 || p.Recovered != 0 || p.Digest == prior || preview() != p {
+		if p.Class != StorageOperational || p.Action != "quarantine" || p.Object != id || p.Bytes <= 0 || p.Recovered != 0 || p.Digest == prior || preview() != p {
 			t.Fatalf("unsafe or stale preview: %+v", p)
 		}
 		if !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
@@ -195,5 +195,58 @@ func TestStorageResidueCleanupPreview(t *testing.T) {
 	read := s.InspectCloseoutCheckpoint(cp.Scope)
 	if p, err := PlanStorageCleanup(t.Context(), root, read.Path, now); err == nil && (p.Object != "" || p.Action != "block") {
 		t.Fatal("offered a changed reference", p)
+	}
+}
+
+func TestStorageResiduePlannedRecovery(t *testing.T) {
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	sel := s.InspectCloseoutCheckpoint(cp.Scope).Path
+	p, err := PlanStorageCleanup(t.Context(), root, sel, time.Now())
+	if err != nil || p.Action != "quarantine" {
+		t.Fatal(p, err)
+	}
+	if RecoverStorageCheckpoint(t.Context(), s, sel, "wrong") == nil {
+		t.Fatal("accepted stale plan")
+	}
+	failed := s
+	failed.FS = interruptedCheckpointRemoval{s.fsys(), closeoutCheckpointPath(root, cp.Scope)}
+	if err := RecoverStorageCheckpoint(t.Context(), failed, sel, p.Digest); !errors.Is(err, os.ErrPermission) {
+		t.Fatal("missing removal failure", err)
+	}
+	if !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
+		t.Fatal("lost source")
+	}
+	for range 2 {
+		if err := RecoverStorageCheckpoint(t.Context(), s, sel, p.Digest); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if s.InspectCloseoutCheckpoint(cp.Scope).State != CheckpointAbsent {
+		t.Fatal("source remains")
+	}
+	if RecoverStorageCheckpoint(t.Context(), s, sel, "wrong") == nil {
+		t.Fatal("false receipt")
+	}
+	slot := InstancePath(root, "cache/"+checkpointSlot)
+	if err := os.Link(slot, filepath.Join(root, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	if RecoverStorageCheckpoint(t.Context(), s, sel, p.Digest) == nil {
+		t.Fatal("trusted shared quarantine")
+	}
+	cp.StartedAt = "2026-10-23T12:00:00Z"
+	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	next, err := PlanStorageCleanup(t.Context(), root, sel, time.Now())
+	if err != nil || next.Action != "block" || next.Reason != "occupied-quarantine" {
+		t.Fatal(next, err)
+	}
+	if RecoverStorageCheckpoint(t.Context(), s, sel, p.Digest) == nil || !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
+		t.Fatal("replayed against replacement")
 	}
 }

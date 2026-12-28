@@ -503,6 +503,16 @@ using its project-relative path. Repeat the same selection with
 plan or incomplete coverage blocks the move. Archiving retains the bytes
 and records the relocation. No evidence is purged.
 
+For a terminal closeout checkpoint, select its exact project-relative path.
+Only a complete plan with action `quarantine` permits recovery. Apply it
+with the same selection and `--apply --expect-plan DIGEST`. Under the
+governance lock POSE rechecks ownership, references and terminal verification.
+One private slot in the instance cache (`storage-checkpoint-quarantine.json`)
+holds the original bytes and plan. No space savings are claimed. A different
+or invalid record blocks recovery. Preserve that slot for operator review.
+After an interruption, repeat the same command. If the plan changed, inspect
+the source and slot before requesting a new preview.
+
 To plan the disposition of findings, pass a project-relative investigation
 file ending in `-findings.md`. Select `keep`, `triage` or `consolidate`.
 Only consolidation takes an existing Markdown document under knowledge or
