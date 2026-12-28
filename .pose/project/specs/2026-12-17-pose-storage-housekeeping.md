@@ -64,6 +64,8 @@ Automação restrita aos itens de menor risco. A manutenção de dados compartil
 
 ### Execution log
 
+2026-12-28 — R2. TestMaintenanceNestedBudget reproduziu admissão de árvore com dois arquivos sob limite de uma entrada. TestMaintenanceInvalidCursor reproduziu a aceitação de cursor malformado. A rodada automática usa o limite de entradas também como teto separado para a soma dos descendentes inspecionados. Lê diretórios internos em lotes de até 64, até 64 níveis, verifica prazo entre leituras e conserva a árvore incompleta. Uma passagem calcula tamanho lógico e mudança mais recente. Preservadas execução manual e revalidação na remoção. O diretório superior, as travas e uma chamada de IO em andamento ainda podem exceder o prazo.
+
 2026-12-27 — A coleta após lote conserva os critérios de ScanLeftoversFor,
 as intenções antes do efeito e o journal. A execução manual permanece separada.
 POSE_MAINTENANCE_MS, POSE_MAINTENANCE_ENTRIES e POSE_MAINTENANCE_BYTES limitam
@@ -76,7 +78,7 @@ Não há garantia de teto durante leitura de diretório, travas e remoção em c
 ### Requirement trace
 
 - R1 [deferred-integration: falta incorporar caches ao planejador comum] test:TestAutoCollectFollowsTheSetting
-- R2 [deferred-integration: falta limitar varredura interna e IO lento] test:TestMaintenanceLimits
+- R2 [deferred-integration: faltam limites da enumeração superior e IO lento] test:TestMaintenanceLimits test:TestMaintenanceNestedBudget test:TestMaintenanceInvalidCursor
 - R3 [deferred-integration: doctor indica remoção lógica sem estimar bytes físicos] test:TestMaintenancePolicyRefusal
 - R4 [satisfied] test:TestMaintenanceLimits test:TestAPendingAsideWaitsForItsOwnRemoval
 

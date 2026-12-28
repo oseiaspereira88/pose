@@ -78,6 +78,13 @@ R1 verifica prioridade, bloqueios e início transacional em repositório tempor�
 
 ### Execution log
 
+2026-12-28 — R3 e R4. Três fixtures de tarefas completas retornavam
+apply-lifecycle-transition mesmo sem registro de validação ou relatório.
+Agora a orientação distingue validate e write-report e mantém bloqueios
+e limitações da projeção. Texto no log não comprova sucesso. Achados
+abertos ou com mudanças solicitadas orientam fix-findings na tentativa
+vigente ou no último bundle negativo. Sem escrita ou despacho.
+
 2026-12-27 — TestEveryMCPRouteHasADeclaredClass identificou a ausência de pose_next no inventário. Classificação corrigida como consulta de domínio direta.
 
 
@@ -95,8 +102,8 @@ Os dois contratos foram corrigidos sem alterar as asserções.
 
 - R1 [deferred-integration: sem reserva para uma spec já iniciada] test:TestNextWorkExclusive
 - R2 [deferred-integration: seleção sem reserva de tentativa ou grupo] test:TestNextWorkFlags
-- R3 [deferred-integration: falta separar validação e relatório] test:TestNextWorkRead
-- R4 [deferred-integration: faltam transições por achado e despacho] test:TestNextWorkRead
+- R3 [deferred-integration: falta vincular validação ao resultado vigente] test:TestNextWorkRead test:TestNextWorkValidationAndReport test:TestNextWorkSections
+- R4 [deferred-integration: faltam despacho e validação integrada das transições] test:TestNextWorkRead test:TestNextWorkRemediation
 - R5 [deferred-integration: exclusão apenas no start de draft sem expiração de sessão] test:TestNextWorkExclusive
 - R6 [deferred-integration: paridade de leitura sem mutação MCP] test:TestNextWorkParity
 

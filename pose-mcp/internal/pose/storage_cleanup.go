@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-// CleanupPlan selects at most one public document. A move retains every
+// CleanupPlan selects one document or previews a retained checkpoint. A move retains every
 // byte. Evidence, unknown files and private state are never purge targets.
 type CleanupPlan struct {
 	Schema     int          `json:"schema_version"`
@@ -41,7 +41,12 @@ func PlanStorageCleanup(ctx context.Context, root, selection string, now time.Ti
 		p.Revision = g.inventory.Git.Head.Commit
 	}
 	binding := ""
-	if selection != "" {
+	if selection != "" && path.Dir(selection) == InstanceRel(root, closeoutCheckpointDir) {
+		binding, err = p.previewCheckpoint(root)
+		if err != nil {
+			return empty, err
+		}
+	} else if selection != "" {
 		family := path.Dir(selection)
 		name := path.Base(selection)
 		notes := family == InstanceRel(root, "knowledge")
@@ -74,6 +79,16 @@ func PlanStorageCleanup(ctx context.Context, root, selection string, now time.Ti
 				p.Action, p.Reason = "archive", "stale-report"
 			}
 		}
+		// Another name could still expose the same bytes after archival.
+		// Check the held entry on each preview, including both under lock.
+		f, current, _, openErr := OpenRegularIn(dir, name, storageRecordLimit)
+		if openErr != nil || f == nil {
+			return empty, errors.New("selected document no longer available")
+		}
+		defer f.Close()
+		if !os.SameFile(info, current) || !ExclusiveResidueFile(f) {
+			p.Action, p.Reason = "block", "shared-document"
+		}
 		if g.declared {
 			p.Action, p.Reason = "block", "shared-protections"
 		}
@@ -92,4 +107,40 @@ func PlanStorageCleanup(ctx context.Context, root, selection string, now time.Ti
 	}
 	p.Digest = storageDigest([]any{"storage-cleanup/v1", p, binding})
 	return p, nil
+}
+
+// A preview must not create even a lock directory. The candidate binds the
+// terminal observation, but only a producer holding its lease can remove it.
+func (p *CleanupPlan) previewCheckpoint(root string) (string, error) {
+	name := path.Base(p.Selection)
+	slug := strings.TrimSuffix(strings.TrimPrefix(name, "spec-"), ".json")
+	if ValidateSlug(slug) != nil || name != "spec-"+slug+".json" || path.Clean(p.Selection) != p.Selection {
+		return "", errors.New("invalid checkpoint selection")
+	}
+	s := Store{Root: root}
+	ref := "spec:" + slug
+	observed := s.inspectCloseoutCheckpoint(ref, true)
+	if observed.State != CheckpointValid || observed.Path != p.Selection {
+		return "", errors.New("checkpoint unavailable or unowned")
+	}
+	dir, err := OpenInstanceDir(root, path.Dir(p.Selection), false)
+	if err != nil {
+		return "", errors.New("checkpoint directory unavailable")
+	}
+	defer dir.Close()
+	raw, info, exists, err := ReadRegularIn(dir, name, maxCloseoutCheckpointBytes)
+	if err != nil || !exists {
+		return "", errors.New("checkpoint unavailable")
+	}
+	p.Class, p.Bytes = StorageOperational, info.Size()
+	state, candidate := s.observeCheckpoint(ref, observed)
+	switch state {
+	case "terminal":
+		p.Reason, p.Object = "terminal-checkpoint-requires-lease", candidate
+	case "resumable":
+		p.Reason = "resumable-checkpoint"
+	default:
+		p.Action, p.Reason = "block", "unverified-checkpoint"
+	}
+	return storageDigest([]string{fileIdentity(info), sha256Prefixed(raw)}), nil
 }

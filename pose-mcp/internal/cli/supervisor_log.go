@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+
+	"github.com/harne8/pose-mcp/internal/pose"
 )
 
 // Bound only the diagnostic stream created for this detached invocation.
@@ -44,7 +46,7 @@ func ownedSupervisorLog(stdout, stderr io.Writer) *supervisorLog {
 			return nil
 		}
 		st, err := f.Stat()
-		if err != nil || !os.SameFile(st, info) {
+		if err != nil || !os.SameFile(st, info) || !pose.ExclusiveResidueFile(f) {
 			return nil
 		}
 	}
@@ -59,6 +61,11 @@ func (l *supervisorLog) Write(p []byte) (int, error) {
 	}
 	total := len(p)
 	if n := min(l.prefix, total); n > 0 {
+		if f, ok := l.out.(*os.File); ok && !pose.ExclusiveResidueFile(f) {
+			l.ended = true
+			l.tail = nil
+			return 0, os.ErrPermission
+		}
 		wrote, err := l.out.Write(p[:n])
 		l.prefix -= wrote
 		if err != nil {
@@ -95,6 +102,12 @@ func (l *supervisorLog) finish() {
 		return
 	}
 	l.ended = true
+	// A second name can appear while the supervisor is running. Do not
+	// publish the buffered tail into a file that has become shared.
+	if f, ok := l.out.(*os.File); ok && !pose.ExclusiveResidueFile(f) {
+		l.tail = nil
+		return
+	}
 	if l.skipped {
 		_, _ = io.WriteString(l.out, supervisorGap)
 	}

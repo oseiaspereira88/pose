@@ -76,6 +76,8 @@ O relatório de uma simulação não é credencial. Cada escrita revalida a auto
 ## 6. Validation
 ### Execution log
 
+2026-12-28 — R1–3 e R5. TestStorageCleanupSharedDocument reproduziu a seleção de documento com vínculo físico. A prévia e suas repetições sob trava agora bloqueiam esse caso. TestStorageCleanupAfterEffects injetou troca após mover e após registrar a realocação. Ambas as fixtures preservaram o original e a substituição. O diagnóstico rotativo agora inclui digest do item, estado e código de erro sem nomes ou caminhos. O journal continua sendo a autoridade. Quarentena geral e demais provedores pendentes.
+
 2026-12-27 — Seleção individual de conhecimento vencido ou relatório antigo.
 O movimento conserva o original no arquivo e usa o journal de realocação.
 O diagnóstico rotativo não autoriza replay. Em fixtures, 17 testes locais
@@ -85,10 +87,10 @@ sem resultado selado. Faltam ensaios de interrupção e falta de espaço.
 ### Requirement trace
 
 - R1 [deferred-integration: faltam consolidação e planejamento conjunto] test:TestStorageCleanupSafety
-- R2 [deferred-integration: falta conferir propriedade para outros provedores] test:TestStorageCleanupReplacement
-- R3 [deferred-integration: faltam quarentena e falhas após cada efeito] test:TestStorageCleanupConfined
+- R2 [deferred-integration: falta conferir propriedade para outros provedores] test:TestStorageCleanupReplacement test:TestStorageCleanupSharedDocument
+- R3 [deferred-integration: faltam quarentena e falhas após cada efeito] test:TestStorageCleanupConfined test:TestStorageCleanupAfterEffects
 - R4 [satisfied] test:TestStorageCleanupListingsCreateNothing
-- R5 [deferred-integration: diagnóstico agregado sem detalhe de erro por item] test:TestStorageCleanupSafety
+- R5 [deferred-integration: diagnóstico por item apenas no provedor de arquivo] test:TestStorageCleanupSafety test:TestStorageCleanupAfterEffects
 
 
 ### Strategy

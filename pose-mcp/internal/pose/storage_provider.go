@@ -10,6 +10,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
 	"strings"
 )
 
@@ -276,14 +277,71 @@ func (d EvidenceDirectory) verifyInventory(m PortableInventory) (string, error) 
 	return id, nil
 }
 
+// Different directories can still contain hard links to the same file.
+// Check the manifest and every addressed object before publishing, then
+// again after reading back the destination.
+func (d EvidenceDirectory) independentFiles(m PortableInventory, id string, dst EvidenceDirectory, before bool) error {
+	srcDir, err := d.open(m.Project, id, false)
+	if err != nil {
+		return err
+	}
+	defer srcDir.Close()
+	dstDir, err := dst.open(m.Project, id, before)
+	if err != nil {
+		return err
+	}
+	defer dstDir.Close()
+	check := func(name string) error {
+		target, err := dstDir.Lstat(name)
+		if before && errors.Is(err, fs.ErrNotExist) {
+			return nil
+		}
+		if err != nil {
+			return providerError(err)
+		}
+		source, err := srcDir.Lstat(name)
+		if errors.Is(err, fs.ErrNotExist) {
+			return ErrEvidenceAbsent
+		}
+		if err != nil {
+			return providerError(err)
+		}
+		if !source.Mode().IsRegular() || !target.Mode().IsRegular() || os.SameFile(source, target) {
+			return ErrEvidenceDenied
+		}
+		return nil
+	}
+	if err := check(portableName(m.Project, id) + ".json"); err != nil {
+		return err
+	}
+	for _, obj := range m.Objects {
+		if err := check(portableName(m.Project, obj.Digest)); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // RestoreEvidence copies an externally pinned inventory to a separate
 // directory. It cannot activate the copy, change trust or remove originals.
 func (d EvidenceDirectory) RestoreEvidence(m PortableInventory, dst EvidenceDirectory) error {
 	if d.identity == nil || dst.identity == nil || os.SameFile(d.identity, dst.identity) {
 		return ErrEvidenceDenied
 	}
+	// Callbacks must not change which files the independence checks cover.
+	raw, err := m.validate()
+	if err != nil {
+		return err
+	}
+	m = PortableInventory{}
+	if json.Unmarshal(raw, &m) != nil {
+		return ErrEvidenceCorrupt
+	}
 	id, err := d.verifyInventory(m)
 	if err != nil {
+		return err
+	}
+	if err := d.independentFiles(m, id, dst, true); err != nil {
 		return err
 	}
 	read := func(o PortableObject) ([]byte, error) {
@@ -300,8 +358,10 @@ func (d EvidenceDirectory) RestoreEvidence(m PortableInventory, dst EvidenceDire
 			return fmt.Errorf("restore: %w", err)
 		}
 	}
-	_, err = d.verifyInventory(m)
-	return err
+	if _, err = d.verifyInventory(m); err != nil {
+		return err
+	}
+	return d.independentFiles(m, id, dst, false)
 }
 
 // CopyLooseEvidence keeps legacy lookup precedence. Never let an object
@@ -354,4 +414,56 @@ func (s Store) CopyLooseEvidence(m PortableInventory, dst EvidenceDirectory) (st
 		}
 		return raw, nil
 	})
+}
+
+// RunWitnessInventory derives the three objects directly bound by one v1
+// witness. It confers no transport permission or verdict, and never follows
+// a path supplied in the record. Other evidence (including event streams)
+// needs its own verified closure before it can be exported as a whole scope.
+func RunWitnessInventory(project, revision string, witness, record, transcript []byte) (PortableInventory, error) {
+	var zero PortableInventory
+	if len(witness) > reviewLedgerMaxBytes || len(record) > reviewLedgerMaxBytes || len(transcript) > reviewTranscriptMaxBytes {
+		return zero, ErrEvidenceCorrupt
+	}
+	var w reviewRunWitness
+	if rejectDuplicateJSONKeys(witness, false, true) != nil || strictJSONBytes(witness, &w) != nil {
+		return zero, ErrEvidenceCorrupt
+	}
+	if w.SchemaVersion != 1 {
+		return zero, ErrEvidenceSchema
+	}
+	if !validReviewRunID(w.RunID) || digestBytes(record) != w.RecordDigest || digestBytes(transcript) != w.TranscriptDigest ||
+		rejectDuplicateJSONKeys(record, false, true) != nil {
+		return zero, ErrEvidenceCorrupt
+	}
+	decoded := decodeReviewRunRecord(w.RunID+".json", record, w.RecordDigest)
+	run, err := decoded.strictRun(record)
+	if err != nil || decoded.validateErr != nil || run.RunID != w.RunID || run.LedgerVersion != 1 ||
+		run.TranscriptDigest != w.TranscriptDigest || run.BundleID != w.BundleID || run.Scope != w.Scope {
+		return zero, ErrEvidenceCorrupt
+	}
+	if run.Events != "" || run.EventsDigest != "" || run.SessionDigest != "" || run.ResumesSession || run.Purpose == "task" {
+		return zero, ErrEvidenceDenied
+	}
+	place := legacyReviewRunPlace(w.RunID)
+	if run.TranscriptPath != place.Transcript {
+		bundle, err := EvidenceBundleRel(w.Scope, w.BundleID)
+		if err != nil {
+			return zero, ErrEvidenceCorrupt
+		}
+		place = keyedReviewRunPlace(bundle, w.RunID)
+		if run.TranscriptPath != place.Transcript {
+			return zero, ErrEvidenceCorrupt
+		}
+	}
+	m := PortableInventory{Schema: 1, Project: project, Revision: revision, Root: place.Witness, Objects: []PortableObject{
+		{Path: place.Witness, Digest: digestBytes(witness), Size: int64(len(witness)), Requires: []string{place.Record, place.Transcript}},
+		{Path: place.Record, Digest: w.RecordDigest, Size: int64(len(record))},
+		{Path: place.Transcript, Digest: w.TranscriptDigest, Size: int64(len(transcript))},
+	}}
+	slices.SortFunc(m.Objects, func(a, b PortableObject) int { return strings.Compare(a.Path, b.Path) })
+	if _, err := m.validate(); err != nil {
+		return zero, err
+	}
+	return m, nil
 }

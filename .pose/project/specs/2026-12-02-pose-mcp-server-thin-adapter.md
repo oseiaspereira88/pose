@@ -70,6 +70,13 @@ R1 inspeciona arquivos e executa testes HTTP, stdio e autenticação. R2 verific
 
 ### Execution log
 
+2026-12-28 — R3. TestMCPBoundReadParity passou em nove casos HTTP/CLI.
+Três consultas next, listagem por status, estado de início e estado de
+release complementam suggest e followups. Para as rotas diretas o contador
+de CLI interna permanece constante. A lista compara conteúdo e contagens,
+o início compara o status da resposta composta. Faltam outras ferramentas
+e os demais campos exclusivos dos envelopes.
+
 Separados autenticação por token, transporte HTTP/SSE e stdio e despacho.
 As duas operações locais usam vínculos fixos com parâmetros tipados.
 O registro por nome existe apenas como fixture de teste. Preservados

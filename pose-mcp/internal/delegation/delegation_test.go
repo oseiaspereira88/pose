@@ -45,3 +45,26 @@ func TestDelegationInterruptedContinuity(t *testing.T) {
 		t.Fatal(got, terminal)
 	}
 }
+
+func TestDelegationContinuitySelection(t *testing.T) {
+	f := Selection{Agent: "auto", Lead: "vendor/model"}
+	if f.Mismatch(Selection{Lead: "vendor"}) != "" || f.Mismatch(Selection{Lead: "other"}) != "--lead vendor/model" {
+		t.Fatal("lead")
+	}
+	f.Agent = "one"
+	f.Access = "read"
+	if f.Mismatch(Selection{}) != "--agent one" {
+		t.Fatal("precedence")
+	}
+	for _, tc := range []struct {
+		ref  string
+		last *Continuation
+		want string
+	}{
+		{"a", nil, "a"}, {"label", nil, ""}, {"label", &Continuation{"b", "interrupted", "a"}, "b"}, {"label", &Continuation{"b", "completed", "a"}, "a"}, {"label", &Continuation{"b", "completed", ""}, ""},
+	} {
+		if got, ok := ResumeTarget([]string{"a", "b"}, tc.ref, tc.last); got != tc.want || ok != (tc.want != "") {
+			t.Fatal(tc, got, ok)
+		}
+	}
+}

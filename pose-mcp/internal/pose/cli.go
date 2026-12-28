@@ -202,7 +202,7 @@ func (s Store) runCLI(ctx context.Context, args []string, run InProcessCommand) 
 	cmd.WaitDelay = cliWaitDelay
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &stdout, &stderr
-	if err := cmd.Run(); err != nil {
+	if err := engineEffects().Run(cmd); err != nil {
 		if cause := executionCause(ctx); cause != "" {
 			return nil, &GateExecutionError{Command: "pose " + strings.Join(args, " "), Cause: cause, PartialOutput: strings.TrimSpace(stdout.String() + stderr.String()), Cleanup: cliCleanupNote}
 		}
@@ -240,7 +240,7 @@ func (s Store) runCLIExit(ctx context.Context, args []string) ([]byte, int, erro
 	cmd.WaitDelay = cliWaitDelay
 	var combined bytes.Buffer
 	cmd.Stdout, cmd.Stderr = &combined, &combined
-	if err := cmd.Run(); err != nil {
+	if err := engineEffects().Run(cmd); err != nil {
 		if cause := executionCause(ctx); cause != "" {
 			return nil, -1, &GateExecutionError{Command: "pose " + strings.Join(args, " "), Cause: cause, PartialOutput: strings.TrimSpace(combined.String()), Cleanup: cliCleanupNote}
 		}

@@ -4,8 +4,9 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
-from bench_pose_storage import BUDGET, fixture, sample, summarize
+from bench_pose_storage import BUDGET, fixture, sample, summarize, restore_samples
 
 
 class Controls(unittest.TestCase):
@@ -14,6 +15,47 @@ class Controls(unittest.TestCase):
             a = fixture(Path(folder) / "a", 100, BUDGET["seed"])
             b = fixture(Path(folder) / "b", 100, BUDGET["seed"] + 15)
             self.assertEqual(a, b)
+
+    def test_closure_growth_matches_independent_trees(self):
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            # Include a partial proof group, a shared proof and a release.
+            for n in (11, 16, 17, 51, 100):
+                before, after = root / f"open-{n}", root / f"closed-{n}"
+                with patch.dict(BUDGET, active=n):
+                    fixture(before, n, BUDGET["seed"])
+                _, totals = fixture(after, n, BUDGET["seed"])
+
+                def census(tree):
+                    sizes = [p.stat().st_size for p in (tree / ".pose").rglob("*") if p.is_file()]
+                    return len(sizes), sum(sizes)
+
+                for key, old, new in zip(("files", "bytes"), census(before), census(after)):
+                    self.assertEqual(totals["incremental_" + key], new - old)
+                    self.assertLess(new - old, totals["closed_" + key])
+
+    def test_restore_rechecks_every_clone(self):
+        with tempfile.TemporaryDirectory() as folder:
+            tmp = Path(folder)
+            targets = []
+
+            def git(*args, cwd=None):
+                if args[0] == "clone":
+                    target = Path(args[-1])
+                    self.assertIn("--no-local", args)
+                    self.assertFalse(target.exists())
+                    target.mkdir()
+                    targets.append(target)
+                if args[0] == "rev-parse":
+                    return b"head"
+                if args[0] == "status" and len(targets) == 2:
+                    return b" M changed"
+                return b""
+
+            with self.assertRaisesRegex(RuntimeError, "restore mismatch"):
+                restore_samples(tmp, git, "head", 3)
+            self.assertEqual(len(targets), 2)
+            self.assertFalse(any(t.exists() for t in targets))
 
     def test_censored_and_slow_samples(self):
         row = (1, 100, 0, 0, 0)

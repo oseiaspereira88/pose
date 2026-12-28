@@ -754,7 +754,11 @@ This neither grants approval nor changes spec status.
 Use `roadmap:slug` or `milestone:slug/id` for explicitly planned work, including
 draft members and prerequisites. Unresolved dependencies stop the estimate.
 Use `--previous-json` with a prior JSON result from the same project and scope
-to compare membership, average pace and mean rounds. No baseline is written.
+to compare membership and the distributions of weekly capacity and review
+rounds. Older files without distribution digests use averages. In JSON,
+each forecast includes a prior_observation for a nonempty previous work list.
+Percentile comparisons require dated observations for every previous member.
+No baseline is written.
 
 Each distribution uses completed project specs with a dated observation of
 the corresponding milestone. The fallback is project-wide for all items.
@@ -771,7 +775,11 @@ They use the current surviving history and cannot reconstruct deleted records.
 
 Use `pose next implementation --json` or `pose next review --json` for a
 suggestion. Use `pose next spec:slug` or `pose next review:spec:slug` to
-inspect a scope. Read limitations before acting. The first selection may
+inspect a scope. After tasks are complete, a missing execution log suggests
+validation. A missing report suggests gathering facts for the author.
+Log text alone cannot establish a passing check. Open findings can direct
+you to the review check before preparing another bundle.
+Read limitations before acting. The first selection may
 be an older in-progress spec without a recorded owner. Verify ownership
 before working on it. An existing start record keeps the spec out of the queue.
 

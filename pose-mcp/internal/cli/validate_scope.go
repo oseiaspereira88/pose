@@ -13,6 +13,7 @@ import (
 	"errors"
 	"fmt"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -285,14 +286,7 @@ func firstScopeReason(reason string) string {
 // it lies in, one it lies above, or the project root ".", which every file
 // changes.
 func declaredDependencyHits(file string, deps []string) []string {
-	var hits []string
-	for _, dep := range deps {
-		dep = filepath.ToSlash(filepath.Clean(dep))
-		if dep == "." || file == dep || strings.HasPrefix(file, dep+"/") || strings.HasPrefix(dep, file+"/") {
-			hits = append(hits, dep)
-		}
-	}
-	return hits
+	return valcap.DeclaredDependencyHits(file, deps)
 }
 
 // scopeDiffError names why a scope diff failed. The diff runs first, so

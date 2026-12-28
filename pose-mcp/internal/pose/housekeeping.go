@@ -409,8 +409,19 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 			continue // not something this engine, as this user, created
 		}
 		entry := Leftover{Family: family, Path: path, scanned: info}
-		entry.scannedChange, _ = latestChange(path, info.ModTime())
-		entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
+		if round == nil {
+			entry.scannedChange, _ = latestChange(path, info.ModTime())
+			entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
+		} else {
+			var complete bool
+			entry.scannedChange, entry.Bytes, complete = round.inspectTree(path, info)
+			if !complete {
+				break
+			}
+			entry.Decision, entry.Basis, entry.Reason = decideLeftover(path, info, retentionHours, now, func(string, time.Time) (time.Time, bool) {
+				return entry.scannedChange, true
+			})
+		}
 		// An aside another collection's removal reserved is its alone,
 		// whichever project scans (batch round 39, reclaims Z6).
 		if collectingSuffix.MatchString(e.Name()) {
@@ -437,7 +448,9 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 				entry.Decision, entry.Reason = LeftoverKeep, why
 			}
 		}
-		entry.Bytes = treeBytes(path)
+		if round == nil {
+			entry.Bytes = treeBytes(path)
+		}
 		scan.Entries = append(scan.Entries, entry)
 	}
 	sort.Slice(scan.Entries, func(i, j int) bool { return scan.Entries[i].Path < scan.Entries[j].Path })
@@ -691,6 +704,10 @@ func hasRuntimeLockFile(dir string) bool {
 // leftoverDecision judges one directory: by its owner when it names one,
 // otherwise by how long it has gone unchanged.
 func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now time.Time) (decision, basis, reason string) {
+	return decideLeftover(path, info, retentionHours, now, latestChange)
+}
+
+func decideLeftover(path string, info fs.FileInfo, retentionHours int, now time.Time, change func(string, time.Time) (time.Time, bool)) (decision, basis, reason string) {
 	// A run that could not confirm its processes ended left them its
 	// runtime: it stays until someone checks by hand, whatever the lock
 	// says (batch round 35, reclaims J19).
@@ -742,7 +759,7 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 			// only a directory without one (batch round 35, settings N73).
 			return LeftoverKeep, LeftoverBasisOwner, "its runtime lock is free but its owner file cannot be read or names another run; remove it by hand once no run uses it"
 		}
-		changed, complete := latestChange(path, info.ModTime())
+		changed, complete := change(path, info.ModTime())
 		if !complete {
 			return LeftoverKeep, LeftoverBasisRetention, "no owner recorded and its contents cannot all be inspected; remove it by hand once no run uses it"
 		}
@@ -783,7 +800,7 @@ func leftoverDecision(path string, info fs.FileInfo, retentionHours int, now tim
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return LeftoverKeep, LeftoverBasisOwner, "its owner file cannot be read: " + err.Error()
 	}
-	changed, complete := latestChange(path, info.ModTime())
+	changed, complete := change(path, info.ModTime())
 	if !complete {
 		return LeftoverKeep, LeftoverBasisRetention, "no owner recorded and its contents cannot all be inspected; remove it by hand once no run uses it"
 	}

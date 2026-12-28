@@ -130,3 +130,16 @@ func TestCapabilityReadmes(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestCoreDirectoryAuditCharge(t *testing.T) {
+	tree := fstest.MapFS{"é": {}, "dir/link": {}}
+	entries, err := fs.ReadDir(tree, ".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	// Two copies of the name, its NUL-delimited octal identity and overhead.
+	want := int64(2*2 + len("é\x000") + 128 + 2*3 + len("dir\x0020000000000") + 128)
+	if got := DirectoryMetadataBytes(entries); got != want || DirectoryMetadataBytes(nil) != 0 {
+		t.Fatal(got, want)
+	}
+}

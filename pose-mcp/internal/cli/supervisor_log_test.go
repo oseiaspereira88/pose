@@ -49,3 +49,39 @@ func TestSupervisorLogRotation(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestSupervisorLogSharedFile(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(delegateHandback, filepath.Join(dir, "one.handback"))
+	path := filepath.Join(dir, "one.log")
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	log := ownedSupervisorLog(f, f)
+	if log == nil {
+		t.Fatal("private owner not recognized")
+	}
+	buffered := ownedSupervisorLog(f, f)
+	if buffered == nil {
+		t.Fatal("private stream unavailable")
+	}
+	buffered.prefix = 0
+	if _, err := buffered.Write([]byte("pending")); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(path, filepath.Join(dir, "alias")); err != nil {
+		t.Fatal(err)
+	}
+	if ownedSupervisorLog(f, f) != nil {
+		t.Fatal("shared log treated as exclusive")
+	}
+	if n, err := log.Write([]byte("new")); n != 0 || err != os.ErrPermission {
+		t.Fatal("wrote prefix after link", n, err)
+	}
+	buffered.finish()
+	if st, err := f.Stat(); err != nil || st.Size() != 0 {
+		t.Fatal("flushed into shared log", err)
+	}
+}

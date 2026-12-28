@@ -42,6 +42,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/validate/carry.go
+- created: pose-mcp/internal/validate/carry_test.go
+- modified: pose-mcp/internal/cli/validate_carry.go
+- modified: pose-mcp/internal/cli/validate_scope.go
 - created: .pose/execution/starts/pose-validate-leaves-the-cli.json
 - modified: pose-mcp/internal/cli/validate.go
 - created: pose-mcp/internal/validate/matrix.go
@@ -68,6 +72,14 @@ R1 cobre matrizes, filtros, concorrência, barreira exclusiva, cancelamento e de
 
 ### Execution log
 
+2026-12-28 — R1 e R2. Detecção de aliases de diretório, cruzamento
+de dependências declaradas e proteção contra exclusões no carry migraram
+para validate. Em fixture com check obrigatório passando ou falhando, a
+primeira comparação de sucesso diferiu sem diagnóstico completo da saída.
+Três repetições de seis pares contra fe5ad288e deram stdout, stderr e
+código iguais, inclusive recusa de jobs inválidos e carry sem política.
+A equivalência temporal não está demonstrada.
+
 Extraídos tipos e leitura de matriz, overrides, filtros, condições, limites e
 agendamento concorrente com exclusividade e segunda fase para checks derivados.
 A CLI ainda gere subprocessos, seleção por carry, persistência e apresentação.
@@ -78,7 +90,7 @@ e durações, os relatórios JSON coincidiram.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam execução de processos e seleção por carry] test:TestDispatchDeferredAndCancelled
+- R1 [deferred-integration: faltam execução de processos e seleção por carry] test:TestDispatchDeferredAndCancelled test:TestCarryDeclaredBoundaries
 - R2 [deferred-integration: falta tirar persistência e orquestração da CLI] test:TestValidateKeepsMatrixOrderAndOutcomes
 - R3 [satisfied] test:TestCoreDirection
 

@@ -102,3 +102,67 @@ func TestStorageCleanupReplacement(t *testing.T) {
 		t.Fatal("new data lost", e)
 	}
 }
+
+func TestStorageCleanupSharedDocument(t *testing.T) {
+	root, file := archiveFixture(t)
+	writeArtifactTestFile(t, root, ".pose/specs/example.md", "---\nslug: example\nstatus: draft\n---\n")
+	if err := os.Link(file, filepath.Join(root, "other")); err != nil {
+		t.Fatal(err)
+	}
+	var out bytes.Buffer
+	args := []string{"cleanup", "--select", ".pose/knowledge/" + filepath.Base(file), "--json"}
+	code := cmdStorage(root, args, &out, &out)
+	var p pose.CleanupPlan
+	if code != 1 || json.Unmarshal(out.Bytes(), &p) != nil || p.Action != "block" || p.Reason != "shared-document" || p.Recovered != 0 {
+		t.Fatalf("shared document: %d %s", code, out.String())
+	}
+}
+
+func TestStorageCleanupAfterEffects(t *testing.T) {
+	for _, phase := range []string{"move", "journal"} {
+		t.Run(phase, func(t *testing.T) {
+			root, file := archiveFixture(t)
+			writeArtifactTestFile(t, root, ".pose/specs/example.md", "---\nslug: example\nstatus: draft\n---\n")
+			var out bytes.Buffer
+			args := []string{"cleanup", "--select", ".pose/knowledge/" + filepath.Base(file), "--json"}
+			var p pose.CleanupPlan
+			if cmdStorage(root, args, &out, &out) != 0 || json.Unmarshal(out.Bytes(), &p) != nil || p.Action != "archive" {
+				t.Fatal(out.String())
+			}
+			dst := filepath.Join(filepath.Dir(file), "archive", filepath.Base(file))
+			oldMove, oldJournal := afterArchiveMove, betweenArchiveRecordAndCheck
+			defer func() { afterArchiveMove, betweenArchiveRecordAndCheck = oldMove, oldJournal }()
+			held := filepath.Join(root, "held")
+			swap := func() {
+				if err := os.Rename(dst, held); err != nil {
+					t.Fatal(err)
+				}
+				if err := os.WriteFile(dst, []byte("replacement"), 0600); err != nil {
+					t.Fatal(err)
+				}
+			}
+			if phase == "move" {
+				afterArchiveMove = swap
+			} else {
+				betweenArchiveRecordAndCheck = swap
+			}
+			out.Reset()
+			if cmdStorage(root, append(args, "--apply", "--expect-plan", p.Digest), &out, &out) == 0 {
+				t.Fatal("replacement confirmed")
+			}
+			if data, err := os.ReadFile(dst); err != nil || string(data) != "replacement" {
+				t.Fatal("lost replacement", err)
+			}
+			if data, err := os.ReadFile(held); err != nil || !bytes.Contains(data, []byte("slug: old")) {
+				t.Fatal("lost original", err)
+			}
+			raw, err := os.ReadFile(filepath.Join(pose.InstancePath(root, "cache"), "storage-cleanup-last.json"))
+			var log struct {
+				Item struct{ Object, Result, Error string }
+			}
+			if err != nil || json.Unmarshal(raw, &log) != nil || log.Item.Object != p.Object || log.Item.Result != "unconfirmed" || log.Item.Error != "archive-unconfirmed" || bytes.Contains(raw, []byte(filepath.Base(file))) || bytes.Contains(raw, []byte(root)) {
+				t.Fatalf("missing or unsafe item result: %s %v", raw, err)
+			}
+		})
+	}
+}

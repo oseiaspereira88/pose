@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/delegation/continuity.go
+- modified: pose-mcp/internal/cli/delegate.go
 - created: .pose/execution/starts/pose-delegation-package.json
 - modified: pose-mcp/internal/pose/delegation_identity.go
 - modified: pose-mcp/internal/pose/delegation_env.go
@@ -78,6 +80,14 @@ R1 exercita seleção automática, identidade e bytes de provas, resultado termi
 
 ### Execution log
 
+2026-12-28 — R1 e R3. Seleção por agente, acesso, label e lead e escolha
+da continuação em delegation. Cinco testes com e sem race, vet e build.
+Comparação com e9beaa855 em fixture sem runs, oito pares de stdout, stderr
+e códigos idênticos. ls retornou 1 por ancestral sem propriedade confiável
+(/home no padrão, / com XDG_STATE_HOME privado). resume --dry-run sem alvo
+ou com referência ausente retornou 2. Faltam equivalência de sucesso e
+medição no POSE. Nenhum despacho.
+
 Rotas e espera usam observações explícitas, com ordem da política, tentativas
 esgotadas e remoção de variáveis de sessão. O pacote também define os bytes
 das provas e a requisição tipada de despacho. A CLI projeta a espera pelo
@@ -87,7 +97,7 @@ de handoff ainda passam pelos adaptadores. Goldens históricos sem atualização
 
 ### Requirement trace
 
-- R1 [deferred-integration: persistência e execução ainda nos adaptadores] test:TestRouteDelegationStepsInOrder
+- R1 [deferred-integration: persistência e execução ainda nos adaptadores] test:TestRouteDelegationStepsInOrder test:TestDelegationContinuitySelection
 - R2 [satisfied] test:TestCoreDirection
 - R3 [deferred-integration: o executor MCP ainda passa pelo subprocesso CLI] test:TestDelegateToolsOverMCPMatchTheCLI
 

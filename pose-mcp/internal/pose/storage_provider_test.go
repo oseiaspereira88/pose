@@ -184,3 +184,102 @@ func TestEvidenceDirectoryLostDuringCopy(t *testing.T) {
 		t.Fatal("wrote into replacement", err)
 	}
 }
+
+func TestEvidenceDirectorySharedRestore(t *testing.T) {
+	raw := []byte("fixture")
+	item := PortableObject{Path: ".pose/review-bundles/rvb-0123456789abcdef.json", Size: int64(len(raw)), Digest: sha256Prefixed(raw)}
+	m := PortableInventory{Schema: 1, Project: "project.a", Revision: strings.Repeat("a", 40), Root: item.Path, Objects: []PortableObject{item}}
+	grant := func(string, string, bool) bool { return true }
+	src, err := OpenEvidenceDirectory(t.TempDir(), m.Project, grant)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id, err := src.CopyEvidence(m, func(PortableObject) ([]byte, error) { return raw, nil })
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{portableName(m.Project, item.Digest), portableName(m.Project, id) + ".json"} {
+		dst, err := OpenEvidenceDirectory(t.TempDir(), m.Project, grant)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := os.Link(filepath.Join(src.root, name), filepath.Join(dst.root, name)); err != nil {
+			t.Fatal(err)
+		}
+		if err := src.RestoreEvidence(m, dst); !errors.Is(err, ErrEvidenceDenied) {
+			t.Errorf("accepted shared object or manifest: %v", err)
+		}
+	}
+}
+
+func TestEvidenceDirectoryWitnessInventory(t *testing.T) {
+	root := t.TempDir()
+	s := Store{Root: root}
+	git := func(args ...string) string { return strings.TrimSpace(runStateTestGit(t, root, args...)) }
+	git("init", "-q")
+	storageFixture(t, root, "project.json", `{"schema_version":1,"project_id":"proj.test","name":"test"}`)
+	run := attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
+	place := legacyReviewRunPlace(run.RunID)
+	git("add", ".pose/project.json", place.Witness, place.Record, place.Transcript)
+	git("-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "fixture")
+	rev := git("rev-parse", "HEAD")
+	read := func(name string) []byte {
+		data, err := os.ReadFile(filepath.Join(root, name))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return data
+	}
+	w, r, tr := read(place.Witness), read(place.Record), read(place.Transcript)
+	m, err := RunWitnessInventory("proj.test", rev, w, r, tr)
+	if err != nil || m.Root != place.Witness || len(m.Objects) != 3 {
+		t.Fatal(m, err)
+	}
+	for _, changed := range [][3][]byte{{w, r, nil}, {w, nil, tr}, {[]byte("{}"), r, tr}} {
+		if bad, err := RunWitnessInventory("proj.test", rev, changed[0], changed[1], changed[2]); err == nil || len(bad.Objects) != 0 {
+			t.Fatal("accepted broken chain")
+		}
+	}
+	body, err := m.validate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	open := func() EvidenceDirectory {
+		d, err := OpenEvidenceDirectory(t.TempDir(), m.Project, func(p, id string, _ bool) bool { return p == m.Project && id == sha256Prefixed(body) })
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	src, dst := open(), open()
+	if _, err := s.CopyLooseEvidence(m, src); err != nil {
+		t.Fatal(err)
+	}
+	if err := src.RestoreEvidence(m, dst); err != nil {
+		t.Fatal(err)
+	}
+	if err := dst.RestoreEvidence(m, open()); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestEvidenceDirectoryRejectsSessionInventory(t *testing.T) {
+	s := Store{Root: t.TempDir()}
+	tr := []byte("fixture")
+	run, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, SessionDigest: digestBytes(tr)}, tr)
+	if err != nil {
+		t.Fatal(err)
+	}
+	place := legacyReviewRunPlace(run.RunID)
+	w, err := os.ReadFile(filepath.Join(s.Root, place.Witness))
+	if err != nil {
+		t.Fatal(err)
+	}
+	r, err := os.ReadFile(filepath.Join(s.Root, place.Record))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if m, err := RunWitnessInventory("proj.test", strings.Repeat("a", 40), w, r, tr); !errors.Is(err, ErrEvidenceDenied) || len(m.Objects) > 0 {
+		t.Fatalf("session not refused: %v", err)
+	}
+}

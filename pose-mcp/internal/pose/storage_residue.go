@@ -16,35 +16,7 @@ func (s Store) CheckpointResidue(ref string, observed CloseoutCheckpointRead) (s
 	var candidate string
 	state := "invalid"
 	err := s.withGovernanceWriteGuard("closeout.checkpoint.inspect", func(g Store) error {
-		read := g.InspectCloseoutCheckpoint(ref)
-		if read.State == CheckpointAbsent {
-			state = CheckpointAbsent
-			return nil
-		}
-		if read.State != CheckpointValid || !sameCheckpoint(observed, *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
-			return nil
-		}
-		plan, err := g.PlanCloseout(ref)
-		if err != nil {
-			return err
-		}
-		if !sameCheckpoint(g.InspectCloseoutCheckpoint(ref), *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
-			return nil
-		}
-		if plan.LifecycleDone && plan.Terminal && plan.Verification != nil && plan.Verification.Terminal {
-			state = "terminal"
-			// A planner can reconcile the observation without receiving any
-			// private paths or error messages. It must still prove closure.
-			candidate = storageDigest([]string{"checkpoint/v1", ref, plan.Digest, storageDigest(read.Checkpoint)})
-		} else if !plan.LifecycleDone {
-			sp, err := g.GetSpec(strings.TrimPrefix(ref, "spec:"))
-			if err != nil {
-				return err
-			}
-			if sp.Status == "in-progress" {
-				state = "resumable"
-			}
-		}
+		state, candidate = g.observeCheckpoint(ref, observed)
 		return nil
 	})
 	if errors.Is(err, ErrGovernanceWriteGuardBusy) {
@@ -54,6 +26,40 @@ func (s Store) CheckpointResidue(ref string, observed CloseoutCheckpointRead) (s
 		return "invalid", ""
 	}
 	return state, candidate
+}
+
+// observeCheckpoint never acquires a write lease. A dry run may use this
+// observation for retention only, never for authorization.
+func (g Store) observeCheckpoint(ref string, observed CloseoutCheckpointRead) (string, string) {
+	read := g.inspectCloseoutCheckpoint(ref, true)
+	if read.State == CheckpointAbsent {
+		return CheckpointAbsent, ""
+	}
+	if read.State != CheckpointValid || !sameCheckpoint(observed, *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
+		return "invalid", ""
+	}
+	plan, err := g.PlanCloseout(ref)
+	if err != nil {
+		return "invalid", ""
+	}
+	if !sameCheckpoint(g.inspectCloseoutCheckpoint(ref, true), *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
+		return "invalid", ""
+	}
+	if plan.LifecycleDone && plan.Terminal && plan.Verification != nil && plan.Verification.Terminal {
+		// A planner can reconcile the observation without receiving any
+		// private paths or error messages. It must still prove closure.
+		return "terminal", storageDigest([]string{"checkpoint/v1", ref, plan.Digest, storageDigest(read.Checkpoint)})
+	}
+	if !plan.LifecycleDone {
+		sp, err := g.GetSpec(strings.TrimPrefix(ref, "spec:"))
+		if err != nil {
+			return "invalid", ""
+		}
+		if sp.Status == "in-progress" {
+			return "resumable", ""
+		}
+	}
+	return "invalid", ""
 }
 
 func sameCheckpoint(read CloseoutCheckpointRead, expected CloseoutCheckpoint) bool {
@@ -107,7 +113,7 @@ func (s Store) checkpointReferencesMatch(cp CloseoutCheckpoint) bool {
 // its scope. The caller supplies the record it resumed or last published.
 func (s Store) ClearOwnedCloseoutCheckpoint(expected CloseoutCheckpoint) error {
 	return s.withGovernanceWriteGuard("closeout.checkpoint.clear", func(g Store) error {
-		read := g.InspectCloseoutCheckpoint(expected.Scope)
+		read := g.inspectCloseoutCheckpoint(expected.Scope, true)
 		if read.State == CheckpointAbsent {
 			return nil
 		}
@@ -121,7 +127,7 @@ func (s Store) ClearOwnedCloseoutCheckpoint(expected CloseoutCheckpoint) error {
 		if !plan.LifecycleDone || !plan.Terminal || plan.Verification == nil || !plan.Verification.Terminal {
 			return errors.New("terminal verification required")
 		}
-		if !g.checkpointReferencesMatch(expected) || !sameCheckpoint(g.InspectCloseoutCheckpoint(expected.Scope), expected) {
+		if !g.checkpointReferencesMatch(expected) || !sameCheckpoint(g.inspectCloseoutCheckpoint(expected.Scope, true), expected) {
 			return ErrInstanceFileChanged
 		}
 		return g.clearCloseoutCheckpoint(expected.Scope)

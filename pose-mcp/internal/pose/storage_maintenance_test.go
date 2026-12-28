@@ -60,3 +60,44 @@ func TestMaintenancePolicyRefusal(t *testing.T) {
 		t.Fatal(got)
 	}
 }
+
+func TestMaintenanceNestedBudget(t *testing.T) {
+	root, tmp := t.TempDir(), t.TempDir()
+	t.Setenv("POSE_MAINTENANCE_ENTRIES", "1")
+	dir := mkLeftover(t, tmp, "pose-index-123", 0)
+	if err := os.WriteFile(filepath.Join(dir, "second"), []byte("keep"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	round, err := BeginMaintenance(root)
+	if err != nil || round == nil {
+		t.Fatal(err)
+	}
+	defer round.Finish(&AutoCleanup{})
+	scan, err := scanMaintenance(root, tmp, 72, time.Now().Add(96*time.Hour), round)
+	if err != nil || round.report.Partial != "entries" || len(scan.Entries) != 0 {
+		t.Fatalf("admitted incomplete tree: %v %+v %+v", err, round.report, scan.Entries)
+	}
+	manual, err := ScanLeftoversFor(root, tmp, 72, time.Now().Add(96*time.Hour))
+	if err != nil || len(manual.Entries) != 1 || manual.Entries[0].Bytes != 14 {
+		t.Fatal("manual census changed", err, manual)
+	}
+}
+
+func TestMaintenanceInvalidCursor(t *testing.T) {
+	root := t.TempDir()
+	dir, handle, err := OpenInstanceCache(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	handle.Close()
+	if err := os.WriteFile(filepath.Join(dir, maintenanceState), []byte(`{"cursor":"not-a-digest"}`), 0600); err != nil {
+		t.Fatal(err)
+	}
+	r, err := BeginMaintenance(root)
+	if r != nil {
+		r.Finish(&AutoCleanup{})
+	}
+	if err == nil || r != nil {
+		t.Fatal("malformed cursor accepted")
+	}
+}

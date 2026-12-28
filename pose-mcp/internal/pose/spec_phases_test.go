@@ -55,3 +55,40 @@ func TestSpecPhasesOverride(t *testing.T) {
 		t.Fatal(got, err)
 	}
 }
+
+func TestSpecPhasesReservations(t *testing.T) {
+	events := []ActivityEvent{
+		{Kind: ActivityRunConcluded, OccurredAt: "2026-12-02T13:00:00Z", Payload: map[string]string{"run": "r1", "status": ReviewRunCompleted}},
+		{Kind: ActivityReviewDecided, OccurredAt: "2026-12-02T14:00:00Z", Payload: map[string]string{"run": "r1", "decision": "approved-with-reservations"}},
+	}
+	row := phaseRow(Spec{Slug: "alpha", Body: "## 4. Tasks\n- [x] implemented"}, events, PhasePoint{Phase: "ready", At: time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)})
+	if row.Rounds != 1 || row.Seconds["review"] != 7200 || !row.Partial {
+		t.Fatal(row)
+	}
+}
+
+func TestSpecPhasesHistoricalParticipants(t *testing.T) {
+	run := ReviewRun{Scope: "roadmap:pilot", BundleID: "b", BundleDigest: "d", RunID: "r", Status: ReviewRunCompleted}
+	b := ReviewBundle{BundleID: "b", BundleDigest: "d", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: run.Scope}, Basis: map[string]string{"alpha": "a", "beta": "b"}}}
+	load := func(string) (ReviewBundle, error) { return b, nil }
+	owners, partial := phaseParticipants([]ReviewRun{run}, load)
+	if partial || len(owners[phaseRunKey{"b", "d", "r"}]) != 2 {
+		t.Fatal(owners, partial)
+	}
+	events := map[string][]ActivityEvent{"alpha": {{Kind: ActivityReviewDecided, Payload: map[string]string{"bundle": "b", "run": "r", "decision": "approved-with-reservations"}}}}
+	a := ReviewAttestation{Run: &ReviewRunReference{RunID: "r"}, BundleID: "b", BundleDigest: "d", Decision: "approved-with-reservations", AttestedAt: "2026-12-02T13:00:00Z"}
+	wrong := a
+	wrong.BundleDigest = "other"
+	addRecordedDecisions(events, owners, []ReviewAttestation{wrong})
+	if len(events["beta"]) != 0 {
+		t.Fatal("unrelated decision")
+	}
+	addRecordedDecisions(events, owners, []ReviewAttestation{a, a})
+	if len(events["alpha"]) != 1 || len(events["beta"]) != 1 {
+		t.Fatal(events)
+	}
+	b.Payload.Basis = nil
+	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
+		t.Fatal("invented membership")
+	}
+}

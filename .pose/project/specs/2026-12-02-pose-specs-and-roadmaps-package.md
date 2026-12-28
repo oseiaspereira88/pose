@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/specs/split.go
+- created: pose-mcp/internal/specs/split_test.go
 - created: .pose/execution/starts/pose-specs-and-roadmaps-package.json
 - modified: pose-mcp/internal/pose/spec.go
 - modified: pose-mcp/internal/pose/spec_catalogue.go
@@ -78,6 +80,12 @@ R1 cobre parse de ciclo de vida, índices por identidade, roadmaps, trace, mutan
 
 ### Execution log
 
+2026-12-28 — R1 e R2. A leitura ordenada das seções legadas usa a visão
+de arquivos fornecida pelo adaptador. Em três fixtures (status presente,
+ausente ou link pendente), specs, filtro por status, followups e next
+geraram 12 pares idênticos de stdout, stderr e código de saída frente a
+24d079f60. Inclui recusa por catálogo incompleto e perda de cobertura.
+
 Parse de specs e marcos, índice e cópias isoladas, filtros, interpretação de
 follow-ups e trace com mutantes foram extraídos. As consultas pelo adaptador
 usam o mesmo pacote. A leitura de specs divididas, o controle da descoberta e
@@ -88,7 +96,7 @@ bytes, incluindo initialize e tools/list).
 
 ### Requirement trace
 
-- R1 [deferred-integration: ainda falta o ciclo de escrita e a leitura de specs divididas] test:TestCatalogueProjection
+- R1 [deferred-integration: ainda falta o ciclo de escrita] test:TestCatalogueProjection test:TestSplitSpecReadPort
 - R2 [deferred-integration: consultas passam pela fachada de compatibilidade] test:TestSpecCatalogueResolverRebindingAndConcurrentReads
 - R3 [satisfied] test:TestCoreDirection
 

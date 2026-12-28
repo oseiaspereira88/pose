@@ -1,9 +1,11 @@
 package pose
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 func TestStorageResidueCheckpoint(t *testing.T) {
@@ -91,5 +93,107 @@ func TestStorageResidueCheckpoint(t *testing.T) {
 	}
 	if s.ClearOwnedCloseoutCheckpoint(cp) == nil || s.InspectCloseoutCheckpoint(cp.Scope).State != CheckpointCorrupt {
 		t.Fatal("accepted a symlink")
+	}
+}
+
+type interruptedCheckpointRemoval struct {
+	Files
+	path string
+}
+
+func (f interruptedCheckpointRemoval) Remove(name string) error {
+	if name == f.path {
+		return os.ErrPermission
+	}
+	return f.Files.Remove(name)
+}
+
+func TestStorageResidueRecovery(t *testing.T) {
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	path := closeoutCheckpointPath(root, cp.Scope)
+	before, err := s.PlanCloseout(cp.Scope)
+	if err != nil || !before.Terminal {
+		t.Fatal(err, before.Terminal)
+	}
+	failed := s
+	failed.FS = interruptedCheckpointRemoval{s.fsys(), path}
+	if err := failed.ClearOwnedCloseoutCheckpoint(cp); !errors.Is(err, os.ErrPermission) {
+		t.Fatal("missing injected error", err)
+	}
+	observed := s.InspectCloseoutCheckpoint(cp.Scope)
+	if !sameCheckpoint(observed, cp) {
+		t.Fatal("lost recovery record")
+	}
+	alias := filepath.Join(filepath.Dir(path), "shared")
+	if err := os.Link(path, alias); err != nil {
+		t.Fatal(err)
+	}
+	if state, id := s.CheckpointResidue(cp.Scope, observed); state != "invalid" || id != "" {
+		t.Error("shared record became a candidate", state)
+	}
+	if s.ClearOwnedCloseoutCheckpoint(cp) == nil || !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
+		t.Fatal("unlinked a shared checkpoint")
+	}
+	if err := os.Remove(alias); err != nil {
+		t.Fatal(err)
+	}
+	for range 2 {
+		if err := s.ClearOwnedCloseoutCheckpoint(cp); err != nil {
+			t.Fatal(err)
+		}
+	}
+	after, err := s.PlanCloseout(cp.Scope)
+	if err != nil || !after.Terminal || after.Digest != before.Digest || s.InspectCloseoutCheckpoint(cp.Scope).State != CheckpointAbsent {
+		t.Fatal("retry changed verdict or left residue", err)
+	}
+}
+
+func TestStorageResidueCleanupPreview(t *testing.T) {
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	var prior string
+	for _, started := range []string{"2026-10-12T12:00:00Z", "2026-10-23T12:00:00Z"} {
+		cp.StartedAt = started
+		if err := s.writeCloseoutCheckpoint(cp); err != nil {
+			t.Fatal(err)
+		}
+		read := s.InspectCloseoutCheckpoint(cp.Scope)
+		preview := func() CleanupPlan {
+			p, err := PlanStorageCleanup(t.Context(), root, read.Path, now)
+			if err != nil {
+				t.Fatal(err)
+			}
+			return p
+		}
+		p := preview()
+		if prior == "" {
+			if _, err := os.Stat(InstancePath(root, "transfers")); !os.IsNotExist(err) {
+				t.Fatal("preview created a lease directory", err)
+			}
+		}
+		state, id := s.CheckpointResidue(cp.Scope, read)
+		if state != "terminal" || id == "" {
+			t.Fatal(state)
+		}
+		if p.Class != StorageOperational || p.Action != "keep" || p.Object != id || p.Bytes <= 0 || p.Recovered != 0 || p.Digest == prior || preview() != p {
+			t.Fatalf("unsafe or stale preview: %+v", p)
+		}
+		if !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
+			t.Fatal("preview changed checkpoint")
+		}
+		prior = p.Digest
+	}
+	cp.OutputDigests = map[string]string{".pose/specs/alpha.md": "wrong"}
+	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	read := s.InspectCloseoutCheckpoint(cp.Scope)
+	if p, err := PlanStorageCleanup(t.Context(), root, read.Path, now); err == nil && (p.Object != "" || p.Action != "block") {
+		t.Fatal("offered a changed reference", p)
 	}
 }

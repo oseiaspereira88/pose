@@ -11,14 +11,17 @@ import (
 const forecastWeek = 7 * 24 * time.Hour
 
 type Forecast struct {
-	P50        *time.Time `json:"p50"`
-	P85        *time.Time `json:"p85"`
-	Samples    int        `json:"samples"`
-	Weeks      int        `json:"weeks"`
-	MeanEffort float64    `json:"mean_rounds_or_units"`
-	Backtests  int        `json:"backtests"`
-	Within50   int        `json:"within_p50"`
-	Within85   int        `json:"within_p85"`
+	WeeklyDigest string            `json:"weekly_distribution_digest,omitempty"`
+	EffortDigest string            `json:"effort_distribution_digest,omitempty"`
+	Prior        *PriorObservation `json:"prior_observation,omitempty"`
+	P50          *time.Time        `json:"p50"`
+	P85          *time.Time        `json:"p85"`
+	Samples      int               `json:"samples"`
+	Weeks        int               `json:"weeks"`
+	MeanEffort   float64           `json:"mean_rounds_or_units"`
+	Backtests    int               `json:"backtests"`
+	Within50     int               `json:"within_p50"`
+	Within85     int               `json:"within_p85"`
 }
 type Estimate struct {
 	Scope          string    `json:"scope"`
@@ -60,6 +63,13 @@ func simulateDelivery(samples []deliverySample, asOf time.Time, count int) Forec
 	if f.Samples > 0 {
 		f.MeanEffort /= float64(f.Samples)
 	}
+	if len(efforts) > 0 {
+		sort.Ints(efforts)
+		weekly := append([]int(nil), capacity[:f.Weeks]...)
+		sort.Ints(weekly)
+		f.WeeklyDigest = storageDigest(weekly)
+		f.EffortDigest = storageDigest(efforts)
+	}
 	if count == 0 {
 		f.P50 = &asOf
 		f.P85 = &asOf
@@ -68,7 +78,6 @@ func simulateDelivery(samples []deliverySample, asOf time.Time, count int) Forec
 	if f.Samples < 2 || count > 100000 {
 		return f
 	}
-	sort.Ints(efforts)
 	rng := rand.New(rand.NewPCG(17, 43))
 	const trials = 1000
 	var forecast []int
@@ -267,18 +276,76 @@ func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate)
 	}
 	e.Implementation = calibratedDelivery(ready, e.AsOf, remaining)
 	e.Acceptance = calibratedDelivery(accepted, e.AsOf, len(e.Work))
+	if prior != nil {
+		e.Implementation.Prior = priorObservation(prior.Work, prior.Implementation, history.Specs, "ready", asOf)
+		e.Acceptance.Prior = priorObservation(prior.Work, prior.Acceptance, history.Specs, "accepted", asOf)
+	}
 	if prior == nil {
 		e.Changes = append(e.Changes, "no_previous_forecast")
 	} else {
 		if strings.Join(prior.Work, "\n") != strings.Join(e.Work, "\n") {
 			e.Changes = append(e.Changes, "scope")
 		}
-		if prior.Implementation.Samples*e.Implementation.Weeks != e.Implementation.Samples*prior.Implementation.Weeks || prior.Acceptance.Samples*e.Acceptance.Weeks != e.Acceptance.Samples*prior.Acceptance.Weeks {
+		if paceChanged(prior.Implementation, e.Implementation) || paceChanged(prior.Acceptance, e.Acceptance) {
 			e.Changes = append(e.Changes, "throughput")
 		}
-		if prior.Acceptance.MeanEffort != e.Acceptance.MeanEffort {
+		if prior.Acceptance.MeanEffort != e.Acceptance.MeanEffort || prior.Acceptance.EffortDigest != "" && prior.Acceptance.EffortDigest != e.Acceptance.EffortDigest {
 			e.Changes = append(e.Changes, "rounds")
 		}
 	}
 	return e, nil
+}
+
+// PriorObservation scores the exact supplied scope. A missing member or
+// milestone leaves both percentile comparisons unknown.
+type PriorObservation struct {
+	Members   int        `json:"members"`
+	Observed  int        `json:"observed"`
+	Completed *time.Time `json:"completed_at,omitempty"`
+	Within50  *bool      `json:"within_p50,omitempty"`
+	Within85  *bool      `json:"within_p85,omitempty"`
+}
+
+func priorObservation(work []string, prior Forecast, rows []PhaseRow, phase string, asOf time.Time) *PriorObservation {
+	if len(work) == 0 {
+		return nil
+	}
+	p := &PriorObservation{Members: len(work)}
+	dates := map[string]time.Time{}
+	for _, row := range rows {
+		for _, event := range row.Events {
+			if event.Phase == phase && !event.At.After(asOf) && event.At.After(dates[row.Spec]) {
+				dates[row.Spec] = event.At
+			}
+		}
+	}
+	var end time.Time
+	for _, slug := range work {
+		if at := dates[slug]; !at.IsZero() {
+			p.Observed++
+			if at.After(end) {
+				end = at
+			}
+			delete(dates, slug)
+		}
+	}
+	if p.Observed == p.Members {
+		p.Completed = &end
+		if prior.P50 != nil {
+			v := !end.After(*prior.P50)
+			p.Within50 = &v
+		}
+		if prior.P85 != nil {
+			v := !end.After(*prior.P85)
+			p.Within85 = &v
+		}
+	}
+	return p
+}
+
+func paceChanged(before, after Forecast) bool {
+	if before.WeeklyDigest != "" {
+		return before.WeeklyDigest != after.WeeklyDigest
+	}
+	return (before.Samples == 0) != (after.Samples == 0) || before.Samples*after.Weeks != after.Samples*before.Weeks
 }

@@ -37,37 +37,37 @@ func TestAcceptanceOrdering(t *testing.T) {
 	}
 }
 
-// Inspect direct filesystem effects in the cross-project adapters, including
-// renamed imports. Authorization and lock coordination stay in the adapter.
+// Check selector references as well as calls, including method values on
+// injected file ports. This is a syntactic guard, not a call graph.
 func directWrites(file *ast.File) []string {
 	var problems []string
+	ports := map[string]bool{}
 	for _, imp := range file.Imports {
-		if imp.Path.Value != "\"os\"" {
-			continue
-		}
-		name := "os"
-		if imp.Name != nil {
-			name = imp.Name.Name
-		}
-		if name == "." {
+		if imp.Path.Value == `"os"` && imp.Name != nil && imp.Name.Name == "." {
 			problems = append(problems, "dot import")
 		}
-		ast.Inspect(file, func(n ast.Node) bool {
-			sel, ok := n.(*ast.SelectorExpr)
-			if !ok {
-				return true
+		if imp.Path.Value == `"github.com/harne8/pose-mcp/internal/federation"` {
+			name := "federation"
+			if imp.Name != nil {
+				name = imp.Name.Name
 			}
-			pkg, ok := sel.X.(*ast.Ident)
-			if !ok || pkg.Name != name {
-				return true
-			}
-			switch sel.Sel.Name {
-			case "OpenFile", "WriteFile", "Rename", "Remove", "RemoveAll", "Mkdir", "MkdirAll", "MkdirTemp", "Create", "CreateTemp", "Link", "Symlink", "Truncate", "Chmod", "Chown":
-				problems = append(problems, sel.Sel.Name)
-			}
-			return true
-		})
+			ports[name] = true
+		}
 	}
+	ast.Inspect(file, func(n ast.Node) bool {
+		sel, ok := n.(*ast.SelectorExpr)
+		if !ok {
+			return true
+		}
+		if id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && ports[id.Name] {
+			return true
+		}
+		switch sel.Sel.Name {
+		case "OpenFile", "WriteFile", "Rename", "Remove", "RemoveAll", "Mkdir", "MkdirAll", "MkdirTemp", "Create", "CreateTemp", "Link", "Symlink", "Truncate", "Chmod", "Chown", "Publish", "CreateExclusive":
+			problems = append(problems, sel.Sel.Name)
+		}
+		return true
+	})
 	return problems
 }
 func TestFederationAdapterWrites(t *testing.T) {
@@ -104,6 +104,15 @@ func TestFederationAdapterWrites(t *testing.T) {
 	for _, path := range []string{"../pose/spec_transfer.go", "../pose/spec_transfer_locks.go", "../pose/federated_acceptance.go", "../pose/artifact_ref.go"} {
 		if !checked[path] {
 			t.Errorf("missing adapter: %s", path)
+		}
+	}
+}
+
+func TestFederationAdapterIndirectWrites(t *testing.T) {
+	for _, body := range []string{"files.WriteFile", "store.Files.Publish", "store.fsys().CreateExclusive", "dir.Rename", "root.RemoveAll"} {
+		f, err := parser.ParseFile(token.NewFileSet(), "adapter.go", "package sample;func mutate(){operation:="+body+"; operation()}", 0)
+		if err != nil || len(directWrites(f)) != 1 {
+			t.Errorf("missed %s: %v", body, err)
 		}
 	}
 }

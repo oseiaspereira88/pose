@@ -3,6 +3,7 @@ package pose
 import (
 	"encoding/json"
 	"fmt"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"os"
 	"path/filepath"
 	"strings"
@@ -362,4 +363,11 @@ func TestARepeatedEmptyKeyIsADuplicate(t *testing.T) {
 			t.Errorf("%s: no duplicate found", doc)
 		}
 	}
+}
+
+func accumulationGroups(ordered []string, ceiling, maxMembers int) [][]string {
+	return cfg.AccumulationGroups(ordered, ceiling, maxMembers, ReviewGroupMaxMembers)
+}
+func proposeDeferredReviewMode(setting, grouping string, waiting int) *DeferredReviewMode {
+	return cfg.ProposeDeferredReviewMode(setting, grouping, waiting)
 }

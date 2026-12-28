@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/index"
 	posepkg "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -208,20 +209,13 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (indexGeneratio
 		}
 		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: code, Message: err.Error()}
 	}
-	specMap := map[string]any{}
-	edges := []map[string]string{}
+	specs := make([]index.SpecInput[posepkg.ArtifactResolution], 0, len(material.Specs))
 	for _, spec := range material.Specs {
-		if _, exists := specMap[spec.Slug]; exists {
-			return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "conflicting-artifact-identity", Message: "conflicting-artifact-identity"}
-		}
-		identity, _ := posepkg.ParseArtifactRef("spec:" + spec.Slug)
-		identity.Project = store.FederatedProjectID
-		specMap[spec.Slug] = map[string]any{"identity": identity, "dependency_resolutions": material.SpecDependencyResolutions[spec.Slug], "status": spec.Status, "depends_on": spec.DependsOn, "priority": spec.Priority, "path": relativePath(root, spec.Path)}
-		for _, raw := range spec.DependsOn {
-			if ref, parseErr := posepkg.ParseArtifactRef(raw); parseErr == nil && ref.Kind == "spec" {
-				edges = append(edges, map[string]string{"from": spec.Slug, "to": raw})
-			}
-		}
+		specs = append(specs, index.SpecInput[posepkg.ArtifactResolution]{Slug: spec.Slug, Status: spec.Status, Path: spec.Path, DependsOn: spec.DependsOn, Priority: spec.Priority, Resolutions: material.SpecDependencyResolutions[spec.Slug]})
+	}
+	specGraph, ok := index.SpecGraph(root, store.FederatedProjectID, specs)
+	if !ok {
+		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "conflicting-artifact-identity", Message: "conflicting-artifact-identity"}
 	}
 	roadmapMap := map[string]any{}
 	for _, roadmap := range material.Roadmaps {
@@ -235,7 +229,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (indexGeneratio
 	if err != nil {
 		return indexGenerationBuild{}, &indexGenerationBuildFailure{Code: "release-lifecycle", Message: fmt.Sprintf("release lifecycle: %v", err)}
 	}
-	outputs := map[string]any{"repo-map.json": repo, "services.json": services, "packages.json": packages, "spec-graph.json": map[string]any{"schemaVersion": 1, "specs": specMap, "edges": edges}, "roadmaps.json": map[string]any{"schemaVersion": 1, "roadmaps": roadmapMap}, "delivery-integrity.json": deliveryGraph, "releases.json": releaseStatus}
+	outputs := map[string]any{"repo-map.json": repo, "services.json": services, "packages.json": packages, "spec-graph.json": specGraph, "roadmaps.json": map[string]any{"schemaVersion": 1, "roadmaps": roadmapMap}, "delivery-integrity.json": deliveryGraph, "releases.json": releaseStatus}
 	encoded := make(map[string][]byte, len(outputs))
 	for name, value := range outputs {
 		var raw []byte
@@ -261,7 +255,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (indexGeneratio
 	retainPublishedIndexSource(store, material.SpecDependencyResolutions, outputs["spec-graph.json"], encoded, inputs)
 	return indexGenerationBuild{
 		Encoded: encoded, Inputs: inputs, Projects: material.Projects, ReferencedProjects: material.ReferencedProjects,
-		RequiresPrimaryRevision: material.RequiresPrimaryRevision, Specs: len(specMap), Roadmaps: len(roadmapMap),
+		RequiresPrimaryRevision: material.RequiresPrimaryRevision, Specs: len(specs), Roadmaps: len(roadmapMap),
 		Modules: len(modules), DeliveryFindings: len(deliveryGraph.Findings),
 	}, nil
 }

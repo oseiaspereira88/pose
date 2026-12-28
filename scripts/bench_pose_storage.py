@@ -22,32 +22,8 @@ def check(condition, reason):
         raise RuntimeError(reason)
 
 
-def fixture(root, count, seed):
-    """Layout 1 synthetic histories. Auxiliary records model byte cost only."""
-    base = root / ".pose"
-    for folder in ("specs", "review-runs", "reports", "releases", "review-run-proofs"):
-        (base / folder).mkdir(parents=True)
-    (root / "example_test.go").write_text('package example\nimport "testing"\nfunc TestExample(t *testing.T) {}\n')
-    active = set()
-    totals = {"files": 0, "bytes": 0, "closed_files": 0, "closed_bytes": 0}
-
-    def write_fixture_file(folder, name, text):
-        data = text.encode()
-        (base / folder / name).write_bytes(data)
-        totals["files"] += 1
-        totals["bytes"] += len(data)
-        if closed:
-            totals["closed_files"] += 1
-            totals["closed_bytes"] += len(data)
-
-    for i in range(count):
-        closed = i >= BUDGET["active"]
-        slug = f"unit-{i:05d}"
-        if not closed:
-            active.add(slug)
-        digest = hashlib.sha256(f"{seed}-{i}".encode()).hexdigest()
-        proof = i // 8
-        write_fixture_file("specs", slug + ".md", f"""---
+def spec_text(slug, digest, closed):
+    return f"""---
 slug: {slug}
 status: {'done' if closed else 'in-progress'}
 created_at: 2020-01-01
@@ -74,7 +50,40 @@ Run TestExample.
 - R1 [satisfied] test:TestExample
 ## 7. Final Report
 Synthetic fixture.
-""")
+"""
+
+
+def fixture(root, count, seed):
+    """Layout 1 synthetic histories. Auxiliary records model byte cost only."""
+    base = root / ".pose"
+    for folder in ("specs", "review-runs", "reports", "releases", "review-run-proofs"):
+        (base / folder).mkdir(parents=True)
+    (root / "example_test.go").write_text('package example\nimport "testing"\nfunc TestExample(t *testing.T) {}\n')
+    active = set()
+    totals = {"files": 0, "bytes": 0, "closed_files": 0, "closed_bytes": 0,
+              "incremental_files": 0, "incremental_bytes": 0}
+
+    def write_fixture_file(folder, name, text, previous=None):
+        data = text.encode()
+        (base / folder / name).write_bytes(data)
+        totals["files"] += 1
+        totals["bytes"] += len(data)
+        if closed:
+            totals["closed_files"] += 1
+            totals["closed_bytes"] += len(data)
+            totals["incremental_files"] += int(previous is None)
+            totals["incremental_bytes"] += len(data) - (len(previous.encode()) if previous is not None else 0)
+
+    for i in range(count):
+        closed = i >= BUDGET["active"]
+        slug = f"unit-{i:05d}"
+        if not closed:
+            active.add(slug)
+        digest = hashlib.sha256(f"{seed}-{i}".encode()).hexdigest()
+        proof = i // 8
+        # The spec already existed. Shared records count at their first closure.
+        write_fixture_file("specs", slug + ".md", spec_text(slug, digest, closed),
+                           previous=spec_text(slug, digest, False) if closed else None)
         if closed:
             if i == BUDGET["active"] or i % 8 == 0:
                 write_fixture_file("review-run-proofs", f"{proof}.json", json.dumps({"proof": proof}))
@@ -166,17 +175,42 @@ def sample(command, root, env, timeout, scoped=False):
         os.close(fd)
 
 
+def timings(times, runs):
+    check(len(times) == runs and runs >= BUDGET["minimum_repetitions"], "incomplete sample")
+    return {"first_ms": times[0], "warm_median_ms": statistics.median(times[1:]),
+            "p50_ms": statistics.median(times), "p95_ms": sorted(times)[math.ceil(.95 * runs) - 1],
+            "stdev_ms": statistics.stdev(times)}
+
+
 def summarize(rows, n, runs):
     check(len(rows) == runs and runs >= BUDGET["minimum_repetitions"], "incomplete sample")
     times, rss, reads, calls, peaks = zip(*rows)
-    p95 = sorted(times)[math.ceil(.95 * runs) - 1]
-    check(p95 <= BUDGET["max_p95_ms"][str(n)], "latency over budget")
+    stats = timings(times, runs)
+    check(stats["p95_ms"] <= BUDGET["max_p95_ms"][str(n)], "latency over budget")
     check(max(rss) <= BUDGET["max_rss_kib"], "RSS over budget")
-    return {"first_ms": times[0], "warm_median_ms": statistics.median(times[1:]),
-            "p50_ms": statistics.median(times), "p95_ms": p95,
-            "stdev_ms": statistics.stdev(times), "max_rss_kib": max(rss),
+    return {**stats, "max_rss_kib": max(rss),
             "max_rchar": max(reads), "max_read_calls": max(calls),
             "sampled_peak_transient_bytes": max(peaks)}
+
+
+def restore_samples(tmp, git, head, runs):
+    """Time a fresh transfer and its Git verification, excluding the space census."""
+    clones, verified = [], []
+    for i in range(runs):
+        with tempfile.TemporaryDirectory(dir=tmp) as folder:
+            restore = Path(folder) / "restored"
+            start = time.monotonic()
+            git("clone", "-q", "--no-local", str(tmp / "source"), str(restore))
+            clones.append((time.monotonic() - start) * 1000)
+            check(git("rev-parse", "HEAD", cwd=restore).decode().strip() == head, "restore revision")
+            git("fsck", "--full", cwd=restore)
+            check(not git("status", "--porcelain", cwd=restore), "restore mismatch")
+            verified.append((time.monotonic() - start) * 1000)
+            if i == 0:
+                # Preserve the historical source + one clone observation.
+                allocated = sum(p.stat().st_blocks * 512 for p in tmp.rglob("*") if p != Path(folder))
+    return {"restore_ms": clones[0], "clone": timings(clones, runs),
+            "restore_git_verified": timings(verified, runs), "coexisting_allocated_bytes": allocated}
 
 
 def run(tmp, n, binary, env, runs, timeout):
@@ -198,6 +232,8 @@ def run(tmp, n, binary, env, runs, timeout):
               "head": git("rev-parse", "HEAD").decode().strip(), "pack_bytes": pack,
               "bytes_per_closed": totals["closed_bytes"] / closed,
               "files_per_closed": totals["closed_files"] / closed, **totals}
+    for key in ("files", "bytes"):
+        report["incremental_" + key + "_per_closed"] = totals["incremental_" + key] / closed
     for metric in ("bytes_per_closed", "files_per_closed"):
         check(report[metric] <= BUDGET["max_" + metric], metric)
     commands = {"active": ["specs", "--status", "in-progress"],
@@ -222,14 +258,7 @@ def run(tmp, n, binary, env, runs, timeout):
             report[name] = summarize(rows, n, runs)
         except RuntimeError as exc:
             raise RuntimeError(f"{n} specs, {name}: {exc}") from exc
-    restore = tmp / "restored"
-    start = time.monotonic()
-    git("clone", "-q", "--no-local", str(root), str(restore))
-    report["restore_ms"] = (time.monotonic() - start) * 1000
-    check(git("rev-parse", "HEAD", cwd=restore) == git("rev-parse", "HEAD"), "restore revision")
-    git("fsck", "--full", cwd=restore)
-    check(not git("status", "--porcelain", cwd=restore), "restore mismatch")
-    report["coexisting_allocated_bytes"] = sum(p.stat().st_blocks * 512 for p in tmp.rglob("*"))
+    report.update(restore_samples(tmp, git, report["head"], runs))
     return report
 
 

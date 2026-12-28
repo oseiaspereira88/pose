@@ -13,6 +13,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"io"
 	"os"
 	"path"
@@ -267,20 +268,7 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 // read is a change for it, even when the carry treats such records as noise
 // otherwise (batch round 50, cost N2).
 func withoutDeclaredDependencies(exclude []string, modules []validationModule, meta scopeMetadata) []string {
-	out := exclude[:0:0]
-	for _, file := range exclude {
-		declared := false
-		for _, m := range modules {
-			if len(declaredDependencyHits(file, meta.Modules[m.Rel].DependsOn)) > 0 {
-				declared = true
-				break
-			}
-		}
-		if !declared {
-			out = append(out, file)
-		}
-	}
-	return out
+	return valcap.WithoutDeclaredDependencies(exclude, modules, func(slug string) []string { return meta.Modules[slug].DependsOn })
 }
 
 func carryExclusions(root, base, head, resultsPath string) []string {
@@ -413,24 +401,7 @@ func engineIdentityFrom(info *debug.BuildInfo, ok bool) (string, bool) {
 // another module, as a case alias does on a case-insensitive filesystem
 // (review rounds 4–5, N9 and N13).
 func aliasedModule(modules []validationModule, resolve func(string) (string, error), stat func(string) (os.FileInfo, error)) string {
-	seen := make([]os.FileInfo, 0, len(modules))
-	for _, module := range modules {
-		resolved, err := resolve(module.Abs)
-		if err != nil || filepath.Clean(resolved) != filepath.Clean(module.Abs) {
-			return fmt.Sprintf("module %s is reached through a symlink, so its changes cannot be attributed", module.Rel)
-		}
-		info, err := stat(module.Abs)
-		if err != nil {
-			return fmt.Sprintf("module %s cannot be read", module.Rel)
-		}
-		for _, other := range seen {
-			if os.SameFile(info, other) {
-				return fmt.Sprintf("module %s shares its directory with another module, so its changes cannot be attributed", module.Rel)
-			}
-		}
-		seen = append(seen, info)
-	}
-	return ""
+	return valcap.AliasedModule(modules, resolve, stat)
 }
 
 // aliasingSymlink returns a tracked symlink that could hide a change from the

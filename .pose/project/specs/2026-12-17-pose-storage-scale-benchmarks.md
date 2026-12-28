@@ -76,6 +76,10 @@ Execute `pose lint-spec pose-storage-scale-benchmarks --strict --ready-check`. A
 
 ### Execution log
 
+- 2026-12-28 — R2 e R3. Cada repetição restaura em destino novo com `git clone --no-local`. O campo histórico restore_ms continua sendo o primeiro clone. As distribuições clone e restore_git_verified separam a transferência do total até confirmar HEAD, fsck completo e árvore limpa. Ambas usam primeiro tempo, mediana posterior, p50, p95 por posto e desvio padrão amostral. O censo de blocos ocorre fora do cronômetro após a primeira verificação. Seis controles passaram, incluindo divergência na segunda cópia. Sem orçamento novo nem qualificação de provas.
+
+- 2026-12-28 — R2, retomada de knowledge:pose-continuation-07. Com 100 specs, dividir o estoque encerrado por 90 incluía um arquivo e 547 bytes preexistentes por encerramento. O gerador desconta a versão em andamento de cada spec e conta cada prova compartilhada uma vez. Os campos incrementais acompanham as médias brutas, que continuam sujeitas aos mesmos limites. Cinco controles Python passaram, incluindo censos independentes em cinco tamanhos. O ensaio curto com três repetições mediu 2812,61 e 2814,03 bytes incrementais por encerramento com 100 e 1000 specs.
+
 - 2026-12-27 — Na escala de 50 mil, o lint global excedeu 240 s ao acionar o fallback acima de 10 mil registros por consulta. A passagem serial usa VisitSpecs, reconfere as identidades e os corpos e limita o reuso à spec e ao projeto visitados. Passaram 10 testes localizados também com race, build e vet da CLI. TestGovernanceOperationPerformanceCapturesTrailersOnce falha igualmente em b080b4a45 e nesta branch (26, 34, 46 processos Git contra 23, 31, 43).
 
 - 2026-12-17 — A verificação de higiene da matriz encontrou três hashes anteriores a d97a72829. Revistos os pontos de criação com mktemp e os handlers EXIT do instalador, do teste de instalação e da medição de quickstart. Os três continuam confinando a limpeza aos próprios temporários. Renovados apenas esses hashes pelo procedimento do teste, sem modificar os scripts.
@@ -112,3 +116,25 @@ pode perder arquivos breves, desvinculados ou criados em outras pastas.
 | 1000 | 146 | 147 | 4096 | 736 |
 | 10000 | 1235 | 1268 | 4096 | 3503 |
 | 50000 | 5965 | 8258 | 4096 | 17460 |
+
+### Ensaio localizado em 2026-12-28
+
+Em 252f3ee9e e 178f83a75, com a CLI 7.4.1-dev da base 3f2c07c72,
+`python3 -B scripts/bench_governance.py storage --qualification` retornou
+zero. Linux amd64, Go 1.26.11, quota de quatro CPUs, 16 GiB, overlay,
+três repetições por operação. Houve compilações e outras leituras Git
+simultâneas. Não inferir regressão ou aprovação na máquina de referência.
+O acréscimo médio foi de 1,678 arquivo por encerramento nas quatro cargas.
+Tempos em milissegundos, p50/p95. Verificação Git inclui o clone.
+
+| Specs | Bytes adicionais por encerramento | Pack em bytes | Ativas | Lint individual | Lint global | Inventário | Clone | Verificação Git |
+|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 100 | 2812,61 | 34944 | 19/20 | 32/37 | 42/46 | 35/39 | 96/117 | 111/133 |
+| 1000 | 2814,03 | 355944 | 42/52 | 93/110 | 198/217 | 144/250 | 324/426 | 380/492 |
+| 10000 | 2815,48 | 3571317 | 247/260 | 791/860 | 1903/1933 | 767/863 | 3816/4106 | 4211/4600 |
+| 50000 | 2816,50 | 17880831 | 4058/4772 | 9844/11613 | 13407/13730 | 7062/7697 | 27981/28443 | 29245/30220 |
+
+Com 50 mil specs, máximos do lint global de 162752 KiB de RSS, 146843135
+bytes em rchar e 603593 chamadas em syscr. Os 4096 bytes transitórios
+observados são limite inferior. rchar inclui cache. Lint e fsck não verificam
+a história completa de provas. Os tetos candidatos permanecem inalterados.

@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	relcap "github.com/harne8/pose-mcp/internal/release"
 )
 
 // The extension is absent on whole-queue v1 cuts. The digest commits to
@@ -117,17 +119,9 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 	default:
 		return ReleasePlan{}, fmt.Errorf("expected queue, spec:slug[,slug], roadmap:slug or milestone:slug/id")
 	}
-	selected, excluded := []ReleaseFragment{}, []ReleaseFragment{}
-	for _, f := range q {
-		if scope == "queue" || wanted[f.Spec] {
-			selected = append(selected, f)
-			delete(wanted, f.Spec)
-		} else {
-			excluded = append(excluded, f)
-		}
-	}
-	if scope != "queue" && (len(selected) == 0 || len(wanted) != 0) {
-		return ReleasePlan{}, fmt.Errorf("scope requires one pending fragment per selected local member: %v", wanted)
+	selected, excluded, err := relcap.SelectCut(q, scope == "queue", wanted)
+	if err != nil {
+		return ReleasePlan{}, err
 	}
 	p, err := s.evaluateCut(v, selected, prev, policy, ev, allow)
 	if err != nil {

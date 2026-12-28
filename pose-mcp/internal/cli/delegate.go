@@ -31,6 +31,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -332,17 +333,8 @@ func (e localizedRefError) Unwrap() error { return e.err }
 
 // mismatch names the first selecting flag an attempt does not match.
 func (f delegateFlags) mismatch(a posemodel.DelegationAttempt) string {
-	switch {
-	case f.agent != "" && f.agent != "auto" && f.agent != a.Agent:
-		return "--agent " + f.agent
-	case f.access != "" && f.access != a.Access:
-		return "--access " + f.access
-	case f.label != "" && f.label != a.Label:
-		return "--label " + f.label
-	case f.lead != "" && f.lead != a.Lead && leadVendor(f.lead) != a.Lead:
-		return "--lead " + f.lead
-	}
-	return ""
+	filter := delegation.Selection{Agent: f.agent, Access: f.access, Label: f.label, Lead: f.lead}
+	return filter.Mismatch(delegation.Selection{Agent: a.Agent, Access: a.Access, Label: a.Label, Lead: a.Lead})
 }
 
 // namedAttempt resolves the one reference a lifecycle command takes: the
@@ -1390,17 +1382,16 @@ func cmdDelegateLs(root string, args []string, stdout, stderr io.Writer) int {
 // is interrupted, or the interrupted run the latest one continued, whose
 // recorded continuation is then returned instead of a new run.
 func resumeTarget(attempt posemodel.DelegationAttempt, ref string) (string, error) {
-	if containsString(attempt.Runs, ref) {
-		return ref, nil
-	}
 	latest := attempt.Latest()
-	switch {
-	case latest == nil:
+	var last *delegation.Continuation
+	if latest != nil {
+		last = &delegation.Continuation{ID: latest.RunID, Status: latest.Status, Resumes: latest.Resumes}
+	}
+	if target, ok := delegation.ResumeTarget(attempt.Runs, ref, last); ok {
+		return target, nil
+	}
+	if latest == nil {
 		return "", errors.New(tr("attempt "+attempt.AttemptID+" has no recorded run", "a tentativa "+attempt.AttemptID+" não tem run registrado"))
-	case latest.Status == posemodel.ReviewRunInterrupted:
-		return latest.RunID, nil
-	case latest.Resumes != "":
-		return latest.Resumes, nil
 	}
 	return "", errors.New(tr("the latest run of attempt "+attempt.AttemptID+" is "+latest.Status+", not interrupted",
 		"o run mais recente da tentativa "+attempt.AttemptID+" está "+latest.Status+", não interrompido"))
