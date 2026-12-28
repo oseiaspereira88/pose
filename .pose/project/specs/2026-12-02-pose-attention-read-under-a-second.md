@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/review_closeout.go
+- modified: pose-mcp/internal/pose/review_ledger_memo_test.go
 
 - created: .pose/execution/starts/pose-attention-read-under-a-second.json
 - modified: pose-mcp/internal/pose/governance_history_batch.go
@@ -97,6 +99,8 @@ Em 2026-12-27, TestAttentionHarne8 passou no corpus 1a523ef5, comparando b080b4a
 A meta ideal de 1 s permanece para a próxima etapa. O corpus já tinha seis limitações de índice e freshness unknown. A cobertura permaneceu incompleta nas duas versões. O descarte de páginas é consultivo, sem garantia de cache físico vazio.
 
 ### Execution log
+
+- 2026-12-28. Após a frente 15, TestAttentionHarne8 mediu medianas quentes de 6,732 s e 2,825 s. No descarte consultivo por arquivo, 7,206 s e 3,058 s (3,107 / 2,986 / 3,058). Em perfil separado foram 930 processos Git. TestAttentionPolicyParseIsOperationLocal verifica análise por consumidor com cópias independentes e atribuição de mudança na auditoria. Recorte de 26 testes normais e race, build e vet passaram. Sozinha a reutilização da política não resolveu a variação a frio (mediana de 3,107 s).
 
 - 2026-12-27. 138 testes localizados em internal/pose e internal/cli, 38 distintos com -race e TestAttentionHarne8 em separado passaram. Procedimento no handoff. Sem validação integral do módulo nesta rodada.
 - 2026-12-27. Execução concorrente de specs e marcos com coleta em ordem e validação final após a junção. A mesma leitura de prefixo atende à verificação de ambiguidade do cabeçalho sem substituir a validação integral. Build, go vet e 32 testes localizados com -race em internal/pose e internal/cli passaram, inclusive a equivalência dos IDs da CLI e MCP.

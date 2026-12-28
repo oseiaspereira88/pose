@@ -679,6 +679,19 @@ func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
 	if err != nil {
 		return ReviewPolicy{}, nil, fmt.Errorf("pose: reading review policy: %w", err)
 	}
+	// Keep the observed read above for every consumer. Only the pure parse
+	// is shared, within this operation, project and producer. Each caller
+	// owns its maps, slices and convergence settings, even on the first hit.
+	if view, carrier := governanceReadViewFromFiles(s.fsys()); view != nil && view.operation != nil && carrier != nil {
+		key := fmt.Sprintf("review-policy\x00%s\x00%x", path, sha256.Sum256(raw))
+		policy, _, err := memoizedLedgerRead(s.fsys(), key, func() (ReviewPolicy, error) {
+			return s.parseReviewPolicy(raw)
+		})
+		if err != nil {
+			return ReviewPolicy{}, nil, err
+		}
+		return deepCopyValue(policy), raw, nil
+	}
 	policy, err := s.parseReviewPolicy(raw)
 	if err != nil {
 		return ReviewPolicy{}, nil, err
