@@ -69,6 +69,8 @@ R1 cobre recorte do projeto, roadmap, milestone e dependências. R2 compara amos
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. Cada uma das 12 origens é classificada como comparável, sem observação ou sem previsão válida. A CLI expõe os denominadores em texto e JSON. Evidências em knowledge:pose-continuation-12.
+
 2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. TestCalibrationWeeklyOrigins cobre origens semanais, períodos ociosos e observações futuras. Na base 6f39abff2, estimate project observou 601 specs históricas, 369 amostras de implementação e 138 de aceitação. Foram avaliadas 11 e seis origens, respectivamente. Verificações e limites em knowledge:pose-continuation-12.
 
 2026-12-28 — knowledge:pose-continuation-09. R3 e R4. A opção

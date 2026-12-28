@@ -71,7 +71,7 @@ func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
 			return at.Format(time.DateOnly)
 		}
 		show := func(name string, f pose.Forecast) {
-			fmt.Fprintf(stdout, "%s p50=%s p85=%s samples=%d weeks=%d backtests=%d within_p50=%d within_p85=%d\n", name, date(f.P50), date(f.P85), f.Samples, f.Weeks, f.Backtests, f.Within50, f.Within85)
+			fmt.Fprintf(stdout, "%s p50=%s p85=%s samples=%d weeks=%d backtests=%d within_p50=%d within_p85=%d unobserved_origins=%d unforecastable_origins=%d\n", name, date(f.P50), date(f.P85), f.Samples, f.Weeks, f.Backtests, f.Within50, f.Within85, f.Unobserved, f.Unforecastable)
 		}
 		show("implementation", e.Implementation)
 		show("acceptance", e.Acceptance)

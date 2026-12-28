@@ -406,6 +406,14 @@ sem filhos. Sete testes em duas rodadas cobriram a atribuição e a recusa
 de cadeias quebradas, orçamento excedido e nomes federados ambíguos.
 A cobertura continua parcial quando falta prova de composição.
 
+### Nova passagem pela 13.02
+
+Em 601 specs históricas, a implementação teve 11 origens comparáveis,
+uma sem observação e nenhuma sem previsão. Para aceite foram seis,
+uma e cinco, respectivamente. As 369 e 138 amostras mantiveram os
+resultados anteriores. Duas rodadas de testes de estimativa e calibração
+passaram. As origens sobrepostas ainda não qualificam os percentis.
+
 ## Next checks
 
 1. Repetir a série de Attention em ambiente estável. Conferir custos de

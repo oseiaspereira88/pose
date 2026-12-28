@@ -11,17 +11,19 @@ import (
 const forecastWeek = 7 * 24 * time.Hour
 
 type Forecast struct {
-	WeeklyDigest string            `json:"weekly_distribution_digest,omitempty"`
-	EffortDigest string            `json:"effort_distribution_digest,omitempty"`
-	Prior        *PriorObservation `json:"prior_observation,omitempty"`
-	P50          *time.Time        `json:"p50"`
-	P85          *time.Time        `json:"p85"`
-	Samples      int               `json:"samples"`
-	Weeks        int               `json:"weeks"`
-	MeanEffort   float64           `json:"mean_rounds_or_units"`
-	Backtests    int               `json:"backtests"`
-	Within50     int               `json:"within_p50"`
-	Within85     int               `json:"within_p85"`
+	WeeklyDigest   string            `json:"weekly_distribution_digest,omitempty"`
+	EffortDigest   string            `json:"effort_distribution_digest,omitempty"`
+	Prior          *PriorObservation `json:"prior_observation,omitempty"`
+	P50            *time.Time        `json:"p50"`
+	P85            *time.Time        `json:"p85"`
+	Samples        int               `json:"samples"`
+	Weeks          int               `json:"weeks"`
+	MeanEffort     float64           `json:"mean_rounds_or_units"`
+	Unobserved     int               `json:"unobserved_origins"`
+	Unforecastable int               `json:"unforecastable_origins"`
+	Backtests      int               `json:"backtests"`
+	Within50       int               `json:"within_p50"`
+	Within85       int               `json:"within_p85"`
 }
 type Estimate struct {
 	Reconstructed  *HistoricalEstimate `json:"reconstructed,omitempty"`
@@ -116,15 +118,19 @@ func calibratedDelivery(samples []deliverySample, asOf time.Time, count int) For
 		origin := asOf.Add(-time.Duration(i) * forecastWeek)
 		var observed time.Time
 		for _, s := range samples {
-			if s.at.After(origin) && !s.at.After(asOf) && (observed.IsZero() || s.at.Before(observed)) {
+			if s.effort > 0 && s.at.After(origin) && !s.at.After(asOf) && (observed.IsZero() || s.at.Before(observed)) {
 				observed = s.at
 			}
 		}
-		if observed.IsZero() {
-			continue
-		}
+		// Partition all origins. A valid forecast awaiting an observation
+		// cannot be scored as a success or a failure.
 		past := simulateDelivery(samples, origin, 1)
 		if past.P85 == nil {
+			f.Unforecastable++
+			continue
+		}
+		if observed.IsZero() {
+			f.Unobserved++
 			continue
 		}
 		f.Backtests++

@@ -124,7 +124,11 @@ func TestCalibrationWeeklyOrigins(t *testing.T) {
 	}
 	// Three idle weeks leave three origins without an observation.
 	delayed := calibratedDelivery(samples[3:], now, 1)
-	if delayed.Backtests != 9 {
+	sparse := calibratedDelivery(samples[:1], now, 1)
+	if sparse.Unforecastable != 12 || sparse.Unobserved != 0 || sparse.Backtests != 0 {
+		t.Fatal(sparse)
+	}
+	if delayed.Backtests != 9 || delayed.Unobserved != 3 || delayed.Unforecastable != 0 {
 		t.Fatal(delayed)
 	}
 }
