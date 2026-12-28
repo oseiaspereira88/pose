@@ -9,6 +9,8 @@ import (
 	"strings"
 	"sync/atomic"
 
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
+
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/version"
 )
@@ -31,10 +33,29 @@ type Invocation struct {
 	Dir     string
 	Getenv  func(string) string
 	Environ func() []string
+	// Only the native entry point owns inherited registration descriptors.
+	awaitRegistration func() bool
 }
 
 func processInvocation() Invocation {
-	return Invocation{Dir: ".", Getenv: os.Getenv, Environ: os.Environ}
+	return Invocation{Dir: ".", Getenv: os.Getenv, Environ: os.Environ, awaitRegistration: awaitBatchChildGate}
+}
+
+// A supplied environment cannot confer ownership of a process descriptor.
+// Even an empty gate value means registration was required.
+func (inv Invocation) registeredChild() bool {
+	if inv.awaitRegistration != nil {
+		return inv.awaitRegistration()
+	}
+	if inv.Getenv(batchChildGateEnv) != "" {
+		return false
+	}
+	for _, pair := range inv.Environ() {
+		if strings.HasPrefix(pair, batchChildGateEnv+"=") {
+			return false
+		}
+	}
+	return true
 }
 
 // Main keeps the conventional process entry point for embedded callers.
@@ -52,7 +73,7 @@ func (inv Invocation) Main(args []string, stdout, stderr io.Writer) int {
 	}
 	// A batch child starts its work only once its pass registered it
 	// (batch round 32, N2).
-	if !awaitBatchChildGate() {
+	if !inv.registeredChild() {
 		_, _ = io.WriteString(stderr, "pose: the review batch that started this command ended before registering it; nothing was done\n")
 		return 1
 	}
@@ -525,7 +546,7 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 	// It used to print the whole argv as if it were the command's name, and
 	// offered nothing when the input was a typo (spec
 	// pose-cli-output-rendering-system R11).
-	render(stdout, stderr).UnknownToken(cliText(locale, "command", "comando"), cmd, knownCommandNames())
+	cliout.Resolve(stdout, stderr, cliout.ColorAuto, inv.Getenv).UnknownToken(cliText(locale, "command", "comando"), cmd, knownCommandNames())
 	fmt.Fprintln(stderr, cliText(locale, "Run 'pose help' to see available commands.", "Execute 'pose help' para ver os comandos disponíveis."))
 	return 2
 }

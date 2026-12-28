@@ -45,3 +45,13 @@ func TestInvocationIsolatesRootsAndRouting(t *testing.T) {
 		})
 	}
 }
+
+func TestInvocationRejectsUnregisteredChild(t *testing.T) {
+	t.Parallel()
+	inv := fixtureInvocation(t.TempDir())
+	inv.Environ = func() []string { return []string{batchChildGateEnv + "="} }
+	var out, errs bytes.Buffer
+	if code := inv.Main([]string{"version"}, &out, &errs); code != 1 || out.Len() != 0 || !strings.Contains(errs.String(), "before registering") {
+		t.Fatal(code, out.String(), errs.String())
+	}
+}

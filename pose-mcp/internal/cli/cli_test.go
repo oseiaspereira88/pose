@@ -496,8 +496,7 @@ func TestCheckNativeParityAndSchemaFailures(t *testing.T) {
 }
 
 func TestCLILocaleSelectionAndFallback(t *testing.T) {
-	old := os.Getenv("POSE_LOCALE")
-	t.Cleanup(func() { _ = os.Setenv("POSE_LOCALE", old) })
+	t.Parallel()
 	for _, tc := range []struct {
 		locale, want string
 	}{
@@ -505,9 +504,15 @@ func TestCLILocaleSelectionAndFallback(t *testing.T) {
 		{"pt-BR", `comando desconhecido: "not-a-command"`},
 		{"fr", `unknown command: "not-a-command"`},
 	} {
-		_ = os.Setenv("POSE_LOCALE", tc.locale)
+		inv := fixtureInvocation(t.TempDir())
+		inv.Getenv = func(key string) string {
+			if key == "POSE_LOCALE" {
+				return tc.locale
+			}
+			return ""
+		}
 		var out, errB bytes.Buffer
-		if code := Main([]string{"not-a-command"}, &out, &errB); code != 2 || !strings.Contains(errB.String(), tc.want) {
+		if code := inv.Main([]string{"not-a-command"}, &out, &errB); code != 2 || !strings.Contains(errB.String(), tc.want) {
 			t.Fatalf("locale=%s code=%d stderr=%q", tc.locale, code, errB.String())
 		}
 	}

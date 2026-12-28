@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/review_batch_parallel.go
+- modified: pose-mcp/internal/cli/batch_child_gate_round32_test.go
 - modified: pose-mcp/cmd/pose/main.go
 - created: .pose/execution/starts/pose-cli-tests-run-in-parallel.json
 - modified: pose-mcp/internal/cli/cli.go
@@ -68,6 +70,15 @@ R1 passa diretório e ambiente à entrada da CLI e testa fallback, versão, rote
 
 ### Execution log
 
+2026-12-28 — R1 e R2. A invocação injetada misturava idiomas no comando
+desconhecido e ignorava um registro de filho vazio. O renderer passou a
+consultar o ambiente injetado. Só a entrada nativa consome o descritor
+herdado. A primeira comparação do binário detectou que a entrada ainda
+construía uma invocação sem o leitor nativo e recusava o byte 1. Corrigida
+a entrada e adicionado teste do executável. Nove pares idênticos contra
+2b1f68f6b, incluindo três localidades, ausência de registro, byte 1, byte 0,
+EOF, valor vazio e descritor negativo. Sem executar revisão. R3 pendente.
+
 A entrada Invocation.Main recebe diretório, ambiente e consulta de variáveis.
 A entrada legada fornece os valores do processo. O dispatcher, o roteamento,
 a localidade e o registro de uso passaram a usar a invocação. O protocolo
@@ -76,8 +87,8 @@ Quatro casos de versão e comando inválido passaram a executar em paralelo.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam subcomandos e protocolo de filhos] test:TestInvocationIsolatesRootsAndRouting
-- R2 [deferred-integration: migração limitada a quatro casos] test:TestVersionWorksOutsideRepo test:TestUnknownCommandExit2
+- R1 [deferred-integration: faltam subcomandos e demais efeitos globais] test:TestInvocationIsolatesRootsAndRouting test:TestInvocationRejectsUnregisteredChild test:TestNativeBatchChildRegistration
+- R2 [deferred-integration: migração parcial de testes globais] test:TestCLILocaleSelectionAndFallback test:TestABatchChildWaitsForItsRegistration test:TestVersionWorksOutsideRepo test:TestUnknownCommandExit2
 - R3 [deferred-integration: falta medição da suíte inteira] test:TestVersionWithPathArgReportsRecordedEngineVersion
 
 ## 7. Final Report

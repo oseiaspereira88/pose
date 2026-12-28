@@ -567,6 +567,10 @@ func awaitBatchChildGate() bool {
 		return true
 	}
 	_ = os.Unsetenv(batchChildGateEnv)
+	return readBatchChildGate(value)
+}
+
+func readBatchChildGate(value string) bool {
 	fd, err := strconv.Atoi(value)
 	if err != nil || fd < 3 {
 		return false
