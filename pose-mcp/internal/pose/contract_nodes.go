@@ -250,7 +250,7 @@ func ContractNodeIDValid(id string) bool { return contractNodeIDRE.MatchString(i
 
 // ContractNodesAdopted reads the review policy's capability.
 func (s Store) ContractNodesAdopted() (bool, error) {
-	policy, err := s.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil {
 		return false, err
 	}

@@ -274,7 +274,7 @@ func ReviewerIndependenceDefault(root string) (string, error) {
 // StrongestDeclaredReviewerFloor is the strongest floor review.json declares
 // for any scope kind, "" when it declares none: the default may not be below
 // it (R2).
-func (s Store) StrongestDeclaredReviewerFloor() (string, error) {
+func (s ReviewSettings) StrongestDeclaredReviewerFloor() (string, error) {
 	policy, err := s.GetReviewPolicy()
 	if err != nil {
 		return "", err

@@ -255,7 +255,7 @@ func TestTheTechDebtReportSaysWhatItCovered(t *testing.T) {
 	if err := store.SaveTechDebtReport(report); err != nil {
 		t.Fatal(err)
 	}
-	md, _ := os.ReadFile(store.TechDebtReportPath())
+	md, _ := os.ReadFile(TechDebtReportPath(store.Root))
 	if !strings.Contains(string(md), "Escopo do scan") || !strings.Contains(string(md), "generated-header") {
 		t.Fatalf("the report does not state its scope:\n%s", md)
 	}
@@ -310,7 +310,7 @@ func TestAReviewRecordThatNamesAnotherScopeDoesNotConcernThisOne(t *testing.T) {
 	_, store := reviewFixture(t)
 	recordApprovedReview(t, store, "rvw-20260802T120000Z-aaaa1111", "spec:alpha", "spec-closeout@1", "requirements", "")
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-cccc3333.md", "---\nreview_id: rvw-other\nscope: spec:elsewhere\n---\n")
-	read, err := store.ReadReviewAttempts("spec:alpha")
+	read, err := ReviewRecordsFor(store).ReadReviewAttempts("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -322,7 +322,7 @@ func TestAReviewRecordThatNamesAnotherScopeDoesNotConcernThisOne(t *testing.T) {
 func TestAnUnscopedUnreadableAttemptIsAttributedByItsHeaderWhenItHasOne(t *testing.T) {
 	_, store := reviewFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-dddd4444.md", "---\nschema_version: 9\nreview_id: rvw-broken\nscope: spec:alpha\n---\n\nnot a review attempt\n")
-	read, err := store.ReadReviewAttempts("")
+	read, err := ReviewRecordsFor(store).ReadReviewAttempts("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -332,11 +332,11 @@ func TestAnUnscopedUnreadableAttemptIsAttributedByItsHeaderWhenItHasOne(t *testi
 	if !read.Coverage.CompleteFor("spec:other") {
 		t.Fatal("a loss attributed to spec:alpha widened another scope")
 	}
-	scoped, err := store.ReadReviewAttempts("spec:alpha")
+	scoped, err := ReviewRecordsFor(store).ReadReviewAttempts("spec:alpha")
 	if err != nil || len(scoped.Coverage.Losses) != 1 || scoped.Coverage.Losses[0].Scope != "spec:alpha" {
 		t.Fatalf("a record that names the scope and does not parse is a loss of that scope: err=%v coverage=%+v", err, scoped.Coverage)
 	}
-	if _, err := store.ListReviewAttempts("spec:alpha"); err == nil {
+	if _, err := ReviewRecordsFor(store).ListReviewAttempts("spec:alpha"); err == nil {
 		t.Fatal("the reader that returns no coverage must not return a history with a hole as whole")
 	}
 }

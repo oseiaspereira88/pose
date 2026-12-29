@@ -112,7 +112,7 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 // convergenceAdvice applies the policy's convergence rule to the draft, at
 // the round of the run's context (spec pose-review-convergence-is-policy R3).
 func convergenceAdvice(store posemodel.Store, ctx *posemodel.ReviewDraftContext, raw string) []string {
-	policy, err := store.GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
 	if err != nil || policy.Convergence == nil {
 		return nil
 	}

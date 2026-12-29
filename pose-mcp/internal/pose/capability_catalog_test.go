@@ -142,7 +142,7 @@ func TestCapabilityCatalogAdoptsAndRetiresEveryToggleThroughTheReader(t *testing
 			t.Fatalf("%s does not read back as adopted", id)
 		}
 	}
-	policy, err := store.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(store).GetReviewPolicy()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestCapabilityCatalogAdoptsAndRetiresEveryToggleThroughTheReader(t *testing
 			t.Fatalf("retiring %s produced a policy the reader refuses: %v", order[i], err)
 		}
 	}
-	policy, _ = store.GetReviewPolicy()
+	policy, _ = ReviewSettingsFor(store).GetReviewPolicy()
 	if policy.SchemaVersion != ReviewPolicySchemaVersion || len(policy.OverlayProfiles) != 0 || policy.AgencyReadinessVersion != 0 {
 		t.Fatalf("retiring everything did not restore the original contract: %+v", policy)
 	}
@@ -260,7 +260,7 @@ func TestCapabilityCatalogVerifiedIdentityWritesTheDeclaredProject(t *testing.T)
 	if err := docs.Write(root, Store{Root: root}); err != nil {
 		t.Fatalf("adopting verified identity produced a policy the reader refuses: %v (changes %v)", err, changes)
 	}
-	policy, err := Store{Root: root}.GetReviewPolicy()
+	policy, err := (ReviewSettings{Root: root}).GetReviewPolicy()
 	if err != nil || policy.AuthorityProject != "proj.catalog" {
 		t.Fatalf("authority_project = %q (%v)", policy.AuthorityProject, err)
 	}

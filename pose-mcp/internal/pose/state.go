@@ -97,20 +97,22 @@ type ProjectState struct {
 func stateDir(projectRoot string) string { return InstancePath(projectRoot, "state") }
 
 // StatePath is the artifact path for a root.
-func (s Store) StatePath() string { return filepath.Join(stateDir(s.Root), "project-state.md") }
+func StatePath(root string) string { return filepath.Join(stateDir(root), "project-state.md") }
 
 // StateHistoryPath is the append-only refresh history for a root.
-func (s Store) StateHistoryPath() string { return filepath.Join(stateDir(s.Root), "history.jsonl") }
+func StateHistoryPath(root string) string {
+	return filepath.Join(stateDir(root), "history.jsonl")
+}
 
 // StatePolicyPath is the staleness policy file for a root.
-func (s Store) StatePolicyPath() string {
-	return InstancePath(s.Root, "policy/state.json")
+func StatePolicyPath(root string) string {
+	return InstancePath(root, "policy/state.json")
 }
 
 // HasProjectState reports whether the opt-in artifact exists — projects
 // without it stay valid in every gate (additive, spec Restrições).
 func (s Store) HasProjectState() bool {
-	_, err := os.Stat(s.StatePath())
+	_, err := os.Stat(StatePath(s.Root))
 	return err == nil
 }
 
@@ -118,7 +120,7 @@ func (s Store) HasProjectState() bool {
 // when the file is absent (never an error — the policy is optional).
 func (s Store) LoadStatePolicy() StatePolicy {
 	policy := StatePolicy{MaxAgeDays: DefaultStaleMaxAgeDays, MaxCommits: DefaultStaleMaxCommits}
-	raw, err := os.ReadFile(s.StatePolicyPath())
+	raw, err := os.ReadFile(StatePolicyPath(s.Root))
 	if err != nil {
 		return policy
 	}
@@ -268,7 +270,7 @@ func (s Store) ValidatePointers(state *ProjectState) []string {
 // section is non-empty, only that section (case-insensitive exact name
 // match) is returned — the MCP tool's context-saving path (R5).
 func (s Store) ProjectState(ctx context.Context, section string) (*ProjectState, error) {
-	path := s.StatePath()
+	path := StatePath(s.Root)
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: project state not found at %s (run `pose state init`)", path)

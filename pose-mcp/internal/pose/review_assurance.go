@@ -107,7 +107,7 @@ func (s Store) DescribeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 	s = s.reviewOperation()
 	out := reviewAssuranceReaderFor(s).describeReviewAssurance(bundle, att)
 	if att != nil {
-		supplements, _ := s.ListReviewAttributionSupplements(att.AttestationID)
+		supplements, _ := ReviewRecordsFor(s).ListReviewAttributionSupplements(att.AttestationID)
 		attribution := DescribeReviewAttribution(*att, out, supplements)
 		out.Attribution = &attribution
 	}

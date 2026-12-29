@@ -71,23 +71,39 @@ const (
 	DelegationAbandonedCause = "abandoned: the dispatching process ended before the run was recorded"
 )
 
+// DelegationHistory combines review and task history for a project.
+type DelegationHistory struct {
+	readRuns     reviewRunsReader
+	beginListing func() reservationHistory
+}
+
+// Delegations binds the inventory at listing time, so repeated calls do not
+// reuse a spent or retired allowance.
+func Delegations(s Store) DelegationHistory {
+	return DelegationHistory{
+		readRuns:     s.ReadReviewRuns,
+		beginListing: func() reservationHistory { return reservationHistoryFor(s.WithReviewInventory()) },
+	}
+}
+
 // ListDelegationAttempts groups every recorded run by attempt, adds the runs
 // in progress, and returns the losses the run history reports.
-func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
+func (s DelegationHistory) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
-	s = s.WithReviewInventory()
+	history := s.beginListing()
+	activity := DelegationActivity{Root: history.root}
 	// The markers are read before the runs: a run publishes its record before
 	// it removes its marker, so a reader that finds no marker for an attempt
 	// it saw running finds its record (spec
 	// pose-delegated-review-completion-signal R5).
-	active, activeLost, activeErr := (DelegationActivity{Root: s.Root}).ListDelegationActive()
-	runs, lost, err := s.ReadReviewRuns("")
+	active, activeLost, activeErr := history.listDelegationActive()
+	runs, lost, err := history.readReviewRuns("")
 	if err != nil {
 		return nil, nil, err
 	}
 	// Task runs share the lifecycle, never the review history (spec
 	// pose-delegation-task R7, R8).
-	tasks, taskLost := (DelegationTasks{Root: s.Root}).ReadDelegationTaskRuns()
+	tasks, taskLost := (DelegationTasks{Root: history.root}).ReadDelegationTaskRuns()
 	runs, lost = append(runs, tasks...), append(lost, taskLost...)
 	byAttempt := map[string]*DelegationAttempt{}
 	order := []string{}
@@ -106,11 +122,11 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 		row.Runs = append(row.Runs, run.RunID)
 		row.latest = &runs[i]
 		if run.SessionDigest != "" {
-			if value, err := readReviewSession(s.Root, run.SessionDigest); err == nil {
+			if value, err := readReviewSession(history.root, run.SessionDigest); err == nil {
 				row.sessions = append(row.sessions, value)
 			}
 		}
-		events, err := (DelegationActivity{Root: s.Root}).ReadDelegationEvents(run)
+		events, err := activity.ReadDelegationEvents(run)
 		if err != nil {
 			// A turn count read from nothing would report a whole history.
 			lost = append(lost, "the events of run "+run.RunID+" could not be read: "+err.Error())
@@ -135,7 +151,7 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 			row.Access = latest.Access
 		}
 		row.Round = latest.Round
-		if hook := (DelegationActivity{Root: s.Root}).ReadDelegationHook(latest.RunID); hook != nil {
+		if hook := activity.ReadDelegationHook(latest.RunID); hook != nil {
 			row.HookFailure = hook.Failure
 		}
 		if row.Purpose == "" {
@@ -186,7 +202,7 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 			}
 		}
 		// A running run's progress comes from its live events (R12).
-		if live, _, err := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents(marker.AttemptID, 0); err == nil && len(live) > 0 {
+		if live, _, err := activity.ReadDelegationLiveEvents(marker.AttemptID, 0); err == nil && len(live) > 0 {
 			for _, e := range live {
 				if e.Kind == DelegationEventTurn {
 					row.Turns++
@@ -197,7 +213,7 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 	}
 	// A reservation an earlier engine left without a marker or a run is
 	// listed too, so it can be named and released (review round 2, N1).
-	if orphans, orphanLost, err := reservationHistoryFor(s).orphanReservations(engineEffects().Now()); err != nil {
+	if orphans, orphanLost, err := history.orphanReservations(engineEffects().Now()); err != nil {
 		lost = append(lost, "abandoned reservations could not be read: "+err.Error())
 	} else {
 		lost = append(lost, orphanLost...)

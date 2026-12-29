@@ -551,7 +551,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(*prior); why != "" {
 		return DispatchPlan{}, fmt.Errorf("resume: %s", why)
 	}
-	policy, _, e := s.LoadReviewersPolicyFor(prior.Kind)
+	policy, _, e := ReviewSettingsFor(s).LoadReviewersPolicyFor(prior.Kind)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -841,12 +841,12 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []stri
 
 // PendingReviewInterruptions returns only the latest interrupted endpoint of each
 // attempt; the public summaries deliberately contain no vendor session material.
-func (s Store) PendingReviewInterruptions() ([]ReviewRunSummary, []string) {
-	return reviewInterruptedRuns(s.ReadReviewRuns, false)
+func (s DelegationHistory) PendingReviewInterruptions() ([]ReviewRunSummary, []string) {
+	return reviewInterruptedRuns(s.readRuns, false)
 }
 
-func (s Store) ReviewInterruptedRuns() ([]ReviewRunSummary, []string) {
-	return reviewInterruptedRuns(s.ReadReviewRuns, true)
+func (s DelegationHistory) ReviewInterruptedRuns() ([]ReviewRunSummary, []string) {
+	return reviewInterruptedRuns(s.readRuns, true)
 }
 
 func reviewInterruptedRuns(readRuns reviewRunsReader, includeContinued bool) ([]ReviewRunSummary, []string) {

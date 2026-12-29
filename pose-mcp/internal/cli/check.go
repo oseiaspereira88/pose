@@ -1809,7 +1809,7 @@ func findSpecFiles(root string) []string {
 // reported here: the closeout precheck reads only its adoption fields
 // (batch round 32, Flow6).
 func (checker *nativeChecker) checkReviewConvergence() {
-	policy, err := pose.Store{Root: checker.root, FS: checker.fsys()}.GetReviewPolicy()
+	policy, err := (pose.ReviewSettings{Root: checker.root, FS: checker.fsys()}).GetReviewPolicy()
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
 			checker.issue(cliout.StateError, checker.message("review policy: "+err.Error(), "política de revisão: "+err.Error()))

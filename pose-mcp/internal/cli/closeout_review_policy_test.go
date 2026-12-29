@@ -186,14 +186,14 @@ func TestCloseoutReviewPolicyAdoption(t *testing.T) {
 	if code, out := runPose(t, root, "adopt", "closeout-review-policy", "--apply"); code != 0 {
 		t.Fatalf("apply %d %s", code, out)
 	}
-	policy, err := posemodel.Store{Root: root}.GetReviewPolicy()
+	policy, err := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if err != nil || policy.SchemaVersion != 5 || policy.MilestoneReviewRequired != "never" || policy.RoadmapReviewRequired != "never" {
 		t.Fatalf("%+v %v", policy, err)
 	}
 	if code, out := runPose(t, root, "adopt", "closeout-review-policy", "--milestone-review-required", "when-justified", "--roadmap-review-required", "always", "--apply"); code != 0 {
 		t.Fatalf("change %d %s", code, out)
 	}
-	policy, _ = posemodel.Store{Root: root}.GetReviewPolicy()
+	policy, _ = (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if policy.MilestoneReviewRequired != "when-justified" || policy.RoadmapReviewRequired != "always" {
 		t.Fatalf("%+v", policy)
 	}
@@ -207,7 +207,7 @@ func TestCloseoutReviewPolicyAdoption(t *testing.T) {
 	if code, out := runPose(t, root, "adopt", "qualified-artifact-refs", "--off", "--apply"); code != 0 {
 		t.Fatalf("refs off %d %s", code, out)
 	}
-	policy, err = posemodel.Store{Root: root}.GetReviewPolicy()
+	policy, err = (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if err != nil || policy.SchemaVersion != 5 || policy.RoadmapReviewRequired != "always" {
 		t.Fatalf("another capability lowered schema 5: %+v %v", policy, err)
 	}

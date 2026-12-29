@@ -99,7 +99,7 @@ func TestNeutralPolicyTemplatesAreSchemaValidAndInert(t *testing.T) {
 	// received it. That coupling is asserted rather than hidden: the template is
 	// an input to `pose install`, which seeds and stamps in one step, and the
 	// pairing is what keeps it from ever reaching an instance undated.
-	if _, err := (pose.Store{Root: root}).GetReviewPolicy(); err == nil {
+	if _, err := (pose.ReviewSettings{Root: root}).GetReviewPolicy(); err == nil {
 		t.Error("the dateless template loaded on its own; the stamp is then no longer required to complete it")
 	} else if !strings.Contains(err.Error(), "component-aware adoption date") {
 		t.Errorf("the dateless template failed for the wrong reason: %v", err)
@@ -119,7 +119,7 @@ func TestNeutralPolicyTemplatesAreSchemaValidAndInert(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".pose/policy/review.json"), stamped, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	review, err := (pose.Store{Root: root}).GetReviewPolicy()
+	review, err := (pose.ReviewSettings{Root: root}).GetReviewPolicy()
 	if err != nil {
 		t.Fatalf("GetReviewPolicy(stamped template): %v", err)
 	}

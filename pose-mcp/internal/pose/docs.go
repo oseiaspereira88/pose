@@ -72,15 +72,15 @@ type DocsManifest struct {
 	Path       string            `json:"-"`
 }
 
-func (s Store) DocsManifestPath() string { return InstancePath(s.Root, "docs.json") }
+func DocsManifestPath(root string) string { return InstancePath(root, "docs.json") }
 
 func (s Store) HasDocsManifest() bool {
-	_, err := s.fsys().Stat(s.DocsManifestPath())
+	_, err := s.fsys().Stat(DocsManifestPath(s.Root))
 	return err == nil
 }
 
 func (s Store) LoadDocsManifest() (*DocsManifest, error) {
-	path := s.DocsManifestPath()
+	path := DocsManifestPath(s.Root)
 	raw, err := s.fsys().ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: docs manifest not found at %s (run `pose docs-init`)", path)
@@ -288,7 +288,7 @@ func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckR
 		}
 	}
 
-	if events, err := LoadDocsReviewEventsIn(s.fsys(), s.DocsReviewPath()); err == nil {
+	if events, err := LoadDocsReviewEventsIn(s.fsys(), DocsReviewPath(s.Root)); err == nil {
 		pending := PendingDocsReviews(events)
 		docs := make([]string, 0, len(pending))
 		for doc := range pending {

@@ -58,7 +58,7 @@ type DocsSyncBundle struct {
 // doesn't exist.
 func (s Store) BuildDocsSyncBundle(ctx context.Context, projectID string) (*DocsSyncBundle, error) {
 	if !s.HasDocsManifest() {
-		return nil, fmt.Errorf("pose: docs manifest not found at %s (run `pose docs-init`)", s.DocsManifestPath())
+		return nil, fmt.Errorf("pose: docs manifest not found at %s (run `pose docs-init`)", DocsManifestPath(s.Root))
 	}
 	manifest, err := s.LoadDocsManifest()
 	if err != nil {

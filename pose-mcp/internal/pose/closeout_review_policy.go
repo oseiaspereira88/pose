@@ -554,7 +554,7 @@ func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutRev
 			return nil, false, err
 		}
 		decision := receipt.Decision
-		return &decision, !decision.Required && !scopeReviewRecorded(s, ref), nil
+		return &decision, !decision.Required && !scopeReviewRecorded(s.ReadReviewBundles, ReviewRecordsFor(s), ref), nil
 	}
 	if s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope) {
 		return nil, false, nil
@@ -563,7 +563,7 @@ func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutRev
 	if err != nil {
 		return nil, false, err
 	}
-	return &decision, !decision.Required && decision.Known && !scopeReviewRecorded(s, ref), nil
+	return &decision, !decision.Required && decision.Known && !scopeReviewRecorded(s.ReadReviewBundles, ReviewRecordsFor(s), ref), nil
 }
 
 // closeoutReceiptStands checks a receipt against the scope it closed: the
@@ -831,20 +831,15 @@ func (s receiptReader) receiptStandsFor(ref string) bool {
 	return err == nil && closeoutReceiptStands(s.closeoutSubject, *receipt, policy) == nil
 }
 
-type scopeReviewReader interface {
-	ReadReviewAttempts(scope string) (ReviewAttemptsRead, error)
-	ReadReviewBundles(scope string) (ReviewBundlesRead, error)
-}
-
 // scopeReviewRecorded reports a review of the scope on file: a bundle or a
 // legacy attempt. A record that cannot be read counts as recorded, so an
 // unreadable rejection never turns into an exemption.
-func scopeReviewRecorded(s scopeReviewReader, ref string) bool {
-	bundles, err := s.ReadReviewBundles(ref)
+func scopeReviewRecorded(readBundles func(string) (ReviewBundlesRead, error), records ReviewRecords, ref string) bool {
+	bundles, err := readBundles(ref)
 	if err != nil || len(bundles.Bundles) > 0 || !bundles.Coverage.CompleteFor(ref) {
 		return true
 	}
-	attempts, err := s.ReadReviewAttempts(ref)
+	attempts, err := records.ReadReviewAttempts(ref)
 	return err != nil || len(attempts.Attempts) > 0 || !attempts.Coverage.CompleteFor(ref)
 }
 

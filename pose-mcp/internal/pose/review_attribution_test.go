@@ -160,7 +160,7 @@ func TestAttributionSupplementClarifiesWithoutAlteringOrConfirming(t *testing.T)
 	if string(a) != string(b) {
 		t.Fatal("recording a supplement altered the attestation")
 	}
-	list, _ := f.store.ListReviewAttributionSupplements(recorded.AttestationID)
+	list, _ := ReviewRecordsFor(f.store).ListReviewAttributionSupplements(recorded.AttestationID)
 	if len(list) != 1 {
 		t.Fatalf("supplements: %+v", list)
 	}

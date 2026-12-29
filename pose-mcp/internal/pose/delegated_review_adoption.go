@@ -20,7 +20,7 @@ const ReviewLimitationDelegationDisabled = "delegated-review-disabled"
 // DelegatedReviewExecutionRequired includes the protected review of a change
 // that disables an adopted baseline; unrelated off-capability work stays off.
 func (s Store) DelegatedReviewExecutionRequired(target string) (bool, error) {
-	p, err := s.GetReviewPolicy()
+	p, err := ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil || p.DelegatedReview {
 		return p.DelegatedReview, err
 	}
@@ -48,7 +48,7 @@ func delegatedReviewCatalogEntry() CatalogEntry {
 			if !found || len(policy.Agents) == 0 {
 				return "configure at least one agent in .pose/policy/delegation.json before adopting delegated-review"
 			}
-			if err := (Store{Root: root, FS: docs.FS}).ValidateDelegatedReviewActivation(policy, docs); err != nil {
+			if err := (ReviewSettings{Root: root, FS: docs.FS}).ValidateDelegatedReviewActivation(policy, docs); err != nil {
 				return err.Error()
 			}
 			return ""
@@ -84,7 +84,7 @@ func delegatedReviewCatalogEntry() CatalogEntry {
 
 // ValidateDelegatedReviewActivation validates the actual executor and exact pin,
 // not merely the presence of some issuer or a syntactically valid agent map.
-func (s Store) ValidateDelegatedReviewActivation(policy DelegationPolicy, docs PolicyDocs) error {
+func (s ReviewSettings) ValidateDelegatedReviewActivation(policy DelegationPolicy, docs PolicyDocs) error {
 	usable := false
 	for _, agent := range policy.Agents {
 		usable = usable || len(agent.Commands[DelegationAccessRead]) > 0
@@ -98,7 +98,7 @@ func (s Store) ValidateDelegatedReviewActivation(policy DelegationPolicy, docs P
 	if err := validateDelegationPolicy(policy); err != nil {
 		return err
 	}
-	project, found, err := ReadProjectFileIn(s.fsys(), s.Root)
+	project, found, err := ReadProjectFileIn(FilesOrNative(s.FS), s.Root)
 	if err != nil || !found {
 		return fmt.Errorf("a declared project identity is required")
 	}
@@ -177,7 +177,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 	if err != nil {
 		return err
 	}
-	if err := store.ValidateDelegatedReviewActivation(policy, d); err != nil {
+	if err := ReviewSettingsFor(store).ValidateDelegatedReviewActivation(policy, d); err != nil {
 		return err
 	}
 	target := filepath.Join(store.Root, InstanceRel(store.Root, "policy/review.json"))

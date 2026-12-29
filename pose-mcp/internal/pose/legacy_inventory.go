@@ -151,7 +151,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	if !inv.Complete {
 		inv.Limitations = append(inv.Limitations, "the inventory is incomplete: "+inv.Coverage.Describe("")+"; the counts are those of the records that could be read")
 	}
-	supplements, _ := s.ListReviewAttributionSupplements("")
+	supplements, _ := ReviewRecordsFor(s).ListReviewAttributionSupplements("")
 	supplemented := map[string]bool{}
 	for _, sup := range supplements {
 		supplemented[sup.AttestationID] = true

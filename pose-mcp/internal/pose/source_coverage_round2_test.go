@@ -216,7 +216,7 @@ func TestAReviewRecordWithInvalidValuesIsALoss(t *testing.T) {
 	} {
 		_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 		writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-eeee5555.md", doc)
-		read, err := store.ReadReviewAttempts("")
+		read, err := ReviewRecordsFor(store).ReadReviewAttempts("")
 		if err != nil {
 			t.Fatal(err)
 		}

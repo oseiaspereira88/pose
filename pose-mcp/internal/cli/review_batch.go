@@ -1602,7 +1602,7 @@ func batchConvergenceAdopted(b *reviewBatch) bool {
 	if b == nil || b.Worktree == "" {
 		return false
 	}
-	policy, err := (posemodel.Store{Root: b.Worktree}).GetReviewPolicy()
+	policy, err := (posemodel.ReviewSettings{Root: b.Worktree}).GetReviewPolicy()
 	return err == nil && policy.Convergence != nil
 }
 

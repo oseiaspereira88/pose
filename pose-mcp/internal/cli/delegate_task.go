@@ -162,7 +162,7 @@ func routeTask(store posemodel.Store, policy posemodel.DelegationPolicy, access,
 		from = posemodel.ImplementationFromLead
 	}
 	now := core.SystemClock().Now()
-	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, store.DelegationAvailabilityOf(policy, now, true), now)
+	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, posemodel.Delegations(store).DelegationAvailabilityOf(policy, now, true), now)
 	if err != nil {
 		return "", &record, err
 	}

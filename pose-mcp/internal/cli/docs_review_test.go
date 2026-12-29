@@ -69,7 +69,7 @@ func TestDocsReviewConsumer_PathsFallbackMarksDoc(t *testing.T) {
 	}
 
 	store := pose.Store{Root: root}
-	events, err := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestDocsReviewConsumer_RerunWithSameCommitDoesNotDuplicateMark(t *testing.T
 		t.Fatal(err)
 	}
 	store := pose.Store{Root: root}
-	events, err := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -188,7 +188,7 @@ func TestDocsReviewResolve_UpdatedClearsMark(t *testing.T) {
 		t.Fatalf("expected exit 0, got %d, stderr=%s", code, stderr.String())
 	}
 	store := pose.Store{Root: root}
-	events, err := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -237,7 +237,7 @@ func TestDocsReviewRequest_ManualMarksDoc(t *testing.T) {
 		t.Fatalf("expected exit 0, got %d, stderr=%s", code, stderr.String())
 	}
 	store := pose.Store{Root: root}
-	events, err := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -260,7 +260,7 @@ func TestDocsReviewRequest_AllStaleMarksStaleDocs(t *testing.T) {
 		t.Fatalf("expected exit 0, got %d, stderr=%s", code, stderr.String())
 	}
 	store := pose.Store{Root: root}
-	events, err := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	if err != nil {
 		t.Fatal(err)
 	}

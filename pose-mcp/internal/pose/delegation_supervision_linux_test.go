@@ -70,7 +70,7 @@ func TestDelegationStallNeedsSilenceAndADeadOwner(t *testing.T) {
 			t.Fatalf("readers disagree on the stall: %v", instants)
 		}
 	}
-	attempts, _, err := s.ListDelegationAttempts()
+	attempts, _, err := Delegations(s).ListDelegationAttempts()
 	if err != nil {
 		t.Fatal(err)
 	}

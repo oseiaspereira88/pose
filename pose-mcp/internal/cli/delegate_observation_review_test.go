@@ -79,7 +79,7 @@ func TestADetachedRunThatDoesNotHandBackIsStopped(t *testing.T) {
 	// reserve an attempt; one that was stopped is already gone.
 	release()
 	waitForProcessGone(t, pidFile)
-	if attempts, _, _ := (posemodel.Store{Root: root}).ListDelegationAttempts(); len(attempts) != 0 {
+	if attempts, _, _ := posemodel.Delegations(posemodel.Store{Root: root}).ListDelegationAttempts(); len(attempts) != 0 {
 		t.Fatalf("the stopped run reserved an attempt later: %+v", attempts)
 	}
 }

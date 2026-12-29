@@ -91,12 +91,12 @@ func isCommentOnlyObservationLine(line string) bool {
 		strings.HasPrefix(trimmed, "<!--") || strings.HasPrefix(trimmed, "--")
 }
 
-func (s Store) IntegrationStatePath() string {
-	return InstancePath(s.Root, "state/integrations.json")
+func IntegrationStatePath(root string) string {
+	return InstancePath(root, "state/integrations.json")
 }
 
-func (s Store) IntegrationReportPath() string {
-	return InstancePath(s.Root, "assessments/integrations.md")
+func IntegrationReportPath(root string) string {
+	return InstancePath(root, "assessments/integrations.md")
 }
 
 func ensureObservation(observations map[string]*integrationObservation, protocol, token, name string) *integrationObservation {
@@ -411,7 +411,7 @@ func (s Store) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
 	if matrix == nil {
 		return fmt.Errorf("integration matrix is required")
 	}
-	if err := os.MkdirAll(filepath.Dir(s.IntegrationStatePath()), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(IntegrationStatePath(s.Root)), 0o755); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(s.AssessmentsDir(), 0o755); err != nil {
@@ -421,7 +421,7 @@ func (s Store) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(s.IntegrationStatePath(), append(jsonData, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(IntegrationStatePath(s.Root), append(jsonData, '\n'), 0o644); err != nil {
 		return err
 	}
 
@@ -455,5 +455,5 @@ func (s Store) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
 		md += fmt.Sprintf("### [%s] %s\n- **Severidade**: %s\n- **Provedor**: `%s`\n- **Consumidor**: `%s`\n- **Evidência**: %s\n\n",
 			gap.GapID, gap.Title, gap.Severity, gap.Provider, gap.Consumer, gap.Description)
 	}
-	return os.WriteFile(s.IntegrationReportPath(), []byte(strings.TrimRight(md, "\n")+"\n"), 0o644)
+	return os.WriteFile(IntegrationReportPath(s.Root), []byte(strings.TrimRight(md, "\n")+"\n"), 0o644)
 }

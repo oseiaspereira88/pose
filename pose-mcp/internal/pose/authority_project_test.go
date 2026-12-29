@@ -94,11 +94,11 @@ func TestAuthorityProjectBindsAReviewClaimApartFromItsAudience(t *testing.T) {
 func TestAuthorityProjectIsRequiredByVerifiedAssurance(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "different-actor")
 	setAuthorityBindings(t, f.root, "", "harne8:tenant-a")
-	if _, err := f.store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_project") {
+	if _, err := ReviewSettingsFor(f.store).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_project") {
 		t.Fatalf("verified assurance without authority_project was accepted: %v", err)
 	}
 	setAuthorityBindings(t, f.root, "not a project id", "harne8:tenant-a")
-	if _, err := f.store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_project") {
+	if _, err := ReviewSettingsFor(f.store).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_project") {
 		t.Fatalf("a malformed authority_project was accepted: %v", err)
 	}
 }

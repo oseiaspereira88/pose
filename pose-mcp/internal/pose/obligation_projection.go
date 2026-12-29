@@ -259,7 +259,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return releaseQueueObligations(store.GetReleaseStatus, project)
 		}},
 		{"findings", func(store Store) ([]Obligation, error) {
-			return findingObligations(store.ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
+			return findingObligations(ReviewRecordsFor(store).ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
 		}},
 		{"action-requests", func(store Store) ([]Obligation, error) {
 			if actionRequestObligationSource == nil {

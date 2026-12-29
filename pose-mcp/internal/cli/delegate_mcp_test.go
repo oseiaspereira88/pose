@@ -307,9 +307,9 @@ func TestDelegateToolsOverMCPHoldAgainstTheFirstReview(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(child, ".pose", "policy"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	before, _, _ := posemodel.Store{Root: root}.ListDelegationAttempts()
+	before, _, _ := posemodel.Delegations(posemodel.Store{Root: root}).ListDelegationAttempts()
 	r := delegateMCP(t, child)("pose_delegate_start", map[string]any{"purpose": "review", "target": "spec:alpha", "agent": "chatty", "reason": "nested", "apply": true})
-	after, _, _ := posemodel.Store{Root: root}.ListDelegationAttempts()
+	after, _, _ := posemodel.Delegations(posemodel.Store{Root: root}).ListDelegationAttempts()
 	if len(after) != len(before) || r["attempt"] != nil {
 		t.Fatalf("a nested server ran in the parent: %v (%d → %d)", r, len(before), len(after))
 	}
@@ -360,9 +360,9 @@ func TestDelegateToolsOverMCPReturnAnExistingContinuation(t *testing.T) {
 		if first["attempt"] != attempt || done["state"] != "completed" {
 			t.Fatalf("%s: %v then %v", op, first, done)
 		}
-		before, _, _ := posemodel.Store{Root: root}.ListDelegationAttempts()
+		before, _, _ := posemodel.Delegations(posemodel.Store{Root: root}).ListDelegationAttempts()
 		again := call("pose_delegate_"+op, args)
-		after, _, _ := posemodel.Store{Root: root}.ListDelegationAttempts()
+		after, _, _ := posemodel.Delegations(posemodel.Store{Root: root}).ListDelegationAttempts()
 		if again["attempt"] != attempt || again["refused"] != nil || len(after) != len(before) {
 			t.Fatalf("%s repeated: %v", op, again)
 		}

@@ -39,7 +39,7 @@ var (
 
 // CausalityCloseoutAdopted reads the review policy's capability.
 func (s Store) CausalityCloseoutAdopted() (bool, error) {
-	policy, err := s.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil {
 		return false, err
 	}

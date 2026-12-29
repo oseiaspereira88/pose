@@ -527,7 +527,7 @@ func validateRequirementMap(source, destination []string, mappings []SpecTransfe
 }
 
 func requireSpecTransferCapability(files Files, store Store) error {
-	policy, err := store.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(store).GetReviewPolicy()
 	if err != nil {
 		return specTransferError("unsupported-policy")
 	}

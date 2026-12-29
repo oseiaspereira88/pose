@@ -48,7 +48,7 @@ func TestRetiringDelegatedReviewRemovesTheFloor(t *testing.T) {
 	if code, got := runPose(t, root, "adopt", "delegated-review", "--off", "--apply"); code != 0 || !strings.Contains(got, "remove reviewer_floor") {
 		t.Fatalf("N702: retiring delegated review with a floor: %d %s", code, got)
 	}
-	if _, err := (posemodel.Store{Root: root}).GetReviewPolicy(); err != nil {
+	if _, err := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy(); err != nil {
 		t.Fatalf("N702: the retired policy does not read: %v", err)
 	}
 }

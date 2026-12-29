@@ -12,7 +12,7 @@ const AgencyReadinessPolicyVersion = 1
 
 // AgencyReadinessAdopted reads the review policy's capability.
 func (s Store) AgencyReadinessAdopted() (bool, error) {
-	policy, err := s.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil {
 		return false, err
 	}

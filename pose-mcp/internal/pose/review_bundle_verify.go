@@ -104,11 +104,11 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 	if parseErr != nil || (ref.Kind != "milestone" && ref.Kind != "roadmap") {
 		return own, nil
 	}
-	policy, err := s.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil {
 		return own, nil
 	}
-	if milestoneReviewRefused(s, scope) {
+	if milestoneReviewRefused(s, ReviewRecordsFor(s), scope) {
 		return own, nil
 	}
 	// An adopted closeout review policy is the only rule for an open scope:
@@ -207,18 +207,13 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 	return own, nil
 }
 
-type milestoneReviewHistory interface {
-	ReadReviewAttempts(scope string) (ReviewAttemptsRead, error)
-	reviewHistory
-}
-
 // milestoneReviewRefused reports a refusal recorded on the milestone itself, in a bundle
 // or in a legacy attempt.
-func milestoneReviewRefused(s milestoneReviewHistory, scope string) bool {
+func milestoneReviewRefused(s reviewHistory, records ReviewRecords, scope string) bool {
 	if bundle, _ := latestNegativeReview(s, scope); bundle != nil {
 		return true
 	}
-	attempts, err := s.ReadReviewAttempts(scope)
+	attempts, err := records.ReadReviewAttempts(scope)
 	if err != nil || !attempts.Coverage.CompleteFor(scope) {
 		return true
 	}
@@ -230,7 +225,7 @@ func milestoneReviewRefused(s milestoneReviewHistory, scope string) bool {
 }
 
 func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification, error) {
-	policy, err := s.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}

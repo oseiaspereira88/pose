@@ -57,7 +57,7 @@ func cmdDelegateWatch(root string, args []string, stdout, stderr io.Writer) int 
 		f.refresh = 2 * time.Second
 	}
 	store := posemodel.Store{Root: root}
-	attempts, lost, err := store.ListDelegationAttempts()
+	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "watch", 1, err)
 	}
@@ -328,7 +328,7 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 	var offset int64
 	for {
 		offset = w.live(store, attempt, offset)
-		attempts, lost, err := store.ListDelegationAttempts()
+		attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 		if err != nil {
 			return 1
 		}
@@ -345,7 +345,7 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 			// while the run was still writing its record is not one: what the
 			// watch ends on is the history read now, whole or not.
 			w.losses = map[string]bool{}
-			if _, final, err := store.ListDelegationAttempts(); err == nil {
+			if _, final, err := posemodel.Delegations(store).ListDelegationAttempts(); err == nil {
 				w.lose(final)
 			} else {
 				return 1

@@ -65,7 +65,7 @@ func startRecordPath(root, slug string) string {
 
 // AtomicStartAdopted reads the review policy's capability.
 func (s Store) AtomicStartAdopted() (bool, error) {
-	policy, err := s.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil {
 		return false, err
 	}
@@ -284,7 +284,7 @@ func (s Store) GetStartStatus(slug string) (StartStatus, error) {
 			// capability: it is reported, never blocked (spec
 			// pose-atomic-start-adoption-cutoff). Without a cutoff the
 			// capability applies to every spec, as before.
-			if cutoff := atomicStartCutoff(s.GetReviewPolicy); cutoff != "" && spec.CreatedAt != "" && spec.CreatedAt < cutoff {
+			if cutoff := atomicStartCutoff(ReviewSettingsFor(s).GetReviewPolicy); cutoff != "" && spec.CreatedAt != "" && spec.CreatedAt < cutoff {
 				status.Notes = append(status.Notes, fmt.Sprintf("spec was created on %s, before atomic start was adopted on %s; its nodes stay legacy-unbaselined and nothing is required", spec.CreatedAt, cutoff))
 			} else {
 				status.Reconciliation = append(status.Reconciliation, fmt.Sprintf("spec is %s without a recorded start; its nodes stay legacy-unbaselined until a baseline is recorded explicitly", spec.Status))

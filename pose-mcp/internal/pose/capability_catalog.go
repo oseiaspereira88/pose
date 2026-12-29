@@ -96,7 +96,7 @@ func (d PolicyDocs) Rendered(store Store) (review, dor []byte, reviewChanged, do
 	}
 	dor = append(dor, '\n')
 	if reviewChanged {
-		if _, err = store.ParseReviewPolicyDocument(review); err != nil {
+		if _, err = ParseReviewPolicyDocument(review); err != nil {
 			return
 		}
 	}

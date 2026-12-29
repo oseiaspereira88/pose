@@ -67,7 +67,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 	if p.Breaking {
 		p.Recommendation = "major"
 	}
-	if review, e := s.GetReviewPolicy(); e != nil {
+	if review, e := ReviewSettingsFor(s).GetReviewPolicy(); e != nil {
 		p.add("review", "policy", "unknown", e.Error())
 	} else {
 		p.Sources["review-policy"] = ReleaseDigest(review)

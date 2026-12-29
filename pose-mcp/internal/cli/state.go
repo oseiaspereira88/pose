@@ -90,7 +90,7 @@ func cmdState(root string, args []string, stdout, stderr io.Writer) int {
 func cmdStateInit(root string, stdout, stderr io.Writer) int {
 	store := pose.Store{Root: root}
 	if store.HasProjectState() {
-		fmt.Fprintf(stderr, "Error: project state already exists: %s\n", store.StatePath())
+		fmt.Fprintf(stderr, "Error: project state already exists: %s\n", pose.StatePath(store.Root))
 		return 1
 	}
 	if _, err := runRefresh(root, refreshOptions{Trigger: "manual"}, false); errors.Is(err, pose.ErrPublishUnsynced) {
@@ -98,12 +98,12 @@ func cmdStateInit(root string, stdout, stderr io.Writer) int {
 	} else if err != nil {
 		var partial *stateRefreshPartialError
 		if errors.As(err, &partial) {
-			render(stdout, stderr).Field("state.published", store.StatePath())
+			render(stdout, stderr).Field("state.published", pose.StatePath(store.Root))
 		}
 		fmt.Fprintf(stderr, "Error: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "Project state initialized: %s\n", store.StatePath())
+	fmt.Fprintf(stdout, "Project state initialized: %s\n", pose.StatePath(store.Root))
 	return 0
 }
 
@@ -123,7 +123,7 @@ func cmdStateRefresh(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	store := pose.Store{Root: root}
 	if !store.HasProjectState() {
-		fmt.Fprintf(stderr, "Error: project state not found: %s (run `pose state init` first)\n", store.StatePath())
+		fmt.Fprintf(stderr, "Error: project state not found: %s (run `pose state init` first)\n", pose.StatePath(store.Root))
 		return 1
 	}
 	if ifStale {
@@ -138,12 +138,12 @@ func cmdStateRefresh(root string, args []string, stdout, stderr io.Writer) int {
 	} else if err != nil {
 		var partial *stateRefreshPartialError
 		if errors.As(err, &partial) {
-			render(stdout, stderr).Field("state.published", store.StatePath())
+			render(stdout, stderr).Field("state.published", pose.StatePath(store.Root))
 		}
 		fmt.Fprintf(stderr, "Error: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "Project state refreshed: %s\n", store.StatePath())
+	fmt.Fprintf(stdout, "Project state refreshed: %s\n", pose.StatePath(store.Root))
 	return 0
 }
 
@@ -225,7 +225,7 @@ func cmdStateValidateWith(root string, flags outputFlags, stdout, stderr io.Writ
 
 func cmdStateDiff(root string, stdout, stderr io.Writer) int {
 	store := pose.Store{Root: root}
-	entries, err := readStateHistory(store.StateHistoryPath())
+	entries, err := readStateHistory(pose.StateHistoryPath(store.Root))
 	if err != nil {
 		fmt.Fprintf(stderr, "Error: reading state history: %v\n", err)
 		return 1

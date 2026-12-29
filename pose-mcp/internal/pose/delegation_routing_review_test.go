@@ -70,7 +70,7 @@ func TestAvailabilityReadsTheLastRunByInstant(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if a := s.DelegationAvailabilityOf(policy, now.Add(time.Second), false)["x"]; a.State != DelegationAgentAvailable {
+	if a := Delegations(s).DelegationAvailabilityOf(policy, now.Add(time.Second), false)["x"]; a.State != DelegationAgentAvailable {
 		t.Fatalf("a limit at .1Z outranked the run that succeeded at .11Z: %+v", a)
 	}
 }
@@ -86,7 +86,7 @@ func TestAvailabilityIsUnknownOverAnUnreadableHistory(t *testing.T) {
 	if _, err := s.recordReviewRun(run, nil); err != nil {
 		t.Fatal(err)
 	}
-	if a := s.DelegationAvailabilityOf(policy, now, false)["x"]; a.State == DelegationAgentAvailable || !strings.Contains(a.Detail, "could not be read") {
+	if a := Delegations(s).DelegationAvailabilityOf(policy, now, false)["x"]; a.State == DelegationAgentAvailable || !strings.Contains(a.Detail, "could not be read") {
 		t.Fatalf("an unreadable history read as available: %+v", a)
 	}
 }

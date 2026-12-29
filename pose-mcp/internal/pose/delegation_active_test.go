@@ -104,7 +104,7 @@ func TestDelegationActiveReportsUnreadableMarkers(t *testing.T) {
 	if err := os.WriteFile(path, raw[:len(raw)/2], 0600); err != nil {
 		t.Fatal(err)
 	}
-	attempts, lost, err := s.ListDelegationAttempts()
+	attempts, lost, err := Delegations(s).ListDelegationAttempts()
 	if err != nil {
 		t.Fatal(err)
 	}

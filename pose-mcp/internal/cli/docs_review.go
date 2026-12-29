@@ -84,7 +84,7 @@ func docsReviewConsumer(root string, ev HookEvent) error {
 		return nil
 	}
 
-	existing, _ := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	existing, _ := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	pending := pose.PendingDocsReviews(existing)
 
 	trigger := "spec:" + ev.Target
@@ -182,7 +182,7 @@ func resolveDocsViaPaths(root string, ev HookEvent, manifest *pose.DocsManifest)
 }
 
 func appendDocsReviewEvent(root string, ev pose.DocsReviewEvent) error {
-	path := pose.Store{Root: root}.DocsReviewPath()
+	path := pose.DocsReviewPath(root)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
@@ -221,7 +221,7 @@ func collectDocsReviewFollowups(root string) []followup {
 	if !store.HasDocsManifest() {
 		return nil
 	}
-	events, err := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	if err != nil {
 		return nil
 	}
@@ -331,7 +331,7 @@ func docsReviewResolve(root string, args []string, stdout, stderr io.Writer, loc
 		return 2
 	}
 	store := pose.Store{Root: root}
-	events, err := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	if err != nil {
 		fmt.Fprintf(stderr, "pose docs-review resolve: %v\n", err)
 		return 1
@@ -397,7 +397,7 @@ func docsReviewRequest(root string, args []string, stdout, stderr io.Writer, loc
 		fmt.Fprintf(stderr, "pose docs-review request: %v\n", err)
 		return 1
 	}
-	events, err := pose.LoadDocsReviewEvents(store.DocsReviewPath())
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
 	if err != nil {
 		fmt.Fprintf(stderr, "pose docs-review request: %v\n", err)
 		return 1

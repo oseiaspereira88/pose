@@ -42,7 +42,7 @@ func TestDelegationInitAcceptedOfferCreatesOnlyExecutorTrust(t *testing.T) {
 		t.Fatal(code, out.String(), errOut.String())
 	}
 	s := posemodel.Store{Root: root}
-	p, err := s.GetReviewPolicy()
+	p, err := posemodel.ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil || !p.DelegatedReview || p.DelegatedReviewAdoptedAt != time.Now().UTC().Format(time.DateOnly) {
 		t.Fatal(p, err)
 	}
@@ -54,7 +54,7 @@ func TestDelegationInitAcceptedOfferCreatesOnlyExecutorTrust(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.ValidateDelegatedReviewActivation(policy, docs); err != nil {
+	if err := posemodel.ReviewSettingsFor(s).ValidateDelegatedReviewActivation(policy, docs); err != nil {
 		t.Fatal(err)
 	}
 	if len(p.HumanAuthorityIssuers) != 0 {
@@ -110,7 +110,7 @@ func TestDelegationInitRefusalAndHeadlessCreateNoSigningArtifacts(t *testing.T) 
 			if code := cmdInitCommand(root, []string{"--skip-mcp"}, &out, &errOut); code != 0 {
 				t.Fatal(code, errOut.String())
 			}
-			p, err := (posemodel.Store{Root: root}).GetReviewPolicy()
+			p, err := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 			if err != nil || p.DelegatedReview || !p.DelegatedReviewConfigured {
 				t.Fatal(p, err)
 			}
@@ -190,7 +190,7 @@ func TestDelegationInitPolicyPublicationFailureRetainsRecoverableState(t *testin
 	if !strings.Contains(errOut.String(), "activation failed") {
 		t.Fatal(errOut.String())
 	}
-	p, err := (posemodel.Store{Root: root}).GetReviewPolicy()
+	p, err := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if err != nil || p.DelegatedReview {
 		t.Fatal("failed activation enabled delegation", err)
 	}
@@ -253,7 +253,7 @@ func TestDelegatedReviewCapabilityUpdateOnlySuggests(t *testing.T) {
 	if strings.Count(out.String(), "pose adopt delegated-review") != 1 {
 		t.Fatal(out.String())
 	}
-	p, err := (posemodel.Store{Root: root}).GetReviewPolicy()
+	p, err := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if err != nil || p.DelegatedReview {
 		t.Fatal("suggestion enabled capability", err)
 	}
@@ -521,7 +521,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 	if err != nil || !v.Approved || v.Assurance == nil || v.Assurance.Run == nil {
 		t.Fatal(v.Blockers, err)
 	}
-	p, err := s.GetReviewPolicy()
+	p, err := posemodel.ReviewSettingsFor(s).GetReviewPolicy()
 	if err != nil || p.DelegatedReview {
 		t.Fatal("protected review re-enabled the capability", err)
 	}

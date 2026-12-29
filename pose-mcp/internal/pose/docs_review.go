@@ -16,7 +16,7 @@ import (
 	"strings"
 )
 
-func (s Store) DocsReviewPath() string { return InstancePath(s.Root, "docs-review.jsonl") }
+func DocsReviewPath(root string) string { return InstancePath(root, "docs-review.jsonl") }
 
 // DocsReviewTrigger is one pending "this doc may need review" demand.
 type DocsReviewTrigger struct {

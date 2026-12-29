@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 343 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 318 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -382,6 +382,52 @@ completa não foi repetida. R1 e R2 continuam pendentes, inclusive a
 migração de consumidores de revisões, a leitura do histórico de
 delegações e a comparação de índices e bundles no pose-dist.
 
+### Décima primeira passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 343 para 318 métodos, menos 445 desde 3a97c048f.
+TestStoreMethodBudget limita a superfície a 234 públicos, 84 privados
+e 17 campos além de Root e FS. As 234 assinaturas públicas restantes
+coincidem com as de 93b61a3cd.
+
+DelegationHistory recebeu cinco consultas de tentativas, disponibilidade
+e interrupções. Cada listagem lê os marcadores antes das execuções e
+compartilha o orçamento de leitura com a detecção de reservas órfãs.
+TestDelegationHistoryInventoryLifetime verifica a alocação por listagem,
+o compartilhamento em uma operação e o descarte após seu término.
+
+ReviewSettings recebeu sete métodos de política, perfis, ativação e
+configuração de revisores. ReviewRecords recebeu três de tentativas e
+suplementos de atribuição. TestReviewReadersRespectPreviewLosses verifica
+que a prévia rejeita uma política inválida e informa cobertura incompleta
+sem afetar a leitura em disco. O parser de política e nove funções de
+caminhos de estado, documentação, integrações e dívida técnica deixaram
+de exigir Store.
+
+Com política válida e inválida em raízes temporárias, as 30 respostas
+JSON-RPC de pose_review_plan, pose_review_bundle e pose_closeout_state
+coincidiram byte a byte em stdio. Cada ferramenta recebeu spec:alpha,
+spec:missing, ../escape, valor numérico e argumento ausente. Os binários
+de 343 e 318 métodos também coincidiram em código de saída, stdout e
+stderr nas 14 chamadas com --json de delegate ls, delegate ls missing,
+review verify com os três escopos textuais, state e state diff.
+
+No clone de 3a97c048f, a saída de specs --json foi idêntica byte a byte.
+Em state --attention --json coincidiram as 1.244 obrigações e todos
+os demais campos após as exclusões temporais da terceira passagem.
+Build, vet e compilação dos pacotes passaram. Os dez testes selecionados
+com -race passaram, incluindo os dois novos testes.
+
+Na bateria principal do motor passaram os 117 testes selecionados.
+Somados os lotes sem duplicações, passaram 125 testes do motor, 62
+da CLI e 15 do MCP. Falharam TestDelegationActiveReportsUnreadableMarkers
+e 13 testes de observação, espera e continuidade da CLI. Os mesmos 14
+falharam na cópia de 93b61a3cd extraída por git archive com
+GOFLAGS=-buildvcs=false. Onze diagnósticos indicaram explicitamente
+a propriedade de diretórios por outro usuário. A suíte completa não
+foi repetida. R1 e R2 permanecem pendentes, inclusive a extração dos
+leitores de execuções de revisão e a comparação integral dos índices
+e bundles no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -482,7 +528,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 343 métodos.
+   retirar métodos públicos. Preservar o teto de 318 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

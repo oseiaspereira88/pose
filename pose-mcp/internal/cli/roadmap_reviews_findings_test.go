@@ -68,7 +68,7 @@ func TestAnUnsyncedRefreshDoesNotReadAsFailed(t *testing.T) {
 		t.Fatalf("the refresh log says %+v", last)
 	}
 	store := posemodel.Store{Root: root}
-	if history, err := os.ReadFile(store.StateHistoryPath()); err != nil || len(history) == 0 {
+	if history, err := os.ReadFile(posemodel.StateHistoryPath(store.Root)); err != nil || len(history) == 0 {
 		t.Fatalf("the history of a published refresh is missing: %v", err)
 	}
 }
@@ -122,7 +122,7 @@ func TestAPolicyMadeStrictLaterAsksAgain(t *testing.T) {
 
 func TestACombinedRefreshFailureSaysBoth(t *testing.T) {
 	for name, path := range map[string]func(root string) string{
-		"history": func(root string) string { return posemodel.Store{Root: root}.StateHistoryPath() },
+		"history": func(root string) string { return posemodel.StateHistoryPath(root) },
 		"log":     stateRefreshLogPath,
 	} {
 		t.Run(name, func(t *testing.T) {

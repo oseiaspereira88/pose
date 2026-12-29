@@ -101,14 +101,14 @@ func ExampleReviewersPolicy() ReviewersPolicy {
 
 // LoadReviewersPolicy reads the adapters of the review purpose; an absent
 // policy means none.
-func (s Store) LoadReviewersPolicy() (ReviewersPolicy, bool, error) {
+func (s ReviewSettings) LoadReviewersPolicy() (ReviewersPolicy, bool, error) {
 	return s.LoadReviewersPolicyFor("review")
 }
 
 // LoadReviewersPolicyFor reads the adapters for the purpose that runs a brief
 // of kind: delegation.json (schema 2) projected for that purpose, or
 // reviewers.json (schema 1) through the same conversion.
-func (s Store) LoadReviewersPolicyFor(kind string) (ReviewersPolicy, bool, error) {
+func (s ReviewSettings) LoadReviewersPolicyFor(kind string) (ReviewersPolicy, bool, error) {
 	policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found {
 		return ReviewersPolicy{}, false, err
@@ -838,7 +838,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	policy, found, err := s.LoadReviewersPolicyFor(brief.Kind)
+	policy, found, err := ReviewSettingsFor(s).LoadReviewersPolicyFor(brief.Kind)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -1235,7 +1235,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			why = "the previous round's checkout path " + filepath.Join(os.TempDir(), source) + " was taken after the round was planned"
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
 			if err == nil && plan.thread.continued() {
-				if ferr := startFreshAfterLostSession(s.Root, s.fsys(), s.LoadReviewersPolicyFor, &plan, &run, why, "in its own directory"); ferr != nil {
+				if ferr := startFreshAfterLostSession(s.Root, s.fsys(), ReviewSettingsFor(s).LoadReviewersPolicyFor, &plan, &run, why, "in its own directory"); ferr != nil {
 					// The replacement directory holds nothing yet; its removal
 					// is the run's cleanup, reported with the run (review
 					// rounds 5 and 6, N6/N4).
@@ -3807,7 +3807,7 @@ func (s Store) RenderDispatchBrief(target, kind, notes string) (ReviewBrief, str
 	if err != nil {
 		return ReviewBrief{}, notes, err
 	}
-	policy, perr := s.GetReviewPolicy()
+	policy, perr := ReviewSettingsFor(s).GetReviewPolicy()
 	if perr != nil || policy.Convergence == nil {
 		return brief, notes, nil
 	}
@@ -3886,7 +3886,7 @@ type dispatchOrigin struct {
 
 func dispatchOriginFor(s Store) dispatchOrigin {
 	return dispatchOrigin{
-		loadReviewersPolicyFor: s.LoadReviewersPolicyFor,
+		loadReviewersPolicyFor: ReviewSettingsFor(s).LoadReviewersPolicyFor,
 		prepareReviewBundle:    s.PrepareReviewBundle,
 		readReviewBundles:      s.ReadReviewBundles,
 		root:                   s.Root,

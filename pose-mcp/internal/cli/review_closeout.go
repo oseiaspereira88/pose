@@ -169,7 +169,7 @@ func cmdReviewPlan(root string, args []string, stdout, stderr io.Writer) int {
 	// plan digest deliberately does not include (spec
 	// pose-review-assurance-disclosure).
 	if scope, scopeErr := posemodel.ParseScopeRef(plan.Scope); scopeErr == nil {
-		if policy, policyErr := (posemodel.Store{Root: root}).GetReviewPolicy(); policyErr == nil {
+		if policy, policyErr := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy(); policyErr == nil {
 			assurance := policy.ReviewIdentityAssurance(scope.Kind)
 			meaning := "the reviewer identity is the string the reviewer writes; the required separation will be declared, not authenticated"
 			if assurance == posemodel.ReviewIdentityAssuranceVerified {
@@ -1392,7 +1392,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	store := cliGovernedStore(root)
-	policy, err := store.GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 1
@@ -1416,7 +1416,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		return cmdReviewAttest(root, adapted, stdout, stderr)
 	}
-	profile, err := store.ReviewProfileForScope(ref)
+	profile, err := posemodel.ReviewSettingsFor(store).ReviewProfileForScope(ref)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 1
@@ -1439,7 +1439,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose review record: expected plan digest %s, current is %s\n", expectedPlanDigest, plan.PlanDigest)
 		return 1
 	}
-	attemptsRead, err := store.ReadReviewAttempts(ref)
+	attemptsRead, err := posemodel.ReviewRecordsFor(store).ReadReviewAttempts(ref)
 	attempts := attemptsRead.Attempts
 	lastAt, lastID := "", ""
 	if len(attempts) > 0 {
@@ -1937,7 +1937,7 @@ func cliCloseGovernedPreflightRefusal(store posemodel.Store, ref string) error {
 		return nil
 	}
 	return store.WithGovernanceWriteGuardForProjects("close.restriction-refusal", nil, func(guarded posemodel.Store) error {
-		policy, err := guarded.GetReviewPolicy()
+		policy, err := posemodel.ReviewSettingsFor(guarded).GetReviewPolicy()
 		if err != nil || policy.Enabled || policy.AgencyReadinessVersion != posemodel.AgencyReadinessPolicyVersion {
 			return err
 		}
@@ -2307,7 +2307,7 @@ func cmdContinuousCloseout(root string, args []string, stdout, stderr io.Writer)
 		}
 		ref := args[1]
 		store := cliGovernedStore(root)
-		policy, err := store.GetReviewPolicy()
+		policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
 		if err != nil || !policy.Enabled || !policy.ContinuousCloseout {
 			fmt.Fprintln(stderr, "pose continuous-closeout: continuous mode is not enabled by review policy")
 			return 1
@@ -2505,7 +2505,7 @@ func closeoutReceiptPreflight(store posemodel.Store, ref string, scope posemodel
 	if scope.Kind != "milestone" && scope.Kind != "roadmap" {
 		return nil, -1
 	}
-	policy, err := store.GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
 	if err != nil {
 		render(io.Discard, stderr).Failure("pose close: " + err.Error())
 		return nil, 1

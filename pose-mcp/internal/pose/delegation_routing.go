@@ -88,15 +88,15 @@ func (s DelegationSettings) RoutingImplementation(bundle ReviewBundle, policy De
 
 // DelegationAvailabilityOf reads every agent's availability (R6). probe runs
 // the configured probes of agents that are otherwise available.
-func (s Store) DelegationAvailabilityOf(policy DelegationPolicy, now time.Time, probe bool) map[string]DelegationAvailability {
+func (s DelegationHistory) DelegationAvailabilityOf(policy DelegationPolicy, now time.Time, probe bool) map[string]DelegationAvailability {
 	return s.DelegationAvailabilityOfContext(context.Background(), policy, now, probe)
 }
 
 // DelegationAvailabilityOfContext stops probing when the routing caller leaves.
-func (s Store) DelegationAvailabilityOfContext(ctx context.Context, policy DelegationPolicy, now time.Time, probe bool) map[string]DelegationAvailability {
+func (s DelegationHistory) DelegationAvailabilityOfContext(ctx context.Context, policy DelegationPolicy, now time.Time, probe bool) map[string]DelegationAvailability {
 	lastRun := map[string]ReviewRun{}
 	lastLimit := map[string]string{}
-	runs, lost, err := s.ReadReviewRuns("")
+	runs, lost, err := s.readRuns("")
 	historyLoss := ""
 	switch {
 	case err != nil:

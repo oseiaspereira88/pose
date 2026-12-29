@@ -901,10 +901,19 @@ func validHumanAuthorityIssuerPin(pin string) bool {
 	return err == nil
 }
 
+// ReviewSettings reads policy, profiles and reviewer configuration in the operation's file view.
+type ReviewSettings struct {
+	Root string
+	FS   Files
+}
+
+// ReviewSettingsFor selects only the project and its file view.
+func ReviewSettingsFor(s Store) ReviewSettings { return ReviewSettings{Root: s.Root, FS: s.FS} }
+
 // GetReviewPolicy exposes the validated provider-neutral policy to command
 // frontends without allowing them to bypass its gates.
-func (s Store) GetReviewPolicy() (ReviewPolicy, error) {
-	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+func (s ReviewSettings) GetReviewPolicy() (ReviewPolicy, error) {
+	policy, _, err := loadReviewPolicy(s.Root, FilesOrNative(s.FS))
 	return policy, err
 }
 
@@ -927,7 +936,7 @@ func loadReviewProfile(projectRoot string, sourceFS Files, ref string) (ReviewPr
 
 // ReviewProfileMigrationIssue projects a profile onto schema v2 for diagnostics.
 // It never rewrites the profile or changes the schema accepted by planning.
-func (s Store) ReviewProfileMigrationIssue(raw []byte) string {
+func (s ReviewSettings) ReviewProfileMigrationIssue(raw []byte) string {
 	var fields map[string]json.RawMessage
 	var profile ReviewProfile
 	if err := json.Unmarshal(raw, &fields); err != nil {
@@ -941,7 +950,7 @@ func (s Store) ReviewProfileMigrationIssue(raw []byte) string {
 	if err != nil {
 		return err.Error()
 	}
-	if _, err := parseReviewProfile(s.Root, s.fsys(), profile.Ref(), projected); err != nil {
+	if _, err := parseReviewProfile(s.Root, FilesOrNative(s.FS), profile.Ref(), projected); err != nil {
 		return err.Error()
 	}
 	return ""
@@ -1069,12 +1078,12 @@ func validReviewIndependence(value string) bool {
 // ReviewProfileForScope returns the profile selected by policy for a typed
 // scope. It is used by mutation-capable frontends to scaffold a complete
 // immutable attempt without duplicating policy parsing.
-func (s Store) ReviewProfileForScope(ref string) (ReviewProfile, error) {
+func (s ReviewSettings) ReviewProfileForScope(ref string) (ReviewProfile, error) {
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return ReviewProfile{}, err
 	}
-	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+	policy, _, err := loadReviewPolicy(s.Root, FilesOrNative(s.FS))
 	if err != nil {
 		return ReviewProfile{}, err
 	}
@@ -1085,7 +1094,7 @@ func (s Store) ReviewProfileForScope(ref string) (ReviewProfile, error) {
 	if profileRef == "" {
 		return ReviewProfile{}, fmt.Errorf("pose: no review profile configured for %s", scope.Kind)
 	}
-	profile, _, err := loadReviewProfile(s.Root, s.fsys(), profileRef)
+	profile, _, err := loadReviewProfile(s.Root, FilesOrNative(s.FS), profileRef)
 	if err == nil && profile.Scope != scope.Kind {
 		return ReviewProfile{}, fmt.Errorf("pose: profile %s cannot review %s scopes", profile.Ref(), scope.Kind)
 	}
@@ -1179,7 +1188,16 @@ func fieldValue(rest, key string) string {
 	return ""
 }
 
-func (s Store) ListReviewAttempts(scope string) ([]ReviewAttempt, error) {
+// ReviewRecords reads attempts and attribution supplements in the operation's file view.
+type ReviewRecords struct {
+	Root string
+	FS   Files
+}
+
+// ReviewRecordsFor selects only the project and its file view.
+func ReviewRecordsFor(s Store) ReviewRecords { return ReviewRecords{Root: s.Root, FS: s.FS} }
+
+func (s ReviewRecords) ListReviewAttempts(scope string) ([]ReviewAttempt, error) {
 	read, err := s.ReadReviewAttempts(scope)
 	if err == nil && !read.Coverage.CompleteFor(scope) {
 		// This reader returns no coverage, so it does not return a history with a hole
@@ -1277,12 +1295,12 @@ func attestationLess(a, b ReviewAttestation) bool {
 // With a scope, an attempt file whose header cannot be read is a loss that could
 // concern any scope; a file whose header names the scope and does not parse is
 // an error, as before, because it is certainly part of this history.
-func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
+func (s ReviewRecords) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
 	dir := InstancePath(s.Root, "reviews")
-	entries, err := s.fsys().ReadDir(dir)
+	entries, err := FilesOrNative(s.FS).ReadDir(dir)
 	if os.IsNotExist(err) {
-		if _, lerr := s.fsys().Lstat(dir); lerr == nil {
+		if _, lerr := FilesOrNative(s.FS).Lstat(dir); lerr == nil {
 			// A link to nowhere reads as "does not exist": the history is there and lost.
 			coverage.Add(SourceLoss{Producer: "review-attempts", Artifact: InstanceRel(s.Root, "reviews"), Kind: LossReadError, Detail: err.Error()})
 			coverage.Normalize()
@@ -1301,7 +1319,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 		rel := filepath.ToSlash(filepath.Join(".pose", "reviews", entry.Name()))
 		at := reviewAttemptFileTime(entry.Name())
 		if scope != "" {
-			raw, readErr := s.fsys().ReadFile(path)
+			raw, readErr := FilesOrNative(s.FS).ReadFile(path)
 			if readErr != nil {
 				coverage.Add(SourceLoss{Producer: "review-attempts", Artifact: rel, Kind: LossReadError, Detail: readErr.Error(), At: at, ID: strings.TrimSuffix(entry.Name(), ".md")})
 				continue
@@ -1320,7 +1338,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 				continue
 			}
 		}
-		a, err := parseReviewAttempt(s.fsys(), path)
+		a, err := parseReviewAttempt(FilesOrNative(s.FS), path)
 		if err == nil {
 			// A record must carry what a consumer selects by: a truncated one that parses
 			// is not an attempt with empty fields, it is a record that was not fully read.
@@ -1338,7 +1356,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 			} else if _, timeErr := time.Parse(time.RFC3339, a.ReviewedAt); timeErr != nil {
 				// The history is selected and ordered by this field.
 				err = fmt.Errorf("pose: review record has reviewed_at %q, which is not RFC3339", a.ReviewedAt)
-			} else if raw, readErr := s.fsys().ReadFile(path); readErr == nil && !frontmatterClosed(string(raw)) {
+			} else if raw, readErr := FilesOrNative(s.FS).ReadFile(path); readErr == nil && !frontmatterClosed(string(raw)) {
 				err = fmt.Errorf("pose: review record header is not closed")
 			}
 		}
@@ -1348,7 +1366,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 				// A format this engine does not read, as opposed to a corrupt record.
 				loss.Kind = LossUnsupported
 			}
-			if raw, readErr := s.fsys().ReadFile(path); readErr == nil {
+			if raw, readErr := FilesOrNative(s.FS).ReadFile(path); readErr == nil {
 				if fm, _ := SplitFrontmatter(string(raw)); fm["scope"] != "" && len(FrontmatterRepeats(string(raw), "scope")) == 0 {
 					// A scope named twice belongs to neither line: the loss is unattributed and
 					// concerns every scope.
@@ -1740,7 +1758,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 		effectiveTools = append(effectiveTools, plan.Tools...)
 		independence = plan.Independence
 	}
-	attemptsRead, err := s.ReadReviewAttempts(ref)
+	attemptsRead, err := ReviewRecordsFor(s).ReadReviewAttempts(ref)
 	if err != nil {
 		return eval, err
 	}
@@ -2895,7 +2913,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	}
 	closeOwed := false
 	if scope.Kind == "milestone" || scope.Kind == "roadmap" {
-		if policy, policyErr := s.GetReviewPolicy(); policyErr == nil && policy.CloseoutReviewAdopted() {
+		if policy, policyErr := ReviewSettingsFor(s).GetReviewPolicy(); policyErr == nil && policy.CloseoutReviewAdopted() {
 			receipt, receiptErr := s.ReadCloseoutReceipt(ref)
 			if receiptErr != nil {
 				block(OpaqueDiagnostic("closeout-receipt-invalid", DiagnosticCloseout, receiptErr.Error()))
@@ -3101,6 +3119,6 @@ func evaluationAssuranceFor(s Store) evaluationAssurance {
 		describeReviewAssurance: s.DescribeReviewAssurance,
 		loadBundle:              Evidence(s).LoadReviewBundle,
 		listReviewAttestations:  s.ListReviewAttestations,
-		getReviewPolicy:         s.GetReviewPolicy,
+		getReviewPolicy:         ReviewSettingsFor(s).GetReviewPolicy,
 	}
 }

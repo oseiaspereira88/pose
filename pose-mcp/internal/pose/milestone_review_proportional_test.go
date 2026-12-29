@@ -370,7 +370,7 @@ func TestEachExitGateHasItsOwnCriterion(t *testing.T) {
 func TestARecordedLegacyRefusalStands(t *testing.T) {
 	_, s := inheritedFixture(t)
 	writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T180000Z-aaaa1111.md", "---\nschema_version: 1\nreview_id: rvw-20260926T180000Z-aaaa1111\nscope: milestone:program/core\ndecision: rejected\nreviewed_at: 2026-09-26T18:00:00Z\n---\n\n## Findings\n\nNone.\n")
-	attempts, err := s.ReadReviewAttempts("milestone:program/core")
+	attempts, err := ReviewRecordsFor(s).ReadReviewAttempts("milestone:program/core")
 	if err != nil || len(attempts.Attempts) != 1 {
 		t.Fatalf("the fixture attempt was not read: %+v %v", attempts, err)
 	}

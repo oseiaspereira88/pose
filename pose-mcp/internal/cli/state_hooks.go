@@ -183,7 +183,7 @@ var statePendingLineRE = regexp.MustCompile(`(?m)^refresh_pending:.*$`)
 // corrupt otherwise-good content.
 func markRefreshPending(root, eventKind string) error {
 	store := pose.Store{Root: root}
-	raw, err := os.ReadFile(store.StatePath())
+	raw, err := os.ReadFile(pose.StatePath(store.Root))
 	if err != nil {
 		return err
 	}
@@ -201,18 +201,18 @@ func markRefreshPending(root, eventKind string) error {
 	// file is checked to still hold the bytes read, it is written in place —
 	// one frontmatter line, whose torn-write risk on a crash is accepted
 	// rather than compounding the failure.
-	err = pose.PublishFile(store.StatePath(), []byte(content), 0o644, pose.PublishAuthoritative, pose.ExpectBytes(raw, true))
+	err = pose.PublishFile(pose.StatePath(store.Root), []byte(content), 0o644, pose.PublishAuthoritative, pose.ExpectBytes(raw, true))
 	if err == nil || errors.Is(err, pose.ErrPublishConflict) || errors.Is(err, pose.ErrPublishUnsynced) {
 		return err
 	}
-	current, readErr := os.ReadFile(store.StatePath())
+	current, readErr := os.ReadFile(pose.StatePath(store.Root))
 	if readErr != nil {
 		return readErr
 	}
 	if pose.ExpectBytes(current, true).Digest != pose.ExpectBytes(raw, true).Digest {
-		return &pose.PublishConflictError{Path: store.StatePath(), Expected: pose.ExpectBytes(raw, true).Digest, Found: pose.ExpectBytes(current, true).Digest}
+		return &pose.PublishConflictError{Path: pose.StatePath(store.Root), Expected: pose.ExpectBytes(raw, true).Digest, Found: pose.ExpectBytes(current, true).Digest}
 	}
-	return os.WriteFile(store.StatePath(), []byte(content), 0o644)
+	return os.WriteFile(pose.StatePath(store.Root), []byte(content), 0o644)
 }
 
 // tryDirectedHit calls components_hit (from the artifact's last known

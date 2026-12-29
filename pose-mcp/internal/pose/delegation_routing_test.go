@@ -253,11 +253,11 @@ func TestDelegationAvailabilityReadsPathRunsAndProbe(t *testing.T) {
   "gone": {"vendor": "a", "model": "m", "cli": "no-such-cli-for-pose-routing", "commands": {"read": ["sh"]}},
   "probed": {"vendor": "b", "model": "m", "cli": "sh", "commands": {"read": ["sh"]}, "probe": {"command": ["sh", "-c", "exit 3"], "timeout": "5s"}},
   "fine": {"vendor": "c", "model": "m", "cli": "sh", "commands": {"read": ["sh"]}, "probe": {"command": ["sh", "-c", "exit 0"]}}}}`)
-	avail := s.DelegationAvailabilityOf(policy, time.Now(), true)
+	avail := Delegations(s).DelegationAvailabilityOf(policy, time.Now(), true)
 	if avail["gone"].State != DelegationAgentMissing || avail["probed"].State != DelegationAgentProbeFailed || avail["fine"].State != DelegationAgentAvailable {
 		t.Fatalf("%+v", avail)
 	}
-	if skipped := s.DelegationAvailabilityOf(policy, time.Now(), false); skipped["probed"].State != DelegationAgentAvailable {
+	if skipped := Delegations(s).DelegationAvailabilityOf(policy, time.Now(), false); skipped["probed"].State != DelegationAgentAvailable {
 		t.Fatal("a probe ran when it was not asked to")
 	}
 	for _, bad := range []string{

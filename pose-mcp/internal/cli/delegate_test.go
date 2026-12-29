@@ -302,7 +302,7 @@ func TestUpdateConvertsTheReviewersPolicy(t *testing.T) {
 	writeReviewers(t, repo, map[string]posemodel.ReviewerAdapter{
 		"codex": {Command: []string{"codex", "exec", "-o", "{output}", "-"}, Vendor: "openai", Model: "gpt-6.1-sol", Timeout: "60m", MaxRunsPerBundle: 3},
 	})
-	before, _, _ := posemodel.Store{Root: repo}.LoadReviewersPolicyFor("review")
+	before, _, _ := (posemodel.ReviewSettings{Root: repo}).LoadReviewersPolicyFor("review")
 	want, ok, err := posemodel.MigrateReviewersPolicyFile(posemodel.NativeFiles(), repo)
 	if err != nil || !ok {
 		t.Fatalf("fixture: %v %v", ok, err)
@@ -324,7 +324,7 @@ func TestUpdateConvertsTheReviewersPolicy(t *testing.T) {
 	if _, err := os.Stat(instPath(repo, "policy/reviewers.json")); !os.IsNotExist(err) {
 		t.Fatal("reviewers.json was kept beside delegation.json")
 	}
-	after, _, _ := posemodel.Store{Root: repo}.LoadReviewersPolicyFor("review")
+	after, _, _ := (posemodel.ReviewSettings{Root: repo}).LoadReviewersPolicyFor("review")
 	a, _ := json.Marshal(before)
 	b, _ := json.Marshal(after)
 	if string(a) != string(b) {
@@ -349,7 +349,7 @@ func TestUpdateKeepsAReviewersPolicyItCannotConvertSafely(t *testing.T) {
 	if _, err := os.Stat(instPath(repo, "policy/reviewers.json")); err != nil {
 		t.Fatal("reviewers.json was removed without a conversion")
 	}
-	if policy, found, err := (posemodel.Store{Root: repo}).LoadReviewersPolicyFor("review"); err != nil || !found || len(policy.Adapters) != 1 {
+	if policy, found, err := (posemodel.ReviewSettings{Root: repo}).LoadReviewersPolicyFor("review"); err != nil || !found || len(policy.Adapters) != 1 {
 		t.Fatalf("the legacy policy no longer reads: %v %v", found, err)
 	}
 }

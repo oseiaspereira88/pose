@@ -17,7 +17,7 @@ func TestAnItemCutAnywhereIsALossWithoutTheRawLine(t *testing.T) {
 	for _, tail := range []string{"- F1", "- F1 [", "- F1 [op", "- F1 [open CONFIDENTIAL-SENTINEL", "-"} {
 		_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 		writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-ffff6666.md", "---\nschema_version: 1\nreview_id: rvw-20260803T090000Z-ffff6666\nscope: spec:alpha\ndecision: approved\nreviewed_at: 2026-08-03T09:00:00Z\n---\n\n## Findings\n\n"+tail)
-		read, err := store.ReadReviewAttempts("")
+		read, err := ReviewRecordsFor(store).ReadReviewAttempts("")
 		if err != nil {
 			t.Fatal(err)
 		}

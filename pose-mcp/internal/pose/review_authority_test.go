@@ -234,7 +234,7 @@ func TestABMReviewAuthorityPolicyRejectsUnknownAndIncompleteVerifiedConfig(t *te
 	if err := os.WriteFile(policyPath, append(encoded, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "invalid identity assurance") {
+	if _, err := ReviewSettingsFor(store).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "invalid identity assurance") {
 		t.Fatalf("unknown assurance was accepted: %v", err)
 	}
 
@@ -244,7 +244,7 @@ func TestABMReviewAuthorityPolicyRejectsUnknownAndIncompleteVerifiedConfig(t *te
 	if err := os.WriteFile(policyPath, append(encoded, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_audience") {
+	if _, err := ReviewSettingsFor(store).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_audience") {
 		t.Fatalf("verified policy without audience was accepted: %v", err)
 	}
 }
@@ -369,7 +369,7 @@ func TestHumanAuthorityIssuerPinsValidated(t *testing.T) {
 			if err := os.WriteFile(path, raw, 0644); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := f.store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "human authority issuer pin") {
+			if _, err := ReviewSettingsFor(f.store).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "human authority issuer pin") {
 				t.Fatalf("malformed pin accepted: %v", err)
 			}
 		})

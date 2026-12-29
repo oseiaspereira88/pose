@@ -177,12 +177,12 @@ func (state *debtLexState) markers(line string) []string {
 	return markers
 }
 
-func (s Store) TechDebtStatePath() string {
-	return InstancePath(s.Root, "state/technical-debt.json")
+func TechDebtStatePath(root string) string {
+	return InstancePath(root, "state/technical-debt.json")
 }
 
-func (s Store) TechDebtReportPath() string {
-	return InstancePath(s.Root, "assessments/technical-debt.md")
+func TechDebtReportPath(root string) string {
+	return InstancePath(root, "assessments/technical-debt.md")
 }
 
 func activeAssessmentStatus(status string) bool {
@@ -432,7 +432,7 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 	if report == nil {
 		return fmt.Errorf("technical-debt report is required")
 	}
-	if err := os.MkdirAll(filepath.Dir(s.TechDebtStatePath()), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(TechDebtStatePath(s.Root)), 0o755); err != nil {
 		return err
 	}
 	if err := os.MkdirAll(s.AssessmentsDir(), 0o755); err != nil {
@@ -442,7 +442,7 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(s.TechDebtStatePath(), append(jsonData, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(TechDebtStatePath(s.Root), append(jsonData, '\n'), 0o644); err != nil {
 		return err
 	}
 
@@ -491,7 +491,7 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 		"- Abra uma spec quando um componente concentrar dívida recorrente.\n" +
 		"- Estenda o roadmap quando a dívida atravessar vários arquivos e exigir coordenação sistêmica.\n" +
 		"- Não crie recomendação nova quando uma spec, roadmap ou follow-up ativo já cobrir a ocorrência.\n"
-	return os.WriteFile(s.TechDebtReportPath(), []byte(md), 0o644)
+	return os.WriteFile(TechDebtReportPath(s.Root), []byte(md), 0o644)
 }
 
 // techDebtScopeMarkdown says what the scan covered, so a report with no markers does not

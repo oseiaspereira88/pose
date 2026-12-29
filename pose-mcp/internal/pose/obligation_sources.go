@@ -39,7 +39,7 @@ func obligationNodeID(value string) string {
 
 // docsReviewObligations projects every doc with an open review mark.
 func (s docsProjection) docsReviewObligations(project string) ([]Obligation, error) {
-	events, err := LoadDocsReviewEventsIn(s.files, s.docsReviewPath())
+	events, err := LoadDocsReviewEventsIn(s.files, s.docsReviewPath)
 	if err != nil {
 		return nil, err
 	}
@@ -256,14 +256,14 @@ func findingObligations(readAttempts func(string) (ReviewAttemptsRead, error), p
 }
 
 type docsProjection struct {
-	docsReviewPath   func() string
+	docsReviewPath   string
 	loadDocsManifest func() (*DocsManifest, error)
 	files            Files
 }
 
 func docsProjectionFor(s Store) docsProjection {
 	return docsProjection{
-		docsReviewPath:   s.DocsReviewPath,
+		docsReviewPath:   DocsReviewPath(s.Root),
 		loadDocsManifest: s.LoadDocsManifest,
 		files:            s.fsys(),
 	}

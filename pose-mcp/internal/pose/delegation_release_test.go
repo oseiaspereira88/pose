@@ -149,7 +149,7 @@ func TestAStalledMarkerWithoutReservationIsListedAndRemoved(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, marker.AttemptID+".json"), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	attempts, _, err := s.ListDelegationAttempts()
+	attempts, _, err := Delegations(s).ListDelegationAttempts()
 	if err != nil || len(attempts) != 1 || attempts[0].State != DelegationStalled || !strings.Contains(attempts[0].Failure, DelegationAbandonedCause) || !strings.Contains(attempts[0].Failure, "pose delegate cancel "+marker.AttemptID) {
 		t.Fatalf("the abandoned attempt is not listed with its cause: %+v %v", attempts, err)
 	}
@@ -331,7 +331,7 @@ func TestAMarkerlessReservationOfAnEarlierEngineIsReleased(t *testing.T) {
 		return a
 	}
 	old, young := reserve(time.Hour, "1"), reserve(time.Minute, "2")
-	attempts, _, err := s.ListDelegationAttempts()
+	attempts, _, err := Delegations(s).ListDelegationAttempts()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -382,7 +382,7 @@ func TestAnUnreadableReservationIsReportedAsALoss(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "000001.json"), []byte("{not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, lost, err := s.ListDelegationAttempts()
+	_, lost, err := Delegations(s).ListDelegationAttempts()
 	if err != nil || !strings.Contains(strings.Join(lost, "\n"), "broken/000001.json could not be read") {
 		t.Fatalf("an unreadable reservation was skipped silently: %v %v", lost, err)
 	}

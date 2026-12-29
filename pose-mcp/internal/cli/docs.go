@@ -43,7 +43,7 @@ func cmdDocsInit(root string, args []string, stdout, stderr io.Writer) int {
 	if store.HasDocsManifest() {
 		fmt.Fprintf(stderr, cliText(locale,
 			"Error: %s already exists; edit it instead of re-initializing\n",
-			"Erro: %s já existe; edite-o em vez de re-inicializar\n"), store.DocsManifestPath())
+			"Erro: %s já existe; edite-o em vez de re-inicializar\n"), pose.DocsManifestPath(store.Root))
 		return 1
 	}
 	roots := pose.DocsProfileRoots(profile)
@@ -53,7 +53,7 @@ func cmdDocsInit(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose docs-init: %v\n", err)
 		return 1
 	}
-	path := store.DocsManifestPath()
+	path := pose.DocsManifestPath(store.Root)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		fmt.Fprintf(stderr, "pose docs-init: %v\n", err)
 		return 1

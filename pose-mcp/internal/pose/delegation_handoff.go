@@ -276,7 +276,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if prior.Safety != nil && prior.Safety.Operation.Outcome != OutcomeCompleted {
 		return DispatchPlan{}, fmt.Errorf("predecessor cleanup incomplete; refusing continuation beside possible orphan")
 	}
-	policy, _, e := s.LoadReviewersPolicyFor(prior.Kind)
+	policy, _, e := ReviewSettingsFor(s).LoadReviewersPolicyFor(prior.Kind)
 	if e != nil {
 		return DispatchPlan{}, e
 	}

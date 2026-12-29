@@ -24,7 +24,7 @@ func Progress(s Store) specapi.Progress {
 		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, s.fsys()) },
 		Closed:    s.doctorMemoClosedByReceipt,
 		Approved:  func(ref string) (bool, error) { return scopeApproved(s.ReviewCheck, ref) },
-		Refused:   func(scope string) bool { return milestoneReviewRefused(s, scope) },
+		Refused:   func(scope string) bool { return milestoneReviewRefused(s, ReviewRecordsFor(s), scope) },
 		Canonical: members.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) }, Terminal: terminalStatuses,
 		Historical: func(slug string) bool { return s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug}) },
 		SoleMember: func(ref string) (string, bool) {
@@ -274,7 +274,7 @@ type reviewHistoryReader struct {
 func reviewHistoryReaderFor(s Store) reviewHistoryReader {
 	return reviewHistoryReader{
 		loadBundle:       Evidence(s).LoadReviewBundle,
-		readAttempts:     s.ReadReviewAttempts,
+		readAttempts:     ReviewRecordsFor(s).ReadReviewAttempts,
 		readAttestations: s.ReadReviewAttestations,
 		root:             s.Root,
 		files:            s.fsys(),

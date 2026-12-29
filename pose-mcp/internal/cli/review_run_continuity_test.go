@@ -90,7 +90,7 @@ func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
 	if _, e = s.PlanReviewDispatch(prior.BundleID, "review", "", "fake", "reason"); e == nil || !strings.Contains(e.Error(), "budget") {
 		t.Fatal("resume reset attempt quota", e)
 	}
-	if rows, lost := s.PendingReviewInterruptions(); len(rows) != 0 || len(lost) != 0 {
+	if rows, lost := posemodel.Delegations(s).PendingReviewInterruptions(); len(rows) != 0 || len(lost) != 0 {
 		t.Fatal(rows, lost)
 	}
 }

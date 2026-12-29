@@ -53,7 +53,7 @@ func TestAtomicStartCutoffReportsOlderSpecsWithoutBlocking(t *testing.T) {
 	}
 
 	policy(`,"atomic_start_adopted_at":"05/10/2026"`)
-	if _, err := s.GetReviewPolicy(); err == nil {
+	if _, err := ReviewSettingsFor(s).GetReviewPolicy(); err == nil {
 		t.Fatal("an unparsable cutoff was accepted")
 	}
 }

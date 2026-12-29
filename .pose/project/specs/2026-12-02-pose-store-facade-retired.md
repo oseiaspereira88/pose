@@ -42,6 +42,43 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/adopt_catalog_test.go
+- modified: pose-mcp/internal/cli/adopt_test.go
+- modified: pose-mcp/internal/cli/closeout_review_policy_test.go
+- modified: pose-mcp/internal/cli/delegate_test.go
+- modified: pose-mcp/internal/cli/docs.go
+- modified: pose-mcp/internal/cli/docs_review.go
+- modified: pose-mcp/internal/cli/docs_review_test.go
+- modified: pose-mcp/internal/cli/doctor_invisible_failures_test.go
+- modified: pose-mcp/internal/cli/doctor_state_health_test.go
+- modified: pose-mcp/internal/cli/review_closeout_test.go
+- modified: pose-mcp/internal/cli/review_draft_check.go
+- modified: pose-mcp/internal/cli/review_run_continuity.go
+- modified: pose-mcp/internal/cli/review_run_continuity_test.go
+- modified: pose-mcp/internal/cli/reviewer_independence_round30_test.go
+- modified: pose-mcp/internal/cli/roadmap_reviews_findings_test.go
+- modified: pose-mcp/internal/cli/state.go
+- modified: pose-mcp/internal/cli/state_hooks.go
+- modified: pose-mcp/internal/cli/state_refresh.go
+- modified: pose-mcp/internal/cli/writer_publication_test.go
+- modified: pose-mcp/internal/pose/authority_project_test.go
+- modified: pose-mcp/internal/pose/capability_catalog.go
+- modified: pose-mcp/internal/pose/capability_catalog_test.go
+- modified: pose-mcp/internal/pose/causality_cutoff_test.go
+- modified: pose-mcp/internal/pose/contract_nodes.go
+- modified: pose-mcp/internal/pose/delegation_routing_review_test.go
+- modified: pose-mcp/internal/pose/docs_review.go
+- modified: pose-mcp/internal/pose/effects_reported_test.go
+- modified: pose-mcp/internal/pose/governed_capabilities_test.go
+- modified: pose-mcp/internal/pose/legacy_inventory.go
+- created: pose-mcp/internal/pose/review_readers_test.go
+- modified: pose-mcp/internal/pose/reviewer_levels.go
+- modified: pose-mcp/internal/pose/source_coverage_round2_test.go
+- modified: pose-mcp/internal/pose/source_coverage_round3_test.go
+- modified: pose-mcp/internal/pose/source_coverage_round4_test.go
+- modified: pose-mcp/internal/pose/source_coverage_round5_test.go
+- modified: pose-mcp/internal/pose/start_cutoff_test.go
+- modified: pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go
 - modified: pose-mcp/internal/cli/common_domain_handoff_test.go
 - modified: pose-mcp/internal/cli/delegate_mcp_test.go
 - modified: pose-mcp/internal/cli/delegate_observation_review_test.go
@@ -391,6 +428,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-29 · Continuidade 13. R1–3. Décima primeira passagem de 343 para 318 métodos. Migrados 25 métodos públicos de histórico de delegações, política, registros de revisão e caminhos de projeto. TestDelegationHistoryInventoryLifetime verifica a duração do orçamento de leitura. TestReviewReadersRespectPreviewLosses cobre a política inválida e o histórico incompleto em memória. Evidências e limites em knowledge:pose-continuation-13.
+
 2026-12-29 · Continuidade 13. R1–3. Décima passagem de 375 para 343 métodos. Migrados 32 métodos públicos de delegação, comandos, conhecimento, relatórios e bloqueios de início, com os consumidores CLI e MCP. O limite por AST passou para 259 públicos e 84 privados. TestKnowledgeCatalogueUsesOperationFiles verifica a leitura em memória e o filtro de conteúdo restrito. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Nona passagem de 400 para 375 métodos. Os seis métodos públicos de leitura de workflows, regras e skills passaram para MarkdownCatalogue. Os consumidores MCP usam a raiz selecionada. Também saíram 19 métodos privados de revisão, evidências, conclusões e dívida técnica. TestStoreMethodBudget fixa 291 públicos, 84 privados e 17 campos além de Root e FS. Os binários de 400 e 375 métodos deram 42 respostas MCP idênticas byte a byte. Evidências e limites em knowledge:pose-continuation-13.
@@ -438,16 +477,16 @@ A contagem de 664 do briefing não corresponde à base atual.
 
 ### Requirement trace
 
-- R1 [deferred-integration: 343 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles
+- R1 [deferred-integration: 318 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses
 - R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
 
 ### Delivered scope
 Entrega parcial em andamento. Desde 3a97c048f, a superfície de Store
-passou de 763 para 343 métodos. A contagem por AST cobre os arquivos de
-produção de todas as plataformas. Restam 259 métodos públicos, 84
+passou de 763 para 318 métodos. A contagem por AST cobre os arquivos de
+produção de todas as plataformas. Restam 234 métodos públicos, 84
 privados e 17 campos além de Root e FS. R1 e R2 seguem pendentes até
 a migração dos demais consumidores e a verificação de equivalência no
 pose-dist.

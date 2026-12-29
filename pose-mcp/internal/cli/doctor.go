@@ -784,7 +784,7 @@ func (inv doctorInvocation) runDoctorDiagnostics(locale cliLocale) (root string,
 	// reporting it is noise an operator has to investigate to dismiss — the case
 	// that appears the moment a project owns its profiles and leaves the shipped
 	// ones in place.
-	if policy, policyErr := (posemodel.Store{Root: root}).GetReviewPolicy(); policyErr == nil {
+	if policy, policyErr := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy(); policyErr == nil {
 		selected := map[string]bool{}
 		for _, ref := range policy.Profiles {
 			selected[strings.SplitN(ref, "@", 2)[0]] = true
@@ -1147,7 +1147,7 @@ func (inv doctorInvocation) runDoctorDiagnostics(locale cliLocale) (root string,
 				}
 			}
 			// Legacy attempts live in `.pose/reviews/*.md` — the directory
-			// Store.ListReviewAttempts reads. An earlier version of this check
+			// ReviewRecords.ListReviewAttempts reads. An earlier version of this check
 			// globbed `.pose/review-attempts/`, which nothing writes, so the
 			// pre-bundle instance it exists to diagnose always counted zero and
 			// got an ok. Its test seeded an attestation, which does exist, and
@@ -1214,7 +1214,7 @@ func (inv doctorInvocation) runDoctorDiagnostics(locale cliLocale) (root string,
 			examined++
 			if profile.SchemaVersion < posemodel.ReviewPolicySchemaVersion {
 				detail := fmt.Sprintf("%s (v%d)", entry.Name(), profile.SchemaVersion)
-				if issue := (posemodel.Store{Root: root}).ReviewProfileMigrationIssue(raw); issue != "" {
+				if issue := (posemodel.ReviewSettings{Root: root}).ReviewProfileMigrationIssue(raw); issue != "" {
 					detail += ": " + issue
 				}
 				behind = append(behind, detail)
@@ -1383,7 +1383,7 @@ func (inv doctorInvocation) runDoctorDiagnostics(locale cliLocale) (root string,
 // are detectable only: diagnosis never refreshes or repairs governed artifacts.
 func diagnoseProjectState(root string, add func(string, string, string, string), text func(string, string) string) {
 	store := posemodel.Store{Root: root}
-	if _, err := os.Stat(store.StatePath()); os.IsNotExist(err) {
+	if _, err := os.Stat(posemodel.StatePath(store.Root)); os.IsNotExist(err) {
 		add("state.artifact", "ok", text("optional project state is not initialized", "estado opcional do projeto não inicializado"), text("run `pose state init` when needed", "rode `pose state init` quando necessário"))
 		return
 	} else if err != nil {
@@ -1660,7 +1660,7 @@ func diagnoseCloseoutReviewPolicy(root string, add func(string, string, string, 
 	// so an external or transferred member resolves here as it does there
 	// (review round 11, N37).
 	store := cliGovernedStore(root)
-	policy, err := store.GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
 	if err != nil || !policy.CloseoutReviewAdopted() {
 		return
 	}

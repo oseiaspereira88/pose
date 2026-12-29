@@ -33,7 +33,7 @@ func TestAReaderNeverLosesAnEndingAttempt(t *testing.T) {
 			t.Fatal(err)
 		}
 		read := make(chan []DelegationAttempt, 1)
-		go func() { a, _, _ := s.ListDelegationAttempts(); read <- a }()
+		go func() { a, _, _ := Delegations(s).ListDelegationAttempts(); read <- a }()
 		time.Sleep(2 * time.Millisecond)
 		r := recordedRun(t, s, "att-gap", "decision: approved")
 		stop()

@@ -399,7 +399,7 @@ func delegateAttemptReserved(root, attempt string) bool {
 	if (posemodel.DelegationActivity{Root: store.Root}).DelegationActiveMarkerExists(attempt) {
 		return true
 	}
-	attempts, _, err := store.ListDelegationAttempts()
+	attempts, _, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return false
 	}
@@ -460,7 +460,7 @@ func cmdDelegateWait(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	signalled := false
 	for {
-		attempts, lost, err := store.ListDelegationAttempts()
+		attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "wait", 1, err)
 		}

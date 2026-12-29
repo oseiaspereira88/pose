@@ -391,7 +391,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 			return "", nil, "", 2, werr
 		}
 	}
-	readers, found, err := store.LoadReviewersPolicyFor(kind)
+	readers, found, err := posemodel.ReviewSettingsFor(store).LoadReviewersPolicyFor(kind)
 	if err != nil {
 		return "", nil, "", 1, err
 	}
@@ -410,7 +410,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	if err != nil {
 		return "", nil, "", 1, err
 	}
-	reviewPolicy, err := store.GetReviewPolicy()
+	reviewPolicy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
 	if err != nil {
 		return "", nil, bundle.BundleID, 1, err
 	}
@@ -451,7 +451,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	for name := range readers.Adapters {
 		eligible = append(eligible, name)
 	}
-	avail := store.DelegationAvailabilityOfContext(ctx, policy, now, true)
+	avail := posemodel.Delegations(store).DelegationAvailabilityOfContext(ctx, policy, now, true)
 	if err := ctx.Err(); err != nil {
 		return "", nil, "", 130, err
 	}
@@ -1303,7 +1303,7 @@ func cmdDelegateLs(root string, args []string, stdout, stderr io.Writer) int {
 		return delegateUsage(stdout, stderr, args, "ls", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate ls [<run>|<bundle-id>] [--active] [--agent <name>] [--access <level>] [--label <name>] [--lead <vendor>] [--json]")
 	}
 	store := posemodel.Store{Root: root}
-	attempts, lost, err := store.ListDelegationAttempts()
+	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "ls", 1, err)
 	}
@@ -1429,7 +1429,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 		return detachDelegateRun(root, "resume", args, f, stdout, stderr)
 	}
 	store := cliGovernedStore(root)
-	attempts, _, err := store.ListDelegationAttempts()
+	attempts, _, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, err)
 	}
@@ -1553,7 +1553,7 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 		return delegateUsage(stdout, stderr, args, "cancel", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate cancel <run> [--confirm-abandoned] [--dry-run] [--json]")
 	}
 	store := posemodel.Store{Root: root}
-	attempts, lost, err := store.ListDelegationAttempts()
+	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "cancel", 1, err)
 	}
@@ -1618,7 +1618,7 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 	}
 	stopped := !(posemodel.DelegationActivity{Root: store.Root}).DelegationRunActive(marker)
 	status, run := "", ""
-	if after, _, err := store.ListDelegationAttempts(); err == nil {
+	if after, _, err := posemodel.Delegations(store).ListDelegationAttempts(); err == nil {
 		for _, a := range after {
 			if a.AttemptID == attempt.AttemptID && a.Latest() != nil {
 				status, run = a.Latest().Status, a.Latest().RunID
@@ -1697,7 +1697,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		}
 	}
 	// Availability as routing reads it (spec pose-delegation-routing R6).
-	avail := store.DelegationAvailabilityOf(policy, core.SystemClock().Now(), true)
+	avail := posemodel.Delegations(store).DelegationAvailabilityOf(policy, core.SystemClock().Now(), true)
 	// Without --lead, every row's level is reached against the session's
 	// own implementation, as a seal from this session records it; one no
 	// session names is an explicit unknown with the flag that resolves it
