@@ -108,9 +108,9 @@ type ReviewPlanStructure struct {
 // plan asking it for a subject would be circular. The subject builder underneath
 // takes the scope, the mapped components and the integrity graph, and knows
 // nothing about plans.
-func (s Store) resolveReviewStructure(scope ScopeRef, components []ReviewPlanComponent) *ReviewPlanStructure {
+func (s reviewPlanning) resolveReviewStructure(scope ScopeRef, components []ReviewPlanComponent) *ReviewPlanStructure {
 	structure := &ReviewPlanStructure{}
-	graph, err := s.GetDeliveryIntegrity("")
+	graph, err := s.integrity("")
 	if err != nil {
 		structure.Reason = "delivery-integrity index is unavailable, so no subject is attributable; run `pose index`"
 		return structure
@@ -124,7 +124,7 @@ func (s Store) resolveReviewStructure(scope ScopeRef, components []ReviewPlanCom
 		structure.Reason = strings.Join(blockers, "; ")
 		return structure
 	}
-	report, err := AssessDesignDeltaIn(s.fsys(), s.Root, subject, scope.String(), DesignDeltaOptions{})
+	report, err := AssessDesignDeltaIn(s.files, s.root, subject, scope.String(), DesignDeltaOptions{})
 	if err != nil {
 		structure.Reason = err.Error()
 		return structure
@@ -346,4 +346,30 @@ func describeMappingDelta(value string) string {
 		value = value[:64]
 	}
 	return strconv.Quote(value)
+}
+
+type reviewPlanning struct {
+	spec                func(string) (*Spec, error)
+	readReviewBundles   func(scope string) (ReviewBundlesRead, error)
+	listRoadmaps        func() ([]Roadmap, error)
+	root                string
+	files               Files
+	soleMember          func(ScopeRef) (string, bool)
+	lastOpenMember      func(string, Milestone, string) bool
+	integrity           deliveryIntegrityReader
+	reviewBundleSubject func(scope ScopeRef, components []ReviewPlanComponent, graph DeliveryIntegrityGraph, blockers []string) (ReviewBundleSubject, []ReviewBundleInput, []string, error)
+}
+
+func reviewPlanningFor(s Store) reviewPlanning {
+	return reviewPlanning{
+		spec:                Specs(s).Get,
+		readReviewBundles:   s.ReadReviewBundles,
+		listRoadmaps:        Roadmaps(s).List,
+		root:                s.Root,
+		files:               s.fsys(),
+		soleMember:          closeoutMembersFor(s).soleMemberOf,
+		lastOpenMember:      closeoutMembersFor(s).lastOpenMemberOf,
+		integrity:           s.GetDeliveryIntegrity,
+		reviewBundleSubject: s.reviewBundleSubject,
+	}
 }

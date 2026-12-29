@@ -556,7 +556,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 	}
 	bundle.Payload.Plan = ReviewBundlePlan{DelegatedRunProofRequired: plan.DelegatedRunProofRequired, Limitations: append([]string(nil), plan.Limitations...), PlanDigest: bundlePlanDigest, Independence: plan.Independence, Components: append([]ReviewPlanComponent{}, plan.Components...), Criteria: append([]ReviewPlanCriterion{}, plan.Criteria...), Tools: append([]ReviewPlanTool{}, plan.Tools...), SelectedProfiles: append([]ReviewPlanProfile{}, plan.SelectedProfiles...), Structure: plan.Structure, CloseoutReview: plan.CloseoutReview, AcceptedLimits: append([]ReviewAcceptedLimit(nil), plan.AcceptedLimits...), JudgedFollowUps: append([]ReviewJudgedFollowUp(nil), plan.JudgedFollowUps...), ReviewerFloor: plan.ReviewerFloor}
 
-	scopeProjection, excluded, err := s.reviewBundleScopeProjection(scope)
+	scopeProjection, excluded, err := scopeEvidenceFor(s).reviewBundleScopeProjection(scope)
 	if err != nil {
 		return reviewInputs{}, err
 	}
@@ -573,7 +573,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 			return reviewInputs{}, err
 		}
 		bundle.ExcludedInputs = append(bundle.ExcludedInputs, subjectExcluded...)
-		bundle.Payload.Evidence = s.reviewBundleEvidence(scope, graph, bundle.Payload.Subject, bundle.Payload.Plan)
+		bundle.Payload.Evidence = scopeEvidenceFor(s).reviewBundleEvidence(scope, graph, bundle.Payload.Subject, bundle.Payload.Plan)
 		for i := range bundle.Payload.Evidence {
 			bundle.Payload.Evidence[i].SubjectObservation = ReviewEvidenceObservationForSubject(bundle.Payload.Subject, bundle.Payload.Evidence[i])
 		}
@@ -649,17 +649,17 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 	return bundle, nil
 }
 
-func (s Store) reviewBundleScopeProjection(scope ScopeRef) (ReviewBundleScope, []ReviewBundleInput, error) {
+func (s scopeEvidence) reviewBundleScopeProjection(scope ScopeRef) (ReviewBundleScope, []ReviewBundleInput, error) {
 	projection := ReviewBundleScope{Ref: scope.String(), Kind: scope.Kind, Slug: scope.Slug, Roadmap: scope.Roadmap, Milestone: scope.Milestone, Sections: []ReviewBundleInput{}}
 	excluded := []ReviewBundleInput{}
 	switch scope.Kind {
 	case "spec":
-		sp, err := Specs(s).Get(scope.Slug)
+		sp, err := s.spec(scope.Slug)
 		if err != nil {
 			return projection, nil, err
 		}
 		projection.DependsOn = append([]string{}, sp.DependsOn...)
-		if err := s.ValidateRemediationLineage(*sp); err != nil {
+		if err := s.validateRemediationLineage(*sp); err != nil {
 			return projection, nil, err
 		}
 		projection.Remediates = append([]string{}, sp.Remediates...)
@@ -683,13 +683,13 @@ func (s Store) reviewBundleScopeProjection(scope ScopeRef) (ReviewBundleScope, [
 				excluded = append(excluded, ReviewBundleInput{Kind: "derived-section", Path: name, Digest: digestText(sections[name]), Reason: "operational closeout content is verified by its own gate"})
 			}
 		}
-		lifecyclePath, err := filepath.Rel(s.Root, sp.Path)
+		lifecyclePath, err := filepath.Rel(s.root, sp.Path)
 		if err != nil {
 			return projection, nil, err
 		}
 		excluded = append(excluded, ReviewBundleInput{Kind: "lifecycle", Path: filepath.ToSlash(lifecyclePath), Reason: "status and completed_at do not define the reviewed semantic subject"})
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return projection, nil, err
 		}
@@ -699,7 +699,7 @@ func (s Store) reviewBundleScopeProjection(scope ScopeRef) (ReviewBundleScope, [
 		}
 		projection.Sections = append(projection.Sections, ReviewBundleInput{Kind: "milestone", Path: scope.Milestone, Digest: digestText(content), Reason: "governed milestone exit and cut criteria"})
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return projection, nil, err
 		}
@@ -1604,7 +1604,7 @@ func shortCommit(commit string) string {
 	return commit
 }
 
-func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph, subject ReviewBundleSubject, plan ReviewBundlePlan) []ReviewBundleEvidence {
+func (s scopeEvidence) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph, subject ReviewBundleSubject, plan ReviewBundlePlan) []ReviewBundleEvidence {
 	modules := map[string]bool{}
 	for _, target := range graph.Deliveries {
 		if scope.Kind == "spec" && target.Spec == scope.Slug {
@@ -1624,7 +1624,7 @@ func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph
 	}
 	status := ""
 	if scope.Kind == "spec" {
-		if spec, err := Specs(s).Get(scope.Slug); err == nil {
+		if spec, err := s.spec(scope.Slug); err == nil {
 			status = spec.Status
 		}
 	}
@@ -1637,8 +1637,8 @@ func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph
 	// Evidence is judged against the material as it is now, not as the persisted
 	// index last saw it.
 	if scope.Kind == "spec" {
-		graph.ChangeSets = withCurrentMaterial(s.Root, graph.ChangeSets)
-		sets = withCurrentMaterial(s.Root, sets)
+		graph.ChangeSets = withCurrentMaterial(s.root, graph.ChangeSets)
+		sets = withCurrentMaterial(s.root, sets)
 	}
 	result := []ReviewBundleEvidence{}
 	for _, evidence := range graph.ValidationResults {
@@ -1663,7 +1663,7 @@ func (s Store) reviewBundleEvidence(scope ScopeRef, graph DeliveryIntegrityGraph
 		result = append(result, ReviewBundleEvidence{ID: evidence.ID, Module: evidence.Module, Check: evidence.Check, EvidenceClass: evidence.EvidenceClass, Outcome: evidence.Outcome, GitHead: evidence.GitHead, ProvenanceDigest: evidence.ProvenanceDigest, Report: evidence.Report})
 	}
 	if scope.Kind == "spec" && subject.ImplementationDigest != "" {
-		if design, err := AssessDesignDeltaIn(s.fsys(), s.Root, subject, scope.String(), DesignDeltaOptions{}); err == nil && len(design.InputDigest) > len("sha256:")+16 {
+		if design, err := AssessDesignDeltaIn(s.files, s.root, subject, scope.String(), DesignDeltaOptions{}); err == nil && len(design.InputDigest) > len("sha256:")+16 {
 			id := "design-" + strings.TrimPrefix(design.InputDigest, "sha256:")[:16]
 			result = append(result, ReviewBundleEvidence{
 				ID: id, Check: "assess-design", EvidenceClass: "structure", Outcome: "pass",
@@ -2081,10 +2081,17 @@ func ensureReviewArtifactDir(root, rel string, create bool) (string, error) {
 type reviewInputsReader func(ref string, legacyMilestoneManifest bool) (reviewInputs, error)
 
 type scopeEvidence struct {
+	root                       string
+	files                      Files
+	roadmap                    func(string) (*Roadmap, error)
+	validateRemediationLineage func(Spec) error
+
 	questions func(ReviewBundleScope) ([]AdjudicationQuestion, error)
 	spec      func(string) (*Spec, error)
 }
 
 func scopeEvidenceFor(s Store) scopeEvidence {
-	return scopeEvidence{spec: Specs(s).Get, questions: s.AdjudicationQuestions}
+	return scopeEvidence{
+		root: s.Root, files: s.fsys(), roadmap: Roadmaps(s).Get, validateRemediationLineage: s.ValidateRemediationLineage,
+		spec: Specs(s).Get, questions: s.AdjudicationQuestions}
 }

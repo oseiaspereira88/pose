@@ -34,7 +34,7 @@ func TestARunBackedAttestationStatesItsVerifiedReviewerLevel(t *testing.T) {
 	if err != nil || recorded.Run.ReviewerLevel != RunReviewerLevel(assurance) {
 		t.Fatalf("N807: stated %q, the proof establishes %q (%v)", recorded.Run.ReviewerLevel, RunReviewerLevel(assurance), err)
 	}
-	if _, err := f.store.verifyRunReviewReference(f.bundle, recorded); err != nil {
+	if _, err := reviewProofFor(f.store).verifyRunReviewReference(f.bundle, recorded); err != nil {
 		t.Fatalf("the stated level does not verify: %v", err)
 	}
 	other := settingapi.ReviewerLevelVendor
@@ -45,7 +45,7 @@ func TestARunBackedAttestationStatesItsVerifiedReviewerLevel(t *testing.T) {
 	ref := *recorded.Run
 	ref.ReviewerLevel = other
 	tampered.Run = &ref
-	if _, err := f.store.verifyRunReviewReference(f.bundle, tampered); err == nil || !strings.Contains(err.Error(), "reviewer level") {
+	if _, err := reviewProofFor(f.store).verifyRunReviewReference(f.bundle, tampered); err == nil || !strings.Contains(err.Error(), "reviewer level") {
 		t.Fatalf("N807: a stated level the proof does not establish verified: %v", err)
 	}
 	// Version 1 records state no level and are still read; a version 1

@@ -194,7 +194,7 @@ func activeAssessmentStatus(status string) bool {
 	}
 }
 
-func (s Store) debtCoverageDocuments() []debtCoverageDocument {
+func (s debtReader) debtCoverageDocuments() []debtCoverageDocument {
 	documents, _ := s.debtCoverageDocumentsRead(&residualCatalog{})
 	return documents
 }
@@ -203,18 +203,18 @@ func (s Store) debtCoverageDocuments() []debtCoverageDocument {
 // not read. A marker is reported "uncovered" when no document names it; a document that
 // could not be read may have named it, so the classification is only as complete as this
 // read (spec pose-source-coverage-integrity).
-func (s Store) debtCoverageDocumentsRead(catalog *residualCatalog) ([]debtCoverageDocument, []SourceLoss) {
+func (s debtReader) debtCoverageDocumentsRead(catalog *residualCatalog) ([]debtCoverageDocument, []SourceLoss) {
 	var documents []debtCoverageDocument
 	var losses []SourceLoss
 	lose := func(artifact, kind, detail string) {
 		losses = append(losses, SourceLoss{Producer: "techdebt-reconciliation", Artifact: artifact, Kind: kind, Detail: detail})
 	}
-	if specs, err := Specs(s).List("", ""); err == nil {
+	if specs, err := s.listSpecs("", ""); err == nil {
 		for _, item := range specs {
 			if !activeAssessmentStatus(item.Status) {
 				continue
 			}
-			spec, err := Specs(s).Get(item.Slug)
+			spec, err := s.spec(item.Slug)
 			if err == nil {
 				documents = append(documents, debtCoverageDocument{
 					Coverage: "covered_by_spec", Ref: "spec:" + item.Slug, Text: spec.Body, Commitments: debtCommitments(spec.Body, item.Status),
@@ -224,18 +224,18 @@ func (s Store) debtCoverageDocumentsRead(catalog *residualCatalog) ([]debtCovera
 			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		lose(InstanceRel(s.Root, "specs"), LossReadError, err.Error())
+		lose(InstanceRel(s.root, "specs"), LossReadError, err.Error())
 	}
 	// Specs the listing cannot see at all (a file it could not read) are still backlog.
-	for _, loss := range readFollowupDimensions(s.fsys(), s.Root, catalog).Coverage.Losses {
+	for _, loss := range readFollowupDimensions(s.files, s.root, catalog).Coverage.Losses {
 		lose(loss.Artifact, loss.Kind, loss.Detail)
 	}
-	if roadmaps, err := Roadmaps(s).List(); err == nil {
+	if roadmaps, err := s.listRoadmaps(); err == nil {
 		for _, item := range roadmaps {
 			if !activeAssessmentStatus(item.Status) {
 				continue
 			}
-			roadmap, err := Roadmaps(s).Get(item.Slug)
+			roadmap, err := s.roadmap(item.Slug)
 			if err == nil {
 				documents = append(documents, debtCoverageDocument{
 					Coverage: "covered_by_roadmap", Ref: "roadmap:" + item.Slug, Text: roadmap.Body, Commitments: debtCommitments(roadmap.Body, item.Status),
@@ -245,33 +245,33 @@ func (s Store) debtCoverageDocumentsRead(catalog *residualCatalog) ([]debtCovera
 			}
 		}
 	} else if !errors.Is(err, os.ErrNotExist) {
-		lose(InstanceRel(s.Root, "roadmaps"), LossReadError, err.Error())
+		lose(InstanceRel(s.root, "roadmaps"), LossReadError, err.Error())
 	}
 	// Roadmaps the listing cannot see are still backlog: a link to nowhere or a file
 	// that cannot be opened is listed by the directory and absent from ListRoadmaps.
-	if entries, dirErr := os.ReadDir(InstancePath(s.Root, "roadmaps")); dirErr == nil {
+	if entries, dirErr := os.ReadDir(InstancePath(s.root, "roadmaps")); dirErr == nil {
 		for _, entry := range entries {
 			name := entry.Name()
 			if entry.IsDir() || !strings.HasSuffix(name, ".md") || strings.EqualFold(name, "README.md") {
 				continue
 			}
-			full := filepath.Join(InstancePath(s.Root, "roadmaps"), name)
+			full := filepath.Join(InstancePath(s.root, "roadmaps"), name)
 			if _, statErr := os.Stat(full); statErr != nil {
-				lose(InstanceRel(s.Root, "roadmaps/")+name, LossReadError, statErr.Error())
+				lose(InstanceRel(s.root, "roadmaps/")+name, LossReadError, statErr.Error())
 			} else if f, openErr := os.Open(full); openErr != nil {
-				lose(InstanceRel(s.Root, "roadmaps/")+name, LossReadError, openErr.Error())
+				lose(InstanceRel(s.root, "roadmaps/")+name, LossReadError, openErr.Error())
 			} else {
 				f.Close()
 			}
 		}
-	} else if _, lerr := os.Lstat(InstancePath(s.Root, "roadmaps")); !errors.Is(dirErr, os.ErrNotExist) || lerr == nil {
-		lose(InstanceRel(s.Root, "roadmaps"), LossReadError, dirErr.Error())
+	} else if _, lerr := os.Lstat(InstancePath(s.root, "roadmaps")); !errors.Is(dirErr, os.ErrNotExist) || lerr == nil {
+		lose(InstanceRel(s.root, "roadmaps"), LossReadError, dirErr.Error())
 	}
-	statePath := InstancePath(s.Root, "state/project-state.md")
-	if state, err := s.ProjectState(context.Background(), "Follow-ups"); err != nil {
+	statePath := InstancePath(s.root, "state/project-state.md")
+	if state, err := s.projectState(context.Background(), "Follow-ups"); err != nil {
 		if _, lerr := os.Lstat(statePath); lerr == nil || !errors.Is(lerr, os.ErrNotExist) {
 			// Present, or not provably absent (an unreadable parent says nothing).
-			lose(InstanceRel(s.Root, "state/project-state.md"), LossReadError, err.Error())
+			lose(InstanceRel(s.root, "state/project-state.md"), LossReadError, err.Error())
 		}
 	} else if err == nil {
 		for _, section := range state.Sections {
@@ -348,7 +348,7 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 	}
 	coverage.Normalize()
 	var catalog residualCatalog
-	documents, documentLosses := s.debtCoverageDocumentsRead(&catalog)
+	documents, documentLosses := debtReaderFor(s).debtCoverageDocumentsRead(&catalog)
 	for _, loss := range documentLosses {
 		coverage.Add(loss)
 	}
@@ -508,4 +508,26 @@ func techDebtScopeMarkdown(report *TechDebtReportState) string {
 		fmt.Fprintf(&b, "- **Excluídos (%s)**: %d arquivo(s) — %s\n", e.Pattern, e.Count, e.Reason)
 	}
 	return b.String()
+}
+
+type debtReader struct {
+	listSpecs    func(string, string) ([]Spec, error)
+	spec         func(string) (*Spec, error)
+	root         string
+	files        Files
+	listRoadmaps func() ([]Roadmap, error)
+	roadmap      func(string) (*Roadmap, error)
+	projectState func(ctx context.Context, section string) (*ProjectState, error)
+}
+
+func debtReaderFor(s Store) debtReader {
+	return debtReader{
+		listSpecs:    Specs(s).List,
+		spec:         Specs(s).Get,
+		root:         s.Root,
+		files:        s.fsys(),
+		listRoadmaps: Roadmaps(s).List,
+		roadmap:      Roadmaps(s).Get,
+		projectState: s.ProjectState,
+	}
 }

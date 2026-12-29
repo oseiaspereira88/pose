@@ -636,14 +636,14 @@ func (s Store) VerifyReviewRunProofAsSealed(id, proofID string) (ReviewRunAssura
 	if proof.ProofID != proofID {
 		return ReviewRunAssurance{}, fmt.Errorf("run proof filename identity differs")
 	}
-	return s.verifyRunProofAsSealed(proof, run)
+	return reviewProofFor(s).verifyRunProofAsSealed(proof, run)
 }
 
-func (s Store) verifyRunProofAsSealed(proof ReviewRunProof, run ReviewRun) (ReviewRunAssurance, error) {
+func (s reviewProof) verifyRunProofAsSealed(proof ReviewRunProof, run ReviewRun) (ReviewRunAssurance, error) {
 	fail := func(message string) (ReviewRunAssurance, error) {
 		return ReviewRunAssurance{}, fmt.Errorf("run provenance: %s", message)
 	}
-	if _, e := verifyRunProofCore(s.Root, s.fsys(), proof, run); e != nil {
+	if _, e := verifyRunProofCore(s.root, s.files, proof, run); e != nil {
 		return ReviewRunAssurance{}, e
 	}
 	c, p := proof.Claim, run.Provenance
@@ -652,10 +652,10 @@ func (s Store) verifyRunProofAsSealed(proof ReviewRunProof, run ReviewRun) (Revi
 	if e != nil || e2 != nil || issued.Before(end) {
 		return fail("proof predates the ended run")
 	}
-	if why := s.ReviewRunRecordStands(run); why != "" {
+	if why := s.reviewRunRecordStands(run); why != "" {
 		return fail(why)
 	}
-	bundle, e := Evidence(s).LoadReviewBundle(run.BundleID)
+	bundle, e := s.loadBundle(run.BundleID)
 	if e != nil {
 		return fail("the reviewed bundle cannot be read")
 	}
@@ -734,21 +734,21 @@ func validProofDigest(value string) bool {
 // errReviewRunHistoryIncomplete is a run history that could not be read whole.
 var errReviewRunHistoryIncomplete = errors.New("run provenance history is incomplete")
 
-func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestation) (ReviewRunAssurance, error) {
+func (s reviewProof) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestation) (ReviewRunAssurance, error) {
 	if att.Run == nil {
 		return ReviewRunAssurance{}, fmt.Errorf("signed run reference is missing")
 	}
 	var assurance ReviewRunAssurance
 	var e error
-	if runApprovalAsSealed(scopeLifecycleFor(s).scopeLifecycleDone, bundle) {
-		assurance, e = s.VerifyReviewRunProofAsSealed(att.Run.RunID, att.Run.ProofID)
+	if runApprovalAsSealed(s.lifecycleDone, bundle) {
+		assurance, e = s.verifyReviewRunProofAsSealed(att.Run.RunID, att.Run.ProofID)
 	} else {
-		assurance, e = s.VerifyReviewRunProof(att.Run.RunID, att.Run.ProofID)
+		assurance, e = s.verifyReviewRunProof(att.Run.RunID, att.Run.ProofID)
 	}
 	if e != nil {
 		return assurance, e
 	}
-	run, e := s.LoadProvenanceReviewRun(att.Run.RunID)
+	run, e := s.loadProvenanceReviewRun(att.Run.RunID)
 	if e != nil {
 		return assurance, e
 	}
@@ -777,7 +777,7 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 		// A draft that does not account for the previous round is never an
 		// approval, whatever its decision line says (spec
 		// pose-delegated-review-round-protocol R4, R9, D2).
-		round, err := s.ReviewRoundOf(bundle)
+		round, err := s.reviewRoundOf(bundle)
 		if err != nil {
 			return assurance, err
 		}
@@ -853,7 +853,7 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 		// the origin, the persisted inputs and the policy still have to hold
 		// (batch round 27, RC-02).
 		if why != "" && s.runApprovalCarries(run) {
-			beside, _ := s.reviewRunGoverns(run, true)
+			beside, _ := reviewProofFor(s).reviewRunGoverns(run, true)
 			return beside
 		}
 		return why
@@ -1137,4 +1137,32 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 		return false
 	}
 	return manifestReaderFor(s).retainedApprovalStands(&bundle, prepared.Payload.FederatedManifest)
+}
+
+type reviewProof struct {
+	reviewRunRecordStands        func(run ReviewRun) string
+	root                         string
+	loadBundle                   func(string) (ReviewBundle, error)
+	files                        Files
+	policyHold                   func(DispatchPlan) string
+	lifecycleDone                func(ScopeRef) (bool, error)
+	verifyReviewRunProofAsSealed func(id, proofID string) (ReviewRunAssurance, error)
+	verifyReviewRunProof         func(id, proofID string) (ReviewRunAssurance, error)
+	loadProvenanceReviewRun      func(id string) (ReviewRun, error)
+	reviewRoundOf                func(bundle ReviewBundle) (ReviewRound, error)
+}
+
+func reviewProofFor(s Store) reviewProof {
+	return reviewProof{
+		reviewRunRecordStands:        s.ReviewRunRecordStands,
+		root:                         s.Root,
+		loadBundle:                   Evidence(s).LoadReviewBundle,
+		files:                        s.fsys(),
+		policyHold:                   dispatchOriginFor(s).dispatchBundleAndPolicyHold,
+		lifecycleDone:                scopeLifecycleFor(s).scopeLifecycleDone,
+		verifyReviewRunProofAsSealed: s.VerifyReviewRunProofAsSealed,
+		verifyReviewRunProof:         s.VerifyReviewRunProof,
+		loadProvenanceReviewRun:      s.LoadProvenanceReviewRun,
+		reviewRoundOf:                s.ReviewRoundOf,
+	}
 }

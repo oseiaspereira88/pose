@@ -193,7 +193,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 	if ref.Kind == "spec" {
 		// The legacy ledger also contains collective runs. Do not scan
 		// unrelated keyed directories or transcripts to fill historical gaps.
-		records, err = s.readReviewRunsOfScopeMemo(scope)
+		records, err = runTranscriptsFor(s).readReviewRunsOfScopeMemo(scope)
 	} else {
 		records, err = readReviewRunsMemo(s.Root, s.fsys(), s.readReviewRunsWitnessed)
 	}

@@ -66,15 +66,15 @@ func reviewConclusionPath(root, runID string) string {
 // run's bundle when it is keyed, in the conclusions ledger of before
 // otherwise; with no bundle given, the run is found by its id (spec
 // pose-evidence-ledgers-keyed-by-scope R1).
-func (s Store) reviewConclusionRel(runID, bundleID string) (string, error) {
+func (s EvidenceLedger) reviewConclusionRel(runID, bundleID string) (string, error) {
 	if bundleID != "" {
-		place, err := Evidence(s).reviewRunPlaceFor(bundleID, runID)
+		place, err := s.reviewRunPlaceFor(bundleID, runID)
 		if err != nil {
 			return "", err
 		}
 		return place.Conclusion, nil
 	}
-	place, _, err := Evidence(s).reviewRunPlaceByID(runID)
+	place, _, err := s.reviewRunPlaceByID(runID)
 	if err != nil {
 		return "", err
 	}
@@ -97,7 +97,7 @@ func (s Store) ReadReviewConclusion(runID string) (*ReviewConclusion, error) {
 	if !validAttemptFileName(runID) {
 		return nil, fmt.Errorf("pose: %q is not a run id", runID)
 	}
-	c, _, err := readReviewConclusionRaw(s.Root, s.reviewConclusionRel, runID)
+	c, _, err := readReviewConclusionRaw(s.Root, Evidence(s).reviewConclusionRel, runID)
 	return c, err
 }
 
@@ -125,7 +125,7 @@ func readReviewConclusionRaw(projectRoot string, conclusionRel conclusionResolve
 
 // reviewConclusionChecks are the conditions a run must meet before its
 // conclusion is recorded, each a reason when it does not (R1, R3, R4).
-func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *ReviewDraft) {
+func (s reviewConclusionReader) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *ReviewDraft) {
 	var reasons []string
 	if run.Kind != ReviewBriefKindReview && run.Kind != ReviewBriefKindAdjudication && run.Kind != ReviewBriefKindSmoke || run.Purpose != "" && run.Purpose != DelegationPurposeForKind(run.Kind) {
 		reasons = append(reasons, "the run is not a review, an adjudication or a smoke run")
@@ -142,7 +142,7 @@ func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *
 	if run.Safety == nil || run.Safety.Operation.Outcome != OutcomeCompleted {
 		reasons = append(reasons, "the run's cleanup is not confirmed complete")
 	}
-	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(run); why != "" {
+	if why := s.transcriptIntact(run); why != "" {
 		reasons = append(reasons, "the run's record is not intact: "+why)
 	}
 	draft, err := ParseReviewDraft(run.Output)
@@ -155,7 +155,7 @@ func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *
 	if len(run.DraftProblems) > 0 {
 		reasons = append(reasons, "the draft does not account for its round: "+strings.Join(run.DraftProblems, "; "))
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
+	bundle, err := s.loadBundle(run.BundleID)
 	if err != nil {
 		return append(reasons, "the run's bundle cannot be read: "+err.Error()), nil, draft
 	}
@@ -164,10 +164,10 @@ func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *
 	// verdict that requests changes or rejects is a fact about the bundle it
 	// reviewed, and the working tree the implementer is already fixing does
 	// not change it (spec pose-review-conclude-ignores-unrelated-local-edits R1).
-	if why := s.ReviewRunRecordStands(run); why != "" {
+	if why := s.reviewRunRecordStands(run); why != "" {
 		reasons = append(reasons, "the run no longer governs: "+why)
 	}
-	reasons = append(reasons, scopeEvidenceFor(s).verdictCoverageReasons(run, bundle, draft)...)
+	reasons = append(reasons, s.coverageReasons(run, bundle, draft)...)
 	return reasons, &bundle, draft
 }
 
@@ -518,7 +518,7 @@ func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now tim
 		}
 		defer unlock()
 	}
-	existing, existingRaw, err := readReviewConclusionRaw(s.Root, s.reviewConclusionRel, id)
+	existing, existingRaw, err := readReviewConclusionRaw(s.Root, Evidence(s).reviewConclusionRel, id)
 	if err != nil {
 		return ReviewConclusion{}, err
 	}
@@ -539,7 +539,7 @@ func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now tim
 		// Nobody holds the lock, so this reservation was interrupted: an
 		// attestation it recorded that verifies as this run's conclusion
 		// completes it; otherwise the run is concluded again in its place.
-		recovered, err := s.recoveredReviewConclusion(*existing)
+		recovered, err := reviewConclusionReaderFor(s).recoveredReviewConclusion(*existing)
 		if err != nil {
 			return ReviewConclusion{}, err
 		}
@@ -548,7 +548,7 @@ func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now tim
 				recovered.Reasons = append(recovered.Reasons, "preview: on apply the interrupted conclusion is completed with this attestation")
 				return *recovered, nil
 			}
-			out, err := publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, *recovered, true, existingRaw)
+			out, err := publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, *recovered, true, existingRaw)
 			out.Replayed = true
 			return out, err
 		}
@@ -562,7 +562,7 @@ func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now tim
 // conclusion: signed, run-backed by a proof that verifies, for the run's
 // bundle, stating its draft (review round 2, B3). A record that cannot be
 // read is an error, not an absence.
-func (s Store) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConclusion, error) {
+func (s reviewConclusionReader) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConclusion, error) {
 	if pending.BundleID == "" {
 		return nil, nil
 	}
@@ -571,7 +571,7 @@ func (s Store) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConcl
 		// it verifies as this run's.
 		// What the record states comes from the verified record and its
 		// run, never from the reservation (review round 1, F01).
-		verdict, _ := verdictEvidenceFor(s).verifiedVerdictOf(pending.Kind, pending.RunID)
+		verdict, _ := s.verdict(pending.Kind, pending.RunID)
 		if verdict == nil {
 			return nil, nil
 		}
@@ -584,11 +584,11 @@ func (s Store) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConcl
 		done.Reasons = []string{"completed from the verdict an interrupted conclusion recorded"}
 		return &done, nil
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(pending.BundleID)
+	bundle, err := s.loadBundle(pending.BundleID)
 	if err != nil {
 		return nil, err
 	}
-	read, err := s.ReadReviewAttestations(pending.BundleID)
+	read, err := s.readReviewAttestations(pending.BundleID)
 	if err != nil {
 		return nil, err
 	}
@@ -602,14 +602,14 @@ func (s Store) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConcl
 		if att.Run == nil || att.Run.RunID != pending.RunID || att.Decision != pending.Decision {
 			continue
 		}
-		if blockers := attestationAuthorityFor(s).runBackedReviewBlockers(bundle, att); len(blockers) > 0 {
+		if blockers := s.runBlockers(bundle, att); len(blockers) > 0 {
 			continue
 		}
 		done := pending
 		done.State, done.Attestation, done.ProofID, done.BundleID, done.Scope, done.Decision, done.Destination = ReviewConclusionRecorded, att.AttestationID, att.Run.ProofID, att.BundleID, bundle.Payload.Scope.Ref, att.Decision, ""
 		// The issuer is the one that signed the run's proof, never the
 		// reservation's (review round 2, R2-F02).
-		if assurance, err := s.VerifyReviewRunProofForReading(att.Run.RunID, att.Run.ProofID); err == nil {
+		if assurance, err := s.verifyReviewRunProofForReading(att.Run.RunID, att.Run.ProofID); err == nil {
 			done.Issuer = assurance.Issuer
 		}
 		done.Reasons = []string{"completed from the attestation an interrupted conclusion recorded"}
@@ -625,13 +625,13 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 		// A record that cannot be read is a reason too, kept under the id
 		// asked for (review round 1, B5).
 		result.Reasons = []string{"the run's record cannot be read: " + err.Error()}
-		return publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
+		return publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
 	}
 	if err != nil {
 		return ReviewConclusion{}, err
 	}
 	result.BundleID, result.Scope, result.Kind = run.BundleID, run.Scope, run.Kind
-	reasons, bundle, draft := s.reviewConclusionChecks(run)
+	reasons, bundle, draft := reviewConclusionReaderFor(s).reviewConclusionChecks(run)
 	if draft != nil {
 		result.Decision = draft.Decision
 	}
@@ -657,7 +657,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	}
 	if len(reasons) > 0 {
 		result.Reasons = reasons
-		return publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
+		return publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
 	}
 	if !apply {
 		result.State = ReviewConclusionRecorded
@@ -668,12 +668,12 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	// recover if this one is interrupted.
 	pending := result
 	pending.State, pending.Reasons = ReviewConclusionPending, nil
-	reservation, err := writeReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, pending, takeOver)
+	reservation, err := writeReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, pending, takeOver)
 	if err != nil {
 		return result, err
 	}
 	finish := func(final ReviewConclusion) (ReviewConclusion, error) {
-		return publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, final, true, reservation)
+		return publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, final, true, reservation)
 	}
 	proof, err := s.SignReviewRunProof(run.RunID, key, 0, now, true)
 	if err != nil {
@@ -858,4 +858,28 @@ func reviewConclusionRefusalIsRetryable(c ReviewConclusion) bool {
 		}
 	}
 	return true
+}
+
+type reviewConclusionReader struct {
+	transcriptIntact               func(ReviewRun) string
+	loadBundle                     func(string) (ReviewBundle, error)
+	reviewRunRecordStands          func(run ReviewRun) string
+	coverageReasons                func(ReviewRun, ReviewBundle, *ReviewDraft) []string
+	verdict                        func(string, string) (*verifiedVerdict, string)
+	readReviewAttestations         func(bundleID string) (ReviewAttestationsRead, error)
+	runBlockers                    func(ReviewBundle, ReviewAttestation) []string
+	verifyReviewRunProofForReading func(id, proofID string) (ReviewRunAssurance, error)
+}
+
+func reviewConclusionReaderFor(s Store) reviewConclusionReader {
+	return reviewConclusionReader{
+		transcriptIntact:               runTranscriptsFor(s).reviewRunTranscriptIntact,
+		loadBundle:                     Evidence(s).LoadReviewBundle,
+		reviewRunRecordStands:          s.ReviewRunRecordStands,
+		coverageReasons:                scopeEvidenceFor(s).verdictCoverageReasons,
+		verdict:                        verdictEvidenceFor(s).verifiedVerdictOf,
+		readReviewAttestations:         s.ReadReviewAttestations,
+		runBlockers:                    attestationAuthorityFor(s).runBackedReviewBlockers,
+		verifyReviewRunProofForReading: s.VerifyReviewRunProofForReading,
+	}
 }

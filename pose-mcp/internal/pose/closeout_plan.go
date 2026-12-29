@@ -378,7 +378,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			// mechanical attestation of this scope's bundle produces, read
 			// again from the sealed bundle (batch round 28,
 			// Close9InputAuthority). Any other approval is committed first.
-			if want := read.Checkpoint.AttestationDigests[path]; want != "" && CloseoutAttestationDigest(s.Root, path) == want && s.isMechanicalAttestationOf(path, slug) {
+			if want := read.Checkpoint.AttestationDigests[path]; want != "" && CloseoutAttestationDigest(s.Root, path) == want && reviewPreparationFor(s).isMechanicalAttestationOf(path, slug) {
 				ownAttestations[path] = true
 			}
 		}
@@ -550,13 +550,13 @@ type CloseoutCheckpoint struct {
 // the mechanical attestation of a sealed bundle of spec slug: the content the
 // engine's own automatic attestation produces for that bundle and reviewer at
 // that time, criterion by criterion, with no pendency left.
-func (s Store) isMechanicalAttestationOf(rel, slug string) bool {
+func (s reviewPreparation) isMechanicalAttestationOf(rel, slug string) bool {
 	id := strings.TrimSuffix(filepath.Base(rel), ".json")
-	att, err := Evidence(s).LoadReviewAttestation(id)
+	att, err := s.loadAttestation(id)
 	if err != nil || att.Envelope != nil || att.Run != nil || att.Authority != nil || len(att.ReusedFrom) > 0 || att.Supersedes != "" {
 		return false
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
+	bundle, err := s.loadBundle(att.BundleID)
 	if err != nil || bundle.Payload.Scope.Ref != "spec:"+slug || bundle.BundleDigest != att.BundleDigest {
 		return false
 	}

@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func artifactsFixture(t *testing.T) Store {
+func artifactsFixture(t *testing.T) MarkdownCatalogue {
 	t.Helper()
 	root := t.TempDir()
 	write := func(rel, content string) {
@@ -24,7 +24,7 @@ func artifactsFixture(t *testing.T) Store {
 	write(".pose/workflows/bugfix.md", "# Workflow: Bugfix\n\nCausa raiz primeiro.\n")
 	write(".pose/rules/security.md", "# Rule: Security\n\nSem segredos.\n")
 	write(".pose/rules/_base-recurrence.md", "# Base: Recorrência\n")
-	return Store{Root: root}
+	return MarkdownCatalogue{Root: root}
 }
 
 func TestValidateName(t *testing.T) {

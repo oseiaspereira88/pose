@@ -9,7 +9,7 @@ import (
 	"strings"
 )
 
-// Markdown is a named POSE markdown artifact (workflow or rule). Body is only
+// Markdown is a named POSE markdown artifact (workflow, rule or skill). Body is only
 // populated when fetching a single artifact; listings stay light.
 type Markdown struct {
 	Name  string `json:"name"`
@@ -34,24 +34,32 @@ func workflowsDir(projectRoot string) string { return InstancePath(projectRoot, 
 func rulesDir(projectRoot string) string     { return InstancePath(projectRoot, "rules") }
 func skillsDir(projectRoot string) string    { return filepath.Join(projectRoot, ".agents", "skills") }
 
+// MarkdownCatalogue reads workflows, rules and skills from one project.
+// Resolving the instance paths at read time preserves layout selection.
+type MarkdownCatalogue struct {
+	Root string
+}
+
 // GetWorkflow returns one workflow (.pose/workflows/<name>.md), body included.
-func (s Store) GetWorkflow(name string) (*Markdown, error) {
+func (s MarkdownCatalogue) GetWorkflow(name string) (*Markdown, error) {
 	return getMarkdown(workflowsDir(s.Root), name, "workflow")
 }
 
 // GetRule returns one domain rule (.pose/rules/<name>.md), body included.
-func (s Store) GetRule(name string) (*Markdown, error) {
+func (s MarkdownCatalogue) GetRule(name string) (*Markdown, error) {
 	return getMarkdown(rulesDir(s.Root), name, "rule")
 }
 
 // ListWorkflows returns every workflow (no body), sorted by name.
-func (s Store) ListWorkflows() ([]Markdown, error) { return listMarkdown(workflowsDir(s.Root)) }
+func (s MarkdownCatalogue) ListWorkflows() ([]Markdown, error) {
+	return listMarkdown(workflowsDir(s.Root))
+}
 
 // ListRules returns every domain rule (no body), sorted by name.
-func (s Store) ListRules() ([]Markdown, error) { return listMarkdown(rulesDir(s.Root)) }
+func (s MarkdownCatalogue) ListRules() ([]Markdown, error) { return listMarkdown(rulesDir(s.Root)) }
 
 // GetSkill returns one agent skill (.agents/skills/<name>/SKILL.md), body included.
-func (s Store) GetSkill(name string) (*Markdown, error) {
+func (s MarkdownCatalogue) GetSkill(name string) (*Markdown, error) {
 	if err := ValidateName(name); err != nil {
 		return nil, err
 	}
@@ -65,7 +73,7 @@ func (s Store) GetSkill(name string) (*Markdown, error) {
 }
 
 // ListSkills returns every skill (directory name + first heading), sorted by name.
-func (s Store) ListSkills() ([]Markdown, error) {
+func (s MarkdownCatalogue) ListSkills() ([]Markdown, error) {
 	entries, err := os.ReadDir(skillsDir(s.Root))
 	if err != nil {
 		return nil, fmt.Errorf("pose: reading skills dir: %w", err)

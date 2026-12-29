@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 400 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 375 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -291,12 +291,50 @@ coincidiu nas 1.244 obrigações e nos demais campos sob as exclusões
 temporais da terceira passagem. A comparação integral de índices e
 bundles no pose-dist permanece pendente.
 
-Uma próxima migração pública de escopo limitado é a leitura de workflows,
+A candidata identificada na oitava passagem foi a leitura de workflows,
 regras e skills em `internal/pose/artifacts.go`. Os seis métodos Get e
 List usam apenas Root. A busca pelas chamadas em Go encontrou os seis
-usos de produção em `internal/mcpserver/server.go`. Antes de remover os
-métodos, comparar os resultados MCP de consulta individual e listagem,
-incluindo ordenação, títulos, corpo, nomes inválidos e diretórios ausentes.
+usos de produção em `internal/mcpserver/server.go`. A nona passagem
+registra a migração e os resultados de paridade.
+
+### Nona passagem exclusiva pela 14.12 em 2026-12-29
+
+Desde 0b2fc1193, saíram seis métodos públicos e 19 privados. O limite de
+Store passou a 375 métodos, dos quais 291 públicos e 84 privados. O teto
+de 17 campos além de Root e FS permanece. A redução acumulada desde
+3a97c048f é de 388 métodos.
+
+GetWorkflow, ListWorkflows, GetRule, ListRules, GetSkill e ListSkills
+passaram para MarkdownCatalogue. O servidor MCP fornece a raiz do
+projeto selecionado. As outras 291 assinaturas públicas de Store foram
+preservadas. As extrações privadas incluem planejamento, preparação de
+atestados, verificação de execuções, consultas de evidências, recuperação
+de conclusões e cobertura de dívida técnica.
+
+Os dois binários receberam as mesmas chamadas JSON-RPC por
+`serve-mcp --stdio`, com POSE_PROJECT_ROOT apontando para cada fixture.
+Para cada ferramenta, foram comparados listagem, alpha, _base, missing,
+../escape, UPPER e argumento numérico, com e sem diretórios de artefatos.
+As 42 respostas coincidiram byte a byte, inclusive os erros.
+TestMarkdownCatalogueMCP cobre no transporte HTTP os corpos, títulos,
+caminhos, ordenação, itens ausentes e tentativas de sair do diretório.
+
+No clone de 3a97c048f, os binários de 400 e 375 métodos produziram a
+mesma listagem de specs byte a byte. Os JSONs do Attention coincidiram
+nas 1.244 obrigações e demais campos sob as exclusões temporais da
+terceira passagem. A comparação integral de índices e bundles no
+pose-dist permanece pendente.
+
+Passaram 222 testes distintos do motor e 13 da CLI. No MCP, 11
+passaram na bateria concorrente e TestRunProvenanceMCPReadsCurrentMachineProof
+falhou na preparação por término incompleto do grupo de processos.
+O mesmo caso passou em quatro séries isoladas de dez execuções.
+Na última série, o processo supervisor configurado como subreaper no
+Linux não encontrou filhos remanescentes com waitpid um segundo depois
+da saída. A intermitência sob carga continua aberta. Dez testes
+passaram com `-race`, incluindo TestMarkdownCatalogueMCP. Passaram
+build, vet e compilação dos testes de todos os pacotes. A suíte
+completa não foi repetida.
 
 ### Frentes 11 a 13
 
@@ -398,7 +436,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 400 métodos.
+   retirar métodos públicos. Preservar o teto de 375 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

@@ -70,15 +70,15 @@ func ReviewPendencySummary(bundleID string, pending []ReviewAttestationPendency)
 // PrepareReviewAttestation answers every criterion automation may answer and
 // reports the rest as pendencies. It never writes.
 func (s Store) PrepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestationPreparation, error) {
-	att, pending, err := s.prepareReviewAttestation(bundleID, reviewer, now)
+	att, pending, err := reviewPreparationFor(s).prepareReviewAttestation(bundleID, reviewer, now)
 	if err != nil {
 		return ReviewAttestationPreparation{}, err
 	}
 	return ReviewAttestationPreparation{Attestation: att, Pending: pending, Complete: len(pending) == 0}, nil
 }
 
-func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestation, []ReviewAttestationPendency, error) {
-	bundle, err := Evidence(s).LoadReviewBundle(bundleID)
+func (s reviewPreparation) prepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestation, []ReviewAttestationPendency, error) {
+	bundle, err := s.loadBundle(bundleID)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
 	}
@@ -86,7 +86,7 @@ func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time
 		reviewer = "agent:auto-attest"
 	}
 	scope, _ := ParseScopeRef(bundle.Payload.Scope.Ref)
-	graph, _ := s.GetDeliveryIntegrity("")
+	graph, _ := s.integrity("")
 	requiresEvidence := reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph)
 	if !holdsValidationResult(bundle.Payload.Evidence) && requiresEvidence {
 		return ReviewAttestation{}, nil, fmt.Errorf("pose: bundle %s has no passed structured validation evidence", bundleID)
@@ -307,7 +307,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	// before anything is written: an approval the verifier would reject is
 	// refused, not recorded and rejected later (spec
 	// pose-review-approval-domain-preflight).
-	if blockers := s.reviewApprovalAdmissionBlockers(bundle, att, now); len(blockers) > 0 {
+	if blockers := reviewPreparationFor(s).reviewApprovalAdmissionBlockers(bundle, att, now); len(blockers) > 0 {
 		return ReviewAttestation{}, &ReviewApprovalRefusal{BundleID: bundle.BundleID, Blockers: blockers}
 	}
 	// The attestation is kept where its bundle is (spec
@@ -489,15 +489,15 @@ func reviewDecisionApproves(decision string) bool {
 // A non-approving decision is an audit record the verifier rejects for
 // closeout by definition, so its criteria are not held to the approval bar;
 // its channel's authentication still applies in the writer.
-func (s Store) reviewApprovalAdmissionBlockers(bundle ReviewBundle, att ReviewAttestation, now time.Time) []string {
+func (s reviewPreparation) reviewApprovalAdmissionBlockers(bundle ReviewBundle, att ReviewAttestation, now time.Time) []string {
 	if !reviewDecisionApproves(att.Decision) {
 		// Whatever the decision, no attestation names a limit the bundle
 		// did not seal (spec pose-review-declared-limits-residuals R6).
 		return unsealedLimitBlockers(bundle, att)
 	}
-	blockers := validateBundleAttestation(s.atReviewTime(now).validateBundleAttestationWith, bundle, att)
+	blockers := validateBundleAttestation(s.validatorAt(now), bundle, att)
 	blockers = append(blockers, reviewNewOperationTimeBlockers(att, now)...)
-	current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref)
+	current, err := s.currentReviewBundle(bundle.Payload.Scope.Ref)
 	switch {
 	case err != nil:
 		blockers = append(blockers, "the current review subject of "+bundle.Payload.Scope.Ref+" cannot be established: "+strings.TrimPrefix(err.Error(), "pose: "))
@@ -535,7 +535,7 @@ func (s Store) PreflightReviewAttestation(att ReviewAttestation, now time.Time) 
 	if err != nil {
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
-	return s.reviewApprovalAdmissionBlockers(bundle, completed, now)
+	return reviewPreparationFor(s).reviewApprovalAdmissionBlockers(bundle, completed, now)
 }
 
 // VerifyReviewAttestationEnvelope verifies an optional provider-neutral
@@ -973,4 +973,22 @@ func futureSchemaAbove(raw []byte, newest int) bool {
 		return false
 	}
 	return header.SchemaVersion > newest
+}
+
+type reviewPreparation struct {
+	loadAttestation     func(string) (ReviewAttestation, error)
+	loadBundle          func(string) (ReviewBundle, error)
+	integrity           deliveryIntegrityReader
+	validatorAt         func(time.Time) attestationValidator
+	currentReviewBundle func(scope string) (*ReviewBundle, error)
+}
+
+func reviewPreparationFor(s Store) reviewPreparation {
+	return reviewPreparation{
+		loadAttestation:     Evidence(s).LoadReviewAttestation,
+		loadBundle:          Evidence(s).LoadReviewBundle,
+		integrity:           s.GetDeliveryIntegrity,
+		validatorAt:         func(at time.Time) attestationValidator { return s.atReviewTime(at).validateBundleAttestationWith },
+		currentReviewBundle: s.CurrentReviewBundle,
+	}
 }

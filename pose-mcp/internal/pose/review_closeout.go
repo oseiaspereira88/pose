@@ -1493,39 +1493,30 @@ func roadmapMilestoneSection(body, id string) string {
 
 func (s Store) ReviewCheck(ref string) (ReviewEvaluation, error) {
 	return withGovernanceReviewReadView(s, "review", func(store Store) (ReviewEvaluation, error) {
-		return reviewCheckWithAssurance(store, ref)
+		eval, err := store.reviewCheck(ref)
+		if err == nil {
+			evaluationAssuranceFor(store).attachEvaluationAssurance(&eval)
+		}
+		return eval, err
 	}, func(eval *ReviewEvaluation, metadata *ReadViewMetadata, audit governanceReadViewAudit) {
 		applyReviewReadView(eval, metadata, audit)
 	})
 }
 
-type assuranceChecker interface {
-	attachEvaluationAssurance(eval *ReviewEvaluation)
-	reviewCheck(ref string) (ReviewEvaluation, error)
-}
-
-func reviewCheckWithAssurance(s assuranceChecker, ref string) (ReviewEvaluation, error) {
-	eval, err := s.reviewCheck(ref)
-	if err == nil {
-		s.attachEvaluationAssurance(&eval)
-	}
-	return eval, err
-}
-
 // attachEvaluationAssurance discloses the record the evaluation settled on:
 // the sealed bundle and attestation when there is one, the legacy attempt
 // otherwise.
-func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
+func (s evaluationAssurance) attachEvaluationAssurance(eval *ReviewEvaluation) {
 	if eval.settledBundle != nil {
-		assurance := s.DescribeReviewAssurance(*eval.settledBundle, eval.settledAttestation)
+		assurance := s.describeReviewAssurance(*eval.settledBundle, eval.settledAttestation)
 		eval.Assurance = &assurance
 		return
 	}
 	if eval.BundleID != "" {
-		if bundle, err := Evidence(s).LoadReviewBundle(eval.BundleID); err == nil {
+		if bundle, err := s.loadBundle(eval.BundleID); err == nil {
 			var att *ReviewAttestation
 			if eval.AttestationID != "" {
-				if attestations, listErr := s.ListReviewAttestations(eval.BundleID); listErr == nil {
+				if attestations, listErr := s.listReviewAttestations(eval.BundleID); listErr == nil {
 					for i := range attestations {
 						if attestations[i].AttestationID == eval.AttestationID {
 							att = &attestations[i]
@@ -1533,7 +1524,7 @@ func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
 					}
 				}
 			}
-			assurance := s.DescribeReviewAssurance(bundle, att)
+			assurance := s.describeReviewAssurance(bundle, att)
 			eval.Assurance = &assurance
 			return
 		}
@@ -1543,7 +1534,7 @@ func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
 	}
 	independence, required := "", ""
 	if scope, err := ParseScopeRef(eval.Scope); err == nil {
-		if policy, policyErr := s.GetReviewPolicy(); policyErr == nil {
+		if policy, policyErr := s.getReviewPolicy(); policyErr == nil {
 			independence = policy.ReviewerIndependence[scope.Kind]
 			required = policy.ReviewIdentityAssurance(scope.Kind)
 		}
@@ -3095,5 +3086,21 @@ func scopeLifecycleFor(s Store) scopeLifecycle {
 		project:         s.FederatedProjectID,
 		resolver:        s.FederatedResolver,
 		list:            Specs(s).List,
+	}
+}
+
+type evaluationAssurance struct {
+	describeReviewAssurance func(ReviewBundle, *ReviewAttestation) ReviewAssurance
+	loadBundle              func(string) (ReviewBundle, error)
+	listReviewAttestations  func(string) ([]ReviewAttestation, error)
+	getReviewPolicy         func() (ReviewPolicy, error)
+}
+
+func evaluationAssuranceFor(s Store) evaluationAssurance {
+	return evaluationAssurance{
+		describeReviewAssurance: s.DescribeReviewAssurance,
+		loadBundle:              Evidence(s).LoadReviewBundle,
+		listReviewAttestations:  s.ListReviewAttestations,
+		getReviewPolicy:         s.GetReviewPolicy,
 	}
 }

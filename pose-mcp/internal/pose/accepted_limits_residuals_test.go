@@ -45,7 +45,7 @@ func TestNoAttestationNamesAnUnsealedLimit(t *testing.T) {
 	bundle := ReviewBundle{BundleID: "rvb-x"}
 	bundle.Payload.Plan.AcceptedLimits = []ReviewAcceptedLimit{{ID: "L1", Text: "x"}}
 	att := ReviewAttestation{Decision: "changes-requested", Findings: []ReviewFinding{{ID: "n1", Disposition: "within-limit", Limit: "L9"}, {ID: "n2", Disposition: "within-limit", Limit: "L1"}}}
-	got := strings.Join(Store{Root: t.TempDir()}.reviewApprovalAdmissionBlockers(bundle, att, time.Now()), ";")
+	got := strings.Join(reviewPreparationFor(Store{Root: t.TempDir()}).reviewApprovalAdmissionBlockers(bundle, att, time.Now()), ";")
 	if !strings.Contains(got, "n1 is within-limit") || strings.Contains(got, "n2") {
 		t.Fatalf("a non-approving attestation: %s", got)
 	}

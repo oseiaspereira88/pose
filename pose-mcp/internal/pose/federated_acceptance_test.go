@@ -156,7 +156,7 @@ func federatedTestComposedRoadmapSourceWithEvidence(t *testing.T, projectID, obs
 		if err != nil {
 			t.Fatalf("seal %s bundle: %v; blockers=%v", scope, err, bundle.Blockers)
 		}
-		attestation, pending, err := store.prepareReviewAttestation(bundle.BundleID, "agent:fixture-review", now.Add(time.Minute))
+		attestation, pending, err := reviewPreparationFor(store).prepareReviewAttestation(bundle.BundleID, "agent:fixture-review", now.Add(time.Minute))
 		if err != nil {
 			t.Fatal(err)
 		}

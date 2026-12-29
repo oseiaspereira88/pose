@@ -156,5 +156,5 @@ type attestationAuthority struct {
 
 func attestationAuthorityFor(s Store) attestationAuthority {
 	return attestationAuthority{root: s.Root, files: s.fsys(), reviewTime: s.reviewTime,
-		legacyCoverage: s.LegacyLedgerCoverage, verifyEnvelope: s.VerifyReviewAttestationEnvelope, verifyRunReviewReference: s.verifyRunReviewReference}
+		legacyCoverage: s.LegacyLedgerCoverage, verifyEnvelope: s.VerifyReviewAttestationEnvelope, verifyRunReviewReference: reviewProofFor(s).verifyRunReviewReference}
 }

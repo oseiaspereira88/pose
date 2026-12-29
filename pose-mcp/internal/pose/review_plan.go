@@ -354,7 +354,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 			if len(overlay.Selectors.StructuralKinds) == 0 {
 				continue
 			}
-			plan.Structure = s.resolveReviewStructure(scope, context.Components)
+			plan.Structure = reviewPlanningFor(s).resolveReviewStructure(scope, context.Components)
 			context.StructuralKinds = plan.Structure.Kinds
 			if !plan.Structure.Observed {
 				plan.Warnings = append(plan.Warnings, "structural selectors are adopted but the subject was not observed: "+firstNonempty(plan.Structure.Reason, "no reason reported"))
@@ -379,7 +379,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	}
 
 	plan.Criteria, plan.Blockers = composeReviewCriteria(profiles, plan.Blockers)
-	plan.Criteria, plan.Blockers = s.addMilestoneGateCriterion(scope, plan.Criteria, plan.Blockers)
+	plan.Criteria, plan.Blockers = reviewPlanningFor(s).addMilestoneGateCriterion(scope, plan.Criteria, plan.Blockers)
 	var added bool
 	plan.Criteria, plan.Blockers, added = addCrossComponentReviewCriterion(plan.Criteria, plan.Blockers, len(plan.Components))
 	if added {
@@ -1111,11 +1111,11 @@ func composeReviewCriteria(profiles []ReviewProfile, blockers []string) ([]Revie
 // bundle of the spec carries it, because the plan is an input of the bundle and a plan
 // that loses the criterion at the transition to done makes the bundle the approval was
 // attested over read superseded. A done spec sealed without it gains none.
-func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCriterion, blockers []string) ([]ReviewPlanCriterion, []string) {
+func (s reviewPlanning) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCriterion, blockers []string) ([]ReviewPlanCriterion, []string) {
 	if scope.Kind != "spec" {
 		return criteria, blockers
 	}
-	sp, err := Specs(s).Get(scope.Slug)
+	sp, err := s.spec(scope.Slug)
 	if err != nil {
 		return criteria, blockers
 	}
@@ -1127,7 +1127,7 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 			sealedWith = map[string]bool{}
 			// The governing bundle is the newest: a gate that only an older round of
 			// the review carried was dropped by a later seal and is not kept.
-			read, readErr := s.ReadReviewBundles("spec:" + scope.Slug)
+			read, readErr := s.readReviewBundles("spec:" + scope.Slug)
 			switch {
 			case readErr != nil:
 				historyUnknown = readErr.Error()
@@ -1143,11 +1143,11 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 		}
 		return sealedWith[id]
 	}
-	roadmaps, err := Roadmaps(s).List()
+	roadmaps, err := s.listRoadmaps()
 	if err != nil {
 		return criteria, blockers
 	}
-	adopted, _ := closeoutReviewPolicyAdopted(s.Root, s.fsys())
+	adopted, _ := closeoutReviewPolicyAdopted(s.root, s.files)
 	for _, rm := range roadmaps {
 		if terminalStatuses[rm.Status] {
 			continue
@@ -1157,14 +1157,14 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 				continue
 			}
 			ref := ScopeRef{Kind: "milestone", Roadmap: rm.Slug, Milestone: milestone.ID}
-			member, ok := closeoutMembersFor(s).soleMemberOf(ref)
+			member, ok := s.soleMember(ref)
 			carries := ok && member == scope.Slug
 			// Under an adopted closeout review policy a milestone of more
 			// members may close without its own review; its gate is then
 			// judged in the review of its last member (spec
 			// pose-closeout-review-policy-by-cost-benefit, review round 5 N19).
 			if !carries && adopted {
-				carries = closeoutMembersFor(s).lastOpenMemberOf(rm.Slug, milestone, scope.Slug)
+				carries = s.lastOpenMember(rm.Slug, milestone, scope.Slug)
 			}
 			if !carries {
 				continue

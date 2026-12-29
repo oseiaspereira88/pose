@@ -1069,3 +1069,67 @@ func TestAdminRefresh_IndependentFromGeneralToken(t *testing.T) {
 		t.Fatalf("status = %d, want 200", resp.StatusCode)
 	}
 }
+
+func TestMarkdownCatalogueMCP(t *testing.T) {
+	for _, tc := range []struct{ tool, arg, key, dir string }{
+		{"pose_get_workflow", "name", "workflows", ".pose/workflows"},
+		{"pose_get_rules", "domain", "rules", ".pose/rules"},
+		{"pose_get_skill", "name", "skills", ".agents/skills"},
+	} {
+		t.Run(tc.tool, func(t *testing.T) {
+			root := t.TempDir()
+			ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+			t.Cleanup(ts.Close)
+			call := func(name string, wantErr bool) map[string]any {
+				t.Helper()
+				args := map[string]string{}
+				if name != "" {
+					args[tc.arg] = name
+				}
+				raw, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": tc.tool, "arguments": args}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, out := post(t, ts, string(raw))
+				if out.Error != nil || (out.Result["isError"] == true) != wantErr {
+					t.Fatalf("%q: %+v", name, out)
+				}
+				content, _ := out.Result["structuredContent"].(map[string]any)
+				return content
+			}
+			call("", true)
+			for _, name := range []string{"zeta", "_base", "README"} {
+				path := filepath.Join(root, tc.dir, name+".md")
+				if tc.key == "skills" {
+					path = filepath.Join(root, tc.dir, name, "SKILL.md")
+				}
+				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if tc.key == "skills" && name == "README" {
+					continue
+				}
+				if err := os.WriteFile(path, []byte("# "+name+"\n\nTexto.\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			list := call("", false)
+			items, ok := list[tc.key].([]any)
+			if !ok || len(items) != 2 || list["count"] != float64(2) {
+				t.Fatal(list)
+			}
+			for i, name := range []string{"_base", "zeta"} {
+				item := items[i].(map[string]any)
+				if _, hasBody := item["body"]; hasBody || item["name"] != name || item["title"] != name {
+					t.Fatal(item)
+				}
+				one := call(name, false)
+				if one["body"] != "# "+name+"\n\nTexto.\n" || one["path"] != item["path"] {
+					t.Fatal(one)
+				}
+			}
+			call("../escape", true)
+			call("missing", true)
+		})
+	}
+}

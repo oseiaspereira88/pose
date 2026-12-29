@@ -1492,32 +1492,32 @@ func externalDependencyStands(then, now FederatedDependency, currentBlockers []s
 
 // sameRoadmapApartFromLifecycle reports whether a roadmap's committed file holds
 // the same between two revisions, but for its transition to done.
-func (s Store) sameRoadmapApartFromLifecycle(identity ArtifactRef, from, to string) bool {
+func (s manifestReader) sameRoadmapApartFromLifecycle(identity ArtifactRef, from, to string) bool {
 	if identity.Kind != "roadmap" && identity.Kind != "milestone" {
 		return false
 	}
-	rm, err := Roadmaps(s).Get(identity.Slug)
+	rm, err := s.roadmap(identity.Slug)
 	if err != nil {
 		return false
 	}
-	rel, err := filepath.Rel(s.Root, rm.Path)
+	rel, err := filepath.Rel(s.root, rm.Path)
 	if err != nil {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
-	files := s.fsys()
+	files := s.files
 	producer := governanceProducerFromFiles(files, "review")
-	then, err := captureGovernanceGit(files, s.Root, producer, "show", from+":"+rel)
+	then, err := captureGovernanceGit(files, s.root, producer, "show", from+":"+rel)
 	if err != nil {
-		if hasGitMetadataIn(files, s.Root) {
-			markGovernanceReadUnknownForProject(files, s.Root, "", producer, "the earlier roadmap revision could not be read from Git")
+		if hasGitMetadataIn(files, s.root) {
+			markGovernanceReadUnknownForProject(files, s.root, "", producer, "the earlier roadmap revision could not be read from Git")
 		}
 		return false
 	}
-	now, err := captureGovernanceGit(files, s.Root, producer, "show", to+":"+rel)
+	now, err := captureGovernanceGit(files, s.root, producer, "show", to+":"+rel)
 	if err != nil {
-		if hasGitMetadataIn(files, s.Root) {
-			markGovernanceReadUnknownForProject(files, s.Root, "", producer, "the later roadmap revision could not be read from Git")
+		if hasGitMetadataIn(files, s.root) {
+			markGovernanceReadUnknownForProject(files, s.root, "", producer, "the later roadmap revision could not be read from Git")
 		}
 		return false
 	}
@@ -2261,20 +2261,23 @@ func (c carryCommit) namesAnother(slug string) bool {
 type attestationValidator func(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string
 
 type manifestReader struct {
-	resolver                      *ArtifactResolver
-	files                         Files
-	milestoneManifest             func(sealed *FederatedRoadmapManifest) *FederatedRoadmapManifest
-	sameRoadmapApartFromLifecycle func(identity ArtifactRef, from, to string) bool
-	sealedDeclarationHolds        func(bundle *ReviewBundle) bool
+	root    string
+	roadmap func(string) (*Roadmap, error)
+
+	resolver               *ArtifactResolver
+	files                  Files
+	milestoneManifest      func(sealed *FederatedRoadmapManifest) *FederatedRoadmapManifest
+	sealedDeclarationHolds func(bundle *ReviewBundle) bool
 }
 
 func manifestReaderFor(s Store) manifestReader {
 	return manifestReader{
-		resolver:                      s.FederatedResolver,
-		files:                         s.fsys(),
-		milestoneManifest:             s.milestoneManifestWithItsRoadmapDependencies,
-		sameRoadmapApartFromLifecycle: s.sameRoadmapApartFromLifecycle,
-		sealedDeclarationHolds:        closeoutMembersFor(s).sealedDeclarationHolds,
+		root: s.Root, roadmap: Roadmaps(s).Get,
+
+		resolver:               s.FederatedResolver,
+		files:                  s.fsys(),
+		milestoneManifest:      s.milestoneManifestWithItsRoadmapDependencies,
+		sealedDeclarationHolds: closeoutMembersFor(s).sealedDeclarationHolds,
 	}
 }
 

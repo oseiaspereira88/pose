@@ -185,11 +185,11 @@ func TestRoadmapStatusOtherThanDoneStales(t *testing.T) {
 	before := gitHeadAtRoot(root)
 	editRoadmapFixture(t, root, "status: active", "status: done")
 	closed := gitHeadAtRoot(root)
-	if s.sameRoadmapApartFromLifecycle(identity, closed, before) {
+	if manifestReaderFor(s).sameRoadmapApartFromLifecycle(identity, closed, before) {
 		t.Fatal("reopening a roadmap read as its transition to done")
 	}
 	editRoadmapFixture(t, root, "status: done", "status: active\ncompleted_at: 2026-11-01")
-	if s.sameRoadmapApartFromLifecycle(identity, before, gitHeadAtRoot(root)) {
+	if manifestReaderFor(s).sameRoadmapApartFromLifecycle(identity, before, gitHeadAtRoot(root)) {
 		t.Fatal("a field the transition does not write was excused")
 	}
 }
@@ -200,7 +200,7 @@ func TestBodyBehindAPaddedDelimiterStales(t *testing.T) {
 	before := gitHeadAtRoot(root)
 	editRoadmapFixture(t, root, "status: active", "status: done")
 	editRoadmapFixture(t, root, "the outcome is restricted", "the outcome is unrestricted")
-	if s.sameRoadmapApartFromLifecycle(ArtifactRef{Kind: "roadmap", Slug: "program"}, before, gitHeadAtRoot(root)) {
+	if manifestReaderFor(s).sameRoadmapApartFromLifecycle(ArtifactRef{Kind: "roadmap", Slug: "program"}, before, gitHeadAtRoot(root)) {
 		t.Fatal("a body edit behind a padded delimiter read as the transition")
 	}
 }

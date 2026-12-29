@@ -308,7 +308,7 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 	if keyed, ok, kerr := Evidence(s).keyedBundleRel(bundleID); kerr != nil {
 		return nil, nil, kerr
 	} else if bundleID != "" && ok {
-		all, err = s.readReviewRunsOfScopeMemo(keyed.Scope)
+		all, err = runTranscriptsFor(s).readReviewRunsOfScopeMemo(keyed.Scope)
 	} else {
 		all, err = readReviewRunsMemo(s.Root, s.fsys(), s.readReviewRunsWitnessed)
 	}
@@ -354,7 +354,7 @@ func (s Store) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error
 	// The record read and the transcript stage share one allowance, also
 	// outside a governed view (batch round 24, N503).
 	s = s.WithReviewInventory()
-	all, err := s.readReviewRunsOfScopeMemo(scope)
+	all, err := runTranscriptsFor(s).readReviewRunsOfScopeMemo(scope)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -434,17 +434,17 @@ func readReviewRunsMemo(projectRoot string, sourceFS Files, readWitnessed func(s
 // the keyed directory of the scope and the ledgers of before, when the
 // instance keeps any keyed evidence; the read of every run otherwise (spec
 // pose-evidence-ledgers-keyed-by-scope R2).
-func (s Store) readReviewRunsOfScopeMemo(scope string) (reviewRunsRead, error) {
-	index, err := Evidence(s).keyedEvidence()
+func (s runTranscripts) readReviewRunsOfScopeMemo(scope string) (reviewRunsRead, error) {
+	index, err := s.keyedEvidence()
 	if err != nil {
 		return reviewRunsRead{}, err
 	}
 	if len(index.Bundles) == 0 {
-		return readReviewRunsMemo(s.Root, s.fsys(), s.readReviewRunsWitnessed)
+		return readReviewRunsMemo(s.root, s.files, s.readWitnessed)
 	}
-	read, _, err := memoizedLedgerRead(s.fsys(), "review-runs\x00"+filepath.Clean(s.Root)+"\x00scope="+scope, func() (reviewRunsRead, error) {
+	read, _, err := memoizedLedgerRead(s.files, "review-runs\x00"+filepath.Clean(s.root)+"\x00scope="+scope, func() (reviewRunsRead, error) {
 		witnessed := []ReviewRun{}
-		runs, lost, err := s.readReviewRunsWitnessed(scope, &witnessed)
+		runs, lost, err := s.readWitnessed(scope, &witnessed)
 		return reviewRunsRead{runs: runs, lost: lost, witnessed: witnessed}, err
 	})
 	return read, err
@@ -2619,7 +2619,7 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 // or "": its record stands, Git answers, the persisted review inputs still materialize and the
 // bundle it reviewed is still what the scope prepares.
 func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
-	why, bundle := s.reviewRunGoverns(run, false)
+	why, bundle := reviewProofFor(s).reviewRunGoverns(run, false)
 	if why != "" {
 		return why
 	}
@@ -2631,17 +2631,17 @@ func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
 // subject; carried, the persisted inputs are verified against the commit the
 // run sealed, not the worktree, whose files other scopes' commits changed
 // (batch round 27, RC-02).
-func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBundle) {
-	if why := s.ReviewRunRecordStands(run); why != "" {
+func (s reviewProof) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBundle) {
+	if why := s.reviewRunRecordStands(run); why != "" {
 		return why, ReviewBundle{}
 	}
-	if _, err := dispatchWorktreeIdentity(s.Root); err != nil {
+	if _, err := dispatchWorktreeIdentity(s.root); err != nil {
 		return "origin Git identity unknown: " + err.Error(), ReviewBundle{}
 	}
-	if _, err := ReadGitHead(s.Root); err != nil {
+	if _, err := ReadGitHead(s.root); err != nil {
 		return "origin HEAD unknown: " + err.Error(), ReviewBundle{}
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
+	bundle, err := s.loadBundle(run.BundleID)
 	if err != nil {
 		return "the bundle of the run can no longer be read: " + err.Error(), ReviewBundle{}
 	}
@@ -2651,7 +2651,7 @@ func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBund
 	if err := RequireGitNeverFetches(); err != nil {
 		return "persisted review inputs cannot be checked without fetching: " + err.Error(), ReviewBundle{}
 	}
-	material := batchMaterialBundle(s.Root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)
+	material := batchMaterialBundle(s.root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)
 	verify := verifyBundleMaterialization
 	if carried {
 		// The sealed commit's objects are the inputs; the live checkout is
@@ -2660,23 +2660,23 @@ func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBund
 		// behind the carry (batch round 30, C43). The reads go through the
 		// store's operation capture (C46).
 		verify = func(root string, b ReviewBundle) error {
-			if err := verifyBundleAtCommitIn(s.fsys(), root, b, run.SealedCommit); err != nil {
+			if err := verifyBundleAtCommitIn(s.files, root, b, run.SealedCommit); err != nil {
 				return err
 			}
 			head, err := ReadGitHead(root)
 			if err != nil {
 				return err
 			}
-			if mismatch := liveCheckoutDiffersFromHead(s.fsys(), root, head, b.Payload.Subject.Entries); mismatch != "" {
+			if mismatch := liveCheckoutDiffersFromHead(s.files, root, head, b.Payload.Subject.Entries); mismatch != "" {
 				return fmt.Errorf("the checkout differs from HEAD at %s", mismatch)
 			}
 			return nil
 		}
 	}
-	if err := verify(s.Root, material); err != nil {
+	if err := verify(s.root, material); err != nil {
 		return "persisted review inputs no longer materialize: " + err.Error(), ReviewBundle{}
 	}
-	return dispatchOriginFor(s).dispatchBundleAndPolicyHold(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
+	return s.policyHold(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
 		PolicyDigest: run.PolicyDigest}), bundle
 }
 
@@ -3898,6 +3898,8 @@ func dispatchOriginFor(s Store) dispatchOrigin {
 // Keep the producer's files for observations and the operation's shared
 // inventory for accounting. A new reader must not reset the allowance.
 type runTranscripts struct {
+	keyedEvidence func() (keyedEvidenceIndex, error)
+
 	root          string
 	files         Files
 	inventory     *reviewInventoryBudget
@@ -3907,6 +3909,8 @@ type runTranscripts struct {
 
 func runTranscriptsFor(s Store) runTranscripts {
 	return runTranscripts{
+		keyedEvidence: Evidence(s).keyedEvidence,
+
 		root: s.Root, files: s.fsys(), inventory: s.inventory,
 		resolve:       Evidence(s).ResolveRelocatedPath,
 		readWitnessed: s.readReviewRunsWitnessed,

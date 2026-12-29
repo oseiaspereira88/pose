@@ -2161,7 +2161,7 @@ func TestReviewBundleSealsEvidenceForPlannedComponentModules(t *testing.T) {
 	scope, _ := ParseScopeRef("spec:backend")
 	sealed := func(plan ReviewBundlePlan) map[string]bool {
 		out := map[string]bool{}
-		for _, ev := range store.reviewBundleEvidence(scope, graph, ReviewBundleSubject{}, plan) {
+		for _, ev := range scopeEvidenceFor(store).reviewBundleEvidence(scope, graph, ReviewBundleSubject{}, plan) {
 			out[ev.ID] = true
 		}
 		return out

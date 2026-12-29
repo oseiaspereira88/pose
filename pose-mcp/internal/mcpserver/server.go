@@ -1518,14 +1518,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_workflow: invalid arguments")
 		}
+		catalogue := pose.MarkdownCatalogue{Root: store.Root}
 		if a.Name == "" {
-			items, err := store.ListWorkflows()
+			items, err := catalogue.ListWorkflows()
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"workflows": items, "count": len(items)}, nil
 		}
-		return store.GetWorkflow(a.Name)
+		return catalogue.GetWorkflow(a.Name)
 	case "pose_get_rules":
 		var a struct {
 			Domain string `json:"domain"`
@@ -1533,14 +1534,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_rules: invalid arguments")
 		}
+		catalogue := pose.MarkdownCatalogue{Root: store.Root}
 		if a.Domain == "" {
-			items, err := store.ListRules()
+			items, err := catalogue.ListRules()
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"rules": items, "count": len(items)}, nil
 		}
-		return store.GetRule(a.Domain)
+		return catalogue.GetRule(a.Domain)
 	case "pose_insights":
 		var a struct {
 			GroupBy   string `json:"group_by"`
@@ -1738,14 +1740,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_skill: invalid arguments")
 		}
+		catalogue := pose.MarkdownCatalogue{Root: store.Root}
 		if a.Name == "" {
-			items, err := store.ListSkills()
+			items, err := catalogue.ListSkills()
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"skills": items, "count": len(items)}, nil
 		}
-		return store.GetSkill(a.Name)
+		return catalogue.GetSkill(a.Name)
 	case "pose_validate_request":
 		var a struct {
 			ProjectID    string `json:"project_id"`

@@ -170,7 +170,7 @@ func TestStorageConclusionReplacement(t *testing.T) {
 	root := t.TempDir()
 	record := ReviewConclusion{SchemaVersion: 1, RunID: "rrn-0123456789abcdef", State: ReviewConclusionRefused, Reasons: []string{"not ready"}}
 	s := Store{Root: root, FS: replacedProofFiles{NativeFiles()}}
-	got, err := publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, record, true, nil)
+	got, err := publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, record, true, nil)
 	if !errors.Is(err, ErrPublishUnsynced) || got.Replayed {
 		t.Fatal(got, err)
 	}
