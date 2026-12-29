@@ -68,15 +68,15 @@ func TestTheReadersOfEveryRecordReadThoseKeptByScope(t *testing.T) {
 	}
 	s := f.store
 	bundleDir := path.Join(".pose/evidence/spec/backend", f.bundle.BundleID)
-	bundles, invalid, err := readGovernanceBundles(s)
+	bundles, invalid, err := readGovernanceBundles(Evidence(s))
 	if err != nil || invalid != 0 || len(bundles) != 1 || bundles[0].BundleID != f.bundle.BundleID {
 		t.Fatalf("governance bundles: %d %d %v", len(bundles), invalid, err)
 	}
-	atts, invalid, err := readGovernanceAttestations(s)
+	atts, invalid, err := readGovernanceAttestations(Evidence(s))
 	if err != nil || invalid != 0 || len(atts) != 1 || atts[0].AttestationID != conclusion.Attestation {
 		t.Fatalf("governance attestations: %d %d %v", len(atts), invalid, err)
 	}
-	replay, err := s.GovernanceReplay(100)
+	replay, err := GovernanceFor(s).GovernanceReplay(100)
 	if err != nil || replay.ArtifactsScanned != 2 || replay.Attestations != 1 || replay.ArtifactsInvalid != 0 {
 		t.Fatalf("replay: %+v %v", replay, err)
 	}

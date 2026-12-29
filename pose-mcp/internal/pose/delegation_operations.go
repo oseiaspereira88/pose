@@ -20,7 +20,7 @@ func DelegationFor(s Store) DelegationService {
 	return DelegationService{
 		root: s.Root, policy: ReviewSettingsFor(s).GetReviewPolicy,
 		bundle: Evidence(s).LoadReviewBundle, current: Bundles(s).CurrentReviewBundle,
-		brief: s.RenderDispatchBrief, needsPerson: Fulfillments(s).PersonRequiredByPlan,
+		brief: Briefs(s).RenderDispatchBrief, needsPerson: Fulfillments(s).PersonRequiredByPlan,
 		authority: Fulfillments(s).RoleSupersessionAuthority, prepare: Actions(s).PrepareActionRequest,
 		list: ActionHistoryFor(s).ListActionRequests, writes: ActionWrites(s),
 	}
@@ -47,7 +47,7 @@ func AttemptRecovery(s Store) AttemptService {
 		return attemptRecoveryView{
 			root: v.Root, files: v.fsys(), inventory: v.inventory,
 			orphans: reservationHistoryFor(v).orphanReservations,
-			runs:    ReviewRuns(v), record: v.recordReviewRun,
+			runs:    ReviewRuns(v), record: RunWrites(v).recordReviewRun,
 		}
 	}}
 }

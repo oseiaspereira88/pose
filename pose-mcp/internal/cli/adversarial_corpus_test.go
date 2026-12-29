@@ -137,7 +137,7 @@ var adversarialCorpus = []adversarialCase{
 		root := t.TempDir()
 		mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-s.md"), "---\nslug: s\nstatus: draft\n---\n\n# Spec: s\n")
 		mustWrite(t, filepath.Join(root, ".pose/releases/v1.0.0/release.json"), "{}\n")
-		phases, err := posemodel.Store{Root: root}.SpecPhaseReadiness("s")
+		phases, err := posemodel.ReadinessFor(posemodel.Store{Root: root}).SpecPhaseReadiness("s")
 		if err != nil {
 			return false, err.Error()
 		}

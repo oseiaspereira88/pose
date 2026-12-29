@@ -267,7 +267,7 @@ func TestEvidenceDirectoryWitnessInventory(t *testing.T) {
 func TestEvidenceDirectoryRejectsSessionInventory(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	tr := []byte("fixture")
-	run, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, SessionDigest: digestBytes(tr)}, tr)
+	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, SessionDigest: digestBytes(tr)}, tr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,7 +336,7 @@ func TestEvidenceDirectorySealedChildren(t *testing.T) {
 		store := Store{Root: t.TempDir()}
 		tr := []byte("fixture")
 		buildRun := func(digest string) (PortableInventory, map[string][]byte, error) {
-			run, err := store.recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: top.Scope, BundleID: top.BundleID, BundleDigest: digest, Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted}, tr)
+			run, err := RunWrites(store).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: top.Scope, BundleID: top.BundleID, BundleDigest: digest, Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted}, tr)
 			if err != nil {
 				t.Fatal(err)
 			}

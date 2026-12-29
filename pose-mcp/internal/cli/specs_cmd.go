@@ -99,7 +99,7 @@ func cmdSpecs(root string, args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return refuse(err.Error())
 	}
-	discovery, err := (pose.Store{Root: root}).DiscoverSpecs(selection)
+	discovery, err := pose.SpecDiscoveryFor(pose.Store{Root: root}).DiscoverSpecs(selection)
 	if err != nil && jsonOutput {
 		return writeOperationFailure(stdout, stderr, "specs.list", "", "listing-failed", "pose specs: "+err.Error())
 	}

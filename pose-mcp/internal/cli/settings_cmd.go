@@ -218,7 +218,7 @@ func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSetting
 		out.Failure(fmt.Sprintf("pose settings: %v", err))
 		return 1
 	}
-	queue, err := (posemodel.Store{Root: root}).FlowQueue(settings, gates, core.SystemClock().Now())
+	queue, err := posemodel.FlowFor(posemodel.Store{Root: root}).FlowQueue(settings, gates, core.SystemClock().Now())
 	if err != nil {
 		out.Failure(err.Error())
 		return 1

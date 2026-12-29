@@ -50,21 +50,20 @@ type specLocation struct {
 
 // SpecLocationResolver locates an inventoried candidate inside one project.
 type SpecLocationResolver interface {
-	locate(Store, fs.DirEntry) (specLocation, error)
+	locate(string, Files, fs.DirEntry) (specLocation, error)
 }
 
 type treeSpecLocations struct{}
 
-func (treeSpecLocations) locate(s Store, e fs.DirEntry) (specLocation, error) {
-	files := s.fsys()
+func (treeSpecLocations) locate(root string, files Files, e fs.DirEntry) (specLocation, error) {
 	name := e.Name()
-	path := filepath.Join(specsDir(s.Root), name)
+	path := filepath.Join(specsDir(root), name)
 	fail := func(reason string) (specLocation, error) {
 		return specLocation{}, &specCatalogueLoss{name, reason}
 	}
 	isDir := e.IsDir()
 	if e.Type()&os.ModeSymlink != 0 {
-		if ok, err := artifactPathWithinObserved(files, s.Root, path); err != nil {
+		if ok, err := artifactPathWithinObserved(files, root, path); err != nil {
 			return fail("unreadable")
 		} else if !ok {
 			return fail("path-escape")
@@ -81,7 +80,7 @@ func (treeSpecLocations) locate(s Store, e fs.DirEntry) (specLocation, error) {
 		return fail("unsafe-type")
 	}
 	if isDir {
-		if name == "archive" && InstanceLayoutVersion(s.Root) == 2 {
+		if name == "archive" && InstanceLayoutVersion(root) == 2 {
 			items, err := files.ReadDir(path)
 			if err != nil || len(items) != 0 {
 				return fail("unsupported-catalogue-contract")
@@ -178,19 +177,19 @@ func scanSpecLocations(projectRoot string, sourceFS Files, readLocation specLoca
 
 // Only descriptive callers can accept partial results, together with the
 // coverage they must surface. Review and identity gates always stay strict.
-func (s Store) discoverSpecs(coverage *SourceCoverage) ([]Spec, error) {
+func (s SpecDiscoveryReader) discoverSpecs(coverage *SourceCoverage) ([]Spec, error) {
 	var err error
-	s, err = s.prepareReviewOperationRead()
+	s, err = s.prepare()
 	if err != nil {
 		return nil, err
 	}
 	if s.reviewView != nil {
-		return Specs(s).List("", "")
+		return s.list("", "")
 	}
 	if s.specs == nil {
-		s = s.withSpecSnapshot()
+		s = s.snapshot()
 	}
-	c := snapshotCatalogue(s.Root, s.fsys(), s.specs, s.readSpecLocation)
+	c := snapshotCatalogue(s.root, s.files, s.specs, s.readSpecLocation)
 	if c.err != nil {
 		if c.fallback || c.coverage.Complete() {
 			return nil, c.err
@@ -269,9 +268,9 @@ func walkSpecLocations(projectRoot string, sourceFS Files, readLocation specLoca
 	return digest, first
 }
 
-func (s Store) readSpecLocation(provider SpecLocationResolver, reader *specCatalogueReader, e fs.DirEntry) (*Spec, error) {
-	files, dir := s.fsys(), specsDir(s.Root)
-	loc, err := provider.locate(s, e)
+func (s SpecDiscoveryReader) readSpecLocation(provider SpecLocationResolver, reader *specCatalogueReader, e fs.DirEntry) (*Spec, error) {
+	files, dir := s.files, specsDir(s.root)
+	loc, err := provider.locate(s.root, s.files, e)
 	if err != nil {
 		return nil, err
 	}
@@ -290,7 +289,7 @@ func (s Store) readSpecLocation(provider SpecLocationResolver, reader *specCatal
 			paths = []string{loc.path}
 		}
 		for _, path := range paths {
-			if len(loc.sections) > 0 && filepath.Dir(path) != expected || !artifactPathWithin(files, s.Root, path) {
+			if len(loc.sections) > 0 && filepath.Dir(path) != expected || !artifactPathWithin(files, s.root, path) {
 				return nil, &specCatalogueLoss{e.Name(), "path-escape"}
 			}
 			if fi, err := files.Stat(path); err != nil || !fi.Mode().IsRegular() {

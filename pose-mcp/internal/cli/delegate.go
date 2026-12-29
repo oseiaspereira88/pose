@@ -402,7 +402,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	if err != nil {
 		return "", nil, "", 1, err
 	}
-	brief, err := store.RenderReviewBrief(ref, kind, notes)
+	brief, err := posemodel.Briefs(store).RenderReviewBrief(ref, kind, notes)
 	if err != nil {
 		return "", nil, "", 1, err
 	}

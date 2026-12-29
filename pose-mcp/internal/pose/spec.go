@@ -155,7 +155,7 @@ func specView(s Store) specapi.View {
 			if s.specs == nil {
 				return nil
 			}
-			return snapshotCatalogue(s.Root, s.fsys(), s.specs, s.readSpecLocation).snapshot()
+			return snapshotCatalogue(s.Root, s.fsys(), s.specs, SpecDiscoveryFor(s).readSpecLocation).snapshot()
 		},
 		Served: specSnapshotServed,
 	}
@@ -172,7 +172,7 @@ func (r reviewReader) lookupFallback(slug string, source *string, digest [32]byt
 }
 
 func specScan(s Store) specapi.Scan {
-	return catalogueScan(s.Root, s.fsys(), s.readSpecLocation)
+	return catalogueScan(s.Root, s.fsys(), SpecDiscoveryFor(s).readSpecLocation)
 }
 
 func catalogueScan(root string, files Files, read specLocationReader) specapi.Scan {
@@ -185,19 +185,19 @@ func catalogueScan(root string, files Files, read specLocationReader) specapi.Sc
 // listed once, and each lookup reads only its spec, with the same identity
 // and containment checks (spec pose-check-strict-remaining-cost-measured R2;
 // batch round 14, N701).
-func (s Store) SpecLookup() (func(slug string) (*Spec, error), error) {
+func (s SpecDiscoveryReader) SpecLookup() (func(slug string) (*Spec, error), error) {
 	var err error
-	s, err = s.prepareReviewOperationRead()
+	s, err = s.prepare()
 	if err != nil {
 		return nil, err
 	}
 	if s.reviewView == nil && s.specs == nil {
-		s = s.withSpecSnapshot()
+		s = s.snapshot()
 	}
 	if s.specs != nil && s.reviewView == nil {
-		snapshotCatalogue(s.Root, s.fsys(), s.specs, s.readSpecLocation)
+		snapshotCatalogue(s.root, s.files, s.specs, s.readSpecLocation)
 	}
-	return Specs(s).Get, nil
+	return s.spec, nil
 }
 
 func listedReader(files Files, root string, observe func(Spec, *Spec) error) specapi.ListedReader {
@@ -220,8 +220,8 @@ var specSnapshotServed = func(n int) {}
 // work separately from read-view byte capture and final audit I/O.
 var specCatalogueListed = func(root string) {}
 
-func (s Store) listCapturedSpecs(status, components string, expected *[32]byte) ([]Spec, error) {
-	return specapi.ScanList(specScan(s), status, components, expected, ErrGovernanceReadViewChanged)
+func (s SpecDiscoveryReader) listCapturedSpecs(status, components string, expected *[32]byte) ([]Spec, error) {
+	return specapi.ScanList(catalogueScan(s.root, s.files, s.readSpecLocation), status, components, expected, ErrGovernanceReadViewChanged)
 }
 
 // splitCommaFilter parses a comma-separated filter into its wanted values. A

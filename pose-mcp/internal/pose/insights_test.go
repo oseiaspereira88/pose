@@ -21,7 +21,7 @@ func TestInsightsAggregatesAndCountsInvalidHistory(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	result, err := (Store{Root: root}).Insights("task", 0)
+	result, err := FlowFor(Store{Root: root}).Insights("task", 0)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -48,7 +48,7 @@ func TestInsightsAppliesTimeWindow(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	result, err := (Store{Root: root}).Insights("workflow", 1)
+	result, err := FlowFor(Store{Root: root}).Insights("workflow", 1)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,14 +59,14 @@ func TestInsightsAppliesTimeWindow(t *testing.T) {
 
 func TestInsightsValidatesInputsAndDefaults(t *testing.T) {
 	store := Store{Root: t.TempDir()}
-	result, err := store.Insights("", 0)
+	result, err := FlowFor(store).Insights("", 0)
 	if err != nil || result.GroupBy != "workflow" || result.Rows == nil {
 		t.Fatalf("default insights = %+v, err=%v", result, err)
 	}
-	if _, err := store.Insights("owner", 0); err == nil {
+	if _, err := FlowFor(store).Insights("owner", 0); err == nil {
 		t.Error("invalid group accepted")
 	}
-	if _, err := store.Insights("workflow", -1); err == nil {
+	if _, err := FlowFor(store).Insights("workflow", -1); err == nil {
 		t.Error("negative since_days accepted")
 	}
 }

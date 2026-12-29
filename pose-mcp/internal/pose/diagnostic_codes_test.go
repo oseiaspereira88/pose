@@ -33,7 +33,7 @@ func TestEveryEmittedDiagnosticCodeIsCatalogued(t *testing.T) {
 
 func TestReadinessWaitingRefsCarryTypedCodes(t *testing.T) {
 	s := readinessStore(t)
-	r, err := s.SpecReadiness("waiting")
+	r, err := ReadinessFor(s).SpecReadiness("waiting")
 	if err != nil {
 		t.Fatal(err)
 	}

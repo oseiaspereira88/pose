@@ -15,7 +15,7 @@ import (
 // so a rule added to the preflight without a sentence in the brief fails here.
 func TestTheBriefStatesEveryRuleThePreflightEnforces(t *testing.T) {
 	store, bundle := briefFixture(t)
-	brief, err := store.RenderReviewBrief(bundle.BundleID, "", "")
+	brief, err := Briefs(store).RenderReviewBrief(bundle.BundleID, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,11 +49,11 @@ func TestTheBriefStatesEveryRuleThePreflightEnforces(t *testing.T) {
 // digest still verifies; the current template is /6.
 func TestAnEarlierConclusionBriefStillRendersWithoutTheRules(t *testing.T) {
 	store, bundle := briefFixture(t)
-	current, err := store.RenderReviewBrief(bundle.BundleID, "", "")
+	current, err := Briefs(store).RenderReviewBrief(bundle.BundleID, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	earlier, err := renderReviewBriefAs(store.renderReviewBriefPinned, bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateTypedConclusion)
+	earlier, err := renderReviewBriefAs(Briefs(store).renderReviewBriefPinned, bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateTypedConclusion)
 	if err != nil {
 		t.Fatal(err)
 	}

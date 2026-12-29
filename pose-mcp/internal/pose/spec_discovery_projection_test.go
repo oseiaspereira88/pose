@@ -33,7 +33,7 @@ func TestSpecDiscoveryProjectsCompleteSnapshot(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			d, err := store.DiscoverSpecs(selection)
+			d, err := SpecDiscoveryFor(store).DiscoverSpecs(selection)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -54,7 +54,7 @@ func TestSpecDiscoveryProjectsCompleteSnapshot(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	d, err := store.DiscoverSpecs(q)
+	d, err := SpecDiscoveryFor(store).DiscoverSpecs(q)
 	if err != nil || len(d.Specs) != 1 || d.Specs[0].Slug != "older" || files.reads != reads {
 		t.Fatalf("%+v %v reads %d -> %d", d, err, reads, files.reads)
 	}
@@ -69,9 +69,37 @@ func TestSpecDiscoveryConflictBeforeFilters(t *testing.T) {
 	governanceWrite(t, root, "a.md", "---\nslug: example\nstatus: draft\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: example\nstatus: done\n---\n")
 	q, _ := (SpecSelection{Status: "draft", Components: "nonexistent"}).Resolve()
-	_, err := (Store{Root: root}).DiscoverSpecs(q)
+	_, err := SpecDiscoveryFor(Store{Root: root}).DiscoverSpecs(q)
 	var conflict SpecIdentityConflictError
 	if !errors.As(err, &conflict) {
 		t.Fatalf("hidden duplicate: %v", err)
+	}
+}
+
+func TestSpecDiscoveryReopensRetiredCatalogue(t *testing.T) {
+	root := t.TempDir()
+	s := Store{Root: root}
+	governanceWrite(t, root, "first.md", "---\nslug: first\nstatus: draft\n---\n")
+	var reader SpecDiscoveryReader
+	if err := s.WithReviewOperationView(func(v Store) {
+		reader = SpecDiscoveryFor(v)
+		entries, err := reader.discoverSpecs(nil)
+		if err != nil || len(entries) != 1 {
+			t.Fatalf("initial catalogue: %v %v", entries, err)
+		}
+	}); err != nil {
+		t.Fatal(err)
+	}
+	governanceWrite(t, root, "second.md", "---\nslug: second\nstatus: draft\n---\n")
+	lookup, err := reader.SpecLookup()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got, err := lookup("second"); err != nil || got == nil || got.Slug != "second" {
+		t.Fatalf("lookup after retirement: %v %v", got, err)
+	}
+	entries, err := reader.discoverSpecs(nil)
+	if err != nil || len(entries) != 2 {
+		t.Fatalf("catalogue after retirement: %v %v", entries, err)
 	}
 }

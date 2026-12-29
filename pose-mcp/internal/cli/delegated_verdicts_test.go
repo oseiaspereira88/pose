@@ -115,13 +115,13 @@ func TestCloseAndAdjudicationAreSerialized(t *testing.T) {
 		if sp, _ := posemodel.Specs(s).Get("alpha"); sp.Status != "done" {
 			t.Fatalf("status %s", sp.Status)
 		}
-		if a, _ := s.SpecAdjudications("alpha"); len(a) != 0 {
+		if a, _ := posemodel.Verdicts(s).SpecAdjudications("alpha"); len(a) != 0 {
 			t.Fatal("refused adjudication published a verdict")
 		}
 		if code, out := runPose(t, root, "review", "conclude", adjudication, "--issuer", "fixture-executor", "--apply"); code != 0 {
 			t.Fatalf("adjudication after release: %d %s", code, out)
 		}
-		if a, _ := s.SpecAdjudications("alpha"); len(a) != 1 {
+		if a, _ := posemodel.Verdicts(s).SpecAdjudications("alpha"); len(a) != 1 {
 			t.Fatalf("adjudication after release was lost: %+v", a)
 		}
 	})
@@ -131,7 +131,7 @@ func TestCloseAndAdjudicationAreSerialized(t *testing.T) {
 			if code, out := runPose(t, root, "review", "conclude", adjudication, "--issuer", "fixture-executor", "--apply"); code == 0 || !strings.Contains(out, "governance-write-guard-busy") {
 				t.Fatalf("adjudication interleaved with locked transition: %d %s", code, out)
 			}
-			if a, _ := s.SpecAdjudications("alpha"); len(a) != 0 {
+			if a, _ := posemodel.Verdicts(s).SpecAdjudications("alpha"); len(a) != 0 {
 				t.Error("an adjudication was published while close held the lifecycle lock")
 			}
 			return nil
@@ -143,7 +143,7 @@ func TestCloseAndAdjudicationAreSerialized(t *testing.T) {
 		if code, out := runPose(t, root, "review", "conclude", adjudication, "--issuer", "fixture-executor", "--apply"); code != 0 {
 			t.Fatalf("adjudication after release: %d %s", code, out)
 		}
-		if a, _ := s.SpecAdjudications("alpha"); len(a) != 1 {
+		if a, _ := posemodel.Verdicts(s).SpecAdjudications("alpha"); len(a) != 1 {
 			t.Fatalf("the adjudication did not land after the transition: %+v", a)
 		}
 	})

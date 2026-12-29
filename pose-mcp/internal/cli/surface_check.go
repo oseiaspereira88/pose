@@ -89,7 +89,7 @@ func loadDeliveryValidationResultsIn(files posemodel.Files, root, relative strin
 // loadSmokeResults reads the verified smoke documents of root; tests replace
 // it to exercise the surface check over results they choose.
 var loadSmokeResults = func(root string) ([]posemodel.SmokeResult, error) {
-	return posemodel.Store{Root: root}.SmokeResults()
+	return posemodel.Verdicts(posemodel.Store{Root: root}).SmokeResults()
 }
 
 // withSmokeResults adds the results of every verified smoke observation a

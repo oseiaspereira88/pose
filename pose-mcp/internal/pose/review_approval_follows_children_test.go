@@ -559,7 +559,7 @@ func TestEffectiveGovernanceFollowsLineage(t *testing.T) {
 	if err != nil || verification.Bundle == nil || verification.Bundle.BundleID != second.BundleID {
 		t.Fatalf("%+v %v", verification, err)
 	}
-	governance, err := s.EffectiveGovernance("spec:backend")
+	governance, err := GovernanceFor(s).EffectiveGovernance("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

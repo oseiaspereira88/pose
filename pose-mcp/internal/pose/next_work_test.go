@@ -10,7 +10,7 @@ import (
 
 func TestNextWorkExclusive(t *testing.T) {
 	s, _ := startFixture(t, true, strings.Replace(startSpecBody, "status: draft", "status: draft\npriority: 1", 1))
-	item, err := s.NextWork("implementation")
+	item, err := WorkFor(s).NextWork("implementation")
 	if err != nil || item.Scope != "spec:work" || item.Action != "start" {
 		t.Fatal(item, err)
 	}
@@ -18,7 +18,7 @@ func TestNextWorkExclusive(t *testing.T) {
 	results := make(chan NextWork, 2)
 	for _, agent := range []string{"one", "two"} {
 		wg.Add(1)
-		go func() { defer wg.Done(); v, _ := s.ClaimNextDraft(item, agent); results <- v }()
+		go func() { defer wg.Done(); v, _ := WorkFor(s).ClaimNextDraft(item, agent); results <- v }()
 	}
 	wg.Wait()
 	close(results)
@@ -31,19 +31,19 @@ func TestNextWorkExclusive(t *testing.T) {
 	if count != 1 {
 		t.Fatalf("%d winners", count)
 	}
-	if _, err := s.ClaimNextDraft(item, "again"); err == nil {
+	if _, err := WorkFor(s).ClaimNextDraft(item, "again"); err == nil {
 		t.Fatal("replayed claim")
 	}
 }
 func TestNextWorkRead(t *testing.T) {
 	s, _ := startFixture(t, true, startSpecBody)
-	if item, err := s.NextWork("spec:work"); err != nil || item.Action != "start" || item.Claimed {
+	if item, err := WorkFor(s).NextWork("spec:work"); err != nil || item.Action != "start" || item.Claimed {
 		t.Fatal(item, err)
 	}
 	if _, ok, err := Starts(s).GetStartRecord("work"); err != nil || ok {
 		t.Fatal(err)
 	}
-	if _, err := s.NextWork("review:spec:../bad"); err == nil {
+	if _, err := WorkFor(s).NextWork("review:spec:../bad"); err == nil {
 		t.Fatal("escaped")
 	}
 }
@@ -56,7 +56,7 @@ func TestNextWorkValidationAndReport(t *testing.T) {
 		{"### Execution log\nRan tests.\n## 7. Final Report\n### Delivered scope\nRascunho: nada entregue ainda.", "write-report", "pose specs facts work --json"},
 	} {
 		s, _ := startFixture(t, true, body+tc.more)
-		got, err := s.NextWork("spec:work")
+		got, err := WorkFor(s).NextWork("spec:work")
 		if err != nil || got.Action != tc.action || got.Command != tc.command || got.Claimed {
 			t.Errorf("want %s got %+v err %v", tc.action, got, err)
 		}
@@ -92,7 +92,7 @@ func TestNextWorkSections(t *testing.T) {
 
 func TestNextWorkReservationLifetime(t *testing.T) {
 	s, _ := startFixture(t, true, strings.Replace(startSpecBody, "status: draft", "status: draft\npriority: 1", 1))
-	draft, err := s.NextWork("implementation")
+	draft, err := WorkFor(s).NextWork("implementation")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,7 +100,7 @@ func TestNextWorkReservationLifetime(t *testing.T) {
 	if err != nil || !winner.Claimed || winner.ExpiresAt == "" {
 		t.Fatal(winner, err)
 	}
-	if got, err := s.NextWork("implementation"); err != nil || got.Scope != "spec:dep" {
+	if got, err := WorkFor(s).NextWork("implementation"); err != nil || got.Scope != "spec:dep" {
 		t.Fatal(got, err)
 	}
 	expiry, err := time.Parse(time.RFC3339Nano, winner.ExpiresAt)
@@ -121,7 +121,7 @@ func TestNextWorkReservationLifetime(t *testing.T) {
 	if err := PublishIn(cache, nextReservations, raw, 0600); err != nil {
 		t.Fatal(err)
 	}
-	resumed, err := s.NextWork("implementation")
+	resumed, err := WorkFor(s).NextWork("implementation")
 	if err != nil || resumed.Action != "implement" {
 		t.Fatal(resumed, err)
 	}
@@ -131,14 +131,14 @@ func TestNextWorkReservationLifetime(t *testing.T) {
 	if err := PublishIn(cache, nextReservations, []byte("{}"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err = s.NextWork("implementation"); err == nil {
+	if _, err = WorkFor(s).NextWork("implementation"); err == nil {
 		t.Fatal("accepted malformed ledger")
 	}
 }
 func TestNextWorkReviewReservation(t *testing.T) {
 	body := strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1) + "\n## 4. Tasks\n- [x] done\n"
 	s, _ := startFixture(t, true, body)
-	item, err := s.NextWork("review")
+	item, err := WorkFor(s).NextWork("review")
 	if err != nil || item.Action != "review" {
 		t.Fatal(item, err)
 	}
@@ -148,7 +148,7 @@ func TestNextWorkReviewReservation(t *testing.T) {
 	if _, err = ClaimNextWork(s, item, "second"); err == nil {
 		t.Fatal("duplicate")
 	}
-	if got, err := s.NextWork("review"); err != nil || got.Action != "none" {
+	if got, err := WorkFor(s).NextWork("review"); err != nil || got.Action != "none" {
 		t.Fatal(got, err)
 	}
 }
@@ -161,7 +161,7 @@ func TestNextWorkUnmarkedReservation(t *testing.T) {
 	if err := publishDelegatedReviewAttempt(s.Root, a); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := s.NextWork("review"); err != nil || got.Action != "none" {
+	if got, err := WorkFor(s).NextWork("review"); err != nil || got.Action != "none" {
 		t.Fatal(got, err)
 	}
 }
@@ -171,7 +171,7 @@ func TestNextWorkConcurrentGroup(t *testing.T) {
 	s, _ := startFixture(t, true, body)
 	writeReviewFixture(t, s.Root, ".pose/specs/2026-09-27-dep.md", strings.Replace(body, "slug: work", "slug: dep", 1))
 	writeSettingsFile(t, s.Root, `{"schema_version":1,"values":{"gates.mode":"deferred","gates.batch_ceiling":2,"review.deferred_mode":"batch","review.batch_grouping":"accumulation"}}`)
-	item, err := s.NextWork("review")
+	item, err := WorkFor(s).NextWork("review")
 	if err != nil || len(item.Group) != 2 {
 		t.Fatal(item, err)
 	}
@@ -209,7 +209,7 @@ func TestNextWorkDispatchClaim(t *testing.T) {
 	body := strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1) + "\n## 4. Tasks\n- [x] done\n"
 	claim := func() (Store, NextWork) {
 		s, _ := startFixture(t, true, body)
-		item, err := s.NextWork("review")
+		item, err := WorkFor(s).NextWork("review")
 		if err != nil {
 			t.Fatal(err)
 		}

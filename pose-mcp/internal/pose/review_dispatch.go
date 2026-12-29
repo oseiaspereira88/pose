@@ -2418,15 +2418,15 @@ func identifiedReviewRun(run ReviewRun, transcript []byte) (ReviewRun, []byte) {
 	return run, events
 }
 
-func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, error) {
+func (s RunWriter) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, error) {
 	run, events := identifiedReviewRun(run, transcript)
 	// A run is kept where its bundle is (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
-	place, err := Evidence(s).reviewRunPlaceFor(run.BundleID, run.RunID)
+	place, err := s.evidence.reviewRunPlaceFor(run.BundleID, run.RunID)
 	if err != nil {
 		return ReviewRun{}, err
 	}
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, place.Dir, true)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, place.Dir, true)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -2448,7 +2448,7 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 	// after the witness completes when the same content is recorded again
 	// (spec pose-review-run-reaps-lingering-reviewer-processes, review round
 	// 14, N5).
-	if err := publishLedgerJSON(s.Root, place.Witness, witness); err != nil {
+	if err := publishLedgerJSON(s.root, place.Witness, witness); err != nil {
 		return ReviewRun{}, err
 	}
 	if err := afterRunWitnessPublished(run); err != nil {
@@ -2482,7 +2482,7 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 				payload["release_at"] = run.Interruption.ResetAt
 			}
 		}
-		emitActivity(s.recordActivityAt, kind, activitySpecOf(run.Scope), payload, run.RunID)
+		emitActivity(s.activity, kind, activitySpecOf(run.Scope), payload, run.RunID)
 	}
 	return run, nil
 }
@@ -3800,12 +3800,12 @@ func reviewDraftCheckEnv(context func() (string, error), executable func() (stri
 // request, the brief preview and the dispatch all render it here, so the
 // digest a request binds is the digest the dispatch checks (batch round 15,
 // convergence N1). It returns the notes the brief carries.
-func (s Store) RenderDispatchBrief(target, kind, notes string) (ReviewBrief, string, error) {
+func (s BriefRenderer) RenderDispatchBrief(target, kind, notes string) (ReviewBrief, string, error) {
 	brief, err := s.RenderReviewBrief(target, kind, notes)
 	if err != nil {
 		return ReviewBrief{}, notes, err
 	}
-	policy, perr := ReviewSettingsFor(s).GetReviewPolicy()
+	policy, perr := s.policy()
 	if perr != nil || policy.Convergence == nil {
 		return brief, notes, nil
 	}

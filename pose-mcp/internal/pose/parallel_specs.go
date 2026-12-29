@@ -93,7 +93,7 @@ func canonicalArtifactPath(p string) string {
 // overlap (R4); a spec waits for the batch after the one that holds a spec it
 // depends on, and a spec whose prerequisite outside the plan is not done is
 // blocked, never scheduled.
-func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, error) {
+func (s WorkPlanner) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, error) {
 	if max < 1 {
 		max = 1
 	}
@@ -101,7 +101,7 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 	// One catalogue observation selects the specs and gives every status;
 	// a second one after the reads proves nothing changed in between
 	// (batch review F6).
-	statuses, err := specDependencyReaderFor(s).specStatuses()
+	statuses, err := s.statuses()
 	if err != nil {
 		return ParallelSpecPlan{}, err
 	}
@@ -120,7 +120,7 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 			continue
 		}
 		seen[slug] = true
-		spec, err := Specs(s).Get(slug)
+		spec, err := s.spec(slug)
 		if err != nil {
 			return ParallelSpecPlan{}, err
 		}
@@ -133,12 +133,12 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 		}
 		specs = append(specs, *spec)
 	}
-	policy, err := LoadArtifactPolicy(s.Root)
+	policy, err := LoadArtifactPolicy(s.root)
 	if err != nil {
 		return ParallelSpecPlan{}, fmt.Errorf("pose: the artifact policy cannot be read: %w", err)
 	}
-	local, _ := ResolveDefaultProjectID(s.Root)
-	if after, err := specDependencyReaderFor(s).specStatuses(); err != nil {
+	local, _ := ResolveDefaultProjectID(s.root)
+	if after, err := s.statuses(); err != nil {
 		return ParallelSpecPlan{}, err
 	} else if !sameStatuses(statuses, after) {
 		return ParallelSpecPlan{}, fmt.Errorf("pose: the spec catalogue changed while it was planned; plan again")

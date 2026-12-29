@@ -443,7 +443,7 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 		}
 		slugs = append(slugs, slug)
 	}
-	lookup, lookupErr := store.SpecLookup()
+	lookup, lookupErr := pose.SpecDiscoveryFor(store).SpecLookup()
 	if lookupErr != nil {
 		lookup = pose.Specs(store).Get
 	}
@@ -478,7 +478,7 @@ func (checker *nativeChecker) checkArtifactContracts() {
 		checker.failOrWarn("artifact contract: history baseline: " + problem)
 	}
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
-	lookup, lookupErr := store.SpecLookup()
+	lookup, lookupErr := pose.SpecDiscoveryFor(store).SpecLookup()
 	if lookupErr != nil {
 		lookup = pose.Specs(store).Get
 	}
@@ -1846,7 +1846,7 @@ func (checker *nativeChecker) checkSettings() {
 		return
 	}
 	if policy, err := settings.Resolve(cfg.SettingFlowPolicy); err == nil && policy.Value != "sequential" {
-		queue, err := (pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, core.SystemClock().Now())
+		queue, err := pose.FlowFor(pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, core.SystemClock().Now())
 		if err != nil {
 			checker.issue(cliout.StateError, err.Error())
 			return

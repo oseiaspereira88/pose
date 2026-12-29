@@ -524,7 +524,7 @@ func (v *reviewOperationView) validateSpecs() error {
 			return fmt.Errorf("pose: review inputs changed during operation: spec %s", listed.Slug)
 		}
 	}
-	digest, err := scanSpecLocations(store.Root, store.fsys(), store.readSpecLocation, treeSpecLocations{}, int64(v.maxInputBytes), func(Spec) {})
+	digest, err := scanSpecLocations(store.Root, store.fsys(), SpecDiscoveryFor(store).readSpecLocation, treeSpecLocations{}, int64(v.maxInputBytes), func(Spec) {})
 	if v.specErr != nil {
 		if err != nil && err.Error() == v.specErr.Error() && digest == v.specDigest {
 			return nil
@@ -800,6 +800,6 @@ func reviewReaderFor(s Store) reviewReader {
 	return reviewReader{
 		root: s.Root, files: s.fsys(), view: s.reviewView,
 		project: s.FederatedProjectID, resolver: s.FederatedResolver,
-		readLocation: s.readSpecLocation, list: s.listCapturedSpecs,
+		readLocation: SpecDiscoveryFor(s).readSpecLocation, list: SpecDiscoveryFor(s).listCapturedSpecs,
 	}
 }

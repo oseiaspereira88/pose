@@ -63,12 +63,12 @@ var producerPhases = map[string][]string{
 }
 
 // SpecPhaseReadiness projects the phases of one spec from its obligations.
-func (s Store) SpecPhaseReadiness(slug string) (SpecPhases, error) {
-	spec, err := Specs(s).Get(slug)
+func (s ReadinessReader) SpecPhaseReadiness(slug string) (SpecPhases, error) {
+	spec, err := s.spec(slug)
 	if err != nil {
 		return SpecPhases{}, err
 	}
-	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:" + slug})
+	report, err := s.obligations(ObligationQuery{Scope: "spec:" + slug})
 	if err != nil {
 		return SpecPhases{}, err
 	}

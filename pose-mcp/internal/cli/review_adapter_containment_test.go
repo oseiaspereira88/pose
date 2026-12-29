@@ -74,7 +74,7 @@ func TestAdapterContainmentCLICleanupFailureIsRetainedAndNotApproval(t *testing.
 	if _, out := runPose(t, root, "review", "verify", "spec:alpha"); !strings.Contains(out, "draft=unknown") {
 		t.Fatal("cleanup failure disclosed approval", out)
 	}
-	metrics, err := s.Insights("workflow", 0)
+	metrics, err := pose.FlowFor(s).Insights("workflow", 0)
 	if err != nil || metrics.DelegatedReview.ByBundle[0].ApprovedDrafts != 0 {
 		t.Fatal(metrics, err)
 	}

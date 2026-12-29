@@ -33,7 +33,7 @@ type NextWork struct {
 	Blocking    map[string][]string `json:"blocking,omitempty"`
 }
 
-func (s Store) NextWork(query string) (NextWork, error) {
+func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 	result := NextWork{Schema: 1, Queue: query, Action: "none"}
 	if query != "implementation" && query != "review" {
 		scope, review := strings.CutPrefix(query, "review:")
@@ -44,7 +44,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		result.Scope = scope
 		var logged, reported bool
 		if ref.Kind == "spec" {
-			sp, err := Specs(s).Get(ref.Slug)
+			sp, err := s.spec(ref.Slug)
 			if err != nil {
 				return result, err
 			}
@@ -53,7 +53,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 				return result, nil
 			}
 			if sp.Status == "draft" {
-				plan, err := Starts(s).PreviewStart(sp.Slug)
+				plan, err := s.preview(sp.Slug)
 				if err != nil {
 					return result, err
 				}
@@ -74,7 +74,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 				logged, reported = nextWorkSections(sp.Body)
 			}
 		}
-		report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: scope})
+		report, err := s.obligations(ObligationQuery{Scope: scope})
 		if err != nil {
 			return result, err
 		}
@@ -95,7 +95,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 				return result, nil
 			}
 		}
-		state, err := s.GetCloseoutState(scope)
+		state, err := s.closeout(scope)
 		if err != nil {
 			return result, err
 		}
@@ -116,20 +116,20 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		}
 		return result, nil
 	}
-	ledger, _, err := readWorkLedger(s.Root, engineEffects().Now().UTC())
+	ledger, _, err := readWorkLedger(s.root, engineEffects().Now().UTC())
 	if err != nil {
 		return result, err
 	}
-	settings, err := SettingsReader(s).Load()
+	settings, err := s.settings.Load()
 	if err != nil {
 		return result, err
 	}
-	gates, err := SettingsReader(s).DeferredGates(settings)
+	gates, err := s.settings.DeferredGates(settings)
 	if err != nil {
 		return result, err
 	}
 	full := map[string]Spec{}
-	specs, err := Specs(s).Visit(func(sp Spec) error {
+	specs, err := s.visit(func(sp Spec) error {
 		if sp.Status == "in-progress" {
 			full[sp.Slug] = sp
 		}
@@ -161,21 +161,21 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			if _, reserved := ledger.Members[sp.Slug]; reserved {
 				continue
 			}
-			lock, err := (StartLocks{Root: s.Root}).StartLockState(sp.Slug)
+			lock, err := (StartLocks{Root: s.root}).StartLockState(sp.Slug)
 			if err != nil {
 				return result, err
 			}
 			if lock != nil {
 				continue
 			}
-			record, exists, err := Starts(s).GetStartRecord(sp.Slug)
+			record, exists, err := s.start(sp.Slug)
 			if err != nil {
 				return result, err
 			}
 			if exists && (record.Phase != "started" || sp.Status != "in-progress") {
 				continue
 			}
-			ready, err := s.SpecReadiness(sp.Slug)
+			ready, err := s.ready(sp.Slug)
 			if err != nil {
 				return result, err
 			}
@@ -184,7 +184,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			}
 			scope := "spec:" + sp.Slug
 			if sp.Status == "draft" {
-				plan, err := Starts(s).PreviewStart(sp.Slug)
+				plan, err := s.preview(sp.Slug)
 				if err != nil {
 					return result, err
 				}
@@ -203,7 +203,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		}
 		return result, nil
 	}
-	active, losses, err := (DelegationActivity{Root: s.Root}).ListDelegationActive()
+	active, losses, err := (DelegationActivity{Root: s.root}).ListDelegationActive()
 	if err != nil {
 		return result, err
 	}
@@ -217,7 +217,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 	for _, marker := range active {
 		busy[marker.Scope] = true
 	}
-	if err := busyReviewReservations(s, busy); err != nil {
+	if err := s.busy(busy); err != nil {
 		return result, err
 	}
 	var candidates []Spec
@@ -233,7 +233,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 	if gates.Review != nil && gates.Review.Mode == settingapi.ReviewModeBatch {
 		groups := gates.Review.Groups
 		if gates.Review.Grouping != settingapi.BatchGroupingAccumulate {
-			policy, err := LoadArtifactPolicyIn(s.fsys(), s.Root)
+			policy, err := LoadArtifactPolicyIn(s.files, s.root)
 			if err != nil {
 				return result, err
 			}
@@ -245,7 +245,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 				}
 				claims = append(claims, c...)
 			}
-			project, err := s.WriteProjectID()
+			project, err := s.projectID()
 			if err != nil {
 				return result, err
 			}
@@ -345,7 +345,7 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 		if err != nil {
 			return err
 		}
-		current, err := g.NextWork(item.Queue)
+		current, err := WorkFor(g).NextWork(item.Queue)
 		if err != nil {
 			return err
 		}
@@ -408,11 +408,11 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 
 // ClaimNextDraft is separate from discovery. A normal start can replay a
 // completed plan. A queue claim must instead lose under the same lock.
-func (s Store) ClaimNextDraft(item NextWork, agent string) (NextWork, error) {
+func (s WorkPlanner) ClaimNextDraft(item NextWork, agent string) (NextWork, error) {
 	if item.Queue != "implementation" || item.Action != "start" {
 		return NextWork{}, fmt.Errorf("draft required")
 	}
-	return ClaimNextWork(s, item, agent)
+	return s.claim(item, agent)
 }
 func startSelectedDraft(s Store, item NextWork, agent string) (NextWork, error) {
 	if item.Queue != "implementation" || item.Action != "start" {

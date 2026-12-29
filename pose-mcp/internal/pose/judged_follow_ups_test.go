@@ -79,7 +79,7 @@ func TestASealedBundleCarriesTheJudgedFollowUps(t *testing.T) {
 	if got := bundle.Payload.Plan.JudgedFollowUps; len(got) != 1 || got[0].ID != "J1" {
 		t.Fatalf("R1: the bundle sealed %+v", got)
 	}
-	brief, err := store.RenderReviewBrief(bundle.BundleID, "", "")
+	brief, err := Briefs(store).RenderReviewBrief(bundle.BundleID, "", "")
 	if err != nil || !strings.Contains(brief.Text, "- J1: ") {
 		t.Fatalf("R2: the brief does not list the sealed follow-up: %v", err)
 	}

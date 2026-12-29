@@ -68,7 +68,7 @@ func TestDelegatedReviewRequestIsFulfilledByAVerifiedRun(t *testing.T) {
 		t.Fatal("a fulfilled rejection approved the scope")
 	}
 	// A fulfilled request is not waiting (review round 3, R3-F02).
-	if waits, err := f.store.GovernanceWaits(time.Now()); err != nil || waits.Open != 0 || waits.Resolved != 1 {
+	if waits, err := GovernanceFor(f.store).GovernanceWaits(time.Now()); err != nil || waits.Open != 0 || waits.Resolved != 1 {
 		t.Fatalf("waits: %+v %v", waits, err)
 	}
 	again, err := fulfil(f, view, run.RunID, "k1")
@@ -412,7 +412,7 @@ func TestForgedFulfillmentsSatisfyNothing(t *testing.T) {
 		t.Fatalf("a forged fulfilment counted while current: %+v %v", v.State, err)
 	}
 	// Nor does it end the wait (review round 4, R4-F03).
-	if waits, err := f.store.GovernanceWaits(time.Now()); err != nil || waits.Open != 1 || waits.Resolved != 0 {
+	if waits, err := GovernanceFor(f.store).GovernanceWaits(time.Now()); err != nil || waits.Open != 1 || waits.Resolved != 0 {
 		t.Fatalf("a forged fulfilment ended the wait: %+v %v", waits, err)
 	}
 	policy := filepath.Join(f.store.Root, ".pose", "policy", "review.json")
@@ -634,7 +634,7 @@ func TestAStaleFulfilledRequestIsReplaced(t *testing.T) {
 	}
 	// The service was still performed: its wait ended (review round 6,
 	// R6-F03).
-	if waits, err := f.store.GovernanceWaits(time.Now()); stale.FulfilledSeq == 0 || err != nil || waits.Resolved != 1 {
+	if waits, err := GovernanceFor(f.store).GovernanceWaits(time.Now()); stale.FulfilledSeq == 0 || err != nil || waits.Resolved != 1 {
 		t.Fatalf("a historical fulfilment reopened its wait: %d %+v %v", stale.FulfilledSeq, waits, err)
 	}
 	f.bundle = resealAfter(t, f)

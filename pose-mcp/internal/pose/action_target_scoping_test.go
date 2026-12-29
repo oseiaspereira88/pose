@@ -55,7 +55,7 @@ func TestActionTargetCrossArtifactEffectsAndLegacyEmptyScope(t *testing.T) {
 	if got := actionTargetItems(t, s, "spec:beta"); len(got) != 1 {
 		t.Fatalf("target query: %+v", got)
 	}
-	phases, e := s.SpecPhaseReadiness("beta")
+	phases, e := ReadinessFor(s).SpecPhaseReadiness("beta")
 	if e != nil {
 		t.Fatal(e)
 	}

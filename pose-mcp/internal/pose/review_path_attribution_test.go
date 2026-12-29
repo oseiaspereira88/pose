@@ -189,7 +189,7 @@ func TestGovernanceReplayCountsSharedCommitFacts(t *testing.T) {
 	if len(bundle.Payload.Subject.Attribution) == 0 {
 		t.Fatal("the sealed subject records no attribution")
 	}
-	report, err := store.GovernanceReplay(0)
+	report, err := GovernanceFor(store).GovernanceReplay(0)
 	if err != nil {
 		t.Fatal(err)
 	}

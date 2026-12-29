@@ -815,7 +815,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			selection.Status = canonicalList(selection.Status)
 			selection.Components = canonicalList(selection.Components)
-			discovery, err := store.DiscoverSpecs(selection)
+			discovery, err := pose.SpecDiscoveryFor(store).DiscoverSpecs(selection)
 			if err != nil {
 				return nil, err
 			}
@@ -919,13 +919,13 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if project == "" {
 			project = s.roots.Context().DefaultProjectID
 		}
-		readiness, err := store.SpecReadinessWithResolver(a.Slug, project, resolver)
+		readiness, err := pose.ReadinessFor(store).SpecReadinessWithResolver(a.Slug, project, resolver)
 		if err != nil || !a.Phases {
 			return readiness, err
 		}
 		// `ready` keeps its legacy meaning; partial eligibility lives only in
 		// the separate phases block (spec pose-phase-scoped-readiness).
-		phases, err := store.SpecPhaseReadiness(a.Slug)
+		phases, err := pose.ReadinessFor(store).SpecPhaseReadiness(a.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -1290,7 +1290,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &q); err != nil || q.Agent == "" || (q.Queue != "implementation" && q.Queue != "review") {
 			return nil, fmt.Errorf("pose_next_claim: required arguments queue and agent")
 		}
-		item, err := store.NextWork(q.Queue)
+		item, err := pose.WorkFor(store).NextWork(q.Queue)
 		if err != nil || !q.Apply {
 			return item, err
 		}
@@ -1303,7 +1303,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &q); err != nil || q.Claim || q.Queue == "" {
 			return nil, fmt.Errorf("pose_next: required argument queue must select a read-only query")
 		}
-		return store.NextWork(q.Queue)
+		return pose.WorkFor(store).NextWork(q.Queue)
 	case "pose_obligations":
 		var a struct {
 			Holder string `json:"holder"`
@@ -1339,7 +1339,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		}
 		// Effective governance is read live from the policies the gates read,
 		// so it is current even when the persisted artifact is stale.
-		governance, governanceErr := store.EffectiveGovernance(a.GovernanceScope)
+		governance, governanceErr := pose.GovernanceFor(store).EffectiveGovernance(a.GovernanceScope)
 		if governanceErr != nil {
 			return nil, governanceErr
 		}
@@ -1557,7 +1557,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_insights: invalid arguments")
 		}
-		return store.Insights(a.GroupBy, a.SinceDays)
+		return pose.FlowFor(store).Insights(a.GroupBy, a.SinceDays)
 	case "pose_governance_stats":
 		var a struct {
 			Waits        bool   `json:"waits"`
@@ -1571,10 +1571,10 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_governance_stats: invalid arguments")
 		}
 		if a.Waits {
-			w, err := store.GovernanceWaits(core.SystemClock().Now())
+			w, err := pose.GovernanceFor(store).GovernanceWaits(core.SystemClock().Now())
 			return map[string]any{"waits": w}, err
 		}
-		report, err := store.GovernanceOutcomes(pose.GovernanceOutcomesQuery{
+		report, err := pose.GovernanceFor(store).GovernanceOutcomes(pose.GovernanceOutcomesQuery{
 			ProjectID: store.FederatedProjectID,
 			SinceDays: a.SinceDays, MaturityDays: a.MaturityDays, MinSample: a.MinSample,
 			Band: a.Band, ReportType: a.ReportType,

@@ -48,7 +48,7 @@ func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "ls"); code != 0 || !strings.Contains(out, "cause=usage-limit") || !strings.Contains(out, "partial=true") || strings.Contains(out, "fixture-private-session") {
 		t.Fatal(code, out)
 	}
-	metrics, e := s.Insights("workflow", 0)
+	metrics, e := posemodel.FlowFor(s).Insights("workflow", 0)
 	if e != nil || metrics.DelegatedReview.ByBundle[0].RejectingDrafts != 0 {
 		t.Fatal("partial counted as verdict", e)
 	}
@@ -79,7 +79,7 @@ func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
 	if len(runs) != 2 {
 		t.Fatal("duplicate process")
 	}
-	metrics, e = s.Insights("workflow", 0)
+	metrics, e = posemodel.FlowFor(s).Insights("workflow", 0)
 	m := metrics.DelegatedReview.ByBundle[0]
 	if e != nil || m.Attempts != 1 || m.Resumes != 1 || m.Reruns != 0 || m.ApprovedDrafts != 1 || m.RejectingDrafts != 0 {
 		t.Fatal(m, e)

@@ -41,7 +41,7 @@ func TestQualifiedArtifactCLIProjectionDatedAndTyped(t *testing.T) {
 	if !dep.Resolved || dep.Blocking || dep.Identity.String() != "xref:other-project/spec:upstream" || dep.SourceDigest == "" {
 		t.Fatalf("dependency: %+v", dep)
 	}
-	ready, err := (pose.Store{Root: self}).SpecReadiness("consumer")
+	ready, err := pose.ReadinessFor(pose.Store{Root: self}).SpecReadiness("consumer")
 	if err != nil || !ready.Ready {
 		t.Fatalf("readiness: %+v %v", ready, err)
 	}
@@ -79,7 +79,7 @@ func TestQualifiedArtifactCLIProjectionDatedAndTyped(t *testing.T) {
 	}
 	// A same-slug local spec cannot satisfy an unavailable external source.
 	writePortfolioSpec(t, self, "upstream", "done", "")
-	ready, err = (pose.Store{Root: self}).SpecReadiness("consumer")
+	ready, err = pose.ReadinessFor(pose.Store{Root: self}).SpecReadiness("consumer")
 	if err != nil || ready.Ready {
 		t.Fatalf("fallback: %+v %v", ready, err)
 	}

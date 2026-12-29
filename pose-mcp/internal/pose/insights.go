@@ -44,9 +44,9 @@ type insightRecord struct {
 }
 
 // Insights aggregates local report history without network or shell execution.
-func (s Store) Insights(groupBy string, sinceDays int) (*InsightsResult, error) {
+func (s FlowReader) Insights(groupBy string, sinceDays int) (*InsightsResult, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
-	s = s.WithReviewInventory()
+	ledger := s.ledger()
 	if groupBy == "" {
 		groupBy = "workflow"
 	}
@@ -56,13 +56,13 @@ func (s Store) Insights(groupBy string, sinceDays int) (*InsightsResult, error) 
 	if sinceDays < 0 {
 		return nil, fmt.Errorf("pose_insights: since_days must be non-negative")
 	}
-	records, invalid, err := readInsightHistory(s.Root)
+	records, invalid, err := readInsightHistory(s.root)
 	if err != nil {
 		return nil, err
 	}
 	rows, skipped := aggregateInsightRows(records, groupBy, sinceDays)
 	return &InsightsResult{
-		DelegatedReview:        attemptLedgerFor(s).delegatedReviewInsights(sinceDays),
+		DelegatedReview:        ledger.delegatedReviewInsights(sinceDays),
 		GroupBy:                groupBy,
 		SinceDays:              sinceDays,
 		RecordsScanned:         len(records),

@@ -84,7 +84,7 @@ func governingBundles(readAttestations attestationReader, byScope map[string][]R
 	return latest
 }
 
-func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
+func (s GovernanceReader) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 	if limit == 0 {
 		limit = 10000
 	}
@@ -98,18 +98,18 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 	bytesLeft := int64(128 << 20)
 	// The records of the ledger of before and those kept by scope are read
 	// alike (spec pose-evidence-ledgers-keyed-by-scope R1).
-	keyedBundles, err := Evidence(s).keyedBundleIDs()
+	keyedBundles, err := s.evidence.keyedBundleIDs()
 	if err != nil {
 		return report, err
 	}
-	keyedAttestations, err := Evidence(s).keyedAttestationIDs()
+	keyedAttestations, err := s.evidence.keyedAttestationIDs()
 	if err != nil {
 		return report, err
 	}
 	for _, kind := range []string{"review-bundles", "review-attestations"} {
 		type replayRecord struct{ id, file string }
 		records := []replayRecord{}
-		dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, InstanceRel(s.Root, kind), false)
+		dir, err := ensureReviewArtifactDirIn(s.files, s.root, InstanceRel(s.root, kind), false)
 		if err != nil && !os.IsNotExist(err) {
 			return report, err
 		}
@@ -126,15 +126,15 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 		}
 		if kind == "review-bundles" {
 			for _, id := range keyedBundles {
-				rel, err := Evidence(s).ReviewBundleRecordRel(id)
+				rel, err := s.evidence.ReviewBundleRecordRel(id)
 				if err != nil {
 					return report, err
 				}
-				records = append(records, replayRecord{id, filepath.Join(s.Root, filepath.FromSlash(rel))})
+				records = append(records, replayRecord{id, filepath.Join(s.root, filepath.FromSlash(rel))})
 			}
 		} else {
 			for _, id := range keyedAttestations {
-				place, err := Evidence(s).findKeyedAttestation(id)
+				place, err := s.evidence.findKeyedAttestation(id)
 				if err != nil {
 					return report, err
 				}
@@ -162,7 +162,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			}
 			id := record.id
 			if kind == "review-bundles" {
-				bundle, err := Evidence(s).LoadReviewBundle(id)
+				bundle, err := s.evidence.LoadReviewBundle(id)
 				if err != nil {
 					report.ArtifactsInvalid++
 					report.Complete = false
@@ -172,7 +172,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 				byScope[bundle.Payload.Scope.Ref] = append(byScope[bundle.Payload.Scope.Ref], bundle)
 				continue
 			}
-			att, err := Evidence(s).LoadReviewAttestation(id)
+			att, err := s.evidence.LoadReviewAttestation(id)
 			if err != nil {
 				report.ArtifactsInvalid++
 				report.Complete = false
@@ -195,7 +195,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 				continue
 			}
 			report.ApprovingAttestations++
-			frozen, hypothetical := replayReviewBlockers(attestationChecksFor(s).validateBundleAttestationWith, bundle, att)
+			frozen, hypothetical := replayReviewBlockers(s.validate, bundle, att)
 			if len(frozen) > 0 {
 				report.FrozenRejected++
 			} else {
@@ -218,19 +218,19 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			}
 		}
 	}
-	specs, err := Specs(s).List("", "")
+	specs, err := s.list("", "")
 	if err != nil {
 		return report, err
 	}
 	report.Specs = len(specs)
-	latest := governingBundles(ReviewArchiveFor(s).ReadReviewAttestations, byScope)
+	latest := governingBundles(s.archive.ReadReviewAttestations, byScope)
 	for i, spec := range specs {
 		if i >= limit {
 			report.Complete = false
 			report.SpecsUnknown += len(specs) - i
 			break
 		}
-		status, err := Starts(s).GetStartStatus(spec.Slug)
+		status, err := s.startStatus(spec.Slug)
 		if err != nil {
 			report.UnknownStartOrigins++
 		} else {
@@ -246,7 +246,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			continue
 		}
 		report.SpecsWithSubject++
-		delta, err := AssessDesignDeltaIn(s.fsys(), s.Root, bundle.Payload.Subject, bundle.Payload.Scope.Ref, DesignDeltaOptions{})
+		delta, err := AssessDesignDeltaIn(s.files, s.root, bundle.Payload.Subject, bundle.Payload.Scope.Ref, DesignDeltaOptions{})
 		if err != nil {
 			report.SpecsWithUnknownStructure++
 			continue

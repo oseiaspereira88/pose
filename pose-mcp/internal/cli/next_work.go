@@ -34,7 +34,7 @@ func cmdNextWork(root string, args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, "pose next implementation|review --claim --agent id")
 	}
 	s := pose.Store{Root: root}
-	item, err := s.NextWork(args[0])
+	item, err := pose.WorkFor(s).NextWork(args[0])
 	if err == nil && claim {
 		item, err = pose.ClaimNextWork(s, item, agent)
 	}

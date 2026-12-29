@@ -51,7 +51,7 @@ func Provenance(s Store) RunProvenance {
 		origin:        dispatchOriginFor(s),
 		reviewTime:    s.reviewTime,
 		operation:     func() RunProvenance { return Provenance(s.reviewOperation()) },
-		render:        s.renderReviewBriefPinned,
+		render:        Briefs(s).renderReviewBriefPinned,
 		lifecycleDone: scopeLifecycleFor(s).scopeLifecycleDone,
 		attestations:  ReviewArchiveFor(s).ReadReviewAttestations,
 		carries:       approvalEvidenceFor(s).approvalCarriesHereWhy,

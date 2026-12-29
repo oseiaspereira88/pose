@@ -66,7 +66,7 @@ func TestAvailabilityReadsTheLastRunByInstant(t *testing.T) {
 			run.Status, run.PartialDigest = ReviewRunInterrupted, digestBytes(nil)
 			run.Interruption = &ReviewInterruption{Cause: "usage-limit", ResetAt: now.Add(time.Hour).Format(time.RFC3339)}
 		}
-		if _, err := s.recordReviewRun(run, nil); err != nil {
+		if _, err := RunWrites(s).recordReviewRun(run, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -83,7 +83,7 @@ func TestAvailabilityIsUnknownOverAnUnreadableHistory(t *testing.T) {
 	policy := routingPolicy(t, `{"schema_version":2,"agents":{"x":{"vendor":"openai","model":"m","cli":"sh","commands":{"read":["sh"]}}}}`)
 	run := ReviewRun{SchemaVersion: 1, BundleID: "rvb-fixture", Scope: "spec:backend", Adapter: "x", StartedAt: now.Format(time.RFC3339Nano), EndedAt: now.Format(time.RFC3339Nano), Status: ReviewRunInterrupted,
 		PartialDigest: digestBytes(nil), Interruption: &ReviewInterruption{Cause: "usage-limit", ResetAt: "not-an-instant"}}
-	if _, err := s.recordReviewRun(run, nil); err != nil {
+	if _, err := RunWrites(s).recordReviewRun(run, nil); err != nil {
 		t.Fatal(err)
 	}
 	if a := Delegations(s).DelegationAvailabilityOf(policy, now, false)["x"]; a.State == DelegationAgentAvailable || !strings.Contains(a.Detail, "could not be read") {

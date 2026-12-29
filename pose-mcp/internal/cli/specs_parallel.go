@@ -58,7 +58,7 @@ func cmdSpecsParallelPlan(root string, args []string, stdout, stderr io.Writer) 
 			source = "default 1: " + problem
 		}
 	}
-	plan, err := posemodel.Store{Root: root}.ParallelSpecPlan(slugs, max)
+	plan, err := posemodel.WorkFor(posemodel.Store{Root: root}).ParallelSpecPlan(slugs, max)
 	if err != nil {
 		out.Failure("pose specs parallel-plan: " + err.Error())
 		return 1

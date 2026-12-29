@@ -413,7 +413,7 @@ func cmdStats(root string, args []string, stdout, stderr io.Writer) int {
 	if by != "workflow" && by != "task" && by != "context" {
 		return usageError(stderr, "pose stats: invalid grouping")
 	}
-	result, err := (posepkg.Store{Root: root}).Insights(by, since)
+	result, err := posepkg.FlowFor(posepkg.Store{Root: root}).Insights(by, since)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -446,12 +446,12 @@ func cmdStats(root string, args []string, stdout, stderr io.Writer) int {
 		if !confinedOutput(root, out) {
 			return usageError(stderr, "pose stats: --out must remain inside project")
 		}
-		workflows, err := (posepkg.Store{Root: root}).Insights("workflow", since)
+		workflows, err := posepkg.FlowFor(posepkg.Store{Root: root}).Insights("workflow", since)
 		if err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
-		tasks, err := (posepkg.Store{Root: root}).Insights("task", since)
+		tasks, err := posepkg.FlowFor(posepkg.Store{Root: root}).Insights("task", since)
 		if err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1

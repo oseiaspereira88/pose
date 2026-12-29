@@ -54,7 +54,7 @@ func TestQueueDispatchProcess(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			body := strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1) + "\n## 4. Tasks\n- [x] done\n"
 			s, _ := startFixture(t, true, body)
-			item, err := s.NextWork("review")
+			item, err := WorkFor(s).NextWork("review")
 			if err != nil {
 				t.Fatal(err)
 			}

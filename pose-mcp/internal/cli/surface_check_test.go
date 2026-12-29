@@ -176,7 +176,9 @@ func TestSurfaceCheckReadsSmokeObservationsPerTarget(t *testing.T) {
 				}
 				loadSmokeResults = func(string) ([]posemodel.SmokeResult, error) { return c.smoke, nil }
 				t.Cleanup(func() {
-					loadSmokeResults = func(root string) ([]posemodel.SmokeResult, error) { return posemodel.Store{Root: root}.SmokeResults() }
+					loadSmokeResults = func(root string) ([]posemodel.SmokeResult, error) {
+						return posemodel.Verdicts(posemodel.Store{Root: root}).SmokeResults()
+					}
 				})
 				var out, errOut bytes.Buffer
 				code := cmdSurfaceCheck(root, []string{"--spec", "alpha", "--strict"}, &out, &errOut)

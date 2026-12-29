@@ -215,7 +215,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 		fn   func(Store) ([]Obligation, error)
 	}{
 		{"readiness", func(store Store) ([]Obligation, error) {
-			return readinessObligations(store.Root, store.fsys(), store.FederatedResolver, store.SpecReadinessWithResolver, project, specs)
+			return readinessObligations(store.Root, store.fsys(), store.FederatedResolver, ReadinessFor(store).SpecReadinessWithResolver, project, specs)
 		}},
 		{"closeout", func(store Store) ([]Obligation, error) {
 			// Share the bounded review catalogue without opening another Git

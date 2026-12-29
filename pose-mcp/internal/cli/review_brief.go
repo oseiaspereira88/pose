@@ -7,6 +7,8 @@ import (
 	"io"
 	"os"
 	"strings"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 const reviewBriefUsage = "Usage: pose review brief <bundle-id|scope> [--kind review|adjudication|smoke] [--note-file <path>] [--json]"
@@ -57,7 +59,7 @@ func cmdReviewBrief(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		ref = resolved
 	}
-	brief, _, err := store.RenderDispatchBrief(ref, kind, notes)
+	brief, _, err := posemodel.Briefs(store).RenderDispatchBrief(ref, kind, notes)
 	if err != nil {
 		render(stdout, stderr).Failure("pose review brief: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1

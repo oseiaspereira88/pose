@@ -193,5 +193,5 @@ type FollowupReader struct {
 }
 
 func Followups(s Store) FollowupReader {
-	return FollowupReader{root: s.Root, files: s.fsys(), discover: s.discoverSpecs}
+	return FollowupReader{root: s.Root, files: s.fsys(), discover: SpecDiscoveryFor(s).discoverSpecs}
 }

@@ -587,7 +587,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 	// and a record that does not verify, are warned about.
 	adjudicationFailures := 0
 	if root, err := inputs.rootAt(filepath.Dir(specPath)); err == nil {
-		if adjudications, err := (posepkg.Store{Root: root}).SpecAdjudications(slug); err == nil && len(adjudications) > 0 {
+		if adjudications, err := posepkg.Verdicts(posepkg.Store{Root: root}).SpecAdjudications(slug); err == nil && len(adjudications) > 0 {
 			for _, a := range adjudications {
 				switch {
 				case !a.Verified:
@@ -1488,7 +1488,7 @@ func lintCatalogFor(root string) *lintCatalog {
 func (c *lintCatalog) load() {
 	c.once.Do(func() {
 		store := posepkg.Store{Root: c.root}
-		if lookup, err := store.SpecLookup(); err == nil {
+		if lookup, err := posepkg.SpecDiscoveryFor(store).SpecLookup(); err == nil {
 			c.lookup = lookup
 		} else {
 			c.lookup = posepkg.Specs(store).Get

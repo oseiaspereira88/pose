@@ -36,7 +36,7 @@ func ObligationsFor(s Store) ObligationReader {
 			return s.withGovernanceReadView(view, name).withSpecSnapshot()
 		},
 		currentFiles: func() Files { return s.withoutGovernanceReadView().fsys() },
-		readIndex:    IndexReads(s).ReadIndex, discover: s.discoverSpecs, roadmap: Roadmaps(s).Get,
+		readIndex:    IndexReads(s).ReadIndex, discover: SpecDiscoveryFor(s).discoverSpecs, roadmap: Roadmaps(s).Get,
 		members: closeoutMembersFor(s), history: reviewHistoryReaderFor(s),
 		milestones: Progress(s).MilestonesWithTerminalMembers, closed: s.doctorMemoClosedByReceipt,
 		unreviewed: scopeLifecycleFor(s).declaredUnreviewed,

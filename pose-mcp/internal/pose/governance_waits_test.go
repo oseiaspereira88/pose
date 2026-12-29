@@ -34,7 +34,7 @@ func TestWaitsSeparateAgeAttributedWaitAndKnownBlocking(t *testing.T) {
 	if _, err := ActionWrites(s).ResolveActionRequest(answer(b, "human:maintainer", "preserve-v1", "kb"), t0.Add(90*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	report, err := s.GovernanceWaits(t0.Add(2 * time.Hour))
+	report, err := GovernanceFor(s).GovernanceWaits(t0.Add(2 * time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,7 +66,7 @@ func TestReworkClassifiesByWhatChangedAndKeepsUnknown(t *testing.T) {
 	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
-	report, err := store.GovernanceRework()
+	report, err := GovernanceFor(store).GovernanceRework()
 	if err != nil {
 		t.Fatal(err)
 	}

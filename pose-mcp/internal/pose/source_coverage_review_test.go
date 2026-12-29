@@ -349,7 +349,7 @@ func TestTheDebtClassificationSaysWhenItCouldNotReadTheBacklog(t *testing.T) {
 func TestGovernanceConsumersDiscloseTheRecordsTheyCouldNotRead(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000d1.json", `{"bundle_id":"`+bundle.BundleID+`","decision":"rej`)
-	rework, err := store.GovernanceRework()
+	rework, err := GovernanceFor(store).GovernanceRework()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +364,7 @@ func TestGovernanceConsumersDiscloseTheRecordsTheyCouldNotRead(t *testing.T) {
 		t.Fatalf("inventory complete=%v limitations=%v", inventory.Complete, inventory.Limitations)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-bundles/rvb-00000000000000d2.json", `{"payload":{"scope":{"ref":"spec:backend","tr`)
-	effective, err := store.EffectiveGovernance("spec:backend")
+	effective, err := GovernanceFor(store).EffectiveGovernance("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

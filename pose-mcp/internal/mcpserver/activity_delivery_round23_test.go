@@ -39,7 +39,7 @@ func TestAToolCallDeliversTheActivityItRecorded(t *testing.T) {
 		t.Fatal(err)
 	}
 	pose.TakeActivityRecorded()
-	if err := (pose.Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "alpha"); err != nil {
+	if err := pose.Activities(pose.Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "alpha"); err != nil {
 		t.Fatal(err)
 	}
 	deliverRecordedActivity()

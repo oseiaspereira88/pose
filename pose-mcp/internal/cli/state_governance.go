@@ -29,7 +29,7 @@ func cmdStateGovernance(root string, args []string, stdout, stderr io.Writer) in
 			return usageError(stderr, usage)
 		}
 	}
-	projection, err := pose.Store{Root: root}.EffectiveGovernance(scope)
+	projection, err := pose.GovernanceFor(pose.Store{Root: root}).EffectiveGovernance(scope)
 	if err != nil {
 		render(stdout, stderr).Failure("pose state --governance: " + err.Error())
 		return 1

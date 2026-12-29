@@ -19,7 +19,7 @@ func TestNextWorkParity(t *testing.T) {
 	srv := httptest.NewServer(New(s).Handler("", ""))
 	defer srv.Close()
 	_, out := post(t, srv, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_next","arguments":{"queue":"spec:example"}}}`)
-	direct, err := s.NextWork("spec:example")
+	direct, err := pose.WorkFor(s).NextWork("spec:example")
 	if err != nil {
 		t.Fatal(err)
 	}

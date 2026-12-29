@@ -74,7 +74,7 @@ var activityNow = engineEffects().Now
 // gives the same id (R1). The error, if any, is for the caller to warn
 // about; it never fails the operation (R3). Outside a Git repository there
 // is no journal and nothing is recorded.
-func (s Store) RecordActivity(kind, spec string, payload map[string]string, identity ...string) error {
+func (s ActivityWriter) RecordActivity(kind, spec string, payload map[string]string, identity ...string) error {
 	return s.recordActivityAt(kind, spec, "", payload, identity...)
 }
 
@@ -82,8 +82,8 @@ func (s Store) RecordActivity(kind, spec string, payload map[string]string, iden
 // it has one (a sealed bundle's subject), not the checkout's: repeating it
 // after an unrelated commit gives the same event (batch round 20,
 // activity-events-journal N3).
-func (s Store) recordActivityAt(kind, spec, at string, payload map[string]string, identity ...string) error {
-	dir, err := activityJournalDir(s.Root)
+func (s ActivityWriter) recordActivityAt(kind, spec, at string, payload map[string]string, identity ...string) error {
+	dir, err := activityJournalDir(s.root)
 	if err != nil {
 		return fmt.Errorf("pose: activity not recorded: %w", err)
 	}
@@ -92,17 +92,17 @@ func (s Store) recordActivityAt(kind, spec, at string, payload map[string]string
 	}
 	head := at
 	if head == "" {
-		head = activityGit(s.Root, "rev-parse", "--verify", "-q", "HEAD")
+		head = activityGit(s.root, "rev-parse", "--verify", "-q", "HEAD")
 	}
 	// A branch name follows the same privacy rule as the payload (J03).
-	branch := activityGit(s.Root, "symbolic-ref", "--short", "-q", "HEAD")
+	branch := activityGit(s.root, "symbolic-ref", "--short", "-q", "HEAD")
 	if !activityValueKept(branch) {
 		branch = ""
 	}
 	event := ActivityEvent{
-		Schema: ActivitySchema, Kind: kind, ProjectID: activityProjectID(s, dir), Spec: spec,
+		Schema: ActivitySchema, Kind: kind, ProjectID: s.projectID(dir), Spec: spec,
 		Branch: branch, Head: head,
-		Actor: activityActor(s.Root), OccurredAt: activityNow().UTC().Format(time.RFC3339Nano),
+		Actor: activityActor(s.root), OccurredAt: activityNow().UTC().Format(time.RFC3339Nano),
 		Payload: activityPayload(payload),
 	}
 	h := sha256.New()
@@ -118,7 +118,7 @@ func (s Store) recordActivityAt(kind, spec, at string, payload map[string]string
 	if err := appendActivityLine(filepath.Join(dir, activityJournalName), append(line, '\n')); err != nil {
 		return fmt.Errorf("pose: activity not recorded: %w", err)
 	}
-	noteActivityRecorded(s.Root)
+	noteActivityRecorded(s.root)
 	return nil
 }
 

@@ -457,7 +457,7 @@ func Starts(s Store) StartReader {
 	return StartReader{
 		root: s.Root, files: s.fsys(), spec: Specs(s).Get,
 		settings: ReviewSettingsFor(s), loadSettings: SettingsReader(s).Load,
-		readiness: s.SpecReadiness, restrictions: s.GovernedEffectRestrictions,
+		readiness: ReadinessFor(s).SpecReadiness, restrictions: s.GovernedEffectRestrictions,
 		reviewPlan: func(ref string) (ReviewPlan, error) {
 			current := s
 			if current.indexPin == nil {
@@ -478,7 +478,7 @@ type StartWriter struct {
 }
 
 func StartWrites(s Store) StartWriter {
-	return StartWriter{activity: s.recordActivityAt, guard: func(operation string, run func(startRecords) error) error {
+	return StartWriter{activity: Activities(s).recordActivityAt, guard: func(operation string, run func(startRecords) error) error {
 		return s.withGovernanceWriteGuard(operation, func(guarded Store) error {
 			return run(startJournal(Starts(guarded)))
 		})

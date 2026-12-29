@@ -211,12 +211,12 @@ func (s closeoutMembers) estimateWork(scope string, all map[string]Spec) ([]stri
 	return uniqueSorted(work), nil
 }
 
-func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate) (Estimate, error) {
+func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Estimate) (Estimate, error) {
 	e := Estimate{Scope: scope, AsOf: asOf.UTC(), Fallback: "project", Changes: []string{}}
 	if scope != "project" && !strings.HasPrefix(scope, "roadmap:") && !strings.HasPrefix(scope, "milestone:") {
 		return e, fmt.Errorf("unsupported forecast scope")
 	}
-	id, err := s.WriteProjectID()
+	id, err := s.projectID()
 	if err != nil {
 		return e, err
 	}
@@ -224,7 +224,7 @@ func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate)
 	if prior != nil && (prior.Project != id || prior.Scope != scope || prior.AsOf.IsZero() || !prior.AsOf.Before(asOf)) {
 		return e, fmt.Errorf("incompatible prior forecast")
 	}
-	specs, err := Specs(s).List("", "")
+	specs, err := s.list("", "")
 	if err != nil {
 		return e, err
 	}
@@ -232,11 +232,11 @@ func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate)
 	for _, sp := range specs {
 		all[sp.Slug] = sp
 	}
-	e.Work, err = closeoutMembersFor(s).estimateWork(scope, all)
+	e.Work, err = s.estimate(scope, all)
 	if err != nil {
 		return e, err
 	}
-	history, err := Phases(s).SpecPhases("project")
+	history, err := s.phases("project")
 	if err != nil {
 		return e, err
 	}
@@ -407,11 +407,11 @@ func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (E
 	if err != nil || !origin.Before(now) {
 		return Estimate{}, fmt.Errorf("invalid historical cutoff")
 	}
-	prior, err := old.EstimateThroughput(scope, origin, nil)
+	prior, err := FlowFor(old).EstimateThroughput(scope, origin, nil)
 	if err != nil {
 		return Estimate{}, err
 	}
-	result, err := s.EstimateThroughput(scope, now, &prior)
+	result, err := FlowFor(s).EstimateThroughput(scope, now, &prior)
 	if err != nil {
 		return Estimate{}, err
 	}

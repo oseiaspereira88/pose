@@ -84,7 +84,7 @@ func TestGovernedCapabilitiesNameTheToggleWhenNotAdopted(t *testing.T) {
 	setCausalityCutoffPolicy(t, root, func(p map[string]any) {
 		p["enabled"], p["review_bundles"], p["review_bundles_adopted_at"] = true, true, "2026-08-01"
 	})
-	report, err := store.EffectiveGovernance("")
+	report, err := GovernanceFor(store).EffectiveGovernance("")
 	if err != nil {
 		t.Fatal(err)
 	}

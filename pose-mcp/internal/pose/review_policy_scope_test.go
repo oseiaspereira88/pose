@@ -33,7 +33,7 @@ func TestPolicyScopeRejectsUnsupportedMapKeys(t *testing.T) {
 					if err == nil || !strings.Contains(err.Error(), field) || !strings.Contains(err.Error(), "scope") {
 						t.Fatalf("expected localized invalid scope: %v", err)
 					}
-					projection, err := s.EffectiveGovernance("")
+					projection, err := GovernanceFor(s).EffectiveGovernance("")
 					if err == nil || len(projection.Entries) != 0 {
 						t.Fatalf("invalid policy projected protection: %+v %v", projection, err)
 					}
@@ -112,7 +112,7 @@ func TestPolicyScopeInvalidCurrentPolicyPreservesSealedHistory(t *testing.T) {
 	if _, err = Bundles(s).PrepareReviewBundle("spec:backend"); err == nil {
 		t.Fatal("new preparation accepted invalid current policy")
 	}
-	if projection, err := s.EffectiveGovernance("spec:backend"); err == nil || len(projection.Entries) > 0 {
+	if projection, err := GovernanceFor(s).EffectiveGovernance("spec:backend"); err == nil || len(projection.Entries) > 0 {
 		t.Fatalf("invalid policy became effective: %+v %v", projection, err)
 	}
 }

@@ -39,7 +39,7 @@ func TestGovernanceReplayCounterfactualDoesNotRewriteFrozenApproval(t *testing.T
 		t.Fatal(err)
 	}
 	snapshot := reviewFixtureSnapshot(t, store.Root)
-	report, err := store.GovernanceReplay(0)
+	report, err := GovernanceFor(store).GovernanceReplay(0)
 	if err != nil || report.Attestations != 1 || report.ApprovingAttestations != 1 || report.CounterfactualRejected != 0 {
 		t.Fatalf("report=%+v err=%v", report, err)
 	}
@@ -67,18 +67,18 @@ func TestGovernanceReplayMalformedSymlinkAndLimitsAreCoverage(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(root, ".pose/review-attestations/rva-1111111111111111.json")); err != nil {
 		t.Fatal(err)
 	}
-	report, err := store.GovernanceReplay(0)
+	report, err := GovernanceFor(store).GovernanceReplay(0)
 	if err != nil || report.Complete || report.ArtifactsInvalid != 2 || report.Attestations != 0 {
 		t.Fatalf("invalid data counted as passed: %+v %v", report, err)
 	}
-	report, err = store.GovernanceReplay(1)
+	report, err = GovernanceFor(store).GovernanceReplay(1)
 	if err != nil || report.Complete || report.ArtifactsScanned != 1 {
 		t.Fatalf("limit not visible: %+v %v", report, err)
 	}
-	if _, err := store.GovernanceReplay(-1); err == nil {
+	if _, err := GovernanceFor(store).GovernanceReplay(-1); err == nil {
 		t.Fatal("negative bound accepted")
 	}
-	if _, err := store.GovernanceReplay(20001); err == nil {
+	if _, err := GovernanceFor(store).GovernanceReplay(20001); err == nil {
 		t.Fatal("unbounded work accepted")
 	}
 }

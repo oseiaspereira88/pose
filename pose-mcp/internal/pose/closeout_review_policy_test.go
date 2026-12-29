@@ -1182,7 +1182,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 		writeReviewFixture(t, root, ".pose/specs/dependent.md", "---\nslug: dependent\nstatus: draft\ncreated_at: 2026-09-26\ndepends_on: [milestone:program/core]\n---\n\n# Spec: dependent\n")
 		waits := func() bool {
 			t.Helper()
-			readiness, err := s.SpecReadiness("dependent")
+			readiness, err := ReadinessFor(s).SpecReadiness("dependent")
 			if err != nil {
 				t.Fatal(err)
 			}

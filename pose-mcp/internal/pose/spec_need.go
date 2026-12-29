@@ -865,8 +865,8 @@ func Needs(s Store) SpecNeeds {
 		current := s.withSpecSnapshot()
 		reader := listedReader(current.fsys(), current.Root, reviewReaderFor(current).observeReviewSpecBody)
 		return ownershipCatalogue{
-			root: current.Root, audit: Changes(current), discover: current.discoverSpecs,
-			lookup: current.SpecLookup, read: func(sp Spec) (*Spec, error) { return reader.Read(sp, nil) },
+			root: current.Root, audit: Changes(current), discover: SpecDiscoveryFor(current).discoverSpecs,
+			lookup: SpecDiscoveryFor(current).SpecLookup, read: func(sp Spec) (*Spec, error) { return reader.Read(sp, nil) },
 		}
 	}}
 }

@@ -34,7 +34,7 @@ func Sealer(s Store) BundleSealer {
 		listBundles:    bundles.listBundles,
 		scopeSpecs:     closeoutMembersFor(s).reviewScopeSpecs,
 		integrity:      DeliveryFor(s).GetDeliveryIntegrity,
-		recordActivity: s.recordActivityAt,
+		recordActivity: Activities(s).recordActivityAt,
 		guard: func(operation, ref string, publish func(BundleSealer) error) error {
 			return reviewWritesFor(s).withReviewBundleWriteGuard(operation, ref, func(guarded Store, _ ReviewBundle) error {
 				return publish(Sealer(guarded))
@@ -66,7 +66,7 @@ func Attestations(s Store) AttestationWriter {
 		reviewTime:     s.reviewTime,
 		loadRun:        ReviewRuns(s).LoadProvenanceReviewRun,
 		verifyProof:    Provenance(s).VerifyReviewRunProofForReading,
-		recordActivity: s.recordActivityAt,
+		recordActivity: Activities(s).recordActivityAt,
 		projects:       writes.reviewAttestationProjectSet,
 		guard: func(operation string, att ReviewAttestation, publish func(AttestationWriter) error) error {
 			return writes.withReviewAttestationWriteGuard(operation, att, func(guarded Store) error { return publish(Attestations(guarded)) })

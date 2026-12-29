@@ -28,10 +28,10 @@ func DispatchPlans(s Store) DispatchPlanner {
 			v.batchHead = head
 			return DispatchPlans(v.WithReviewInventory())
 		},
-		brief: s.RenderDispatchBrief, bundle: Evidence(s).LoadReviewBundle,
+		brief: Briefs(s).RenderDispatchBrief, bundle: Evidence(s).LoadReviewBundle,
 		reviewers: ReviewSettingsFor(s).LoadReviewersPolicyFor, runs: ReviewRuns(s),
 		admit: attemptLedgerFor(s).reviewAttemptAdmission, thread: Rounds(s).planReviewThread,
-		pinned: s.renderReviewBriefPinned, transcript: runTranscriptsFor(s).reviewRunTranscriptIntact,
+		pinned: Briefs(s).renderReviewBriefPinned, transcript: runTranscriptsFor(s).reviewRunTranscriptIntact,
 		origin: dispatchOriginFor(s).checkDispatchOrigin,
 	}
 }
@@ -66,12 +66,12 @@ func DispatchRuns(s Store) DispatchRunner {
 		return dispatchRunView{
 			root: v.Root, files: v.fsys(), planner: planner,
 			claim:  func(scope, claim string, now time.Time) error { return CheckReviewClaim(v, scope, claim, now) },
-			record: v.recordReviewRun, origin: planner.origin, admit: planner.admit, runs: planner.runs,
+			record: RunWrites(v).recordReviewRun, origin: planner.origin, admit: planner.admit, runs: planner.runs,
 			publish: func(a DelegatedReviewAttempt, claim string, now func() time.Time) error {
 				return publishQueueAttempt(v, a, claim, now)
 			},
 			beforePublish: func(a DelegatedReviewAttempt) { beforeAttemptPublished(v, a) },
-			activity:      v.recordActivityAt, reviewers: planner.reviewers, round: Rounds(v).ReviewRoundOf,
+			activity:      Activities(v).recordActivityAt, reviewers: planner.reviewers, round: Rounds(v).ReviewRoundOf,
 			checkout: func(worktree, scope string) (ReviewBundle, error) {
 				checkout := v
 				checkout.Root, checkout.indexPin = worktree, nil

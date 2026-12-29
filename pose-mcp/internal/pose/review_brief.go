@@ -309,7 +309,7 @@ func ReviewBriefKinds() []string {
 // RenderReviewBrief renders the brief of kind for target, a bundle id or a
 // scope ref, from its current sealed bundle. A superseded bundle is refused:
 // a brief for it would ask a reviewer to judge content that has moved.
-func (s Store) RenderReviewBrief(target, kind string, notes string) (ReviewBrief, error) {
+func (s BriefRenderer) RenderReviewBrief(target, kind string, notes string) (ReviewBrief, error) {
 	return renderReviewBriefAs(s.renderReviewBriefPinned, target, kind, notes, "")
 }
 
@@ -325,7 +325,7 @@ func renderPriorRunBrief(render pinnedBriefRenderer, run ReviewRun) (ReviewBrief
 // template, or the one before it when that is the one whose digest the run
 // recorded, so a run briefed before the round protocol still verifies and
 // continues.
-func (s Store) RenderReviewBriefMatching(target, kind, notes, digest string) (ReviewBrief, error) {
+func (s BriefRenderer) RenderReviewBriefMatching(target, kind, notes, digest string) (ReviewBrief, error) {
 	return renderReviewBriefMatching(s.renderReviewBriefPinned, target, kind, notes, digest, true, nil)
 }
 
@@ -361,7 +361,7 @@ func renderReviewBriefAs(render pinnedBriefRenderer, target, kind, notes, versio
 	return render(target, kind, notes, version, true, nil)
 }
 
-func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requireCurrent bool, pinned *ReviewBriefRound) (ReviewBrief, error) {
+func (s BriefRenderer) renderReviewBriefPinned(target, kind, notes, version string, requireCurrent bool, pinned *ReviewBriefRound) (ReviewBrief, error) {
 	if kind == "" {
 		kind = ReviewBriefKindReview
 	}
@@ -374,12 +374,12 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 	}
 	var bundle ReviewBundle
 	if strings.HasPrefix(target, "rvb-") {
-		loaded, err := Evidence(s).LoadReviewBundle(target)
+		loaded, err := s.evidence.LoadReviewBundle(target)
 		if err != nil {
 			return ReviewBrief{}, err
 		}
 		if requireCurrent {
-			current, err := Bundles(s).CurrentReviewBundle(loaded.Payload.Scope.Ref)
+			current, err := s.bundles.CurrentReviewBundle(loaded.Payload.Scope.Ref)
 			if err != nil {
 				return ReviewBrief{}, err
 			}
@@ -389,7 +389,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 		}
 		bundle = loaded
 	} else {
-		current, err := Bundles(s).CurrentReviewBundle(target)
+		current, err := s.bundles.CurrentReviewBundle(target)
 		if err != nil {
 			return ReviewBrief{}, err
 		}
@@ -400,7 +400,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 	}
 	var smoke *smokeScript
 	if kind == ReviewBriefKindSmoke {
-		script, err := scopeEvidenceFor(s).smokeScriptFor(bundle.Payload.Scope)
+		script, err := s.scope().smokeScriptFor(bundle.Payload.Scope)
 		if err != nil {
 			return ReviewBrief{}, err
 		}
@@ -411,7 +411,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 		if pinned != nil {
 			round = pinnedReviewRound(*pinned)
 		} else {
-			derived, err := Rounds(s).ReviewRoundOf(bundle)
+			derived, err := s.round(bundle)
 			if err != nil {
 				return ReviewBrief{}, err
 			}
@@ -420,7 +420,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 	}
 	var questions []AdjudicationQuestion
 	if template == adjudicationBriefTemplateTyped {
-		asked, err := s.AdjudicationQuestions(bundle.Payload.Scope)
+		asked, err := s.questions(bundle.Payload.Scope)
 		if err != nil {
 			return ReviewBrief{}, err
 		}

@@ -119,7 +119,7 @@ func TestReviewRoundsContinueTheThreadAndAccountForFindings(t *testing.T) {
 		t.Fatalf("round 1: %+v", r)
 	}
 	nextReviewRound(t, root, "fix B1")
-	brief, err := posemodel.Store{Root: root}.RenderReviewBrief("spec:alpha", "review", "")
+	brief, err := posemodel.Briefs(posemodel.Store{Root: root}).RenderReviewBrief("spec:alpha", "review", "")
 	if err != nil || !strings.Contains(brief.Text, "This is round 2") || !strings.Contains(brief.Text, "> R1-B1 (high, blocker, round 1) at pose-mcp/lib.go:1 — first defect") {
 		t.Fatalf("round 2 brief: %v\n%s", err, brief.Text)
 	}
@@ -208,7 +208,7 @@ func TestReviewRoundsSurviveLossesAndResumes(t *testing.T) {
 	path := filepath.Join(root, ".pose", "review-bundles", bundle+".json")
 	saved, _ := os.ReadFile(path)
 	_ = os.WriteFile(path, []byte("{"), 0o644)
-	if _, err := (posemodel.Store{Root: root}).RenderReviewBrief("spec:alpha", "review", ""); err == nil {
+	if _, err := posemodel.Briefs(posemodel.Store{Root: root}).RenderReviewBrief("spec:alpha", "review", ""); err == nil {
 		t.Fatal("a lost bundle of round 1 let round 2 be briefed as round 1")
 	}
 	_ = os.WriteFile(path, saved, 0o644)

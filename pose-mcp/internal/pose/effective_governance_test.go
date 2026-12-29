@@ -55,7 +55,7 @@ const governanceReviewPolicy = `{"schema_version":2,"enabled":true,"profiles":{"
 
 func TestUnadoptedCapabilitiesAreSupportedAndNotInForce(t *testing.T) {
 	s := governanceFixture(t, governanceReviewPolicy, `{"schema_version":1,"adopted_at":""}`)
-	p, err := s.EffectiveGovernance("")
+	p, err := GovernanceFor(s).EffectiveGovernance("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestUnadoptedCapabilitiesAreSupportedAndNotInForce(t *testing.T) {
 
 func TestTheProjectionReadsWhatTheGatesRead(t *testing.T) {
 	s := governanceFixture(t, `{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"},"review_bundles":true,"review_bundles_adopted_at":"2026-08-14","atomic_start_version":1,"contract_nodes_version":1}`, `{"schema_version":1,"adopted_at":"2026-09-01"}`)
-	p, _ := s.EffectiveGovernance("")
+	p, _ := GovernanceFor(s).EffectiveGovernance("")
 	gateAtomic, _ := ReviewSettingsFor(s).AtomicStartAdopted()
 	gateNodes, _ := ReviewSettingsFor(s).ContractNodesAdopted()
 	if governanceEntry(t, p, "atomic-start").Effective != gateAtomic || governanceEntry(t, p, "contract-nodes").Effective != gateNodes || !gateAtomic {
@@ -101,7 +101,7 @@ func TestScopedProjectionReportsTheBundlesStampedContracts(t *testing.T) {
 	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	p, err := store.EffectiveGovernance("spec:backend")
+	p, err := GovernanceFor(store).EffectiveGovernance("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestScopedProjectionReportsTheBundlesStampedContracts(t *testing.T) {
 	if strings.Join(ctx.StampedContracts, ",") != strings.Join(governingContractsAtSeal(), ",") || len(ctx.NotStamped) != 0 {
 		t.Fatalf("a bundle sealed now stamps every registry contract: %+v", ctx)
 	}
-	none, _ := store.EffectiveGovernance("spec:does-not-exist")
+	none, _ := GovernanceFor(store).EffectiveGovernance("spec:does-not-exist")
 	if none.ScopeBundle == nil || none.ScopeBundle.BundleID != "" {
 		t.Fatalf("a scope without bundles: %+v", none.ScopeBundle)
 	}
@@ -133,7 +133,7 @@ func TestTheProjectionWritesNothing(t *testing.T) {
 		return hex.EncodeToString(h.Sum(nil))
 	}
 	before := hash()
-	if _, err := s.EffectiveGovernance("spec:alpha"); err != nil {
+	if _, err := GovernanceFor(s).EffectiveGovernance("spec:alpha"); err != nil {
 		t.Fatal(err)
 	}
 	if hash() != before {
@@ -144,7 +144,7 @@ func TestTheProjectionWritesNothing(t *testing.T) {
 func TestPolicyScopeProjectionRejectsMalformedContext(t *testing.T) {
 	s := governanceFixture(t, governanceReviewPolicy, "")
 	for _, scope := range []string{"spce:alpha", "spec:", "milestone:alpha"} {
-		p, err := s.EffectiveGovernance(scope)
+		p, err := GovernanceFor(s).EffectiveGovernance(scope)
 		if err == nil || len(p.Entries) > 0 {
 			t.Fatalf("unsupported context appeared legitimate: %+v %v", p, err)
 		}
@@ -154,7 +154,7 @@ func TestPolicyScopeProjectionRejectsMalformedContext(t *testing.T) {
 func TestPolicyScopeVerifiedProtectionNamesOnlySupportedKinds(t *testing.T) {
 	raw := `{"schema_version":2,"enabled":true,"review_bundles":true,"review_bundles_adopted_at":"2026-08-14","identity_assurance":{"roadmap":"verified","spec":"declared"},"authority_audience":"test","authority_project":"pose","trusted_attestation_issuers":["test#sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"]}`
 	s := governanceFixture(t, raw, "")
-	p, err := s.EffectiveGovernance("spec:alpha")
+	p, err := GovernanceFor(s).EffectiveGovernance("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -164,7 +164,7 @@ func TestPolicyScopeVerifiedProtectionNamesOnlySupportedKinds(t *testing.T) {
 	}
 	raw = strings.ReplaceAll(raw, `"roadmap":"verified"`, `"spce":"verified"`)
 	s = governanceFixture(t, raw, "")
-	p, err = s.EffectiveGovernance("")
+	p, err = GovernanceFor(s).EffectiveGovernance("")
 	if err == nil || len(p.Entries) > 0 {
 		t.Fatalf("unknown verified scope appears effective: %+v %v", p, err)
 	}

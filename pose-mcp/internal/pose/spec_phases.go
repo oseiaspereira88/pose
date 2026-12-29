@@ -534,7 +534,7 @@ type PhaseWriter struct {
 }
 
 func PhaseWrites(s Store) PhaseWriter {
-	return PhaseWriter{root: s.Root, spec: Specs(s).Get, record: s.RecordActivity}
+	return PhaseWriter{root: s.Root, spec: Specs(s).Get, record: Activities(s).RecordActivity}
 }
 
 type PhaseReader struct {

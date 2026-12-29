@@ -18,7 +18,7 @@ type FlowQueue struct {
 	UnknownAge int      `json:"unknown_age"`
 }
 
-func (s Store) FlowQueue(settings cfg.ProjectSettings, gates cfg.DeferredGatesStatus, now time.Time) (FlowQueue, error) {
+func (s FlowReader) FlowQueue(settings cfg.ProjectSettings, gates cfg.DeferredGatesStatus, now time.Time) (FlowQueue, error) {
 	q := FlowQueue{Waiting: []string{}, Reasons: []string{}}
 	policy, err := settings.Resolve(cfg.SettingFlowPolicy)
 	if err != nil {
@@ -35,20 +35,20 @@ func (s Store) FlowQueue(settings cfg.ProjectSettings, gates cfg.DeferredGatesSt
 		return q, err
 	}
 	maxWIP, _ := strconv.Atoi(limit.Value)
-	if _, err := s.fsys().Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
+	if _, err := s.files.Stat(InstancePath(s.root, "specs")); errors.Is(err, fs.ErrNotExist) {
 		return q, nil
 	}
-	s, err = s.prepareReviewOperationRead()
+	s, err = s.prepare()
 	if err != nil {
 		return q, err
 	}
-	specs, err := Specs(s).List("in-progress", "")
+	specs, err := s.list("in-progress", "")
 	if err != nil {
 		return q, err
 	}
 	for _, sp := range specs {
 		if q.Policy != "batched" {
-			full, err := Specs(s).Get(sp.Slug)
+			full, err := s.spec(sp.Slug)
 			if err != nil {
 				return q, err
 			}

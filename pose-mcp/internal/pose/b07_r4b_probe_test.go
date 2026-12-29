@@ -186,7 +186,7 @@ func TestB07PersistedRelevantSubmoduleHiddenEdit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, Status: ReviewRunCompleted, Scope: "spec:backend", BundleID: b.BundleID, BundleDigest: b.BundleDigest, SealedCommit: b.Payload.Subject.Head, PolicyDigest: directoryDigest(filepath.Join(root, ".pose/policy")), StartedAt: now.Format(time.RFC3339Nano), EndedAt: now.Format(time.RFC3339Nano)}, []byte("reviewed module"))
+	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Status: ReviewRunCompleted, Scope: "spec:backend", BundleID: b.BundleID, BundleDigest: b.BundleDigest, SealedCommit: b.Payload.Subject.Head, PolicyDigest: directoryDigest(filepath.Join(root, ".pose/policy")), StartedAt: now.Format(time.RFC3339Nano), EndedAt: now.Format(time.RFC3339Nano)}, []byte("reviewed module"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -352,5 +352,5 @@ func recordB07FixtureRun(t *testing.T, s Store, run ReviewRun, transcript []byte
 			snapshotTestGit(t, s.Root, "tag", run.SealedCommit)
 		}
 	}
-	return s.recordReviewRun(run, transcript)
+	return RunWrites(s).recordReviewRun(run, transcript)
 }

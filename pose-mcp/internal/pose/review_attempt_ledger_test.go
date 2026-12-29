@@ -16,7 +16,7 @@ func attemptLedgerPlan() DispatchPlan {
 }
 func attemptLedgerRun(t *testing.T, s Store, a DelegatedReviewAttempt, status, output string) ReviewRun {
 	t.Helper()
-	run, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: a.AttemptID, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: status, Output: output}, []byte(output))
+	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: a.AttemptID, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: status, Output: output}, []byte(output))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -162,7 +162,7 @@ func TestAttemptLedgerPublisherFailureDoesNotEraseWitness(t *testing.T) {
 		return nil
 	}
 	t.Cleanup(func() { PublishFault = nil })
-	_, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunFailed}, nil)
+	_, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunFailed}, nil)
 	if err == nil {
 		t.Fatal("fault ignored")
 	}
@@ -231,7 +231,7 @@ func TestAttemptLedgerScopedWitnessAndHistoricalWindow(t *testing.T) {
 	s = Store{Root: t.TempDir()}
 	now := time.Now().UTC()
 	for i, at := range []time.Time{now.Add(-48 * time.Hour), now} {
-		_, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-window", Adapter: "fake", StartedAt: at.Format(time.RFC3339Nano), EndedAt: at.Add(time.Second).Format(time.RFC3339Nano), Status: ReviewRunCompleted, Output: []string{"decision: rejected", "decision: approved"}[i]}, nil)
+		_, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-window", Adapter: "fake", StartedAt: at.Format(time.RFC3339Nano), EndedAt: at.Add(time.Second).Format(time.RFC3339Nano), Status: ReviewRunCompleted, Output: []string{"decision: rejected", "decision: approved"}[i]}, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -244,7 +244,7 @@ func TestAttemptLedgerScopedWitnessAndHistoricalWindow(t *testing.T) {
 
 func TestAttemptLedgerWriterAndTranscriptBoundsAgree(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	_, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, Output: strings.Repeat("x", reviewLedgerMaxBytes+1)}, nil)
+	_, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, Output: strings.Repeat("x", reviewLedgerMaxBytes+1)}, nil)
 	if err == nil {
 		t.Fatal("writer published a record its reader cannot read")
 	}

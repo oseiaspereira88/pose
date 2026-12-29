@@ -121,14 +121,14 @@ func TestQualifiedArtifactGraphAndReadiness(t *testing.T) {
 	qualifiedFile(t, b, "specs/producer.md", "---\nslug: producer\nstatus: done\n---\n")
 	r := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"a": a, "b": b}})}
 	store := Store{Root: a}
-	if got, err := store.SpecReadinessWithResolver("consumer", "a", r); err != nil || !got.Ready {
+	if got, err := ReadinessFor(store).SpecReadinessWithResolver("consumer", "a", r); err != nil || !got.Ready {
 		t.Fatalf("ready: %+v %v", got, err)
 	}
 	qualifiedFile(t, b, "specs/producer.md", "---\nslug: producer\nstatus: done\ndepends_on: xref:a/consumer\n---\n")
 	if reason := r.ValidateGraph("a", "consumer"); reason != "dependency-cycle" {
 		t.Fatalf("cycle: %s", reason)
 	}
-	if got, err := store.SpecReadinessWithResolver("consumer", "a", r); err != nil || got.Ready || got.WaitingOn[0].Reason != "dependency-cycle" {
+	if got, err := ReadinessFor(store).SpecReadinessWithResolver("consumer", "a", r); err != nil || got.Ready || got.WaitingOn[0].Reason != "dependency-cycle" {
 		t.Fatalf("cycle readiness: %+v %v", got, err)
 	}
 	for i := 0; i < 70; i++ {

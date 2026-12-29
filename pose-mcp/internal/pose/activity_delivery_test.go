@@ -97,7 +97,7 @@ func TestActivityIsDeliveredOnceAndRetriedAfterAFailure(t *testing.T) {
 	declareSinks(t, root, `[{"name":"test","url":"`+server.URL+`/activity","token_env":"POSE_ACTIVITY_TOKEN_TEST"}]`)
 	s := Store{Root: root}
 	for _, id := range []string{"one", "two"} {
-		if err := s.RecordActivity(settingapi.ActivitySpecStarted, id, nil, id); err != nil {
+		if err := Activities(s).RecordActivity(settingapi.ActivitySpecStarted, id, nil, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -131,7 +131,7 @@ func TestActivityIsDeliveredOnceAndRetriedAfterAFailure(t *testing.T) {
 	if err != nil || statuses[0].Delivered != 2 || statuses[0].Pending != 0 || statuses[0].LastError != "" {
 		t.Fatalf("R3: the flush did not deliver: %+v %v", statuses, err)
 	}
-	if err := s.RecordActivity(settingapi.ActivitySpecClosed, "one", nil, "close"); err != nil {
+	if err := Activities(s).RecordActivity(settingapi.ActivitySpecClosed, "one", nil, "close"); err != nil {
 		t.Fatal(err)
 	}
 	if statuses, _ = DeliverActivity(context.Background(), root, false); statuses[0].Delivered != 1 {
@@ -174,7 +174,7 @@ func TestActivityDeliveryKeepsItsDeadlineAndCanBeOff(t *testing.T) {
 	defer close(release)
 	t.Setenv("POSE_ACTIVITY_TOKEN_SLOW_ORIGIN", server.URL)
 	declareSinks(t, root, `[{"name":"slow","url":"`+server.URL+`","token_env":"POSE_ACTIVITY_TOKEN_SLOW"}]`)
-	if err := (Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "one", nil, "one"); err != nil {
+	if err := Activities(Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "one", nil, "one"); err != nil {
 		t.Fatal(err)
 	}
 	t.Setenv(ActivityDeliveryEnv, "off")

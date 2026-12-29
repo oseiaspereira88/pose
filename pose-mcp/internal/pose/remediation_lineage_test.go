@@ -114,7 +114,7 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 	if err := store.ValidateRemediationLineage(*sp); err != nil {
 		t.Fatal(err)
 	}
-	projected, err := store.GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
+	projected, err := GovernanceFor(store).GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestRemediationProjectionBoundsFindingLineageRows(t *testing.T) {
 	for i := 0; i < governanceMaxRemediationLinks+1; i++ {
 		lineageSpec(t, root, fmt.Sprintf("repair-%03d", i), ref)
 	}
-	report, err := store.GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
+	report, err := GovernanceFor(store).GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func projectionFixture(t *testing.T, root string, entries ...string) {
 
 func projection(t *testing.T, root string, now time.Time) GovernanceRemediationDimensions {
 	t.Helper()
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 1})
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -353,7 +353,7 @@ func TestRemediationProjectionWithoutLinksIsUnavailable(t *testing.T) {
 	if got.ObservedRemediated != 0 || got.LinkedObserved != 0 {
 		t.Fatalf("unavailable dimension reported observations: %+v", got)
 	}
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +371,7 @@ func TestRemediationProjectionCoverageIsNeverComplete(t *testing.T) {
 		"target", "2026-06-01", "",
 		"fix", "2026-06-10", "spec:target@defect-fix",
 	)
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 1})
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -381,7 +381,7 @@ func TestRemediationProjectionCoverageIsNeverComplete(t *testing.T) {
 	if report.Remediation.InsufficientSample {
 		t.Fatalf("min_sample 1 over 2 mature deliveries reported insufficient: %+v", report.Remediation)
 	}
-	small, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 50})
+	small, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 50})
 	if err != nil {
 		t.Fatal(err)
 	}

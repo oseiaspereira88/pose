@@ -2800,7 +2800,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 		// A question the current bundle's adjudication says does not hold
 		// blocks the closeout as it fails the lint (spec
 		// pose-delegated-verdict-destinations R1; review round 1, B05).
-		for _, message := range adjudicationBlockers(s.SpecAdjudications, scope.Slug) {
+		for _, message := range adjudicationBlockers(Verdicts(s).SpecAdjudications, scope.Slug) {
 			block(OpaqueDiagnostic(AdjudicationDoesNotHoldCode, DiagnosticCloseout, message))
 		}
 		if _, findings, historyErr := Amendments(s).InspectAmendmentHistory(*sp); historyErr != nil {

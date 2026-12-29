@@ -77,7 +77,7 @@ func provideSpecsRoadmaps(store pose.Store) string {
 			continue
 		}
 		cause := "unknown"
-		if readiness, rErr := store.SpecReadiness(s.Slug); rErr == nil && readiness.Cause != "" {
+		if readiness, rErr := pose.ReadinessFor(store).SpecReadiness(s.Slug); rErr == nil && readiness.Cause != "" {
 			cause = readiness.Cause
 		}
 		blockedSpecs = append(blockedSpecs, fmt.Sprintf("spec:%s (cause: %s)", s.Slug, cause))

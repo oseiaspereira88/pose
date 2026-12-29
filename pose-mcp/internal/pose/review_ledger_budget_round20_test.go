@@ -11,7 +11,7 @@ func TestALedgerEntrypointMakesOneAllowance(t *testing.T) {
 	for name, read := range map[string]func(){
 		"history":  func() { _, _ = ReviewRuns(store).ReviewRunHistoryFindings() },
 		"ledger":   func() { _, _ = ReviewRuns(store).ReviewRunLedgerFindings("rvb-0123456789abcdef") },
-		"insights": func() { _, _ = store.Insights("workflow", 30) },
+		"insights": func() { _, _ = FlowFor(store).Insights("workflow", 30) },
 	} {
 		before := reviewInventoryBudgetsMade.Load()
 		read()

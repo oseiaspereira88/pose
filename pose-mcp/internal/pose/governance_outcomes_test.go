@@ -24,7 +24,7 @@ func TestGovernanceOutcomesSeparateDimensionsAndCoverage(t *testing.T) {
 	writeGovernanceFile(t, root, ".pose/reports/history/runs.jsonl", ""+
 		`{"generated_at":"2026-09-19T00:00:00Z","task_slug":"alpha","spec":"alpha","outcome":"pass","duration_seconds":2.5,"cost_usd":0.2}`+"\n"+`{"generated_at":"2026-09-19T00:01:00Z","task_slug":"alpha","spec":"alpha","outcome":"fail"}`+"\n"+`{"generated_at":"2026-09-19T00:02:00Z","task_slug":"beta","outcome":"partial"}`+"\n"+`{"generated_at":"2026-09-19T00:03:00Z","task_slug":"gamma","outcome":"skipped"}`+"\n"+`{"generated_at":"2026-09-19T00:04:00Z","task_slug":"delta","outcome":"new-value"}`+"\n"+"not-json\n")
 
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{
 		Now: time.Date(2026, 9, 19, 1, 0, 0, 0, time.UTC),
 	})
 	if err != nil {
@@ -49,7 +49,7 @@ func TestGovernanceOutcomesSeparateDimensionsAndCoverage(t *testing.T) {
 		t.Fatalf("remediation must remain explicitly unavailable: %+v", report.Remediation)
 	}
 	first := report
-	second, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{
+	second, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{
 		Now: time.Date(2026, 9, 19, 1, 0, 0, 0, time.UTC),
 	})
 	if err != nil {
@@ -86,7 +86,7 @@ func TestGovernanceOutcomesCountsJudgmentAndInvalidArtifacts(t *testing.T) {
 	supersedingRaw, _ := json.Marshal(superseding)
 	writeGovernanceFile(t, root, ".pose/review-attestations/"+superseding.AttestationID+".json", string(supersedingRaw)+"\n")
 
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Date(2026, 9, 19, 1, 0, 0, 0, time.UTC)})
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Date(2026, 9, 19, 1, 0, 0, 0, time.UTC)})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestGovernanceOutcomesRejectsInvalidQuery(t *testing.T) {
 		{SinceDays: -1}, {MaturityDays: -1}, {MinSample: -1},
 		{Band: "everything"}, {ReportType: "transcript"},
 	} {
-		if _, err := store.GovernanceOutcomes(query); err == nil {
+		if _, err := GovernanceFor(store).GovernanceOutcomes(query); err == nil {
 			t.Fatalf("invalid query accepted: %+v", query)
 		}
 	}
@@ -127,7 +127,7 @@ func TestGovernanceOutcomesDeduplicatesReplayAndPreservesNegativeSequences(t *te
 	legacy := `{"generated_at":"2026-09-19T00:03:00Z","task_slug":"legacy","report_type":"standard","outcome":"fail"}`
 	writeGovernanceFile(t, root, ".pose/reports/history/standard-alpha.jsonl", first+"\n"+first+"\n"+second+"\n"+conflictPass+"\n"+conflictFail+"\n"+legacy+"\n")
 
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{
 		ProjectID: "proj.harne8", Now: time.Date(2026, 9, 19, 1, 0, 0, 0, time.UTC),
 	})
 	if err != nil {
@@ -180,14 +180,14 @@ func TestGovernanceOutcomesFiltersOnlyApplicableFacets(t *testing.T) {
 	writeAttestation(baseline, "agent:baseline", "approved", "2026-09-19T00:05:00Z")
 	now := time.Date(2026, 9, 19, 1, 0, 0, 0, time.UTC)
 
-	byType, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, ReportType: "doc-audit"})
+	byType, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, ReportType: "doc-audit"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if byType.Attempts.AttemptsObserved != 1 || byType.Attempts.Pass != 1 || byType.Attempts.Fail != 0 || byType.Reviews.AttestationsObserved != 2 {
 		t.Fatalf("report type filter escaped its facet: attempts=%+v reviews=%+v", byType.Attempts, byType.Reviews)
 	}
-	byBand, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, Band: ReviewBandCritical})
+	byBand, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, Band: ReviewBandCritical})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -216,7 +216,7 @@ func TestGovernanceOutcomesVerifiesFreshnessLocally(t *testing.T) {
 	att.AttestationID = reviewAttestationID(att)
 	attRaw, _ := json.Marshal(att)
 	writeGovernanceFile(t, root, ".pose/review-attestations/"+att.AttestationID+".json", string(attRaw)+"\n")
-	local, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
+	local, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestGovernanceOutcomesVerifiesFreshnessLocally(t *testing.T) {
 		return authorize(projectID)
 	}
 	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
-	federated, err := store.GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
+	federated, err := GovernanceFor(store).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
 	if err != nil {
 		t.Fatal(err)
 	}

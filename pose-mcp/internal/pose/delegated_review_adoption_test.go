@@ -158,7 +158,7 @@ func TestDelegatedReviewCapabilityAdoptsAndExplicitlyTurnsOff(t *testing.T) {
 	if !on.DelegatedReview || on.DelegatedReviewAdoptedAt != "2026-10-29" {
 		t.Fatalf("bad decision %+v", on)
 	}
-	projection, err := s.EffectiveGovernance("")
+	projection, err := GovernanceFor(s).EffectiveGovernance("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestDelegatedReviewCapabilityAdoptsAndExplicitlyTurnsOff(t *testing.T) {
 	if off.DelegatedReview || !off.DelegatedReviewConfigured || off.DelegatedReviewDisabledAt == "" {
 		t.Fatal("missing explicit off decision")
 	}
-	projection, err = s.EffectiveGovernance("")
+	projection, err = GovernanceFor(s).EffectiveGovernance("")
 	if err != nil {
 		t.Fatal(err)
 	}

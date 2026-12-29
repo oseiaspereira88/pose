@@ -12,7 +12,7 @@ func recordedRun(t *testing.T, s Store, attempt, output string) ReviewRun {
 	t.Helper()
 	r := activeRun(attempt)
 	r.SchemaVersion, r.Status, r.Output, r.EndedAt = 1, ReviewRunCompleted, output, time.Now().UTC().Format(time.RFC3339Nano)
-	published, err := s.recordReviewRun(r, nil)
+	published, err := RunWrites(s).recordReviewRun(r, nil)
 	if err != nil {
 		t.Fatal(err)
 	}

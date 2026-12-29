@@ -74,7 +74,7 @@ status: blocked
 
 func TestSpecReadinessReady(t *testing.T) {
 	s := readinessStore(t)
-	r, err := s.SpecReadiness("ready-one")
+	r, err := ReadinessFor(s).SpecReadiness("ready-one")
 	if err != nil {
 		t.Fatalf("SpecReadiness: %v", err)
 	}
@@ -88,7 +88,7 @@ func TestSpecReadinessReady(t *testing.T) {
 
 func TestSpecReadinessWaiting(t *testing.T) {
 	s := readinessStore(t)
-	r, err := s.SpecReadiness("waiting")
+	r, err := ReadinessFor(s).SpecReadiness("waiting")
 	if err != nil {
 		t.Fatalf("SpecReadiness: %v", err)
 	}
@@ -112,7 +112,7 @@ func TestSpecReadinessWaiting(t *testing.T) {
 func TestSpecReadinessTerminalAndBlocked(t *testing.T) {
 	s := readinessStore(t)
 	for slug, wantReady := range map[string]bool{"finished": false, "stuck": false} {
-		r, err := s.SpecReadiness(slug)
+		r, err := ReadinessFor(s).SpecReadiness(slug)
 		if err != nil {
 			t.Fatalf("SpecReadiness(%s): %v", slug, err)
 		}
@@ -127,7 +127,7 @@ func TestSpecReadinessTerminalAndBlocked(t *testing.T) {
 
 func TestSpecReadinessUnknownSpec(t *testing.T) {
 	s := readinessStore(t)
-	if _, err := s.SpecReadiness("nope"); err == nil {
+	if _, err := ReadinessFor(s).SpecReadiness("nope"); err == nil {
 		t.Fatal("expected error for unknown spec")
 	}
 }
@@ -230,7 +230,7 @@ created_at: 2026-06-01
 
 func TestSpecReadinessDoRBlocksNewSpecWithoutCriteria(t *testing.T) {
 	s := dorStore(t, true)
-	r, err := s.SpecReadiness("new-no-criteria")
+	r, err := ReadinessFor(s).SpecReadiness("new-no-criteria")
 	if err != nil {
 		t.Fatalf("SpecReadiness: %v", err)
 	}
@@ -250,7 +250,7 @@ func TestSpecReadinessDoRBlocksNewSpecWithoutCriteria(t *testing.T) {
 
 func TestSpecReadinessDoRPassesWithCriteria(t *testing.T) {
 	s := dorStore(t, true)
-	r, err := s.SpecReadiness("new-with-criteria")
+	r, err := ReadinessFor(s).SpecReadiness("new-with-criteria")
 	if err != nil {
 		t.Fatalf("SpecReadiness: %v", err)
 	}
@@ -261,11 +261,11 @@ func TestSpecReadinessDoRPassesWithCriteria(t *testing.T) {
 
 func TestSpecReadinessDoRExemptsLegacyAndNoPolicy(t *testing.T) {
 	s := dorStore(t, true)
-	if r, _ := s.SpecReadiness("legacy-old"); !r.Ready {
+	if r, _ := ReadinessFor(s).SpecReadiness("legacy-old"); !r.Ready {
 		t.Fatalf("legacy spec (before cutoff) must be exempt; waiting_on=%v", r.WaitingOn)
 	}
 	noPolicy := dorStore(t, false)
-	if r, _ := noPolicy.SpecReadiness("new-no-criteria"); !r.Ready {
+	if r, _ := ReadinessFor(noPolicy).SpecReadiness("new-no-criteria"); !r.Ready {
 		t.Fatalf("without dor.json the DoR condition must be disabled; waiting_on=%v", r.WaitingOn)
 	}
 }
@@ -344,7 +344,7 @@ func TestRoadmapParsing(t *testing.T) {
 
 func TestSpecReadinessResolvesTypedRefs(t *testing.T) {
 	s := roadmapStore(t)
-	r, err := s.SpecReadiness("gated")
+	r, err := ReadinessFor(s).SpecReadiness("gated")
 	if err != nil {
 		t.Fatalf("SpecReadiness: %v", err)
 	}
@@ -381,7 +381,7 @@ func TestSpecReadinessTypedRefNotFoundFailsClosed(t *testing.T) {
 		os.WriteFile(path, []byte(content), 0o644)
 	}
 	write(".pose/specs/broken-ref/spec.md", "---\nslug: broken-ref\nstatus: draft\ndepends_on: roadmap:ghost, milestone:serie/m9\n---\n\n# Spec: broken-ref\n")
-	r, err := s.SpecReadiness("broken-ref")
+	r, err := ReadinessFor(s).SpecReadiness("broken-ref")
 	if err != nil {
 		t.Fatalf("SpecReadiness: %v", err)
 	}
