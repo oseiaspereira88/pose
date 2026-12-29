@@ -252,26 +252,20 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 }
 
 func decodeReleaseJournal(path string, raw []byte) ([]ReleaseEvent, error) {
-	events := []ReleaseEvent{}
-	for off := 0; off < len(raw); {
-		line, _, ok := bytes.Cut(raw[off:], []byte("\n"))
-		bad := func(kind, why string) error {
-			return &ActionJournalError{Path: path, Kind: kind, Line: len(events) + 1, Offset: off, Length: len(line), SHA256: digestHex(line), ValidEvents: len(events), Reason: why, RepairProposal: "Preserve the original bytes and reconcile the suffix against the event producer before retry."}
-		}
-		if !ok {
-			return nil, bad(JournalInterruptedTail, "missing newline")
-		}
-		var e ReleaseEvent
+	events, fault := relcap.ReadJournal(raw, func(line []byte, e *ReleaseEvent) error {
 		if err := rejectDuplicateJSONKeys(line, false, true); err != nil {
-			return nil, bad(JournalCorrupt, err.Error())
+			return err
 		}
-		if err := DecodeStrictJSON(line, &e); err != nil {
-			return nil, bad(JournalCorrupt, err.Error())
-		}
-		events = append(events, e)
-		off += len(line) + 1
+		return DecodeStrictJSON(line, e)
+	})
+	if fault == nil {
+		return events, nil
 	}
-	return events, nil
+	kind := JournalCorrupt
+	if fault.Interrupted {
+		kind = JournalInterruptedTail
+	}
+	return nil, &ActionJournalError{Path: path, Kind: kind, Line: fault.Valid + 1, Offset: fault.Offset, Length: len(fault.Bytes), SHA256: digestHex(fault.Bytes), ValidEvents: fault.Valid, Reason: fault.Reason, RepairProposal: "Preserve the original bytes and reconcile the suffix against the event producer before retry."}
 }
 
 // The immutable journal entry is also the receipt for (version,state,evidence).

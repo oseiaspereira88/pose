@@ -34,3 +34,30 @@ func Record[E any](old []byte, events []E, candidate E, matches func(E) bool, ga
 	}
 	return false, publish(append(append(bytes.Clone(old), line...), '\n'))
 }
+
+// JournalFault describes the first unreadable record. Bytes excludes the
+// newline, including when the writer stopped before emitting one.
+type JournalFault struct {
+	Valid, Offset int
+	Bytes         []byte
+	Interrupted   bool
+	Reason        string
+}
+
+// ReadJournal never exposes a valid prefix as a complete release history.
+func ReadJournal[E any](raw []byte, decode func([]byte, *E) error) ([]E, *JournalFault) {
+	events := []E{}
+	for off := 0; off < len(raw); {
+		line, _, ok := bytes.Cut(raw[off:], []byte("\n"))
+		var event E
+		if !ok {
+			return nil, &JournalFault{Valid: len(events), Offset: off, Bytes: line, Interrupted: true, Reason: "missing newline"}
+		}
+		if err := decode(line, &event); err != nil {
+			return nil, &JournalFault{Valid: len(events), Offset: off, Bytes: line, Reason: err.Error()}
+		}
+		events = append(events, event)
+		off += len(line) + 1
+	}
+	return events, nil
+}

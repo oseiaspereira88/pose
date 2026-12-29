@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+
 - modified: pose-mcp/internal/cli/release_lifecycle.go
 - created: pose-mcp/internal/release/check.go
 - created: pose-mcp/internal/release/prepare.go
@@ -82,6 +83,8 @@ O que não está nos requisitos abaixo.
 R1 cobre política de categorias, formatação, notas, versões, checksums e manifestos de pacote sem publicar releases. R2 compara leituras pela CLI e MCP e testa os adaptadores. R3 executa a guarda de imports.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. A leitura integral do diário de eventos passou a release. TestReadJournalInterruptedPublication verifica deslocamento, linha vazia, corrupção e cauda sem terminador sem expor histórico parcial. Passaram release com race e testes de eventos e recuperação em pose. Permanecem no adaptador a validação estrita e os efeitos do corte. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. InspectInventory, Inventory.Commit e Check.Gaps centralizam a retomada, o recibo e a escolha entre corte preparado e tag histórica. TestCutResume e TestCheckReleaseInputs passaram sob race em fixtures locais. Evidências em knowledge:pose-continuation-12.
 
