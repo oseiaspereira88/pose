@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 474 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 450 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -207,6 +207,35 @@ Restam a coordenação de guardas, a resolução federada que ainda devolve
 Store em actionMaterial, a migração de consumidores públicos e a
 comparação integral dos artefatos no pose-dist. Nenhuma prova foi alterada.
 
+### Sexta passagem exclusiva pela 14.12 em 2026-12-29
+
+A partir de d99ca167f, saíram 24 métodos privados de Store. O teto
+passou a 450 métodos, com 297 públicos e 153 privados. Permanecem
+17 campos além de Root e FS.
+
+A coordenação de encerramento, atestados e conclusões repete a descoberta
+de projetos com os leitores vinculados ao bloqueio. Os testes verificam
+expansão, redução e substituição de projetos, execução ilegível e
+aprovação sem bundle atual. A selagem continua entregando o bundle
+recalculado sob bloqueio. actionMaterial passou a devolver a identidade
+do projeto e os leitores de specs e roadmaps. Também foram separados os
+leitores de índice, origem do despacho, vereditos, reservas e obrigações.
+
+Passaram 312 testes distintos do motor, 76 da CLI e 21 do MCP. Sete
+também passaram com `-race`. Passaram build, vet e compilação dos
+testes de todos os pacotes.
+TestGovernanceOperationPerformanceCapturesTrailersOnce falhou na CLI
+tanto na candidata quanto em 3a97c048f. Nos casos de uma, três e seis
+specs, ambas lançaram 26, 34 e 46 processos Git, para limites esperados
+de 23, 31 e 43. A suíte completa não foi repetida.
+
+No clone de 3a97c048f, os binários de 474 e 450 métodos produziram a
+mesma saída byte a byte em `pose specs --json`. O JSON do Attention
+coincidiu nas 1.244 obrigações e demais campos sob as exclusões
+temporais da terceira passagem. Restam os consumidores públicos, os
+adaptadores de bloqueio que ainda entregam Store ao chamador e a
+qualificação integral dos índices e bundles no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -307,7 +336,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 474 métodos.
+   retirar métodos públicos. Preservar o teto de 450 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

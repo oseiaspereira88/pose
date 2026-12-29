@@ -855,7 +855,7 @@ func (s Store) CloseoutBlockingChanges(ref string) ([]string, error) {
 // project, bare, typed or qualified with this project's id, xref included,
 // and "" for a milestone, a roadmap, another project's spec or a malformed
 // reference (round 45, F1).
-func (s Store) localSpecDependency(raw string) string {
+func localSpecDependency(localID string, writeProjectID func() (string, error), raw string) string {
 	ref, err := ParseArtifactRef(strings.TrimSpace(raw))
 	if err != nil || ref.Kind != "spec" || ref.Milestone != "" || ValidateSlug(ref.Slug) != nil {
 		return ""
@@ -863,9 +863,9 @@ func (s Store) localSpecDependency(raw string) string {
 	if ref.Project == "" {
 		return ref.Slug
 	}
-	project := s.FederatedProjectID
+	project := localID
 	if project == "" {
-		id, err := s.WriteProjectID()
+		id, err := writeProjectID()
 		if err != nil {
 			return ""
 		}
@@ -881,7 +881,7 @@ func (s Store) openSpecDependencies(sp Spec) []string {
 	open := []string{}
 	for _, raw := range sp.DependsOn {
 		raw = strings.TrimSpace(raw)
-		local := s.localSpecDependency(raw)
+		local := localSpecDependency(s.FederatedProjectID, s.WriteProjectID, raw)
 		if local == "" {
 			continue
 		}

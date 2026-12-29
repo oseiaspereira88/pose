@@ -284,3 +284,77 @@ func TestGovernanceWriteGuardStoreBindingAndRelease(t *testing.T) {
 		t.Fatal("released lease remained available through Store")
 	}
 }
+
+func TestReviewWriteScopeRechecksGuardedProjects(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name     string
+		observed map[string]bool
+		accept   bool
+	}{
+		{"unchanged", map[string]bool{"a": true, "b": true}, true},
+		{"expanded", map[string]bool{"a": true, "b": true, "c": true}, false},
+		{"reduced", map[string]bool{"a": true}, false},
+		{"replaced", map[string]bool{"a": true, "c": true}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reads, writes := 0, 0
+			coordinator := reviewWrites{project: "preview", guard: func(op string, ids []string, run func(Store) error) error {
+				if op != "review.test" || len(ids) != 2 || ids[0] != "a" || ids[1] != "b" {
+					t.Fatal(op, ids)
+				}
+				return run(Store{FederatedProjectID: "guarded"})
+			}}
+			err := coordinator.withStableProjects("review.test", func(r reviewWrites) (map[string]bool, error) {
+				reads++
+				if reads == 1 && r.project == "preview" {
+					return map[string]bool{"b": true, "a": true}, nil
+				}
+				if reads != 2 || r.project != "guarded" {
+					t.Fatal(reads, r.project)
+				}
+				return tc.observed, nil
+			}, func(s Store) error {
+				if s.FederatedProjectID != "guarded" {
+					t.Fatal(s.FederatedProjectID)
+				}
+				writes++
+				return nil
+			})
+			if reads != 2 {
+				t.Fatal(reads)
+			}
+			if tc.accept {
+				if err != nil || writes != 1 {
+					t.Fatal(err, writes)
+				}
+			} else if !errors.Is(err, ErrGovernanceWriteGuardRootBinding) || writes != 0 {
+				t.Fatal(err, writes)
+			}
+		})
+	}
+}
+
+func TestReviewWriteScopeUnreadableRunStaysLocal(t *testing.T) {
+	t.Parallel()
+	r := reviewWrites{project: "local", loadProvenanceReviewRun: func(string) (ReviewRun, error) {
+		return ReviewRun{}, os.ErrNotExist
+	}}
+	projects, err := r.reviewRunProjectSet("lost")
+	if err != nil || len(projects) != 1 || !projects["local"] {
+		t.Fatal(projects, err)
+	}
+}
+
+func TestReviewWriteScopeApprovalRequiresFreshBundle(t *testing.T) {
+	t.Parallel()
+	stale := errors.New("scope changed")
+	r := reviewWrites{project: "local", loadBundle: func(string) (ReviewBundle, error) { return ReviewBundle{}, nil }, prepareReviewBundle: func(string) (ReviewBundle, error) { return ReviewBundle{}, stale }}
+	if _, err := r.reviewAttestationProjectSet(ReviewAttestation{Decision: "approved"}); !errors.Is(err, stale) {
+		t.Fatal(err)
+	}
+	projects, err := r.reviewAttestationProjectSet(ReviewAttestation{Decision: "rejected"})
+	if err != nil || len(projects) != 1 || !projects["local"] {
+		t.Fatal(projects, err)
+	}
+}

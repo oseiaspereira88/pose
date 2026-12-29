@@ -98,8 +98,8 @@ type SpecFactsFreshness struct {
 // said when every input a generation is made of is bound and unchanged, and the index
 // files are the ones the generation published. The axes a generation cannot bind (the
 // validation results and the Git history) are checked by the caller.
-func (s Store) specFactsFreshness() SpecFactsFreshness {
-	view := s.ReadIndexGeneration()
+func (s indexObservation) specFactsFreshness() SpecFactsFreshness {
+	view := s.readIndexGeneration()
 	// The graph the facts are made from was read from one generation: the one this store is
 	// pinned to, if it is pinned. The judgment is about that generation, and a newer one is a
 	// finding of its own, not a reason to label the facts of an older one with the newer's identity.
@@ -118,7 +118,7 @@ func (s Store) specFactsFreshness() SpecFactsFreshness {
 		return SpecFactsFreshness{Status: SpecFactsUnavailable, Reason: view.Reason}
 	case IndexGenerationCurrent:
 		generation := view.Descriptor.GenerationID
-		stale := view.StaleInputs(func(name string) (string, bool) { return IndexInputBindingIn(s.fsys(), s.Root, name) })
+		stale := view.StaleInputs(func(name string) (string, bool) { return IndexInputBindingIn(s.files, s.root, name) })
 		unbound := []string{}
 		for _, name := range IndexInputNames {
 			if _, ok := view.Descriptor.Inputs[name]; !ok {
@@ -278,7 +278,7 @@ func (s Store) DeriveSpecFacts(slug string) (SpecFacts, error) {
 		return SpecFacts{}, err
 	}
 	facts := SpecFacts{Spec: slug, Source: InstanceRel(s.Root, "indexes/delivery-integrity.json"), Paths: []ObservedPath{}, Checks: []SpecFactCheck{}, Candidates: []SpecFactCheck{}}
-	facts.Freshness = s.specFactsFreshness()
+	facts.Freshness = indexObservationFor(s).specFactsFreshness()
 	seen := map[string]bool{}
 	commits := map[string]bool{}
 	heads := map[string]bool{}

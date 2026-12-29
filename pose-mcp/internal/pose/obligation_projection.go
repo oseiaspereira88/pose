@@ -227,7 +227,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 						reached, milestoneErr = query.milestoneReachedObligations(project, q.Scope, &milestoneCoverage)
 					})
 				})
-				items, err = shared.closeoutObligations(project, specs, report.producerState, assurance)
+				items, err = closeoutProjectionFor(shared).closeoutObligations(project, specs, report.producerState, assurance)
 				checks.Wait()
 				if err == nil {
 					*report.producerState["closeout"] = milestoneCoverage
@@ -251,7 +251,9 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		{"falsifiers", func(store Store) ([]Obligation, error) {
 			return falsifierObligations(store.fsys(), store.GetDeliveryIntegrity, project, specs)
 		}},
-		{"docs-review", func(store Store) ([]Obligation, error) { return store.docsReviewObligations(project) }},
+		{"docs-review", func(store Store) ([]Obligation, error) {
+			return docsProjectionFor(store).docsReviewObligations(project)
+		}},
 		{"capability-trigger", func(store Store) ([]Obligation, error) { return capabilityTriggerObligations(store, project) }},
 		{"release", func(store Store) ([]Obligation, error) {
 			return releaseQueueObligations(store.GetReleaseStatus, project)
@@ -622,7 +624,7 @@ func projectEach[T any](sources []T, fn func(T) ([]Obligation, error)) ([]Obliga
 // closeoutObligations projects what stands between an in-progress spec and a
 // terminal closeout, and the judgment its current bundle still owes. Draft
 // specs owe nothing at closeout yet.
-func (s Store) closeoutObligations(project string, specs []Spec, coverage map[string]*Coverage, assurance ...map[string]ReviewAssurance) ([]Obligation, error) {
+func (s closeoutProjection) closeoutObligations(project string, specs []Spec, coverage map[string]*Coverage, assurance ...map[string]ReviewAssurance) ([]Obligation, error) {
 	review := coverage["review"]
 	var reviewMu sync.Mutex
 	return projectEach(specs, func(sp Spec) ([]Obligation, error) {
@@ -631,12 +633,12 @@ func (s Store) closeoutObligations(project string, specs []Spec, coverage map[st
 		}
 		var out []Obligation
 		ref := "spec:" + sp.Slug
-		state, err := s.GetCloseoutState(ref)
+		state, err := s.getCloseoutState(ref)
 		if err != nil {
 			return nil, err
 		}
 		if len(assurance) > 0 && state.Review.Assurance != nil {
-			policy, _, policyErr := loadReviewPolicy(s.Root, s.fsys())
+			policy, _, policyErr := loadReviewPolicy(s.root, s.files)
 			if state.Review.Assurance.RunReference != nil || policyErr == nil && policy.DelegatedReview {
 				reviewMu.Lock()
 				assurance[0][ref] = *state.Review.Assurance
@@ -679,7 +681,7 @@ func (s Store) closeoutObligations(project string, specs []Spec, coverage map[st
 		// Judgment the current sealed bundle still owes: one obligation per
 		// criterion, so a reviewer sees which conclusion is missing.
 		if state.Review.BundleID != "" && state.Review.AttestationID == "" {
-			prepared, prepErr := s.PrepareReviewAttestation(state.Review.BundleID, "agent:obligation-projection", engineEffects().Now())
+			prepared, prepErr := s.prepareReviewAttestation(state.Review.BundleID, "agent:obligation-projection", engineEffects().Now())
 			if prepErr != nil {
 				reviewMu.Lock()
 				review.State, review.Detail = CoverageStateUnavailable, "pending judgment of "+state.Review.BundleID+" could not be read: "+prepErr.Error()
@@ -1241,3 +1243,19 @@ func directoryDigest(dir string) string {
 
 // directoryDigestKnown reports that digest is a hash of a directory that was read whole.
 func directoryDigestKnown(digest string) bool { return strings.HasPrefix(digest, "sha256:") }
+
+type closeoutProjection struct {
+	getCloseoutState         func(ref string) (CloseoutState, error)
+	prepareReviewAttestation func(bundleID, reviewer string, now time.Time) (ReviewAttestationPreparation, error)
+	root                     string
+	files                    Files
+}
+
+func closeoutProjectionFor(s Store) closeoutProjection {
+	return closeoutProjection{
+		getCloseoutState:         s.GetCloseoutState,
+		prepareReviewAttestation: s.PrepareReviewAttestation,
+		root:                     s.Root,
+		files:                    s.fsys(),
+	}
+}

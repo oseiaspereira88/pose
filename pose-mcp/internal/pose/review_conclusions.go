@@ -502,7 +502,7 @@ func (s Store) ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (
 		return s.concludeReviewRunOperation(id, issuer, false, now)
 	}
 	var result ReviewConclusion
-	err := s.withReviewRunWriteGuardRetry("review.conclude", id, func(guarded Store) error {
+	err := reviewWritesFor(s).withReviewRunWriteGuardRetry("review.conclude", id, func(guarded Store) error {
 		var err error
 		result, err = guarded.concludeReviewRunOperation(id, issuer, true, now)
 		return err
@@ -571,7 +571,7 @@ func (s Store) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConcl
 		// it verifies as this run's.
 		// What the record states comes from the verified record and its
 		// run, never from the reservation (review round 1, F01).
-		verdict, _ := s.verifiedVerdictOf(pending.Kind, pending.RunID)
+		verdict, _ := verdictEvidenceFor(s).verifiedVerdictOf(pending.Kind, pending.RunID)
 		if verdict == nil {
 			return nil, nil
 		}
@@ -698,7 +698,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 			result.ProofID, result.Reasons = proof.ProofID, []string{why}
 			return finish(result)
 		}
-		destination, named, err := s.recordDelegatedVerdict(run, *bundle, *draft, proof.ProofID, issuer, now)
+		destination, named, err := verdictEvidenceFor(s).recordDelegatedVerdict(run, *bundle, *draft, proof.ProofID, issuer, now)
 		if errors.Is(err, errVerdictDestinationBusy) {
 			// The reservation stays: the verdict is published by a later
 			// conclusion once the lock is free, never refused for it.
@@ -809,7 +809,7 @@ func (s Store) AutoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConcl
 		return nil, nil
 	}
 	var conclusion *ReviewConclusion
-	err := s.withReviewRunWriteGuardRetry("review.auto-conclude", run.RunID, func(guarded Store) error {
+	err := reviewWritesFor(s).withReviewRunWriteGuardRetry("review.auto-conclude", run.RunID, func(guarded Store) error {
 		fresh, err := guarded.LoadProvenanceReviewRun(run.RunID)
 		if err != nil {
 			return err

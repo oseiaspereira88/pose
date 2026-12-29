@@ -279,7 +279,7 @@ func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time
 // RecordReviewAttestation appends an immutable decision for one sealed bundle.
 func (s Store) RecordReviewAttestation(att ReviewAttestation, now time.Time) (ReviewAttestation, error) {
 	var result ReviewAttestation
-	err := s.withReviewAttestationWriteGuard("review.attestation.record", att, func(guarded Store) error {
+	err := reviewWritesFor(s).withReviewAttestationWriteGuard("review.attestation.record", att, func(guarded Store) error {
 		var err error
 		result, err = guarded.recordReviewAttestation(att, now, false)
 		return err
@@ -446,7 +446,7 @@ func (s Store) RecordReviewAttestationEnvelope(envelope ReviewAttestationEnvelop
 		return s.VerifyReviewAttestationEnvelope(envelope)
 	}
 	var result ReviewAttestation
-	err := s.withReviewAttestationWriteGuard("review.attestation.envelope", envelope.Attestation, func(guarded Store) error {
+	err := reviewWritesFor(s).withReviewAttestationWriteGuard("review.attestation.envelope", envelope.Attestation, func(guarded Store) error {
 		attestation, err := guarded.VerifyReviewAttestationEnvelope(envelope)
 		if err != nil {
 			return err
@@ -612,7 +612,7 @@ func (s Store) ImportReviewAttestationEnvelope(rel string, apply bool) (ReviewAt
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
-	lockedProjects, err := s.reviewAttestationProjectSet(preflight.Attestation)
+	lockedProjects, err := reviewWritesFor(s).reviewAttestationProjectSet(preflight.Attestation)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -622,7 +622,7 @@ func (s Store) ImportReviewAttestationEnvelope(rel string, apply bool) (ReviewAt
 		if err != nil {
 			return err
 		}
-		observedProjects, err := guarded.reviewAttestationProjectSet(freshEnvelope.Attestation)
+		observedProjects, err := reviewWritesFor(guarded).reviewAttestationProjectSet(freshEnvelope.Attestation)
 		if err != nil {
 			return err
 		}

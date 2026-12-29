@@ -281,7 +281,7 @@ func smokeDocumentFor(run ReviewRun, bundle ReviewBundle, draft ReviewDraft, tar
 // run where its origin reads it, once, and returns where and the proof it
 // names. A record an interrupted conclusion wrote is kept when it verifies as
 // this run's verdict.
-func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft ReviewDraft, proofID, issuer string, now time.Time) (string, string, error) {
+func (s verdictEvidence) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft ReviewDraft, proofID, issuer string, now time.Time) (string, string, error) {
 	var rel string
 	var raw []byte
 	switch run.Kind {
@@ -290,7 +290,7 @@ func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft 
 		// one close holds while it judges and publishes: a verdict lands
 		// either before close's locked re-check, which then refuses, or after
 		// the transition (review round 2, R2-B01).
-		unlock, err := lockSpecLifecycleWaiting(s.Root, bundle.Payload.Scope.Slug, "adjudication.record")
+		unlock, err := lockSpecLifecycleWaiting(s.root, bundle.Payload.Scope.Slug, "adjudication.record")
 		if err != nil {
 			return "", "", err
 		}
@@ -304,7 +304,7 @@ func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft 
 		}
 		scoped := ""
 		// Read-only: only the scoped digest is taken, so the graph is viewed, not copied.
-		_ = s.ViewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {
+		_ = s.viewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {
 			scoped = ScopedDeliveryProvenanceDigest(graph, bundle.Payload.Scope.Slug)
 		})
 		rel = SmokeResultsDir + "/" + run.RunID + ".json"
@@ -312,10 +312,10 @@ func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft 
 	default:
 		return "", "", fmt.Errorf("pose: a %s run has no verdict destination", run.Kind)
 	}
-	if _, err := ensureReviewArtifactDir(s.Root, filepath.ToSlash(filepath.Dir(rel)), true); err != nil {
+	if _, err := ensureReviewArtifactDir(s.root, filepath.ToSlash(filepath.Dir(rel)), true); err != nil {
 		return "", "", err
 	}
-	err := PublishFile(filepath.Join(s.Root, filepath.FromSlash(rel)), append(raw, '\n'), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
+	err := PublishFile(filepath.Join(s.root, filepath.FromSlash(rel)), append(raw, '\n'), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
 	var conflict *PublishConflictError
 	if errors.As(err, &conflict) {
 		existing, why := s.verifiedVerdictProof(run.Kind, run.RunID)
@@ -334,12 +334,12 @@ type verifiedVerdict struct {
 }
 
 // verifiedVerdictOf is the verified verdict record of run, if any.
-func (s Store) verifiedVerdictOf(kind, runID string) (*verifiedVerdict, string) {
+func (s verdictEvidence) verifiedVerdictOf(kind, runID string) (*verifiedVerdict, string) {
 	proof, why := s.verifiedVerdictProof(kind, runID)
 	if proof == "" {
 		return nil, why
 	}
-	run, err := s.LoadProvenanceReviewRun(runID)
+	run, err := s.loadProvenanceReviewRun(runID)
 	if err != nil {
 		return nil, err.Error()
 	}
@@ -348,7 +348,7 @@ func (s Store) verifiedVerdictOf(kind, runID string) (*verifiedVerdict, string) 
 		return nil, "the run's draft cannot be read"
 	}
 	issuer := ""
-	if assurance, err := s.VerifyReviewRunProofForReading(runID, proof); err == nil {
+	if assurance, err := s.verifyReviewRunProofForReading(runID, proof); err == nil {
 		issuer = assurance.Issuer
 	}
 	return &verifiedVerdict{ProofID: proof, Issuer: issuer, BundleID: run.BundleID, Scope: run.Scope, Decision: draft.Decision}, ""
@@ -383,15 +383,15 @@ func lockSpecLifecycleWaiting(root, slug, operation string) (func(), error) {
 
 // verifiedVerdictProof is the proof the verdict record of run names, when
 // that record verifies as the run's verdict; otherwise "" and why.
-func (s Store) verifiedVerdictProof(kind, runID string) (string, string) {
+func (s verdictEvidence) verifiedVerdictProof(kind, runID string) (string, string) {
 	switch kind {
 	case ReviewBriefKindAdjudication:
-		raw, err := readBoundedRegularIn(s.fsys(), filepath.Join(InstancePath(s.Root, AdjudicationsDir), runID+".json"), 1<<20)
+		raw, err := readBoundedRegularIn(s.files, filepath.Join(InstancePath(s.root, AdjudicationsDir), runID+".json"), 1<<20)
 		var rec AdjudicationRecord
 		if err != nil || json.Unmarshal(raw, &rec) != nil {
 			return "", "the record cannot be read"
 		}
-		adjudications, err := s.SpecAdjudications(rec.Spec)
+		adjudications, err := s.specAdjudications(rec.Spec)
 		if err != nil {
 			return "", err.Error()
 		}
@@ -405,7 +405,7 @@ func (s Store) verifiedVerdictProof(kind, runID string) (string, string) {
 		}
 		return "", "the record names no spec"
 	case ReviewBriefKindSmoke:
-		results, err := s.SmokeResults()
+		results, err := s.smokeResults()
 		if err != nil {
 			return "", err.Error()
 		}
@@ -414,7 +414,7 @@ func (s Store) verifiedVerdictProof(kind, runID string) (string, string) {
 				if !r.Verified {
 					return "", r.Why
 				}
-				raw, _ := readBoundedRegularIn(s.fsys(), filepath.Join(s.Root, filepath.FromSlash(r.Path)), 1<<20)
+				raw, _ := readBoundedRegularIn(s.files, filepath.Join(s.root, filepath.FromSlash(r.Path)), 1<<20)
 				var doc smokeResultDocument
 				_ = json.Unmarshal(raw, &doc)
 				return doc.Smoke.ProofID, ""
@@ -664,4 +664,28 @@ func sameSmokeChecks(want, got smokeResultDocument) bool {
 		Head   string
 	}{got.Checks, got.Smoke, got.GitHead})
 	return string(x) == string(y)
+}
+
+type verdictEvidence struct {
+	loadProvenanceReviewRun        func(id string) (ReviewRun, error)
+	root                           string
+	smokeResults                   func() ([]SmokeResult, error)
+	specAdjudications              func(slug string) ([]VerifiedAdjudication, error)
+	verifyReviewRunProofForReading func(id, proofID string) (ReviewRunAssurance, error)
+	viewDeliveryIntegrity          func(fn func(DeliveryIntegrityGraph)) error
+	files                          Files
+	smokeScriptFor                 func(scope ReviewBundleScope) (smokeScript, error)
+}
+
+func verdictEvidenceFor(s Store) verdictEvidence {
+	return verdictEvidence{
+		loadProvenanceReviewRun:        s.LoadProvenanceReviewRun,
+		root:                           s.Root,
+		smokeResults:                   s.SmokeResults,
+		specAdjudications:              s.SpecAdjudications,
+		verifyReviewRunProofForReading: s.VerifyReviewRunProofForReading,
+		viewDeliveryIntegrity:          s.ViewDeliveryIntegrity,
+		files:                          s.fsys(),
+		smokeScriptFor:                 s.smokeScriptFor,
+	}
 }

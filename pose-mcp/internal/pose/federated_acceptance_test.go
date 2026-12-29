@@ -930,14 +930,14 @@ func TestGovernanceWriteGuardFederatedReviewSealRequiresSourceLease(t *testing.T
 
 func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testing.T) {
 	_, store, _, _ := federatedTestMilestoneConsumer(t)
-	projects, err := store.closeoutWriteProjectSet("milestone:program/core")
+	projects, err := reviewWritesFor(store).closeoutWriteProjectSet("milestone:program/core")
 	if err != nil {
 		t.Fatalf("discover closeout material roots: %v", err)
 	}
 	if len(projects) != 2 || !projects["coordinator"] || !projects["source"] {
 		t.Fatalf("milestone closeout roots = %v, want only coordinator and source", projects)
 	}
-	localProjects, err := store.closeoutWriteProjectSet("spec:backend")
+	localProjects, err := reviewWritesFor(store).closeoutWriteProjectSet("spec:backend")
 	if err != nil {
 		t.Fatalf("discover local spec closeout roots: %v", err)
 	}

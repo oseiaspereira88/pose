@@ -690,11 +690,11 @@ func (op *governanceReadViewOperation) indexInputBinding(files Files, root, prod
 	return IndexInputBindingForStoreIn(Store{Root: root, FS: files, FederatedProjectID: project, FederatedResolver: &resolver}, name)
 }
 
-func (s Store) governanceIndexConsumed(status IndexGenerationStatus, err error, pin *IndexGenerationView) {
+func (s indexObservation) governanceIndexConsumed(status IndexGenerationStatus, err error, pin *IndexGenerationView) {
 	if err != nil {
 		return
 	}
-	view, carrier := governanceReadViewFromFiles(s.fsys())
+	view, carrier := governanceReadViewFromFiles(s.files)
 	if view == nil || carrier == nil || carrier.producer == "" || carrier.producer == "projection" {
 		return
 	}
@@ -702,7 +702,7 @@ func (s Store) governanceIndexConsumed(status IndexGenerationStatus, err error, 
 	project := carrier.project
 	switch status {
 	case IndexGenerationLegacy:
-		markGovernanceReadUnknownForProject(s.fsys(), s.Root, project, producer, "a legacy index has no bound input generation")
+		markGovernanceReadUnknownForProject(s.files, s.root, project, producer, "a legacy index has no bound input generation")
 		return
 	case IndexGenerationCurrent:
 	default:
@@ -712,19 +712,19 @@ func (s Store) governanceIndexConsumed(status IndexGenerationStatus, err error, 
 		pin = s.indexPin
 	}
 	if pin == nil {
-		captured := s.ReadIndexGeneration()
+		captured := s.readIndexGeneration()
 		pin = &captured
 	}
 	if pin.Status != IndexGenerationCurrent {
-		markGovernanceReadUnknownForProject(s.fsys(), s.Root, project, producer, "the consumed index generation could not be fixed")
+		markGovernanceReadUnknownForProject(s.files, s.root, project, producer, "the consumed index generation could not be fixed")
 		return
 	}
 	if view.operation == nil {
-		markGovernanceReadUnknownForProject(s.fsys(), s.Root, project, producer, "the consumed index has no operation-scoped input bindings")
+		markGovernanceReadUnknownForProject(s.files, s.root, project, producer, "the consumed index has no operation-scoped input bindings")
 		return
 	}
-	for _, reason := range view.operation.checkIndexInputs(s.fsys(), s.Root, producer, pin) {
-		markGovernanceReadUnknownForProject(s.fsys(), s.Root, project, producer, reason)
+	for _, reason := range view.operation.checkIndexInputs(s.files, s.root, producer, pin) {
+		markGovernanceReadUnknownForProject(s.files, s.root, project, producer, reason)
 	}
 }
 
@@ -3195,4 +3195,20 @@ func openGovernanceInput(base Files, name string) (fs.File, error) {
 		return f, nil
 	}
 	return base.Open(name)
+}
+
+type indexObservation struct {
+	readIndexGeneration func() IndexGenerationView
+	root                string
+	files               Files
+	indexPin            *IndexGenerationView
+}
+
+func indexObservationFor(s Store) indexObservation {
+	return indexObservation{
+		readIndexGeneration: s.ReadIndexGeneration,
+		root:                s.Root,
+		files:               s.fsys(),
+		indexPin:            s.indexPin,
+	}
 }

@@ -62,28 +62,26 @@ func (s actionResolutionPolicy) actionResolutionProjectID() (string, error) {
 // resolves. It follows each request reference with the same resolver used by
 // actionMaterial, retaining original, canonical and transitive dependency
 // projects so redirects cannot move the evaluated subject outside the lease.
-func (s Store) actionMaterialProjectSet(request ActionRequest) (map[string]bool, error) {
+func (s actionWriteScope) actionMaterialProjectSet(request ActionRequest) (map[string]bool, error) {
 	localID := request.Project
 	if localID == "" {
 		var err error
-		localID, err = s.WriteProjectID()
+		localID, err = s.writeProjectID()
 		if err != nil {
 			return nil, err
 		}
 	}
 	resolver := ArtifactResolver{}
-	if s.FederatedResolver != nil {
-		resolver = *s.FederatedResolver
+	if s.resolver != nil {
+		resolver = *s.resolver
 	} else {
 		var err error
-		resolver, _, err = EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+		resolver, _, err = EnvironmentArtifactResolverIn(s.files, s.root, "")
 		if err != nil {
 			return nil, err
 		}
 	}
-	probe := s
-	probe.FederatedProjectID = localID
-	probe.FederatedResolver = &resolver
+	probe, prepareBundle := s.bind(localID, &resolver)
 	projects := map[string]bool{localID: true}
 	addResolution := func(raw string) error {
 		ref, err := ParseArtifactRef(raw)
@@ -129,15 +127,15 @@ func (s Store) actionMaterialProjectSet(request ActionRequest) (map[string]bool,
 			return err
 		}
 		addArtifactProject(projects, materialRef)
-		if source.FederatedProjectID != "" {
-			projects[source.FederatedProjectID] = true
+		if source.project != "" {
+			projects[source.project] = true
 		}
 		if materialRef.Kind == "roadmap" || materialRef.Kind == "milestone" {
 			// Membership can be partly known: retain every resolvable member in
 			// the lease set while leaving unresolved foreign members unknown.
 			// Consumers report that coverage limitation and keep known local
 			// restrictions; the writer never invents a root for the unknown member.
-			members, _ := actionMaterialsFor(probe).actionDestinations(localID, node)
+			members, _ := probe.actionDestinations(localID, node)
 			for _, member := range members {
 				memberRef, parseErr := ParseArtifactRef(member.Artifact)
 				if parseErr != nil {
@@ -160,8 +158,8 @@ func (s Store) actionMaterialProjectSet(request ActionRequest) (map[string]bool,
 					return materialErr
 				}
 				addArtifactProject(projects, canonical)
-				if memberStore.FederatedProjectID != "" {
-					projects[memberStore.FederatedProjectID] = true
+				if memberStore.project != "" {
+					projects[memberStore.project] = true
 				}
 			}
 		}
@@ -185,7 +183,7 @@ func (s Store) actionMaterialProjectSet(request ActionRequest) (map[string]bool,
 		}
 	}
 	if request.Kind == ActionDelegatedReview && request.Review != nil {
-		bundle, err := probe.PrepareReviewBundle(request.Review.Scope)
+		bundle, err := prepareBundle(request.Review.Scope)
 		if err != nil {
 			return nil, err
 		}
@@ -262,4 +260,24 @@ func actionRequestsProjectSet(projectsFor func(ActionRequest) (map[string]bool, 
 		sets = append(sets, set)
 	}
 	return mergeGovernanceProjectSets(sets...), nil
+}
+
+// Bind material and bundle reads to the same selected project and resolver.
+// Each probe gets a fresh copy, including when a request spans several roots.
+type actionWriteScope struct {
+	root           string
+	files          Files
+	resolver       *ArtifactResolver
+	writeProjectID func() (string, error)
+	bind           func(string, *ArtifactResolver) (actionMaterials, func(string) (ReviewBundle, error))
+}
+
+func actionWriteScopeFor(s Store) actionWriteScope {
+	return actionWriteScope{root: s.Root, files: s.fsys(), resolver: s.FederatedResolver, writeProjectID: s.WriteProjectID,
+		bind: func(project string, resolver *ArtifactResolver) (actionMaterials, func(string) (ReviewBundle, error)) {
+			probe := s
+			probe.FederatedProjectID = project
+			probe.FederatedResolver = resolver
+			return actionMaterialsFor(probe), probe.PrepareReviewBundle
+		}}
 }

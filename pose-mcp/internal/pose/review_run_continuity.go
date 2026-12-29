@@ -613,7 +613,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 		}
 		return DispatchPlan{}, err
 	}
-	if e = s.checkDispatchOrigin(plan); e != nil {
+	if e = dispatchOriginFor(s).checkDispatchOrigin(plan); e != nil {
 		return DispatchPlan{}, e
 	}
 	existing, e := existingReviewContinuation(s.Root, *prior, runs)

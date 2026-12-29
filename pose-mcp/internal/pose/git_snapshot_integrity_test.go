@@ -435,18 +435,18 @@ func TestAuthorityTransferLockIsOnlyRuntimeWhenUntracked(t *testing.T) {
 func TestADispatchStopsGoverningWhenItsBundleIsSuperseded(t *testing.T) {
 	store, bundle, now := retentionFixture(t)
 	plan := DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: "spec:backend"}, PolicyDigest: directoryDigest(filepath.Join(store.Root, ".pose", "policy"))}
-	if reason := store.dispatchNoLongerGoverns(plan); reason != "" {
+	if reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan); reason != "" {
 		t.Fatalf("the control still governs: %s", reason)
 	}
 	addMatrixCheck(t, store)
 	if _, err := store.SealReviewBundle("spec:backend", now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if reason := store.dispatchNoLongerGoverns(plan); !strings.Contains(reason, "superseded") {
+	if reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan); !strings.Contains(reason, "superseded") {
 		t.Fatalf("a superseded bundle governs: %q", reason)
 	}
 	plan.PolicyDigest = "sha256:other"
-	if reason := store.dispatchNoLongerGoverns(plan); reason == "" {
+	if reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan); reason == "" {
 		t.Fatal("a changed policy left the run governing")
 	}
 }

@@ -182,7 +182,7 @@ func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (Action
 	if err != nil {
 		return result, err
 	}
-	lockedProjects, err := actionRequestsProjectSet(s.actionMaterialProjectSet, initialRequests)
+	lockedProjects, err := actionRequestsProjectSet(actionWriteScopeFor(s).actionMaterialProjectSet, initialRequests)
 	if err != nil {
 		return result, err
 	}
@@ -195,7 +195,7 @@ func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (Action
 		if err != nil {
 			return err
 		}
-		observedProjects, err := actionRequestsProjectSet(guarded.actionMaterialProjectSet, freshRequests)
+		observedProjects, err := actionRequestsProjectSet(actionWriteScopeFor(guarded).actionMaterialProjectSet, freshRequests)
 		if err != nil {
 			return err
 		}

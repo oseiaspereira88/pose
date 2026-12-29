@@ -1068,7 +1068,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return s.recordReviewRun(run, transcript)
 	}
 	// Recompute semantic freshness at execution time, not just preview time.
-	if err := s.checkDispatchOrigin(plan); err != nil {
+	if err := dispatchOriginFor(s).checkDispatchOrigin(plan); err != nil {
 		return finish(ReviewRunFailed, "the run was not started: "+err.Error())
 	}
 	var attempt DelegatedReviewAttempt
@@ -1895,7 +1895,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 			return finish(ReviewRunFailed, err.Error())
 		}
-		if err := s.checkDispatchOrigin(plan); err != nil {
+		if err := dispatchOriginFor(s).checkDispatchOrigin(plan); err != nil {
 			return finish(ReviewRunFailed, "origin changed during interruption: "+err.Error())
 		}
 		if status == ReviewRunInterrupted {
@@ -1928,7 +1928,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	if err := s.checkDispatchOrigin(plan); err != nil {
+	if err := dispatchOriginFor(s).checkDispatchOrigin(plan); err != nil {
 		return finish(ReviewRunFailed, "origin or policy changed: "+err.Error())
 	}
 
@@ -1949,7 +1949,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return published, err
 	}
-	if why := s.checkDispatchOrigin(plan); why != nil {
+	if why := dispatchOriginFor(s).checkDispatchOrigin(plan); why != nil {
 		late := published
 		late.RunID, late.Path, late.TranscriptDigest, late.TranscriptPath = "", "", "", ""
 		late.Status, late.Failure, late.Supersedes = ReviewRunFailed, why.Error(), published.RunID
@@ -2012,31 +2012,31 @@ func verifyDispatchWorktreeForContext(ctx context.Context, root, commit string, 
 	return nil
 }
 
-func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
+func (s dispatchOrigin) checkDispatchOrigin(plan DispatchPlan) error {
 	// Every origin verification reads objects: the no-fetch prerequisite is
 	// part of each, not only of the one after the agent (batch review round
 	// 9, origin-rechecks-without-guard).
 	if err := RequireGitNeverFetches(); err != nil {
 		return err
 	}
-	origin, err := dispatchWorktreeIdentity(s.Root)
+	origin, err := dispatchWorktreeIdentity(s.root)
 	if err != nil {
 		return err
 	}
 	if plan.OriginWorktree == "" || origin != plan.OriginWorktree {
 		return fmt.Errorf("dispatch origin conflict: worktree identity changed")
 	}
-	if _, err := dispatchRegularInputPath(s.Root, activeDelegationPolicyPath(s.Root)); err != nil {
+	if _, err := dispatchRegularInputPath(s.root, activeDelegationPolicyPath(s.root)); err != nil {
 		return err
 	}
-	policy, found, err := s.LoadReviewersPolicyFor(plan.Brief.Kind)
+	policy, found, err := s.loadReviewersPolicyFor(plan.Brief.Kind)
 	if err != nil {
 		return fmt.Errorf("dispatch adapter policy unavailable: %w", err)
 	}
 	if !found || !reflect.DeepEqual(policy.Adapters[plan.Adapter], plan.Config) {
 		return fmt.Errorf("dispatch origin stale: reviewer adapter policy changed")
 	}
-	if !runCheckoutMatches(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis) || plan.Brief.BundleID != plan.Bundle.BundleID || plan.Brief.BundleDigest != plan.Bundle.BundleDigest {
+	if !runCheckoutMatches(s.root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis) || plan.Brief.BundleID != plan.Bundle.BundleID || plan.Brief.BundleDigest != plan.Bundle.BundleDigest {
 		return fmt.Errorf("dispatch input conflict: plan does not identify its sealed bundle")
 	}
 	// A handoff brief is the generated brief followed by its section; the
@@ -2074,10 +2074,10 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	if !ok || digestBytes([]byte(body)) != plan.Brief.Digest {
 		return fmt.Errorf("dispatch input conflict: brief digest changed")
 	}
-	if _, err := snapshotGit(s.Root, "rev-parse", "--verify", "HEAD"); err != nil {
+	if _, err := snapshotGit(s.root, "rev-parse", "--verify", "HEAD"); err != nil {
 		return err
 	}
-	if _, err := gitChangedPaths(s.Root); err != nil {
+	if _, err := gitChangedPaths(s.root); err != nil {
 		return err
 	}
 	digest, err := reviewBundlePayloadDigest(plan.Bundle.Payload)
@@ -2085,10 +2085,10 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 		return fmt.Errorf("dispatch input conflict: bundle payload no longer matches its sealed digest")
 	}
 	// Inspect types and bytes before a freshness reader can follow an input.
-	if err := verifyBundleMaterialization(s.Root, plan.materialBundle(s.Root)); err != nil {
+	if err := verifyBundleMaterialization(s.root, plan.materialBundle(s.root)); err != nil {
 		return err
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.root, plan.SealedCommit, materialEntriesFor(s.root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
 		return fmt.Errorf("source materialization differs: %s", mismatch)
 	}
 	if reason := s.dispatchNoLongerGoverns(plan); reason != "" {
@@ -2492,8 +2492,8 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 // dispatchBundleAndPolicyHold is what of a dispatch's governance does not
 // depend on the scope's current subject: the reviewed bundle is unchanged and
 // the policy is the one the dispatch read.
-func (s Store) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
-	current, err := Evidence(s).LoadReviewBundle(plan.Bundle.BundleID)
+func (s dispatchOrigin) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
+	current, err := s.loadBundle(plan.Bundle.BundleID)
 	if err != nil {
 		return "stale: the bundle the run reviewed can no longer be read: " + err.Error()
 	}
@@ -2505,23 +2505,23 @@ func (s Store) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
 	if !directoryDigestKnown(plan.PolicyDigest) {
 		return "stale: the dispatch has no readable policy baseline (" + plan.PolicyDigest + ")"
 	}
-	if now := directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")); now != plan.PolicyDigest {
+	if now := directoryDigestIn(s.files, InstancePath(s.root, "policy")); now != plan.PolicyDigest {
 		// A run recorded before pose update converted reviewers.json keeps its
 		// baseline while delegation.json is exactly that conversion (D7).
-		if before, ok := migratedPolicyBaseline(s.Root, s.fsys()); !ok || before != plan.PolicyDigest {
+		if before, ok := migratedPolicyBaseline(s.root, s.files); !ok || before != plan.PolicyDigest {
 			return "stale: the policy changed or can no longer be read whole while the run was going (" + now + ")"
 		}
 	}
 	return ""
 }
 
-func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
+func (s dispatchOrigin) dispatchNoLongerGoverns(plan DispatchPlan) string {
 	if why := s.dispatchBundleAndPolicyHold(plan); why != "" {
 		return why
 	}
 	// Every sealed bundle of the scope must have been read: one that cannot be read may be
 	// the one that superseded this.
-	read, readErr := s.ReadReviewBundles(plan.Brief.Scope)
+	read, readErr := s.readReviewBundles(plan.Brief.Scope)
 	if readErr != nil {
 		return "stale: the bundles of the scope could not be read: " + readErr.Error()
 	}
@@ -2530,7 +2530,7 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 	}
 	// The bundle governs while the inputs it sealed are the ones the repository has now:
 	// the semantic digest of today's preparation, not the order of identifiers.
-	prepared, prepErr := s.PrepareReviewBundle(plan.Brief.Scope)
+	prepared, prepErr := s.prepareReviewBundle(plan.Brief.Scope)
 	if prepErr != nil {
 		return "stale: the inputs of the scope could not be prepared again: " + prepErr.Error()
 	}
@@ -2550,12 +2550,12 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 	// The digest of a file is its bytes; the mode the commit recorded is part of what was
 	// sealed, and a status that is told to ignore modes cannot be the witness of it.
 	// The revision of the source must be readable: an unreadable HEAD is not a HEAD that did not move.
-	if hasGitMetadata(s.Root) {
-		if _, headErr := ReadGitHead(s.Root); headErr != nil && !errors.Is(headErr, ErrGitUnavailable) {
+	if hasGitMetadata(s.root) {
+		if _, headErr := ReadGitHead(s.root); headErr != nil && !errors.Is(headErr, ErrGitUnavailable) {
 			return "stale: the revision of the source could not be read: " + headErr.Error()
 		}
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.root, plan.SealedCommit, materialEntriesFor(s.root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
 		return "stale: the source file " + mismatch + " differs from what the sealed commit records"
 	}
 	return ""
@@ -2623,7 +2623,7 @@ func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
 	if why != "" {
 		return why
 	}
-	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
+	return dispatchOriginFor(s).dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
 		PolicyDigest: run.PolicyDigest})
 }
 
@@ -2676,7 +2676,7 @@ func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBund
 	if err := verify(s.Root, material); err != nil {
 		return "persisted review inputs no longer materialize: " + err.Error(), ReviewBundle{}
 	}
-	return s.dispatchBundleAndPolicyHold(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
+	return dispatchOriginFor(s).dispatchBundleAndPolicyHold(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
 		PolicyDigest: run.PolicyDigest}), bundle
 }
 
@@ -3873,4 +3873,24 @@ func selectReviewAnswer(run *ReviewRun, raw []byte, outputErr error, events stri
 		return final, true
 	}
 	return final, false
+}
+
+type dispatchOrigin struct {
+	loadReviewersPolicyFor func(kind string) (ReviewersPolicy, bool, error)
+	prepareReviewBundle    func(ref string) (ReviewBundle, error)
+	readReviewBundles      func(scope string) (ReviewBundlesRead, error)
+	root                   string
+	files                  Files
+	loadBundle             func(string) (ReviewBundle, error)
+}
+
+func dispatchOriginFor(s Store) dispatchOrigin {
+	return dispatchOrigin{
+		loadReviewersPolicyFor: s.LoadReviewersPolicyFor,
+		prepareReviewBundle:    s.PrepareReviewBundle,
+		readReviewBundles:      s.ReadReviewBundles,
+		root:                   s.Root,
+		files:                  s.fsys(),
+		loadBundle:             Evidence(s).LoadReviewBundle,
+	}
 }

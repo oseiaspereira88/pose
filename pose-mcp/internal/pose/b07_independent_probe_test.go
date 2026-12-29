@@ -64,7 +64,7 @@ func TestB07IndependentSameSecondSupersession(t *testing.T) {
 			continue
 		}
 		plan := DispatchPlan{Bundle: old, Brief: ReviewBrief{Scope: "spec:backend"}, PolicyDigest: directoryDigest(filepath.Join(store.Root, ".pose/policy"))}
-		reason := store.dispatchNoLongerGoverns(plan)
+		reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan)
 		t.Logf("old=%s new=%s reason=%q", old.BundleID, next.BundleID, reason)
 		if old.BundleID > next.BundleID && !strings.Contains(reason, "superseded") {
 			t.Error("same-second new bundle missed by hash text ordering")
@@ -160,13 +160,13 @@ func TestB07IndependentUnknownPolicyDigest(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	os.RemoveAll(filepath.Join(store.Root, ".pose/policy"))
 	plan := DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: "spec:backend"}, PolicyDigest: directoryDigest(filepath.Join(store.Root, ".pose/policy"))}
-	reason := store.dispatchNoLongerGoverns(plan)
+	reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan)
 	t.Logf("policyDigest=%q reason=%q", plan.PolicyDigest, reason)
 	if reason == "" {
 		t.Error("unavailable baseline accepted as current policy")
 	}
 	plan.PolicyDigest = ""
-	reason = store.dispatchNoLongerGoverns(plan)
+	reason = dispatchOriginFor(store).dispatchNoLongerGoverns(plan)
 	if reason == "" {
 		t.Error("absent policy digest disables revalidation")
 	}
@@ -180,7 +180,7 @@ func TestB07IndependentLostSupersedingBundle(t *testing.T) {
 	}
 	os.WriteFile(filepath.Join(store.Root, filepath.FromSlash(next.Path)), []byte("{"), 0644)
 	plan := DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: "spec:backend"}, PolicyDigest: directoryDigest(filepath.Join(store.Root, ".pose/policy"))}
-	reason := store.dispatchNoLongerGoverns(plan)
+	reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan)
 	t.Logf("lost newer bundle=%s reason=%q", next.BundleID, reason)
 	if !strings.Contains(reason, "could not be read") {
 		t.Errorf("lost superseding bundle read as absent: %q", reason)

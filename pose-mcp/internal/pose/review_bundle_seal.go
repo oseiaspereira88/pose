@@ -31,7 +31,7 @@ func (s Store) SealReviewBundle(ref string, now time.Time) (ReviewBundle, error)
 // implementation. Only a declared lead that names another identity seals anew.
 func (s Store) SealReviewBundleLead(ref, lead string, now time.Time) (ReviewBundle, error) {
 	var result ReviewBundle
-	err := s.withReviewBundleWriteGuard("review.bundle.seal", ref, func(guarded Store, _ ReviewBundle) error {
+	err := reviewWritesFor(s).withReviewBundleWriteGuard("review.bundle.seal", ref, func(guarded Store, _ ReviewBundle) error {
 		var err error
 		result, err = sealReviewBundleLead(guarded, ref, lead, now)
 		return err

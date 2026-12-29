@@ -409,7 +409,7 @@ func TestAnIncompleteRunHistoryRulesNothingOut(t *testing.T) {
 	if _, runLost, err := s.ReadReviewRuns(""); err != nil || len(runLost) == 0 {
 		t.Skipf("the fixture does not make the run history incomplete: %v %v", runLost, err)
 	}
-	orphans, lost, err := s.orphanReservations(time.Now())
+	orphans, lost, err := reservationHistoryFor(s).orphanReservations(time.Now())
 	if err != nil || len(orphans) != 0 || !strings.Contains(strings.Join(lost, "\n"), "run history is incomplete") {
 		t.Fatalf("an incomplete history ruled a run out: %v %v %v", orphans, lost, err)
 	}
@@ -480,7 +480,7 @@ func TestAnUnreadableMarkerRulesNothingOut(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, a.AttemptID+".json"), []byte("{damaged"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	orphans, lost, err := s.orphanReservations(time.Now())
+	orphans, lost, err := reservationHistoryFor(s).orphanReservations(time.Now())
 	if err != nil || len(orphans) != 0 || !strings.Contains(strings.Join(lost, "\n"), "active marker is unreadable") {
 		t.Fatalf("an unreadable marker let a reservation pass as markerless: %v %v %v", orphans, lost, err)
 	}

@@ -165,7 +165,8 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 		return fail("origin %s belongs to project %s, not %s", r.Origin, origin.Project, r.Project)
 	}
 	origin.Project = r.Project
-	if err := s.actionOriginExists(origin); err != nil {
+	materials := actionMaterialsFor(s)
+	if err := materials.local.actionOriginExists(origin); err != nil {
 		return fail("%v", err)
 	}
 	r.Origin = origin.String()
@@ -225,7 +226,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 		if err != nil {
 			return fail("target %q: %v", target.String(), err)
 		}
-		if _, _, _, err := s.actionMaterial(r.Project, qualified); err != nil {
+		if _, _, _, err := materials.actionMaterial(r.Project, qualified); err != nil {
 			return fail("target: %v", err)
 		}
 		r.Targets[i] = qualified
@@ -242,7 +243,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 			if err != nil {
 				return fail("effect scope %q: %v", scope.String(), err)
 			}
-			if _, _, _, err := s.actionMaterial(r.Project, qualified); err != nil {
+			if _, _, _, err := materials.actionMaterial(r.Project, qualified); err != nil {
 				return fail("effect scope: %v", err)
 			}
 			r.Effects[i].Scope[j] = qualified
@@ -264,7 +265,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 			return fail("%v", err)
 		}
 	} else if r.Subject != nil {
-		subject, err := actionMaterialsFor(s).resolveActionSubject(origin, *r.Subject)
+		subject, err := materials.resolveActionSubject(origin, *r.Subject)
 		if err != nil {
 			return fail("subject: %v", err)
 		}
@@ -333,14 +334,14 @@ func ParseActionTarget(raw string) (NodeRef, error) {
 	return NodeRef{Artifact: "self", Kind: kind, ID: id}, nil
 }
 
-func (s Store) actionOriginExists(origin ArtifactRef) error {
+func (s actionSource) actionOriginExists(origin ArtifactRef) error {
 	switch origin.Kind {
 	case "spec":
-		if _, err := Specs(s).Get(origin.Slug); err != nil {
+		if _, err := s.spec(origin.Slug); err != nil {
 			return fmt.Errorf("origin spec %s not found", origin.Slug)
 		}
 	case "roadmap", "milestone":
-		rm, err := Roadmaps(s).Get(origin.Slug)
+		rm, err := s.roadmap(origin.Slug)
 		if err != nil {
 			return fmt.Errorf("origin roadmap %s not found", origin.Slug)
 		}
@@ -565,7 +566,7 @@ func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, au
 	if err != nil {
 		return result, err
 	}
-	lockedProjects, err := actionRequestsProjectSet(s.actionMaterialProjectSet, initialRequests)
+	lockedProjects, err := actionRequestsProjectSet(actionWriteScopeFor(s).actionMaterialProjectSet, initialRequests)
 	if err != nil {
 		return result, err
 	}
@@ -578,7 +579,7 @@ func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, au
 		if err != nil {
 			return err
 		}
-		observedProjects, err := actionRequestsProjectSet(guarded.actionMaterialProjectSet, freshRequests)
+		observedProjects, err := actionRequestsProjectSet(actionWriteScopeFor(guarded).actionMaterialProjectSet, freshRequests)
 		if err != nil {
 			return err
 		}
@@ -1085,14 +1086,4 @@ func actionJournalFor(s Store) actionJournal {
 		deriveActionView: s.deriveActionView, checkResolution: actionResolutionPolicyFor(s).prepareActionResolutionAgainst,
 		verifyFulfillment: s.verifyFulfillment,
 	}
-}
-
-type actionMaterials struct {
-	root           string
-	files          Files
-	actionMaterial func(string, NodeRef) (Store, ArtifactRef, string, error)
-}
-
-func actionMaterialsFor(s Store) actionMaterials {
-	return actionMaterials{root: s.Root, files: s.fsys(), actionMaterial: s.actionMaterial}
 }

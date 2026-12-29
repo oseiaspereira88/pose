@@ -288,7 +288,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 			return fail("no attestation verifies as the conclusion of run %s", run.RunID)
 		}
 	case ReviewDestinationAdjudication, ReviewDestinationSmoke:
-		proof, why := s.verifiedVerdictProof(run.Kind, run.RunID)
+		proof, why := verdictEvidenceFor(s).verifiedVerdictProof(run.Kind, run.RunID)
 		if proof == "" {
 			return fail("the verdict of run %s does not verify: %s", run.RunID, why)
 		}

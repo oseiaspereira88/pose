@@ -308,7 +308,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 		Brief: handoffBrief, Bundle: bundle, SealedCommit: prior.SealedCommit,
 		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchRange: prior.BatchCommitsRange, batchSection: batchSection}
 	continuationRound(&plan, *prior, true)
-	if e = s.checkDispatchOrigin(plan); e != nil {
+	if e = dispatchOriginFor(s).checkDispatchOrigin(plan); e != nil {
 		return DispatchPlan{}, e
 	}
 	existing, e := existingReviewContinuation(s.Root, *prior, runs)
