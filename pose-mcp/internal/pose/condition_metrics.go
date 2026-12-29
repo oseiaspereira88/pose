@@ -193,8 +193,8 @@ type WorkVolume struct {
 	Rule             string          `json:"rule"`
 }
 
-func (s Store) workVolume() WorkVolume {
-	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
+func workVolume(projectRoot string, sourceFS Files, analyzeDebt func() (*TechDebtReportState, error)) WorkVolume {
+	read := ReadSpecFollowupsIn(sourceFS, projectRoot)
 	w := WorkVolume{Occurrences: len(read.Items), Followups: read.Coverage, Rule: "Current scan only. Count all occurrences and distinct canonical IDs separately. Due counts unique active requirement and portion pairs declared as incomplete commitments. Coverage is source evidence. Neither candidates nor volume measure productivity or adoption."}
 	ids := map[string]bool{}
 	due := map[[2]string]bool{}
@@ -221,7 +221,7 @@ func (s Store) workVolume() WorkVolume {
 		}
 	}
 	w.Tracked = len(ids)
-	if debt, err := s.AnalyzeTechDebt(); err == nil {
+	if debt, err := analyzeDebt(); err == nil {
 		w.Markers = &debt.Summary.TotalMarkers
 		w.Covered = &debt.Summary.CoveredCount
 		w.MarkerCoverage = &debt.Coverage

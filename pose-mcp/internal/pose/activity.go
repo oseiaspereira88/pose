@@ -457,14 +457,16 @@ func SetActivityWarn(warn func(error)) {
 	activityWarn.Store(&warn)
 }
 
+type activityRecorder func(kind, spec, at string, payload map[string]string, identity ...string) error
+
 // emitActivity records an event and hands a failure to the installed warning.
-func (s Store) emitActivity(kind, spec string, payload map[string]string, identity ...string) {
-	s.emitActivityAt(kind, spec, "", payload, identity...)
+func emitActivity(record activityRecorder, kind, spec string, payload map[string]string, identity ...string) {
+	emitActivityAt(record, kind, spec, "", payload, identity...)
 }
 
 // emitActivityAt is emitActivity at the operation's own head.
-func (s Store) emitActivityAt(kind, spec, at string, payload map[string]string, identity ...string) {
-	if err := s.recordActivityAt(kind, spec, at, payload, identity...); err != nil {
+func emitActivityAt(record activityRecorder, kind, spec, at string, payload map[string]string, identity ...string) {
+	if err := record(kind, spec, at, payload, identity...); err != nil {
 		if warn := activityWarn.Load(); warn != nil && *warn != nil {
 			(*warn)(err)
 		}

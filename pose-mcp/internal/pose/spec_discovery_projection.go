@@ -129,7 +129,7 @@ func (s Store) DiscoverSpecs(q SpecSelection) (SpecDiscovery, error) {
 		if s.specs == nil {
 			s = s.withSpecSnapshot()
 		}
-		c := s.snapshotCatalogue()
+		c := snapshotCatalogue(s.Root, s.fsys(), s.specs, s.readSpecLocation)
 		if c.err != nil {
 			return result, c.err
 		}

@@ -75,10 +75,10 @@ func (s Store) replayReviewBlockers(bundle ReviewBundle, att ReviewAttestation) 
 // records remain in coverage. It intentionally exports aggregates only.
 // governingBundles is the bundle that governs each scope, as verification
 // would order it.
-func (s Store) governingBundles(byScope map[string][]ReviewBundle) map[string]ReviewBundle {
+func governingBundles(readAttestations attestationReader, byScope map[string][]ReviewBundle) map[string]ReviewBundle {
 	latest := make(map[string]ReviewBundle, len(byScope))
 	for ref, list := range byScope {
-		s.sortReviewBundles(list)
+		sortReviewBundles(readAttestations, list)
 		latest[ref] = reviewBundleLineage(list)[0]
 	}
 	return latest
@@ -223,7 +223,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 		return report, err
 	}
 	report.Specs = len(specs)
-	latest := s.governingBundles(byScope)
+	latest := governingBundles(s.ReadReviewAttestations, byScope)
 	for i, spec := range specs {
 		if i >= limit {
 			report.Complete = false

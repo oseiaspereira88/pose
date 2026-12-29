@@ -69,7 +69,7 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 			t.Fatalf("sealed result %s:%s lacks its module:\n%s", e.EvidenceClass, e.ID, brief.Text)
 		}
 	}
-	earlier, err := store.renderReviewBriefAs(bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateAcceptedLimits)
+	earlier, err := renderReviewBriefAs(store.renderReviewBriefPinned, bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateAcceptedLimits)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +84,7 @@ func TestTheBriefAnswersValidateWithTheSealedEvidence(t *testing.T) {
 // reports itself, in the record and in the text, as review-brief/12.
 func TestTheFirstRoundVariantReportsReviewBrief12(t *testing.T) {
 	store, bundle := briefFixture(t)
-	brief, err := store.renderReviewBriefAs(bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateSealedValidationFirstRound)
+	brief, err := renderReviewBriefAs(store.renderReviewBriefPinned, bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateSealedValidationFirstRound)
 	if err != nil {
 		t.Fatal(err)
 	}

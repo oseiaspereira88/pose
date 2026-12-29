@@ -52,7 +52,7 @@ func TestR4AnUnsoundVerifiedReleaseStillOwes(t *testing.T) {
 {"version":"v1.0.0","state":"verified","evidence":{"publication_digest":"sha256:p"}}
 `)
 	os.Remove(filepath.Join(r.root, ".pose/changelogs/v1.0.0.md"))
-	items, err := (Store{Root: r.root}).releaseQueueObligations("proj.test")
+	items, err := releaseQueueObligations((Store{Root: r.root}).GetReleaseStatus, "proj.test")
 	if err != nil || len(items) != 1 {
 		t.Fatalf("a verified release with a lost file was resolved: %+v %v", items, err)
 	}

@@ -116,7 +116,7 @@ func short(value string) string {
 // assessmentObligations projects missing or stale assessments of the
 // components that in-progress specs declare. They are advisory: an
 // assessment informs work, it does not gate it.
-func (s Store) assessmentObligations(project string, specs []Spec) []Obligation {
+func assessmentObligations(projectRoot string, sourceFS Files, freshnessOf func(string) AssessmentFreshness, project string, specs []Spec) []Obligation {
 	seen := map[string]bool{}
 	var out []Obligation
 	for _, sp := range specs {
@@ -129,10 +129,10 @@ func (s Store) assessmentObligations(project string, specs []Spec) []Obligation 
 				continue
 			}
 			seen[component] = true
-			if info, err := s.fsys().Stat(filepath.Join(s.Root, filepath.FromSlash(component))); err != nil || !info.IsDir() {
+			if info, err := sourceFS.Stat(filepath.Join(projectRoot, filepath.FromSlash(component))); err != nil || !info.IsDir() {
 				continue
 			}
-			fresh := s.ComponentAssessmentFreshness(component)
+			fresh := freshnessOf(component)
 			if fresh.State == AssessmentFresh {
 				continue
 			}

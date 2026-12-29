@@ -280,8 +280,8 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 
 // Residual nature alone creates no gate. A material portion of an explicit
 // commitment cannot disappear through a route or editorial omission.
-func (s Store) cutResiduals(p *ReleasePlan, selected map[string]bool) {
-	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
+func cutResiduals(projectRoot string, sourceFS Files, approvalFor func(string, string, string) string, p *ReleasePlan, selected map[string]bool) {
+	read := ReadSpecFollowupsIn(sourceFS, projectRoot)
 	for _, loss := range read.Coverage.Losses {
 		if loss.Scope == "" || selected[loss.Scope] {
 			p.add(loss.Artifact, "residual-coverage", "unknown", loss.Detail)
@@ -317,7 +317,7 @@ func (s Store) cutResiduals(p *ReleasePlan, selected map[string]bool) {
 		}
 		if d.Release != "" && d.Release != p.Version && f.TrackedID != "" {
 			id := "defer/" + p.Version + "/" + f.TrackedID
-			if proof := s.releaseApproval(ref, id, f.Path); proof != "" {
+			if proof := approvalFor(ref, id, f.Path); proof != "" {
 				p.Sources[ref+"#"+id] = proof
 				p.add(ref, "authorized-deferral", "waived", detail+" deferred to "+d.Release+", no delivery claimed")
 				continue

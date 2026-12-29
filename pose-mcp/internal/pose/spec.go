@@ -156,7 +156,7 @@ func specView(s Store) specapi.View {
 			if s.specs == nil {
 				return nil
 			}
-			return s.snapshotCatalogue().snapshot()
+			return snapshotCatalogue(s.Root, s.fsys(), s.specs, s.readSpecLocation).snapshot()
 		},
 		Served: specSnapshotServed,
 	}
@@ -164,7 +164,7 @@ func specView(s Store) specapi.View {
 
 func specScan(s Store) specapi.Scan {
 	return func(visit func(Spec)) ([32]byte, error) {
-		return s.scanSpecLocations(treeSpecLocations{}, catalogueInput, visit)
+		return scanSpecLocations(s.Root, s.fsys(), s.readSpecLocation, treeSpecLocations{}, catalogueInput, visit)
 	}
 }
 
@@ -182,7 +182,7 @@ func (s Store) SpecLookup() (func(slug string) (*Spec, error), error) {
 		s = s.withSpecSnapshot()
 	}
 	if s.specs != nil && s.reviewView == nil {
-		s.snapshotCatalogue()
+		snapshotCatalogue(s.Root, s.fsys(), s.specs, s.readSpecLocation)
 	}
 	return Specs(s).Get, nil
 }

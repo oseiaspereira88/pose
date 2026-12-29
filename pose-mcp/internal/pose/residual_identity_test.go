@@ -36,7 +36,7 @@ func TestResidualIdentityFollowups(t *testing.T) {
 			if err := os.WriteFile(path, []byte(raw), 0644); err != nil {
 				t.Fatal(err)
 			}
-			obs, err := s.followupObligations("proj.test", nil, "", nil)
+			obs, err := followupObligations(s.Root, s.fsys(), s.ReadFollowupCandidates, "proj.test", nil, "", nil)
 			if err != nil || len(obs) != strings.Count(body, "- [open]") {
 				t.Fatalf("%v %+v", err, obs)
 			}

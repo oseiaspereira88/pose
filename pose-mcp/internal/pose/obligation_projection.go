@@ -200,7 +200,9 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		name string
 		fn   func(Store) ([]Obligation, error)
 	}{
-		{"readiness", func(store Store) ([]Obligation, error) { return store.readinessObligations(project, specs) }},
+		{"readiness", func(store Store) ([]Obligation, error) {
+			return readinessObligations(store.Root, store.fsys(), store.FederatedResolver, store.SpecReadinessWithResolver, project, specs)
+		}},
 		{"closeout", func(store Store) ([]Obligation, error) {
 			// Share the bounded review catalogue without opening another Git
 			// view. Only the projection owner may audit the underlying snapshot.
@@ -232,9 +234,11 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return store.startObligationItems(project, specs, report.producerState["start"])
 		}},
 		{"followups", func(store Store) ([]Obligation, error) {
-			return store.followupObligations(project, specs, q.Scope, report.producerState["followups"])
+			return followupObligations(store.Root, store.fsys(), store.ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
 		}},
-		{"assessments", func(store Store) ([]Obligation, error) { return store.assessmentObligations(project, specs), nil }},
+		{"assessments", func(store Store) ([]Obligation, error) {
+			return assessmentObligations(store.Root, store.fsys(), store.ComponentAssessmentFreshness, project, specs), nil
+		}},
 		{"premises", func(store Store) ([]Obligation, error) {
 			return premiseObligations(store.Root, store.fsys(), project, specs)
 		}},
@@ -243,7 +247,9 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		}},
 		{"docs-review", func(store Store) ([]Obligation, error) { return store.docsReviewObligations(project) }},
 		{"capability-trigger", func(store Store) ([]Obligation, error) { return store.capabilityTriggerObligations(project) }},
-		{"release", func(store Store) ([]Obligation, error) { return store.releaseQueueObligations(project) }},
+		{"release", func(store Store) ([]Obligation, error) {
+			return releaseQueueObligations(store.GetReleaseStatus, project)
+		}},
 		{"findings", func(store Store) ([]Obligation, error) {
 			return findingObligations(store.ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
 		}},
@@ -513,13 +519,13 @@ func newObligation(project, producer string, source NodeRef, rule, discriminator
 
 // readinessObligations projects unmet prerequisites. They restrict start and
 // execution of the whole spec: depends_on is a spec-level precondition.
-func (s Store) readinessObligations(project string, specs []Spec) ([]Obligation, error) {
+func readinessObligations(projectRoot string, sourceFS Files, federated *ArtifactResolver, readinessOf func(string, string, ArtifactResolver) (*Readiness, error), project string, specs []Spec) ([]Obligation, error) {
 	var resolver ArtifactResolver
-	if s.FederatedResolver != nil {
-		resolver = *s.FederatedResolver
+	if federated != nil {
+		resolver = *federated
 	} else {
 		var err error
-		resolver, _, err = EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+		resolver, _, err = EnvironmentArtifactResolverIn(sourceFS, projectRoot, "")
 		if err != nil {
 			return nil, err
 		}
@@ -530,7 +536,7 @@ func (s Store) readinessObligations(project string, specs []Spec) ([]Obligation,
 			return nil, nil
 		}
 		var out []Obligation
-		readiness, err := s.SpecReadinessWithResolver(sp.Slug, project, resolver)
+		readiness, err := readinessOf(sp.Slug, project, resolver)
 		if err != nil {
 			return nil, err
 		}
@@ -709,7 +715,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 	if err != nil {
 		return lost(err)
 	}
-	recorded, refused, err := s.milestonesWithRecordedApproval(append(candidates, s.soleMemberRefs(candidates)...))
+	recorded, refused, err := s.milestonesWithRecordedApproval(append(candidates, soleMemberRefs(s.soleMemberOf, candidates)...))
 	if err != nil {
 		return lost(err)
 	}
@@ -764,14 +770,14 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 }
 
 // soleMemberRefs names the specs of the milestones among refs that have one member.
-func (s Store) soleMemberRefs(refs []string) []string {
+func soleMemberRefs(soleMember func(ScopeRef) (string, bool), refs []string) []string {
 	out := []string{}
 	for _, ref := range refs {
 		parsed, err := ParseScopeRef(ref)
 		if err != nil {
 			continue
 		}
-		if member, ok := s.soleMemberOf(parsed); ok {
+		if member, ok := soleMember(parsed); ok {
 			out = append(out, "spec:"+member)
 		}
 	}
@@ -823,18 +829,18 @@ func (f SpecFollowup) residualEffects() []ObligationEffect {
 
 // followupObligations projects open follow-ups as residual debt: advisory,
 // never a delivery gate by default. Done specs keep their debt visible.
-func (s Store) followupObligations(project string, specs []Spec, scope string, coverage *Coverage) ([]Obligation, error) {
+func followupObligations(projectRoot string, sourceFS Files, readCandidates func(string) (FollowupCandidatesResult, error), project string, specs []Spec, scope string, coverage *Coverage) ([]Obligation, error) {
 	inScope := map[string]bool{}
 	for _, sp := range specs {
 		inScope[sp.Slug] = true
 	}
 	candidates := map[string]FollowupCandidate{}
-	if result, err := s.ReadFollowupCandidates(""); err == nil {
+	if result, err := readCandidates(""); err == nil {
 		for _, c := range result.Candidates {
 			candidates[fmt.Sprintf("%s#%d", c.Spec, c.Ordinal)] = c
 		}
 	}
-	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
+	read := ReadSpecFollowupsIn(sourceFS, projectRoot)
 	// A spec this read could not open may hold follow-ups: an answer about its scope,
 	// or about the whole project, does not claim there are none. A loss attributed to
 	// another spec does not touch an answer about this one.

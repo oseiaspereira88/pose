@@ -34,13 +34,13 @@ func TestAttemptLedgerReasonQuotaAndReservationLoss(t *testing.T) {
 			s := Store{Root: t.TempDir()}
 			plan := attemptLedgerPlan()
 			plan.Config.MaxRunsPerBundle = 1
-			a, err := s.reserveDelegatedReviewAttempt(plan, time.Now())
+			a, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now())
 			if err != nil {
 				t.Fatal(err)
 			}
 			attemptLedgerRun(t, s, a, status, "decision: changes-requested")
 			plan.Reason = "explicit follow-up"
-			if _, err := s.reserveDelegatedReviewAttempt(plan, time.Now()); err == nil || !strings.Contains(err.Error(), "budget exhausted") {
+			if _, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now()); err == nil || !strings.Contains(err.Error(), "budget exhausted") {
 				t.Fatalf("quota: %v", err)
 			}
 			if err := os.Remove(reviewAttemptPath(s.Root, a)); err != nil {
@@ -49,24 +49,24 @@ func TestAttemptLedgerReasonQuotaAndReservationLoss(t *testing.T) {
 			if err := os.Remove(attemptReceiptPath(s.Root, a)); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.reserveDelegatedReviewAttempt(plan, time.Now()); err == nil {
+			if _, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now()); err == nil {
 				t.Fatal("deleting reservation reset quota")
 			}
 		})
 	}
 	s := Store{Root: t.TempDir()}
 	plan := attemptLedgerPlan()
-	a, err := s.reserveDelegatedReviewAttempt(plan, time.Now())
+	a, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	attemptLedgerRun(t, s, a, ReviewRunCompleted, "decision: rejected")
 	plan.Adapter = "other"
-	if _, err := s.reserveDelegatedReviewAttempt(plan, time.Now()); err == nil || !strings.Contains(err.Error(), "--reason") {
+	if _, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now()); err == nil || !strings.Contains(err.Error(), "--reason") {
 		t.Fatalf("cross-adapter rerun: %v", err)
 	}
 	plan.Reason = "independent adjudication of recorded findings"
-	next, err := s.reserveDelegatedReviewAttempt(plan, time.Now())
+	next, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now())
 	if err != nil || next.Ordinal != 2 || next.Reason != plan.Reason {
 		t.Fatalf("explicit reason: %+v %v", next, err)
 	}
@@ -84,7 +84,7 @@ func TestAttemptLedgerConcurrentReservationsAndCrashStayVisible(t *testing.T) {
 		go func() {
 			defer wg.Done()
 			<-start
-			if _, err := s.reserveDelegatedReviewAttempt(plan, time.Now()); err == nil {
+			if _, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now()); err == nil {
 				mu.Lock()
 				wins++
 				mu.Unlock()
@@ -96,7 +96,7 @@ func TestAttemptLedgerConcurrentReservationsAndCrashStayVisible(t *testing.T) {
 	if wins != 1 {
 		t.Fatalf("winners %d", wins)
 	}
-	if _, err := s.reserveDelegatedReviewAttempt(plan, time.Now()); err == nil {
+	if _, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now()); err == nil {
 		t.Fatal("dangling reservation hidden")
 	}
 	metrics := s.delegatedReviewInsights(0)
@@ -175,13 +175,13 @@ func TestAttemptLedgerPublisherFailureDoesNotEraseWitness(t *testing.T) {
 func TestAttemptLedgerDeclaredOutcomesAndLegacyIdentity(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	plan := attemptLedgerPlan()
-	a, err := s.reserveDelegatedReviewAttempt(plan, time.Now())
+	a, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	attemptLedgerRun(t, s, a, ReviewRunCompleted, "decision: changes-requested")
 	plan.Reason = "address the recorded findings"
-	a, err = s.reserveDelegatedReviewAttempt(plan, time.Now())
+	a, err = reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, plan, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,5 +267,25 @@ func TestAttemptLedgerWitnessHonorsRemainingInventoryBudget(t *testing.T) {
 	findings, err := s.reviewRunLedgerFindings("", newReviewInventoryBudget(1))
 	if err != nil || len(findings) == 0 || !strings.Contains(strings.Join(findings, ";"), "read budget") {
 		t.Fatalf("witness scan ignored shared budget: %v %v", findings, err)
+	}
+}
+
+func TestAttemptAdmissionFailureLeavesNoReservation(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	calls := 0
+	admit := func(plan DispatchPlan) ([]DelegatedReviewAttempt, int, error) {
+		calls++
+		if plan.Bundle.BundleID != "rvb-ledger" {
+			t.Fatal(plan.Bundle.BundleID)
+		}
+		return nil, 0, os.ErrPermission
+	}
+	a, err := reserveDelegatedReviewAttempt(root, admit, attemptLedgerPlan(), time.Now())
+	if !errors.Is(err, os.ErrPermission) || calls != 1 || a.AttemptID != "" {
+		t.Fatal(a.AttemptID, calls, err)
+	}
+	if files, err := os.ReadDir(root); err != nil || len(files) != 0 {
+		t.Fatal(files, err)
 	}
 }

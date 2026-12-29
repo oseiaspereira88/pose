@@ -61,7 +61,7 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
 	bundle, err := s.sealReviewBundleOnce(ref, identity, declared, warning, now)
 	if err == nil {
-		s.emitActivityAt(settingapi.ActivityBundleSealed, activitySpecOf(bundle.Payload.Scope.Ref), bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
+		emitActivityAt(s.recordActivityAt, settingapi.ActivityBundleSealed, activitySpecOf(bundle.Payload.Scope.Ref), bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
 	}
 	return bundle, err
 }
@@ -499,7 +499,7 @@ func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 	if err := s.readKeyedReviewBundles(scope, &bundles, &coverage); err != nil {
 		return ReviewBundlesRead{}, err
 	}
-	s.sortReviewBundles(bundles)
+	sortReviewBundles(s.ReadReviewAttestations, bundles)
 	coverage.Normalize()
 	return ReviewBundlesRead{Bundles: bundles, Coverage: coverage}, nil
 }
@@ -634,18 +634,20 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 }
 
 // sortReviewBundles puts bundles in the seal order every selection starts from.
-func (s Store) sortReviewBundles(bundles []ReviewBundle) {
+func sortReviewBundles(readAttestations attestationReader, bundles []ReviewBundle) {
 	sort.Slice(bundles, func(i, j int) bool {
 		return reviewInstantLess(bundles[i].SealedAt, bundles[i].BundleID, bundles[j].SealedAt, bundles[j].BundleID)
 	})
-	s.orderTiedBundlesNegativeLast(bundles)
+	orderTiedBundlesNegativeLast(readAttestations, bundles)
 }
+
+type attestationReader func(bundleID string) (ReviewAttestationsRead, error)
 
 // orderTiedBundlesNegativeLast settles bundles sealed in the same instant. Seal times have a
 // resolution of a second and the identifier is a hash, so which of them is newer cannot be told:
 // the one whose latest attestation rejects the work or requests changes is placed last, where a
 // reader takes the current word, so an approval of a sibling cannot be kept over it.
-func (s Store) orderTiedBundlesNegativeLast(bundles []ReviewBundle) {
+func orderTiedBundlesNegativeLast(readAttestations attestationReader, bundles []ReviewBundle) {
 	for start := 0; start < len(bundles); {
 		end := start + 1
 		first, firstOK := reviewInstant(bundles[start].SealedAt)
@@ -659,7 +661,7 @@ func (s Store) orderTiedBundlesNegativeLast(bundles []ReviewBundle) {
 		if end-start > 1 {
 			negative := map[string]bool{}
 			for _, bundle := range bundles[start:end] {
-				read, err := s.ReadReviewAttestations(bundle.BundleID)
+				read, err := readAttestations(bundle.BundleID)
 				if err != nil || len(read.Coverage.LossesFor(bundle.BundleID)) > 0 {
 					// A history that cannot be read may hold a rejection: it is placed where a
 					// rejection would be, so that nothing is retained over it.

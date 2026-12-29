@@ -65,7 +65,7 @@ func TestQueueDispatchProcess(t *testing.T) {
 			var attempts []DelegatedReviewAttempt
 			for _, id := range []string{"rvb-0123456789abcdef", "rvb-fedcba9876543210"} {
 				plan.Bundle.BundleID = id
-				a, err := s.prepareDelegatedReviewAttempt(plan, time.Now())
+				a, err := prepareDelegatedReviewAttempt(s.reviewAttemptAdmission, plan, time.Now())
 				if err != nil {
 					t.Fatal(err)
 				}

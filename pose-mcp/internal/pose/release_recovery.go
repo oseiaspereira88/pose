@@ -372,17 +372,19 @@ func (s Store) RecordReleaseEvent(v, state, source string) OperationResult {
 	})
 }
 
+type releaseFreezer func(result *OperationResult, version string, allow bool, expected string, inspect bool, scope string) error
+
 // Inspect an interrupted operation without acquiring a writer lease or advancing it.
-func (s Store) releaseRecoveryStatus(v string) *OperationResult {
-	path := filepath.Join(InstancePath(s.Root, "releases"), ".prepare-"+v+".json")
+func releaseRecoveryStatus(projectRoot string, sourceFS Files, freeze releaseFreezer, v string) *OperationResult {
+	path := filepath.Join(InstancePath(projectRoot, "releases"), ".prepare-"+v+".json")
 	r := NewOperationResult("release.prepare", v)
 	var in releaseIntent
-	raw, err := releaseRead(s.Root, s.fsys(), path)
+	raw, err := releaseRead(projectRoot, sourceFS, path)
 	if err == nil {
 		err = DecodeStrictJSON(raw, &in)
 	}
 	if err == nil {
-		err = s.freezeRelease(&r, v, in.AllowMoved, in.Plan, true, "")
+		err = freeze(&r, v, in.AllowMoved, in.Plan, true, "")
 	}
 	if err != nil {
 		r.Fail(OutcomeConflict, "inventory", "release", err.Error())
@@ -408,7 +410,7 @@ func (s Store) ReleasePreparationGap(v string) string {
 	if raw == nil {
 		return ""
 	}
-	if r := s.releaseRecoveryStatus(v); r != nil {
+	if r := releaseRecoveryStatus(s.Root, s.fsys(), s.freezeRelease, v); r != nil {
 		if r.Error != nil {
 			return r.Error.Message
 		}

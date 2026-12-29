@@ -116,8 +116,8 @@ func (s Store) capabilityTriggerObligations(project string) ([]Obligation, error
 // release left prepared, tagged or failed was superseded by a later verified
 // one and owes nothing, and one left prepared or failed was abandoned when a
 // later release was tagged.
-func (s Store) releaseQueueObligations(project string) ([]Obligation, error) {
-	status, err := s.GetReleaseStatus("")
+func releaseQueueObligations(releaseStatus func(string) (*ReleaseStatus, error), project string) ([]Obligation, error) {
+	status, err := releaseStatus("")
 	if err != nil {
 		return nil, err
 	}

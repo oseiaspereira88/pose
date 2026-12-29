@@ -186,9 +186,9 @@ type reviewDesignBasisNamespace struct {
 	HasSection   bool
 }
 
-func (s Store) reviewDesignBasisNamespace(scope ScopeRef) reviewDesignBasisNamespace {
+func resolveReviewDesignBasisNamespace(projectRoot string, sourceFS Files, readScope reviewScopeReader, scope ScopeRef) reviewDesignBasisNamespace {
 	ns := reviewDesignBasisNamespace{Requirements: map[string]bool{}, Reaches: map[string]bool{}, Known: map[string]bool{}}
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := readScope(scope)
 	if err != nil {
 		return ns
 	}
@@ -200,7 +200,7 @@ func (s Store) reviewDesignBasisNamespace(scope ScopeRef) reviewDesignBasisNames
 		for id := range constraints {
 			ns.Requirements[id], ns.Known[id], ns.Reaches[id] = true, true, true
 		}
-		report := ValidateDesignBasisIn(s.fsys(), spec.Body, s.Root)
+		report := ValidateDesignBasisIn(sourceFS, spec.Body, projectRoot)
 		if !report.HasSection {
 			continue
 		}
@@ -236,7 +236,7 @@ func (s Store) reviewDesignBasisNamespace(scope ScopeRef) reviewDesignBasisNames
 // reviewStructuralCausalityBlockers enforces the mapping obligation for one
 // attempt. It runs only for a bundle sealed under the structural-causality
 // contract, so the attestations recorded before it keep their verdict.
-func (s Store) reviewStructuralCausalityBlockers(scopeRef string, structure *ReviewPlanStructure, required map[string]ReviewPlanCriterion, dispositions []ReviewCriterion) []string {
+func reviewStructuralCausalityBlockers(projectRoot string, sourceFS Files, readScope reviewScopeReader, scopeRef string, structure *ReviewPlanStructure, required map[string]ReviewPlanCriterion, dispositions []ReviewCriterion) []string {
 	if structure == nil || len(structure.Material) == 0 {
 		return nil
 	}
@@ -252,7 +252,7 @@ func (s Store) reviewStructuralCausalityBlockers(scopeRef string, structure *Rev
 	for _, fact := range structure.Material {
 		facts[fact.ID] = fact
 	}
-	namespace := s.reviewDesignBasisNamespace(scope)
+	namespace := resolveReviewDesignBasisNamespace(projectRoot, sourceFS, readScope, scope)
 	blockers := []string{}
 	for _, id := range owners {
 		disposition := ReviewCriterion{}

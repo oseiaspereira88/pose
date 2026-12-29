@@ -57,7 +57,7 @@ func TestAFreeLockStillAsksItsOwnProject(t *testing.T) {
 // nothing.
 func TestAResumableRunKeepsItsRuntimeForTheRetention(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	a, err := s.reserveDelegatedReviewAttempt(attemptLedgerPlan(), time.Now())
+	a, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, attemptLedgerPlan(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestAContinuedRoundKeepsThePredecessorsRuntime(t *testing.T) {
 // nothing by age.
 func TestAResumableRuntimeKeepsItsOwnersRetention(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	a, err := s.reserveDelegatedReviewAttempt(attemptLedgerPlan(), time.Now())
+	a, err := reserveDelegatedReviewAttempt(s.Root, s.reviewAttemptAdmission, attemptLedgerPlan(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

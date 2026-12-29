@@ -45,7 +45,7 @@ func TestAnUnlabeledRunReferenceTakesTheLevelVerificationDerives(t *testing.T) {
 	ref.ReviewerLevel = ""
 	unlabeled.Run = &ref
 	unlabeled.SchemaVersion = ReviewAttestationSchemaVersion
-	labeled := f.store.withRunReviewerLevel(unlabeled)
+	labeled := withRunReviewerLevel(f.store.VerifyReviewRunProofForReading, unlabeled)
 	if _, err := f.store.verifyRunReviewReference(f.bundle, labeled); err != nil {
 		t.Fatalf("N1001: a reference labeled by the shared reader does not verify: %v", err)
 	}

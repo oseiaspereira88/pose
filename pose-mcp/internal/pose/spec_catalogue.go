@@ -172,8 +172,8 @@ func (r *specCatalogueReader) ReadFile(path string) ([]byte, error) {
 	return data, nil
 }
 
-func (s Store) scanSpecLocations(provider SpecLocationResolver, limit int64, visit func(Spec)) ([32]byte, error) {
-	return s.walkSpecLocations(provider, limit, visit, nil)
+func scanSpecLocations(projectRoot string, sourceFS Files, readLocation specLocationReader, provider SpecLocationResolver, limit int64, visit func(Spec)) ([32]byte, error) {
+	return walkSpecLocations(projectRoot, sourceFS, readLocation, provider, limit, visit, nil)
 }
 
 // Only descriptive callers can accept partial results, together with the
@@ -190,7 +190,7 @@ func (s Store) discoverSpecs(coverage *SourceCoverage) ([]Spec, error) {
 	if s.specs == nil {
 		s = s.withSpecSnapshot()
 	}
-	c := s.snapshotCatalogue()
+	c := snapshotCatalogue(s.Root, s.fsys(), s.specs, s.readSpecLocation)
 	if c.err != nil {
 		if c.fallback || c.coverage.Complete() {
 			return nil, c.err
@@ -219,14 +219,16 @@ func (loss *specCatalogueLoss) sourceLoss(root string) SourceLoss {
 	return l
 }
 
-func (s Store) walkSpecLocations(provider SpecLocationResolver, limit int64, visit func(Spec), lost func(*specCatalogueLoss)) ([32]byte, error) {
+type specLocationReader func(SpecLocationResolver, *specCatalogueReader, fs.DirEntry) (*Spec, error)
+
+func walkSpecLocations(projectRoot string, sourceFS Files, readLocation specLocationReader, provider SpecLocationResolver, limit int64, visit func(Spec), lost func(*specCatalogueLoss)) ([32]byte, error) {
 	var digest [32]byte
-	specCatalogueListed(s.Root)
-	files, dir := s.fsys(), specsDir(s.Root)
+	specCatalogueListed(projectRoot)
+	files, dir := sourceFS, specsDir(projectRoot)
 	if provider == nil {
 		return digest, &specCatalogueLoss{"specs", "unsupported-catalogue-contract"}
 	}
-	if ok, err := artifactPathWithinObserved(files, s.Root, dir); err != nil || !ok {
+	if ok, err := artifactPathWithinObserved(files, projectRoot, dir); err != nil || !ok {
 		if errors.Is(err, fs.ErrNotExist) {
 			return digest, fmt.Errorf("pose: reading specs dir: %w", err)
 		}
@@ -242,7 +244,7 @@ func (s Store) walkSpecLocations(provider SpecLocationResolver, limit int64, vis
 	reader := &specCatalogueReader{files, limit, sha256.New()}
 	var first error
 	for _, e := range entries {
-		sp, err := s.readSpecLocation(provider, reader, e)
+		sp, err := readLocation(provider, reader, e)
 		if err != nil {
 			// Two readable matches prove a conflict even if another entry
 			// is lost. Keep scanning but never certify a unique or absent match.
@@ -318,7 +320,7 @@ func (s Store) readSpecLocation(provider SpecLocationResolver, reader *specCatal
 	return sp, nil
 }
 
-func (s Store) captureSpecCatalogue(records, retained int, input int64) specCatalogue {
+func captureSpecCatalogue(projectRoot string, sourceFS Files, readLocation specLocationReader, records, retained int, input int64) specCatalogue {
 	c := specCatalogue{entries: []Spec{}}
 	reserve := func(value any) bool {
 		if c.fallback {
@@ -333,7 +335,7 @@ func (s Store) captureSpecCatalogue(records, retained int, input int64) specCata
 		return true
 	}
 	safe := true
-	c.digest, c.err = s.walkSpecLocations(treeSpecLocations{}, input, func(sp Spec) {
+	c.digest, c.err = walkSpecLocations(projectRoot, sourceFS, readLocation, treeSpecLocations{}, input, func(sp Spec) {
 		if reserve(sp) {
 			c.entries = append(c.entries, sp)
 		}
@@ -344,7 +346,7 @@ func (s Store) captureSpecCatalogue(records, retained int, input int64) specCata
 		case "path-escape", "unsafe-type", "unsupported-catalogue-contract", "input-budget":
 			safe = false
 		}
-		l := loss.sourceLoss(s.Root)
+		l := loss.sourceLoss(projectRoot)
 		if reserve(l) {
 			c.coverage.Add(l)
 		}
@@ -371,20 +373,20 @@ func catalogueReaderKey(files Files) (any, bool) {
 	return files, true
 }
 
-func (s Store) snapshotCatalogue() *specCatalogue {
-	reader, comparable := catalogueReaderKey(s.fsys())
+func snapshotCatalogue(projectRoot string, sourceFS Files, snapshot *specSnapshot, readLocation specLocationReader) *specCatalogue {
+	reader, comparable := catalogueReaderKey(sourceFS)
 	if !comparable {
-		c := s.captureSpecCatalogue(catalogueRecords, catalogueMetadata, catalogueInput)
+		c := captureSpecCatalogue(projectRoot, sourceFS, readLocation, catalogueRecords, catalogueMetadata, catalogueInput)
 		return &c
 	}
-	s.specs.once.Do(func() {
-		s.specs.root, s.specs.reader = filepath.Clean(s.Root), reader
-		s.specs.catalogue = s.captureSpecCatalogue(catalogueRecords, catalogueMetadata, catalogueInput)
+	snapshot.once.Do(func() {
+		snapshot.root, snapshot.reader = filepath.Clean(projectRoot), reader
+		snapshot.catalogue = captureSpecCatalogue(projectRoot, sourceFS, readLocation, catalogueRecords, catalogueMetadata, catalogueInput)
 	})
-	if s.specs.root != filepath.Clean(s.Root) || s.specs.reader != reader {
+	if snapshot.root != filepath.Clean(projectRoot) || snapshot.reader != reader {
 		return &specCatalogue{err: fmt.Errorf("pose: inputs-changed: catalogue binding: %w", ErrGovernanceReadViewChanged)}
 	}
-	return &s.specs.catalogue
+	return &snapshot.catalogue
 }
 
 func (c *specCatalogue) snapshot() *specapi.Snapshot {

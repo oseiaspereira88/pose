@@ -161,8 +161,8 @@ func NotesDigest(notes string) string { return digestBytes([]byte(notes)) }
 // current against: its scope's current bundle and the policies. A request
 // whose bundle was superseded, or whose policies changed, is invalidated and
 // must be asked again (R8).
-func (s Store) delegatedReviewSubjectDigest(m ActionReviewRequest) string {
-	current, err := s.CurrentReviewBundle(m.Scope)
+func delegatedReviewSubjectDigest(projectRoot string, currentBundle func(string) (*ReviewBundle, error), m ActionReviewRequest) string {
+	current, err := currentBundle(m.Scope)
 	if err != nil {
 		return ""
 	}
@@ -175,11 +175,11 @@ func (s Store) delegatedReviewSubjectDigest(m ActionReviewRequest) string {
 	digest, _ := digestJSON(struct {
 		Bundle string `json:"bundle"`
 		Policy string `json:"policy"`
-	}{bundle, delegatedReviewPolicyDigest(s.Root)})
+	}{bundle, delegatedReviewPolicyDigest(projectRoot)})
 	return digest
 }
 
-func (s Store) prepareDelegatedReviewRequest(r *ActionRequest) error {
+func prepareDelegatedReviewRequest(projectRoot string, currentBundle func(string) (*ReviewBundle, error), r *ActionRequest) error {
 	if r.Review == nil {
 		return errors.New("a delegated-review request carries its review material; open it with pose review request")
 	}
@@ -198,15 +198,15 @@ func (s Store) prepareDelegatedReviewRequest(r *ActionRequest) error {
 	if !strings.HasPrefix(r.RequestedBy.Principal, "agent:") && !strings.HasPrefix(r.RequestedBy.Principal, "human:") {
 		return errors.New("requested_by must be a principal")
 	}
-	digest := s.delegatedReviewSubjectDigest(m)
-	current, _ := s.CurrentReviewBundle(m.Scope)
+	digest := delegatedReviewSubjectDigest(projectRoot, currentBundle, m)
+	current, _ := currentBundle(m.Scope)
 	if digest == "" || current == nil {
 		return fmt.Errorf("%s has no current sealed bundle", m.Scope)
 	}
 	if current.BundleID != m.BundleID || current.BundleDigest != m.BundleDigest {
 		return fmt.Errorf("bundle %s is not the current bundle of %s", m.BundleID, m.Scope)
 	}
-	if m.PolicyDigest != delegatedReviewPolicyDigest(s.Root) {
+	if m.PolicyDigest != delegatedReviewPolicyDigest(projectRoot) {
 		return errors.New("the policies changed since the material was read")
 	}
 	r.Subject = &ActionSubject{Digest: digest}
@@ -479,7 +479,9 @@ var recordedFulfillmentVerifier func(Store, ActionRequest, ActionFulfillment) er
 func init() {
 	recordedFulfillmentVerifier = func(s Store, r ActionRequest, f ActionFulfillment) error { return s.verifyRecordedFulfillment(r, f) }
 	fulfillmentEventVerifier = func(s Store, r ActionRequest, e ActionEvent) error { return s.verifyFulfillmentEvent(r, e) }
-	delegatedReviewSubjectReader = func(s Store, m ActionReviewRequest) string { return s.delegatedReviewSubjectDigest(m) }
+	delegatedReviewSubjectReader = func(s Store, m ActionReviewRequest) string {
+		return delegatedReviewSubjectDigest(s.Root, s.CurrentReviewBundle, m)
+	}
 }
 
 // verifyFulfillmentEvent re-verifies a recorded fulfilment on read: a

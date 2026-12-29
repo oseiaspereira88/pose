@@ -1048,11 +1048,11 @@ var reviewGroupNameRE = regexp.MustCompile(`^[a-z0-9][a-z0-9._-]{0,63}$`)
 // groupAttemptIsTheLast reports that the next attempt of the plan's bundle
 // is its last under the configured ceiling. An admission that cannot be read
 // is left to the dispatch, which refuses it.
-func (s Store) groupAttemptIsTheLast(plan DispatchPlan) bool {
+func groupAttemptIsTheLast(admit reviewAdmission, plan DispatchPlan) bool {
 	if plan.Bundle.BundleID == "" {
 		return false
 	}
-	_, count, err := s.reviewAttemptAdmission(plan)
+	_, count, err := admit(plan)
 	return err == nil && count+1 >= effectiveReviewMaxRuns(plan.Config)
 }
 
@@ -1128,7 +1128,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	// continuation would take the bundle's last attempt, none would be left
 	// for it, so the member opens the new session at once (batch round 27,
 	// G44Ceiling).
-	case func() bool { return s.groupAttemptIsTheLast(*plan) }():
+	case func() bool { return groupAttemptIsTheLast(s.reviewAttemptAdmission, *plan) }():
 		thread.Reason += ": only one attempt is left on this bundle; it is kept for a new session"
 	case func() bool { transcriptWhy = s.reviewRunTranscriptIntact(prior); return transcriptWhy != "" }():
 		// The predecessor's transcript is verified once per planning decision

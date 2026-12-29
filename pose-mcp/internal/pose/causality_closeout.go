@@ -58,18 +58,18 @@ func causalityCloseoutCutoff(readPolicy func() (ReviewPolicy, error)) string {
 // causalityCloseoutExempts reports whether the adoption cutoff keeps the
 // contract off this scope.
 func (s Store) causalityCloseoutExempts(scope ScopeRef) bool {
-	return s.reviewScopeCreatedBefore(scope, causalityCloseoutCutoff(s.GetReviewPolicy))
+	return reviewScopeCreatedBefore(s.reviewScopeSpecs, scope, causalityCloseoutCutoff(s.GetReviewPolicy))
 }
 
 // reviewScopeCreatedBefore reports whether every spec in scope was created
 // before date, which is what an adoption cutoff exempts. A scope with no spec,
 // or with a spec that carries no creation date, is never exempted: what cannot
 // be dated is held to the contract (spec pose-causality-closeout-adoption-cutoff).
-func (s Store) reviewScopeCreatedBefore(scope ScopeRef, date string) bool {
+func reviewScopeCreatedBefore(readScope reviewScopeReader, scope ScopeRef, date string) bool {
 	if date == "" {
 		return false
 	}
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := readScope(scope)
 	if err != nil || len(specs) == 0 {
 		return false
 	}
@@ -83,28 +83,28 @@ func (s Store) reviewScopeCreatedBefore(scope ScopeRef, date string) bool {
 
 // reviewScopeBasis is the sealed decision basis of a scope: the contract-node
 // digest of each spec it covers.
-func (s Store) reviewScopeBasis(scope ScopeRef) map[string]string {
-	specs, err := s.reviewScopeSpecs(scope)
+func reviewScopeBasis(sourceFS Files, readScope reviewScopeReader, scope ScopeRef) map[string]string {
+	specs, err := readScope(scope)
 	if err != nil {
 		return nil
 	}
 	basis := map[string]string{}
 	for _, spec := range specs {
-		basis[spec.Slug] = ProjectContractNodesIn(s.fsys(), spec.Slug, spec.Body).Digest
+		basis[spec.Slug] = ProjectContractNodesIn(sourceFS, spec.Slug, spec.Body).Digest
 	}
 	return basis
 }
 
 // reviewScopeNodeStates indexes the live state of every R/A/D node the scope
 // declares, keyed by the bare ID mappings use.
-func (s Store) reviewScopeNodeStates(scope ScopeRef) map[string]ContractNode {
+func reviewScopeNodeStates(sourceFS Files, readScope reviewScopeReader, scope ScopeRef) map[string]ContractNode {
 	out := map[string]ContractNode{}
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := readScope(scope)
 	if err != nil {
 		return out
 	}
 	for _, spec := range specs {
-		for _, node := range ProjectContractNodesIn(s.fsys(), spec.Slug, spec.Body).Nodes {
+		for _, node := range ProjectContractNodesIn(sourceFS, spec.Slug, spec.Body).Nodes {
 			out[node.ID] = node
 		}
 	}
@@ -112,7 +112,7 @@ func (s Store) reviewScopeNodeStates(scope ScopeRef) map[string]ContractNode {
 }
 
 // reviewCausalityCloseoutBlockers applies the closeout rules to one attempt.
-func (s Store) reviewCausalityCloseoutBlockers(scopeRef string, structure *ReviewPlanStructure, band string, required map[string]ReviewPlanCriterion, dispositions []ReviewCriterion) []string {
+func reviewCausalityCloseoutBlockers(sourceFS Files, readScope reviewScopeReader, scopeRef string, structure *ReviewPlanStructure, band string, required map[string]ReviewPlanCriterion, dispositions []ReviewCriterion) []string {
 	owners := reviewStructuralMappingCriteria(required)
 	blockers := []string{}
 	material := 0
@@ -134,7 +134,7 @@ func (s Store) reviewCausalityCloseoutBlockers(scopeRef string, structure *Revie
 	for _, fact := range structure.Material {
 		facts[fact.ID] = fact
 	}
-	nodes := s.reviewScopeNodeStates(scope)
+	nodes := reviewScopeNodeStates(sourceFS, readScope, scope)
 	for _, id := range owners {
 		disposition, found := ReviewCriterion{}, false
 		for _, candidate := range dispositions {

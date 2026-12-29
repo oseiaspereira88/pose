@@ -41,18 +41,18 @@ type ReviewDraftContext struct {
 
 // ReviewDraftContextFor builds the context of bundle from the run ledger.
 func (s Store) ReviewDraftContextFor(bundle ReviewBundle) (ReviewDraftContext, error) {
-	return s.reviewDraftContextBriefed(bundle, nil)
+	return reviewDraftContextBriefed(s.ReviewRoundOf, bundle, nil)
 }
 
 // reviewDraftContextBriefed builds the context of a draft briefed with
 // briefed, the rounds a run's brief stated, or from the ledger when nil: the
 // draft is checked against what the conclusion will judge it by (spec
 // pose-run-verification-pins-brief-inputs; review round 2, B3).
-func (s Store) reviewDraftContextBriefed(bundle ReviewBundle, briefed *ReviewBriefRound) (ReviewDraftContext, error) {
+func reviewDraftContextBriefed(roundOf func(ReviewBundle) (ReviewRound, error), bundle ReviewBundle, briefed *ReviewBriefRound) (ReviewDraftContext, error) {
 	if briefed != nil {
 		return ReviewDraftContext{Schema: reviewDraftContextSchema, Bundle: bundle, Round: briefed.Number, Open: briefed.Open}, nil
 	}
-	round, err := s.ReviewRoundOf(bundle)
+	round, err := roundOf(bundle)
 	if err != nil {
 		return ReviewDraftContext{}, err
 	}
@@ -102,7 +102,7 @@ func (s Store) CheckReviewDraft(ref, output string, now time.Time) ([]string, er
 	if err != nil {
 		return nil, err
 	}
-	ctx, err := s.reviewDraftContextBriefed(bundle, briefed)
+	ctx, err := reviewDraftContextBriefed(s.ReviewRoundOf, bundle, briefed)
 	if err != nil {
 		return nil, err
 	}

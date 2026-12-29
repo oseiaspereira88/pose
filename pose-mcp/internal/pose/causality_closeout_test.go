@@ -13,7 +13,7 @@ func closeoutBlockers(t *testing.T, store Store, structure *ReviewPlanStructure,
 	if disposition == "" {
 		disposition = "passed"
 	}
-	return store.reviewCausalityCloseoutBlockers("spec:backend", structure, band, required, []ReviewCriterion{
+	return reviewCausalityCloseoutBlockers(store.fsys(), store.reviewScopeSpecs, "spec:backend", structure, band, required, []ReviewCriterion{
 		{ID: "design-causality", Disposition: disposition, Rationale: "examined both sides of the subject", Mappings: mappings},
 		{ID: "correctness", Disposition: "passed", Evidence: "unit:u1"},
 	})
@@ -209,4 +209,23 @@ func TestABMCausalityCloseoutRunsOnlyForStampedBundles(t *testing.T) {
 	}
 	bundle.Payload.GoverningContracts = []string{CausalityCloseoutContract, "structural-causality"}
 	assertBlocker(t, store.validateBundleAttestation(bundle, att), "maps SD-bbbb2222 to R1 without saying why")
+}
+
+func TestScopeCutoffRequiresCompleteHistory(t *testing.T) {
+	t.Parallel()
+	calls := 0
+	read := func(scope ScopeRef) ([]Spec, error) {
+		calls++
+		if scope.Slug != "alpha" {
+			t.Fatal(scope)
+		}
+		return []Spec{{CreatedAt: "2026-01-01"}}, os.ErrPermission
+	}
+	scope := ScopeRef{Kind: "spec", Slug: "alpha"}
+	if reviewScopeCreatedBefore(read, scope, "") || calls != 0 {
+		t.Fatal("read scope without cutoff")
+	}
+	if reviewScopeCreatedBefore(read, scope, "2026-02-01") || calls != 1 {
+		t.Fatal("accepted partial scope history")
+	}
 }

@@ -224,7 +224,7 @@ func causalityBlockers(t *testing.T, store Store, mappings []ReviewCriterionMapp
 	if disposition == "" {
 		disposition = "passed"
 	}
-	return store.reviewStructuralCausalityBlockers("spec:backend", structure, required,
+	return reviewStructuralCausalityBlockers(store.Root, store.fsys(), store.reviewScopeSpecs, "spec:backend", structure, required,
 		[]ReviewCriterion{
 			{ID: "design-causality", Disposition: disposition, Rationale: "examined both sides of the subject", Mappings: mappings},
 			{ID: "correctness", Disposition: "passed", Evidence: "unit:u1"},
@@ -335,16 +335,16 @@ func TestABMStructuralCausalityIsOptInBothWays(t *testing.T) {
 	store := causalityFixture(t)
 	_, required := causalityInputs()
 	dispositions := []ReviewCriterion{{ID: "design-causality", Disposition: "passed", Rationale: "examined"}}
-	if blockers := store.reviewStructuralCausalityBlockers("spec:backend", nil, required, dispositions); len(blockers) != 0 {
+	if blockers := reviewStructuralCausalityBlockers(store.Root, store.fsys(), store.reviewScopeSpecs, "spec:backend", nil, required, dispositions); len(blockers) != 0 {
 		t.Fatalf("no observation still owed a mapping: %+v", blockers)
 	}
 	empty := &ReviewPlanStructure{Observed: true, Status: "observed"}
-	if blockers := store.reviewStructuralCausalityBlockers("spec:backend", empty, required, dispositions); len(blockers) != 0 {
+	if blockers := reviewStructuralCausalityBlockers(store.Root, store.fsys(), store.reviewScopeSpecs, "spec:backend", empty, required, dispositions); len(blockers) != 0 {
 		t.Fatalf("an empty material set owed a mapping: %+v", blockers)
 	}
 	structure, _ := causalityInputs()
 	unflagged := map[string]ReviewPlanCriterion{"design-causality": {ID: "design-causality", Required: true, Kind: ReviewCriterionKindJudgment}}
-	if blockers := store.reviewStructuralCausalityBlockers("spec:backend", structure, unflagged, dispositions); len(blockers) != 0 {
+	if blockers := reviewStructuralCausalityBlockers(store.Root, store.fsys(), store.reviewScopeSpecs, "spec:backend", structure, unflagged, dispositions); len(blockers) != 0 {
 		t.Fatalf("a criterion that never claimed the obligation owed a mapping: %+v", blockers)
 	}
 }
@@ -370,7 +370,7 @@ func TestABMStructuralCausalityGovernsOnlySealedContracts(t *testing.T) {
 	if !governed {
 		t.Fatal("a bundle sealed by this engine does not list the contract")
 	}
-	if blockers := store.reviewStructuralCausalityBlockers(bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, required, att.Criteria); len(blockers) == 0 {
+	if blockers := reviewStructuralCausalityBlockers(store.Root, store.fsys(), store.reviewScopeSpecs, bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, required, att.Criteria); len(blockers) == 0 {
 		t.Fatal("an unmapped judgment passed under the contract")
 	}
 }

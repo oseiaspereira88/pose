@@ -546,8 +546,8 @@ func markdownIndent(line string) int {
 
 // acceptedLimitsAndProblemsOf collects the limits the scope's specs declare, with the problems that kept
 // limits from being sealed, so the plan says so (review round 1, N1).
-func (s Store) acceptedLimitsAndProblemsOf(scope ScopeRef) ([]ReviewAcceptedLimit, []string) {
-	specs, err := s.reviewScopeSpecs(scope)
+func acceptedLimitsAndProblemsOf(readScope reviewScopeReader, scope ScopeRef) ([]ReviewAcceptedLimit, []string) {
+	specs, err := readScope(scope)
 	if err != nil {
 		return nil, nil
 	}

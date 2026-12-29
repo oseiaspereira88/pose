@@ -42,7 +42,7 @@ func (s Store) sealReadinessBlockers(bundle ReviewBundle) []string {
 		asksMapping = asksMapping || criterion.Required && criterion.RequiresStructuralMapping
 	}
 	if structure := bundle.Payload.Plan.Structure; asksMapping && structure != nil && len(structure.Material) > 0 {
-		ns := s.reviewDesignBasisNamespace(scope)
+		ns := resolveReviewDesignBasisNamespace(s.Root, s.fsys(), s.reviewScopeSpecs, scope)
 		var unreached []string
 		for id := range ns.Known {
 			if !ns.Reaches[id] {

@@ -42,6 +42,27 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/accepted_limits.go
+- modified: pose-mcp/internal/pose/activity.go
+- modified: pose-mcp/internal/pose/assessment_freshness.go
+- modified: pose-mcp/internal/pose/causality_closeout_test.go
+- modified: pose-mcp/internal/pose/condition_metrics.go
+- modified: pose-mcp/internal/pose/condition_work_metrics_test.go
+- modified: pose-mcp/internal/pose/delegated_verdicts_test.go
+- modified: pose-mcp/internal/pose/governance_waits.go
+- modified: pose-mcp/internal/pose/judged_follow_ups.go
+- modified: pose-mcp/internal/pose/judged_follow_ups_round28_test.go
+- modified: pose-mcp/internal/pose/next_work_process_test.go
+- modified: pose-mcp/internal/pose/release_lifecycle.go
+- modified: pose-mcp/internal/pose/release_manifest_tag_integrity_test.go
+- modified: pose-mcp/internal/pose/release_review_r4_test.go
+- modified: pose-mcp/internal/pose/residual_identity_test.go
+- modified: pose-mcp/internal/pose/residual_nature_commitment_test.go
+- modified: pose-mcp/internal/pose/review_brief_conclusion_rules_test.go
+- modified: pose-mcp/internal/pose/review_seal_readiness.go
+- modified: pose-mcp/internal/pose/review_structure.go
+- modified: pose-mcp/internal/pose/review_validate_sealed_test.go
+- modified: pose-mcp/internal/pose/spec_discovery_projection.go
 - modified: pose-mcp/internal/pose/causality_closeout.go
 - modified: pose-mcp/internal/pose/escalation_lock_cancel_test.go
 - modified: pose-mcp/internal/pose/falsifier_observation.go
@@ -299,6 +320,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-29 · Continuidade 13. R1–3. Terceira passagem, de 600 para 550 métodos. O teste por AST fixa o novo teto. Saíram 50 métodos privados de revisão, catálogo de specs, recuperação de ações, obrigações, governança e releases. A seleção de briefs preserva a rodada original. A admissão recusada não cria reserva e históricos incompletos impedem isenção. A superfície pública está preservada. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Segunda passagem de 636 para 600 métodos privados e públicos no total. Saíram 36 métodos privados ligados a revisões, continuidades, conclusões, obrigações, governança e índices. Leituras injetadas preservam o momento da consulta e a vista do chamador. TestStoreMethodBudget limita o total a 600. Passaram 154 testes do motor, dez da CLI e cinco MCP. Três falhas de ReviewRounds já reproduzidas na base continuam abertas. Evidências e limites em knowledge:pose-continuation-13.
 

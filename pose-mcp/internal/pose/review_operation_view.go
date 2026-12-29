@@ -397,7 +397,7 @@ func refuseReviewOperationContext(operationView *reviewOperationView, readView *
 func (v *reviewOperationView) captureSpecs(s Store) {
 	v.specOnce.Do(func() {
 		v.specUsed = true
-		c := s.captureSpecCatalogue(v.maxRecords, v.maxRetainedText, int64(v.maxInputBytes))
+		c := captureSpecCatalogue(s.Root, s.fsys(), s.readSpecLocation, v.maxRecords, v.maxRetainedText, int64(v.maxInputBytes))
 		v.specErr, v.specFallback, v.specDigest = c.err, c.fallback && c.err == nil, c.digest
 		v.specBySlug = c.bySlug
 		if c.err != nil || c.fallback {
@@ -524,7 +524,7 @@ func (v *reviewOperationView) validateSpecs() error {
 			return fmt.Errorf("pose: review inputs changed during operation: spec %s", listed.Slug)
 		}
 	}
-	digest, err := store.scanSpecLocations(treeSpecLocations{}, int64(v.maxInputBytes), func(Spec) {})
+	digest, err := scanSpecLocations(store.Root, store.fsys(), store.readSpecLocation, treeSpecLocations{}, int64(v.maxInputBytes), func(Spec) {})
 	if v.specErr != nil {
 		if err != nil && err.Error() == v.specErr.Error() && digest == v.specDigest {
 			return nil

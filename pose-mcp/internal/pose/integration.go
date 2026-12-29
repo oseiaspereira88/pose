@@ -328,7 +328,7 @@ func observedPart(values map[string]bool) string {
 
 // AnalyzeIntegrations derives contracts and gaps from the selected repository.
 func (s Store) AnalyzeIntegrations() (*IntegrationMatrix, error) {
-	files, err := s.assessmentFiles()
+	files, err := assessmentFiles(s.Root, s.fsys(), s.FindComponentDirectories)
 	if err != nil {
 		return nil, err
 	}

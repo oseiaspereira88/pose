@@ -89,7 +89,7 @@ func TestSpecCatalogueFallbackRetainsNoPrefix(t *testing.T) {
 	s := Store{Root: root}
 	lookup := specView(s)
 	for _, budget := range []struct{ entries, text int }{{1, 1024}, {10, 1}} {
-		c := s.captureSpecCatalogue(budget.entries, budget.text, catalogueInput)
+		c := captureSpecCatalogue(s.Root, s.fsys(), s.readSpecLocation, budget.entries, budget.text, catalogueInput)
 		if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
 			t.Fatal("retained a partial catalogue")
 		}
@@ -98,17 +98,17 @@ func TestSpecCatalogueFallbackRetainsNoPrefix(t *testing.T) {
 			t.Fatalf("lost tail: %v", err)
 		}
 	}
-	c := s.captureSpecCatalogue(1, 1, catalogueInput)
+	c := captureSpecCatalogue(s.Root, s.fsys(), s.readSpecLocation, 1, 1, catalogueInput)
 	governanceWrite(t, root, "last.md", "---\nslug: z\n---\nlate")
 	if _, err := lookup.Lookup("z", nil, c.snapshot()); !errors.Is(err, ErrGovernanceReadViewChanged) {
 		t.Fatalf("mutation ignored: %v", err)
 	}
-	c = s.captureSpecCatalogue(1, 1, catalogueInput)
+	c = captureSpecCatalogue(s.Root, s.fsys(), s.readSpecLocation, 1, 1, catalogueInput)
 	var conflict SpecIdentityConflictError
 	if _, err := lookup.Lookup("z", nil, c.snapshot()); !errors.As(err, &conflict) {
 		t.Fatalf("selected duplicate: %v", err)
 	}
-	c = s.captureSpecCatalogue(1, 1, 3)
+	c = captureSpecCatalogue(s.Root, s.fsys(), s.readSpecLocation, 1, 1, 3)
 	if c.err == nil || !strings.Contains(c.err.Error(), "catalogue-incomplete") {
 		t.Fatal("byte limit certified an inventory")
 	}
@@ -159,7 +159,7 @@ func TestSpecCatalogueProviderCannotAuthorizePaths(t *testing.T) {
 	governanceWrite(t, root, "a.md", "---\nslug: a\n")
 	s := Store{Root: root}
 	for _, provider := range []SpecLocationResolver{nil, catalogueEscape{filepath.Join(t.TempDir(), "a.md")}, treeSpecLocations{}} {
-		_, err := s.scanSpecLocations(provider, 1000, func(Spec) { t.Fatal("invalid source was selected") })
+		_, err := scanSpecLocations(s.Root, s.fsys(), s.readSpecLocation, provider, 1000, func(Spec) { t.Fatal("invalid source was selected") })
 		var loss *specCatalogueLoss
 		if !errors.As(err, &loss) {
 			t.Fatalf("missing coverage loss: %v", err)
@@ -212,7 +212,7 @@ func TestSpecCatalogueFiftyThousand(t *testing.T) {
 		governanceWrite(t, root, slug+".md", "---\nslug: "+slug+"\nstatus: done\n---\n"+strings.Repeat("x", 1000))
 	}
 	s := Store{Root: root}.withSpecSnapshot()
-	c := s.snapshotCatalogue()
+	c := snapshotCatalogue(s.Root, s.fsys(), s.specs, s.readSpecLocation)
 	if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
 		t.Fatalf("unexpected retained catalogue: %d, %v", len(c.entries), c.err)
 	}
@@ -253,7 +253,7 @@ func TestSpecCataloguePartialDiscoveryNeverCertifiesIdentity(t *testing.T) {
 			t.Fatalf("strict list: %+v %v", list, err)
 		}
 	}
-	c := s.captureSpecCatalogue(3, catalogueMetadata, catalogueInput)
+	c := captureSpecCatalogue(s.Root, s.fsys(), s.readSpecLocation, 3, catalogueMetadata, catalogueInput)
 	if !c.fallback || c.err == nil || c.entries != nil || c.bySlug != nil || len(c.coverage.Losses) != 0 {
 		t.Fatal("retained partial results above the combined entry and loss budget")
 	}

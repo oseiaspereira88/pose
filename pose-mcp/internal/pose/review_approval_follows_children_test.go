@@ -615,7 +615,7 @@ func TestGovernanceReplaySelectsAsVerificationDoes(t *testing.T) {
 	for i := len(bundles) - 1; i >= 0; i-- {
 		shuffled = append(shuffled, bundles[i])
 	}
-	if got := s.governingBundles(map[string][]ReviewBundle{"spec:backend": shuffled})["spec:backend"]; got.BundleID != negative.BundleID {
+	if got := governingBundles(s.ReadReviewAttestations, map[string][]ReviewBundle{"spec:backend": shuffled})["spec:backend"]; got.BundleID != negative.BundleID {
 		t.Fatalf("the replay reads %s, verification %s", got.BundleID, negative.BundleID)
 	}
 }

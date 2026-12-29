@@ -390,10 +390,12 @@ func (s Store) reviewAttemptAdmission(plan DispatchPlan) ([]DelegatedReviewAttem
 	return attempts, count, nil
 }
 
+type reviewAdmission func(DispatchPlan) ([]DelegatedReviewAttempt, int, error)
+
 // prepareDelegatedReviewAttempt admits and builds the next reservation of
 // the bundle without publishing it.
-func (s Store) prepareDelegatedReviewAttempt(plan DispatchPlan, at time.Time) (DelegatedReviewAttempt, error) {
-	attempts, _, err := s.reviewAttemptAdmission(plan)
+func prepareDelegatedReviewAttempt(admit reviewAdmission, plan DispatchPlan, at time.Time) (DelegatedReviewAttempt, error) {
+	attempts, _, err := admit(plan)
 	if err != nil {
 		return DelegatedReviewAttempt{}, err
 	}
@@ -976,10 +978,10 @@ func (s Store) delegatedReviewInsights(sinceDays int) *DelegatedReviewInsights {
 
 // reserveDelegatedReviewAttempt prepares and publishes a reservation at once,
 // for callers that hold no active marker.
-func (s Store) reserveDelegatedReviewAttempt(plan DispatchPlan, at time.Time) (DelegatedReviewAttempt, error) {
-	a, err := s.prepareDelegatedReviewAttempt(plan, at)
+func reserveDelegatedReviewAttempt(projectRoot string, admit reviewAdmission, plan DispatchPlan, at time.Time) (DelegatedReviewAttempt, error) {
+	a, err := prepareDelegatedReviewAttempt(admit, plan, at)
 	if err != nil {
 		return DelegatedReviewAttempt{}, err
 	}
-	return a, publishDelegatedReviewAttempt(s.Root, a)
+	return a, publishDelegatedReviewAttempt(projectRoot, a)
 }

@@ -604,7 +604,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 		// Stamped only on adoption, so no bundle is held to it retroactively.
 		bundle.Payload.GoverningContracts = uniqueSorted(append(bundle.Payload.GoverningContracts, CausalityCloseoutContract))
 		bundle.Payload.Plan.Band = plan.Band
-		bundle.Payload.Basis = s.reviewScopeBasis(scope)
+		bundle.Payload.Basis = reviewScopeBasis(s.fsys(), s.reviewScopeSpecs, scope)
 	}
 	if s.FederatedResolver != nil && (scope.Kind == "roadmap" || scope.Kind == "milestone") {
 		var report FederatedRoadmapAcceptanceReport

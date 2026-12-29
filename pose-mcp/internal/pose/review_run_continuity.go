@@ -559,7 +559,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if !ok || config.Resume == nil || len(config.Resume.Command) == 0 {
 		return DispatchPlan{}, fmt.Errorf("resume adapter declaration missing")
 	}
-	brief, e := s.renderPriorRunBrief(*prior)
+	brief, e := renderPriorRunBrief(s.renderReviewBriefPinned, *prior)
 	if e != nil {
 		return DispatchPlan{}, e
 	}

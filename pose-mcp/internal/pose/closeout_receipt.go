@@ -197,8 +197,8 @@ func (s Store) PublishCloseoutReceipt(receipt CloseoutReceipt) error {
 // two an intent stands, so a close interrupted there reads as incomplete,
 // never as a roadmap closed before adoption (spec
 // pose-closeout-review-policy-by-cost-benefit R4, R7).
-func (s Store) closeoutIntentPath(ref string) (string, error) {
-	path, err := s.CloseoutReceiptPath(ref)
+func closeoutIntentPath(receiptPath func(string) (string, error), ref string) (string, error) {
+	path, err := receiptPath(ref)
 	if err != nil {
 		return "", err
 	}
@@ -207,12 +207,12 @@ func (s Store) closeoutIntentPath(ref string) (string, error) {
 
 // closeoutIntentPending reports an intent on file. What cannot be read is an
 // error, which the caller treats as pending: it never proves history.
-func (s Store) closeoutIntentPending(ref string) (bool, error) {
-	path, err := s.closeoutIntentPath(ref)
+func closeoutIntentPending(sourceFS Files, receiptPath func(string) (string, error), ref string) (bool, error) {
+	path, err := closeoutIntentPath(receiptPath, ref)
 	if err != nil {
 		return false, err
 	}
-	if _, err := s.fsys().Lstat(path); err == nil {
+	if _, err := sourceFS.Lstat(path); err == nil {
 		return true, nil
 	} else if os.IsNotExist(err) {
 		return false, nil
@@ -224,7 +224,7 @@ func (s Store) closeoutIntentPending(ref string) (bool, error) {
 // PublishCloseoutIntent records that this engine is closing ref under the
 // adopted policy, before the roadmap's status is published.
 func (s Store) PublishCloseoutIntent(ref string, decision CloseoutReviewDecision, now time.Time) error {
-	path, err := s.closeoutIntentPath(ref)
+	path, err := closeoutIntentPath(s.CloseoutReceiptPath, ref)
 	if err != nil {
 		return err
 	}
@@ -240,7 +240,7 @@ func (s Store) PublishCloseoutIntent(ref string, decision CloseoutReviewDecision
 
 // ClearCloseoutIntent removes the intent once the receipt stands.
 func (s Store) ClearCloseoutIntent(ref string) error {
-	path, err := s.closeoutIntentPath(ref)
+	path, err := closeoutIntentPath(s.CloseoutReceiptPath, ref)
 	if err != nil {
 		return err
 	}

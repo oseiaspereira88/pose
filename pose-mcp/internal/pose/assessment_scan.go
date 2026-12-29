@@ -171,8 +171,8 @@ func componentForRelativeFile(relFile string, roots []string) string {
 	return slugifyAssessmentPath(first)
 }
 
-func (s Store) assessmentFiles() ([]assessmentFile, error) {
-	files, _, err := s.assessmentFilesRead()
+func assessmentFiles(projectRoot string, sourceFS Files, componentDirs func() []string) ([]assessmentFile, error) {
+	files, _, err := assessmentFilesRead(projectRoot, sourceFS, componentDirs)
 	return files, err
 }
 
@@ -180,22 +180,22 @@ func (s Store) assessmentFiles() ([]assessmentFile, error) {
 // could not walk or a file it could not read is a loss, and the files it leaves out
 // on purpose (over the size limit, binary, generated) are exclusions that say how
 // many were left out. A consumer that reports "no markers" says it for this slice.
-func (s Store) assessmentFilesRead() ([]assessmentFile, SourceCoverage, error) {
+func assessmentFilesRead(projectRoot string, sourceFS Files, componentDirs func() []string) ([]assessmentFile, SourceCoverage, error) {
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
-	roots := s.FindComponentDirectories()
+	roots := componentDirs()
 	sort.SliceStable(roots, func(i, j int) bool { return len(roots[i]) > len(roots[j]) })
 
 	seen := make(map[string]bool)
 	var files []assessmentFile
-	rootAbs, err := filepath.Abs(s.Root)
+	rootAbs, err := filepath.Abs(projectRoot)
 	if err != nil {
 		return nil, coverage, err
 	}
-	rootReal, err := s.fsys().EvalSymlinks(rootAbs)
+	rootReal, err := sourceFS.EvalSymlinks(rootAbs)
 	if err != nil {
 		return nil, coverage, err
 	}
-	_, absRoot, err := resolveComponentDir(s.Root, ".")
+	_, absRoot, err := resolveComponentDir(projectRoot, ".")
 	if err != nil {
 		return nil, coverage, err
 	}
@@ -206,7 +206,7 @@ func (s Store) assessmentFilesRead() ([]assessmentFile, SourceCoverage, error) {
 		}
 		coverage.Add(SourceLoss{Producer: "assessment-scan", Artifact: filepath.ToSlash(rel), Kind: kind, Detail: detail})
 	}
-	err = WalkDirIn(s.fsys(), absRoot, func(path string, entry os.DirEntry, walkErr error) error {
+	err = WalkDirIn(sourceFS, absRoot, func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			lost(path, LossScanIncomplete, "not scanned: "+walkErr.Error())
 			return nil
@@ -250,7 +250,7 @@ func (s Store) assessmentFilesRead() ([]assessmentFile, SourceCoverage, error) {
 		if seen[rel] {
 			return nil
 		}
-		raw, err := s.fsys().ReadFile(path)
+		raw, err := sourceFS.ReadFile(path)
 		if err != nil {
 			lost(path, LossReadError, "not scanned: "+err.Error())
 			return nil

@@ -122,7 +122,8 @@ func TestReleaseStatusUsesCapturedTagObjectAfterRefMoves(t *testing.T) {
 		t.Fatalf("fixture tag move = %s, %v; want %s", current, err, newCommit)
 	}
 
-	status, err := (Store{Root: r.root}).getReleaseStatusWithTagBindings("", tags)
+	reader := Store{Root: r.root}
+	status, err := getReleaseStatusWithTagBindings(reader.Root, reader.fsys(), reader.freezeRelease, "", tags)
 	if err != nil {
 		t.Fatal(err)
 	}

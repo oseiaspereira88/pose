@@ -21,7 +21,9 @@ type Milestone = specapi.Milestone
 func Progress(s Store) specapi.Progress {
 	return specapi.Progress{
 		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, s.fsys()) },
-		Closed: s.closedByReceipt, Approved: s.scopeApproved, Refused: s.milestoneReviewRefused,
+		Closed:    s.closedByReceipt,
+		Approved:  func(ref string) (bool, error) { return scopeApproved(s.ReviewCheck, ref) },
+		Refused:   s.milestoneReviewRefused,
 		Canonical: s.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) }, Terminal: terminalStatuses,
 		Historical: func(slug string) bool { return s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug}) },
 		SoleMember: func(ref string) (string, bool) {
@@ -84,8 +86,8 @@ func (s Store) declaredUnreviewed(scope ScopeRef) string {
 	return ""
 }
 
-func (s Store) scopeApproved(ref string) (bool, error) {
-	eval, err := s.ReviewCheck(ref)
+func scopeApproved(checkReview func(string) (ReviewEvaluation, error), ref string) (bool, error) {
+	eval, err := checkReview(ref)
 	if err != nil {
 		return false, err
 	}

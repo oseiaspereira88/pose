@@ -555,10 +555,10 @@ func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttesta
 	}
 	judgmentGoverned, _ := BundleGovernedBy(bundle, "explicit-judgment")
 	if structuralGoverned, _ := BundleGovernedBy(bundle, "structural-causality"); structuralGoverned {
-		blockers = append(blockers, s.reviewStructuralCausalityBlockers(bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, required, att.Criteria)...)
+		blockers = append(blockers, reviewStructuralCausalityBlockers(s.Root, s.fsys(), s.reviewScopeSpecs, bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, required, att.Criteria)...)
 	}
 	if closeoutGoverned, _ := BundleGovernedBy(bundle, CausalityCloseoutContract); closeoutGoverned {
-		blockers = append(blockers, s.reviewCausalityCloseoutBlockers(bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, bundle.Payload.Plan.Band, required, att.Criteria)...)
+		blockers = append(blockers, reviewCausalityCloseoutBlockers(s.fsys(), s.reviewScopeSpecs, bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, bundle.Payload.Plan.Band, required, att.Criteria)...)
 	}
 	// Validation evidence can be required by implementation components even
 	// when no delivery target is declared. A target-gated tool must use the

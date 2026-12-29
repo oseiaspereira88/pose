@@ -1064,7 +1064,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	var attempt DelegatedReviewAttempt
 	if plan.predecessor == nil {
 		var err error
-		attempt, err = s.prepareDelegatedReviewAttempt(plan, now())
+		attempt, err = prepareDelegatedReviewAttempt(s.reviewAttemptAdmission, plan, now())
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -1208,7 +1208,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if continued != "" {
 			payload["from"] = continued
 		}
-		s.emitActivity(kind, activitySpecOf(plan.Bundle.Payload.Scope.Ref), payload, run.AttemptID, continued)
+		emitActivity(s.recordActivityAt, kind, activitySpecOf(plan.Bundle.Payload.Scope.Ref), payload, run.AttemptID, continued)
 	}
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
@@ -1225,7 +1225,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			why = "the previous round's checkout path " + filepath.Join(os.TempDir(), source) + " was taken after the round was planned"
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
 			if err == nil && plan.thread.continued() {
-				if ferr := s.startFreshAfterLostSession(&plan, &run, why, "in its own directory"); ferr != nil {
+				if ferr := startFreshAfterLostSession(s.Root, s.fsys(), s.LoadReviewersPolicyFor, &plan, &run, why, "in its own directory"); ferr != nil {
 					// The replacement directory holds nothing yet; its removal
 					// is the run's cleanup, reported with the run (review
 					// rounds 5 and 6, N6/N4).
@@ -1590,7 +1590,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// continuation DraftCheckerSetupLoss).
 	if plan.Purpose == DelegationPurposeReview {
 		checkEnv, err := reviewDraftCheckEnv(func() (string, error) {
-			draftCtx, err := s.reviewDraftContextBriefed(plan.Bundle, plan.Brief.round)
+			draftCtx, err := reviewDraftContextBriefed(s.ReviewRoundOf, plan.Bundle, plan.Brief.round)
 			if err != nil {
 				return "", err
 			}
@@ -2474,7 +2474,7 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 				payload["release_at"] = run.Interruption.ResetAt
 			}
 		}
-		s.emitActivity(kind, activitySpecOf(run.Scope), payload, run.RunID)
+		emitActivity(s.recordActivityAt, kind, activitySpecOf(run.Scope), payload, run.RunID)
 	}
 	return run, nil
 }
@@ -3595,7 +3595,7 @@ func materialEntriesAt(root string, b ReviewBundle) []ReviewBundleSubjectEntry {
 // when the continued session's checkout path was taken after the plan: the
 // thread records why, the group section leaves the brief, and the provenance
 // is prepared again for the command of a new session.
-func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, why, where string) error {
+func startFreshAfterLostSession(projectRoot string, sourceFS Files, readPolicy func(string) (ReviewersPolicy, bool, error), plan *DispatchPlan, run *ReviewRun, why, where string) error {
 	from := ""
 	if plan.thread != nil {
 		from = plan.thread.From
@@ -3610,18 +3610,18 @@ func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, wh
 		plan.Brief.Text = strings.TrimSuffix(plan.Brief.Text, plan.groupSection)
 		plan.groupSection = ""
 	}
-	policy, _, err := s.LoadReviewersPolicyFor(plan.Brief.Kind)
+	policy, _, err := readPolicy(plan.Brief.Kind)
 	if err != nil {
 		return err
 	}
-	provenance, err := prepareRunProvenance(s.Root, s.fsys(), *plan, policy)
+	provenance, err := prepareRunProvenance(projectRoot, sourceFS, *plan, policy)
 	if err != nil {
 		return err
 	}
 	plan.provenance, run.Provenance, run.Thread = provenance, provenance, plan.thread
 	// The new session is launched only once the active marker no longer
 	// claims the continuation (review round 19).
-	return setDelegationMarkerContinuation(s.Root, run.AttemptID, "")
+	return setDelegationMarkerContinuation(projectRoot, run.AttemptID, "")
 }
 
 // removeEmptyRuntimeDir is the cleanup of a runtime directory a run created

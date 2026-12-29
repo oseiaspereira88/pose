@@ -110,7 +110,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 			}
 		}
 	}
-	s.cutResiduals(&p, selected)
+	cutResiduals(s.Root, s.fsys(), s.releaseApproval, &p, selected)
 	ds, e := s.ReleaseGovernedRefusal(p.Specs)
 	if e != nil {
 		p.add("actions", "coverage", "unknown", e.Error())

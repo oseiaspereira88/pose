@@ -294,7 +294,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if policy.RequireSignedAttestations && !signed {
 		return ReviewAttestation{}, fmt.Errorf("pose: review policy requires a trusted signed attestation envelope")
 	}
-	att, err = completeReviewAttestation(bundle, s.withRunReviewerLevel(att), now)
+	att, err = completeReviewAttestation(bundle, withRunReviewerLevel(s.VerifyReviewRunProofForReading, att), now)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -345,7 +345,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if att.Run != nil {
 		payload["run"] = att.Run.RunID
 	}
-	s.emitActivity(settingapi.ActivityReviewDecided, activitySpecOf(bundle.Payload.Scope.Ref), payload, att.AttestationID)
+	emitActivity(s.recordActivityAt, settingapi.ActivityReviewDecided, activitySpecOf(bundle.Payload.Scope.Ref), payload, att.AttestationID)
 	return att, nil
 }
 
@@ -421,7 +421,7 @@ func (s Store) SignableReviewAttestation(att ReviewAttestation, now time.Time) (
 		att.Attribution = &bound
 	}
 	att.Path, att.Envelope = "", nil
-	att = s.withRunReviewerLevel(att)
+	att = withRunReviewerLevel(s.VerifyReviewRunProofForReading, att)
 	completed, err := completeReviewAttestation(bundle, att, now)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
@@ -526,7 +526,7 @@ func (s Store) PreflightReviewAttestation(att ReviewAttestation, now time.Time) 
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
 	att.Path = ""
-	completed, err := completeReviewAttestation(bundle, s.withRunReviewerLevel(att), now)
+	completed, err := completeReviewAttestation(bundle, withRunReviewerLevel(s.VerifyReviewRunProofForReading, att), now)
 	if err != nil {
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
@@ -920,13 +920,13 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 // verify states "unproved", which run-backed verification then refuses on
 // the proof itself (batch round 31, N807). A schema 1 attestation is left
 // as its issuer signed it.
-func (s Store) withRunReviewerLevel(att ReviewAttestation) ReviewAttestation {
+func withRunReviewerLevel(verifyProof func(string, string) (ReviewRunAssurance, error), att ReviewAttestation) ReviewAttestation {
 	if att.Run == nil || att.Run.ReviewerLevel != "" || att.SchemaVersion == ReviewBundleSchemaVersion {
 		return att
 	}
 	run := *att.Run
 	run.ReviewerLevel = "unproved"
-	if assurance, err := s.VerifyReviewRunProofForReading(att.Run.RunID, att.Run.ProofID); err == nil && att.Run.ProofID != "" {
+	if assurance, err := verifyProof(att.Run.RunID, att.Run.ProofID); err == nil && att.Run.ProofID != "" {
 		run.ReviewerLevel = RunReviewerLevel(assurance)
 	}
 	att.Run = &run

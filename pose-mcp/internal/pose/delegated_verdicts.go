@@ -39,8 +39,8 @@ const AdjudicationDoesNotHoldCode = "adjudication-does-not-hold"
 
 // adjudicationBlockers are the questions of slug the current bundle's
 // verified adjudications say do not hold.
-func (s Store) adjudicationBlockers(slug string) []string {
-	adjudications, err := s.SpecAdjudications(slug)
+func adjudicationBlockers(adjudicationsOf func(string) ([]VerifiedAdjudication, error), slug string) []string {
+	adjudications, err := adjudicationsOf(slug)
 	if err != nil {
 		return []string{"the adjudications of " + slug + " cannot be read: " + err.Error()}
 	}
@@ -190,7 +190,7 @@ func (s Store) verdictCoverageReasons(run ReviewRun, bundle ReviewBundle, draft 
 			answered = append(answered, q.ID)
 		}
 	case ReviewBriefKindSmoke:
-		targets, err := s.smokeTargets(bundle.Payload.Scope)
+		targets, err := smokeTargets(s.smokeScriptFor, bundle.Payload.Scope)
 		if err != nil {
 			return []string{"the delivery targets cannot be read: " + err.Error()}
 		}
@@ -229,8 +229,8 @@ func (s Store) verdictCoverageReasons(run ReviewRun, bundle ReviewBundle, draft 
 	return nil
 }
 
-func (s Store) smokeTargets(scope ReviewBundleScope) ([]DeliveryTarget, error) {
-	script, err := s.smokeScriptFor(scope)
+func smokeTargets(readScript func(ReviewBundleScope) (smokeScript, error), scope ReviewBundleScope) ([]DeliveryTarget, error) {
+	script, err := readScript(scope)
 	return script.Surfaces, err
 }
 
@@ -293,7 +293,7 @@ func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft 
 		rel = AdjudicationsDir + "/" + run.RunID + ".json"
 		raw, _ = json.MarshalIndent(adjudicationRecordFor(run, bundle, draft, proofID, issuer, now), "", "  ")
 	case ReviewBriefKindSmoke:
-		targets, err := s.smokeTargets(bundle.Payload.Scope)
+		targets, err := smokeTargets(s.smokeScriptFor, bundle.Payload.Scope)
 		if err != nil {
 			return "", "", err
 		}
@@ -588,7 +588,7 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 			out = append(out, r)
 			continue
 		}
-		targets, err := s.smokeTargets(bundle.Payload.Scope)
+		targets, err := smokeTargets(s.smokeScriptFor, bundle.Payload.Scope)
 		if err != nil {
 			r.Why = err.Error()
 			out = append(out, r)

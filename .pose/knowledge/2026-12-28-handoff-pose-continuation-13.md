@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 600 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 550 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -113,6 +113,31 @@ com XDG_STATE_HOME privado sob /workspace, pois a raiz pertence a outro
 usuário. O terceiro falha na listagem textual. A verificação de propriedade
 permanece intacta. A aposentadoria de Store ainda exige migrar as demais
 capacidades e comparar integralmente as saídas e as provas.
+
+### Terceira passagem exclusiva pela 14.12 em 2026-12-29
+
+A partir de 133c42c49, saíram 50 métodos privados. TestStoreMethodBudget
+contou 550 em produção e o teto passou a 550. O catálogo recebe o leitor de
+localização e o snapshot da operação. A recuperação de ações usa a mesma
+função que deriva a vista do diário. A seleção de briefs históricos
+preserva a rodada indicada pelo registro. A verificação de admissão
+antecede a publicação da reserva. Também foram extraídas consultas de
+obrigações, governança e recuperação de releases.
+
+Passaram 224 testes do motor, 12 da CLI e sete do MCP. O total inclui
+TestSpecCatalogueFiftyThousand, executado separadamente com
+`POSE_CATALOGUE_SCALE=1`. Sete dos testes passaram também com detector
+de corridas. Passaram build, vet e compilação dos testes de todos os
+pacotes. A suíte inteira e os três casos ReviewRounds que falharam
+na passagem anterior ficaram fora dessa bateria.
+
+No mesmo clone limpo de 3a97c048f, os binários de 600 e 550 métodos
+produziram saídas idênticas byte a byte em `pose specs --json`.
+Em `pose state --attention --json`, as 1.244 obrigações e o restante
+do JSON coincidiram após retirar apenas snapshot.generated_at,
+producer_seconds, attention.condition_timings e condition_timing de
+cada obrigação. Falta a comparação integral das provas e das demais
+superfícies para concluir a aposentadoria de Store.
 
 ### Frentes 11 a 13
 
@@ -214,7 +239,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 600 métodos.
+   retirar métodos públicos. Preservar o teto de 550 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

@@ -321,22 +321,22 @@ func (s Store) GetReleaseStatus(version string) (*ReleaseStatus, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.getReleaseStatusWithTagBindings(version, tags)
+	return getReleaseStatusWithTagBindings(s.Root, s.fsys(), s.freezeRelease, version, tags)
 }
 
-func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]releaseTagBinding) (*ReleaseStatus, error) {
-	pending, err := LoadReleaseFragmentsIn(s.fsys(), InstancePath(s.Root, "changelogs/unreleased"), LoadChangelogPolicyIn(s.fsys(), s.Root))
+func getReleaseStatusWithTagBindings(projectRoot string, sourceFS Files, freeze releaseFreezer, version string, tags map[string]releaseTagBinding) (*ReleaseStatus, error) {
+	pending, err := LoadReleaseFragmentsIn(sourceFS, InstancePath(projectRoot, "changelogs/unreleased"), LoadChangelogPolicyIn(sourceFS, projectRoot))
 	if err != nil {
 		return nil, err
 	}
 	status := &ReleaseStatus{Pending: pending, Releases: []ReleaseProjection{}}
-	base := InstancePath(s.Root, "releases")
-	entries, err := s.fsys().ReadDir(base)
+	base := InstancePath(projectRoot, "releases")
+	entries, err := sourceFS.ReadDir(base)
 	if err != nil {
 		// A directory that cannot be listed (a file where it belongs, no access, a link to a
 		// place that was lost, a lost ancestor) is not a project with no releases: only a
 		// proven absence is.
-		if absent, absentErr := ProvenAbsentIn(s.fsys(), base); absentErr != nil || !absent {
+		if absent, absentErr := ProvenAbsentIn(sourceFS, base); absentErr != nil || !absent {
 			if absentErr == nil {
 				absentErr = err
 			}
@@ -348,7 +348,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 		if strings.HasPrefix(entry.Name(), ".prepare-") && strings.HasSuffix(entry.Name(), ".json") {
 			v := strings.TrimSuffix(strings.TrimPrefix(entry.Name(), ".prepare-"), ".json")
 			if ValidateReleaseVersion(v) == nil && (version == "" || version == v) {
-				if r := s.releaseRecoveryStatus(v); r != nil {
+				if r := releaseRecoveryStatus(projectRoot, sourceFS, freeze, v); r != nil {
 					status.Recovery = append(status.Recovery, *r)
 				}
 			}
@@ -361,7 +361,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 			continue
 		}
 		inWorktree[entry.Name()] = true
-		manifest, err := LoadReleaseManifestIn(s.fsys(), s.Root, entry.Name())
+		manifest, err := LoadReleaseManifestIn(sourceFS, projectRoot, entry.Name())
 		if err != nil && errors.Is(err, os.ErrNotExist) {
 			interrupted := false
 			for _, op := range status.Recovery {
@@ -376,7 +376,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 		if err != nil {
 			return nil, err
 		}
-		events, err := LoadReleaseEventsIn(s.fsys(), s.Root, entry.Name())
+		events, err := LoadReleaseEventsIn(sourceFS, projectRoot, entry.Name())
 		if err != nil {
 			return nil, err
 		}
@@ -388,7 +388,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 		}
 		if tagErr != nil && errors.Is(tagErr, ErrReleaseTagMissing) {
 			// No tag yet: the cut is a candidate, and the files it froze must still be there.
-			gaps, _ := ReleaseCandidateGapsIn(s.fsys(), s.Root, entry.Name(), manifest)
+			gaps, _ := ReleaseCandidateGapsIn(sourceFS, projectRoot, entry.Name(), manifest)
 			projection.Gaps = append(projection.Gaps, gaps...)
 			if projection.State != "prepared" && projection.State != "failed" {
 				// The events say a tag exists; the repository says it does not.
@@ -396,8 +396,8 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 			}
 		}
 		if tagErr == nil {
-			projection = ProjectReleaseAtTag(s.Root, manifest, events, binding.Commit)
-			snap, snapErr := readReleaseSnapshotAtCommit(s.Root, entry.Name(), binding.Commit, binding.Annotated)
+			projection = ProjectReleaseAtTag(projectRoot, manifest, events, binding.Commit)
+			snap, snapErr := readReleaseSnapshotAtCommit(projectRoot, entry.Name(), binding.Commit, binding.Annotated)
 			projection.Snapshot = &snap
 			switch {
 			case snapErr != nil:
@@ -410,7 +410,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 				for _, gap := range snap.Gaps {
 					projection.Gaps = append(projection.Gaps, "tag snapshot: "+gap)
 				}
-				projection.Gaps = append(projection.Gaps, TaggedReleaseWorktreeGapsIn(s.fsys(), s.Root, entry.Name(), manifest, snap)...)
+				projection.Gaps = append(projection.Gaps, TaggedReleaseWorktreeGapsIn(sourceFS, projectRoot, entry.Name(), manifest, snap)...)
 				if projection.State == "prepared" && snap.Intact() {
 					projection.State = "tagged"
 				}
@@ -434,7 +434,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 	// holds none is reported, not dropped, and a listing that fails is not an empty one.
 	cutoff := ""
 	adopted := false
-	if policy, perr := LoadReleasePolicyIn(s.fsys(), s.Root); perr == nil {
+	if policy, perr := LoadReleasePolicyIn(sourceFS, projectRoot); perr == nil {
 		cutoff = policy.LegacyCutoff
 		adopted = policy.AdoptedAt != ""
 	} else if errors.Is(perr, ErrReleasePolicyMissing) {
@@ -461,12 +461,12 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 			continue // before the governed releases: not a release this record claims
 		}
 		binding := tags[tag]
-		snap, snapErr := readReleaseSnapshotAtCommit(s.Root, tag, binding.Commit, binding.Annotated)
+		snap, snapErr := readReleaseSnapshotAtCommit(projectRoot, tag, binding.Commit, binding.Annotated)
 		if errors.Is(snapErr, ErrReleaseSnapshotMissing) && !adopted {
 			// A tag with no manifest is a release this record claims only for a project that adopted
 			// governed releases: the policy of today, or the one in the tag's own tree, says so. A
 			// policy that cannot be read is not "never adopted".
-			if held, heldErr := tagCommitHoldsAdoptedReleasePolicy(s.Root, binding.Commit); heldErr == nil && !held {
+			if held, heldErr := tagCommitHoldsAdoptedReleasePolicy(projectRoot, binding.Commit); heldErr == nil && !held {
 				continue
 			}
 		}
@@ -479,7 +479,7 @@ func (s Store) getReleaseStatusWithTagBindings(version string, tags map[string]r
 				Gaps: []string{"tag " + tag + " exists, its release directory is missing from the working tree and its tree holds no readable snapshot: " + cause}})
 			continue
 		}
-		projection := ProjectReleaseAtTag(s.Root, snap.Manifest, nil, binding.Commit)
+		projection := ProjectReleaseAtTag(projectRoot, snap.Manifest, nil, binding.Commit)
 		projection.Snapshot = &snap
 		projection.Gaps = append(projection.Gaps, "the release directory is missing from the working tree; the release is read from its tag")
 		for _, issue := range snap.Issues {

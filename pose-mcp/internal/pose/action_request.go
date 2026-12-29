@@ -260,7 +260,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 	if r.Kind == ActionDelegatedReview {
 		// The subject of a delegated review is its scope's current bundle and
 		// the policies, which the engine reads; it is never the caller's.
-		if err := s.prepareDelegatedReviewRequest(&r); err != nil {
+		if err := prepareDelegatedReviewRequest(s.Root, s.CurrentReviewBundle, &r); err != nil {
 			return fail("%v", err)
 		}
 	} else if r.Subject != nil {
@@ -614,11 +614,11 @@ func (s Store) openPreparedAction(prepared ActionRequest) (ActionRequestView, er
 }
 
 func (s Store) openPreparedActionContext(ctx context.Context, prepared ActionRequest) (ActionRequestView, error) {
-	if existing, err := s.loadActionRequestBase(prepared.ID); err == nil {
+	if existing, err := loadActionRequestBase(s.Root, s.fsys(), s.deriveActionView, prepared.ID); err == nil {
 		if existing.Request.RequestDigest != prepared.RequestDigest {
 			return ActionRequestView{}, fmt.Errorf("%w: request identity collision", ErrActionIdempotencyConflict)
 		}
-		return s.withActionRecovery(existing), nil
+		return withActionRecovery(s.Root, s.fsys(), s.deriveActionView, existing), nil
 	} else if !os.IsNotExist(err) {
 		return ActionRequestView{}, err
 	}
@@ -657,18 +657,20 @@ func writeActionEvent(sourceFS Files, file *os.File, event ActionEvent) error {
 
 // LoadActionRequest reads one journal and derives the request's state.
 func (s Store) LoadActionRequest(id string) (ActionRequestView, error) {
-	view, err := s.loadActionRequestBase(id)
+	view, err := loadActionRequestBase(s.Root, s.fsys(), s.deriveActionView, id)
 	if err != nil {
 		return view, err
 	}
-	return s.withActionRecovery(view), nil
+	return withActionRecovery(s.Root, s.fsys(), s.deriveActionView, view), nil
 }
 
-func (s Store) loadActionRequestBase(id string) (ActionRequestView, error) {
-	if err := checkActionJournal(s.Root, s.fsys(), id); err != nil {
+type actionViewBuilder func([]ActionEvent) ActionRequestView
+
+func loadActionRequestBase(projectRoot string, sourceFS Files, derive actionViewBuilder, id string) (ActionRequestView, error) {
+	if err := checkActionJournal(projectRoot, sourceFS, id); err != nil {
 		return ActionRequestView{}, err
 	}
-	raw, err := s.fsys().ReadFile(actionJournalPath(s.Root, id))
+	raw, err := sourceFS.ReadFile(actionJournalPath(projectRoot, id))
 	if err != nil {
 		return ActionRequestView{}, err
 	}
@@ -686,10 +688,10 @@ func (s Store) loadActionRequestBase(id string) (ActionRequestView, error) {
 	if ActionRequestDigest(*events[0].Request) != events[0].Request.RequestDigest {
 		return ActionRequestView{}, fmt.Errorf("pose: action request %s: request digest does not match its content", id)
 	}
-	if err := verifyActionAnswers(s.Root, s.fsys(), events); err != nil {
+	if err := verifyActionAnswers(projectRoot, sourceFS, events); err != nil {
 		return ActionRequestView{}, fmt.Errorf("pose: action request %s: %w", id, err)
 	}
-	return s.deriveActionView(events), nil
+	return derive(events), nil
 }
 
 // Labels do not establish proof. Validate persisted answers in the shared
@@ -1008,7 +1010,7 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 	for _, prior := range events {
 		if prior.IdempotencyKey != "" && prior.IdempotencyKey == event.IdempotencyKey {
 			if sameActionIntent(prior, event) {
-				return s.withActionRecovery(s.deriveActionView(events)), nil
+				return withActionRecovery(s.Root, s.fsys(), s.deriveActionView, s.deriveActionView(events)), nil
 			}
 			return ActionRequestView{}, fmt.Errorf("%w: key %s already recorded different content", ErrActionIdempotencyConflict, event.IdempotencyKey)
 		}
@@ -1035,7 +1037,7 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 	}
 	if event.Type == ActionEventAnswered || event.LifecycleVersion != 0 && event.Type != ActionEventSuperseded {
 		res := resolutionFromEvent(event, expected)
-		if _, _, _, err := s.prepareActionResolutionAgainst(s.withActionRecovery(current), res, now, false); err != nil {
+		if _, _, _, err := s.prepareActionResolutionAgainst(withActionRecovery(s.Root, s.fsys(), s.deriveActionView, current), res, now, false); err != nil {
 			return ActionRequestView{}, err
 		}
 	}
@@ -1062,5 +1064,5 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 	if err := writeActionEvent(s.fsys(), file, event); err != nil {
 		return ActionRequestView{}, err
 	}
-	return s.withActionRecovery(s.deriveActionView(append(events, event))), nil
+	return withActionRecovery(s.Root, s.fsys(), s.deriveActionView, s.deriveActionView(append(events, event))), nil
 }

@@ -310,13 +310,15 @@ func ReviewBriefKinds() []string {
 // scope ref, from its current sealed bundle. A superseded bundle is refused:
 // a brief for it would ask a reviewer to judge content that has moved.
 func (s Store) RenderReviewBrief(target, kind string, notes string) (ReviewBrief, error) {
-	return s.renderReviewBriefAs(target, kind, notes, "")
+	return renderReviewBriefAs(s.renderReviewBriefPinned, target, kind, notes, "")
 }
+
+type pinnedBriefRenderer func(target, kind, notes, version string, requireCurrent bool, pinned *ReviewBriefRound) (ReviewBrief, error)
 
 // renderPriorRunBrief re-renders the brief run was sent, with the rounds it
 // recorded, to continue it or hand it off.
-func (s Store) renderPriorRunBrief(run ReviewRun) (ReviewBrief, error) {
-	return s.renderReviewBriefMatching(run.BundleID, run.Kind, run.BriefNotes, run.BriefDigest, true, run.BriefRound)
+func renderPriorRunBrief(render pinnedBriefRenderer, run ReviewRun) (ReviewBrief, error) {
+	return renderReviewBriefMatching(render, run.BundleID, run.Kind, run.BriefNotes, run.BriefDigest, true, run.BriefRound)
 }
 
 // RenderReviewBriefMatching renders the brief a run was sent: the current
@@ -324,7 +326,7 @@ func (s Store) renderPriorRunBrief(run ReviewRun) (ReviewBrief, error) {
 // recorded, so a run briefed before the round protocol still verifies and
 // continues.
 func (s Store) RenderReviewBriefMatching(target, kind, notes, digest string) (ReviewBrief, error) {
-	return s.renderReviewBriefMatching(target, kind, notes, digest, true, nil)
+	return renderReviewBriefMatching(s.renderReviewBriefPinned, target, kind, notes, digest, true, nil)
 }
 
 // renderRunBriefMatching re-renders the brief a run of bundle target was
@@ -332,15 +334,15 @@ func (s Store) RenderReviewBriefMatching(target, kind, notes, digest string) (Re
 // verified against what it reviewed. Whether an approval still approves the
 // current subject is decided apart (spec
 // pose-review-conclude-ignores-unrelated-local-edits R1).
-func (s Store) renderRunBriefMatching(run ReviewRun) (ReviewBrief, error) {
-	return s.renderReviewBriefMatching(run.BundleID, run.Kind, run.BriefNotes, run.BriefDigest, false, run.BriefRound)
+func renderRunBriefMatching(render pinnedBriefRenderer, run ReviewRun) (ReviewBrief, error) {
+	return renderReviewBriefMatching(render, run.BundleID, run.Kind, run.BriefNotes, run.BriefDigest, false, run.BriefRound)
 }
 
 // renderReviewBriefMatching renders the brief whose digest is digest. With
 // pinned, the rounds are the ones a run recorded at dispatch, never the
 // current ledger's (spec pose-run-verification-pins-brief-inputs R2).
-func (s Store) renderReviewBriefMatching(target, kind, notes, digest string, requireCurrent bool, pinned *ReviewBriefRound) (ReviewBrief, error) {
-	brief, err := s.renderReviewBriefPinned(target, kind, notes, "", requireCurrent, pinned)
+func renderReviewBriefMatching(render pinnedBriefRenderer, target, kind, notes, digest string, requireCurrent bool, pinned *ReviewBriefRound) (ReviewBrief, error) {
+	brief, err := render(target, kind, notes, "", requireCurrent, pinned)
 	if err != nil || brief.Digest == digest {
 		return brief, err
 	}
@@ -348,19 +350,15 @@ func (s Store) renderReviewBriefMatching(target, kind, notes, digest string, req
 		kind = ReviewBriefKindReview
 	}
 	for _, version := range briefEarlierTemplates[kind] {
-		if earlier, eerr := s.renderReviewBriefPinned(target, kind, notes, version, requireCurrent, pinned); eerr == nil && earlier.Digest == digest {
+		if earlier, eerr := render(target, kind, notes, version, requireCurrent, pinned); eerr == nil && earlier.Digest == digest {
 			return earlier, nil
 		}
 	}
 	return brief, nil
 }
 
-func (s Store) renderReviewBriefAs(target, kind, notes, version string) (ReviewBrief, error) {
-	return s.renderReviewBriefAsCurrent(target, kind, notes, version, true)
-}
-
-func (s Store) renderReviewBriefAsCurrent(target, kind, notes, version string, requireCurrent bool) (ReviewBrief, error) {
-	return s.renderReviewBriefPinned(target, kind, notes, version, requireCurrent, nil)
+func renderReviewBriefAs(render pinnedBriefRenderer, target, kind, notes, version string) (ReviewBrief, error) {
+	return render(target, kind, notes, version, true, nil)
 }
 
 func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requireCurrent bool, pinned *ReviewBriefRound) (ReviewBrief, error) {

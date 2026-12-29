@@ -284,7 +284,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if !ok {
 		return DispatchPlan{}, fmt.Errorf("pose: no agent %q can run this purpose", agent)
 	}
-	brief, e := s.renderPriorRunBrief(*prior)
+	brief, e := renderPriorRunBrief(s.renderReviewBriefPinned, *prior)
 	if e != nil {
 		return DispatchPlan{}, e
 	}

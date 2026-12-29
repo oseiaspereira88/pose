@@ -143,7 +143,7 @@ func TestSmokeVerdictRefusesAnUnaskedTarget(t *testing.T) {
 	if results, _ := f.store.SmokeResults(); len(results) != 0 {
 		t.Fatal("a refused smoke verdict recorded results")
 	}
-	earlier, err := f.store.renderReviewBriefAs(f.bundle.BundleID, ReviewBriefKindSmoke, "notes", smokeBriefTemplateFirst)
+	earlier, err := renderReviewBriefAs(f.store.renderReviewBriefPinned, f.bundle.BundleID, ReviewBriefKindSmoke, "notes", smokeBriefTemplateFirst)
 	if err != nil {
 		t.Fatal(err)
 	}

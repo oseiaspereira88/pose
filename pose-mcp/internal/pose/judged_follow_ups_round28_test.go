@@ -35,7 +35,7 @@ func TestARoadmapMemberNamedTwoWaysIsOneSpec(t *testing.T) {
 	root := t.TempDir()
 	federatedTestWrite(t, root, ".pose/specs/cache/spec.md", "---\nslug: cache\nstatus: in-progress\ncreated_at: 2026-12-12\n---\n\n# Spec: cache\n\n## 7. Final Report\n\n### Follow-ups\n- [open] Repair: waits because it is upstream\n")
 	federatedTestWrite(t, root, ".pose/roadmaps/r.md", "---\nslug: r\nstatus: active\n---\n\n## Milestone: one\n- specs: cache\n\n**Exit gate:** one.\n\n## Milestone: two\n- specs: spec:cache\n\n**Exit gate:** two.\n")
-	got, err := Store{Root: root}.judgedFollowUpsOf(ScopeRef{Kind: "roadmap", Slug: "r"})
+	got, err := judgedFollowUpsOf(Store{Root: root}.reviewScopeSpecs, ScopeRef{Kind: "roadmap", Slug: "r"})
 	if err != nil {
 		t.Fatal(err)
 	}

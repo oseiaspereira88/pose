@@ -523,7 +523,7 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 	if !validProofDigest(p.WorktreeDigest) {
 		return fail("the origin worktree of the run is not recorded")
 	}
-	brief, e := s.renderRunBriefMatching(run)
+	brief, e := renderRunBriefMatching(s.renderReviewBriefPinned, run)
 	// A batch-head run was sent the section its own record yields (spec
 	// pose-batch-review-checks-out-the-batch-head).
 	if e == nil {

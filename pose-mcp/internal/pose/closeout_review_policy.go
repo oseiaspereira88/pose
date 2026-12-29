@@ -714,7 +714,7 @@ func (s Store) closeoutScopeHistorical(scope ScopeRef) bool {
 	if receipt, err := s.ReadCloseoutReceipt(ref); err != nil || receipt != nil {
 		return false
 	}
-	pending, err := s.closeoutIntentPending(ref)
+	pending, err := closeoutIntentPending(s.fsys(), s.CloseoutReceiptPath, ref)
 	if err != nil || pending {
 		return false
 	}

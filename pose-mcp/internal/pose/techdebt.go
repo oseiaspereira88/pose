@@ -333,7 +333,7 @@ func scanAssessmentFileForDebt(file assessmentFile) []TechDebtItem {
 
 // AnalyzeTechDebt scans project source once and reconciles markers with active POSE backlog evidence.
 func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
-	files, coverage, err := s.assessmentFilesRead()
+	files, coverage, err := assessmentFilesRead(s.Root, s.fsys(), s.FindComponentDirectories)
 	if err != nil {
 		return nil, err
 	}

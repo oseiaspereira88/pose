@@ -195,7 +195,7 @@ func (s Store) startForAgent(plan StartPlan, expectedDigest string, failAfter St
 		if agent != "" {
 			payload["adapter"] = agent
 		}
-		s.emitActivity(settingapi.ActivitySpecStarted, result.Spec, payload, result.PlanDigest)
+		emitActivity(s.recordActivityAt, settingapi.ActivitySpecStarted, result.Spec, payload, result.PlanDigest)
 	}
 	return result, err
 }
@@ -218,7 +218,7 @@ func (s Store) ResumeStart(slug, digest string, failAfter StartFailureHook) (Sta
 	// apply did not, under the same identity, so an apply that did emit is
 	// not counted twice (batch round 24, AJ6StartRecovery).
 	if err == nil && result.Phase == "started" {
-		s.emitActivity(settingapi.ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
+		emitActivity(s.recordActivityAt, settingapi.ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
 	}
 	return result, err
 }

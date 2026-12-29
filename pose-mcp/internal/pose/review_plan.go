@@ -340,7 +340,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 			}
 			// An overlay adopted after work was under way applies to the work
 			// that starts after it (spec pose-causality-closeout-adoption-cutoff).
-			if date := policy.OverlayAdoptedAt[overlayRef]; s.reviewScopeCreatedBefore(scope, date) {
+			if date := policy.OverlayAdoptedAt[overlayRef]; reviewScopeCreatedBefore(s.reviewScopeSpecs, scope, date) {
 				plan.Explain = append(plan.Explain, overlayRef+" not selected: adopted on "+date+", after every spec in "+ref+" was created")
 				continue
 			}
@@ -424,9 +424,9 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	}
 	plan.Projection = projectDeclaredReviewObligations(plan, scope, base, floor, overlays, context)
 	var limitProblems []string
-	plan.AcceptedLimits, limitProblems = s.acceptedLimitsAndProblemsOf(scope)
+	plan.AcceptedLimits, limitProblems = acceptedLimitsAndProblemsOf(s.reviewScopeSpecs, scope)
 	plan.Warnings = append(plan.Warnings, limitProblems...)
-	judged, err := s.judgedFollowUpsOf(scope)
+	judged, err := judgedFollowUpsOf(s.reviewScopeSpecs, scope)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
@@ -579,6 +579,8 @@ func clearIncompleteReviewMetadata(component *ReviewPlanComponent) {
 		}
 	}
 }
+
+type reviewScopeReader func(ScopeRef) ([]Spec, error)
 
 func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 	slugs := []string{}
