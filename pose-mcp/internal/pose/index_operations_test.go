@@ -8,7 +8,7 @@ import (
 func TestIndexConsumersKeepProjectionPin(t *testing.T) {
 	s := newIndexStore(t)
 	publishTag(t, s, "before")
-	pinned := s.PinIndexes()
+	pinned := PinIndexes(s)
 	delivery := DeliveryFor(pinned)
 	obligations := ObligationsFor(pinned)
 	publishTag(t, s, "after")
@@ -35,7 +35,7 @@ func TestIndexWriterRejectsRetiredGuard(t *testing.T) {
 	s := newIndexStore(t)
 	publishTag(t, s, "original")
 	var retained IndexWriter
-	if err := s.withGovernanceWriteGuard("index.publish", func(g Store) error {
+	if err := withGovernanceWriteGuard(s, "index.publish", func(g Store) error {
 		retained = IndexWrites(g)
 		return nil
 	}); err != nil {

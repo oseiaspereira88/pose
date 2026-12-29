@@ -39,7 +39,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 	}
 
 	status := 1
-	guardErr := store.WithGovernanceWriteGuardForProjects("index.generate", preflight.Projects, func(guarded posepkg.Store) error {
+	guardErr := posepkg.WithGovernanceWriteGuardForProjects(store, "index.generate", preflight.Projects, func(guarded posepkg.Store) error {
 		built, receipt, err := index.PublishCaptured(preflight, func() (index.Build, error) {
 			return op.captureIndexGeneration(guarded)
 		}, func(encoded map[string][]byte, inputs map[string]string) (posepkg.IndexGenerationReceipt, error) {

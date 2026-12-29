@@ -340,7 +340,7 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 		return NextWork{}, fmt.Errorf("claim requires a queue and an agent id")
 	}
 	var result NextWork
-	err := s.withGovernanceWriteGuard("next.claim", func(g Store) error {
+	err := withGovernanceWriteGuard(s, "next.claim", func(g Store) error {
 		ledger, expect, err := readWorkLedger(g.Root, engineEffects().Now().UTC())
 		if err != nil {
 			return err
@@ -565,7 +565,7 @@ func publishQueueAttemptWith(s Store, a DelegatedReviewAttempt, claim string, no
 	if claim == "" {
 		return publish(s.Root, a)
 	}
-	return s.withGovernanceWriteGuard("next.dispatch", func(g Store) error {
+	return withGovernanceWriteGuard(s, "next.dispatch", func(g Store) error {
 		if a.AttemptID == "" || a.AttemptID != attemptIdentity(a) {
 			return errors.New("invalid review attempt")
 		}

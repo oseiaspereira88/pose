@@ -225,17 +225,17 @@ func TestGovernanceReadViewUnknownSummaryExcludesResolutionPaths(t *testing.T) {
 
 func TestGovernanceProducerBindingSeparatesReviewState(t *testing.T) {
 	base := Store{Root: t.TempDir(), specs: &specSnapshot{}, indexPin: &IndexGenerationView{},
-		reviewView: &reviewOperationView{}, reviewReuse: newReviewReuseTraversal(),
-		doctorCloseoutMemo: &doctorCloseoutMemo{}, closeoutTrace: &doctorCloseoutTrace{}}
+		reviewView: &reviewOperationView{}, review: reviewContext{reuse: newReviewReuseTraversal()},
+		diagnostic: diagnosticContext{memo: &doctorCloseoutMemo{}, trace: &doctorCloseoutTrace{}}}
 	view := newGovernanceReadView(base.Root, base.fsys())
 	bound := view.bindProducer(base, "test")
 	if bound.specs != base.specs || bound.indexPin != base.indexPin {
 		t.Fatal("producer lost the operation catalogue or generation")
 	}
-	if bound.reviewView != nil || bound.reviewReuse != nil || bound.doctorCloseoutMemo != nil || bound.closeoutTrace != nil {
+	if bound.reviewView != nil || bound.review.reuse != nil || bound.diagnostic.memo != nil || bound.diagnostic.trace != nil {
 		t.Fatal("producer inherited another review's state")
 	}
-	if base.reviewView == nil || base.reviewReuse == nil || base.doctorCloseoutMemo == nil || base.closeoutTrace == nil {
+	if base.reviewView == nil || base.review.reuse == nil || base.diagnostic.memo == nil || base.diagnostic.trace == nil {
 		t.Fatal("binding mutated the caller")
 	}
 	next := withoutGovernanceReadView(bound)

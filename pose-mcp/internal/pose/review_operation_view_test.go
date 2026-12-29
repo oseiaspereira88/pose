@@ -318,7 +318,7 @@ func TestReviewOperationViewSpecCatalogueFallbackAndRetirement(t *testing.T) {
 			}
 		})
 	}
-	prior := store.withSpecSnapshot()
+	prior := withSpecSnapshot(store)
 	if _, err := Specs(prior).List("", ""); err != nil {
 		t.Fatal(err)
 	}
@@ -343,16 +343,16 @@ func TestReviewOperationViewUnkeyedFallbackDropsEarlierAdvisorySnapshot(t *testi
 	root := t.TempDir()
 	original := "---\nslug: sample\nstatus: draft\n---\n\n# Sample\n"
 	governanceWrite(t, root, "sample.md", original)
-	prior := (Store{Root: root}).withSpecSnapshot()
+	prior := withSpecSnapshot(Store{Root: root})
 	if specs, err := Specs(prior).List("draft", ""); err != nil || len(specs) != 1 {
 		t.Fatalf("bad prior snapshot: %+v %v", specs, err)
 	}
 	governanceWrite(t, root, "sample.md", strings.ReplaceAll(original, "draft", "done"))
 	prior.FS = nonComparableReviewFiles{Files: NativeFiles(), marker: []string{"unkeyed"}}
-	prior.reviewReuse = newReviewReuseTraversal()
+	prior.review.reuse = newReviewReuseTraversal()
 	prior.reviewView = &reviewOperationView{}
 	err := WithReviewOperationView(prior, func(shared Store) {
-		if shared.specs != nil || shared.reviewReuse != nil || shared.reviewView != nil {
+		if shared.specs != nil || shared.review.reuse != nil || shared.reviewView != nil {
 			t.Fatal("earlier operation state reached live fallback")
 		}
 		specs, err := Specs(shared).List("done", "")
@@ -605,7 +605,7 @@ func TestReviewOperationViewParallelTraversalIsolation(t *testing.T) {
 	if err != nil || len(want.Bundles) != 1 {
 		t.Fatalf("invalid fixture: %+v %v", want, err)
 	}
-	store.reviewReuse = newReviewReuseTraversal()
+	store.review.reuse = newReviewReuseTraversal()
 	wantSpec, err := Specs(store).Get("backend")
 	if err != nil {
 		t.Fatal(err)
@@ -617,8 +617,8 @@ func TestReviewOperationViewParallelTraversalIsolation(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				worker := shared.reviewOperation()
-				traversals <- worker.reviewReuse
+				worker := reviewOperation(shared)
+				traversals <- worker.review.reuse
 				sp, specErr := Specs(worker).Get("backend")
 				if specErr != nil || !reflect.DeepEqual(sp, wantSpec) {
 					t.Errorf("parallel spec read differed: %+v %v", sp, specErr)

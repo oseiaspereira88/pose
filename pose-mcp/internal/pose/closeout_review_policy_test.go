@@ -887,13 +887,13 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
 			t.Fatalf("a historically approved milestone is offered for close again: %v %v", reached, err)
 		}
-		if closed, err := s.doctorMemoClosedByReceipt("milestone:program/core"); err != nil || !closed {
+		if closed, err := receiptLookupFor(s).closed("milestone:program/core"); err != nil || !closed {
 			t.Fatalf("the shared terminal projection does not recognise the historical closure: %v %v", closed, err)
 		}
 	})
 	t.Run("a merely reached milestone without a receipt is not closed", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
-		if closed, err := s.doctorMemoClosedByReceipt("milestone:program/core"); err != nil || closed {
+		if closed, err := receiptLookupFor(s).closed("milestone:program/core"); err != nil || closed {
 			t.Fatalf("a milestone with neither receipt nor historical approval reads closed: %v %v", closed, err)
 		}
 	})
@@ -916,7 +916,7 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 			t.Fatalf("a receipt with an unavailable dependency still reads closed: %v %v", reached, err)
 		}
 		unbound := Store{Root: root}
-		if closed, err := unbound.doctorMemoClosedByReceipt(ref); err != nil || closed {
+		if closed, err := receiptLookupFor(unbound).closed(ref); err != nil || closed {
 			t.Fatalf("without a bound resolver the dependency edges were not judged: %v %v", closed, err)
 		}
 	})
@@ -1525,7 +1525,7 @@ func TestCloseoutReviewPolicyRoundTwelve(t *testing.T) {
 		// The fixture's legacy index leaves the public read view unknown; the
 		// terminal projection reached, obligations, readiness and doctor ask
 		// is the verifier itself.
-		if closed, err := s.doctorMemoClosedByReceipt(ref); err != nil || !closed {
+		if closed, err := receiptLookupFor(s).closed(ref); err != nil || !closed {
 			state, _ := Closeouts(s).getCloseoutState(ref, true)
 			t.Skipf("the legacy-attempt milestone is not closed by its receipt: %v %v", state.Blockers, err)
 		}
@@ -1534,7 +1534,7 @@ func TestCloseoutReviewPolicyRoundTwelve(t *testing.T) {
 		if child, err := Closeouts(s).getCloseoutState("spec:backend", false); err != nil || child.Terminal {
 			t.Skipf("the fixture's rejection left the member terminal: %v", err)
 		}
-		if closed, err := s.doctorMemoClosedByReceipt(ref); err == nil && closed {
+		if closed, err := receiptLookupFor(s).closed(ref); err == nil && closed {
 			t.Fatal("unreviewed_milestones hid a fallen child of a receipt-closed milestone")
 		}
 	})

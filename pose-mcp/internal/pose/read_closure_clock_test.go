@@ -98,7 +98,7 @@ func TestReadClosureCarriesTheLatestJudgedClock(t *testing.T) {
 	var closure ReadClosure
 	err := WithReviewCoordinator(store, func(shared Store) error {
 		return WithReviewScopeOperationView(shared, func(scope Store) error {
-			scope.atReviewTime(ahead).reviewOperation()
+			reviewOperation(atReviewTime(scope, ahead))
 			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{ExpiresAt: "2099-01-01T00:00:00Z"}, ahead.Add(-time.Minute))
 			closure, _ = ReadClosures(scope).ReadClosure()
 			return nil

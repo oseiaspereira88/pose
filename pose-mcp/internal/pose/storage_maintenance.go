@@ -377,7 +377,7 @@ func (r *MaintenanceRound) compactWorkLedger(root string) error {
 	if !r.Admit() || !r.Reserve(info.Size()) {
 		return nil
 	}
-	return (Store{Root: root}).withGovernanceWriteGuard("maintenance.queue", func(g Store) error {
+	return withGovernanceWriteGuard(Store{Root: root}, "maintenance.queue", func(g Store) error {
 		cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
 		if err != nil {
 			return err

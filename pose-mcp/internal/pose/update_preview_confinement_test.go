@@ -149,7 +149,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			if err := os.Symlink(outside, filepath.Join(root, ".pose/review-attestations")); err != nil {
 				t.Fatal(err)
 			}
-			s.reviewReuse = newReviewReuseTraversal()
+			s.review.reuse = newReviewReuseTraversal()
 			if err := os.WriteFile(filepath.Join(outside, "rva-0123456789abcdef.json"), []byte("{}"), 0600); err != nil {
 				t.Fatal(err)
 			}

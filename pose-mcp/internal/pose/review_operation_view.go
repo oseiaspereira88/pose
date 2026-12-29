@@ -202,7 +202,7 @@ type reviewOperationView struct {
 func WithReviewOperationView(s Store, run func(Store)) error {
 	// One inventory budget for the whole operation (spec
 	// pose-inventory-reads-share-one-allowance R1).
-	s = s.WithReviewInventory()
+	s = WithReviewInventory(s)
 	baseFiles := s.fsys()
 	keyable := reflect.ValueOf(baseFiles).Comparable()
 	base, readView := beginGovernanceReadView(s)
@@ -229,7 +229,7 @@ func WithReviewOperationView(s Store, run func(Store)) error {
 		// final closure audit; it simply falls back to live catalogue traversal.
 		shared.reviewView = nil
 		shared.specs = nil
-		shared.reviewReuse = nil
+		shared.review.reuse = nil
 		run(shared)
 	} else {
 		operationErr = withReviewOperationView(shared, view, run)
@@ -314,8 +314,8 @@ func reviewOperationReadLossIsCovered(audit governanceReadViewAudit, readView *g
 
 func withReviewOperationView(s Store, view *reviewOperationView, run func(Store)) error {
 	s.reviewView = view
-	s.specs = nil       // an earlier advisory listing is not this operation's capture
-	s.reviewReuse = nil // copied worker stores each start their own traversal
+	s.specs = nil        // an earlier advisory listing is not this operation's capture
+	s.review.reuse = nil // copied worker stores each start their own traversal
 	defer view.closed.Store(true)
 	run(s)
 	// Join lazy initialization, if any; finalization must follow joined workers.

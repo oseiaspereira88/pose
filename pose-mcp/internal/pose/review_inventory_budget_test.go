@@ -153,7 +153,7 @@ func TestJSONAndTranscriptReadsShareOneAllowance(t *testing.T) {
 			budget.mu.Unlock()
 			other := op
 			other.inventory = nil
-			nextView := other.WithReviewInventory()
+			nextView := WithReviewInventory(other)
 			if again := reviewInventory(nextView.fsys(), nextView.inventory); again != budget {
 				t.Fatal("R1: a second coordinator of the operation made its own allowance")
 			}

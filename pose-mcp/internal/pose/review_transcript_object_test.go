@@ -29,7 +29,7 @@ func TestATranscriptObjectIsReadOncePerOperation(t *testing.T) {
 	first, second := t.TempDir(), t.TempDir()
 	run := write(first, []byte("first transcript\n"))
 	write(second, []byte("another transcript\n"))
-	store := Store{Root: first}.WithReviewInventory()
+	store := WithReviewInventory(Store{Root: first})
 	before := transcriptVerificationReads.Load()
 	for i := 0; i < 2; i++ {
 		if why := runTranscriptsFor(store).reviewRunTranscriptIntact(run); why != "" {

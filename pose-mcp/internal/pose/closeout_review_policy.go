@@ -354,7 +354,7 @@ func (s AggregateReader) AggregateDependencyClosed(resolver ArtifactResolver, lo
 		// Crossing roots is deliberately not memoized: the local trace's scopes
 		// use the existing unqualified cycle semantics. A remote cut must also
 		// invalidate every enclosing local computation, including on errors.
-		source.closeoutTrace = s.closeoutTrace
+		source.diagnostic.trace = s.closeoutTrace
 		source.closeoutChain = s.closeoutChain
 		owner = AggregateFor(source)
 	}
@@ -972,14 +972,14 @@ type closeoutDecisionReader struct {
 func closeoutDecisionReaderFor(s Store) closeoutDecisionReader {
 	// Planning the human requirement must not re-enter the closeout gate.
 	planner := s
-	planner.planWithoutCloseoutGate = true
+	planner.diagnostic.memo = nil
 	return closeoutDecisionReader{
 		readIndex:  IndexReads(s).ReadIndex,
 		root:       s.Root,
 		evaluate:   closeoutEvaluationFor(s).evaluateCloseoutReview,
 		files:      s.fsys(),
 		scopeSpecs: closeoutMembersFor(s).reviewScopeSpecs,
-		plan:       ReviewPlans(planner).ReviewPlan,
+		plan:       ReviewPlans(planner).planForGate,
 	}
 }
 
@@ -996,8 +996,8 @@ func closeoutDependenciesFor(s Store) closeoutDependencies {
 		project:         s.FederatedProjectID,
 		resolver:        s.FederatedResolver,
 		closeoutChain:   s.closeoutChain,
-		closeoutTrace:   s.closeoutTrace,
-		closedByReceipt: s.doctorMemoClosedByReceipt,
+		closeoutTrace:   s.diagnostic.trace,
+		closedByReceipt: receiptLookupFor(s).closed,
 	}
 }
 
@@ -1097,11 +1097,11 @@ type ReviewObligations struct {
 func OwedReviews(s Store) ReviewObligations {
 	return ReviewObligations{
 		root: s.Root, files: s.fsys(), generation: IndexReads(s).ReadIndexGeneration,
-		list: Roadmaps(s).List, closed: s.doctorMemoClosedByReceipt,
+		list: Roadmaps(s).List, closed: receiptLookupFor(s).closed,
 		policy: CloseoutPolicyFor(s), check: ReviewChecks(s).ReviewCheck,
 		withView: func(run func(ReviewObligations)) error {
 			return WithReviewOperationView(s, func(shared Store) {
-				shared.withDoctorCloseoutMemo(func(query Store) { run(OwedReviews(query)) })
+				withDoctorCloseoutMemo(shared, func(query Store) { run(OwedReviews(query)) })
 			})
 		},
 	}

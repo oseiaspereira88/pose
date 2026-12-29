@@ -50,7 +50,7 @@ type AggregateReader struct {
 func AggregateFor(s Store) AggregateReader {
 	return AggregateReader{
 		root: s.Root, files: s.fsys(), project: s.FederatedProjectID, resolver: s.FederatedResolver,
-		indexMaterial: s.indexMaterial, closeoutTrace: s.closeoutTrace, closeoutChain: s.closeoutChain,
+		indexMaterial: s.indexMaterial, closeoutTrace: s.diagnostic.trace, closeoutChain: s.closeoutChain,
 		dependencies: closeoutDependenciesFor(s),
 		bind: func(project string, resolver *ArtifactResolver, chain []string) AggregateReader {
 			v := s

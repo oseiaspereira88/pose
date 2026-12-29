@@ -145,7 +145,7 @@ func TestReleaseRecoveryRecord(t *testing.T) {
 func TestReleaseWriterRejectsRetiredGuard(t *testing.T) {
 	s := recoveryStore(t)
 	var retained ReleaseWriter
-	if err := s.withGovernanceWriteGuard("release.prepare", func(g Store) error {
+	if err := withGovernanceWriteGuard(s, "release.prepare", func(g Store) error {
 		retained = ReleaseWrites(g)
 		return nil
 	}); err != nil {

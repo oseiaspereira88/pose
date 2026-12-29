@@ -231,7 +231,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 				milestoneCoverage := *report.producerState["closeout"]
 				var checks sync.WaitGroup
 				checks.Go(func() {
-					shared.withDoctorCloseoutMemo(func(query Store) {
+					withDoctorCloseoutMemo(shared, func(query Store) {
 						reached, milestoneErr = ObligationsFor(query).milestoneReachedObligations(project, q.Scope, &milestoneCoverage)
 					})
 				})

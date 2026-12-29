@@ -8,7 +8,7 @@ import (
 // WithCloseoutWriteGuard runs a lifecycle close under the exact roots consumed
 // by its current closeout state and review bundle. The guarded callback gets a
 // freshly rebound Store and must use it for the final gates and publication.
-func (s Store) WithCloseoutWriteGuard(operation, scope string, callback func(Store) error) error {
+func WithCloseoutWriteGuard(s Store, operation, scope string, callback func(Store) error) error {
 	return reviewWritesFor(s).withCloseoutWriteGuard(operation, scope, callback)
 }
 
@@ -169,7 +169,9 @@ func reviewWritesFor(s Store) reviewWrites {
 		project: s.FederatedProjectID, writeProjectID: ProjectFor(s).WriteProjectID,
 		getCloseoutState: Closeouts(s).GetCloseoutState, loadProvenanceReviewRun: ReviewRuns(s).LoadProvenanceReviewRun,
 		prepareReviewBundle: Bundles(s).PrepareReviewBundle, loadBundle: Evidence(s).LoadReviewBundle,
-		guard: s.withExplicitGovernanceWriteGuard,
+		guard: func(op string, projects []string, run func(Store) error) error {
+			return WithGovernanceWriteGuardForProjects(s, op, projects, run)
+		},
 	}
 }
 func (s reviewWrites) localID() (string, error) {

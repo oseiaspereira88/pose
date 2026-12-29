@@ -233,7 +233,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 	})
 	t.Run("expiry", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
-		if _, e := Provenance(f.store.atReviewTime(time.Now().Add(2*time.Hour))).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(atReviewTime(f.store, time.Now().Add(2*time.Hour))).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("expired proof accepted")
 		}
 	})
@@ -567,7 +567,7 @@ func TestRunProvenanceReplaysTheBatchHeadSection(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-q", "--allow-empty", "-m", "another spec", "-m", "POSE-Spec: frontend")
 	head := git("rev-parse", "HEAD")
-	plan, e := DispatchPlans(f.store.WithBatchHead(context.Background(), "")).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
+	plan, e := DispatchPlans(f.store).WithBatchHead(context.Background(), "").PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -598,8 +598,8 @@ func TestRunProvenanceReaderKeepsInventoryAndClockLocal(t *testing.T) {
 		}
 	}
 	now := time.Now()
-	current := Provenance(f.store.atReviewTime(now))
-	expired := Provenance(f.store.atReviewTime(now.Add(2 * time.Hour)))
+	current := Provenance(atReviewTime(f.store, now))
+	expired := Provenance(atReviewTime(f.store, now.Add(2*time.Hour)))
 	verify := func(p RunProvenance) error {
 		_, err := p.VerifyReviewRunProofForReading(f.run.RunID, f.proof.ProofID)
 		return err

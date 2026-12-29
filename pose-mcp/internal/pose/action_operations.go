@@ -74,12 +74,12 @@ func ActionWrites(s Store) ActionWriter {
 	return ActionWriter{
 		actionInputs: actionInputsFor(s), projectID: actionResolutionPolicyFor(s).actionResolutionProjectID,
 		guard: func(operation string, projects []string, run func(guardedActions) error) error {
-			return s.withExplicitGovernanceWriteGuard(operation, projects, func(guarded Store) error {
+			return WithGovernanceWriteGuardForProjects(s, operation, projects, func(guarded Store) error {
 				return run(guardedActions{actionInputs: actionInputsFor(guarded), journal: actionJournalFor(guarded), dispatch: actionDispatchFor(guarded)})
 			})
 		},
 		guardJournal: func(operation string, run func(actionJournal) error) error {
-			return s.withGovernanceWriteGuard(operation, func(guarded Store) error { return run(actionJournalFor(guarded)) })
+			return withGovernanceWriteGuard(s, operation, func(guarded Store) error { return run(actionJournalFor(guarded)) })
 		},
 	}
 }

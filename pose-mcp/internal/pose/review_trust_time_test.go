@@ -40,7 +40,7 @@ func TestReviewTrustTimeHistorySurvivesExpiryWithoutHistoricalAuthorization(t *t
 	att := f.attestation(t, "agent:reviewer", "agent:implementer", "review", "implement")
 	att.Authority.ExpiresAt = f.now.Add(time.Minute).Format(time.RFC3339)
 	att = resignAuthorityAttestation(t, f, att)
-	s := f.store.atReviewTime(f.now.Add(time.Hour))
+	s := atReviewTime(f.store, f.now.Add(time.Hour))
 	got := attestationAuthorityFor(s).reviewAuthorityTime(att)
 	if got.HistoricalValidity != "valid-claim" || got.CurrentValidity != "invalid-claim" || got.HistoricalAuthorization != "not-established" || got.TimeBasis != "issuer-asserted-signed-attested-at" {
 		t.Fatalf("%+v", got)
@@ -94,7 +94,7 @@ func TestReviewTrustTimeFutureAndReverseClaimsAreRejected(t *testing.T) {
 				att.AttestedAt = f.now.Add(time.Hour).Format(time.RFC3339)
 			}
 			att = resignAuthorityAttestation(t, f, att)
-			s := f.store.atReviewTime(f.now)
+			s := atReviewTime(f.store, f.now)
 			if len(attestationAuthorityFor(s).verifiedAuthorityBlockers(f.bundle, att)) == 0 || Assurances(s).DescribeReviewAssurance(f.bundle, &att).ReviewerIdentity == ReviewIdentityAssuranceVerified {
 				t.Fatal("invalid time context verified")
 			}

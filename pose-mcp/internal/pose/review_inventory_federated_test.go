@@ -18,7 +18,7 @@ func TestOneOperationHasOneAllowanceAcrossRoots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	standalone := Store{Root: root}.WithReviewInventory()
+	standalone := WithReviewInventory(Store{Root: root})
 	first, err := operationTranscriptBudget(standalone.fsys(), standalone.inventory)
 	if err != nil {
 		t.Fatal(err)

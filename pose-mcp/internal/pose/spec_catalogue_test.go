@@ -15,7 +15,7 @@ func TestSpecCataloguePointLookupsDoNotScanSnapshots(t *testing.T) {
 	for i := range 32 {
 		governanceWrite(t, root, fmt.Sprintf("unit-%02d.md", i), fmt.Sprintf("---\nslug: unit-%02d\nstatus: done\n---\nbody\n", i))
 	}
-	s := Store{Root: root}.withSpecSnapshot()
+	s := withSpecSnapshot(Store{Root: root})
 	previous := specSnapshotServed
 	defer func() { specSnapshotServed = previous }()
 	scanned := 0
@@ -126,7 +126,7 @@ func TestSpecCatalogueLocationsAndIndependentResults(t *testing.T) {
 		governanceWrite(t, root, path, text)
 	}
 	files := &governanceCountingFiles{Files: NativeFiles()}
-	s := Store{Root: root, FS: files}.withSpecSnapshot()
+	s := withSpecSnapshot(Store{Root: root, FS: files})
 	list, err := Specs(s).List("", "")
 	if err != nil || len(list) != 3 || files.reads != 4 {
 		t.Fatalf("listing: %v, %d reads: %v", list, files.reads, err)
@@ -211,7 +211,7 @@ func TestSpecCatalogueFiftyThousand(t *testing.T) {
 		slug := fmt.Sprintf("unit-%05d", i)
 		governanceWrite(t, root, slug+".md", "---\nslug: "+slug+"\nstatus: done\n---\n"+strings.Repeat("x", 1000))
 	}
-	s := Store{Root: root}.withSpecSnapshot()
+	s := withSpecSnapshot(Store{Root: root})
 	c := snapshotCatalogue(s.Root, s.fsys(), s.specs, SpecDiscoveryFor(s).readSpecLocation)
 	if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
 		t.Fatalf("unexpected retained catalogue: %d, %v", len(c.entries), c.err)
@@ -221,7 +221,7 @@ func TestSpecCatalogueFiftyThousand(t *testing.T) {
 	}
 	governanceWrite(t, root, "zz.md", "---\nslug: unit-00000\n---\n")
 	var conflict SpecIdentityConflictError
-	if _, err := Specs(s.withSpecSnapshot()).Get("unit-00000"); !errors.As(err, &conflict) {
+	if _, err := Specs(withSpecSnapshot(s)).Get("unit-00000"); !errors.As(err, &conflict) {
 		t.Fatalf("missed duplicate in last position: %v", err)
 	}
 }
@@ -232,7 +232,7 @@ func TestSpecCataloguePartialDiscoveryNeverCertifiesIdentity(t *testing.T) {
 	governanceWrite(t, root, "b.md", "---\nslug: duplicate\n---\n")
 	governanceWrite(t, root, "c.md", "---\nslug: duplicate\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: tail\n---\n")
-	s := Store{Root: root}.withSpecSnapshot()
+	s := withSpecSnapshot(Store{Root: root})
 	var coverage SourceCoverage
 	got, err := SpecDiscoveryFor(s).discoverSpecs(&coverage)
 	if err != nil || len(coverage.Losses) != 1 || len(got) != 3 || got[2].Slug != "tail" {

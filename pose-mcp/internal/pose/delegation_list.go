@@ -82,7 +82,7 @@ type DelegationHistory struct {
 func Delegations(s Store) DelegationHistory {
 	return DelegationHistory{
 		readRuns:     ReviewRuns(s).ReadReviewRuns,
-		beginListing: func() reservationHistory { return reservationHistoryFor(s.WithReviewInventory()) },
+		beginListing: func() reservationHistory { return reservationHistoryFor(WithReviewInventory(s)) },
 	}
 }
 

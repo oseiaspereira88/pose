@@ -249,6 +249,6 @@ type ResidualTriage struct {
 func TriageFor(s Store) ResidualTriage {
 	return ResidualTriage{root: s.Root, files: s.fsys(), load: ActionHistoryFor(s).LoadActionRequest, policy: actionResolutionPolicyFor(s),
 		guard: func(op string, run func(ResidualTriage) error) error {
-			return s.withGovernanceWriteGuard(op, func(g Store) error { return run(TriageFor(g)) })
+			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(TriageFor(g)) })
 		}}
 }

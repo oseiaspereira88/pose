@@ -647,7 +647,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		}
 		store := cliGovernedStore(root)
 		for _, member := range f.positional {
-			err := store.CheckBatchHead(ctx, member, head)
+			err := posemodel.DispatchPlans(store).CheckBatchHead(ctx, member, head)
 			if ctx.Err() != nil {
 				return interruptedBeforeStart()
 			}
@@ -804,11 +804,12 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
 	store := cliGovernedStore(root)
+	planner := posemodel.DispatchPlans(store)
 	if f.batchHead {
 		// The run checks out at the batch head, where the batch's validation
 		// lives; the no-agent brief is the same (spec
 		// pose-batch-review-checks-out-the-batch-head; review round 1, F14).
-		store = store.WithBatchHead(parent, f.batchCommit)
+		planner = planner.WithBatchHead(parent, f.batchCommit)
 	}
 	ref := target
 	if !strings.HasPrefix(target, "rvb-") {
@@ -874,7 +875,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		}
 	}
 	if errors.Is(err, posemodel.ErrNoReviewerAdapter) {
-		return delegateNoAgentWithBrief(store, ref, kind, notes, f, purpose, stdout, stderr)
+		return delegateNoAgentWithBrief(planner, ref, kind, notes, f, purpose, stdout, stderr)
 	}
 	if err != nil {
 		var none *posemodel.ErrNoDelegationAgentAvailable
@@ -923,17 +924,17 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if f.group != "" && purpose == "review" {
 		// A member records its group; only the process running the group
 		// passes the member before it, whose session it may continue (D16).
-		plan, err = posemodel.DispatchPlans(store).PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior, Note: groupNote}, f.reason)
+		plan, err = planner.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior, Note: groupNote}, f.reason)
 	} else if f.group != "" {
 		return delegateUsage(stdout, stderr, args, purpose, tr("--group applies to pose delegate review", "--group vale para pose delegate review"))
 	} else {
-		plan, err = posemodel.DispatchPlans(store).PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, nil, f.reason)
+		plan, err = planner.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, nil, f.reason)
 	}
 	if ctx.Err() != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, ctx.Err())
 	}
 	if errors.Is(err, posemodel.ErrNoReviewerAdapter) {
-		return delegateNoAgentWithBrief(store, ref, kind, notes, f, purpose, stdout, stderr)
+		return delegateNoAgentWithBrief(planner, ref, kind, notes, f, purpose, stdout, stderr)
 	}
 	if err != nil {
 		delegateEscalateRefusal(store, request, err, f.dryRun, stdout, stderr)
@@ -1037,8 +1038,8 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 // hands over the brief a reviewer would receive, so the review can still be
 // run by hand, as pose review dispatch did (spec pose-delegation-parity-gate
 // R6; review round 1, PG-R1-06).
-func delegateNoAgentWithBrief(store posemodel.Store, ref, kind, notes string, f delegateFlags, command string, stdout, stderr io.Writer) int {
-	plan, _ := posemodel.DispatchPlans(store).PlanReviewDispatch(ref, kind, notes, "", f.reason)
+func delegateNoAgentWithBrief(planner posemodel.DispatchPlanner, ref, kind, notes string, f delegateFlags, command string, stdout, stderr io.Writer) int {
+	plan, _ := planner.PlanReviewDispatch(ref, kind, notes, "", f.reason)
 	brief := plan.Brief.Text
 	if brief == "" {
 		return delegateNoAgent(stdout, stderr, f.jsonOut, command)

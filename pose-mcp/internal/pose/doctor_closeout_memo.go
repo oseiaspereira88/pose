@@ -91,13 +91,13 @@ func (t *doctorCloseoutTrace) merge(visited []string, cut bool) {
 	}
 }
 
-func (s Store) withDoctorCloseoutMemo(run func(Store)) {
+func withDoctorCloseoutMemo(s Store, run func(Store)) {
 	// Local review expiry/trust checks in this diagnostic observe the instant
 	// the query starts (or its explicitly supplied review clock). They still
 	// use current authority and the normal final input audit. The next query
 	// gets a fresh clock and capture; this is no extension of a review budget.
 	// Remote proofs keep their original clock handling and are not memoized.
-	s.doctorCloseoutMemo, s.closeoutTrace = nil, nil
+	s.diagnostic = diagnosticContext{}
 	if s.reviewView == nil || !s.reviewView.boundTo(s) ||
 		s.FederatedResolver == nil || s.FederatedResolver.Roots == nil ||
 		s.FederatedResolver.Authorize != nil {
@@ -106,9 +106,9 @@ func (s Store) withDoctorCloseoutMemo(run func(Store)) {
 		return
 	}
 	// Fallback retains its existing clock semantics, including a live clock.
-	s = s.atReviewTime(reviewClock(s.reviewTime))
-	m := &doctorCloseoutMemo{view: s.reviewView, at: reviewClock(s.reviewTime), entries: map[string]doctorCloseoutEntry{}}
-	s.doctorCloseoutMemo = m
+	s = atReviewTime(s, reviewClock(s.review.at))
+	m := &doctorCloseoutMemo{view: s.reviewView, at: reviewClock(s.review.at), entries: map[string]doctorCloseoutEntry{}}
+	s.diagnostic.memo = m
 	defer func() {
 		m.mu.Lock()
 		defer m.mu.Unlock()
@@ -117,36 +117,60 @@ func (s Store) withDoctorCloseoutMemo(run func(Store)) {
 	run(s)
 }
 
-func (s Store) doctorMemoClosedByReceipt(ref string) (bool, error) {
-	m := s.doctorCloseoutMemo
-	if m == nil || s.reviewView != m.view || !m.view.boundTo(s) ||
-		s.reviewTime == nil || !s.reviewTime.Equal(m.at) || s.indexMaterial || s.planWithoutCloseoutGate ||
-		s.FederatedResolver == nil || s.FederatedResolver.Authorize != nil {
+// A memo belongs to the diagnostic query. Its trace follows only one
+// recursive branch, so changing that trace must not mutate sibling lookups.
+type diagnosticContext struct {
+	memo  *doctorCloseoutMemo
+	trace *doctorCloseoutTrace
+}
+
+type receiptLookup struct {
+	context   diagnosticContext
+	ancestors []string
+	eligible  func(*doctorCloseoutMemo) bool
+	compute   func(string, *doctorCloseoutTrace) (bool, error)
+}
+
+func receiptLookupFor(s Store) receiptLookup {
+	return receiptLookup{
+		context: s.diagnostic, ancestors: s.closeoutChain,
+		eligible: func(m *doctorCloseoutMemo) bool {
+			if s.reviewView != m.view || !m.view.boundTo(s) || s.review.at == nil || !s.review.at.Equal(m.at) || s.indexMaterial ||
+				s.FederatedResolver == nil || s.FederatedResolver.Authorize != nil {
+				return false
+			}
+			view, _ := governanceReadViewFromFiles(s.fsys())
+			if view == nil {
+				return false
+			}
+			view.mu.Lock()
+			defer view.mu.Unlock()
+			return !view.closed
+		},
+		compute: func(ref string, trace *doctorCloseoutTrace) (bool, error) {
+			child := s
+			child.diagnostic.trace = trace
+			return AggregateFor(child).computeClosedByReceipt(ref)
+		},
+	}
+}
+
+func (r receiptLookup) closed(ref string) (bool, error) {
+	m := r.context.memo
+	if m == nil || !r.eligible(m) {
 		// A child under an incompatible context cannot leave a reusable parent.
-		s.closeoutTrace.visit("", true)
-		return AggregateFor(s).computeClosedByReceipt(ref)
-	}
-	readView, _ := governanceReadViewFromFiles(s.fsys())
-	if readView == nil {
-		s.closeoutTrace.visit("", true)
-		return AggregateFor(s).computeClosedByReceipt(ref)
-	}
-	readView.mu.Lock()
-	finalized := readView.closed
-	readView.mu.Unlock()
-	if finalized {
-		s.closeoutTrace.visit("", true)
-		return AggregateFor(s).computeClosedByReceipt(ref)
+		r.context.trace.visit("", true)
+		return r.compute(ref, r.context.trace)
 	}
 	key := m.view.root + "\x00" + m.view.project + "\x00" + ref
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
-		return AggregateFor(s).computeClosedByReceipt(ref)
+		return r.compute(ref, r.context.trace)
 	}
 	entry, hit := m.entries[key]
 	if hit {
-		for _, ancestor := range s.closeoutChain {
+		for _, ancestor := range r.ancestors {
 			for _, visited := range entry.visited {
 				if ancestor == visited {
 					hit = false
@@ -160,18 +184,17 @@ func (s Store) doctorMemoClosedByReceipt(ref string) (bool, error) {
 	}
 	m.mu.Unlock()
 	if hit {
-		s.closeoutTrace.merge(entry.visited, false)
+		r.context.trace.merge(entry.visited, false)
 		return true, nil
 	}
-	parent := s.closeoutTrace
+	parent := r.context.trace
 	trace := &doctorCloseoutTrace{visited: map[string]bool{}}
 	trace.visit(ref, false)
-	s.closeoutTrace = trace
 	// Never hold a memo/trace lock (or Once) over recursive verification.
 	if m.onCompute != nil {
 		m.onCompute(ref)
 	}
-	closed, err := AggregateFor(s).computeClosedByReceipt(ref)
+	closed, err := r.compute(ref, trace)
 	visited, cut := trace.snapshot()
 	parent.merge(visited, cut || err != nil)
 	if closed && err == nil && !cut {

@@ -682,7 +682,7 @@ func shippedProfileIsCurrentSchema(raw []byte) bool {
 // review profiles to schema-v2 in an idempotent manner.
 func migrateInstanceReviewPolicyIn(files posemodel.Files, dist fs.FS, target string, log func(english, portuguese string, a ...any)) {
 	store := posemodel.Store{Root: target, FS: files}
-	if _, active := store.GovernanceWriteLease(); active {
+	if _, active := posemodel.ActiveGovernanceLease(store); active {
 		migrateInstanceReviewPolicyGuardedIn(store.FS, dist, store.Root, log)
 		return
 	}
@@ -853,7 +853,7 @@ func declaredProjectIdentity(target string) (string, string) {
 // pose-delegation-surface R7). The preview of pose update shows both paths.
 func migrateDelegationPolicyIn(files posemodel.Files, target string, log func(english, portuguese string, a ...any)) {
 	store := posemodel.Store{Root: target, FS: files}
-	if _, active := store.GovernanceWriteLease(); active {
+	if _, active := posemodel.ActiveGovernanceLease(store); active {
 		migrateDelegationPolicyGuardedIn(store.FS, store.Root, log)
 		return
 	}

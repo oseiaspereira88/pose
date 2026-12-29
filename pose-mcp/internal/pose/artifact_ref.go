@@ -79,7 +79,7 @@ func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
 		// Never use a project name alone as the operation key.
 		reader, ok := catalogueReaderKey(s.fsys())
 		if !ok {
-			return s.withSpecSnapshot()
+			return withSpecSnapshot(s)
 		}
 		key := struct {
 			project, root string

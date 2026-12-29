@@ -24,7 +24,7 @@ func SpecDiscoveryFor(s Store) SpecDiscoveryReader {
 			}
 			return SpecDiscoveryFor(v), nil
 		},
-		snapshot: func() SpecDiscoveryReader { return SpecDiscoveryFor(s.withSpecSnapshot()) },
+		snapshot: func() SpecDiscoveryReader { return SpecDiscoveryFor(withSpecSnapshot(s)) },
 		list:     catalogue.List, spec: catalogue.Get,
 	}
 }

@@ -55,7 +55,7 @@ func withGovernanceReadViewCaptureAttempt(s Store, producer string, attempt int,
 		return err
 	}
 	base, view := beginGovernanceReadView(s, allowMissingPrimaryRevision)
-	store := view.bindProducer(base, producer).PinIndexes()
+	store := PinIndexes(view.bindProducer(base, producer))
 	if !allowMissingPrimaryRevision {
 		_, _ = captureGovernanceSourceRevision(store.fsys(), store.Root, producer)
 	}

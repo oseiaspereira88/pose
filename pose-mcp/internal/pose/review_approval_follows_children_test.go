@@ -679,7 +679,7 @@ func TestChildVerificationIsOncePerOperation(t *testing.T) {
 			t.Errorf("%s verified the child %d times", name, counted["spec:backend"])
 		}
 	}
-	operation := s.reviewOperation()
+	operation := reviewOperation(s)
 	first, err := verificationFor(operation).verifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)

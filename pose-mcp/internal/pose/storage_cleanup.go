@@ -227,7 +227,7 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return s.withGovernanceWriteGuard("storage.checkpoint.recover", func(g Store) error {
+	return withGovernanceWriteGuard(s, "storage.checkpoint.recover", func(g Store) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -399,7 +399,7 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return s.withGovernanceWriteGuard("storage.checkpoint.restore", func(g Store) error {
+	return withGovernanceWriteGuard(s, "storage.checkpoint.restore", func(g Store) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}

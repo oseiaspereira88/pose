@@ -30,7 +30,7 @@ func TestStorageResidueCheckpoint(t *testing.T) {
 	if got := classify(); got != "terminal" {
 		t.Fatal(got)
 	}
-	if err := s.withGovernanceWriteGuard("test", func(Store) error {
+	if err := withGovernanceWriteGuard(s, "test", func(Store) error {
 		if got := classify(); got != "in-use" {
 			t.Errorf("active: %s", got)
 		}
@@ -564,7 +564,7 @@ func TestStorageResidueQuarantineProcessInterruption(t *testing.T) {
 func TestCheckpointServiceRejectsReleasedGuard(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	var retained CheckpointService
-	if err := s.withGovernanceWriteGuard("closeout.checkpoint.write", func(g Store) error {
+	if err := withGovernanceWriteGuard(s, "closeout.checkpoint.write", func(g Store) error {
 		retained = Checkpoints(g)
 		return nil
 	}); err != nil {

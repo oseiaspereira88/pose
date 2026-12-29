@@ -63,7 +63,7 @@ func Attestations(s Store) AttestationWriter {
 	return AttestationWriter{
 		evidence:       Evidence(s),
 		preparation:    reviewPreparationFor(s),
-		reviewTime:     s.reviewTime,
+		reviewTime:     s.review.at,
 		loadRun:        ReviewRuns(s).LoadProvenanceReviewRun,
 		verifyProof:    Provenance(s).VerifyReviewRunProofForReading,
 		recordActivity: Activities(s).recordActivityAt,
@@ -72,7 +72,7 @@ func Attestations(s Store) AttestationWriter {
 			return writes.withReviewAttestationWriteGuard(operation, att, func(guarded Store) error { return publish(Attestations(guarded)) })
 		},
 		guardImport: func(operation string, projects []string, publish func(AttestationWriter) error) error {
-			return s.withExplicitGovernanceWriteGuard(operation, projects, func(guarded Store) error { return publish(Attestations(guarded)) })
+			return WithGovernanceWriteGuardForProjects(s, operation, projects, func(guarded Store) error { return publish(Attestations(guarded)) })
 		},
 	}
 }

@@ -33,7 +33,7 @@ func TestWithReviewInventoryDropsARetiredAllowance(t *testing.T) {
 	if err := WithReviewOperationView(Store{Root: t.TempDir()}, func(st Store) { escaped = st }); err != nil {
 		t.Fatal(err)
 	}
-	if escaped.inventory == nil || escaped.WithReviewInventory().inventory == escaped.inventory {
+	if escaped.inventory == nil || WithReviewInventory(escaped).inventory == escaped.inventory {
 		t.Fatal("N506: WithReviewInventory kept the retired operation's allowance")
 	}
 }

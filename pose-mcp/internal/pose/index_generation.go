@@ -318,7 +318,7 @@ func replaceIndex(projectRoot string, sourceFS Files, readGeneration func() Inde
 // current now: an operation that reads several indexes (a review plan) takes it
 // once, so it never combines the files of two generations. When the set is not
 // current the pin is kept and says so, and reads fail with the reason.
-func (s Store) PinIndexes() Store {
+func PinIndexes(s Store) Store {
 	view := IndexReads(s).ReadIndexGeneration()
 	s.indexPin = &view
 	if readView, ok := s.fsys().(interface{ GovernanceReadView() *governanceReadView }); ok {

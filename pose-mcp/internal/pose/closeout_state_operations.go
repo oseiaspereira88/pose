@@ -42,7 +42,7 @@ func Closeouts(base Store) CloseoutReader {
 			return Closeouts(s)
 		},
 		open: func() closeoutView {
-			s := base.reviewOperation()
+			s := reviewOperation(base)
 			return closeoutView{
 				root:          s.Root,
 				files:         s.fsys(),

@@ -504,7 +504,7 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 	}
 	var result posemodel.OperationResult
 	ran := false
-	err := store.WithCloseoutWriteGuard("closeout.apply", ref, func(guarded posemodel.Store) error {
+	err := posemodel.WithCloseoutWriteGuard(store, "closeout.apply", ref, func(guarded posemodel.Store) error {
 		ran = true
 		if hook.records != nil {
 			// The digest authorizes the repository the caller planned on:

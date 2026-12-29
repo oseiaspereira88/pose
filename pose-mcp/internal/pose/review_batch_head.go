@@ -45,10 +45,10 @@ const (
 // (decision of 2026-12-14, amending D4). Tests lower it.
 var batchHeadMaxRange = 2000
 
-// WithBatchHead returns a store whose review dispatch plans check out at the
+// WithBatchHead returns a planner whose review dispatches check out at the
 // batch head: commit when given (the one a group pinned for all its members),
 // otherwise the repository's HEAD read once at planning. ctx bounds the reads.
-func (s Store) WithBatchHead(ctx context.Context, commit string) Store {
+func (s DispatchPlanner) WithBatchHead(ctx context.Context, commit string) DispatchPlanner {
 	if ctx == nil {
 		ctx = context.Background()
 	}
@@ -345,16 +345,16 @@ func materialEntriesFor(root string, bundle ReviewBundle, commit, basis string, 
 // CheckBatchHead checks that target (a scope or a bundle id) can be reviewed
 // at the batch head commit, without planning a run: a group checks every
 // member before any starts (review round 1, F2).
-func (s Store) CheckBatchHead(ctx context.Context, target, commit string) error {
+func (s DispatchPlanner) CheckBatchHead(ctx context.Context, target, commit string) error {
 	var bundle *ReviewBundle
 	if strings.HasPrefix(target, "rvb-") {
-		b, err := Evidence(s).LoadReviewBundle(target)
+		b, err := s.bundle(target)
 		if err != nil {
 			return err
 		}
 		bundle = &b
 	} else {
-		b, err := Bundles(s).CurrentReviewBundle(target)
+		b, err := s.current(target)
 		if err != nil {
 			return err
 		}
@@ -363,6 +363,6 @@ func (s Store) CheckBatchHead(ctx context.Context, target, commit string) error 
 		}
 		bundle = b
 	}
-	_, err := batchHeadCheckout(&batchHeadSelection{ctx: ctx, commit: commit}, s.Root, *bundle)
+	_, err := batchHeadCheckout(&batchHeadSelection{ctx: ctx, commit: commit}, s.root, *bundle)
 	return err
 }

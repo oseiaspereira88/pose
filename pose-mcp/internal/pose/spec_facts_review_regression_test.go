@@ -435,7 +435,7 @@ func TestFactsSeeAttributionThatWasLostOrIsNotBound(t *testing.T) {
 func TestFactsAPinnedStoreDoesNotBorrowTheIdentityOfANewerGeneration(t *testing.T) {
 	results := []DeliveryValidationResult{{ID: "1", Module: "api", Check: "t", Outcome: "pass", ScopeProvenance: map[string]string{"alpha": "@scoped"}}}
 	store := factsFixture(t, "api", results, true)
-	pinned := store.PinIndexes()
+	pinned := PinIndexes(store)
 	// Another generation is published after the pin.
 	outputs := map[string][]byte{}
 	for _, name := range IndexGenerationFiles {

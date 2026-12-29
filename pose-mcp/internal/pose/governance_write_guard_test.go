@@ -32,7 +32,7 @@ func TestGovernanceWriteGuardCallbackErrorReleasesLease(t *testing.T) {
 	var retained Store
 	err := WithGovernanceWriteGuard("test.callback-error", []Store{store}, func(guarded []Store) error {
 		retained = guarded[0]
-		lease, ok := retained.GovernanceWriteLease()
+		lease, ok := ActiveGovernanceLease(retained)
 		if !ok || !lease.Active() || lease.Preview() {
 			t.Fatalf("callback did not receive an active write lease: lease=%v ok=%v", lease, ok)
 		}
@@ -41,7 +41,7 @@ func TestGovernanceWriteGuardCallbackErrorReleasesLease(t *testing.T) {
 	if !errors.Is(err, callbackErr) {
 		t.Fatalf("callback error was not returned: %v", err)
 	}
-	if lease, ok := retained.GovernanceWriteLease(); ok || lease != nil {
+	if lease, ok := ActiveGovernanceLease(retained); ok || lease != nil {
 		t.Fatalf("released lease remained usable: %+v", lease)
 	}
 	writePath := filepath.Join(store.Root, ".pose", "after-release.json")
@@ -71,7 +71,7 @@ func TestGovernanceWriteGuardCanonicalRootOrderAndIndependence(t *testing.T) {
 
 	// Input order is reversed; locks and the lease's root vector use canonical order.
 	err := WithGovernanceWriteGuard("test.root-order", []Store{second, first}, func(guarded []Store) error {
-		lease, ok := guarded[0].GovernanceWriteLease()
+		lease, ok := ActiveGovernanceLease(guarded[0])
 		if !ok || len(lease.roots) != 2 {
 			return fmt.Errorf("lease roots = %+v, ok=%v", lease, ok)
 		}
@@ -83,7 +83,7 @@ func TestGovernanceWriteGuardCanonicalRootOrderAndIndependence(t *testing.T) {
 				return fmt.Errorf("lease did not cover root %s", store.FederatedProjectID)
 			}
 		}
-		if _, present := guarded[0].GovernanceWriteLease(); !present {
+		if _, present := ActiveGovernanceLease(guarded[0]); !present {
 			return errors.New("Store clone lost the explicit lease")
 		}
 		if err := WithGovernanceWriteGuard("test.independent-root", []Store{governanceWriteGuardTestStore(t)}, func([]Store) error { return nil }); err != nil {
@@ -94,7 +94,7 @@ func TestGovernanceWriteGuardCanonicalRootOrderAndIndependence(t *testing.T) {
 		}
 		wrapped := guarded[0]
 		wrapped.FS = governanceGuardTestFilesWrapper{Files: wrapped.FS}
-		if _, present := wrapped.GovernanceWriteLease(); !present {
+		if _, present := ActiveGovernanceLease(wrapped); !present {
 			return errors.New("lease was lost under an UnderlyingFiles wrapper")
 		}
 		return nil
@@ -110,7 +110,7 @@ func TestGovernanceWriteGuardPreviewDoesNotCreateLockPaths(t *testing.T) {
 	store.FS = preview
 	writePath := filepath.Join(store.Root, ".pose", "preview-only.json")
 	err := WithGovernanceWriteGuard("test.preview", []Store{store}, func(guarded []Store) error {
-		lease, ok := guarded[0].GovernanceWriteLease()
+		lease, ok := ActiveGovernanceLease(guarded[0])
 		if !ok || !lease.Preview() || !lease.Active() {
 			return fmt.Errorf("preview lease = %+v, ok=%v", lease, ok)
 		}
@@ -256,18 +256,18 @@ func TestGovernanceWriteGuardStoreBindingAndRelease(t *testing.T) {
 	err := WithGovernanceWriteGuard("test.binding", []Store{store}, func(guarded []Store) error {
 		retained = guarded[0]
 		var ok bool
-		lease, ok = retained.GovernanceWriteLease()
+		lease, ok = ActiveGovernanceLease(retained)
 		if !ok || !lease.Covers(retained) {
 			return errors.New("lease did not bind its authorized Store")
 		}
 		wrongRoot := retained
 		wrongRoot.Root = other.Root
-		if _, ok := wrongRoot.GovernanceWriteLease(); ok {
+		if _, ok := ActiveGovernanceLease(wrongRoot); ok {
 			return errors.New("lease bound to a different physical root")
 		}
 		wrongProject := retained
 		wrongProject.FederatedProjectID = "proj.other"
-		if _, ok := wrongProject.GovernanceWriteLease(); ok {
+		if _, ok := ActiveGovernanceLease(wrongProject); ok {
 			return errors.New("lease bound to a different project selector")
 		}
 		return nil
@@ -280,7 +280,7 @@ func TestGovernanceWriteGuardStoreBindingAndRelease(t *testing.T) {
 	if lease.Active() {
 		t.Fatal("idempotent release left the lease active")
 	}
-	if _, ok := retained.GovernanceWriteLease(); ok {
+	if _, ok := ActiveGovernanceLease(retained); ok {
 		t.Fatal("released lease remained available through Store")
 	}
 }

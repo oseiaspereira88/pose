@@ -6,6 +6,7 @@ type DispatchPlanner struct {
 	root       string
 	files      Files
 	batchHead  *batchHeadSelection
+	current    func(string) (*ReviewBundle, error)
 	begin      func(*batchHeadSelection) DispatchPlanner
 	brief      func(string, string, string) (ReviewBrief, string, error)
 	bundle     func(string) (ReviewBundle, error)
@@ -22,11 +23,11 @@ type DispatchPlanner struct {
 // dispatch binds its merged batch context before opening the inventory.
 func DispatchPlans(s Store) DispatchPlanner {
 	return DispatchPlanner{
-		root: s.Root, files: s.fsys(), batchHead: s.batchHead,
+		root: s.Root, files: s.fsys(), current: Bundles(s).CurrentReviewBundle,
 		begin: func(head *batchHeadSelection) DispatchPlanner {
-			v := s
-			v.batchHead = head
-			return DispatchPlans(v.WithReviewInventory())
+			planner := DispatchPlans(WithReviewInventory(s))
+			planner.batchHead = head
+			return planner
 		},
 		brief: Briefs(s).RenderDispatchBrief, bundle: Evidence(s).LoadReviewBundle,
 		reviewers: ReviewSettingsFor(s).LoadReviewersPolicyFor, runs: ReviewRuns(s),
@@ -61,7 +62,7 @@ type dispatchRunView struct {
 // The sealed checkout must resolve its own index generation.
 func DispatchRuns(s Store) DispatchRunner {
 	return DispatchRunner{begin: func() dispatchRunView {
-		v := s.WithReviewInventory()
+		v := WithReviewInventory(s)
 		planner := DispatchPlans(v)
 		return dispatchRunView{
 			root: v.Root, files: v.fsys(), planner: planner,

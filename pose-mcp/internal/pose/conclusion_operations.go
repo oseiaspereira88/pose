@@ -41,6 +41,6 @@ type AttributionWriter struct {
 func Attributions(s Store) AttributionWriter {
 	return AttributionWriter{root: s.Root, files: s.fsys(), evidence: Evidence(s),
 		guard: func(op string, run func(AttributionWriter) error) error {
-			return s.withGovernanceWriteGuard(op, func(g Store) error { return run(Attributions(g)) })
+			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(Attributions(g)) })
 		}}
 }

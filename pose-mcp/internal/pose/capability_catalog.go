@@ -129,7 +129,7 @@ func (d PolicyDocs) Write(root string, store Store) error {
 		return governanceGuardError(ErrGovernanceWriteGuardRootBinding, "policy.docs.write", requestedRoot, fmt.Errorf("policy path root %s does not match Store root %s", requestedRoot, storeRoot))
 	}
 	store.Root = requestedRoot
-	return store.withGovernanceWriteGuard("policy.docs.write", func(guarded Store) error {
+	return withGovernanceWriteGuard(store, "policy.docs.write", func(guarded Store) error {
 		return d.write(guarded.Root, guarded)
 	})
 }
@@ -610,7 +610,7 @@ func RecordAdoptionDecision(root, id, decision, reason, date string) error {
 // RecordAdoptionDecisionFor records a full decision, including the request
 // that carried it.
 func RecordAdoptionDecisionFor(root, id string, decision AdoptionDecision) error {
-	return (Store{Root: root}).withGovernanceWriteGuard("policy.adoption-decision.write", func(guarded Store) error {
+	return withGovernanceWriteGuard(Store{Root: root}, "policy.adoption-decision.write", func(guarded Store) error {
 		return recordAdoptionDecision(guarded.fsys(), guarded.Root, id, decision)
 	})
 }
@@ -639,7 +639,7 @@ func recordAdoptionDecision(files Files, root, id string, decision AdoptionDecis
 // SetReviewedVersion records the engine release whose capabilities the
 // project has reviewed.
 func SetReviewedVersionIn(files Files, root, version string) error {
-	return (Store{Root: root, FS: files}).withGovernanceWriteGuard("policy.adoption-decision.write", func(guarded Store) error {
+	return withGovernanceWriteGuard(Store{Root: root, FS: files}, "policy.adoption-decision.write", func(guarded Store) error {
 		return setReviewedVersionIn(guarded.fsys(), guarded.Root, version)
 	})
 }

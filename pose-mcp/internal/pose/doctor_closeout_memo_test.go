@@ -40,7 +40,7 @@ func doctorMemoFixture(t *testing.T, n int) (Store, []string) {
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "local predecessor fixture")
 	approveMember(t, s, reviewFixtureNow.Add(10*time.Minute))
-	s = s.atReviewTime(reviewFixtureNow.Add(24 * time.Hour))
+	s = atReviewTime(s, reviewFixtureNow.Add(24*time.Hour))
 	for _, ref := range refs {
 		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err != nil || state.Review.CloseoutReview == nil {
@@ -59,7 +59,7 @@ func doctorMemoFixture(t *testing.T, n int) (Store, []string) {
 
 func doctorMemoOperation(t *testing.T, s Store, run func(Store)) {
 	t.Helper()
-	err := WithReviewOperationView(s, func(shared Store) { shared.withDoctorCloseoutMemo(run) })
+	err := WithReviewOperationView(s, func(shared Store) { withDoctorCloseoutMemo(shared, run) })
 	if err != nil && !errors.Is(err, ErrGovernanceReadViewUnknown) {
 		t.Fatal(err)
 	}
@@ -68,18 +68,18 @@ func doctorMemoOperation(t *testing.T, s Store, run func(Store)) {
 func TestDoctorCloseoutMemoLinearEquivalenceAndCount(t *testing.T) {
 	s, refs := doctorMemoFixture(t, 6)
 	doctorMemoOperation(t, s, func(query Store) {
-		if query.doctorCloseoutMemo == nil {
+		if query.diagnostic.memo == nil {
 			t.Fatal("memo not active")
 		}
 		computes := 0
-		query.doctorCloseoutMemo.onCompute = func(string) { computes++ }
+		query.diagnostic.memo.onCompute = func(string) { computes++ }
 		// Ask in reverse order so the first evaluation must traverse the chain.
 		for i := len(refs) - 1; i >= 0; i-- {
 			ref := refs[i]
 			plain := query
-			plain.doctorCloseoutMemo = nil
-			want, wantErr := plain.doctorMemoClosedByReceipt(ref)
-			got, err := query.doctorMemoClosedByReceipt(ref)
+			plain.diagnostic.memo = nil
+			want, wantErr := receiptLookupFor(plain).closed(ref)
+			got, err := receiptLookupFor(query).closed(ref)
 			if wantErr != nil || err != nil || !want || got != want {
 				state, _ := Closeouts(plain).getCloseoutState(ref, true)
 				t.Fatalf("%s: memo=%v/%v plain=%v/%v blockers=%v", ref, got, err, want, wantErr, state.Blockers)
@@ -89,7 +89,7 @@ func TestDoctorCloseoutMemoLinearEquivalenceAndCount(t *testing.T) {
 			t.Fatalf("real verifier calls=%d, want %d", computes, len(refs))
 		}
 		plain := query
-		plain.doctorCloseoutMemo = nil
+		plain.diagnostic.memo = nil
 		want, wantErr := OwedReviews(plain).closeoutReviewsOwed()
 		got, err := OwedReviews(query).closeoutReviewsOwed()
 		if !reflect.DeepEqual(got, want) || fmt.Sprint(err) != fmt.Sprint(wantErr) {
@@ -101,22 +101,22 @@ func TestDoctorCloseoutMemoLinearEquivalenceAndCount(t *testing.T) {
 func TestDoctorCloseoutMemoAncestorIntersection(t *testing.T) {
 	s, refs := doctorMemoFixture(t, 3)
 	doctorMemoOperation(t, s, func(query Store) {
-		if closed, err := query.doctorMemoClosedByReceipt(refs[2]); err != nil || !closed {
+		if closed, err := receiptLookupFor(query).closed(refs[2]); err != nil || !closed {
 			t.Fatalf("uncut X must close: %v %v", closed, err)
 		}
 		computes := 0
-		query.doctorCloseoutMemo.onCompute = func(string) { computes++ }
+		query.diagnostic.memo.onCompute = func(string) { computes++ }
 		query.closeoutChain = []string{refs[0]}
 		plain := query
-		plain.doctorCloseoutMemo = nil
-		want, wantErr := plain.doctorMemoClosedByReceipt(refs[2])
-		got, err := query.doctorMemoClosedByReceipt(refs[2])
+		plain.diagnostic.memo = nil
+		want, wantErr := receiptLookupFor(plain).closed(refs[2])
+		got, err := receiptLookupFor(query).closed(refs[2])
 		if want || got != want || err != nil || wantErr != nil || computes == 0 {
 			t.Fatalf("ancestor through cached child: memo=%v/%v plain=%v/%v computes=%d", got, err, want, wantErr, computes)
 		}
 		// A cut evaluation must not replace the independent, uncut approval.
 		query.closeoutChain = nil
-		if closed, err := query.doctorMemoClosedByReceipt(refs[2]); err != nil || !closed {
+		if closed, err := receiptLookupFor(query).closed(refs[2]); err != nil || !closed {
 			t.Fatalf("cut poisoned uncut result: %v %v", closed, err)
 		}
 	})
@@ -128,14 +128,14 @@ func TestDoctorCloseoutMemoLocalCycle(t *testing.T) {
 	doctorMemoOperation(t, s, func(query Store) {
 		for _, ref := range refs {
 			plain := query
-			plain.doctorCloseoutMemo = nil
-			want, wantErr := plain.doctorMemoClosedByReceipt(ref)
-			got, err := query.doctorMemoClosedByReceipt(ref)
+			plain.diagnostic.memo = nil
+			want, wantErr := receiptLookupFor(plain).closed(ref)
+			got, err := receiptLookupFor(query).closed(ref)
 			if want || got != want || fmt.Sprint(err) != fmt.Sprint(wantErr) {
 				t.Fatalf("cycle %s: memo=%v/%v plain=%v/%v", ref, got, err, want, wantErr)
 			}
 		}
-		if len(query.doctorCloseoutMemo.entries) != 0 {
+		if len(query.diagnostic.memo.entries) != 0 {
 			t.Fatal("cycle retained an approval")
 		}
 	})
@@ -146,32 +146,32 @@ func TestDoctorCloseoutMemoLifetimeClockAndBinding(t *testing.T) {
 	var escaped Store
 	doctorMemoOperation(t, s, func(query Store) {
 		escaped = query
-		if closed, err := query.doctorMemoClosedByReceipt(refs[0]); err != nil || !closed {
+		if closed, err := receiptLookupFor(query).closed(refs[0]); err != nil || !closed {
 			t.Fatal(closed, err)
 		}
 		computes := 0
-		query.doctorCloseoutMemo.onCompute = func(string) { computes++ }
-		other := query.atReviewTime(reviewClock(query.reviewTime).Add(time.Second))
-		if closed, err := other.doctorMemoClosedByReceipt(refs[0]); err != nil || !closed {
+		query.diagnostic.memo.onCompute = func(string) { computes++ }
+		other := atReviewTime(query, reviewClock(query.review.at).Add(time.Second))
+		if closed, err := receiptLookupFor(other).closed(refs[0]); err != nil || !closed {
 			t.Fatal(closed, err)
 		}
 		if computes != 0 {
 			t.Fatal("different clock entered memo")
 		}
-		if fresh := withoutGovernanceReadView(query); fresh.doctorCloseoutMemo != nil || fresh.closeoutTrace != nil {
+		if fresh := withoutGovernanceReadView(query); fresh.diagnostic.memo != nil || fresh.diagnostic.trace != nil {
 			t.Fatal("new view retained memo")
 		}
 		_, view := beginGovernanceReadView(query)
-		if fresh := view.bindProducer(query, "test"); fresh.doctorCloseoutMemo != nil || fresh.closeoutTrace != nil {
+		if fresh := view.bindProducer(query, "test"); fresh.diagnostic.memo != nil || fresh.diagnostic.trace != nil {
 			t.Fatal("rebound view retained memo")
 		}
 
 	})
-	if !escaped.doctorCloseoutMemo.closed || len(escaped.doctorCloseoutMemo.entries) != 0 {
+	if !escaped.diagnostic.memo.closed || len(escaped.diagnostic.memo.entries) != 0 {
 		t.Fatal("query retained memo after callback")
 	}
 	doctorMemoOperation(t, s, func(query Store) {
-		if query.doctorCloseoutMemo == escaped.doctorCloseoutMemo || len(query.doctorCloseoutMemo.entries) != 0 {
+		if query.diagnostic.memo == escaped.diagnostic.memo || len(query.diagnostic.memo.entries) != 0 {
 			t.Fatal("new query borrowed memo")
 		}
 	})
@@ -180,9 +180,9 @@ func TestDoctorCloseoutMemoLifetimeClockAndBinding(t *testing.T) {
 func TestDoctorCloseoutMemoBoundsAndDynamicAuthorization(t *testing.T) {
 	s, refs := doctorMemoFixture(t, 1)
 	doctorMemoOperation(t, s, func(query Store) {
-		m := query.doctorCloseoutMemo
+		m := query.diagnostic.memo
 		m.visited = doctorMemoMaxTotalVisited
-		if closed, err := query.doctorMemoClosedByReceipt(refs[0]); err != nil || !closed {
+		if closed, err := receiptLookupFor(query).closed(refs[0]); err != nil || !closed {
 			t.Fatal(closed, err)
 		}
 		if len(m.entries) != 0 {
@@ -192,7 +192,7 @@ func TestDoctorCloseoutMemoBoundsAndDynamicAuthorization(t *testing.T) {
 		for i := 0; i < doctorMemoMaxEntries; i++ {
 			m.entries[fmt.Sprint(i)] = doctorCloseoutEntry{}
 		}
-		if closed, err := query.doctorMemoClosedByReceipt(refs[0]); err != nil || !closed {
+		if closed, err := receiptLookupFor(query).closed(refs[0]); err != nil || !closed {
 			t.Fatal(closed, err)
 		}
 		if len(m.entries) != doctorMemoMaxEntries {
@@ -211,7 +211,7 @@ func TestDoctorCloseoutMemoBoundsAndDynamicAuthorization(t *testing.T) {
 	resolver.Authorize = func(string) bool { return true }
 	s.FederatedResolver = &resolver
 	doctorMemoOperation(t, s, func(query Store) {
-		if query.doctorCloseoutMemo != nil {
+		if query.diagnostic.memo != nil {
 			t.Fatal("dynamic authorization cached")
 		}
 	})
@@ -221,26 +221,26 @@ func TestDoctorCloseoutMemoErrorsAndRemoteBoundary(t *testing.T) {
 	s, _ := doctorMemoFixture(t, 1)
 	doctorMemoOperation(t, s, func(query Store) {
 		computes := 0
-		query.doctorCloseoutMemo.onCompute = func(string) { computes++ }
+		query.diagnostic.memo.onCompute = func(string) { computes++ }
 		for i := 0; i < 2; i++ {
-			if closed, err := query.doctorMemoClosedByReceipt("not-a-scope"); closed || err == nil {
+			if closed, err := receiptLookupFor(query).closed("not-a-scope"); closed || err == nil {
 				t.Fatalf("invalid scope: %v %v", closed, err)
 			}
-			if closed, err := query.doctorMemoClosedByReceipt("milestone:program/missing"); closed || err != nil {
+			if closed, err := receiptLookupFor(query).closed("milestone:program/missing"); closed || err != nil {
 				t.Fatalf("missing receipt: %v %v", closed, err)
 			}
 		}
-		if computes != 4 || len(query.doctorCloseoutMemo.entries) != 0 {
+		if computes != 4 || len(query.diagnostic.memo.entries) != 0 {
 			t.Fatal("errors or negative results were cached", computes)
 		}
 		trace := &doctorCloseoutTrace{visited: map[string]bool{}}
-		query.closeoutTrace = trace
+		query.diagnostic.trace = trace
 		resolved := query.FederatedResolver.Resolve("coordinator", "xref:source/roadmap:component")
 		if !resolved.Resolved {
 			t.Fatal("remote fixture did not resolve", resolved)
 		}
 		plain := query
-		plain.doctorCloseoutMemo, plain.closeoutTrace = nil, nil
+		plain.diagnostic.memo, plain.diagnostic.trace = nil, nil
 		want, wantReason := AggregateFor(plain).AggregateDependencyClosed(*plain.FederatedResolver, "coordinator", resolved)
 		got, reason := AggregateFor(query).AggregateDependencyClosed(*query.FederatedResolver, "coordinator", resolved)
 		if got != want || reason != wantReason {
@@ -255,15 +255,15 @@ func TestDoctorCloseoutMemoErrorsAndRemoteBoundary(t *testing.T) {
 func TestDoctorCloseoutMemoBindingRefused(t *testing.T) {
 	s, refs := doctorMemoFixture(t, 1)
 	err := WithReviewOperationView(s, func(shared Store) {
-		shared.withDoctorCloseoutMemo(func(query Store) {
-			if closed, err := query.doctorMemoClosedByReceipt(refs[0]); err != nil || !closed {
+		withDoctorCloseoutMemo(shared, func(query Store) {
+			if closed, err := receiptLookupFor(query).closed(refs[0]); err != nil || !closed {
 				t.Fatal(closed, err)
 			}
 			computes := 0
-			query.doctorCloseoutMemo.onCompute = func(string) { computes++ }
+			query.diagnostic.memo.onCompute = func(string) { computes++ }
 			resolver := *query.FederatedResolver
 			query.FederatedResolver = &resolver
-			if closed, _ := query.doctorMemoClosedByReceipt(refs[0]); closed {
+			if closed, _ := receiptLookupFor(query).closed(refs[0]); closed {
 				t.Fatal("approval borrowed another resolver binding")
 			}
 			if computes != 0 {
@@ -284,12 +284,12 @@ func TestDoctorCloseoutMemoFallbackKeepsCallerClock(t *testing.T) {
 	for _, explicit := range []bool{false, true} {
 		input := s
 		if !explicit {
-			input.reviewTime = nil
+			input.review.at = nil
 		}
 		err := WithReviewOperationView(input, func(shared Store) {
-			before := shared.reviewTime
-			shared.withDoctorCloseoutMemo(func(query Store) {
-				if query.doctorCloseoutMemo != nil || query.reviewTime != before {
+			before := shared.review.at
+			withDoctorCloseoutMemo(shared, func(query Store) {
+				if query.diagnostic.memo != nil || query.review.at != before {
 					t.Fatal("fallback changed caller clock or enabled memo")
 				}
 			})
@@ -310,7 +310,7 @@ func TestDoctorCloseoutMemoForeignSpecProofIsNotRetained(t *testing.T) {
 	resolver := *s.FederatedResolver
 	resolver.Authorize = nil
 	s.FederatedResolver = &resolver
-	s = s.atReviewTime(reviewFixtureNow.Add(24 * time.Hour))
+	s = atReviewTime(s, reviewFixtureNow.Add(24*time.Hour))
 	ref := "milestone:program/core"
 	state, err := Closeouts(s).GetCloseoutState(ref)
 	if err != nil || state.Review.CloseoutReview == nil {
@@ -325,15 +325,15 @@ func TestDoctorCloseoutMemoForeignSpecProofIsNotRetained(t *testing.T) {
 	}
 	doctorMemoOperation(t, s, func(query Store) {
 		calls := 0
-		query.doctorCloseoutMemo.onCompute = func(string) { calls++ }
+		query.diagnostic.memo.onCompute = func(string) { calls++ }
 		for i := 0; i < 2; i++ {
-			closed, err := query.doctorMemoClosedByReceipt(ref)
+			closed, err := receiptLookupFor(query).closed(ref)
 			if err != nil || !closed {
 				state, _ := Closeouts(query).getCloseoutState(ref, true)
 				t.Fatalf("foreign fixture not terminal: %v %v %v", closed, err, state.Blockers)
 			}
 		}
-		if calls != 2 || len(query.doctorCloseoutMemo.entries) != 0 {
+		if calls != 2 || len(query.diagnostic.memo.entries) != 0 {
 			t.Fatal("foreign proof retained", calls)
 		}
 	})

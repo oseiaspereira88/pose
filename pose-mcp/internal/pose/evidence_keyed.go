@@ -98,7 +98,7 @@ type EvidenceLedger struct {
 }
 
 func Evidence(store Store) EvidenceLedger {
-	return EvidenceLedger{root: store.Root, files: store.fsys(), budget: selectionBudget(store), keyedScan: store.keyedScan}
+	return EvidenceLedger{root: store.Root, files: store.fsys(), budget: selectionBudget(store)}
 }
 
 // WritesKeyedEvidence: a new bundle goes to its keyed directory.
@@ -904,17 +904,6 @@ func (s EvidenceLedger) keyedAttestationIDs() ([]string, error) {
 type keyedScanCache struct {
 	mu     sync.Mutex
 	values map[string]any
-}
-
-// withKeyedScan returns s keeping the keyed evidence indexes and the
-// relocation journal it reads until the scan ends: a scan that resolves
-// every review record's path outside an operation (the history check over a
-// migration's thousands of moves) reads them once, not once per path.
-func withKeyedScan(s Store) Store {
-	if s.keyedScan == nil {
-		s.keyedScan = &keyedScanCache{values: map[string]any{}}
-	}
-	return s
 }
 
 // keyedMemo is memoizedLedgerRead, kept for the scan when s is one.

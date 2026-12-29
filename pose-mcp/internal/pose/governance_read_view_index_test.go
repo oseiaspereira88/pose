@@ -30,7 +30,7 @@ func governanceReadViewIndexConsumer(t *testing.T, store Store, inputs map[strin
 		}
 	}
 	base, view := beginGovernanceReadView(store)
-	return view.bindProducer(base, "index-consumer").PinIndexes(), view, project
+	return PinIndexes(view.bindProducer(base, "index-consumer")), view, project
 }
 
 func governanceReadViewIndexInputs(t *testing.T, store Store) map[string]string {

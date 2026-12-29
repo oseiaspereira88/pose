@@ -816,7 +816,7 @@ func TestIndexGenerationReplaceIndexNeverRevertsAConcurrentGeneration(t *testing
 func TestIndexGenerationPinnedStoreReadsOneGenerationEvenIfAnotherCommits(t *testing.T) {
 	s := newIndexStore(t)
 	publishTag(t, s, "a")
-	pinned := s.PinIndexes()
+	pinned := PinIndexes(s)
 	publishTag(t, s, "b")
 	for _, name := range []string{"repo-map.json", "delivery-integrity.json"} {
 		raw, status, err := IndexReads(pinned).ReadIndex(name)
@@ -988,7 +988,7 @@ func TestIndexGenerationALegacyPinDoesNotReadThroughAFirstPublicationThatStarted
 	for _, name := range IndexGenerationFiles {
 		_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", name), outputsFor("legacy")[name], 0o644)
 	}
-	pinned := s.PinIndexes()
+	pinned := PinIndexes(s)
 	if _, status, err := IndexReads(pinned).ReadIndex("repo-map.json"); err != nil || status != IndexGenerationLegacy {
 		t.Fatalf("a legacy pin before any publication: %s %v", status, err)
 	}

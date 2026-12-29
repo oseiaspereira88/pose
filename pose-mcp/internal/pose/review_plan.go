@@ -216,6 +216,15 @@ var reviewPreconditionCatalog = map[string]bool{
 // ReviewPlan resolves the immutable, read-only plan that governs a review.
 // It never executes a recommendation or writes project state.
 func (r ReviewPlanner) ReviewPlan(ref string) (ReviewPlan, error) {
+	return r.plan(ref, true)
+}
+
+// The gate needs the effective plan to decide whether to require a review.
+func (r ReviewPlanner) planForGate(ref string) (ReviewPlan, error) {
+	return r.plan(ref, false)
+}
+
+func (r ReviewPlanner) plan(ref string, applyGate bool) (ReviewPlan, error) {
 	s := r.open()
 	// One generation for everything the plan reads from the indexes, unless the
 	// operation that asks for the plan already fixed one.
@@ -437,7 +446,7 @@ func (r ReviewPlanner) ReviewPlan(ref string) (ReviewPlan, error) {
 	// Warnings and Explain enter the digest; the decision does not, so it is
 	// attached only as its own field. A gate that cannot answer (a corrupt or
 	// drifted receipt) fails the plan as it fails closeout-check.
-	if !s.skipGate {
+	if applyGate {
 		decision, _, gateErr := s.policy().closeoutReviewGate(ref, policy)
 		if gateErr != nil {
 			return ReviewPlan{}, gateErr

@@ -14,7 +14,7 @@ func TestSpecDiscoveryProjectsCompleteSnapshot(t *testing.T) {
 	}
 	governanceWrite(t, root, "older.md", "---\nslug: older\nstatus: done\ncompleted_at: 2025-01-01\ncomponents: api\n---\n### Follow-ups\n- [ ] Outstanding\n")
 	files := &governanceCountingFiles{Files: NativeFiles()}
-	store := Store{Root: root, FS: files}.withSpecSnapshot()
+	store := withSpecSnapshot(Store{Root: root, FS: files})
 	all, err := Specs(store).List("", "")
 	if err != nil || len(all) != 7 {
 		t.Fatal(all, err)

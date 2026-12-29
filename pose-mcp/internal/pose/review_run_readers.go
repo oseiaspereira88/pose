@@ -16,13 +16,23 @@ type ReviewRunReader struct {
 // ReviewRuns binds the allowance when a read starts. A lookup by ID shares
 // that allowance across record discovery, scope selection and lineage checks.
 func ReviewRuns(s Store) ReviewRunReader {
+	return reviewRunsForScan(s, nil)
+}
+
+// A history scan shares path and relocation lookups with transcript reads.
+// Ordinary lookups and subsequent scans must not reuse this cache.
+func reviewRunsForScan(s Store, scan *keyedScanCache) ReviewRunReader {
+	ledger := Evidence(s)
+	ledger.keyedScan = scan
 	return ReviewRunReader{
-		root:          s.Root,
-		files:         s.fsys(),
-		evidence:      Evidence(s),
-		transcripts:   runTranscriptsFor(s),
-		historyScan:   func() ReviewRunReader { return ReviewRuns(withKeyedScan(s.WithReviewInventory())) },
-		withInventory: func() ReviewRunReader { return ReviewRuns(s.WithReviewInventory()) },
+		root:        s.Root,
+		files:       s.fsys(),
+		evidence:    ledger,
+		transcripts: transcriptsForScan(s, ledger),
+		historyScan: func() ReviewRunReader {
+			return reviewRunsForScan(WithReviewInventory(s), &keyedScanCache{values: map[string]any{}})
+		},
+		withInventory: func() ReviewRunReader { return reviewRunsForScan(WithReviewInventory(s), scan) },
 		checkLineage: func(run ReviewRun, runs []ReviewRun) error {
 			return attemptLedgerFor(s).provenanceAttemptLineage(run, runs)
 		},
@@ -49,8 +59,8 @@ func Provenance(s Store) RunProvenance {
 	return RunProvenance{
 		runs:          ReviewRuns(s),
 		origin:        dispatchOriginFor(s),
-		reviewTime:    s.reviewTime,
-		operation:     func() RunProvenance { return Provenance(s.reviewOperation()) },
+		reviewTime:    s.review.at,
+		operation:     func() RunProvenance { return Provenance(reviewOperation(s)) },
 		render:        Briefs(s).renderReviewBriefPinned,
 		lifecycleDone: scopeLifecycleFor(s).scopeLifecycleDone,
 		attestations:  ReviewArchiveFor(s).ReadReviewAttestations,

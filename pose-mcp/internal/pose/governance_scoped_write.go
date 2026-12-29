@@ -12,17 +12,7 @@ import (
 // recompute their material set under the guard and refuse any expansion.
 // Foreign projects must have explicit RootsConfig bindings. Resolver read
 // authorization and directory discovery do not grant write coordination.
-func (s Store) WithGovernanceWriteGuardForProjects(operation string, projectIDs []string, callback func(Store) error) error {
-	return s.withExplicitGovernanceWriteGuard(operation, projectIDs, callback)
-}
-
-// withExplicitGovernanceWriteGuard locks the local project and the exact set
-// of foreign projects already discovered from the operation's material. A
-// foreign root is eligible only when RootsConfig binds it explicitly; read
-// discovery and ArtifactResolver.Authorize are not write coordination grants.
-// The callback receives a fresh Store whose resolver is rebound to the guarded
-// Stores and cannot resolve a project outside this set.
-func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []string, callback func(Store) error) error {
+func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []string, callback func(Store) error) error {
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
@@ -106,7 +96,7 @@ func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []str
 			if !lease.Covers(store) {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, errors.New("the carried lease does not cover every material root"))
 			}
-			childLease, ok := store.GovernanceWriteLease()
+			childLease, ok := ActiveGovernanceLease(store)
 			if !ok || childLease != lease {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, errors.New("material store does not carry the same explicit lease"))
 			}

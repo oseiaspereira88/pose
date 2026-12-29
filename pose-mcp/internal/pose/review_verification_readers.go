@@ -22,9 +22,9 @@ func Verification(s Store) BundleVerifier {
 	return BundleVerifier{begin: func(at *time.Time) verificationReport {
 		current := s
 		if at != nil {
-			current = current.atReviewTime(*at)
+			current = atReviewTime(current, *at)
 		}
-		current = current.WithReviewInventory().reviewOperation()
+		current = reviewOperation(WithReviewInventory(current))
 		return verificationReport{
 			root: current.Root, check: verificationFor(current).verifyReviewBundle,
 			assurance: Assurances(current).DescribeReviewAssurance, attempts: attemptLedgerFor(current),
@@ -49,8 +49,8 @@ func verificationFor(s Store) bundleVerification {
 	return bundleVerification{
 		root: s.Root, federated: s.FederatedResolver != nil, onReviewVerify: s.onReviewVerify,
 		begin: func() verificationTraversal {
-			op := s.reviewOperation()
-			return verificationTraversal{state: op.reviewReuse, verify: receiptReaderFor(op).proportionalReviewVerification}
+			op := reviewOperation(s)
+			return verificationTraversal{state: op.review.reuse, verify: receiptReaderFor(op).proportionalReviewVerification}
 		},
 	}
 }
@@ -119,7 +119,7 @@ type attestationChecks struct {
 
 func attestationChecksFor(s Store) attestationChecks {
 	return attestationChecks{
-		root: s.Root, files: s.fsys(), begin: func() attestationChecks { return attestationChecksFor(s.reviewOperation()) },
+		root: s.Root, files: s.fsys(), begin: func() attestationChecks { return attestationChecksFor(reviewOperation(s)) },
 		authority: attestationAuthorityFor(s), members: closeoutMembersFor(s), integrity: DeliveryFor(s).GetDeliveryIntegrity,
 		// Reused criteria recursively validate the evidence that supports them.
 		reuse: func() reviewReuseEvaluator { return reuseFor(s) },

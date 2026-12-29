@@ -3906,13 +3906,17 @@ type runTranscripts struct {
 }
 
 func runTranscriptsFor(s Store) runTranscripts {
+	return transcriptsForScan(s, Evidence(s))
+}
+
+func transcriptsForScan(s Store, ledger EvidenceLedger) runTranscripts {
 	return runTranscripts{
-		keyedEvidence: Evidence(s).keyedEvidence,
+		keyedEvidence: ledger.keyedEvidence,
 
 		root: s.Root, files: s.fsys(), inventory: s.inventory,
-		resolve: Evidence(s).ResolveRelocatedPath,
+		resolve: ledger.ResolveRelocatedPath,
 		readWitnessed: func(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
-			return ReviewRuns(s).readReviewRunsWitnessed(scope, witnessed)
+			return reviewRunsForScan(s, ledger.keyedScan).readReviewRunsWitnessed(scope, witnessed)
 		},
 	}
 }

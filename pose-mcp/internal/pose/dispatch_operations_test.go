@@ -15,7 +15,7 @@ func TestDispatchInventoryPerOperation(t *testing.T) {
 	if budget == nil || second.runs.transcripts.inventory == budget {
 		t.Fatal("standalone dispatches must each open a fresh inventory")
 	}
-	v := s.WithReviewInventory()
+	v := WithReviewInventory(s)
 	run := DispatchRuns(v).begin()
 	recovery := AttemptRecovery(v).begin()
 	planner := DispatchPlans(v).begin(nil)
@@ -32,7 +32,7 @@ func TestDispatchCancellationPrecedesInventory(t *testing.T) {
 	if _, err := (DispatchRunner{}).RunReviewDispatchContext(ctx, DispatchPlan{}, time.Now); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
-	planner := DispatchPlans(Store{Root: t.TempDir()}.WithBatchHead(ctx, ""))
+	planner := DispatchPlans(Store{Root: t.TempDir()}).WithBatchHead(ctx, "")
 	if _, err := planner.PlanReviewDispatch("spec:alpha", "review", "", ""); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}

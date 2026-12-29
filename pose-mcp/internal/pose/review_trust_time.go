@@ -27,10 +27,16 @@ func reviewClock(observed *time.Time) time.Time {
 	return engineEffects().Now().UTC()
 }
 
-func (s Store) atReviewTime(now time.Time) Store {
+// Copies share the clock and traversal of a verification. Choosing a
+// different clock starts a separate traversal without changing the caller.
+type reviewContext struct {
+	at    *time.Time
+	reuse *reviewReuseTraversal
+}
+
+func atReviewTime(s Store, now time.Time) Store {
 	now = now.UTC()
-	s.reviewTime = &now
-	s.reviewReuse = nil
+	s.review = reviewContext{at: &now}
 	return s
 }
 
@@ -40,14 +46,14 @@ func (s BundleVerifier) VerifyReviewBundleAt(scope string, now time.Time) (Revie
 	return s.begin(&now).verify(scope)
 }
 
-func (s Store) reviewOperation() Store {
-	if s.reviewTime == nil {
-		now := reviewClock(s.reviewTime)
-		s.reviewTime = &now
+func reviewOperation(s Store) Store {
+	if s.review.at == nil {
+		now := reviewClock(s.review.at)
+		s.review.at = &now
 	}
-	noteOperationClock(s.fsys(), *s.reviewTime)
-	if s.reviewReuse == nil {
-		s.reviewReuse = newReviewReuseTraversal()
+	noteOperationClock(s.fsys(), *s.review.at)
+	if s.review.reuse == nil {
+		s.review.reuse = newReviewReuseTraversal()
 	}
 	return s
 }
@@ -155,6 +161,6 @@ type attestationAuthority struct {
 }
 
 func attestationAuthorityFor(s Store) attestationAuthority {
-	return attestationAuthority{root: s.Root, files: s.fsys(), reviewTime: s.reviewTime,
+	return attestationAuthority{root: s.Root, files: s.fsys(), reviewTime: s.review.at,
 		legacyCoverage: LegacyLedgers(s).LegacyLedgerCoverage, verifyEnvelope: Attestations(s).VerifyReviewAttestationEnvelope, verifyRunReviewReference: Provenance(s).verifyRunReviewReference}
 }

@@ -461,7 +461,7 @@ func Starts(s Store) StartReader {
 		reviewPlan: func(ref string) (ReviewPlan, error) {
 			current := s
 			if current.indexPin == nil {
-				current = current.PinIndexes()
+				current = PinIndexes(current)
 			}
 			return ReviewPlans(current).ReviewPlan(ref)
 		},
@@ -479,7 +479,7 @@ type StartWriter struct {
 
 func StartWrites(s Store) StartWriter {
 	return StartWriter{activity: Activities(s).recordActivityAt, guard: func(operation string, run func(startRecords) error) error {
-		return s.withGovernanceWriteGuard(operation, func(guarded Store) error {
+		return withGovernanceWriteGuard(s, operation, func(guarded Store) error {
 			return run(startJournal(Starts(guarded)))
 		})
 	}}

@@ -52,7 +52,7 @@ func bundleViewFor(s Store) bundleInputView {
 			return nil
 		},
 		children: func() bundleChildView {
-			op := s.reviewOperation()
+			op := reviewOperation(s)
 			return bundleChildView{
 				lifecycle:    scopeLifecycleFor(op),
 				verification: verificationFor(op),

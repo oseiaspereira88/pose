@@ -952,7 +952,7 @@ func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testin
 	source.FederatedProjectID = "source"
 	callbackRan := false
 	err = WithGovernanceWriteGuard("test.hold-closeout-source", []Store{source}, func([]Store) error {
-		return store.WithCloseoutWriteGuard("test.closeout", "milestone:program/core", func(Store) error {
+		return WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(Store) error {
 			callbackRan = true
 			return nil
 		})
@@ -964,8 +964,8 @@ func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testin
 		t.Fatal("closeout callback ran without every material root lease")
 	}
 
-	leaseErr := store.WithCloseoutWriteGuard("test.closeout", "milestone:program/core", func(guarded Store) error {
-		lease, ok := guarded.GovernanceWriteLease()
+	leaseErr := WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(guarded Store) error {
+		lease, ok := ActiveGovernanceLease(guarded)
 		if !ok || lease == nil || !lease.Covers(guarded) || !lease.Active() {
 			return fmt.Errorf("closeout did not receive its active lease: lease=%v ok=%v", lease, ok)
 		}

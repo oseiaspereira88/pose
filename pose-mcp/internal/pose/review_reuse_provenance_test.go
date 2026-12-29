@@ -82,7 +82,7 @@ func TestReviewReuseProvenanceAuthenticatesSourceAndBindings(t *testing.T) {
 				os.WriteFile(path, raw, 0600)
 			}
 			current = resignAuthorityAttestation(t, f, current)
-			s := f.store.atReviewTime(f.now)
+			s := atReviewTime(f.store, f.now)
 			blockers, disclosure := reuseFor(s).evaluateReviewReuse(f.bundle, current, true)
 			if (len(blockers) == 0) != (name == "valid") {
 				t.Fatalf("%s: %v", name, blockers)
@@ -125,18 +125,18 @@ func TestReviewReuseProvenanceBudgetsAreInconclusiveAndOperationLocal(t *testing
 	f, source, current, _ := reuseSourceFixture(t)
 	for _, name := range []string{"cycle", "depth", "nodes", "edges", "bytes"} {
 		t.Run(name, func(t *testing.T) {
-			s := f.store.reviewOperation()
+			s := reviewOperation(f.store)
 			switch name {
 			case "cycle":
-				s.reviewReuse.active[source.AttestationID] = true
+				s.review.reuse.active[source.AttestationID] = true
 			case "depth":
-				s.reviewReuse.depth = reviewReuseMaxDepth
+				s.review.reuse.depth = reviewReuseMaxDepth
 			case "nodes":
-				s.reviewReuse.nodes = reviewReuseMaxNodes
+				s.review.reuse.nodes = reviewReuseMaxNodes
 			case "edges":
-				s.reviewReuse.edges = reviewReuseMaxEdges
+				s.review.reuse.edges = reviewReuseMaxEdges
 			case "bytes":
-				s.reviewReuse.bytes = reviewReuseMaxBytes
+				s.review.reuse.bytes = reviewReuseMaxBytes
 			}
 			b, _ := reuseFor(s).evaluateReviewReuse(f.bundle, current, true)
 			if len(b) == 0 || !(strings.Contains(strings.Join(b, " "), "inconclusive")) {
@@ -144,14 +144,14 @@ func TestReviewReuseProvenanceBudgetsAreInconclusiveAndOperationLocal(t *testing
 			}
 		})
 	}
-	s := f.store.reviewOperation()
+	s := reviewOperation(f.store)
 	if _, err := reuseFor(s).loadReuseAttestation(source.AttestationID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := reuseFor(s).loadReuseAttestation(source.AttestationID); err != nil || s.reviewReuse.nodes != 1 {
-		t.Fatalf("memo nodes=%d err=%v", s.reviewReuse.nodes, err)
+	if _, err := reuseFor(s).loadReuseAttestation(source.AttestationID); err != nil || s.review.reuse.nodes != 1 {
+		t.Fatalf("memo nodes=%d err=%v", s.review.reuse.nodes, err)
 	}
-	if s.reviewReuse == f.store.reviewOperation().reviewReuse {
+	if s.review.reuse == reviewOperation(f.store).review.reuse {
 		t.Fatal("shared cache between operations")
 	}
 }
@@ -194,7 +194,7 @@ func TestReviewReuseProvenanceRealChainStopsAtDepthBudget(t *testing.T) {
 	}
 	current.ReusedFrom[0].FromAttestation = source.AttestationID
 	current = resignAuthorityAttestation(t, f, current)
-	blockers, _ := reuseFor(f.store.atReviewTime(f.now)).evaluateReviewReuse(f.bundle, current, true)
+	blockers, _ := reuseFor(atReviewTime(f.store, f.now)).evaluateReviewReuse(f.bundle, current, true)
 	if !strings.Contains(strings.Join(blockers, " "), "depth budget exceeded") {
 		t.Fatalf("deep chain not stopped: %v", blockers)
 	}

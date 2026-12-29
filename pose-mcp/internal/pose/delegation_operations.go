@@ -43,7 +43,7 @@ type attemptRecoveryView struct {
 // the orphan scan and any reconciliation with an existing receipt.
 func AttemptRecovery(s Store) AttemptService {
 	return AttemptService{begin: func() attemptRecoveryView {
-		v := s.WithReviewInventory()
+		v := WithReviewInventory(s)
 		return attemptRecoveryView{
 			root: v.Root, files: v.fsys(), inventory: v.inventory,
 			orphans: reservationHistoryFor(v).orphanReservations,

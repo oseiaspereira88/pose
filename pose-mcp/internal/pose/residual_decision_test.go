@@ -83,7 +83,7 @@ func TestResidualTriageDecision(t *testing.T) {
 		t.Fatal("accepted stale diff")
 	}
 	os.WriteFile(file, raw, 0644)
-	if err := s.withGovernanceWriteGuard("test", func(Store) error {
+	if err := withGovernanceWriteGuard(s, "test", func(Store) error {
 		if _, err := TriageFor(s).TriageAction(id, actor, "k1", true, now); err == nil {
 			t.Fatal("concurrent application")
 		}

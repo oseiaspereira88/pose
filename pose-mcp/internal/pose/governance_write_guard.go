@@ -186,10 +186,10 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 	return callback(guarded)
 }
 
-// GovernanceWriteLease retrieves the explicit lease from a Store's Files
+// ActiveGovernanceLease retrieves the explicit lease from a Store's Files
 // chain. Optional UnderlyingFiles wrappers are followed with a depth and
 // cycle bound, so a read-only view can carry but cannot manufacture a lease.
-func (s Store) GovernanceWriteLease() (*GovernanceWriteLease, bool) {
+func ActiveGovernanceLease(s Store) (*GovernanceWriteLease, bool) {
 	lease, present := governanceWriteGuardInFiles(s.fsys())
 	if !present || !lease.Active() || !lease.Covers(s) {
 		return nil, false
@@ -200,7 +200,7 @@ func (s Store) GovernanceWriteLease() (*GovernanceWriteLease, bool) {
 // withGovernanceWriteGuard runs an effectful operation under the explicit
 // per-root lease. Callers may compose guarded operations by carrying the Store
 // received in their callback; a released or misbound lease is a refusal.
-func (s Store) withGovernanceWriteGuard(operation string, callback func(Store) error) error {
+func withGovernanceWriteGuard(s Store, operation string, callback func(Store) error) error {
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}

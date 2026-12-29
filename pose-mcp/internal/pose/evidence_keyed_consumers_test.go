@@ -103,7 +103,7 @@ func TestTheReadersOfEveryRecordReadThoseKeptByScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	reuse := s
-	reuse.reviewReuse = newReviewReuseTraversal()
+	reuse.review.reuse = newReviewReuseTraversal()
 	if _, err := reuseFor(reuse).loadReuseBundle(f.bundle.BundleID); err != nil {
 		t.Fatalf("reuse bundle: %v", err)
 	}

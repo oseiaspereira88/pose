@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 15 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 método de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Reduzir os 12 campos adicionais e as dependências de Store na composição. O teto permite apenas um método privado. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -1025,6 +1025,44 @@ sem consumidor observado (/healthz, /mcp e /admin/refresh). Tech-debt
 encontrou quatro itens sem cobertura e duas fontes ilegíveis. R1 e R2
 continuam abertos. A suíte integral e pose-dist seguem pendentes.
 
+### Vigésima quarta passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 15 métodos para um desde a7385080d. Dos 763 métodos em
+3a97c048f, resta fsys(), auxiliar privado de acesso ao sistema de arquivos.
+O teto por AST admite zero métodos públicos, um privado e 12 campos
+além de Root e FS. A composição ainda depende de Store.
+
+Três campos saíram do agregado. DispatchPlanner mantém o commit de lote
+inclusive na geração do brief sem agente. O leitor de execuções compartilha
+o cache de evidências com as transcrições apenas durante uma varredura.
+A consulta interna do planejamento que determina a exigência de revisão
+evita a reentrada na decisão de fechamento e dispensa o cache de diagnóstico.
+
+Quatro campos formam dois contextos por valor. reviewContext vincula o
+relógio à travessia de aprovação. A troca de instante abre outra travessia
+e mantém o orçamento de inventário. diagnosticContext associa o cache
+da consulta à trilha do ramo. receiptLookup confere a validade da visão,
+o relógio, as fontes e os ancestrais antes de reutilizar um fechamento.
+As travas locais e federadas, a cota de inventário e a fixação de índices
+e catálogos passaram a funções de composição que ainda recebem Store.
+
+TestReviewContextClockAndInventoryLifetime, TestHistoryScanOwnsKeyedCache
+e TestBatchHeadIsLocalToDispatchPlan exercitam o isolamento entre chamadas.
+Passaram 192 testes selecionados, incluindo o catálogo com 50 mil specs,
+e 47 execuções com -race.
+A compilação, o teste de teto em ./... e go vet ./... passaram.
+
+A comparação com a7385080d cobriu 123 casos CLI e 234 MCP, incluindo
+recusas. Foram excluídos evaluated_at e observed_at nos relatórios MCP
+pertinentes. A selagem de teste (7.615 bytes), os três briefs, a listagem
+de specs e os oito arquivos de índice coincidiram byte a byte.
+Attention manteve as 1.244 obrigações após excluir horários e durações.
+
+Discover atualizou a análise local. Integrate continua sem observar
+consumidores de /healthz, /mcp e /admin/refresh. Tech-debt indicou
+quatro itens sem cobertura e duas fontes ilegíveis. A suíte integral e a
+verificação no pose-dist seguem pendentes. A spec permanece em andamento.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -1123,10 +1161,9 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Mapear o ciclo de vida dos 17 campos adicionais antes de separar
-   estado de revisão, inventário e travas. Comparar bytes de briefs,
-   índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 15 métodos.
+2. Revisar os consumidores dos 12 campos adicionais, começando pelos
+   vínculos federados e pelos snapshots de índices e specs. Preservar
+   o teto de um método privado e comparar as saídas no pose-dist.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

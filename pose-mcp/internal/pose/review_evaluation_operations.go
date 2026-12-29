@@ -4,7 +4,7 @@ package pose
 // must not retain the first generation it observed across operations.
 func pinIndexesIfNeeded(s Store) Store {
 	if s.indexPin == nil {
-		return s.PinIndexes()
+		return PinIndexes(s)
 	}
 	return s
 }
@@ -37,8 +37,8 @@ type reviewPlanView struct {
 	members   closeoutMembers
 	index     IndexReader
 	structure reviewPlanning
-	skipGate  bool
-	policy    func() CloseoutPolicyReader
+
+	policy func() CloseoutPolicyReader
 }
 
 func ReviewPlans(store Store) ReviewPlanner {
@@ -52,8 +52,8 @@ func ReviewPlans(store Store) ReviewPlanner {
 				members:   closeoutMembersFor(s),
 				index:     IndexReads(s),
 				structure: reviewPlanningFor(s),
-				skipGate:  s.planWithoutCloseoutGate,
-				policy:    func() CloseoutPolicyReader { return CloseoutPolicyFor(s) },
+
+				policy: func() CloseoutPolicyReader { return CloseoutPolicyFor(s) },
 			}
 		},
 	}
@@ -70,7 +70,7 @@ type AssuranceReader struct {
 func Assurances(store Store) AssuranceReader {
 	return AssuranceReader{
 		open: func() (reviewAssuranceReader, ReviewRecords) {
-			s := store.reviewOperation()
+			s := reviewOperation(store)
 			return reviewAssuranceReaderFor(s), ReviewRecordsFor(s)
 		},
 	}
@@ -108,7 +108,7 @@ func ReviewChecks(base Store) ReviewChecker {
 			}, applyReviewReadView)
 		},
 		open: func() reviewCheckView {
-			s := pinIndexesIfNeeded(base).reviewOperation()
+			s := reviewOperation(pinIndexesIfNeeded(base))
 			return reviewCheckView{
 				root:      s.Root,
 				files:     s.fsys(),

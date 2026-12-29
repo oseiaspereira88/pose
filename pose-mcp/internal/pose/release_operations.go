@@ -61,7 +61,7 @@ func ReleaseWrites(s Store) ReleaseWriter {
 			return ReleasePlans(s).PlanReleaseScope(version, allow, scope)
 		},
 		guard: func(op string, run func(ReleaseWriter) error) error {
-			return s.withGovernanceWriteGuard(op, func(g Store) error { return run(ReleaseWrites(g)) })
+			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(ReleaseWrites(g)) })
 		},
 	}
 }
@@ -92,7 +92,7 @@ func ReleaseCuts(s Store) ReleaseSelector {
 	return ReleaseSelector{
 		root: s.Root, files: s.fsys(), projectID: ProjectFor(s).WriteProjectID,
 		forProject: func(project string) ReleaseSelector { v := s; v.FederatedProjectID = project; return ReleaseCuts(v) },
-		pin:        func() ReleaseSelector { return ReleaseCuts(s.PinIndexes()) },
+		pin:        func() ReleaseSelector { return ReleaseCuts(PinIndexes(s)) },
 		member:     AggregateFor(s).CloseoutMemberTarget, acceptance: AcceptanceFor(s),
 		roadmap: Roadmaps(s).Get, listRoadmaps: Roadmaps(s).List,
 		spec: Specs(s).Get, listSpecs: Specs(s).List,

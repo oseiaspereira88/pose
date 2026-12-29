@@ -53,6 +53,6 @@ func Checkpoints(s Store) CheckpointService {
 	return CheckpointService{spec: Specs(s).Get, root: s.Root, files: s.fsys(),
 		plan: func(ref string) (CloseoutPlan, error) { return CloseoutPlans(s).PlanCloseout(ref) },
 		guard: func(op string, run func(CheckpointService) error) error {
-			return s.withGovernanceWriteGuard(op, func(g Store) error { return run(Checkpoints(g)) })
+			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(Checkpoints(g)) })
 		}}
 }

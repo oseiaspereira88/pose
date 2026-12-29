@@ -30,15 +30,15 @@ func ObligationsFor(s Store) ObligationReader {
 			return ObligationsFor(base), view
 		},
 		projection: func(view *governanceReadView) ObligationReader {
-			return ObligationsFor(view.bindProducer(s, "projection").PinIndexes())
+			return ObligationsFor(PinIndexes(view.bindProducer(s, "projection")))
 		},
 		producer: func(view *governanceReadView, name string) Store {
-			return view.bindProducer(s, name).withSpecSnapshot()
+			return withSpecSnapshot(view.bindProducer(s, name))
 		},
 		currentFiles: func() Files { return withoutGovernanceReadView(s).fsys() },
 		readIndex:    IndexReads(s).ReadIndex, discover: SpecDiscoveryFor(s).discoverSpecs, roadmap: Roadmaps(s).Get,
 		members: closeoutMembersFor(s), history: reviewHistoryReaderFor(s),
-		milestones: Progress(s).MilestonesWithTerminalMembers, closed: s.doctorMemoClosedByReceipt,
+		milestones: Progress(s).MilestonesWithTerminalMembers, closed: receiptLookupFor(s).closed,
 		unreviewed: scopeLifecycleFor(s).declaredUnreviewed,
 	}
 }

@@ -35,14 +35,12 @@ type Store struct {
 	// inventory is the operation's one review inventory budget (spec
 	// pose-inventory-reads-share-one-allowance); nil outside an operation.
 	inventory          *reviewInventoryBudget
-	reviewTime         *time.Time
-	reviewReuse        *reviewReuseTraversal
+	review             reviewContext
 	onReviewVerify     func(scope string)
 	Root               string // project root containing .pose/
 	FederatedProjectID string
 	FederatedResolver  *ArtifactResolver
-	doctorCloseoutMemo *doctorCloseoutMemo
-	closeoutTrace      *doctorCloseoutTrace
+	diagnostic         diagnosticContext
 	// closeoutChain is the chain of local aggregate scopes whose terminal
 	// verification is asking for this one, through their dependency edges:
 	// a scope already in it is a cycle and is not proven closed.
@@ -58,23 +56,11 @@ type Store struct {
 	// indexPin, when set, is the one index generation an operation reads from
 	// (spec pose-index-generation-integrity); see PinIndexes.
 	indexPin *IndexGenerationView
-	// batchHead makes review dispatch plans check out at the batch head
-	// (spec pose-batch-review-checks-out-the-batch-head); see WithBatchHead.
-	batchHead *batchHeadSelection
-	// keyedScan, when set, keeps the keyed evidence indexes and the
-	// relocation journal for a scan that resolves many paths outside an
-	// operation (spec pose-evidence-ledgers-keyed-by-scope); see
-	// withKeyedScan.
-	keyedScan *keyedScanCache
 	// FS is the filesystem of the operation this store serves (spec
 	// pose-update-dry-run-reports-the-whole-update D2): nil reads and writes
 	// the disk, a preview reads its staged view. A store built from this one
 	// carries it on.
 	FS Files
-	// planWithoutCloseoutGate builds a review plan without asking the
-	// closeout review gate, for the gate's own question about the plan's
-	// effective independence (spec pose-closeout-review-policy-by-cost-benefit).
-	planWithoutCloseoutGate bool
 }
 
 // fsys is the store's filesystem.
@@ -123,7 +109,7 @@ func (snapshot *specSnapshot) bundleScope(dir, name string) string {
 
 // withSpecSnapshot returns a store whose spec listing is read once and reused
 // for the rest of the operation. Specs do not change during one read.
-func (s Store) withSpecSnapshot() Store {
+func withSpecSnapshot(s Store) Store {
 	s.specs = &specSnapshot{}
 	return s
 }

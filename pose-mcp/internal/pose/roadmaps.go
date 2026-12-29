@@ -22,7 +22,7 @@ func Progress(s Store) specapi.Progress {
 	members := closeoutMembersFor(s)
 	return specapi.Progress{
 		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, s.fsys()) },
-		Closed:   s.doctorMemoClosedByReceipt,
+		Closed:   receiptLookupFor(s).closed,
 		Approved: func(ref string) (bool, error) { return scopeApproved(ReviewChecks(s).ReviewCheck, ref) },
 		Refused: func(scope string) bool {
 			return milestoneReviewRefused(ReviewArchiveFor(s), ReviewRecordsFor(s), scope)

@@ -15,7 +15,7 @@ func TestAttentionSnapshotListsWhatTheDiskLists(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	snapshot := store.withSpecSnapshot()
+	snapshot := withSpecSnapshot(store)
 	first, err := Specs(snapshot).List("", "")
 	if err != nil {
 		t.Fatal(err)
@@ -50,7 +50,7 @@ func TestAttentionSnapshotListsTheSameBundles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	through, err := ReviewArchiveFor(store.withSpecSnapshot()).ListReviewBundles("spec:backend")
+	through, err := ReviewArchiveFor(withSpecSnapshot(store)).ListReviewBundles("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

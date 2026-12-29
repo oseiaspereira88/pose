@@ -285,7 +285,7 @@ func (op *governanceReadViewOperation) route(name, producer, project string) *go
 	}
 	pinned := rootStore
 	pinned.Root, pinned.FS = rootPath, view.filesFor(producer)
-	pinned = pinned.PinIndexes()
+	pinned = PinIndexes(pinned)
 	if pinned.indexPin != nil {
 		*slot = *pinned.indexPin
 		entry.indexPin = slot
@@ -2675,10 +2675,9 @@ func (f *governanceReadViewFiles) GovernanceReadViewRootFor(path string) string 
 // Rebinding a producer drops review-local state. Only a new operation
 // also discards the catalogue and index generation.
 func clearReviewState(s *Store) {
-	s.doctorCloseoutMemo = nil
-	s.closeoutTrace = nil
+	s.diagnostic = diagnosticContext{}
 	s.reviewView = nil
-	s.reviewReuse = nil
+	s.review.reuse = nil
 }
 
 // withoutGovernanceReadView gives a new operation the original Files binding,

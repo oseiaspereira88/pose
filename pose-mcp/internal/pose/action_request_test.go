@@ -105,7 +105,7 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 		if len(events) != 1 {
 			return fmt.Errorf("local journal grew while foreign subject guard was busy: %d events", len(events))
 		}
-		writeErr := foreignStore.withGovernanceWriteGuard("test.foreign-spec-write", func(guarded Store) error {
+		writeErr := withGovernanceWriteGuard(foreignStore, "test.foreign-spec-write", func(guarded Store) error {
 			path := filepath.Join(guarded.Root, ".pose", "specs", "backend", "spec.md")
 			return guarded.fsys().Publish(path, []byte("---\nslug: backend\nstatus: done\n---\n\n# Changed while fenced\n"), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAny})
 		})

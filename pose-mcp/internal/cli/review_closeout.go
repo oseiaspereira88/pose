@@ -1917,7 +1917,7 @@ func cmdCloseLocalWithStoreEffect(store posemodel.Store, ref string, guard func(
 		}
 	}
 	var result int
-	err := store.WithCloseoutWriteGuard("close.transition", ref, func(guarded posemodel.Store) error {
+	err := posemodel.WithCloseoutWriteGuard(store, "close.transition", ref, func(guarded posemodel.Store) error {
 		result = cmdCloseLocalWithGuardedStore(guarded.Root, guarded, ref, guard, stdout, stderr, transitioned)
 		return nil
 	})
@@ -1940,7 +1940,7 @@ func cliCloseGovernedPreflightRefusal(store posemodel.Store, ref string) error {
 	if err != nil || scope.Kind != "spec" {
 		return nil
 	}
-	return store.WithGovernanceWriteGuardForProjects("close.restriction-refusal", nil, func(guarded posemodel.Store) error {
+	return posemodel.WithGovernanceWriteGuardForProjects(store, "close.restriction-refusal", nil, func(guarded posemodel.Store) error {
 		policy, err := posemodel.ReviewSettingsFor(guarded).GetReviewPolicy()
 		if err != nil || policy.Enabled || policy.AgencyReadinessVersion != posemodel.AgencyReadinessPolicyVersion {
 			return err

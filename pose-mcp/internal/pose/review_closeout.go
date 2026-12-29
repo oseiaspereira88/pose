@@ -502,7 +502,7 @@ func withGovernanceReviewReadViewAttempt[T any](s Store, producer string, attemp
 		return zero, err
 	}
 	base, view := beginGovernanceReadView(s)
-	store := view.bindProducer(base, producer).PinIndexes()
+	store := PinIndexes(view.bindProducer(base, producer))
 	_, _ = captureGovernanceSourceRevision(store.fsys(), store.Root, producer)
 	result, operationErr := run(store)
 	audit := view.audit()
