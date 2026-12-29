@@ -41,15 +41,15 @@ func TestATranscriptObjectIsReadOncePerOperation(t *testing.T) {
 	}
 	// The second root shares the allowance and the ledger, and holds the
 	// same run with another transcript: it is read, and it does not match.
-	other := Store{Root: second, inventory: store.inventory}
+	other := Store{Root: second, capture: reviewCapture{inventory: store.capture.inventory}}
 	if why := runTranscriptsFor(other).reviewRunTranscriptIntact(run); why == "" {
 		t.Fatal("N902: the second root inherited the first root's verification")
 	}
-	ledger, _ := operationTranscriptBudget(store.fsys(), store.inventory)
+	ledger, _ := operationTranscriptBudget(FilesOrNative(store.FS), store.capture.inventory)
 	a := ledger.charge(NativeFiles(), "r1", filepath.Join(first, ".pose/reviews/runs/r1/transcript.log"))
-	spent := store.inventory.remaining
+	spent := store.capture.inventory.remaining
 	b := ledger.charge(NativeFiles(), "r1", filepath.Join(second, ".pose/reviews/runs/r1/transcript.log"))
-	if a != "" || b != "" || store.inventory.remaining >= spent {
+	if a != "" || b != "" || store.capture.inventory.remaining >= spent {
 		t.Fatalf("N902: the second root's transcript was not admitted on its own: %q %q", a, b)
 	}
 }

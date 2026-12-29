@@ -15,7 +15,7 @@ func lockSpecTransferRoots(stores map[string]Store) (func(), error) {
 	var sharedLease *GovernanceWriteLease
 	guardedCount := 0
 	for _, store := range stores {
-		lease, present := governanceWriteGuardInFiles(store.fsys())
+		lease, present := governanceWriteGuardInFiles(FilesOrNative(store.FS))
 		if !present {
 			continue
 		}
@@ -91,8 +91,8 @@ func withSpecTransferWriteGuard(resolver ArtifactResolver, plan SpecTransferPlan
 		if err != nil {
 			return specTransferError("unavailable-project")
 		}
-		store.FederatedProjectID = id
-		if store.fsys().Preview() != nil {
+		store.Federation.ProjectID = id
+		if FilesOrNative(store.FS).Preview() != nil {
 			return governanceGuardError(ErrGovernanceWriteGuardUnsupported, operation, id, errors.New("spec transfer writes require native Files"))
 		}
 		stores = append(stores, store)

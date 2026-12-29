@@ -930,8 +930,8 @@ type ComponentAssessments struct {
 func Assessments(s Store) ComponentAssessments {
 	return ComponentAssessments{
 		root:      s.Root,
-		files:     s.fsys(),
-		project:   s.FederatedProjectID,
+		files:     FilesOrNative(s.FS),
+		project:   s.Federation.ProjectID,
 		listSpecs: Specs(s).List,
 	}
 }

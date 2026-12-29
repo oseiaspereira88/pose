@@ -362,7 +362,7 @@ func paceChanged(before, after Forecast) bool {
 // graph to score an earlier week. Neither checkout is switched or updated.
 func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (Estimate, error) {
 	old := Store{Root: previousRoot}
-	project, declared, err := ReadProjectFileIn(old.fsys(), old.Root)
+	project, declared, err := ReadProjectFileIn(FilesOrNative(old.FS), old.Root)
 	if err != nil || !declared {
 		return Estimate{}, fmt.Errorf("historical project identity required")
 	}
@@ -396,10 +396,10 @@ func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (E
 	if err = check(); err != nil {
 		return Estimate{}, err
 	}
-	if _, err = CaptureGovernanceRawHistoryGitIn(s.fsys(), s.Root, "estimate-ancestor", 1024, "merge-base", "--is-ancestor", revision, head); err != nil {
+	if _, err = CaptureGovernanceRawHistoryGitIn(FilesOrNative(s.FS), s.Root, "estimate-ancestor", 1024, "merge-base", "--is-ancestor", revision, head); err != nil {
 		return Estimate{}, fmt.Errorf("historical revision is not a verified ancestor: %w", err)
 	}
-	stamp, err := CaptureGovernanceRawHistoryGitIn(old.fsys(), old.Root, "estimate-origin", 1024, "log", "-1", "--format=%cI", revision, "--")
+	stamp, err := CaptureGovernanceRawHistoryGitIn(FilesOrNative(old.FS), old.Root, "estimate-origin", 1024, "log", "-1", "--format=%cI", revision, "--")
 	if err != nil {
 		return Estimate{}, err
 	}

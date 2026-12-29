@@ -14,9 +14,9 @@ var errLedgerSelectionLimit = errors.New("pose: review ledger coverage unavailab
 
 type ledgerSelectionBudget struct{ records, input, text int }
 
-func selectionBudget(s Store) ledgerSelectionBudget {
+func selectionBudget(view *reviewOperationView) ledgerSelectionBudget {
 	b := ledgerSelectionBudget{catalogueRecords, catalogueInput, catalogueMetadata}
-	if v := s.reviewView; v != nil {
+	if v := view; v != nil {
 		b.records = min(b.records, v.maxRecords)
 		b.input = min(b.input, v.maxInputBytes)
 		b.text = min(b.text, v.maxRetainedText)

@@ -349,8 +349,8 @@ func (s AcceptanceReader) federatedAcceptance(projectID string, coordinator Arti
 		}
 		source = resolver.withSpecSnapshot(proven.Project, source)
 		projectRoots[proven.Project] = source
-		source.FederatedProjectID = proven.Project
-		source.FederatedResolver = &resolver
+		source.Federation.ProjectID = proven.Project
+		source.Federation.Resolver = &resolver
 		artifactValid := true
 		if err := verifyFederatedArtifactAtRevision(s.files, source, proven, resolved); err != nil {
 			artifactValid = false

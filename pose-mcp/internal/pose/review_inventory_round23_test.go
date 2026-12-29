@@ -14,14 +14,14 @@ func TestARetiredOperationsAllowanceIsNotCarried(t *testing.T) {
 	if err := WithReviewOperationView(Store{Root: t.TempDir()}, func(st Store) { escaped = st }); err != nil {
 		t.Fatal(err)
 	}
-	if escaped.inventory == nil {
+	if escaped.capture.inventory == nil {
 		t.Fatal("the operation set no allowance")
 	}
 	next, err := prepareReviewOperationRead(escaped)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if next.inventory != nil {
+	if next.capture.inventory != nil {
 		t.Fatal("Allowance4Lifecycle: the retired operation's allowance was carried")
 	}
 }
@@ -33,7 +33,7 @@ func TestWithReviewInventoryDropsARetiredAllowance(t *testing.T) {
 	if err := WithReviewOperationView(Store{Root: t.TempDir()}, func(st Store) { escaped = st }); err != nil {
 		t.Fatal(err)
 	}
-	if escaped.inventory == nil || WithReviewInventory(escaped).inventory == escaped.inventory {
+	if escaped.capture.inventory == nil || WithReviewInventory(escaped).capture.inventory == escaped.capture.inventory {
 		t.Fatal("N506: WithReviewInventory kept the retired operation's allowance")
 	}
 }
@@ -65,7 +65,7 @@ func TestAReplayDrawsFromTheOperationAllowance(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
-		budget := reviewInventory(shared.fsys(), shared.inventory)
+		budget := reviewInventory(FilesOrNative(shared.FS), shared.capture.inventory)
 		r := ReadClosures(shared).NewInventoryReadClosureReplayer(root)
 		defer r.Close()
 		before := budget.remaining

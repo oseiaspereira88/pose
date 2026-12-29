@@ -44,7 +44,7 @@ func TestReleaseRecovery(t *testing.T) {
 			if stop == "one" || stop == "both" {
 				suffix = ".prepare-" + v + ".json"
 			}
-			fault.FS = lostReleaseAck{s.fsys(), suffix}
+			fault.FS = lostReleaseAck{FilesOrNative(s.FS), suffix}
 			r := ReleaseWrites(fault).PrepareRelease(v, false, "")
 			if len(r.Unconfirmed) != 1 {
 				t.Fatalf("%+v %v", r, r.Error)
@@ -82,7 +82,7 @@ func TestReleaseRecovery(t *testing.T) {
 func TestReleaseRecoveryConflict(t *testing.T) {
 	s := recoveryStore(t)
 	fault := s
-	fault.FS = lostReleaseAck{s.fsys(), "v1.0.0.md"}
+	fault.FS = lostReleaseAck{FilesOrNative(s.FS), "v1.0.0.md"}
 	if r := ReleaseWrites(fault).PrepareRelease("v1.0.0", false, ""); len(r.Unconfirmed) != 1 {
 		t.Fatal(r.Error)
 	}
@@ -114,7 +114,7 @@ func TestReleaseRecoveryRecord(t *testing.T) {
 	e := ReleaseEvidence{SchemaVersion: 1, Version: v, Tag: v, Provider: "github", Repository: "owner/repo", Commit: commit}
 	writeSourceFixture(t, s.Root, "proof.json", string(CanonicalJSON(e)))
 	fault := s
-	fault.FS = lostReleaseAck{s.fsys(), "events.jsonl"}
+	fault.FS = lostReleaseAck{FilesOrNative(s.FS), "events.jsonl"}
 	if r := ReleaseWrites(fault).RecordReleaseEvent(v, "tagged", "proof.json"); len(r.Unconfirmed) != 1 {
 		t.Fatal(r, r.Error)
 	}

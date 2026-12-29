@@ -205,7 +205,7 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	}
 	run := dispatchConclusion(t, f, "interrupted")
 	pending := ReviewConclusion{SchemaVersion: 1, RunID: run.RunID, BundleID: run.BundleID, Scope: run.Scope, State: ReviewConclusionPending, Decision: "approved", ConcludedAt: time.Now().UTC().Format(time.RFC3339Nano)}
-	if _, err := writeReviewConclusion(f.store.Root, f.store.fsys(), Evidence(f.store).reviewConclusionRel, pending, nil); err != nil {
+	if _, err := writeReviewConclusion(f.store.Root, FilesOrNative(f.store.FS), Evidence(f.store).reviewConclusionRel, pending, nil); err != nil {
 		t.Fatal(err)
 	}
 	// An attestation that names the run but is not its signed conclusion is
@@ -250,7 +250,7 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	// The record lost after the attestation was written: a preview says so
 	// and writes nothing; apply completes it with that attestation.
 	_, raw, _ := readReviewConclusionRaw(f.store.Root, Evidence(f.store).reviewConclusionRel, run.RunID)
-	if _, err := writeReviewConclusion(f.store.Root, f.store.fsys(), Evidence(f.store).reviewConclusionRel, pending, raw); err != nil {
+	if _, err := writeReviewConclusion(f.store.Root, FilesOrNative(f.store.FS), Evidence(f.store).reviewConclusionRel, pending, raw); err != nil {
 		t.Fatal(err)
 	}
 	_, before, _ := readReviewConclusionRaw(f.store.Root, Evidence(f.store).reviewConclusionRel, run.RunID)
@@ -336,7 +336,7 @@ func TestConcludeReviewRunRefusesAnIncompleteRecovery(t *testing.T) {
 	}
 	_, raw, _ := readReviewConclusionRaw(f.store.Root, Evidence(f.store).reviewConclusionRel, run.RunID)
 	pending := ReviewConclusion{SchemaVersion: 1, RunID: run.RunID, BundleID: run.BundleID, Scope: run.Scope, State: ReviewConclusionPending, Decision: "approved", ConcludedAt: time.Now().UTC().Format(time.RFC3339Nano)}
-	if _, err := writeReviewConclusion(f.store.Root, f.store.fsys(), Evidence(f.store).reviewConclusionRel, pending, raw); err != nil {
+	if _, err := writeReviewConclusion(f.store.Root, FilesOrNative(f.store.FS), Evidence(f.store).reviewConclusionRel, pending, raw); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(f.store.Root, ".pose", "review-attestations", "rva-ffffffffffffffff.json"), []byte("{"), 0o644); err != nil {

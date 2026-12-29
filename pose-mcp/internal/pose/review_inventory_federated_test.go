@@ -10,7 +10,7 @@ func TestOneOperationHasOneAllowanceAcrossRoots(t *testing.T) {
 	other, _ := d7ProbeCoordinatorRoot(t)
 	err := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
 		federated := Store{Root: other, FS: shared.FS}
-		if a, b := reviewInventory(shared.fsys(), shared.inventory), reviewInventory(federated.fsys(), federated.inventory); a != b {
+		if a, b := reviewInventory(FilesOrNative(shared.FS), shared.capture.inventory), reviewInventory(FilesOrNative(federated.FS), federated.capture.inventory); a != b {
 			t.Error("N807: a federated root opened an allowance of its own")
 		}
 		return nil
@@ -19,11 +19,11 @@ func TestOneOperationHasOneAllowanceAcrossRoots(t *testing.T) {
 		t.Fatal(err)
 	}
 	standalone := WithReviewInventory(Store{Root: root})
-	first, err := operationTranscriptBudget(standalone.fsys(), standalone.inventory)
+	first, err := operationTranscriptBudget(FilesOrNative(standalone.FS), standalone.capture.inventory)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := operationTranscriptBudget(standalone.fsys(), standalone.inventory)
+	second, err := operationTranscriptBudget(FilesOrNative(standalone.FS), standalone.capture.inventory)
 	if err != nil {
 		t.Fatal(err)
 	}

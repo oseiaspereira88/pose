@@ -92,7 +92,7 @@ func TestResidualTriageDecision(t *testing.T) {
 		t.Fatal(err)
 	}
 	faulty := s
-	faulty.FS = uncertainTriage{s.fsys()}
+	faulty.FS = uncertainTriage{FilesOrNative(s.FS)}
 	if _, e := TriageFor(faulty).TriageAction(id, actor, "k1", true, now); !errors.Is(e, ErrPublishUnsynced) {
 		t.Fatal(e)
 	}

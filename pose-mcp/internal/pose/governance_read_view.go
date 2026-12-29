@@ -263,7 +263,7 @@ func (op *governanceReadViewOperation) route(name, producer, project string) *go
 	}
 	rootStore = withoutGovernanceReadView(rootStore)
 	rootStore.Root = rootPath
-	view := newGovernanceReadView(rootPath, rootStore.fsys())
+	view := newGovernanceReadView(rootPath, FilesOrNative(rootStore.FS))
 	ready := make(chan struct{})
 	entry := &governanceReadViewRoot{project: rootID, root: rootPath, revision: "unknown", indexGeneration: "legacy", store: rootStore, view: view, ready: ready, producers: map[string]bool{producer: true}}
 	op.roots = append(op.roots, entry)
@@ -286,8 +286,8 @@ func (op *governanceReadViewOperation) route(name, producer, project string) *go
 	pinned := rootStore
 	pinned.Root, pinned.FS = rootPath, view.filesFor(producer)
 	pinned = PinIndexes(pinned)
-	if pinned.indexPin != nil {
-		*slot = *pinned.indexPin
+	if pinned.snapshots.index != nil {
+		*slot = *pinned.snapshots.index
 		entry.indexPin = slot
 		switch slot.Status {
 		case IndexGenerationCurrent:
@@ -687,7 +687,7 @@ func (op *governanceReadViewOperation) indexInputBinding(files Files, root, prod
 	resolver.Roots = op.rootsForProducer(resolver.Roots, files, producer)
 	resolver.snapshots = nil
 	resolver.governanceDepthLimit = 8
-	return IndexInputBindingForStoreIn(Store{Root: root, FS: files, FederatedProjectID: project, FederatedResolver: &resolver}, name)
+	return IndexInputBindingForStoreIn(Store{Root: root, FS: files, Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}, name)
 }
 
 func (s indexObservation) governanceIndexConsumed(status IndexGenerationStatus, err error, pin *IndexGenerationView) {
@@ -817,20 +817,20 @@ func readViewDirMetadataBytes(entries []fs.DirEntry) int64 {
 func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Store, *governanceReadView) {
 	base := withoutGovernanceReadView(s)
 	resolver := ArtifactResolver{}
-	project := strings.TrimSpace(base.FederatedProjectID)
-	consumerHasResolver := base.FederatedResolver != nil
-	consumerHasRoots := consumerHasResolver && base.FederatedResolver.Roots != nil
+	project := strings.TrimSpace(base.Federation.ProjectID)
+	consumerHasResolver := base.Federation.Resolver != nil
+	consumerHasRoots := consumerHasResolver && base.Federation.Resolver.Roots != nil
 	fromEnvironment := !consumerHasResolver
 	var resolverErr error
 	projectBindingAmbiguous := false
 	projectBindingOverflow := false
-	if base.FederatedResolver != nil {
-		resolver = *base.FederatedResolver
+	if base.Federation.Resolver != nil {
+		resolver = *base.Federation.Resolver
 		if resolver.Roots == nil {
 			resolverErr = errors.New("authorized project roots are unavailable")
 		} else if project == "" {
 			var found bool
-			project, found, projectBindingAmbiguous, projectBindingOverflow = uniqueProjectIDForRootIn(base.fsys(), resolver.Roots, base.Root, resolver.Authorize)
+			project, found, projectBindingAmbiguous, projectBindingOverflow = uniqueProjectIDForRootIn(FilesOrNative(base.FS), resolver.Roots, base.Root, resolver.Authorize)
 			if projectBindingAmbiguous {
 				project = ""
 				resolverErr = errors.New("project root has multiple authorized project identities")
@@ -838,7 +838,7 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 				project = ""
 				resolverErr = errors.New("authorized project root registry exceeds its bounded snapshot budget")
 			} else if !found {
-				candidate, identityErr := ResolveDefaultProjectIDIn(base.fsys(), base.Root)
+				candidate, identityErr := ResolveDefaultProjectIDIn(FilesOrNative(base.FS), base.Root)
 				if identityErr != nil {
 					project = ""
 					resolverErr = fmt.Errorf("primary project identity could not be resolved: %w", identityErr)
@@ -847,11 +847,11 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 					resolverErr = errors.New("primary project identity is not authorized")
 				} else {
 					selected, selectionErr := resolver.Roots.StoreFor(candidate)
-					if selectionErr == nil && sameProjectRoot(base.fsys(), base.Root, selected.Root) {
+					if selectionErr == nil && sameProjectRoot(FilesOrNative(base.FS), base.Root, selected.Root) {
 						project = candidate
 					} else if isUnknownProjectSelection(selectionErr) && rootsHaveNoDefaultProjectID(resolver.Roots) {
 						implicitDefault, defaultErr := resolver.Roots.StoreFor("")
-						if defaultErr == nil && sameProjectRoot(base.fsys(), base.Root, implicitDefault.Root) {
+						if defaultErr == nil && sameProjectRoot(FilesOrNative(base.FS), base.Root, implicitDefault.Root) {
 							project = candidate
 						} else {
 							project = ""
@@ -865,10 +865,10 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 			}
 		}
 	} else {
-		resolver, project, resolverErr = EnvironmentArtifactResolverIn(base.fsys(), base.Root, "")
+		resolver, project, resolverErr = EnvironmentArtifactResolverIn(FilesOrNative(base.FS), base.Root, "")
 	}
 	if project == "" && fromEnvironment && !projectBindingAmbiguous && !projectBindingOverflow {
-		candidate, identityErr := ResolveDefaultProjectIDIn(base.fsys(), base.Root)
+		candidate, identityErr := ResolveDefaultProjectIDIn(FilesOrNative(base.FS), base.Root)
 		if identityErr == nil {
 			project = candidate
 		} else if resolverErr == nil {
@@ -876,11 +876,11 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 		}
 	}
 	if resolver.Roots == nil {
-		resolver.Roots = NewRootsIn(base.fsys(), RootsConfig{DefaultRoot: base.Root, DefaultProjectID: project})
+		resolver.Roots = NewRootsIn(FilesOrNative(base.FS), RootsConfig{DefaultRoot: base.Root, DefaultProjectID: project})
 	}
 	resolver.governanceDepthLimit = 8
-	resolver.FS = base.fsys()
-	base.FederatedProjectID = project
+	resolver.FS = FilesOrNative(base.FS)
+	base.Federation.ProjectID = project
 	if consumerHasResolver {
 		consumerResolver := resolver
 		if !consumerHasRoots {
@@ -888,14 +888,14 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 			// federated root registry it did not supply.
 			consumerResolver.Roots = nil
 		}
-		base.FederatedResolver = &consumerResolver
+		base.Federation.Resolver = &consumerResolver
 	} else {
 		// The operation uses the environment resolver to bind its identity and
 		// authorized root vector. Do not install that resolver on the consumer
 		// Store: a plain local Store has not opted into federated semantics.
-		base.FederatedResolver = nil
+		base.Federation.Resolver = nil
 	}
-	primary := newGovernanceReadView(base.Root, base.fsys())
+	primary := newGovernanceReadView(base.Root, FilesOrNative(base.FS))
 	op := &governanceReadViewOperation{
 		primary: primary, resolver: resolver, baseStore: base, mainProject: project,
 		allowMissingPrimarySourceRevision: len(allowMissingPrimaryRevision) > 0 && allowMissingPrimaryRevision[0],
@@ -924,7 +924,7 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 		currentProject := project
 		if fromEnvironment {
 			var err error
-			currentResolver, currentProject, err = EnvironmentArtifactResolverIn(base.fsys(), base.Root, "")
+			currentResolver, currentProject, err = EnvironmentArtifactResolverIn(FilesOrNative(base.FS), base.Root, "")
 			if err != nil {
 				return map[string]string{}, map[string]bool{}, true
 			}
@@ -2676,7 +2676,7 @@ func (f *governanceReadViewFiles) GovernanceReadViewRootFor(path string) string 
 // also discards the catalogue and index generation.
 func clearReviewState(s *Store) {
 	s.diagnostic = diagnosticContext{}
-	s.reviewView = nil
+	s.capture.view = nil
 	s.review.reuse = nil
 }
 
@@ -2684,11 +2684,11 @@ func clearReviewState(s *Store) {
 // never an earlier observation that has already been finalized. Operation
 // caches tied to that observation are dropped with it.
 func withoutGovernanceReadView(s Store) Store {
-	if base, unwrapped := unwrapGovernanceReadViewFiles(s.fsys()); unwrapped {
+	if base, unwrapped := unwrapGovernanceReadViewFiles(FilesOrNative(s.FS)); unwrapped {
 		s.FS = base
 	}
-	if s.FederatedResolver != nil {
-		resolver := *s.FederatedResolver
+	if s.Federation.Resolver != nil {
+		resolver := *s.Federation.Resolver
 		if base, unwrapped := unwrapGovernanceReadViewFiles(resolver.fsys()); unwrapped {
 			resolver.FS = base
 		}
@@ -2710,11 +2710,10 @@ func withoutGovernanceReadView(s Store) Store {
 			}
 		}
 		resolver.snapshots = nil
-		s.FederatedResolver = &resolver
+		s.Federation.Resolver = &resolver
 	}
-	s.specs = nil
+	s.snapshots = readSnapshots{}
 	clearReviewState(&s)
-	s.indexPin = nil
 	return s
 }
 
@@ -2729,18 +2728,7 @@ func unwrapGovernanceReadViewFiles(files Files) (Files, bool) {
 func (view *governanceReadView) bindProducer(s Store, producer string) Store {
 	s.FS = view.filesFor(producer)
 	clearReviewState(&s)
-	if s.FederatedResolver != nil {
-		resolver := *s.FederatedResolver
-		resolver.FS = s.FS
-		if view.operation != nil {
-			resolver.Roots = view.operation.rootsForProducer(resolver.Roots, s.FS, producer)
-		} else {
-			resolver.Roots = cloneRootsWithFiles(resolver.Roots, s.FS)
-		}
-		resolver.governanceDepthLimit = 8
-		resolver.snapshots = nil
-		s.FederatedResolver = &resolver
-	}
+	s.Federation = s.Federation.forProducer(s.FS, view.operation, producer)
 	return s
 }
 
@@ -3210,7 +3198,7 @@ func indexObservationFor(s Store) indexObservation {
 	return indexObservation{
 		readIndexGeneration: IndexReads(s).ReadIndexGeneration,
 		root:                s.Root,
-		files:               s.fsys(),
-		indexPin:            s.indexPin,
+		files:               FilesOrNative(s.FS),
+		indexPin:            s.snapshots.index,
 	}
 }

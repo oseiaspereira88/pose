@@ -366,7 +366,7 @@ func reviewPlanningFor(s Store) reviewPlanning {
 		readReviewBundles:   ReviewArchiveFor(s).ReadReviewBundles,
 		listRoadmaps:        Roadmaps(s).List,
 		root:                s.Root,
-		files:               s.fsys(),
+		files:               FilesOrNative(s.FS),
 		soleMember:          closeoutMembersFor(s).soleMemberOf,
 		lastOpenMember:      closeoutMembersFor(s).lastOpenMemberOf,
 		integrity:           DeliveryFor(s).GetDeliveryIntegrity,

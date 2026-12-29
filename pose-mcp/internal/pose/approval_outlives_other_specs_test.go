@@ -74,7 +74,7 @@ func TestADependencyQualifiedWithThisProjectIsLocal(t *testing.T) {
 		if _, err := ParseArtifactRef(raw); err != nil {
 			continue
 		}
-		if got := localSpecDependency(store.FederatedProjectID, ProjectFor(store).WriteProjectID, raw); got != "dep" {
+		if got := localSpecDependency(store.Federation.ProjectID, ProjectFor(store).WriteProjectID, raw); got != "dep" {
 			t.Errorf("F1: %s was not read as the local spec: %q", raw, got)
 		}
 		open := specDependencyReaderFor(store).openSpecDependencies(Spec{Slug: "top", DependsOn: []string{raw}})
@@ -83,7 +83,7 @@ func TestADependencyQualifiedWithThisProjectIsLocal(t *testing.T) {
 		}
 	}
 	for _, raw := range []string{"xref:proj.other/spec:dep", "milestone:serie/m1", "roadmap:serie"} {
-		if got := localSpecDependency(store.FederatedProjectID, ProjectFor(store).WriteProjectID, raw); got != "" {
+		if got := localSpecDependency(store.Federation.ProjectID, ProjectFor(store).WriteProjectID, raw); got != "" {
 			t.Errorf("F1: %s was read as a local spec: %q", raw, got)
 		}
 	}

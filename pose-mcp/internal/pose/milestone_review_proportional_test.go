@@ -200,7 +200,7 @@ func TestAnApprovedOpenSpecIsNotInherited(t *testing.T) {
 	// Twice: federated acceptance refuses an open member too, and a store with no
 	// resolver has only the state of the spec to go by.
 	unresolved := s
-	unresolved.FederatedResolver = nil
+	unresolved.Federation.Resolver = nil
 	for _, store := range []Store{s, unresolved} {
 		if verification, err := Verification(store).VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
 			t.Fatalf("a milestone inherited from a spec not closed: %+v %v", verification, err)
@@ -286,11 +286,11 @@ func TestADeclarationRescuesATerminalSingleton(t *testing.T) {
 	if err != nil || !verification.Approved || verification.ApprovalOrigin != "declared:roadmap:program" {
 		t.Fatalf("the declaration did not rescue it: %+v %v", verification, err)
 	}
-	source, err := s.FederatedResolver.Roots.StoreFor("source")
+	source, err := s.Federation.Resolver.Roots.StoreFor("source")
 	if err != nil {
 		t.Fatal(err)
 	}
-	source.FederatedProjectID, source.FederatedResolver = "source", s.FederatedResolver
+	source.Federation.ProjectID, source.Federation.Resolver = "source", s.Federation.Resolver
 	bindCurrentReviewFixture(t, source)
 	bindCurrentReviewFixture(t, s)
 	state, err := Closeouts(s).GetCloseoutState("milestone:program/core")
@@ -305,11 +305,11 @@ func TestAnExternalConsumerHoldsTheRoadmapOfADeclaredMilestone(t *testing.T) {
 	editRoadmapFixture(t, root, "- specs: backend\n", "- specs: backend, extra\n")
 	editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: closed before reviews\n")
 	editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
-	source, sourceErr := s.FederatedResolver.Roots.StoreFor("source")
+	source, sourceErr := s.Federation.Resolver.Roots.StoreFor("source")
 	if sourceErr != nil {
 		t.Fatal(sourceErr)
 	}
-	source.FederatedProjectID, source.FederatedResolver = "source", s.FederatedResolver
+	source.Federation.ProjectID, source.Federation.Resolver = "source", s.Federation.Resolver
 	bindCurrentReviewFixture(t, source)
 	bindCurrentReviewFixture(t, s)
 	identity := ArtifactRef{Kind: "milestone", Slug: "program", Milestone: "core", Project: "coordinator"}
@@ -402,7 +402,7 @@ func TestARetainedRoadmapDoesNotCoverADeclarationItNeverRead(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			root, s := inheritedFixture(t)
-			s.FederatedResolver = nil
+			s.Federation.Resolver = nil
 			editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 			if name != "added" {
 				editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: first\n")

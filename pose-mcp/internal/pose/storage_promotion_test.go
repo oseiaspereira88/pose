@@ -139,7 +139,7 @@ func TestStorageProofReplacement(t *testing.T) {
 	}
 	s := Store{Root: root, FS: files}
 	var r OperationResult
-	if err := releasePublish(s.fsys(), &r, "manifest", filepath.Join(root, "release"), nil, raw); err == nil || len(r.Unconfirmed) != 1 || len(r.Effects) != 0 {
+	if err := releasePublish(FilesOrNative(s.FS), &r, "manifest", filepath.Join(root, "release"), nil, raw); err == nil || len(r.Unconfirmed) != 1 || len(r.Effects) != 0 {
 		t.Fatal(r, err)
 	}
 	if string(raw) != "original" {
@@ -170,7 +170,7 @@ func TestStorageConclusionReplacement(t *testing.T) {
 	root := t.TempDir()
 	record := ReviewConclusion{SchemaVersion: 1, RunID: "rrn-0123456789abcdef", State: ReviewConclusionRefused, Reasons: []string{"not ready"}}
 	s := Store{Root: root, FS: replacedProofFiles{NativeFiles()}}
-	got, err := publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, Conclusions(s).ReadReviewConclusion, record, true, nil)
+	got, err := publishReviewConclusion(s.Root, FilesOrNative(s.FS), Evidence(s).reviewConclusionRel, Conclusions(s).ReadReviewConclusion, record, true, nil)
 	if !errors.Is(err, ErrPublishUnsynced) || got.Replayed {
 		t.Fatal(got, err)
 	}

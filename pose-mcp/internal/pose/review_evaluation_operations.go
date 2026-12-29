@@ -3,7 +3,7 @@ package pose
 // Keep generation selection at the start of each call. A reusable planner
 // must not retain the first generation it observed across operations.
 func pinIndexesIfNeeded(s Store) Store {
-	if s.indexPin == nil {
+	if s.snapshots.index == nil {
 		return PinIndexes(s)
 	}
 	return s
@@ -21,7 +21,7 @@ type ScopeDigestReader struct {
 func ScopeDigests(s Store) ScopeDigestReader {
 	return ScopeDigestReader{
 		root:     s.Root,
-		files:    s.fsys(),
+		files:    FilesOrNative(s.FS),
 		spec:     Specs(s).Get,
 		roadmap:  Roadmaps(s).Get,
 		validate: Remediations(s).ValidateRemediationLineage,
@@ -47,7 +47,7 @@ func ReviewPlans(store Store) ReviewPlanner {
 			s := pinIndexesIfNeeded(store)
 			return reviewPlanView{
 				root:      s.Root,
-				files:     s.fsys(),
+				files:     FilesOrNative(s.FS),
 				digest:    ScopeDigests(s).ScopeDigest,
 				members:   closeoutMembersFor(s),
 				index:     IndexReads(s),
@@ -111,14 +111,14 @@ func ReviewChecks(base Store) ReviewChecker {
 			s := reviewOperation(pinIndexesIfNeeded(base))
 			return reviewCheckView{
 				root:      s.Root,
-				files:     s.fsys(),
+				files:     FilesOrNative(s.FS),
 				digest:    ScopeDigests(s).ScopeDigest,
 				policy:    func() CloseoutPolicyReader { return CloseoutPolicyFor(s) },
 				members:   closeoutMembersFor(s),
 				lifecycle: scopeLifecycleFor(s),
 				verifier:  Verification(s),
 				standing:  func() reviewStanding { return reviewStandingFor(s) },
-				resolver:  s.FederatedResolver,
+				resolver:  s.Federation.Resolver,
 				manifest:  func() manifestReader { return manifestReaderFor(s) },
 				archive:   ReviewArchiveFor(s),
 				plans:     ReviewPlans(s),

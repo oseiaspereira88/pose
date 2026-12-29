@@ -1520,7 +1520,7 @@ type LayoutMigrator struct {
 // LayoutFor resolves the writer lock on each acquisition because publishing
 // layout 2 changes the lock path before the barrier is installed.
 func LayoutFor(s Store) LayoutMigrator {
-	return LayoutMigrator{root: s.Root, files: s.fsys(),
+	return LayoutMigrator{root: s.Root, files: FilesOrNative(s.FS),
 		guard: func(op string, run func(LayoutMigrator) error) error {
 			return WithGovernanceWriteGuard(op, []Store{s}, func(stores []Store) error { return run(LayoutFor(stores[0])) })
 		}}

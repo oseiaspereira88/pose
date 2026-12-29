@@ -320,8 +320,8 @@ func replaceIndex(projectRoot string, sourceFS Files, readGeneration func() Inde
 // current the pin is kept and says so, and reads fail with the reason.
 func PinIndexes(s Store) Store {
 	view := IndexReads(s).ReadIndexGeneration()
-	s.indexPin = &view
-	if readView, ok := s.fsys().(interface{ GovernanceReadView() *governanceReadView }); ok {
+	s.snapshots.index = &view
+	if readView, ok := FilesOrNative(s.FS).(interface{ GovernanceReadView() *governanceReadView }); ok {
 		if operation := readView.GovernanceReadView().operation; operation != nil {
 			operation.recordIndexPin(s.Root, &view)
 		}
@@ -487,7 +487,7 @@ func IndexInputBindingIn(files Files, root, name string) (string, bool) {
 			return "", false
 		}
 		material, err := BuildIndexFederatedMaterialIn(Store{
-			Root: root, FS: FilesOrNative(files), FederatedProjectID: project, FederatedResolver: &resolver,
+			Root: root, FS: FilesOrNative(files), Federation: ProjectBinding{ProjectID: project, Resolver: &resolver},
 		})
 		if err != nil {
 			return "", false
@@ -504,7 +504,7 @@ func IndexInputBindingForStoreIn(store Store, name string) (string, bool) {
 	if name == "federated-material" {
 		return keptIndexMaterialDigest(store)
 	}
-	return IndexInputBindingIn(store.fsys(), store.Root, name)
+	return IndexInputBindingIn(FilesOrNative(store.FS), store.Root, name)
 }
 
 // IndexInputBindingsForStoreIn computes all required bindings from a Store's
@@ -513,12 +513,12 @@ func IndexInputBindingForStoreIn(store Store, name string) (string, bool) {
 func IndexInputBindingsForStoreIn(store Store) (map[string]string, []string, bool) {
 	material, err := BuildIndexFederatedMaterialIn(store)
 	if err != nil {
-		bindings, unknown := indexInputBindingsWithoutFederatedMaterial(store.fsys(), store.Root)
+		bindings, unknown := indexInputBindingsWithoutFederatedMaterial(FilesOrNative(store.FS), store.Root)
 		unknown = append(unknown, "federated-material")
 		sort.Strings(unknown)
 		return bindings, uniqueSorted(unknown), false
 	}
-	bindings, unknown := IndexInputBindingsForFederatedMaterialIn(store.fsys(), store.Root, material.Projection)
+	bindings, unknown := IndexInputBindingsForFederatedMaterialIn(FilesOrNative(store.FS), store.Root, material.Projection)
 	return bindings, unknown, material.RequiresPrimaryRevision
 }
 
@@ -563,7 +563,7 @@ func IndexInputBindingsIn(files Files, root string) map[string]string {
 		return bindings
 	}
 	bindings, _, _ := IndexInputBindingsForStoreIn(Store{
-		Root: root, FS: FilesOrNative(files), FederatedProjectID: project, FederatedResolver: &resolver,
+		Root: root, FS: FilesOrNative(files), Federation: ProjectBinding{ProjectID: project, Resolver: &resolver},
 	})
 	return bindings
 }

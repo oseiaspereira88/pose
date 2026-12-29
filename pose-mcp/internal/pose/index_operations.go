@@ -10,7 +10,7 @@ type IndexReader struct {
 // IndexReads honors the pinned generation and records consumption in the
 // active governance view. Reading the descriptor itself needs no observer.
 func IndexReads(s Store) IndexReader {
-	return IndexReader{root: s.Root, files: s.fsys(), indexPin: s.indexPin,
+	return IndexReader{root: s.Root, files: FilesOrNative(s.FS), indexPin: s.snapshots.index,
 		observed: func(status IndexGenerationStatus, err error, pin *IndexGenerationView) {
 			indexObservationFor(s).governanceIndexConsumed(status, err, pin)
 		}}
@@ -34,5 +34,5 @@ type DeliveryReader struct {
 }
 
 func DeliveryFor(s Store) DeliveryReader {
-	return DeliveryReader{root: s.Root, files: s.fsys(), readIndex: IndexReads(s).ReadIndex}
+	return DeliveryReader{root: s.Root, files: FilesOrNative(s.FS), readIndex: IndexReads(s).ReadIndex}
 }

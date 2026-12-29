@@ -359,7 +359,7 @@ func reservationHistoryFor(s Store) reservationHistory {
 		listDelegationActive: (DelegationActivity{Root: s.Root}).ListDelegationActive,
 		readReviewRuns:       ReviewRuns(s).ReadReviewRuns,
 		root:                 s.Root,
-		files:                s.fsys(),
-		inventory:            s.inventory,
+		files:                FilesOrNative(s.FS),
+		inventory:            s.capture.inventory,
 	}
 }

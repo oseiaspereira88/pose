@@ -36,10 +36,10 @@ func TestUpdateOperationFactsReadProjectedPolicyResultsAndHistory(t *testing.T) 
 	if err := p.WriteFile(path, changed, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if reason := resultsFileDisagrees(projected.Root, projected.fsys(), graph); !strings.Contains(reason, "written again") {
+	if reason := resultsFileDisagrees(projected.Root, FilesOrNative(projected.FS), graph); !strings.Contains(reason, "written again") {
 		t.Fatalf("projected results lost: %s", reason)
 	}
-	if reason := resultsFileDisagrees(store.Root, store.fsys(), graph); reason != "" {
+	if reason := resultsFileDisagrees(store.Root, FilesOrNative(store.FS), graph); reason != "" {
 		t.Fatalf("physical results changed: %s", reason)
 	}
 	// Point the staged policy at another staged result. The error must name it.
@@ -50,7 +50,7 @@ func TestUpdateOperationFactsReadProjectedPolicyResultsAndHistory(t *testing.T) 
 	if err := p.WriteFile(filepath.Join(store.Root, ".pose/results/projected.json"), changed, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if reason := resultsFileDisagrees(projected.Root, projected.fsys(), graph); !strings.Contains(reason, "projected.json") {
+	if reason := resultsFileDisagrees(projected.Root, FilesOrNative(projected.FS), graph); !strings.Contains(reason, "projected.json") {
 		t.Fatalf("projected policy lost: %s", reason)
 	}
 	history := filepath.Join(store.Root, ".pose/reports/history/new.jsonl")

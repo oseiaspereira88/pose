@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 método de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Reduzir os 12 campos adicionais e as dependências de Store na composição. O teto permite apenas um método privado. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Reduzir os oito campos adicionais e as dependências de Store na composição. O teto impede novos métodos. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -1063,6 +1063,49 @@ consumidores de /healthz, /mcp e /admin/refresh. Tech-debt indicou
 quatro itens sem cobertura e duas fontes ilegíveis. A suíte integral e a
 verificação no pose-dist seguem pendentes. A spec permanece em andamento.
 
+### Vigésima quinta passagem exclusiva pela 14.12 em 2026-12-29
+
+Desde 7119edab5, Store passou de um método privado para zero métodos
+de produção. O acesso ao sistema de arquivos usa FilesOrNative. O teste
+de arquitetura exige a declaração de Store, recusa métodos públicos ou
+privados em todas as plataformas e limita os campos além de Root e FS
+a oito. A retirada dos métodos não encerra a migração das dependências.
+
+Dos 12 campos anteriores, indexMaterial saiu do agregado. A construção
+de índices usa indexAcceptanceFor para julgar as dependências locais
+pelo estado de origem sem consultar o próprio índice. A aceitação comum
+continua exigindo o fechamento quando aplicável.
+
+Seis campos anteriores passaram a formar três pares. ProjectBinding
+mantém projeto e resolvedor juntos sem ampliar a autorização ao vincular
+um produtor. readSnapshots preserva as referências ao catálogo e à
+geração na cópia e descarta ambas ao sair da operação. reviewCapture
+associa a visão ao orçamento de inventário. O catálogo, o cálculo do
+orçamento de seleção e a verificação da revisão primária do índice
+recebem dependências mais específicas.
+
+TestProjectBindingIsolatesProducerSnapshots cobre a autorização, a cópia
+das raízes e a distinção entre resolvedor ausente e explicitamente vazio.
+TestReviewCaptureRenewsRetiredAllowance cobre o compartilhamento da cota
+e a renovação depois do encerramento.
+Passaram a compilação, go vet ./..., 29 execuções com -race e 164 de
+165 testes comuns, incluindo o catálogo de 50 mil specs. A exceção foi
+TestFederationHelperWrites. A execução isolada em uma cópia de 7119edab5
+reproduziu os mesmos 18 apontamentos em 12 combinações de função e
+operação de arquivo. A regra de detecção permaneceu intacta.
+
+A comparação com 7119edab5 cobriu 123 casos CLI e 234 MCP, incluindo
+recusas. No MCP foram excluídos evaluated_at e observed_at dos relatórios
+pertinentes. A listagem de specs, os oito arquivos de índice, a selagem
+em fixture (7.615 bytes) e os três briefs coincidiram byte a byte.
+Attention manteve as 1.244 obrigações após excluir horários e durações.
+
+Discover atualizou a análise local. Integrate ainda aponta três rotas
+sem consumidor observado (/healthz, /mcp e /admin/refresh). Tech-debt
+registrou quatro itens sem cobertura e duas fontes ilegíveis. A suíte
+integral e a comparação no pose-dist continuam pendentes. R2 segue
+parcial enquanto consumidores dependerem desnecessariamente de Store.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -1161,9 +1204,9 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Revisar os consumidores dos 12 campos adicionais, começando pelos
-   vínculos federados e pelos snapshots de índices e specs. Preservar
-   o teto de um método privado e comparar as saídas no pose-dist.
+2. Revisar os consumidores que ainda recebem Store para obter apenas
+   raiz e arquivos. Preservar o teto de zero métodos e comparar as
+   saídas no pose-dist.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

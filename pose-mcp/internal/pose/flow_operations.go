@@ -17,7 +17,7 @@ type FlowReader struct {
 func FlowFor(s Store) FlowReader {
 	catalogue := Specs(s)
 	return FlowReader{
-		root: s.Root, files: s.fsys(),
+		root: s.Root, files: FilesOrNative(s.FS),
 		prepare: func() (FlowReader, error) {
 			v, err := prepareReviewOperationRead(s)
 			if err != nil {

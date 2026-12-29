@@ -3888,7 +3888,7 @@ func dispatchOriginFor(s Store) dispatchOrigin {
 		prepareReviewBundle:    Bundles(s).PrepareReviewBundle,
 		readReviewBundles:      ReviewArchiveFor(s).ReadReviewBundles,
 		root:                   s.Root,
-		files:                  s.fsys(),
+		files:                  FilesOrNative(s.FS),
 		loadBundle:             Evidence(s).LoadReviewBundle,
 	}
 }
@@ -3913,7 +3913,7 @@ func transcriptsForScan(s Store, ledger EvidenceLedger) runTranscripts {
 	return runTranscripts{
 		keyedEvidence: ledger.keyedEvidence,
 
-		root: s.Root, files: s.fsys(), inventory: s.inventory,
+		root: s.Root, files: FilesOrNative(s.FS), inventory: s.capture.inventory,
 		resolve: ledger.ResolveRelocatedPath,
 		readWitnessed: func(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
 			return reviewRunsForScan(s, ledger.keyedScan).readReviewRunsWitnessed(scope, witnessed)

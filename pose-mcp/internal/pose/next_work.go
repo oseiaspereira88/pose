@@ -485,24 +485,24 @@ func nextReviewRemediation(e ReviewEvaluation) bool {
 // A reservation can precede its marker. Until a verified receipt exists
 // even an old reservation needs explicit reconciliation by its producer.
 func busyReviewReservations(s Store, busy map[string]bool) error {
-	dirs, err := ledgerEntriesIn(s.fsys(), s.Root, reviewAttemptDir)
+	dirs, err := ledgerEntriesIn(FilesOrNative(s.FS), s.Root, reviewAttemptDir)
 	if err != nil {
 		return err
 	}
-	budget := reviewReadBudget(s.fsys(), s.inventory, nil)
+	budget := reviewReadBudget(FilesOrNative(s.FS), s.capture.inventory, nil)
 	for _, d := range dirs {
 		if !d.IsDir() || len(d.Name()) != 24 || !isLowerHex(d.Name()) {
 			return fmt.Errorf("invalid review attempt directory")
 		}
 		file := filepath.Join(InstancePath(s.Root, reviewAttemptDir), d.Name(), "000001.json")
 		var first DelegatedReviewAttempt
-		if err := readLedgerJSONBudgetIn(s.fsys(), file, &first, budget); err != nil {
+		if err := readLedgerJSONBudgetIn(FilesOrNative(s.FS), file, &first, budget); err != nil {
 			return err
 		}
 		if reviewAttemptKey(first.BundleID) != d.Name() {
 			return fmt.Errorf("invalid review attempt binding")
 		}
-		attempts, err := readDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory, first.BundleID, budget)
+		attempts, err := readDelegatedReviewAttempts(s.Root, FilesOrNative(s.FS), s.capture.inventory, first.BundleID, budget)
 		if err != nil {
 			return err
 		}

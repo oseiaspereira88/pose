@@ -141,7 +141,7 @@ func TestSealWithoutAManifestStales(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "consumes: xref:source/roadmap:component", "created_at: 2026-08-01")
 	local := s
-	local.FederatedResolver = nil
+	local.Federation.Resolver = nil
 	at := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	for i, ref := range []string{"spec:backend", "milestone:program/core"} {
 		sealed := at.Add(time.Duration(i) * 2 * time.Minute)

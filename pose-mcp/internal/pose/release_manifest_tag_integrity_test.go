@@ -123,7 +123,7 @@ func TestReleaseStatusUsesCapturedTagObjectAfterRefMoves(t *testing.T) {
 	}
 
 	reader := Store{Root: r.root}
-	status, err := getReleaseStatusWithTagBindings(reader.Root, reader.fsys(), ReleaseWrites(reader).freezeRelease, "", tags)
+	status, err := getReleaseStatusWithTagBindings(reader.Root, FilesOrNative(reader.FS), ReleaseWrites(reader).freezeRelease, "", tags)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -277,7 +277,7 @@ func TestMilestoneSubjectRemovalHoldsForEveryMember(t *testing.T) {
 	// Build the common history once. Copy both repositories, including
 	// their object stores, so no variant can write to another's fixture.
 	seed, coordinator, _, _ := federatedTestMilestoneConsumer(t)
-	source, err := coordinator.FederatedResolver.Roots.StoreFor("source")
+	source, err := coordinator.Federation.Resolver.Roots.StoreFor("source")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -311,7 +311,7 @@ func milestoneSubjectRemovalVariant(t *testing.T, seed, sourceSeed string, both 
 		}
 		resolver := federatedTestResolver("coordinator", "source", root, source)
 		resolver.Authorize = func(id string) bool { return id == "coordinator" || id == "source" }
-		store := Store{Root: root, FederatedProjectID: "coordinator", FederatedResolver: &resolver}
+		store := Store{Root: root, Federation: ProjectBinding{ProjectID: "coordinator", Resolver: &resolver}}
 		writeReviewFixture(t, root, ".pose/specs/peer/spec.md", "---\nslug: peer\nstatus: done\ncreated_at: 2026-08-13\ncomponents: api\n---\n\n# Spec: peer\n\n## 3. Technical Plan\n\n### Artifacts\n- modified: api/server.go\n")
 		members := "backend, peer"
 		if c.remover {

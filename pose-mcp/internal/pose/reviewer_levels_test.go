@@ -26,7 +26,7 @@ func TestReviewIndependenceFloor(t *testing.T) {
 		{settingapi.ReviewerLevelVendor, "different-actor"},
 	} {
 		store := progressiveReviewFixture(t, "low", "internal", "api/server.go")
-		policy, _, err := loadReviewPolicy(store.Root, store.fsys())
+		policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -57,7 +57,7 @@ func TestReviewIndependenceFloor(t *testing.T) {
 		}
 	}
 	store := progressiveReviewFixture(t, "low", "internal", "api/server.go")
-	policy, _, _ := loadReviewPolicy(store.Root, store.fsys())
+	policy, _, _ := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	policy.ReviewerFloor = map[string]string{"spec": "other-vendor"}
 	raw, _ := json.Marshal(policy)
 	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
@@ -236,7 +236,7 @@ func TestTheProtectedBaselineKeepsTheReviewerFloor(t *testing.T) {
 // governs, as the legacy maps do.
 func TestAReviewerFloorOfAnUnknownScopeIsRefused(t *testing.T) {
 	store := progressiveReviewFixture(t, "low", "internal", "api/server.go")
-	policy, _, err := loadReviewPolicy(store.Root, store.fsys())
+	policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -252,7 +252,7 @@ func TestAReviewerFloorOfAnUnknownScopeIsRefused(t *testing.T) {
 	policy.TrustedAttestationIssuers = []string{key.Pin()}
 	raw, _ := json.Marshal(policy)
 	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
-	if _, _, err := loadReviewPolicy(store.Root, store.fsys()); err == nil || !strings.Contains(err.Error(), "reviewer_floor") {
+	if _, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS)); err == nil || !strings.Contains(err.Error(), "reviewer_floor") {
 		t.Fatalf("an unknown scope kind was accepted: %v", err)
 	}
 }
@@ -270,7 +270,7 @@ func TestAFloorIsReportedAsPlanningEnforcesIt(t *testing.T) {
 		t.Fatalf("a session floor alone reported %q", got)
 	}
 	store := progressiveReviewFixture(t, "low", "internal", "api/server.go")
-	policy, _, err := loadReviewPolicy(store.Root, store.fsys())
+	policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -278,7 +278,7 @@ func TestAFloorIsReportedAsPlanningEnforcesIt(t *testing.T) {
 	policy.DelegatedReview = false
 	raw, _ := json.Marshal(policy)
 	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
-	if _, _, err := loadReviewPolicy(store.Root, store.fsys()); err == nil || !strings.Contains(err.Error(), "needs delegated_review") {
+	if _, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS)); err == nil || !strings.Contains(err.Error(), "needs delegated_review") {
 		t.Fatalf("N403: a floor without delegated review was accepted: %v", err)
 	}
 }

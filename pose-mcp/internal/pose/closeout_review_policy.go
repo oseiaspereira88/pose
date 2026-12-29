@@ -333,7 +333,7 @@ func (s AggregateReader) AggregateDependencyClosed(resolver ArtifactResolver, lo
 	if resolved.CanonicalIdentity != nil {
 		identity = *resolved.CanonicalIdentity
 	}
-	if identity.Kind != "milestone" && identity.Kind != "roadmap" || s.indexMaterial {
+	if identity.Kind != "milestone" && identity.Kind != "roadmap" {
 		return true, ""
 	}
 	if identity.Project == "" {
@@ -977,7 +977,7 @@ func closeoutDecisionReaderFor(s Store) closeoutDecisionReader {
 		readIndex:  IndexReads(s).ReadIndex,
 		root:       s.Root,
 		evaluate:   closeoutEvaluationFor(s).evaluateCloseoutReview,
-		files:      s.fsys(),
+		files:      FilesOrNative(s.FS),
 		scopeSpecs: closeoutMembersFor(s).reviewScopeSpecs,
 		plan:       ReviewPlans(planner).planForGate,
 	}
@@ -993,8 +993,8 @@ type closeoutDependencies struct {
 
 func closeoutDependenciesFor(s Store) closeoutDependencies {
 	return closeoutDependencies{
-		project:         s.FederatedProjectID,
-		resolver:        s.FederatedResolver,
+		project:         s.Federation.ProjectID,
+		resolver:        s.Federation.Resolver,
 		closeoutChain:   s.closeoutChain,
 		closeoutTrace:   s.diagnostic.trace,
 		closedByReceipt: receiptLookupFor(s).closed,
@@ -1032,7 +1032,7 @@ func receiptReaderFor(s Store) receiptReader {
 		approvedBeforeAdoption:  reviewHistoryReaderFor(s).approvedBeforeAdoption,
 		closeoutScopeHistorical: CloseoutPolicyFor(s).closeoutScopeHistorical,
 		closeoutSubject:         closeoutEvaluationFor(s).closeoutSubject,
-		files:                   s.fsys(),
+		files:                   FilesOrNative(s.FS),
 		verify: func(scope string) (ReviewBundleVerification, error) {
 			return proportionalFor(s).proportionalReviewVerificationOf(scope)
 		},
@@ -1051,7 +1051,7 @@ type closeoutEvaluation struct {
 
 func closeoutEvaluationFor(s Store) closeoutEvaluation {
 	return closeoutEvaluation{
-		root: s.Root, files: s.fsys(),
+		root: s.Root, files: FilesOrNative(s.FS),
 		roadmap:                 Roadmaps(s).Get,
 		writeProjectID:          ProjectFor(s).WriteProjectID,
 		closeoutCanonicalMember: AggregateFor(s).closeoutCanonicalMember,
@@ -1075,7 +1075,7 @@ type CloseoutPolicyReader struct {
 
 func CloseoutPolicyFor(s Store) CloseoutPolicyReader {
 	return CloseoutPolicyReader{
-		root: s.Root, files: s.fsys(), evaluation: closeoutEvaluationFor(s), decision: closeoutDecisionReaderFor(s),
+		root: s.Root, files: FilesOrNative(s.FS), evaluation: closeoutEvaluationFor(s), decision: closeoutDecisionReaderFor(s),
 		receipts: Receipts(s), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s),
 		approvedBeforeAdoption: reviewHistoryReaderFor(s).approvedBeforeAdoption,
 		roadmap:                Roadmaps(s).Get, members: closeoutMembersFor(s),
@@ -1096,7 +1096,7 @@ type ReviewObligations struct {
 
 func OwedReviews(s Store) ReviewObligations {
 	return ReviewObligations{
-		root: s.Root, files: s.fsys(), generation: IndexReads(s).ReadIndexGeneration,
+		root: s.Root, files: FilesOrNative(s.FS), generation: IndexReads(s).ReadIndexGeneration,
 		list: Roadmaps(s).List, closed: receiptLookupFor(s).closed,
 		policy: CloseoutPolicyFor(s), check: ReviewChecks(s).ReviewCheck,
 		withView: func(run func(ReviewObligations)) error {

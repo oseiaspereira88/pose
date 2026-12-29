@@ -40,12 +40,12 @@ func keptMaterialFixture(t *testing.T) (Store, string, *int, *bool) {
 	original := indexMaterialCompute
 	indexMaterialCompute = func(s Store) (IndexFederatedMaterial, error) {
 		builds++
-		raw, err := s.fsys().ReadFile(filepath.Join(s.Root, "spec.md"))
+		raw, err := FilesOrNative(s.FS).ReadFile(filepath.Join(s.Root, "spec.md"))
 		if err != nil {
 			return IndexFederatedMaterial{}, err
 		}
 		if unknown {
-			markGovernanceReadUnknownForProject(s.fsys(), s.Root, "", keptMaterialProducer, "fixture left the read unknown")
+			markGovernanceReadUnknownForProject(FilesOrNative(s.FS), s.Root, "", keptMaterialProducer, "fixture left the read unknown")
 		}
 		return IndexFederatedMaterial{Projection: IndexFederatedMaterialProjection{SchemaVersion: len(raw) + int(raw[0])}}, nil
 	}
@@ -58,7 +58,7 @@ func keptMaterialFixture(t *testing.T) (Store, string, *int, *bool) {
 		keptIndexMaterial.entries = map[string]keptMaterialEntry{}
 		keptIndexMaterial.Unlock()
 	})
-	return Store{Root: consumer, FederatedProjectID: "proj.local", FederatedResolver: &resolver}, consumer, &builds, &unknown
+	return Store{Root: consumer, Federation: ProjectBinding{ProjectID: "proj.local", Resolver: &resolver}}, consumer, &builds, &unknown
 }
 
 // inOperation runs the material binding in a fresh read-view operation, as
@@ -67,8 +67,8 @@ func inOperation(t *testing.T, store Store) (string, *governanceReadView) {
 	t.Helper()
 	base, view := beginGovernanceReadView(store)
 	scoped := view.bindProducer(base, "review")
-	scoped.FederatedResolver = store.FederatedResolver
-	scoped.FederatedProjectID = store.FederatedProjectID
+	scoped.Federation.Resolver = store.Federation.Resolver
+	scoped.Federation.ProjectID = store.Federation.ProjectID
 	digest, ok := IndexInputBindingForStoreIn(scoped, "federated-material")
 	if !ok {
 		t.Fatal("the material binding is unknown")
@@ -176,7 +176,7 @@ func federatedKeptFixture(t *testing.T) (Store, string, string, *int) {
 		keptIndexMaterial.entries = map[string]keptMaterialEntry{}
 		keptIndexMaterial.Unlock()
 	})
-	return Store{Root: local, FS: NativeFiles(), FederatedProjectID: project, FederatedResolver: &resolver}, local, foreign, &builds
+	return Store{Root: local, FS: NativeFiles(), Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}, local, foreign, &builds
 }
 
 // coordinatorBinding asks a fresh coordinator operation over store for the
@@ -248,13 +248,13 @@ func TestIndexMaterialOfAForeignRootIsKeptForThatRoot(t *testing.T) {
 func TestIndexMaterialIsNotKeptAcrossAuthorizationOrRegistry(t *testing.T) {
 	store, local, _, builds := federatedKeptFixture(t)
 	allowForeign, asked := true, 0
-	authorized := *store.FederatedResolver
+	authorized := *store.Federation.Resolver
 	authorized.Authorize = func(project string) bool {
 		asked++
 		return project != "proj.foreign" || allowForeign
 	}
 	withAuthorize := store
-	withAuthorize.FederatedResolver = &authorized
+	withAuthorize.Federation.Resolver = &authorized
 	first, _ := coordinatorBinding(t, withAuthorize, local)
 	askedBefore := asked
 	second, _ := coordinatorBinding(t, withAuthorize, local)
@@ -297,7 +297,7 @@ func TestIndexMaterialIsNotKeptAcrossAuthorizationOrRegistry(t *testing.T) {
 		t.Fatal(err)
 	}
 	narrowed := store
-	narrowed.FederatedResolver = &narrow
+	narrowed.Federation.Resolver = &narrow
 	if keyAfter, _ := keptMaterialKey(narrowed); keyAfter == keyBefore {
 		t.Fatal("a registry without the foreign project has the same key")
 	}
@@ -310,8 +310,8 @@ func TestIndexMaterialConcurrentProducersReplayInputs(t *testing.T) {
 	results := make(chan string, 2)
 	for _, producer := range []string{"start", "closeout"} {
 		scoped := view.bindProducer(base, producer)
-		scoped.FederatedResolver = store.FederatedResolver
-		scoped.FederatedProjectID = store.FederatedProjectID
+		scoped.Federation.Resolver = store.Federation.Resolver
+		scoped.Federation.ProjectID = store.Federation.ProjectID
 		go func() {
 			digest, ok := IndexInputBindingForStoreIn(scoped, "federated-material")
 			if !ok {

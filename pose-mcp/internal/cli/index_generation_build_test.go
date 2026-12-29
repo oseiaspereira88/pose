@@ -110,7 +110,7 @@ func TestIndexMaterialPreflightLocalDependencyDepth(t *testing.T) {
 			resolver := posepkg.ArtifactResolver{Roots: posepkg.NewRoots(posepkg.RootsConfig{
 				DefaultRoot: root, DefaultProjectID: "proj.index-depth",
 			})}
-			store := posepkg.Store{Root: root, FederatedProjectID: "proj.index-depth", FederatedResolver: &resolver}
+			store := posepkg.Store{Root: root, Federation: posepkg.ProjectBinding{ProjectID: "proj.index-depth", Resolver: &resolver}}
 			material, err := captureIndexMaterialPreflight(store)
 			if edges <= 64 {
 				if err != nil || len(material.Projects) != 0 || len(material.ReferencedProjects) != 0 {
@@ -210,7 +210,7 @@ func TestIndexGenerationLocksExactFederatedMaterialRoots(t *testing.T) {
 
 	t.Run("foreign material contention refuses publication", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		err := posepkg.WithGovernanceWriteGuard("test.hold-foreign-index-material", []posepkg.Store{{Root: foreign, FS: posepkg.NativeFiles(), FederatedProjectID: "proj.index-foreign"}}, func([]posepkg.Store) error {
+		err := posepkg.WithGovernanceWriteGuard("test.hold-foreign-index-material", []posepkg.Store{{Root: foreign, FS: posepkg.NativeFiles(), Federation: posepkg.ProjectBinding{ProjectID: "proj.index-foreign"}}}, func([]posepkg.Store) error {
 			if code := cmdIndexIn(posepkg.NativeFiles(), local, nil, &stdout, &stderr); code != 1 {
 				return fmt.Errorf("index with locked foreign material returned %d", code)
 			}
@@ -229,7 +229,7 @@ func TestIndexGenerationLocksExactFederatedMaterialRoots(t *testing.T) {
 
 	t.Run("unrelated root contention does not block publication", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		err := posepkg.WithGovernanceWriteGuard("test.hold-unrelated-index-root", []posepkg.Store{{Root: unrelated, FS: posepkg.NativeFiles(), FederatedProjectID: "proj.index-unrelated"}}, func([]posepkg.Store) error {
+		err := posepkg.WithGovernanceWriteGuard("test.hold-unrelated-index-root", []posepkg.Store{{Root: unrelated, FS: posepkg.NativeFiles(), Federation: posepkg.ProjectBinding{ProjectID: "proj.index-unrelated"}}}, func([]posepkg.Store) error {
 			if code := cmdIndexIn(posepkg.NativeFiles(), local, nil, &stdout, &stderr); code != 0 {
 				return fmt.Errorf("index with locked unrelated root returned %d: %q", code, stderr.String())
 			}

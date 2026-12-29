@@ -559,7 +559,7 @@ func Phases(s Store) PhaseReader {
 	return PhaseReader{root: s.Root, projectID: func(dir string) string { return activityProjectID(s, dir) },
 		begin: func() phaseInventory {
 			v := WithReviewInventory(s)
-			return phaseInventory{files: v.fsys(), transcripts: runTranscriptsFor(v), runs: ReviewRuns(v),
+			return phaseInventory{files: FilesOrNative(v.FS), transcripts: runTranscriptsFor(v), runs: ReviewRuns(v),
 				bundle: Evidence(v).LoadReviewBundle, decisions: ReviewArchiveFor(v).ReadReviewAttestations,
 				start: Starts(v).GetStartRecord, visit: Specs(v).Visit, members: closeoutMembersFor(v).reviewScopeSpecs}
 		}}

@@ -148,7 +148,7 @@ func TestReviewLedgerMemoComputesOnceForConcurrentMisses(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			value, _, _ := memoizedLedgerRead(scoped.fsys(), "concurrent", func() (int, error) {
+			value, _, _ := memoizedLedgerRead(FilesOrNative(scoped.FS), "concurrent", func() (int, error) {
 				mu.Lock()
 				computed++
 				mu.Unlock()
@@ -246,7 +246,7 @@ func TestReviewLedgerMemoIsNotServedAfterTheOperationEnds(t *testing.T) {
 	if _, err := ReviewArchiveFor(scoped).ReadReviewAttestations(run.BundleID); err != nil {
 		t.Fatal(err)
 	}
-	view, _ := governanceReadViewFromFiles(scoped.fsys())
+	view, _ := governanceReadViewFromFiles(FilesOrNative(scoped.FS))
 	view.audit()
 	if _, _, err := ReviewRuns(scoped).ReadReviewRuns(run.BundleID); !errors.Is(err, errGovernanceReadViewFinalized) {
 		t.Fatalf("kept runs served after the operation ended: %v", err)
@@ -274,15 +274,15 @@ func TestReviewLedgerMemoRefusalsStayVisible(t *testing.T) {
 	if err != nil || len(entries) == 0 {
 		t.Fatalf("bundles: %v", err)
 	}
-	if observation := readReviewBundleHeader(scoped.fsys(), dir, entries[0].Name()); observation.loss != nil {
+	if observation := readReviewBundleHeader(FilesOrNative(scoped.FS), dir, entries[0].Name()); observation.loss != nil {
 		t.Fatalf("the fixture's bundle header has a loss: %+v", observation.loss)
 	}
-	view, _ := governanceReadViewFromFiles(scoped.fsys())
+	view, _ := governanceReadViewFromFiles(FilesOrNative(scoped.FS))
 	view.audit()
 	if problem := runTranscriptsFor(scoped).reviewRunTranscriptIntact(runs[0]); problem == "" {
 		t.Fatal("a transcript check after the operation ended reports an intact transcript")
 	}
-	observation := readReviewBundleHeader(scoped.fsys(), dir, entries[0].Name())
+	observation := readReviewBundleHeader(FilesOrNative(scoped.FS), dir, entries[0].Name())
 	if observation.loss == nil || observation.loss.Kind != LossReadError {
 		t.Fatalf("a header read after the operation ended reports no read error: %+v", observation)
 	}
@@ -318,7 +318,7 @@ func TestReviewLedgerMemoAttributesEveryConsumingProducer(t *testing.T) {
 
 func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	want, original, err := loadReviewPolicy(store.Root, store.fsys())
+	want, original, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil || len(want.Profiles) == 0 {
 		t.Fatal(err, want)
 	}
@@ -328,7 +328,7 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			got, raw, err := loadReviewPolicy(scoped.Root, scoped.fsys())
+			got, raw, err := loadReviewPolicy(scoped.Root, FilesOrNative(scoped.FS))
 			if err != nil || !reflect.DeepEqual(got, want) || !reflect.DeepEqual(raw, original) {
 				t.Errorf("policy mismatch: %v", err)
 				return
@@ -342,7 +342,7 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 		t.Fatalf("parsed %d times", n)
 	}
 	closeoutView := view.bindProducer(base, "closeout")
-	if _, _, err := loadReviewPolicy(closeoutView.Root, closeoutView.fsys()); err != nil || count()["review-policy"] != 2 {
+	if _, _, err := loadReviewPolicy(closeoutView.Root, FilesOrNative(closeoutView.FS)); err != nil || count()["review-policy"] != 2 {
 		t.Fatal(err, count())
 	}
 	writeReviewFixture(t, root, ".pose/policy/review.json", "{")
@@ -351,7 +351,7 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 		t.Fatalf("changed policy not attributed to both consumers: %v", audit.ChangedProducers)
 	}
 	freshView := ledgerOperation(t, store)
-	if _, _, err := loadReviewPolicy(freshView.Root, freshView.fsys()); err == nil {
+	if _, _, err := loadReviewPolicy(freshView.Root, FilesOrNative(freshView.FS)); err == nil {
 		t.Fatal("a new operation reused the previous policy")
 	}
 }
@@ -373,7 +373,7 @@ func TestReviewArchiveKeepsLossesLocalToTheOperation(t *testing.T) {
 	if err != nil || len(again.Coverage.Losses) != 1 || again.Coverage.Losses[0].Artifact != original {
 		t.Fatalf("shared mutable coverage: %+v, %v", again, err)
 	}
-	view, _ := governanceReadViewFromFiles(scoped.fsys())
+	view, _ := governanceReadViewFromFiles(FilesOrNative(scoped.FS))
 	view.audit()
 	if _, err := archive.ReadReviewAttestations(id); !errors.Is(err, errGovernanceReadViewFinalized) {
 		t.Fatalf("retired archive returned cached data: %v", err)

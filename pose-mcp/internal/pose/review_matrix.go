@@ -130,7 +130,7 @@ type reviewMaterial struct {
 func reviewMaterialFor(s Store) reviewMaterial {
 	ledger := Evidence(s)
 	return reviewMaterial{
-		root: s.Root, files: s.fsys(),
+		root: s.Root, files: FilesOrNative(s.FS),
 		resolve:         ledger.ResolveRelocatedPath,
 		resolveWritable: ledger.ResolveRelocatedWritablePath,
 		readRelocations: ledger.ReadRelocations,

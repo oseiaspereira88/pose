@@ -19,7 +19,7 @@ func TestWithGovernanceReadViewRetriesChangedInputsAndKeepsOnlyRetryOutput(t *te
 	err := WithGovernanceReadView(Store{Root: root}, "index.generate", func(view Store) error {
 		calls++
 		var err error
-		output, err = view.fsys().ReadFile(path)
+		output, err = FilesOrNative(view.FS).ReadFile(path)
 		if err != nil {
 			return err
 		}
@@ -42,7 +42,7 @@ func TestWithGovernanceReadViewRefusesRepeatedInterleaving(t *testing.T) {
 	calls := 0
 	err := WithGovernanceReadView(Store{Root: root}, "index.generate", func(view Store) error {
 		calls++
-		if _, err := view.fsys().ReadFile(path); err != nil {
+		if _, err := FilesOrNative(view.FS).ReadFile(path); err != nil {
 			return err
 		}
 		return os.WriteFile(path, []byte("version "+string(rune('A'+calls))+"\n"), 0o644)
@@ -56,8 +56,7 @@ func TestIndexBuildReadViewRequiresPrimaryRevisionOnlyWhenCallbackNeedsIt(t *tes
 	root := t.TempDir()
 	project := ProjectIDFor(filepath.Base(root))
 	store := Store{
-		Root: root, FederatedProjectID: project,
-		FederatedResolver: &ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: project})},
+		Root: root, Federation: ProjectBinding{ProjectID: project, Resolver: &ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: project})}},
 	}
 	if err := WithGovernanceReadViewForIndexBuild(store, "index.build", func(Store) (bool, error) {
 		return false, nil
@@ -84,7 +83,7 @@ func TestGovernanceReadViewAuditsStagedPreviewIdentity(t *testing.T) {
 			calls := 0
 			err := WithGovernanceReadView(Store{Root: root, FS: preview}, "index.generate", func(view Store) error {
 				calls++
-				raw, err := view.fsys().ReadFile(path)
+				raw, err := FilesOrNative(view.FS).ReadFile(path)
 				if err != nil {
 					return err
 				}
@@ -158,7 +157,7 @@ func TestGovernanceReadViewCallbackFailurePreservesAuditedCauses(t *testing.T) {
 			err := WithGovernanceReadView(Store{Root: root, FS: dirFiles}, "index.generate", func(view Store) error {
 				calls++
 				if mode == "audit-budget" {
-					if _, err := view.fsys().ReadDir(directory); err != nil {
+					if _, err := FilesOrNative(view.FS).ReadDir(directory); err != nil {
 						t.Fatal(err)
 					}
 					dirFiles.entries = make([]fs.DirEntry, governanceReadViewMaxRecords+1)
@@ -166,7 +165,7 @@ func TestGovernanceReadViewCallbackFailurePreservesAuditedCauses(t *testing.T) {
 						dirFiles.entries[i] = governanceReadViewProbeCountedDirEntry{name: fmt.Sprintf("entry-%05d", i), infoCalls: new(int)}
 					}
 				} else {
-					_, readErr := view.fsys().ReadFile(path)
+					_, readErr := FilesOrNative(view.FS).ReadFile(path)
 					if mode == "budget" {
 						if !errors.Is(readErr, errGovernanceReadViewBudget) {
 							t.Fatalf("oversized input was not rejected: %v", readErr)
@@ -224,22 +223,22 @@ func TestGovernanceReadViewUnknownSummaryExcludesResolutionPaths(t *testing.T) {
 }
 
 func TestGovernanceProducerBindingSeparatesReviewState(t *testing.T) {
-	base := Store{Root: t.TempDir(), specs: &specSnapshot{}, indexPin: &IndexGenerationView{},
-		reviewView: &reviewOperationView{}, review: reviewContext{reuse: newReviewReuseTraversal()},
+	base := Store{Root: t.TempDir(), snapshots: readSnapshots{specs: &specSnapshot{}, index: &IndexGenerationView{}},
+		capture: reviewCapture{view: &reviewOperationView{}}, review: reviewContext{reuse: newReviewReuseTraversal()},
 		diagnostic: diagnosticContext{memo: &doctorCloseoutMemo{}, trace: &doctorCloseoutTrace{}}}
-	view := newGovernanceReadView(base.Root, base.fsys())
+	view := newGovernanceReadView(base.Root, FilesOrNative(base.FS))
 	bound := view.bindProducer(base, "test")
-	if bound.specs != base.specs || bound.indexPin != base.indexPin {
+	if bound.snapshots.specs != base.snapshots.specs || bound.snapshots.index != base.snapshots.index {
 		t.Fatal("producer lost the operation catalogue or generation")
 	}
-	if bound.reviewView != nil || bound.review.reuse != nil || bound.diagnostic.memo != nil || bound.diagnostic.trace != nil {
+	if bound.capture.view != nil || bound.review.reuse != nil || bound.diagnostic.memo != nil || bound.diagnostic.trace != nil {
 		t.Fatal("producer inherited another review's state")
 	}
-	if base.reviewView == nil || base.review.reuse == nil || base.diagnostic.memo == nil || base.diagnostic.trace == nil {
+	if base.capture.view == nil || base.review.reuse == nil || base.diagnostic.memo == nil || base.diagnostic.trace == nil {
 		t.Fatal("binding mutated the caller")
 	}
 	next := withoutGovernanceReadView(bound)
-	if next.specs != nil || next.indexPin != nil || next.fsys() != base.fsys() {
+	if next.snapshots.specs != nil || next.snapshots.index != nil || FilesOrNative(next.FS) != FilesOrNative(base.FS) {
 		t.Fatal("next operation retained the previous capture")
 	}
 }

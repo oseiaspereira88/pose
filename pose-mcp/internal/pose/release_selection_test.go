@@ -28,7 +28,7 @@ func TestReleaseSelection(t *testing.T) {
 			path := filepath.Join(InstancePath(s.Root, "changelogs/unreleased"), "beta.md")
 			old, _ := os.ReadFile(path)
 			fault := s
-			fault.FS = lostReleaseAck{s.fsys(), "v1.0.0.md"}
+			fault.FS = lostReleaseAck{FilesOrNative(s.FS), "v1.0.0.md"}
 			if r := ReleaseWrites(fault).PrepareReleaseScope(v, false, p.Binding, scope); len(r.Unconfirmed) == 0 {
 				t.Fatal(r.Error)
 			}

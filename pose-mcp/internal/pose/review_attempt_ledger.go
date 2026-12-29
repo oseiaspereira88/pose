@@ -1002,7 +1002,7 @@ type reviewAttemptLedger struct {
 
 func attemptLedgerFor(s Store) reviewAttemptLedger {
 	return reviewAttemptLedger{
-		root: s.Root, files: s.fsys(), inventory: s.inventory,
+		root: s.Root, files: FilesOrNative(s.FS), inventory: s.capture.inventory,
 		readRuns: ReviewRuns(s).ReadReviewRuns, readScope: ReviewRuns(s).ReadReviewRunsOfScope,
 		readReceipt: ReviewRuns(s).readAttemptReceipt,
 	}

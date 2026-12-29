@@ -1016,7 +1016,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		blocked := func() bool {
 			t.Helper()
-			report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "later", *s.FederatedResolver)
+			report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "later", *s.Federation.Resolver)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1052,11 +1052,11 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"coordinator","name":"coordinator"}`), 0o644)
 		federatedTestGit(t, root, "add", "--all")
 		federatedTestGit(t, root, "commit", "-q", "-m", "declare the project")
-		resolver, project, err := EnvironmentArtifactResolverIn(s.fsys(), root, "")
+		resolver, project, err := EnvironmentArtifactResolverIn(FilesOrNative(s.FS), root, "")
 		if err != nil || project != "coordinator" {
 			t.Fatal(project, err)
 		}
-		s.FederatedProjectID, s.FederatedResolver = project, &resolver
+		s.Federation.ProjectID, s.Federation.Resolver = project, &resolver
 		// Historical by its own recorded approval, not by the legacy
 		// exemption (under which a rejected child does not reopen it).
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
@@ -1098,7 +1098,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
+		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved\n")
 		state, err := Closeouts(s).GetCloseoutState("milestone:moves/m")
 		if err != nil {
@@ -1145,7 +1145,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 			federatedTestGit(t, root, "add", "--all")
 			federatedTestGit(t, root, "commit", "-q", "-m", "transfer fixture")
 		}
-		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
+		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("a", "moves", "m", resolver)
 		if err != nil {
 			t.Fatal(err)
@@ -1241,7 +1241,7 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 			t.Fatal(err)
 		}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved, stays\n\n## Milestone: away\n- specs: spec:moved\n")
-		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
+		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		children, err := closeoutMembersFor(s).reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
 		if err != nil || strings.Join(children, ",") != "spec:stays" {
 			t.Fatalf("the redirect stub was asked for a local child review: %v %v", children, err)
@@ -1338,7 +1338,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 			t.Fatal(err)
 		}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved, stays\n\n## Milestone: away\n- specs: spec:moved\n")
-		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
+		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		specs, err := closeoutMembersFor(s).reviewScopeSpecs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
 		if err != nil {
 			t.Fatal(err)
@@ -1727,23 +1727,23 @@ func TestCloseoutReviewPolicyRoundSixteen(t *testing.T) {
 // requires the close.
 func TestIndexMaterialDoesNotAskTheCloseoutOfALocalEdge(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
-	acceptance := func(store Store) []string {
+	acceptance := func(reader AcceptanceReader) []string {
 		t.Helper()
-		report, err := AcceptanceFor(store).FederatedMilestoneAcceptance("coordinator", "program", "later", *store.FederatedResolver)
+		report, err := reader.FederatedMilestoneAcceptance("coordinator", "program", "later", *s.Federation.Resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return report.Blockers
 	}
-	if !strings.Contains(strings.Join(acceptance(s), "\n"), "milestone:program/core:closeout-not-terminal") {
+	if !strings.Contains(strings.Join(acceptance(AcceptanceFor(s)), "\n"), "milestone:program/core:closeout-not-terminal") {
 		t.Fatal("outside the index material an unclosed local predecessor was accepted")
 	}
 	material := s
-	material.indexMaterial = true
+
 	material.closeoutChain = nil
 	asked := false
 	material.FS = closeoutAskingFiles{Files: FilesOrNative(s.FS), asked: &asked}
-	if blockers := acceptance(material); strings.Contains(strings.Join(blockers, "\n"), "closeout-not-terminal") {
+	if blockers := acceptance(indexAcceptanceFor(material)); strings.Contains(strings.Join(blockers, "\n"), "closeout-not-terminal") {
 		t.Fatalf("the index material asked the closeout of a local edge: %v", blockers)
 	}
 	if asked {

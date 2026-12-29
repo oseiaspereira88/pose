@@ -20,7 +20,7 @@ func TestDispatchInventoryPerOperation(t *testing.T) {
 	recovery := AttemptRecovery(v).begin()
 	planner := DispatchPlans(v).begin(nil)
 	for _, got := range []*reviewInventoryBudget{run.runs.transcripts.inventory, recovery.inventory, recovery.runs.transcripts.inventory, planner.runs.transcripts.inventory} {
-		if got != v.inventory {
+		if got != v.capture.inventory {
 			t.Fatal("nested operation lost its caller's allowance")
 		}
 	}

@@ -14,12 +14,12 @@ import (
 // explicit review of the remaining adapter surface (pose-store-facade-retired).
 func TestStoreMethodBudget(t *testing.T) {
 	t.Parallel()
-	const maxPublic, maxPrivate, maxExtraFields = 0, 1, 12
+	const maxPublic, maxPrivate, maxExtraFields = 0, 0, 8
 	paths, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	var public, private, extraFields int
+	var public, private, extraFields, stores int
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
@@ -35,6 +35,7 @@ func TestStoreMethodBudget(t *testing.T) {
 					if typ.Name.Name != "Store" {
 						continue
 					}
+					stores++
 					st, ok := typ.Type.(*ast.StructType)
 					if !ok {
 						t.Fatal("expected Store to be a struct")
@@ -69,7 +70,7 @@ func TestStoreMethodBudget(t *testing.T) {
 		}
 	}
 	t.Logf("Store: %d methods (%d exported, %d private), %d fields beyond Root and FS", public+private, public, private, extraFields)
-	if public+private == 0 || public > maxPublic || private > maxPrivate || extraFields > maxExtraFields {
+	if stores != 1 || public > maxPublic || private > maxPrivate || extraFields > maxExtraFields {
 		t.Fatalf("Store exceeds its architecture budget or is missing: %d/%d exported, %d/%d private, %d/%d extra fields", public, maxPublic, private, maxPrivate, extraFields, maxExtraFields)
 	}
 }
@@ -80,9 +81,9 @@ func TestReviewReaderRetirement(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	s := Store{Root: root}
-	v := &reviewOperationView{root: root, files: s.fsys(), specBySlug: map[string]int{"alpha": 0}, specEntries: []Spec{{Slug: "alpha"}}}
+	v := &reviewOperationView{root: root, files: FilesOrNative(s.FS), specBySlug: map[string]int{"alpha": 0}, specEntries: []Spec{{Slug: "alpha"}}}
 	v.specOnce.Do(func() {})
-	s.reviewView = v
+	s.capture.view = v
 	reader := reviewReaderFor(s)
 	if entries, ok, err := reader.reviewViewSpecs("", ""); err != nil || !ok || len(entries) != 1 {
 		t.Fatal(entries, ok, err)

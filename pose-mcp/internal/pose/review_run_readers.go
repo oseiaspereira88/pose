@@ -26,7 +26,7 @@ func reviewRunsForScan(s Store, scan *keyedScanCache) ReviewRunReader {
 	ledger.keyedScan = scan
 	return ReviewRunReader{
 		root:        s.Root,
-		files:       s.fsys(),
+		files:       FilesOrNative(s.FS),
 		evidence:    ledger,
 		transcripts: transcriptsForScan(s, ledger),
 		historyScan: func() ReviewRunReader {

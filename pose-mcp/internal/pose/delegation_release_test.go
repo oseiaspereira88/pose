@@ -298,7 +298,7 @@ func TestAnInterruptedReleaseCompletesWithItsRun(t *testing.T) {
 	}
 	// Undo the receipt and keep the marker, as a release stopped between
 	// the run and the receipt leaves them.
-	attempts, _ := readDelegatedReviewAttempts(f.store.Root, f.store.fsys(), f.store.inventory, f.bundle.BundleID)
+	attempts, _ := readDelegatedReviewAttempts(f.store.Root, FilesOrNative(f.store.FS), f.store.capture.inventory, f.bundle.BundleID)
 	for _, a := range attempts {
 		if a.AttemptID == attempt {
 			if err := os.Remove(attemptReceiptPath(f.store.Root, a)); err != nil {

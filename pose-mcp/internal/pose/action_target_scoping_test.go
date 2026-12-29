@@ -230,7 +230,7 @@ func TestActionTargetForeignSubjectUsesAuthorizedResolver(t *testing.T) {
 	foreign := actionFixture(t)
 	actionTargetSpec(t, foreign, "beta", "draft", "Foreign beta content")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"remote": foreign.Root}}), Authorize: func(project string) bool { return project == "remote" }}
-	s.FederatedResolver = &resolver
+	s.Federation.Resolver = &resolver
 	r := decisionRequest()
 	r.Subject = &ActionSubject{Node: NodeRef{Artifact: "xref:remote/spec:beta", Kind: "requirement", ID: "R4"}}
 	p, e := Actions(s).PrepareActionRequest(r, time.Now())

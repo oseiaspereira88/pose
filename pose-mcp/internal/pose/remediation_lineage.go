@@ -417,7 +417,7 @@ func Remediations(s Store) remediationReader {
 	ledger := Evidence(s)
 	return remediationReader{
 		spec: Specs(s).Get,
-		root: s.Root, files: s.fsys(),
+		root: s.Root, files: FilesOrNative(s.FS),
 		list:            Specs(s).List,
 		loadBundle:      ledger.LoadReviewBundle,
 		loadAttestation: ledger.LoadReviewAttestation,

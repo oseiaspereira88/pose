@@ -581,9 +581,9 @@ func TestGovernanceWriteGuardSpecTransferRefusesBeforeOperationArtifacts(t *test
 	}
 	permissions := map[string]bool{"proj.source": true, "proj.destination": true, "proj.consumer": true}
 	guardRoots := []Store{
-		{Root: sourceRoot, FederatedProjectID: "proj.source"},
-		{Root: destinationRoot, FederatedProjectID: "proj.destination"},
-		{Root: consumerRoot, FederatedProjectID: "proj.consumer"},
+		{Root: sourceRoot, Federation: ProjectBinding{ProjectID: "proj.source"}},
+		{Root: destinationRoot, Federation: ProjectBinding{ProjectID: "proj.destination"}},
+		{Root: consumerRoot, Federation: ProjectBinding{ProjectID: "proj.consumer"}},
 	}
 	err = WithGovernanceWriteGuard("test.hold-transfer-roots", guardRoots, func([]Store) error {
 		_, applyErr := ApplySpecTransfer(resolver, plan, plan.Digest, permissions, nil)

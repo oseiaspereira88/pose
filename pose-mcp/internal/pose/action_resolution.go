@@ -449,7 +449,7 @@ type actionResolutionPolicy struct {
 }
 
 func actionResolutionPolicyFor(s Store) actionResolutionPolicy {
-	return actionResolutionPolicy{root: s.Root, files: s.fsys(), project: s.FederatedProjectID, resolver: s.FederatedResolver, writeProjectID: ProjectFor(s).WriteProjectID}
+	return actionResolutionPolicy{root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver, writeProjectID: ProjectFor(s).WriteProjectID}
 }
 
 // Dispatch prepares a candidate event. The guarded journal rechecks it

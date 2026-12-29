@@ -15,7 +15,7 @@ type VerdictReader struct {
 
 func Verdicts(s Store) VerdictReader {
 	return VerdictReader{
-		root: s.Root, files: s.fsys(), spec: Specs(s).Get,
+		root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
 		verify: func(run, proof string) (ReviewRunAssurance, error) {
 			return Provenance(s).VerifyReviewRunProof(run, proof)
 		},

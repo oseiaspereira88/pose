@@ -215,12 +215,12 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 		fn   func(Store) ([]Obligation, error)
 	}{
 		{"readiness", func(store Store) ([]Obligation, error) {
-			return readinessObligations(store.Root, store.fsys(), store.FederatedResolver, ReadinessFor(store).SpecReadinessWithResolver, project, specs)
+			return readinessObligations(store.Root, FilesOrNative(store.FS), store.Federation.Resolver, ReadinessFor(store).SpecReadinessWithResolver, project, specs)
 		}},
 		{"closeout", func(store Store) ([]Obligation, error) {
 			// Share the bounded review catalogue without opening another Git
 			// view. Only the projection owner may audit the underlying snapshot.
-			v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: store.fsys(), project: store.FederatedProjectID, resolver: store.FederatedResolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
+			v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: FilesOrNative(store.FS), project: store.Federation.ProjectID, resolver: store.Federation.Resolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
 			var items []Obligation
 			var err error
 			auditErr := withReviewOperationView(store, v, func(shared Store) {
@@ -248,16 +248,16 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 			return startObligationItems(ReviewSettingsFor(store).AtomicStartAdopted, Starts(store).GetStartStatus, project, specs, report.producerState["start"])
 		}},
 		{"followups", func(store Store) ([]Obligation, error) {
-			return followupObligations(store.Root, store.fsys(), Followups(store).ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
+			return followupObligations(store.Root, FilesOrNative(store.FS), Followups(store).ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
 		}},
 		{"assessments", func(store Store) ([]Obligation, error) {
-			return assessmentObligations(store.Root, store.fsys(), Assessments(store).ComponentAssessmentFreshness, project, specs), nil
+			return assessmentObligations(store.Root, FilesOrNative(store.FS), Assessments(store).ComponentAssessmentFreshness, project, specs), nil
 		}},
 		{"premises", func(store Store) ([]Obligation, error) {
-			return premiseObligations(store.Root, store.fsys(), project, specs)
+			return premiseObligations(store.Root, FilesOrNative(store.FS), project, specs)
 		}},
 		{"falsifiers", func(store Store) ([]Obligation, error) {
-			return falsifierObligations(store.fsys(), DeliveryFor(store).GetDeliveryIntegrity, project, specs)
+			return falsifierObligations(FilesOrNative(store.FS), DeliveryFor(store).GetDeliveryIntegrity, project, specs)
 		}},
 		{"docs-review", func(store Store) ([]Obligation, error) {
 			return docsProjectionFor(store).docsReviewObligations(project)
@@ -285,9 +285,9 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 	for i, producer := range producers {
 		producerStores[i] = s.producer(view, producer.name)
 		// Bind each federated catalogue to this producer and its audited read view.
-		if resolver := producerStores[i].FederatedResolver; resolver != nil {
+		if resolver := producerStores[i].Federation.Resolver; resolver != nil {
 			pinned := resolver.WithSpecSnapshots()
-			producerStores[i].FederatedResolver = &pinned
+			producerStores[i].Federation.Resolver = &pinned
 		}
 	}
 	results := make([]produced, len(producers))
@@ -1261,6 +1261,6 @@ func closeoutProjectionFor(s Store) closeoutProjection {
 		getCloseoutState:         Closeouts(s).GetCloseoutState,
 		prepareReviewAttestation: Attestations(s).PrepareReviewAttestation,
 		root:                     s.Root,
-		files:                    s.fsys(),
+		files:                    FilesOrNative(s.FS),
 	}
 }

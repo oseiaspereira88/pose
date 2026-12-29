@@ -1346,7 +1346,7 @@ func ResumeSpecTransfer(resolver ArtifactResolver, projectID, operationID string
 		if err != nil {
 			return specTransferError("unavailable-project")
 		}
-		currentPlan, err := readSpecTransferPlan(selected.fsys(), transferPlanFile(selected.Root, operationID))
+		currentPlan, err := readSpecTransferPlan(FilesOrNative(selected.FS), transferPlanFile(selected.Root, operationID))
 		if err != nil || currentPlan.Digest != plan.Digest {
 			return specTransferError("operation-record-conflict")
 		}
@@ -1370,7 +1370,7 @@ func ResumeSpecTransfer(resolver ArtifactResolver, projectID, operationID string
 			if _, err := os.Lstat(otherPath); os.IsNotExist(err) {
 				continue
 			}
-			other, err := readSpecTransferPlan(store.fsys(), otherPath)
+			other, err := readSpecTransferPlan(FilesOrNative(store.FS), otherPath)
 			if err != nil || other.Digest != plan.Digest {
 				return specTransferError("operation-record-conflict")
 			}

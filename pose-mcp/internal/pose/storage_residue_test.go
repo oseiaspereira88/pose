@@ -122,7 +122,7 @@ func TestStorageResidueRecovery(t *testing.T) {
 		t.Fatal(err, before.Terminal)
 	}
 	failed := s
-	failed.FS = interruptedCheckpointRemoval{s.fsys(), path}
+	failed.FS = interruptedCheckpointRemoval{FilesOrNative(s.FS), path}
 	if err := Checkpoints(failed).ClearOwnedCloseoutCheckpoint(cp); !errors.Is(err, os.ErrPermission) {
 		t.Fatal("missing injected error", err)
 	}
@@ -161,7 +161,7 @@ func TestStorageResidueCleanupPreview(t *testing.T) {
 	var prior string
 	for _, started := range []string{"2026-10-12T12:00:00Z", "2026-10-23T12:00:00Z"} {
 		cp.StartedAt = started
-		if err := writeCloseoutCheckpoint(s.Root, s.fsys(), cp); err != nil {
+		if err := writeCloseoutCheckpoint(s.Root, FilesOrNative(s.FS), cp); err != nil {
 			t.Fatal(err)
 		}
 		read := Checkpoints(s).InspectCloseoutCheckpoint(cp.Scope)
@@ -220,7 +220,7 @@ func TestStorageResiduePlannedRecovery(t *testing.T) {
 		t.Fatal("accepted stale plan")
 	}
 	failed := s
-	failed.FS = interruptedCheckpointRemoval{s.fsys(), closeoutCheckpointPath(root, cp.Scope)}
+	failed.FS = interruptedCheckpointRemoval{FilesOrNative(s.FS), closeoutCheckpointPath(root, cp.Scope)}
 	if err := RecoverStorageCheckpoint(t.Context(), failed, sel, p.Digest); !errors.Is(err, os.ErrPermission) {
 		t.Fatal("missing removal failure", err)
 	}
@@ -274,7 +274,7 @@ func TestStorageResidueRestore(t *testing.T) {
 	}
 	p := preview()
 	failed := s
-	failed.FS = interruptedCheckpointRemoval{s.fsys(), closeoutCheckpointPath(root, cp.Scope)}
+	failed.FS = interruptedCheckpointRemoval{FilesOrNative(s.FS), closeoutCheckpointPath(root, cp.Scope)}
 	if err := RecoverStorageCheckpoint(t.Context(), failed, sel, p.Digest); !errors.Is(err, os.ErrPermission) {
 		t.Fatal(err)
 	}
@@ -386,7 +386,7 @@ func TestStorageResiduePublishFailure(t *testing.T) {
 	}
 	for _, after := range []bool{false, true} {
 		faulty := s
-		faulty.FS = failedCheckpointPublish{s.fsys(), closeoutCheckpointPath(root, first.Scope), after}
+		faulty.FS = failedCheckpointPublish{FilesOrNative(s.FS), closeoutCheckpointPath(root, first.Scope), after}
 		if err := Checkpoints(faulty).WriteCloseoutCheckpoint(next); !errors.Is(err, os.ErrPermission) {
 			t.Fatal(err)
 		}

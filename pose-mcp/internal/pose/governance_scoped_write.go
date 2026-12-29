@@ -16,7 +16,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
-	localID := s.FederatedProjectID
+	localID := s.Federation.ProjectID
 	if localID == "" {
 		var err error
 		localID, err = ProjectFor(s).WriteProjectID()
@@ -42,11 +42,11 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 	sort.Strings(ids)
 
 	resolver := ArtifactResolver{}
-	if s.FederatedResolver != nil {
-		resolver = *s.FederatedResolver
+	if s.Federation.Resolver != nil {
+		resolver = *s.Federation.Resolver
 	} else if len(ids) > 1 {
 		var err error
-		resolver, _, err = EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+		resolver, _, err = EnvironmentArtifactResolverIn(FilesOrNative(s.FS), s.Root, "")
 		if err != nil {
 			return governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, "", err)
 		}
@@ -78,7 +78,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, err)
 			}
 		}
-		store.FederatedProjectID = id
+		store.Federation.ProjectID = id
 		root, err := canonicalGovernanceRoot(store.Root)
 		if err != nil {
 			return governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, id, err)
@@ -86,7 +86,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 		canonical[id] = root
 		stores = append(stores, store)
 	}
-	if lease, present := governanceWriteGuardInFiles(s.fsys()); present {
+	if lease, present := governanceWriteGuardInFiles(FilesOrNative(s.FS)); present {
 		if lease == nil || !lease.Active() {
 			return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 		}
@@ -115,7 +115,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 			guardedResolver.Authorize = func(projectID string) bool {
 				return selected[projectID] && (priorAuthorize == nil || priorAuthorize(projectID))
 			}
-			local.FederatedResolver = &guardedResolver
+			local.Federation.Resolver = &guardedResolver
 		}
 		return callback(withoutGovernanceReadView(local))
 	}
@@ -160,7 +160,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 			guardedResolver.Authorize = func(projectID string) bool {
 				return selected[projectID] && (priorAuthorize == nil || priorAuthorize(projectID))
 			}
-			local.FederatedResolver = &guardedResolver
+			local.Federation.Resolver = &guardedResolver
 		}
 		return callback(local)
 	})

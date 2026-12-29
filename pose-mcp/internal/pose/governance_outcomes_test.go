@@ -230,7 +230,7 @@ func TestGovernanceOutcomesVerifiesFreshnessLocally(t *testing.T) {
 		}
 		return authorize(projectID)
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 	federated, err := GovernanceFor(store).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
 	if err != nil {
 		t.Fatal(err)

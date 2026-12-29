@@ -51,7 +51,7 @@ func reviewOperation(s Store) Store {
 		now := reviewClock(s.review.at)
 		s.review.at = &now
 	}
-	noteOperationClock(s.fsys(), *s.review.at)
+	noteOperationClock(FilesOrNative(s.FS), *s.review.at)
 	if s.review.reuse == nil {
 		s.review.reuse = newReviewReuseTraversal()
 	}
@@ -161,6 +161,6 @@ type attestationAuthority struct {
 }
 
 func attestationAuthorityFor(s Store) attestationAuthority {
-	return attestationAuthority{root: s.Root, files: s.fsys(), reviewTime: s.review.at,
+	return attestationAuthority{root: s.Root, files: FilesOrNative(s.FS), reviewTime: s.review.at,
 		legacyCoverage: LegacyLedgers(s).LegacyLedgerCoverage, verifyEnvelope: Attestations(s).VerifyReviewAttestationEnvelope, verifyRunReviewReference: Provenance(s).verifyRunReviewReference}
 }

@@ -149,7 +149,7 @@ func federatedTestComposedRoadmapSourceWithEvidence(t *testing.T, projectID, obs
 		t.Fatal(err)
 	}
 	sourceResolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: projectID})}
-	store.FederatedProjectID, store.FederatedResolver = projectID, &sourceResolver
+	store.Federation.ProjectID, store.Federation.Resolver = projectID, &sourceResolver
 	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
 	for _, scope := range []string{"spec:backend", "milestone:component/core", "roadmap:component"} {
 		bundle, err := Sealer(store).SealReviewBundle(scope, now)
@@ -391,7 +391,7 @@ func TestFederatedManifestIsSealedAndInvalidatesCoordinatorReview(t *testing.T) 
 	resolver.Authorize = func(projectID string) bool {
 		return projectID == "coordinator" || projectID == "source" && sourceAuthorized
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 	now := time.Date(2026, 9, 24, 13, 0, 0, 0, time.UTC)
 	for _, scope := range []string{"spec:backend", "milestone:program/core", "roadmap:program"} {
 		bundle, err := Sealer(store).SealReviewBundle(scope, now)
@@ -648,7 +648,7 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	resolver.Authorize = func(projectID string) bool {
 		return projectID == "coordinator" || projectID == "source" && sourceAuthorized
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 
 	report, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "backend", resolver)
 	if err != nil || !applies || !report.Ready {
@@ -704,7 +704,7 @@ func TestFederatedSpecAcceptanceWithoutRootsBlocksInsteadOfFailing(t *testing.T)
 	root, _, store, _ := federatedTestSpecConsumer(t)
 	_ = root
 	empty := ArtifactResolver{}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &empty
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &empty
 	closeout, err := Closeouts(store).GetCloseoutState("spec:backend")
 	if err != nil {
 		t.Fatalf("missing roots failed the command instead of blocking: %v", err)
@@ -724,7 +724,7 @@ func TestFederatedSpecAcceptanceIgnoresSpecsWithoutExternalEdges(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 	if _, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "backend", resolver); err != nil || applies {
 		t.Fatalf("spec without external edges was federated: applies=%v err=%v", applies, err)
 	}
@@ -811,7 +811,7 @@ func federatedTestMilestoneConsumer(t *testing.T) (string, Store, FederatedProje
 	resolver.Authorize = func(projectID string) bool {
 		return projectID == "coordinator" || projectID == "source" && sourceAuthorized
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 	return root, store, trust, &sourceAuthorized
 }
 
@@ -821,7 +821,7 @@ func federatedTestHasBlocker(blockers []string, fragment string) bool {
 
 func TestFederatedRoadmapMilestoneAcceptanceIgnoresLaterMilestones(t *testing.T) {
 	root, store, trust, _ := federatedTestMilestoneConsumer(t)
-	resolver := *store.FederatedResolver
+	resolver := *store.Federation.Resolver
 
 	whole, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil || whole.Ready || !federatedTestHasBlocker(whole.Blockers, "xref:coordinator/spec:pending:not-done") {
@@ -873,11 +873,11 @@ func TestGovernanceWriteGuardFederatedReviewSealRequiresSourceLease(t *testing.T
 	if _, err := Bundles(store).PrepareReviewBundle("milestone:program/core"); err != nil {
 		t.Fatalf("fixture review bundle is not readable: %v", err)
 	}
-	sourceRoot, err := store.FederatedResolver.Roots.StoreFor("source")
+	sourceRoot, err := store.Federation.Resolver.Roots.StoreFor("source")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sourceRoot.FederatedProjectID = "source"
+	sourceRoot.Federation.ProjectID = "source"
 	err = WithGovernanceWriteGuard("test.hold-federated-review-source", []Store{sourceRoot}, func([]Store) error {
 		if _, err := Sealer(store).SealReviewBundleLead("milestone:program/core", "", time.Now()); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("federated seal while source root is held = %v, want root busy", err)
@@ -945,11 +945,11 @@ func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testin
 		t.Fatalf("local spec closeout over-locked unrelated roots: %v", localProjects)
 	}
 
-	source, err := store.FederatedResolver.Roots.StoreFor("source")
+	source, err := store.Federation.Resolver.Roots.StoreFor("source")
 	if err != nil {
 		t.Fatal(err)
 	}
-	source.FederatedProjectID = "source"
+	source.Federation.ProjectID = "source"
 	callbackRan := false
 	err = WithGovernanceWriteGuard("test.hold-closeout-source", []Store{source}, func([]Store) error {
 		return WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(Store) error {
@@ -1053,8 +1053,8 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 
 func TestFederatedRoadmapMilestoneWithExternalMemberClosesThroughFederation(t *testing.T) {
 	root, store, _, _ := federatedTestMilestoneConsumer(t)
-	resolver := *store.FederatedResolver
-	store.FederatedProjectID, store.FederatedResolver = "", nil
+	resolver := *store.Federation.Resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "", nil
 	federatedTestWrite(t, root, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\n---\n\n## Milestone: core\n- specs: xref:source/spec:backend\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "milestone owns an external member")
@@ -1077,7 +1077,7 @@ func TestFederatedRoadmapMilestoneWithExternalMemberClosesThroughFederation(t *t
 	if !federated.LifecycleDone || federated.FederatedAcceptance == nil || !federated.FederatedAcceptance.Ready || len(federated.Children) != 0 {
 		t.Fatalf("external member was not judged by federation alone: %+v", federated)
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 	bundle, err := Bundles(store).PrepareReviewBundle("milestone:program/core")
 	if err != nil || len(bundle.Blockers) != 0 || len(bundle.Payload.Children) != 0 || bundle.Payload.FederatedManifest == nil {
 		t.Fatalf("milestone bundle with an external member: blockers=%v children=%v manifest=%v err=%v", bundle.Blockers, bundle.Payload.Children, bundle.Payload.FederatedManifest != nil, err)

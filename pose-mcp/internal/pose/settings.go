@@ -49,11 +49,11 @@ type confinedCapture interface {
 // SettingsReader preserves the operation's snapshots for both settings and specs.
 func SettingsReader(s Store) cfg.Reader {
 	return cfg.Reader{
-		ReadRaw:    func() ([]byte, bool, error) { return readSettingsRaw(s.fsys(), s.Root) },
+		ReadRaw:    func() ([]byte, bool, error) { return readSettingsRaw(FilesOrNative(s.FS), s.Root) },
 		SourcePath: func() string { return InstanceRel(s.Root, "policy/"+cfg.SettingsPolicyFile) },
 		GroupLimit: ReviewGroupMaxMembers,
 		Members: func() ([]cfg.Member, bool, error) {
-			if _, err := s.fsys().Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
+			if _, err := FilesOrNative(s.FS).Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
 				return nil, false, nil
 			}
 			specs, err := Specs(s).List("in-progress", "")

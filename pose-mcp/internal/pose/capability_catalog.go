@@ -156,7 +156,7 @@ func (d PolicyDocs) write(root string, store Store) error {
 			if delegationActivation(d) {
 				return d.publishDelegationActivation(store, review)
 			}
-			return store.fsys().Publish(InstancePath(root, "policy/review.json"), review, 0o644, PublishAuthoritative, d.reviewRead)
+			return FilesOrNative(store.FS).Publish(InstancePath(root, "policy/review.json"), review, 0o644, PublishAuthoritative, d.reviewRead)
 		}
 		// A publication with its durability unconfirmed took effect, and the second
 		// document is still owed: it is reported once both have been tried.
@@ -168,7 +168,7 @@ func (d PolicyDocs) write(root string, store Store) error {
 		}
 	}
 	if dorChanged {
-		if err := store.fsys().Publish(InstancePath(root, "policy/dor.json"), dor, 0o644, PublishAuthoritative, d.dorRead); err != nil {
+		if err := FilesOrNative(store.FS).Publish(InstancePath(root, "policy/dor.json"), dor, 0o644, PublishAuthoritative, d.dorRead); err != nil {
 			if !errors.Is(err, ErrPublishUnsynced) {
 				if unsynced != nil {
 					return fmt.Errorf("%w; the review policy was published, and %v", err, unsynced)
@@ -611,7 +611,7 @@ func RecordAdoptionDecision(root, id, decision, reason, date string) error {
 // that carried it.
 func RecordAdoptionDecisionFor(root, id string, decision AdoptionDecision) error {
 	return withGovernanceWriteGuard(Store{Root: root}, "policy.adoption-decision.write", func(guarded Store) error {
-		return recordAdoptionDecision(guarded.fsys(), guarded.Root, id, decision)
+		return recordAdoptionDecision(FilesOrNative(guarded.FS), guarded.Root, id, decision)
 	})
 }
 
@@ -640,7 +640,7 @@ func recordAdoptionDecision(files Files, root, id string, decision AdoptionDecis
 // project has reviewed.
 func SetReviewedVersionIn(files Files, root, version string) error {
 	return withGovernanceWriteGuard(Store{Root: root, FS: files}, "policy.adoption-decision.write", func(guarded Store) error {
-		return setReviewedVersionIn(guarded.fsys(), guarded.Root, version)
+		return setReviewedVersionIn(FilesOrNative(guarded.FS), guarded.Root, version)
 	})
 }
 
@@ -891,7 +891,7 @@ func optionalToolEntry(id, summary, effect string) CatalogEntry {
 }
 
 func (d PolicyDocs) writeOptionalDecisions(store Store) error {
-	files := store.fsys()
+	files := FilesOrNative(store.FS)
 	doc, err := ReadAdoptionDecisionsIn(files, store.Root)
 	if err != nil {
 		return err

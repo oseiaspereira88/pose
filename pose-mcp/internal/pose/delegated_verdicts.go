@@ -675,7 +675,7 @@ func verdictEvidenceFor(s Store) verdictEvidence {
 		specAdjudications:              Verdicts(s).SpecAdjudications,
 		verifyReviewRunProofForReading: Provenance(s).VerifyReviewRunProofForReading,
 		viewDeliveryIntegrity:          DeliveryFor(s).ViewDeliveryIntegrity,
-		files:                          s.fsys(),
+		files:                          FilesOrNative(s.FS),
 		smokeScriptFor:                 scopeEvidenceFor(s).smokeScriptFor,
 	}
 }

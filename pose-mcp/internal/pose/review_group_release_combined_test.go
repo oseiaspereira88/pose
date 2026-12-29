@@ -37,7 +37,7 @@ func TestAReleasedFallbackClaimsNoContinuation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := startFreshAfterLostSession(s.Root, s.fsys(), ReviewSettingsFor(s).LoadReviewersPolicyFor, &plan, &run, "the session was lost", "in the moved checkout"); err != nil {
+	if err := startFreshAfterLostSession(s.Root, FilesOrNative(s.FS), ReviewSettingsFor(s).LoadReviewersPolicyFor, &plan, &run, "the session was lost", "in the moved checkout"); err != nil {
 		t.Fatal(err)
 	}
 	// The hard stop: the dispatch ends and leaves its marker behind.

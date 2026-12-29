@@ -433,7 +433,7 @@ type LegacyLedgerService struct {
 // LegacyLedgers binds the ledger to the operation's attestation history.
 func LegacyLedgers(s Store) LegacyLedgerService {
 	return LegacyLedgerService{
-		root: s.Root, files: s.fsys(),
+		root: s.Root, files: FilesOrNative(s.FS),
 		readAttestations: ReviewArchiveFor(s).ReadReviewAttestations,
 	}
 }

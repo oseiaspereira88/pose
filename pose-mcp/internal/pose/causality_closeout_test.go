@@ -13,7 +13,7 @@ func closeoutBlockers(t *testing.T, store Store, structure *ReviewPlanStructure,
 	if disposition == "" {
 		disposition = "passed"
 	}
-	return reviewCausalityCloseoutBlockers(store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", structure, band, required, []ReviewCriterion{
+	return reviewCausalityCloseoutBlockers(FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", structure, band, required, []ReviewCriterion{
 		{ID: "design-causality", Disposition: disposition, Rationale: "examined both sides of the subject", Mappings: mappings},
 		{ID: "correctness", Disposition: "passed", Evidence: "unit:u1"},
 	})

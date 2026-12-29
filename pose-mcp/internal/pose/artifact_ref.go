@@ -77,7 +77,7 @@ func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
 	if r.snapshots != nil {
 		// A resolver copy can be rebound to another root or captured reader.
 		// Never use a project name alone as the operation key.
-		reader, ok := catalogueReaderKey(s.fsys())
+		reader, ok := catalogueReaderKey(FilesOrNative(s.FS))
 		if !ok {
 			return withSpecSnapshot(s)
 		}
@@ -87,7 +87,7 @@ func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
 			reader        any
 		}{project, filepath.Clean(s.Root), r.Roots, reader}
 		snapshot, _ := r.snapshots.LoadOrStore(key, &specSnapshot{})
-		s.specs = snapshot.(*specSnapshot)
+		s.snapshots.specs = snapshot.(*specSnapshot)
 	}
 	return s
 }
@@ -150,10 +150,10 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 		layout   int
 	}
 	var key directSpecKey
-	if files, ok := r.fsys().(*governanceReadViewFiles); ok && r.snapshots != nil && s.specs != nil && ref.Kind == "spec" && files.view.operation != nil {
-		if source, ok := s.fsys().(*governanceReadViewFiles); ok && source.view == files.view && source.producer == files.producer && files.view.begin() == nil {
+	if files, ok := r.fsys().(*governanceReadViewFiles); ok && r.snapshots != nil && s.snapshots.specs != nil && ref.Kind == "spec" && files.view.operation != nil {
+		if source, ok := FilesOrNative(s.FS).(*governanceReadViewFiles); ok && source.view == files.view && source.producer == files.producer && files.view.begin() == nil {
 			defer files.view.end()
-			key = directSpecKey{s.specs, files, ref.Slug, InstanceLayoutVersion(s.Root)}
+			key = directSpecKey{s.snapshots.specs, files, ref.Slug, InstanceLayoutVersion(s.Root)}
 			if cached, ok := r.snapshots.Load(key); ok {
 				result := cached.(ArtifactResolution)
 				result.Dependencies = slices.Clone(result.Dependencies)
@@ -163,10 +163,10 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 	}
 	var pending bool
 	var operationID string
-	if s.specs != nil {
+	if s.snapshots.specs != nil {
 		// One read of the project's transfer plans for the whole operation.
-		s.specs.transfersOnce.Do(func() { s.specs.transfers = listTransfers(r.fsys(), s.Root) })
-		operationID, pending = incompleteTransferIn(r.fsys(), s.Root, ref, s.specs.transfers)
+		s.snapshots.specs.transfersOnce.Do(func() { s.snapshots.specs.transfers = listTransfers(r.fsys(), s.Root) })
+		operationID, pending = incompleteTransferIn(r.fsys(), s.Root, ref, s.snapshots.specs.transfers)
 	} else {
 		operationID, pending = incompleteTransferFor(r.fsys(), s.Root, ref)
 	}
@@ -429,7 +429,7 @@ func (r ArtifactResolver) markResolutionBudgetUnknown(project, reason string) {
 	if err != nil {
 		return
 	}
-	markGovernanceReadUnknownForProject(store.fsys(), store.Root, project, "readiness", reason)
+	markGovernanceReadUnknownForProject(FilesOrNative(store.FS), store.Root, project, "readiness", reason)
 }
 
 func sameProjectRoot(files Files, a, b string) bool {
@@ -534,7 +534,7 @@ type ProjectReader struct {
 }
 
 func ProjectFor(s Store) ProjectReader {
-	return ProjectReader{root: s.Root, files: s.fsys()}
+	return ProjectReader{root: s.Root, files: FilesOrNative(s.FS)}
 }
 
 // WriteProjectID is the project a governance write is recorded under. Unlike

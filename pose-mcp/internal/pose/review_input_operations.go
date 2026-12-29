@@ -33,9 +33,9 @@ func bundleInputsFor(s Store) bundleInputReader {
 func bundleViewFor(s Store) bundleInputView {
 	return bundleInputView{
 		root:       s.Root,
-		files:      s.fsys(),
-		project:    s.FederatedProjectID,
-		resolver:   s.FederatedResolver,
+		files:      FilesOrNative(s.FS),
+		project:    s.Federation.ProjectID,
+		resolver:   s.Federation.Resolver,
 		plans:      ReviewPlans(s),
 		evidence:   scopeEvidenceFor(s),
 		delivery:   DeliveryFor(s),
@@ -46,7 +46,7 @@ func bundleViewFor(s Store) bundleInputView {
 		lifecycle:  scopeLifecycleFor(s),
 		snapshot:   reviewReaderFor(s).reviewTreeSnapshot,
 		checkout: func() *checkoutObservation {
-			if v := s.reviewView; v != nil && v.checkout != nil && v.boundTo(s) {
+			if v := s.capture.view; v != nil && v.checkout != nil && v.boundTo(s) {
 				return v.checkout
 			}
 			return nil

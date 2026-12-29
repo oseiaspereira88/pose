@@ -82,7 +82,7 @@ func TestASecondOperationIsAnsweredFromTheMemoAndANewCommitMissesIt(t *testing.T
 	capture := func() string {
 		base, view := beginGovernanceReadView(Store{Root: root})
 		store := view.bindProducer(base, "memo-test")
-		out, err := captureGovernanceGit(store.fsys(), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
+		out, err := captureGovernanceGit(FilesOrNative(store.FS), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -164,7 +164,7 @@ func TestResidentHitCannotExceedRemainingBudget(t *testing.T) {
 		if exhaust && !op.reserveInput(op.remainingInput()-1) {
 			t.Fatal("cannot reserve fixture input")
 		}
-		return captureGovernanceGit(store.fsys(), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
+		return captureGovernanceGit(FilesOrNative(store.FS), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
 	}
 	if out, err := capture(false); err != nil || len(out) <= 1 {
 		t.Fatalf("warmup %q: %v", out, err)

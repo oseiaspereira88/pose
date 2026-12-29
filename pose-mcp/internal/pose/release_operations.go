@@ -11,7 +11,7 @@ type ReleaseReader struct {
 }
 
 func ReleaseHistory(s Store) ReleaseReader {
-	return ReleaseReader{root: s.Root, files: s.fsys(), freeze: ReleaseWrites(s).freezeRelease}
+	return ReleaseReader{root: s.Root, files: FilesOrNative(s.FS), freeze: ReleaseWrites(s).freezeRelease}
 }
 
 type ReleasePlanner struct {
@@ -26,17 +26,17 @@ type ReleasePlanner struct {
 
 func ReleasePlans(s Store) ReleasePlanner {
 	return ReleasePlanner{
-		root: s.Root, files: s.fsys(), selectCut: ReleaseCuts(s).selectCut, freeze: ReleaseWrites(s).freezeRelease,
+		root: s.Root, files: FilesOrNative(s.FS), selectCut: ReleaseCuts(s).selectCut, freeze: ReleaseWrites(s).freezeRelease,
 		adopted:      ReviewSettingsFor(s).AgencyReadinessAdopted,
 		restrictions: EffectsFor(s).GovernedEffectRestrictions,
 		assignmentTarget: func() (releaseMemberTarget, error) {
 			view := s
-			if view.FederatedProjectID == "" {
+			if view.Federation.ProjectID == "" {
 				id, err := ProjectFor(view).WriteProjectID()
 				if err != nil {
 					return nil, err
 				}
-				view.FederatedProjectID = id
+				view.Federation.ProjectID = id
 			}
 			return AggregateFor(view).CloseoutMemberTarget, nil
 		},
@@ -55,7 +55,7 @@ type ReleaseWriter struct {
 // ReleaseWrites binds planning and relocation to the guarded operation.
 func ReleaseWrites(s Store) ReleaseWriter {
 	return ReleaseWriter{
-		root: s.Root, files: s.fsys(), selectCut: ReleaseCuts(s).selectCut,
+		root: s.Root, files: FilesOrNative(s.FS), selectCut: ReleaseCuts(s).selectCut,
 		relocate: Evidence(s).RecordRelocationUndoable,
 		plan: func(version string, allow bool, scope string) (ReleasePlan, error) {
 			return ReleasePlans(s).PlanReleaseScope(version, allow, scope)
@@ -90,8 +90,8 @@ type ReleaseSelector struct {
 
 func ReleaseCuts(s Store) ReleaseSelector {
 	return ReleaseSelector{
-		root: s.Root, files: s.fsys(), projectID: ProjectFor(s).WriteProjectID,
-		forProject: func(project string) ReleaseSelector { v := s; v.FederatedProjectID = project; return ReleaseCuts(v) },
+		root: s.Root, files: FilesOrNative(s.FS), projectID: ProjectFor(s).WriteProjectID,
+		forProject: func(project string) ReleaseSelector { v := s; v.Federation.ProjectID = project; return ReleaseCuts(v) },
 		pin:        func() ReleaseSelector { return ReleaseCuts(PinIndexes(s)) },
 		member:     AggregateFor(s).CloseoutMemberTarget, acceptance: AcceptanceFor(s),
 		roadmap: Roadmaps(s).Get, listRoadmaps: Roadmaps(s).List,

@@ -441,5 +441,5 @@ type Documentation struct {
 }
 
 func Docs(s Store) Documentation {
-	return Documentation{root: s.Root, files: s.fsys(), resolve: Pointers(s).ResolvePointer}
+	return Documentation{root: s.Root, files: FilesOrNative(s.FS), resolve: Pointers(s).ResolvePointer}
 }

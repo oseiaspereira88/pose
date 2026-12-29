@@ -120,7 +120,7 @@ func (l *GovernanceWriteLease) Covers(store Store) bool {
 		return false
 	}
 	binding, ok := l.byKey[governanceRootKey(root)]
-	return ok && binding.projectID == store.FederatedProjectID
+	return ok && binding.projectID == store.Federation.ProjectID
 }
 
 // WithGovernanceWriteGuard acquires one non-waiting root guard for every
@@ -138,7 +138,7 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 	}
 	freshRoots := make([]Store, len(roots))
 	for i, store := range roots {
-		if lease, present := governanceWriteGuardInFiles(store.fsys()); present {
+		if lease, present := governanceWriteGuardInFiles(FilesOrNative(store.FS)); present {
 			if lease == nil || !lease.Active() {
 				return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 			}
@@ -173,14 +173,14 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 	guarded := make([]Store, len(roots))
 	for i, store := range roots {
 		binding, ok := lease.byKey[storeKeys[i]]
-		if !ok || binding.projectID != store.FederatedProjectID {
+		if !ok || binding.projectID != store.Federation.ProjectID {
 			return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, "", errors.New("root binding changed during guard preparation"))
 		}
 		// Bind both Files path checks and Store path construction to the same
 		// physical root. Keeping a symlink spelling in Store.Root would make
 		// legitimate writes appear outside the canonical root.
 		store.Root = binding.path
-		store.FS = &governanceGuardFiles{Files: store.fsys(), lease: lease, root: binding.path, projectID: binding.projectID}
+		store.FS = &governanceGuardFiles{Files: FilesOrNative(store.FS), lease: lease, root: binding.path, projectID: binding.projectID}
 		guarded[i] = store
 	}
 	return callback(guarded)
@@ -190,7 +190,7 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 // chain. Optional UnderlyingFiles wrappers are followed with a depth and
 // cycle bound, so a read-only view can carry but cannot manufacture a lease.
 func ActiveGovernanceLease(s Store) (*GovernanceWriteLease, bool) {
-	lease, present := governanceWriteGuardInFiles(s.fsys())
+	lease, present := governanceWriteGuardInFiles(FilesOrNative(s.FS))
 	if !present || !lease.Active() || !lease.Covers(s) {
 		return nil, false
 	}
@@ -204,7 +204,7 @@ func withGovernanceWriteGuard(s Store, operation string, callback func(Store) er
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
-	if lease, present := governanceWriteGuardInFiles(s.fsys()); present {
+	if lease, present := governanceWriteGuardInFiles(FilesOrNative(s.FS)); present {
 		if lease == nil || !lease.Active() {
 			return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 		}
@@ -358,7 +358,7 @@ func (l *GovernanceWriteLease) coversBinding(root, projectID string) bool {
 func prepareGovernanceGuardRoots(stores []Store, operation string) ([]governanceGuardRoot, []string, bool, error) {
 	previewCount := 0
 	for _, store := range stores {
-		if store.fsys().Preview() != nil {
+		if FilesOrNative(store.FS).Preview() != nil {
 			previewCount++
 		}
 	}
@@ -372,10 +372,10 @@ func prepareGovernanceGuardRoots(stores []Store, operation string) ([]governance
 	for i, store := range stores {
 		root, err := canonicalGovernanceRoot(store.Root)
 		if err != nil {
-			return nil, nil, false, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, store.FederatedProjectID, err)
+			return nil, nil, false, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, store.Federation.ProjectID, err)
 		}
 		key := governanceRootKey(root)
-		binding := governanceGuardRoot{path: root, key: key, projectID: store.FederatedProjectID, label: governanceRootLabel(root, store.FederatedProjectID)}
+		binding := governanceGuardRoot{path: root, key: key, projectID: store.Federation.ProjectID, label: governanceRootLabel(root, store.Federation.ProjectID)}
 		if prior, exists := byKey[key]; exists {
 			if prior.projectID != binding.projectID {
 				return nil, nil, false, governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, binding.label, errors.New("one physical root was selected with different project bindings"))

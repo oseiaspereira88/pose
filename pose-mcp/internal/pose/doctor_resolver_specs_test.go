@@ -22,7 +22,7 @@ func doctorResolverFixture(t *testing.T) (Store, string, string) {
 	federatedTestProject(t, main, "proj.main")
 	federatedTestProject(t, source, "proj.source")
 	resolver := federatedTestResolver("proj.main", "proj.source", main, source)
-	return Store{Root: main, FederatedProjectID: "proj.main", FederatedResolver: &resolver}, main, source
+	return Store{Root: main, Federation: ProjectBinding{ProjectID: "proj.main", Resolver: &resolver}}, main, source
 }
 
 func TestDoctorResolverCatalogueIsSharedAndFresh(t *testing.T) {
@@ -38,7 +38,7 @@ func TestDoctorResolverCatalogueIsSharedAndFresh(t *testing.T) {
 		if err := WithReviewOperationView(store, func(shared Store) {
 			for n := 0; n < 20; n++ {
 				for _, project := range []string{"proj.main", "proj.source"} {
-					got := shared.FederatedResolver.Resolve("proj.main", "xref:"+project+"/spec:member-0")
+					got := shared.Federation.Resolver.Resolve("proj.main", "xref:"+project+"/spec:member-0")
 					expected := "done"
 					if project == "proj.source" {
 						expected = want
@@ -73,7 +73,7 @@ func TestDoctorResolverCatalogueChangeFailsFinalAudit(t *testing.T) {
 	store, _, source := doctorResolverFixture(t)
 	err := WithReviewOperationView(store, func(shared Store) {
 		ref := "xref:proj.source/spec:member-0"
-		first := shared.FederatedResolver.Resolve("proj.main", ref)
+		first := shared.Federation.Resolver.Resolve("proj.main", ref)
 		if !first.Resolved || first.Status != "done" {
 			t.Fatalf("first=%+v", first)
 		}
@@ -92,7 +92,7 @@ func TestDoctorResolverCatalogueChangeFailsFinalAudit(t *testing.T) {
 		if e = os.Chtimes(path, info.ModTime(), info.ModTime()); e != nil {
 			t.Fatal(e)
 		}
-		shared.FederatedResolver.Resolve("proj.main", ref)
+		shared.Federation.Resolver.Resolve("proj.main", ref)
 	})
 	if !errors.Is(err, ErrGovernanceReadViewChanged) {
 		t.Fatalf("same-size/mtime change accepted: %v", err)
@@ -109,17 +109,17 @@ func TestDoctorResolverCataloguePreservesResolution(t *testing.T) {
 				qualifiedFile(t, source, "specs/2026-11-17-member-0.md", "---\nslug: member-0\nstatus: done\n---\n")
 			}
 			if mode == "unauthorized" {
-				store.FederatedResolver.Authorize = func(project string) bool { return project != "proj.source" }
+				store.Federation.Resolver.Authorize = func(project string) bool { return project != "proj.source" }
 			}
 			refs := []string{"xref:proj.source/spec:member-0", "xref:proj.main/spec:member-1", "xref:proj.source/spec:missing", "xref:proj.absent/spec:member-0"}
 			want := make([]ArtifactResolution, len(refs))
 			for i, ref := range refs {
-				want[i] = store.FederatedResolver.Resolve("proj.main", ref)
+				want[i] = store.Federation.Resolver.Resolve("proj.main", ref)
 			}
 			err := WithReviewOperationView(store, func(shared Store) {
 				for round := 0; round < 2; round++ {
 					for i, ref := range refs {
-						got := shared.FederatedResolver.Resolve("proj.main", ref)
+						got := shared.Federation.Resolver.Resolve("proj.main", ref)
 						if !reflect.DeepEqual(got, want[i]) {
 							t.Fatalf("%s: shared=%+v live=%+v", ref, got, want[i])
 						}

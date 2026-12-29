@@ -15,12 +15,12 @@ type AcceptanceReader struct {
 // AcceptanceFor keeps the coordinator in the same ownership scan as its sources.
 func AcceptanceFor(s Store) AcceptanceReader {
 	return AcceptanceReader{
-		root: s.Root, files: s.fsys(), indexMaterial: s.indexMaterial,
+		root: s.Root, files: FilesOrNative(s.FS),
 		roadmap: Roadmaps(s).Get, spec: Specs(s).Get, closed: closeoutDependenciesFor(s).localScopeClosed,
 		blocked: func(ref ArtifactRef, why string) FederatedRoadmapAcceptanceReport {
-			return federatedBlockedReport(s.fsys(), s, ref, why)
+			return federatedBlockedReport(FilesOrNative(s.FS), s, ref, why)
 		},
-		lastChange: func(ref ArtifactRef) string { return federatedArtifactLastChange(s.fsys(), s, ref) },
+		lastChange: func(ref ArtifactRef) string { return federatedArtifactLastChange(FilesOrNative(s.FS), s, ref) },
 		roots:      func(project string) map[string]Store { return map[string]Store{project: s} },
 	}
 }
@@ -30,7 +30,6 @@ type AggregateReader struct {
 	files            Files
 	project          string
 	resolver         *ArtifactResolver
-	indexMaterial    bool
 	closeoutTrace    *doctorCloseoutTrace
 	closeoutChain    []string
 	dependencies     closeoutDependencies
@@ -49,17 +48,17 @@ type AggregateReader struct {
 // the cycle detector or selects a different resolver.
 func AggregateFor(s Store) AggregateReader {
 	return AggregateReader{
-		root: s.Root, files: s.fsys(), project: s.FederatedProjectID, resolver: s.FederatedResolver,
-		indexMaterial: s.indexMaterial, closeoutTrace: s.diagnostic.trace, closeoutChain: s.closeoutChain,
+		root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver,
+		closeoutTrace: s.diagnostic.trace, closeoutChain: s.closeoutChain,
 		dependencies: closeoutDependenciesFor(s),
 		bind: func(project string, resolver *ArtifactResolver, chain []string) AggregateReader {
 			v := s
-			v.FederatedProjectID, v.FederatedResolver, v.closeoutChain = project, resolver, chain
+			v.Federation.ProjectID, v.Federation.Resolver, v.closeoutChain = project, resolver, chain
 			return AggregateFor(v)
 		},
 		projectID: ProjectFor(s).WriteProjectID,
 		redirect: func(ref ArtifactRef) (specTransferRedirect, bool, error) {
-			return readSpecTransferRedirect(s.fsys(), s, ref)
+			return readSpecTransferRedirect(FilesOrNative(s.FS), s, ref)
 		},
 		spec:    Specs(s).Get,
 		receipt: func(ref string) (*CloseoutReceipt, error) { return Receipts(s).ReadCloseoutReceipt(ref) },

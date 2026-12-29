@@ -69,7 +69,7 @@ func TestStateAttentionReadsThroughTheGovernedStore(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.parity")
 	store := attentionStore(root)
-	if store.FederatedResolver == nil || store.FederatedProjectID != "proj.parity" {
-		t.Fatalf("attention reads a store without federation: resolver=%v project=%q", store.FederatedResolver != nil, store.FederatedProjectID)
+	if store.Federation.Resolver == nil || store.Federation.ProjectID != "proj.parity" {
+		t.Fatalf("attention reads a store without federation: resolver=%v project=%q", store.Federation.Resolver != nil, store.Federation.ProjectID)
 	}
 }

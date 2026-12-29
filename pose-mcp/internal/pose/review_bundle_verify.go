@@ -1409,7 +1409,7 @@ func externalCommitmentUnchanged(sourceFS Files, resolver *ArtifactResolver, the
 		raw, err := captureFederatedGit(files, source.Root, "show", revision+":"+path)
 		return raw, true, err == nil
 	}
-	if info, err := source.fsys().Stat(spec.Path); err == nil && info.IsDir() {
+	if info, err := FilesOrNative(source.FS).Stat(spec.Path); err == nil && info.IsDir() {
 		// A section-split spec: every section but the Final Report is its
 		// commitment, read file by file (review round 2, N3).
 		for _, name := range splitSpecSectionFiles {
@@ -2272,9 +2272,9 @@ func manifestReaderFor(s Store) manifestReader {
 	return manifestReader{
 		root: s.Root, roadmap: Roadmaps(s).Get,
 
-		resolver: s.FederatedResolver,
-		files:    s.fsys(),
-		project:  s.FederatedProjectID, accept: AcceptanceFor(s).milestoneAcceptance,
+		resolver: s.Federation.Resolver,
+		files:    FilesOrNative(s.FS),
+		project:  s.Federation.ProjectID, accept: AcceptanceFor(s).milestoneAcceptance,
 		sealedDeclarationHolds: closeoutMembersFor(s).sealedDeclarationHolds,
 	}
 }
@@ -2291,7 +2291,7 @@ type approvalEvidence struct {
 func approvalEvidenceFor(s Store) approvalEvidence {
 	specs := Specs(s)
 	return approvalEvidence{
-		root: s.Root, files: s.fsys(),
+		root: s.Root, files: FilesOrNative(s.FS),
 		spec: specs.Get, list: specs.List,
 		integrity:      DeliveryFor(s).GetDeliveryIntegrity,
 		keyedBundleRel: Evidence(s).keyedBundleRel,

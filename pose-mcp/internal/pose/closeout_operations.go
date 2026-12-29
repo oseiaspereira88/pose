@@ -22,7 +22,7 @@ type CloseoutPlanner struct {
 
 func CloseoutPlans(s Store) CloseoutPlanner {
 	return CloseoutPlanner{
-		root: s.Root, files: s.fsys(),
+		root: s.Root, files: FilesOrNative(s.FS),
 		read: func(ref string) (CloseoutPlan, error) {
 			return withGovernanceReviewReadView(s, "closeout-plan", func(v Store) (CloseoutPlan, error) {
 				return CloseoutPlans(v).planCloseout(ref)
@@ -50,7 +50,7 @@ type CheckpointService struct {
 }
 
 func Checkpoints(s Store) CheckpointService {
-	return CheckpointService{spec: Specs(s).Get, root: s.Root, files: s.fsys(),
+	return CheckpointService{spec: Specs(s).Get, root: s.Root, files: FilesOrNative(s.FS),
 		plan: func(ref string) (CloseoutPlan, error) { return CloseoutPlans(s).PlanCloseout(ref) },
 		guard: func(op string, run func(CheckpointService) error) error {
 			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(Checkpoints(g)) })

@@ -13,7 +13,7 @@ type ReadinessReader struct {
 
 func ReadinessFor(s Store) ReadinessReader {
 	return ReadinessReader{
-		root: s.Root, files: s.fsys(), spec: Specs(s).Get,
+		root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
 		milestoneReason: func(ref string) string { return scopeLifecycleFor(s).milestoneWaitingReason(ref) },
 		closed: func(r ArtifactResolver, project string, resolved ArtifactResolution) (bool, string) {
 			return AggregateFor(s).AggregateDependencyClosed(r, project, resolved)
@@ -45,7 +45,7 @@ func WorkFor(s Store) WorkPlanner {
 	catalogue := Specs(s)
 	starts := Starts(s)
 	return WorkPlanner{
-		root: s.Root, files: s.fsys(), spec: catalogue.Get, visit: catalogue.Visit,
+		root: s.Root, files: FilesOrNative(s.FS), spec: catalogue.Get, visit: catalogue.Visit,
 		preview: starts.PreviewStart, start: starts.GetStartRecord,
 		obligations: ObligationsFor(s).ProjectObligations, closeout: Closeouts(s).GetCloseoutState,
 		settings: SettingsReader(s), ready: ReadinessFor(s).SpecReadiness,

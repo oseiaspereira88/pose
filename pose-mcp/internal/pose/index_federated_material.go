@@ -20,24 +20,23 @@ type IndexFederatedMaterial = idx.Material[Spec, Roadmap, ArtifactResolution, Fe
 // been established; it is reused unchanged except for the captured Files the
 // operation view supplies.
 func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) {
-	store.indexMaterial = true
 	resolver := ArtifactResolver{}
-	project := store.FederatedProjectID
-	if store.FederatedResolver != nil {
-		resolver = *store.FederatedResolver
+	project := store.Federation.ProjectID
+	if store.Federation.Resolver != nil {
+		resolver = *store.Federation.Resolver
 		if resolver.Roots == nil {
 			return IndexFederatedMaterial{}, errors.New("pose: authorized project roots are unavailable for index material")
 		}
 	} else {
 		var err error
-		resolver, project, err = EnvironmentArtifactResolverIn(store.fsys(), store.Root, "")
+		resolver, project, err = EnvironmentArtifactResolverIn(FilesOrNative(store.FS), store.Root, "")
 		if err != nil {
 			return IndexFederatedMaterial{}, fmt.Errorf("pose: index material resolver: %w", err)
 		}
 	}
 	if project == "" {
 		var found, ambiguous, overflow bool
-		project, found, ambiguous, overflow = uniqueProjectIDForRootIn(store.fsys(), resolver.Roots, store.Root, resolver.Authorize)
+		project, found, ambiguous, overflow = uniqueProjectIDForRootIn(FilesOrNative(store.FS), resolver.Roots, store.Root, resolver.Authorize)
 		if overflow {
 			return IndexFederatedMaterial{}, errors.New("pose: index material root identity exceeds the authorized-root snapshot budget")
 		}
@@ -45,12 +44,12 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 			return IndexFederatedMaterial{}, errors.New("pose: index material root has multiple authorized project identities")
 		}
 		if !found {
-			project = DefaultProjectIDIn(store.fsys(), store.Root)
+			project = DefaultProjectIDIn(FilesOrNative(store.FS), store.Root)
 			if ValidateSlug(project) != nil || resolver.Authorize != nil && !resolver.Authorize(project) {
 				return IndexFederatedMaterial{}, errors.New("pose: index material project identity is not authorized")
 			}
 			bound, err := resolver.Roots.StoreFor(project)
-			if err != nil || !sameProjectRoot(store.fsys(), bound.Root, store.Root) {
+			if err != nil || !sameProjectRoot(FilesOrNative(store.FS), bound.Root, store.Root) {
 				return IndexFederatedMaterial{}, errors.New("pose: index material root is outside the authorized project registry")
 			}
 		}
@@ -83,7 +82,7 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 			return resolution, resolution.Identity.Project
 		},
 		Accept: func(slug string) (FederatedRoadmapAcceptanceReport, error) {
-			return AcceptanceFor(store).FederatedRoadmapAcceptance(project, slug, resolver)
+			return indexAcceptanceFor(store).FederatedRoadmapAcceptance(project, slug, resolver)
 		},
 		ProjectAcceptance: func(a FederatedRoadmapAcceptanceReport) FederatedRoadmapAcceptanceReport {
 			return fedcap.IndexAcceptance(project, a)
@@ -98,13 +97,20 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 	if err != nil {
 		return IndexFederatedMaterial{}, err
 	}
-	material.RequiresPrimaryRevision = indexMaterialRequiresPrimaryRevision(store, resolver, project, material)
+	material.RequiresPrimaryRevision = indexMaterialRequiresPrimaryRevision(store.Root, FilesOrNative(store.FS), resolver, project, material)
 	return material, nil
 }
 
-func indexMaterialRequiresPrimaryRevision(store Store, resolver ArtifactResolver, localProject string, material IndexFederatedMaterial) bool {
-	files := store.fsys()
-	return fedcap.RequiresPrimaryRevision(material.RoadmapAcceptances, localProject, store.Root, func() bool { return hasGitMetadataIn(files, store.Root) }, func(id string) (string, error) {
+// A local dependency contributes source status only. Consulting its receipt
+// would read the index whose inputs this collector is computing.
+func indexAcceptanceFor(store Store) AcceptanceReader {
+	reader := AcceptanceFor(store)
+	reader.indexMaterial = true
+	return reader
+}
+
+func indexMaterialRequiresPrimaryRevision(root string, files Files, resolver ArtifactResolver, localProject string, material IndexFederatedMaterial) bool {
+	return fedcap.RequiresPrimaryRevision(material.RoadmapAcceptances, localProject, root, func() bool { return hasGitMetadataIn(files, root) }, func(id string) (string, error) {
 		foreign, err := resolver.Roots.StoreFor(id)
 		if err != nil {
 			return "", err

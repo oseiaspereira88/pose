@@ -389,7 +389,7 @@ func TestAnUnreadableLegacyLedgerIsNotAbsence(t *testing.T) {
 	if coverage.Complete() || !kinds[LossParseError] || !kinds[LossUnsupported] {
 		t.Fatalf("coverage = %+v", coverage)
 	}
-	entries, err := trustedLegacyEntries(store.Root, store.fsys())
+	entries, err := trustedLegacyEntries(store.Root, FilesOrNative(store.FS))
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("an unusable ledger was trusted: %v %v", entries, err)
 	}

@@ -263,5 +263,5 @@ type reviewAssuranceReader struct {
 }
 
 func reviewAssuranceReaderFor(s Store) reviewAssuranceReader {
-	return reviewAssuranceReader{authority: attestationAuthorityFor(s), reuse: reuseFor(s).describeReviewReuse, root: s.Root, files: s.fsys()}
+	return reviewAssuranceReader{authority: attestationAuthorityFor(s), reuse: reuseFor(s).describeReviewReuse, root: s.Root, files: FilesOrNative(s.FS)}
 }

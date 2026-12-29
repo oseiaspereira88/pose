@@ -45,7 +45,7 @@ func AttemptRecovery(s Store) AttemptService {
 	return AttemptService{begin: func() attemptRecoveryView {
 		v := WithReviewInventory(s)
 		return attemptRecoveryView{
-			root: v.Root, files: v.fsys(), inventory: v.inventory,
+			root: v.Root, files: FilesOrNative(v.FS), inventory: v.capture.inventory,
 			orphans: reservationHistoryFor(v).orphanReservations,
 			runs:    ReviewRuns(v), record: RunWrites(v).recordReviewRun,
 		}

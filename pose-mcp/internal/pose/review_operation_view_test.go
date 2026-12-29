@@ -259,7 +259,7 @@ func TestPublicReviewCheckStartsFreshViewForEscapedStore(t *testing.T) {
 	var escaped Store
 	if err := WithReviewOperationView(store, func(shared Store) {
 		escaped = shared
-		if _, _, err := loadReviewPolicy(shared.Root, shared.fsys()); err != nil {
+		if _, _, err := loadReviewPolicy(shared.Root, FilesOrNative(shared.FS)); err != nil {
 			t.Fatal(err)
 		}
 	}); err != nil {
@@ -278,7 +278,7 @@ func TestPublicReviewCheckStartsFreshViewForEscapedStore(t *testing.T) {
 func TestReviewOperationViewAttributesGitStatusToConsumer(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"source.go": "package source\n"})
 	err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
-		changed, detail := reviewBundleWorkingTreeChangeIn(shared.fsys(), root, "source.go")
+		changed, detail := reviewBundleWorkingTreeChangeIn(FilesOrNative(shared.FS), root, "source.go")
 		if changed || detail != "" {
 			t.Fatalf("clean source reported changed: changed=%v detail=%q", changed, detail)
 		}
@@ -350,9 +350,9 @@ func TestReviewOperationViewUnkeyedFallbackDropsEarlierAdvisorySnapshot(t *testi
 	governanceWrite(t, root, "sample.md", strings.ReplaceAll(original, "draft", "done"))
 	prior.FS = nonComparableReviewFiles{Files: NativeFiles(), marker: []string{"unkeyed"}}
 	prior.review.reuse = newReviewReuseTraversal()
-	prior.reviewView = &reviewOperationView{}
+	prior.capture.view = &reviewOperationView{}
 	err := WithReviewOperationView(prior, func(shared Store) {
-		if shared.specs != nil || shared.review.reuse != nil || shared.reviewView != nil {
+		if shared.snapshots.specs != nil || shared.review.reuse != nil || shared.capture.view != nil {
 			t.Fatal("earlier operation state reached live fallback")
 		}
 		specs, err := Specs(shared).List("done", "")
@@ -683,12 +683,12 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 			t.Fatalf("initial capture reads=%d", files.reads)
 		}
 		project := shared
-		project.FederatedProjectID = "different"
+		project.Federation.ProjectID = "different"
 		if _, err := ReviewArchiveFor(project).ReadReviewBundles("spec:absent"); !errors.Is(err, errGovernanceReadViewOutsideRoot) {
 			t.Fatalf("changed project borrowed the captured view: %v", err)
 		}
 		resolver := shared
-		resolver.FederatedResolver = &ArtifactResolver{}
+		resolver.Federation.Resolver = &ArtifactResolver{}
 		if _, err := ReviewArchiveFor(resolver).ReadReviewBundles("spec:absent"); !errors.Is(err, errGovernanceReadViewOutsideRoot) {
 			t.Fatalf("changed resolver borrowed the captured view: %v", err)
 		}
@@ -701,7 +701,7 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 	}
 	store.FS = nonComparableReviewFiles{Files: files, marker: []string{"unkeyed"}}
 	err = WithReviewOperationView(store, func(shared Store) {
-		if shared.reviewView != nil {
+		if shared.capture.view != nil {
 			t.Fatal("noncomparable filesystem was assigned a cache identity")
 		}
 		if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
@@ -715,7 +715,7 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 	// with a slice. Comparing interfaces must not panic or borrow a cache key.
 	store.FS = reviewFilesEnvelope{Files: nonComparableReviewFiles{Files: files, marker: []string{"nested"}}}
 	err = WithReviewOperationView(store, func(shared Store) {
-		if shared.reviewView != nil {
+		if shared.capture.view != nil {
 			t.Fatal("nested noncomparable filesystem assigned a cache key")
 		}
 		if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {

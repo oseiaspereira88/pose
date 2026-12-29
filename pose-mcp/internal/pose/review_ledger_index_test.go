@@ -43,7 +43,7 @@ func TestLedgerSelectionDistinctFilters(t *testing.T) {
 		base := selectionFixture(t, n)
 		for _, k := range []int{1, 8, 32} {
 			s := ledgerOperation(t, base)
-			files := &ledgerSelectionFiles{Files: s.fsys()}
+			files := &ledgerSelectionFiles{Files: FilesOrNative(s.FS)}
 			s.FS = files
 			var wg sync.WaitGroup
 			for j := range k {
@@ -64,7 +64,7 @@ func TestLedgerSelectionDistinctFilters(t *testing.T) {
 			if _, err := ReviewArchiveFor(s).ReadReviewAttestations("rvb-0000000000000000"); err == nil {
 				t.Fatal("accepted header as proof")
 			}
-			view, _ := governanceReadViewFromFiles(s.fsys())
+			view, _ := governanceReadViewFromFiles(FilesOrNative(s.FS))
 			audit := view.operation.audit()
 			if len(audit.ChangedPaths)+len(audit.UnknownProducers) != 0 {
 				t.Fatalf("audit: %+v", audit)
@@ -151,7 +151,7 @@ func TestLedgerSelectionBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, budget := range []ledgerSelectionBudget{{1, 1024, 1024}, {2, 48, 1024}, {2, 1024, 48}} {
-		got, err := captureAttestationSelection(s.fsys(), dir, InstanceRel(s.Root, "review-attestations"), entries, budget)
+		got, err := captureAttestationSelection(FilesOrNative(s.FS), dir, InstanceRel(s.Root, "review-attestations"), entries, budget)
 		if !errors.Is(err, errLedgerSelectionLimit) || got.ids != nil || got.losses != nil {
 			t.Fatal("retained incomplete selection", err)
 		}
@@ -159,11 +159,11 @@ func TestLedgerSelectionBudget(t *testing.T) {
 	for i := range 2 {
 		storageFixture(t, s.Root, fmt.Sprintf("evidence/spec/example/rvb-%016x/bundle.json", i), "{}")
 	}
-	s.reviewView = &reviewOperationView{maxRecords: 1, maxInputBytes: 1024, maxRetainedText: 1024}
+	s.capture.view = &reviewOperationView{maxRecords: 1, maxInputBytes: 1024, maxRetainedText: 1024}
 	if result, err := Evidence(s).listKeyedEvidence(); !errors.Is(err, errLedgerSelectionLimit) || result.Bundles != nil {
 		t.Fatal("partial keyed index", err)
 	}
-	b := selectionBudget(Store{})
+	b := selectionBudget(nil)
 	if !b.take(10000, 128<<20, 8<<20) || b.take(1, 0, 0) {
 		t.Fatal("collection ceiling changed")
 	}

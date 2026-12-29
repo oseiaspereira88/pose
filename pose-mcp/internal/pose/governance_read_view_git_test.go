@@ -14,7 +14,7 @@ func TestGovernanceReadViewGitCapturesAndAuditsExactCommand(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/project.json": `{"schema_version":1,"project_id":"proj.001","name":"git view fixture"}`, "source.go": "package source\n"})
 	base, view := beginGovernanceReadView(Store{Root: root})
 	store := view.bindProducer(base, "git-test")
-	first, err := captureGovernanceGit(store.fsys(), root, "git-test", "rev-parse", "--verify", "HEAD")
+	first, err := captureGovernanceGit(FilesOrNative(store.FS), root, "git-test", "rev-parse", "--verify", "HEAD")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -26,7 +26,7 @@ func TestGovernanceReadViewGitCapturesAndAuditsExactCommand(t *testing.T) {
 	}
 	snapshotTestGit(t, root, "add", "source.go")
 	snapshotTestGit(t, root, "commit", "-q", "-m", "advance head")
-	replayed, err := captureGovernanceGit(store.fsys(), root, "git-test", "rev-parse", "--verify", "HEAD")
+	replayed, err := captureGovernanceGit(FilesOrNative(store.FS), root, "git-test", "rev-parse", "--verify", "HEAD")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestGovernanceReadViewRawGitAuditSurvivesCallerCancel(t *testing.T) {
 	base, view := beginGovernanceReadView(Store{Root: root})
 	store := view.bindProducer(base, "raw-git-context")
 	ctx, cancel := context.WithCancel(context.Background())
-	if _, err := CaptureGovernanceRawHistoryGitContextIn(store.fsys(), ctx, root, "raw-git-context", 1024, "rev-parse", "--verify", "HEAD"); err != nil {
+	if _, err := CaptureGovernanceRawHistoryGitContextIn(FilesOrNative(store.FS), ctx, root, "raw-git-context", 1024, "rev-parse", "--verify", "HEAD"); err != nil {
 		cancel()
 		t.Fatal(err)
 	}
@@ -66,10 +66,10 @@ func TestGovernanceReadViewGitBrokenTagWarningIsUnknown(t *testing.T) {
 	}
 	base, view := beginGovernanceReadView(Store{Root: root})
 	store := view.bindProducer(base, "release-status")
-	if _, err := captureReleaseTagBindings(store.fsys(), root, "release-status"); err == nil {
+	if _, err := captureReleaseTagBindings(FilesOrNative(store.FS), root, "release-status"); err == nil {
 		t.Fatal("a successful tag listing with a broken-ref warning was treated as complete")
 	}
-	metadata, _ := view.metadata(store.FederatedProjectID, "", "", view.audit())
+	metadata, _ := view.metadata(store.Federation.ProjectID, "", "", view.audit())
 	if metadata.Freshness != ReadViewFreshnessUnknown || len(metadata.Limitations) == 0 {
 		t.Fatalf("broken release ref did not make the read view unknown: %+v", metadata)
 	}
@@ -103,7 +103,7 @@ func TestGovernanceReadViewGitReservesSharedBudgetBeforeRetainingOutput(t *testi
 	}
 	result := make(chan captureResult, 1)
 	go func() {
-		out, err := captureGovernanceGit(store.fsys(), root, "git-budget", "status")
+		out, err := captureGovernanceGit(FilesOrNative(store.FS), root, "git-budget", "status")
 		result <- captureResult{out: out, err: err}
 	}()
 
@@ -159,7 +159,7 @@ func TestGovernanceReadViewGitSwallowedFailureMarksProducerUnknown(t *testing.T)
 	}
 	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
 
-	if paths, ok := commitChangedPathsGovernedIn(store.fsys(), root, "git-failure", strings.Repeat("a", 40)); ok || paths != nil {
+	if paths, ok := commitChangedPathsGovernedIn(FilesOrNative(store.FS), root, "git-failure", strings.Repeat("a", 40)); ok || paths != nil {
 		t.Fatalf("failed Git path inventory was treated as complete: paths=%v ok=%t", paths, ok)
 	}
 	audit := view.audit()

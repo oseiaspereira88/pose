@@ -57,7 +57,7 @@ func structuralFixture(t *testing.T, baseManifest, headManifest string, extra ..
 
 func adoptStructuralMateriality(t *testing.T, store Store) {
 	t.Helper()
-	policy, _, err := loadReviewPolicy(store.Root, store.fsys())
+	policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func causalityBlockers(t *testing.T, store Store, mappings []ReviewCriterionMapp
 	if disposition == "" {
 		disposition = "passed"
 	}
-	return reviewStructuralCausalityBlockers(store.Root, store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", structure, required,
+	return reviewStructuralCausalityBlockers(store.Root, FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", structure, required,
 		[]ReviewCriterion{
 			{ID: "design-causality", Disposition: disposition, Rationale: "examined both sides of the subject", Mappings: mappings},
 			{ID: "correctness", Disposition: "passed", Evidence: "unit:u1"},
@@ -335,16 +335,16 @@ func TestABMStructuralCausalityIsOptInBothWays(t *testing.T) {
 	store := causalityFixture(t)
 	_, required := causalityInputs()
 	dispositions := []ReviewCriterion{{ID: "design-causality", Disposition: "passed", Rationale: "examined"}}
-	if blockers := reviewStructuralCausalityBlockers(store.Root, store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", nil, required, dispositions); len(blockers) != 0 {
+	if blockers := reviewStructuralCausalityBlockers(store.Root, FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", nil, required, dispositions); len(blockers) != 0 {
 		t.Fatalf("no observation still owed a mapping: %+v", blockers)
 	}
 	empty := &ReviewPlanStructure{Observed: true, Status: "observed"}
-	if blockers := reviewStructuralCausalityBlockers(store.Root, store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", empty, required, dispositions); len(blockers) != 0 {
+	if blockers := reviewStructuralCausalityBlockers(store.Root, FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", empty, required, dispositions); len(blockers) != 0 {
 		t.Fatalf("an empty material set owed a mapping: %+v", blockers)
 	}
 	structure, _ := causalityInputs()
 	unflagged := map[string]ReviewPlanCriterion{"design-causality": {ID: "design-causality", Required: true, Kind: ReviewCriterionKindJudgment}}
-	if blockers := reviewStructuralCausalityBlockers(store.Root, store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", structure, unflagged, dispositions); len(blockers) != 0 {
+	if blockers := reviewStructuralCausalityBlockers(store.Root, FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", structure, unflagged, dispositions); len(blockers) != 0 {
 		t.Fatalf("a criterion that never claimed the obligation owed a mapping: %+v", blockers)
 	}
 }
@@ -370,7 +370,7 @@ func TestABMStructuralCausalityGovernsOnlySealedContracts(t *testing.T) {
 	if !governed {
 		t.Fatal("a bundle sealed by this engine does not list the contract")
 	}
-	if blockers := reviewStructuralCausalityBlockers(store.Root, store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, required, att.Criteria); len(blockers) == 0 {
+	if blockers := reviewStructuralCausalityBlockers(store.Root, FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, required, att.Criteria); len(blockers) == 0 {
 		t.Fatal("an unmapped judgment passed under the contract")
 	}
 }
@@ -386,18 +386,18 @@ func TestSealReadinessRefusesADecisionWithoutBasis(t *testing.T) {
 	bundle.Payload.Plan.Structure = structure
 	// Material facts with no criterion that asks for their mapping: nothing
 	// is mapped, so nothing is refused (review round 1, N1).
-	if blockers := sealReadinessBlockers(store.Root, store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, DeliveryFor(store).GetDeliveryIntegrity, bundle); len(blockers) != 0 {
+	if blockers := sealReadinessBlockers(store.Root, FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, DeliveryFor(store).GetDeliveryIntegrity, bundle); len(blockers) != 0 {
 		t.Fatalf("a plan that asks for no mapping was refused: %v", blockers)
 	}
 	bundle.Payload.Plan.Criteria = []ReviewPlanCriterion{required["design-causality"], required["correctness"]}
-	blockers := sealReadinessBlockers(store.Root, store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, DeliveryFor(store).GetDeliveryIntegrity, bundle)
+	blockers := sealReadinessBlockers(store.Root, FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, DeliveryFor(store).GetDeliveryIntegrity, bundle)
 	assertBlocker(t, blockers, "decision basis D9 reaches no requirement or constraint")
 	assertBlocker(t, blockers, "decision basis A9 reaches no requirement or constraint")
 	if strings.Contains(strings.Join(blockers, "\n"), "basis D1 ") || strings.Contains(strings.Join(blockers, "\n"), "basis A1 ") {
 		t.Fatalf("a basis that reaches a requirement was refused: %v", blockers)
 	}
 	bundle.Payload.Plan.Structure = nil
-	if blockers := sealReadinessBlockers(store.Root, store.fsys(), closeoutMembersFor(store).reviewScopeSpecs, DeliveryFor(store).GetDeliveryIntegrity, bundle); len(blockers) != 0 {
+	if blockers := sealReadinessBlockers(store.Root, FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, DeliveryFor(store).GetDeliveryIntegrity, bundle); len(blockers) != 0 {
 		t.Fatalf("a plan without structural facts was refused: %v", blockers)
 	}
 }

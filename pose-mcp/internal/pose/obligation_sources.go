@@ -265,6 +265,6 @@ func docsProjectionFor(s Store) docsProjection {
 	return docsProjection{
 		docsReviewPath:   DocsReviewPath(s.Root),
 		loadDocsManifest: Docs(s).LoadDocsManifest,
-		files:            s.fsys(),
+		files:            FilesOrNative(s.FS),
 	}
 }

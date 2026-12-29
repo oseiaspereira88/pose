@@ -15,7 +15,7 @@ type ActionHistory struct {
 
 func ActionHistoryFor(s Store) ActionHistory {
 	return ActionHistory{
-		root: s.Root, files: s.fsys(), materials: actionMaterialsFor(s),
+		root: s.Root, files: FilesOrNative(s.FS), materials: actionMaterialsFor(s),
 		subject: func(m ActionReviewRequest) string {
 			return delegatedReviewSubjectDigest(s.Root, Bundles(s).CurrentReviewBundle, m)
 		},
@@ -52,7 +52,7 @@ type actionInputs struct {
 }
 
 func actionInputsFor(s Store) actionInputs {
-	return actionInputs{root: s.Root, files: s.fsys(), scope: actionWriteScopeFor(s), prepare: Actions(s).PrepareActionRequest}
+	return actionInputs{root: s.Root, files: FilesOrNative(s.FS), scope: actionWriteScopeFor(s), prepare: Actions(s).PrepareActionRequest}
 }
 
 // Only the guarded view can publish a request or dispatch a resolution.

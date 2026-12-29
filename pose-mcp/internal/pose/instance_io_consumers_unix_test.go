@@ -67,7 +67,7 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 	t.Run("governed settings", func(t *testing.T) {
 		root, pose := settingsRoot(t)
 		base, view := beginGovernanceReadView(Store{Root: root})
-		files := view.bindProducer(base, "io9-settings").fsys()
+		files := FilesOrNative(view.bindProducer(base, "io9-settings").FS)
 		swapped := swapOnce(t, pose, "policy", "elsewhere")
 		if _, err := SettingsReader(Store{Root: root, FS: files}).Load(); err == nil || !*swapped {
 			t.Fatalf("R4: governed settings were loaded from a directory swapped after its check (swapped %v)", *swapped)

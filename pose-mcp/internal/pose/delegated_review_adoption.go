@@ -182,7 +182,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 	}
 	target := filepath.Join(store.Root, InstanceRel(store.Root, "policy/review.json"))
 	var unsynced error
-	if err := store.fsys().Publish(target, review, 0o644, PublishAuthoritative, d.reviewRead); err != nil {
+	if err := FilesOrNative(store.FS).Publish(target, review, 0o644, PublishAuthoritative, d.reviewRead); err != nil {
 		if !errors.Is(err, ErrPublishUnsynced) {
 			return fmt.Errorf("activation publication failed; inspect the current decision before retrying: %w", err)
 		}
@@ -206,7 +206,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 		return err
 	}
 	raw = append(raw, '\n')
-	if err := store.fsys().Publish(target, raw, 0o644, PublishAuthoritative, ExpectBytes(review, true)); err != nil {
+	if err := FilesOrNative(store.FS).Publish(target, raw, 0o644, PublishAuthoritative, ExpectBytes(review, true)); err != nil {
 		if errors.Is(err, ErrPublishUnsynced) {
 			// The rollback took effect, but this activation still failed. Do not
 			// expose the durability sentinel as a successful activation outcome.

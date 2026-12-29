@@ -32,7 +32,7 @@ func approvedParentFixture(t *testing.T, current bool) (string, Store, ReviewBun
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "- specs: backend, xref:source/spec:backend\n", "- specs: backend\n")
-	s.FederatedResolver = nil
+	s.Federation.Resolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	child, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
@@ -250,7 +250,7 @@ func TestReviewBundleLineage(t *testing.T) {
 func replacementFixture(t *testing.T, decision string) (string, Store, ReviewBundle, time.Time) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
-	s.FederatedResolver = nil
+	s.Federation.Resolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	first, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
@@ -456,7 +456,7 @@ func TestLegacyCoordinatedMatchingFollowsLineage(t *testing.T) {
 // Two sealers that both read A: each successor comes before A (AC-R1-03).
 func TestSealedBranchLineage(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
-	s.FederatedResolver = nil
+	s.Federation.Resolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	a, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
@@ -493,7 +493,7 @@ func TestSealedBranchLineage(t *testing.T) {
 // A replaced approval hides no negative review that retention reaches (AC-R1-04).
 func TestLatestNegativeSkipsAReplacedApproval(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
-	s.FederatedResolver = nil
+	s.Federation.Resolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	negative, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
@@ -572,7 +572,7 @@ func TestEffectiveGovernanceFollowsLineage(t *testing.T) {
 // reads (AC-R2-01).
 func TestGovernanceReplaySelectsAsVerificationDoes(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
-	s.FederatedResolver = nil
+	s.Federation.Resolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	a, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
@@ -646,7 +646,7 @@ func TestParentStandsWithoutAResolverOverAFederatedChild(t *testing.T) {
 		t.Fatal(err, roadmap.Blockers)
 	}
 	attestChildReview(t, s, roadmap, now.Add(5*time.Minute), "approved")
-	s.FederatedResolver = nil
+	s.Federation.Resolver = nil
 	state, err := Closeouts(s).GetCloseoutState("roadmap:program")
 	if err != nil || !state.Terminal {
 		t.Fatalf("%+v %v", state, err)

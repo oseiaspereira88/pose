@@ -36,7 +36,7 @@ func TestGovernanceReadViewScopeCoordinatorRetainsCallbackAndAuditFailure(t *tes
 	}
 	callbackFailure := errors.New("domain evaluation failed")
 	err := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
-		if _, err := shared.fsys().ReadFile(path); err != nil {
+		if _, err := FilesOrNative(shared.FS).ReadFile(path); err != nil {
 			return err
 		}
 		if err := os.WriteFile(path, []byte("after!"), 0600); err != nil {
@@ -66,9 +66,9 @@ func TestGovernanceReadViewScopeCoordinatorRefusesRetiredOrChangedBinding(t *tes
 				case "root":
 					bad.Root = t.TempDir()
 				case "project":
-					bad.FederatedProjectID = "proj.foreign"
+					bad.Federation.ProjectID = "proj.foreign"
 				case "resolver":
-					bad.FederatedResolver = &ArtifactResolver{}
+					bad.Federation.Resolver = &ArtifactResolver{}
 				case "files":
 					bad.FS = NativeFiles()
 				}
@@ -99,11 +99,11 @@ func TestGovernanceReadViewScopeCoordinatorParallelClosuresStayIndependent(t *te
 			go func() {
 				defer wg.Done()
 				errs <- WithReviewScopeOperationView(shared, func(scope Store) error {
-					rv, _ := governanceReadViewFromFiles(scope.fsys())
+					rv, _ := governanceReadViewFromFiles(FilesOrNative(scope.FS))
 					rv.operation.budgetMu.Lock()
 					rv.operation.inputBytes = governanceReadViewMaxInputBytes - 40
 					rv.operation.budgetMu.Unlock()
-					_, err := scope.fsys().ReadFile(path)
+					_, err := FilesOrNative(scope.FS).ReadFile(path)
 					return err
 				})
 			}()
@@ -173,7 +173,7 @@ func TestGovernanceReadViewScopeCoordinatorAuditsCatalogueAfterScopes(t *testing
 		if _, err := Specs(shared).List("", ""); err != nil {
 			return err
 		}
-		if err := WithReviewScopeOperationView(shared, func(scope Store) error { _, err := scope.fsys().ReadFile(path); return err }); err != nil {
+		if err := WithReviewScopeOperationView(shared, func(scope Store) error { _, err := FilesOrNative(scope.FS).ReadFile(path); return err }); err != nil {
 			return err
 		}
 		return os.WriteFile(sp, []byte(strings.Replace(original, "status: done", "status: draft", 1)), 0600)

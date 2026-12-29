@@ -39,13 +39,13 @@ func TestOneAllowanceBoundsTheMixedReadTotal(t *testing.T) {
 
 	operate := func(limit int64) (jsonErr error, transcriptWhy string, replayErr error, left int64) {
 		budget := newReviewInventoryBudget(limit)
-		store := Store{Root: root, inventory: budget}
+		store := Store{Root: root, capture: reviewCapture{inventory: budget}}
 		for i := 0; i < 2; i++ {
 			if _, err := budget.read(NativeFiles(), record, func() ([]byte, error) { return os.ReadFile(record) }); err != nil {
 				jsonErr = err
 			}
 		}
-		ledger, _ := operationTranscriptBudget(store.fsys(), store.inventory)
+		ledger, _ := operationTranscriptBudget(FilesOrNative(store.FS), store.capture.inventory)
 		for i := 0; i < 2; i++ {
 			if why := ledger.charge(NativeFiles(), run.RunID, filepath.Join(root, filepath.FromSlash(run.TranscriptPath))); why != "" {
 				transcriptWhy = why
@@ -91,7 +91,7 @@ func TestAMemoHitIsCapturedByTheConsumingView(t *testing.T) {
 		t.Fatal(err)
 	}
 	base, view := beginGovernanceReadView(Store{Root: root})
-	files := view.bindProducer(base, "n906-consumer").fsys()
+	files := FilesOrNative(view.bindProducer(base, "n906-consumer").FS)
 	raw, err := budget.read(files, path, func() ([]byte, error) { t.Fatal("the memo was missed"); return nil, nil })
 	if err != nil || string(raw) != `{"x":1}` {
 		t.Fatalf("the memo hit: %q %v", raw, err)

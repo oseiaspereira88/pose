@@ -30,41 +30,27 @@ func ValidateSlug(slug string) error { return core.ValidateSlug(slug) }
 // Store reads POSE artifacts from one project root (ADR-013: project-scoped).
 type Store struct {
 	// MemoHits is shared by the views of one hosted command, never by the resident memo.
-	MemoHits   *atomic.Int64
-	reviewView *reviewOperationView
-	// inventory is the operation's one review inventory budget (spec
-	// pose-inventory-reads-share-one-allowance); nil outside an operation.
-	inventory          *reviewInventoryBudget
-	review             reviewContext
-	onReviewVerify     func(scope string)
-	Root               string // project root containing .pose/
-	FederatedProjectID string
-	FederatedResolver  *ArtifactResolver
-	diagnostic         diagnosticContext
+	MemoHits *atomic.Int64
+
+	// capture binds the review view and its inventory allowance (spec
+	// pose-inventory-reads-share-one-allowance).
+	capture        reviewCapture
+	review         reviewContext
+	onReviewVerify func(scope string)
+	Root           string // project root containing .pose/
+	Federation     ProjectBinding
+	diagnostic     diagnosticContext
 	// closeoutChain is the chain of local aggregate scopes whose terminal
 	// verification is asking for this one, through their dependency edges:
 	// a scope already in it is a cycle and is not proven closed.
 	closeoutChain []string
-	// indexMaterial marks the store computing an index's federated input
-	// material: an input of the index cannot depend on closeout state, which
-	// is derived from the index it binds (spec
-	// pose-index-material-does-not-ask-closeout).
-	indexMaterial bool
-	// specs, when set, is the spec listing of one operation, read once
-	// (spec pose-attention-within-a-second). Nil outside such an operation.
-	specs *specSnapshot
-	// indexPin, when set, is the one index generation an operation reads from
-	// (spec pose-index-generation-integrity); see PinIndexes.
-	indexPin *IndexGenerationView
+	snapshots     readSnapshots
 	// FS is the filesystem of the operation this store serves (spec
 	// pose-update-dry-run-reports-the-whole-update D2): nil reads and writes
 	// the disk, a preview reads its staged view. A store built from this one
 	// carries it on.
 	FS Files
 }
-
-// fsys is the store's filesystem.
-func (s Store) fsys() Files { return FilesOrNative(s.FS) }
 
 // specSnapshot holds one read of the specs directory. GetSpec lists every
 // spec to find one, and the obligation producers call it per spec, so a
@@ -110,7 +96,7 @@ func (snapshot *specSnapshot) bundleScope(dir, name string) string {
 // withSpecSnapshot returns a store whose spec listing is read once and reused
 // for the rest of the operation. Specs do not change during one read.
 func withSpecSnapshot(s Store) Store {
-	s.specs = &specSnapshot{}
+	s.snapshots.specs = &specSnapshot{}
 	return s
 }
 
@@ -127,21 +113,20 @@ func Specs(store Store) specapi.Catalogue {
 		if err != nil {
 			return specapi.View{}, err
 		}
-		return specView(s), nil
+		return specView(reviewReaderFor(s), s.snapshots.specs), nil
 	}}
 }
 
-func specView(s Store) specapi.View {
-	reader := reviewReaderFor(s)
+func specView(reader reviewReader, snapshot *specSnapshot) specapi.View {
 	return specapi.View{
-		Reader: listedReader(s.fsys(), s.Root, reader.observeReviewSpecBody),
-		Scan:   specScan(s), Changed: ErrGovernanceReadViewChanged,
+		Reader: listedReader(reader.files, reader.root, reader.observeReviewSpecBody),
+		Scan:   catalogueScan(reader.root, reader.files, reader.readLocation), Changed: ErrGovernanceReadViewChanged,
 		ReviewSpec: reader.reviewViewSpec, ReviewList: reader.reviewViewSpecs,
 		Snapshot: func() *specapi.Snapshot {
-			if s.specs == nil {
+			if snapshot == nil {
 				return nil
 			}
-			return snapshotCatalogue(s.Root, s.fsys(), s.specs, SpecDiscoveryFor(s).readSpecLocation).snapshot()
+			return snapshotCatalogue(reader.root, reader.files, snapshot, reader.readLocation).snapshot()
 		},
 		Served: specSnapshotServed,
 	}
@@ -155,10 +140,6 @@ func (r reviewReader) lookupFallback(slug string, source *string, digest [32]byt
 		Changed: ErrGovernanceReadViewChanged,
 	}
 	return view.Lookup(slug, source, (&specCatalogue{fallback: true, digest: digest}).snapshot())
-}
-
-func specScan(s Store) specapi.Scan {
-	return catalogueScan(s.Root, s.fsys(), SpecDiscoveryFor(s).readSpecLocation)
 }
 
 func catalogueScan(root string, files Files, read specLocationReader) specapi.Scan {

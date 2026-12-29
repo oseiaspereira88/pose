@@ -256,7 +256,7 @@ func TestSubjectRangeObservationNamesTheOtherWork(t *testing.T) {
 	designDeltaGit(t, root, "checkout", "-q", "-")
 	designDeltaGit(t, root, "merge", "-q", "--no-edit", untrailed)
 	set.ResolvedHead = strings.TrimSpace(string(mustDesignDeltaGitOutput(t, root, "rev-parse", "HEAD")))
-	observations := reviewBundleRangeObservations(store.Root, store.fsys(), []string{set.ID}, DeliveryIntegrityGraph{ChangeSets: []ChangeSet{set}})
+	observations := reviewBundleRangeObservations(store.Root, FilesOrNative(store.FS), []string{set.ID}, DeliveryIntegrityGraph{ChangeSets: []ChangeSet{set}})
 	if len(observations) != 1 || observations[0].State != "contaminated" {
 		t.Fatalf("observations = %+v", observations)
 	}

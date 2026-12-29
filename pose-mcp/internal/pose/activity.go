@@ -289,8 +289,8 @@ func activityCodexSession() bool {
 // declared identity, or else one derived from the repository the journal
 // belongs to, the same for every linked worktree (J09).
 func activityProjectID(s Store, commonDir string) string {
-	if s.FederatedProjectID != "" {
-		return s.FederatedProjectID
+	if s.Federation.ProjectID != "" {
+		return s.Federation.ProjectID
 	}
 	if id, ok, err := ReadProjectFileIn(NativeFiles(), s.Root); ok && err == nil {
 		return id

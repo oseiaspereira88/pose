@@ -19,11 +19,11 @@ func TestScopesOfOneCoordinatorShareTheOperationMemo(t *testing.T) {
 	err := WithReviewCoordinator(WithReviewInventory(Store{Root: root}), func(shared Store) error {
 		for i := 0; i < 2; i++ {
 			if err := WithReviewScopeOperationView(shared, func(scope Store) error {
-				budgets = append(budgets, reviewInventory(scope.fsys(), scope.inventory))
-				if _, err := operationScopedValue(scope.fsys(), "n702-probe\x00allowance", func() int { return 1 }); err != nil {
+				budgets = append(budgets, reviewInventory(FilesOrNative(scope.FS), scope.capture.inventory))
+				if _, err := operationScopedValue(FilesOrNative(scope.FS), "n702-probe\x00allowance", func() int { return 1 }); err != nil {
 					return err
 				}
-				_, err := viewScopedValue(scope.fsys(), "n803-probe\x00verdict", func() int { return 1 })
+				_, err := viewScopedValue(FilesOrNative(scope.FS), "n803-probe\x00verdict", func() int { return 1 })
 				return err
 			}); err != nil {
 				return err
@@ -68,7 +68,7 @@ func TestEachScopeVerifiesTheTranscriptItsConclusionRestsOn(t *testing.T) {
 	err := WithReviewCoordinator(WithReviewInventory(Store{Root: root}), func(shared Store) error {
 		for i := 0; i < 2; i++ {
 			if err := WithReviewScopeOperationView(shared, func(scope Store) error {
-				budgets = append(budgets, reviewInventory(scope.fsys(), scope.inventory))
+				budgets = append(budgets, reviewInventory(FilesOrNative(scope.FS), scope.capture.inventory))
 				lost, err := runTranscriptsFor(scope).reviewRunTranscriptLosses(all, func(ReviewRun) bool { return true })
 				if err == nil && len(lost) != 0 {
 					t.Errorf("control: %v", lost)

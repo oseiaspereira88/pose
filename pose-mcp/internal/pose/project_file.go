@@ -122,7 +122,7 @@ func WriteProjectFileIn(files Files, root, id, name string) (bool, error) {
 	written := false
 	err := withGovernanceWriteGuard(Store{Root: root, FS: files}, "project.identity.write", func(guarded Store) error {
 		var err error
-		written, err = writeProjectFileIn(guarded.fsys(), guarded.Root, id, name)
+		written, err = writeProjectFileIn(FilesOrNative(guarded.FS), guarded.Root, id, name)
 		return err
 	})
 	return written, err

@@ -243,7 +243,7 @@ func TestDelegationMigrationKeepsThePolicyBaselineOfEarlierRuns(t *testing.T) {
 	s := Store{Root: root}
 	writePolicy(t, root, ".pose/policy/review.json", `{"schema_version":2}`)
 	writePolicy(t, root, reviewersPolicyPath, legacyReviewersFixture)
-	before := directoryDigestIn(s.fsys(), filepath.Join(root, ".pose", "policy"))
+	before := directoryDigestIn(FilesOrNative(s.FS), filepath.Join(root, ".pose", "policy"))
 	converted, ok, err := MigrateReviewersPolicyFile(NativeFiles(), root)
 	if err != nil || !ok {
 		t.Fatalf("migration: %v %v", ok, err)
@@ -253,19 +253,19 @@ func TestDelegationMigrationKeepsThePolicyBaselineOfEarlierRuns(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, filepath.FromSlash(reviewersPolicyPath))); err != nil {
 		t.Fatal(err)
 	}
-	if now := directoryDigestIn(s.fsys(), filepath.Join(root, ".pose", "policy")); now == before {
+	if now := directoryDigestIn(FilesOrNative(s.FS), filepath.Join(root, ".pose", "policy")); now == before {
 		t.Fatal("fixture: the conversion did not change the policy directory")
 	}
-	if got, ok := migratedPolicyBaseline(s.Root, s.fsys()); !ok || got != before {
+	if got, ok := migratedPolicyBaseline(s.Root, FilesOrNative(s.FS)); !ok || got != before {
 		t.Fatalf("the earlier baseline is lost: %v %s want %s", ok, got, before)
 	}
 	writePolicy(t, root, delegationPolicyPath, strings.Replace(string(converted), `"timeout": "45m"`, `"timeout": "50m"`, 1))
-	if _, ok := migratedPolicyBaseline(s.Root, s.fsys()); ok {
+	if _, ok := migratedPolicyBaseline(s.Root, FilesOrNative(s.FS)); ok {
 		t.Fatal("an edited delegation.json inherited the baseline of the policy it replaced")
 	}
 	writePolicy(t, root, delegationPolicyPath, string(converted))
 	writePolicy(t, root, delegationArchivePath, legacyReviewersFixture+" ")
-	if _, ok := migratedPolicyBaseline(s.Root, s.fsys()); ok {
+	if _, ok := migratedPolicyBaseline(s.Root, FilesOrNative(s.FS)); ok {
 		t.Fatal("an archive that is not the converted file restored the baseline")
 	}
 }

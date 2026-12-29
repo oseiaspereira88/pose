@@ -41,11 +41,11 @@ func approveCore(t *testing.T, s Store, at time.Time) {
 
 func coreManifests(t *testing.T, s Store) (sealed, current *FederatedRoadmapManifest) {
 	t.Helper()
-	wider, err := AcceptanceFor(s).milestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver, true)
+	wider, err := AcceptanceFor(s).milestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	narrow, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+	narrow, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func coreManifests(t *testing.T, s Store) (sealed, current *FederatedRoadmapMani
 
 func TestMilestoneClosesBeforeTheDependencyOfItsRoadmap(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
-	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestMilestoneClosesBeforeTheDependencyOfItsRoadmap(t *testing.T) {
 
 func TestRoadmapStillWaitsForItsDependency(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
-	report, err := AcceptanceFor(s).FederatedRoadmapAcceptance("coordinator", "program", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedRoadmapAcceptance("coordinator", "program", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestRoadmapStillWaitsForItsDependency(t *testing.T) {
 func TestAfterStillBindsAMilestoneToARoadmap(t *testing.T) {
 	root, s := roadmapDependencyFixture(t)
 	editRoadmapFixture(t, root, "## Milestone: core\n", "## Milestone: core\n- after: roadmap:prereq\n")
-	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestSealedRoadmapEdgeStandsWhenTheDependencyCloses(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/roadmaps/prereq.md", "---\nslug: prereq\nstatus: done\n---\n\n# Prereq\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "close prereq")
-	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		root, s := roadmapDependencyFixture(t)
 		sealed, _ := coreManifests(t, s)
 		editRoadmapFixture(t, root, "depends_on: prereq\n", "")
-		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -154,7 +154,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		federatedTestWrite(t, root, ".pose/roadmaps/other.md", "---\nslug: other\nstatus: active\n---\n\n# Other\n")
 		sealed, _ := coreManifests(t, s)
 		editRoadmapFixture(t, root, "depends_on: prereq", "depends_on: other")
-		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -176,7 +176,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		federatedTestWrite(t, root, ".pose/roadmaps/prereq.md", "---\nslug: prereq\nstatus: active\n---\n\n# Prereq, edited\n")
 		federatedTestGit(t, root, "add", "--all")
 		federatedTestGit(t, root, "commit", "-q", "-m", "prerequisite edit")
-		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -276,7 +276,7 @@ func TestStartWarnsOfAnUnclosedAfter(t *testing.T) {
 func TestUncommittedSourceSaysSo(t *testing.T) {
 	root, s := roadmapDependencyFixture(t)
 	federatedTestWrite(t, root, ".pose/roadmaps/prereq.md", "---\nslug: prereq\nstatus: done\n---\n\n# Prereq\n")
-	report, err := AcceptanceFor(s).FederatedRoadmapAcceptance("coordinator", "program", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedRoadmapAcceptance("coordinator", "program", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}

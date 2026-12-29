@@ -488,7 +488,7 @@ type CloseoutState struct {
 }
 
 func withGovernanceReviewReadView[T any](s Store, producer string, run func(Store) (T, error), attach func(*T, *ReadViewMetadata, governanceReadViewAudit)) (T, error) {
-	if governanceReviewReadViewFromFiles(s.fsys()) != nil {
+	if governanceReviewReadViewFromFiles(FilesOrNative(s.FS)) != nil {
 		// A closeout call may invoke ReviewCheck and child closeouts. They all
 		// participate in the caller's active view; only its owner finalizes it.
 		return run(s)
@@ -503,7 +503,7 @@ func withGovernanceReviewReadViewAttempt[T any](s Store, producer string, attemp
 	}
 	base, view := beginGovernanceReadView(s)
 	store := PinIndexes(view.bindProducer(base, producer))
-	_, _ = captureGovernanceSourceRevision(store.fsys(), store.Root, producer)
+	_, _ = captureGovernanceSourceRevision(FilesOrNative(store.FS), store.Root, producer)
 	result, operationErr := run(store)
 	audit := view.audit()
 	if attempt == 0 && governanceReviewAuditChanged(audit) {
@@ -555,9 +555,9 @@ func governanceReviewReadViewFromFiles(files Files) *governanceReadView {
 }
 
 func governanceReviewReadViewMetadata(store Store, view *governanceReadView, audit governanceReadViewAudit) ReadViewMetadata {
-	project := store.FederatedProjectID
+	project := store.Federation.ProjectID
 	if project == "" {
-		project = DefaultProjectIDIn(store.fsys(), store.Root)
+		project = DefaultProjectIDIn(FilesOrNative(store.FS), store.Root)
 	}
 	revision, indexGeneration := "unknown", "legacy"
 	if view.operation != nil {
@@ -571,10 +571,10 @@ func governanceReviewReadViewMetadata(store Store, view *governanceReadView, aud
 			}
 		}
 	}
-	if store.indexPin != nil {
-		switch store.indexPin.Status {
+	if store.snapshots.index != nil {
+		switch store.snapshots.index.Status {
 		case IndexGenerationCurrent:
-			indexGeneration = store.indexPin.Descriptor.GenerationID
+			indexGeneration = store.snapshots.index.Descriptor.GenerationID
 		case IndexGenerationUnavailable:
 			indexGeneration = "unknown"
 		}
@@ -3068,8 +3068,8 @@ type scopeLifecycle struct {
 func scopeLifecycleFor(s Store) scopeLifecycle {
 	return scopeLifecycle{
 		closeoutMembers: closeoutMembersFor(s),
-		project:         s.FederatedProjectID,
-		resolver:        s.FederatedResolver,
+		project:         s.Federation.ProjectID,
+		resolver:        s.Federation.Resolver,
 		list:            Specs(s).List,
 	}
 }

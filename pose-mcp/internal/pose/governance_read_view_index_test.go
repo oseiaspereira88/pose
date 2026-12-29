@@ -13,8 +13,8 @@ func governanceReadViewIndexConsumer(t *testing.T, store Store, inputs map[strin
 	project := DefaultProjectID(store.Root)
 	roots := NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: store.Root, DefaultProjectID: project})
 	resolver := ArtifactResolver{Roots: roots, FS: NativeFiles()}
-	store.FederatedProjectID = project
-	store.FederatedResolver = &resolver
+	store.Federation.ProjectID = project
+	store.Federation.Resolver = &resolver
 	if publish {
 		if _, err := IndexWrites(store).PublishIndexGeneration(outputsFor("current"), inputs); err != nil {
 			t.Fatalf("publish fixture index generation: %v", err)

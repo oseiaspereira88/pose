@@ -86,5 +86,5 @@ type PointerReader struct {
 }
 
 func Pointers(s Store) PointerReader {
-	return PointerReader{root: s.Root, files: s.fsys(), spec: Specs(s).Get}
+	return PointerReader{root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get}
 }

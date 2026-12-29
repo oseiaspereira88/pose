@@ -24,7 +24,7 @@ type ObligationReader struct {
 
 func ObligationsFor(s Store) ObligationReader {
 	return ObligationReader{
-		root: s.Root, files: s.fsys(), project: s.FederatedProjectID, resolver: s.FederatedResolver, indexPin: s.indexPin,
+		root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver, indexPin: s.snapshots.index,
 		begin: func() (ObligationReader, *governanceReadView) {
 			base, view := beginGovernanceReadView(s)
 			return ObligationsFor(base), view
@@ -35,7 +35,7 @@ func ObligationsFor(s Store) ObligationReader {
 		producer: func(view *governanceReadView, name string) Store {
 			return withSpecSnapshot(view.bindProducer(s, name))
 		},
-		currentFiles: func() Files { return withoutGovernanceReadView(s).fsys() },
+		currentFiles: func() Files { return FilesOrNative(withoutGovernanceReadView(s).FS) },
 		readIndex:    IndexReads(s).ReadIndex, discover: SpecDiscoveryFor(s).discoverSpecs, roadmap: Roadmaps(s).Get,
 		members: closeoutMembersFor(s), history: reviewHistoryReaderFor(s),
 		milestones: Progress(s).MilestonesWithTerminalMembers, closed: receiptLookupFor(s).closed,

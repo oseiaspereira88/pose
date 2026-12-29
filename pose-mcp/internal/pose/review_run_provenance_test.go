@@ -313,7 +313,7 @@ func TestRunProvenanceRejectingOrAmbiguousDraftCannotApprove(t *testing.T) {
 func TestRunProvenanceMissingAttemptReceiptInvalidatesAuthority(t *testing.T) {
 	f := provenanceFixture(t, "different-vendor", "implementation-model")
 	att := f.attestation(t)
-	attempts, e := readDelegatedReviewAttempts(f.store.Root, f.store.fsys(), f.store.inventory, f.run.BundleID)
+	attempts, e := readDelegatedReviewAttempts(f.store.Root, FilesOrNative(f.store.FS), f.store.capture.inventory, f.run.BundleID)
 	if e != nil || len(attempts) != 1 {
 		t.Fatal(attempts, e)
 	}

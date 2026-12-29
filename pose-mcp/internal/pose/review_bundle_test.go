@@ -2274,7 +2274,7 @@ func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := matchReviewInputs(s.FederatedResolver, bundleInputsFor(s).currentReviewInputs, ref, in.Payload, in.digest, []ReviewBundle{sealed})
+		got, err := matchReviewInputs(s.Federation.Resolver, bundleInputsFor(s).currentReviewInputs, ref, in.Payload, in.digest, []ReviewBundle{sealed})
 		if err != nil || (got == nil) != change {
 			t.Fatalf("changed %v: match=%v err=%v", change, got != nil, err)
 		}

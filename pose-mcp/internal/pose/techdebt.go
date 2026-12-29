@@ -525,7 +525,7 @@ func debtReaderFor(s Store) debtReader {
 		listSpecs:    Specs(s).List,
 		spec:         Specs(s).Get,
 		root:         s.Root,
-		files:        s.fsys(),
+		files:        FilesOrNative(s.FS),
 		listRoadmaps: Roadmaps(s).List,
 		roadmap:      Roadmaps(s).Get,
 		projectState: StateFor(s.Root).ProjectState,
@@ -541,5 +541,5 @@ type DebtAnalysis struct {
 }
 
 func Debt(s Store) DebtAnalysis {
-	return DebtAnalysis{root: s.Root, files: s.fsys(), directories: Assessments(s).FindComponentDirectories, coverage: debtReaderFor(s)}
+	return DebtAnalysis{root: s.Root, files: FilesOrNative(s.FS), directories: Assessments(s).FindComponentDirectories, coverage: debtReaderFor(s)}
 }

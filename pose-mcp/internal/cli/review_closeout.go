@@ -28,11 +28,11 @@ func cliGovernedStore(root string) posemodel.Store {
 	store := posemodel.Store{Root: root}
 	resolver, project, err := posemodel.EnvironmentArtifactResolver(root, "")
 	if err != nil {
-		store.FederatedResolver = &posemodel.ArtifactResolver{}
+		store.Federation.Resolver = &posemodel.ArtifactResolver{}
 		return store
 	}
-	store.FederatedProjectID = project
-	store.FederatedResolver = &resolver
+	store.Federation.ProjectID = project
+	store.Federation.Resolver = &resolver
 	return store
 }
 
@@ -68,7 +68,7 @@ func cliReviewStore(root, ref string) (posemodel.Store, string, error) {
 	if err != nil {
 		return posemodel.Store{}, "", fmt.Errorf("task-authority-unavailable")
 	}
-	store.FederatedProjectID, store.FederatedResolver = context.Authority.Project, &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = context.Authority.Project, &resolver
 	return store, scopeRefForArtifact(*context.Authority), nil
 }
 
@@ -359,7 +359,7 @@ func cliCloseoutStateIn(root, ref string, files posemodel.Files) (posemodel.Clos
 	if err != nil {
 		return posemodel.CloseoutState{}, fmt.Errorf("invalid project configuration")
 	}
-	store := posemodel.Store{Root: root, FS: files, FederatedProjectID: project, FederatedResolver: &resolver}
+	store := posemodel.Store{Root: root, FS: files, Federation: posemodel.ProjectBinding{ProjectID: project, Resolver: &resolver}}
 	return cliCloseoutStateForStore(store, ref)
 }
 
@@ -374,14 +374,14 @@ func cliCloseoutStateForStore(store posemodel.Store, ref string) (posemodel.Clos
 	if scope.Kind != "roadmap" && scope.Kind != "milestone" {
 		return posemodel.Closeouts(store).GetCloseoutState(ref)
 	}
-	project := store.FederatedProjectID
+	project := store.Federation.ProjectID
 	if project == "" {
 		project, err = posemodel.ProjectFor(store).WriteProjectID()
 		if err != nil {
 			return posemodel.CloseoutState{}, fmt.Errorf("invalid project configuration")
 		}
 	}
-	resolver := store.FederatedResolver
+	resolver := store.Federation.Resolver
 	if resolver == nil {
 		value, _, resolverErr := posemodel.EnvironmentArtifactResolverIn(store.FS, store.Root, "")
 		if resolverErr != nil {
@@ -1856,8 +1856,8 @@ func cmdClose(root string, args []string, stdout, stderr io.Writer) int {
 		render(io.Discard, stderr).Failure("pose close: " + err.Error())
 		return 1
 	}
-	store.FederatedProjectID = context.Authority.Project
-	store.FederatedResolver = &resolver
+	store.Federation.ProjectID = context.Authority.Project
+	store.Federation.Resolver = &resolver
 	if crossProject && expectedContext == "" {
 		render(io.Discard, stderr).Failure("pose close: cross-project write requires --expect-context from pose context")
 		return 1

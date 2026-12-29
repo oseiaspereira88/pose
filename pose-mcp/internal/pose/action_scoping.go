@@ -265,7 +265,7 @@ type actionSource struct {
 }
 
 func actionSourceFor(s Store) actionSource {
-	return actionSource{project: s.FederatedProjectID, spec: Specs(s).Get, roadmap: Roadmaps(s).Get}
+	return actionSource{project: s.Federation.ProjectID, spec: Specs(s).Get, roadmap: Roadmaps(s).Get}
 }
 
 type actionMaterials struct {
@@ -276,5 +276,5 @@ type actionMaterials struct {
 }
 
 func actionMaterialsFor(s Store) actionMaterials {
-	return actionMaterials{root: s.Root, files: s.fsys(), resolver: s.FederatedResolver, local: actionSourceFor(s)}
+	return actionMaterials{root: s.Root, files: FilesOrNative(s.FS), resolver: s.Federation.Resolver, local: actionSourceFor(s)}
 }

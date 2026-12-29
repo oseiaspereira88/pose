@@ -519,5 +519,5 @@ type CapabilityReader struct {
 }
 
 func Capabilities(s Store) CapabilityReader {
-	return CapabilityReader{root: s.Root, files: s.fsys(), resolve: Pointers(s).ResolvePointer}
+	return CapabilityReader{root: s.Root, files: FilesOrNative(s.FS), resolve: Pointers(s).ResolvePointer}
 }

@@ -47,7 +47,7 @@ type verificationTraversal struct {
 
 func verificationFor(s Store) bundleVerification {
 	return bundleVerification{
-		root: s.Root, federated: s.FederatedResolver != nil, onReviewVerify: s.onReviewVerify,
+		root: s.Root, federated: s.Federation.Resolver != nil, onReviewVerify: s.onReviewVerify,
 		begin: func() verificationTraversal {
 			op := reviewOperation(s)
 			return verificationTraversal{state: op.review.reuse, verify: receiptReaderFor(op).proportionalReviewVerification}
@@ -77,7 +77,7 @@ func proportionalFor(s Store) proportionalVerification {
 		compute:  bundleChecksFor(s).computeReviewVerification,
 		child:    verificationFor(s).verifyReviewBundle,
 		settings: ReviewSettingsFor(s), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s),
-		policy: CloseoutPolicyFor(s), resolver: s.FederatedResolver, project: s.FederatedProjectID,
+		policy: CloseoutPolicyFor(s), resolver: s.Federation.Resolver, project: s.Federation.ProjectID,
 		milestone: AcceptanceFor(s).FederatedMilestoneAcceptance, roadmap: AcceptanceFor(s).FederatedRoadmapAcceptance,
 		members: closeoutMembersFor(s), receiptStands: receiptReaderFor(s).receiptStandsFor,
 		lifecycle: scopeLifecycleFor(s),
@@ -101,7 +101,7 @@ type bundleChecks struct {
 func bundleChecksFor(s Store) bundleChecks {
 	return bundleChecks{
 		settings: ReviewSettingsFor(s), archive: ReviewArchiveFor(s), check: ReviewChecks(s).ReviewCheck,
-		lifecycle: scopeLifecycleFor(s), inputs: bundleInputsFor(s).currentReviewInputs, resolver: s.FederatedResolver,
+		lifecycle: scopeLifecycleFor(s), inputs: bundleInputsFor(s).currentReviewInputs, resolver: s.Federation.Resolver,
 		standing: reviewStandingFor(s), manifest: manifestReaderFor(s), approval: approvalEvidenceFor(s),
 		runs: ReviewRuns(s), validate: attestationChecksFor(s).validateBundleAttestationWith,
 	}
@@ -119,7 +119,7 @@ type attestationChecks struct {
 
 func attestationChecksFor(s Store) attestationChecks {
 	return attestationChecks{
-		root: s.Root, files: s.fsys(), begin: func() attestationChecks { return attestationChecksFor(reviewOperation(s)) },
+		root: s.Root, files: FilesOrNative(s.FS), begin: func() attestationChecks { return attestationChecksFor(reviewOperation(s)) },
 		authority: attestationAuthorityFor(s), members: closeoutMembersFor(s), integrity: DeliveryFor(s).GetDeliveryIntegrity,
 		// Reused criteria recursively validate the evidence that supports them.
 		reuse: func() reviewReuseEvaluator { return reuseFor(s) },

@@ -98,16 +98,16 @@ func withDoctorCloseoutMemo(s Store, run func(Store)) {
 	// gets a fresh clock and capture; this is no extension of a review budget.
 	// Remote proofs keep their original clock handling and are not memoized.
 	s.diagnostic = diagnosticContext{}
-	if s.reviewView == nil || !s.reviewView.boundTo(s) ||
-		s.FederatedResolver == nil || s.FederatedResolver.Roots == nil ||
-		s.FederatedResolver.Authorize != nil {
+	if s.capture.view == nil || !s.capture.view.boundTo(s) ||
+		s.Federation.Resolver == nil || s.Federation.Resolver.Roots == nil ||
+		s.Federation.Resolver.Authorize != nil {
 		// A dynamic authorization callback must be asked on every traversal.
 		run(s)
 		return
 	}
 	// Fallback retains its existing clock semantics, including a live clock.
 	s = atReviewTime(s, reviewClock(s.review.at))
-	m := &doctorCloseoutMemo{view: s.reviewView, at: reviewClock(s.review.at), entries: map[string]doctorCloseoutEntry{}}
+	m := &doctorCloseoutMemo{view: s.capture.view, at: reviewClock(s.review.at), entries: map[string]doctorCloseoutEntry{}}
 	s.diagnostic.memo = m
 	defer func() {
 		m.mu.Lock()
@@ -135,11 +135,11 @@ func receiptLookupFor(s Store) receiptLookup {
 	return receiptLookup{
 		context: s.diagnostic, ancestors: s.closeoutChain,
 		eligible: func(m *doctorCloseoutMemo) bool {
-			if s.reviewView != m.view || !m.view.boundTo(s) || s.review.at == nil || !s.review.at.Equal(m.at) || s.indexMaterial ||
-				s.FederatedResolver == nil || s.FederatedResolver.Authorize != nil {
+			if s.capture.view != m.view || !m.view.boundTo(s) || s.review.at == nil || !s.review.at.Equal(m.at) ||
+				s.Federation.Resolver == nil || s.Federation.Resolver.Authorize != nil {
 				return false
 			}
-			view, _ := governanceReadViewFromFiles(s.fsys())
+			view, _ := governanceReadViewFromFiles(FilesOrNative(s.FS))
 			if view == nil {
 				return false
 			}

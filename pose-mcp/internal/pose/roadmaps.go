@@ -21,13 +21,13 @@ type Milestone = specapi.Milestone
 func Progress(s Store) specapi.Progress {
 	members := closeoutMembersFor(s)
 	return specapi.Progress{
-		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, s.fsys()) },
+		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, FilesOrNative(s.FS)) },
 		Closed:   receiptLookupFor(s).closed,
 		Approved: func(ref string) (bool, error) { return scopeApproved(ReviewChecks(s).ReviewCheck, ref) },
 		Refused: func(scope string) bool {
 			return milestoneReviewRefused(ReviewArchiveFor(s), ReviewRecordsFor(s), scope)
 		},
-		Canonical: members.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) }, Terminal: terminalStatuses,
+		Canonical: members.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.Federation.Resolver, s.Federation.ProjectID, raw) }, Terminal: terminalStatuses,
 		Historical: func(slug string) bool {
 			return CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug})
 		},
@@ -258,7 +258,7 @@ func (s reviewHistoryReader) latestBundlesOf(refs []string) (map[string][]string
 }
 
 func Roadmaps(s Store) specapi.RoadmapCatalogue {
-	return specapi.RoadmapCatalogue{Files: s.fsys(), Dir: InstancePath(s.Root, "roadmaps"), ValidateSlug: ValidateSlug}
+	return specapi.RoadmapCatalogue{Files: FilesOrNative(s.FS), Dir: InstancePath(s.Root, "roadmaps"), ValidateSlug: ValidateSlug}
 }
 
 func closeoutReviewPolicyAdopted(projectRoot string, sourceFS Files) (bool, error) {
@@ -281,7 +281,7 @@ func reviewHistoryReaderFor(s Store) reviewHistoryReader {
 		readAttempts:     ReviewRecordsFor(s).ReadReviewAttempts,
 		readAttestations: ReviewArchiveFor(s).ReadReviewAttestations,
 		root:             s.Root,
-		files:            s.fsys(),
+		files:            FilesOrNative(s.FS),
 		keyedEvidence:    Evidence(s).keyedEvidence,
 	}
 }

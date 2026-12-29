@@ -70,7 +70,7 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 	}
 	bundle := ReviewBundle{}
 	bundle.Payload.Subject = sub
-	if err := verifyBundleAtCommitIn(s.fsys(), root, bundle, edit); err != nil {
+	if err := verifyBundleAtCommitIn(FilesOrNative(s.FS), root, bundle, edit); err != nil {
 		t.Fatal(err)
 	}
 	report, err := AssessDesignDelta(root, sub, "spec:suite", DesignDeltaOptions{})

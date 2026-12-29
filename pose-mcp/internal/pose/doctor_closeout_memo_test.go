@@ -19,9 +19,9 @@ import (
 func doctorMemoFixture(t *testing.T, n int) (Store, []string) {
 	t.Helper()
 	root, s := closeoutReviewedFixture(t, "never", "never")
-	resolver := *s.FederatedResolver
+	resolver := *s.Federation.Resolver
 	resolver.Authorize = nil // exercise the trusted CLI boundary
-	s.FederatedResolver = &resolver
+	s.Federation.Resolver = &resolver
 	text := "---\nslug: program\nstatus: active\n---\n"
 	refs := make([]string, n)
 	for i := range refs {
@@ -207,9 +207,9 @@ func TestDoctorCloseoutMemoBoundsAndDynamicAuthorization(t *testing.T) {
 			t.Fatal("incomplete trace reusable")
 		}
 	})
-	resolver := *s.FederatedResolver
+	resolver := *s.Federation.Resolver
 	resolver.Authorize = func(string) bool { return true }
-	s.FederatedResolver = &resolver
+	s.Federation.Resolver = &resolver
 	doctorMemoOperation(t, s, func(query Store) {
 		if query.diagnostic.memo != nil {
 			t.Fatal("dynamic authorization cached")
@@ -235,14 +235,14 @@ func TestDoctorCloseoutMemoErrorsAndRemoteBoundary(t *testing.T) {
 		}
 		trace := &doctorCloseoutTrace{visited: map[string]bool{}}
 		query.diagnostic.trace = trace
-		resolved := query.FederatedResolver.Resolve("coordinator", "xref:source/roadmap:component")
+		resolved := query.Federation.Resolver.Resolve("coordinator", "xref:source/roadmap:component")
 		if !resolved.Resolved {
 			t.Fatal("remote fixture did not resolve", resolved)
 		}
 		plain := query
 		plain.diagnostic.memo, plain.diagnostic.trace = nil, nil
-		want, wantReason := AggregateFor(plain).AggregateDependencyClosed(*plain.FederatedResolver, "coordinator", resolved)
-		got, reason := AggregateFor(query).AggregateDependencyClosed(*query.FederatedResolver, "coordinator", resolved)
+		want, wantReason := AggregateFor(plain).AggregateDependencyClosed(*plain.Federation.Resolver, "coordinator", resolved)
+		got, reason := AggregateFor(query).AggregateDependencyClosed(*query.Federation.Resolver, "coordinator", resolved)
 		if got != want || reason != wantReason {
 			t.Fatal("remote semantics changed", got, reason, want, wantReason)
 		}
@@ -261,8 +261,8 @@ func TestDoctorCloseoutMemoBindingRefused(t *testing.T) {
 			}
 			computes := 0
 			query.diagnostic.memo.onCompute = func(string) { computes++ }
-			resolver := *query.FederatedResolver
-			query.FederatedResolver = &resolver
+			resolver := *query.Federation.Resolver
+			query.Federation.Resolver = &resolver
 			if closed, _ := receiptLookupFor(query).closed(refs[0]); closed {
 				t.Fatal("approval borrowed another resolver binding")
 			}
@@ -278,9 +278,9 @@ func TestDoctorCloseoutMemoBindingRefused(t *testing.T) {
 
 func TestDoctorCloseoutMemoFallbackKeepsCallerClock(t *testing.T) {
 	s, _ := doctorMemoFixture(t, 1)
-	resolver := *s.FederatedResolver
+	resolver := *s.Federation.Resolver
 	resolver.Authorize = func(string) bool { return true }
-	s.FederatedResolver = &resolver
+	s.Federation.Resolver = &resolver
 	for _, explicit := range []bool{false, true} {
 		input := s
 		if !explicit {
@@ -307,9 +307,9 @@ func TestDoctorCloseoutMemoForeignSpecProofIsNotRetained(t *testing.T) {
 	_, s, _, _ := federatedTestMilestoneConsumer(t)
 	setCloseoutPolicy(t, s.Root, "never", "never")
 	approveMember(t, s, reviewFixtureNow.Add(10*time.Minute))
-	resolver := *s.FederatedResolver
+	resolver := *s.Federation.Resolver
 	resolver.Authorize = nil
-	s.FederatedResolver = &resolver
+	s.Federation.Resolver = &resolver
 	s = atReviewTime(s, reviewFixtureNow.Add(24*time.Hour))
 	ref := "milestone:program/core"
 	state, err := Closeouts(s).GetCloseoutState(ref)

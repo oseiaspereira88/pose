@@ -98,7 +98,7 @@ type EvidenceLedger struct {
 }
 
 func Evidence(store Store) EvidenceLedger {
-	return EvidenceLedger{root: store.Root, files: store.fsys(), budget: selectionBudget(store)}
+	return EvidenceLedger{root: store.Root, files: FilesOrNative(store.FS), budget: selectionBudget(store.capture.view)}
 }
 
 // WritesKeyedEvidence: a new bundle goes to its keyed directory.

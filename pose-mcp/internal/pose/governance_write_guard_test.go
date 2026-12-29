@@ -80,7 +80,7 @@ func TestGovernanceWriteGuardCanonicalRootOrderAndIndependence(t *testing.T) {
 		}
 		for _, store := range guarded {
 			if !lease.Covers(store) {
-				return fmt.Errorf("lease did not cover root %s", store.FederatedProjectID)
+				return fmt.Errorf("lease did not cover root %s", store.Federation.ProjectID)
 			}
 		}
 		if _, present := ActiveGovernanceLease(guarded[0]); !present {
@@ -266,7 +266,7 @@ func TestGovernanceWriteGuardStoreBindingAndRelease(t *testing.T) {
 			return errors.New("lease bound to a different physical root")
 		}
 		wrongProject := retained
-		wrongProject.FederatedProjectID = "proj.other"
+		wrongProject.Federation.ProjectID = "proj.other"
 		if _, ok := ActiveGovernanceLease(wrongProject); ok {
 			return errors.New("lease bound to a different project selector")
 		}
@@ -303,7 +303,7 @@ func TestReviewWriteScopeRechecksGuardedProjects(t *testing.T) {
 				if op != "review.test" || len(ids) != 2 || ids[0] != "a" || ids[1] != "b" {
 					t.Fatal(op, ids)
 				}
-				return run(Store{FederatedProjectID: "guarded"})
+				return run(Store{Federation: ProjectBinding{ProjectID: "guarded"}})
 			}}
 			err := coordinator.withStableProjects("review.test", func(r reviewWrites) (map[string]bool, error) {
 				reads++
@@ -315,8 +315,8 @@ func TestReviewWriteScopeRechecksGuardedProjects(t *testing.T) {
 				}
 				return tc.observed, nil
 			}, func(s Store) error {
-				if s.FederatedProjectID != "guarded" {
-					t.Fatal(s.FederatedProjectID)
+				if s.Federation.ProjectID != "guarded" {
+					t.Fatal(s.Federation.ProjectID)
 				}
 				writes++
 				return nil

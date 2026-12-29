@@ -65,7 +65,7 @@ func TestPolicyRecordingDatesOnlyInTheMapIsValidAndHonoured(t *testing.T) {
   }
 }`)
 	store := Store{Root: root}
-	policy, _, err := loadReviewPolicy(store.Root, store.fsys())
+	policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil {
 		t.Fatalf("a policy recording its dates only in the map failed to load: %v", err)
 	}

@@ -58,7 +58,7 @@ func pinMoveRepository(t *testing.T) (Store, [3]string) {
 		write("The engine shall do two things.", "[covered: other] F1: done elsewhere"),
 	}
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.engine": root}})}
-	return Store{Root: t.TempDir(), FederatedResolver: &resolver}, revs
+	return Store{Root: t.TempDir(), Federation: ProjectBinding{Resolver: &resolver}}, revs
 }
 
 // Spec pose-closed-scope-stands-over-a-moved-federated-pin, R1: a closed
@@ -181,7 +181,7 @@ func TestASplitSpecDependencyIsComparedBySection(t *testing.T) {
 	r2 := write("one thing", "- [covered: other] F1")
 	r3 := write("two things", "- [covered: other] F1")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.engine": root}})}
-	store := Store{Root: t.TempDir(), FederatedResolver: &resolver}
+	store := Store{Root: t.TempDir(), Federation: ProjectBinding{Resolver: &resolver}}
 	if !manifestReaderFor(store).manifestStandsOver(pinMoveManifest("t1", pinMoveDependency(r1, "d1")), pinMoveManifest("t2", pinMoveDependency(r2, "d2"))) {
 		t.Fatal("a split spec whose Final Report alone changed unapproved the closed scope")
 	}

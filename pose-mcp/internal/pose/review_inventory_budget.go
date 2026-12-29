@@ -81,16 +81,7 @@ func adoptOperationInventory(sourceFS Files, seed *reviewInventoryBudget) *revie
 func WithReviewInventory(s Store) Store {
 	// The allowance of an operation that retired is not carried into the
 	// next read, whichever entrypoint binds it (batch round 24, N506).
-	if s.inventory != nil && operationRetired(s.fsys(), s.reviewView) {
-		s.inventory = nil
-	}
-	if s.inventory == nil {
-		if b := operationInventory(s.fsys()); b != nil {
-			s.inventory = b
-		} else {
-			s.inventory = newReviewInventoryBudget(reviewInventoryAllowance)
-		}
-	}
+	s.capture = s.capture.withInventory(FilesOrNative(s.FS))
 	return s
 }
 

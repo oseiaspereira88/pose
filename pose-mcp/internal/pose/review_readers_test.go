@@ -23,7 +23,7 @@ func TestDelegationHistoryInventoryLifetime(t *testing.T) {
 	var budget *reviewInventoryBudget
 	if err := WithReviewOperationView(store, func(st Store) {
 		bound = Delegations(st)
-		budget = st.inventory
+		budget = st.capture.inventory
 		if budget == nil || bound.beginListing().inventory != budget {
 			t.Error("listing lost the operation allowance")
 		}

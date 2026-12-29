@@ -44,7 +44,7 @@ func TestAStreamedObjectReadRetainsOnlyItsDigest(t *testing.T) {
 	base, view := beginGovernanceReadView(Store{Root: root})
 	store := view.bindProducer(base, "stream-test")
 	var sink bytes.Buffer
-	if err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-test", 1<<20, &sink, streamArgs(id)...); err != nil {
+	if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-test", 1<<20, &sink, streamArgs(id)...); err != nil {
 		t.Fatal(err)
 	}
 	if !bytes.Equal(sink.Bytes(), want) {
@@ -91,11 +91,11 @@ func TestTheStreamedBudgetIsExactAndOverflowIsUnknown(t *testing.T) {
 		view.operation.streamedBytes = prior
 		view.operation.budgetMu.Unlock()
 		var sink bytes.Buffer
-		err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-budget", 1<<20, &sink, streamArgs(id)...)
+		err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-budget", 1<<20, &sink, streamArgs(id)...)
 		if overflow != errors.Is(err, errGovernanceReadViewBudget) {
 			t.Fatalf("overflow=%v err=%v", overflow, err)
 		}
-		metadata, _ := view.metadata(store.FederatedProjectID, "", "", view.audit())
+		metadata, _ := view.metadata(store.Federation.ProjectID, "", "", view.audit())
 		if overflow != strings.Contains(strings.Join(metadata.Limitations, "\n"), "streamed byte budget") {
 			t.Fatalf("overflow=%v limitations=%v", overflow, metadata.Limitations)
 		}
@@ -112,10 +112,10 @@ func TestASecondStreamedReadIsReadAgainAndCompared(t *testing.T) {
 	base, view := beginGovernanceReadView(Store{Root: root})
 	store := view.bindProducer(base, "stream-again")
 	var first, second bytes.Buffer
-	if err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-again", 1<<20, &first, streamArgs(id)...); err != nil {
+	if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-again", 1<<20, &first, streamArgs(id)...); err != nil {
 		t.Fatal(err)
 	}
-	if err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-again", 1<<20, &second, streamArgs(id)...); err != nil || !bytes.Equal(first.Bytes(), second.Bytes()) {
+	if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-again", 1<<20, &second, streamArgs(id)...); err != nil || !bytes.Equal(first.Bytes(), second.Bytes()) {
 		t.Fatalf("the second consumer did not get the bytes: %v", err)
 	}
 	original := governanceStreamRun
@@ -129,10 +129,10 @@ func TestASecondStreamedReadIsReadAgainAndCompared(t *testing.T) {
 		return digestBytes([]byte("other")), 5, nil, nil
 	}
 	governanceStreamRun = tampered
-	if err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-again", 1<<20, changed, streamArgs(id)...); err == nil {
+	if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-again", 1<<20, changed, streamArgs(id)...); err == nil {
 		t.Fatal("a streamed read that differed within the operation was accepted")
 	}
-	metadata, _ := view.metadata(store.FederatedProjectID, "", "", view.audit())
+	metadata, _ := view.metadata(store.Federation.ProjectID, "", "", view.audit())
 	if !strings.Contains(strings.Join(metadata.Limitations, "\n"), "differed within the operation") {
 		t.Fatalf("limitations=%v", metadata.Limitations)
 	}
@@ -157,7 +157,7 @@ func TestTheStreamedAuditStreamsEveryReadAgain(t *testing.T) {
 	read := func() *governanceReadView {
 		base, view := beginGovernanceReadView(Store{Root: root})
 		store := view.bindProducer(base, "stream-audit")
-		if err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-audit", 1<<20, io.Discard, streamArgs(id)...); err != nil {
+		if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-audit", 1<<20, io.Discard, streamArgs(id)...); err != nil {
 			t.Fatal(err)
 		}
 		return view
@@ -196,7 +196,7 @@ func TestConcurrentFirstStreamedReadsAreCompared(t *testing.T) {
 	errs := make(chan error, 2)
 	for i := 0; i < 2; i++ {
 		go func() {
-			errs <- StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-race", 1<<20, io.Discard, streamArgs(id)...)
+			errs <- StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-race", 1<<20, io.Discard, streamArgs(id)...)
 		}()
 	}
 	<-started
@@ -208,7 +208,7 @@ func TestConcurrentFirstStreamedReadsAreCompared(t *testing.T) {
 			failed++
 		}
 	}
-	metadata, _ := view.metadata(store.FederatedProjectID, "", "", view.audit())
+	metadata, _ := view.metadata(store.Federation.ProjectID, "", "", view.audit())
 	if failed != 1 || !strings.Contains(strings.Join(metadata.Limitations, "\n"), "differed within the operation") {
 		t.Fatalf("concurrent differing first reads both succeeded: failed=%d limitations=%v", failed, metadata.Limitations)
 	}
@@ -226,7 +226,7 @@ func TestAStreamedReadWarningIsRetainedAsADigest(t *testing.T) {
 		return digestBytes(nil), 0, []byte(warning), &GitSnapshotError{Operation: strings.Join(args, " "), Cause: errors.New(warning)}
 	}
 	defer func() { governanceStreamRun = original }()
-	if err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-warning", 1<<20, io.Discard, streamArgs(id)...); err == nil {
+	if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-warning", 1<<20, io.Discard, streamArgs(id)...); err == nil {
 		t.Fatal("a read with a warning succeeded")
 	}
 	for _, item := range view.operation.git.streams {
@@ -244,11 +244,11 @@ func TestAStreamedReadPastItsLimitIsItsOwnFailure(t *testing.T) {
 	base, view := beginGovernanceReadView(Store{Root: root})
 	store := view.bindProducer(base, "stream-limit")
 	var sink bytes.Buffer
-	err := StreamGovernanceRawHistoryGitIn(store.fsys(), context.Background(), root, "stream-limit", int64(len(want)-1), &sink, streamArgs(id)...)
+	err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-limit", int64(len(want)-1), &sink, streamArgs(id)...)
 	if !errors.Is(err, errGovernanceStreamReadLimit) || errors.Is(err, errGovernanceReadViewBudget) {
 		t.Fatalf("a read past its own limit: %v", err)
 	}
-	metadata, _ := view.metadata(store.FederatedProjectID, "", "", view.audit())
+	metadata, _ := view.metadata(store.Federation.ProjectID, "", "", view.audit())
 	if strings.Contains(strings.Join(metadata.Limitations, "\n"), "streamed byte budget") {
 		t.Fatalf("a read past its own limit made the view incomplete: %v", metadata.Limitations)
 	}
@@ -262,11 +262,11 @@ func TestACapturedReadPastItsLimitLeavesTheViewComplete(t *testing.T) {
 	want, _ := exec.Command("git", append([]string{"-C", root}, streamArgs(id)...)...).Output()
 	base, view := beginGovernanceReadView(Store{Root: root})
 	store := view.bindProducer(base, "capture-limit")
-	_, err := CaptureGovernanceRawHistoryGitContextIn(store.fsys(), context.Background(), root, "capture-limit", int64(len(want)-1), streamArgs(id)...)
+	_, err := CaptureGovernanceRawHistoryGitContextIn(FilesOrNative(store.FS), context.Background(), root, "capture-limit", int64(len(want)-1), streamArgs(id)...)
 	if !errors.Is(err, ErrStreamReadLimit) || errors.Is(err, errGovernanceReadViewBudget) {
 		t.Fatalf("a capture past its own limit: %v", err)
 	}
-	metadata, _ := view.metadata(store.FederatedProjectID, "", "", view.audit())
+	metadata, _ := view.metadata(store.Federation.ProjectID, "", "", view.audit())
 	if strings.Contains(strings.Join(metadata.Limitations, "\n"), "budget") {
 		t.Fatalf("a capture past its own limit made the view incomplete: %v", metadata.Limitations)
 	}
@@ -285,7 +285,7 @@ func TestACaptureCutByTheSharedBudgetIsTheBudgets(t *testing.T) {
 	view.operation.budgetMu.Lock()
 	view.operation.inputBytes = governanceReadViewMaxInputBytes - int64(len(want)) + 1
 	view.operation.budgetMu.Unlock()
-	_, err := CaptureGovernanceRawHistoryGitContextIn(store.fsys(), context.Background(), root, "capture-shared", int64(len(want))*4, streamArgs(id)...)
+	_, err := CaptureGovernanceRawHistoryGitContextIn(FilesOrNative(store.FS), context.Background(), root, "capture-shared", int64(len(want))*4, streamArgs(id)...)
 	if !errors.Is(err, errGovernanceReadViewBudget) || errors.Is(err, ErrStreamReadLimit) {
 		t.Fatalf("a capture cut by the shared budget: %v", err)
 	}
@@ -302,7 +302,7 @@ func TestAFailedSpeculativeCaptureGivesBackItsCharge(t *testing.T) {
 	before := view.operation.inputBytes
 	view.operation.budgetMu.Unlock()
 	args := []string{"cat-file", "-p", strings.Repeat("0", 40)}
-	if _, err := CaptureGovernanceRawHistoryGitContextIn(store.fsys(), WithSpeculativeRead(context.Background()), root, "speculative-failure", 1<<20, args...); err == nil {
+	if _, err := CaptureGovernanceRawHistoryGitContextIn(FilesOrNative(store.FS), WithSpeculativeRead(context.Background()), root, "speculative-failure", 1<<20, args...); err == nil {
 		t.Fatal("fixture: the read did not fail")
 	}
 	view.operation.budgetMu.Lock()

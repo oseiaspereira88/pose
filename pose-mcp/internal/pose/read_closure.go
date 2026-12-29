@@ -90,7 +90,7 @@ type ClosureReader struct {
 }
 
 func ReadClosures(s Store) ClosureReader {
-	return ClosureReader{files: s.fsys(), inventory: s.inventory}
+	return ClosureReader{files: FilesOrNative(s.FS), inventory: s.capture.inventory}
 }
 
 // ReadClosure returns the closure of the operation s reads through, and false

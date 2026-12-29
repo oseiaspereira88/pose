@@ -23,7 +23,7 @@ type DispatchPlanner struct {
 // dispatch binds its merged batch context before opening the inventory.
 func DispatchPlans(s Store) DispatchPlanner {
 	return DispatchPlanner{
-		root: s.Root, files: s.fsys(), current: Bundles(s).CurrentReviewBundle,
+		root: s.Root, files: FilesOrNative(s.FS), current: Bundles(s).CurrentReviewBundle,
 		begin: func(head *batchHeadSelection) DispatchPlanner {
 			planner := DispatchPlans(WithReviewInventory(s))
 			planner.batchHead = head
@@ -65,7 +65,7 @@ func DispatchRuns(s Store) DispatchRunner {
 		v := WithReviewInventory(s)
 		planner := DispatchPlans(v)
 		return dispatchRunView{
-			root: v.Root, files: v.fsys(), planner: planner,
+			root: v.Root, files: FilesOrNative(v.FS), planner: planner,
 			claim:  func(scope, claim string, now time.Time) error { return CheckReviewClaim(v, scope, claim, now) },
 			record: RunWrites(v).recordReviewRun, origin: planner.origin, admit: planner.admit, runs: planner.runs,
 			publish: func(a DelegatedReviewAttempt, claim string, now func() time.Time) error {
@@ -75,7 +75,7 @@ func DispatchRuns(s Store) DispatchRunner {
 			activity:      Activities(v).recordActivityAt, reviewers: planner.reviewers, round: Rounds(v).ReviewRoundOf,
 			checkout: func(worktree, scope string) (ReviewBundle, error) {
 				checkout := v
-				checkout.Root, checkout.indexPin = worktree, nil
+				checkout.Root, checkout.snapshots.index = worktree, nil
 				return Bundles(checkout).PrepareReviewBundle(scope)
 			},
 		}

@@ -31,7 +31,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 	if err != nil {
 		return fail("invalid-project-configuration", "invalid-project-configuration: "+err.Error())
 	}
-	store := posepkg.Store{Root: root, FS: files, FederatedProjectID: project, FederatedResolver: &resolver}
+	store := posepkg.Store{Root: root, FS: files, Federation: posepkg.ProjectBinding{ProjectID: project, Resolver: &resolver}}
 	preflight, err := captureIndexMaterialPreflight(store)
 	if err != nil {
 		code, message := indexBuildFailure(err)
@@ -146,7 +146,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (index.Build, e
 	for _, spec := range material.Specs {
 		specs = append(specs, index.SpecInput[posepkg.ArtifactResolution]{Slug: spec.Slug, Status: spec.Status, Path: spec.Path, DependsOn: spec.DependsOn, Priority: spec.Priority, Resolutions: material.SpecDependencyResolutions[spec.Slug]})
 	}
-	specGraph, ok := index.SpecGraph(root, store.FederatedProjectID, specs)
+	specGraph, ok := index.SpecGraph(root, store.Federation.ProjectID, specs)
 	if !ok {
 		return index.Build{}, &index.BuildFailure{Code: "conflicting-artifact-identity", Message: "conflicting-artifact-identity"}
 	}
@@ -193,7 +193,7 @@ func retainPublishedIndexSource(store posepkg.Store, resolutions map[string][]po
 	for _, deps := range resolutions {
 		for i := range deps {
 			dep := &deps[i]
-			if !dep.Resolved || dep.Identity.Project != store.FederatedProjectID || dep.Redirected || dep.CanonicalIdentity != nil || dep.Revision == "" {
+			if !dep.Resolved || dep.Identity.Project != store.Federation.ProjectID || dep.Redirected || dep.CanonicalIdentity != nil || dep.Revision == "" {
 				continue
 			}
 			if head != "" && dep.Revision != head {

@@ -455,12 +455,12 @@ type StartReader struct {
 
 func Starts(s Store) StartReader {
 	return StartReader{
-		root: s.Root, files: s.fsys(), spec: Specs(s).Get,
+		root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
 		settings: ReviewSettingsFor(s), loadSettings: SettingsReader(s).Load,
 		readiness: ReadinessFor(s).SpecReadiness, restrictions: EffectsFor(s).GovernedEffectRestrictions,
 		reviewPlan: func(ref string) (ReviewPlan, error) {
 			current := s
-			if current.indexPin == nil {
+			if current.snapshots.index == nil {
 				current = PinIndexes(current)
 			}
 			return ReviewPlans(current).ReviewPlan(ref)

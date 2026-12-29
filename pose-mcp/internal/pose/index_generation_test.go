@@ -602,7 +602,7 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 	if _, err := IndexWrites(s).PublishIndexGeneration(outputs, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := loadReviewRepoEntries(s.Root, s.fsys(), IndexReads(s).ReadIndex); err != nil {
+	if _, err := loadReviewRepoEntries(s.Root, FilesOrNative(s.FS), IndexReads(s).ReadIndex); err != nil {
 		t.Fatalf("component map of a current set: %v", err)
 	}
 	if snap := ObligationsFor(s).CurrentObligationSnapshot(); !strings.HasPrefix(snap.IndexDigest, "sha256:") {
@@ -613,7 +613,7 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", "repo-map.json"), []byte("{\"packages\":[]}\n"), 0o644)
 	_ = os.RemoveAll(filepath.Join(s.Root, ".pose", "indexes", indexGenerationsDir))
 
-	if _, err := loadReviewRepoEntries(s.Root, s.fsys(), IndexReads(s).ReadIndex); !errors.Is(err, ErrIndexGenerationUnavailable) {
+	if _, err := loadReviewRepoEntries(s.Root, FilesOrNative(s.FS), IndexReads(s).ReadIndex); !errors.Is(err, ErrIndexGenerationUnavailable) {
 		t.Fatalf("the review plan used a component map from an unavailable set: %v", err)
 	}
 	snap := ObligationsFor(s).CurrentObligationSnapshot()
@@ -628,7 +628,7 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 		t.Fatalf("the snapshot does not say the set is unavailable: %v", snap.Limitations)
 	}
 	var plan reviewPlanContext
-	loadObservedReviewPaths(s.Root, s.fsys(), IndexReads(s).ReadIndex, []string{"y"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &plan)
+	loadObservedReviewPaths(s.Root, FilesOrNative(s.FS), IndexReads(s).ReadIndex, []string{"y"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &plan)
 	if len(plan.Warnings) != 1 || !strings.Contains(plan.Warnings[0], "observed paths were not used") {
 		t.Fatalf("a plan built without observed paths says nothing: %v", plan.Warnings)
 	}
@@ -898,7 +898,7 @@ func TestIndexGenerationRetentionProtectsTheDescriptorsGenerationNotJustItsArgum
 	ancient := time.Now().Add(-72 * time.Hour)
 	_ = os.Chtimes(filepath.Join(base, b.GenerationID), ancient, ancient)
 	// A late retention step of the older publication.
-	if err := indexPublisher(s.Root, s.fsys()).Prune(a.GenerationID); err != nil {
+	if err := indexPublisher(s.Root, FilesOrNative(s.FS)).Prune(a.GenerationID); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(filepath.Join(base, b.GenerationID)); err != nil {
@@ -929,7 +929,7 @@ func TestIndexGenerationRetentionNeverFollowsALinkedGenerationsDirectory(t *test
 	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), nil); err == nil {
 		t.Fatal("a generation was published through a linked generations directory")
 	}
-	if err := indexPublisher(s.Root, s.fsys()).Prune("gen-ffffffffffffffff"); err == nil {
+	if err := indexPublisher(s.Root, FilesOrNative(s.FS)).Prune("gen-ffffffffffffffff"); err == nil {
 		t.Fatal("retention accepted a linked generations directory")
 	}
 	for _, d := range victims {
@@ -1018,7 +1018,7 @@ func TestIndexGenerationReplaceIndexIsRefusedWhenAnUnlockedWriterPublishedMeanwh
 		if phase == "replace-after-read" {
 			IndexPublishFault = nil
 			// Another writer that does not take the lock publishes a whole set.
-			if _, err := indexPublisher(s.Root, s.fsys()).PublishLocked(rivalDesc, rivalOutputs, nil); err != nil {
+			if _, err := indexPublisher(s.Root, FilesOrNative(s.FS)).PublishLocked(rivalDesc, rivalOutputs, nil); err != nil {
 				t.Errorf("the rival: %v", err)
 			}
 		}

@@ -38,16 +38,16 @@ func Closeouts(base Store) CloseoutReader {
 		},
 		federated: func(project string, resolver ArtifactResolver) CloseoutReader {
 			s := base
-			s.FederatedProjectID, s.FederatedResolver = project, &resolver
+			s.Federation.ProjectID, s.Federation.Resolver = project, &resolver
 			return Closeouts(s)
 		},
 		open: func() closeoutView {
 			s := reviewOperation(base)
 			return closeoutView{
 				root:          s.Root,
-				files:         s.fsys(),
-				project:       s.FederatedProjectID,
-				resolver:      s.FederatedResolver,
+				files:         FilesOrNative(s.FS),
+				project:       s.Federation.ProjectID,
+				resolver:      s.Federation.Resolver,
 				check:         ReviewChecks(s).ReviewCheck,
 				child:         Closeouts(s).getCloseoutState,
 				spec:          Specs(s).Get,

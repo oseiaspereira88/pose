@@ -17,5 +17,5 @@ type RunWriter struct {
 }
 
 func RunWrites(s Store) RunWriter {
-	return RunWriter{root: s.Root, files: s.fsys(), evidence: Evidence(s), activity: Activities(s).recordActivityAt}
+	return RunWriter{root: s.Root, files: FilesOrNative(s.FS), evidence: Evidence(s), activity: Activities(s).recordActivityAt}
 }

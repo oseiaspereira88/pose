@@ -294,5 +294,5 @@ type CloseoutReceipts struct {
 
 // Receipts uses the same subject evaluation as the closeout decision.
 func Receipts(s Store) CloseoutReceipts {
-	return CloseoutReceipts{root: s.Root, files: s.fsys(), subject: closeoutEvaluationFor(s).closeoutSubject}
+	return CloseoutReceipts{root: s.Root, files: FilesOrNative(s.FS), subject: closeoutEvaluationFor(s).closeoutSubject}
 }

@@ -18,7 +18,7 @@ func TestReviewContextClockAndInventoryLifetime(t *testing.T) {
 	if later.review.reuse == child.review.reuse || !later.review.at.Equal(now.Add(time.Hour)) || !original.review.at.Equal(now) {
 		t.Fatal("changing the evaluation time reused a traversal or changed its parent")
 	}
-	if original.inventory == nil || later.inventory != original.inventory {
+	if original.capture.inventory == nil || later.capture.inventory != original.capture.inventory {
 		t.Fatal("clock change reset the inventory allowance")
 	}
 }

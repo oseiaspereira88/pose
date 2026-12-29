@@ -72,7 +72,7 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 	s := actionFixture(t)
 	sourceRoot, _ := federatedTestComposedRoadmapSource(t, "source")
 	resolver := federatedTestResolver("coordinator", "source", s.Root, sourceRoot)
-	s.FederatedProjectID, s.FederatedResolver = "coordinator", &resolver
+	s.Federation.ProjectID, s.Federation.Resolver = "coordinator", &resolver
 	now := time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC)
 	foreign := NodeRef{Artifact: "xref:source/spec:backend"}
 	request := ActionRequest{
@@ -93,12 +93,12 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 	}
 	resolve := ActionResolution{Type: ActionEventAnswered, RequestID: opened.Request.ID, RequestDigest: opened.Request.RequestDigest, ExpectedRevision: 1, IdempotencyKey: "foreign-subject-answer-1", Actor: "human:maintainer", Role: "maintainer", Answer: "adopt"}
 
-	foreignStore := Store{Root: sourceRoot, FederatedProjectID: "source"}
+	foreignStore := Store{Root: sourceRoot, Federation: ProjectBinding{ProjectID: "source"}}
 	err = WithGovernanceWriteGuard("test.hold-foreign-subject", []Store{foreignStore}, func([]Store) error {
 		if _, err := ActionWrites(s).ResolveActionRequest(resolve, now); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("resolution while subject root is held = %v, want root busy", err)
 		}
-		events, err := readActionRequestEventsForWrite(s.Root, s.fsys(), opened.Request.ID)
+		events, err := readActionRequestEventsForWrite(s.Root, FilesOrNative(s.FS), opened.Request.ID)
 		if err != nil {
 			return err
 		}
@@ -107,7 +107,7 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 		}
 		writeErr := withGovernanceWriteGuard(foreignStore, "test.foreign-spec-write", func(guarded Store) error {
 			path := filepath.Join(guarded.Root, ".pose", "specs", "backend", "spec.md")
-			return guarded.fsys().Publish(path, []byte("---\nslug: backend\nstatus: done\n---\n\n# Changed while fenced\n"), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAny})
+			return FilesOrNative(guarded.FS).Publish(path, []byte("---\nslug: backend\nstatus: done\n---\n\n# Changed while fenced\n"), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAny})
 		})
 		if !errors.Is(writeErr, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("foreign writer while root is held = %v, want root busy", writeErr)
@@ -129,7 +129,7 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 	if _, err := ActionWrites(s).ResolveActionRequest(resolve, now); err == nil {
 		t.Fatal("resolution accepted a foreign subject changed after the request was opened")
 	}
-	events, err := readActionRequestEventsForWrite(s.Root, s.fsys(), opened.Request.ID)
+	events, err := readActionRequestEventsForWrite(s.Root, FilesOrNative(s.FS), opened.Request.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestGovernanceWriteGuardActionRefusesDiscoveredForeignRootWithoutExplicitBi
 	writeReviewFixture(t, sourceRoot, ".pose/specs/backend.md", "---\nslug: backend\nstatus: done\n---\n\n# Backend\n")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: s.Root, DefaultProjectID: "coordinator", ProjectsDir: projectsDir})}
 	resolver.Authorize = func(string) bool { return true }
-	s.FederatedProjectID, s.FederatedResolver = "coordinator", &resolver
+	s.Federation.ProjectID, s.Federation.Resolver = "coordinator", &resolver
 	foreign := NodeRef{Artifact: "xref:source/spec:backend"}
 	request := ActionRequest{
 		Project: "coordinator", Origin: "spec:storage", RequestedBy: ActionPrincipal{Principal: "agent:impl"},

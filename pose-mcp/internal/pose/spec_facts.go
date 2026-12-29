@@ -279,7 +279,7 @@ func SpecFactsFor(base Store) SpecFactReader {
 	return SpecFactReader{open: func() specFactView {
 		s := pinIndexesIfNeeded(base)
 		return specFactView{
-			root: s.Root, files: s.fsys(), spec: Specs(s).Get,
+			root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
 			delivery:  DeliveryFor(s).GetDeliveryIntegrity,
 			freshness: indexObservationFor(s).specFactsFreshness,
 		}

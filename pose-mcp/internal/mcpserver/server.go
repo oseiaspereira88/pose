@@ -559,12 +559,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 	if err := pose.CheckInstanceLayoutVersion(store.Root); err != nil {
 		return nil, err
 	}
-	store.FederatedProjectID = sel.ProjectID
-	if store.FederatedProjectID == "" {
-		store.FederatedProjectID = s.roots.Context().DefaultProjectID
+	store.Federation.ProjectID = sel.ProjectID
+	if store.Federation.ProjectID == "" {
+		store.Federation.ProjectID = s.roots.Context().DefaultProjectID
 	}
 	storeResolver := s.federatedArtifactResolver(ctx)
-	store.FederatedResolver = &storeResolver
+	store.Federation.Resolver = &storeResolver
 	usageStarted := core.SystemClock().Now()
 	_, knownUsageTool := catalogGovernance[name]
 	if name != "pose_usage" && knownUsageTool {
@@ -619,7 +619,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.OperationID == "" {
 			return nil, fmt.Errorf("pose_spec_transfer_status: required argument %q missing", "operation_id")
 		}
-		projectID := store.FederatedProjectID
+		projectID := store.Federation.ProjectID
 		if projectID == "" {
 			projectID = policyInputFromContext(ctx).ProjectID
 		}
@@ -1575,7 +1575,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return map[string]any{"waits": w}, err
 		}
 		report, err := pose.GovernanceFor(store).GovernanceOutcomes(pose.GovernanceOutcomesQuery{
-			ProjectID: store.FederatedProjectID,
+			ProjectID: store.Federation.ProjectID,
 			SinceDays: a.SinceDays, MaturityDays: a.MaturityDays, MinSample: a.MinSample,
 			Band: a.Band, ReportType: a.ReportType,
 		})
@@ -2137,7 +2137,7 @@ func (s *Server) dispatchValidateOrchestration(ctx context.Context, name string,
 }
 
 func (s *Server) getSpecThroughTransferRedirect(ctx context.Context, store pose.Store, slug string) (*pose.Spec, error) {
-	projectID := store.FederatedProjectID
+	projectID := store.Federation.ProjectID
 	if projectID == "" {
 		projectID = policyInputFromContext(ctx).ProjectID
 	}
