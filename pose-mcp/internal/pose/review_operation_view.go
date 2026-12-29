@@ -562,8 +562,8 @@ func reviewHeaderInventory(entries []os.DirEntry) [32]byte {
 	return result
 }
 
-func (v *reviewOperationView) observeDirectoryError(s Store, err error) {
-	if v.boundTo(s) {
+func (v *reviewOperationView) observeDirectoryError(s reviewReader, err error) {
+	if v.matches(s.root, s.files, s.project, s.resolver) {
 		v.once.Do(func() { v.used = true; v.directoryError = err.Error() })
 	}
 }
@@ -718,12 +718,12 @@ func (v *reviewOperationView) scopeCatalogue(s Store) (Store, *reviewOperationVi
 		}
 		dir, err := ensureReviewArtifactDirIn(v.files, v.root, InstanceRel(v.root, "review-bundles"), false)
 		if err != nil {
-			v.observeDirectoryError(shared, err)
+			v.observeDirectoryError(reviewReaderFor(shared), err)
 			return
 		}
 		entries, err := v.files.ReadDir(dir)
 		if err != nil {
-			v.observeDirectoryError(shared, err)
+			v.observeDirectoryError(reviewReaderFor(shared), err)
 			return
 		}
 		_, v.scopeInitErr = reviewReaderFor(shared).reviewBundleHeaders(dir, entries)

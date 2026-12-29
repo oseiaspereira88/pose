@@ -643,7 +643,7 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 				// implementation the levels are reached against (batch round
 				// 31, N801).
 				if impl == nil && !seal {
-					if governing, gerr := store.GoverningSealedReviewBundle(bundle); gerr == nil && governing != nil {
+					if governing, gerr := posemodel.ReviewArchiveFor(store).GoverningSealedReviewBundle(bundle); gerr == nil && governing != nil {
 						impl = governing.Payload.Implementation
 					}
 				}
@@ -2039,7 +2039,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 			if code != 0 {
 				return code
 			}
-			if code := publishCloseoutReceipt(store, ref, *receiptClose, judgedState, stdout, stderr); code != 0 {
+			if code := publishCloseoutReceipt(posemodel.Receipts(store), ref, *receiptClose, judgedState, stdout, stderr); code != 0 {
 				return code
 			}
 			label = "Closed"
@@ -2170,7 +2170,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 		// The intent stands from before the status until the receipt: an
 		// interruption between them reads as an incomplete close, never as
 		// a roadmap closed before adoption.
-		if err := store.PublishCloseoutIntent(ref, *receiptClose, core.SystemClock().Now()); err != nil {
+		if err := posemodel.Receipts(store).PublishCloseoutIntent(ref, *receiptClose, core.SystemClock().Now()); err != nil {
 			render(io.Discard, stderr).Failure("pose close: closeout intent not recorded: " + err.Error())
 			return 1
 		}
@@ -2194,7 +2194,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 		// The status is published; the receipt is the terminal marker and
 		// comes after it. A failure here leaves the roadmap explicitly
 		// incomplete, and the next `pose close` verifies again and publishes.
-		if code := publishCloseoutReceipt(store, ref, *receiptClose, receiptState, stdout, stderr); code != 0 {
+		if code := publishCloseoutReceipt(posemodel.Receipts(store), ref, *receiptClose, receiptState, stdout, stderr); code != 0 {
 			return code
 		}
 	}
@@ -2603,13 +2603,13 @@ func verifyCloseoutPublication(store posemodel.Store, ref string, decision posem
 
 // publishCloseoutReceipt publishes the receipt of a close from the state the
 // protected region judged, then removes the close's intent.
-func publishCloseoutReceipt(store posemodel.Store, ref string, decision posemodel.CloseoutReviewDecision, judged posemodel.CloseoutState, stdout, stderr io.Writer) int {
-	receipt, err := store.NewCloseoutReceipt(ref, decision, judged.Review, judged.ScopeDigest, core.SystemClock().Now())
+func publishCloseoutReceipt(receipts posemodel.CloseoutReceipts, ref string, decision posemodel.CloseoutReviewDecision, judged posemodel.CloseoutState, stdout, stderr io.Writer) int {
+	receipt, err := receipts.NewCloseoutReceipt(ref, decision, judged.Review, judged.ScopeDigest, core.SystemClock().Now())
 	if err != nil {
 		render(io.Discard, stderr).Failure("pose close: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
 	}
-	if err := store.PublishCloseoutReceipt(receipt); err != nil {
+	if err := receipts.PublishCloseoutReceipt(receipt); err != nil {
 		if errors.Is(err, posemodel.ErrPublishUnsynced) {
 			render(stdout, stderr).Field("close.unsynced", err.Error())
 		} else {
@@ -2617,7 +2617,7 @@ func publishCloseoutReceipt(store posemodel.Store, ref string, decision posemode
 			return 1
 		}
 	}
-	if err := store.ClearCloseoutIntent(ref); err != nil {
+	if err := receipts.ClearCloseoutIntent(ref); err != nil {
 		render(stdout, stderr).Field("close.intent", "the receipt stands; its intent record could not be removed: "+err.Error())
 	}
 	render(stdout, stderr).Field("close.receipt", "review: "+receipt.Review+"; "+decision.PolicyKey+"="+decision.PolicyValue+"; "+decision.Reason)

@@ -112,7 +112,7 @@ func cmdHistoryCheck(args []string, stdout, stderr io.Writer) int {
 		}
 	}
 
-	findings, ledgerErr := (posemodel.Store{Root: root}).ReviewRunHistoryFindings()
+	findings, ledgerErr := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReviewRunHistoryFindings()
 	if ledgerErr != nil {
 		findings = append(findings, ledgerErr.Error())
 	}

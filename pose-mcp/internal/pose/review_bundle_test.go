@@ -1036,7 +1036,7 @@ func TestListReviewBundlesScopeIsolationFromUnrelatedCorruptedBundle(t *testing.
 	writeReviewFixture(t, root, ".pose/review-bundles/rvb-0000000000000000.json", corruptedJSON)
 
 	// Listing bundles for spec:backend must succeed and return sealedA despite corrupted rvb-0000000000000000.json
-	bundles, err := store.ListReviewBundles("spec:backend")
+	bundles, err := ReviewArchiveFor(store).ListReviewBundles("spec:backend")
 	if err != nil {
 		t.Fatalf("expected ListReviewBundles(spec:backend) to succeed, got: %v", err)
 	}
@@ -1051,7 +1051,7 @@ func TestListReviewBundlesScopeIsolationFromUnrelatedCorruptedBundle(t *testing.
 	}
 
 	// But listing for spec:unrelated must surface the corruption error
-	_, errUnrelated := store.ListReviewBundles("spec:unrelated")
+	_, errUnrelated := ReviewArchiveFor(store).ListReviewBundles("spec:unrelated")
 	if errUnrelated == nil {
 		t.Fatal("expected ListReviewBundles(spec:unrelated) to return error for corrupted bundle")
 	}

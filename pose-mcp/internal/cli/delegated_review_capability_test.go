@@ -636,7 +636,7 @@ func TestFixture(t *testing.T) {
 	if err != nil || v.Approved {
 		t.Fatal("seeded defect approved", v, err)
 	}
-	attestations, err := s.ListReviewAttestations("")
+	attestations, err := posemodel.ReviewArchiveFor(s).ListReviewAttestations("")
 	if err != nil || len(attestations) != 1 || attestations[0].Decision != "changes-requested" {
 		t.Fatal(attestations, err, runOut, runErr)
 	}
@@ -710,7 +710,7 @@ func TestFixture(t *testing.T) {
 	if err != nil || !state.Terminal {
 		t.Fatal(state, err)
 	}
-	attestations, err = s.ListReviewAttestations("")
+	attestations, err = posemodel.ReviewArchiveFor(s).ListReviewAttestations("")
 	if err != nil || len(attestations) != 2 {
 		t.Fatal("history was replaced", attestations, err)
 	}

@@ -108,7 +108,7 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 	if err != nil {
 		return own, nil
 	}
-	if milestoneReviewRefused(s, ReviewRecordsFor(s), scope) {
+	if milestoneReviewRefused(ReviewArchiveFor(s), ReviewRecordsFor(s), scope) {
 		return own, nil
 	}
 	// An adopted closeout review policy is the only rule for an open scope:
@@ -234,7 +234,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 		return ReviewBundleVerification{}, scopeErr
 	}
 
-	bundlesRead, err := s.ReadReviewBundles(scope)
+	bundlesRead, err := ReviewArchiveFor(s).ReadReviewBundles(scope)
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}
@@ -303,7 +303,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 			// The per-criterion explanation is computed only where a person
 			// reads it; analytics over many bundles use the plain diff.
 			delta.CriterionReuse = ExplainCriterionReuse(previous, prepared)
-			if attempts, listErr := s.ListReviewAttestations(previous.BundleID); listErr == nil && len(attempts) > 0 {
+			if attempts, listErr := ReviewArchiveFor(s).ListReviewAttestations(previous.BundleID); listErr == nil && len(attempts) > 0 {
 				for _, finding := range attempts[len(attempts)-1].Findings {
 					delta.ChangedFindings = append(delta.ChangedFindings, finding.ID)
 				}
@@ -396,7 +396,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 	verification.Warnings = uniqueSorted(append(verification.Warnings, staleEvidenceWarnings(current.Payload.Subject, current.Payload.Evidence)...))
 	verification.Fresh = true
 	verification.State = "ready-for-review"
-	attestationsRead, err := s.ReadReviewAttestations(current.BundleID)
+	attestationsRead, err := ReviewArchiveFor(s).ReadReviewAttestations(current.BundleID)
 	if err != nil {
 		return verification, err
 	}

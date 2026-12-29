@@ -469,7 +469,7 @@ func (s Store) ReviewRoundOf(bundle ReviewBundle) (ReviewRound, error) {
 		return ReviewRound{}, fmt.Errorf("pose: the review run history is incomplete, so the round of %s cannot be derived: %v", bundle.BundleID, lost)
 	}
 	scope := bundle.Payload.Scope.Ref
-	read, err := s.ReadReviewBundles(scope)
+	read, err := ReviewArchiveFor(s).ReadReviewBundles(scope)
 	if err != nil {
 		return ReviewRound{}, err
 	}

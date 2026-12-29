@@ -75,7 +75,7 @@ func TestB07R3TiedBundleLostAttestation(t *testing.T) {
 	}
 	data = []byte(strings.Replace(string(data), `"decision": "changes-requested"`, `"decision": 17`, 1))
 	os.WriteFile(p, data, 0644)
-	read, _ := s.ReadReviewAttestations(next.BundleID)
+	read, _ := ReviewArchiveFor(s).ReadReviewAttestations(next.BundleID)
 	t.Logf("loss=%+v", read.Coverage)
 	v, e = s.VerifyReviewBundle("spec:backend")
 	t.Logf("lost rejection approved=%v state=%s err=%v", v.Approved, v.State, e)

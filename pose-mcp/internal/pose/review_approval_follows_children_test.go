@@ -296,7 +296,7 @@ func TestReplacementsRejectionIsNotOverriddenByWhatItReplaced(t *testing.T) {
 	if retained, _ := s.retainedChildReviewBundle("spec:backend"); retained != nil {
 		t.Fatalf("an approval stood over a rejection: %s", retained.BundleID)
 	}
-	if bundle, att := latestNegativeReview(s, "spec:backend"); bundle == nil || bundle.BundleID != second.BundleID || att.Decision != "rejected" {
+	if bundle, att := latestNegativeReview(ReviewArchiveFor(s), "spec:backend"); bundle == nil || bundle.BundleID != second.BundleID || att.Decision != "rejected" {
 		t.Fatalf("latest negative review: %+v", bundle)
 	}
 }
@@ -315,7 +315,7 @@ func TestReplacedRejectionStillCounts(t *testing.T) {
 func TestReplacementStandsOverWhatItReplaced(t *testing.T) {
 	root, s, second, now := replacementFixture(t, "rejected")
 	attestChildReview(t, s, second, now.Add(2*time.Minute), "approved")
-	if bundle, _ := latestNegativeReview(s, "spec:backend"); bundle != nil {
+	if bundle, _ := latestNegativeReview(ReviewArchiveFor(s), "spec:backend"); bundle != nil {
 		t.Fatalf("the replaced rejection reads as the latest review: %s", bundle.BundleID)
 	}
 	commitReviewFixture(t, root, "!false")
@@ -527,7 +527,7 @@ func TestLatestNegativeSkipsAReplacedApproval(t *testing.T) {
 		t.Fatalf("%+v %v", replacement, err)
 	}
 	commitReviewFixture(t, root, "!false")
-	if bundle, _ := latestNegativeReview(s, "spec:backend"); bundle == nil || bundle.BundleID != negative.BundleID {
+	if bundle, _ := latestNegativeReview(ReviewArchiveFor(s), "spec:backend"); bundle == nil || bundle.BundleID != negative.BundleID {
 		t.Fatalf("latest negative: %+v", bundle)
 	}
 }
@@ -607,7 +607,7 @@ func TestGovernanceReplaySelectsAsVerificationDoes(t *testing.T) {
 	if err != nil || verification.Approved || verification.Bundle.BundleID != negative.BundleID {
 		t.Fatalf("control: %+v %v", verification, err)
 	}
-	bundles, err := s.ListReviewBundles("spec:backend")
+	bundles, err := ReviewArchiveFor(s).ListReviewBundles("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -615,7 +615,7 @@ func TestGovernanceReplaySelectsAsVerificationDoes(t *testing.T) {
 	for i := len(bundles) - 1; i >= 0; i-- {
 		shuffled = append(shuffled, bundles[i])
 	}
-	if got := governingBundles(s.ReadReviewAttestations, map[string][]ReviewBundle{"spec:backend": shuffled})["spec:backend"]; got.BundleID != negative.BundleID {
+	if got := governingBundles(ReviewArchiveFor(s).ReadReviewAttestations, map[string][]ReviewBundle{"spec:backend": shuffled})["spec:backend"]; got.BundleID != negative.BundleID {
 		t.Fatalf("the replay reads %s, verification %s", got.BundleID, negative.BundleID)
 	}
 }

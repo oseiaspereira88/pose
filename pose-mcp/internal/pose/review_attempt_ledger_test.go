@@ -166,7 +166,7 @@ func TestAttemptLedgerPublisherFailureDoesNotEraseWitness(t *testing.T) {
 	if err == nil {
 		t.Fatal("fault ignored")
 	}
-	findings, err := s.ReviewRunLedgerFindings("")
+	findings, err := ReviewRuns(s).ReviewRunLedgerFindings("")
 	if err != nil || len(findings) == 0 {
 		t.Fatalf("witness lost: %v %v", findings, err)
 	}

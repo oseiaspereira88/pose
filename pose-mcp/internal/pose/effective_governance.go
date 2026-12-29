@@ -241,7 +241,7 @@ func (s Store) EffectiveGovernance(scope string) (GovernanceProjection, error) {
 	if scope != "" {
 		out.Scope = scope
 		ctx := &GovernanceScopeContext{}
-		bundlesRead, listErr := s.ReadReviewBundles(scope)
+		bundlesRead, listErr := ReviewArchiveFor(s).ReadReviewBundles(scope)
 		if listErr != nil {
 			return out, listErr
 		}

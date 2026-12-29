@@ -718,16 +718,16 @@ func ReviewResumeDelay(r ReviewRun, now time.Time, max time.Duration, jitter tim
 // A read of one scope judges the continuations of its own runs: one whose
 // run is kept with another scope's bundle is that scope's, and is judged
 // where every run is read (spec pose-evidence-ledgers-keyed-by-scope R2).
-func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []string {
-	files := s.fsys()
+func (s ReviewRunReader) reviewContinuationFindings(runs []ReviewRun, scope string) []string {
+	files := s.files
 	otherScope := func(id string) bool {
 		if scope == "" {
 			return false
 		}
-		keyed, ok, err := Evidence(s).keyedRunByID(id)
+		keyed, ok, err := s.evidence.keyedRunByID(id)
 		return err == nil && ok && keyed.Bundle.Scope != scope
 	}
-	entries, e := ledgerEntriesIn(files, s.Root, reviewContinuationsDir)
+	entries, e := ledgerEntriesIn(files, s.root, reviewContinuationsDir)
 	if e != nil {
 		return []string{e.Error()}
 	}
@@ -738,12 +738,12 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []stri
 	claims := map[string]reviewContinuation{}
 	receipts := map[string]reviewAttemptReceipt{}
 	losses := []string{}
-	budget := reviewInventory(s.fsys(), s.inventory)
+	budget := reviewInventory(s.files, s.transcripts.inventory)
 	for _, entry := range entries {
 		if IsPublisherStaging(entry.Name()) {
 			continue
 		}
-		full := filepath.Join(InstancePath(s.Root, reviewContinuationsDir), entry.Name())
+		full := filepath.Join(InstancePath(s.root, reviewContinuationsDir), entry.Name())
 		if id, _, _ := strings.Cut(entry.Name(), "."); otherScope(id) {
 			continue
 		}

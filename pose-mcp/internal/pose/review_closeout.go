@@ -1675,7 +1675,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 			// has a review; saying none exists sent operators looking for a
 			// missing record instead of the findings (spec
 			// review-check-names-a-negative-verdict).
-			if bundle, att := latestNegativeReview(s, ref); bundle != nil {
+			if bundle, att := latestNegativeReview(ReviewArchiveFor(s), ref); bundle != nil {
 				eval.BundleState = att.Decision
 				eval.ScopeDigest = bundle.BundleDigest
 				eval.BundleID = bundle.BundleID
@@ -2914,7 +2914,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	closeOwed := false
 	if scope.Kind == "milestone" || scope.Kind == "roadmap" {
 		if policy, policyErr := ReviewSettingsFor(s).GetReviewPolicy(); policyErr == nil && policy.CloseoutReviewAdopted() {
-			receipt, receiptErr := s.ReadCloseoutReceipt(ref)
+			receipt, receiptErr := Receipts(s).ReadCloseoutReceipt(ref)
 			if receiptErr != nil {
 				block(OpaqueDiagnostic("closeout-receipt-invalid", DiagnosticCloseout, receiptErr.Error()))
 			}
@@ -3082,8 +3082,8 @@ type reviewStanding struct {
 
 func reviewStandingFor(s Store) reviewStanding {
 	return reviewStanding{
-		readAttestations:    s.ReadReviewAttestations,
-		readBundles:         s.ReadReviewBundles,
+		readAttestations:    ReviewArchiveFor(s).ReadReviewAttestations,
+		readBundles:         ReviewArchiveFor(s).ReadReviewBundles,
 		childReviewStanding: s.childReviewStanding,
 		scopeLifecycleDone:  scopeLifecycleFor(s).scopeLifecycleDone,
 		validate:            s.validateBundleAttestationWith,
@@ -3118,7 +3118,7 @@ func evaluationAssuranceFor(s Store) evaluationAssurance {
 	return evaluationAssurance{
 		describeReviewAssurance: s.DescribeReviewAssurance,
 		loadBundle:              Evidence(s).LoadReviewBundle,
-		listReviewAttestations:  s.ListReviewAttestations,
+		listReviewAttestations:  ReviewArchiveFor(s).ListReviewAttestations,
 		getReviewPolicy:         ReviewSettingsFor(s).GetReviewPolicy,
 	}
 }

@@ -121,7 +121,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	}
 
 	// Sealed bundles and attestations: never rewritten.
-	bundlesRead, err := s.ReadReviewBundles("")
+	bundlesRead, err := ReviewArchiveFor(s).ReadReviewBundles("")
 	if err != nil {
 		return inv, err
 	}
@@ -138,14 +138,14 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	}
 	add("sealed-bundles", sealed, LegacyKeep, "never removed: a sealed bundle is the subject of a signed or recorded judgment")
 	add("sealed-bundles-without-governing-contracts", withoutContracts, LegacyKeep, "read under the contracts their seal date implies; never re-sealed")
-	attestationsRead, err := s.ReadReviewAttestations("")
+	attestationsRead, err := ReviewArchiveFor(s).ReadReviewAttestations("")
 	if err != nil {
 		return inv, err
 	}
 	attestations := attestationsRead.Attestations
 	inv.Coverage.Merge(bundlesRead.Coverage)
 	inv.Coverage.Merge(attestationsRead.Coverage)
-	inv.Coverage.Merge(s.LegacyLedgerCoverage())
+	inv.Coverage.Merge(LegacyLedgers(s).LegacyLedgerCoverage())
 	inv.Coverage.Normalize()
 	inv.Complete = inv.Coverage.Complete()
 	if !inv.Complete {

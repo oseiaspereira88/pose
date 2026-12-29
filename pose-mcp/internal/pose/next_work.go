@@ -507,7 +507,7 @@ func busyReviewReservations(s Store, busy map[string]bool) error {
 			return err
 		}
 		for _, a := range attempts {
-			if _, err := s.readAttemptReceipt(a, budget); err != nil {
+			if _, err := ReviewRuns(s).readAttemptReceipt(a, budget); err != nil {
 				if !errors.Is(err, os.ErrNotExist) {
 					return err
 				}

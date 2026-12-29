@@ -75,7 +75,7 @@ func TestAdjudicationVerdictIsRecordedOnTheSpec(t *testing.T) {
 	if err != nil || len(adjudications) != 1 || !adjudications[0].Verified || !adjudications[0].Current || adjudications[0].Record.Questions[0].Verdict != AdjudicationDoesNotHold {
 		t.Fatalf("read back: %+v %v", adjudications, err)
 	}
-	if attestations, _ := f.store.ListReviewAttestations(f.bundle.BundleID); len(attestations) != 0 {
+	if attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID); len(attestations) != 0 {
 		t.Fatal("an adjudication recorded an attestation")
 	}
 	if again, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || !again.Replayed {

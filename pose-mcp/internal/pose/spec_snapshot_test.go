@@ -46,11 +46,11 @@ func TestAttentionSnapshotListsTheSameBundles(t *testing.T) {
 	if _, err := store.SealReviewBundle("spec:backend", time.Date(2026, 10, 9, 0, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
-	direct, err := store.ListReviewBundles("spec:backend")
+	direct, err := ReviewArchiveFor(store).ListReviewBundles("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	through, err := store.withSpecSnapshot().ListReviewBundles("spec:backend")
+	through, err := ReviewArchiveFor(store.withSpecSnapshot()).ListReviewBundles("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

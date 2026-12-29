@@ -118,7 +118,7 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 		// A release that stopped after the receipt completes by removing
 		// the stalled marker; with no marker there is nothing to release.
 		if marker != nil {
-			receipt, err := s.readAttemptReceipt(*reserved)
+			receipt, err := ReviewRuns(s).readAttemptReceipt(*reserved)
 			if err != nil {
 				return ReviewRun{}, err
 			}

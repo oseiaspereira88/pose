@@ -20,7 +20,7 @@ func TestCaseFoldedHeaderNamesAreRepeatedNames(t *testing.T) {
 	}
 	store, bundle, _ := retentionFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000a9.json", `{"bundle_id":"`+bundle.BundleID+`","BUNDLE_ID":"rvb-0123456789abcdef","decision":"rejected"}`)
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("a case-folded repeat was filtered out as another bundle's: %+v err=%v", read.Coverage, err)
 	}

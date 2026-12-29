@@ -42,6 +42,14 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/historycheck.go
+- modified: pose-mcp/internal/cli/review_domain_preflight_test.go
+- modified: pose-mcp/internal/cli/validate_reads_index_test.go
+- modified: pose-mcp/internal/pose/legacy_ledger_test.go
+- created: pose-mcp/internal/pose/review_archive.go
+- modified: pose-mcp/internal/pose/review_ledger_budget_round20_test.go
+- modified: pose-mcp/internal/pose/review_ledger_index.go
+- modified: pose-mcp/internal/pose/spec_snapshot_test.go
 - modified: pose-mcp/internal/cli/b07_independent_probe_test.go
 - modified: pose-mcp/internal/cli/b07_r2_probe_test.go
 - modified: pose-mcp/internal/cli/b07_r3_probe_test.go
@@ -457,6 +465,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-29 · Continuidade 13. R1–3. Décima terceira passagem de 300 para 275 métodos. Migrados 18 públicos e sete privados para leitura de bundles, atestados e testemunhos, tratamento do registro legado e ciclo de recibos. TestReviewArchiveKeepsLossesLocalToTheOperation cobre um atestado truncado, o isolamento do resultado e a recusa após o encerramento da operação. Evidências e limites em knowledge:pose-continuation-13.
+
 2026-12-29 · Continuidade 13. R1–3. Décima segunda passagem de 318 para 300 métodos. ReviewRunReader, RunProvenance e DraftReviewer receberam 14 métodos públicos e quatro privados. TestRunProvenanceReaderKeepsInventoryAndClockLocal cobre a renovação do orçamento e o isolamento do relógio entre verificações. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Décima primeira passagem de 343 para 318 métodos. Migrados 25 métodos públicos de histórico de delegações, política, registros de revisão e caminhos de projeto. TestDelegationHistoryInventoryLifetime verifica a duração do orçamento de leitura. TestReviewReadersRespectPreviewLosses cobre a política inválida e o histórico incompleto em memória. Evidências e limites em knowledge:pose-continuation-13.
@@ -508,16 +518,16 @@ A contagem de 664 do briefing não corresponde à base atual.
 
 ### Requirement trace
 
-- R1 [deferred-integration: 300 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal
+- R1 [deferred-integration: 275 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation
 - R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
 
 ### Delivered scope
 Entrega parcial em andamento. Desde 3a97c048f, a superfície de Store
-passou de 763 para 300 métodos. A contagem por AST cobre os arquivos de
-produção de todas as plataformas. Restam 220 métodos públicos, 80
+passou de 763 para 275 métodos. A contagem por AST cobre os arquivos de
+produção de todas as plataformas. Restam 202 métodos públicos, 73
 privados e 17 campos além de Root e FS. R1 e R2 seguem pendentes até
 a migração dos demais consumidores e a verificação de equivalência no
 pose-dist.

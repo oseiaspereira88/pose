@@ -99,12 +99,12 @@ func TestValidJSONWithoutAHeaderIsALossNotAnotherBundle(t *testing.T) {
 	if v.Approved || !strings.Contains(strings.Join(v.Blockers, " "), "attestation history") {
 		t.Fatalf("a record with no bundle_id was read as another bundle's: %v", v.Blockers)
 	}
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("coverage = %+v err=%v", read.Coverage, err)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-bundles/rvb-00000000000000c2.json", `{"schema_version":1,"payload":{"plan":{}}}`)
-	bundles, err := store.ReadReviewBundles("spec:backend")
+	bundles, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")
 	if err != nil || bundles.Coverage.CompleteFor("spec:backend") {
 		t.Fatalf("a bundle with no scope is not another scope's: %+v err=%v", bundles.Coverage, err)
 	}
@@ -376,12 +376,12 @@ func TestGovernanceConsumersDiscloseTheRecordsTheyCouldNotRead(t *testing.T) {
 // F17: an unreadable ledger is not the same as no ledger.
 func TestAnUnreadableLegacyLedgerIsNotAbsence(t *testing.T) {
 	store := newIndexStore(t) // any empty store
-	if !store.LegacyLedgerCoverage().Complete() {
+	if !LegacyLedgers(store).LegacyLedgerCoverage().Complete() {
 		t.Fatal("no ledger directory is not a loss")
 	}
 	writeCoverageFile(t, store.Root, legacyLedgerDir+"/broken.json", `{"schema_version":1,"kind":"legacy-attest`)
 	writeCoverageFile(t, store.Root, legacyLedgerDir+"/future.json", `{"schema_version":99,"kind":"legacy-attestations"}`)
-	coverage := store.LegacyLedgerCoverage()
+	coverage := LegacyLedgers(store).LegacyLedgerCoverage()
 	kinds := map[string]bool{}
 	for _, l := range coverage.Losses {
 		kinds[l.Kind] = true

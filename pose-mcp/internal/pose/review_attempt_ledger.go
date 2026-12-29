@@ -319,21 +319,21 @@ func readDelegatedReviewAttempts(projectRoot string, sourceFS Files, inventory *
 	}
 	return out, nil
 }
-func (s Store) readAttemptReceipt(a DelegatedReviewAttempt, budgets ...*reviewInventoryBudget) (reviewAttemptReceipt, error) {
-	budget := reviewReadBudget(s.fsys(), s.inventory, budgets)
+func (s ReviewRunReader) readAttemptReceipt(a DelegatedReviewAttempt, budgets ...*reviewInventoryBudget) (reviewAttemptReceipt, error) {
+	budget := reviewReadBudget(s.files, s.transcripts.inventory, budgets)
 	var r reviewAttemptReceipt
-	if err := readLedgerJSONBudgetIn(s.fsys(), attemptReceiptPath(s.Root, a), &r, budget); err != nil {
+	if err := readLedgerJSONBudgetIn(s.files, attemptReceiptPath(s.root, a), &r, budget); err != nil {
 		return r, fmt.Errorf("attempt %s incomplete or unreadable; inspect explicitly (an attempt `pose delegate ls` shows stalled is released by `pose delegate cancel %s`): %w", a.AttemptID, a.AttemptID, err)
 	}
 	if r.SchemaVersion != 1 || r.AttemptID != a.AttemptID || !strings.HasPrefix(r.RunID, "rrn-") || strings.ContainsAny(r.RunID, "/\\") {
 		return r, fmt.Errorf("invalid attempt receipt %s", a.AttemptID)
 	}
 	var run ReviewRun
-	place, err := Evidence(s).reviewRunPlaceFor(a.BundleID, r.RunID)
+	place, err := s.evidence.reviewRunPlaceFor(a.BundleID, r.RunID)
 	if err != nil {
 		return r, err
 	}
-	if err := readLedgerJSONBudgetIn(s.fsys(), InstancePath(s.Root, place.Record), &run, budget); err != nil {
+	if err := readLedgerJSONBudgetIn(s.files, InstancePath(s.root, place.Record), &run, budget); err != nil {
 		return r, err
 	}
 	raw, _ := json.Marshal(run)
@@ -429,10 +429,10 @@ func finishDelegatedReviewAttempt(projectRoot string, a DelegatedReviewAttempt, 
 
 // ReviewRunLedgerFindings detects loss using immutable witnesses. No witness
 // exists for legacy records; their content identity remains independently checked.
-func (s Store) ReviewRunLedgerFindings(bundle string) ([]string, error) {
+func (s ReviewRunReader) ReviewRunLedgerFindings(bundle string) ([]string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
-	s = s.WithReviewInventory()
-	return reviewRunLedgerFindings(runTranscriptsFor(s).reviewRunLedgerFindingsMatching, bundle, reviewInventory(s.fsys(), s.inventory))
+	s = s.withInventory()
+	return reviewRunLedgerFindings(s.transcripts.reviewRunLedgerFindingsMatching, bundle, reviewInventory(s.files, s.transcripts.inventory))
 }
 
 type ledgerFindingsReader func(match func(ReviewRun) bool, transcripts bool, budget *reviewInventoryBudget, witnessed *[]ReviewRun) ([]string, error)
@@ -624,10 +624,10 @@ func reviewHistoryGit(root string, args ...string) ([]byte, error) {
 
 // ReviewRunHistoryFindings adds the Git anchor: edits and deletions of tracked
 // immutable evidence are violations even when staged or committed.
-func (s Store) ReviewRunHistoryFindings() ([]string, error) {
+func (s ReviewRunReader) ReviewRunHistoryFindings() ([]string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
-	s = s.WithReviewInventory().withKeyedScan()
-	runs, losses, err := ReviewRuns(s).ReadReviewRuns("")
+	s = s.historyScan()
+	runs, losses, err := s.ReadReviewRuns("")
 	findings := append(losses, s.reviewContinuationFindings(runs, "")...)
 	if err != nil {
 		return nil, err
@@ -641,7 +641,7 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 		roots = append(roots, InstanceSpellings(v1)...)
 	}
 	roots = append(roots, keyedRunsPathspec)
-	if _, headErr := snapshotGit(s.Root, "rev-parse", "--verify", "HEAD"); headErr != nil {
+	if _, headErr := snapshotGit(s.root, "rev-parse", "--verify", "HEAD"); headErr != nil {
 		// An unborn repository without delegated data has no delegated history
 		// contract to verify. Preserve the report-history gate's existing behavior.
 		present := false
@@ -649,12 +649,12 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 			if root == keyedRunsPathspec {
 				continue
 			}
-			if _, err := os.Lstat(InstancePath(s.Root, root)); !os.IsNotExist(err) {
+			if _, err := os.Lstat(InstancePath(s.root, root)); !os.IsNotExist(err) {
 				present = true
 				break
 			}
 		}
-		tracked, trackedErr := reviewHistoryGit(s.Root, append([]string{"ls-files", "--"}, roots...)...)
+		tracked, trackedErr := reviewHistoryGit(s.root, append([]string{"ls-files", "--"}, roots...)...)
 		if !present && trackedErr == nil && len(bytes.TrimSpace(tracked)) == 0 {
 			return uniqueSorted(findings), nil
 		}
@@ -662,12 +662,12 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 	}
 
 	args := append([]string{"diff", "HEAD", "--name-status", "--no-renames", "--diff-filter=MDT", "--"}, roots...)
-	pending, err := reviewHistoryGit(s.Root, args...)
+	pending, err := reviewHistoryGit(s.root, args...)
 	if err != nil {
 		return nil, err
 	}
 	args = append([]string{"log", "--format=", "--name-status", "--no-renames", "--diff-filter=MDT", "--"}, roots...)
-	committed, err := reviewHistoryGit(s.Root, args...)
+	committed, err := reviewHistoryGit(s.root, args...)
 	if err != nil {
 		return nil, err
 	}
@@ -678,20 +678,20 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 		// A deletion the relocation journal records as a move, whose
 		// destination is there, is the move of a migration, not a loss
 		// (spec pose-evidence-ledgers-keyed-by-scope R5).
-		if status, deleted, ok := strings.Cut(line, "\t"); ok && status == "D" && Evidence(s).recordedEvidenceMove(deleted) {
+		if status, deleted, ok := strings.Cut(line, "\t"); ok && status == "D" && s.evidence.recordedEvidenceMove(deleted) {
 			continue
 		}
 		findings = append(findings, "immutable review evidence changed: "+line)
 	}
-	runs, lost, err := ReviewRuns(s).ReadReviewRuns("")
+	runs, lost, err := s.ReadReviewRuns("")
 	if err != nil {
 		return nil, err
 	}
 	_ = runs
 	findings = append(findings, lost...)
-	attempts, losses := allDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory)
+	attempts, losses := allDelegatedReviewAttempts(s.root, s.files, s.transcripts.inventory)
 	findings = append(findings, losses...)
-	receiptBudget := reviewInventory(s.fsys(), s.inventory)
+	receiptBudget := reviewInventory(s.files, s.transcripts.inventory)
 	for _, a := range attempts {
 		if _, err := s.readAttemptReceipt(a, receiptBudget); err != nil {
 			findings = append(findings, err.Error())
@@ -1004,6 +1004,6 @@ func attemptLedgerFor(s Store) reviewAttemptLedger {
 	return reviewAttemptLedger{
 		root: s.Root, files: s.fsys(), inventory: s.inventory,
 		readRuns: ReviewRuns(s).ReadReviewRuns, readScope: ReviewRuns(s).ReadReviewRunsOfScope,
-		readReceipt: s.readAttemptReceipt,
+		readReceipt: ReviewRuns(s).readAttemptReceipt,
 	}
 }

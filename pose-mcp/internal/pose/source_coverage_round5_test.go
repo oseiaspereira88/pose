@@ -41,10 +41,10 @@ func TestABundleWithoutASealedInstantIsALossNotTheOldest(t *testing.T) {
 	}
 	// A bundle whose header names the scope is certainly part of its history: the scoped
 	// read refuses; the global read reports it as a loss.
-	if _, err := store.ReadReviewBundles("spec:backend"); err == nil {
+	if _, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend"); err == nil {
 		t.Fatal("a bundle with no sealed_at was read as part of the history")
 	}
-	if read, err := store.ReadReviewBundles(""); err != nil || read.Coverage.Complete() {
+	if read, err := ReviewArchiveFor(store).ReadReviewBundles(""); err != nil || read.Coverage.Complete() {
 		t.Fatalf("a bundle with no sealed_at read as complete: %+v %v", read.Coverage, err)
 	}
 	closeBackendSpec(t, store)

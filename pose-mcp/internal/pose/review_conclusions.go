@@ -872,7 +872,7 @@ func reviewConclusionReaderFor(s Store) reviewConclusionReader {
 		reviewRunRecordStands:          ReviewRuns(s).ReviewRunRecordStands,
 		coverageReasons:                scopeEvidenceFor(s).verdictCoverageReasons,
 		verdict:                        verdictEvidenceFor(s).verifiedVerdictOf,
-		readReviewAttestations:         s.ReadReviewAttestations,
+		readReviewAttestations:         ReviewArchiveFor(s).ReadReviewAttestations,
 		runBlockers:                    attestationAuthorityFor(s).runBackedReviewBlockers,
 		verifyReviewRunProofForReading: Provenance(s).VerifyReviewRunProofForReading,
 	}

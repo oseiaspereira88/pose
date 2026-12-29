@@ -453,11 +453,11 @@ func (s runTranscripts) readReviewRunsOfScopeMemo(scope string) (reviewRunsRead,
 // readReviewRunsWitnessed reads every run of the ledgers of before and the
 // keyed runs of scope, or every keyed run when scope is empty (spec
 // pose-evidence-ledgers-keyed-by-scope R2).
-func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
+func (s ReviewRunReader) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
-	s = s.WithReviewInventory()
-	files := s.fsys()
-	dir := filepath.Join(InstancePath(s.Root, reviewRunsDir))
+	s = s.withInventory()
+	files := s.files
+	dir := filepath.Join(InstancePath(s.root, reviewRunsDir))
 	// The storage is read where the writer writes it: a link in its place is another place.
 	if info, lerr := files.Lstat(dir); lerr == nil {
 		if info.Mode()&os.ModeSymlink != 0 {
@@ -468,7 +468,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 	}
 	var lost []string
 	legacyMissing := false
-	entries, err := ledgerEntriesIn(files, s.Root, reviewRunsDir)
+	entries, err := ledgerEntriesIn(files, s.root, reviewRunsDir)
 	if errors.Is(err, os.ErrNotExist) {
 		if _, lerr := files.Lstat(dir); lerr == nil {
 			return nil, nil, fmt.Errorf("pose: the review runs directory is a link whose target cannot be read")
@@ -480,7 +480,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		// absent-run-directory-hides-witnessed-history).
 		legacyMissing = true
 		entries = nil
-		if witnesses, werr := ledgerEntriesIn(files, s.Root, reviewRunLedgerDir); werr == nil {
+		if witnesses, werr := ledgerEntriesIn(files, s.root, reviewRunLedgerDir); werr == nil {
 			for _, w := range witnesses {
 				if strings.HasSuffix(w.Name(), ".json") && !strings.HasPrefix(w.Name(), ".") {
 					lost = append(lost, "missing run record "+strings.TrimSuffix(w.Name(), ".json"))
@@ -495,7 +495,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		return nil, nil, err
 	}
 	out := []ReviewRun{}
-	readBudget := reviewInventory(s.fsys(), s.inventory)
+	readBudget := reviewInventory(s.files, s.transcripts.inventory)
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
@@ -533,7 +533,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		run.Path = filepath.ToSlash(filepath.Join(reviewRunsDir, e.Name()))
 		out = append(out, run)
 	}
-	keyedRuns, keyedLost, err := Evidence(s).readKeyedReviewRuns(scope, readBudget, witnessed)
+	keyedRuns, keyedLost, err := s.evidence.readKeyedReviewRuns(scope, readBudget, witnessed)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -560,7 +560,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 	for _, run := range out {
 		// A keyed run's witness is checked with its record, in its directory.
 		if run.LedgerVersion == 1 && !strings.HasPrefix(run.Path, KeyedEvidenceRoot+"/") {
-			if _, err := files.Lstat(filepath.Join(InstancePath(s.Root, reviewRunLedgerDir), run.RunID+".json")); err != nil {
+			if _, err := files.Lstat(filepath.Join(InstancePath(s.root, reviewRunLedgerDir), run.RunID+".json")); err != nil {
 				lost = append(lost, "missing run witness "+run.RunID)
 			}
 		}
@@ -568,7 +568,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 			attempts, ok := checked[run.BundleID]
 			if !ok {
 				var aerr error
-				attempts, aerr = readDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory, run.BundleID, readBudget)
+				attempts, aerr = readDelegatedReviewAttempts(s.root, s.files, s.transcripts.inventory, run.BundleID, readBudget)
 				if aerr != nil {
 					lost = append(lost, aerr.Error())
 				}
@@ -591,7 +591,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 	}
 	// Without a runs ledger, its witnesses were reported above.
 	if !legacyMissing {
-		findings, ledgerErr := runTranscriptsFor(s).reviewRunLedgerFindingsMatching(nil, false, readBudget, witnessed)
+		findings, ledgerErr := s.transcripts.reviewRunLedgerFindingsMatching(nil, false, readBudget, witnessed)
 		if ledgerErr != nil {
 			lost = append(lost, ledgerErr.Error())
 		}
@@ -3888,7 +3888,7 @@ func dispatchOriginFor(s Store) dispatchOrigin {
 	return dispatchOrigin{
 		loadReviewersPolicyFor: ReviewSettingsFor(s).LoadReviewersPolicyFor,
 		prepareReviewBundle:    s.PrepareReviewBundle,
-		readReviewBundles:      s.ReadReviewBundles,
+		readReviewBundles:      ReviewArchiveFor(s).ReadReviewBundles,
 		root:                   s.Root,
 		files:                  s.fsys(),
 		loadBundle:             Evidence(s).LoadReviewBundle,
@@ -3912,7 +3912,9 @@ func runTranscriptsFor(s Store) runTranscripts {
 		keyedEvidence: Evidence(s).keyedEvidence,
 
 		root: s.Root, files: s.fsys(), inventory: s.inventory,
-		resolve:       Evidence(s).ResolveRelocatedPath,
-		readWitnessed: s.readReviewRunsWitnessed,
+		resolve: Evidence(s).ResolveRelocatedPath,
+		readWitnessed: func(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
+			return ReviewRuns(s).readReviewRunsWitnessed(scope, witnessed)
+		},
 	}
 }

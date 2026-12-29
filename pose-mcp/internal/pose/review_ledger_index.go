@@ -41,9 +41,9 @@ type attestationSelection struct {
 	losses []SourceLoss
 }
 
-func selectLegacyAttestations(s Store, dir string) (attestationSelection, error) {
-	index, _, err := memoizedLedgerRead(s.fsys(), "attestation-selection\x00"+filepath.Clean(dir), func() (attestationSelection, error) {
-		entries, err := s.fsys().ReadDir(dir)
+func (s EvidenceLedger) selectLegacyAttestations(dir string) (attestationSelection, error) {
+	index, _, err := memoizedLedgerRead(s.files, "attestation-selection\x00"+filepath.Clean(dir), func() (attestationSelection, error) {
+		entries, err := s.files.ReadDir(dir)
 		if os.IsNotExist(err) {
 			return attestationSelection{}, nil
 		}
@@ -51,8 +51,8 @@ func selectLegacyAttestations(s Store, dir string) (attestationSelection, error)
 			return attestationSelection{}, err
 		}
 		// SourceLoss retains the original ledger spelling even on a migrated tree.
-		rel := LayoutV1Path(InstanceRel(s.Root, "review-attestations"))
-		return captureAttestationSelection(s.fsys(), dir, rel, entries, selectionBudget(s))
+		rel := LayoutV1Path(InstanceRel(s.root, "review-attestations"))
+		return captureAttestationSelection(s.files, dir, rel, entries, s.budget)
 	})
 	return index, err
 }

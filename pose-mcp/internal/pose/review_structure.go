@@ -363,7 +363,7 @@ type reviewPlanning struct {
 func reviewPlanningFor(s Store) reviewPlanning {
 	return reviewPlanning{
 		spec:                Specs(s).Get,
-		readReviewBundles:   s.ReadReviewBundles,
+		readReviewBundles:   ReviewArchiveFor(s).ReadReviewBundles,
 		listRoadmaps:        Roadmaps(s).List,
 		root:                s.Root,
 		files:               s.fsys(),

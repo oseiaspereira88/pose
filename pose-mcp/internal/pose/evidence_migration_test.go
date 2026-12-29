@@ -126,7 +126,7 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 	if moved, err := Evidence(store).ResolveRelocatedPath(run.TranscriptPath); err != nil || moved != runDir+"/transcript" {
 		t.Fatalf("%s resolves to %q %v", run.TranscriptPath, moved, err)
 	}
-	findings, err := store.ReviewRunHistoryFindings()
+	findings, err := ReviewRuns(store).ReviewRunHistoryFindings()
 	if err != nil || strings.Contains(strings.Join(findings, "\n"), "immutable review evidence changed") {
 		t.Fatalf("history: %v %v", findings, err)
 	}

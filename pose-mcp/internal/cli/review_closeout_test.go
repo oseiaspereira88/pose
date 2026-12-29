@@ -459,7 +459,7 @@ func TestReviewAutoAttestCLI(t *testing.T) {
 	if !strings.Contains(errOut.String(), "correctness") || !strings.Contains(errOut.String(), "awaiting a reviewer's judgment") {
 		t.Fatalf("refusal must name the unanswered criterion and why: %s", errOut.String())
 	}
-	if atts, err := (posemodel.Store{Root: root}).ListReviewAttestations(""); err != nil || len(atts) != 0 {
+	if atts, err := posemodel.ReviewArchiveFor(posemodel.Store{Root: root}).ListReviewAttestations(""); err != nil || len(atts) != 0 {
 		t.Fatalf("a refused preparation must record nothing: attestations=%d err=%v", len(atts), err)
 	}
 

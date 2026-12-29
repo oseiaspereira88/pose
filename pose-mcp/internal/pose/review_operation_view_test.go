@@ -433,13 +433,13 @@ func TestReviewOperationViewCoverageAndStrictLoadParity(t *testing.T) {
 	errors := make([]string, len(scopes))
 	for i, scope := range scopes {
 		var err error
-		wants[i], err = store.ReadReviewBundles(scope)
+		wants[i], err = ReviewArchiveFor(store).ReadReviewBundles(scope)
 		errors[i] = viewError(err)
 	}
 	err := store.WithReviewOperationView(func(shared Store) {
 		for repetition := 0; repetition < 2; repetition++ {
 			for i, scope := range scopes {
-				got, err := shared.ReadReviewBundles(scope)
+				got, err := ReviewArchiveFor(shared).ReadReviewBundles(scope)
 				if viewError(err) != errors[i] || !reflect.DeepEqual(got, wants[i]) {
 					t.Fatalf("scope %q changed read: got=%+v err=%v want=%+v err=%s", scope, got, err, wants[i], errors[i])
 				}
@@ -463,7 +463,7 @@ func TestReviewOperationViewCapturesEachHeaderOnce(t *testing.T) {
 	store := Store{Root: root, FS: files}
 	err := store.WithReviewOperationView(func(shared Store) {
 		for i := 0; i < 4; i++ {
-			got, err := shared.ReadReviewBundles("spec:absent")
+			got, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent")
 			if err != nil || len(got.Bundles) != 0 || len(got.Coverage.Losses) != 0 {
 				t.Fatalf("lost unrelated coverage: %+v %v", got, err)
 			}
@@ -483,7 +483,7 @@ func TestReviewOperationViewBudgetFallback(t *testing.T) {
 	viewWrite(t, root, "rvb-0000000000000000.json", `{"payload":{"scope":{"ref":"spec:other"}}}`)
 	viewWrite(t, root, "rvb-ffffffffffffffff.json", `{"payload":{"scope":{"ref":"spec:owned"}},"broken":`)
 	store := Store{Root: root}
-	want, err := store.ReadReviewBundles("spec:owned")
+	want, err := ReviewArchiveFor(store).ReadReviewBundles("spec:owned")
 	if err != nil || len(want.Coverage.Losses) != 1 {
 		t.Fatalf("bad fixture: %+v %v", want, err)
 	}
@@ -500,7 +500,7 @@ func TestReviewOperationViewBudgetFallback(t *testing.T) {
 			}
 			err := store.withReviewOperationView(view, func(shared Store) {
 				for i := 0; i < 2; i++ {
-					got, err := shared.ReadReviewBundles("spec:owned")
+					got, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:owned")
 					if err != nil || !reflect.DeepEqual(got, want) {
 						t.Fatalf("budget dropped later loss: %+v %v", got, err)
 					}
@@ -524,7 +524,7 @@ func TestReviewOperationViewChangedInputs(t *testing.T) {
 			}
 			store := Store{Root: root}
 			err := store.WithReviewOperationView(func(shared Store) {
-				if _, err := shared.ReadReviewBundles("spec:absent"); err != nil {
+				if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
 					t.Fatal(err)
 				}
 				switch mutation {
@@ -566,12 +566,12 @@ func TestReviewOperationViewBindingAndRetirement(t *testing.T) {
 	var escaped Store
 	err := store.WithReviewOperationView(func(shared Store) {
 		escaped = shared
-		if _, err := shared.ReadReviewBundles("spec:absent"); err != nil {
+		if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
 			t.Fatal(err)
 		}
 		foreign := shared
 		foreign.Root = other
-		got, err := foreign.ReadReviewBundles("spec:owned")
+		got, err := ReviewArchiveFor(foreign).ReadReviewBundles("spec:owned")
 		if !errors.Is(err, errGovernanceReadViewOutsideRoot) || len(got.Bundles) != 0 || len(got.Coverage.Losses) != 0 {
 			t.Fatalf("borrowed another root's read view: %+v %v", got, err)
 		}
@@ -581,7 +581,7 @@ func TestReviewOperationViewBindingAndRetirement(t *testing.T) {
 		}
 		staged := shared
 		staged.FS = preview
-		got, err = staged.ReadReviewBundles("spec:absent")
+		got, err = ReviewArchiveFor(staged).ReadReviewBundles("spec:absent")
 		if !errors.Is(err, errGovernanceReadViewOutsideRoot) || len(got.Bundles) != 0 || len(got.Coverage.Losses) != 0 {
 			t.Fatalf("borrowed another filesystem's read view: %+v %v", got, err)
 		}
@@ -590,7 +590,7 @@ func TestReviewOperationViewBindingAndRetirement(t *testing.T) {
 		t.Fatalf("context borrowing did not withhold the operation result: %v", err)
 	}
 	viewWrite(t, root, name, `{"payload":{}}`)
-	got, err := escaped.ReadReviewBundles("spec:absent")
+	got, err := ReviewArchiveFor(escaped).ReadReviewBundles("spec:absent")
 	if err != nil || len(got.Coverage.Losses) != 1 {
 		t.Fatalf("escaped store retained observations: %+v %v", got, err)
 	}
@@ -601,7 +601,7 @@ func TestReviewOperationViewParallelTraversalIsolation(t *testing.T) {
 	if _, err := store.SealReviewBundle("spec:backend", time.Now().UTC()); err != nil {
 		t.Fatal(err)
 	}
-	want, err := store.ReadReviewBundles("spec:backend")
+	want, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")
 	if err != nil || len(want.Bundles) != 1 {
 		t.Fatalf("invalid fixture: %+v %v", want, err)
 	}
@@ -623,7 +623,7 @@ func TestReviewOperationViewParallelTraversalIsolation(t *testing.T) {
 				if specErr != nil || !reflect.DeepEqual(sp, wantSpec) {
 					t.Errorf("parallel spec read differed: %+v %v", sp, specErr)
 				}
-				got, err := worker.ReadReviewBundles("spec:backend")
+				got, err := ReviewArchiveFor(worker).ReadReviewBundles("spec:backend")
 				if err != nil || !reflect.DeepEqual(got, want) {
 					t.Errorf("parallel read differed: %+v %v", got, err)
 				}
@@ -676,7 +676,7 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 	files := &reviewViewCountingFiles{Files: NativeFiles()}
 	store := Store{Root: root, FS: files}
 	err := store.WithReviewOperationView(func(shared Store) {
-		if _, err := shared.ReadReviewBundles("spec:absent"); err != nil {
+		if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
 			t.Fatal(err)
 		}
 		if files.reads != 1 {
@@ -684,12 +684,12 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 		}
 		project := shared
 		project.FederatedProjectID = "different"
-		if _, err := project.ReadReviewBundles("spec:absent"); !errors.Is(err, errGovernanceReadViewOutsideRoot) {
+		if _, err := ReviewArchiveFor(project).ReadReviewBundles("spec:absent"); !errors.Is(err, errGovernanceReadViewOutsideRoot) {
 			t.Fatalf("changed project borrowed the captured view: %v", err)
 		}
 		resolver := shared
 		resolver.FederatedResolver = &ArtifactResolver{}
-		if _, err := resolver.ReadReviewBundles("spec:absent"); !errors.Is(err, errGovernanceReadViewOutsideRoot) {
+		if _, err := ReviewArchiveFor(resolver).ReadReviewBundles("spec:absent"); !errors.Is(err, errGovernanceReadViewOutsideRoot) {
 			t.Fatalf("changed resolver borrowed the captured view: %v", err)
 		}
 		if files.reads != 1 {
@@ -704,7 +704,7 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 		if shared.reviewView != nil {
 			t.Fatal("noncomparable filesystem was assigned a cache identity")
 		}
-		if _, err := shared.ReadReviewBundles("spec:absent"); err != nil {
+		if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -718,7 +718,7 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 		if shared.reviewView != nil {
 			t.Fatal("nested noncomparable filesystem assigned a cache key")
 		}
-		if _, err := shared.ReadReviewBundles("spec:absent"); err != nil {
+		if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
 			t.Fatal(err)
 		}
 	})

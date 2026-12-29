@@ -351,7 +351,7 @@ func TestAnUnreadableAttestationIsNotSkippedByVerification(t *testing.T) {
 	}
 	// A truncated record that still shows which bundle it is for.
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000aa.json", `{"schema_version":1,"attestation_id":"rva-00000000000000aa","bundle_id":"`+bundle.BundleID+`","decision":"rej`)
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -369,7 +369,7 @@ func TestAnUnreadableAttestationIsNotSkippedByVerification(t *testing.T) {
 	// A truncated record of another bundle is not a loss for this one.
 	_ = os.Remove(filepath.Join(store.Root, ".pose/review-attestations/rva-00000000000000aa.json"))
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000bb.json", `{"schema_version":1,"bundle_id":"rvb-0123456789abcdef","decision":"rej`)
-	other, err := store.ReadReviewAttestations(bundle.BundleID)
+	other, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func TestAnUnreadableBundleIsDisclosedAndNotSkipped(t *testing.T) {
 		t.Logf("seal: %v", err)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-bundles/rvb-00000000000000cc.json", `{"schema_version":1,"payload":{"scope":{"ref":"spec:backend","sec`)
-	read, err := store.ReadReviewBundles("spec:backend")
+	read, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -401,7 +401,7 @@ func TestAnUnreadableBundleIsDisclosedAndNotSkipped(t *testing.T) {
 	if !strings.Contains(strings.Join(verification.Warnings, " "), "sealed bundle history is incomplete") {
 		t.Fatalf("warnings = %v", verification.Warnings)
 	}
-	elsewhere, err := store.ReadReviewBundles("spec:other")
+	elsewhere, err := ReviewArchiveFor(store).ReadReviewBundles("spec:other")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -486,7 +486,7 @@ func TestAnUnreadableLaterRejectionDoesNotLeaveTheEarlierApprovalStanding(t *tes
 	if err := os.Symlink("absent-target.json", filepath.Join(store.Root, ".pose/review-attestations/rva-0000000000000011.json")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	if lost, err := store.ReadReviewAttestations(bundle.BundleID); err != nil || lost.Coverage.Complete() {
+	if lost, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID); err != nil || lost.Coverage.Complete() {
 		t.Fatalf("an attestation that could not be opened is not a loss: err=%v coverage=%+v", err, lost.Coverage)
 	}
 }

@@ -405,17 +405,17 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 	if err != nil || len(reached) != 1 || reached[0] != ref {
 		t.Fatalf("reached: %v %v", reached, err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if receipt.Review != "not-required" || receipt.Decision.PolicyKey != MilestoneReviewRequiredKey || receipt.Decision.Reason != "members=1, never required" {
 		t.Fatalf("%+v", receipt)
 	}
-	if err := s.PublishCloseoutReceipt(receipt); err != nil {
+	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PublishCloseoutReceipt(receipt); err != ErrCloseoutReceiptExists {
+	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != ErrCloseoutReceiptExists {
 		t.Fatalf("a receipt was replaced: %v", err)
 	}
 	state, err = s.GetCloseoutState(ref)
@@ -434,13 +434,13 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 		}
 	})
 	t.Run("a corrupt receipt blocks and is not overwritten", func(t *testing.T) {
-		path, _ := s.CloseoutReceiptPath(ref)
+		path, _ := Receipts(s).CloseoutReceiptPath(ref)
 		os.WriteFile(path, []byte(`{"schema_version":1}`), 0o644)
 		state, err := s.GetCloseoutState(ref)
 		if err == nil && state.Terminal {
 			t.Fatalf("a corrupt receipt read as closed: %+v", state)
 		}
-		if err := s.PublishCloseoutReceipt(receipt); err == nil {
+		if err := Receipts(s).PublishCloseoutReceipt(receipt); err == nil {
 			t.Fatal("a corrupt receipt was overwritten")
 		}
 	})
@@ -465,7 +465,7 @@ func TestCloseoutReviewPolicyHistory(t *testing.T) {
 		if err != nil || after.Approved != before.Approved || after.ApprovalOrigin != before.ApprovalOrigin {
 			t.Fatalf("%s reinterpreted history: %+v %v", mode, after, err)
 		}
-		if receipt, err := s.ReadCloseoutReceipt(ref); err != nil || receipt != nil {
+		if receipt, err := Receipts(s).ReadCloseoutReceipt(ref); err != nil || receipt != nil {
 			t.Fatalf("a receipt appeared: %+v %v", receipt, err)
 		}
 		if eval, err := s.ReviewCheck(ref); err != nil || eval.CloseoutReview != nil {
@@ -541,7 +541,7 @@ func TestCloseoutReviewPolicyReceiptIntegrity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -552,7 +552,7 @@ func TestCloseoutReviewPolicyReceiptIntegrity(t *testing.T) {
 			t.Fatal("an always receipt without a required review parsed")
 		}
 	})
-	if err := s.PublishCloseoutReceipt(receipt); err != nil {
+	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := s.ReviewPlan(ref); err != nil {
@@ -566,7 +566,7 @@ func TestCloseoutReviewPolicyReceiptIntegrity(t *testing.T) {
 		editRoadmapFixture(t, s.Root, "- specs: backend, pending\n", "- specs: backend\n")
 	})
 	t.Run("a corrupt receipt fails the plan as it fails closeout", func(t *testing.T) {
-		path, _ := s.CloseoutReceiptPath(ref)
+		path, _ := Receipts(s).CloseoutReceiptPath(ref)
 		os.WriteFile(path, []byte(`{"schema_version":1}`), 0o644)
 		if _, err := s.ReviewPlan(ref); err == nil {
 			t.Fatal("the plan hid a corrupt receipt")
@@ -581,7 +581,7 @@ func TestCloseoutReviewPolicyInterruptedRoadmapClose(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PublishCloseoutIntent(ref, decision, reviewFixtureNow); err != nil {
+	if err := Receipts(s).PublishCloseoutIntent(ref, decision, reviewFixtureNow); err != nil {
 		t.Fatal(err)
 	}
 	editRoadmapFixture(t, root, "status: active\n", "status: done\n")
@@ -589,7 +589,7 @@ func TestCloseoutReviewPolicyInterruptedRoadmapClose(t *testing.T) {
 	if err != nil || eval.CloseoutReview == nil {
 		t.Fatalf("a close interrupted before its receipt read as history: %+v %v", eval, err)
 	}
-	if err := s.ClearCloseoutIntent(ref); err != nil {
+	if err := Receipts(s).ClearCloseoutIntent(ref); err != nil {
 		t.Fatal(err)
 	}
 	// Without the intent, status alone is still no evidence of a legacy close.
@@ -615,11 +615,11 @@ func TestCloseoutReviewPolicyFederatedReceiptProof(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PublishCloseoutReceipt(receipt); err != nil {
+	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 		t.Fatal(err)
 	}
 	id, digest, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(s.Root))
@@ -711,8 +711,8 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		editRoadmapFixture(t, s.Root, "- specs: backend\n", "- specs: backend\n\n**Exit gate:** a gate written after the close\n")
@@ -727,8 +727,8 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
 		state, _ := s.GetCloseoutState(ref)
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
@@ -764,8 +764,8 @@ func TestCloseoutReviewPolicyRoundThree(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
 		state, _ := s.GetCloseoutState(ref)
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		if bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour)); err != nil {
@@ -783,8 +783,8 @@ func TestCloseoutReviewPolicyRoundThree(t *testing.T) {
 			t.Fatal(err)
 		}
 		state, _ := s.GetCloseoutState(ref)
-		receipt, err := s.NewCloseoutReceipt(ref, decision, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, decision, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		editRoadmapFixture(t, s.Root, "## Milestone: core\n", "## Cut criteria\n\n- C1: manual-review:docs/missing.md\n\n## Milestone: core\n")
@@ -796,7 +796,7 @@ func TestCloseoutReviewPolicyRoundThree(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
 		state, _ := s.GetCloseoutState(ref)
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -904,8 +904,8 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
@@ -1030,8 +1030,8 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		if blocked() {
@@ -1123,8 +1123,8 @@ func closeCoreWithReceipt(t *testing.T, s Store) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-	if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 		t.Fatal(err)
 	}
 }
@@ -1211,8 +1211,8 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 			t.Fatal(err)
 		}
 		state, _ := s.GetCloseoutState(roadmapRef)
-		receipt, err := s.NewCloseoutReceipt(roadmapRef, decision, state.Review, state.ScopeDigest, reviewFixtureNow.Add(2*time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(roadmapRef, decision, state.Review, state.ScopeDigest, reviewFixtureNow.Add(2*time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
@@ -1284,8 +1284,8 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 			t.Fatal(err)
 		}
 		closeout, _ := s.GetCloseoutState(roadmap)
-		receipt, err := s.NewCloseoutReceipt(roadmap, decision, closeout.Review, closeout.ScopeDigest, reviewFixtureNow.Add(2*time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(roadmap, decision, closeout.Review, closeout.ScopeDigest, reviewFixtureNow.Add(2*time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		if v := state(roadmap); v.State != "closed" {
@@ -1307,8 +1307,8 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		if err != nil || state.Review.CloseoutReview == nil {
 			t.Fatalf("%+v %v", state, err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State != "closed" {
@@ -1517,8 +1517,8 @@ func TestCloseoutReviewPolicyRoundTwelve(t *testing.T) {
 		if err != nil || state.Review.CloseoutReview == nil {
 			t.Skipf("the legacy-attempt fixture does not reach the adopted gate: %+v %v", state.Blockers, err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		commit("closeout receipt")

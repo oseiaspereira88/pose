@@ -195,7 +195,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		// unrelated keyed directories or transcripts to fill historical gaps.
 		records, err = runTranscriptsFor(s).readReviewRunsOfScopeMemo(scope)
 	} else {
-		records, err = readReviewRunsMemo(s.Root, s.fsys(), s.readReviewRunsWitnessed)
+		records, err = readReviewRunsMemo(s.Root, s.fsys(), ReviewRuns(s).readReviewRunsWitnessed)
 	}
 	missing := err != nil || len(records.lost) > 0
 	if ref.Kind == "spec" && err == nil {
@@ -225,7 +225,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		}
 	}
 	if len(runs) > 0 {
-		decisions, derr := s.ReadReviewAttestations("")
+		decisions, derr := ReviewArchiveFor(s).ReadReviewAttestations("")
 		missing = missing || derr != nil || !decisions.Coverage.Complete()
 		if derr == nil {
 			addRecordedDecisions(bySpec, participation, decisions.Attestations)

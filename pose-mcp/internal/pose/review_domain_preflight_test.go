@@ -310,7 +310,7 @@ func TestReviewDomainPreflightSignatureIsNotApproval(t *testing.T) {
 	before := poseTreeSnapshot(t, f.root)
 	_, err = f.store.RecordReviewAttestationEnvelope(envelope, true)
 	requireApprovalRefusal(t, f.root, before, err)
-	if attestations, err := f.store.ListReviewAttestations(f.bundle.BundleID); err != nil || len(attestations) != 0 {
+	if attestations, err := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID); err != nil || len(attestations) != 0 {
 		t.Fatalf("a signed invalid approval was recorded: %v %v", attestations, err)
 	}
 }

@@ -79,7 +79,7 @@ func sealReviewBundle(s bundlePublisher, ref string, identity *ReviewBundleImple
 // GoverningSealedReviewBundle is the sealed bundle that governs the content
 // of a prepared one, the bundle a seal would hand back, or nil when none
 // does (batch round 31, N801).
-func (s Store) GoverningSealedReviewBundle(prepared ReviewBundle) (*ReviewBundle, error) {
+func (s ReviewArchive) GoverningSealedReviewBundle(prepared ReviewBundle) (*ReviewBundle, error) {
 	sealed, err := s.ListReviewBundles(prepared.Payload.Scope.Ref)
 	if err != nil {
 		return nil, err
@@ -95,7 +95,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 	if len(bundle.Blockers) > 0 {
 		return bundle, fmt.Errorf("pose: review bundle is not sealable: %s", strings.Join(bundle.Blockers, "; "))
 	}
-	sealed, err := s.ListReviewBundles(bundle.Payload.Scope.Ref)
+	sealed, err := ReviewArchiveFor(s).ListReviewBundles(bundle.Payload.Scope.Ref)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
@@ -469,7 +469,7 @@ func (s EvidenceLedger) loadReviewBundleFile(id, file, rel string) (ReviewBundle
 	return bundle, nil
 }
 
-func (s Store) ListReviewBundles(scope string) ([]ReviewBundle, error) {
+func (s ReviewArchive) ListReviewBundles(scope string) ([]ReviewBundle, error) {
 	read, err := s.ReadReviewBundles(scope)
 	return read.Bundles, err
 }
@@ -495,9 +495,9 @@ func attributeLoss(loss SourceLoss, raw []byte, path ...string) SourceLoss {
 // ReadReviewBundles lists sealed bundles and reports the records it could not read. A
 // record that does not parse is attributed to the scope its readable prefix names; one
 // that names none is unattributed, and may be a bundle of any scope.
-func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
+func (s ReviewArchive) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 	var err error
-	s, err = s.prepareReviewOperationRead()
+	s, err = s.prepare()
 	if err != nil {
 		return ReviewBundlesRead{}, err
 	}
@@ -518,10 +518,10 @@ func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 // bundle when scope is empty. A scope read lists only the scope's directory;
 // a bundle kept under a scope it does not belong to is a loss, never the
 // other scope's (spec pose-evidence-ledgers-keyed-by-scope R2, R3).
-func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
+func (s ReviewArchive) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
 	var keyed []keyedBundle
 	if scope == "" {
-		index, err := Evidence(s).keyedEvidence()
+		index, err := s.evidence.keyedEvidence()
 		if err != nil {
 			return err
 		}
@@ -537,10 +537,10 @@ func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, cov
 			// A scope no keyed directory can name has no keyed bundles.
 			return nil
 		}
-		list, losses, err := Evidence(s).keyedBundlesOf(scope)
+		list, losses, err := s.evidence.keyedBundlesOf(scope)
 		if err != nil {
-			if s.reviewView != nil {
-				s.reviewView.observeDirectoryError(s, err)
+			if s.headers.view != nil {
+				s.headers.view.observeDirectoryError(s.headers, err)
 			}
 			return err
 		}
@@ -550,7 +550,7 @@ func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, cov
 		keyed = list
 	}
 	for _, b := range keyed {
-		bundle, err := Evidence(s).loadKeyedReviewBundle(b)
+		bundle, err := s.evidence.loadKeyedReviewBundle(b)
 		if err != nil {
 			loss := SourceLoss{Producer: "review-bundles", Artifact: path.Join(b.Rel, keyedBundleFile), Kind: LossInvalid, Detail: err.Error()}
 			var misplaced *misplacedEvidenceError
@@ -569,10 +569,10 @@ func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, cov
 
 // readLegacyReviewBundles adds the bundles of the ledger directory of
 // before, as every reader did before the keyed layout.
-func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
-	if err != nil && scope != "" && s.reviewView != nil {
-		s.reviewView.observeDirectoryError(s, err)
+func (s ReviewArchive) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
+	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
+	if err != nil && scope != "" && s.headers.view != nil {
+		s.headers.view.observeDirectoryError(s.headers, err)
 	}
 	if os.IsNotExist(err) {
 		return nil
@@ -580,9 +580,9 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 	if err != nil {
 		return err
 	}
-	entries, err := s.fsys().ReadDir(dir)
-	if err != nil && scope != "" && s.reviewView != nil {
-		s.reviewView.observeDirectoryError(s, err)
+	entries, err := s.evidence.files.ReadDir(dir)
+	if err != nil && scope != "" && s.headers.view != nil {
+		s.headers.view.observeDirectoryError(s.headers, err)
 	}
 	if os.IsNotExist(err) {
 		return nil
@@ -592,7 +592,7 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 	}
 	var headers map[string]reviewHeaderObservation
 	if scope != "" {
-		headers, err = reviewReaderFor(s).reviewBundleHeaders(dir, entries)
+		headers, err = s.headers.reviewBundleHeaders(dir, entries)
 		if err != nil {
 			return err
 		}
@@ -608,7 +608,7 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 			if headers != nil {
 				observation = headers[entry.Name()]
 			} else {
-				observation = readReviewBundleHeader(s.fsys(), dir, entry.Name())
+				observation = readReviewBundleHeader(s.evidence.files, dir, entry.Name())
 			}
 			if observation.loss != nil {
 				coverage.Add(*observation.loss)
@@ -618,13 +618,13 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 				continue
 			}
 		}
-		bundle, loadErr := Evidence(s).LoadReviewBundle(id)
+		bundle, loadErr := s.evidence.LoadReviewBundle(id)
 		if loadErr != nil {
 			if scope != "" {
 				return loadErr
 			}
 			loss := SourceLoss{Producer: "review-bundles", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
-			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
+			if raw, readErr := s.evidence.files.ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
 				if futureSchema(raw) {
 					// Well-formed JSON of a format this engine does not read.
 					loss.Kind, loss.Detail = LossUnsupported, "the record has a schema_version this engine does not read"
@@ -695,7 +695,7 @@ func (s Store) CurrentReviewBundle(scope string) (*ReviewBundle, error) {
 	if err != nil {
 		return nil, err
 	}
-	bundles, err := s.ListReviewBundles(scope)
+	bundles, err := ReviewArchiveFor(s).ListReviewBundles(scope)
 	if err != nil {
 		return nil, err
 	}

@@ -413,7 +413,7 @@ func TestReviewDomainPreflightNegativesOweNoApprovalAnswers(t *testing.T) {
 				t.Fatalf("%s without the approval judgment was refused: code=%d %s %s", decision, code, out.String(), errOut.String())
 			}
 		}
-		atts, err := (posemodel.Store{Root: root}).ListReviewAttestations("")
+		atts, err := posemodel.ReviewArchiveFor(posemodel.Store{Root: root}).ListReviewAttestations("")
 		if err != nil || len(atts) != 2 {
 			t.Fatalf("want the two negatives recorded: %d %v", len(atts), err)
 		}
@@ -649,7 +649,7 @@ func TestReviewDomainPreflightCLIMappingRationaleIsTheDomainsToJudge(t *testing.
 			if code := cmdReview(root, []string{"attest", "--envelope", "envelope.json", "--apply"}, &out, &errOut); code != 0 {
 				t.Fatalf("signed import refused a negative carrying the mapping: code=%d %s %s", code, out.String(), errOut.String())
 			}
-			atts, err := store.ListReviewAttestations("")
+			atts, err := posemodel.ReviewArchiveFor(store).ListReviewAttestations("")
 			if err != nil || len(atts) != 3 {
 				t.Fatalf("want three negatives recorded: %d %v", len(atts), err)
 			}

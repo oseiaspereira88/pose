@@ -9,6 +9,7 @@ type ReviewRunReader struct {
 	evidence      EvidenceLedger
 	transcripts   runTranscripts
 	withInventory func() ReviewRunReader
+	historyScan   func() ReviewRunReader
 	checkLineage  func(ReviewRun, []ReviewRun) error
 }
 
@@ -20,6 +21,7 @@ func ReviewRuns(s Store) ReviewRunReader {
 		files:         s.fsys(),
 		evidence:      Evidence(s),
 		transcripts:   runTranscriptsFor(s),
+		historyScan:   func() ReviewRunReader { return ReviewRuns(s.WithReviewInventory().withKeyedScan()) },
 		withInventory: func() ReviewRunReader { return ReviewRuns(s.WithReviewInventory()) },
 		checkLineage: func(run ReviewRun, runs []ReviewRun) error {
 			return attemptLedgerFor(s).provenanceAttemptLineage(run, runs)
@@ -51,7 +53,7 @@ func Provenance(s Store) RunProvenance {
 		operation:     func() RunProvenance { return Provenance(s.reviewOperation()) },
 		render:        s.renderReviewBriefPinned,
 		lifecycleDone: scopeLifecycleFor(s).scopeLifecycleDone,
-		attestations:  s.ReadReviewAttestations,
+		attestations:  ReviewArchiveFor(s).ReadReviewAttestations,
 		carries:       approvalEvidenceFor(s).approvalCarriesHereWhy,
 		retained:      manifestReaderFor(s).retainedApprovalStands,
 		reviewRoundOf: s.ReviewRoundOf,

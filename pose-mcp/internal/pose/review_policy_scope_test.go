@@ -105,7 +105,7 @@ func TestPolicyScopeInvalidCurrentPolicyPreservesSealedHistory(t *testing.T) {
 	if string(after) != string(before) {
 		t.Fatal("sealed history changed")
 	}
-	history, err := s.ReadReviewBundles("spec:backend")
+	history, err := ReviewArchiveFor(s).ReadReviewBundles("spec:backend")
 	if err != nil || len(history.Bundles) != 1 {
 		t.Fatalf("history lost: %+v %v", history, err)
 	}

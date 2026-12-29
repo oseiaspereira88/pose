@@ -545,7 +545,7 @@ func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutRev
 	if err != nil || (scope.Kind != "milestone" && scope.Kind != "roadmap") {
 		return nil, false, err
 	}
-	receipt, err := s.ReadCloseoutReceipt(ref)
+	receipt, err := Receipts(s).ReadCloseoutReceipt(ref)
 	if err != nil {
 		return nil, false, err
 	}
@@ -554,7 +554,7 @@ func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutRev
 			return nil, false, err
 		}
 		decision := receipt.Decision
-		return &decision, !decision.Required && !scopeReviewRecorded(s.ReadReviewBundles, ReviewRecordsFor(s), ref), nil
+		return &decision, !decision.Required && !scopeReviewRecorded(ReviewArchiveFor(s).ReadReviewBundles, ReviewRecordsFor(s), ref), nil
 	}
 	if s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope) {
 		return nil, false, nil
@@ -563,7 +563,7 @@ func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutRev
 	if err != nil {
 		return nil, false, err
 	}
-	return &decision, !decision.Required && decision.Known && !scopeReviewRecorded(s.ReadReviewBundles, ReviewRecordsFor(s), ref), nil
+	return &decision, !decision.Required && decision.Known && !scopeReviewRecorded(ReviewArchiveFor(s).ReadReviewBundles, ReviewRecordsFor(s), ref), nil
 }
 
 // closeoutReceiptStands checks a receipt against the scope it closed: the
@@ -709,10 +709,10 @@ func (s Store) closeoutScopeHistorical(scope ScopeRef) bool {
 		return false
 	}
 	ref := "roadmap:" + slug
-	if receipt, err := s.ReadCloseoutReceipt(ref); err != nil || receipt != nil {
+	if receipt, err := Receipts(s).ReadCloseoutReceipt(ref); err != nil || receipt != nil {
 		return false
 	}
-	pending, err := closeoutIntentPending(s.fsys(), s.CloseoutReceiptPath, ref)
+	pending, err := closeoutIntentPending(s.fsys(), Receipts(s).CloseoutReceiptPath, ref)
 	if err != nil || pending {
 		return false
 	}
@@ -775,7 +775,7 @@ func (s Store) computeClosedByReceipt(ref string) (bool, error) {
 	if len(s.closeoutChain) == 0 || s.closeoutChain[len(s.closeoutChain)-1] != ref {
 		s.closeoutChain = append(append([]string{}, s.closeoutChain...), ref)
 	}
-	receipt, err := s.ReadCloseoutReceipt(ref)
+	receipt, err := Receipts(s).ReadCloseoutReceipt(ref)
 	if err != nil {
 		return false, err
 	}
@@ -1029,7 +1029,7 @@ type receiptReader struct {
 
 func receiptReaderFor(s Store) receiptReader {
 	return receiptReader{
-		readReceipt:             s.ReadCloseoutReceipt,
+		readReceipt:             Receipts(s).ReadCloseoutReceipt,
 		root:                    s.Root,
 		approvedBeforeAdoption:  reviewHistoryReaderFor(s).approvedBeforeAdoption,
 		closeoutScopeHistorical: s.closeoutScopeHistorical,

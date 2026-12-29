@@ -474,7 +474,7 @@ func approvedCoreBundleFile(t *testing.T, s Store) (string, []byte) {
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
 	approveCore(t, s, now.Add(2*time.Minute))
-	bundles, err := s.ListReviewBundles("milestone:program/core")
+	bundles, err := ReviewArchiveFor(s).ListReviewBundles("milestone:program/core")
 	if err != nil || len(bundles) != 1 {
 		t.Fatalf("bundles: %v %v", bundles, err)
 	}

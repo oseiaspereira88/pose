@@ -742,7 +742,7 @@ func (s EvidenceLedger) loadReviewAttestationFile(id, file, rel string) (ReviewA
 	return att, nil
 }
 
-func (s Store) ListReviewAttestations(bundleID string) ([]ReviewAttestation, error) {
+func (s ReviewArchive) ListReviewAttestations(bundleID string) ([]ReviewAttestation, error) {
 	read, err := s.ReadReviewAttestations(bundleID)
 	return read.Attestations, err
 }
@@ -760,11 +760,11 @@ type ReviewAttestationsRead struct {
 // attributed to the bundle their readable prefix names. With a bundle, a record that
 // names another bundle is not a loss for this one; one that names none is, because it may
 // be a rejection of this bundle.
-func (s Store) ReadReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
-	if _, err := s.prepareReviewOperationRead(); err != nil {
+func (s ReviewArchive) ReadReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
+	if _, err := s.prepare(); err != nil {
 		return ReviewAttestationsRead{}, err
 	}
-	read, _, err := memoizedLedgerRead(s.fsys(), "review-attestations\x00"+filepath.Clean(s.Root)+"\x00"+bundleID, func() (ReviewAttestationsRead, error) {
+	read, _, err := memoizedLedgerRead(s.evidence.files, "review-attestations\x00"+filepath.Clean(s.evidence.root)+"\x00"+bundleID, func() (ReviewAttestationsRead, error) {
 		return s.readReviewAttestations(bundleID)
 	})
 	if err != nil {
@@ -775,13 +775,13 @@ func (s Store) ReadReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 
 // readReviewAttestations reads the store's review attestations, those of
 // bundleID when it is set, with the coverage of what could not be read.
-func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
+func (s ReviewArchive) readReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
 	result := []ReviewAttestation{}
 	if err := s.readLegacyReviewAttestations(bundleID, &result, &coverage); err != nil {
 		return ReviewAttestationsRead{}, err
 	}
-	if err := Evidence(s).readKeyedReviewAttestations(bundleID, &result, &coverage); err != nil {
+	if err := s.evidence.readKeyedReviewAttestations(bundleID, &result, &coverage); err != nil {
 		return ReviewAttestationsRead{}, err
 	}
 	sort.Slice(result, func(i, j int) bool {
@@ -859,8 +859,8 @@ func (s EvidenceLedger) readKeyedReviewAttestations(bundleID string, result *[]R
 
 // readLegacyReviewAttestations adds the attestations of the ledger
 // directory of before, as every reader did before the keyed layout.
-func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
+func (s ReviewArchive) readLegacyReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
+	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -868,7 +868,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 		return err
 	}
 	if bundleID != "" {
-		index, err := selectLegacyAttestations(s, dir)
+		index, err := s.evidence.selectLegacyAttestations(dir)
 		if err != nil {
 			return err
 		}
@@ -876,7 +876,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 			coverage.Add(loss)
 		}
 		for _, id := range index.ids[bundleID] {
-			att, err := Evidence(s).LoadReviewAttestation(id)
+			att, err := s.evidence.LoadReviewAttestation(id)
 			if err != nil {
 				return err
 			}
@@ -888,7 +888,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 		return nil
 	}
 	// A global audit verifies even records whose header names no owner.
-	entries, err := s.fsys().ReadDir(dir)
+	entries, err := s.evidence.files.ReadDir(dir)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -901,10 +901,10 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 		}
 		id := strings.TrimSuffix(entry.Name(), ".json")
 		rel := filepath.ToSlash(filepath.Join(".pose", "review-attestations", entry.Name()))
-		att, loadErr := Evidence(s).LoadReviewAttestation(id)
+		att, loadErr := s.evidence.LoadReviewAttestation(id)
 		if loadErr != nil {
 			loss := SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
-			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
+			if raw, readErr := s.evidence.files.ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
 				if futureSchemaAbove(raw, ReviewAttestationSchemaVersion) {
 					loss.Kind, loss.Detail = LossUnsupported, "the record has a schema_version this engine does not read"
 				}

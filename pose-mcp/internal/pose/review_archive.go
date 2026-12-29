@@ -1,0 +1,24 @@
+package pose
+
+// ReviewArchive reads bundles and attestations across both evidence layouts.
+type ReviewArchive struct {
+	evidence EvidenceLedger
+	headers  reviewReader
+	prepare  func() (ReviewArchive, error)
+}
+
+// ReviewArchiveFor checks the operation binding at read time. A reader
+// retained beyond a closed operation can obtain a fresh bundle view.
+func ReviewArchiveFor(s Store) ReviewArchive {
+	return ReviewArchive{
+		evidence: Evidence(s),
+		headers:  reviewReaderFor(s),
+		prepare: func() (ReviewArchive, error) {
+			current, err := s.prepareReviewOperationRead()
+			if err != nil {
+				return ReviewArchive{}, err
+			}
+			return ReviewArchiveFor(current), nil
+		},
+	}
+}

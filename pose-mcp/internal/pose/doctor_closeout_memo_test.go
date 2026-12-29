@@ -46,11 +46,11 @@ func doctorMemoFixture(t *testing.T, n int) (Store, []string) {
 		if err != nil || state.Review.CloseoutReview == nil {
 			t.Fatalf("receipt fixture %s: %+v %v", ref, state, err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := s.PublishCloseoutReceipt(receipt); err != nil {
+		if err := Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -316,11 +316,11 @@ func TestDoctorCloseoutMemoForeignSpecProofIsNotRetained(t *testing.T) {
 	if err != nil || state.Review.CloseoutReview == nil {
 		t.Fatal(state, err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err = s.PublishCloseoutReceipt(receipt); err != nil {
+	if err = Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 		t.Fatal(err)
 	}
 	doctorMemoOperation(t, s, func(query Store) {

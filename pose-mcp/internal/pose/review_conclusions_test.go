@@ -97,7 +97,7 @@ func TestConcludeReviewRunRefusesWhatIsNotAConclusion(t *testing.T) {
 	if recorded == nil || recorded.State != ReviewConclusionRefused {
 		t.Fatalf("the refusal was not kept: %+v", recorded)
 	}
-	attestations, _ := f.store.ListReviewAttestations(f.bundle.Payload.Scope.Ref)
+	attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.Payload.Scope.Ref)
 	if len(attestations) != 0 {
 		t.Fatalf("a refused conclusion recorded an attestation: %+v", attestations)
 	}
@@ -187,7 +187,7 @@ func TestConcludeReviewRunConcurrently(t *testing.T) {
 	}
 	first, second := a.conclusion, b.conclusion
 	proofs, _ := os.ReadDir(filepath.Join(f.store.Root, filepath.FromSlash(reviewRunProofDir), run.RunID))
-	attestations, _ := f.store.ListReviewAttestations(f.bundle.BundleID)
+	attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID)
 	if len(proofs) != 1 || len(attestations) != 1 || first.Replayed == second.Replayed {
 		t.Fatalf("%d proofs, %d attestations; %+v / %+v", len(proofs), len(attestations), first, second)
 	}
@@ -243,7 +243,7 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	}
 	first, second := a.conclusion, b.conclusion
 	proofs, _ := os.ReadDir(filepath.Join(f.store.Root, filepath.FromSlash(reviewRunProofDir), run.RunID))
-	attestations, _ := f.store.ListReviewAttestations(f.bundle.BundleID)
+	attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID)
 	if len(proofs) != 1 || len(attestations) != 2 || first.Attestation == "" || first.Attestation != second.Attestation {
 		t.Fatalf("taking over: %d proofs, %d attestations; %+v / %+v", len(proofs), len(attestations), first, second)
 	}
@@ -260,7 +260,7 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 		t.Fatalf("a preview wrote or answered wrongly: %+v %v", preview, err)
 	}
 	done, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
-	attestations, _ = f.store.ListReviewAttestations(f.bundle.BundleID)
+	attestations, _ = ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID)
 	if err != nil || done.State != ReviewConclusionRecorded || done.Attestation != first.Attestation || len(attestations) != 2 {
 		t.Fatalf("an interrupted conclusion was not completed: %+v %v", done, err)
 	}

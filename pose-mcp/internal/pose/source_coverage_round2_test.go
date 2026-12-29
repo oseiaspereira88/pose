@@ -47,12 +47,12 @@ func TestARejectionThatFailsItsDigestBlocksTheRetainedApproval(t *testing.T) {
 func TestARepeatedHeaderNameInValidJSONIsALossNotAnotherBundle(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000e1.json", `{"bundle_id":"`+bundle.BundleID+`","bundle_id":"rvb-0123456789abcdef","decision":"rejected"}`)
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("a repeated bundle_id was filtered out as another bundle's: %+v err=%v", read.Coverage, err)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-bundles/rvb-00000000000000e2.json", `{"payload":{"scope":{"ref":"spec:backend","ref":"spec:other"}}}`)
-	bundles, err := store.ReadReviewBundles("spec:backend")
+	bundles, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")
 	if err != nil || bundles.Coverage.CompleteFor("spec:backend") {
 		t.Fatalf("a repeated scope was filtered out: %+v err=%v", bundles.Coverage, err)
 	}
@@ -201,7 +201,7 @@ func TestAnUnreadableLedgerDirectoryIsALoss(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Chmod(dir, 0o755)
-	if store.LegacyLedgerCoverage().Complete() {
+	if LegacyLedgers(store).LegacyLedgerCoverage().Complete() {
 		t.Fatal("an unreadable ledger directory reported complete coverage")
 	}
 }
@@ -230,10 +230,10 @@ func TestAReviewRecordWithInvalidValuesIsALoss(t *testing.T) {
 func TestALegacyLedgerIsNotPlannedOverAnIncompleteHistory(t *testing.T) {
 	f := ledgerFixtureWithHistory(t)
 	writeCoverageFile(t, f.root, ".pose/review-attestations/rva-00000000000000f1.json", `{"bundle_id":"`+f.bundle.BundleID+`","decision":"rej`)
-	if _, err := f.store.UnsignedAttestations(); err == nil || !strings.Contains(err.Error(), "cannot be read completely") {
+	if _, err := LegacyLedgers(f.store).UnsignedAttestations(); err == nil || !strings.Contains(err.Error(), "cannot be read completely") {
 		t.Fatalf("UnsignedAttestations err = %v", err)
 	}
-	if _, err := f.store.PlanLegacyLedger(f.key, f.now); err == nil {
+	if _, err := LegacyLedgers(f.store).PlanLegacyLedger(f.key, f.now); err == nil {
 		t.Fatal("a ledger was planned over an incomplete attestation history")
 	}
 }

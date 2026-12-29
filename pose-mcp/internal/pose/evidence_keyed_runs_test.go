@@ -126,7 +126,7 @@ func TestTheRunHistoryTakesRecordedMovesAndFindsEditsAfterThem(t *testing.T) {
 	}
 	commit("layout 2")
 	store := Store{Root: root}
-	findings, err := store.ReviewRunHistoryFindings()
+	findings, err := ReviewRuns(store).ReviewRunHistoryFindings()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestTheRunHistoryTakesRecordedMovesAndFindsEditsAfterThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	commit("edit")
-	findings, _ = store.ReviewRunHistoryFindings()
+	findings, _ = ReviewRuns(store).ReviewRunHistoryFindings()
 	if !strings.Contains(strings.Join(findings, "\n"), "M\t.pose/evidence/review-runs/"+f.run.RunID+".transcript") {
 		t.Fatalf("an edit under the layout-2 spelling was not found: %v", findings)
 	}
@@ -150,7 +150,7 @@ func TestTheRunHistoryTakesRecordedMovesAndFindsEditsAfterThem(t *testing.T) {
 		t.Fatal(err)
 	}
 	commit("delete")
-	findings, _ = store.ReviewRunHistoryFindings()
+	findings, _ = ReviewRuns(store).ReviewRunHistoryFindings()
 	if !strings.Contains(strings.Join(findings, "\n"), "D\t.pose/review-runs/"+f.run.RunID+".transcript") {
 		t.Fatalf("a move whose destination is gone was taken for a move: %v", findings)
 	}

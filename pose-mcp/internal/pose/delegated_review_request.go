@@ -254,7 +254,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 	case run.Safety == nil || run.Safety.Operation.Outcome != OutcomeCompleted:
 		return fail("run %s did not complete its containment", run.RunID)
 	}
-	if findings, err := s.ReviewRunLedgerFindings(run.BundleID); err != nil || len(findings) > 0 {
+	if findings, err := ReviewRuns(s).ReviewRunLedgerFindings(run.BundleID); err != nil || len(findings) > 0 {
 		return fail("the attempt ledger of %s is not intact: %v %s", run.BundleID, err, strings.Join(findings, "; "))
 	}
 	conclusion, err := s.ReadReviewConclusion(run.RunID)
@@ -275,7 +275,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 		if err != nil {
 			return fail("the bundle cannot be read: %v", err)
 		}
-		read, err := s.ReadReviewAttestations(run.BundleID)
+		read, err := ReviewArchiveFor(s).ReadReviewAttestations(run.BundleID)
 		if err != nil || !read.Coverage.Complete() {
 			return fail("the attestations of %s cannot be read whole", run.BundleID)
 		}
@@ -526,5 +526,5 @@ type fulfillmentHistory struct {
 }
 
 func fulfillmentHistoryFor(s Store) fulfillmentHistory {
-	return fulfillmentHistory{root: s.Root, run: ReviewRuns(s).LoadProvenanceReviewRun, attestations: s.ReadReviewAttestations, verifyProof: Provenance(s).VerifyReviewRunProofRecord}
+	return fulfillmentHistory{root: s.Root, run: ReviewRuns(s).LoadProvenanceReviewRun, attestations: ReviewArchiveFor(s).ReadReviewAttestations, verifyProof: Provenance(s).VerifyReviewRunProofRecord}
 }

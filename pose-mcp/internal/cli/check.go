@@ -529,7 +529,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// policy says: a rewritten witnessed transcript fails the gate even
 		// where closeout approval is not required (batch review F2).
 		sweepLedger := func() {
-			ledger, err := store.ReviewRunLedgerFindings("")
+			ledger, err := pose.ReviewRuns(store).ReviewRunLedgerFindings("")
 			if err != nil {
 				findings = append(findings, "review run ledger: "+err.Error())
 			}

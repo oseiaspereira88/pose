@@ -134,7 +134,7 @@ func TestReviewDispatchRunsAndRecordsAdapters(t *testing.T) {
 	if changes := diffTrees(before, after); len(changes) != 0 {
 		t.Fatalf("dispatch touched the working tree: %+v", changes)
 	}
-	if atts, _ := (posemodel.Store{Root: root}).ListReviewAttestations(""); len(atts) != 0 {
+	if atts, _ := posemodel.ReviewArchiveFor(posemodel.Store{Root: root}).ListReviewAttestations(""); len(atts) != 0 {
 		t.Fatal("dispatch recorded an attestation")
 	}
 	if out, _ := exec.Command("git", "-C", root, "worktree", "list").Output(); strings.Count(string(out), "\n") != 1 {

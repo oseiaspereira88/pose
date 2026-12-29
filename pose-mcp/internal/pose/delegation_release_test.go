@@ -32,7 +32,7 @@ func TestAnAbandonedAttemptIsReleasedWithARecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The ledger refuses the bundle while the reservation has no receipt.
-	if _, err := s.readAttemptReceipt(a); err == nil || !strings.Contains(err.Error(), "incomplete or unreadable") {
+	if _, err := ReviewRuns(s).readAttemptReceipt(a); err == nil || !strings.Contains(err.Error(), "incomplete or unreadable") {
 		t.Fatalf("an unfinished reservation read as finished: %v", err)
 	}
 
@@ -64,7 +64,7 @@ func TestAnAbandonedAttemptIsReleasedWithARecord(t *testing.T) {
 	if run.Status != ReviewRunFailed || !strings.Contains(run.Failure, "abandoned") {
 		t.Fatalf("the release recorded %s: %s", run.Status, run.Failure)
 	}
-	if _, err := s.readAttemptReceipt(a); err != nil {
+	if _, err := ReviewRuns(s).readAttemptReceipt(a); err != nil {
 		t.Fatalf("the released attempt still blocks the bundle: %v", err)
 	}
 	if left, _ := filepath.Glob(filepath.Join(dir, a.AttemptID+"*")); len(left) != 1 || !strings.HasSuffix(left[0], ".release.lock") {
@@ -357,7 +357,7 @@ func TestAMarkerlessReservationOfAnEarlierEngineIsReleased(t *testing.T) {
 	if err != nil || run.Status != ReviewRunFailed || !strings.Contains(run.Failure, "operator's confirmation") {
 		t.Fatalf("release: %+v %v", run, err)
 	}
-	if _, err := s.readAttemptReceipt(old); err != nil {
+	if _, err := ReviewRuns(s).readAttemptReceipt(old); err != nil {
 		t.Fatalf("the released reservation still blocks its bundle: %v", err)
 	}
 	// Review round 4, N1: a release stopped between its run and its receipt

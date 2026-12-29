@@ -121,7 +121,7 @@ func TestB07IndependentBackslashAlias(t *testing.T) {
 }
 func TestB07IndependentNegativeSameSecond(t *testing.T) {
 	store, bundle, now := retentionFixture(t)
-	atts, _ := store.ListReviewAttestations(bundle.BundleID)
+	atts, _ := ReviewArchiveFor(store).ListReviewAttestations(bundle.BundleID)
 	approved := atts[len(atts)-1]
 	for i := 0; i < 40; i++ {
 		reject := approvedBundleAttestation(bundle, "agent:reject-"+strings.Repeat("x", i+1))

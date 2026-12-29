@@ -65,7 +65,7 @@ func TestDelegateHandoffContinuesTheAttemptWithAnotherAgent(t *testing.T) {
 	if code, _, errOut := runPoseSplit(t, root, "delegate", "resume", first.RunID); code == 0 {
 		t.Fatalf("a handed-off run was resumed: %s", errOut)
 	}
-	if findings, err := (posemodel.Store{Root: root}).ReviewRunHistoryFindings(); err != nil || len(findings) > 0 {
+	if findings, err := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReviewRunHistoryFindings(); err != nil || len(findings) > 0 {
 		t.Fatalf("history after a handoff: %v %v", findings, err)
 	}
 	if code, out, _ := runPoseSplit(t, root, "delegate", "watch", "stopped", "--no-follow"); code != 0 || !strings.Contains(out, "⇄ handed off "+first.RunID) || !strings.Contains(out, "continued by "+second.RunID) {

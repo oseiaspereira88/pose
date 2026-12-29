@@ -223,7 +223,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 		return report, err
 	}
 	report.Specs = len(specs)
-	latest := governingBundles(s.ReadReviewAttestations, byScope)
+	latest := governingBundles(ReviewArchiveFor(s).ReadReviewAttestations, byScope)
 	for i, spec := range specs {
 		if i >= limit {
 			report.Complete = false

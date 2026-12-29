@@ -148,7 +148,7 @@ func TestCloseoutReviewPolicyPublication(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.PublishCloseoutIntent("roadmap:program", decision, time.Now()); err != nil {
+	if err := posemodel.Receipts(store).PublishCloseoutIntent("roadmap:program", decision, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if code, out := runPose(t, root, "close", "roadmap:program"); code != 0 || !strings.Contains(out, "close.receipt=") {

@@ -115,7 +115,7 @@ func (s Store) GovernanceRework() (GovernanceReworkReport, error) {
 			"many review operations are not a sign of bad governance; a superseded bundle often means a gate found something",
 			"an earlier attestation is checked against today's policy; a cause the records do not show stays unknown",
 		}}
-	bundlesRead, err := s.ReadReviewBundles("")
+	bundlesRead, err := ReviewArchiveFor(s).ReadReviewBundles("")
 	if err != nil {
 		return report, err
 	}
@@ -129,7 +129,7 @@ func (s Store) GovernanceRework() (GovernanceReworkReport, error) {
 	}
 	// One read of every attestation, grouped by bundle: listing per bundle
 	// rereads the whole directory each time.
-	attestationsRead, err := s.ReadReviewAttestations("")
+	attestationsRead, err := ReviewArchiveFor(s).ReadReviewAttestations("")
 	if err != nil {
 		return report, err
 	}

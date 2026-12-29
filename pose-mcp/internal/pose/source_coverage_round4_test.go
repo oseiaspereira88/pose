@@ -41,7 +41,7 @@ func TestAttestationsAreOrderedByInstant(t *testing.T) {
 	if _, err := store.RecordReviewAttestation(rejected, at); err != nil {
 		t.Fatal(err)
 	}
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || len(read.Attestations) < 2 {
 		t.Fatalf("%v %v", read, err)
 	}
@@ -93,7 +93,7 @@ func TestAFutureSchemaIsUnsupportedNotCorrupt(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	read, err := store.ReadReviewBundles("")
+	read, err := ReviewArchiveFor(store).ReadReviewBundles("")
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("%+v %v", read.Coverage, err)
 	}
