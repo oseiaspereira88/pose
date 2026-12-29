@@ -129,7 +129,7 @@ func TestCheckDocs_ReviewPendingProjectsFromJSONL(t *testing.T) {
 		{Path: "docs/a.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	if len(result.ReviewPending) != 1 || result.ReviewPending[0].Doc != "docs/a.md" {
 		t.Fatalf("expected review_pending to project the mark, got %+v", result.ReviewPending)
 	}
@@ -139,7 +139,7 @@ func TestCheckDocs_NoReviewLogIsEmptyReviewPending(t *testing.T) {
 	root := t.TempDir()
 	manifest := &DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	if len(result.ReviewPending) != 0 {
 		t.Fatalf("expected empty review_pending, got %+v", result.ReviewPending)
 	}

@@ -57,7 +57,7 @@ func TestAttentionSourceCapabilityTriggersAreOwed(t *testing.T) {
 	root := t.TempDir()
 	writeSourceFixture(t, root, ".pose/capabilities/assessment.md", strings.Replace(validAssessment, "- gaps: RBAC mapping open; retrieval is lexical\n", "- gaps: RBAC mapping open; retrieval is lexical\n- stale: since=2026-10-02T00:00:00Z;trigger=spec:demo\n", 1))
 	store := Store{Root: root}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := Capabilities(store).LoadCapabilityAssessment()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestAttentionSourceCapabilityTriggersAreOwed(t *testing.T) {
 			stale++
 		}
 	}
-	items := validSourceObligations(t)(capabilityTriggerObligations(store, "proj.test"))
+	items := validSourceObligations(t)(capabilityTriggerObligations(Capabilities(store), "proj.test"))
 	if len(items) != stale || stale == 0 {
 		t.Fatalf("capability obligations = %+v (stale mechanisms %d)", items, stale)
 	}

@@ -141,7 +141,7 @@ func TestADirectorySymlinkIsADeclaredExclusion(t *testing.T) {
 	if err := os.Symlink("real", filepath.Join(root, "linked")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestTheDebtClassificationSaysWhenARoadmapOrTheProjectStateIsUnreadable(t *t
 	root := t.TempDir()
 	writeCoverageFile(t, root, "pkg/sample.go", "package pkg\n// TODO: fix\n")
 	danglingLink(t, root, ".pose/roadmaps/plan.md")
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestTheDebtClassificationSaysWhenARoadmapOrTheProjectStateIsUnreadable(t *t
 	root = t.TempDir()
 	writeCoverageFile(t, root, "pkg/sample.go", "package pkg\n// TODO: fix\n")
 	danglingLink(t, root, ".pose/state/project-state.md")
-	report, err = (Store{Root: root}).AnalyzeTechDebt()
+	report, err = Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}

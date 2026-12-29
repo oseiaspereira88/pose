@@ -230,7 +230,7 @@ func TestSkippedDirectoriesAndLinksAreDeclaredExclusions(t *testing.T) {
 	if err := os.Symlink("build/sample.go", filepath.Join(root, "linked.go")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -329,7 +329,7 @@ func TestTheDebtClassificationSaysWhenItCouldNotReadTheBacklog(t *testing.T) {
 	root := t.TempDir()
 	writeCoverageFile(t, root, "pkg/sample.go", "package pkg\n// TODO: fix\n")
 	danglingLink(t, root, ".pose/specs/2026-10-01-unreadable.md")
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -88,7 +88,7 @@ func TestTheAuditBaselineIsTheNearestRelease(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // help\n"), 0o644)
 	git("commit", "-qam", "help without a trailer")
 	git("tag", "v2preview")
-	untrailed, _, base, err := (Store{Root: root}).SpecTrailerAudit()
+	untrailed, _, base, err := Changes(Store{Root: root}).SpecTrailerAudit()
 	if err != nil || base != "v1.0.0" || len(untrailed) != 1 {
 		t.Fatalf("M4: base %q, untrailed %+v, %v", base, untrailed, err)
 	}

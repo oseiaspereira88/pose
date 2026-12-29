@@ -264,7 +264,7 @@ type docsProjection struct {
 func docsProjectionFor(s Store) docsProjection {
 	return docsProjection{
 		docsReviewPath:   DocsReviewPath(s.Root),
-		loadDocsManifest: s.LoadDocsManifest,
+		loadDocsManifest: Docs(s).LoadDocsManifest,
 		files:            s.fsys(),
 	}
 }

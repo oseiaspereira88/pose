@@ -63,7 +63,7 @@ func TestConditionMetricsWork(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(s.Root, "main.go"), []byte("package main\n// TODO: one\n// TODO: two\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	w := workVolume(s.Root, s.fsys(), s.AnalyzeTechDebt)
+	w := workVolume(s.Root, s.fsys(), Debt(s).AnalyzeTechDebt)
 	if w.Occurrences != 3 || w.Tracked != 2 || w.Untracked != 1 || w.Due != 1 || w.Markers == nil || *w.Markers != 2 {
 		t.Fatalf("%+v", w)
 	}

@@ -2,7 +2,7 @@ package cli
 
 // Docs governance CLI (spec pose-docs-governance-contract): `docs-init`
 // scaffolds the opt-in manifest (write layer, ADR-003); `docs-check` is a
-// thin formatter over the read-only pose.Store.CheckDocs checker.
+// thin formatter over the read-only pose.Documentation.CheckDocs checker.
 
 import (
 	"context"
@@ -39,11 +39,11 @@ func cmdDocsInit(root string, args []string, stdout, stderr io.Writer) int {
 			"Erro: perfil %q desconhecido (escolha library|service|cli|monorepo)\n"), profile)
 		return 2
 	}
-	store := pose.Store{Root: root}
-	if store.HasDocsManifest() {
+	docs := pose.Docs(pose.Store{Root: root})
+	if docs.HasDocsManifest() {
 		fmt.Fprintf(stderr, cliText(locale,
 			"Error: %s already exists; edit it instead of re-initializing\n",
-			"Erro: %s já existe; edite-o em vez de re-inicializar\n"), pose.DocsManifestPath(store.Root))
+			"Erro: %s já existe; edite-o em vez de re-inicializar\n"), pose.DocsManifestPath(root))
 		return 1
 	}
 	roots := pose.DocsProfileRoots(profile)
@@ -53,7 +53,7 @@ func cmdDocsInit(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose docs-init: %v\n", err)
 		return 1
 	}
-	path := pose.DocsManifestPath(store.Root)
+	path := pose.DocsManifestPath(root)
 	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		fmt.Fprintf(stderr, "pose docs-init: %v\n", err)
 		return 1
@@ -110,19 +110,19 @@ func cmdDocsCheck(root string, args []string, stdout, stderr io.Writer) int {
 		return 0
 	}
 
-	store := pose.Store{Root: root}
-	if !store.HasDocsManifest() {
+	docs := pose.Docs(pose.Store{Root: root})
+	if !docs.HasDocsManifest() {
 		fmt.Fprintln(stderr, cliText(locale,
 			"Error: no docs manifest found (run `pose docs-init`)",
 			"Erro: nenhum manifesto de docs encontrado (rode `pose docs-init`)"))
 		return 1
 	}
-	manifest, err := store.LoadDocsManifest()
+	manifest, err := docs.LoadDocsManifest()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose docs-check: %v\n", err)
 		return 1
 	}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := docs.CheckDocs(context.Background(), manifest)
 
 	if asJSON {
 		encoded, _ := json.MarshalIndent(result, "", "  ")

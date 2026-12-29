@@ -63,11 +63,11 @@ func TestAProviderIsReadFromTheRangeAndInsideTheRoot(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(root, "ext")); err != nil {
 		t.Fatal(err)
 	}
-	if got := (Store{Root: root}).ContractSurfaceOf(nil, "ext/routes.go"); got != "" {
+	if got := Changes(Store{Root: root}).ContractSurfaceOf(nil, "ext/routes.go"); got != "" {
 		t.Fatalf("provider-reads-outside-root: content outside the project decided %q", got)
 	}
 	writeRound28(t, root, "inside/routes.go", round28Routes)
-	if got := (Store{Root: root}).ContractSurfaceOf(nil, "inside/routes.go"); !strings.HasPrefix(got, "provider:") {
+	if got := Changes(Store{Root: root}).ContractSurfaceOf(nil, "inside/routes.go"); !strings.HasPrefix(got, "provider:") {
 		t.Fatalf("control: a provider inside the project: %q", got)
 	}
 }
@@ -105,7 +105,7 @@ func TestTheTrailerAuditReadsReleasesPathsAndHistoricalSpecs(t *testing.T) {
 	git("commit", "-q", "-m", "late change", "-m", "POSE-Spec: gamma")
 	git("rm", "-q", ".pose/specs/gamma.md")
 	git("commit", "-q", "-m", "remove gamma")
-	untrailed, closed, base, err := Store{Root: root}.SpecTrailerAudit()
+	untrailed, closed, base, err := Changes(Store{Root: root}).SpecTrailerAudit()
 	if err != nil {
 		t.Fatal(err)
 	}

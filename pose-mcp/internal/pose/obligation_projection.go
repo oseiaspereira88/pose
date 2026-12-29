@@ -254,7 +254,9 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		{"docs-review", func(store Store) ([]Obligation, error) {
 			return docsProjectionFor(store).docsReviewObligations(project)
 		}},
-		{"capability-trigger", func(store Store) ([]Obligation, error) { return capabilityTriggerObligations(store, project) }},
+		{"capability-trigger", func(store Store) ([]Obligation, error) {
+			return capabilityTriggerObligations(Capabilities(store), project)
+		}},
 		{"release", func(store Store) ([]Obligation, error) {
 			return releaseQueueObligations(store.GetReleaseStatus, project)
 		}},

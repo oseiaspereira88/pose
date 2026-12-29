@@ -628,11 +628,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		}
 		return pose.ReadSpecTransferStatus(store, a.OperationID, projectID)
 	case "pose_capability_state":
-		assessment, err := store.LoadCapabilityAssessment()
+		capabilities := pose.Capabilities(store)
+		assessment, err := capabilities.LoadCapabilityAssessment()
 		if err != nil {
 			return nil, fmt.Errorf("pose_capability_state: %v", err)
 		}
-		issues := store.ValidateCapabilityEvidence(assessment)
+		issues := capabilities.ValidateCapabilityEvidence(assessment)
 		if issues == nil {
 			issues = []string{}
 		}
@@ -654,7 +655,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		// pose-capability-assessment-triggers) — marking/clearing stays a
 		// write-layer act (`pose assess snapshot`/`pose assess request`);
 		// this tool never mutates the assessment.
-		assessment, err := store.LoadCapabilityAssessment()
+		assessment, err := pose.Capabilities(store).LoadCapabilityAssessment()
 		if err != nil {
 			return nil, fmt.Errorf("pose_capability_stale: %v", err)
 		}
@@ -675,14 +676,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		// pose-docs-governance-contract) — opt-in by presence of
 		// .pose/docs.json, same degrade-by-absence contract as
 		// pose_capability_state.
-		if !store.HasDocsManifest() {
+		docs := pose.Docs(store)
+		if !docs.HasDocsManifest() {
 			return map[string]any{"manifest_present": false}, nil
 		}
-		manifest, err := store.LoadDocsManifest()
+		manifest, err := docs.LoadDocsManifest()
 		if err != nil {
 			return nil, fmt.Errorf("pose_docs_state: %v", err)
 		}
-		result := store.CheckDocs(ctx, manifest)
+		result := docs.CheckDocs(ctx, manifest)
 		return map[string]any{
 			"manifest_present": true,
 			"profile":          manifest.Profile,
@@ -701,7 +703,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		events, err := pose.LoadCapabilityHistory(store.CapabilityHistoryPath())
+		events, err := pose.LoadCapabilityHistory(pose.Capabilities(store).CapabilityHistoryPath())
 		if err != nil {
 			return nil, fmt.Errorf("pose_capability_history: %v", err)
 		}
@@ -1792,9 +1794,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		}
 		return pose.Assessments(store).GetAssessment(a.Slug)
 	case "pose_integration_check", "pose_get_integration_matrix":
-		return store.AnalyzeIntegrations()
+		return pose.Assessments(store).AnalyzeIntegrations()
 	case "pose_tech_debt_check", "pose_get_tech_debt_report":
-		return store.AnalyzeTechDebt()
+		return pose.Debt(store).AnalyzeTechDebt()
 	default:
 		return nil, unknownToolError{name}
 	}

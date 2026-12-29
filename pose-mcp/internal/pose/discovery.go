@@ -785,7 +785,7 @@ func (s ComponentAssessments) GenerateConsolidatedAssessment(states []*Component
 
 	// Fetch integration gaps
 	var gapsCount int
-	if matrix, err := s.integrations(); err == nil && matrix != nil {
+	if matrix, err := s.AnalyzeIntegrations(); err == nil && matrix != nil {
 		gapsCount = matrix.Summary.IdentifiedGaps
 	}
 
@@ -920,20 +920,18 @@ func componentScanScopeMarkdown(state *ComponentDiscoveryState) string {
 
 // ComponentAssessments discovers components and maintains their assessments.
 type ComponentAssessments struct {
-	root         string
-	files        Files
-	project      string
-	listSpecs    func(string, string) ([]Spec, error)
-	integrations func() (*IntegrationMatrix, error)
+	root      string
+	files     Files
+	project   string
+	listSpecs func(string, string) ([]Spec, error)
 }
 
 // Assessments keeps the project identity used to attribute Git observations.
 func Assessments(s Store) ComponentAssessments {
 	return ComponentAssessments{
-		root:         s.Root,
-		files:        s.fsys(),
-		project:      s.FederatedProjectID,
-		listSpecs:    Specs(s).List,
-		integrations: s.AnalyzeIntegrations,
+		root:      s.Root,
+		files:     s.fsys(),
+		project:   s.FederatedProjectID,
+		listSpecs: Specs(s).List,
 	}
 }

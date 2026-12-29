@@ -332,8 +332,8 @@ func scanAssessmentFileForDebt(file assessmentFile) []TechDebtItem {
 }
 
 // AnalyzeTechDebt scans project source once and reconciles markers with active POSE backlog evidence.
-func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
-	files, coverage, err := assessmentFilesRead(s.Root, s.fsys(), Assessments(s).FindComponentDirectories)
+func (s DebtAnalysis) AnalyzeTechDebt() (*TechDebtReportState, error) {
+	files, coverage, err := assessmentFilesRead(s.root, s.files, s.directories)
 	if err != nil {
 		return nil, err
 	}
@@ -348,7 +348,7 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 	}
 	coverage.Normalize()
 	var catalog residualCatalog
-	documents, documentLosses := debtReaderFor(s).debtCoverageDocumentsRead(&catalog)
+	documents, documentLosses := s.coverage.debtCoverageDocumentsRead(&catalog)
 	for _, loss := range documentLosses {
 		coverage.Add(loss)
 	}
@@ -419,30 +419,30 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 
 	return &TechDebtReportState{
 		SchemaVersion: 2, EvaluatedAt: engineEffects().Now().UTC().Format(time.RFC3339),
-		BaselineCommit: resolveGitCommit(s.Root), Summary: summary, Items: items,
+		BaselineCommit: resolveGitCommit(s.root), Summary: summary, Items: items,
 		ScannedFiles: scanned, Complete: coverage.Complete(), Coverage: coverage,
 	}, nil
 }
 
 // SaveTechDebtReport writes technical-debt.json and technical-debt.md in .pose/.
-func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
-	if err := refuseSealedAssessmentWrite(s.Root); err != nil {
+func (s DebtAnalysis) SaveTechDebtReport(report *TechDebtReportState) error {
+	if err := refuseSealedAssessmentWrite(s.root); err != nil {
 		return err
 	}
 	if report == nil {
 		return fmt.Errorf("technical-debt report is required")
 	}
-	if err := os.MkdirAll(filepath.Dir(TechDebtStatePath(s.Root)), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(TechDebtStatePath(s.root)), 0o755); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(Assessments(s).AssessmentsDir(), 0o755); err != nil {
+	if err := os.MkdirAll(InstancePath(s.root, "assessments"), 0o755); err != nil {
 		return err
 	}
 	jsonData, err := json.MarshalIndent(report, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(TechDebtStatePath(s.Root), append(jsonData, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(TechDebtStatePath(s.root), append(jsonData, '\n'), 0o644); err != nil {
 		return err
 	}
 
@@ -464,7 +464,7 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 
 | ID | Marcador | Natureza | Componente | Arquivo e Linha | Cobertura | Evidência | Recomendação |
 |---|---|---|---|---|---|---|---|
-`, projectLabel(s.Root, s.fsys()), report.EvaluatedAt, report.BaselineCommit, report.Summary.TotalMarkers,
+`, projectLabel(s.root, s.files), report.EvaluatedAt, report.BaselineCommit, report.Summary.TotalMarkers,
 		report.Summary.TODOs, report.Summary.FIXMEs, report.Summary.Hacks, report.Summary.Panics,
 		report.Summary.Stubs, report.Summary.CoveredCount, report.Summary.UncoveredCount,
 		report.Summary.RecommendedFollowups, report.Summary.RecommendedSpecs, report.Summary.RecommendedRoadmaps,
@@ -491,7 +491,7 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 		"- Abra uma spec quando um componente concentrar dívida recorrente.\n" +
 		"- Estenda o roadmap quando a dívida atravessar vários arquivos e exigir coordenação sistêmica.\n" +
 		"- Não crie recomendação nova quando uma spec, roadmap ou follow-up ativo já cobrir a ocorrência.\n"
-	return os.WriteFile(TechDebtReportPath(s.Root), []byte(md), 0o644)
+	return os.WriteFile(TechDebtReportPath(s.root), []byte(md), 0o644)
 }
 
 // techDebtScopeMarkdown says what the scan covered, so a report with no markers does not
@@ -530,4 +530,16 @@ func debtReaderFor(s Store) debtReader {
 		roadmap:      Roadmaps(s).Get,
 		projectState: s.ProjectState,
 	}
+}
+
+// DebtAnalysis combines component discovery with the sources of debt coverage.
+type DebtAnalysis struct {
+	root        string
+	files       Files
+	directories func() []string
+	coverage    debtReader
+}
+
+func Debt(s Store) DebtAnalysis {
+	return DebtAnalysis{root: s.Root, files: s.fsys(), directories: Assessments(s).FindComponentDirectories, coverage: debtReaderFor(s)}
 }

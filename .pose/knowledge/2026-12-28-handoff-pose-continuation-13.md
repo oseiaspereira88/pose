@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 244 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 225 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -553,6 +553,47 @@ R1 e R2 seguem pendentes. Restam, entre outros, análise de dívida
 técnica, integrações e gestão de capacidades em Store. Falta comparar
 integralmente índices e bundles no pose-dist.
 
+### Décima quinta passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 244 para 225 métodos, menos 538 desde 3a97c048f.
+Saíram 18 métodos públicos e um privado. O teste por AST limita a
+superfície a 155 públicos, 70 privados e 17 campos além de Root e FS.
+
+ComponentAssessments analisa e salva a matriz de integrações.
+DebtAnalysis reúne descoberta de componentes e leitura das fontes
+de cobertura da dívida. CapabilityReader e Documentation resolvem
+evidências na visão de arquivos da operação. O novo teste
+TestDocsAndCapabilityEvidenceUseOperationPreview confirma que um
+documento criado só na prévia satisfaz ambas as verificações nessa
+visão, segue ausente no checkout e preserva o relógio da prévia.
+ChangeAudit lê as superfícies contratuais e audita trailers. A política
+de superfícies continua vindo do checkout e o catálogo de specs usa a
+visão da operação.
+
+A comparação entre os binários de 244 e 225 métodos cobriu 42 chamadas
+CLI com saídas e códigos iguais e 81 respostas MCP nos três cenários da
+passagem anterior. Para os seis relatórios MCP de integração e dívida,
+a comparação do conteúdo JSON excluiu evaluated_at. No clone limpo de
+3a97c048f, specs --json coincidiu byte a byte e coincidiram as 1.244
+obrigações do Attention após as exclusões temporais da terceira passagem.
+
+No checkout da candidata, os dois binários produziram saídas idênticas
+em assess integrate e assess tech-debt com --no-persist. Permanecem
+três lacunas entre 72 contratos e quatro marcadores sem cobertura.
+A leitura da dívida foi incompleta nas specs de 2026-08-15
+pose-instance-engine-version-tracking e pose-knowledge-durable-reference-type.
+
+Passaram build, vet, compilação dos testes de todos os pacotes,
+145 testes distintos do motor, 95 da CLI e cinco do MCP. Passaram
+os 22 casos selecionados com -race. A suíte integral não foi repetida.
+TestDocsAreDiataxisClassifiedWithVersionApplicability foi a única
+falha e se repetiu no clone de 8dfbbf884. Faltam a classificação e a
+aplicabilidade de versão em operating-practices.md e na versão pt-BR.
+
+R1 e R2 continuam pendentes. A decisão de necessidade de spec, a
+verificação dos bundles e a política de revisão de fechamento ainda
+usam Store. A equivalência integral no pose-dist permanece por verificar.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -653,7 +694,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 244 métodos.
+   retirar métodos públicos. Preservar o teto de 225 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

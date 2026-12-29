@@ -68,11 +68,11 @@ func loadDocsReviewPolicy(root string) docsReviewPolicy {
 // docsReviewConsumer is best-effort with no strict mode of its own — same
 // posture as assessmentStalenessConsumer: it always returns nil.
 func docsReviewConsumer(root string, ev HookEvent) error {
-	store := pose.Store{Root: root}
-	if !store.HasDocsManifest() {
+	docs := pose.Docs(pose.Store{Root: root})
+	if !docs.HasDocsManifest() {
 		return nil
 	}
-	manifest, err := store.LoadDocsManifest()
+	manifest, err := docs.LoadDocsManifest()
 	if err != nil {
 		return nil
 	}
@@ -84,7 +84,7 @@ func docsReviewConsumer(root string, ev HookEvent) error {
 		return nil
 	}
 
-	existing, _ := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
+	existing, _ := pose.LoadDocsReviewEvents(pose.DocsReviewPath(root))
 	pending := pose.PendingDocsReviews(existing)
 
 	trigger := "spec:" + ev.Target
@@ -217,11 +217,11 @@ func logDocsReviewOutcome(root string, ev HookEvent, resolvedVia string, hits ma
 // synthetic followup (R2) — same read-only-projection shape as
 // collectCapabilityStaleFollowups, origin "docs:<doc>".
 func collectDocsReviewFollowups(root string) []followup {
-	store := pose.Store{Root: root}
-	if !store.HasDocsManifest() {
+	docs := pose.Docs(pose.Store{Root: root})
+	if !docs.HasDocsManifest() {
 		return nil
 	}
-	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(root))
 	if err != nil {
 		return nil
 	}
@@ -229,7 +229,7 @@ func collectDocsReviewFollowups(root string) []followup {
 	if len(pending) == 0 {
 		return nil
 	}
-	manifest, _ := store.LoadDocsManifest()
+	manifest, _ := docs.LoadDocsManifest()
 	ownerFor := map[string]string{}
 	if manifest != nil {
 		for _, e := range manifest.Entries {
@@ -330,8 +330,7 @@ func docsReviewResolve(root string, args []string, stdout, stderr io.Writer, loc
 			"Error: --no-change requires --reason", "Erro: --no-change exige --reason"))
 		return 2
 	}
-	store := pose.Store{Root: root}
-	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(root))
 	if err != nil {
 		fmt.Fprintf(stderr, "pose docs-review resolve: %v\n", err)
 		return 1
@@ -385,19 +384,19 @@ func docsReviewRequest(root string, args []string, stdout, stderr io.Writer, loc
 		fmt.Fprintln(stderr, cliText(locale, "Error: doc path or --all-stale is required", "Erro: caminho da doc ou --all-stale é obrigatório"))
 		return 2
 	}
-	store := pose.Store{Root: root}
-	if !store.HasDocsManifest() {
+	docs := pose.Docs(pose.Store{Root: root})
+	if !docs.HasDocsManifest() {
 		fmt.Fprintln(stderr, cliText(locale,
 			"Error: no docs manifest found (run `pose docs-init`)",
 			"Erro: nenhum manifesto de docs encontrado (rode `pose docs-init`)"))
 		return 1
 	}
-	manifest, err := store.LoadDocsManifest()
+	manifest, err := docs.LoadDocsManifest()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose docs-review request: %v\n", err)
 		return 1
 	}
-	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(store.Root))
+	events, err := pose.LoadDocsReviewEvents(pose.DocsReviewPath(root))
 	if err != nil {
 		fmt.Fprintf(stderr, "pose docs-review request: %v\n", err)
 		return 1
@@ -406,7 +405,7 @@ func docsReviewRequest(root string, args []string, stdout, stderr io.Writer, loc
 	since := core.SystemClock().Now().UTC().Format(time.RFC3339)
 
 	if allStale {
-		result := store.CheckDocs(context.Background(), manifest)
+		result := docs.CheckDocs(context.Background(), manifest)
 		marked := 0
 		for _, issue := range result.Issues {
 			if issue.Rule != "stale" {

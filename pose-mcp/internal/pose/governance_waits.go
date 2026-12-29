@@ -50,7 +50,7 @@ func (s Store) GovernanceWaits(now time.Time) (GovernanceWaitReport, error) {
 	if err != nil {
 		return report, err
 	}
-	report.Work = workVolume(s.Root, s.fsys(), s.AnalyzeTechDebt)
+	report.Work = workVolume(s.Root, s.fsys(), Debt(s).AnalyzeTechDebt)
 	return governanceWaitsFrom(report, views, now), nil
 }
 

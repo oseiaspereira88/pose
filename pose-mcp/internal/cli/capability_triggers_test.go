@@ -84,7 +84,7 @@ func TestAssessmentStalenessConsumer_PathsFallbackMarksCapability(t *testing.T) 
 		t.Fatalf("unexpected error: %v", err)
 	}
 
-	assessment, err := pose.Store{Root: root}.LoadCapabilityAssessment()
+	assessment, err := pose.Capabilities(pose.Store{Root: root}).LoadCapabilityAssessment()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,7 +240,7 @@ func TestAssessSnapshot_ClearsStaleMarksAndLinksHistory(t *testing.T) {
 		t.Fatalf("snapshot output missing clear confirmation: %q", out)
 	}
 
-	after, err := pose.Store{Root: root}.LoadCapabilityAssessment()
+	after, err := pose.Capabilities(pose.Store{Root: root}).LoadCapabilityAssessment()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -250,7 +250,7 @@ func TestAssessSnapshot_ClearsStaleMarksAndLinksHistory(t *testing.T) {
 		}
 	}
 
-	history, err := pose.LoadCapabilityHistory(pose.Store{Root: root}.CapabilityHistoryPath())
+	history, err := pose.LoadCapabilityHistory(pose.Capabilities(pose.Store{Root: root}).CapabilityHistoryPath())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -390,7 +390,7 @@ func TestAssessRequest_MarksMechanismStale(t *testing.T) {
 	}
 
 	store := pose.Store{Root: root}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := pose.Capabilities(store).LoadCapabilityAssessment()
 	if err != nil {
 		t.Fatal(err)
 	}

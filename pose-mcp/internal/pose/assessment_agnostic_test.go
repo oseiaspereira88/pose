@@ -120,7 +120,7 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	matrix, err := store.AnalyzeIntegrations()
+	matrix, err := pose.Assessments(store).AnalyzeIntegrations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,11 +157,11 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 	if contract := findContract(matrix, "mcp", "POSE_PROJECT_ROOT"); contract != nil {
 		t.Fatalf("ordinary JSON name misclassified as MCP tool: %#v", contract)
 	}
-	if err := store.SaveIntegrationMatrix(matrix); err != nil {
+	if err := pose.Assessments(store).SaveIntegrationMatrix(matrix); err != nil {
 		t.Fatal(err)
 	}
 
-	report, err := store.AnalyzeTechDebt()
+	report, err := pose.Debt(store).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 			}
 		}
 	}
-	if err := store.SaveTechDebtReport(report); err != nil {
+	if err := pose.Debt(store).SaveTechDebtReport(report); err != nil {
 		t.Fatal(err)
 	}
 
@@ -207,7 +207,7 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 		}
 	}
 
-	second, err := store.AnalyzeIntegrations()
+	second, err := pose.Assessments(store).AnalyzeIntegrations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +269,7 @@ func TestProjectAgnosticSourceTemplates(t *testing.T) {
 func TestProjectAgnosticEmptyIntegrationMatrix(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "empty-neutral")
 	writeAssessmentFixture(t, root, "README.md", "empty fixture\n")
-	matrix, err := (pose.Store{Root: root}).AnalyzeIntegrations()
+	matrix, err := pose.Assessments(pose.Store{Root: root}).AnalyzeIntegrations()
 	if err != nil {
 		t.Fatal(err)
 	}

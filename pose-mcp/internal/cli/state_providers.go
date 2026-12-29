@@ -28,7 +28,7 @@ func deriveSection(store pose.Store, name string) (body, status string) {
 	case "Follow-ups":
 		return provideFollowups(store.Root), ""
 	case "Capabilities":
-		return provideCapabilities(store), ""
+		return provideCapabilities(pose.Capabilities(store)), ""
 	case "Decisões & Conhecimento":
 		return provideDecisionsKnowledge(store), ""
 	case "Validação & Evidência":
@@ -36,7 +36,7 @@ func deriveSection(store pose.Store, name string) (body, status string) {
 	case "Arquitetura":
 		return provideArchitecture(), "unavailable"
 	case "Docs":
-		return provideDocs(store), ""
+		return provideDocs(pose.Docs(store)), ""
 	default:
 		return fmt.Sprintf("(no provider registered for section %q)", name), ""
 	}
@@ -154,11 +154,11 @@ func provideFollowups(root string) string {
 	return strings.Join(lines, "\n")
 }
 
-func provideCapabilities(store pose.Store) string {
-	if !store.HasCapabilityAssessment() {
+func provideCapabilities(capabilities pose.CapabilityReader) string {
+	if !capabilities.HasCapabilityAssessment() {
 		return "- assessment: ausente (rode `pose assess init`)"
 	}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := capabilities.LoadCapabilityAssessment()
 	if err != nil {
 		return fmt.Sprintf("- assessment: erro ao carregar (%v)", err)
 	}
@@ -289,15 +289,15 @@ func newestReportsFirst(root string) []string {
 // provideDocs projects `pose docs-check`'s live result (spec
 // pose-docs-governance-contract R8) — opt-in by presence of the manifest,
 // same degrade-by-absence contract as provideCapabilities above.
-func provideDocs(store pose.Store) string {
-	if !store.HasDocsManifest() {
+func provideDocs(docs pose.Documentation) string {
+	if !docs.HasDocsManifest() {
 		return "- manifest: ausente (rode `pose docs-init`)"
 	}
-	manifest, err := store.LoadDocsManifest()
+	manifest, err := docs.LoadDocsManifest()
 	if err != nil {
 		return fmt.Sprintf("- manifest: erro ao carregar (%v)", err)
 	}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := docs.CheckDocs(context.Background(), manifest)
 	lines := []string{
 		fmt.Sprintf("- manifest: presente, profile=%s, roots=%s", manifest.Profile, strings.Join(manifest.Roots, ",")),
 		fmt.Sprintf("- docs: declaradas=%d não-declaradas=%d vencidas=%d erros=%d avisos=%d",

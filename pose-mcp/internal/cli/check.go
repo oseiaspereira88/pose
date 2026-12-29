@@ -1737,7 +1737,7 @@ func splitInlineList(value string) []string {
 // warnings regardless of mode.
 func (checker *nativeChecker) checkCapabilities() {
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
-	if !store.HasCapabilityAssessment() {
+	if !pose.Capabilities(store).HasCapabilityAssessment() {
 		return
 	}
 	report, err := runAssessValidationIn(checker.fsys(), checker.root)
@@ -1759,16 +1759,16 @@ func (checker *nativeChecker) checkCapabilities() {
 // undeclared, stale) surface but never block strict mode by themselves —
 // the same warning/error split docs-check itself uses.
 func (checker *nativeChecker) checkDocs() {
-	store := pose.Store{Root: checker.root, FS: checker.fsys()}
-	if !store.HasDocsManifest() {
+	docs := pose.Docs(pose.Store{Root: checker.root, FS: checker.fsys()})
+	if !docs.HasDocsManifest() {
 		return
 	}
-	manifest, err := store.LoadDocsManifest()
+	manifest, err := docs.LoadDocsManifest()
 	if err != nil {
 		checker.failOrWarn(checker.message("docs: ", "docs: ") + err.Error())
 		return
 	}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := docs.CheckDocs(context.Background(), manifest)
 	for _, issue := range result.Issues {
 		text := checker.message("docs: ", "docs: ") + fmt.Sprintf("%s: %s: %s", issue.Path, issue.Rule, issue.Message)
 		if issue.Severity == "error" {
@@ -1993,7 +1993,7 @@ func verdictRecordable(began, ended time.Time, closure pose.ReadClosure) bool {
 // trailer of a spec already done in its parent is an error from the rule's
 // adoption on, and the earlier ones are counted in one warning.
 func (checker *nativeChecker) checkSpecTrailers() {
-	audit, err := pose.Store{Root: checker.root, FS: checker.fsys()}.TrailerAudit()
+	audit, err := pose.Changes(pose.Store{Root: checker.root, FS: checker.fsys()}).TrailerAudit()
 	untrailed, closed, base := audit.Untrailed, audit.Closed, audit.Base
 	if err != nil {
 		checker.issue(cliout.StateWarning, checker.message("spec trailers: "+err.Error(), "trailers de spec: "+err.Error()))

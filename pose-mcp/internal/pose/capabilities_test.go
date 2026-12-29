@@ -94,11 +94,11 @@ func TestParseCapabilityAssessmentStructuralErrors(t *testing.T) {
 func TestValidateCapabilityEvidenceResolvesAndFails(t *testing.T) {
 	root := capabilityFixtureRoot(t)
 	store := Store{Root: root}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := Capabilities(store).LoadCapabilityAssessment()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if issues := store.ValidateCapabilityEvidence(assessment); len(issues) != 0 {
+	if issues := Capabilities(store).ValidateCapabilityEvidence(assessment); len(issues) != 0 {
 		t.Fatalf("valid fixture must resolve cleanly, got: %v", issues)
 	}
 
@@ -109,7 +109,7 @@ func TestValidateCapabilityEvidenceResolvesAndFails(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	issues := store.ValidateCapabilityEvidence(assessmentBroken)
+	issues := Capabilities(store).ValidateCapabilityEvidence(assessmentBroken)
 	if len(issues) != 3 {
 		t.Fatalf("want 3 nominal issues, got %d: %v", len(issues), issues)
 	}
@@ -134,7 +134,7 @@ func TestValidateCapabilityEvidenceConfinesDocPaths(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	issues := store.ValidateCapabilityEvidence(assessment)
+	issues := Capabilities(store).ValidateCapabilityEvidence(assessment)
 	found := false
 	for _, issue := range issues {
 		if strings.Contains(issue, "../outside.md") {

@@ -42,6 +42,21 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/assess_sealed_test.go
+- modified: pose-mcp/internal/cli/capability_triggers.go
+- modified: pose-mcp/internal/cli/capability_triggers_test.go
+- modified: pose-mcp/internal/cli/docs_sync.go
+- modified: pose-mcp/internal/cli/docs_test.go
+- modified: pose-mcp/internal/cli/state_test.go
+- modified: pose-mcp/internal/pose/capabilities.go
+- modified: pose-mcp/internal/pose/capabilities_test.go
+- modified: pose-mcp/internal/pose/docs_pose_path_test.go
+- modified: pose-mcp/internal/pose/docs_review_test.go
+- modified: pose-mcp/internal/pose/docs_sync_test.go
+- modified: pose-mcp/internal/pose/docs_test.go
+- modified: pose-mcp/internal/pose/index_commit_test.go
+- modified: pose-mcp/internal/pose/spec_need_round28_test.go
+- modified: pose-mcp/internal/pose/spec_need_test.go
 - modified: pose-mcp/internal/cli/adversarial_corpus_gates_test.go
 - modified: pose-mcp/internal/cli/assess.go
 - modified: pose-mcp/internal/cli/design_delta.go
@@ -494,6 +509,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-29 · Continuidade 13. R1–3. Décima quinta passagem de 244 para 225 métodos. Migrados 18 públicos e um privado para análise de dívida técnica, integrações, capacidades, documentos e auditoria de commits. TestDocsAndCapabilityEvidenceUseOperationPreview verifica a visibilidade das evidências e o relógio da prévia. Evidências e limites em knowledge:pose-continuation-13.
+
 2026-12-29 · Continuidade 13. R1–3. Décima quarta passagem de 275 para 244 métodos. Migrados 29 públicos e dois privados para preparação e selagem de bundles, escrita de atestados e avaliação de componentes. TestAttestationImportRereadsInsideGuard cobre a substituição do envelope entre a prévia e a leitura sob bloqueio. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Décima terceira passagem de 300 para 275 métodos. Migrados 18 públicos e sete privados para leitura de bundles, atestados e testemunhos, tratamento do registro legado e ciclo de recibos. TestReviewArchiveKeepsLossesLocalToTheOperation cobre um atestado truncado, o isolamento do resultado e a recusa após o encerramento da operação. Evidências e limites em knowledge:pose-continuation-13.
@@ -549,16 +566,16 @@ A contagem de 664 do briefing não corresponde à base atual.
 
 ### Requirement trace
 
-- R1 [deferred-integration: 244 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard
+- R1 [deferred-integration: 225 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview
 - R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
 
 ### Delivered scope
 Entrega parcial em andamento. Desde 3a97c048f, a superfície de Store
-passou de 763 para 244 métodos. A contagem por AST cobre os arquivos de
-produção de todas as plataformas. Restam 173 métodos públicos, 71
+passou de 763 para 225 métodos. A contagem por AST cobre os arquivos de
+produção de todas as plataformas. Restam 155 métodos públicos, 70
 privados e 17 campos além de Root e FS. R1 e R2 seguem pendentes até
 a migração dos demais consumidores e a verificação de equivalência no
 pose-dist.

@@ -114,8 +114,8 @@ func cmdAssess(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func assessInit(root string, stdout, stderr io.Writer, locale cliLocale) int {
-	store := pose.Store{Root: root}
-	path := store.CapabilityAssessmentPath()
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	path := capabilities.CapabilityAssessmentPath()
 	if _, err := os.Stat(path); err == nil {
 		fmt.Fprintf(stderr, cliText(locale,
 			"Error: %s already exists; edit it instead of re-initializing\n",
@@ -166,15 +166,15 @@ type assessReport struct {
 // runAssessValidation is the shared R6 validation: structure, evidence,
 // stable-id contract, staleness. It never writes.
 func runAssessValidationIn(files pose.Files, root string) (*assessReport, error) {
-	store := pose.Store{Root: root, FS: files}
-	assessment, err := store.LoadCapabilityAssessment()
+	capabilities := pose.Capabilities(pose.Store{Root: root, FS: files})
+	assessment, err := capabilities.LoadCapabilityAssessment()
 	if err != nil {
 		return nil, err
 	}
 	report := &assessReport{Path: assessment.Path, Mechanisms: len(assessment.Mechanisms), AssessedAt: assessment.AssessedAt}
-	report.Errors = append(report.Errors, store.ValidateCapabilityEvidence(assessment)...)
+	report.Errors = append(report.Errors, capabilities.ValidateCapabilityEvidence(assessment)...)
 
-	history, err := pose.LoadCapabilityHistoryIn(files, store.CapabilityHistoryPath())
+	history, err := pose.LoadCapabilityHistoryIn(files, capabilities.CapabilityHistoryPath())
 	if err != nil {
 		return nil, err
 	}
@@ -262,8 +262,8 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 			"Erro: corrija os erros de validação antes do snapshot"))
 		return 1
 	}
-	store := pose.Store{Root: root}
-	raw, err := os.ReadFile(store.CapabilityAssessmentPath())
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	raw, err := os.ReadFile(capabilities.CapabilityAssessmentPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
@@ -303,13 +303,13 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 		Scores:         assessment.ScoresOf(),
 		ClearedStale:   clearedStale,
 	}
-	history, err := pose.LoadCapabilityHistory(store.CapabilityHistoryPath())
+	history, err := pose.LoadCapabilityHistory(capabilities.CapabilityHistoryPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
 	}
 	if len(clearedStale) > 0 {
-		if err := os.WriteFile(store.CapabilityAssessmentPath(), []byte(content), 0o644); err != nil {
+		if err := os.WriteFile(capabilities.CapabilityAssessmentPath(), []byte(content), 0o644); err != nil {
 			fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 			return 1
 		}
@@ -327,7 +327,7 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
 	}
-	f, err := os.OpenFile(store.CapabilityHistoryPath(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	f, err := os.OpenFile(capabilities.CapabilityHistoryPath(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
@@ -383,8 +383,8 @@ func assessDiff(root string, args []string, stdout, stderr io.Writer, locale cli
 	if against != "" {
 		return assessAgainst(root, against, asJSON, stdout, stderr, locale)
 	}
-	store := pose.Store{Root: root}
-	history, err := pose.LoadCapabilityHistory(store.CapabilityHistoryPath())
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	history, err := pose.LoadCapabilityHistory(capabilities.CapabilityHistoryPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff: %v\n", err)
 		return 1
@@ -502,12 +502,12 @@ func assessAgainst(root, projectID string, asJSON bool, stdout, stderr io.Writer
 			"Erro: projeto %q não é um root autorizado (self, scan de HARNE8_PROJECTS_DIR, ou POSE_PROJECT_ROOTS)\n"), projectID)
 		return 1
 	}
-	local, err := pose.Store{Root: root}.LoadCapabilityAssessment()
+	local, err := pose.Capabilities(pose.Store{Root: root}).LoadCapabilityAssessment()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff --against: local: %v\n", err)
 		return 1
 	}
-	other, err := pose.Store{Root: otherRoot}.LoadCapabilityAssessment()
+	other, err := pose.Capabilities(pose.Store{Root: otherRoot}).LoadCapabilityAssessment()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff --against: %s: %v\n", projectID, err)
 		return 1
@@ -883,8 +883,8 @@ func assessIntegrate(root string, args []string, stdout, stderr io.Writer, local
 		}
 	}
 
-	store := pose.Store{Root: root}
-	matrix, err := store.AnalyzeIntegrations()
+	assessments := pose.Assessments(pose.Store{Root: root})
+	matrix, err := assessments.AnalyzeIntegrations()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess integrate: %v\n", err)
 		return 1
@@ -892,7 +892,7 @@ func assessIntegrate(root string, args []string, stdout, stderr io.Writer, local
 
 	persist, persistNote := assessPersists(root, args)
 	if persist {
-		if err := store.SaveIntegrationMatrix(matrix); err != nil {
+		if err := assessments.SaveIntegrationMatrix(matrix); err != nil {
 			fmt.Fprintf(stderr, "pose assess integrate save: %v\n", err)
 			return 1
 		}
@@ -942,8 +942,8 @@ func assessTechDebt(root string, args []string, stdout, stderr io.Writer, locale
 		}
 	}
 
-	store := pose.Store{Root: root}
-	report, err := store.AnalyzeTechDebt()
+	debt := pose.Debt(pose.Store{Root: root})
+	report, err := debt.AnalyzeTechDebt()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess tech-debt: %v\n", err)
 		return 1
@@ -951,7 +951,7 @@ func assessTechDebt(root string, args []string, stdout, stderr io.Writer, locale
 
 	persist, persistNote := assessPersists(root, args)
 	if persist {
-		if err := store.SaveTechDebtReport(report); err != nil {
+		if err := debt.SaveTechDebtReport(report); err != nil {
 			fmt.Fprintf(stderr, "pose assess tech-debt save: %v\n", err)
 			return 1
 		}

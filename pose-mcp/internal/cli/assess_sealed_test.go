@@ -79,7 +79,7 @@ func TestAssessLeavesTheSealedCheckoutUnchanged(t *testing.T) {
 		t.Fatal("a refused assess command changed the sealed checkout")
 	}
 	// The writers refuse on their own, for any other caller.
-	if err := (pose.Store{Root: root}).SaveTechDebtReport(&pose.TechDebtReportState{}); err != pose.ErrSealedAssessmentWrite {
+	if err := pose.Debt(pose.Store{Root: root}).SaveTechDebtReport(&pose.TechDebtReportState{}); err != pose.ErrSealedAssessmentWrite {
 		t.Fatalf("the tech-debt writer wrote into the sealed checkout: %v", err)
 	}
 }

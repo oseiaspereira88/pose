@@ -327,8 +327,8 @@ func observedPart(values map[string]bool) string {
 }
 
 // AnalyzeIntegrations derives contracts and gaps from the selected repository.
-func (s Store) AnalyzeIntegrations() (*IntegrationMatrix, error) {
-	files, err := assessmentFiles(s.Root, s.fsys(), Assessments(s).FindComponentDirectories)
+func (s ComponentAssessments) AnalyzeIntegrations() (*IntegrationMatrix, error) {
+	files, err := assessmentFiles(s.root, s.files, s.FindComponentDirectories)
 	if err != nil {
 		return nil, err
 	}
@@ -361,7 +361,7 @@ func (s Store) AnalyzeIntegrations() (*IntegrationMatrix, error) {
 
 	matrix := &IntegrationMatrix{
 		SchemaVersion: 1, EvaluatedAt: engineEffects().Now().UTC().Format(time.RFC3339),
-		BaselineCommit: resolveGitCommit(s.Root), Contracts: []IntegrationContract{}, Gaps: []IntegrationGap{},
+		BaselineCommit: resolveGitCommit(s.root), Contracts: []IntegrationContract{}, Gaps: []IntegrationGap{},
 	}
 	for _, observation := range ordered {
 		hasProvider, hasConsumer := len(observation.Providers) > 0, len(observation.Consumers) > 0
@@ -404,24 +404,24 @@ func markdownCell(value string) string {
 }
 
 // SaveIntegrationMatrix writes integrations.json and integrations.md in .pose/.
-func (s Store) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
-	if err := refuseSealedAssessmentWrite(s.Root); err != nil {
+func (s ComponentAssessments) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
+	if err := refuseSealedAssessmentWrite(s.root); err != nil {
 		return err
 	}
 	if matrix == nil {
 		return fmt.Errorf("integration matrix is required")
 	}
-	if err := os.MkdirAll(filepath.Dir(IntegrationStatePath(s.Root)), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(IntegrationStatePath(s.root)), 0o755); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(Assessments(s).AssessmentsDir(), 0o755); err != nil {
+	if err := os.MkdirAll(s.AssessmentsDir(), 0o755); err != nil {
 		return err
 	}
 	jsonData, err := json.MarshalIndent(matrix, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(IntegrationStatePath(s.Root), append(jsonData, '\n'), 0o644); err != nil {
+	if err := os.WriteFile(IntegrationStatePath(s.root), append(jsonData, '\n'), 0o644); err != nil {
 		return err
 	}
 
@@ -441,7 +441,7 @@ func (s Store) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
 
 | Nome do Contrato | Protocolo | Provedor | Consumidor | Status |
 |---|---|---|---|---|
-`, projectLabel(s.Root, s.fsys()), matrix.EvaluatedAt, matrix.BaselineCommit, matrix.Summary.TotalIntegrations, matrix.Summary.ActiveContracts, matrix.Summary.IdentifiedGaps)
+`, projectLabel(s.root, s.files), matrix.EvaluatedAt, matrix.BaselineCommit, matrix.Summary.TotalIntegrations, matrix.Summary.ActiveContracts, matrix.Summary.IdentifiedGaps)
 	for _, contract := range matrix.Contracts {
 		md += fmt.Sprintf("| %s | `%s` | `%s` | `%s` | `%s` |\n",
 			markdownCell(contract.Name), markdownCell(contract.Protocol), markdownCell(contract.Provider),
@@ -455,5 +455,5 @@ func (s Store) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
 		md += fmt.Sprintf("### [%s] %s\n- **Severidade**: %s\n- **Provedor**: `%s`\n- **Consumidor**: `%s`\n- **Evidência**: %s\n\n",
 			gap.GapID, gap.Title, gap.Severity, gap.Provider, gap.Consumer, gap.Description)
 	}
-	return os.WriteFile(IntegrationReportPath(s.Root), []byte(strings.TrimRight(md, "\n")+"\n"), 0o644)
+	return os.WriteFile(IntegrationReportPath(s.root), []byte(strings.TrimRight(md, "\n")+"\n"), 0o644)
 }

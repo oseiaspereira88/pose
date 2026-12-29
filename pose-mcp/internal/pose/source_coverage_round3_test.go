@@ -131,7 +131,7 @@ func TestTheDebtClassificationDoesNotTakeALostRootForAbsence(t *testing.T) {
 	if err := os.Symlink("gone", filepath.Join(root, ".pose", "roadmaps")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil || report.Complete {
 		t.Fatalf("a dangling roadmaps root left the classification complete: %v %+v", err, report.Coverage)
 	}
@@ -146,7 +146,7 @@ func TestTheDebtClassificationDoesNotTakeALostRootForAbsence(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Chmod(dir, 0o755)
-	report, err = (Store{Root: root}).AnalyzeTechDebt()
+	report, err = Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil || report.Complete {
 		t.Fatalf("an inaccessible state directory left the classification complete: %v %+v", err, report.Coverage)
 	}

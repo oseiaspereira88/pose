@@ -56,9 +56,9 @@ type DocsSyncBundle struct {
 // gone) is silently excluded from the bundle too — docs-check already
 // reports that as an error; the bundle just never carries content that
 // doesn't exist.
-func (s Store) BuildDocsSyncBundle(ctx context.Context, projectID string) (*DocsSyncBundle, error) {
+func (s Documentation) BuildDocsSyncBundle(ctx context.Context, projectID string) (*DocsSyncBundle, error) {
 	if !s.HasDocsManifest() {
-		return nil, fmt.Errorf("pose: docs manifest not found at %s (run `pose docs-init`)", DocsManifestPath(s.Root))
+		return nil, fmt.Errorf("pose: docs manifest not found at %s (run `pose docs-init`)", DocsManifestPath(s.root))
 	}
 	manifest, err := s.LoadDocsManifest()
 	if err != nil {
@@ -85,18 +85,18 @@ func (s Store) BuildDocsSyncBundle(ctx context.Context, projectID string) (*Docs
 		SchemaVersion:  DocsSyncBundleSchema,
 		ProjectID:      projectID,
 		GeneratedAt:    engineEffects().Now().UTC().Format(time.RFC3339),
-		BaselineCommit: gitHeadCommitForSync(s.Root),
+		BaselineCommit: gitHeadCommitForSync(s.root),
 	}
 	for _, entry := range manifest.Entries {
 		if entry.Sensitive {
 			bundle.ExcludedSensitive++
 			continue
 		}
-		raw, err := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(entry.Path)))
+		raw, err := os.ReadFile(filepath.Join(s.root, filepath.FromSlash(entry.Path)))
 		if err != nil {
 			continue
 		}
-		commit, commitAt := lastCommitInfo(s.Root, ctx, entry.Path)
+		commit, commitAt := lastCommitInfo(s.root, ctx, entry.Path)
 		counts := issueCounts[entry.Path]
 		bundle.Docs = append(bundle.Docs, DocsSyncDoc{
 			Path: entry.Path, DocType: entry.DocType, Topics: entry.Topics,

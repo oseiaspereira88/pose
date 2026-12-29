@@ -74,14 +74,14 @@ type DocsManifest struct {
 
 func DocsManifestPath(root string) string { return InstancePath(root, "docs.json") }
 
-func (s Store) HasDocsManifest() bool {
-	_, err := s.fsys().Stat(DocsManifestPath(s.Root))
+func (s Documentation) HasDocsManifest() bool {
+	_, err := s.files.Stat(DocsManifestPath(s.root))
 	return err == nil
 }
 
-func (s Store) LoadDocsManifest() (*DocsManifest, error) {
-	path := DocsManifestPath(s.Root)
-	raw, err := s.fsys().ReadFile(path)
+func (s Documentation) LoadDocsManifest() (*DocsManifest, error) {
+	path := DocsManifestPath(s.root)
+	raw, err := s.files.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: docs manifest not found at %s (run `pose docs-init`)", path)
 	}
@@ -194,10 +194,10 @@ var docsTypedRefRE = regexp.MustCompile(`\b(spec|adr|knowledge|doc|check|url|com
 // calls (staleness), which degrade to "unknown" (never an error) when git
 // is unavailable — same posture as the rest of this portfolio's git-backed
 // facts (state.go's commitsSince).
-func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckResult {
+func (s Documentation) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckResult {
 	result := DocsCheckResult{
 		SchemaVersion: DocsManifestSchema,
-		GeneratedAt:   s.fsys().Now().UTC().Format(time.RFC3339),
+		GeneratedAt:   s.files.Now().UTC().Format(time.RFC3339),
 		ManifestPath:  manifest.Path,
 		Totals:        DocsTotals{ByType: map[string]int{}, Declared: len(manifest.Entries)},
 	}
@@ -220,12 +220,12 @@ func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckR
 		declared[filepath.ToSlash(entry.Path)] = true
 		result.Totals.ByType[entry.DocType]++
 
-		if !localArtifactExists(s.fsys(), s.Root, ".", entry.Path) {
+		if !localArtifactExists(s.files, s.root, ".", entry.Path) {
 			add("missing", entry.Path, fmt.Sprintf("declared doc %q not found under the project root", entry.Path))
 			continue
 		}
-		full := filepath.Join(s.Root, filepath.FromSlash(entry.Path))
-		raw, err := s.fsys().ReadFile(full)
+		full := filepath.Join(s.root, filepath.FromSlash(entry.Path))
+		raw, err := s.files.ReadFile(full)
 		if err != nil {
 			add("missing", entry.Path, fmt.Sprintf("declared doc %q could not be read: %v", entry.Path, err))
 			continue
@@ -237,13 +237,13 @@ func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckR
 		}
 
 		for _, m := range docsLinkRE.FindAllStringSubmatch(string(raw), -1) {
-			if brokenRelativeLink(s.fsys(), s.Root, entry.Path, m[1]) {
+			if brokenRelativeLink(s.files, s.root, entry.Path, m[1]) {
 				add("broken_link", entry.Path, fmt.Sprintf("relative link target %q does not resolve", m[1]))
 			}
 		}
 
 		for _, m := range docsTypedRefRE.FindAllString(string(raw), -1) {
-			if ok, reason := s.ResolvePointer(m); !ok {
+			if ok, reason := s.resolve(m); !ok {
 				add("broken_reference", entry.Path, reason)
 			}
 		}
@@ -260,11 +260,11 @@ func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckR
 				continue
 			}
 			citedPose[ref] = true
-			if want, stale := CitedPosePathInLayout(s.Root, ref); stale {
+			if want, stale := CitedPosePathInLayout(s.root, ref); stale {
 				add("broken_pose_path", entry.Path, fmt.Sprintf("cites %q, a layout-1 path this instance keeps at %q", ref, want))
 				continue
 			}
-			if !localArtifactExists(s.fsys(), s.Root, ".", ref) {
+			if !localArtifactExists(s.files, s.root, ".", ref) {
 				add("broken_pose_path", entry.Path, fmt.Sprintf("cites %q, which does not exist in this instance", ref))
 			}
 		}
@@ -273,14 +273,14 @@ func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckR
 			add("security", entry.Path, issue)
 		}
 
-		if stale, reason := docStaleness(s.Root, s.fsys(), ctx, entry, manifest.DefaultReviewDays); stale {
+		if stale, reason := docStaleness(s.root, s.files, ctx, entry, manifest.DefaultReviewDays); stale {
 			result.Totals.Stale++
 			add("stale", entry.Path, reason)
 		}
 	}
 
 	for _, root := range manifest.Roots {
-		for _, path := range walkMarkdownFiles(s.Root, s.fsys(), root) {
+		for _, path := range walkMarkdownFiles(s.root, s.files, root) {
 			if !declared[path] {
 				result.Totals.Undeclared++
 				add("undeclared", path, fmt.Sprintf("doc present under root %q but not declared in the manifest", root))
@@ -288,7 +288,7 @@ func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckR
 		}
 	}
 
-	if events, err := LoadDocsReviewEventsIn(s.fsys(), DocsReviewPath(s.Root)); err == nil {
+	if events, err := LoadDocsReviewEventsIn(s.files, DocsReviewPath(s.root)); err == nil {
 		pending := PendingDocsReviews(events)
 		docs := make([]string, 0, len(pending))
 		for doc := range pending {
@@ -431,4 +431,15 @@ func ValidDocsProfile(profile string) bool {
 		}
 	}
 	return false
+}
+
+// Documentation checks the manifest and prepares its synchronization bundle.
+type Documentation struct {
+	root    string
+	files   Files
+	resolve func(string) (bool, string)
+}
+
+func Docs(s Store) Documentation {
+	return Documentation{root: s.Root, files: s.fsys(), resolve: s.ResolvePointer}
 }

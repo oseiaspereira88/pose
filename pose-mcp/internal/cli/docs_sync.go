@@ -2,7 +2,7 @@ package cli
 
 // Docs wiki sync (spec harne8-platform-wiki-sync): `docs-sync export`
 // builds the deterministic bundle (write-nothing, just serializes
-// pose.Store.BuildDocsSyncBundle's output); `docs-sync push` sends it to
+// pose.Documentation.BuildDocsSyncBundle's output); `docs-sync push` sends it to
 // the Conductor's ingestion endpoint over HTTP. Push failures are always
 // visible in the refresh-log (R3) — never silent, same contract as the
 // other hook-adjacent consumers in this file family.
@@ -189,7 +189,7 @@ func docsSyncPush(root string, args []string, stdout, stderr io.Writer, locale c
 
 func buildDocsSyncBundle(root, projectID string) (*pose.DocsSyncBundle, error) {
 	store := pose.Store{Root: root}
-	return store.BuildDocsSyncBundle(context.Background(), projectID)
+	return pose.Docs(store).BuildDocsSyncBundle(context.Background(), projectID)
 }
 
 // logDocsSyncPushOutcome makes push failures visible in the shared

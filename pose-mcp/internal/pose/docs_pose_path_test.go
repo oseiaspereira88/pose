@@ -41,7 +41,7 @@ func TestCheckDocsFlagsAPosePathThatDoesNotExist(t *testing.T) {
 		writeDocsFile(t, root, "docs/a.md", doc)
 		manifest := &DocsManifest{SchemaVersion: 1, Entries: []DocsEntry{{Path: "docs/a.md", DocType: "reference"}}}
 		var got []string
-		for _, issue := range (Store{Root: root}).CheckDocs(context.Background(), manifest).Issues {
+		for _, issue := range Docs(Store{Root: root}).CheckDocs(context.Background(), manifest).Issues {
 			if issue.Rule == "broken_pose_path" {
 				if issue.Severity != "error" {
 					t.Errorf("layout %d: broken_pose_path is %s by default", layout, issue.Severity)

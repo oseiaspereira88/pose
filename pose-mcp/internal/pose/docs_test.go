@@ -62,7 +62,7 @@ func TestCheckDocs_MissingDeclaredEntry(t *testing.T) {
 		{Path: "docs/missing.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	if result.Totals.Errors != 1 {
 		t.Fatalf("expected 1 error, got totals=%+v issues=%+v", result.Totals, result.Issues)
 	}
@@ -76,7 +76,7 @@ func TestCheckDocs_UndeclaredFileWarns(t *testing.T) {
 	writeDocsFile(t, root, "docs/orphan.md", "---\ntitle: Orphan\ndoc_type: reference\n---\nbody\n")
 	manifest := &DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	if result.Totals.Undeclared != 1 || result.Totals.Warnings != 1 {
 		t.Fatalf("expected 1 undeclared warning, got totals=%+v", result.Totals)
 	}
@@ -92,7 +92,7 @@ func TestCheckDocs_MissingFrontmatterWarns(t *testing.T) {
 		{Path: "docs/a.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	found := false
 	for _, issue := range result.Issues {
 		if issue.Rule == "missing_frontmatter" && issue.Path == "docs/a.md" {
@@ -111,7 +111,7 @@ func TestCheckDocs_BrokenRelativeLinkErrors(t *testing.T) {
 		{Path: "docs/a.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	found := false
 	for _, issue := range result.Issues {
 		if issue.Rule == "broken_link" {
@@ -131,7 +131,7 @@ func TestCheckDocs_ValidRelativeLinkDoesNotError(t *testing.T) {
 		{Path: "docs/a.md", DocType: "reference"}, {Path: "docs/b.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	for _, issue := range result.Issues {
 		if issue.Rule == "broken_link" {
 			t.Fatalf("unexpected broken_link issue: %+v", issue)
@@ -146,7 +146,7 @@ func TestCheckDocs_BrokenTypedReferenceErrors(t *testing.T) {
 		{Path: "docs/a.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	found := false
 	for _, issue := range result.Issues {
 		if issue.Rule == "broken_reference" {
@@ -165,7 +165,7 @@ func TestCheckDocs_SecurityScanFlagsSecretShapedContent(t *testing.T) {
 		{Path: "docs/a.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	found := false
 	for _, issue := range result.Issues {
 		if issue.Rule == "security" {
@@ -185,7 +185,7 @@ func TestCheckDocs_ReviewAfterPastDueIsStale(t *testing.T) {
 		{Path: "docs/a.md", DocType: "reference", ReviewAfter: yesterday},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	if result.Totals.Stale != 1 {
 		t.Fatalf("expected 1 stale doc, got totals=%+v", result.Totals)
 	}
@@ -209,7 +209,7 @@ func TestCheckDocs_DefaultReviewDaysUsesGitHistory(t *testing.T) {
 		{Path: "docs/a.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	if result.Totals.Stale != 1 {
 		t.Fatalf("expected 1 stale doc from old git history, got totals=%+v issues=%+v", result.Totals, result.Issues)
 	}
@@ -220,7 +220,7 @@ func TestCheckDocs_SeverityOffSuppressesRule(t *testing.T) {
 	writeDocsFile(t, root, "docs/orphan.md", "---\ntitle: Orphan\ndoc_type: reference\n---\nbody\n")
 	manifest := &DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}, Severities: map[string]string{"undeclared": "off"}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	if len(result.Issues) != 0 || result.Totals.Warnings != 0 {
 		t.Fatalf("expected undeclared rule suppressed, got %+v", result)
 	}
@@ -232,7 +232,7 @@ func TestCheckDocs_SeverityOverrideChangesErrorToWarning(t *testing.T) {
 		{Path: "docs/missing.md", DocType: "reference"},
 	}}
 	store := Store{Root: root}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := Docs(store).CheckDocs(context.Background(), manifest)
 	if result.Totals.Errors != 0 || result.Totals.Warnings != 1 {
 		t.Fatalf("expected severity override to warning, got totals=%+v", result.Totals)
 	}
@@ -244,5 +244,45 @@ func TestDocsProfileRoots_KnownProfiles(t *testing.T) {
 	}
 	if roots := DocsProfileRoots("cli"); len(roots) == 0 {
 		t.Fatal("expected non-empty default roots for cli profile")
+	}
+}
+
+func TestDocsAndCapabilityEvidenceUseOperationPreview(t *testing.T) {
+	root := t.TempDir()
+	writeDocsFile(t, root, "guide.md", "---\ntitle: Guide\ndoc_type: reference\n---\nSee doc:evidence.md\n")
+	manifest := &DocsManifest{SchemaVersion: 1, Entries: []DocsEntry{{Path: "guide.md", DocType: "reference"}}}
+	assessment := &CapabilityAssessment{Mechanisms: []CapabilityMechanism{{ID: "demo", Evidence: []string{"doc:evidence.md"}}}}
+	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
+	preview := NewPreviewFiles(now)
+	if err := preview.WriteFile(filepath.Join(root, "evidence.md"), []byte("preview"), 0644); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		name    string
+		files   Files
+		missing bool
+	}{
+		{"preview", preview, false}, {"checkout", nil, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			store := Store{Root: root, FS: tc.files}
+			issues := Capabilities(store).ValidateCapabilityEvidence(assessment)
+			if (len(issues) > 0) != tc.missing {
+				t.Fatalf("capability issues: %v", issues)
+			}
+			result := Docs(store).CheckDocs(context.Background(), manifest)
+			if tc.files != nil && result.GeneratedAt != now.Format(time.RFC3339) {
+				t.Fatalf("preview clock lost: %s", result.GeneratedAt)
+			}
+			broken := false
+			for _, issue := range result.Issues {
+				if issue.Rule == "broken_reference" {
+					broken = true
+				}
+			}
+			if broken != tc.missing {
+				t.Fatalf("docs issues: %v", result.Issues)
+			}
+		})
 	}
 }
