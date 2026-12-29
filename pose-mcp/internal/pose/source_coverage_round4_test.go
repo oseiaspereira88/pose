@@ -48,7 +48,7 @@ func TestAttestationsAreOrderedByInstant(t *testing.T) {
 	if last := read.Attestations[len(read.Attestations)-1]; last.Decision != "rejected" {
 		t.Fatalf("the last attestation by instant is the rejection, got %s", last.Decision)
 	}
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

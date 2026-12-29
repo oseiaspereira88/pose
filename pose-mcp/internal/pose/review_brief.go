@@ -411,7 +411,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 		if pinned != nil {
 			round = pinnedReviewRound(*pinned)
 		} else {
-			derived, err := s.ReviewRoundOf(bundle)
+			derived, err := Rounds(s).ReviewRoundOf(bundle)
 			if err != nil {
 				return ReviewBrief{}, err
 			}

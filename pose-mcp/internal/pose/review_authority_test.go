@@ -335,7 +335,7 @@ func TestABMReviewAuthorityMandatoryHumanKeepsDifferentActorSeparation(t *testin
 	separateRun := f.attestation(t, "human:reviewer", "human:reviewer", "review-run-2", "implementation-run-1")
 	separateRun.Authority.Role = "human"
 	separateRun = resignAuthorityAttestation(t, f, separateRun)
-	if blockers := validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, separateRun); !containsSubstring(blockers, "same principal implemented and reviewed") {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, separateRun); !containsSubstring(blockers, "same principal implemented and reviewed") {
 		t.Fatalf("a separate run by the same human must still be refused: %v", blockers)
 	}
 
@@ -343,7 +343,7 @@ func TestABMReviewAuthorityMandatoryHumanKeepsDifferentActorSeparation(t *testin
 	valid := f.attestation(t, "human:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
 	valid.Authority.Role = "human"
 	valid = resignAuthorityAttestation(t, f, valid)
-	if blockers := validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, valid); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, valid); len(blockers) != 0 {
 		t.Fatalf("a granted human reviewing another actor's run must pass: %v", blockers)
 	}
 }
@@ -396,15 +396,15 @@ func TestABMReviewAuthorityRejectsUnsupportedClaimSchema(t *testing.T) {
 func TestSameActorLevelAdmitsADifferentActor(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "same-actor-separate-execution")
 	other := f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
-	if blockers := validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, other); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, other); len(blockers) != 0 {
 		t.Fatalf("another actor in another run was refused at the lowest level: %v", blockers)
 	}
 	same := f.attestation(t, "agent:reviewer", "agent:reviewer", "review-run-2", "implementation-run-1")
-	if blockers := validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, same); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, same); len(blockers) != 0 {
 		t.Fatalf("the same actor in a separate run was refused: %v", blockers)
 	}
 	ownRun := f.attestation(t, "agent:reviewer", "agent:implementer", "run-1", "run-1")
-	if blockers := validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, ownRun); !containsSubstring(blockers, "separate execution") {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, ownRun); !containsSubstring(blockers, "separate execution") {
 		t.Fatalf("the implementation's own run was accepted: %v", blockers)
 	}
 }

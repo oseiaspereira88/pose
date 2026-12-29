@@ -144,7 +144,7 @@ func TestCloseoutReviewPolicyPublication(t *testing.T) {
 	// A close of this engine interrupted after the status leaves its intent,
 	// read the same way.
 	store := posemodel.Store{Root: root}
-	decision, err := store.CurrentCloseoutDecision("roadmap:program")
+	decision, err := posemodel.CloseoutPolicyFor(store).CurrentCloseoutDecision("roadmap:program")
 	if err != nil {
 		t.Fatal(err)
 	}

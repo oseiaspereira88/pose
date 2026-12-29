@@ -457,11 +457,11 @@ func concludingReviewRun(runs []ReviewRun, bundleID string) *ReviewRun {
 // that may concern the scope, a previous round whose record is not intact,
 // or a run of the scope whose bundle is missing make it fail: a round is
 // never silently lowered (security; review round 1, B9).
-func (s Store) ReviewRoundOf(bundle ReviewBundle) (ReviewRound, error) {
+func (s ReviewRounds) ReviewRoundOf(bundle ReviewBundle) (ReviewRound, error) {
 	// The round reads the runs of its own scope; their transcripts and the
 	// whole ledger's records answer for its completeness (spec
 	// pose-governance-ledgers-indexed-by-scope D1).
-	runs, lost, err := ReviewRuns(s).ReadReviewRunsOfScope(bundle.Payload.Scope.Ref)
+	runs, lost, err := s.runs.ReadReviewRunsOfScope(bundle.Payload.Scope.Ref)
 	if err != nil {
 		return ReviewRound{}, err
 	}
@@ -469,7 +469,7 @@ func (s Store) ReviewRoundOf(bundle ReviewBundle) (ReviewRound, error) {
 		return ReviewRound{}, fmt.Errorf("pose: the review run history is incomplete, so the round of %s cannot be derived: %v", bundle.BundleID, lost)
 	}
 	scope := bundle.Payload.Scope.Ref
-	read, err := ReviewArchiveFor(s).ReadReviewBundles(scope)
+	read, err := s.archive.ReadReviewBundles(scope)
 	if err != nil {
 		return ReviewRound{}, err
 	}
@@ -487,7 +487,7 @@ func (s Store) ReviewRoundOf(bundle ReviewBundle) (ReviewRound, error) {
 			return ReviewRound{}, fmt.Errorf("pose: run %s reviewed bundle %s of %s, which is missing, so the round cannot be derived", r.RunID, r.BundleID, scope)
 		}
 	}
-	return reviewRoundFrom(bundle, read.Bundles, runs, runTranscriptsFor(s).reviewRunTranscriptIntact)
+	return reviewRoundFrom(bundle, read.Bundles, runs, s.transcripts.reviewRunTranscriptIntact)
 }
 
 // reviewRoundFrom derives the round of bundle from bundles and runs; intact
@@ -704,7 +704,7 @@ func (t *ReviewThread) continued() bool { return t != nil && t.Mode == ReviewThr
 // unless the agent's vendor or the agent changed, a draft of the chain cannot
 // be read, that session cannot be resumed, or the scope reached the round
 // threshold; each opens a new session, recording why (R6, D1, D5).
-func (s Store) planReviewThread(plan *DispatchPlan) error {
+func (s ReviewRounds) planReviewThread(plan *DispatchPlan) error {
 	round, err := s.ReviewRoundOf(plan.Bundle)
 	if err != nil {
 		return err
@@ -726,11 +726,11 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	if round.Number < 2 || round.Prior == nil {
 		return nil
 	}
-	policy, _, _, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
+	policy, _, _, err := (DelegationSettings{Root: s.root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
-	runs, _, err := ReviewRuns(s).ReadReviewRuns(plan.Bundle.BundleID)
+	runs, _, err := s.runs.ReadReviewRuns(plan.Bundle.BundleID)
 	if err != nil {
 		return err
 	}
@@ -743,7 +743,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	// longer holds only this scope's review (review rounds 10 and 15).
 	advancedBy := ""
 	if failed == nil {
-		if all, _, aerr := ReviewRuns(s).reviewRunRecords(); aerr == nil {
+		if all, _, aerr := s.runs.reviewRunRecords(); aerr == nil {
 			for i := range all {
 				r := all[i]
 				if !r.Thread.continued() || r.Thread.From != prior.RunID || r.Scope == plan.Brief.Scope {
@@ -766,7 +766,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	// A previous round that continued another scope's session belongs to the
 	// group's process that ran it: an ordinary round does not resume it (D16;
 	// review round 24).
-	groupHeld, groupErr := crossScopeContinuation(ReviewRuns(s).reviewRunRecords, *prior)
+	groupHeld, groupErr := crossScopeContinuation(s.runs.reviewRunRecords, *prior)
 	// Evaluated once, so the reason names the path that was held (review
 	// round 1, N6).
 	heldPath := previousRoundCheckoutHeld(*prior)
@@ -799,7 +799,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 		// review round 1, N2).
 		thread.Reason = "the previous round's checkout path " + heldPath + " is still in use or cannot be checked"
 	default:
-		value, rerr := readReviewSession(s.Root, prior.SessionDigest)
+		value, rerr := readReviewSession(s.root, prior.SessionDigest)
 		if rerr != nil {
 			thread.Reason = "the previous round's session cannot be resumed: " + rerr.Error()
 			break
@@ -1062,7 +1062,7 @@ func groupAttemptIsTheLast(admit reviewAdmission, plan DispatchPlan) bool {
 // is recreated at the same path at this bundle's commit, which may differ
 // from the one the session read; the group note says so. Otherwise it opens
 // a new session and records why (spec pose-review-groups-share-a-session R3).
-func (s Store) planGroupThread(plan *DispatchPlan) error {
+func (s ReviewRounds) planGroupThread(plan *DispatchPlan) error {
 	round := plan.round
 	if round < 1 {
 		round = 1
@@ -1078,7 +1078,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	// member does not continue it (review round 13,
 	// ordinary-round-enters-live-group-session).
 	continuedBy := ""
-	if runs, _, rerr := ReviewRuns(s).reviewRunRecords(); rerr == nil {
+	if runs, _, rerr := s.runs.reviewRunRecords(); rerr == nil {
 		for _, r := range runs {
 			// A continuation that failed before its agent started never moved
 			// the session (review round 14, N3).
@@ -1090,7 +1090,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	} else {
 		continuedBy = "unknown (the run history could not be read: " + rerr.Error() + ")"
 	}
-	policy, _, _, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
+	policy, _, _, err := (DelegationSettings{Root: s.root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
@@ -1128,17 +1128,17 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	// continuation would take the bundle's last attempt, none would be left
 	// for it, so the member opens the new session at once (batch round 27,
 	// G44Ceiling).
-	case func() bool { return groupAttemptIsTheLast(attemptLedgerFor(s).reviewAttemptAdmission, *plan) }():
+	case func() bool { return groupAttemptIsTheLast(s.attempts.reviewAttemptAdmission, *plan) }():
 		thread.Reason += ": only one attempt is left on this bundle; it is kept for a new session"
 	case func() bool {
-		transcriptWhy = runTranscriptsFor(s).reviewRunTranscriptIntact(prior)
+		transcriptWhy = s.transcripts.reviewRunTranscriptIntact(prior)
 		return transcriptWhy != ""
 	}():
 		// The predecessor's transcript is verified once per planning decision
 		// before its session is reused (review rounds 15, 23 and 24).
 		thread.Reason += ": the previous member's transcript does not verify: " + transcriptWhy
 	default:
-		value, rerr := readReviewSession(s.Root, prior.SessionDigest)
+		value, rerr := readReviewSession(s.root, prior.SessionDigest)
 		if rerr != nil {
 			thread.Reason += ": the previous member's session cannot be resumed: " + rerr.Error()
 			break
@@ -1212,4 +1212,19 @@ func reviewRunScope(readRecords func() ([]ReviewRun, []string, error), id string
 		return "", fmt.Errorf("%w: %v", errReviewRunHistoryIncomplete, lost)
 	}
 	return "", fmt.Errorf("pose: continued run %s not found", id)
+}
+
+// ReviewRounds derives earlier findings and plans session continuity from
+// the same project's runs, transcripts and admission ledger.
+type ReviewRounds struct {
+	root        string
+	runs        ReviewRunReader
+	archive     ReviewArchive
+	transcripts runTranscripts
+	attempts    reviewAttemptLedger
+}
+
+func Rounds(s Store) ReviewRounds {
+	return ReviewRounds{root: s.Root, runs: ReviewRuns(s), archive: ReviewArchiveFor(s),
+		transcripts: runTranscriptsFor(s), attempts: attemptLedgerFor(s)}
 }

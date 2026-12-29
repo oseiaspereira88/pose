@@ -59,13 +59,13 @@ func TestReviewLedgerIsReadOncePerOperation(t *testing.T) {
 	scope := f.bundle.Payload.Scope.Ref
 	counts := countLedgerComputations(t)
 	scoped := ledgerOperation(t, f.store)
-	first, err := scoped.VerifyReviewBundle(scope)
+	first, err := Verification(scoped).VerifyReviewBundle(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
 	afterFirst := counts()
 	for i := 0; i < 3; i++ {
-		if _, err := scoped.VerifyReviewBundle(scope); err != nil {
+		if _, err := Verification(scoped).VerifyReviewBundle(scope); err != nil {
 			t.Fatal(err)
 		}
 		if _, _, err := ReviewRuns(scoped).ReadReviewRuns(run.BundleID); err != nil {
@@ -109,7 +109,7 @@ func TestReviewLedgerMemoAnswersAsAFreshRead(t *testing.T) {
 	}
 	freshRuns, freshLost, freshErr := ReviewRuns(f.store).ReadReviewRuns(run.BundleID)
 	freshAtt, freshAttErr := ReviewArchiveFor(f.store).ReadReviewAttestations(run.BundleID)
-	fresh, freshVerifyErr := f.store.VerifyReviewBundle(scope)
+	fresh, freshVerifyErr := Verification(f.store).VerifyReviewBundle(scope)
 	scoped := ledgerOperation(t, f.store)
 	for i := 0; i < 2; i++ {
 		runs, lost, err := ReviewRuns(scoped).ReadReviewRuns(run.BundleID)
@@ -126,7 +126,7 @@ func TestReviewLedgerMemoAnswersAsAFreshRead(t *testing.T) {
 		if len(att.Attestations) > 0 {
 			att.Attestations[0].BundleID = "changed by the caller"
 		}
-		verification, err := scoped.VerifyReviewBundle(scope)
+		verification, err := Verification(scoped).VerifyReviewBundle(scope)
 		if verification.Approved != fresh.Approved || verification.Fresh != fresh.Fresh || !reflect.DeepEqual(verification.Blockers, fresh.Blockers) || (err == nil) != (freshVerifyErr == nil) {
 			t.Fatalf("read %d: verification differs from a fresh one: %v, want %v", i, verification.Blockers, fresh.Blockers)
 		}

@@ -262,12 +262,12 @@ func TestDelegatedReviewCapabilityDisclosesOnlyAnExplicitRefusal(t *testing.T) {
 	if !containsString(att.Limitations, ReviewLimitationDelegationDisabled) {
 		t.Fatal("record lost the limitation")
 	}
-	v, err := s.VerifyReviewBundle("spec:backend")
+	v, err := Verification(s).VerifyReviewBundle("spec:backend")
 	if err != nil || !v.Approved || v.Assurance == nil || !containsString(v.Assurance.Limitations, ReviewLimitationDelegationDisabled) {
 		t.Fatal(v, err)
 	}
 	att.Limitations = nil
-	if len(validateBundleAttestation(s.validateBundleAttestationWith, bundle, att)) == 0 {
+	if len(validateBundleAttestation(attestationChecksFor(s).validateBundleAttestationWith, bundle, att)) == 0 {
 		t.Fatal("omitted disclosure was accepted on read")
 	}
 	p["reviewer_independence"] = map[string]string{"spec": "mandatory-human"}
@@ -368,7 +368,7 @@ func TestDelegatedReviewCapabilityProtectsTheAdoptedFloor(t *testing.T) {
 	}
 	raw, _ = json.Marshal(att)
 	writeReviewFixture(t, root, ".pose/review-attestations/"+att.AttestationID+".json", string(raw))
-	v, err := s.VerifyReviewBundle("spec:governance")
+	v, err := Verification(s).VerifyReviewBundle("spec:governance")
 	if err != nil || v.Approved || !strings.Contains(strings.Join(v.Blockers, ";"), "signed run reference") {
 		t.Fatal("read accepted the disabling prefix", v, err)
 	}

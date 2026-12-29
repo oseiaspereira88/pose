@@ -28,7 +28,9 @@ func Progress(s Store) specapi.Progress {
 			return milestoneReviewRefused(ReviewArchiveFor(s), ReviewRecordsFor(s), scope)
 		},
 		Canonical: members.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) }, Terminal: terminalStatuses,
-		Historical: func(slug string) bool { return s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug}) },
+		Historical: func(slug string) bool {
+			return CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug})
+		},
 		SoleMember: func(ref string) (string, bool) {
 			parsed, err := ParseScopeRef(ref)
 			if err != nil {

@@ -647,7 +647,7 @@ func cmdSuggestChanges(root, changeRange string, jsonOut bool, stdout, stderr io
 	if changeRange != "" {
 		source = "commits " + changeRange
 	}
-	need, err := posepkg.Store{Root: root}.SpecNeedForRange(source, changeRange, paths)
+	need, err := posepkg.Needs(posepkg.Store{Root: root}).SpecNeedForRange(source, changeRange, paths)
 	if err != nil {
 		r.Failure("pose suggest --changes: " + err.Error())
 		return 1

@@ -40,7 +40,7 @@ func TestCloseoutReviewPolicyParity(t *testing.T) {
 	t.Cleanup(ts.Close)
 	for _, ref := range []string{"milestone:program/small", "milestone:program/large", "roadmap:program"} {
 		t.Run(ref, func(t *testing.T) {
-			want, err := store.EvaluateCloseoutReview(ref)
+			want, err := pose.CloseoutPolicyFor(store).EvaluateCloseoutReview(ref)
 			if err != nil {
 				t.Fatal(err)
 			}

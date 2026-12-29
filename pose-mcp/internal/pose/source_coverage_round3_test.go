@@ -49,7 +49,7 @@ func TestALostLaterBundleBlocksTheRetainedApproval(t *testing.T) {
 	}
 	closeBackendSpec(t, store)
 	writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

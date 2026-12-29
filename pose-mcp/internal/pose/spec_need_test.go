@@ -70,7 +70,7 @@ func TestSpecNeedLevels(t *testing.T) {
 		{[]string{"lib/a.go", "api/schemas/v1/x.json"}, SpecNeedSpec, ""},
 		{[]string{"cli/help.go"}, SpecNeedSpec, ""},
 	} {
-		need, err := s.SpecNeedFor("test", tc.paths)
+		need, err := Needs(s).SpecNeedFor("test", tc.paths)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -90,7 +90,7 @@ func TestSpecNeedLevels(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, protocol := range map[string]string{"lib/svc.proto": "provider:grpc", "lib/mcp_tools.json": "provider:mcp"} {
-		need, err := s.SpecNeedFor("test", []string{path})
+		need, err := Needs(s).SpecNeedFor("test", []string{path})
 		if err != nil || need.Level != SpecNeedSpec || !strings.HasPrefix(need.Paths[0].Contract, "provider:") {
 			t.Fatalf("a detected provider is not a contract surface: %s %v %+v", protocol, err, need)
 		}

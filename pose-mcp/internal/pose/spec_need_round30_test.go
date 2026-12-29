@@ -55,7 +55,7 @@ func TestAClaimMatchesItsPathInEitherLayout(t *testing.T) {
 	os.WriteFile(filepath.Join(root, ".pose/specs/delta.md"), []byte(body), 0o644)
 	git("add", "-A")
 	git("commit", "-q", "-m", "delta")
-	need, err := (Store{Root: root}).SpecNeedFor("test", []string{".pose/project/specs/notes/a.md"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("test", []string{".pose/project/specs/notes/a.md"})
 	if err != nil || need.Level != SpecNeedReuse || need.Spec != "delta" {
 		t.Fatalf("M9: a layout-2 path missed its layout-1 claim: %v %+v", err, need)
 	}
@@ -74,7 +74,7 @@ func TestAnUnreadableSpecMakesTheMeasureIncomplete(t *testing.T) {
 	if _, err := os.ReadFile(path); err == nil {
 		t.Skip("the file stays readable (running as root)")
 	}
-	need, err := (Store{Root: root}).SpecNeedFor("test", []string{"lib/free.go"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("test", []string{"lib/free.go"})
 	if err != nil || len(need.Incomplete) == 0 {
 		t.Fatalf("M12: an unreadable owner gave an unqualified %s: %v %+v", need.Level, err, need)
 	}

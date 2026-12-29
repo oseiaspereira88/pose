@@ -719,7 +719,7 @@ func cmdReviewVerify(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose review verify: %v\n", err)
 		return 1
 	}
-	verification, err := store.VerifyReviewBundle(ref)
+	verification, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review verify: %v\n", err)
 		return 1
@@ -1402,7 +1402,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	if policy.ReviewBundles {
-		verification, verifyErr := store.VerifyReviewBundle(ref)
+		verification, verifyErr := posemodel.Verification(store).VerifyReviewBundle(ref)
 		if verifyErr != nil {
 			fmt.Fprintf(stderr, "pose review record: %v\n", verifyErr)
 			return 1
@@ -2576,7 +2576,7 @@ func verifyCloseoutPublication(store posemodel.Store, ref string, decision posem
 		render(io.Discard, stderr).Failure("pose close: the closeout of " + ref + " changed while its gates ran (" + why + "); run `pose close " + ref + "` again")
 		return posemodel.CloseoutState{}, 1
 	}
-	current, err := store.CurrentCloseoutDecision(ref)
+	current, err := posemodel.CloseoutPolicyFor(store).CurrentCloseoutDecision(ref)
 	if err != nil {
 		render(io.Discard, stderr).Failure("pose close: " + err.Error())
 		return posemodel.CloseoutState{}, 1

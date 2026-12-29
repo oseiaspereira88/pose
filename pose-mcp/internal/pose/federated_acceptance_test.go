@@ -283,7 +283,7 @@ func TestFederatedAcceptanceCarriedForwardProof(t *testing.T) {
 				if !found {
 					t.Fatalf("manifest omitted post-subject carried evidence: %+v", report.Manifest)
 				}
-				verification, err := (Store{Root: source}).VerifyReviewBundle("spec:backend")
+				verification, err := Verification(Store{Root: source}).VerifyReviewBundle("spec:backend")
 				if err != nil || verification.Bundle == nil {
 					t.Fatalf("source bundle unavailable: %v", err)
 				}
@@ -404,18 +404,18 @@ func TestFederatedManifestIsSealedAndInvalidatesCoordinatorReview(t *testing.T) 
 			t.Fatalf("attest coordinator %s bundle: %v", scope, err)
 		}
 	}
-	first, err := store.VerifyReviewBundle("roadmap:program")
+	first, err := Verification(store).VerifyReviewBundle("roadmap:program")
 	if err != nil || !first.Fresh || !first.Approved || first.Bundle == nil || first.Bundle.Payload.FederatedManifest == nil {
 		t.Fatalf("coordinator bundle did not seal current federated snapshot: verification=%+v err=%v", first, err)
 	}
 	firstManifestDigest := first.Bundle.Payload.FederatedManifest.Digest
 	sourceAuthorized = false
-	revoked, err := store.VerifyReviewBundle("roadmap:program")
+	revoked, err := Verification(store).VerifyReviewBundle("roadmap:program")
 	if err != nil || revoked.Fresh || revoked.Approved {
 		t.Fatalf("authorization revocation did not invalidate coordinator review: verification=%+v err=%v", revoked, err)
 	}
 	sourceAuthorized = true
-	restored, err := store.VerifyReviewBundle("roadmap:program")
+	restored, err := Verification(store).VerifyReviewBundle("roadmap:program")
 	if err != nil || !restored.Fresh || !restored.Approved {
 		t.Fatalf("restored authorization did not restore the unchanged sealed snapshot: verification=%+v err=%v", restored, err)
 	}
@@ -426,7 +426,7 @@ func TestFederatedManifestIsSealedAndInvalidatesCoordinatorReview(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	stale, err := store.VerifyReviewBundle("roadmap:program")
+	stale, err := Verification(store).VerifyReviewBundle("roadmap:program")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -671,7 +671,7 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	if _, err := Attestations(store).RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
 		t.Fatalf("attest consumer spec: %v", err)
 	}
-	if verification, err := store.VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
+	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
 		t.Fatalf("approved consumer review is not fresh: %+v err=%v", verification, err)
 	}
 	closeout, err := store.GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
@@ -684,12 +684,12 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	if err != nil || closeout.Terminal || !strings.Contains(strings.Join(closeout.Blockers, " "), "xref:source/spec:backend:consumer-trust-not-adopted") {
 		t.Fatalf("revoked trust did not block spec closeout: %+v err=%v", closeout, err)
 	}
-	if verification, err := store.VerifyReviewBundle("spec:backend"); err != nil || verification.Fresh || verification.Approved {
+	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || verification.Fresh || verification.Approved {
 		t.Fatalf("revoked trust did not stale the approved spec review: %+v err=%v", verification, err)
 	}
 
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{"source": trust})
-	if verification, err := store.VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
+	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
 		t.Fatalf("restored trust did not restore the sealed review: %+v err=%v", verification, err)
 	}
 
@@ -1019,7 +1019,7 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 	}
 	attest(legacy)
 
-	fresh, err := store.VerifyReviewBundle("milestone:program/core")
+	fresh, err := Verification(store).VerifyReviewBundle("milestone:program/core")
 	if err != nil || !fresh.Fresh || !fresh.Approved || fresh.Bundle == nil || fresh.Bundle.BundleID != legacy.BundleID {
 		t.Fatalf("legacy milestone seal lost freshness under the new engine: %+v err=%v", fresh, err)
 	}
@@ -1027,7 +1027,7 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 		t.Fatalf("current bundle did not resolve the legacy seal: %+v err=%v", current, err)
 	}
 	*sourceAuthorized = false
-	if revoked, err := store.VerifyReviewBundle("milestone:program/core"); err != nil || revoked.Fresh || revoked.Approved {
+	if revoked, err := Verification(store).VerifyReviewBundle("milestone:program/core"); err != nil || revoked.Fresh || revoked.Approved {
 		t.Fatalf("revocation did not stale the legacy milestone seal: %+v err=%v", revoked, err)
 	}
 	*sourceAuthorized = true
@@ -1041,12 +1041,12 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 		t.Fatalf("new milestone seal did not carry its own manifest: %+v", sealed.Payload.FederatedManifest)
 	}
 	attest(sealed)
-	renewed, err := store.VerifyReviewBundle("milestone:program/core")
+	renewed, err := Verification(store).VerifyReviewBundle("milestone:program/core")
 	if err != nil || !renewed.Fresh || !renewed.Approved || renewed.Bundle.BundleID != sealed.BundleID {
 		t.Fatalf("new milestone seal is not the fresh approved bundle: %+v err=%v", renewed, err)
 	}
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	if revoked, err := store.VerifyReviewBundle("milestone:program/core"); err != nil || revoked.Fresh || revoked.Approved {
+	if revoked, err := Verification(store).VerifyReviewBundle("milestone:program/core"); err != nil || revoked.Fresh || revoked.Approved {
 		t.Fatalf("revoked trust did not stale the new milestone seal: %+v err=%v", revoked, err)
 	}
 }

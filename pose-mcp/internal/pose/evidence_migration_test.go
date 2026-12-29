@@ -49,7 +49,7 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 	f, run, conclusion := approvedLayoutTwoFixture(t)
 	root := f.store.Root
 	store := Store{Root: root}
-	before, err := store.VerifyReviewBundle("spec:backend")
+	before, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 		t.Fatalf("%d keyed journal entries for %d ledgers", keyed, len(plan.Ledgers))
 	}
 	commitKeyedFixture(t, root, "keyed")
-	after, err := store.VerifyReviewBundle("spec:backend")
+	after, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil || after.Approved != before.Approved || strings.Join(after.Blockers, ";") != strings.Join(before.Blockers, ";") {
 		t.Fatalf("the verdict changed: before %v %v, after %v %v (%v)", before.Approved, before.Blockers, after.Approved, after.Blockers, err)
 	}

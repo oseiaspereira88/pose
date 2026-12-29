@@ -402,7 +402,7 @@ func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOut
 			if _, done := freshness[bundle.BundleID]; !done {
 				if freshnessChecks < governanceMaxFreshnessChecks {
 					freshnessChecks++
-					verification, verifyErr := verifier.VerifyReviewBundle(bundle.Payload.Scope.Ref)
+					verification, verifyErr := Verification(verifier).VerifyReviewBundle(bundle.Payload.Scope.Ref)
 					if verifyErr != nil {
 						freshness[bundle.BundleID] = "unknown"
 					} else if verification.Fresh {

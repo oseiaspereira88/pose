@@ -58,7 +58,7 @@ func TestAKeyedReviewIsKeptAndReadWithItsBundle(t *testing.T) {
 			t.Errorf("the ledger directory %s was written", v1)
 		}
 	}
-	verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
+	verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
 	if err != nil || !verification.Approved {
 		t.Fatalf("verify: %+v %v", verification.Blockers, err)
 	}

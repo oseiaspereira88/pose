@@ -90,8 +90,8 @@ func TestDoctorCloseoutMemoLinearEquivalenceAndCount(t *testing.T) {
 		}
 		plain := query
 		plain.doctorCloseoutMemo = nil
-		want, wantErr := plain.closeoutReviewsOwed()
-		got, err := query.closeoutReviewsOwed()
+		want, wantErr := OwedReviews(plain).closeoutReviewsOwed()
+		got, err := OwedReviews(query).closeoutReviewsOwed()
 		if !reflect.DeepEqual(got, want) || fmt.Sprint(err) != fmt.Sprint(wantErr) {
 			t.Fatalf("owed differs: memo=%+v/%v plain=%+v/%v", got, err, want, wantErr)
 		}

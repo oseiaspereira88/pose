@@ -64,8 +64,8 @@ func startRecordPath(root, slug string) string {
 }
 
 // AtomicStartAdopted reads the review policy's capability.
-func (s Store) AtomicStartAdopted() (bool, error) {
-	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
+func (s ReviewSettings) AtomicStartAdopted() (bool, error) {
+	policy, err := s.GetReviewPolicy()
 	if err != nil {
 		return false, err
 	}
@@ -108,7 +108,7 @@ func (s Store) PreviewStart(slug string) (StartPlan, error) {
 	plan.CheckReadiness(readErr, func(waiting []WaitingRef) ([]string, bool) {
 		return deferredStartDependencies(SettingsReader(s).Load, waiting)
 	}, func() ([]WaitingRef, error) {
-		adopted, err := s.AgencyReadinessAdopted()
+		adopted, err := ReviewSettingsFor(s).AgencyReadinessAdopted()
 		if err != nil || !adopted {
 			return nil, nil
 		}
@@ -155,7 +155,7 @@ func startJournal(s Store) specapi.StartJournal[WaitingRef, Diagnostic, Contract
 	files := s.fsys()
 	path := func(rel string) string { return filepath.Join(s.Root, filepath.FromSlash(rel)) }
 	return specapi.StartJournal[WaitingRef, Diagnostic, ContractNodesProjection]{
-		Adopted: s.AtomicStartAdopted, Validate: ValidateSlug, Preview: s.PreviewStart, Clock: engineEffects(),
+		Adopted: ReviewSettingsFor(s).AtomicStartAdopted, Validate: ValidateSlug, Preview: s.PreviewStart, Clock: engineEffects(),
 		Lock: func(slug, op string) (func(), error) { return lockStart(s.Root, slug, op) },
 		ReadRecord: func(slug string) (StartRecord, bool, error) {
 			return readStartRecordIn(files, startRecordPath(s.Root, slug))
@@ -259,7 +259,7 @@ func (s Store) GetStartStatus(slug string) (StartStatus, error) {
 	}
 	status.Status = spec.Status
 	status.Obligations = s.startObligations(slug)
-	adopted, err := s.AtomicStartAdopted()
+	adopted, err := ReviewSettingsFor(s).AtomicStartAdopted()
 	if err != nil {
 		return status, err
 	}

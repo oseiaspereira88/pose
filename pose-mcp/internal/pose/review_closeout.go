@@ -1582,7 +1582,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	// An adopted closeout review policy decides an aggregate scope before the
 	// legacy shortcuts: neither enabled=false nor an adoption cutoff weakens
 	// what it requires (spec pose-closeout-review-policy-by-cost-benefit).
-	decision, exempt, err := s.closeoutReviewGate(ref, policy)
+	decision, exempt, err := CloseoutPolicyFor(s).closeoutReviewGate(ref, policy)
 	if err != nil {
 		return eval, err
 	}
@@ -1625,7 +1625,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	}
 	if policy.SchemaVersion >= ReviewPolicySchemaVersion && policy.ReviewBundles {
 		done, _ := scopeLifecycleFor(s).scopeLifecycleDone(scope)
-		verification, verifyErr := s.VerifyReviewBundle(ref)
+		verification, verifyErr := Verification(s).VerifyReviewBundle(ref)
 		if verifyErr == nil && verification.Approved {
 			eval.Fresh = verification.Fresh
 			eval.Approved = verification.Approved
@@ -2963,7 +2963,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	// keeps the scope from being terminal, so close refuses through every
 	// surface that asks this function.
 	if scope.Kind == "spec" {
-		if adopted, adoptErr := s.AgencyReadinessAdopted(); adoptErr == nil && adopted {
+		if adopted, adoptErr := ReviewSettingsFor(s).AgencyReadinessAdopted(); adoptErr == nil && adopted {
 			restrictions, restrictErr := s.GovernedEffectRestrictions(PhaseCloseout, []string{scope.Slug})
 			if restrictErr != nil {
 				return state, restrictErr
@@ -3084,9 +3084,9 @@ func reviewStandingFor(s Store) reviewStanding {
 	return reviewStanding{
 		readAttestations:    ReviewArchiveFor(s).ReadReviewAttestations,
 		readBundles:         ReviewArchiveFor(s).ReadReviewBundles,
-		childReviewStanding: s.childReviewStanding,
+		childReviewStanding: verificationFor(s).childReviewStanding,
 		scopeLifecycleDone:  scopeLifecycleFor(s).scopeLifecycleDone,
-		validate:            s.validateBundleAttestationWith,
+		validate:            attestationChecksFor(s).validateBundleAttestationWith,
 	}
 }
 

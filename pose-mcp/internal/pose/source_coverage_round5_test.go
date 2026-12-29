@@ -51,7 +51,7 @@ func TestABundleWithoutASealedInstantIsALossNotTheOldest(t *testing.T) {
 	writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
 	// Either the verification refuses (the history has a record that cannot be placed) or it
 	// does not approve; it never retains the earlier approval over it.
-	if v, err := store.VerifyReviewBundle("spec:backend"); err == nil && v.Approved {
+	if v, err := Verification(store).VerifyReviewBundle("spec:backend"); err == nil && v.Approved {
 		t.Fatalf("an earlier approval stood over a rejection whose place in time was lost: %v", v.Blockers)
 	}
 }

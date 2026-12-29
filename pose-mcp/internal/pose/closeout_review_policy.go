@@ -116,12 +116,12 @@ func (d CloseoutReviewDecision) Review() string {
 // EvaluateCloseoutReview answers whether an aggregate scope owes its own
 // review under the adopted policy. A legacy policy returns Adopted=false and
 // the caller keeps the legacy rule.
-func (s Store) EvaluateCloseoutReview(ref string) (CloseoutReviewDecision, error) {
-	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+func (s CloseoutPolicyReader) EvaluateCloseoutReview(ref string) (CloseoutReviewDecision, error) {
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return CloseoutReviewDecision{}, err
 	}
-	return closeoutEvaluationFor(s).evaluateCloseoutReview(ref, policy)
+	return s.evaluation.evaluateCloseoutReview(ref, policy)
 }
 
 func (s closeoutEvaluation) evaluateCloseoutReview(ref string, policy ReviewPolicy) (CloseoutReviewDecision, error) {
@@ -403,12 +403,12 @@ func (s closeoutDependencies) localScopeClosed(scope string) bool {
 // CurrentCloseoutDecision is the decision for an open aggregate scope now:
 // the evaluator, then every protection that can only make it stronger. It is
 // what close judges before publishing and again inside the protected region.
-func (s Store) CurrentCloseoutDecision(ref string) (CloseoutReviewDecision, error) {
-	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+func (s CloseoutPolicyReader) CurrentCloseoutDecision(ref string) (CloseoutReviewDecision, error) {
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return CloseoutReviewDecision{}, err
 	}
-	return closeoutDecisionReaderFor(s).currentCloseoutDecision(ref, policy)
+	return s.decision.currentCloseoutDecision(ref, policy)
 }
 
 func (s closeoutDecisionReader) currentCloseoutDecision(ref string, policy ReviewPolicy) (CloseoutReviewDecision, error) {
@@ -537,7 +537,7 @@ func (s closeoutMembers) milestoneExitGate(scope ScopeRef) string {
 // adoption keeps its sealed contract (nil decision); an open scope is decided
 // now. A review recorded on the scope, required or not, is never bypassed: it
 // is verified as before and its veto stands. An unknown input never exempts.
-func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutReviewDecision, bool, error) {
+func (s CloseoutPolicyReader) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutReviewDecision, bool, error) {
 	if !policy.CloseoutReviewAdopted() {
 		return nil, false, nil
 	}
@@ -545,25 +545,25 @@ func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutRev
 	if err != nil || (scope.Kind != "milestone" && scope.Kind != "roadmap") {
 		return nil, false, err
 	}
-	receipt, err := Receipts(s).ReadCloseoutReceipt(ref)
+	receipt, err := s.receipts.ReadCloseoutReceipt(ref)
 	if err != nil {
 		return nil, false, err
 	}
 	if receipt != nil {
-		if err := closeoutReceiptStands(closeoutEvaluationFor(s).closeoutSubject, *receipt, policy); err != nil {
+		if err := closeoutReceiptStands(s.evaluation.closeoutSubject, *receipt, policy); err != nil {
 			return nil, false, err
 		}
 		decision := receipt.Decision
-		return &decision, !decision.Required && !scopeReviewRecorded(ReviewArchiveFor(s).ReadReviewBundles, ReviewRecordsFor(s), ref), nil
+		return &decision, !decision.Required && !scopeReviewRecorded(s.archive.ReadReviewBundles, s.records, ref), nil
 	}
-	if s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope) {
+	if s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(s.approvedBeforeAdoption, scope) {
 		return nil, false, nil
 	}
-	decision, err := closeoutDecisionReaderFor(s).currentCloseoutDecision(ref, policy)
+	decision, err := s.decision.currentCloseoutDecision(ref, policy)
 	if err != nil {
 		return nil, false, err
 	}
-	return &decision, !decision.Required && decision.Known && !scopeReviewRecorded(ReviewArchiveFor(s).ReadReviewBundles, ReviewRecordsFor(s), ref), nil
+	return &decision, !decision.Required && decision.Known && !scopeReviewRecorded(s.archive.ReadReviewBundles, s.records, ref), nil
 }
 
 // closeoutReceiptStands checks a receipt against the scope it closed: the
@@ -699,34 +699,34 @@ func (s closeoutEvaluation) closeoutSubject(ref string) ([]string, string, []str
 // under, never re-evaluated, and no receipt is backfilled for them. A close
 // interrupted between its status and its receipt left an intent, so it stays
 // incomplete instead of reading as history.
-func (s Store) closeoutScopeHistorical(scope ScopeRef) bool {
+func (s CloseoutPolicyReader) closeoutScopeHistorical(scope ScopeRef) bool {
 	slug := scope.Slug
 	if scope.Kind == "milestone" {
 		slug = scope.Roadmap
 	}
-	rm, err := Roadmaps(s).Get(slug)
+	rm, err := s.roadmap(slug)
 	if err != nil || rm.Status != "done" {
 		return false
 	}
 	ref := "roadmap:" + slug
-	if receipt, err := Receipts(s).ReadCloseoutReceipt(ref); err != nil || receipt != nil {
+	if receipt, err := s.receipts.ReadCloseoutReceipt(ref); err != nil || receipt != nil {
 		return false
 	}
-	pending, err := closeoutIntentPending(s.fsys(), Receipts(s).CloseoutReceiptPath, ref)
+	pending, err := closeoutIntentPending(s.files, s.receipts.CloseoutReceiptPath, ref)
 	if err != nil || pending {
 		return false
 	}
-	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return false
 	}
 	// The legacy cutoff, created before review adoption and done, is positive
 	// evidence of a legacy closure; a disabled policy is not, it proves
 	// nothing about when the roadmap closed (review round 13, N42).
-	if required, err := closeoutMembersFor(s).reviewRequiredForScope(ScopeRef{Kind: "roadmap", Slug: slug}, policy); err == nil && !required && policy.Enabled {
+	if required, err := s.members.reviewRequiredForScope(ScopeRef{Kind: "roadmap", Slug: slug}, policy); err == nil && !required && policy.Enabled {
 		return true
 	}
-	return reviewHistoryReaderFor(s).approvedBeforeAdoption(ref)
+	return s.approvedBeforeAdoption(ref)
 }
 
 // approvedBeforeAdoption reports an aggregate scope with its own approved
@@ -792,7 +792,7 @@ func (s Store) computeClosedByReceipt(ref string) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if !s.closeoutScopeHistorical(scope) && !milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope) {
+		if !CloseoutPolicyFor(s).closeoutScopeHistorical(scope) && !milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope) {
 			return false, nil
 		}
 	}
@@ -866,11 +866,11 @@ type CloseoutReviewOwing struct {
 // CloseoutReviewsOwed lists the open milestones and roadmaps that, under the
 // adopted closeout review policy, owe a review they do not have. A legacy
 // policy returns nothing. Close remains the authoritative gate.
-func (s Store) CloseoutReviewsOwed() ([]CloseoutReviewOwing, error) {
+func (s ReviewObligations) CloseoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 	// Legacy instances have no generation to certify. Preserve their existing
 	// advisory diagnostic path instead of turning every owed review into an
 	// operation error merely because the index is unversioned.
-	if s.ReadIndexGeneration().Status == IndexGenerationLegacy {
+	if s.generation().Status == IndexGenerationLegacy {
 		return s.closeoutReviewsOwed()
 	}
 	// Every open milestone and roadmap is asked in one read-view operation:
@@ -879,10 +879,8 @@ func (s Store) CloseoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 	// pose-doctor-asks-every-closeout-in-one-operation).
 	var owing []CloseoutReviewOwing
 	var err error
-	viewErr := s.WithReviewOperationView(func(shared Store) {
-		shared.withDoctorCloseoutMemo(func(query Store) {
-			owing, err = query.closeoutReviewsOwed()
-		})
+	viewErr := s.withView(func(query ReviewObligations) {
+		owing, err = query.closeoutReviewsOwed()
 	})
 	if err != nil {
 		return nil, err
@@ -893,12 +891,12 @@ func (s Store) CloseoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 	return owing, nil
 }
 
-func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
-	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+func (s ReviewObligations) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	if err != nil || !policy.CloseoutReviewAdopted() {
 		return nil, err
 	}
-	roadmaps, err := Roadmaps(s).List()
+	roadmaps, err := s.list()
 	if err != nil {
 		return nil, err
 	}
@@ -911,7 +909,7 @@ func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 	}
 	owing := []CloseoutReviewOwing{}
 	for _, ref := range refs {
-		closed, err := s.doctorMemoClosedByReceipt(ref)
+		closed, err := s.closed(ref)
 		if err != nil {
 			return nil, err
 		}
@@ -922,7 +920,7 @@ func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 		// current policy, but its terminal evidence must still stand: one
 		// that no longer verifies is listed with the check that says why
 		// (review round 6, N23).
-		if scope, err := ParseScopeRef(ref); err == nil && (s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope)) {
+		if scope, err := ParseScopeRef(ref); err == nil && (s.policy.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(s.policy.approvedBeforeAdoption, scope)) {
 			owing = append(owing, CloseoutReviewOwing{
 				Scope:    ref,
 				Decision: CloseoutReviewDecision{Scope: ref, Adopted: true, Known: true, Required: true, Reason: "closed before adoption; its sealed closure no longer verifies"},
@@ -934,7 +932,7 @@ func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 		// The applicable gate, not the current threshold alone: a receipt
 		// keeps the decision it closed under, and a review recorded on the
 		// scope anyway stands until it approves (review round 7, N26).
-		gated, exempt, err := s.closeoutReviewGate(ref, policy)
+		gated, exempt, err := s.policy.closeoutReviewGate(ref, policy)
 		if err != nil {
 			owing = append(owing, CloseoutReviewOwing{Scope: ref, Decision: CloseoutReviewDecision{Scope: ref, Adopted: true, Required: true, Reason: err.Error()}, Previous: "unknown: no snapshot of the earlier policy or composition is recorded", Action: "resolve " + err.Error()})
 			continue
@@ -945,7 +943,7 @@ func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 		decision := *gated
 		// A recorded approval counts only while it satisfies the current
 		// obligation: fresh, for the scope as it is now.
-		if eval, err := s.ReviewCheck(ref); err == nil && eval.Approved && eval.Fresh {
+		if eval, err := s.check(ref); err == nil && eval.Approved && eval.Fresh {
 			continue
 		}
 		action := "seal and review " + ref + " (`pose review bundle " + ref + " --seal`), then `pose close " + ref + "`"
@@ -1032,10 +1030,12 @@ func receiptReaderFor(s Store) receiptReader {
 		readReceipt:             Receipts(s).ReadCloseoutReceipt,
 		root:                    s.Root,
 		approvedBeforeAdoption:  reviewHistoryReaderFor(s).approvedBeforeAdoption,
-		closeoutScopeHistorical: s.closeoutScopeHistorical,
+		closeoutScopeHistorical: CloseoutPolicyFor(s).closeoutScopeHistorical,
 		closeoutSubject:         closeoutEvaluationFor(s).closeoutSubject,
 		files:                   s.fsys(),
-		verify:                  s.proportionalReviewVerificationOf,
+		verify: func(scope string) (ReviewBundleVerification, error) {
+			return proportionalFor(s).proportionalReviewVerificationOf(scope)
+		},
 	}
 }
 
@@ -1055,5 +1055,54 @@ func closeoutEvaluationFor(s Store) closeoutEvaluation {
 		roadmap:                 Roadmaps(s).Get,
 		writeProjectID:          s.WriteProjectID,
 		closeoutCanonicalMember: s.closeoutCanonicalMember,
+	}
+}
+
+// CloseoutPolicyReader distinguishes today's decision from the one sealed
+// in a receipt or established by pre-adoption history.
+type CloseoutPolicyReader struct {
+	root                   string
+	files                  Files
+	evaluation             closeoutEvaluation
+	decision               closeoutDecisionReader
+	receipts               CloseoutReceipts
+	archive                ReviewArchive
+	records                ReviewRecords
+	approvedBeforeAdoption func(string) bool
+	roadmap                func(string) (*Roadmap, error)
+	members                closeoutMembers
+}
+
+func CloseoutPolicyFor(s Store) CloseoutPolicyReader {
+	return CloseoutPolicyReader{
+		root: s.Root, files: s.fsys(), evaluation: closeoutEvaluationFor(s), decision: closeoutDecisionReaderFor(s),
+		receipts: Receipts(s), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s),
+		approvedBeforeAdoption: reviewHistoryReaderFor(s).approvedBeforeAdoption,
+		roadmap:                Roadmaps(s).Get, members: closeoutMembersFor(s),
+	}
+}
+
+// ReviewObligations lists outstanding reviews in one consistent read view.
+type ReviewObligations struct {
+	root       string
+	files      Files
+	generation func() IndexGenerationView
+	withView   func(func(ReviewObligations)) error
+	list       func() ([]Roadmap, error)
+	closed     func(string) (bool, error)
+	policy     CloseoutPolicyReader
+	check      func(string) (ReviewEvaluation, error)
+}
+
+func OwedReviews(s Store) ReviewObligations {
+	return ReviewObligations{
+		root: s.Root, files: s.fsys(), generation: s.ReadIndexGeneration,
+		list: Roadmaps(s).List, closed: s.doctorMemoClosedByReceipt,
+		policy: CloseoutPolicyFor(s), check: s.ReviewCheck,
+		withView: func(run func(ReviewObligations)) error {
+			return s.WithReviewOperationView(func(shared Store) {
+				shared.withDoctorCloseoutMemo(func(query Store) { run(OwedReviews(query)) })
+			})
+		},
 	}
 }

@@ -249,8 +249,8 @@ func EditorialAllowed(node ContractNode, acknowledged NodeState) bool {
 func ContractNodeIDValid(id string) bool { return contractNodeIDRE.MatchString(id) }
 
 // ContractNodesAdopted reads the review policy's capability.
-func (s Store) ContractNodesAdopted() (bool, error) {
-	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
+func (s ReviewSettings) ContractNodesAdopted() (bool, error) {
+	policy, err := s.GetReviewPolicy()
 	if err != nil {
 		return false, err
 	}

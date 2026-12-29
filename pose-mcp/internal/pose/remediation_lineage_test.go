@@ -236,7 +236,7 @@ func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 		t.Fatalf("order changed bundle: %v", err)
 	}
 	setLinks("spec:a@simplification, spec:b@revert")
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

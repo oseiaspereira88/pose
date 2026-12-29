@@ -64,7 +64,7 @@ func TestDelegatedReviewRequestIsFulfilledByAVerifiedRun(t *testing.T) {
 	if err != nil || done.State != ActionStateFulfilled || done.Satisfaction != SatisfactionSatisfied || done.Answer != "changes-requested" {
 		t.Fatalf("fulfil: %+v %v", done, err)
 	}
-	if verification, _ := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); verification.Approved {
+	if verification, _ := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); verification.Approved {
 		t.Fatal("a fulfilled rejection approved the scope")
 	}
 	// A fulfilled request is not waiting (review round 3, R3-F02).
@@ -160,7 +160,7 @@ func TestDelegatedReviewRequestIsFulfilledByACIRunner(t *testing.T) {
 	if read, err := (Store{Root: other}).LoadActionRequest(view.Request.ID); err != nil || read.State != ActionStateFulfilled {
 		t.Fatalf("the fulfilment does not verify in another checkout: %+v %v", read, err)
 	}
-	if verification, err := (Store{Root: other}).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
+	if verification, err := Verification(Store{Root: other}).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
 		t.Fatalf("the run-backed attestation does not verify in another checkout: %v %v", verification.Blockers, err)
 	}
 }

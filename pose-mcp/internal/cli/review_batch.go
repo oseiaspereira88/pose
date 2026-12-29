@@ -2087,7 +2087,7 @@ var batchCloseHeld func(slug string) string
 // batchApprovalWhy is batchApprovalHolds with, when the approval does not
 // hold, the reason the verification gives for not carrying an earlier one.
 func batchApprovalWhy(store posemodel.Store, ref string) (bool, string) {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil {
 		return false, ""
 	}
@@ -2192,7 +2192,7 @@ func approvalFixes(store posemodel.Store, wt, ref string) []string {
 // approval again keeps them in the record it rewrites (batch round 30,
 // Carry12).
 func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
 		return nil
 	}
@@ -2220,7 +2220,7 @@ func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp
 }
 
 func approvalFollowUps(store posemodel.Store, wt, ref string) (int, error) {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil {
 		return 0, nil
 	}
@@ -2256,7 +2256,7 @@ func approvalFollowUps(store posemodel.Store, wt, ref string) (int, error) {
 // follow-ups no batch decided: approved, with the approving run and the
 // undecided findings as its triage. False when every one is decided.
 func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchScope, bool) {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
 		return reviewBatchScope{}, false
 	}
@@ -2352,7 +2352,7 @@ func carryApprovalWithFixes(store posemodel.Store, wt, ref string, decisions []b
 // batchApproval says whether the scope's review bundle carries a current
 // approval, and why it could not tell.
 func batchApproval(store posemodel.Store, ref string) (bool, error) {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil {
 		return false, err
 	}
@@ -3341,7 +3341,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	}
 	// An approval that cannot be verified is a failure to read, not a
 	// request for changes (batch round 14, runs F09).
-	verification, verr := store.VerifyReviewBundle(ref)
+	verification, verr := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if verr != nil {
 		s.State, s.Reason = batchFailed, "the approval could not be verified: "+strings.TrimPrefix(verr.Error(), "pose: ")
 		return nil

@@ -234,7 +234,7 @@ func TestReviewDomainPreflightValidApprovalAndRetryKeepIdentity(t *testing.T) {
 	if err != nil || again.AttestationID != first.AttestationID {
 		t.Fatalf("retry changed identity: %s %s %v", first.AttestationID, again.AttestationID, err)
 	}
-	verification, err := f.store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(f.store).VerifyReviewBundle("spec:backend")
 	if err != nil || !verification.Approved || verification.Attestation.AttestationID != first.AttestationID {
 		t.Fatalf("a valid approval does not verify: %+v %v", verification, err)
 	}
@@ -321,7 +321,7 @@ func TestReviewDomainPreflightLeavesHistoryAlone(t *testing.T) {
 	f := newPreflightFixture(t, nil)
 	historical := persistHistoricalAttestation(t, f.store, f.orphanFindingApproval(), f.now.Add(time.Minute))
 	before := poseTreeSnapshot(t, f.root)
-	verification, err := f.store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(f.store).VerifyReviewBundle("spec:backend")
 	if err != nil || verification.Approved || verification.Attestation == nil || verification.Attestation.AttestationID != historical.AttestationID {
 		t.Fatalf("persisted history was not judged as it is: %+v %v", verification, err)
 	}

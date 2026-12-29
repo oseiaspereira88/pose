@@ -313,6 +313,6 @@ func reuseFor(s Store) reviewReuseEvaluator {
 		root: s.Root, files: s.fsys(), state: s.reviewReuse, evidence: Evidence(s),
 		// Keep clock capture lazy for attestations with no reused criteria.
 		begin:           func() reviewReuseEvaluator { return reuseFor(s.reviewOperation()) },
-		verifySignature: authority.verifyStoredReviewAttestationSignature, authorityTime: authority.reviewAuthorityTime, validate: s.validateBundleAttestationWith,
+		verifySignature: authority.verifyStoredReviewAttestationSignature, authorityTime: authority.reviewAuthorityTime, validate: attestationChecksFor(s).validateBundleAttestationWith,
 	}
 }

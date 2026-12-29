@@ -87,7 +87,7 @@ func TestRunProvenanceCLIProofAndAttestation(t *testing.T) {
 	if code, out := runPose(t, root, "review", "verify", "spec:alpha"); code != 0 || !strings.Contains(out, "machine-attested executor declaration") || !strings.Contains(out, "source native-issuer-signed-executor-declaration") {
 		t.Fatal(code, out)
 	}
-	verification, e := s.VerifyReviewBundle("spec:alpha")
+	verification, e := posemodel.Verification(s).VerifyReviewBundle("spec:alpha")
 	if e != nil || !verification.Approved || verification.Assurance.Run == nil {
 		t.Fatal(verification.Blockers, e)
 	}

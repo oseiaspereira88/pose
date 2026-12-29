@@ -88,7 +88,7 @@ func recordAndVerifyOrRefusal(t *testing.T, store Store, scope string, att Revie
 	if err != nil {
 		t.Fatal(err)
 	}
-	verification, err := store.VerifyReviewBundle(scope)
+	verification, err := Verification(store).VerifyReviewBundle(scope)
 	if err != nil {
 		t.Fatal(err)
 	}

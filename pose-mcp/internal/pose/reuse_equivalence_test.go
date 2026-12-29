@@ -43,7 +43,7 @@ func TestBookkeepingChangesKeepCriteriaEquivalentAndCodeChangesNameTheInput(t *t
 	if !sawSubject {
 		t.Fatalf("a code change did not name the changed subject input: %+v", ExplainCriterionReuse(sealed, changed))
 	}
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

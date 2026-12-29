@@ -85,7 +85,7 @@ func TestReviewAssuranceRejectsInvalidCryptographicProof(t *testing.T) {
 				t.Fatalf("fixture is not verified: %+v", valid)
 			}
 			tc.mutate(&f, &att)
-			if len(validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, att)) == 0 {
+			if len(validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, att)) == 0 {
 				t.Fatal("invalid proof passed the gate")
 			}
 			a := f.store.DescribeReviewAssurance(f.bundle, &att)
@@ -160,7 +160,7 @@ func TestReviewConsumersAgreeOnTamperedProof(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(f.root, recorded.Path), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	v, err := f.store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(f.store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

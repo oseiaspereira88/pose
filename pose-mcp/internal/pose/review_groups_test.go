@@ -48,7 +48,7 @@ func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 	} {
 		plan := base()
 		tc.edit(&plan)
-		if err := s.planGroupThread(&plan); err != nil {
+		if err := Rounds(s).planGroupThread(&plan); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if plan.thread == nil || plan.thread.Mode != ReviewThreadNew || plan.session != "" || !strings.Contains(plan.thread.Reason, tc.reason) || !strings.HasPrefix(plan.thread.Reason, "review group g1") {
@@ -136,7 +136,7 @@ func TestReviewGroupThreadSameScope(t *testing.T) {
 	prior := ReviewRun{RunID: "rrn-a", BundleID: "rvb-a", Scope: "spec:x", Status: ReviewRunCompleted, Vendor: "openai", Adapter: "sol"}
 	plan := DispatchPlan{Adapter: "sol", Config: ReviewerAdapter{Vendor: "openai"}, Bundle: ReviewBundle{BundleID: "rvb-b"}, Brief: ReviewBrief{Scope: "spec:x"}, round: 1,
 		group: &ReviewGroupMember{Group: "g1", Prior: &prior}}
-	if err := s.planGroupThread(&plan); err != nil || plan.thread.Mode != ReviewThreadNew || !strings.Contains(plan.thread.Reason, "same scope") {
+	if err := Rounds(s).planGroupThread(&plan); err != nil || plan.thread.Mode != ReviewThreadNew || !strings.Contains(plan.thread.Reason, "same scope") {
 		t.Fatalf("same scope: %v %+v", err, plan.thread)
 	}
 }

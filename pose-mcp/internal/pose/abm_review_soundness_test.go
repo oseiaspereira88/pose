@@ -49,7 +49,7 @@ func TestABMReviewSoundnessSignedRiskIsNotApproval(t *testing.T) {
 	if blockers := requireApprovalRefusal(t, root, before, err); !containsSubstring(blockers, "unapproved or incomplete accepted risk") {
 		t.Fatalf("signed risk bypassed gate: %v", blockers)
 	}
-	if verification, err := store.VerifyReviewBundle("spec:backend"); err != nil || verification.Approved {
+	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || verification.Approved {
 		t.Fatalf("signed risk bypassed gate: %+v %v", verification, err)
 	}
 }
@@ -72,7 +72,7 @@ func TestABMReviewSoundnessNegativeDecisionIsAudit(t *testing.T) {
 		if err != nil || loaded.Decision != decision {
 			t.Fatalf("decision not retained: %+v %v", loaded, err)
 		}
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil || verification.Approved {
 			t.Fatalf("negative decision approved: %+v %v", verification, err)
 		}
@@ -119,7 +119,7 @@ func TestABMReviewSoundnessReuseCannotLaunderRejectedRisk(t *testing.T) {
 		}
 		current := approvedBundleAttestation(bundle, "agent:reuse-risk")
 		current.ReusedFrom = []ReviewAttestationReuse{{Criterion: criterion.ID, FromAttestation: recorded.AttestationID, InputDigest: reviewCriterionInputDigest(bundle, criterion)}}
-		if blockers := validateBundleAttestation(store.validateBundleAttestationWith, bundle, current); !containsSubstring(blockers, "non-approving attestation") {
+		if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, current); !containsSubstring(blockers, "non-approving attestation") {
 			t.Fatalf("reuse laundered rejected risk: %v", blockers)
 		}
 	}
@@ -189,7 +189,7 @@ func TestABMReviewSoundnessJudgmentIsNotAutoApproved(t *testing.T) {
 	if _, err := Attestations(store).RecordReviewAttestation(att, now.Add(2*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +220,7 @@ func TestABMReviewSoundnessJudgmentNeedsAConclusion(t *testing.T) {
 	if !stripped {
 		t.Fatal("fixture must contain a judgment criterion passed with evidence")
 	}
-	blockers := validateBundleAttestation(store.validateBundleAttestationWith, bundle, att)
+	blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att)
 	if !containsSubstring(blockers, "passed with no conclusion") {
 		t.Fatalf("expected a conclusion blocker, got %v", blockers)
 	}
@@ -247,7 +247,7 @@ func TestABMReviewSoundnessOrphanFindingRefusedByStore(t *testing.T) {
 	// The same record persisted before the writer refused it still does not
 	// verify approved.
 	persistHistoricalAttestation(t, store, att, now.Add(time.Minute))
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -317,7 +317,7 @@ func TestABMReviewSoundnessNotApplicableContradictedBySealedEvidence(t *testing.
 	if target == "" {
 		t.Skip("fixture seals no evidence a criterion asks for")
 	}
-	blockers := validateBundleAttestation(store.validateBundleAttestationWith, bundle, att)
+	blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att)
 	if !containsSubstring(blockers, "while the bundle seals evidence of class") {
 		t.Fatalf("expected an applicability contradiction for %s, got %v", target, blockers)
 	}
@@ -362,13 +362,13 @@ func TestABMReviewSoundnessUnstampedBundleKeepsItsVerdict(t *testing.T) {
 	if !judged {
 		t.Fatal("fixture must contain a judgment criterion passed with evidence")
 	}
-	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, bundle, att); !containsSubstring(blockers, "passed with no conclusion") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att); !containsSubstring(blockers, "passed with no conclusion") {
 		t.Fatalf("the contract must apply to the bundle that sealed it: %v", blockers)
 	}
 	// The same attestation against a bundle that predates the contract.
 	legacy := bundle
 	legacy.Payload.GoverningContracts = []string{"component-aware", "review-bundles", "evidence-vocabulary"}
-	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, legacy, att); containsSubstring(blockers, "passed with no conclusion") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, legacy, att); containsSubstring(blockers, "passed with no conclusion") {
 		t.Fatalf("a bundle sealed before the contract must not be judged by it: %v", blockers)
 	}
 }
@@ -451,12 +451,12 @@ func TestABMReviewSoundnessLegacyApplicabilityIsNotRejudged(t *testing.T) {
 	for i := range att.Criteria {
 		att.Criteria[i] = ReviewCriterion{ID: att.Criteria[i].ID, Disposition: "not-applicable", Rationale: "recorded before the contract existed"}
 	}
-	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, bundle, att); !containsSubstring(blockers, "not-applicable") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att); !containsSubstring(blockers, "not-applicable") {
 		t.Fatalf("a bundle sealed under the contract must be held to it: %v", blockers)
 	}
 	legacy := bundle
 	legacy.Payload.GoverningContracts = []string{"component-aware", "review-bundles", "evidence-vocabulary"}
-	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, legacy, att); containsSubstring(blockers, "not-applicable") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, legacy, att); containsSubstring(blockers, "not-applicable") {
 		t.Fatalf("a bundle sealed before the contract must keep its verdict: %v", blockers)
 	}
 }

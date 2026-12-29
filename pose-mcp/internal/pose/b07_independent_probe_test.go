@@ -131,7 +131,7 @@ func TestB07IndependentNegativeSameSecond(t *testing.T) {
 			t.Fatal(e)
 		}
 		if rec.AttestationID < approved.AttestationID {
-			v, e := store.VerifyReviewBundle("spec:backend")
+			v, e := Verification(store).VerifyReviewBundle("spec:backend")
 			t.Logf("approved=%s rejectedLater=%s selected=%v verificationApproved=%v err=%v", approved.AttestationID, rec.AttestationID, v.Attestation.Decision, v.Approved, e)
 			if v.Approved {
 				t.Error("later negative attestation ignored by hash order")

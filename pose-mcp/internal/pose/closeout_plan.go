@@ -230,7 +230,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 	}
 	step(CloseoutStepTrace, CloseoutStateDone, "")
 
-	verification, err := s.VerifyReviewBundle(ref)
+	verification, err := Verification(s).VerifyReviewBundle(ref)
 	if err != nil {
 		return plan, err
 	}

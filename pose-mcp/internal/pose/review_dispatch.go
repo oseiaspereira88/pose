@@ -916,7 +916,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	plan.PriorRuns = currentCount
 	plan.group = member
 	if brief.Kind == ReviewBriefKindReview {
-		if err := s.planReviewThread(&plan); err != nil {
+		if err := Rounds(s).planReviewThread(&plan); err != nil {
 			return DispatchPlan{}, err
 		}
 	}
@@ -1600,7 +1600,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// continuation DraftCheckerSetupLoss).
 	if plan.Purpose == DelegationPurposeReview {
 		checkEnv, err := reviewDraftCheckEnv(func() (string, error) {
-			draftCtx, err := reviewDraftContextBriefed(s.ReviewRoundOf, plan.Bundle, plan.Brief.round)
+			draftCtx, err := reviewDraftContextBriefed(Rounds(s).ReviewRoundOf, plan.Bundle, plan.Brief.round)
 			if err != nil {
 				return "", err
 			}
@@ -1936,7 +1936,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if run.Kind == ReviewBriefKindReview {
 		// The round and the draft's account of it are judged when the run
 		// completes, against the rounds before it (R1, R4).
-		round, err := s.ReviewRoundOf(plan.Bundle)
+		round, err := Rounds(s).ReviewRoundOf(plan.Bundle)
 		if err != nil {
 			return finish(ReviewRunFailed, "the round of the bundle cannot be derived: "+err.Error())
 		}

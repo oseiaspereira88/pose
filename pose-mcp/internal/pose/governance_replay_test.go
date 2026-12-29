@@ -27,7 +27,7 @@ func TestGovernanceReplayCounterfactualDoesNotRewriteFrozenApproval(t *testing.T
 	legacy := bundle
 	legacy.Payload.GoverningContracts = []string{"component-aware", "review-bundles", "evidence-vocabulary"}
 	before, _ := json.Marshal(legacy)
-	frozen, hypothetical := replayReviewBlockers(store.validateBundleAttestationWith, legacy, att)
+	frozen, hypothetical := replayReviewBlockers(attestationChecksFor(store).validateBundleAttestationWith, legacy, att)
 	if len(frozen) != 0 || !containsSubstring(hypothetical, "passed with no conclusion") {
 		t.Fatalf("unexpected replay: frozen=%v hypothetical=%v", frozen, hypothetical)
 	}

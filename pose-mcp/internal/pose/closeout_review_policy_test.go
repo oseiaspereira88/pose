@@ -67,7 +67,7 @@ func closeoutMembersFixture(t *testing.T, milestone, roadmap string) (string, St
 
 func evaluate(t *testing.T, s Store, ref string) CloseoutReviewDecision {
 	t.Helper()
-	decision, err := s.EvaluateCloseoutReview(ref)
+	decision, err := CloseoutPolicyFor(s).EvaluateCloseoutReview(ref)
 	if err != nil {
 		t.Fatalf("%s: %v", ref, err)
 	}
@@ -297,7 +297,7 @@ func closeoutReviewedFixture(t *testing.T, milestone, roadmap string) (string, S
 func TestCloseoutReviewPolicyProtection(t *testing.T) {
 	t.Run("always does not inherit the sole member", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "always", "always")
-		verification, err := s.VerifyReviewBundle("milestone:program/core")
+		verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -312,13 +312,13 @@ func TestCloseoutReviewPolicyProtection(t *testing.T) {
 	t.Run("always ignores unreviewed_milestones", func(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "always", "always")
 		editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: the team accepts it\n")
-		if verification, err := s.VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
+		if verification, err := Verification(s).VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
 			t.Fatalf("a declaration weakened always: %+v %v", verification, err)
 		}
 	})
 	t.Run("never dispenses only the aggregate", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
-		verification, err := s.VerifyReviewBundle("milestone:program/core")
+		verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 		if err != nil || !verification.Approved || verification.ApprovalOrigin != "not-required:milestone_review_required=never" {
 			t.Fatalf("%+v %v", verification, err)
 		}
@@ -339,7 +339,7 @@ func TestCloseoutReviewPolicyProtection(t *testing.T) {
 		if state, err := s.GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
 			t.Fatalf("%+v", state)
 		}
-		owed, err := s.CloseoutReviewsOwed()
+		owed, err := OwedReviews(s).CloseoutReviewsOwed()
 		if err != nil || len(owed) == 0 {
 			t.Fatalf("doctor lost the owed review under enabled=false: %+v %v", owed, err)
 		}
@@ -355,11 +355,11 @@ func TestCloseoutReviewPolicyProtection(t *testing.T) {
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "roadmap-outcome.json"), []byte(`{"schema_version":1,"id":"roadmap-outcome","version":1,"scope":"roadmap","criteria":[{"id":"outcome","description":"x","kind":"judgment","evidence_classes":["integration"]}]}`), 0o644)
 		out, _ := json.Marshal(policy)
 		os.WriteFile(path, out, 0o644)
-		d, err := s.CurrentCloseoutDecision("milestone:program/one")
+		d, err := CloseoutPolicyFor(s).CurrentCloseoutDecision("milestone:program/one")
 		if err != nil || !d.Required || !strings.Contains(d.Reason, "mandatory-human") {
 			t.Fatalf("never dispensed a mandatory-human review: %+v %v", d, err)
 		}
-		if d, _ := s.CurrentCloseoutDecision("roadmap:program"); d.Required {
+		if d, _ := CloseoutPolicyFor(s).CurrentCloseoutDecision("roadmap:program"); d.Required {
 			t.Fatalf("the roadmap kind inherited the milestone's human requirement: %+v", d)
 		}
 	})
@@ -372,7 +372,7 @@ func TestCloseoutReviewPolicyVeto(t *testing.T) {
 		t.Fatal(err, bundle.Blockers)
 	}
 	attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Minute), "rejected")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil || verification.Approved {
 		t.Fatalf("a rejection made by choice was laundered by never: %+v %v", verification, err)
 	}
@@ -449,7 +449,7 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 func TestCloseoutReviewPolicyHistory(t *testing.T) {
 	root, s := inheritedFixture(t)
 	ref := "milestone:program/core"
-	before, err := s.VerifyReviewBundle(ref)
+	before, err := Verification(s).VerifyReviewBundle(ref)
 	if err != nil || !before.Approved {
 		t.Fatalf("legacy inheritance: %+v %v", before, err)
 	}
@@ -461,7 +461,7 @@ func TestCloseoutReviewPolicyHistory(t *testing.T) {
 	setPolicyField(t, root, "adopted_at", "2026-09-01")
 	for _, mode := range []string{"never", "when-justified", "always"} {
 		setCloseoutPolicy(t, root, mode, mode)
-		after, err := s.VerifyReviewBundle(ref)
+		after, err := Verification(s).VerifyReviewBundle(ref)
 		if err != nil || after.Approved != before.Approved || after.ApprovalOrigin != before.ApprovalOrigin {
 			t.Fatalf("%s reinterpreted history: %+v %v", mode, after, err)
 		}
@@ -501,7 +501,7 @@ func TestCloseoutReviewPolicyUnavailable(t *testing.T) {
 	t.Run("invalid policy is refused before any decision", func(t *testing.T) {
 		path := filepath.Join(root, ".pose", "policy", "review.json")
 		editFile(t, path, `"milestone_review_required":"when-justified"`, `"milestone_review_required":"maybe"`)
-		if _, err := s.EvaluateCloseoutReview("milestone:program/one"); err == nil {
+		if _, err := CloseoutPolicyFor(s).EvaluateCloseoutReview("milestone:program/one"); err == nil {
 			t.Fatal("an invalid value decided")
 		}
 	})
@@ -526,7 +526,7 @@ func TestCloseoutReviewPolicyFederation(t *testing.T) {
 	if d.Known || len(d.Diagnostics) == 0 {
 		t.Fatalf("an unauthorized source read as resolved: %+v", d)
 	}
-	if verification, err := s.VerifyReviewBundle(ref); err == nil && verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle(ref); err == nil && verification.Approved {
 		t.Fatalf("the consumer's never exempted a milestone with an unknown producer member: %+v", verification)
 	}
 	if state, err := s.GetCloseoutState(ref); err == nil && state.Terminal {
@@ -577,7 +577,7 @@ func TestCloseoutReviewPolicyReceiptIntegrity(t *testing.T) {
 func TestCloseoutReviewPolicyInterruptedRoadmapClose(t *testing.T) {
 	root, s := closeoutReviewedFixture(t, "never", "never")
 	ref := "roadmap:program"
-	decision, err := s.CurrentCloseoutDecision(ref)
+	decision, err := CloseoutPolicyFor(s).CurrentCloseoutDecision(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -651,7 +651,7 @@ func TestCloseoutReviewPolicyStatusAloneIsNotHistory(t *testing.T) {
 	// Marked done by hand, with no receipt, no intent and no evidence of a
 	// legacy closure: the adopted rule still governs its milestones.
 	editRoadmapFixture(t, root, "status: active\n", "status: done\n")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil || verification.Approved {
 		t.Fatalf("a hand-edited status re-enabled singleton inheritance under always: %+v %v", verification, err)
 	}
@@ -668,12 +668,12 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "milestone-integration.json"), []byte(`{"schema_version":1,"id":"milestone-integration","version":1,"scope":"milestone","criteria":[{"id":"integration","description":"x","kind":"judgment","evidence_classes":["integration"]}]}`), 0o644)
 		setPolicyField(t, root, "overlay_profiles", []string{"human-gate@1"})
 		// The plan selects no overlay here, so it asks for no human either.
-		if d, err := s.CurrentCloseoutDecision("milestone:program/one"); err != nil || d.Required {
+		if d, err := CloseoutPolicyFor(s).CurrentCloseoutDecision("milestone:program/one"); err != nil || d.Required {
 			t.Fatalf("an overlay the plan does not select forced a review: %+v %v", d, err)
 		}
 		// A base profile asking for a human is in the effective plan.
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "milestone-integration.json"), []byte(`{"schema_version":2,"id":"milestone-integration","version":1,"scope":"milestone","independence":"mandatory-human","criteria":[{"id":"integration","description":"x","evidence_classes":["integration"]}]}`), 0o644)
-		if d, err := s.CurrentCloseoutDecision("milestone:program/one"); err != nil || !d.Required || !strings.Contains(d.Reason, "mandatory-human") {
+		if d, err := CloseoutPolicyFor(s).CurrentCloseoutDecision("milestone:program/one"); err != nil || !d.Required || !strings.Contains(d.Reason, "mandatory-human") {
 			t.Fatalf("never dispensed the plan's mandatory-human review: %+v %v", d, err)
 		}
 	})
@@ -778,7 +778,7 @@ func TestCloseoutReviewPolicyRoundThree(t *testing.T) {
 	t.Run("a roadmap receipt binds its cut criteria", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "roadmap:program"
-		decision, err := s.CurrentCloseoutDecision(ref)
+		decision, err := CloseoutPolicyFor(s).CurrentCloseoutDecision(ref)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -840,7 +840,7 @@ func TestCloseoutReviewPolicyRoundFour(t *testing.T) {
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "milestone-integration.json"), []byte(`{"schema_version":1,"id":"milestone-integration","version":1,"scope":"milestone","criteria":[{"id":"integration","description":"x","kind":"judgment","evidence_classes":["integration"]}]}`), 0o644)
 		editFile(t, filepath.Join(root, ".pose/roadmaps/program.md"), "- specs: a, b\n", "- specs: a, b\n\n**Exit gate:** both parts integrate\n")
 		// Round 5 N19: the threshold decides, the gate adds no review.
-		d, err := s.CurrentCloseoutDecision("milestone:program/two")
+		d, err := CloseoutPolicyFor(s).CurrentCloseoutDecision("milestone:program/two")
 		if err != nil || d.Required {
 			t.Fatalf("an exit gate forced the aggregate review under when-justified: %+v %v", d, err)
 		}
@@ -990,7 +990,7 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 				prepare(t, path)
 				defer os.Chmod(path, 0o644)
 				os.WriteFile(filepath.Join(root, ".pose/adr/decision.md"), []byte("Governs [the other](../roadmaps/other.md).\n"), 0o644)
-				d, err := s.EvaluateCloseoutReview("roadmap:pair")
+				d, err := CloseoutPolicyFor(s).EvaluateCloseoutReview("roadmap:pair")
 				if err == nil && d.Known {
 					t.Fatalf("an unresolvable backward target proved absence: %+v", d)
 				}
@@ -1069,10 +1069,10 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 			t.Fatalf("the fixture's legacy roadmap is not closed: %v %v", state.Blockers, err)
 		}
 		setCloseoutPolicy(t, root, "never", "never")
-		if !s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
+		if !CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
 			t.Fatal("the fixture's roadmap is not historical")
 		}
-		if owing, err := s.CloseoutReviewsOwed(); err != nil || len(owing) != 0 {
+		if owing, err := OwedReviews(s).CloseoutReviewsOwed(); err != nil || len(owing) != 0 {
 			t.Fatalf("a standing historical closure was listed: %+v %v", owing, err)
 		}
 		// The member's review is rejected after the roadmap closed.
@@ -1080,7 +1080,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		if state, err := s.GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
 			t.Fatal("the fixture's rejected member left the milestone terminal")
 		}
-		owing, err := s.CloseoutReviewsOwed()
+		owing, err := OwedReviews(s).CloseoutReviewsOwed()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1165,7 +1165,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 			t.Fatal(err, bundle.Blockers)
 		}
 		attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Hour), "rejected")
-		owing, err := s.CloseoutReviewsOwed()
+		owing, err := OwedReviews(s).CloseoutReviewsOwed()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1206,7 +1206,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 		editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 		closeCoreWithReceipt(t, s)
 		roadmapRef := "roadmap:program"
-		decision, err := s.CurrentCloseoutDecision(roadmapRef)
+		decision, err := CloseoutPolicyFor(s).CurrentCloseoutDecision(roadmapRef)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1260,7 +1260,7 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 		milestone, roadmap := "milestone:program/core", "roadmap:program"
 		state := func(ref string) ReviewBundleVerification {
 			t.Helper()
-			v, err := s.VerifyReviewBundle(ref)
+			v, err := Verification(s).VerifyReviewBundle(ref)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1279,7 +1279,7 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 		if v := state(roadmap); v.State != "ready-to-close" || len(v.Blockers) != 0 {
 			t.Fatalf("an exempt roadmap over closed milestones is not ready to close: %+v", v)
 		}
-		decision, err := s.CurrentCloseoutDecision(roadmap)
+		decision, err := CloseoutPolicyFor(s).CurrentCloseoutDecision(roadmap)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1299,7 +1299,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "always", "always")
 		ref := "milestone:program/core"
 		approveCore(t, s, reviewFixtureNow.Add(2*time.Minute))
-		v, err := s.VerifyReviewBundle(ref)
+		v, err := Verification(s).VerifyReviewBundle(ref)
 		if err != nil || !v.Approved || v.State != "ready-to-close" {
 			t.Fatalf("an approved milestone read closed before its explicit close: %+v %v", v, err)
 		}
@@ -1311,7 +1311,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
-		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State != "closed" {
+		if v, err := Verification(s).VerifyReviewBundle(ref); err != nil || v.State != "closed" {
 			t.Fatalf("an approved milestone with its receipt is not closed: %+v %v", v, err)
 		}
 	})
@@ -1319,7 +1319,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
 		closeCoreWithReceipt(t, s)
-		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State != "closed" {
+		if v, err := Verification(s).VerifyReviewBundle(ref); err != nil || v.State != "closed" {
 			t.Fatalf("%+v %v", v, err)
 		}
 		member, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
@@ -1327,7 +1327,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 			t.Fatal(err, member.Blockers)
 		}
 		attestChildReview(t, s, member, reviewFixtureNow.Add(4*time.Hour), "rejected")
-		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State == "closed" || v.Approved {
+		if v, err := Verification(s).VerifyReviewBundle(ref); err != nil || v.State == "closed" || v.Approved {
 			t.Fatalf("a receipt-closed exempt milestone stood over a rejected member: %+v %v", v, err)
 		}
 	})
@@ -1380,16 +1380,16 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 			criteria += "- " + criterion.ID + " [passed] evidence:" + class + ":legacy\n"
 		}
 		federatedTestWrite(t, root, ".pose/reviews/rvw-backend.md", "---\nschema_version: 1\nreview_id: rvw-backend\nscope: spec:backend\nscope_digest: "+digest+"\nprofile: "+plan.BaseProfile+"\nreviewer: agent:test-review\ndecision: approved\nreviewed_at: 2026-09-26T18:30:00Z\nevidence_refs: ["+strings.Join(classes, ", ")+"]\n---\n\n## Criteria\n"+criteria+"\n## Findings\n")
-		if member, err := s.VerifyReviewBundle("spec:backend"); err != nil || !member.Approved {
+		if member, err := Verification(s).VerifyReviewBundle("spec:backend"); err != nil || !member.Approved {
 			t.Skipf("the fixture's legacy attempt does not approve the member: %+v %v", member, err)
 		}
 		ref := "milestone:program/core"
-		v, err := s.VerifyReviewBundle(ref)
+		v, err := Verification(s).VerifyReviewBundle(ref)
 		if err != nil || !v.Approved || v.State != "ready-to-close" || !strings.HasPrefix(v.ApprovalOrigin, "not-required:") {
 			t.Fatalf("an exempt milestone without bundles is not projected as exempt: %+v %v", v, err)
 		}
 		closeCoreWithReceipt(t, s)
-		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State != "closed" {
+		if v, err := Verification(s).VerifyReviewBundle(ref); err != nil || v.State != "closed" {
 			t.Fatalf("an exempt milestone without bundles is not closed by its receipt: %+v %v", v, err)
 		}
 	})
@@ -1402,7 +1402,7 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 			t.Fatal(err, bundle.Blockers)
 		}
 		attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Hour), "approved")
-		if v, err := s.VerifyReviewBundle(roadmap); err != nil || !v.Approved {
+		if v, err := Verification(s).VerifyReviewBundle(roadmap); err != nil || !v.Approved {
 			t.Fatalf("the fixture's roadmap review is not approved: %+v %v", v, err)
 		}
 		member, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow.Add(4*time.Hour))
@@ -1410,7 +1410,7 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 			t.Fatal(err, member.Blockers)
 		}
 		attestChildReview(t, s, member, reviewFixtureNow.Add(5*time.Hour), "rejected")
-		if v, err := s.VerifyReviewBundle(roadmap); err == nil && v.Approved {
+		if v, err := Verification(s).VerifyReviewBundle(roadmap); err == nil && v.Approved {
 			t.Fatalf("a roadmap stood over an exempt milestone whose member was rejected: %+v", v)
 		}
 	})
@@ -1469,7 +1469,7 @@ func TestCloseoutReviewPolicyRoundTwelve(t *testing.T) {
 				root, s := closeoutMembersFixture(t, "when-justified", "when-justified")
 				os.WriteFile(filepath.Join(root, ".pose/roadmaps/pair.md"), []byte("---\nslug: pair\nstatus: active\n"+tc.roadmapFrontmatter+"---\n\n## Milestone: m1\n- specs: d\n\n## Milestone: m2\n- specs: e\n"), 0o644)
 				os.WriteFile(filepath.Join(root, ".pose/adr/decision.md"), []byte(tc.adr), 0o644)
-				d, err := s.EvaluateCloseoutReview("roadmap:pair")
+				d, err := CloseoutPolicyFor(s).EvaluateCloseoutReview("roadmap:pair")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1553,7 +1553,7 @@ func TestCloseoutReviewPolicyRoundThirteen(t *testing.T) {
 		}
 		attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Hour), "approved")
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
-		if s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
+		if CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
 			t.Fatal("a roadmap approved after adoption and done without its receipt read as history")
 		}
 	})
@@ -1561,7 +1561,7 @@ func TestCloseoutReviewPolicyRoundThirteen(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "always", "always")
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
 		setPolicyField(t, root, "enabled", false)
-		if s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
+		if CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
 			t.Fatal("enabled=false made a done roadmap history under the adopted policy")
 		}
 	})

@@ -185,7 +185,7 @@ func TestRunProvenanceSignedBindingAndDisclosure(t *testing.T) {
 	if _, e = Attestations(f.store).RecordReviewAttestationEnvelope(ReviewAttestationEnvelope{SchemaVersion: 1, Issuer: att.Envelope.Issuer, Subject: att.Envelope.Subject, Algorithm: att.Envelope.Algorithm, PublicKey: att.Envelope.PublicKey, Signature: att.Envelope.Signature, Attestation: func() ReviewAttestation { x := att; x.Path = ""; x.Envelope = nil; return x }()}, true); e != nil {
 		t.Fatal(e)
 	}
-	verification, e := f.store.VerifyReviewBundle("spec:backend")
+	verification, e := Verification(f.store).VerifyReviewBundle("spec:backend")
 	if e != nil || !verification.Approved || verification.Assurance.Run == nil {
 		t.Fatal(verification.Blockers, e)
 	}
@@ -268,7 +268,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 func TestRunProvenancePrefixAndHumanNeverUpgrade(t *testing.T) {
 	f := provenanceFixture(t, "different-vendor", "implementation-model")
 	att := approvedBundleAttestation(f.bundle, "agent:independent-prefix-only")
-	if blockers := validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, att); len(blockers) == 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, att); len(blockers) == 0 {
 		t.Fatal("prefix-only accepted after opt-in")
 	}
 	att = f.attestation(t)
@@ -481,13 +481,13 @@ func TestRunProvenanceLiveOptInDoesNotGrandfatherPrefix(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if blockers := validateBundleAttestation(s.validateBundleAttestationWith, bundle, att); len(blockers) > 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(s).validateBundleAttestationWith, bundle, att); len(blockers) > 0 {
 		t.Fatal("non-adopting declared compatibility changed", blockers)
 	}
 	policy["delegated_review"] = true
 	raw, _ = json.Marshal(policy)
 	os.WriteFile(path, raw, 0644)
-	blockers := validateBundleAttestation(s.validateBundleAttestationWith, bundle, att)
+	blockers := validateBundleAttestation(attestationChecksFor(s).validateBundleAttestationWith, bundle, att)
 	if len(blockers) == 0 || !strings.Contains(strings.Join(blockers, ";"), "signed run reference") {
 		t.Fatal("old declared gate exempted prefix after live adoption", blockers)
 	}

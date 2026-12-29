@@ -11,8 +11,8 @@ import "fmt"
 const AgencyReadinessPolicyVersion = 1
 
 // AgencyReadinessAdopted reads the review policy's capability.
-func (s Store) AgencyReadinessAdopted() (bool, error) {
-	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
+func (s ReviewSettings) AgencyReadinessAdopted() (bool, error) {
+	policy, err := s.GetReviewPolicy()
 	if err != nil {
 		return false, err
 	}
@@ -73,7 +73,7 @@ func governedEffectDiagnostic(o Obligation, phase, ref string) Diagnostic {
 // adopted, unsatisfied action request restricts the release of one of its
 // specs. Empty when the capability is not adopted or nothing restricts.
 func (s Store) ReleaseGovernedRefusal(specs []string) ([]Diagnostic, error) {
-	adopted, err := s.AgencyReadinessAdopted()
+	adopted, err := ReviewSettingsFor(s).AgencyReadinessAdopted()
 	if err != nil || !adopted {
 		return nil, err
 	}

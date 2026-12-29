@@ -649,11 +649,11 @@ func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef
 		}
 		return "closeout-receipt:" + scope, "sha256:" + digestHex(raw), receipt.SubjectDigest, receipt.PolicyDigest, nil, nil, nil
 	}
-	verification, err := source.VerifyReviewBundle(scope)
+	verification, err := Verification(source).VerifyReviewBundle(scope)
 	// A milestone its roadmap declares has no review of its own: what a consumer can
 	// hold is the review of that roadmap, which sealed the declaration.
 	if err == nil && identity.Kind == "milestone" && strings.HasPrefix(verification.ApprovalOrigin, "declared:") {
-		verification, err = source.VerifyReviewBundle("roadmap:" + identity.Slug)
+		verification, err = Verification(source).VerifyReviewBundle("roadmap:" + identity.Slug)
 	}
 	if err != nil || !verification.Fresh || !verification.Approved || verification.Bundle == nil || verification.Attestation == nil || !closeoutMembersFor(source).sealedDeclarationHolds(verification.Bundle) {
 		return "", "", "", "", nil, nil, []string{scope + ":source-review-not-approved"}

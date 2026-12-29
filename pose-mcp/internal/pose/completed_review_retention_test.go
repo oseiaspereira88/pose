@@ -64,7 +64,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 		store, bundle, _ := retentionFixture(t)
 		closeBackendSpec(t, store)
 		addMatrixCheck(t, store)
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -97,7 +97,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 		}
 		closeBackendSpec(t, store)
 		writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -126,12 +126,12 @@ func TestCompletedReviewRetention(t *testing.T) {
 		}
 		// The writer refuses this approval now; it can only exist as history.
 		persistHistoricalAttestation(t, store, invalid, now.Add(3*time.Minute))
-		if blockers := validateBundleAttestation(store.validateBundleAttestationWith, second, invalid); len(blockers) == 0 {
+		if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, second, invalid); len(blockers) == 0 {
 			t.Fatal("fixture: the newer approval still validates")
 		}
 		closeBackendSpec(t, store)
 		writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -143,7 +143,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 	t.Run("an open scope is still superseded", func(t *testing.T) {
 		store, _, _ := retentionFixture(t)
 		addMatrixCheck(t, store)
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}

@@ -56,7 +56,7 @@ func Provenance(s Store) RunProvenance {
 		attestations:  ReviewArchiveFor(s).ReadReviewAttestations,
 		carries:       approvalEvidenceFor(s).approvalCarriesHereWhy,
 		retained:      manifestReaderFor(s).retainedApprovalStands,
-		reviewRoundOf: s.ReviewRoundOf,
+		reviewRoundOf: Rounds(s).ReviewRoundOf,
 	}
 }
 
@@ -71,9 +71,9 @@ type DraftReviewer struct {
 // Drafts uses the same content checks as attestation preflight.
 func Drafts(s Store) DraftReviewer {
 	return DraftReviewer{
-		roundOf:    s.ReviewRoundOf,
+		roundOf:    Rounds(s).ReviewRoundOf,
 		loadRun:    ReviewRuns(s).LoadProvenanceReviewRun,
 		loadBundle: Evidence(s).LoadReviewBundle,
-		blockers:   s.attestationContentBlockers,
+		blockers:   attestationChecksFor(s).attestationContentBlockers,
 	}
 }

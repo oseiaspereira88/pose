@@ -36,8 +36,8 @@ func (s Store) atReviewTime(now time.Time) Store {
 
 // VerifyReviewBundleAt supplies one explicit clock for all consumers of this
 // verification. It changes no stored record or authorization policy.
-func (s Store) VerifyReviewBundleAt(scope string, now time.Time) (ReviewBundleVerification, error) {
-	return s.atReviewTime(now).VerifyReviewBundle(scope)
+func (s BundleVerifier) VerifyReviewBundleAt(scope string, now time.Time) (ReviewBundleVerification, error) {
+	return s.begin(&now).verify(scope)
 }
 
 func (s Store) reviewOperation() Store {

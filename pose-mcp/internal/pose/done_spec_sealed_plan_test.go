@@ -59,7 +59,7 @@ func TestADoneSpecSealedWithTheGateKeepsItsPlanAndItsApproval(t *testing.T) {
 	if len(gateCriteria(plan.Criteria)) != 1 {
 		t.Fatalf("a done spec sealed with the gate lost it from its plan: %+v", plan.Criteria)
 	}
-	verification, err := s.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(s).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

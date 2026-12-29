@@ -70,7 +70,7 @@ func (f ledgerFixture) seal(t *testing.T) LegacyLedger {
 
 func signatureBlockers(f ledgerFixture, att ReviewAttestation) []string {
 	out := []string{}
-	for _, b := range f.store.validateBundleAttestationWith(f.bundle, att, true) {
+	for _, b := range attestationChecksFor(f.store).validateBundleAttestationWith(f.bundle, att, true) {
 		if strings.Contains(b, "signed attestation proof") {
 			out = append(out, b)
 		}

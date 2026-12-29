@@ -94,7 +94,7 @@ func TestB07R2NegativeAcrossBundles(t *testing.T) {
 	}
 	closeBackendSpec(t, s)
 	addMatrixCheck(t, s)
-	v, e := s.VerifyReviewBundle("spec:backend")
+	v, e := Verification(s).VerifyReviewBundle("spec:backend")
 	t.Logf("old=%s negativeBundle=%s approved=%v state=%s err=%v", old.BundleID, next.BundleID, v.Approved, v.State, e)
 	if e == nil && v.Approved {
 		t.Error("closed scope retains approval over negative bundle of same instant")

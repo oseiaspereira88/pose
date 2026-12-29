@@ -17,7 +17,7 @@ func TestATreeDeletionOfAProviderIsStillASurface(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, "srv", "routes.go")); err != nil {
 		t.Fatal(err)
 	}
-	need, err := Store{Root: root}.SpecNeedFor("tree", []string{"srv/routes.go"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("tree", []string{"srv/routes.go"})
 	if err != nil || len(need.Paths) != 1 || !strings.HasPrefix(need.Paths[0].Contract, "provider:") || need.Level != SpecNeedSpec {
 		t.Fatalf("N1: a provider deleted in the tree lost its surface: %+v %v", need, err)
 	}
@@ -30,7 +30,7 @@ func TestAnUninspectedVersionIsSaid(t *testing.T) {
 	writeRound28(t, root, "srv/big.go", strings.Repeat("// padding\n", maxAssessmentFileSize/11+1))
 	git("add", "-A")
 	git("commit", "-q", "-m", "big")
-	need, err := Store{Root: root}.SpecNeedFor("tree", []string{"srv/big.go"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("tree", []string{"srv/big.go"})
 	if err != nil {
 		t.Fatal(err)
 	}

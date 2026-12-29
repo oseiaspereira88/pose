@@ -14,12 +14,12 @@ func TestAClosedScopeDoesNotRetainAnApprovalOverAnUnreadableRejection(t *testing
 	store, bundle, _ := retentionFixture(t)
 	closeBackendSpec(t, store)
 	addMatrixCheck(t, store)
-	before, err := store.VerifyReviewBundle("spec:backend")
+	before, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil || !before.Approved || before.State != "closed" {
 		t.Fatalf("baseline: %+v %v", before, err)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000a1.json", `{"schema_version":1,"bundle_id":"`+bundle.BundleID+`","decision":"rej`)
-	after, err := store.VerifyReviewBundle("spec:backend")
+	after, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestADecoyInATruncatedRecordDoesNotLetTheApprovalStand(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	// The decoy names another bundle inside metadata; the record's own bundle_id is this one.
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000b1.json", `{"metadata":{"bundle_id":"rvb-0123456789abcdef"},"bundle_id":"`+bundle.BundleID+`","decision":"rej`)
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestADecoyInATruncatedRecordDoesNotLetTheApprovalStand(t *testing.T) {
 	_ = os.Remove(filepath.Join(store.Root, ".pose/review-attestations/rva-00000000000000b1.json"))
 	// With no real key at all the record is unattributed, and unattributed means any bundle.
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000b2.json", `{"metadata":{"bundle_id":"rvb-0123456789abcdef"},"decision":"rej`)
-	v, err = store.VerifyReviewBundle("spec:backend")
+	v, err = Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestADecoyInATruncatedRecordDoesNotLetTheApprovalStand(t *testing.T) {
 func TestValidJSONWithoutAHeaderIsALossNotAnotherBundle(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000c1.json", `{"schema_version":1,"decision":"rejected"}`)
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

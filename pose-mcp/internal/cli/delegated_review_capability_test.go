@@ -453,7 +453,7 @@ func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T)
 	if code, out := runPose(t, root, "delegate", "review", bundle); code != 0 {
 		t.Fatal(code, out)
 	}
-	v, err := s.VerifyReviewBundle("spec:alpha")
+	v, err := posemodel.Verification(s).VerifyReviewBundle("spec:alpha")
 	if err != nil || !v.Approved || v.Assurance == nil || v.Assurance.Run == nil {
 		t.Fatal(v, err)
 	}
@@ -517,7 +517,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", b.BundleID); code != 0 {
 		t.Fatal(code, out)
 	}
-	v, err := s.VerifyReviewBundle("spec:alpha")
+	v, err := posemodel.Verification(s).VerifyReviewBundle("spec:alpha")
 	if err != nil || !v.Approved || v.Assurance == nil || v.Assurance.Run == nil {
 		t.Fatal(v.Blockers, err)
 	}
@@ -632,7 +632,7 @@ func TestFixture(t *testing.T) {
 	if code != 0 {
 		t.Fatal(code, runOut, runErr)
 	}
-	v, err := s.VerifyReviewBundle("spec:alpha")
+	v, err := posemodel.Verification(s).VerifyReviewBundle("spec:alpha")
 	if err != nil || v.Approved {
 		t.Fatal("seeded defect approved", v, err)
 	}
@@ -688,7 +688,7 @@ func TestFixture(t *testing.T) {
 		t.Fatal(err)
 	}
 	draft.Sweep = "Inspected the full source and fixed seeded defect"
-	round, err := s.ReviewRoundOf(*b)
+	round, err := posemodel.Rounds(s).ReviewRoundOf(*b)
 	if err != nil || len(round.Open) != 1 {
 		t.Fatal(round, err)
 	}
@@ -699,7 +699,7 @@ func TestFixture(t *testing.T) {
 	if code != 0 {
 		t.Fatal(code, runOut, runErr)
 	}
-	v, err = s.VerifyReviewBundle("spec:alpha")
+	v, err = posemodel.Verification(s).VerifyReviewBundle("spec:alpha")
 	if err != nil || !v.Approved {
 		t.Fatal(v.Blockers, err, runOut, runErr)
 	}

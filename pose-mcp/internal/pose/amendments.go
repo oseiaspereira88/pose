@@ -211,7 +211,7 @@ func (s Store) InspectAmendmentHistory(spec Spec) ([]Amendment, []string, error)
 	if len(events) == 0 {
 		return events, nil, nil
 	}
-	adopted, err := s.ContractNodesAdopted()
+	adopted, err := ReviewSettingsFor(s).ContractNodesAdopted()
 	if err != nil {
 		return events, nil, err
 	}

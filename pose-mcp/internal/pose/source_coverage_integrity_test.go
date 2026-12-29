@@ -358,7 +358,7 @@ func TestAnUnreadableAttestationIsNotSkippedByVerification(t *testing.T) {
 	if len(read.Coverage.Losses) != 1 || read.Coverage.Losses[0].Scope != bundle.BundleID || read.Coverage.Losses[0].AttributedBy != "header" {
 		t.Fatalf("coverage = %+v", read.Coverage)
 	}
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -394,7 +394,7 @@ func TestAnUnreadableBundleIsDisclosedAndNotSkipped(t *testing.T) {
 	if len(read.Coverage.Losses) != 1 || read.Coverage.Losses[0].Scope != "spec:backend" {
 		t.Fatalf("coverage = %+v", read.Coverage)
 	}
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -441,7 +441,7 @@ func TestSourceCoverageScoping(t *testing.T) {
 // read. The approval is not taken as the current attestation.
 func TestAnUnreadableLaterRejectionDoesNotLeaveTheEarlierApprovalStanding(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
-	before, err := store.VerifyReviewBundle("spec:backend")
+	before, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -450,7 +450,7 @@ func TestAnUnreadableLaterRejectionDoesNotLeaveTheEarlierApprovalStanding(t *tes
 	}
 	// The rejection was truncated: its readable prefix still names the bundle.
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000dd.json", `{"schema_version":1,"attestation_id":"rva-00000000000000dd","bundle_id":"`+bundle.BundleID+`","decision":"rejec`)
-	after, err := store.VerifyReviewBundle("spec:backend")
+	after, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -464,7 +464,7 @@ func TestAnUnreadableLaterRejectionDoesNotLeaveTheEarlierApprovalStanding(t *tes
 	// A truncated record that names another bundle does not touch this one.
 	_ = os.Remove(filepath.Join(store.Root, ".pose/review-attestations/rva-00000000000000dd.json"))
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000ee.json", `{"schema_version":1,"bundle_id":"rvb-0123456789abcdef","decision":"rejec`)
-	other, err := store.VerifyReviewBundle("spec:backend")
+	other, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -474,7 +474,7 @@ func TestAnUnreadableLaterRejectionDoesNotLeaveTheEarlierApprovalStanding(t *tes
 	// A truncated record that names nothing may be a rejection of any bundle.
 	_ = os.Remove(filepath.Join(store.Root, ".pose/review-attestations/rva-00000000000000ee.json"))
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000ff.json", `{"schema_ver`)
-	anon, err := store.VerifyReviewBundle("spec:backend")
+	anon, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

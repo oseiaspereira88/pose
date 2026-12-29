@@ -21,7 +21,7 @@ import (
 func TestReviewTrustReuseCLILegacyTimeIsNotAHistoricalReceipt(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	sealAndAttestCLIBundle(t, root, "agent:reviewer")
-	domain, err := (posemodel.Store{Root: root}).VerifyReviewBundle("spec:bundle")
+	domain, err := posemodel.Verification(posemodel.Store{Root: root}).VerifyReviewBundle("spec:bundle")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 	os.MkdirAll(dir, 0700)
 	raw, _ = json.Marshal(completed)
 	os.WriteFile(filepath.Join(dir, completed.AttestationID+".json"), raw, 0600)
-	domain, err := store.VerifyReviewBundle("spec:bundle")
+	domain, err := posemodel.Verification(store).VerifyReviewBundle("spec:bundle")
 	if err != nil {
 		t.Fatal(err)
 	}

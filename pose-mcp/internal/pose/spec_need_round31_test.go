@@ -47,7 +47,7 @@ func TestSpecNeedListsTheCatalogueOnce(t *testing.T) {
 	previous := specCatalogueListed
 	specCatalogueListed = func(string) { listings++ }
 	t.Cleanup(func() { specCatalogueListed = previous })
-	if _, err := (Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go", "lib/shared.go"}); err != nil {
+	if _, err := Needs(Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go", "lib/shared.go"}); err != nil {
 		t.Fatal(err)
 	}
 	if listings > 1 {
@@ -63,7 +63,7 @@ func TestSpecNeedScansTheCatalogueOnce(t *testing.T) {
 	previous := specSnapshotServed
 	specSnapshotServed = func(n int) { scanned += n; scans++ }
 	t.Cleanup(func() { specSnapshotServed = previous })
-	if _, err := (Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go"}); err != nil {
+	if _, err := Needs(Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go"}); err != nil {
 		t.Fatal(err)
 	}
 	if scans > 2 {

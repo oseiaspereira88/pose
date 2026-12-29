@@ -64,7 +64,7 @@ func TestB07R3TiedBundleLostAttestation(t *testing.T) {
 	}
 	closeBackendSpec(t, s)
 	addMatrixCheck(t, s)
-	v, e := s.VerifyReviewBundle("spec:backend")
+	v, e := Verification(s).VerifyReviewBundle("spec:backend")
 	if e != nil || v.Approved {
 		t.Fatalf("negative control approved=%v err=%v", v.Approved, e)
 	}
@@ -77,7 +77,7 @@ func TestB07R3TiedBundleLostAttestation(t *testing.T) {
 	os.WriteFile(p, data, 0644)
 	read, _ := ReviewArchiveFor(s).ReadReviewAttestations(next.BundleID)
 	t.Logf("loss=%+v", read.Coverage)
-	v, e = s.VerifyReviewBundle("spec:backend")
+	v, e = Verification(s).VerifyReviewBundle("spec:backend")
 	t.Logf("lost rejection approved=%v state=%s err=%v", v.Approved, v.State, e)
 	if e == nil && v.Approved {
 		t.Error("approval retained over lost tied sibling attestation")

@@ -46,7 +46,7 @@ func editRoadmapFixture(t *testing.T, root, from, to string) {
 func TestClosingARoadmapKeepsItsMilestoneApproved(t *testing.T) {
 	root, s := closedMilestoneFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: done")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestEditingAClosedRoadmapStalesItsMilestone(t *testing.T) {
 	root, s := closedMilestoneFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: done")
 	editRoadmapFixture(t, root, "- after: core", "- after: core\n- exit: a gate added after the review")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestRoadmapClosedBetweenIsTheBytesOfTheClose(t *testing.T) {
 func TestRoadmapStatusOtherThanDoneStales(t *testing.T) {
 	root, s := closedMilestoneFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: blocked")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestRoadmapStatusOtherThanDoneStales(t *testing.T) {
 	root, s = closedMilestoneFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: done")
 	editRoadmapFixture(t, root, "status: done", "status: active")
-	if verification, err = s.VerifyReviewBundle("milestone:program/core"); err != nil {
+	if verification, err = Verification(s).VerifyReviewBundle("milestone:program/core"); err != nil {
 		t.Fatal(err)
 	}
 	if !verification.Approved {
@@ -227,7 +227,7 @@ func TestClosingARoadmapKeepsItsParentAndAWaitingMilestone(t *testing.T) {
 	}
 	stands := func(scope string) {
 		t.Helper()
-		verification, err := s.VerifyReviewBundle(scope)
+		verification, err := Verification(s).VerifyReviewBundle(scope)
 		if err != nil {
 			t.Fatal(scope, err)
 		}

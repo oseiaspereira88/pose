@@ -75,7 +75,7 @@ func TestConcludeReviewRunRecordsTheAttestation(t *testing.T) {
 	if err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" || conclusion.ProofID == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
-	verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
+	verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
 	if err != nil || !verification.Approved {
 		t.Fatalf("verify after the conclusion: %+v %v", verification.Blockers, err)
 	}
@@ -121,7 +121,7 @@ func TestConcludeReviewRunRecordsARejection(t *testing.T) {
 	if err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Decision != "changes-requested" || conclusion.Attestation == "" {
 		t.Fatalf("a rejection was not recorded: %+v %v", conclusion, err)
 	}
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
 		t.Fatalf("a rejected scope verified approved: %v", err)
 	}
 }

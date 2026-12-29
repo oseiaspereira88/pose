@@ -12,7 +12,7 @@ import (
 
 func verifyAndCloseoutAgree(t *testing.T, s Store, ref string) ReviewEvaluation {
 	t.Helper()
-	verification, err := s.VerifyReviewBundle(ref)
+	verification, err := Verification(s).VerifyReviewBundle(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestRetainedApprovalIsNotJudgedWithoutAResolver(t *testing.T) {
 func TestCloseoutRefusesAFailedVerification(t *testing.T) {
 	root, s := closedMilestoneFixture(t)
 	breakFederationPolicy(t, root)
-	_, verifyErr := s.VerifyReviewBundle("milestone:program/core")
+	_, verifyErr := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if verifyErr == nil {
 		t.Fatal("the fixture did not fail the verification")
 	}

@@ -106,7 +106,7 @@ func TestClosedScopeKeepsItsDerivedSeal(t *testing.T) {
 	}
 	stands := func(when string) {
 		t.Helper()
-		verification, err := s.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(s).VerifyReviewBundle("spec:backend")
 		if err != nil || !verification.Approved || !verification.Fresh {
 			t.Fatalf("%s: verify lost the approval: %+v %v", when, verification, err)
 		}

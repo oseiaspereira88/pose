@@ -833,7 +833,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			wrote = false
 		case posemodel.CloseoutStepVerify:
 			wrote = false
-			verification, verifyErr := store.VerifyReviewBundle(ref)
+			verification, verifyErr := posemodel.Verification(store).VerifyReviewBundle(ref)
 			if verifyErr != nil {
 				stepErr = verifyErr
 			} else if !verification.Approved {

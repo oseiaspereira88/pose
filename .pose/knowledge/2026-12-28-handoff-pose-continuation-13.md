@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 225 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 200 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -594,6 +594,55 @@ R1 e R2 continuam pendentes. A decisão de necessidade de spec, a
 verificação dos bundles e a política de revisão de fechamento ainda
 usam Store. A equivalência integral no pose-dist permanece por verificar.
 
+### Décima sexta passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 225 para 200 métodos, menos 563 desde 3a97c048f.
+Saíram 12 públicos e 13 privados. O teste por AST limita a superfície
+a 143 públicos, 57 privados e 17 campos além de Root e FS.
+
+BundleVerifier coordena o inventário, o relógio e a travessia das
+revisões filhas. A verificação distingue a evidência própria, a
+aprovação herdada e as condições de validade dos atestados.
+ReviewRounds lê o histórico e planeja a continuidade das sessões.
+CloseoutPolicyReader trata decisões atuais e históricas, incluindo
+os recibos. ReviewObligations preserva a consulta compartilhada do
+doctor. ReviewSettings concentra as quatro consultas de adoção e
+SpecNeeds mantém um catálogo por medição de autoria das mudanças.
+
+TestBundleVerifierObservesChildRejectionOnNextRequest reutiliza o
+mesmo verificador com dois horários explícitos. A segunda chamada
+observa a rejeição registrada entre elas e invalida a aprovação do
+marco. Cada chamada verifica a filha uma única vez.
+
+Na comparação dos binários de 225 e 200 métodos coincidiram as 81
+respostas MCP e as 42 chamadas CLI da passagem anterior com as mesmas
+exclusões temporais. Na árvore de trabalho da candidata também houve
+igualdade byte a byte em suggest --changes --json. No clone limpo de
+3a97c048f, specs --json foi idêntico e coincidiram as 1.244 obrigações
+do Attention após as exclusões temporais da terceira passagem.
+Os diagnósticos sem persistência ainda apontam três lacunas de
+integração e quatro marcadores sem cobertura, com as mesmas duas
+fontes de dívida ilegíveis da passagem anterior.
+
+Passaram build, vet e compilação dos testes de todos os pacotes.
+Sem duplicações, passaram 215 testes do motor, 75 da CLI e quatro do
+MCP. Passaram também os 12 casos com -race. A suíte integral não foi
+repetida. O recálculo das avaliações com --update-state foi exercitado
+em cópia isolada da candidata.
+
+As três falhas de CLI se repetiram no checkout de fb3004612.
+TestReviewRoundsContinueTheThreadAndAccountForFindings e
+TestReviewRoundsRefuseAnIncompleteAccount recusaram a leitura do
+histórico em wait. Em TestReviewRoundsSurviveLossesAndResumes, ls
+mostrou a rodada 1 e retornou 1. Um ensaio com go test -overlay
+expôs a saída de erro descartada pelo teste. Nos três casos a cadeia
+de diretórios de estado foi recusada porque /home pertence a outro
+usuário. A verificação de propriedade permanece intacta.
+
+R1 e R2 seguem pendentes. Ainda há operações de início de spec,
+pedidos de ação e coordenação de fechamento em Store. Falta comparar
+integralmente os índices e bundles no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -694,7 +743,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 225 métodos.
+   retirar métodos públicos. Preservar o teto de 200 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

@@ -1356,7 +1356,7 @@ delivers: contract:my-contract
 	// digest the match compares (closeout of round 3).
 	artifactGit(t, root, "add", "-A", "--", ".pose/review-bundles")
 	artifactGit(t, root, "commit", "-q", "-m", "chore: record the bundle")
-	if v, err := (posemodel.Store{Root: root}).VerifyReviewBundle("spec:my-contract-spec"); err != nil || v.Bundle == nil || v.Bundle.BundleID != bundle.BundleID {
+	if v, err := posemodel.Verification(posemodel.Store{Root: root}).VerifyReviewBundle("spec:my-contract-spec"); err != nil || v.Bundle == nil || v.Bundle.BundleID != bundle.BundleID {
 		t.Fatalf("a committed record superseded the sealed bundle: %v %+v", err, v.Blockers)
 	}
 	artifactGit(t, root, "reset", "-q", "--soft", "HEAD~1")

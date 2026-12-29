@@ -195,7 +195,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 				continue
 			}
 			report.ApprovingAttestations++
-			frozen, hypothetical := replayReviewBlockers(s.validateBundleAttestationWith, bundle, att)
+			frozen, hypothetical := replayReviewBlockers(attestationChecksFor(s).validateBundleAttestationWith, bundle, att)
 			if len(frozen) > 0 {
 				report.FrozenRejected++
 			} else {

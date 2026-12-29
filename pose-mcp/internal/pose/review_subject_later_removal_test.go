@@ -232,15 +232,15 @@ func TestRetainedChildFollowsItsVerification(t *testing.T) {
 	writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return !false }\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "after closeout")
-	if retained, why := store.retainedChildReviewBundle("milestone:program/core"); retained == nil || retained.BundleID != milestone.BundleID {
+	if retained, why := verificationFor(store).retainedChildReviewBundle("milestone:program/core"); retained == nil || retained.BundleID != milestone.BundleID {
 		t.Fatalf("a done milestone's approved review was not retained: %v %q", retained, why)
 	}
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	if retained, _ := store.retainedChildReviewBundle("milestone:program/core"); retained != nil {
+	if retained, _ := verificationFor(store).retainedChildReviewBundle("milestone:program/core"); retained != nil {
 		t.Fatal("a child whose federated authority was revoked was retained")
 	}
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{"source": trust})
-	if retained, _ := store.retainedChildReviewBundle("milestone:program/core"); retained == nil {
+	if retained, _ := verificationFor(store).retainedChildReviewBundle("milestone:program/core"); retained == nil {
 		t.Fatal("restored trust did not retain the child again")
 	}
 }

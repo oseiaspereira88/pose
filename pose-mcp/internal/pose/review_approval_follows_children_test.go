@@ -47,7 +47,7 @@ func approvedParentFixture(t *testing.T, current bool) (string, Store, ReviewBun
 		t.Fatal(err, parent.Blockers)
 	}
 	attestChildReview(t, s, parent, now.Add(4*time.Minute), "approved")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil || !verification.Approved || verification.State != "closed" {
 		t.Fatalf("the parent stands before the child falls: %+v %v", verification, err)
 	}
@@ -56,7 +56,7 @@ func approvedParentFixture(t *testing.T, current bool) (string, Store, ReviewBun
 
 func assertParentFallen(t *testing.T, s Store, scope, child string) {
 	t.Helper()
-	verification, err := s.VerifyReviewBundle(scope)
+	verification, err := Verification(s).VerifyReviewBundle(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -116,7 +116,7 @@ func TestParentApprovalRecoversWithItsChild(t *testing.T) {
 	attestChildReview(t, s, child, now.Add(5*time.Minute), "rejected")
 	assertParentFallen(t, s, "milestone:program/core", "spec:backend")
 	attestChildReview(t, s, child, now.Add(6*time.Minute), "approved")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil || !verification.Approved || verification.State != "closed" {
 		t.Fatalf("%+v %v", verification, err)
 	}
@@ -128,7 +128,7 @@ func TestParentApprovalFollowsLostChildHistory(t *testing.T) {
 	if err := os.WriteFile(lost, []byte(`{"bundle_id":"`+child.BundleID+`"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if verification, err := s.VerifyReviewBundle("spec:backend"); err != nil || verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle("spec:backend"); err != nil || verification.Approved {
 		t.Fatalf("the child stands over a lost record: %+v %v", verification, err)
 	}
 	assertParentFallen(t, s, "milestone:program/core", "spec:backend")
@@ -183,12 +183,12 @@ func TestChildMustBeClosedUnderADoneParent(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), "status: done", "status: in-progress", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if why := s.childReviewStanding("spec:backend", false); why == "" {
-		verification, _ := s.VerifyReviewBundle("spec:backend")
+	if why := verificationFor(s).childReviewStanding("spec:backend", false); why == "" {
+		verification, _ := Verification(s).VerifyReviewBundle("spec:backend")
 		if verification.State == "closed" {
 			t.Fatalf("the reopened spec reads closed: %+v", verification)
 		}
-		if why := s.childReviewStanding("spec:backend", true); why == "" {
+		if why := verificationFor(s).childReviewStanding("spec:backend", true); why == "" {
 			t.Fatal("a reopened child stands under a done parent")
 		}
 	}
@@ -275,7 +275,7 @@ func TestRetentionHonoursReplacementLineage(t *testing.T) {
 		t.Fatalf("the replacement governs: %+v %v", before, err)
 	}
 	commitReviewFixture(t, root, "!false")
-	retained, why := s.retainedChildReviewBundle("spec:backend")
+	retained, why := verificationFor(s).retainedChildReviewBundle("spec:backend")
 	if retained == nil || retained.BundleID != second.BundleID {
 		t.Fatalf("retained %+v: %s", retained, why)
 	}
@@ -284,7 +284,7 @@ func TestRetentionHonoursReplacementLineage(t *testing.T) {
 func TestReplacedApprovalIsNotRetained(t *testing.T) {
 	root, s, _, _ := replacementFixture(t, "approved")
 	commitReviewFixture(t, root, "!false")
-	if retained, _ := s.retainedChildReviewBundle("spec:backend"); retained != nil {
+	if retained, _ := verificationFor(s).retainedChildReviewBundle("spec:backend"); retained != nil {
 		t.Fatalf("a replaced approval was retained: %s", retained.BundleID)
 	}
 }
@@ -293,7 +293,7 @@ func TestReplacementsRejectionIsNotOverriddenByWhatItReplaced(t *testing.T) {
 	root, s, second, now := replacementFixture(t, "approved")
 	attestChildReview(t, s, second, now.Add(2*time.Minute), "rejected")
 	commitReviewFixture(t, root, "!false")
-	if retained, _ := s.retainedChildReviewBundle("spec:backend"); retained != nil {
+	if retained, _ := verificationFor(s).retainedChildReviewBundle("spec:backend"); retained != nil {
 		t.Fatalf("an approval stood over a rejection: %s", retained.BundleID)
 	}
 	if bundle, att := latestNegativeReview(ReviewArchiveFor(s), "spec:backend"); bundle == nil || bundle.BundleID != second.BundleID || att.Decision != "rejected" {
@@ -305,7 +305,7 @@ func TestReplacementsRejectionIsNotOverriddenByWhatItReplaced(t *testing.T) {
 func TestReplacedRejectionStillCounts(t *testing.T) {
 	root, s, _, _ := replacementFixture(t, "rejected")
 	commitReviewFixture(t, root, "!false")
-	if retained, _ := s.retainedChildReviewBundle("spec:backend"); retained != nil {
+	if retained, _ := verificationFor(s).retainedChildReviewBundle("spec:backend"); retained != nil {
 		t.Fatalf("retained over a rejection: %s", retained.BundleID)
 	}
 }
@@ -319,7 +319,7 @@ func TestReplacementStandsOverWhatItReplaced(t *testing.T) {
 		t.Fatalf("the replaced rejection reads as the latest review: %s", bundle.BundleID)
 	}
 	commitReviewFixture(t, root, "!false")
-	retained, why := s.retainedChildReviewBundle("spec:backend")
+	retained, why := verificationFor(s).retainedChildReviewBundle("spec:backend")
 	if retained == nil || retained.BundleID != second.BundleID {
 		t.Fatalf("retained %+v: %s", retained, why)
 	}
@@ -389,7 +389,7 @@ func TestChildCycleEndsInARefusal(t *testing.T) {
 			commitReviewFixture(t, root, "!false")
 			done := make(chan ReviewBundleVerification, 1)
 			go func() {
-				verification, _ := s.VerifyReviewBundle("spec:backend")
+				verification, _ := Verification(s).VerifyReviewBundle("spec:backend")
 				done <- verification
 			}()
 			select {
@@ -445,7 +445,7 @@ func TestLegacyCoordinatedMatchingFollowsLineage(t *testing.T) {
 			if err != nil || current == nil || current.BundleID != second.BundleID {
 				t.Fatalf("current %+v %v", current, err)
 			}
-			verification, err := s.VerifyReviewBundle("milestone:program/core")
+			verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 			if err != nil || verification.Approved != c.approved {
 				t.Fatalf("%+v %v", verification, err)
 			}
@@ -484,7 +484,7 @@ func TestSealedBranchLineage(t *testing.T) {
 		t.Fatal("not a branch")
 	}
 	commitReviewFixture(t, root, "!false")
-	retained, why := s.retainedChildReviewBundle("spec:backend")
+	retained, why := verificationFor(s).retainedChildReviewBundle("spec:backend")
 	if retained == nil || retained.BundleID != b.BundleID {
 		t.Fatalf("retained %+v: %s", retained, why)
 	}
@@ -542,11 +542,11 @@ func TestForgedReplacementRetiresNothing(t *testing.T) {
 	identity.Replaces = second.BundleID
 	forged.Payload.Implementation = &identity
 	persistSealedBundle(t, s, forged, now.Add(4*time.Minute))
-	if verification, err := s.VerifyReviewBundle("spec:backend"); err != nil || !verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle("spec:backend"); err != nil || !verification.Approved {
 		t.Fatalf("control: %+v %v", verification, err)
 	}
 	commitReviewFixture(t, root, "!false")
-	if verification, err := s.VerifyReviewBundle("spec:backend"); err != nil || !verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle("spec:backend"); err != nil || !verification.Approved {
 		t.Fatalf("a forged edge retired a standing approval: %+v %v", verification, err)
 	}
 }
@@ -555,7 +555,7 @@ func TestForgedReplacementRetiresNothing(t *testing.T) {
 func TestEffectiveGovernanceFollowsLineage(t *testing.T) {
 	_, s, second, now := replacementFixture(t, "approved")
 	attestChildReview(t, s, second, now.Add(2*time.Minute), "approved")
-	verification, err := s.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(s).VerifyReviewBundle("spec:backend")
 	if err != nil || verification.Bundle == nil || verification.Bundle.BundleID != second.BundleID {
 		t.Fatalf("%+v %v", verification, err)
 	}
@@ -603,7 +603,7 @@ func TestGovernanceReplaySelectsAsVerificationDoes(t *testing.T) {
 	}
 	attestChildReview(t, s, positive, now.Add(2*time.Minute), "approved")
 	attestChildReview(t, s, negative, now.Add(2*time.Minute), "rejected")
-	verification, err := s.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(s).VerifyReviewBundle("spec:backend")
 	if err != nil || verification.Approved || verification.Bundle.BundleID != negative.BundleID {
 		t.Fatalf("control: %+v %v", verification, err)
 	}
@@ -662,7 +662,10 @@ func TestChildVerificationIsOncePerOperation(t *testing.T) {
 	root, s, child, _, now := approvedParentFixture(t, false)
 	attestChildReview(t, s, child, now.Add(5*time.Minute), "rejected")
 	for name, call := range map[string]func(Store) error{
-		"verify":       func(s Store) error { _, err := s.VerifyReviewBundle("milestone:program/core"); return err },
+		"verify": func(s Store) error {
+			_, err := Verification(s).VerifyReviewBundle("milestone:program/core")
+			return err
+		},
 		"review-check": func(s Store) error { _, err := s.ReviewCheck("milestone:program/core"); return err },
 		"closeout":     func(s Store) error { _, err := s.GetCloseoutState("milestone:program/core"); return err },
 	} {
@@ -677,17 +680,39 @@ func TestChildVerificationIsOncePerOperation(t *testing.T) {
 		}
 	}
 	operation := s.reviewOperation()
-	first, err := operation.verifyReviewBundle("spec:backend")
+	first, err := verificationFor(operation).verifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.RemoveAll(filepath.Join(root, ".pose", "review-bundles")); err != nil {
 		t.Fatal(err)
 	}
-	if second, err := operation.verifyReviewBundle("spec:backend"); err != nil || second.State != first.State {
+	if second, err := verificationFor(operation).verifyReviewBundle("spec:backend"); err != nil || second.State != first.State {
 		t.Fatalf("verified twice: %+v %v", second, err)
 	}
-	if fresh, err := s.VerifyReviewBundle("spec:backend"); err != nil || fresh.State == first.State {
+	if fresh, err := Verification(s).VerifyReviewBundle("spec:backend"); err != nil || fresh.State == first.State {
 		t.Fatalf("a new operation reused the memo: %+v %v", fresh, err)
+	}
+}
+
+// Reusing a verifier must not carry a child's approval across requests.
+func TestBundleVerifierObservesChildRejectionOnNextRequest(t *testing.T) {
+	_, store, child, _, now := approvedParentFixture(t, true)
+	const scope = "milestone:program/core"
+	visits := 0
+	store.onReviewVerify = func(ref string) {
+		if ref == "spec:backend" {
+			visits++
+		}
+	}
+	verifier := Verification(store)
+	before, err := verifier.VerifyReviewBundleAt(scope, now.Add(5*time.Minute))
+	if err != nil || !before.Approved || visits != 1 {
+		t.Fatalf("before rejection: approved=%t visits=%d err=%v", before.Approved, visits, err)
+	}
+	attestChildReview(t, store, child, now.Add(6*time.Minute), "rejected")
+	after, err := verifier.VerifyReviewBundleAt(scope, now.Add(7*time.Minute))
+	if err != nil || after.Approved || visits != 2 || !strings.Contains(strings.Join(after.Blockers, " "), reviewChildPrefix+"spec:backend") {
+		t.Fatalf("after rejection: approved=%t visits=%d blockers=%v err=%v", after.Approved, visits, after.Blockers, err)
 	}
 }

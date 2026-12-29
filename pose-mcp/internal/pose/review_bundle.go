@@ -599,7 +599,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 	bundle.Payload.ConsumedInputs = reviewBundleConsumedInputs(s.Root, s.fsys(), plan)
 	bundle.Payload.GoverningContracts = governingContractsAtSeal()
 	readScope := closeoutMembersFor(s).reviewScopeSpecs
-	if adopted, err := s.CausalityCloseoutAdopted(); err == nil && adopted && reviewScopeCreatedBefore(readScope, scope, causalityCloseoutCutoff(ReviewSettingsFor(s).GetReviewPolicy)) {
+	if adopted, err := ReviewSettingsFor(s).CausalityCloseoutAdopted(); err == nil && adopted && reviewScopeCreatedBefore(readScope, scope, causalityCloseoutCutoff(ReviewSettingsFor(s).GetReviewPolicy)) {
 		bundle.Warnings = append(bundle.Warnings, "causality closeout not stamped: every spec in "+scope.String()+" was created before causality_closeout_adopted_at "+causalityCloseoutCutoff(ReviewSettingsFor(s).GetReviewPolicy))
 	} else if err == nil && adopted {
 		// Stamped only on adoption, so no bundle is held to it retroactively.
@@ -1816,7 +1816,7 @@ func (s Store) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []stri
 	parentDone, _ := scopeLifecycleFor(s).scopeLifecycleDone(scope)
 	children, blockers := []ReviewBundleChild{}, []string{}
 	for _, ref := range refs {
-		if verification, err := s.verifyReviewBundle(ref); err == nil && verification.inherited {
+		if verification, err := verificationFor(s).verifyReviewBundle(ref); err == nil && verification.inherited {
 			// An inherited or exempt child stands only while it is approved:
 			// one whose member fell is a live obligation of this scope, never
 			// skipped (review round 10, N36).
@@ -1840,13 +1840,13 @@ func (s Store) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []stri
 			return nil, nil, err
 		}
 		if sealed == nil {
-			retained, why := s.retainedChildReviewBundle(ref)
+			retained, why := verificationFor(s).retainedChildReviewBundle(ref)
 			if retained == nil {
 				blockers = append(blockers, "child "+ref+" has no sealed review bundle"+why)
 				continue
 			}
 			sealed = retained
-		} else if why := s.childReviewStanding(ref, parentDone); why != "" {
+		} else if why := verificationFor(s).childReviewStanding(ref, parentDone); why != "" {
 			blockers = append(blockers, reviewChildPrefix+ref+" does not stand: "+why)
 		}
 		children = append(children, ReviewBundleChild{Scope: ref, BundleID: sealed.BundleID, BundleDigest: sealed.BundleDigest})
@@ -1859,8 +1859,8 @@ func (s Store) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []stri
 // verification retains, with every condition that verification applies —
 // lost attestation history, a later negative review, a changed federated
 // manifest — or nil and why not (spec pose-review-subject-later-removal R3).
-func (s Store) retainedChildReviewBundle(ref string) (*ReviewBundle, string) {
-	verification, err := s.reviewOperation().verifyReviewBundle(ref)
+func (s bundleVerification) retainedChildReviewBundle(ref string) (*ReviewBundle, string) {
+	verification, err := s.verifyReviewBundle(ref)
 	if err != nil {
 		return nil, ": its review could not be verified: " + err.Error()
 	}
@@ -1880,8 +1880,8 @@ const reviewChildPrefix = "child "
 // parent, or nothing when it does: the child's own verification decides, so
 // every way a review stops standing counts (spec
 // pose-review-approval-follows-children R1-R3, D1).
-func (s Store) childReviewStanding(ref string, parentDone bool) string {
-	verification, err := s.reviewOperation().verifyReviewBundle(ref)
+func (s bundleVerification) childReviewStanding(ref string, parentDone bool) string {
+	verification, err := s.verifyReviewBundle(ref)
 	if err != nil {
 		return "its review could not be verified: " + err.Error()
 	}

@@ -90,7 +90,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 				t.Fatal(err)
 			}
 			writeCloseoutCLIFile(t, root, ".pose/review-attestations/"+completed.AttestationID+".json", string(raw))
-			domain, err := store.VerifyReviewBundle("spec:bundle")
+			domain, err := posemodel.Verification(store).VerifyReviewBundle("spec:bundle")
 			if err != nil {
 				t.Fatal(err)
 			}

@@ -250,7 +250,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 		}
 	}
 	if r.Subject == nil && (r.Kind == ActionApproval || r.Kind == ActionAcceptance) {
-		adopted, err := s.AgencyReadinessAdopted()
+		adopted, err := ReviewSettingsFor(s).AgencyReadinessAdopted()
 		if err != nil {
 			return fail("subject policy: %v", err)
 		}

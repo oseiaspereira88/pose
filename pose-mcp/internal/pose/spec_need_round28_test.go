@@ -54,7 +54,7 @@ func TestAProviderIsReadFromTheRangeAndInsideTheRoot(t *testing.T) {
 	git("commit", "-q", "-m", "provider")
 	git("rm", "-q", "srv/routes.go")
 	git("commit", "-q", "-m", "remove the provider")
-	need, err := Store{Root: root}.SpecNeedForRange("range", "HEAD^!", []string{"srv/routes.go"})
+	need, err := Needs(Store{Root: root}).SpecNeedForRange("range", "HEAD^!", []string{"srv/routes.go"})
 	if err != nil || len(need.Paths) != 1 || !strings.HasPrefix(need.Paths[0].Contract, "provider:") || need.Level != SpecNeedSpec {
 		t.Fatalf("provider-version-mismatch: %+v %v", need, err)
 	}
@@ -79,7 +79,7 @@ func TestUnreadableDeclarationsAreReportedIncomplete(t *testing.T) {
 	writeRound28(t, root, ".pose/specs/delta.md", "---\nslug: delta\nstatus: in-progress\ncreated_at: 2026-12-01\ncompleted_at:\n---\n\n# Spec: delta\n\n### Artifacts\n- modified: lib/free.go\n- teleported lib/a.go\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "delta")
-	need, err := Store{Root: root}.SpecNeedFor("tree", []string{"lib/free.go"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("tree", []string{"lib/free.go"})
 	if err != nil {
 		t.Fatal(err)
 	}

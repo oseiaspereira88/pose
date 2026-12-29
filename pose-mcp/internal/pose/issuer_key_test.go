@@ -170,7 +170,7 @@ func TestNativeAuthorityClaimSatisfiesVerifiedIdentity(t *testing.T) {
 	if blockers := requireApprovalRefusal(t, f.root, before, err); !containsSubstring(blockers, "not authorised to assert a human principal") {
 		t.Fatalf("a human claim from an issuer without the grant was recorded: %v", blockers)
 	}
-	verification, err := f.store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(f.store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestNativeAuthorityClaimSatisfiesVerifiedIdentity(t *testing.T) {
 	if _, err := Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true); err != nil {
 		t.Fatal(err)
 	}
-	verification, err = f.store.VerifyReviewBundle("spec:backend")
+	verification, err = Verification(f.store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

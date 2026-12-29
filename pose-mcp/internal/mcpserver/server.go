@@ -731,7 +731,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err != nil {
 			return nil, fmt.Errorf("pose_spec_amendments: %v", err)
 		}
-		adopted, err := store.ContractNodesAdopted()
+		adopted, err := pose.ReviewSettingsFor(store).ContractNodesAdopted()
 		if err != nil {
 			return nil, fmt.Errorf("pose_spec_amendments: %v", err)
 		}
@@ -1420,7 +1420,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Scope == "" {
 			return nil, fmt.Errorf("pose_review_bundle: required argument %q missing", "scope")
 		}
-		return store.VerifyReviewBundle(a.Scope)
+		return pose.Verification(store).VerifyReviewBundle(a.Scope)
 	case "pose_federated_roadmap_acceptance":
 		var a struct {
 			Slug string `json:"slug"`

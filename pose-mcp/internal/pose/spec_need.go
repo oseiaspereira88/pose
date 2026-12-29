@@ -371,27 +371,27 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 // SpecNeedFor measures the paths: which in-progress and closed specs declare
 // each one in ### Artifacts, which are contract surfaces, and the level that
 // follows (spec pose-spec-need-is-measured R2).
-func (s Store) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
+func (s SpecNeeds) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
 	return s.SpecNeedForRange(source, "", paths)
 }
 
 // SpecNeedForRange is SpecNeedFor over a commit range: a path's provider
 // status is read from its versions at the range's boundaries as well as
 // from the checkout.
-func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecNeed, error) {
+func (s SpecNeeds) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecNeed, error) {
 	// The catalogue is listed once for the measurement: each owner's body
 	// is read without listing it again (batch round 31, Q11).
-	s = s.withSpecSnapshot()
-	globs, err := Changes(s).ContractSurfaceGlobs()
+	view := s.snapshot()
+	globs, err := view.audit.ContractSurfaceGlobs()
 	if err != nil {
 		return SpecNeed{}, err
 	}
-	policy, err := LoadArtifactPolicy(s.Root)
+	policy, err := LoadArtifactPolicy(view.root)
 	if err != nil {
 		return SpecNeed{}, err
 	}
 	var catalogue SourceCoverage
-	specs, err := s.discoverSpecs(&catalogue)
+	specs, err := view.discover(&catalogue)
 	if err != nil {
 		return SpecNeed{}, err
 	}
@@ -405,7 +405,7 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	}
 	// Each owner's body is read through one lookup over the listing, not a
 	// relisting and scan of the catalogue per owner (batch round 32, N11).
-	lookup, lookupErr := s.SpecLookup()
+	lookup, lookupErr := view.lookup()
 	for _, sp := range specs {
 		if sp.Status != "in-progress" && sp.Status != "done" {
 			continue
@@ -417,7 +417,7 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 			full, err := (*Spec)(nil), lookupErr
 			if !catalogue.Complete() {
 				// Report observed claims by path without claiming uniqueness.
-				full, err = listedReader(s.fsys(), s.Root, reviewReaderFor(s).observeReviewSpecBody).Read(sp, nil)
+				full, err = view.read(sp)
 			} else if lookupErr == nil {
 				full, err = lookup(sp.Slug)
 			}
@@ -455,9 +455,9 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	need := SpecNeed{Source: source, Paths: []SpecNeedPath{}}
 	inProgress, closed, contract := map[string]bool{}, map[string]bool{}, false
 	for _, p := range paths {
-		versions, problems := rangeVersions(s.Root, rangeSpec, p)
+		versions, problems := rangeVersions(view.root, rangeSpec, p)
 		incomplete = append(incomplete, problems...)
-		surface, unread := contractSurfaceOf(s.Root, globs, p, versions)
+		surface, unread := contractSurfaceOf(view.root, globs, p, versions)
 		incomplete = append(incomplete, unread...)
 		entry := SpecNeedPath{Path: p, Contract: surface}
 		for slug, status := range declared[LayoutV1Path(p)] {
@@ -845,4 +845,28 @@ type ChangeAudit struct {
 func Changes(s Store) ChangeAudit {
 	// Contract surface settings historically come from the checkout itself.
 	return ChangeAudit{root: s.Root, settings: SettingsReader(Store{Root: s.Root}), listSpecs: Specs(s).List}
+}
+
+// SpecNeeds measures ownership against one fresh catalogue per request.
+type SpecNeeds struct {
+	snapshot func() ownershipCatalogue
+}
+
+type ownershipCatalogue struct {
+	root     string
+	audit    ChangeAudit
+	discover func(*SourceCoverage) ([]Spec, error)
+	lookup   func() (func(string) (*Spec, error), error)
+	read     func(Spec) (*Spec, error)
+}
+
+func Needs(s Store) SpecNeeds {
+	return SpecNeeds{snapshot: func() ownershipCatalogue {
+		current := s.withSpecSnapshot()
+		reader := listedReader(current.fsys(), current.Root, reviewReaderFor(current).observeReviewSpecBody)
+		return ownershipCatalogue{
+			root: current.Root, audit: Changes(current), discover: current.discoverSpecs,
+			lookup: current.SpecLookup, read: func(sp Spec) (*Spec, error) { return reader.Read(sp, nil) },
+		}
+	}}
 }

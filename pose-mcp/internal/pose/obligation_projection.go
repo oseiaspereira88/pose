@@ -237,7 +237,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return items, errors.Join(err, auditErr)
 		}},
 		{"start", func(store Store) ([]Obligation, error) {
-			return startObligationItems(store, project, specs, report.producerState["start"])
+			return startObligationItems(ReviewSettingsFor(store).AtomicStartAdopted, store.GetStartStatus, project, specs, report.producerState["start"])
 		}},
 		{"followups", func(store Store) ([]Obligation, error) {
 			return followupObligations(store.Root, store.fsys(), store.ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
@@ -793,15 +793,10 @@ func soleMemberRefs(soleMember func(ScopeRef) (string, bool), refs []string) []s
 	return out
 }
 
-type startStatusReader interface {
-	AtomicStartAdopted() (bool, error)
-	GetStartStatus(slug string) (StartStatus, error)
-}
-
 // startObligationItems projects start reconciliation needs, which exist only
 // when atomic start is adopted.
-func startObligationItems(s startStatusReader, project string, specs []Spec, coverage *Coverage) ([]Obligation, error) {
-	adopted, err := s.AtomicStartAdopted()
+func startObligationItems(adoption func() (bool, error), statusOf func(string) (StartStatus, error), project string, specs []Spec, coverage *Coverage) ([]Obligation, error) {
+	adopted, err := adoption()
 	if err != nil {
 		return nil, err
 	}
@@ -814,7 +809,7 @@ func startObligationItems(s startStatusReader, project string, specs []Spec, cov
 		if sp.Status == "draft" {
 			continue
 		}
-		status, err := s.GetStartStatus(sp.Slug)
+		status, err := statusOf(sp.Slug)
 		if err != nil {
 			return nil, err
 		}

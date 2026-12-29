@@ -23,7 +23,7 @@ func approvedByARunThenDone(t *testing.T) (runProvenanceFixture, ReviewRun) {
 	if conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
 		t.Fatalf("the run-backed approval does not verify before the scope is done: %+v %v", verification.Blockers, err)
 	}
 	for _, kv := range [][]string{{"user.name", "fixture"}, {"user.email", "fixture@example.invalid"}, {"commit.gpgsign", "false"}} {
@@ -47,7 +47,7 @@ func approvedByARunThenDone(t *testing.T) (runProvenanceFixture, ReviewRun) {
 func TestADelegatedApprovalSurvivesRoutineDriftOfADoneScope(t *testing.T) {
 	f, _ := approvedByARunThenDone(t)
 	commitReviewFixture(t, f.store.Root, "false") // a later change to a file the review sealed
-	verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
+	verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestADelegatedApprovalOfAnOpenScopeDoesNotSurviveDrift(t *testing.T) {
 		federatedTestGit(t, f.store.Root, "config", kv[0], kv[1])
 	}
 	commitReviewFixture(t, f.store.Root, "false")
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
 		t.Fatalf("an open scope kept a delegated approval over a change to its subject: %+v %v", verification, err)
 	}
 }
@@ -85,7 +85,7 @@ func TestADelegatedApprovalOfAnOpenScopeDoesNotSurviveDrift(t *testing.T) {
 func TestARetainedDelegatedApprovalRefusesATamperedTranscript(t *testing.T) {
 	f, run := approvedByARunThenDone(t)
 	commitReviewFixture(t, f.store.Root, "false")
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
 		t.Fatalf("the approval must be retained before it is tampered with, or this test proves nothing: %+v %v", verification.Blockers, err)
 	}
 	path := filepath.Join(f.store.Root, filepath.FromSlash(run.TranscriptPath))
@@ -96,7 +96,7 @@ func TestARetainedDelegatedApprovalRefusesATamperedTranscript(t *testing.T) {
 	if err := os.WriteFile(path, append(raw, []byte("\n{\"tampered\":true}\n")...), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
 		t.Fatalf("an approval was retained over an altered transcript: %+v %v", verification.Blockers, err)
 	}
 }
@@ -104,7 +104,7 @@ func TestARetainedDelegatedApprovalRefusesATamperedTranscript(t *testing.T) {
 func TestARetainedDelegatedApprovalRefusesARevokedIssuer(t *testing.T) {
 	f, _ := approvedByARunThenDone(t)
 	commitReviewFixture(t, f.store.Root, "false")
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
 		t.Fatalf("the approval must be retained before it is tampered with, or this test proves nothing: %+v %v", verification.Blockers, err)
 	}
 	policyPath := filepath.Join(f.store.Root, ".pose/policy/review.json")
@@ -119,7 +119,7 @@ func TestARetainedDelegatedApprovalRefusesARevokedIssuer(t *testing.T) {
 	if err := os.WriteFile(policyPath, []byte(revoked), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
 		t.Fatalf("an approval was retained after its issuer lost its pin: %+v %v", verification.Blockers, err)
 	}
 }
@@ -128,7 +128,7 @@ func TestARetainedDelegatedApprovalRefusesARevokedIssuer(t *testing.T) {
 func TestTheAssuranceOfARetainedDelegatedApprovalIsVerified(t *testing.T) {
 	f, _ := approvedByARunThenDone(t)
 	commitReviewFixture(t, f.store.Root, "false")
-	verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
+	verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
 	if err != nil || !verification.Approved || verification.Bundle == nil || verification.Attestation == nil {
 		t.Fatalf("the approval is not retained: %+v %v", verification.Blockers, err)
 	}
@@ -144,7 +144,7 @@ func TestTheAssuranceOfARetainedDelegatedApprovalIsVerified(t *testing.T) {
 func TestTheProofReaderAndTheCloseoutAgreeOnADoneScopeWithDrift(t *testing.T) {
 	f, run := approvedByARunThenDone(t)
 	commitReviewFixture(t, f.store.Root, "false")
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
 		t.Fatalf("the closeout must keep the approval, or this test proves nothing: %+v %v", verification.Blockers, err)
 	}
 	entries, err := os.ReadDir(filepath.Join(f.store.Root, filepath.FromSlash(reviewRunProofDir), run.RunID))

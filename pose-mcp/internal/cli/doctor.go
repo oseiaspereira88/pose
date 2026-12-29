@@ -1664,7 +1664,7 @@ func diagnoseCloseoutReviewPolicy(root string, add func(string, string, string, 
 	if err != nil || !policy.CloseoutReviewAdopted() {
 		return
 	}
-	owing, err := store.CloseoutReviewsOwed()
+	owing, err := posemodel.OwedReviews(store).CloseoutReviewsOwed()
 	if err != nil {
 		add("closeout-review.owed", "warn", fmt.Sprintf(text("open scopes owing a closeout review could not be listed: %v", "escopos abertos que devem revisão de fechamento não puderam ser listados: %v"), err), text("run `pose closeout-check <scope>` for each open milestone and roadmap", "rode `pose closeout-check <escopo>` para cada milestone e roadmap aberto"))
 		return
