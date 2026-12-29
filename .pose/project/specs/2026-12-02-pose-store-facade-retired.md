@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/live_policy_reads_test.go
 - modified: pose-mcp/internal/pose/action_lifecycle.go
 - modified: pose-mcp/internal/pose/action_lifecycle_authority_test.go
 - modified: pose-mcp/internal/pose/action_recovery.go
@@ -285,6 +286,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. A suíte revelou que TestOnlyTheSigningGateIsReadFromLivePolicy buscava apenas a forma de método. A auditoria agora reconhece também a função extraída e rejeita confusão com uma variável local homônima. Passaram os testes do leitor, os gates selados, o limite por AST e a compilação Linux 386. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 13. R1–3. TestStoreMethodBudget conta por AST todos os arquivos de produção de internal/pose, inclusive variantes de plataforma. De 763 na base 3a97c048f para 636. Revisão, ações, delegação, governança, releases e índices passam a usar funções com dependências explícitas. A superfície pública restante ainda requer migração. Evidências e limites em knowledge:pose-continuation-13.
 
