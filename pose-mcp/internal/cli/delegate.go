@@ -14,6 +14,8 @@ package cli
 // match is not the one named; --dry-run changes nothing anywhere.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -33,6 +35,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const delegateUsageText = "pose delegate <review|adjudicate|smoke|task|ls|watch|wait|resume|handoff|cancel|agents> [args] [--agent auto|<name>] [--access read|sandboxed|write|full] [--label <name>] [--lead <vendor>] [--dry-run] [--json]"
@@ -61,6 +64,7 @@ var commonDelegateFlags = []string{"--agent", "--access", "--label", "--lead", "
 func tr(english, portuguese string) string { return cliText(cliLocaleValue(), english, portuguese) }
 
 type delegateFlags struct {
+	reviewClaim                                  string
 	agent, access, label, lead, reason, noteFile string
 	group                                        string
 	// independence is the --independence opt-in (spec
@@ -172,6 +176,11 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 				if model != "" {
 					f.lead += "/" + model
 				}
+			case "--queue-claim":
+				if value == "" || f.reviewClaim != "" {
+					return f, "expected one queue claim"
+				}
+				f.reviewClaim = value
 			case "--reason":
 				f.reason = value
 			case "--session":
@@ -397,7 +406,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	if err != nil {
 		return "", nil, "", 1, err
 	}
-	bundle, err := store.LoadReviewBundle(brief.BundleID)
+	bundle, err := posemodel.Evidence(store).LoadReviewBundle(brief.BundleID)
 	if err != nil {
 		return "", nil, "", 1, err
 	}
@@ -480,7 +489,7 @@ func routeReviewByLevel(root string, plan posemodel.ReviewBundlePlan, optIn stri
 // proof is required, an opt-in was given, or the plan's floor is above the
 // session level (N508).
 func routingEnforced(executionRequired bool, optIn string, plan posemodel.ReviewBundlePlan) bool {
-	return executionRequired || optIn != "" || posemodel.PlanReviewerFloor(plan) != posemodel.ReviewerLevelSession
+	return executionRequired || optIn != "" || posemodel.PlanReviewerFloor(plan) != settingapi.ReviewerLevelSession
 }
 
 // namedAgentReachesFloor refuses an agent named with --agent that cannot
@@ -492,7 +501,7 @@ func namedAgentReachesFloor(root string, plan posemodel.ReviewBundlePlan, optIn 
 	}
 	if candidate, ok := policy.Agents[name]; ok && !posemodel.AgentReachesLevel(floor, impl.Vendor, impl.Model, candidate.Vendor, candidate.Model) {
 		return errors.New(tr("agent "+name+" cannot reach the independence level "+floor+" this review requires", "o agente "+name+" não alcança o nível de independência "+floor+" que esta revisão exige"))
-	} else if ok && floor == posemodel.ReviewerLevelSession {
+	} else if ok && floor == settingapi.ReviewerLevelSession {
 		if why := sessionLevelUnprovable(plan, impl, candidate); why != "" {
 			return errors.New("agent " + name + ": " + why)
 		}
@@ -529,9 +538,12 @@ func waitForRoute(ctx context.Context, stderr io.Writer, record *posemodel.Deleg
 }
 
 func cmdDelegatePurpose(root, purpose string, args []string, stdout, stderr io.Writer) int {
-	f, problem := parseDelegateFlags(args, "--reason", "--note-file", "--detach", "--request", "--group", "--batch-head", "--independence")
+	f, problem := parseDelegateFlags(args, "--queue-claim", "--reason", "--note-file", "--detach", "--request", "--group", "--batch-head", "--independence")
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, purpose, problem)
+	}
+	if f.reviewClaim != "" && purpose != "review" {
+		return delegateUsage(stdout, stderr, args, purpose, "--queue-claim requires review")
 	}
 	if len(f.positional) != 1 && !(f.group != "" && len(f.positional) > 1) {
 		return delegateUsage(stdout, stderr, args, purpose, tr("Usage: ", "Uso: ")+"pose delegate "+purpose+" <scope|bundle-id> [--agent auto|<name>] [--label <name>] [--lead <vendor>] [--reason <text>] [--note-file <path>] [--dry-run] [--json] | pose delegate review --group <name> <scope|bundle-id>... [--agent <name>]")
@@ -824,7 +836,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if parent.Err() != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
-	agent, route, routedBundle, code, err := routeDelegateAgent(parent, store, kind, ref, notes, f, time.Now())
+	agent, route, routedBundle, code, err := routeDelegateAgent(parent, store, kind, ref, notes, f, core.SystemClock().Now())
 	if parent.Err() != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
@@ -844,7 +856,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		if parent.Err() != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 		}
-		id, escalationErr := store.EscalateUnavailableDelegationContext(parent, ref, purpose, err.Error(), time.Now())
+		id, escalationErr := store.EscalateUnavailableDelegationContext(parent, ref, purpose, err.Error(), core.SystemClock().Now())
 		// A request published before the cancellation took effect is
 		// reported, never hidden behind the interruption (review round 17).
 		if parent.Err() != nil && id == "" {
@@ -894,7 +906,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		// The bundle or the policy may have changed during the wait: route
 		// again against what the run will read, and start only the same agent
 		// (R7, R8).
-		again, rerouted, rebundle, code, err := routeDelegateAgent(ctx, store, kind, ref, notes, f, time.Now())
+		again, rerouted, rebundle, code, err := routeDelegateAgent(ctx, store, kind, ref, notes, f, core.SystemClock().Now())
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, code, err)
 		}
@@ -934,6 +946,12 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if plan.Bundle.BundleID != routedBundle {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the bundle of the scope changed while the run was being routed; run pose delegate again",
 			"o bundle do escopo mudou enquanto o run era roteado; rode pose delegate de novo")))
+	}
+	if f.reviewClaim != "" {
+		if err := posemodel.CheckReviewClaim(store, plan.Brief.Scope, f.reviewClaim, core.SystemClock().Now()); err != nil {
+			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
+		}
+		plan.ReviewClaim = f.reviewClaim
 	}
 	plan.Label, plan.Purpose, plan.Lead, plan.Independence = f.label, purpose, f.lead, f.independence
 	warnings := plan.Warnings
@@ -980,7 +998,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if delegateBeforeDispatch != nil {
 		delegateBeforeDispatch()
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, time.Now)
+	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	if request != nil {
@@ -1473,7 +1491,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 				}
 			}
 		}
-		delay, err = posemodel.ReviewResumeDelay(prior, time.Now(), f.waitMax, time.Duration(seed[0])*time.Second/255)
+		delay, err = posemodel.ReviewResumeDelay(prior, core.SystemClock().Now(), f.waitMax, time.Duration(seed[0])*time.Second/255)
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, err)
 		}
@@ -1516,7 +1534,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 		raw, _ := json.Marshal(safety)
 		render(stdout, stderr).Field("delegate.safety", string(raw))
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, time.Now)
+	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	delegateTerminalHook(store, run, err, stdout, stderr, "resume")
@@ -1549,7 +1567,7 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 		// stops blocking the bundle; the release proves the abandonment
 		// itself (spec pose-review-run-reaps-lingering-reviewer-processes R5,
 		// review round 4, N1).
-		run, err := store.ReleaseAbandonedAttempt(attempt.AttemptID, time.Now(), f.confirmAbandoned)
+		run, err := store.ReleaseAbandonedAttempt(attempt.AttemptID, core.SystemClock().Now(), f.confirmAbandoned)
 		if err != nil && (attempt.State == posemodel.DelegationStalled || !errors.Is(err, posemodel.ErrAttemptNotAbandoned)) {
 			return delegateFail(stdout, stderr, f.jsonOut, "cancel", 1, err)
 		}
@@ -1594,8 +1612,8 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "cancel", 1, err)
 	}
-	deadline := time.Now().Add(60 * time.Second)
-	for store.DelegationRunActive(marker) && time.Now().Before(deadline) {
+	deadline := core.SystemClock().Now().Add(60 * time.Second)
+	for store.DelegationRunActive(marker) && core.SystemClock().Now().Before(deadline) {
 		time.Sleep(200 * time.Millisecond)
 	}
 	stopped := !store.DelegationRunActive(marker)
@@ -1679,7 +1697,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		}
 	}
 	// Availability as routing reads it (spec pose-delegation-routing R6).
-	avail := store.DelegationAvailabilityOf(policy, time.Now(), true)
+	avail := store.DelegationAvailabilityOf(policy, core.SystemClock().Now(), true)
 	// Without --lead, every row's level is reached against the session's
 	// own implementation, as a seal from this session records it; one no
 	// session names is an explicit unknown with the flag that resolves it
@@ -1910,7 +1928,7 @@ func noteEarlyResume(attempt posemodel.DelegationAttempt, target string, stderr 
 		return
 	}
 	reset, err := time.Parse(time.RFC3339Nano, latest.Interruption.ResetAt)
-	if err != nil || !reset.After(time.Now()) {
+	if err != nil || !reset.After(core.SystemClock().Now()) {
 		return
 	}
 	render(io.Discard, stderr).Hint(tr("pose delegate: resuming before the recorded reset "+latest.Interruption.ResetAt+"; if the agent is still limited, the run stops again and `--wait-until-reset` waits for it", "pose delegate: retomando antes do reset registrado "+latest.Interruption.ResetAt+"; se o agente continua limitado, o run para de novo e `--wait-until-reset` espera por ele"))

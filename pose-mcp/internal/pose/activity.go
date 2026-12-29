@@ -8,7 +8,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"io/fs"
 	"os"
@@ -17,6 +16,8 @@ import (
 	"strings"
 	"sync/atomic"
 	"time"
+
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Activity events (spec pose-activity-events-journal; ADR
@@ -30,20 +31,8 @@ import (
 // ActivitySchema names the event format.
 const ActivitySchema = "pose.activity/v1"
 
-// Activity kinds.
+// Activity journal limits.
 const (
-	ActivitySpecStarted        = cfg.ActivitySpecStarted
-	ActivitySpecClosed         = cfg.ActivitySpecClosed
-	ActivityBundleSealed       = cfg.ActivityBundleSealed
-	ActivityRunDispatched      = cfg.ActivityRunDispatched
-	ActivityRunInterrupted     = cfg.ActivityRunInterrupted
-	ActivityRunResumed         = cfg.ActivityRunResumed
-	ActivityRunConcluded       = cfg.ActivityRunConcluded
-	ActivityReviewDecided      = cfg.ActivityReviewDecided
-	ActivityBatchPrepared      = cfg.ActivityBatchPrepared
-	ActivityBatchRan           = cfg.ActivityBatchRan
-	ActivityBatchFinished      = cfg.ActivityBatchFinished
-	ActivityLeftoverCollected  = cfg.ActivityLeftoverCollected
 	activityJournalName        = "pose-activity.jsonl"
 	activityJournalMaxBytes    = 4 << 20
 	activityPayloadValueMaxLen = 128
@@ -76,7 +65,7 @@ type ActivityEvent struct {
 }
 
 // activityNow is the clock events are dated by; tests replace it.
-var activityNow = time.Now
+var activityNow = engineEffects().Now
 
 // RecordActivity appends an event of kind for spec to the journal. identity
 // names what makes the operation the same one when it is repeated (a run id,
@@ -259,9 +248,9 @@ func activityValueKept(value string) bool {
 // activityActor names who acted, as activity.actor says (R5): the executing
 // agent, or else the Git user name, never an email; or a pseudonym.
 func activityActor(root string) string {
-	if settings, err := LoadProjectSettings(root); err == nil {
-		if value, err := settings.Resolve(SettingActivityActor); err == nil {
-			if id, ok := strings.CutPrefix(value.Value, ActivityActorPseudonym); ok {
+	if settings, err := SettingsReader(Store{Root: root}).Load(); err == nil {
+		if value, err := settings.Resolve(cfg.SettingActivityActor); err == nil {
+			if id, ok := strings.CutPrefix(value.Value, cfg.ActivityActorPseudonym); ok {
 				return id
 			}
 		}
@@ -313,7 +302,7 @@ func activityProjectID(s Store, commonDir string) string {
 func activityGit(root string, args ...string) string {
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	out, err := gitCommandContext(ctx, append([]string{"-C", root}, args...)...).Output()
+	out, err := engineEffects().Output(gitCommandContext(ctx, append([]string{"-C", root}, args...)...))
 	if err != nil {
 		return ""
 	}
@@ -333,7 +322,7 @@ func activityJournalDir(root string) (string, error) {
 // activityJournalDirContext is activityJournalDir under the caller's
 // deadline (batch round 19, S04).
 func activityJournalDirContext(ctx context.Context, root string) (string, error) {
-	out, err := gitCommandContext(ctx, "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	out, err := engineEffects().Output(gitCommandContext(ctx, "-C", root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 	if err != nil {
 		// Git's message is localized; whether root is inside a repository is
 		// read from the file system instead.

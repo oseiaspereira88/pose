@@ -386,7 +386,7 @@ func (s Store) CopyLooseEvidence(m PortableInventory, dst EvidenceDirectory) (st
 		if err := binding(); err != nil {
 			return nil, err
 		}
-		rel, err := s.ResolveRelocatedPath(o.Path)
+		rel, err := Evidence(s).ResolveRelocatedPath(o.Path)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return nil, ErrEvidenceAbsent
@@ -541,6 +541,51 @@ func SealedBundleInventory(project, revision, root string, records map[string][]
 	slices.SortFunc(m.Objects, func(a, b PortableObject) int { return strings.Compare(a.Path, b.Path) })
 	if _, err := m.validate(); err != nil {
 		return zero, err
+	}
+	return m, nil
+}
+
+// ReadInventory recovers an authorized manifest without a retained source
+// checkout. Its identity must come from the host. A manifest alone does
+// not prove its objects are present: RestoreEvidence verifies those bytes.
+func (d EvidenceDirectory) ReadInventory(id string) (PortableInventory, error) {
+	var zero PortableInventory
+	if !isSHA256(id) || strings.ToLower(id) != id {
+		return zero, ErrEvidenceCorrupt
+	}
+	dir, err := d.open(d.project, id, false)
+	if err != nil {
+		return zero, err
+	}
+	name := portableName(d.project, id) + ".json"
+	info, err := dir.Lstat(name)
+	dir.Close()
+	if errors.Is(err, fs.ErrNotExist) {
+		return zero, ErrEvidenceAbsent
+	}
+	if err != nil {
+		return zero, providerError(err)
+	}
+	if !info.Mode().IsRegular() || info.Size() <= 0 || info.Size() > evidenceInventoryLimit {
+		return zero, ErrEvidenceCorrupt
+	}
+	raw, err := d.transfer(d.project, id, name, info.Size(), id, false, nil)
+	if err != nil {
+		return zero, err
+	}
+	var m PortableInventory
+	if rejectDuplicateJSONKeys(raw, false, true) != nil || json.Unmarshal(raw, &m) != nil {
+		return zero, ErrEvidenceCorrupt
+	}
+	if m.Project != d.project {
+		return zero, ErrEvidenceDenied
+	}
+	canonical, err := m.validate()
+	if err != nil {
+		return zero, err
+	}
+	if !bytes.Equal(canonical, raw) {
+		return zero, ErrEvidenceCorrupt
 	}
 	return m, nil
 }

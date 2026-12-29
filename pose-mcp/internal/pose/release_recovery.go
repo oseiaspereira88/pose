@@ -1,8 +1,9 @@
 package pose
 
 import (
+	relcap "github.com/harne8/pose-mcp/internal/release"
+
 	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io/fs"
@@ -139,7 +140,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 		if len(p.Blockers) > 0 {
 			return errors.New(strings.Join(p.Blockers, "; "))
 		}
-		in = releaseIntent{1, p.Binding, allow, p.freezeManifest(time.Now().UTC().Format(time.RFC3339), LoadChangelogPolicy(s.Root))}
+		in = releaseIntent{1, p.Binding, allow, p.freezeManifest(engineEffects().Now().UTC().Format(time.RFC3339), LoadChangelogPolicy(s.Root))}
 	} else if DecodeStrictJSON(raw, &in) != nil || !bytes.Equal(raw, CanonicalJSON(in)) || in.Schema != 1 || in.Manifest.Version != v || in.AllowMoved != allow {
 		return fmt.Errorf("invalid or conflicting immutable prepare intent %s", intent)
 	}
@@ -170,53 +171,9 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 	if done != nil && !bytes.Equal(done, rb) || mr != nil && !bytes.Equal(mr, mb) || mr != nil && nr == nil || done != nil && mr == nil {
 		return fmt.Errorf("immutable manifest, notes or receipt diverged for %s", v)
 	}
-	if st, err := s.fsys().Lstat(archive); err == nil {
-		if !st.IsDir() {
-			return fmt.Errorf("unsafe archive %s", archive)
-		}
-		entries, err := s.fsys().ReadDir(archive)
-		if err != nil {
-			return err
-		}
-		known := map[string]bool{}
-		for _, f := range m.Fragments {
-			known[f.Path] = true
-		}
-		for _, e := range entries {
-			if !known[e.Name()] {
-				return fmt.Errorf("unexpected archive entry %s", e.Name())
-			}
-		}
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	plan, err := relcap.InspectInventory(s.fsys(), s.releaseRead, base, archive, m.Fragments, nr != nil)
+	if err != nil {
 		return err
-	}
-	type move struct {
-		from, to string
-		pending  bool
-		digest   string
-	}
-	var moves []move
-	pending := map[string]string{}
-	for _, f := range m.Fragments {
-		if filepath.Base(f.Path) != f.Path {
-			return fmt.Errorf("invalid fragment path %s", f.Path)
-		}
-		from, to := filepath.Join(base, "unreleased", f.Path), filepath.Join(archive, f.Path)
-		a, err := s.releaseRead(from)
-		if err != nil {
-			return err
-		}
-		b, err := s.releaseRead(to)
-		if err != nil {
-			return err
-		}
-		if (a == nil) == (b == nil) || a != nil && (nr != nil || ReleaseDigest(string(a)) != f.Digest) || b != nil && ReleaseDigest(string(b)) != f.Digest {
-			return fmt.Errorf("fragment inventory conflict: %s / %s", from, to)
-		}
-		if a != nil {
-			pending[f.Path] = f.Digest
-		}
-		moves = append(moves, move{from, to, a != nil, f.Digest})
 	}
 	if done != nil {
 		if ReleaseDigest(string(nr)) != m.NotesDigest {
@@ -234,7 +191,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 			return err
 		}
 		for _, f := range m.Fragments {
-			if _, ok := pending[f.Path]; !ok {
+			if _, ok := plan.Pending[f.Path]; !ok {
 				q = append(q, f)
 			}
 		}
@@ -264,67 +221,30 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 	if err != nil {
 		return err
 	}
-	if raw == nil {
-		r.Resumable = true
-		if err := s.releasePublish(r, "intent", intent, nil, CanonicalJSON(in)); err != nil {
-			return err
+
+	cut := relcap.Cut{
+		Intent: relcap.Artifact{Path: intent, Data: CanonicalJSON(in)}, Notes: relcap.Artifact{Path: notes, Data: nb},
+		Manifest: relcap.Artifact{Path: manifest, Data: mb}, Receipt: relcap.Artifact{Path: receipt, Data: rb},
+		IntentExists: raw != nil, NotesExists: nr != nil, ManifestExists: mr != nil,
+	}
+	ops := relcap.Preparation{
+		Files: s.fsys(), Read: s.releaseRead, RenameNoReplace: RenameNoReplace, Recheck: recheck,
+		Begin: func() { r.Resumable = true }, Step: func(step string) { r.Step = step },
+		Effect: func(effect, ref string) {
+			r.Effects = append(r.Effects, OperationEffect{Step: r.Step, Effect: effect, Ref: ref})
+		},
+		Publish: func(step, path string, data []byte) error { return s.releasePublish(r, step, path, nil, data) },
+		Gaps:    func() []string { gaps, _ := ReleaseCandidateGapsIn(s.fsys(), s.Root, v, &m); return gaps },
+	}
+	if record {
+		ops.Relocate = func(source, target string) (bool, error) {
+			from, _ := filepath.Rel(s.Root, source)
+			to, _ := filepath.Rel(s.Root, target)
+			_, undo, err := Evidence(s).RecordRelocationUndoable(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive", false)
+			return undo != nil, err
 		}
 	}
-	if err := s.fsys().MkdirAll(archive, 0755); err != nil {
-		return err
-	}
-	for _, mv := range moves {
-		if mv.pending {
-			r.Step = "archive"
-			data, err := s.releaseRead(mv.from)
-			if err != nil || ReleaseDigest(string(data)) != mv.digest {
-				return fmt.Errorf("source changed %s: %v", mv.from, err)
-			}
-			if err := RenameNoReplace(mv.from, mv.to); err != nil {
-				return fmt.Errorf("preserved inventory %s / %s: %w", mv.from, mv.to, err)
-			}
-			delete(pending, filepath.Base(mv.from))
-			r.Effects = append(r.Effects, OperationEffect{Step: r.Step, Effect: "archived", Ref: mv.to})
-		}
-		data, err := s.releaseRead(mv.to)
-		if err != nil || ReleaseDigest(string(data)) != mv.digest {
-			return fmt.Errorf("archive changed %s: %v", mv.to, err)
-		}
-		if record {
-			r.Step = "relocation"
-			from, _ := filepath.Rel(s.Root, mv.from)
-			to, _ := filepath.Rel(s.Root, mv.to)
-			_, undo, err := s.RecordRelocationUndoable(filepath.ToSlash(from), filepath.ToSlash(to), "release-archive", false)
-			if err != nil {
-				return err
-			}
-			if undo != nil {
-				r.Effects = append(r.Effects, OperationEffect{Step: r.Step, Effect: "recorded", Ref: mv.to})
-			}
-		}
-	}
-	if err := recheck(); err != nil {
-		return err
-	}
-	if nr == nil {
-		if err := s.releasePublish(r, "notes", notes, nil, nb); err != nil {
-			return err
-		}
-	}
-	if mr == nil {
-		if err := s.releasePublish(r, "manifest", manifest, nil, mb); err != nil {
-			return err
-		}
-	}
-	r.Step = "snapshot"
-	actual, err := s.releaseRead(manifest)
-	if err != nil || !bytes.Equal(actual, mb) {
-		return errors.New("immutable manifest changed")
-	}
-	if gaps, _ := ReleaseCandidateGapsIn(s.fsys(), s.Root, v, &m); len(gaps) > 0 {
-		return fmt.Errorf("incomplete snapshot: %v", gaps)
-	}
-	if err := s.releasePublish(r, "receipt", receipt, nil, rb); err != nil {
+	if err := plan.Commit(cut, ops); err != nil {
 		return err
 	}
 	r.Resumable = false
@@ -419,50 +339,42 @@ func (s Store) RecordReleaseEvent(v, state, source string) OperationResult {
 				return fmt.Errorf("the working tree is not the cut the tag holds: %v", gaps)
 			}
 		}
-		candidate := NewReleaseEvent(v, state, e, time.Now())
+		candidate := NewReleaseEvent(v, state, e, engineEffects().Now())
 		r.Data = releaseReceipt{ReleaseDigest([]string{v, state, candidate.EvidenceDigest}), v}
-		duplicate := false
-		for _, event := range events {
-			if event.State == state && event.EvidenceDigest == candidate.EvidenceDigest {
-				duplicate = true
+		duplicate, err := relcap.Record(old, events, candidate, func(event ReleaseEvent) bool {
+			return event.State == state && event.EvidenceDigest == candidate.EvidenceDigest
+		}, func(events []ReleaseEvent) []string {
+			projection := ProjectRelease(m, events)
+			if commit != "" {
+				projection = ProjectReleaseAtTag(g.Root, m, events, commit)
 			}
-		}
-		if !duplicate {
-			events = append(events, candidate)
-		}
-		projection := ProjectRelease(m, events)
-		if commit != "" {
-			projection = ProjectReleaseAtTag(g.Root, m, events, commit)
-		}
-		if len(projection.Gaps) > 0 {
-			return fmt.Errorf("illegal transition: %v", projection.Gaps)
-		}
+			return projection.Gaps
+		}, func() error {
+			latest, _, err := ResolveReleaseTag(g.Root, v)
+			if latest != commit || err != nil && !errors.Is(err, ErrReleaseTagMissing) {
+				return errors.New("tag changed")
+			}
+			current, err := g.releaseRead(full)
+			if err != nil || !bytes.Equal(current, raw) {
+				return errors.New("evidence changed")
+			}
+			now, err := LoadReleaseManifestIn(g.fsys(), g.Root, v)
+			if err != nil || ReleaseDigest(now) != ReleaseDigest(m) {
+				return errors.New("manifest changed")
+			}
+			return nil
+		}, func(data []byte) error {
+			r.Resumable = true
+			if err := g.releasePublish(r, "event", path, old, data); err != nil {
+				return err
+			}
+			r.Resumable = false
+			return nil
+		})
 		if duplicate {
 			r.Outcome = OutcomeAlreadySatisfied
-			return nil
 		}
-		line, err := json.Marshal(candidate)
-		if err != nil {
-			return err
-		}
-		latest, _, err := ResolveReleaseTag(g.Root, v)
-		if latest != commit || err != nil && !errors.Is(err, ErrReleaseTagMissing) {
-			return errors.New("tag changed")
-		}
-		current, err := g.releaseRead(full)
-		if err != nil || !bytes.Equal(current, raw) {
-			return errors.New("evidence changed")
-		}
-		now, err := LoadReleaseManifestIn(g.fsys(), g.Root, v)
-		if err != nil || ReleaseDigest(now) != ReleaseDigest(m) {
-			return errors.New("manifest changed")
-		}
-		r.Resumable = true
-		if err := g.releasePublish(r, "event", path, old, append(append(bytes.Clone(old), line...), '\n')); err != nil {
-			return err
-		}
-		r.Resumable = false
-		return nil
+		return err
 	})
 }
 

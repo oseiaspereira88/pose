@@ -230,3 +230,59 @@ func TestCoreNativeProcesses(t *testing.T) {
 		t.Fatal(err, string(out))
 	}
 }
+
+// Include files for foreign platforms, even when the current build does not
+// compile them. A method value such as time.Now is a clock dependency too.
+func TestCoreWallClockBoundary(t *testing.T) {
+	t.Parallel()
+	err := filepath.WalkDir("..", func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if d.IsDir() {
+			switch d.Name() {
+			case "testdata", "dist", "vendor":
+				return filepath.SkipDir
+			}
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") || strings.HasSuffix(path, "_test.go") || path == filepath.Join("..", "core", "effects.go") {
+			return nil
+		}
+		set := token.NewFileSet()
+		f, err := parser.ParseFile(set, path, nil, 0)
+		if err != nil {
+			return err
+		}
+		for _, imp := range f.Imports {
+			name, err := strconv.Unquote(imp.Path.Value)
+			if err != nil {
+				return err
+			}
+			if name != "time" {
+				continue
+			}
+			if imp.Name != nil {
+				name = imp.Name.Name
+			}
+			if name == "." {
+				t.Errorf("%s imports time unqualified", path)
+				continue
+			}
+			ast.Inspect(f, func(n ast.Node) bool {
+				sel, ok := n.(*ast.SelectorExpr)
+				if !ok || sel.Sel.Name != "Now" {
+					return true
+				}
+				if id, ok := sel.X.(*ast.Ident); ok && id.Obj == nil && id.Name == name {
+					t.Errorf("%s: read the wall clock through core.Clock", set.Position(sel.Pos()))
+				}
+				return true
+			})
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

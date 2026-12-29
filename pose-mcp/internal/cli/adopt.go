@@ -8,6 +8,8 @@ package cli
 // overlays or schema versions go together.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"errors"
 	"fmt"
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
@@ -24,7 +26,7 @@ const adoptUsage = "Usage: pose adopt --list [--json] | pose adopt <capability> 
 func cmdAdopt(root string, args []string, stdout, stderr io.Writer) int {
 	id, mode, reason, apply, list, jsonOutput, requestID, issuer := "", "on", "", false, false, false, "", ""
 	milestoneReview, roadmapReview, closeoutPairGiven := "", "", false
-	date := time.Now().UTC().Format(time.DateOnly)
+	date := core.SystemClock().Now().UTC().Format(time.DateOnly)
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--list":
@@ -137,7 +139,7 @@ func cmdAdopt(root string, args []string, stdout, stderr io.Writer) int {
 					out.Field("adopt.values", "the request adopts the catalog default; choose other values with `pose adopt closeout-review-policy --milestone-review-required <never|when-justified|always> --roadmap-review-required <never|when-justified|always> --apply`")
 				}
 			}
-			effects, err := posemodel.PlanAdoptionEffects(root, req.Capability, issuer, time.Now())
+			effects, err := posemodel.PlanAdoptionEffects(root, req.Capability, issuer, core.SystemClock().Now())
 			if err != nil {
 				out.Failure("pose adopt: " + strings.TrimPrefix(err.Error(), "pose: "))
 				return 1
@@ -240,7 +242,7 @@ func cmdAdopt(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	var effects []posemodel.AdoptionEffect
 	if mode == "on" && len(changes) > 0 {
-		planned, err := posemodel.PlanAdoptionEffects(root, entry.ID, issuer, time.Now())
+		planned, err := posemodel.PlanAdoptionEffects(root, entry.ID, issuer, core.SystemClock().Now())
 		if err != nil {
 			out.Failure("pose adopt: " + strings.TrimPrefix(err.Error(), "pose: "))
 			return 1

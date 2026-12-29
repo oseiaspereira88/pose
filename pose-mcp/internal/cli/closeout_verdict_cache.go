@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"crypto/hmac"
 	"crypto/rand"
 	"crypto/sha256"
@@ -327,7 +329,7 @@ func (c *closeoutVerdictCache) holds(ref string, replayer *pose.ReadClosureRepla
 	if !ok {
 		return false
 	}
-	if closeoutVerdictExpired(until, time.Now()) || judged.IsZero() || time.Now().Before(judged) {
+	if closeoutVerdictExpired(until, core.SystemClock().Now()) || judged.IsZero() || core.SystemClock().Now().Before(judged) {
 		c.countMiss(&c.missedClock)
 		return false
 	}
@@ -342,7 +344,7 @@ func (c *closeoutVerdictCache) holds(ref string, replayer *pose.ReadClosureRepla
 	// The deadline is checked again after the replay, which can take long
 	// enough to cross it (batch review round 7, N2), and so is a clock that
 	// went back past the judgment during it (batch round 15, ClockInterval).
-	if now := time.Now(); closeoutVerdictExpired(until, now) || now.Before(judged) {
+	if now := core.SystemClock().Now(); closeoutVerdictExpired(until, now) || now.Before(judged) {
 		c.countMiss(&c.missedClock)
 		return false
 	}
@@ -502,7 +504,7 @@ func writeCatalogueRecord(files pose.Files, h io.Writer, name, path string, read
 // writeKeyedCatalogueDigest writes the bundles kept by scope, each by its
 // path, into the digest.
 func writeKeyedCatalogueDigest(files pose.Files, store pose.Store, h io.Writer) bool {
-	rels, err := store.KeyedReviewBundleRecords()
+	rels, err := pose.Evidence(store).KeyedReviewBundleRecords()
 	if err != nil {
 		return false
 	}

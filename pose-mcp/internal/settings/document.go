@@ -250,16 +250,30 @@ func DeferredGates(settings ProjectSettings, fallback int, read func() ([]Member
 	return status, nil
 }
 
+// ReviewGroupLimit reports why a stored cap was set aside.
+func (r Reader) ReviewGroupLimit() (int, error) {
+	doc, err := r.Load()
+	if err != nil {
+		return r.GroupLimit, fmt.Errorf("the settings cannot be read: %w", err)
+	}
+	return groupLimit(doc, r.GroupLimit)
+}
+
 func GroupMaxMembers(settings ProjectSettings, fallback int) int {
+	n, _ := groupLimit(settings, fallback)
+	return n
+}
+
+func groupLimit(settings ProjectSettings, fallback int) (int, error) {
 	value, err := settings.Resolve(SettingReviewBatchGroupMaxMembers)
 	if err != nil {
-		return fallback
+		return fallback, err
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(value.Value))
 	if err != nil || n < 1 {
-		return fallback
+		return fallback, fmt.Errorf("%s is %q, not a positive integer", SettingReviewBatchGroupMaxMembers, value.Value)
 	}
-	return n
+	return n, nil
 }
 
 // MachineJobsChoice is machine.jobs as a command applies it: the mode (auto,

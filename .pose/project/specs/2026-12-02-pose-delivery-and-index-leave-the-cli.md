@@ -43,6 +43,21 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/index/descriptor.go
+- created: pose-mcp/internal/index/disk_test.go
+- created: pose-mcp/internal/index/material.go
+- created: pose-mcp/internal/index/publisher.go
+- created: pose-mcp/internal/index/reader.go
+- modified: pose-mcp/internal/pose/closeout_plan.go
+- modified: pose-mcp/internal/pose/index_commit.go
+- modified: pose-mcp/internal/pose/index_generation.go
+- modified: pose-mcp/internal/pose/index_generation_test.go
+- modified: pose-mcp/internal/pose/storage_index_cost_test.go
+- modified: pose-mcp/internal/pose/storage_reference_sources.go
+- modified: pose-mcp/internal/pose/strict_json_test.go
+- created: pose-mcp/internal/index/projects.go
+- created: pose-mcp/internal/index/projects_test.go
+- modified: pose-mcp/internal/pose/index_federated_material.go
 - created: pose-mcp/internal/index/generation.go
 - created: pose-mcp/internal/index/generation_test.go
 - modified: pose-mcp/internal/cli/index_generation_build_test.go
@@ -81,6 +96,10 @@ R1 transfere parsing de mudanças, projeção de grafo e construção do mapa de
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. Collector coleta resoluções e aceitações na mesma leitura da projeção. Reader confere os digests e a estabilidade do descritor. Publisher publica a geração sob a trava, revalida as projeções reaproveitadas e o material e aplica a retenção após o commit. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A coleta de projetos separa referências e raízes disponíveis, inclusive quando a autorização recusa a abertura. TestProjectSetKeepsUnboundReferences preserva a ordenação. Verificações e limites em knowledge:pose-continuation-12.
+
 2026-12-28 — knowledge:pose-continuation-10. R1 e R3. RepositoryMap reúne módulos e metadados. Encode produz os sete arquivos. PublishCaptured exige a auditoria da captura antes da escrita, recusa raízes ou referências expandidas e preserva o recibo em falha posterior ao commit. TestPublishCaptured e TestIndexGenerationEncoding. Dois clones independentes de fixture com serviços, aplicação, biblioteca, dependências e roadmap produziram os mesmos sete arquivos, descritor e cópias sob generations, com index --no-reuse e index --verify bem-sucedidos. Em Harne8 1a523ef55, os binários 2e797b7e5 e candidato recusaram graphforge/graphforge-web ausente, com stdout e stderr idênticos. Em pose-dist permanece a divergência publicada de show/3.
 
 2026-12-28 — R1 e R3. Grafo de specs no pacote index com escopo de projeto,
@@ -101,7 +120,7 @@ ausente de surface:harne8-abm-insights. Os 12 arquivos iguais não provam R3.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam a coleta e a publicação completas] test:TestDeliveryChangeFraming test:TestIndexSpecGraph
+- R1 [deferred-integration: restam adaptadores de descoberta e autorização da entrega] test:TestCollectorOnePass test:TestPublisherRechecksBeforeCommit test:TestDeliveryChangeFraming test:TestIndexSpecGraph
 - R2 [satisfied] test:TestDeliveryIntegrityToolReadsProjectScopedGraphAndReversePath
 - R3 [deferred-integration: geração recusada na base no Harne8] test:TestIndexGenerationRetriesOutputAndBindingsAsOneReadView
 - R4 [satisfied] test:TestCoreDirection

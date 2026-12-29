@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"errors"
 	"fmt"
 	"io"
@@ -9,7 +11,6 @@ import (
 	"regexp"
 	"sort"
 	"strings"
-	"time"
 	"unicode"
 )
 
@@ -20,7 +21,7 @@ const (
 )
 
 var (
-	importNow       = time.Now
+	importNow       = core.SystemClock().Now
 	importWriteFile = os.WriteFile
 )
 

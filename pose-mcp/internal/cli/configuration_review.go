@@ -8,6 +8,8 @@ package cli
 // `pose setup`.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"errors"
 	"fmt"
 	"os"
@@ -452,7 +454,7 @@ func applyReviewAnswer(root string, req reviewRequest, date, issuer, givenReason
 		if _, _, _, _, err := docs.Rendered(posemodel.Store{Root: root}); err != nil {
 			return "", fmt.Errorf("the resulting policy would be refused: %v", err)
 		}
-		effects, err := posemodel.PlanAdoptionEffects(root, req.Capability, issuer, time.Now())
+		effects, err := posemodel.PlanAdoptionEffects(root, req.Capability, issuer, core.SystemClock().Now())
 		if err != nil {
 			return "", err
 		}

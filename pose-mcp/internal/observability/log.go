@@ -1,6 +1,8 @@
 package observability
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"encoding/json"
 	"io"
@@ -48,7 +50,7 @@ func (l *Logger) Emit(ctx context.Context, tool, riskClass, outcome, message str
 	}
 	sc := trace.SpanContextFromContext(ctx)
 	rec := record{
-		Time:      time.Now().UTC().Format(time.RFC3339Nano),
+		Time:      core.SystemClock().Now().UTC().Format(time.RFC3339Nano),
 		Tool:      tool,
 		RiskClass: riskClass,
 		Outcome:   outcome,

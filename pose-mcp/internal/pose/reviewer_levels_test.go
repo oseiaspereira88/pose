@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Spec pose-reviewer-independence-levels R1: the policy's floor sets what a
@@ -19,9 +21,9 @@ func TestReviewIndependenceFloor(t *testing.T) {
 		floor, independence string
 	}{
 		{"", "same-actor-separate-execution"},
-		{ReviewerLevelSession, "same-actor-separate-execution"},
-		{ReviewerLevelModel, "different-actor"},
-		{ReviewerLevelVendor, "different-actor"},
+		{settingapi.ReviewerLevelSession, "same-actor-separate-execution"},
+		{settingapi.ReviewerLevelModel, "different-actor"},
+		{settingapi.ReviewerLevelVendor, "different-actor"},
 	} {
 		store := progressiveReviewFixture(t, "low", "internal", "api/server.go")
 		policy, _, err := store.loadReviewPolicy()
@@ -48,7 +50,7 @@ func TestReviewIndependenceFloor(t *testing.T) {
 		}
 		wantFloor := tc.floor
 		if wantFloor == "" {
-			wantFloor = ReviewerLevelSession
+			wantFloor = settingapi.ReviewerLevelSession
 		}
 		if plan.Independence != tc.independence || plan.ReviewerFloor != wantFloor {
 			t.Fatalf("floor %q: independence %s floor %q", tc.floor, plan.Independence, plan.ReviewerFloor)
@@ -84,14 +86,14 @@ func TestSessionLevelIsProvedAgainstTheSeal(t *testing.T) {
 		assurance ReviewRunAssurance
 		ok        bool
 	}{
-		{"another session", ReviewerLevelSession, "sha256:a", "sha256:b", same, true},
-		{"the sealing session", ReviewerLevelSession, "sha256:a", "sha256:a", same, false},
-		{"no sealing session", ReviewerLevelSession, "", "sha256:b", same, false},
-		{"no reviewer session", ReviewerLevelSession, "sha256:a", "", same, false},
-		{"another model at a session floor", ReviewerLevelSession, "sha256:a", "sha256:a", other, true},
-		{"another model at a model floor", ReviewerLevelModel, "", "", other, true},
-		{"another session at a model floor", ReviewerLevelModel, "sha256:a", "sha256:b", same, false},
-		{"another model at a vendor floor", ReviewerLevelVendor, "", "", other, false},
+		{"another session", settingapi.ReviewerLevelSession, "sha256:a", "sha256:b", same, true},
+		{"the sealing session", settingapi.ReviewerLevelSession, "sha256:a", "sha256:a", same, false},
+		{"no sealing session", settingapi.ReviewerLevelSession, "", "sha256:b", same, false},
+		{"no reviewer session", settingapi.ReviewerLevelSession, "sha256:a", "", same, false},
+		{"another model at a session floor", settingapi.ReviewerLevelSession, "sha256:a", "sha256:a", other, true},
+		{"another model at a model floor", settingapi.ReviewerLevelModel, "", "", other, true},
+		{"another session at a model floor", settingapi.ReviewerLevelModel, "sha256:a", "sha256:b", same, false},
+		{"another model at a vendor floor", settingapi.ReviewerLevelVendor, "", "", other, false},
 		{"no floor", "", "", "", same, true},
 	} {
 		why := reviewerLevelShortfall(bundle(tc.floor, tc.sealing), ReviewRun{SessionDigest: tc.session}, tc.assurance)
@@ -114,11 +116,11 @@ func TestRoutingStopsAtTheFloor(t *testing.T) {
 		vendor, model string
 		ok            bool
 	}{
-		{"vendor floor, other vendor", plan(ReviewerLevelVendor, "different-actor"), "openai", "gpt", true},
-		{"vendor floor, other model", plan(ReviewerLevelVendor, "different-actor"), "anthropic", "sonnet", false},
-		{"model floor, other model", plan(ReviewerLevelModel, "different-actor"), "anthropic", "sonnet", true},
-		{"model floor, same model", plan(ReviewerLevelModel, "different-actor"), "anthropic", "opus", false},
-		{"session floor, same model", plan(ReviewerLevelSession, "same-actor-separate-execution"), "anthropic", "opus", true},
+		{"vendor floor, other vendor", plan(settingapi.ReviewerLevelVendor, "different-actor"), "openai", "gpt", true},
+		{"vendor floor, other model", plan(settingapi.ReviewerLevelVendor, "different-actor"), "anthropic", "sonnet", false},
+		{"model floor, other model", plan(settingapi.ReviewerLevelModel, "different-actor"), "anthropic", "sonnet", true},
+		{"model floor, same model", plan(settingapi.ReviewerLevelModel, "different-actor"), "anthropic", "opus", false},
+		{"session floor, same model", plan(settingapi.ReviewerLevelSession, "same-actor-separate-execution"), "anthropic", "opus", true},
 		{"legacy different-actor, same model", plan("", "different-actor"), "anthropic", "opus", false},
 		{"legacy different-actor, other model", plan("", "different-actor"), "anthropic", "sonnet", true},
 	} {
@@ -138,7 +140,7 @@ func TestAchievedLevelIsDisclosed(t *testing.T) {
 		{ReviewRunAssurance{VendorDifference: true, ModelDifference: true}, "; reviewer level vendor"},
 		{ReviewRunAssurance{ModelDifference: true}, "; reviewer level model"},
 		{ReviewRunAssurance{}, "; reviewer level unproved"},
-		{ReviewRunAssurance{ReviewerLevel: ReviewerLevelSession}, "; reviewer level session"},
+		{ReviewRunAssurance{ReviewerLevel: settingapi.ReviewerLevelSession}, "; reviewer level session"},
 	} {
 		run := c.run
 		if text := RenderReviewAssurance(ReviewAssurance{Run: &run}); !strings.Contains(text, c.want) {
@@ -218,14 +220,14 @@ func TestTheProtectedBaselineKeepsTheReviewerFloor(t *testing.T) {
 		return reviewPolicyBaseline{Policy: ReviewPolicy{Enabled: true, DelegatedReview: true, ReviewerFloor: map[string]string{"spec": floor}}}
 	}
 	current := ReviewPolicy{Enabled: true, DelegatedReview: true}
-	plan := ReviewPlan{Independence: "same-actor-separate-execution", ReviewerFloor: ReviewerLevelSession}
-	applyProtectedPolicyBaseline(&plan, baseline(ReviewerLevelSession), current, scope, reviewPlanContext{})
-	if plan.Independence == "different-actor" || plan.ReviewerFloor != ReviewerLevelSession {
+	plan := ReviewPlan{Independence: "same-actor-separate-execution", ReviewerFloor: settingapi.ReviewerLevelSession}
+	applyProtectedPolicyBaseline(&plan, baseline(settingapi.ReviewerLevelSession), current, scope, reviewPlanContext{})
+	if plan.Independence == "different-actor" || plan.ReviewerFloor != settingapi.ReviewerLevelSession {
 		t.Fatalf("a baseline session floor was raised: %+v", plan)
 	}
-	plan = ReviewPlan{Independence: "same-actor-separate-execution", ReviewerFloor: ReviewerLevelSession}
-	applyProtectedPolicyBaseline(&plan, baseline(ReviewerLevelVendor), current, scope, reviewPlanContext{})
-	if plan.ReviewerFloor != ReviewerLevelVendor || plan.Independence != "different-actor" || !strings.Contains(strings.Join(plan.PolicyBaseline.Weakened, ","), "reviewer_floor:session") {
+	plan = ReviewPlan{Independence: "same-actor-separate-execution", ReviewerFloor: settingapi.ReviewerLevelSession}
+	applyProtectedPolicyBaseline(&plan, baseline(settingapi.ReviewerLevelVendor), current, scope, reviewPlanContext{})
+	if plan.ReviewerFloor != settingapi.ReviewerLevelVendor || plan.Independence != "different-actor" || !strings.Contains(strings.Join(plan.PolicyBaseline.Weakened, ","), "reviewer_floor:session") {
 		t.Fatalf("a weakened floor was not restored to the baseline's vendor: %+v", plan)
 	}
 }
@@ -238,7 +240,7 @@ func TestAReviewerFloorOfAnUnknownScopeIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	policy.ReviewerFloor = map[string]string{"specs": ReviewerLevelModel}
+	policy.ReviewerFloor = map[string]string{"specs": settingapi.ReviewerLevelModel}
 	policy.DelegatedReview = true
 	policy.AuthorityAudience = "fixture-audience"
 	policy.AuthorityProject = "proj.fixture"
@@ -259,12 +261,12 @@ func TestAReviewerFloorOfAnUnknownScopeIsRefused(t *testing.T) {
 // independence reports the model floor planning enforces; N403: a floor
 // without delegated review is refused.
 func TestAFloorIsReportedAsPlanningEnforcesIt(t *testing.T) {
-	p := ReviewPolicy{DelegatedReview: true, ReviewerFloor: map[string]string{"spec": ReviewerLevelSession}, ReviewerIndependence: map[string]string{"spec": "different-actor"}}
-	if got := p.PlannedReviewerFloor("spec"); got != ReviewerLevelModel {
+	p := ReviewPolicy{DelegatedReview: true, ReviewerFloor: map[string]string{"spec": settingapi.ReviewerLevelSession}, ReviewerIndependence: map[string]string{"spec": "different-actor"}}
+	if got := p.PlannedReviewerFloor("spec"); got != settingapi.ReviewerLevelModel {
 		t.Fatalf("N402: a session floor beside different-actor reported %q, want model", got)
 	}
 	p.ReviewerIndependence = nil
-	if got := p.PlannedReviewerFloor("spec"); got != ReviewerLevelSession {
+	if got := p.PlannedReviewerFloor("spec"); got != settingapi.ReviewerLevelSession {
 		t.Fatalf("a session floor alone reported %q", got)
 	}
 	store := progressiveReviewFixture(t, "low", "internal", "api/server.go")
@@ -272,7 +274,7 @@ func TestAFloorIsReportedAsPlanningEnforcesIt(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	policy.ReviewerFloor = map[string]string{"spec": ReviewerLevelModel}
+	policy.ReviewerFloor = map[string]string{"spec": settingapi.ReviewerLevelModel}
 	policy.DelegatedReview = false
 	raw, _ := json.Marshal(policy)
 	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
@@ -288,7 +290,7 @@ func TestTheSignedLevelIsDerivedAgainstTheSeal(t *testing.T) {
 	b.Payload.Implementation = &ReviewBundleImplementation{Vendor: "anthropic", Model: "m", ExecutionDigest: "sha256:a"}
 	a := ReviewRunAssurance{}
 	a.ReviewerLevel = runLevelAgainstSeal(b, ReviewRun{SessionDigest: "sha256:b"}, a)
-	if got := RunReviewerLevel(a); got != ReviewerLevelSession {
+	if got := RunReviewerLevel(a); got != settingapi.ReviewerLevelSession {
 		t.Fatalf("N901: another session states %q", got)
 	}
 	a = ReviewRunAssurance{}

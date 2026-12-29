@@ -42,6 +42,48 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/mcpserver/review_run_provenance_test.go
+- modified: pose-mcp/internal/pose/review_reap_linux.go
+- modified: pose-mcp/internal/pose/review_reap_linux_test.go
+- modified: pose-mcp/internal/cli/delegate_task_test.go
+- created: pose-mcp/internal/core/capture.go
+- created: pose-mcp/internal/delegation/claim.go
+- created: pose-mcp/internal/delegation/claim_test.go
+- created: pose-mcp/internal/delegation/history.go
+- created: pose-mcp/internal/delegation/process.go
+- created: pose-mcp/internal/delegation/process_test.go
+- modified: pose-mcp/internal/pose/review_adapter_containment.go
+- modified: pose-mcp/internal/pose/review_adapter_containment_test.go
+- modified: pose-mcp/internal/pose/review_dispatch_gitlinks.go
+- modified: pose-mcp/internal/pose/review_dispatch_unix.go
+- created: pose-mcp/internal/delegation/records.go
+- created: pose-mcp/internal/delegation/records_test.go
+- modified: pose-mcp/internal/pose/delegation_active.go
+- modified: pose-mcp/internal/pose/delegation_active_test.go
+- modified: pose-mcp/internal/pose/delegation_events_codex_round31_test.go
+- modified: pose-mcp/internal/pose/delegation_handoff.go
+- modified: pose-mcp/internal/pose/delegation_handoff_test.go
+- modified: pose-mcp/internal/pose/delegation_hook.go
+- modified: pose-mcp/internal/pose/delegation_list.go
+- modified: pose-mcp/internal/pose/delegation_live.go
+- modified: pose-mcp/internal/pose/delegation_live_test.go
+- modified: pose-mcp/internal/pose/delegation_marker_stop_test.go
+- modified: pose-mcp/internal/pose/delegation_observation_review_test.go
+- modified: pose-mcp/internal/pose/delegation_release.go
+- modified: pose-mcp/internal/pose/delegation_release_test.go
+- modified: pose-mcp/internal/pose/delegation_supervision_linux_test.go
+- modified: pose-mcp/internal/pose/delegation_task.go
+- modified: pose-mcp/internal/pose/delegation_task_state_test.go
+- modified: pose-mcp/internal/pose/resume_residuals_after_1128_test.go
+- modified: pose-mcp/internal/pose/review_adapter_containment_regression_test.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_groups_test.go
+- modified: pose-mcp/internal/pose/review_private_placement_test.go
+- modified: pose-mcp/internal/pose/review_result_return_paths_test.go
+- modified: pose-mcp/internal/pose/review_resume_race_test.go
+- modified: pose-mcp/internal/pose/review_rounds.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/review_run_continuity_test.go
 - created: pose-mcp/internal/delegation/continuity.go
 - modified: pose-mcp/internal/cli/delegate.go
 - created: .pose/execution/starts/pose-delegation-package.json
@@ -80,6 +122,12 @@ R1 exercita seleção automática, identidade e bytes de provas, resultado termi
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. Depois de uma falha em dez execuções de TestRunProvenanceMCPReadsCurrentMachineProof, o diagnóstico distingue grupo de processos, varredura do checkout e relatório do shim. O fallback repete inventários completos dentro dos mesmos cinco segundos, sem aceitar resultados parciais nem repetir um encontro positivo. TestCheckoutInventoryUsesOriginalDeadline cobre as fronteiras com relógio controlado. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12. TaskProcess coordena o subprocesso, os canais com limites independentes e o encerramento do grupo. A captura compartilhada fica em core. ReadHistory, FindContinuation e ClaimContinuation ordenam os registros, identificam sucessores e liberam reservas sem registro. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A publicação de tarefas ordena anexos e grava o registro por último. TestPublishTaskCommitLast injeta falha em cada etapa. O adaptador mantém a publicação exclusiva e a autorização. Verificações e limites em knowledge:pose-continuation-12.
+
 2026-12-28 — R1 e R3. Seleção por agente, acesso, label e lead e escolha
 da continuação em delegation. Cinco testes com e sem race, vet e build.
 Comparação com e9beaa855 em fixture sem runs, oito pares de stdout, stderr
@@ -97,7 +145,7 @@ de handoff ainda passam pelos adaptadores. Goldens históricos sem atualização
 
 ### Requirement trace
 
-- R1 [deferred-integration: persistência e execução ainda nos adaptadores] test:TestRouteDelegationStepsInOrder test:TestDelegationContinuitySelection
+- R1 [deferred-integration: restam supervisão, despacho de revisão e provas nos adaptadores] test:TestTaskProcessChecksTermination test:TestReadHistoryOrdersAndKeepsLosses test:TestClaimContinuationReleasesOnlyUnrecordedOwner test:TestRouteDelegationStepsInOrder test:TestDelegationContinuitySelection
 - R2 [satisfied] test:TestCoreDirection
 - R3 [deferred-integration: o executor MCP ainda passa pelo subprocesso CLI] test:TestDelegateToolsOverMCPMatchTheCLI
 

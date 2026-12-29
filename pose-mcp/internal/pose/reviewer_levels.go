@@ -1,22 +1,15 @@
 package pose
 
 import (
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"sort"
 	"strings"
-)
 
-// Reviewer independence levels (spec pose-reviewer-independence-levels;
-// ADR 2026-12-10-reviewer-independence-levels), strongest first.
-const (
-	ReviewerLevelVendor  = cfg.ReviewerLevelVendor
-	ReviewerLevelModel   = cfg.ReviewerLevelModel
-	ReviewerLevelSession = cfg.ReviewerLevelSession
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // ReviewerLevels lists the levels, strongest first. Docs are checked against
 // it (R7).
-var ReviewerLevels = []string{ReviewerLevelVendor, ReviewerLevelModel, ReviewerLevelSession}
+var ReviewerLevels = []string{cfg.ReviewerLevelVendor, cfg.ReviewerLevelModel, cfg.ReviewerLevelSession}
 
 // ValidReviewerLevel reports whether level is one of ReviewerLevels.
 func ValidReviewerLevel(level string) bool {
@@ -25,11 +18,11 @@ func ValidReviewerLevel(level string) bool {
 
 func reviewerLevelRank(level string) int {
 	switch level {
-	case ReviewerLevelVendor:
+	case cfg.ReviewerLevelVendor:
 		return 3
-	case ReviewerLevelModel:
+	case cfg.ReviewerLevelModel:
 		return 2
-	case ReviewerLevelSession:
+	case cfg.ReviewerLevelSession:
 		return 1
 	}
 	return 0
@@ -42,11 +35,11 @@ func reviewerLevelRank(level string) int {
 func AchievedReviewerLevel(vendorDiffers, modelDiffers bool, reviewerSession, sealingSession string) string {
 	switch {
 	case vendorDiffers:
-		return ReviewerLevelVendor
+		return cfg.ReviewerLevelVendor
 	case modelDiffers:
-		return ReviewerLevelModel
+		return cfg.ReviewerLevelModel
 	case reviewerSession != "" && sealingSession != "" && reviewerSession != sealingSession:
-		return ReviewerLevelSession
+		return cfg.ReviewerLevelSession
 	}
 	return ""
 }
@@ -64,9 +57,9 @@ func RunReviewerLevel(run ReviewRunAssurance) string {
 	case run.ReviewerLevel != "":
 		return run.ReviewerLevel
 	case run.VendorDifference:
-		return ReviewerLevelVendor
+		return cfg.ReviewerLevelVendor
 	case run.ModelDifference:
-		return ReviewerLevelModel
+		return cfg.ReviewerLevelModel
 	}
 	return "unproved"
 }
@@ -96,9 +89,9 @@ func (p ReviewPolicy) EffectiveReviewerFloor(kind string) string {
 	implied := ""
 	switch p.ReviewerIndependence[kind] {
 	case "same-actor-separate-execution":
-		implied = ReviewerLevelSession
+		implied = cfg.ReviewerLevelSession
 	case "different-actor":
-		implied = ReviewerLevelModel
+		implied = cfg.ReviewerLevelModel
 	}
 	floor := p.ReviewerFloor[kind]
 	if floor == "" {
@@ -120,7 +113,7 @@ func (p ReviewPolicy) EffectiveReviewerFloor(kind string) string {
 func (p ReviewPolicy) PlannedReviewerFloor(kind string) string {
 	floor := p.EffectiveReviewerFloor(kind)
 	if p.DelegatedReview && floor == "" {
-		return ReviewerLevelModel
+		return cfg.ReviewerLevelModel
 	}
 	return floor
 }
@@ -161,11 +154,11 @@ func (p ReviewPolicy) StrongestPlannedReviewerFloor() string {
 func ReachableReviewerLevel(implVendor, implModel, vendor, model string) string {
 	switch AchievedIndependence(implVendor, implModel, vendor, model) {
 	case IndependenceDifferentVendor:
-		return ReviewerLevelVendor
+		return cfg.ReviewerLevelVendor
 	case IndependenceDifferentModel:
-		return ReviewerLevelModel
+		return cfg.ReviewerLevelModel
 	}
-	return ReviewerLevelSession
+	return cfg.ReviewerLevelSession
 }
 
 // reviewerLevelShortfall says why a run does not reach the plan's floor, or
@@ -183,7 +176,7 @@ func reviewerLevelShortfall(bundle ReviewBundle, run ReviewRun, assurance Review
 	if reviewerLevelRank(achieved) >= reviewerLevelRank(floor) {
 		return ""
 	}
-	if achieved == "" && floor == ReviewerLevelSession {
+	if achieved == "" && floor == cfg.ReviewerLevelSession {
 		if sealing == "" {
 			return "the session level is not proved: the bundle records no sealing session"
 		}
@@ -215,10 +208,10 @@ func AgentCanReachFloor(plan ReviewBundlePlan, implVendor, implModel, vendor, mo
 func PlanReviewerFloor(plan ReviewBundlePlan) string {
 	floor := plan.ReviewerFloor
 	if floor == "" {
-		floor = ReviewerLevelSession
+		floor = cfg.ReviewerLevelSession
 	}
 	if plan.Independence == "different-actor" {
-		floor = StrongerReviewerLevel(floor, ReviewerLevelModel)
+		floor = StrongerReviewerLevel(floor, cfg.ReviewerLevelModel)
 	}
 	return floor
 }
@@ -229,9 +222,9 @@ func PlanReviewerFloor(plan ReviewBundlePlan) string {
 func AgentReachesLevel(level, implVendor, implModel, vendor, model string) bool {
 	achieved := AchievedIndependence(implVendor, implModel, vendor, model)
 	switch level {
-	case ReviewerLevelVendor:
+	case cfg.ReviewerLevelVendor:
 		return achieved == IndependenceDifferentVendor
-	case ReviewerLevelModel:
+	case cfg.ReviewerLevelModel:
 		return achieved == IndependenceDifferentVendor || achieved == IndependenceDifferentModel
 	}
 	return true
@@ -267,11 +260,11 @@ func ReviewerRoutingLevels(start, floor string) []string {
 
 // ReviewerIndependenceDefault is the project's review.independence_default.
 func ReviewerIndependenceDefault(root string) (string, error) {
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		return "", err
 	}
-	value, err := settings.Resolve(SettingReviewIndependence)
+	value, err := settings.Resolve(cfg.SettingReviewIndependence)
 	if err != nil {
 		return "", err
 	}

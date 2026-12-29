@@ -29,7 +29,7 @@ func (s Store) ResolvePointer(ref string) (ok bool, reason string) {
 		if err := ValidateSlug(value); err != nil {
 			return false, fmt.Sprintf("spec reference %q has an invalid slug", ref)
 		}
-		if _, err := s.GetSpec(value); err != nil {
+		if _, err := Specs(s).Get(value); err != nil {
 			return false, fmt.Sprintf("spec %q not found in .pose/specs", value)
 		}
 		return true, ""

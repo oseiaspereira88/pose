@@ -25,7 +25,7 @@ func (s Store) DelegatedReviewExecutionRequired(target string) (bool, error) {
 		return p.DelegatedReview, err
 	}
 	if strings.HasPrefix(target, "rvb-") {
-		bundle, err := s.LoadReviewBundle(target)
+		bundle, err := Evidence(s).LoadReviewBundle(target)
 		return bundle.Payload.Plan.DelegatedRunProofRequired, err
 	}
 	bundle, err := s.CurrentReviewBundle(target)
@@ -67,7 +67,7 @@ func delegatedReviewCatalogEntry() CatalogEntry {
 				return nil
 			}
 			docs.Review["delegated_review"] = false
-			docs.Review["delegated_review_disabled_at"] = time.Now().UTC().Format(time.DateOnly)
+			docs.Review["delegated_review_disabled_at"] = engineEffects().Now().UTC().Format(time.DateOnly)
 			changes := []string{"set delegated_review=false", "record delegated_review_disabled_at"}
 			// A floor applies only to a delegated review, and the policy
 			// refuses one without it: retiring the capability removes the

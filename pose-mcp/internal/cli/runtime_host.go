@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -92,7 +94,7 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 		case req.Env != envDigest:
 			return refuse("the caller's environment differs from the one the runtime started in")
 		}
-		started := time.Now()
+		started := core.SystemClock().Now()
 		// The deadline covers the wait for its turn: a command
 		// that has not started by then is withdrawn and refused, so its caller may run it
 		// standalone without the runtime running it later as well.
@@ -106,7 +108,7 @@ func runtimeHostedHandler(envDigest string, busy *atomic.Int64, lanes *hostedLan
 		if !lane.enter() {
 			return refuse("the " + lane.name + " lane of the runtime is full: this command did not start")
 		}
-		waitStart := time.Now()
+		waitStart := core.SystemClock().Now()
 		select {
 		case lane.slots <- struct{}{}:
 			lane.admit(time.Since(waitStart))
@@ -248,7 +250,7 @@ func (inv Invocation) runCheckWithFallback(root string, args []string, stdout, s
 	}
 	if via == "standalone" {
 		var out, errb bytes.Buffer
-		started := time.Now()
+		started := core.SystemClock().Now()
 		code := inv.mainCommandWithMemoHits(args, &out, &errb, nil)
 		reply = worktreeruntime.Reply{Outcome: worktreeruntime.OutcomeCompleted, ExitCode: code, Stdout: out.String(), Stderr: errb.String(), ElapsedMS: time.Since(started).Milliseconds()}
 	}

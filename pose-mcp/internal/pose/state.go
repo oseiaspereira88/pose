@@ -330,7 +330,7 @@ func (s Store) commitsSince(ctx context.Context, baseline string) (int, error) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	cmd := RawHistoryGitContext(ctx, s.Root, "rev-list", "--count", baseline+"..HEAD")
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return 0, err
 	}

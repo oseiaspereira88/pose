@@ -143,7 +143,7 @@ func TestAttributionSupplementClarifiesWithoutAlteringOrConfirming(t *testing.T)
 	if err != nil {
 		t.Fatal(err)
 	}
-	before, _ := f.store.LoadReviewAttestation(recorded.AttestationID)
+	before, _ := Evidence(f.store).LoadReviewAttestation(recorded.AttestationID)
 	if _, err := f.store.RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "n", Attribution: ReviewAttribution{ConfirmedBy: "human:p", ConfirmationMode: ReviewConfirmationAdoptedConclusions}}, f.now); err == nil {
 		t.Fatal("a supplement added a confirmation after the fact")
 	}
@@ -154,7 +154,7 @@ func TestAttributionSupplementClarifiesWithoutAlteringOrConfirming(t *testing.T)
 	if err != nil || !strings.HasPrefix(sup.SupplementID, "ras-") {
 		t.Fatalf("supplement not recorded: %v %+v", err, sup)
 	}
-	after, _ := f.store.LoadReviewAttestation(recorded.AttestationID)
+	after, _ := Evidence(f.store).LoadReviewAttestation(recorded.AttestationID)
 	a, _ := json.Marshal(before)
 	b, _ := json.Marshal(after)
 	if string(a) != string(b) {

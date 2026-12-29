@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	jsoncheck "github.com/harne8/pose-mcp/internal/core/jsoncheck"
 	"io"
 	"os"
 	"path"
@@ -13,6 +12,9 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	jsoncheck "github.com/harne8/pose-mcp/internal/core/jsoncheck"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // SealReviewBundle writes a prepared, unblocked bundle atomically. Replaying
@@ -59,7 +61,7 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
 	bundle, err := s.sealReviewBundleOnce(ref, identity, declared, warning, now)
 	if err == nil {
-		s.emitActivityAt(ActivityBundleSealed, activitySpecOf(bundle.Payload.Scope.Ref), bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
+		s.emitActivityAt(settingapi.ActivityBundleSealed, activitySpecOf(bundle.Payload.Scope.Ref), bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
 	}
 	return bundle, err
 }
@@ -134,7 +136,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 	bundle.SealedAt = now.UTC().Truncate(time.Second).Format(time.RFC3339)
 	bundle.Path = filepath.ToSlash(filepath.Join(".pose", "review-bundles", bundle.BundleID+".json"))
 	bundleDirRel, bundleFile := filepath.ToSlash(filepath.Join(".pose", "review-bundles")), bundle.BundleID+".json"
-	if s.writesKeyedEvidence() {
+	if Evidence(s).WritesKeyedEvidence() {
 		// A new bundle starts its keyed directory (spec
 		// pose-evidence-ledgers-keyed-by-scope R1).
 		keyedRel, err := EvidenceBundleRel(bundle.Payload.Scope.Ref, bundle.BundleID)
@@ -149,7 +151,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 		return ReviewBundle{}, err
 	}
 	path := filepath.Join(dir, bundleFile)
-	if existing, readErr := s.LoadReviewBundle(bundle.BundleID); readErr == nil {
+	if existing, readErr := Evidence(s).LoadReviewBundle(bundle.BundleID); readErr == nil {
 		if existing.BundleDigest != bundle.BundleDigest {
 			return ReviewBundle{}, fmt.Errorf("pose: review bundle identity collision for %s", bundle.BundleID)
 		}
@@ -387,7 +389,7 @@ func rejectDuplicateJSONKeys(raw []byte, controls, fold bool) error {
 	return jsoncheck.RejectDuplicateKeys(raw, controls, fold)
 }
 
-func (s Store) LoadReviewBundle(id string) (ReviewBundle, error) {
+func (s EvidenceLedger) LoadReviewBundle(id string) (ReviewBundle, error) {
 	if !strings.HasPrefix(id, "rvb-") || len(id) != 20 {
 		return ReviewBundle{}, fmt.Errorf("pose: invalid review bundle id %q", id)
 	}
@@ -398,7 +400,7 @@ func (s Store) LoadReviewBundle(id string) (ReviewBundle, error) {
 	} else if ok {
 		return s.loadKeyedReviewBundle(keyed)
 	}
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
@@ -406,8 +408,8 @@ func (s Store) LoadReviewBundle(id string) (ReviewBundle, error) {
 }
 
 // loadKeyedReviewBundle reads the bundle of a keyed directory.
-func (s Store) loadKeyedReviewBundle(keyed keyedBundle) (ReviewBundle, error) {
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, keyed.Rel, false)
+func (s EvidenceLedger) loadKeyedReviewBundle(keyed keyedBundle) (ReviewBundle, error) {
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, keyed.Rel, false)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
@@ -430,10 +432,10 @@ func (e *misplacedEvidenceError) Error() string {
 }
 
 // loadReviewBundleFile reads and verifies the bundle id at file, recorded as rel.
-func (s Store) loadReviewBundleFile(id, file, rel string) (ReviewBundle, error) {
+func (s EvidenceLedger) loadReviewBundleFile(id, file, rel string) (ReviewBundle, error) {
 	path := file
 	var bundle ReviewBundle
-	if err := strictJSONFileIn(s.fsys(), path, &bundle); err != nil {
+	if err := strictJSONFileIn(s.files, path, &bundle); err != nil {
 		return ReviewBundle{}, fmt.Errorf("pose: reading review bundle %s: %w", id, err)
 	}
 	if bundle.SchemaVersion != ReviewBundleSchemaVersion || bundle.BundleID != id || bundle.State != "sealed" {
@@ -509,7 +511,7 @@ func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
 	var keyed []keyedBundle
 	if scope == "" {
-		index, err := s.keyedEvidence()
+		index, err := Evidence(s).keyedEvidence()
 		if err != nil {
 			return err
 		}
@@ -525,7 +527,7 @@ func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, cov
 			// A scope no keyed directory can name has no keyed bundles.
 			return nil
 		}
-		list, losses, err := s.keyedBundlesOf(scope)
+		list, losses, err := Evidence(s).keyedBundlesOf(scope)
 		if err != nil {
 			if s.reviewView != nil {
 				s.reviewView.observeDirectoryError(s, err)
@@ -538,7 +540,7 @@ func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, cov
 		keyed = list
 	}
 	for _, b := range keyed {
-		bundle, err := s.loadKeyedReviewBundle(b)
+		bundle, err := Evidence(s).loadKeyedReviewBundle(b)
 		if err != nil {
 			loss := SourceLoss{Producer: "review-bundles", Artifact: path.Join(b.Rel, keyedBundleFile), Kind: LossInvalid, Detail: err.Error()}
 			var misplaced *misplacedEvidenceError
@@ -606,7 +608,7 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 				continue
 			}
 		}
-		bundle, loadErr := s.LoadReviewBundle(id)
+		bundle, loadErr := Evidence(s).LoadReviewBundle(id)
 		if loadErr != nil {
 			if scope != "" {
 				return loadErr

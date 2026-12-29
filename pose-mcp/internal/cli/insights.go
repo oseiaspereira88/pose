@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"encoding/json"
 	"fmt"
@@ -116,7 +118,7 @@ func cmdRecurrenceCheck(root string, args []string, stdout, stderr io.Writer) in
 	gate.root = root
 	defer gate.Close()
 	records, _ := readHistory(root, stderr)
-	cutoff := time.Now().UTC().AddDate(0, 0, -days)
+	cutoff := core.SystemClock().Now().UTC().AddDate(0, 0, -days)
 	groups, resolved := recurrenceGroups(records, cutoff, includePass)
 	flagged := 0
 	for _, g := range groups {

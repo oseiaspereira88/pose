@@ -1,8 +1,10 @@
 package pose
 
 import (
+	"errors"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -99,7 +101,7 @@ func TestStorageRelocatedResult(t *testing.T) {
 	runStateTestGit(t, root, "add", ".pose")
 	runStateTestGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "fixture")
 	s := Store{Root: root}
-	if _, err := s.RecordRelocation(".pose/results/old.json", ".pose/results/new.json", "layout-migration"); err != nil {
+	if _, err := Evidence(s).RecordRelocation(".pose/results/old.json", ".pose/results/new.json", "layout-migration"); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(current, []byte("refreshed"), 0600); err != nil {
@@ -142,5 +144,66 @@ func TestStorageProofReplacement(t *testing.T) {
 	}
 	if string(raw) != "original" {
 		t.Fatal("producer lost original")
+	}
+}
+
+func TestStorageLegacyValidationContract(t *testing.T) {
+	root := t.TempDir()
+	runStateTestGit(t, root, "init", "-q")
+	raw := `{"schema_version":1,"generated_at":"2026-10-12T16:01:00Z","mode":"strict","checks":[{"id":"m/go/build","severity":"required","outcome":"pass"}]}`
+	storageFixture(t, root, "results/report.json", raw)
+	storageFixture(t, root, "results/current.json", raw)
+	storageFixture(t, root, "policy/delivery.json", `{"schema_version":1,"results_path":".pose/results/current.json"}`)
+	storageFixture(t, root, "results/duplicate.json", `{"schema_version":1,`+raw[1:])
+	storageFixture(t, root, "results/aux.json", `{"schema_version":1,"checks":[]}`)
+	storageFixture(t, root, "results/unknown.json", strings.Replace(raw, "pass", "unknown", 1))
+	storageFixture(t, root, "results/large.json", raw+strings.Repeat(" ", 1<<20))
+	runStateTestGit(t, root, "add", ".pose")
+	runStateTestGit(t, root, "commit", "-qm", "samples")
+	r, err := InventoryStorage(t.Context(), root, StorageOptions{})
+	if err != nil || !r.Complete || r.ProtectedOutputs["legacy-validation-reports"].Files != 1 || r.ProtectedOutputs["declared-results-path"].Files != 1 || r.ProtectedOutputs["unresolved-results-and-auxiliaries"].Files != 4 {
+		t.Fatal(err, r.ProtectedOutputs, r.Issues)
+	}
+}
+
+func TestStorageConclusionReplacement(t *testing.T) {
+	root := t.TempDir()
+	record := ReviewConclusion{SchemaVersion: 1, RunID: "rrn-0123456789abcdef", State: ReviewConclusionRefused, Reasons: []string{"not ready"}}
+	s := Store{Root: root, FS: replacedProofFiles{NativeFiles()}}
+	got, err := s.publishReviewConclusion(record, true, nil)
+	if !errors.Is(err, ErrPublishUnsynced) || got.Replayed {
+		t.Fatal(got, err)
+	}
+}
+
+func TestStorageLegacyResultRecheck(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	raw := `{"schema_version":1,"generated_at":"2026-10-12T16:01:00Z","mode":"strict","checks":[{"id":"m/go/build","severity":"required","outcome":"pass"}]}`
+	p := storageFixture(t, root, "results/old.json", raw)
+	dir, err := OpenInstanceDir(root, storageRoot, false)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer dir.Close()
+	s := storageScan{report: StorageReport{Layout: 1, Complete: true}, files: map[string]storageFile{}, ids: map[string]bool{}}
+	s.walk(t.Context(), dir, storageRoot, 0)
+	if s.files[".pose/results/old.json"].result == nil {
+		t.Fatal("legacy contract not observed")
+	}
+	info, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(p, []byte(strings.Replace(raw, "pass", "fail", 1)), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Chtimes(p, info.ModTime(), info.ModTime()); err != nil {
+		t.Fatal(err)
+	}
+	s.checking = true
+	s.walk(t.Context(), dir, storageRoot, 0)
+	if s.report.Complete || len(s.report.Issues) != 1 || s.report.Issues[0].Code != "concurrent-change" {
+		t.Fatal(s.report.Issues)
 	}
 }

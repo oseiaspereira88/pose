@@ -9,7 +9,7 @@ import (
 func TestANullSettingIsReportedAsNull(t *testing.T) {
 	root := t.TempDir()
 	writeSettingsFile(t, root, `{"schema_version":1,"values":{"review.batch_grouping":null}}`)
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		t.Fatal(err)
 	}

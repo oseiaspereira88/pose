@@ -3,6 +3,8 @@
 package pose
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"errors"
 	"fmt"
@@ -64,7 +66,7 @@ func verifyReviewProcessGroup(pid int) error {
 		}
 		return waitReviewGroupEmpty(pid, time.Second, syscall.Kill)
 	}
-	deadline := time.Now().Add(time.Second)
+	deadline := engineEffects().Now().Add(time.Second)
 	for {
 		live, err := linuxReviewGroupMembers(pid)
 		if err != nil {
@@ -73,7 +75,7 @@ func verifyReviewProcessGroup(pid int) error {
 		if len(live) == 0 {
 			return nil
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			return fmt.Errorf("process group remained alive after termination")
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -111,7 +113,7 @@ func reviewProcessGroupAvailable() error {
 	if err := processGroupVerify(-1); err != nil {
 		return err
 	}
-	processGroupProbe.ok = time.Now()
+	processGroupProbe.ok = engineEffects().Now()
 	return nil
 }
 func openReviewRootFile(root *os.Root, path string) (*os.File, error) {
@@ -124,7 +126,7 @@ func waitReviewGroupEmpty(id int, limit time.Duration, probe func(int, syscall.S
 	if id <= 1 {
 		return fmt.Errorf("invalid review process group %d", id)
 	}
-	deadline := time.Now().Add(limit)
+	deadline := engineEffects().Now().Add(limit)
 	for {
 		err := probe(-id, 0)
 		if errors.Is(err, syscall.ESRCH) {
@@ -133,7 +135,7 @@ func waitReviewGroupEmpty(id int, limit time.Duration, probe func(int, syscall.S
 		if err != nil {
 			return fmt.Errorf("cannot verify review process group: %w", err)
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			return fmt.Errorf("process group remained alive after termination")
 		}
 		time.Sleep(10 * time.Millisecond)
@@ -195,12 +197,12 @@ func reviewTerminationMembers(cmd *exec.Cmd) ([]int, error) {
 	defer cancel()
 	ps := engineEffects().NewProcessContext(ctx, "/bin/ps", "-A", "-o", "pid=", "-o", "pgid=", "-o", "stat=")
 	ps.Env = []string{"LC_ALL=C", "PATH=/usr/bin:/bin"}
-	out := &reviewBoundedCapture{limit: 4 << 20, cancel: cancel}
+	out := core.NewBoundedCapture(4<<20, cancel)
 	ps.Stdout = out
 	if err := engineEffects().Run(ps); err != nil {
 		return nil, fmt.Errorf("cannot list review group: %w", err)
 	}
-	raw, overflow := out.result()
+	raw, overflow := out.Result()
 	if overflow {
 		return nil, fmt.Errorf("review group inventory exceeds limit")
 	}

@@ -11,6 +11,8 @@ package cli
 // extension point (SuggestionProvider), not implemented here (see ADR).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -61,7 +63,7 @@ type recurringPattern struct {
 // spec never risks regressing that already-shipped, separately-owned gate.
 func collectRecurringPatterns(root string) []recurringPattern {
 	records, _ := readHistory(root, io.Discard)
-	cutoff := time.Now().UTC().AddDate(0, 0, -14)
+	cutoff := core.SystemClock().Now().UTC().AddDate(0, 0, -14)
 	buckets := map[string][]historyRecord{}
 	for _, r := range records {
 		t, ok := parseHistoryTime(r.GeneratedAt)
@@ -328,7 +330,7 @@ func cmdSuggestFeedback(root string, args []string, stdout, stderr io.Writer) in
 		}
 		fb.Score = n
 	}
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	fb.RecordedAt = now.Format(time.RFC3339)
 	line, _ := json.Marshal(fb)
 	path := instanceFile(root, "reports", "history", "semantic-feedback-"+now.Format("2006-01")+".jsonl")

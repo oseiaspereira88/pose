@@ -97,7 +97,7 @@ func TestPolicyScopeInvalidCurrentPolicyPreservesSealedHistory(t *testing.T) {
 	}
 	before, _ := json.Marshal(bundle)
 	writeReviewFixture(t, root, ".pose/policy/review.json", `{"schema_version":2,"enabled":true,"identity_assurance":{"spce":"declared"}}`)
-	loaded, err := s.LoadReviewBundle(bundle.BundleID)
+	loaded, err := Evidence(s).LoadReviewBundle(bundle.BundleID)
 	if err != nil {
 		t.Fatalf("historical bundle unreadable: %v", err)
 	}

@@ -7,6 +7,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func TestSpecPhasesTimeline(t *testing.T) {
@@ -14,7 +16,7 @@ func TestSpecPhasesTimeline(t *testing.T) {
 	event := func(kind string, i int) ActivityEvent {
 		return ActivityEvent{Kind: kind, OccurredAt: at.Add(time.Duration(i) * time.Hour).Format(time.RFC3339), Payload: map[string]string{"run": "r1", "decision": "approved", "status": ReviewRunCompleted}}
 	}
-	events := []ActivityEvent{event(ActivitySpecClosed, 5), event(ActivityRunConcluded, 3), event(ActivityReviewDecided, 4), event(ActivityRunConcluded, 3), event(ActivitySpecStarted, 0)}
+	events := []ActivityEvent{event(settingapi.ActivitySpecClosed, 5), event(settingapi.ActivityRunConcluded, 3), event(settingapi.ActivityReviewDecided, 4), event(settingapi.ActivityRunConcluded, 3), event(settingapi.ActivitySpecStarted, 0)}
 	sp := Spec{Slug: "example", Body: "## 4. Tasks\n- [x] implement"}
 	ready := PhasePoint{Phase: "ready", At: at.Add(2 * time.Hour)}
 	row := phaseRow(sp, events, ready)
@@ -59,8 +61,8 @@ func TestSpecPhasesOverride(t *testing.T) {
 
 func TestSpecPhasesReservations(t *testing.T) {
 	events := []ActivityEvent{
-		{Kind: ActivityRunConcluded, OccurredAt: "2026-12-02T13:00:00Z", Payload: map[string]string{"run": "r1", "status": ReviewRunCompleted}},
-		{Kind: ActivityReviewDecided, OccurredAt: "2026-12-02T14:00:00Z", Payload: map[string]string{"run": "r1", "decision": "approved-with-reservations"}},
+		{Kind: settingapi.ActivityRunConcluded, OccurredAt: "2026-12-02T13:00:00Z", Payload: map[string]string{"run": "r1", "status": ReviewRunCompleted}},
+		{Kind: settingapi.ActivityReviewDecided, OccurredAt: "2026-12-02T14:00:00Z", Payload: map[string]string{"run": "r1", "decision": "approved-with-reservations"}},
 	}
 	row := phaseRow(Spec{Slug: "alpha", Body: "## 4. Tasks\n- [x] implemented"}, events, PhasePoint{Phase: "ready", At: time.Date(2026, 12, 2, 12, 0, 0, 0, time.UTC)})
 	if row.Rounds != 1 || row.Seconds["review"] != 7200 || !row.Partial {
@@ -76,7 +78,7 @@ func TestSpecPhasesHistoricalParticipants(t *testing.T) {
 	if partial || len(owners[phaseRunKey{"b", "d", "r"}]) != 2 {
 		t.Fatal(owners, partial)
 	}
-	events := map[string][]ActivityEvent{"alpha": {{Kind: ActivityReviewDecided, Payload: map[string]string{"bundle": "b", "run": "r", "decision": "approved-with-reservations"}}}}
+	events := map[string][]ActivityEvent{"alpha": {{Kind: settingapi.ActivityReviewDecided, Payload: map[string]string{"bundle": "b", "run": "r", "decision": "approved-with-reservations"}}}}
 	a := ReviewAttestation{Run: &ReviewRunReference{RunID: "r"}, BundleID: "b", BundleDigest: "d", Decision: "approved-with-reservations", AttestedAt: "2026-12-02T13:00:00Z"}
 	wrong := a
 	wrong.BundleDigest = "other"
@@ -152,5 +154,30 @@ func TestSpecPhasesExternalMembership(t *testing.T) {
 	m.Dependencies[0].Identity.Project = "other"
 	if len(sealedExternalParticipants("root", b)) != 0 {
 		t.Fatal("changed manifest accepted")
+	}
+}
+
+func TestSpecPhasesNestedBasis(t *testing.T) {
+	milestone := ReviewBundle{BundleID: "group", BundleDigest: "digest", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: "milestone:pilot/first"}, Basis: map[string]string{"alpha": "a", "beta": "b"}}}
+	parent := ReviewBundle{Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: "roadmap:pilot"}, Children: []ReviewBundleChild{{Scope: milestone.Payload.Scope.Ref, BundleID: "group", BundleDigest: "digest"}}}}
+	check := func(budget int) string {
+		return strings.Join(sealedPhaseChildren(parent, func(string) (ReviewBundle, error) { return milestone, nil }, &budget), ",")
+	}
+	if check(3) != "alpha,beta" || check(2) != "" {
+		t.Fatal("incorrect nested census")
+	}
+	milestone.Payload.FederatedManifest = &FederatedRoadmapManifest{}
+	if check(3) != "" {
+		t.Fatal("accepted unqualified federated basis")
+	}
+	milestone.Payload.FederatedManifest = nil
+	milestone.Payload.Children = []ReviewBundleChild{{Scope: "spec:alpha"}}
+	if check(3) != "" {
+		t.Fatal("ignored incomplete child")
+	}
+	milestone.Payload.Children = nil
+	milestone.Payload.Basis["beta"] = ""
+	if check(3) != "" {
+		t.Fatal("accepted incomplete basis")
 	}
 }

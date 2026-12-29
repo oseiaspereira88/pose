@@ -28,32 +28,32 @@ func TestRelocatedPathsResolveThroughTheJournal(t *testing.T) {
 	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "new/a.transcript", "sealed bytes")
-	if _, err := store.RecordRelocation("old/a.transcript", "new/a.transcript", "layout-migration"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("old/a.transcript", "new/a.transcript", "layout-migration"); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.ResolveRelocatedPath("old/a.transcript"); err != nil || got != "new/a.transcript" {
+	if got, err := Evidence(store).ResolveRelocatedPath("old/a.transcript"); err != nil || got != "new/a.transcript" {
 		t.Fatalf("resolved %q %v", got, err)
 	}
 	// A second move chains.
 	writeRelocated(t, root, "newer/a.transcript", "sealed bytes")
 	os.Remove(filepath.Join(root, "new/a.transcript"))
-	if _, err := store.RecordRelocation("new/a.transcript", "newer/a.transcript", "archive"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("new/a.transcript", "newer/a.transcript", "archive"); err != nil {
 		t.Fatal(err)
 	}
-	if got, err := store.ResolveRelocatedPath("old/a.transcript"); err != nil || got != "newer/a.transcript" {
+	if got, err := Evidence(store).ResolveRelocatedPath("old/a.transcript"); err != nil || got != "newer/a.transcript" {
 		t.Fatalf("chained %q %v", got, err)
 	}
 	// Recording the same move again is idempotent.
-	if _, err := store.RecordRelocation("new/a.transcript", "newer/a.transcript", "archive"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("new/a.transcript", "newer/a.transcript", "archive"); err != nil {
 		t.Fatal(err)
 	}
 	// Changed content at the destination is refused.
 	writeRelocated(t, root, "newer/a.transcript", "tampered")
-	if _, err := store.ResolveRelocatedPath("old/a.transcript"); err == nil {
+	if _, err := Evidence(store).ResolveRelocatedPath("old/a.transcript"); err == nil {
 		t.Fatal("tampered content resolved")
 	}
 	// An unrecorded missing path stays missing.
-	if _, err := store.ResolveRelocatedPath("never/was"); !errors.Is(err, fs.ErrNotExist) {
+	if _, err := Evidence(store).ResolveRelocatedPath("never/was"); !errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("unrecorded path: %v", err)
 	}
 }
@@ -66,46 +66,46 @@ func TestRelocationJournalFindsDivergentMoves(t *testing.T) {
 	writeRelocated(t, root, "x/one", "1")
 	writeRelocated(t, root, "y/one", "1")
 	writeRelocated(t, root, "x/two", "2")
-	if _, err := store.RecordRelocation("a/one", "x/one", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("a/one", "x/one", "m"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.RecordRelocation("a/two", "x/two", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("a/two", "x/two", "m"); err != nil {
 		t.Fatalf("an independent move conflicted: %v", err)
 	}
-	if _, err := store.RecordRelocation("a/one", "y/one", "m"); !errors.Is(err, ErrRelocationConflict) {
+	if _, err := Evidence(store).RecordRelocation("a/one", "y/one", "m"); !errors.Is(err, ErrRelocationConflict) {
 		t.Fatalf("a divergent move was accepted: %v", err)
 	}
 	// A divergent entry merged from another branch is found on resolve.
 	merged := RelocationEntry{SchemaVersion: 1, From: "a/one", To: "y/one", Digest: relocationDigest([]byte("1")), Operation: "m", At: "2026-12-02T00:00:00Z"}
 	raw, _ := json.Marshal(merged)
 	writeRelocated(t, root, RelocationsDir+"/"+relocationEntryName(merged), string(raw))
-	if _, err := store.ResolveRelocatedPath("a/one"); !errors.Is(err, ErrRelocationConflict) {
+	if _, err := Evidence(store).ResolveRelocatedPath("a/one"); !errors.Is(err, ErrRelocationConflict) {
 		t.Fatalf("a merged divergence resolved: %v", err)
 	}
 	// An unrelated source's conflict does not stop another path (batch
 	// review, conflict-handling).
-	if got, err := store.ResolveRelocatedPath("a/two"); err != nil || got != "x/two" {
+	if got, err := Evidence(store).ResolveRelocatedPath("a/two"); err != nil || got != "x/two" {
 		t.Fatalf("an unrelated conflict stopped another path: %q %v", got, err)
 	}
 	// A file moved again with other content does not resolve the first path
 	// to the new bytes (batch review, chain-digest).
 	writeRelocated(t, root, "z/two", "changed")
-	if _, err := store.RecordRelocation("x/two", "z/two", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("x/two", "z/two", "m"); err != nil {
 		t.Fatal(err)
 	}
 	os.Remove(filepath.Join(root, "x", "two"))
-	if _, err := store.ResolveRelocatedPath("a/two"); err == nil {
+	if _, err := Evidence(store).ResolveRelocatedPath("a/two"); err == nil {
 		t.Fatal("a chain whose content changed resolved")
 	}
 	// An entry whose name is not its move, or whose path is not canonical,
 	// makes the journal unreadable (batch review, unsafe-path-validation).
 	writeRelocated(t, root, RelocationsDir+"/forged.json", string(raw))
-	if _, err := store.ReadRelocations(); err == nil {
+	if _, err := Evidence(store).ReadRelocations(); err == nil {
 		t.Fatal("an entry not named by its move was read")
 	}
 	os.Remove(filepath.Join(root, filepath.FromSlash(RelocationsDir), "forged.json"))
 	// Every new entry names the commit it was made on (missing-commit).
-	entries, err := store.ReadRelocations()
+	entries, err := Evidence(store).ReadRelocations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestRelocationJournalFindsDivergentMoves(t *testing.T) {
 		}
 	}
 	// A path outside the project is refused.
-	if _, err := store.RecordRelocation("../escape", "x/one", "m"); err == nil {
+	if _, err := Evidence(store).RecordRelocation("../escape", "x/one", "m"); err == nil {
 		t.Fatal("an escaping path was recorded")
 	}
 }
@@ -128,7 +128,7 @@ func TestRelocationsAreAnIndexInput(t *testing.T) {
 		t.Fatal("no relocations binding")
 	}
 	writeRelocated(t, root, "x/one", "1")
-	if _, err := (Store{Root: root}).RecordRelocation("a/one", "x/one", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("a/one", "x/one", "m"); err != nil {
 		t.Fatal(err)
 	}
 	after, _ := IndexInputBindingIn(NativeFiles(), root, "relocations")
@@ -157,7 +157,7 @@ func TestBundleSubjectReadsFollowTheJournal(t *testing.T) {
 	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "moved/lib.go", "package lib\n")
-	if _, err := store.RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
 		t.Fatal(err)
 	}
 	got, err := store.reviewBundleFileDigest("src/lib.go", ChangeSet{}, DeliveryIntegrityGraph{}, nil)
@@ -186,7 +186,7 @@ func TestAMappedFileDoesNotBypassTheJournal(t *testing.T) {
 		t.Skip("layout 2 does not map this path in this build")
 	}
 	writeRelocated(t, root, mapped, "sealed bytes")
-	if _, err := store.RecordRelocation(recorded, mapped, "layout-migration"); err != nil {
+	if _, err := Evidence(store).RecordRelocation(recorded, mapped, "layout-migration"); err != nil {
 		t.Fatal(err)
 	}
 	writeRelocated(t, root, mapped, "tampered")
@@ -208,17 +208,17 @@ func TestTheRelocationJournalStaysInsideTheProject(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeRelocated(t, root, "new/a.transcript", "sealed bytes")
-	if _, err := (Store{Root: root}).RecordRelocation("old/a.transcript", "new/a.transcript", "m"); err == nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("old/a.transcript", "new/a.transcript", "m"); err == nil {
 		t.Fatal("a journal outside the project was written")
 	}
 	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
 		t.Fatalf("entries were written outside the project: %v", entries)
 	}
-	if _, err := (Store{Root: root}).ReadRelocations(); err == nil {
+	if _, err := Evidence((Store{Root: root})).ReadRelocations(); err == nil {
 		t.Fatal("a journal outside the project was read")
 	}
 	os.Remove(journal)
-	if _, err := (Store{Root: root}).RecordRelocation("old/a.transcript", "new/a.transcript", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("old/a.transcript", "new/a.transcript", "m"); err != nil {
 		t.Fatal(err)
 	}
 	entries, _ := os.ReadDir(journal)
@@ -248,26 +248,26 @@ func TestRelocationJournalEdgeCases(t *testing.T) {
 	git("commit", "-qm", "destination")
 	git("branch", "side")
 	store := Store{Root: root}
-	if _, err := store.RecordRelocation("old/a.txt", "new/a.txt", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("old/a.txt", "new/a.txt", "m"); err != nil {
 		t.Fatal(err)
 	}
 	git("add", "-A")
 	git("commit", "-qm", "record on main")
 	git("checkout", "-q", "side")
 	git("commit", "-q", "--allow-empty", "-m", "another commit on side")
-	if _, err := store.RecordRelocation("old/a.txt", "new/a.txt", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("old/a.txt", "new/a.txt", "m"); err != nil {
 		t.Fatal(err)
 	}
 	git("add", "-A")
 	git("commit", "-qm", "record on side")
 	git("checkout", "-q", "-")
 	git("merge", "-q", "--no-edit", "side")
-	if got, err := store.ResolveRelocatedPath("old/a.txt"); err != nil || got != "new/a.txt" {
+	if got, err := Evidence(store).ResolveRelocatedPath("old/a.txt"); err != nil || got != "new/a.txt" {
 		t.Fatalf("after the merge: %q %v", got, err)
 	}
 
 	os.Remove(filepath.Join(root, "new", "a.txt"))
-	if _, err := store.ResolveRelocatedPath("old/a.txt"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
+	if _, err := Evidence(store).ResolveRelocatedPath("old/a.txt"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("a missing destination: %v", err)
 	}
 
@@ -287,7 +287,7 @@ func TestRelocationJournalEdgeCases(t *testing.T) {
 	raw, _ := json.MarshalIndent(fileEntry, "", "  ")
 	os.WriteFile(filepath.Join(InstancePath(root, "relocations"), relocationEntryName(fileEntry)), raw, 0o644)
 	writeRelocated(t, root, "tree-new/y.txt", "y")
-	if _, err := store.ResolveRelocatedPath("tree-old/y.txt"); !errors.Is(err, ErrRelocationConflict) {
+	if _, err := Evidence(store).ResolveRelocatedPath("tree-old/y.txt"); !errors.Is(err, ErrRelocationConflict) {
 		t.Fatalf("a source moved as a file and a directory resolved a descendant: %v", err)
 	}
 }
@@ -301,7 +301,7 @@ func TestAResultsMoveOutsideTheInstanceIsNotFollowed(t *testing.T) {
 	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":".pose/results/delivery-validation.json"}`), 0o644)
 	writeRelocated(t, root, "docs/unrelated.md", "keep\n")
-	if _, err := (Store{Root: root}).RecordRelocation(".pose/results/delivery-validation.json", "docs/unrelated.md", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation(".pose/results/delivery-validation.json", "docs/unrelated.md", "m"); err != nil {
 		t.Fatal(err)
 	}
 	policy, err := LoadDeliveryPolicyIn(NativeFiles(), root)
@@ -314,7 +314,7 @@ func TestAResultsMoveOutsideTheInstanceIsNotFollowed(t *testing.T) {
 	os.MkdirAll(filepath.Join(other, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(other, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":".pose/results/delivery-validation.json"}`), 0o644)
 	writeRelocated(t, other, ".pose/fixtures/delivery-validation.json", `{"results":[]}`)
-	if _, err := (Store{Root: other}).RecordRelocation(".pose/results/delivery-validation.json", ".pose/fixtures/delivery-validation.json", "m"); err != nil {
+	if _, err := Evidence((Store{Root: other})).RecordRelocation(".pose/results/delivery-validation.json", ".pose/fixtures/delivery-validation.json", "m"); err != nil {
 		t.Fatal(err)
 	}
 	if policy, err := LoadDeliveryPolicyIn(NativeFiles(), other); err == nil || policy.ResultsPath == ".pose/fixtures/delivery-validation.json" {
@@ -326,7 +326,7 @@ func TestAResultsMoveOutsideTheInstanceIsNotFollowed(t *testing.T) {
 	os.MkdirAll(filepath.Join(third, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(third, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":".pose/results/delivery-validation.json"}`), 0o644)
 	writeRelocated(t, third, ".pose/fixtures/results/delivery-validation.json", `{"results":[]}`)
-	if _, err := (Store{Root: third}).RecordRelocation(".pose/results/delivery-validation.json", ".pose/fixtures/results/delivery-validation.json", "m"); err != nil {
+	if _, err := Evidence((Store{Root: third})).RecordRelocation(".pose/results/delivery-validation.json", ".pose/fixtures/results/delivery-validation.json", "m"); err != nil {
 		t.Fatal(err)
 	}
 	if policy, err := LoadDeliveryPolicyIn(NativeFiles(), third); err == nil || policy.ResultsPath == ".pose/fixtures/results/delivery-validation.json" {
@@ -339,7 +339,7 @@ func TestTheDeliveryResultsPathFollowsTheJournal(t *testing.T) {
 	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "policy", "delivery.json"), []byte(`{"schema_version":1,"results_path":".pose/results/delivery-validation.json"}`), 0o644)
 	writeRelocated(t, root, ".pose/archive/results/delivery-validation.json", `{"results":[]}`)
-	if _, err := (Store{Root: root}).RecordRelocation(".pose/results/delivery-validation.json", ".pose/archive/results/delivery-validation.json", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation(".pose/results/delivery-validation.json", ".pose/archive/results/delivery-validation.json", "m"); err != nil {
 		t.Fatal(err)
 	}
 	policy, err := LoadDeliveryPolicyIn(NativeFiles(), root)
@@ -355,7 +355,7 @@ func TestTheDeliveryResultsPathFollowsTheJournal(t *testing.T) {
 	}
 	// A sealed read of the same path still holds the moved bytes to their
 	// digest.
-	if _, err := (Store{Root: root}).ResolveRelocatedPath(".pose/results/delivery-validation.json"); err == nil {
+	if _, err := Evidence((Store{Root: root})).ResolveRelocatedPath(".pose/results/delivery-validation.json"); err == nil {
 		t.Fatal("a sealed read accepted content the move did not carry")
 	}
 }
@@ -419,23 +419,23 @@ func TestAnInheritedDestinationThatLeftIsAnAbsence(t *testing.T) {
 	if err := recordDirectoryRelocationIn(journal, root, "old/dir", "new/dir", "layout-migration"); err != nil {
 		t.Fatal(err)
 	}
-	got, err := store.ResolveRelocatedPath("old/dir/archived.md")
+	got, err := Evidence(store).ResolveRelocatedPath("old/dir/archived.md")
 	var inherited *InheritedDestinationMissing
 	if !errors.Is(err, fs.ErrNotExist) || !errors.As(err, &inherited) || got != "new/dir/archived.md" {
 		t.Fatalf("N14: an inherited destination that left is not an absence at its destination: %q %v", got, err)
 	}
 	writeRelocated(t, root, "new/file.md", "body")
-	if _, err := store.RecordRelocation("old/file.md", "new/file.md", "m"); err != nil {
+	if _, err := Evidence(store).RecordRelocation("old/file.md", "new/file.md", "m"); err != nil {
 		t.Fatal(err)
 	}
 	os.Remove(filepath.Join(root, "new", "file.md"))
-	if _, err := store.ResolveRelocatedPath("old/file.md"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
+	if _, err := Evidence(store).ResolveRelocatedPath("old/file.md"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("N14: a recorded file move lost its hard error: %v", err)
 	}
 	if err := recordDirectoryRelocationIn(journal, root, "old/gone", "new/gone", "layout-migration"); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ResolveRelocatedPath("old/gone"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
+	if _, err := Evidence(store).ResolveRelocatedPath("old/gone"); !errors.Is(err, ErrRelocationDestinationMissing) || errors.Is(err, fs.ErrNotExist) {
 		t.Fatalf("N14: a recorded directory move lost its hard error: %v", err)
 	}
 }

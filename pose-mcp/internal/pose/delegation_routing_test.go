@@ -108,14 +108,14 @@ func TestSealRecordsTheImplementationAndKeepsIt(t *testing.T) {
 	if err != nil || current == nil || current.BundleID != declared.BundleID {
 		t.Fatalf("the newest sealed bundle does not govern: %+v %v", current, err)
 	}
-	loaded, err := s.LoadReviewBundle(declared.BundleID)
+	loaded, err := Evidence(s).LoadReviewBundle(declared.BundleID)
 	if err != nil || *loaded.Payload.Implementation != *declared.Payload.Implementation {
 		t.Fatalf("the identity did not survive the record: %v", err)
 	}
 	raw, _ := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(declared.Path)))
 	tampered := strings.Replace(string(raw), `"vendor": "anthropic"`, `"vendor": "openai"`, 1)
 	os.WriteFile(filepath.Join(s.Root, filepath.FromSlash(declared.Path)), []byte(tampered), 0o644)
-	if _, err := s.LoadReviewBundle(declared.BundleID); err == nil {
+	if _, err := Evidence(s).LoadReviewBundle(declared.BundleID); err == nil {
 		t.Fatal("an edited implementation identity still loads")
 	}
 }

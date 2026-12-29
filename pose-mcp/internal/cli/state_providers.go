@@ -5,6 +5,8 @@ package cli
 // typed pointers only — never copied artifact content (spec Restrições).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"fmt"
 	"os"
@@ -41,7 +43,7 @@ func deriveSection(store pose.Store, name string) (body, status string) {
 }
 
 func provideSpecsRoadmaps(store pose.Store) string {
-	specs, err := store.ListSpecs("", "")
+	specs, err := pose.Specs(store).List("", "")
 	if err != nil {
 		return fmt.Sprintf("- specs: erro ao listar (%v)", err)
 	}
@@ -53,7 +55,7 @@ func provideSpecsRoadmaps(store pose.Store) string {
 			closeouts = append(closeouts, s)
 		}
 	}
-	roadmaps, err := store.ListRoadmaps()
+	roadmaps, err := pose.Roadmaps(store).List()
 	if err != nil {
 		roadmaps = nil
 	}
@@ -191,7 +193,7 @@ func provideDecisionsKnowledge(store pose.Store) string {
 		entries = nil
 	}
 	active, expired := 0, 0
-	today := time.Now().UTC().Format("2006-01-02")
+	today := core.SystemClock().Now().UTC().Format("2006-01-02")
 	for _, e := range entries {
 		if e.ExpiresAt == "" || e.ExpiresAt >= today {
 			active++
@@ -224,7 +226,7 @@ func provideValidationEvidence(store pose.Store) string {
 		lines = append(lines, "- execution history: nenhum registro em .pose/reports/history")
 	default:
 		latest := reports[0] // ListReports sorts descending by generated_at
-		cutoff := time.Now().UTC().AddDate(0, 0, -30).Format(time.RFC3339)
+		cutoff := core.SystemClock().Now().UTC().AddDate(0, 0, -30).Format(time.RFC3339)
 		total, ok := 0, 0
 		for _, r := range reports {
 			if r.GeneratedAt < cutoff {

@@ -4,12 +4,14 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Spec pose-settings-reference-page R3: the page is what the registry
 // renders now, and every definition has its reference text.
 func TestTheSettingsPageFollowsTheRegistry(t *testing.T) {
-	for _, def := range SettingDefinitions() {
+	for _, def := range settingapi.SettingDefinitions() {
 		if strings.TrimSpace(def.Reference) == "" {
 			t.Errorf("%s has no reference text", def.Key)
 		}
@@ -25,7 +27,7 @@ func TestTheSettingsPageFollowsTheRegistry(t *testing.T) {
 		t.Fatal("docs-site/docs/settings.md is not what the registry renders: run `go generate ./internal/pose` in pose-mcp")
 	}
 	page := SettingsReferencePage()
-	for _, def := range SettingDefinitions() {
+	for _, def := range settingapi.SettingDefinitions() {
 		if !strings.Contains(page, "\n## `"+def.Key+"`\n") || !strings.Contains(page, "](#"+settingAnchor(def.Key)+")") {
 			t.Errorf("the page has no section for %s", def.Key)
 		}
@@ -45,8 +47,8 @@ func TestTheSettingsPageQualifiesItsReaders(t *testing.T) {
 			t.Errorf("N41/N42: the page does not say %q", want)
 		}
 	}
-	for _, def := range SettingDefinitions() {
-		if def.Key == SettingReviewBatchGrouping && strings.Contains(def.DescriptionEN, "always groups") {
+	for _, def := range settingapi.SettingDefinitions() {
+		if def.Key == settingapi.SettingReviewBatchGrouping && strings.Contains(def.DescriptionEN, "always groups") {
 			t.Error("N42: the listed summary changed")
 		}
 	}

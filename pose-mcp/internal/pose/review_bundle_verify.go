@@ -1229,7 +1229,7 @@ func (s Store) sealedDeclarationHolds(bundle *ReviewBundle) bool {
 	if bundle.Payload.Scope.Kind != "roadmap" {
 		return true
 	}
-	rm, err := s.GetRoadmap(bundle.Payload.Scope.Slug)
+	rm, err := Roadmaps(s).Get(bundle.Payload.Scope.Slug)
 	if err != nil {
 		return false
 	}
@@ -1296,7 +1296,7 @@ func (s Store) milestoneManifestWithItsRoadmapDependencies(sealed *FederatedRoad
 	if sealed == nil || sealed.Coordinator.Kind != "milestone" || s.FederatedResolver == nil {
 		return nil
 	}
-	rm, err := s.GetRoadmap(sealed.Coordinator.Slug)
+	rm, err := Roadmaps(s).Get(sealed.Coordinator.Slug)
 	if err != nil || len(rm.DependsOn) == 0 {
 		return nil
 	}
@@ -1387,7 +1387,7 @@ func (s Store) externalCommitmentUnchanged(then, now FederatedDependency) bool {
 	if err != nil {
 		return false
 	}
-	spec, err := source.GetSpec(now.Identity.Slug)
+	spec, err := Specs(source).Get(now.Identity.Slug)
 	if err != nil {
 		return false
 	}
@@ -1490,7 +1490,7 @@ func (s Store) sameRoadmapApartFromLifecycle(identity ArtifactRef, from, to stri
 	if identity.Kind != "roadmap" && identity.Kind != "milestone" {
 		return false
 	}
-	rm, err := s.GetRoadmap(identity.Slug)
+	rm, err := Roadmaps(s).Get(identity.Slug)
 	if err != nil {
 		return false
 	}
@@ -1586,18 +1586,26 @@ func (b ReviewBundle) CheckoutCommit() string {
 // from head and every entry changed between them is a derived record, and ""
 // otherwise (spec pose-review-subject-includes-its-index R1, R3).
 func administrativeCheckoutHead(root, head string, scope ScopeRef, components []ReviewPlanComponent) string {
-	if head == "" || !hasGitMetadata(root) {
-		return ""
-	}
-	out, err := gitCommand("-C", root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()
+	return checkoutHeadInView(root, head, scope, components, nil)
+}
+
+func readCheckoutCommit(root string) string {
+	out, err := engineEffects().Output(gitCommand("-C", root, "rev-parse", "--verify", "-q", "HEAD^{commit}"))
 	if err != nil {
 		return ""
 	}
-	current := strings.TrimSpace(string(out))
+	return strings.TrimSpace(string(out))
+}
+
+func checkoutHeadInView(root, head string, scope ScopeRef, components []ReviewPlanComponent, observed *checkoutObservation) string {
+	if head == "" || !hasGitMetadata(root) {
+		return ""
+	}
+	current := observed.commit(root)
 	if current == "" || current == head {
 		return ""
 	}
-	if _, ok := checkoutHeadChanges(root, head, current, scope, components); !ok {
+	if _, ok := checkoutHeadChangesObserved(context.Background(), root, head, current, scope, components, observed); !ok {
 		return ""
 	}
 	return current
@@ -1613,16 +1621,26 @@ func checkoutHeadChanges(root, head, checkout string, scope ScopeRef, components
 	return checkoutHeadChangesContext(context.Background(), root, head, checkout, scope, components)
 }
 func checkoutHeadChangesContext(ctx context.Context, root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent) ([]string, bool) {
+	return checkoutHeadChangesObserved(ctx, root, head, checkout, scope, components, nil)
+}
+
+func checkoutHeadChangesObserved(ctx context.Context, root, head, checkout string, scope ScopeRef, components []ReviewPlanComponent, observed *checkoutObservation) ([]string, bool) {
 	layout := InstanceLayoutVersion(root)
-	if gitCommandContext(ctx, "-C", root, "merge-base", "--is-ancestor", head, checkout).Run() != nil {
+	raw, ok := observed.diff(checkoutPair{root, head, checkout}, func() (string, bool) {
+		if engineEffects().Run(gitCommandContext(ctx, "-C", root, "merge-base", "--is-ancestor", head, checkout)) != nil {
+			return "", false
+		}
+		// Configuration never hides a changed gitlink (review round 2, N7).
+		raw, err := engineEffects().Output(gitCommandContext(ctx, "-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--"))
+		if err != nil {
+			return "", false
+		}
+		return string(raw), true
+	})
+	if !ok {
 		return nil, false
 	}
-	// Configuration never hides a changed gitlink (review round 2, N7).
-	raw, err := gitCommandContext(ctx, "-C", root, "-c", "diff.relative=false", "-c", "diff.ignoreSubmodules=none", "diff", "--raw", "-z", "--no-renames", "--no-abbrev", "--ignore-submodules=none", head, checkout, "--").Output()
-	if err != nil {
-		return nil, false
-	}
-	fields := strings.Split(string(raw), "\x00")
+	fields := strings.Split(raw, "\x00")
 	var paths []string
 	for i := 0; i+1 < len(fields); i += 2 {
 		meta, name := fields[i], fields[i+1]
@@ -1868,14 +1886,14 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	}
 	// Only a spec in progress carries an approval (batch round 28,
 	// Carry2Status).
-	spec, err := s.GetSpec(ref.Slug)
+	spec, err := Specs(s).Get(ref.Slug)
 	if err != nil || (spec.Status != "in-progress" && spec.Status != "in_progress") {
 		return false, "only a spec in progress carries an approval"
 	}
 	// Every other spec a trailer may name, so a trailer counts only when it
 	// names a valid spec that exists (Carry2Trailer).
 	known := map[string]bool{}
-	if specs, err := s.ListSpecs("", ""); err == nil {
+	if specs, err := Specs(s).List("", ""); err == nil {
 		for _, sp := range specs {
 			known[sp.Slug] = true
 		}
@@ -2114,7 +2132,7 @@ func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error),
 	// spelling it has had, never the commit of a move (spec
 	// pose-evidence-ledgers-keyed-by-scope R5).
 	spellings := InstanceSpellings("review-bundles/" + bundleID + ".json")
-	if keyed, ok, err := s.keyedBundleRel(bundleID); err != nil {
+	if keyed, ok, err := Evidence(s).keyedBundleRel(bundleID); err != nil {
 		return false
 	} else if ok {
 		spellings = append(spellings, path.Join(keyed.Rel, keyedBundleFile))

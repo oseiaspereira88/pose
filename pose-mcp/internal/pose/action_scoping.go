@@ -86,7 +86,7 @@ func (s Store) actionMaterial(project string, node NodeRef) (Store, ArtifactRef,
 		}
 		return source, ref, "", nil
 	}
-	spec, err := source.GetSpec(ref.Slug)
+	spec, err := Specs(source).Get(ref.Slug)
 	if err != nil {
 		return Store{}, ref, "", err
 	}
@@ -125,7 +125,7 @@ func (s Store) actionDestinations(project string, node NodeRef) ([]NodeRef, erro
 	if ref.Kind != "roadmap" && ref.Kind != "milestone" {
 		return nil, fmt.Errorf("unsupported action destination %s", node.Artifact)
 	}
-	rm, err := source.GetRoadmap(ref.Slug)
+	rm, err := Roadmaps(source).Get(ref.Slug)
 	if err != nil {
 		return nil, err
 	}

@@ -40,7 +40,7 @@ func TestCloseRefusesWhileAnAdoptedRequestRestrictsCloseout(t *testing.T) {
 	if code == 0 || !strings.Contains(out, "restricts closeout") || !strings.Contains(out, "action-request-pending") {
 		t.Fatalf("close was not refused by the request: %d %s", code, out)
 	}
-	if sp, err := store.GetSpec("storage"); err != nil || sp.Status != "in-progress" {
+	if sp, err := posemodel.Specs(store).Get("storage"); err != nil || sp.Status != "in-progress" {
 		t.Fatalf("refusal changed the lifecycle: %+v %v", sp, err)
 	}
 	_, check := runPose(t, root, "closeout-check", "spec:storage", "--json")
@@ -68,7 +68,7 @@ func TestCloseDisabledReviewWithoutRestrictionStillRefuses(t *testing.T) {
 	if code == 0 || !strings.Contains(out, "review policy is absent or disabled") || strings.Contains(out, "action-request-pending") {
 		t.Fatalf("a restriction-free preflight failure must still refuse: %d %s", code, out)
 	}
-	if sp, err := (posemodel.Store{Root: root}).GetSpec("storage"); err != nil || sp.Status != "in-progress" {
+	if sp, err := posemodel.Specs((posemodel.Store{Root: root})).Get("storage"); err != nil || sp.Status != "in-progress" {
 		t.Fatalf("refusal changed the lifecycle: %+v %v", sp, err)
 	}
 }

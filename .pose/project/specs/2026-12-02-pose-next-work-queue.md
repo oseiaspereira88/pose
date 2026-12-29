@@ -45,6 +45,9 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/storage_maintenance_test.go
 - modified: pose-mcp/internal/mcpserver/server_test.go
 - modified: pose-mcp/internal/mcpserver/common_domain_handoff_test.go
 - modified: pose-mcp/internal/mcpserver/route_inventory.go
@@ -79,6 +82,8 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 R1 verifica prioridade, bloqueios e início transacional em repositório temporário. R2 confere tentativas ativas sem despachar. R3 e R4 comparam ações e pendências observadas. R5 testa disputa e recusa segura sem criar tentativas fictícias. R6 compara JSON da CLI e MCP.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12. A reserva de revisão retorna review_claim via CLI e MCP. pose delegate review aceita --queue-claim e vincula uma vez por spec sob trava antes de publicar a tentativa. O vínculo é opcional, local e não substitui admissão. Após falha de publicação a reserva vinculada aguarda expiração. Evidências em knowledge:pose-continuation-12.
 
 2026-12-28 — knowledge:pose-continuation-09. TestToolsList verifica a presença das duas operações de fila entre as 69 ferramentas. Em clone descartável de 1a7aaf30e, duas rodadas de quatro processos CLI disputaram a implementação. Um vencedor por rodada, escopos distintos, seis recusas por trava ocupada.
 
@@ -117,10 +122,10 @@ Os dois contratos foram corrigidos sem alterar as asserções.
 ### Requirement trace
 
 - R1 [deferred-integration: reserva local, sem coordenação entre checkouts] test:TestNextWorkExclusive test:TestNextWorkReservationLifetime
-- R2 [deferred-integration: reserva de fila sem despacho, falta integrar entrega ao ledger de tentativas] test:TestNextWorkFlags test:TestNextWorkReviewReservation test:TestNextWorkUnmarkedReservation
+- R2 [deferred-integration: vínculo opcional por membro, falta qualificar despacho em processos independentes] test:TestNextWorkFlags test:TestNextWorkReviewReservation test:TestNextWorkUnmarkedReservation test:TestNextWorkDispatchClaim test:TestNextWorkDispatchFlags
 - R3 [deferred-integration: falta vincular validação ao resultado vigente] test:TestNextWorkRead test:TestNextWorkValidationAndReport test:TestNextWorkSections
 - R4 [deferred-integration: faltam despacho e validação integrada das transições] test:TestNextWorkRead test:TestNextWorkRemediation
-- R5 [deferred-integration: falta qualificar concorrência entre processos e recuperação do cache] test:TestNextWorkExclusive test:TestNextWorkReservationLifetime
+- R5 [deferred-integration: falta qualificar concorrência entre processos e recuperação do cache] test:TestNextWorkExclusive test:TestNextWorkReservationLifetime test:TestNextWorkConcurrentGroup
 - R6 [deferred-integration: falta matriz de paridade multiprojeto] test:TestNextWorkParity test:TestNextWorkClaimPreviewAndApply
 
 ## 7. Final Report

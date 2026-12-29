@@ -82,7 +82,7 @@ func TestReviewReleaseArchiveRejectsUnattestedContent(t *testing.T) {
 		// release-witness-skipped).
 		"missing ledger, journal records the move": func(t *testing.T, root string) {
 			designDeltaGit(t, root, "rm", "-q", fragmentManifest)
-			if _, err := (Store{Root: root}).RecordRelocation(fragmentPending, fragmentArchived, "release-archive"); err != nil {
+			if _, err := Evidence((Store{Root: root})).RecordRelocation(fragmentPending, fragmentArchived, "release-archive"); err != nil {
 				t.Fatal(err)
 			}
 			designDeltaGit(t, root, "add", ".")

@@ -6,6 +6,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Spec pose-review-batch-groups-fit-the-workers R1: the setting bounds the
@@ -24,22 +26,22 @@ func TestTheGroupSizeFollowsTheSetting(t *testing.T) {
 	specs = append(specs, Spec{Slug: "other", Status: "in-progress"}, Spec{Slug: "another", Status: "in-progress"})
 	claims = append(claims, ArtifactClaim{Spec: "other", Path: "o.go"}, ArtifactClaim{Spec: "another", Path: "a.go"})
 	root := t.TempDir()
-	if got := ReviewBatchGroupMaxMembers(root); got != ReviewGroupMaxMembers {
+	if got, _ := SettingsReader(Store{Root: root}).ReviewGroupLimit(); got != ReviewGroupMaxMembers {
 		t.Fatalf("default bound %d", got)
 	}
 	if err := os.MkdirAll(filepath.Dir(SettingsPath(root)), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := UpdateProjectSettings(root, func(s ProjectSettings) ProjectSettings {
+	if err := SettingsDisk(root).Update(func(s settingapi.ProjectSettings) settingapi.ProjectSettings {
 		if s.Values == nil {
 			s.Values = map[string]json.RawMessage{}
 		}
-		s.Values[SettingReviewBatchGroupMaxMembers] = json.RawMessage(`3`)
+		s.Values[settingapi.SettingReviewBatchGroupMaxMembers] = json.RawMessage(`3`)
 		return s
 	}); err != nil {
 		t.Fatal(err)
 	}
-	limit := ReviewBatchGroupMaxMembers(root)
+	limit, _ := SettingsReader(Store{Root: root}).ReviewGroupLimit()
 	if limit != 3 {
 		t.Fatalf("the setting resolved to %d", limit)
 	}
@@ -61,15 +63,15 @@ func TestTheGroupSizeFollowsTheSetting(t *testing.T) {
 func TestAnUnusableMemberCapIsReported(t *testing.T) {
 	root := t.TempDir()
 	writeSettingsFile(t, root, `{"schema_version":1,"values":{"review.batch_group_max_members":"4"}}`)
-	if n, err := ReviewBatchGroupMaxMembersChecked(root); err == nil || n != ReviewGroupMaxMembers {
+	if n, err := SettingsReader(Store{Root: root}).ReviewGroupLimit(); err == nil || n != ReviewGroupMaxMembers {
 		t.Fatalf("F3: a quoted cap was used silently: %d %v", n, err)
 	}
 	writeSettingsFile(t, root, `{"schema_version":1,"values":{"review.batch_group_max_members":4}}`)
-	if n, err := ReviewBatchGroupMaxMembersChecked(root); err != nil || n != 4 {
+	if n, err := SettingsReader(Store{Root: root}).ReviewGroupLimit(); err != nil || n != 4 {
 		t.Fatalf("a valid cap: %d %v", n, err)
 	}
 	writeSettingsFile(t, root, `{"schema_vers`)
-	if _, err := ReviewBatchGroupMaxMembersChecked(root); err == nil {
+	if _, err := SettingsReader(Store{Root: root}).ReviewGroupLimit(); err == nil {
 		t.Fatal("F3: unreadable settings were taken for the default")
 	}
 }

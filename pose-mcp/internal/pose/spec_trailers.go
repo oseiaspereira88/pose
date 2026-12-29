@@ -89,7 +89,7 @@ func RawHistoryGitContext(ctx context.Context, root string, args ...string) *exe
 // one of its common directory, and core.hooksPath moves it. Where git cannot answer it is
 // `.git/hooks`, which is where a repository would keep them.
 func GitHooksDir(root string) string {
-	out, err := RawHistoryGit(root, "rev-parse", "--git-path", "hooks").Output()
+	out, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "--git-path", "hooks"))
 	if err != nil {
 		return filepath.Join(root, ".git", "hooks")
 	}
@@ -109,12 +109,12 @@ func RawGit(args ...string) *exec.Cmd {
 // slug, the way the attribution of change sets does. An error is a history that could not be
 // read, which is not a history without commits.
 func SpecTrailerCommits(root, slug string) ([]string, error) {
-	out, err := RawHistoryGit(root, SpecTrailerLogArgs...).Output()
+	out, err := engineEffects().Output(RawHistoryGit(root, SpecTrailerLogArgs...))
 	if err != nil {
 		// A confirmed unborn HEAD has no history and attributes nothing,
 		// as the CLI's attribution reads it (batch round 20,
 		// attribution-follows-head F2).
-		if HeadIsUnborn(func(args ...string) ([]byte, error) { return RawHistoryGit(root, args...).Output() }) {
+		if HeadIsUnborn(func(args ...string) ([]byte, error) { return engineEffects().Output(RawHistoryGit(root, args...)) }) {
 			return nil, nil
 		}
 		return nil, err

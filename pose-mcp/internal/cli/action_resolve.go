@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -135,7 +134,7 @@ func cmdActionResolve(root, verb string, args []string, stdout, stderr io.Writer
 		}
 	}
 	if apply && signKey != "" {
-		if _, err := store.PreflightActionResolution(res, time.Now()); err != nil {
+		if _, err := store.PreflightActionResolution(res, core.SystemClock().Now()); err != nil {
 			out.Failure("pose action " + verb + ": " + err.Error())
 			return 1
 		}
@@ -174,7 +173,7 @@ func cmdActionResolve(root, verb string, args []string, stdout, stderr io.Writer
 		}
 	}
 	if !apply {
-		preflight, err := store.PreflightActionResolution(res, time.Now())
+		preflight, err := store.PreflightActionResolution(res, core.SystemClock().Now())
 		if jsonOutput {
 			body := map[string]any{"preview": true, "request": preflight.Request, "admissible": preflight.Admissible, "acceptance": preflight.Acceptance, "proof_pending": preflight.ProofPending, "audit_persisted": false, "refusal": preflight.Refusal, "presence_policy": presencePolicy, "presence_evaluation": "not-evaluated"}
 			if res.Type != posemodel.ActionEventAnswered {
@@ -205,7 +204,7 @@ func cmdActionResolve(root, verb string, args []string, stdout, stderr io.Writer
 		return 0
 	}
 
-	view, err := store.ResolveActionRequest(res, time.Now())
+	view, err := store.ResolveActionRequest(res, core.SystemClock().Now())
 	if err != nil {
 		out.Failure("pose action " + verb + ": " + err.Error())
 		return 1
@@ -295,7 +294,7 @@ func cmdActionStatement(root string, args []string, stdout, stderr io.Writer) in
 		if requestDigest == "" {
 			requestDigest = view.Request.RequestDigest
 		}
-		if _, err := (posemodel.Store{Root: root}).PreflightActionResolution(posemodel.ActionResolution{RequestID: id, Type: operation, Actor: actor, Role: role, Answer: answer, Reason: reason, IdempotencyKey: key, RequestDigest: requestDigest, ExpectedRevision: revision}, time.Now()); err != nil {
+		if _, err := (posemodel.Store{Root: root}).PreflightActionResolution(posemodel.ActionResolution{RequestID: id, Type: operation, Actor: actor, Role: role, Answer: answer, Reason: reason, IdempotencyKey: key, RequestDigest: requestDigest, ExpectedRevision: revision}, core.SystemClock().Now()); err != nil {
 			render(stdout, stderr).Failure("pose action statement: " + err.Error())
 			return 1
 		}

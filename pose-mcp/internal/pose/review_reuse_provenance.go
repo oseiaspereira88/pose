@@ -61,9 +61,9 @@ func (s Store) reserveReuseArtifact(dir, id string) error {
 	var rel string
 	var err error
 	if dir == "review-bundles" {
-		rel, err = s.ReviewBundleRecordRel(id)
+		rel, err = Evidence(s).ReviewBundleRecordRel(id)
 	} else {
-		rel, err = s.ReviewAttestationRecordRel(id)
+		rel, err = Evidence(s).ReviewAttestationRecordRel(id)
 	}
 	if err != nil {
 		return err
@@ -110,7 +110,7 @@ func (s Store) loadReuseAttestation(id string) (ReviewAttestation, error) {
 	if err := s.reserveReuseArtifact("review-attestations", id); err != nil {
 		return ReviewAttestation{}, err
 	}
-	att, err := s.LoadReviewAttestation(id)
+	att, err := Evidence(s).LoadReviewAttestation(id)
 	if err != nil {
 		return att, err
 	}
@@ -134,7 +134,7 @@ func (s Store) loadReuseBundle(id string) (ReviewBundle, error) {
 	if err := s.reserveReuseArtifact("review-bundles", id); err != nil {
 		return ReviewBundle{}, err
 	}
-	b, err := s.LoadReviewBundle(id)
+	b, err := Evidence(s).LoadReviewBundle(id)
 	if err == nil {
 		s.reviewReuse.bundles[id] = b
 	}

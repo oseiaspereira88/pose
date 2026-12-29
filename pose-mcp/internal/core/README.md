@@ -12,9 +12,15 @@ locks disabled, and the C locale. NewProcess and
 NewProcessContext retain the caller's environment and arguments for
 non-history commands. Callers configure the command before Run, Output,
 CombinedOutput or Start. The caller of Start owns Wait or explicit release.
+SystemClock and SystemProcesses expose native defaults through the narrow
+interfaces. TestCoreWallClockBoundary checks direct wall clock reads as
+well as method values, including files for other platforms.
 TestCoreProcessConstruction checks adapters and capabilities on every
 platform. The launch audit in internal/pose checks the program and arguments
 at the point where the caller requests the command.
+
+AuditBudget tracks the remaining record, metadata and input limits across
+roots during one serial verification. A refused charge preserves the budget.
 
 TestCoreDirection checks production imports across internal packages.
 TestCoreEffects covers cancellation and inherited Git configuration.

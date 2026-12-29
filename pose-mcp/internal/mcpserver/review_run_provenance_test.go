@@ -77,6 +77,9 @@ func mcpRunFixture(t *testing.T) (string, pose.Store, pose.IssuerKey, pose.Revie
 	writeRunConclusion(t, s, bundle.BundleID, draftPath)
 	run, e := s.RunReviewDispatch(plan, time.Now)
 	if e != nil || run.Status != pose.ReviewRunCompleted {
+		if run.Safety != nil {
+			t.Logf("run limitations: %v", run.Safety.Limitations)
+		}
 		t.Fatal(run.Failure, e)
 	}
 	return root, s, key, bundle, run

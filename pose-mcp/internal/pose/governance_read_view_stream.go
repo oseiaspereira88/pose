@@ -127,7 +127,7 @@ func (op *governanceReadViewOperation) reserveStreamedAbove(size, floor int64) b
 
 func (state *governanceReadViewGitState) stream(files Files, ctx context.Context, root, producer string, maxBytes int64, sink io.Writer, args ...string) error {
 	deadline, hasDeadline := ctx.Deadline()
-	timeout := auditTimeout(deadline, time.Now())
+	timeout := auditTimeout(deadline, engineEffects().Now())
 	key := governanceGitObservationKey(root, args, maxBytes)
 	state.mu.Lock()
 	if state.streams == nil {
@@ -280,7 +280,7 @@ func runGovernanceGitStreamContext(ctx context.Context, files Files, root string
 	var stderr bytes.Buffer
 	cmd.Stdout = out
 	cmd.Stderr = &limitedStderr{buf: &stderr, limit: governanceStreamStderrLimit}
-	err := cmd.Run()
+	err := engineEffects().Run(cmd)
 	if out.exceeded {
 		// Its own limit or the shared budget, as the writer recorded.
 		return "", 0, nil, out.exceededErr

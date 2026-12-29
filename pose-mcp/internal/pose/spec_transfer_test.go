@@ -214,7 +214,7 @@ func TestSpecTransferPreservesFolderSpecAmendments(t *testing.T) {
 	if err != nil || string(gotAmendment) != string(amendment) {
 		t.Fatalf("source amendment changed: %s, err=%v", gotAmendment, err)
 	}
-	redirected, err := (Store{Root: sourceRoot}).GetSpec("source-task")
+	redirected, err := Specs((Store{Root: sourceRoot})).Get("source-task")
 	if err != nil || redirected.Status != "superseded" {
 		t.Fatalf("source folder redirect = %+v, err=%v", redirected, err)
 	}
@@ -300,7 +300,7 @@ func TestSpecTransferApplyPreservesHistoryAndRewritesApprovedReferences(t *testi
 	if err != nil || !strings.Contains(string(archive), "- R1:") {
 		t.Fatalf("source history archive missing: %v", err)
 	}
-	destination, err := (Store{Root: destinationRoot}).GetSpec("executor-task")
+	destination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
 	if err != nil || destination.Status != "in-progress" {
 		t.Fatalf("destination status = %+v, err=%v", destination, err)
 	}
@@ -476,11 +476,11 @@ func TestSpecTransferInterruptedOperationsResumeWithoutDuplicateAuthority(t *tes
 			if status.Phase != "activated" {
 				t.Fatalf("resumed status = %+v", status)
 			}
-			source, err := (Store{Root: sourceRoot}).GetSpec("source-task")
+			source, err := Specs((Store{Root: sourceRoot})).Get("source-task")
 			if err != nil || source.Status != "superseded" {
 				t.Fatalf("source status = %+v, err=%v", source, err)
 			}
-			destination, err := (Store{Root: destinationRoot}).GetSpec("executor-task")
+			destination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
 			if err != nil || destination.Status != "in-progress" {
 				t.Fatalf("destination status = %+v, err=%v", destination, err)
 			}
@@ -507,7 +507,7 @@ func TestSpecTransferResumeBlocksChangedReferenceInventory(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "injected-interruption") {
 		t.Fatalf("interrupted apply error = %v", err)
 	}
-	interruptedDestination, err := (Store{Root: destinationRoot}).GetSpec("executor-task")
+	interruptedDestination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
 	if err != nil || interruptedDestination.Status != "blocked" {
 		t.Fatalf("destination before resume = %+v, err=%v", interruptedDestination, err)
 	}
@@ -524,7 +524,7 @@ func TestSpecTransferResumeBlocksChangedReferenceInventory(t *testing.T) {
 	if resolved.Resolved || resolved.State != "transfer-in-progress" {
 		t.Fatalf("partial transfer was not kept blocked: %+v", resolved)
 	}
-	destination, err := (Store{Root: destinationRoot}).GetSpec("executor-task")
+	destination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
 	if err != nil || destination.Status != "blocked" {
 		t.Fatalf("destination status = %+v, err=%v", destination, err)
 	}
@@ -561,11 +561,11 @@ func TestSpecTransferConcurrentApplySerializesWriters(t *testing.T) {
 	if successes == 0 {
 		t.Fatal("neither concurrent apply completed")
 	}
-	source, err := (Store{Root: sourceRoot}).GetSpec("source-task")
+	source, err := Specs((Store{Root: sourceRoot})).Get("source-task")
 	if err != nil || source.Status != "superseded" {
 		t.Fatalf("source = %+v, err=%v", source, err)
 	}
-	destination, err := (Store{Root: destinationRoot}).GetSpec("executor-task")
+	destination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
 	if err != nil || destination.Status != "in-progress" {
 		t.Fatalf("destination = %+v, err=%v", destination, err)
 	}

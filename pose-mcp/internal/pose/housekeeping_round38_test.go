@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // round38DeadRuntime is a review runtime of attempt whose owner, naming
@@ -151,7 +153,7 @@ func TestAResumableRuntimeKeepsItsOwnersRetention(t *testing.T) {
 	for _, p := range []string{filepath.Join(dir, "output.txt"), filepath.Join(dir, runtimeOwnerFile), filepath.Join(dir, runtimeLockFile), dir} {
 		os.Chtimes(p, then, then)
 	}
-	policy := filepath.Join(s.Root, ".pose", "policy", SettingsPolicyFile)
+	policy := filepath.Join(s.Root, ".pose", "policy", settingapi.SettingsPolicyFile)
 	if err := os.MkdirAll(filepath.Dir(policy), 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -163,15 +165,15 @@ func TestAResumableRuntimeKeepsItsOwnersRetention(t *testing.T) {
 		}
 		return scan.Entries[0].Decision, scan.Entries[0].Reason
 	}
-	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingUnownedRetentionHours+`":200}}`), 0o644)
+	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingUnownedRetentionHours+`":200}}`), 0o644)
 	if got, why := judge(72); got != LeftoverKeep || !strings.Contains(why, "can be resumed") {
 		t.Fatalf("F9: the owner's 200h retention did not keep its resumable runtime: %s %q", got, why)
 	}
-	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingUnownedRetentionHours+`":"soon"}}`), 0o644)
+	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingUnownedRetentionHours+`":"soon"}}`), 0o644)
 	if got, why := judge(72); got != LeftoverKeep || !strings.Contains(why, "retention of its project cannot be read") {
 		t.Fatalf("F9: an owner with an unreadable retention lost its runtime: %s %q", got, why)
 	}
-	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+SettingHousekeepingUnownedRetentionHours+`":1}}`), 0o644)
+	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingUnownedRetentionHours+`":1}}`), 0o644)
 	if got, _ := judge(72); got != LeftoverCollect {
 		t.Fatalf("fixture: past both retentions the runtime was %s", got)
 	}

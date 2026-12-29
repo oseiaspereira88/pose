@@ -113,7 +113,7 @@ func TestReviewOperationViewSpecCatalogueReuseAndBodiesShareOneCapture(t *testin
 	err := store.WithReviewOperationView(func(shared Store) {
 		for repetition := 0; repetition < 2; repetition++ {
 			for i := 0; i < 6; i++ {
-				sp, err := shared.GetSpec(fmt.Sprintf("sample-%d", i))
+				sp, err := Specs(shared).Get(fmt.Sprintf("sample-%d", i))
 				if err != nil || !strings.Contains(sp.Body, fmt.Sprintf("body %d", i)) {
 					t.Fatalf("lost body: %+v %v", sp, err)
 				}
@@ -122,19 +122,19 @@ func TestReviewOperationViewSpecCatalogueReuseAndBodiesShareOneCapture(t *testin
 		if files.specReads != 6 {
 			t.Fatalf("spec reads=%d want one captured read for each of six specs", files.specReads)
 		}
-		listed, err := shared.ListSpecs("draft", "api")
+		listed, err := Specs(shared).List("draft", "api")
 		if err != nil || len(listed) != 6 {
 			t.Fatalf("filter changed: %+v %v", listed, err)
 		}
 		listed[0].DependsOn[0] = "mutated"
-		again, err := shared.ListSpecs("draft", "api")
+		again, err := Specs(shared).List("draft", "api")
 		if err != nil || again[0].DependsOn[0] != "other" {
 			t.Fatalf("metadata alias: %+v %v", again, err)
 		}
-		if empty, err := shared.ListSpecs("done", ""); err != nil || len(empty) != 0 {
+		if empty, err := Specs(shared).List("done", ""); err != nil || len(empty) != 0 {
 			t.Fatalf("status filter changed: %+v %v", empty, err)
 		}
-		if _, err := shared.GetSpec("missing"); err == nil {
+		if _, err := Specs(shared).Get("missing"); err == nil {
 			t.Fatal("missing slug selected")
 		}
 		if files.specReads != 6 {
@@ -155,7 +155,7 @@ func TestReviewOperationViewSpecCatalogueChanges(t *testing.T) {
 			governanceWrite(t, root, "sample.md", original)
 			var bodyABAModTime time.Time
 			err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
-				if _, err := shared.GetSpec("sample"); err != nil {
+				if _, err := Specs(shared).Get("sample"); err != nil {
 					t.Fatal(err)
 				}
 				switch mutation {
@@ -188,12 +188,12 @@ func TestReviewOperationViewSpecCatalogueChanges(t *testing.T) {
 					if err := os.Symlink(outside, path); err != nil {
 						t.Fatal(err)
 					}
-					if sp, err := shared.GetSpec("sample"); err != nil || sp == nil || strings.Contains(sp.Body, "external sentinel") {
+					if sp, err := Specs(shared).Get("sample"); err != nil || sp == nil || strings.Contains(sp.Body, "external sentinel") {
 						t.Fatalf("operation did not retain only its captured spec bytes: %+v %v", sp, err)
 					}
 				}
 				if mutation == "body-ABA" {
-					if sp, err := shared.GetSpec("sample"); err != nil || sp == nil || !strings.Contains(sp.Body, "body") {
+					if sp, err := Specs(shared).Get("sample"); err != nil || sp == nil || !strings.Contains(sp.Body, "body") {
 						t.Fatalf("second consumer did not receive the operation's captured body: %+v %v", sp, err)
 					}
 					governanceWrite(t, root, "sample.md", original)
@@ -307,8 +307,8 @@ func TestReviewOperationViewSpecCatalogueFallbackAndRetirement(t *testing.T) {
 				view.maxRetainedText = 1
 			}
 			err := store.withReviewOperationView(view, func(shared Store) {
-				sp, err := shared.GetSpec("late")
-				want, oldErr := store.GetSpec("late")
+				sp, err := Specs(shared).Get("late")
+				want, oldErr := Specs(store).Get("late")
 				if err != nil || oldErr != nil || !reflect.DeepEqual(sp, want) {
 					t.Fatalf("fallback lost later spec: %+v %v", sp, err)
 				}
@@ -319,13 +319,13 @@ func TestReviewOperationViewSpecCatalogueFallbackAndRetirement(t *testing.T) {
 		})
 	}
 	prior := store.withSpecSnapshot()
-	if _, err := prior.ListSpecs("", ""); err != nil {
+	if _, err := Specs(prior).List("", ""); err != nil {
 		t.Fatal(err)
 	}
 	var escaped Store
 	err := prior.WithReviewOperationView(func(shared Store) {
 		escaped = shared
-		if _, err := shared.GetSpec("first"); err != nil {
+		if _, err := Specs(shared).Get("first"); err != nil {
 			t.Fatal(err)
 		}
 	})
@@ -333,7 +333,7 @@ func TestReviewOperationViewSpecCatalogueFallbackAndRetirement(t *testing.T) {
 		t.Fatal(err)
 	}
 	governanceWrite(t, root, "first.md", strings.ReplaceAll(first, "draft", "done"))
-	sp, err := escaped.GetSpec("first")
+	sp, err := Specs(escaped).Get("first")
 	if err != nil || sp.Status != "done" {
 		t.Fatalf("retired view retained old metadata: %+v %v", sp, err)
 	}
@@ -344,7 +344,7 @@ func TestReviewOperationViewUnkeyedFallbackDropsEarlierAdvisorySnapshot(t *testi
 	original := "---\nslug: sample\nstatus: draft\n---\n\n# Sample\n"
 	governanceWrite(t, root, "sample.md", original)
 	prior := (Store{Root: root}).withSpecSnapshot()
-	if specs, err := prior.ListSpecs("draft", ""); err != nil || len(specs) != 1 {
+	if specs, err := Specs(prior).List("draft", ""); err != nil || len(specs) != 1 {
 		t.Fatalf("bad prior snapshot: %+v %v", specs, err)
 	}
 	governanceWrite(t, root, "sample.md", strings.ReplaceAll(original, "draft", "done"))
@@ -355,7 +355,7 @@ func TestReviewOperationViewUnkeyedFallbackDropsEarlierAdvisorySnapshot(t *testi
 		if shared.specs != nil || shared.reviewReuse != nil || shared.reviewView != nil {
 			t.Fatal("earlier operation state reached live fallback")
 		}
-		specs, err := shared.ListSpecs("done", "")
+		specs, err := Specs(shared).List("done", "")
 		if err != nil || len(specs) != 1 {
 			t.Fatalf("live fallback used earlier metadata: %+v %v", specs, err)
 		}
@@ -383,9 +383,9 @@ func TestReviewOperationViewSpecCatalogueLayoutsAndDuplicates(t *testing.T) {
 				governanceWrite(t, root, "2026-11-03-sample.md", text)
 			}
 			store := Store{Root: root}
-			want, oldErr := store.GetSpec("sample")
+			want, oldErr := Specs(store).Get("sample")
 			err := store.WithReviewOperationView(func(shared Store) {
-				got, err := shared.GetSpec("sample")
+				got, err := Specs(shared).Get("sample")
 				if viewError(err) != viewError(oldErr) || !reflect.DeepEqual(got, want) {
 					t.Fatalf("layout %s changed result: %+v %v vs %+v %v", layout, got, err, want, oldErr)
 				}
@@ -606,7 +606,7 @@ func TestReviewOperationViewParallelTraversalIsolation(t *testing.T) {
 		t.Fatalf("invalid fixture: %+v %v", want, err)
 	}
 	store.reviewReuse = newReviewReuseTraversal()
-	wantSpec, err := store.GetSpec("backend")
+	wantSpec, err := Specs(store).Get("backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -619,7 +619,7 @@ func TestReviewOperationViewParallelTraversalIsolation(t *testing.T) {
 				defer wg.Done()
 				worker := shared.reviewOperation()
 				traversals <- worker.reviewReuse
-				sp, specErr := worker.GetSpec("backend")
+				sp, specErr := Specs(worker).Get("backend")
 				if specErr != nil || !reflect.DeepEqual(sp, wantSpec) {
 					t.Errorf("parallel spec read differed: %+v %v", sp, specErr)
 				}
@@ -649,7 +649,7 @@ func TestReviewOperationViewSpecCatalogueAvailability(t *testing.T) {
 		t.Run(fmt.Sprint(create), func(t *testing.T) {
 			root := t.TempDir()
 			err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
-				if _, err := shared.ListSpecs("", ""); err == nil {
+				if _, err := Specs(shared).List("", ""); err == nil {
 					t.Fatal("missing catalogue accepted")
 				}
 				if create {

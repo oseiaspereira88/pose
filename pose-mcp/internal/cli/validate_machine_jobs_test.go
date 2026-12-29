@@ -1,6 +1,8 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
+
 	"os"
 	"path/filepath"
 	"strings"
@@ -57,13 +59,13 @@ func TestValidateAppliesMachineJobsFromTheProject(t *testing.T) {
 // Batch review F1: machine.jobs=all without an effective memory budget is
 // as conservative as auto.
 func TestAllValidationJobsWithoutAMemoryBudgetIsConservative(t *testing.T) {
-	if got := allValidationJobs(validationResources{cpus: 32}); got > 4 {
+	if got := valcap.AllJobs(valcap.Resources{CPUs: 32}); got > 4 {
 		t.Fatalf("all without a memory budget ran %d checks at once", got)
 	}
-	if got := allValidationJobs(validationResources{cpus: 32, memory: 64 << 30, memoryKnown: true, unresolved: true}); got > 4 {
+	if got := valcap.AllJobs(valcap.Resources{CPUs: 32, Memory: 64 << 30, MemoryKnown: true, Unresolved: true}); got > 4 {
 		t.Fatalf("all under an unresolved cgroup ran %d checks at once", got)
 	}
-	if got := allValidationJobs(validationResources{cpus: 32, memory: 64 << 30, memoryKnown: true}); got <= 4 {
+	if got := valcap.AllJobs(valcap.Resources{CPUs: 32, Memory: 64 << 30, MemoryKnown: true}); got <= 4 {
 		t.Fatalf("all with a known budget stayed at %d", got)
 	}
 }

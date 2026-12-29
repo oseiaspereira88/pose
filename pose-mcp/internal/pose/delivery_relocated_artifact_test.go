@@ -111,7 +111,7 @@ func TestTheJournalDoesNotOverrideTheLedgerAndReportsItsReadError(t *testing.T) 
 func TestTheGraphResolvesOnlyThroughCommittedIntactMoves(t *testing.T) {
 	root := relocationRepo(t)
 	writeRelocated(t, root, "moved/lib.go", "package lib\n")
-	if _, err := (Store{Root: root}).RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
 		t.Fatal(err)
 	}
 	if got := LoadRelocationsIn(NativeFiles(), root); len(got) != 0 {
@@ -145,7 +145,7 @@ func TestOnlyTheCommitAuthorizesAndOnlyARegularDestinationCounts(t *testing.T) {
 		}
 	}
 	writeRelocated(t, root, "moved/lib.go", "package lib\n")
-	if _, err := (Store{Root: root}).RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
 		t.Fatal(err)
 	}
 	git("add", "-A")

@@ -42,6 +42,107 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/closeout_plan.go
+- modified: pose-mcp/internal/cli/closeout_verdict_cache.go
+- modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/cli/delegate_handoff.go
+- modified: pose-mcp/internal/cli/delegate_wait.go
+- modified: pose-mcp/internal/cli/knowledge_archive_journal_test.go
+- modified: pose-mcp/internal/cli/knowledge_archive_moves_round31_test.go
+- modified: pose-mcp/internal/cli/knowledge_archive_round39_unix_test.go
+- modified: pose-mcp/internal/cli/knowledge_archive_round40_unix_test.go
+- modified: pose-mcp/internal/cli/knowledge_purge_round32_test.go
+- modified: pose-mcp/internal/cli/maintenance.go
+- modified: pose-mcp/internal/cli/migrate_dryrun.go
+- modified: pose-mcp/internal/cli/review_attempt_ledger_test.go
+- modified: pose-mcp/internal/cli/review_attribution.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/spec_format.go
+- modified: pose-mcp/internal/cli/spec_format_test.go
+- modified: pose-mcp/internal/cli/storage_cleanup_test.go
+- modified: pose-mcp/internal/pose/abm_review_soundness_test.go
+- modified: pose-mcp/internal/pose/cache_followups_test.go
+- modified: pose-mcp/internal/pose/closeout_plan.go
+- modified: pose-mcp/internal/pose/closeout_review_policy.go
+- modified: pose-mcp/internal/pose/delegated_review_adoption.go
+- modified: pose-mcp/internal/pose/delegated_review_escalation.go
+- modified: pose-mcp/internal/pose/delegated_review_request.go
+- modified: pose-mcp/internal/pose/delegated_verdicts.go
+- modified: pose-mcp/internal/pose/delegation_routing_test.go
+- modified: pose-mcp/internal/pose/delivery_integrity.go
+- modified: pose-mcp/internal/pose/delivery_relocated_artifact_test.go
+- modified: pose-mcp/internal/pose/delivery_surface.go
+- modified: pose-mcp/internal/pose/evidence_gate_test.go
+- modified: pose-mcp/internal/pose/evidence_keyed.go
+- modified: pose-mcp/internal/pose/evidence_keyed_consumers_test.go
+- modified: pose-mcp/internal/pose/evidence_keyed_test.go
+- modified: pose-mcp/internal/pose/evidence_migration.go
+- modified: pose-mcp/internal/pose/evidence_migration_test.go
+- modified: pose-mcp/internal/pose/governance_outcomes.go
+- modified: pose-mcp/internal/pose/governance_replay.go
+- modified: pose-mcp/internal/pose/issuer_key.go
+- modified: pose-mcp/internal/pose/layout_migration_test.go
+- modified: pose-mcp/internal/pose/release_recovery.go
+- modified: pose-mcp/internal/pose/relocation_authority_round31_test.go
+- modified: pose-mcp/internal/pose/relocation_chain_round33_test.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
+- modified: pose-mcp/internal/pose/relocation_journal_capacity_test.go
+- modified: pose-mcp/internal/pose/relocation_journal_round20_test.go
+- modified: pose-mcp/internal/pose/relocation_journal_test.go
+- modified: pose-mcp/internal/pose/relocation_publication_round31_test.go
+- modified: pose-mcp/internal/pose/relocation_recovery_round32_test.go
+- modified: pose-mcp/internal/pose/relocation_undo_round32_test.go
+- modified: pose-mcp/internal/pose/remediation_lineage.go
+- modified: pose-mcp/internal/pose/review_approval_follows_children_test.go
+- modified: pose-mcp/internal/pose/review_attempt_ledger.go
+- modified: pose-mcp/internal/pose/review_attestation_level_round31_test.go
+- modified: pose-mcp/internal/pose/review_attestation_level_round33_test.go
+- modified: pose-mcp/internal/pose/review_attribution.go
+- modified: pose-mcp/internal/pose/review_attribution_test.go
+- modified: pose-mcp/internal/pose/review_batch_head.go
+- modified: pose-mcp/internal/pose/review_brief.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_bundle_attest.go
+- modified: pose-mcp/internal/pose/review_bundle_seal.go
+- modified: pose-mcp/internal/pose/review_bundle_test.go
+- modified: pose-mcp/internal/pose/review_bundle_verify.go
+- modified: pose-mcp/internal/pose/review_closeout.go
+- modified: pose-mcp/internal/pose/review_conclusions.go
+- modified: pose-mcp/internal/pose/review_domain_preflight_helpers_test.go
+- modified: pose-mcp/internal/pose/review_domain_preflight_test.go
+- modified: pose-mcp/internal/pose/review_draft_check.go
+- modified: pose-mcp/internal/pose/review_ledger_index_test.go
+- modified: pose-mcp/internal/pose/review_matrix.go
+- modified: pose-mcp/internal/pose/review_matrix_test.go
+- modified: pose-mcp/internal/pose/review_policy_scope_test.go
+- modified: pose-mcp/internal/pose/review_release_archive_test.go
+- modified: pose-mcp/internal/pose/review_reuse_provenance.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- modified: pose-mcp/internal/pose/review_write_scope.go
+- modified: pose-mcp/internal/pose/spec_phases.go
+- modified: pose-mcp/internal/pose/storage_inventory.go
+- modified: pose-mcp/internal/pose/storage_promotion_test.go
+- modified: pose-mcp/internal/pose/storage_provider.go
+- modified: pose-mcp/internal/pose/delegation_active.go
+- modified: pose-mcp/internal/pose/delegation_active_test.go
+- modified: pose-mcp/internal/pose/delegation_events_codex_round31_test.go
+- modified: pose-mcp/internal/pose/delegation_handoff.go
+- modified: pose-mcp/internal/pose/delegation_handoff_test.go
+- modified: pose-mcp/internal/pose/delegation_hook.go
+- modified: pose-mcp/internal/pose/delegation_list.go
+- modified: pose-mcp/internal/pose/delegation_live.go
+- modified: pose-mcp/internal/pose/delegation_live_test.go
+- modified: pose-mcp/internal/pose/delegation_marker_stop_test.go
+- modified: pose-mcp/internal/pose/delegation_observation_review_test.go
+- modified: pose-mcp/internal/pose/delegation_release.go
+- modified: pose-mcp/internal/pose/delegation_release_test.go
+- modified: pose-mcp/internal/pose/delegation_supervision_linux_test.go
+- modified: pose-mcp/internal/pose/delegation_task.go
+- modified: pose-mcp/internal/pose/delegation_task_state_test.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/review_run_continuity_test.go
+- modified: pose-mcp/internal/pose/roadmaps.go
 - modified: pose-mcp/internal/settings/document.go
 - modified: pose-mcp/internal/cli/settings_cmd.go
 - modified: pose-mcp/internal/cli/check.go
@@ -82,6 +183,10 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. A contagem AST de métodos de produção de Store e *Store passou de 828 para 811 com a 14.07 e para 764 neste lote. EvidenceLedger recebe raiz, arquivos, limites e cache da operação. A consulta, leitura e migração de evidências por escopo, a carga de bundles e atestações e o diário de movimentações usam essa visão. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. Contagem por AST dos receptores Store e *Store em internal/pose, excluindo testes e incluindo todas as plataformas, passou de 841 para 828. Onze saíram do grupo de delegação e continuidade e dois do grupo de roadmaps. Verificações e limites em knowledge:pose-continuation-12.
+
 2026-12-28 — knowledge:pose-continuation-10. R1–3. Transferência de DeferredGates para settings.Reader. Contagem AST nos arquivos de produção de internal/pose em todas as plataformas, sem testes, passou de 842 em e9109c33a para 841. A função de leitura preserva a visão de specs da operação.
 
 2026-12-28 — knowledge:pose-continuation-08. R1–3. A chave de leitura recebe somente Files, a perda de cobertura recebe a raiz e a consulta de catálogo recebe o leitor e a função de varredura. Contagem AST em internal/pose, todas as plataformas, excluídos testes, passa de 845 na base 9f71e97dc para 842. TestSpecCatalogueFallbackRetainsNoPrefix verifica troca de entradas e duplicação após uso do caminho alternativo.
@@ -103,8 +208,8 @@ A contagem de 664 do briefing não corresponde à base atual.
 
 ### Requirement trace
 
-- R1 [deferred-integration: 845 métodos ainda presentes] test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: migração parcial de changelog e specs] test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation
+- R1 [deferred-integration: 764 métodos ainda presentes] test:TestGetChangelogUnreleasedAndReleases
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation
 - R3 [satisfied] commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report

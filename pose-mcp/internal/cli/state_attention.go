@@ -130,7 +130,7 @@ func cmdStateAttention(root string, args []string, stdout, stderr io.Writer) int
 	// pose-phase-scoped-readiness): partial restriction is not proof that the
 	// rest is independent, and an unread producer makes a phase unknown.
 	if scope, scopeErr := pose.ParseScopeRef(q.Scope); scopeErr == nil && scope.Kind == "spec" {
-		if spec, specErr := (pose.Store{Root: root}).GetSpec(scope.Slug); specErr == nil {
+		if spec, specErr := pose.Specs((pose.Store{Root: root})).Get(scope.Slug); specErr == nil {
 			for _, phase := range pose.PhasesFromReport(spec, report).Phases {
 				line := phase.State
 				if phase.Note != "" {

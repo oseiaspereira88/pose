@@ -68,7 +68,7 @@ func TestABMReviewSoundnessNegativeDecisionIsAudit(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		loaded, err := store.LoadReviewAttestation(recorded.AttestationID)
+		loaded, err := Evidence(store).LoadReviewAttestation(recorded.AttestationID)
 		if err != nil || loaded.Decision != decision {
 			t.Fatalf("decision not retained: %+v %v", loaded, err)
 		}

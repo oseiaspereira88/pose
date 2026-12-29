@@ -51,7 +51,7 @@ func (g Store) observeCheckpoint(ref string, observed CloseoutCheckpointRead) (s
 		return "terminal", storageDigest([]string{"checkpoint/v1", ref, plan.Digest, storageDigest(read.Checkpoint)})
 	}
 	if !plan.LifecycleDone {
-		sp, err := g.GetSpec(strings.TrimPrefix(ref, "spec:"))
+		sp, err := Specs(g).Get(strings.TrimPrefix(ref, "spec:"))
 		if err != nil {
 			return "invalid", ""
 		}

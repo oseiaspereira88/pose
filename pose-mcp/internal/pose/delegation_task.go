@@ -10,6 +10,8 @@ package pose
 // refuses a task run (R5, R7; D1, D2).
 
 import (
+	"github.com/harne8/pose-mcp/internal/delegation"
+
 	"bytes"
 	"context"
 	"crypto/rand"
@@ -20,11 +22,9 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"sort"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -502,15 +502,15 @@ func (s Store) DelegationSupervisorDir() (string, error) {
 
 // taskRunsDir is the directory a task's record goes to; it is created private
 // and refused when it is a link.
-func (s Store) taskRunsDir(record, create bool) (string, error) {
+func taskRunsDir(root string, record, create bool) (string, error) {
 	if record {
-		dir, err := ensureReviewArtifactDir(s.Root, delegationTaskRunsDir, create)
+		dir, err := ensureReviewArtifactDir(root, delegationTaskRunsDir, create)
 		if err == nil && create {
 			err = os.Chmod(dir, 0700)
 		}
 		return dir, err
 	}
-	dir, err := taskStateDir(s.Root, create)
+	dir, err := taskStateDir(root, create)
 	if err != nil {
 		return "", err
 	}
@@ -527,62 +527,27 @@ func (s Store) taskRunsDir(record, create bool) (string, error) {
 // DelegationTaskRecordDir is where a task records itself, --record or not;
 // nothing is created.
 func (s Store) DelegationTaskRecordDir(record bool) (string, error) {
-	return s.taskRunsDir(record, false)
+	return taskRunsDir(s.Root, record, false)
 }
 
 // ReadDelegationTaskRuns reads the task runs of the project from both places
 // a task records itself, oldest first, with what could not be read.
 func (s Store) ReadDelegationTaskRuns() ([]ReviewRun, []string) {
-	var runs []ReviewRun
-	var lost []string
 	dirs := []func() (string, error){
-		func() (string, error) { return s.taskRunsDir(false, false) },
-		func() (string, error) { return s.taskRunsDir(true, false) },
+		func() (string, error) { return taskRunsDir(s.Root, false, false) },
+		func() (string, error) { return taskRunsDir(s.Root, true, false) },
 	}
 	legacy, legacyErrs := legacyTaskStateDirs(s.Root)
 	for i := range legacy {
 		dir, err := legacy[i], legacyErrs[i]
 		dirs = append(dirs, func() (string, error) { return dir, err })
 	}
-	for _, place := range dirs {
-		dir, err := place()
-		if err != nil {
-			if !errors.Is(err, os.ErrNotExist) {
-				lost = append(lost, "task runs: "+err.Error())
-			}
-			continue
-		}
-		entries, err := os.ReadDir(dir)
-		if err != nil {
-			lost = append(lost, "task runs: "+err.Error())
-			continue
-		}
-		for _, e := range entries {
-			name := e.Name()
-			if !strings.HasSuffix(name, ".json") || !e.Type().IsRegular() {
-				continue
-			}
-			raw, err := readBoundedRegular(filepath.Join(dir, name), delegationTaskRecordMaxBytes)
-			if err != nil {
-				lost = append(lost, name+" ("+err.Error()+")")
-				continue
-			}
-			var run ReviewRun
-			if json.Unmarshal(raw, &run) != nil || run.Purpose != DelegationPurposeTask || run.RunID+".json" != name || !strings.HasPrefix(run.RunID, "trn-") {
-				lost = append(lost, name+" (not a task run)")
-				continue
-			}
-			run.Path, run.eventsDir = filepath.Join(dir, name), dir
-			runs = append(runs, run)
-		}
-	}
-	sort.Slice(runs, func(i, j int) bool {
-		if runs[i].StartedAt != runs[j].StartedAt {
-			return runs[i].StartedAt < runs[j].StartedAt
-		}
-		return runs[i].RunID < runs[j].RunID
-	})
-	return runs, lost
+	return delegation.ReadHistory(dirs, func(path string) ([]byte, error) { return readBoundedRegular(path, delegationTaskRecordMaxBytes) },
+		func(run ReviewRun, name string) bool {
+			return run.Purpose == DelegationPurposeTask && run.RunID+".json" == name && strings.HasPrefix(run.RunID, "trn-")
+		},
+		func(run *ReviewRun, path, dir string) { run.Path, run.eventsDir = path, dir },
+		func(run ReviewRun) (string, string) { return run.StartedAt, run.RunID })
 }
 
 // IsDelegationTaskRun reports whether id names a recorded task run, so a
@@ -634,7 +599,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	if err != nil {
 		return ReviewRun{}, err
 	}
-	dir, err := s.taskRunsDir(plan.Record, true)
+	dir, err := taskRunsDir(s.Root, plan.Record, true)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -657,22 +622,11 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 			run.Resumes = prior.RunID
 		}
 		// A run is continued once, by a resume or a handoff (as review runs are).
-		claim := filepath.Join(filepath.Dir(prior.Path), prior.RunID+".continued")
-		mark := []byte(run.StartedAt + "\n")
-		if err := PublishFile(claim, mark, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
-			return ReviewRun{}, fmt.Errorf("pose: run %s is already being continued", prior.RunID)
+		release, err := delegation.ClaimContinuation(prior.Path, prior.RunID, run.StartedAt, createTaskFile)
+		if err != nil {
+			return ReviewRun{}, err
 		}
-		// A continuation that stops before any run of it is recorded, as
-		// when its runtime owner cannot be published, gives its claim back
-		// while the claim is still its own: no successor exists, and a
-		// retry must be able to continue the run (batch round 33, N10).
-		defer func() {
-			if result.RunID == "" {
-				if raw, err := os.ReadFile(claim); err == nil && bytes.Equal(raw, mark) {
-					_ = os.Remove(claim)
-				}
-			}
-		}()
+		defer func() { release(result.RunID != "") }()
 	}
 	stopActive, cancelled, err := s.markDelegationActive(run, cancelRun)
 	if err != nil {
@@ -738,7 +692,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 			run.Interruption = nil
 		}
 		run.EndedAt = now().UTC().Format(time.RFC3339Nano)
-		return s.recordDelegationTask(dir, run, plan.Prompt, stdout, stderr)
+		return recordDelegationTask(dir, run, plan.Prompt, stdout, stderr)
 	}
 	if plan.OnStart != nil {
 		if err := plan.OnStart(run.AttemptID); err != nil {
@@ -767,43 +721,32 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	}
 	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
-	cmd := engineEffects().NewProcessContext(ctx, argv[0], argv[1:]...)
-	cmd.Dir, cmd.Env = plan.Dir, env
-	cmd.Stdin = strings.NewReader(plan.Prompt)
-	out := &reviewBoundedCapture{limit: safety.StreamBytes, cancel: cancel}
-	errs := &reviewBoundedCapture{limit: safety.StreamBytes, cancel: cancel}
-	cmd.Stdout, cmd.Stderr = out, errs
 	pattern := ""
 	if plan.Config.Session != nil {
 		pattern = plan.Config.Session.Pattern
 	}
+	var stream io.Writer
 	if live := s.startDelegationLive(run.AttemptID, plan.Config.Events, secrets, pattern, plan.session, safety.StreamBytes); live != nil {
-		cmd.Stdout = io.MultiWriter(out, live)
-		defer func() { _ = os.Remove(s.delegationLivePath(run.AttemptID)) }()
+		stream = live
+		defer func() { _ = os.Remove(delegationLivePath(s.Root, run.AttemptID)) }()
 		defer live.Close()
 	}
-	isolateProcessGroup(cmd)
-	cmd.WaitDelay = 5 * time.Second
-	runErr := engineEffects().Run(cmd)
-	terminationErr := killProcessGroup(cmd)
+	process := delegation.TaskProcess{Processes: engineEffects(), Isolate: isolateProcessGroup, Terminate: killProcessGroup}
+	outcome := process.Run(ctx, cancel, delegation.Command{Argv: argv, Directory: plan.Dir, Env: env, Prompt: plan.Prompt, StreamBytes: safety.StreamBytes, Live: stream})
+	terminationErr := outcome.TerminationError
 	if terminationErr != nil {
 		retainRuntime = true
 	} else {
 		_ = clearRunUnconfirmed(taskRoot)
 	}
-	if errors.Is(runErr, exec.ErrWaitDelay) && cmd.ProcessState != nil && cmd.ProcessState.Success() {
-		runErr = nil
-	}
-	transcript, outOverflow := out.result()
-	errText, errOverflow := errs.result()
-	if cmd.ProcessState != nil {
-		run.ExitCode = cmd.ProcessState.ExitCode()
-	}
-	if runErr != nil && cmd.ProcessState == nil {
+	run.ExitCode = outcome.ExitCode
+	runErr := outcome.Err
+	if runErr != nil && !outcome.Started {
 		return finish(ReviewRunFailed, "the agent's command could not start: "+runErr.Error())
 	}
+	transcript, errText := outcome.Stdout, outcome.Stderr
 	safety.ExecutionCause = executionCause(ctx)
-	if outOverflow || errOverflow || terminationErr != nil {
+	if outcome.Overflow || terminationErr != nil {
 		safety.CaptureComplete = false
 		if terminationErr != nil {
 			return finish(ReviewRunFailed, "process group termination failed; descendants may remain")
@@ -894,7 +837,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 // recordDelegationTask publishes a task run: its record and, beside it, the
 // prompt, the stream, the error stream and the normalized events, each
 // owner-only and bound by digest in the record (R5).
-func (s Store) recordDelegationTask(dir string, run ReviewRun, prompt string, stdout, stderr []byte) (ReviewRun, error) {
+func recordDelegationTask(dir string, run ReviewRun, prompt string, stdout, stderr []byte) (ReviewRun, error) {
 	run.RunID, run.Path = "", ""
 	run.TranscriptDigest, run.StderrDigest = digestBytes(stdout), digestBytes(stderr)
 	events := run.eventsBytes
@@ -903,43 +846,27 @@ func (s Store) recordDelegationTask(dir string, run ReviewRun, prompt string, st
 		run.EventsDigest = digestBytes(events)
 	}
 	identity, _ := json.Marshal(run)
-	sum := sha256.Sum256(identity)
-	run.RunID = "trn-" + hex.EncodeToString(sum[:])[:16]
+	run.RunID = delegation.TaskID(identity)
 	run.TranscriptPath = run.RunID + ".transcript"
 	pretty, err := json.MarshalIndent(run, "", "  ")
 	if err != nil {
 		return ReviewRun{}, err
 	}
-	files := []struct {
-		name string
-		data []byte
-	}{{".prompt", []byte(prompt)}, {".transcript", stdout}, {".stderr", stderr}}
-	if run.EventsDigest != "" {
-		files = append(files, struct {
-			name string
-			data []byte
-		}{".events.ndjson", events})
+	if run.EventsDigest == "" {
+		events = nil
 	}
-	for _, f := range files {
-		if err := PublishFile(filepath.Join(dir, run.RunID+f.name), f.data, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
-			return ReviewRun{}, err
-		}
-	}
-	if err := PublishFile(filepath.Join(dir, run.RunID+".json"), append(pretty, '\n'), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
+	err = delegation.PublishTask(run.RunID, []byte(prompt), stdout, stderr, events, pretty, func(name string, data []byte) error {
+		return createTaskFile(filepath.Join(dir, name), data)
+	})
+	if err != nil {
 		return ReviewRun{}, err
 	}
 	run.Path, run.eventsDir = filepath.Join(dir, run.RunID+".json"), dir
 	return run, nil
 }
 
-// taskContinuation finds the recorded continuation of prior, if any.
-func taskContinuation(runs []ReviewRun, prior ReviewRun) *ReviewRun {
-	for i := range runs {
-		if runs[i].continues() == prior.RunID {
-			return &runs[i]
-		}
-	}
-	return nil
+func createTaskFile(path string, data []byte) error {
+	return PublishFile(path, data, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
 }
 
 // taskBudgetPolicy is the policy view the attempt's continuation budget reads.
@@ -962,16 +889,11 @@ func (s Store) planTaskContinuation(id string) (DelegationPolicy, []ReviewRun, *
 		return policy, nil, nil, nil, 0, err
 	}
 	runs, _ := s.ReadDelegationTaskRuns()
-	var prior *ReviewRun
-	for i := range runs {
-		if runs[i].RunID == id {
-			prior = &runs[i]
-		}
-	}
+	prior, existing := delegation.FindContinuation(runs, id, func(run ReviewRun) string { return run.RunID }, func(run ReviewRun) string { return run.continues() })
 	if prior == nil {
 		return policy, nil, nil, nil, 0, fmt.Errorf("pose: no task run %s", id)
 	}
-	if existing := taskContinuation(runs, *prior); existing != nil {
+	if existing != nil {
 		return policy, runs, prior, existing, 0, nil
 	}
 	count, spent, limit, total, err := attemptContinuationBudget(runs, *prior, taskBudgetPolicy(policy))
@@ -1008,14 +930,14 @@ func (s Store) PlanDelegationTaskResume(id, prompt string) (DelegationTaskPlan, 
 	if len(template) == 0 {
 		return DelegationTaskPlan{}, fmt.Errorf("pose: agent %s declares no resume command for --access %s", prior.Adapter, prior.Access)
 	}
-	session, err := s.readReviewSession(prior.SessionDigest)
+	session, err := readReviewSession(s.Root, prior.SessionDigest)
 	if err != nil {
 		return DelegationTaskPlan{}, err
 	}
 	if prompt == "" {
 		prompt = DelegationTaskContinueMessage
 	}
-	plan, err := s.taskContinuationPlan(policy, *prior, prior.Adapter, template, prompt, left)
+	plan, err := taskContinuationPlan(policy, *prior, prior.Adapter, template, prompt, left)
 	plan.session = session
 	return plan, err
 }
@@ -1050,12 +972,12 @@ func (s Store) PlanDelegationTaskHandoff(id, agentName string) (DelegationTaskPl
 	}
 	events, eventsErr := s.ReadDelegationEvents(*prior)
 	section := renderHandoffSection(*prior, events, eventsErr)
-	plan, err := s.taskContinuationPlan(policy, *prior, agentName, agent.Commands[prior.Access], original+section, left)
+	plan, err := taskContinuationPlan(policy, *prior, agentName, agent.Commands[prior.Access], original+section, left)
 	plan.handoff, plan.handoffSection = true, section
 	return plan, err
 }
 
-func (s Store) taskContinuationPlan(policy DelegationPolicy, prior ReviewRun, agentName string, template []string, prompt string, left time.Duration) (DelegationTaskPlan, error) {
+func taskContinuationPlan(policy DelegationPolicy, prior ReviewRun, agentName string, template []string, prompt string, left time.Duration) (DelegationTaskPlan, error) {
 	if err := validateTaskPrompt(prompt); err != nil {
 		return DelegationTaskPlan{}, err
 	}

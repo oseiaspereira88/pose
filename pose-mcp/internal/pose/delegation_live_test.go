@@ -28,7 +28,7 @@ func TestDelegationLiveEventsAreRedactedAndIncremental(t *testing.T) {
 	if err != nil || len(events) != 3 {
 		t.Fatalf("events: %+v %v", events, err)
 	}
-	raw, _ := os.ReadFile(s.delegationLivePath("att-live"))
+	raw, _ := os.ReadFile(delegationLivePath(s.Root, "att-live"))
 	if strings.Contains(string(raw), "synthetic-token") || strings.Contains(string(raw), "sess-live-123") {
 		t.Fatalf("a secret reached the live events: %s", raw)
 	}

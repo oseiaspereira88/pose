@@ -68,8 +68,8 @@ type DelegationActiveRun struct {
 	Group         string `json:"group,omitempty"`
 }
 
-func (s Store) delegationActiveDir(create bool) (string, error) {
-	return ensureReviewArtifactDir(s.Root, delegationActiveDir, create)
+func resolveDelegationActiveDir(root string, create bool) (string, error) {
+	return ensureReviewArtifactDir(root, delegationActiveDir, create)
 }
 
 func validAttemptFileName(attempt string) bool {
@@ -88,7 +88,7 @@ func (s Store) markDelegationActive(run ReviewRun, cancel context.CancelFunc) (s
 	if !validAttemptFileName(run.AttemptID) {
 		return func(...bool) {}, cancelled, fmt.Errorf("pose: attempt %q cannot name an active marker", run.AttemptID)
 	}
-	dir, err := s.delegationActiveDir(true)
+	dir, err := resolveDelegationActiveDir(s.Root, true)
 	if err != nil {
 		return func(...bool) {}, cancelled, err
 	}
@@ -101,7 +101,7 @@ func (s Store) markDelegationActive(run ReviewRun, cancel context.CancelFunc) (s
 	}
 	every := delegationHeartbeatEvery
 	marker := DelegationActiveRun{SchemaVersion: 1, AttemptID: run.AttemptID, RunToken: hex.EncodeToString(token), Resumes: run.Resumes, Label: run.Label, Purpose: run.Purpose, Agent: run.Adapter, Scope: run.Scope, BundleID: run.BundleID, StartedAt: run.StartedAt, Owner: owner, Round: run.Round, Group: run.Group,
-		HeartbeatAt: time.Now().UTC().Format(time.RFC3339Nano), HeartbeatEvery: int(every / time.Second)}
+		HeartbeatAt: engineEffects().Now().UTC().Format(time.RFC3339Nano), HeartbeatEvery: int(every / time.Second)}
 	if run.Thread.continued() {
 		marker.ContinuesFrom = run.Thread.From
 	}
@@ -183,7 +183,7 @@ func beatDelegationMarker(path, token string) {
 	if json.Unmarshal(raw, &marker) != nil || marker.RunToken != token {
 		return
 	}
-	marker.HeartbeatAt = time.Now().UTC().Format(time.RFC3339Nano)
+	marker.HeartbeatAt = engineEffects().Now().UTC().Format(time.RFC3339Nano)
 	next, _ := json.MarshalIndent(marker, "", "  ")
 	_ = PublishFile(path, append(next, '\n'), 0600, PublishAuthoritative, ExpectBytes(raw, true))
 }
@@ -219,7 +219,7 @@ func readDelegationStall(dir string, marker DelegationActiveRun) string {
 // reader's instant is the one every reader returns, so concurrent readers
 // agree (R4).
 func recordDelegationStall(dir string, marker DelegationActiveRun) string {
-	at := time.Now().UTC().Format(time.RFC3339Nano)
+	at := engineEffects().Now().UTC().Format(time.RFC3339Nano)
 	_ = PublishFile(stallClaimPath(dir, marker), []byte(at+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
 	return readDelegationStall(dir, marker)
 }
@@ -240,7 +240,7 @@ func validRunToken(token string) bool {
 // and returns as losses the markers it cannot read: a run it cannot observe is
 // reported, never listed as running nor left out in silence.
 func (s Store) ListDelegationActive() ([]DelegationActiveRun, []string, error) {
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if errors.Is(err, os.ErrNotExist) {
 		return []DelegationActiveRun{}, nil, nil
 	}
@@ -272,7 +272,7 @@ func (s Store) ListDelegationActive() ([]DelegationActiveRun, []string, error) {
 		}
 		marker.Liveness, marker.Detail = probeStartLockOwner(marker.Owner)
 		marker.StalledAt = readDelegationStall(dir, marker)
-		if marker.StalledAt == "" && delegationMarkerSilent(marker, time.Now()) && marker.Liveness == LockOwnerDead {
+		if marker.StalledAt == "" && delegationMarkerSilent(marker, engineEffects().Now()) && marker.Liveness == LockOwnerDead {
 			marker.StalledAt = recordDelegationStall(dir, marker)
 		}
 		if _, err := os.Lstat(cancelRequestPath(dir, marker)); err == nil {
@@ -303,12 +303,12 @@ func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, err
 		if marker.Liveness == LockOwnerDead {
 			return marker, fmt.Errorf("pose: the process of attempt %s is gone (%s); nothing runs to cancel", attempt, marker.Detail)
 		}
-		dir, err := s.delegationActiveDir(false)
+		dir, err := resolveDelegationActiveDir(s.Root, false)
 		if err != nil {
 			return marker, err
 		}
 		request := cancelRequestPath(dir, marker)
-		if err := PublishFile(request, []byte(time.Now().UTC().Format(time.RFC3339Nano)+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil && !errors.Is(err, os.ErrExist) {
+		if err := PublishFile(request, []byte(engineEffects().Now().UTC().Format(time.RFC3339Nano)+"\n"), 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil && !errors.Is(err, os.ErrExist) {
 			if _, statErr := os.Lstat(request); statErr != nil {
 				return marker, err
 			}
@@ -328,7 +328,7 @@ func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, err
 // DelegationRunActive reports whether the run marker names is still the
 // running run of its attempt.
 func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return false
 	}
@@ -343,7 +343,7 @@ func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
 // DelegationPrivateDir is a directory of the engine's private delegation
 // state, created without following a link; Git ignores the whole private tree.
 func (s Store) DelegationPrivateDir(name string) (string, error) {
-	_, err := s.delegationActiveDir(true)
+	_, err := resolveDelegationActiveDir(s.Root, true)
 	var dir string
 	if err == nil {
 		dir, err = ensureReviewArtifactDir(s.Root, reviewPrivateDir+"/"+name, true)
@@ -369,7 +369,7 @@ func (s Store) DelegationActiveMarkerExists(attempt string) bool {
 	if !validAttemptFileName(attempt) {
 		return false
 	}
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return false
 	}
@@ -386,7 +386,7 @@ func (s Store) setDelegationMarkerContinuation(attemptID, continuesFrom string) 
 	if !validAttemptFileName(attemptID) {
 		return fmt.Errorf("pose: attempt %q cannot name an active marker", attemptID)
 	}
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return err
 	}

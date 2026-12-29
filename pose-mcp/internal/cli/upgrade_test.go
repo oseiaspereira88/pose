@@ -173,7 +173,7 @@ func TestUpgradeApplyIsIdempotentAndPreservesInstanceContent(t *testing.T) {
 		t.Error("user-modified AGENTS.md content was not preserved across upgrade")
 	}
 	store := posemodel.Store{Root: fixture}
-	if sp, err := store.GetSpec("upgrade-lab-fixture"); err != nil || sp == nil {
+	if sp, err := posemodel.Specs(store).Get("upgrade-lab-fixture"); err != nil || sp == nil {
 		t.Errorf("populated spec artifact was not preserved: %v", err)
 	}
 	matches, err := filepath.Glob(instPath(fixture, "knowledge/*upgrade-lab-fixture*.md"))

@@ -95,7 +95,7 @@ func (s Store) AdjudicationQuestions(scope ReviewBundleScope) ([]AdjudicationQue
 	if scope.Slug == "" {
 		return nil, nil
 	}
-	spec, err := s.GetSpec(scope.Slug)
+	spec, err := Specs(s).Get(scope.Slug)
 	if err != nil {
 		return nil, err
 	}
@@ -359,7 +359,7 @@ var errVerdictDestinationBusy = errors.New("the spec's lifecycle lock is held")
 // running operation holds it. A lock whose owner is dead or unknown is not
 // waited for: it names how to recover it.
 func lockSpecLifecycleWaiting(root, slug, operation string) (func(), error) {
-	deadline := time.Now().Add(reviewConclusionLockWait)
+	deadline := engineEffects().Now().Add(reviewConclusionLockWait)
 	for {
 		unlock, err := LockSpecLifecycle(root, slug, operation)
 		var held *StartLockError
@@ -369,7 +369,7 @@ func lockSpecLifecycleWaiting(root, slug, operation string) (func(), error) {
 		if held.State != LockOwnerActive {
 			return nil, fmt.Errorf("%w by an owner that is %s; recover it with pose start spec:%s --recover-lock %s, then conclude the run again", errVerdictDestinationBusy, held.State, slug, held.OwnerDigest)
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			return nil, fmt.Errorf("%w by a running operation; conclude the run again when it ends", errVerdictDestinationBusy)
 		}
 		time.Sleep(100 * time.Millisecond)
@@ -447,7 +447,7 @@ func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRu
 	if err != nil || draft == nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, fmt.Errorf("the run's draft cannot be read")
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, err
 	}

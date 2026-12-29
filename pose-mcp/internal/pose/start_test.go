@@ -72,7 +72,7 @@ func TestABMAtomicStartApplyRecordsBaselineAndTransitionsOnce(t *testing.T) {
 	if err != nil || record.Phase != "started" || record.Baseline.Digest != plan.Baseline.Digest {
 		t.Fatalf("apply = %+v err=%v", record, err)
 	}
-	spec, _ := store.GetSpec("work")
+	spec, _ := Specs(store).Get("work")
 	if spec.Status != "in-progress" {
 		t.Fatalf("spec status = %s", spec.Status)
 	}
@@ -120,7 +120,7 @@ func TestABMAtomicStartResumesAfterInterruptionAndCancels(t *testing.T) {
 	}); !errors.Is(err, stop) {
 		t.Fatalf("interruption not reported: %v", err)
 	}
-	spec, _ := store.GetSpec("work")
+	spec, _ := Specs(store).Get("work")
 	status, _ := store.GetStartStatus("work")
 	if spec.Status != "draft" || status.Phase != "baseline-recorded" || !strings.Contains(strings.Join(status.Reconciliation, " "), "interrupted") {
 		t.Fatalf("interrupted start left an unclear state: status=%s %+v", spec.Status, status)

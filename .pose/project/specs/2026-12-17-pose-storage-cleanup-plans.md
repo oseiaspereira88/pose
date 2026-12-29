@@ -41,6 +41,7 @@ Excluir deste fluxo substituição de pacotes, evidência imutável, poda do Git
 Compor os provedores de manutenção em um planejador por classe. Separar simulação, preparação, confirmação, quarentena, restauração e liberação. A falta de suporte a uma fase bloqueia aquela ação.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/storage_residue_test.go
 - created: .pose/execution/starts/pose-storage-cleanup-plans.json
 - modified: docs-site/docs/cli.md
 - modified: .pose/governance/validation-matrix.json
@@ -76,6 +77,10 @@ O relatório de uma simulação não é credencial. Cada escrita revalida a auto
 ## 6. Validation
 ### Execution log
 
+2026-12-28 · Continuidade 12. Quarentena e restauração de checkpoints registram diagnóstico por item. A repetição confere a revisão, política e identidade terminal. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A recuperação e a restauração verificam cancelamento antes e depois da aquisição da trava. TestStorageResiduePlannedRecovery e TestStorageResidueRestore exercitam a interrupção antes da escrita. Verificações e limites em knowledge:pose-continuation-12.
+
 2026-12-28 — knowledge:pose-continuation-09. TestStorageResidueRestore simula interrupção após persistência no destino, antes da retirada do recibo. Uma nova prévia finish-restore exige os mesmos bytes e referências. A aplicação mantém arquivo e data de modificação, recusa conteúdo divergente e libera a vaga.
 
 2026-12-28 — knowledge:pose-continuation-09. R1–3. --restore possui prévia e autorização exclusivas. Reconstitui a entrada ausente no censo anterior, verifica a conclusão e referências, exige destino ausente e confere a publicação antes de retirar a cópia privada. TestStorageResidueRestore detectou divergência no censo pela própria retirada do checkpoint. Correção e repetição na engine e CLI aprovadas. Nenhuma limpeza retrospectiva.
@@ -96,7 +101,7 @@ sem resultado selado. Faltam ensaios de interrupção e falta de espaço.
 - R2 [deferred-integration: falta conferir propriedade para outros provedores] test:TestStorageCleanupReplacement test:TestStorageCleanupSharedDocument
 - R3 [deferred-integration: faltam quarentena e falhas após cada efeito] test:TestStorageCleanupConfined test:TestStorageCleanupAfterEffects
 - R4 [satisfied] test:TestStorageCleanupListingsCreateNothing
-- R5 [deferred-integration: diagnóstico por item apenas no provedor de arquivo] test:TestStorageCleanupSafety test:TestStorageCleanupAfterEffects
+- R5 [deferred-integration: diagnóstico em arquivo e checkpoint, demais provedores pendentes] test:TestStorageCleanupSafety test:TestStorageCleanupAfterEffects test:TestStorageCleanupTerminalCheckpoint test:TestStorageResidueReplayAfterRevisionChange
 
 
 ### Strategy

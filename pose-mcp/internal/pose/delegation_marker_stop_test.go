@@ -90,7 +90,7 @@ func TestAStoppedRunsHeartbeatCannotBringItsMarkerBack(t *testing.T) {
 		if n := writes.Load(); n != 1 {
 			t.Fatalf("trial %d: %d heartbeats wrote during stop, want 1", trial, n)
 		}
-		dir, err := s.delegationActiveDir(false)
+		dir, err := resolveDelegationActiveDir(s.Root, false)
 		if err != nil {
 			t.Fatal(err)
 		}

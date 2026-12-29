@@ -127,7 +127,7 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 			if states[slug] == 2 {
 				continue
 			}
-			target, err := s.GetSpec(slug)
+			target, err := Specs(s).Get(slug)
 			if err != nil || target.Slug != slug {
 				return lineageError("orphan", "target spec cannot be resolved with its declared identity")
 			}
@@ -187,7 +187,7 @@ func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, at
 	if err := s.confineRemediationReviewFile(".pose/review-attestations", parts[1]); err != nil {
 		return "", "", "", "", err
 	}
-	att, err := s.LoadReviewAttestation(parts[1])
+	att, err := Evidence(s).LoadReviewAttestation(parts[1])
 	if err != nil {
 		return "", "", "", "", lineageError("orphan", "finding attestation is missing or invalid")
 	}
@@ -203,7 +203,7 @@ func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, at
 	if err := s.confineRemediationReviewFile(".pose/review-bundles", att.BundleID); err != nil {
 		return "", "", "", "", err
 	}
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil || att.BundleDigest != bundle.BundleDigest {
 		return "", "", "", "", lineageError("orphan", "finding bundle is missing or does not match the attestation")
 	}
@@ -275,7 +275,7 @@ func sortedRemediationCountedCategories() []string {
 //     defect.
 func (s Store) remediationProjection(now time.Time, sinceDays, maturityDays, minSample int, band string) GovernanceRemediationDimensions {
 	dimensions := GovernanceRemediationDimensions{ByCategory: map[string]int{}, CountedCategories: sortedRemediationCountedCategories()}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		dimensions.Reason = "spec registry is unreadable"
 		return dimensions

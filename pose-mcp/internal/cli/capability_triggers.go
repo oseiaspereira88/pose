@@ -9,6 +9,8 @@ package cli
 // mechanism `stale` and lets `pose assess snapshot` clear it (R4).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"encoding/json"
 	"fmt"
@@ -201,7 +203,7 @@ func touchedFilesForCommit(root, commit string) []string {
 	if commit == "" || commit == "0000000" {
 		return nil
 	}
-	out, err := pose.RawHistoryGit(root, "show", "--pretty=format:", "--name-only", commit).Output()
+	out, err := core.SystemProcesses().Output(pose.RawHistoryGit(root, "show", "--pretty=format:", "--name-only", commit))
 	if err != nil {
 		return nil
 	}
@@ -245,7 +247,7 @@ func appendUniqueString(values []string, next string) []string {
 // state-refresh consumer's entries via Consumer.
 func logCapabilityTriggerOutcome(root string, ev HookEvent, resolvedVia string, hits map[string][]string) {
 	entry := refreshLogEntry{
-		At: time.Now().UTC().Format(time.RFC3339), Trigger: ev.Kind, Target: ev.Target,
+		At: core.SystemClock().Now().UTC().Format(time.RFC3339), Trigger: ev.Kind, Target: ev.Target,
 		Consumer: "assessment-staleness", ChangedSections: sortedMechanismKeys(hits), Result: "ok",
 	}
 	if resolvedVia == "capability_mapping_unavailable" {
@@ -409,7 +411,7 @@ func assessRequest(root string, args []string, stdout, stderr io.Writer, locale 
 		trigger = "manual:" + reason
 	}
 	updated, err := addStaleMark(string(raw), mechanismID, pose.StaleTrigger{
-		Since: time.Now().UTC().Format(time.RFC3339), Trigger: trigger,
+		Since: core.SystemClock().Now().UTC().Format(time.RFC3339), Trigger: trigger,
 	})
 	if err != nil {
 		fmt.Fprintf(stderr, cliText(locale, "Error: %v\n", "Erro: %v\n"), err)

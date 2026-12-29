@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -8,7 +10,6 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -140,7 +141,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 	}
 	r := posemodel.ActionRequest{Origin: material.Scope, Kind: posemodel.ActionDelegatedReview, Question: question, RequestedBy: posemodel.ActionPrincipal{Principal: requestedBy},
 		Targets: targets, Effects: effects, Review: &material, Supersedes: supersedes, RequestedAt: requestedAt}
-	now := time.Now()
+	now := core.SystemClock().Now()
 	if role != "" && authority == nil && !store.PersonRequiredByPlan(material) {
 		// A role holder retires the predecessor in their role: the authority
 		// binds the successor, so the successor is prepared first and the
@@ -318,7 +319,7 @@ func cmdActionFulfil(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		env.RequestDigest = view.Request.RequestDigest
 	}
-	now := time.Now()
+	now := core.SystemClock().Now()
 	if !apply {
 		_, event, err := store.PreflightFulfillment(env, now)
 		if err != nil {
@@ -399,7 +400,7 @@ func delegateFulfilRequest(store posemodel.Store, request posemodel.ActionReques
 		return
 	}
 	view, ferr := store.FulfilActionRequest(posemodel.ActionFulfillmentEnvelope{RequestID: current.Request.ID, RequestDigest: current.Request.RequestDigest,
-		ExpectedRevision: current.Revision, IdempotencyKey: "delegate-" + run.RunID, RunID: run.RunID, Runner: "agent:" + run.Adapter, Channel: "cli"}, time.Now())
+		ExpectedRevision: current.Revision, IdempotencyKey: "delegate-" + run.RunID, RunID: run.RunID, Runner: "agent:" + run.Adapter, Channel: "cli"}, core.SystemClock().Now())
 	if ferr != nil {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: " + strings.TrimPrefix(ferr.Error(), "pose: "))
 		return
@@ -421,7 +422,7 @@ func delegateEscalateRefusal(store posemodel.Store, request *posemodel.ActionReq
 	}
 	id, eerr := store.EscalateDelegatedReview(request.Request, posemodel.EscalationBudgetExhausted,
 		"The attempt budget of "+request.Request.Review.Scope+" is spent without the requested review: what now?",
-		"Request "+request.Request.ID+" could not run: "+strings.TrimPrefix(err.Error(), "pose: "), nil, time.Now())
+		"Request "+request.Request.ID+" could not run: "+strings.TrimPrefix(err.Error(), "pose: "), nil, core.SystemClock().Now())
 	if eerr != nil {
 		render(stdout, stderr).Hint("pose delegate: the person could not be asked: " + eerr.Error())
 		return

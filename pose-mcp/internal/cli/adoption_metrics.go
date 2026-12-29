@@ -6,6 +6,8 @@ package cli
 // event ingestion needed. Team-level aggregates only, same as DORA.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -60,7 +62,7 @@ func computeAdoptionV2(root string, report *adoptionReport) {
 	if root == "" {
 		return
 	}
-	specs, err := (posemodel.Store{Root: root}).ListSpecs("", "")
+	specs, err := posemodel.Specs((posemodel.Store{Root: root})).List("", "")
 	if err != nil {
 		report.TaskSuccessReasonV2 = "specs could not be listed: " + err.Error()
 		return
@@ -232,7 +234,7 @@ func cmdAdoptionMetrics(root string, args []string, stdout, stderr io.Writer) in
 	}
 	specs := collectSpecStatuses(root)
 	history, _ := readHistory(root, stderr)
-	report := computeAdoption(root, specs, history, time.Now().UTC())
+	report := computeAdoption(root, specs, history, core.SystemClock().Now().UTC())
 
 	if jsonOut {
 		_ = json.NewEncoder(stdout).Encode(report)

@@ -7,13 +7,14 @@ package cli
 // scoped only; the event schema has no per-identity field to rank by.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 )
 
 type doraMetric struct {
@@ -63,7 +64,7 @@ func median(values []float64) float64 {
 }
 
 func computeDORA(deployments []deploymentEvent, incidents []incidentEvent, application, environment string, windowDays int) doraReport {
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	windowStart := now.AddDate(0, 0, -windowDays)
 	report := doraReport{
 		SchemaVersion: 2,

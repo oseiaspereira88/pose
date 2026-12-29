@@ -347,3 +347,115 @@ func TestEvidenceDirectorySealedChildren(t *testing.T) {
 		t.Fatal("extra seal accepted")
 	}
 }
+
+func TestEvidenceDirectoryInterruptedClosure(t *testing.T) {
+	t.Parallel()
+	d, err := OpenEvidenceDirectory(t.TempDir(), "proj.test", func(string, string, bool) bool { return true })
+	if err != nil {
+		t.Fatal(err)
+	}
+	a := ".pose/review-bundles/rvb-0123456789abcdef.json"
+	b := ".pose/review-bundles/rvb-1123456789abcdef.json"
+	m := PortableInventory{Schema: 1, Project: "proj.test", Revision: strings.Repeat("a", 40), Root: a, Objects: []PortableObject{
+		{Path: a, Size: int64(len(a)), Digest: sha256Prefixed([]byte(a)), Requires: []string{b}},
+		{Path: b, Size: int64(len(b)), Digest: sha256Prefixed([]byte(b))},
+	}}
+	_, err = d.CopyEvidence(m, func(o PortableObject) ([]byte, error) {
+		if o.Path == b {
+			return nil, io.ErrUnexpectedEOF
+		}
+		return []byte(o.Path), nil
+	})
+	if !errors.Is(err, io.ErrUnexpectedEOF) {
+		t.Fatal(err)
+	}
+	if _, err = d.verifyInventory(m); !errors.Is(err, ErrEvidenceAbsent) {
+		t.Fatal("partial closure visible", err)
+	}
+	if _, err = d.CopyEvidence(m, func(o PortableObject) ([]byte, error) { return []byte(o.Path), nil }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err = d.verifyInventory(m); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestEvidenceDirectoryRestoreWithOnlyInventoryID(t *testing.T) {
+	t.Parallel()
+	raw := []byte("offline")
+	item := PortableObject{Path: ".pose/review-bundles/rvb-0123456789abcdef.json", Size: int64(len(raw)), Digest: sha256Prefixed(raw)}
+	m := PortableInventory{Schema: 1, Project: "project.a", Revision: strings.Repeat("a", 40), Root: item.Path, Objects: []PortableObject{item}}
+	manifest, err := m.validate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := sha256Prefixed(manifest)
+	open := func(root string, write bool) EvidenceDirectory {
+		d, err := OpenEvidenceDirectory(root, "project.a", func(project, digest string, w bool) bool {
+			return project == "project.a" && digest == id && (!w || write)
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return d
+	}
+	source := t.TempDir()
+	if _, err := open(source, true).CopyEvidence(m, func(PortableObject) ([]byte, error) { return raw, nil }); err != nil {
+		t.Fatal(err)
+	}
+	m = PortableInventory{}
+	reader := open(source, false)
+	if _, err := reader.ReadInventory(sha256Prefixed([]byte("ungranted"))); !errors.Is(err, ErrEvidenceDenied) {
+		t.Fatal(err)
+	}
+	restored, err := reader.ReadInventory(id)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dest := open(t.TempDir(), true)
+	if err := reader.RestoreEvidence(restored, dest); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Remove(filepath.Join(source, portableName("project.a", item.Digest))); err != nil {
+		t.Fatal(err)
+	}
+	if err := reader.RestoreEvidence(restored, open(t.TempDir(), true)); !errors.Is(err, ErrEvidenceAbsent) {
+		t.Fatal(err)
+	}
+	if err := dest.RestoreEvidence(restored, open(t.TempDir(), true)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestEvidenceDirectoryReadInventoryRefusals(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	d, err := OpenEvidenceDirectory(root, "project.a", func(_, _ string, w bool) bool { return !w })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := d.ReadInventory("../escape"); !errors.Is(err, ErrEvidenceCorrupt) {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		raw  string
+		want error
+	}{
+		{`{"schema_version":2,"project":"project.a"}`, ErrEvidenceSchema},
+		{`{"schema_version":1,"project":"project.b"}`, ErrEvidenceDenied},
+		{`{"schema_version":1,"project":"project.a","project":"project.b"}`, ErrEvidenceCorrupt},
+		{strings.Repeat("x", evidenceInventoryLimit+1), ErrEvidenceCorrupt},
+	} {
+		id := sha256Prefixed([]byte(tc.raw))
+		if _, err := d.ReadInventory(id); !errors.Is(err, ErrEvidenceAbsent) {
+			t.Fatal(err)
+		}
+		name := filepath.Join(root, portableName("project.a", id)+".json")
+		if err := os.WriteFile(name, []byte(tc.raw), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if _, err := d.ReadInventory(id); !errors.Is(err, tc.want) {
+			t.Fatal(err, tc.want)
+		}
+	}
+}

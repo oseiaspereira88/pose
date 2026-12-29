@@ -5,6 +5,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // A diff that changes the review contract cannot be the authority that approves
@@ -258,18 +260,18 @@ func applyProtectedPolicyBaseline(plan *ReviewPlan, baseline reviewPolicyBaselin
 		// legacy different-actor requirement (batch round 24 of
 		// pose-reviewer-independence-levels, F1).
 		baselineFloor := baseline.Policy.EffectiveReviewerFloor(scope.Kind)
-		if baselineFloor != ReviewerLevelSession {
+		if baselineFloor != settingapi.ReviewerLevelSession {
 			floor = stricterReviewIndependence(floor, "different-actor")
 		}
 		if baselineFloor == "" {
-			baselineFloor = ReviewerLevelModel
+			baselineFloor = settingapi.ReviewerLevelModel
 		}
 		planFloor := PlanReviewerFloor(ReviewBundlePlan{ReviewerFloor: plan.ReviewerFloor, Independence: plan.Independence})
 		if ReviewerLevelBelow(planFloor, baselineFloor) {
 			report.Weakened = append(report.Weakened, "reviewer_floor:"+planFloor)
 			report.Restored = append(report.Restored, "reviewer_floor:"+baselineFloor)
 			plan.ReviewerFloor = baselineFloor
-			if baselineFloor != ReviewerLevelSession {
+			if baselineFloor != settingapi.ReviewerLevelSession {
 				floor = stricterReviewIndependence(floor, "different-actor")
 			}
 		} else if plan.ReviewerFloor == "" {

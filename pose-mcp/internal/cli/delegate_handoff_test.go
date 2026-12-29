@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // limitingAgent stops on a usage limit after printing a partial draft that
@@ -206,7 +207,7 @@ const siblingAgent = `"sibling": {"vendor": "test", "model": "s-2",
 // the dispatch's --independence opt-in, and a routed handoff stays under it.
 func TestAHandoffKeepsTheDispatchOptIn(t *testing.T) {
 	t.Setenv("CODEX_THREAD_ID", "implementing-thread")
-	for _, optIn := range []string{"", posemodel.ReviewerLevelVendor} {
+	for _, optIn := range []string{"", settingapi.ReviewerLevelVendor} {
 		root := dispatchInstance(t)
 		// The implementation is detected as openai: the stopped agent is of
 		// another vendor and reaches the opt-in, which binds the first

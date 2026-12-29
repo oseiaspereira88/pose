@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
@@ -10,7 +12,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 	"unicode"
 )
 
@@ -328,7 +329,7 @@ func followupToday() string {
 	if v := os.Getenv("POSE_FOLLOWUP_TODAY"); posemodel.ValidReviewDate(v) {
 		return v
 	}
-	return time.Now().UTC().Format("2006-01-02")
+	return core.SystemClock().Now().UTC().Format("2006-01-02")
 }
 
 func frontmatterStatus(text string) string {

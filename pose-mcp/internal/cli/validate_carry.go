@@ -7,6 +7,8 @@ package cli
 // about the base runs everything and records why (R2).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -21,7 +23,6 @@ import (
 	"runtime"
 	"runtime/debug"
 	"sort"
-	"strconv"
 	"strings"
 	"sync"
 	"unicode"
@@ -31,102 +32,31 @@ import (
 )
 
 // carryRecord is the run's account of its base (R5).
-type carryRecord struct {
-	Used     bool              `json:"used"`
-	Reason   string            `json:"reason,omitempty"`
-	BaseHead string            `json:"base_head,omitempty"`
-	Changed  int               `json:"changed"`
-	Selected map[string]string `json:"selected,omitempty"`
+type carryRecord = valcap.CarryRecord
+
+func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validationMatrix, modules []validationModule) valcap.CarryPlan {
+	engine, ok := engineIdentity()
+	return valcap.PlanCarry(valcap.CarryInputs{
+		ResultsPath: resultsPath, Mode: mode, MatrixSHA: matrixSHA, Head: head, Engine: engine, Verifiable: ok, Schema: validationResultSchema,
+		ValidRevision: safeGitRevRE.MatchString,
+		Read:          func() ([]byte, error) { return os.ReadFile(filepath.Join(root, filepath.FromSlash(resultsPath))) },
+		Ancestor: func(base, head string) bool {
+			return core.SystemProcesses().Run(posemodel.RawGit("-C", root, "merge-base", "--is-ancestor", base, head)) == nil
+		},
+		Inspect: func() (valcap.ChangedScope, string) { return inspectCarryTree(root, resultsPath, head, modules) },
+	}, matrix, modules)
 }
 
-// carryPlan is what a usable base lets the run reuse.
-type carryPlan struct {
-	record    *carryRecord
-	selection *scopeSelection
-	base      map[string]checkResult
-	baseHead  string
-	baseTime  string
-}
-
-// carried reports whether module's checks come from the base.
-func (p carryPlan) carried(module string) bool {
-	if p.selection == nil {
-		return false
-	}
-	_, selected := p.selection.Selected[module]
-	return !selected
-}
-
-// carriedResult is the base result of a check as this run records it (R4):
-// unchanged, plus where and when it really ran, kept through chained carries.
-func (p carryPlan) carriedResult(id string) checkResult {
-	result := p.base[id]
-	if result.CarriedFrom == "" {
-		result.CarriedFrom, result.CarriedGeneratedAt = p.baseHead, p.baseTime
-	}
-	return result
-}
-
-// planCarry judges the canonical result at resultsPath as a base. A nil
-// selection means every check runs; the record says why.
-func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validationMatrix, modules []validationModule) carryPlan {
-	plan := carryPlan{record: &carryRecord{}}
-	engine, engineVerifiable := engineIdentity()
-	unused := func(format string, args ...any) carryPlan {
-		plan.record.Reason = fmt.Sprintf(format, args...)
-		return plan
-	}
-	raw, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(resultsPath)))
-	if err != nil {
-		return unused("no canonical result at %s", resultsPath)
-	}
-	var base validationRunResult
-	if err := json.Unmarshal(raw, &base); err != nil || base.SchemaVersion != validationResultSchema {
-		return unused("the canonical result is unreadable or has another schema")
-	}
-	switch {
-	case base.ModuleFilter != "" || base.StackFilter != "":
-		return unused("the canonical result was filtered by module or stack, so it is not comparable")
-	case base.Mode != mode:
-		return unused("the canonical result ran in mode %q, this run is %q", base.Mode, mode)
-	case base.MatrixSHA256 != matrixSHA:
-		return unused("the validation matrix changed since the canonical result")
-	case !engineVerifiable:
-		return unused("this engine build was modified from its recorded revision, so its identity cannot be compared")
-	case base.EngineVersion == "" || base.EngineVersion != engine || strings.HasSuffix(base.EngineVersion, ".dirty"):
-		return unused("the engine version differs from the canonical result's or was not recorded")
-	case base.GitHead == "" || !safeGitRevRE.MatchString(base.GitHead):
-		return unused("the canonical result records no usable head")
-	case head == "" || !safeGitRevRE.MatchString(head):
-		return unused("the current head cannot be read")
-	}
-	if base.Cancelled {
-		return unused("the canonical result was cancelled")
-	}
-	for _, check := range base.Checks {
-		if check.LimitState == "cancelled" {
-			return unused("the canonical result was cancelled")
-		}
-	}
-	// The base must have validated the commit it records: a run over a working
-	// copy that differed from its head proves nothing about that head.
-	if !base.MaterialClean {
-		return unused("the canonical result did not validate a clean working copy of its head")
-	}
-	// material_clean is the witness that the base validated its head. A spec
-	// whose material the engine cannot compute is recorded unavailable in any
-	// clean run, so an unavailable binding is not, by itself, a reason to
-	// refuse; a run that was not clean has every binding unavailable and
-	// material_clean false.
+func inspectCarryTree(root, resultsPath, head string, modules []validationModule) (valcap.ChangedScope, string) {
 	if !materialWorktreeClean(root) {
-		return unused("the working copy differs from HEAD in material paths")
+		return nil, fmt.Sprintf("the working copy differs from HEAD in material paths")
 	}
 	// Selection is lexical: a module reached through a symlink aliases another
 	// path, so its inputs cannot be told apart (review round 4, N9).
 	// Two modules sharing one physical directory (a case alias on a
 	// case-insensitive filesystem) alias each other too (review round 5, N13).
 	if reason := aliasedModule(modules, filepath.EvalSymlinks, os.Stat); reason != "" {
-		return unused("%s", reason)
+		return nil, fmt.Sprintf("%s", reason)
 	}
 	// Lexical selection cannot see through aliases. Rather than chase every
 	// alias form (review rounds 4–7, N9, N13, N16–N18), a carry needs a
@@ -137,24 +67,24 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 	// 16, N46): the working copy must match it, and the one snapshot read from
 	// the pinned commit is what every later step uses (review round 17, N50).
 	if differs, err := workingFileDiffersFromHead(root, head, posemodel.InstanceRel(root, "indexes/module-metadata.json")); err != nil || differs {
-		return unused("the working module metadata differs from HEAD's, so the selection policy is not the pinned one")
+		return nil, fmt.Sprintf("the working module metadata differs from HEAD's, so the selection policy is not the pinned one")
 	}
 	meta, err := scopeMetadataAt(root, head)
 	if err != nil {
-		return unused("changed-scope selection failed: %v", err)
+		return nil, fmt.Sprintf("changed-scope selection failed: %v", err)
 	}
 	// Symlinks inside a submodule hide behind its gitlink (review round 8,
 	// N20): scan each checked-out submodule at its recorded commit, and refuse
 	// when a module or a dependency lies in one that cannot be scanned.
 	if reason, err := submoduleAliases(root, head, modules, meta); err != nil {
-		return unused("submodules cannot be read: %v", err)
+		return nil, fmt.Sprintf("submodules cannot be read: %v", err)
 	} else if reason != "" {
-		return unused("%s", reason)
+		return nil, fmt.Sprintf("%s", reason)
 	}
 	if link, err := aliasingSymlink(root, head, modules, meta); err != nil {
-		return unused("tracked symlinks cannot be read: %v", err)
+		return nil, fmt.Sprintf("tracked symlinks cannot be read: %v", err)
 	} else if link != "" {
-		return unused("the tree tracks symlink %s into or out of a module or a declared dependency, so changes cannot be attributed", link)
+		return nil, fmt.Sprintf("the tree tracks symlink %s into or out of a module or a declared dependency, so changes cannot be attributed", link)
 	}
 	// A declared dependency outside the repository changes without any change
 	// the selection can see (review round 10, N28).
@@ -162,111 +92,56 @@ func planCarry(root, resultsPath, mode, matrixSHA, head string, matrix validatio
 		for _, dep := range module.DependsOn {
 			clean := filepath.ToSlash(filepath.Clean(dep))
 			if filepath.IsAbs(dep) || path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../") {
-				return unused("dependency %s of module %s lies outside the repository, so its changes cannot be seen", dep, rel)
+				return nil, fmt.Sprintf("dependency %s of module %s lies outside the repository, so its changes cannot be seen", dep, rel)
 			}
 			// A path that is not already clean can traverse a symlink before
 			// its ".." is applied (review round 11, N30).
 			if filepath.ToSlash(dep) != clean {
-				return unused("dependency %s of module %s is not a clean path, so its physical identity cannot be established", dep, rel)
+				return nil, fmt.Sprintf("dependency %s of module %s is not a clean path, so its physical identity cannot be established", dep, rel)
 			}
 			// Non-ASCII names can alias under Unicode normalization (review
 			// round 11, N32).
 			if !asciiPath(clean) {
-				return unused("dependency %s of module %s is not an ASCII path, so normalization aliases cannot be ruled out", dep, rel)
+				return nil, fmt.Sprintf("dependency %s of module %s is not an ASCII path, so normalization aliases cannot be ruled out", dep, rel)
 			}
 			// Its physical identity, through any symlink tracked or ignored,
 			// must be its spelling (review round 12, N33).
 			if !physicallyLexical(root, clean) {
-				return unused("dependency %s of module %s resolves through a symlink, so its changes cannot be attributed", dep, rel)
+				return nil, fmt.Sprintf("dependency %s of module %s resolves through a symlink, so its changes cannot be attributed", dep, rel)
 			}
 		}
 	}
 	for _, m := range modules {
 		if !asciiPath(m.Rel) {
-			return unused("module %s is not an ASCII path, so normalization aliases cannot be ruled out", m.Rel)
+			return nil, fmt.Sprintf("module %s is not an ASCII path, so normalization aliases cannot be ruled out", m.Rel)
 		}
 	}
 	if sub := submodulesCheckedOut(root, head); sub != "" {
-		return unused("submodule %s is not checked out at its recorded commit", sub)
+		return nil, fmt.Sprintf("submodule %s is not checked out at its recorded commit", sub)
 	}
 	// Index flags that hide tracked edits from status (review round 11, N31).
 	if hidden, err := hiddenIndexEntries(root, head); err != nil {
-		return unused("the index cannot be read: %v", err)
+		return nil, fmt.Sprintf("the index cannot be read: %v", err)
 	} else if hidden != "" {
-		return unused("%s is marked assume-unchanged or skip-worktree, so the working copy cannot be compared", hidden)
+		return nil, fmt.Sprintf("%s is marked assume-unchanged or skip-worktree, so the working copy cannot be compared", hidden)
 	}
 	if caseInsensitiveFilesystem(root, os.Stat) {
-		return unused("the filesystem is case-insensitive, so changes cannot be attributed to modules")
+		return nil, fmt.Sprintf("the filesystem is case-insensitive, so changes cannot be attributed to modules")
 	}
 	// A case-folded directory inside a case-sensitive filesystem is an alias
 	// too (review round 8, N22).
 	for _, dir := range carryRelevantDirs(root, modules, meta) {
 		if casefoldedDirectory(dir, os.ReadDir, os.Lstat) {
-			return unused("directory %s folds case, so changes cannot be attributed to modules", dir)
+			return nil, fmt.Sprintf("directory %s folds case, so changes cannot be attributed to modules", dir)
 		}
 	}
-	// Check ids must be unique: two checks sharing an id would share one base
-	// result (review round 7, N19).
-	if id := duplicateCheckID(matrix, modules); id != "" {
-		return unused("the matrix defines check %s more than once", id)
-	}
-	baseIDs := map[string]bool{}
-	for _, check := range base.Checks {
-		if baseIDs[check.ID] {
-			return unused("the canonical result records check %s more than once", check.ID)
-		}
-		baseIDs[check.ID] = true
-	}
-	if err := posemodel.RawGit("-C", root, "merge-base", "--is-ancestor", base.GitHead, head).Run(); err != nil {
-		return unused("the canonical result's head %s is not an ancestor of HEAD", base.GitHead)
-	}
-	meta.carry = true
-	selection, err := computeChangedScopeWith(root, base.GitHead, head, modules, meta, withoutDeclaredDependencies(carryExclusions(root, base.GitHead, head, resultsPath), modules, meta)...)
-	if err != nil {
-		return unused("changed-scope selection failed: %v", err)
-	}
-	plan.base = map[string]checkResult{}
-	for _, check := range base.Checks {
-		plan.base[check.ID] = check
-	}
-	// A module whose checks are not all in the base runs (R3).
-	for _, module := range modules {
-		if _, selected := selection.Selected[module.Rel]; selected {
-			continue
-		}
-		stack, checks, _ := moduleValidationChecks(module, matrix, "", "")
-		for _, check := range checks {
-			if check.Program == "" {
-				continue
-			}
-			id := module.Rel + "/" + stack + "/" + check.Name
-			if prior, ok := plan.base[id]; !ok || prior.Outcome == "skipped" || prior.Outcome == "" {
-				selection.Selected[module.Rel] = "carry: no prior result for " + id
-				break
-			} else if why := carriedCheckIncomplete(prior, check); why != "" {
-				// A prior record is reused only whole and as the matrix
-				// still declares it: a missing or changed severity would
-				// count a required failure as optional (batch round 35,
-				// prepare N701).
-				selection.Selected[module.Rel] = "carry: the prior result for " + id + " " + why
-				break
-			}
-		}
-	}
-	plan.selection, plan.baseHead, plan.baseTime = &selection, base.GitHead, base.GeneratedAt
-	plan.record.Used, plan.record.BaseHead, plan.record.Changed, plan.record.Selected = true, base.GitHead, len(selection.Changed), selection.Selected
-	return plan
+	return func(base string) (map[string]string, int, error) {
+		meta.carry = true
+		selection, err := computeChangedScopeWith(root, base, head, modules, meta, withoutDeclaredDependencies(carryExclusions(root, base, head, resultsPath), modules, meta)...)
+		return selection.Selected, len(selection.Changed), err
+	}, ""
 }
 
-// carryExclusions are the changed paths that are not changes for the carry
-// selection (R3): the canonical result itself and the derived administrative
-// records of the engine's closed list (the same classes material bindings
-// ignore) that are still regular files, or gone, at HEAD. A symlink,
-// submodule or directory in a class stays a change.
-// withoutDeclaredDependencies keeps out of the exclusions every path a
-// module declares it depends on: an administrative record a module's checks
-// read is a change for it, even when the carry treats such records as noise
-// otherwise (batch round 50, cost N2).
 func withoutDeclaredDependencies(exclude []string, modules []validationModule, meta scopeMetadata) []string {
 	return valcap.WithoutDeclaredDependencies(exclude, modules, func(slug string) []string { return meta.Modules[slug].DependsOn })
 }
@@ -276,7 +151,7 @@ func carryExclusions(root, base, head, resultsPath string) []string {
 	// Named from the root, as the selection names its changes, so an
 	// exclusion matches below the repository top too (spec
 	// pose-residuals-after-2026-11-28 R1).
-	out, err := posemodel.RawGit("-C", root, "-c", "diff.ignoreSubmodules=none", "diff", "--relative", "--ignore-submodules=none", "--name-only", "-z", "--no-renames", base, head, "--").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "-c", "diff.ignoreSubmodules=none", "diff", "--relative", "--ignore-submodules=none", "--name-only", "-z", "--no-renames", base, head, "--"))
 	if err != nil {
 		return exclude
 	}
@@ -289,7 +164,7 @@ func carryExclusions(root, base, head, resultsPath string) []string {
 		if file == "" || !posemodel.IsAdministrativePathAt(root, file) {
 			continue
 		}
-		entry, err := posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", file).Output()
+		entry, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", file))
 		if err != nil {
 			continue
 		}
@@ -417,7 +292,7 @@ func aliasingSymlink(root, head string, modules []validationModule, meta scopeMe
 // aliasingSymlinkIn scans the tree of the repository at repo, at commit, whose
 // paths sit under prefix in the project.
 func aliasingSymlinkIn(root, repo, commit, prefix string, modules []validationModule, meta scopeMetadata) (string, error) {
-	out, err := posemodel.RawGit("-C", repo, "ls-tree", "-r", "-z", commit).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "ls-tree", "-r", "-z", commit))
 	if err != nil {
 		return "", err
 	}
@@ -453,7 +328,7 @@ func aliasingSymlinkIn(root, repo, commit, prefix string, modules []validationMo
 			return "", fmt.Errorf("unexpected tree entry %q", entry)
 		}
 		link := path.Join(prefix, entry[tab+1:])
-		blob, err := posemodel.RawGit("-C", repo, "cat-file", "blob", fields[2]).Output()
+		blob, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "cat-file", "blob", fields[2]))
 		if err != nil {
 			return "", err
 		}
@@ -477,28 +352,9 @@ func caseInsensitiveFilesystem(root string, stat func(string) (os.FileInfo, erro
 	return err == nil && os.SameFile(lower, upper)
 }
 
-// duplicateCheckID returns a check id the matrix defines more than once.
-func duplicateCheckID(matrix validationMatrix, modules []validationModule) string {
-	seen := map[string]bool{}
-	for _, module := range modules {
-		stack, checks, _ := moduleValidationChecks(module, matrix, "", "")
-		for _, check := range checks {
-			if check.Program == "" {
-				continue
-			}
-			id := module.Rel + "/" + stack + "/" + check.Name
-			if seen[id] {
-				return id
-			}
-			seen[id] = true
-		}
-	}
-	return ""
-}
-
 // gitlinks lists the gitlinks of a tree: path and recorded commit.
 func gitlinks(repo, commit string) (map[string]string, error) {
-	out, err := posemodel.RawGit("-C", repo, "ls-tree", "-r", "-z", commit).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "ls-tree", "-r", "-z", commit))
 	if err != nil {
 		return nil, err
 	}
@@ -530,7 +386,7 @@ func submoduleAliases(root, head string, modules []validationModule, meta scopeM
 	// N24).
 	for sub, commit := range links {
 		repo := filepath.Join(root, filepath.FromSlash(sub))
-		if err := posemodel.RawGit("-C", repo, "cat-file", "-e", commit+"^{commit}").Run(); err != nil {
+		if err := core.SystemProcesses().Run(posemodel.RawGit("-C", repo, "cat-file", "-e", commit+"^{commit}")); err != nil {
 			return fmt.Sprintf("submodule %s is not checked out at its recorded commit, so aliases in it cannot be ruled out", sub), nil
 		}
 		nested, err := gitlinks(repo, commit)
@@ -643,7 +499,7 @@ func asciiPath(p string) bool {
 // skip-worktree: status cannot see edits to it.
 func hiddenIndexEntries(root, head string) (string, error) {
 	check := func(repo, prefix string) (string, error) {
-		out, err := posemodel.RawGit("-C", repo, "ls-files", "-v", "-z").Output()
+		out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "ls-files", "-v", "-z"))
 		if err != nil {
 			return "", err
 		}
@@ -705,7 +561,7 @@ func physicallyLexical(root, rel string) bool {
 // headReflogLength counts the entries of HEAD's reflog; -1 when it cannot be
 // read or reflogs are disabled.
 func headReflogLength(root string) int {
-	out, err := posemodel.RawGit("-C", root, "reflog", "show", "--format=%H", "HEAD", "--").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "reflog", "show", "--format=%H", "HEAD", "--"))
 	if err != nil {
 		return -1
 	}
@@ -728,7 +584,7 @@ func submodulesCheckedOut(root, head string) string {
 		if _, err := os.Stat(filepath.Join(repo, ".git")); err != nil {
 			return sub
 		}
-		out, err := posemodel.RawGit("-C", repo, "rev-parse", "HEAD").Output()
+		out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", repo, "rev-parse", "HEAD"))
 		if err != nil || strings.TrimSpace(string(out)) != commit {
 			return sub
 		}
@@ -766,17 +622,6 @@ func validationMaterialClean(root, head string) bool {
 	return true
 }
 
-// finalizeCancellation records a cancelled run: not clean, and binding no
-// material, whatever was decided before the signal was seen (review round 16,
-// N47). It returns true for the run's cancelled field.
-func finalizeCancellation(run *validationRunResult) bool {
-	run.MaterialClean = false
-	for spec := range run.MaterialProvenance {
-		run.MaterialProvenance[spec] = posemodel.MaterialBindingUnavailable
-	}
-	return true
-}
-
 // workingFileDiffersFromHead reports whether rel in the working copy differs
 // from its blob at head; absent on both sides is equal.
 func workingFileDiffersFromHead(root, head, rel string) (bool, error) {
@@ -791,7 +636,7 @@ func workingFileDiffersFromHead(root, head, rel string) (bool, error) {
 	}
 	// <head>:./<rel> names rel from the root; <head>:<rel> would name it from
 	// the repository top (R1).
-	committed, cerr := posemodel.RawGit("-C", root, "show", head+":./"+rel).Output()
+	committed, cerr := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "show", head+":./"+rel))
 	if cerr != nil {
 		return true, fmt.Errorf("%s at %s is unreadable: %v", rel, head, cerr)
 	}
@@ -848,7 +693,7 @@ func scopeMetadataAt(root, head string) (scopeMetadata, error) {
 	if !present {
 		return meta, nil
 	}
-	raw, err := posemodel.RawGit("-C", root, "show", head+":./"+rel).Output()
+	raw, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "show", head+":./"+rel))
 	if err != nil {
 		return meta, fmt.Errorf("module metadata at %s is unreadable: %v", head, err)
 	}
@@ -861,30 +706,11 @@ func scopeMetadataAt(root, head string) (scopeMetadata, error) {
 // inTree reports whether rel is an entry of head's tree, reading the tree,
 // not the blob; a tree that cannot be read is an error.
 func inTree(root, head, rel string) (bool, error) {
-	out, err := posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", rel).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "ls-tree", "-z", head, "--", rel))
 	if err != nil {
 		return false, fmt.Errorf("the tree of %s is unreadable: %v", head, err)
 	}
 	return strings.TrimSpace(strings.TrimRight(string(out), "\x00")) != "", nil
-}
-
-// carriedCheckIncomplete says why a prior check record cannot be carried for
-// check, or "" when it can: its outcome must be one the engine writes, and
-// its severity the one the matrix declares now.
-func carriedCheckIncomplete(prior checkResult, check validationCheck) string {
-	switch prior.Outcome {
-	case "pass", "fail", "error":
-	default:
-		return "has no known outcome"
-	}
-	want := check.Severity
-	if want == "" {
-		want = "required"
-	}
-	if prior.Severity != want {
-		return "records severity " + strconv.Quote(prior.Severity) + " where the matrix declares " + want
-	}
-	return ""
 }
 
 // Only ordinary edits to an existing spec body qualify. Keep changes to

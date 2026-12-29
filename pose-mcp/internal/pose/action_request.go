@@ -336,11 +336,11 @@ func ParseActionTarget(raw string) (NodeRef, error) {
 func (s Store) actionOriginExists(origin ArtifactRef) error {
 	switch origin.Kind {
 	case "spec":
-		if _, err := s.GetSpec(origin.Slug); err != nil {
+		if _, err := Specs(s).Get(origin.Slug); err != nil {
 			return fmt.Errorf("origin spec %s not found", origin.Slug)
 		}
 	case "roadmap", "milestone":
-		rm, err := s.GetRoadmap(origin.Slug)
+		rm, err := Roadmaps(s).Get(origin.Slug)
 		if err != nil {
 			return fmt.Errorf("origin roadmap %s not found", origin.Slug)
 		}

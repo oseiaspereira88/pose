@@ -1,15 +1,17 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"encoding/json"
 	"errors"
 	"flag"
 	"fmt"
 	"io"
+	"os"
 	"path"
 	"path/filepath"
-	"time"
 
 	pose "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -28,85 +30,75 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 	}
 	preview := func() (pose.CleanupPlan, error) {
 		if *restore {
-			return pose.PlanCheckpointRestore(context.Background(), root, *selected, time.Now())
+			return pose.PlanCheckpointRestore(context.Background(), root, *selected, core.SystemClock().Now())
 		}
-		return pose.PlanStorageCleanup(context.Background(), root, *selected, time.Now())
+		return pose.PlanStorageCleanup(context.Background(), root, *selected, core.SystemClock().Now())
 	}
 	p, err := preview()
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if *apply && *restore {
-		if p.Digest != *expected || pose.RestoreStorageCheckpoint(context.Background(), pose.Store{Root: root}, *selected, *expected) != nil {
-			fmt.Fprintln(stderr, tr("Restore unconfirmed. Inspect the source and quarantine.", "Restauração não confirmada. Confira a origem e a quarentena."))
-			return 1
-		}
-		p.Action = "restored"
-	} else if *apply && p.Class == pose.StorageOperational && (p.Action == "quarantine" || p.Reason == "checkpoint-absent") {
-		store := pose.Store{Root: root}
-		if err := pose.RecoverStorageCheckpoint(context.Background(), store, *selected, *expected); err != nil {
-			fmt.Fprintln(stderr, tr("Checkpoint recovery not confirmed. Check the plan and quarantine.", "Recuperação não confirmada. Confira o plano e a quarentena."))
-			return 1
-		}
-		p.Action = "quarantined"
-		p.Digest = *expected
-	} else if *apply {
-		if p.Digest != *expected || p.Action != "archive" || !p.Complete {
+	if *apply {
+		// A replay after removal must verify the original receipt. It cannot
+		// overwrite the diagnostic with caller-supplied, unverified data.
+		replay := !*restore && p.Class == pose.StorageOperational && p.Reason == "checkpoint-absent"
+		if !replay && (p.Digest != *expected || !p.Complete || p.Action != "archive" && p.Action != "quarantine" && p.Action != "restore") {
 			fmt.Fprintln(stderr, tr("Plan changed or blocked. Preview again.", "Plano alterado ou bloqueado. Gere nova prévia."))
 			return 1
 		}
-		to := path.Join(path.Dir(*selected), "archive", path.Base(*selected))
-		operation := "reports-archive"
-		if path.Dir(*selected) == pose.InstanceRel(root, "knowledge") {
-			operation = "knowledge-archive"
-		}
-		_, cache, err := pose.OpenInstanceCache(root)
-		if err != nil {
-			fmt.Fprintln(stderr, "storage cleanup: local log unavailable")
-			return 1
-		}
-		defer cache.Close()
-		started := time.Now().UTC()
-		log := func(state string) error {
-			// A single rotating diagnostic, never used for replay. The relocation
-			// journal and its guard are authoritative and retained separately.
-			item := map[string]string{"object": p.Object, "result": state}
-			if state == "unconfirmed" {
-				item["error"] = "archive-unconfirmed"
-			}
-			data, err := json.Marshal(map[string]any{
-				"schema_version": 1, "plan": p.Digest, "policy": p.Policy,
-				"reason": p.Reason, "action": "archive", "items": 1, "item": item,
-				"started_at": started, "observed_at": time.Now().UTC(), "result": state,
-			})
+		log := func(string) error { return nil }
+		if !replay {
+			_, cache, err := pose.OpenInstanceCache(root)
 			if err != nil {
-				return err
+				fmt.Fprintln(stderr, "storage cleanup: local log unavailable")
+				return 1
 			}
-			return pose.PublishIn(cache, "storage-cleanup-last.json", append(data, '\n'), 0600)
-		}
-		if err := log("started"); err != nil {
-			fmt.Fprintln(stderr, "storage cleanup: local log unavailable")
-			return 1
-		}
-		check := func() error {
-			current, err := preview()
-			if err != nil || current != p {
-				return errors.New("cleanup inputs changed under lock")
+			defer cache.Close()
+			log = cleanupDiagnostic(cache, p)
+			if err := log("started"); err != nil {
+				fmt.Fprintln(stderr, "storage cleanup: local log unavailable")
+				return 1
 			}
-			return nil
 		}
-		err = archiveRecordedChecked(root, filepath.Join(root, filepath.FromSlash(*selected)), filepath.Join(root, filepath.FromSlash(to)), operation, p.Object, check)
+		store := pose.Store{Root: root}
+		var failure string
+		switch {
+		case *restore:
+			err = pose.RestoreStorageCheckpoint(context.Background(), store, *selected, *expected)
+			failure = tr("Restore unconfirmed. Inspect the source and quarantine.", "Restauração não confirmada. Confira a origem e a quarentena.")
+			p.Action = "restored"
+		case replay || p.Action == "quarantine":
+			err = pose.RecoverStorageCheckpoint(context.Background(), store, *selected, *expected)
+			failure = tr("Checkpoint recovery not confirmed. Check the plan and quarantine.", "Recuperação não confirmada. Confira o plano e a quarentena.")
+			p.Action = "quarantined"
+			p.Digest = *expected
+		default:
+			to := path.Join(path.Dir(*selected), "archive", path.Base(*selected))
+			operation := "reports-archive"
+			if path.Dir(*selected) == pose.InstanceRel(root, "knowledge") {
+				operation = "knowledge-archive"
+			}
+			check := func() error {
+				current, err := preview()
+				if err != nil || current != p {
+					return errors.New("cleanup inputs changed under lock")
+				}
+				return nil
+			}
+			err = archiveRecordedChecked(root, filepath.Join(root, filepath.FromSlash(*selected)), filepath.Join(root, filepath.FromSlash(to)), operation, p.Object, check)
+			failure = tr("Archive not confirmed. Inspect the relocation journal and retry the preview.", "Arquivo não confirmado. Consulte o journal de realocação e gere nova prévia.")
+			p.Action = "archived"
+		}
 		if err != nil {
 			if err := log("unconfirmed"); err != nil {
 				fmt.Fprintln(stderr, tr("Local diagnostic not updated.", "Diagnóstico local não atualizado."))
 			}
-			fmt.Fprintln(stderr, tr("Archive not confirmed. Inspect the relocation journal and retry the preview.", "Arquivo não confirmado. Consulte o journal de realocação e gere nova prévia."))
+			fmt.Fprintln(stderr, failure)
 			return 1
 		}
-		p.Action = "archived"
-		if err := log("archived"); err != nil {
-			fmt.Fprintln(stderr, tr("Archived. Local diagnostic not updated.", "Arquivado. Diagnóstico local não atualizado."))
+		if err := log(p.Action); err != nil {
+			fmt.Fprintln(stderr, tr("Local diagnostic not updated.", "Diagnóstico local não atualizado."))
 		}
 	}
 	if *asJSON {
@@ -127,4 +119,26 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		return 1
 	}
 	return 0
+}
+
+func cleanupDiagnostic(cache *os.Root, p pose.CleanupPlan) func(string) error {
+	started := core.SystemClock().Now().UTC()
+	log := func(state string) error {
+		// A single rotating diagnostic, never used for replay. The relocation
+		// journal and its guard are authoritative and retained separately.
+		item := map[string]string{"object": p.Object, "result": state}
+		if state == "unconfirmed" {
+			item["error"] = p.Action + "-unconfirmed"
+		}
+		data, err := json.Marshal(map[string]any{
+			"schema_version": 1, "plan": p.Digest, "policy": p.Policy,
+			"reason": p.Reason, "action": p.Action, "items": 1, "item": item,
+			"started_at": started, "observed_at": core.SystemClock().Now().UTC(), "result": state,
+		})
+		if err != nil {
+			return err
+		}
+		return pose.PublishIn(cache, "storage-cleanup-last.json", append(data, '\n'), 0600)
+	}
+	return log
 }

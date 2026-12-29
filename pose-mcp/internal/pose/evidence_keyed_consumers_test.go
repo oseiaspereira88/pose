@@ -110,10 +110,10 @@ func TestTheReadersOfEveryRecordReadThoseKeptByScope(t *testing.T) {
 	if _, err := reuse.loadReuseAttestation(conclusion.Attestation); err != nil {
 		t.Fatalf("reuse attestation: %v", err)
 	}
-	if rel, err := s.ReviewBundleRecordRel(f.bundle.BundleID); err != nil || rel != bundleDir+"/bundle.json" {
+	if rel, err := Evidence(s).ReviewBundleRecordRel(f.bundle.BundleID); err != nil || rel != bundleDir+"/bundle.json" {
 		t.Fatalf("bundle rel: %s %v", rel, err)
 	}
-	if rel, err := s.ReviewAttestationRecordRel(conclusion.Attestation); err != nil || rel != bundleDir+"/attestations/"+conclusion.Attestation+".json" {
+	if rel, err := Evidence(s).ReviewAttestationRecordRel(conclusion.Attestation); err != nil || rel != bundleDir+"/attestations/"+conclusion.Attestation+".json" {
 		t.Fatalf("attestation rel: %s %v", rel, err)
 	}
 	if got := KeyedEvidenceGlob(s.Root, "attestations/*.json"); len(got) != 1 || !strings.HasSuffix(got[0], conclusion.Attestation+".json") {
@@ -135,7 +135,7 @@ func TestTheReadersOfEveryRecordReadThoseKeptByScope(t *testing.T) {
 	}
 	// An attestation kept elsewhere than its bundle's directory is never
 	// found by the index under another id.
-	if place, err := s.findKeyedAttestation("rva-ffffffffffffffff"); err != nil || place != nil {
+	if place, err := Evidence(s).findKeyedAttestation("rva-ffffffffffffffff"); err != nil || place != nil {
 		t.Fatalf("an unknown attestation: %+v %v", place, err)
 	}
 	if _, err := os.Stat(filepath.Join(s.Root, bundleDir)); err != nil {

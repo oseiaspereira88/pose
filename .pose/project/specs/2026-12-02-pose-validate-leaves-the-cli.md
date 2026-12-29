@@ -42,6 +42,31 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/check_parallel.go
+- modified: pose-mcp/internal/cli/check_workers_memory_test.go
+- modified: pose-mcp/internal/cli/check_workers_test.go
+- modified: pose-mcp/internal/cli/close_commit.go
+- modified: pose-mcp/internal/cli/tail_buffer_round35_test.go
+- modified: pose-mcp/internal/cli/validate_carry_test.go
+- modified: pose-mcp/internal/cli/validate_cgroup_containment_test.go
+- modified: pose-mcp/internal/cli/validate_concurrent_test.go
+- modified: pose-mcp/internal/cli/validate_derive.go
+- modified: pose-mcp/internal/cli/validate_empty_go_checks_test.go
+- modified: pose-mcp/internal/cli/validate_machine_jobs_test.go
+- modified: pose-mcp/internal/cli/validate_results_test.go
+- modified: pose-mcp/internal/cli/validate_root_and_nodemodules_test.go
+- created: pose-mcp/internal/validate/cache.go
+- created: pose-mcp/internal/validate/execute.go
+- created: pose-mcp/internal/validate/execution_test.go
+- created: pose-mcp/internal/validate/plan.go
+- created: pose-mcp/internal/validate/reports.go
+- created: pose-mcp/internal/validate/resources.go
+- created: pose-mcp/internal/validate/result.go
+- created: pose-mcp/internal/validate/run.go
+- created: pose-mcp/internal/validate/selection_test.go
+- modified: pose-mcp/internal/cli/validate_results.go
+- created: pose-mcp/internal/validate/publication.go
+- created: pose-mcp/internal/validate/reuse.go
 - created: pose-mcp/internal/validate/carry.go
 - created: pose-mcp/internal/validate/carry_test.go
 - modified: pose-mcp/internal/cli/validate_carry.go
@@ -72,6 +97,10 @@ R1 cobre matrizes, filtros, concorrência, barreira exclusiva, cancelamento e de
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. O pacote recebe a matriz e os efeitos de processo, calcula recursos, planeja uma vez, executa, agrega resultados e projeta JUnit e SARIF. PlanCarry decide a reutilização. Cache e Seed retêm e recuperam execuções completas. A captura de stdout e stderr usa uma trava por execução. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. A capacidade verifica IDs duplicados e a severidade para reutilização, confere o caminho após a trava e promove o resultado pelo diretório verificado. O adaptador fornece a política e a operação de promoção. Verificações e limites em knowledge:pose-continuation-12.
+
 2026-12-28 — R1 e R2. Detecção de aliases de diretório, cruzamento
 de dependências declaradas e proteção contra exclusões no carry migraram
 para validate. Em fixture com check obrigatório passando ou falhando, a
@@ -90,8 +119,8 @@ e durações, os relatórios JSON coincidiram.
 
 ### Requirement trace
 
-- R1 [deferred-integration: faltam execução de processos e seleção por carry] test:TestDispatchDeferredAndCancelled test:TestCarryDeclaredBoundaries
-- R2 [deferred-integration: falta tirar persistência e orquestração da CLI] test:TestValidateKeepsMatrixOrderAndOutcomes
+- R1 [satisfied] test:TestMatrixPlanAndTally test:TestPlanCarryMissingCancelledAndDuplicate test:TestExecuteConcurrentStreams test:TestDispatchDeferredAndCancelled test:TestCarryDeclaredBoundaries
+- R2 [deferred-integration: restam a composição do comando, inspeção de Git e adaptadores de evidência na CLI] test:TestValidateKeepsMatrixOrderAndOutcomes
 - R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report

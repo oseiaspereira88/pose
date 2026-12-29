@@ -1,54 +1,20 @@
 package pose
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
-	"encoding/json"
+	idx "github.com/harne8/pose-mcp/internal/index"
+
+	fedcap "github.com/harne8/pose-mcp/internal/federation"
+
 	"errors"
 	"fmt"
-	"io/fs"
 	"path/filepath"
-	"sort"
 	"strings"
 )
 
-// IndexFederatedSpecMaterial is the dependency-resolution projection emitted
-// for one spec by `pose index`.
-type IndexFederatedSpecMaterial struct {
-	Slug                  string               `json:"slug"`
-	DependencyResolutions []ArtifactResolution `json:"dependency_resolutions"`
-}
-
-// IndexFederatedRoadmapMaterial is the acceptance projection emitted for one
-// roadmap by `pose index`.
-type IndexFederatedRoadmapMaterial struct {
-	Slug       string                           `json:"slug"`
-	Acceptance FederatedRoadmapAcceptanceReport `json:"acceptance"`
-}
-
-// IndexFederatedMaterialProjection contains only the federated semantic
-// inputs represented in the generated indexes. It deliberately excludes
-// unrelated foreign files and roots.
-type IndexFederatedMaterialProjection struct {
-	SchemaVersion int                             `json:"schema_version"`
-	Specs         []IndexFederatedSpecMaterial    `json:"specs"`
-	Roadmaps      []IndexFederatedRoadmapMaterial `json:"roadmaps"`
-}
-
-// IndexFederatedMaterial carries both the semantic input projection and the
-// source records used to build index outputs. The projection is shared by the
-// builder and the generation binding so output bytes and their binding cannot
-// be computed from separate, interleaved reads.
-type IndexFederatedMaterial struct {
-	Projection                IndexFederatedMaterialProjection
-	Specs                     []Spec
-	Roadmaps                  []Roadmap
-	SpecDependencyResolutions map[string][]ArtifactResolution
-	RoadmapAcceptances        map[string]FederatedRoadmapAcceptanceReport
-	Projects                  []string
-	ReferencedProjects        []string
-	RequiresPrimaryRevision   bool
-}
+type IndexFederatedSpecMaterial = idx.SpecMaterial[ArtifactResolution]
+type IndexFederatedRoadmapMaterial = idx.RoadmapMaterial[FederatedRoadmapAcceptanceReport]
+type IndexFederatedMaterialProjection = idx.Projection[ArtifactResolution, FederatedRoadmapAcceptanceReport]
+type IndexFederatedMaterial = idx.Material[Spec, Roadmap, ArtifactResolution, FederatedRoadmapAcceptanceReport]
 
 // BuildIndexFederatedMaterialIn returns the specs, roadmaps, semantic
 // projections and exact foreign projects whose contents were resolved. The
@@ -98,90 +64,42 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 	// Fresh for this build, never inherited from an earlier advisory operation.
 	resolver = resolver.WithSpecSnapshots()
 	store = resolver.withSpecSnapshot(project, store)
-	specs, err := store.ListSpecs("", "")
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return IndexFederatedMaterial{}, fmt.Errorf("pose: listing specs for index material: %w", err)
-	}
-	roadmaps, err := store.ListRoadmaps()
-	if err != nil {
-		return IndexFederatedMaterial{}, fmt.Errorf("pose: listing roadmaps for index material: %w", err)
-	}
-	sort.Slice(specs, func(i, j int) bool { return specs[i].Slug < specs[j].Slug })
-	sort.Slice(roadmaps, func(i, j int) bool { return roadmaps[i].Slug < roadmaps[j].Slug })
-
-	material := IndexFederatedMaterial{
-		Specs:                     specs,
-		Roadmaps:                  roadmaps,
-		SpecDependencyResolutions: make(map[string][]ArtifactResolution, len(specs)),
-		RoadmapAcceptances:        make(map[string]FederatedRoadmapAcceptanceReport, len(roadmaps)),
-		Projection: IndexFederatedMaterialProjection{
-			SchemaVersion: 1,
-			Specs:         make([]IndexFederatedSpecMaterial, 0, len(specs)),
-			Roadmaps:      make([]IndexFederatedRoadmapMaterial, 0, len(roadmaps)),
+	collector := idx.Collector[Spec, Roadmap, ArtifactResolution, FederatedRoadmapAcceptanceReport]{
+		Project: project, Available: func(id string) bool {
+			if resolver.Authorize != nil && !resolver.Authorize(id) {
+				return false
+			}
+			_, err := resolver.Roots.StoreFor(id)
+			return err == nil
+		},
+		Specs:        func() ([]Spec, error) { return Specs(store).List("", "") },
+		Roadmaps:     Roadmaps(store).List,
+		SpecID:       func(sp Spec) string { return sp.Slug },
+		RoadmapID:    func(rm Roadmap) string { return rm.Slug },
+		Dependencies: func(sp Spec) []string { return sp.DependsOn },
+		Resolve:      func(raw string) ArtifactResolution { return resolver.Resolve(project, raw) },
+		Semantic: func(resolution ArtifactResolution) (ArtifactResolution, string) {
+			if resolution.Identity.Project == project {
+				resolution.Revision = ""
+			}
+			return resolution, resolution.Identity.Project
+		},
+		Accept: func(slug string) (FederatedRoadmapAcceptanceReport, error) {
+			return store.FederatedRoadmapAcceptance(project, slug, resolver)
+		},
+		ProjectAcceptance: func(a FederatedRoadmapAcceptanceReport) FederatedRoadmapAcceptanceReport {
+			return fedcap.IndexAcceptance(project, a)
+		},
+		VisitProjects: func(a FederatedRoadmapAcceptanceReport, add func(string)) {
+			for _, dep := range a.Manifest.Dependencies {
+				add(dep.Identity.Project)
+			}
 		},
 	}
-	projects := map[string]bool{}
-	referencedProjects := map[string]bool{}
-	addProject := func(id string) {
-		if id == "" || id == project {
-			return
-		}
-		referencedProjects[id] = true
-		if resolver.Authorize != nil && !resolver.Authorize(id) {
-			return
-		}
-		if _, err := resolver.Roots.StoreFor(id); err == nil {
-			// Include only foreign roots named by this semantic projection. A
-			// project discovered for reading still has to pass the explicit-root
-			// write guard before this generation can be published.
-			projects[id] = true
-		}
+	material, err := collector.Collect()
+	if err != nil {
+		return IndexFederatedMaterial{}, err
 	}
-	for _, spec := range specs {
-		resolutions := make([]ArtifactResolution, 0, len(spec.DependsOn))
-		semanticResolutions := make([]ArtifactResolution, 0, len(spec.DependsOn))
-		for _, raw := range spec.DependsOn {
-			resolution := resolver.Resolve(project, raw)
-			resolutions = append(resolutions, resolution)
-			semanticResolution := resolution
-			// Same-project resolution revisions describe repository HEAD, while
-			// the identity, state, status, digest and dependency edges below carry
-			// the semantic result. Keep local unrelated commits out of the index
-			// binding; the generated output still preserves the observed revision.
-			if semanticResolution.Identity.Project == project {
-				semanticResolution.Revision = ""
-			}
-			semanticResolutions = append(semanticResolutions, semanticResolution)
-			addProject(resolution.Identity.Project)
-		}
-		material.SpecDependencyResolutions[spec.Slug] = resolutions
-		material.Projection.Specs = append(material.Projection.Specs, IndexFederatedSpecMaterial{
-			Slug: spec.Slug, DependencyResolutions: semanticResolutions,
-		})
-	}
-	for _, roadmap := range roadmaps {
-		acceptance, err := store.FederatedRoadmapAcceptance(project, roadmap.Slug, resolver)
-		if err != nil {
-			return IndexFederatedMaterial{}, fmt.Errorf("pose: federated roadmap %s: %w", roadmap.Slug, err)
-		}
-		material.RoadmapAcceptances[roadmap.Slug] = acceptance
-		material.Projection.Roadmaps = append(material.Projection.Roadmaps, IndexFederatedRoadmapMaterial{
-			Slug: roadmap.Slug, Acceptance: indexSemanticAcceptanceReport(project, acceptance),
-		})
-		for _, dependency := range acceptance.Manifest.Dependencies {
-			addProject(dependency.Identity.Project)
-		}
-	}
-	material.Projects = make([]string, 0, len(projects))
-	for id := range projects {
-		material.Projects = append(material.Projects, id)
-	}
-	sort.Strings(material.Projects)
-	material.ReferencedProjects = make([]string, 0, len(referencedProjects))
-	for id := range referencedProjects {
-		material.ReferencedProjects = append(material.ReferencedProjects, id)
-	}
-	sort.Strings(material.ReferencedProjects)
 	material.RequiresPrimaryRevision = indexMaterialRequiresPrimaryRevision(store, resolver, project, material)
 	return material, nil
 }
@@ -220,32 +138,8 @@ func indexMaterialRequiresPrimaryRevision(store Store, resolver ArtifactResolver
 	return false
 }
 
-// indexSemanticAcceptanceReport drops only local repository revisions whose
-// changes do not alter the accepted artifact projection. This normalized copy
-// is used only for the input binding; generated output keeps the exact report
-// produced by the federated acceptance operation. The acceptance code already
-// uses artifact-level resolution and trust digests for meaningful local and
-// foreign changes, so recompute the binding copy's digest after normalization.
-func indexSemanticAcceptanceReport(localProject string, report FederatedRoadmapAcceptanceReport) FederatedRoadmapAcceptanceReport {
-	report.Manifest.Dependencies = append([]FederatedDependency(nil), report.Manifest.Dependencies...)
-	report.Manifest.CoordinatorRevision = ""
-	for i := range report.Manifest.Dependencies {
-		if report.Manifest.Dependencies[i].Identity.Project == localProject {
-			report.Manifest.Dependencies[i].SourceRevision = ""
-		}
-	}
-	report.Manifest.Digest = ""
-	report.Manifest.Digest = canonicalFederatedDigest(report.Manifest)
-	return report
-}
-
 // IndexFederatedMaterialDigest returns the stable semantic digest bound to an
 // index generation. The digest does not include root paths or unrelated files.
 func IndexFederatedMaterialDigest(material IndexFederatedMaterialProjection) (string, bool) {
-	raw, err := json.Marshal(material)
-	if err != nil {
-		return "", false
-	}
-	sum := sha256.Sum256(raw)
-	return "sha256:" + hex.EncodeToString(sum[:]), true
+	return material.Digest()
 }

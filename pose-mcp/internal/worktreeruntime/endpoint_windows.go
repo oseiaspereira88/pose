@@ -1,6 +1,8 @@
 package worktreeruntime
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"context"
 	"errors"
 	"net"
@@ -128,7 +130,7 @@ func (c Client) dialEndpoint(ctx context.Context) (net.Conn, error) {
 		return nil, err
 	}
 	path := pipeName(owner, SocketPath(c.Dir, c.Identity))
-	deadline := time.Now().Add(2 * time.Second)
+	deadline := core.SystemClock().Now().Add(2 * time.Second)
 	for {
 		h, err := windows.CreateFile(windows.StringToUTF16Ptr(path), windows.GENERIC_READ|windows.GENERIC_WRITE|windows.READ_CONTROL, 0, nil, windows.OPEN_EXISTING, windows.FILE_FLAG_OVERLAPPED|windows.SECURITY_SQOS_PRESENT|windows.SECURITY_IDENTIFICATION, 0)
 		if err == nil {
@@ -137,7 +139,7 @@ func (c Client) dialEndpoint(ctx context.Context) (net.Conn, error) {
 		if errors.Is(err, windows.ERROR_FILE_NOT_FOUND) {
 			return nil, ErrNoRuntime
 		}
-		if !errors.Is(err, windows.ERROR_PIPE_BUSY) || time.Now().After(deadline) {
+		if !errors.Is(err, windows.ERROR_PIPE_BUSY) || core.SystemClock().Now().After(deadline) {
 			return nil, err
 		}
 		select {

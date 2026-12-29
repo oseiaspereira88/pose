@@ -17,110 +17,25 @@ import (
 type Roadmap = specapi.Roadmap
 type Milestone = specapi.Milestone
 
-// ReachedMilestones lists the scopes of the milestones of roadmaps not yet done
-// whose members are all terminal and which hold no approval: the milestones
-// `pose close` can be asked for (spec pose-milestone-closes-when-reached). A spec
-// keeps the ones it is a member of. It runs the review of each one, so it is for a
-// single close; a whole-repository read uses milestonesWithRecordedApproval.
-func (s Store) ReachedMilestones(spec string) ([]string, error) {
-	candidates, err := s.milestonesWithTerminalMembers(spec, "")
-	if err != nil {
-		return nil, err
-	}
-	reached := []string{}
-	if adopted, err := s.closeoutReviewPolicyAdopted(); err != nil {
-		return reached, err
-	} else if adopted {
-		// Under an adopted closeout review policy, only the explicit close
-		// makes a milestone terminal: reached means no receipt yet.
-		for _, ref := range candidates {
-			closed, err := s.closedByReceipt(ref)
+// Progress binds roadmap queries to this operation's review and federation policies.
+func Progress(s Store) specapi.Progress {
+	return specapi.Progress{
+		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: s.closeoutReviewPolicyAdopted,
+		Closed: s.closedByReceipt, Approved: s.scopeApproved, Refused: s.milestoneReviewRefused,
+		Canonical: s.canonicalMember, ExternalDone: s.externalMemberDone, Terminal: terminalStatuses,
+		Historical: func(slug string) bool { return s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug}) },
+		SoleMember: func(ref string) (string, bool) {
+			parsed, err := ParseScopeRef(ref)
 			if err != nil {
-				return reached, err
+				return "", false
 			}
-			if !closed {
-				reached = append(reached, ref)
-			}
-		}
-		return reached, nil
+			return s.soleMemberOf(parsed)
+		},
+		LocalMilestone: func(raw string) bool {
+			ref, err := ParseArtifactRef(raw)
+			return err == nil && ref.Kind == "milestone" && ref.Project == ""
+		},
 	}
-	for _, ref := range candidates {
-		// Its only member has just closed, uncommitted, so its verification cannot
-		// answer yet: only a refusal recorded on the milestone says it will not stand.
-		if parsed, err := ParseScopeRef(ref); err == nil {
-			if member, inherits := s.soleMemberOf(parsed); inherits && member == spec && !s.milestoneReviewRefused(ref) {
-				continue
-			}
-		}
-		approved, err := s.scopeApproved(ref)
-		if err != nil {
-			return reached, err
-		}
-		if !approved {
-			reached = append(reached, ref)
-		}
-	}
-	return reached, nil
-}
-
-// milestonesWithTerminalMembers lists the milestones of roadmaps not yet done whose
-// members are all terminal. A spec keeps the ones it is a member of; a scope, a
-// milestone or a roadmap, keeps the ones inside it.
-func (s Store) milestonesWithTerminalMembers(spec, scope string) ([]string, error) {
-	roadmaps, err := s.ListRoadmaps()
-	if err != nil {
-		return nil, err
-	}
-	specs, err := s.ListSpecs("", "")
-	if err != nil {
-		return nil, err
-	}
-	statuses := map[string]string{}
-	for _, sp := range specs {
-		statuses[sp.Slug] = sp.Status
-	}
-	adopted, _ := s.closeoutReviewPolicyAdopted()
-	found := []string{}
-	for _, rm := range roadmaps {
-		// Under an adopted closeout review policy a done roadmap closed by
-		// its receipt keeps its milestones as candidates: they leave only
-		// when the terminal projection stands. A roadmap closed before
-		// adoption keeps the contract it was sealed under (review round 7,
-		// N28); doctor reports one whose closure no longer verifies.
-		if rm.Status == "done" && (!adopted || s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: rm.Slug})) {
-			continue
-		}
-		for _, milestone := range rm.Milestones {
-			ref := "milestone:" + rm.Slug + "/" + milestone.ID
-			if scope != "" && scope != ref && scope != "roadmap:"+rm.Slug {
-				continue
-			}
-			if s.milestoneMembersTerminal(milestone, statuses, spec) {
-				found = append(found, ref)
-			}
-		}
-	}
-	return found, nil
-}
-
-// milestoneMembersTerminal also reports that a milestone has spec as a member,
-// when one is named.
-func (s Store) milestoneMembersTerminal(milestone Milestone, statuses map[string]string, spec string) bool {
-	member := spec == ""
-	for _, raw := range milestone.Specs {
-		slug, external := s.canonicalMember(raw)
-		if external && !s.externalMemberDone(raw) {
-			return false
-		}
-		if !external {
-			slug = strings.TrimPrefix(slug, "spec:")
-			if !terminalStatuses[statuses[slug]] {
-				return false
-			}
-			member = member || slug == spec
-		}
-	}
-	return member && len(milestone.Specs) > 0
 }
 
 // soleMemberOf names the spec a milestone is made of, when it is made of one local spec.
@@ -128,7 +43,7 @@ func (s Store) soleMemberOf(scope ScopeRef) (string, bool) {
 	if scope.Kind != "milestone" {
 		return "", false
 	}
-	rm, err := s.GetRoadmap(scope.Roadmap)
+	rm, err := Roadmaps(s).Get(scope.Roadmap)
 	if err != nil {
 		return "", false
 	}
@@ -149,11 +64,11 @@ func (s Store) declaredUnreviewed(scope ScopeRef) string {
 	if scope.Kind != "milestone" {
 		return ""
 	}
-	rm, err := s.GetRoadmap(scope.Roadmap)
+	rm, err := Roadmaps(s).Get(scope.Roadmap)
 	if err != nil || rm.UnreviewedMilestones == "" {
 		return ""
 	}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		return ""
 	}
@@ -162,7 +77,7 @@ func (s Store) declaredUnreviewed(scope ScopeRef) string {
 		statuses[sp.Slug] = sp.Status
 	}
 	for _, milestone := range rm.Milestones {
-		if milestone.ID == scope.Milestone && s.milestoneMembersTerminal(milestone, statuses, "") {
+		if milestone.ID == scope.Milestone && specapi.MembersTerminal(milestone, statuses, "", s.canonicalMember, s.externalMemberDone, terminalStatuses) {
 			return rm.UnreviewedMilestones
 		}
 	}
@@ -290,7 +205,7 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	}
 	// A bundle kept by scope is read only for a wanted scope: its
 	// directory names it (spec pose-evidence-ledgers-keyed-by-scope R1).
-	index, err := s.keyedEvidence()
+	index, err := Evidence(s).keyedEvidence()
 	if err != nil {
 		return nil, err
 	}
@@ -335,162 +250,8 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	return latest, nil
 }
 
-// RoadmapsReachedBy lists the roadmaps a spec leaves with every milestone approved, which
-// the close of a member names when its milestone inherits its approval.
-func (s Store) RoadmapsReachedBy(spec string) ([]string, error) {
-	roadmaps, err := s.ListRoadmaps()
-	if err != nil {
-		return nil, err
-	}
-	found := []string{}
-	if adopted, err := s.closeoutReviewPolicyAdopted(); err != nil || adopted {
-		// Adopted: a member's close leaves its milestone reached, never closed.
-		return found, err
-	}
-	for _, rm := range roadmaps {
-		for _, milestone := range rm.Milestones {
-			if member, ok := s.soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: rm.Slug, Milestone: milestone.ID}); ok && member == spec {
-				if !s.milestoneReviewRefused("milestone:"+rm.Slug+"/"+milestone.ID) && s.roadmapReachedApartFrom(rm.Slug, milestone.ID) {
-					found = append(found, rm.Slug)
-				}
-				break
-			}
-		}
-	}
-	return found, nil
-}
-
-// RoadmapReached reports that every milestone of a roadmap not yet done is approved, so
-// `pose close roadmap:` is the next step.
-func (s Store) RoadmapReached(slug string) bool {
-	return s.roadmapReachedApartFrom(slug, "")
-}
-
-// roadmapReachedApartFrom leaves out one milestone: the close of its only member has
-// just run and is not committed, so its verification cannot answer yet.
-func (s Store) roadmapReachedApartFrom(slug, closing string) bool {
-	rm, err := s.GetRoadmap(slug)
-	if err != nil || rm.Status == "done" || len(rm.Milestones) == 0 {
-		return false
-	}
-	adopted, err := s.closeoutReviewPolicyAdopted()
-	if err != nil {
-		return false
-	}
-	for _, milestone := range rm.Milestones {
-		if milestone.ID == closing {
-			continue
-		}
-		if adopted {
-			if closed, err := s.closedByReceipt("milestone:" + slug + "/" + milestone.ID); err != nil || !closed {
-				return false
-			}
-			continue
-		}
-		if approved, err := s.scopeApproved("milestone:" + slug + "/" + milestone.ID); err != nil || !approved {
-			return false
-		}
-	}
-	return true
-}
-
-// startWarnings reports the milestones named in the after: of the milestones a spec
-// belongs to that hold no approval. Other forms of after: are not milestones of this
-// roadmap, and readiness answers for them. A warning never refuses, so what cannot be
-// read is a warning too.
-func (s Store) startWarnings(spec string) []string {
-	roadmaps, err := s.ListRoadmaps()
-	if err != nil {
-		return []string{"the milestones before this spec could not be read: " + err.Error()}
-	}
-	found := map[string]string{}
-	for _, rm := range roadmaps {
-		for _, milestone := range rm.Milestones {
-			member := false
-			for _, raw := range milestone.Specs {
-				slug, external := s.canonicalMember(raw)
-				member = member || !external && strings.TrimPrefix(slug, "spec:") == spec
-			}
-			if !member {
-				continue
-			}
-			for _, after := range milestone.After {
-				if !strings.Contains(after, ":") {
-					after = "milestone:" + rm.Slug + "/" + after
-				}
-				ref, err := ParseArtifactRef(after)
-				if err != nil || ref.Kind != "milestone" || ref.Project != "" {
-					continue
-				}
-				approved, err := s.scopeApproved(after)
-				// Under an adopted closeout review policy a predecessor is
-				// closed by its explicit close, not by its approval or its
-				// exemption (review round 10, N35).
-				if adopted, adoptErr := s.closeoutReviewPolicyAdopted(); err == nil && adoptErr == nil && adopted {
-					approved, err = s.closedByReceipt(after)
-				}
-				if err != nil {
-					found[after] = after + " comes before this spec and its approval could not be read: " + err.Error()
-				} else if !approved {
-					found[after] = after + " comes before this spec and is not closed: pose close " + after
-				}
-			}
-		}
-	}
-	out := make([]string, 0, len(found))
-	for _, warning := range found {
-		out = append(out, warning)
-	}
-	sort.Strings(out)
-	return out
-}
-
-func (s Store) roadmapsDir() string { return InstancePath(s.Root, "roadmaps") }
-
-// GetRoadmap returns one roadmap by slug, body included.
-func (s Store) GetRoadmap(slug string) (*Roadmap, error) {
-	if err := ValidateSlug(slug); err != nil {
-		return nil, fmt.Errorf("pose: invalid roadmap slug %q", slug)
-	}
-	path := filepath.Join(s.roadmapsDir(), slug+".md")
-	rm, err := parseRoadmapFile(s.fsys(), path, slug, true)
-	if err != nil {
-		return nil, fmt.Errorf("pose: roadmap %q not found", slug)
-	}
-	return rm, nil
-}
-
-// ListRoadmaps returns every roadmap (no body), sorted by slug.
-func (s Store) ListRoadmaps() ([]Roadmap, error) {
-	entries, err := s.fsys().ReadDir(s.roadmapsDir())
-	if err != nil {
-		if os.IsNotExist(err) {
-			return []Roadmap{}, nil
-		}
-		return nil, fmt.Errorf("pose: reading roadmaps dir: %w", err)
-	}
-	roadmaps := []Roadmap{}
-	for _, e := range entries {
-		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || strings.EqualFold(e.Name(), "README.md") {
-			continue
-		}
-		slug := strings.TrimSuffix(e.Name(), ".md")
-		rm, err := parseRoadmapFile(s.fsys(), filepath.Join(s.roadmapsDir(), e.Name()), slug, false)
-		if err != nil {
-			continue // um artefato quebrado não derruba a listagem
-		}
-		roadmaps = append(roadmaps, *rm)
-	}
-	sort.Slice(roadmaps, func(i, j int) bool { return roadmaps[i].Slug < roadmaps[j].Slug })
-	return roadmaps, nil
-}
-
-func parseRoadmapFile(files Files, path, slug string, includeBody bool) (*Roadmap, error) {
-	raw, err := files.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	return specapi.ParseRoadmap(raw, path, slug, includeBody)
+func Roadmaps(s Store) specapi.RoadmapCatalogue {
+	return specapi.RoadmapCatalogue{Files: s.fsys(), Dir: InstancePath(s.Root, "roadmaps"), ValidateSlug: ValidateSlug}
 }
 
 func (s Store) closeoutReviewPolicyAdopted() (bool, error) {

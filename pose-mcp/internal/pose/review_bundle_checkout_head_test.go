@@ -1,9 +1,11 @@
 package pose
 
 import (
+	"errors"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -159,4 +161,55 @@ func trimNL(s string) string {
 		s = s[:len(s)-1]
 	}
 	return s
+}
+
+func TestAttentionCheckoutHeadIsAudited(t *testing.T) {
+	root := t.TempDir()
+	runStateTestGit(t, root, "init", "-q")
+	runStateTestGit(t, root, "commit", "--allow-empty", "-qm", "first")
+	v := &reviewOperationView{root: root, checkout: &checkoutObservation{}}
+	first := v.checkout.commit(root)
+	if first == "" || v.validate() != nil {
+		t.Fatal("initial checkout unavailable")
+	}
+	runStateTestGit(t, root, "commit", "--allow-empty", "-qm", "second")
+	if v.checkout.commit(root) != first || !errors.Is(v.validate(), ErrGovernanceReadViewChanged) {
+		t.Fatal("moved HEAD accepted")
+	}
+	if fresh := new(checkoutObservation).commit(root); fresh == "" || fresh == first {
+		t.Fatal("observation escaped its operation")
+	}
+}
+
+func TestAttentionDiffOnlySharesVerifiedPairs(t *testing.T) {
+	t.Parallel()
+	o := new(checkoutObservation)
+	calls := 0
+	read := func() (string, bool) { calls++; return "diff", calls > 1 }
+	key := checkoutPair{"a", strings.Repeat("a", 40), strings.Repeat("b", 40)}
+	if _, ok := o.diff(key, read); ok {
+		t.Fatal("failed read accepted")
+	}
+	for range 2 {
+		if raw, ok := o.diff(key, read); !ok || raw != "diff" {
+			t.Fatal(raw, ok)
+		}
+	}
+	if calls != 2 {
+		t.Fatal(calls)
+	}
+	key.root = "b"
+	o.diff(key, read)
+	key.tip = "HEAD"
+	o.diff(key, read)
+	o.diff(key, read)
+	if calls != 5 || len(o.diffs) != 2 {
+		t.Fatal(calls, len(o.diffs))
+	}
+	key.tip = strings.Repeat("c", 40)
+	o.retained = 8 << 20
+	o.diff(key, read)
+	if len(o.diffs) != 2 {
+		t.Fatal("over budget")
+	}
 }

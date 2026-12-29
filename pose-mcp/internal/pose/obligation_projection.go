@@ -204,7 +204,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		{"closeout", func(store Store) ([]Obligation, error) {
 			// Share the bounded review catalogue without opening another Git
 			// view. Only the projection owner may audit the underlying snapshot.
-			v := &reviewOperationView{root: filepath.Clean(store.Root), files: store.fsys(), project: store.FederatedProjectID, resolver: store.FederatedResolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
+			v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: store.fsys(), project: store.FederatedProjectID, resolver: store.FederatedResolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
 			var items []Obligation
 			var err error
 			auditErr := store.withReviewOperationView(v, func(shared Store) {
@@ -241,7 +241,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		{"capability-trigger", func(store Store) ([]Obligation, error) { return store.capabilityTriggerObligations(project) }},
 		{"release", func(store Store) ([]Obligation, error) { return store.releaseQueueObligations(project) }},
 		{"findings", func(store Store) ([]Obligation, error) {
-			return store.findingObligations(project, time.Now(), report.producerState["findings"], q.Scope, specs)
+			return store.findingObligations(project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
 		}},
 		{"action-requests", func(store Store) ([]Obligation, error) {
 			if actionRequestObligationSource == nil {
@@ -269,7 +269,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		wg.Add(1)
 		go func(i int, store Store) {
 			defer wg.Done()
-			started := time.Now()
+			started := engineEffects().Now()
 			items, err := producers[i].fn(store)
 			results[i] = produced{items: items, err: err, duration: time.Since(started).Seconds()}
 		}(i, producerStores[i])
@@ -453,7 +453,7 @@ func (s Store) obligationScopeSpecs(scope string, catalogue *SourceCoverage) ([]
 		if ref.Kind == "milestone" {
 			slug = ref.Roadmap
 		}
-		rm, err := s.GetRoadmap(slug)
+		rm, err := Roadmaps(s).Get(slug)
 		if err != nil {
 			return nil, err
 		}
@@ -664,7 +664,7 @@ func (s Store) closeoutObligations(project string, specs []Spec, coverage map[st
 		// Judgment the current sealed bundle still owes: one obligation per
 		// criterion, so a reviewer sees which conclusion is missing.
 		if state.Review.BundleID != "" && state.Review.AttestationID == "" {
-			prepared, prepErr := s.PrepareReviewAttestation(state.Review.BundleID, "agent:obligation-projection", time.Now())
+			prepared, prepErr := s.PrepareReviewAttestation(state.Review.BundleID, "agent:obligation-projection", engineEffects().Now())
 			if prepErr != nil {
 				reviewMu.Lock()
 				review.State, review.Detail = CoverageStateUnavailable, "pending judgment of "+state.Review.BundleID+" could not be read: "+prepErr.Error()
@@ -701,7 +701,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 	if ref, err := ParseScopeRef(scope); scope != "" && err == nil && ref.Kind == "spec" {
 		spec, within = ref.Slug, ""
 	}
-	candidates, err := s.milestonesWithTerminalMembers(spec, within)
+	candidates, err := Progress(s).MilestonesWithTerminalMembers(spec, within)
 	if err != nil {
 		return lost(err)
 	}
@@ -979,7 +979,7 @@ func correlateObligations(items []Obligation) []Obligation {
 
 // CurrentObligationSnapshot binds an answer to the repository state it read.
 func (s Store) CurrentObligationSnapshot() ObligationSnapshot {
-	snap := ObligationSnapshot{GeneratedAt: time.Now().UTC().Format(time.RFC3339), Coherent: true}
+	snap := ObligationSnapshot{GeneratedAt: engineEffects().Now().UTC().Format(time.RFC3339), Coherent: true}
 	resolver := ArtifactResolver{}
 	project := strings.TrimSpace(s.FederatedProjectID)
 	var err error

@@ -116,7 +116,7 @@ func TestTaskStateDirRefusesALinkedOrWritableComponent(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := Store{Root: root}
-	if got, err := store.taskRunsDir(false, true); err != nil || got != dir {
+	if got, err := taskRunsDir(store.Root, false, true); err != nil || got != dir {
 		t.Fatalf("a readable project directory: %q %v", got, err)
 	}
 	if info, _ := os.Lstat(dir); info.Mode().Perm() != 0o700 {

@@ -69,7 +69,7 @@ func cmdReportLimitation(root string, args []string, stdout, stderr io.Writer) i
 	engineVer := version.Version
 	osInfo := fmt.Sprintf("%s/%s", runtime.GOOS, runtime.GOARCH)
 	goVer := runtime.Version()
-	timestamp := time.Now().Format(time.RFC3339)
+	timestamp := core.SystemClock().Now().Format(time.RFC3339)
 
 	fullReport := fmt.Sprintf(`## Description
 %s
@@ -114,7 +114,7 @@ reported_at: %s
 	fmt.Fprintf(stdout, text("[INFO] Limitation/Feedback recorded locally at: %s\n", "[INFO] Limitação/Feedback registrado localmente em: %s\n"), localPath)
 
 	if IsContributorModeActive(root) {
-		ts := time.Now().UTC().Format("20060102-150405")
+		ts := core.SystemClock().Now().UTC().Format("20060102-150405")
 		contribFilename := fmt.Sprintf("%s-%s.md", ts, slug)
 		contribPath := instanceFile(root, "contributions", contribFilename)
 		_ = os.MkdirAll(filepath.Dir(contribPath), 0o755)
@@ -144,7 +144,7 @@ reported_at: %s
 			issueURL := strings.TrimSpace(outBuf.String())
 			_ = updateContributionStatus(localPath, "submitted", issueURL, "")
 			if IsContributorModeActive(root) {
-				ts := time.Now().UTC().Format("20060102-150405")
+				ts := core.SystemClock().Now().UTC().Format("20060102-150405")
 				contribFilename := fmt.Sprintf("%s-%s.md", ts, slug)
 				contribPath := instanceFile(root, "contributions", contribFilename)
 				_ = updateContributionStatus(contribPath, "submitted", issueURL, "")

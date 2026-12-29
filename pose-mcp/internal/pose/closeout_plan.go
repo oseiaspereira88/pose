@@ -133,7 +133,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 	if scope.Kind != "spec" {
 		return CloseoutPlan{}, fmt.Errorf("pose: the closeout plan (--plan, --apply, --resume) covers spec scopes; a %s scope closes with `pose close %s` and none of those flags, and is read with `pose closeout-check %s`", scope.Kind, ref, ref)
 	}
-	spec, err := s.GetSpec(scope.Slug)
+	spec, err := Specs(s).Get(scope.Slug)
 	if err != nil {
 		return CloseoutPlan{}, err
 	}
@@ -251,7 +251,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 		step(CloseoutStepVerify, CloseoutStateDone, "")
 	case "ready-for-review":
 		sealedOK("a current sealed bundle exists")
-		prepared, prepErr := s.PrepareReviewAttestation(plan.BundleID, "agent:closeout-plan", time.Now())
+		prepared, prepErr := s.PrepareReviewAttestation(plan.BundleID, "agent:closeout-plan", engineEffects().Now())
 		switch {
 		case prepErr != nil:
 			step(CloseoutStepMechanical, CloseoutStateBlocked, prepErr.Error())
@@ -391,7 +391,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			}
 			if rec, ok := EvidenceRecordOf(path); !ok || rec.Kind != EvidenceBundle {
 				continue
-			} else if b, err := s.LoadReviewBundle(rec.ID); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
+			} else if b, err := Evidence(s).LoadReviewBundle(rec.ID); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
 				ownBundles[path] = true
 			}
 		}
@@ -437,7 +437,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			generated = false
 			if view.Status == IndexGenerationCurrent && strings.HasPrefix(path, InstanceRel(s.Root, "indexes/generations/")+view.Descriptor.GenerationID+"/") {
 				name := filepath.Base(path)
-				if file, found := view.Descriptor.file(name); found {
+				if file, found := view.Descriptor.File(name); found {
 					raw, readErr := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(path)))
 					generated = readErr == nil && sha256Prefixed(raw) == file.SHA256
 				}
@@ -552,11 +552,11 @@ type CloseoutCheckpoint struct {
 // that time, criterion by criterion, with no pendency left.
 func (s Store) isMechanicalAttestationOf(rel, slug string) bool {
 	id := strings.TrimSuffix(filepath.Base(rel), ".json")
-	att, err := s.LoadReviewAttestation(id)
+	att, err := Evidence(s).LoadReviewAttestation(id)
 	if err != nil || att.Envelope != nil || att.Run != nil || att.Authority != nil || len(att.ReusedFrom) > 0 || att.Supersedes != "" {
 		return false
 	}
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil || bundle.Payload.Scope.Ref != "spec:"+slug || bundle.BundleDigest != att.BundleDigest {
 		return false
 	}
@@ -885,7 +885,7 @@ func (s Store) openSpecDependencies(sp Spec) []string {
 		if local == "" {
 			continue
 		}
-		dep, err := s.GetSpec(local)
+		dep, err := Specs(s).Get(local)
 		if err != nil {
 			open = append(open, raw+" (unreadable)")
 			continue

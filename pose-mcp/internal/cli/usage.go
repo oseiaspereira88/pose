@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -76,7 +78,7 @@ func mainWithUsage(args []string, stdout, stderr io.Writer) int {
 }
 
 func (inv Invocation) mainWithUsage(args []string, stdout, stderr io.Writer) int {
-	started := time.Now()
+	started := core.SystemClock().Now()
 	root, rootErr := inv.projectRoot()
 	var standalone bool
 	if len(args) > 0 && hostedCommands[args[0]] {
@@ -120,7 +122,7 @@ func (inv Invocation) mainWithUsage(args []string, stdout, stderr io.Writer) int
 	}
 	scopeArgs := original[1:]
 	observation := usagepkg.Observation{
-		At: time.Now().UTC(), Tool: tool, Surface: "cli",
+		At: core.SystemClock().Now().UTC(), Tool: tool, Surface: "cli",
 		DurationMS:       float64(time.Since(started).Microseconds()) / 1000,
 		ExecutionOutcome: execution, SemanticOutcome: result.SemanticOutcome,
 		Findings: result.Findings, FindingCount: result.FindingCount,

@@ -33,7 +33,7 @@ func TestAnUndoThatFailsKeepsTheEntry(t *testing.T) {
 	if _, err := os.Lstat(to); err != nil {
 		t.Fatalf("Save9: the original is not where its entry says: %v", err)
 	}
-	entries, err := posemodel.Store{Root: root}.ReadRelocations()
+	entries, err := posemodel.Evidence(posemodel.Store{Root: root}).ReadRelocations()
 	if err != nil {
 		t.Fatal(err)
 	}

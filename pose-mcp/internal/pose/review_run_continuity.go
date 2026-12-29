@@ -226,11 +226,11 @@ func captureReviewValue(pattern, text string) (string, error) {
 	}
 	return value, nil
 }
-func (s Store) saveReviewSession(value string) (string, error) {
-	if len(value) == 0 || len(value) > 2048 || !privateReviewUntracked(s.Root) {
+func saveReviewSession(root string, value string) (string, error) {
+	if len(value) == 0 || len(value) > 2048 || !privateReviewUntracked(root) {
 		return "", errReviewPrivate
 	}
-	dir, err := openPrivateReviewRoot(s.Root, true)
+	dir, err := openPrivateReviewRoot(root, true)
 	if err != nil {
 		return "", err
 	}
@@ -242,14 +242,14 @@ func (s Store) saveReviewSession(value string) (string, error) {
 	}
 	return digest, nil
 }
-func (s Store) readReviewSession(digest string) (string, error) {
+func readReviewSession(root string, digest string) (string, error) {
 	if len(digest) != 71 || !strings.HasPrefix(digest, "sha256:") || !isLowerHex(digest[7:]) {
 		return "", fmt.Errorf("invalid session digest")
 	}
-	if !privateReviewUntracked(s.Root) {
+	if !privateReviewUntracked(root) {
 		return "", errReviewPrivate
 	}
-	dir, err := openPrivateReviewRoot(s.Root, false)
+	dir, err := openPrivateReviewRoot(root, false)
 	if err != nil {
 		return "", err
 	}
@@ -286,7 +286,7 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	}
 	if value != "" {
 		run.sessionForRedaction = value
-		run.SessionDigest, e = s.saveReviewSession(value)
+		run.SessionDigest, e = saveReviewSession(s.Root, value)
 		if e != nil {
 			return "", "", e
 		}
@@ -418,7 +418,7 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 		}
 		if reset == "" {
 			for _, line := range limitLines {
-				if at, ok := retryAtFromText(line, time.Now()); ok {
+				if at, ok := retryAtFromText(line, engineEffects().Now()); ok {
 					reset = at.UTC().Format(time.RFC3339Nano)
 					break
 				}
@@ -468,7 +468,7 @@ func continuationPath(run string, result bool) string {
 	}
 	return filepath.ToSlash(filepath.Join(reviewContinuationsDir, run+suffix))
 }
-func (s Store) claimReviewContinuation(r ReviewRun, at time.Time) error {
+func claimReviewContinuation(root string, r ReviewRun, at time.Time) error {
 	raw, _ := json.Marshal(r)
 	// Clear reader-only fields before deriving the predecessor digest.
 	r.Path, r.SupersededBy = "", ""
@@ -477,16 +477,16 @@ func (s Store) claimReviewContinuation(r ReviewRun, at time.Time) error {
 	if _, err := rand.Read(nonce); err != nil {
 		return err
 	}
-	return publishLedgerJSON(s.Root, continuationPath(r.RunID, false), reviewContinuation{1, r.RunID, r.AttemptID, digestBytes(raw), at.UTC().Format(time.RFC3339Nano), hex.EncodeToString(nonce)})
+	return publishLedgerJSON(root, continuationPath(r.RunID, false), reviewContinuation{1, r.RunID, r.AttemptID, digestBytes(raw), at.UTC().Format(time.RFC3339Nano), hex.EncodeToString(nonce)})
 }
-func (s Store) finishReviewContinuation(r ReviewRun) error {
+func finishReviewContinuation(root string, r ReviewRun) error {
 	raw, _ := json.Marshal(r)
 	receipt := reviewAttemptReceipt{1, r.AttemptID, r.RunID, digestBytes(raw)}
-	return publishLedgerJSON(s.Root, continuationPath(r.continues(), true), receipt)
+	return publishLedgerJSON(root, continuationPath(r.continues(), true), receipt)
 }
-func (s Store) existingReviewContinuation(r ReviewRun, runs []ReviewRun) (*ReviewRun, error) {
+func existingReviewContinuation(root string, r ReviewRun, runs []ReviewRun) (*ReviewRun, error) {
 	var claim reviewContinuation
-	e := readLedgerJSON(filepath.Join(s.Root, continuationPath(r.RunID, false)), &claim)
+	e := readLedgerJSON(filepath.Join(root, continuationPath(r.RunID, false)), &claim)
 	if errors.Is(e, os.ErrNotExist) {
 		return nil, nil
 	}
@@ -500,7 +500,7 @@ func (s Store) existingReviewContinuation(r ReviewRun, runs []ReviewRun) (*Revie
 		return nil, fmt.Errorf("continuation predecessor changed")
 	}
 	var receipt reviewAttemptReceipt
-	if e = readLedgerJSON(filepath.Join(s.Root, continuationPath(r.RunID, true)), &receipt); e != nil {
+	if e = readLedgerJSON(filepath.Join(root, continuationPath(r.RunID, true)), &receipt); e != nil {
 		return nil, &PendingReviewContinuation{ID: "resume-of:" + r.RunID, Predecessor: r.RunID, AttemptID: r.AttemptID}
 	}
 	for _, next := range runs {
@@ -563,7 +563,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	bundle, e := s.LoadReviewBundle(prior.BundleID)
+	bundle, e := Evidence(s).LoadReviewBundle(prior.BundleID)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -616,7 +616,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if e = s.checkDispatchOrigin(plan); e != nil {
 		return DispatchPlan{}, e
 	}
-	existing, e := s.existingReviewContinuation(*prior, runs)
+	existing, e := existingReviewContinuation(s.Root, *prior, runs)
 	if e != nil {
 		var pending *PendingReviewContinuation
 		if errors.As(e, &pending) {
@@ -682,7 +682,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	plan.session, e = s.readReviewSession(prior.SessionDigest)
+	plan.session, e = readReviewSession(s.Root, prior.SessionDigest)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -724,7 +724,7 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []stri
 		if scope == "" {
 			return false
 		}
-		keyed, ok, err := s.keyedRunByID(id)
+		keyed, ok, err := Evidence(s).keyedRunByID(id)
 		return err == nil && ok && keyed.Bundle.Scope != scope
 	}
 	entries, e := ledgerEntriesIn(files, s.Root, reviewContinuationsDir)

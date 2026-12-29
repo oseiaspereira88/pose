@@ -18,7 +18,7 @@ func TestTheJournalStaysWithinTheReadersCeiling(t *testing.T) {
 	var last error
 	for i := range 6 {
 		writeRelocated(t, root, fmt.Sprintf("new/%d.transcript", i), "bytes")
-		if _, err := store.RecordRelocation(fmt.Sprintf("old/%d.transcript", i), fmt.Sprintf("new/%d.transcript", i), "archive"); err != nil {
+		if _, err := Evidence(store).RecordRelocation(fmt.Sprintf("old/%d.transcript", i), fmt.Sprintf("new/%d.transcript", i), "archive"); err != nil {
 			last = err
 			break
 		}
@@ -27,11 +27,11 @@ func TestTheJournalStaysWithinTheReadersCeiling(t *testing.T) {
 	if last == nil || !strings.Contains(last.Error(), "at its ceiling") {
 		t.Fatalf("the writer passed the ceiling after %d entries: %v", recorded, last)
 	}
-	if entries, err := store.ReadRelocations(); err != nil || len(entries) != recorded {
+	if entries, err := Evidence(store).ReadRelocations(); err != nil || len(entries) != recorded {
 		t.Fatalf("the journal the writer left cannot be read: %d %v", len(entries), err)
 	}
 	relocationJournalMaxEntries = recorded - 1
-	if _, err := store.ReadRelocations(); err == nil || !strings.Contains(err.Error(), "more than") {
+	if _, err := Evidence(store).ReadRelocations(); err == nil || !strings.Contains(err.Error(), "more than") {
 		t.Fatalf("an oversized journal was read: %v", err)
 	}
 }

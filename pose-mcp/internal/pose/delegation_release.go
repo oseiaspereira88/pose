@@ -63,7 +63,7 @@ func (s Store) ReleaseAbandonedAttempt(attemptID string, now time.Time, operator
 	if marker != nil && (marker.StalledAt == "" || marker.Liveness != LockOwnerDead) {
 		return ReviewRun{}, fmt.Errorf("%w: its owner is not proven gone", ErrAttemptNotAbandoned)
 	}
-	dir, err := s.delegationActiveDir(true)
+	dir, err := resolveDelegationActiveDir(s.Root, true)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -334,7 +334,7 @@ func readDirBounded(dir string, max int) ([]os.DirEntry, bool, error) {
 }
 
 func (s Store) removeDelegationMarker(marker DelegationActiveRun) error {
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return err
 	}

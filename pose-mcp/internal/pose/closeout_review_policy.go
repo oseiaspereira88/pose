@@ -140,7 +140,7 @@ func (s Store) evaluateCloseoutReview(ref string, policy ReviewPolicy) (Closeout
 	if scope.Kind == "roadmap" {
 		slug = scope.Slug
 	}
-	rm, err := s.GetRoadmap(slug)
+	rm, err := Roadmaps(s).Get(slug)
 	if err != nil {
 		return decision, err
 	}
@@ -265,7 +265,7 @@ func (s Store) closeoutCanonicalMember(raw, project string) (string, string) {
 		// destination may itself have moved.
 		return resolve("was transferred")
 	}
-	if _, err := s.GetSpec(ref.Slug); err != nil {
+	if _, err := Specs(s).Get(ref.Slug); err != nil {
 		return "", fmt.Sprintf("member %s names no spec of this project", ref.String())
 	}
 	return ref.String(), ""
@@ -484,7 +484,7 @@ func (s Store) lastOpenMemberOf(roadmap string, milestone Milestone, slug string
 			member = true
 			continue
 		}
-		sp, err := s.GetSpec(other)
+		sp, err := Specs(s).Get(other)
 		if err != nil || !terminalStatuses[sp.Status] {
 			return false
 		}
@@ -503,7 +503,7 @@ func (s Store) exitGateJudgedByMember(roadmap string, milestone Milestone, child
 		if !child.Review.Approved || child.Review.BundleID == "" {
 			continue
 		}
-		bundle, err := s.LoadReviewBundle(child.Review.BundleID)
+		bundle, err := Evidence(s).LoadReviewBundle(child.Review.BundleID)
 		if err != nil {
 			continue
 		}
@@ -517,7 +517,7 @@ func (s Store) exitGateJudgedByMember(roadmap string, milestone Milestone, child
 }
 
 func (s Store) milestoneExitGate(scope ScopeRef) string {
-	rm, err := s.GetRoadmap(scope.Roadmap)
+	rm, err := Roadmaps(s).Get(scope.Roadmap)
 	if err != nil {
 		return "unknown"
 	}
@@ -659,7 +659,7 @@ func (s Store) closeoutSubject(ref string) ([]string, string, []string, error) {
 	if scope.Kind == "roadmap" {
 		slug = scope.Slug
 	}
-	rm, err := s.GetRoadmap(slug)
+	rm, err := Roadmaps(s).Get(slug)
 	if err != nil {
 		return nil, "", nil, err
 	}
@@ -706,7 +706,7 @@ func (s Store) closeoutScopeHistorical(scope ScopeRef) bool {
 	if scope.Kind == "milestone" {
 		slug = scope.Roadmap
 	}
-	rm, err := s.GetRoadmap(slug)
+	rm, err := Roadmaps(s).Get(slug)
 	if err != nil || rm.Status != "done" {
 		return false
 	}
@@ -745,7 +745,7 @@ func (s Store) approvedBeforeAdoption(ref string) bool {
 		return false
 	}
 	for _, id := range latest[ref] {
-		bundle, err := s.LoadReviewBundle(id)
+		bundle, err := Evidence(s).LoadReviewBundle(id)
 		if err != nil || bundle.Payload.Plan.CloseoutReview != nil {
 			return false
 		}
@@ -904,7 +904,7 @@ func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 	if err != nil || !policy.CloseoutReviewAdopted() {
 		return nil, err
 	}
-	roadmaps, err := s.ListRoadmaps()
+	roadmaps, err := Roadmaps(s).List()
 	if err != nil {
 		return nil, err
 	}

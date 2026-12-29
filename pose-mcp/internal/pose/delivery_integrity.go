@@ -335,7 +335,7 @@ const relocationJournalUnreadable = -1
 // reported missing, never assumed present; the read error comes back as one
 // entry whose schema is relocationJournalUnreadable and whose From says why.
 func LoadRelocationsIn(files Files, root string) []RelocationEntry {
-	entries, err := Store{Root: root, FS: files}.ReadRelocations()
+	entries, err := Evidence(Store{Root: root, FS: files}).ReadRelocations()
 	if err == nil {
 		entries, err = authoritativeRelocations(files, root, entries)
 	}
@@ -365,16 +365,16 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		return nil, err
 	}
 	dir = filepath.ToSlash(dir)
-	prefix, err := RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	prefix, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return nil, fmt.Errorf("pose: which relocation records are committed cannot be read: %w", err)
 	}
 	base := strings.TrimSpace(string(prefix)) + dir + "/"
-	inHead, err := RawHistoryGit(root, "ls-tree", "-r", "-z", "--name-only", "--full-name", "HEAD", "--", dir).Output()
+	inHead, err := engineEffects().Output(RawHistoryGit(root, "ls-tree", "-r", "-z", "--name-only", "--full-name", "HEAD", "--", dir))
 	if err != nil {
 		return nil, fmt.Errorf("pose: which relocation records are committed cannot be read: %w", err)
 	}
-	changed, err := RawHistoryGit(root, "diff", "--name-only", "-z", "--no-renames", "HEAD", "--", dir).Output()
+	changed, err := engineEffects().Output(RawHistoryGit(root, "diff", "--name-only", "-z", "--no-renames", "HEAD", "--", dir))
 	if err != nil {
 		return nil, fmt.Errorf("pose: which relocation records are committed cannot be read: %w", err)
 	}
@@ -412,11 +412,11 @@ func authoritativeRelocations(files Files, root string, entries []RelocationEntr
 		}
 		// Its size is read before its bytes: a large blob is refused
 		// without being buffered.
-		size, err := RawHistoryGit(root, "cat-file", "-s", "HEAD:"+p).Output()
+		size, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "-s", "HEAD:"+p))
 		if n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || perr != nil || n > relocationEntryMaxBytes {
 			return nil, fmt.Errorf("pose: the committed relocation record %s cannot be read", p)
 		}
-		raw, err := RawHistoryGit(root, "cat-file", "blob", "HEAD:"+p).Output()
+		raw, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "blob", "HEAD:"+p))
 		if err != nil || int64(len(raw)) > relocationEntryMaxBytes {
 			return nil, fmt.Errorf("pose: the committed relocation record %s cannot be read", p)
 		}
@@ -550,11 +550,11 @@ func committedDestinationProblem(root string, e RelocationEntry) string {
 	if fields[1] != "blob" || (fields[0] != "100644" && fields[0] != "100755") {
 		return "its destination is not a committed regular file"
 	}
-	size, err := RawHistoryGit(root, "cat-file", "-s", fields[2]).Output()
+	size, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "-s", fields[2]))
 	if n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || perr != nil || n > relocationContentMaxBytes {
 		return "its committed destination cannot be read"
 	}
-	raw, err := RawHistoryGit(root, "cat-file", "blob", fields[2]).Output()
+	raw, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "blob", fields[2]))
 	if err != nil {
 		return "its committed destination cannot be read"
 	}
@@ -570,7 +570,7 @@ func committedDestinationProblem(root string, e RelocationEntry) string {
 // itself: ":README.md" is never README.md (batch round 44, relocation
 // Literal23).
 func committedEntry(root, path string) ([]string, bool, error) {
-	listed, err := RawHistoryGit(root, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", path).Output()
+	listed, err := engineEffects().Output(RawHistoryGit(root, "--literal-pathspecs", "ls-tree", "-z", "HEAD", "--", path))
 	if err != nil {
 		return nil, false, err
 	}
@@ -590,11 +590,11 @@ func committedBlobDigest(root, path string) (string, bool) {
 	if err != nil || !found || fields[1] != "blob" || (fields[0] != "100644" && fields[0] != "100755") {
 		return "", false
 	}
-	size, err := RawHistoryGit(root, "cat-file", "-s", fields[2]).Output()
+	size, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "-s", fields[2]))
 	if n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || perr != nil || n > relocationContentMaxBytes {
 		return "", false
 	}
-	raw, err := RawHistoryGit(root, "cat-file", "blob", fields[2]).Output()
+	raw, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "blob", fields[2]))
 	if err != nil {
 		return "", false
 	}
@@ -646,7 +646,7 @@ func newRelocationIndex(relocations []RelocationEntry, normalize func(string) st
 			if e.origin != nil && idx.keyedResolve == nil {
 				store := Store{Root: e.origin.root, FS: e.origin.files}
 				idx.keyedResolve = func(path string) (string, bool) {
-					to, ok, err := store.resolveByKeyedRule(path)
+					to, ok, err := Evidence(store).resolveByKeyedRule(path)
 					return to, err == nil && ok
 				}
 			}

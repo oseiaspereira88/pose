@@ -75,7 +75,7 @@ func TestKeyedEvidenceIsReadByScopeBundleAndID(t *testing.T) {
 	if other, err := store.ReadReviewBundles("spec:other"); err != nil || len(other.Bundles) != 0 {
 		t.Fatalf("another scope reads the bundle: %+v %v", other, err)
 	}
-	if loaded, err := store.LoadReviewBundle(bundle.BundleID); err != nil || loaded.Path != keyedDir+"/bundle.json" {
+	if loaded, err := Evidence(store).LoadReviewBundle(bundle.BundleID); err != nil || loaded.Path != keyedDir+"/bundle.json" {
 		t.Fatalf("load by id: %+v %v", loaded.Path, err)
 	}
 	atts, err := store.ReadReviewAttestations(bundle.BundleID)
@@ -85,7 +85,7 @@ func TestKeyedEvidenceIsReadByScopeBundleAndID(t *testing.T) {
 	if all, err := store.ReadReviewAttestations(""); err != nil || len(all.Attestations) != 1 {
 		t.Fatalf("every attestation: %+v %v", all, err)
 	}
-	if loaded, err := store.LoadReviewAttestation(att.AttestationID); err != nil || loaded.BundleID != bundle.BundleID {
+	if loaded, err := Evidence(store).LoadReviewAttestation(att.AttestationID); err != nil || loaded.BundleID != bundle.BundleID {
 		t.Fatalf("attestation by id: %+v %v", loaded, err)
 	}
 }
@@ -252,11 +252,38 @@ func TestABundleKeptUnderTwoScopesIsNeithers(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, store.Root, ".pose/evidence/spec/other/"+bundle.BundleID+"/bundle.json", string(raw))
-	if _, err := store.LoadReviewBundle(bundle.BundleID); err == nil {
+	if _, err := Evidence(store).LoadReviewBundle(bundle.BundleID); err == nil {
 		t.Fatal("a bundle kept under two scopes was loaded by its id")
 	}
 	all, err := store.ReadReviewBundles("")
 	if err != nil || len(all.Bundles) != 0 || len(all.Coverage.Losses) < 2 {
 		t.Fatalf("global read: %+v %v", all, err)
+	}
+}
+
+// The ledger can enumerate a scope using only its file view and limits.
+// An exhausted scan must never install a partial answer in the shared cache.
+func TestEvidenceLedgerScanBudget(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	const id = "rvb-0123456789abcdef"
+	dir := filepath.Join(root, ".pose", "evidence", "spec", "demo", id)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	ledger := EvidenceLedger{root: root, files: NativeFiles(), keyedScan: &keyedScanCache{values: map[string]any{}}}
+	if _, err := ledger.keyedEvidence(); err != errLedgerSelectionLimit {
+		t.Fatalf("exhausted scan: %v", err)
+	}
+	ledger.budget = ledgerSelectionBudget{records: 1, input: 4096, text: 4096}
+	index, err := ledger.keyedEvidence()
+	if err != nil || index.Bundles[id].Scope != "spec:demo" {
+		t.Fatalf("retry: %+v, %v", index, err)
+	}
+	other := ledger
+	other.root = t.TempDir()
+	empty, err := other.keyedEvidence()
+	if err != nil || len(empty.Bundles) != 0 {
+		t.Fatalf("another root reused the scan: %+v, %v", empty, err)
 	}
 }

@@ -14,7 +14,7 @@ func TestAnUndoKeepsAReplacedEntry(t *testing.T) {
 	root := relocationRepo(t)
 	store := Store{Root: root}
 	writeRelocated(t, root, "b/x.txt", "x")
-	entry, retract, err := store.RecordRelocationUndoable("a/x.txt", "b/x.txt", "m", false)
+	entry, retract, err := Evidence(store).RecordRelocationUndoable("a/x.txt", "b/x.txt", "m", false)
 	if err != nil || retract == nil {
 		t.Fatalf("record: %v", err)
 	}

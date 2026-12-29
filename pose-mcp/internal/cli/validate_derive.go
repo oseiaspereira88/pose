@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -17,7 +18,7 @@ import (
 // slice's own selection and packages. validate sets it for every check that
 // is not go itself; a check that does not know it ignores it (spec
 // pose-validate-derives-integration-checks R1).
-const validateTestRecordEnv = "POSE_VALIDATE_TEST_RECORD"
+const validateTestRecordEnv = valcap.TestRecordEnv
 
 // testRecordMaxBytes bounds a record: a listing of every test of a package
 // is far shorter.

@@ -1,6 +1,8 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
+
 	"os"
 	"path/filepath"
 	"testing"
@@ -14,21 +16,21 @@ func TestTheCheckWorkersFitTheAvailableMemory(t *testing.T) {
 	t.Setenv("POSE_CHECK_WORKERS", "")
 	cases := []struct {
 		name      string
-		resources validationResources
+		resources valcap.Resources
 		want      int
 	}{
-		{"memory bounds the cores", validationResources{cpus: 16, memory: 21 << 30, memoryKnown: true}, 10},
-		{"the floor is eight workers", validationResources{cpus: 16, memory: 9 << 30, memoryKnown: true}, 8},
-		{"fewer cores than the floor", validationResources{cpus: 4, memory: 1 << 30, memoryKnown: true}, 4},
-		{"cores bound ample memory", validationResources{cpus: 16, memory: 64 << 30, memoryKnown: true}, 16},
-		{"never below the floor", validationResources{cpus: 16, memory: 1 << 30, memoryKnown: true}, 8},
-		{"an unknown budget gets the floor", validationResources{cpus: 16}, 8},
-		{"an unresolved cgroup gets the floor", validationResources{cpus: 16, memory: 64 << 30, memoryKnown: true, unresolved: true}, 8},
+		{"memory bounds the cores", valcap.Resources{CPUs: 16, Memory: 21 << 30, MemoryKnown: true}, 10},
+		{"the floor is eight workers", valcap.Resources{CPUs: 16, Memory: 9 << 30, MemoryKnown: true}, 8},
+		{"fewer cores than the floor", valcap.Resources{CPUs: 4, Memory: 1 << 30, MemoryKnown: true}, 4},
+		{"cores bound ample memory", valcap.Resources{CPUs: 16, Memory: 64 << 30, MemoryKnown: true}, 16},
+		{"never below the floor", valcap.Resources{CPUs: 16, Memory: 1 << 30, MemoryKnown: true}, 8},
+		{"an unknown budget gets the floor", valcap.Resources{CPUs: 16}, 8},
+		{"an unresolved cgroup gets the floor", valcap.Resources{CPUs: 16, Memory: 64 << 30, MemoryKnown: true, Unresolved: true}, 8},
 	}
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			old := checkResources
-			checkResources = func() validationResources { return c.resources }
+			checkResources = func() valcap.Resources { return c.resources }
 			defer func() { checkResources = old }()
 			if got, source := checkWorkerChoice(nil, ""); got != c.want {
 				t.Fatalf("workers = %d (%s), want %d", got, source, c.want)
@@ -41,8 +43,8 @@ func TestTheCheckWorkersFitTheAvailableMemory(t *testing.T) {
 // machine.jobs are used as given, past the memory bound (R2).
 func TestAnExplicitCheckWorkerChoiceIsKept(t *testing.T) {
 	old := checkResources
-	checkResources = func() validationResources {
-		return validationResources{cpus: 16, memory: 1 << 30, memoryKnown: true}
+	checkResources = func() valcap.Resources {
+		return valcap.Resources{CPUs: 16, Memory: 1 << 30, MemoryKnown: true}
 	}
 	defer func() { checkResources = old }()
 	t.Setenv("POSE_CHECK_WORKERS", "6")
@@ -68,13 +70,13 @@ func TestAnExplicitCheckWorkerChoiceIsKept(t *testing.T) {
 // included, and the core count where it is below 8.
 func TestTheWorkerSourceNamesTheFloorItApplied(t *testing.T) {
 	const gib = 1 << 30
-	if n, source := memoryBoundCheckWorkers(validationResources{cpus: 16, memory: 1 * gib, memoryKnown: true}); n != 8 || source != "default: floor of 8 workers" {
+	if n, source := memoryBoundCheckWorkers(valcap.Resources{CPUs: 16, Memory: 1 * gib, MemoryKnown: true}); n != 8 || source != "default: floor of 8 workers" {
 		t.Fatalf("F1: 16 CPUs, 1 GiB: %d %q", n, source)
 	}
-	if n, source := memoryBoundCheckWorkers(validationResources{cpus: 4, memory: 4 * gib, memoryKnown: true}); n != 4 || source != "default: floor of 4 workers" {
+	if n, source := memoryBoundCheckWorkers(valcap.Resources{CPUs: 4, Memory: 4 * gib, MemoryKnown: true}); n != 4 || source != "default: floor of 4 workers" {
 		t.Fatalf("F1: 4 CPUs, 4 GiB: %d %q", n, source)
 	}
-	if n, source := memoryBoundCheckWorkers(validationResources{cpus: 4}); n != 4 || source != "default: memory budget unknown" {
+	if n, source := memoryBoundCheckWorkers(valcap.Resources{CPUs: 4}); n != 4 || source != "default: memory budget unknown" {
 		t.Fatalf("F2: 4 CPUs, unknown memory: %d %q", n, source)
 	}
 }

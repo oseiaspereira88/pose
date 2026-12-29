@@ -69,7 +69,7 @@ func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 	if len(live) != len(final) || live[len(live)-1].Seq != final[len(final)-1].Seq {
 		t.Fatalf("live %d events, record %d: numbering differs", len(live), len(final))
 	}
-	if raw, _ := os.ReadFile(s.delegationLivePath("att-long")); strings.Contains(string(raw), "sess-long-123") {
+	if raw, _ := os.ReadFile(delegationLivePath(s.Root, "att-long")); strings.Contains(string(raw), "sess-long-123") {
 		t.Fatal("a session declared in a long line reached the live events")
 	}
 	limited := s.startDelegationLive("att-bounded", DelegationEventsCodexJSONL, nil, "", "", 10)
@@ -86,7 +86,7 @@ func TestLiveEventsNeverFollowALink(t *testing.T) {
 	outside := t.TempDir()
 	victim := filepath.Join(outside, "victim.ndjson")
 	os.WriteFile(victim, []byte(`{"v":1,"seq":1,"kind":"message","text":"outside"}`+"\n"), 0o600)
-	if _, err := s.delegationActiveDir(true); err != nil {
+	if _, err := resolveDelegationActiveDir(s.Root, true); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(outside, filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir))); err != nil {
@@ -100,7 +100,7 @@ func TestLiveEventsNeverFollowALink(t *testing.T) {
 	}
 	os.Remove(filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir)))
 	os.MkdirAll(filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir)), 0o700)
-	os.Symlink(victim, s.delegationLivePath("victim"))
+	os.Symlink(victim, delegationLivePath(s.Root, "victim"))
 	w := s.startDelegationLive("victim", DelegationEventsCodexJSONL, nil, "", "", 0)
 	if w == nil {
 		t.Fatal("no live writer over a linked file")

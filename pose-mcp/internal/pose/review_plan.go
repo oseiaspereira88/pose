@@ -8,6 +8,8 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const ReviewPlanSchemaVersion = 1
@@ -291,10 +293,10 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		// without one, another vendor or model is required as before (spec
 		// pose-reviewer-independence-levels R1).
 		switch floor := policy.EffectiveReviewerFloor(scope.Kind); floor {
-		case ReviewerLevelSession:
+		case settingapi.ReviewerLevelSession:
 			plan.ReviewerFloor = floor
 			plan.Explain = append(plan.Explain, "delegated review approves at the session level: another vendor, another model, or the same model in a session other than the one that sealed")
-		case ReviewerLevelVendor, ReviewerLevelModel:
+		case settingapi.ReviewerLevelVendor, settingapi.ReviewerLevelModel:
 			plan.ReviewerFloor = floor
 			plan.Independence = stricterReviewIndependence(plan.Independence, "different-actor")
 			plan.Explain = append(plan.Explain, "delegated review approves at the "+floor+" level or stronger")
@@ -584,7 +586,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 	case "spec":
 		slugs = append(slugs, scope.Slug)
 	case "milestone":
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return nil, err
 		}
@@ -598,7 +600,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 			return nil, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 		}
 	case "roadmap":
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -620,7 +622,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 			continue
 		}
 		canonical[slug] = true
-		sp, err := s.GetSpec(slug)
+		sp, err := Specs(s).Get(slug)
 		if err != nil {
 			return nil, err
 		}
@@ -1110,7 +1112,7 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 	if scope.Kind != "spec" {
 		return criteria, blockers
 	}
-	sp, err := s.GetSpec(scope.Slug)
+	sp, err := Specs(s).Get(scope.Slug)
 	if err != nil {
 		return criteria, blockers
 	}
@@ -1138,7 +1140,7 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 		}
 		return sealedWith[id]
 	}
-	roadmaps, err := s.ListRoadmaps()
+	roadmaps, err := Roadmaps(s).List()
 	if err != nil {
 		return criteria, blockers
 	}

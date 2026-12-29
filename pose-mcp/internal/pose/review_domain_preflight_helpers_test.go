@@ -102,7 +102,7 @@ func recordAndVerifyOrRefusal(t *testing.T, store Store, scope string, att Revie
 // pose-review-approval-domain-preflight R3).
 func persistHistoricalAttestation(t *testing.T, store Store, att ReviewAttestation, now time.Time) ReviewAttestation {
 	t.Helper()
-	bundle, err := store.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(store).LoadReviewBundle(att.BundleID)
 	if err != nil {
 		t.Fatal(err)
 	}

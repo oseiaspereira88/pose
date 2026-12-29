@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"io/fs"
 	"os"
@@ -14,6 +13,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Spec need levels (spec pose-spec-need-is-measured R2).
@@ -24,10 +25,6 @@ const (
 	SpecNeedNone   = "none"
 	SpecNeedChoose = "choose"
 )
-
-// SettingWorkContractSurfaces holds the globs of the instance's contract
-// surfaces (spec pose-spec-need-is-measured R3).
-const SettingWorkContractSurfaces = cfg.SettingWorkContractSurfaces
 
 // SpecNeedPath is what one touched path says about the need for a spec.
 type SpecNeedPath struct {
@@ -80,7 +77,7 @@ func ChangedPaths(root, rangeSpec string) ([]string, error) {
 		}
 	}
 	run := func(args ...string) ([]byte, error) {
-		out, err := RawHistoryGit(root, append([]string{"-c", "core.quotePath=false"}, args...)...).Output()
+		out, err := engineEffects().Output(RawHistoryGit(root, append([]string{"-c", "core.quotePath=false"}, args...)...))
 		if err != nil {
 			return nil, fmt.Errorf("pose: git %s: %w", strings.Join(args, " "), gitStderr(err))
 		}
@@ -132,15 +129,15 @@ func gitStderr(err error) error {
 
 // ContractSurfaceGlobs reads work.contract_surfaces.
 func (s Store) ContractSurfaceGlobs() ([]string, error) {
-	settings, err := LoadProjectSettings(s.Root)
+	settings, err := SettingsReader(Store{Root: s.Root}).Load()
 	if err != nil {
 		return nil, err
 	}
-	value, err := settings.Resolve(SettingWorkContractSurfaces)
+	value, err := settings.Resolve(cfg.SettingWorkContractSurfaces)
 	if err != nil {
 		return nil, err
 	}
-	return ParseSurfaceGlobs(value.Value)
+	return cfg.ParseSurfaceGlobs(value.Value)
 }
 
 // MatchSurfaceGlob matches a slash path against a glob whose `**` segment
@@ -323,7 +320,7 @@ func providerProtocols(abs, rel string, raw []byte) []string {
 func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 	revs := []string{"HEAD"}
 	if rangeSpec != "" {
-		out, err := RawHistoryGit(root, "rev-parse", rangeSpec).Output()
+		out, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", rangeSpec))
 		if err != nil {
 			return nil, []string{rel + ": the range " + rangeSpec + " cannot be resolved, so its versions were not read"}
 		}
@@ -335,7 +332,7 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 			}
 			revs = append(revs, rev)
 		}
-	} else if RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Run() != nil {
+	} else if engineEffects().Run(RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}")) != nil {
 		return nil, nil // no commit yet: nothing to compare with
 	}
 	var versions [][]byte
@@ -343,7 +340,7 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 	for _, rev := range revs {
 		// Absence is what Git lists as none; a probe that fails is a
 		// problem said (batch round 34, spec-need Read7).
-		listed, err := RawHistoryGit(root, "ls-tree", "-z", "--full-name", rev, "--", rel).Output()
+		listed, err := engineEffects().Output(RawHistoryGit(root, "ls-tree", "-z", "--full-name", rev, "--", rel))
 		if err != nil {
 			problems = append(problems, rel+" at "+rev+": its presence cannot be read, so its provider evidence is unknown")
 			continue
@@ -351,7 +348,7 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 		if len(listed) == 0 {
 			continue // absent at this boundary
 		}
-		size, err := RawHistoryGit(root, "cat-file", "-s", rev+":"+rel).Output()
+		size, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "-s", rev+":"+rel))
 		n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64)
 		if err != nil || perr != nil {
 			problems = append(problems, rel+" at "+rev+": its size cannot be read, so its provider evidence is unknown")
@@ -361,7 +358,7 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 			problems = append(problems, fmt.Sprintf("%s at %s: %d bytes, over the %d-byte assessment bound, so it was not inspected", rel, rev, n, maxAssessmentFileSize))
 			continue
 		}
-		raw, err := RawHistoryGit(root, "cat-file", "blob", rev+":"+rel).Output()
+		raw, err := engineEffects().Output(RawHistoryGit(root, "cat-file", "blob", rev+":"+rel))
 		if err != nil {
 			problems = append(problems, rel+" at "+rev+": its content cannot be read, so its provider evidence is unknown")
 			continue
@@ -510,14 +507,6 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	return need, nil
 }
 
-// SettingKindGlobs is a JSON array of path globs.
-const SettingKindGlobs = cfg.SettingKindGlobs
-
-// ParseSurfaceGlobs reads a JSON array of relative slash path globs: at most
-// 256, each at most 256 bytes, with no `..` segment and valid path.Match
-// segments.
-func ParseSurfaceGlobs(text string) ([]string, error) { return cfg.ParseSurfaceGlobs(text) }
-
 // TrailerAuditCommit is a commit the trailer audit names.
 type TrailerAuditCommit struct {
 	Commit string `json:"commit"`
@@ -564,7 +553,7 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 		return nil, nil, nil, "", err
 	}
 	git := func(args ...string) ([]byte, error) {
-		return RawHistoryGit(s.Root, append([]string{"-c", "core.quotePath=false"}, args...)...).Output()
+		return engineEffects().Output(RawHistoryGit(s.Root, append([]string{"-c", "core.quotePath=false"}, args...)...))
 	}
 	// The baseline is the nearest release tag, not any reachable tag; a
 	// repository with no release tag has no baseline, and a history that
@@ -638,7 +627,7 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 		commits = append(commits, c)
 	}
 	specPath := map[string]string{}
-	if specs, lerr := s.ListSpecs("", ""); lerr == nil {
+	if specs, lerr := Specs(s).List("", ""); lerr == nil {
 		for _, sp := range specs {
 			rel := sp.Path
 			if filepath.IsAbs(rel) {

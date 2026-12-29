@@ -231,7 +231,7 @@ func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOut
 	}
 	now := query.Now.UTC()
 	if now.IsZero() {
-		now = time.Now().UTC()
+		now = engineEffects().Now().UTC()
 	}
 	report := &GovernanceOutcomesReport{
 		SchemaVersion: GovernanceOutcomesSchemaVersion,
@@ -683,7 +683,7 @@ func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
 	}
 	// The bundles kept by scope are counted with the ledger of before (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
-	keyed, err := s.keyedBundleIDs()
+	keyed, err := Evidence(s).keyedBundleIDs()
 	if err != nil {
 		return nil, 0, fmt.Errorf("pose governance stats: read bundles: %w", err)
 	}
@@ -703,7 +703,7 @@ func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
 			break
 		}
 		seen++
-		bundle, loadErr := s.LoadReviewBundle(id)
+		bundle, loadErr := Evidence(s).LoadReviewBundle(id)
 		if loadErr != nil {
 			invalid++
 			continue
@@ -720,7 +720,7 @@ func readGovernanceAttestations(s Store) ([]ReviewAttestation, int, error) {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, 0, fmt.Errorf("pose governance stats: read attestations: %w", err)
 	}
-	keyed, err := s.keyedAttestationIDs()
+	keyed, err := Evidence(s).keyedAttestationIDs()
 	if err != nil {
 		return nil, 0, fmt.Errorf("pose governance stats: read attestations: %w", err)
 	}
@@ -740,7 +740,7 @@ func readGovernanceAttestations(s Store) ([]ReviewAttestation, int, error) {
 			break
 		}
 		seen++
-		att, loadErr := s.LoadReviewAttestation(id)
+		att, loadErr := Evidence(s).LoadReviewAttestation(id)
 		if loadErr != nil {
 			invalid++
 			continue

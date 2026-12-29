@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -106,7 +108,7 @@ func cmdSpecsParallelPlan(root string, args []string, stdout, stderr io.Writer) 
 func specWorktreeDir(root, slug string) string {
 	// The main worktree is the first record Git lists, whatever its Git
 	// directory is called (batch review round 8, N43).
-	if out, err := posemodel.RawGit("-C", root, "worktree", "list", "--porcelain", "-z").Output(); err == nil {
+	if out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "worktree", "list", "--porcelain", "-z")); err == nil {
 		if first, _, _ := strings.Cut(string(out), "\x00"); strings.HasPrefix(first, "worktree ") {
 			root = filepath.Clean(strings.TrimPrefix(first, "worktree "))
 			// A Git directory kept apart without core.worktree leaves Git
@@ -167,7 +169,7 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		cmd := posemodel.RawGit("-C", root, "worktree", "list", "--porcelain", "-z")
 		var stderrBuf strings.Builder
 		cmd.Stderr = &stderrBuf
-		raw, err := cmd.Output()
+		raw, err := core.SystemProcesses().Output(cmd)
 		if err != nil {
 			out.Failure("pose specs worktree: git worktree list: " + err.Error() + gitDiagnostic(stderrBuf.String()))
 			return 1
@@ -222,7 +224,7 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		out.Usage(specsParallelUsage)
 		return 2
 	}
-	spec, err := (posemodel.Store{Root: root}).GetSpec(slug)
+	spec, err := posemodel.Specs((posemodel.Store{Root: root})).Get(slug)
 	if err != nil {
 		out.Failure("pose specs worktree: " + err.Error())
 		return 1
@@ -234,7 +236,7 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 		out.Failure("pose specs worktree: --base must name a commit, not an option")
 		return 2
 	}
-	resolved, err := posemodel.RawGit("-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", base+"^{commit}").Output()
+	resolved, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", base+"^{commit}"))
 	if err != nil {
 		out.Failure("pose specs worktree: --base " + base + " is not a commit of this repository")
 		return 1
@@ -269,7 +271,7 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 	branch := "spec/" + slug
 	// The branch name is checked by Git's own rule in preview and apply
 	// alike (batch review round 6, F8).
-	if err := posemodel.RawGit("check-ref-format", "--branch", branch).Run(); err != nil {
+	if err := core.SystemProcesses().Run(posemodel.RawGit("check-ref-format", "--branch", branch)); err != nil {
 		out.Failure("pose specs worktree: " + branch + " is not a valid branch name")
 		return 1
 	}
@@ -277,7 +279,7 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 	// add fail: preview and apply both say so first (batch review round 7,
 	// N4).
 	for _, ref := range []string{"refs/heads/" + branch, "refs/heads/spec"} {
-		if posemodel.RawGit("-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", ref).Run() == nil {
+		if core.SystemProcesses().Run(posemodel.RawGit("-C", root, "rev-parse", "--verify", "--quiet", "--end-of-options", ref)) == nil {
 			out.Failure("pose specs worktree: " + strings.TrimPrefix(ref, "refs/heads/") + " already exists as a branch; remove or rename it, or pick the existing worktree")
 			return 1
 		}
@@ -314,7 +316,7 @@ func cmdSpecsWorktree(root string, args []string, stdout, stderr io.Writer) int 
 	add := posemodel.RawGit(command...)
 	captured := &boundedText{limit: 64 << 10}
 	add.Stdout, add.Stderr = captured, captured
-	if err := add.Run(); err != nil {
+	if err := core.SystemProcesses().Run(add); err != nil {
 		// The execution error is kept beside Git's own output, which can
 		// be empty when Git did not start (batch review F13).
 		out.Failure("pose specs worktree: git worktree add: " + err.Error() + gitDiagnostic(captured.String()))
@@ -377,7 +379,7 @@ func commitHoldsSpec(root, commit, rel, slug string) bool {
 		for _, file := range []string{candidate, strings.TrimSuffix(candidate, "/") + "/spec.md"} {
 			// The tree entry must be a regular file: a tracked symlink's
 			// target bytes are not a spec (batch review round 7, N3).
-			entry, err := posemodel.RawGit("-C", root, "ls-tree", "-z", "--end-of-options", commit, "--", file).Output()
+			entry, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "ls-tree", "-z", "--end-of-options", commit, "--", file))
 			if err != nil {
 				continue
 			}
@@ -386,11 +388,11 @@ func commitHoldsSpec(root, commit, rel, slug string) bool {
 			}
 			// The size is checked before the object is read (batch review
 			// round 6, F9).
-			size, err := posemodel.RawGit("-C", root, "cat-file", "-s", "--end-of-options", commit+":"+file).Output()
+			size, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "cat-file", "-s", "--end-of-options", commit+":"+file))
 			if n, perr := strconv.ParseInt(strings.TrimSpace(string(size)), 10, 64); err != nil || perr != nil || n > 4<<20 {
 				continue
 			}
-			raw, err := posemodel.RawGit("-C", root, "cat-file", "-p", "--end-of-options", commit+":"+file).Output()
+			raw, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "cat-file", "-p", "--end-of-options", commit+":"+file))
 			if err != nil || len(raw) > 4<<20 {
 				continue
 			}

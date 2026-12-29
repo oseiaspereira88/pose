@@ -85,3 +85,44 @@ func TestSupervisorLogSharedFile(t *testing.T) {
 		t.Fatal("flushed into shared log", err)
 	}
 }
+
+func TestSupervisorLogReplacedWhileBuffered(t *testing.T) {
+	for _, buffered := range []bool{false, true} {
+		dir := t.TempDir()
+		name := filepath.Join(dir, "one.log")
+		t.Setenv(delegateHandback, filepath.Join(dir, "one.handback"))
+		f, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		log := ownedSupervisorLog(f, f)
+		if log == nil {
+			t.Fatal("missing owner")
+		}
+		if buffered {
+			log.prefix = 0
+			if _, err := log.Write([]byte("private diagnostic")); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if err := os.Rename(name, name+".old"); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte("another run"), 0600); err != nil {
+			t.Fatal(err)
+		}
+		if !buffered {
+			if n, err := log.Write([]byte("prefix")); n != 0 || err != os.ErrPermission {
+				t.Errorf("wrote to displaced log: %d %v", n, err)
+			}
+		}
+		log.finish()
+		if st, err := f.Stat(); err != nil || st.Size() != 0 {
+			t.Fatal("changed displaced file", err)
+		}
+		if data, err := os.ReadFile(name); err != nil || string(data) != "another run" {
+			t.Fatal(string(data), err)
+		}
+	}
+}

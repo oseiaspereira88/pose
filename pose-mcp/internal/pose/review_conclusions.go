@@ -68,13 +68,13 @@ func reviewConclusionPath(root, runID string) string {
 // pose-evidence-ledgers-keyed-by-scope R1).
 func (s Store) reviewConclusionRel(runID, bundleID string) (string, error) {
 	if bundleID != "" {
-		place, err := s.reviewRunPlaceFor(bundleID, runID)
+		place, err := Evidence(s).reviewRunPlaceFor(bundleID, runID)
 		if err != nil {
 			return "", err
 		}
 		return place.Conclusion, nil
 	}
-	place, _, err := s.reviewRunPlaceByID(runID)
+	place, _, err := Evidence(s).reviewRunPlaceByID(runID)
 	if err != nil {
 		return "", err
 	}
@@ -153,7 +153,7 @@ func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *
 	if len(run.DraftProblems) > 0 {
 		reasons = append(reasons, "the draft does not account for its round: "+strings.Join(run.DraftProblems, "; "))
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return append(reasons, "the run's bundle cannot be read: "+err.Error()), nil, draft
 	}
@@ -414,13 +414,13 @@ func (s Store) lockPrivateNameContext(ctx context.Context, dir, name string) (fu
 	if err != nil {
 		return nil, err
 	}
-	deadline := time.Now().Add(reviewConclusionLockWait)
+	deadline := engineEffects().Now().Add(reviewConclusionLockWait)
 	for {
 		unlock, err := lockSpecTransferFile(file)
 		if err == nil {
 			return func() { unlock(); file.Close() }, nil
 		}
-		if errors.Is(err, errFileLockUnsupported) || time.Now().After(deadline) {
+		if errors.Is(err, errFileLockUnsupported) || engineEffects().Now().After(deadline) {
 			file.Close()
 			return nil, fmt.Errorf("pose: the lock %s cannot be taken: %w", name, err)
 		}
@@ -458,7 +458,7 @@ func (s Store) lockReviewConclusion(runID string) (func(), error) {
 		file.Close()
 		return nil, fmt.Errorf("pose: the conclusion lock of %s changed while it was opened", runID)
 	}
-	deadline := time.Now().Add(reviewConclusionLockWait)
+	deadline := engineEffects().Now().Add(reviewConclusionLockWait)
 	for {
 		unlock, err := lockSpecTransferFile(file)
 		if err == nil {
@@ -470,7 +470,7 @@ func (s Store) lockReviewConclusion(runID string) (func(), error) {
 			file.Close()
 			return nil, fmt.Errorf("pose: a conclusion needs a file lock: %w", err)
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			file.Close()
 			return nil, fmt.Errorf("pose: another conclusion of %s holds its lock", runID)
 		}
@@ -575,7 +575,7 @@ func (s Store) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConcl
 		done.Reasons = []string{"completed from the verdict an interrupted conclusion recorded"}
 		return &done, nil
 	}
-	bundle, err := s.LoadReviewBundle(pending.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(pending.BundleID)
 	if err != nil {
 		return nil, err
 	}
@@ -755,7 +755,8 @@ func (s Store) writeReviewConclusion(result ReviewConclusion, over []byte) ([]by
 	if over != nil {
 		expect = ExpectBytes(over, true)
 	}
-	return raw, s.fsys().Publish(file, raw, 0o644, PublishAuthoritative, expect)
+	_, err = publishProof(s.fsys(), "review-conclusion", file, raw, expect)
+	return raw, err
 }
 
 // publishReviewConclusion writes result once, or in place of the
@@ -766,6 +767,10 @@ func (s Store) publishReviewConclusion(result ReviewConclusion, apply bool, over
 		return result, nil
 	}
 	if _, err := s.writeReviewConclusion(result, over); err != nil {
+		// A lost sync or a mismatched postimage cannot establish a replay.
+		if errors.Is(err, ErrPublishUnsynced) {
+			return result, err
+		}
 		// The record this write was to replace, still in place, is not a
 		// concurrent writer's: the failure is returned, not hidden as a
 		// replay (batch round 14, ledger F3).

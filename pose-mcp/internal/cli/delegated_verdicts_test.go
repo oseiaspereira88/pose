@@ -51,7 +51,7 @@ func closableWithAdjudication(t *testing.T) (string, posemodel.Store, string) {
 	t.Helper()
 	root, draftPath, bundleID := cliProvenanceInstance(t)
 	s := posemodel.Store{Root: root}
-	sp, err := s.GetSpec("alpha")
+	sp, err := posemodel.Specs(s).Get("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,7 +112,7 @@ func TestCloseAndAdjudicationAreSerialized(t *testing.T) {
 		if code, out := runPose(t, root, "close", "spec:alpha"); code != 0 {
 			t.Fatalf("guarded close failed: %d %s", code, out)
 		}
-		if sp, _ := s.GetSpec("alpha"); sp.Status != "done" {
+		if sp, _ := posemodel.Specs(s).Get("alpha"); sp.Status != "done" {
 			t.Fatalf("status %s", sp.Status)
 		}
 		if a, _ := s.SpecAdjudications("alpha"); len(a) != 0 {

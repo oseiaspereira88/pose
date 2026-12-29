@@ -1,13 +1,13 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
-	"github.com/harne8/pose-mcp/internal/version"
 	"golang.org/x/text/unicode/norm"
 	"io"
 	"io/fs"
@@ -23,6 +23,8 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/pose"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
+	"github.com/harne8/pose-mcp/internal/version"
 )
 
 const nativeSchemaVersion = 1
@@ -282,7 +284,7 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 	// gate is measured without rebuilding the engine (spec
 	// pose-check-strict-remaining-cost-measured R1).
 	phase := func(name string, run func()) {
-		started := time.Now()
+		started := core.SystemClock().Now()
 		run()
 		if timings {
 			out.Hint(fmt.Sprintf("timing %s %.1fs", name, time.Since(started).Seconds()))
@@ -443,7 +445,7 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 	}
 	lookup, lookupErr := store.SpecLookup()
 	if lookupErr != nil {
-		lookup = store.GetSpec
+		lookup = pose.Specs(store).Get
 	}
 	checker.failOrWarnPerItem(len(slugs), func(i int) []string {
 		slug := slugs[i]
@@ -478,7 +480,7 @@ func (checker *nativeChecker) checkArtifactContracts() {
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
 	lookup, lookupErr := store.SpecLookup()
 	if lookupErr != nil {
-		lookup = store.GetSpec
+		lookup = pose.Specs(store).Get
 	}
 	paths := findSpecFilesIn(checker.fsys(), checker.root)
 	for _, path := range paths {
@@ -612,12 +614,12 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			// back during it (the end before the start or before a pinned
 			// clock) records nothing (batch round 15, ClockInterval; round 19,
 			// N1001).
-			began := time.Now().UTC()
+			began := core.SystemClock().Now().UTC()
 			err := store.WithReviewScopeOperationView(func(scoped pose.Store) error {
 				var err error
 				state, err = scoped.GetCloseoutState(ref)
 				if cache != nil {
-					ended := time.Now().UTC()
+					ended := core.SystemClock().Now().UTC()
 					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal && verdictRecordable(began, ended, closure) {
 						cache.record(ref, closure, ended)
 					} else {
@@ -1057,7 +1059,7 @@ type checkSpec struct {
 }
 
 func (checker *nativeChecker) checkSpecs() {
-	canonical, _ := (pose.Store{Root: checker.root, FS: checker.fsys()}).ListSpecs("", "")
+	canonical, _ := pose.Specs((pose.Store{Root: checker.root, FS: checker.fsys()})).List("", "")
 	specs := map[string]checkSpec{}
 	validStatus := map[string]bool{"draft": true, "in-progress": true, "done": true, "blocked": true, "superseded": true, "abandoned": true}
 	for _, sp := range canonical {
@@ -1438,7 +1440,7 @@ func (checker *nativeChecker) checkChangelogs() {
 		}
 		covered[slug] = true
 		store := pose.Store{Root: checker.root, FS: checker.fsys()}
-		if _, err := store.GetSpec(slug); err != nil {
+		if _, err := pose.Specs(store).Get(slug); err != nil {
 			checker.failOrWarn(fmt.Sprintf(checker.message("changelog: fragment %s points to a missing spec: %s", "changelog: fragment %s aponta para spec inexistente: %s"), filepath.Base(path), slug))
 		}
 		if !valid[fields["category"]] {
@@ -1518,7 +1520,7 @@ func (checker *nativeChecker) checkReadyTransitions() {
 
 // readyTransitionCandidates lists the spec files that differ from HEAD or are new.
 func (checker *nativeChecker) readyTransitionCandidates() []string {
-	if _, err := pose.RawHistoryGit(checker.root, "rev-parse", "--verify", "HEAD").Output(); err != nil {
+	if _, err := core.SystemProcesses().Output(pose.RawHistoryGit(checker.root, "rev-parse", "--verify", "HEAD")); err != nil {
 		return nil
 	}
 	changed := map[string]bool{}
@@ -1548,7 +1550,7 @@ func (checker *nativeChecker) readyTransitionCandidates() []string {
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
 		pose.GitEnglish(cmd)
-		output, err := cmd.Output()
+		output, err := core.SystemProcesses().Output(cmd)
 		done()
 		if err != nil {
 			err = pose.GitReadError("git "+command[0], err, stderr.Bytes())
@@ -1581,7 +1583,7 @@ func (checker *nativeChecker) checkReadyTransition(rel string) {
 	// HEAD:./ is relative to the root, as the candidates are; HEAD: alone
 	// resolves from the repository top (spec
 	// pose-validate-index-reads-residuals, review round 1, N1).
-	old, _ := pose.RawHistoryGit(checker.root, "show", "HEAD:./"+rel).Output()
+	old, _ := core.SystemProcesses().Output(pose.RawHistoryGit(checker.root, "show", "HEAD:./"+rel))
 	if frontmatterFromText(string(old))["status"] == "in-progress" {
 		return
 	}
@@ -1844,7 +1846,7 @@ func (checker *nativeChecker) checkSettings() {
 		return
 	}
 	if policy, err := settings.Resolve(cfg.SettingFlowPolicy); err == nil && policy.Value != "sequential" {
-		queue, err := (pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, time.Now())
+		queue, err := (pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, core.SystemClock().Now())
 		if err != nil {
 			checker.issue(cliout.StateError, err.Error())
 			return
@@ -1856,7 +1858,7 @@ func (checker *nativeChecker) checkSettings() {
 			checker.issue(cliout.StateWarning, checker.message("review queue above flow."+reason, "fila de revisão acima de flow."+reason))
 		}
 	}
-	if gates.Mode != pose.GateModeDeferred {
+	if gates.Mode != cfg.GateModeDeferred {
 		return
 	}
 	en := fmt.Sprintf("deferred gates: %d in-progress spec(s) wait for their batch review and closeout (ceiling %d)", len(gates.Waiting), gates.Ceiling)

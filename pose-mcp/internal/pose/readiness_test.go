@@ -134,7 +134,7 @@ func TestSpecReadinessUnknownSpec(t *testing.T) {
 
 func TestParseSpecDependsOnAndPriority(t *testing.T) {
 	s := readinessStore(t)
-	sp, err := s.GetSpec("ready-one")
+	sp, err := Specs(s).Get("ready-one")
 	if err != nil {
 		t.Fatalf("GetSpec: %v", err)
 	}
@@ -144,7 +144,7 @@ func TestParseSpecDependsOnAndPriority(t *testing.T) {
 	if sp.Priority == nil || *sp.Priority != 2 {
 		t.Errorf("Priority = %v, want 2", sp.Priority)
 	}
-	multi, err := s.GetSpec("waiting")
+	multi, err := Specs(s).Get("waiting")
 	if err != nil {
 		t.Fatalf("GetSpec: %v", err)
 	}
@@ -322,7 +322,7 @@ depends_on: milestone:serie/m1, milestone:serie/m2, roadmap:entregue, roadmap:se
 
 func TestRoadmapParsing(t *testing.T) {
 	s := roadmapStore(t)
-	rm, err := s.GetRoadmap("serie")
+	rm, err := Roadmaps(s).Get("serie")
 	if err != nil {
 		t.Fatalf("GetRoadmap: %v", err)
 	}
@@ -336,7 +336,7 @@ func TestRoadmapParsing(t *testing.T) {
 	if rm.Milestones[1].After[0] != "m1" {
 		t.Fatalf("m2.after = %v, want [m1]", rm.Milestones[1].After)
 	}
-	list, err := s.ListRoadmaps()
+	list, err := Roadmaps(s).List()
 	if err != nil || len(list) != 2 {
 		t.Fatalf("ListRoadmaps = %v/%v, want 2", list, err)
 	}

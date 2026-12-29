@@ -6,6 +6,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const implementationReady = "spec.implementation.ready"
@@ -43,10 +45,10 @@ type PhaseReport struct {
 
 // MarkImplementationReady corrects a metric only. It changes no lifecycle gate.
 func (s Store) MarkImplementationReady(slug string, at time.Time) error {
-	if at.IsZero() || at.After(time.Now()) {
+	if at.IsZero() || at.After(engineEffects().Now()) {
 		return fmt.Errorf("invalid readiness time")
 	}
-	if _, err := s.GetSpec(slug); err != nil {
+	if _, err := Specs(s).Get(slug); err != nil {
 		return err
 	}
 	dir, err := activityJournalDir(s.Root)
@@ -54,7 +56,7 @@ func (s Store) MarkImplementationReady(slug string, at time.Time) error {
 		return fmt.Errorf("activity journal unavailable")
 	}
 	stamp := at.UTC().Format(time.RFC3339Nano)
-	return s.RecordActivity(implementationReady, slug, map[string]string{"from": stamp}, stamp, time.Now().UTC().Format(time.RFC3339Nano))
+	return s.RecordActivity(implementationReady, slug, map[string]string{"from": stamp}, stamp, engineEffects().Now().UTC().Format(time.RFC3339Nano))
 }
 
 func phaseTasksDone(body string) bool {
@@ -106,21 +108,21 @@ func phaseRow(sp Spec, events []ActivityEvent, inferred PhasePoint) PhaseRow {
 		}
 		p := PhasePoint{At: at, Source: e.EventID, Run: e.Payload["run"]}
 		switch e.Kind {
-		case ActivitySpecStarted:
+		case settingapi.ActivitySpecStarted:
 			p.Phase = "start"
-		case ActivityRunConcluded:
+		case settingapi.ActivityRunConcluded:
 			if e.Payload["status"] != ReviewRunCompleted || p.Run == "" || seen[p.Run] {
 				continue
 			}
 			seen[p.Run] = true
 			p.Phase = "round"
 			row.Rounds++
-		case ActivityReviewDecided:
+		case settingapi.ActivityReviewDecided:
 			if !phaseAcceptance(e.Payload["decision"]) {
 				continue
 			}
 			p.Phase = "accepted"
-		case ActivitySpecClosed:
+		case settingapi.ActivitySpecClosed:
 			p.Phase = "closed"
 		case implementationReady:
 			stamp, err := time.Parse(time.RFC3339Nano, e.Payload["from"])
@@ -203,7 +205,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 	runs := records.runs
 	external := map[string][]ExternalParticipation{}
 	participation, incomplete := phaseParticipants(runs, func(id string) (ReviewBundle, error) {
-		b, err := s.LoadReviewBundle(id)
+		b, err := Evidence(s).LoadReviewBundle(id)
 		if err == nil && b.BundleID == id && b.Payload.FederatedManifest != nil && (scope == "project" || b.Payload.Scope.Ref == scope) {
 			external[id+"@"+b.BundleDigest] = sealedExternalParticipants(project, b)
 		}
@@ -219,7 +221,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 			if ref.Kind == "spec" && slug != ref.Slug {
 				continue
 			}
-			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityRunConcluded, OccurredAt: run.EndedAt, EventID: run.RunID, Payload: map[string]string{"run": run.RunID, "status": run.Status}})
+			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: settingapi.ActivityRunConcluded, OccurredAt: run.EndedAt, EventID: run.RunID, Payload: map[string]string{"run": run.RunID, "status": run.Status}})
 		}
 	}
 	if len(runs) > 0 {
@@ -234,13 +236,13 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		local := bySpec[sp.Slug]
 		hasStart := false
 		for _, e := range local {
-			if e.Kind == ActivitySpecStarted {
+			if e.Kind == settingapi.ActivitySpecStarted {
 				hasStart = true
 			}
 		}
 		if !hasStart {
 			if record, ok, err := s.GetStartRecord(sp.Slug); err == nil && ok && record.Spec == sp.Slug && record.Phase == "started" {
-				local = append(local, ActivityEvent{Kind: ActivitySpecStarted, OccurredAt: record.RecordedAt, EventID: record.PlanDigest})
+				local = append(local, ActivityEvent{Kind: settingapi.ActivitySpecStarted, OccurredAt: record.RecordedAt, EventID: record.PlanDigest})
 			}
 		}
 		row := phaseRow(sp, local, commits[sp.Slug])
@@ -257,7 +259,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		return nil
 	}
 	if scope == "project" {
-		_, err = s.VisitSpecs(visit)
+		_, err = Specs(s).Visit(visit)
 		return report, err
 	}
 	specs, err := s.reviewScopeSpecs(ref)
@@ -279,6 +281,23 @@ type phaseRunKey struct{ bundle, digest, run string }
 // Sealed children name only local members, including on federated bundles.
 // Do not project an external dependency onto a local spec with the same slug.
 // Missing or exempt children may have no bundle, so coverage remains partial.
+func sealedLocalBasis(b ReviewBundle, budget *int) []string {
+	basis := b.Payload.Basis
+	if b.Payload.FederatedManifest != nil || len(basis) == 0 || len(basis) > *budget {
+		return nil
+	}
+	*budget -= len(basis)
+	members := make([]string, 0, len(basis))
+	for slug, digest := range basis {
+		if ValidateSlug(slug) != nil || digest == "" {
+			return nil
+		}
+		members = append(members, slug)
+	}
+	sort.Strings(members)
+	return members
+}
+
 func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error), budget *int) []string {
 	parent, err := ParseScopeRef(b.Payload.Scope.Ref)
 	if err != nil || len(b.Payload.Children) > *budget {
@@ -310,7 +329,14 @@ func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error)
 		if ref.Kind == "spec" {
 			members = append(members, ref.Slug)
 		} else {
-			nested := sealedPhaseChildren(sealed, load, budget)
+			// Older local milestones can seal their membership in Basis
+			// alone. Never substitute it for a broken child chain.
+			var nested []string
+			if len(sealed.Payload.Children) == 0 {
+				nested = sealedLocalBasis(sealed, budget)
+			} else {
+				nested = sealedPhaseChildren(sealed, load, budget)
+			}
 			if len(nested) == 0 {
 				return nil
 			}
@@ -351,14 +377,8 @@ func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)
 						partial = true
 						members = sealedPhaseChildren(b, load, &childBudget)
 					} else {
-						for slug, digest := range b.Payload.Basis {
-							if ValidateSlug(slug) != nil || digest == "" {
-								members = nil
-								break
-							}
-							members = append(members, slug)
-						}
-						sort.Strings(members)
+						limit := remaining
+						members = sealedLocalBasis(b, &limit)
 					}
 				}
 				groups[key] = members
@@ -390,7 +410,7 @@ func addRecordedDecisions(bySpec map[string][]ActivityEvent, owners map[phaseRun
 	seen := map[observed]bool{}
 	for slug, events := range bySpec {
 		for _, e := range events {
-			if e.Kind == ActivityReviewDecided {
+			if e.Kind == settingapi.ActivityReviewDecided {
 				seen[observed{slug, e.Payload["bundle"], e.Payload["run"], e.Payload["decision"]}] = true
 			}
 		}
@@ -405,7 +425,7 @@ func addRecordedDecisions(bySpec map[string][]ActivityEvent, owners map[phaseRun
 				continue
 			}
 			seen[k] = true
-			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: ActivityReviewDecided, EventID: a.AttestationID, OccurredAt: a.AttestedAt, Payload: map[string]string{"decision": a.Decision, "run": a.Run.RunID, "bundle": a.BundleID}})
+			bySpec[slug] = append(bySpec[slug], ActivityEvent{Kind: settingapi.ActivityReviewDecided, EventID: a.AttestationID, OccurredAt: a.AttestedAt, Payload: map[string]string{"decision": a.Decision, "run": a.Run.RunID, "bundle": a.BundleID}})
 		}
 	}
 }

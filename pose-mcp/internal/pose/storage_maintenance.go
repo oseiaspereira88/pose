@@ -9,6 +9,8 @@ import (
 	"sort"
 	"strconv"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 const maintenanceState = "maintenance-last.json"
@@ -89,7 +91,7 @@ func LastMaintenance(root string) MaintenanceReport {
 // preserves existing per-batch collection unless a cadence is requested.
 func BeginMaintenance(root string) (*MaintenanceRound, error) {
 	mode, err := HousekeepingAutoCleanupMode(root)
-	if err != nil || mode == AutoCleanupOff {
+	if err != nil || mode == settingapi.AutoCleanupOff {
 		return nil, err
 	}
 	if _, err = HousekeepingRetentionHours(root); err != nil {
@@ -151,7 +153,7 @@ func BeginMaintenance(root string) (*MaintenanceRound, error) {
 	if err != nil {
 		return nil, err
 	}
-	now := time.Now()
+	now := engineEffects().Now()
 	r := &MaintenanceRound{Mode: mode, cache: cache, release: func() { release(); f.Close() }, started: now, deadline: now.Add(time.Duration(ms) * time.Millisecond), remaining: size, entries: int(count), listingLimit: int(listing)}
 	r.report = MaintenanceReport{At: now.UTC(), Scope: maintenanceKey(root + "\x00" + os.TempDir())}
 	if prev.Scope == r.report.Scope {
@@ -179,7 +181,7 @@ func (r *MaintenanceRound) listTop(dir string) ([]os.DirEntry, error) {
 	var candidates []os.DirEntry
 	remaining := r.listingLimit
 	for {
-		if !time.Now().Before(r.deadline) {
+		if !engineEffects().Now().Before(r.deadline) {
 			r.report.Partial = "time"
 			return nil, nil
 		}
@@ -202,7 +204,7 @@ func (r *MaintenanceRound) listTop(dir string) ([]os.DirEntry, error) {
 		}
 	}
 	sort.Slice(candidates, func(i, j int) bool { return candidates[i].Name() < candidates[j].Name() })
-	if !time.Now().Before(r.deadline) {
+	if !engineEffects().Now().Before(r.deadline) {
 		r.report.Partial = "time"
 		return nil, nil
 	}
@@ -213,7 +215,7 @@ func (r *MaintenanceRound) Admit() bool {
 	if r == nil {
 		return true
 	}
-	if time.Now().After(r.deadline) {
+	if engineEffects().Now().After(r.deadline) {
 		r.report.Partial = "time"
 		return false
 	}
@@ -229,7 +231,7 @@ func (r *MaintenanceRound) Reserve(bytes int64) bool {
 	if r == nil {
 		return true
 	}
-	if time.Now().After(r.deadline) {
+	if engineEffects().Now().After(r.deadline) {
 		r.report.Partial = "time"
 		return false
 	}
@@ -280,7 +282,7 @@ func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.
 			return false
 		}
 		for {
-			if time.Now().After(r.deadline) {
+			if engineEffects().Now().After(r.deadline) {
 				r.report.Partial = "time"
 				return false
 			}
@@ -289,7 +291,7 @@ func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.
 				return false
 			}
 			for _, child := range children {
-				if time.Now().After(r.deadline) {
+				if engineEffects().Now().After(r.deadline) {
 					r.report.Partial = "time"
 					return false
 				}
@@ -389,7 +391,7 @@ func (r *MaintenanceRound) compactWorkLedger(root string) error {
 		if !os.SameFile(info, current) || !ExclusiveResidueFile(f) || current.Mode().Perm()&0077 != 0 {
 			return ErrInstanceFileChanged
 		}
-		ledger, expect, err := readWorkLedger(g.Root, time.Now().UTC())
+		ledger, expect, err := readWorkLedger(g.Root, engineEffects().Now().UTC())
 		if err != nil {
 			return err
 		}

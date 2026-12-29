@@ -5,6 +5,8 @@ package cli
 // and a cancelled run stops its process groups.
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
+
 	"encoding/json"
 	"fmt"
 	"os"
@@ -226,11 +228,11 @@ func TestDefaultValidationJobsFollowsTheBudget(t *testing.T) {
 			}
 			return nil, os.ErrNotExist
 		}
-		if got := defaultValidationJobs(effectiveValidationResources(read, c.cores)); got != c.want {
+		if got := valcap.DefaultJobs(valcap.EffectiveResources(read, c.cores)); got != c.want {
 			t.Errorf("%s: %d jobs, want %d", c.name, got, c.want)
 		}
 	}
-	if jobs := defaultValidationJobs(effectiveValidationResources(os.ReadFile, runtime.NumCPU())); jobs < 1 || jobs > 8 {
+	if jobs := valcap.DefaultJobs(valcap.EffectiveResources(os.ReadFile, runtime.NumCPU())); jobs < 1 || jobs > 8 {
 		t.Fatalf("default jobs on this machine: %d", jobs)
 	}
 }

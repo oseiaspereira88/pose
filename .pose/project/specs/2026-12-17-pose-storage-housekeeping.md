@@ -64,6 +64,8 @@ Automação restrita aos itens de menor risco. A manutenção de dados compartil
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. A reconferência após mover respeita o prazo e o censo admitido. A consulta de delegações ocorre apenas quando há candidato de revisão. Evidências em knowledge:pose-continuation-12.
+
 2026-12-28 — knowledge:pose-continuation-09. R1–3. A manutenção automática compacta apenas as reservas vencidas da fila, sob trava e com gravação condicional. TestMaintenanceQueueCache confere preservação das reservas vivas. TestMaintenanceFreeSpace confere sinal e indisponibilidade. O doctor separa a variação observada de espaço no volume dos bytes lógicos. Outros escritores e descritores abertos impedem atribuição exata. A rodada reconfere o prazo depois da intenção e antes de iniciar a remoção.
 
 2026-12-28 — knowledge:pose-continuation-08. R2. POSE_MAINTENANCE_LISTING_ENTRIES aceita de 1 a 100.000 nomes por listagem superior, com padrão de 32.768. Lotes de até 64 incluem nomes alheios ao POSE. Uma leitura adicional distingue o limite exato de uma lista truncada. Se o diretório exceder o teto, a rodada automática preserva o cursor e não coleta. O operador pode ajustar o teto ou fazer o censo manual. TestMaintenanceListingCeiling cobre ordenação, limite, prazo e censo manual. O prazo não interrompe uma chamada de E/S já bloqueada.
@@ -82,7 +84,7 @@ Não há garantia de teto durante leitura de diretório, travas e remoção em c
 ### Requirement trace
 
 - R1 [deferred-integration: falta incorporar caches ao planejador comum] test:TestAutoCollectFollowsTheSetting
-- R2 [deferred-integration: falta limitar E/S bloqueante] test:TestMaintenanceLimits test:TestMaintenanceNestedBudget test:TestMaintenanceInvalidCursor test:TestMaintenanceListingCeiling
+- R2 [deferred-integration: falta limitar E/S bloqueante] test:TestMaintenanceLimits test:TestMaintenanceNestedBudget test:TestMaintenanceInvalidCursor test:TestMaintenanceListingCeiling test:TestMaintenanceRecheck
 - R3 [deferred-integration: doctor indica remoção lógica sem estimar bytes físicos] test:TestMaintenancePolicyRefusal
 - R4 [satisfied] test:TestMaintenanceLimits test:TestAPendingAsideWaitsForItsOwnRemoval
 

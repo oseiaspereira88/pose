@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 	usagepkg "github.com/harne8/pose-mcp/internal/usage"
 )
 
@@ -535,7 +536,7 @@ func TestAStartThatFailsAfterMovingTheSpecResumesWithTheAdvertisedCommand(t *tes
 	}
 	started := 0
 	for _, e := range events {
-		if e.Kind == posemodel.ActivitySpecStarted && e.Spec == "work" {
+		if e.Kind == settingapi.ActivitySpecStarted && e.Spec == "work" {
 			started++
 		}
 	}

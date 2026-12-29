@@ -224,22 +224,25 @@ func readCheckpointSlot(cache *os.Root) (checkpointQuarantine, error) {
 // RecoverStorageCheckpoint requires the digest of the explicit selection.
 // The producer's own terminal check runs under the same lease as the plan.
 func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	return s.withGovernanceWriteGuard("storage.checkpoint.recover", func(g Store) error {
+		if err := ctx.Err(); err != nil {
+			return err
+		}
 		preview := func() (CleanupPlan, error) {
-			return PlanStorageCleanup(ctx, g.Root, selection, time.Now())
+			return PlanStorageCleanup(ctx, g.Root, selection, engineEffects().Now())
 		}
 		p, err := preview()
 		if err != nil || !p.Complete || p.Class != StorageOperational || digest == "" {
 			return ErrInstanceFileChanged
 		}
 		if p.Action == "keep" && p.Reason == "checkpoint-absent" {
-			cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
-			if err != nil {
-				return ErrInstanceFileChanged
-			}
-			defer cache.Close()
-			q, err := readCheckpointSlot(cache)
-			if err != nil || q.Plan.Selection != selection || q.Plan.Digest != digest || q.Plan.Project != p.Project {
+			// Rebuild the pre-removal census, including current project,
+			// policy, revision and terminal state, before acknowledging replay.
+			_, q, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
+			if err != nil || q.Plan.Digest != digest {
 				return ErrInstanceFileChanged
 			}
 			return nil
@@ -393,8 +396,14 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 }
 
 func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+	if err := ctx.Err(); err != nil {
+		return err
+	}
 	return s.withGovernanceWriteGuard("storage.checkpoint.restore", func(g Store) error {
-		p, _, err := checkpointRestore(ctx, g.Root, selection, time.Now())
+		if err := ctx.Err(); err != nil {
+			return err
+		}
+		p, _, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
 		if err != nil || p.Digest != digest {
 			return ErrInstanceFileChanged
 		}
@@ -403,7 +412,7 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 			return err
 		}
 		defer dir.Close()
-		current, q, err := checkpointRestore(ctx, g.Root, selection, time.Now())
+		current, q, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
 		if err != nil || current != p {
 			return ErrInstanceFileChanged
 		}

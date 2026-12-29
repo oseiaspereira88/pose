@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func specNeedRepo(t *testing.T) (string, func(args ...string) string) {
@@ -165,11 +167,11 @@ func TestSurfaceGlobs(t *testing.T) {
 		}
 	}
 	for _, bad := range []string{`"x"`, `["/abs"]`, `["a/../b"]`, `["a//b"]`, `["["]`, `[""]`} {
-		if _, err := ParseSurfaceGlobs(bad); err == nil {
+		if _, err := settingapi.ParseSurfaceGlobs(bad); err == nil {
 			t.Errorf("%s was accepted", bad)
 		}
 	}
-	if globs, err := ParseSurfaceGlobs(`["a/**","b/*.go"]`); err != nil || len(globs) != 2 {
+	if globs, err := settingapi.ParseSurfaceGlobs(`["a/**","b/*.go"]`); err != nil || len(globs) != 2 {
 		t.Fatal(globs, err)
 	}
 }

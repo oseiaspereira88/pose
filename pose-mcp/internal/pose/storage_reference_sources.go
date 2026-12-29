@@ -1,6 +1,8 @@
 package pose
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
+
 	"bytes"
 	"crypto/sha256"
 	"encoding/json"
@@ -161,7 +163,7 @@ func (s *storageSources) consume(kind, scope, rel string, raw []byte) {
 		s.attestations[att.AttestationID] = ReviewBundleChild{Scope: scope, BundleID: att.BundleID, BundleDigest: att.BundleDigest}
 	case "generation.json":
 		var d IndexGenerationDescriptor
-		if !storageJSON(raw, &d) || d.validate() != nil {
+		if !storageJSON(raw, &d) || d.Validate() != nil {
 			g.loss("", "invalid-generation")
 			return
 		}
@@ -385,7 +387,7 @@ func (s *storageSources) resultClaims(sp Spec, id string) {
 func (s *storageSources) finish() {
 	g := s.g
 	store := Store{Root: s.root, FS: s.texts}
-	specs, err := store.ListSpecs("", "")
+	specs, err := Specs(store).List("", "")
 	if err != nil {
 		g.loss("", "spec-catalogue")
 	}
@@ -454,7 +456,7 @@ func (s *storageSources) finish() {
 		if filepath.Dir(filename) != roadmaps || !strings.HasSuffix(filename, ".md") || strings.EqualFold(filepath.Base(filename), "README.md") {
 			continue
 		}
-		rm, err := parseRoadmapFile(s.texts, filename, strings.TrimSuffix(filepath.Base(filename), ".md"), false)
+		rm, err := specapi.ReadRoadmap(s.texts, filename, strings.TrimSuffix(filepath.Base(filename), ".md"), false)
 		if err != nil || ValidateSlug(rm.Slug) != nil {
 			g.loss("", "roadmap")
 			continue

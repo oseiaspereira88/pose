@@ -1,10 +1,11 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -38,7 +39,7 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	claims := []posemodel.ArtifactClaim{}
 	problems := []string{}
 	excluded := map[string]bool{}
-	specs, err := store.VisitSpecs(func(full posemodel.Spec) error {
+	specs, err := posemodel.Specs(store).Visit(func(full posemodel.Spec) error {
 		if full.Status != "in-progress" {
 			return nil
 		}
@@ -79,11 +80,11 @@ func cmdReviewGroups(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	// A member cap that cannot be used is reported, never taken silently
 	// for the default (batch round 28, F3).
-	maxMembers, capErr := posemodel.ReviewBatchGroupMaxMembersChecked(root)
+	maxMembers, capErr := posemodel.SettingsReader(posemodel.Store{Root: root}).ReviewGroupLimit()
 	if capErr != nil {
 		problems = append(problems, fmt.Sprintf("the group member cap: %v; the default %d is used", capErr, posemodel.ReviewGroupMaxMembers))
 	}
-	groups, invalid := posemodel.ProposeReviewGroupsOf(maxMembers, kept, claims, "review-"+time.Now().UTC().Format("20060102"), local)
+	groups, invalid := posemodel.ProposeReviewGroupsOf(maxMembers, kept, claims, "review-"+core.SystemClock().Now().UTC().Format("20060102"), local)
 	for _, slug := range invalid {
 		problems = append(problems, "spec "+slug+": the slug is not valid and cannot name a command")
 	}

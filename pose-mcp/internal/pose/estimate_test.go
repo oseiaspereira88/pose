@@ -34,7 +34,7 @@ func TestEstimateCommitted(t *testing.T) {
 
 func TestEstimateMilestoneAfter(t *testing.T) {
 	s := fixtureStore(t)
-	dir := s.roadmapsDir()
+	dir := InstancePath(s.Root, "roadmaps")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -104,5 +104,31 @@ func TestEstimateFromCheckout(t *testing.T) {
 	writeReviewFixture(t, before, ".pose/specs/uncommitted.md", "bad")
 	if _, err := EstimateFromCheckout(s, "project", before, now); err == nil {
 		t.Fatal("accepted dirty checkout")
+	}
+}
+
+func TestCalibrationWeeklyOrigins(t *testing.T) {
+	t.Parallel()
+	now := time.Date(2026, 12, 28, 0, 0, 0, 0, time.UTC)
+	var samples []deliverySample
+	for week := 0; week < 32; week++ {
+		samples = append(samples, deliverySample{now.Add(-time.Duration(week) * forecastWeek), 1})
+	}
+	got := calibratedDelivery(samples, now, 1)
+	if got.Backtests != 12 || got.Within50 != 12 || got.Within85 != 12 {
+		t.Fatal(got)
+	}
+	future := append(samples, deliverySample{now.Add(time.Hour), 99})
+	if !reflect.DeepEqual(calibratedDelivery(future, now, 1), got) {
+		t.Fatal("future information entered calibration")
+	}
+	// Three idle weeks leave three origins without an observation.
+	delayed := calibratedDelivery(samples[3:], now, 1)
+	sparse := calibratedDelivery(samples[:1], now, 1)
+	if sparse.Unforecastable != 12 || sparse.Unobserved != 0 || sparse.Backtests != 0 {
+		t.Fatal(sparse)
+	}
+	if delayed.Backtests != 9 || delayed.Unobserved != 3 || delayed.Unforecastable != 0 {
+		t.Fatal(delayed)
 	}
 }

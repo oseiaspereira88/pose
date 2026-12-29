@@ -7,6 +7,7 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Spec pose-reclaims-its-own-leftovers R3 (ADR
@@ -41,14 +42,14 @@ func TestTheBatchFlowCollectsLeftoversAsTheSettingAllows(t *testing.T) {
 		t.Fatalf("finish: %d %s", code, out)
 	}
 	c := doc.Batch.Cleanup
-	if c == nil || c.Mode != posemodel.AutoCleanupProven || len(c.Removed) != 0 || c.Unproven != 1 {
+	if c == nil || c.Mode != settingapi.AutoCleanupProven || len(c.Removed) != 0 || c.Unproven != 1 {
 		t.Fatalf("the finish's collection under the default: %+v\n%s", c, out)
 	}
 	if _, err := os.Stat(unowned); err != nil {
 		t.Fatalf("the default collected a directory without an owner file: %v", err)
 	}
 
-	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"`+posemodel.SettingHousekeepingAutoCleanup+`":"retention"}}`+"\n")
+	writeCloseoutCLIFile(t, root, ".pose/policy/settings.json", `{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingAutoCleanup+`":"retention"}}`+"\n")
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "collect by retention", "-m", "POSE-Spec: batchspec")
 	code, doc, out = runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")
@@ -56,7 +57,7 @@ func TestTheBatchFlowCollectsLeftoversAsTheSettingAllows(t *testing.T) {
 		t.Fatalf("second prepare: %s", out)
 	}
 	c = doc.Batch.Cleanup
-	if c == nil || c.Mode != posemodel.AutoCleanupRetention || len(c.Removed) != 1 || c.Removed[0].Path != unowned || c.Freed < 10 {
+	if c == nil || c.Mode != settingapi.AutoCleanupRetention || len(c.Removed) != 1 || c.Removed[0].Path != unowned || c.Freed < 10 {
 		t.Fatalf("the prepare after a finished batch did not collect by retention: %+v\n%s", c, out)
 	}
 	if _, err := os.Stat(unowned); !os.IsNotExist(err) {
@@ -68,7 +69,7 @@ func TestTheBatchFlowCollectsLeftoversAsTheSettingAllows(t *testing.T) {
 	}
 	recorded := 0
 	for _, e := range events {
-		if e.Kind == posemodel.ActivityLeftoverCollected && e.Payload["entry"] == "pose-index-424242" && e.Payload["family"] == "index-scratch" {
+		if e.Kind == settingapi.ActivityLeftoverCollected && e.Payload["entry"] == "pose-index-424242" && e.Payload["family"] == "index-scratch" {
 			recorded++
 		}
 	}

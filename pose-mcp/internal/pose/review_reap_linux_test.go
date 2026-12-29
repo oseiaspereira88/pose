@@ -290,3 +290,91 @@ func TestReviewFallbackRejectsCopiedCheckout(t *testing.T) {
 		t.Fatalf("unrelated process ended: %v", err)
 	}
 }
+
+func TestCheckoutRescanAfterTransientOpacity(t *testing.T) {
+	for _, marked := range []bool{true, false} {
+		calls := 0
+		var limit time.Time
+		_, n, err := verifyCheckoutProcesses([]byte("marker"), map[int]string{7: "old"}, func(entry []byte, d time.Time) ([]int, map[int]string, error) {
+			calls++
+			if calls == 1 {
+				limit = d
+				return nil, map[int]string{7: "new"}, nil
+			}
+			if !limit.Equal(d) || string(entry) != "marker" {
+				t.Fatal("changed scan scope")
+			}
+			if marked {
+				return []int{8}, nil, nil
+			}
+			return nil, nil, nil
+		})
+		if calls != 2 || marked != (err != nil) || n != 0 {
+			t.Fatal(calls, n, err)
+		}
+	}
+}
+
+func TestExitedOpaqueChildIsNotLive(t *testing.T) {
+	child := opaqueProcess(t)
+	pid := child.Process.Pid
+	if err := child.Process.Kill(); err != nil {
+		t.Fatal(err)
+	}
+	deadline := time.Now().Add(time.Second)
+	for {
+		z, err := reviewProcessZombie(pid)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if z {
+			break
+		}
+		if time.Now().After(deadline) {
+			t.Fatal("child did not exit")
+		}
+		time.Sleep(time.Millisecond)
+	}
+	_, opaque, err := reviewMarkedProcesses([]byte("missing"), time.Now().Add(reviewReapWait))
+	if err != nil || opaque[pid] != "" {
+		t.Fatal("exited child retained", err)
+	}
+}
+
+func TestCheckoutInventoryUsesOriginalDeadline(t *testing.T) {
+	t.Parallel()
+	for _, mode := range []string{"clear", "still opaque", "overdue", "marked"} {
+		start := time.Unix(42, 0)
+		now := start
+		calls := 0
+		_, _, err := verifyCheckoutWithin([]byte("entry"), nil, func(_ []byte, limit time.Time) ([]int, map[int]string, error) {
+			if limit != start.Add(reviewReapWait) {
+				t.Fatal("deadline changed")
+			}
+			calls++
+			if calls > 12 {
+				switch mode {
+				case "clear":
+					return nil, nil, nil
+				case "overdue":
+					now = limit
+					return nil, nil, nil
+				case "marked":
+					return []int{90}, nil, nil
+				}
+			}
+			return nil, map[int]string{80: "start"}, nil
+		}, func() time.Time { return now }, func(d time.Duration) {
+			if d <= 0 || d > 100*time.Millisecond {
+				t.Fatal(d)
+			}
+			now = now.Add(d)
+		})
+		if (err == nil) != (mode == "clear") || calls < 13 || now.After(start.Add(reviewReapWait)) {
+			t.Fatalf("%s: %v after %d scans", mode, err, calls)
+		}
+		if mode == "marked" && calls != 13 {
+			t.Fatal("retried a live match")
+		}
+	}
+}

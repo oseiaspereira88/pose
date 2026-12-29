@@ -227,21 +227,21 @@ func TestAttentionListsReachedMilestones(t *testing.T) {
 func TestReachedMilestoneOfADoneRoadmapIsNotListed(t *testing.T) {
 	root, s := roadmapDependencyFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: done")
-	if got, err := s.ReachedMilestones(""); err != nil || len(got) != 0 {
+	if got, err := Progress(s).ReachedMilestones(""); err != nil || len(got) != 0 {
 		t.Fatalf("a done roadmap lists milestones: %v %v", got, err)
 	}
 }
 
 func TestRoadmapIsReachedWhenEveryMilestoneIsApproved(t *testing.T) {
 	root, s := roadmapDependencyFixture(t)
-	if s.RoadmapReached("program") {
+	if Progress(s).RoadmapReached("program") {
 		t.Fatal("a roadmap with open milestones read reached")
 	}
 	editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
 	approveCore(t, s, now.Add(2*time.Minute))
-	if !s.RoadmapReached("program") {
+	if !Progress(s).RoadmapReached("program") {
 		t.Fatal("a roadmap with every milestone approved did not read reached")
 	}
 }
@@ -265,7 +265,7 @@ func TestStartWarnsOfAnUnclosedAfter(t *testing.T) {
 	if len(after.Warnings) != 0 {
 		t.Fatalf("start reported a closed milestone: %v", after.Warnings)
 	}
-	if before.Digest != after.Digest || startPlanDigest(before) != before.Digest {
+	if before.Digest != after.Digest || before.PlanDigest() != before.Digest {
 		t.Fatalf("a warning moved the digest of the reviewed plan: %s, %s", before.Digest, after.Digest)
 	}
 	if !before.Ready {
@@ -355,7 +355,7 @@ func TestAStaleApprovalIsLeftToTheClose(t *testing.T) {
 	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
 		t.Fatalf("a recorded approval was listed: %v %v", items, err)
 	}
-	if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 1 {
+	if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
 		t.Fatalf("the close of a member does not see the stale approval: %v %v", reached, err)
 	}
 }
@@ -370,7 +370,7 @@ func TestAnUnreadableApprovalIsNotReached(t *testing.T) {
 		t.Fatalf("a lost read reported a reached milestone: %v %v %+v", items, err, cov)
 	}
 	s.FS = deniedFiles{Files: NativeFiles(), suffix: "review.json"}
-	if reached, err := s.ReachedMilestones(""); err == nil {
+	if reached, err := Progress(s).ReachedMilestones(""); err == nil {
 		t.Fatalf("a failed review read as no approval: %v", reached)
 	}
 }

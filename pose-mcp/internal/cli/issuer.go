@@ -5,13 +5,14 @@ package cli
 // here prints or returns private key material.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"crypto/ed25519"
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
 	"io"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -39,7 +40,7 @@ func cmdIssuerInit(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) != 1 || strings.HasPrefix(args[0], "-") {
 		return usageError(stderr, issuerUsage)
 	}
-	key, err := posemodel.CreateIssuerKey(root, args[0], time.Now())
+	key, err := posemodel.CreateIssuerKey(root, args[0], core.SystemClock().Now())
 	if err != nil {
 		render(stdout, stderr).Failure("pose issuer init: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
@@ -273,7 +274,7 @@ func cmdIssuerRotate(root string, args []string, stdout, stderr io.Writer) int {
 		return false
 	}
 	attestations, human := inList("trusted_attestation_issuers"), inList("human_authority_issuers")
-	_, current, err := posemodel.RotateIssuerKey(root, name, time.Now())
+	_, current, err := posemodel.RotateIssuerKey(root, name, core.SystemClock().Now())
 	if err != nil {
 		render(stdout, stderr).Failure("pose issuer rotate: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1

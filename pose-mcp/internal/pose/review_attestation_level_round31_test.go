@@ -5,6 +5,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 31, N807: a run-backed attestation is written at schema 2 with
@@ -21,7 +23,7 @@ func TestARunBackedAttestationStatesItsVerifiedReviewerLevel(t *testing.T) {
 	if err != nil || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
-	recorded, err := f.store.LoadReviewAttestation(conclusion.Attestation)
+	recorded, err := Evidence(f.store).LoadReviewAttestation(conclusion.Attestation)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,9 +37,9 @@ func TestARunBackedAttestationStatesItsVerifiedReviewerLevel(t *testing.T) {
 	if _, err := f.store.verifyRunReviewReference(f.bundle, recorded); err != nil {
 		t.Fatalf("the stated level does not verify: %v", err)
 	}
-	other := ReviewerLevelVendor
+	other := settingapi.ReviewerLevelVendor
 	if recorded.Run.ReviewerLevel == other {
-		other = ReviewerLevelSession
+		other = settingapi.ReviewerLevelSession
 	}
 	tampered := recorded
 	ref := *recorded.Run

@@ -1,6 +1,8 @@
 package pose
 
 import (
+	specapi "github.com/harne8/pose-mcp/internal/specs"
+
 	fedcap "github.com/harne8/pose-mcp/internal/federation"
 
 	"bytes"
@@ -192,7 +194,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		return plan, specTransferError("source-and-destination-must-be-distinct-projects")
 	}
 	if effectiveDate == "" {
-		effectiveDate = time.Now().UTC().Format(time.DateOnly)
+		effectiveDate = engineEffects().Now().UTC().Format(time.DateOnly)
 	}
 	if _, err := time.Parse(time.DateOnly, effectiveDate); err != nil {
 		return plan, specTransferError("invalid-effective-date")
@@ -242,7 +244,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 	if err := requireSpecTransferCapability(NativeFiles(), destinationStore); err != nil {
 		return plan, err
 	}
-	sourceSpec, err := sourceStore.GetSpec(request.Source.Slug)
+	sourceSpec, err := Specs(sourceStore).Get(request.Source.Slug)
 	if err != nil {
 		return plan, specTransferError("source-spec-unavailable")
 	}
@@ -266,7 +268,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		return plan, specTransferError("transfer-in-progress")
 	}
 
-	destinationSpec, destErr := destinationStore.GetSpec(request.Destination.Slug)
+	destinationSpec, destErr := Specs(destinationStore).Get(request.Destination.Slug)
 	destinationExists := destErr == nil && destinationSpec != nil
 	if destErr != nil {
 		var conflict SpecIdentityConflictError
@@ -367,8 +369,8 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		plan.DestinationStatus = destinationSpec.Status
 	}
 	plan.FinalDestinationStatus = finalStatus
-	plan.DestinationStageDigest = digestHex([]byte(setSpecLifecycle(destinationRaw, request.Destination.Slug, "blocked")))
-	plan.DestinationFinalDigest = digestHex([]byte(setSpecLifecycle(destinationRaw, request.Destination.Slug, finalStatus)))
+	plan.DestinationStageDigest = digestHex([]byte(specapi.SetLifecycle(destinationRaw, request.Destination.Slug, "blocked")))
+	plan.DestinationFinalDigest = digestHex([]byte(specapi.SetLifecycle(destinationRaw, request.Destination.Slug, finalStatus)))
 	if terminal {
 		// The executor is never written: staging and activation only prove
 		// it is still the reviewed, closed file the plan was made against.
@@ -640,11 +642,11 @@ func transferPathClean(files Files, root, relative string) error {
 }
 
 func transferGitRevision(root string) (string, error) {
-	top, err := RawHistoryGit(root, "rev-parse", "--show-toplevel").Output()
+	top, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "--show-toplevel"))
 	if err != nil || !sameProjectRoot(NativeFiles(), root, strings.TrimSpace(string(top))) {
 		return "", errors.New("not-a-project-root")
 	}
-	head, err := RawHistoryGit(root, "rev-parse", "--verify", "HEAD").Output()
+	head, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "--verify", "HEAD"))
 	if err != nil {
 		return "", err
 	}
@@ -700,7 +702,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 			blockers = append(blockers, "unavailable-project:"+projectID)
 			continue
 		}
-		specs, err := store.ListSpecs("", "")
+		specs, err := Specs(store).List("", "")
 		if err != nil {
 			blockers = append(blockers, "unreadable-spec-index:"+projectID)
 			continue
@@ -722,7 +724,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 				return nil, nil, err
 			}
 		}
-		roadmaps, err := store.ListRoadmaps()
+		roadmaps, err := Roadmaps(store).List()
 		if err != nil {
 			blockers = append(blockers, "unreadable-roadmap-index:"+projectID)
 			continue
@@ -743,7 +745,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 				blockers = append(blockers, "reference-inventory-limit:10000")
 				break
 			}
-			path := filepath.Join(store.roadmapsDir(), roadmap.Slug+".md")
+			path := filepath.Join(InstancePath(store.Root, "roadmaps"), roadmap.Slug+".md")
 			if err := add(projectID, ArtifactRef{Project: projectID, Kind: "roadmap", Slug: roadmap.Slug}, path, "", refs); err != nil {
 				return nil, nil, err
 			}
@@ -872,7 +874,7 @@ func renderTransferredSpec(sourceRaw string, spec Spec, sourceProject, destinati
 	if frontmatterEnd < 0 {
 		return "", specTransferError("unsupported-spec-layout")
 	}
-	transferred := setSpecLifecycle(sourceRaw, destinationSlug, status)
+	transferred := specapi.SetLifecycle(sourceRaw, destinationSlug, status)
 	fm, _ := SplitFrontmatter(transferred)
 	if fm["slug"] != destinationSlug || fm["status"] != status {
 		return "", specTransferError("unsupported-spec-layout")
@@ -911,38 +913,6 @@ func renderTransferredSpec(sourceRaw string, spec Spec, sourceProject, destinati
 		lines[i] = line[:colon+1] + " " + qualified
 	}
 	return strings.Join(lines, "\n"), nil
-}
-
-func setSpecLifecycle(content, slug, status string) string {
-	lines := strings.Split(content, "\n")
-	inFrontmatter := false
-	statusUpdated := false
-	slugUpdated := false
-	for i, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if i == 0 && trimmed == "---" {
-			inFrontmatter = true
-			continue
-		}
-		if inFrontmatter && trimmed == "---" {
-			break
-		}
-		if !inFrontmatter {
-			continue
-		}
-		if strings.HasPrefix(trimmed, "status:") {
-			lines[i] = "status: " + status
-			statusUpdated = true
-		}
-		if strings.HasPrefix(trimmed, "slug:") {
-			lines[i] = "slug: " + slug
-			slugUpdated = true
-		}
-	}
-	if !statusUpdated || !slugUpdated {
-		return content
-	}
-	return strings.Join(lines, "\n")
 }
 
 func renderTransferRedirectStub(source, destination ArtifactRef) string {
@@ -1059,7 +1029,7 @@ func validateTerminalTargetRef(resolver ArtifactResolver, raw string, mustBeOpen
 	if err != nil {
 		return specTransferError("requirement-map-target-unavailable")
 	}
-	spec, err := store.GetSpec(ref.Slug)
+	spec, err := Specs(store).Get(ref.Slug)
 	if err != nil || spec == nil {
 		return specTransferError("requirement-map-target-unavailable")
 	}
@@ -1675,7 +1645,7 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Stor
 	if sourceStore.Root == "" || destinationStore.Root == "" || sameProjectRoot(NativeFiles(), sourceStore.Root, destinationStore.Root) {
 		return specTransferError("invalid-plan")
 	}
-	source, err := sourceStore.GetSpec(plan.Source.Slug)
+	source, err := Specs(sourceStore).Get(plan.Source.Slug)
 	if err != nil {
 		return specTransferError("source-spec-unavailable")
 	}
@@ -1687,7 +1657,7 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Stor
 		return err
 	}
 	if plan.DestinationExists {
-		destination, err := destinationStore.GetSpec(plan.Destination.Slug)
+		destination, err := Specs(destinationStore).Get(plan.Destination.Slug)
 		if err != nil {
 			return specTransferError("destination-spec-unavailable")
 		}
@@ -1713,7 +1683,7 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Stor
 			return err
 		}
 		if impact.Owner.Kind == "spec" {
-			owner, err := store.GetSpec(impact.Owner.Slug)
+			owner, err := Specs(store).Get(impact.Owner.Slug)
 			if err != nil {
 				return specTransferError("reference-unavailable")
 			}
@@ -1923,7 +1893,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 			if currentDigest == plan.DestinationFinalDigest && sourceRetired {
 				// The intended final status already matched the original executor status.
 			} else {
-				staged := []byte(setSpecLifecycle(string(destinationCurrent), plan.Destination.Slug, "blocked"))
+				staged := []byte(specapi.SetLifecycle(string(destinationCurrent), plan.Destination.Slug, "blocked"))
 				if digestHex(staged) != plan.DestinationStageDigest {
 					return status, specTransferError("plan-digest-mismatch")
 				}
@@ -1941,7 +1911,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		if err != nil || digestHex(sourceRaw) != plan.SourceDigest {
 			return status, specTransferError("source-changed-before-stage")
 		}
-		sourceSpec, err := sourceStore.GetSpec(plan.Source.Slug)
+		sourceSpec, err := Specs(sourceStore).Get(plan.Source.Slug)
 		if err != nil {
 			return status, specTransferError("source-spec-unavailable")
 		}
@@ -2041,7 +2011,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 			return status, specTransferError("compare-and-swap-conflict")
 		}
 	} else if stagedDigest == plan.DestinationStageDigest {
-		final := []byte(setSpecLifecycle(string(staged), plan.Destination.Slug, plan.FinalDestinationStatus))
+		final := []byte(specapi.SetLifecycle(string(staged), plan.Destination.Slug, plan.FinalDestinationStatus))
 		if digestHex(final) != plan.DestinationFinalDigest {
 			return status, specTransferError("plan-digest-mismatch")
 		}
@@ -2081,7 +2051,7 @@ func recordTransferReceipt(root string, plan SpecTransferPlan, projectID, phase 
 	} else if !os.IsNotExist(err) {
 		return err
 	}
-	receipt := specTransferReceipt{SchemaVersion: SpecTransferSchemaVersion, OperationID: plan.OperationID, PlanDigest: plan.Digest, ProjectID: projectID, Phase: phase, Files: uniqueStrings(files), RecordedAt: time.Now().UTC().Format(time.RFC3339Nano)}
+	receipt := specTransferReceipt{SchemaVersion: SpecTransferSchemaVersion, OperationID: plan.OperationID, PlanDigest: plan.Digest, ProjectID: projectID, Phase: phase, Files: uniqueStrings(files), RecordedAt: engineEffects().Now().UTC().Format(time.RFC3339Nano)}
 	return writeTransferJSONExclusive(path, receipt)
 }
 
@@ -2142,7 +2112,7 @@ func invalidateTransferredActions(store Store, plan SpecTransferPlan) error {
 		event := ActionEvent{Type: ActionEventInvalidated, Actor: "agent:pose-spec-transfer", Execution: plan.OperationID,
 			Reason:         "spec transferred to " + plan.Destination.String() + "; this request and any answer stay with the source project and grant nothing in the destination",
 			IdempotencyKey: "transfer:" + plan.OperationID + ":" + action.ID}
-		if _, err := store.appendActionEvent(action.ID, event, -1, time.Now()); err != nil && !errors.Is(err, ErrActionNotOpen) {
+		if _, err := store.appendActionEvent(action.ID, event, -1, engineEffects().Now()); err != nil && !errors.Is(err, ErrActionNotOpen) {
 			return specTransferError("action-request-invalidation-failed")
 		}
 	}

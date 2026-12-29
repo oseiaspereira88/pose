@@ -121,7 +121,7 @@ func readInsightHistory(root string) ([]insightRecord, int, error) {
 func aggregateInsightRows(records []insightRecord, groupBy string, sinceDays int) ([]InsightRow, int) {
 	cutoff := time.Time{}
 	if sinceDays > 0 {
-		cutoff = time.Now().UTC().AddDate(0, 0, -sinceDays)
+		cutoff = engineEffects().Now().UTC().AddDate(0, 0, -sinceDays)
 	}
 	skipped := 0
 	buckets := map[string]*InsightRow{}

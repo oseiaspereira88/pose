@@ -1408,7 +1408,7 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 	base := map[string]any{"schema_version": ReviewSchemaVersion, "scope": ref, "policy": string(policyRaw), "profile": string(profileRaw)}
 	switch scope.Kind {
 	case "spec":
-		sp, err := s.GetSpec(scope.Slug)
+		sp, err := Specs(s).Get(scope.Slug)
 		if err != nil {
 			return "", err
 		}
@@ -1424,7 +1424,7 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 		}
 		base["components"] = sp.Components
 	case "milestone":
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return "", err
 		}
@@ -1457,7 +1457,7 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 		base["section"] = roadmapMilestoneSection(rm.Body, target.ID)
 		base["children"] = children
 	case "roadmap":
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return "", err
 		}
@@ -1517,7 +1517,7 @@ func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
 		return
 	}
 	if eval.BundleID != "" {
-		if bundle, err := s.LoadReviewBundle(eval.BundleID); err == nil {
+		if bundle, err := Evidence(s).LoadReviewBundle(eval.BundleID); err == nil {
 			var att *ReviewAttestation
 			if eval.AttestationID != "" {
 				if attestations, listErr := s.ListReviewAttestations(eval.BundleID); listErr == nil {
@@ -2477,15 +2477,15 @@ func (s Store) reviewBundlesLegacyAttemptExempt(scope ScopeRef, policy ReviewPol
 	var createdAt string
 	switch scope.Kind {
 	case "spec":
-		if sp, err := s.GetSpec(scope.Slug); err == nil {
+		if sp, err := Specs(s).Get(scope.Slug); err == nil {
 			createdAt = sp.CreatedAt
 		}
 	case "milestone":
-		if rm, err := s.GetRoadmap(scope.Roadmap); err == nil {
+		if rm, err := Roadmaps(s).Get(scope.Roadmap); err == nil {
 			createdAt = rm.CreatedAt
 		}
 	case "roadmap":
-		if rm, err := s.GetRoadmap(scope.Slug); err == nil {
+		if rm, err := Roadmaps(s).Get(scope.Slug); err == nil {
 			createdAt = rm.CreatedAt
 		}
 	}
@@ -2611,13 +2611,13 @@ func (s Store) latestNegativeReview(ref string) (*ReviewBundle, *ReviewAttestati
 func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 	switch scope.Kind {
 	case "spec":
-		sp, err := s.GetSpec(scope.Slug)
+		sp, err := Specs(s).Get(scope.Slug)
 		if err != nil {
 			return false, err
 		}
 		return sp.Status == "done", nil
 	case "milestone":
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return false, err
 		}
@@ -2631,7 +2631,7 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 						}
 						continue
 					}
-					sp, specErr := s.GetSpec(slug)
+					sp, specErr := Specs(s).Get(slug)
 					if specErr != nil {
 						return false, specErr
 					}
@@ -2644,7 +2644,7 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 		}
 		return false, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 	case "roadmap":
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return false, err
 		}
@@ -2669,19 +2669,19 @@ func (s Store) reviewRequiredForScope(scope ScopeRef, policy ReviewPolicy) (bool
 	var createdAt, status string
 	switch scope.Kind {
 	case "spec":
-		sp, err := s.GetSpec(scope.Slug)
+		sp, err := Specs(s).Get(scope.Slug)
 		if err != nil {
 			return false, err
 		}
 		createdAt, status = sp.CreatedAt, sp.Status
 	case "milestone":
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return false, err
 		}
 		createdAt, status = rm.CreatedAt, rm.Status
 	case "roadmap":
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return false, err
 		}
@@ -2771,7 +2771,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	// read view under a different Store context.
 	switch scope.Kind {
 	case "spec":
-		sp, err := s.GetSpec(scope.Slug)
+		sp, err := Specs(s).Get(scope.Slug)
 		if err != nil {
 			return state, err
 		}
@@ -2791,7 +2791,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			}
 		}
 	case "milestone":
-		rm, err := s.GetRoadmap(scope.Roadmap)
+		rm, err := Roadmaps(s).Get(scope.Roadmap)
 		if err != nil {
 			return state, err
 		}
@@ -2842,7 +2842,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			return state, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 		}
 	case "roadmap":
-		rm, err := s.GetRoadmap(scope.Slug)
+		rm, err := Roadmaps(s).Get(scope.Slug)
 		if err != nil {
 			return state, err
 		}

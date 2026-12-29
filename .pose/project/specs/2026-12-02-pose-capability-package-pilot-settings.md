@@ -43,6 +43,70 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/check_parallel.go
+- modified: pose-mcp/internal/cli/review_groups.go
+- modified: pose-mcp/internal/pose/settings_fifo_unix_test.go
+- modified: pose-mcp/internal/pose/settings_null_round28_test.go
+- modified: pose-mcp/internal/cli/activity.go
+- modified: pose-mcp/internal/cli/activity_after_command_test.go
+- modified: pose-mcp/internal/cli/activity_flush_test.go
+- modified: pose-mcp/internal/cli/cleanup_round35_test.go
+- modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/cli/delegate_handoff.go
+- modified: pose-mcp/internal/cli/delegate_handoff_test.go
+- modified: pose-mcp/internal/cli/followups_round38_test.go
+- modified: pose-mcp/internal/cli/operation_results_test.go
+- modified: pose-mcp/internal/cli/policy_keys.go
+- modified: pose-mcp/internal/cli/publish.go
+- modified: pose-mcp/internal/cli/publish_ci.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_batch_cleanup_round32_test.go
+- modified: pose-mcp/internal/cli/review_batch_cleanup_round35_test.go
+- modified: pose-mcp/internal/cli/review_batch_cleanup_round38_test.go
+- modified: pose-mcp/internal/cli/review_batch_cleanup_round39_test.go
+- modified: pose-mcp/internal/cli/review_batch_cleanup_test.go
+- modified: pose-mcp/internal/cli/review_batch_parallel.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/reviewer_independence_round30_test.go
+- modified: pose-mcp/internal/cli/reviewer_independence_round31_test.go
+- modified: pose-mcp/internal/cli/reviewer_independence_routing_test.go
+- modified: pose-mcp/internal/cli/settings_cmd_test.go
+- modified: pose-mcp/internal/cli/validate.go
+- modified: pose-mcp/internal/mcpserver/activity_delivery_round23_test.go
+- modified: pose-mcp/internal/pose/activity_delivery_round21_test.go
+- modified: pose-mcp/internal/pose/activity_delivery_test.go
+- modified: pose-mcp/internal/pose/activity_fifo_round20_test.go
+- modified: pose-mcp/internal/pose/activity_journal_round19_test.go
+- modified: pose-mcp/internal/pose/activity_sink_round19_test.go
+- modified: pose-mcp/internal/pose/activity_sink_round20_unix_test.go
+- modified: pose-mcp/internal/pose/activity_test.go
+- modified: pose-mcp/internal/pose/delegated_review_adoption_test.go
+- modified: pose-mcp/internal/pose/flow_policy_test.go
+- modified: pose-mcp/internal/pose/housekeeping_round38_test.go
+- modified: pose-mcp/internal/pose/housekeeping_test.go
+- modified: pose-mcp/internal/pose/instance_io_consumers_unix_test.go
+- modified: pose-mcp/internal/pose/instance_layout.go
+- modified: pose-mcp/internal/pose/parallel_specs.go
+- modified: pose-mcp/internal/pose/review_attestation_level_round31_test.go
+- modified: pose-mcp/internal/pose/review_bundle_attest.go
+- modified: pose-mcp/internal/pose/review_bundle_seal.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/review_group_max_members_test.go
+- modified: pose-mcp/internal/pose/review_plan.go
+- modified: pose-mcp/internal/pose/review_policy_baseline.go
+- modified: pose-mcp/internal/pose/reviewer_levels_floor_test.go
+- modified: pose-mcp/internal/pose/reviewer_levels_test.go
+- modified: pose-mcp/internal/pose/settings_enum_or_int_test.go
+- modified: pose-mcp/internal/pose/settings_observation_error_test.go
+- modified: pose-mcp/internal/pose/settings_reference.go
+- modified: pose-mcp/internal/pose/settings_reference_round30_test.go
+- modified: pose-mcp/internal/pose/settings_reference_test.go
+- modified: pose-mcp/internal/pose/spec_need_test.go
+- modified: pose-mcp/internal/pose/spec_phases.go
+- modified: pose-mcp/internal/pose/spec_phases_test.go
+- modified: pose-mcp/internal/pose/start.go
+- modified: pose-mcp/internal/pose/storage_maintenance.go
+- modified: pose-mcp/internal/pose/storage_maintenance_test.go
 - modified: pose-mcp/internal/pose/next_work.go
 - created: pose-mcp/internal/settings/storage_test.go
 - created: pose-mcp/internal/settings/storage.go
@@ -79,7 +143,7 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
 
 ## 6. Validation
@@ -89,6 +153,10 @@ O que não está nos requisitos abaixo.
 R1 restringe imports do pacote por teste. R2 compara settings e check com a CLI anterior na mesma árvore e exercita erros de validação em fixtures. R3 documenta operações e efeitos. R4 registra arquivos tocados e tempo observado.
 
 ### Execution log
+
+2026-12-28 · Continuidade 12. Foram removidos os atalhos de leitura, escrita, limite de grupo e machine.jobs em pose. Reader.ReviewGroupLimit e Disk.Replace mantêm os diagnósticos e o caminho de publicação. TestSettingsAdapterSurface verifica a ausência das funções retiradas. A passagem incluiu 28 arquivos de módulo. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12, após knowledge:pose-continuation-11. R2 e R4. Migração de consumidores e remoção de aliases do registro, tipos e parsers em 71 arquivos Go e um README, em cerca de quatro minutos. A compilação de todos os pacotes e testes passou. A comparação com 6f39abff2 em seis fixtures produziu 48 pares iguais em stdout, stderr, código e estado do arquivo de settings. Os checks das fixtures incompletas recusaram ambas as versões. Verificações em knowledge:pose-continuation-12.
 
 2026-12-28 — knowledge:pose-continuation-10. R2. Removidas as reexportações sem consumidores CIObservationWatch, ActivityActorAgentOrGitName e MachineJobsChoice. Em instalação nova criada pelo binário 2e797b7e5, check --strict --json passou com stdout, stderr e código idênticos nas duas versões para ausência, full e deferred.
 
@@ -118,7 +186,7 @@ e inválida. Os checks das fixtures incompletas retornaram 1 nos dois binários.
 ### Requirement trace
 
 - R1 [satisfied] test:TestSettingsImportBoundary
-- R2 [deferred-integration: conferir remoção das últimas reexportações após migração dos consumidores] test:TestSettingsPublicationConflict test:TestSettingsDefaultRoundtrip test:TestSettingsDeferredReadBoundary test:TestCheckReportsSettingsAndTheDeferredBatch
+- R2 [satisfied] test:TestSettingsAdapterSurface test:TestSettingsPublicationConflict test:TestSettingsDefaultRoundtrip test:TestSettingsDeferredReadBoundary test:TestCheckReportsSettingsAndTheDeferredBatch
 - R3 [satisfied] code:pose-mcp/internal/settings/README.md
 - R4 [satisfied] code:pose-mcp/internal/settings/settings.go
 

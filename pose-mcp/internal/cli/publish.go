@@ -22,6 +22,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // publishRunner runs one step's program in dir and returns its exit code and
@@ -163,7 +164,7 @@ func cmdPublish(root string, args []string, stdout, stderr io.Writer) int {
 // the remote ref. A dirty tree or a detached HEAD has none.
 func publishTarget(root, remote string) (head, branch string, err error) {
 	git := func(args ...string) (string, error) {
-		out, err := posemodel.RawGit(append([]string{"-C", root}, args...)...).Output()
+		out, err := core.SystemProcesses().Output(posemodel.RawGit(append([]string{"-C", root}, args...)...))
 		return strings.TrimSpace(string(out)), err
 	}
 	// The full ref, not its short form: a tag of the same name makes Git
@@ -273,7 +274,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("build", -1, "the publication's scratch owner is not recorded: "+err.Error())
 	}
 	defer releaseScratch()
-	prefixOut, err := posemodel.RawGit("-C", root, "rev-parse", "--show-prefix").Output()
+	prefixOut, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return fail("snapshot", 1, "the project's place in its repository cannot be read: "+err.Error())
 	}
@@ -282,14 +283,14 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	isolated := func(commit string) (string, error) {
 		checkouts++
 		dir := filepath.Join(scratch, "checkout-"+strconv.Itoa(checkouts))
-		if out, err := posemodel.RawGit("-C", root, "worktree", "add", "-q", "--detach", dir, commit).CombinedOutput(); err != nil {
+		if out, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit("-C", root, "worktree", "add", "-q", "--detach", dir, commit)); err != nil {
 			return "", fmt.Errorf("a checkout of %s for the gates could not be made: %v: %s", commit[:min(12, len(commit))], err, sanitizeGitDiagnostic(string(out)))
 		}
 		return filepath.Join(dir, prefix), nil
 	}
 	defer func() {
 		for i := 1; i <= checkouts; i++ {
-			_ = posemodel.RawGit("-C", root, "worktree", "remove", "--force", filepath.Join(scratch, "checkout-"+strconv.Itoa(i))).Run()
+			_ = core.SystemProcesses().Run(posemodel.RawGit("-C", root, "worktree", "remove", "--force", filepath.Join(scratch, "checkout-"+strconv.Itoa(i))))
 		}
 	}()
 	gates, err := isolated(start)
@@ -297,11 +298,11 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return fail("snapshot", 1, err.Error())
 	}
 	// Read the preference from the same pinned checkout as the gates.
-	settings, err := posemodel.LoadProjectSettings(gates)
+	settings, err := posemodel.SettingsReader(posemodel.Store{Root: gates}).Load()
 	if err != nil {
 		return fail("settings", 1, err.Error())
 	}
-	observation, err := settings.Resolve(posemodel.SettingCIObservation)
+	observation, err := settings.Resolve(settingapi.SettingCIObservation)
 	if err != nil {
 		return fail("settings", 1, err.Error())
 	}
@@ -341,7 +342,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 	// A closed spec takes no later trailer, the index commit's included:
 	// that is refused before anything is regenerated (F14).
 	if slug != "" {
-		if spec, err := (posemodel.Store{Root: root}).GetSpec(slug); err != nil || spec == nil {
+		if spec, err := posemodel.Specs((posemodel.Store{Root: root})).Get(slug); err != nil || spec == nil {
 			return fail("lint-spec", 1, "spec "+slug+" cannot be read")
 		} else if spec.Status == "done" {
 			return fail("index-commit", 1, "spec "+slug+" is closed: its trailer goes on no later commit, the index commit's included; name an open spec")
@@ -380,7 +381,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		return 1
 	}
 	git := func(args ...string) (int, string) {
-		out, err := posemodel.RawGit(append([]string{"-C", root}, args...)...).CombinedOutput()
+		out, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit(append([]string{"-C", root}, args...)...))
 		// What Git and its hooks print is bounded, stripped of terminal
 		// controls and of URL credentials before anything shows it (batch
 		// round 30, N6 and N25).
@@ -470,16 +471,16 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 			if _, ok := want[p]; ok {
 				continue
 			}
-			if err := posemodel.RawGit("-C", root, "--literal-pathspecs", "cat-file", "-e", ":./"+p).Run(); err == nil {
-				posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "reset", "-q", "--"}, paths...)...).Run()
+			if err := core.SystemProcesses().Run(posemodel.RawGit("-C", root, "--literal-pathspecs", "cat-file", "-e", ":./"+p)); err == nil {
+				core.SystemProcesses().Run(posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "reset", "-q", "--"}, paths...)...))
 				return fail("index-commit", 1, p+" was recreated after the index removed it; it was unstaged and nothing was committed")
 			}
 		}
 		for p, digest := range want {
-			raw, err := posemodel.RawGit("-C", root, "--literal-pathspecs", "cat-file", "blob", ":./"+p).Output()
+			raw, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "--literal-pathspecs", "cat-file", "blob", ":./"+p))
 			sum := sha256.Sum256(raw)
 			if err != nil || "sha256:"+hex.EncodeToString(sum[:]) != digest {
-				posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "reset", "-q", "--"}, paths...)...).Run()
+				core.SystemProcesses().Run(posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "reset", "-q", "--"}, paths...)...))
 				return fail("index-commit", 1, p+" was edited after the index produced it; it was unstaged and nothing was committed")
 			}
 		}
@@ -539,7 +540,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 		// A hook that added a spec's trailer would make it no index commit.
 		if !strings.HasPrefix(indexTrailer, posemodel.IndexTrailerKey+":") {
 			// The legacy commit under --spec carries the spec by design.
-		} else if msg, err := posemodel.RawGit("-C", root, "show", "-s", "--format=%B", pinned).Output(); err != nil {
+		} else if msg, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "show", "-s", "--format=%B", pinned)); err != nil {
 			return fail("index-commit", 1, "the index commit's message cannot be read: "+err.Error()+"; nothing was pushed")
 		} else if _, specToo := posemodel.IndexCommitTrailers(string(msg)); specToo {
 			return fail("index-commit", 1, "a hook added a POSE-Spec line to the index commit, which makes it no index commit; nothing was pushed")
@@ -632,7 +633,7 @@ func publishSteps(root, slug, remote string, r publishReporter) int {
 // requireConfiguredRemote refuses a remote the repository does not
 // configure by that name.
 func requireConfiguredRemote(root, remote string) error {
-	out, err := posemodel.RawGit("-C", root, "remote").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "remote"))
 	if err != nil {
 		return fmt.Errorf("the configured remotes cannot be listed: %v", err)
 	}
@@ -693,7 +694,7 @@ type validationScratch struct {
 }
 
 func publishValidationRecord(root string) *validationScratch {
-	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--absolute-git-dir").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--absolute-git-dir"))
 	if err != nil {
 		return nil
 	}
@@ -767,7 +768,8 @@ func (v *validationScratch) Write(data []byte) (n int, err error) {
 			return n, io.ErrClosedPipe
 		}
 		st, err := v.file.Stat()
-		if err != nil || !posemodel.ExclusiveResidueFile(v.file) || st.Size() > validationSegmentBytes {
+		named, nameErr := v.dir.Lstat(v.segment(len(v.parts)))
+		if err != nil || nameErr != nil || !named.Mode().IsRegular() || named.Mode().Perm()&0077 != 0 || !os.SameFile(st, named) || !posemodel.ExclusiveResidueFile(v.file) || st.Size() > validationSegmentBytes {
 			return n, os.ErrPermission
 		}
 		if st.Size() == validationSegmentBytes {

@@ -10,6 +10,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func adoptionFixture(t *testing.T) (Store, PolicyDocs, DelegationPolicy) {
@@ -336,7 +338,7 @@ func TestDelegatedReviewCapabilityProtectsTheAdoptedFloor(t *testing.T) {
 	// The adopted same-actor-separate-execution is the session level (ADR
 	// reviewer-independence-levels); the baseline keeps it as the plan's
 	// floor, so its proof is checked (batch round 24, F1/F2).
-	if plan.ReviewerFloor != ReviewerLevelSession {
+	if plan.ReviewerFloor != settingapi.ReviewerLevelSession {
 		t.Fatalf("the baseline's session floor was not kept: %q", plan.ReviewerFloor)
 	}
 	// Commit the disabling change, preserving its adopted predecessor as the

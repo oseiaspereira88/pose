@@ -16,6 +16,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 type publicationRun struct {
@@ -153,10 +154,10 @@ func watchPublication(ctx context.Context, head string, list func(context.Contex
 }
 
 func observePublication(root, remote, head, mode string) (string, error) {
-	if mode == posemodel.CIObservationSkip {
+	if mode == settingapi.CIObservationSkip {
 		return "CI não observado (delivery.ci_observation=skip)", nil
 	}
-	raw, err := posemodel.RawGit("-C", root, "remote", "get-url", "--push", "--all", remote).Output()
+	raw, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "remote", "get-url", "--push", "--all", remote))
 	if err != nil {
 		return "CI não observado", errors.New("destino do push indisponível")
 	}

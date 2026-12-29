@@ -1,15 +1,16 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // cmdSettings reads and changes the project settings (spec
@@ -217,7 +218,7 @@ func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSetting
 		out.Failure(fmt.Sprintf("pose settings: %v", err))
 		return 1
 	}
-	queue, err := (posemodel.Store{Root: root}).FlowQueue(settings, gates, time.Now())
+	queue, err := (posemodel.Store{Root: root}).FlowQueue(settings, gates, core.SystemClock().Now())
 	if err != nil {
 		out.Failure(err.Error())
 		return 1
@@ -244,8 +245,8 @@ func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSetting
 
 // deferredGatesLine is the status the deferred mode reports, or "" in full
 // mode (R4).
-func deferredGatesLine(gates posemodel.DeferredGatesStatus) string {
-	if gates.Mode != posemodel.GateModeDeferred {
+func deferredGatesLine(gates cfg.DeferredGatesStatus) string {
+	if gates.Mode != cfg.GateModeDeferred {
 		return ""
 	}
 	line := fmt.Sprintf("deferred gates: %d in-progress spec(s) wait for their batch review and closeout (ceiling %d)", len(gates.Waiting), gates.Ceiling)
@@ -254,8 +255,8 @@ func deferredGatesLine(gates posemodel.DeferredGatesStatus) string {
 	}
 	if r := gates.Review; r != nil && len(gates.Waiting) > 0 {
 		line += fmt.Sprintf("; review mode %s (%s)", r.Mode, r.Reason)
-		if r.Mode == posemodel.ReviewModeBatch {
-			if r.Grouping == posemodel.BatchGroupingAuto {
+		if r.Mode == cfg.ReviewModeBatch {
+			if r.Grouping == cfg.BatchGroupingAuto {
 				line += ": group with pose review groups, then pose delegate review --batch-head --group <name> <scope>..."
 			} else {
 				for i, g := range r.Groups {

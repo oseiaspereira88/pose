@@ -101,7 +101,7 @@ func (s Store) withReviewBundleWriteGuard(operation, scope string, callback func
 }
 
 func (s Store) reviewAttestationProjectSet(att ReviewAttestation) (map[string]bool, error) {
-	bundle, err := s.LoadReviewBundle(att.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
 	if err != nil {
 		return nil, err
 	}
@@ -132,7 +132,7 @@ func (s Store) withReviewAttestationWriteGuard(operation string, att ReviewAttes
 		return err
 	}
 	return s.withExplicitGovernanceWriteGuard(operation, governanceProjectIDs(lockedProjects), func(guarded Store) error {
-		bundle, err := guarded.LoadReviewBundle(att.BundleID)
+		bundle, err := Evidence(guarded).LoadReviewBundle(att.BundleID)
 		if err != nil {
 			return err
 		}
@@ -174,7 +174,7 @@ func (s Store) reviewRunProjectSet(runID string) (map[string]bool, error) {
 		// A refusal for an unreadable run writes no positive review decision.
 		return local, nil
 	}
-	bundle, err := s.LoadReviewBundle(run.BundleID)
+	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return local, nil
 	}
@@ -205,10 +205,10 @@ func (s Store) withReviewRunWriteGuard(operation, runID string, callback func(St
 }
 
 func (s Store) withReviewRunWriteGuardRetry(operation, runID string, callback func(Store) error) error {
-	deadline := time.Now().Add(500 * time.Millisecond)
+	deadline := engineEffects().Now().Add(500 * time.Millisecond)
 	for {
 		err := s.withReviewRunWriteGuard(operation, runID, callback)
-		if !errors.Is(err, ErrGovernanceWriteGuardBusy) || !time.Now().Before(deadline) {
+		if !errors.Is(err, ErrGovernanceWriteGuardBusy) || !engineEffects().Now().Before(deadline) {
 			return err
 		}
 		time.Sleep(10 * time.Millisecond)

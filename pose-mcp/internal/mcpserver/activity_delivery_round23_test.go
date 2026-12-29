@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 23, MCPDelivery5: activity a tool call recorded is delivered
@@ -29,16 +30,16 @@ func TestAToolCallDeliversTheActivityItRecorded(t *testing.T) {
 	}))
 	defer server.Close()
 	t.Setenv("POSE_ACTIVITY_TOKEN_MCP_ORIGIN", server.URL)
-	def, _ := pose.LookupSetting(pose.SettingActivitySinks)
-	raw, err := pose.ParseSettingValue(def, `[{"name":"mcp","url":"`+server.URL+`/activity","token_env":"POSE_ACTIVITY_TOKEN_MCP"}]`)
+	def, _ := settingapi.LookupSetting(settingapi.SettingActivitySinks)
+	raw, err := settingapi.ParseSettingValue(def, `[{"name":"mcp","url":"`+server.URL+`/activity","token_env":"POSE_ACTIVITY_TOKEN_MCP"}]`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := pose.WriteProjectSettings(root, pose.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{pose.SettingActivitySinks: raw}}); err != nil {
+	if err := pose.SettingsDisk(root).Replace(settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
 		t.Fatal(err)
 	}
 	pose.TakeActivityRecorded()
-	if err := (pose.Store{Root: root}).RecordActivity(pose.ActivitySpecStarted, "alpha", nil, "alpha"); err != nil {
+	if err := (pose.Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "alpha"); err != nil {
 		t.Fatal(err)
 	}
 	deliverRecordedActivity()

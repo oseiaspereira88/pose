@@ -47,14 +47,14 @@ func newConversionTree(ctx context.Context, root string) (conversionTree, error)
 	if err != nil {
 		return t, err
 	}
-	if err := conversionCommand(ctx, "-C", t.dir, "init", "-q", "--template=", "--object-format="+format).Run(); err != nil {
+	if err := engineEffects().Run(conversionCommand(ctx, "-C", t.dir, "init", "-q", "--template=", "--object-format="+format)); err != nil {
 		t.close()
 		return conversionTree{}, err
 	}
 	return t, nil
 }
 func (t conversionTree) loadAttributes(ctx context.Context, commit string, listing []byte) error {
-	if err := t.command(ctx, "read-tree", commit).Run(); err != nil {
+	if err := engineEffects().Run(t.command(ctx, "read-tree", commit)); err != nil {
 		return err
 	}
 	var paths bytes.Buffer
@@ -70,7 +70,7 @@ func (t conversionTree) loadAttributes(ctx context.Context, commit string, listi
 	}
 	cmd := t.command(ctx, "checkout-index", "-z", "--stdin")
 	cmd.Stdin = &paths
-	return cmd.Run()
+	return engineEffects().Run(cmd)
 }
 
 // The linked worktree was just registered with --no-checkout. Populate its
@@ -81,8 +81,8 @@ func checkoutReviewTree(ctx context.Context, root, commit string) error {
 		return err
 	}
 	defer t.close()
-	if err := t.command(ctx, "--work-tree="+root, "read-tree", "-m", "-u", commit).Run(); err != nil {
+	if err := engineEffects().Run(t.command(ctx, "--work-tree="+root, "read-tree", "-m", "-u", commit)); err != nil {
 		return fmt.Errorf("materialize review tree: %w", err)
 	}
-	return conversionCommand(ctx, "-C", root, "read-tree", commit).Run()
+	return engineEffects().Run(conversionCommand(ctx, "-C", root, "read-tree", commit))
 }

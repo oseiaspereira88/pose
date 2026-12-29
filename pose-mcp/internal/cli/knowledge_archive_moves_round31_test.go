@@ -80,7 +80,7 @@ func TestAnArchivedFileMovedWithItsDirectoryIsKept(t *testing.T) {
 	if err := os.Rename(from, to); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := (posemodel.Store{Root: root}).RecordRelocationUndoable(".pose/knowledge/archive", ".pose/knowledge/moved", "test-move", true); err != nil {
+	if _, _, err := posemodel.Evidence((posemodel.Store{Root: root})).RecordRelocationUndoable(".pose/knowledge/archive", ".pose/knowledge/moved", "test-move", true); err != nil {
 		t.Fatal(err)
 	}
 	if held, _ := journaled(root, filepath.Join(to, "2020-01-01-note-old.md")); !held {

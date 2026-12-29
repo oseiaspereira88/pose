@@ -1,17 +1,11 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-	valcap "github.com/harne8/pose-mcp/internal/validate"
-
-	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
-	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"io"
 	"io/fs"
 	"os"
@@ -20,15 +14,17 @@ import (
 	"path/filepath"
 	"regexp"
 	"runtime"
-	"slices"
 	"sort"
 	"strconv"
 	"strings"
-
 	"syscall"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
 type validationWhen = valcap.When
@@ -41,7 +37,6 @@ type validationEntry struct {
 	note      string
 	check     validationCheck
 	moduleDir string
-	severity  string
 	// skip is why the check does not run. silent marks a changed-scope skip,
 	// recorded in order without a step line.
 	skip     string
@@ -67,247 +62,31 @@ func (e *validationEntry) resolveWhen() {
 	}
 }
 
-// execute runs the check and records its outcome in the entry's result. It
-// touches nothing else, so entries can run concurrently; the caller counts.
+func validationRunner() valcap.Runner {
+	return valcap.Runner{Processes: core.SystemProcesses(), Configure: func(cmd *exec.Cmd) {
+		setProcessGroup(cmd)
+		cmd.Cancel = func() error { return killProcessGroup(cmd) }
+	}}
+}
 func (e *validationEntry) execute(parent context.Context, matrix validationMatrix, verbose bool, stdout, stderr io.Writer, beforeStream func()) {
-	check, result := e.check, &e.result
-	timeout, maxOutput := valcap.Limits(check, matrix)
-	ctx, cancel := context.WithTimeout(parent, time.Duration(timeout)*time.Second)
-	capture := &tailBuffer{capacity: 4096}
-	limiter := &outputLimiter{limit: maxOutput, cancel: cancel}
-	packages := &goTestPackages{}
-	execArgs := sanitizeGoCheckArgs(ctx, e.moduleDir, check.Program, check.Args)
-	if parent.Err() != nil {
-		cancel()
-		e.markCancelled()
-		return
+	runner := validationRunner()
+	runner.Verbose, runner.Stdout, runner.Stderr, runner.BeforeStream = verbose, stdout, stderr, beforeStream
+	runner.RecordPath = e.recordPath
+	runner.OnRecord = func(path string) {
+		if record, ok := readTestRecord(path); ok {
+			e.record = &record
+		}
 	}
 	if e.progress != nil {
-		defer e.progress.start(e.result.ID + " " + check.Name)()
+		runner.Progress = e.progress.start
 	}
-	cmd := core.SystemProcesses().NewProcessContext(ctx, check.Program, execArgs...)
-	setProcessGroup(cmd)
-	cmd.Cancel = func() error { return killProcessGroup(cmd) }
-	cmd.Dir = e.moduleDir
-	// The renderer owns the terminal while a step is active: a child
-	// writing to it would fight the status line, and streaming every
-	// check's output is what buried the run's own verdict. The output is
-	// captured and shown when the check fails; --verbose streams it
-	// (spec pose-cli-output-rendering-system R7).
-	if verbose {
-		beforeStream()
-		cmd.Stdout = io.MultiWriter(stdout, capture, limiter, packages)
-		cmd.Stderr = io.MultiWriter(stderr, capture, limiter)
-	} else {
-		cmd.Stdout = io.MultiWriter(capture, limiter, packages)
-		cmd.Stderr = io.MultiWriter(capture, limiter)
-	}
-	// Git and the tools a check runs answer in the C locale: a check that
-	// reads their output would otherwise fail under another locale (spec
-	// pose-engine-diagnoses-operating-pitfalls R3). A check's own env wins.
-	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANGUAGE=C")
-	if e.recordPath != "" && check.Program != "go" {
-		cmd.Env = append(cmd.Env, validateTestRecordEnv+"="+e.recordPath)
-	}
-	for key, value := range check.Env {
-		cmd.Env = append(cmd.Env, key+"="+value)
-	}
-	started := time.Now()
-	err := core.SystemProcesses().Run(cmd)
-	deadline := ctx.Err()
-	cancel()
-	result.DurationSeconds = time.Since(started).Seconds()
-	result.Output = redactSecrets(capture.String(), check.Env)
-	var exitErr *exec.ExitError
-	switch {
-	case limiter.exceeded:
-		// Explicit guardrail state: the check flooded output and was
-		// cancelled (never conflated with a normal check failure).
-		result.Outcome, result.LimitState = "error", "output-limit"
-		result.Output = fmt.Sprintf("output limit exceeded (%d bytes) — process group terminated", maxOutput)
-	case deadline == context.DeadlineExceeded:
-		result.Outcome, result.LimitState = "error", "timeout"
-		result.Output = fmt.Sprintf("timeout after %ds — process group terminated", timeout)
-	case parent.Err() != nil:
-		e.markCancelled()
-	case err == nil:
-		result.Outcome = "pass"
-		if e.recordPath != "" {
-			if record, ok := readTestRecord(e.recordPath); ok {
-				e.record = &record
-			}
-		}
-		// go test exits 0 when a pattern selects nothing: a check that ran
-		// no test has no evidence (spec pose-validate-refuses-empty-go-checks).
-		if flag, pattern, judged := goTestSelection(check); judged && packages.ranNone() {
-			result.Outcome, result.LimitState = "fail", "no-tests"
-			result.Output = fmt.Sprintf("no test ran: %s %s selected nothing in the check's packages\n%s", flag, pattern, result.Output)
-		}
-	case errors.As(err, &exitErr):
-		code := exitErr.ExitCode()
-		result.Outcome, result.ExitCode = "fail", &code
-	default:
-		// Infrastructure failure: the tool never ran (R3 keeps this
-		// distinguishable from a real check failure).
-		result.Outcome = "error"
-		result.Output = redactSecrets(err.Error(), check.Env)
-	}
-}
-
-// The flags of the plain go test grammar, by what they take and whether they
-// have a test. spelling: a short list of what checks use, each exactly as Go
-// registers it. Any other flag leaves a check unjudged.
-var (
-	goTestFlagsWithValue    = map[string]bool{"count": true, "timeout": true, "parallel": true, "cpu": true, "outputdir": true}
-	goTestFlagsWithoutValue = map[string]bool{"v": true, "short": true, "failfast": true}
-	goBuildFlagsWithValue   = map[string]bool{"tags": true, "p": true, "covermode": true, "coverpkg": true}
-	goBuildFlagsWithout     = map[string]bool{"race": true, "cover": true}
-)
-
-// goFlagName splits a flag into its name and inline value: one or two dashes,
-// nothing else.
-func goFlagName(arg string) (name, value string, inline, ok bool) {
-	rest := strings.TrimPrefix(strings.TrimPrefix(arg, "-"), "-")
-	if rest == "" || strings.HasPrefix(rest, "-") {
-		return "", "", false, false
-	}
-	name, value, inline = strings.Cut(rest, "=")
-	return name, value, inline, true
-}
-
-// goTestSelection says which flag and pattern select a go test check's tests
-// by name, within a plain grammar: packages, then the flags listed above and
-// -run and -skip, in GOFLAGS or the arguments, the last value counting. Any
-// other form — another flag, a missing value, -args, --, a positional argument
-// after the packages, quoted GOFLAGS — leaves the check unjudged: reading it
-// wrong would fail a good check (spec pose-validate-refuses-empty-go-checks
-// R1-R2).
-func goTestSelection(check validationCheck) (flag, pattern string, judged bool) {
-	if check.Program != "go" || len(check.Args) == 0 || check.Args[0] != "test" {
-		return "", "", false
-	}
-	selected := false
-	scan := func(args []string, packagesAllowed bool) bool {
-		packages, afterPackages := false, false
-		for i := 0; i < len(args); i++ {
-			arg := args[i]
-			if !strings.HasPrefix(arg, "-") {
-				if !packagesAllowed || afterPackages {
-					return false
-				}
-				packages = true
-				continue
-			}
-			afterPackages = packages
-			name, value, inline, ok := goFlagName(arg)
-			if !ok {
-				return false
-			}
-			testName, testSpelling := strings.CutPrefix(name, "test.")
-			switch {
-			case testName == "run", testName == "skip":
-				if !inline {
-					if i+1 >= len(args) {
-						return false
-					}
-					i++
-					value = args[i]
-				}
-				flag, pattern, selected = "-"+testName, value, true
-			case goTestFlagsWithValue[testName], !testSpelling && goBuildFlagsWithValue[name]:
-				if !inline {
-					if i+1 >= len(args) {
-						return false
-					}
-					i++
-				}
-			case goTestFlagsWithoutValue[testName], !testSpelling && goBuildFlagsWithout[name]:
-				if inline && value != "true" && value != "false" {
-					return false
-				}
-			default:
-				return false
-			}
-		}
-		return true
-	}
-	goflags, set := check.Env["GOFLAGS"]
-	if !set {
-		goflags = os.Getenv("GOFLAGS")
-	}
-	if strings.ContainsAny(goflags, `'"`) || !scan(strings.Fields(goflags), false) || !scan(check.Args[1:], true) || !selected {
-		return "", "", false
-	}
-	if pattern == "" {
-		pattern = `""`
-	}
-	return flag, pattern, true
-}
-
-// A package's result line of go test: the tab-separated forms Go prints, not
-// any line of a test's output that starts with ok (review round 1, B2, B3).
-var (
-	goTestEmptyLine    = regexp.MustCompile(`^ok  \t\S+\t(\(cached\)|[0-9.]+s)(\tcoverage: [^\t]*)? ?\[no tests to run\]$`)
-	goTestRanLine      = regexp.MustCompile(`^ok  \t\S+\t(\(cached\)|[0-9.]+s)(\tcoverage: .*)?$`)
-	goTestNoFiles      = regexp.MustCompile(`^\?   \t\S+\t\[no test files\]$`)
-	goTestNoFilesCover = regexp.MustCompile(`^\s+\S+\t+coverage: [0-9.]+% of statements$`)
-)
-
-// goTestPackages reads go test's per-package result lines from a check's
-// standard output, a line at a time and in bounded memory.
-type goTestPackages struct {
-	partial   []byte
-	overflow  bool
-	withTests int
-	empty     int
-}
-
-// goTestLineLimit bounds a line kept across writes; a package result line is
-// far shorter, and a longer line is test output.
-const goTestLineLimit = 4096
-
-func (p *goTestPackages) Write(data []byte) (int, error) {
-	for rest := data; len(rest) > 0; {
-		i := bytes.IndexByte(rest, '\n')
-		if i < 0 {
-			if len(p.partial)+len(rest) > goTestLineLimit {
-				p.overflow = true
-				p.partial = p.partial[:0]
-			} else {
-				p.partial = append(p.partial, rest...)
-			}
-			break
-		}
-		if !p.overflow && len(p.partial)+i <= goTestLineLimit {
-			p.partial = append(p.partial, rest[:i]...)
-			p.line(string(p.partial))
-		}
-		p.partial, p.overflow = p.partial[:0], false
-		rest = rest[i+1:]
-	}
-	return len(data), nil
-}
-
-func (p *goTestPackages) line(line string) {
-	line = strings.TrimSuffix(line, "\r")
-	switch {
-	case goTestEmptyLine.MatchString(line), goTestNoFiles.MatchString(line), goTestNoFilesCover.MatchString(line):
-		p.empty++
-	case goTestRanLine.MatchString(line):
-		p.withTests++
-	}
-}
-
-// ranNone reports that Go named packages and said of each that it ran no test.
-func (p *goTestPackages) ranNone() bool {
-	return p.empty > 0 && p.withTests == 0
+	valcap.Execute(parent, runner, e.moduleDir, e.check, matrix, &e.result)
 }
 
 // markCancelled records a check the run's cancellation stopped or kept from
 // starting.
 func (e *validationEntry) markCancelled() {
-	e.result.Outcome, e.result.LimitState = "error", "cancelled"
-	e.result.Output = "validation cancelled — process group terminated"
+	e.result.MarkCancelled()
 }
 
 // dispatchValidationEntries starts the entries in matrix order, up to jobs at
@@ -328,371 +107,6 @@ func dispatchValidationEntries(ctx context.Context, entries []*validationEntry, 
 		Derived:   func(e *validationEntry, c testCoverage) bool { return deriveFromSlices(e, c, os.Getenv) },
 	})
 
-}
-
-// validationResources is what a run may use. memoryKnown separates an empty
-// reading from none; unresolved says a cgroup applies whose limits could not
-// be located.
-type validationResources struct {
-	cpus        float64
-	memory      uint64
-	memoryKnown bool
-	unresolved  bool
-}
-
-func (r *validationResources) limitMemory(available uint64) {
-	if !r.memoryKnown || available < r.memory {
-		r.memory, r.memoryKnown = available, true
-	}
-}
-
-func (r *validationResources) limitCPU(quota, period float64) {
-	if quota > 0 && period > 0 && quota/period < r.cpus {
-		r.cpus = quota / period
-	}
-}
-
-// defaultValidationJobs is half the cores, bounded by the memory available at
-// roughly 1.5 GiB per check — a Go test link is what filled a small machine —
-// and by 8, never below 1; while the budget is not established it stays at 4
-// or below.
-func defaultValidationJobs(available validationResources) int {
-	jobs := int(available.cpus / 2)
-	if available.memoryKnown {
-		if byMemory := int(available.memory / (3 << 29)); byMemory < jobs {
-			jobs = byMemory
-		}
-	}
-	if (!available.memoryKnown || available.unresolved) && jobs > 4 {
-		jobs = 4
-	}
-	if jobs > 8 {
-		jobs = 8
-	}
-	if jobs < 1 {
-		jobs = 1
-	}
-	return jobs
-}
-
-// allValidationJobs is every core, bounded by the memory available at roughly
-// 1.5 GiB per check, never below 1 (machine.jobs=all, spec
-// pose-machine-use-settings R1).
-func allValidationJobs(available validationResources) int {
-	jobs := int(available.cpus)
-	if available.memoryKnown {
-		if byMemory := int(available.memory / (3 << 29)); byMemory < jobs {
-			jobs = byMemory
-		}
-	}
-	// Without an effective memory budget (an unresolved cgroup, or a platform
-	// whose memory is not read) all is as conservative as auto (batch review
-	// F1).
-	if (!available.memoryKnown || available.unresolved) && jobs > 4 {
-		jobs = 4
-	}
-	if jobs < 1 {
-		jobs = 1
-	}
-	return jobs
-}
-
-// cgroupMount is one mounted cgroup hierarchy: the subtree root it exposes,
-// where, and, for v1, its controllers.
-type cgroupMount struct {
-	root, point string
-	controllers []string
-	unified     bool
-}
-
-// decodeMountField undoes mountinfo's octal escapes of whitespace and
-// backslashes (review round 3, B6a).
-func decodeMountField(field string) string {
-	return strings.NewReplacer(`\040`, " ", `\011`, "\t", `\012`, "\n", `\134`, `\`).Replace(field)
-}
-
-// parseCgroupMounts reads the cgroup hierarchies of /proc/self/mountinfo.
-func parseCgroupMounts(raw string) []cgroupMount {
-	var mounts []cgroupMount
-	for _, line := range strings.Split(raw, "\n") {
-		before, after, ok := strings.Cut(line, " - ")
-		fields, tail := strings.Fields(before), strings.Fields(after)
-		if !ok || len(fields) < 5 || len(tail) < 3 {
-			continue
-		}
-		mount := cgroupMount{root: decodeMountField(fields[3]), point: decodeMountField(fields[4])}
-		switch tail[0] {
-		case "cgroup2":
-			mount.unified = true
-		case "cgroup":
-			mount.controllers = strings.Split(tail[2], ",")
-		default:
-			continue
-		}
-		mounts = append(mounts, mount)
-	}
-	return mounts
-}
-
-// visibleCgroupDirs translates a cgroup path into the directories of mount,
-// innermost first, up to the mount's own root; false when the path is not in
-// that subtree.
-func (m cgroupMount) visibleCgroupDirs(path string) ([]string, bool) {
-	// A membership that names a parent (a namespace-relative "/.." path)
-	// is outside every view: it is unresolved, never joined onto the mount
-	// (batch round 15, machine-use CgroupMembershipContainment).
-	for _, part := range strings.Split(path, "/") {
-		if part == ".." || part == "." {
-			return nil, false
-		}
-	}
-	root := strings.TrimRight(m.root, "/")
-	if path != root && !strings.HasPrefix(path, root+"/") {
-		return nil, false
-	}
-	relative := strings.TrimPrefix(path, root)
-	var dirs []string
-	for {
-		dirs = append(dirs, strings.TrimRight(m.point, "/")+relative)
-		if relative == "" {
-			return dirs, true
-		}
-		relative = relative[:strings.LastIndex(relative, "/")]
-	}
-}
-
-// effectiveValidationResources reads the machine's cores and available memory
-// and narrows them to the limits of the process's cgroup and its visible
-// ancestors, v2 and v1, located through the process's own mounts, so a
-// container is judged by its budget (review rounds 1–2, B6). read is
-// os.ReadFile outside tests.
-func effectiveValidationResources(read func(string) ([]byte, error), cores int) validationResources {
-	found := validationResources{cpus: float64(cores)}
-	if raw, err := read("/proc/meminfo"); err == nil {
-		for _, line := range strings.Split(string(raw), "\n") {
-			if rest, ok := strings.CutPrefix(line, "MemAvailable:"); ok {
-				if fields := strings.Fields(rest); len(fields) > 0 {
-					if kib, err := strconv.ParseUint(fields[0], 10, 64); err == nil {
-						found.limitMemory(kib * 1024)
-					}
-				}
-			}
-		}
-	}
-	membership, err := read("/proc/self/cgroup")
-	if err != nil {
-		// Where cgroup hierarchies are mounted, one applies that this
-		// process cannot place itself in: the budget is not established
-		// (batch review, machine-use F1). Without any, none applies.
-		raw, mountErr := read("/proc/self/mountinfo")
-		if (mountErr == nil && len(parseCgroupMounts(string(raw))) > 0) || (mountErr != nil && !errors.Is(mountErr, os.ErrNotExist)) {
-			found.unresolved = true
-		}
-		return found
-	}
-	var mounts []cgroupMount
-	if raw, err := read("/proc/self/mountinfo"); err == nil {
-		mounts = parseCgroupMounts(string(raw))
-	}
-	number := func(path string) (uint64, bool) {
-		raw, err := read(path)
-		if err != nil {
-			return 0, false
-		}
-		n, err := strconv.ParseUint(strings.TrimSpace(string(raw)), 10, 64)
-		return n, err == nil
-	}
-	memoryLimit := func(limitFile, usedFile string) {
-		// A limit file that exists but cannot be read, or holds neither a
-		// number nor "max", leaves the budget unresolved (batch review round
-		// 5, memory-limit-read-failure).
-		// One read of the limit is both judged and used (batch review round
-		// 6, memory-limit-read-twice).
-		var limit uint64
-		ok := false
-		if raw, err := read(limitFile); err != nil {
-			if !errors.Is(err, os.ErrNotExist) {
-				found.unresolved = true
-			}
-		} else if text := strings.TrimSpace(string(raw)); text != "max" {
-			n, perr := strconv.ParseUint(text, 10, 64)
-			if perr != nil {
-				found.unresolved = true
-			} else {
-				limit, ok = n, true
-			}
-		}
-		if ok && limit < 1<<62 {
-			used, usedKnown := number(usedFile)
-			if !usedKnown {
-				// A finite limit with unknown usage is not free memory: the
-				// limit still bounds it, and the budget is unresolved.
-				found.unresolved = true
-			}
-			if used > limit {
-				used = limit
-			}
-			found.limitMemory(limit - used)
-		}
-	}
-	// A hierarchy that applies but is not mounted where this process can see
-	// it leaves the budget unknown, not unlimited.
-	// A hierarchy can be mounted more than once, a narrower view hiding the
-	// ancestors a fuller one shows: every view counts (review round 3, B6b).
-	resolve := func(path string, match func(cgroupMount) bool) []string {
-		var all []string
-		for _, mount := range mounts {
-			if match(mount) {
-				if dirs, ok := mount.visibleCgroupDirs(path); ok {
-					all = append(all, dirs...)
-				}
-			}
-		}
-		if len(all) == 0 {
-			found.unresolved = true
-		}
-		// A subtree-only view hides the ancestors above its root, whose
-		// limits may still bind: without a view of the hierarchy root the
-		// budget is not established (batch review round 6,
-		// all-misses-hidden-cgroup-ancestors).
-		reachesRoot := false
-		for _, mount := range mounts {
-			if match(mount) && strings.TrimRight(mount.root, "/") == "" {
-				reachesRoot = true
-			}
-		}
-		if len(all) > 0 && !reachesRoot {
-			found.unresolved = true
-		}
-		return all
-	}
-	hasController := func(name string) func(cgroupMount) bool {
-		return func(m cgroupMount) bool {
-			for _, controller := range m.controllers {
-				if controller == name {
-					return true
-				}
-			}
-			return false
-		}
-	}
-	v1Memory := false
-	for _, mount := range mounts {
-		if !mount.unified && slices.Contains(mount.controllers, "memory") {
-			v1Memory = true
-		}
-	}
-	for _, line := range strings.Split(strings.TrimSpace(string(membership)), "\n") {
-		parts := strings.SplitN(line, ":", 3)
-		if len(parts) != 3 {
-			continue
-		}
-		path := strings.TrimRight(parts[2], "/")
-		if parts[1] == "" {
-			// The true root of a cgroup v2 hierarchy has no memory.max: one
-			// at a view's root means a namespace presents a subtree as /,
-			// whose hidden ancestors may still bind (batch review round 7,
-			// N2).
-			for _, mount := range mounts {
-				if mount.unified && strings.TrimRight(mount.root, "/") == "" {
-					point := strings.TrimRight(mount.point, "/")
-					if _, err := read(point + "/memory.max"); err == nil {
-						found.unresolved = true
-					}
-					// A view whose root lists no memory controller is a
-					// namespace whose parent did not delegate it: a hidden
-					// ancestor may still limit (batch review round 9).
-					// On a hybrid host memory belongs to a v1 hierarchy and
-					// is absent from v2 by design (round 11, N51).
-					if controllers, err := read(point + "/cgroup.controllers"); !v1Memory && (err != nil || !slices.Contains(strings.Fields(string(controllers)), "memory")) {
-						found.unresolved = true
-					}
-				}
-			}
-			for _, dir := range resolve(path, func(m cgroupMount) bool { return m.unified }) {
-				memoryLimit(dir+"/memory.max", dir+"/memory.current")
-				if cpu, err := read(dir + "/cpu.max"); err == nil {
-					if fields := strings.Fields(string(cpu)); len(fields) == 2 {
-						quota, errQuota := strconv.ParseFloat(fields[0], 64)
-						period, errPeriod := strconv.ParseFloat(fields[1], 64)
-						if errQuota == nil && errPeriod == nil {
-							found.limitCPU(quota, period)
-						}
-					}
-				}
-			}
-			continue
-		}
-		controllers := "," + parts[1] + ","
-		if strings.Contains(controllers, ",memory,") {
-			// The smallest limit any visible directory sets: an inherited
-			// limit below it comes from an ancestor this view hides (batch
-			// review round 12, N59).
-			dirs := resolve(path, hasController("memory"))
-			visibleMin := uint64(1 << 62)
-			for _, dir := range dirs {
-				if local, ok := number(dir + "/memory.limit_in_bytes"); ok && local < visibleMin {
-					visibleMin = local
-				}
-			}
-			for _, dir := range dirs {
-				memoryLimit(dir+"/memory.limit_in_bytes", dir+"/memory.usage_in_bytes")
-				// v1 reports the limit inherited from every ancestor, hidden
-				// ones included, as memory.stat's hierarchical_memory_limit
-				// (batch review round 8, N2).
-				// A limit that comes from a hidden ancestor is shared with
-				// siblings whose usage is not visible, and a sample without
-				// the field establishes nothing: either way the budget is
-				// not established (batch review round 9).
-				inherited := false
-				if stat, err := read(dir + "/memory.stat"); err == nil {
-					for _, line := range strings.Split(string(stat), "\n") {
-						if fields := strings.Fields(line); len(fields) == 2 && fields[0] == "hierarchical_memory_limit" {
-							limit, err := strconv.ParseUint(fields[1], 10, 64)
-							if err != nil {
-								break
-							}
-							inherited = true
-							if limit < 1<<62 {
-								// Usage that cannot be read is not zero (round
-								// 11, N54).
-								used, usedOK := number(dir + "/memory.usage_in_bytes")
-								if !usedOK {
-									found.unresolved = true
-								}
-								if used > limit {
-									used = limit
-								}
-								found.limitMemory(limit - used)
-								// An inherited limit that some visible
-								// directory sets is a visible ancestor's,
-								// whose own limit and usage were read (round
-								// 11, N53); one below every visible limit is
-								// a hidden ancestor's, shared with siblings
-								// this view cannot see (round 12, N59).
-								if limit < visibleMin {
-									found.unresolved = true
-								}
-							}
-						}
-					}
-				}
-				if !inherited {
-					found.unresolved = true
-				}
-			}
-		}
-		if strings.Contains(controllers, ",cpu,") {
-			for _, dir := range resolve(path, hasController("cpu")) {
-				quota, okQuota := number(dir + "/cpu.cfs_quota_us")
-				period, okPeriod := number(dir + "/cpu.cfs_period_us")
-				if okQuota && okPeriod {
-					found.limitCPU(float64(quota), float64(period))
-				}
-			}
-		}
-	}
-	return found
 }
 
 // validationTimingNotes says where the run's time went: its wall time beside
@@ -1227,7 +641,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	}
 	run := validationRunResult{
 		SchemaVersion: validationResultSchema,
-		GeneratedAt:   time.Now().UTC().Format(time.RFC3339),
+		GeneratedAt:   core.SystemClock().Now().UTC().Format(time.RFC3339),
 		Mode:          mode,
 		StackFilter:   stackFilter,
 		ModuleFilter:  moduleFilter,
@@ -1240,21 +654,21 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	// results and the end-of-run comparison all name this one commit (review
 	// round 5, N14).
 	run.GitHead = pinnedHead
-	var carryState carryPlan
+	var carryState valcap.CarryPlan
 	if carry {
 		carryState = planCarry(root, canonicalResultsPath, mode, run.MatrixSHA256, run.GitHead, matrix, modules)
-		run.Carry = carryState.record
+		run.Carry = carryState.Record
 		out := render(stdout, stderr)
-		if !carryState.record.Used {
-			out.ContractLine("[carry] full run: " + carryState.record.Reason)
+		if !carryState.Record.Used {
+			out.ContractLine("[carry] full run: " + carryState.Record.Reason)
 		} else {
-			out.ContractLine(fmt.Sprintf("[carry] base %s: %d changed file(s), %d/%d module(s) run", carryState.record.BaseHead, carryState.record.Changed, len(carryState.record.Selected), len(modules)))
+			out.ContractLine(fmt.Sprintf("[carry] base %s: %d changed file(s), %d/%d module(s) run", carryState.Record.BaseHead, carryState.Record.Changed, len(carryState.Record.Selected), len(modules)))
 			if explain {
 				for _, m := range modules {
-					if reason, ok := carryState.record.Selected[m.Rel]; ok {
+					if reason, ok := carryState.Record.Selected[m.Rel]; ok {
 						out.ContractLine("  + " + m.Rel + ": " + reason)
 					} else {
-						out.ContractLine("  = " + m.Rel + ": carried from " + carryState.record.BaseHead)
+						out.ContractLine("  = " + m.Rel + ": carried from " + carryState.Record.BaseHead)
 					}
 				}
 			}
@@ -1288,9 +702,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			}
 		}
 	}
-	failures := 0
-	optionalFailures := 0
-	executed := 0
+	var tally valcap.Tally
 	r := render(stdout, stderr)
 	// A run recorded somewhere else is not the evidence a close reads (spec
 	// pose-engine-diagnoses-operating-pitfalls R5). It is said before the
@@ -1303,99 +715,27 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	for _, warning := range foreignProjectEnv(store.Root, os.Getenv) {
 		r.Hint(warning)
 	}
-	// The counter needs the whole plan up front, so the checks a module runs are
-	// resolved by one helper called twice: counting here, executing below. A
-	// second copy of the filter logic would drift from this one.
-	planned := 0
-	for _, module := range modules {
-		_, checks, selected := moduleValidationChecks(module, matrix, stackFilter, moduleFilter)
-		if !selected {
-			continue
-		}
-		if scope != nil {
-			if _, inScope := scope.Selected[module.Rel]; !inScope {
-				continue
+	filters := valcap.Filters{Stack: stackFilter, Module: moduleFilter, Mode: mode}
+	if scope != nil {
+		filters.OutOfScope = func(rel string) string {
+			if _, selected := scope.Selected[rel]; !selected {
+				return "changed-scope: module not affected by " + scope.rangeLabel()
 			}
-		}
-		if carryState.carried(module.Rel) {
-			continue
-		}
-		for _, check := range checks {
-			if check.Program != "" {
-				planned++
-			}
+			return ""
 		}
 	}
+	plans, planned := valcap.Plan(modules, matrix, filters, carryState)
 	steps := r.Steps(planned)
 	var entries []*validationEntry
-	for _, module := range modules {
-		override := matrix.ModuleOverrides[module.Rel]
-		stack := module.Stack
-		if override.Stack != "" {
-			stack = override.Stack
+	for _, plan := range plans {
+		if plan.Active {
+			entries = append(entries, &validationEntry{note: fmt.Sprintf("[module] %s (%s, mode=%s)", plan.Module.Rel, plan.Stack, plan.Mode)})
 		}
-		if stackFilter != "" && stack != stackFilter || moduleFilter != "" && module.Rel != moduleFilter {
-			continue
-		}
-		checks := append([]validationCheck(nil), matrix.Stacks[stack].Checks...)
-		if override.ReplaceDefaultChecks {
-			checks = nil
-		}
-		checks = append(checks, override.Checks...)
-		if scope != nil {
-			if _, selected := scope.Selected[module.Rel]; !selected {
-				// R3: every unselected check keeps a machine-readable reason.
-				reason := "changed-scope: module not affected by " + scope.rangeLabel()
-				for _, check := range checks {
-					if check.Program == "" {
-						continue
-					}
-					severity := check.Severity
-					if severity == "" {
-						severity = "required"
-					}
-					entries = append(entries, &validationEntry{check: check, severity: severity, skip: reason, silent: true, result: checkResult{
-						ID: module.Rel + "/" + stack + "/" + check.Name, Module: module.Rel,
-						Stack: stack, Name: check.Name, Program: check.Program,
-						Args: check.Args, Env: redactedEnv(check.Env), Severity: severity, EvidenceClass: check.EvidenceClass,
-					}})
-				}
-				continue
-			}
-		}
-		if carryState.carried(module.Rel) {
-			for _, check := range checks {
-				if check.Program == "" {
-					continue
-				}
-				id := module.Rel + "/" + stack + "/" + check.Name
-				entries = append(entries, &validationEntry{check: check, silent: true, carried: true, result: carryState.carriedResult(id)})
-			}
-			continue
-		}
-		moduleMode := mode
-		if override.Mode != "" {
-			moduleMode = override.Mode
-		}
-		entries = append(entries, &validationEntry{note: fmt.Sprintf("[module] %s (%s, mode=%s)", module.Rel, stack, moduleMode)})
-		for _, check := range checks {
-			if check.Program == "" {
-				continue
-			}
-			severity := check.Severity
-			if severity == "" {
-				severity = "required"
-			}
-			entry := &validationEntry{check: check, moduleDir: module.Abs, severity: severity, done: make(chan struct{}), result: checkResult{
-				ID: module.Rel + "/" + stack + "/" + check.Name, Module: module.Rel,
-				Stack: stack, Name: check.Name, Program: check.Program,
-				Args: check.Args, Env: redactedEnv(check.Env), Severity: severity, EvidenceClass: check.EvidenceClass,
-			}}
-			if check.Isolation == "required" {
-				// The local CLI never weakens its boundary: isolated
-				// execution is delegated to the Harness via --emit-plan.
-				entry.skip = "requires isolated execution (harness) — include via --emit-plan"
-				entry.isolated = true
+		for _, step := range plan.Steps {
+			entry := &validationEntry{check: step.Check, result: step.Result, isolated: step.Isolated, skip: step.Skip, carried: step.Carried, silent: !plan.Active}
+			if plan.Active {
+				entry.moduleDir = plan.Module.Abs
+				entry.done = make(chan struct{})
 			}
 			entries = append(entries, entry)
 		}
@@ -1408,28 +748,28 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	if jobs == 0 {
 		// machine.jobs, then the engine's default (spec
 		// pose-machine-use-settings R2).
-		choice := posemodel.MachineJobsIn(store.FS, store.Root)
+		choice := posemodel.SettingsReader(store).MachineJobs()
 		// The machine is sampled only for a choice that uses it (batch
 		// review round 8, N7).
-		var resources validationResources
+		var resources valcap.Resources
 		if choice.Mode != "fixed" {
-			resources = effectiveValidationResources(os.ReadFile, runtime.NumCPU())
+			resources = valcap.EffectiveResources(os.ReadFile, runtime.NumCPU())
 		}
 		switch choice.Mode {
 		case "fixed":
 			jobs, jobsSource = choice.N, "setting machine.jobs"
-		case posemodel.MachineJobsAll:
-			jobs, jobsSource = allValidationJobs(resources), "setting machine.jobs=all"
+		case settingapi.MachineJobsAll:
+			jobs, jobsSource = valcap.AllJobs(resources), "setting machine.jobs=all"
 			// Which branch all took is said: the memory budget, or the
 			// ceiling of 4 when that budget is not established (batch review
 			// round 7, N5).
-			if !resources.memoryKnown || resources.unresolved {
+			if !resources.MemoryKnown || resources.Unresolved {
 				jobsSource += ", memory budget not established: at most 4"
 			}
 		default:
 			// Where auto came from is reported, and a stored value set aside
 			// says why (batch review F2).
-			jobs, jobsSource = defaultValidationJobs(resources), "auto ("+choice.Source+")"
+			jobs, jobsSource = valcap.DefaultJobs(resources), "auto ("+choice.Source+")"
 			if choice.Source == "setting machine.jobs" {
 				jobsSource = "setting machine.jobs=auto"
 			}
@@ -1465,7 +805,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			}
 		}
 	}
-	wallStart := time.Now()
+	wallStart := core.SystemClock().Now()
 	if jobs > 1 {
 		go dispatchValidationEntries(runCtx, entries, jobs, matrix)
 	}
@@ -1477,29 +817,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		if entry.carried {
 			// A carried result counts toward the outcome exactly as it did in
 			// its own run; a carried failure stays a failure (R4).
-			run.Counts.Carried++
-			switch entry.result.Outcome {
-			case "pass":
-				run.Counts.Passed++
-			case "fail":
-				if entry.result.Severity == "required" {
-					failures++
-					run.Counts.Failed++
-				} else {
-					optionalFailures++
-					run.Counts.OptionalFailed++
-				}
-			case "skipped":
-				run.Counts.Skipped++
-			default:
-				run.Counts.Errored++
-				if entry.result.Severity == "required" {
-					failures++
-				} else {
-					optionalFailures++
-				}
-			}
-			run.Checks = append(run.Checks, entry.result)
+			tally.Add(&run, entry.result, true)
 			continue
 		}
 		if !entry.silent && !entry.isolated {
@@ -1513,12 +831,12 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		}
 		if entry.skip != "" {
 			entry.result.Outcome, entry.result.SkipReason = "skipped", entry.skip
-			run.Counts.Skipped++
+
 			if entry.isolated {
 				entry.result.Isolation = "required"
 				isolationChecks = append(isolationChecks, entry.result)
 			}
-			run.Checks = append(run.Checks, entry.result)
+			tally.Add(&run, entry.result, false)
 			// A skipped check used to print nothing at all, so a reader
 			// could not tell it from one that never existed (R7).
 			if !entry.silent {
@@ -1526,33 +844,12 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 			}
 			continue
 		}
-		executed++
-		run.Counts.Executed++
+
 		step := steps.Start(entry.check.Name, strings.TrimSpace(entry.check.Program+" "+strings.Join(entry.check.Args, " "))).Named(entry.result.ID)
 		if jobs == 1 && entry.result.Outcome == "" {
 			entry.execute(runCtx, matrix, verbose, stdout, stderr, steps.Release)
 		}
 		result := &entry.result
-		severity := entry.severity
-		switch result.Outcome {
-		case "pass":
-			run.Counts.Passed++
-		case "fail":
-			if severity == "required" {
-				failures++
-				run.Counts.Failed++
-			} else {
-				optionalFailures++
-				run.Counts.OptionalFailed++
-			}
-		default:
-			run.Counts.Errored++
-			if severity == "required" {
-				failures++
-			} else {
-				optionalFailures++
-			}
-		}
 		note := ""
 		if result.LimitState != "" {
 			note = result.LimitState
@@ -1570,7 +867,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		if !verbose && (result.Outcome == "fail" || result.Outcome == "error") {
 			step.Detail(failureExcerpt(result.Output), jsonOut)
 		}
-		run.Checks = append(run.Checks, *result)
+		tally.Add(&run, *result, false)
 	}
 	run.WallSeconds = time.Since(wallStart).Seconds()
 	// A check that changed a tracked file changed the material it ran over: the
@@ -1595,46 +892,27 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	// A run that did not validate its recorded head binds no material: its
 	// bindings would let a later tree make a misattributed pass current again
 	// (review round 5, N12).
-	if len(run.MaterialProvenance) > 0 && !run.MaterialClean {
-		for spec := range run.MaterialProvenance {
-			run.MaterialProvenance[spec] = posemodel.MaterialBindingUnavailable
-		}
-	}
-	// A cancelled run never reads as a success, whatever the severity of the
-	// checks it stopped (review round 1, B5).
-	// A signal cancels the run even when no executed check saw it, as in an
-	// all-carried run (review round 15, N45).
-	cancelled := runCtx.Err() != nil
-	for _, check := range run.Checks {
-		cancelled = cancelled || check.LimitState == "cancelled"
-	}
-	if cancelled {
-		run.Cancelled = finalizeCancellation(&run)
-	}
+	tally.Finish(&run, runCtx.Err() != nil, posemodel.MaterialBindingUnavailable)
 	for _, line := range validationTimingNotes(run) {
 		steps.Note(line)
 	}
 	steps.Summary()
-	if executed == 0 && run.Counts.Carried == 0 {
+	if run.Counts.Executed == 0 && run.Counts.Carried == 0 {
 		fmt.Fprintln(stdout, "No modules/checks matched the matrix and filters.")
 	}
-	result := "pass"
-	if cancelled {
-		failures++
-		result = "fail"
+	if run.Cancelled {
 		r.Verdict(cliout.Verdict{State: cliout.StateFail, Text: cliText(locale, "validation cancelled", "validação cancelada")})
-	} else if failures > 0 {
-		result = "fail"
+	} else if tally.Required > 0 {
 		r.Verdict(cliout.Verdict{State: cliout.StateFail, Text: cliText(locale, "required check failed", "check obrigatório falhou")})
 	} else {
-		if optionalFailures > 0 {
-			result = "partial"
+		if tally.Optional > 0 {
+
 			r.Finding(cliout.Finding{State: cliout.StateWarning, Code: "optional-check",
-				Message: fmt.Sprintf(cliText(locale, "%d optional check(s) failed", "%d check(s) opcional(is) falharam"), optionalFailures)})
+				Message: fmt.Sprintf(cliText(locale, "%d optional check(s) failed", "%d check(s) opcional(is) falharam"), tally.Optional)})
 		}
 		r.Verdict(cliout.Verdict{State: cliout.StatePass})
 	}
-	run.Outcome = result
+
 	usageFindings := make([]usageFinding, 0, run.Counts.Failed+run.Counts.OptionalFailed+run.Counts.Errored)
 	for _, check := range run.Checks {
 		if check.Outcome != "fail" && check.Outcome != "error" {
@@ -1646,7 +924,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		}
 		usageFindings = append(usageFindings, usageFinding{ID: check.ID, Severity: severity})
 	}
-	noteUsageFindings(stdout, result, usageFindings, true)
+	noteUsageFindings(stdout, run.Outcome, usageFindings, true)
 	for name, writer := range map[string]struct {
 		path  string
 		write func(string, validationRunResult) error
@@ -1698,7 +976,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	if planOut != "" {
 		digest := sha256.Sum256(raw)
 		head := ""
-		if out, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output(); err == nil {
+		if out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "HEAD")); err == nil {
 			head = strings.TrimSpace(string(out))
 		}
 		plan := executionPlan{
@@ -1734,7 +1012,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 		// than being recorded as a manual assertion.
 		_ = runReportWith(root, reportArgs, nil, validationSummaryOf(run), io.Discard, stderr)
 	}
-	if failures > 0 {
+	if run.Outcome == "fail" {
 		return 1
 	}
 	return 0
@@ -1924,68 +1202,6 @@ func validationSummaryOf(run validationRunResult) *validationSummary {
 		summary.Results = append(summary.Results, "Result: SUCCESS")
 	}
 	return summary
-}
-
-func sanitizeGoCheckArgs(ctx context.Context, dir, program string, args []string) []string {
-	if program != "go" || len(args) == 0 {
-		return args
-	}
-
-	hasWildcard := false
-	for _, a := range args {
-		if a == "./..." || strings.HasSuffix(a, "/...") {
-			hasWildcard = true
-			break
-		}
-	}
-	if !hasWildcard {
-		return args
-	}
-
-	hasNodeModules := false
-	_ = filepath.WalkDir(dir, func(p string, d os.DirEntry, err error) error {
-		if err == nil && d.IsDir() && d.Name() == "node_modules" {
-			hasNodeModules = true
-			return filepath.SkipDir
-		}
-		return nil
-	})
-	if !hasNodeModules {
-		return args
-	}
-
-	// Cancelling the run stops this too (review round 1, B4).
-	cmd := core.SystemProcesses().NewProcessContext(ctx, "go", "list", "./...")
-	cmd.Dir = dir
-	setProcessGroup(cmd)
-	cmd.Cancel = func() error { return killProcessGroup(cmd) }
-	out, err := core.SystemProcesses().Output(cmd)
-	if err != nil {
-		return args
-	}
-
-	var filteredPkgs []string
-	lines := strings.Split(string(out), "\n")
-	for _, line := range lines {
-		trimmed := strings.TrimSpace(line)
-		if trimmed != "" && !strings.Contains(trimmed, "/node_modules/") {
-			filteredPkgs = append(filteredPkgs, trimmed)
-		}
-	}
-
-	if len(filteredPkgs) == 0 {
-		return args
-	}
-
-	var newArgs []string
-	for _, a := range args {
-		if a == "./..." || strings.HasSuffix(a, "/...") {
-			newArgs = append(newArgs, filteredPkgs...)
-		} else {
-			newArgs = append(newArgs, a)
-		}
-	}
-	return newArgs
 }
 
 // materialWorktreeClean reports whether the working copy equals HEAD in every
@@ -2192,13 +1408,13 @@ func shellOperand(s string) string {
 }
 
 // validationCarryCacheKeep is how many whole runs the carry cache keeps.
-const validationCarryCacheKeep = 8
+const validationCarryCacheKeep = valcap.CacheKeep
 
 // validationCarryCacheDir is where whole, clean runs are kept: in the
 // repository's common Git directory, shared by its worktrees and never
 // committed.
 func validationCarryCacheDir(root string) (string, error) {
-	out, err := posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
 	if err != nil {
 		return "", err
 	}
@@ -2219,13 +1435,7 @@ func gitOutputLine(out []byte) string {
 	return line
 }
 
-// validationCarryCacheName is a kept run's file name: a full commit id and
-// a mode. Nothing else in the cache directory is the cache's (batch round
-// 30, N3 and N4).
-var validationCarryCacheName = regexp.MustCompile(`^([0-9a-f]{40}|[0-9a-f]{64})-([a-z0-9][a-z0-9_-]*)\.json$`)
-
-// validationCarryCacheMaxBytes bounds a kept run read back.
-const validationCarryCacheMaxBytes = 64 << 20
+const validationCarryCacheMaxBytes = valcap.CacheMaxBytes
 
 // openValidationCarryCache opens the cache directory as a root, creating
 // it when asked; a directory that is a link is not the cache. The directory
@@ -2239,7 +1449,7 @@ func openValidationCarryCache(root string, create bool) (*os.Root, error) {
 	if err != nil {
 		return nil, err
 	}
-	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	prefix, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return nil, err
 	}
@@ -2318,148 +1528,33 @@ var betweenCacheCheckAndOpen func()
 // it lists the cache.
 var beforeCarryList func()
 
-// keptValidationOf is run as the cache keeps it: without any check's
-// output. A check's output can print an inherited value only the
-// configured ones are redacted from; the cache serves the carry, which
-// needs the outcomes, never the output, and a cached run without it stays
-// within the reader's bound (batch round 36, prepare N808 and N807).
-func keptValidationOf(run validationRunResult) validationRunResult {
-	checks := make([]checkResult, len(run.Checks))
-	for i, c := range run.Checks {
-		c.Output = ""
-		checks[i] = c
-	}
-	run.Checks = checks
-	return run
-}
-
 // betweenCarryListAndPrune lets a test act while a keep holds the cache lock,
 // between listing the entries and pruning them.
 var betweenCarryListAndPrune func()
 
-// keepValidationForCarry stores run under its head and mode, keeping the
-// newest few; a failure to keep it changes nothing about the run. The entry
-// is published whole, never through a link, and only the cache's own
-// regular entries are pruned (batch round 30, N2 and N4).
-func keepValidationForCarry(root string, run validationRunResult) {
-	name := run.GitHead + "-" + run.Mode + ".json"
-	if !validationCarryCacheName.MatchString(name) {
-		return
-	}
-	cache, err := openValidationCarryCache(root, true)
-	if err != nil {
-		return
-	}
-	defer cache.Close()
-	// Publication and retention are one step across the worktrees: a keep
-	// that listed the oldest entry never removes one another keep just
-	// published under that name (batch round 31, Prune3).
-	common, err := validationCarryCacheDir(root)
-	if err != nil {
-		return
-	}
-	release, err := posemodel.LockFileAt(common+".lock", "the validation cache lock")
-	if err != nil {
-		return
-	}
-	defer release()
-	payload, err := marshalValidationJSON(keptValidationOf(run))
-	// What the reader refuses is never kept, so it never takes a slot of
-	// the newest runs (batch round 36, prepare N807).
-	if err != nil || len(payload) > validationCarryCacheMaxBytes || posemodel.PublishIn(cache, name, payload, 0o600) != nil {
-		return
-	}
-	// The publication order is kept under the lock beside the entries: a
-	// run that started earlier but was kept later is newer, whatever time
-	// it records or the clock stamps (batch round 36, prepare N801).
-	// Each project's cache keeps its own order: a nested project sharing
-	// the Git directory never reorders the root's entries (batch round 37,
-	// prepare N901).
-	orderPath, err := validationCarryOrderPath(root, common)
-	if err != nil {
-		return
-	}
-	order := readCarryPublicationOrder(orderPath)
-	order = append(slices.DeleteFunc(order, func(n string) bool { return n == name }), name)
-	if len(order) > validationCarryOrderMax {
-		order = order[len(order)-validationCarryOrderMax:]
-	}
-	_ = posemodel.WriteFileAtomic(orderPath, []byte(strings.Join(order, "\n")+"\n"), 0o600)
-	position := map[string]int{}
-	for i, n := range order {
-		position[n] = i + 1
-	}
-	if beforeCarryList != nil {
-		beforeCarryList()
-	}
-	dir, err := cache.Open(".")
-	if err != nil {
-		return
-	}
-	entries, err := dir.ReadDir(-1)
-	dir.Close()
-	if err != nil {
-		return
-	}
-	type aged struct {
-		name      string
-		mod       time.Time
-		generated string
-	}
-	files := []aged{}
-	for _, e := range entries {
-		if !validationCarryCacheName.MatchString(e.Name()) {
-			continue
-		}
-		if info, err := cache.Lstat(e.Name()); err == nil && info.Mode().IsRegular() {
-			files = append(files, aged{name: e.Name(), mod: info.ModTime()})
-		}
-	}
-	if betweenCarryListAndPrune != nil {
-		betweenCarryListAndPrune()
-	}
-	if len(files) <= validationCarryCacheKeep {
-		return
-	}
-	// The newest eight are kept: the entry just published always, then by
-	// time; entries a coarse clock stamps alike are ordered by the time
-	// their run records, never by listing order (batch round 35, prepare
-	// N706).
-	for i := range files {
-		if head, mode, ok := strings.Cut(strings.TrimSuffix(files[i].name, ".json"), "-"); ok {
-			if kept, ok := readKeptValidation(cache, head, mode); ok {
-				files[i].generated = kept.GeneratedAt
-			}
-		}
-	}
-	sort.SliceStable(files, func(i, j int) bool {
-		if (files[i].name == name) != (files[j].name == name) {
-			return files[i].name == name
-		}
-		if position[files[i].name] != position[files[j].name] {
-			return position[files[i].name] > position[files[j].name]
-		}
-		if !files[i].mod.Equal(files[j].mod) {
-			return files[i].mod.After(files[j].mod)
-		}
-		return files[i].generated > files[j].generated
-	})
-	for _, f := range files[validationCarryCacheKeep:] {
-		_ = cache.Remove(f.name)
+func validationCache(root string) valcap.Cache {
+	return valcap.Cache{
+		Schema: validationResultSchema, Open: func() (*os.Root, error) { return openValidationCarryCache(root, true) },
+		Common:  func() (string, error) { return validationCarryCacheDir(root) },
+		Lock:    func(path string) (func(), error) { return posemodel.LockFileAt(path, "the validation cache lock") },
+		Publish: posemodel.PublishIn, OrderPath: func(common string) (string, error) { return validationCarryOrderPath(root, common) },
+		WriteOrder: posemodel.WriteFileAtomic, ReadOrder: posemodel.ReadRegularFileBounded,
+		BeforeList: beforeCarryList, BeforePrune: betweenCarryListAndPrune,
 	}
 }
 
+func keepValidationForCarry(root string, run validationRunResult) { validationCache(root).Keep(run) }
+
 // validationCarryOrderSuffix names the cache's publication order, oldest
-// first, beside its lock; validationCarryOrderMax bounds it.
+// first, beside its lock; the cache bounds it.
 const (
 	validationCarryOrderSuffix = ".order"
-	validationCarryOrderMax    = 64
 )
 
 // validationCarryOrderPath is the publication order file of root's
 // project cache, beside the shared cache lock.
 func validationCarryOrderPath(root, common string) (string, error) {
-	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	prefix, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return "", err
 	}
@@ -2471,85 +1566,8 @@ func validationCarryOrderPath(root, common string) (string, error) {
 	return common + ".p-" + hex.EncodeToString(sum[:8]) + validationCarryOrderSuffix, nil
 }
 
-// readCarryPublicationOrder reads the cache's publication order, bounded,
-// keeping only entry names; an unreadable order is none.
-func readCarryPublicationOrder(path string) []string {
-	info, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() {
-		return nil
-	}
-	raw, err := posemodel.ReadRegularFileBounded(path, info, 64<<10)
-	if err != nil {
-		return nil
-	}
-	order := []string{}
-	for _, line := range strings.Split(string(raw), "\n") {
-		if validationCarryCacheName.MatchString(line) && !slices.Contains(order, line) {
-			order = append(order, line)
-		}
-	}
-	return order
-}
-
-// readKeptValidation reads a kept run, bounded, from a regular entry, and
-// only when it records the head and mode its name gives (batch round 30,
-// N3 and N4).
 func readKeptValidation(cache *os.Root, head, mode string) (validationRunResult, bool) {
-	var run validationRunResult
-	name := head + "-" + mode + ".json"
-	info, err := cache.Lstat(name)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > validationCarryCacheMaxBytes {
-		return run, false
-	}
-	f, err := cache.OpenFile(name, os.O_RDONLY|syscall.O_NONBLOCK, 0)
-	if err != nil {
-		return run, false
-	}
-	defer f.Close()
-	if opened, err := f.Stat(); err != nil || !os.SameFile(opened, info) {
-		return run, false
-	}
-	raw, err := io.ReadAll(io.LimitReader(f, validationCarryCacheMaxBytes+1))
-	if err != nil || len(raw) > validationCarryCacheMaxBytes || json.Unmarshal(raw, &run) != nil {
-		return run, false
-	}
-	// A cache file kept by an earlier engine may still hold check output:
-	// it is stripped on read, before anything publishes the run (batch
-	// round 37, prepare N902).
-	run = keptValidationOf(run)
-	return run, run.GitHead == head && run.Mode == mode && keptRunWhole(run)
-}
-
-// keptRunWhole reports whether a kept run is one the carry can use: of the
-// current schema, unfiltered, not cancelled and over a clean working copy. A
-// closer file that is not is skipped for the next candidate, rather than
-// published as the seed the carry would then refuse (batch round 32,
-// Base4).
-func keptRunWhole(run validationRunResult) bool {
-	if run.SchemaVersion != validationResultSchema || run.ModuleFilter != "" || run.StackFilter != "" || run.Cancelled || !run.MaterialClean {
-		return false
-	}
-	// The fields its producer always writes are there too: a nearer object
-	// without its matrix, engine, time or checks is skipped for a run the
-	// carry can compare, not published as a seed it then refuses (batch
-	// round 33, Whole5).
-	if run.MatrixSHA256 == "" || run.EngineVersion == "" || len(run.Checks) == 0 {
-		return false
-	}
-	if _, err := time.Parse(time.RFC3339Nano, run.GeneratedAt); err != nil {
-		return false
-	}
-	// Every check is named once: a duplicate or empty id, which the carry
-	// refuses, makes the run no seed, and the search goes on to a farther
-	// one (batch round 34, prepare N601).
-	seen := map[string]bool{}
-	for _, check := range run.Checks {
-		if check.LimitState == "cancelled" || strings.TrimSpace(check.ID) == "" || seen[check.ID] {
-			return false
-		}
-		seen[check.ID] = true
-	}
-	return true
+	return valcap.ReadKept(cache, head, mode, validationResultSchema)
 }
 
 // parentPathDistance is the length of the shortest parent path from HEAD
@@ -2557,7 +1575,7 @@ func keptRunWhole(run validationRunResult) bool {
 // commit of the range, so at a merge a grandparent on a short side could
 // outrank a parent on a long one (batch round 32, Distance4).
 func parentPathDistance(root, head string) (int, bool) {
-	top, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
+	top, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "HEAD"))
 	if err != nil {
 		return 0, false
 	}
@@ -2565,35 +1583,11 @@ func parentPathDistance(root, head string) (int, bool) {
 	if start == head {
 		return 0, true
 	}
-	out, err := posemodel.RawHistoryGit(root, "rev-list", "--parents", "--ancestry-path", head+"..HEAD").Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-list", "--parents", "--ancestry-path", head+"..HEAD"))
 	if err != nil {
 		return 0, false
 	}
-	parents := map[string][]string{}
-	for _, line := range strings.Split(strings.TrimSpace(string(out)), "\n") {
-		fields := strings.Fields(line)
-		if len(fields) > 0 {
-			parents[fields[0]] = fields[1:]
-		}
-	}
-	dist := map[string]int{start: 0}
-	queue := []string{start}
-	for len(queue) > 0 {
-		c := queue[0]
-		queue = queue[1:]
-		for _, p := range parents[c] {
-			if p == head {
-				return dist[c] + 1, true
-			}
-			if _, seen := dist[p]; !seen {
-				if _, inRange := parents[p]; inRange {
-					dist[p] = dist[c] + 1
-					queue = append(queue, p)
-				}
-			}
-		}
-	}
-	return 0, false
+	return valcap.ParentDistance(start, head, out)
 }
 
 // seedValidationCarry copies into root's results path the kept run, in
@@ -2614,48 +1608,12 @@ func seedValidationCarry(root, resultsPath, mode string) string {
 		return ""
 	}
 	defer cache.Close()
-	dir, err := cache.Open(".")
-	if err != nil {
-		return ""
-	}
-	entries, err := dir.ReadDir(-1)
-	dir.Close()
-	if err != nil {
-		return ""
-	}
-	// Every applicable run is a candidate, nearest first: a closer name
-	// that is malformed, of another run or not a file gives way to the next
-	// valid one (batch round 31, Base3).
-	type candidate struct {
-		head     string
-		distance int
-	}
-	var candidates []candidate
-	for _, e := range entries {
-		m := validationCarryCacheName.FindStringSubmatch(e.Name())
-		if m == nil || m[2] != mode {
-			continue
-		}
-		head := m[1]
-		if posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD").Run() != nil {
-			continue
-		}
-		distance, ok := parentPathDistance(root, head)
-		if !ok {
-			continue
-		}
-		candidates = append(candidates, candidate{head, distance})
-	}
-	sort.SliceStable(candidates, func(i, j int) bool { return candidates[i].distance < candidates[j].distance })
-	for _, c := range candidates {
-		run, ok := readKeptValidation(cache, c.head, mode)
-		if !ok {
-			continue
-		}
-		if publishCanonicalValidationJSON(root, resultsPath, normalizeValidationOutputPath(resultsPath), run) != nil {
-			return ""
-		}
-		return c.head
-	}
-	return ""
+	return valcap.Seed(cache, mode, validationResultSchema,
+		func(head string) bool {
+			return core.SystemProcesses().Run(posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD")) == nil
+		},
+		func(head string) (int, bool) { return parentPathDistance(root, head) },
+		func(run validationRunResult) error {
+			return publishCanonicalValidationJSON(root, resultsPath, normalizeValidationOutputPath(resultsPath), run)
+		})
 }

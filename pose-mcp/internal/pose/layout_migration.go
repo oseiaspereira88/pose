@@ -17,7 +17,7 @@ import (
 	"time"
 )
 
-func layoutNow() string { return time.Now().UTC().Format(time.RFC3339) }
+func layoutNow() string { return engineEffects().Now().UTC().Format(time.RFC3339) }
 
 // The layout migrator moves a layout-1 instance to layout 2 with a plan a
 // person previews, applies and resumes after an interruption (ADR
@@ -1358,7 +1358,7 @@ func preflightLayoutRecords(root, journal string, moves []LayoutMove) error {
 	if err != nil {
 		return err
 	}
-	at := time.Now().UTC().Format(time.RFC3339)
+	at := engineEffects().Now().UTC().Format(time.RFC3339)
 	for _, move := range moves {
 		entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: move.From, To: move.To, Operation: "layout-migration", At: at, Commit: commit}
 		if move.Dir {

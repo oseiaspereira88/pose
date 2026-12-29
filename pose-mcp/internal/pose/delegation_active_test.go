@@ -49,7 +49,7 @@ func TestDelegationCancelNamesOneRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer stopB()
-	dir, _ := s.delegationActiveDir(false)
+	dir, _ := resolveDelegationActiveDir(s.Root, false)
 	if err := os.WriteFile(cancelRequestPath(dir, markerA), []byte("late\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestDelegationActiveReportsUnreadableMarkers(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer stop()
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		t.Fatal(err)
 	}

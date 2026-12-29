@@ -42,6 +42,12 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/doctor_commit_graph.go
+- modified: pose-mcp/internal/cli/doctor.go
+- modified: pose-mcp/internal/cli/doctor_commit_graph_test.go
+- modified: pose-mcp/internal/cli/doctor_remediation_test.go
+- modified: pose-mcp/internal/cli/project_id_directory_name_test.go
+- modified: pose-mcp/internal/cli/settings_cmd_test.go
 - modified: pose-mcp/internal/cli/review_batch_parallel.go
 - modified: pose-mcp/internal/cli/batch_child_gate_round32_test.go
 - modified: pose-mcp/cmd/pose/main.go
@@ -70,6 +76,12 @@ R1 passa diretório e ambiente à entrada da CLI e testa fallback, versão, rote
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. A série alternada revelou interferência no limite mutável de histórico Git. doctorInvocation recebe o limite por chamada, com constante 500 em produção. A série com interferência foi descartada. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12. O diagnóstico inicial e a reverificação após doctor --fix usam a mesma Invocation. As fixtures de remediação e commit-graph recebem o próprio diretório. Há 27 novos testes paralelos. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12, a partir de knowledge:pose-continuation-11. Cinco testes de settings executam em paralelo com diretórios privados. O teste que executa check permanece serial. Verificações e limites em knowledge:pose-continuation-12.
+
 2026-12-28 — R1 e R2. A invocação injetada misturava idiomas no comando
 desconhecido e ignorava um registro de filho vazio. O renderer passou a
 consultar o ambiente injetado. Só a entrada nativa consome o descritor
@@ -88,7 +100,7 @@ Quatro casos de versão e comando inválido passaram a executar em paralelo.
 ### Requirement trace
 
 - R1 [deferred-integration: faltam subcomandos e demais efeitos globais] test:TestInvocationIsolatesRootsAndRouting test:TestInvocationRejectsUnregisteredChild test:TestNativeBatchChildRegistration
-- R2 [deferred-integration: migração parcial de testes globais] test:TestCLILocaleSelectionAndFallback test:TestABatchChildWaitsForItsRegistration test:TestVersionWorksOutsideRepo test:TestUnknownCommandExit2
+- R2 [deferred-integration: migração parcial de testes globais] test:TestCLILocaleSelectionAndFallback test:TestABatchChildWaitsForItsRegistration test:TestVersionWorksOutsideRepo test:TestUnknownCommandExit2 test:TestDoctorFixApplyAppliesAndRechecksAndIsIdempotent test:TestDoctorRecommendsTheCommitGraph
 - R3 [deferred-integration: falta medição da suíte inteira] test:TestVersionWithPathArgReportsRecordedEngineVersion
 
 ## 7. Final Report

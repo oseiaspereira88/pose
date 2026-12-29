@@ -24,7 +24,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io/fs"
 	"math"
 	"os"
@@ -36,28 +35,8 @@ import (
 	"sync"
 	"syscall"
 	"time"
-)
 
-// SettingHousekeepingUnownedRetentionHours is how long a leftover without an
-// owner file stays before it is collected (spec
-// pose-reclaims-its-own-leftovers R5).
-const SettingHousekeepingUnownedRetentionHours = cfg.SettingHousekeepingUnownedRetentionHours
-
-// SettingHousekeepingAutoCleanup says what the batch flow collects on its
-// own when a batch ends (spec pose-reclaims-its-own-leftovers R3, ADR
-// 2026-12-12-engine-reclaims-leftovers-within-the-flow).
-const SettingHousekeepingAutoCleanup = cfg.SettingHousekeepingAutoCleanup
-
-// Values of housekeeping.auto_cleanup.
-const (
-	// AutoCleanupProven collects only the directories whose recorded owner
-	// is proven gone.
-	AutoCleanupProven = cfg.AutoCleanupProven
-	// AutoCleanupRetention also collects the directories without an owner
-	// past housekeeping.unowned_retention_hours, as pose cleanup does.
-	AutoCleanupRetention = cfg.AutoCleanupRetention
-	// AutoCleanupOff collects nothing; pose cleanup still does.
-	AutoCleanupOff = cfg.AutoCleanupOff
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Bases of a collect decision.
@@ -115,7 +94,8 @@ type Leftover struct {
 	// scannedChange is the newest change the scan saw in the tree: a
 	// removal revalidates the tree against it once the entry is excluded
 	// (batch round 33, N6).
-	scannedChange time.Time
+	scannedChange  time.Time
+	scannedEntries int
 }
 
 // ErrLeftoverGone is an entry no longer there when its removal came: another
@@ -226,7 +206,7 @@ func holdRuntimeLock(dir string) (func(), error) {
 		return nil, err
 	}
 	release, err := lockSpecTransferFile(f)
-	for deadline := time.Now().Add(runtimeLockWait); err != nil && lockContended(err) && time.Now().Before(deadline); {
+	for deadline := engineEffects().Now().Add(runtimeLockWait); err != nil && lockContended(err) && engineEffects().Now().Before(deadline); {
 		time.Sleep(20 * time.Millisecond)
 		release, err = lockSpecTransferFile(f)
 	}
@@ -331,17 +311,17 @@ func takeRuntimeLock(dir string) (string, func()) {
 // the default with the reason it could not be read.
 func HousekeepingRetentionHours(root string) (int, error) {
 	const fallback = 72
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
 		return fallback, fmt.Errorf("the settings cannot be read: %w", err)
 	}
-	value, err := settings.Resolve(SettingHousekeepingUnownedRetentionHours)
+	value, err := settings.Resolve(cfg.SettingHousekeepingUnownedRetentionHours)
 	if err != nil {
 		return fallback, err
 	}
 	n, err := strconv.Atoi(strings.TrimSpace(value.Value))
 	if err != nil || n < 1 {
-		return fallback, fmt.Errorf("%s is %q, not a positive integer", SettingHousekeepingUnownedRetentionHours, value.Value)
+		return fallback, fmt.Errorf("%s is %q, not a positive integer", cfg.SettingHousekeepingUnownedRetentionHours, value.Value)
 	}
 	// The retention every report states is the one the decision uses: an
 	// hour count past what a duration holds is the longest retention
@@ -367,7 +347,8 @@ func ScanLeftoversFor(root, dir string, retentionHours int, now time.Time) (Left
 }
 
 func scanMaintenance(root, dir string, retentionHours int, now time.Time, round *MaintenanceRound) (LeftoverScan, error) {
-	active := activeRuntimeNames(root)
+	var active map[string]bool
+	activeLoaded := false
 	if dir == "" {
 		dir = os.TempDir()
 	}
@@ -414,7 +395,9 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 			entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
 		} else {
 			var complete bool
+			start := round.inspected
 			entry.scannedChange, entry.Bytes, complete = round.inspectTree(path, info)
+			entry.scannedEntries = round.inspected - start
 			if !complete {
 				break
 			}
@@ -435,6 +418,9 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 		// cannot be established, prove nothing (batch round 36, reclaims
 		// K2; round 38, W4).
 		if entry.Decision == LeftoverCollect && family == "review-runtime" {
+			if !activeLoaded {
+				active, activeLoaded = activeRuntimeNames(root), true
+			}
 			if why := legacyRuntimeInUse(root, path, active); why != "" {
 				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, why
 			}
@@ -604,7 +590,7 @@ func resumableRuntimeKept(path string, changed time.Time, retentionHours int, no
 		return "the review history of its project cannot all be read, so whether its run can be resumed cannot be checked; it is kept for the retention"
 	}
 	if id := resumableRunOf(runs, filepath.Base(path)); id != "" {
-		return fmt.Sprintf("its run %s was interrupted and can be resumed; it is kept for the %dh retention (%s)", id, retentionHours, SettingHousekeepingUnownedRetentionHours)
+		return fmt.Sprintf("its run %s was interrupted and can be resumed; it is kept for the %dh retention (%s)", id, retentionHours, cfg.SettingHousekeepingUnownedRetentionHours)
 	}
 	return ""
 }
@@ -813,7 +799,7 @@ func decideLeftover(path string, info fs.FileInfo, retentionHours int, now time.
 	}
 	limit := time.Duration(retentionHours) * time.Hour
 	if age < limit {
-		return LeftoverKeep, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and changed %s ago, within the %dh retention (%s)", age.Round(time.Minute), retentionHours, SettingHousekeepingUnownedRetentionHours)
+		return LeftoverKeep, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and changed %s ago, within the %dh retention (%s)", age.Round(time.Minute), retentionHours, cfg.SettingHousekeepingUnownedRetentionHours)
 	}
 	return LeftoverCollect, LeftoverBasisRetention, fmt.Sprintf("no owner recorded and unchanged for %s, past the %dh retention", age.Round(time.Hour), retentionHours)
 }
@@ -1181,6 +1167,10 @@ func RemoveLeftover(scanDir string, entry Leftover) error {
 
 // RemoveLeftoverFollowed is RemoveLeftover followed by how.
 func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval) error {
+	return removeScannedLeftover(scanDir, entry, how, nil)
+}
+
+func removeScannedLeftover(scanDir string, entry Leftover, how LeftoverRemoval, round *MaintenanceRound) error {
 	if entry.Decision != LeftoverCollect {
 		return fmt.Errorf("%s is kept: %s", entry.Path, entry.Reason)
 	}
@@ -1278,7 +1268,19 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 	// Excluded from new writes by its name, the tree is judged again: a
 	// write deep in it after the scan, which leaves the entry's own time
 	// unchanged, keeps it (batch round 33, N6).
-	if changed, complete := latestChange(aside, info.ModTime()); !complete || changed.After(entry.scannedChange) {
+	if round != nil {
+		// Replay only the census already admitted for this item. The initial
+		// reservation has charged its bytes, so do not charge them twice.
+		check := MaintenanceRound{deadline: round.deadline, entries: entry.scannedEntries, remaining: entry.Bytes}
+		changed, size, complete := check.inspectTree(aside, info)
+		if !complete || changed.After(entry.scannedChange) || size != entry.Bytes || check.inspected != entry.scannedEntries {
+			round.report.Partial = check.report.Partial
+			if round.report.Partial == "" {
+				round.report.Partial = "inspection"
+			}
+			return putBack("could not confirm its scanned contents")
+		}
+	} else if changed, complete := latestChange(aside, info.ModTime()); !complete || changed.After(entry.scannedChange) {
 		return putBack("was written to since the scan")
 	}
 	if how.Verified != nil {
@@ -1306,19 +1308,19 @@ func RemoveLeftoverFollowed(scanDir string, entry Leftover, how LeftoverRemoval)
 // collects on its own, or proven, the default, with the reason the setting
 // could not be read.
 func HousekeepingAutoCleanupMode(root string) (string, error) {
-	settings, err := LoadProjectSettings(root)
+	settings, err := SettingsReader(Store{Root: root}).Load()
 	if err != nil {
-		return AutoCleanupProven, fmt.Errorf("the settings cannot be read: %w", err)
+		return cfg.AutoCleanupProven, fmt.Errorf("the settings cannot be read: %w", err)
 	}
-	value, err := settings.Resolve(SettingHousekeepingAutoCleanup)
+	value, err := settings.Resolve(cfg.SettingHousekeepingAutoCleanup)
 	if err != nil {
-		return AutoCleanupProven, err
+		return cfg.AutoCleanupProven, err
 	}
 	switch value.Value {
-	case AutoCleanupProven, AutoCleanupRetention, AutoCleanupOff:
+	case cfg.AutoCleanupProven, cfg.AutoCleanupRetention, cfg.AutoCleanupOff:
 		return value.Value, nil
 	}
-	return AutoCleanupProven, fmt.Errorf("%s is %q, not proven, retention or off", SettingHousekeepingAutoCleanup, value.Value)
+	return cfg.AutoCleanupProven, fmt.Errorf("%s is %q, not proven, retention or off", cfg.SettingHousekeepingAutoCleanup, value.Value)
 }
 
 // AutoCleanup is what one collection inside the flow did.
@@ -1367,7 +1369,7 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 		result.Note = err.Error()
 		return result
 	}
-	if mode == AutoCleanupOff {
+	if mode == cfg.AutoCleanupOff {
 		return result
 	}
 	retention, err := HousekeepingRetentionHours(root)
@@ -1386,7 +1388,7 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 		if e.Decision != LeftoverCollect {
 			continue
 		}
-		if mode == AutoCleanupProven && e.Basis != LeftoverBasisOwner {
+		if mode == cfg.AutoCleanupProven && e.Basis != LeftoverBasisOwner {
 			result.Unproven++
 			continue
 		}
@@ -1412,7 +1414,7 @@ func CollectMaintenance(round *MaintenanceRound, root, dir string, now time.Time
 				break
 			}
 		}
-		if err := RemoveLeftoverFollowed(scan.Dir, e, how); err != nil {
+		if err := removeScannedLeftover(scan.Dir, e, how, round); err != nil {
 			after(false)
 			if !errors.Is(err, ErrLeftoverGone) {
 				result.Failed = append(result.Failed, err.Error())
@@ -1495,7 +1497,7 @@ func holdCollectorLock(dir string) (func(), error) {
 		return nil, err
 	}
 	release, err := lockSpecTransferFile(f)
-	for deadline := time.Now().Add(30 * time.Second); err != nil && lockContended(err) && time.Now().Before(deadline); {
+	for deadline := engineEffects().Now().Add(30 * time.Second); err != nil && lockContended(err) && engineEffects().Now().Before(deadline); {
 		time.Sleep(20 * time.Millisecond)
 		release, err = lockSpecTransferFile(f)
 	}

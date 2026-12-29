@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
 // resultFixture builds a project whose matrix exercises pass, fail, infra
@@ -159,7 +160,7 @@ func TestValidateJUnitProjection(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	var doc junitSuites
+	var doc valcap.JUnitSuites
 	if err := xml.Unmarshal(raw, &doc); err != nil {
 		t.Fatalf("JUnit output is not well-formed XML: %v", err)
 	}

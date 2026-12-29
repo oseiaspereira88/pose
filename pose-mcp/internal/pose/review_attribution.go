@@ -213,7 +213,7 @@ func (s Store) RecordReviewAttributionSupplement(sup ReviewAttributionSupplement
 }
 
 func (s Store) recordReviewAttributionSupplement(sup ReviewAttributionSupplement, now time.Time) (ReviewAttributionSupplement, error) {
-	if _, err := s.LoadReviewAttestation(sup.AttestationID); err != nil {
+	if _, err := Evidence(s).LoadReviewAttestation(sup.AttestationID); err != nil {
 		return ReviewAttributionSupplement{}, fmt.Errorf("pose: attribution supplement names an unknown attestation %s", sup.AttestationID)
 	}
 	if !validReviewPrincipal(sup.RecordedBy) {

@@ -47,7 +47,7 @@ func closedDerivedSeal(t *testing.T) (string, Store, ReviewBundle) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, bundle.Path, string(sealed))
-	if _, err := s.LoadReviewBundle(bundle.BundleID); err != nil {
+	if _, err := Evidence(s).LoadReviewBundle(bundle.BundleID); err != nil {
 		t.Fatal(err)
 	}
 	return root, s, bundle

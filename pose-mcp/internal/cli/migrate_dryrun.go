@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"os"
@@ -120,7 +122,7 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		// The records of review evidence move in a second step, with their
 		// own plan: they move by the bundle each names, which only the new
 		// layout keeps (spec pose-evidence-ledgers-keyed-by-scope R4).
-		if evidence, err := store.PlanEvidenceMigration(); err == nil && len(evidence.Moves) > 0 {
+		if evidence, err := posemodel.Evidence(store).PlanEvidenceMigration(); err == nil && len(evidence.Moves) > 0 {
 			out.ContractLine(fmt.Sprintf("next: %d review record(s) move into the directory of their bundle: pose migrate evidence --dry-run", len(evidence.Moves)))
 		}
 		return 0
@@ -228,7 +230,7 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 				return 1
 			}
 		}
-		plan, err := store.ApplyEvidenceMigration(digest)
+		plan, err := posemodel.Evidence(store).ApplyEvidenceMigration(digest)
 		if err != nil {
 			out.Failure("pose migrate evidence: " + err.Error())
 			return 1
@@ -244,14 +246,14 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 		}
 		return commitEvidenceMigration(store, plan, moves, slug, trailers, out)
 	}
-	if pending, err := store.PendingEvidenceMigration(); err != nil {
+	if pending, err := posemodel.Evidence(store).PendingEvidenceMigration(); err != nil {
 		out.Failure("pose migrate evidence: " + err.Error())
 		return 1
 	} else if pending != "" && !asJSON {
 		out.ContractLine("an interrupted migration is pending: resume it with pose migrate evidence --apply --plan-digest " + pending)
 		return 0
 	}
-	plan, err := store.PlanEvidenceMigration()
+	plan, err := posemodel.Evidence(store).PlanEvidenceMigration()
 	if err != nil {
 		out.Failure("pose migrate evidence: " + err.Error())
 		return 1
@@ -284,7 +286,7 @@ func structuralCommitReady(root, slug string, trailers []string) error {
 	if posemodel.ValidateSlug(slug) != nil {
 		return fmt.Errorf("%q is not a spec slug", slug)
 	}
-	spec, err := posemodel.Store{Root: root}.GetSpec(slug)
+	spec, err := posemodel.Specs(posemodel.Store{Root: root}).Get(slug)
 	if err != nil || spec == nil {
 		return fmt.Errorf("spec %s not found: %v", slug, err)
 	}
@@ -297,7 +299,7 @@ func structuralCommitReady(root, slug string, trailers []string) error {
 			return fmt.Errorf("%q is not a trailer line (Key: value, not POSE-Spec)", t)
 		}
 	}
-	if staged, err := posemodel.RawGit("-C", root, "diff", "--cached", "--name-only").Output(); err != nil {
+	if staged, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "diff", "--cached", "--name-only")); err != nil {
 		return fmt.Errorf("the index cannot be read: %v", err)
 	} else if len(strings.TrimSpace(string(staged))) > 0 {
 		return fmt.Errorf("the index already holds staged changes; commit or unstage them first, so the structural commit carries only the migration")
@@ -323,16 +325,16 @@ func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan,
 	if _, err := posemodel.StageLayoutMoves(root, moves); err != nil {
 		return fail("the moves were applied but not staged: " + err.Error() + "; stage and commit them by hand")
 	}
-	journal, err := store.EvidenceMigrationJournalFiles(plan)
+	journal, err := posemodel.Evidence(store).EvidenceMigrationJournalFiles(plan)
 	if err != nil {
 		return fail("the journal entries cannot be listed: " + err.Error())
 	}
 	if len(journal) > 0 {
-		if msg, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--"}, journal...)...).CombinedOutput(); err != nil {
+		if msg, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--"}, journal...)...)); err != nil {
 			return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(msg))))
 		}
 	}
-	if posemodel.RawGit("-C", root, "diff", "--cached", "--quiet").Run() == nil {
+	if core.SystemProcesses().Run(posemodel.RawGit("-C", root, "diff", "--cached", "--quiet")) == nil {
 		out.ContractLine("structural commit: nothing to commit")
 		return 0
 	}
@@ -356,16 +358,16 @@ func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan,
 	// The index holds the migration alone: it was empty before the apply
 	// (structuralCommitReady), and the apply staged only its moves and
 	// journal entries.
-	if msg, err := posemodel.RawGit("-C", root, "commit", "-q", "--cleanup=verbatim", "-F", msgFile.Name()).CombinedOutput(); err != nil {
+	if msg, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit("-C", root, "commit", "-q", "--cleanup=verbatim", "-F", msgFile.Name())); err != nil {
 		return fail("git commit: " + sanitizeGitDiagnostic(strings.TrimSpace(string(msg))) + "; the moves stay applied and staged")
 	}
-	head, err := posemodel.RawGit("-C", root, "rev-parse", "HEAD").Output()
+	head, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "rev-parse", "HEAD"))
 	if err != nil {
 		return fail("git rev-parse: " + err.Error() + "; the structural commit was made, check it with `git show -s HEAD`")
 	}
 	sha := strings.TrimSpace(string(head))
 	out.ContractLine("structural-commit=" + sha)
-	spec, err := store.GetSpec(slug)
+	spec, err := posemodel.Specs(store).Get(slug)
 	if err != nil || spec == nil {
 		return fail(fmt.Sprintf("spec %s not found after the structural commit %s: %v; log it by hand", slug, sha, err))
 	}

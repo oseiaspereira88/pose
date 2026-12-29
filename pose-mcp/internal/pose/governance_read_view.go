@@ -172,40 +172,8 @@ type governanceReadViewAudit struct {
 	UnknownProducers map[string][]string
 }
 
-type governanceReadViewAuditBudget struct {
-	inputBytes int64
-	metadata   int64
-	records    int
-}
-
-func (b *governanceReadViewAuditBudget) reserve(metadata int64) bool {
-	if b == nil || metadata < 0 || b.records+1 > governanceReadViewMaxRecords || metadata > governanceReadViewMaxMetadata-b.metadata {
-		return false
-	}
-	b.records++
-	b.metadata += metadata
-	return true
-}
-
-func (b *governanceReadViewAuditBudget) reserveInput(bytes int64) bool {
-	if b == nil || bytes < 0 || bytes > governanceReadViewMaxInputBytes-b.inputBytes {
-		return false
-	}
-	b.inputBytes += bytes
-	return true
-}
-
-func (b *governanceReadViewAuditBudget) reserveDirectory(entries []fs.DirEntry, maxEntries int, maxMetadata int64) bool {
-	if b == nil || len(entries) > maxEntries || len(entries) > governanceReadViewMaxRecords-b.records {
-		return false
-	}
-	metadata := readViewDirMetadataBytes(entries)
-	if metadata > maxMetadata || metadata > governanceReadViewMaxMetadata-b.metadata {
-		return false
-	}
-	b.records += len(entries)
-	b.metadata += metadata
-	return true
+func newGovernanceAuditBudget() *core.AuditBudget {
+	return &core.AuditBudget{RecordsLeft: governanceReadViewMaxRecords, MetadataLeft: governanceReadViewMaxMetadata, BytesLeft: governanceReadViewMaxInputBytes}
 }
 
 type governanceReadViewProof struct {
@@ -379,7 +347,7 @@ func (op *governanceReadViewOperation) audit() governanceReadViewAudit {
 	currentRoots := op.currentRoots
 	op.mu.Unlock()
 	perRoot := map[*governanceReadView]governanceReadViewAudit{}
-	auditBudget := &governanceReadViewAuditBudget{}
+	auditBudget := newGovernanceAuditBudget()
 	for _, root := range roots {
 		if _, done := perRoot[root.view]; done {
 			continue
@@ -2202,10 +2170,10 @@ func (v *governanceReadView) audit() governanceReadViewAudit {
 }
 
 func (v *governanceReadView) auditSingle() governanceReadViewAudit {
-	return v.auditSingleWithBudget(&governanceReadViewAuditBudget{})
+	return v.auditSingleWithBudget(newGovernanceAuditBudget())
 }
 
-func (v *governanceReadView) auditSingleWithBudget(budget *governanceReadViewAuditBudget) governanceReadViewAudit {
+func (v *governanceReadView) auditSingleWithBudget(budget *core.AuditBudget) governanceReadViewAudit {
 	v.mu.Lock()
 	v.closed = true
 	for v.active > 0 {
@@ -2245,10 +2213,10 @@ func (v *governanceReadView) auditSingleWithBudget(budget *governanceReadViewAud
 		if prior, ok := directories[path]; ok {
 			return prior.entries, prior.err
 		}
-		remainingRecords := governanceReadViewMaxRecords - budget.records
-		remainingMetadata := governanceReadViewMaxMetadata - budget.metadata
+		remainingRecords := budget.RecordsLeft
+		remainingMetadata := budget.MetadataLeft
 		entries, err := readDirGovernanceBoundedWithBudget(v.base, path, remainingRecords, remainingMetadata)
-		if err == nil && !budget.reserveDirectory(entries, remainingRecords, remainingMetadata) {
+		if err == nil && !budget.ReserveDirectory(entries) {
 			entries, err = nil, errGovernanceReadViewBudget
 		}
 		directories[path] = directoryAudit{entries, err}
@@ -2275,7 +2243,7 @@ func (v *governanceReadView) auditSingleWithBudget(budget *governanceReadViewAud
 	}
 	for path, item := range files {
 		metadataCost := int64(len("file") + len(v.displayPath(path)) + len(item.errText) + 128)
-		if !budget.reserve(metadataCost) {
+		if !budget.Reserve(metadataCost) {
 			markBudgetFailure(path, item.producers, "final read-view audit exceeded its record or metadata budget")
 			continue
 		}
@@ -2286,7 +2254,7 @@ func (v *governanceReadView) auditSingleWithBudget(budget *governanceReadViewAud
 			if item.errText != "" && len(item.bytes) == 0 {
 				err = reobserveGovernanceFileFailure(v.base, item.baseName, item.rootReal, item.resolved)
 			} else {
-				if !budget.reserveInput(item.readLimit) {
+				if !budget.ReserveInput(item.readLimit) {
 					markBudgetFailure(path, item.producers, "final read-view audit exceeded its input byte budget")
 					continue
 				}
@@ -2311,7 +2279,7 @@ func (v *governanceReadView) auditSingleWithBudget(budget *governanceReadViewAud
 	}
 	for _, item := range observations {
 		metadataCost := int64(len(item.method) + len(v.displayPath(item.path)) + len(item.errText) + len(item.value) + 128)
-		if !budget.reserve(metadataCost) {
+		if !budget.Reserve(metadataCost) {
 			markBudgetFailure(item.path, item.producers, "final read-view audit exceeded its record or metadata budget")
 			continue
 		}

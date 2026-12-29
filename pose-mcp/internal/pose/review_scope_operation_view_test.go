@@ -170,7 +170,7 @@ func TestGovernanceReadViewScopeCoordinatorAuditsCatalogueAfterScopes(t *testing
 		t.Fatal(err)
 	}
 	err := (Store{Root: root}).WithReviewCoordinator(func(shared Store) error {
-		if _, err := shared.ListSpecs("", ""); err != nil {
+		if _, err := Specs(shared).List("", ""); err != nil {
 			return err
 		}
 		if err := shared.WithReviewScopeOperationView(func(scope Store) error { _, err := scope.fsys().ReadFile(path); return err }); err != nil {

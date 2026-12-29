@@ -120,7 +120,7 @@ func (s Store) DiscoverSpecs(q SpecSelection) (SpecDiscovery, error) {
 	}
 	var all []Spec
 	if s.reviewView != nil {
-		all, err = s.ListSpecs("", "")
+		all, err = Specs(s).List("", "")
 		if err != nil {
 			return result, err
 		}

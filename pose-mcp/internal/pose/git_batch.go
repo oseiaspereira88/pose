@@ -61,7 +61,7 @@ func (r *gitBatchReader) start() error {
 		r.diagnostics.limit = 4096
 		cmd.Stderr = governanceGitStream{output: &r.diagnostics, stderr: true}
 	}
-	if err := cmd.Start(); err != nil {
+	if err := engineEffects().Start(cmd); err != nil {
 		_ = input.Close()
 		_ = output.Close()
 		cancel()
@@ -132,7 +132,7 @@ func (r *gitBatchReader) close() {
 		r.cancel()
 	}
 	if r.cmd != nil {
-		_ = r.cmd.Wait()
+		_ = engineEffects().Wait(r.cmd)
 	}
 }
 
@@ -148,7 +148,7 @@ func (r *gitBatchReader) finishGoverned() bool {
 	r.closed = true
 	defer r.cancel()
 	closeErr := r.input.Close()
-	waitErr := r.cmd.Wait()
+	waitErr := engineEffects().Wait(r.cmd)
 	_, stderr, exceeded := r.diagnostics.values()
 	return closeErr == nil && waitErr == nil && len(stderr) == 0 && !exceeded && !r.diagnostics.localLimit
 }

@@ -212,7 +212,7 @@ func validateRelocationEntry(entry RelocationEntry) error {
 func RelocationRecordable(root string) (bool, error) {
 	if _, err := relocationCommit(root); err == nil {
 		return true, nil
-	} else if !hasGitMetadata(root) || HeadIsUnborn(func(args ...string) ([]byte, error) { return RawHistoryGit(root, args...).Output() }) {
+	} else if !hasGitMetadata(root) || HeadIsUnborn(func(args ...string) ([]byte, error) { return engineEffects().Output(RawHistoryGit(root, args...)) }) {
 		return false, nil
 	} else {
 		return false, err
@@ -224,7 +224,7 @@ func RelocationRecordable(root string) (bool, error) {
 // branches write the same bytes and merge without an add/add conflict (batch
 // round 20, N4).
 func relocationAt(root, commit string) (string, error) {
-	out, err := RawHistoryGit(root, "show", "-s", "--format=%ct", commit).Output()
+	out, err := engineEffects().Output(RawHistoryGit(root, "show", "-s", "--format=%ct", commit))
 	if err != nil {
 		return "", fmt.Errorf("pose: the time of the commit a relocation is made on cannot be read: %w", err)
 	}
@@ -247,7 +247,7 @@ func relocationStamp(root string) (string, string, error) {
 
 // relocationCommit is the commit a move is made on: the repository's HEAD.
 func relocationCommit(root string) (string, error) {
-	out, err := RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}").Output()
+	out, err := engineEffects().Output(RawHistoryGit(root, "rev-parse", "--verify", "-q", "HEAD^{commit}"))
 	if err != nil {
 		return "", fmt.Errorf("pose: the commit a relocation is made on cannot be read: %w", err)
 	}
@@ -384,7 +384,7 @@ func probeLockCommonDir(root string) ([]byte, error) {
 	defer cancel()
 	cmd := RawHistoryGitContext(ctx, root, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	cmd.WaitDelay = 250 * time.Millisecond
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if ctx.Err() != nil {
 		return nil, fmt.Errorf("pose: Git common directory probe: %w", ctx.Err())
 	}
@@ -568,7 +568,7 @@ var betweenLockCheckAndOpen func(dir *os.Root, base string)
 // its place cannot make its target exist; the opened descriptor must be the
 // regular entry checked (batch round 30, IO11Create).
 func lockFileIn(dir *os.Root, base, name string) (func(), error) {
-	deadline := time.Now().Add(LockFileWait)
+	deadline := engineEffects().Now().Add(LockFileWait)
 	if info, err := dir.Lstat(base); err == nil && !info.Mode().IsRegular() {
 		dir.Close()
 		return nil, fmt.Errorf("pose: the lock %s is not a regular file", name)
@@ -607,7 +607,7 @@ func lockFileIn(dir *os.Root, base, name string) (func(), error) {
 			dir.Close()
 			return nil, fmt.Errorf("pose: %s cannot be locked: %w", name, err)
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			file.Close()
 			dir.Close()
 			return nil, fmt.Errorf("pose: %s %w", name, ErrLockHeld)
@@ -654,7 +654,7 @@ func lockInstanceDirIn(dir *os.Root, name string, deadline time.Time) (func(), e
 			dir.Close()
 			return nil, fmt.Errorf("pose: the lock %s could not be taken: %w", lock, err)
 		}
-		if time.Now().After(deadline) {
+		if engineEffects().Now().After(deadline) {
 			dir.Close()
 			return nil, fmt.Errorf("pose: the lock %w; if none runs, remove %s", ErrLockHeld, lock)
 		}
@@ -790,7 +790,7 @@ func publishRelocationEntryWitnessed(root, dir string, entry RelocationEntry) (R
 
 // RecordRelocation writes the journal entry of a move whose destination
 // already holds the content; it is idempotent for the same move.
-func (s Store) RecordRelocation(from, to, operation string) (RelocationEntry, error) {
+func (s EvidenceLedger) RecordRelocation(from, to, operation string) (RelocationEntry, error) {
 	var err error
 	if from, err = cleanRelocationPath(from); err != nil {
 		return RelocationEntry{}, err
@@ -801,23 +801,23 @@ func (s Store) RecordRelocation(from, to, operation string) (RelocationEntry, er
 	if from == to {
 		return RelocationEntry{}, fmt.Errorf("pose: a relocation from %s to itself", from)
 	}
-	digest, err := digestConfined(NativeFiles(), s.Root, to)
+	digest, err := digestConfined(NativeFiles(), s.root, to)
 	if err != nil {
 		return RelocationEntry{}, fmt.Errorf("pose: the relocated content cannot be read at %s: %w", to, err)
 	}
-	commit, at, err := relocationStamp(s.Root)
+	commit, at, err := relocationStamp(s.root)
 	if err != nil {
 		return RelocationEntry{}, err
 	}
 	entry := RelocationEntry{SchemaVersion: relocationEntrySchema, From: from, To: to, Digest: digest, Operation: operation, At: at, Commit: commit}
-	return publishRelocationEntry(s.Root, InstancePath(s.Root, "relocations"), entry)
+	return publishRelocationEntry(s.root, InstancePath(s.root, "relocations"), entry)
 }
 
 // RecordRelocationUndoable records a move of a file or, with directory, of a
 // directory, and returns how to retract the entry when the caller undoes the
 // move: nil when the entry was already there, since it is not this call's
 // (batch round 20, N2, N6).
-func (s Store) RecordRelocationUndoable(from, to, operation string, directory bool) (RelocationEntry, func() error, error) {
+func (s EvidenceLedger) RecordRelocationUndoable(from, to, operation string, directory bool) (RelocationEntry, func() error, error) {
 	return s.recordRelocationUndoable(from, to, operation, directory, "")
 }
 
@@ -827,19 +827,19 @@ func (s Store) RecordRelocationUndoable(from, to, operation string, directory bo
 // another writer may have replaced (batch round 35, knowledge Identity5).
 // recordKeyedRelocation records that the records of the ledger directory
 // from moved into the keyed evidence tree.
-func (s Store) recordKeyedRelocation(from, operation string) (RelocationEntry, error) {
+func (s EvidenceLedger) recordKeyedRelocation(from, operation string) (RelocationEntry, error) {
 	entry, _, err := s.recordRelocationUndoable(from, KeyedEvidenceRoot, operation, false, RelocationKeyedDigest)
 	return entry, err
 }
 
-func (s Store) RecordRelocationOfDigest(from, to, operation, digest string) (RelocationEntry, func() error, error) {
+func (s EvidenceLedger) RecordRelocationOfDigest(from, to, operation, digest string) (RelocationEntry, func() error, error) {
 	if !strings.HasPrefix(digest, "sha256:") {
 		return RelocationEntry{}, nil, fmt.Errorf("pose: a relocation digest must be sha256, got %q", digest)
 	}
 	return s.recordRelocationUndoable(from, to, operation, false, digest)
 }
 
-func (s Store) recordRelocationUndoable(from, to, operation string, directory bool, digest string) (RelocationEntry, func() error, error) {
+func (s EvidenceLedger) recordRelocationUndoable(from, to, operation string, directory bool, digest string) (RelocationEntry, func() error, error) {
 	var err error
 	if from, err = cleanRelocationPath(from); err != nil {
 		return RelocationEntry{}, nil, err
@@ -857,19 +857,19 @@ func (s Store) recordRelocationUndoable(from, to, operation string, directory bo
 		entry.Digest, entry.Kind = RelocationDirectoryDigest, "directory"
 	} else if digest != "" {
 		entry.Digest = digest
-	} else if entry.Digest, err = digestConfined(NativeFiles(), s.Root, to); err != nil {
+	} else if entry.Digest, err = digestConfined(NativeFiles(), s.root, to); err != nil {
 		return RelocationEntry{}, nil, fmt.Errorf("pose: the relocated content cannot be read at %s: %w", to, err)
 	}
-	if entry.Commit, entry.At, err = relocationStamp(s.Root); err != nil {
+	if entry.Commit, entry.At, err = relocationStamp(s.root); err != nil {
 		return RelocationEntry{}, nil, err
 	}
-	dir := InstancePath(s.Root, "relocations")
-	published, witness, err := publishRelocationEntryWitnessed(s.Root, dir, entry)
+	dir := InstancePath(s.root, "relocations")
+	published, witness, err := publishRelocationEntryWitnessed(s.root, dir, entry)
 	if err != nil || witness == nil {
 		return published, nil, err
 	}
 	name := relocationEntryName(published)
-	rel, err := filepath.Rel(s.Root, dir)
+	rel, err := filepath.Rel(s.root, dir)
 	if err != nil {
 		return published, nil, err
 	}
@@ -877,12 +877,12 @@ func (s Store) recordRelocationUndoable(from, to, operation string, directory bo
 	// on the journal, and leaves a replacement of the same name in place
 	// (batch round 31, J13Publication).
 	return published, func() error {
-		unlock, err := lockRelocationJournal(s.Root)
+		unlock, err := lockRelocationJournal(s.root)
 		if err != nil {
 			return err
 		}
 		defer unlock()
-		journal, err := OpenInstanceDir(s.Root, filepath.ToSlash(rel), false)
+		journal, err := OpenInstanceDir(s.root, filepath.ToSlash(rel), false)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return nil
@@ -920,15 +920,15 @@ func (s Store) recordRelocationUndoable(from, to, operation string, directory bo
 
 // ReadRelocations reads every journal entry, sorted by source path. A
 // malformed entry is an error: an unreadable journal resolves nothing.
-func (s Store) ReadRelocations() ([]RelocationEntry, error) {
-	dir := InstancePath(s.Root, "relocations")
-	if _, err := s.fsys().Lstat(dir); errors.Is(err, fs.ErrNotExist) {
+func (s EvidenceLedger) ReadRelocations() ([]RelocationEntry, error) {
+	dir := InstancePath(s.root, "relocations")
+	if _, err := s.files.Lstat(dir); errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
-	if err := confineRelocationDir(s.fsys(), s.Root, dir); err != nil {
+	if err := confineRelocationDir(s.files, s.root, dir); err != nil {
 		return nil, err
 	}
-	return readRelocationsIn(s.fsys(), dir)
+	return readRelocationsIn(s.files, dir)
 }
 
 // confineRelocationDir refuses a journal directory that, or whose ancestor,
@@ -1033,7 +1033,7 @@ func readRelocationsListed(files Files, dir string) ([]RelocationEntry, int, err
 // hop carries the same digest, and the end must still hold it. A path moved
 // to two places is ErrRelocationConflict; an unrelated conflicting source
 // does not stop it (ADR instance-layout-by-purpose, section 4).
-func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
+func (s EvidenceLedger) ResolveRelocatedPath(recorded string) (string, error) {
 	return s.resolveRelocated(recorded, true)
 }
 
@@ -1042,11 +1042,11 @@ func (s Store) ResolveRelocatedPath(recorded string) (string, error) {
 // went, and its content is not held to the digest it had when it moved, since
 // every validation replaces it (batch round 14 of
 // pose-instance-relocation-journal, results-refresh-breaks-policy-load).
-func (s Store) ResolveRelocatedWritablePath(recorded string) (string, error) {
+func (s EvidenceLedger) ResolveRelocatedWritablePath(recorded string) (string, error) {
 	return s.resolveRelocated(recorded, false)
 }
 
-func (s Store) resolveRelocated(recorded string, contentBound bool) (string, error) {
+func (s EvidenceLedger) resolveRelocated(recorded string, contentBound bool) (string, error) {
 	p, err := cleanRelocationPath(recorded)
 	if err != nil {
 		return "", err
@@ -1057,11 +1057,11 @@ func (s Store) resolveRelocated(recorded string, contentBound bool) (string, err
 	// (batch review P4).
 	// A path the layout maps elsewhere is never taken as still in place: the
 	// engine's own reads would find it at its new spelling.
-	mapped := ResolveInstanceRef(s.Root, p)
+	mapped := ResolveInstanceRef(s.root, p)
 	// Only absence sends the lookup on; any other failure is reported, never
 	// read as a move (batch round 14, lookup-errors-treated-as-absence).
 	if mapped == p {
-		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(p))); err == nil {
+		if _, err := s.files.Lstat(filepath.Join(s.root, filepath.FromSlash(p))); err == nil {
 			return p, nil
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return "", fmt.Errorf("pose: %s cannot be inspected: %w", p, err)
@@ -1082,7 +1082,7 @@ func (s Store) resolveRelocated(recorded string, contentBound bool) (string, err
 		return resolved, jerr
 	}
 	if mapped != p {
-		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(mapped))); err == nil {
+		if _, err := s.files.Lstat(filepath.Join(s.root, filepath.FromSlash(mapped))); err == nil {
 			return mapped, nil
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return "", fmt.Errorf("pose: %s cannot be inspected: %w", mapped, err)
@@ -1093,7 +1093,7 @@ func (s Store) resolveRelocated(recorded string, contentBound bool) (string, err
 
 // resolveThroughJournal follows p's chain in the journal; fs.ErrNotExist when
 // the journal names no move of it.
-func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error) {
+func (s EvidenceLedger) resolveThroughJournal(p string, contentBound bool) (string, error) {
 	entries, err := s.ReadRelocations()
 	if err != nil {
 		return "", err
@@ -1171,7 +1171,7 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 		// (D2): a move back to a live path ends the chain there instead of
 		// following that path's own earlier move into a cycle (batch round
 		// 20, N3).
-		if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(current))); err == nil {
+		if _, err := s.files.Lstat(filepath.Join(s.root, filepath.FromSlash(current))); err == nil {
 			break
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return "", fmt.Errorf("pose: %s cannot be inspected: %w", current, err)
@@ -1181,13 +1181,13 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 		return p, fs.ErrNotExist
 	}
 	if fileDigest == "" || !contentBound {
-		if err := ValidateArtifactPathIn(s.fsys(), s.Root, current, false); err != nil {
+		if err := ValidateArtifactPathIn(s.files, s.root, current, false); err != nil {
 			return "", err
 		}
 		// The destination of a directory move is held to the file policy
 		// the callers read with (batch review round 3,
 		// journal-directory-target-type).
-		info, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(current)))
+		info, err := s.files.Lstat(filepath.Join(s.root, filepath.FromSlash(current)))
 		if errors.Is(err, fs.ErrNotExist) {
 			// A path that moved only with its directory, with no record of
 			// its own, may have left it later (a fragment a release
@@ -1207,7 +1207,7 @@ func (s Store) resolveThroughJournal(p string, contentBound bool) (string, error
 		}
 		return current, nil
 	}
-	digest, err := digestConfined(s.fsys(), s.Root, current)
+	digest, err := digestConfined(s.files, s.root, current)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", fmt.Errorf("%w: %s moved to %s", ErrRelocationDestinationMissing, p, current)
 	}

@@ -4,6 +4,8 @@ package cli
 // stable machine metrics without an external runtime.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"errors"
 	"fmt"
 	"io"
@@ -1229,7 +1231,7 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 	if target == "--all" {
 		store := posepkg.Store{Root: root}
 		inputs.project = root
-		_, err := store.VisitSpecs(func(sp posepkg.Spec) error {
+		_, err := posepkg.Specs(store).Visit(func(sp posepkg.Spec) error {
 			inputs.visiting = &sp
 			defer func() { inputs.visiting = nil }()
 			path := sp.Path
@@ -1247,7 +1249,7 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 	var closeoutHookErr error
 	if target != "--all" {
 		store := posepkg.Store{Root: root}
-		sp, err := store.GetSpec(target)
+		sp, err := posepkg.Specs(store).Get(target)
 		if err != nil {
 			fmt.Fprintf(stderr, cliText(locale, "Error: spec not found: %s\n", "Erro: spec não encontrada: %s\n"), target)
 			return 2
@@ -1259,7 +1261,7 @@ func cmdLintSpecInRoot(root string, args []string, stdout, stderr io.Writer) int
 		lintOne(specMD, sp.Slug)
 		if totalFailed == 0 && mode == "strict" {
 			if fm, err := readFlatFrontmatter(specMD); err == nil && fm["status"] == "done" {
-				closeoutHookErr = EmitHook(root, HookEvent{Kind: "spec_closeout", Target: target, Commit: gitHeadCommit(root), At: time.Now().UTC()})
+				closeoutHookErr = EmitHook(root, HookEvent{Kind: "spec_closeout", Target: target, Commit: gitHeadCommit(root), At: core.SystemClock().Now().UTC()})
 			}
 		}
 	}
@@ -1489,10 +1491,10 @@ func (c *lintCatalog) load() {
 		if lookup, err := store.SpecLookup(); err == nil {
 			c.lookup = lookup
 		} else {
-			c.lookup = store.GetSpec
+			c.lookup = posepkg.Specs(store).Get
 		}
 		c.statusOf = map[string]string{}
-		if summaries, err := store.ListSpecs("", ""); err == nil {
+		if summaries, err := posepkg.Specs(store).List("", ""); err == nil {
 			for _, item := range summaries {
 				c.statusOf[item.Slug] = item.Status
 			}

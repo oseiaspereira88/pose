@@ -129,7 +129,7 @@ func TestLayoutMigrationResumesAndResolvesSealedPaths(t *testing.T) {
 	if _, err := os.Stat(layoutProgressPath(root)); !os.IsNotExist(err) {
 		t.Fatal("the progress record was left behind")
 	}
-	if got, err := store.ResolveRelocatedPath(".pose/review-runs/rrn-1.transcript"); err != nil || got != ".pose/evidence/review-runs/rrn-1.transcript" {
+	if got, err := Evidence(store).ResolveRelocatedPath(".pose/review-runs/rrn-1.transcript"); err != nil || got != ".pose/evidence/review-runs/rrn-1.transcript" {
 		t.Fatalf("a sealed path resolves to %q %v", got, err)
 	}
 	if _, err := os.Stat(InstancePath(root, "specs/2026-12-02-a.md")); err != nil {

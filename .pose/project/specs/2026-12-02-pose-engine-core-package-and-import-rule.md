@@ -42,6 +42,147 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/action.go
+- modified: pose-mcp/internal/cli/adopt.go
+- modified: pose-mcp/internal/cli/adoption_metrics.go
+- modified: pose-mcp/internal/cli/amend.go
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- modified: pose-mcp/internal/cli/assess.go
+- modified: pose-mcp/internal/cli/capability_triggers.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/cleanup.go
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/cliout/steps.go
+- modified: pose-mcp/internal/cli/close_commit.go
+- modified: pose-mcp/internal/cli/closeout_plan.go
+- modified: pose-mcp/internal/cli/closeout_verdict_cache.go
+- modified: pose-mcp/internal/cli/commit.go
+- modified: pose-mcp/internal/cli/configuration_review.go
+- modified: pose-mcp/internal/cli/delegate.go
+- modified: pose-mcp/internal/cli/delegate_handoff.go
+- modified: pose-mcp/internal/cli/delegate_task.go
+- modified: pose-mcp/internal/cli/docs_review.go
+- modified: pose-mcp/internal/cli/docs_sync.go
+- modified: pose-mcp/internal/cli/doctor_commit_graph.go
+- modified: pose-mcp/internal/cli/dora_events.go
+- modified: pose-mcp/internal/cli/dora_metrics.go
+- modified: pose-mcp/internal/cli/estimate.go
+- modified: pose-mcp/internal/cli/fixes.go
+- modified: pose-mcp/internal/cli/followups.go
+- modified: pose-mcp/internal/cli/governance_stats.go
+- modified: pose-mcp/internal/cli/harness_evidence.go
+- modified: pose-mcp/internal/cli/historycheck.go
+- modified: pose-mcp/internal/cli/identity.go
+- modified: pose-mcp/internal/cli/import.go
+- modified: pose-mcp/internal/cli/init_delegation.go
+- modified: pose-mcp/internal/cli/insights.go
+- modified: pose-mcp/internal/cli/install.go
+- modified: pose-mcp/internal/cli/issuer.go
+- modified: pose-mcp/internal/cli/lintspec.go
+- modified: pose-mcp/internal/cli/migrate_dryrun.go
+- modified: pose-mcp/internal/cli/portfolio_projection.go
+- modified: pose-mcp/internal/cli/recurrence_effect.go
+- modified: pose-mcp/internal/cli/review_attribution.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/review_batch_triage.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/review_conclude.go
+- modified: pose-mcp/internal/cli/review_draft_check.go
+- modified: pose-mcp/internal/cli/review_groups.go
+- modified: pose-mcp/internal/cli/review_request.go
+- modified: pose-mcp/internal/cli/review_run_provenance.go
+- modified: pose-mcp/internal/cli/runtime_host.go
+- modified: pose-mcp/internal/cli/scaffold.go
+- modified: pose-mcp/internal/cli/semantic_suggest.go
+- modified: pose-mcp/internal/cli/settings_cmd.go
+- modified: pose-mcp/internal/cli/setup.go
+- modified: pose-mcp/internal/cli/spec_format.go
+- modified: pose-mcp/internal/cli/specs_parallel.go
+- modified: pose-mcp/internal/cli/state.go
+- modified: pose-mcp/internal/cli/state_providers.go
+- modified: pose-mcp/internal/cli/state_refresh.go
+- modified: pose-mcp/internal/cli/storage_cleanup.go
+- modified: pose-mcp/internal/cli/trace_replay.go
+- modified: pose-mcp/internal/cli/usage.go
+- modified: pose-mcp/internal/cli/validate_carry.go
+- modified: pose-mcp/internal/cli/validate_progress.go
+- modified: pose-mcp/internal/cli/validate_scope.go
+- created: pose-mcp/internal/core/audit.go
+- created: pose-mcp/internal/core/audit_test.go
+- modified: pose-mcp/internal/mcpserver/pagination.go
+- modified: pose-mcp/internal/mcpserver/server.go
+- modified: pose-mcp/internal/mcpserver/transport.go
+- modified: pose-mcp/internal/mcpserver/validate_orchestration.go
+- modified: pose-mcp/internal/observability/log.go
+- modified: pose-mcp/internal/pose/action_resolution.go
+- modified: pose-mcp/internal/pose/activity.go
+- modified: pose-mcp/internal/pose/bounded_cache.go
+- modified: pose-mcp/internal/pose/closeout_plan.go
+- modified: pose-mcp/internal/pose/delegated_review_adoption.go
+- modified: pose-mcp/internal/pose/delegated_verdicts.go
+- modified: pose-mcp/internal/pose/delegation_active.go
+- modified: pose-mcp/internal/pose/delegation_events.go
+- modified: pose-mcp/internal/pose/delegation_list.go
+- modified: pose-mcp/internal/pose/delivery_integrity.go
+- modified: pose-mcp/internal/pose/design_delta.go
+- modified: pose-mcp/internal/pose/discovery.go
+- modified: pose-mcp/internal/pose/docs.go
+- modified: pose-mcp/internal/pose/docs_sync.go
+- modified: pose-mcp/internal/pose/followup_candidates.go
+- modified: pose-mcp/internal/pose/git_batch.go
+- modified: pose-mcp/internal/pose/git_conversion.go
+- modified: pose-mcp/internal/pose/git_worktree_reads.go
+- modified: pose-mcp/internal/pose/governance_outcomes.go
+- modified: pose-mcp/internal/pose/governance_read_view_d7_probe_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
+- modified: pose-mcp/internal/pose/governance_read_view_integration_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_probe_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_stream.go
+- modified: pose-mcp/internal/pose/governance_root_vector_files.go
+- modified: pose-mcp/internal/pose/housekeeping.go
+- modified: pose-mcp/internal/pose/insights.go
+- modified: pose-mcp/internal/pose/instance_layout.go
+- modified: pose-mcp/internal/pose/integration.go
+- modified: pose-mcp/internal/pose/layout_migration.go
+- modified: pose-mcp/internal/pose/layout_stage.go
+- modified: pose-mcp/internal/pose/legacy_ledger.go
+- modified: pose-mcp/internal/pose/next_work.go
+- modified: pose-mcp/internal/pose/obligation_projection.go
+- modified: pose-mcp/internal/pose/operation_git.go
+- modified: pose-mcp/internal/pose/release_manifest_integrity.go
+- modified: pose-mcp/internal/pose/relocation_journal.go
+- modified: pose-mcp/internal/pose/review_batch_head.go
+- modified: pose-mcp/internal/pose/review_batch_records.go
+- modified: pose-mcp/internal/pose/review_bundle.go
+- modified: pose-mcp/internal/pose/review_conclusions.go
+- modified: pose-mcp/internal/pose/review_dispatch_gitlinks.go
+- modified: pose-mcp/internal/pose/review_path_attribution.go
+- modified: pose-mcp/internal/pose/review_run_continuity.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- modified: pose-mcp/internal/pose/review_shim_linux.go
+- modified: pose-mcp/internal/pose/review_tree_windows.go
+- modified: pose-mcp/internal/pose/review_trust_time.go
+- modified: pose-mcp/internal/pose/review_write_scope.go
+- modified: pose-mcp/internal/pose/roots.go
+- modified: pose-mcp/internal/pose/spec_need.go
+- modified: pose-mcp/internal/pose/spec_phases.go
+- modified: pose-mcp/internal/pose/spec_trailers.go
+- modified: pose-mcp/internal/pose/start_lock.go
+- modified: pose-mcp/internal/pose/state.go
+- modified: pose-mcp/internal/pose/techdebt.go
+- modified: pose-mcp/internal/pose/test_catalog.go
+- modified: pose-mcp/internal/usage/verdict.go
+- modified: pose-mcp/internal/validate/execute.go
+- modified: pose-mcp/internal/worktreeruntime/endpoint_windows.go
+- modified: pose-mcp/internal/worktreeruntime/runtime.go
+- modified: pose-mcp/internal/pose/release_recovery.go
+- modified: pose-mcp/internal/pose/release_sufficiency.go
+- modified: pose-mcp/internal/pose/review_bundle_verify.go
+- modified: pose-mcp/internal/pose/review_reap_linux.go
+- modified: pose-mcp/internal/pose/storage_cleanup.go
+- modified: pose-mcp/internal/pose/storage_inventory.go
+- modified: pose-mcp/internal/pose/storage_maintenance.go
+- modified: pose-mcp/internal/pose/storage_retention.go
 - modified: pose-mcp/internal/cli/action_resolve.go
 - modified: pose-mcp/internal/cli/contribute.go
 - modified: pose-mcp/internal/cli/delegate_wait.go
@@ -98,6 +239,10 @@ R1 e R2 usam AST de imports e casos negativos. R3 exercita relógio fixo, cancel
 
 ### Execution log
 
+2026-12-28 · Continuidade 12. O inventário por tipo identificou 215 chamadas de execução em *exec.Cmd no alvo Linux. Os adaptadores passam a usar Processes. A leitura do relógio e o valor de método Now passam por Clock. AuditBudget contabiliza reservas de auditoria entre raízes. TestCoreWallClockBoundary e TestCoreAuditBudget passaram sob race. Evidências em knowledge:pose-continuation-12.
+
+2026-12-28 · Continuidade 12, após knowledge:pose-continuation-11. R3. As 19 consultas de relógio em recuperação e avaliação de releases, inventário, retenção, limpeza e manutenção de armazenamento e verificação Linux usam core.Clock por engineEffects. A resolução de HEAD da projeção também usa Processes.Output. A auditoria dos demais comandos continua aberta. Verificações em knowledge:pose-continuation-12.
+
 2026-12-28 — knowledge:pose-continuation-10. R1–3. Os 29 pontos diretos de construção de processos dos adaptadores internos usam core.Processes. TestCoreProcessConstruction verifica os imports de os/exec e os seletores em todas as plataformas. TestTheLaunchScanSeesEveryForm mantém a auditoria de Git, inclusive construtores usados como valor. TestCoreNativeProcesses cobre cancelamento e saída. Uma fixture de reviewBundleFixture sem bloqueios gerou a mesma saída de 12.551 bytes em review bundle spec:backend --json nos binários 2e797b7e5 e candidato, incluindo digest e identificador. Sem atestado de equivalência de todos os bundles reais.
 
 2026-12-28 — R3. Execução das duas rotas de subprocesso da CLI por
@@ -122,7 +267,7 @@ re-selados e migração dos demais pontos de efeito.
 
 - R1 [satisfied] test:TestCoreDirection
 - R2 [satisfied] test:TestCoreDirection
-- R3 [deferred-integration: adaptadores nativos em uso no caminho Git e relógio de arquivos, demais processos ainda diretos] test:TestCoreEffects test:TestCoreDirectoryAuditCharge test:TestGitCommandReadsRawHistory
+- R3 [deferred-integration: falta equivalência integral dos índices e bundles nos ambientes de referência] test:TestCoreEffects test:TestCoreDirectoryAuditCharge test:TestGitCommandReadsRawHistory test:TestCoreWallClockBoundary test:TestCoreAuditBudget test:TestCoreProcessConstruction
 
 ## 7. Final Report
 

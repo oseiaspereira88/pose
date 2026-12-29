@@ -250,7 +250,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 			out.redirectCrossings = 1 + target.redirectCrossings
 			return out
 		}
-		sp, err := s.getSpec(ref.Slug, &body)
+		sp, err := Specs(s).GetSource(ref.Slug, &body)
 		if err != nil {
 			out.State = "unknown-spec"
 			var loss *specCatalogueLoss
@@ -272,7 +272,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 			out.State = "unavailable-artifact"
 			return out
 		}
-		path := filepath.Join(s.roadmapsDir(), ref.Slug+".md")
+		path := filepath.Join(InstancePath(s.Root, "roadmaps"), ref.Slug+".md")
 		if _, err := r.fsys().Lstat(path); os.IsNotExist(err) {
 			out.State = "unknown-roadmap"
 			return out
@@ -281,7 +281,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 			out.State = "unavailable-artifact"
 			return out
 		}
-		rm, err := s.GetRoadmap(ref.Slug)
+		rm, err := Roadmaps(s).Get(ref.Slug)
 		if err != nil {
 			out.State = "unknown-roadmap"
 			return out

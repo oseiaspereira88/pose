@@ -65,7 +65,7 @@ func TestARunsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 				return errors.New("probe onstart")
 			}
 			if mode == "mark-fails" {
-				p, e := f.store.delegationActiveDir(true)
+				p, e := resolveDelegationActiveDir(f.store.Root, true)
 				if e != nil {
 					t.Fatal(e)
 				}

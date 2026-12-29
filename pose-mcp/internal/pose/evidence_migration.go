@@ -47,14 +47,16 @@ const evidencePlanSchema = 1
 var evidenceLedgers = []string{"review-bundles", "review-attestations", "review-runs", "review-run-ledger", "review-run-proofs", "review-conclusions"}
 
 // evidenceCheckpointRel is where an applied plan is kept until it is done.
-func (s Store) evidenceCheckpointRel() string {
-	return InstanceRel(s.Root, "migrations/evidence-keyed.json")
+func (s EvidenceLedger) evidenceCheckpointRel() string {
+	return InstanceRel(s.root, "migrations/evidence-keyed.json")
 }
 
 // PlanEvidenceMigration previews the keyed migration of a layout-2 instance.
-func (s Store) PlanEvidenceMigration() (EvidencePlan, error) {
-	s = s.withKeyedScan()
-	if InstanceLayoutVersion(s.Root) != LayoutVersion2 {
+func (s EvidenceLedger) PlanEvidenceMigration() (EvidencePlan, error) {
+	if s.keyedScan == nil {
+		s.keyedScan = &keyedScanCache{values: map[string]any{}}
+	}
+	if InstanceLayoutVersion(s.root) != LayoutVersion2 {
 		return EvidencePlan{}, fmt.Errorf("pose: review evidence is kept by bundle in layout 2; migrate the layout first (pose migrate layout)")
 	}
 	plan := EvidencePlan{SchemaVersion: evidencePlanSchema, Moves: []EvidenceMove{}, Unplaced: []string{}, Conflicts: []string{}, Ledgers: []string{}}
@@ -77,7 +79,7 @@ func (s Store) PlanEvidenceMigration() (EvidencePlan, error) {
 	}
 	for _, rel := range bundleFiles {
 		id := strings.TrimSuffix(path.Base(rel), ".json")
-		bundle, err := s.loadReviewBundleFile(id, InstancePath(s.Root, rel), rel)
+		bundle, err := s.loadReviewBundleFile(id, InstancePath(s.root, rel), rel)
 		if err != nil {
 			plan.Unplaced = append(plan.Unplaced, rel)
 			continue
@@ -91,7 +93,7 @@ func (s Store) PlanEvidenceMigration() (EvidencePlan, error) {
 		add(rel, path.Join(dir, keyedBundleFile))
 	}
 	header := func(rel string) (map[string]any, bool) {
-		raw, err := readBoundedRegular(InstancePath(s.Root, rel), reviewLedgerMaxBytes)
+		raw, err := readBoundedRegular(InstancePath(s.root, rel), reviewLedgerMaxBytes)
 		if err != nil {
 			return nil, false
 		}
@@ -194,8 +196,8 @@ func (s Store) PlanEvidenceMigration() (EvidencePlan, error) {
 		add(rel, place.Conclusion)
 	}
 	for _, move := range plan.Moves {
-		if raw, err := os.ReadFile(InstancePath(s.Root, move.To)); err == nil {
-			if from, ferr := os.ReadFile(InstancePath(s.Root, move.From)); ferr != nil || !bytes.Equal(raw, from) {
+		if raw, err := os.ReadFile(InstancePath(s.root, move.To)); err == nil {
+			if from, ferr := os.ReadFile(InstancePath(s.root, move.From)); ferr != nil || !bytes.Equal(raw, from) {
 				plan.Conflicts = append(plan.Conflicts, move.To)
 			}
 		} else if !errors.Is(err, fs.ErrNotExist) {
@@ -203,7 +205,7 @@ func (s Store) PlanEvidenceMigration() (EvidencePlan, error) {
 		}
 	}
 	for _, v1 := range evidenceLedgers {
-		if _, err := os.Lstat(InstancePath(s.Root, v1)); err == nil {
+		if _, err := os.Lstat(InstancePath(s.root, v1)); err == nil {
 			plan.Ledgers = append(plan.Ledgers, v1)
 		}
 	}
@@ -225,9 +227,9 @@ func evidencePlanDigest(plan EvidencePlan) string {
 // project-relative paths in the instance's spelling; nested lists one level
 // of subdirectories (the proofs, one directory per run). A link or a
 // directory where a record belongs is unplaced by the caller.
-func (s Store) evidenceLedgerFiles(v1 string, nested bool) ([]string, error) {
-	base := InstanceRel(s.Root, v1)
-	entries, err := os.ReadDir(InstancePath(s.Root, v1))
+func (s EvidenceLedger) evidenceLedgerFiles(v1 string, nested bool) ([]string, error) {
+	base := InstanceRel(s.root, v1)
+	entries, err := os.ReadDir(InstancePath(s.root, v1))
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil
 	}
@@ -241,7 +243,7 @@ func (s Store) evidenceLedgerFiles(v1 string, nested bool) ([]string, error) {
 		}
 		rel := path.Join(base, e.Name())
 		if nested && e.IsDir() {
-			inner, err := os.ReadDir(InstancePath(s.Root, path.Join(v1, e.Name())))
+			inner, err := os.ReadDir(InstancePath(s.root, path.Join(v1, e.Name())))
 			if err != nil {
 				return nil, err
 			}
@@ -259,8 +261,8 @@ func (s Store) evidenceLedgerFiles(v1 string, nested bool) ([]string, error) {
 }
 
 // PendingEvidenceMigration is the digest of an interrupted keyed migration.
-func (s Store) PendingEvidenceMigration() (string, error) {
-	raw, err := readBoundedRegular(InstancePath(s.Root, s.evidenceCheckpointRel()), 64<<20)
+func (s EvidenceLedger) PendingEvidenceMigration() (string, error) {
+	raw, err := readBoundedRegular(InstancePath(s.root, s.evidenceCheckpointRel()), 64<<20)
 	if errors.Is(err, fs.ErrNotExist) {
 		return "", nil
 	}
@@ -276,8 +278,8 @@ func (s Store) PendingEvidenceMigration() (string, error) {
 
 // ApplyEvidenceMigration applies the plan with digest: the one the preview
 // gave, or the interrupted one its checkpoint keeps, which it resumes.
-func (s Store) ApplyEvidenceMigration(digest string) (EvidencePlan, error) {
-	checkpoint := InstancePath(s.Root, s.evidenceCheckpointRel())
+func (s EvidenceLedger) ApplyEvidenceMigration(digest string) (EvidencePlan, error) {
+	checkpoint := InstancePath(s.root, s.evidenceCheckpointRel())
 	var plan EvidencePlan
 	if raw, err := readBoundedRegular(checkpoint, 64<<20); err == nil {
 		if err := json.Unmarshal(raw, &plan); err != nil || plan.Digest != evidencePlanDigest(plan) {
@@ -298,7 +300,7 @@ func (s Store) ApplyEvidenceMigration(digest string) (EvidencePlan, error) {
 		if len(plan.Conflicts) > 0 {
 			return EvidencePlan{}, fmt.Errorf("pose: %d destination(s) hold other bytes (%s); resolve them and preview again", len(plan.Conflicts), plan.Conflicts[0])
 		}
-		if recordable, err := RelocationRecordable(s.Root); err != nil {
+		if recordable, err := RelocationRecordable(s.root); err != nil {
 			return EvidencePlan{}, err
 		} else if !recordable && len(plan.Moves) > 0 {
 			return EvidencePlan{}, fmt.Errorf("pose: the keyed migration records its moves against a commit; commit first")
@@ -322,14 +324,14 @@ func (s Store) ApplyEvidenceMigration(digest string) (EvidencePlan, error) {
 	// Recording a move the journal holds returns its entry unchanged: a
 	// resumed apply records each ledger once.
 	for _, v1 := range plan.Ledgers {
-		if _, err := s.recordKeyedRelocation(InstanceRel(s.Root, v1), keyedEvidenceOperation); err != nil {
+		if _, err := s.recordKeyedRelocation(InstanceRel(s.root, v1), keyedEvidenceOperation); err != nil {
 			return plan, err
 		}
 	}
 	// A ledger directory the migration emptied goes; one that keeps an
 	// unplaced record stays, read as before.
 	for _, v1 := range evidenceLedgers {
-		dir := InstancePath(s.Root, v1)
+		dir := InstancePath(s.root, v1)
 		if v1 == "review-run-proofs" {
 			if entries, err := os.ReadDir(dir); err == nil {
 				for _, e := range entries {
@@ -341,7 +343,7 @@ func (s Store) ApplyEvidenceMigration(digest string) (EvidencePlan, error) {
 		}
 		_ = os.Remove(dir)
 	}
-	ForgetInstanceLayoutVersion(s.Root)
+	ForgetInstanceLayoutVersion(s.root)
 	if err := os.Remove(checkpoint); err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return plan, err
 	}
@@ -353,8 +355,8 @@ var evidenceBeforeMove func(int, EvidenceMove)
 
 // applyEvidenceMove moves one record, or finds it moved: a resumed apply
 // skips what is done and stops on a destination that holds other bytes.
-func (s Store) applyEvidenceMove(move EvidenceMove) error {
-	from, to := InstancePath(s.Root, move.From), InstancePath(s.Root, move.To)
+func (s EvidenceLedger) applyEvidenceMove(move EvidenceMove) error {
+	from, to := InstancePath(s.root, move.From), InstancePath(s.root, move.To)
 	fromInfo, fromErr := os.Lstat(from)
 	_, toErr := os.Lstat(to)
 	switch {
@@ -376,7 +378,7 @@ func (s Store) applyEvidenceMove(move EvidenceMove) error {
 	case !errors.Is(toErr, fs.ErrNotExist):
 		return toErr
 	}
-	if _, err := ensureReviewArtifactDirIn(NativeFiles(), s.Root, path.Dir(move.To), true); err != nil {
+	if _, err := ensureReviewArtifactDirIn(NativeFiles(), s.root, path.Dir(move.To), true); err != nil {
 		return err
 	}
 	return os.Rename(from, to)
@@ -385,7 +387,7 @@ func (s Store) applyEvidenceMove(move EvidenceMove) error {
 // EvidenceMigrationJournalFiles lists the project-relative paths of the
 // keyed journal entries that record plan's ledgers: the files a structural
 // commit of the migration carries beside its moves.
-func (s Store) EvidenceMigrationJournalFiles(plan EvidencePlan) ([]string, error) {
+func (s EvidenceLedger) EvidenceMigrationJournalFiles(plan EvidencePlan) ([]string, error) {
 	entries, err := s.ReadRelocations()
 	if err != nil {
 		return nil, err
@@ -396,7 +398,7 @@ func (s Store) EvidenceMigrationJournalFiles(plan EvidencePlan) ([]string, error
 			ledgers[spelling] = true
 		}
 	}
-	dir := strings.TrimSuffix(InstanceRel(s.Root, "relocations"), "/")
+	dir := strings.TrimSuffix(InstanceRel(s.root, "relocations"), "/")
 	out := []string{}
 	for _, entry := range entries {
 		if entry.Kind == RelocationKeyedKind && ledgers[entry.From] {

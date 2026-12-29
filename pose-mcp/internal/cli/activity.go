@@ -11,6 +11,7 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // An activity event the engine could not record is a warning on the
@@ -193,7 +194,7 @@ func cmdActivityDelivery(root string, args []string, stdout, stderr io.Writer) i
 	}
 	out := render(stdout, stderr)
 	if len(statuses) == 0 {
-		out.Hint("no activity sink is declared (setting " + posemodel.SettingActivitySinks + ")")
+		out.Hint("no activity sink is declared (setting " + settingapi.SettingActivitySinks + ")")
 		return 0
 	}
 	for _, s := range statuses {

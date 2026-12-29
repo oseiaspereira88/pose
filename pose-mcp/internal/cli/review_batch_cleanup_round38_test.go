@@ -8,6 +8,7 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // round38Journaled counts the journaled removals by their ID.
@@ -16,7 +17,7 @@ func round38Journaled(t *testing.T, root string) map[string]int {
 	events, _ := posemodel.ReadActivity(root, posemodel.ActivityFilter{})
 	byRemoval := map[string]int{}
 	for _, e := range events {
-		if e.Kind == posemodel.ActivityLeftoverCollected {
+		if e.Kind == settingapi.ActivityLeftoverCollected {
 			byRemoval[e.Payload["removal"]]++
 		}
 	}
@@ -127,10 +128,10 @@ func TestAPendingAsideWaitsForItsOwnRemoval(t *testing.T) {
 	root := batchInstance(t, "")
 	tmp := t.TempDir()
 	isolateTempDir(t, tmp)
-	policy := filepath.Join(root, ".pose", "policy", posemodel.SettingsPolicyFile)
+	policy := filepath.Join(root, ".pose", "policy", settingapi.SettingsPolicyFile)
 	original, _ := os.ReadFile(policy)
 	os.MkdirAll(filepath.Dir(policy), 0o755)
-	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+posemodel.SettingHousekeepingAutoCleanup+`":"off"}}`), 0o644)
+	os.WriteFile(policy, []byte(`{"schema_version":1,"values":{"`+settingapi.SettingHousekeepingAutoCleanup+`":"off"}}`), 0o644)
 	_, aside := round38Intent(t, root, tmp, "7777000011112222", "pose-index-777", true, true)
 	collectBatchLeftovers(root, "", os.Stderr)
 	if _, err := os.Lstat(aside); err != nil {

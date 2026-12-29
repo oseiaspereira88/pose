@@ -1,10 +1,13 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"io"
 	"os"
 	"os/exec"
@@ -198,11 +201,11 @@ func isReviewRecordPath(root, path string) bool {
 // relative to root. A rename or copy is reported by both its paths, so it is
 // never mistaken for a record alone.
 func worktreeChanges(root string) ([]string, error) {
-	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	prefix, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return nil, fmt.Errorf("git rev-parse: %w", err)
 	}
-	raw, err := posemodel.RawHistoryGit(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames").Output()
+	raw, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "status", "--porcelain=v1", "-z", "--untracked-files=all", "--no-renames"))
 	if err != nil {
 		return nil, fmt.Errorf("git status: %w", err)
 	}
@@ -270,7 +273,7 @@ func splitReviewRecordsWithin(root string, paths []string, limit int64) (records
 // say (then no path counts as a new record).
 func trackedPaths(root string, paths []string) map[string]bool {
 	args := append([]string{"ls-tree", "-r", "-z", "--name-only", "--full-tree", "HEAD", "--"}, paths...)
-	prefix, err := posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix").Output()
+	prefix, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return nil
 	}
@@ -280,10 +283,10 @@ func trackedPaths(root string, paths []string) map[string]bool {
 		full[i] = base + p
 	}
 	args = append(args[:len(args)-len(paths)], full...)
-	raw, err := posemodel.RawHistoryGit(root, args...).Output()
+	raw, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, args...))
 	if err != nil {
 		// A repository without a commit holds nothing yet.
-		if _, herr := posemodel.RawHistoryGit(root, "rev-parse", "--verify", "--quiet", "HEAD").Output(); herr != nil {
+		if _, herr := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--verify", "--quiet", "HEAD")); herr != nil {
 			return map[string]bool{}
 		}
 		return nil
@@ -308,9 +311,9 @@ const closeGitDiagnosticBytes = 8 << 10
 
 // closeGitOutput runs cmd keeping only the tail of its combined output.
 func closeGitOutput(cmd *exec.Cmd) (string, error) {
-	tail := &tailBuffer{capacity: closeGitDiagnosticBytes}
+	tail := &valcap.TailBuffer{Capacity: closeGitDiagnosticBytes}
 	cmd.Stdout, cmd.Stderr = tail, tail
-	err := cmd.Run()
+	err := core.SystemProcesses().Run(cmd)
 	// What Git and its hooks print loses URL credentials and terminal
 	// controls before any caller reports it (batch round 34, operator Hook7).
 	return strings.TrimSpace(scrubGitDiagnostic(tail.String())), err
@@ -357,7 +360,7 @@ func commitPathsWithTrailer(root string, paths []string, subject, trailer string
 	// observation that fails stops the call with the index untouched (batch
 	// round 28, Close9StagedObservation).
 	stagedBefore := map[string]bool{}
-	out, err := git(append([]string{"diff", "--cached", "--name-only", "-z", "--relative", "--"}, paths...)...).Output()
+	out, err := core.SystemProcesses().Output(git(append([]string{"diff", "--cached", "--name-only", "-z", "--relative", "--"}, paths...)...))
 	if err != nil {
 		return "", fmt.Errorf("the staged paths cannot be read, and nothing was staged: git diff --cached: %w", err)
 	}
@@ -377,7 +380,7 @@ func commitPathsWithTrailer(root string, paths []string, subject, trailer string
 	// that staged content to the add: the call refuses before touching the
 	// index (batch round 27, N806).
 	if len(stagedBefore) > 0 {
-		out, err := git(append([]string{"diff", "--name-only", "-z", "--relative", "--"}, paths...)...).Output()
+		out, err := core.SystemProcesses().Output(git(append([]string{"diff", "--name-only", "-z", "--relative", "--"}, paths...)...))
 		if err != nil {
 			return "", fmt.Errorf("git diff: %w", err)
 		}
@@ -412,7 +415,7 @@ func commitPathsWithTrailer(root string, paths []string, subject, trailer string
 		cleanup := unstage()
 		return "", fmt.Errorf("git commit: %v: %s%s", err, out, cleanup)
 	}
-	head, err := posemodel.RawHistoryGit(root, "rev-parse", "HEAD").Output()
+	head, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "HEAD"))
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse HEAD: %w", err)
 	}
@@ -427,7 +430,7 @@ func commitPathsWithTrailer(root string, paths []string, subject, trailer string
 func commitReviewRecords(store posemodel.Store, root, ref, slug string) (string, []string, error) {
 	// The closed spec is resolved before anything is published for it
 	// (batch round 15, close-orders N13).
-	if _, err := store.GetSpec(strings.TrimPrefix(ref, "spec:")); err != nil {
+	if _, err := posemodel.Specs(store).Get(strings.TrimPrefix(ref, "spec:")); err != nil {
 		return "", nil, fmt.Errorf("%s cannot be resolved, and no record is committed for it: %w", ref, err)
 	}
 	paths, err := store.CloseoutBlockingChanges(ref)
@@ -529,7 +532,7 @@ func gitIgnoredPaths(root string, paths []string) ([]string, error) {
 	// and check-ignore reads them as paths, never as patterns.
 	cmd := posemodel.RawHistoryGit(root, "check-ignore", "-z", "--stdin")
 	cmd.Stdin = strings.NewReader(strings.Join(paths, "\x00") + "\x00")
-	out, err := cmd.Output()
+	out, err := core.SystemProcesses().Output(cmd)
 	if err != nil {
 		var exit *exec.ExitError
 		if errors.As(err, &exit) && exit.ExitCode() == 1 {

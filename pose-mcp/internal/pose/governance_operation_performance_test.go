@@ -42,7 +42,7 @@ func TestGovernanceOperationPerformanceCatalogue(t *testing.T) {
 			files := &governanceCountingFiles{Files: NativeFiles()}
 			store := Store{Root: root, FS: files}
 			visited := []Spec{}
-			listed, err := store.VisitSpecs(func(sp Spec) error { visited = append(visited, sp); return nil })
+			listed, err := Specs(store).Visit(func(sp Spec) error { visited = append(visited, sp); return nil })
 			if err != nil || len(visited) != count || len(listed) != count {
 				t.Fatalf("missing specs: %v %v", visited, err)
 			}
@@ -50,7 +50,7 @@ func TestGovernanceOperationPerformanceCatalogue(t *testing.T) {
 				t.Fatalf("catalogue read %d files, want linear %d", files.reads, 4*count)
 			}
 			for i, sp := range visited {
-				legacy, err := (Store{Root: root}).GetSpec(sp.Slug)
+				legacy, err := Specs((Store{Root: root})).Get(sp.Slug)
 				if err != nil || !reflect.DeepEqual(sp, *legacy) {
 					t.Fatalf("body differs from canonical reader: %v", err)
 				}
@@ -94,8 +94,8 @@ func TestGovernanceOperationPerformanceLayoutsAndConflicts(t *testing.T) {
 			}
 			store := Store{Root: root}
 			var got []Spec
-			_, err := store.VisitSpecs(func(sp Spec) error { got = append(got, sp); return nil })
-			legacy, oldErr := store.GetSpec("sample")
+			_, err := Specs(store).Visit(func(sp Spec) error { got = append(got, sp); return nil })
+			legacy, oldErr := Specs(store).Get("sample")
 			if layout == "foreign" {
 				// A formerly skipped entry can hide the selected identity.
 				if err == nil || oldErr == nil || len(got) != 0 || !strings.Contains(err.Error(), "path-escape") || !strings.Contains(oldErr.Error(), "path-escape") {
@@ -123,7 +123,7 @@ func TestGovernanceOperationPerformanceChangedInputs(t *testing.T) {
 			original := "---\nslug: sample\nstatus: draft\n---\n\n# Sample\n\nbody\n"
 			governanceWrite(t, root, "sample.md", original)
 			store := Store{Root: root}
-			_, err := store.VisitSpecs(func(sp Spec) error {
+			_, err := Specs(store).Visit(func(sp Spec) error {
 				switch mutation {
 				case "body":
 					governanceWrite(t, root, "sample.md", original+"changed\n")
@@ -139,7 +139,7 @@ func TestGovernanceOperationPerformanceChangedInputs(t *testing.T) {
 			}
 			if mutation != "duplicate" {
 				var next Spec
-				_, err := store.VisitSpecs(func(sp Spec) error { next = sp; return nil })
+				_, err := Specs(store).Visit(func(sp Spec) error { next = sp; return nil })
 				if err != nil || (mutation == "metadata" && next.Status != "done") || (mutation == "body" && !strings.Contains(next.Body, "changed")) {
 					t.Fatalf("new operation retained stale input: %+v %v", next, err)
 				}

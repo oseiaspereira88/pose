@@ -9,6 +9,8 @@ package mcpserver
 // what the tool returned before pagination existed (compatibility).
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -17,7 +19,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/pose"
 )
@@ -78,7 +79,7 @@ func pageList[T any](s *Server, store pose.Store, tool, filters string, before p
 	}
 	sum := sha256.Sum256([]byte(store.Root))
 	project := store.FederatedProjectID + "|" + hex.EncodeToString(sum[:8])
-	page, next, meta, err := pose.PageByGeneration(s.pageKey(), pose.GenerationQuery{Tool: tool, Project: project, Filters: filters}, after.id, items, keys, cursor, limit, time.Now())
+	page, next, meta, err := pose.PageByGeneration(s.pageKey(), pose.GenerationQuery{Tool: tool, Project: project, Filters: filters}, after.id, items, keys, cursor, limit, core.SystemClock().Now())
 	meta.GenerationStatus, meta.GenerationReason = after.status, after.reason
 	if after.diverged != "" {
 		meta.GenerationDiverged = strings.Split(after.diverged, ",")

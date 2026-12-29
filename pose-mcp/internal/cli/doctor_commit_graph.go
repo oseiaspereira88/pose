@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bufio"
 	"bytes"
 	"encoding/json"
@@ -17,7 +19,7 @@ import (
 // commitGraphHistoryThreshold is the history size from which a last-commit
 // lookup by path is worth accelerating: below it a history walk costs a few
 // milliseconds (spec pose-doctor-recommends-the-commit-graph).
-var commitGraphHistoryThreshold = 500
+const commitGraphHistoryThreshold = 500
 
 // errCommitGraphNotApplicable marks a root the check does not apply to: not
 // a Git repository, an unborn HEAD, a shallow history (Git neither reads nor
@@ -43,7 +45,7 @@ type commitGraphState struct {
 // of any version it accepts) is judged as Git itself uses it. It only reads,
 // and never fetches: lazy fetching is off, so a partial clone reports the
 // objects it lacks instead of contacting its remote.
-func readCommitGraphState(root string) (commitGraphState, error) {
+func readCommitGraphState(root string, threshold int) (commitGraphState, error) {
 	if _, _, err := commitGraphGit(root, nil, "rev-parse", "--git-dir"); err != nil {
 		if strings.Contains(err.Error(), "not a git repository") {
 			return commitGraphState{}, errCommitGraphNotApplicable
@@ -94,7 +96,7 @@ func readCommitGraphState(root string) (commitGraphState, error) {
 		return commitGraphState{}, fmt.Errorf("history of HEAD could not be counted: %w", err)
 	}
 	state := commitGraphState{commits: commits}
-	if commits < commitGraphHistoryThreshold {
+	if commits < threshold {
 		return state, nil
 	}
 	trace, err := os.CreateTemp("", "pose-doctor-trace2-*.json")
@@ -203,7 +205,7 @@ func commitGraphGit(root string, env []string, args ...string) (string, string, 
 	cmd.Env = append(append(cmd.Env, "LC_ALL=C", "LANGUAGE=C", "GIT_NO_LAZY_FETCH=1"), env...)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	out, err := cmd.Output()
+	out, err := core.SystemProcesses().Output(cmd)
 	detail := strings.TrimSpace(stderr.String())
 	if len(detail) > 200 {
 		detail = detail[:200] + "…"

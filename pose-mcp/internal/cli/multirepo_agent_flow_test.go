@@ -345,11 +345,11 @@ func TestMultiRepoAgentRoutingClosesOnlyQualifiedAuthorityWithFreshContext(t *te
 	if code := cmdClose(parent, []string{taskRef, "--expect-context", context.ContextRevision}, &stdout, &stderr); code != 1 || !strings.Contains(stderr.String(), "stale-context") {
 		t.Fatalf("stale close context should fail: code=%d stderr=%s", code, stderr.String())
 	}
-	parentSpec, err := (posemodel.Store{Root: parent}).GetSpec("checkout")
+	parentSpec, err := posemodel.Specs((posemodel.Store{Root: parent})).Get("checkout")
 	if err != nil || parentSpec.Status != "draft" {
 		t.Fatalf("parent same-slug spec changed: spec=%+v err=%v", parentSpec, err)
 	}
-	executorSpec, err := (posemodel.Store{Root: executor}).GetSpec("checkout")
+	executorSpec, err := posemodel.Specs((posemodel.Store{Root: executor})).Get("checkout")
 	if err != nil || executorSpec.Status != "in-progress" {
 		t.Fatalf("stale close mutated executor: spec=%+v err=%v", executorSpec, err)
 	}
@@ -384,11 +384,11 @@ func TestMultiRepoAgentRoutingClosesOnlyQualifiedAuthorityWithFreshContext(t *te
 	if code := cmdClose(parent, []string{taskRef, "--expect-context", context.ContextRevision}, &stdout, &stderr); code != 0 {
 		t.Fatalf("qualified close failed: code=%d stdout=%s stderr=%s", code, stdout.String(), stderr.String())
 	}
-	executorSpec, err = (posemodel.Store{Root: executor}).GetSpec("checkout")
+	executorSpec, err = posemodel.Specs((posemodel.Store{Root: executor})).Get("checkout")
 	if err != nil || executorSpec.Status != "done" {
 		t.Fatalf("qualified close did not update authority: spec=%+v err=%v", executorSpec, err)
 	}
-	parentSpec, err = (posemodel.Store{Root: parent}).GetSpec("checkout")
+	parentSpec, err = posemodel.Specs((posemodel.Store{Root: parent})).Get("checkout")
 	if err != nil || parentSpec.Status != "draft" {
 		t.Fatalf("qualified close changed local same-slug spec: spec=%+v err=%v", parentSpec, err)
 	}

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 func activityRepo(t *testing.T, userName string) string {
@@ -36,11 +38,11 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	s := Store{Root: root}
 	payload := map[string]string{"bundle": "rvb-1", "notes": "free text is dropped", "status": "someone@example.invalid"}
 	for i := 0; i < 2; i++ {
-		if err := s.RecordActivity(ActivityBundleSealed, "alpha", payload, "rvb-1"); err != nil {
+		if err := s.RecordActivity(settingapi.ActivityBundleSealed, "alpha", payload, "rvb-1"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := s.RecordActivity(ActivitySpecStarted, "beta", nil, "plan-1"); err != nil {
+	if err := s.RecordActivity(settingapi.ActivitySpecStarted, "beta", nil, "plan-1"); err != nil {
 		t.Fatal(err)
 	}
 	events, err := ReadActivity(root, ActivityFilter{})
@@ -61,7 +63,7 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 			t.Fatalf("R1/R5: event %+v", e)
 		}
 	}
-	if only, _ := ReadActivity(root, ActivityFilter{Spec: "alpha"}); len(only) != 1 || only[0].Kind != ActivityBundleSealed {
+	if only, _ := ReadActivity(root, ActivityFilter{Spec: "alpha"}); len(only) != 1 || only[0].Kind != settingapi.ActivityBundleSealed {
 		t.Fatalf("R4: --spec selected %+v", only)
 	}
 	if later, _ := ReadActivity(root, ActivityFilter{Since: time.Now().Add(time.Hour)}); len(later) != 0 {
@@ -73,14 +75,14 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	if actor := activityActor(other); actor != "unknown" {
 		t.Fatalf("R5: actor %q", actor)
 	}
-	raw, err := ParseSettingValue(mustSetting(t, SettingActivityActor), "pseudonym:dev-7")
+	raw, err := settingapi.ParseSettingValue(mustSetting(t, settingapi.SettingActivityActor), "pseudonym:dev-7")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := WriteProjectSettings(other, ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{SettingActivityActor: raw}}); err != nil {
+	if err := SettingsDisk(other).Replace(settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivityActor: raw}}); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := ParseSettingValue(mustSetting(t, SettingActivityActor), "pseudonym:a@b"); err == nil {
+	if _, err := settingapi.ParseSettingValue(mustSetting(t, settingapi.SettingActivityActor), "pseudonym:a@b"); err == nil {
 		t.Fatal("R5: a pseudonym holding an email was accepted")
 	}
 	if actor := activityActor(other); actor != "dev-7" {
@@ -94,7 +96,7 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	if err := os.Truncate(journal, activityJournalMaxBytes); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RecordActivity(ActivitySpecClosed, "beta", nil, "close"); err != nil {
+	if err := s.RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close"); err != nil {
 		t.Fatal(err)
 	}
 	if info, err := os.Stat(journal + ".1"); err != nil || info.Size() != activityJournalMaxBytes {
@@ -107,14 +109,14 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	if err := os.Mkdir(journal, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RecordActivity(ActivitySpecClosed, "beta", nil, "close-again"); err == nil {
+	if err := s.RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close-again"); err == nil {
 		t.Fatal("R3: an unwritable journal was not reported")
 	}
 }
 
-func mustSetting(t *testing.T, key string) SettingDefinition {
+func mustSetting(t *testing.T, key string) settingapi.SettingDefinition {
 	t.Helper()
-	def, ok := LookupSetting(key)
+	def, ok := settingapi.LookupSetting(key)
 	if !ok {
 		t.Fatalf("setting %s is not registered", key)
 	}
@@ -139,13 +141,13 @@ func TestASealedAndReviewedSpecLeavesItsActivity(t *testing.T) {
 	sealed, dispatched, concluded := 0, 0, 0
 	for _, e := range events {
 		switch {
-		case e.Kind == ActivityBundleSealed && e.Payload["bundle"] == f.bundle.BundleID:
+		case e.Kind == settingapi.ActivityBundleSealed && e.Payload["bundle"] == f.bundle.BundleID:
 			sealed++
 		// J01, J08: the dispatch is keyed by the admitted attempt, which the
 		// terminal event carries too.
-		case e.Kind == ActivityRunDispatched && e.Payload["bundle"] == f.bundle.BundleID && run.AttemptID != "" && e.Payload["attempt"] == run.AttemptID:
+		case e.Kind == settingapi.ActivityRunDispatched && e.Payload["bundle"] == f.bundle.BundleID && run.AttemptID != "" && e.Payload["attempt"] == run.AttemptID:
 			dispatched++
-		case e.Kind == ActivityRunConcluded && e.Payload["run"] == run.RunID:
+		case e.Kind == settingapi.ActivityRunConcluded && e.Payload["run"] == run.RunID:
 			concluded++
 			if e.Spec != "backend" || e.Payload["status"] != run.Status || e.Payload["attempt"] != run.AttemptID {
 				t.Fatalf("R2: conclusion %+v", e)

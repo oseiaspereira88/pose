@@ -98,11 +98,11 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 	bytesLeft := int64(128 << 20)
 	// The records of the ledger of before and those kept by scope are read
 	// alike (spec pose-evidence-ledgers-keyed-by-scope R1).
-	keyedBundles, err := s.keyedBundleIDs()
+	keyedBundles, err := Evidence(s).keyedBundleIDs()
 	if err != nil {
 		return report, err
 	}
-	keyedAttestations, err := s.keyedAttestationIDs()
+	keyedAttestations, err := Evidence(s).keyedAttestationIDs()
 	if err != nil {
 		return report, err
 	}
@@ -126,7 +126,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 		}
 		if kind == "review-bundles" {
 			for _, id := range keyedBundles {
-				rel, err := s.ReviewBundleRecordRel(id)
+				rel, err := Evidence(s).ReviewBundleRecordRel(id)
 				if err != nil {
 					return report, err
 				}
@@ -134,7 +134,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			}
 		} else {
 			for _, id := range keyedAttestations {
-				place, err := s.findKeyedAttestation(id)
+				place, err := Evidence(s).findKeyedAttestation(id)
 				if err != nil {
 					return report, err
 				}
@@ -162,7 +162,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			}
 			id := record.id
 			if kind == "review-bundles" {
-				bundle, err := s.LoadReviewBundle(id)
+				bundle, err := Evidence(s).LoadReviewBundle(id)
 				if err != nil {
 					report.ArtifactsInvalid++
 					report.Complete = false
@@ -172,7 +172,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 				byScope[bundle.Payload.Scope.Ref] = append(byScope[bundle.Payload.Scope.Ref], bundle)
 				continue
 			}
-			att, err := s.LoadReviewAttestation(id)
+			att, err := Evidence(s).LoadReviewAttestation(id)
 			if err != nil {
 				report.ArtifactsInvalid++
 				report.Complete = false
@@ -218,7 +218,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			}
 		}
 	}
-	specs, err := s.ListSpecs("", "")
+	specs, err := Specs(s).List("", "")
 	if err != nil {
 		return report, err
 	}

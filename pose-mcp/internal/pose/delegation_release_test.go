@@ -48,7 +48,7 @@ func TestAnAbandonedAttemptIsReleasedWithARecord(t *testing.T) {
 	owner.PID = dead.Process.Pid
 	marker := DelegationActiveRun{SchemaVersion: 1, AttemptID: a.AttemptID, RunToken: strings.Repeat("b", 32), Purpose: DelegationPurposeReview, Agent: "fake", Scope: a.Scope, BundleID: bundle,
 		StartedAt: a.ReservedAt, Owner: owner, HeartbeatAt: a.ReservedAt, HeartbeatEvery: 10}
-	dir, err := s.delegationActiveDir(true)
+	dir, err := resolveDelegationActiveDir(s.Root, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestARunningAttemptIsNotReleased(t *testing.T) {
 	owner.Host, _ = os.Hostname()
 	identifyStartLockProcess(&owner)
 	marker := DelegationActiveRun{SchemaVersion: 1, AttemptID: a.AttemptID, RunToken: strings.Repeat("d", 32), Purpose: DelegationPurposeReview, Agent: "fake", Scope: "spec:alpha", BundleID: bundle, StartedAt: old, Owner: owner, HeartbeatAt: old, HeartbeatEvery: 10}
-	dir, _ := s.delegationActiveDir(true)
+	dir, _ := resolveDelegationActiveDir(s.Root, true)
 	raw, _ := json.Marshal(marker)
 	if err := os.WriteFile(filepath.Join(dir, marker.AttemptID+".json"), raw, 0o600); err != nil {
 		t.Fatal(err)
@@ -144,7 +144,7 @@ func TestAStalledMarkerWithoutReservationIsListedAndRemoved(t *testing.T) {
 	owner.PID = dead.Process.Pid
 	old := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano)
 	marker := DelegationActiveRun{SchemaVersion: 1, AttemptID: "rat-" + strings.Repeat("e", 64), RunToken: strings.Repeat("f", 32), Purpose: DelegationPurposeReview, Agent: "fake", Scope: "spec:alpha", BundleID: "rvb-00000000000000a3", StartedAt: old, Owner: owner, HeartbeatAt: old, HeartbeatEvery: 10}
-	dir, _ := s.delegationActiveDir(true)
+	dir, _ := resolveDelegationActiveDir(s.Root, true)
 	raw, _ := json.Marshal(marker)
 	if err := os.WriteFile(filepath.Join(dir, marker.AttemptID+".json"), raw, 0o600); err != nil {
 		t.Fatal(err)
@@ -167,7 +167,7 @@ func TestAStalledMarkerWithoutReservationIsListedAndRemoved(t *testing.T) {
 // mid-run leaves it.
 func writeDeadMarker(t *testing.T, s Store, attempt string) {
 	t.Helper()
-	dir, err := s.delegationActiveDir(false)
+	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -232,7 +232,7 @@ func TestOneReleaseRunsAtATime(t *testing.T) {
 	root := t.TempDir()
 	s := Store{Root: root}
 	attempt := "rat-" + strings.Repeat("9", 64)
-	dir, _ := s.delegationActiveDir(true)
+	dir, _ := resolveDelegationActiveDir(s.Root, true)
 	lockPath := filepath.Join(dir, attempt+".release.lock")
 	held, err := os.OpenFile(lockPath, os.O_CREATE|os.O_RDWR, 0o600)
 	if err != nil {
@@ -286,7 +286,7 @@ func TestAnInterruptedReleaseCompletesWithItsRun(t *testing.T) {
 		_, _ = f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
 	}()
 	writeDeadMarker(t, f.store, attempt)
-	activeDir, _ := f.store.delegationActiveDir(false)
+	activeDir, _ := resolveDelegationActiveDir(f.store.Root, false)
 	markerPath := filepath.Join(activeDir, attempt+".json")
 	markerBytes, err := os.ReadFile(markerPath)
 	if err != nil {
@@ -442,7 +442,7 @@ func TestARecordedRunCompletesItsAttempt(t *testing.T) {
 	}
 	attempt := runs[len(runs)-1].AttemptID
 	writeDeadMarker(t, f.store, attempt)
-	activeDir, _ := f.store.delegationActiveDir(false)
+	activeDir, _ := resolveDelegationActiveDir(f.store.Root, false)
 	markerBytes, _ := os.ReadFile(filepath.Join(activeDir, attempt+".json"))
 	released, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false)
 	if err != nil || released.RunID != recorded {
@@ -476,7 +476,7 @@ func TestAnUnreadableMarkerRulesNothingOut(t *testing.T) {
 	if err := publishLedgerJSON(root, filepath.ToSlash(rel), a); err != nil {
 		t.Fatal(err)
 	}
-	dir, _ := s.delegationActiveDir(true)
+	dir, _ := resolveDelegationActiveDir(s.Root, true)
 	if err := os.WriteFile(filepath.Join(dir, a.AttemptID+".json"), []byte("{damaged"), 0o600); err != nil {
 		t.Fatal(err)
 	}

@@ -17,10 +17,12 @@ import (
 )
 
 const (
-	storageMaxEntries  = 250000
-	storageMaxNames    = 48 << 20
-	storageMaxHeaders  = 64 << 20
-	storageHeaderLimit = 16 << 10
+	storageMaxEntries   = 250000
+	storageMaxNames     = 48 << 20
+	storageMaxHeaders   = 64 << 20
+	storageHeaderLimit  = 16 << 10
+	storageResultLimit  = 1 << 20
+	storageResultBudget = 16 << 20
 )
 
 type StorageOptions struct {
@@ -103,6 +105,7 @@ type storageFile struct {
 	scope, id   string
 	size, mtime int64
 	header      *storageHeader
+	result      *storageResultObservation
 }
 
 // Only the public owner headers affect cohort assignment. Their proofs
@@ -113,6 +116,7 @@ type storageHeader struct {
 }
 
 type storageScan struct {
+	resultBytes     int64
 	policyDigest    string
 	recordedResult  string
 	declaredResult  string
@@ -234,6 +238,13 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 		f, found := s.files[rel]
 		if !found || f.id != id || f.size != info.Size() || f.mtime != info.ModTime().UnixNano() {
 			s.issue("concurrent-change")
+		} else if f.result != nil {
+			raw, opened, exists, err := ReadRegularIn(dir, name, f.size)
+			if err != nil || !exists || !os.SameFile(opened, info) || sha256.Sum256(raw) != f.result.digest {
+				s.issue("concurrent-change")
+				f.result = nil
+				s.files[rel] = f
+			}
 		} else if f.header != nil {
 			s.header(dir, name, &f, info)
 		}
@@ -263,6 +274,21 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 		logical := LayoutV1Name(rel)
 		if scope != "" && (strings.Count(logical, "/") == 1 || (name == "spec.md" && strings.Count(logical, "/") == 2)) {
 			s.header(dir, name, &record, info)
+		}
+	}
+	if k.Type == "results" && path.Ext(name) == ".json" && info.Size() > 0 && info.Size() <= storageResultLimit {
+		s.resultBytes += info.Size()
+		// Classify the cohort as a whole or leave it unresolved. Enumeration
+		// order must not decide which reports receive a contract label.
+		if s.resultBytes > storageResultBudget {
+			s.files[rel] = record
+			return
+		}
+		raw, opened, exists, err := ReadRegularIn(dir, name, info.Size())
+		if err != nil || !exists || !os.SameFile(info, opened) || int64(len(raw)) != info.Size() {
+			s.issue("access")
+		} else if legacyValidationContract(raw, rel) {
+			record.result = &storageResultObservation{digest: sha256.Sum256(raw)}
 		}
 	}
 	s.files[rel] = record
@@ -346,7 +372,7 @@ func (s *storageScan) resolveResult(root string) string {
 	if s.recordedResult == "" {
 		return ""
 	}
-	rel, err := (Store{Root: root}).ResolveRelocatedWritablePath(s.recordedResult)
+	rel, err := Evidence((Store{Root: root})).ResolveRelocatedWritablePath(s.recordedResult)
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
 			s.issue("relocation")
@@ -382,6 +408,9 @@ func storageRows(counts map[StorageGroup]StorageBytes) []StorageRow {
 }
 
 func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
+	if s.resultBytes > storageResultBudget && s.report.Sources != nil {
+		s.report.Sources["results"] = "classification budget exceeded; undeclared results and auxiliaries stay unresolved and protected"
+	}
 	families := map[StorageGroup]StorageBytes{}
 	details := map[StorageGroup]StorageBytes{}
 	// Keep the literal declaration distinct from a journal destination.
@@ -393,6 +422,8 @@ func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
 			group = "declared-results-path"
 		case rel == s.relocatedResult:
 			group = "relocated-results-path"
+		case f.result != nil && s.report.Complete && s.resultBytes <= storageResultBudget:
+			group = "legacy-validation-reports"
 		case f.kind.Type == "results":
 			group = "unresolved-results-and-auxiliaries"
 		case f.kind.Type == "investigations":
@@ -487,7 +518,7 @@ func inventoryStorage(ctx context.Context, root string, opt StorageOptions, sour
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
 	s := storageScan{sources: sources, files: map[string]storageFile{}, cohorts: map[string]string{}, ids: map[string]bool{}}
-	s.report = StorageReport{Schema: 1, Complete: true, Layout: 1, AsOf: time.Now().UTC().Format(time.DateOnly), Unique: &StorageBytes{}, Allocated: new(int64), Sources: map[string]string{
+	s.report = StorageReport{Schema: 1, Complete: true, Layout: 1, AsOf: engineEffects().Now().UTC().Format(time.DateOnly), Unique: &StorageBytes{}, Allocated: new(int64), Sources: map[string]string{
 		"logical":   "lstat bytes per regular path, including hardlinks",
 		"unique":    "one size per filesystem identity; allocated bytes from 512-byte blocks when available",
 		"git":       "ls-tree regular blobs per path; porcelain status counts current changed and untracked files separately from ignored paths",
@@ -533,4 +564,43 @@ func inventoryStorage(ctx context.Context, root string, opt StorageOptions, sour
 		s.issue("deadline")
 	}
 	return s.aggregate(opt)
+}
+
+// Classification is descriptive only. Unrecognized, ambiguous or oversized
+// results stay protected together with reproduction auxiliaries.
+type storageResultObservation struct{ digest [32]byte }
+
+func legacyValidationContract(raw []byte, relative string) bool {
+	if rejectDuplicateJSONKeys(raw, false, true) != nil {
+		return false
+	}
+	var run struct {
+		Generated string `json:"generated_at"`
+		Mode      string `json:"mode"`
+		Checks    []struct {
+			ID       string `json:"id"`
+			Severity string `json:"severity"`
+			Outcome  string `json:"outcome"`
+		} `json:"checks"`
+	}
+	if json.Unmarshal(raw, &run) != nil || len(run.Checks) == 0 || (run.Mode != "strict" && run.Mode != "tolerant") {
+		return false
+	}
+	if _, err := time.Parse(time.RFC3339, run.Generated); err != nil {
+		return false
+	}
+	seen := map[string]bool{}
+	for _, check := range run.Checks {
+		if check.ID == "" || seen[check.ID] || (check.Severity != "required" && check.Severity != "optional") {
+			return false
+		}
+		seen[check.ID] = true
+		switch check.Outcome {
+		case "pass", "fail", "error", "skipped":
+		default:
+			return false
+		}
+	}
+	_, err := ParseDeliveryValidationRun(raw, relative)
+	return err == nil
 }

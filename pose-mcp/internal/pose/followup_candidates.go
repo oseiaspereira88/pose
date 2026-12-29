@@ -58,7 +58,7 @@ func (s Store) FollowupCandidates(today string) ([]FollowupCandidate, error) {
 // unread spec or test may be missing, and the answer says so.
 func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, error) {
 	if today == "" {
-		today = time.Now().UTC().Format(time.DateOnly)
+		today = engineEffects().Now().UTC().Format(time.DateOnly)
 	}
 	var catalogue SourceCoverage
 	specs, err := s.discoverSpecs(&catalogue)

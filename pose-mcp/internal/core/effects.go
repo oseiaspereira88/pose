@@ -28,6 +28,9 @@ type Effects interface {
 }
 type Native struct{}
 
+// SystemClock supplies the native wall clock without a mutable package hook.
+func SystemClock() Clock { return Native{} }
+
 // SystemProcesses returns the native process adapter without mutable global
 // state. Use Git instead for history reads that require a sanitized environment.
 func SystemProcesses() Processes                                { return Native{} }

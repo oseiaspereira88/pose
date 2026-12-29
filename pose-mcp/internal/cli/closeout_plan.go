@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -639,7 +641,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 	// caller applies the plan it reviewed as a new run (spec
 	// pose-journal-checkpoint-and-lock-recovery R3/R5).
 	read := store.InspectCloseoutCheckpoint(ref)
-	fresh := posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: ref, StartedAt: time.Now().UTC().Format(time.RFC3339), PlanDigest: plan.Digest}
+	fresh := posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: ref, StartedAt: core.SystemClock().Now().UTC().Format(time.RFC3339), PlanDigest: plan.Digest}
 	checkpoint := fresh
 	switch read.State {
 	case posemodel.CheckpointAbsent:
@@ -745,7 +747,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 				if policyErr != nil {
 					return fail(posemodel.CloseoutStepEvidence, "policy-unavailable", policyErr, false)
 				}
-				before, started := snapshotResults(root, policy.ResultsPath), time.Now().UTC()
+				before, started := snapshotResults(root, policy.ResultsPath), core.SystemClock().Now().UTC()
 				code := cmdValidateWithStore(store, []string{"--tolerant", "--json-out", pathOperand(policy.ResultsPath)}, &buffer, &buffer)
 				if code > 1 {
 					return fail(posemodel.CloseoutStepEvidence, "validate-error", fmt.Errorf("validate exited %d: %s", code, lastLine(buffer.String())), true)
@@ -768,13 +770,13 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			next.ID, stepRef = posemodel.CloseoutStepIndex, posemodel.InstanceRel(root, "indexes")
 		case posemodel.CloseoutStepSeal:
 			var bundle posemodel.ReviewBundle
-			bundle, stepErr = store.SealReviewBundle(ref, time.Now())
+			bundle, stepErr = store.SealReviewBundle(ref, core.SystemClock().Now())
 			stepRef = bundle.BundleID
 			if bundle.BundleID != "" {
 				// Recorded before the next plan reads its gate, which
 				// admits only the bundle this close sealed (batch round
 				// 28, Close9BundleGate).
-				rel, relErr := store.ReviewBundleRecordRel(bundle.BundleID)
+				rel, relErr := posemodel.Evidence(store).ReviewBundleRecordRel(bundle.BundleID)
 				if relErr != nil {
 					rel = posemodel.InstanceRel(root, "review-bundles/"+bundle.BundleID+".json")
 				}
@@ -788,7 +790,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			}
 			var durability *posemodel.PublishDurabilityError
 			if errors.As(stepErr, &durability) && bundle.BundleID != "" {
-				persisted, loadErr := store.LoadReviewBundle(bundle.BundleID)
+				persisted, loadErr := posemodel.Evidence(store).LoadReviewBundle(bundle.BundleID)
 				if loadErr == nil && persisted.BundleDigest == bundle.BundleDigest {
 					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "seal-durability", Reason: "the bundle is published and readable; " + stepErr.Error()})
 					stepErr = nil
@@ -800,12 +802,12 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 				break
 			}
 			var attestation posemodel.ReviewAttestation
-			attestation, stepErr = store.AutoAttestReviewBundle(plan.BundleID, reviewer, true, time.Now())
+			attestation, stepErr = store.AutoAttestReviewBundle(plan.BundleID, reviewer, true, core.SystemClock().Now())
 			stepRef = attestation.AttestationID
 			if attestation.AttestationID != "" {
 				// Recorded before the next plan reads its gate, which admits
 				// only this close's own attestation (close-orders N1).
-				rel, relErr := store.ReviewAttestationRecordRel(attestation.AttestationID)
+				rel, relErr := posemodel.Evidence(store).ReviewAttestationRecordRel(attestation.AttestationID)
 				if relErr != nil {
 					rel = posemodel.InstanceRel(root, "review-attestations/"+attestation.AttestationID+".json")
 				}
@@ -820,7 +822,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			}
 			var durability *posemodel.PublishDurabilityError
 			if errors.As(stepErr, &durability) && attestation.AttestationID != "" {
-				persisted, loadErr := store.LoadReviewAttestation(attestation.AttestationID)
+				persisted, loadErr := posemodel.Evidence(store).LoadReviewAttestation(attestation.AttestationID)
 				if loadErr == nil && persisted.BundleDigest == attestation.BundleDigest {
 					result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "attestation-durability", Reason: "the attestation is published and readable; " + stepErr.Error()})
 					stepErr = nil
@@ -998,7 +1000,7 @@ func lastLine(text string) string {
 // one --criterion per pending judgment, each with a conclusion left for the
 // reviewer to write.
 func closeoutAttestTemplate(store posemodel.Store, plan posemodel.CloseoutPlan) ([]string, string) {
-	bundle, err := store.LoadReviewBundle(plan.BundleID)
+	bundle, err := posemodel.Evidence(store).LoadReviewBundle(plan.BundleID)
 	if err != nil {
 		return nil, ""
 	}
@@ -1408,7 +1410,7 @@ func closeTransitionUnpublished(root, ref string) bool {
 // other than by finding a difference, confirms nothing (batch round 31,
 // Verify12).
 func closeTransitionState(root, ref string) (unpublished, known bool) {
-	spec, err := cliGovernedStore(root).GetSpec(strings.TrimPrefix(ref, "spec:"))
+	spec, err := posemodel.Specs(cliGovernedStore(root)).Get(strings.TrimPrefix(ref, "spec:"))
 	if err != nil || spec == nil {
 		return false, false
 	}
@@ -1421,7 +1423,7 @@ func closeTransitionState(root, ref string) (unpublished, known bool) {
 			rel = r
 		}
 	}
-	err = posemodel.RawHistoryGit(root, "diff", "--quiet", "HEAD", "--", filepath.ToSlash(rel)).Run()
+	err = core.SystemProcesses().Run(posemodel.RawHistoryGit(root, "diff", "--quiet", "HEAD", "--", filepath.ToSlash(rel)))
 	if err == nil {
 		return false, true
 	}

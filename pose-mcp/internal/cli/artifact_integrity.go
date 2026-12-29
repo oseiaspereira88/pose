@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	delivery "github.com/harne8/pose-mcp/internal/delivery"
 
 	"bufio"
@@ -53,7 +55,7 @@ func gitOutputBoundedContext(ctx context.Context, root string, limit int, args .
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &limitedBuffer{buf: &stdout, limit: limit}
 	cmd.Stderr = &limitedBuffer{buf: &stderr, limit: 64 * 1024}
-	if err := cmd.Run(); err != nil {
+	if err := core.SystemProcesses().Run(cmd); err != nil {
 		if ctx.Err() != nil {
 			return nil, fmt.Errorf("git %s failed: %w", args[0], ctx.Err())
 		}
@@ -73,7 +75,7 @@ func gitStreamBounded(root string, limit int, sink io.Writer, args ...string) er
 	through := &streamThrough{limit: limit, sink: sink}
 	cmd.Stdout = through
 	cmd.Stderr = &limitedBuffer{buf: &stderr, limit: 64 * 1024}
-	if err := cmd.Run(); err != nil {
+	if err := core.SystemProcesses().Run(cmd); err != nil {
 		if through.over {
 			return fmt.Errorf("git %s failed: %w", args[0], posemodel.ErrStreamReadLimit)
 		}
@@ -789,7 +791,7 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 	}
 	claims := []posemodel.ArtifactClaim{}
 	_, initialSpecsErr := files.Stat(posemodel.InstancePath(root, "specs"))
-	specs, err := store.VisitSpecs(func(full posemodel.Spec) error {
+	specs, err := posemodel.Specs(store).Visit(func(full posemodel.Spec) error {
 		parsed, _, err := posemodel.ParseArtifactClaims(full, policy)
 		if err != nil {
 			return err
@@ -1102,7 +1104,7 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 		}
 	}
 	store := posemodel.Store{Root: root}
-	full, err := store.GetSpec(spec)
+	full, err := posemodel.Specs(store).Get(spec)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose artifact-check: %v\n", err)
 		return 1
@@ -1353,7 +1355,7 @@ func cmdArtifactBackfill(root string, args []string, stdout, stderr io.Writer) i
 		return 2
 	}
 	store := posemodel.Store{Root: root}
-	specs, err := store.ListSpecs("", "")
+	specs, err := posemodel.Specs(store).List("", "")
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -1393,7 +1395,7 @@ func cmdArtifactBackfill(root string, args []string, stdout, stderr io.Writer) i
 		return writeJSON(stdout, proposal)
 	}
 	for slug, paths := range proposal.Specs {
-		full, err := store.GetSpec(slug)
+		full, err := posemodel.Specs(store).Get(slug)
 		if err != nil {
 			return 1
 		}
@@ -1499,7 +1501,7 @@ func (h *removalHistory) git(limit int, args ...string) ([]byte, error) {
 	var stdout, stderr bytes.Buffer
 	cmd.Stdout = &limitedBuffer{buf: &stdout, limit: limit}
 	cmd.Stderr = &limitedBuffer{buf: &stderr, limit: 64 * 1024}
-	if err := cmd.Run(); err != nil {
+	if err := core.SystemProcesses().Run(cmd); err != nil {
 		return nil, fmt.Errorf("git %s: %v: %s", args[0], err, strings.TrimSpace(stderr.String()))
 	}
 	return stdout.Bytes(), nil
@@ -1637,7 +1639,7 @@ func (h *removalHistory) ancestor(a, b string) (bool, error) {
 	cmd := h.command("merge-base", "--is-ancestor", a, b)
 	var stderr bytes.Buffer
 	cmd.Stderr = &limitedBuffer{buf: &stderr, limit: 64 * 1024}
-	err := cmd.Run()
+	err := core.SystemProcesses().Run(cmd)
 	var exit *exec.ExitError
 	switch {
 	case err == nil:

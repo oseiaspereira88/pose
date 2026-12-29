@@ -64,7 +64,7 @@ var producerPhases = map[string][]string{
 
 // SpecPhaseReadiness projects the phases of one spec from its obligations.
 func (s Store) SpecPhaseReadiness(slug string) (SpecPhases, error) {
-	spec, err := s.GetSpec(slug)
+	spec, err := Specs(s).Get(slug)
 	if err != nil {
 		return SpecPhases{}, err
 	}

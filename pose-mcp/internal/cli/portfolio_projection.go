@@ -11,6 +11,8 @@ package cli
 // logical project_id.
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"fmt"
 	"io"
@@ -101,7 +103,7 @@ type localSpecSummary struct {
 }
 
 func loadLocalSpecSummaries(root string) []localSpecSummary {
-	specs, _ := (posepkg.Store{Root: root}).ListSpecs("", "")
+	specs, _ := posepkg.Specs((posepkg.Store{Root: root})).List("", "")
 	var out []localSpecSummary
 	for _, spec := range specs {
 		info, err := os.Stat(spec.Path)
@@ -114,7 +116,7 @@ func loadLocalSpecSummaries(root string) []localSpecSummary {
 }
 
 func specStatusIn(root, slug string) (string, bool) {
-	sp, err := (posepkg.Store{Root: root}).GetSpec(slug)
+	sp, err := posepkg.Specs((posepkg.Store{Root: root})).Get(slug)
 	if err != nil {
 		return "", false
 	}
@@ -143,7 +145,7 @@ func buildPortfolioProjection(now time.Time, knownProjects map[string]string, ma
 	for _, project := range projection.Projects {
 		root := knownProjects[project]
 		store := posepkg.Store{Root: root}
-		roadmaps, _ := store.ListRoadmaps()
+		roadmaps, _ := posepkg.Roadmaps(store).List()
 		for _, roadmap := range roadmaps {
 			acceptance, err := store.FederatedRoadmapAcceptance(project, roadmap.Slug, resolver)
 			if err != nil {
@@ -289,7 +291,7 @@ func cmdPortfolioProjection(root string, args []string, stdout, stderr io.Writer
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	projection := buildPortfolioProjection(now, known, maxStaleness)
 	projection = reconcileTombstones(root, projection, now)
 

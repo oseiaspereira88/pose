@@ -1,10 +1,11 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"fmt"
 	"io"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -58,7 +59,7 @@ func cmdReviewAttributionSupplement(root string, args []string, stdout, stderr i
 	}
 	store := posemodel.Store{Root: root}
 	if !apply {
-		if _, err := store.LoadReviewAttestation(sup.AttestationID); err != nil {
+		if _, err := posemodel.Evidence(store).LoadReviewAttestation(sup.AttestationID); err != nil {
 			out.Failure(fmt.Sprintf("pose review attribution-supplement: unknown attestation %s", sup.AttestationID))
 			return 1
 		}
@@ -66,7 +67,7 @@ func cmdReviewAttributionSupplement(root string, args []string, stdout, stderr i
 		out.Field("review_attribution_supplement.apply", "false")
 		return 0
 	}
-	recorded, err := store.RecordReviewAttributionSupplement(sup, time.Now())
+	recorded, err := store.RecordReviewAttributionSupplement(sup, core.SystemClock().Now())
 	if err != nil {
 		out.Failure(fmt.Sprintf("pose review attribution-supplement: %v", err))
 		return 1

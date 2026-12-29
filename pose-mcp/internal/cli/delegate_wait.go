@@ -214,7 +214,7 @@ func detachDelegateRun(root, purpose string, args []string, f delegateFlags, std
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 	}
-	stamp := time.Now().UTC().Format("20060102T150405.000000000")
+	stamp := core.SystemClock().Now().UTC().Format("20060102T150405.000000000")
 	logPath := filepath.Join(logDir, stamp+".log")
 	handback := filepath.Join(logDir, stamp+".handback")
 	// A prompt piped to the caller is read here, before the run leaves the
@@ -365,7 +365,7 @@ wait:
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the detached run ended without handing back its attempt (an attempt it reserved is listed by pose delegate ls); its log ("+rel+") ends with:\n", "o run destacado terminou sem devolver a tentativa (uma tentativa que ele reservou aparece em pose delegate ls); o log ("+rel+") termina com:\n")+strings.TrimSpace(string(tail))))
 	}
 	records := posemodel.InstanceRel(root, "review-runs/")
-	if (posemodel.Store{Root: root}).WritesKeyedEvidence() {
+	if posemodel.Evidence((posemodel.Store{Root: root})).WritesKeyedEvidence() {
 		// A run is kept in its bundle's directory (spec
 		// pose-evidence-ledgers-keyed-by-scope R1).
 		records = posemodel.KeyedEvidenceRoot + "/"
@@ -456,7 +456,7 @@ func cmdDelegateWait(root string, args []string, stdout, stderr io.Writer) int {
 	store := posemodel.Store{Root: root}
 	var deadline time.Time
 	if f.timeout > 0 {
-		deadline = time.Now().Add(f.timeout)
+		deadline = core.SystemClock().Now().Add(f.timeout)
 	}
 	signalled := false
 	for {
@@ -472,7 +472,7 @@ func cmdDelegateWait(root string, args []string, stdout, stderr io.Writer) int {
 		if terminal && len(lost) > 0 {
 			return delegateFail(stdout, stderr, f.jsonOut, "wait", 1, withDelegationLosses(errors.New(tr("the run history could not be read whole, so the run's end cannot be told", "o histórico de runs não pôde ser lido inteiro, então o fim do run não pode ser dito")), lost))
 		}
-		if !terminal && !deadline.IsZero() && !time.Now().Before(deadline) {
+		if !terminal && !deadline.IsZero() && !core.SystemClock().Now().Before(deadline) {
 			result.Code = posemodel.DelegationWaitTimeout
 			terminal = true
 		}
@@ -491,9 +491,9 @@ func cmdDelegateWait(root string, args []string, stdout, stderr io.Writer) int {
 			}
 			signalled = true
 		}
-		recheck := time.Now().Add(10 * time.Second)
-		for store.DelegationActiveMarkerExists(attempt.AttemptID) && time.Now().Before(recheck) {
-			if !deadline.IsZero() && !time.Now().Before(deadline) {
+		recheck := core.SystemClock().Now().Add(10 * time.Second)
+		for store.DelegationActiveMarkerExists(attempt.AttemptID) && core.SystemClock().Now().Before(recheck) {
+			if !deadline.IsZero() && !core.SystemClock().Now().Before(deadline) {
 				break
 			}
 			step := delegateWaitStep

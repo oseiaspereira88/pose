@@ -361,7 +361,7 @@ func (s Store) lastCommitDate(ctx context.Context, relPath string) (time.Time, b
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 	cmd := RawHistoryGitContext(ctx, s.Root, "log", "-1", "--format=%cI", "--", relPath)
-	out, err := cmd.Output()
+	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return time.Time{}, false
 	}

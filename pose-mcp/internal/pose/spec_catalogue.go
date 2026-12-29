@@ -185,7 +185,7 @@ func (s Store) discoverSpecs(coverage *SourceCoverage) ([]Spec, error) {
 		return nil, err
 	}
 	if s.reviewView != nil {
-		return s.ListSpecs("", "")
+		return Specs(s).List("", "")
 	}
 	if s.specs == nil {
 		s = s.withSpecSnapshot()
@@ -387,53 +387,11 @@ func (s Store) snapshotCatalogue() *specCatalogue {
 	return &s.specs.catalogue
 }
 
-// A point lookup needs only the selected reader and a fallback scan.
-type catalogueLookup struct {
-	reader specapi.ListedReader
-	scan   func(SpecLocationResolver, int64, func(Spec)) ([32]byte, error)
-}
-
-func (l catalogueLookup) lookup(slug string, c *specCatalogue, source *string) (*Spec, error) {
-	var match Spec
-	count := 0
-	if c != nil && c.bySlug[slug] < 0 {
-		return nil, SpecIdentityConflictError{Slug: slug}
+func (c *specCatalogue) snapshot() *specapi.Snapshot {
+	if c == nil {
+		return nil
 	}
-	if c != nil && c.err != nil {
-		return nil, c.err
-	}
-	if c == nil || c.fallback {
-		digest, err := l.scan(treeSpecLocations{}, catalogueInput, func(sp Spec) {
-			if sp.Slug == slug {
-				match = sp
-				count++
-			}
-		})
-		if c != nil && c.digest != digest {
-			return nil, fmt.Errorf("pose: inputs-changed: %w", ErrGovernanceReadViewChanged)
-		}
-		if count > 1 {
-			return nil, SpecIdentityConflictError{Slug: slug}
-		}
-		if err != nil {
-			return nil, err
-		}
-	} else if i, ok := c.bySlug[slug]; ok {
-		match, count = cloneSpec(c.entries[i]), 1
-	}
-	if count == 0 {
-		return nil, fmt.Errorf("pose: spec %q not found", slug)
-	}
-	full, err := l.reader.Read(match, source)
-	if err != nil {
-		return nil, err
-	}
-	metadata := *full
-	metadata.Body = ""
-	if !reflect.DeepEqual(match, metadata) {
-		return nil, fmt.Errorf("pose: inputs-changed: %s: %w", slug, ErrGovernanceReadViewChanged)
-	}
-	return full, nil
+	return &specapi.Snapshot{Entries: c.entries, BySlug: c.bySlug, Fallback: c.fallback, Digest: c.digest, Err: c.err}
 }
 
 func hasSpecFrontmatterEnd(text string) bool { return specapi.HasFrontmatterEnd(text) }

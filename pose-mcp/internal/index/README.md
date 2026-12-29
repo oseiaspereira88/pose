@@ -23,3 +23,14 @@ the final read audit before returning. Publication receives the resulting
 bytes and input bindings together, only if project roots and references
 are still covered by the preflight. A PublishError can include a committed
 receipt. Check that receipt before retrying.
+
+Collector snapshots spec resolutions and roadmap acceptance in source order
+after sorting by slug. Its projection and source records come from one pass.
+The adapter resolves authorized roots and checks revision requirements.
+
+Reader opens the descriptor before and after reading a generation. It uses
+a legacy file only when its digest matches the missing generation file.
+Publisher.PublishLocked runs under the caller's generation lock, verifies
+written files and reused projections, rechecks inputs and conditionally
+commits the descriptor. Prune does not remove live or recent generations.
+A cleanup error does not invalidate an already committed receipt.

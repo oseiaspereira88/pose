@@ -402,7 +402,7 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 	if state.Review.Required || state.Review.CloseoutReview == nil || state.Review.CloseoutReview.Review() != "not-required" {
 		t.Fatalf("%+v", state.Review)
 	}
-	reached, err := s.ReachedMilestones("backend")
+	reached, err := Progress(s).ReachedMilestones("backend")
 	if err != nil || len(reached) != 1 || reached[0] != ref {
 		t.Fatalf("reached: %v %v", reached, err)
 	}
@@ -423,7 +423,7 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 	if err != nil || !state.Terminal || state.CloseoutReceipt == nil || state.CloseRequired {
 		t.Fatalf("the receipt did not close the milestone: %+v %v", state, err)
 	}
-	if reached, _ := s.ReachedMilestones("backend"); len(reached) != 0 {
+	if reached, _ := Progress(s).ReachedMilestones("backend"); len(reached) != 0 {
 		t.Fatalf("a closed milestone is still reached: %v", reached)
 	}
 	t.Run("a policy change does not reinterpret the receipt", func(t *testing.T) {
@@ -720,7 +720,7 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 		if _, err := s.ReviewCheck(ref); err == nil || !strings.Contains(err.Error(), "exit gate") {
 			t.Fatalf("a receipt carried over a changed exit gate: %v", err)
 		}
-		if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 1 {
+		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
 			t.Fatalf("a milestone whose receipt no longer stands is not reached again: %v %v", reached, err)
 		}
 	})
@@ -737,7 +737,7 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 			t.Fatal(err, bundle.Blockers)
 		}
 		attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Hour), "rejected")
-		if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 1 {
+		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
 			t.Fatalf("attention hid a milestone rejected after its receipt: %v %v", reached, err)
 		}
 		if state, err := s.GetCloseoutState(ref); err == nil && state.Terminal {
@@ -772,7 +772,7 @@ func TestCloseoutReviewPolicyRoundThree(t *testing.T) {
 		if bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour)); err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
-		if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 1 {
+		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
 			t.Fatalf("a pending review after the receipt was hidden: %v %v", reached, err)
 		}
 	})
@@ -885,7 +885,7 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		root, s := inheritedFixture(t)
 		approveCore(t, s, reviewFixtureNow.Add(2*time.Minute))
 		setCloseoutPolicy(t, root, "always", "always")
-		if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 0 {
+		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
 			t.Fatalf("a historically approved milestone is offered for close again: %v %v", reached, err)
 		}
 		if closed, err := s.closedByReceipt("milestone:program/core"); err != nil || !closed {
@@ -909,11 +909,11 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
-		if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 0 {
+		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
 			t.Fatalf("the closed milestone is still reached: %v %v", reached, err)
 		}
 		editRoadmapFixture(t, root, "- specs: backend\n", "- specs: backend\n- consumes: xref:source/roadmap:absent\n")
-		if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 1 || reached[0] != ref {
+		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 || reached[0] != ref {
 			t.Fatalf("a receipt with an unavailable dependency still reads closed: %v %v", reached, err)
 		}
 		unbound := Store{Root: root}
@@ -1217,7 +1217,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 			t.Fatal(err)
 		}
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
-		if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 0 {
+		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
 			t.Fatalf("a standing closed milestone is reached: %v %v", reached, err)
 		}
 		member, err := s.SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
@@ -1228,7 +1228,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 		if state, err := s.GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
 			t.Fatal("the fixture's rejected member left the milestone terminal")
 		}
-		if reached, err := s.ReachedMilestones("backend"); err != nil || len(reached) != 1 {
+		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
 			t.Fatalf("a fallen milestone of a done roadmap disappeared from reached: %v %v", reached, err)
 		}
 	})
@@ -1417,12 +1417,12 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 	})
 	t.Run("start warnings name an approved but unclosed predecessor", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
-		warnings := s.startWarnings("pending")
+		warnings := Progress(s).StartWarnings("pending")
 		if !strings.Contains(strings.Join(warnings, "\n"), "milestone:program/core comes before this spec and is not closed") {
 			t.Fatalf("an exempt predecessor without its receipt read closed: %v", warnings)
 		}
 		closeCoreWithReceipt(t, s)
-		if warnings := s.startWarnings("pending"); len(warnings) != 0 {
+		if warnings := Progress(s).StartWarnings("pending"); len(warnings) != 0 {
 			t.Fatalf("a closed predecessor is still warned about: %v", warnings)
 		}
 	})

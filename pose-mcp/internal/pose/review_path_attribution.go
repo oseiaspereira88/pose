@@ -137,7 +137,7 @@ func gitAttributionLog(root string, commits []string) ([]byte, error) {
 	cmd.Stdin = strings.NewReader(strings.Join(commits, "\n") + "\n")
 	var out bytes.Buffer
 	cmd.Stdout = &limitedWriter{buf: &out, limit: reviewAttributionMaxBytes}
-	if err := cmd.Run(); err != nil {
+	if err := engineEffects().Run(cmd); err != nil {
 		return nil, err
 	}
 	return out.Bytes(), nil

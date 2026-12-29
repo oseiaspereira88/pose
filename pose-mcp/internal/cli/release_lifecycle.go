@@ -15,6 +15,7 @@ import (
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/release"
 )
 
 var immutableCommitRE = regexp.MustCompile(`^[0-9a-f]{40}$`)
@@ -206,54 +207,31 @@ func checkRelease(root, target string, operationFiles ...posemodel.Files) ([]str
 		files = posemodel.FilesOrNative(operationFiles[0])
 	}
 
-	gaps := []string{}
 	manifest, err := posemodel.LoadReleaseManifestIn(files, root, target)
 	if err != nil {
 		return append([]string{"manifest missing or invalid: " + err.Error()}, releaseTagSnapshotGaps(root, target)...), nil
 	}
-	if gap := (posemodel.Store{Root: root, FS: files}).ReleasePreparationGap(target); gap != "" {
-		gaps = append(gaps, gap)
+	check := release.Check{
+		PreparationGap: func() string { return (posemodel.Store{Root: root, FS: files}).ReleasePreparationGap(target) },
+		TagState:       func() ([]string, bool) { return releaseTagState(root, target) },
+		Tagged:         func() []string { return taggedReleaseWorktreeGaps(root, target, manifest, files) },
+		Prepared:       func() []string { return preparedReleaseGaps(root, target, manifest, files) },
+		Pending: func() ([]release.ReleaseFragment, error) {
+			return posemodel.LoadReleaseFragmentsIn(files, posemodel.InstancePath(root, "changelogs/unreleased"), posemodel.LoadChangelogPolicyIn(files, root))
+		},
+		Journal: func() (string, []string, error) {
+			events, err := posemodel.LoadReleaseEventsIn(files, root, target)
+			if err != nil {
+				return "", nil, err
+			}
+			projection := posemodel.ProjectRelease(manifest, events)
+			if commit, ok := resolveReleaseTag(root, target); ok {
+				projection = posemodel.ProjectReleaseAtTag(root, manifest, events, commit)
+			}
+			return projection.State, projection.Gaps, nil
+		},
 	}
-	tagGaps, tagged := releaseTagState(root, target)
-	if tagged {
-		// A tagged release is judged under the inputs it was cut with: the policy and the
-		// fragments of its tag. The working tree must be that same cut; it is not compared with
-		// the policy the project has today, which can legitimately have moved since.
-		gaps = append(gaps, tagGaps...)
-		gaps = append(gaps, taggedReleaseWorktreeGaps(root, target, manifest, files)...)
-	} else {
-		gaps = append(gaps, tagGaps...)
-		gaps = append(gaps, preparedReleaseGaps(root, target, manifest, files)...)
-	}
-	pending, perr := posemodel.LoadReleaseFragmentsIn(files, posemodel.InstancePath(root, "changelogs/unreleased"), posemodel.LoadChangelogPolicyIn(files, root))
-	if perr != nil {
-		gaps = append(gaps, "pending fragments could not be read: "+perr.Error())
-	}
-	archived := map[string]bool{}
-	for _, f := range manifest.Fragments {
-		archived[f.Spec] = true
-	}
-	for _, p := range pending {
-		if archived[p.Spec] {
-			gaps = append(gaps, "fragment exists in pending and released locations: "+p.Spec)
-		}
-	}
-	events, err := posemodel.LoadReleaseEventsIn(files, root, target)
-	if err != nil {
-		gaps = append(gaps, err.Error())
-	} else {
-		projection := posemodel.ProjectRelease(manifest, events)
-		if commit, ok := resolveReleaseTag(root, target); ok {
-			projection = posemodel.ProjectReleaseAtTag(root, manifest, events, commit)
-		}
-		gaps = append(gaps, projection.Gaps...)
-		// The events state that the tag exists from "tagged" on; a repository without it
-		// contradicts them, and the absence is not a candidate that was never tagged.
-		if !tagged && projection.State != "prepared" && projection.State != "failed" {
-			gaps = append(gaps, "the events record "+projection.State+", and the tag "+target+" does not exist")
-		}
-	}
-	return gaps, manifest
+	return check.Gaps(target, manifest.Fragments), manifest
 }
 
 // preparedReleaseGaps judges a cut that has no tag yet; the domain does it, for the status as well.

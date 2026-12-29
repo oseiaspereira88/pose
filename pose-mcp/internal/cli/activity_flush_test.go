@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
 // Batch round 19 of pose-activity-sink-delivery, S07: a flush that left a
@@ -20,15 +21,15 @@ func TestAFailedFlushFailsInBothFormats(t *testing.T) {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	def, _ := posemodel.LookupSetting(posemodel.SettingActivitySinks)
-	raw, err := posemodel.ParseSettingValue(def, `[{"name":"f","url":"https://sink.example/a","token_env":"POSE_ACTIVITY_TOKEN_FLUSH"}]`)
+	def, _ := settingapi.LookupSetting(settingapi.SettingActivitySinks)
+	raw, err := settingapi.ParseSettingValue(def, `[{"name":"f","url":"https://sink.example/a","token_env":"POSE_ACTIVITY_TOKEN_FLUSH"}]`)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := posemodel.WriteProjectSettings(root, posemodel.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{posemodel.SettingActivitySinks: raw}}); err != nil {
+	if err := posemodel.SettingsDisk(root).Replace(settingapi.ProjectSettings{SchemaVersion: 1, Values: map[string]json.RawMessage{settingapi.SettingActivitySinks: raw}}); err != nil {
 		t.Fatal(err)
 	}
-	if err := (posemodel.Store{Root: root}).RecordActivity(posemodel.ActivitySpecStarted, "a", nil, "a"); err != nil {
+	if err := (posemodel.Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "a", nil, "a"); err != nil {
 		t.Fatal(err)
 	}
 	for _, args := range [][]string{{"flush"}, {"flush", "--json"}} {

@@ -556,7 +556,7 @@ func limitOrError(text, reset string) DelegationEvent {
 			// 12:06 PM"): that instant becomes the reset, so a wait can be
 			// scheduled for it.
 			if reset == "" {
-				if at, ok := retryAtFromText(text, time.Now()); ok {
+				if at, ok := retryAtFromText(text, engineEffects().Now()); ok {
 					reset = at.UTC().Format(time.RFC3339Nano)
 				}
 			}

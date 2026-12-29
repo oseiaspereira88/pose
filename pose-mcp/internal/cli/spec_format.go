@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,7 +12,6 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/pose"
 )
@@ -124,7 +125,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 			continue
 		}
 
-		sp, err := store.GetSpec(name)
+		sp, err := pose.Specs(store).Get(name)
 		if err != nil {
 			// Try parsing directly
 			raw, err := os.ReadFile(specPath)
@@ -243,7 +244,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 		} else if len(sp.CompletedAt) >= 10 && datePrefixRegex.MatchString(sp.CompletedAt[:10]+"-") {
 			dateStr = sp.CompletedAt[:10]
 		} else {
-			dateStr = time.Now().UTC().Format("2006-01-02")
+			dateStr = core.SystemClock().Now().UTC().Format("2006-01-02")
 		}
 
 		var targetPath string
@@ -320,7 +321,7 @@ func cmdSpecFormatMigrate(root string, args []string, stdout, stderr io.Writer, 
 			if !recordable {
 				return
 			}
-			if _, _, err := store.RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format", info.IsDir()); err != nil {
+			if _, _, err := pose.Evidence(store).RecordRelocationUndoable(filepath.ToSlash(relFrom), filepath.ToSlash(relTo), "spec-format", info.IsDir()); err != nil {
 				// The rollback never replaces a source recreated meanwhile.
 				if back := renameNoReplace(project, relTo, relFrom); back != nil {
 					moveErrs = append(moveErrs, err.Error()+"; the move could not be undone: "+back.Error())

@@ -135,7 +135,7 @@ func loadTestCatalogChecked(root string, worktree bool) (*TestCatalog, error) {
 		}
 		key += fmt.Sprintf("|%x", h.Sum(nil)[:8])
 	}
-	deadline := time.Now().Add(testCatalogBusyWait)
+	deadline := engineEffects().Now().Add(testCatalogBusyWait)
 	var catalog *TestCatalog
 	for {
 		catalog, err = testCatalogCache.Get(context.Background(), abs, key, 4<<20, func() (*TestCatalog, int64, error) {
@@ -146,7 +146,7 @@ func loadTestCatalogChecked(root string, worktree bool) (*TestCatalog, error) {
 			}
 			return built, built.retainedBytes(), nil
 		})
-		if errors.Is(err, ErrCacheBusy) && time.Now().Before(deadline) {
+		if errors.Is(err, ErrCacheBusy) && engineEffects().Now().Before(deadline) {
 			time.Sleep(50 * time.Millisecond)
 			continue
 		}
@@ -198,7 +198,7 @@ func gitTrackedFiles(dir string) ([]string, bool) {
 	cmd := RawHistoryGitContext(ctx, dir, "ls-files", "-z", "--recurse-submodules")
 	var out bytes.Buffer
 	cmd.Stdout = &out
-	if err := cmd.Run(); err != nil {
+	if err := engineEffects().Run(cmd); err != nil {
 		return nil, false
 	}
 	files := []string{}
@@ -220,7 +220,7 @@ func gitUntrackedFiles(dir string) ([]string, bool) {
 	cmd := RawHistoryGitContext(ctx, dir, "ls-files", "-z", "--others", "--exclude-standard")
 	var out bytes.Buffer
 	cmd.Stdout = &out
-	if err := cmd.Run(); err != nil {
+	if err := engineEffects().Run(cmd); err != nil {
 		return nil, false
 	}
 	files := []string{}
@@ -251,7 +251,7 @@ func nestedModuleRepositories(root string) []string {
 	nested := []string{}
 	for module := range matrix.ModuleOverrides {
 		dir := filepath.Join(root, filepath.FromSlash(module))
-		out, err := RawHistoryGit(dir, "rev-parse", "--show-toplevel").Output()
+		out, err := engineEffects().Output(RawHistoryGit(dir, "rev-parse", "--show-toplevel"))
 		if err != nil {
 			continue
 		}

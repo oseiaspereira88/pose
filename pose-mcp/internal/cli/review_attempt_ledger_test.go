@@ -47,7 +47,7 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	bundle, err := store.LoadReviewBundle(runs[0].BundleID)
+	bundle, err := pose.Evidence(store).LoadReviewBundle(runs[0].BundleID)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -376,7 +376,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 	}
 	var bundle ReviewBundle
 	if strings.HasPrefix(target, "rvb-") {
-		loaded, err := s.LoadReviewBundle(target)
+		loaded, err := Evidence(s).LoadReviewBundle(target)
 		if err != nil {
 			return ReviewBrief{}, err
 		}
@@ -452,7 +452,7 @@ func (s Store) smokeScriptFor(scope ReviewBundleScope) (smokeScript, error) {
 	if scope.Slug == "" {
 		return smokeScript{}, nil
 	}
-	spec, err := s.GetSpec(scope.Slug)
+	spec, err := Specs(s).Get(scope.Slug)
 	if err != nil {
 		return smokeScript{}, err
 	}

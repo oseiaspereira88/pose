@@ -62,7 +62,7 @@ func TestTrackedRootReportMigration(t *testing.T) {
 	if got := reviewFixtureGit(t, root, "show", ":"+want); got != "[]" {
 		t.Fatal(got)
 	}
-	if got, err := s.ResolveRelocatedPath("report.json"); err != nil || got != want {
+	if got, err := Evidence(s).ResolveRelocatedPath("report.json"); err != nil || got != want {
 		t.Fatalf("%s %v", got, err)
 	}
 }

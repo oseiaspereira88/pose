@@ -109,7 +109,7 @@ func cmdUpdate(root string, args []string, stdout, stderr io.Writer) int {
 	// One instant for the whole invocation: every date the update writes — a
 	// policy stamp, a review spec, a request id — is the same whether it
 	// applies or previews (spec pose-update-dry-run-reports-the-whole-update D2).
-	now := time.Now()
+	now := core.SystemClock().Now()
 	if dry {
 		return previewUpdate(run, now, stdout, stderr)
 	}
@@ -704,7 +704,7 @@ func ensureManagedDirSafe(root, rel string) error {
 }
 
 func cmdKnowledgeHousekeeping(root string, args []string, stdout, stderr io.Writer) int {
-	return knowledgeHousekeepingAt(root, args, stdout, stderr, time.Now().UTC())
+	return knowledgeHousekeepingAt(root, args, stdout, stderr, core.SystemClock().Now().UTC())
 }
 func knowledgeHousekeepingAt(root string, args []string, stdout, stderr io.Writer, now time.Time) int {
 	mode := "list-expired"
@@ -985,9 +985,9 @@ func archiveRecordedChecked(root, from, to, operation, want string, check func()
 	store := posemodel.Store{Root: root}
 	var retract func() error
 	if move.digest != "" {
-		_, retract, err = store.RecordRelocationOfDigest(relFrom, relTo, operation, move.digest)
+		_, retract, err = posemodel.Evidence(store).RecordRelocationOfDigest(relFrom, relTo, operation, move.digest)
 	} else {
-		_, retract, err = store.RecordRelocationUndoable(relFrom, relTo, operation, false)
+		_, retract, err = posemodel.Evidence(store).RecordRelocationUndoable(relFrom, relTo, operation, false)
 	}
 	if err != nil {
 		return undone(err)
@@ -1048,7 +1048,7 @@ func archiveRecordedChecked(root, from, to, operation, want string, check func()
 	if beforeArchiveResolve != nil {
 		beforeArchiveResolve()
 	}
-	if resolved, err := store.ResolveRelocatedPath(relFrom); err != nil || resolved != relTo {
+	if resolved, err := posemodel.Evidence(store).ResolveRelocatedPath(relFrom); err != nil || resolved != relTo {
 		why := err
 		if why == nil {
 			why = fmt.Errorf("its journal resolves it to %s", resolved)
@@ -1293,7 +1293,7 @@ func boundedArchiveName(stem, mark, ext string) string {
 func archiveNameToken() string {
 	var b [4]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return fmt.Sprintf("%08x", uint32(time.Now().UnixNano()))
+		return fmt.Sprintf("%08x", uint32(core.SystemClock().Now().UnixNano()))
 	}
 	return hex.EncodeToString(b[:])
 }
@@ -1314,7 +1314,7 @@ var archiveBeforeClaim func()
 func archiveClaimName(name string) string {
 	var b [8]byte
 	if _, err := rand.Read(b[:]); err != nil {
-		return fmt.Sprintf(".pose-archiving-%016x", uint64(time.Now().UnixNano()))
+		return fmt.Sprintf(".pose-archiving-%016x", uint64(core.SystemClock().Now().UnixNano()))
 	}
 	return ".pose-archiving-" + hex.EncodeToString(b[:])
 }
@@ -1617,7 +1617,7 @@ func journaled(root, path string) (bool, string) {
 	}
 	rel = filepath.ToSlash(rel)
 	store := posemodel.Store{Root: root}
-	entries, err := store.ReadRelocations()
+	entries, err := posemodel.Evidence(store).ReadRelocations()
 	if err != nil {
 		// An unreadable journal cannot rule a citation out.
 		return true, "the relocation journal cannot be read, so whether a recorded path resolves to it is unknown: " + err.Error()
@@ -1631,7 +1631,7 @@ func journaled(root, path string) (bool, string) {
 		resolved := map[string]bool{}
 		for _, e := range entries {
 			resolved[e.To] = true
-			if r, err := store.ResolveRelocatedPath(e.From); err == nil {
+			if r, err := posemodel.Evidence(store).ResolveRelocatedPath(e.From); err == nil {
 				resolved[filepath.ToSlash(r)] = true
 			}
 		}
@@ -1724,7 +1724,7 @@ func cmdReportsHousekeeping(root string, args []string, stdout, stderr io.Writer
 	archive := filepath.Join(base, "archive")
 
 	entries, _ := os.ReadDir(dir)
-	cutoff := time.Now().UTC().AddDate(0, 0, -days)
+	cutoff := core.SystemClock().Now().UTC().AddDate(0, 0, -days)
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || e.Name() == "README.md" || len(e.Name()) < 11 {
 			continue
@@ -1818,7 +1818,7 @@ func cmdKnowledgeCheck(root string, args []string, stdout, stderr io.Writer) int
 	}
 	var briefings []map[string]string
 	errors, warnings, checked, overdue := 0, 0, 0, 0
-	now := time.Now().UTC()
+	now := core.SystemClock().Now().UTC()
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") || strings.EqualFold(e.Name(), "README.md") {
 			continue
@@ -1999,7 +1999,7 @@ func cmdHooks(root string, args []string, stdout, stderr io.Writer) int {
 					fmt.Fprintf(stderr, "[WARN] %s exists; use --force\n", hook)
 					continue
 				}
-				backup := fmt.Sprintf("%s.backup.%d", dst, time.Now().Unix())
+				backup := fmt.Sprintf("%s.backup.%d", dst, core.SystemClock().Now().Unix())
 				if e = os.Rename(dst, backup); e != nil {
 					fmt.Fprintln(stderr, e)
 					return 1

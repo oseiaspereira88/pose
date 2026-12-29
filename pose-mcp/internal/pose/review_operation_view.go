@@ -102,7 +102,61 @@ type reviewBundleHeaderParse struct {
 	loss  *SourceLoss
 }
 
+type checkoutPair struct{ root, base, tip string }
+
+// checkoutObservation belongs to one Attention producer. Only successful
+// Git reads are shared. Every scope must classify the paths independently.
+type checkoutObservation struct {
+	diffs    map[checkoutPair]string
+	retained int
+	mu       sync.Mutex
+	head     string
+}
+
+func (o *checkoutObservation) commit(root string) string {
+	if o == nil {
+		return readCheckoutCommit(root)
+	}
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if o.head == "" {
+		o.head = readCheckoutCommit(root)
+	}
+	return o.head
+}
+
+// The diff is independent of scope only for immutable object names.
+// Keep no failures, symbolic references or backing arrays of oversized reads.
+func (o *checkoutObservation) diff(key checkoutPair, read func() (string, bool)) (string, bool) {
+	if o == nil || !isGitRevision(key.base) || !isGitRevision(key.tip) {
+		return read()
+	}
+	o.mu.Lock()
+	if raw, ok := o.diffs[key]; ok {
+		o.mu.Unlock()
+		return raw, true
+	}
+	o.mu.Unlock()
+	raw, ok := read()
+	if !ok {
+		return "", false
+	}
+	const maxBytes = 8 << 20
+	const maxPairs = 64
+	o.mu.Lock()
+	defer o.mu.Unlock()
+	if _, found := o.diffs[key]; !found && len(o.diffs) < maxPairs && len(raw) <= maxBytes-o.retained {
+		if o.diffs == nil {
+			o.diffs = make(map[checkoutPair]string)
+		}
+		o.diffs[key] = raw
+		o.retained += len(raw)
+	}
+	return raw, true
+}
+
 type reviewOperationView struct {
+	checkout         *checkoutObservation
 	treeOnce         sync.Once
 	tree             *workingTreeSnapshot
 	coordinator      *reviewOperationView
@@ -363,7 +417,7 @@ func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) 
 	}
 	v.captureSpecs(s)
 	if v.specFallback {
-		sp, err := catalogueLookup{listedReader(s.fsys(), s.Root, s.observeReviewSpecBody), s.scanSpecLocations}.lookup(slug, &specCatalogue{fallback: true, digest: v.specDigest}, source)
+		sp, err := specView(s).Lookup(slug, source, (&specCatalogue{fallback: true, digest: v.specDigest}).snapshot())
 		return sp, true, err
 	}
 	index, exists := v.specBySlug[slug]
@@ -564,6 +618,9 @@ func (s Store) reviewTreeSnapshot() *workingTreeSnapshot {
 	return takeWorkingTreeSnapshotIn(v.files, v.root)
 }
 func (v *reviewOperationView) validate() error {
+	if o := v.checkout; o != nil && o.head != "" && o.head != readCheckoutCommit(v.root) {
+		return fmt.Errorf("pose: review inputs changed during operation: checkout HEAD: %w", ErrGovernanceReadViewChanged)
+	}
 	if v.tree != nil && v.tree.ok && !reflect.DeepEqual(v.tree, takeWorkingTreeSnapshotIn(v.files, v.root)) {
 		return fmt.Errorf("pose: review inputs changed during operation: working tree status: %w", ErrGovernanceReadViewChanged)
 	}

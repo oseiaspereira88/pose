@@ -360,7 +360,7 @@ func (s Store) AnalyzeIntegrations() (*IntegrationMatrix, error) {
 	})
 
 	matrix := &IntegrationMatrix{
-		SchemaVersion: 1, EvaluatedAt: time.Now().UTC().Format(time.RFC3339),
+		SchemaVersion: 1, EvaluatedAt: engineEffects().Now().UTC().Format(time.RFC3339),
 		BaselineCommit: s.resolveGitCommit(), Contracts: []IntegrationContract{}, Gaps: []IntegrationGap{},
 	}
 	for _, observation := range ordered {

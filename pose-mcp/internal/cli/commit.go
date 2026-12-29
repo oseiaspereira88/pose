@@ -1,6 +1,8 @@
 package cli
 
 import (
+	"github.com/harne8/pose-mcp/internal/core"
+
 	"errors"
 	"fmt"
 	"io"
@@ -11,7 +13,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -119,7 +120,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 			}
 			return fail(rel + " is a directory: name each file to commit" + hint)
 		}
-		if out, err := posemodel.RawGit("-C", root, "cat-file", "-t", "HEAD:./"+rel).Output(); err == nil && strings.TrimSpace(string(out)) == "tree" {
+		if out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "cat-file", "-t", "HEAD:./"+rel)); err == nil && strings.TrimSpace(string(out)) == "tree" {
 			return fail(rel + " is a directory in HEAD: name each file to commit")
 		}
 	}
@@ -137,7 +138,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 		return fail(lerr.Error())
 	}
 	defer release()
-	spec, err := posemodel.Store{Root: root}.GetSpec(slug)
+	spec, err := posemodel.Specs(posemodel.Store{Root: root}).Get(slug)
 	if err != nil || spec == nil {
 		return fail(fmt.Sprintf("spec %s not found: %v", slug, err))
 	}
@@ -257,7 +258,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	if strings.TrimSpace(logText) != "" {
 		entry := strings.TrimSpace(logText)
 		if !commitLogDated.MatchString(entry) {
-			entry = time.Now().Format("2006-01-02") + ": " + entry
+			entry = core.SystemClock().Now().Format("2006-01-02") + ": " + entry
 		}
 		logFile := holding("### Execution log")
 		if logFile == nil {
@@ -286,7 +287,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 	// The paths are checked by Git before the spec changes (F06): a path
 	// Git cannot add leaves the spec and the index as they were.
 	if add := stagedPathsToAdd(root, all); len(add) > 0 {
-		if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--dry-run", "-A", "--"}, add...)...).CombinedOutput(); err != nil {
+		if out, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "--dry-run", "-A", "--"}, add...)...)); err != nil {
 			return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out))))
 		}
 	}
@@ -354,7 +355,7 @@ func commitUnderSpec(root, slug, message, logText string, trailers, rels []strin
 // entries are made visible.
 func intentToAddEntries(root string, paths []string) ([]string, error) {
 	list := func(flag string) (map[string]bool, error) {
-		out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "diff", "--cached", "--name-only", "-z", "--no-renames", "--diff-filter=A", flag, "--"}, paths...)...).Output()
+		out, err := core.SystemProcesses().Output(posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "diff", "--cached", "--name-only", "-z", "--no-renames", "--diff-filter=A", flag, "--"}, paths...)...))
 		if err != nil {
 			return nil, err
 		}
@@ -388,11 +389,11 @@ func snapshotIndexEntries(root string, paths []string) (func() error, error) {
 	if len(paths) == 0 {
 		return func() error { return nil }, nil
 	}
-	out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "ls-files", "-s", "-z", "--full-name", "--"}, paths...)...).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "ls-files", "-s", "-z", "--full-name", "--"}, paths...)...))
 	if err != nil {
 		return nil, err
 	}
-	prefixOut, err := posemodel.RawGit("-C", root, "rev-parse", "--show-prefix").Output()
+	prefixOut, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "rev-parse", "--show-prefix"))
 	if err != nil {
 		return nil, err
 	}
@@ -405,7 +406,7 @@ func snapshotIndexEntries(root string, paths []string) (func() error, error) {
 	} else if len(ita) > 0 {
 		return nil, fmt.Errorf("%s %s added with intent to add (git add -N), which a failed commit could not put back as it was; stage it with git add or reset it with git reset first", strings.Join(ita, ", "), map[bool]string{true: "is", false: "are"}[len(ita) == 1])
 	}
-	format, err := posemodel.RawGit("-C", root, "rev-parse", "--show-object-format").Output()
+	format, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "rev-parse", "--show-object-format"))
 	if err != nil {
 		return nil, err
 	}
@@ -443,7 +444,7 @@ func snapshotIndexEntries(root string, paths []string) (func() error, error) {
 		input := clear.String() + removals.String() + info.String()
 		cmd := posemodel.RawGit("-C", root, "update-index", "-z", "--index-info")
 		cmd.Stdin = strings.NewReader(input)
-		if out, err := cmd.CombinedOutput(); err != nil {
+		if out, err := core.SystemProcesses().CombinedOutput(cmd); err != nil {
 			return fmt.Errorf("%v: %s", err, sanitizeGitDiagnostic(string(out)))
 		}
 		return nil
@@ -458,8 +459,8 @@ func stagedPathsToAdd(root string, all []string) []string {
 	var add []string
 	for _, rel := range all {
 		if _, err := os.Lstat(filepath.Join(root, filepath.FromSlash(rel))); err != nil {
-			inIndex := posemodel.RawGit("-C", root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", rel).Run() == nil
-			inHead := posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel).Run() == nil
+			inIndex := core.SystemProcesses().Run(posemodel.RawGit("-C", root, "--literal-pathspecs", "ls-files", "--error-unmatch", "--", rel)) == nil
+			inHead := core.SystemProcesses().Run(posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel)) == nil
 			if !inIndex && inHead {
 				continue
 			}
@@ -475,16 +476,16 @@ func stagedPathsToAdd(root string, all []string) []string {
 // restore what the commit recorded (batch round 37, operator Rollback10).
 func gitCommitPaths(root string, all []string, body string, r interface{ ContractLine(string) }, fail func(string) int) (int, bool) {
 	if add := stagedPathsToAdd(root, all); len(add) > 0 {
-		if out, err := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "-A", "--"}, add...)...).CombinedOutput(); err != nil {
+		if out, err := core.SystemProcesses().CombinedOutput(posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "add", "-A", "--"}, add...)...)); err != nil {
 			return fail("git add: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out)))), false
 		}
 	}
 	cmd := posemodel.RawGit(append([]string{"-C", root, "--literal-pathspecs", "commit", "-q", "--cleanup=verbatim", "-F", "-", "--"}, all...)...)
 	cmd.Stdin = strings.NewReader(body)
-	if out, err := cmd.CombinedOutput(); err != nil {
+	if out, err := core.SystemProcesses().CombinedOutput(cmd); err != nil {
 		return fail("git commit: " + sanitizeGitDiagnostic(strings.TrimSpace(string(out)))), false
 	}
-	head, err := posemodel.RawGit("-C", root, "rev-parse", "HEAD").Output()
+	head, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "rev-parse", "HEAD"))
 	if err != nil {
 		return fail("git rev-parse: " + err.Error() + "; the commit was made, check it with `git show -s HEAD`"), true
 	}
@@ -501,7 +502,7 @@ func gitCommitPaths(root string, all []string, body string, r interface{ Contrac
 // commitCarriesTrailers checks that commit's message keeps every POSE-Spec
 // line of body.
 func commitCarriesTrailers(root, commit, body string) error {
-	out, err := posemodel.RawGit("-C", root, "show", "-s", "--format=%B", commit).Output()
+	out, err := core.SystemProcesses().Output(posemodel.RawGit("-C", root, "show", "-s", "--format=%B", commit))
 	if err != nil {
 		return fmt.Errorf("the commit's message cannot be read: %v", err)
 	}
@@ -551,7 +552,7 @@ func repoRelative(root, p string) (string, error) {
 // commitClaim is the ### Artifacts line of a path: created when HEAD lacks
 // it, removed when the working tree lacks it, modified otherwise.
 func commitClaim(root, rel string) string {
-	inHead := posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel).Run() == nil
+	inHead := core.SystemProcesses().Run(posemodel.RawGit("-C", root, "cat-file", "-e", "HEAD:./"+rel)) == nil
 	_, statErr := os.Lstat(filepath.Join(root, filepath.FromSlash(rel)))
 	switch {
 	case !inHead:

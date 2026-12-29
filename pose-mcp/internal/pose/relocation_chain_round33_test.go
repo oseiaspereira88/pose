@@ -18,13 +18,13 @@ func TestAFileMoveEndsWhereALaterDirectoryMoveCarriedIt(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			root := relocationRepo(t)
 			writeRelocated(t, root, "docs/a.go", "package lib\n")
-			if _, err := (Store{Root: root}).RecordRelocation("src/a.go", "docs/a.go", "m"); err != nil {
+			if _, err := Evidence((Store{Root: root})).RecordRelocation("src/a.go", "docs/a.go", "m"); err != nil {
 				t.Fatal(err)
 			}
 			if err := os.Rename(filepath.Join(root, "docs"), filepath.Join(root, "arch")); err != nil {
 				t.Fatal(err)
 			}
-			if _, _, err := (Store{Root: root}).RecordRelocationUndoable("docs", "arch", "m", true); err != nil {
+			if _, _, err := Evidence((Store{Root: root})).RecordRelocationUndoable("docs", "arch", "m", true); err != nil {
 				t.Fatal(err)
 			}
 			writeRelocated(t, root, "arch/a.go", tc.body)
@@ -52,7 +52,7 @@ func TestADirectoryMovedBeforeTheFileArrivedDoesNotClaimIt(t *testing.T) {
 	if err := os.Rename(filepath.Join(root, "docs"), filepath.Join(root, "arch")); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := (Store{Root: root}).RecordRelocationUndoable("docs", "arch", "m", true); err != nil {
+	if _, _, err := Evidence((Store{Root: root})).RecordRelocationUndoable("docs", "arch", "m", true); err != nil {
 		t.Fatal(err)
 	}
 	writeRelocated(t, root, "src/a.go", "package lib\n")
@@ -63,7 +63,7 @@ func TestADirectoryMovedBeforeTheFileArrivedDoesNotClaimIt(t *testing.T) {
 	if err := os.Rename(filepath.Join(root, "src", "a.go"), filepath.Join(root, "docs", "a.go")); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := (Store{Root: root}).RecordRelocation("src/a.go", "docs/a.go", "m"); err != nil {
+	if _, err := Evidence((Store{Root: root})).RecordRelocation("src/a.go", "docs/a.go", "m"); err != nil {
 		t.Fatal(err)
 	}
 	commitAll(t, root, "moves")
@@ -93,14 +93,14 @@ func TestTheNearestMovedParentCarriesThePath(t *testing.T) {
 		if err := os.Rename(filepath.Join(root, "src", "a.go"), filepath.Join(root, "docs", "sub", "a.go")); err != nil {
 			t.Fatal(err)
 		}
-		if _, err := (Store{Root: root}).RecordRelocation("src/a.go", "docs/sub/a.go", "m"); err != nil {
+		if _, err := Evidence((Store{Root: root})).RecordRelocation("src/a.go", "docs/sub/a.go", "m"); err != nil {
 			t.Fatal(err)
 		}
 		moveSub := func() {
 			if err := os.Rename(filepath.Join(root, "docs", "sub"), filepath.Join(root, "x")); err != nil {
 				t.Fatal(err)
 			}
-			if _, _, err := (Store{Root: root}).RecordRelocationUndoable("docs/sub", "x", "m", true); err != nil {
+			if _, _, err := Evidence((Store{Root: root})).RecordRelocationUndoable("docs/sub", "x", "m", true); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -108,7 +108,7 @@ func TestTheNearestMovedParentCarriesThePath(t *testing.T) {
 			if err := os.Rename(filepath.Join(root, "docs"), filepath.Join(root, "arch")); err != nil {
 				t.Fatal(err)
 			}
-			if _, _, err := (Store{Root: root}).RecordRelocationUndoable("docs", "arch", "m", true); err != nil {
+			if _, _, err := Evidence((Store{Root: root})).RecordRelocationUndoable("docs", "arch", "m", true); err != nil {
 				t.Fatal(err)
 			}
 		}

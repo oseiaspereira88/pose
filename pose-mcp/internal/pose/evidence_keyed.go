@@ -88,9 +88,22 @@ func isLowerHex(s string) bool {
 // fixture.
 var keyedEvidenceAnyLayout = false
 
-// writesKeyedEvidence: a new bundle goes to its keyed directory.
-func (s Store) writesKeyedEvidence() bool {
-	return keyedEvidenceWrites && (keyedEvidenceAnyLayout || InstanceLayoutVersion(s.Root) == 2)
+// EvidenceLedger binds scoped review evidence and its relocation journal
+// to the operation's files, selection limits and optional scan cache.
+type EvidenceLedger struct {
+	root      string
+	files     Files
+	budget    ledgerSelectionBudget
+	keyedScan *keyedScanCache
+}
+
+func Evidence(store Store) EvidenceLedger {
+	return EvidenceLedger{root: store.Root, files: store.fsys(), budget: selectionBudget(store), keyedScan: store.keyedScan}
+}
+
+// WritesKeyedEvidence: a new bundle goes to its keyed directory.
+func (s EvidenceLedger) WritesKeyedEvidence() bool {
+	return keyedEvidenceWrites && (keyedEvidenceAnyLayout || InstanceLayoutVersion(s.root) == 2)
 }
 
 // keyedBundle is one keyed bundle directory.
@@ -109,15 +122,15 @@ type keyedEvidenceIndex struct {
 
 // keyedEvidence lists the keyed tree once per operation. The index is shared
 // by the operation's readers: none of them changes it.
-func (s Store) keyedEvidence() (keyedEvidenceIndex, error) {
-	index, _, err := keyedMemo(s, "keyed-evidence\x00"+filepath.Clean(s.Root), s.listKeyedEvidence)
+func (s EvidenceLedger) keyedEvidence() (keyedEvidenceIndex, error) {
+	index, _, err := keyedMemo(s, "keyed-evidence\x00"+filepath.Clean(s.root), s.listKeyedEvidence)
 	return index, err
 }
 
-func (s Store) listKeyedEvidence() (keyedEvidenceIndex, error) {
+func (s EvidenceLedger) listKeyedEvidence() (keyedEvidenceIndex, error) {
 	index := keyedEvidenceIndex{Bundles: map[string]keyedBundle{}, Losses: []SourceLoss{}}
 	seen := map[string][]keyedBundle{}
-	budget := selectionBudget(s)
+	budget := s.budget
 	kinds := make([]string, 0, len(keyedEvidenceKinds))
 	for kind := range keyedEvidenceKinds {
 		kinds = append(kinds, kind)
@@ -164,7 +177,7 @@ func (s Store) listKeyedEvidence() (keyedEvidenceIndex, error) {
 }
 
 // keyedScopeDirs lists the scopes of kind that have a keyed directory.
-func (s Store) keyedScopeDirs(kind string) ([]string, []SourceLoss, error) {
+func (s EvidenceLedger) keyedScopeDirs(kind string) ([]string, []SourceLoss, error) {
 	base := path.Join(evidenceRel, kind)
 	first, losses, err := s.keyedSubdirs(base, func(name string) bool { return ValidateSlug(name) == nil })
 	if err != nil {
@@ -189,7 +202,7 @@ func (s Store) keyedScopeDirs(kind string) ([]string, []SourceLoss, error) {
 }
 
 // keyedBundlesOf lists the bundle directories of scope.
-func (s Store) keyedBundlesOf(scope string) ([]keyedBundle, []SourceLoss, error) {
+func (s EvidenceLedger) keyedBundlesOf(scope string) ([]keyedBundle, []SourceLoss, error) {
 	dir, err := EvidenceScopeRel(scope)
 	if err != nil {
 		return nil, nil, err
@@ -208,15 +221,15 @@ func (s Store) keyedBundlesOf(scope string) ([]keyedBundle, []SourceLoss, error)
 // keyedSubdirs lists the directories under rel whose names valid accepts;
 // any other entry is a loss, never skipped in silence. A missing rel is
 // empty. A link is refused, as for every review artifact directory.
-func (s Store) keyedSubdirs(rel string, valid func(string) bool) ([]string, []SourceLoss, error) {
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, rel, false)
+func (s EvidenceLedger) keyedSubdirs(rel string, valid func(string) bool) ([]string, []SourceLoss, error) {
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, rel, false)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, nil
 	}
 	if err != nil {
 		return nil, nil, err
 	}
-	entries, err := s.fsys().ReadDir(dir)
+	entries, err := s.files.ReadDir(dir)
 	if errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, nil
 	}
@@ -241,7 +254,7 @@ func (s Store) keyedSubdirs(rel string, valid func(string) bool) ([]string, []So
 }
 
 // keyedBundleRel is where bundle id is kept in the keyed tree, if it is.
-func (s Store) keyedBundleRel(id string) (keyedBundle, bool, error) {
+func (s EvidenceLedger) keyedBundleRel(id string) (keyedBundle, bool, error) {
 	index, err := s.keyedEvidence()
 	if err != nil {
 		return keyedBundle{}, false, err
@@ -313,7 +326,7 @@ func keyedReviewRunPlace(bundleRel, runID string) reviewRunPlace {
 
 // reviewRunPlaceFor is where a run of bundleID is written and read: with its
 // bundle when the bundle is keyed, in the ledgers of before otherwise.
-func (s Store) reviewRunPlaceFor(bundleID, runID string) (reviewRunPlace, error) {
+func (s EvidenceLedger) reviewRunPlaceFor(bundleID, runID string) (reviewRunPlace, error) {
 	if bundleID != "" {
 		keyed, ok, err := s.keyedBundleRel(bundleID)
 		if err != nil {
@@ -344,7 +357,7 @@ type keyedRun struct {
 }
 
 // keyedRunsOf lists the run directories of a keyed bundle.
-func (s Store) keyedRunsOf(b keyedBundle) ([]keyedRun, []SourceLoss, error) {
+func (s EvidenceLedger) keyedRunsOf(b keyedBundle) ([]keyedRun, []SourceLoss, error) {
 	rel := path.Join(b.Rel, keyedRunsSubdir)
 	names, losses, err := s.keyedSubdirs(rel, validReviewRunID)
 	if err != nil {
@@ -367,8 +380,8 @@ type keyedRunIndex struct {
 	Losses []SourceLoss
 }
 
-func (s Store) keyedRuns() (keyedRunIndex, error) {
-	index, _, err := keyedMemo(s, "keyed-evidence-runs\x00"+filepath.Clean(s.Root), func() (keyedRunIndex, error) {
+func (s EvidenceLedger) keyedRuns() (keyedRunIndex, error) {
+	index, _, err := keyedMemo(s, "keyed-evidence-runs\x00"+filepath.Clean(s.root), func() (keyedRunIndex, error) {
 		bundles, err := s.keyedEvidence()
 		if err != nil {
 			return keyedRunIndex{}, err
@@ -380,7 +393,7 @@ func (s Store) keyedRuns() (keyedRunIndex, error) {
 		}
 		sort.Strings(ids)
 		seen := map[string][]keyedRun{}
-		budget := selectionBudget(s)
+		budget := s.budget
 		for _, id := range ids {
 			runs, losses, err := s.keyedRunsOf(bundles.Bundles[id])
 			if err != nil {
@@ -413,9 +426,9 @@ func (s Store) keyedRuns() (keyedRunIndex, error) {
 
 // reviewRunPlaceByID is where run id is, when only its id is known: the
 // ledgers of before first, then the keyed run directories.
-func (s Store) reviewRunPlaceByID(runID string) (reviewRunPlace, bool, error) {
+func (s EvidenceLedger) reviewRunPlaceByID(runID string) (reviewRunPlace, bool, error) {
 	legacy := legacyReviewRunPlace(runID)
-	if _, err := s.fsys().Lstat(InstancePath(s.Root, legacy.Record)); err == nil {
+	if _, err := s.files.Lstat(InstancePath(s.root, legacy.Record)); err == nil {
 		return legacy, true, nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return reviewRunPlace{}, false, err
@@ -429,11 +442,11 @@ func (s Store) reviewRunPlaceByID(runID string) (reviewRunPlace, bool, error) {
 
 // keyedRunByID is the keyed directory of run id, when the ledgers of before
 // do not hold its record.
-func (s Store) keyedRunByID(runID string) (keyedRun, bool, error) {
+func (s EvidenceLedger) keyedRunByID(runID string) (keyedRun, bool, error) {
 	if !validReviewRunID(runID) {
 		return keyedRun{}, false, nil
 	}
-	if _, err := s.fsys().Lstat(InstancePath(s.Root, legacyReviewRunPlace(runID).Record)); err == nil {
+	if _, err := s.files.Lstat(InstancePath(s.root, legacyReviewRunPlace(runID).Record)); err == nil {
 		return keyedRun{}, false, nil
 	} else if !errors.Is(err, fs.ErrNotExist) {
 		return keyedRun{}, false, err
@@ -452,7 +465,7 @@ func (s Store) keyedRunByID(runID string) (keyedRun, bool, error) {
 // scope than its own is lost; a version-1 run needs its witness, and a run
 // whose witness and record agree is witnessed. A run directory without a
 // record is lost history, never an empty one.
-func (s Store) readKeyedReviewRuns(scope string, budget *reviewInventoryBudget, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
+func (s EvidenceLedger) readKeyedReviewRuns(scope string, budget *reviewInventoryBudget, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
 	var bundles []keyedBundle
 	if scope == "" {
 		index, err := s.keyedEvidence()
@@ -470,7 +483,7 @@ func (s Store) readKeyedReviewRuns(scope string, budget *reviewInventoryBudget, 
 		}
 		bundles = list
 	}
-	files := s.fsys()
+	files := s.files
 	out := []ReviewRun{}
 	lost := []string{}
 	for _, b := range bundles {
@@ -482,8 +495,8 @@ func (s Store) readKeyedReviewRuns(scope string, budget *reviewInventoryBudget, 
 			lost = append(lost, loss.Artifact+" ("+loss.Detail+")")
 		}
 		for _, r := range runs {
-			recordFile := InstancePath(s.Root, r.Place.Record)
-			witnessFile := InstancePath(s.Root, r.Place.Witness)
+			recordFile := InstancePath(s.root, r.Place.Record)
+			witnessFile := InstancePath(s.root, r.Place.Witness)
 			info, infoErr := files.Lstat(recordFile)
 			if errors.Is(infoErr, fs.ErrNotExist) {
 				lost = append(lost, "missing run record "+r.ID)
@@ -574,7 +587,7 @@ const keyedRunsPathspec = ":(glob)" + KeyedEvidenceRoot + "/**/" + keyedRunsSubd
 // recordedEvidenceMove: deleted, a path under .pose/, was moved and the
 // relocation journal (or the keyed rule) leads to where it is now; the
 // resolution fails when the destination is gone.
-func (s Store) recordedEvidenceMove(deleted string) bool {
+func (s EvidenceLedger) recordedEvidenceMove(deleted string) bool {
 	moved, err := s.ResolveRelocatedPath(deleted)
 	return err == nil && moved != deleted
 }
@@ -589,7 +602,7 @@ const keyedEvidenceOperation = "evidence-keyed"
 // move the relocation journal records (spec
 // pose-evidence-ledgers-keyed-by-scope R5). ok is false when p is no such
 // path, or its record is not kept by a migrated bundle.
-func (s Store) resolveByKeyedRule(p string) (string, bool, error) {
+func (s EvidenceLedger) resolveByKeyedRule(p string) (string, bool, error) {
 	v1 := LayoutV1Name(p)
 	dir, name := path.Split(v1)
 	dir = strings.TrimSuffix(dir, "/")
@@ -650,7 +663,7 @@ func (s Store) resolveByKeyedRule(p string) (string, bool, error) {
 	if !s.keyedLedgerMoveRecorded(ledger) {
 		return "", false, nil
 	}
-	if _, err := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target))); err != nil {
+	if _, err := s.files.Lstat(filepath.Join(s.root, filepath.FromSlash(target))); err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			return "", false, nil
 		}
@@ -661,8 +674,8 @@ func (s Store) resolveByKeyedRule(p string) (string, bool, error) {
 
 // keyedLedgerMoveRecorded: the relocation journal records that the records
 // of the ledger directory v1 (a layout-1 name) moved by the keyed rule.
-func (s Store) keyedLedgerMoveRecorded(v1 string) bool {
-	entries, _, err := keyedMemo(s, "relocations\x00"+filepath.Clean(s.Root), s.ReadRelocations)
+func (s EvidenceLedger) keyedLedgerMoveRecorded(v1 string) bool {
+	entries, _, err := keyedMemo(s, "relocations\x00"+filepath.Clean(s.root), s.ReadRelocations)
 	if err != nil {
 		return false
 	}
@@ -787,7 +800,7 @@ func validRunProofName(name string) bool {
 // ReviewBundleRecordRel is the project-relative path of bundle id's record:
 // in its keyed directory when it is kept there, else in the ledger of
 // before.
-func (s Store) ReviewBundleRecordRel(id string) (string, error) {
+func (s EvidenceLedger) ReviewBundleRecordRel(id string) (string, error) {
 	b, ok, err := s.keyedBundleRel(id)
 	if err != nil {
 		return "", err
@@ -795,18 +808,18 @@ func (s Store) ReviewBundleRecordRel(id string) (string, error) {
 	if ok {
 		return path.Join(b.Rel, keyedBundleFile), nil
 	}
-	return InstanceRel(s.Root, "review-bundles/"+id+".json"), nil
+	return InstanceRel(s.root, "review-bundles/"+id+".json"), nil
 }
 
 // ReviewAttestationRecordRel is the project-relative path of attestation
 // id's record, where LoadReviewAttestation reads it.
-func (s Store) ReviewAttestationRecordRel(id string) (string, error) {
-	legacy := InstanceRel(s.Root, "review-attestations/"+id+".json")
+func (s EvidenceLedger) ReviewAttestationRecordRel(id string) (string, error) {
+	legacy := InstanceRel(s.root, "review-attestations/"+id+".json")
 	// The ledger directory is confined before anything in it is inspected:
 	// a linked directory is refused, never looked through.
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, InstanceRel(s.Root, "review-attestations"), false)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, InstanceRel(s.root, "review-attestations"), false)
 	if err == nil {
-		if _, err := s.fsys().Lstat(filepath.Join(dir, id+".json")); err == nil {
+		if _, err := s.files.Lstat(filepath.Join(dir, id+".json")); err == nil {
 			return legacy, nil
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return "", err
@@ -827,7 +840,7 @@ func (s Store) ReviewAttestationRecordRel(id string) (string, error) {
 // KeyedReviewBundleRecords lists, in order, the project-relative paths of
 // the bundle records kept by scope (spec pose-evidence-ledgers-keyed-by-scope
 // R1).
-func (s Store) KeyedReviewBundleRecords() ([]string, error) {
+func (s EvidenceLedger) KeyedReviewBundleRecords() ([]string, error) {
 	index, err := s.keyedEvidence()
 	if err != nil {
 		return nil, err
@@ -859,7 +872,7 @@ func KeyedEvidenceGlob(root, tail string) []string {
 }
 
 // keyedBundleIDs lists, in order, the ids of the bundles kept by scope.
-func (s Store) keyedBundleIDs() ([]string, error) {
+func (s EvidenceLedger) keyedBundleIDs() ([]string, error) {
 	index, err := s.keyedEvidence()
 	if err != nil {
 		return nil, err
@@ -874,7 +887,7 @@ func (s Store) keyedBundleIDs() ([]string, error) {
 
 // keyedAttestationIDs lists, in order, the ids of the attestations kept
 // with their bundles.
-func (s Store) keyedAttestationIDs() ([]string, error) {
+func (s EvidenceLedger) keyedAttestationIDs() ([]string, error) {
 	index, err := s.keyedAttestations()
 	if err != nil {
 		return nil, err
@@ -886,10 +899,6 @@ func (s Store) keyedAttestationIDs() ([]string, error) {
 	sort.Strings(out)
 	return out, nil
 }
-
-// WritesKeyedEvidence reports whether new review records of the instance are
-// kept by scope.
-func (s Store) WritesKeyedEvidence() bool { return s.writesKeyedEvidence() }
 
 // keyedScanCache keeps, for one scan, what keyedMemo computed.
 type keyedScanCache struct {
@@ -909,9 +918,9 @@ func (s Store) withKeyedScan() Store {
 }
 
 // keyedMemo is memoizedLedgerRead, kept for the scan when s is one.
-func keyedMemo[V any](s Store, key string, compute func() (V, error)) (V, bool, error) {
+func keyedMemo[V any](s EvidenceLedger, key string, compute func() (V, error)) (V, bool, error) {
 	if s.keyedScan == nil {
-		return memoizedLedgerRead(s.fsys(), key, compute)
+		return memoizedLedgerRead(s.files, key, compute)
 	}
 	// Computed outside the lock: one index is computed from another
 	// (the runs from the bundles), and the lock is not reentrant.

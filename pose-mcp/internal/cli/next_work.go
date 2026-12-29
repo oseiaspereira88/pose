@@ -47,6 +47,9 @@ func cmdNextWork(root string, args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	} else {
+		if item.ReviewClaim != "" {
+			fmt.Fprintf(stdout, "review_claim=%s\n", item.ReviewClaim)
+		}
 		fmt.Fprintf(stdout, "action=%s scope=%s group=%v claimed=%t agent=%s expires_at=%s limits=%v\n%s\n", item.Action, item.Scope, item.Group, item.Claimed, item.Agent, item.ExpiresAt, item.Limits, item.Command)
 	}
 	return 0
