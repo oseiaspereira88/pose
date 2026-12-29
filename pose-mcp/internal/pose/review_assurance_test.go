@@ -20,7 +20,7 @@ func declaredBundle(independence string) ReviewBundle {
 
 func TestDeclaredHumanReviewerIsNeverRenderedAsAVerifiedPerson(t *testing.T) {
 	att := ReviewAttestation{Reviewer: "human:oseias"}
-	a := Store{}.DescribeReviewAssurance(declaredBundle("same-actor-separate-execution"), &att)
+	a := Assurances(Store{}).DescribeReviewAssurance(declaredBundle("same-actor-separate-execution"), &att)
 	if a.IdentityAssurance != ReviewIdentityAssuranceDeclared || a.ReviewerIdentity != ReviewIdentityAssuranceDeclared {
 		t.Fatalf("declared assurance not disclosed: %+v", a)
 	}
@@ -43,7 +43,7 @@ func TestDeclaredHumanReviewerIsNeverRenderedAsAVerifiedPerson(t *testing.T) {
 
 func TestDeclaredIndependentAgentPrefixIsADeclaration(t *testing.T) {
 	att := ReviewAttestation{Reviewer: "agent:independent-reviewer"}
-	a := Store{}.DescribeReviewAssurance(declaredBundle("different-actor"), &att)
+	a := Assurances(Store{}).DescribeReviewAssurance(declaredBundle("different-actor"), &att)
 	if a.SeparationDeclared != "declared-independent-agent" || a.SeparationVerified != "not-verified" {
 		t.Fatalf("an agent:independent- prefix was read as more than a declaration: %+v", a)
 	}
@@ -79,7 +79,7 @@ func TestVerifiedAssuranceWithoutAValidClaimVerifiesNothing(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "different-actor")
 	att := f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
 	att.Authority = nil
-	a := f.store.DescribeReviewAssurance(f.bundle, &att)
+	a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att)
 	if a.ReviewerIdentity != "not-verified" || a.SeparationVerified != "not-verified" || a.VerifiedClaim != nil {
 		t.Fatalf("a missing claim produced verified assurance: %+v", a)
 	}
@@ -90,7 +90,7 @@ func TestReviewCheckCarriesTheSameAssuranceAsVerify(t *testing.T) {
 	enableReviewBundlesForAssurance(t, &f)
 	att := f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
 	verification := verifyAuthorityAttestation(t, f, att)
-	eval, err := f.store.ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(f.store).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

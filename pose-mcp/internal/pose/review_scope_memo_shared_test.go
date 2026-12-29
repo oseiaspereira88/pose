@@ -16,9 +16,9 @@ func TestScopesOfOneCoordinatorShareTheOperationMemo(t *testing.T) {
 	root, _ := d7ProbeCoordinatorRoot(t)
 	counts := countLedgerComputations(t)
 	var budgets []*reviewInventoryBudget
-	err := (Store{Root: root}).WithReviewInventory().WithReviewCoordinator(func(shared Store) error {
+	err := WithReviewCoordinator(Store{Root: root}.WithReviewInventory(), func(shared Store) error {
 		for i := 0; i < 2; i++ {
-			if err := shared.WithReviewScopeOperationView(func(scope Store) error {
+			if err := WithReviewScopeOperationView(shared, func(scope Store) error {
 				budgets = append(budgets, reviewInventory(scope.fsys(), scope.inventory))
 				if _, err := operationScopedValue(scope.fsys(), "n702-probe\x00allowance", func() int { return 1 }); err != nil {
 					return err
@@ -65,9 +65,9 @@ func TestEachScopeVerifiesTheTranscriptItsConclusionRestsOn(t *testing.T) {
 	all := reviewRunsRead{runs: []ReviewRun{run}, witnessed: []ReviewRun{run}}
 	counts := countLedgerComputations(t)
 	var budgets []*reviewInventoryBudget
-	err := (Store{Root: root}).WithReviewInventory().WithReviewCoordinator(func(shared Store) error {
+	err := WithReviewCoordinator(Store{Root: root}.WithReviewInventory(), func(shared Store) error {
 		for i := 0; i < 2; i++ {
-			if err := shared.WithReviewScopeOperationView(func(scope Store) error {
+			if err := WithReviewScopeOperationView(shared, func(scope Store) error {
 				budgets = append(budgets, reviewInventory(scope.fsys(), scope.inventory))
 				lost, err := runTranscriptsFor(scope).reviewRunTranscriptLosses(all, func(ReviewRun) bool { return true })
 				if err == nil && len(lost) != 0 {

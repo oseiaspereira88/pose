@@ -523,7 +523,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			}
 		}
 	}()
-	viewErr = store.WithReviewCoordinator(func(store pose.Store) error {
+	viewErr = pose.WithReviewCoordinator(store, func(store pose.Store) error {
 		files := pose.FilesOrNative(store.FS)
 		// The ledger's transcript integrity is checked whatever the review
 		// policy says: a rewritten witnessed transcript fails the gate even
@@ -615,9 +615,9 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			// clock) records nothing (batch round 15, ClockInterval; round 19,
 			// N1001).
 			began := core.SystemClock().Now().UTC()
-			err := store.WithReviewScopeOperationView(func(scoped pose.Store) error {
+			err := pose.WithReviewScopeOperationView(store, func(scoped pose.Store) error {
 				var err error
-				state, err = scoped.GetCloseoutState(ref)
+				state, err = pose.Closeouts(scoped).GetCloseoutState(ref)
 				if cache != nil {
 					ended := core.SystemClock().Now().UTC()
 					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal && verdictRecordable(began, ended, closure) {

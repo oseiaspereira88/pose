@@ -199,7 +199,7 @@ type reviewOperationView struct {
 // callback. Strict loading, ordering, trust and each worker's traversal remain
 // live. Finalization rereads observed bytes before the read can be green.
 // This is not an atomic filesystem snapshot or a write authorization cache.
-func (s Store) WithReviewOperationView(run func(Store)) error {
+func WithReviewOperationView(s Store, run func(Store)) error {
 	// One inventory budget for the whole operation (spec
 	// pose-inventory-reads-share-one-allowance R1).
 	s = s.WithReviewInventory()
@@ -232,10 +232,16 @@ func (s Store) WithReviewOperationView(run func(Store)) error {
 		shared.reviewReuse = nil
 		run(shared)
 	} else {
-		operationErr = shared.withReviewOperationView(view, run)
+		operationErr = withReviewOperationView(shared, view, run)
 	}
-	audit := readView.audit()
-	return errors.Join(operationErr, reviewOperationGovernanceAuditError(audit, readView, view))
+	return finishReviewOperation(readView, view, operationErr)
+}
+
+// Both the coordinator and individual scopes must complete the read audit
+// even when the callback or the catalogue check failed.
+func finishReviewOperation(readView *governanceReadView, view *reviewOperationView, failures ...error) error {
+	auditErr := reviewOperationGovernanceAuditError(readView.audit(), readView, view)
+	return errors.Join(append(failures, auditErr)...)
 }
 
 func reviewOperationGovernanceAuditError(audit governanceReadViewAudit, readView *governanceReadView, operationView *reviewOperationView) error {
@@ -306,7 +312,7 @@ func reviewOperationReadLossIsCovered(audit governanceReadViewAudit, readView *g
 	return matched > 0 && len(covered) == 0
 }
 
-func (s Store) withReviewOperationView(view *reviewOperationView, run func(Store)) error {
+func withReviewOperationView(s Store, view *reviewOperationView, run func(Store)) error {
 	s.reviewView = view
 	s.specs = nil       // an earlier advisory listing is not this operation's capture
 	s.reviewReuse = nil // copied worker stores each start their own traversal
@@ -321,7 +327,7 @@ func (s Store) withReviewOperationView(view *reviewOperationView, run func(Store
 // prepareReviewOperationRead preserves Store's live-read behavior after an
 // operation view retires, while refusing to borrow an active view under a
 // different root, project, resolver, or Files binding.
-func (s Store) prepareReviewOperationRead() (Store, error) {
+func prepareReviewOperationRead(s Store) (Store, error) {
 	if s.reviewView != nil && s.reviewView.closed.Load() {
 		s = s.withoutGovernanceReadView()
 		// The retired operation's allowance is not carried into the next
@@ -679,11 +685,11 @@ func (v *reviewOperationView) validate() error {
 }
 
 // WithReviewCoordinator audits shared selection and catalogue inputs after all
-// scope callbacks join. Findings must be buffered until this method returns.
+// scope callbacks join. Findings must be buffered until this function returns.
 // Scope operations certify their own closures, not a simultaneous batch snapshot.
-func (s Store) WithReviewCoordinator(run func(Store) error) error {
+func WithReviewCoordinator(s Store, run func(Store) error) error {
 	var callbackErr error
-	auditErr := s.WithReviewOperationView(func(shared Store) {
+	auditErr := WithReviewOperationView(s, func(shared Store) {
 		v := shared.reviewView
 		if v == nil {
 			callbackErr = fmt.Errorf("pose: review coordinator requires comparable Files binding")
@@ -736,7 +742,7 @@ func (v *reviewOperationView) scopeCatalogue(s Store) (Store, *reviewOperationVi
 
 // WithReviewScopeOperationView evaluates one scope, including recursive children
 // and authorized roots, with an independent bounded capture and final audit.
-func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
+func WithReviewScopeOperationView(s Store, run func(Store) error) error {
 	var catalog reviewScopeCatalogue = s.reviewView
 	if s.reviewView == nil {
 		return fmt.Errorf("pose: review scope requires an active coordinator")
@@ -778,9 +784,8 @@ func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
 	view.specOnce.Do(func() {})
 	view.once.Do(func() {})
 	var callbackErr error
-	operationErr := shared.withReviewOperationView(view, func(scoped Store) { callbackErr = run(scoped) })
-	audit := readView.audit()
-	return errors.Join(callbackErr, operationErr, reviewOperationGovernanceAuditError(audit, readView, view))
+	operationErr := withReviewOperationView(shared, view, func(scoped Store) { callbackErr = run(scoped) })
+	return finishReviewOperation(readView, view, callbackErr, operationErr)
 }
 
 // reviewReader binds one operation's catalogue, body observations, headers

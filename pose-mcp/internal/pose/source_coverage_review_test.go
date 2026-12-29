@@ -26,7 +26,7 @@ func TestAClosedScopeDoesNotRetainAnApprovalOverAnUnreadableRejection(t *testing
 	if after.Approved || after.State == "closed" || !strings.Contains(strings.Join(after.Blockers, " "), "cannot be retained") {
 		t.Fatalf("a retained approval stood over an unreadable record: approved=%v state=%s blockers=%v", after.Approved, after.State, after.Blockers)
 	}
-	eval, err := store.ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestAnUnreadableAttemptOfTheSameSecondIsNotProvablyOlder(t *testing.T) {
 	_, store := reviewFixture(t)
 	recordApprovedReview(t, store, "rvw-20260802T120000Z-aaaa1111", "spec:alpha", "spec-closeout@1", "requirements", "")
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260802T120000Z-bbbb2222.md")
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestAnUnreadableAttemptOfTheSameSecondIsNotProvablyOlder(t *testing.T) {
 	// One that sorts before the selected attempt, in the same second, is provably older.
 	_ = os.Remove(filepath.Join(store.Root, ".pose/reviews/rvw-20260802T120000Z-bbbb2222.md"))
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260802T120000Z-0000aaaa.md")
-	eval, err = store.ReviewCheck("spec:alpha")
+	eval, err = ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil || !eval.Approved {
 		t.Fatalf("a record that sorts before the attempt blocked it: approved=%v blockers=%v err=%v", eval.Approved, eval.Blockers, err)
 	}
@@ -136,7 +136,7 @@ func TestAnOldMalformedAttemptOfTheScopeOnlyWarns(t *testing.T) {
 	_, store := reviewFixture(t)
 	recordApprovedReview(t, store, "rvw-20260802T120000Z-aaaa1111", "spec:alpha", "spec-closeout@1", "requirements", "")
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260801T090000Z-bbbb2222.md", "---\nschema_version: 9\nreview_id: rvw-old\nscope: spec:alpha\n---\n")
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatalf("the read failed instead of reporting a loss: %v", err)
 	}
@@ -145,7 +145,7 @@ func TestAnOldMalformedAttemptOfTheScopeOnlyWarns(t *testing.T) {
 	}
 	// A newer one of the scope blocks.
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-cccc3333.md", "---\nschema_version: 9\nreview_id: rvw-new\nscope: spec:alpha\n---\n")
-	eval, err = store.ReviewCheck("spec:alpha")
+	eval, err = ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil || eval.Approved {
 		t.Fatalf("a newer malformed attempt did not block: approved=%v err=%v", eval.Approved, err)
 	}

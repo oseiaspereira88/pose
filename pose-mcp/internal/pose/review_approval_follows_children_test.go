@@ -69,14 +69,14 @@ func assertParentFallen(t *testing.T, s Store, scope, child string) {
 	if verification.NextAction != "restore the review of the children of "+scope {
 		t.Fatalf("next action: %q", verification.NextAction)
 	}
-	eval, err := s.ReviewCheck(scope)
+	eval, err := ReviewChecks(s).ReviewCheck(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if eval.Approved || !strings.Contains(strings.Join(eval.Blockers, "\n"), child) {
 		t.Fatalf("review check of %s: %+v", scope, eval)
 	}
-	state, err := s.GetCloseoutState(scope)
+	state, err := Closeouts(s).GetCloseoutState(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -151,7 +151,7 @@ func TestRoadmapApprovalFollowsItsDescendants(t *testing.T) {
 	if text := strings.Join(blockers, "\n"); len(blockers) != 1 || !strings.Contains(text, "milestone:program/core does not stand") || !strings.Contains(text, "spec:backend does not stand") {
 		t.Fatalf("blockers: %v", blockers)
 	}
-	retained, blockersOfRoadmap, err := s.reviewBundleChildren(ScopeRef{Kind: "roadmap", Slug: "program"})
+	retained, blockersOfRoadmap, err := bundleViewFor(s).reviewBundleChildren(ScopeRef{Kind: "roadmap", Slug: "program"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -425,7 +425,7 @@ func TestLegacyCoordinatedMatchingFollowsLineage(t *testing.T) {
 				t.Fatal(err)
 			}
 			attestChildReview(t, s, child, now.Add(time.Minute), "approved")
-			first, err := prepareReviewBundle(s.currentReviewInputs, "milestone:program/core", true)
+			first, err := prepareReviewBundle(bundleInputsFor(s).currentReviewInputs, "milestone:program/core", true)
 			if err != nil || len(first.Blockers) > 0 {
 				t.Fatal(err, first.Blockers)
 			}
@@ -647,12 +647,12 @@ func TestParentStandsWithoutAResolverOverAFederatedChild(t *testing.T) {
 	}
 	attestChildReview(t, s, roadmap, now.Add(5*time.Minute), "approved")
 	s.FederatedResolver = nil
-	state, err := s.GetCloseoutState("roadmap:program")
+	state, err := Closeouts(s).GetCloseoutState("roadmap:program")
 	if err != nil || !state.Terminal {
 		t.Fatalf("%+v %v", state, err)
 	}
 	attestChildReview(t, s, child, now.Add(6*time.Minute), "rejected")
-	if state, err := s.GetCloseoutState("roadmap:program"); err != nil || state.Terminal {
+	if state, err := Closeouts(s).GetCloseoutState("roadmap:program"); err != nil || state.Terminal {
 		t.Fatalf("a rejection does not reach it: %+v %v", state, err)
 	}
 }
@@ -666,8 +666,8 @@ func TestChildVerificationIsOncePerOperation(t *testing.T) {
 			_, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 			return err
 		},
-		"review-check": func(s Store) error { _, err := s.ReviewCheck("milestone:program/core"); return err },
-		"closeout":     func(s Store) error { _, err := s.GetCloseoutState("milestone:program/core"); return err },
+		"review-check": func(s Store) error { _, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); return err },
+		"closeout":     func(s Store) error { _, err := Closeouts(s).GetCloseoutState("milestone:program/core"); return err },
 	} {
 		counted := map[string]int{}
 		observed := s

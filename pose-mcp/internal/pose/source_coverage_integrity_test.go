@@ -266,12 +266,12 @@ func TestTheTechDebtReportSaysWhatItCovered(t *testing.T) {
 func TestAnUnreadableNewerAttemptBlocksTheEarlierApproval(t *testing.T) {
 	_, store := reviewFixture(t)
 	recordApprovedReview(t, store, "rvw-20260802T120000Z-aaaa1111", "spec:alpha", "spec-closeout@1", "requirements", "")
-	if eval, err := store.ReviewCheck("spec:alpha"); err != nil || !eval.Approved {
+	if eval, err := ReviewChecks(store).ReviewCheck("spec:alpha"); err != nil || !eval.Approved {
 		t.Fatalf("baseline: approved=%v err=%v blockers=%v", eval.Approved, err, eval.Blockers)
 	}
 	// A later record that cannot be read: it may be a rejection.
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-bbbb2222.md")
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func TestAnUnreadableOlderAttemptOnlyWarns(t *testing.T) {
 	_, store := reviewFixture(t)
 	recordApprovedReview(t, store, "rvw-20260802T120000Z-aaaa1111", "spec:alpha", "spec-closeout@1", "requirements", "")
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260801T090000Z-bbbb2222.md")
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -296,7 +296,7 @@ func TestAnUnreadableOlderAttemptOnlyWarns(t *testing.T) {
 func TestWithNoReadableAttemptAnUnreadableOneIsNotAbsence(t *testing.T) {
 	_, store := reviewFixture(t)
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-bbbb2222.md")
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}

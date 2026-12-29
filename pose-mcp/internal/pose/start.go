@@ -463,7 +463,7 @@ func Starts(s Store) StartReader {
 			if current.indexPin == nil {
 				current = current.PinIndexes()
 			}
-			return current.ReviewPlan(ref)
+			return ReviewPlans(current).ReviewPlan(ref)
 		},
 		warnings: Progress(s).StartWarnings,
 	}

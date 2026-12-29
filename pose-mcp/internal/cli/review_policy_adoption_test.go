@@ -82,7 +82,7 @@ func TestInstallStampsItsOwnReviewAdoption(t *testing.T) {
 	// And the policy has to be operable: the engine must resolve a plan from it.
 	writeCloseoutCLIFile(t, root, ".pose/specs/fresh.md",
 		"---\nslug: fresh\nstatus: in-progress\ncreated_at: 2026-09-20\n---\n# Spec\n\n## 2. Requirements\n\n- R1: exist.\n")
-	if _, err := (posemodel.Store{Root: root}).ReviewPlan("spec:fresh"); err != nil {
+	if _, err := posemodel.ReviewPlans(posemodel.Store{Root: root}).ReviewPlan("spec:fresh"); err != nil {
 		t.Fatalf("the seeded policy cannot resolve a review plan: %v", err)
 	}
 }

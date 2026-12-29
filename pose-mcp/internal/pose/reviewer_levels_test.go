@@ -44,7 +44,7 @@ func TestReviewIndependenceFloor(t *testing.T) {
 		doc["delegated_review"], doc["authority_project"], doc["authority_audience"], doc["trusted_attestation_issuers"] = true, "proj.levels", "levels-audience", []string{key.Pin()}
 		raw, _ = json.Marshal(doc)
 		writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
-		plan, err := store.ReviewPlan("spec:backend")
+		plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 		if err != nil {
 			t.Fatalf("floor %q: %v", tc.floor, err)
 		}
@@ -61,7 +61,7 @@ func TestReviewIndependenceFloor(t *testing.T) {
 	policy.ReviewerFloor = map[string]string{"spec": "other-vendor"}
 	raw, _ := json.Marshal(policy)
 	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
-	if _, err := store.ReviewPlan("spec:backend"); err == nil || !strings.Contains(err.Error(), "reviewer floor") {
+	if _, err := ReviewPlans(store).ReviewPlan("spec:backend"); err == nil || !strings.Contains(err.Error(), "reviewer floor") {
 		t.Fatalf("R1: an unknown floor was accepted: %v", err)
 	}
 }

@@ -15,8 +15,8 @@ func TestReadClosureCarriesTheEarliestClockHorizon(t *testing.T) {
 	bindCurrentReviewFixture(t, store)
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	var closure ReadClosure
-	err := store.WithReviewCoordinator(func(shared Store) error {
-		return shared.WithReviewScopeOperationView(func(scope Store) error {
+	err := WithReviewCoordinator(store, func(shared Store) error {
+		return WithReviewScopeOperationView(shared, func(scope Store) error {
 			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{IssuedAt: "2026-12-01T00:00:00Z", ExpiresAt: "2026-12-20T00:00:00Z"}, now)
 			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{IssuedAt: "2026-12-08T00:00:00Z"}, now)
 			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{IssuedAt: "2026-11-01T00:00:00Z", ExpiresAt: "2026-12-05T00:00:00Z"}, now)
@@ -45,8 +45,8 @@ func TestAClaimEndingAtTheClockBoundsTheVerdict(t *testing.T) {
 	bindCurrentReviewFixture(t, store)
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	var closure ReadClosure
-	err := store.WithReviewCoordinator(func(shared Store) error {
-		return shared.WithReviewScopeOperationView(func(scope Store) error {
+	err := WithReviewCoordinator(store, func(shared Store) error {
+		return WithReviewScopeOperationView(shared, func(scope Store) error {
 			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{ExpiresAt: now.Format(time.RFC3339Nano)}, now)
 			closure, _ = scope.ReadClosure()
 			return nil
@@ -96,8 +96,8 @@ func TestReadClosureCarriesTheLatestJudgedClock(t *testing.T) {
 	bindCurrentReviewFixture(t, store)
 	ahead := time.Now().UTC().Add(time.Hour)
 	var closure ReadClosure
-	err := store.WithReviewCoordinator(func(shared Store) error {
-		return shared.WithReviewScopeOperationView(func(scope Store) error {
+	err := WithReviewCoordinator(store, func(shared Store) error {
+		return WithReviewScopeOperationView(shared, func(scope Store) error {
 			scope.atReviewTime(ahead).reviewOperation()
 			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{ExpiresAt: "2099-01-01T00:00:00Z"}, ahead.Add(-time.Minute))
 			closure, _ = scope.ReadClosure()

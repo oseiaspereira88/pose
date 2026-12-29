@@ -90,7 +90,7 @@ func TestReviewPrivatePlacement(t *testing.T) {
 	for _, rel := range append(private, "review-private/local-log") {
 		for _, obs := range []ObservedPath{{Path: ".pose/" + rel}, {Action: "renamed", OldPath: ".pose/" + rel, NewPath: "public"}} {
 			graph := DeliveryIntegrityGraph{ChangeSets: []ChangeSet{{Spec: "test", Paths: []ObservedPath{obs}}}}
-			subject, excluded, blockers, err := s.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "test"}, []ReviewPlanComponent{{}}, graph, nil)
+			subject, excluded, blockers, err := bundleViewFor(s).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "test"}, []ReviewPlanComponent{{}}, graph, nil)
 			if !errors.Is(err, errReviewPrivate) || len(subject.Entries)+len(excluded)+len(blockers) != 0 {
 				t.Fatal("private review input disclosed", rel)
 			}

@@ -19,7 +19,7 @@ func FlowFor(s Store) FlowReader {
 	return FlowReader{
 		root: s.Root, files: s.fsys(),
 		prepare: func() (FlowReader, error) {
-			v, err := s.prepareReviewOperationRead()
+			v, err := prepareReviewOperationRead(s)
 			if err != nil {
 				return FlowReader{}, err
 			}

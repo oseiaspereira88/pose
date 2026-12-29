@@ -175,7 +175,7 @@ func TestRunProvenanceSignedBindingAndDisclosure(t *testing.T) {
 	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
 		t.Fatal(blockers)
 	}
-	a := f.store.DescribeReviewAssurance(f.bundle, &att)
+	a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att)
 	if a.ReviewerIdentity != ReviewRunMachineAttested || a.Run == nil || a.Run.IdentitySource != "native-issuer-signed-executor-declaration" || a.ReviewerRole != "agent" || a.SeparationVerified != "vendor-or-model" {
 		t.Fatalf("disclosure %+v", a)
 	}
@@ -201,7 +201,7 @@ func TestRunProvenanceSameModelAndUnknownBaselineRefused(t *testing.T) {
 			if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) == 0 {
 				t.Fatal("same normalized model/vendor proved different actor")
 			}
-			if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
+			if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
 				t.Fatal("same model disclosed as independent")
 			}
 		})
@@ -227,7 +227,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 		if _, e = Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("rewritten proof accepted")
 		}
-		if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.Run != nil {
+		if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.Run != nil {
 			t.Fatal("tampered proof disclosed machine assurance")
 		}
 	})
@@ -277,7 +277,7 @@ func TestRunProvenancePrefixAndHumanNeverUpgrade(t *testing.T) {
 	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(bundle, att); len(blockers) == 0 {
 		t.Fatal("machine proof satisfied human requirement")
 	}
-	if a := f.store.DescribeReviewAssurance(bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.ReviewerRole == "human" {
+	if a := Assurances(f.store).DescribeReviewAssurance(bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.ReviewerRole == "human" {
 		t.Fatal("machine impersonated human")
 	}
 }
@@ -298,7 +298,7 @@ func TestRunProvenanceRejectingOrAmbiguousDraftCannotApprove(t *testing.T) {
 			if blockers := Attestations(f.store).PreflightReviewAttestation(att, time.Now()); len(blockers) == 0 {
 				t.Fatal("contradictory run-backed approval accepted")
 			}
-			if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
+			if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
 				t.Fatal("contradictory approval disclosed as run-backed")
 			}
 			if output == "decision: rejected" {
@@ -323,7 +323,7 @@ func TestRunProvenanceMissingAttemptReceiptInvalidatesAuthority(t *testing.T) {
 	if _, e = Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 		t.Fatal("missing initial receipt retained machine proof")
 	}
-	if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
+	if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
 		t.Fatal("missing receipt retained disclosure")
 	}
 }
@@ -376,7 +376,7 @@ func TestRunProvenanceAttestationCannotPredateExecutionOrProof(t *testing.T) {
 	if len(blockers) == 0 || !strings.Contains(strings.Join(blockers, ";"), "predates") {
 		t.Fatal("backdated run association admitted", blockers)
 	}
-	if a := f.store.DescribeReviewAssurance(f.bundle, &verified); a.ReviewerIdentity == ReviewRunMachineAttested {
+	if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &verified); a.ReviewerIdentity == ReviewRunMachineAttested {
 		t.Fatal("backdated run association disclosed machine assurance")
 	}
 }

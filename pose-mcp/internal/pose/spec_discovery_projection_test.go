@@ -81,7 +81,7 @@ func TestSpecDiscoveryReopensRetiredCatalogue(t *testing.T) {
 	s := Store{Root: root}
 	governanceWrite(t, root, "first.md", "---\nslug: first\nstatus: draft\n---\n")
 	var reader SpecDiscoveryReader
-	if err := s.WithReviewOperationView(func(v Store) {
+	if err := WithReviewOperationView(s, func(v Store) {
 		reader = SpecDiscoveryFor(v)
 		entries, err := reader.discoverSpecs(nil)
 		if err != nil || len(entries) != 1 {

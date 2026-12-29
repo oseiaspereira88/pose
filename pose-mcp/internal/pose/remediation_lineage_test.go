@@ -193,7 +193,7 @@ func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	legacyDigest, err := store.ScopeDigest("spec:backend")
+	legacyDigest, err := ScopeDigests(store).ScopeDigest("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -224,7 +224,7 @@ func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 	if linked.BundleDigest == before.BundleDigest {
 		t.Fatal("lineage omitted from subject")
 	}
-	linkedDigest, err := store.ScopeDigest("spec:backend")
+	linkedDigest, err := ScopeDigests(store).ScopeDigest("spec:backend")
 	if err != nil || linkedDigest == legacyDigest {
 		t.Fatalf("lineage omitted from legacy digest: %v", err)
 	}

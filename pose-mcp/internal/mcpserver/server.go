@@ -1391,7 +1391,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			plan = &resolved
 		}
-		state, err := store.GetCloseoutStateWithFederatedAcceptance(a.Scope, project, s.federatedArtifactResolver(ctx))
+		state, err := pose.Closeouts(store).GetCloseoutStateWithFederatedAcceptance(a.Scope, project, s.federatedArtifactResolver(ctx))
 		if err != nil {
 			return nil, err
 		}
@@ -1412,7 +1412,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Scope == "" {
 			return nil, fmt.Errorf("pose_review_plan: required argument %q missing", "scope")
 		}
-		return store.ReviewPlan(a.Scope)
+		return pose.ReviewPlans(store).ReviewPlan(a.Scope)
 	case "pose_review_bundle":
 		var a struct {
 			Scope string `json:"scope"`

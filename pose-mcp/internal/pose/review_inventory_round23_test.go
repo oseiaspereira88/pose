@@ -11,13 +11,13 @@ import (
 // operation does not carry its consumed allowance into the next read.
 func TestARetiredOperationsAllowanceIsNotCarried(t *testing.T) {
 	var escaped Store
-	if err := (Store{Root: t.TempDir()}).WithReviewOperationView(func(st Store) { escaped = st }); err != nil {
+	if err := WithReviewOperationView(Store{Root: t.TempDir()}, func(st Store) { escaped = st }); err != nil {
 		t.Fatal(err)
 	}
 	if escaped.inventory == nil {
 		t.Fatal("the operation set no allowance")
 	}
-	next, err := escaped.prepareReviewOperationRead()
+	next, err := prepareReviewOperationRead(escaped)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -30,7 +30,7 @@ func TestARetiredOperationsAllowanceIsNotCarried(t *testing.T) {
 // that binds one, not only by the operation read preparation.
 func TestWithReviewInventoryDropsARetiredAllowance(t *testing.T) {
 	var escaped Store
-	if err := (Store{Root: t.TempDir()}).WithReviewOperationView(func(st Store) { escaped = st }); err != nil {
+	if err := WithReviewOperationView(Store{Root: t.TempDir()}, func(st Store) { escaped = st }); err != nil {
 		t.Fatal(err)
 	}
 	if escaped.inventory == nil || escaped.WithReviewInventory().inventory == escaped.inventory {
@@ -64,7 +64,7 @@ func TestAReplayDrawsFromTheOperationAllowance(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "a.json"), []byte(`{"k":"v"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
+	if err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
 		budget := reviewInventory(shared.fsys(), shared.inventory)
 		r := shared.NewInventoryReadClosureReplayer(root)
 		defer r.Close()

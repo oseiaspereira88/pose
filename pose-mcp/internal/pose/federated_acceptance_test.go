@@ -334,7 +334,7 @@ func TestFederatedAcceptanceComposesReviewedSiblingRoadmapAndStalesOnSourceRevis
 	if !report.Ready || len(report.Manifest.Dependencies) != 3 {
 		t.Fatalf("valid reviewed source roadmap did not compose: %+v", report)
 	}
-	closeout, err := store.GetCloseoutStateWithFederatedAcceptance("roadmap:program", "coordinator", resolver)
+	closeout, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("roadmap:program", "coordinator", resolver)
 	if err != nil || closeout.FederatedAcceptance == nil || !closeout.FederatedAcceptance.Ready {
 		t.Fatalf("closeout did not expose the same current federated composition: state=%+v err=%v", closeout, err)
 	}
@@ -674,13 +674,13 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
 		t.Fatalf("approved consumer review is not fresh: %+v err=%v", verification, err)
 	}
-	closeout, err := store.GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
+	closeout, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
 	if err != nil || closeout.FederatedAcceptance == nil || !closeout.FederatedAcceptance.Ready {
 		t.Fatalf("trusted closeout did not expose ready federation: %+v err=%v", closeout, err)
 	}
 
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	closeout, err = store.GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
+	closeout, err = Closeouts(store).GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
 	if err != nil || closeout.Terminal || !strings.Contains(strings.Join(closeout.Blockers, " "), "xref:source/spec:backend:consumer-trust-not-adopted") {
 		t.Fatalf("revoked trust did not block spec closeout: %+v err=%v", closeout, err)
 	}
@@ -694,7 +694,7 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	}
 
 	sourceAuthorized = false
-	closeout, err = store.GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
+	closeout, err = Closeouts(store).GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
 	if err != nil || !strings.Contains(strings.Join(closeout.Blockers, " "), "unauthorized-project") {
 		t.Fatalf("unauthorized source did not block spec closeout: %+v err=%v", closeout, err)
 	}
@@ -705,7 +705,7 @@ func TestFederatedSpecAcceptanceWithoutRootsBlocksInsteadOfFailing(t *testing.T)
 	_ = root
 	empty := ArtifactResolver{}
 	store.FederatedProjectID, store.FederatedResolver = "coordinator", &empty
-	closeout, err := store.GetCloseoutState("spec:backend")
+	closeout, err := Closeouts(store).GetCloseoutState("spec:backend")
 	if err != nil {
 		t.Fatalf("missing roots failed the command instead of blocking: %v", err)
 	}
@@ -735,7 +735,7 @@ func TestFederatedSpecAcceptanceIgnoresSpecsWithoutExternalEdges(t *testing.T) {
 	if withResolver.Payload.FederatedManifest != nil || withResolver.BundleDigest != plain.BundleDigest {
 		t.Fatalf("resolver changed a spec bundle without external edges: before=%s after=%s", plain.BundleDigest, withResolver.BundleDigest)
 	}
-	closeout, err := store.GetCloseoutState("spec:backend")
+	closeout, err := Closeouts(store).GetCloseoutState("spec:backend")
 	if err != nil || closeout.FederatedAcceptance != nil {
 		t.Fatalf("closeout federated a spec without external edges: %+v err=%v", closeout, err)
 	}
@@ -846,21 +846,21 @@ func TestFederatedRoadmapMilestoneAcceptanceIgnoresLaterMilestones(t *testing.T)
 		t.Fatal("unknown milestone composed instead of failing")
 	}
 
-	closeout, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
+	closeout, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
 	if err != nil || closeout.FederatedAcceptance == nil || !closeout.FederatedAcceptance.Ready || federatedTestHasBlocker(closeout.Blockers, "spec:pending") {
 		t.Fatalf("earlier milestone closeout carries a later member blocker: %+v err=%v", closeout, err)
 	}
-	later, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/later", "coordinator", resolver)
+	later, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/later", "coordinator", resolver)
 	if err != nil || later.Terminal || !federatedTestHasBlocker(later.Blockers, "xref:coordinator/spec:pending:not-done") {
 		t.Fatalf("later milestone closeout lost its own open member: %+v err=%v", later, err)
 	}
-	roadmap, err := store.GetCloseoutStateWithFederatedAcceptance("roadmap:program", "coordinator", resolver)
+	roadmap, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("roadmap:program", "coordinator", resolver)
 	if err != nil || roadmap.Terminal || !federatedTestHasBlocker(roadmap.Blockers, "xref:coordinator/spec:pending:not-done") {
 		t.Fatalf("roadmap closeout stopped requiring every member: %+v err=%v", roadmap, err)
 	}
 
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	revoked, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
+	revoked, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
 	if err != nil || revoked.Terminal || !federatedTestHasBlocker(revoked.Blockers, "xref:source/roadmap:component:consumer-trust-not-adopted") {
 		t.Fatalf("revoked trust in the roadmap's consumed outcome did not block the milestone: %+v err=%v", revoked, err)
 	}
@@ -997,7 +997,7 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 	attest(specBundle)
 
 	// A bundle sealed by the previous engine carried the roadmap-wide manifest.
-	legacy, err := prepareReviewBundle(store.currentReviewInputs, "milestone:program/core", true)
+	legacy, err := prepareReviewBundle(bundleInputsFor(store).currentReviewInputs, "milestone:program/core", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1059,7 +1059,7 @@ func TestFederatedRoadmapMilestoneWithExternalMemberClosesThroughFederation(t *t
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "milestone owns an external member")
 
-	plain, err := store.GetCloseoutState("milestone:program/core")
+	plain, err := Closeouts(store).GetCloseoutState("milestone:program/core")
 	if err != nil {
 		t.Fatalf("external member broke closeout without a resolver: %v", err)
 	}
@@ -1070,7 +1070,7 @@ func TestFederatedRoadmapMilestoneWithExternalMemberClosesThroughFederation(t *t
 		t.Fatalf("readiness treated an unresolved external member as done: %q", reason)
 	}
 
-	federated, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
+	federated, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
 	if err != nil {
 		t.Fatalf("external member broke federated closeout: %v", err)
 	}
@@ -1087,7 +1087,7 @@ func TestFederatedRoadmapMilestoneWithExternalMemberClosesThroughFederation(t *t
 	}
 
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	revoked, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
+	revoked, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
 	if err != nil || revoked.Terminal || !federatedTestHasBlocker(revoked.Blockers, "consumer-trust-not-adopted") {
 		t.Fatalf("revoked trust did not block the milestone of an external member: %+v err=%v", revoked, err)
 	}

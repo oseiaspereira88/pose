@@ -132,7 +132,7 @@ func TestTheAssuranceOfARetainedDelegatedApprovalIsVerified(t *testing.T) {
 	if err != nil || !verification.Approved || verification.Bundle == nil || verification.Attestation == nil {
 		t.Fatalf("the approval is not retained: %+v %v", verification.Blockers, err)
 	}
-	assurance := f.store.DescribeReviewAssurance(*verification.Bundle, verification.Attestation)
+	assurance := Assurances(f.store).DescribeReviewAssurance(*verification.Bundle, verification.Attestation)
 	if assurance.ReviewerIdentity != ReviewRunMachineAttested || assurance.Run == nil {
 		t.Fatalf("the assurance of a retained delegated approval is not the sealed run's: %+v", assurance)
 	}

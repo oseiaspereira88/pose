@@ -68,6 +68,6 @@ func AggregateFor(s Store) AggregateReader {
 		},
 		historical:       func(ref ScopeRef) bool { return CloseoutPolicyFor(s).closeoutScopeHistorical(ref) },
 		approved:         reviewHistoryReaderFor(s).approvedBeforeAdoption,
-		getCloseoutState: s.getCloseoutState,
+		getCloseoutState: Closeouts(s).getCloseoutState,
 	}
 }

@@ -97,7 +97,7 @@ func ReleaseCuts(s Store) ReleaseSelector {
 		roadmap: Roadmaps(s).Get, listRoadmaps: Roadmaps(s).List,
 		spec: Specs(s).Get, listSpecs: Specs(s).List,
 		plans:  func() ReleasePlanner { return ReleasePlans(s) },
-		policy: ReviewSettingsFor(s).GetReviewPolicy, state: s.GetCloseoutState,
+		policy: ReviewSettingsFor(s).GetReviewPolicy, state: Closeouts(s).GetCloseoutState,
 		approval:  func(ref, id, path string) string { return releaseRequestsFor(s).releaseApproval(ref, id, path) },
 		integrity: DeliveryFor(s).GetDeliveryIntegrity, facts: s.DeriveSpecFacts,
 	}

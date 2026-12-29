@@ -47,7 +47,7 @@ func WorkFor(s Store) WorkPlanner {
 	return WorkPlanner{
 		root: s.Root, files: s.fsys(), spec: catalogue.Get, visit: catalogue.Visit,
 		preview: starts.PreviewStart, start: starts.GetStartRecord,
-		obligations: ObligationsFor(s).ProjectObligations, closeout: s.GetCloseoutState,
+		obligations: ObligationsFor(s).ProjectObligations, closeout: Closeouts(s).GetCloseoutState,
 		settings: SettingsReader(s), ready: ReadinessFor(s).SpecReadiness,
 		busy:      func(b map[string]bool) error { return busyReviewReservations(s, b) },
 		projectID: s.WriteProjectID,

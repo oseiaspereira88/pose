@@ -88,7 +88,7 @@ func cmdReviewCheckWithMemoHits(root string, args []string, stdout, stderr io.Wr
 	}
 	store.MemoHits = hits
 	root, ref = store.Root, localRef
-	eval, err := store.ReviewCheck(ref)
+	eval, err := posemodel.ReviewChecks(store).ReviewCheck(ref)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review-check: %v\n", err)
 		return 1
@@ -149,7 +149,7 @@ func cmdReviewPlan(root string, args []string, stdout, stderr io.Writer) int {
 		return 1
 	}
 	root, ref = store.Root, localRef
-	plan, err := store.ReviewPlan(ref)
+	plan, err := posemodel.ReviewPlans(store).ReviewPlan(ref)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review-plan: %v\n", err)
 		return 1
@@ -372,7 +372,7 @@ func cliCloseoutStateForStore(store posemodel.Store, ref string) (posemodel.Clos
 		return posemodel.CloseoutState{}, err
 	}
 	if scope.Kind != "roadmap" && scope.Kind != "milestone" {
-		return store.GetCloseoutState(ref)
+		return posemodel.Closeouts(store).GetCloseoutState(ref)
 	}
 	project := store.FederatedProjectID
 	if project == "" {
@@ -389,7 +389,7 @@ func cliCloseoutStateForStore(store posemodel.Store, ref string) (posemodel.Clos
 		}
 		resolver = &value
 	}
-	return store.GetCloseoutStateWithFederatedAcceptance(ref, project, *resolver)
+	return posemodel.Closeouts(store).GetCloseoutStateWithFederatedAcceptance(ref, project, *resolver)
 }
 
 func parseScopeCheckArgs(command string, args []string, stderr io.Writer) (string, bool, bool) {
@@ -1425,12 +1425,12 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 1
 	}
-	digest, err := store.ScopeDigest(ref)
+	digest, err := posemodel.ScopeDigests(store).ScopeDigest(ref)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 1
 	}
-	plan, err := store.ReviewPlan(ref)
+	plan, err := posemodel.ReviewPlans(store).ReviewPlan(ref)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 1

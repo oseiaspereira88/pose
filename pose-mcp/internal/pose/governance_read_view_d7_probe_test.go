@@ -144,10 +144,10 @@ func d7ProbeCoordinatorRoot(t *testing.T) (string, string) {
 func TestGovernanceReadViewD7ProbeSaturatedCoordinatorDoesNotConsumeScopeBudget(t *testing.T) {
 	root, path := d7ProbeCoordinatorRoot(t)
 	count := 0
-	err := (Store{Root: root}).WithReviewCoordinator(func(coordinator Store) error {
+	err := WithReviewCoordinator(Store{Root: root}, func(coordinator Store) error {
 		// Warm the bounded catalog before admitting independent scopes. Simulate
 		// previous coordinator consumption with counters, not huge allocations.
-		if err := coordinator.WithReviewScopeOperationView(func(Store) error { return nil }); err != nil {
+		if err := WithReviewScopeOperationView(coordinator, func(Store) error { return nil }); err != nil {
 			return err
 		}
 		rv, _ := governanceReadViewFromFiles(coordinator.fsys())
@@ -157,7 +157,7 @@ func TestGovernanceReadViewD7ProbeSaturatedCoordinatorDoesNotConsumeScopeBudget(
 		rv.operation.records = governanceReadViewMaxRecords - 1
 		rv.operation.budgetMu.Unlock()
 		for i := 0; i < 2; i++ {
-			if err := coordinator.WithReviewScopeOperationView(func(scope Store) error {
+			if err := WithReviewScopeOperationView(coordinator, func(scope Store) error {
 				raw, err := scope.fsys().ReadFile(path)
 				if err == nil && len(raw) != 32 {
 					return fmt.Errorf("scope returned %d bytes", len(raw))
@@ -181,8 +181,8 @@ func TestGovernanceReadViewD7ProbeScopeLossDoesNotPoisonHealthySibling(t *testin
 	root, path := d7ProbeCoordinatorRoot(t)
 	var scopeLoss error
 	healthy := false
-	err := (Store{Root: root}).WithReviewCoordinator(func(coordinator Store) error {
-		scopeLoss = coordinator.WithReviewScopeOperationView(func(scope Store) error {
+	err := WithReviewCoordinator(Store{Root: root}, func(coordinator Store) error {
+		scopeLoss = WithReviewScopeOperationView(coordinator, func(scope Store) error {
 			rv, _ := governanceReadViewFromFiles(scope.fsys())
 			rv.operation.budgetMu.Lock()
 			rv.operation.records = governanceReadViewMaxRecords
@@ -190,7 +190,7 @@ func TestGovernanceReadViewD7ProbeScopeLossDoesNotPoisonHealthySibling(t *testin
 			_, err := scope.fsys().ReadFile(path)
 			return err
 		})
-		siblingErr := coordinator.WithReviewScopeOperationView(func(scope Store) error {
+		siblingErr := WithReviewScopeOperationView(coordinator, func(scope Store) error {
 			_, err := scope.fsys().ReadFile(path)
 			healthy = err == nil
 			return err
@@ -248,7 +248,7 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 				var approved, fresh, terminal bool
 				if gate == "review" {
 					value, err := withGovernanceReviewReadView(store, "review", func(s Store) (ReviewEvaluation, error) {
-						result, err := s.ReviewCheck("spec:backend")
+						result, err := ReviewChecks(s).ReviewCheck("spec:backend")
 						inject(s)
 						return result, err
 					}, applyReviewReadView)
@@ -258,7 +258,7 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 					metadata, approved, fresh = value.ReadView, value.Approved, value.Fresh
 				} else {
 					value, err := withGovernanceReviewReadView(store, "closeout", func(s Store) (CloseoutState, error) {
-						result, err := s.getCloseoutState("spec:backend", true)
+						result, err := Closeouts(s).getCloseoutState("spec:backend", true)
 						inject(s)
 						return result, err
 					}, func(v *CloseoutState, m *ReadViewMetadata, a governanceReadViewAudit) {

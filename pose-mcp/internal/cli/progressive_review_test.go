@@ -62,7 +62,7 @@ func TestABMProgressiveReviewInstallAndCLIPlan(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
 		t.Fatal(err)
 	}
-	expected, err := (posemodel.Store{Root: root}).ReviewPlan("spec:progressive")
+	expected, err := posemodel.ReviewPlans(posemodel.Store{Root: root}).ReviewPlan("spec:progressive")
 	if err != nil {
 		t.Fatal(err)
 	}

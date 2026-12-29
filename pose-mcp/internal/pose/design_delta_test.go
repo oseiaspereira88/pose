@@ -191,7 +191,7 @@ func TestABMStructureEvidenceClassHasARegisteredProducer(t *testing.T) {
 		t.Fatal("the structure evidence class is expected in the vocabulary")
 	}
 	_, store := reviewBundleFixture(t)
-	plan, err := store.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

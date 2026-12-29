@@ -16,7 +16,7 @@ func verifyAndCloseoutAgree(t *testing.T, s Store, ref string) ReviewEvaluation 
 	if err != nil {
 		t.Fatal(err)
 	}
-	eval, err := s.ReviewCheck(ref)
+	eval, err := ReviewChecks(s).ReviewCheck(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestCloseoutRefusesARoadmapEditVerifyRefused(t *testing.T) {
 	if !strings.Contains(strings.Join(eval.Blockers, " "), "federated manifest of milestone:program/core changed") {
 		t.Fatalf("the refusal does not name the manifest: %v", eval.Blockers)
 	}
-	state, err := s.GetCloseoutState("milestone:program/core")
+	state, err := Closeouts(s).GetCloseoutState("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestCloseoutRefusesAFailedVerification(t *testing.T) {
 	if verifyErr == nil {
 		t.Fatal("the fixture did not fail the verification")
 	}
-	if _, err := s.ReviewCheck("milestone:program/core"); err == nil || err.Error() != verifyErr.Error() {
+	if _, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err == nil || err.Error() != verifyErr.Error() {
 		t.Fatalf("closeout did not return the failure of the verification: %v", err)
 	}
 }
@@ -124,13 +124,13 @@ func TestCloseoutRefusesALegacyAttemptOverAFailedVerification(t *testing.T) {
 		t.Fatal(err)
 	}
 	federatedTestWrite(t, root, ".pose/policy/review.json", string(raw))
-	digest, err := s.ScopeDigest("milestone:program/core")
+	digest, err := ScopeDigests(s).ScopeDigest("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
 	federatedTestWrite(t, root, ".pose/reviews/rvw-legacy.md", fmt.Sprintf("---\nschema_version: 1\nreview_id: rvw-legacy\nscope: milestone:program/core\nscope_digest: %s\nprofile: milestone-integration@1\nreviewer: agent:test-review\ndecision: approved\nreviewed_at: 2026-08-13T12:00:00Z\nevidence_refs: [integration:legacy]\n---\n\n## Criteria\n- integration [passed] evidence:integration:legacy\n\n## Findings\n", digest))
 	breakFederationPolicy(t, root)
-	if eval, err := s.ReviewCheck("milestone:program/core"); err == nil {
+	if eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err == nil {
 		t.Fatalf("a legacy attempt stood in for a bundle no verification could judge: %+v", eval)
 	}
 }

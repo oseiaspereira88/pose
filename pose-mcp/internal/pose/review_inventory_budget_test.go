@@ -53,7 +53,7 @@ func TestTheSweepSharesTheOperationTranscriptBudget(t *testing.T) {
 		t.Skip("fixture: the run has no transcript")
 	}
 	var left []int64
-	err := s.WithReviewOperationView(func(op Store) {
+	err := WithReviewOperationView(s, func(op Store) {
 		for i := 0; i < 2; i++ {
 			if _, err := reviewRunLedgerFindings(runTranscriptsFor(op).reviewRunLedgerFindingsMatching, "", nil); err != nil {
 				t.Fatal(err)
@@ -106,7 +106,7 @@ func TestTheReadViewServesASecondReadFromTheMemo(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
 	var first, second int64
-	if err := s.WithReviewOperationView(func(shared Store) {
+	if err := WithReviewOperationView(s, func(shared Store) {
 		budget := reviewInventory(shared.fsys(), shared.inventory)
 		start := budget.remaining
 		if _, err := reviewRunLedgerFindings(runTranscriptsFor(shared).reviewRunLedgerFindingsMatching, "", nil); err != nil {
@@ -146,7 +146,7 @@ func TestJSONAndTranscriptReadsShareOneAllowance(t *testing.T) {
 			strings.Contains(joined, "review inventory allowance being spent")
 	}
 	measure := func(limit int64) (spent int64, findings []string, left int64) {
-		if err := s.WithReviewOperationView(func(op Store) {
+		if err := WithReviewOperationView(s, func(op Store) {
 			budget := reviewInventory(op.fsys(), op.inventory)
 			budget.mu.Lock()
 			budget.remaining = limit

@@ -288,7 +288,7 @@ func TestIndexBuildFailureUsesRealCaptureAuditForCallbackPathFailure(t *testing.
 			}
 			callback := &index.BuildFailure{Code: "federated-roadmap", Message: "federated roadmap fixture: invalid-federation-policy-path"}
 			calls := 0
-			err := (posepkg.Store{Root: root}).WithGovernanceReadViewForIndexBuild("index.generate", func(captured posepkg.Store) (bool, error) {
+			err := posepkg.WithGovernanceReadViewForIndexBuild(posepkg.Store{Root: root}, "index.generate", func(captured posepkg.Store) (bool, error) {
 				calls++
 				_, readErr := captured.FS.ReadFile(path)
 				if oversized == (readErr == nil) {

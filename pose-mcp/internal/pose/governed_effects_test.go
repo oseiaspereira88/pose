@@ -37,7 +37,7 @@ func TestWithoutAdoptionARequestRestrictsNoTransition(t *testing.T) {
 	if _, err := ActionWrites(s).OpenActionRequest(closeoutRequest(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	state, err := s.GetCloseoutState("spec:storage")
+	state, err := Closeouts(s).GetCloseoutState("spec:storage")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestAdoptedEffectsRefuseCloseoutUntilTheRequestIsSatisfied(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	state, _ := s.GetCloseoutState("spec:storage")
+	state, _ := Closeouts(s).GetCloseoutState("spec:storage")
 	if !hasDiagnostic(state, "action-request-pending") || state.Terminal {
 		t.Fatalf("closeout is not restricted: %+v", state.Diagnostics)
 	}
@@ -66,7 +66,7 @@ func TestAdoptedEffectsRefuseCloseoutUntilTheRequestIsSatisfied(t *testing.T) {
 	if _, err := ActionWrites(s).ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "k1"), time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	state, _ = s.GetCloseoutState("spec:storage")
+	state, _ = Closeouts(s).GetCloseoutState("spec:storage")
 	if hasDiagnostic(state, "action-request-pending") {
 		t.Fatal("a satisfied request still restricts closeout: the gate did not revalidate")
 	}
@@ -82,7 +82,7 @@ func TestADeclinedRequestKeepsRefusing(t *testing.T) {
 	if _, err := ActionWrites(s).ResolveActionRequest(answer(view, "human:maintainer", "decline", "k1"), time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if state, _ := s.GetCloseoutState("spec:storage"); !hasDiagnostic(state, "action-request-pending") {
+	if state, _ := Closeouts(s).GetCloseoutState("spec:storage"); !hasDiagnostic(state, "action-request-pending") {
 		t.Fatal("a declined approval released closeout")
 	}
 }

@@ -18,7 +18,7 @@ func SpecDiscoveryFor(s Store) SpecDiscoveryReader {
 	return SpecDiscoveryReader{
 		root: s.Root, files: s.fsys(), reviewView: s.reviewView, specs: s.specs,
 		prepare: func() (SpecDiscoveryReader, error) {
-			v, err := s.prepareReviewOperationRead()
+			v, err := prepareReviewOperationRead(s)
 			if err != nil {
 				return SpecDiscoveryReader{}, err
 			}

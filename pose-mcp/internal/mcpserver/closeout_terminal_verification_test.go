@@ -52,7 +52,7 @@ func TestTerminalVerificationMCPPlanMatchesStateAndDomain(t *testing.T) {
 			if err := json.Unmarshal(raw, &view); err != nil {
 				t.Fatal(err)
 			}
-			direct, err := (pose.Store{Root: root}).GetCloseoutState("spec:alpha")
+			direct, err := pose.Closeouts(pose.Store{Root: root}).GetCloseoutState("spec:alpha")
 			if err != nil {
 				t.Fatal(err)
 			}

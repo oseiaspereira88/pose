@@ -110,7 +110,7 @@ func TestReviewOperationViewSpecCatalogueReuseAndBodiesShareOneCapture(t *testin
 	}
 	files := &reviewViewCountingFiles{Files: NativeFiles()}
 	store := Store{Root: root, FS: files}
-	err := store.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(store, func(shared Store) {
 		for repetition := 0; repetition < 2; repetition++ {
 			for i := 0; i < 6; i++ {
 				sp, err := Specs(shared).Get(fmt.Sprintf("sample-%d", i))
@@ -154,7 +154,7 @@ func TestReviewOperationViewSpecCatalogueChanges(t *testing.T) {
 			original := "---\nslug: sample\nstatus: draft\n---\n\n# Sample\n\nbody\n"
 			governanceWrite(t, root, "sample.md", original)
 			var bodyABAModTime time.Time
-			err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
+			err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
 				if _, err := Specs(shared).Get("sample"); err != nil {
 					t.Fatal(err)
 				}
@@ -229,7 +229,7 @@ func TestReviewOperationViewAuditsConsumedGovernanceReadViewInputs(t *testing.T)
 		t.Fatal(err)
 	}
 
-	err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
 		if _, err := ReviewSettingsFor(shared).GetReviewPolicy(); err != nil {
 			t.Fatalf("read review policy: %v", err)
 		}
@@ -241,7 +241,7 @@ func TestReviewOperationViewAuditsConsumedGovernanceReadViewInputs(t *testing.T)
 		t.Fatalf("a consumed policy mutation escaped the shared read-view audit: %v", err)
 	}
 
-	stableErr := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
+	stableErr := WithReviewOperationView(Store{Root: root}, func(shared Store) {
 		if _, err := ReviewSettingsFor(shared).GetReviewPolicy(); err != nil {
 			t.Fatalf("read stable review policy: %v", err)
 		}
@@ -257,7 +257,7 @@ func TestReviewOperationViewAuditsConsumedGovernanceReadViewInputs(t *testing.T)
 func TestPublicReviewCheckStartsFreshViewForEscapedStore(t *testing.T) {
 	root, store := reviewFixture(t)
 	var escaped Store
-	if err := store.WithReviewOperationView(func(shared Store) {
+	if err := WithReviewOperationView(store, func(shared Store) {
 		escaped = shared
 		if _, _, err := loadReviewPolicy(shared.Root, shared.fsys()); err != nil {
 			t.Fatal(err)
@@ -266,7 +266,7 @@ func TestPublicReviewCheckStartsFreshViewForEscapedStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, ".pose/policy/review.json", `{"schema_version":1,"enabled":false}`)
-	evaluation, err := escaped.ReviewCheck("spec:alpha")
+	evaluation, err := ReviewChecks(escaped).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -277,7 +277,7 @@ func TestPublicReviewCheckStartsFreshViewForEscapedStore(t *testing.T) {
 
 func TestReviewOperationViewAttributesGitStatusToConsumer(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"source.go": "package source\n"})
-	err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
 		changed, detail := reviewBundleWorkingTreeChangeIn(shared.fsys(), root, "source.go")
 		if changed || detail != "" {
 			t.Fatalf("clean source reported changed: changed=%v detail=%q", changed, detail)
@@ -306,7 +306,7 @@ func TestReviewOperationViewSpecCatalogueFallbackAndRetirement(t *testing.T) {
 			} else {
 				view.maxRetainedText = 1
 			}
-			err := store.withReviewOperationView(view, func(shared Store) {
+			err := withReviewOperationView(store, view, func(shared Store) {
 				sp, err := Specs(shared).Get("late")
 				want, oldErr := Specs(store).Get("late")
 				if err != nil || oldErr != nil || !reflect.DeepEqual(sp, want) {
@@ -323,7 +323,7 @@ func TestReviewOperationViewSpecCatalogueFallbackAndRetirement(t *testing.T) {
 		t.Fatal(err)
 	}
 	var escaped Store
-	err := prior.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(prior, func(shared Store) {
 		escaped = shared
 		if _, err := Specs(shared).Get("first"); err != nil {
 			t.Fatal(err)
@@ -351,7 +351,7 @@ func TestReviewOperationViewUnkeyedFallbackDropsEarlierAdvisorySnapshot(t *testi
 	prior.FS = nonComparableReviewFiles{Files: NativeFiles(), marker: []string{"unkeyed"}}
 	prior.reviewReuse = newReviewReuseTraversal()
 	prior.reviewView = &reviewOperationView{}
-	err := prior.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(prior, func(shared Store) {
 		if shared.specs != nil || shared.reviewReuse != nil || shared.reviewView != nil {
 			t.Fatal("earlier operation state reached live fallback")
 		}
@@ -384,7 +384,7 @@ func TestReviewOperationViewSpecCatalogueLayoutsAndDuplicates(t *testing.T) {
 			}
 			store := Store{Root: root}
 			want, oldErr := Specs(store).Get("sample")
-			err := store.WithReviewOperationView(func(shared Store) {
+			err := WithReviewOperationView(store, func(shared Store) {
 				got, err := Specs(shared).Get("sample")
 				if viewError(err) != viewError(oldErr) || !reflect.DeepEqual(got, want) {
 					t.Fatalf("layout %s changed result: %+v %v vs %+v %v", layout, got, err, want, oldErr)
@@ -436,7 +436,7 @@ func TestReviewOperationViewCoverageAndStrictLoadParity(t *testing.T) {
 		wants[i], err = ReviewArchiveFor(store).ReadReviewBundles(scope)
 		errors[i] = viewError(err)
 	}
-	err := store.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(store, func(shared Store) {
 		for repetition := 0; repetition < 2; repetition++ {
 			for i, scope := range scopes {
 				got, err := ReviewArchiveFor(shared).ReadReviewBundles(scope)
@@ -461,7 +461,7 @@ func TestReviewOperationViewCapturesEachHeaderOnce(t *testing.T) {
 	}
 	files := &reviewViewCountingFiles{Files: NativeFiles()}
 	store := Store{Root: root, FS: files}
-	err := store.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(store, func(shared Store) {
 		for i := 0; i < 4; i++ {
 			got, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent")
 			if err != nil || len(got.Bundles) != 0 || len(got.Coverage.Losses) != 0 {
@@ -498,7 +498,7 @@ func TestReviewOperationViewBudgetFallback(t *testing.T) {
 			case "text":
 				view.maxRetainedText = 1
 			}
-			err := store.withReviewOperationView(view, func(shared Store) {
+			err := withReviewOperationView(store, view, func(shared Store) {
 				for i := 0; i < 2; i++ {
 					got, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:owned")
 					if err != nil || !reflect.DeepEqual(got, want) {
@@ -523,7 +523,7 @@ func TestReviewOperationViewChangedInputs(t *testing.T) {
 				viewWrite(t, root, name, original)
 			}
 			store := Store{Root: root}
-			err := store.WithReviewOperationView(func(shared Store) {
+			err := WithReviewOperationView(store, func(shared Store) {
 				if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
 					t.Fatal(err)
 				}
@@ -564,7 +564,7 @@ func TestReviewOperationViewBindingAndRetirement(t *testing.T) {
 	viewWrite(t, other, name, `{"payload":{"scope":{"ref":"spec:owned"}},"broken":`)
 	store := Store{Root: root}
 	var escaped Store
-	err := store.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(store, func(shared Store) {
 		escaped = shared
 		if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
 			t.Fatal(err)
@@ -610,7 +610,7 @@ func TestReviewOperationViewParallelTraversalIsolation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = store.WithReviewOperationView(func(shared Store) {
+	err = WithReviewOperationView(store, func(shared Store) {
 		var wg sync.WaitGroup
 		traversals := make(chan *reviewReuseTraversal, 8)
 		for i := 0; i < 8; i++ {
@@ -648,7 +648,7 @@ func TestReviewOperationViewSpecCatalogueAvailability(t *testing.T) {
 	for _, create := range []bool{false, true} {
 		t.Run(fmt.Sprint(create), func(t *testing.T) {
 			root := t.TempDir()
-			err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
+			err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
 				if _, err := Specs(shared).List("", ""); err == nil {
 					t.Fatal("missing catalogue accepted")
 				}
@@ -675,7 +675,7 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 	viewWrite(t, root, "rvb-0000000000000000.json", `{"payload":{"scope":{"ref":"spec:other"}}}`)
 	files := &reviewViewCountingFiles{Files: NativeFiles()}
 	store := Store{Root: root, FS: files}
-	err := store.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(store, func(shared Store) {
 		if _, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:absent"); err != nil {
 			t.Fatal(err)
 		}
@@ -700,7 +700,7 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 		t.Fatalf("changed context was not reported by operation finalization: %v", err)
 	}
 	store.FS = nonComparableReviewFiles{Files: files, marker: []string{"unkeyed"}}
-	err = store.WithReviewOperationView(func(shared Store) {
+	err = WithReviewOperationView(store, func(shared Store) {
 		if shared.reviewView != nil {
 			t.Fatal("noncomparable filesystem was assigned a cache identity")
 		}
@@ -714,7 +714,7 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 	// The struct type is comparable, but its embedded interface holds a value
 	// with a slice. Comparing interfaces must not panic or borrow a cache key.
 	store.FS = reviewFilesEnvelope{Files: nonComparableReviewFiles{Files: files, marker: []string{"nested"}}}
-	err = store.WithReviewOperationView(func(shared Store) {
+	err = WithReviewOperationView(store, func(shared Store) {
 		if shared.reviewView != nil {
 			t.Fatal("nested noncomparable filesystem assigned a cache key")
 		}

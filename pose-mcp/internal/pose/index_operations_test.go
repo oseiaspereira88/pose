@@ -47,3 +47,32 @@ func TestIndexWriterRejectsRetiredGuard(t *testing.T) {
 	}
 	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "original")
 }
+
+func TestReviewReadersPinPerOperation(t *testing.T) {
+	s := newIndexStore(t)
+	publishTag(t, s, "before")
+	planner := ReviewPlans(s)
+	inputs := bundleInputsFor(s)
+	plan := planner.open()
+	bundle := inputs.open()
+	publishTag(t, s, "after")
+	for _, tc := range []struct {
+		name string
+		read indexFileReader
+		want string
+	}{
+		{"plan", plan.index.ReadIndex, "before"},
+		{"bundle evidence", bundle.delivery.readIndex, "before"},
+		{"plan inside bundle", bundle.plans.open().index.ReadIndex, "before"},
+		{"next plan", planner.open().index.ReadIndex, "after"},
+		{"next bundle", inputs.open().delivery.readIndex, "after"},
+	} {
+		raw, status, err := tc.read("delivery-integrity.json")
+		if err != nil || status != IndexGenerationCurrent {
+			t.Fatalf("%s: %v %v", tc.name, status, err)
+		}
+		if got := tagOf(t, raw); got != tc.want {
+			t.Errorf("%s read %q, want %q", tc.name, got, tc.want)
+		}
+	}
+}

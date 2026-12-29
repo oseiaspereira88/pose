@@ -536,16 +536,14 @@ func (in reviewInputs) preparedBundle() ReviewBundle {
 	return ReviewBundle{SchemaVersion: ReviewBundleSchemaVersion, State: "prepared", Payload: in.Payload, Warnings: in.Warnings, Blockers: in.Blockers, RangeObservations: in.RangeObservations, ExcludedInputs: sortedBundleInputs(in.ExcludedInputs), BundleDigest: in.digest, BundleID: "rvb-" + strings.TrimPrefix(in.digest, "sha256:")[:16]}
 }
 
-func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (reviewInputs, error) {
+func (r bundleInputReader) currentReviewInputs(ref string, legacyMilestoneManifest bool) (reviewInputs, error) {
+	s := r.open()
 	// One index generation for the plan and for the evidence read after it.
-	if s.indexPin == nil {
-		s = s.PinIndexes()
-	}
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return reviewInputs{}, err
 	}
-	plan, err := s.ReviewPlan(ref)
+	plan, err := s.plans.ReviewPlan(ref)
 	if err != nil {
 		return reviewInputs{}, err
 	}
@@ -556,14 +554,14 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 	}
 	bundle.Payload.Plan = ReviewBundlePlan{DelegatedRunProofRequired: plan.DelegatedRunProofRequired, Limitations: append([]string(nil), plan.Limitations...), PlanDigest: bundlePlanDigest, Independence: plan.Independence, Components: append([]ReviewPlanComponent{}, plan.Components...), Criteria: append([]ReviewPlanCriterion{}, plan.Criteria...), Tools: append([]ReviewPlanTool{}, plan.Tools...), SelectedProfiles: append([]ReviewPlanProfile{}, plan.SelectedProfiles...), Structure: plan.Structure, CloseoutReview: plan.CloseoutReview, AcceptedLimits: append([]ReviewAcceptedLimit(nil), plan.AcceptedLimits...), JudgedFollowUps: append([]ReviewJudgedFollowUp(nil), plan.JudgedFollowUps...), ReviewerFloor: plan.ReviewerFloor}
 
-	scopeProjection, excluded, err := scopeEvidenceFor(s).reviewBundleScopeProjection(scope)
+	scopeProjection, excluded, err := s.evidence.reviewBundleScopeProjection(scope)
 	if err != nil {
 		return reviewInputs{}, err
 	}
 	bundle.Payload.Scope = scopeProjection
 	bundle.ExcludedInputs = excluded
 
-	graph, graphErr := DeliveryFor(s).GetDeliveryIntegrity("")
+	graph, graphErr := s.delivery.GetDeliveryIntegrity("")
 	if graphErr != nil {
 		bundle.Blockers = append(bundle.Blockers, "delivery integrity is unavailable: run pose index")
 	} else {
@@ -573,17 +571,17 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 			return reviewInputs{}, err
 		}
 		bundle.ExcludedInputs = append(bundle.ExcludedInputs, subjectExcluded...)
-		bundle.Payload.Evidence = scopeEvidenceFor(s).reviewBundleEvidence(scope, graph, bundle.Payload.Subject, bundle.Payload.Plan)
+		bundle.Payload.Evidence = s.evidence.reviewBundleEvidence(scope, graph, bundle.Payload.Subject, bundle.Payload.Plan)
 		for i := range bundle.Payload.Evidence {
 			bundle.Payload.Evidence[i].SubjectObservation = ReviewEvidenceObservationForSubject(bundle.Payload.Subject, bundle.Payload.Evidence[i])
 		}
 		// Without a change set no evidence can be attributed: that blocker already
 		// names the cause, and a second one would send the operator to re-validate.
-		if !reportsMissingChangeSet(bundle.Blockers) && scopeEvidenceFor(s).evidenceFallsShort(scope, bundle.Payload.Evidence) && reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
+		if !reportsMissingChangeSet(bundle.Blockers) && s.evidence.evidenceFallsShort(scope, bundle.Payload.Evidence) && reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
 			bundle.Blockers = append(bundle.Blockers, noValidationEvidenceBlocker)
 		}
 		bundle.Warnings = append(bundle.Warnings, staleEvidenceWarnings(bundle.Payload.Subject, bundle.Payload.Evidence)...)
-		bundle.RangeObservations = reviewBundleRangeObservations(s.Root, s.fsys(), bundle.Payload.Subject.ChangeSets, graph)
+		bundle.RangeObservations = reviewBundleRangeObservations(s.root, s.files, bundle.Payload.Subject.ChangeSets, graph)
 		bundle.Warnings = append(bundle.Warnings, rangeObservationWarnings(bundle.RangeObservations)...)
 	}
 
@@ -596,34 +594,34 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 		bundle.Blockers = append(bundle.Blockers, childBlockers...)
 	}
 
-	bundle.Payload.ConsumedInputs = reviewBundleConsumedInputs(s.Root, s.fsys(), plan)
+	bundle.Payload.ConsumedInputs = reviewBundleConsumedInputs(s.root, s.files, plan)
 	bundle.Payload.GoverningContracts = governingContractsAtSeal()
-	readScope := closeoutMembersFor(s).reviewScopeSpecs
-	if adopted, err := ReviewSettingsFor(s).CausalityCloseoutAdopted(); err == nil && adopted && reviewScopeCreatedBefore(readScope, scope, causalityCloseoutCutoff(ReviewSettingsFor(s).GetReviewPolicy)) {
-		bundle.Warnings = append(bundle.Warnings, "causality closeout not stamped: every spec in "+scope.String()+" was created before causality_closeout_adopted_at "+causalityCloseoutCutoff(ReviewSettingsFor(s).GetReviewPolicy))
+	readScope := s.members.reviewScopeSpecs
+	if adopted, err := s.settings.CausalityCloseoutAdopted(); err == nil && adopted && reviewScopeCreatedBefore(readScope, scope, causalityCloseoutCutoff(s.settings.GetReviewPolicy)) {
+		bundle.Warnings = append(bundle.Warnings, "causality closeout not stamped: every spec in "+scope.String()+" was created before causality_closeout_adopted_at "+causalityCloseoutCutoff(s.settings.GetReviewPolicy))
 	} else if err == nil && adopted {
 		// Stamped only on adoption, so no bundle is held to it retroactively.
 		bundle.Payload.GoverningContracts = uniqueSorted(append(bundle.Payload.GoverningContracts, CausalityCloseoutContract))
 		bundle.Payload.Plan.Band = plan.Band
-		bundle.Payload.Basis = reviewScopeBasis(s.fsys(), readScope, scope)
+		bundle.Payload.Basis = reviewScopeBasis(s.files, readScope, scope)
 	}
-	if s.FederatedResolver != nil && (scope.Kind == "roadmap" || scope.Kind == "milestone") {
+	if s.resolver != nil && (scope.Kind == "roadmap" || scope.Kind == "milestone") {
 		var report FederatedRoadmapAcceptanceReport
 		var err error
 		if scope.Kind == "milestone" && !legacyMilestoneManifest {
-			report, err = AcceptanceFor(s).FederatedMilestoneAcceptance(s.FederatedProjectID, scope.Roadmap, scope.Milestone, *s.FederatedResolver)
+			report, err = s.acceptance().FederatedMilestoneAcceptance(s.project, scope.Roadmap, scope.Milestone, *s.resolver)
 		} else if scope.Kind == "milestone" {
-			report, err = AcceptanceFor(s).FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Roadmap, *s.FederatedResolver)
+			report, err = s.acceptance().FederatedRoadmapAcceptance(s.project, scope.Roadmap, *s.resolver)
 		} else {
-			report, err = AcceptanceFor(s).FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
+			report, err = s.acceptance().FederatedRoadmapAcceptance(s.project, scope.Slug, *s.resolver)
 		}
 		if err != nil {
 			return reviewInputs{}, err
 		}
 		bundle.Payload.FederatedManifest = &report.Manifest
 	}
-	if s.FederatedResolver != nil && scope.Kind == "spec" {
-		report, applies, err := AcceptanceFor(s).FederatedSpecAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
+	if s.resolver != nil && scope.Kind == "spec" {
+		report, applies, err := s.acceptance().FederatedSpecAcceptance(s.project, scope.Slug, *s.resolver)
 		if err != nil {
 			return reviewInputs{}, err
 		}
@@ -631,7 +629,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 			bundle.Payload.FederatedManifest = &report.Manifest
 		}
 	}
-	if policy, _, policyErr := loadReviewPolicy(s.Root, s.fsys()); policyErr == nil {
+	if policy, _, policyErr := loadReviewPolicy(s.root, s.files); policyErr == nil {
 		bundle.Payload.Gates = &ReviewBundleGates{
 			AllowApprovedWithReservations: policy.AllowApprovedWithReservations,
 			AcceptedRiskSeverities:        append([]string{}, policy.AcceptedRiskSeverities...),
@@ -748,19 +746,19 @@ func markdownLevelTwoSections(body string) map[string]string {
 	return sections
 }
 
-func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanComponent, graph DeliveryIntegrityGraph, blockers []string) (ReviewBundleSubject, []ReviewBundleInput, []string, error) {
+func (s bundleInputView) reviewBundleSubject(scope ScopeRef, components []ReviewPlanComponent, graph DeliveryIntegrityGraph, blockers []string) (ReviewBundleSubject, []ReviewBundleInput, []string, error) {
 	if len(components) == 0 {
-		if ctx, err := s.resolveReviewPlanContext(scope); err == nil {
+		if ctx, err := s.plans.resolveReviewPlanContext(scope); err == nil {
 			components = ctx.Components
 		}
 	}
 	subject := ReviewBundleSubject{ChangeSets: []string{}, Entries: []ReviewBundleSubjectEntry{}}
 	excluded := []ReviewBundleInput{}
-	allowedSpecs, err := closeoutMembersFor(s).reviewBundleScopeSpecs(scope)
+	allowedSpecs, err := s.members.reviewBundleScopeSpecs(scope)
 	if err != nil {
 		return subject, excluded, blockers, err
 	}
-	layout := InstanceLayoutVersion(s.Root)
+	layout := InstanceLayoutVersion(s.root)
 	sets := []ChangeSet{}
 	for _, set := range graph.ChangeSets {
 		if allowedSpecs[set.Spec] {
@@ -772,7 +770,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 			sets = append(sets, set)
 		}
 	}
-	matrix, matrixErr := reviewMaterialFor(s).reviewMatrixLocation(sets)
+	matrix, matrixErr := s.material.reviewMatrixLocation(sets)
 	if matrixErr != nil {
 		blockers = append(blockers, "review subject validation matrix: "+matrixErr.Error())
 	} else if matrix != validationMatrixPath {
@@ -809,7 +807,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 		}
 	}
 	sets = reduceReviewBundleChangeSets(sets)
-	if len(sets) == 0 && scopeLifecycleFor(s).milestoneOnlyExternal(scope) {
+	if len(sets) == 0 && s.lifecycle.milestoneOnlyExternal(scope) {
 		// Every member is owned by another project: the implementation is
 		// sealed through the federated manifest, with its source proof, and
 		// there is no local subject to attribute.
@@ -848,10 +846,10 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 			}
 		}
 	}
-	gitlinks := reviewBundleGitlinksIn(s.fsys(), s.Root, uniqueSorted(candidatePaths))
+	gitlinks := reviewBundleGitlinksIn(s.files, s.root, uniqueSorted(candidatePaths))
 	// One status of the tree for the whole subject, taken on first need.
 	var status *workingTreeSnapshot
-	newestHead := newestResolvedHead(s.Root, s.fsys(), sets)
+	newestHead := newestResolvedHead(s.root, s.files, sets)
 	for _, set := range sets {
 		subject.ChangeSets = append(subject.ChangeSets, set.ID)
 		if subject.Base == "" {
@@ -911,7 +909,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 				continue
 			}
 			if status == nil {
-				status = reviewReaderFor(s).reviewTreeSnapshot()
+				status = s.snapshot()
 			}
 			if dirty, detail := status.change(path); dirty {
 				blockers = append(blockers, "review subject path "+path+" has working-tree-only content"+detail)
@@ -922,7 +920,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 					// pinned to. There is no file to read: the path is a directory
 					// in the working tree and a gitlink in the index.
 					entry.Digest = digestBytes([]byte(gitlinkSHA))
-				} else if digest, err := reviewMaterialFor(s).reviewBundleFileDigest(path, set, graph, observers[path]); err != nil {
+				} else if digest, err := s.material.reviewBundleFileDigest(path, set, graph, observers[path]); err != nil {
 					blockers = append(blockers, err.Error())
 				} else {
 					entry.Digest = digest
@@ -950,12 +948,9 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 	treeRaw, _ := json.Marshal(treeEntries)
 	subject.TreeDigest = digestBytes(treeRaw)
 	subject.ImplementationDigest = reviewImplementationDigest(subject)
-	subject.Attribution = reviewBundleAttribution(s.fsys(), s.Root, sets, allowedSpecs, subject.Entries)
-	var checkout *checkoutObservation
-	if v := s.reviewView; v != nil && v.checkout != nil && v.boundTo(s) {
-		checkout = v.checkout
-	}
-	subject.CheckoutHead = checkoutHeadInView(s.Root, subject.Head, scope, components, checkout)
+	subject.Attribution = reviewBundleAttribution(s.files, s.root, sets, allowedSpecs, subject.Entries)
+	checkout := s.checkout()
+	subject.CheckoutHead = checkoutHeadInView(s.root, subject.Head, scope, components, checkout)
 	return subject, sortedBundleInputs(excluded), blockers, nil
 }
 
@@ -1807,16 +1802,16 @@ func (s closeoutMembers) reviewBundleChildRefs(scope ScopeRef) ([]string, error)
 	return refs, nil
 }
 
-func (s Store) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []string, error) {
-	refs, err := closeoutMembersFor(s).reviewBundleChildRefs(scope)
+func (s bundleInputView) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []string, error) {
+	refs, err := s.members.reviewBundleChildRefs(scope)
 	if err != nil {
 		return nil, nil, err
 	}
-	s = s.reviewOperation()
-	parentDone, _ := scopeLifecycleFor(s).scopeLifecycleDone(scope)
+	childrenView := s.children()
+	parentDone, _ := childrenView.lifecycle.scopeLifecycleDone(scope)
 	children, blockers := []ReviewBundleChild{}, []string{}
 	for _, ref := range refs {
-		if verification, err := verificationFor(s).verifyReviewBundle(ref); err == nil && verification.inherited {
+		if verification, err := childrenView.verification.verifyReviewBundle(ref); err == nil && verification.inherited {
 			// An inherited or exempt child stands only while it is approved:
 			// one whose member fell is a live obligation of this scope, never
 			// skipped (review round 10, N36).
@@ -1835,18 +1830,18 @@ func (s Store) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []stri
 			}
 			continue
 		}
-		sealed, err := Bundles(s).CurrentReviewBundle(ref)
+		sealed, err := childrenView.bundles.CurrentReviewBundle(ref)
 		if err != nil {
 			return nil, nil, err
 		}
 		if sealed == nil {
-			retained, why := verificationFor(s).retainedChildReviewBundle(ref)
+			retained, why := childrenView.verification.retainedChildReviewBundle(ref)
 			if retained == nil {
 				blockers = append(blockers, "child "+ref+" has no sealed review bundle"+why)
 				continue
 			}
 			sealed = retained
-		} else if why := verificationFor(s).childReviewStanding(ref, parentDone); why != "" {
+		} else if why := childrenView.verification.childReviewStanding(ref, parentDone); why != "" {
 			blockers = append(blockers, reviewChildPrefix+ref+" does not stand: "+why)
 		}
 		children = append(children, ReviewBundleChild{Scope: ref, BundleID: sealed.BundleID, BundleDigest: sealed.BundleDigest})

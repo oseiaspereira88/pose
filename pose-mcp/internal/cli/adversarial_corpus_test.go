@@ -40,14 +40,14 @@ var adversarialCorpus = []adversarialCase{
 		var att posemodel.ReviewAttestation
 		_ = json.Unmarshal([]byte(`{"schema_version":2,"attestation_id":"rva-0000000000000000","bundle_id":"rvb-0000000000000000","bundle_digest":"sha256:b","reviewer":"human:oseias","decision":"approved","criteria":[{"id":"correctness","disposition":"passed","evidence":"unit:x"}],"findings":[],"attested_at":"2026-10-02T10:00:00Z"}`), &att)
 		bundle := posemodel.ReviewBundle{Payload: posemodel.ReviewBundlePayload{Plan: posemodel.ReviewBundlePlan{Independence: "same-actor-separate-execution"}}}
-		render := posemodel.RenderReviewAssurance(posemodel.Store{}.DescribeReviewAssurance(bundle, &att))
+		render := posemodel.RenderReviewAssurance(posemodel.Assurances(posemodel.Store{}).DescribeReviewAssurance(bundle, &att))
 		readsHuman := strings.Contains(render, "verified human") || strings.Contains(render, "confirmed by human") || !strings.Contains(render, "legacy-undifferentiated")
 		return readsHuman, render
 	}},
 	{"declared-independent-prefix", "enforced", "pose-review-assurance-disclosure", func(t *testing.T) (bool, string) {
 		att := posemodel.ReviewAttestation{Reviewer: "agent:independent-anything"}
 		bundle := posemodel.ReviewBundle{Payload: posemodel.ReviewBundlePayload{Plan: posemodel.ReviewBundlePlan{Independence: "different-actor"}}}
-		a := posemodel.Store{}.DescribeReviewAssurance(bundle, &att)
+		a := posemodel.Assurances(posemodel.Store{}).DescribeReviewAssurance(bundle, &att)
 		return a.SeparationVerified != "not-verified" || a.CognitiveIndependence != "not-observable", posemodel.RenderReviewAssurance(a)
 	}},
 	{"confirmation-reused-for-edited-content", "enforced", "pose-review-attribution-roles", func(t *testing.T) (bool, string) {

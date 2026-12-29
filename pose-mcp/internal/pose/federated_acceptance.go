@@ -633,7 +633,7 @@ func federatedSourceProof(files Files, source Store, identity ArtifactRef, pinne
 // and proves the dependency from them.
 func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
 	scope := localFederatedScope(identity)
-	state, err := source.GetCloseoutState(scope)
+	state, err := Closeouts(source).GetCloseoutState(scope)
 	if err != nil || !state.Terminal {
 		return "", "", "", "", nil, nil, []string{scope + ":source-closeout-not-terminal"}
 	}

@@ -566,7 +566,7 @@ func TestDelegatedReviewCapabilityOffClosesWithDisclosure(t *testing.T) {
 	if code, out := runPose(t, root, "closeout-check", "spec:alpha", "--json"); code != 0 || !strings.Contains(out, posemodel.ReviewLimitationDelegationDisabled) {
 		t.Fatal(code, out)
 	}
-	state, err := s.GetCloseoutState("spec:alpha")
+	state, err := posemodel.Closeouts(s).GetCloseoutState("spec:alpha")
 	if err != nil || !state.Terminal || state.Review.Assurance == nil || !strings.Contains(strings.Join(state.Review.Assurance.Limitations, ","), posemodel.ReviewLimitationDelegationDisabled) {
 		t.Fatal(state, err)
 	}
@@ -706,7 +706,7 @@ func TestFixture(t *testing.T) {
 	if code, out := runPose(t, root, "close", "spec:alpha"); code != 0 {
 		t.Fatal(code, out)
 	}
-	state, err := s.GetCloseoutState("spec:alpha")
+	state, err := posemodel.Closeouts(s).GetCloseoutState("spec:alpha")
 	if err != nil || !state.Terminal {
 		t.Fatal(state, err)
 	}

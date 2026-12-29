@@ -80,7 +80,7 @@ func TestReviewAssuranceRejectsInvalidCryptographicProof(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			f := verifiedAuthorityFixture(t, "different-actor")
 			att := f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
-			valid := f.store.DescribeReviewAssurance(f.bundle, &att)
+			valid := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att)
 			if valid.ReviewerIdentity != ReviewIdentityAssuranceVerified {
 				t.Fatalf("fixture is not verified: %+v", valid)
 			}
@@ -88,7 +88,7 @@ func TestReviewAssuranceRejectsInvalidCryptographicProof(t *testing.T) {
 			if len(validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, att)) == 0 {
 				t.Fatal("invalid proof passed the gate")
 			}
-			a := f.store.DescribeReviewAssurance(f.bundle, &att)
+			a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att)
 			assertReviewProofNotVerified(t, &a)
 		})
 	}
@@ -101,7 +101,7 @@ func TestReviewAssuranceBindsTheSuppliedBundle(t *testing.T) {
 	other.BundleID = "another-bundle"
 	// A valid signature over its original bundle must not authenticate a
 	// different supplied bundle, even when a caller copies the digest field.
-	a := f.store.DescribeReviewAssurance(other, &att)
+	a := Assurances(f.store).DescribeReviewAssurance(other, &att)
 	assertReviewProofNotVerified(t, &a)
 }
 
@@ -124,7 +124,7 @@ func TestReviewAssuranceKeepsIdentitySeparateFromApproval(t *testing.T) {
 				if v.State != "refused" || !containsSubstring(v.Blockers, "missing criterion") {
 					t.Fatalf("an approval with invalid criteria was recorded: %+v", v)
 				}
-				assurance := f.store.DescribeReviewAssurance(f.bundle, &att)
+				assurance := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att)
 				v.Assurance = &assurance
 			} else if !containsSubstring(v.Blockers, "missing criterion") {
 				t.Fatalf("invalid criteria passed: %+v", v)
@@ -138,7 +138,7 @@ func TestReviewAssuranceKeepsIdentitySeparateFromApproval(t *testing.T) {
 		})
 	}
 	att := ReviewAttestation{Reviewer: "human:legacy"}
-	a := Store{}.DescribeReviewAssurance(declaredBundle("different-actor"), &att)
+	a := Assurances(Store{}).DescribeReviewAssurance(declaredBundle("different-actor"), &att)
 	if a.ReviewerIdentity != ReviewIdentityAssuranceDeclared || a.VerifiedClaim != nil {
 		t.Fatalf("declared history changed: %+v", a)
 	}
@@ -167,15 +167,15 @@ func TestReviewConsumersAgreeOnTamperedProof(t *testing.T) {
 	if v.Approved || !containsSubstring(v.Blockers, "signature verification failed") {
 		t.Fatalf("tampering was not rejected: %+v", v)
 	}
-	eval, err := f.store.ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(f.store).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	closeout, err := f.store.GetCloseoutState("spec:backend")
+	closeout, err := Closeouts(f.store).GetCloseoutState("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	direct := f.store.DescribeReviewAssurance(f.bundle, &recorded)
+	direct := Assurances(f.store).DescribeReviewAssurance(f.bundle, &recorded)
 	for _, a := range []*ReviewAssurance{v.Assurance, eval.Assurance, closeout.Review.Assurance, &direct} {
 		assertReviewProofNotVerified(t, a)
 		if !reflect.DeepEqual(v.Assurance, a) {
@@ -199,12 +199,12 @@ func TestReviewAssuranceInvalidProofCannotVerifyHumanConfirmation(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	valid := f.store.DescribeReviewAssurance(f.bundle, &recorded)
+	valid := Assurances(f.store).DescribeReviewAssurance(f.bundle, &recorded)
 	if valid.Attribution == nil || valid.Attribution.ConfirmationAssurance != ReviewIdentityAssuranceVerified {
 		t.Fatalf("fixture confirmation not verified: %+v", valid)
 	}
 	recorded.Envelope.Signature = base64.StdEncoding.EncodeToString(make([]byte, ed25519.SignatureSize))
-	a := f.store.DescribeReviewAssurance(f.bundle, &recorded)
+	a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &recorded)
 	assertReviewProofNotVerified(t, &a)
 	if a.Attribution.ConfirmationAssurance != ReviewIdentityAssuranceDeclared {
 		t.Fatalf("damaged confirmation should remain a declaration: %+v", a.Attribution)

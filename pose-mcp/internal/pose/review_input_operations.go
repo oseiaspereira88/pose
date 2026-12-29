@@ -1,0 +1,63 @@
+package pose
+
+type bundleInputReader struct{ open func() bundleInputView }
+type bundleInputView struct {
+	root       string
+	files      Files
+	project    string
+	resolver   *ArtifactResolver
+	plans      ReviewPlanner
+	evidence   scopeEvidence
+	delivery   DeliveryReader
+	members    closeoutMembers
+	settings   ReviewSettings
+	acceptance func() AcceptanceReader
+	material   reviewMaterial
+	lifecycle  scopeLifecycle
+	snapshot   func() *workingTreeSnapshot
+	checkout   func() *checkoutObservation
+	children   func() bundleChildView
+}
+type bundleChildView struct {
+	lifecycle    scopeLifecycle
+	verification bundleVerification
+	bundles      BundlePreparation
+}
+
+func bundleInputsFor(s Store) bundleInputReader {
+	return bundleInputReader{
+		open: func() bundleInputView { return bundleViewFor(pinnedReviewStore(s)) },
+	}
+}
+
+func bundleViewFor(s Store) bundleInputView {
+	return bundleInputView{
+		root:       s.Root,
+		files:      s.fsys(),
+		project:    s.FederatedProjectID,
+		resolver:   s.FederatedResolver,
+		plans:      ReviewPlans(s),
+		evidence:   scopeEvidenceFor(s),
+		delivery:   DeliveryFor(s),
+		members:    closeoutMembersFor(s),
+		settings:   ReviewSettingsFor(s),
+		acceptance: func() AcceptanceReader { return AcceptanceFor(s) },
+		material:   reviewMaterialFor(s),
+		lifecycle:  scopeLifecycleFor(s),
+		snapshot:   reviewReaderFor(s).reviewTreeSnapshot,
+		checkout: func() *checkoutObservation {
+			if v := s.reviewView; v != nil && v.checkout != nil && v.boundTo(s) {
+				return v.checkout
+			}
+			return nil
+		},
+		children: func() bundleChildView {
+			op := s.reviewOperation()
+			return bundleChildView{
+				lifecycle:    scopeLifecycleFor(op),
+				verification: verificationFor(op),
+				bundles:      Bundles(op),
+			}
+		},
+	}
+}

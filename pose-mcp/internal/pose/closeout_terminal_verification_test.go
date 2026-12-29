@@ -46,7 +46,7 @@ func TestTerminalVerificationDoneUsesApplicableVerifier(t *testing.T) {
 			if tc == "corrupt-history" {
 				writeReviewFixture(t, root, ".pose/specs/alpha.amendments.jsonl", "{broken\n")
 			}
-			state, stateErr := store.GetCloseoutState("spec:alpha")
+			state, stateErr := Closeouts(store).GetCloseoutState("spec:alpha")
 			plan, planErr := CloseoutPlans(store).PlanCloseout("spec:alpha")
 			if tc == "malformed-policy" {
 				if stateErr == nil || planErr == nil {
@@ -115,7 +115,7 @@ func TestTerminalVerificationAmendmentGateBeforeSealingAndAfterDone(t *testing.T
 		t.Fatalf("history not consumed %+v", plan)
 	}
 	writeReviewFixture(t, root, ".pose/specs/alpha.md", string(raw))
-	state, err := store.GetCloseoutState("spec:alpha")
+	state, err := Closeouts(store).GetCloseoutState("spec:alpha")
 	if err != nil || state.Terminal {
 		t.Fatalf("done masked history: %+v %v", state, err)
 	}

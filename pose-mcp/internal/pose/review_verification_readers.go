@@ -27,7 +27,7 @@ func Verification(s Store) BundleVerifier {
 		current = current.WithReviewInventory().reviewOperation()
 		return verificationReport{
 			root: current.Root, check: verificationFor(current).verifyReviewBundle,
-			assurance: current.DescribeReviewAssurance, attempts: attemptLedgerFor(current),
+			assurance: Assurances(current).DescribeReviewAssurance, attempts: attemptLedgerFor(current),
 			round: Rounds(current).ReviewRoundOf,
 		}
 	}}
@@ -100,8 +100,8 @@ type bundleChecks struct {
 
 func bundleChecksFor(s Store) bundleChecks {
 	return bundleChecks{
-		settings: ReviewSettingsFor(s), archive: ReviewArchiveFor(s), check: s.ReviewCheck,
-		lifecycle: scopeLifecycleFor(s), inputs: s.currentReviewInputs, resolver: s.FederatedResolver,
+		settings: ReviewSettingsFor(s), archive: ReviewArchiveFor(s), check: ReviewChecks(s).ReviewCheck,
+		lifecycle: scopeLifecycleFor(s), inputs: bundleInputsFor(s).currentReviewInputs, resolver: s.FederatedResolver,
 		standing: reviewStandingFor(s), manifest: manifestReaderFor(s), approval: approvalEvidenceFor(s),
 		runs: ReviewRuns(s), validate: attestationChecksFor(s).validateBundleAttestationWith,
 	}

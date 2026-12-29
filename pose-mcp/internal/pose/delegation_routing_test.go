@@ -133,7 +133,7 @@ func TestRunProvenanceReadsTheSealedImplementation(t *testing.T) {
 	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
 		t.Fatalf("the sealed identity was not read: %v", blockers)
 	}
-	a := f.store.DescribeReviewAssurance(f.bundle, &att)
+	a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att)
 	if a.Run == nil || a.Run.IndependenceAchieved != IndependenceDifferentVendor || a.Run.ImplementationSource != ImplementationDeclared || !strings.Contains(RenderReviewAssurance(a), "independence achieved different-vendor") {
 		t.Fatalf("assurance: %+v", a.Run)
 	}

@@ -48,7 +48,7 @@ func TestReviewTrustTimeHistorySurvivesExpiryWithoutHistoricalAuthorization(t *t
 	if b := attestationAuthorityFor(s).verifiedAuthorityBlockers(f.bundle, att); len(b) != 0 {
 		t.Fatal(b)
 	}
-	a := s.DescribeReviewAssurance(f.bundle, &att)
+	a := Assurances(s).DescribeReviewAssurance(f.bundle, &att)
 	if a.ReviewerIdentity != ReviewIdentityAssuranceVerified || a.Temporal.CurrentValidity != "invalid-claim" {
 		t.Fatalf("%+v", a)
 	}
@@ -95,7 +95,7 @@ func TestReviewTrustTimeFutureAndReverseClaimsAreRejected(t *testing.T) {
 			}
 			att = resignAuthorityAttestation(t, f, att)
 			s := f.store.atReviewTime(f.now)
-			if len(attestationAuthorityFor(s).verifiedAuthorityBlockers(f.bundle, att)) == 0 || s.DescribeReviewAssurance(f.bundle, &att).ReviewerIdentity == ReviewIdentityAssuranceVerified {
+			if len(attestationAuthorityFor(s).verifiedAuthorityBlockers(f.bundle, att)) == 0 || Assurances(s).DescribeReviewAssurance(f.bundle, &att).ReviewerIdentity == ReviewIdentityAssuranceVerified {
 				t.Fatal("invalid time context verified")
 			}
 		})

@@ -97,7 +97,7 @@ func TestReviewRecordIsDryRunByDefaultAndCloseIsReviewGated(t *testing.T) {
 	if code := cmdReviewRecord(root, args, &out, &errOut); code != 0 {
 		t.Fatalf("apply code=%d err=%s", code, errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
 	if err != nil || !state.Review.Approved || state.Terminal {
 		t.Fatalf("unexpected pre-close state=%+v err=%v", state, err)
 	}
@@ -105,7 +105,7 @@ func TestReviewRecordIsDryRunByDefaultAndCloseIsReviewGated(t *testing.T) {
 	if code := cmdClose(root, []string{"spec:alpha"}, &out, &errOut); code != 0 {
 		t.Fatalf("close code=%d err=%s", code, errOut.String())
 	}
-	state, err = (posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
+	state, err = posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
 	if err != nil || !state.Terminal {
 		t.Fatalf("unexpected terminal state=%+v err=%v", state, err)
 	}
@@ -208,7 +208,7 @@ func TestReviewRecordRequiresRequiredToolDispositions(t *testing.T) {
 	if code := cmdReviewRecord(root, args, &out, &errOut); code != 0 {
 		t.Fatalf("explicit required tools were rejected: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	eval, err := (posemodel.Store{Root: root}).ReviewCheck("spec:alpha")
+	eval, err := posemodel.ReviewChecks(posemodel.Store{Root: root}).ReviewCheck("spec:alpha")
 	if err != nil || !eval.Approved || eval.Current == nil || len(eval.Current.Tools) != len(mustReviewPlan(t, root).Tools) {
 		t.Fatalf("recorded tool coverage did not approve: eval=%+v err=%v", eval, err)
 	}
@@ -439,7 +439,7 @@ func TestReviewPlanGroupsRepeatedWarningsAndPresentsActionableToolPhases(t *test
 
 func mustReviewPlan(t *testing.T, root string) posemodel.ReviewPlan {
 	t.Helper()
-	plan, err := (posemodel.Store{Root: root}).ReviewPlan("spec:alpha")
+	plan, err := posemodel.ReviewPlans(posemodel.Store{Root: root}).ReviewPlan("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -590,7 +590,7 @@ func TestPoseCloseWithLiveGitTrailerNoReport(t *testing.T) {
 	if code := cmdClose(root, []string{"spec:alpha"}, &out, &errOut); code != 0 {
 		t.Fatalf("pose close should succeed with live git trailer without prior report history: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout, got state=%+v err=%v", state, err)
 	}
@@ -752,7 +752,7 @@ Nenhum
 	if code := cmdClose(root, []string{"spec:adr-doc"}, &out, &errOut); code != 0 {
 		t.Fatalf("pose close failed: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:adr-doc")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:adr-doc")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout for doc-only spec, got: %+v err=%v", state, err)
 	}
@@ -878,7 +878,7 @@ Nenhum
 	if code := cmdClose(root, []string{"spec:my-feature"}, &out, &errOut); code != 0 {
 		t.Fatalf("pose close failed: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:my-feature")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:my-feature")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout for single-module spec with root files, got: %+v err=%v", state, err)
 	}
@@ -1025,7 +1025,7 @@ delivers: contract:my-contract
 	if code := cmdClose(root, []string{"spec:my-contract-spec"}, &out, &errOut); code != 0 {
 		t.Fatalf("pose close failed: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:my-contract-spec")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:my-contract-spec")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout for single-module spec with subdirectory target, got: %+v err=%v", state, err)
 	}
@@ -1204,7 +1204,7 @@ delivers: contract:my-contract
 	if code := cmdCloseoutCheck(root, []string{"spec:my-contract-spec"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "closeout.terminal=true") {
 		t.Fatalf("closeout-check over a carried record: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:my-contract-spec")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:my-contract-spec")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout over a carried record, got: %+v err=%v", state, err)
 	}

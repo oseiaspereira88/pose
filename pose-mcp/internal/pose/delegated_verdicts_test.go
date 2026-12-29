@@ -280,7 +280,7 @@ func TestAdjudicationBlocksTheCloseout(t *testing.T) {
 	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", c, err)
 	}
-	state, err := f.store.getCloseoutState("spec:backend", false)
+	state, err := Closeouts(f.store).getCloseoutState("spec:backend", false)
 	if err != nil {
 		t.Fatal(err)
 	}

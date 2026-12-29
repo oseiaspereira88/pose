@@ -11,7 +11,7 @@ type BundlePreparation struct {
 
 // Bundles selects the operation's inputs and archive without a write guard.
 func Bundles(s Store) BundlePreparation {
-	return BundlePreparation{inputs: s.currentReviewInputs, resolver: s.FederatedResolver, listBundles: ReviewArchiveFor(s).ListReviewBundles}
+	return BundlePreparation{inputs: bundleInputsFor(s).currentReviewInputs, resolver: s.FederatedResolver, listBundles: ReviewArchiveFor(s).ListReviewBundles}
 }
 
 // BundleSealer publishes immutable review subjects and records their identity.

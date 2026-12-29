@@ -97,7 +97,7 @@ func TestCausalityCutoffSkipsALateOverlayForOlderScopes(t *testing.T) {
 				p["overlay_adopted_at"] = dates
 			}
 		})
-		result, err := store.ReviewPlan("spec:backend")
+		result, err := ReviewPlans(store).ReviewPlan("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}

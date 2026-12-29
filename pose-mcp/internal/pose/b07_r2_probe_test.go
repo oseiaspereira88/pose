@@ -162,7 +162,7 @@ func TestB07R2LegacyNegativeSameInstant(t *testing.T) {
 	p := filepath.Join(root, ".pose/reviews/rvw-a.md")
 	raw, _ := os.ReadFile(p)
 	os.WriteFile(p, []byte(strings.Replace(string(raw), "decision: approved", "decision: changes-requested", 1)), 0644)
-	v, e := s.ReviewCheck("spec:alpha")
+	v, e := ReviewChecks(s).ReviewCheck("spec:alpha")
 	t.Logf("approved=%v selected=%s err=%v", v.Approved, v.Current.ReviewID, e)
 	if e == nil && v.Approved {
 		t.Error("legacy same-instant rejection hidden by textual id")

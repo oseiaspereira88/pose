@@ -445,7 +445,7 @@ func TestAReservedApprovalIsAnApproval(t *testing.T) {
 		t.Fatal(err, bundle.Blockers)
 	}
 	attestChildReview(t, s, bundle, now.Add(3*time.Minute), "approved-with-reservations")
-	if eval, err := s.ReviewCheck("milestone:program/core"); err != nil || !eval.Approved {
+	if eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err != nil || !eval.Approved {
 		t.Fatalf("the fixture is not approved: %+v %v", eval, err)
 	}
 	if attentionListsCore(t, s) {

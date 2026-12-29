@@ -16,7 +16,7 @@ func TestWithGovernanceReadViewRetriesChangedInputsAndKeepsOnlyRetryOutput(t *te
 	path := filepath.Join(root, "source.txt")
 	var output []byte
 	calls := 0
-	err := (Store{Root: root}).WithGovernanceReadView("index.generate", func(view Store) error {
+	err := WithGovernanceReadView(Store{Root: root}, "index.generate", func(view Store) error {
 		calls++
 		var err error
 		output, err = view.fsys().ReadFile(path)
@@ -40,7 +40,7 @@ func TestWithGovernanceReadViewRefusesRepeatedInterleaving(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"source.txt": "version A\n"})
 	path := filepath.Join(root, "source.txt")
 	calls := 0
-	err := (Store{Root: root}).WithGovernanceReadView("index.generate", func(view Store) error {
+	err := WithGovernanceReadView(Store{Root: root}, "index.generate", func(view Store) error {
 		calls++
 		if _, err := view.fsys().ReadFile(path); err != nil {
 			return err
@@ -59,12 +59,12 @@ func TestIndexBuildReadViewRequiresPrimaryRevisionOnlyWhenCallbackNeedsIt(t *tes
 		Root: root, FederatedProjectID: project,
 		FederatedResolver: &ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: project})},
 	}
-	if err := store.WithGovernanceReadViewForIndexBuild("index.build", func(Store) (bool, error) {
+	if err := WithGovernanceReadViewForIndexBuild(store, "index.build", func(Store) (bool, error) {
 		return false, nil
 	}); err != nil {
 		t.Fatalf("index build with no revision-dependent inputs rejected missing Git HEAD: %v", err)
 	}
-	err := store.WithGovernanceReadViewForIndexBuild("index.build", func(Store) (bool, error) {
+	err := WithGovernanceReadViewForIndexBuild(store, "index.build", func(Store) (bool, error) {
 		return true, nil
 	})
 	if !errors.Is(err, ErrGovernanceReadViewUnknown) {
@@ -82,7 +82,7 @@ func TestGovernanceReadViewAuditsStagedPreviewIdentity(t *testing.T) {
 				t.Fatal(err)
 			}
 			calls := 0
-			err := (Store{Root: root, FS: preview}).WithGovernanceReadView("index.generate", func(view Store) error {
+			err := WithGovernanceReadView(Store{Root: root, FS: preview}, "index.generate", func(view Store) error {
 				calls++
 				raw, err := view.fsys().ReadFile(path)
 				if err != nil {
@@ -155,7 +155,7 @@ func TestGovernanceReadViewCallbackFailurePreservesAuditedCauses(t *testing.T) {
 				}
 			}
 			calls := 0
-			err := (Store{Root: root, FS: dirFiles}).WithGovernanceReadView("index.generate", func(view Store) error {
+			err := WithGovernanceReadView(Store{Root: root, FS: dirFiles}, "index.generate", func(view Store) error {
 				calls++
 				if mode == "audit-budget" {
 					if _, err := view.fsys().ReadDir(directory); err != nil {

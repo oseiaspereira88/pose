@@ -137,7 +137,7 @@ func specsDir(projectRoot string) string { return InstancePath(projectRoot, "spe
 // method value must recheck the binding even after a shared view retires.
 func Specs(store Store) specapi.Catalogue {
 	return specapi.Catalogue{Open: func() (specapi.View, error) {
-		s, err := store.prepareReviewOperationRead()
+		s, err := prepareReviewOperationRead(store)
 		if err != nil {
 			return specapi.View{}, err
 		}

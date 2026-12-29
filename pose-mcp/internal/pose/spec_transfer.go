@@ -284,7 +284,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		if !destinationExists || destinationSpec.Status != "done" {
 			return plan, specTransferError("destination-spec-not-terminal")
 		}
-		closeout, err := destinationStore.GetCloseoutState("spec:" + request.Destination.Slug)
+		closeout, err := Closeouts(destinationStore).GetCloseoutState("spec:" + request.Destination.Slug)
 		if err != nil || !closeout.Terminal {
 			return plan, specTransferError("destination-closeout-not-terminal")
 		}

@@ -52,7 +52,7 @@ func TestADoneSpecSealedWithTheGateKeepsItsPlanAndItsApproval(t *testing.T) {
 	}
 	attestChildReview(t, s, bundle, reviewFixtureNow.Add(60e9), "approved")
 	markDone(t, root)
-	plan, err := s.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,7 +85,7 @@ func TestADoneSpecSealedWithoutTheGateGainsNone(t *testing.T) {
 	}
 	editRoadmapFixture(t, root, "- specs: backend\n", "- specs: backend\n\n**Exit gate:** declared later.\n")
 	markDone(t, root)
-	plan, err := s.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestADoneSpecSealedWithoutTheGateGainsNone(t *testing.T) {
 // R3: an open spec is prepared as before; R2: a spec of several members, as before.
 func TestAnOpenSpecStillOwesTheGate(t *testing.T) {
 	_, s := soleMemberWithAGate(t)
-	plan, err := s.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestADoneSpecWithUnreadableSealedHistoryReportsItInsteadOfDroppingTheGate(t
 	markDone(t, root)
 	// A malformed bundle of the same scope: the history is no longer readable whole.
 	federatedTestWrite(t, root, ".pose/review-bundles/rvb-0000000000000000.json", "{not json")
-	plan, err := s.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

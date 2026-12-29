@@ -42,7 +42,7 @@ func doctorMemoFixture(t *testing.T, n int) (Store, []string) {
 	approveMember(t, s, reviewFixtureNow.Add(10*time.Minute))
 	s = s.atReviewTime(reviewFixtureNow.Add(24 * time.Hour))
 	for _, ref := range refs {
-		state, err := s.GetCloseoutState(ref)
+		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err != nil || state.Review.CloseoutReview == nil {
 			t.Fatalf("receipt fixture %s: %+v %v", ref, state, err)
 		}
@@ -59,7 +59,7 @@ func doctorMemoFixture(t *testing.T, n int) (Store, []string) {
 
 func doctorMemoOperation(t *testing.T, s Store, run func(Store)) {
 	t.Helper()
-	err := s.WithReviewOperationView(func(shared Store) { shared.withDoctorCloseoutMemo(run) })
+	err := WithReviewOperationView(s, func(shared Store) { shared.withDoctorCloseoutMemo(run) })
 	if err != nil && !errors.Is(err, ErrGovernanceReadViewUnknown) {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestDoctorCloseoutMemoLinearEquivalenceAndCount(t *testing.T) {
 			want, wantErr := plain.doctorMemoClosedByReceipt(ref)
 			got, err := query.doctorMemoClosedByReceipt(ref)
 			if wantErr != nil || err != nil || !want || got != want {
-				state, _ := plain.getCloseoutState(ref, true)
+				state, _ := Closeouts(plain).getCloseoutState(ref, true)
 				t.Fatalf("%s: memo=%v/%v plain=%v/%v blockers=%v", ref, got, err, want, wantErr, state.Blockers)
 			}
 		}
@@ -254,7 +254,7 @@ func TestDoctorCloseoutMemoErrorsAndRemoteBoundary(t *testing.T) {
 
 func TestDoctorCloseoutMemoBindingRefused(t *testing.T) {
 	s, refs := doctorMemoFixture(t, 1)
-	err := s.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(s, func(shared Store) {
 		shared.withDoctorCloseoutMemo(func(query Store) {
 			if closed, err := query.doctorMemoClosedByReceipt(refs[0]); err != nil || !closed {
 				t.Fatal(closed, err)
@@ -286,7 +286,7 @@ func TestDoctorCloseoutMemoFallbackKeepsCallerClock(t *testing.T) {
 		if !explicit {
 			input.reviewTime = nil
 		}
-		err := input.WithReviewOperationView(func(shared Store) {
+		err := WithReviewOperationView(input, func(shared Store) {
 			before := shared.reviewTime
 			shared.withDoctorCloseoutMemo(func(query Store) {
 				if query.doctorCloseoutMemo != nil || query.reviewTime != before {
@@ -312,7 +312,7 @@ func TestDoctorCloseoutMemoForeignSpecProofIsNotRetained(t *testing.T) {
 	s.FederatedResolver = &resolver
 	s = s.atReviewTime(reviewFixtureNow.Add(24 * time.Hour))
 	ref := "milestone:program/core"
-	state, err := s.GetCloseoutState(ref)
+	state, err := Closeouts(s).GetCloseoutState(ref)
 	if err != nil || state.Review.CloseoutReview == nil {
 		t.Fatal(state, err)
 	}
@@ -329,7 +329,7 @@ func TestDoctorCloseoutMemoForeignSpecProofIsNotRetained(t *testing.T) {
 		for i := 0; i < 2; i++ {
 			closed, err := query.doctorMemoClosedByReceipt(ref)
 			if err != nil || !closed {
-				state, _ := query.getCloseoutState(ref, true)
+				state, _ := Closeouts(query).getCloseoutState(ref, true)
 				t.Fatalf("foreign fixture not terminal: %v %v %v", closed, err, state.Blockers)
 			}
 		}

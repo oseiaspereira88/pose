@@ -91,7 +91,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 
 func captureIndexMaterialPreflight(store posepkg.Store) (index.Preflight, error) {
 	var preflight index.Preflight
-	err := store.WithGovernanceReadViewForIndexBuild("index.generate.preflight", func(captured posepkg.Store) (bool, error) {
+	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate.preflight", func(captured posepkg.Store) (bool, error) {
 		material, err := posepkg.BuildIndexFederatedMaterialIn(captured)
 		if err != nil {
 			return false, err
@@ -107,7 +107,7 @@ func captureIndexMaterialPreflight(store posepkg.Store) (index.Preflight, error)
 
 func (op *patchRead) captureIndexGeneration(store posepkg.Store) (index.Build, error) {
 	var built index.Build
-	err := store.WithGovernanceReadViewForIndexBuild("index.generate", func(captured posepkg.Store) (bool, error) {
+	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate", func(captured posepkg.Store) (bool, error) {
 		op.verifySources = nil
 		attempt, err := op.buildIndexGenerationIn(captured)
 		if err != nil {

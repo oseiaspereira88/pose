@@ -293,7 +293,7 @@ func TestActionTargetActualGatesRecomposeCrossDestinationAtWrite(t *testing.T) {
 		slug string
 		want bool
 	}{{"storage", false}, {"beta", true}} {
-		state, e := s.GetCloseoutState("spec:" + tc.slug)
+		state, e := Closeouts(s).GetCloseoutState("spec:" + tc.slug)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -363,7 +363,7 @@ func TestActionTargetMalformedMembershipCannotEraseKnownRestrictions(t *testing.
 			if coverageOf(report, "action-requests").State != CoverageStateIncomplete {
 				t.Fatal("malformed membership hidden")
 			}
-			state, e := s.GetCloseoutState("spec:storage")
+			state, e := Closeouts(s).GetCloseoutState("spec:storage")
 			if e != nil || !hasDiagnostic(state, "action-request-pending") {
 				t.Fatalf("known closeout restriction erased: %+v %v", state, e)
 			}

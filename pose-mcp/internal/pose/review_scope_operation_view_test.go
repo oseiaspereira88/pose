@@ -14,9 +14,9 @@ func TestGovernanceReadViewRoadmapChildrenKeepAuthorizedBinding(t *testing.T) {
 	store, _, _ := retentionFixture(t)
 	writeReviewFixture(t, store.Root, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\n---\n# Program\n\n## Milestone: core\n- specs: backend\n")
 	bindCurrentReviewFixture(t, store)
-	err := store.WithReviewCoordinator(func(shared Store) error {
-		return shared.WithReviewScopeOperationView(func(scope Store) error {
-			state, err := scope.GetCloseoutState("roadmap:program")
+	err := WithReviewCoordinator(store, func(shared Store) error {
+		return WithReviewScopeOperationView(shared, func(scope Store) error {
+			state, err := Closeouts(scope).GetCloseoutState("roadmap:program")
 			if err == nil && (len(state.Children) != 1 || len(state.Children[0].Children) != 1) {
 				t.Fatalf("children were not evaluated: %+v", state)
 			}
@@ -35,7 +35,7 @@ func TestGovernanceReadViewScopeCoordinatorRetainsCallbackAndAuditFailure(t *tes
 		t.Fatal(err)
 	}
 	callbackFailure := errors.New("domain evaluation failed")
-	err := (Store{Root: root}).WithReviewCoordinator(func(shared Store) error {
+	err := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
 		if _, err := shared.fsys().ReadFile(path); err != nil {
 			return err
 		}
@@ -56,7 +56,7 @@ func TestGovernanceReadViewScopeCoordinatorRefusesRetiredOrChangedBinding(t *tes
 			var retained Store
 			var scopeErr error
 			called := false
-			outerErr := (Store{Root: root}).WithReviewCoordinator(func(shared Store) error {
+			outerErr := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
 				retained = shared
 				if kind == "retired" {
 					return nil
@@ -72,14 +72,14 @@ func TestGovernanceReadViewScopeCoordinatorRefusesRetiredOrChangedBinding(t *tes
 				case "files":
 					bad.FS = NativeFiles()
 				}
-				scopeErr = bad.WithReviewScopeOperationView(func(Store) error { called = true; return nil })
+				scopeErr = WithReviewScopeOperationView(bad, func(Store) error { called = true; return nil })
 				return scopeErr
 			})
 			if kind == "retired" {
 				if outerErr != nil {
 					t.Fatal(outerErr)
 				}
-				scopeErr = retained.WithReviewScopeOperationView(func(Store) error { called = true; return nil })
+				scopeErr = WithReviewScopeOperationView(retained, func(Store) error { called = true; return nil })
 			}
 			if scopeErr == nil || called {
 				t.Fatalf("scope borrowed an unauthorized binding: callback=%t err=%v", called, scopeErr)
@@ -90,7 +90,7 @@ func TestGovernanceReadViewScopeCoordinatorRefusesRetiredOrChangedBinding(t *tes
 
 func TestGovernanceReadViewScopeCoordinatorParallelClosuresStayIndependent(t *testing.T) {
 	root, path := d7ProbeCoordinatorRoot(t)
-	err := (Store{Root: root}).WithReviewCoordinator(func(shared Store) error {
+	err := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
 		const count = 4
 		errs := make(chan error, count)
 		var wg sync.WaitGroup
@@ -98,7 +98,7 @@ func TestGovernanceReadViewScopeCoordinatorParallelClosuresStayIndependent(t *te
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				errs <- shared.WithReviewScopeOperationView(func(scope Store) error {
+				errs <- WithReviewScopeOperationView(shared, func(scope Store) error {
 					rv, _ := governanceReadViewFromFiles(scope.fsys())
 					rv.operation.budgetMu.Lock()
 					rv.operation.inputBytes = governanceReadViewMaxInputBytes - 40
@@ -145,10 +145,10 @@ func TestGovernanceReadViewScopeCoordinatorHistoricalApprovalAndLaterRejection(t
 			addMatrixCheck(t, store)
 			bindCurrentReviewFixture(t, store)
 			var state CloseoutState
-			err := store.WithReviewCoordinator(func(shared Store) error {
-				return shared.WithReviewScopeOperationView(func(scope Store) error {
+			err := WithReviewCoordinator(store, func(shared Store) error {
+				return WithReviewScopeOperationView(shared, func(scope Store) error {
 					var err error
-					state, err = scope.GetCloseoutState("spec:backend")
+					state, err = Closeouts(scope).GetCloseoutState("spec:backend")
 					return err
 				})
 			})
@@ -169,11 +169,11 @@ func TestGovernanceReadViewScopeCoordinatorAuditsCatalogueAfterScopes(t *testing
 	if err := os.WriteFile(sp, []byte(original), 0600); err != nil {
 		t.Fatal(err)
 	}
-	err := (Store{Root: root}).WithReviewCoordinator(func(shared Store) error {
+	err := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
 		if _, err := Specs(shared).List("", ""); err != nil {
 			return err
 		}
-		if err := shared.WithReviewScopeOperationView(func(scope Store) error { _, err := scope.fsys().ReadFile(path); return err }); err != nil {
+		if err := WithReviewScopeOperationView(shared, func(scope Store) error { _, err := scope.fsys().ReadFile(path); return err }); err != nil {
 			return err
 		}
 		return os.WriteFile(sp, []byte(strings.Replace(original, "status: done", "status: draft", 1)), 0600)

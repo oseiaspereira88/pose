@@ -8,7 +8,7 @@ import "testing"
 func TestOneOperationHasOneAllowanceAcrossRoots(t *testing.T) {
 	root, _ := d7ProbeCoordinatorRoot(t)
 	other, _ := d7ProbeCoordinatorRoot(t)
-	err := (Store{Root: root}).WithReviewCoordinator(func(shared Store) error {
+	err := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
 		federated := Store{Root: other, FS: shared.FS}
 		if a, b := reviewInventory(shared.fsys(), shared.inventory), reviewInventory(federated.fsys(), federated.inventory); a != b {
 			t.Error("N807: a federated root opened an allowance of its own")

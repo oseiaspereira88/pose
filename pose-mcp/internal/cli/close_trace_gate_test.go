@@ -49,7 +49,7 @@ func TestCloseTraceGateRefusesAnIncompleteTrace(t *testing.T) {
 	if code := cmdClose(root, []string{"spec:alpha"}, &out, &errOut); code != 0 {
 		t.Fatalf("a traced spec was refused: %s", errOut.String())
 	}
-	if state, _ := (posemodel.Store{Root: root}).GetCloseoutState("spec:alpha"); !state.Terminal {
+	if state, _ := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:alpha"); !state.Terminal {
 		t.Fatal("a traced spec did not close")
 	}
 }

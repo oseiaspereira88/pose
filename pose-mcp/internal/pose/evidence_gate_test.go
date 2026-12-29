@@ -110,7 +110,7 @@ func TestClosedScopeKeepsItsDerivedSeal(t *testing.T) {
 		if err != nil || !verification.Approved || !verification.Fresh {
 			t.Fatalf("%s: verify lost the approval: %+v %v", when, verification, err)
 		}
-		eval, err := s.ReviewCheck("spec:backend")
+		eval, err := ReviewChecks(s).ReviewCheck("spec:backend")
 		if err != nil || !eval.Approved {
 			t.Fatalf("%s: review-check lost the approval: %+v %v", when, eval, err)
 		}

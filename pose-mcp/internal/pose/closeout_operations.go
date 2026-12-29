@@ -30,7 +30,7 @@ func CloseoutPlans(s Store) CloseoutPlanner {
 				applyCloseoutPlanReadView(plan, metadata, ref, audit)
 			})
 		},
-		spec: Specs(s).Get, state: s.GetCloseoutState,
+		spec: Specs(s).Get, state: Closeouts(s).GetCloseoutState,
 		openDependencies: specDependencyReaderFor(s).openSpecDependencies,
 		amendments:       Amendments(s).InspectAmendmentHistory,
 		verify:           Verification(s).VerifyReviewBundle, prepare: Attestations(s).PrepareReviewAttestation,

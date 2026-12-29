@@ -32,7 +32,7 @@ func TestOneMemberMilestoneInheritsItsSpec(t *testing.T) {
 	if eval := verifyAndCloseoutAgree(t, s, "milestone:program/core"); !eval.Approved {
 		t.Fatalf("closeout disagrees: %+v", eval)
 	}
-	state, err := s.GetCloseoutState("milestone:program/core")
+	state, err := Closeouts(s).GetCloseoutState("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestTheSpecAnswersForTheExitGate(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/specs/pending.md", strings.Replace(mustReadFile(t, root, ".pose/specs/pending.md"), "status: draft", "status: in-progress", 1))
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "started")
-	plan, err := s.ReviewPlan("spec:pending")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:pending")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestTheSpecAnswersForTheExitGate(t *testing.T) {
 	if !found {
 		t.Fatalf("the plan does not carry the gate: %+v", plan.Criteria)
 	}
-	done, err := s.ReviewPlan("spec:backend")
+	done, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestARoadmapDeclaresUnreviewedMilestones(t *testing.T) {
 	if scopeLifecycleFor(s).declaredUnreviewed(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "later"}) != "" {
 		t.Fatal("a milestone with an open member stood on the declaration")
 	}
-	if eval, err := s.ReviewCheck("roadmap:program"); err != nil || eval.Approved {
+	if eval, err := ReviewChecks(s).ReviewCheck("roadmap:program"); err != nil || eval.Approved {
 		t.Fatalf("the declaration approved the roadmap: %+v %v", eval, err)
 	}
 }
@@ -220,7 +220,7 @@ func TestTheReasonIsSealedByTheRoadmap(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		digest, err := s.ScopeDigest("roadmap:program")
+		digest, err := ScopeDigests(s).ScopeDigest("roadmap:program")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -293,7 +293,7 @@ func TestADeclarationRescuesATerminalSingleton(t *testing.T) {
 	source.FederatedProjectID, source.FederatedResolver = "source", s.FederatedResolver
 	bindCurrentReviewFixture(t, source)
 	bindCurrentReviewFixture(t, s)
-	state, err := s.GetCloseoutState("milestone:program/core")
+	state, err := Closeouts(s).GetCloseoutState("milestone:program/core")
 	if err != nil || !state.Terminal {
 		t.Fatalf("closeout disagrees: blockers=%+v limitations=%+v read_view=%+v %v", state.Blockers, state.Limitations, state.ReadView, err)
 	}
@@ -315,7 +315,7 @@ func TestAnExternalConsumerHoldsTheRoadmapOfADeclaredMilestone(t *testing.T) {
 	identity := ArtifactRef{Kind: "milestone", Slug: "program", Milestone: "core", Project: "coordinator"}
 	_, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(root))
 	if !strings.Contains(strings.Join(blockers, " "), "source-review-not-approved") {
-		state, stateErr := s.GetCloseoutState("milestone:program/core")
+		state, stateErr := Closeouts(s).GetCloseoutState("milestone:program/core")
 		t.Fatalf("a declaration stood as proof with no reviewed roadmap: %v; limitations=%v read_view=%+v state_error=%v", blockers, state.Limitations, state.ReadView, stateErr)
 	}
 	roadmap, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
@@ -348,7 +348,7 @@ func TestEachExitGateHasItsOwnCriterion(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/specs/pending.md", strings.Replace(mustReadFile(t, root, ".pose/specs/pending.md"), "status: draft", "status: in-progress", 1))
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "gates")
-	plan, err := s.ReviewPlan("spec:pending")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:pending")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -21,7 +21,7 @@ func TestDelegationHistoryInventoryLifetime(t *testing.T) {
 	}
 	var bound DelegationHistory
 	var budget *reviewInventoryBudget
-	if err := store.WithReviewOperationView(func(st Store) {
+	if err := WithReviewOperationView(store, func(st Store) {
 		bound = Delegations(st)
 		budget = st.inventory
 		if budget == nil || bound.beginListing().inventory != budget {

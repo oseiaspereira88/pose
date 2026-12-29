@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 47 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 28 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -936,6 +936,49 @@ Discover atualizou a análise local. Integrate ainda identifica três
 rotas sem consumidor observado (/healthz, /mcp e /admin/refresh) e
 tech-debt aponta quatro itens sem cobertura. R1 e R2 permanecem abertos.
 
+### Vigésima segunda passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 47 para 28 métodos desde a4df4d23b. Desde 3a97c048f,
+saíram 735 de 763 métodos (96,3%). O teto por AST passou a 16 métodos
+públicos, 12 privados e 17 campos adicionais.
+
+AB. ReviewPlanner abre a geração de índices por chamada. ScopeDigestReader
+resolve os membros e valida a linhagem. ReviewChecker recompõe a avaliação
+em cada tentativa auditada e associa a garantia da revisão. AssuranceReader
+consulta os suplementos da atestação quando ela existe.
+
+AC. CloseoutReader vincula o resolvedor autorizado a uma cópia da operação.
+Os filhos mantêm o projeto, o resolvedor e a travessia de revisão ao
+calcular o fechamento sem repetir a aceitação federada.
+
+AD. O plano e a evidência de bundleInputView compartilham a geração fixada.
+TestReviewReadersPinPerOperation publica uma segunda geração e verifica
+que a primeira segue visível nas leituras em curso, inclusive no plano
+interno do bundle. Novas operações enxergam a publicação.
+
+AF. A coordenação das visões de revisão e captura de governança passou
+para funções de composição que ainda recebem Store. finishReviewOperation
+reúne os erros dos callbacks, do catálogo e da auditoria final. Permanecem
+em Store as transições internas da visão de governança, o relógio e o
+orçamento de inventário. R1 e R2 seguem em aberto.
+
+A compilação, go vet ./... e o teto de Store em ./... passaram.
+Passaram 109 testes selecionados e 37 execuções com -race.
+O ensaio opcional TestReviewCheckHistoryBudget passou em Linux com
+33 processos Git e 224,33 ms no review-check. A suíte integral e pose-dist
+continuam pendentes.
+
+A comparação com a4df4d23b cobriu 111 casos CLI e 231 MCP, incluindo
+recusas. No MCP, foram excluídos evaluated_at e observed_at nos relatórios
+pertinentes. Os oito arquivos de índice, a selagem de teste (7.615 bytes)
+e os briefs de revisão, adjudicação e smoke coincidiram byte a byte.
+A listagem de specs coincidiu. Attention produziu as mesmas 1.244
+obrigações após excluir horários de geração e medições de duração.
+
+Discover atualizou a análise local. Integrate continua sem observar
+consumidores de /healthz, /mcp e /admin/refresh. Tech-debt encontrou
+quatro itens sem cobertura e duas fontes ilegíveis.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -1034,9 +1077,9 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Concentrar a próxima extração no planejamento de revisões, estado de
-   fechamento e preparação de bundles. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 47 métodos.
+2. Concentrar a próxima extração nos fatos das specs, na linhagem de
+   remediação e nas restrições de efeitos governados. Comparar bytes de briefs, índices, CLI e MCP antes de
+   retirar métodos públicos. Preservar o teto de 28 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

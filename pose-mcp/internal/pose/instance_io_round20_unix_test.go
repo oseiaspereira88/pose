@@ -79,7 +79,7 @@ func TestSettingsThroughTheReadViewUseTheConfinedRead(t *testing.T) {
 	s := Store{Root: root}
 	var readErr error
 	var exists bool
-	_ = s.WithReviewOperationView(func(op Store) {
+	_ = WithReviewOperationView(s, func(op Store) {
 		_, exists, readErr = readSettingsRaw(op.fsys(), root)
 	})
 	if readErr == nil && exists {
@@ -92,7 +92,7 @@ func TestSettingsThroughTheReadViewUseTheConfinedRead(t *testing.T) {
 	if err := os.Rename(elsewhere, policy); err != nil {
 		t.Fatal(err)
 	}
-	_ = s.WithReviewOperationView(func(op Store) {
+	_ = WithReviewOperationView(s, func(op Store) {
 		_, exists, readErr = readSettingsRaw(op.fsys(), root)
 	})
 	if readErr != nil || !exists {
@@ -149,7 +149,7 @@ func TestTheSettingsCaptureIsTheConfinedRead(t *testing.T) {
 	}
 	var obs *governanceReadFileObservation
 	var readErr error
-	_ = (Store{Root: root}).WithReviewOperationView(func(op Store) {
+	_ = WithReviewOperationView(Store{Root: root}, func(op Store) {
 		_, _, readErr = readSettingsRaw(op.fsys(), root)
 		view, _ := governanceReadViewFromFiles(op.fsys())
 		if view == nil {

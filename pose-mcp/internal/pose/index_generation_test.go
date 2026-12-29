@@ -841,7 +841,7 @@ func TestIndexGenerationAReviewPlanReadsTheSetOnce(t *testing.T) {
 	reads := 0
 	defer func() { IndexReadFault = nil }()
 	IndexReadFault = func(string) { reads++ }
-	if _, err := store.ReviewPlan("spec:backend"); err != nil {
+	if _, err := ReviewPlans(store).ReviewPlan("spec:backend"); err != nil {
 		t.Fatal(err)
 	}
 	if reads != 1 {

@@ -103,11 +103,11 @@ func reviewVerifiedSeparation(independence string) string {
 // DescribeReviewAssurance discloses a bundle attestation. att may be nil when
 // the bundle has no attestation yet; the disclosure then states what will be
 // required and that nothing was verified.
-func (s Store) DescribeReviewAssurance(bundle ReviewBundle, att *ReviewAttestation) ReviewAssurance {
-	s = s.reviewOperation()
-	out := reviewAssuranceReaderFor(s).describeReviewAssurance(bundle, att)
+func (r AssuranceReader) DescribeReviewAssurance(bundle ReviewBundle, att *ReviewAttestation) ReviewAssurance {
+	assurance, records := r.open()
+	out := assurance.describeReviewAssurance(bundle, att)
 	if att != nil {
-		supplements, _ := ReviewRecordsFor(s).ListReviewAttributionSupplements(att.AttestationID)
+		supplements, _ := records.ListReviewAttributionSupplements(att.AttestationID)
 		attribution := DescribeReviewAttribution(*att, out, supplements)
 		out.Attribution = &attribution
 	}

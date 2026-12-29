@@ -82,7 +82,7 @@ func TestSignedPreviewIsWhatTheEnvelopeRecordsAndTheConfirmationIsVerified(t *te
 	if recorded.AttestationID != completed.AttestationID {
 		t.Fatalf("recorded %s, signed %s", recorded.AttestationID, completed.AttestationID)
 	}
-	assurance := f.store.DescribeReviewAssurance(f.bundle, &recorded)
+	assurance := Assurances(f.store).DescribeReviewAssurance(f.bundle, &recorded)
 	if assurance.Attribution == nil || assurance.Attribution.ConfirmationAssurance != ReviewIdentityAssuranceVerified {
 		t.Fatalf("a signed human confirmation was not verified: %+v", assurance.Attribution)
 	}
@@ -129,7 +129,7 @@ func TestAnAgentConfirmationStaysDeclared(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	assurance := f.store.DescribeReviewAssurance(f.bundle, &recorded)
+	assurance := Assurances(f.store).DescribeReviewAssurance(f.bundle, &recorded)
 	if assurance.Attribution == nil || assurance.Attribution.ConfirmationAssurance != ReviewIdentityAssuranceDeclared {
 		t.Fatalf("an agent confirmation was disclosed as %+v", assurance.Attribution)
 	}

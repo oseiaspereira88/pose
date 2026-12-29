@@ -22,7 +22,7 @@ var (
 // not be used to publish a derived result. The callback must keep its outputs
 // in memory; publishers write through the caller's original guarded Store only
 // after this method succeeds.
-func (s Store) WithGovernanceReadView(producer string, run func(Store) error) error {
+func WithGovernanceReadView(s Store, producer string, run func(Store) error) error {
 	if run == nil {
 		return errors.New("pose: governance read view callback is required")
 	}
@@ -38,7 +38,7 @@ func (s Store) WithGovernanceReadView(producer string, run func(Store) error) er
 // the index inputs depend on a Git source revision. A missing primary HEAD is
 // captured and audited as data; the callback returns true when that revision
 // is semantically required by the generation it produced.
-func (s Store) WithGovernanceReadViewForIndexBuild(producer string, run func(Store) (requiresPrimaryRevision bool, err error)) error {
+func WithGovernanceReadViewForIndexBuild(s Store, producer string, run func(Store) (requiresPrimaryRevision bool, err error)) error {
 	if run == nil {
 		return errors.New("pose: governance read view callback is required")
 	}

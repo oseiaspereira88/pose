@@ -127,7 +127,7 @@ func TestPolicyScopeInvalidProtectedBaselineCannotDowngradeToWarning(t *testing.
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	writeReviewFixture(t, root, ".pose/policy/review.json", protectedBaselinePolicy)
-	_, err := s.ReviewPlan("spec:governance")
+	_, err := ReviewPlans(s).ReviewPlan("spec:governance")
 	if err == nil || !strings.Contains(err.Error(), "protected review policy baseline") || !strings.Contains(err.Error(), `identity_assurance["spce"]`) {
 		t.Fatalf("invalid baseline became unprotected plan: %v", err)
 	}

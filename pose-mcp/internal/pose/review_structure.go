@@ -370,6 +370,6 @@ func reviewPlanningFor(s Store) reviewPlanning {
 		soleMember:          closeoutMembersFor(s).soleMemberOf,
 		lastOpenMember:      closeoutMembersFor(s).lastOpenMemberOf,
 		integrity:           DeliveryFor(s).GetDeliveryIntegrity,
-		reviewBundleSubject: s.reviewBundleSubject,
+		reviewBundleSubject: bundleViewFor(s).reviewBundleSubject,
 	}
 }

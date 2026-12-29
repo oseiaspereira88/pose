@@ -14,7 +14,7 @@ func ReviewArchiveFor(s Store) ReviewArchive {
 		evidence: Evidence(s),
 		headers:  reviewReaderFor(s),
 		prepare: func() (ReviewArchive, error) {
-			current, err := s.prepareReviewOperationRead()
+			current, err := prepareReviewOperationRead(s)
 			if err != nil {
 				return ReviewArchive{}, err
 			}

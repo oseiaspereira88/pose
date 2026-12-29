@@ -209,7 +209,7 @@ func TestDelegatedReviewCapabilityDisclosesOnlyAnExplicitRefusal(t *testing.T) {
 		writeReviewFixture(t, root, ".pose/policy/review.json", string(raw))
 	}
 	write()
-	legacy, err := s.ReviewPlan("spec:backend")
+	legacy, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil || legacy.Independence != "different-actor" || len(legacy.Limitations) != 0 {
 		t.Fatal(legacy, err)
 	}
@@ -247,7 +247,7 @@ func TestDelegatedReviewCapabilityDisclosesOnlyAnExplicitRefusal(t *testing.T) {
 	}
 	graphRaw, _ = json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(graphRaw))
-	plan, err := s.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil || plan.Independence != "same-actor-separate-execution" || !containsString(plan.Limitations, ReviewLimitationDelegationDisabled) {
 		t.Fatal(plan, err)
 	}
@@ -272,7 +272,7 @@ func TestDelegatedReviewCapabilityDisclosesOnlyAnExplicitRefusal(t *testing.T) {
 	}
 	p["reviewer_independence"] = map[string]string{"spec": "mandatory-human"}
 	write()
-	human, err := s.ReviewPlan("spec:backend")
+	human, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil || human.Independence != "mandatory-human" || len(human.Limitations) != 0 {
 		t.Fatal(human, err)
 	}
@@ -284,7 +284,7 @@ func TestDelegatedReviewCapabilityDoesNotRelaxAProtectedBaseline(t *testing.T) {
 		p["delegated_review"] = false
 		p["reviewer_independence"] = map[string]string{"spec": "same-actor-separate-execution"}
 	})
-	plan, err := s.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:governance")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +331,7 @@ func TestDelegatedReviewCapabilityProtectsTheAdoptedFloor(t *testing.T) {
 	p["delegated_review"] = false
 	raw, _ = json.Marshal(p)
 	writeReviewFixture(t, root, ".pose/policy/review.json", string(raw))
-	plan, err := s.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:governance")
 	if err != nil || !plan.PolicyBaseline.Protected || len(plan.Limitations) != 0 || !plan.DelegatedRunProofRequired {
 		t.Fatal(plan, err)
 	}

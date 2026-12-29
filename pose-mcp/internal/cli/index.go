@@ -153,7 +153,7 @@ func verifyIndexGeneration(files posepkg.Files, root string, gate *gateOutput, o
 	var view posepkg.IndexGenerationView
 	var stale, unknown []string
 	store := posepkg.Store{Root: root, FS: files}
-	captureErr := store.WithGovernanceReadViewForIndexBuild("index.verify", func(captured posepkg.Store) (bool, error) {
+	captureErr := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.verify", func(captured posepkg.Store) (bool, error) {
 		view = posepkg.IndexReads(captured).ReadIndexGeneration()
 		if view.Status != posepkg.IndexGenerationCurrent {
 			return false, nil

@@ -25,7 +25,7 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 			Paths: []ObservedPath{{Action: "modified", Path: validationMatrixPath}},
 		}
 		graph := DeliveryIntegrityGraph{ChangeSets: []ChangeSet{set}}
-		sub, _, blockers, err := s.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "suite"}, []ReviewPlanComponent{{Path: "svc"}}, graph, nil)
+		sub, _, blockers, err := bundleViewFor(s).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "suite"}, []ReviewPlanComponent{{Path: "svc"}}, graph, nil)
 		if err != nil {
 			t.Fatal(err)
 		}

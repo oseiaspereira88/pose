@@ -39,7 +39,7 @@ func TestABatchCutByTheCeilingLeavesThePerCommitReadsTheirBudget(t *testing.T) {
 		t.Fatalf("fixture: the per-commit reads need %d bytes, more than %d", need, ceiling)
 	}
 	defer posemodel.SetGovernanceReadCeilings(posemodel.GovernanceReadViewMaxInputBytes, ceiling)()
-	err = (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+	err = posemodel.WithGovernanceReadView(posemodel.Store{Root: root}, "index.delivery-integrity", func(s posemodel.Store) error {
 		batched := batchedCommitPatches(changeSetGitStreamIn(s.FS, root, true), commits)
 		// The whole batch does not fit; the patches before its cut are
 		// kept (batch round 29, History132), and each must be the one a
@@ -82,7 +82,7 @@ func TestAPrefetchCutByTheCeilingLeavesThePerCommitListsTheirBudget(t *testing.T
 	run := func(ceiling int64, prefetch bool) (int, error) {
 		defer posemodel.SetGovernanceReadCeilings(ceiling, 1<<30)()
 		prefetched := 0
-		err := (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+		err := posemodel.WithGovernanceReadView(posemodel.Store{Root: root}, "index.delivery-integrity", func(s posemodel.Store) error {
 			if prefetch {
 				prefetched = len(batchedCommitNameStatus(batchedGitOutputFor(s.FS, root), commits))
 			}
@@ -171,7 +171,7 @@ func TestISB10Budget(t *testing.T) {
 		t.Fatalf("fixture: %v", err)
 	}
 	defer posemodel.SetGovernanceReadCeilings(1<<20, int64(len(patch)))()
-	err = (posemodel.Store{Root: root}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+	err = posemodel.WithGovernanceReadView(posemodel.Store{Root: root}, "index.delivery-integrity", func(s posemodel.Store) error {
 		if lists := batchedCommitNameStatus(batchedGitOutputFor(s.FS, root), commits); len(lists) > 0 {
 			t.Errorf("admitted unused prefetch despite tight captured budget")
 		}

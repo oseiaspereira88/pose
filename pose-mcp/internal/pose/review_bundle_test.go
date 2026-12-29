@@ -335,7 +335,7 @@ func TestReviewAttestationDoesNotMutateBundleAndConverges(t *testing.T) {
 		t.Fatalf("bundle did not converge: %+v", verification)
 	}
 	bindCurrentReviewFixture(t, store)
-	evaluation, err := store.ReviewCheck("spec:backend")
+	evaluation, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || !evaluation.Fresh || !evaluation.Approved || evaluation.BundleID != bundle.BundleID || evaluation.AttestationID != att.AttestationID {
 		var readView any
 		if evaluation.ReadView != nil {
@@ -386,7 +386,7 @@ func TestReviewCheckWithholdsFreshApprovalWhenReadViewChanges(t *testing.T) {
 	}
 	changedPolicy := strings.Replace(string(policyRaw), `"enabled": true`, `"enabled": false`, 1)
 	files := &mutateReviewPolicyAfterReadFiles{Files: NativeFiles(), path: filepath.Clean(policyPath), replacement: []byte(changedPolicy)}
-	eval, err := (Store{Root: root, FS: files}).ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(Store{Root: root, FS: files}).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -936,7 +936,7 @@ func TestReviewValidationPreconditionForComponentWithoutTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan, err := store.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1120,7 +1120,7 @@ func TestReviewBundleSubjectUsesCurrentRenameAndClassifiesReleaseMetadata(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	subject, excluded, blockers, err := store.reviewBundleSubject(scope, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
+	subject, excluded, blockers, err := bundleViewFor(store).reviewBundleSubject(scope, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
 	if err != nil || len(blockers) != 0 {
 		t.Fatalf("release rename subject blockers=%v err=%v", blockers, err)
 	}
@@ -1177,7 +1177,7 @@ status: active
 		t.Fatal(err)
 	}
 	graph.ChangeSets = append(graph.ChangeSets, ChangeSet{ID: "cs-unrelated", Spec: "unrelated", ResolvedBase: "base", ResolvedHead: "head", Paths: []ObservedPath{{Action: "created", Path: "api/unrelated.go"}}})
-	subject, _, blockers, err := store.reviewBundleSubject(ScopeRef{Kind: "milestone", Roadmap: "delivery", Milestone: "core"}, []ReviewPlanComponent{{ID: "api", Path: "api"}}, graph, nil)
+	subject, _, blockers, err := bundleViewFor(store).reviewBundleSubject(ScopeRef{Kind: "milestone", Roadmap: "delivery", Milestone: "core"}, []ReviewPlanComponent{{ID: "api", Path: "api"}}, graph, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1503,7 +1503,7 @@ Delivered.
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
 	// Verify plan resolves the components
-	plan, err := store.ReviewPlan("spec:agent-feature")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:agent-feature")
 	if err != nil {
 		t.Fatalf("ReviewPlan failed: %v", err)
 	}
@@ -2270,11 +2270,11 @@ func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
 		if change {
 			writeReviewFixture(t, root, "api/server.go", "package api\nfunc Ready() bool{return false}\n")
 		}
-		in, err := s.currentReviewInputs(ref, false)
+		in, err := bundleInputsFor(s).currentReviewInputs(ref, false)
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := matchReviewInputs(s.FederatedResolver, s.currentReviewInputs, ref, in.Payload, in.digest, []ReviewBundle{sealed})
+		got, err := matchReviewInputs(s.FederatedResolver, bundleInputsFor(s).currentReviewInputs, ref, in.Payload, in.digest, []ReviewBundle{sealed})
 		if err != nil || (got == nil) != change {
 			t.Fatalf("changed %v: match=%v err=%v", change, got != nil, err)
 		}
@@ -2288,7 +2288,7 @@ func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
 func TestReviewTreeSnapshotRejectsDrift(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"file": "initial"})
 	s := Store{Root: root}
-	err := s.WithReviewOperationView(func(query Store) {
+	err := WithReviewOperationView(s, func(query Store) {
 		first := reviewReaderFor(query).reviewTreeSnapshot()
 		if !first.ok || reviewReaderFor(query).reviewTreeSnapshot() != first {
 			t.Fatal("status not shared")

@@ -223,7 +223,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 			v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: store.fsys(), project: store.FederatedProjectID, resolver: store.FederatedResolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
 			var items []Obligation
 			var err error
-			auditErr := store.withReviewOperationView(v, func(shared Store) {
+			auditErr := withReviewOperationView(store, v, func(shared Store) {
 				// Both checks read through this producer's audited view. Join
 				// before validation, and preserve spec-first result order.
 				var reached []Obligation
@@ -1258,7 +1258,7 @@ type closeoutProjection struct {
 
 func closeoutProjectionFor(s Store) closeoutProjection {
 	return closeoutProjection{
-		getCloseoutState:         s.GetCloseoutState,
+		getCloseoutState:         Closeouts(s).GetCloseoutState,
 		prepareReviewAttestation: Attestations(s).PrepareReviewAttestation,
 		root:                     s.Root,
 		files:                    s.fsys(),

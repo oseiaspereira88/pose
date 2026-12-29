@@ -77,7 +77,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 		if !strings.Contains(strings.Join(verification.Warnings, "\n"), retainedCompletedReviewWarning) || len(verification.Blockers) != 0 {
 			t.Fatalf("retention is not reported as such: %+v", verification)
 		}
-		eval, err := store.ReviewCheck("spec:backend")
+		eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 		if err != nil || !eval.Approved || !eval.Fresh || eval.BundleID != bundle.BundleID {
 			t.Fatalf("review-check disagrees with verify: %+v %v", eval, err)
 		}
@@ -104,7 +104,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 		if verification.Approved {
 			t.Fatalf("an older approval overrode the newer rejection: %+v", verification)
 		}
-		eval, err := store.ReviewCheck("spec:backend")
+		eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 		if err == nil && eval.Approved {
 			t.Fatalf("review-check fell back past the newer rejection: %+v", eval)
 		}
@@ -170,7 +170,7 @@ func TestReviewCheckNamesANegativeVerdictOnAClosedScope(t *testing.T) {
 	}
 	closeBackendSpec(t, store)
 	writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"third-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-	eval, err := store.ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

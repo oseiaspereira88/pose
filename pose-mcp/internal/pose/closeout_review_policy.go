@@ -979,7 +979,7 @@ func closeoutDecisionReaderFor(s Store) closeoutDecisionReader {
 		evaluate:   closeoutEvaluationFor(s).evaluateCloseoutReview,
 		files:      s.fsys(),
 		scopeSpecs: closeoutMembersFor(s).reviewScopeSpecs,
-		plan:       planner.ReviewPlan,
+		plan:       ReviewPlans(planner).ReviewPlan,
 	}
 }
 
@@ -1098,9 +1098,9 @@ func OwedReviews(s Store) ReviewObligations {
 	return ReviewObligations{
 		root: s.Root, files: s.fsys(), generation: IndexReads(s).ReadIndexGeneration,
 		list: Roadmaps(s).List, closed: s.doctorMemoClosedByReceipt,
-		policy: CloseoutPolicyFor(s), check: s.ReviewCheck,
+		policy: CloseoutPolicyFor(s), check: ReviewChecks(s).ReviewCheck,
 		withView: func(run func(ReviewObligations)) error {
-			return s.WithReviewOperationView(func(shared Store) {
+			return WithReviewOperationView(s, func(shared Store) {
 				shared.withDoctorCloseoutMemo(func(query Store) { run(OwedReviews(query)) })
 			})
 		},

@@ -127,7 +127,7 @@ func TestARecordThatNamesItsScopeTwiceIsALossNotAnotherScopes(t *testing.T) {
 	if err != nil || read.Coverage.CompleteFor("spec:alpha") {
 		t.Fatalf("a repeated scope was filtered out as another scope's: %+v %v", read.Coverage, err)
 	}
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil || eval.Approved {
 		t.Fatalf("an earlier approval stood over a rejection whose scope is ambiguous: approved=%v err=%v", eval.Approved, err)
 	}

@@ -215,32 +215,30 @@ var reviewPreconditionCatalog = map[string]bool{
 
 // ReviewPlan resolves the immutable, read-only plan that governs a review.
 // It never executes a recommendation or writes project state.
-func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
+func (r ReviewPlanner) ReviewPlan(ref string) (ReviewPlan, error) {
+	s := r.open()
 	// One generation for everything the plan reads from the indexes, unless the
 	// operation that asks for the plan already fixed one.
-	if s.indexPin == nil {
-		s = s.PinIndexes()
-	}
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
-	digest, err := s.ScopeDigest(ref)
+	digest, err := s.digest(ref)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
-	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
 	// Resolved before the policy below is trusted. A diff that disables review
 	// while changing the contract would otherwise be unreviewable: the plan
 	// would refuse to exist, and the change would land unreviewed.
-	readScope := closeoutMembersFor(s).reviewScopeSpecs
-	guard := resolveReviewGovernanceGuard(s.Root, IndexReads(s).ReadIndex, readScope, scope)
+	readScope := s.members.reviewScopeSpecs
+	guard := resolveReviewGovernanceGuard(s.root, s.index.ReadIndex, readScope, scope)
 	baseline := reviewPolicyBaseline{}
 	if len(guard.Paths) > 0 && guard.Revision != "" {
-		baseline, err = resolveReviewPolicyBaseline(s.Root, s.fsys(), guard.Revision, scope.Kind)
+		baseline, err = resolveReviewPolicyBaseline(s.root, s.files, guard.Revision, scope.Kind)
 		if err != nil {
 			var scopeErr *reviewPolicyScopeError
 			if errors.As(err, &scopeErr) {
@@ -262,7 +260,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	if baseRef == "" {
 		return ReviewPlan{}, fmt.Errorf("pose: no review profile configured for %s", scope.Kind)
 	}
-	base, err := loadReviewProfileFrom(s.Root, s.fsys(), profileRevision, baseRef)
+	base, err := loadReviewProfileFrom(s.root, s.files, profileRevision, baseRef)
 	if err != nil {
 		// The reviewed diff removed or broke the profile that governs its own
 		// review. The protected contract governs instead; without this the plan
@@ -273,7 +271,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		unreadable := err.Error()
 		policy, profileRevision = baseline.Policy, baseline.Revision
 		baseRef = policy.Profiles[scope.Kind]
-		if base, err = loadReviewProfileFrom(s.Root, s.fsys(), profileRevision, baseRef); err != nil {
+		if base, err = loadReviewProfileFrom(s.root, s.files, profileRevision, baseRef); err != nil {
 			return ReviewPlan{}, err
 		}
 		guard.Unreadable = unreadable
@@ -307,7 +305,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		}
 	}
 	profiles := []ReviewProfile{base}
-	plan.SelectedProfiles = append(plan.SelectedProfiles, ReviewPlanProfile{Ref: base.Ref(), Category: "base", Order: 0, Source: InstanceRel(s.Root, "review-profiles/") + base.ID + ".json", Rationale: "selected by terminal scope policy"})
+	plan.SelectedProfiles = append(plan.SelectedProfiles, ReviewPlanProfile{Ref: base.Ref(), Category: "base", Order: 0, Source: InstanceRel(s.root, "review-profiles/") + base.ID + ".json", Rationale: "selected by terminal scope policy"})
 	plan.Explain = append(plan.Explain, "base profile "+base.Ref()+" selected by "+scope.Kind+" scope policy")
 
 	context := reviewPlanContext{}
@@ -327,7 +325,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		}
 
 		for _, overlayRef := range uniqueSorted(policy.OverlayProfiles) {
-			overlay, loadErr := loadReviewProfileFrom(s.Root, s.fsys(), profileRevision, overlayRef)
+			overlay, loadErr := loadReviewProfileFrom(s.root, s.files, profileRevision, overlayRef)
 			if loadErr != nil {
 				plan.Blockers = append(plan.Blockers, loadErr.Error())
 				continue
@@ -354,7 +352,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 			if len(overlay.Selectors.StructuralKinds) == 0 {
 				continue
 			}
-			plan.Structure = reviewPlanningFor(s).resolveReviewStructure(scope, context.Components)
+			plan.Structure = s.structure.resolveReviewStructure(scope, context.Components)
 			context.StructuralKinds = plan.Structure.Kinds
 			if !plan.Structure.Observed {
 				plan.Warnings = append(plan.Warnings, "structural selectors are adopted but the subject was not observed: "+firstNonempty(plan.Structure.Reason, "no reason reported"))
@@ -379,7 +377,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	}
 
 	plan.Criteria, plan.Blockers = composeReviewCriteria(profiles, plan.Blockers)
-	plan.Criteria, plan.Blockers = reviewPlanningFor(s).addMilestoneGateCriterion(scope, plan.Criteria, plan.Blockers)
+	plan.Criteria, plan.Blockers = s.structure.addMilestoneGateCriterion(scope, plan.Criteria, plan.Blockers)
 	var added bool
 	plan.Criteria, plan.Blockers, added = addCrossComponentReviewCriterion(plan.Criteria, plan.Blockers, len(plan.Components))
 	if added {
@@ -403,11 +401,11 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		plan.Explain = append(plan.Explain, ReviewLimitationDelegationDisabled+": explicit refusal allows a separate execution of the same actor; human requirements are unchanged")
 	}
 	plan.Tools, plan.Blockers, plan.Warnings = buildReviewTools(scope, context, profiles, plan.SelectedProfiles, plan.Criteria, plan.Blockers, plan.Warnings)
-	plan.Warnings = annotateReviewToolProducerCoverage(s.Root, s.fsys(), plan.Tools, plan.Warnings)
+	plan.Warnings = annotateReviewToolProducerCoverage(s.root, s.files, plan.Tools, plan.Warnings)
 	for _, c := range plan.Criteria {
 		for _, rule := range c.Rules {
-			path := filepath.Join(InstancePath(s.Root, "rules"), rule+".md")
-			if _, statErr := s.fsys().Stat(path); statErr != nil {
+			path := filepath.Join(InstancePath(s.root, "rules"), rule+".md")
+			if _, statErr := s.files.Stat(path); statErr != nil {
 				plan.Warnings = append(plan.Warnings, fmt.Sprintf("uninstalled review rule %q for criterion %s (install via extension)", rule, c.ID))
 			}
 		}
@@ -439,8 +437,8 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	// Warnings and Explain enter the digest; the decision does not, so it is
 	// attached only as its own field. A gate that cannot answer (a corrupt or
 	// drifted receipt) fails the plan as it fails closeout-check.
-	if !s.planWithoutCloseoutGate {
-		decision, _, gateErr := CloseoutPolicyFor(s).closeoutReviewGate(ref, policy)
+	if !s.skipGate {
+		decision, _, gateErr := s.policy().closeoutReviewGate(ref, policy)
 		if gateErr != nil {
 			return ReviewPlan{}, gateErr
 		}
@@ -449,18 +447,15 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	return plan, nil
 }
 
-func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, error) {
+func (s reviewPlanView) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, error) {
 	// One generation for the whole plan: the component map and the observed
 	// paths are read from the same set, even if a publication commits meanwhile.
-	if s.indexPin == nil {
-		s = s.PinIndexes()
-	}
 	context := reviewPlanContext{Components: []ReviewPlanComponent{}, DeliveryKinds: []string{}, ArtifactPaths: []string{}, SpecSlugs: []string{}}
-	specs, err := closeoutMembersFor(s).reviewScopeSpecs(scope)
+	specs, err := s.members.reviewScopeSpecs(scope)
 	if err != nil {
 		return context, err
 	}
-	entries, err := loadReviewRepoEntries(s.Root, s.fsys(), IndexReads(s).ReadIndex)
+	entries, err := loadReviewRepoEntries(s.root, s.files, s.index.ReadIndex)
 	if err != nil {
 		context.Blockers = append(context.Blockers, err.Error())
 	}
@@ -501,7 +496,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 				for _, path := range []string{claim.Path, claim.OldPath, claim.NewPath} {
 					if path != "" {
 						context.ArtifactPaths = append(context.ArtifactPaths, path)
-						mapReviewPath(s.Root, s.fsys(), entries, path, "artifact:"+spec.Slug+":"+path, addEntry, unmapped, &context)
+						mapReviewPath(s.root, s.files, entries, path, "artifact:"+spec.Slug+":"+path, addEntry, unmapped, &context)
 					}
 				}
 			}
@@ -521,12 +516,12 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 				paths = append(paths, target.Entrypoint)
 				for _, path := range paths {
 					context.ArtifactPaths = append(context.ArtifactPaths, path)
-					mapReviewPath(s.Root, s.fsys(), entries, path, "delivery:"+target.Ref+":"+path, addEntry, unmapped, &context)
+					mapReviewPath(s.root, s.files, entries, path, "delivery:"+target.Ref+":"+path, addEntry, unmapped, &context)
 				}
 			}
 		}
 	}
-	loadObservedReviewPaths(s.Root, s.fsys(), IndexReads(s).ReadIndex, context.SpecSlugs, entries, addEntry, unmapped, &context)
+	loadObservedReviewPaths(s.root, s.files, s.index.ReadIndex, context.SpecSlugs, entries, addEntry, unmapped, &context)
 	for _, key := range reviewSortedKeys(unmapped) {
 		context.Warnings = append(context.Warnings, "unmapped review component "+key)
 	}

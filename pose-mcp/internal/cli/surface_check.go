@@ -426,7 +426,7 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 			if external {
 				continue
 			}
-			state, err := store.GetCloseoutState("spec:" + local)
+			state, err := posemodel.Closeouts(store).GetCloseoutState("spec:" + local)
 			if err != nil || !state.Terminal {
 				blockers = append(blockers, "member spec is not terminal: "+member)
 			}

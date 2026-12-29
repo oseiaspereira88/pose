@@ -35,7 +35,7 @@ func TestDoctorResolverCatalogueIsSharedAndFresh(t *testing.T) {
 	run := func(want string) {
 		t.Helper()
 		before := map[string]int{main: counts[main], source: counts[source]}
-		if err := store.WithReviewOperationView(func(shared Store) {
+		if err := WithReviewOperationView(store, func(shared Store) {
 			for n := 0; n < 20; n++ {
 				for _, project := range []string{"proj.main", "proj.source"} {
 					got := shared.FederatedResolver.Resolve("proj.main", "xref:"+project+"/spec:member-0")
@@ -71,7 +71,7 @@ func TestDoctorResolverCatalogueIsSharedAndFresh(t *testing.T) {
 
 func TestDoctorResolverCatalogueChangeFailsFinalAudit(t *testing.T) {
 	store, _, source := doctorResolverFixture(t)
-	err := store.WithReviewOperationView(func(shared Store) {
+	err := WithReviewOperationView(store, func(shared Store) {
 		ref := "xref:proj.source/spec:member-0"
 		first := shared.FederatedResolver.Resolve("proj.main", ref)
 		if !first.Resolved || first.Status != "done" {
@@ -116,7 +116,7 @@ func TestDoctorResolverCataloguePreservesResolution(t *testing.T) {
 			for i, ref := range refs {
 				want[i] = store.FederatedResolver.Resolve("proj.main", ref)
 			}
-			err := store.WithReviewOperationView(func(shared Store) {
+			err := WithReviewOperationView(store, func(shared Store) {
 				for round := 0; round < 2; round++ {
 					for i, ref := range refs {
 						got := shared.FederatedResolver.Resolve("proj.main", ref)

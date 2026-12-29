@@ -164,7 +164,7 @@ func TestAttributionSupplementClarifiesWithoutAlteringOrConfirming(t *testing.T)
 	if len(list) != 1 {
 		t.Fatalf("supplements: %+v", list)
 	}
-	assurance := f.store.DescribeReviewAssurance(f.bundle, &after)
+	assurance := Assurances(f.store).DescribeReviewAssurance(f.bundle, &after)
 	if assurance.Attribution == nil || len(assurance.Attribution.Supplements) != 1 || !strings.Contains(RenderReviewAssurance(assurance), "1 attribution supplement(s)") {
 		t.Fatalf("the supplement is not disclosed: %+v", assurance.Attribution)
 	}
