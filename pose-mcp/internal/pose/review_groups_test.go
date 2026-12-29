@@ -55,7 +55,7 @@ func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 			t.Errorf("%s: thread=%+v session=%q", name, plan.thread, plan.session)
 		}
 	}
-	if _, err := s.PlanReviewDispatchInGroup("spec:x", ReviewBriefKindReview, "", "sol", &ReviewGroupMember{Group: "Not A Slug"}); err == nil || !strings.Contains(err.Error(), "not a slug") {
+	if _, err := DispatchPlans(s).PlanReviewDispatchInGroup("spec:x", ReviewBriefKindReview, "", "sol", &ReviewGroupMember{Group: "Not A Slug"}); err == nil || !strings.Contains(err.Error(), "not a slug") {
 		t.Fatalf("a bad group name was planned: %v", err)
 	}
 }
@@ -259,7 +259,7 @@ func TestCancelledEscalationAndRealignedMarker(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	ctx, cancel := stdcontext.WithCancel(stdcontext.Background())
 	cancel()
-	if id, err := s.EscalateDelegatedReviewContext(ctx, ActionRequest{}, EscalationAgentsUnavailable, "q", "c", nil, time.Now()); id != "" || !errors.Is(err, stdcontext.Canceled) {
+	if id, err := DelegationFor(s).EscalateDelegatedReviewContext(ctx, ActionRequest{}, EscalationAgentsUnavailable, "q", "c", nil, time.Now()); id != "" || !errors.Is(err, stdcontext.Canceled) {
 		t.Fatalf("a cancelled escalation opened %q: %v", id, err)
 	}
 	run := ReviewRun{AttemptID: "rat-" + strings.Repeat("7", 64), Scope: "spec:b", BundleID: "rvb-b", Adapter: "sol", Purpose: DelegationPurposeReview, StartedAt: time.Now().UTC().Format(time.RFC3339Nano),

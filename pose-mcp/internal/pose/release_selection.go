@@ -45,7 +45,7 @@ func releaseScope(scope string) string {
 	return scope
 }
 
-func (s Store) PlanReleaseScope(v string, allow bool, scope string) (ReleasePlan, error) {
+func (s ReleasePlanner) PlanReleaseScope(v string, allow bool, scope string) (ReleasePlan, error) {
 	policy, q, prev, ev, err := s.ReleaseInputs(v)
 	if err != nil {
 		return ReleasePlan{}, err
@@ -145,7 +145,7 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 			p.add(scope, "acceptance", "unmet", strings.Join(acceptance.Blockers, ", "))
 		}
 	}
-	for _, gap := range s.ReleaseAssignmentGaps(policy, v, selected) {
+	for _, gap := range ReleasePlans(s).ReleaseAssignmentGaps(policy, v, selected) {
 		p.add("assignments", "ownership", "unknown", gap)
 	}
 	p.Binding = ReleaseDigest(p)
@@ -157,24 +157,21 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 // The same version's archive and manifest attest a single assignment.
 // A nil cut checks the entire project. A scoped query ignores conflicts
 // demonstrably belonging to other members, never unreadable ownership.
-func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []ReleaseFragment) []string {
-	files := s.fsys()
+func (s ReleasePlanner) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []ReleaseFragment) []string {
+	files := s.files
 	var gaps []string
 	gap := func(src string, err error) {
 		gaps = append(gaps, fmt.Sprintf("%s: assignment coverage unknown: %v", src, err))
 	}
-	if s.FederatedProjectID == "" {
-		id, err := s.WriteProjectID()
-		if err != nil {
-			return []string{err.Error()}
-		}
-		s.FederatedProjectID = id
+	memberTarget, err := s.assignmentTarget()
+	if err != nil {
+		return []string{err.Error()}
 	}
 	selected, owners := map[string]bool{}, map[string]string{}
 	global := target == ""
 	if global {
 		var err error
-		cut, err = LoadReleaseFragmentsIn(files, InstancePath(s.Root, "changelogs/unreleased"), LoadChangelogPolicyIn(files, s.Root))
+		cut, err = LoadReleaseFragmentsIn(files, InstancePath(s.root, "changelogs/unreleased"), LoadChangelogPolicyIn(files, s.root))
 		if err != nil {
 			gap("pending fragments could not be read", err)
 		}
@@ -182,7 +179,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 	claim := func(v string, fragments []ReleaseFragment) {
 		seen := map[string]bool{}
 		for _, f := range fragments {
-			slug, external, why := s.CloseoutMemberTarget(f.Spec)
+			slug, external, why := memberTarget(f.Spec)
 			if external || slug == "" || why != "" {
 				gap(v, fmt.Errorf("cannot resolve %s: %s", f.Spec, why))
 				continue
@@ -205,7 +202,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 		return v != target && ValidateReleaseVersion(v) == nil && (policy.LegacyCutoff == "" || CompareReleasePrecedence(policy.LegacyCutoff, v) < 0)
 	}
 	for _, kind := range []string{"changelogs", "releases"} {
-		base := InstancePath(s.Root, kind)
+		base := InstancePath(s.root, kind)
 		entries, err := files.ReadDir(base)
 		if err != nil {
 			if absent, e := ProvenAbsentIn(files, base); e != nil || !absent {
@@ -221,7 +218,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 					continue
 				}
 				path := filepath.Join(base, v)
-				raw, err := releaseRead(s.Root, s.fsys(), path)
+				raw, err := releaseRead(s.root, s.files, path)
 				var in releaseIntent
 				if err != nil || DecodeStrictJSON(raw, &in) != nil || in.Schema != 1 || in.Manifest.Version != version {
 					gap(path, fmt.Errorf("invalid prepare intent"))
@@ -250,7 +247,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 					claim(v, f)
 				}
 			} else {
-				m, err := LoadReleaseManifestIn(files, s.Root, v)
+				m, err := LoadReleaseManifestIn(files, s.root, v)
 				if err != nil {
 					gap(path, err)
 				} else {
@@ -259,15 +256,15 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 			}
 		}
 	}
-	tags, err := ListReleaseTags(s.Root)
-	if err != nil && !GitNotARepository(s.Root) {
+	tags, err := ListReleaseTags(s.root)
+	if err != nil && !GitNotARepository(s.root) {
 		gap("tags", err)
 	}
 	for _, v := range strings.Fields(string(tags)) {
 		if !governed(v) {
 			continue
 		}
-		snap, err := ReadReleaseSnapshot(s.Root, v)
+		snap, err := ReadReleaseSnapshot(s.root, v)
 		if err != nil || snap.Manifest == nil {
 			gap("tag "+v, fmt.Errorf("manifest unavailable: %v", err))
 			continue

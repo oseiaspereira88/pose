@@ -266,7 +266,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return capabilityTriggerObligations(Capabilities(store), project)
 		}},
 		{"release", func(store Store) ([]Obligation, error) {
-			return releaseQueueObligations(store.GetReleaseStatus, project)
+			return releaseQueueObligations(ReleaseHistory(store).GetReleaseStatus, project)
 		}},
 		{"findings", func(store Store) ([]Obligation, error) {
 			return findingObligations(ReviewRecordsFor(store).ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)

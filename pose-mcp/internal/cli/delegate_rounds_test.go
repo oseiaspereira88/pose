@@ -275,7 +275,7 @@ func TestReviewRoundsKeepTheCheckoutPathOfTheirThread(t *testing.T) {
 	// round works in its own directory and the run says the checkout moved.
 	nextReviewRound(t, root, "fix B3")
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "rounder", "next round")
+	plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "rounder", "next round")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func TestReviewRoundsKeepTheCheckoutPathOfTheirThread(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Remove(late)
-	fourth, err := store.RunReviewDispatch(plan, time.Now)
+	fourth, err := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if err != nil || fourth.Status != posemodel.ReviewRunCompleted || fourth.Safety == nil || !strings.Contains(strings.Join(fourth.Safety.Limitations, ";"), "checkout moved") {
 		t.Fatalf("a path taken after the plan: %v status=%s limits=%v", err, fourth.Status, fourth.Safety)
 	}

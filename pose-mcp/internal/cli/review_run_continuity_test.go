@@ -52,7 +52,7 @@ func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
 	if e != nil || metrics.DelegatedReview.ByBundle[0].RejectingDrafts != 0 {
 		t.Fatal("partial counted as verdict", e)
 	}
-	if _, e = s.PlanReviewResume(prior.RunID); e != nil {
+	if _, e = posemodel.DispatchPlans(s).PlanReviewResume(prior.RunID); e != nil {
 		t.Fatal(e)
 	}
 	code, out := runPose(t, root, "delegate", "resume", prior.RunID)
@@ -84,10 +84,10 @@ func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
 	if e != nil || m.Attempts != 1 || m.Resumes != 1 || m.Reruns != 0 || m.ApprovedDrafts != 1 || m.RejectingDrafts != 0 {
 		t.Fatal(m, e)
 	}
-	if _, e = s.PlanReviewResume(completed.RunID); e == nil {
+	if _, e = posemodel.DispatchPlans(s).PlanReviewResume(completed.RunID); e == nil {
 		t.Fatal("completed run resumed")
 	}
-	if _, e = s.PlanReviewDispatch(prior.BundleID, "review", "", "fake", "reason"); e == nil || !strings.Contains(e.Error(), "budget") {
+	if _, e = posemodel.DispatchPlans(s).PlanReviewDispatch(prior.BundleID, "review", "", "fake", "reason"); e == nil || !strings.Contains(e.Error(), "budget") {
 		t.Fatal("resume reset attempt quota", e)
 	}
 	if rows, lost := posemodel.Delegations(s).PendingReviewInterruptions(); len(rows) != 0 || len(lost) != 0 {
@@ -99,11 +99,11 @@ func TestRunContinuityRefusalAndExplicitFallback(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "resume", prior.RunID, "--wait-until-reset=1s"); code != 1 || !strings.Contains(out, "maximum wait") {
 		t.Fatal(code, out)
 	}
-	plan, e := s.PlanReviewDispatch(prior.BundleID, "review", "", "other")
+	plan, e := posemodel.DispatchPlans(s).PlanReviewDispatch(prior.BundleID, "review", "", "other")
 	if e != nil {
 		t.Fatal(e)
 	}
-	next, e := s.RunReviewDispatch(plan, time.Now)
+	next, e := posemodel.DispatchRuns(s).RunReviewDispatch(plan, time.Now)
 	if e != nil || next.LimitOf != prior.RunID || next.Reason != "limit-of:"+prior.RunID || next.AttemptID == prior.AttemptID {
 		t.Fatal(next, e)
 	}
@@ -116,7 +116,7 @@ func TestRunContinuityRefusalAndExplicitFallback(t *testing.T) {
 	edited["output"] = "rewritten"
 	changed, _ := json.Marshal(edited)
 	os.WriteFile(filepath.Join(root, prior.Path), changed, 0644)
-	if _, e = s.PlanReviewResume(prior.RunID); e == nil {
+	if _, e = posemodel.DispatchPlans(s).PlanReviewResume(prior.RunID); e == nil {
 		t.Fatal("rewritten predecessor resumed")
 	}
 }
@@ -151,7 +151,7 @@ func TestRunContinuityOutputCaptureAndConflicts(t *testing.T) {
 }
 func TestRunContinuityBudgetsAndChangedInputs(t *testing.T) {
 	_, s, r := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) { a.Resume.MaxWallTime = "1ns" })
-	if _, e := s.PlanReviewResume(r.RunID); e == nil || !strings.Contains(e.Error(), "budget exhausted") {
+	if _, e := posemodel.DispatchPlans(s).PlanReviewResume(r.RunID); e == nil || !strings.Contains(e.Error(), "budget exhausted") {
 		t.Fatal("wall budget accepted", e)
 	}
 	root, s, r := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) {
@@ -168,7 +168,7 @@ func TestRunContinuityBudgetsAndChangedInputs(t *testing.T) {
 	}
 	for _, next := range runs {
 		if next.Resumes == r.RunID {
-			if _, e = s.PlanReviewResume(next.RunID); e == nil || !strings.Contains(e.Error(), "budget exhausted") {
+			if _, e = posemodel.DispatchPlans(s).PlanReviewResume(next.RunID); e == nil || !strings.Contains(e.Error(), "budget exhausted") {
 				t.Fatal("resume budget accepted", e)
 			}
 		}
@@ -177,7 +177,7 @@ func TestRunContinuityBudgetsAndChangedInputs(t *testing.T) {
 	if e = os.WriteFile(filepath.Join(root, "pose-mcp/lib.go"), []byte("package changed\n"), 0644); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.PlanReviewResume(r.RunID); e == nil {
+	if _, e = posemodel.DispatchPlans(s).PlanReviewResume(r.RunID); e == nil {
 		t.Fatal("changed sealed source resumed")
 	}
 	root, s, r = runContinuityFixture(t)
@@ -190,7 +190,7 @@ func TestRunContinuityBudgetsAndChangedInputs(t *testing.T) {
 	if e = os.WriteFile(bundlePath, raw, 0644); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.PlanReviewResume(r.RunID); e == nil {
+	if _, e = posemodel.DispatchPlans(s).PlanReviewResume(r.RunID); e == nil {
 		t.Fatal("changed bundle resumed")
 	}
 }
@@ -263,14 +263,14 @@ func TestRunContinuityConcurrentResumeLaunchesOnce(t *testing.T) {
 	_, s, r := runContinuityFixture(t, func(a *posemodel.ReviewerAdapter) {
 		a.Resume.Command = []string{"sh", "-c", `printf 'start\n' >> "$2"; sleep 0.05; printf 'decision: approved\n'`, "sh", "{session}", marker}
 	})
-	plan, e := s.PlanReviewResume(r.RunID)
+	plan, e := posemodel.DispatchPlans(s).PlanReviewResume(r.RunID)
 	if e != nil {
 		t.Fatal(e)
 	}
 	var wg sync.WaitGroup
 	for i := 0; i < 8; i++ {
 		wg.Add(1)
-		go func() { defer wg.Done(); _, _ = s.RunReviewDispatch(plan, time.Now) }()
+		go func() { defer wg.Done(); _, _ = posemodel.DispatchRuns(s).RunReviewDispatch(plan, time.Now) }()
 	}
 	wg.Wait()
 	raw, e := os.ReadFile(marker)
@@ -289,7 +289,7 @@ func TestRunContinuityObservedProcessLoss(t *testing.T) {
 	if r.Interruption.Cause != "process-lost" || !r.Interruption.Resumable {
 		t.Fatal(r.Interruption)
 	}
-	if _, e := s.PlanReviewResume(r.RunID); e != nil {
+	if _, e := posemodel.DispatchPlans(s).PlanReviewResume(r.RunID); e != nil {
 		t.Fatal(e)
 	}
 }
@@ -323,7 +323,7 @@ func TestRunContinuityResumedReviewFindsItsSealedCheckoutAtTheSamePath(t *testin
 	}
 	// Review round 2, N6: a handoff is refused the same way, before it
 	// claims the interrupted run.
-	if _, err := (posemodel.Store{Root: root}).PlanReviewHandoff(prior.RunID, "other"); err == nil || !strings.Contains(err.Error(), "still exists") || !strings.Contains(err.Error(), "then hand off again") {
+	if _, err := posemodel.DispatchPlans(posemodel.Store{Root: root}).PlanReviewHandoff(prior.RunID, "other"); err == nil || !strings.Contains(err.Error(), "still exists") || !strings.Contains(err.Error(), "then hand off again") {
 		t.Fatalf("a handoff beside a leftover runtime directory: %v", err)
 	}
 	if err := os.Remove(runtimeDir); err != nil {
@@ -333,14 +333,14 @@ func TestRunContinuityResumedReviewFindsItsSealedCheckoutAtTheSamePath(t *testin
 	// appears between the plan and the dispatch is refused before the claim,
 	// so the interrupted run stays resumable.
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewResume(prior.RunID)
+	plan, err := posemodel.DispatchPlans(store).PlanReviewResume(prior.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Mkdir(runtimeDir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.RunReviewDispatch(plan, time.Now); err == nil || !(strings.Contains(err.Error(), "already exists") || strings.Contains(err.Error(), "still exists")) {
+	if _, err := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now); err == nil || !(strings.Contains(err.Error(), "already exists") || strings.Contains(err.Error(), "still exists")) {
 		t.Fatalf("a dispatch beside a directory that appeared: %v", err)
 	}
 	if err := os.Remove(runtimeDir); err != nil {
@@ -367,12 +367,12 @@ func TestRunContinuityAFailedContinuationLeavesNoRuntimeDirectory(t *testing.T) 
 	}
 	runtimeDir := filepath.Dir(strings.TrimSpace(string(raw)))
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewResume(prior.RunID)
+	plan, err := posemodel.DispatchPlans(store).PlanReviewResume(prior.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	plan.OnStart = func(string) error { return errors.New("no hand-back here") }
-	run, _ := store.RunReviewDispatch(plan, time.Now)
+	run, _ := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if run.Status != posemodel.ReviewRunFailed {
 		t.Fatalf("a failing hand-back did not fail the continuation: %+v", run.Status)
 	}

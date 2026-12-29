@@ -54,20 +54,20 @@ func escalationKey(r ActionRequest, cause string) string {
 // the same question — open or answered — under a lock, so neither a retry
 // nor a concurrent call asks twice; a different question is a new one
 // (review round 1, F04, F10).
-func (s Store) EscalateDelegatedReview(r ActionRequest, cause, question, context string, options []ActionOption, now time.Time) (string, error) {
+func (s DelegationService) EscalateDelegatedReview(r ActionRequest, cause, question, context string, options []ActionOption, now time.Time) (string, error) {
 	return s.EscalateDelegatedReviewContext(stdcontext.Background(), r, cause, question, context, options, now)
 }
 
 // EscalateDelegatedReviewContext is EscalateDelegatedReview that opens nothing
 // once ctx is done, checked under the escalation lock right before the
 // request is opened (spec pose-review-groups-share-a-session, review round 18).
-func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRequest, cause, question, context string, options []ActionOption, now time.Time) (string, error) {
+func (s DelegationService) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRequest, cause, question, context string, options []ActionOption, now time.Time) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
 	key := escalationKey(r, cause)
 	marker := escalationMarker(key, cause)
-	unlock, err := lockPrivateNameContext((DelegationActivity{Root: s.Root}).DelegationPrivateDir, ctx, "escalation-locks", digestBytes([]byte(marker)))
+	unlock, err := lockPrivateNameContext((DelegationActivity{Root: s.root}).DelegationPrivateDir, ctx, "escalation-locks", digestBytes([]byte(marker)))
 	if err != nil {
 		return "", err
 	}
@@ -77,7 +77,7 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	existing, err := ActionHistoryFor(s).ListActionRequests()
+	existing, err := s.list()
 	if err != nil {
 		return "", err
 	}
@@ -87,7 +87,7 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 	asked := ActionRequest{Origin: r.Origin, Kind: ActionDecision, Question: question, Context: strings.TrimSpace(marker + "\n" + context),
 		Options: options, RequestedBy: ActionPrincipal{Principal: "agent:pose-engine"}, Recipient: ObligationActor{Role: "maintainer"},
 		Targets: r.Targets, Effects: r.Effects}
-	prepared, err := Actions(s).PrepareActionRequest(asked, now)
+	prepared, err := s.prepare(asked, now)
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation of %s cannot be opened: %w", cause, key, err)
 	}
@@ -108,7 +108,7 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	view, err := ActionWrites(s).OpenActionRequestContext(ctx, asked, now)
+	view, err := s.writes.OpenActionRequestContext(ctx, asked, now)
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation of %s cannot be opened: %w", cause, key, err)
 	}
@@ -124,7 +124,7 @@ var escalationAfterPrepare func()
 // retires the predecessor — the one given, or, for role, the declared
 // authority bound to this successor — without writing: what a preview shows
 // and a proof is signed over (review round 5, R5-F02).
-func (s Store) PrepareDelegatedReviewReplacing(r ActionRequest, cause, question, context string, options []ActionOption, supersedes string, authority *ActionResolution, role string, now time.Time) (ActionRequest, *ActionResolution, error) {
+func (s DelegationService) PrepareDelegatedReviewReplacing(r ActionRequest, cause, question, context string, options []ActionOption, supersedes string, authority *ActionResolution, role string, now time.Time) (ActionRequest, *ActionResolution, error) {
 	marker := escalationMarker(escalationKey(r, cause), cause)
 	if len(options) < 2 {
 		options = defaultEscalationOptions()
@@ -132,13 +132,13 @@ func (s Store) PrepareDelegatedReviewReplacing(r ActionRequest, cause, question,
 	successor := ActionRequest{Origin: r.Origin, Kind: ActionDecision, Question: question, Context: strings.TrimSpace(marker + "\n" + context),
 		Options: options, RequestedBy: r.RequestedBy, Recipient: ObligationActor{Role: "maintainer"}, Targets: r.Targets, Effects: r.Effects,
 		Supersedes: supersedes, RequestedAt: r.RequestedAt}
-	prepared, err := Actions(s).PrepareActionRequest(successor, now)
+	prepared, err := s.prepare(successor, now)
 	if err != nil {
 		return ActionRequest{}, nil, err
 	}
 	switch {
 	case role != "" && authority == nil:
-		if authority, err = s.RoleSupersessionAuthority(prepared, r.RequestedBy.Principal, role); err != nil {
+		if authority, err = s.authority(prepared, r.RequestedBy.Principal, role); err != nil {
 			return ActionRequest{}, nil, err
 		}
 	case role != "":
@@ -153,12 +153,12 @@ func (s Store) PrepareDelegatedReviewReplacing(r ActionRequest, cause, question,
 // equivalent escalation already open is not asked twice: the call is
 // refused, naming it (review round 5, R5-F04). It is EscalateDelegatedReview
 // when there is nothing to replace.
-func (s Store) EscalateDelegatedReviewReplacing(r ActionRequest, cause, question, context string, options []ActionOption, supersedes string, authority *ActionResolution, role string, now time.Time) (string, error) {
+func (s DelegationService) EscalateDelegatedReviewReplacing(r ActionRequest, cause, question, context string, options []ActionOption, supersedes string, authority *ActionResolution, role string, now time.Time) (string, error) {
 	if supersedes == "" {
 		return s.EscalateDelegatedReview(r, cause, question, context, options, now)
 	}
 	marker := escalationMarker(escalationKey(r, cause), cause)
-	unlock, err := lockPrivateName((DelegationActivity{Root: s.Root}).DelegationPrivateDir, "escalation-locks", digestBytes([]byte(marker)))
+	unlock, err := lockPrivateName((DelegationActivity{Root: s.root}).DelegationPrivateDir, "escalation-locks", digestBytes([]byte(marker)))
 	if err != nil {
 		return "", err
 	}
@@ -169,7 +169,7 @@ func (s Store) EscalateDelegatedReviewReplacing(r ActionRequest, cause, question
 	}
 	// An inventory that cannot be read cannot show the escalation is not
 	// already asked (review round 6, R6-F01).
-	existing, err := ActionHistoryFor(s).ListActionRequests()
+	existing, err := s.list()
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation replacing %s cannot be opened: the action requests cannot be read: %w", cause, supersedes, err)
 	}
@@ -178,7 +178,7 @@ func (s Store) EscalateDelegatedReviewReplacing(r ActionRequest, cause, question
 			return "", fmt.Errorf("pose: escalation %s already asks this of a person; answer it, and waive %s with its authority (pose action waive %s)", v.Request.ID, supersedes, supersedes)
 		}
 	}
-	view, err := ActionWrites(s).OpenActionRequestAuthorized(prepared, authority, now)
+	view, err := s.writes.OpenActionRequestAuthorized(prepared, authority, now)
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation replacing %s cannot be opened: %w", cause, supersedes, err)
 	}
@@ -224,7 +224,7 @@ func (s Store) fulfillmentEscalations(r ActionRequest, f ActionFulfillment, now 
 		return nil, err
 	}
 	if draft, _ := ParseReviewDraft(run.Output); draft != nil && draft.BusinessDecision != nil {
-		id, err := s.EscalateDelegatedReview(r, EscalationBusiness, draft.BusinessDecision.Question,
+		id, err := DelegationFor(s).EscalateDelegatedReview(r, EscalationBusiness, draft.BusinessDecision.Question,
 			"Raised by the reviewer of run "+run.RunID+" ("+run.Adapter+"); the run concluded "+f.Decision+".", draft.BusinessDecision.Options, now)
 		if err != nil {
 			return nil, err
@@ -232,7 +232,7 @@ func (s Store) fulfillmentEscalations(r ActionRequest, f ActionFulfillment, now 
 		ids = append(ids, id)
 	}
 	if conflict := conflictingConclusions(s.ReadReviewConclusion, ReviewRuns(s).ReadReviewRuns, run, f.Decision); conflict != "" {
-		id, err := s.EscalateDelegatedReview(r, EscalationConflict, "Delegated reviewers disagree on "+r.Review.Scope+": which conclusion stands?",
+		id, err := DelegationFor(s).EscalateDelegatedReview(r, EscalationConflict, "Delegated reviewers disagree on "+r.Review.Scope+": which conclusion stands?",
 			conflict, []ActionOption{
 				{ID: "uphold-rejection", Consequence: "the rejection stands and the scope stays blocked until the bundle changes"},
 				{ID: "person-reviews", Consequence: "a person reviews the scope and records the attestation that stands"},

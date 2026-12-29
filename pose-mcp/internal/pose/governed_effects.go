@@ -72,12 +72,12 @@ func governedEffectDiagnostic(o Obligation, phase, ref string) Diagnostic {
 // ReleaseGovernedRefusal is the refusal a release write reports when an
 // adopted, unsatisfied action request restricts the release of one of its
 // specs. Empty when the capability is not adopted or nothing restricts.
-func (s Store) ReleaseGovernedRefusal(specs []string) ([]Diagnostic, error) {
-	adopted, err := ReviewSettingsFor(s).AgencyReadinessAdopted()
+func (s ReleasePlanner) ReleaseGovernedRefusal(specs []string) ([]Diagnostic, error) {
+	adopted, err := s.adopted()
 	if err != nil || !adopted {
 		return nil, err
 	}
-	restrictions, err := s.GovernedEffectRestrictions(PhaseRelease, specs)
+	restrictions, err := s.restrictions(PhaseRelease, specs)
 	if err != nil {
 		return nil, err
 	}

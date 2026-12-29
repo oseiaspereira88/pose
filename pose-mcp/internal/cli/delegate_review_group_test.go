@@ -308,7 +308,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	if next := ordinaryRun(t, root, "spec:alpha"); next.Thread == nil || next.Thread.From != alpha.RunID {
 		t.Fatalf("alpha's own round: %+v", next.Thread)
 	}
-	plan, err := posemodel.Store{Root: root}.PlanReviewDispatchInGroup("spec:beta", "review", "", "rounder", &posemodel.ReviewGroupMember{Group: "g6", Prior: &alpha}, "group review")
+	plan, err := posemodel.DispatchPlans(posemodel.Store{Root: root}).PlanReviewDispatchInGroup("spec:beta", "review", "", "rounder", &posemodel.ReviewGroupMember{Group: "g6", Prior: &alpha}, "group review")
 	if err != nil || plan.Thread() == nil || plan.Thread().Mode != posemodel.ReviewThreadNew || !strings.Contains(plan.Thread().Reason, "was continued since") {
 		t.Fatalf("a member continued a session another run had moved on: %v %+v", err, plan.Thread())
 	}
@@ -329,7 +329,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	}
 	// The refusal is classified, so a batch seals the member again in a
 	// group of its own (batch round 23, R6BatchRecovery).
-	if _, perr := (posemodel.Store{Root: root}).PlanReviewResume(stopped.RunID); !errors.Is(perr, posemodel.ErrCrossScopeContinuation) {
+	if _, perr := posemodel.DispatchPlans(posemodel.Store{Root: root}).PlanReviewResume(stopped.RunID); !errors.Is(perr, posemodel.ErrCrossScopeContinuation) {
 		t.Fatalf("R6BatchRecovery: the refusal is not classified: %v", perr)
 	}
 	// The interrupted beta had already added its review to alpha's session:
@@ -344,7 +344,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	// A cancelled escalation publishes nothing (review round 16).
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if id, err := (posemodel.Store{Root: root}).EscalateUnavailableDelegationContext(ctx, "spec:alpha", "review", "no agent", time.Now()); id != "" || !errors.Is(err, context.Canceled) {
+	if id, err := posemodel.DelegationFor(posemodel.Store{Root: root}).EscalateUnavailableDelegationContext(ctx, "spec:alpha", "review", "no agent", time.Now()); id != "" || !errors.Is(err, context.Canceled) {
 		t.Fatalf("a cancelled escalation published %q: %v", id, err)
 	}
 }

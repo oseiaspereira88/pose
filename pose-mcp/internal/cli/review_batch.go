@@ -2605,7 +2605,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		// reported and stops the batch, the interrupted run kept: it does not
 		// show the old review cannot govern (batch round 16,
 		// ResumePreflightClassification).
-		if _, perr := cliGovernedStore(wt).PlanReviewResume(s.Run); perr != nil {
+		if _, perr := posemodel.DispatchPlans(cliGovernedStore(wt)).PlanReviewResume(s.Run); perr != nil {
 			why := strings.TrimPrefix(perr.Error(), "pose: ")
 			// A member that continued an earlier member's session is sealed
 			// again and reviewed in a group of its own, as the pose-delegate
@@ -4052,7 +4052,7 @@ func dispatchNote(out, errOut string) string {
 
 // canResume is the engine's own answer: the run's plan resumes in store.
 func canResume(store posemodel.Store, run string) bool {
-	_, err := store.PlanReviewResume(run)
+	_, err := posemodel.DispatchPlans(store).PlanReviewResume(run)
 	return err == nil
 }
 

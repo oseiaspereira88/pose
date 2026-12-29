@@ -749,7 +749,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 			// scope (batch round 24, R7Hint).
 			limitedAdvice = "dispatch it again when the limit resets: run " + last.RunID + " has no session this scope can resume"
 			if last.Interruption.Resumable {
-				if _, err := cliGovernedStore(root).PlanReviewResume(last.RunID); err == nil {
+				if _, err := posemodel.DispatchPlans(cliGovernedStore(root)).PlanReviewResume(last.RunID); err == nil {
 					limitedAdvice = "resume run " + last.RunID + " when the limit resets"
 				}
 			}
@@ -842,7 +842,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	}
 	var unavailable *posemodel.ErrNoDelegationAgentAvailable
 	if f.dryRun && f.jsonOut && (errors.Is(err, posemodel.ErrNoReviewerAdapter) || errors.As(err, &unavailable)) {
-		required, policyErr := store.DelegatedReviewExecutionRequired(ref)
+		required, policyErr := posemodel.DelegationFor(store).DelegatedReviewExecutionRequired(ref)
 		if policyErr != nil {
 			return delegateFail(stdout, stderr, true, purpose, 1, policyErr)
 		}
@@ -856,7 +856,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		if parent.Err() != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 		}
-		id, escalationErr := store.EscalateUnavailableDelegationContext(parent, ref, purpose, err.Error(), core.SystemClock().Now())
+		id, escalationErr := posemodel.DelegationFor(store).EscalateUnavailableDelegationContext(parent, ref, purpose, err.Error(), core.SystemClock().Now())
 		// A request published before the cancellation took effect is
 		// reported, never hidden behind the interruption (review round 17).
 		if parent.Err() != nil && id == "" {
@@ -923,11 +923,11 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if f.group != "" && purpose == "review" {
 		// A member records its group; only the process running the group
 		// passes the member before it, whose session it may continue (D16).
-		plan, err = store.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior, Note: groupNote}, f.reason)
+		plan, err = posemodel.DispatchPlans(store).PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior, Note: groupNote}, f.reason)
 	} else if f.group != "" {
 		return delegateUsage(stdout, stderr, args, purpose, tr("--group applies to pose delegate review", "--group vale para pose delegate review"))
 	} else {
-		plan, err = store.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, nil, f.reason)
+		plan, err = posemodel.DispatchPlans(store).PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, nil, f.reason)
 	}
 	if ctx.Err() != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, ctx.Err())
@@ -998,7 +998,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if delegateBeforeDispatch != nil {
 		delegateBeforeDispatch()
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	if request != nil {
@@ -1038,7 +1038,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 // run by hand, as pose review dispatch did (spec pose-delegation-parity-gate
 // R6; review round 1, PG-R1-06).
 func delegateNoAgentWithBrief(store posemodel.Store, ref, kind, notes string, f delegateFlags, command string, stdout, stderr io.Writer) int {
-	plan, _ := store.PlanReviewDispatch(ref, kind, notes, "", f.reason)
+	plan, _ := posemodel.DispatchPlans(store).PlanReviewDispatch(ref, kind, notes, "", f.reason)
 	brief := plan.Brief.Text
 	if brief == "" {
 		return delegateNoAgent(stdout, stderr, f.jsonOut, command)
@@ -1454,7 +1454,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 	if f.promptFile != "" {
 		return delegateUsage(stdout, stderr, args, "resume", tr("--prompt is for a task; a review is resumed with its own brief", "--prompt é para uma task; uma review é retomada com o próprio brief"))
 	}
-	plan, err := store.PlanReviewResume(target)
+	plan, err := posemodel.DispatchPlans(store).PlanReviewResume(target)
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, err)
 	}
@@ -1518,7 +1518,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 			render(stdout, stderr).Field("delegate.wait", delay.String())
 		}
 		time.Sleep(delay)
-		if plan, err = store.PlanReviewResume(target); err != nil {
+		if plan, err = posemodel.DispatchPlans(store).PlanReviewResume(target); err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, err)
 		}
 	}
@@ -1534,7 +1534,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 		raw, _ := json.Marshal(safety)
 		render(stdout, stderr).Field("delegate.safety", string(raw))
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	delegateTerminalHook(store, run, err, stdout, stderr, "resume")
@@ -1567,7 +1567,7 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 		// stops blocking the bundle; the release proves the abandonment
 		// itself (spec pose-review-run-reaps-lingering-reviewer-processes R5,
 		// review round 4, N1).
-		run, err := store.ReleaseAbandonedAttempt(attempt.AttemptID, core.SystemClock().Now(), f.confirmAbandoned)
+		run, err := posemodel.AttemptRecovery(store).ReleaseAbandonedAttempt(attempt.AttemptID, core.SystemClock().Now(), f.confirmAbandoned)
 		if err != nil && (attempt.State == posemodel.DelegationStalled || !errors.Is(err, posemodel.ErrAttemptNotAbandoned)) {
 			return delegateFail(stdout, stderr, f.jsonOut, "cancel", 1, err)
 		}

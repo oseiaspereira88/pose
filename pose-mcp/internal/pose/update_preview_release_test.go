@@ -36,7 +36,7 @@ func TestUpdateOperationReleaseReadsStagedInventoryAndProvesAbsence(t *testing.T
 			t.Fatal(err)
 		}
 	}
-	status, err := (Store{Root: r.root, FS: p}).GetReleaseStatus("")
+	status, err := ReleaseHistory(Store{Root: r.root, FS: p}).GetReleaseStatus("")
 	if err != nil || len(status.Releases) != 1 || !status.Releases[0].Sound() {
 		t.Fatalf("staged release inventory: %v %+v", err, status)
 	}

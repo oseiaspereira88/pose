@@ -138,13 +138,13 @@ func TestRunsFollowTheGoverningIdentity(t *testing.T) {
 	if why := Provenance(f.store).ReviewRunStillGoverns(f.run); !strings.Contains(why, "another sealed bundle of the same content now governs") {
 		t.Fatalf("a run against a replaced identity still governs: %q", why)
 	}
-	plan, err := f.store.PlanReviewDispatch(resealed.BundleID, "review", "", "fake")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(resealed.BundleID, "review", "", "fake")
 	if err != nil {
 		t.Fatal(err)
 	}
 	stale := ExplicitDelegationRoute("fake", *declared, ImplementationFromBundle)
 	plan.Routing = &stale
-	if _, err := f.store.RunReviewDispatch(plan, time.Now); err == nil || !strings.Contains(err.Error(), "routed against another implementation") {
+	if _, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now); err == nil || !strings.Contains(err.Error(), "routed against another implementation") {
 		t.Fatalf("a run routed against the replaced identity started: %v", err)
 	}
 }
@@ -157,7 +157,7 @@ func TestNamedRunsRecordTheirRouting(t *testing.T) {
 	if f.run.Routing == nil || f.run.Routing.Step != DelegationStepExplicit || f.run.Routing.Requested != "fake" || f.run.IndependenceAchieved != IndependenceDifferentModel {
 		t.Fatalf("named run: %+v %s", f.run.Routing, f.run.IndependenceAchieved)
 	}
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "", "fake", "again")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "", "fake", "again")
 	if err != nil || !strings.Contains(plan.SameVendorWarning, "shares the implementation's vendor") {
 		t.Fatalf("the shared plan does not warn: %q %v", plan.SameVendorWarning, err)
 	}

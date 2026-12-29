@@ -17,7 +17,7 @@ import (
 func TestAReleasedFallbackClaimsNoContinuation(t *testing.T) {
 	f := provenanceRunFixture(t, "openai", "probe-model")
 	s := f.store
-	plan, err := s.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
+	plan, err := DispatchPlans(s).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -46,7 +46,7 @@ func TestAReleasedFallbackClaimsNoContinuation(t *testing.T) {
 		t.Fatalf("the fallback did not start a new session: %+v", run.Thread)
 	}
 	writeDeadMarker(t, s, a.AttemptID)
-	released, err := s.ReleaseAbandonedAttempt(a.AttemptID, time.Now(), false)
+	released, err := AttemptRecovery(s).ReleaseAbandonedAttempt(a.AttemptID, time.Now(), false)
 	if err != nil {
 		t.Fatal(err)
 	}

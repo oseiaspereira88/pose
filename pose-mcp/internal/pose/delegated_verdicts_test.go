@@ -26,14 +26,14 @@ func verdictDraft(t *testing.T, draft ReviewDraft) string {
 
 func dispatchKind(t *testing.T, f runProvenanceFixture, kind, reason string) ReviewRun {
 	t.Helper()
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, kind, "fixture labelled notes", "fake", reason)
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, kind, "fixture labelled notes", "fake", reason)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if plan.Brief.TemplateVersion != reviewBriefTemplates[kind] {
 		t.Fatalf("the %s brief is %s", kind, plan.Brief.TemplateVersion)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted {
 		t.Fatalf("dispatch: %+v %v", run, err)
 	}

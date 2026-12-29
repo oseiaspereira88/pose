@@ -297,7 +297,7 @@ func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testi
 	s := posemodel.Store{Root: root}
 	// Crossing a timestamp boundary must not create a second question from
 	// an ephemeral request whose ID changes with requested_at.
-	if id, err := s.EscalateUnavailableDelegation("spec:alpha", "review", "still unavailable", time.Now().Add(time.Minute)); err != nil || id != firstID {
+	if id, err := posemodel.DelegationFor(s).EscalateUnavailableDelegation("spec:alpha", "review", "still unavailable", time.Now().Add(time.Minute)); err != nil || id != firstID {
 		t.Fatal("time changed the escalation identity", id, err)
 	}
 	requests, err := posemodel.ActionHistoryFor(s).ListActionRequests()

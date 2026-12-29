@@ -70,12 +70,12 @@ func mcpRunFixture(t *testing.T) (string, pose.Store, pose.IssuerKey, pose.Revie
 	if e != nil {
 		t.Fatal(e)
 	}
-	plan, e := s.PlanReviewDispatch(bundle.BundleID, "review", "", "fake")
+	plan, e := pose.DispatchPlans(s).PlanReviewDispatch(bundle.BundleID, "review", "", "fake")
 	if e != nil {
 		t.Fatal(e)
 	}
 	writeRunConclusion(t, s, bundle.BundleID, draftPath)
-	run, e := s.RunReviewDispatch(plan, time.Now)
+	run, e := pose.DispatchRuns(s).RunReviewDispatch(plan, time.Now)
 	if e != nil || run.Status != pose.ReviewRunCompleted {
 		if run.Safety != nil {
 			t.Logf("run limitations: %v", run.Safety.Limitations)

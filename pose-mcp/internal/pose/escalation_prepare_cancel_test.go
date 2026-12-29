@@ -21,7 +21,7 @@ func TestAnEscalationCancelledDuringPreparationOpensNothing(t *testing.T) {
 	defer cancel()
 	escalationAfterPrepare = cancel
 	t.Cleanup(func() { escalationAfterPrepare = nil })
-	id, err := f.store.EscalateDelegatedReviewContext(ctx, view.Request, EscalationBusiness, "Ship now?", "", nil, time.Now())
+	id, err := DelegationFor(f.store).EscalateDelegatedReviewContext(ctx, view.Request, EscalationBusiness, "Ship now?", "", nil, time.Now())
 	if id != "" || !errors.Is(err, stdcontext.Canceled) {
 		t.Fatalf("G45-JournalBoundary: the escalation opened %q: %v", id, err)
 	}

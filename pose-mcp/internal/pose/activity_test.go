@@ -126,11 +126,11 @@ func mustSetting(t *testing.T, key string) settingapi.SettingDefinition {
 // R2: a seal, a dispatched run and its conclusion each leave an event.
 func TestASealedAndReviewedSpecLeavesItsActivity(t *testing.T) {
 	f := provenanceRunFixture(t, "openai", "probe-model")
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatchContext(context.Background(), plan, time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}

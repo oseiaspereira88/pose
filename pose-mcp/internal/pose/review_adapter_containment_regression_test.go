@@ -62,11 +62,11 @@ func TestAdapterContainmentCredentialSessionResumesWithPrivateOriginal(t *testin
 			t.Fatal("private credential/session leaked to public retention", path, err)
 		}
 	}
-	plan, err := f.store.PlanReviewResume(f.run.RunID)
+	plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	resumed, err := f.store.RunReviewDispatch(plan, time.Now)
+	resumed, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || resumed.Status != ReviewRunCompleted || resumed.AttemptID != f.run.AttemptID || resumed.Resumes != f.run.RunID {
 		t.Fatal("continuation did not receive its original private session", resumed.Failure, err)
 	}
@@ -262,27 +262,27 @@ func TestAdapterContainmentFailedCleanupContinuationRemainsFailed(t *testing.T) 
 				a.Command = []string{"sh", "-c", `cat >/dev/null; printf 'session: fixture-private-reference\n'; exit 75`}
 				a.Resume = &ReviewerResume{Command: []string{"sh", "-c", `cat >/dev/null; registration=$(git rev-parse --absolute-git-dir) || exit 2; printf 'fixture owned lock\n' > "$registration/locked"; printf 'decision: approved\n'; exit ` + exit, "sh", "{session}"}}
 			})
-			plan, err := f.store.PlanReviewResume(f.run.RunID)
+			plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 			if err != nil {
 				t.Fatal(err)
 			}
-			next, err := f.store.RunReviewDispatch(plan, time.Now)
+			next, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 			if err == nil || next.RunID == "" || next.Safety.Operation.Outcome != OutcomeFailed {
 				t.Fatal("cleanup failure was not retained", next, err)
 			}
 			if why := Provenance(f.store).ReviewRunStillGoverns(next); why == "" {
 				t.Fatal("cleanup failure governed review")
 			}
-			retry, err := f.store.PlanReviewResume(f.run.RunID)
+			retry, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 			if err != nil || retry.Existing == nil {
 				t.Fatal("retry lost its immutable result", err)
 			}
-			repeated, err := f.store.RunReviewDispatch(retry, time.Now)
+			repeated, err := DispatchRuns(f.store).RunReviewDispatch(retry, time.Now)
 			if err == nil || repeated.RunID != next.RunID {
 				t.Fatal("idempotent retry hid cleanup failure or respawned", repeated.RunID, err)
 			}
 			if interrupted {
-				if _, err := f.store.PlanReviewResume(next.RunID); err == nil {
+				if _, err := DispatchPlans(f.store).PlanReviewResume(next.RunID); err == nil {
 					t.Fatal("new continuation admitted beside possible orphan")
 				}
 			}

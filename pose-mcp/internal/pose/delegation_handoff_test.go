@@ -190,11 +190,11 @@ func TestHandoffRunProvenanceVerifies(t *testing.T) {
 	reviewers.Adapters["other"] = ReviewerAdapter{Executor: "agent:other-reviewer", Command: []string{"sh", "-c", "grep -q 'Handoff from run' && echo decision: approved"}, Vendor: "google", Model: "other-model"}
 	raw, _ = json.Marshal(reviewers)
 	os.WriteFile(path, raw, 0o644)
-	plan, err := f.store.PlanReviewHandoff(f.run.RunID, "other")
+	plan, err := DispatchPlans(f.store).PlanReviewHandoff(f.run.RunID, "other")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted || run.HandsOffFrom != f.run.RunID || run.AttemptID != f.run.AttemptID {
 		t.Fatalf("handoff run: %+v %v", run, err)
 	}

@@ -158,7 +158,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (index.Build, e
 	if err != nil {
 		return index.Build{}, &index.BuildFailure{Code: "delivery-integrity", Message: fmt.Sprintf("delivery integrity: %v", err)}
 	}
-	releaseStatus, err := store.GetReleaseStatus("")
+	releaseStatus, err := posepkg.ReleaseHistory(store).GetReleaseStatus("")
 	if err != nil {
 		return index.Build{}, &index.BuildFailure{Code: "release-lifecycle", Message: fmt.Sprintf("release lifecycle: %v", err)}
 	}

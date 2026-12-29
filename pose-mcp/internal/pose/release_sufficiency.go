@@ -48,7 +48,7 @@ func (p *ReleasePlan) add(source, code, state, reason string) {
 	}
 }
 
-func (s Store) PlanRelease(version string, allowMoved bool) (ReleasePlan, error) {
+func (s ReleasePlanner) PlanRelease(version string, allowMoved bool) (ReleasePlan, error) {
 	return s.PlanReleaseScope(version, allowMoved, "queue")
 }
 
@@ -111,7 +111,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 		}
 	}
 	cutResiduals(s.Root, s.fsys(), releaseRequestsFor(s).releaseApproval, &p, selected)
-	ds, e := s.ReleaseGovernedRefusal(p.Specs)
+	ds, e := ReleasePlans(s).ReleaseGovernedRefusal(p.Specs)
 	if e != nil {
 		p.add("actions", "coverage", "unknown", e.Error())
 	}
@@ -295,8 +295,8 @@ func (s releaseRequests) releaseApproval(ref, id, path string) string {
 	}
 	return ""
 }
-func (s Store) ReleaseInputs(target string) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
-	return releaseInputs(s.Root, target, false)
+func (s ReleasePlanner) ReleaseInputs(target string) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
+	return releaseInputs(s.root, target, false)
 }
 func releaseInputs(projectRoot string, target string, resume bool) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
 	root := projectRoot

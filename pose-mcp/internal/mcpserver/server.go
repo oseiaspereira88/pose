@@ -1468,12 +1468,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_release_status: invalid arguments")
 		}
 		if a.Plan {
-			return store.PlanReleaseScope(a.Version, false, a.Scope)
+			return pose.ReleasePlans(store).PlanReleaseScope(a.Version, false, a.Scope)
 		}
 		if a.Scope != "" {
 			return nil, fmt.Errorf("scope requires plan")
 		}
-		return store.GetReleaseStatus(a.Version)
+		return pose.ReleaseHistory(store).GetReleaseStatus(a.Version)
 	case "pose_list_roadmaps":
 		var a struct {
 			Cursor string `json:"cursor"`

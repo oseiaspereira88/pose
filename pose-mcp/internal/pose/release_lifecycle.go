@@ -311,17 +311,17 @@ func (p ReleaseProjection) Sound() bool {
 	return true
 }
 
-func (s Store) GetReleaseStatus(version string) (*ReleaseStatus, error) {
+func (s ReleaseReader) GetReleaseStatus(version string) (*ReleaseStatus, error) {
 	if version != "" {
 		if err := ValidateReleaseVersion(version); err != nil {
 			return nil, err
 		}
 	}
-	tags, err := captureReleaseTagBindings(s.fsys(), s.Root, "release")
+	tags, err := captureReleaseTagBindings(s.files, s.root, "release")
 	if err != nil {
 		return nil, err
 	}
-	return getReleaseStatusWithTagBindings(s.Root, s.fsys(), s.freezeRelease, version, tags)
+	return getReleaseStatusWithTagBindings(s.root, s.files, s.freeze, version, tags)
 }
 
 func getReleaseStatusWithTagBindings(projectRoot string, sourceFS Files, freeze releaseFreezer, version string, tags map[string]releaseTagBinding) (*ReleaseStatus, error) {

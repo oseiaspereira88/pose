@@ -117,11 +117,11 @@ func provenanceRunFixtureAs(t *testing.T, identity *ReviewBundleImplementation, 
 	if e = os.WriteFile(draftPath, []byte(draftFrom(t, approvedBundleAttestation(bundle, "agent:reviewer"), nil)), 0o600); e != nil {
 		t.Fatal(e)
 	}
-	plan, e := s.PlanReviewDispatch(bundle.BundleID, "review", "fixture labelled notes", "fake")
+	plan, e := DispatchPlans(s).PlanReviewDispatch(bundle.BundleID, "review", "fixture labelled notes", "fake")
 	if e != nil {
 		t.Fatal(e)
 	}
-	run, e := s.RunReviewDispatch(plan, time.Now)
+	run, e := DispatchRuns(s).RunReviewDispatch(plan, time.Now)
 	if e != nil {
 		t.Fatalf("dispatch: %+v %v", run, e)
 	}
@@ -521,11 +521,11 @@ func TestRunProvenanceRelativeScriptKeepsOriginalExecPath(t *testing.T) {
 // intact run's signed proof; only the run's own transcript is verified.
 func TestRunProvenanceIgnoresAnotherRunsLostTranscript(t *testing.T) {
 	f := provenanceFixture(t, "openai", "review-model")
-	plan, e := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "a second run", "fake", "a second opinion")
+	plan, e := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "a second run", "fake", "a second opinion")
 	if e != nil {
 		t.Fatal(e)
 	}
-	other, e := f.store.RunReviewDispatch(plan, time.Now)
+	other, e := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if e != nil || other.RunID == f.run.RunID || other.Supersedes == f.run.RunID {
 		t.Fatalf("second run: %+v %v", other, e)
 	}
@@ -567,11 +567,11 @@ func TestRunProvenanceReplaysTheBatchHeadSection(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-q", "--allow-empty", "-m", "another spec", "-m", "POSE-Spec: frontend")
 	head := git("rev-parse", "HEAD")
-	plan, e := f.store.WithBatchHead(context.Background(), "").PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
+	plan, e := DispatchPlans(f.store.WithBatchHead(context.Background(), "")).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
 	if e != nil {
 		t.Fatal(e)
 	}
-	run, e := f.store.RunReviewDispatch(plan, time.Now)
+	run, e := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if e != nil || run.CheckoutBasis != CheckoutBasisBatchHead || run.SealedCommit != head || len(run.BatchCommits) != 1 {
 		t.Fatalf("batch-head run: %+v %v", run, e)
 	}

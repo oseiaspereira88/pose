@@ -1,0 +1,82 @@
+package pose
+
+import "time"
+
+type DispatchPlanner struct {
+	root       string
+	files      Files
+	batchHead  *batchHeadSelection
+	begin      func(*batchHeadSelection) DispatchPlanner
+	brief      func(string, string, string) (ReviewBrief, string, error)
+	bundle     func(string) (ReviewBundle, error)
+	reviewers  func(string) (ReviewersPolicy, bool, error)
+	runs       ReviewRunReader
+	admit      func(DispatchPlan) ([]DelegatedReviewAttempt, int, error)
+	thread     func(*DispatchPlan) error
+	pinned     pinnedBriefRenderer
+	transcript func(ReviewRun) string
+	origin     func(DispatchPlan) error
+}
+
+// DispatchPlans preserves the caller's inventory for continuations. A new
+// dispatch binds its merged batch context before opening the inventory.
+func DispatchPlans(s Store) DispatchPlanner {
+	return DispatchPlanner{
+		root: s.Root, files: s.fsys(), batchHead: s.batchHead,
+		begin: func(head *batchHeadSelection) DispatchPlanner {
+			v := s
+			v.batchHead = head
+			return DispatchPlans(v.WithReviewInventory())
+		},
+		brief: s.RenderDispatchBrief, bundle: Evidence(s).LoadReviewBundle,
+		reviewers: ReviewSettingsFor(s).LoadReviewersPolicyFor, runs: ReviewRuns(s),
+		admit: attemptLedgerFor(s).reviewAttemptAdmission, thread: Rounds(s).planReviewThread,
+		pinned: s.renderReviewBriefPinned, transcript: runTranscriptsFor(s).reviewRunTranscriptIntact,
+		origin: dispatchOriginFor(s).checkDispatchOrigin,
+	}
+}
+
+type DispatchRunner struct {
+	begin func() dispatchRunView
+}
+
+type dispatchRunView struct {
+	root          string
+	files         Files
+	planner       continuationPlanner
+	claim         func(string, string, time.Time) error
+	record        func(ReviewRun, []byte) (ReviewRun, error)
+	origin        func(DispatchPlan) error
+	admit         func(DispatchPlan) ([]DelegatedReviewAttempt, int, error)
+	runs          ReviewRunReader
+	publish       func(DelegatedReviewAttempt, string, func() time.Time) error
+	beforePublish func(DelegatedReviewAttempt)
+	activity      func(string, string, string, map[string]string, ...string) error
+	reviewers     func(string) (ReviewersPolicy, bool, error)
+	checkout      func(string, string) (ReviewBundle, error)
+	round         func(ReviewBundle) (ReviewRound, error)
+}
+
+// DispatchRuns shares the inventory across revalidation, execution and recording.
+// The sealed checkout must resolve its own index generation.
+func DispatchRuns(s Store) DispatchRunner {
+	return DispatchRunner{begin: func() dispatchRunView {
+		v := s.WithReviewInventory()
+		planner := DispatchPlans(v)
+		return dispatchRunView{
+			root: v.Root, files: v.fsys(), planner: planner,
+			claim:  func(scope, claim string, now time.Time) error { return CheckReviewClaim(v, scope, claim, now) },
+			record: v.recordReviewRun, origin: planner.origin, admit: planner.admit, runs: planner.runs,
+			publish: func(a DelegatedReviewAttempt, claim string, now func() time.Time) error {
+				return publishQueueAttempt(v, a, claim, now)
+			},
+			beforePublish: func(a DelegatedReviewAttempt) { beforeAttemptPublished(v, a) },
+			activity:      v.recordActivityAt, reviewers: planner.reviewers, round: Rounds(v).ReviewRoundOf,
+			checkout: func(worktree, scope string) (ReviewBundle, error) {
+				checkout := v
+				checkout.Root, checkout.indexPin = worktree, nil
+				return Bundles(checkout).PrepareReviewBundle(scope)
+			},
+		}
+	}}
+}

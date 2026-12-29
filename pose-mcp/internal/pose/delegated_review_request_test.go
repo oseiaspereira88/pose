@@ -15,7 +15,7 @@ import (
 // fixture's spec, for runs briefed with the fixture's notes.
 func openReviewRequest(t *testing.T, f runProvenanceFixture, purpose string, agents ...string) ActionRequestView {
 	t.Helper()
-	m, err := f.store.PrepareDelegatedReviewMaterial("spec:backend", purpose, "fixture labelled notes", agents)
+	m, err := DelegationFor(f.store).PrepareDelegatedReviewMaterial("spec:backend", purpose, "fixture labelled notes", agents)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,11 +178,11 @@ func TestDelegatedReviewRequestRevalidatesAndRefusesIncompleteRuns(t *testing.T)
 	if err := os.Remove(draftPath); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a failing run")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a failing run")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, _ := f.store.RunReviewDispatch(plan, time.Now)
+	run, _ := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if run.RunID == "" || run.Status == ReviewRunCompleted {
 		t.Fatalf("the run did not fail: %+v", run)
 	}
@@ -256,7 +256,7 @@ func TestDelegatedReviewRequestEscalatesToAPerson(t *testing.T) {
 			conflict = e.Request
 		}
 	}
-	again, err := f.store.EscalateDelegatedReview(view.Request, EscalationConflict, conflict.Question, "", conflict.Options, time.Now())
+	again, err := DelegationFor(f.store).EscalateDelegatedReview(view.Request, EscalationConflict, conflict.Question, "", conflict.Options, time.Now())
 	if err != nil || !containsString(escalations, again) {
 		t.Fatalf("a retry asked again: %s %v", again, err)
 	}
@@ -280,11 +280,11 @@ func TestDelegatedReviewRequestPerKind(t *testing.T) {
 			if err := os.WriteFile(draftPath, []byte(verdictDraft(t, c.draft)), 0o600); err != nil {
 				t.Fatal(err)
 			}
-			plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, c.kind, "fixture labelled notes", "fake", c.purpose)
+			plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, c.kind, "fixture labelled notes", "fake", c.purpose)
 			if err != nil {
 				t.Fatal(err)
 			}
-			run, err := f.store.RunReviewDispatch(plan, time.Now)
+			run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 			if err != nil || run.Status != ReviewRunCompleted {
 				t.Fatalf("dispatch: %+v %v", run, err)
 			}
@@ -347,11 +347,11 @@ func TestDelegatedReviewRequestRefusesOtherBriefsAndRefusedConclusions(t *testin
 	if err := os.WriteFile(draftPath, []byte(draftFrom(t, approvedBundleAttestation(f.bundle, "agent:reviewer"), nil)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "other notes", "fake", "other notes")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "other notes", "fake", "other notes")
 	if err != nil {
 		t.Fatal(err)
 	}
-	other, err := f.store.RunReviewDispatch(plan, time.Now)
+	other, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || other.Status != ReviewRunCompleted {
 		t.Fatalf("dispatch: %+v %v", other, err)
 	}
@@ -511,12 +511,12 @@ func TestDelegatedReviewMaterialIsInTheDigest(t *testing.T) {
 func TestEscalationsDistinguishQuestions(t *testing.T) {
 	f, _ := conclusionFixture(t)
 	view := openReviewRequest(t, f, DelegationPurposeReview)
-	first, err := f.store.EscalateDelegatedReview(view.Request, EscalationBusiness, "Ship now?", "", nil, time.Now())
+	first, err := DelegationFor(f.store).EscalateDelegatedReview(view.Request, EscalationBusiness, "Ship now?", "", nil, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, _ := f.store.EscalateDelegatedReview(view.Request, EscalationBusiness, "Ship now?", "", nil, time.Now())
-	other, _ := f.store.EscalateDelegatedReview(view.Request, EscalationBusiness, "Price it?", "", nil, time.Now())
+	again, _ := DelegationFor(f.store).EscalateDelegatedReview(view.Request, EscalationBusiness, "Ship now?", "", nil, time.Now())
+	other, _ := DelegationFor(f.store).EscalateDelegatedReview(view.Request, EscalationBusiness, "Price it?", "", nil, time.Now())
 	if again != first || other == first || other == "" {
 		t.Fatalf("first %s, again %s, other %s", first, again, other)
 	}
@@ -553,13 +553,13 @@ func TestFulfillmentHeaderIsBound(t *testing.T) {
 func TestEscalationsKeepTheirTargetsAndEffects(t *testing.T) {
 	f, _ := conclusionFixture(t)
 	view := openReviewRequest(t, f, DelegationPurposeReview)
-	first, err := f.store.EscalateDelegatedReview(view.Request, EscalationBusiness, "Ship now?", "", nil, time.Now())
+	first, err := DelegationFor(f.store).EscalateDelegatedReview(view.Request, EscalationBusiness, "Ship now?", "", nil, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	other := view.Request
 	other.Effects = []ObligationEffect{{Phase: PhaseExecution, Mode: EffectBlock}}
-	second, err := f.store.EscalateDelegatedReview(other, EscalationBusiness, "Ship now?", "", nil, time.Now())
+	second, err := DelegationFor(f.store).EscalateDelegatedReview(other, EscalationBusiness, "Ship now?", "", nil, time.Now())
 	if err != nil || second == first {
 		t.Fatalf("other effects reused %s: %s %v", first, second, err)
 	}
@@ -638,7 +638,7 @@ func TestAStaleFulfilledRequestIsReplaced(t *testing.T) {
 		t.Fatalf("a historical fulfilment reopened its wait: %d %+v %v", stale.FulfilledSeq, waits, err)
 	}
 	f.bundle = resealAfter(t, f)
-	m, err := f.store.PrepareDelegatedReviewMaterial("spec:backend", DelegationPurposeReview, "fixture labelled notes", nil)
+	m, err := DelegationFor(f.store).PrepareDelegatedReviewMaterial("spec:backend", DelegationPurposeReview, "fixture labelled notes", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -689,13 +689,13 @@ func TestGovernanceWaitsEndAtTheCountedFulfilment(t *testing.T) {
 func TestReplacingWithAnOpenEscalationIsRefused(t *testing.T) {
 	f, _ := conclusionFixture(t)
 	view := openReviewRequest(t, f, DelegationPurposeReview)
-	open, err := f.store.EscalateDelegatedReview(view.Request, EscalationPersonRequired, "Who reviews it?", "", nil, time.Now())
+	open, err := DelegationFor(f.store).EscalateDelegatedReview(view.Request, EscalationPersonRequired, "Who reviews it?", "", nil, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	successorOf := view.Request
 	successorOf.RequestedAt = ""
-	_, err = f.store.EscalateDelegatedReviewReplacing(successorOf, EscalationPersonRequired, "Who reviews it?", "", nil, view.Request.ID, nil, "", time.Now())
+	_, err = DelegationFor(f.store).EscalateDelegatedReviewReplacing(successorOf, EscalationPersonRequired, "Who reviews it?", "", nil, view.Request.ID, nil, "", time.Now())
 	if err == nil || !strings.Contains(err.Error(), open) {
 		t.Fatalf("a second escalation was opened: %v", err)
 	}
@@ -726,7 +726,7 @@ func TestReplacingWithAnUnreadableInventoryIsRefused(t *testing.T) {
 	}
 	successorOf := view.Request
 	successorOf.RequestedAt = ""
-	if _, err := f.store.EscalateDelegatedReviewReplacing(successorOf, EscalationPersonRequired, "Who reviews it?", "", nil, view.Request.ID, nil, "", time.Now()); err == nil {
+	if _, err := DelegationFor(f.store).EscalateDelegatedReviewReplacing(successorOf, EscalationPersonRequired, "Who reviews it?", "", nil, view.Request.ID, nil, "", time.Now()); err == nil {
 		t.Fatal("an escalation was opened over an unreadable inventory")
 	}
 	if old, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID); err != nil || old.State != ActionStateOpen {

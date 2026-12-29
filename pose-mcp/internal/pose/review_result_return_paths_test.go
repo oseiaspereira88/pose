@@ -17,7 +17,7 @@ func TestARunsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 	for _, mode := range []string{"onstart", "panic", "record-fails", "receipt-fails", "mark-fails", "cancelled-before-reserve", "cancel-after-mark"} {
 		t.Run(mode, func(t *testing.T) {
 			f := provenanceRunFixture(t, "openai", "probe-model")
-			plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
+			plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -87,7 +87,7 @@ func TestARunsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 						panicked = true
 					}
 				}()
-				r, err = f.store.RunReviewDispatchContext(ctx, plan, time.Now)
+				r, err = DispatchRuns(f.store).RunReviewDispatchContext(ctx, plan, time.Now)
 			}()
 			want := 1
 			if mode == "panic" || mode == "record-fails" || mode == "cancelled-before-reserve" {
@@ -129,7 +129,7 @@ func TestAContinuationsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 				a.Session = &ReviewerSession{Pattern: `session: (\S+)`}
 				a.Resume = &ReviewerResume{Command: []string{"sh", "-c", "cat >/dev/null; echo decision: approved", "sh", "{session}"}}
 			})
-			plan, err := f.store.PlanReviewResume(f.run.RunID)
+			plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -163,7 +163,7 @@ func TestAContinuationsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 				return errors.New("onstart probe")
 			}
 			var r ReviewRun
-			func() { defer func() { recover() }(); r, err = f.store.RunReviewDispatch(plan, time.Now) }()
+			func() { defer func() { recover() }(); r, err = DispatchRuns(f.store).RunReviewDispatch(plan, time.Now) }()
 			want := 1
 			if mode == "record-fails" || mode == "panic" {
 				want = 0
@@ -176,7 +176,7 @@ func TestAContinuationsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 				t.Errorf("marker kept=%v", kept)
 			}
 			if mode == "onstart" {
-				next, e := f.store.PlanReviewResume(f.run.RunID)
+				next, e := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 				if e != nil || next.Existing == nil || next.Existing.RunID != r.RunID {
 					t.Fatalf("replay lost: %+v %v", next, e)
 				}

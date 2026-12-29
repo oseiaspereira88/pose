@@ -41,8 +41,11 @@ func TestThePlansWaitsEndWithTheirContext(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	for name, plan := range map[string]func() error{
-		"resume":  func() error { _, err := f.store.PlanReviewResumeContext(ctx, f.run.RunID); return err },
-		"handoff": func() error { _, err := f.store.PlanReviewHandoffContext(ctx, f.run.RunID, "other"); return err },
+		"resume": func() error { _, err := DispatchPlans(f.store).PlanReviewResumeContext(ctx, f.run.RunID); return err },
+		"handoff": func() error {
+			_, err := DispatchPlans(f.store).PlanReviewHandoffContext(ctx, f.run.RunID, "other")
+			return err
+		},
 	} {
 		start := time.Now()
 		if err := plan(); !errors.Is(err, context.Canceled) || time.Since(start) > time.Second {
@@ -70,14 +73,14 @@ func TestTheHandoffPlansPendingBranches(t *testing.T) {
 			var plan DispatchPlan
 			var err error
 			if kind == "resume" {
-				plan, err = f.store.PlanReviewResume(f.run.RunID)
+				plan, err = DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 			} else {
-				plan, err = f.store.PlanReviewHandoff(f.run.RunID, "other")
+				plan, err = DispatchPlans(f.store).PlanReviewHandoff(f.run.RunID, "other")
 			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			if run, err := f.store.RunReviewDispatch(plan, time.Now); err != nil || run.Status != ReviewRunCompleted {
+			if run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now); err != nil || run.Status != ReviewRunCompleted {
 				t.Fatalf("the %s meanwhile: %+v %v", kind, run, err)
 			}
 			if err := os.Mkdir(dir, 0o700); err != nil {
@@ -88,19 +91,19 @@ func TestTheHandoffPlansPendingBranches(t *testing.T) {
 
 	f := resumableWithOther(t)
 	beforeContinuationAwait = meanwhile(f, occupyRuntimeDir(t, f.run), "claim")
-	if plan, err := f.store.PlanReviewHandoff(f.run.RunID, "other"); err != nil || plan.PendingContinuation == nil {
+	if plan, err := DispatchPlans(f.store).PlanReviewHandoff(f.run.RunID, "other"); err != nil || plan.PendingContinuation == nil {
 		t.Fatalf("a claim taken meanwhile: %+v %v", plan.PendingContinuation, err)
 	}
 
 	g := resumableWithOther(t)
 	beforeContinuationAwait = meanwhile(g, occupyRuntimeDir(t, g.run), "resume")
-	if _, err := g.store.PlanReviewHandoff(g.run.RunID, "other"); err == nil || !strings.Contains(err.Error(), "already continued") {
+	if _, err := DispatchPlans(g.store).PlanReviewHandoff(g.run.RunID, "other"); err == nil || !strings.Contains(err.Error(), "already continued") {
 		t.Fatalf("a resume ended meanwhile: %v", err)
 	}
 
 	h := resumableWithOther(t)
 	beforeContinuationAwait = meanwhile(h, occupyRuntimeDir(t, h.run), "handoff")
-	if plan, err := h.store.PlanReviewHandoff(h.run.RunID, "other"); err != nil || plan.Existing == nil || plan.Existing.HandsOffFrom != h.run.RunID {
+	if plan, err := DispatchPlans(h.store).PlanReviewHandoff(h.run.RunID, "other"); err != nil || plan.Existing == nil || plan.Existing.HandsOffFrom != h.run.RunID {
 		t.Fatalf("this agent's handoff ended meanwhile: %+v %v", plan.Existing, err)
 	}
 }
@@ -115,11 +118,11 @@ func TestARunWithARandomRuntimeNameIsResumed(t *testing.T) {
 	if f.run.Safety == nil || f.run.Safety.RuntimeID != random {
 		t.Fatalf("the predecessor's runtime name: %+v", f.run.Safety)
 	}
-	plan, err := f.store.PlanReviewResume(f.run.RunID)
+	plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted || run.Safety == nil || run.Safety.RuntimeID != random {
 		t.Fatalf("the resumed run: %+v %v", run.Safety, err)
 	}
@@ -131,7 +134,7 @@ func TestARunWithARandomRuntimeNameIsResumed(t *testing.T) {
 func TestAClaimPublicationConflictIsAnsweredByTheWinner(t *testing.T) {
 	for _, winnerKind := range []string{"resume", "handoff"} {
 		f := resumableWithOther(t)
-		plan, err := f.store.PlanReviewResume(f.run.RunID)
+		plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -144,18 +147,18 @@ func TestAClaimPublicationConflictIsAnsweredByTheWinner(t *testing.T) {
 			}
 			var other DispatchPlan
 			if winnerKind == "resume" {
-				other, err = f.store.PlanReviewResume(f.run.RunID)
+				other, err = DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 			} else {
-				other, err = f.store.PlanReviewHandoff(f.run.RunID, "other")
+				other, err = DispatchPlans(f.store).PlanReviewHandoff(f.run.RunID, "other")
 			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			if winner, err = f.store.RunReviewDispatch(other, time.Now); err != nil {
+			if winner, err = DispatchRuns(f.store).RunReviewDispatch(other, time.Now); err != nil {
 				t.Fatal(err)
 			}
 		}
-		got, err := f.store.RunReviewDispatch(plan, time.Now)
+		got, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 		beforeContinuationClaim = func() {}
 		switch winnerKind {
 		case "resume":

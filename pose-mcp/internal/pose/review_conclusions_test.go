@@ -43,11 +43,11 @@ func draftFrom(t *testing.T, att ReviewAttestation, findings []ReviewDraftFindin
 
 func dispatchConclusion(t *testing.T, f runProvenanceFixture, reason string) ReviewRun {
 	t.Helper()
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", reason)
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", reason)
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted {
 		t.Fatalf("dispatch: %+v %v", run, err)
 	}

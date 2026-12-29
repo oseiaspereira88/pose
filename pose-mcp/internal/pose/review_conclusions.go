@@ -810,15 +810,15 @@ func (s Store) AutoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConcl
 		if err != nil {
 			return err
 		}
-		conclusion, err = autoConcludeReviewRun(guarded, DelegationSettings{Root: guarded.Root}, fresh, now)
+		conclusion, err = autoConcludeReviewRun(conclusionPolicy{ConcludeReviewRun: guarded.ConcludeReviewRun, DelegatedReviewExecutionRequired: DelegationFor(guarded).DelegatedReviewExecutionRequired}, DelegationSettings{Root: guarded.Root}, fresh, now)
 		return err
 	})
 	return conclusion, err
 }
 
-type conclusionPolicy interface {
-	ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error)
-	DelegatedReviewExecutionRequired(target string) (bool, error)
+type conclusionPolicy struct {
+	ConcludeReviewRun                func(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error)
+	DelegatedReviewExecutionRequired func(target string) (bool, error)
 }
 
 func autoConcludeReviewRun(s conclusionPolicy, settings DelegationSettings, run ReviewRun, now time.Time) (*ReviewConclusion, error) {

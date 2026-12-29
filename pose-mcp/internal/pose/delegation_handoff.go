@@ -237,15 +237,15 @@ func handoffSectionMatching(run, prior ReviewRun, events []DelegationEvent, err 
 
 // PlanReviewHandoff plans the continuation of run id by agent, under the same
 // attempt and its continuation budget (R1–R4).
-func (s Store) PlanReviewHandoff(id, agent string) (DispatchPlan, error) {
+func (s DispatchPlanner) PlanReviewHandoff(id, agent string) (DispatchPlan, error) {
 	return s.PlanReviewHandoffContext(context.Background(), id, agent)
 }
 
 // PlanReviewHandoffContext is PlanReviewHandoff whose wait for another
 // continuation's claim ends with ctx (spec pose-residuals-after-2026-11-28
 // R2).
-func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (DispatchPlan, error) {
-	runs, lost, e := ReviewRuns(s).ReadReviewRuns("")
+func (s DispatchPlanner) PlanReviewHandoffContext(ctx context.Context, id, agent string) (DispatchPlan, error) {
+	runs, lost, e := s.runs.ReadReviewRuns("")
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -270,13 +270,13 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if prior.Adapter == agent {
 		return DispatchPlan{}, fmt.Errorf("pose: run %s already ran agent %s; resume it to continue the same agent", prior.RunID, agent)
 	}
-	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(*prior); why != "" {
+	if why := s.transcript(*prior); why != "" {
 		return DispatchPlan{}, fmt.Errorf("handoff: %s", why)
 	}
 	if prior.Safety != nil && prior.Safety.Operation.Outcome != OutcomeCompleted {
 		return DispatchPlan{}, fmt.Errorf("predecessor cleanup incomplete; refusing continuation beside possible orphan")
 	}
-	policy, _, e := ReviewSettingsFor(s).LoadReviewersPolicyFor(prior.Kind)
+	policy, _, e := s.reviewers(prior.Kind)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -284,34 +284,34 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if !ok {
 		return DispatchPlan{}, fmt.Errorf("pose: no agent %q can run this purpose", agent)
 	}
-	brief, e := renderPriorRunBrief(s.renderReviewBriefPinned, *prior)
+	brief, e := renderPriorRunBrief(s.pinned, *prior)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	bundle, e := Evidence(s).LoadReviewBundle(prior.BundleID)
+	bundle, e := s.bundle(prior.BundleID)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || !runCheckoutMatches(s.Root, bundle, prior.SealedCommit, prior.CheckoutBasis) {
+	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || !runCheckoutMatches(s.root, bundle, prior.SealedCommit, prior.CheckoutBasis) {
 		return DispatchPlan{}, fmt.Errorf("handoff bundle or brief digest changed")
 	}
-	origin, e := dispatchWorktreeIdentity(s.Root)
+	origin, e := dispatchWorktreeIdentity(s.root)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	section := handoffSectionFor((DelegationActivity{Root: s.Root}).ReadDelegationEvents, *prior)
+	section := handoffSectionFor((DelegationActivity{Root: s.root}).ReadDelegationEvents, *prior)
 	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched, prior.BatchCommitsRange)
 	handoffBrief := brief
 	handoffBrief.Text = brief.Text + batchSection + section
 	plan := DispatchPlan{Purpose: continuedPurpose(*prior), Label: prior.Label, Lead: prior.Lead, predecessor: prior, handoff: true, handoffSection: section, notes: prior.BriefNotes, Reason: prior.Reason,
-		PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: agent, Config: config,
+		PolicyDigest: directoryDigestIn(s.files, InstancePath(s.root, "policy")), OriginWorktree: origin, Adapter: agent, Config: config,
 		Brief: handoffBrief, Bundle: bundle, SealedCommit: prior.SealedCommit,
 		checkoutBasis: prior.CheckoutBasis, batchCommits: prior.BatchCommits, batchTouched: prior.BatchTouched, batchRange: prior.BatchCommitsRange, batchSection: batchSection}
 	continuationRound(&plan, *prior, true)
-	if e = dispatchOriginFor(s).checkDispatchOrigin(plan); e != nil {
+	if e = s.origin(plan); e != nil {
 		return DispatchPlan{}, e
 	}
-	existing, e := existingReviewContinuation(s.Root, *prior, runs)
+	existing, e := existingReviewContinuation(s.root, *prior, runs)
 	if e != nil {
 		var pending *PendingReviewContinuation
 		if errors.As(e, &pending) {
@@ -333,7 +333,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 		// Another resume takes the directory just before its claim: a claim
 		// that appears meanwhile makes this one pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
-		existing, pending := awaitContinuationClaim(s.Root, ReviewRuns(s).ReadReviewRuns, ctx, *prior)
+		existing, pending := awaitContinuationClaim(s.root, s.runs.ReadReviewRuns, ctx, *prior)
 		if pending != nil {
 			plan.PendingContinuation = pending
 			return plan, nil
@@ -367,8 +367,8 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 		timeout = total - spent
 	}
 	plan.processTimeout = timeout
-	planImplementation(DelegationSettings{Root: s.Root}, &plan, prior.Lead)
-	plan.provenance, e = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
+	planImplementation(DelegationSettings{Root: s.root}, &plan, prior.Lead)
+	plan.provenance, e = prepareRunProvenance(s.root, s.files, plan, policy)
 	if e != nil {
 		return DispatchPlan{}, e
 	}

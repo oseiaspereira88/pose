@@ -140,12 +140,12 @@ func TestRunProvenanceReadsTheSealedImplementation(t *testing.T) {
 	if f.run.IndependenceAchieved != IndependenceDifferentVendor {
 		t.Fatalf("the run recorded %q", f.run.IndependenceAchieved)
 	}
-	replan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "", "fake", "a second look")
+	replan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "", "fake", "a second look")
 	if err != nil || len(replan.Warnings) != 1 || !strings.Contains(replan.Warnings[0], "provenance.implementation in the delegation policy is ignored") {
 		t.Fatalf("the ignored policy identity was not warned about: %v %v", replan.Warnings, err)
 	}
 	legacy := provenanceFixture(t, "openai", "review-model")
-	if replan, err := legacy.store.PlanReviewDispatch(legacy.bundle.BundleID, "review", "", "fake", "a second look"); err != nil || len(replan.Warnings) != 0 || replan.Implementation().Principal != "agent:implementer" {
+	if replan, err := DispatchPlans(legacy.store).PlanReviewDispatch(legacy.bundle.BundleID, "review", "", "fake", "a second look"); err != nil || len(replan.Warnings) != 0 || replan.Implementation().Principal != "agent:implementer" {
 		t.Fatalf("an earlier bundle no longer reads the policy: %+v %v", replan.Implementation(), err)
 	}
 

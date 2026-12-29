@@ -126,18 +126,18 @@ func delegatedReviewPolicyDigest(projectRoot string) string {
 // PrepareDelegatedReviewMaterial is the material of a request for a run of
 // purpose on target — a scope or a sealed bundle — with notes and the agents
 // it accepts, read from the current bundle, its brief and the policies.
-func (s Store) PrepareDelegatedReviewMaterial(target, purpose, notes string, agents []string) (ActionReviewRequest, error) {
+func (s DelegationService) PrepareDelegatedReviewMaterial(target, purpose, notes string, agents []string) (ActionReviewRequest, error) {
 	if purpose == "" {
 		purpose = DelegationPurposeReview
 	}
 	if purpose != DelegationPurposeReview && purpose != DelegationPurposeAdjudicate && purpose != DelegationPurposeSmoke {
 		return ActionReviewRequest{}, fmt.Errorf("pose: a delegated-review request is for review, adjudicate or smoke, not %s", purpose)
 	}
-	brief, _, err := s.RenderDispatchBrief(target, DelegationKindForPurpose(purpose), notes)
+	brief, _, err := s.brief(target, DelegationKindForPurpose(purpose), notes)
 	if err != nil {
 		return ActionReviewRequest{}, err
 	}
-	worktree, err := dispatchWorktreeIdentity(s.Root)
+	worktree, err := dispatchWorktreeIdentity(s.root)
 	if err != nil {
 		return ActionReviewRequest{}, err
 	}
@@ -150,7 +150,7 @@ func (s Store) PrepareDelegatedReviewMaterial(target, purpose, notes string, age
 		}
 	}
 	return ActionReviewRequest{Purpose: purpose, Scope: brief.Scope, BundleID: brief.BundleID, BundleDigest: brief.BundleDigest, BriefDigest: brief.Digest,
-		BriefTemplate: brief.TemplateVersion, NotesDigest: NotesDigest(notes), PolicyDigest: delegatedReviewPolicyDigest(s.Root),
+		BriefTemplate: brief.TemplateVersion, NotesDigest: NotesDigest(notes), PolicyDigest: delegatedReviewPolicyDigest(s.root),
 		Worktree: digestBytes([]byte(worktree)), Agents: accepted, Destination: reviewDestinationFor(purpose)}, nil
 }
 

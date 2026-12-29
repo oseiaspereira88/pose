@@ -772,26 +772,26 @@ func planImplementation(s implementationRouter, plan *DispatchPlan, lead string)
 }
 
 // PlanReviewDispatch resolves the bundle, brief and adapter without running.
-func (s Store) PlanReviewDispatch(target, kind, notes, adapter string, reason ...string) (DispatchPlan, error) {
+func (s DispatchPlanner) PlanReviewDispatch(target, kind, notes, adapter string, reason ...string) (DispatchPlan, error) {
 	return s.planReviewDispatch(context.Background(), target, kind, notes, adapter, nil, reason...)
 }
 
 // PlanReviewDispatchInGroup is PlanReviewDispatch for a member of a review
 // group: a first round continues the session of the previous member's run
 // when that session can be continued (spec pose-review-groups-share-a-session).
-func (s Store) PlanReviewDispatchInGroup(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+func (s DispatchPlanner) PlanReviewDispatchInGroup(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
 	return s.PlanReviewDispatchInGroupContext(context.Background(), target, kind, notes, adapter, member, reason...)
 }
 
 // PlanReviewDispatchInGroupContext binds planning to the member's lifetime.
-func (s Store) PlanReviewDispatchInGroupContext(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+func (s DispatchPlanner) PlanReviewDispatchInGroupContext(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
 	if member != nil && !reviewGroupNameRE.MatchString(member.Group) {
 		return DispatchPlan{}, fmt.Errorf("pose: review group name %q is not a slug", member.Group)
 	}
 	return s.planReviewDispatch(ctx, target, kind, notes, adapter, member, reason...)
 }
 
-func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+func (s DispatchPlanner) planReviewDispatch(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
 	if err := ctx.Err(); err != nil {
 		return DispatchPlan{}, err
 	}
@@ -809,7 +809,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	}
 	// Planning reads the inventory once, under one budget (spec
 	// pose-inventory-reads-share-one-allowance R1).
-	s = s.WithReviewInventory()
+	s = s.begin(s.batchHead)
 	// The no-fetch prerequisite is met before the first object read, at the
 	// origin and at every repository a gitlink checkout reads (batch review
 	// round 5 of pose-review-dispatch-materializes-sealed-gitlinks,
@@ -830,15 +830,15 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	if err := ctx.Err(); err != nil {
 		return DispatchPlan{}, err
 	}
-	brief, notes, err := s.RenderDispatchBrief(target, kind, notes)
+	brief, notes, err := s.brief(target, kind, notes)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(brief.BundleID)
+	bundle, err := s.bundle(brief.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	policy, found, err := ReviewSettingsFor(s).LoadReviewersPolicyFor(brief.Kind)
+	policy, found, err := s.reviewers(brief.Kind)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -855,13 +855,13 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 		return DispatchPlan{}, fmt.Errorf("pose: no reviewer adapter %q; configured: %s", adapter, strings.Join(names, ", "))
 	}
 	commit := bundle.CheckoutCommit()
-	if commit == "" || engineEffects().Run(RawHistoryGitContext(ctx, s.Root, "cat-file", "-e", commit+"^{commit}")) != nil {
+	if commit == "" || engineEffects().Run(RawHistoryGitContext(ctx, s.root, "cat-file", "-e", commit+"^{commit}")) != nil {
 		return DispatchPlan{}, fmt.Errorf("pose: the bundle's sealed commit %q is not in this repository", commit)
 	}
 	// The checkout head is not sealed: where it is used, it must still be a
 	// descendant of the subject head across derived records only (review
 	// round 1, N6).
-	if why := checkoutHeadRefusalContext(ctx, s.Root, bundle); why != "" {
+	if why := checkoutHeadRefusalContext(ctx, s.root, bundle); why != "" {
 		return DispatchPlan{}, fmt.Errorf("pose: %s", why)
 	}
 	// A batch review checks out at the batch head, where the batch's
@@ -874,7 +874,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 		// Recorded even when the batch head is the bundle's own commit, so the
 		// last member of a batch is audited as part of it (review round 1,
 		// F11).
-		batch, berr := batchHeadCheckout(s.batchHead, s.Root, bundle)
+		batch, berr := batchHeadCheckout(s.batchHead, s.root, bundle)
 		if berr != nil {
 			return DispatchPlan{}, berr
 		}
@@ -882,13 +882,13 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 		batchSection = reviewBatchSection(basis, commit, batchCommits, batchTouched, batchRange)
 		brief.Text += batchSection
 	}
-	origin, err := dispatchWorktreeIdentityContext(ctx, s.Root)
+	origin, err := dispatchWorktreeIdentityContext(ctx, s.root)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0,
+	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.files, InstancePath(s.root, "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0,
 		checkoutBasis: basis, batchCommits: batchCommits, batchTouched: batchTouched, batchRange: batchRange, batchSection: batchSection}
-	runs, losses, err := ReviewRuns(s).ReadReviewRuns(bundle.BundleID)
+	runs, losses, err := s.runs.ReadReviewRuns(bundle.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -906,7 +906,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 			plan.LimitOf, plan.Reason = prior.RunID, "limit-of:"+prior.RunID
 		}
 	}
-	_, currentCount, err := attemptLedgerFor(s).reviewAttemptAdmission(plan)
+	_, currentCount, err := s.admit(plan)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -916,12 +916,12 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	plan.PriorRuns = currentCount
 	plan.group = member
 	if brief.Kind == ReviewBriefKindReview {
-		if err := Rounds(s).planReviewThread(&plan); err != nil {
+		if err := s.thread(&plan); err != nil {
 			return DispatchPlan{}, err
 		}
 	}
-	planImplementation(DelegationSettings{Root: s.Root}, &plan, "")
-	plan.provenance, err = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
+	planImplementation(DelegationSettings{Root: s.root}, &plan, "")
+	plan.provenance, err = prepareRunProvenance(s.root, s.files, plan, policy)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -932,25 +932,25 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 var ErrNoReviewerAdapter = errors.New("pose: no agent is configured in .pose/policy/delegation.json")
 
 // RunReviewDispatch executes plan and records the run, failed or completed.
-func (s Store) RunReviewDispatch(plan DispatchPlan, now func() time.Time) (ReviewRun, error) {
+func (s DispatchRunner) RunReviewDispatch(plan DispatchPlan, now func() time.Time) (ReviewRun, error) {
 	return s.RunReviewDispatchContext(context.Background(), plan, now)
 }
 
 // RunReviewDispatchContext also propagates caller cancellation to the covered
 // process set. Cleanup has its own bounded context and never respawns the adapter.
-func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPlan, now func() time.Time) (result ReviewRun, resultErr error) {
+func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan DispatchPlan, now func() time.Time) (result ReviewRun, resultErr error) {
 	if err := parent.Err(); err != nil {
 		return ReviewRun{}, err
 	}
 	// Every inventory read of the run, before and after the agent, shares one
 	// budget; a record unchanged since it was read is not charged again (spec
 	// pose-inventory-reads-share-one-allowance R1, R2).
-	s = s.WithReviewInventory()
+	s := op.begin()
 	if plan.ReviewClaim != "" {
 		if plan.predecessor != nil || plan.task || plan.Purpose != "review" {
 			return ReviewRun{}, errors.New("queue claim requires a new review")
 		}
-		if err := CheckReviewClaim(s, plan.Brief.Scope, plan.ReviewClaim, now()); err != nil {
+		if err := s.claim(plan.Brief.Scope, plan.ReviewClaim, now()); err != nil {
 			return ReviewRun{}, err
 		}
 	}
@@ -976,7 +976,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if plan.predecessor == nil {
 			return ReviewRun{}, fmt.Errorf("existing continuation lacks predecessor")
 		}
-		fresh, err := replanContinuation(s, parent, plan)
+		fresh, err := replanContinuation(s.planner, parent, plan)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -1065,23 +1065,23 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			run.Interruption, run.PartialDigest = nil, ""
 		}
 		run.EndedAt = now().UTC().Format(time.RFC3339Nano)
-		return s.recordReviewRun(run, transcript)
+		return s.record(run, transcript)
 	}
 	// Recompute semantic freshness at execution time, not just preview time.
-	if err := dispatchOriginFor(s).checkDispatchOrigin(plan); err != nil {
+	if err := s.origin(plan); err != nil {
 		return finish(ReviewRunFailed, "the run was not started: "+err.Error())
 	}
 	var attempt DelegatedReviewAttempt
 	if plan.predecessor == nil {
 		var err error
-		attempt, err = prepareDelegatedReviewAttempt(attemptLedgerFor(s).reviewAttemptAdmission, plan, now())
+		attempt, err = prepareDelegatedReviewAttempt(s.admit, plan, now())
 		if err != nil {
 			return ReviewRun{}, err
 		}
 		run.AttemptID, run.Reason = attempt.AttemptID, attempt.Reason
 	} else {
 		// Re-plan at execution, before the exclusive predecessor claim.
-		fresh, err := replanContinuation(s, parent, plan)
+		fresh, err := replanContinuation(s.planner, parent, plan)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -1112,7 +1112,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		// resume is told the continuation is pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
 		beforeContinuationTake()
-		dir, err := takeContinuationRuntimeDir(s.Root, ReviewRuns(s).ReadReviewRuns, parent, plan)
+		dir, err := takeContinuationRuntimeDir(s.root, s.runs.ReadReviewRuns, parent, plan)
 		var recorded *continuationRecorded
 		if errors.As(err, &recorded) {
 			return existingReviewDispatchResult(recorded.run)
@@ -1122,13 +1122,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		preparedRuntimeDir = dir
 		beforeContinuationClaim()
-		if err := claimReviewContinuation(s.Root, *fresh.predecessor, now()); err != nil {
+		if err := claimReviewContinuation(s.root, *fresh.predecessor, now()); err != nil {
 			if dir != "" {
 				_ = os.Remove(dir)
 			}
 			// Another resume claimed and may already have ended: its record
 			// is the answer, not the publication conflict (R1).
-			again, rerr := replanContinuation(s, parent, plan)
+			again, rerr := replanContinuation(s.planner, parent, plan)
 			if rerr != nil {
 				// The plan's own answer: handed off, already continued
 				// (review round 1, N4).
@@ -1156,23 +1156,23 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		beforeRunResultPublished(result)
 		var err error
 		if plan.predecessor == nil {
-			err = finishDelegatedReviewAttempt(s.Root, attempt, result)
+			err = finishDelegatedReviewAttempt(s.root, attempt, result)
 		} else {
-			err = finishReviewContinuation(s.Root, result)
+			err = finishReviewContinuation(s.root, result)
 		}
 		if err != nil {
 			resultErr = errors.Join(resultErr, fmt.Errorf("attempt result not confirmed: %w", err))
 		}
 	}
 	defer publishResult()
-	stopActive, cancelFlag, err := markDelegationActive(s.Root, run, cancelRun)
+	stopActive, cancelFlag, err := markDelegationActive(s.root, run, cancelRun)
 	if err != nil {
 		if plan.predecessor == nil {
 			// The attempt is reserved anyway, so the failed run and its
 			// receipt are recorded against it, as before the marker moved
 			// ahead of the reservation (spec
 			// pose-delegation-result-before-marker R1–R2).
-			if perr := publishQueueAttempt(s, attempt, plan.ReviewClaim, now); perr != nil {
+			if perr := s.publish(attempt, plan.ReviewClaim, now); perr != nil {
 				return ReviewRun{}, perr
 			}
 			reserved = true
@@ -1180,8 +1180,8 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "the run was not started: "+err.Error())
 	}
 	if plan.predecessor == nil {
-		beforeAttemptPublished(s, attempt)
-		if err := publishQueueAttempt(s, attempt, plan.ReviewClaim, now); err != nil {
+		s.beforePublish(attempt)
+		if err := s.publish(attempt, plan.ReviewClaim, now); err != nil {
 			stopActive()
 			return ReviewRun{}, err
 		}
@@ -1218,11 +1218,11 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if continued != "" {
 			payload["from"] = continued
 		}
-		emitActivity(s.recordActivityAt, kind, activitySpecOf(plan.Bundle.Payload.Scope.Ref), payload, run.AttemptID, continued)
+		emitActivity(s.activity, kind, activitySpecOf(plan.Bundle.Payload.Scope.Ref), payload, run.AttemptID, continued)
 	}
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
-		source, why := runtimeSourceFor(ReviewRuns(s).ReadReviewRuns, plan, run.AttemptID)
+		source, why := runtimeSourceFor(s.runs.ReadReviewRuns, plan, run.AttemptID)
 		source = reviewRuntimeSourceHook(source)
 		tmp, err = reviewRunRuntimeDir(source)
 		if err != nil && errors.Is(err, fs.ErrExist) && source != run.AttemptID && plan.predecessor == nil {
@@ -1235,7 +1235,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			why = "the previous round's checkout path " + filepath.Join(os.TempDir(), source) + " was taken after the round was planned"
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
 			if err == nil && plan.thread.continued() {
-				if ferr := startFreshAfterLostSession(s.Root, s.fsys(), ReviewSettingsFor(s).LoadReviewersPolicyFor, &plan, &run, why, "in its own directory"); ferr != nil {
+				if ferr := startFreshAfterLostSession(s.root, s.files, s.reviewers, &plan, &run, why, "in its own directory"); ferr != nil {
 					// The replacement directory holds nothing yet; its removal
 					// is the run's cleanup, reported with the run (review
 					// rounds 5 and 6, N6/N4).
@@ -1278,7 +1278,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// while it runs quietly: it does not start (batch round 32, N6).
 	// The run holds its runtime lock for its whole life, released before
 	// its cleanup removes the directory (batch round 33, N4 and N5).
-	releaseOwner, err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerReviewOperation)
+	releaseOwner, err := writeRuntimeOwner(tmp, s.root, runtimeOwnerReviewOperation)
 	if err != nil {
 		runtimeRoot.Close()
 		_ = os.RemoveAll(tmp)
@@ -1328,7 +1328,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := RequireGitNeverFetchesContext(setupCtx); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	setup := reviewSetupCommand(setupCtx, conversionCommand(setupCtx, "-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--no-checkout", "--detach", worktree, plan.SealedCommit))
+	setup := reviewSetupCommand(setupCtx, conversionCommand(setupCtx, "-C", s.root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--no-checkout", "--detach", worktree, plan.SealedCommit))
 	setupOutput := core.NewBoundedCapture(64<<10, stopSetup)
 	setup.Stdout, setup.Stderr = setupOutput, setupOutput
 	setupErr := engineEffects().Run(setup)
@@ -1354,7 +1354,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return finish(ReviewRunFailed, "worktree marker unavailable")
 	}
-	ownership, err = captureReviewCleanupOwnership(s.Root, runtimeRoot, worktree, gitMarker)
+	ownership, err = captureReviewCleanupOwnership(s.root, runtimeRoot, worktree, gitMarker)
 	if err != nil {
 		return finish(ReviewRunFailed, "worktree registration ownership unavailable")
 	}
@@ -1367,7 +1367,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// verification requires, are the same entries: at a batch head an entry
 	// that differs from the checkout is neither (batch review round 3 of
 	// pose-review-dispatch-materializes-sealed-gitlinks, F1).
-	material := plan.materialBundle(s.Root)
+	material := plan.materialBundle(s.root)
 	submodules := map[string]bool{}
 	for _, entry := range material.Payload.Subject.Entries {
 		if entry.Class == "submodule" {
@@ -1387,7 +1387,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		maxEntries:         reviewCleanupMaxEntries - ownership.committedEntries - 1024,
 		metadataMaxEntries: reviewCleanupMaxEntries,
 	}
-	gitlinkErr := gitlinks.materialize(s.Root, worktree, plan.SealedCommit, material.Payload.Subject.Entries)
+	gitlinkErr := gitlinks.materialize(s.root, worktree, plan.SealedCommit, material.Payload.Subject.Entries)
 	ownership.inventoryBytes = gitSnapshotBudget(committedWorktreeBytes + gitlinks.committedBytes)
 	ownership.gitlinkMetadata = gitlinks.metadataOwned
 	ownership.gitlinkMetadataBytes = gitSnapshotBudget(gitlinks.committedBytes + gitlinks.metadataBytes)
@@ -1407,9 +1407,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// The checkout's verification is setup too: the clock stops after it,
 	// and an expired setup never launches the adapter (batch round 14 of
 	// pose-review-dispatch-materializes-sealed-gitlinks, N3).
-	checkout := s
-	checkout.Root, checkout.indexPin = worktree, nil
-	if prepared, err := Bundles(checkout).PrepareReviewBundle(plan.Brief.Scope); err != nil {
+	if prepared, err := s.checkout(worktree, plan.Brief.Scope); err != nil {
 		return finish(ReviewRunFailed, "sealed checkout inputs unavailable: "+err.Error())
 	} else if blockers := checkoutBlockers(prepared.Blockers); len(blockers) > 0 {
 		return finish(ReviewRunFailed, fmt.Sprintf("sealed checkout blocked: %v", blockers))
@@ -1457,7 +1455,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	stopSetup()
 	if plan.Purpose == DelegationPurposeReview && plan.Config.Events == DelegationEventsClaudeStreamJSON {
-		policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
+		policy, _, found, err := (DelegationSettings{Root: s.root}).LoadDelegationPolicy()
 		if err != nil {
 			return finish(ReviewRunFailed, "review staging policy unavailable")
 		}
@@ -1568,7 +1566,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, err.Error())
 	}
 	unset := []string{}
-	if policy, _, found, perr := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy(); perr == nil && found {
+	if policy, _, found, perr := (DelegationSettings{Root: s.root}).LoadDelegationPolicy(); perr == nil && found {
 		unset = policy.EnvUnset
 	}
 	env, run.EnvRemoved = withoutParentSession(env, unset)
@@ -1600,7 +1598,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// continuation DraftCheckerSetupLoss).
 	if plan.Purpose == DelegationPurposeReview {
 		checkEnv, err := reviewDraftCheckEnv(func() (string, error) {
-			draftCtx, err := reviewDraftContextBriefed(Rounds(s).ReviewRoundOf, plan.Bundle, plan.Brief.round)
+			draftCtx, err := reviewDraftContextBriefed(s.round, plan.Bundle, plan.Brief.round)
 			if err != nil {
 				return "", err
 			}
@@ -1622,10 +1620,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if plan.Config.Session != nil {
 		sessionPattern = plan.Config.Session.Pattern
 	}
-	if live := startDelegationLive(s.Root, run.AttemptID, plan.Config.Events, secrets, sessionPattern, plan.session, safety.StreamBytes); live != nil {
+	if live := startDelegationLive(s.root, run.AttemptID, plan.Config.Events, secrets, sessionPattern, plan.session, safety.StreamBytes); live != nil {
 		tee := io.MultiWriter(combined, live)
 		cmd.Stdout, cmd.Stderr = tee, tee
-		defer func() { _ = os.Remove(delegationLivePath(s.Root, run.AttemptID)) }()
+		defer func() { _ = os.Remove(delegationLivePath(s.root, run.AttemptID)) }()
 		defer live.Close()
 	}
 	// Adapters such as `codex exec` and `claude -p` start children; killing
@@ -1853,7 +1851,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "adapter capture incomplete: stream/output limit or unsafe output file")
 	}
 	captureStage := "session/interrupt recognition"
-	status, failure, captureErr := classifyReviewInterruption(s.Root, &run, plan, transcript, runErr, ctx.Err())
+	status, failure, captureErr := classifyReviewInterruption(s.root, &run, plan, transcript, runErr, ctx.Err())
 	if captureErr == nil {
 		var redactErr error
 		raw := transcript
@@ -1895,7 +1893,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 			return finish(ReviewRunFailed, err.Error())
 		}
-		if err := dispatchOriginFor(s).checkDispatchOrigin(plan); err != nil {
+		if err := s.origin(plan); err != nil {
 			return finish(ReviewRunFailed, "origin changed during interruption: "+err.Error())
 		}
 		if status == ReviewRunInterrupted {
@@ -1928,7 +1926,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	if err := dispatchOriginFor(s).checkDispatchOrigin(plan); err != nil {
+	if err := s.origin(plan); err != nil {
 		return finish(ReviewRunFailed, "origin or policy changed: "+err.Error())
 	}
 
@@ -1936,7 +1934,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if run.Kind == ReviewBriefKindReview {
 		// The round and the draft's account of it are judged when the run
 		// completes, against the rounds before it (R1, R4).
-		round, err := Rounds(s).ReviewRoundOf(plan.Bundle)
+		round, err := s.round(plan.Bundle)
 		if err != nil {
 			return finish(ReviewRunFailed, "the round of the bundle cannot be derived: "+err.Error())
 		}
@@ -1949,13 +1947,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return published, err
 	}
-	if why := dispatchOriginFor(s).checkDispatchOrigin(plan); why != nil {
+	if why := s.origin(plan); why != nil {
 		late := published
 		late.RunID, late.Path, late.TranscriptDigest, late.TranscriptPath = "", "", "", ""
 		late.Status, late.Failure, late.Supersedes = ReviewRunFailed, why.Error(), published.RunID
 		late.eventsBytes = events
 		late.EndedAt = now().UTC().Format(time.RFC3339Nano)
-		return s.recordReviewRun(late, transcript)
+		return s.record(late, transcript)
 	}
 	return published, nil
 }

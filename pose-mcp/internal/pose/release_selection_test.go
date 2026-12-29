@@ -18,10 +18,10 @@ func TestReleaseSelection(t *testing.T) {
 			relGit(t, s.Root, "init")
 			relGit(t, s.Root, "add", ".")
 			relGit(t, s.Root, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-m", "snapshot")
-			if p, err := s.PlanReleaseScope(v, false, "roadmap:program"); err == nil && len(p.Blockers) == 0 {
+			if p, err := ReleasePlans(s).PlanReleaseScope(v, false, "roadmap:program"); err == nil && len(p.Blockers) == 0 {
 				t.Fatal("draft member")
 			}
-			p, err := s.PlanReleaseScope(v, false, scope)
+			p, err := ReleasePlans(s).PlanReleaseScope(v, false, scope)
 			if err != nil || len(p.Blockers) != 0 || len(p.Specs) != 1 || p.Specs[0] != "alpha" || len(p.Outside) != 1 {
 				t.Fatal(err, p)
 			}
@@ -29,13 +29,13 @@ func TestReleaseSelection(t *testing.T) {
 			old, _ := os.ReadFile(path)
 			fault := s
 			fault.FS = lostReleaseAck{s.fsys(), "v1.0.0.md"}
-			if r := fault.PrepareReleaseScope(v, false, p.Binding, scope); len(r.Unconfirmed) == 0 {
+			if r := ReleaseWrites(fault).PrepareReleaseScope(v, false, p.Binding, scope); len(r.Unconfirmed) == 0 {
 				t.Fatal(r.Error)
 			}
-			if r := s.PrepareRelease(v, false, ""); r.Error == nil {
+			if r := ReleaseWrites(s).PrepareRelease(v, false, ""); r.Error == nil {
 				t.Fatal("changed selection")
 			}
-			if r := s.PrepareReleaseScope(v, false, p.Binding, scope); r.Error != nil {
+			if r := ReleaseWrites(s).PrepareReleaseScope(v, false, p.Binding, scope); r.Error != nil {
 				t.Fatal(r.Error)
 			}
 			if got, _ := os.ReadFile(path); !bytes.Equal(old, got) {
@@ -63,7 +63,7 @@ func TestReleaseAssignment(t *testing.T) {
 	for _, variant := range []string{"alias", "unknown", "other", "queue", "missing"} {
 		t.Run(variant, func(t *testing.T) {
 			s := recoveryStore(t)
-			p, err := s.PlanReleaseScope(v, false, "spec:alpha")
+			p, err := ReleasePlans(s).PlanReleaseScope(v, false, "spec:alpha")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -83,7 +83,7 @@ func TestReleaseAssignment(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			now, err := s.PlanReleaseScope(v, true, "spec:alpha")
+			now, err := ReleasePlans(s).PlanReleaseScope(v, true, "spec:alpha")
 			if variant == "other" {
 				if err != nil || len(now.Blockers) != 0 {
 					t.Fatal(err, now.Blockers)
@@ -93,10 +93,10 @@ func TestReleaseAssignment(t *testing.T) {
 			if variant != "queue" && err == nil && len(now.Blockers) == 0 {
 				t.Fatal("accepted", now)
 			}
-			if variant == "alias" && !strings.Contains(strings.Join(s.ReleaseAssignmentGaps(p.Policy, "", nil), " "), "assigned") {
+			if variant == "alias" && !strings.Contains(strings.Join(ReleasePlans(s).ReleaseAssignmentGaps(p.Policy, "", nil), " "), "assigned") {
 				t.Fatal("global check diverged")
 			}
-			if r := s.PrepareReleaseScope(v, true, p.Binding, "spec:alpha"); r.Error == nil || len(r.Effects) > 0 {
+			if r := ReleaseWrites(s).PrepareReleaseScope(v, true, p.Binding, "spec:alpha"); r.Error == nil || len(r.Effects) > 0 {
 				t.Fatal(r)
 			}
 			if _, err := os.Stat(filepath.Join(s.Root, ".pose/changelogs/unreleased/alpha.md")); err != nil {
@@ -109,7 +109,7 @@ func TestReleaseConcurrentSelection(t *testing.T) {
 	s := recoveryStore(t)
 	out := make(chan OperationResult, 2)
 	for _, scope := range []string{"spec:alpha", "spec:beta"} {
-		go func(scope string) { out <- s.PrepareReleaseScope("v1.0.0", false, "", scope) }(scope)
+		go func(scope string) { out <- ReleaseWrites(s).PrepareReleaseScope("v1.0.0", false, "", scope) }(scope)
 	}
 	a, b := <-out, <-out
 	if (a.Error == nil) == (b.Error == nil) {
@@ -127,7 +127,7 @@ func TestReleaseSelectionCommitment(t *testing.T) {
 	writeSourceFixture(t, s.Root, ".pose/specs/gamma/spec.md", "---\nslug: gamma\nstatus: in-progress\n---\n## 2. Requirements\n- R1: retry\n")
 	body := "---\nslug: alpha\nstatus: done\n---\n## 2. Requirements\n- R1: retry\n" + residualFence(subject, "nature=incomplete-commitment\nrequirement=spec:gamma#R1\nportion=retry\nrelease=next\nconsumer=mobile") + "## 7. Final Report\n### Follow-ups\n- [covered:beta] @id(cache) retry\n"
 	writeSourceFixture(t, s.Root, ".pose/specs/alpha/spec.md", body)
-	p, err := s.PlanReleaseScope("v1.0.0", false, "spec:alpha")
+	p, err := ReleasePlans(s).PlanReleaseScope("v1.0.0", false, "spec:alpha")
 	if err != nil || len(p.Residuals) != 1 || !strings.Contains(strings.Join(p.Blockers, " "), "done without material evidence") {
 		t.Fatal(err, p.Residuals, p.Blockers)
 	}

@@ -28,11 +28,13 @@ func TestQueueDispatchProcess(t *testing.T) {
 			t.Fatal(err)
 		}
 		s := Store{Root: input.Root}
-		publish := publishDelegatedReviewAttempt
+		publish := DispatchRuns(s).begin().publish
 		if input.Interrupt {
-			publish = func(string, DelegatedReviewAttempt) error { os.Exit(23); return nil }
+			publish = func(a DelegatedReviewAttempt, claim string, now func() time.Time) error {
+				return publishQueueAttemptWith(s, a, claim, now, func(string, DelegatedReviewAttempt) error { os.Exit(23); return nil })
+			}
 		}
-		err := publishQueueAttemptWith(s, input.Attempt, input.Claim, time.Now, publish)
+		err := publish(input.Attempt, input.Claim, time.Now)
 		if err != nil {
 			if input.Interrupt || !strings.Contains(err.Error(), "already assigned") && !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 				t.Fatal(err)

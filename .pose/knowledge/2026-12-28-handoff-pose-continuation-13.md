@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 150 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 119 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -761,6 +761,72 @@ integral no pose-dist.
 Reduzir o teto de campos após cada remoção comprovada. Evitar reunir
 dependências sem relação em um campo único para reduzir a contagem.
 
+### Décima nona passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 150 para 119 métodos desde 2ed0ad3bf. Saíram 28 públicos
+e três privados. O total removido desde 3a97c048f chegou a 644 (84,4%).
+TestStoreMethodBudget limita a superfície a 76 públicos, 43 privados e
+17 campos adicionais. Permanece o plano da passagem anterior para os campos.
+
+J. ReleaseReader consulta o histórico. ReleasePlanner resolve a identidade
+do projeto na análise de atribuição e verifica restrições de governança.
+ReleaseGovernedRefusal pertence a esse grupo pelo uso de PhaseRelease.
+ReleaseWriter vincula o planejamento e a movimentação de arquivos à trava
+de escrita. TestReleaseWriterRejectsRetiredGuard verifica que uma trava
+expirada não publica a intenção e que uma nova operação pode prosseguir.
+
+K. DelegationService prepara o material e abre solicitações de escalonamento
+com a política, autoridade e histórico da operação. A conclusão automática
+recebe a exigência de delegação e a função de conclusão da visão protegida.
+
+L. DispatchPlanner combina o contexto do lote com o da chamada antes de
+abrir o inventário. A transferência e a retomada preservam a verificação
+de transcrição e dos dados selados. TestDispatchCancellationPrecedesInventory
+confere o cancelamento da execução e o de um lote.
+
+M. DispatchRunner compartilha o inventário entre replanejamento, execução e
+registro. O checkout selado resolve sua própria geração do índice.
+AttemptService mantém o orçamento durante a recuperação, incluindo a busca
+de reservas órfãs. TestDispatchInventoryPerOperation verifica a separação
+entre chamadas e o compartilhamento dentro de uma operação.
+TestQueueDispatchProcess usa a publicação do novo componente na disputa
+entre processos e injeta a interrupção entre a vinculação e a publicação
+pelo caminho de teste do diário.
+
+A comparação com 2ed0ad3bf cobriu 111 chamadas CLI (código, stdout e stderr)
+e 147 respostas MCP, excluindo evaluated_at nos relatórios de integração e
+dívida. Coincidiram inclusive as prévias de release com política válida,
+versão divergente e fragmento truncado. No clone de 3a97c048f, specs --json
+foi idêntico byte a byte e as 1.244 obrigações do Attention coincidiram após
+as exclusões temporais da passagem anterior.
+
+Passaram build, vet e compilação dos testes dos pacotes do pose-mcp.
+Sem duplicação, passaram 119 testes do motor, 72 da CLI e seis do MCP.
+Também passaram 17 casos com -race. Cinco falhas da CLI foram reproduzidas
+em 2ed0ad3bf. A suíte integral não foi repetida.
+
+- TestRunContinuityInterruptedResumeAndAccounting e
+  TestRunContinuityDoctorStatusAndPending recusam a propriedade de /home.
+  Com XDG_STATE_HOME privado sob /workspace, a recusa passou para /.
+- TestDelegatedReviewCapabilityEscalatesThroughMCP recebe uma recusa
+  genérica. O diagnóstico da saída local da CLI na cópia da base revelou
+  que o processo destacado recusa a propriedade de /tmp nos dois cenários.
+  A validação dos ancestrais permaneceu intacta.
+- TestR2PrepareDoesNotOverwriteAManifestItCannotRead e
+  TestR5PrepareDoesNotWriteThroughALostManifestLink esperam a expressão
+  "is not overwritten". A CLI recusa por divergência ou link simbólico.
+  Em uma execução com overlay temporário, a asserção de mensagem foi
+  registrada sem interromper o teste. As verificações seguintes confirmaram
+  que o manifesto não mudou e o destino do link não foi criado. Os testes
+  originais e as mensagens públicas foram preservados.
+
+A avaliação de integração continua apontando /healthz, /mcp e /admin/refresh
+sem consumidor observado. A de dívida encontrou quatro marcadores sem
+cobertura e as mesmas duas fontes inválidas. O recálculo dos relatórios
+foi exercitado sem incorporar os derivados. R1 e R2 continuam em aberto.
+A próxima passagem pode tratar conclusão de revisões e aceitação federada.
+Falta também a comparação integral com pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -859,9 +925,9 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Concentrar a próxima extração em execução, persistência e recuperação
-   de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 150 métodos.
+2. Concentrar a próxima extração em conclusão de revisões e aceitação
+   federada. Comparar bytes de briefs, índices, CLI e MCP antes de
+   retirar métodos públicos. Preservar o teto de 119 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

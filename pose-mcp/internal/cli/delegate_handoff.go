@@ -102,7 +102,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 			return delegateFail(stdout, stderr, f.jsonOut, "handoff", 2, err)
 		}
 	}
-	plan, err := store.PlanReviewHandoff(target, agent)
+	plan, err := posemodel.DispatchPlans(store).PlanReviewHandoff(target, agent)
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "handoff", 1, err)
 	}
@@ -130,7 +130,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	if delegateSupervised() {
 		plan.OnStart = supervisorHandback()
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	delegateTerminalHook(store, run, err, stdout, stderr, "handoff")
@@ -281,7 +281,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 	var actions []delegateNextAction
 	if i := latest.Interruption; latest.Status == posemodel.ReviewRunInterrupted && i != nil {
 		resume := delegateNextAction{Action: "resume", Command: "pose delegate resume " + a.AttemptID}
-		plan, err := store.PlanReviewResume(latest.RunID)
+		plan, err := posemodel.DispatchPlans(store).PlanReviewResume(latest.RunID)
 		switch {
 		case !i.Resumable:
 			resume.Why = tr("the stop is not resumable", "a parada não é retomável")
@@ -314,7 +314,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 	handoff := delegateNextAction{Action: "handoff", Command: "pose delegate handoff " + a.AttemptID + " --to auto"}
 	if agent, record, err := routeHandoff(store, *latest); err != nil {
 		handoff.Why = reason(err)
-	} else if plan, err := store.PlanReviewHandoff(latest.RunID, agent); err != nil {
+	} else if plan, err := posemodel.DispatchPlans(store).PlanReviewHandoff(latest.RunID, agent); err != nil {
 		handoff.Why = reason(err)
 	} else if plan.PendingContinuation != nil || plan.Existing != nil {
 		handoff.Why = tr("the run was already continued", "o run já foi continuado")

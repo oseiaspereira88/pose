@@ -1372,19 +1372,19 @@ delivers: contract:my-contract
 		Resume:  &posemodel.ReviewerResume{Command: []string{"sh", "-c", "printf 'decision: approved\\n'", "sh", "{session}"}},
 	}})
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "check the checkout commit")
+	plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "check the checkout commit")
 	if err != nil || plan.SealedCommit != indexSha {
 		t.Fatalf("the dispatch's sealed commit is %q (%v), want %s", plan.SealedCommit, err, indexSha)
 	}
-	first, _ := store.RunReviewDispatch(plan, time.Now)
+	first, _ := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if first.Status != posemodel.ReviewRunInterrupted || first.SealedCommit != indexSha {
 		t.Fatalf("the first run: status=%s sealed=%s failure=%s", first.Status, first.SealedCommit, first.Failure)
 	}
-	resume, err := store.PlanReviewResume(first.RunID)
+	resume, err := posemodel.DispatchPlans(store).PlanReviewResume(first.RunID)
 	if err != nil {
 		t.Fatalf("a run of a bundle with a checkout head cannot be resumed: %v", err)
 	}
-	second, err := store.RunReviewDispatch(resume, time.Now)
+	second, err := posemodel.DispatchRuns(store).RunReviewDispatch(resume, time.Now)
 	if err != nil || second.Status != posemodel.ReviewRunCompleted || second.SealedCommit != indexSha {
 		t.Fatalf("the resumed run: %v status=%s sealed=%s failure=%s", err, second.Status, second.SealedCommit, second.Failure)
 	}
@@ -1412,7 +1412,7 @@ delivers: contract:my-contract
 	if err := os.WriteFile(bundlePath, []byte(strings.Replace(string(raw), indexSha, edited, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "an edited checkout head"); err == nil || !strings.Contains(err.Error(), "checkout head") {
+	if _, err := posemodel.DispatchPlans(store).PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "an edited checkout head"); err == nil || !strings.Contains(err.Error(), "checkout head") {
 		t.Fatalf("an edited checkout head was used: %v", err)
 	}
 	// The checkout made at that commit attributes the record's evidence.

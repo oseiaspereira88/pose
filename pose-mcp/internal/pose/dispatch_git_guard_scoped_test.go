@@ -16,16 +16,16 @@ func TestADispatchNeedsAGitThatNeverFetches(t *testing.T) {
 	saved := gitHonorsNoLazyFetch
 	defer func() { gitHonorsNoLazyFetch = saved }()
 	gitHonorsNoLazyFetch = func() bool { return false }
-	if _, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe"); err == nil || !strings.Contains(err.Error(), "never fetches") {
+	if _, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe"); err == nil || !strings.Contains(err.Error(), "never fetches") {
 		t.Fatalf("R4: a dispatch was planned with a Git that would fetch: %v", err)
 	}
 	gitHonorsNoLazyFetch = func() bool { return true }
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
 	if err != nil {
 		t.Fatalf("control: %v", err)
 	}
 	gitHonorsNoLazyFetch = func() bool { return false }
-	if _, err := f.store.RunReviewDispatchContext(context.Background(), plan, time.Now); err == nil || !strings.Contains(err.Error(), "never fetches") {
+	if _, err := DispatchRuns(f.store).RunReviewDispatchContext(context.Background(), plan, time.Now); err == nil || !strings.Contains(err.Error(), "never fetches") {
 		t.Fatalf("R4: a planned dispatch ran after Git stopped honoring no-fetch: %v", err)
 	}
 }

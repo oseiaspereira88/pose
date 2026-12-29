@@ -19,16 +19,16 @@ const ReviewLimitationDelegationDisabled = "delegated-review-disabled"
 
 // DelegatedReviewExecutionRequired includes the protected review of a change
 // that disables an adopted baseline; unrelated off-capability work stays off.
-func (s Store) DelegatedReviewExecutionRequired(target string) (bool, error) {
-	p, err := ReviewSettingsFor(s).GetReviewPolicy()
+func (s DelegationService) DelegatedReviewExecutionRequired(target string) (bool, error) {
+	p, err := s.policy()
 	if err != nil || p.DelegatedReview {
 		return p.DelegatedReview, err
 	}
 	if strings.HasPrefix(target, "rvb-") {
-		bundle, err := Evidence(s).LoadReviewBundle(target)
+		bundle, err := s.bundle(target)
 		return bundle.Payload.Plan.DelegatedRunProofRequired, err
 	}
-	bundle, err := Bundles(s).CurrentReviewBundle(target)
+	bundle, err := s.current(target)
 	return bundle != nil && bundle.Payload.Plan.DelegatedRunProofRequired, err
 }
 
@@ -239,7 +239,7 @@ func ValidateDelegationPaths(root string) error {
 // EscalateUnavailableDelegation raises the existing maintainer decision without
 // opening a run, consuming a slot or silently weakening an adopted contract.
 // Preview callers must not call it.
-func (s Store) EscalateUnavailableDelegation(target, purpose, reason string, now time.Time) (string, error) {
+func (s DelegationService) EscalateUnavailableDelegation(target, purpose, reason string, now time.Time) (string, error) {
 	return s.EscalateUnavailableDelegationContext(context.Background(), target, purpose, reason, now)
 }
 
@@ -247,7 +247,7 @@ func (s Store) EscalateUnavailableDelegation(target, purpose, reason string, now
 // publishes nothing once ctx is done: a cancelled dispatch, a review group
 // interrupted while a member prepared, records no maintainer request (spec
 // pose-review-groups-share-a-session, review round 16).
-func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target, purpose, reason string, now time.Time) (string, error) {
+func (s DelegationService) EscalateUnavailableDelegationContext(ctx context.Context, target, purpose, reason string, now time.Time) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -259,7 +259,7 @@ func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target,
 	if err != nil {
 		return "", err
 	}
-	r, err := Actions(s).PrepareActionRequest(ActionRequest{
+	r, err := s.prepare(ActionRequest{
 		Origin: m.Scope, Kind: ActionDelegatedReview, Review: &m,
 		Question:    "Obtain the delegated " + purpose + " of " + m.Scope,
 		RequestedBy: ActionPrincipal{Principal: "agent:pose-engine"},
@@ -268,7 +268,7 @@ func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target,
 	if err != nil {
 		return "", err
 	}
-	if s.PersonRequiredByPlan(m) {
+	if s.needsPerson(m) {
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}

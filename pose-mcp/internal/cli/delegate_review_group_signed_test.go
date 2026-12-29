@@ -121,7 +121,7 @@ func TestSignedGroupRoundsReplayAndRefuseCrossScopeResume(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "resume", stopped.RunID, "--json"); code == 0 || !strings.Contains(out+errOut, "only the process running the group continues") {
 		t.Fatalf("G44LaterRound: a later continued member was resumed on its own: %d %s %s", code, out, errOut)
 	}
-	if _, err := (posemodel.Store{Root: root}).PlanReviewResume(stopped.RunID); !errors.Is(err, posemodel.ErrCrossScopeContinuation) {
+	if _, err := posemodel.DispatchPlans(posemodel.Store{Root: root}).PlanReviewResume(stopped.RunID); !errors.Is(err, posemodel.ErrCrossScopeContinuation) {
 		t.Fatalf("G44LaterRound: the refusal is not classified: %v", err)
 	}
 }

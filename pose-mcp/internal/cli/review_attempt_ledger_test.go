@@ -16,14 +16,14 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "launched")
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", `cat >/dev/null; if [ -f "$1" ]; then echo decision: approved; else echo decision: changes-requested; fi; printf x >> "$1"`, "sh", marker}, Vendor: "synthetic", Model: "test", MaxRunsPerBundle: 2}})
 	store := pose.Store{Root: root}
-	stale, err := store.PlanReviewDispatch("spec:alpha", "review", "", "fake")
+	stale, err := pose.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "fake")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatalf("first %d %s", code, out)
 	}
-	if _, err := store.RunReviewDispatch(stale, time.Now); err == nil {
+	if _, err := pose.DispatchRuns(store).RunReviewDispatch(stale, time.Now); err == nil {
 		t.Fatal("stale preview bypassed rerun rule")
 	}
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code == 0 || !strings.Contains(out, "--reason") {

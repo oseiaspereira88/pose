@@ -22,7 +22,7 @@ func actionFulfilCall(t *testing.T, ts *httptest.Server, args map[string]any) rp
 // on the mcp channel; a preview records nothing.
 func TestToolsCall_ActionFulfil(t *testing.T) {
 	_, s, key, bundle, run := mcpRunFixture(t)
-	m, err := s.PrepareDelegatedReviewMaterial("spec:alpha", pose.DelegationPurposeReview, "", nil)
+	m, err := pose.DelegationFor(s).PrepareDelegatedReviewMaterial("spec:alpha", pose.DelegationPurposeReview, "", nil)
 	if err != nil {
 		t.Fatal(err)
 	}

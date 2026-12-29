@@ -46,19 +46,19 @@ func TestARunsResultIsPublishedBeforeItsMarkerGoes(t *testing.T) {
 	if err := os.WriteFile(path, raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	first, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "", "other", "a first attempt")
+	first, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "", "other", "a first attempt")
 	if err != nil {
 		t.Fatal(err)
 	}
-	firstRun, err := f.store.RunReviewDispatch(first, time.Now)
+	firstRun, err := DispatchRuns(f.store).RunReviewDispatch(first, time.Now)
 	if err != nil || firstRun.Status != ReviewRunCompleted {
 		t.Fatalf("first attempt: %+v %v", firstRun, err)
 	}
-	plan, err := f.store.PlanReviewHandoff(f.run.RunID, "other")
+	plan, err := DispatchPlans(f.store).PlanReviewHandoff(f.run.RunID, "other")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted {
 		t.Fatalf("handoff run: %+v %v", run, err)
 	}

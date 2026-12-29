@@ -120,7 +120,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 	}
 	store := posemodel.Store{Root: root}
 	out := render(stdout, stderr)
-	material, err := store.PrepareDelegatedReviewMaterial(target, purpose, notes, agents)
+	material, err := posemodel.DelegationFor(store).PrepareDelegatedReviewMaterial(target, purpose, notes, agents)
 	if err != nil {
 		out.Failure("pose review request: " + err.Error())
 		return 1
@@ -175,7 +175,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 			if supersedes != "" {
 				// What a proof of the replacement is signed over (review
 				// round 5, R5-F02).
-				successor, auth, err := store.PrepareDelegatedReviewReplacing(prepared, posemodel.EscalationPersonRequired, question, context, nil, supersedes, authority, role, now)
+				successor, auth, err := posemodel.DelegationFor(store).PrepareDelegatedReviewReplacing(prepared, posemodel.EscalationPersonRequired, question, context, nil, supersedes, authority, role, now)
 				if err != nil {
 					out.Failure("pose review request: " + err.Error())
 					return 1
@@ -199,7 +199,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 			out.Field("review_request.apply", "false (rerun with --apply to ask the maintainer)")
 			return 0
 		}
-		id, err := store.EscalateDelegatedReviewReplacing(prepared, posemodel.EscalationPersonRequired, question, context, nil, supersedes, authority, role, now)
+		id, err := posemodel.DelegationFor(store).EscalateDelegatedReviewReplacing(prepared, posemodel.EscalationPersonRequired, question, context, nil, supersedes, authority, role, now)
 		if err != nil {
 			out.Failure("pose review request: " + err.Error())
 			return 1
@@ -420,7 +420,7 @@ func delegateEscalateRefusal(store posemodel.Store, request *posemodel.ActionReq
 	if request == nil || dryRun || posemodel.DelegationReasonCode(err) != posemodel.DelegationReasonBudgetExhausted {
 		return
 	}
-	id, eerr := store.EscalateDelegatedReview(request.Request, posemodel.EscalationBudgetExhausted,
+	id, eerr := posemodel.DelegationFor(store).EscalateDelegatedReview(request.Request, posemodel.EscalationBudgetExhausted,
 		"The attempt budget of "+request.Request.Review.Scope+" is spent without the requested review: what now?",
 		"Request "+request.Request.ID+" could not run: "+strings.TrimPrefix(err.Error(), "pose: "), nil, core.SystemClock().Now())
 	if eerr != nil {

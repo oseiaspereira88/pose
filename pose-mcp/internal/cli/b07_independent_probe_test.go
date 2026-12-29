@@ -72,14 +72,14 @@ func TestB07ARunDoesNotStartOnInputsThatAlreadyMoved(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "started")
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; touch " + marker + "; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "probe")
+	plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "probe")
 	if err != nil {
 		t.Fatal(err)
 	}
 	f := filepath.Join(root, "pose-mcp/lib.go")
 	raw, _ := os.ReadFile(f)
 	os.WriteFile(f, append(raw, []byte("// moved\n")...), 0o644)
-	run, err := store.RunReviewDispatch(plan, time.Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}

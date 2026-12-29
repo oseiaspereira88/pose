@@ -311,7 +311,7 @@ func TestAdapterContainmentCallerCancellation(t *testing.T) {
 	if err := os.WriteFile(marker, []byte("cancel"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "cancellation-fixture")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "cancellation-fixture")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -333,7 +333,7 @@ func TestAdapterContainmentCallerCancellation(t *testing.T) {
 		}
 	}()
 	started := time.Now()
-	run, err := f.store.RunReviewDispatchContext(ctx, plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatchContext(ctx, plan, time.Now)
 	if err != nil || run.Status != ReviewRunInterrupted || run.Interruption == nil || run.Safety.ExecutionCause != ExecutionCauseCanceled || time.Since(started) > 8*time.Second {
 		t.Fatal(run.Status, run.Failure, run.Interruption, err, time.Since(started))
 	}
@@ -350,11 +350,11 @@ func TestAdapterContainmentSetupDoesNotRunCheckoutHook(t *testing.T) {
 	if err := os.WriteFile(hook, []byte("#!/bin/sh\nprintf unexpected > '"+marker+"'\nexit 1\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "hook-fixture")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "hook-fixture")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted {
 		t.Fatal(run.Failure, err)
 	}

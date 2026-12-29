@@ -65,7 +65,7 @@ func TestR2StatusSeesTheFilesOfTheCutThatWereLost(t *testing.T) {
 	for name, victim := range map[string]string{"notes": ".pose/changelogs/v1.0.0.md", "fragment": ".pose/changelogs/v1.0.0/alpha.md"} {
 		r := tagged(t, newReleaseRepo(t, "v1.0.0"))
 		os.Remove(filepath.Join(r.root, filepath.FromSlash(victim)))
-		status, err := (Store{Root: r.root}).GetReleaseStatus("v1.0.0")
+		status, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus("v1.0.0")
 		if err != nil || len(status.Releases) != 1 || status.Releases[0].Sound() || len(status.Releases[0].Gaps) == 0 {
 			t.Errorf("%s: a working tree that lost the file was sound: %+v %v", name, status, err)
 		}
@@ -159,7 +159,7 @@ func TestR2GitFailuresAreNotAbsence(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("PATH", shim+string(os.PathListSeparator)+os.Getenv("PATH"))
-	if status, err := (Store{Root: r.root}).GetReleaseStatus(""); err == nil {
+	if status, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus(""); err == nil {
 		t.Fatalf("a failing tag listing read as no releases: %+v", status)
 	}
 }

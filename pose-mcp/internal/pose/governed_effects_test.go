@@ -44,7 +44,7 @@ func TestWithoutAdoptionARequestRestrictsNoTransition(t *testing.T) {
 	if hasDiagnostic(state, "action-request-pending") {
 		t.Fatal("an instance that did not adopt received the gate")
 	}
-	if refusals, _ := s.ReleaseGovernedRefusal([]string{"storage"}); len(refusals) != 0 {
+	if refusals, _ := ReleasePlans(s).ReleaseGovernedRefusal([]string{"storage"}); len(refusals) != 0 {
 		t.Fatalf("release refused without adoption: %+v", refusals)
 	}
 }
@@ -60,7 +60,7 @@ func TestAdoptedEffectsRefuseCloseoutUntilTheRequestIsSatisfied(t *testing.T) {
 	if !hasDiagnostic(state, "action-request-pending") || state.Terminal {
 		t.Fatalf("closeout is not restricted: %+v", state.Diagnostics)
 	}
-	if refusals, _ := s.ReleaseGovernedRefusal([]string{"storage"}); len(refusals) != 1 {
+	if refusals, _ := ReleasePlans(s).ReleaseGovernedRefusal([]string{"storage"}); len(refusals) != 1 {
 		t.Fatalf("release is not refused: %+v", refusals)
 	}
 	if _, err := ActionWrites(s).ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "k1"), time.Now()); err != nil {

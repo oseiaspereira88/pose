@@ -21,7 +21,7 @@ func TestReviewDispatchOriginIsSemanticAndBoundToWorktree(t *testing.T) {
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"ok": {Command: []string{"sh", "-c", "cat >/dev/null; echo reviewed"}, Vendor: "test", Model: "test"}})
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "ok")
+	plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "ok")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -29,7 +29,7 @@ func TestReviewDispatchOriginIsSemanticAndBoundToWorktree(t *testing.T) {
 	other := filepath.Join(t.TempDir(), "other")
 	artifactGit(t, root, "worktree", "add", "--detach", other, "HEAD")
 	t.Cleanup(func() { artifactGit(t, root, "worktree", "remove", "--force", other) })
-	run, err := (posemodel.Store{Root: other}).RunReviewDispatch(plan, time.Now)
+	run, err := posemodel.DispatchRuns(posemodel.Store{Root: other}).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != posemodel.ReviewRunFailed || !strings.Contains(run.Failure, "worktree identity") {
 		t.Fatalf("other origin: %+v %v", run, err)
 	}
@@ -37,14 +37,14 @@ func TestReviewDispatchOriginIsSemanticAndBoundToWorktree(t *testing.T) {
 	writeCloseoutCLIFile(t, root, "unrelated.md", "documentation only\n")
 	artifactGit(t, root, "add", "unrelated.md")
 	artifactGit(t, root, "-c", "user.name=t", "-c", "user.email=t@t", "-c", "commit.gpgsign=false", "commit", "-qm", "unrelated docs")
-	run, err = store.RunReviewDispatch(plan, time.Now)
+	run, err = posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != posemodel.ReviewRunCompleted {
 		t.Fatalf("unrelated commit: %+v %v", run, err)
 	}
 	// An edit hidden from status still changes the material input in the origin.
 	artifactGit(t, root, "update-index", "--assume-unchanged", "pose-mcp/lib.go")
 	writeCloseoutCLIFile(t, root, "pose-mcp/lib.go", "package tampered\n")
-	run, err = store.RunReviewDispatch(plan, time.Now)
+	run, err = posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != posemodel.ReviewRunFailed {
 		t.Fatalf("hidden origin edit: %+v %v", run, err)
 	}
@@ -227,11 +227,11 @@ echo "decision: approved"`, pin}, Vendor: "test", Model: "test", MaxRunsPerBundl
 	store := posemodel.Store{Root: root}
 	var treeDigest string
 	for _, reason := range []string{"first checkout", "repeated checkout"} {
-		plan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "ok", reason)
+		plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "ok", reason)
 		if err != nil {
 			t.Fatal(err)
 		}
-		run, err := store.RunReviewDispatch(plan, time.Now)
+		run, err := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 		if err != nil || run.Status != posemodel.ReviewRunCompleted {
 			t.Fatalf("sealed dispatch: %s %v", run.Failure, err)
 		}
@@ -250,22 +250,22 @@ echo "decision: approved"`, pin}, Vendor: "test", Model: "test", MaxRunsPerBundl
 		t.Fatalf("review checkout retained a registration: %s", got)
 	}
 
-	changedPlan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "changed", "private administration check")
+	changedPlan, err := posemodel.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "changed", "private administration check")
 	if err != nil {
 		t.Fatal(err)
 	}
-	changedRun, err := store.RunReviewDispatch(changedPlan, time.Now)
+	changedRun, err := posemodel.DispatchRuns(store).RunReviewDispatch(changedPlan, time.Now)
 	if err != nil || changedRun.Status != posemodel.ReviewRunFailed || !strings.Contains(changedRun.Failure, "private gitlink store") {
 		t.Fatalf("modified private administration reached recursive verification: %v %s", err, changedRun.Failure)
 	}
 
-	plan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "ok", "dirty origin")
+	plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "ok", "dirty origin")
 	if err != nil {
 		t.Fatal(err)
 	}
 	artifactGit(t, scoped, "update-index", "--assume-unchanged", "payload.txt")
 	writeArtifactTestFile(t, scoped, "payload.txt", "hidden edit\n")
-	run, err := store.RunReviewDispatch(plan, time.Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != posemodel.ReviewRunFailed || run.Output != "" || !strings.Contains(run.Failure, "payload.txt") {
 		t.Fatalf("dirty origin was not rejected before execution: %s %q %v", run.Failure, run.Output, err)
 	}

@@ -300,7 +300,7 @@ func TestActionTargetActualGatesRecomposeCrossDestinationAtWrite(t *testing.T) {
 		if hasDiagnostic(state, "action-request-pending") != tc.want {
 			t.Fatalf("closeout %s: %+v", tc.slug, state.Diagnostics)
 		}
-		diagnostics, e := s.ReleaseGovernedRefusal([]string{tc.slug})
+		diagnostics, e := ReleasePlans(s).ReleaseGovernedRefusal([]string{tc.slug})
 		if e != nil || (len(diagnostics) > 0) != tc.want {
 			t.Fatalf("release freeze %s: %+v %v", tc.slug, diagnostics, e)
 		}
@@ -367,7 +367,7 @@ func TestActionTargetMalformedMembershipCannotEraseKnownRestrictions(t *testing.
 			if e != nil || !hasDiagnostic(state, "action-request-pending") {
 				t.Fatalf("known closeout restriction erased: %+v %v", state, e)
 			}
-			if got, e := s.ReleaseGovernedRefusal([]string{"storage"}); e != nil || len(got) != 1 {
+			if got, e := ReleasePlans(s).ReleaseGovernedRefusal([]string{"storage"}); e != nil || len(got) != 1 {
 				t.Fatalf("known release restriction erased: %+v %v", got, e)
 			}
 		})
