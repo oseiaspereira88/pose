@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/core/main_test.go
 - modified: pose-mcp/internal/cli/action.go
 - modified: pose-mcp/internal/cli/adopt.go
 - modified: pose-mcp/internal/cli/adoption_metrics.go
@@ -238,6 +239,8 @@ O que não está nos requisitos abaixo.
 R1 e R2 usam AST de imports e casos negativos. R3 exercita relógio fixo, cancelamento de processos e ambiente Git sob variáveis herdadas. Comparar saídas com o binário anterior sem alterar ou selar bundles reais.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. A auditoria de processos voltou a localizar os dois executores extraídos em delegation e validate e recusa um segundo lançamento sob a mesma classificação. TestMain de core isola os testes Git. Passaram core, testgit, os testes de direção, relógio, limite de Store e lançamento de Git. Restam efeitos fora de core. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. O inventário por tipo identificou 215 chamadas de execução em *exec.Cmd no alvo Linux. Os adaptadores passam a usar Processes. A leitura do relógio e o valor de método Now passam por Clock. AuditBudget contabiliza reservas de auditoria entre raízes. TestCoreWallClockBoundary e TestCoreAuditBudget passaram sob race. Evidências em knowledge:pose-continuation-12.
 
