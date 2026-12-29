@@ -32,7 +32,7 @@ func (s Store) milestoneWaitingReason(ref string) string {
 		}
 		var pending []string
 		for _, raw := range ms.Specs {
-			specSlug, external := s.canonicalMember(raw)
+			specSlug, external := closeoutMembersFor(s).canonicalMember(raw)
 			if external {
 				if !externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) {
 					pending = append(pending, raw+" (external, unresolved or not done)")
@@ -57,8 +57,8 @@ func (s Store) milestoneWaitingReason(ref string) string {
 }
 
 // roadmapWaitingReason resolves a roadmap ref: empty reason = roadmap done.
-func (s Store) roadmapWaitingReason(slug string) string {
-	rm, err := Roadmaps(s).Get(slug)
+func (s closeoutMembers) roadmapWaitingReason(slug string) string {
+	rm, err := s.roadmap(slug)
 	if err != nil {
 		return fmt.Sprintf("roadmap %q not found", slug)
 	}

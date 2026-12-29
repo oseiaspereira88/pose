@@ -481,7 +481,7 @@ func (s Store) obligationScopeSpecs(scope string, catalogue *SourceCoverage) ([]
 			}
 			found = true
 			for _, member := range milestone.Specs {
-				if local, external := s.canonicalMember(member); !external {
+				if local, external := closeoutMembersFor(s).canonicalMember(member); !external {
 					members[local] = true
 				}
 			}
@@ -722,7 +722,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 	if err != nil {
 		return lost(err)
 	}
-	recorded, refused, err := s.milestonesWithRecordedApproval(append(candidates, soleMemberRefs(s.soleMemberOf, candidates)...))
+	recorded, refused, err := reviewHistoryReaderFor(s).milestonesWithRecordedApproval(append(candidates, soleMemberRefs(closeoutMembersFor(s).soleMemberOf, candidates)...))
 	if err != nil {
 		return lost(err)
 	}
@@ -754,7 +754,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 				return nil, nil
 			}
 		} else {
-			member, sole := s.soleMemberOf(parsed)
+			member, sole := closeoutMembersFor(s).soleMemberOf(parsed)
 			owed := !recorded[ref] && !(sole && recorded["spec:"+member]) && s.declaredUnreviewed(parsed) == ""
 			if !required || !owed && !refused[ref] {
 				return nil, nil

@@ -262,7 +262,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		_, err = Specs(s).Visit(visit)
 		return report, err
 	}
-	specs, err := s.reviewScopeSpecs(ref)
+	specs, err := closeoutMembersFor(s).reviewScopeSpecs(ref)
 	if err != nil {
 		return report, err
 	}

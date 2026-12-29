@@ -1136,5 +1136,5 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if !runBundleStillGoverns(read.Bundles, bundle.BundleID, prepared, attested) {
 		return false
 	}
-	return s.retainedApprovalStands(&bundle, prepared.Payload.FederatedManifest)
+	return manifestReaderFor(s).retainedApprovalStands(&bundle, prepared.Payload.FederatedManifest)
 }

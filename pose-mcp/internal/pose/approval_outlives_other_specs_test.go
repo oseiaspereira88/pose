@@ -77,7 +77,7 @@ func TestADependencyQualifiedWithThisProjectIsLocal(t *testing.T) {
 		if got := localSpecDependency(store.FederatedProjectID, store.WriteProjectID, raw); got != "dep" {
 			t.Errorf("F1: %s was not read as the local spec: %q", raw, got)
 		}
-		open := store.openSpecDependencies(Spec{Slug: "top", DependsOn: []string{raw}})
+		open := specDependencyReaderFor(store).openSpecDependencies(Spec{Slug: "top", DependsOn: []string{raw}})
 		if len(open) != 1 || !strings.Contains(open[0], "(in-progress)") {
 			t.Errorf("F1: the closeout did not record %s: %v", raw, open)
 		}

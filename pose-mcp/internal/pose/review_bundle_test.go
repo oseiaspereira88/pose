@@ -1184,14 +1184,14 @@ status: active
 	if len(blockers) != 0 || len(subject.ChangeSets) != 1 || subject.ChangeSets[0] != "cs-backend" {
 		t.Fatalf("milestone subject escaped declared specs: subject=%+v blockers=%v", subject, blockers)
 	}
-	refs, err := store.reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "delivery", Milestone: "core"})
+	refs, err := closeoutMembersFor(store).reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "delivery", Milestone: "core"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Join(refs, ",") != "spec:backend,spec:zeta" {
 		t.Fatalf("child order = %v, want declaration order", refs)
 	}
-	refs, err = store.reviewBundleChildRefs(ScopeRef{Kind: "roadmap", Slug: "delivery"})
+	refs, err = closeoutMembersFor(store).reviewBundleChildRefs(ScopeRef{Kind: "roadmap", Slug: "delivery"})
 	if err != nil {
 		t.Fatal(err)
 	}

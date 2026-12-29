@@ -101,7 +101,7 @@ func TestOtherMilestonesOweTheirReview(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			root, s := inheritedFixture(t)
 			editRoadmapFixture(t, root, "- specs: backend\n", "- specs: "+specs+"\n")
-			if _, ok := s.soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "core"}); ok {
+			if _, ok := closeoutMembersFor(s).soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "core"}); ok {
 				t.Fatal("the milestone reads as having one member")
 			}
 			if verification, err := s.VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {

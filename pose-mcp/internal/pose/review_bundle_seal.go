@@ -112,7 +112,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 		replaced.Replaces = governing.BundleID
 		identity = &replaced
 	}
-	if blockers := sealReadinessBlockers(s.Root, s.fsys(), s.reviewScopeSpecs, s.GetDeliveryIntegrity, bundle); len(blockers) > 0 {
+	if blockers := sealReadinessBlockers(s.Root, s.fsys(), closeoutMembersFor(s).reviewScopeSpecs, s.GetDeliveryIntegrity, bundle); len(blockers) > 0 {
 		return bundle, fmt.Errorf("pose: review bundle is not sealable: %s", strings.Join(blockers, "; "))
 	}
 	// A bundle already sealed reads as it was; a new seal holds a validation result,

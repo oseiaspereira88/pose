@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 450 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 425 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -236,6 +236,35 @@ temporais da terceira passagem. Restam os consumidores públicos, os
 adaptadores de bloqueio que ainda entregam Store ao chamador e a
 qualificação integral dos índices e bundles no pose-dist.
 
+### Sétima passagem exclusiva pela 14.12 em 2026-12-29
+
+A partir de b24ee8d0e, saíram 25 métodos privados. TestStoreMethodBudget
+contou 425 métodos em produção e fixou limites de 297 públicos, 128
+privados e 17 campos além de Root e FS. As 297 assinaturas públicas de
+Store permaneceram idênticas.
+
+O leitor de membros resolve transferências, reúne specs locais por
+identidade canônica e fornece os filhos para a selagem. O plano usa
+a mesma leitura de escopo nas verificações de governança, limites e
+pendências. A avaliação de revisão humana usa uma cópia do planejador
+que evita reentrar na decisão de encerramento. Também saíram consultas
+de recibos, histórico de revisões, manifestos, dependências locais e
+início sob regras adiadas.
+
+Os quatro novos testes cobrem membros transferidos e referências sem
+resolução, plano indisponível, interrupção de ciclos antes da consulta
+ao recibo e dependência local ilegível. Passaram 254 testes distintos do motor,
+60 da CLI e 11 do MCP. Sete também passaram com `-race`. Passaram build,
+vet e compilação dos testes de todos os pacotes. A suíte completa não
+foi repetida.
+
+No clone de 3a97c048f, os binários de 450 e 425 métodos produziram
+a mesma saída byte a byte em `pose specs --json`. Os JSONs do Attention
+coincidiram nas 1.244 obrigações e demais campos sob as exclusões
+temporais da terceira passagem. Restam os consumidores públicos, a
+coordenação que vincula a cadeia de encerramento ao resolvedor federado
+e a qualificação integral dos índices e bundles no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -336,7 +365,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 450 métodos.
+   retirar métodos públicos. Preservar o teto de 425 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

@@ -101,7 +101,7 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 	// One catalogue observation selects the specs and gives every status;
 	// a second one after the reads proves nothing changed in between
 	// (batch review F6).
-	statuses, err := s.specStatuses()
+	statuses, err := specDependencyReaderFor(s).specStatuses()
 	if err != nil {
 		return ParallelSpecPlan{}, err
 	}
@@ -138,7 +138,7 @@ func (s Store) ParallelSpecPlan(slugs []string, max int) (ParallelSpecPlan, erro
 		return ParallelSpecPlan{}, fmt.Errorf("pose: the artifact policy cannot be read: %w", err)
 	}
 	local, _ := ResolveDefaultProjectID(s.Root)
-	if after, err := s.specStatuses(); err != nil {
+	if after, err := specDependencyReaderFor(s).specStatuses(); err != nil {
 		return ParallelSpecPlan{}, err
 	} else if !sameStatuses(statuses, after) {
 		return ParallelSpecPlan{}, fmt.Errorf("pose: the spec catalogue changed while it was planned; plan again")
@@ -403,8 +403,8 @@ func MaxParallelSpecsChoice(root string) (n int, source, problem string) {
 }
 
 // specStatuses is one observation of the catalogue: every spec's status.
-func (s Store) specStatuses() (map[string]string, error) {
-	all, err := Specs(s).List("", "")
+func (s specDependencyReader) specStatuses() (map[string]string, error) {
+	all, err := s.list("", "")
 	if err != nil {
 		return nil, err
 	}
@@ -455,4 +455,20 @@ func ReviewBatchParallelGroups(root string, groups int) (n int, problem string) 
 		return 1, settingapi.SettingReviewBatchParallelGroups + " is not a positive integer"
 	}
 	return n, ""
+}
+
+type specDependencyReader struct {
+	project        string
+	writeProjectID func() (string, error)
+	spec           func(string) (*Spec, error)
+	list           func(string, string) ([]Spec, error)
+}
+
+func specDependencyReaderFor(s Store) specDependencyReader {
+	return specDependencyReader{
+		project:        s.FederatedProjectID,
+		writeProjectID: s.WriteProjectID,
+		spec:           Specs(s).Get,
+		list:           Specs(s).List,
+	}
 }

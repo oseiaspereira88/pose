@@ -42,6 +42,13 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/closeout_judges_manifest_test.go
+- modified: pose-mcp/internal/pose/estimate.go
+- modified: pose-mcp/internal/pose/federated_pin_move_test.go
+- modified: pose-mcp/internal/pose/milestone_review_proportional_test.go
+- modified: pose-mcp/internal/pose/parallel_specs.go
+- modified: pose-mcp/internal/pose/parallel_specs_test.go
+- modified: pose-mcp/internal/pose/roadmap_close_keeps_approvals_test.go
 - modified: pose-mcp/internal/pose/approval_outlives_other_specs_test.go
 - modified: pose-mcp/internal/pose/b07_independent_probe_test.go
 - modified: pose-mcp/internal/pose/git_snapshot_integrity_test.go
@@ -345,6 +352,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-29 · Continuidade 13. R1–3. Sétima passagem de 450 para 425 métodos. Os leitores de membros canônicos, dependências, histórico de revisões, recibos e manifestos passaram a receber dependências explícitas. A proteção da decisão de encerramento usa um planejador que evita reentrar na mesma decisão. O teste por AST limita Store a 297 métodos públicos, 128 privados e 17 campos além de Root e FS. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Sexta passagem de 474 para 450 métodos. A coordenação de gravações de revisão repete a descoberta de projetos sob o bloqueio e recusa alterações de escopo. actionMaterial devolve identidade e leitores de catálogo. Também saíram observação da geração de índice, verificação da origem do despacho, vereditos, reservas e projeções de obrigações. O teste por AST limita Store a 297 métodos públicos, 153 privados e 17 campos além de Root e FS. Evidências e limites em knowledge:pose-continuation-13.
 

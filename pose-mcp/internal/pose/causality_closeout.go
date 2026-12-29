@@ -55,17 +55,6 @@ func causalityCloseoutCutoff(readPolicy func() (ReviewPolicy, error)) string {
 	return policy.CausalityCloseoutAdoptedAt
 }
 
-type causalityPolicyReader interface {
-	GetReviewPolicy() (ReviewPolicy, error)
-	reviewScopeSpecs(scope ScopeRef) ([]Spec, error)
-}
-
-// causalityCloseoutExempts reports whether the adoption cutoff keeps the
-// contract off this scope.
-func causalityCloseoutExempts(s causalityPolicyReader, scope ScopeRef) bool {
-	return reviewScopeCreatedBefore(s.reviewScopeSpecs, scope, causalityCloseoutCutoff(s.GetReviewPolicy))
-}
-
 // reviewScopeCreatedBefore reports whether every spec in scope was created
 // before date, which is what an adoption cutoff exempts. A scope with no spec,
 // or with a spec that carries no creation date, is never exempted: what cannot

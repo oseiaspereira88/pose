@@ -1440,7 +1440,7 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 		}
 		children := map[string]string{}
 		for _, raw := range target.Specs {
-			slug, external := s.canonicalMember(raw)
+			slug, external := closeoutMembersFor(s).canonicalMember(raw)
 			if external {
 				// Another project's member is sealed by the federated
 				// manifest; its identity is what this scope depends on.
@@ -1641,12 +1641,12 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 			return eval, nil
 		}
 		if done {
-			bundle, att, retainLost, childBlockers := s.retainedCompletedReviewWithHistory(scope, ref, policy)
+			bundle, att, retainLost, childBlockers := reviewStandingFor(s).retainedCompletedReviewWithHistory(scope, ref, policy)
 			if len(retainLost) > 0 {
 				eval.Blockers = append(eval.Blockers, "the approval of "+ref+" cannot be retained: the attestation history of its bundle is incomplete, so the latest readable attestation is not known to be the current one: "+(SourceCoverage{Losses: retainLost}).Describe("")+"; restore or remove the unreadable record")
 			}
 			eval.Blockers = append(eval.Blockers, childBlockers...)
-			refused := bundle != nil && (!s.sealedDeclarationHolds(bundle) || s.FederatedResolver != nil && (verifyErr != nil || !s.retainedApprovalStands(bundle, verification.currentManifest)))
+			refused := bundle != nil && (!s.sealedDeclarationHolds(bundle) || s.FederatedResolver != nil && (verifyErr != nil || !manifestReaderFor(s).retainedApprovalStands(bundle, verification.currentManifest)))
 			if bundle != nil && !refused {
 				eval.Fresh = true
 				eval.Approved = true
@@ -2540,8 +2540,8 @@ func retainedCompletedReview(readHistory func(scope ScopeRef, ref string, policy
 // longer stands: those children are returned the same way, and a replaced bundle's
 // approval is not retained, though its negative review counts (spec
 // pose-review-approval-follows-children R2, R5).
-func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation, []SourceLoss, []string) {
-	bundlesRead, err := s.ReadReviewBundles(ref)
+func (s reviewStanding) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation, []SourceLoss, []string) {
+	bundlesRead, err := s.readBundles(ref)
 	if err != nil {
 		return nil, nil, []SourceLoss{{Producer: "review-bundles", Artifact: ".pose/reviews", Kind: LossReadError, Detail: err.Error()}}, nil
 	}
@@ -2554,7 +2554,7 @@ func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, po
 		return nil, nil, lost, nil
 	}
 	for i := range bundles {
-		read, attErr := s.ReadReviewAttestations(bundles[i].BundleID)
+		read, attErr := s.readAttestations(bundles[i].BundleID)
 		attestations := read.Attestations
 		if attErr != nil {
 			// A bundle whose attestations cannot be loaded may hold a rejection made
@@ -2569,7 +2569,7 @@ func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, po
 		}
 		att := attestations[len(attestations)-1]
 		waiveEvidence := bundleContractExempt(s.scopeLifecycleDone, scope, policy, bundles[i], "evidence-vocabulary", att.AttestedAt)
-		if !replaced[bundles[i].BundleID] && len(s.validateBundleAttestationWith(bundles[i], att, waiveEvidence)) == 0 {
+		if !replaced[bundles[i].BundleID] && len(s.validate(bundles[i], att, waiveEvidence)) == 0 {
 			bundle := bundles[i]
 			if blockers := s.reviewChildBlockers(bundle.Payload.Children); len(blockers) > 0 {
 				return nil, nil, nil, blockers
@@ -2636,7 +2636,7 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 		for _, milestone := range rm.Milestones {
 			if milestone.ID == scope.Milestone {
 				for _, raw := range milestone.Specs {
-					slug, external := s.canonicalMember(raw)
+					slug, external := closeoutMembersFor(s).canonicalMember(raw)
 					if external {
 						if !externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) {
 							return false, nil
@@ -3061,4 +3061,22 @@ func removeReviewOnlyBlockers(blockers []string) []string {
 		out = append(out, blocker)
 	}
 	return out
+}
+
+type reviewStanding struct {
+	readAttestations    func(bundleID string) (ReviewAttestationsRead, error)
+	readBundles         func(scope string) (ReviewBundlesRead, error)
+	childReviewStanding func(ref string, parentDone bool) string
+	scopeLifecycleDone  func(scope ScopeRef) (bool, error)
+	validate            attestationValidator
+}
+
+func reviewStandingFor(s Store) reviewStanding {
+	return reviewStanding{
+		readAttestations:    s.ReadReviewAttestations,
+		readBundles:         s.ReadReviewBundles,
+		childReviewStanding: s.childReviewStanding,
+		scopeLifecycleDone:  s.scopeLifecycleDone,
+		validate:            s.validateBundleAttestationWith,
+	}
 }

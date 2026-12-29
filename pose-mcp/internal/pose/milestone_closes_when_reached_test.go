@@ -103,7 +103,7 @@ func TestAfterStillBindsAMilestoneToARoadmap(t *testing.T) {
 func TestSealedRoadmapEdgeKeepsTheApproval(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
 	sealed, current := coreManifests(t, s)
-	if !s.federatedManifestStands(sealed, current) {
+	if !manifestReaderFor(s).federatedManifestStands(sealed, current) {
 		t.Fatalf("a manifest sealed with the edge of its roadmap was staled by the rule that moved it:\n%+v\n%+v", sealed, current)
 	}
 }
@@ -121,7 +121,7 @@ func TestSealedRoadmapEdgeStandsWhenTheDependencyCloses(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.federatedManifestStands(sealed, &report.Manifest) {
+	if !manifestReaderFor(s).federatedManifestStands(sealed, &report.Manifest) {
 		t.Fatalf("closing the dependency staled the approval:\n%+v\n%+v", sealed, report.Manifest)
 	}
 }
@@ -133,7 +133,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		extra := sealed.Dependencies[0]
 		extra.Ref, extra.Identity.Slug = "coordinator/roadmap:ghost", "ghost"
 		sealed.Dependencies = append(sealed.Dependencies, extra)
-		if s.federatedManifestStands(sealed, current) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, current) {
 			t.Fatal("an edge nobody declares was excused")
 		}
 	})
@@ -145,7 +145,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if s.federatedManifestStands(sealed, &report.Manifest) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, &report.Manifest) {
 			t.Fatal("an edit that dropped the dependency kept the approval")
 		}
 	})
@@ -158,7 +158,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if s.federatedManifestStands(sealed, &report.Manifest) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, &report.Manifest) {
 			t.Fatal("an edit that replaced the dependency kept the approval")
 		}
 	})
@@ -166,7 +166,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		_, s := roadmapDependencyFixture(t)
 		sealed, current := coreManifests(t, s)
 		sealed.Coordinator.Kind, current.Coordinator.Kind = "roadmap", "roadmap"
-		if s.federatedManifestStands(sealed, current) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, current) {
 			t.Fatal("the excuse reached a coordinator other than a milestone")
 		}
 	})
@@ -180,7 +180,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if s.federatedManifestStands(sealed, &report.Manifest) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, &report.Manifest) {
 			t.Fatal("a sealed dependency that changed was excused")
 		}
 	})

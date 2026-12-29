@@ -374,7 +374,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			// its members give it: the edge asks the terminal projection,
 			// along a chain that stops at a cycle (review round 6, N22).
 			if statusDone && graphValid && !s.indexMaterial && (proven.Kind == "milestone" || proven.Kind == "roadmap") {
-				if adopted, err := closeoutReviewPolicyAdopted(s.Root, s.fsys()); err != nil || adopted && !s.localScopeClosed(localFederatedScope(proven)) {
+				if adopted, err := closeoutReviewPolicyAdopted(s.Root, s.fsys()); err != nil || adopted && !closeoutDependenciesFor(s).localScopeClosed(localFederatedScope(proven)) {
 					report.Blockers = append(report.Blockers, key+":closeout-not-terminal")
 				}
 			}

@@ -40,17 +40,17 @@ type doctorCloseoutTrace struct {
 // an approval. The manifest keeps the named identity, so resolve its canonical
 // destination too (a local name can redirect to another project). This reads
 // through the same bound resolver snapshots and capture as the verifier.
-func (s Store) traceDoctorCloseoutSources(state CloseoutState) {
+func (s closeoutDependencies) traceDoctorCloseoutSources(state CloseoutState) {
 	if s.closeoutTrace == nil || !state.Terminal || state.FederatedAcceptance == nil {
 		return
 	}
 	for _, dep := range state.FederatedAcceptance.Manifest.Dependencies {
-		resolved := s.FederatedResolver.Resolve(s.FederatedProjectID, dep.Ref)
+		resolved := s.resolver.Resolve(s.project, dep.Ref)
 		identity := resolved.Identity
 		if resolved.CanonicalIdentity != nil {
 			identity = *resolved.CanonicalIdentity
 		}
-		if !resolved.Resolved || identity.Project != s.FederatedProjectID {
+		if !resolved.Resolved || identity.Project != s.project {
 			s.closeoutTrace.visit("", true)
 			return
 		}

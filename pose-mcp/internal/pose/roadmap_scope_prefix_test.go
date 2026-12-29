@@ -41,12 +41,12 @@ func TestLatestBundleScopesShareOnlyAuditedReads(t *testing.T) {
 	for _, producer := range []string{"closeout", "review"} {
 		query := base.withGovernanceReadView(view, producer)
 		for range 2 {
-			got, err := query.latestBundlesOf([]string{"spec:x"})
+			got, err := reviewHistoryReaderFor(query).latestBundlesOf([]string{"spec:x"})
 			if err != nil || !reflect.DeepEqual(got["spec:x"], []string{"a", "b"}) {
 				t.Fatalf("%v %v", got, err)
 			}
 		}
-		if _, err := query.latestBundlesOf([]string{"spec:y"}); err == nil {
+		if _, err := reviewHistoryReaderFor(query).latestBundlesOf([]string{"spec:y"}); err == nil {
 			t.Fatal("invalid seal accepted")
 		}
 	}

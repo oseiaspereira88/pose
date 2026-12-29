@@ -139,15 +139,15 @@ func TestParentApprovalFollowsLostChildHistory(t *testing.T) {
 func TestRoadmapApprovalFollowsItsDescendants(t *testing.T) {
 	root, s, child, milestone, now := approvedParentFixture(t, false)
 	children := []ReviewBundleChild{{Scope: "milestone:program/core", BundleID: milestone.BundleID, BundleDigest: milestone.BundleDigest}}
-	if blockers := s.reviewChildBlockers(children); len(blockers) != 0 {
+	if blockers := reviewStandingFor(s).reviewChildBlockers(children); len(blockers) != 0 {
 		t.Fatalf("control: %v", blockers)
 	}
 	commitReviewFixture(t, root, "1 == 1")
-	if blockers := s.reviewChildBlockers(children); len(blockers) != 0 {
+	if blockers := reviewStandingFor(s).reviewChildBlockers(children); len(blockers) != 0 {
 		t.Fatalf("drift alone: %v", blockers)
 	}
 	attestChildReview(t, s, child, now.Add(5*time.Minute), "rejected")
-	blockers := s.reviewChildBlockers(children)
+	blockers := reviewStandingFor(s).reviewChildBlockers(children)
 	if text := strings.Join(blockers, "\n"); len(blockers) != 1 || !strings.Contains(text, "milestone:program/core does not stand") || !strings.Contains(text, "spec:backend does not stand") {
 		t.Fatalf("blockers: %v", blockers)
 	}

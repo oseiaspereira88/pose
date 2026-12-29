@@ -89,10 +89,10 @@ func lifecycleManifests(t *testing.T) (Store, string, FederatedRoadmapManifest, 
 
 func TestManifestStandsOverALifecycleChange(t *testing.T) {
 	s, _, sealed, current := lifecycleManifests(t)
-	if !s.federatedManifestStands(&sealed, &current) {
+	if !manifestReaderFor(s).federatedManifestStands(&sealed, &current) {
 		t.Fatal("a lifecycle change of the roadmap staled the manifest")
 	}
-	if !s.federatedManifestStands(&sealed, &sealed) || !s.federatedManifestStands(nil, nil) {
+	if !manifestReaderFor(s).federatedManifestStands(&sealed, &sealed) || !manifestReaderFor(s).federatedManifestStands(nil, nil) {
 		t.Fatal("identical manifests must stand")
 	}
 }
@@ -101,12 +101,12 @@ func TestManifestStandsOverACompletedDependency(t *testing.T) {
 	s, _, sealed, current := lifecycleManifests(t)
 	sealed.Dependencies[0].Status = "active"
 	sealed.Blockers, sealed.Ready = []string{"xref:coordinator/roadmap:program:not-done"}, false
-	if !s.federatedManifestStands(&sealed, &current) {
+	if !manifestReaderFor(s).federatedManifestStands(&sealed, &current) {
 		t.Fatal("a dependency reaching done staled the manifest")
 	}
 	kept := sealed
 	kept.Blockers = []string{"xref:coordinator/roadmap:program:not-done", "xref:source/roadmap:component:consumer-trust-stale"}
-	if s.federatedManifestStands(&kept, &current) {
+	if manifestReaderFor(s).federatedManifestStands(&kept, &current) {
 		t.Fatal("a blocker the dependency did not clear was excused")
 	}
 }
@@ -133,7 +133,7 @@ func TestManifestDifferencesThatStale(t *testing.T) {
 	} {
 		current := copied()
 		change(&current)
-		if s.federatedManifestStands(&sealed, &current) {
+		if manifestReaderFor(s).federatedManifestStands(&sealed, &current) {
 			t.Errorf("%s: the manifest stood over the difference", name)
 		}
 	}

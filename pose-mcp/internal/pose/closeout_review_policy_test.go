@@ -1242,11 +1242,11 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 		}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved, stays\n\n## Milestone: away\n- specs: spec:moved\n")
 		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
-		children, err := s.reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
+		children, err := closeoutMembersFor(s).reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
 		if err != nil || strings.Join(children, ",") != "spec:stays" {
 			t.Fatalf("the redirect stub was asked for a local child review: %v %v", children, err)
 		}
-		specs, err := s.reviewBundleScopeSpecs(ScopeRef{Kind: "roadmap", Slug: "moves"})
+		specs, err := closeoutMembersFor(s).reviewBundleScopeSpecs(ScopeRef{Kind: "roadmap", Slug: "moves"})
 		if err != nil || specs["moved"] || !specs["stays"] {
 			t.Fatalf("the redirect stub is a subject of the roadmap's review: %v %v", specs, err)
 		}
@@ -1339,7 +1339,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved, stays\n\n## Milestone: away\n- specs: spec:moved\n")
 		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
-		specs, err := s.reviewScopeSpecs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
+		specs, err := closeoutMembersFor(s).reviewScopeSpecs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1351,7 +1351,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		if done, err := s.scopeLifecycleDone(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); err != nil || !done {
 			t.Fatalf("a milestone whose member moved to a done destination is not done: %v %v", done, err)
 		}
-		if _, sole := s.soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); sole {
+		if _, sole := closeoutMembersFor(s).soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); sole {
 			t.Fatal("a milestone inherits the review of the redirect stub")
 		}
 	})
@@ -1762,4 +1762,81 @@ func (f closeoutAskingFiles) ReadFile(path string) ([]byte, error) {
 		*f.asked = true
 	}
 	return f.Files.ReadFile(path)
+}
+
+func TestCloseoutReviewPolicyCanonicalReaders(t *testing.T) {
+	t.Parallel()
+	scope := ScopeRef{Kind: "milestone", Roadmap: "plan", Milestone: "m1"}
+	reads := 0
+	members := closeoutMembers{
+		roadmap: func(slug string) (*Roadmap, error) {
+			if slug != "plan" {
+				t.Fatal(slug)
+			}
+			return &Roadmap{Milestones: []Milestone{{ID: "m1", Specs: []string{"redirect", "target", "remote"}}}}, nil
+		},
+		target: func(raw string) (string, bool, string) {
+			if raw == "remote" {
+				return "foreign", true, ""
+			}
+			return "target", false, ""
+		},
+		spec: func(slug string) (*Spec, error) {
+			if slug != "target" {
+				t.Fatalf("unexpected local read %q", slug)
+			}
+			reads++
+			return &Spec{Slug: slug}, nil
+		},
+	}
+	specs, err := members.reviewScopeSpecs(scope)
+	if err != nil || len(specs) != 1 || reads != 1 || specs[0].Slug != "target" {
+		t.Fatal(specs, reads, err)
+	}
+	allowed, err := members.reviewBundleScopeSpecs(scope)
+	if err != nil || len(allowed) != 1 || !allowed["target"] {
+		t.Fatal(allowed, err)
+	}
+	members.target = func(string) (string, bool, string) { return "", false, "redirect unavailable" }
+	if refs, err := members.reviewBundleChildRefs(scope); err == nil || !strings.Contains(err.Error(), "redirect unavailable") || len(refs) != 0 {
+		t.Fatal(refs, err)
+	}
+}
+
+func TestCloseoutReviewPolicyUnavailablePlanRequiresHuman(t *testing.T) {
+	t.Parallel()
+	reader := closeoutDecisionReader{plan: func(ref string) (ReviewPlan, error) {
+		if ref != "roadmap:plan" {
+			t.Fatal(ref)
+		}
+		return ReviewPlan{}, fs.ErrNotExist
+	}}
+	if !reader.mandatoryHumanReview("roadmap:plan", "roadmap", ReviewPolicy{Profiles: map[string]string{"roadmap": "baseline"}}) {
+		t.Fatal("unreadable plan waived human review")
+	}
+}
+
+func TestCloseoutReviewPolicyDependencyCycleStopsBeforeReceipt(t *testing.T) {
+	t.Parallel()
+	reader := closeoutDependencies{closeoutChain: []string{"roadmap:plan"}, closedByReceipt: func(string) (bool, error) {
+		t.Fatal("cycle reached receipt reader")
+		return true, nil
+	}}
+	if reader.localScopeClosed("roadmap:plan") {
+		t.Fatal("dependency cycle accepted")
+	}
+}
+
+func TestCloseoutReviewPolicyUnreadableLocalDependency(t *testing.T) {
+	t.Parallel()
+	reader := specDependencyReader{project: "proj.local", spec: func(slug string) (*Spec, error) {
+		if slug != "missing" {
+			t.Fatalf("unexpected local dependency %q", slug)
+		}
+		return nil, fs.ErrNotExist
+	}}
+	open := reader.openSpecDependencies(Spec{DependsOn: []string{"spec:missing", "xref:proj.other/spec:foreign"}})
+	if len(open) != 1 || open[0] != "spec:missing (unreadable)" {
+		t.Fatal(open)
+	}
 }

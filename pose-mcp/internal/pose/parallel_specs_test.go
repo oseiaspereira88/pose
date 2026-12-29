@@ -201,7 +201,7 @@ func TestParallelPlanRefusesADuplicatedSlug(t *testing.T) {
 	os.MkdirAll(dir, 0o755)
 	os.WriteFile(filepath.Join(dir, "2026-01-01-dup.md"), []byte("---\nslug: dup\nstatus: done\n---\n# A\n"), 0o644)
 	os.WriteFile(filepath.Join(dir, "2026-01-02-dup.md"), []byte("---\nslug: dup\nstatus: draft\n---\n# B\n"), 0o644)
-	if _, err := (Store{Root: root}).specStatuses(); err == nil || !strings.Contains(err.Error(), "dup") {
+	if _, err := specDependencyReaderFor((Store{Root: root})).specStatuses(); err == nil || !strings.Contains(err.Error(), "dup") {
 		t.Fatalf("a duplicated slug was planned: %v", err)
 	}
 }

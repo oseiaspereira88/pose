@@ -105,7 +105,9 @@ func (s Store) PreviewStart(slug string) (StartPlan, error) {
 	if readErr == nil {
 		plan.Ready, plan.WaitingOn, plan.Reason = readiness.Ready, readiness.WaitingOn, readiness.Reason
 	}
-	plan.CheckReadiness(readErr, s.deferredStartDependencies, func() ([]WaitingRef, error) {
+	plan.CheckReadiness(readErr, func(waiting []WaitingRef) ([]string, bool) {
+		return deferredStartDependencies(SettingsReader(s).Load, waiting)
+	}, func() ([]WaitingRef, error) {
 		adopted, err := s.AgencyReadinessAdopted()
 		if err != nil || !adopted {
 			return nil, nil
@@ -418,11 +420,11 @@ func writeStartTransition(files Files, path string, raw []byte, expectedCurrentD
 // deferredStartDependencies accepts, under deferred gates, a spec whose only
 // waits are spec dependencies that are in progress: they are reported as
 // pending, never dropped (spec pose-settings-and-deferred-gates-mode R6).
-func (s Store) deferredStartDependencies(waiting []WaitingRef) ([]string, bool) {
+func deferredStartDependencies(load func() (settingapi.ProjectSettings, error), waiting []WaitingRef) ([]string, bool) {
 	if len(waiting) == 0 {
 		return nil, false
 	}
-	settings, err := SettingsReader(s).Load()
+	settings, err := load()
 	if err != nil {
 		return nil, false
 	}

@@ -598,13 +598,14 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 
 	bundle.Payload.ConsumedInputs = reviewBundleConsumedInputs(s.Root, s.fsys(), plan)
 	bundle.Payload.GoverningContracts = governingContractsAtSeal()
-	if adopted, err := s.CausalityCloseoutAdopted(); err == nil && adopted && causalityCloseoutExempts(s, scope) {
+	readScope := closeoutMembersFor(s).reviewScopeSpecs
+	if adopted, err := s.CausalityCloseoutAdopted(); err == nil && adopted && reviewScopeCreatedBefore(readScope, scope, causalityCloseoutCutoff(s.GetReviewPolicy)) {
 		bundle.Warnings = append(bundle.Warnings, "causality closeout not stamped: every spec in "+scope.String()+" was created before causality_closeout_adopted_at "+causalityCloseoutCutoff(s.GetReviewPolicy))
 	} else if err == nil && adopted {
 		// Stamped only on adoption, so no bundle is held to it retroactively.
 		bundle.Payload.GoverningContracts = uniqueSorted(append(bundle.Payload.GoverningContracts, CausalityCloseoutContract))
 		bundle.Payload.Plan.Band = plan.Band
-		bundle.Payload.Basis = reviewScopeBasis(s.fsys(), s.reviewScopeSpecs, scope)
+		bundle.Payload.Basis = reviewScopeBasis(s.fsys(), readScope, scope)
 	}
 	if s.FederatedResolver != nil && (scope.Kind == "roadmap" || scope.Kind == "milestone") {
 		var report FederatedRoadmapAcceptanceReport
@@ -755,7 +756,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 	}
 	subject := ReviewBundleSubject{ChangeSets: []string{}, Entries: []ReviewBundleSubjectEntry{}}
 	excluded := []ReviewBundleInput{}
-	allowedSpecs, err := s.reviewBundleScopeSpecs(scope)
+	allowedSpecs, err := closeoutMembersFor(s).reviewBundleScopeSpecs(scope)
 	if err != nil {
 		return subject, excluded, blockers, err
 	}
@@ -1143,13 +1144,13 @@ func reduceReviewBundleChangeSets(sets []ChangeSet) []ChangeSet {
 	return result
 }
 
-func (s Store) reviewBundleScopeSpecs(scope ScopeRef) (map[string]bool, error) {
+func (s closeoutMembers) reviewBundleScopeSpecs(scope ScopeRef) (map[string]bool, error) {
 	result := map[string]bool{}
 	switch scope.Kind {
 	case "spec":
 		result[scope.Slug] = true
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return nil, err
 		}
@@ -1158,7 +1159,7 @@ func (s Store) reviewBundleScopeSpecs(scope ScopeRef) (map[string]bool, error) {
 				for _, raw := range milestone.Specs {
 					// The member as closeout counts it: a transferred one at its
 					// canonical destination (review round 8, N29).
-					if slug, external, unresolved := s.CloseoutMemberTarget(raw); unresolved == "" && !external {
+					if slug, external, unresolved := s.target(raw); unresolved == "" && !external {
 						result[slug] = true
 					}
 				}
@@ -1167,13 +1168,13 @@ func (s Store) reviewBundleScopeSpecs(scope ScopeRef) (map[string]bool, error) {
 		}
 		return nil, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return nil, err
 		}
 		for _, milestone := range rm.Milestones {
 			for _, raw := range milestone.Specs {
-				if slug, external, unresolved := s.CloseoutMemberTarget(raw); unresolved == "" && !external {
+				if slug, external, unresolved := s.target(raw); unresolved == "" && !external {
 					result[slug] = true
 				}
 			}
@@ -1770,10 +1771,10 @@ func (s Store) milestoneOnlyExternal(scope ScopeRef) bool {
 	return false
 }
 
-func (s Store) reviewBundleChildRefs(scope ScopeRef) ([]string, error) {
+func (s closeoutMembers) reviewBundleChildRefs(scope ScopeRef) ([]string, error) {
 	refs := []string{}
 	if scope.Kind == "milestone" {
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return nil, err
 		}
@@ -1784,7 +1785,7 @@ func (s Store) reviewBundleChildRefs(scope ScopeRef) ([]string, error) {
 					// manifest, not as local child bundles; a member a
 					// transfer moved is the destination it resolves to,
 					// never the redirect stub (review round 8, N29).
-					slug, external, unresolved := s.CloseoutMemberTarget(raw)
+					slug, external, unresolved := s.target(raw)
 					if unresolved != "" {
 						return nil, fmt.Errorf("pose: %s", unresolved)
 					}
@@ -1795,7 +1796,7 @@ func (s Store) reviewBundleChildRefs(scope ScopeRef) ([]string, error) {
 			}
 		}
 	} else if scope.Kind == "roadmap" {
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -1807,7 +1808,7 @@ func (s Store) reviewBundleChildRefs(scope ScopeRef) ([]string, error) {
 }
 
 func (s Store) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []string, error) {
-	refs, err := s.reviewBundleChildRefs(scope)
+	refs, err := closeoutMembersFor(s).reviewBundleChildRefs(scope)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -1898,7 +1899,7 @@ func (s Store) childReviewStanding(ref string, parentDone bool) string {
 
 // reviewChildBlockers are the children a retained bundle integrated that no
 // longer stand. Only a done scope retains, so its children must be closed.
-func (s Store) reviewChildBlockers(children []ReviewBundleChild) []string {
+func (s reviewStanding) reviewChildBlockers(children []ReviewBundleChild) []string {
 	blockers := []string{}
 	for _, child := range children {
 		if why := s.childReviewStanding(child.Scope, true); why != "" {

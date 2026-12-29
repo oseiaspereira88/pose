@@ -236,7 +236,8 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	// Resolved before the policy below is trusted. A diff that disables review
 	// while changing the contract would otherwise be unreviewable: the plan
 	// would refuse to exist, and the change would land unreviewed.
-	guard := resolveReviewGovernanceGuard(s.Root, s.ReadIndex, s.reviewScopeSpecs, scope)
+	readScope := closeoutMembersFor(s).reviewScopeSpecs
+	guard := resolveReviewGovernanceGuard(s.Root, s.ReadIndex, readScope, scope)
 	baseline := reviewPolicyBaseline{}
 	if len(guard.Paths) > 0 && guard.Revision != "" {
 		baseline, err = resolveReviewPolicyBaseline(s.Root, s.fsys(), guard.Revision, scope.Kind)
@@ -340,7 +341,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 			}
 			// An overlay adopted after work was under way applies to the work
 			// that starts after it (spec pose-causality-closeout-adoption-cutoff).
-			if date := policy.OverlayAdoptedAt[overlayRef]; reviewScopeCreatedBefore(s.reviewScopeSpecs, scope, date) {
+			if date := policy.OverlayAdoptedAt[overlayRef]; reviewScopeCreatedBefore(readScope, scope, date) {
 				plan.Explain = append(plan.Explain, overlayRef+" not selected: adopted on "+date+", after every spec in "+ref+" was created")
 				continue
 			}
@@ -424,9 +425,9 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	}
 	plan.Projection = projectDeclaredReviewObligations(plan, scope, base, floor, overlays, context)
 	var limitProblems []string
-	plan.AcceptedLimits, limitProblems = acceptedLimitsAndProblemsOf(s.reviewScopeSpecs, scope)
+	plan.AcceptedLimits, limitProblems = acceptedLimitsAndProblemsOf(readScope, scope)
 	plan.Warnings = append(plan.Warnings, limitProblems...)
-	judged, err := judgedFollowUpsOf(s.reviewScopeSpecs, scope)
+	judged, err := judgedFollowUpsOf(readScope, scope)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
@@ -455,7 +456,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 		s = s.PinIndexes()
 	}
 	context := reviewPlanContext{Components: []ReviewPlanComponent{}, DeliveryKinds: []string{}, ArtifactPaths: []string{}, SpecSlugs: []string{}}
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := closeoutMembersFor(s).reviewScopeSpecs(scope)
 	if err != nil {
 		return context, err
 	}
@@ -582,13 +583,13 @@ func clearIncompleteReviewMetadata(component *ReviewPlanComponent) {
 
 type reviewScopeReader func(ScopeRef) ([]Spec, error)
 
-func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
+func (s closeoutMembers) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 	slugs := []string{}
 	switch scope.Kind {
 	case "spec":
 		slugs = append(slugs, scope.Slug)
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return nil, err
 		}
@@ -602,7 +603,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 			return nil, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 		}
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -624,7 +625,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 			continue
 		}
 		canonical[slug] = true
-		sp, err := Specs(s).Get(slug)
+		sp, err := s.spec(slug)
 		if err != nil {
 			return nil, err
 		}
@@ -1156,14 +1157,14 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 				continue
 			}
 			ref := ScopeRef{Kind: "milestone", Roadmap: rm.Slug, Milestone: milestone.ID}
-			member, ok := s.soleMemberOf(ref)
+			member, ok := closeoutMembersFor(s).soleMemberOf(ref)
 			carries := ok && member == scope.Slug
 			// Under an adopted closeout review policy a milestone of more
 			// members may close without its own review; its gate is then
 			// judged in the review of its last member (spec
 			// pose-closeout-review-policy-by-cost-benefit, review round 5 N19).
 			if !carries && adopted {
-				carries = s.lastOpenMemberOf(rm.Slug, milestone, scope.Slug)
+				carries = closeoutMembersFor(s).lastOpenMemberOf(rm.Slug, milestone, scope.Slug)
 			}
 			if !carries {
 				continue

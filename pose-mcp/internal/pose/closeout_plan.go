@@ -191,7 +191,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 	// pose-approval-outlives-other-specs-changes R3, which replaces the close
 	// rule of pose-settings-and-deferred-gates-mode R6).
 	ahead := ""
-	if open := s.openSpecDependencies(*spec); len(open) > 0 {
+	if open := specDependencyReaderFor(s).openSpecDependencies(*spec); len(open) > 0 {
 		ahead = "closes ahead of its spec dependencies that are not done: " + strings.Join(open, ", ")
 	}
 	dirty, gitErr := s.ungeneratedChanges(scope.Slug, plan.Inputs.Revision)
@@ -877,15 +877,15 @@ func localSpecDependency(localID string, writeProjectID func() (string, error), 
 	return ref.Slug
 }
 
-func (s Store) openSpecDependencies(sp Spec) []string {
+func (s specDependencyReader) openSpecDependencies(sp Spec) []string {
 	open := []string{}
 	for _, raw := range sp.DependsOn {
 		raw = strings.TrimSpace(raw)
-		local := localSpecDependency(s.FederatedProjectID, s.WriteProjectID, raw)
+		local := localSpecDependency(s.project, s.writeProjectID, raw)
 		if local == "" {
 			continue
 		}
-		dep, err := Specs(s).Get(local)
+		dep, err := s.spec(local)
 		if err != nil {
 			open = append(open, raw+" (unreadable)")
 			continue

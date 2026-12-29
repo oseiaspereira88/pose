@@ -365,7 +365,7 @@ func (s Store) AggregateDependencyClosed(resolver ArtifactResolver, localProject
 	if err != nil {
 		return false, scope + " cannot be checked for its close: " + err.Error()
 	}
-	if !adopted || owner.localScopeClosed(scope) {
+	if !adopted || closeoutDependenciesFor(owner).localScopeClosed(scope) {
 		return true, ""
 	}
 	return false, scope + " is reached but not closed: `pose close " + scope + "` publishes its closeout receipt"
@@ -376,8 +376,8 @@ func (s Store) AggregateDependencyClosed(resolver ArtifactResolver, localProject
 // redirect that cannot be followed reads as external, so no local consumer
 // judges the redirect stub and federated proof fails closed on it (review
 // round 9, N33).
-func (s Store) canonicalMember(raw string) (string, bool) {
-	slug, external, unresolved := s.CloseoutMemberTarget(raw)
+func (s closeoutMembers) canonicalMember(raw string) (string, bool) {
+	slug, external, unresolved := s.target(raw)
 	if unresolved != "" {
 		return raw, true
 	}
@@ -388,7 +388,7 @@ func (s Store) canonicalMember(raw string) (string, bool) {
 // names as closed by the terminal projection, under an adopted closeout
 // review policy where status alone never closes it. A scope already asking
 // along the chain is a cycle and is not proven closed.
-func (s Store) localScopeClosed(scope string) bool {
+func (s closeoutDependencies) localScopeClosed(scope string) bool {
 	s.closeoutTrace.visit(scope, false)
 	for _, asking := range s.closeoutChain {
 		if asking == scope {
@@ -396,7 +396,7 @@ func (s Store) localScopeClosed(scope string) bool {
 			return false
 		}
 	}
-	closed, err := s.doctorMemoClosedByReceipt(scope)
+	closed, err := s.closedByReceipt(scope)
 	return err == nil && closed
 }
 
@@ -408,11 +408,11 @@ func (s Store) CurrentCloseoutDecision(ref string) (CloseoutReviewDecision, erro
 	if err != nil {
 		return CloseoutReviewDecision{}, err
 	}
-	return s.currentCloseoutDecision(ref, policy)
+	return closeoutDecisionReaderFor(s).currentCloseoutDecision(ref, policy)
 }
 
-func (s Store) currentCloseoutDecision(ref string, policy ReviewPolicy) (CloseoutReviewDecision, error) {
-	decision, err := s.evaluateCloseoutReview(ref, policy)
+func (s closeoutDecisionReader) currentCloseoutDecision(ref string, policy ReviewPolicy) (CloseoutReviewDecision, error) {
+	decision, err := s.evaluate(ref, policy)
 	if err != nil || !decision.Adopted || decision.Required {
 		return decision, err
 	}
@@ -431,7 +431,7 @@ func (s Store) currentCloseoutDecision(ref string, policy ReviewPolicy) (Closeou
 // contract, exactly as the plan composes them. No setting dispenses that
 // review. A plan that cannot be built is treated as asking for one, unless the
 // policy names no profile for the kind, where no review can be asked at all.
-func (s Store) mandatoryHumanReview(ref, kind string, policy ReviewPolicy) bool {
+func (s closeoutDecisionReader) mandatoryHumanReview(ref, kind string, policy ReviewPolicy) bool {
 	if policy.ReviewerIndependence[kind] == "mandatory-human" {
 		return true
 	}
@@ -439,17 +439,15 @@ func (s Store) mandatoryHumanReview(ref, kind string, policy ReviewPolicy) bool 
 		// No profile, no review to ask for, unless the scope itself removed
 		// the profile: then the contract it changes cannot exempt it.
 		scope, err := ParseScopeRef(ref)
-		return err != nil || len(resolveReviewGovernanceGuard(s.Root, s.ReadIndex, s.reviewScopeSpecs, scope).Paths) > 0
+		return err != nil || len(resolveReviewGovernanceGuard(s.root, s.readIndex, s.scopeSpecs, scope).Paths) > 0
 	}
-	planner := s
-	planner.planWithoutCloseoutGate = true
-	plan, err := planner.ReviewPlan(ref)
+	plan, err := s.plan(ref)
 	if err != nil || plan.Independence == "mandatory-human" {
 		return true
 	}
 	// The plan composes the overlays' independence; the base profile's own is
 	// read from the profile the plan named.
-	base, _, err := loadReviewProfile(s.Root, s.fsys(), plan.BaseProfile)
+	base, _, err := loadReviewProfile(s.root, s.files, plan.BaseProfile)
 	return err != nil || base.Independence == "mandatory-human"
 }
 
@@ -469,7 +467,7 @@ func milestoneExitGateCriterionDescription(roadmap, milestone, gate string) stri
 // the last one of the milestone. A member of another project is never known
 // terminal here, so the gate is not carried and the milestone needs its own
 // review to judge it.
-func (s Store) lastOpenMemberOf(roadmap string, milestone Milestone, slug string) bool {
+func (s closeoutMembers) lastOpenMemberOf(roadmap string, milestone Milestone, slug string) bool {
 	if len(milestone.Specs) < 2 {
 		return false
 	}
@@ -484,7 +482,7 @@ func (s Store) lastOpenMemberOf(roadmap string, milestone Milestone, slug string
 			member = true
 			continue
 		}
-		sp, err := Specs(s).Get(other)
+		sp, err := s.spec(other)
 		if err != nil || !terminalStatuses[sp.Status] {
 			return false
 		}
@@ -516,8 +514,8 @@ func (s Store) exitGateJudgedByMember(roadmap string, milestone Milestone, child
 	return false
 }
 
-func (s Store) milestoneExitGate(scope ScopeRef) string {
-	rm, err := Roadmaps(s).Get(scope.Roadmap)
+func (s closeoutMembers) milestoneExitGate(scope ScopeRef) string {
+	rm, err := s.roadmap(scope.Roadmap)
 	if err != nil {
 		return "unknown"
 	}
@@ -561,7 +559,7 @@ func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutRev
 	if s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(s.approvedBeforeAdoption, scope) {
 		return nil, false, nil
 	}
-	decision, err := s.currentCloseoutDecision(ref, policy)
+	decision, err := closeoutDecisionReaderFor(s).currentCloseoutDecision(ref, policy)
 	if err != nil {
 		return nil, false, err
 	}
@@ -599,8 +597,8 @@ func closeoutReceiptStands(readSubject func(ref string) ([]string, string, []str
 // The decision is made a second time under the policy at the change set's base
 // revision, and a stronger answer there wins. Protection that cannot be
 // established keeps the review required.
-func (s Store) protectCloseoutDecision(scope ScopeRef, decision *CloseoutReviewDecision) {
-	guard := resolveReviewGovernanceGuard(s.Root, s.ReadIndex, s.reviewScopeSpecs, scope)
+func (s closeoutDecisionReader) protectCloseoutDecision(scope ScopeRef, decision *CloseoutReviewDecision) {
+	guard := resolveReviewGovernanceGuard(s.root, s.readIndex, s.scopeSpecs, scope)
 	if len(guard.Paths) == 0 {
 		return
 	}
@@ -612,7 +610,7 @@ func (s Store) protectCloseoutDecision(scope ScopeRef, decision *CloseoutReviewD
 		restore("the scope changes the review contract and no protected baseline resolves: " + guard.Reason)
 		return
 	}
-	base, err := parseReviewPolicyAt(s.Root, guard.Revision)
+	base, err := parseReviewPolicyAt(s.root, guard.Revision)
 	if err != nil {
 		restore("the protected baseline policy cannot be read: " + err.Error())
 		return
@@ -631,7 +629,7 @@ func (s Store) protectCloseoutDecision(scope ScopeRef, decision *CloseoutReviewD
 		refs = append(refs, ref)
 	}
 	for _, ref := range refs {
-		profile, err := parseReviewProfileAt(s.Root, s.fsys(), guard.Revision, ref)
+		profile, err := parseReviewProfileAt(s.root, s.files, guard.Revision, ref)
 		if err != nil || (profile.Scope == scope.Kind || ref == base.Profiles[scope.Kind]) && profile.Independence == "mandatory-human" {
 			restore("the protected baseline at " + guard.Revision + " requires a mandatory-human review or a profile of it cannot be read")
 			return
@@ -641,7 +639,7 @@ func (s Store) protectCloseoutDecision(scope ScopeRef, decision *CloseoutReviewD
 		restore("the protected baseline at " + guard.Revision + " keeps the legacy rule, under which this scope owes its review")
 		return
 	}
-	protected, err := s.evaluateCloseoutReview(decision.Scope, base)
+	protected, err := s.evaluate(decision.Scope, base)
 	if err != nil || protected.Required {
 		restore("the protected baseline at " + guard.Revision + " requires the review (" + protected.PolicyKey + "=" + protected.PolicyValue + ")")
 	}
@@ -736,11 +734,11 @@ func (s Store) closeoutScopeHistorical(scope ScopeRef) bool {
 // before adoption. An approval sealed under the adopted policy is no history,
 // it still owes its close (review round 13, N42).
 func (s Store) approvedBeforeAdoption(ref string) bool {
-	recorded, refused, err := s.milestonesWithRecordedApproval([]string{ref})
+	recorded, refused, err := reviewHistoryReaderFor(s).milestonesWithRecordedApproval([]string{ref})
 	if err != nil || !recorded[ref] || refused[ref] {
 		return false
 	}
-	latest, err := s.latestBundlesOf([]string{ref})
+	latest, err := reviewHistoryReaderFor(s).latestBundlesOf([]string{ref})
 	if err != nil || len(latest[ref]) == 0 {
 		return false
 	}
@@ -817,19 +815,19 @@ func (s Store) closeoutTerminalWithDependencies(ref string) bool {
 		s.FederatedProjectID, s.FederatedResolver = project, &resolver
 	}
 	state, err := s.getCloseoutState(ref, true)
-	s.traceDoctorCloseoutSources(state)
+	closeoutDependenciesFor(s).traceDoctorCloseoutSources(state)
 	return err == nil && state.Terminal
 }
 
 // receiptStandsFor reports a closeout receipt on file that still stands for
 // the scope as it is. It reads no terminal state, so the review verification
 // can ask it without recursing into closeout.
-func (s Store) receiptStandsFor(ref string) bool {
-	receipt, err := s.ReadCloseoutReceipt(ref)
+func (s receiptReader) receiptStandsFor(ref string) bool {
+	receipt, err := s.readReceipt(ref)
 	if err != nil || receipt == nil {
 		return false
 	}
-	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	return err == nil && closeoutReceiptStands(s.closeoutSubject, *receipt, policy) == nil
 }
 
@@ -967,4 +965,81 @@ func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 func mustScope(ref string) ScopeRef {
 	scope, _ := ParseScopeRef(ref)
 	return scope
+}
+
+type closeoutDecisionReader struct {
+	readIndex  indexFileReader
+	root       string
+	evaluate   func(ref string, policy ReviewPolicy) (CloseoutReviewDecision, error)
+	files      Files
+	scopeSpecs reviewScopeReader
+	plan       func(string) (ReviewPlan, error)
+}
+
+func closeoutDecisionReaderFor(s Store) closeoutDecisionReader {
+	// Planning the human requirement must not re-enter the closeout gate.
+	planner := s
+	planner.planWithoutCloseoutGate = true
+	return closeoutDecisionReader{
+		readIndex:  s.ReadIndex,
+		root:       s.Root,
+		evaluate:   s.evaluateCloseoutReview,
+		files:      s.fsys(),
+		scopeSpecs: closeoutMembersFor(s).reviewScopeSpecs,
+		plan:       planner.ReviewPlan,
+	}
+}
+
+type closeoutDependencies struct {
+	project         string
+	resolver        *ArtifactResolver
+	closeoutChain   []string
+	closeoutTrace   *doctorCloseoutTrace
+	closedByReceipt func(ref string) (bool, error)
+}
+
+func closeoutDependenciesFor(s Store) closeoutDependencies {
+	return closeoutDependencies{
+		project:         s.FederatedProjectID,
+		resolver:        s.FederatedResolver,
+		closeoutChain:   s.closeoutChain,
+		closeoutTrace:   s.closeoutTrace,
+		closedByReceipt: s.doctorMemoClosedByReceipt,
+	}
+}
+
+type closeoutMembers struct {
+	target  func(raw string) (string, bool, string)
+	spec    func(string) (*Spec, error)
+	roadmap func(string) (*Roadmap, error)
+}
+
+func closeoutMembersFor(s Store) closeoutMembers {
+	return closeoutMembers{
+		target:  s.CloseoutMemberTarget,
+		spec:    Specs(s).Get,
+		roadmap: Roadmaps(s).Get,
+	}
+}
+
+type receiptReader struct {
+	readReceipt             func(ref string) (*CloseoutReceipt, error)
+	root                    string
+	approvedBeforeAdoption  func(ref string) bool
+	closeoutScopeHistorical func(scope ScopeRef) bool
+	closeoutSubject         func(ref string) ([]string, string, []string, error)
+	files                   Files
+	verify                  func(scope string) (ReviewBundleVerification, error)
+}
+
+func receiptReaderFor(s Store) receiptReader {
+	return receiptReader{
+		readReceipt:             s.ReadCloseoutReceipt,
+		root:                    s.Root,
+		approvedBeforeAdoption:  s.approvedBeforeAdoption,
+		closeoutScopeHistorical: s.closeoutScopeHistorical,
+		closeoutSubject:         s.closeoutSubject,
+		files:                   s.fsys(),
+		verify:                  s.proportionalReviewVerificationOf,
+	}
 }

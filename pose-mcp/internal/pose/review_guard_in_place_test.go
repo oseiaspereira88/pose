@@ -51,7 +51,7 @@ func TestReviewGuardReadsTheIntegrityGraphInPlace(t *testing.T) {
 	}
 	before := retained()
 	for i := 0; i < 2; i++ {
-		guard := resolveReviewGovernanceGuard(store.Root, store.ReadIndex, store.reviewScopeSpecs, ScopeRef{Kind: "spec", Slug: "governance"})
+		guard := resolveReviewGovernanceGuard(store.Root, store.ReadIndex, closeoutMembersFor(store).reviewScopeSpecs, ScopeRef{Kind: "spec", Slug: "governance"})
 		paths, revision := guardFromACopy(t, store, map[string]bool{"governance": true})
 		if len(guard.Paths) == 0 || guard.Revision == "" {
 			t.Fatalf("the fixture's guard has no contract change: %+v", guard)

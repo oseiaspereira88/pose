@@ -197,7 +197,7 @@ func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error)
 			}
 			continue
 		}
-		slug, external := s.canonicalMember(raw)
+		slug, external := closeoutMembersFor(s).canonicalMember(raw)
 		sp, ok := all[slug]
 		if external || !ok {
 			return nil, fmt.Errorf("unresolved dependency %s", raw)
