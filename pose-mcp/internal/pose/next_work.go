@@ -558,8 +558,12 @@ func matchReviewClaim(s Store, scope, claim string, now time.Time, attempt strin
 // Bind before publishing. On interruption or a publication conflict the
 // short lease remains consumed until expiry. Never replay a dispatch.
 func publishQueueAttempt(s Store, a DelegatedReviewAttempt, claim string, now func() time.Time) error {
+	return publishQueueAttemptWith(s, a, claim, now, publishDelegatedReviewAttempt)
+}
+
+func publishQueueAttemptWith(s Store, a DelegatedReviewAttempt, claim string, now func() time.Time, publish func(string, DelegatedReviewAttempt) error) error {
 	if claim == "" {
-		return publishDelegatedReviewAttempt(s.Root, a)
+		return publish(s.Root, a)
 	}
 	return s.withGovernanceWriteGuard("next.dispatch", func(g Store) error {
 		if a.AttemptID == "" || a.AttemptID != attemptIdentity(a) {
@@ -568,6 +572,6 @@ func publishQueueAttempt(s Store, a DelegatedReviewAttempt, claim string, now fu
 		if err := matchReviewClaim(g, a.Scope, claim, now(), a.AttemptID); err != nil {
 			return err
 		}
-		return publishDelegatedReviewAttempt(g.Root, a)
+		return publish(g.Root, a)
 	})
 }

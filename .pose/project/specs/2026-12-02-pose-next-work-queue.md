@@ -45,6 +45,7 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/pose/next_work_process_test.go
 - modified: pose-mcp/internal/cli/delegate.go
 - modified: pose-mcp/internal/pose/review_dispatch.go
 - modified: pose-mcp/internal/pose/storage_maintenance_test.go
@@ -82,6 +83,8 @@ Despachar sozinho (`pose-flow-automated-dispatch`).
 R1 verifica prioridade, bloqueios e início transacional em repositório temporário. R2 confere tentativas ativas sem despachar. R3 e R4 comparam ações e pendências observadas. R5 testa disputa e recusa segura sem criar tentativas fictícias. R6 compara JSON da CLI e MCP.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. TestQueueDispatchProcess disputa a mesma reserva entre dois processos, interrompe um filho após vincular e antes da publicação e confere o ledger até a expiração. Cinco rodadas com TestNextWorkDispatchClaim passaram. A coordenação entre checkouts distintos e a execução externa seguem pendentes. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. A reserva de revisão retorna review_claim via CLI e MCP. pose delegate review aceita --queue-claim e vincula uma vez por spec sob trava antes de publicar a tentativa. O vínculo é opcional, local e não substitui admissão. Após falha de publicação a reserva vinculada aguarda expiração. Evidências em knowledge:pose-continuation-12.
 
