@@ -287,8 +287,8 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 		raw, opened, exists, err := ReadRegularIn(dir, name, info.Size())
 		if err != nil || !exists || !os.SameFile(info, opened) || int64(len(raw)) != info.Size() {
 			s.issue("access")
-		} else if legacyValidationContract(raw, rel) {
-			record.result = &storageResultObservation{digest: sha256.Sum256(raw)}
+		} else if group := legacyResultGroup(raw, rel); group != "" {
+			record.result = &storageResultObservation{group: group, digest: sha256.Sum256(raw)}
 		}
 	}
 	s.files[rel] = record
@@ -423,7 +423,7 @@ func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
 		case rel == s.relocatedResult:
 			group = "relocated-results-path"
 		case f.result != nil && s.report.Complete && s.resultBytes <= storageResultBudget:
-			group = "legacy-validation-reports"
+			group = f.result.group
 		case f.kind.Type == "results":
 			group = "unresolved-results-and-auxiliaries"
 		case f.kind.Type == "investigations":
@@ -568,12 +568,12 @@ func inventoryStorage(ctx context.Context, root string, opt StorageOptions, sour
 
 // Classification is descriptive only. Unrecognized, ambiguous or oversized
 // results stay protected together with reproduction auxiliaries.
-type storageResultObservation struct{ digest [32]byte }
+type storageResultObservation struct {
+	group  string
+	digest [32]byte
+}
 
 func legacyValidationContract(raw []byte, relative string) bool {
-	if rejectDuplicateJSONKeys(raw, false, true) != nil {
-		return false
-	}
 	var run struct {
 		Generated string `json:"generated_at"`
 		Mode      string `json:"mode"`
@@ -603,4 +603,45 @@ func legacyValidationContract(raw []byte, relative string) bool {
 	}
 	_, err := ParseDeliveryValidationRun(raw, relative)
 	return err == nil
+}
+
+// A recorded review check identifies a protected report only. It neither
+// authenticates the decision nor authorizes reuse, promotion or deletion.
+func legacyResultGroup(raw []byte, rel string) string {
+	if rejectDuplicateJSONKeys(raw, false, true) != nil {
+		return ""
+	}
+	if legacyValidationContract(raw, rel) {
+		return "legacy-validation-reports"
+	}
+	var report ReviewEvaluation
+	if DecodeStrictJSON(raw, &report) != nil || report.Current == nil {
+		return ""
+	}
+	attempt := report.Current
+	if attempt.SchemaVersion != 1 || attempt.ReviewID == "" || attempt.Decision == "" {
+		return ""
+	}
+	if _, err := time.Parse(time.RFC3339, attempt.ReviewedAt); err != nil {
+		return ""
+	}
+	if !isSHA256(report.ScopeDigest) || report.ScopeDigest != report.BundleDigest || !isSHA256(report.PlanDigest) || report.BundleID != "rvb-"+strings.TrimPrefix(report.BundleDigest, "sha256:")[:16] {
+		return ""
+	}
+	if report.Scope == "" || report.Scope != report.Current.Scope || report.ScopeDigest != report.Current.ScopeDigest || report.PlanDigest != report.Current.PlanDigest || report.Profile == "" || report.Profile != report.Current.Profile {
+		return ""
+	}
+	var fields map[string]json.RawMessage
+	if json.Unmarshal(raw, &fields) != nil {
+		return ""
+	}
+	for _, key := range []string{"required", "fresh", "approved", "policy_enabled"} {
+		if raw := string(fields[key]); raw != "true" && raw != "false" {
+			return ""
+		}
+	}
+	if fields["blockers"] == nil {
+		return ""
+	}
+	return "legacy-review-checks"
 }

@@ -40,6 +40,7 @@ Não mover automaticamente resultados antigos nem retirar a proteção de histor
 Conectar a produção de resultados ao escritor de evidência, ao journal e à manutenção de relatórios. Consolidar uma conclusão em spec, regra ou ADR com vínculo explícito antes de propor descarte.
 
 ### Artifacts
+
 - modified: pose-mcp/internal/pose/review_conclusions.go
 - modified: pose-mcp/internal/pose/storage_reference_sources.go
 - modified: pose-mcp/internal/pose/storage_references_test.go
@@ -97,6 +98,8 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. R4. Quatro resultados (77.148 bytes) satisfazem o contrato de consulta de revisão e permanecem protegidos. TestStorageLegacyReviewCheck recusa duplicidade, ausência de tipo, campo extra e divergência de vínculo. O inventário mantém 218 resultados e auxiliares inconclusivos e não concede validade probatória. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. O inventário reconhece relatórios JSON de validação pelo contrato e confere bytes em segunda leitura. Um relatório acima de 1 MiB permanece indeterminado. Se o conjunto elegível ultrapassar 16 MiB, nenhuma classificação parcial é publicada. A conclusão de review verifica a publicação antes de aceitar a reserva ou o registro. Evidências em knowledge:pose-continuation-12.
 

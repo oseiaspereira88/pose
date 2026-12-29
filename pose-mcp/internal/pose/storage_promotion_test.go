@@ -207,3 +207,25 @@ func TestStorageLegacyResultRecheck(t *testing.T) {
 		t.Fatal(s.report.Issues)
 	}
 }
+
+func TestStorageLegacyReviewCheck(t *testing.T) {
+	t.Parallel()
+	digest := "sha256:" + strings.Repeat("a", 64)
+	attempt := ReviewAttempt{SchemaVersion: 1, ReviewID: "rva-0123456789abcdef", ReviewedAt: "2026-10-15T13:37:26Z", Scope: "spec:a", ScopeDigest: digest, PlanDigest: digest, Profile: "spec-closeout@1", Decision: "approved"}
+	report := ReviewEvaluation{Scope: attempt.Scope, ScopeDigest: digest, PlanDigest: digest, Profile: attempt.Profile, Current: &attempt, BundleID: "rvb-" + strings.Repeat("a", 16), BundleDigest: digest}
+	raw := string(CanonicalJSON(report))
+	if legacyResultGroup([]byte(raw), "a.json") != "legacy-review-checks" {
+		t.Fatal(raw)
+	}
+	for _, bad := range []string{
+		strings.Replace(raw, "spec:a", "spec:b", 1),
+		strings.Replace(raw, "rvb-a", "rvb-b", 1),
+		strings.Replace(raw, `"fresh": false`, `"fresh": null`, 1),
+		`{"fresh":false,` + raw[1:],
+		`{"unexpected":true,` + raw[1:],
+	} {
+		if legacyResultGroup([]byte(bad), "a.json") != "" {
+			t.Fatal("ambiguous review labelled", bad)
+		}
+	}
+}
