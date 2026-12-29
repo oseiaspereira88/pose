@@ -169,22 +169,17 @@ type smokeResultCheck struct {
 	Target        string `json:"target"`
 }
 
-type verdictCoverageReader interface {
-	AdjudicationQuestions(scope ReviewBundleScope) ([]AdjudicationQuestion, error)
-	smokeScriptFor(scope ReviewBundleScope) (smokeScript, error)
-}
-
 // verdictCoverageReasons are why a draft's typed verdict does not answer
 // exactly what the run was asked: every question of an adjudication, every
 // delivery target of a smoke run, nothing else.
-func verdictCoverageReasons(s verdictCoverageReader, run ReviewRun, bundle ReviewBundle, draft *ReviewDraft) []string {
+func (s scopeEvidence) verdictCoverageReasons(run ReviewRun, bundle ReviewBundle, draft *ReviewDraft) []string {
 	if draft == nil {
 		return nil
 	}
 	var asked, answered []string
 	switch run.Kind {
 	case ReviewBriefKindAdjudication:
-		questions, err := s.AdjudicationQuestions(bundle.Payload.Scope)
+		questions, err := s.questions(bundle.Payload.Scope)
 		if err != nil {
 			return []string{"the adjudicated questions cannot be read: " + err.Error()}
 		}
@@ -459,7 +454,7 @@ func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRu
 	if why := verdictIndependenceReason(bundle, assurance, run); why != "" {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, errors.New(why)
 	}
-	if reasons := verdictCoverageReasons(s, run, bundle, draft); len(reasons) > 0 {
+	if reasons := scopeEvidenceFor(s).verdictCoverageReasons(run, bundle, draft); len(reasons) > 0 {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, errors.New(strings.Join(reasons, "; "))
 	}
 	return run, bundle, *draft, nil
@@ -593,7 +588,7 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 			out = append(out, r)
 			continue
 		}
-		targets, err := smokeTargets(s.smokeScriptFor, bundle.Payload.Scope)
+		targets, err := smokeTargets(scopeEvidenceFor(s).smokeScriptFor, bundle.Payload.Scope)
 		if err != nil {
 			r.Why = err.Error()
 			out = append(out, r)
@@ -686,6 +681,6 @@ func verdictEvidenceFor(s Store) verdictEvidence {
 		verifyReviewRunProofForReading: s.VerifyReviewRunProofForReading,
 		viewDeliveryIntegrity:          s.ViewDeliveryIntegrity,
 		files:                          s.fsys(),
-		smokeScriptFor:                 s.smokeScriptFor,
+		smokeScriptFor:                 scopeEvidenceFor(s).smokeScriptFor,
 	}
 }

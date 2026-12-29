@@ -266,7 +266,7 @@ func TestReviewLedgerMemoRefusalsStayVisible(t *testing.T) {
 	if err != nil || len(runs) == 0 {
 		t.Fatalf("runs: %d %v", len(runs), err)
 	}
-	if problem := scoped.reviewRunTranscriptIntact(runs[0]); problem != "" {
+	if problem := runTranscriptsFor(scoped).reviewRunTranscriptIntact(runs[0]); problem != "" {
 		t.Fatalf("the fixture's transcript is not intact: %s", problem)
 	}
 	dir := filepath.Join(f.store.Root, ".pose", "review-bundles")
@@ -279,7 +279,7 @@ func TestReviewLedgerMemoRefusalsStayVisible(t *testing.T) {
 	}
 	view, _ := governanceReadViewFromFiles(scoped.fsys())
 	view.audit()
-	if problem := scoped.reviewRunTranscriptIntact(runs[0]); problem == "" {
+	if problem := runTranscriptsFor(scoped).reviewRunTranscriptIntact(runs[0]); problem == "" {
 		t.Fatal("a transcript check after the operation ended reports an intact transcript")
 	}
 	observation := readReviewBundleHeader(scoped.fsys(), dir, entries[0].Name())

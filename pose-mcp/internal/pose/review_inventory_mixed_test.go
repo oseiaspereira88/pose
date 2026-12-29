@@ -51,7 +51,7 @@ func TestOneAllowanceBoundsTheMixedReadTotal(t *testing.T) {
 				transcriptWhy = why
 				continue
 			}
-			if why := store.reviewRunTranscriptIntact(run); why != "" {
+			if why := runTranscriptsFor(store).reviewRunTranscriptIntact(run); why != "" {
 				transcriptWhy = why
 			}
 		}

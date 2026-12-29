@@ -1600,7 +1600,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	eval.Profile = profileRef
 	required := true
 	if decision == nil {
-		required, err = s.reviewRequiredForScope(scope, policy)
+		required, err = closeoutMembersFor(s).reviewRequiredForScope(scope, policy)
 		if err != nil {
 			return eval, err
 		}
@@ -1615,7 +1615,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 		return eval, nil
 	}
 	if policy.SchemaVersion >= ReviewPolicySchemaVersion && policy.ReviewBundles {
-		done, _ := s.scopeLifecycleDone(scope)
+		done, _ := scopeLifecycleFor(s).scopeLifecycleDone(scope)
 		verification, verifyErr := s.VerifyReviewBundle(ref)
 		if verifyErr == nil && verification.Approved {
 			eval.Fresh = verification.Fresh
@@ -1646,7 +1646,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 				eval.Blockers = append(eval.Blockers, "the approval of "+ref+" cannot be retained: the attestation history of its bundle is incomplete, so the latest readable attestation is not known to be the current one: "+(SourceCoverage{Losses: retainLost}).Describe("")+"; restore or remove the unreadable record")
 			}
 			eval.Blockers = append(eval.Blockers, childBlockers...)
-			refused := bundle != nil && (!s.sealedDeclarationHolds(bundle) || s.FederatedResolver != nil && (verifyErr != nil || !manifestReaderFor(s).retainedApprovalStands(bundle, verification.currentManifest)))
+			refused := bundle != nil && (!closeoutMembersFor(s).sealedDeclarationHolds(bundle) || s.FederatedResolver != nil && (verifyErr != nil || !manifestReaderFor(s).retainedApprovalStands(bundle, verification.currentManifest)))
 			if bundle != nil && !refused {
 				eval.Fresh = true
 				eval.Approved = true
@@ -1685,7 +1685,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 				eval.Blockers = uniqueSorted(eval.Blockers)
 				return eval, nil
 			}
-			if verifyErr != nil && (refused || !s.reviewBundlesLegacyAttemptExempt(scope, policy)) {
+			if verifyErr != nil && (refused || !scopeLifecycleFor(s).reviewBundlesLegacyAttemptExempt(scope, policy)) {
 				return eval, verifyErr
 			}
 			if refused {
@@ -1775,7 +1775,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	if older := len(attemptsRead.Coverage.LossesFor(ref)) - len(attemptsRead.HistoryUncertainAfter(ref, current.ReviewedAt, current.ReviewID)); older > 0 {
 		eval.Warnings = append(eval.Warnings, fmt.Sprintf("%d unreadable review record(s) predate the current attempt and cannot have superseded it", older))
 	}
-	legacyPlanExempt := componentAwareLegacyAttemptExempt(s.scopeLifecycleDone, scope, policy, current)
+	legacyPlanExempt := componentAwareLegacyAttemptExempt(scopeLifecycleFor(s).scopeLifecycleDone, scope, policy, current)
 	// Reconciling a profile's evidence classes changes the effective plan, and a
 	// completed scope's attempt is compared against the plan as it is today. So
 	// renaming `test` to the three classes that can actually be produced makes
@@ -1783,7 +1783,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	// reviewed. This exemption is narrower than legacyPlanExempt: the criteria
 	// and tools still stand, only the digest comparison and the class match are
 	// waived, and only for a scope already done whose review predates the date.
-	vocabularyExempt := evidenceVocabularyLegacyExempt(s.scopeLifecycleDone, scope, policy, current)
+	vocabularyExempt := evidenceVocabularyLegacyExempt(scopeLifecycleFor(s).scopeLifecycleDone, scope, policy, current)
 	if vocabularyExempt {
 		eval.Warnings = append(eval.Warnings, "completed scope retains its approved review recorded before the evidence vocabulary was reconciled")
 	}
@@ -1797,7 +1797,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	// their own contracts, and `pose check --strict` failed on the first
 	// unrelated done spec it reached. Naming the third one is the fix the
 	// pattern already prescribes.
-	judgmentExempt := explicitJudgmentLegacyExempt(s.scopeLifecycleDone, scope, policy, current)
+	judgmentExempt := explicitJudgmentLegacyExempt(scopeLifecycleFor(s).scopeLifecycleDone, scope, policy, current)
 	if judgmentExempt {
 		eval.Warnings = append(eval.Warnings, "completed scope retains its approved review recorded before criterion kinds entered the plan")
 	}
@@ -2468,7 +2468,7 @@ func componentAwareLegacyAttemptExempt(lifecycleDone scopeCompletionReader, scop
 	return reviewCompletedBeforeContract(lifecycleDone, scope, policy, "component-aware", attempt.ReviewedAt)
 }
 
-func (s Store) reviewBundlesLegacyAttemptExempt(scope ScopeRef, policy ReviewPolicy) bool {
+func (s scopeLifecycle) reviewBundlesLegacyAttemptExempt(scope ScopeRef, policy ReviewPolicy) bool {
 	adoptedAt := policy.ContractAdoptedAt("review-bundles")
 	if !policy.ReviewBundles || adoptedAt == "" {
 		return false
@@ -2484,15 +2484,15 @@ func (s Store) reviewBundlesLegacyAttemptExempt(scope ScopeRef, policy ReviewPol
 	var createdAt string
 	switch scope.Kind {
 	case "spec":
-		if sp, err := Specs(s).Get(scope.Slug); err == nil {
+		if sp, err := s.spec(scope.Slug); err == nil {
 			createdAt = sp.CreatedAt
 		}
 	case "milestone":
-		if rm, err := Roadmaps(s).Get(scope.Roadmap); err == nil {
+		if rm, err := s.roadmap(scope.Roadmap); err == nil {
 			createdAt = rm.CreatedAt
 		}
 	case "roadmap":
-		if rm, err := Roadmaps(s).Get(scope.Slug); err == nil {
+		if rm, err := s.roadmap(scope.Slug); err == nil {
 			createdAt = rm.CreatedAt
 		}
 	}
@@ -2620,30 +2620,30 @@ func latestNegativeReview(s reviewHistory, ref string) (*ReviewBundle, *ReviewAt
 	return nil, nil
 }
 
-func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
+func (s scopeLifecycle) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 	switch scope.Kind {
 	case "spec":
-		sp, err := Specs(s).Get(scope.Slug)
+		sp, err := s.spec(scope.Slug)
 		if err != nil {
 			return false, err
 		}
 		return sp.Status == "done", nil
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return false, err
 		}
 		for _, milestone := range rm.Milestones {
 			if milestone.ID == scope.Milestone {
 				for _, raw := range milestone.Specs {
-					slug, external := closeoutMembersFor(s).canonicalMember(raw)
+					slug, external := s.canonicalMember(raw)
 					if external {
-						if !externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) {
+						if !externalMemberDone(s.resolver, s.project, raw) {
 							return false, nil
 						}
 						continue
 					}
-					sp, specErr := Specs(s).Get(slug)
+					sp, specErr := s.spec(slug)
 					if specErr != nil {
 						return false, specErr
 					}
@@ -2656,7 +2656,7 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 		}
 		return false, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return false, err
 		}
@@ -2666,7 +2666,7 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 	}
 }
 
-func (s Store) reviewRequiredForScope(scope ScopeRef, policy ReviewPolicy) (bool, error) {
+func (s closeoutMembers) reviewRequiredForScope(scope ScopeRef, policy ReviewPolicy) (bool, error) {
 	if !policy.Enabled {
 		return false, nil
 	}
@@ -2681,19 +2681,19 @@ func (s Store) reviewRequiredForScope(scope ScopeRef, policy ReviewPolicy) (bool
 	var createdAt, status string
 	switch scope.Kind {
 	case "spec":
-		sp, err := Specs(s).Get(scope.Slug)
+		sp, err := s.spec(scope.Slug)
 		if err != nil {
 			return false, err
 		}
 		createdAt, status = sp.CreatedAt, sp.Status
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return false, err
 		}
 		createdAt, status = rm.CreatedAt, rm.Status
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return false, err
 		}
@@ -2836,7 +2836,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 				// nothing, under the legacy rule only: under an adopted closeout
 				// review policy a child that is not terminal always blocks
 				// (review round 12, N38).
-				if !child.Terminal && !(review.Approved && !closeoutAdopted && s.declaredUnreviewed(scope) != "") {
+				if !child.Terminal && !(review.Approved && !closeoutAdopted && scopeLifecycleFor(s).declaredUnreviewed(scope) != "") {
 					block(NewDiagnostic("child-scope-open", "child "+child.Scope+" is not closed", child.Scope))
 				}
 			}
@@ -2845,7 +2845,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			// now, or the close is blocked; the review stays dispensed. This
 			// holds for one member too: a done spec sealed before the gate
 			// existed never gains it (review round 6, N21).
-			if decision := review.CloseoutReview; decision != nil && !decision.Required && strings.TrimSpace(milestone.ExitGate) != "" && !review.Approved && !s.exitGateJudgedByMember(rm.Slug, milestone, state.Children) {
+			if decision := review.CloseoutReview; decision != nil && !decision.Required && strings.TrimSpace(milestone.ExitGate) != "" && !review.Approved && !reviewHistoryReaderFor(s).exitGateJudgedByMember(rm.Slug, milestone, state.Children) {
 				block(NewDiagnostic("milestone-exit-gate-unjudged", "the exit gate of "+ref+" is judged by no approved review: seal and review the member that carries it (the only member, or the last one once every other member is closed), or review the milestone itself (`pose review bundle "+ref+" --seal`)", ref))
 			}
 			break
@@ -3076,7 +3076,24 @@ func reviewStandingFor(s Store) reviewStanding {
 		readAttestations:    s.ReadReviewAttestations,
 		readBundles:         s.ReadReviewBundles,
 		childReviewStanding: s.childReviewStanding,
-		scopeLifecycleDone:  s.scopeLifecycleDone,
+		scopeLifecycleDone:  scopeLifecycleFor(s).scopeLifecycleDone,
 		validate:            s.validateBundleAttestationWith,
+	}
+}
+
+// Use the same canonical membership for local status and external acceptance.
+type scopeLifecycle struct {
+	closeoutMembers
+	project  string
+	resolver *ArtifactResolver
+	list     func(string, string) ([]Spec, error)
+}
+
+func scopeLifecycleFor(s Store) scopeLifecycle {
+	return scopeLifecycle{
+		closeoutMembers: closeoutMembersFor(s),
+		project:         s.FederatedProjectID,
+		resolver:        s.FederatedResolver,
+		list:            Specs(s).List,
 	}
 }

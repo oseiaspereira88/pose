@@ -197,7 +197,7 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 			}, nil
 		}
 	}
-	if reason := s.declaredUnreviewed(ref); reason != "" {
+	if reason := scopeLifecycleFor(s).declaredUnreviewed(ref); reason != "" {
 		return ReviewBundleVerification{
 			Scope: scope, State: "closed", Fresh: true, Approved: true, NextAction: "none",
 			Warnings:       []string{scope + " stands without a review, as its roadmap declares: " + reason},
@@ -269,7 +269,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 			verification.NextAction = "record review for " + scope
 		}
 		if eval.Approved && eval.Fresh {
-			done, doneErr := s.scopeLifecycleDone(scopeRef)
+			done, doneErr := scopeLifecycleFor(s).scopeLifecycleDone(scopeRef)
 			if doneErr == nil && done {
 				verification.State = "closed"
 				verification.NextAction = "scope is closed with an approved review"
@@ -315,7 +315,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 				delta.ChangedFindings = uniqueSorted(delta.ChangedFindings)
 			}
 			verification.Delta = &delta
-			if done, doneErr := s.scopeLifecycleDone(scopeRef); doneErr == nil && done {
+			if done, doneErr := scopeLifecycleFor(s).scopeLifecycleDone(scopeRef); doneErr == nil && done {
 				// Only routine drift is retained. A changed federated manifest —
 				// revoked trust, a moved or unauthorized source — bears on the
 				// review's authority, so it stales a closed scope as it always did.
@@ -346,7 +346,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 			// other scopes changed moved: the scope's own commits, its
 			// semantic sections, plan and change sets are what was approved
 			// (spec pose-review-approval-carries-over-other-scopes-changes R1).
-			if done, doneErr := s.scopeLifecycleDone(scopeRef); doneErr == nil && !done && len(prepared.Blockers) == 0 {
+			if done, doneErr := scopeLifecycleFor(s).scopeLifecycleDone(scopeRef); doneErr == nil && !done && len(prepared.Blockers) == 0 {
 				bundle, att, lost, children := reviewStandingFor(s).retainedCompletedReviewWithHistory(scopeRef, scope, policy)
 				// Why the approval was not carried is kept, bounded: an
 				// unreadable approval input is told from a scope change
@@ -356,7 +356,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 				// apply, and says its own reason (batch round 32, Reason6).
 				carried, carryWhy := true, ""
 				if len(lost) == 0 && len(children) == 0 && bundle != nil && att != nil && carryableDecision(*bundle, *att) {
-					carried, carryWhy = s.approvalCarriesHereWhy(*bundle, prepared, reviewedCheckoutOf(s.ReadReviewRuns, *bundle, att))
+					carried, carryWhy = approvalEvidenceFor(s).approvalCarriesHereWhy(*bundle, prepared, reviewedCheckoutOf(s.ReadReviewRuns, *bundle, att))
 				}
 				switch {
 				case len(lost) > 0:
@@ -432,7 +432,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 		scopeRef, scopeErr := ParseScopeRef(scope)
 		done, doneErr := false, scopeErr
 		if scopeErr == nil {
-			done, doneErr = s.scopeLifecycleDone(scopeRef)
+			done, doneErr = scopeLifecycleFor(s).scopeLifecycleDone(scopeRef)
 		}
 		if doneErr == nil && done {
 			verification.State = "closed"
@@ -1231,11 +1231,11 @@ func (s manifestReader) retainedApprovalStands(bundle *ReviewBundle, current *Fe
 // sealedDeclarationHolds reports that a bundle of a roadmap sealed the reason the roadmap
 // gives now for unreviewed milestones: an approval is no authority for an exception its
 // reviewer never read.
-func (s Store) sealedDeclarationHolds(bundle *ReviewBundle) bool {
+func (s closeoutMembers) sealedDeclarationHolds(bundle *ReviewBundle) bool {
 	if bundle.Payload.Scope.Kind != "roadmap" {
 		return true
 	}
-	rm, err := Roadmaps(s).Get(bundle.Payload.Scope.Slug)
+	rm, err := s.roadmap(bundle.Payload.Scope.Slug)
 	if err != nil {
 		return false
 	}
@@ -1874,7 +1874,7 @@ func approvalCarriesHere(explain func(approved, prepared ReviewBundle, reviewed 
 // does not hold, and a commit of the scope itself or without another
 // spec's trailer are each said as such, not all as the scope's movement
 // (batch round 32, Reason6).
-func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed string) (bool, string) {
+func (s approvalEvidence) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed string) (bool, string) {
 	if !approvalCarries(approved, prepared) {
 		return false, "this scope's attribution, sections, plan, change sets or base moved since bundle " + approved.BundleID
 	}
@@ -1892,14 +1892,14 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	}
 	// Only a spec in progress carries an approval (batch round 28,
 	// Carry2Status).
-	spec, err := Specs(s).Get(ref.Slug)
+	spec, err := s.spec(ref.Slug)
 	if err != nil || (spec.Status != "in-progress" && spec.Status != "in_progress") {
 		return false, "only a spec in progress carries an approval"
 	}
 	// Every other spec a trailer may name, so a trailer counts only when it
 	// names a valid spec that exists (Carry2Trailer).
 	known := map[string]bool{}
-	if specs, err := Specs(s).List("", ""); err == nil {
+	if specs, err := s.list("", ""); err == nil {
 		for _, sp := range specs {
 			known[sp.Slug] = true
 		}
@@ -1911,7 +1911,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	ctx, cancel := context.WithTimeout(context.Background(), approvalCarryHistoryTimeout)
 	defer cancel()
 	git := func(args ...string) ([]byte, error) {
-		return CaptureGovernanceRawHistoryGitContextIn(s.fsys(), ctx, s.Root, "approval-carry-over", approvalCarryHistoryMaxBytes, append([]string{"--literal-pathspecs"}, args...)...)
+		return CaptureGovernanceRawHistoryGitContextIn(s.files, ctx, s.root, "approval-carry-over", approvalCarryHistoryMaxBytes, append([]string{"--literal-pathspecs"}, args...)...)
 	}
 	// The approved head is in HEAD's history, so head..HEAD is every commit
 	// since the approval, not a range against an unrelated line (RC-01).
@@ -1958,7 +1958,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// that checkout is the head the walk starts from: only a review with no
 	// such proof is held to the change set's head (batch round 48, Bound4).
 	if !(reviewed != "" && isGitRevision(reviewed)) {
-		csHead, why := approvedChangeSetHead(git, approvedChangeSetCommits(s.GetDeliveryIntegrity, approved))
+		csHead, why := approvedChangeSetHead(git, approvedChangeSetCommits(s.integrity, approved))
 		if why != "" {
 			return false, why + "; bundle " + approved.BundleID + "'s approval is not carried without a run bound to the checkout it reviewed"
 		}
@@ -1978,7 +1978,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// subject head set to the revert itself no longer skips the walk, and
 	// an anchor with no such commit is ambiguous (batch round 33, Anchor7).
 	if reviewed == "" {
-		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known, approvedChangeSetCommits(s.GetDeliveryIntegrity, approved)); why != "" {
+		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known, approvedChangeSetCommits(s.integrity, approved)); why != "" {
 			return false, why
 		}
 	}
@@ -2029,7 +2029,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	if err != nil || !isGitRevision(strings.TrimSpace(string(current))) {
 		return false, "HEAD could not be read to compare the checkout with it"
 	}
-	if mismatch := liveCheckoutDiffersFromHead(s.fsys(), s.Root, strings.TrimSpace(string(current)), prepared.Payload.Subject.Entries); mismatch != "" {
+	if mismatch := liveCheckoutDiffersFromHead(s.files, s.root, strings.TrimSpace(string(current)), prepared.Payload.Subject.Entries); mismatch != "" {
 		return false, "the checkout differs from HEAD at " + boundedCarryReason(mismatch)
 	}
 	// The consumed inputs are held to the live regular-file check the
@@ -2039,7 +2039,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	for _, input := range prepared.Payload.ConsumedInputs {
 		switch input.Kind {
 		case "governed-config", "review-profile", "rule":
-			if err := verifyDispatchInput(s.Root, input.Path, input.Digest, false); err != nil {
+			if err := verifyDispatchInput(s.root, input.Path, input.Digest, false); err != nil {
 				return false, "a consumed input is not the regular file reviewed: " + boundedCarryReason(err.Error())
 			}
 		}
@@ -2129,7 +2129,7 @@ func approvalAnchorHoldsReviewedContent(git func(...string) ([]byte, error), app
 
 // approvalAnchorPrecedesRecord reports whether head is an ancestor of the
 // oldest commit in HEAD's history that added the bundle's record.
-func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error), bundleID, head string) bool {
+func (s approvalEvidence) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error), bundleID, head string) bool {
 	if !strings.HasPrefix(bundleID, "rvb-") || len(bundleID) != 20 || strings.ContainsAny(bundleID, "/\\.") {
 		return false
 	}
@@ -2138,7 +2138,7 @@ func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error),
 	// spelling it has had, never the commit of a move (spec
 	// pose-evidence-ledgers-keyed-by-scope R5).
 	spellings := InstanceSpellings("review-bundles/" + bundleID + ".json")
-	if keyed, ok, err := Evidence(s).keyedBundleRel(bundleID); err != nil {
+	if keyed, ok, err := s.keyedBundleRel(bundleID); err != nil {
 		return false
 	} else if ok {
 		spellings = append(spellings, path.Join(keyed.Rel, keyedBundleFile))
@@ -2274,6 +2274,25 @@ func manifestReaderFor(s Store) manifestReader {
 		files:                         s.fsys(),
 		milestoneManifest:             s.milestoneManifestWithItsRoadmapDependencies,
 		sameRoadmapApartFromLifecycle: s.sameRoadmapApartFromLifecycle,
-		sealedDeclarationHolds:        s.sealedDeclarationHolds,
+		sealedDeclarationHolds:        closeoutMembersFor(s).sealedDeclarationHolds,
+	}
+}
+
+type approvalEvidence struct {
+	root           string
+	files          Files
+	spec           func(string) (*Spec, error)
+	list           func(string, string) ([]Spec, error)
+	integrity      deliveryIntegrityReader
+	keyedBundleRel func(string) (keyedBundle, bool, error)
+}
+
+func approvalEvidenceFor(s Store) approvalEvidence {
+	specs := Specs(s)
+	return approvalEvidence{
+		root: s.Root, files: s.fsys(),
+		spec: specs.Get, list: specs.List,
+		integrity:      s.GetDeliveryIntegrity,
+		keyedBundleRel: Evidence(s).keyedBundleRel,
 	}
 }

@@ -142,7 +142,7 @@ func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *
 	if run.Safety == nil || run.Safety.Operation.Outcome != OutcomeCompleted {
 		reasons = append(reasons, "the run's cleanup is not confirmed complete")
 	}
-	if why := s.reviewRunTranscriptIntact(run); why != "" {
+	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(run); why != "" {
 		reasons = append(reasons, "the run's record is not intact: "+why)
 	}
 	draft, err := ParseReviewDraft(run.Output)
@@ -167,7 +167,7 @@ func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *
 	if why := s.ReviewRunRecordStands(run); why != "" {
 		reasons = append(reasons, "the run no longer governs: "+why)
 	}
-	reasons = append(reasons, verdictCoverageReasons(s, run, bundle, draft)...)
+	reasons = append(reasons, scopeEvidenceFor(s).verdictCoverageReasons(run, bundle, draft)...)
 	return reasons, &bundle, draft
 }
 

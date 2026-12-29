@@ -326,7 +326,7 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 		selected = filtered
 	}
 	out := copyReviewRuns(selected)
-	lost, err := s.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return bundleID == "" || run.BundleID == bundleID })
+	lost, err := runTranscriptsFor(s).reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return bundleID == "" || run.BundleID == bundleID })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -365,7 +365,7 @@ func (s Store) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error
 			out = append(out, copyReviewRuns([]ReviewRun{run})[0])
 		}
 	}
-	lost, err := s.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return run.Scope == scope })
+	lost, err := runTranscriptsFor(s).reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return run.Scope == scope })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -377,11 +377,11 @@ type reviewRunTranscriptRead struct{ why string }
 // reviewRunTranscriptLosses adds, to the ledger's losses, the transcript
 // findings of the witnessed runs match selects; each transcript is checked
 // once per operation, whatever selections ask for it.
-func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRun) bool) ([]string, error) {
+func (s runTranscripts) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRun) bool) ([]string, error) {
 	lost := deepCopyValue(all.lost)
 	// One budget for the whole read operation, charged only by transcripts
 	// verified for the first time in it (batch review F3).
-	budget, err := operationTranscriptBudget(s.fsys(), s.inventory)
+	budget, err := operationTranscriptBudget(s.files, s.inventory)
 	if err != nil {
 		return nil, err
 	}
@@ -394,14 +394,14 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 		// transcript is charged to the coordinator's allowance once (batch
 		// review round 4, F1; batch round 27, N803).
 		target := run.TranscriptPath
-		if moved, err := Evidence(s).ResolveRelocatedPath(run.TranscriptPath); err == nil {
+		if moved, err := s.resolve(run.TranscriptPath); err == nil {
 			target = moved
 		}
-		_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
-		read, err := viewScopedValue(s.fsys(), "review-run-transcript-verdict\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
+		_, _ = s.files.Lstat(filepath.Join(s.root, filepath.FromSlash(target)))
+		read, err := viewScopedValue(s.files, "review-run-transcript-verdict\x00"+filepath.Clean(s.root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
 			// The file charged is the one verified, through the relocation
 			// journal (F2).
-			if why := budget.charge(s.fsys(), run.RunID, filepath.Join(s.Root, filepath.FromSlash(target))); why != "" {
+			if why := budget.charge(s.files, run.RunID, filepath.Join(s.root, filepath.FromSlash(target))); why != "" {
 				return reviewRunTranscriptRead{why: why}
 			}
 			return reviewRunTranscriptRead{why: s.reviewRunTranscriptIntact(run)}
@@ -591,7 +591,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 	}
 	// Without a runs ledger, its witnesses were reported above.
 	if !legacyMissing {
-		findings, ledgerErr := s.reviewRunLedgerFindingsMatching(nil, false, readBudget, witnessed)
+		findings, ledgerErr := runTranscriptsFor(s).reviewRunLedgerFindingsMatching(nil, false, readBudget, witnessed)
 		if ledgerErr != nil {
 			lost = append(lost, ledgerErr.Error())
 		}
@@ -2601,7 +2601,7 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 	if !reflect.DeepEqual(a, b) {
 		return "the record of the run differs from the copy that is being consulted"
 	}
-	if why := s.reviewRunTranscriptIntact(*persisted); why != "" {
+	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(*persisted); why != "" {
 		return why
 	}
 	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
@@ -2743,7 +2743,7 @@ func outputFileIsNoAnswer(raw []byte, err error) bool {
 // test can tell one read per object from one per consumer.
 var transcriptVerificationReads atomic.Int64
 
-func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
+func (s runTranscripts) reviewRunTranscriptIntact(run ReviewRun) string {
 	// One verification per operation, whichever caller asks (scope
 	// selection, a review round, provenance); each producer still observes
 	// the transcript through its own files, so the final audit attributes a
@@ -2754,12 +2754,12 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 	// reused only for the object this consumer's stat names, so one charge
 	// is one read (batch round 28, N901).
 	target := run.TranscriptPath
-	if moved, err := Evidence(s).ResolveRelocatedPath(run.TranscriptPath); err == nil {
+	if moved, err := s.resolve(run.TranscriptPath); err == nil {
 		target = moved
 	}
-	full := filepath.Join(s.Root, filepath.FromSlash(target))
-	observed, statErr := s.fsys().Lstat(full)
-	ledger, _ := operationTranscriptBudget(s.fsys(), s.inventory)
+	full := filepath.Join(s.root, filepath.FromSlash(target))
+	observed, statErr := s.files.Lstat(full)
+	ledger, _ := operationTranscriptBudget(s.files, s.inventory)
 	key, identified := "", false
 	if statErr == nil && ledger != nil {
 		key, identified = transcriptObjectKey(full, observed)
@@ -2769,12 +2769,12 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 			return why
 		}
 	}
-	problem, err := viewScopedValue(s.fsys(), "transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() string {
+	problem, err := viewScopedValue(s.files, "transcript\x00"+filepath.Clean(s.root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() string {
 		return s.checkReviewRunTranscript(run)
 	})
 	if err == nil && identified {
 		// Recorded only when the object is still the one observed.
-		if again, err := s.fsys().Lstat(full); err == nil {
+		if again, err := s.files.Lstat(full); err == nil {
 			if now, ok := transcriptObjectKey(full, again); ok && now == key {
 				ledger.recordVerified(key, run.TranscriptDigest, problem)
 			}
@@ -2789,20 +2789,20 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 
 // checkReviewRunTranscript reads a run's transcript and checks it against
 // the digest the run names; it returns the problem, or "".
-func (s Store) checkReviewRunTranscript(run ReviewRun) string {
+func (s runTranscripts) checkReviewRunTranscript(run ReviewRun) string {
 	transcriptVerificationReads.Add(1)
-	full := filepath.Join(s.Root, filepath.FromSlash(run.TranscriptPath))
-	files := s.fsys()
+	full := filepath.Join(s.root, filepath.FromSlash(run.TranscriptPath))
+	files := s.files
 	// A transcript moved by the engine is found through the relocation
 	// journal; the run keeps the path it was sealed with (spec
 	// pose-instance-relocation-journal).
 	// The ADR's order, as the bundle reader follows it: the recorded path,
 	// then the journal, then the layout spelling (batch review round 3,
 	// journal-precedence).
-	moved, rerr := Evidence(s).ResolveRelocatedPath(run.TranscriptPath)
+	moved, rerr := s.resolve(run.TranscriptPath)
 	switch {
 	case rerr == nil:
-		full = filepath.Join(s.Root, filepath.FromSlash(moved))
+		full = filepath.Join(s.root, filepath.FromSlash(moved))
 	case !errors.Is(rerr, fs.ErrNotExist):
 		// A conflicting, mismatched or malformed move is not a missing
 		// transcript: say which (batch review, lost-diagnostic).
@@ -2837,11 +2837,11 @@ func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 		// (spec pose-instance-io-is-bound-to-the-checked-object R3).
 		// The path the native filesystem would open: a layout-v1 spelling
 		// is mapped as nativeFiles.Open maps it.
-		rel, err := filepath.Rel(s.Root, layoutPath(full))
+		rel, err := filepath.Rel(s.root, layoutPath(full))
 		if err != nil {
 			return "the transcript of the run cannot be inspected: " + err.Error()
 		}
-		dir, err := OpenInstanceDir(s.Root, filepath.ToSlash(filepath.Dir(rel)), false)
+		dir, err := OpenInstanceDir(s.root, filepath.ToSlash(filepath.Dir(rel)), false)
 		if err != nil {
 			return "the transcript of the run cannot be inspected: " + err.Error()
 		}
@@ -3892,5 +3892,23 @@ func dispatchOriginFor(s Store) dispatchOrigin {
 		root:                   s.Root,
 		files:                  s.fsys(),
 		loadBundle:             Evidence(s).LoadReviewBundle,
+	}
+}
+
+// Keep the producer's files for observations and the operation's shared
+// inventory for accounting. A new reader must not reset the allowance.
+type runTranscripts struct {
+	root          string
+	files         Files
+	inventory     *reviewInventoryBudget
+	resolve       func(string) (string, error)
+	readWitnessed func(string, *[]ReviewRun) ([]ReviewRun, []string, error)
+}
+
+func runTranscriptsFor(s Store) runTranscripts {
+	return runTranscripts{
+		root: s.Root, files: s.fsys(), inventory: s.inventory,
+		resolve:       Evidence(s).ResolveRelocatedPath,
+		readWitnessed: s.readReviewRunsWitnessed,
 	}
 }

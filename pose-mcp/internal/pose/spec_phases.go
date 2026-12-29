@@ -199,7 +199,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 	}
 	missing := err != nil || len(records.lost) > 0
 	if ref.Kind == "spec" && err == nil {
-		losses, readErr := s.reviewRunTranscriptLosses(records, func(r ReviewRun) bool { return r.Scope == scope })
+		losses, readErr := runTranscriptsFor(s).reviewRunTranscriptLosses(records, func(r ReviewRun) bool { return r.Scope == scope })
 		missing = missing || readErr != nil || len(losses) > 0
 	}
 	runs := records.runs

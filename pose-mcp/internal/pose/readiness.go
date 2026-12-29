@@ -17,12 +17,12 @@ func hasAcceptanceCriteriaIDs(body string) bool {
 
 // milestoneWaitingReason resolves a milestone ref ("<roadmap>/<id>"): empty
 // reason = satisfied (every spec of the milestone is done).
-func (s Store) milestoneWaitingReason(ref string) string {
+func (s scopeLifecycle) milestoneWaitingReason(ref string) string {
 	roadmapSlug, milestoneID, ok := strings.Cut(ref, "/")
 	if !ok {
 		return "malformed milestone ref (want milestone:<roadmap>/<id>)"
 	}
-	rm, err := Roadmaps(s).Get(roadmapSlug)
+	rm, err := s.roadmap(roadmapSlug)
 	if err != nil {
 		return fmt.Sprintf("roadmap %q not found", roadmapSlug)
 	}
@@ -32,14 +32,14 @@ func (s Store) milestoneWaitingReason(ref string) string {
 		}
 		var pending []string
 		for _, raw := range ms.Specs {
-			specSlug, external := closeoutMembersFor(s).canonicalMember(raw)
+			specSlug, external := s.canonicalMember(raw)
 			if external {
-				if !externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) {
+				if !externalMemberDone(s.resolver, s.project, raw) {
 					pending = append(pending, raw+" (external, unresolved or not done)")
 				}
 				continue
 			}
-			dep, depErr := Specs(s).Get(specSlug)
+			dep, depErr := s.spec(specSlug)
 			if depErr != nil {
 				pending = append(pending, specSlug+" (not found)")
 				continue
@@ -190,7 +190,7 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 					status = resolved.Status
 				}
 				if ref.Kind == "milestone" && ref.Project == "" {
-					reason = s.milestoneWaitingReason(ref.Slug + "/" + ref.Milestone)
+					reason = scopeLifecycleFor(s).milestoneWaitingReason(ref.Slug + "/" + ref.Milestone)
 				}
 			} else if closed, why := s.AggregateDependencyClosed(resolver, project, resolved); !closed {
 				notDone, reason = true, why

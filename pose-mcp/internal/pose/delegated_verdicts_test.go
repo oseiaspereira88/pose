@@ -365,3 +365,19 @@ func TestAdjudicationSurvivesADeadLifecycleLock(t *testing.T) {
 		t.Fatalf("after recovery: %+v %v", done, err)
 	}
 }
+
+func TestScopeEvidenceRefusesUnreadableSmokeTargets(t *testing.T) {
+	t.Parallel()
+	evidence := scopeEvidence{spec: func(slug string) (*Spec, error) {
+		if slug != "checkout" {
+			t.Fatal(slug)
+		}
+		return nil, os.ErrPermission
+	}}
+	var bundle ReviewBundle
+	bundle.Payload.Scope = ReviewBundleScope{Kind: "spec", Slug: "checkout"}
+	reasons := evidence.verdictCoverageReasons(ReviewRun{Kind: ReviewBriefKindSmoke}, bundle, &ReviewDraft{})
+	if len(reasons) != 1 || !strings.Contains(reasons[0], os.ErrPermission.Error()) {
+		t.Fatal(reasons)
+	}
+}

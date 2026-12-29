@@ -579,7 +579,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 		}
 		// Without a change set no evidence can be attributed: that blocker already
 		// names the cause, and a second one would send the operator to re-validate.
-		if !reportsMissingChangeSet(bundle.Blockers) && s.evidenceFallsShort(scope, bundle.Payload.Evidence) && reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
+		if !reportsMissingChangeSet(bundle.Blockers) && scopeEvidenceFor(s).evidenceFallsShort(scope, bundle.Payload.Evidence) && reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
 			bundle.Blockers = append(bundle.Blockers, noValidationEvidenceBlocker)
 		}
 		bundle.Warnings = append(bundle.Warnings, staleEvidenceWarnings(bundle.Payload.Subject, bundle.Payload.Evidence)...)
@@ -772,7 +772,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 			sets = append(sets, set)
 		}
 	}
-	matrix, matrixErr := s.reviewMatrixLocation(sets)
+	matrix, matrixErr := reviewMaterialFor(s).reviewMatrixLocation(sets)
 	if matrixErr != nil {
 		blockers = append(blockers, "review subject validation matrix: "+matrixErr.Error())
 	} else if matrix != validationMatrixPath {
@@ -809,7 +809,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 		}
 	}
 	sets = reduceReviewBundleChangeSets(sets)
-	if len(sets) == 0 && s.milestoneOnlyExternal(scope) {
+	if len(sets) == 0 && scopeLifecycleFor(s).milestoneOnlyExternal(scope) {
 		// Every member is owned by another project: the implementation is
 		// sealed through the federated manifest, with its source proof, and
 		// there is no local subject to attribute.
@@ -922,7 +922,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 					// pinned to. There is no file to read: the path is a directory
 					// in the working tree and a gitlink in the index.
 					entry.Digest = digestBytes([]byte(gitlinkSHA))
-				} else if digest, err := s.reviewBundleFileDigest(path, set, graph, observers[path]); err != nil {
+				} else if digest, err := reviewMaterialFor(s).reviewBundleFileDigest(path, set, graph, observers[path]); err != nil {
 					blockers = append(blockers, err.Error())
 				} else {
 					entry.Digest = digest
@@ -1249,11 +1249,11 @@ func reviewBundleWorkingTreeChange(root, path string) (bool, string) {
 // reviewBundleFileDigest reads rel for set; owners are the specs of every
 // selected change set that observes the path, all of which an absent path's
 // removal must supersede.
-func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryIntegrityGraph, owners []string) (string, error) {
+func (s reviewMaterial) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryIntegrityGraph, owners []string) (string, error) {
 	if reviewBundleClaudeSkillAlias(rel) {
-		return reviewBundleClaudeSkillDigest(s.Root, s.fsys(), rel)
+		return reviewBundleClaudeSkillDigest(s.root, s.files, rel)
 	}
-	if err := ValidateArtifactPathIn(s.fsys(), s.Root, rel, false); err != nil {
+	if err := ValidateArtifactPathIn(s.files, s.root, rel, false); err != nil {
 		return "", fmt.Errorf("review subject path %s is invalid: %w", rel, err)
 	}
 	clean, _ := validateArtifactPathSyntax(rel)
@@ -1264,7 +1264,7 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 	// journal, whose conflict and digest checks a moved path must pass, then
 	// the layout spelling; a mapped file never bypasses the journal (batch
 	// review round 3, journal-precedence).
-	target := ResolveInstanceRef(s.Root, filepath.ToSlash(clean))
+	target := ResolveInstanceRef(s.root, filepath.ToSlash(clean))
 	// A pending changelog fragment is archived by a release, and only the
 	// release archival ledger proves the archive is its owner's and is
 	// committed: the journal's record of the same move never stands in for
@@ -1273,7 +1273,7 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 	pendingFragment := strings.HasPrefix(LayoutV1Path(filepath.ToSlash(clean)), pendingFragmentDir)
 	pendingPath := filepath.ToSlash(clean)
 	if !pendingFragment {
-		moved, rerr := Evidence(s).ResolveRelocatedPath(filepath.ToSlash(clean))
+		moved, rerr := s.resolve(filepath.ToSlash(clean))
 		var inheritedMissing *InheritedDestinationMissing
 		switch {
 		case rerr == nil:
@@ -1288,20 +1288,20 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 			return "", fmt.Errorf("review subject path %s was relocated, and the move cannot be followed: %w", rel, rerr)
 		}
 	}
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(target)))
+	raw, err := s.files.ReadFile(filepath.Join(s.root, filepath.FromSlash(target)))
 	if os.IsNotExist(err) && pendingFragment {
 		// Archival changes the physical location, not the attributed subject
 		// path. The existing ledger supplies the owning spec and frozen bytes;
 		// both witnesses must also belong to the selected committed head.
-		ledger := newArchivalLedger(LoadArchivedFragmentsIn(s.fsys(), s.Root), func(path string) bool {
-			return reviewBundleCommittedArchive(s.Root, s.fsys(), path)
+		ledger := newArchivalLedger(LoadArchivedFragmentsIn(s.files, s.root), func(path string) bool {
+			return reviewBundleCommittedArchive(s.root, s.files, path)
 		})
 		pending := pendingPath
 		var notes []string
 		resolved := false
-		for _, owner := range reviewBundleFragmentOwners(s.Root, s.fsys(), set, graph, pending) {
+		for _, owner := range reviewBundleFragmentOwners(s.root, s.files, set, graph, pending) {
 			if witness, note, ok := ledger.resolve(owner, pending, ""); ok {
-				raw, err = s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(ResolveInstanceRef(s.Root, witness.Archived))))
+				raw, err = s.files.ReadFile(filepath.Join(s.root, filepath.FromSlash(ResolveInstanceRef(s.root, witness.Archived))))
 				resolved = true
 				break
 			} else {
@@ -1317,7 +1317,7 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 		// for the specs it supersedes, as the delivery graph already accepts
 		// it (spec pose-review-subject-later-removal R1–R2).
 		if witness, ok := reviewBundleRemovalWitness(graph, filepath.ToSlash(clean), owners); ok {
-			if why := removalWitnessStale(s.Root, s.fsys(), filepath.ToSlash(clean), graph, owners); why != "" {
+			if why := removalWitnessStale(s.root, s.files, filepath.ToSlash(clean), graph, owners); why != "" {
 				return "", fmt.Errorf("review subject path %s reads as a later removal that no longer holds: %s; run pose index", rel, why)
 			}
 			return digestBytes([]byte(witness)), nil
@@ -1699,9 +1699,9 @@ func derivedDesignEvidence(ev ReviewBundleEvidence) bool {
 // evidenceFallsShort is the gate over a prepared bundle. Verification prepares a done
 // spec again, so that spec answers only for evidence being absent, and an approval
 // over derived evidence stays; a new seal of it is refused by sealReviewBundle.
-func (s Store) evidenceFallsShort(scope ScopeRef, evidence []ReviewBundleEvidence) bool {
+func (s scopeEvidence) evidenceFallsShort(scope ScopeRef, evidence []ReviewBundleEvidence) bool {
 	if scope.Kind == "spec" {
-		if sp, err := Specs(s).Get(scope.Slug); err == nil && sp.Status == "done" {
+		if sp, err := s.spec(scope.Slug); err == nil && sp.Status == "done" {
 			return len(evidence) == 0
 		}
 	}
@@ -1749,11 +1749,11 @@ func reportsMissingChangeSet(blockers []string) bool {
 
 // milestoneOnlyExternal reports a milestone whose members all belong to other
 // projects, judged by a configured federated resolver.
-func (s Store) milestoneOnlyExternal(scope ScopeRef) bool {
-	if scope.Kind != "milestone" || s.FederatedResolver == nil {
+func (s scopeLifecycle) milestoneOnlyExternal(scope ScopeRef) bool {
+	if scope.Kind != "milestone" || s.resolver == nil {
 		return false
 	}
-	rm, err := Roadmaps(s).Get(scope.Roadmap)
+	rm, err := s.roadmap(scope.Roadmap)
 	if err != nil {
 		return false
 	}
@@ -1762,7 +1762,7 @@ func (s Store) milestoneOnlyExternal(scope ScopeRef) bool {
 			continue
 		}
 		for _, raw := range milestone.Specs {
-			if _, external, unresolved := s.CloseoutMemberTarget(raw); unresolved != "" || !external {
+			if _, external, unresolved := s.target(raw); unresolved != "" || !external {
 				return false
 			}
 		}
@@ -1813,7 +1813,7 @@ func (s Store) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []stri
 		return nil, nil, err
 	}
 	s = s.reviewOperation()
-	parentDone, _ := s.scopeLifecycleDone(scope)
+	parentDone, _ := scopeLifecycleFor(s).scopeLifecycleDone(scope)
 	children, blockers := []ReviewBundleChild{}, []string{}
 	for _, ref := range refs {
 		if verification, err := s.verifyReviewBundle(ref); err == nil && verification.inherited {
@@ -2079,3 +2079,12 @@ func ensureReviewArtifactDir(root, rel string, create bool) (string, error) {
 }
 
 type reviewInputsReader func(ref string, legacyMilestoneManifest bool) (reviewInputs, error)
+
+type scopeEvidence struct {
+	questions func(ReviewBundleScope) ([]AdjudicationQuestion, error)
+	spec      func(string) (*Spec, error)
+}
+
+func scopeEvidenceFor(s Store) scopeEvidence {
+	return scopeEvidence{spec: Specs(s).Get, questions: s.AdjudicationQuestions}
+}

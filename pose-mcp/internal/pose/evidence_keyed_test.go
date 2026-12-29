@@ -234,11 +234,11 @@ func TestTheApprovalAnchorFindsTheRecordsFirstAddition(t *testing.T) {
 	git := func(args ...string) ([]byte, error) {
 		return exec.Command("git", append([]string{"-C", root}, args...)...).Output()
 	}
-	if store.approvalAnchorPrecedesRecord(git, bundle.BundleID, moved) {
+	if approvalEvidenceFor(store).approvalAnchorPrecedesRecord(git, bundle.BundleID, moved) {
 		t.Fatal("an anchor after the record's addition was taken for one before it")
 	}
 	first := strings.TrimSpace(snapshotTestGit(t, root, "rev-list", "--max-parents=0", "HEAD"))
-	if !store.approvalAnchorPrecedesRecord(git, bundle.BundleID, first) {
+	if !approvalEvidenceFor(store).approvalAnchorPrecedesRecord(git, bundle.BundleID, first) {
 		t.Fatal("the root commit does not precede the record")
 	}
 }

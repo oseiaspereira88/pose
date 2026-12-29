@@ -121,10 +121,10 @@ func (s Store) EvaluateCloseoutReview(ref string) (CloseoutReviewDecision, error
 	if err != nil {
 		return CloseoutReviewDecision{}, err
 	}
-	return s.evaluateCloseoutReview(ref, policy)
+	return closeoutEvaluationFor(s).evaluateCloseoutReview(ref, policy)
 }
 
-func (s Store) evaluateCloseoutReview(ref string, policy ReviewPolicy) (CloseoutReviewDecision, error) {
+func (s closeoutEvaluation) evaluateCloseoutReview(ref string, policy ReviewPolicy) (CloseoutReviewDecision, error) {
 	decision := CloseoutReviewDecision{Scope: ref, Known: true}
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
@@ -140,11 +140,11 @@ func (s Store) evaluateCloseoutReview(ref string, policy ReviewPolicy) (Closeout
 	if scope.Kind == "roadmap" {
 		slug = scope.Slug
 	}
-	rm, err := Roadmaps(s).Get(slug)
+	rm, err := s.roadmap(slug)
 	if err != nil {
 		return decision, err
 	}
-	project, projectErr := s.WriteProjectID()
+	project, projectErr := s.writeProjectID()
 	var raws []string
 	if scope.Kind == "milestone" {
 		found := false
@@ -494,14 +494,14 @@ func (s closeoutMembers) lastOpenMemberOf(roadmap string, milestone Milestone, s
 // approved member review judged: the member's governing bundle carried the
 // gate's criterion with the gate as it reads now. A gate edited after that
 // review is judged by nobody yet.
-func (s Store) exitGateJudgedByMember(roadmap string, milestone Milestone, children []CloseoutState) bool {
+func (s reviewHistoryReader) exitGateJudgedByMember(roadmap string, milestone Milestone, children []CloseoutState) bool {
 	id := milestoneExitGateCriterionID(roadmap, milestone.ID)
 	description := milestoneExitGateCriterionDescription(roadmap, milestone.ID, milestone.ExitGate)
 	for _, child := range children {
 		if !child.Review.Approved || child.Review.BundleID == "" {
 			continue
 		}
-		bundle, err := Evidence(s).LoadReviewBundle(child.Review.BundleID)
+		bundle, err := s.loadBundle(child.Review.BundleID)
 		if err != nil {
 			continue
 		}
@@ -550,13 +550,13 @@ func (s Store) closeoutReviewGate(ref string, policy ReviewPolicy) (*CloseoutRev
 		return nil, false, err
 	}
 	if receipt != nil {
-		if err := closeoutReceiptStands(s.closeoutSubject, *receipt, policy); err != nil {
+		if err := closeoutReceiptStands(closeoutEvaluationFor(s).closeoutSubject, *receipt, policy); err != nil {
 			return nil, false, err
 		}
 		decision := receipt.Decision
 		return &decision, !decision.Required && !scopeReviewRecorded(s, ref), nil
 	}
-	if s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(s.approvedBeforeAdoption, scope) {
+	if s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope) {
 		return nil, false, nil
 	}
 	decision, err := closeoutDecisionReaderFor(s).currentCloseoutDecision(ref, policy)
@@ -648,7 +648,7 @@ func (s closeoutDecisionReader) protectCloseoutDecision(scope ScopeRef, decision
 // closeoutSubject is what a closeout receipt binds: the canonical members of
 // the scope and, for a milestone, the digest of its exit gate (a roadmap's is
 // the gates of its milestones, which their own receipts bind).
-func (s Store) closeoutSubject(ref string) ([]string, string, []string, error) {
+func (s closeoutEvaluation) closeoutSubject(ref string) ([]string, string, []string, error) {
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return nil, "", nil, err
@@ -657,11 +657,11 @@ func (s Store) closeoutSubject(ref string) ([]string, string, []string, error) {
 	if scope.Kind == "roadmap" {
 		slug = scope.Slug
 	}
-	rm, err := Roadmaps(s).Get(slug)
+	rm, err := s.roadmap(slug)
 	if err != nil {
 		return nil, "", nil, err
 	}
-	project, err := s.WriteProjectID()
+	project, err := s.writeProjectID()
 	if err != nil {
 		return nil, "", []string{"the project identity is unknown: " + err.Error()}, nil
 	}
@@ -723,27 +723,27 @@ func (s Store) closeoutScopeHistorical(scope ScopeRef) bool {
 	// The legacy cutoff, created before review adoption and done, is positive
 	// evidence of a legacy closure; a disabled policy is not, it proves
 	// nothing about when the roadmap closed (review round 13, N42).
-	if required, err := s.reviewRequiredForScope(ScopeRef{Kind: "roadmap", Slug: slug}, policy); err == nil && !required && policy.Enabled {
+	if required, err := closeoutMembersFor(s).reviewRequiredForScope(ScopeRef{Kind: "roadmap", Slug: slug}, policy); err == nil && !required && policy.Enabled {
 		return true
 	}
-	return s.approvedBeforeAdoption(ref)
+	return reviewHistoryReaderFor(s).approvedBeforeAdoption(ref)
 }
 
 // approvedBeforeAdoption reports an aggregate scope with its own approved
 // review sealed under a plan that had no closeout decision: an approval from
 // before adoption. An approval sealed under the adopted policy is no history,
 // it still owes its close (review round 13, N42).
-func (s Store) approvedBeforeAdoption(ref string) bool {
-	recorded, refused, err := reviewHistoryReaderFor(s).milestonesWithRecordedApproval([]string{ref})
+func (s reviewHistoryReader) approvedBeforeAdoption(ref string) bool {
+	recorded, refused, err := s.milestonesWithRecordedApproval([]string{ref})
 	if err != nil || !recorded[ref] || refused[ref] {
 		return false
 	}
-	latest, err := reviewHistoryReaderFor(s).latestBundlesOf([]string{ref})
+	latest, err := s.latestBundlesOf([]string{ref})
 	if err != nil || len(latest[ref]) == 0 {
 		return false
 	}
 	for _, id := range latest[ref] {
-		bundle, err := Evidence(s).LoadReviewBundle(id)
+		bundle, err := s.loadBundle(id)
 		if err != nil || bundle.Payload.Plan.CloseoutReview != nil {
 			return false
 		}
@@ -784,7 +784,7 @@ func (s Store) computeClosedByReceipt(ref string) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if closeoutReceiptStands(s.closeoutSubject, *receipt, policy) != nil {
+		if closeoutReceiptStands(closeoutEvaluationFor(s).closeoutSubject, *receipt, policy) != nil {
 			return false, nil
 		}
 	} else {
@@ -792,7 +792,7 @@ func (s Store) computeClosedByReceipt(ref string) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if !s.closeoutScopeHistorical(scope) && !milestoneClosedBeforeAdoption(s.approvedBeforeAdoption, scope) {
+		if !s.closeoutScopeHistorical(scope) && !milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope) {
 			return false, nil
 		}
 	}
@@ -927,7 +927,7 @@ func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 		// current policy, but its terminal evidence must still stand: one
 		// that no longer verifies is listed with the check that says why
 		// (review round 6, N23).
-		if scope, err := ParseScopeRef(ref); err == nil && (s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(s.approvedBeforeAdoption, scope)) {
+		if scope, err := ParseScopeRef(ref); err == nil && (s.closeoutScopeHistorical(scope) || milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope)) {
 			owing = append(owing, CloseoutReviewOwing{
 				Scope:    ref,
 				Decision: CloseoutReviewDecision{Scope: ref, Adopted: true, Known: true, Required: true, Reason: "closed before adoption; its sealed closure no longer verifies"},
@@ -983,7 +983,7 @@ func closeoutDecisionReaderFor(s Store) closeoutDecisionReader {
 	return closeoutDecisionReader{
 		readIndex:  s.ReadIndex,
 		root:       s.Root,
-		evaluate:   s.evaluateCloseoutReview,
+		evaluate:   closeoutEvaluationFor(s).evaluateCloseoutReview,
 		files:      s.fsys(),
 		scopeSpecs: closeoutMembersFor(s).reviewScopeSpecs,
 		plan:       planner.ReviewPlan,
@@ -1036,10 +1036,29 @@ func receiptReaderFor(s Store) receiptReader {
 	return receiptReader{
 		readReceipt:             s.ReadCloseoutReceipt,
 		root:                    s.Root,
-		approvedBeforeAdoption:  s.approvedBeforeAdoption,
+		approvedBeforeAdoption:  reviewHistoryReaderFor(s).approvedBeforeAdoption,
 		closeoutScopeHistorical: s.closeoutScopeHistorical,
-		closeoutSubject:         s.closeoutSubject,
+		closeoutSubject:         closeoutEvaluationFor(s).closeoutSubject,
 		files:                   s.fsys(),
 		verify:                  s.proportionalReviewVerificationOf,
+	}
+}
+
+// The decision and the subject sealed in the receipt must resolve the
+// same roadmap, transferred members and ADR associations.
+type closeoutEvaluation struct {
+	root                    string
+	files                   Files
+	roadmap                 func(string) (*Roadmap, error)
+	writeProjectID          func() (string, error)
+	closeoutCanonicalMember func(string, string) (string, string)
+}
+
+func closeoutEvaluationFor(s Store) closeoutEvaluation {
+	return closeoutEvaluation{
+		root: s.Root, files: s.fsys(),
+		roadmap:                 Roadmaps(s).Get,
+		writeProjectID:          s.WriteProjectID,
+		closeoutCanonicalMember: s.closeoutCanonicalMember,
 	}
 }

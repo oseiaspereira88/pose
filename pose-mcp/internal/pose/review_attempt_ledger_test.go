@@ -256,7 +256,7 @@ func TestAttemptLedgerWriterAndTranscriptBoundsAgree(t *testing.T) {
 	if err := os.Truncate(filepath.Join(s.Root, run.TranscriptPath), reviewTranscriptMaxBytes+1); err != nil {
 		t.Fatal(err)
 	}
-	if why := s.reviewRunTranscriptIntact(run); !strings.Contains(why, "bound") {
+	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(run); !strings.Contains(why, "bound") {
 		t.Fatalf("oversized transcript %q", why)
 	}
 }
@@ -264,7 +264,7 @@ func TestAttemptLedgerWriterAndTranscriptBoundsAgree(t *testing.T) {
 func TestAttemptLedgerWitnessHonorsRemainingInventoryBudget(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
-	findings, err := reviewRunLedgerFindings(s.reviewRunLedgerFindingsMatching, "", newReviewInventoryBudget(1))
+	findings, err := reviewRunLedgerFindings(runTranscriptsFor(s).reviewRunLedgerFindingsMatching, "", newReviewInventoryBudget(1))
 	if err != nil || len(findings) == 0 || !strings.Contains(strings.Join(findings, ";"), "read budget") {
 		t.Fatalf("witness scan ignored shared budget: %v %v", findings, err)
 	}

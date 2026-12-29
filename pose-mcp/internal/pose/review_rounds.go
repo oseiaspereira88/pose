@@ -487,7 +487,7 @@ func (s Store) ReviewRoundOf(bundle ReviewBundle) (ReviewRound, error) {
 			return ReviewRound{}, fmt.Errorf("pose: run %s reviewed bundle %s of %s, which is missing, so the round cannot be derived", r.RunID, r.BundleID, scope)
 		}
 	}
-	return reviewRoundFrom(bundle, read.Bundles, runs, s.reviewRunTranscriptIntact)
+	return reviewRoundFrom(bundle, read.Bundles, runs, runTranscriptsFor(s).reviewRunTranscriptIntact)
 }
 
 // reviewRoundFrom derives the round of bundle from bundles and runs; intact
@@ -1130,7 +1130,10 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	// G44Ceiling).
 	case func() bool { return groupAttemptIsTheLast(attemptLedgerFor(s).reviewAttemptAdmission, *plan) }():
 		thread.Reason += ": only one attempt is left on this bundle; it is kept for a new session"
-	case func() bool { transcriptWhy = s.reviewRunTranscriptIntact(prior); return transcriptWhy != "" }():
+	case func() bool {
+		transcriptWhy = runTranscriptsFor(s).reviewRunTranscriptIntact(prior)
+		return transcriptWhy != ""
+	}():
 		// The predecessor's transcript is verified once per planning decision
 		// before its session is reused (review rounds 15, 23 and 24).
 		thread.Reason += ": the previous member's transcript does not verify: " + transcriptWhy

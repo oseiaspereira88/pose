@@ -141,7 +141,7 @@ func (s Store) NewCloseoutReceipt(ref string, decision CloseoutReviewDecision, v
 	if err != nil {
 		return CloseoutReceipt{}, err
 	}
-	_, gate, _, err := s.closeoutSubject(ref)
+	_, gate, _, err := closeoutEvaluationFor(s).closeoutSubject(ref)
 	if err != nil {
 		return CloseoutReceipt{}, err
 	}

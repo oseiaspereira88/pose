@@ -69,7 +69,7 @@ func TestEachScopeVerifiesTheTranscriptItsConclusionRestsOn(t *testing.T) {
 		for i := 0; i < 2; i++ {
 			if err := shared.WithReviewScopeOperationView(func(scope Store) error {
 				budgets = append(budgets, reviewInventory(scope.fsys(), scope.inventory))
-				lost, err := scope.reviewRunTranscriptLosses(all, func(ReviewRun) bool { return true })
+				lost, err := runTranscriptsFor(scope).reviewRunTranscriptLosses(all, func(ReviewRun) bool { return true })
 				if err == nil && len(lost) != 0 {
 					t.Errorf("control: %v", lost)
 				}

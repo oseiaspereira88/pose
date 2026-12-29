@@ -26,7 +26,7 @@ func TestEstimateWeekly(t *testing.T) {
 func TestEstimateCommitted(t *testing.T) {
 	s := fixtureStore(t)
 	all := map[string]Spec{"a": {Status: "in-progress", DependsOn: []string{"b", "spec:b", "c"}}, "b": {Status: "draft"}, "c": {Status: "done"}, "d": {Status: "draft"}}
-	got, err := s.estimateWork("project", all)
+	got, err := closeoutMembersFor(s).estimateWork("project", all)
 	if err != nil || !reflect.DeepEqual(got, []string{"a", "b"}) {
 		t.Fatal(got, err)
 	}
@@ -43,7 +43,7 @@ func TestEstimateMilestoneAfter(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, scope := range []string{"milestone:work/finish", "roadmap:work"} {
-		got, err := s.estimateWork(scope, map[string]Spec{"a": {}, "b": {}, "c": {}})
+		got, err := closeoutMembersFor(s).estimateWork(scope, map[string]Spec{"a": {}, "b": {}, "c": {}})
 		if err != nil || !reflect.DeepEqual(got, []string{"a", "b", "c"}) {
 			t.Fatal(got, err)
 		}

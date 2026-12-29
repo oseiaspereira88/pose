@@ -42,6 +42,12 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/approval_carry_reason_round32_test.go
+- modified: pose-mcp/internal/pose/approval_carry_reviewed_checkout_test.go
+- modified: pose-mcp/internal/pose/estimate_test.go
+- modified: pose-mcp/internal/pose/instance_io_consumers_unix_test.go
+- modified: pose-mcp/internal/pose/instance_io_unix_test.go
+- modified: pose-mcp/internal/pose/transcript_stream_round20_test.go
 - modified: pose-mcp/internal/pose/closeout_judges_manifest_test.go
 - modified: pose-mcp/internal/pose/estimate.go
 - modified: pose-mcp/internal/pose/federated_pin_move_test.go
@@ -353,6 +359,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-29 · Continuidade 13. R1–3. Oitava passagem de 425 para 400 métodos. Foram separados o ciclo de vida dos escopos, a composição do encerramento, consultas de aprovação, remediação, localização de evidências e verificação de transcrições. TestStoreMethodBudget limita os métodos a 297 públicos e 103 privados e os campos além de Root e FS a 17. Evidências e limites em knowledge:pose-continuation-13.
+
 2026-12-29 · Continuidade 13. R1–3. Sétima passagem de 450 para 425 métodos. Os leitores de membros canônicos, dependências, histórico de revisões, recibos e manifestos passaram a receber dependências explícitas. A proteção da decisão de encerramento usa um planejador que evita reentrar na mesma decisão. O teste por AST limita Store a 297 métodos públicos, 128 privados e 17 campos além de Root e FS. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Sexta passagem de 474 para 450 métodos. A coordenação de gravações de revisão repete a descoberta de projetos sob o bloqueio e recusa alterações de escopo. actionMaterial devolve identidade e leitores de catálogo. Também saíram observação da geração de índice, verificação da origem do despacho, vereditos, reservas e projeções de obrigações. O teste por AST limita Store a 297 métodos públicos, 153 privados e 17 campos além de Root e FS. Evidências e limites em knowledge:pose-continuation-13.
@@ -394,11 +402,16 @@ A contagem de 664 do briefing não corresponde à base atual.
 
 ### Requirement trace
 
-- R1 [deferred-integration: 764 métodos ainda presentes] test:TestGetChangelogUnreleasedAndReleases
+- R1 [deferred-integration: 400 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
 - R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation
-- R3 [satisfied] commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
+- R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+Entrega parcial em andamento. Desde 3a97c048f, a superfície de Store
+passou de 763 para 400 métodos. A contagem por AST cobre os arquivos de
+produção de todas as plataformas. Restam 297 métodos públicos, 103
+privados e 17 campos além de Root e FS. R1 e R2 seguem pendentes até
+a migração dos demais consumidores e a verificação de equivalência no
+pose-dist.

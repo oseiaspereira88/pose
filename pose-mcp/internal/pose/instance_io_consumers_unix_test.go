@@ -86,7 +86,7 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 		os.MkdirAll(filepath.Join(runs, "copy"), 0o755)
 		os.WriteFile(filepath.Join(runs, "copy", "transcript.log"), body, 0o644)
 		swapOnce(t, runs, "r1", "copy")
-		if problem := (Store{Root: root}).checkReviewRunTranscript(run); problem == "" {
+		if problem := runTranscriptsFor((Store{Root: root})).checkReviewRunTranscript(run); problem == "" {
 			t.Fatal("R4: a transcript was verified through a directory swapped after its check")
 		}
 	})
@@ -103,7 +103,7 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 		base, view := Store{Root: root}.beginGovernanceReadView()
 		governed := base.withGovernanceReadView(view, "io9-transcript")
 		swapped := swapOnce(t, runs, "r1", "copy")
-		if problem := governed.checkReviewRunTranscript(run); problem == "" || !*swapped {
+		if problem := runTranscriptsFor(governed).checkReviewRunTranscript(run); problem == "" || !*swapped {
 			t.Fatal("R4: a governed transcript was verified through a directory swapped after its check")
 		}
 	})

@@ -1066,7 +1066,7 @@ func TestFederatedRoadmapMilestoneWithExternalMemberClosesThroughFederation(t *t
 	if plain.Terminal || !federatedTestHasBlocker(plain.Blockers, "external member xref:source/spec:backend needs federated acceptance") {
 		t.Fatalf("closeout without a resolver did not fail closed: %+v", plain)
 	}
-	if reason := store.milestoneWaitingReason("program/core"); !strings.Contains(reason, "xref:source/spec:backend (external") {
+	if reason := scopeLifecycleFor(store).milestoneWaitingReason("program/core"); !strings.Contains(reason, "xref:source/spec:backend (external") {
 		t.Fatalf("readiness treated an unresolved external member as done: %q", reason)
 	}
 
@@ -1082,7 +1082,7 @@ func TestFederatedRoadmapMilestoneWithExternalMemberClosesThroughFederation(t *t
 	if err != nil || len(bundle.Blockers) != 0 || len(bundle.Payload.Children) != 0 || bundle.Payload.FederatedManifest == nil {
 		t.Fatalf("milestone bundle with an external member: blockers=%v children=%v manifest=%v err=%v", bundle.Blockers, bundle.Payload.Children, bundle.Payload.FederatedManifest != nil, err)
 	}
-	if reason := store.milestoneWaitingReason("program/core"); reason != "" {
+	if reason := scopeLifecycleFor(store).milestoneWaitingReason("program/core"); reason != "" {
 		t.Fatalf("resolved done external member still pending: %q", reason)
 	}
 

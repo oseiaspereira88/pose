@@ -112,7 +112,7 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 			if strings.HasPrefix(link.Ref, "spec:") {
 				slug = strings.TrimPrefix(link.Ref, "spec:")
 			} else {
-				slug, err = remediationFindingSpec(s.remediationFindingDetails, link.Ref)
+				slug, err = remediationFindingSpec(remediationReaderFor(s).remediationFindingDetails, link.Ref)
 				if err != nil {
 					return err
 				}
@@ -179,15 +179,15 @@ func remediationFindingSpec(details func(ref string) (sourceSpec, sourceBand, at
 	return spec, err
 }
 
-func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, attestationID, findingID string, err error) {
+func (s remediationReader) remediationFindingDetails(ref string) (sourceSpec, sourceBand, attestationID, findingID string, err error) {
 	parts := remediationFindingRef.FindStringSubmatch(ref)
 	if len(parts) != 3 {
 		return "", "", "", "", lineageError("reference", "invalid finding reference")
 	}
-	if err := confineRemediationReviewFile(s.Root, s.fsys(), ".pose/review-attestations", parts[1]); err != nil {
+	if err := confineRemediationReviewFile(s.root, s.files, ".pose/review-attestations", parts[1]); err != nil {
 		return "", "", "", "", err
 	}
-	att, err := Evidence(s).LoadReviewAttestation(parts[1])
+	att, err := s.loadAttestation(parts[1])
 	if err != nil {
 		return "", "", "", "", lineageError("orphan", "finding attestation is missing or invalid")
 	}
@@ -200,10 +200,10 @@ func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, at
 	if matches != 1 {
 		return "", "", "", "", lineageError("orphan", "finding must resolve exactly once in its attestation")
 	}
-	if err := confineRemediationReviewFile(s.Root, s.fsys(), ".pose/review-bundles", att.BundleID); err != nil {
+	if err := confineRemediationReviewFile(s.root, s.files, ".pose/review-bundles", att.BundleID); err != nil {
 		return "", "", "", "", err
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
+	bundle, err := s.loadBundle(att.BundleID)
 	if err != nil || att.BundleDigest != bundle.BundleDigest {
 		return "", "", "", "", lineageError("orphan", "finding bundle is missing or does not match the attestation")
 	}
@@ -273,9 +273,9 @@ func sortedRemediationCountedCategories() []string {
 //   - Categories outside the counted set are still reported per category. The
 //     reader can see a requirement-change existed; it just does not become a
 //     defect.
-func (s Store) remediationProjection(now time.Time, sinceDays, maturityDays, minSample int, band string) GovernanceRemediationDimensions {
+func (s remediationReader) remediationProjection(now time.Time, sinceDays, maturityDays, minSample int, band string) GovernanceRemediationDimensions {
 	dimensions := GovernanceRemediationDimensions{ByCategory: map[string]int{}, CountedCategories: sortedRemediationCountedCategories()}
-	specs, err := Specs(s).List("", "")
+	specs, err := s.list("", "")
 	if err != nil {
 		dimensions.Reason = "spec registry is unreadable"
 		return dimensions
@@ -402,4 +402,22 @@ func (s Store) remediationProjection(now time.Time, sinceDays, maturityDays, min
 		dimensions.InsufficientSample = true
 	}
 	return dimensions
+}
+
+type remediationReader struct {
+	root            string
+	files           Files
+	list            func(string, string) ([]Spec, error)
+	loadBundle      func(string) (ReviewBundle, error)
+	loadAttestation func(string) (ReviewAttestation, error)
+}
+
+func remediationReaderFor(s Store) remediationReader {
+	ledger := Evidence(s)
+	return remediationReader{
+		root: s.Root, files: s.fsys(),
+		list:            Specs(s).List,
+		loadBundle:      ledger.LoadReviewBundle,
+		loadAttestation: ledger.LoadReviewAttestation,
+	}
 }

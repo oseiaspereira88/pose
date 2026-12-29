@@ -257,7 +257,7 @@ func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOut
 	if query.SinceDays > 0 {
 		report.WindowStart = now.AddDate(0, 0, -query.SinceDays).Format(time.RFC3339)
 	}
-	report.Remediation = s.remediationProjection(now, query.SinceDays, query.MaturityDays, query.MinSample, query.Band)
+	report.Remediation = remediationReaderFor(s).remediationProjection(now, query.SinceDays, query.MaturityDays, query.MinSample, query.Band)
 	if report.Remediation.Available {
 		// Partial, never complete: an absent link is unknown, so coverage of the
 		// mature population can only ever be the part that carries one.

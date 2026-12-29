@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 425 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 400 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -265,6 +265,39 @@ temporais da terceira passagem. Restam os consumidores públicos, a
 coordenação que vincula a cadeia de encerramento ao resolvedor federado
 e a qualificação integral dos índices e bundles no pose-dist.
 
+### Oitava passagem exclusiva pela 14.12 em 2026-12-29
+
+A partir de ba97c593f, saíram 25 métodos privados. TestStoreMethodBudget
+contou 400 métodos de produção. Os limites passaram a 297 públicos,
+103 privados e 17 campos além de Root e FS. As 297 assinaturas públicas
+permaneceram idênticas. A redução desde 3a97c048f é de 363 métodos.
+
+O ciclo de vida dos escopos usa a identidade canônica na consulta de
+status e prontidão. A decisão e o recibo de encerramento usam a mesma
+composição de leitores de roadmap, membros e ADRs. Foram separadas as
+consultas de aprovações, remediação, evidências e transcrições. Os
+consumidores das transcrições usam os arquivos do produtor e o limite
+de leitura da operação. Os novos testes cobrem identidade de projeto
+indisponível, membro transferido, recusa de leitura do roteiro de smoke
+e conflito de realocação mesmo com o arquivo original ainda válido.
+
+Passaram 292 testes distintos do motor, 77 da CLI e 11 do MCP. Nove
+também passaram com `-race`. Passaram build, vet e compilação dos testes
+de todos os pacotes. A suíte completa não foi repetida.
+
+No clone de 3a97c048f, os binários de 425 e 400 métodos produziram
+a mesma saída byte a byte em `pose specs --json`. O JSON do Attention
+coincidiu nas 1.244 obrigações e nos demais campos sob as exclusões
+temporais da terceira passagem. A comparação integral de índices e
+bundles no pose-dist permanece pendente.
+
+Uma próxima migração pública de escopo limitado é a leitura de workflows,
+regras e skills em `internal/pose/artifacts.go`. Os seis métodos Get e
+List usam apenas Root. A busca pelas chamadas em Go encontrou os seis
+usos de produção em `internal/mcpserver/server.go`. Antes de remover os
+métodos, comparar os resultados MCP de consulta individual e listagem,
+incluindo ordenação, títulos, corpo, nomes inválidos e diretórios ausentes.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -365,7 +398,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 425 métodos.
+   retirar métodos públicos. Preservar o teto de 400 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

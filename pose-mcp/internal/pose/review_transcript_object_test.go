@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -31,7 +32,7 @@ func TestATranscriptObjectIsReadOncePerOperation(t *testing.T) {
 	store := Store{Root: first}.WithReviewInventory()
 	before := transcriptVerificationReads.Load()
 	for i := 0; i < 2; i++ {
-		if why := store.reviewRunTranscriptIntact(run); why != "" {
+		if why := runTranscriptsFor(store).reviewRunTranscriptIntact(run); why != "" {
 			t.Fatalf("control: %s", why)
 		}
 	}
@@ -41,7 +42,7 @@ func TestATranscriptObjectIsReadOncePerOperation(t *testing.T) {
 	// The second root shares the allowance and the ledger, and holds the
 	// same run with another transcript: it is read, and it does not match.
 	other := Store{Root: second, inventory: store.inventory}
-	if why := other.reviewRunTranscriptIntact(run); why == "" {
+	if why := runTranscriptsFor(other).reviewRunTranscriptIntact(run); why == "" {
 		t.Fatal("N902: the second root inherited the first root's verification")
 	}
 	ledger, _ := operationTranscriptBudget(store.fsys(), store.inventory)
@@ -50,5 +51,25 @@ func TestATranscriptObjectIsReadOncePerOperation(t *testing.T) {
 	b := ledger.charge(NativeFiles(), "r1", filepath.Join(second, ".pose/reviews/runs/r1/transcript.log"))
 	if a != "" || b != "" || store.inventory.remaining >= spent {
 		t.Fatalf("N902: the second root's transcript was not admitted on its own: %q %q", a, b)
+	}
+}
+
+func TestRunTranscriptsRefuseConflictingRelocation(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	body := []byte("valid original")
+	if err := os.WriteFile(filepath.Join(root, "original"), body, 0600); err != nil {
+		t.Fatal(err)
+	}
+	reader := runTranscripts{root: root, files: NativeFiles(), resolve: func(path string) (string, error) {
+		if path != "original" {
+			t.Fatal(path)
+		}
+		return "", os.ErrPermission
+	}}
+	sum := sha256.Sum256(body)
+	why := reader.checkReviewRunTranscript(ReviewRun{TranscriptPath: "original", TranscriptDigest: "sha256:" + hex.EncodeToString(sum[:])})
+	if !strings.Contains(why, os.ErrPermission.Error()) {
+		t.Fatal(why)
 	}
 }

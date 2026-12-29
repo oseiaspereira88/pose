@@ -94,12 +94,12 @@ func TestATranscriptBehindALinkIsNotVerified(t *testing.T) {
 	os.MkdirAll(real, 0o755)
 	os.WriteFile(filepath.Join(real, "transcript.log"), body, 0o644)
 	store := Store{Root: root}
-	if problem := store.checkReviewRunTranscript(run); problem != "" {
+	if problem := runTranscriptsFor(store).checkReviewRunTranscript(run); problem != "" {
 		t.Fatalf("control: %s", problem)
 	}
 	os.Rename(real, real+".moved")
 	os.Symlink("r1.moved", real)
-	if problem := store.checkReviewRunTranscript(run); problem == "" {
+	if problem := runTranscriptsFor(store).checkReviewRunTranscript(run); problem == "" {
 		t.Fatal("R3: a transcript was verified through a link")
 	}
 }

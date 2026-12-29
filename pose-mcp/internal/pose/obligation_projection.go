@@ -738,7 +738,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 		if err != nil {
 			return nil, err
 		}
-		required, err := s.reviewRequiredForScope(parsed, policy)
+		required, err := closeoutMembersFor(s).reviewRequiredForScope(parsed, policy)
 		if err != nil {
 			return nil, milestoneLoss{err}
 		}
@@ -755,7 +755,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 			}
 		} else {
 			member, sole := closeoutMembersFor(s).soleMemberOf(parsed)
-			owed := !recorded[ref] && !(sole && recorded["spec:"+member]) && s.declaredUnreviewed(parsed) == ""
+			owed := !recorded[ref] && !(sole && recorded["spec:"+member]) && scopeLifecycleFor(s).declaredUnreviewed(parsed) == ""
 			if !required || !owed && !refused[ref] {
 				return nil, nil
 			}

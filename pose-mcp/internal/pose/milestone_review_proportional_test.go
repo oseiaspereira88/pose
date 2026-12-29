@@ -157,7 +157,7 @@ func TestARoadmapDeclaresUnreviewedMilestones(t *testing.T) {
 	if !verification.Approved || !strings.Contains(strings.Join(verification.Warnings, " "), "closed before milestones were reviewed") {
 		t.Fatalf("the declaration did not stand with its reason: %+v", verification)
 	}
-	if s.declaredUnreviewed(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "later"}) != "" {
+	if scopeLifecycleFor(s).declaredUnreviewed(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "later"}) != "" {
 		t.Fatal("a milestone with an open member stood on the declaration")
 	}
 	if eval, err := s.ReviewCheck("roadmap:program"); err != nil || eval.Approved {

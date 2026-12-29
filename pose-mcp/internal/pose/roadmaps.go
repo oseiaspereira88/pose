@@ -63,15 +63,15 @@ func (s closeoutMembers) soleMemberOf(scope ScopeRef) (string, bool) {
 
 // declaredUnreviewed returns the reason a roadmap gives for a milestone standing with no
 // review: it applies to a milestone whose members are all terminal.
-func (s Store) declaredUnreviewed(scope ScopeRef) string {
+func (s scopeLifecycle) declaredUnreviewed(scope ScopeRef) string {
 	if scope.Kind != "milestone" {
 		return ""
 	}
-	rm, err := Roadmaps(s).Get(scope.Roadmap)
+	rm, err := s.roadmap(scope.Roadmap)
 	if err != nil || rm.UnreviewedMilestones == "" {
 		return ""
 	}
-	specs, err := Specs(s).List("", "")
+	specs, err := s.list("", "")
 	if err != nil {
 		return ""
 	}
@@ -80,7 +80,7 @@ func (s Store) declaredUnreviewed(scope ScopeRef) string {
 		statuses[sp.Slug] = sp.Status
 	}
 	for _, milestone := range rm.Milestones {
-		if milestone.ID == scope.Milestone && specapi.MembersTerminal(milestone, statuses, "", closeoutMembersFor(s).canonicalMember, func(raw string) bool { return externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) }, terminalStatuses) {
+		if milestone.ID == scope.Milestone && specapi.MembersTerminal(milestone, statuses, "", s.canonicalMember, func(raw string) bool { return externalMemberDone(s.resolver, s.project, raw) }, terminalStatuses) {
 			return rm.UnreviewedMilestones
 		}
 	}
@@ -263,6 +263,7 @@ func closeoutReviewPolicyAdopted(projectRoot string, sourceFS Files) (bool, erro
 }
 
 type reviewHistoryReader struct {
+	loadBundle       func(string) (ReviewBundle, error)
 	readAttempts     func(scope string) (ReviewAttemptsRead, error)
 	readAttestations func(bundleID string) (ReviewAttestationsRead, error)
 	root             string
@@ -272,6 +273,7 @@ type reviewHistoryReader struct {
 
 func reviewHistoryReaderFor(s Store) reviewHistoryReader {
 	return reviewHistoryReader{
+		loadBundle:       Evidence(s).LoadReviewBundle,
 		readAttempts:     s.ReadReviewAttempts,
 		readAttestations: s.ReadReviewAttestations,
 		root:             s.Root,

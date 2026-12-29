@@ -270,7 +270,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if prior.Adapter == agent {
 		return DispatchPlan{}, fmt.Errorf("pose: run %s already ran agent %s; resume it to continue the same agent", prior.RunID, agent)
 	}
-	if why := s.reviewRunTranscriptIntact(*prior); why != "" {
+	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(*prior); why != "" {
 		return DispatchPlan{}, fmt.Errorf("handoff: %s", why)
 	}
 	if prior.Safety != nil && prior.Safety.Operation.Outcome != OutcomeCompleted {

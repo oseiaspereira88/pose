@@ -548,7 +548,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if prior.Status != ReviewRunInterrupted || prior.Interruption == nil || !prior.Interruption.Resumable {
 		return DispatchPlan{}, fmt.Errorf("run is %s or not resumable", prior.Status)
 	}
-	if why := s.reviewRunTranscriptIntact(*prior); why != "" {
+	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(*prior); why != "" {
 		return DispatchPlan{}, fmt.Errorf("resume: %s", why)
 	}
 	policy, _, e := s.LoadReviewersPolicyFor(prior.Kind)

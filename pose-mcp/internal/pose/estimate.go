@@ -144,7 +144,7 @@ func calibratedDelivery(samples []deliverySample, asOf time.Time, count int) For
 	return f
 }
 
-func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error) {
+func (s closeoutMembers) estimateWork(scope string, all map[string]Spec) ([]string, error) {
 	seen := map[string]bool{}
 	work := []string{}
 	queue := []string{scope}
@@ -172,7 +172,7 @@ func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error)
 			if ref.Kind == "roadmap" {
 				name = ref.Slug
 			}
-			rm, err := Roadmaps(s).Get(name)
+			rm, err := s.roadmap(name)
 			if err != nil {
 				return nil, err
 			}
@@ -197,7 +197,7 @@ func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error)
 			}
 			continue
 		}
-		slug, external := closeoutMembersFor(s).canonicalMember(raw)
+		slug, external := s.canonicalMember(raw)
 		sp, ok := all[slug]
 		if external || !ok {
 			return nil, fmt.Errorf("unresolved dependency %s", raw)
@@ -232,7 +232,7 @@ func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate)
 	for _, sp := range specs {
 		all[sp.Slug] = sp
 	}
-	e.Work, err = s.estimateWork(scope, all)
+	e.Work, err = closeoutMembersFor(s).estimateWork(scope, all)
 	if err != nil {
 		return e, err
 	}

@@ -1250,7 +1250,7 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 		if err != nil || specs["moved"] || !specs["stays"] {
 			t.Fatalf("the redirect stub is a subject of the roadmap's review: %v %v", specs, err)
 		}
-		if !s.milestoneOnlyExternal(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}) {
+		if !scopeLifecycleFor(s).milestoneOnlyExternal(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}) {
 			t.Fatal("a milestone whose only member moved to another project is not external")
 		}
 	})
@@ -1348,7 +1348,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 				t.Fatal("review planning selected the redirect stub")
 			}
 		}
-		if done, err := s.scopeLifecycleDone(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); err != nil || !done {
+		if done, err := scopeLifecycleFor(s).scopeLifecycleDone(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); err != nil || !done {
 			t.Fatalf("a milestone whose member moved to a done destination is not done: %v %v", done, err)
 		}
 		if _, sole := closeoutMembersFor(s).soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); sole {
@@ -1838,5 +1838,53 @@ func TestCloseoutReviewPolicyUnreadableLocalDependency(t *testing.T) {
 	open := reader.openSpecDependencies(Spec{DependsOn: []string{"spec:missing", "xref:proj.other/spec:foreign"}})
 	if len(open) != 1 || open[0] != "spec:missing (unreadable)" {
 		t.Fatal(open)
+	}
+}
+
+func TestCloseoutReviewPolicySubjectNeedsProjectIdentity(t *testing.T) {
+	t.Parallel()
+	reader := closeoutEvaluation{
+		roadmap: func(slug string) (*Roadmap, error) {
+			return &Roadmap{Slug: slug, Milestones: []Milestone{{ID: "m1", Specs: []string{"member"}}}}, nil
+		},
+		writeProjectID:          func() (string, error) { return "", fs.ErrPermission },
+		closeoutCanonicalMember: func(string, string) (string, string) { t.Fatal("qualified member without a project"); return "", "" },
+	}
+	members, gate, issues, err := reader.closeoutSubject("milestone:plan/m1")
+	if err != nil || len(members) != 0 || gate != "" || len(issues) != 1 || !strings.Contains(issues[0], fs.ErrPermission.Error()) {
+		t.Fatal(members, gate, issues, err)
+	}
+}
+
+func TestCloseoutReviewPolicyLifecycleUsesTransferredMember(t *testing.T) {
+	t.Parallel()
+	status := "in-progress"
+	reader := scopeLifecycle{closeoutMembers: closeoutMembers{
+		roadmap: func(slug string) (*Roadmap, error) {
+			return &Roadmap{Slug: slug, Milestones: []Milestone{{ID: "m1", Specs: []string{"old"}}}}, nil
+		},
+		target: func(raw string) (string, bool, string) {
+			if raw != "old" {
+				t.Fatal(raw)
+			}
+			return "new", false, ""
+		},
+		spec: func(slug string) (*Spec, error) {
+			if slug != "new" {
+				t.Fatal(slug)
+			}
+			return &Spec{Slug: slug, Status: status}, nil
+		},
+	}}
+	scope := ScopeRef{Kind: "milestone", Roadmap: "plan", Milestone: "m1"}
+	for _, want := range []bool{false, true} {
+		if want {
+			status = "done"
+		}
+		done, err := reader.scopeLifecycleDone(scope)
+		reason := reader.milestoneWaitingReason("plan/m1")
+		if err != nil || done != want || (reason == "") != want {
+			t.Fatal(status, done, reason, err)
+		}
 	}
 }

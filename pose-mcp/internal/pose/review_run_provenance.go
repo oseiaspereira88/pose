@@ -712,7 +712,7 @@ func (s Store) VerifyReviewRunProofForReading(id, proofID string) (ReviewRunAssu
 	}
 	bundle, be := Evidence(s).LoadReviewBundle(run.BundleID)
 	var assurance ReviewRunAssurance
-	if be == nil && runApprovalAsSealed(s.scopeLifecycleDone, bundle) {
+	if be == nil && runApprovalAsSealed(scopeLifecycleFor(s).scopeLifecycleDone, bundle) {
 		assurance, e = s.VerifyReviewRunProofAsSealed(id, proofID)
 	} else {
 		assurance, e = s.VerifyReviewRunProof(id, proofID)
@@ -740,7 +740,7 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 	}
 	var assurance ReviewRunAssurance
 	var e error
-	if runApprovalAsSealed(s.scopeLifecycleDone, bundle) {
+	if runApprovalAsSealed(scopeLifecycleFor(s).scopeLifecycleDone, bundle) {
 		assurance, e = s.VerifyReviewRunProofAsSealed(att.Run.RunID, att.Run.ProofID)
 	} else {
 		assurance, e = s.VerifyReviewRunProof(att.Run.RunID, att.Run.ProofID)
@@ -858,7 +858,7 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 		}
 		return why
 	}
-	if why := s.reviewRunTranscriptIntact(run); why != "" {
+	if why := runTranscriptsFor(s).reviewRunTranscriptIntact(run); why != "" {
 		return why
 	}
 	bundle, e := Evidence(s).LoadReviewBundle(run.BundleID)
@@ -1095,7 +1095,7 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if err != nil || ref.Kind != "spec" {
 		return false
 	}
-	if done, err := s.scopeLifecycleDone(ref); err != nil || done {
+	if done, err := scopeLifecycleFor(s).scopeLifecycleDone(ref); err != nil || done {
 		return false
 	}
 	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
@@ -1116,7 +1116,7 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if prepared.BundleDigest != "" && sealedBundleMatches(bundle, prepared) {
 		return false
 	}
-	if !approvalCarriesHere(s.approvalCarriesHereWhy, bundle, prepared, reviewedCheckoutOfRun(run, bundle)) {
+	if !approvalCarriesHere(approvalEvidenceFor(s).approvalCarriesHereWhy, bundle, prepared, reviewedCheckoutOfRun(run, bundle)) {
 		return false
 	}
 	// The proof path keeps the authority checks review verification makes

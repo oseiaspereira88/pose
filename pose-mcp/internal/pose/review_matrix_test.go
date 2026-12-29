@@ -93,7 +93,7 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 			{Paths: observed, Commits: make([]string, reviewAttributionMaxCommits)},
 			{Paths: []ObservedPath{{Action: "renamed", OldPath: validationMatrixPath, NewPath: current}}, Commits: []string{migration}},
 		} {
-			got, err := s.reviewMatrixLocation([]ChangeSet{valid, incomplete})
+			got, err := reviewMaterialFor(s).reviewMatrixLocation([]ChangeSet{valid, incomplete})
 			if err != nil || got != validationMatrixPath {
 				t.Fatalf("incomplete observer promoted matrix to %s: %v", got, err)
 			}

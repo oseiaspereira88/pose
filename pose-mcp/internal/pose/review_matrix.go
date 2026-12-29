@@ -10,12 +10,12 @@ import (
 // a historical lookup, must name the file that the attributed commits edited.
 // Only restore the matrix spelling when every observer proves the same edit
 // location. Neither a range diff nor the file's presence proves attribution.
-func (s Store) reviewMatrixLocation(sets []ChangeSet) (string, error) {
-	current := ResolveInstanceRef(s.Root, validationMatrixPath)
+func (s reviewMaterial) reviewMatrixLocation(sets []ChangeSet) (string, error) {
+	current := ResolveInstanceRef(s.root, validationMatrixPath)
 	if current == validationMatrixPath {
 		return validationMatrixPath, nil
 	}
-	files := s.fsys()
+	files := s.files
 	producer := governanceProducerFromFiles(files, "review")
 	left := reviewAttributionMaxCommits
 	found := false
@@ -47,7 +47,7 @@ func (s Store) reviewMatrixLocation(sets []ChangeSet) (string, error) {
 			args = append(args, rev)
 		}
 		args = append(args, "--", validationMatrixPath, current)
-		raw, err := CaptureGovernanceRawHistoryGitIn(files, s.Root, producer, 2<<20, args...)
+		raw, err := CaptureGovernanceRawHistoryGitIn(files, s.root, producer, 2<<20, args...)
 		if err != nil || !onlyMatrixEdits(raw, current) {
 			return validationMatrixPath, nil
 		}
@@ -59,14 +59,14 @@ func (s Store) reviewMatrixLocation(sets []ChangeSet) (string, error) {
 
 	// Verify the recorded file at the revision on which it moved. A later
 	// edit is a separate Git input, never a substitute for the original.
-	dest, err := Evidence(s).ResolveRelocatedWritablePath(validationMatrixPath)
+	dest, err := s.resolveWritable(validationMatrixPath)
 	if err != nil {
 		return "", err
 	}
 	if dest != current {
 		return "", fmt.Errorf("matrix moved to unexpected destination %s", dest)
 	}
-	moves, err := Evidence(s).ReadRelocations()
+	moves, err := s.readRelocations()
 	if err != nil {
 		return "", err
 	}
@@ -77,18 +77,18 @@ func (s Store) reviewMatrixLocation(sets []ChangeSet) (string, error) {
 		if m.Operation != "layout-migration" || m.Kind != "" || m.To != current || !isGitRevision(m.Commit) {
 			return "", fmt.Errorf("unverified matrix migration to %s", current)
 		}
-		original, err := CaptureGovernanceRawHistoryGitIn(files, s.Root, producer, relocationContentMaxBytes, "cat-file", "blob", m.Commit+":"+m.From)
+		original, err := CaptureGovernanceRawHistoryGitIn(files, s.root, producer, relocationContentMaxBytes, "cat-file", "blob", m.Commit+":"+m.From)
 		if err != nil || relocationDigest(original) != m.Digest {
 			return "", fmt.Errorf("matrix migration digest unavailable or inconsistent at %s", m.Commit)
 		}
 	}
 	// A status query can omit assume-unchanged files. Compare the bounded
 	// regular file with the selected checkout as well.
-	working, err := digestConfined(files, s.Root, current)
+	working, err := digestConfined(files, s.root, current)
 	if err != nil {
 		return "", err
 	}
-	committed, err := CaptureGovernanceRawHistoryGitIn(files, s.Root, producer, relocationContentMaxBytes, "cat-file", "blob", "HEAD:"+current)
+	committed, err := CaptureGovernanceRawHistoryGitIn(files, s.root, producer, relocationContentMaxBytes, "cat-file", "blob", "HEAD:"+current)
 	if err != nil || working != relocationDigest(committed) {
 		return "", fmt.Errorf("%s is not the committed validation matrix", current)
 	}
@@ -115,4 +115,24 @@ func onlyMatrixEdits(raw []byte, current string) bool {
 		raw = next
 	}
 	return true
+}
+
+// A sealed file requires content-bound relocation. The editable matrix
+// uses its writable location and the history of the move.
+type reviewMaterial struct {
+	root            string
+	files           Files
+	resolve         func(string) (string, error)
+	resolveWritable func(string) (string, error)
+	readRelocations func() ([]RelocationEntry, error)
+}
+
+func reviewMaterialFor(s Store) reviewMaterial {
+	ledger := Evidence(s)
+	return reviewMaterial{
+		root: s.Root, files: s.fsys(),
+		resolve:         ledger.ResolveRelocatedPath,
+		resolveWritable: ledger.ResolveRelocatedWritablePath,
+		readRelocations: ledger.ReadRelocations,
+	}
 }

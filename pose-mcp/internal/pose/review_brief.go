@@ -400,7 +400,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 	}
 	var smoke *smokeScript
 	if kind == ReviewBriefKindSmoke {
-		script, err := s.smokeScriptFor(bundle.Payload.Scope)
+		script, err := scopeEvidenceFor(s).smokeScriptFor(bundle.Payload.Scope)
 		if err != nil {
 			return ReviewBrief{}, err
 		}
@@ -446,11 +446,11 @@ type smokeScript struct {
 	Requirements []string
 }
 
-func (s Store) smokeScriptFor(scope ReviewBundleScope) (smokeScript, error) {
+func (s scopeEvidence) smokeScriptFor(scope ReviewBundleScope) (smokeScript, error) {
 	if scope.Slug == "" {
 		return smokeScript{}, nil
 	}
-	spec, err := Specs(s).Get(scope.Slug)
+	spec, err := s.spec(scope.Slug)
 	if err != nil {
 		return smokeScript{}, err
 	}

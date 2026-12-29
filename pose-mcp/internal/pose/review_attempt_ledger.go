@@ -432,7 +432,7 @@ func finishDelegatedReviewAttempt(projectRoot string, a DelegatedReviewAttempt, 
 func (s Store) ReviewRunLedgerFindings(bundle string) ([]string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
 	s = s.WithReviewInventory()
-	return reviewRunLedgerFindings(s.reviewRunLedgerFindingsMatching, bundle, reviewInventory(s.fsys(), s.inventory))
+	return reviewRunLedgerFindings(runTranscriptsFor(s).reviewRunLedgerFindingsMatching, bundle, reviewInventory(s.fsys(), s.inventory))
 }
 
 type ledgerFindingsReader func(match func(ReviewRun) bool, transcripts bool, budget *reviewInventoryBudget, witnessed *[]ReviewRun) ([]string, error)
@@ -447,12 +447,12 @@ func reviewRunLedgerFindings(findings ledgerFindingsReader, bundle string, budge
 // checked by a read of every run and once per pose check (spec
 // pose-review-scope-reads-its-own-transcripts, which split the transcripts
 // out of each scope's read).
-func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, transcripts bool, budget *reviewInventoryBudget, witnessed *[]ReviewRun) ([]string, error) {
+func (s runTranscripts) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, transcripts bool, budget *reviewInventoryBudget, witnessed *[]ReviewRun) ([]string, error) {
 	if budget == nil {
-		budget = reviewInventory(s.fsys(), s.inventory)
+		budget = reviewInventory(s.files, s.inventory)
 	}
 	findings := []string{}
-	entries, err := ledgerEntriesIn(s.fsys(), s.Root, reviewRunLedgerDir)
+	entries, err := ledgerEntriesIn(s.files, s.root, reviewRunLedgerDir)
 	if err != nil {
 		// The sweep of every transcript keeps going from the run records
 		// when the witnesses cannot be listed; the failure is a finding of
@@ -468,7 +468,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 		entries = nil
 	}
 	unverified := []string{}
-	transcriptsBudget, transcriptsErr := operationTranscriptBudget(s.fsys(), s.inventory)
+	transcriptsBudget, transcriptsErr := operationTranscriptBudget(s.files, s.inventory)
 	if transcriptsErr != nil {
 		findings = append(findings, "the operation's transcript budget is unavailable: "+transcriptsErr.Error())
 	}
@@ -479,10 +479,10 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 	checkTranscript := func(run ReviewRun) {
 		reached[run.RunID] = true
 		target := run.TranscriptPath
-		if moved, err := Evidence(s).ResolveRelocatedPath(run.TranscriptPath); err == nil {
+		if moved, err := s.resolve(run.TranscriptPath); err == nil {
 			target = moved
 		}
-		info, statErr := s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
+		info, statErr := s.files.Lstat(filepath.Join(s.root, filepath.FromSlash(target)))
 		// A transcript past the per-file bound is a finding of its run, and
 		// the sweep goes on (batch review F4).
 		if statErr == nil && info.Size() > reviewTranscriptMaxBytes {
@@ -495,7 +495,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 		// The operation's transcript budget, the one the scope reads charge
 		// too; a transcript is charged once in the operation (spec
 		// pose-inventory-reads-share-one-allowance R1, R2).
-		if statErr == nil && transcriptsBudget != nil && transcriptsBudget.charge(s.fsys(), run.RunID, filepath.Join(s.Root, filepath.FromSlash(target))) == transcriptBudgetSpent {
+		if statErr == nil && transcriptsBudget != nil && transcriptsBudget.charge(s.files, run.RunID, filepath.Join(s.root, filepath.FromSlash(target))) == transcriptBudgetSpent {
 			if !info.Mode().IsRegular() {
 				findings = append(findings, run.RunID+": the transcript of the run is not a regular file")
 			}
@@ -511,7 +511,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			continue
 		}
 		var w reviewRunWitness
-		if err := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(InstancePath(s.Root, reviewRunLedgerDir), e.Name()), &w, budget); err != nil {
+		if err := readLedgerJSONBudgetIn(s.files, filepath.Join(InstancePath(s.root, reviewRunLedgerDir), e.Name()), &w, budget); err != nil {
 			findings = append(findings, err.Error())
 			if errors.Is(err, errReviewLedgerBudget) {
 				break
@@ -522,7 +522,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 			findings = append(findings, "invalid run witness "+e.Name())
 			continue
 		}
-		raw, readErr := readLedgerRawBudgetIn(s.fsys(), filepath.Join(InstancePath(s.Root, reviewRunsDir), w.RunID+".json"), budget)
+		raw, readErr := readLedgerRawBudgetIn(s.files, filepath.Join(InstancePath(s.root, reviewRunsDir), w.RunID+".json"), budget)
 		if readErr != nil {
 			findings = append(findings, "witnessed run "+w.RunID+": "+readErr.Error())
 			if errors.Is(readErr, errReviewLedgerBudget) {
@@ -562,7 +562,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 	// inventory that cannot be read is one too (batch review round 8, N1,
 	// N3).
 	if transcripts {
-		runs, lost, err := s.readReviewRunsWitnessed("", nil)
+		runs, lost, err := s.readWitnessed("", nil)
 		if err != nil {
 			findings = append(findings, "the review run records cannot be listed: "+err.Error())
 		}
