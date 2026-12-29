@@ -39,7 +39,7 @@ type ActionPreparation struct {
 
 func Actions(s Store) ActionPreparation {
 	return ActionPreparation{
-		history: ActionHistoryFor(s), resolution: actionResolutionPolicyFor(s), projectID: s.WriteProjectID,
+		history: ActionHistoryFor(s), resolution: actionResolutionPolicyFor(s), projectID: ProjectFor(s).WriteProjectID,
 		adopted: ReviewSettingsFor(s).AgencyReadinessAdopted, currentBundle: Bundles(s).CurrentReviewBundle,
 	}
 }

@@ -14,7 +14,7 @@ import (
 // explicit review of the remaining adapter surface (pose-store-facade-retired).
 func TestStoreMethodBudget(t *testing.T) {
 	t.Parallel()
-	const maxPublic, maxPrivate, maxExtraFields = 16, 12, 17
+	const maxPublic, maxPrivate, maxExtraFields = 7, 8, 17
 	paths, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)

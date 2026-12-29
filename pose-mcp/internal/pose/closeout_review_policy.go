@@ -1053,7 +1053,7 @@ func closeoutEvaluationFor(s Store) closeoutEvaluation {
 	return closeoutEvaluation{
 		root: s.Root, files: s.fsys(),
 		roadmap:                 Roadmaps(s).Get,
-		writeProjectID:          s.WriteProjectID,
+		writeProjectID:          ProjectFor(s).WriteProjectID,
 		closeoutCanonicalMember: AggregateFor(s).closeoutCanonicalMember,
 	}
 }

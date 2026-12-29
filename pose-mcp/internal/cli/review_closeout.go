@@ -376,7 +376,7 @@ func cliCloseoutStateForStore(store posemodel.Store, ref string) (posemodel.Clos
 	}
 	project := store.FederatedProjectID
 	if project == "" {
-		project, err = store.WriteProjectID()
+		project, err = posemodel.ProjectFor(store).WriteProjectID()
 		if err != nil {
 			return posemodel.CloseoutState{}, fmt.Errorf("invalid project configuration")
 		}
@@ -1945,7 +1945,7 @@ func cliCloseGovernedPreflightRefusal(store posemodel.Store, ref string) error {
 		if err != nil || policy.Enabled || policy.AgencyReadinessVersion != posemodel.AgencyReadinessPolicyVersion {
 			return err
 		}
-		restrictions, err := guarded.GovernedEffectRestrictions(posemodel.PhaseCloseout, []string{scope.Slug})
+		restrictions, err := posemodel.EffectsFor(guarded).GovernedEffectRestrictions(posemodel.PhaseCloseout, []string{scope.Slug})
 		if err != nil {
 			return err
 		}

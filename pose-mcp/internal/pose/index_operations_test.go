@@ -76,3 +76,19 @@ func TestReviewReadersPinPerOperation(t *testing.T) {
 		}
 	}
 }
+
+func TestSpecFactReaderKeepsGenerationUntilNextCall(t *testing.T) {
+	s := newIndexStore(t)
+	publishTag(t, s, "before")
+	reader := SpecFactsFor(s)
+	first := reader.open()
+	before := IndexReads(s).ReadIndexGeneration().Descriptor.GenerationID
+	publishTag(t, s, "after")
+	after := IndexReads(s).ReadIndexGeneration().Descriptor.GenerationID
+	if got := first.freshness(); got.Generation != before || got.Status != SpecFactsStale {
+		t.Fatalf("first observation = %+v, want stale %s", got, before)
+	}
+	if got := reader.open().freshness(); got.Generation != after || before == after {
+		t.Fatalf("new observation = %+v, want %s", got, after)
+	}
+}

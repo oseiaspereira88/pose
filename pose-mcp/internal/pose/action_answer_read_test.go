@@ -84,7 +84,7 @@ func TestActionReadRefusesProoflessVerifiedAndDegradesConsumers(t *testing.T) {
 	if _, err := ActionHistoryFor(s).ListActionRequests(); !errors.Is(err, ErrActionVerificationFailed) {
 		t.Fatalf("listing hid the invalid proof: %v", err)
 	}
-	if _, err := s.GovernedEffectRestrictions(PhaseCloseout, []string{"storage"}); !errors.Is(err, ErrActionVerificationFailed) {
+	if _, err := EffectsFor(s).GovernedEffectRestrictions(PhaseCloseout, []string{"storage"}); !errors.Is(err, ErrActionVerificationFailed) {
 		t.Fatalf("the gate consumed the forged answer: %v", err)
 	}
 	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{})

@@ -30,7 +30,7 @@ func TestLayoutTwoLoadsGovernanceInputsFromGovernance(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := Store{Root: root}
-	exts, err := s.ListExtensions()
+	exts, err := ProjectFor(s).ListExtensions()
 	if err != nil || len(exts) != 1 {
 		t.Fatalf("the extension lock was not loaded from governance/: %+v %v", exts, err)
 	}

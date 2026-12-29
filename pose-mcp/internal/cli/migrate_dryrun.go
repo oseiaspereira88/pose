@@ -43,7 +43,7 @@ func cmdMigrate(root string, args []string, stdout, stderr io.Writer) int {
 	if !dryRun {
 		return usageError(stderr, usage)
 	}
-	inv, err := (posemodel.Store{Root: root}).InventoryLegacy()
+	inv, err := posemodel.LegacyFor(posemodel.Store{Root: root}).InventoryLegacy()
 	if err != nil {
 		render(stdout, stderr).Failure("pose migrate: " + err.Error())
 		return 1

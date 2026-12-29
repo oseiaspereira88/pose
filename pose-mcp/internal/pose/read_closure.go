@@ -83,11 +83,21 @@ func noteClaimHorizon(sourceFS Files, claim *ReviewAuthorityClaim, now time.Time
 	}
 }
 
+// ClosureReader shares the operation inventory with evidence reads.
+type ClosureReader struct {
+	files     Files
+	inventory *reviewInventoryBudget
+}
+
+func ReadClosures(s Store) ClosureReader {
+	return ClosureReader{files: s.fsys(), inventory: s.inventory}
+}
+
 // ReadClosure returns the closure of the operation s reads through, and false
 // when s is in no operation, the operation recorded an input it could not
 // read, or it read something the closure cannot replay.
-func (s Store) ReadClosure() (ReadClosure, bool) {
-	view, _ := governanceReadViewFromFiles(s.fsys())
+func (s ClosureReader) ReadClosure() (ReadClosure, bool) {
+	view, _ := governanceReadViewFromFiles(s.files)
 	if view == nil || view.operation == nil {
 		return ReadClosure{}, false
 	}
@@ -302,9 +312,9 @@ func (r *ReadClosureReplayer) chargeObject(path string, info fs.FileInfo, n int6
 // NewInventoryReadClosureReplayer returns a replayer whose reads are charged
 // to the store's operation inventory allowance, the one counter the
 // operation's JSON and transcript reads draw from.
-func (s Store) NewInventoryReadClosureReplayer(roots ...string) *ReadClosureReplayer {
+func (s ClosureReader) NewInventoryReadClosureReplayer(roots ...string) *ReadClosureReplayer {
 	r := NewReadClosureReplayer(roots...)
-	r.take = reviewInventory(s.fsys(), s.inventory).take
+	r.take = reviewInventory(s.files, s.inventory).take
 	return r
 }
 

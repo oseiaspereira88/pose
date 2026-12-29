@@ -137,7 +137,7 @@ func TestEvidenceDirectoryOfflineClone(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := Store{Root: checkout}
-	if _, err := s.CopyLooseEvidence(inv, local); err != nil {
+	if _, err := Evidence(s).CopyLooseEvidence(inv, local); err != nil {
 		t.Fatal(err)
 	}
 	other, err := OpenEvidenceDirectory(t.TempDir(), inv.Project, grant)
@@ -155,7 +155,7 @@ func TestEvidenceDirectoryOfflineClone(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(checkout, file), []byte("tamper"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CopyLooseEvidence(inv, other); !errors.Is(err, ErrEvidenceCorrupt) {
+	if _, err := Evidence(s).CopyLooseEvidence(inv, other); !errors.Is(err, ErrEvidenceCorrupt) {
 		t.Fatal("accepted changed source", err)
 	}
 }
@@ -253,7 +253,7 @@ func TestEvidenceDirectoryWitnessInventory(t *testing.T) {
 		return d
 	}
 	src, dst := open(), open()
-	if _, err := s.CopyLooseEvidence(m, src); err != nil {
+	if _, err := Evidence(s).CopyLooseEvidence(m, src); err != nil {
 		t.Fatal(err)
 	}
 	if err := src.RestoreEvidence(m, dst); err != nil {

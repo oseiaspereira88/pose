@@ -65,8 +65,8 @@ func keptMaterialFixture(t *testing.T) (Store, string, *int, *bool) {
 // one MCP call does, and returns the digest and the view it ran in.
 func inOperation(t *testing.T, store Store) (string, *governanceReadView) {
 	t.Helper()
-	base, view := store.beginGovernanceReadView()
-	scoped := base.withGovernanceReadView(view, "review")
+	base, view := beginGovernanceReadView(store)
+	scoped := view.bindProducer(base, "review")
 	scoped.FederatedResolver = store.FederatedResolver
 	scoped.FederatedProjectID = store.FederatedProjectID
 	digest, ok := IndexInputBindingForStoreIn(scoped, "federated-material")
@@ -184,7 +184,7 @@ func federatedKeptFixture(t *testing.T) (Store, string, string, *int) {
 // and the operation.
 func coordinatorBinding(t *testing.T, store Store, root string) (string, *governanceReadViewOperation) {
 	t.Helper()
-	_, view := store.beginGovernanceReadView()
+	_, view := beginGovernanceReadView(store)
 	if view == nil || view.operation == nil {
 		t.Fatal("no coordinator operation")
 	}
@@ -306,10 +306,10 @@ func TestIndexMaterialIsNotKeptAcrossAuthorizationOrRegistry(t *testing.T) {
 // A cold operation builds once, and its shared closure still detects drift.
 func TestIndexMaterialConcurrentProducersReplayInputs(t *testing.T) {
 	store, root, builds, _ := keptMaterialFixture(t)
-	base, view := store.beginGovernanceReadView()
+	base, view := beginGovernanceReadView(store)
 	results := make(chan string, 2)
 	for _, producer := range []string{"start", "closeout"} {
-		scoped := base.withGovernanceReadView(view, producer)
+		scoped := view.bindProducer(base, producer)
 		scoped.FederatedResolver = store.FederatedResolver
 		scoped.FederatedProjectID = store.FederatedProjectID
 		go func() {
@@ -350,7 +350,7 @@ func TestMaterialBatchPreservesGitEvidence(t *testing.T) {
 	commitMaterialFixture(t, root)
 	var want string
 	for _, batched := range []bool{false, true} {
-		_, view := store.beginGovernanceReadView()
+		_, view := beginGovernanceReadView(store)
 		files := view.filesFor(keptMaterialProducer).(*governanceReadViewFiles)
 		head, err := captureGovernanceSourceRevision(files, root, keptMaterialProducer)
 		if err != nil {
@@ -392,7 +392,7 @@ func TestMaterialReplayHonorsBlobLimitAndRevision(t *testing.T) {
 		t.Fatal(err)
 	}
 	commitMaterialFixture(t, root)
-	_, view := store.beginGovernanceReadView()
+	_, view := beginGovernanceReadView(store)
 	files := view.filesFor(keptMaterialProducer)
 	head, err := captureGovernanceSourceRevision(files, root, keptMaterialProducer)
 	if err != nil {

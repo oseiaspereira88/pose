@@ -28,11 +28,11 @@ func ReleasePlans(s Store) ReleasePlanner {
 	return ReleasePlanner{
 		root: s.Root, files: s.fsys(), selectCut: ReleaseCuts(s).selectCut, freeze: ReleaseWrites(s).freezeRelease,
 		adopted:      ReviewSettingsFor(s).AgencyReadinessAdopted,
-		restrictions: s.GovernedEffectRestrictions,
+		restrictions: EffectsFor(s).GovernedEffectRestrictions,
 		assignmentTarget: func() (releaseMemberTarget, error) {
 			view := s
 			if view.FederatedProjectID == "" {
-				id, err := view.WriteProjectID()
+				id, err := ProjectFor(view).WriteProjectID()
 				if err != nil {
 					return nil, err
 				}
@@ -90,7 +90,7 @@ type ReleaseSelector struct {
 
 func ReleaseCuts(s Store) ReleaseSelector {
 	return ReleaseSelector{
-		root: s.Root, files: s.fsys(), projectID: s.WriteProjectID,
+		root: s.Root, files: s.fsys(), projectID: ProjectFor(s).WriteProjectID,
 		forProject: func(project string) ReleaseSelector { v := s; v.FederatedProjectID = project; return ReleaseCuts(v) },
 		pin:        func() ReleaseSelector { return ReleaseCuts(s.PinIndexes()) },
 		member:     AggregateFor(s).CloseoutMemberTarget, acceptance: AcceptanceFor(s),
@@ -99,6 +99,6 @@ func ReleaseCuts(s Store) ReleaseSelector {
 		plans:  func() ReleasePlanner { return ReleasePlans(s) },
 		policy: ReviewSettingsFor(s).GetReviewPolicy, state: Closeouts(s).GetCloseoutState,
 		approval:  func(ref, id, path string) string { return releaseRequestsFor(s).releaseApproval(ref, id, path) },
-		integrity: DeliveryFor(s).GetDeliveryIntegrity, facts: s.DeriveSpecFacts,
+		integrity: DeliveryFor(s).GetDeliveryIntegrity, facts: SpecFactsFor(s).DeriveSpecFacts,
 	}
 }

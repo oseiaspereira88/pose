@@ -43,11 +43,11 @@ func TestActionTargetCrossArtifactEffectsAndLegacyEmptyScope(t *testing.T) {
 		t.Fatal(e)
 	}
 	for _, phase := range []string{PhaseStart, PhaseExecution, PhaseReview, PhaseCloseout, PhaseRelease} {
-		origin, e := s.GovernedEffectRestrictions(phase, []string{"storage"})
+		origin, e := EffectsFor(s).GovernedEffectRestrictions(phase, []string{"storage"})
 		if e != nil || len(origin) != 0 {
 			t.Fatalf("origin blocked for %s: %+v %v", phase, origin, e)
 		}
-		target, e := s.GovernedEffectRestrictions(phase, []string{"beta"})
+		target, e := EffectsFor(s).GovernedEffectRestrictions(phase, []string{"beta"})
 		if e != nil || len(target) != 1 {
 			t.Fatalf("destination missing for %s: %+v %v", phase, target, e)
 		}
@@ -68,11 +68,11 @@ func TestActionTargetCrossArtifactEffectsAndLegacyEmptyScope(t *testing.T) {
 	if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 		t.Fatal(e)
 	}
-	got, e := s.GovernedEffectRestrictions(PhaseExecution, []string{"storage"})
+	got, e := EffectsFor(s).GovernedEffectRestrictions(PhaseExecution, []string{"storage"})
 	if e != nil || len(got) != 1 {
 		t.Fatalf("legacy empty scope: %+v %v", got, e)
 	}
-	got, e = s.GovernedEffectRestrictions(PhaseExecution, []string{"beta"})
+	got, e = EffectsFor(s).GovernedEffectRestrictions(PhaseExecution, []string{"beta"})
 	if e != nil || len(got) != 1 {
 		t.Fatalf("target inferred a second blocker: %+v %v", got, e)
 	}
@@ -152,7 +152,7 @@ func TestActionTargetRoadmapMembershipIsCurrentAndNeverGlobal(t *testing.T) {
 				slug string
 				want int
 			}{{"storage", 1}, {"beta", 0}} {
-				items, e := s.GovernedEffectRestrictions(PhaseStart, []string{tc.slug})
+				items, e := EffectsFor(s).GovernedEffectRestrictions(PhaseStart, []string{tc.slug})
 				if e != nil || len(items) != tc.want {
 					t.Fatalf("%s: %+v %v", tc.slug, items, e)
 				}
@@ -161,10 +161,10 @@ func TestActionTargetRoadmapMembershipIsCurrentAndNeverGlobal(t *testing.T) {
 				t.Fatalf("disjoint roadmap leaked: %+v", got)
 			}
 			actionTargetRoadmap(t, s, "one", "beta")
-			if got, e := s.GovernedEffectRestrictions(PhaseStart, []string{"storage"}); e != nil || len(got) != 0 {
+			if got, e := EffectsFor(s).GovernedEffectRestrictions(PhaseStart, []string{"storage"}); e != nil || len(got) != 0 {
 				t.Fatalf("stale membership: %+v %v", got, e)
 			}
-			if got, e := s.GovernedEffectRestrictions(PhaseStart, []string{"beta"}); e != nil || len(got) != 1 {
+			if got, e := EffectsFor(s).GovernedEffectRestrictions(PhaseStart, []string{"beta"}); e != nil || len(got) != 1 {
 				t.Fatalf("new membership: %+v %v", got, e)
 			}
 			if e := os.Remove(filepath.Join(s.Root, ".pose/roadmaps/one.md")); e != nil {
@@ -177,7 +177,7 @@ func TestActionTargetRoadmapMembershipIsCurrentAndNeverGlobal(t *testing.T) {
 			if coverageOf(report, "action-requests").State != CoverageStateIncomplete {
 				t.Fatalf("missing membership hidden: %+v", report.Coverage)
 			}
-			if got, e := s.GovernedEffectRestrictions(PhaseStart, []string{"beta"}); e != nil || len(got) != 0 {
+			if got, e := EffectsFor(s).GovernedEffectRestrictions(PhaseStart, []string{"beta"}); e != nil || len(got) != 0 {
 				t.Fatalf("unknown membership invented blocker: %+v %v", got, e)
 			}
 		})
@@ -245,7 +245,7 @@ func TestActionTargetForeignSubjectUsesAuthorizedResolver(t *testing.T) {
 	if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 		t.Fatal(e)
 	}
-	if got, e := s.GovernedEffectRestrictions(PhaseStart, nil); e != nil || len(got) != 0 {
+	if got, e := EffectsFor(s).GovernedEffectRestrictions(PhaseStart, nil); e != nil || len(got) != 0 {
 		t.Fatalf("all local specs widened to foreign destination: %+v %v", got, e)
 	}
 
@@ -328,7 +328,7 @@ func TestActionTargetMixedMembershipKeepsKnownLocalRestriction(t *testing.T) {
 		slug string
 		want int
 	}{{"storage", 1}, {"beta", 0}} {
-		got, e := s.GovernedEffectRestrictions(PhaseStart, []string{tc.slug})
+		got, e := EffectsFor(s).GovernedEffectRestrictions(PhaseStart, []string{tc.slug})
 		if e != nil || len(got) != tc.want {
 			t.Fatalf("%s: %+v %v", tc.slug, got, e)
 		}

@@ -273,7 +273,7 @@ func TestGovernanceReadViewStartRetryRechecksRestrictionsBeforeTransition(t *tes
 
 func TestGovernanceWriteGuardStartDropsCapturedReadViewBeforeReevaluation(t *testing.T) {
 	store, specPath := startFixture(t, true, startSpecBody)
-	viewStore := store.withGovernanceReadView(newGovernanceReadView(store.Root, store.fsys()), "test.advisory-start")
+	viewStore := newGovernanceReadView(store.Root, store.fsys()).bindProducer(store, "test.advisory-start")
 	plan, err := Starts(viewStore).PreviewStart("work")
 	if err != nil {
 		t.Fatal(err)

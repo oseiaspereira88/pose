@@ -205,8 +205,8 @@ func WithReviewOperationView(s Store, run func(Store)) error {
 	s = s.WithReviewInventory()
 	baseFiles := s.fsys()
 	keyable := reflect.ValueOf(baseFiles).Comparable()
-	base, readView := s.beginGovernanceReadView()
-	shared := base.withGovernanceReadView(readView, "review-operation")
+	base, readView := beginGovernanceReadView(s)
+	shared := readView.bindProducer(base, "review-operation")
 	// The operation's one inventory allowance: the one the store brought,
 	// registered as the operation's, so every coordinator inside shares it
 	// (batch round 23, Allowance4Aggregate).
@@ -329,7 +329,7 @@ func withReviewOperationView(s Store, view *reviewOperationView, run func(Store)
 // different root, project, resolver, or Files binding.
 func prepareReviewOperationRead(s Store) (Store, error) {
 	if s.reviewView != nil && s.reviewView.closed.Load() {
-		s = s.withoutGovernanceReadView()
+		s = withoutGovernanceReadView(s)
 		// The retired operation's allowance is not carried into the next
 		// read (batch round 23, Allowance4Lifecycle).
 		s.inventory = nil
@@ -340,7 +340,7 @@ func prepareReviewOperationRead(s Store) (Store, error) {
 		finalized := readView.closed
 		readView.mu.Unlock()
 		if finalized {
-			s = s.withoutGovernanceReadView()
+			s = withoutGovernanceReadView(s)
 			s.inventory = nil
 			readView, viewFiles = governanceReadViewFromFiles(s.fsys())
 		}
@@ -751,8 +751,8 @@ func WithReviewScopeOperationView(s Store, run func(Store) error) error {
 	if err != nil {
 		return err
 	}
-	base, readView := base.beginGovernanceReadView()
-	shared := base.withGovernanceReadView(readView, "review-operation")
+	base, readView := beginGovernanceReadView(base)
+	shared := readView.bindProducer(base, "review-operation")
 	// The consumed index's inputs, the federated material among them, are the
 	// same for every scope of the coordinator: they are checked once, under
 	// the coordinator's view, whose audit runs after every scope joins (ADR

@@ -44,11 +44,11 @@ func countLedgerComputations(t *testing.T) func() map[string]int {
 
 func ledgerOperation(t *testing.T, store Store) Store {
 	t.Helper()
-	base, view := store.beginGovernanceReadView()
+	base, view := beginGovernanceReadView(store)
 	if view == nil || view.operation == nil {
 		t.Fatal("no read-view operation")
 	}
-	return base.withGovernanceReadView(view, "review")
+	return view.bindProducer(base, "review")
 }
 
 // Spec pose-review-ledger-is-read-once-per-operation, R1 and R2: every
@@ -292,9 +292,9 @@ func TestReviewLedgerMemoRefusalsStayVisible(t *testing.T) {
 // attributed a change of it by the final audit.
 func TestReviewLedgerMemoAttributesEveryConsumingProducer(t *testing.T) {
 	f, run := approvedByARunThenDone(t)
-	base, view := f.store.beginGovernanceReadView()
-	first := base.withGovernanceReadView(view, "producer-a")
-	second := base.withGovernanceReadView(view, "producer-b")
+	base, view := beginGovernanceReadView(f.store)
+	first := view.bindProducer(base, "producer-a")
+	second := view.bindProducer(base, "producer-b")
 	for _, s := range []Store{first, second} {
 		if _, _, err := ReviewRuns(s).ReadReviewRuns(run.BundleID); err != nil {
 			t.Fatal(err)
@@ -323,8 +323,8 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 		t.Fatal(err, want)
 	}
 	count := countLedgerComputations(t)
-	base, view := store.beginGovernanceReadView()
-	scoped := base.withGovernanceReadView(view, "start")
+	base, view := beginGovernanceReadView(store)
+	scoped := view.bindProducer(base, "start")
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
@@ -341,7 +341,7 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	if n := count()["review-policy"]; n != 1 {
 		t.Fatalf("parsed %d times", n)
 	}
-	closeoutView := base.withGovernanceReadView(view, "closeout")
+	closeoutView := view.bindProducer(base, "closeout")
 	if _, _, err := loadReviewPolicy(closeoutView.Root, closeoutView.fsys()); err != nil || count()["review-policy"] != 2 {
 		t.Fatal(err, count())
 	}

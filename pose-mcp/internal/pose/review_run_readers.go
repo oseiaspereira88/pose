@@ -21,7 +21,7 @@ func ReviewRuns(s Store) ReviewRunReader {
 		files:         s.fsys(),
 		evidence:      Evidence(s),
 		transcripts:   runTranscriptsFor(s),
-		historyScan:   func() ReviewRunReader { return ReviewRuns(s.WithReviewInventory().withKeyedScan()) },
+		historyScan:   func() ReviewRunReader { return ReviewRuns(withKeyedScan(s.WithReviewInventory())) },
 		withInventory: func() ReviewRunReader { return ReviewRuns(s.WithReviewInventory()) },
 		checkLineage: func(run ReviewRun, runs []ReviewRun) error {
 			return attemptLedgerFor(s).provenanceAttemptLineage(run, runs)

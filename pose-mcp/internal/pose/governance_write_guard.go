@@ -144,7 +144,7 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 			}
 			return governanceGuardError(ErrGovernanceWriteGuardReentrant, operation, "", errors.New("pass the existing lease through Store/Files instead of reacquiring it"))
 		}
-		freshRoots[i] = store.withoutGovernanceReadView()
+		freshRoots[i] = withoutGovernanceReadView(store)
 	}
 	roots = freshRoots
 
@@ -215,7 +215,7 @@ func (s Store) withGovernanceWriteGuard(operation string, callback func(Store) e
 		// operation view authorize a fresh effect evaluation. Unwrap that
 		// observation to the guarded source and clear Store-level memoized
 		// inputs before evaluating under the lease.
-		return callback(s.withoutGovernanceReadView())
+		return callback(withoutGovernanceReadView(s))
 	}
 	return WithGovernanceWriteGuard(operation, []Store{s}, func(stores []Store) error {
 		return callback(stores[0])

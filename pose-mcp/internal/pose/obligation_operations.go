@@ -26,16 +26,16 @@ func ObligationsFor(s Store) ObligationReader {
 	return ObligationReader{
 		root: s.Root, files: s.fsys(), project: s.FederatedProjectID, resolver: s.FederatedResolver, indexPin: s.indexPin,
 		begin: func() (ObligationReader, *governanceReadView) {
-			base, view := s.beginGovernanceReadView()
+			base, view := beginGovernanceReadView(s)
 			return ObligationsFor(base), view
 		},
 		projection: func(view *governanceReadView) ObligationReader {
-			return ObligationsFor(s.withGovernanceReadView(view, "projection").PinIndexes())
+			return ObligationsFor(view.bindProducer(s, "projection").PinIndexes())
 		},
 		producer: func(view *governanceReadView, name string) Store {
-			return s.withGovernanceReadView(view, name).withSpecSnapshot()
+			return view.bindProducer(s, name).withSpecSnapshot()
 		},
-		currentFiles: func() Files { return s.withoutGovernanceReadView().fsys() },
+		currentFiles: func() Files { return withoutGovernanceReadView(s).fsys() },
 		readIndex:    IndexReads(s).ReadIndex, discover: SpecDiscoveryFor(s).discoverSpecs, roadmap: Roadmaps(s).Get,
 		members: closeoutMembersFor(s), history: reviewHistoryReaderFor(s),
 		milestones: Progress(s).MilestonesWithTerminalMembers, closed: s.doctorMemoClosedByReceipt,

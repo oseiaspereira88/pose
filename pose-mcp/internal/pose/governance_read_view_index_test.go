@@ -29,8 +29,8 @@ func governanceReadViewIndexConsumer(t *testing.T, store Store, inputs map[strin
 			t.Fatal(err)
 		}
 	}
-	base, view := store.beginGovernanceReadView()
-	return base.withGovernanceReadView(view, "index-consumer").PinIndexes(), view, project
+	base, view := beginGovernanceReadView(store)
+	return view.bindProducer(base, "index-consumer").PinIndexes(), view, project
 }
 
 func governanceReadViewIndexInputs(t *testing.T, store Store) map[string]string {
@@ -130,7 +130,7 @@ func TestGovernanceReadViewIndexConsumptionChecksBoundInputsOnlyWhenUsed(t *test
 		if _, err := IndexWrites(store).PublishIndexGeneration(outputsFor("current"), inputs); err != nil {
 			t.Fatal(err)
 		}
-		_, view := store.beginGovernanceReadView()
+		_, view := beginGovernanceReadView(store)
 		if reasons := governanceReadViewIndexUnknown(t, view, "index-consumer"); len(reasons) != 0 {
 			t.Fatalf("unused index inputs made the consumer unknown: %v", reasons)
 		}

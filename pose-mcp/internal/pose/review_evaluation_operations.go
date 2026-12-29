@@ -2,7 +2,7 @@ package pose
 
 // Keep generation selection at the start of each call. A reusable planner
 // must not retain the first generation it observed across operations.
-func pinnedReviewStore(s Store) Store {
+func pinIndexesIfNeeded(s Store) Store {
 	if s.indexPin == nil {
 		return s.PinIndexes()
 	}
@@ -24,7 +24,7 @@ func ScopeDigests(s Store) ScopeDigestReader {
 		files:    s.fsys(),
 		spec:     Specs(s).Get,
 		roadmap:  Roadmaps(s).Get,
-		validate: s.ValidateRemediationLineage,
+		validate: Remediations(s).ValidateRemediationLineage,
 		members:  closeoutMembersFor(s),
 	}
 }
@@ -44,7 +44,7 @@ type reviewPlanView struct {
 func ReviewPlans(store Store) ReviewPlanner {
 	return ReviewPlanner{
 		open: func() reviewPlanView {
-			s := pinnedReviewStore(store)
+			s := pinIndexesIfNeeded(store)
 			return reviewPlanView{
 				root:      s.Root,
 				files:     s.fsys(),
@@ -108,7 +108,7 @@ func ReviewChecks(base Store) ReviewChecker {
 			}, applyReviewReadView)
 		},
 		open: func() reviewCheckView {
-			s := pinnedReviewStore(base).reviewOperation()
+			s := pinIndexesIfNeeded(base).reviewOperation()
 			return reviewCheckView{
 				root:      s.Root,
 				files:     s.fsys(),

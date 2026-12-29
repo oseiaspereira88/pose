@@ -261,7 +261,7 @@ func (op *governanceReadViewOperation) route(name, producer, project string) *go
 	if storeErr != nil {
 		rootStore = Store{Root: rootPath, FS: op.resolver.fsys()}
 	}
-	rootStore = rootStore.withoutGovernanceReadView()
+	rootStore = withoutGovernanceReadView(rootStore)
 	rootStore.Root = rootPath
 	view := newGovernanceReadView(rootPath, rootStore.fsys())
 	ready := make(chan struct{})
@@ -814,8 +814,8 @@ func readViewDirMetadataBytes(entries []fs.DirEntry) int64 {
 	return core.DirectoryMetadataBytes(entries)
 }
 
-func (s Store) beginGovernanceReadView(allowMissingPrimaryRevision ...bool) (Store, *governanceReadView) {
-	base := s.withoutGovernanceReadView()
+func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Store, *governanceReadView) {
+	base := withoutGovernanceReadView(s)
 	resolver := ArtifactResolver{}
 	project := strings.TrimSpace(base.FederatedProjectID)
 	consumerHasResolver := base.FederatedResolver != nil
@@ -2672,10 +2672,19 @@ func (f *governanceReadViewFiles) GovernanceReadViewRootFor(path string) string 
 	return f.view.route(path, f.producer, f.project).root
 }
 
+// Rebinding a producer drops review-local state. Only a new operation
+// also discards the catalogue and index generation.
+func clearReviewState(s *Store) {
+	s.doctorCloseoutMemo = nil
+	s.closeoutTrace = nil
+	s.reviewView = nil
+	s.reviewReuse = nil
+}
+
 // withoutGovernanceReadView gives a new operation the original Files binding,
 // never an earlier observation that has already been finalized. Operation
 // caches tied to that observation are dropped with it.
-func (s Store) withoutGovernanceReadView() Store {
+func withoutGovernanceReadView(s Store) Store {
 	if base, unwrapped := unwrapGovernanceReadViewFiles(s.fsys()); unwrapped {
 		s.FS = base
 	}
@@ -2696,7 +2705,7 @@ func (s Store) withoutGovernanceReadView() Store {
 				}
 				resolver.Roots.mu.RUnlock()
 				for id, store := range stores {
-					roots.governanceStores[id] = store.withoutGovernanceReadView()
+					roots.governanceStores[id] = withoutGovernanceReadView(store)
 				}
 				resolver.Roots = roots
 			}
@@ -2705,10 +2714,7 @@ func (s Store) withoutGovernanceReadView() Store {
 		s.FederatedResolver = &resolver
 	}
 	s.specs = nil
-	s.doctorCloseoutMemo = nil
-	s.closeoutTrace = nil
-	s.reviewView = nil
-	s.reviewReuse = nil
+	clearReviewState(&s)
 	s.indexPin = nil
 	return s
 }
@@ -2721,12 +2727,9 @@ func unwrapGovernanceReadViewFiles(files Files) (Files, bool) {
 	return viewFiles.view.base, true
 }
 
-func (s Store) withGovernanceReadView(view *governanceReadView, producer string) Store {
+func (view *governanceReadView) bindProducer(s Store, producer string) Store {
 	s.FS = view.filesFor(producer)
-	s.doctorCloseoutMemo = nil
-	s.closeoutTrace = nil
-	s.reviewView = nil
-	s.reviewReuse = nil
+	clearReviewState(&s)
 	if s.FederatedResolver != nil {
 		resolver := *s.FederatedResolver
 		resolver.FS = s.FS

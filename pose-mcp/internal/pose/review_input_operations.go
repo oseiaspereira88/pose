@@ -26,7 +26,7 @@ type bundleChildView struct {
 
 func bundleInputsFor(s Store) bundleInputReader {
 	return bundleInputReader{
-		open: func() bundleInputView { return bundleViewFor(pinnedReviewStore(s)) },
+		open: func() bundleInputView { return bundleViewFor(pinIndexesIfNeeded(s)) },
 	}
 }
 

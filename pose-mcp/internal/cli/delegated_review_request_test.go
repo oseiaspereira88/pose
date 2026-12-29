@@ -395,7 +395,7 @@ func TestFulfilledPredecessorWithAPersonAlreadyAsked(t *testing.T) {
 		"--expected-revision", strconv.Itoa(old.Revision), "--idempotency-key", "w1", "--reason", "a person reviews the new bundle", "--apply"); code != 0 {
 		t.Fatalf("the named recovery was refused: %d %s", code, out)
 	}
-	if left, err := s.GovernedEffectRestrictions(posemodel.PhaseCloseout, []string{"alpha"}); err != nil || len(left) != 0 {
+	if left, err := posemodel.EffectsFor(s).GovernedEffectRestrictions(posemodel.PhaseCloseout, []string{"alpha"}); err != nil || len(left) != 0 {
 		t.Fatalf("restrictions remain: %+v %v", left, err)
 	}
 }

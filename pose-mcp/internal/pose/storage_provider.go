@@ -367,13 +367,13 @@ func (d EvidenceDirectory) RestoreEvidence(m PortableInventory, dst EvidenceDire
 // CopyLooseEvidence keeps legacy lookup precedence. Never let an object
 // select a provider or authorize another project. The caller supplies the
 // complete inventory from the domain and an independent permission grant.
-func (s Store) CopyLooseEvidence(m PortableInventory, dst EvidenceDirectory) (string, error) {
+func (s EvidenceLedger) CopyLooseEvidence(m PortableInventory, dst EvidenceDirectory) (string, error) {
 	binding := func() error {
-		project, declared, err := ReadProjectFileIn(s.fsys(), s.Root)
+		project, declared, err := ReadProjectFileIn(s.files, s.root)
 		if err != nil || !declared || project != m.Project {
 			return ErrEvidenceDenied
 		}
-		head, err := captureGovernanceSourceRevision(s.fsys(), s.Root, "evidence-export")
+		head, err := captureGovernanceSourceRevision(s.files, s.root, "evidence-export")
 		if err != nil || head != m.Revision {
 			return ErrEvidenceUnavailable
 		}
@@ -386,7 +386,7 @@ func (s Store) CopyLooseEvidence(m PortableInventory, dst EvidenceDirectory) (st
 		if err := binding(); err != nil {
 			return nil, err
 		}
-		rel, err := Evidence(s).ResolveRelocatedPath(o.Path)
+		rel, err := s.ResolveRelocatedPath(o.Path)
 		if err != nil {
 			if errors.Is(err, fs.ErrNotExist) {
 				return nil, ErrEvidenceAbsent
@@ -395,14 +395,14 @@ func (s Store) CopyLooseEvidence(m PortableInventory, dst EvidenceDirectory) (st
 		}
 		expected, _ := EvidenceRecordOf(o.Path)
 		got, ok := EvidenceRecordOf(rel)
-		if !ok || expected.ID != got.ID || expected.Kind != got.Kind || privateReviewPath(InstanceLayoutVersion(s.Root), rel) {
+		if !ok || expected.ID != got.ID || expected.Kind != got.Kind || privateReviewPath(InstanceLayoutVersion(s.root), rel) {
 			return nil, ErrEvidenceDenied
 		}
-		full := filepath.Join(s.Root, filepath.FromSlash(rel))
-		if within, err := artifactPathWithinObserved(s.fsys(), s.Root, full); err != nil || !within {
+		full := filepath.Join(s.root, filepath.FromSlash(rel))
+		if within, err := artifactPathWithinObserved(s.files, s.root, full); err != nil || !within {
 			return nil, ErrEvidenceDenied
 		}
-		raw, err := readRelocationEntryBounded(s.fsys(), full, evidenceObjectLimit)
+		raw, err := readRelocationEntryBounded(s.files, full, evidenceObjectLimit)
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, ErrEvidenceAbsent
 		}

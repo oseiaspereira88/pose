@@ -8,7 +8,7 @@ import (
 
 func TestListExtensionsEmptyWhenNoLockFile(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	items, err := s.ListExtensions()
+	items, err := ProjectFor(s).ListExtensions()
 	if err != nil || len(items) != 0 {
 		t.Fatalf("items=%v err=%v, want empty/nil", items, err)
 	}
@@ -25,7 +25,7 @@ func TestListExtensionsReadsLockFile(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := Store{Root: root}
-	items, err := s.ListExtensions()
+	items, err := ProjectFor(s).ListExtensions()
 	if err != nil || len(items) != 1 {
 		t.Fatalf("items=%v err=%v", items, err)
 	}

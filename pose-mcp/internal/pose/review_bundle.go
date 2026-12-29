@@ -2087,6 +2087,6 @@ type scopeEvidence struct {
 
 func scopeEvidenceFor(s Store) scopeEvidence {
 	return scopeEvidence{
-		root: s.Root, files: s.fsys(), roadmap: Roadmaps(s).Get, validateRemediationLineage: s.ValidateRemediationLineage,
+		root: s.Root, files: s.fsys(), roadmap: Roadmaps(s).Get, validateRemediationLineage: Remediations(s).ValidateRemediationLineage,
 		spec: Specs(s).Get, questions: Verdicts(s).AdjudicationQuestions}
 }

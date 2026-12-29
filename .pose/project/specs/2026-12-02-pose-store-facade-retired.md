@@ -42,6 +42,18 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/action_target_scoping_test.go
+- modified: pose-mcp/internal/pose/extensions.go
+- modified: pose-mcp/internal/pose/extensions_test.go
+- modified: pose-mcp/internal/pose/governance_git_pure_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_audit_timeout_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_git_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_stream_test.go
+- modified: pose-mcp/internal/pose/index_material_kept.go
+- modified: pose-mcp/internal/pose/index_material_kept_test.go
+- modified: pose-mcp/internal/pose/read_closure_test.go
+- modified: pose-mcp/internal/pose/resident_git_memo_test.go
+- modified: pose-mcp/internal/pose/spec_facts_test.go
 - modified: pose-mcp/internal/cli/index_batched_allowance_test.go
 - modified: pose-mcp/internal/cli/index_path_failure_publication_test.go
 - modified: pose-mcp/internal/cli/multirepo_agent_flow_test.go
@@ -704,6 +716,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-29 · Continuidade 13. R1–3. Vigésima terceira passagem de 28 para 15 métodos. AG–AK retiraram 9 métodos públicos e 4 privados. O teto por AST passou a 7 públicos, 8 privados e 17 campos adicionais. TestSpecFactReaderKeepsGenerationUntilNextCall cobre os fatos, TestEffectReaderRechecksRestrictions a reavaliação de efeitos e TestGovernanceProducerBindingSeparatesReviewState a separação entre produtor e operação. Evidências e limites em knowledge:pose-continuation-13.
+
 2026-12-29 · Continuidade 13. R1–3. Vigésima segunda passagem de 47 para 28 métodos. AB, AC e AD separam planejamento, verificação, fechamento e preparação dos bundles. AF transfere a coordenação para funções de composição e reúne a auditoria dos escopos e do coordenador. Permanecem 16 métodos públicos, 12 privados e 17 campos adicionais. TestReviewReadersPinPerOperation verifica a geração do plano e das evidências entre publicações. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Vigésima primeira passagem de 77 para 47 métodos. Os grupos V, Z, X, Y, W, AA e AE retiraram 23 métodos públicos e 7 privados. O teto por AST passou a 27 públicos, 20 privados e 17 campos adicionais. TestSpecDiscoveryReopensRetiredCatalogue cobre a renovação do catálogo após a operação. Evidências e limites em knowledge:pose-continuation-13.
@@ -775,16 +789,16 @@ A contagem de 664 do briefing não corresponde à base atual.
 
 ### Requirement trace
 
-- R1 [deferred-integration: 28 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard test:TestDispatchInventoryPerOperation test:TestDispatchCancellationPrecedesInventory test:TestReleaseWriterRejectsRetiredGuard test:TestQueueDispatchProcess test:TestIndexConsumersKeepProjectionPin test:TestIndexWriterRejectsRetiredGuard test:TestSpecDiscoveryReopensRetiredCatalogue test:TestReviewReadersPinPerOperation
+- R1 [deferred-integration: 15 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard test:TestDispatchInventoryPerOperation test:TestDispatchCancellationPrecedesInventory test:TestReleaseWriterRejectsRetiredGuard test:TestQueueDispatchProcess test:TestIndexConsumersKeepProjectionPin test:TestIndexWriterRejectsRetiredGuard test:TestSpecDiscoveryReopensRetiredCatalogue test:TestReviewReadersPinPerOperation test:TestSpecFactReaderKeepsGenerationUntilNextCall test:TestEffectReaderRechecksRestrictions test:TestGovernanceProducerBindingSeparatesReviewState
 - R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
 
 ### Delivered scope
 Entrega parcial em andamento. Desde 3a97c048f, a superfície de Store
-passou de 763 para 28 métodos. A contagem por AST cobre os arquivos de
-produção de todas as plataformas. Restam 16 métodos públicos, 12
+passou de 763 para 15 métodos. A contagem por AST cobre os arquivos de
+produção de todas as plataformas. Restam 7 métodos públicos, 8
 privados e 17 campos além de Root e FS. R1 e R2 seguem pendentes até
 a migração dos demais consumidores e a verificação de equivalência no
 pose-dist.

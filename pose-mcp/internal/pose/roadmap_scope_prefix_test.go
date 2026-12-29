@@ -37,9 +37,9 @@ func TestLatestBundleScopesShareOnlyAuditedReads(t *testing.T) {
 	write("b", "spec:x", "2026-01-01T00:00:00Z")
 	write("c", "spec:y", "invalid")
 	counts := countLedgerComputations(t)
-	base, view := store.beginGovernanceReadView()
+	base, view := beginGovernanceReadView(store)
 	for _, producer := range []string{"closeout", "review"} {
-		query := base.withGovernanceReadView(view, producer)
+		query := view.bindProducer(base, producer)
 		for range 2 {
 			got, err := reviewHistoryReaderFor(query).latestBundlesOf([]string{"spec:x"})
 			if err != nil || !reflect.DeepEqual(got["spec:x"], []string{"a", "b"}) {

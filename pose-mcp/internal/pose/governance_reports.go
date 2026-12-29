@@ -19,7 +19,7 @@ type GovernanceReader struct {
 func GovernanceFor(s Store) GovernanceReader {
 	return GovernanceReader{
 		root: s.Root, files: s.fsys(), evidence: Evidence(s), archive: ReviewArchiveFor(s),
-		remediation: remediationReaderFor(s),
+		remediation: Remediations(s),
 		verifier:    func() BundleVerifier { return Verification(Store{Root: s.Root, FS: s.FS}) },
 		validate: func(b ReviewBundle, a ReviewAttestation, skip bool) []string {
 			return attestationChecksFor(s).validateBundleAttestationWith(b, a, skip)

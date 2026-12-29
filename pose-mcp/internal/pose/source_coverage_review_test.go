@@ -356,7 +356,7 @@ func TestGovernanceConsumersDiscloseTheRecordsTheyCouldNotRead(t *testing.T) {
 	if rework.Complete || rework.Coverage.Complete() || !strings.Contains(strings.Join(rework.Limitations, " "), "incomplete") {
 		t.Fatalf("rework = %+v", rework)
 	}
-	inventory, err := store.InventoryLegacy()
+	inventory, err := LegacyFor(store).InventoryLegacy()
 	if err != nil {
 		t.Fatal(err)
 	}

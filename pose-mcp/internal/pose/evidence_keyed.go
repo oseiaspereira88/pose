@@ -910,7 +910,7 @@ type keyedScanCache struct {
 // relocation journal it reads until the scan ends: a scan that resolves
 // every review record's path outside an operation (the history check over a
 // migration's thousands of moves) reads them once, not once per path.
-func (s Store) withKeyedScan() Store {
+func withKeyedScan(s Store) Store {
 	if s.keyedScan == nil {
 		s.keyedScan = &keyedScanCache{values: map[string]any{}}
 	}

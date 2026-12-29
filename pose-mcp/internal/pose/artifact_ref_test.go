@@ -574,8 +574,8 @@ func TestArtifactGraphSnapshotReauthorizesAndCopiesDirectSpecs(t *testing.T) {
 	commitMaterialFixture(t, store.Root)
 	store.FederatedResolver = &resolver
 	store.FederatedProjectID = "proj.local"
-	base, view := store.beginGovernanceReadView()
-	query := base.withGovernanceReadView(view, "start")
+	base, view := beginGovernanceReadView(store)
+	query := view.bindProducer(base, "start")
 	r := query.FederatedResolver.WithSpecSnapshots()
 	allowed := true
 	r.Authorize = func(string) bool { return allowed }

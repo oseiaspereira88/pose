@@ -366,7 +366,7 @@ func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (E
 	if err != nil || !declared {
 		return Estimate{}, fmt.Errorf("historical project identity required")
 	}
-	current, err := s.WriteProjectID()
+	current, err := ProjectFor(s).WriteProjectID()
 	if err != nil || current != project {
 		return Estimate{}, fmt.Errorf("historical project mismatch")
 	}

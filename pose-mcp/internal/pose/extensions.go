@@ -26,8 +26,8 @@ type ExtensionInfo struct {
 
 // ListExtensions reads .pose/indexes/extensions.lock.json. A missing lock
 // file means no extensions are installed (empty slice, not an error).
-func (s Store) ListExtensions() ([]ExtensionInfo, error) {
-	raw, err := os.ReadFile(InstancePath(s.Root, "indexes/extensions.lock.json"))
+func (s ProjectReader) ListExtensions() ([]ExtensionInfo, error) {
+	raw, err := os.ReadFile(InstancePath(s.root, "indexes/extensions.lock.json"))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return []ExtensionInfo{}, nil

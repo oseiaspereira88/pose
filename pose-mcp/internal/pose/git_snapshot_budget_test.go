@@ -190,7 +190,7 @@ func TestGitTreeListingIsBounded(t *testing.T) {
 func TestGovernedTreeListingIsBounded(t *testing.T) {
 	root, head := snapshotBudgetRepo(t)
 	governed := func() error {
-		_, view := Store{Root: root}.beginGovernanceReadView()
+		_, view := beginGovernanceReadView(Store{Root: root})
 		if view == nil {
 			t.Fatal("no read view")
 		}

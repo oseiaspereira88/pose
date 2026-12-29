@@ -57,7 +57,7 @@ func AggregateFor(s Store) AggregateReader {
 			v.FederatedProjectID, v.FederatedResolver, v.closeoutChain = project, resolver, chain
 			return AggregateFor(v)
 		},
-		projectID: s.WriteProjectID,
+		projectID: ProjectFor(s).WriteProjectID,
 		redirect: func(ref ArtifactRef) (specTransferRedirect, bool, error) {
 			return readSpecTransferRedirect(s.fsys(), s, ref)
 		},

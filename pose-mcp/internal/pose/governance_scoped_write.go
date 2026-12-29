@@ -29,7 +29,7 @@ func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []str
 	localID := s.FederatedProjectID
 	if localID == "" {
 		var err error
-		localID, err = s.WriteProjectID()
+		localID, err = ProjectFor(s).WriteProjectID()
 		if err != nil {
 			return err
 		}
@@ -127,7 +127,7 @@ func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []str
 			}
 			local.FederatedResolver = &guardedResolver
 		}
-		return callback(local.withoutGovernanceReadView())
+		return callback(withoutGovernanceReadView(local))
 	}
 
 	return WithGovernanceWriteGuard(operation, stores, func(guarded []Store) error {

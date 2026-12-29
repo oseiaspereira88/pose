@@ -533,7 +533,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 	if links := posepkg.RemediationValues(frontmatter["remediates"]); len(links) > 0 {
 		root, lineageErr := inputs.rootAt(filepath.Dir(specPath))
 		if lineageErr == nil {
-			lineageErr = (posepkg.Store{Root: root}).ValidateRemediationLineage(posepkg.Spec{Slug: slug, Remediates: links})
+			lineageErr = posepkg.Remediations(posepkg.Store{Root: root}).ValidateRemediationLineage(posepkg.Spec{Slug: slug, Remediates: links})
 		}
 		if lineageErr != nil {
 			lint.finding(cliout.StateError, "remediation-lineage", lineageErr.Error())

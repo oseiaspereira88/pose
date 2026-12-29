@@ -222,3 +222,24 @@ func TestGovernanceReadViewUnknownSummaryExcludesResolutionPaths(t *testing.T) {
 		t.Fatalf("unknown summary lost its cause or exposed observed paths: %v", err)
 	}
 }
+
+func TestGovernanceProducerBindingSeparatesReviewState(t *testing.T) {
+	base := Store{Root: t.TempDir(), specs: &specSnapshot{}, indexPin: &IndexGenerationView{},
+		reviewView: &reviewOperationView{}, reviewReuse: newReviewReuseTraversal(),
+		doctorCloseoutMemo: &doctorCloseoutMemo{}, closeoutTrace: &doctorCloseoutTrace{}}
+	view := newGovernanceReadView(base.Root, base.fsys())
+	bound := view.bindProducer(base, "test")
+	if bound.specs != base.specs || bound.indexPin != base.indexPin {
+		t.Fatal("producer lost the operation catalogue or generation")
+	}
+	if bound.reviewView != nil || bound.reviewReuse != nil || bound.doctorCloseoutMemo != nil || bound.closeoutTrace != nil {
+		t.Fatal("producer inherited another review's state")
+	}
+	if base.reviewView == nil || base.reviewReuse == nil || base.doctorCloseoutMemo == nil || base.closeoutTrace == nil {
+		t.Fatal("binding mutated the caller")
+	}
+	next := withoutGovernanceReadView(bound)
+	if next.specs != nil || next.indexPin != nil || next.fsys() != base.fsys() {
+		t.Fatal("next operation retained the previous capture")
+	}
+}

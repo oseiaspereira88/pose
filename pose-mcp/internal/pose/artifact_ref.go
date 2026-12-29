@@ -527,17 +527,27 @@ func ResolveDefaultProjectID(root string) (string, error) {
 	return ResolveDefaultProjectIDIn(NativeFiles(), root)
 }
 
+// ProjectReader binds project metadata without retaining operation state.
+type ProjectReader struct {
+	root  string
+	files Files
+}
+
+func ProjectFor(s Store) ProjectReader {
+	return ProjectReader{root: s.Root, files: s.fsys()}
+}
+
 // WriteProjectID is the project a governance write is recorded under. Unlike
 // the snapshot, which reports a failed resolution as a limitation and goes on
 // reading, a write refuses: a conflicting binding or a malformed
 // .pose/project.json would attribute it to another project.
-func (s Store) WriteProjectID() (string, error) {
-	_, project, err := EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+func (s ProjectReader) WriteProjectID() (string, error) {
+	_, project, err := EnvironmentArtifactResolverIn(s.files, s.root, "")
 	if err != nil {
 		return "", fmt.Errorf("pose: project identity: %w", err)
 	}
 	if project == "" {
-		return ResolveDefaultProjectIDIn(s.fsys(), s.Root)
+		return ResolveDefaultProjectIDIn(s.files, s.root)
 	}
 	return project, nil
 }

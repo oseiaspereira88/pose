@@ -55,11 +55,11 @@ func TestOneAllowanceBoundsTheMixedReadTotal(t *testing.T) {
 				transcriptWhy = why
 			}
 		}
-		first := store.NewInventoryReadClosureReplayer(root)
+		first := ReadClosures(store).NewInventoryReadClosureReplayer(root)
 		defer first.Close()
 		replayErr = first.Verify(closure)
 		if replayErr == nil {
-			confirm := store.NewInventoryReadClosureReplayer(root).ConfirmationOf(first)
+			confirm := ReadClosures(store).NewInventoryReadClosureReplayer(root).ConfirmationOf(first)
 			defer confirm.Close()
 			replayErr = confirm.Verify(closure)
 		}
@@ -90,8 +90,8 @@ func TestAMemoHitIsCapturedByTheConsumingView(t *testing.T) {
 	if _, err := budget.read(NativeFiles(), path, func() ([]byte, error) { return os.ReadFile(path) }); err != nil {
 		t.Fatal(err)
 	}
-	base, view := Store{Root: root}.beginGovernanceReadView()
-	files := base.withGovernanceReadView(view, "n906-consumer").fsys()
+	base, view := beginGovernanceReadView(Store{Root: root})
+	files := view.bindProducer(base, "n906-consumer").fsys()
 	raw, err := budget.read(files, path, func() ([]byte, error) { t.Fatal("the memo was missed"); return nil, nil })
 	if err != nil || string(raw) != `{"x":1}` {
 		t.Fatalf("the memo hit: %q %v", raw, err)

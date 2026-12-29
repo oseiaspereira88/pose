@@ -42,7 +42,7 @@ func TestActionTargetMCPStructuredAndLegacyEffects(t *testing.T) {
 		slug string
 		want int
 	}{{"alpha", 0}, {"beta", 1}} {
-		got, e := s.GovernedEffectRestrictions(pose.PhaseStart, []string{tc.slug})
+		got, e := pose.EffectsFor(s).GovernedEffectRestrictions(pose.PhaseStart, []string{tc.slug})
 		if e != nil || len(got) != tc.want {
 			t.Fatalf("%s: %+v %v", tc.slug, got, e)
 		}

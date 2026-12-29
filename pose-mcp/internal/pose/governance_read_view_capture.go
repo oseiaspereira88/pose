@@ -29,7 +29,7 @@ func WithGovernanceReadView(s Store, producer string, run func(Store) error) err
 	if producer == "" {
 		return errors.New("pose: governance read view producer is required")
 	}
-	return withGovernanceReadViewCaptureAttempt(s.withoutGovernanceReadView(), producer, 0, false, func(store Store) (bool, error) {
+	return withGovernanceReadViewCaptureAttempt(withoutGovernanceReadView(s), producer, 0, false, func(store Store) (bool, error) {
 		return true, run(store)
 	})
 }
@@ -45,7 +45,7 @@ func WithGovernanceReadViewForIndexBuild(s Store, producer string, run func(Stor
 	if producer == "" {
 		return errors.New("pose: governance read view producer is required")
 	}
-	return withGovernanceReadViewCaptureAttempt(s.withoutGovernanceReadView(), producer, 0, true, run)
+	return withGovernanceReadViewCaptureAttempt(withoutGovernanceReadView(s), producer, 0, true, run)
 }
 
 func withGovernanceReadViewCaptureAttempt(s Store, producer string, attempt int, allowMissingPrimaryRevision bool, run func(Store) (bool, error)) error {
@@ -54,8 +54,8 @@ func withGovernanceReadViewCaptureAttempt(s Store, producer string, attempt int,
 	if err := CheckInstanceLayoutVersion(s.Root); err != nil {
 		return err
 	}
-	base, view := s.beginGovernanceReadView(allowMissingPrimaryRevision)
-	store := base.withGovernanceReadView(view, producer).PinIndexes()
+	base, view := beginGovernanceReadView(s, allowMissingPrimaryRevision)
+	store := view.bindProducer(base, producer).PinIndexes()
 	if !allowMissingPrimaryRevision {
 		_, _ = captureGovernanceSourceRevision(store.fsys(), store.Root, producer)
 	}
@@ -80,7 +80,7 @@ func withGovernanceReadViewCaptureAttempt(s Store, producer string, attempt int,
 	audit := view.audit()
 	changed := governanceReviewAuditChanged(audit)
 	if changed && attempt == 0 {
-		return withGovernanceReadViewCaptureAttempt(base.withoutGovernanceReadView(), producer, 1, allowMissingPrimaryRevision, run)
+		return withGovernanceReadViewCaptureAttempt(withoutGovernanceReadView(base), producer, 1, allowMissingPrimaryRevision, run)
 	}
 	if changed {
 		return ErrGovernanceReadViewChanged

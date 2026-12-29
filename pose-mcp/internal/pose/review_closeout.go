@@ -501,15 +501,15 @@ func withGovernanceReviewReadViewAttempt[T any](s Store, producer string, attemp
 		var zero T
 		return zero, err
 	}
-	base, view := s.beginGovernanceReadView()
-	store := base.withGovernanceReadView(view, producer).PinIndexes()
+	base, view := beginGovernanceReadView(s)
+	store := view.bindProducer(base, producer).PinIndexes()
 	_, _ = captureGovernanceSourceRevision(store.fsys(), store.Root, producer)
 	result, operationErr := run(store)
 	audit := view.audit()
 	if attempt == 0 && governanceReviewAuditChanged(audit) {
 		// Discard the complete mixed attempt. Re-run once from a new view;
 		// the second attempt's changed or unknown closure remains visible.
-		return withGovernanceReviewReadViewAttempt(base.withoutGovernanceReadView(), producer, 1, run, attach)
+		return withGovernanceReviewReadViewAttempt(withoutGovernanceReadView(base), producer, 1, run, attach)
 	}
 	metadata := governanceReviewReadViewMetadata(store, view, audit)
 	attach(&result, &metadata, audit)

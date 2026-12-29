@@ -72,7 +72,7 @@ func factsWithResultsFile(t *testing.T, indexed []DeliveryValidationResult) (Sto
 
 func statusOf(t *testing.T, store Store) SpecFactsFreshness {
 	t.Helper()
-	facts, err := store.DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -132,7 +132,7 @@ func TestFactsTheDigestOfNothingIsNotAnAssociation(t *testing.T) {
 	empty := DeliveryIntegrityGraph{SchemaVersion: 1, ChangeSets: probe}
 	digest := ScopedDeliveryProvenanceDigest(empty, "alpha")
 	results := []DeliveryValidationResult{{ID: "1", Module: "api", Check: "test", Outcome: "pass", ScopeProvenance: map[string]string{"alpha": digest}}}
-	facts, err := factsFixtureWith(t, "api", results, false, probe).DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(factsFixtureWith(t, "api", results, false, probe)).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -142,7 +142,7 @@ func TestFactsTheDigestOfNothingIsNotAnAssociation(t *testing.T) {
 	unresolved := []ChangeSet{{ID: "cs", Spec: "alpha", Commits: []string{"c"}}}
 	graph := DeliveryIntegrityGraph{SchemaVersion: 1, ChangeSets: unresolved}
 	results[0].ScopeProvenance["alpha"] = ScopedDeliveryProvenanceDigest(graph, "alpha")
-	facts, _ = factsFixtureWith(t, "api", results, false, unresolved).DeriveSpecFacts("alpha")
+	facts, _ = SpecFactsFor(factsFixtureWith(t, "api", results, false, unresolved)).DeriveSpecFacts("alpha")
 	if len(facts.Checks) != 0 {
 		t.Fatalf("a change set that is not resolved bound a result: %+v", facts.Checks)
 	}
@@ -159,7 +159,7 @@ func TestFactsAnOmittedModuleIsNotTheRoot(t *testing.T) {
 		{ID: "root", Module: ".", Check: "t", Outcome: "pass", ScopeProvenance: scoped()},
 	}
 	for _, components := range []string{"api", "."} {
-		facts, err := factsFixture(t, components, results, false).DeriveSpecFacts("alpha")
+		facts, err := SpecFactsFor(factsFixture(t, components, results, false)).DeriveSpecFacts("alpha")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -184,7 +184,7 @@ func TestFactsKeepResultsThatDifferInAnyField(t *testing.T) {
 		if order {
 			list = []DeliveryValidationResult{b, a}
 		}
-		facts, err := factsFixture(t, "api", list, false).DeriveSpecFacts("alpha")
+		facts, err := SpecFactsFor(factsFixture(t, "api", list, false)).DeriveSpecFacts("alpha")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -200,7 +200,7 @@ func TestFactsKeepResultsThatDifferInAnyField(t *testing.T) {
 		a := DeliveryValidationResult{ID: "api/go/t", Module: "api", Check: "t", EvidenceClass: "unit", Outcome: "pass", GitHead: "h1", ScopeProvenance: good()}
 		b := a
 		edit(&b)
-		facts, _ := factsFixture(t, "api", []DeliveryValidationResult{a, b}, false).DeriveSpecFacts("alpha")
+		facts, _ := SpecFactsFor(factsFixture(t, "api", []DeliveryValidationResult{a, b}, false)).DeriveSpecFacts("alpha")
 		if len(facts.Checks) != 2 {
 			t.Errorf("%s: two results that differ in it were collapsed: %d", field, len(facts.Checks))
 		}
@@ -223,7 +223,7 @@ func TestFactsReadTheHistoryLikeTheAttribution(t *testing.T) {
 	} {
 		store := factsFixture(t, "api", results, true)
 		commit(t, store.Root)
-		f, err := store.DeriveSpecFacts("alpha")
+		f, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 		if err != nil || f.Freshness.Status != SpecFactsStale || !strings.Contains(strings.Join(f.Freshness.StaleInputs, " "), "spec-commits") {
 			t.Errorf("%s: a commit the attribution reads was missed: %+v %v", name, f.Freshness, err)
 		}
@@ -234,13 +234,13 @@ func TestFactsReadTheHistoryLikeTheAttribution(t *testing.T) {
 	factsGit(t, side.Root, "checkout", "-q", "-b", "side")
 	factsGit(t, side.Root, "commit", "-q", "--allow-empty", "-m", "side", "-m", "POSE-Spec: alpha")
 	factsGit(t, side.Root, "checkout", "-q", "-")
-	if f, err := side.DeriveSpecFacts("alpha"); err != nil || f.Freshness.Status != SpecFactsFresh {
+	if f, err := SpecFactsFor(side).DeriveSpecFacts("alpha"); err != nil || f.Freshness.Status != SpecFactsFresh {
 		t.Errorf("a commit only another ref reaches staled the facts: %+v %v", f.Freshness, err)
 	}
 	// A project with no readable history is unknown, not fresh.
 	store := factsFixture(t, "api", results, true)
 	os.RemoveAll(filepath.Join(store.Root, ".git"))
-	if f, err := store.DeriveSpecFacts("alpha"); err != nil || f.Freshness.Status != SpecFactsUnknown {
+	if f, err := SpecFactsFor(store).DeriveSpecFacts("alpha"); err != nil || f.Freshness.Status != SpecFactsUnknown {
 		t.Errorf("no history was called %+v %v", f.Freshness, err)
 	}
 }
@@ -256,7 +256,7 @@ func TestFactsARenameIsBothOfItsEnds(t *testing.T) {
 		{ID: "web", Module: "web", Check: "t", Outcome: "fail", ScopeProvenance: map[string]string{"alpha": "@scoped"}},
 	}
 	store := factsFixtureWith(t, "", results, false, sets)
-	facts, err := store.DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,7 +294,7 @@ func TestFactsAnInvalidComponentIsNotTheRoot(t *testing.T) {
 	scoped := func() map[string]string { return map[string]string{"alpha": "@scoped"} }
 	results := []DeliveryValidationResult{{ID: "web", Module: "web", Check: "t", Outcome: "pass", ScopeProvenance: scoped()}}
 	for _, component := range []string{"../outside", "/outside"} {
-		facts, err := factsFixture(t, component, results, false).DeriveSpecFacts("alpha")
+		facts, err := SpecFactsFor(factsFixture(t, component, results, false)).DeriveSpecFacts("alpha")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -303,7 +303,7 @@ func TestFactsAnInvalidComponentIsNotTheRoot(t *testing.T) {
 		}
 	}
 	sets := []ChangeSet{{ID: "cs", Spec: "alpha", Head: "h1", ResolvedBase: "b0", ResolvedHead: "h1", DiffDigest: "sha256:d", Commits: []string{"c"}, Paths: []ObservedPath{{Action: "modified", Path: "/outside/file.go"}, {Action: "modified", Path: "api/server.go"}}}}
-	facts, _ := factsFixtureWith(t, "", results, false, sets).DeriveSpecFacts("alpha")
+	facts, _ := SpecFactsFor(factsFixtureWith(t, "", results, false, sets)).DeriveSpecFacts("alpha")
 	if len(facts.Checks) != 0 {
 		t.Errorf("an invalid path of the index covered a module: %+v", facts.Checks)
 	}
@@ -316,7 +316,7 @@ func TestFactsOneResolvedChangeSetDoesNotBindTheOthers(t *testing.T) {
 		{ID: "b", Spec: "alpha", Head: "h2", Commits: []string{"d"}, Paths: []ObservedPath{{Action: "modified", Path: "web/app.go"}}},
 	}
 	results := []DeliveryValidationResult{{ID: "web", Module: "web", Check: "t", Outcome: "pass", ScopeProvenance: map[string]string{"alpha": "@scoped"}}}
-	facts, err := factsFixtureWith(t, "", results, false, sets).DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(factsFixtureWith(t, "", results, false, sets)).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,7 +349,7 @@ func TestFactsKeepTheSourceAndTheSeverityOfAResult(t *testing.T) {
 		{ID: "api/go/t", Module: "api", Check: "t", Outcome: "pass", Severity: "required", Report: ".pose/results/a.json", ScopeProvenance: good()},
 		{ID: "api/go/t", Module: "api", Check: "t", Outcome: "pass", Severity: "optional", Report: ".pose/results/b.json", ScopeProvenance: good()},
 	}
-	facts, err := factsFixture(t, "api", list, false).DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(factsFixture(t, "api", list, false)).DeriveSpecFacts("alpha")
 	if err != nil || len(facts.Checks) != 2 {
 		t.Fatalf("%+v %v", facts.Checks, err)
 	}
@@ -375,7 +375,7 @@ func TestFactsAGitPathIsNotAModuleReference(t *testing.T) {
 	} {
 		sets := []ChangeSet{{ID: "cs", Spec: "alpha", Head: "h1", ResolvedBase: "b0", ResolvedHead: "h1", DiffDigest: "sha256:d", Commits: []string{"c"}, Paths: c.paths}}
 		results := []DeliveryValidationResult{{ID: "r", Module: c.module, Check: "t", Outcome: "pass", ScopeProvenance: scoped()}}
-		facts, err := factsFixtureWith(t, "", results, false, sets).DeriveSpecFacts("alpha")
+		facts, err := SpecFactsFor(factsFixtureWith(t, "", results, false, sets)).DeriveSpecFacts("alpha")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -392,7 +392,7 @@ func TestFactsAnIncompleteChangeSetBindsNothing(t *testing.T) {
 	results := func() []DeliveryValidationResult {
 		return []DeliveryValidationResult{{ID: "r", Module: "api", Check: "t", Outcome: "pass", ScopeProvenance: map[string]string{"alpha": "@scoped"}}}
 	}
-	if facts, _ := factsFixtureWith(t, "", results(), false, []ChangeSet{good}).DeriveSpecFacts("alpha"); len(facts.Checks) != 1 {
+	if facts, _ := SpecFactsFor(factsFixtureWith(t, "", results(), false, []ChangeSet{good})).DeriveSpecFacts("alpha"); len(facts.Checks) != 1 {
 		t.Fatalf("the control change set does not bind: %+v", facts)
 	}
 	for name, edit := range map[string]func(cs *ChangeSet){
@@ -405,7 +405,7 @@ func TestFactsAnIncompleteChangeSetBindsNothing(t *testing.T) {
 	} {
 		cs := good
 		edit(&cs)
-		if facts, _ := factsFixtureWith(t, "", results(), false, []ChangeSet{cs}).DeriveSpecFacts("alpha"); len(facts.Checks) != 0 {
+		if facts, _ := SpecFactsFor(factsFixtureWith(t, "", results(), false, []ChangeSet{cs})).DeriveSpecFacts("alpha"); len(facts.Checks) != 0 {
 			t.Errorf("%s: an incomplete change set bound a result", name)
 		}
 	}
@@ -416,17 +416,17 @@ func TestFactsSeeAttributionThatWasLostOrIsNotBound(t *testing.T) {
 	results := []DeliveryValidationResult{{ID: "1", Module: "api", Check: "t", Outcome: "pass", ScopeProvenance: map[string]string{"alpha": "@scoped"}}}
 	sets := []ChangeSet{{ID: "cs", Spec: "alpha", Selector: "trailers:alpha", Head: "h1", ResolvedBase: "b0", ResolvedHead: "h1", DiffDigest: "sha256:d", Commits: []string{"deadbeef"}, Paths: []ObservedPath{{Action: "modified", Path: "api/server.go"}}}}
 	store := factsFixtureWith(t, "api", results, true, sets)
-	f, err := store.DeriveSpecFacts("alpha")
+	f, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil || f.Freshness.Status != SpecFactsStale || !strings.Contains(strings.Join(f.Freshness.StaleInputs, " "), "spec-commits") {
 		t.Fatalf("a commit attributed by trailer that no longer carries it was called fresh: %+v %v", f.Freshness, err)
 	}
 	plain := factsFixture(t, "api", results, true)
-	if f, _ := plain.DeriveSpecFacts("alpha"); f.Freshness.Status != SpecFactsFresh {
+	if f, _ := SpecFactsFor(plain).DeriveSpecFacts("alpha"); f.Freshness.Status != SpecFactsFresh {
 		t.Fatalf("the control is not fresh: %+v", f.Freshness)
 	}
 	os.MkdirAll(filepath.Join(plain.Root, ".pose", "reports", "history"), 0o755)
 	os.WriteFile(filepath.Join(plain.Root, ".pose", "reports", "history", "x.jsonl"), []byte(`{"spec":"alpha","id":"cs-x"}`+"\n"), 0o644)
-	if f, _ := plain.DeriveSpecFacts("alpha"); f.Freshness.Status == SpecFactsFresh {
+	if f, _ := SpecFactsFor(plain).DeriveSpecFacts("alpha"); f.Freshness.Status == SpecFactsFresh {
 		t.Fatalf("an explicit attribution record the generation does not bind was called fresh: %+v", f.Freshness)
 	}
 }
@@ -445,7 +445,7 @@ func TestFactsAPinnedStoreDoesNotBorrowTheIdentityOfANewerGeneration(t *testing.
 	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
 		t.Fatal(err)
 	}
-	f, err := pinned.DeriveSpecFacts("alpha")
+	f, err := SpecFactsFor(pinned).DeriveSpecFacts("alpha")
 	if err != nil || f.Freshness.Status == SpecFactsFresh {
 		t.Fatalf("facts read from an older generation were called fresh: %+v %v", f.Freshness, err)
 	}
@@ -471,7 +471,7 @@ func TestFactsPublicationBetweenGraphAndFreshnessCannotBorrowIdentity(t *testing
 			}
 		}
 	}
-	facts, err := store.DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -499,14 +499,14 @@ func TestFactsExplicitAttributionUsesJSONAndRetainsLoss(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, "test.jsonl"), []byte(record+"\n"), 0644); err != nil {
 			t.Fatal(err)
 		}
-		f, err := store.DeriveSpecFacts("alpha")
+		f, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 		if err != nil || f.Freshness.Status == SpecFactsFresh {
 			t.Fatalf("unbound JSON attribution was fresh: %s %+v %v", record, f.Freshness, err)
 		}
 	}
 	cs := ChangeSet{ID: "explicit", Spec: "alpha", Selector: "range", ResolvedBase: "b", ResolvedHead: "h", DiffDigest: "d", Commits: []string{"c"}, Paths: []ObservedPath{{Action: "modified", Path: "api/a.go"}}}
 	store := factsFixtureWith(t, "api", nil, true, []ChangeSet{cs})
-	f, err := store.DeriveSpecFacts("alpha")
+	f, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil || f.Freshness.Status == SpecFactsFresh {
 		t.Fatalf("lost explicit attribution was fresh: %+v %v", f.Freshness, err)
 	}
@@ -521,7 +521,7 @@ func TestFactsImpossibleGitPathsBindNothing(t *testing.T) {
 			}
 			cs := ChangeSet{ID: "cs", Spec: "alpha", ResolvedBase: "b", ResolvedHead: "h", DiffDigest: "d", Commits: []string{"c"}, Paths: []ObservedPath{p}}
 			results := []DeliveryValidationResult{{ID: "r", Module: "api", Check: "t", Outcome: "pass", ScopeProvenance: map[string]string{"alpha": "@scoped"}}}
-			f, err := factsFixtureWith(t, "", results, false, []ChangeSet{cs}).DeriveSpecFacts("alpha")
+			f, err := SpecFactsFor(factsFixtureWith(t, "", results, false, []ChangeSet{cs})).DeriveSpecFacts("alpha")
 			if err != nil || len(f.Checks) != 0 {
 				t.Fatalf("impossible path %q rename=%v associated: %+v %v", name, rename, f.Checks, err)
 			}

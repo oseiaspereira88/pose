@@ -72,14 +72,14 @@ func ParseRemediationLinks(values []string) ([]RemediationLink, error) {
 
 // ValidateRemediationLineage follows only explicit links from the supplied spec.
 // No opt-in means no traversal and no dependency on the surrounding corpus.
-func (s Store) ValidateRemediationLineage(spec Spec) error {
+func (s remediationReader) ValidateRemediationLineage(spec Spec) error {
 	if len(spec.Remediates) == 0 {
 		return nil
 	}
 	if _, err := ParseRemediationLinks(spec.Remediates); err != nil {
 		return err
 	}
-	if err := confineRemediationSpecs(s.Root, s.fsys()); err != nil {
+	if err := confineRemediationSpecs(s.root, s.files); err != nil {
 		return err
 	}
 	states := map[string]int{}
@@ -112,7 +112,7 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 			if strings.HasPrefix(link.Ref, "spec:") {
 				slug = strings.TrimPrefix(link.Ref, "spec:")
 			} else {
-				slug, err = remediationFindingSpec(remediationReaderFor(s).remediationFindingDetails, link.Ref)
+				slug, err = remediationFindingSpec(s.remediationFindingDetails, link.Ref)
 				if err != nil {
 					return err
 				}
@@ -127,7 +127,7 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 			if states[slug] == 2 {
 				continue
 			}
-			target, err := Specs(s).Get(slug)
+			target, err := s.spec(slug)
 			if err != nil || target.Slug != slug {
 				return lineageError("orphan", "target spec cannot be resolved with its declared identity")
 			}
@@ -405,6 +405,7 @@ func (s remediationReader) remediationProjection(now time.Time, sinceDays, matur
 }
 
 type remediationReader struct {
+	spec            func(string) (*Spec, error)
 	root            string
 	files           Files
 	list            func(string, string) ([]Spec, error)
@@ -412,9 +413,10 @@ type remediationReader struct {
 	loadAttestation func(string) (ReviewAttestation, error)
 }
 
-func remediationReaderFor(s Store) remediationReader {
+func Remediations(s Store) remediationReader {
 	ledger := Evidence(s)
 	return remediationReader{
+		spec: Specs(s).Get,
 		root: s.Root, files: s.fsys(),
 		list:            Specs(s).List,
 		loadBundle:      ledger.LoadReviewBundle,

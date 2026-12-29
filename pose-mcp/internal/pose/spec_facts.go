@@ -263,22 +263,43 @@ func componentDeclares(components map[string]bool, module string) bool {
 	return false
 }
 
+// SpecFactReader opens the graph and its freshness observation together.
+// A caller-provided generation wins, otherwise each call selects its own.
+type SpecFactReader struct{ open func() specFactView }
+
+type specFactView struct {
+	root      string
+	files     Files
+	spec      func(string) (*Spec, error)
+	delivery  func(string) (DeliveryIntegrityGraph, error)
+	freshness func() SpecFactsFreshness
+}
+
+func SpecFactsFor(base Store) SpecFactReader {
+	return SpecFactReader{open: func() specFactView {
+		s := pinIndexesIfNeeded(base)
+		return specFactView{
+			root: s.Root, files: s.fsys(), spec: Specs(s).Get,
+			delivery:  DeliveryFor(s).GetDeliveryIntegrity,
+			freshness: indexObservationFor(s).specFactsFreshness,
+		}
+	}}
+}
+
 // DeriveSpecFacts reads the delivery index. A spec with no attributed change
 // set says so instead of reporting an empty delivery.
-func (s Store) DeriveSpecFacts(slug string) (SpecFacts, error) {
-	if s.indexPin == nil {
-		s = s.PinIndexes()
-	}
-	spec, err := Specs(s).Get(slug)
+func (reader SpecFactReader) DeriveSpecFacts(slug string) (SpecFacts, error) {
+	s := reader.open()
+	spec, err := s.spec(slug)
 	if err != nil {
 		return SpecFacts{}, err
 	}
-	graph, err := DeliveryFor(s).GetDeliveryIntegrity("")
+	graph, err := s.delivery("")
 	if err != nil {
 		return SpecFacts{}, err
 	}
-	facts := SpecFacts{Spec: slug, Source: InstanceRel(s.Root, "indexes/delivery-integrity.json"), Paths: []ObservedPath{}, Checks: []SpecFactCheck{}, Candidates: []SpecFactCheck{}}
-	facts.Freshness = indexObservationFor(s).specFactsFreshness()
+	facts := SpecFacts{Spec: slug, Source: InstanceRel(s.root, "indexes/delivery-integrity.json"), Paths: []ObservedPath{}, Checks: []SpecFactCheck{}, Candidates: []SpecFactCheck{}}
+	facts.Freshness = s.freshness()
 	seen := map[string]bool{}
 	commits := map[string]bool{}
 	heads := map[string]bool{}
@@ -311,14 +332,14 @@ func (s Store) DeriveSpecFacts(slug string) (SpecFacts, error) {
 		}
 	}
 	facts.Commits = len(commits)
-	if reason := resultsFileDisagrees(s.Root, s.fsys(), graph); reason != "" {
+	if reason := resultsFileDisagrees(s.root, s.files, graph); reason != "" {
 		degradeFreshness(&facts.Freshness, SpecFactsStale, "validation-results", reason)
 	}
 	// The history is an axis a generation does not bind. It is read the way the attribution of
 	// change sets reads it (every ref, the trailer lines of the body), and a history that cannot
 	// be read leaves the facts unknown rather than fresh.
 	if facts.Freshness.Status == SpecFactsFresh || facts.Freshness.Status == SpecFactsUnknown {
-		trailers, terr := SpecTrailerCommits(s.Root, slug)
+		trailers, terr := SpecTrailerCommits(s.root, slug)
 		missing, gone := 0, 0
 		current := map[string]bool{}
 		for _, c := range trailers {
@@ -339,7 +360,7 @@ func (s Store) DeriveSpecFacts(slug string) (SpecFacts, error) {
 				}
 			}
 		}
-		explicit, explicitErr := hasExplicitAttributionIn(s.fsys(), s.Root, slug)
+		explicit, explicitErr := hasExplicitAttributionIn(s.files, s.root, slug)
 		for _, cs := range graph.ChangeSets {
 			if cs.Spec == slug && !strings.HasPrefix(cs.Selector, "trailers:") {
 				explicit = true

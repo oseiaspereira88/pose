@@ -66,7 +66,7 @@ func TestAReplayDrawsFromTheOperationAllowance(t *testing.T) {
 	}
 	if err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
 		budget := reviewInventory(shared.fsys(), shared.inventory)
-		r := shared.NewInventoryReadClosureReplayer(root)
+		r := ReadClosures(shared).NewInventoryReadClosureReplayer(root)
 		defer r.Close()
 		before := budget.remaining
 		if got := r.replay(ReadClosureItem{Kind: "directory", Path: root}); got == readClosureUnreplayable || got == "error" {

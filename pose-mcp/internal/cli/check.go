@@ -594,7 +594,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// replay-authority).
 		// Replayed reads draw from the operation's one inventory allowance
 		// (batch round 24 of pose-inventory-reads-share-one-allowance, N501).
-		replayer := store.NewInventoryReadClosureReplayer(checker.root)
+		replayer := pose.ReadClosures(store).NewInventoryReadClosureReplayer(checker.root)
 		defer replayer.Close()
 		// With no eligible scope the cache is not prepared: its preflight
 		// reads would be the coordinator's own, and a check must read what
@@ -620,7 +620,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 				state, err = pose.Closeouts(scoped).GetCloseoutState(ref)
 				if cache != nil {
 					ended := core.SystemClock().Now().UTC()
-					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal && verdictRecordable(began, ended, closure) {
+					if closure, ok := pose.ReadClosures(scoped).ReadClosure(); ok && err == nil && state.Terminal && verdictRecordable(began, ended, closure) {
 						cache.record(ref, closure, ended)
 					} else {
 						cache.forget(ref)
@@ -657,7 +657,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		if cache != nil {
 			// Every read is repeated; an object the first replay charged,
 			// still the same, is not charged twice (batch round 28, N908).
-			confirm := store.NewInventoryReadClosureReplayer(checker.root).ConfirmationOf(replayer)
+			confirm := pose.ReadClosures(store).NewInventoryReadClosureReplayer(checker.root).ConfirmationOf(replayer)
 			defer confirm.Close()
 			reused := 0
 			for i, hit := range hits {

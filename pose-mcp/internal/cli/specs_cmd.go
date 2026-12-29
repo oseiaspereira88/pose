@@ -192,7 +192,7 @@ func cmdSpecFacts(root string, args []string, stdout, stderr io.Writer) int {
 	if slug == "" {
 		return usageError(stderr, factsUsage)
 	}
-	facts, err := pose.Store{Root: root}.DeriveSpecFacts(slug)
+	facts, err := pose.SpecFactsFor(pose.Store{Root: root}).DeriveSpecFacts(slug)
 	if err != nil {
 		if jsonOutput {
 			return writeOperationFailure(stdout, stderr, "specs.facts", slug, "facts-unavailable", "pose specs facts: "+err.Error())

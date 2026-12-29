@@ -50,7 +50,7 @@ func WorkFor(s Store) WorkPlanner {
 		obligations: ObligationsFor(s).ProjectObligations, closeout: Closeouts(s).GetCloseoutState,
 		settings: SettingsReader(s), ready: ReadinessFor(s).SpecReadiness,
 		busy:      func(b map[string]bool) error { return busyReviewReservations(s, b) },
-		projectID: s.WriteProjectID,
+		projectID: ProjectFor(s).WriteProjectID,
 		claim:     func(item NextWork, agent string) (NextWork, error) { return ClaimNextWork(s, item, agent) },
 		statuses:  specDependencyReaderFor(s).specStatuses,
 	}

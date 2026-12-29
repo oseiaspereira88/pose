@@ -306,8 +306,8 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 func TestGovernanceReadViewRegistryFinalAuditBindsIdentity(t *testing.T) {
 	root, path := d7ProbeCoordinatorRoot(t)
 	store := Store{Root: root}
-	base, view := store.beginGovernanceReadView(true)
-	shared := base.withGovernanceReadView(view, "projection")
+	base, view := beginGovernanceReadView(store, true)
+	shared := view.bindProducer(base, "projection")
 	if _, err := shared.fsys().ReadFile(path); err != nil {
 		t.Fatal(err)
 	}

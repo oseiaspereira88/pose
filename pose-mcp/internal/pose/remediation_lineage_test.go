@@ -26,7 +26,7 @@ func TestRemediationLineageReferencesAndCategories(t *testing.T) {
 			root := t.TempDir()
 			lineageSpec(t, root, "original", "")
 			sp := lineageSpec(t, root, "repair", "spec:original@"+category)
-			if err := (Store{Root: root}).ValidateRemediationLineage(*sp); err != nil {
+			if err := Remediations(Store{Root: root}).ValidateRemediationLineage(*sp); err != nil {
 				t.Fatal(err)
 			}
 			if len(sp.Remediates) != 1 {
@@ -48,7 +48,7 @@ func TestRemediationLineageReferencesAndCategories(t *testing.T) {
 			root := t.TempDir()
 			lineageSpec(t, root, "original", "")
 			sp := lineageSpec(t, root, "repair", tc.links)
-			err := (Store{Root: root}).ValidateRemediationLineage(*sp)
+			err := Remediations(Store{Root: root}).ValidateRemediationLineage(*sp)
 			if err == nil || !strings.Contains(err.Error(), "remediation-lineage/"+tc.code) {
 				t.Fatalf("got %v, want %s", err, tc.code)
 			}
@@ -62,21 +62,21 @@ func TestRemediationLineageCycleBoundsAndConfinement(t *testing.T) {
 	lineageSpec(t, root, "b", "spec:c@simplification")
 	lineageSpec(t, root, "c", "spec:a@defect-fix")
 	store := Store{Root: root}
-	if err := store.ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/cycle") {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/cycle") {
 		t.Fatalf("cycle: %v", err)
 	}
 	lineageSpec(t, root, "c", "")
-	if err := store.ValidateRemediationLineage(*sp); err != nil {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(t.TempDir(), filepath.Join(root, ".pose/specs/outside")); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/path") {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/path") {
 		t.Fatalf("symlink: %v", err)
 	}
 	// No opt-in means no graph traversal, including unrelated broken artifacts.
-	if err := store.ValidateRemediationLineage(Spec{Slug: "legacy", DependsOn: []string{"a"}}); err != nil {
+	if err := Remediations(store).ValidateRemediationLineage(Spec{Slug: "legacy", DependsOn: []string{"a"}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -92,7 +92,7 @@ func TestRemediationLineageCycleBoundsAndConfinement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := (Store{Root: bounded}).ValidateRemediationLineage(*start); err == nil || !strings.Contains(err.Error(), "/limit") {
+	if err := Remediations(Store{Root: bounded}).ValidateRemediationLineage(*start); err == nil || !strings.Contains(err.Error(), "/limit") {
 		t.Fatalf("bound: %v", err)
 	}
 }
@@ -111,7 +111,7 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 		t.Fatal(err)
 	}
 	sp := lineageSpec(t, root, "repair", "finding:"+att.AttestationID+"/F1@defect-fix")
-	if err := store.ValidateRemediationLineage(*sp); err != nil {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err != nil {
 		t.Fatal(err)
 	}
 	projected, err := GovernanceFor(store).GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
@@ -135,7 +135,7 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 		}
 	}
 	sp.Remediates = []string{"finding:" + att.AttestationID + "/F2@defect-fix"}
-	if err := store.ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/orphan") {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/orphan") {
 		t.Fatalf("missing finding: %v", err)
 	}
 	sp.Remediates = []string{"finding:" + att.AttestationID + "/F1@defect-fix"}
@@ -144,7 +144,7 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 		t.Fatal(err)
 	}
 	backend.Remediates = sp.Remediates
-	if err := store.ValidateRemediationLineage(*backend); err == nil || !strings.Contains(err.Error(), "/cycle") {
+	if err := Remediations(store).ValidateRemediationLineage(*backend); err == nil || !strings.Contains(err.Error(), "/cycle") {
 		t.Fatalf("finding self cycle: %v", err)
 	}
 	att.Findings[0].Action = "tampered"
@@ -153,7 +153,7 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, att.Path, string(raw))
-	if err := store.ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/orphan") {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/orphan") {
 		t.Fatalf("tamper: %v", err)
 	}
 }

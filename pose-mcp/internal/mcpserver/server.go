@@ -1650,7 +1650,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		}
 		return commands.Check(ctx, a.Strict == nil || *a.Strict)
 	case "pose_extension_list":
-		items, err := store.ListExtensions()
+		items, err := pose.ProjectFor(store).ListExtensions()
 		if err != nil {
 			return nil, err
 		}

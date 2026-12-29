@@ -124,8 +124,8 @@ func buildIsolatedMaterial(op *governanceReadViewOperation, store Store, build f
 	base.Root = store.Root
 	resolver, authorized := recordingAuthorization(*store.FederatedResolver)
 	base.FederatedResolver, base.FederatedProjectID = &resolver, store.FederatedProjectID
-	isolatedBase, isolated := base.beginGovernanceReadView()
-	scoped := isolatedBase.withGovernanceReadView(isolated, keptMaterialProducer)
+	isolatedBase, isolated := beginGovernanceReadView(base)
+	scoped := isolated.bindProducer(isolatedBase, keptMaterialProducer)
 	scoped.FederatedProjectID = store.FederatedProjectID
 	// Only this isolated operation may consume provisional batch results.
 	// Its closure is discarded on any protocol, process or diagnostic error.

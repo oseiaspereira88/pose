@@ -166,7 +166,7 @@ type reviewWrites struct {
 
 func reviewWritesFor(s Store) reviewWrites {
 	return reviewWrites{
-		project: s.FederatedProjectID, writeProjectID: s.WriteProjectID,
+		project: s.FederatedProjectID, writeProjectID: ProjectFor(s).WriteProjectID,
 		getCloseoutState: Closeouts(s).GetCloseoutState, loadProvenanceReviewRun: ReviewRuns(s).LoadProvenanceReviewRun,
 		prepareReviewBundle: Bundles(s).PrepareReviewBundle, loadBundle: Evidence(s).LoadReviewBundle,
 		guard: s.withExplicitGovernanceWriteGuard,

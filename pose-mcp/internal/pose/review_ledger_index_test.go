@@ -116,10 +116,10 @@ func TestLedgerSelectionCoverage(t *testing.T) {
 
 func TestLedgerSelectionAuditAndIsolation(t *testing.T) {
 	s := selectionFixture(t, 8)
-	base, view := s.beginGovernanceReadView()
+	base, view := beginGovernanceReadView(s)
 	counts := countLedgerComputations(t)
 	for _, producer := range []string{"first", "second"} {
-		scoped := base.withGovernanceReadView(view, producer)
+		scoped := view.bindProducer(base, producer)
 		if _, err := ReviewArchiveFor(scoped).ReadReviewAttestations("absent"); err != nil {
 			t.Fatal(err)
 		}

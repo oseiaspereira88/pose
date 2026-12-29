@@ -61,7 +61,7 @@ func Closeouts(base Store) CloseoutReader {
 				settings:      ReviewSettingsFor(s),
 				receipts:      Receipts(s),
 				delivery:      DeliveryFor(s),
-				restrictions:  s.GovernedEffectRestrictions}
+				restrictions:  EffectsFor(s).GovernedEffectRestrictions}
 		},
 	}
 }

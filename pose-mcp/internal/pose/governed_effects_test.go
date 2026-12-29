@@ -121,3 +121,26 @@ func replaceOnce(s, old, new string) string {
 	}
 	return s
 }
+
+func TestEffectReaderRechecksRestrictions(t *testing.T) {
+	s := actionFixture(t)
+	adoptAgencyReadiness(t, s, "")
+	reader := EffectsFor(s)
+	check := func(want int) {
+		t.Helper()
+		got, err := reader.GovernedEffectRestrictions(PhaseCloseout, []string{"storage"})
+		if err != nil || len(got) != want {
+			t.Fatalf("restrictions = %v, %v, want %d", got, err, want)
+		}
+	}
+	check(0)
+	view, err := ActionWrites(s).OpenActionRequest(closeoutRequest(), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(1)
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "k1"), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	check(0)
+}

@@ -19,6 +19,27 @@ func (s ReviewSettings) AgencyReadinessAdopted() (bool, error) {
 	return policy.AgencyReadinessVersion == AgencyReadinessPolicyVersion, nil
 }
 
+type EffectReader struct {
+	list   func(string, string) ([]Spec, error)
+	source func() func([]Spec) ([]Obligation, error)
+}
+
+func EffectsFor(s Store) EffectReader {
+	return EffectReader{
+		list: Specs(s).List,
+		source: func() func([]Spec) ([]Obligation, error) {
+			read := actionRequestObligationSource
+			if read == nil {
+				return nil
+			}
+			return func(specs []Spec) ([]Obligation, error) {
+				project := ObligationsFor(s).CurrentObligationSnapshot().Project
+				return read(s, project, specs, false, nil, actionObservation{})
+			}
+		},
+	}
+}
+
 // GovernedEffectRestrictions returns the action-request obligations that
 // restrict phase for the given specs (all specs when slugs is empty). It is
 // recomputed at every call: a write gate never trusts an earlier read.
@@ -26,11 +47,12 @@ func (s ReviewSettings) AgencyReadinessAdopted() (bool, error) {
 // Only action requests are enforced here. Dependencies, review and evidence
 // already have their own gates at these points, and the projection is not a
 // second policy engine on top of them.
-func (s Store) GovernedEffectRestrictions(phase string, slugs []string) ([]Obligation, error) {
-	if actionRequestObligationSource == nil {
+func (s EffectReader) GovernedEffectRestrictions(phase string, slugs []string) ([]Obligation, error) {
+	actions := s.source()
+	if actions == nil {
 		return nil, nil
 	}
-	all, err := Specs(s).List("", "")
+	all, err := s.list("", "")
 	if err != nil {
 		return nil, err
 	}
@@ -44,8 +66,7 @@ func (s Store) GovernedEffectRestrictions(phase string, slugs []string) ([]Oblig
 			specs = append(specs, sp)
 		}
 	}
-	project := ObligationsFor(s).CurrentObligationSnapshot().Project
-	obligations, err := actionRequestObligationSource(s, project, specs, false, nil, actionObservation{})
+	obligations, err := actions(specs)
 	if err != nil {
 		return nil, err
 	}

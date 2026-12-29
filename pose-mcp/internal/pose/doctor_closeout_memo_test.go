@@ -158,11 +158,11 @@ func TestDoctorCloseoutMemoLifetimeClockAndBinding(t *testing.T) {
 		if computes != 0 {
 			t.Fatal("different clock entered memo")
 		}
-		if fresh := query.withoutGovernanceReadView(); fresh.doctorCloseoutMemo != nil || fresh.closeoutTrace != nil {
+		if fresh := withoutGovernanceReadView(query); fresh.doctorCloseoutMemo != nil || fresh.closeoutTrace != nil {
 			t.Fatal("new view retained memo")
 		}
-		_, view := query.beginGovernanceReadView()
-		if fresh := query.withGovernanceReadView(view, "test"); fresh.doctorCloseoutMemo != nil || fresh.closeoutTrace != nil {
+		_, view := beginGovernanceReadView(query)
+		if fresh := view.bindProducer(query, "test"); fresh.doctorCloseoutMemo != nil || fresh.closeoutTrace != nil {
 			t.Fatal("rebound view retained memo")
 		}
 

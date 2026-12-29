@@ -664,7 +664,7 @@ func TestAStaleFulfilledRequestIsReplaced(t *testing.T) {
 	if err != nil || done.State != ActionStateFulfilled || done.Satisfaction != SatisfactionSatisfied {
 		t.Fatalf("the successor: %+v %v", done, err)
 	}
-	if restrictions, err := f.store.GovernedEffectRestrictions(PhaseCloseout, []string{"backend"}); err != nil || len(restrictions) != 0 {
+	if restrictions, err := EffectsFor(f.store).GovernedEffectRestrictions(PhaseCloseout, []string{"backend"}); err != nil || len(restrictions) != 0 {
 		t.Fatalf("still restricted: %+v %v", restrictions, err)
 	}
 }
