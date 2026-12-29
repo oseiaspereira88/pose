@@ -137,7 +137,7 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 	// A run the attempt already recorded, by its dispatch or by a release
 	// interrupted before the receipt, completes the attempt; no second run
 	// is written for it.
-	recorded, found, err := s.recordedAttemptRun(*reserved, candidate.RunID)
+	recorded, found, err := recordedAttemptRun(s.ReadReviewRuns, *reserved, candidate.RunID)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -196,8 +196,8 @@ func withoutOwnWitness(lost []string, runID string) []string {
 
 // recordedAttemptRun finds the latest run recorded for attempt a. own is the
 // run the release would record, whose own missing record is not an unknown.
-func (s Store) recordedAttemptRun(a DelegatedReviewAttempt, own string) (ReviewRun, bool, error) {
-	runs, lost, err := s.ReadReviewRuns(a.BundleID)
+func recordedAttemptRun(readRuns reviewRunsReader, a DelegatedReviewAttempt, own string) (ReviewRun, bool, error) {
+	runs, lost, err := readRuns(a.BundleID)
 	if err != nil {
 		return ReviewRun{}, false, err
 	}

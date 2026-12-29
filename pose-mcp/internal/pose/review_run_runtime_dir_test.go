@@ -97,11 +97,11 @@ func TestRunContinuityTakesTheRuntimeDirectoryBeforeTheClaim(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	prior := ReviewRun{RunID: "rrn-prior", AttemptID: "rat-" + strings.Repeat("ab", 32)}
 	plan := DispatchPlan{predecessor: &prior}
-	dir, err := s.takeContinuationRuntimeDir(context.Background(), plan)
+	dir, err := takeContinuationRuntimeDir(s.Root, s.ReadReviewRuns, context.Background(), plan)
 	if err != nil || dir == "" {
 		t.Fatalf("a free directory was not taken: %q %v", dir, err)
 	}
-	if _, err := s.takeContinuationRuntimeDir(context.Background(), plan); err == nil || !strings.Contains(err.Error(), "already exists") {
+	if _, err := takeContinuationRuntimeDir(s.Root, s.ReadReviewRuns, context.Background(), plan); err == nil || !strings.Contains(err.Error(), "already exists") {
 		t.Fatalf("a taken directory was shared: %v", err)
 	}
 	if entries, _ := os.ReadDir(filepath.Join(s.Root, ".pose")); len(entries) != 0 {
@@ -135,7 +135,8 @@ func TestRunContinuityTheClaimWaitStopsAndHeldPathsAreNamed(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	started := time.Now()
-	existing, pending := Store{Root: t.TempDir()}.awaitContinuationClaim(ctx, ReviewRun{RunID: "rrn-x"})
+	reader := Store{Root: t.TempDir()}
+	existing, pending := awaitContinuationClaim(reader.Root, reader.ReadReviewRuns, ctx, ReviewRun{RunID: "rrn-x"})
 	if existing != nil || pending != nil || time.Since(started) > time.Second {
 		t.Fatalf("a cancelled wait: %v %v after %s", existing, pending, time.Since(started))
 	}
@@ -153,5 +154,25 @@ func TestRunContinuityTheClaimWaitStopsAndHeldPathsAreNamed(t *testing.T) {
 	}
 	if got := previousRoundCheckoutHeld(prior); got != dir {
 		t.Fatalf("the held path is not named: %q", got)
+	}
+}
+
+func TestRecordedAttemptRunRequiresCompleteBundleHistory(t *testing.T) {
+	t.Parallel()
+	attempt := DelegatedReviewAttempt{AttemptID: "attempt", BundleID: "bundle"}
+	runs := []ReviewRun{{AttemptID: "attempt", RunID: "later", EndedAt: "2026-12-02T01:00:00Z"}, {AttemptID: "attempt", RunID: "earlier", EndedAt: "2026-12-01T01:00:00Z"}, {AttemptID: "other", RunID: "unrelated", EndedAt: "2026-12-03T01:00:00Z"}}
+	var losses []string
+	read := func(id string) ([]ReviewRun, []string, error) {
+		if id != attempt.BundleID {
+			t.Fatal(id)
+		}
+		return runs, losses, nil
+	}
+	if got, ok, err := recordedAttemptRun(read, attempt, ""); err != nil || !ok || got.RunID != "later" {
+		t.Fatal(got.RunID, ok, err)
+	}
+	losses = []string{"unreadable witness"}
+	if _, ok, err := recordedAttemptRun(read, attempt, ""); err == nil || ok {
+		t.Fatal("accepted incomplete bundle history")
 	}
 }

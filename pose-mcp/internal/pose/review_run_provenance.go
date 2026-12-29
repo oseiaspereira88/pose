@@ -537,7 +537,7 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 		if priorErr != nil {
 			return fail("the handoff predecessor cannot be read")
 		}
-		section := s.recordedHandoffSection(run, prior)
+		section := recordedHandoffSection(s.ReadDelegationEvents, run, prior)
 		if section == "" {
 			return fail("handoff section differs from the predecessor's record")
 		}
@@ -548,7 +548,7 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 	// earlier round, as earlier engines recorded, was sent none (review
 	// round 24).
 	if e == nil && run.HandsOffFrom == "" && run.Group != "" {
-		cross, cerr := s.crossScopeContinuation(run)
+		cross, cerr := crossScopeContinuation(s.reviewRunRecords, run)
 		if cerr != nil {
 			return fail("the continued run cannot be read")
 		}
@@ -689,12 +689,12 @@ func (s Store) verifyRunProofAsSealed(proof ReviewRunProof, run ReviewRun) (Revi
 
 // runApprovalAsSealed reports whether a run-backed approval of this bundle is verified as it
 // was given: the scope it approved is done.
-func (s Store) runApprovalAsSealed(bundle ReviewBundle) bool {
+func runApprovalAsSealed(lifecycleDone scopeCompletionReader, bundle ReviewBundle) bool {
 	ref, err := ParseScopeRef(bundle.Payload.Scope.Ref)
 	if err != nil {
 		return false
 	}
-	done, err := s.scopeLifecycleDone(ref)
+	done, err := lifecycleDone(ref)
 	return err == nil && done
 }
 
@@ -712,7 +712,7 @@ func (s Store) VerifyReviewRunProofForReading(id, proofID string) (ReviewRunAssu
 	}
 	bundle, be := Evidence(s).LoadReviewBundle(run.BundleID)
 	var assurance ReviewRunAssurance
-	if be == nil && s.runApprovalAsSealed(bundle) {
+	if be == nil && runApprovalAsSealed(s.scopeLifecycleDone, bundle) {
 		assurance, e = s.VerifyReviewRunProofAsSealed(id, proofID)
 	} else {
 		assurance, e = s.VerifyReviewRunProof(id, proofID)
@@ -740,7 +740,7 @@ func (s Store) verifyRunReviewReference(bundle ReviewBundle, att ReviewAttestati
 	}
 	var assurance ReviewRunAssurance
 	var e error
-	if s.runApprovalAsSealed(bundle) {
+	if runApprovalAsSealed(s.scopeLifecycleDone, bundle) {
 		assurance, e = s.VerifyReviewRunProofAsSealed(att.Run.RunID, att.Run.ProofID)
 	} else {
 		assurance, e = s.VerifyReviewRunProof(att.Run.RunID, att.Run.ProofID)

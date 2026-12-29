@@ -238,12 +238,14 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 		{"premises", func(store Store) ([]Obligation, error) {
 			return premiseObligations(store.Root, store.fsys(), project, specs)
 		}},
-		{"falsifiers", func(store Store) ([]Obligation, error) { return store.falsifierObligations(project, specs) }},
+		{"falsifiers", func(store Store) ([]Obligation, error) {
+			return falsifierObligations(store.fsys(), store.GetDeliveryIntegrity, project, specs)
+		}},
 		{"docs-review", func(store Store) ([]Obligation, error) { return store.docsReviewObligations(project) }},
 		{"capability-trigger", func(store Store) ([]Obligation, error) { return store.capabilityTriggerObligations(project) }},
 		{"release", func(store Store) ([]Obligation, error) { return store.releaseQueueObligations(project) }},
 		{"findings", func(store Store) ([]Obligation, error) {
-			return store.findingObligations(project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
+			return findingObligations(store.ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
 		}},
 		{"action-requests", func(store Store) ([]Obligation, error) {
 			if actionRequestObligationSource == nil {

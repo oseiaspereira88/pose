@@ -195,7 +195,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		// unrelated keyed directories or transcripts to fill historical gaps.
 		records, err = s.readReviewRunsOfScopeMemo(scope)
 	} else {
-		records, err = s.readReviewRunsMemo()
+		records, err = readReviewRunsMemo(s.Root, s.fsys(), s.readReviewRunsWitnessed)
 	}
 	missing := err != nil || len(records.lost) > 0
 	if ref.Kind == "spec" && err == nil {

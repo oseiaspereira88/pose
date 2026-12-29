@@ -112,7 +112,8 @@ func TestRunContinuityACancelledTakeReturnsItsContext(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := Store{Root: t.TempDir()}.takeContinuationRuntimeDir(ctx, DispatchPlan{predecessor: &prior})
+	reader := Store{Root: t.TempDir()}
+	_, err := takeContinuationRuntimeDir(reader.Root, reader.ReadReviewRuns, ctx, DispatchPlan{predecessor: &prior})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("a cancelled take: %v", err)
 	}

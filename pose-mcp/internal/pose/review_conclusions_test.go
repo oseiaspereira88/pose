@@ -205,7 +205,7 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	}
 	run := dispatchConclusion(t, f, "interrupted")
 	pending := ReviewConclusion{SchemaVersion: 1, RunID: run.RunID, BundleID: run.BundleID, Scope: run.Scope, State: ReviewConclusionPending, Decision: "approved", ConcludedAt: time.Now().UTC().Format(time.RFC3339Nano)}
-	if _, err := f.store.writeReviewConclusion(pending, nil); err != nil {
+	if _, err := writeReviewConclusion(f.store.Root, f.store.fsys(), f.store.reviewConclusionRel, pending, nil); err != nil {
 		t.Fatal(err)
 	}
 	// An attestation that names the run but is not its signed conclusion is
@@ -249,13 +249,13 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	}
 	// The record lost after the attestation was written: a preview says so
 	// and writes nothing; apply completes it with that attestation.
-	_, raw, _ := f.store.readReviewConclusionRaw(run.RunID)
-	if _, err := f.store.writeReviewConclusion(pending, raw); err != nil {
+	_, raw, _ := readReviewConclusionRaw(f.store.Root, f.store.reviewConclusionRel, run.RunID)
+	if _, err := writeReviewConclusion(f.store.Root, f.store.fsys(), f.store.reviewConclusionRel, pending, raw); err != nil {
 		t.Fatal(err)
 	}
-	_, before, _ := f.store.readReviewConclusionRaw(run.RunID)
+	_, before, _ := readReviewConclusionRaw(f.store.Root, f.store.reviewConclusionRel, run.RunID)
 	preview, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, false, time.Now())
-	_, after, _ := f.store.readReviewConclusionRaw(run.RunID)
+	_, after, _ := readReviewConclusionRaw(f.store.Root, f.store.reviewConclusionRel, run.RunID)
 	if err != nil || string(before) != string(after) || preview.Attestation != first.Attestation {
 		t.Fatalf("a preview wrote or answered wrongly: %+v %v", preview, err)
 	}
@@ -334,9 +334,9 @@ func TestConcludeReviewRunRefusesAnIncompleteRecovery(t *testing.T) {
 	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", c, err)
 	}
-	_, raw, _ := f.store.readReviewConclusionRaw(run.RunID)
+	_, raw, _ := readReviewConclusionRaw(f.store.Root, f.store.reviewConclusionRel, run.RunID)
 	pending := ReviewConclusion{SchemaVersion: 1, RunID: run.RunID, BundleID: run.BundleID, Scope: run.Scope, State: ReviewConclusionPending, Decision: "approved", ConcludedAt: time.Now().UTC().Format(time.RFC3339Nano)}
-	if _, err := f.store.writeReviewConclusion(pending, raw); err != nil {
+	if _, err := writeReviewConclusion(f.store.Root, f.store.fsys(), f.store.reviewConclusionRel, pending, raw); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(f.store.Root, ".pose", "review-attestations", "rva-ffffffffffffffff.json"), []byte("{"), 0o644); err != nil {
@@ -360,7 +360,7 @@ func TestConcludeReviewRunRefusesAnIncompleteRecovery(t *testing.T) {
 	if err := os.Symlink(other, lock); err != nil {
 		t.Skip("no symlinks here")
 	}
-	if _, err := f.store.lockReviewConclusion("rrn-0123456789abcdef"); err == nil {
+	if _, err := lockReviewConclusion(f.store.DelegationPrivateDir, "rrn-0123456789abcdef"); err == nil {
 		t.Fatal("a linked lock was taken")
 	}
 }

@@ -846,7 +846,7 @@ func TestReviewPlanSharesObservedPathsWithinProducer(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", `{"reverse":{"new/file.go":["backend"]}}`)
 	next := ledgerOperation(t, store)
 	var context reviewPlanContext
-	next.loadObservedReviewPaths([]string{"backend"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &context)
+	loadObservedReviewPaths(next.Root, next.fsys(), next.ReadIndex, []string{"backend"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &context)
 	if len(context.ArtifactPaths) != 1 || context.ArtifactPaths[0] != "new/file.go" || counts()["review-paths"] != 2 {
 		t.Fatalf("stale paths %v, counts %v", context.ArtifactPaths, counts())
 	}

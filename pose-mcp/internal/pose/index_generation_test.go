@@ -602,7 +602,7 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 	if _, err := s.PublishIndexGeneration(outputs, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.loadReviewRepoEntries(); err != nil {
+	if _, err := loadReviewRepoEntries(s.Root, s.fsys(), s.ReadIndex); err != nil {
 		t.Fatalf("component map of a current set: %v", err)
 	}
 	if snap := s.CurrentObligationSnapshot(); !strings.HasPrefix(snap.IndexDigest, "sha256:") {
@@ -613,7 +613,7 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", "repo-map.json"), []byte("{\"packages\":[]}\n"), 0o644)
 	_ = os.RemoveAll(filepath.Join(s.Root, ".pose", "indexes", indexGenerationsDir))
 
-	if _, err := s.loadReviewRepoEntries(); !errors.Is(err, ErrIndexGenerationUnavailable) {
+	if _, err := loadReviewRepoEntries(s.Root, s.fsys(), s.ReadIndex); !errors.Is(err, ErrIndexGenerationUnavailable) {
 		t.Fatalf("the review plan used a component map from an unavailable set: %v", err)
 	}
 	snap := s.CurrentObligationSnapshot()
@@ -628,7 +628,7 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 		t.Fatalf("the snapshot does not say the set is unavailable: %v", snap.Limitations)
 	}
 	var plan reviewPlanContext
-	s.loadObservedReviewPaths([]string{"y"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &plan)
+	loadObservedReviewPaths(s.Root, s.fsys(), s.ReadIndex, []string{"y"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &plan)
 	if len(plan.Warnings) != 1 || !strings.Contains(plan.Warnings[0], "observed paths were not used") {
 		t.Fatalf("a plan built without observed paths says nothing: %v", plan.Warnings)
 	}
@@ -1084,5 +1084,27 @@ func TestIndexGenerationABundleFixesOneGenerationForPlanAndEvidence(t *testing.T
 	}
 	if reads != 1 {
 		t.Fatalf("a bundle fixed the generation %d times, want once: its plan and its evidence may come from two generations", reads)
+	}
+}
+
+func TestIndexGenerationReplacementRespectsLegacyPermission(t *testing.T) {
+	s := newIndexStore(t)
+	name := "repo-map.json"
+	old, next := outputsFor("old")[name], outputsFor("next")[name]
+	path := filepath.Join(s.Root, ".pose", "indexes", name)
+	if err := os.WriteFile(path, old, 0600); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ReplaceIndex(name, next); !errors.Is(err, ErrIndexGenerationLegacy) {
+		t.Fatal(err)
+	}
+	if raw, err := os.ReadFile(path); err != nil || string(raw) != string(old) {
+		t.Fatal("strict replacement changed the legacy file", err)
+	}
+	if _, legacy, err := s.ReplaceIndexOrLegacy(name, next); err != nil || !legacy {
+		t.Fatal(legacy, err)
+	}
+	if raw, err := os.ReadFile(path); err != nil || string(raw) != string(next) {
+		t.Fatal("explicit legacy replacement failed", err)
 	}
 }

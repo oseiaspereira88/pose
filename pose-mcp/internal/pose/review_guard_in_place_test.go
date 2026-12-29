@@ -44,7 +44,7 @@ func TestReviewGuardReadsTheIntegrityGraphInPlace(t *testing.T) {
 	_, store := protectedBaselineFixture(t)
 	retained := func() DeliveryIntegrityGraph {
 		var copied DeliveryIntegrityGraph
-		if err := store.viewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) { copied = copyDeliveryIntegrityGraph(graph) }); err != nil {
+		if err := viewDeliveryIntegrity(store.Root, store.ReadIndex, func(graph DeliveryIntegrityGraph) { copied = copyDeliveryIntegrityGraph(graph) }); err != nil {
 			t.Fatal(err)
 		}
 		return copied

@@ -143,7 +143,7 @@ func (d PolicyDocs) publishDelegationActivation(store Store, review []byte) erro
 }
 
 func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byte, read func(string, int64) ([]byte, error)) error {
-	unlock, err := store.lockPrivateName("adoption-locks", "delegated-review")
+	unlock, err := lockPrivateName(store.DelegationPrivateDir, "adoption-locks", "delegated-review")
 	if err != nil {
 		return err
 	}

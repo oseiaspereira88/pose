@@ -4,7 +4,7 @@ slug: pose-continuation-13
 owner: @pose-maintainers
 sensitivity: public-internal
 created_at: 2026-12-28
-last_reviewed_at: 2026-12-28
+last_reviewed_at: 2026-12-29
 expires_at: 2027-01-27
 source_refs:
   spec: "spec:pose-store-facade-retired"
@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 métodos de Store. As 127 extrações usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 636 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 600 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -90,6 +90,29 @@ repetir o plano e submeter a julgamento independente.
 | 14.09 | TestRevisionScope exercita resolução de raízes e dependências aninhadas. | Isolar os demais efeitos e a coordenação entre projetos. |
 | 14.13 | Cinco testes de settings em paralelo, quatro rodadas focadas. | Migrar os testes ainda dependentes do processo global. |
 | 14.02 | TestCoreDirection e auditoria dos executores em delegation e validate, com isolamento Git. | Conciliar o teste antigo de espelhamento com os imports entre pacotes. A regra antiga permaneceu ativa. |
+
+### Segunda passagem exclusiva pela 14.12 em 2026-12-29
+
+Saíram mais 36 métodos privados. A leitura de registros, a retomada e
+as conclusões de revisão agora recebem os leitores necessários. Duas
+funções que apenas encaminhavam leituras foram eliminadas. As duas formas
+de substituir um índice compartilham a mesma trava e consultam a geração
+dentro dela. Só a operação que admite o formato legado pode escrevê-lo.
+A API pública de Store foi mantida.
+
+O teste por AST contou 600 métodos em produção e o limite passou a 600.
+Os três novos testes exercitam histórico incompleto, isenção de contrato
+e permissão de escrita em índice legado. Passaram 154 testes do motor,
+dez da CLI e cinco do MCP, além de build, vet e compilação de todos os
+pacotes. A suíte completa não foi repetida nesta passagem.
+Continuaram as três falhas CLI já observadas na base em
+TestReviewRoundsContinueTheThreadAndAccountForFindings,
+TestReviewRoundsRefuseAnIncompleteAccount e TestReviewRoundsSurviveLossesAndResumes.
+Os dois primeiros recusam a cadeia de diretórios de estado, inclusive
+com XDG_STATE_HOME privado sob /workspace, pois a raiz pertence a outro
+usuário. O terceiro falha na listagem textual. A verificação de propriedade
+permanece intacta. A aposentadoria de Store ainda exige migrar as demais
+capacidades e comparar integralmente as saídas e as provas.
 
 ### Frentes 11 a 13
 
@@ -182,40 +205,7 @@ usuário cujo environ retornou permission denied. Não foi possível comprovar
 a origem. O motor mantém a recusa quando não consegue confirmar a saída.
 
 Sem as demais baterias concorrentes, os dois testes passaram 60/60 com
-`go test -count=30 ./internal/mcpserver -run '^Test(ToolsCall_ActionFulfil|RunProvenanceMCPReadsCurrentMachineProof)
-
-## Next checks
-
-1. Executar a matriz registrada em checkout confiável, resolver a evidência
-   de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Concentrar a próxima extração em execução, persistência e recuperação
-   de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. A meta de 600 não justifica wrappers artificiais.
-3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
-   ensaio de processos por usuário. Conferir os consumidores das três rotas.
-4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.
-   Preservar a invalidação diante de mudanças no repositório.
-
-## Risks
-
-Nenhuma spec foi considerada pronta para fechamento automático. Permanecem
-as dependências de cgroup v2 gravável e delegado, Windows e macOS nativos,
-decisões de armazenamento e arquivo, autorizações externas, operadores,
-revisões independentes e ambientes de produção. Não descartar material
-inconclusivo nem transportar uma geração produzida para outro commit.
-
-## Next owner
-
-@pose-maintainers coordena a revisão independente e a nova qualificação.
-
-## References
-
-- knowledge:pose-continuation-12
-- knowledge:pose-continuation-11
-- spec:pose-store-facade-retired
-- spec:pose-capability-package-pilot-settings
-- spec:pose-attention-read-under-a-second
-`.
+`go test -count=30 ./internal/mcpserver -run '^Test(ToolsCall_ActionFulfil|RunProvenanceMCPReadsCurrentMachineProof)$'`.
 A intermitência sob carga permanece aberta.
 
 ## Next checks
@@ -224,7 +214,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. A meta de 600 não justifica wrappers artificiais.
+   retirar métodos públicos. Preservar o teto de 600 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

@@ -155,6 +155,9 @@ func ReadPublishedIndexFileIn(files Files, root, name string) ([]byte, error) {
 func (s Store) ReadIndexGeneration() IndexGenerationView {
 	return indexReader(s.fsys(), s.Root).ReadIndexGeneration()
 }
+
+type indexFileReader func(string) ([]byte, IndexGenerationStatus, error)
+
 func (s Store) ReadIndex(name string) ([]byte, IndexGenerationStatus, error) {
 	return indexReader(s.fsys(), s.Root).ReadIndex(name, s.indexPin, s.governanceIndexConsumed)
 }
@@ -246,23 +249,10 @@ func (s Store) ReplaceIndex(name string, data []byte) (IndexGenerationReceipt, e
 	var receipt IndexGenerationReceipt
 	err := s.withGovernanceWriteGuard("index.replace", func(guarded Store) error {
 		var err error
-		receipt, err = guarded.replaceIndex(name, data)
+		receipt, _, err = replaceIndex(guarded.Root, guarded.fsys(), guarded.ReadIndexGeneration, name, data, false)
 		return err
 	})
 	return receipt, indexGenerationGuardError(s.Root, err)
-}
-
-func (s Store) replaceIndex(name string, data []byte) (IndexGenerationReceipt, error) {
-	unlock, err := lockIndexes(s.Root, s.fsys(), "index.replace")
-	if err != nil {
-		return IndexGenerationReceipt{}, err
-	}
-	defer unlock()
-	view := s.ReadIndexGeneration()
-	if view.Status == IndexGenerationLegacy {
-		return IndexGenerationReceipt{}, ErrIndexGenerationLegacy
-	}
-	return replaceUnderLock(s.Root, s.fsys(), view, name, data)
 }
 
 func replaceUnderLock(projectRoot string, sourceFS Files, view IndexGenerationView, name string, data []byte) (IndexGenerationReceipt, error) {
@@ -293,29 +283,34 @@ func replaceUnderLock(projectRoot string, sourceFS Files, view IndexGenerationVi
 // legacy reports that the file was written without a generation.
 func (s Store) ReplaceIndexOrLegacy(name string, data []byte) (receipt IndexGenerationReceipt, legacy bool, err error) {
 	err = s.withGovernanceWriteGuard("index.replace", func(guarded Store) error {
-		receipt, legacy, err = guarded.replaceIndexOrLegacy(name, data)
+		receipt, legacy, err = replaceIndex(guarded.Root, guarded.fsys(), guarded.ReadIndexGeneration, name, data, true)
 		return err
 	})
 	return receipt, legacy, indexGenerationGuardError(s.Root, err)
 }
 
-func (s Store) replaceIndexOrLegacy(name string, data []byte) (receipt IndexGenerationReceipt, legacy bool, err error) {
-	unlock, err := lockIndexes(s.Root, s.fsys(), "index.replace")
+// Both entry points read the generation only after acquiring the index lock.
+// Only ReplaceIndexOrLegacy permits a write outside a generation.
+func replaceIndex(projectRoot string, sourceFS Files, readGeneration func() IndexGenerationView, name string, data []byte, allowLegacy bool) (receipt IndexGenerationReceipt, legacy bool, err error) {
+	unlock, err := lockIndexes(projectRoot, sourceFS, "index.replace")
 	if err != nil {
 		return IndexGenerationReceipt{}, false, err
 	}
 	defer unlock()
-	view := s.ReadIndexGeneration()
+	view := readGeneration()
 	if view.Status == IndexGenerationLegacy {
+		if !allowLegacy {
+			return IndexGenerationReceipt{}, false, ErrIndexGenerationLegacy
+		}
 		if err := indexFault("replace-legacy-before-write"); err != nil {
 			return IndexGenerationReceipt{}, true, err
 		}
-		if err := s.fsys().Publish(filepath.Join(indexDir(s.Root), name), data, 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny}); err != nil {
+		if err := sourceFS.Publish(filepath.Join(indexDir(projectRoot), name), data, 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny}); err != nil {
 			return IndexGenerationReceipt{}, true, err
 		}
 		return IndexGenerationReceipt{}, true, nil
 	}
-	receipt, err = replaceUnderLock(s.Root, s.fsys(), view, name, data)
+	receipt, err = replaceUnderLock(projectRoot, sourceFS, view, name, data)
 	return receipt, false, err
 }
 

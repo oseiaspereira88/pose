@@ -557,7 +557,7 @@ func (s Store) reviewRunLedgerFindingsMatching(match func(ReviewRun) bool, trans
 	// inventory that cannot be read is one too (batch review round 8, N1,
 	// N3).
 	if transcripts {
-		runs, lost, err := s.readAllReviewRuns()
+		runs, lost, err := s.readReviewRunsWitnessed("", nil)
 		if err != nil {
 			findings = append(findings, "the review run records cannot be listed: "+err.Error())
 		}

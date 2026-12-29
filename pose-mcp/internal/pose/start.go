@@ -73,8 +73,8 @@ func (s Store) AtomicStartAdopted() (bool, error) {
 }
 
 // atomicStartCutoff is the policy's atomic_start_adopted_at, or "".
-func (s Store) atomicStartCutoff() string {
-	policy, err := s.GetReviewPolicy()
+func atomicStartCutoff(readPolicy func() (ReviewPolicy, error)) string {
+	policy, err := readPolicy()
 	if err != nil {
 		return ""
 	}
@@ -282,7 +282,7 @@ func (s Store) GetStartStatus(slug string) (StartStatus, error) {
 			// capability: it is reported, never blocked (spec
 			// pose-atomic-start-adoption-cutoff). Without a cutoff the
 			// capability applies to every spec, as before.
-			if cutoff := s.atomicStartCutoff(); cutoff != "" && spec.CreatedAt != "" && spec.CreatedAt < cutoff {
+			if cutoff := atomicStartCutoff(s.GetReviewPolicy); cutoff != "" && spec.CreatedAt != "" && spec.CreatedAt < cutoff {
 				status.Notes = append(status.Notes, fmt.Sprintf("spec was created on %s, before atomic start was adopted on %s; its nodes stay legacy-unbaselined and nothing is required", spec.CreatedAt, cutoff))
 			} else {
 				status.Reconciliation = append(status.Reconciliation, fmt.Sprintf("spec is %s without a recorded start; its nodes stay legacy-unbaselined until a baseline is recorded explicitly", spec.Status))

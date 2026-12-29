@@ -459,7 +459,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 	if err != nil {
 		return context, err
 	}
-	entries, err := s.loadReviewRepoEntries()
+	entries, err := loadReviewRepoEntries(s.Root, s.fsys(), s.ReadIndex)
 	if err != nil {
 		context.Blockers = append(context.Blockers, err.Error())
 	}
@@ -525,7 +525,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 			}
 		}
 	}
-	s.loadObservedReviewPaths(context.SpecSlugs, entries, addEntry, unmapped, &context)
+	loadObservedReviewPaths(s.Root, s.fsys(), s.ReadIndex, context.SpecSlugs, entries, addEntry, unmapped, &context)
 	for _, key := range reviewSortedKeys(unmapped) {
 		context.Warnings = append(context.Warnings, "unmapped review component "+key)
 	}
@@ -631,12 +631,12 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 	return specs, nil
 }
 
-func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
+func loadReviewRepoEntries(projectRoot string, sourceFS Files, readIndex indexFileReader) ([]reviewRepoEntry, error) {
 	entries := []reviewRepoEntry{}
 	seen := map[string]bool{}
 
 	// 1. Try .pose/indexes/repo-map.json if present
-	raw, _, mapErr := s.ReadIndex("repo-map.json")
+	raw, _, mapErr := readIndex("repo-map.json")
 	if errors.Is(mapErr, ErrIndexGenerationUnavailable) {
 		return nil, fmt.Errorf("review component map is unavailable: %w", mapErr)
 	}
@@ -656,7 +656,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 					continue
 				}
 				entry.Path = filepath.ToSlash(filepath.Clean(entry.Path))
-				if err := validateReviewPath(s.fsys(), s.Root, entry.Path); err != nil {
+				if err := validateReviewPath(sourceFS, projectRoot, entry.Path); err != nil {
 					return nil, fmt.Errorf("review component map path %q is unsafe: %w", entry.Path, err)
 				}
 				if !seen[entry.Path] {
@@ -668,7 +668,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	}
 
 	// 2. Load from .pose/indexes/module-metadata.json if present
-	if raw, err := s.fsys().ReadFile(InstancePath(s.Root, "indexes/module-metadata.json")); err == nil {
+	if raw, err := sourceFS.ReadFile(InstancePath(projectRoot, "indexes/module-metadata.json")); err == nil {
 		var meta struct {
 			Modules map[string]struct {
 				Domain            string `json:"domain"`
@@ -683,7 +683,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 				if cleanPath == "." || cleanPath == "" || strings.HasPrefix(cleanPath, ".tmp/") {
 					continue
 				}
-				if err := validateReviewPath(s.fsys(), s.Root, cleanPath); err == nil && !seen[cleanPath] {
+				if err := validateReviewPath(sourceFS, projectRoot, cleanPath); err == nil && !seen[cleanPath] {
 					seen[cleanPath] = true
 					entries = append(entries, reviewRepoEntry{
 						Name:              filepath.Base(cleanPath),
@@ -700,9 +700,9 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	}
 
 	// 3. Load from .pose/state/components/*.json if present
-	if compFiles, err := GlobIn(s.fsys(), InstancePath(s.Root, "state/components/*.json")); err == nil {
+	if compFiles, err := GlobIn(sourceFS, InstancePath(projectRoot, "state/components/*.json")); err == nil {
 		for _, compFile := range compFiles {
-			if raw, err := s.fsys().ReadFile(compFile); err == nil {
+			if raw, err := sourceFS.ReadFile(compFile); err == nil {
 				var comp struct {
 					ComponentSlug string `json:"component_slug"`
 					RootPath      string `json:"root_path"`
@@ -719,7 +719,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 					}
 					cleanPath := filepath.ToSlash(filepath.Clean(path))
 					if cleanPath != "." && cleanPath != "" && !seen[cleanPath] {
-						if err := validateReviewPath(s.fsys(), s.Root, cleanPath); err == nil {
+						if err := validateReviewPath(sourceFS, projectRoot, cleanPath); err == nil {
 							seen[cleanPath] = true
 							entries = append(entries, reviewRepoEntry{
 								Name:     slug,
@@ -735,7 +735,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	}
 
 	// 4. Auto-discover top-level component directories in project root if they exist
-	if dirEntries, err := s.fsys().ReadDir(s.Root); err == nil {
+	if dirEntries, err := sourceFS.ReadDir(projectRoot); err == nil {
 		for _, de := range dirEntries {
 			if !de.IsDir() {
 				continue
@@ -746,7 +746,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 			}
 			cleanPath := filepath.ToSlash(filepath.Clean(name))
 			if !seen[cleanPath] {
-				if err := validateReviewPath(s.fsys(), s.Root, cleanPath); err == nil {
+				if err := validateReviewPath(sourceFS, projectRoot, cleanPath); err == nil {
 					seen[cleanPath] = true
 					entries = append(entries, reviewRepoEntry{
 						Name: name,
@@ -767,8 +767,8 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	return entries, nil
 }
 
-func (s Store) loadObservedReviewPaths(specs []string, entries []reviewRepoEntry, add func(reviewRepoEntry, string), unmapped map[string]bool, context *reviewPlanContext) {
-	raw, _, err := s.ReadIndex("delivery-integrity.json")
+func loadObservedReviewPaths(projectRoot string, sourceFS Files, readIndex indexFileReader, specs []string, entries []reviewRepoEntry, add func(reviewRepoEntry, string), unmapped map[string]bool, context *reviewPlanContext) {
+	raw, _, err := readIndex("delivery-integrity.json")
 	if errors.Is(err, ErrIndexGenerationUnavailable) {
 		// An unavailable set is not an empty one: say that observed paths could
 		// not be read instead of reporting a plan built without them as whole.
@@ -780,7 +780,7 @@ func (s Store) loadObservedReviewPaths(specs []string, entries []reviewRepoEntry
 	}
 	// Keep reading the index for its binding and freshness. Only the
 	// read-only projection of these exact bytes is shared across plans.
-	reverse, _, err := memoizedLedgerRead(s.fsys(), "review-paths\x00"+s.Root+"\x00"+digestBytes(raw), func() (map[string][]string, error) {
+	reverse, _, err := memoizedLedgerRead(sourceFS, "review-paths\x00"+projectRoot+"\x00"+digestBytes(raw), func() (map[string][]string, error) {
 		var graph struct {
 			Reverse map[string][]string `json:"reverse"`
 		}
@@ -798,7 +798,7 @@ func (s Store) loadObservedReviewPaths(specs []string, entries []reviewRepoEntry
 		for _, slug := range slugs {
 			if wanted[slug] {
 				context.ArtifactPaths = append(context.ArtifactPaths, path)
-				mapReviewPath(s.Root, s.fsys(), entries, path, "observed:"+slug+":"+path, add, unmapped, context)
+				mapReviewPath(projectRoot, sourceFS, entries, path, "observed:"+slug+":"+path, add, unmapped, context)
 				break
 			}
 		}

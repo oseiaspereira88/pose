@@ -47,8 +47,8 @@ func (s Store) CausalityCloseoutAdopted() (bool, error) {
 }
 
 // causalityCloseoutCutoff is the policy's causality_closeout_adopted_at, or "".
-func (s Store) causalityCloseoutCutoff() string {
-	policy, err := s.GetReviewPolicy()
+func causalityCloseoutCutoff(readPolicy func() (ReviewPolicy, error)) string {
+	policy, err := readPolicy()
 	if err != nil {
 		return ""
 	}
@@ -58,7 +58,7 @@ func (s Store) causalityCloseoutCutoff() string {
 // causalityCloseoutExempts reports whether the adoption cutoff keeps the
 // contract off this scope.
 func (s Store) causalityCloseoutExempts(scope ScopeRef) bool {
-	return s.reviewScopeCreatedBefore(scope, s.causalityCloseoutCutoff())
+	return s.reviewScopeCreatedBefore(scope, causalityCloseoutCutoff(s.GetReviewPolicy))
 }
 
 // reviewScopeCreatedBefore reports whether every spec in scope was created

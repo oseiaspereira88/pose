@@ -766,7 +766,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	// A previous round that continued another scope's session belongs to the
 	// group's process that ran it: an ordinary round does not resume it (D16;
 	// review round 24).
-	groupHeld, groupErr := s.crossScopeContinuation(*prior)
+	groupHeld, groupErr := crossScopeContinuation(s.reviewRunRecords, *prior)
 	// Evaluated once, so the reason names the path that was held (review
 	// round 1, N6).
 	heldPath := previousRoundCheckoutHeld(*prior)
@@ -1181,11 +1181,11 @@ func reviewRunLaunched(run ReviewRun) bool {
 // of another scope: only a group's process does that (D16), so the predicate
 // is read from the bound records, in any round and for records written by
 // earlier engines (review round 24).
-func (s Store) crossScopeContinuation(run ReviewRun) (bool, error) {
+func crossScopeContinuation(readRecords func() ([]ReviewRun, []string, error), run ReviewRun) (bool, error) {
 	if !run.Thread.continued() || run.Thread.From == "" {
 		return false, nil
 	}
-	scope, err := s.reviewRunScope(run.Thread.From)
+	scope, err := reviewRunScope(readRecords, run.Thread.From)
 	if err != nil {
 		return false, err
 	}
@@ -1195,8 +1195,8 @@ func (s Store) crossScopeContinuation(run ReviewRun) (bool, error) {
 // reviewRunScope reads only the scope recorded for a run: choosing the group
 // section needs no lineage of that scope, so a transcript lost elsewhere in
 // it does not invalidate the continuing run's proof (review round 25).
-func (s Store) reviewRunScope(id string) (string, error) {
-	all, lost, err := s.reviewRunRecords()
+func reviewRunScope(readRecords func() ([]ReviewRun, []string, error), id string) (string, error) {
+	all, lost, err := readRecords()
 	if err != nil {
 		return "", err
 	}

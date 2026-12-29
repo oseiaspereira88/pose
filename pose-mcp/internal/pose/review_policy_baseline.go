@@ -91,7 +91,7 @@ func (s Store) resolveReviewGovernanceGuard(scope ScopeRef) reviewGovernanceGuar
 	}
 	// The guard only reads the graph: it reads the retained one in place and
 	// keeps nothing it reaches, only the strings it derives.
-	err = s.viewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {
+	err = viewDeliveryIntegrity(s.Root, s.ReadIndex, func(graph DeliveryIntegrityGraph) {
 		sets := []*ChangeSet{}
 		for i := range graph.ChangeSets {
 			if wanted[graph.ChangeSets[i].Spec] {

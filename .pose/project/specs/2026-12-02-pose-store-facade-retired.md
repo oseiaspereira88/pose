@@ -42,6 +42,19 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/causality_closeout.go
+- modified: pose-mcp/internal/pose/escalation_lock_cancel_test.go
+- modified: pose-mcp/internal/pose/falsifier_observation.go
+- modified: pose-mcp/internal/pose/governing_contracts_test.go
+- modified: pose-mcp/internal/pose/obligation_sources.go
+- modified: pose-mcp/internal/pose/obligation_sources_test.go
+- modified: pose-mcp/internal/pose/review_conclusions_test.go
+- modified: pose-mcp/internal/pose/review_guard_in_place_test.go
+- modified: pose-mcp/internal/pose/review_plan_test.go
+- modified: pose-mcp/internal/pose/review_resume_race_test.go
+- modified: pose-mcp/internal/pose/review_rounds.go
+- modified: pose-mcp/internal/pose/review_run_runtime_dir_test.go
+- modified: pose-mcp/internal/pose/start.go
 - modified: pose-mcp/internal/pose/live_policy_reads_test.go
 - modified: pose-mcp/internal/pose/action_lifecycle.go
 - modified: pose-mcp/internal/pose/action_lifecycle_authority_test.go
@@ -286,6 +299,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-29 · Continuidade 13. R1–3. Segunda passagem de 636 para 600 métodos privados e públicos no total. Saíram 36 métodos privados ligados a revisões, continuidades, conclusões, obrigações, governança e índices. Leituras injetadas preservam o momento da consulta e a vista do chamador. TestStoreMethodBudget limita o total a 600. Passaram 154 testes do motor, dez da CLI e cinco MCP. Três falhas de ReviewRounds já reproduzidas na base continuam abertas. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 13. A suíte revelou que TestOnlyTheSigningGateIsReadFromLivePolicy buscava apenas a forma de método. A auditoria agora reconhece também a função extraída e rejeita confusão com uma variável local homônima. Passaram os testes do leitor, os gates selados, o limite por AST e a compilação Linux 386. Evidências e limites em knowledge:pose-continuation-13.
 

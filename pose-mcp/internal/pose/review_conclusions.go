@@ -81,13 +81,15 @@ func (s Store) reviewConclusionRel(runID, bundleID string) (string, error) {
 	return place.Conclusion, nil
 }
 
+type conclusionResolver func(string, string) (string, error)
+
 // reviewConclusionFile is reviewConclusionRel joined to the root.
-func (s Store) reviewConclusionFile(runID, bundleID string) (string, error) {
-	rel, err := s.reviewConclusionRel(runID, bundleID)
+func reviewConclusionFile(projectRoot string, conclusionRel conclusionResolver, runID, bundleID string) (string, error) {
+	rel, err := conclusionRel(runID, bundleID)
 	if err != nil {
 		return "", err
 	}
-	return InstancePath(s.Root, rel), nil
+	return InstancePath(projectRoot, rel), nil
 }
 
 // ReadReviewConclusion is the conclusion record of run, if any.
@@ -95,15 +97,15 @@ func (s Store) ReadReviewConclusion(runID string) (*ReviewConclusion, error) {
 	if !validAttemptFileName(runID) {
 		return nil, fmt.Errorf("pose: %q is not a run id", runID)
 	}
-	c, _, err := s.readReviewConclusionRaw(runID)
+	c, _, err := readReviewConclusionRaw(s.Root, s.reviewConclusionRel, runID)
 	return c, err
 }
 
 // readReviewConclusionRaw is the conclusion record of run and the bytes it
 // was parsed from: one read, so what is judged is what a write expects
 // (review round 2, B4).
-func (s Store) readReviewConclusionRaw(runID string) (*ReviewConclusion, []byte, error) {
-	file, err := s.reviewConclusionFile(runID, "")
+func readReviewConclusionRaw(projectRoot string, conclusionRel conclusionResolver, runID string) (*ReviewConclusion, []byte, error) {
+	file, err := reviewConclusionFile(projectRoot, conclusionRel, runID, "")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -393,16 +395,18 @@ func differingItems[T any](kind string, got, want []T) []string {
 // conclusion of the same run to finish.
 const reviewConclusionLockWait = 2 * time.Minute
 
+type privateDirResolver func(string) (string, error)
+
 // lockPrivateName holds an exclusive lock on name in a private directory,
 // waiting while another process holds it.
-func (s Store) lockPrivateName(dir, name string) (func(), error) {
-	return s.lockPrivateNameContext(context.Background(), dir, name)
+func lockPrivateName(privateDir privateDirResolver, dir, name string) (func(), error) {
+	return lockPrivateNameContext(privateDir, context.Background(), dir, name)
 }
 
 // lockPrivateNameContext is lockPrivateName whose wait ends when ctx does
 // (batch round 27, groups escalation lock wait).
-func (s Store) lockPrivateNameContext(ctx context.Context, dir, name string) (func(), error) {
-	base, err := s.DelegationPrivateDir(dir)
+func lockPrivateNameContext(privateDir privateDirResolver, ctx context.Context, dir, name string) (func(), error) {
+	base, err := privateDir(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -437,8 +441,8 @@ func (s Store) lockPrivateNameContext(ctx context.Context, dir, name string) (fu
 // private file that the system releases when the process ends, so a
 // reservation nobody holds was interrupted, and two conclusions of one run
 // never decide at once (review round 2, B1).
-func (s Store) lockReviewConclusion(runID string) (func(), error) {
-	dir, err := s.DelegationPrivateDir("conclusion-locks")
+func lockReviewConclusion(privateDir privateDirResolver, runID string) (func(), error) {
+	dir, err := privateDir("conclusion-locks")
 	if err != nil {
 		return nil, err
 	}
@@ -503,13 +507,13 @@ func (s Store) ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (
 
 func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error) {
 	if apply {
-		unlock, err := s.lockReviewConclusion(id)
+		unlock, err := lockReviewConclusion(s.DelegationPrivateDir, id)
 		if err != nil {
 			return ReviewConclusion{}, err
 		}
 		defer unlock()
 	}
-	existing, existingRaw, err := s.readReviewConclusionRaw(id)
+	existing, existingRaw, err := readReviewConclusionRaw(s.Root, s.reviewConclusionRel, id)
 	if err != nil {
 		return ReviewConclusion{}, err
 	}
@@ -659,7 +663,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	// recover if this one is interrupted.
 	pending := result
 	pending.State, pending.Reasons = ReviewConclusionPending, nil
-	reservation, err := s.writeReviewConclusion(pending, takeOver)
+	reservation, err := writeReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, pending, takeOver)
 	if err != nil {
 		return result, err
 	}
@@ -740,22 +744,22 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 
 // writeReviewConclusion writes result where nothing is, or in place of the
 // bytes over when over is set, and returns what it wrote.
-func (s Store) writeReviewConclusion(result ReviewConclusion, over []byte) ([]byte, error) {
-	rel, err := s.reviewConclusionRel(result.RunID, result.BundleID)
+func writeReviewConclusion(projectRoot string, sourceFS Files, conclusionRel conclusionResolver, result ReviewConclusion, over []byte) ([]byte, error) {
+	rel, err := conclusionRel(result.RunID, result.BundleID)
 	if err != nil {
 		return nil, err
 	}
-	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, path.Dir(rel), true); err != nil {
+	if _, err := ensureReviewArtifactDirIn(sourceFS, projectRoot, path.Dir(rel), true); err != nil {
 		return nil, err
 	}
-	file := InstancePath(s.Root, rel)
+	file := InstancePath(projectRoot, rel)
 	raw, _ := json.MarshalIndent(result, "", "  ")
 	raw = append(raw, '\n')
 	expect := PublishExpectation{Mode: ExpectAbsent}
 	if over != nil {
 		expect = ExpectBytes(over, true)
 	}
-	_, err = publishProof(s.fsys(), "review-conclusion", file, raw, expect)
+	_, err = publishProof(sourceFS, "review-conclusion", file, raw, expect)
 	return raw, err
 }
 
@@ -766,7 +770,7 @@ func (s Store) publishReviewConclusion(result ReviewConclusion, apply bool, over
 	if !apply {
 		return result, nil
 	}
-	if _, err := s.writeReviewConclusion(result, over); err != nil {
+	if _, err := writeReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, result, over); err != nil {
 		// A lost sync or a mismatched postimage cannot establish a replay.
 		if errors.Is(err, ErrPublishUnsynced) {
 			return result, err
@@ -775,7 +779,7 @@ func (s Store) publishReviewConclusion(result ReviewConclusion, apply bool, over
 		// concurrent writer's: the failure is returned, not hidden as a
 		// replay (batch round 14, ledger F3).
 		if over != nil {
-			if file, ferr := s.reviewConclusionFile(result.RunID, result.BundleID); ferr != nil {
+			if file, ferr := reviewConclusionFile(s.Root, s.reviewConclusionRel, result.RunID, result.BundleID); ferr != nil {
 				return ReviewConclusion{}, ferr
 			} else if current, rerr := s.fsys().ReadFile(file); rerr == nil && bytes.Equal(current, over) {
 				return result, err

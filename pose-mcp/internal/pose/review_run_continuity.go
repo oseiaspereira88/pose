@@ -603,7 +603,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// (D16): a member's first round that continued it is not resumed from
 	// another process; it is reviewed again in a session of its own (review
 	// round 13, resume-enters-group-session).
-	if cross, cerr := s.crossScopeContinuation(*prior); cerr != nil || cross {
+	if cross, cerr := crossScopeContinuation(s.reviewRunRecords, *prior); cerr != nil || cross {
 		err := fmt.Errorf("pose: run %s continued the session of review group %s, which only the process running the group continues; review the scope again in a session of its own: pose delegate review %s --group %s --reason \"the group run was interrupted\"", prior.RunID, prior.Group, prior.Scope, prior.Group)
 		// A proved cross-scope continuation is classified, so a batch seals
 		// the scope again and reviews it in a group of its own (batch round
@@ -638,7 +638,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 		// Another resume takes the directory just before its claim: a claim
 		// that appears meanwhile makes this one pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
-		existing, pending := s.awaitContinuationClaim(ctx, *prior)
+		existing, pending := awaitContinuationClaim(s.Root, s.ReadReviewRuns, ctx, *prior)
 		if pending != nil {
 			plan.PendingContinuation = pending
 			return plan, nil
@@ -842,15 +842,15 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []stri
 // PendingReviewInterruptions returns only the latest interrupted endpoint of each
 // attempt; the public summaries deliberately contain no vendor session material.
 func (s Store) PendingReviewInterruptions() ([]ReviewRunSummary, []string) {
-	return s.reviewInterruptedRuns(false)
+	return reviewInterruptedRuns(s.ReadReviewRuns, false)
 }
 
 func (s Store) ReviewInterruptedRuns() ([]ReviewRunSummary, []string) {
-	return s.reviewInterruptedRuns(true)
+	return reviewInterruptedRuns(s.ReadReviewRuns, true)
 }
 
-func (s Store) reviewInterruptedRuns(includeContinued bool) ([]ReviewRunSummary, []string) {
-	runs, lost, e := s.ReadReviewRuns("")
+func reviewInterruptedRuns(readRuns reviewRunsReader, includeContinued bool) ([]ReviewRunSummary, []string) {
+	runs, lost, e := readRuns("")
 	if e != nil {
 		lost = append(lost, e.Error())
 	}

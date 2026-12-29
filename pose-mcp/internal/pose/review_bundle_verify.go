@@ -351,7 +351,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 				// apply, and says its own reason (batch round 32, Reason6).
 				carried, carryWhy := true, ""
 				if len(lost) == 0 && len(children) == 0 && bundle != nil && att != nil && carryableDecision(*bundle, *att) {
-					carried, carryWhy = s.approvalCarriesHereWhy(*bundle, prepared, s.reviewedCheckoutOf(*bundle, att))
+					carried, carryWhy = s.approvalCarriesHereWhy(*bundle, prepared, reviewedCheckoutOf(s.ReadReviewRuns, *bundle, att))
 				}
 				switch {
 				case len(lost) > 0:
@@ -1801,9 +1801,9 @@ func unboundAnchorAmbiguity(git func(args ...string) ([]byte, error), slug, head
 // approvedChangeSetCommits are the commits of the change sets the approved
 // bundle names, as the published index records them; empty when none can be
 // read.
-func (s Store) approvedChangeSetCommits(approved ReviewBundle) map[string]bool {
+func approvedChangeSetCommits(readIntegrity deliveryIntegrityReader, approved ReviewBundle) map[string]bool {
 	out := map[string]bool{}
-	graph, err := s.GetDeliveryIntegrity("")
+	graph, err := readIntegrity("")
 	if err != nil {
 		return out
 	}
@@ -1952,7 +1952,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// that checkout is the head the walk starts from: only a review with no
 	// such proof is held to the change set's head (batch round 48, Bound4).
 	if !(reviewed != "" && isGitRevision(reviewed)) {
-		csHead, why := approvedChangeSetHead(git, s.approvedChangeSetCommits(approved))
+		csHead, why := approvedChangeSetHead(git, approvedChangeSetCommits(s.GetDeliveryIntegrity, approved))
 		if why != "" {
 			return false, why + "; bundle " + approved.BundleID + "'s approval is not carried without a run bound to the checkout it reviewed"
 		}
@@ -1972,7 +1972,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// subject head set to the revert itself no longer skips the walk, and
 	// an anchor with no such commit is ambiguous (batch round 33, Anchor7).
 	if reviewed == "" {
-		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known, s.approvedChangeSetCommits(approved)); why != "" {
+		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known, approvedChangeSetCommits(s.GetDeliveryIntegrity, approved)); why != "" {
 			return false, why
 		}
 	}
@@ -2043,11 +2043,11 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 
 // reviewedCheckoutOf is the batch-head checkout the run behind att reviewed,
 // or "" when att names no run of bundle that checked one out.
-func (s Store) reviewedCheckoutOf(bundle ReviewBundle, att *ReviewAttestation) string {
+func reviewedCheckoutOf(readRuns reviewRunsReader, bundle ReviewBundle, att *ReviewAttestation) string {
 	if att == nil || att.Run == nil || att.Run.RunID == "" {
 		return ""
 	}
-	runs, _, err := s.ReadReviewRuns(bundle.BundleID)
+	runs, _, err := readRuns(bundle.BundleID)
 	if err != nil {
 		return ""
 	}

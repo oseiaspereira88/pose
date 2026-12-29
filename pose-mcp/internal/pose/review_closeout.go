@@ -1770,7 +1770,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	if older := len(attemptsRead.Coverage.LossesFor(ref)) - len(attemptsRead.HistoryUncertainAfter(ref, current.ReviewedAt, current.ReviewID)); older > 0 {
 		eval.Warnings = append(eval.Warnings, fmt.Sprintf("%d unreadable review record(s) predate the current attempt and cannot have superseded it", older))
 	}
-	legacyPlanExempt := s.componentAwareLegacyAttemptExempt(scope, policy, current)
+	legacyPlanExempt := componentAwareLegacyAttemptExempt(s.scopeLifecycleDone, scope, policy, current)
 	// Reconciling a profile's evidence classes changes the effective plan, and a
 	// completed scope's attempt is compared against the plan as it is today. So
 	// renaming `test` to the three classes that can actually be produced makes
@@ -1778,7 +1778,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	// reviewed. This exemption is narrower than legacyPlanExempt: the criteria
 	// and tools still stand, only the digest comparison and the class match are
 	// waived, and only for a scope already done whose review predates the date.
-	vocabularyExempt := s.evidenceVocabularyLegacyExempt(scope, policy, current)
+	vocabularyExempt := evidenceVocabularyLegacyExempt(s.scopeLifecycleDone, scope, policy, current)
 	if vocabularyExempt {
 		eval.Warnings = append(eval.Warnings, "completed scope retains its approved review recorded before the evidence vocabulary was reconciled")
 	}
@@ -1792,7 +1792,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	// their own contracts, and `pose check --strict` failed on the first
 	// unrelated done spec it reached. Naming the third one is the fix the
 	// pattern already prescribes.
-	judgmentExempt := s.explicitJudgmentLegacyExempt(scope, policy, current)
+	judgmentExempt := explicitJudgmentLegacyExempt(s.scopeLifecycleDone, scope, policy, current)
 	if judgmentExempt {
 		eval.Warnings = append(eval.Warnings, "completed scope retains its approved review recorded before criterion kinds entered the plan")
 	}
@@ -2366,14 +2366,16 @@ func LegacyContractField(id string) string {
 	return ""
 }
 
+type scopeCompletionReader func(ScopeRef) (bool, error)
+
 // reviewCompletedBeforeContract is the shared half of every exemption: the
 // scope is done, and the review predates the date this instance received the
 // contract. The per-contract conditions stay with their own functions.
-func (s Store) reviewCompletedBeforeContract(scope ScopeRef, policy ReviewPolicy, contractID, reviewedAt string) bool {
+func reviewCompletedBeforeContract(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, contractID, reviewedAt string) bool {
 	if !reviewPredatesAdoption(policy.ContractAdoptedAt(contractID), reviewedAt) {
 		return false
 	}
-	done, err := s.scopeLifecycleDone(scope)
+	done, err := lifecycleDone(scope)
 	return err == nil && done
 }
 
@@ -2390,16 +2392,16 @@ func (s Store) reviewCompletedBeforeContract(scope ScopeRef, policy ReviewPolicy
 // same reason one contract change earlier. It is dated and opt-in, so it cannot
 // silently excuse a review recorded after the reconciliation, and it is bounded
 // to scopes already done: an open scope is re-reviewed anyway.
-func (s Store) evidenceVocabularyLegacyExempt(scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
-	return s.reviewCompletedBeforeContract(scope, policy, "evidence-vocabulary", attempt.ReviewedAt)
+func evidenceVocabularyLegacyExempt(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
+	return reviewCompletedBeforeContract(lifecycleDone, scope, policy, "evidence-vocabulary", attempt.ReviewedAt)
 }
 
 // explicitJudgmentLegacyExempt waives the plan-digest comparison for a scope
 // already done whose review predates criterion kinds. It waives nothing else:
 // the criteria, the tools and the independence requirement all still stand, and
 // an open scope is re-prepared and re-reviewed as it should be.
-func (s Store) explicitJudgmentLegacyExempt(scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
-	return s.reviewCompletedBeforeContract(scope, policy, "explicit-judgment", attempt.ReviewedAt)
+func explicitJudgmentLegacyExempt(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
+	return reviewCompletedBeforeContract(lifecycleDone, scope, policy, "explicit-judgment", attempt.ReviewedAt)
 }
 
 // bundleContractExempt answers the same question as reviewCompletedBeforeContract
@@ -2410,10 +2412,10 @@ func (s Store) explicitJudgmentLegacyExempt(scope ScopeRef, policy ReviewPolicy,
 // `contract_adoptions` can change that. The dated rule remains only for a bundle
 // sealed before the field existed, and for the legacy attempt path, which has no
 // bundle at all (spec pose-bundles-seal-the-contracts-that-govern-them).
-func (s Store) bundleContractExempt(scope ScopeRef, policy ReviewPolicy, bundle ReviewBundle, contractID, reviewedAt string) bool {
+func bundleContractExempt(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, bundle ReviewBundle, contractID, reviewedAt string) bool {
 	governed, stamped := BundleGovernedBy(bundle, contractID)
 	if !stamped {
-		return s.reviewCompletedBeforeContract(scope, policy, contractID, reviewedAt)
+		return reviewCompletedBeforeContract(lifecycleDone, scope, policy, contractID, reviewedAt)
 	}
 	if governed {
 		return false
@@ -2421,7 +2423,7 @@ func (s Store) bundleContractExempt(scope ScopeRef, policy ReviewPolicy, bundle 
 	// Not governed, and still bounded to a finished scope: an open one is
 	// re-reviewed anyway, and a bundle sealed before a contract existed is not a
 	// licence to leave work half-reviewed under it.
-	done, err := s.scopeLifecycleDone(scope)
+	done, err := lifecycleDone(scope)
 	return err == nil && done
 }
 
@@ -2451,14 +2453,14 @@ func reviewPredatesAdoption(stamped, reviewedAt string) bool {
 	return reviewed.Before(adopted.AddDate(0, 0, 1))
 }
 
-func (s Store) componentAwareLegacyAttemptExempt(scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
+func componentAwareLegacyAttemptExempt(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
 	// The extra condition is this contract's own: an attempt that already
 	// carries a plan digest was recorded under component-aware planning, so it
 	// is not legacy however old it is.
 	if !policy.ComponentAware || attempt.PlanDigest != "" {
 		return false
 	}
-	return s.reviewCompletedBeforeContract(scope, policy, "component-aware", attempt.ReviewedAt)
+	return reviewCompletedBeforeContract(lifecycleDone, scope, policy, "component-aware", attempt.ReviewedAt)
 }
 
 func (s Store) reviewBundlesLegacyAttemptExempt(scope ScopeRef, policy ReviewPolicy) bool {
@@ -2561,7 +2563,7 @@ func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, po
 			continue
 		}
 		att := attestations[len(attestations)-1]
-		waiveEvidence := s.bundleContractExempt(scope, policy, bundles[i], "evidence-vocabulary", att.AttestedAt)
+		waiveEvidence := bundleContractExempt(s.scopeLifecycleDone, scope, policy, bundles[i], "evidence-vocabulary", att.AttestedAt)
 		if !replaced[bundles[i].BundleID] && len(s.validateBundleAttestationWith(bundles[i], att, waiveEvidence)) == 0 {
 			bundle := bundles[i]
 			if blockers := s.reviewChildBlockers(bundle.Payload.Children); len(blockers) > 0 {
@@ -2915,7 +2917,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	if scope.Kind == "roadmap" && state.CloseoutReceipt != nil {
 		// A receipt stands for its cut criteria only while they still hold:
 		// the shared terminal path checks them, as the roadmap gate does.
-		for _, blocker := range s.roadmapCriteriaBlockers(scope.Slug) {
+		for _, blocker := range roadmapCriteriaBlockers(s.Root, s.fsys(), s.GetDeliveryIntegrity, scope.Slug) {
 			block(NewDiagnostic("closeout-receipt-gate-failed", blocker, ref))
 		}
 	}

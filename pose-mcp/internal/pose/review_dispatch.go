@@ -310,7 +310,7 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 	} else if bundleID != "" && ok {
 		all, err = s.readReviewRunsOfScopeMemo(keyed.Scope)
 	} else {
-		all, err = s.readReviewRunsMemo()
+		all, err = readReviewRunsMemo(s.Root, s.fsys(), s.readReviewRunsWitnessed)
 	}
 	if err != nil {
 		return nil, nil, err
@@ -339,7 +339,7 @@ func (s Store) reviewRunRecords() ([]ReviewRun, []string, error) {
 	// The record read and the transcript stage share one allowance, also
 	// outside a governed view (batch round 24, N503).
 	s = s.WithReviewInventory()
-	all, err := s.readReviewRunsMemo()
+	all, err := readReviewRunsMemo(s.Root, s.fsys(), s.readReviewRunsWitnessed)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -416,17 +416,15 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 	return uniqueSorted(lost), nil
 }
 
-// readAllReviewRuns reads, checks and orders every review run of the store.
-func (s Store) readAllReviewRuns() ([]ReviewRun, []string, error) {
-	return s.readAllReviewRunsWitnessed(nil)
-}
+// reviewRunsReader selects runs and their transcript losses in the caller's read view.
+type reviewRunsReader func(bundleID string) ([]ReviewRun, []string, error)
 
 // readReviewRunsMemo is the operation's one read of every run record, with
 // the runs whose witness and record agree.
-func (s Store) readReviewRunsMemo() (reviewRunsRead, error) {
-	all, _, err := memoizedLedgerRead(s.fsys(), "review-runs\x00"+filepath.Clean(s.Root), func() (reviewRunsRead, error) {
+func readReviewRunsMemo(projectRoot string, sourceFS Files, readWitnessed func(string, *[]ReviewRun) ([]ReviewRun, []string, error)) (reviewRunsRead, error) {
+	all, _, err := memoizedLedgerRead(sourceFS, "review-runs\x00"+filepath.Clean(projectRoot), func() (reviewRunsRead, error) {
 		witnessed := []ReviewRun{}
-		runs, lost, err := s.readAllReviewRunsWitnessed(&witnessed)
+		runs, lost, err := readWitnessed("", &witnessed)
 		return reviewRunsRead{runs: runs, lost: lost, witnessed: witnessed}, err
 	})
 	return all, err
@@ -442,7 +440,7 @@ func (s Store) readReviewRunsOfScopeMemo(scope string) (reviewRunsRead, error) {
 		return reviewRunsRead{}, err
 	}
 	if len(index.Bundles) == 0 {
-		return s.readReviewRunsMemo()
+		return readReviewRunsMemo(s.Root, s.fsys(), s.readReviewRunsWitnessed)
 	}
 	read, _, err := memoizedLedgerRead(s.fsys(), "review-runs\x00"+filepath.Clean(s.Root)+"\x00scope="+scope, func() (reviewRunsRead, error) {
 		witnessed := []ReviewRun{}
@@ -450,10 +448,6 @@ func (s Store) readReviewRunsOfScopeMemo(scope string) (reviewRunsRead, error) {
 		return reviewRunsRead{runs: runs, lost: lost, witnessed: witnessed}, err
 	})
 	return read, err
-}
-
-func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
-	return s.readReviewRunsWitnessed("", witnessed)
 }
 
 // readReviewRunsWitnessed reads every run of the ledgers of before and the
@@ -1108,7 +1102,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		// resume is told the continuation is pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
 		beforeContinuationTake()
-		dir, err := s.takeContinuationRuntimeDir(parent, plan)
+		dir, err := takeContinuationRuntimeDir(s.Root, s.ReadReviewRuns, parent, plan)
 		var recorded *continuationRecorded
 		if errors.As(err, &recorded) {
 			return existingReviewDispatchResult(recorded.run)
@@ -1218,7 +1212,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
-		source, why := s.runtimeSourceFor(plan, run.AttemptID)
+		source, why := runtimeSourceFor(s.ReadReviewRuns, plan, run.AttemptID)
 		source = reviewRuntimeSourceHook(source)
 		tmp, err = reviewRunRuntimeDir(source)
 		if err != nil && errors.Is(err, fs.ErrExist) && source != run.AttemptID && plan.predecessor == nil {
@@ -3347,7 +3341,7 @@ func runtimeSourceOf(prior ReviewRun) string {
 // that continues its thread, whose session saw that checkout; the attempt
 // otherwise. The second value says why a continued round could not take the
 // previous round's name (spec pose-review-resume-residuals R2).
-func (s Store) runtimeSourceFor(plan DispatchPlan, attemptID string) (string, string) {
+func runtimeSourceFor(readRuns reviewRunsReader, plan DispatchPlan, attemptID string) (string, string) {
 	if plan.predecessor != nil {
 		return runtimeSourceOf(*plan.predecessor), ""
 	}
@@ -3359,7 +3353,7 @@ func (s Store) runtimeSourceFor(plan DispatchPlan, attemptID string) (string, st
 	if plan.group != nil && plan.group.Prior != nil && plan.thread.From == plan.group.Prior.RunID {
 		return runtimeSourceOf(*plan.group.Prior), ""
 	}
-	runs, lost, err := s.ReadReviewRuns("")
+	runs, lost, err := readRuns("")
 	source := runtimeSourceAmong(plan, attemptID, runs)
 	switch {
 	case err != nil:
@@ -3454,7 +3448,7 @@ func reviewRunRuntimeDirFree(attemptID, verb string) error {
 // appears meanwhile means another resume holds it: the continuation is
 // pending. Otherwise the directory belongs to no run of the attempt, and the
 // resume is refused with nothing claimed.
-func (s Store) takeContinuationRuntimeDir(ctx context.Context, plan DispatchPlan) (string, error) {
+func takeContinuationRuntimeDir(projectRoot string, readRuns reviewRunsReader, ctx context.Context, plan DispatchPlan) (string, error) {
 	source := runtimeSourceOf(*plan.predecessor)
 	if _, ok := reviewRunRuntimeDirPath(source); !ok {
 		return "", nil
@@ -3467,7 +3461,7 @@ func (s Store) takeContinuationRuntimeDir(ctx context.Context, plan DispatchPlan
 		return "", err
 	}
 	// The resume that took it claims right after; look for that claim.
-	existing, pending := s.awaitContinuationClaim(ctx, *plan.predecessor)
+	existing, pending := awaitContinuationClaim(projectRoot, readRuns, ctx, *plan.predecessor)
 	if pending != nil {
 		return "", pending
 	}
@@ -3530,13 +3524,13 @@ func (c *continuationRecorded) Error() string {
 // pending one while it runs, or neither when no claim appears. It reads the
 // ledger only once a claim file is there, and stops when ctx ends (spec
 // pose-review-resume-residuals R1).
-func (s Store) awaitContinuationClaim(ctx context.Context, prior ReviewRun) (*ReviewRun, *PendingReviewContinuation) {
+func awaitContinuationClaim(projectRoot string, readRuns reviewRunsReader, ctx context.Context, prior ReviewRun) (*ReviewRun, *PendingReviewContinuation) {
 	beforeContinuationAwait()
-	claim := filepath.Join(s.Root, continuationPath(prior.RunID, false))
+	claim := filepath.Join(projectRoot, continuationPath(prior.RunID, false))
 	for i := 0; i < 20; i++ {
 		if _, err := os.Lstat(claim); err == nil {
-			if runs, _, err := s.ReadReviewRuns(""); err == nil {
-				existing, e := existingReviewContinuation(s.Root, prior, runs)
+			if runs, _, err := readRuns(""); err == nil {
+				existing, e := existingReviewContinuation(projectRoot, prior, runs)
 				var pending *PendingReviewContinuation
 				if errors.As(e, &pending) {
 					return nil, pending

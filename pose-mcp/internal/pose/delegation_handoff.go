@@ -213,16 +213,16 @@ func attemptContinuationBudget(runs []ReviewRun, prior ReviewRun, policy Reviewe
 }
 
 // handoffSectionFor reads the predecessor's events and renders its section.
-func (s Store) handoffSectionFor(prior ReviewRun) string {
-	events, err := s.ReadDelegationEvents(prior)
+func handoffSectionFor(readEvents func(ReviewRun) ([]DelegationEvent, error), prior ReviewRun) string {
+	events, err := readEvents(prior)
 	return renderHandoffSection(prior, events, err)
 }
 
 // recordedHandoffSection is the section run was sent, derived again from its
 // predecessor's record with the renderer run recorded, or "" when no renderer
 // of that version yields the digest run carries.
-func (s Store) recordedHandoffSection(run, prior ReviewRun) string {
-	events, err := s.ReadDelegationEvents(prior)
+func recordedHandoffSection(readEvents func(ReviewRun) ([]DelegationEvent, error), run, prior ReviewRun) string {
+	events, err := readEvents(prior)
 	return handoffSectionMatching(run, prior, events, err)
 }
 
@@ -299,7 +299,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	section := s.handoffSectionFor(*prior)
+	section := handoffSectionFor(s.ReadDelegationEvents, *prior)
 	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched, prior.BatchCommitsRange)
 	handoffBrief := brief
 	handoffBrief.Text = brief.Text + batchSection + section
@@ -333,7 +333,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 		// Another resume takes the directory just before its claim: a claim
 		// that appears meanwhile makes this one pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
-		existing, pending := s.awaitContinuationClaim(ctx, *prior)
+		existing, pending := awaitContinuationClaim(s.Root, s.ReadReviewRuns, ctx, *prior)
 		if pending != nil {
 			plan.PendingContinuation = pending
 			return plan, nil

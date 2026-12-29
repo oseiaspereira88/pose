@@ -175,8 +175,8 @@ func (s Store) releaseQueueObligations(project string) ([]Obligation, error) {
 // follow-up has passed its review date. Open findings of a current review are
 // the review producer's; free-form investigation notes carry no state to
 // project.
-func (s Store) findingObligations(project string, now time.Time, coverage *Coverage, scope string, specs []Spec) ([]Obligation, error) {
-	read, err := s.ReadReviewAttempts("")
+func findingObligations(readAttempts func(string) (ReviewAttemptsRead, error), project string, now time.Time, coverage *Coverage, scope string, specs []Spec) ([]Obligation, error) {
+	read, err := readAttempts("")
 	if err != nil {
 		return nil, err
 	}

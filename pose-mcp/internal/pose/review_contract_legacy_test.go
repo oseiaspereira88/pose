@@ -107,11 +107,11 @@ func TestLegacyKeyCutoffsReachTheDatedRuleButNeverAStampedBundle(t *testing.T) {
 		if err := json.Unmarshal([]byte(raw), &policy); err != nil {
 			t.Fatal(err)
 		}
-		if !store.bundleContractExempt(scope, policy, ReviewBundle{}, id, "2026-09-09T12:00:00Z") {
+		if !bundleContractExempt(store.scopeLifecycleDone, scope, policy, ReviewBundle{}, id, "2026-09-09T12:00:00Z") {
 			t.Errorf("%s: an unstamped bundle predating the legacy-declared adoption was not exempted", id)
 		}
 		stamped := ReviewBundle{Payload: ReviewBundlePayload{GoverningContracts: governingContractsAtSeal()}}
-		if store.bundleContractExempt(scope, policy, stamped, id, "2026-09-09T12:00:00Z") {
+		if bundleContractExempt(store.scopeLifecycleDone, scope, policy, stamped, id, "2026-09-09T12:00:00Z") {
 			t.Errorf("%s: a stamped bundle was exempted by a later legacy date", id)
 		}
 	}
