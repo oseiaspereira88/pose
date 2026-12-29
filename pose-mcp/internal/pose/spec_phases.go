@@ -204,7 +204,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 	}
 	runs := records.runs
 	external := map[string][]ExternalParticipation{}
-	participation, incomplete := phaseParticipants(runs, func(id string) (ReviewBundle, error) {
+	participation, incomplete := phaseParticipants(project, runs, func(id string) (ReviewBundle, error) {
 		b, err := Evidence(s).LoadReviewBundle(id)
 		if err == nil && b.BundleID == id && b.Payload.FederatedManifest != nil && (scope == "project" || b.Payload.Scope.Ref == scope) {
 			external[id+"@"+b.BundleDigest] = sealedExternalParticipants(project, b)
@@ -349,7 +349,7 @@ func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error)
 
 // Only a verified local bundle can attest past membership. A batch checkout
 // can contain unrelated commits, and today's roadmap may have changed.
-func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)) (map[phaseRunKey][]string, bool) {
+func phaseParticipants(project string, runs []ReviewRun, load func(string) (ReviewBundle, error)) (map[phaseRunKey][]string, bool) {
 	owners := map[phaseRunKey][]string{}
 	type groupKey struct{ id, digest, scope string }
 	groups := map[groupKey][]string{}
@@ -375,7 +375,11 @@ func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)
 				if err == nil && b.BundleID == r.BundleID && b.BundleDigest == r.BundleDigest && b.Payload.Scope.Ref == r.Scope && r.BundleID != "" && r.BundleDigest != "" {
 					if b.Payload.FederatedManifest != nil || len(b.Payload.Basis) == 0 {
 						partial = true
-						members = sealedPhaseChildren(b, load, &childBudget)
+						if b.Payload.FederatedManifest != nil && len(b.Payload.Children) == 0 {
+							members = sealedLocalOwnership(project, b, &childBudget)
+						} else {
+							members = sealedPhaseChildren(b, load, &childBudget)
+						}
 					} else {
 						limit := remaining
 						members = sealedLocalBasis(b, &limit)
@@ -432,7 +436,7 @@ func addRecordedDecisions(bySpec map[string][]ActivityEvent, owners map[phaseRun
 
 // A sealed manifest attests the name used at the time, including after a
 // transfer. Never collapse a qualified external name to a local slug.
-func sealedExternalParticipants(project string, b ReviewBundle) []ExternalParticipation {
+func sealedMembershipManifest(project string, b ReviewBundle) *FederatedRoadmapManifest {
 	m := b.Payload.FederatedManifest
 	if m == nil || m.SchemaVersion != 1 || !m.Ready || len(m.Blockers) != 0 || len(m.Dependencies) > 256 || project == "" || m.Coordinator.Project != project {
 		return nil
@@ -445,6 +449,39 @@ func sealedExternalParticipants(project string, b ReviewBundle) []ExternalPartic
 	unsigned := *m
 	unsigned.Digest = ""
 	if canonicalFederatedDigest(unsigned) != m.Digest {
+		return nil
+	}
+	return m
+}
+
+// A manifest without a child chain can still prove qualified local ownership.
+// A prerequisite, a foreign namesake or an unqualified Basis never suffices.
+func sealedLocalOwnership(project string, b ReviewBundle, budget *int) []string {
+	m := sealedMembershipManifest(project, b)
+	if m == nil || len(m.Dependencies) > *budget {
+		return nil
+	}
+	*budget -= len(m.Dependencies)
+	var members []string
+	seen := map[string]bool{}
+	for _, d := range m.Dependencies {
+		if d.Identity.Project != project || d.Identity.Kind != "spec" || d.Relationship != "ownership" && !slices.Contains(d.Relationships, "ownership") {
+			continue
+		}
+		ref, err := ParseArtifactRef(d.Ref)
+		if err != nil || ref != d.Identity || ref.String() != d.Ref || !isGitRevision(d.SourceRevision) || !isSHA256(d.SourceDigest) || seen[d.Ref] {
+			return nil
+		}
+		seen[d.Ref] = true
+		members = append(members, ref.Slug)
+	}
+	sort.Strings(members)
+	return members
+}
+
+func sealedExternalParticipants(project string, b ReviewBundle) []ExternalParticipation {
+	m := sealedMembershipManifest(project, b)
+	if m == nil {
 		return nil
 	}
 	seen := map[string]bool{}

@@ -50,6 +50,7 @@ A medição não é autorização. Preservar distinção entre inferência e obs
 indicar cobertura parcial para ausência ou inversão temporal e não copiar prompts.
 
 ### Artifacts
+
 - created: .pose/execution/starts/pose-spec-phase-events.json
 - created: pose-mcp/internal/pose/spec_phases.go
 - created: pose-mcp/internal/pose/spec_phases_test.go
@@ -79,6 +80,8 @@ durações por spec. R4 cobre lacunas e ordem inválida no histórico. No piloto
 de 02/12, identificar onde a reconstrução ainda depende de artefatos externos.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. Sem cadeia de filhos, um manifesto federado selado pode provar ownership local qualificado. TestSpecPhasesSealedLocalOwnership exclui projeto externo, pré-requisito, cadeia quebrada e orçamento insuficiente. Duas rodadas de SpecPhases passaram. A cobertura permanece parcial. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. Bases locais seladas de milestones antigos sem filhos agora comprovam participação no roadmap. Cadeias quebradas, bases federadas sem qualificação e excesso de orçamento são recusados. Evidências em knowledge:pose-continuation-12.
 
