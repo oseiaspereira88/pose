@@ -483,3 +483,80 @@ func TestStorageResidueReplayAfterRevisionChange(t *testing.T) {
 		t.Fatal("accepted obsolete receipt", err)
 	}
 }
+
+type crashDuringRemoval struct {
+	Files
+	target string
+	after  bool
+}
+
+func (f crashDuringRemoval) Remove(name string) error {
+	if name != f.target {
+		return f.Files.Remove(name)
+	}
+	if f.after {
+		if err := f.Files.Remove(name); err != nil {
+			return err
+		}
+	}
+	os.Exit(74)
+	return nil
+}
+
+func TestStorageResidueQuarantineProcessInterruption(t *testing.T) {
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if root := os.Getenv("POSE_TEST_QUARANTINE_ROOT"); root != "" {
+		s := Store{Root: root, FS: crashDuringRemoval{NativeFiles(), closeoutCheckpointPath(root, cp.Scope), os.Getenv("POSE_TEST_QUARANTINE_POINT") == "after"}}
+		t.Fatal("did not interrupt removal", RecoverStorageCheckpoint(t.Context(), s, s.InspectCloseoutCheckpoint(cp.Scope).Path, os.Getenv("POSE_TEST_QUARANTINE_PLAN")))
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, point := range []string{"before", "after"} {
+		t.Run(point, func(t *testing.T) {
+			root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+			if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+				t.Fatal(err)
+			}
+			sel := s.InspectCloseoutCheckpoint(cp.Scope).Path
+			p, err := PlanStorageCleanup(t.Context(), root, sel, time.Now())
+			if err != nil || p.Action != "quarantine" {
+				t.Fatal(p, err)
+			}
+			ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+			defer cancel()
+			cmd := exec.CommandContext(ctx, exe, "-test.run=^TestStorageResidueQuarantineProcessInterruption$")
+			cmd.Env = append(os.Environ(), "POSE_TEST_QUARANTINE_ROOT="+root, "POSE_TEST_QUARANTINE_POINT="+point, "POSE_TEST_QUARANTINE_PLAN="+p.Digest)
+			out, err := cmd.CombinedOutput()
+			var stopped *exec.ExitError
+			if !errors.As(err, &stopped) || stopped.ExitCode() != 74 {
+				t.Fatalf("%v %.300s", err, out)
+			}
+			saved, err := os.ReadFile(InstancePath(root, "cache/"+checkpointSlot))
+			if err != nil {
+				t.Fatal(err)
+			}
+			got := s.InspectCloseoutCheckpoint(cp.Scope)
+			if point == "before" && !sameCheckpoint(got, cp) || point == "after" && got.State != CheckpointAbsent {
+				t.Fatal(got)
+			}
+			for range 2 {
+				if err := RecoverStorageCheckpoint(t.Context(), s, sel, p.Digest); err != nil {
+					t.Fatal(err)
+				}
+			}
+			current, err := os.ReadFile(InstancePath(root, "cache/"+checkpointSlot))
+			if err != nil || string(current) != string(saved) || s.InspectCloseoutCheckpoint(cp.Scope).State != CheckpointAbsent {
+				t.Fatal("changed receipt or live checkpoint", err)
+			}
+			restore, err := PlanCheckpointRestore(t.Context(), root, sel, time.Now())
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := RestoreStorageCheckpoint(t.Context(), s, sel, restore.Digest); err != nil || !sameCheckpoint(s.InspectCloseoutCheckpoint(cp.Scope), cp) {
+				t.Fatal("restore", err)
+			}
+		})
+	}
+}
