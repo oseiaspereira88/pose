@@ -129,7 +129,7 @@ func init() {
 			root := t.TempDir()
 			mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-d.md"), "---\nslug: d\nstatus: done\n---\n\n# Spec: d\n\n## 2. Requirements\n\n- R1: x.\n\n## 5. Decisions\n\n### Decision D1\n- Basis: R1\n- Selected option: y.\n- Falsifier: z.\n- Falsifier check: check:mod/never-run\n")
 			mustWrite(t, filepath.Join(root, ".pose/indexes/delivery-integrity.json"), `{"schema_version":1,"input_digest":"sha256:x","nodes":[],"edges":[],"claims":[],"change_sets":[],"reverse":{},"findings":[]}`)
-			report, err := posemodel.Store{Root: root}.ProjectObligations(posemodel.ObligationQuery{Scope: "spec:d"})
+			report, err := posemodel.ObligationsFor(posemodel.Store{Root: root}).ProjectObligations(posemodel.ObligationQuery{Scope: "spec:d"})
 			if err != nil {
 				t.Fatal(err)
 			}

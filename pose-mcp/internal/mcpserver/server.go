@@ -1160,13 +1160,13 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		env := pose.ActionFulfillmentEnvelope{RequestID: a.ID, RequestDigest: a.RequestDigest, ExpectedRevision: a.ExpectedRevision, IdempotencyKey: a.IdempotencyKey,
 			RunID: a.Run, Runner: a.Runner, Channel: channel}
 		if !a.Apply {
-			_, event, err := store.PreflightFulfillment(env, core.SystemClock().Now())
+			_, event, err := pose.Fulfillments(store).PreflightFulfillment(env, core.SystemClock().Now())
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"preview": true, "fulfillment": event.Fulfillment, "apply": "false (call again with apply: true to record it)"}, nil
 		}
-		return store.FulfilActionRequest(env, core.SystemClock().Now())
+		return pose.Fulfillments(store).FulfilActionRequest(env, core.SystemClock().Now())
 	case "pose_review_prepare":
 		// Read-only auto-attest preparation over MCP (spec
 		// pose-mcp-review-attest-signed-only R6): the criteria automation can
@@ -1321,7 +1321,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if a.Holder != "" && a.Actor != "" {
 			return nil, fmt.Errorf("choose holder or actor")
 		}
-		report, err := store.ProjectObligations(pose.ObligationQuery{Holder: a.Holder, Scope: a.Scope, Category: a.Kind, Phase: a.Phase, Satisfaction: a.State})
+		report, err := pose.ObligationsFor(store).ProjectObligations(pose.ObligationQuery{Holder: a.Holder, Scope: a.Scope, Category: a.Kind, Phase: a.Phase, Satisfaction: a.State})
 		if err != nil {
 			return nil, err
 		}
@@ -1432,7 +1432,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if project == "" {
 			project = s.roots.Context().DefaultProjectID
 		}
-		return store.FederatedRoadmapAcceptance(project, a.Slug, s.federatedArtifactResolver(ctx))
+		return pose.AcceptanceFor(store).FederatedRoadmapAcceptance(project, a.Slug, s.federatedArtifactResolver(ctx))
 	case "pose_delivery_integrity":
 		var a struct {
 			Path string `json:"path"`
@@ -1440,7 +1440,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_delivery_integrity: invalid arguments")
 		}
-		return store.GetDeliveryIntegrity(a.Path)
+		return pose.DeliveryFor(store).GetDeliveryIntegrity(a.Path)
 	case "pose_surface_assurance":
 		var a struct {
 			Ref     string `json:"ref"`
@@ -1449,7 +1449,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_surface_assurance: invalid arguments")
 		}
-		return store.GetSurfaceAssurance(a.Ref, a.Roadmap)
+		return pose.DeliveryFor(store).GetSurfaceAssurance(a.Ref, a.Roadmap)
 	case "pose_get_changelog":
 		var a struct {
 			Version string `json:"version"`

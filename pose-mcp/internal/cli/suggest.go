@@ -304,7 +304,7 @@ func inferSuggestDomain(root, pathHint string, operationFiles ...posepkg.Files) 
 			return "k8s", "hint-path", ""
 		}
 	}
-	raw, _, e := posepkg.Store{Root: root, FS: files}.ReadIndex("repo-map.json")
+	raw, _, e := posepkg.IndexReads(posepkg.Store{Root: root, FS: files}).ReadIndex("repo-map.json")
 	if e != nil {
 		return "", "repo-map-unavailable", "the repo-map could not be read (" + e.Error() + ")"
 	}

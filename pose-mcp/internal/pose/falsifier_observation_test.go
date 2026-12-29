@@ -64,7 +64,7 @@ func falsifierFixture(t *testing.T, outcome string) Store {
 			t.Fatalf("falsifier fixture did not bind current index input %q", name)
 		}
 	}
-	if _, err := store.PublishIndexGeneration(outputs, inputs); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, inputs); err != nil {
 		t.Fatalf("publish bound falsifier fixture generation: %v", err)
 	}
 	return store
@@ -72,7 +72,7 @@ func falsifierFixture(t *testing.T, outcome string) Store {
 
 func reconsiderations(t *testing.T, s Store) []Obligation {
 	t.Helper()
-	report, err := s.ProjectObligations(ObligationQuery{Scope: "spec:retry"})
+	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:retry"})
 	if err != nil {
 		t.Fatal(err)
 	}

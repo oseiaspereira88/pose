@@ -152,14 +152,14 @@ func readIndexDescriptor(files Files, root string) (IndexGenerationDescriptor, [
 func ReadPublishedIndexFileIn(files Files, root, name string) ([]byte, error) {
 	return indexReader(FilesOrNative(files), root).Published(name)
 }
-func (s Store) ReadIndexGeneration() IndexGenerationView {
-	return indexReader(s.fsys(), s.Root).ReadIndexGeneration()
+func (s IndexReader) ReadIndexGeneration() IndexGenerationView {
+	return indexReader(s.files, s.root).ReadIndexGeneration()
 }
 
 type indexFileReader func(string) ([]byte, IndexGenerationStatus, error)
 
-func (s Store) ReadIndex(name string) ([]byte, IndexGenerationStatus, error) {
-	return indexReader(s.fsys(), s.Root).ReadIndex(name, s.indexPin, indexObservationFor(s).governanceIndexConsumed)
+func (s IndexReader) ReadIndex(name string) ([]byte, IndexGenerationStatus, error) {
+	return indexReader(s.files, s.root).ReadIndex(name, s.indexPin, s.observed)
 }
 
 // PublishIndexGeneration publishes the seven supplied outputs and input
@@ -185,20 +185,20 @@ func (s Store) ReadIndex(name string) ([]byte, IndexGenerationStatus, error) {
 // generation, in force; the legacy names may already differ from it, which a
 // reader that falls back to them reports as unavailable instead of mixing.
 // Retention runs after the commit and cannot fail it.
-func (s Store) PublishIndexGeneration(outputs map[string][]byte, inputs map[string]string) (IndexGenerationReceipt, error) {
+func (s IndexWriter) PublishIndexGeneration(outputs map[string][]byte, inputs map[string]string) (IndexGenerationReceipt, error) {
 	return s.PublishIndexGenerationChecked(outputs, inputs, nil)
 }
 
 // PublishIndexGenerationChecked revalidates operation-specific inputs under
 // the publication lock before exposing the new descriptor.
-func (s Store) PublishIndexGenerationChecked(outputs map[string][]byte, inputs map[string]string, verify func() error) (IndexGenerationReceipt, error) {
+func (s IndexWriter) PublishIndexGenerationChecked(outputs map[string][]byte, inputs map[string]string, verify func() error) (IndexGenerationReceipt, error) {
 	var receipt IndexGenerationReceipt
-	err := s.withGovernanceWriteGuard("index.publish", func(guarded Store) error {
+	err := s.guard("index.publish", func(guarded IndexReader) error {
 		var err error
-		receipt, err = publishIndexGeneration(guarded.Root, guarded.fsys(), outputs, inputs, verify)
+		receipt, err = publishIndexGeneration(guarded.root, guarded.files, outputs, inputs, verify)
 		return err
 	})
-	return receipt, indexGenerationGuardError(s.Root, err)
+	return receipt, indexGenerationGuardError(s.root, err)
 }
 
 func publishIndexGeneration(projectRoot string, sourceFS Files, outputs map[string][]byte, inputs map[string]string, verify func() error) (IndexGenerationReceipt, error) {
@@ -245,14 +245,14 @@ func indexPublisher(projectRoot string, sourceFS Files) idx.Publisher {
 // never silently reverted. It refuses to build on a set that is not current.
 // When there is no generation yet it returns ErrIndexGenerationLegacy and writes
 // nothing, so the caller may keep writing the file as it did before sets existed.
-func (s Store) ReplaceIndex(name string, data []byte) (IndexGenerationReceipt, error) {
+func (s IndexWriter) ReplaceIndex(name string, data []byte) (IndexGenerationReceipt, error) {
 	var receipt IndexGenerationReceipt
-	err := s.withGovernanceWriteGuard("index.replace", func(guarded Store) error {
+	err := s.guard("index.replace", func(guarded IndexReader) error {
 		var err error
-		receipt, _, err = replaceIndex(guarded.Root, guarded.fsys(), guarded.ReadIndexGeneration, name, data, false)
+		receipt, _, err = replaceIndex(guarded.root, guarded.files, guarded.ReadIndexGeneration, name, data, false)
 		return err
 	})
-	return receipt, indexGenerationGuardError(s.Root, err)
+	return receipt, indexGenerationGuardError(s.root, err)
 }
 
 func replaceUnderLock(projectRoot string, sourceFS Files, view IndexGenerationView, name string, data []byte) (IndexGenerationReceipt, error) {
@@ -281,12 +281,12 @@ func replaceUnderLock(projectRoot string, sourceFS Files, view IndexGenerationVi
 // exists, writes the file itself: the decision and that write happen under the same
 // lock, so a generation published meanwhile is never overwritten by the old way.
 // legacy reports that the file was written without a generation.
-func (s Store) ReplaceIndexOrLegacy(name string, data []byte) (receipt IndexGenerationReceipt, legacy bool, err error) {
-	err = s.withGovernanceWriteGuard("index.replace", func(guarded Store) error {
-		receipt, legacy, err = replaceIndex(guarded.Root, guarded.fsys(), guarded.ReadIndexGeneration, name, data, true)
+func (s IndexWriter) ReplaceIndexOrLegacy(name string, data []byte) (receipt IndexGenerationReceipt, legacy bool, err error) {
+	err = s.guard("index.replace", func(guarded IndexReader) error {
+		receipt, legacy, err = replaceIndex(guarded.root, guarded.files, guarded.ReadIndexGeneration, name, data, true)
 		return err
 	})
-	return receipt, legacy, indexGenerationGuardError(s.Root, err)
+	return receipt, legacy, indexGenerationGuardError(s.root, err)
 }
 
 // Both entry points read the generation only after acquiring the index lock.
@@ -319,7 +319,7 @@ func replaceIndex(projectRoot string, sourceFS Files, readGeneration func() Inde
 // once, so it never combines the files of two generations. When the set is not
 // current the pin is kept and says so, and reads fail with the reason.
 func (s Store) PinIndexes() Store {
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	s.indexPin = &view
 	if readView, ok := s.fsys().(interface{ GovernanceReadView() *governanceReadView }); ok {
 		if operation := readView.GovernanceReadView().operation; operation != nil {

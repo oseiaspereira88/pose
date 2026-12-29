@@ -142,7 +142,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 	r := posemodel.ActionRequest{Origin: material.Scope, Kind: posemodel.ActionDelegatedReview, Question: question, RequestedBy: posemodel.ActionPrincipal{Principal: requestedBy},
 		Targets: targets, Effects: effects, Review: &material, Supersedes: supersedes, RequestedAt: requestedAt}
 	now := core.SystemClock().Now()
-	if role != "" && authority == nil && !store.PersonRequiredByPlan(material) {
+	if role != "" && authority == nil && !posemodel.Fulfillments(store).PersonRequiredByPlan(material) {
 		// A role holder retires the predecessor in their role: the authority
 		// binds the successor, so the successor is prepared first and the
 		// same instant keeps its identity.
@@ -152,12 +152,12 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 			return 1
 		}
 		r.RequestedAt = prepared.RequestedAt
-		if authority, err = store.RoleSupersessionAuthority(prepared, requestedBy, role); err != nil {
+		if authority, err = posemodel.Fulfillments(store).RoleSupersessionAuthority(prepared, requestedBy, role); err != nil {
 			out.Failure("pose review request: " + err.Error())
 			return 1
 		}
 	}
-	if store.PersonRequiredByPlan(material) {
+	if posemodel.Fulfillments(store).PersonRequiredByPlan(material) {
 		// The plan reserves this review for a person: no delegated run
 		// satisfies it, so the person is asked instead (R7). Asked to
 		// replace a request, the person's escalation is the successor: it
@@ -321,7 +321,7 @@ func cmdActionFulfil(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	now := core.SystemClock().Now()
 	if !apply {
-		_, event, err := store.PreflightFulfillment(env, now)
+		_, event, err := posemodel.Fulfillments(store).PreflightFulfillment(env, now)
 		if err != nil {
 			out.Failure("pose action fulfil: " + err.Error())
 			return 1
@@ -336,7 +336,7 @@ func cmdActionFulfil(root string, args []string, stdout, stderr io.Writer) int {
 		out.Field("action.fulfil.apply", "false (rerun with --apply to record it)")
 		return 0
 	}
-	view, err := store.FulfilActionRequest(env, now)
+	view, err := posemodel.Fulfillments(store).FulfilActionRequest(env, now)
 	if err != nil {
 		out.Failure("pose action fulfil: " + err.Error())
 		return 1
@@ -389,7 +389,7 @@ func delegateFulfilRequest(store posemodel.Store, request posemodel.ActionReques
 	if err != nil || run.Status != posemodel.ReviewRunCompleted {
 		return
 	}
-	if c, _ := store.ReadReviewConclusion(run.RunID); c == nil || c.State != posemodel.ReviewConclusionRecorded {
+	if c, _ := posemodel.Conclusions(store).ReadReviewConclusion(run.RunID); c == nil || c.State != posemodel.ReviewConclusionRecorded {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: the engine recorded no conclusion of " + run.RunID +
 			"; conclude it with pose review conclude " + run.RunID + " --issuer <name> --apply, then pose action fulfil " + request.Request.ID + " --run " + run.RunID)
 		return
@@ -399,7 +399,7 @@ func delegateFulfilRequest(store posemodel.Store, request posemodel.ActionReques
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: " + lerr.Error())
 		return
 	}
-	view, ferr := store.FulfilActionRequest(posemodel.ActionFulfillmentEnvelope{RequestID: current.Request.ID, RequestDigest: current.Request.RequestDigest,
+	view, ferr := posemodel.Fulfillments(store).FulfilActionRequest(posemodel.ActionFulfillmentEnvelope{RequestID: current.Request.ID, RequestDigest: current.Request.RequestDigest,
 		ExpectedRevision: current.Revision, IdempotencyKey: "delegate-" + run.RunID, RunID: run.RunID, Runner: "agent:" + run.Adapter, Channel: "cli"}, core.SystemClock().Now())
 	if ferr != nil {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: " + strings.TrimPrefix(ferr.Error(), "pose: "))

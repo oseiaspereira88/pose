@@ -35,7 +35,7 @@ func TestIndexPublishesOneIdentifiedGenerationAndRepeatsIt(t *testing.T) {
 		t.Fatalf("index code=%d err=%s", code, errOut)
 	}
 	store := posemodel.Store{Root: root}
-	view := store.ReadIndexGeneration()
+	view := posemodel.IndexReads(store).ReadIndexGeneration()
 	if view.Status != posemodel.IndexGenerationCurrent || len(view.Files) != len(posemodel.IndexGenerationFiles) {
 		t.Fatalf("after pose index: %s %s", view.Status, view.Reason)
 	}
@@ -132,7 +132,7 @@ func TestIndexWithABlockedOutputKeepsThePreviousGenerationInForce(t *testing.T) 
 		t.Fatal("the descriptor moved although the publication failed")
 	}
 	store := posemodel.Store{Root: root}
-	if view := store.ReadIndexGeneration(); view.Status != posemodel.IndexGenerationCurrent {
+	if view := posemodel.IndexReads(store).ReadIndexGeneration(); view.Status != posemodel.IndexGenerationCurrent {
 		t.Fatalf("the previous generation is no longer whole: %s %s", view.Status, view.Reason)
 	}
 	if code, _, errOut := runIndex(t, root); code != 0 {
@@ -148,10 +148,10 @@ func TestRefreshDeliveryIndexKeepsTheDescriptorTruthful(t *testing.T) {
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index: %d %s", code, errOut)
 	}
-	before := posemodel.Store{Root: root}.ReadIndexGeneration().Descriptor.GenerationID
+	before := posemodel.IndexReads(posemodel.Store{Root: root}).ReadIndexGeneration().Descriptor.GenerationID
 	var errOut bytes.Buffer
 	refreshDeliveryIndex(root, []byte("{\"schema_version\":1}\n"), &errOut)
-	view := posemodel.Store{Root: root}.ReadIndexGeneration()
+	view := posemodel.IndexReads(posemodel.Store{Root: root}).ReadIndexGeneration()
 	if view.Status != posemodel.IndexGenerationCurrent || view.Descriptor.GenerationID == before {
 		t.Fatalf("after a refresh: %s %s (id %s, before %s): a replaced file is a new, whole generation", view.Status, view.Reason, view.Descriptor.GenerationID, before)
 	}
@@ -205,7 +205,7 @@ func TestIndexVerifyReportsAHandEditedIndexWhileTheGenerationIsWhole(t *testing.
 		t.Fatal(err)
 	}
 	// Engine readers read the generation, so the edit has no effect on them ...
-	raw, status, err := posemodel.Store{Root: root}.ReadIndex("services.json")
+	raw, status, err := posemodel.IndexReads(posemodel.Store{Root: root}).ReadIndex("services.json")
 	if err != nil || status != posemodel.IndexGenerationCurrent || strings.Contains(string(raw), "edited") {
 		t.Fatalf("ReadIndex served the edited file: %q %s %v", raw, status, err)
 	}
@@ -221,7 +221,7 @@ func TestIndexAnUnsyncedCommitSaysTheNewGenerationIsCurrent(t *testing.T) {
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index: %d %s", code, errOut)
 	}
-	previous := posemodel.Store{Root: root}.ReadIndexGeneration().Descriptor.GenerationID
+	previous := posemodel.IndexReads(posemodel.Store{Root: root}).ReadIndexGeneration().Descriptor.GenerationID
 	writeCloseoutCLIFile(t, root, ".pose/specs/moves-the-graph.md", "---\nslug: moves-the-graph\nstatus: draft\ncreated_at: 2026-10-17\n---\n# Spec\n")
 	defer func() { posemodel.PublishSyncHook = nil }()
 	posemodel.PublishSyncHook = func(kind, path string) error {
@@ -232,7 +232,7 @@ func TestIndexAnUnsyncedCommitSaysTheNewGenerationIsCurrent(t *testing.T) {
 	}
 	code, out, errOut := runIndex(t, root, "--json")
 	posemodel.PublishSyncHook = nil
-	current := posemodel.Store{Root: root}.ReadIndexGeneration().Descriptor.GenerationID
+	current := posemodel.IndexReads(posemodel.Store{Root: root}).ReadIndexGeneration().Descriptor.GenerationID
 	if code == 0 || current == previous {
 		t.Fatalf("code=%d current=%s previous=%s: the descriptor was renamed, so the new generation is current", code, current, previous)
 	}
@@ -292,7 +292,7 @@ func TestRefreshDeliveryIndexReportsAFailedRetention(t *testing.T) {
 	if !strings.Contains(errOut.String(), "retention of old index generations failed") {
 		t.Fatalf("a failed retention was dropped: %q", errOut.String())
 	}
-	if view := (posemodel.Store{Root: root}).ReadIndexGeneration(); view.Status != posemodel.IndexGenerationCurrent {
+	if view := posemodel.IndexReads(posemodel.Store{Root: root}).ReadIndexGeneration(); view.Status != posemodel.IndexGenerationCurrent {
 		t.Fatalf("the refresh did not publish: %s %s", view.Status, view.Reason)
 	}
 }
@@ -303,7 +303,7 @@ func TestRefreshDeliveryIndexNamesACommittedGenerationWhoseDurabilityIsUnconfirm
 	if code, _, errOut := runIndex(t, root); code != 0 {
 		t.Fatalf("index: %d %s", code, errOut)
 	}
-	previous := posemodel.Store{Root: root}.ReadIndexGeneration().Descriptor.GenerationID
+	previous := posemodel.IndexReads(posemodel.Store{Root: root}).ReadIndexGeneration().Descriptor.GenerationID
 	defer func() { posemodel.PublishSyncHook = nil }()
 	posemodel.PublishSyncHook = func(kind, path string) error {
 		if kind == "dir" && filepath.Base(path) == "generation.json" {
@@ -314,7 +314,7 @@ func TestRefreshDeliveryIndexNamesACommittedGenerationWhoseDurabilityIsUnconfirm
 	var errOut bytes.Buffer
 	refreshDeliveryIndex(root, []byte("{\"schema_version\":1,\"y\":3}\n"), &errOut)
 	posemodel.PublishSyncHook = nil
-	current := posemodel.Store{Root: root}.ReadIndexGeneration().Descriptor.GenerationID
+	current := posemodel.IndexReads(posemodel.Store{Root: root}).ReadIndexGeneration().Descriptor.GenerationID
 	if current == previous {
 		t.Fatal("the descriptor did not move")
 	}
@@ -341,14 +341,14 @@ func TestIndexRepairsAnUnavailableGenerationThatItsReadersTellYouToRun(t *testin
 		t.Fatal(err)
 	}
 	store := posemodel.Store{Root: root}
-	if view := store.ReadIndexGeneration(); view.Status != posemodel.IndexGenerationUnavailable {
+	if view := posemodel.IndexReads(store).ReadIndexGeneration(); view.Status != posemodel.IndexGenerationUnavailable {
 		t.Fatalf("the set is %s, the test needs it unavailable", view.Status)
 	}
 	if code, _, errOut := runIndex(t, root, "--verify"); code == 0 || !strings.Contains(errOut, "unavailable") {
 		t.Fatalf("verify of an unavailable set: code=%d err=%s", code, errOut)
 	}
 	// A reader names `pose index` as the remedy ...
-	if _, _, err := store.ReadIndex("spec-graph.json"); err == nil || !strings.Contains(err.Error(), "pose index") {
+	if _, _, err := posemodel.IndexReads(store).ReadIndex("spec-graph.json"); err == nil || !strings.Contains(err.Error(), "pose index") {
 		t.Fatalf("a reader of the unavailable set does not name the remedy: %v", err)
 	}
 	// ... and the remedy works.
@@ -356,7 +356,7 @@ func TestIndexRepairsAnUnavailableGenerationThatItsReadersTellYouToRun(t *testin
 	if code != 0 {
 		t.Fatalf("pose index over an unavailable generation exited %d: %s %s", code, out, errOut)
 	}
-	if view := store.ReadIndexGeneration(); view.Status != posemodel.IndexGenerationCurrent {
+	if view := posemodel.IndexReads(store).ReadIndexGeneration(); view.Status != posemodel.IndexGenerationCurrent {
 		t.Fatalf("after the repair the set is %s: %s", view.Status, view.Reason)
 	}
 	if strings.Contains(string(indexBytes(t, root, "spec-graph.json")), "edited") {

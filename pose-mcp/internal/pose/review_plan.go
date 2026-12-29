@@ -237,7 +237,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	// while changing the contract would otherwise be unreviewable: the plan
 	// would refuse to exist, and the change would land unreviewed.
 	readScope := closeoutMembersFor(s).reviewScopeSpecs
-	guard := resolveReviewGovernanceGuard(s.Root, s.ReadIndex, readScope, scope)
+	guard := resolveReviewGovernanceGuard(s.Root, IndexReads(s).ReadIndex, readScope, scope)
 	baseline := reviewPolicyBaseline{}
 	if len(guard.Paths) > 0 && guard.Revision != "" {
 		baseline, err = resolveReviewPolicyBaseline(s.Root, s.fsys(), guard.Revision, scope.Kind)
@@ -460,7 +460,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 	if err != nil {
 		return context, err
 	}
-	entries, err := loadReviewRepoEntries(s.Root, s.fsys(), s.ReadIndex)
+	entries, err := loadReviewRepoEntries(s.Root, s.fsys(), IndexReads(s).ReadIndex)
 	if err != nil {
 		context.Blockers = append(context.Blockers, err.Error())
 	}
@@ -526,7 +526,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 			}
 		}
 	}
-	loadObservedReviewPaths(s.Root, s.fsys(), s.ReadIndex, context.SpecSlugs, entries, addEntry, unmapped, &context)
+	loadObservedReviewPaths(s.Root, s.fsys(), IndexReads(s).ReadIndex, context.SpecSlugs, entries, addEntry, unmapped, &context)
 	for _, key := range reviewSortedKeys(unmapped) {
 		context.Warnings = append(context.Warnings, "unmapped review component "+key)
 	}

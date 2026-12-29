@@ -78,7 +78,7 @@ func proportionalFor(s Store) proportionalVerification {
 		child:    verificationFor(s).verifyReviewBundle,
 		settings: ReviewSettingsFor(s), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s),
 		policy: CloseoutPolicyFor(s), resolver: s.FederatedResolver, project: s.FederatedProjectID,
-		milestone: s.FederatedMilestoneAcceptance, roadmap: s.FederatedRoadmapAcceptance,
+		milestone: AcceptanceFor(s).FederatedMilestoneAcceptance, roadmap: AcceptanceFor(s).FederatedRoadmapAcceptance,
 		members: closeoutMembersFor(s), receiptStands: receiptReaderFor(s).receiptStandsFor,
 		lifecycle: scopeLifecycleFor(s),
 	}
@@ -120,7 +120,7 @@ type attestationChecks struct {
 func attestationChecksFor(s Store) attestationChecks {
 	return attestationChecks{
 		root: s.Root, files: s.fsys(), begin: func() attestationChecks { return attestationChecksFor(s.reviewOperation()) },
-		authority: attestationAuthorityFor(s), members: closeoutMembersFor(s), integrity: s.GetDeliveryIntegrity,
+		authority: attestationAuthorityFor(s), members: closeoutMembersFor(s), integrity: DeliveryFor(s).GetDeliveryIntegrity,
 		// Reused criteria recursively validate the evidence that supports them.
 		reuse: func() reviewReuseEvaluator { return reuseFor(s) },
 	}

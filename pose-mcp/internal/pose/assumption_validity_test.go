@@ -74,7 +74,7 @@ func digestPrefix(t *testing.T, root, rel string) string {
 
 func premiseObligationsFor(t *testing.T, s Store) []Obligation {
 	t.Helper()
-	report, err := s.ProjectObligations(ObligationQuery{Scope: "spec:payments"})
+	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:payments"})
 	if err != nil {
 		t.Fatal(err)
 	}

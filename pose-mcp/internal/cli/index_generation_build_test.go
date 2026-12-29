@@ -146,7 +146,7 @@ func TestIndexGenerationRetriesOutputAndBindingsAsOneReadView(t *testing.T) {
 		t.Fatalf("interleaving did not force a full retry: mutated=%v opens=%d err=%v", mutated, opens, mutationErr)
 	}
 
-	generation := (posepkg.Store{Root: root, FS: posepkg.NativeFiles()}).ReadIndexGeneration()
+	generation := posepkg.IndexReads(posepkg.Store{Root: root, FS: posepkg.NativeFiles()}).ReadIndexGeneration()
 	if generation.Status != posepkg.IndexGenerationCurrent {
 		t.Fatalf("published generation status = %s (%s)", generation.Status, generation.Reason)
 	}
@@ -176,7 +176,7 @@ func TestIndexGenerationAllowsLocalGitColdStartWithoutFederatedInputs(t *testing
 	if code := cmdIndexIn(posepkg.NativeFiles(), root, nil, &stdout, &stderr); code != 0 {
 		t.Fatalf("pose index rejected an unborn local repository without federated inputs: code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
 	}
-	generation := (posepkg.Store{Root: root, FS: posepkg.NativeFiles()}).ReadIndexGeneration()
+	generation := posepkg.IndexReads(posepkg.Store{Root: root, FS: posepkg.NativeFiles()}).ReadIndexGeneration()
 	if generation.Status != posepkg.IndexGenerationCurrent {
 		t.Fatalf("cold-start generation status = %s (%s)", generation.Status, generation.Reason)
 	}

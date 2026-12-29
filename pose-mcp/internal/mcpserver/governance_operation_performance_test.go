@@ -52,7 +52,7 @@ func TestGovernanceOperationPerformanceCLIToMCP(t *testing.T) {
 		t.Fatalf("index failed: %d %s %s", code, stdout.String(), stderr.String())
 	}
 	store := pose.Store{Root: root}
-	want, err := store.GetDeliveryIntegrity("")
+	want, err := pose.DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil || len(want.ChangeSets) != 1 || len(want.ChangeSets[0].Commits) != 1 {
 		t.Fatalf("real attribution missing: %+v %v", want, err)
 	}

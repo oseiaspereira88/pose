@@ -34,7 +34,7 @@ func factsWithResultsFile(t *testing.T, indexed []DeliveryValidationResult) (Sto
 		}
 	}
 	write(".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-04","results_path":"`+factsResultsPath+`","roots":[]}`)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func factsWithResultsFile(t *testing.T, indexed []DeliveryValidationResult) (Sto
 		outputs[name] = []byte("{}\n")
 	}
 	outputs["delivery-integrity.json"] = raw
-	if _, err := store.PublishIndexGeneration(outputs, IndexInputBindings(root)); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, IndexInputBindings(root)); err != nil {
 		t.Fatal(err)
 	}
 	return store, rewrite
@@ -442,7 +442,7 @@ func TestFactsAPinnedStoreDoesNotBorrowTheIdentityOfANewerGeneration(t *testing.
 		b, _ := os.ReadFile(filepath.Join(store.Root, ".pose", "indexes", name))
 		outputs[name] = append(b, '\n')
 	}
-	if _, err := store.PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
 		t.Fatal(err)
 	}
 	f, err := pinned.DeriveSpecFacts("alpha")
@@ -454,7 +454,7 @@ func TestFactsAPinnedStoreDoesNotBorrowTheIdentityOfANewerGeneration(t *testing.
 // The graph must be pinned before freshness reads, including for ordinary callers.
 func TestFactsPublicationBetweenGraphAndFreshnessCannotBorrowIdentity(t *testing.T) {
 	store := factsFixture(t, "api", nil, true)
-	original := store.ReadIndexGeneration()
+	original := IndexReads(store).ReadIndexGeneration()
 	outputs := map[string][]byte{}
 	for name, raw := range original.Files {
 		outputs[name] = append(append([]byte{}, raw...), '\n')
@@ -466,7 +466,7 @@ func TestFactsPublicationBetweenGraphAndFreshnessCannotBorrowIdentity(t *testing
 		reads++
 		if reads == 2 {
 			IndexReadFault = nil
-			if _, err := store.PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
+			if _, err := IndexWrites(store).PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
 				t.Fatal(err)
 			}
 		}

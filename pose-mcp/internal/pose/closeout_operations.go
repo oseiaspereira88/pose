@@ -36,7 +36,7 @@ func CloseoutPlans(s Store) CloseoutPlanner {
 		verify:           Verification(s).VerifyReviewBundle, prepare: Attestations(s).PrepareReviewAttestation,
 		inspect:    func(ref string) CloseoutCheckpointRead { return inspectCloseoutCheckpoint(s.Root, ref, false) },
 		mechanical: reviewPreparationFor(s).isMechanicalAttestationOf,
-		bundle:     Evidence(s).LoadReviewBundle, index: s.ReadIndexGeneration,
+		bundle:     Evidence(s).LoadReviewBundle, index: IndexReads(s).ReadIndexGeneration,
 	}
 }
 

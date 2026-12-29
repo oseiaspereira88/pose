@@ -176,7 +176,7 @@ func TestRoadmapSealsOverInheritedMilestones(t *testing.T) {
 		t.Fatalf("the roadmap does not seal over its milestone: %+v", bundle.Payload.Children)
 	}
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
+	if items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
 		t.Fatalf("an inherited milestone was listed as reached: %v %v", items, err)
 	}
 	reached, err := Progress(s).ReachedMilestones("backend")
@@ -249,7 +249,7 @@ func TestAttentionKeepsWhatDoesNotStand(t *testing.T) {
 	list := func(s Store) int {
 		t.Helper()
 		cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-		items, err := s.milestoneReachedObligations("coordinator", "", cov)
+		items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -442,7 +442,7 @@ func TestAttentionKeepsLegacyRefusals(t *testing.T) {
 			_, s := inheritedFixture(t)
 			writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T180000Z-aaaa1111.md", body)
 			cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-			items, err := s.milestoneReachedObligations("coordinator", "", cov)
+			items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)
 			if err != nil || len(items) != 1 {
 				t.Fatalf("a refusal was hidden: %v %v", items, err)
 			}
@@ -465,7 +465,7 @@ func TestALegacyApprovalDoesNotEraseABundleRefusal(t *testing.T) {
 	attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Minute), "changes-requested")
 	writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T190000Z-aaaa1111.md", "---\nschema_version: 1\nreview_id: rvw-20260926T190000Z-aaaa1111\nscope: milestone:program/core\ndecision: approved\nreviewed_at: 2026-09-26T19:00:00Z\n---\n\n## Findings\n\nNone.\n")
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 1 {
+	if items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 1 {
 		t.Fatalf("a legacy approval erased a recorded refusal: %v %v", items, err)
 	}
 }
@@ -475,7 +475,7 @@ func TestALaterLegacyApprovalReplacesALegacyRefusal(t *testing.T) {
 	writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T180000Z-aaaa1111.md", "---\nschema_version: 1\nreview_id: rvw-20260926T180000Z-aaaa1111\nscope: milestone:program/core\ndecision: rejected\nreviewed_at: 2026-09-26T18:00:00Z\n---\n\n## Findings\n\nNone.\n")
 	writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T190000Z-aaaa2222.md", "---\nschema_version: 1\nreview_id: rvw-20260926T190000Z-aaaa2222\nscope: milestone:program/core\ndecision: approved\nreviewed_at: 2026-09-26T19:00:00Z\n---\n\n## Findings\n\nNone.\n")
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
+	if items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
 		t.Fatalf("a replaced refusal still stood: %v %v", items, err)
 	}
 }

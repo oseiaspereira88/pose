@@ -61,7 +61,7 @@ func TestTransferInvalidatesSourceRequestsOnceEvenWhenResumed(t *testing.T) {
 	if after.State != ActionStateInvalidated || after.Revision != 2 || !strings.Contains(after.Events[1].Reason, "grant nothing in the destination") {
 		t.Fatalf("source request after transfer: state=%s revision=%d", after.State, after.Revision)
 	}
-	report, err := Store{Root: destinationRoot}.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	report, err := ObligationsFor(Store{Root: destinationRoot}).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if err != nil {
 		t.Fatal(err)
 	}

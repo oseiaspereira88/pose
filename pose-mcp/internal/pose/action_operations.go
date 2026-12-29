@@ -19,7 +19,9 @@ func ActionHistoryFor(s Store) ActionHistory {
 		subject: func(m ActionReviewRequest) string {
 			return delegatedReviewSubjectDigest(s.Root, Bundles(s).CurrentReviewBundle, m)
 		},
-		verifyEvent: func(r ActionRequest, e ActionEvent) error { return verifyFulfillmentEvent(s.verifyFulfillment, r, e) },
+		verifyEvent: func(r ActionRequest, e ActionEvent) error {
+			return verifyFulfillmentEvent(Fulfillments(s).verifyFulfillment, r, e)
+		},
 		verifyRecorded: func(r ActionRequest, f ActionFulfillment) error {
 			return fulfillmentHistoryFor(s).verifyRecordedFulfillment(r, f)
 		},

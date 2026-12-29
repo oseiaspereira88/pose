@@ -16,7 +16,7 @@ func actionTargetSpec(t *testing.T, s Store, slug, status, text string) {
 }
 func actionTargetItems(t *testing.T, s Store, scope string) []Obligation {
 	t.Helper()
-	r, e := s.ProjectObligations(ObligationQuery{Scope: scope})
+	r, e := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: scope})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -31,7 +31,7 @@ func actionTargetItems(t *testing.T, s Store, scope string) []Obligation {
 func TestActionTargetCrossArtifactEffectsAndLegacyEmptyScope(t *testing.T) {
 	s := actionFixture(t)
 	actionTargetSpec(t, s, "beta", "draft", "Beta material")
-	project := s.CurrentObligationSnapshot().Project
+	project := ObligationsFor(s).CurrentObligationSnapshot().Project
 	r := decisionRequest()
 	beta := NodeRef{Artifact: "xref:" + project + "/spec:beta"}
 	r.Targets = []NodeRef{beta}
@@ -80,7 +80,7 @@ func TestActionTargetCrossArtifactEffectsAndLegacyEmptyScope(t *testing.T) {
 func TestActionTargetSubjectUsesExactArtifactKindAndID(t *testing.T) {
 	s := actionFixture(t)
 	actionTargetSpec(t, s, "beta", "draft", "Distinct beta material")
-	project := s.CurrentObligationSnapshot().Project
+	project := ObligationsFor(s).CurrentObligationSnapshot().Project
 	r := decisionRequest()
 	r.Subject = &ActionSubject{Node: NodeRef{Artifact: "xref:" + project + "/spec:beta", Kind: "requirement", ID: "R4"}}
 	prepared, e := Actions(s).PrepareActionRequest(r, time.Now())
@@ -170,7 +170,7 @@ func TestActionTargetRoadmapMembershipIsCurrentAndNeverGlobal(t *testing.T) {
 			if e := os.Remove(filepath.Join(s.Root, ".pose/roadmaps/one.md")); e != nil {
 				t.Fatal(e)
 			}
-			report, e := s.ProjectObligations(ObligationQuery{})
+			report, e := ObligationsFor(s).ProjectObligations(ObligationQuery{})
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -266,7 +266,7 @@ func TestActionTargetActualGatesRecomposeCrossDestinationAtWrite(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	project := s.CurrentObligationSnapshot().Project
+	project := ObligationsFor(s).CurrentObligationSnapshot().Project
 	r := closeoutRequest()
 	r.Targets = []NodeRef{{Artifact: "xref:" + project + "/spec:beta"}}
 	for i := range r.Effects {
@@ -317,7 +317,7 @@ func TestActionTargetMixedMembershipKeepsKnownLocalRestriction(t *testing.T) {
 	if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 		t.Fatal(e)
 	}
-	report, e := s.ProjectObligations(ObligationQuery{Scope: "spec:storage"})
+	report, e := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:storage"})
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -356,7 +356,7 @@ func TestActionTargetMalformedMembershipCannotEraseKnownRestrictions(t *testing.
 				t.Fatal(e)
 			}
 			actionTargetRoadmap(t, s, "one", members)
-			report, e := s.ProjectObligations(ObligationQuery{Scope: "spec:storage"})
+			report, e := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:storage"})
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -377,7 +377,7 @@ func TestActionTargetOtherArtifactChangeInvalidatesOnlyItsBoundAnswer(t *testing
 	s := actionFixture(t)
 	actionTargetSpec(t, s, "beta", "draft", "Original beta")
 	r := decisionRequest()
-	r.Subject = &ActionSubject{Node: NodeRef{Artifact: specNode(s.CurrentObligationSnapshot().Project, "beta").Artifact, Kind: "requirement", ID: "R4"}}
+	r.Subject = &ActionSubject{Node: NodeRef{Artifact: specNode(ObligationsFor(s).CurrentObligationSnapshot().Project, "beta").Artifact, Kind: "requirement", ID: "R4"}}
 	v, e := ActionWrites(s).OpenActionRequest(r, time.Now())
 	if e != nil {
 		t.Fatal(e)

@@ -78,13 +78,13 @@ func TestGitSnapshotAuthorizedGenerationRequiresItsExactBytes(t *testing.T) {
 	for _, name := range IndexGenerationFiles {
 		outputs[name] = []byte("{}\n")
 	}
-	if _, err := store.PublishIndexGeneration(outputs, map[string]string{}); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, map[string]string{}); err != nil {
 		t.Fatal(err)
 	}
 	if dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
 		t.Fatalf("authorized generation: %q %v", dirty, err)
 	}
-	view := store.ReadIndexGeneration()
+	view := IndexReads(store).ReadIndexGeneration()
 	path := filepath.ToSlash(filepath.Join(".pose/indexes/generations", view.Descriptor.GenerationID, "repo-map.json"))
 	if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(path)), []byte("tampered"), 0644); err != nil {
 		t.Fatal(err)
@@ -487,7 +487,7 @@ func TestAnUnreadableStatusIsNotACleanPath(t *testing.T) {
 }
 
 func TestTheProjectionIsNotCoherentWhenStatusCannotBeRead(t *testing.T) {
-	snap := (Store{Root: damagedIndexRepo(t)}).CurrentObligationSnapshot()
+	snap := ObligationsFor(Store{Root: damagedIndexRepo(t)}).CurrentObligationSnapshot()
 	if snap.Coherent || !strings.Contains(strings.Join(snap.Limitations, " "), "git status could not be read") {
 		t.Fatalf("snapshot = %+v", snap)
 	}

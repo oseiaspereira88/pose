@@ -1084,6 +1084,6 @@ func actionJournalFor(s Store) actionJournal {
 	return actionJournal{
 		root: s.Root, files: s.fsys(), load: ActionHistoryFor(s).LoadActionRequest, prepare: Actions(s).PrepareActionRequest,
 		deriveActionView: ActionHistoryFor(s).deriveActionView, checkResolution: actionResolutionPolicyFor(s).prepareActionResolutionAgainst,
-		verifyFulfillment: s.verifyFulfillment,
+		verifyFulfillment: Fulfillments(s).verifyFulfillment,
 	}
 }

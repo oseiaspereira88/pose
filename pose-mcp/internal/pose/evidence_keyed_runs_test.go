@@ -40,7 +40,7 @@ func TestAKeyedReviewIsKeptAndReadWithItsBundle(t *testing.T) {
 			t.Fatalf("%s: %v", rel, err)
 		}
 	}
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" || conclusion.ProofID == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
@@ -69,7 +69,7 @@ func TestAKeyedReviewIsKeptAndReadWithItsBundle(t *testing.T) {
 	if loaded, err := ReviewRuns(f.store).LoadProvenanceReviewRun(run.RunID); err != nil || loaded.RunID != run.RunID {
 		t.Fatalf("by id: %v", err)
 	}
-	if recorded, err := f.store.ReadReviewConclusion(run.RunID); err != nil || recorded == nil || recorded.Attestation != conclusion.Attestation {
+	if recorded, err := Conclusions(f.store).ReadReviewConclusion(run.RunID); err != nil || recorded == nil || recorded.Attestation != conclusion.Attestation {
 		t.Fatalf("conclusion by id: %+v %v", recorded, err)
 	}
 	if other, _, err := ReviewRuns(f.store).ReadReviewRunsOfScope("spec:other"); err != nil || len(other) != 0 {

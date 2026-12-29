@@ -28,14 +28,14 @@ func TestGovernanceReadViewDirtyToDirtySnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	first, err := store.ProjectObligations(ObligationQuery{})
+	first, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !first.Snapshot.WorktreeDirty {
 		t.Fatalf("first operation did not observe a dirty worktree: %+v", first.Snapshot)
 	}
-	if changed := store.ObligationSnapshotChanges(first.Snapshot); len(changed) != 0 {
+	if changed := ObligationsFor(store).ObligationSnapshotChanges(first.Snapshot); len(changed) != 0 {
 		t.Fatalf("stable inputs changed after the first operation: %v", changed)
 	}
 	if first.Snapshot.ReadView == nil || first.Snapshot.ReadView.Freshness != ReadViewFreshnessCurrent {
@@ -58,7 +58,7 @@ func TestGovernanceReadViewDirtyToDirtySnapshot(t *testing.T) {
 		t.Fatalf("mtime was not restored: got %v, want %v", info.ModTime(), dirtyInfo.ModTime())
 	}
 
-	second, err := store.ProjectObligations(ObligationQuery{})
+	second, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestGovernanceReadViewDirtyToDirtySnapshot(t *testing.T) {
 	if first.Snapshot.ReadView == nil || second.Snapshot.ReadView == nil || first.Snapshot.ReadView.ID == second.Snapshot.ReadView.ID {
 		t.Fatalf("same-size spec edit kept the read-view identity: first=%+v second=%+v", first.Snapshot.ReadView, second.Snapshot.ReadView)
 	}
-	if changed := store.ObligationSnapshotChanges(first.Snapshot); len(changed) == 0 {
+	if changed := ObligationsFor(store).ObligationSnapshotChanges(first.Snapshot); len(changed) == 0 {
 		t.Fatal("same-size spec edit with restored mtime was not reported as a relevant snapshot change")
 	}
 }

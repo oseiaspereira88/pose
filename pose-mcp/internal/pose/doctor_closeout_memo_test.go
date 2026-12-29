@@ -241,8 +241,8 @@ func TestDoctorCloseoutMemoErrorsAndRemoteBoundary(t *testing.T) {
 		}
 		plain := query
 		plain.doctorCloseoutMemo, plain.closeoutTrace = nil, nil
-		want, wantReason := plain.AggregateDependencyClosed(*plain.FederatedResolver, "coordinator", resolved)
-		got, reason := query.AggregateDependencyClosed(*query.FederatedResolver, "coordinator", resolved)
+		want, wantReason := AggregateFor(plain).AggregateDependencyClosed(*plain.FederatedResolver, "coordinator", resolved)
+		got, reason := AggregateFor(query).AggregateDependencyClosed(*query.FederatedResolver, "coordinator", resolved)
 		if got != want || reason != wantReason {
 			t.Fatal("remote semantics changed", got, reason, want, wantReason)
 		}

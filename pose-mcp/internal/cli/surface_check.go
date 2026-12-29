@@ -364,9 +364,9 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 	}
 	var federated posemodel.FederatedRoadmapAcceptanceReport
 	if milestone == "" {
-		federated, err = store.FederatedRoadmapAcceptance(project, slug, resolver)
+		federated, err = posemodel.AcceptanceFor(store).FederatedRoadmapAcceptance(project, slug, resolver)
 	} else {
-		federated, err = store.FederatedMilestoneAcceptance(project, slug, milestone, resolver)
+		federated, err = posemodel.AcceptanceFor(store).FederatedMilestoneAcceptance(project, slug, milestone, resolver)
 	}
 	if err != nil {
 		return result, fmt.Errorf("federated acceptance: %v", err)
@@ -418,7 +418,7 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 			// The member as the closeout review policy counts it: a local
 			// member a transfer moved is judged at its destination, and an
 			// external one by federated acceptance (review round 6, N24).
-			local, external, unresolved := store.CloseoutMemberTarget(member)
+			local, external, unresolved := posemodel.AggregateFor(store).CloseoutMemberTarget(member)
 			if unresolved != "" {
 				blockers = append(blockers, "member spec is not resolvable: "+unresolved)
 				continue

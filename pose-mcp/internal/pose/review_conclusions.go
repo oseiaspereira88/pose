@@ -93,11 +93,11 @@ func reviewConclusionFile(projectRoot string, conclusionRel conclusionResolver, 
 }
 
 // ReadReviewConclusion is the conclusion record of run, if any.
-func (s Store) ReadReviewConclusion(runID string) (*ReviewConclusion, error) {
+func (s ConclusionService) ReadReviewConclusion(runID string) (*ReviewConclusion, error) {
 	if !validAttemptFileName(runID) {
 		return nil, fmt.Errorf("pose: %q is not a run id", runID)
 	}
-	c, _, err := readReviewConclusionRaw(s.Root, Evidence(s).reviewConclusionRel, runID)
+	c, _, err := readReviewConclusionRaw(s.root, s.evidence.reviewConclusionRel, runID)
 	return c, err
 }
 
@@ -489,7 +489,7 @@ func lockReviewConclusion(privateDir privateDirResolver, runID string) (func(), 
 // (review rounds 1 and 2, B2/B1). Without apply nothing is written: the
 // result says what the checks found, and that the attestation preflight runs
 // only on apply.
-func (s Store) ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error) {
+func (s ConclusionService) ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error) {
 	if !validAttemptFileName(id) {
 		return ReviewConclusion{}, fmt.Errorf("pose: %q is not a run id", id)
 	}
@@ -497,7 +497,7 @@ func (s Store) ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (
 		return s.concludeReviewRunOperation(id, issuer, false, now)
 	}
 	var result ReviewConclusion
-	err := reviewWritesFor(s).withReviewRunWriteGuardRetry("review.conclude", id, func(guarded Store) error {
+	err := s.guard("review.conclude", id, func(guarded ConclusionService) error {
 		var err error
 		result, err = guarded.concludeReviewRunOperation(id, issuer, true, now)
 		return err
@@ -505,15 +505,15 @@ func (s Store) ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (
 	return result, err
 }
 
-func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error) {
+func (s ConclusionService) concludeReviewRunOperation(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error) {
 	if apply {
-		unlock, err := lockReviewConclusion((DelegationActivity{Root: s.Root}).DelegationPrivateDir, id)
+		unlock, err := lockReviewConclusion((DelegationActivity{Root: s.root}).DelegationPrivateDir, id)
 		if err != nil {
 			return ReviewConclusion{}, err
 		}
 		defer unlock()
 	}
-	existing, existingRaw, err := readReviewConclusionRaw(s.Root, Evidence(s).reviewConclusionRel, id)
+	existing, existingRaw, err := readReviewConclusionRaw(s.root, s.evidence.reviewConclusionRel, id)
 	if err != nil {
 		return ReviewConclusion{}, err
 	}
@@ -534,7 +534,7 @@ func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now tim
 		// Nobody holds the lock, so this reservation was interrupted: an
 		// attestation it recorded that verifies as this run's conclusion
 		// completes it; otherwise the run is concluded again in its place.
-		recovered, err := reviewConclusionReaderFor(s).recoveredReviewConclusion(*existing)
+		recovered, err := s.checks().recoveredReviewConclusion(*existing)
 		if err != nil {
 			return ReviewConclusion{}, err
 		}
@@ -543,7 +543,7 @@ func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now tim
 				recovered.Reasons = append(recovered.Reasons, "preview: on apply the interrupted conclusion is completed with this attestation")
 				return *recovered, nil
 			}
-			out, err := publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, *recovered, true, existingRaw)
+			out, err := publishReviewConclusion(s.root, s.files, s.evidence.reviewConclusionRel, s.ReadReviewConclusion, *recovered, true, existingRaw)
 			out.Replayed = true
 			return out, err
 		}
@@ -613,25 +613,25 @@ func (s reviewConclusionReader) recoveredReviewConclusion(pending ReviewConclusi
 	return nil, nil
 }
 
-func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, takeOver []byte) (ReviewConclusion, error) {
+func (s ConclusionService) concludeReviewRun(id, issuer string, apply bool, now time.Time, takeOver []byte) (ReviewConclusion, error) {
 	result := ReviewConclusion{SchemaVersion: 1, RunID: id, State: ReviewConclusionRefused, Issuer: issuer, ConcludedAt: now.UTC().Format(time.RFC3339Nano)}
-	run, err := ReviewRuns(s).LoadProvenanceReviewRun(id)
+	run, err := s.load(id)
 	if errors.Is(err, errReviewRunHistoryIncomplete) {
 		// A record that cannot be read is a reason too, kept under the id
 		// asked for (review round 1, B5).
 		result.Reasons = []string{"the run's record cannot be read: " + err.Error()}
-		return publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
+		return publishReviewConclusion(s.root, s.files, s.evidence.reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
 	}
 	if err != nil {
 		return ReviewConclusion{}, err
 	}
 	result.BundleID, result.Scope, result.Kind = run.BundleID, run.Scope, run.Kind
-	reasons, bundle, draft := reviewConclusionReaderFor(s).reviewConclusionChecks(run)
+	reasons, bundle, draft := s.checks().reviewConclusionChecks(run)
 	if draft != nil {
 		result.Decision = draft.Decision
 	}
 	if bundle != nil && draft != nil && reviewDecisionApproves(draft.Decision) {
-		if current := reviewConclusionCurrency(Bundles(s).CurrentReviewBundle, Provenance(s).ReviewRunStillGoverns, run, *bundle); len(current) > 0 {
+		if current := reviewConclusionCurrency(s.current, s.provenance().ReviewRunStillGoverns, run, *bundle); len(current) > 0 {
 			if len(reasons) == 0 {
 				// Refused only because the subject the working tree holds is
 				// not the bundle's: nothing about the run is wrong, so the
@@ -645,14 +645,14 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	}
 	var key IssuerKey
 	if len(reasons) == 0 {
-		key, err = LoadIssuerKey(s.Root, issuer)
+		key, err = LoadIssuerKey(s.root, issuer)
 		if err != nil {
 			reasons = append(reasons, "the conclusions issuer cannot sign: "+strings.TrimPrefix(err.Error(), "pose: "))
 		}
 	}
 	if len(reasons) > 0 {
 		result.Reasons = reasons
-		return publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
+		return publishReviewConclusion(s.root, s.files, s.evidence.reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
 	}
 	if !apply {
 		result.State = ReviewConclusionRecorded
@@ -663,19 +663,19 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	// recover if this one is interrupted.
 	pending := result
 	pending.State, pending.Reasons = ReviewConclusionPending, nil
-	reservation, err := writeReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, pending, takeOver)
+	reservation, err := writeReviewConclusion(s.root, s.files, s.evidence.reviewConclusionRel, pending, takeOver)
 	if err != nil {
 		return result, err
 	}
 	finish := func(final ReviewConclusion) (ReviewConclusion, error) {
-		return publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, final, true, reservation)
+		return publishReviewConclusion(s.root, s.files, s.evidence.reviewConclusionRel, s.ReadReviewConclusion, final, true, reservation)
 	}
-	proof, err := Provenance(s).SignReviewRunProof(run.RunID, key, 0, now, true)
+	proof, err := s.provenance().SignReviewRunProof(run.RunID, key, 0, now, true)
 	if err != nil {
 		result.Reasons = []string{"the run's proof cannot be signed: " + strings.TrimPrefix(err.Error(), "pose: ")}
 		return finish(result)
 	}
-	assurance, err := Provenance(s).VerifyReviewRunProof(run.RunID, proof.ProofID)
+	assurance, err := s.provenance().VerifyReviewRunProof(run.RunID, proof.ProofID)
 	if err != nil || !assurance.CompleteReview {
 		why := "the signed proof does not establish a complete review"
 		if err != nil {
@@ -693,7 +693,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 			result.ProofID, result.Reasons = proof.ProofID, []string{why}
 			return finish(result)
 		}
-		destination, named, err := verdictEvidenceFor(s).recordDelegatedVerdict(run, *bundle, *draft, proof.ProofID, issuer, now)
+		destination, named, err := s.verdicts().recordDelegatedVerdict(run, *bundle, *draft, proof.ProofID, issuer, now)
 		if errors.Is(err, errVerdictDestinationBusy) {
 			// The reservation stays: the verdict is published by a later
 			// conclusion once the lock is free, never refused for it.
@@ -717,7 +717,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	assurance.ReviewerLevel = runLevelAgainstSeal(*bundle, run, assurance)
 	att.Run.ReviewerLevel = RunReviewerLevel(assurance)
 	authority := &NativeAuthority{ReviewExecution: run.RunID, ImplementationPrincipal: assurance.Implementation.Principal, ImplementationExecution: assurance.Implementation.Execution}
-	writer := Attestations(s)
+	writer := s.attestations()
 	envelope, err := writer.SignReviewAttestation(att, key, authority, now)
 	if err == nil {
 		var verified ReviewAttestation
@@ -800,17 +800,17 @@ func publishReviewConclusion(projectRoot string, sourceFS Files, conclusionRel c
 // delegated_review and an issuer in the delegation policy. Otherwise it does
 // nothing and returns nil (spec compatibility: until the capability is
 // adopted, attestations stay as today).
-func (s Store) AutoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConclusion, error) {
+func (s ConclusionService) AutoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConclusion, error) {
 	if run.Kind != ReviewBriefKindReview && run.Kind != ReviewBriefKindAdjudication && run.Kind != ReviewBriefKindSmoke || run.Status != ReviewRunCompleted || run.RunID == "" {
 		return nil, nil
 	}
 	var conclusion *ReviewConclusion
-	err := reviewWritesFor(s).withReviewRunWriteGuardRetry("review.auto-conclude", run.RunID, func(guarded Store) error {
-		fresh, err := ReviewRuns(guarded).LoadProvenanceReviewRun(run.RunID)
+	err := s.guard("review.auto-conclude", run.RunID, func(guarded ConclusionService) error {
+		fresh, err := guarded.load(run.RunID)
 		if err != nil {
 			return err
 		}
-		conclusion, err = autoConcludeReviewRun(conclusionPolicy{ConcludeReviewRun: guarded.ConcludeReviewRun, DelegatedReviewExecutionRequired: DelegationFor(guarded).DelegatedReviewExecutionRequired}, DelegationSettings{Root: guarded.Root}, fresh, now)
+		conclusion, err = autoConcludeReviewRun(conclusionPolicy{ConcludeReviewRun: guarded.ConcludeReviewRun, DelegatedReviewExecutionRequired: guarded.required}, DelegationSettings{Root: guarded.root}, fresh, now)
 		return err
 	})
 	return conclusion, err

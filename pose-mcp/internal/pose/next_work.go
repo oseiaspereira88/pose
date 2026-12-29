@@ -74,7 +74,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 				logged, reported = nextWorkSections(sp.Body)
 			}
 		}
-		report, err := s.ProjectObligations(ObligationQuery{Scope: scope})
+		report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: scope})
 		if err != nil {
 			return result, err
 		}

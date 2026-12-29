@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 119 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 77 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -827,6 +827,73 @@ foi exercitado sem incorporar os derivados. R1 e R2 continuam em aberto.
 A próxima passagem pode tratar conclusão de revisões e aceitação federada.
 Falta também a comparação integral com pose-dist.
 
+### Vigésima passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 119 para 77 métodos desde 3b2ac26cb. A redução desde
+3a97c048f chegou a 686 de 763 métodos (89,9%). O teto por AST passou
+a 50 públicos, 27 privados e 17 campos adicionais. PinIndexes continua
+na composição das visões por operação.
+
+N. ConclusionService relê a execução sob a trava antes da conclusão
+automática. AttributionWriter vincula a publicação de suplementos à
+visão protegida. S. FulfillmentService confere o registro, a conclusão
+e a prova. Abre o histórico de ações sob demanda para evitar dependência
+circular entre histórico, verificação e escalonamento.
+
+O. AcceptanceReader coordena a aceitação de specs, marcos e roadmaps.
+AggregateReader recompõe as leituras quando muda o resolvedor ou avança
+a cadeia de dependências. A cadeia é copiada por ramo. A travessia entre
+projetos preserva o rastreamento de fechamento. O cálculo dos insumos de
+índice continua sem exigir fechamento das próprias dependências.
+
+P. IndexReader observa o consumo da geração fixada e IndexWriter relê o
+descritor sob a trava. TestIndexWriterRejectsRetiredGuard confirma que
+uma publicação com trava expirada mantém os arquivos originais.
+T. DeliveryReader usa o mesmo leitor nas consultas de integridade e
+garantia de superfície. U. ReleaseSelector vincula o projeto antes de
+selecionar os membros e fixa os índices ao avaliar as evidências.
+
+Q. ObligationReader recompõe a visão auditada a cada tentativa e cria
+visões de catálogo por produtor. TestIndexConsumersKeepProjectionPin
+publica uma segunda geração e confere que os leitores de entrega e
+obrigações mantêm a primeira, enquanto uma nova leitura vê a segunda.
+
+Na comparação com 3b2ac26cb coincidiram os códigos de saída, stdout e
+stderr de 111 chamadas CLI e 186 respostas MCP, excluído evaluated_at
+dos relatórios de integração e dívida. A matriz incluiu erros de campos
+obrigatórios omitidos individualmente em pose_action_fulfil. Num ensaio
+separado com objeto vazio, o primeiro campo ausente variou. Em 150
+chamadas por binário, ambos retornaram as mesmas cinco possibilidades.
+A validação percorre um mapa sem ordem definida.
+
+No clone de 3a97c048f, specs --json foi idêntico em bytes. As 1.244
+obrigações do Attention coincidiram com as exclusões temporais da
+décima oitava passagem. Em duas cópias de uma fixture Git, a identidade
+padrão do projeto mudou com o nome do diretório. Ao usar o mesmo caminho
+para as duas cópias, os sete índices e generation.json coincidiram byte
+a byte.
+Em duas cópias da mesma fixture de revisão, com raiz e horário de
+selagem fixos, o JSON de 7.615 bytes da nova selagem e os arquivos
+sob .pose coincidiram. O SHA-256 do JSON foi
+d0164002173156164a5eaa60635577426f698386e1282fd3bea88e5009b5d96c.
+A comparação usou um teste temporário por overlay. Nenhuma prova da
+instância real foi alterada.
+
+Passaram build, vet e compilação dos testes de todos os pacotes de
+pose-mcp. Passaram 300 testes distintos, sendo 236 do motor, 32 da CLI,
+14 do MCP, nove de federação, sete de índices e dois de entrega.
+TestProbeProjectionOnRepo foi executado separadamente com POSE_PROBE_ROOT
+apontando para a fixture de índice. A sondagem passou e relatou cobertura
+incompleta nessa fixture sem início atômico. Os 17 casos com -race
+passaram. A suíte integral não foi executada.
+
+A avaliação continua apontando três rotas sem consumidor observado,
+quatro marcadores sem cobertura e duas fontes inválidas na varredura de
+dívida. O recálculo não incorporou os relatórios derivados ao commit.
+R1 e R2 continuam abertos. Restam, entre outros, vereditos, preparação
+de briefs, descoberta de specs, governança, os campos descritos na
+décima oitava passagem e a comparação integral no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -925,9 +992,9 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Concentrar a próxima extração em conclusão de revisões e aceitação
-   federada. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 119 métodos.
+2. Concentrar a próxima extração nos vereditos, adjudicações e preparação
+   de briefs. Comparar bytes de briefs, índices, CLI e MCP antes de
+   retirar métodos públicos. Preservar o teto de 77 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

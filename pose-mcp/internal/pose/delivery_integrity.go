@@ -1084,20 +1084,20 @@ func viewDeliveryIntegrity(projectRoot string, readIndex indexFileReader, fn fun
 	return nil
 }
 
-func (s Store) GetDeliveryIntegrity(path string) (DeliveryIntegrityGraph, error) {
-	raw, _, err := s.ReadIndex("delivery-integrity.json")
+func (s DeliveryReader) GetDeliveryIntegrity(path string) (DeliveryIntegrityGraph, error) {
+	raw, _, err := s.readIndex("delivery-integrity.json")
 	if errors.Is(err, ErrIndexGenerationUnavailable) {
 		return DeliveryIntegrityGraph{}, err
 	}
 	if err != nil {
 		return DeliveryIntegrityGraph{}, fmt.Errorf("pose: delivery-integrity index not found; run `pose index`")
 	}
-	graph, perr := parseDeliveryIntegrityGraphErr(s.Root, raw)
+	graph, perr := parseDeliveryIntegrityGraphErr(s.root, raw)
 	if perr != nil {
 		return DeliveryIntegrityGraph{}, deliveryIndexError(perr)
 	}
 	if path != "" {
-		if err := ValidateArtifactPathIn(s.fsys(), s.Root, path, false); err != nil {
+		if err := ValidateArtifactPathIn(s.files, s.root, path, false); err != nil {
 			return DeliveryIntegrityGraph{}, err
 		}
 		graph.Reverse, graph.Findings = delivery.SelectPath(graph.Reverse, graph.Findings, path)

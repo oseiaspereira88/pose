@@ -313,7 +313,7 @@ func cmdReleaseCheck(root string, args []string, stdout, stderr io.Writer) int {
 	// On a prepared tree the fragments sit in the archive; a claim at their
 	// unreleased path by another spec is what CI's structural gate rejects.
 	if archived, err := posemodel.LoadReleaseFragments(filepath.Join(posemodel.InstancePath(root, "changelogs"), target), posemodel.LoadChangelogPolicy(root)); err == nil {
-		if foreign, err := (posemodel.Store{Root: root}).ForeignFragmentClaims(archived); err == nil {
+		if foreign, err := posemodel.ReleaseCuts(posemodel.Store{Root: root}).ForeignFragmentClaims(archived); err == nil {
 			gaps = append(gaps, foreign...)
 		}
 	}

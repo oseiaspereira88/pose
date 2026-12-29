@@ -144,13 +144,13 @@ func TestAttributionSupplementClarifiesWithoutAlteringOrConfirming(t *testing.T)
 		t.Fatal(err)
 	}
 	before, _ := Evidence(f.store).LoadReviewAttestation(recorded.AttestationID)
-	if _, err := f.store.RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "n", Attribution: ReviewAttribution{ConfirmedBy: "human:p", ConfirmationMode: ReviewConfirmationAdoptedConclusions}}, f.now); err == nil {
+	if _, err := Attributions(f.store).RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "n", Attribution: ReviewAttribution{ConfirmedBy: "human:p", ConfirmationMode: ReviewConfirmationAdoptedConclusions}}, f.now); err == nil {
 		t.Fatal("a supplement added a confirmation after the fact")
 	}
-	if _, err := f.store.RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Attribution: ReviewAttribution{PreparedBy: "agent:a"}}, f.now); err == nil {
+	if _, err := Attributions(f.store).RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Attribution: ReviewAttribution{PreparedBy: "agent:a"}}, f.now); err == nil {
 		t.Fatal("a supplement without a note was accepted")
 	}
-	sup, err := f.store.RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "cycle report section 3", Evidence: []string{"report:cycle"}, Attribution: ReviewAttribution{PreparedBy: "agent:a", ConcludedBy: "agent:a", AppliedBy: "agent:a"}}, f.now)
+	sup, err := Attributions(f.store).RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "cycle report section 3", Evidence: []string{"report:cycle"}, Attribution: ReviewAttribution{PreparedBy: "agent:a", ConcludedBy: "agent:a", AppliedBy: "agent:a"}}, f.now)
 	if err != nil || !strings.HasPrefix(sup.SupplementID, "ras-") {
 		t.Fatalf("supplement not recorded: %v %+v", err, sup)
 	}

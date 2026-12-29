@@ -94,7 +94,7 @@ func factsFixtureWith(t *testing.T, components string, results []DeliveryValidat
 			outputs[name] = []byte("{}\n")
 		}
 		outputs["delivery-integrity.json"] = raw
-		if _, err := store.PublishIndexGeneration(outputs, IndexInputBindings(root)); err != nil {
+		if _, err := IndexWrites(store).PublishIndexGeneration(outputs, IndexInputBindings(root)); err != nil {
 			t.Fatal(err)
 		}
 	} else {
@@ -372,7 +372,7 @@ func TestFactsAreFreshOnlyForWhatIsVerified(t *testing.T) {
 		b, _ := os.ReadFile(filepath.Join(store.Root, ".pose", "indexes", name))
 		outputs[name] = b
 	}
-	if _, err := store.PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
 		t.Fatal(err)
 	}
 	f, err := store.DeriveSpecFacts("alpha")
@@ -393,7 +393,7 @@ func TestFactsAGenerationThatBindsNothingIsUnknown(t *testing.T) {
 		}
 		outputs[name] = b
 	}
-	if _, err := store.PublishIndexGeneration(outputs, map[string]string{}); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, map[string]string{}); err != nil {
 		t.Fatal(err)
 	}
 	if f, err := store.DeriveSpecFacts("alpha"); err != nil || f.Freshness.Status != SpecFactsUnknown || len(f.Freshness.Unbound) == 0 {

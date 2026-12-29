@@ -52,17 +52,17 @@ func (s ReleasePlanner) PlanReleaseScope(v string, allow bool, scope string) (Re
 	}
 	return s.selectCut(v, q, prev, policy, ev, allow, releaseScope(scope))
 }
-func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy ReleasePolicy, ev map[string]string, allow bool, scope string) (ReleasePlan, error) {
+func (s ReleaseSelector) selectCut(v string, q []ReleaseFragment, prev string, policy ReleasePolicy, ev map[string]string, allow bool, scope string) (ReleasePlan, error) {
 	wanted := map[string]bool{}
 	var acceptance *FederatedRoadmapAcceptanceReport
 	var boundary string
-	project, err := s.WriteProjectID()
+	project, err := s.projectID()
 	if err != nil {
 		return ReleasePlan{}, err
 	}
-	s.FederatedProjectID = project
+	s = s.forProject(project)
 	add := func(raw string, local bool) error {
-		slug, external, gap := s.CloseoutMemberTarget(strings.TrimSpace(raw))
+		slug, external, gap := s.member(strings.TrimSpace(raw))
 		if gap != "" || slug == "" && !external || external && local {
 			return fmt.Errorf("unresolved member %q: %s", raw, gap)
 		}
@@ -87,7 +87,7 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 		if err != nil || ref.Slug == "" || ref.Kind == "milestone" && ref.Milestone == "" {
 			return ReleasePlan{}, fmt.Errorf("invalid scope %q", scope)
 		}
-		rm, err := Roadmaps(s).Get(ref.Slug)
+		rm, err := s.roadmap(ref.Slug)
 		if err != nil {
 			return ReleasePlan{}, err
 		}
@@ -102,15 +102,15 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 				}
 			}
 		}
-		resolver, _, err := EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+		resolver, _, err := EnvironmentArtifactResolverIn(s.files, s.root, "")
 		if err != nil {
 			return ReleasePlan{}, err
 		}
 		var report FederatedRoadmapAcceptanceReport
 		if ref.Kind == "milestone" {
-			report, err = s.FederatedMilestoneAcceptance(project, ref.Slug, ref.Milestone, resolver)
+			report, err = s.acceptance.FederatedMilestoneAcceptance(project, ref.Slug, ref.Milestone, resolver)
 		} else {
-			report, err = s.FederatedRoadmapAcceptance(project, ref.Slug, resolver)
+			report, err = s.acceptance.FederatedRoadmapAcceptance(project, ref.Slug, resolver)
 		}
 		if err != nil {
 			return ReleasePlan{}, err
@@ -145,11 +145,11 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 			p.add(scope, "acceptance", "unmet", strings.Join(acceptance.Blockers, ", "))
 		}
 	}
-	for _, gap := range ReleasePlans(s).ReleaseAssignmentGaps(policy, v, selected) {
+	for _, gap := range s.plans().ReleaseAssignmentGaps(policy, v, selected) {
 		p.add("assignments", "ownership", "unknown", gap)
 	}
 	p.Binding = ReleaseDigest(p)
-	p.Digest = p.freezeManifest("", LoadChangelogPolicy(s.Root)).ReleaseInputDigest
+	p.Digest = p.freezeManifest("", LoadChangelogPolicy(s.root)).ReleaseInputDigest
 	return p, nil
 }
 

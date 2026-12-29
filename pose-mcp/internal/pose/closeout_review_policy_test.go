@@ -1016,7 +1016,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		blocked := func() bool {
 			t.Helper()
-			report, err := s.FederatedMilestoneAcceptance("coordinator", "program", "later", *s.FederatedResolver)
+			report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "later", *s.FederatedResolver)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1107,7 +1107,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		if strings.Contains(strings.Join(state.Blockers, "\n"), "child spec:moved") {
 			t.Fatalf("the redirect stub was judged instead of the destination: %v", state.Blockers)
 		}
-		target, external, unresolved := s.CloseoutMemberTarget("moved")
+		target, external, unresolved := AggregateFor(s).CloseoutMemberTarget("moved")
 		if unresolved != "" || !external || target != "xref:b/spec:dest" {
 			t.Fatalf("the member was not followed to its destination: %q %v %q", target, external, unresolved)
 		}
@@ -1146,7 +1146,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 			federatedTestGit(t, root, "commit", "-q", "-m", "transfer fixture")
 		}
 		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
-		report, err := s.FederatedMilestoneAcceptance("a", "moves", "m", resolver)
+		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("a", "moves", "m", resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1729,7 +1729,7 @@ func TestIndexMaterialDoesNotAskTheCloseoutOfALocalEdge(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
 	acceptance := func(store Store) []string {
 		t.Helper()
-		report, err := store.FederatedMilestoneAcceptance("coordinator", "program", "later", *store.FederatedResolver)
+		report, err := AcceptanceFor(store).FederatedMilestoneAcceptance("coordinator", "program", "later", *store.FederatedResolver)
 		if err != nil {
 			t.Fatal(err)
 		}

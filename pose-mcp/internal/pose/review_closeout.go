@@ -2825,7 +2825,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			}
 			found = true
 			for _, raw := range milestone.Specs {
-				slug, external, unresolved := s.CloseoutMemberTarget(raw)
+				slug, external, unresolved := AggregateFor(s).CloseoutMemberTarget(raw)
 				if unresolved != "" {
 					block(NewDiagnostic("closeout-review-unknown", unresolved, raw))
 					continue
@@ -2883,9 +2883,9 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 		var acceptance FederatedRoadmapAcceptanceReport
 		var err error
 		if scope.Kind == "milestone" {
-			acceptance, err = s.FederatedMilestoneAcceptance(s.FederatedProjectID, scope.Roadmap, scope.Milestone, *s.FederatedResolver)
+			acceptance, err = AcceptanceFor(s).FederatedMilestoneAcceptance(s.FederatedProjectID, scope.Roadmap, scope.Milestone, *s.FederatedResolver)
 		} else {
-			acceptance, err = s.FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
+			acceptance, err = AcceptanceFor(s).FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
 		}
 		if err != nil {
 			return state, err
@@ -2898,7 +2898,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 		}
 	}
 	if includeFederated && s.FederatedResolver != nil && scope.Kind == "spec" {
-		acceptance, applies, err := s.FederatedSpecAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
+		acceptance, applies, err := AcceptanceFor(s).FederatedSpecAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
 		if err != nil {
 			return state, err
 		}
@@ -2936,7 +2936,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	if scope.Kind == "roadmap" && state.CloseoutReceipt != nil {
 		// A receipt stands for its cut criteria only while they still hold:
 		// the shared terminal path checks them, as the roadmap gate does.
-		for _, blocker := range roadmapCriteriaBlockers(s.Root, s.fsys(), s.GetDeliveryIntegrity, scope.Slug) {
+		for _, blocker := range roadmapCriteriaBlockers(s.Root, s.fsys(), DeliveryFor(s).GetDeliveryIntegrity, scope.Slug) {
 			block(NewDiagnostic("closeout-receipt-gate-failed", blocker, ref))
 		}
 	}

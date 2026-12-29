@@ -33,7 +33,7 @@ func TestToolsCall_Obligations_ReturnsReportWithCoverage(t *testing.T) {
 	if len(obligations) != 1 || len(coverage) == 0 || sc["complete"] != false || sc["attention"] == nil {
 		t.Fatalf("pose_obligations: %+v", sc)
 	}
-	direct, err := pose.Store{Root: root}.ProjectObligations(pose.ObligationQuery{Category: pose.ObligationDependency})
+	direct, err := pose.ObligationsFor(pose.Store{Root: root}).ProjectObligations(pose.ObligationQuery{Category: pose.ObligationDependency})
 	if err != nil {
 		t.Fatal(err)
 	}

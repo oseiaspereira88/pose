@@ -884,7 +884,7 @@ func criterionNodeRef(ref string) string {
 	return "evidence:" + ref
 }
 
-func (s Store) GetSurfaceAssurance(ref, roadmap string) (DeliveryIntegrityGraph, error) {
+func (s DeliveryReader) GetSurfaceAssurance(ref, roadmap string) (DeliveryIntegrityGraph, error) {
 	graph, err := s.GetDeliveryIntegrity("")
 	if err != nil {
 		return graph, err

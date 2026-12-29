@@ -77,7 +77,7 @@ func TestTouchThroughAMergeRefusesTheWitness(t *testing.T) {
 
 func TestDeletingCommitOffHeadRefusesTheWitness(t *testing.T) {
 	root, store, removal := acceptedRemoval(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -96,7 +96,7 @@ func TestUnknownDeletingCommitRefusesTheWitness(t *testing.T) {
 	root, store, _ := acceptedRemoval(t)
 	unknown := strings.Repeat("a", 40)
 	withRemoval(t, root, nil)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}

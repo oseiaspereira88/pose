@@ -33,7 +33,7 @@ func Sealer(s Store) BundleSealer {
 		prepare:        bundles.PrepareReviewBundle,
 		listBundles:    bundles.listBundles,
 		scopeSpecs:     closeoutMembersFor(s).reviewScopeSpecs,
-		integrity:      s.GetDeliveryIntegrity,
+		integrity:      DeliveryFor(s).GetDeliveryIntegrity,
 		recordActivity: s.recordActivityAt,
 		guard: func(operation, ref string, publish func(BundleSealer) error) error {
 			return reviewWritesFor(s).withReviewBundleWriteGuard(operation, ref, func(guarded Store, _ ReviewBundle) error {

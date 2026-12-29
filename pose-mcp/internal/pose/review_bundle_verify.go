@@ -2274,7 +2274,7 @@ func manifestReaderFor(s Store) manifestReader {
 
 		resolver: s.FederatedResolver,
 		files:    s.fsys(),
-		project:  s.FederatedProjectID, accept: s.milestoneAcceptance,
+		project:  s.FederatedProjectID, accept: AcceptanceFor(s).milestoneAcceptance,
 		sealedDeclarationHolds: closeoutMembersFor(s).sealedDeclarationHolds,
 	}
 }
@@ -2293,7 +2293,7 @@ func approvalEvidenceFor(s Store) approvalEvidence {
 	return approvalEvidence{
 		root: s.Root, files: s.fsys(),
 		spec: specs.Get, list: specs.List,
-		integrity:      s.GetDeliveryIntegrity,
+		integrity:      DeliveryFor(s).GetDeliveryIntegrity,
 		keyedBundleRel: Evidence(s).keyedBundleRel,
 	}
 }

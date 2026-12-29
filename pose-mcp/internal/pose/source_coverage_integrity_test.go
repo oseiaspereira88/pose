@@ -85,7 +85,7 @@ func TestUnresolvedFollowupsAreOneSetAcrossReaders(t *testing.T) {
 	if !unresolved["late#1"] || !unresolved["late#2"] || unresolved["late#3"] {
 		t.Fatalf("unresolved = %v", unresolved)
 	}
-	report, err := store.ProjectObligations(ObligationQuery{})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestUnresolvedFollowupsAreOneSetAcrossReaders(t *testing.T) {
 func TestTheFollowupProducerIsIncompleteWhenASpecCannotBeRead(t *testing.T) {
 	store := obligationFixture(t)
 	danglingLink(t, store.Root, ".pose/specs/2026-10-05-unreadable.md")
-	whole, err := store.ProjectObligations(ObligationQuery{})
+	whole, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,14 +136,14 @@ func TestTheFollowupProducerIsIncompleteWhenASpecCannotBeRead(t *testing.T) {
 		t.Fatal("the readable follow-up disappeared with the unreadable spec")
 	}
 	// A query about another spec does not inherit the loss (R4).
-	scoped, err := store.ProjectObligations(ObligationQuery{Scope: "spec:shipped"})
+	scoped, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:shipped"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := coverageOf(scoped, "followups"); got.State != CoverageStateCurrent {
 		t.Fatalf("a loss attributed to another spec widened this scope: %+v", got)
 	}
-	about, err := store.ProjectObligations(ObligationQuery{Scope: "spec:unreadable"})
+	about, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:unreadable"})
 	if err != nil {
 		if !strings.Contains(err.Error(), "unreadable") && !strings.Contains(err.Error(), "spec") {
 			t.Fatal(err)
@@ -166,7 +166,7 @@ func TestADroppedObligationMakesItsProducerIncomplete(t *testing.T) {
 		o.ReasonCode = "" // refused by validation
 		return []Obligation{o}, nil
 	}
-	report, err := store.ProjectObligations(ObligationQuery{})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -413,7 +413,7 @@ func TestAnUnreadableBundleIsDisclosedAndNotSkipped(t *testing.T) {
 func TestFindingsProducerIsIncompleteWhenAReviewRecordCannotBeRead(t *testing.T) {
 	store := obligationFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", "---\nschema_version: 9\nreview_id: x\nscope: spec:shipped\n---\n")
-	report, err := store.ProjectObligations(ObligationQuery{})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}

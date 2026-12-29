@@ -231,7 +231,7 @@ func closeoutCanonicalMembers(canonicalize func(raw, project string) (string, st
 	return members, diagnostics
 }
 
-func (s Store) closeoutCanonicalMember(raw, project string) (string, string) {
+func (s AggregateReader) closeoutCanonicalMember(raw, project string) (string, string) {
 	ref, err := ParseArtifactRef(raw)
 	if err != nil || ref.Kind != "spec" || ref.Milestone != "" {
 		return "", fmt.Sprintf("member %q is not a spec reference", raw)
@@ -240,10 +240,10 @@ func (s Store) closeoutCanonicalMember(raw, project string) (string, string) {
 		ref.Project = project
 	}
 	resolve := func(why string) (string, string) {
-		if s.FederatedResolver == nil {
+		if s.resolver == nil {
 			return "", fmt.Sprintf("member %s %s and no federated resolver is bound to follow it", ref.String(), why)
 		}
-		resolved := s.FederatedResolver.Resolve(project, ref.String())
+		resolved := s.resolver.Resolve(project, ref.String())
 		if !resolved.Resolved {
 			return "", fmt.Sprintf("member %s did not resolve: %s", ref.String(), resolved.State)
 		}
@@ -255,7 +255,7 @@ func (s Store) closeoutCanonicalMember(raw, project string) (string, string) {
 	if ref.Project != project {
 		return resolve("belongs to another project")
 	}
-	_, found, err := readSpecTransferRedirect(s.fsys(), s, ref)
+	_, found, err := s.redirect(ref)
 	if err != nil {
 		return "", fmt.Sprintf("member %s has an unverifiable redirect: %v", ref.String(), err)
 	}
@@ -265,7 +265,7 @@ func (s Store) closeoutCanonicalMember(raw, project string) (string, string) {
 		// destination may itself have moved.
 		return resolve("was transferred")
 	}
-	if _, err := Specs(s).Get(ref.Slug); err != nil {
+	if _, err := s.spec(ref.Slug); err != nil {
 		return "", fmt.Sprintf("member %s names no spec of this project", ref.String())
 	}
 	return ref.String(), ""
@@ -277,34 +277,34 @@ func (s Store) closeoutCanonicalMember(raw, project string) (string, string) {
 // local (its slug) or external (its identity, judged by federated
 // acceptance). A redirect that cannot be followed is reported, never read as
 // the redirect stub the transfer left behind (review round 6, N24).
-func (s Store) CloseoutMemberTarget(raw string) (string, bool, string) {
-	slug, external := milestoneMember(s.FederatedProjectID, raw)
+func (s AggregateReader) CloseoutMemberTarget(raw string) (string, bool, string) {
+	slug, external := milestoneMember(s.project, raw)
 	if external {
 		return slug, true, ""
 	}
 	// The project the store is bound to, as milestoneMember reads a
 	// qualified member, else the one the root declares.
-	project := s.FederatedProjectID
+	project := s.project
 	if project == "" {
-		id, err := s.WriteProjectID()
+		id, err := s.projectID()
 		if err != nil {
 			return "", false, "member " + raw + " cannot be resolved: " + err.Error()
 		}
 		project = id
 	}
-	_, found, err := readSpecTransferRedirect(s.fsys(), s, ArtifactRef{Project: project, Kind: "spec", Slug: slug})
+	_, found, err := s.redirect(ArtifactRef{Project: project, Kind: "spec", Slug: slug})
 	if err != nil {
 		return "", false, "member " + raw + " has an unverifiable redirect: " + err.Error()
 	}
 	if !found {
 		return slug, false, ""
 	}
-	if s.FederatedResolver == nil || s.FederatedResolver.Roots == nil {
-		resolver, _, err := EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+	if s.resolver == nil || s.resolver.Roots == nil {
+		resolver, _, err := EnvironmentArtifactResolverIn(s.files, s.root, "")
 		if err != nil {
 			return "", false, "member " + raw + " was transferred and no resolver can follow it: " + err.Error()
 		}
-		s.FederatedResolver = &resolver
+		s = s.bind(s.project, &resolver, s.closeoutChain)
 	}
 	canonical, diagnostic := s.closeoutCanonicalMember(strings.TrimSpace(raw), project)
 	if diagnostic != "" {
@@ -328,7 +328,7 @@ func (s Store) CloseoutMemberTarget(raw string) (string, bool, string) {
 // project still on the legacy rule, keeps its status contract. A transferred
 // artifact is judged at its canonical destination; a project whose store or
 // policy cannot be read is not proven closed (review round 7, N27).
-func (s Store) AggregateDependencyClosed(resolver ArtifactResolver, localProject string, resolved ArtifactResolution) (bool, string) {
+func (s AggregateReader) AggregateDependencyClosed(resolver ArtifactResolver, localProject string, resolved ArtifactResolution) (bool, string) {
 	identity := resolved.Identity
 	if resolved.CanonicalIdentity != nil {
 		identity = *resolved.CanonicalIdentity
@@ -356,16 +356,16 @@ func (s Store) AggregateDependencyClosed(resolver ArtifactResolver, localProject
 		// invalidate every enclosing local computation, including on errors.
 		source.closeoutTrace = s.closeoutTrace
 		source.closeoutChain = s.closeoutChain
-		owner = source
+		owner = AggregateFor(source)
 	}
-	if owner.FederatedResolver == nil {
-		owner.FederatedProjectID, owner.FederatedResolver = identity.Project, &resolver
+	if owner.resolver == nil {
+		owner = owner.bind(identity.Project, &resolver, owner.closeoutChain)
 	}
-	adopted, err := closeoutReviewPolicyAdopted(owner.Root, owner.fsys())
+	adopted, err := closeoutReviewPolicyAdopted(owner.root, owner.files)
 	if err != nil {
 		return false, scope + " cannot be checked for its close: " + err.Error()
 	}
-	if !adopted || closeoutDependenciesFor(owner).localScopeClosed(scope) {
+	if !adopted || owner.dependencies.localScopeClosed(scope) {
 		return true, ""
 	}
 	return false, scope + " is reached but not closed: `pose close " + scope + "` publishes its closeout receipt"
@@ -771,20 +771,20 @@ func milestoneClosedBeforeAdoption(approved func(ref string) bool, scope ScopeRe
 // the acceptance of its dependency edges (predecessors, consumed outcomes,
 // members), local and remote. It is the one terminal projection reached,
 // roadmap-reached, attention and doctor ask.
-func (s Store) computeClosedByReceipt(ref string) (bool, error) {
+func (s AggregateReader) computeClosedByReceipt(ref string) (bool, error) {
 	if len(s.closeoutChain) == 0 || s.closeoutChain[len(s.closeoutChain)-1] != ref {
-		s.closeoutChain = append(append([]string{}, s.closeoutChain...), ref)
+		s = s.bind(s.project, s.resolver, append(append([]string{}, s.closeoutChain...), ref))
 	}
-	receipt, err := Receipts(s).ReadCloseoutReceipt(ref)
+	receipt, err := s.receipt(ref)
 	if err != nil {
 		return false, err
 	}
 	if receipt != nil {
-		policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+		policy, _, err := loadReviewPolicy(s.root, s.files)
 		if err != nil {
 			return false, err
 		}
-		if closeoutReceiptStands(closeoutEvaluationFor(s).closeoutSubject, *receipt, policy) != nil {
+		if closeoutReceiptStands(s.subject, *receipt, policy) != nil {
 			return false, nil
 		}
 	} else {
@@ -792,7 +792,7 @@ func (s Store) computeClosedByReceipt(ref string) (bool, error) {
 		if err != nil {
 			return false, err
 		}
-		if !CloseoutPolicyFor(s).closeoutScopeHistorical(scope) && !milestoneClosedBeforeAdoption(reviewHistoryReaderFor(s).approvedBeforeAdoption, scope) {
+		if !s.historical(scope) && !milestoneClosedBeforeAdoption(s.approved, scope) {
 			return false, nil
 		}
 	}
@@ -806,16 +806,16 @@ func (s Store) computeClosedByReceipt(ref string) (bool, error) {
 // not read closed. Same-project edges are judged by their lifecycle and
 // revision, without recursion into their closeout, and remote recursion stops
 // at a cycle, so the projection converges.
-func (s Store) closeoutTerminalWithDependencies(ref string) bool {
-	if s.FederatedResolver == nil || s.FederatedResolver.Roots == nil {
-		resolver, project, err := EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+func (s AggregateReader) closeoutTerminalWithDependencies(ref string) bool {
+	if s.resolver == nil || s.resolver.Roots == nil {
+		resolver, project, err := EnvironmentArtifactResolverIn(s.files, s.root, "")
 		if err != nil {
 			return false
 		}
-		s.FederatedProjectID, s.FederatedResolver = project, &resolver
+		s = s.bind(project, &resolver, s.closeoutChain)
 	}
 	state, err := s.getCloseoutState(ref, true)
-	closeoutDependenciesFor(s).traceDoctorCloseoutSources(state)
+	s.dependencies.traceDoctorCloseoutSources(state)
 	return err == nil && state.Terminal
 }
 
@@ -974,7 +974,7 @@ func closeoutDecisionReaderFor(s Store) closeoutDecisionReader {
 	planner := s
 	planner.planWithoutCloseoutGate = true
 	return closeoutDecisionReader{
-		readIndex:  s.ReadIndex,
+		readIndex:  IndexReads(s).ReadIndex,
 		root:       s.Root,
 		evaluate:   closeoutEvaluationFor(s).evaluateCloseoutReview,
 		files:      s.fsys(),
@@ -1009,7 +1009,7 @@ type closeoutMembers struct {
 
 func closeoutMembersFor(s Store) closeoutMembers {
 	return closeoutMembers{
-		target:  s.CloseoutMemberTarget,
+		target:  AggregateFor(s).CloseoutMemberTarget,
 		spec:    Specs(s).Get,
 		roadmap: Roadmaps(s).Get,
 	}
@@ -1054,7 +1054,7 @@ func closeoutEvaluationFor(s Store) closeoutEvaluation {
 		root: s.Root, files: s.fsys(),
 		roadmap:                 Roadmaps(s).Get,
 		writeProjectID:          s.WriteProjectID,
-		closeoutCanonicalMember: s.closeoutCanonicalMember,
+		closeoutCanonicalMember: AggregateFor(s).closeoutCanonicalMember,
 	}
 }
 
@@ -1096,7 +1096,7 @@ type ReviewObligations struct {
 
 func OwedReviews(s Store) ReviewObligations {
 	return ReviewObligations{
-		root: s.Root, files: s.fsys(), generation: s.ReadIndexGeneration,
+		root: s.Root, files: s.fsys(), generation: IndexReads(s).ReadIndexGeneration,
 		list: Roadmaps(s).List, closed: s.doctorMemoClosedByReceipt,
 		policy: CloseoutPolicyFor(s), check: s.ReviewCheck,
 		withView: func(run func(ReviewObligations)) error {

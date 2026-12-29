@@ -157,7 +157,7 @@ func TestARoadmapQueryInheritsTheLossOfItsMilestone(t *testing.T) {
 	store := obligationFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/roadmaps/delivery.md", "---\nslug: delivery\nstatus: active\n---\n\n# Roadmap: delivery\n\n## Milestone: m1\n- after:\n- target_start: 2026-07-01\n- target_due: 2026-07-10\n- specs: base\n")
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", "---\nschema_version: 9\nreview_id: x\nscope: milestone:delivery/m1\n---\n")
-	got, err := store.ProjectObligations(ObligationQuery{Scope: "roadmap:delivery"})
+	got, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "roadmap:delivery"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestARoadmapQueryInheritsTheLossOfItsMilestone(t *testing.T) {
 	}
 	_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", "---\nschema_version: 9\nreview_id: x\nscope: milestone:other/m1\n---\n")
-	got, err = store.ProjectObligations(ObligationQuery{Scope: "roadmap:delivery"})
+	got, err = ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "roadmap:delivery"})
 	if err != nil {
 		t.Fatal(err)
 	}

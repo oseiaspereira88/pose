@@ -82,7 +82,7 @@ func TestProportionalNextAction(t *testing.T) {
 	if a := BuildAttention(report, actor); len(a.ForActor) != 1 || len(a.Blocking[PhaseCloseout]) != 3 {
 		t.Fatal(a)
 	}
-	if _, e := s.ProjectObligations(ObligationQuery{Holder: "human:*"}); e == nil {
+	if _, e := ObligationsFor(s).ProjectObligations(ObligationQuery{Holder: "human:*"}); e == nil {
 		t.Fatal("wildcard holder")
 	}
 	if p := proportionalStep(Obligation{Observation: ObligationObservation{Coverage: CoverageLegacyOpaque}, Effects: []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}}}, ""); p.Class != "legacy-diagnostic" || p.Limit == "" {

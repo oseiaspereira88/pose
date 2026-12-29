@@ -209,30 +209,30 @@ func defaultEscalationOptions() []ActionOption {
 
 // PersonRequiredByPlan reports whether the plan of the request's bundle
 // reserves the review for a person: no delegated run satisfies it.
-func (s Store) PersonRequiredByPlan(m ActionReviewRequest) bool {
-	bundle, err := Evidence(s).LoadReviewBundle(m.BundleID)
+func (s FulfillmentService) PersonRequiredByPlan(m ActionReviewRequest) bool {
+	bundle, err := s.evidence.LoadReviewBundle(m.BundleID)
 	return err == nil && bundle.Payload.Plan.Independence == "mandatory-human"
 }
 
 // fulfillmentEscalations are the questions a verified fulfilment raises for
 // a person: reviewers whose conclusions on the bundle disagree, and a
 // business decision the run's reviewer asked for.
-func (s Store) fulfillmentEscalations(r ActionRequest, f ActionFulfillment, now time.Time) ([]string, error) {
+func (s FulfillmentService) fulfillmentEscalations(r ActionRequest, f ActionFulfillment, now time.Time) ([]string, error) {
 	var ids []string
-	run, err := ReviewRuns(s).LoadProvenanceReviewRun(f.RunID)
+	run, err := s.runs.LoadProvenanceReviewRun(f.RunID)
 	if err != nil {
 		return nil, err
 	}
 	if draft, _ := ParseReviewDraft(run.Output); draft != nil && draft.BusinessDecision != nil {
-		id, err := DelegationFor(s).EscalateDelegatedReview(r, EscalationBusiness, draft.BusinessDecision.Question,
+		id, err := s.delegation().EscalateDelegatedReview(r, EscalationBusiness, draft.BusinessDecision.Question,
 			"Raised by the reviewer of run "+run.RunID+" ("+run.Adapter+"); the run concluded "+f.Decision+".", draft.BusinessDecision.Options, now)
 		if err != nil {
 			return nil, err
 		}
 		ids = append(ids, id)
 	}
-	if conflict := conflictingConclusions(s.ReadReviewConclusion, ReviewRuns(s).ReadReviewRuns, run, f.Decision); conflict != "" {
-		id, err := DelegationFor(s).EscalateDelegatedReview(r, EscalationConflict, "Delegated reviewers disagree on "+r.Review.Scope+": which conclusion stands?",
+	if conflict := conflictingConclusions(s.readConclusion, s.runs.ReadReviewRuns, run, f.Decision); conflict != "" {
+		id, err := s.delegation().EscalateDelegatedReview(r, EscalationConflict, "Delegated reviewers disagree on "+r.Review.Scope+": which conclusion stands?",
 			conflict, []ActionOption{
 				{ID: "uphold-rejection", Consequence: "the rejection stands and the scope stays blocked until the bundle changes"},
 				{ID: "person-reviews", Consequence: "a person reviews the scope and records the attestation that stands"},
@@ -276,8 +276,8 @@ func conflictingConclusions(readConclusion func(string) (*ReviewConclusion, erro
 // role, retires the predecessor of prepared: bound to the predecessor's
 // digest and revision and to the successor, as a supersession requires.
 // Proof, when the policy asks for it, is still asked by the domain.
-func (s Store) RoleSupersessionAuthority(prepared ActionRequest, actor, role string) (*ActionResolution, error) {
-	prior, err := ActionHistoryFor(s).LoadActionRequest(prepared.Supersedes)
+func (s FulfillmentService) RoleSupersessionAuthority(prepared ActionRequest, actor, role string) (*ActionResolution, error) {
+	prior, err := s.loadAction(prepared.Supersedes)
 	if err != nil {
 		return nil, err
 	}

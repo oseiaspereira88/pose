@@ -95,7 +95,7 @@ var adversarialCorpus = []adversarialCase{
 		root := t.TempDir()
 		mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), "{not json")
 		mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-open.md"), "---\nslug: open\nstatus: in-progress\n---\n\n# Spec: open\n")
-		r, err := posemodel.Store{Root: root}.ProjectObligations(posemodel.ObligationQuery{})
+		r, err := posemodel.ObligationsFor(posemodel.Store{Root: root}).ProjectObligations(posemodel.ObligationQuery{})
 		if err != nil {
 			return false, err.Error()
 		}

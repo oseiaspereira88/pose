@@ -171,8 +171,8 @@ func committedFederatedInputs(files Files, root string, paths []string) (map[str
 
 func canonicalFederatedDigest(value any) string { return fedcap.CanonicalDigest(value) }
 
-func (s Store) FederatedRoadmapAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
-	rm, err := Roadmaps(s).Get(slug)
+func (s AcceptanceReader) FederatedRoadmapAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
+	rm, err := s.roadmap(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, err
 	}
@@ -188,15 +188,15 @@ func (s Store) FederatedRoadmapAcceptance(projectID, slug string, resolver Artif
 // earlier one, matching local milestone closeout, and the depends_on of the
 // roadmap binds the close of the roadmap alone (ADR
 // a-milestone-answers-to-its-own-edges).
-func (s Store) FederatedMilestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
+func (s AcceptanceReader) FederatedMilestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
 	return s.milestoneAcceptance(projectID, slug, milestone, resolver, false)
 }
 
 // milestoneAcceptance builds the acceptance of one milestone. roadmapDependencies
 // keeps the depends_on of the roadmap, which is how a bundle sealed before that
 // edge moved to the roadmap reads.
-func (s Store) milestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver, roadmapDependencies bool) (FederatedRoadmapAcceptanceReport, error) {
-	rm, err := Roadmaps(s).Get(slug)
+func (s AcceptanceReader) milestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver, roadmapDependencies bool) (FederatedRoadmapAcceptanceReport, error) {
+	rm, err := s.roadmap(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, err
 	}
@@ -224,8 +224,8 @@ func (s Store) milestoneAcceptance(projectID, slug, milestone string, resolver A
 // dependencies of one spec. It reports applies=false for a spec whose
 // depends_on names no other project, so its review and closeout keep their
 // previous contract. Local dependencies stay governed by lifecycle checks.
-func (s Store) FederatedSpecAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, bool, error) {
-	sp, err := Specs(s).Get(slug)
+func (s AcceptanceReader) FederatedSpecAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, bool, error) {
+	sp, err := s.spec(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, false, err
 	}
@@ -244,7 +244,7 @@ func (s Store) FederatedSpecAcceptance(projectID, slug string, resolver Artifact
 	if resolver.Roots == nil {
 		// Fail closed without failing the command: a checkout with no roots
 		// can still read the spec but can never close it.
-		return federatedBlockedReport(s.fsys(), s, coordinator, "project-roots-unavailable"), true, nil
+		return s.blocked(coordinator, "project-roots-unavailable"), true, nil
 	}
 	report, err := s.federatedAcceptance(projectID, coordinator, edges, resolver)
 	return report, true, err
@@ -256,14 +256,14 @@ func federatedBlockedReport(files Files, s Store, coordinator ArtifactRef, block
 	return FederatedRoadmapAcceptanceReport{Manifest: manifest, Blockers: []string{blocker}}
 }
 
-func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, edges []federatedRoadmapEdge, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
-	policy, policyDigest, err := LoadFederatedRoadmapPolicyIn(s.fsys(), s.Root)
+func (s AcceptanceReader) federatedAcceptance(projectID string, coordinator ArtifactRef, edges []federatedRoadmapEdge, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
+	policy, policyDigest, err := LoadFederatedRoadmapPolicyIn(s.files, s.root)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, err
 	}
-	revision := gitHeadAtRootIn(s.fsys(), s.Root, federatedAcceptanceProducer)
+	revision := gitHeadAtRootIn(s.files, s.root, federatedAcceptanceProducer)
 	coordinatorRevision := revision
-	if stable := federatedArtifactLastChange(s.fsys(), s, coordinator); stable != "" {
+	if stable := s.lastChange(coordinator); stable != "" {
 		coordinatorRevision = stable
 	}
 	report := FederatedRoadmapAcceptanceReport{Manifest: FederatedRoadmapManifest{
@@ -276,7 +276,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 	}
 	visited := map[string]bool{}
 	dependencyIndexes := map[string]int{}
-	projectRoots := map[string]Store{projectID: s}
+	projectRoots := s.roots(projectID)
 	snapshotRevisions := map[string]string{}
 	if revision != "" {
 		snapshotRevisions[projectID] = revision
@@ -352,7 +352,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 		source.FederatedProjectID = proven.Project
 		source.FederatedResolver = &resolver
 		artifactValid := true
-		if err := verifyFederatedArtifactAtRevision(s.fsys(), source, proven, resolved); err != nil {
+		if err := verifyFederatedArtifactAtRevision(s.files, source, proven, resolved); err != nil {
 			artifactValid = false
 			entry.ResolutionState = err.Error()
 			blocker := key + ":" + err.Error()
@@ -366,7 +366,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 		// sealed milestone or roadmap. External dependencies retain the explicit
 		// whole-repository pin checked below.
 		if proven.Project == projectID {
-			if stable := federatedArtifactLastChange(s.fsys(), source, proven); stable != "" {
+			if stable := federatedArtifactLastChange(s.files, source, proven); stable != "" {
 				entry.SourceRevision = stable
 			}
 			// Under an adopted closeout review policy a local milestone or
@@ -374,7 +374,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			// its members give it: the edge asks the terminal projection,
 			// along a chain that stops at a cycle (review round 6, N22).
 			if statusDone && graphValid && !s.indexMaterial && (proven.Kind == "milestone" || proven.Kind == "roadmap") {
-				if adopted, err := closeoutReviewPolicyAdopted(s.Root, s.fsys()); err != nil || adopted && !closeoutDependenciesFor(s).localScopeClosed(localFederatedScope(proven)) {
+				if adopted, err := closeoutReviewPolicyAdopted(s.root, s.files); err != nil || adopted && !s.closed(localFederatedScope(proven)) {
 					report.Blockers = append(report.Blockers, key+":closeout-not-terminal")
 				}
 			}
@@ -385,7 +385,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			// recursively asking each side of a cycle for its review would never
 			// converge.
 			gitlinkValid := true
-			pin, pinErr := FederatedProjectTrustForIn(s.fsys(), source.Root, proven.Project)
+			pin, pinErr := FederatedProjectTrustForIn(s.files, source.Root, proven.Project)
 			if pinErr != nil {
 				entry.ResolutionState = pinErr.Error()
 				report.Blockers = append(report.Blockers, key+":"+entry.ResolutionState)
@@ -409,7 +409,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 					if proven.Project == item.parent {
 						// This edge remains inside the selected source repository;
 						// its local artifacts inherit that repository's pin.
-					} else if parentStore, parentErr := resolver.Roots.StoreFor(item.parent); parentErr != nil || !federatedGitlinkMatchesIn(s.fsys(), parentStore, source, resolved.Revision) {
+					} else if parentStore, parentErr := resolver.Roots.StoreFor(item.parent); parentErr != nil || !federatedGitlinkMatchesIn(s.files, parentStore, source, resolved.Revision) {
 						gitlinkValid = false
 						if parentErr != nil {
 							entry.ResolutionState = projectResolutionState(parentErr)
@@ -423,7 +423,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			accepted, trusted := policy.TrustedProjects[proven.Project]
 			proofInputsReady := graphValid && statusDone && artifactValid && pinErr == nil && policy.Enabled && trusted && accepted == pin && gitlinkValid
 			if proofInputsReady {
-				bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, proofBlockers := federatedSourceProof(s.fsys(), source, proven, resolved.Revision)
+				bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, proofBlockers := federatedSourceProof(s.files, source, proven, resolved.Revision)
 				entry.ReviewBundleID, entry.ReviewBundleDigest = bundleID, bundleDigest
 				entry.ImplementationDigest, entry.PlanDigest = subjectDigest, planDigest
 				entry.GoverningContracts, entry.Evidence = contracts, evidence
@@ -443,11 +443,11 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			continue
 		}
 		root, ok := projectRoots[project]
-		if ok && gitHeadAtRootIn(s.fsys(), root.Root, federatedAcceptanceProducer) != selected {
+		if ok && gitHeadAtRootIn(s.files, root.Root, federatedAcceptanceProducer) != selected {
 			report.Blockers = append(report.Blockers, "source-snapshot-changed-during-resolution:"+project)
 		}
 	}
-	report.Blockers = append(report.Blockers, federatedOwnershipConflicts(s.fsys(), projectRoots, resolver)...)
+	report.Blockers = append(report.Blockers, federatedOwnershipConflicts(s.files, projectRoots, resolver)...)
 	report = fedcap.Finalize(report)
 	return report, nil
 }

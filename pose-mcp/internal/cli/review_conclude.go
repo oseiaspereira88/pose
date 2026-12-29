@@ -55,7 +55,7 @@ func cmdReviewConclude(root string, args []string, stdout, stderr io.Writer) int
 	if issuer == "" {
 		return usageError(stderr, "pose review conclude: name the issuer that signs it with --issuer, or set conclusions.issuer in .pose/policy/delegation.json")
 	}
-	conclusion, err := store.ConcludeReviewRun(run, issuer, apply, core.SystemClock().Now())
+	conclusion, err := posemodel.Conclusions(store).ConcludeReviewRun(run, issuer, apply, core.SystemClock().Now())
 	if err != nil {
 		render(stdout, stderr).Failure("pose review conclude: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
@@ -245,7 +245,7 @@ func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err er
 	if err != nil {
 		return ""
 	}
-	conclusion, cerr := store.AutoConcludeReviewRun(run, core.SystemClock().Now())
+	conclusion, cerr := posemodel.Conclusions(store).AutoConcludeReviewRun(run, core.SystemClock().Now())
 	if cerr != nil {
 		render(stdout, stderr).Hint("pose delegate: the conclusion was not recorded: " + strings.TrimPrefix(cerr.Error(), "pose: "))
 		return ""

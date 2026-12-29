@@ -113,7 +113,7 @@ func TestAFindingsLossOfTheRequestedMilestoneConcernsIt(t *testing.T) {
 	check := func(name, doc string) {
 		_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 		writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", doc)
-		got, err := store.ProjectObligations(ObligationQuery{Scope: "milestone:delivery/m1"})
+		got, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "milestone:delivery/m1"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,7 +125,7 @@ func TestAFindingsLossOfTheRequestedMilestoneConcernsIt(t *testing.T) {
 	check("its roadmap", "---\nschema_version: 9\nreview_id: y\nscope: roadmap:delivery\n---\n")
 	_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260102T000000Z-bbbb0000.md", "---\nschema_version: 9\nreview_id: z\nscope: milestone:delivery/other\n---\n")
-	other, err := store.ProjectObligations(ObligationQuery{Scope: "spec:base"})
+	other, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:base"})
 	if err != nil {
 		t.Fatal(err)
 	}

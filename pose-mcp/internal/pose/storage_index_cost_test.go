@@ -34,17 +34,17 @@ func TestStorageIndexOnlyReplacesChangedProjections(t *testing.T) {
 	name := "delivery-integrity.json"
 	out[name] = outputsFor("b")[name]
 	inputs := map[string]string{"specs": "sha256:b"}
-	got, err := s.PublishIndexGeneration(out, inputs)
+	got, err := IndexWrites(s).PublishIndexGeneration(out, inputs)
 	if err != nil || !got.Committed || len(writes) != 2 || writes[name] != 1 || writes[indexDescriptorName] != 1 {
 		t.Fatalf("changed projection: %+v, writes %v: %v", got, writes, err)
 	}
 	clear(writes)
-	again, err := s.PublishIndexGeneration(out, inputs)
+	again, err := IndexWrites(s).PublishIndexGeneration(out, inputs)
 	if err != nil || !again.Unchanged || got.GenerationID != again.GenerationID || len(writes) != 0 {
 		t.Fatalf("identical: %+v, writes %v: %v", again, writes, err)
 	}
 	inputs["specs"] = "sha256:c"
-	bound, err := s.PublishIndexGeneration(out, inputs)
+	bound, err := IndexWrites(s).PublishIndexGeneration(out, inputs)
 	if err != nil || !bound.Committed || got.GenerationID == bound.GenerationID || len(writes) != 1 || writes[indexDescriptorName] != 1 {
 		t.Fatalf("new inputs: %+v, writes %v: %v", bound, writes, err)
 	}
@@ -82,10 +82,10 @@ func TestStorageIndexRepairsUnsafeOrDivergedProjections(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.PublishIndexGeneration(outputsFor("a"), map[string]string{"specs": "sha256:b"}); err != nil {
+			if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), map[string]string{"specs": "sha256:b"}); err != nil {
 				t.Fatal(err)
 			}
-			view := s.ReadIndexGeneration()
+			view := IndexReads(s).ReadIndexGeneration()
 			assertWholeSet(t, view, "a")
 			entry, ok := view.Descriptor.File(name)
 			if !ok || len(view.Diverged) != 0 || !reusableIndexProjection(s.fsys(), path, entry) {
@@ -100,7 +100,7 @@ func TestStorageIndexRepairsUnsafeOrDivergedProjections(t *testing.T) {
 
 func TestStorageIndexRefusesLateChangeBeforeDescriptorCommit(t *testing.T) {
 	s := projectionStore(t)
-	old := s.ReadIndexGeneration()
+	old := IndexReads(s).ReadIndexGeneration()
 	path := filepath.Join(indexDir(s.Root), IndexGenerationFiles[0])
 	defer func() { IndexPublishFault = nil }()
 	IndexPublishFault = func(phase string) error {
@@ -110,15 +110,15 @@ func TestStorageIndexRefusesLateChangeBeforeDescriptorCommit(t *testing.T) {
 		return nil
 	}
 	inputs := map[string]string{"specs": "sha256:b"}
-	got, err := s.PublishIndexGeneration(outputsFor("a"), inputs)
+	got, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), inputs)
 	IndexPublishFault = nil
 	if !errors.Is(err, ErrPublishConflict) || got.Committed {
 		t.Fatalf("late change: %+v, %v", got, err)
 	}
-	if view := s.ReadIndexGeneration(); !bytes.Equal(view.DescriptorBytes, old.DescriptorBytes) || len(view.Diverged) != 1 {
+	if view := IndexReads(s).ReadIndexGeneration(); !bytes.Equal(view.DescriptorBytes, old.DescriptorBytes) || len(view.Diverged) != 1 {
 		t.Fatal("lost the old descriptor or hid the divergence")
 	}
-	if _, err := s.PublishIndexGeneration(outputsFor("a"), inputs); err != nil || len(s.ReadIndexGeneration().Diverged) != 0 {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), inputs); err != nil || len(IndexReads(s).ReadIndexGeneration().Diverged) != 0 {
 		t.Fatalf("retry: %v", err)
 	}
 }

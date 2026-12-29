@@ -601,7 +601,7 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 			continue
 		}
 		if includeCurrentScopeProvenance {
-			r.Results = smokeResultsOf(Bundles(s), s.ViewDeliveryIntegrity, want, run, bundle, rel)
+			r.Results = smokeResultsOf(Bundles(s), DeliveryFor(s).ViewDeliveryIntegrity, want, run, bundle, rel)
 		} else {
 			r.Results = smokeResultsInputOf(want, run, bundle, rel)
 		}
@@ -674,7 +674,7 @@ func verdictEvidenceFor(s Store) verdictEvidence {
 		smokeResults:                   s.SmokeResults,
 		specAdjudications:              s.SpecAdjudications,
 		verifyReviewRunProofForReading: Provenance(s).VerifyReviewRunProofForReading,
-		viewDeliveryIntegrity:          s.ViewDeliveryIntegrity,
+		viewDeliveryIntegrity:          DeliveryFor(s).ViewDeliveryIntegrity,
 		files:                          s.fsys(),
 		smokeScriptFor:                 scopeEvidenceFor(s).smokeScriptFor,
 	}

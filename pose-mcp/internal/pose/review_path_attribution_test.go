@@ -52,7 +52,7 @@ func attributionFixture(t *testing.T) (string, Store) {
 
 func attributionSubject(t *testing.T, store Store) ReviewBundleSubject {
 	t.Helper()
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestABMStructuralAttributionIsContentIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	graph, _ := store.GetDeliveryIntegrity("")
+	graph, _ := DeliveryFor(store).GetDeliveryIntegrity("")
 	for _, commit := range graph.ChangeSets[0].Commits {
 		if strings.Contains(string(raw), commit) {
 			t.Fatalf("the attribution records commit %s, a provider ref: %s", commit, raw)

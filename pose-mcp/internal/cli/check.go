@@ -832,7 +832,7 @@ func isRuntimeReference(ref string) bool {
 // so, and every review closeout after it is unknown (spec
 // pose-commit-gate-refuses-index-without-descriptor).
 func (checker *nativeChecker) checkIndexGeneration() {
-	view := pose.Store{Root: checker.root, FS: checker.fsys()}.ReadIndexGeneration()
+	view := pose.IndexReads(pose.Store{Root: checker.root, FS: checker.fsys()}).ReadIndexGeneration()
 	switch {
 	case view.Status == pose.IndexGenerationUnavailable:
 		remedy := checker.message("; run `pose index`", "; rode `pose index`")

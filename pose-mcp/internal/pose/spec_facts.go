@@ -273,7 +273,7 @@ func (s Store) DeriveSpecFacts(slug string) (SpecFacts, error) {
 	if err != nil {
 		return SpecFacts{}, err
 	}
-	graph, err := s.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(s).GetDeliveryIntegrity("")
 	if err != nil {
 		return SpecFacts{}, err
 	}

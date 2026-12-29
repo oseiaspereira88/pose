@@ -77,7 +77,7 @@ func publishReviewCLIIndexFixture(t *testing.T, root string) {
 			t.Fatalf("review fixture has no binding for index input %s", name)
 		}
 	}
-	if _, err := store.PublishIndexGeneration(outputs, inputs); err != nil {
+	if _, err := posemodel.IndexWrites(store).PublishIndexGeneration(outputs, inputs); err != nil {
 		t.Fatal(err)
 	}
 }

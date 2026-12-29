@@ -306,7 +306,7 @@ func TestActionRecoveryNextStepsAndSessionRespectUnmetConditions(t *testing.T) {
 	if err != nil || unknown.NextStep.Kind != "repair-subject" {
 		t.Fatalf("missing subject hidden: %+v %v", unknown, err)
 	}
-	report, err := s.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -605,7 +605,7 @@ func TestActionRecoveryTypedNextStepReachesWriteDiagnostics(t *testing.T) {
 	if d.NextStep == nil || d.NextStep.Kind != "remediate-or-waive" || d.Condition != v.NextStep.Reason {
 		t.Fatalf("closeout lost next step: %+v", d)
 	}
-	report, err := s.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if err != nil {
 		t.Fatal(err)
 	}

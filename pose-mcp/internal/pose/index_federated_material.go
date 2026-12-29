@@ -83,7 +83,7 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 			return resolution, resolution.Identity.Project
 		},
 		Accept: func(slug string) (FederatedRoadmapAcceptanceReport, error) {
-			return store.FederatedRoadmapAcceptance(project, slug, resolver)
+			return AcceptanceFor(store).FederatedRoadmapAcceptance(project, slug, resolver)
 		},
 		ProjectAcceptance: func(a FederatedRoadmapAcceptanceReport) FederatedRoadmapAcceptanceReport {
 			return fedcap.IndexAcceptance(project, a)

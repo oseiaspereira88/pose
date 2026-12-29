@@ -147,7 +147,7 @@ func buildPortfolioProjection(now time.Time, knownProjects map[string]string, ma
 		store := posepkg.Store{Root: root}
 		roadmaps, _ := posepkg.Roadmaps(store).List()
 		for _, roadmap := range roadmaps {
-			acceptance, err := store.FederatedRoadmapAcceptance(project, roadmap.Slug, resolver)
+			acceptance, err := posepkg.AcceptanceFor(store).FederatedRoadmapAcceptance(project, roadmap.Slug, resolver)
 			if err != nil {
 				acceptance = posepkg.FederatedRoadmapAcceptanceReport{Ready: false, Blockers: []string{"federated-acceptance-unavailable"}}
 			}
@@ -177,7 +177,7 @@ func buildPortfolioProjection(now time.Time, knownProjects map[string]string, ma
 					res.Blocking = resolved.Status != "done"
 					// A milestone or roadmap of a project that adopted the
 					// closeout review policy is done only once closed.
-					if closed, why := store.AggregateDependencyClosed(resolver, project, resolved); !res.Blocking && !closed {
+					if closed, why := posepkg.AggregateFor(store).AggregateDependencyClosed(resolver, project, resolved); !res.Blocking && !closed {
 						res.Blocking, res.Reason = true, why
 					}
 					if reason := resolver.ValidateGraph(project, dep); reason != "" {

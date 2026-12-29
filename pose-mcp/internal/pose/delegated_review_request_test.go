@@ -29,7 +29,7 @@ func openReviewRequest(t *testing.T, f runProvenanceFixture, purpose string, age
 }
 
 func fulfil(f runProvenanceFixture, view ActionRequestView, run, key string) (ActionRequestView, error) {
-	return f.store.FulfilActionRequest(ActionFulfillmentEnvelope{RequestID: view.Request.ID, RequestDigest: view.Request.RequestDigest, ExpectedRevision: view.Revision,
+	return Fulfillments(f.store).FulfilActionRequest(ActionFulfillmentEnvelope{RequestID: view.Request.ID, RequestDigest: view.Request.RequestDigest, ExpectedRevision: view.Revision,
 		IdempotencyKey: key, RunID: run, Runner: "agent:runner", Channel: "cli"}, time.Now())
 }
 
@@ -57,7 +57,7 @@ func TestDelegatedReviewRequestIsFulfilledByAVerifiedRun(t *testing.T) {
 	if _, err := fulfil(f, view, run.RunID, "k1"); !errors.Is(err, ErrActionFulfillmentInvalid) || !strings.Contains(err.Error(), "no conclusion") {
 		t.Fatalf("a run with no conclusion fulfilled: %v", err)
 	}
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", c, err)
 	}
 	done, err := fulfil(f, view, run.RunID, "k1")
@@ -93,7 +93,7 @@ func TestDelegatedReviewRequestRefusesOtherRuns(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "another agent")
-	if _, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
+	if _, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fulfil(f, view, run.RunID, "k"); err == nil || !strings.Contains(err.Error(), "not one the request accepts") {
@@ -103,7 +103,7 @@ func TestDelegatedReviewRequestRefusesOtherRuns(t *testing.T) {
 	if _, err := fulfil(f, other, run.RunID, "k"); err == nil || !strings.Contains(err.Error(), "asks for adjudicate") {
 		t.Fatalf("a review fulfilled an adjudication request: %v", err)
 	}
-	if _, err := f.store.FulfilActionRequest(ActionFulfillmentEnvelope{RequestID: other.Request.ID, RequestDigest: other.Request.RequestDigest, ExpectedRevision: other.Revision,
+	if _, err := Fulfillments(f.store).FulfilActionRequest(ActionFulfillmentEnvelope{RequestID: other.Request.ID, RequestDigest: other.Request.RequestDigest, ExpectedRevision: other.Revision,
 		IdempotencyKey: "h", RunID: run.RunID, Runner: "human:ada", Channel: "cli"}, time.Now()); err == nil || !strings.Contains(err.Error(), "records no person") {
 		t.Fatalf("a person was recorded as a runner: %v", err)
 	}
@@ -144,11 +144,11 @@ func TestDelegatedReviewRequestIsFulfilledByACIRunner(t *testing.T) {
 	runner := f
 	runner.store = Store{Root: ci}
 	run := dispatchConclusion(t, runner, "the CI job")
-	if c, err := runner.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
+	if c, err := Conclusions(runner.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("the CI conclusion: %+v %v", c, err)
 	}
 	copyPoseRecords(t, ci, f.store.Root)
-	done, err := f.store.FulfilActionRequest(ActionFulfillmentEnvelope{RequestID: view.Request.ID, RequestDigest: view.Request.RequestDigest, ExpectedRevision: view.Revision,
+	done, err := Fulfillments(f.store).FulfilActionRequest(ActionFulfillmentEnvelope{RequestID: view.Request.ID, RequestDigest: view.Request.RequestDigest, ExpectedRevision: view.Revision,
 		IdempotencyKey: "ci-" + run.RunID, RunID: run.RunID, Runner: "agent:ci-runner", Channel: "ci"}, time.Now())
 	if err != nil || done.State != ActionStateFulfilled || done.Answer != "approved" {
 		t.Fatalf("a CI run did not fulfil: %+v %v", done, err)
@@ -216,7 +216,7 @@ func TestDelegatedReviewRequestEscalatesToAPerson(t *testing.T) {
 		t.Fatal(err)
 	}
 	first := dispatchConclusion(t, f, "the first reviewer")
-	if c, err := f.store.ConcludeReviewRun(first.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(first.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("first: %+v %v", c, err)
 	}
 	// The requested run approves, and asks a business question.
@@ -227,7 +227,7 @@ func TestDelegatedReviewRequestEscalatesToAPerson(t *testing.T) {
 		t.Fatal(err)
 	}
 	second := dispatchConclusion(t, f, "the requested reviewer")
-	if c, err := f.store.ConcludeReviewRun(second.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(second.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("second: %+v %v", c, err)
 	}
 	done, err := fulfil(f, view, second.RunID, "k")
@@ -288,7 +288,7 @@ func TestDelegatedReviewRequestPerKind(t *testing.T) {
 			if err != nil || run.Status != ReviewRunCompleted {
 				t.Fatalf("dispatch: %+v %v", run, err)
 			}
-			if concluded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || concluded.State != ReviewConclusionRecorded {
+			if concluded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || concluded.State != ReviewConclusionRecorded {
 				t.Fatalf("conclude: %+v %v", concluded, err)
 			}
 			done, err := fulfil(f, view, run.RunID, "k")
@@ -309,7 +309,7 @@ func TestDelegatedReviewFulfillmentOnRead(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "read")
-	if _, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
+	if _, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fulfil(f, view, run.RunID, "k"); err != nil {
@@ -355,7 +355,7 @@ func TestDelegatedReviewRequestRefusesOtherBriefsAndRefusedConclusions(t *testin
 	if err != nil || other.Status != ReviewRunCompleted {
 		t.Fatalf("dispatch: %+v %v", other, err)
 	}
-	if _, err := f.store.ConcludeReviewRun(other.RunID, f.key.Name, true, time.Now()); err != nil {
+	if _, err := Conclusions(f.store).ConcludeReviewRun(other.RunID, f.key.Name, true, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fulfil(f, view, other.RunID, "brief"); err == nil || !strings.Contains(err.Error(), "another brief") {
@@ -366,7 +366,7 @@ func TestDelegatedReviewRequestRefusesOtherBriefsAndRefusedConclusions(t *testin
 		t.Fatal(err)
 	}
 	refusedRun := dispatchConclusion(t, f, "refused")
-	if c, err := f.store.ConcludeReviewRun(refusedRun.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRefused {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(refusedRun.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRefused {
 		t.Fatalf("conclude: %+v %v", c, err)
 	}
 	if _, err := fulfil(f, view, refusedRun.RunID, "refused"); err == nil || !strings.Contains(err.Error(), "refused") {
@@ -450,7 +450,7 @@ func TestFulfillmentReadsTheSignedDecision(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "rewritten")
-	if _, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
+	if _, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(f.store.Root, filepath.FromSlash(ReviewConclusionsDir), run.RunID+".json")
@@ -531,7 +531,7 @@ func TestFulfillmentHeaderIsBound(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "header")
-	if _, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
+	if _, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	done, err := fulfil(f, view, run.RunID, "k")
@@ -617,7 +617,7 @@ func TestAStaleFulfilledRequestIsReplaced(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "first")
-	if _, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
+	if _, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := fulfil(f, view, run.RunID, "k"); err != nil {
@@ -657,7 +657,7 @@ func TestAStaleFulfilledRequestIsReplaced(t *testing.T) {
 		t.Fatal(err)
 	}
 	second := dispatchConclusion(t, f, "second")
-	if c, err := f.store.ConcludeReviewRun(second.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(second.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("second conclusion: %+v %v", c, err)
 	}
 	done, err := fulfil(f, successor, second.RunID, "k2")

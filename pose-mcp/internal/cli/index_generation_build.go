@@ -44,7 +44,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 			return op.captureIndexGeneration(guarded)
 		}, func(encoded map[string][]byte, inputs map[string]string) (posepkg.IndexGenerationReceipt, error) {
 			// Capture prepares the verifier. Only the guarded source is writable.
-			return guarded.PublishIndexGenerationChecked(encoded, inputs, op.verifySources)
+			return posepkg.IndexWrites(guarded).PublishIndexGenerationChecked(encoded, inputs, op.verifySources)
 		})
 		if err != nil {
 			failure, ok := err.(*index.PublishError)

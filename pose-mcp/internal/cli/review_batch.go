@@ -2547,7 +2547,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			continue
 		}
 		store := cliGovernedStore(wt)
-		c, err := store.ReadReviewConclusion(s.Run)
+		c, err := posemodel.Conclusions(store).ReadReviewConclusion(s.Run)
 		if err != nil || c == nil || c.State != posemodel.ReviewConclusionRecorded || c.Scope != "spec:"+s.Slug || c.RunID != s.Run || (s.Bundle != "" && s.Bundle != c.BundleID) {
 			return b, fmt.Errorf("cannot recover the recorded conclusion for legacy follow-ups of %s (run %s)", s.Slug, s.Run)
 		}

@@ -466,5 +466,5 @@ type actionDispatch struct {
 func actionDispatchFor(s Store) actionDispatch {
 	return actionDispatch{load: ActionHistoryFor(s).LoadActionRequest, writeProjectID: s.WriteProjectID,
 		checkResolution:   actionResolutionPolicyFor(s).prepareActionResolutionAgainst,
-		appendActionEvent: ActionWrites(s).appendActionEvent, verifyFulfillment: s.verifyFulfillment, fulfillmentEscalations: s.fulfillmentEscalations}
+		appendActionEvent: ActionWrites(s).appendActionEvent, verifyFulfillment: Fulfillments(s).verifyFulfillment, fulfillmentEscalations: Fulfillments(s).fulfillmentEscalations}
 }

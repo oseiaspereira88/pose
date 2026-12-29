@@ -37,7 +37,7 @@ func bindCurrentReviewFixture(t *testing.T, store Store) {
 	if len(unknown) != 0 {
 		t.Fatalf("current fixture has unknown index inputs: %v", unknown)
 	}
-	if _, err := store.PublishIndexGeneration(outputs, inputs); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, inputs); err != nil {
 		t.Fatal(err)
 	}
 }

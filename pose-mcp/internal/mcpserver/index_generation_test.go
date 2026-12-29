@@ -27,7 +27,7 @@ func publishedIndexRoot(t *testing.T, graph posemodel.DeliveryIntegrityGraph) st
 		outputs[name] = []byte("{}\n")
 	}
 	outputs["delivery-integrity.json"] = append(raw, '\n')
-	if _, err := (posemodel.Store{Root: root}).PublishIndexGeneration(outputs, nil); err != nil {
+	if _, err := posemodel.IndexWrites(posemodel.Store{Root: root}).PublishIndexGeneration(outputs, nil); err != nil {
 		t.Fatal(err)
 	}
 	return root

@@ -343,7 +343,7 @@ func TestGovernanceReadViewRegistryFinalAuditReachesProjection(t *testing.T) {
 				}
 				return nil, nil
 			}
-			report, err := store.ProjectObligations(ObligationQuery{})
+			report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 			if err != nil {
 				t.Fatal(err)
 			}

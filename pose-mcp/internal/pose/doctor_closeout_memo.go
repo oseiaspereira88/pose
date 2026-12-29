@@ -124,25 +124,25 @@ func (s Store) doctorMemoClosedByReceipt(ref string) (bool, error) {
 		s.FederatedResolver == nil || s.FederatedResolver.Authorize != nil {
 		// A child under an incompatible context cannot leave a reusable parent.
 		s.closeoutTrace.visit("", true)
-		return s.computeClosedByReceipt(ref)
+		return AggregateFor(s).computeClosedByReceipt(ref)
 	}
 	readView, _ := governanceReadViewFromFiles(s.fsys())
 	if readView == nil {
 		s.closeoutTrace.visit("", true)
-		return s.computeClosedByReceipt(ref)
+		return AggregateFor(s).computeClosedByReceipt(ref)
 	}
 	readView.mu.Lock()
 	finalized := readView.closed
 	readView.mu.Unlock()
 	if finalized {
 		s.closeoutTrace.visit("", true)
-		return s.computeClosedByReceipt(ref)
+		return AggregateFor(s).computeClosedByReceipt(ref)
 	}
 	key := m.view.root + "\x00" + m.view.project + "\x00" + ref
 	m.mu.Lock()
 	if m.closed {
 		m.mu.Unlock()
-		return s.computeClosedByReceipt(ref)
+		return AggregateFor(s).computeClosedByReceipt(ref)
 	}
 	entry, hit := m.entries[key]
 	if hit {
@@ -171,7 +171,7 @@ func (s Store) doctorMemoClosedByReceipt(ref string) (bool, error) {
 	if m.onCompute != nil {
 		m.onCompute(ref)
 	}
-	closed, err := s.computeClosedByReceipt(ref)
+	closed, err := AggregateFor(s).computeClosedByReceipt(ref)
 	visited, cut := trace.snapshot()
 	parent.merge(visited, cut || err != nil)
 	if closed && err == nil && !cut {

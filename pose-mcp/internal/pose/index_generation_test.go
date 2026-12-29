@@ -45,7 +45,7 @@ func newIndexStore(t *testing.T) Store {
 
 func publishTag(t *testing.T, s Store, tag string) IndexGenerationReceipt {
 	t.Helper()
-	receipt, err := s.PublishIndexGeneration(outputsFor(tag), map[string]string{"specs": "sha256:" + tag})
+	receipt, err := IndexWrites(s).PublishIndexGeneration(outputsFor(tag), map[string]string{"specs": "sha256:" + tag})
 	if err != nil {
 		t.Fatalf("publishing %s: %v", tag, err)
 	}
@@ -73,13 +73,13 @@ func TestIndexGenerationPublishesAndReadsOneIdentifiedSet(t *testing.T) {
 	if !strings.HasPrefix(receipt.GenerationID, "gen-") || receipt.Previous != "" || receipt.Unchanged {
 		t.Fatalf("first receipt = %+v", receipt)
 	}
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	assertWholeSet(t, view, "a")
 	if view.Descriptor.GenerationID != receipt.GenerationID {
 		t.Fatalf("descriptor %s, receipt %s", view.Descriptor.GenerationID, receipt.GenerationID)
 	}
 	for _, name := range IndexGenerationFiles {
-		raw, status, err := s.ReadIndex(name)
+		raw, status, err := IndexReads(s).ReadIndex(name)
 		if err != nil || status != IndexGenerationCurrent || tagOf(t, raw) != "a" {
 			t.Fatalf("ReadIndex(%s) = %q, %s, %v", name, raw, status, err)
 		}
@@ -108,15 +108,15 @@ func TestIndexGenerationBlockedOutputNeverLeavesAMixedCurrentSet(t *testing.T) {
 		}
 		return nil
 	}
-	if _, err := s.PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"}); err == nil {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"}); err == nil {
 		t.Fatal("a blocked output was reported as a published generation")
 	}
 	PublishFault = nil
 
 	// The descriptor was not replaced, so the previous generation is in force and
 	// complete, although repo-map.json already holds the new bytes under its legacy name.
-	assertWholeSet(t, s.ReadIndexGeneration(), "old")
-	raw, status, err := s.ReadIndex("repo-map.json")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "old")
+	raw, status, err := IndexReads(s).ReadIndex("repo-map.json")
 	if err != nil || status != IndexGenerationCurrent || tagOf(t, raw) != "old" {
 		t.Fatalf("repo-map.json = %q, %s, %v: a reader got the half-published name", raw, status, err)
 	}
@@ -126,16 +126,16 @@ func TestIndexGenerationBlockedOutputNeverLeavesAMixedCurrentSet(t *testing.T) {
 	if err := os.RemoveAll(filepath.Join(s.Root, ".pose", "indexes", indexGenerationsDir)); err != nil {
 		t.Fatal(err)
 	}
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	if view.Status != IndexGenerationUnavailable || view.Files != nil {
 		t.Fatalf("a mixed legacy set read as %s with %d files", view.Status, len(view.Files))
 	}
-	if _, status, err := s.ReadIndex("repo-map.json"); status != IndexGenerationUnavailable || !errors.Is(err, ErrIndexGenerationUnavailable) {
+	if _, status, err := IndexReads(s).ReadIndex("repo-map.json"); status != IndexGenerationUnavailable || !errors.Is(err, ErrIndexGenerationUnavailable) {
 		t.Fatalf("ReadIndex over a mixed set = %s, %v", status, err)
 	}
 	// The retry converges.
 	publishTag(t, s, "new")
-	assertWholeSet(t, s.ReadIndexGeneration(), "new")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "new")
 }
 
 // V2: readers racing a publisher see one whole generation or an explicit status.
@@ -161,7 +161,7 @@ func TestIndexGenerationConcurrentReadersNeverSeeAMixture(t *testing.T) {
 					return
 				default:
 				}
-				view := s.ReadIndexGeneration()
+				view := IndexReads(s).ReadIndexGeneration()
 				if view.Status != IndexGenerationCurrent {
 					continue
 				}
@@ -185,7 +185,7 @@ func TestIndexGenerationConcurrentReadersNeverSeeAMixture(t *testing.T) {
 		}()
 	}
 	for i := 1; i <= 25; i++ {
-		if _, err := s.PublishIndexGeneration(outputsFor(fmt.Sprintf("t%d", i)), map[string]string{"specs": fmt.Sprintf("sha256:t%d", i)}); err != nil {
+		if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor(fmt.Sprintf("t%d", i)), map[string]string{"specs": fmt.Sprintf("sha256:t%d", i)}); err != nil {
 			close(stop)
 			wg.Wait()
 			t.Fatalf("publication %d: %v", i, err)
@@ -196,7 +196,7 @@ func TestIndexGenerationConcurrentReadersNeverSeeAMixture(t *testing.T) {
 	if len(failures) > 0 {
 		t.Fatal(failures[0])
 	}
-	assertWholeSet(t, s.ReadIndexGeneration(), "t25")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "t25")
 }
 
 // V3: a stop between any two phases leaves the previous generation or the new one,
@@ -215,18 +215,18 @@ func TestIndexGenerationRetryAfterAStopAtEveryPhaseConverges(t *testing.T) {
 				}
 				return nil
 			}
-			if _, err := s.PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"}); err == nil {
+			if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"}); err == nil {
 				t.Fatalf("a stop at %s was reported as published", phase)
 			}
 			IndexPublishFault = nil
 			// The descriptor is the commit: until it is replaced the old set is the one.
-			assertWholeSet(t, s.ReadIndexGeneration(), "old")
+			assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "old")
 			if _, err := os.Stat(filepath.Join(s.Root, ".pose", "indexes", indexDescriptorName)); err != nil {
 				t.Fatal("no descriptor after a stop: the commit record must stay whole")
 			}
 
 			receipt := publishTag(t, s, "new")
-			assertWholeSet(t, s.ReadIndexGeneration(), "new")
+			assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "new")
 			if receipt.Previous == "" || receipt.Unchanged {
 				t.Fatalf("the retry receipt = %+v", receipt)
 			}
@@ -256,7 +256,7 @@ func TestIndexGenerationStopAtTheDescriptorKeepsTheOldRecordWhole(t *testing.T) 
 		}
 		return nil
 	}
-	if _, err := s.PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"}); err == nil {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"}); err == nil {
 		t.Fatal("a descriptor that could not be published was reported as committed")
 	}
 	PublishFault = nil
@@ -264,7 +264,7 @@ func TestIndexGenerationStopAtTheDescriptorKeepsTheOldRecordWhole(t *testing.T) 
 	if string(before) != string(after) {
 		t.Fatal("the descriptor changed although its publication failed")
 	}
-	assertWholeSet(t, s.ReadIndexGeneration(), "old")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "old")
 }
 
 // V4: what a reader cannot verify is unavailable, with its reason, never an empty set.
@@ -285,12 +285,12 @@ func TestIndexGenerationUnverifiableSetsAreUnavailableWithAReason(t *testing.T) 
 		reason string
 	}{
 		"a file missing everywhere": {func(s Store) {
-			v := s.ReadIndexGeneration()
+			v := IndexReads(s).ReadIndexGeneration()
 			_ = os.Remove(filepath.Join(indexGenerationDir(s.Root, v.Descriptor.GenerationID), "roadmaps.json"))
 			_ = os.Remove(filepath.Join(s.Root, ".pose", "indexes", "roadmaps.json"))
 		}, "roadmaps.json"},
 		"a file corrupt in both places": {func(s Store) {
-			v := s.ReadIndexGeneration()
+			v := IndexReads(s).ReadIndexGeneration()
 			_ = os.WriteFile(filepath.Join(indexGenerationDir(s.Root, v.Descriptor.GenerationID), "packages.json"), []byte("{}\n"), 0o644)
 			_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", "packages.json"), []byte("{}\n"), 0o644)
 		}, "packages.json"},
@@ -310,11 +310,11 @@ func TestIndexGenerationUnverifiableSetsAreUnavailableWithAReason(t *testing.T) 
 			s := newIndexStore(t)
 			publishTag(t, s, "a")
 			tc.damage(s)
-			view := s.ReadIndexGeneration()
+			view := IndexReads(s).ReadIndexGeneration()
 			if view.Status != IndexGenerationUnavailable || view.Files != nil || !strings.Contains(view.Reason, tc.reason) {
 				t.Fatalf("view = %s %q (%d files), want unavailable naming %q", view.Status, view.Reason, len(view.Files), tc.reason)
 			}
-			if _, status, err := s.ReadIndex("services.json"); status == IndexGenerationCurrent && err == nil && tc.reason != "roadmaps.json" && tc.reason != "packages.json" {
+			if _, status, err := IndexReads(s).ReadIndex("services.json"); status == IndexGenerationCurrent && err == nil && tc.reason != "roadmaps.json" && tc.reason != "packages.json" {
 				t.Fatalf("a single file of an invalid set was served as current")
 			}
 		})
@@ -323,10 +323,10 @@ func TestIndexGenerationUnverifiableSetsAreUnavailableWithAReason(t *testing.T) 
 
 func TestIndexGenerationDivergentInputBindingIsStaleNotUnavailable(t *testing.T) {
 	s := newIndexStore(t)
-	if _, err := s.PublishIndexGeneration(outputsFor("a"), map[string]string{"specs": "sha256:one", "roadmaps": "sha256:two"}); err != nil {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), map[string]string{"specs": "sha256:one", "roadmaps": "sha256:two"}); err != nil {
 		t.Fatal(err)
 	}
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	stale := view.StaleInputs(func(name string) (string, bool) {
 		switch name {
 		case "specs":
@@ -353,21 +353,21 @@ func TestIndexGenerationLegacyFilesAreReadAsBeforeWithoutAClaim(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	raw, status, err := s.ReadIndex("repo-map.json")
+	raw, status, err := IndexReads(s).ReadIndex("repo-map.json")
 	if err != nil || status != IndexGenerationLegacy || tagOf(t, raw) != "legacy" {
 		t.Fatalf("legacy read = %q, %s, %v", raw, status, err)
 	}
-	if view := s.ReadIndexGeneration(); view.Status != IndexGenerationLegacy || view.Files != nil {
+	if view := IndexReads(s).ReadIndexGeneration(); view.Status != IndexGenerationLegacy || view.Files != nil {
 		t.Fatalf("legacy view = %s with %d files: nothing here claims a set", view.Status, len(view.Files))
 	}
-	if _, err := s.ReplaceIndex("delivery-integrity.json", []byte("{}\n")); !errors.Is(err, ErrIndexGenerationLegacy) {
+	if _, err := IndexWrites(s).ReplaceIndex("delivery-integrity.json", []byte("{}\n")); !errors.Is(err, ErrIndexGenerationLegacy) {
 		t.Fatalf("ReplaceIndex without a generation = %v, want ErrIndexGenerationLegacy", err)
 	}
-	if _, _, err := s.ReadIndex("task-map.json"); err == nil {
+	if _, _, err := IndexReads(s).ReadIndex("task-map.json"); err == nil {
 		t.Fatal("task-map.json is not an index of a generation")
 	}
 	empty := newIndexStore(t)
-	if _, status, err := empty.ReadIndex("repo-map.json"); !errors.Is(err, os.ErrNotExist) || status != IndexGenerationLegacy {
+	if _, status, err := IndexReads(empty).ReadIndex("repo-map.json"); !errors.Is(err, os.ErrNotExist) || status != IndexGenerationLegacy {
 		t.Fatalf("a missing legacy file = %s, %v, want not-exist", status, err)
 	}
 }
@@ -375,14 +375,14 @@ func TestIndexGenerationLegacyFilesAreReadAsBeforeWithoutAClaim(t *testing.T) {
 func TestIndexGenerationReplaceIndexKeepsTheSetWhole(t *testing.T) {
 	s := newIndexStore(t)
 	first := publishTag(t, s, "a")
-	receipt, err := s.ReplaceIndex("delivery-integrity.json", []byte("{\"generation_tag\":\"a\",\"file\":\"changed\"}\n"))
+	receipt, err := IndexWrites(s).ReplaceIndex("delivery-integrity.json", []byte("{\"generation_tag\":\"a\",\"file\":\"changed\"}\n"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if receipt.GenerationID == first.GenerationID || receipt.Previous != first.GenerationID {
 		t.Fatalf("receipt %+v: a replaced file is a new generation", receipt)
 	}
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	if view.Status != IndexGenerationCurrent || string(view.Files["delivery-integrity.json"]) != "{\"generation_tag\":\"a\",\"file\":\"changed\"}\n" {
 		t.Fatalf("replace view = %s %s", view.Status, view.Reason)
 	}
@@ -392,7 +392,7 @@ func TestIndexGenerationReplaceIndexKeepsTheSetWhole(t *testing.T) {
 	// A set that does not verify is not built upon.
 	_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", "repo-map.json"), []byte("x\n"), 0o644)
 	_ = os.RemoveAll(filepath.Join(s.Root, ".pose", "indexes", indexGenerationsDir))
-	if _, err := s.ReplaceIndex("delivery-integrity.json", []byte("{}\n")); !errors.Is(err, ErrIndexGenerationUnavailable) {
+	if _, err := IndexWrites(s).ReplaceIndex("delivery-integrity.json", []byte("{}\n")); !errors.Is(err, ErrIndexGenerationUnavailable) {
 		t.Fatalf("ReplaceIndex over a mixed set = %v", err)
 	}
 }
@@ -406,17 +406,17 @@ func TestIndexGenerationCompactDeliveryIndexReadsThroughTheGeneration(t *testing
 	}
 	outputs := outputsFor("a")
 	outputs["delivery-integrity.json"] = append(compact, '\n')
-	if _, err := s.PublishIndexGeneration(outputs, nil); err != nil {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputs, nil); err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.GetDeliveryIntegrity("")
+	got, err := DeliveryFor(s).GetDeliveryIntegrity("")
 	if err != nil || got.InputDigest != "sha256:in" || got.ProvenanceDigest != "sha256:prov" {
 		t.Fatalf("GetDeliveryIntegrity = %+v, %v", got, err)
 	}
 	// An unavailable set is an error, not an empty graph.
 	_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", "delivery-integrity.json"), []byte("{}\n"), 0o644)
 	_ = os.RemoveAll(filepath.Join(s.Root, ".pose", "indexes", indexGenerationsDir))
-	if graph, err := s.GetDeliveryIntegrity(""); !errors.Is(err, ErrIndexGenerationUnavailable) || graph.InputDigest != "" {
+	if graph, err := DeliveryFor(s).GetDeliveryIntegrity(""); !errors.Is(err, ErrIndexGenerationUnavailable) || graph.InputDigest != "" {
 		t.Fatalf("GetDeliveryIntegrity over a mismatched file = %+v, %v", graph, err)
 	}
 }
@@ -520,7 +520,7 @@ func TestIndexGenerationRefusesToOverwriteACopyOfItsOwnIdentity(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "releases.json"), []byte("{\"corrupt\":true}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := s.PublishIndexGeneration(outputsFor("a"), map[string]string{"specs": "sha256:a"})
+	_, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), map[string]string{"specs": "sha256:a"})
 	if !errors.Is(err, ErrPublishConflict) {
 		t.Fatalf("a different copy under the same identity was overwritten or ignored: %v", err)
 	}
@@ -549,12 +549,12 @@ func TestIndexGenerationCommitSyncsTheDescriptorAndItsDirectory(t *testing.T) {
 func TestIndexGenerationReaderThatFixedAGenerationKeepsItsBytes(t *testing.T) {
 	s := newIndexStore(t)
 	publishTag(t, s, "pinned")
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	for i := 0; i < 8; i++ {
 		publishTag(t, s, fmt.Sprintf("later%d", i))
 	}
 	assertWholeSet(t, view, "pinned")
-	assertWholeSet(t, s.ReadIndexGeneration(), "later7")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "later7")
 }
 
 func TestIndexGenerationFailedCleanupIsNotAFailedPublication(t *testing.T) {
@@ -583,14 +583,14 @@ func TestIndexGenerationFailedCleanupIsNotAFailedPublication(t *testing.T) {
 	past := time.Now().Add(-48 * time.Hour)
 	_ = os.Chtimes(old, past, past)
 
-	receipt, err := s.PublishIndexGeneration(outputsFor("c"), map[string]string{"specs": "sha256:c"})
+	receipt, err := IndexWrites(s).PublishIndexGeneration(outputsFor("c"), map[string]string{"specs": "sha256:c"})
 	if err != nil {
 		t.Fatalf("a failed cleanup was reported as a failed publication: %v", err)
 	}
 	if receipt.CleanupError == nil {
 		t.Fatal("the cleanup failure is not reported")
 	}
-	assertWholeSet(t, s.ReadIndexGeneration(), "c")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "c")
 }
 
 // R5/R6: every engine reader of a published set goes through the same check.
@@ -599,13 +599,13 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 	outputs := outputsFor("a")
 	outputs["repo-map.json"] = []byte("{\"packages\":[{\"name\":\"api\",\"path\":\"api\"}]}\n")
 	outputs["delivery-integrity.json"] = []byte("{\"reverse\":{}}\n")
-	if _, err := s.PublishIndexGeneration(outputs, nil); err != nil {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputs, nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := loadReviewRepoEntries(s.Root, s.fsys(), s.ReadIndex); err != nil {
+	if _, err := loadReviewRepoEntries(s.Root, s.fsys(), IndexReads(s).ReadIndex); err != nil {
 		t.Fatalf("component map of a current set: %v", err)
 	}
-	if snap := s.CurrentObligationSnapshot(); !strings.HasPrefix(snap.IndexDigest, "sha256:") {
+	if snap := ObligationsFor(s).CurrentObligationSnapshot(); !strings.HasPrefix(snap.IndexDigest, "sha256:") {
 		t.Fatalf("index digest of a current set = %q", snap.IndexDigest)
 	}
 	// Another writer replaces the delivery graph behind the descriptor.
@@ -613,10 +613,10 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 	_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", "repo-map.json"), []byte("{\"packages\":[]}\n"), 0o644)
 	_ = os.RemoveAll(filepath.Join(s.Root, ".pose", "indexes", indexGenerationsDir))
 
-	if _, err := loadReviewRepoEntries(s.Root, s.fsys(), s.ReadIndex); !errors.Is(err, ErrIndexGenerationUnavailable) {
+	if _, err := loadReviewRepoEntries(s.Root, s.fsys(), IndexReads(s).ReadIndex); !errors.Is(err, ErrIndexGenerationUnavailable) {
 		t.Fatalf("the review plan used a component map from an unavailable set: %v", err)
 	}
-	snap := s.CurrentObligationSnapshot()
+	snap := ObligationsFor(s).CurrentObligationSnapshot()
 	if snap.IndexDigest != "unavailable" {
 		t.Fatalf("the snapshot binds an index that does not verify: %q", snap.IndexDigest)
 	}
@@ -628,7 +628,7 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 		t.Fatalf("the snapshot does not say the set is unavailable: %v", snap.Limitations)
 	}
 	var plan reviewPlanContext
-	loadObservedReviewPaths(s.Root, s.fsys(), s.ReadIndex, []string{"y"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &plan)
+	loadObservedReviewPaths(s.Root, s.fsys(), IndexReads(s).ReadIndex, []string{"y"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &plan)
 	if len(plan.Warnings) != 1 || !strings.Contains(plan.Warnings[0], "observed paths were not used") {
 		t.Fatalf("a plan built without observed paths says nothing: %v", plan.Warnings)
 	}
@@ -637,12 +637,12 @@ func TestIndexGenerationReadersRefuseAnUnavailableSet(t *testing.T) {
 func TestIndexGenerationNamesTheLegacyNamesThatDivergeFromAWholeSet(t *testing.T) {
 	s := newIndexStore(t)
 	publishTag(t, s, "a")
-	if view := s.ReadIndexGeneration(); len(view.Diverged) != 0 {
+	if view := IndexReads(s).ReadIndexGeneration(); len(view.Diverged) != 0 {
 		t.Fatalf("a freshly published set diverges: %v", view.Diverged)
 	}
 	_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", "packages.json"), []byte("[]\n"), 0o644)
 	_ = os.Remove(filepath.Join(s.Root, ".pose", "indexes", "releases.json"))
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	if view.Status != IndexGenerationCurrent || len(view.Diverged) != 2 || view.Diverged[0] != "packages.json" || view.Diverged[1] != "releases.json" {
 		t.Fatalf("view = %s, diverged %v", view.Status, view.Diverged)
 	}
@@ -656,7 +656,7 @@ func TestIndexGenerationRepublishingRepairsADivergedLegacyName(t *testing.T) {
 	if again.Unchanged || again.GenerationID != first.GenerationID {
 		t.Fatalf("receipt %+v: a diverged legacy name must be written again under the same identity", again)
 	}
-	if view := s.ReadIndexGeneration(); view.Status != IndexGenerationCurrent || len(view.Diverged) != 0 {
+	if view := IndexReads(s).ReadIndexGeneration(); view.Status != IndexGenerationCurrent || len(view.Diverged) != 0 {
 		t.Fatalf("after the repair: %s diverged %v", view.Status, view.Diverged)
 	}
 }
@@ -688,12 +688,12 @@ func TestIndexGenerationConcurrentPublishersCommitOverWhatTheyRead(t *testing.T)
 		}
 		return nil
 	}
-	_, err = s.PublishIndexGeneration(outputsFor("mine"), map[string]string{"specs": "sha256:mine"})
+	_, err = IndexWrites(s).PublishIndexGeneration(outputsFor("mine"), map[string]string{"specs": "sha256:mine"})
 	IndexPublishFault = nil
 	if !errors.Is(err, ErrPublishConflict) {
 		t.Fatalf("a commit over a descriptor that changed was accepted: %v", err)
 	}
-	if got := s.ReadIndexGeneration().Descriptor.GenerationID; got != rivalDesc.GenerationID {
+	if got := IndexReads(s).ReadIndexGeneration().Descriptor.GenerationID; got != rivalDesc.GenerationID {
 		t.Fatalf("the current generation is %s, want the rival's %s", got, rivalDesc.GenerationID)
 	}
 }
@@ -711,7 +711,7 @@ func TestIndexGenerationPublishersNeverAcceptTheSamePredecessor(t *testing.T) {
 			wg.Add(1)
 			go func(w int) {
 				defer wg.Done()
-				receipt, err := s.PublishIndexGeneration(outputsFor(fmt.Sprintf("r%dw%d", round, w)), map[string]string{"specs": fmt.Sprintf("sha256:r%dw%d", round, w)})
+				receipt, err := IndexWrites(s).PublishIndexGeneration(outputsFor(fmt.Sprintf("r%dw%d", round, w)), map[string]string{"specs": fmt.Sprintf("sha256:r%dw%d", round, w)})
 				mu.Lock()
 				defer mu.Unlock()
 				switch {
@@ -735,7 +735,7 @@ func TestIndexGenerationPublishersNeverAcceptTheSamePredecessor(t *testing.T) {
 			}
 			seen[r.Previous] = true
 		}
-		if view := s.ReadIndexGeneration(); view.Status != IndexGenerationCurrent {
+		if view := IndexReads(s).ReadIndexGeneration(); view.Status != IndexGenerationCurrent {
 			t.Fatalf("round %d: %s %s", round, view.Status, view.Reason)
 		}
 	}
@@ -748,7 +748,7 @@ func TestIndexGenerationLockIsNeverBrokenWhileItsOwnerMayBeAlive(t *testing.T) {
 		t.Fatal(err)
 	}
 	var busy *IndexGenerationBusyError
-	if _, err := s.PublishIndexGeneration(outputsFor("a"), nil); !errors.As(err, &busy) || busy.State != string(LockOwnerActive) {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), nil); !errors.As(err, &busy) || busy.State != string(LockOwnerActive) {
 		t.Fatalf("a live owner's lock was not reported busy: %v", err)
 	}
 	unlock()
@@ -756,7 +756,7 @@ func TestIndexGenerationLockIsNeverBrokenWhileItsOwnerMayBeAlive(t *testing.T) {
 	if err := os.WriteFile(indexLockPath(s.Root), []byte("not an owner\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.PublishIndexGeneration(outputsFor("a"), nil); !errors.Is(err, ErrIndexGenerationBusy) {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), nil); !errors.Is(err, ErrIndexGenerationBusy) {
 		t.Fatalf("an unreadable lock was broken: %v", err)
 	}
 	if _, err := os.Stat(indexLockPath(s.Root)); err != nil {
@@ -780,7 +780,7 @@ func TestIndexGenerationLockOfADeadOwnerIsRecovered(t *testing.T) {
 		t.Skipf("the platform cannot prove a process dead (%s): %s", view.State, view.Reason)
 	}
 	publishTag(t, s, "after-the-crash")
-	assertWholeSet(t, s.ReadIndexGeneration(), "after-the-crash")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "after-the-crash")
 	if _, err := os.Stat(indexLockPath(s.Root)); err == nil {
 		t.Fatal("the lock outlived the publication")
 	}
@@ -795,18 +795,18 @@ func TestIndexGenerationReplaceIndexNeverRevertsAConcurrentGeneration(t *testing
 	var rivalErr error
 	IndexPublishFault = func(phase string) error {
 		if phase == "replace-after-read" {
-			_, rivalErr = s.PublishIndexGeneration(outputsFor("b"), map[string]string{"specs": "sha256:b"})
+			_, rivalErr = IndexWrites(s).PublishIndexGeneration(outputsFor("b"), map[string]string{"specs": "sha256:b"})
 		}
 		return nil
 	}
-	if _, err := s.ReplaceIndex("delivery-integrity.json", []byte("{\"generation_tag\":\"a\",\"file\":\"replaced\"}\n")); err != nil {
+	if _, err := IndexWrites(s).ReplaceIndex("delivery-integrity.json", []byte("{\"generation_tag\":\"a\",\"file\":\"replaced\"}\n")); err != nil {
 		t.Fatal(err)
 	}
 	IndexPublishFault = nil
 	if !errors.Is(rivalErr, ErrIndexGenerationBusy) {
 		t.Fatalf("a rival published while a replacement was being built: %v", rivalErr)
 	}
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	if view.Status != IndexGenerationCurrent || tagOf(t, view.Files["repo-map.json"]) != "a" {
 		t.Fatalf("view %s: the replacement lost or mixed files", view.Status)
 	}
@@ -819,11 +819,11 @@ func TestIndexGenerationPinnedStoreReadsOneGenerationEvenIfAnotherCommits(t *tes
 	pinned := s.PinIndexes()
 	publishTag(t, s, "b")
 	for _, name := range []string{"repo-map.json", "delivery-integrity.json"} {
-		raw, status, err := pinned.ReadIndex(name)
+		raw, status, err := IndexReads(pinned).ReadIndex(name)
 		if err != nil || status != IndexGenerationCurrent || tagOf(t, raw) != "a" {
 			t.Fatalf("pinned %s = %q %s %v, want the pinned generation a", name, raw, status, err)
 		}
-		fresh, _, _ := s.ReadIndex(name)
+		fresh, _, _ := IndexReads(s).ReadIndex(name)
 		if tagOf(t, fresh) != "b" {
 			t.Fatalf("an unpinned store did not see the new generation")
 		}
@@ -835,7 +835,7 @@ func TestIndexGenerationAReviewPlanReadsTheSetOnce(t *testing.T) {
 	outputs := outputsFor("plan")
 	outputs["repo-map.json"] = []byte("{\"packages\":[]}\n")
 	outputs["delivery-integrity.json"] = []byte("{\"reverse\":{}}\n")
-	if _, err := store.PublishIndexGeneration(outputs, nil); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, nil); err != nil {
 		t.Fatal(err)
 	}
 	reads := 0
@@ -862,22 +862,22 @@ func TestIndexGenerationInterruptedFirstPublicationReadsAsUnavailable(t *testing
 		}
 		return nil
 	}
-	if _, err := s.PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"}); err == nil {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"}); err == nil {
 		t.Fatal("a stopped first publication was reported as published")
 	}
 	IndexPublishFault = nil
-	if _, status, err := s.ReadIndex("repo-map.json"); status != IndexGenerationUnavailable || !errors.Is(err, ErrIndexGenerationUnavailable) {
+	if _, status, err := IndexReads(s).ReadIndex("repo-map.json"); status != IndexGenerationUnavailable || !errors.Is(err, ErrIndexGenerationUnavailable) {
 		t.Fatalf("a mixture of two runs was served: %s %v", status, err)
 	}
-	if view := s.ReadIndexGeneration(); view.Status != IndexGenerationUnavailable {
+	if view := IndexReads(s).ReadIndexGeneration(); view.Status != IndexGenerationUnavailable {
 		t.Fatalf("view = %s", view.Status)
 	}
-	if _, err := s.GetDeliveryIntegrity(""); !errors.Is(err, ErrIndexGenerationUnavailable) {
+	if _, err := DeliveryFor(s).GetDeliveryIntegrity(""); !errors.Is(err, ErrIndexGenerationUnavailable) {
 		t.Fatalf("the delivery graph consumed the mixture: %v", err)
 	}
 	// The retry commits and clears the marker.
 	publishTag(t, s, "new")
-	assertWholeSet(t, s.ReadIndexGeneration(), "new")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "new")
 	if indexPending(s.Root) {
 		t.Fatal("the pending marker outlived the commit")
 	}
@@ -904,7 +904,7 @@ func TestIndexGenerationRetentionProtectsTheDescriptorsGenerationNotJustItsArgum
 	if _, err := os.Stat(filepath.Join(base, b.GenerationID)); err != nil {
 		t.Fatalf("a late retention removed the live generation: %v", err)
 	}
-	assertWholeSet(t, s.ReadIndexGeneration(), "b")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "b")
 }
 
 // F07: a link at the generations directory is never followed.
@@ -926,7 +926,7 @@ func TestIndexGenerationRetentionNeverFollowsALinkedGenerationsDirectory(t *test
 	if err := os.Symlink(outside, filepath.Join(s.Root, ".pose", "indexes", indexGenerationsDir)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.PublishIndexGeneration(outputsFor("a"), nil); err == nil {
+	if _, err := IndexWrites(s).PublishIndexGeneration(outputsFor("a"), nil); err == nil {
 		t.Fatal("a generation was published through a linked generations directory")
 	}
 	if err := indexPublisher(s.Root, s.fsys()).Prune("gen-ffffffffffffffff"); err == nil {
@@ -947,7 +947,7 @@ func TestIndexGenerationDescriptorWithTrailingBytesIsUnavailable(t *testing.T) {
 		path := filepath.Join(s.Root, ".pose", "indexes", indexDescriptorName)
 		raw, _ := os.ReadFile(path)
 		_ = os.WriteFile(path, append(raw, []byte(tail)...), 0o644)
-		if view := s.ReadIndexGeneration(); view.Status != IndexGenerationUnavailable {
+		if view := IndexReads(s).ReadIndexGeneration(); view.Status != IndexGenerationUnavailable {
 			t.Fatalf("tail %q: a descriptor with data after its value read as %s", tail, view.Status)
 		}
 	}
@@ -971,10 +971,10 @@ func TestIndexGenerationReaderStartsOverWhenTheDescriptorMovesUnderIt(t *testing
 				_ = os.RemoveAll(indexGenerationDir(s.Root, first.GenerationID))
 			}
 			if mode == "set" {
-				assertWholeSet(t, s.ReadIndexGeneration(), "b")
+				assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "b")
 				return
 			}
-			raw, status, err := s.ReadIndex("services.json")
+			raw, status, err := IndexReads(s).ReadIndex("services.json")
 			if err != nil || status != IndexGenerationCurrent || tagOf(t, raw) != "b" {
 				t.Fatalf("ReadIndex = %q %s %v: it did not start over on the new descriptor", raw, status, err)
 			}
@@ -989,7 +989,7 @@ func TestIndexGenerationALegacyPinDoesNotReadThroughAFirstPublicationThatStarted
 		_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", name), outputsFor("legacy")[name], 0o644)
 	}
 	pinned := s.PinIndexes()
-	if _, status, err := pinned.ReadIndex("repo-map.json"); err != nil || status != IndexGenerationLegacy {
+	if _, status, err := IndexReads(pinned).ReadIndex("repo-map.json"); err != nil || status != IndexGenerationLegacy {
 		t.Fatalf("a legacy pin before any publication: %s %v", status, err)
 	}
 	defer func() { IndexPublishFault = nil }()
@@ -999,9 +999,9 @@ func TestIndexGenerationALegacyPinDoesNotReadThroughAFirstPublicationThatStarted
 		}
 		return nil
 	}
-	_, _ = s.PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"})
+	_, _ = IndexWrites(s).PublishIndexGeneration(outputsFor("new"), map[string]string{"specs": "sha256:new"})
 	IndexPublishFault = nil
-	if _, status, err := pinned.ReadIndex("delivery-integrity.json"); status != IndexGenerationUnavailable || !errors.Is(err, ErrIndexGenerationUnavailable) {
+	if _, status, err := IndexReads(pinned).ReadIndex("delivery-integrity.json"); status != IndexGenerationUnavailable || !errors.Is(err, ErrIndexGenerationUnavailable) {
 		t.Fatalf("a pin read through an interrupted first publication: %s %v", status, err)
 	}
 }
@@ -1024,11 +1024,11 @@ func TestIndexGenerationReplaceIndexIsRefusedWhenAnUnlockedWriterPublishedMeanwh
 		}
 		return nil
 	}
-	_, err := s.ReplaceIndex("delivery-integrity.json", []byte("{\"generation_tag\":\"a\",\"file\":\"replaced\"}\n"))
+	_, err := IndexWrites(s).ReplaceIndex("delivery-integrity.json", []byte("{\"generation_tag\":\"a\",\"file\":\"replaced\"}\n"))
 	if !errors.Is(err, ErrPublishConflict) {
 		t.Fatalf("a replacement built from the old set was accepted over the rival's: %v", err)
 	}
-	view := s.ReadIndexGeneration()
+	view := IndexReads(s).ReadIndexGeneration()
 	assertWholeSet(t, view, "b")
 	if len(view.Diverged) != 0 {
 		t.Fatalf("the refused replacement left the rival's legacy names rewritten: %v", view.Diverged)
@@ -1045,11 +1045,11 @@ func TestIndexGenerationALegacyReplacementCannotRaceAFirstPublication(t *testing
 	var rivalErr error
 	IndexPublishFault = func(phase string) error {
 		if phase == "replace-legacy-before-write" {
-			_, rivalErr = s.PublishIndexGeneration(outputsFor("first"), map[string]string{"specs": "sha256:first"})
+			_, rivalErr = IndexWrites(s).PublishIndexGeneration(outputsFor("first"), map[string]string{"specs": "sha256:first"})
 		}
 		return nil
 	}
-	_, legacy, err := s.ReplaceIndexOrLegacy("delivery-integrity.json", []byte("{\"generation_tag\":\"legacy\",\"file\":\"mine\"}\n"))
+	_, legacy, err := IndexWrites(s).ReplaceIndexOrLegacy("delivery-integrity.json", []byte("{\"generation_tag\":\"legacy\",\"file\":\"mine\"}\n"))
 	IndexPublishFault = nil
 	if err != nil || !legacy {
 		t.Fatalf("legacy replacement: legacy=%v err=%v", legacy, err)
@@ -1059,7 +1059,7 @@ func TestIndexGenerationALegacyReplacementCannotRaceAFirstPublication(t *testing
 	}
 	// Now that the lock is free, the first publication goes through and is whole.
 	publishTag(t, s, "first")
-	assertWholeSet(t, s.ReadIndexGeneration(), "first")
+	assertWholeSet(t, IndexReads(s).ReadIndexGeneration(), "first")
 }
 
 // F15: a bundle reads the plan and the evidence from one generation.
@@ -1073,7 +1073,7 @@ func TestIndexGenerationABundleFixesOneGenerationForPlanAndEvidence(t *testing.T
 		t.Fatal(err)
 	}
 	outputs["delivery-integrity.json"] = append(raw, '\n')
-	if _, err := store.PublishIndexGeneration(outputs, nil); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, nil); err != nil {
 		t.Fatal(err)
 	}
 	reads := 0
@@ -1095,13 +1095,13 @@ func TestIndexGenerationReplacementRespectsLegacyPermission(t *testing.T) {
 	if err := os.WriteFile(path, old, 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ReplaceIndex(name, next); !errors.Is(err, ErrIndexGenerationLegacy) {
+	if _, err := IndexWrites(s).ReplaceIndex(name, next); !errors.Is(err, ErrIndexGenerationLegacy) {
 		t.Fatal(err)
 	}
 	if raw, err := os.ReadFile(path); err != nil || string(raw) != string(old) {
 		t.Fatal("strict replacement changed the legacy file", err)
 	}
-	if _, legacy, err := s.ReplaceIndexOrLegacy(name, next); err != nil || !legacy {
+	if _, legacy, err := IndexWrites(s).ReplaceIndexOrLegacy(name, next); err != nil || !legacy {
 		t.Fatal(legacy, err)
 	}
 	if raw, err := os.ReadFile(path); err != nil || string(raw) != string(next) {

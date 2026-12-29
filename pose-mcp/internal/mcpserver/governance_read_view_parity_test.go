@@ -82,7 +82,7 @@ func TestGovernanceReadViewParityAcrossCLIAndMCPEntryPoints(t *testing.T) {
 		t.Fatalf("domain selected project %q, want %q", selectedProject, governanceReadViewParityProjectID)
 	}
 	domainStore := pose.Store{Root: root, FederatedProjectID: selectedProject, FederatedResolver: &resolver}
-	domainReport, err := domainStore.ProjectObligations(pose.ObligationQuery{})
+	domainReport, err := pose.ObligationsFor(domainStore).ProjectObligations(pose.ObligationQuery{})
 	if err != nil {
 		t.Fatalf("domain ProjectObligations: %v", err)
 	}

@@ -237,7 +237,7 @@ func TestReviewBundleDerivedOnlyChangeSetDoesNotStale(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -567,7 +567,7 @@ func TestReviewAttestationSealIsIdempotentAndRejectsIdentityCollision(t *testing
 func TestReviewBundleRejectsUnclassifiedSubjectPath(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, "mystery.data", "opaque")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -590,7 +590,7 @@ func TestReviewBundleSealsRootEnvExampleAsGovernance(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	content := []byte("SERVICE_URL=https://example.test\nAPI_KEY=replace-me\n")
 	writeReviewFixture(t, root, ".env.example", string(content))
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -621,7 +621,7 @@ func TestReviewBundleSealsRootGitleaksConfigBytes(t *testing.T) {
 			root, store := reviewBundleFixture(t)
 			content := []byte("[extend]\nuseDefault = true\n")
 			writeReviewFixture(t, root, path, string(content))
-			graph, err := store.GetDeliveryIntegrity("")
+			graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -679,7 +679,7 @@ func TestReviewBundleClassifiesSubmodulePath(t *testing.T) {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -755,7 +755,7 @@ func TestReviewBundleClassifiesSubmoduleUnderAMappedComponent(t *testing.T) {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -785,7 +785,7 @@ func TestReviewBundleClassifiesSubmoduleUnderAMappedComponent(t *testing.T) {
 
 func TestReviewBundleDoesNotBlockOnAnUnclassifiedRemoval(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -819,7 +819,7 @@ func TestReviewBundleDoesNotBlockOnAnUnclassifiedRemoval(t *testing.T) {
 func TestReviewBundleStillBlocksOnAnUnclassifiedCreation(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, ".agent-sync-cache.json", "{}")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -839,7 +839,7 @@ func TestReviewBundleClassifiesRootReleaseFiles(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, "README.md", "# root readme\n")
 	writeReviewFixture(t, root, "compatibility.json", `{"engine_version":"1.2.1"}`)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -881,7 +881,7 @@ version = "0.1.0"
 	writeReviewFixture(t, root, ".gitignore", "*.o\n")
 	writeReviewFixture(t, root, "cmd/main.go", "package main\nfunc main() {}\n")
 
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -969,7 +969,7 @@ func TestReviewValidationPreconditionForComponentWithoutTarget(t *testing.T) {
 func TestReviewBundleMatchesRootModuleValidationEvidenceForSubdirectoryTargets(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, "internal/mypkg/lib.go", "package mypkg\n")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1067,7 +1067,7 @@ func TestReviewBundleClassifiesExtensionsDirectory(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, "extensions/pose-rule-backend-go/extension.json", `{"id":"pose-rule-backend-go"}`)
 	writeReviewFixture(t, root, "extensions/pose-rule-backend-go/files/.pose/rules/backend-go.md", "# Rule: Backend Go\n")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1101,7 +1101,7 @@ func TestReviewBundleSubjectUsesCurrentRenameAndClassifiesReleaseMetadata(t *tes
 	writeReviewFixture(t, root, ".pose/changelogs/v1.1.0/backend.md", "released fragment\n")
 	writeReviewFixture(t, root, ".pose/releases/v1.1.0/manifest.json", "{}\n")
 	writeReviewFixture(t, root, ".pose/specs/sibling/spec.md", "---\nslug: sibling\nstatus: done\n---\n")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1172,7 +1172,7 @@ status: active
 ## Milestone: later
 - specs: alpha
 `)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1626,7 +1626,7 @@ func TestAutoAttestRefusesRatherThanInventingAReference(t *testing.T) {
 	// reference, so the command produced a passed criterion supported by a
 	// string. It must refuse instead, and name what is missing.
 	root, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1690,7 +1690,7 @@ func TestReviewCriterionReuseIsInvalidatedByAnUnclassifiedRemoval(t *testing.T) 
 		t.Fatal(err)
 	}
 
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1859,7 +1859,7 @@ func TestAutoAttestDoesNotInventToolEvidence(t *testing.T) {
 // decide anything: with one target the bundle already filters to one module.
 func seedMultiComponentEvidence(t *testing.T, root string, store Store) {
 	t.Helper()
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1896,7 +1896,7 @@ func TestCriterionRejectsEvidenceFromAnotherComponent(t *testing.T) {
 	// Seed a result from a module the scoped criterion does not answer for, of
 	// a class it demands. Hoping the fixture already had one made this test
 	// skip, and a skipping test asserts nothing.
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2088,7 +2088,7 @@ func TestAutoAttestPicksEvidenceFromTheRightComponent(t *testing.T) {
 // answers.
 func TestSealWarnsWhenEvidenceRanAgainstAnotherCommit(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2149,7 +2149,7 @@ func TestSealIsSilentWhenEvidenceObservedTheSubject(t *testing.T) {
 // evidence can support.
 func TestReviewBundleSealsEvidenceForPlannedComponentModules(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2220,7 +2220,7 @@ func TestRetainedVerifyReportsSelectedEvidenceObservation(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, ".pose/policy/review.json", string(raw))
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}

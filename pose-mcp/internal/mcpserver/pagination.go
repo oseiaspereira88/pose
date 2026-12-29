@@ -102,7 +102,7 @@ func (s *Server) pageGeneration(store pose.Store) pageGen {
 	if entry, ok := s.pageGenMemo[store.Root]; ok && sig != "" && entry.sig == sig {
 		return entry.gen
 	}
-	view := store.ReadIndexGeneration()
+	view := pose.IndexReads(store).ReadIndexGeneration()
 	diverged := append([]string(nil), view.Diverged...)
 	sort.Strings(diverged)
 	gen := pageGen{id: view.Descriptor.GenerationID, status: string(view.Status), reason: view.Reason, diverged: strings.Join(diverged, ",")}

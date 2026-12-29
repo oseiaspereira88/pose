@@ -91,7 +91,7 @@ func approvedOverKeptRuns(t *testing.T, finding bool) (runProvenanceFixture, str
 	if run.Round != 1 {
 		t.Fatalf("the next bundle's run is round %d, want 1 while the earlier run is kept apart", run.Round)
 	}
-	if conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" {
+	if conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
 	if v, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
@@ -162,7 +162,7 @@ func TestARetainedRunThatRenumbersABriefedFindingKeepsTheApproval(t *testing.T) 
 	if run.Round != 2 || len(run.DraftProblems) > 0 {
 		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
 	}
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", c, err)
 	}
 	moveRunRecords(t, f.store.Root, kept, older, true)
@@ -203,7 +203,7 @@ func TestARetainedRunUnderAClosedFindingKeepsTheApproval(t *testing.T) {
 	if run.Round != 3 || len(run.DraftProblems) > 0 {
 		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
 	}
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", c, err)
 	}
 	moveRunRecords(t, f.store.Root, kept, older, true)
@@ -230,7 +230,7 @@ func TestARetainedFindingWithABriefedIDLeavesTheApproval(t *testing.T) {
 	if run.Round != 2 || len(run.DraftProblems) > 0 {
 		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
 	}
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", c, err)
 	}
 	moveRunRecords(t, f.store.Root, kept, later, true)

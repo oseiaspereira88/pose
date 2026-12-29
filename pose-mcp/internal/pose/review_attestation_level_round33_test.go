@@ -21,7 +21,7 @@ func TestAnUnlabeledRunReferenceTakesTheLevelVerificationDerives(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "the typed conclusion")
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}

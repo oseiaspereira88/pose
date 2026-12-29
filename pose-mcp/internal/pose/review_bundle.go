@@ -563,7 +563,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 	bundle.Payload.Scope = scopeProjection
 	bundle.ExcludedInputs = excluded
 
-	graph, graphErr := s.GetDeliveryIntegrity("")
+	graph, graphErr := DeliveryFor(s).GetDeliveryIntegrity("")
 	if graphErr != nil {
 		bundle.Blockers = append(bundle.Blockers, "delivery integrity is unavailable: run pose index")
 	} else {
@@ -611,11 +611,11 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 		var report FederatedRoadmapAcceptanceReport
 		var err error
 		if scope.Kind == "milestone" && !legacyMilestoneManifest {
-			report, err = s.FederatedMilestoneAcceptance(s.FederatedProjectID, scope.Roadmap, scope.Milestone, *s.FederatedResolver)
+			report, err = AcceptanceFor(s).FederatedMilestoneAcceptance(s.FederatedProjectID, scope.Roadmap, scope.Milestone, *s.FederatedResolver)
 		} else if scope.Kind == "milestone" {
-			report, err = s.FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Roadmap, *s.FederatedResolver)
+			report, err = AcceptanceFor(s).FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Roadmap, *s.FederatedResolver)
 		} else {
-			report, err = s.FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
+			report, err = AcceptanceFor(s).FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
 		}
 		if err != nil {
 			return reviewInputs{}, err
@@ -623,7 +623,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 		bundle.Payload.FederatedManifest = &report.Manifest
 	}
 	if s.FederatedResolver != nil && scope.Kind == "spec" {
-		report, applies, err := s.FederatedSpecAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
+		report, applies, err := AcceptanceFor(s).FederatedSpecAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
 		if err != nil {
 			return reviewInputs{}, err
 		}

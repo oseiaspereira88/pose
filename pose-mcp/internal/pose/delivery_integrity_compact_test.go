@@ -318,7 +318,7 @@ func TestStoreReadsTheIndexItWroteInSchemaTwo(t *testing.T) {
 	if err := os.WriteFile(path, append(mustIndexJSON(t, graph), '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got, err := (Store{Root: root}).GetDeliveryIntegrity("")
+	got, err := DeliveryFor(Store{Root: root}).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}

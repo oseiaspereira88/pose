@@ -68,7 +68,7 @@ func (s Store) SpecPhaseReadiness(slug string) (SpecPhases, error) {
 	if err != nil {
 		return SpecPhases{}, err
 	}
-	report, err := s.ProjectObligations(ObligationQuery{Scope: "spec:" + slug})
+	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:" + slug})
 	if err != nil {
 		return SpecPhases{}, err
 	}

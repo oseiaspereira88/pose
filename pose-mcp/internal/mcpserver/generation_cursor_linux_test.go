@@ -117,7 +117,7 @@ func TestAPageDoesNotReverifyAnUnchangedGeneration(t *testing.T) {
 	for _, name := range pose.IndexGenerationFiles {
 		outputs[name] = []byte("[" + strings.Repeat(" ", 1<<20) + "]\n")
 	}
-	if _, err := (pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
+	if _, err := pose.IndexWrites(pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
 		t.Fatal(err)
 	}
 	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
@@ -156,7 +156,7 @@ func TestAReusedGenerationSeesASymlinkTargetChange(t *testing.T) {
 	for _, name := range pose.IndexGenerationFiles {
 		outputs[name] = []byte("[]\n")
 	}
-	if _, err := (pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
+	if _, err := pose.IndexWrites(pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
 		t.Fatal(err)
 	}
 	idx := filepath.Join(root, ".pose", "indexes")
@@ -205,7 +205,7 @@ func TestAReusedGenerationSeesAnEditThatPreservesSizeAndModTime(t *testing.T) {
 	for _, name := range pose.IndexGenerationFiles {
 		outputs[name] = []byte("[]\n")
 	}
-	if _, err := (pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
+	if _, err := pose.IndexWrites(pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
 		t.Fatal(err)
 	}
 	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))

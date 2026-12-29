@@ -26,7 +26,7 @@ type ReleasePlanner struct {
 
 func ReleasePlans(s Store) ReleasePlanner {
 	return ReleasePlanner{
-		root: s.Root, files: s.fsys(), selectCut: s.selectCut, freeze: ReleaseWrites(s).freezeRelease,
+		root: s.Root, files: s.fsys(), selectCut: ReleaseCuts(s).selectCut, freeze: ReleaseWrites(s).freezeRelease,
 		adopted:      ReviewSettingsFor(s).AgencyReadinessAdopted,
 		restrictions: s.GovernedEffectRestrictions,
 		assignmentTarget: func() (releaseMemberTarget, error) {
@@ -38,7 +38,7 @@ func ReleasePlans(s Store) ReleasePlanner {
 				}
 				view.FederatedProjectID = id
 			}
-			return view.CloseoutMemberTarget, nil
+			return AggregateFor(view).CloseoutMemberTarget, nil
 		},
 	}
 }
@@ -55,7 +55,7 @@ type ReleaseWriter struct {
 // ReleaseWrites binds planning and relocation to the guarded operation.
 func ReleaseWrites(s Store) ReleaseWriter {
 	return ReleaseWriter{
-		root: s.Root, files: s.fsys(), selectCut: s.selectCut,
+		root: s.Root, files: s.fsys(), selectCut: ReleaseCuts(s).selectCut,
 		relocate: Evidence(s).RecordRelocationUndoable,
 		plan: func(version string, allow bool, scope string) (ReleasePlan, error) {
 			return ReleasePlans(s).PlanReleaseScope(version, allow, scope)
@@ -63,5 +63,42 @@ func ReleaseWrites(s Store) ReleaseWriter {
 		guard: func(op string, run func(ReleaseWriter) error) error {
 			return s.withGovernanceWriteGuard(op, func(g Store) error { return run(ReleaseWrites(g)) })
 		},
+	}
+}
+
+// ReleaseSelector resolves the project before selecting members. Evidence
+// evaluation pins the index only once the cut needs derived inputs.
+type ReleaseSelector struct {
+	root         string
+	files        Files
+	projectID    func() (string, error)
+	forProject   func(string) ReleaseSelector
+	pin          func() ReleaseSelector
+	member       releaseMemberTarget
+	acceptance   AcceptanceReader
+	roadmap      func(string) (*Roadmap, error)
+	listRoadmaps func() ([]Roadmap, error)
+	spec         func(string) (*Spec, error)
+	listSpecs    func(string, string) ([]Spec, error)
+	plans        func() ReleasePlanner
+	policy       func() (ReviewPolicy, error)
+	state        func(string) (CloseoutState, error)
+	approval     func(string, string, string) string
+	integrity    func(string) (DeliveryIntegrityGraph, error)
+	facts        func(string) (SpecFacts, error)
+}
+
+func ReleaseCuts(s Store) ReleaseSelector {
+	return ReleaseSelector{
+		root: s.Root, files: s.fsys(), projectID: s.WriteProjectID,
+		forProject: func(project string) ReleaseSelector { v := s; v.FederatedProjectID = project; return ReleaseCuts(v) },
+		pin:        func() ReleaseSelector { return ReleaseCuts(s.PinIndexes()) },
+		member:     AggregateFor(s).CloseoutMemberTarget, acceptance: AcceptanceFor(s),
+		roadmap: Roadmaps(s).Get, listRoadmaps: Roadmaps(s).List,
+		spec: Specs(s).Get, listSpecs: Specs(s).List,
+		plans:  func() ReleasePlanner { return ReleasePlans(s) },
+		policy: ReviewSettingsFor(s).GetReviewPolicy, state: s.GetCloseoutState,
+		approval:  func(ref, id, path string) string { return releaseRequestsFor(s).releaseApproval(ref, id, path) },
+		integrity: DeliveryFor(s).GetDeliveryIntegrity, facts: s.DeriveSpecFacts,
 	}
 }

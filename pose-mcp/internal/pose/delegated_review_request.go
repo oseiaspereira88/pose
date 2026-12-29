@@ -220,7 +220,7 @@ var fulfillmentRunner = regexp.MustCompile(`^agent:[a-z0-9][a-z0-9._/-]{0,127}$`
 // agent, whose proof verifies, whose attempt ledger is intact, whose
 // containment completed and whose conclusion the engine recorded at the
 // request's destination (R2, R5). It returns what the fulfilment records.
-func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string) (ActionFulfillment, error) {
+func (s FulfillmentService) verifyFulfillment(r ActionRequest, runID, runner, channel string) (ActionFulfillment, error) {
 	fail := func(format string, a ...any) (ActionFulfillment, error) {
 		return ActionFulfillment{}, fmt.Errorf("%w: "+format, append([]any{ErrActionFulfillmentInvalid}, a...)...)
 	}
@@ -235,7 +235,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 		return fail("channel %q is not cli, mcp, ci or conductor", channel)
 	}
 	m := *r.Review
-	run, err := ReviewRuns(s).LoadProvenanceReviewRun(runID)
+	run, err := s.runs.LoadProvenanceReviewRun(runID)
 	if err != nil {
 		return fail("the run cannot be read: %v", err)
 	}
@@ -254,10 +254,10 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 	case run.Safety == nil || run.Safety.Operation.Outcome != OutcomeCompleted:
 		return fail("run %s did not complete its containment", run.RunID)
 	}
-	if findings, err := ReviewRuns(s).ReviewRunLedgerFindings(run.BundleID); err != nil || len(findings) > 0 {
+	if findings, err := s.runs.ReviewRunLedgerFindings(run.BundleID); err != nil || len(findings) > 0 {
 		return fail("the attempt ledger of %s is not intact: %v %s", run.BundleID, err, strings.Join(findings, "; "))
 	}
-	conclusion, err := s.ReadReviewConclusion(run.RunID)
+	conclusion, err := s.readConclusion(run.RunID)
 	if err != nil || conclusion == nil {
 		return fail("the engine recorded no conclusion of run %s; conclude it with pose review conclude", run.RunID)
 	}
@@ -271,16 +271,16 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 	var proofID, recorded, decision string
 	switch m.Destination {
 	case ReviewDestinationAttestation:
-		bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
+		bundle, err := s.evidence.LoadReviewBundle(run.BundleID)
 		if err != nil {
 			return fail("the bundle cannot be read: %v", err)
 		}
-		read, err := ReviewArchiveFor(s).ReadReviewAttestations(run.BundleID)
+		read, err := s.readAttestations(run.BundleID)
 		if err != nil || !read.Coverage.Complete() {
 			return fail("the attestations of %s cannot be read whole", run.BundleID)
 		}
 		for _, att := range read.Attestations {
-			if att.Run != nil && att.Run.RunID == run.RunID && len(attestationAuthorityFor(s).runBackedReviewBlockers(bundle, att)) == 0 {
+			if att.Run != nil && att.Run.RunID == run.RunID && len(s.authority().runBackedReviewBlockers(bundle, att)) == 0 {
 				proofID, recorded, decision = att.Run.ProofID, att.Path, att.Decision
 			}
 		}
@@ -288,7 +288,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 			return fail("no attestation verifies as the conclusion of run %s", run.RunID)
 		}
 	case ReviewDestinationAdjudication, ReviewDestinationSmoke:
-		proof, why := verdictEvidenceFor(s).verifiedVerdictProof(run.Kind, run.RunID)
+		proof, why := s.verdicts().verifiedVerdictProof(run.Kind, run.RunID)
 		if proof == "" {
 			return fail("the verdict of run %s does not verify: %s", run.RunID, why)
 		}
@@ -297,7 +297,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 			recorded = SmokeResultsDir + "/" + run.RunID + ".json"
 		}
 	}
-	assurance, err := Provenance(s).VerifyReviewRunProof(run.RunID, proofID)
+	assurance, err := s.provenance().VerifyReviewRunProof(run.RunID, proofID)
 	if err != nil || !assurance.CompleteReview {
 		return fail("the proof of run %s does not verify a complete run: %v", run.RunID, err)
 	}
@@ -376,13 +376,13 @@ func (s fulfillmentHistory) verifyRecordedFulfillment(r ActionRequest, f ActionF
 // another run, a stale digest or revision, or a request no longer open is
 // refused (R8). A fulfilment that does not verify is refused with the
 // engine's reason and leaves the request as it was (R5).
-func (s Store) FulfilActionRequest(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
-	return actionDispatchFor(s).fulfilActionRequestEscalating(env, now)
+func (s FulfillmentService) FulfilActionRequest(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
+	return s.dispatch().fulfilActionRequestEscalating(env, now)
 }
 
 // PreflightFulfillment is FulfilActionRequest without writing.
-func (s Store) PreflightFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
-	return actionDispatchFor(s).prepareFulfillment(env, now)
+func (s FulfillmentService) PreflightFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
+	return s.dispatch().prepareFulfillment(env, now)
 }
 
 func (s actionDispatch) prepareFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {

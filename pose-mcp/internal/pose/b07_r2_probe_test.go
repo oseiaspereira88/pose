@@ -59,8 +59,8 @@ func TestB07R2PersistentUnknown(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/project.json": `{"schema_version":1,"project_id":"proj.probe"}`, "a": "a"})
 	s := Store{Root: root}
 	os.WriteFile(filepath.Join(root, ".git/index"), []byte("broken"), 0644)
-	before := s.CurrentObligationSnapshot()
-	changed := s.ObligationSnapshotChanges(before)
+	before := ObligationsFor(s).CurrentObligationSnapshot()
+	changed := ObligationsFor(s).ObligationSnapshotChanges(before)
 	t.Logf("coherent=%v changes=%v", before.Coherent, changed)
 	if !before.Coherent && len(changed) == 0 {
 		t.Error("persistent unknown returns empty revalidation")
@@ -171,10 +171,10 @@ func TestB07R2LegacyNegativeSameInstant(t *testing.T) {
 func TestB07R2SnapshotCleanToDirty(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/project.json": `{"schema_version":1,"project_id":"proj.probe"}`, ".pose/specs/alpha/spec.md": "---\nslug: alpha\nstatus: in-progress\ncreated_at: 2026-08-02\n---\n# alpha\n"})
 	s := Store{Root: root}
-	before := s.CurrentObligationSnapshot()
+	before := ObligationsFor(s).CurrentObligationSnapshot()
 	os.WriteFile(filepath.Join(root, ".pose/specs/alpha/spec.md"), []byte("changed"), 0644)
-	after := s.CurrentObligationSnapshot()
-	changes := s.ObligationSnapshotChanges(before)
+	after := ObligationsFor(s).CurrentObligationSnapshot()
+	changes := ObligationsFor(s).ObligationSnapshotChanges(before)
 	t.Logf("dirty before=%v after=%v changes=%v", before.WorktreeDirty, after.WorktreeDirty, changes)
 	if !before.WorktreeDirty && after.WorktreeDirty && len(changes) == 0 {
 		t.Error("clean-to-dirty transition omitted from snapshot revalidation")

@@ -58,7 +58,7 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	// not the fresh show/2 rendering, republished as a valid generation.
 	seededDigest := "sha256:" + strings.Repeat("5a", 32)
 	store := posemodel.Store{Root: root}
-	view := store.ReadIndexGeneration()
+	view := posemodel.IndexReads(store).ReadIndexGeneration()
 	if view.Status != posemodel.IndexGenerationCurrent {
 		t.Fatalf("the generation is %s: %s", view.Status, view.Reason)
 	}
@@ -89,7 +89,7 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 		outputs[name] = body
 	}
 	outputs["delivery-integrity.json"] = append(reseeded, '\n')
-	if _, err := store.PublishIndexGeneration(outputs, view.Descriptor.Inputs); err != nil {
+	if _, err := posemodel.IndexWrites(store).PublishIndexGeneration(outputs, view.Descriptor.Inputs); err != nil {
 		t.Fatal(err)
 	}
 	groupGit(t, root, "add", "-A")
@@ -183,7 +183,7 @@ func TestFailedShow3StreamPreservesGeneration(t *testing.T) {
 		t.Fatal(out)
 	}
 	store := posemodel.Store{Root: root}
-	before := store.ReadIndexGeneration()
+	before := posemodel.IndexReads(store).ReadIndexGeneration()
 	if before.Status != posemodel.IndexGenerationCurrent {
 		t.Fatal(before.Status)
 	}
@@ -192,7 +192,7 @@ func TestFailedShow3StreamPreservesGeneration(t *testing.T) {
 		t.Fatal(err)
 	}
 	code, out := runPose(t, root, "index", "--no-reuse")
-	after := store.ReadIndexGeneration()
+	after := posemodel.IndexReads(store).ReadIndexGeneration()
 	if code == 0 || !strings.Contains(out, "show/3 patch stream") || !strings.Contains(out, "alpha") || after.Status != posemodel.IndexGenerationCurrent || after.Descriptor.GenerationID != before.Descriptor.GenerationID {
 		t.Fatalf("code=%d %.1200s", code, out)
 	}

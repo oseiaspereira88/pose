@@ -21,7 +21,7 @@ func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 		t.Fatal("the subject must carry an implementation identity")
 	}
 
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestDerivedSubjectEvidenceUsesImplementationIdentity(t *testing.T) {
 // forward, without comparing two commit hashes nobody compares.
 func TestSubjectEvidenceObservationIsRecordedAndSurfaced(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestSubjectEvidenceObservationDoesNotEnterTheDigest(t *testing.T) {
 func TestSubjectRangeObservationNamesTheOtherWork(t *testing.T) {
 	root, store := attributionFixture(t)
 	// A commit with no trailer lands inside the range too.
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}

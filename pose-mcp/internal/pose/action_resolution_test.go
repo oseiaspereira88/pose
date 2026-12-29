@@ -56,7 +56,7 @@ func TestDecliningAnApprovalIsAnAnswerThatAuthorizesNothing(t *testing.T) {
 	if after.State != ActionStateAnswered || after.Satisfaction != SatisfactionPending {
 		t.Fatalf("a declined approval: %+v", after)
 	}
-	report, _ := s.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	report, _ := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if len(report.Obligations) != 1 || !report.Obligations[0].Restricts(PhaseExecution) || !strings.Contains(report.Obligations[0].Message, "does not satisfy") {
 		t.Fatalf("a declined approval released its phase: %+v", report.Obligations)
 	}

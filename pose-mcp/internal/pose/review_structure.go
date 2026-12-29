@@ -369,7 +369,7 @@ func reviewPlanningFor(s Store) reviewPlanning {
 		files:               s.fsys(),
 		soleMember:          closeoutMembersFor(s).soleMemberOf,
 		lastOpenMember:      closeoutMembersFor(s).lastOpenMemberOf,
-		integrity:           s.GetDeliveryIntegrity,
+		integrity:           DeliveryFor(s).GetDeliveryIntegrity,
 		reviewBundleSubject: s.reviewBundleSubject,
 	}
 }

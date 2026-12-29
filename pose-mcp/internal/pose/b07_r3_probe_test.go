@@ -89,10 +89,10 @@ func TestB07R3SnapshotRecoversUnknown(t *testing.T) {
 	p := filepath.Join(root, ".git/index")
 	raw, _ := os.ReadFile(p)
 	os.WriteFile(p, []byte("broken"), 0644)
-	before := s.CurrentObligationSnapshot()
+	before := ObligationsFor(s).CurrentObligationSnapshot()
 	os.WriteFile(p, raw, 0644)
-	changed := s.ObligationSnapshotChanges(before)
-	t.Logf("before coherent=%v now=%v changes=%v", before.Coherent, s.CurrentObligationSnapshot().Coherent, changed)
+	changed := ObligationsFor(s).ObligationSnapshotChanges(before)
+	t.Logf("before coherent=%v now=%v changes=%v", before.Coherent, ObligationsFor(s).CurrentObligationSnapshot().Coherent, changed)
 	if !before.Coherent && len(changed) == 0 {
 		t.Error("unknown baseline revalidated as unchanged after recovery")
 	}

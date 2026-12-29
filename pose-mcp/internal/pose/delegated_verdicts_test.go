@@ -55,7 +55,7 @@ func TestAdjudicationVerdictIsRecordedOnTheSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	unanswered := dispatchKind(t, f, ReviewBriefKindAdjudication, "unanswered")
-	refused, err := f.store.ConcludeReviewRun(unanswered.RunID, f.key.Name, true, time.Now())
+	refused, err := Conclusions(f.store).ConcludeReviewRun(unanswered.RunID, f.key.Name, true, time.Now())
 	if err != nil || refused.State != ReviewConclusionRefused || !strings.Contains(strings.Join(refused.Reasons, ";"), "R1 is not answered") {
 		t.Fatalf("an unanswered adjudication: %+v %v", refused, err)
 	}
@@ -67,7 +67,7 @@ func TestAdjudicationVerdictIsRecordedOnTheSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindAdjudication, "answered")
-	recorded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	recorded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || recorded.State != ReviewConclusionRecorded || recorded.Destination != AdjudicationsDir+"/"+run.RunID+".json" || recorded.Attestation != "" {
 		t.Fatalf("an adjudication: %+v %v", recorded, err)
 	}
@@ -78,7 +78,7 @@ func TestAdjudicationVerdictIsRecordedOnTheSpec(t *testing.T) {
 	if attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID); len(attestations) != 0 {
 		t.Fatal("an adjudication recorded an attestation")
 	}
-	if again, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || !again.Replayed {
+	if again, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || !again.Replayed {
 		t.Fatalf("a replay: %+v %v", again, err)
 	}
 	// A record edited after the fact does not verify.
@@ -102,7 +102,7 @@ func TestSmokeVerdictIsRecordedAsSurfaceEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindSmoke, "smoke")
-	recorded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	recorded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || recorded.State != ReviewConclusionRecorded || recorded.Destination != SmokeResultsDir+"/"+run.RunID+".json" {
 		t.Fatalf("a smoke run: %+v %v", recorded, err)
 	}
@@ -136,7 +136,7 @@ func TestSmokeVerdictRefusesAnUnaskedTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindSmoke, "unasked")
-	refused, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	refused, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || refused.State != ReviewConclusionRefused || !strings.Contains(strings.Join(refused.Reasons, ";"), "surface:elsewhere was not asked") {
 		t.Fatalf("an unasked target: %+v %v", refused, err)
 	}
@@ -165,7 +165,7 @@ func TestVerdictsMeetThePlansIndependence(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindAdjudication, "same model")
-	refused, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	refused, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || refused.State != ReviewConclusionRefused || !strings.Contains(strings.Join(refused.Reasons, ";"), "match the implementation") {
 		t.Fatalf("a same-model adjudication: %+v %v", refused, err)
 	}
@@ -237,7 +237,7 @@ func TestSmokeResultsAreDerivedAndTargeted(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindSmoke, "derived")
-	recorded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	recorded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || recorded.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", recorded, err)
 	}
@@ -277,7 +277,7 @@ func TestAdjudicationBlocksTheCloseout(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindAdjudication, "blocks")
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", c, err)
 	}
 	state, err := f.store.getCloseoutState("spec:backend", false)
@@ -302,7 +302,7 @@ func TestSmokeResultsRefuseAnUnsupportedSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindSmoke, "schema")
-	recorded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	recorded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || recorded.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", recorded, err)
 	}
@@ -350,17 +350,17 @@ func TestAdjudicationSurvivesADeadLifecycleLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	started := time.Now()
-	held, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	held, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err == nil || held.State != ReviewConclusionPending || !strings.Contains(err.Error(), "--recover-lock") || time.Since(started) > 30*time.Second {
 		t.Fatalf("a dead lock: %+v %v after %s", held, err, time.Since(started))
 	}
-	if kept, _ := f.store.ReadReviewConclusion(run.RunID); kept == nil || kept.State != ReviewConclusionPending {
+	if kept, _ := Conclusions(f.store).ReadReviewConclusion(run.RunID); kept == nil || kept.State != ReviewConclusionPending {
 		t.Fatalf("the reservation did not stay: %+v", kept)
 	}
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	done, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	done, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || done.State != ReviewConclusionRecorded || done.Destination == "" {
 		t.Fatalf("after recovery: %+v %v", done, err)
 	}

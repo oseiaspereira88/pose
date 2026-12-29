@@ -91,7 +91,7 @@ func TestDeliveryGraphCacheKeyedOnContent(t *testing.T) {
 
 	write(DeliveryIntegrityGraph{SchemaVersion: DeliveryIntegritySchemaVersion,
 		Findings: []DeliveryIntegrityFinding{{ID: "f1", Code: "first", Path: "a.go"}}})
-	first, err := store.GetDeliveryIntegrity("")
+	first, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -100,12 +100,12 @@ func TestDeliveryGraphCacheKeyedOnContent(t *testing.T) {
 	}
 	// A second read of the same bytes is served from the cache and must be an
 	// independent value: truncating this one must not shorten the next.
-	second, err := store.GetDeliveryIntegrity("")
+	second, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	second.Findings = second.Findings[:0]
-	third, err := store.GetDeliveryIntegrity("")
+	third, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -117,7 +117,7 @@ func TestDeliveryGraphCacheKeyedOnContent(t *testing.T) {
 	// within the same second.
 	write(DeliveryIntegrityGraph{SchemaVersion: DeliveryIntegritySchemaVersion,
 		Findings: []DeliveryIntegrityFinding{{ID: "f2", Code: "second", Path: "b.go"}}})
-	updated, err := store.GetDeliveryIntegrity("")
+	updated, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -126,10 +126,10 @@ func TestDeliveryGraphCacheKeyedOnContent(t *testing.T) {
 	}
 
 	// The path filter must not narrow the graph for the next caller either.
-	if _, err := store.GetDeliveryIntegrity("b.go"); err != nil {
+	if _, err := DeliveryFor(store).GetDeliveryIntegrity("b.go"); err != nil {
 		t.Fatal(err)
 	}
-	full, err := store.GetDeliveryIntegrity("")
+	full, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}

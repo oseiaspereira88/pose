@@ -169,7 +169,7 @@ func TestABMProgressiveReviewCLIShowsBandAndDeclaredForecast(t *testing.T) {
 // generation's copy exists, so the fixture would silently not apply.
 func writeIndexFixture(t *testing.T, root, name, content string) {
 	t.Helper()
-	_, err := posemodel.Store{Root: root}.ReplaceIndex(name, []byte(content))
+	_, err := posemodel.IndexWrites(posemodel.Store{Root: root}).ReplaceIndex(name, []byte(content))
 	if errors.Is(err, posemodel.ErrIndexGenerationLegacy) {
 		writeCloseoutCLIFile(t, root, ".pose/indexes/"+name, content)
 		return

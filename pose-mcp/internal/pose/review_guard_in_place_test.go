@@ -10,7 +10,7 @@ import (
 // the graph, as it was before the guard read the graph in place.
 func guardFromACopy(t *testing.T, s Store, wanted map[string]bool) ([]string, string) {
 	t.Helper()
-	graph, err := s.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(s).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,14 +44,14 @@ func TestReviewGuardReadsTheIntegrityGraphInPlace(t *testing.T) {
 	_, store := protectedBaselineFixture(t)
 	retained := func() DeliveryIntegrityGraph {
 		var copied DeliveryIntegrityGraph
-		if err := viewDeliveryIntegrity(store.Root, store.ReadIndex, func(graph DeliveryIntegrityGraph) { copied = copyDeliveryIntegrityGraph(graph) }); err != nil {
+		if err := viewDeliveryIntegrity(store.Root, IndexReads(store).ReadIndex, func(graph DeliveryIntegrityGraph) { copied = copyDeliveryIntegrityGraph(graph) }); err != nil {
 			t.Fatal(err)
 		}
 		return copied
 	}
 	before := retained()
 	for i := 0; i < 2; i++ {
-		guard := resolveReviewGovernanceGuard(store.Root, store.ReadIndex, closeoutMembersFor(store).reviewScopeSpecs, ScopeRef{Kind: "spec", Slug: "governance"})
+		guard := resolveReviewGovernanceGuard(store.Root, IndexReads(store).ReadIndex, closeoutMembersFor(store).reviewScopeSpecs, ScopeRef{Kind: "spec", Slug: "governance"})
 		paths, revision := guardFromACopy(t, store, map[string]bool{"governance": true})
 		if len(guard.Paths) == 0 || guard.Revision == "" {
 			t.Fatalf("the fixture's guard has no contract change: %+v", guard)

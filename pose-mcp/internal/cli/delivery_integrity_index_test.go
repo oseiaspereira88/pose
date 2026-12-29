@@ -31,7 +31,7 @@ func TestIndexWritesTheCompactDeliveryIntegritySchema(t *testing.T) {
 	if head.SchemaVersion != posemodel.DeliveryIntegrityIndexSchemaVersion || len(head.Implied) != 1 {
 		t.Fatalf("schema=%d implied=%v", head.SchemaVersion, head.Implied)
 	}
-	graph, err := (posemodel.Store{Root: root}).GetDeliveryIntegrity("")
+	graph, err := posemodel.DeliveryFor(posemodel.Store{Root: root}).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}

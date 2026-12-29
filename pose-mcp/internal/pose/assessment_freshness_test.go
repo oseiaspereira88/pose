@@ -77,7 +77,7 @@ func TestAssessmentFreshnessFollowsTheBindingNotTheClock(t *testing.T) {
 
 func TestAStaleAssessmentIsAnAdvisoryObligation(t *testing.T) {
 	s := freshnessFixture(t)
-	r, err := s.ProjectObligations(ObligationQuery{Category: ObligationEvidence})
+	r, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationEvidence})
 	if err != nil {
 		t.Fatal(err)
 	}

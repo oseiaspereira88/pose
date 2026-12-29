@@ -20,7 +20,7 @@ func approvedByARunThenDone(t *testing.T) (runProvenanceFixture, ReviewRun) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "a run-backed approval")
-	if conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" {
+	if conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
 	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
@@ -68,7 +68,7 @@ func TestADelegatedApprovalOfAnOpenScopeDoesNotSurviveDrift(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "an open scope")
-	if conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.Attestation == "" {
+	if conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
 	for _, kv := range [][]string{{"user.name", "fixture"}, {"user.email", "fixture@example.invalid"}, {"commit.gpgsign", "false"}} {
@@ -168,7 +168,7 @@ func TestTheProofReaderKeepsTheLiveQuestionForAnOpenScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "an open scope")
-	if _, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
+	if _, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	for _, kv := range [][]string{{"user.name", "fixture"}, {"user.email", "fixture@example.invalid"}, {"commit.gpgsign", "false"}} {

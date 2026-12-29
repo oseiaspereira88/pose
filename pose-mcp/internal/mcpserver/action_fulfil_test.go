@@ -32,7 +32,7 @@ func TestToolsCall_ActionFulfil(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if c, err := s.ConcludeReviewRun(run.RunID, key.Name, true, time.Now()); err != nil || c.State != pose.ReviewConclusionRecorded {
+	if c, err := pose.Conclusions(s).ConcludeReviewRun(run.RunID, key.Name, true, time.Now()); err != nil || c.State != pose.ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v (bundle %s)", c, err, bundle.BundleID)
 	}
 	ts := httptest.NewServer(New(s).Handler("", ""))

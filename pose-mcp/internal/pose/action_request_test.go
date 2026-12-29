@@ -226,7 +226,7 @@ func TestOpenActionRequestIsProjectedAsAnActorObligation(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := s.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	r, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -261,7 +261,7 @@ func TestSupersededRequestLeavesTheProjection(t *testing.T) {
 	if old.State != ActionStateSuperseded || second.Request.RequestDigest == first.Request.RequestDigest {
 		t.Fatalf("supersession: old %s, digests equal %v", old.State, second.Request.RequestDigest == first.Request.RequestDigest)
 	}
-	r, _ := s.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	r, _ := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if len(r.Obligations) != 1 || r.Obligations[0].Source.Detail != second.Request.ID {
 		t.Fatalf("the superseded request is still projected: %+v", r.Obligations)
 	}

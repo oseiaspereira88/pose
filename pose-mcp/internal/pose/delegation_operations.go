@@ -20,8 +20,8 @@ func DelegationFor(s Store) DelegationService {
 	return DelegationService{
 		root: s.Root, policy: ReviewSettingsFor(s).GetReviewPolicy,
 		bundle: Evidence(s).LoadReviewBundle, current: Bundles(s).CurrentReviewBundle,
-		brief: s.RenderDispatchBrief, needsPerson: s.PersonRequiredByPlan,
-		authority: s.RoleSupersessionAuthority, prepare: Actions(s).PrepareActionRequest,
+		brief: s.RenderDispatchBrief, needsPerson: Fulfillments(s).PersonRequiredByPlan,
+		authority: Fulfillments(s).RoleSupersessionAuthority, prepare: Actions(s).PrepareActionRequest,
 		list: ActionHistoryFor(s).ListActionRequests, writes: ActionWrites(s),
 	}
 }
@@ -50,4 +50,33 @@ func AttemptRecovery(s Store) AttemptService {
 			runs:    ReviewRuns(v), record: v.recordReviewRun,
 		}
 	}}
+}
+
+// FulfillmentService checks the run against its conclusion and recorded proof.
+// Dispatch and escalation open their action histories only when required.
+type FulfillmentService struct {
+	runs             ReviewRunReader
+	evidence         EvidenceLedger
+	dispatch         func() actionDispatch
+	delegation       func() DelegationService
+	loadAction       func(string) (ActionRequestView, error)
+	readConclusion   func(string) (*ReviewConclusion, error)
+	readAttestations func(string) (ReviewAttestationsRead, error)
+	authority        func() attestationAuthority
+	verdicts         func() verdictEvidence
+	provenance       func() RunProvenance
+}
+
+func Fulfillments(s Store) FulfillmentService {
+	return FulfillmentService{
+		runs: ReviewRuns(s), evidence: Evidence(s),
+		dispatch:         func() actionDispatch { return actionDispatchFor(s) },
+		delegation:       func() DelegationService { return DelegationFor(s) },
+		loadAction:       func(id string) (ActionRequestView, error) { return ActionHistoryFor(s).LoadActionRequest(id) },
+		readConclusion:   Conclusions(s).ReadReviewConclusion,
+		readAttestations: ReviewArchiveFor(s).ReadReviewAttestations,
+		authority:        func() attestationAuthority { return attestationAuthorityFor(s) },
+		verdicts:         func() verdictEvidence { return verdictEvidenceFor(s) },
+		provenance:       func() RunProvenance { return Provenance(s) },
+	}
 }

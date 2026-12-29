@@ -99,7 +99,7 @@ func TestGovernanceReadViewProjectionRetriesOnceAndReturnsOnlyStableAttempt(t *t
 	if state := governanceReadViewIntegrationCoverage(completed.report, "action-requests"); state != CoverageStateCurrent {
 		t.Fatalf("stable retry action-request coverage = %q, want current", state)
 	}
-	independent, err := store.ProjectObligations(ObligationQuery{})
+	independent, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -345,7 +345,7 @@ func TestGovernanceReadViewLocalProjectionIgnoresUnavailableUnusedAuthorizedRoot
 	localResolver := ArtifactResolver{Roots: localRoots, FS: NativeFiles()}
 	store.FederatedProjectID = projectID
 	store.FederatedResolver = &localResolver
-	baseline, err := store.ProjectObligations(ObligationQuery{Scope: "spec:consumer"})
+	baseline, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:consumer"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -359,7 +359,7 @@ func TestGovernanceReadViewLocalProjectionIgnoresUnavailableUnusedAuthorizedRoot
 	registeredResolver := ArtifactResolver{Roots: registeredRoots, FS: NativeFiles()}
 	store.FederatedResolver = &registeredResolver
 
-	report, err := store.ProjectObligations(ObligationQuery{Scope: "spec:consumer"})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:consumer"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +495,7 @@ func TestGovernanceReadViewDependencyDepthLimitLocalizesCoverage(t *testing.T) {
 	deepRoot := writeChain("deepchain", 66)
 	shortRoot := writeChain("shortchain", 12)
 
-	short, err := store.ProjectObligations(ObligationQuery{Scope: "spec:" + shortRoot})
+	short, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:" + shortRoot})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -512,7 +512,7 @@ func TestGovernanceReadViewDependencyDepthLimitLocalizesCoverage(t *testing.T) {
 		t.Fatalf("projection ignored unsupported start coverage and reported complete: %+v", short.Coverage)
 	}
 
-	deep, err := store.ProjectObligations(ObligationQuery{Scope: "spec:" + deepRoot})
+	deep, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:" + deepRoot})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -580,7 +580,7 @@ func governanceReadViewIntegrationObligation(project, generation string) Obligat
 func governanceReadViewIntegrationProjectAsync(store Store) <-chan governanceReadViewIntegrationResult {
 	result := make(chan governanceReadViewIntegrationResult, 1)
 	go func() {
-		report, err := store.ProjectObligations(ObligationQuery{})
+		report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 		result <- governanceReadViewIntegrationResult{report: report, err: err}
 	}()
 	return result

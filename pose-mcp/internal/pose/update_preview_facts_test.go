@@ -18,7 +18,7 @@ func TestUpdateOperationFactsReadProjectedPolicyResultsAndHistory(t *testing.T) 
 	if f := statusOf(t, projected); f.Status != SpecFactsFresh {
 		t.Fatalf("fixture: %+v", f)
 	}
-	graph, err := projected.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(projected).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}

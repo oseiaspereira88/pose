@@ -202,7 +202,7 @@ func TestAPageCarriesTheIndexReadersStatusReasonAndDivergedFiles(t *testing.T) {
 	for _, name := range pose.IndexGenerationFiles {
 		outputs[name] = []byte("[]\n")
 	}
-	if _, err := (pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
+	if _, err := pose.IndexWrites(pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
 		t.Fatal(err)
 	}
 	result, isErr, _ := cursorCall(t, ts, "pose_list_specs", map[string]any{"limit": 2})

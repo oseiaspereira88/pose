@@ -987,7 +987,7 @@ func reviewPreparationFor(s Store) reviewPreparation {
 	return reviewPreparation{
 		loadAttestation: Evidence(s).LoadReviewAttestation,
 		loadBundle:      Evidence(s).LoadReviewBundle,
-		integrity:       s.GetDeliveryIntegrity,
+		integrity:       DeliveryFor(s).GetDeliveryIntegrity,
 		validatorAt: func(at time.Time) attestationValidator {
 			return attestationChecksFor(s.atReviewTime(at)).validateBundleAttestationWith
 		},

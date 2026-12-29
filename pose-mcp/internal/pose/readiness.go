@@ -192,7 +192,7 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 				if ref.Kind == "milestone" && ref.Project == "" {
 					reason = scopeLifecycleFor(s).milestoneWaitingReason(ref.Slug + "/" + ref.Milestone)
 				}
-			} else if closed, why := s.AggregateDependencyClosed(resolver, project, resolved); !closed {
+			} else if closed, why := AggregateFor(s).AggregateDependencyClosed(resolver, project, resolved); !closed {
 				notDone, reason = true, why
 			}
 		}

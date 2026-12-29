@@ -154,7 +154,7 @@ func verifyIndexGeneration(files posepkg.Files, root string, gate *gateOutput, o
 	var stale, unknown []string
 	store := posepkg.Store{Root: root, FS: files}
 	captureErr := store.WithGovernanceReadViewForIndexBuild("index.verify", func(captured posepkg.Store) (bool, error) {
-		view = captured.ReadIndexGeneration()
+		view = posepkg.IndexReads(captured).ReadIndexGeneration()
 		if view.Status != posepkg.IndexGenerationCurrent {
 			return false, nil
 		}
@@ -220,7 +220,7 @@ func refreshDeliveryIndex(root string, data []byte, stderr io.Writer) {
 		return
 	}
 	_ = os.MkdirAll(posepkg.InstancePath(root, "indexes"), 0o755)
-	receipt, _, err := posepkg.Store{Root: root}.ReplaceIndexOrLegacy("delivery-integrity.json", data)
+	receipt, _, err := posepkg.IndexWrites(posepkg.Store{Root: root}).ReplaceIndexOrLegacy("delivery-integrity.json", data)
 	switch {
 	case err == nil:
 		if receipt.CleanupError != nil {

@@ -3206,7 +3206,7 @@ type indexObservation struct {
 
 func indexObservationFor(s Store) indexObservation {
 	return indexObservation{
-		readIndexGeneration: s.ReadIndexGeneration,
+		readIndexGeneration: IndexReads(s).ReadIndexGeneration,
 		root:                s.Root,
 		files:               s.fsys(),
 		indexPin:            s.indexPin,

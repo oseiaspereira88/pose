@@ -202,9 +202,9 @@ const reviewAttributionSupplementDir = ".pose/review-attribution-supplements"
 // RecordReviewAttributionSupplement appends a supplement. A supplement never
 // carries a confirmation: confirming after the fact is a new review, not a
 // clarification of an old one.
-func (s Store) RecordReviewAttributionSupplement(sup ReviewAttributionSupplement, now time.Time) (ReviewAttributionSupplement, error) {
+func (s AttributionWriter) RecordReviewAttributionSupplement(sup ReviewAttributionSupplement, now time.Time) (ReviewAttributionSupplement, error) {
 	var result ReviewAttributionSupplement
-	err := s.withGovernanceWriteGuard("review.attribution.supplement", func(guarded Store) error {
+	err := s.guard("review.attribution.supplement", func(guarded AttributionWriter) error {
 		var err error
 		result, err = guarded.recordReviewAttributionSupplement(sup, now)
 		return err
@@ -212,8 +212,8 @@ func (s Store) RecordReviewAttributionSupplement(sup ReviewAttributionSupplement
 	return result, err
 }
 
-func (s Store) recordReviewAttributionSupplement(sup ReviewAttributionSupplement, now time.Time) (ReviewAttributionSupplement, error) {
-	if _, err := Evidence(s).LoadReviewAttestation(sup.AttestationID); err != nil {
+func (s AttributionWriter) recordReviewAttributionSupplement(sup ReviewAttributionSupplement, now time.Time) (ReviewAttributionSupplement, error) {
+	if _, err := s.evidence.LoadReviewAttestation(sup.AttestationID); err != nil {
 		return ReviewAttributionSupplement{}, fmt.Errorf("pose: attribution supplement names an unknown attestation %s", sup.AttestationID)
 	}
 	if !validReviewPrincipal(sup.RecordedBy) {
@@ -240,7 +240,7 @@ func (s Store) recordReviewAttributionSupplement(sup ReviewAttributionSupplement
 		return ReviewAttributionSupplement{}, err
 	}
 	sup.SupplementID = "ras-" + strings.TrimPrefix(digest, "sha256:")[:16]
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, reviewAttributionSupplementDir, true)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, reviewAttributionSupplementDir, true)
 	if err != nil {
 		return ReviewAttributionSupplement{}, err
 	}
@@ -248,7 +248,7 @@ func (s Store) recordReviewAttributionSupplement(sup ReviewAttributionSupplement
 	if err != nil {
 		return ReviewAttributionSupplement{}, err
 	}
-	if err := writeImmutableJSONIn(s.fsys(), filepath.Join(dir, sup.SupplementID+".json"), append(raw, '\n')); err != nil {
+	if err := writeImmutableJSONIn(s.files, filepath.Join(dir, sup.SupplementID+".json"), append(raw, '\n')); err != nil {
 		return ReviewAttributionSupplement{}, err
 	}
 	return sup, nil

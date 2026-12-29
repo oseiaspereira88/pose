@@ -127,7 +127,7 @@ func federatedTestComposedRoadmapSourceWithEvidence(t *testing.T, projectID, obs
 	} else if observation == "outside" {
 		evidenceHead = strings.Repeat("f", 40)
 	}
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ status: active
 	}
 	federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := (Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestFederatedLocalArtifactRevisionsSurviveEvidenceCommit(t *testing.T) {
 	federatedTestProject(t, root, "coordinator")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: "coordinator"})}
 	store := Store{Root: root}
-	before, err := store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	before, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestFederatedLocalArtifactRevisionsSurviveEvidenceCommit(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/results/evidence.json", "{}\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "record unrelated evidence")
-	after, err := store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	after, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestFederatedAcceptanceCarriedForwardProof(t *testing.T) {
 			}
 			federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 			resolver := federatedTestResolver("coordinator", "source", parent, source)
-			report, err := (Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+			report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -327,7 +327,7 @@ func TestFederatedAcceptanceComposesReviewedSiblingRoadmapAndStalesOnSourceRevis
 	federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
 	store := Store{Root: parent}
-	report, err := store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -351,7 +351,7 @@ func TestFederatedAcceptanceComposesReviewedSiblingRoadmapAndStalesOnSourceRevis
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: done\n---\n\n## Outcome\nChanged after consumer adoption.\n")
 	federatedTestGit(t, source, "add", "--all")
 	federatedTestGit(t, source, "commit", "-q", "-m", "change selected source revision")
-	report, err = store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err = AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -456,7 +456,7 @@ func TestFederatedRoadmapRejectsMixedProjectCycles(t *testing.T) {
 	federatedTestWrite(t, parent, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\nconsumes: xref:source/roadmap:component\n---\n")
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: active\nconsumes: xref:coordinator/roadmap:program\n---\n")
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := (Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -472,7 +472,7 @@ func TestFederatedRoadmapRejectsSelfReferenceThroughProjectAlias(t *testing.T) {
 		DefaultRoot: root, DefaultProjectID: "coordinator",
 		Explicit: map[string]string{"alias": root},
 	})}
-	report, err := (Store{Root: root}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(Store{Root: root}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -487,7 +487,7 @@ func TestFederatedRoadmapRejectsDuplicateActiveOwnership(t *testing.T) {
 	federatedTestWrite(t, source, ".pose/specs/engine.md", "---\nslug: engine\nstatus: done\n---\n")
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: active\n---\n## Milestone: current\n- specs: engine\n")
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := (Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -650,7 +650,7 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	}
 	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
 
-	report, applies, err := store.FederatedSpecAcceptance("coordinator", "backend", resolver)
+	report, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "backend", resolver)
 	if err != nil || !applies || !report.Ready {
 		t.Fatalf("trusted external dependency did not compose: applies=%v report=%+v err=%v", applies, report, err)
 	}
@@ -725,7 +725,7 @@ func TestFederatedSpecAcceptanceIgnoresSpecsWithoutExternalEdges(t *testing.T) {
 		t.Fatal(err)
 	}
 	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
-	if _, applies, err := store.FederatedSpecAcceptance("coordinator", "backend", resolver); err != nil || applies {
+	if _, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "backend", resolver); err != nil || applies {
 		t.Fatalf("spec without external edges was federated: applies=%v err=%v", applies, err)
 	}
 	withResolver, err := Bundles(store).PrepareReviewBundle("spec:backend")
@@ -749,14 +749,14 @@ func TestFederatedSpecAcceptanceSurvivesUnrelatedCoordinatorCommit(t *testing.T)
 	federatedTestProject(t, root, "coordinator")
 	resolver := federatedTestResolver("coordinator", "source", root, source)
 	store := Store{Root: root}
-	before, applies, err := store.FederatedSpecAcceptance("coordinator", "consumer", resolver)
+	before, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "consumer", resolver)
 	if err != nil || !applies || !before.Ready || before.Manifest.CoordinatorRevision == "" {
 		t.Fatalf("committed consumer spec did not compose: applies=%v %+v err=%v", applies, before, err)
 	}
 	federatedTestWrite(t, root, ".pose/results/evidence.json", "{}\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "record unrelated evidence")
-	after, _, err := store.FederatedSpecAcceptance("coordinator", "consumer", resolver)
+	after, _, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "consumer", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -823,11 +823,11 @@ func TestFederatedRoadmapMilestoneAcceptanceIgnoresLaterMilestones(t *testing.T)
 	root, store, trust, _ := federatedTestMilestoneConsumer(t)
 	resolver := *store.FederatedResolver
 
-	whole, err := store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	whole, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil || whole.Ready || !federatedTestHasBlocker(whole.Blockers, "xref:coordinator/spec:pending:not-done") {
 		t.Fatalf("roadmap acceptance did not report the open later member: %+v err=%v", whole, err)
 	}
-	core, err := store.FederatedMilestoneAcceptance("coordinator", "program", "core", resolver)
+	core, err := AcceptanceFor(store).FederatedMilestoneAcceptance("coordinator", "program", "core", resolver)
 	if err != nil || !core.Ready {
 		t.Fatalf("earlier milestone was gated by a later member: %+v err=%v", core, err)
 	}
@@ -842,7 +842,7 @@ func TestFederatedRoadmapMilestoneAcceptanceIgnoresLaterMilestones(t *testing.T)
 	if strings.Contains(joined, "spec:pending") || !strings.Contains(joined, "xref:source/roadmap:component") || !strings.Contains(joined, "xref:coordinator/spec:backend") {
 		t.Fatalf("milestone manifest must hold its own members and the roadmap's consumed outcome only: %v", refs)
 	}
-	if _, err := store.FederatedMilestoneAcceptance("coordinator", "program", "missing", resolver); err == nil {
+	if _, err := AcceptanceFor(store).FederatedMilestoneAcceptance("coordinator", "program", "missing", resolver); err == nil {
 		t.Fatal("unknown milestone composed instead of failing")
 	}
 
@@ -1123,7 +1123,7 @@ func TestFederatedAcceptanceUniqueNodeBudgetAfterDedup(t *testing.T) {
 			}
 			federatedTestWrite(t, store.Root, ".pose/roadmaps/budget.md", "---\nslug: budget\nstatus: active\nconsumes: spec:n0, "+names[len(names)-1]+"\n---\n")
 			federatedTestProject(t, store.Root, "a")
-			report, err := store.FederatedRoadmapAcceptance("a", "budget", resolver)
+			report, err := AcceptanceFor(store).FederatedRoadmapAcceptance("a", "budget", resolver)
 			if err != nil {
 				t.Fatal(err)
 			}

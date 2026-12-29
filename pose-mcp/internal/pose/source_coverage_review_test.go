@@ -168,14 +168,14 @@ func TestARecordWithoutItsRequiredFieldsIsALossInTheGlobalRead(t *testing.T) {
 func TestAFindingsLossInAnotherScopeDoesNotWidenALocalQuery(t *testing.T) {
 	store := obligationFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", "---\nschema_version: 9\nreview_id: x\nscope: spec:elsewhere\n---\n")
-	local, err := store.ProjectObligations(ObligationQuery{Scope: "spec:base"})
+	local, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:base"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := coverageOf(local, "findings"); got.State != CoverageStateCurrent {
 		t.Fatalf("a loss attributed to another spec widened this query: %+v", got)
 	}
-	whole, err := store.ProjectObligations(ObligationQuery{})
+	whole, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestAFindingsLossInAnotherScopeDoesNotWidenALocalQuery(t *testing.T) {
 	}
 	// Unattributed losses do concern a local query.
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260102T000000Z-bbbb0000.md")
-	local, err = store.ProjectObligations(ObligationQuery{Scope: "spec:base"})
+	local, err = ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:base"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +299,7 @@ func TestATruncatedHeaderIsALossAndAnUnknownDispositionIsUnresolved(t *testing.T
 func TestAttentionCarriesTheFollowupDiagnostics(t *testing.T) {
 	store := obligationFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/specs/2026-10-04-meta.md", "---\nslug: meta\nstatus: done\n---\n\n## 7. Final Report\n\n### Follow-ups\n\n- [open] Bad crit (owner:@core crit:urgent review:2099-01-01)\n- [opne] Typo (owner:@core crit:low review:2099-01-01)\n")
-	report, err := store.ProjectObligations(ObligationQuery{})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -406,7 +406,7 @@ func TestAnInvalidElementWithoutAProducerIsStillThatProducersLoss(t *testing.T) 
 		o.Source.Producer = ""
 		return []Obligation{o}, nil
 	}
-	report, err := store.ProjectObligations(ObligationQuery{})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}

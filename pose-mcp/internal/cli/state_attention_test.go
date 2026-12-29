@@ -48,7 +48,7 @@ func TestStateAttentionAndMCPShareIDs(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &payload); err != nil {
 		t.Fatalf("%v %s", err, out.String())
 	}
-	direct, _ := pose.Store{Root: root}.ProjectObligations(pose.ObligationQuery{})
+	direct, _ := pose.ObligationsFor(pose.Store{Root: root}).ProjectObligations(pose.ObligationQuery{})
 	if len(payload.Obligations) != len(direct.Obligations) {
 		t.Fatalf("CLI %d vs domain %d", len(payload.Obligations), len(direct.Obligations))
 	}

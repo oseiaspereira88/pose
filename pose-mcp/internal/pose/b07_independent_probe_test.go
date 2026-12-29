@@ -75,10 +75,10 @@ func TestB07IndependentSameSecondSupersession(t *testing.T) {
 func TestB07IndependentSnapshotRevalidation(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/project.json": `{"schema_version":1,"project_id":"proj.probe"}`, "a.txt": "a"})
 	s := Store{Root: root}
-	before := s.CurrentObligationSnapshot()
+	before := ObligationsFor(s).CurrentObligationSnapshot()
 	os.WriteFile(filepath.Join(root, ".git/index"), []byte("broken"), 0644)
-	after := s.CurrentObligationSnapshot()
-	changed := s.ObligationSnapshotChanges(before)
+	after := ObligationsFor(s).CurrentObligationSnapshot()
+	changed := ObligationsFor(s).ObligationSnapshotChanges(before)
 	t.Logf("coherent before=%v after=%v changes=%v digestEqual=%v", before.Coherent, after.Coherent, changed, before.Digest == after.Digest)
 	if before.Coherent && !after.Coherent && len(changed) == 0 {
 		t.Error("write-gate revalidation ignores loss of coherence")

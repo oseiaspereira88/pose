@@ -187,7 +187,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 				inv.Details["interrupted-transfers"] = append(inv.Details["interrupted-transfers"], entry.Name()+" (plan unreadable)")
 				continue
 			}
-			project := s.CurrentObligationSnapshot().Project
+			project := ObligationsFor(s).CurrentObligationSnapshot().Project
 			terminal := "activated"
 			if plan.Source.Project == project && plan.Destination.Project != project {
 				terminal = "source-retired"

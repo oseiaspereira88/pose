@@ -205,7 +205,7 @@ func cmdActionOpen(root string, args []string, stdout, stderr io.Writer) int {
 // in another directory would record a different project (found by the
 // agency-readiness pilot rehearsal).
 func actionIdentityFallback(store posemodel.Store) string {
-	snapshot := store.CurrentObligationSnapshot()
+	snapshot := posemodel.ObligationsFor(store).CurrentObligationSnapshot()
 	for _, limitation := range snapshot.Limitations {
 		if strings.Contains(limitation, "fell back to the directory name") {
 			return "the request is qualified as " + snapshot.Project + ", derived from the directory name; declare it in .pose/project.json so every checkout records the same project"
