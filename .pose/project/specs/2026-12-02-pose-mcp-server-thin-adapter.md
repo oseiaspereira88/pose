@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+
 - modified: pose-mcp/internal/pose/extensions.go
 - created: pose-mcp/internal/mcpserver/common_reads_parity_test.go
 - created: .pose/execution/starts/pose-mcp-server-thin-adapter.json
@@ -71,6 +72,8 @@ O que não está nos requisitos abaixo.
 R1 inspeciona arquivos e executa testes HTTP, stdio e autenticação. R2 verifica ausência de registro aberto no código de produção, paridade das operações de leitura, concorrência, cancelamento e fallback. R3 compara consultas CLI e MCP em fixture e enumera lacunas por rota.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. TestActionOpenHTTPCLI compara a gravação de ações em raízes independentes, campos do pedido, efeitos e alvos. Uma categoria desconhecida produz erro sem persistência nos dois canais. Duas rodadas passaram junto com TestCommonReadsHTTPCLI. Outras mutações continuam pendentes. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. A matriz HTTP/CLI compara solicitações abertas, filtradas e individuais, catálogo vazio e instalado, estatísticas, insights, uso e os vereditos de skills-check e lint-spec. A projeção MCP ordena extensões e arquivos por nome. Evidências em knowledge:pose-continuation-12.
 
