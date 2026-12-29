@@ -131,7 +131,7 @@ func TestDelegateRunsWhatTheRequestAsks(t *testing.T) {
 		t.Fatalf("the request's run: %d %s %s", code, out, errOut)
 	}
 	store := posemodel.Store{Root: root}
-	view, _ := store.LoadActionRequest(opened.Request.ID)
+	view, _ := posemodel.ActionHistoryFor(store).LoadActionRequest(opened.Request.ID)
 	var stdout, stderr strings.Builder
 	delegateEscalateRefusal(store, &view, &posemodel.DelegationRefusal{Code: posemodel.DelegationReasonBudgetExhausted, Err: os.ErrPermission}, false, &stdout, &stderr)
 	if !strings.Contains(stdout.String()+stderr.String(), "asked of a person: act-") {
@@ -201,7 +201,7 @@ func TestReviewRequestSupersedes(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &second) != nil || second.Request.Supersedes != first.Request.ID {
 		t.Fatalf("successor: %d %s", code, out)
 	}
-	if old, _ := (posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
+	if old, _ := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
 		t.Fatalf("the predecessor was not retired: %s", old.State)
 	}
 }
@@ -228,7 +228,7 @@ func TestReviewRequestSupersedesWithARole(t *testing.T) {
 	if code, out := runPose(t, root, append(replace, "--role", "maintainer", "--apply")...); code != 0 {
 		t.Fatalf("a maintainer could not retire it: %d %s", code, out)
 	}
-	if old, _ := (posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
+	if old, _ := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
 		t.Fatalf("the predecessor was not retired: %s", old.State)
 	}
 }
@@ -259,10 +259,10 @@ func TestReviewRequestReplacementByAPerson(t *testing.T) {
 		t.Fatalf("replacement: %d %s", code, out)
 	}
 	s := posemodel.Store{Root: root}
-	if old, _ := s.LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
+	if old, _ := posemodel.ActionHistoryFor(s).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
 		t.Fatalf("the predecessor was not retired: %s", old.State)
 	}
-	if e, _ := s.LoadActionRequest(doc.Escalation); e.Request.Supersedes != first.Request.ID || e.Request.Kind != posemodel.ActionDecision {
+	if e, _ := posemodel.ActionHistoryFor(s).LoadActionRequest(doc.Escalation); e.Request.Supersedes != first.Request.ID || e.Request.Kind != posemodel.ActionDecision {
 		t.Fatalf("the escalation is not the successor: %+v", e.Request)
 	}
 }
@@ -288,7 +288,7 @@ func TestReviewRequestReplacementByAPersonWithARole(t *testing.T) {
 	if code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--requested-by", "human:ada", "--role", "maintainer", "--supersedes", first.Request.ID, "--apply"); code != 0 {
 		t.Fatalf("replacement by role: %d %s", code, out)
 	}
-	if old, _ := (posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
+	if old, _ := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
 		t.Fatalf("the predecessor was not retired: %s", old.State)
 	}
 }
@@ -385,12 +385,12 @@ func TestFulfilledPredecessorWithAPersonAlreadyAsked(t *testing.T) {
 	if code == 0 || !strings.Contains(out, doc.Escalation) || !strings.Contains(out, "pose action waive "+p.Request.ID) {
 		t.Fatalf("the collision did not name its recovery: %d %s", code, out)
 	}
-	a, _ := s.LoadActionRequest(doc.Escalation)
+	a, _ := posemodel.ActionHistoryFor(s).LoadActionRequest(doc.Escalation)
 	if code, out := runPose(t, root, "action", "resolve", a.Request.ID, "--actor", "human:ada", "--answer", "person-reviews", "--request-digest", a.Request.RequestDigest,
 		"--expected-revision", "1", "--idempotency-key", "a1", "--apply"); code != 0 {
 		t.Fatalf("answer: %d %s", code, out)
 	}
-	old, _ := s.LoadActionRequest(p.Request.ID)
+	old, _ := posemodel.ActionHistoryFor(s).LoadActionRequest(p.Request.ID)
 	if code, out := runPose(t, root, "action", "waive", p.Request.ID, "--actor", "human:ada", "--role", "maintainer", "--request-digest", p.Request.RequestDigest,
 		"--expected-revision", strconv.Itoa(old.Revision), "--idempotency-key", "w1", "--reason", "a person reviews the new bundle", "--apply"); code != 0 {
 		t.Fatalf("the named recovery was refused: %d %s", code, out)

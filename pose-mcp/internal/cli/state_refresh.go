@@ -157,7 +157,8 @@ type directedHit struct {
 func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEntry, error) {
 	started := core.SystemClock().Now()
 	store := pose.Store{Root: root}
-	exists := store.HasProjectState()
+	reader := pose.StateFor(root)
+	exists := reader.HasProjectState()
 	if !exists {
 		if mustExist {
 			return nil, fmt.Errorf("project state not found: %s (run `pose state init` first)", pose.StatePath(store.Root))
@@ -172,7 +173,7 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 	// exists to prevent.
 	dedupable := opts.Trigger != "manual" && opts.Trigger != "ci"
 	key := dedupKey(opts.Trigger, opts.Target, gitHeadCommit(root))
-	if dedupable && exists && recentlyProcessed(root, key, 200, store.LoadStatePolicy().StrictRefresh) {
+	if dedupable && exists && recentlyProcessed(root, key, 200, reader.LoadStatePolicy().StrictRefresh) {
 		entry := refreshLogEntry{At: started.UTC().Format(time.RFC3339), Trigger: opts.Trigger,
 			Target: opts.Target, DedupKey: key, Consumer: "state-refresh", Result: "skipped", DurationMS: 0}
 		_ = appendRefreshLog(root, entry)
@@ -209,7 +210,7 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 
 	baseline := gitHeadCommit(root)
 	now := core.SystemClock().Now().UTC()
-	policy := store.LoadStatePolicy()
+	policy := reader.LoadStatePolicy()
 
 	type rendered struct{ name, kind, status, body string }
 	var sections []rendered

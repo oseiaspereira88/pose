@@ -33,7 +33,7 @@ func TestActionLifecycleCLIRefusesLabelsAndPrintsOperationStatement(t *testing.T
 		t.Fatalf("unsigned verified waiver: %d %s", code, out)
 	}
 	store := pose.Store{Root: root}
-	if got, err := store.LoadActionRequest(v.Request.ID); err != nil || got.Revision != 1 {
+	if got, err := pose.ActionHistoryFor(store).LoadActionRequest(v.Request.ID); err != nil || got.Revision != 1 {
 		t.Fatalf("refusal changed request: %+v %v", got, err)
 	}
 	code, out = runPose(t, root, "action", "statement", v.Request.ID, "--actor", "human:maintainer", "--operation", "waived", "--expected-revision", "1", "--idempotency-key", "w1", "--reason", "explicit risk")
@@ -53,7 +53,7 @@ func TestActionLifecycleCLIRefusesLabelsAndPrintsOperationStatement(t *testing.T
 	next.Question = "Different question"
 	next.Supersedes = v.Request.ID
 	next.RequestedBy.Principal = "agent:intruder"
-	if _, err := store.OpenActionRequest(next, time.Now()); err == nil {
+	if _, err := pose.ActionWrites(store).OpenActionRequest(next, time.Now()); err == nil {
 		t.Fatal("third-party replacement authorized")
 	}
 }
@@ -116,7 +116,7 @@ func TestActionLifecycleCLISupersessionPreservesPreviewIdentity(t *testing.T) {
 	if next.Request.ID != prepared.ID {
 		t.Fatal("successor identity changed")
 	}
-	old, err := (pose.Store{Root: root}).LoadActionRequest(first.Request.ID)
+	old, err := pose.ActionHistoryFor(pose.Store{Root: root}).LoadActionRequest(first.Request.ID)
 	if err != nil || old.State != pose.ActionStateSuperseded || old.Events[1].SupersededBy != prepared.ID {
 		t.Fatalf("lineage: %+v %v", old, err)
 	}

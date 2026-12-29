@@ -77,7 +77,7 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	existing, err := s.ListActionRequests()
+	existing, err := ActionHistoryFor(s).ListActionRequests()
 	if err != nil {
 		return "", err
 	}
@@ -87,7 +87,7 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 	asked := ActionRequest{Origin: r.Origin, Kind: ActionDecision, Question: question, Context: strings.TrimSpace(marker + "\n" + context),
 		Options: options, RequestedBy: ActionPrincipal{Principal: "agent:pose-engine"}, Recipient: ObligationActor{Role: "maintainer"},
 		Targets: r.Targets, Effects: r.Effects}
-	prepared, err := s.PrepareActionRequest(asked, now)
+	prepared, err := Actions(s).PrepareActionRequest(asked, now)
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation of %s cannot be opened: %w", cause, key, err)
 	}
@@ -108,7 +108,7 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
-	view, err := s.OpenActionRequestContext(ctx, asked, now)
+	view, err := ActionWrites(s).OpenActionRequestContext(ctx, asked, now)
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation of %s cannot be opened: %w", cause, key, err)
 	}
@@ -132,7 +132,7 @@ func (s Store) PrepareDelegatedReviewReplacing(r ActionRequest, cause, question,
 	successor := ActionRequest{Origin: r.Origin, Kind: ActionDecision, Question: question, Context: strings.TrimSpace(marker + "\n" + context),
 		Options: options, RequestedBy: r.RequestedBy, Recipient: ObligationActor{Role: "maintainer"}, Targets: r.Targets, Effects: r.Effects,
 		Supersedes: supersedes, RequestedAt: r.RequestedAt}
-	prepared, err := s.PrepareActionRequest(successor, now)
+	prepared, err := Actions(s).PrepareActionRequest(successor, now)
 	if err != nil {
 		return ActionRequest{}, nil, err
 	}
@@ -169,7 +169,7 @@ func (s Store) EscalateDelegatedReviewReplacing(r ActionRequest, cause, question
 	}
 	// An inventory that cannot be read cannot show the escalation is not
 	// already asked (review round 6, R6-F01).
-	existing, err := s.ListActionRequests()
+	existing, err := ActionHistoryFor(s).ListActionRequests()
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation replacing %s cannot be opened: the action requests cannot be read: %w", cause, supersedes, err)
 	}
@@ -178,7 +178,7 @@ func (s Store) EscalateDelegatedReviewReplacing(r ActionRequest, cause, question
 			return "", fmt.Errorf("pose: escalation %s already asks this of a person; answer it, and waive %s with its authority (pose action waive %s)", v.Request.ID, supersedes, supersedes)
 		}
 	}
-	view, err := s.OpenActionRequestAuthorized(prepared, authority, now)
+	view, err := ActionWrites(s).OpenActionRequestAuthorized(prepared, authority, now)
 	if err != nil {
 		return "", fmt.Errorf("pose: the %s escalation replacing %s cannot be opened: %w", cause, supersedes, err)
 	}
@@ -277,7 +277,7 @@ func conflictingConclusions(readConclusion func(string) (*ReviewConclusion, erro
 // digest and revision and to the successor, as a supersession requires.
 // Proof, when the policy asks for it, is still asked by the domain.
 func (s Store) RoleSupersessionAuthority(prepared ActionRequest, actor, role string) (*ActionResolution, error) {
-	prior, err := s.LoadActionRequest(prepared.Supersedes)
+	prior, err := ActionHistoryFor(s).LoadActionRequest(prepared.Supersedes)
 	if err != nil {
 		return nil, err
 	}

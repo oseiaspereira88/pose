@@ -53,7 +53,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 				return result, nil
 			}
 			if sp.Status == "draft" {
-				plan, err := s.PreviewStart(sp.Slug)
+				plan, err := Starts(s).PreviewStart(sp.Slug)
 				if err != nil {
 					return result, err
 				}
@@ -168,7 +168,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			if lock != nil {
 				continue
 			}
-			record, exists, err := s.GetStartRecord(sp.Slug)
+			record, exists, err := Starts(s).GetStartRecord(sp.Slug)
 			if err != nil {
 				return result, err
 			}
@@ -184,7 +184,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			}
 			scope := "spec:" + sp.Slug
 			if sp.Status == "draft" {
-				plan, err := s.PreviewStart(sp.Slug)
+				plan, err := Starts(s).PreviewStart(sp.Slug)
 				if err != nil {
 					return result, err
 				}
@@ -422,14 +422,14 @@ func startSelectedDraft(s Store, item NextWork, agent string) (NextWork, error) 
 	if err != nil || ref.Kind != "spec" {
 		return NextWork{}, fmt.Errorf("invalid selection")
 	}
-	plan, err := s.PreviewStart(ref.Slug)
+	plan, err := Starts(s).PreviewStart(ref.Slug)
 	if err != nil {
 		return NextWork{}, err
 	}
 	if !plan.Ready || len(plan.PendingDependencies) > 0 {
 		return NextWork{}, fmt.Errorf("selection changed")
 	}
-	if _, err = s.startForAgent(plan, plan.Digest, nil, agent); err != nil {
+	if _, err = StartWrites(s).startForAgent(plan, plan.Digest, nil, agent); err != nil {
 		return NextWork{}, err
 	}
 	item.Agent = agent

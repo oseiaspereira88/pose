@@ -281,22 +281,22 @@ func prepareActionSupersession(projectRoot string, sourceFS Files, derive action
 
 // PreflightActionOpen prepares identity and retirement admission without taking
 // a lock, creating an intent, touching a key or promising future apply.
-func (s Store) PreflightActionOpen(r ActionRequest, authority *ActionResolution, now time.Time) (ActionOpenPreflight, error) {
+func (s ActionPreparation) PreflightActionOpen(r ActionRequest, authority *ActionResolution, now time.Time) (ActionOpenPreflight, error) {
 	out := ActionOpenPreflight{Preview: true, Acceptance: "not-certified", AuditPersisted: false}
 	prepared, err := s.PrepareActionRequest(r, now)
 	out.Request = prepared
 	if err == nil && prepared.Supersedes != "" {
-		prior, e := loadActionRequestBase(s.Root, s.fsys(), s.deriveActionView, prepared.Supersedes)
+		prior, e := loadActionRequestBase(s.history.root, s.history.files, s.history.deriveActionView, prepared.Supersedes)
 		err = e
 		if err == nil {
-			i, e := readActionIntent(s.Root, s.fsys(), prepared.Supersedes)
+			i, e := readActionIntent(s.history.root, s.history.files, prepared.Supersedes)
 			if e != nil && !os.IsNotExist(e) {
 				err = e
 			} else {
-				_, event, _, e := prepareActionSupersession(s.Root, s.fsys(), s.deriveActionView, prior, prepared, authority, i, now, true)
+				_, event, _, e := prepareActionSupersession(s.history.root, s.history.files, s.history.deriveActionView, prior, prepared, authority, i, now, true)
 				err = e
 				if e == nil {
-					p, e := LoadActionPolicyIn(s.fsys(), s.Root)
+					p, e := LoadActionPolicyIn(s.history.files, s.history.root)
 					err = e
 					res := lifecycleResolution(event)
 					if authority != nil {

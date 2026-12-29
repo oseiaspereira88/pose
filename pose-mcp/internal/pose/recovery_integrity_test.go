@@ -19,7 +19,7 @@ import (
 func openedJournal(t *testing.T) (Store, string, []byte) {
 	t.Helper()
 	store := actionFixture(t)
-	view, err := store.OpenActionRequest(decisionRequest(), time.Now())
+	view, err := ActionWrites(store).OpenActionRequest(decisionRequest(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,11 +83,11 @@ func TestAJournalKeepsTextWithEscapedControls(t *testing.T) {
 	store := actionFixture(t)
 	request := decisionRequest()
 	request.Question = "Keep reading v1?\nAnswer\tfor the next delivery."
-	view, err := store.OpenActionRequest(request, time.Now())
+	view, err := ActionWrites(store).OpenActionRequest(request, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := store.LoadActionRequest(view.Request.ID)
+	again, err := ActionHistoryFor(store).LoadActionRequest(view.Request.ID)
 	if err != nil || again.Request.Question != request.Question || again.Revision != 1 {
 		t.Fatalf("an escaped newline broke the journal: %+v %v", again, err)
 	}
@@ -102,19 +102,19 @@ func TestAnInterruptedTailIsProposedNeverRepaired(t *testing.T) {
 	if err := os.WriteFile(path, damaged, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, err := store.LoadActionRequest(id)
+	_, err := ActionHistoryFor(store).LoadActionRequest(id)
 	var invalid *ActionJournalError
 	if !errors.As(err, &invalid) || invalid.Request != id || invalid.Path != ".pose/actions/"+id+".jsonl" || invalid.ValidEvents != 1 ||
 		!strings.Contains(invalid.RepairProposal, "truncating the journal to "+strconv.Itoa(len(opening))+" bytes") {
 		t.Fatalf("the interrupted tail: %+v %v", invalid, err)
 	}
-	if _, err := store.appendActionEvent(id, ActionEvent{Type: ActionEventCancelled, Actor: "human:maintainer", Reason: "probe"}, -1, time.Now()); !errors.Is(err, ErrActionJournalInvalid) {
+	if _, err := ActionWrites(store).appendActionEvent(id, ActionEvent{Type: ActionEventCancelled, Actor: "human:maintainer", Reason: "probe"}, -1, time.Now()); !errors.Is(err, ErrActionJournalInvalid) {
 		t.Fatalf("an append went over a journal that does not read: %v", err)
 	}
 	if after, _ := os.ReadFile(path); !bytes.Equal(after, damaged) {
 		t.Fatal("the journal was changed")
 	}
-	if _, err := store.ListActionRequests(); !errors.Is(err, ErrActionJournalInvalid) {
+	if _, err := ActionHistoryFor(store).ListActionRequests(); !errors.Is(err, ErrActionJournalInvalid) {
 		t.Fatalf("the listing read around a journal that does not read: %v", err)
 	}
 }

@@ -73,7 +73,7 @@ func TestSignedAnswerByARegisteredKeyIsVerifiedWithoutAnIssuer(t *testing.T) {
 	key := newSSHTestKey(t, true)
 	writeActionPolicy(t, s, keysPolicy("verified", map[string][]string{"human:maintainer": {key.line("yubikey")}}, nil))
 	view := openedDecision(t, s)
-	after, err := s.ResolveActionRequest(signedAnswer(view, key, "human:maintainer", "preserve-v1", "k1", sshSKUserPresent), time.Now())
+	after, err := ActionWrites(s).ResolveActionRequest(signedAnswer(view, key, "human:maintainer", "preserve-v1", "k1", sshSKUserPresent), time.Now())
 	if err != nil {
 		t.Fatalf("a signed answer by a registered key was refused: %v", err)
 	}
@@ -81,12 +81,12 @@ func TestSignedAnswerByARegisteredKeyIsVerifiedWithoutAnIssuer(t *testing.T) {
 		t.Fatalf("not recorded as verified: %+v", after)
 	}
 	// A retry with the same signature is a no-op.
-	if _, err := s.ResolveActionRequest(signedAnswer(view, key, "human:maintainer", "preserve-v1", "k1", sshSKUserPresent), time.Now()); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(signedAnswer(view, key, "human:maintainer", "preserve-v1", "k1", sshSKUserPresent), time.Now()); err != nil {
 		t.Fatalf("an identical retry was refused: %v", err)
 	}
 	// R7: the journal alone re-verifies the answer, after the key is gone.
 	writeActionPolicy(t, s, keysPolicy("verified", nil, nil))
-	reloaded, err := s.LoadActionRequest(view.Request.ID)
+	reloaded, err := ActionHistoryFor(s).LoadActionRequest(view.Request.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestSignedAnswerRefusesEveryMismatch(t *testing.T) {
 			s := actionFixture(t)
 			writeActionPolicy(t, s, keysPolicy("declared", map[string][]string{"human:maintainer": {key.line("")}, "human:other": {other.line("")}}, nil))
 			view := openedDecision(t, s)
-			if _, err := s.ResolveActionRequest(build(view), time.Now()); !errors.Is(err, ErrActionVerificationFailed) {
+			if _, err := ActionWrites(s).ResolveActionRequest(build(view), time.Now()); !errors.Is(err, ErrActionVerificationFailed) {
 				t.Fatalf("accepted: %v", err)
 			}
 		})
@@ -153,7 +153,7 @@ func TestSignedAnswerRefusesEveryMismatch(t *testing.T) {
 	s := actionFixture(t)
 	writeActionPolicy(t, s, keysPolicy("declared", map[string][]string{"human:maintainer": {key.line("")}, "human:other": {other.line("")}}, nil))
 	view := openedDecision(t, s)
-	_, err := s.ResolveActionRequest(signedAnswer(view, other, "human:maintainer", "preserve-v1", "k1", 0), time.Now())
+	_, err := ActionWrites(s).ResolveActionRequest(signedAnswer(view, other, "human:maintainer", "preserve-v1", "k1", 0), time.Now())
 	if err == nil || !strings.Contains(err.Error(), "registered to human:other") {
 		t.Fatalf("a key of another principal was not named: %v", err)
 	}
@@ -169,11 +169,11 @@ func TestSignedAnswerRequirePresenceRefusesAnUntouchedKey(t *testing.T) {
 		"plain key":              signedAnswer(view, plain, "human:maintainer", "preserve-v1", "k1", 0),
 		"security key, no touch": signedAnswer(view, sk, "human:maintainer", "preserve-v1", "k2", 0),
 	} {
-		if _, err := s.ResolveActionRequest(res, time.Now()); err == nil || !strings.Contains(err.Error(), "presence") {
+		if _, err := ActionWrites(s).ResolveActionRequest(res, time.Now()); err == nil || !strings.Contains(err.Error(), "presence") {
 			t.Fatalf("%s passed require_presence: %v", name, err)
 		}
 	}
-	if _, err := s.ResolveActionRequest(signedAnswer(view, sk, "human:maintainer", "preserve-v1", "k3", sshSKUserPresent), time.Now()); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(signedAnswer(view, sk, "human:maintainer", "preserve-v1", "k3", sshSKUserPresent), time.Now()); err != nil {
 		t.Fatalf("a touched security key was refused: %v", err)
 	}
 }
@@ -233,13 +233,13 @@ func TestSignedAnswerCoversItsReason(t *testing.T) {
 	unsignedReason := answer(view, "human:maintainer", "preserve-v1", "k1")
 	unsignedReason.Reason = "readers still need v1"
 	unsignedReason.Signature = key.sign(ActionAnswerNamespace, AnswerStatement(view.Request, "human:maintainer", "preserve-v1", "k1", "").Canonical(), 0)
-	if _, err := s.ResolveActionRequest(unsignedReason, time.Now()); err == nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(unsignedReason, time.Now()); err == nil {
 		t.Fatal("a reason the signature does not cover was accepted")
 	}
 	signed := answer(view, "human:maintainer", "preserve-v1", "k1")
 	signed.Reason = "readers still need v1"
 	signed.Signature = key.sign(ActionAnswerNamespace, AnswerStatement(view.Request, "human:maintainer", "preserve-v1", "k1", signed.Reason).Canonical(), 0)
-	after, err := s.ResolveActionRequest(signed, time.Now())
+	after, err := ActionWrites(s).ResolveActionRequest(signed, time.Now())
 	if err != nil {
 		t.Fatalf("a signed reason was refused: %v", err)
 	}

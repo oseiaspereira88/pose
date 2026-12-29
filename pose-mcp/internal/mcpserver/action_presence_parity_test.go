@@ -82,7 +82,7 @@ func TestActionPresenceMCPPreviewAndApplyParity(t *testing.T) {
 				if err != nil || !bytes.Equal(before, after) {
 					t.Fatalf("MCP refusal wrote: %v", err)
 				}
-				got, err := (pose.Store{Root: root}).LoadActionRequest(view.Request.ID)
+				got, err := pose.ActionHistoryFor(pose.Store{Root: root}).LoadActionRequest(view.Request.ID)
 				if err != nil || got.Revision != 1 || got.Satisfaction != pose.SatisfactionPending {
 					t.Fatalf("MCP refusal satisfied: %+v %v", got, err)
 				}

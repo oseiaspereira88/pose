@@ -175,11 +175,11 @@ func TestAReleaseRemovesOnlyItsOwnLock(t *testing.T) {
 
 func TestARecoveredLockLeavesTheInterruptedStartToResume(t *testing.T) {
 	store := lockFixture(t)
-	plan, err := store.PreviewStart("work")
+	plan, err := Starts(store).PreviewStart("work")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyStart(plan, plan.Digest, func(phase string) error {
+	if _, err := StartWrites(store).ApplyStart(plan, plan.Digest, func(phase string) error {
 		if phase == "baseline-recorded" {
 			return errors.New("crash")
 		}
@@ -189,15 +189,15 @@ func TestARecoveredLockLeavesTheInterruptedStartToResume(t *testing.T) {
 	}
 	gone := exitedPID(t)
 	writeLockOwner(t, store, func(o *StartLockOwner) { o.PID, o.ProcessStart = gone, "1" })
-	record, _, _ := store.GetStartRecord("work")
+	record, _, _ := Starts(store).GetStartRecord("work")
 	dead, _ := (StartLocks{Root: store.Root}).StartLockState("work")
 	if _, err := (StartLocks{Root: store.Root}).RecoverStartLock("work", dead.OwnerDigest); err != nil {
 		t.Fatal(err)
 	}
-	if after, _, _ := store.GetStartRecord("work"); after.PlanDigest != record.PlanDigest || after.Phase != "baseline-recorded" {
+	if after, _, _ := Starts(store).GetStartRecord("work"); after.PlanDigest != record.PlanDigest || after.Phase != "baseline-recorded" {
 		t.Fatalf("the recovery touched the start record: %+v", after)
 	}
-	resumed, err := store.ApplyStart(plan, plan.Digest, nil)
+	resumed, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil)
 	if err != nil || resumed.Phase != "started" {
 		t.Fatalf("the interrupted start did not resume: %+v %v", resumed, err)
 	}

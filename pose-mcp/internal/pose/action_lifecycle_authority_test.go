@@ -22,7 +22,7 @@ func lifecycleFixture(t *testing.T) (Store, ActionRequestView, ed25519.PrivateKe
 	pin := "fixture:lifecycle#" + digestBytes(public)
 	writeLifecycleFile(t, s, ".pose/policy/review.json", `{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"},"authority_project":"proj.fixture","authority_audience":"fixture-verifier","trusted_attestation_issuers":["`+pin+`"],"human_authority_issuers":["`+pin+`"]}`)
 	writeLifecycleFile(t, s, ".pose/policy/actions.json", `{"schema_version":2,"identity_assurance":"verified","roles":{"maintainer":["human:maintainer"]}}`)
-	v, err := s.OpenActionRequest(decisionRequest(), lifecycleNow)
+	v, err := ActionWrites(s).OpenActionRequest(decisionRequest(), lifecycleNow)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,7 +94,7 @@ func TestActionLifecycleWaiverProofAndHistoricalRead(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			after, err := s.ResolveActionRequest(res, lifecycleNow)
+			after, err := ActionWrites(s).ResolveActionRequest(res, lifecycleNow)
 			if tc != "valid" {
 				if err == nil {
 					t.Fatal("invalid proof waived condition")
@@ -106,7 +106,7 @@ func TestActionLifecycleWaiverProofAndHistoricalRead(t *testing.T) {
 				t.Fatalf("valid waiver: %+v %v", after, err)
 			}
 			// Expiry now is irrelevant to the accepted historical instant.
-			reread, err := s.LoadActionRequest(v.Request.ID)
+			reread, err := ActionHistoryFor(s).LoadActionRequest(v.Request.ID)
 			if err != nil || reread.Assurance != ReviewIdentityAssuranceVerified {
 				t.Fatalf("historical verification: %+v %v", reread, err)
 			}
@@ -122,7 +122,7 @@ func TestActionLifecycleWaiverProofAndHistoricalRead(t *testing.T) {
 			data, _ := json.Marshal(events[0])
 			other, _ := json.Marshal(events[1])
 			writeLifecycleFile(t, s, filepath.Join(actionDir, v.Request.ID+".jsonl"), string(data)+"\n"+string(other)+"\n")
-			if _, err := s.LoadActionRequest(v.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
+			if _, err := ActionHistoryFor(s).LoadActionRequest(v.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
 				t.Fatalf("persisted operation mutation accepted: %v", err)
 			}
 		})
@@ -153,7 +153,7 @@ func TestActionLifecycleSignedBindingsRefuseValidlySignedWrongClaims(t *testing.
 			}
 			raw, _ := json.Marshal(res.Claim)
 			res.Envelope.Signature = base64.StdEncoding.EncodeToString(ed25519.Sign(key, raw))
-			if _, err := s.ResolveActionRequest(res, lifecycleNow); !errors.Is(err, ErrActionVerificationFailed) {
+			if _, err := ActionWrites(s).ResolveActionRequest(res, lifecycleNow); !errors.Is(err, ErrActionVerificationFailed) {
 				t.Fatalf("signed mismatched binding accepted: %v", err)
 			}
 		})
@@ -164,25 +164,25 @@ func TestActionLifecycleCancellationDoesNotWaiveAnotherProducer(t *testing.T) {
 	own := signLifecycle(t, v, lifecycleRequest(v, ActionEventCancelled, "agent:impl"), key)
 	missing := own
 	missing.Claim, missing.Envelope = nil, nil
-	if _, err := s.ResolveActionRequest(missing, lifecycleNow); !errors.Is(err, ErrActionVerificationFailed) {
+	if _, err := ActionWrites(s).ResolveActionRequest(missing, lifecycleNow); !errors.Is(err, ErrActionVerificationFailed) {
 		t.Fatalf("requester string spoof accepted: %v", err)
 	}
 	third := signLifecycle(t, v, lifecycleRequest(v, ActionEventCancelled, "human:maintainer"), key)
-	if _, err := s.ResolveActionRequest(third, lifecycleNow); !errors.Is(err, ErrActionNotAuthorized) {
+	if _, err := ActionWrites(s).ResolveActionRequest(third, lifecycleNow); !errors.Is(err, ErrActionNotAuthorized) {
 		t.Fatalf("recipient cancelled requester question: %v", err)
 	}
 	// A second independent request remains pending.
 	other := decisionRequest()
 	other.Question = "Independent approval?"
-	otherV, err := s.OpenActionRequest(other, lifecycleNow)
+	otherV, err := ActionWrites(s).OpenActionRequest(other, lifecycleNow)
 	if err != nil {
 		t.Fatal(err)
 	}
-	after, err := s.ResolveActionRequest(own, lifecycleNow)
+	after, err := ActionWrites(s).ResolveActionRequest(own, lifecycleNow)
 	if err != nil || after.State != ActionStateCancelled || after.Satisfaction == SatisfactionWaived {
 		t.Fatalf("own cancellation: %+v %v", after, err)
 	}
-	still, err := s.LoadActionRequest(otherV.Request.ID)
+	still, err := ActionHistoryFor(s).LoadActionRequest(otherV.Request.ID)
 	if err != nil || still.Satisfaction != SatisfactionPending {
 		t.Fatalf("independent producer changed: %+v %v", still, err)
 	}
@@ -197,7 +197,7 @@ func TestActionLifecycleSupersessionAuthorizesPredecessor(t *testing.T) {
 			if tc == "third-party" {
 				next.RequestedBy.Principal = "agent:intruder"
 			}
-			prepared, err := s.PrepareActionRequest(next, lifecycleNow)
+			prepared, err := Actions(s).PrepareActionRequest(next, lifecycleNow)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -217,7 +217,7 @@ func TestActionLifecycleSupersessionAuthorizesPredecessor(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			got, err := s.OpenActionRequestAuthorized(prepared, &res, lifecycleNow)
+			got, err := ActionWrites(s).OpenActionRequestAuthorized(prepared, &res, lifecycleNow)
 			if tc != "valid" {
 				if err == nil {
 					t.Fatal("unauthorized retirement accepted")
@@ -231,7 +231,7 @@ func TestActionLifecycleSupersessionAuthorizesPredecessor(t *testing.T) {
 			if err != nil || got.Request.ID != prepared.ID {
 				t.Fatalf("legitimate supersession: %+v %v", got, err)
 			}
-			old, err := s.LoadActionRequest(v.Request.ID)
+			old, err := ActionHistoryFor(s).LoadActionRequest(v.Request.ID)
 			if err != nil || old.State != ActionStateSuperseded || old.Events[1].SupersededBy != got.Request.ID || old.Events[1].SuccessorDigest != got.Request.RequestDigest {
 				t.Fatalf("lineage: %+v %v", old, err)
 			}
@@ -242,21 +242,21 @@ func TestActionLifecycleInvalidationIsObservedNotActorDeclared(t *testing.T) {
 	s := actionFixture(t)
 	r := decisionRequest()
 	r.Subject = &ActionSubject{Node: NodeRef{Artifact: "self", Kind: "requirement", ID: "R4"}}
-	v, err := s.OpenActionRequest(r, lifecycleNow)
+	v, err := ActionWrites(s).OpenActionRequest(r, lifecycleNow)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, actor := range []string{"agent:intruder", "agent:pose-spec-transfer", "agent:impl", "human:maintainer"} {
 		res := lifecycleRequest(v, ActionEventInvalidated, actor)
-		if _, err := s.ResolveActionRequest(res, lifecycleNow); !errors.Is(err, ErrActionNotAuthorized) {
+		if _, err := ActionWrites(s).ResolveActionRequest(res, lifecycleNow); !errors.Is(err, ErrActionNotAuthorized) {
 			t.Fatalf("actor simulates engine: %s %v", actor, err)
 		}
 	}
-	if _, err := s.ResolveActionRequest(answer(v, "human:maintainer", "preserve-v1", "a1"), lifecycleNow); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(v, "human:maintainer", "preserve-v1", "a1"), lifecycleNow); err != nil {
 		t.Fatal(err)
 	}
 	writeLifecycleFile(t, s, ".pose/specs/2026-10-04-storage.md", "---\nslug: storage\nstatus: in-progress\n---\n## 2. Requirements\n- R4: Material changed.\n")
-	got, err := s.LoadActionRequest(v.Request.ID)
+	got, err := ActionHistoryFor(s).LoadActionRequest(v.Request.ID)
 	if err != nil || got.State != ActionStateInvalidated || got.Revision != 2 || len(got.Limitations) == 0 {
 		t.Fatalf("engine observation: %+v %v", got, err)
 	}
@@ -273,7 +273,7 @@ func TestActionLifecycleProtectedAppendRechecksPolicy(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeLifecycleFile(t, s, ".pose/policy/actions.json", `{"schema_version":2,"identity_assurance":"verified","roles":{"maintainer":["human:someone-else"]}}`)
-	if _, err := s.appendActionEvent(v.Request.ID, e, 1, lifecycleNow); !errors.Is(err, ErrActionNotAuthorized) {
+	if _, err := ActionWrites(s).appendActionEvent(v.Request.ID, e, 1, lifecycleNow); !errors.Is(err, ErrActionNotAuthorized) {
 		t.Fatalf("stale preflight authorized write: %v", err)
 	}
 	assertLifecycleUnchanged(t, s, v.Request.ID, before)
@@ -282,15 +282,15 @@ func TestActionLifecycleLegacyIsDisclosedAndNotUpgraded(t *testing.T) {
 	s := actionFixture(t)
 	v := openedDecision(t, s)
 	e := ActionEvent{Type: ActionEventWaived, Actor: "human:maintainer", Reason: "legacy", IdempotencyKey: "legacy"}
-	if _, err := s.appendActionEvent(v.Request.ID, e, 1, lifecycleNow); err != nil {
+	if _, err := ActionWrites(s).appendActionEvent(v.Request.ID, e, 1, lifecycleNow); err != nil {
 		t.Fatal(err)
 	}
-	got, err := s.LoadActionRequest(v.Request.ID)
+	got, err := ActionHistoryFor(s).LoadActionRequest(v.Request.ID)
 	if err != nil || got.Assurance != ReviewIdentityAssuranceDeclared || len(got.Limitations) == 0 {
 		t.Fatalf("legacy not disclosed: %+v %v", got, err)
 	}
 	writeLifecycleFile(t, s, ".pose/policy/actions.json", `{"schema_version":2,"identity_assurance":"verified"}`)
-	if _, err := s.LoadActionRequest(v.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
+	if _, err := ActionHistoryFor(s).LoadActionRequest(v.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
 		t.Fatalf("legacy waiver dispensed verified condition: %v", err)
 	}
 }
@@ -323,7 +323,7 @@ func TestActionLifecycleSSHSIGSeparatesOperationsAndReverifies(t *testing.T) {
 				signer = newSSHTestKey(t, true)
 			}
 			res.Signature = signer.sign(namespace, payload, flags)
-			got, err := s.ResolveActionRequest(res, lifecycleNow)
+			got, err := ActionWrites(s).ResolveActionRequest(res, lifecycleNow)
 			if tc != "valid" && tc != "presence-valid" {
 				if err == nil {
 					t.Fatal("invalid signature/presence dispensed condition")
@@ -335,7 +335,7 @@ func TestActionLifecycleSSHSIGSeparatesOperationsAndReverifies(t *testing.T) {
 			}
 			// Key rotation does not rewrite historical proof (B01).
 			writeActionPolicy(t, s, keysPolicy("verified", nil, extra))
-			if got, err := s.LoadActionRequest(v.Request.ID); err != nil || got.Assurance != ReviewIdentityAssuranceVerified {
+			if got, err := ActionHistoryFor(s).LoadActionRequest(v.Request.ID); err != nil || got.Assurance != ReviewIdentityAssuranceVerified {
 				t.Fatalf("historical SSH rotation: %+v %v", got, err)
 			}
 		})

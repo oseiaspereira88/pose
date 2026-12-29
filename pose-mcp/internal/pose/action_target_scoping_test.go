@@ -39,7 +39,7 @@ func TestActionTargetCrossArtifactEffectsAndLegacyEmptyScope(t *testing.T) {
 	for _, phase := range []string{PhaseStart, PhaseExecution, PhaseReview, PhaseCloseout, PhaseRelease} {
 		r.Effects = append(r.Effects, ObligationEffect{Phase: phase, Mode: EffectBlock, Scope: []NodeRef{beta}})
 	}
-	if _, e := s.OpenActionRequest(r, time.Now()); e != nil {
+	if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 		t.Fatal(e)
 	}
 	for _, phase := range []string{PhaseStart, PhaseExecution, PhaseReview, PhaseCloseout, PhaseRelease} {
@@ -65,7 +65,7 @@ func TestActionTargetCrossArtifactEffectsAndLegacyEmptyScope(t *testing.T) {
 		}
 	}
 	r.Effects = []ObligationEffect{{Phase: PhaseExecution, Mode: EffectBlock}}
-	if _, e := s.OpenActionRequest(r, time.Now()); e != nil {
+	if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 		t.Fatal(e)
 	}
 	got, e := s.GovernedEffectRestrictions(PhaseExecution, []string{"storage"})
@@ -83,7 +83,7 @@ func TestActionTargetSubjectUsesExactArtifactKindAndID(t *testing.T) {
 	project := s.CurrentObligationSnapshot().Project
 	r := decisionRequest()
 	r.Subject = &ActionSubject{Node: NodeRef{Artifact: "xref:" + project + "/spec:beta", Kind: "requirement", ID: "R4"}}
-	prepared, e := s.PrepareActionRequest(r, time.Now())
+	prepared, e := Actions(s).PrepareActionRequest(r, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -92,29 +92,29 @@ func TestActionTargetSubjectUsesExactArtifactKindAndID(t *testing.T) {
 	if prepared.Subject.Digest != want {
 		t.Fatalf("subject bound origin: got %s want %s", prepared.Subject.Digest, want)
 	}
-	if got := s.currentSubjectDigest(prepared); got != want {
+	if got := ActionHistoryFor(s).currentSubjectDigest(prepared); got != want {
 		t.Fatalf("recomputation lost identity: %s", got)
 	}
 	for _, kind := range []string{"decision", "assumption"} {
 		r.Subject.Node.Kind = kind
-		if _, e := s.PrepareActionRequest(r, time.Now()); e == nil {
+		if _, e := Actions(s).PrepareActionRequest(r, time.Now()); e == nil {
 			t.Errorf("accepted %s:R4", kind)
 		}
 	}
 	r.Subject.Node.Kind = "requirement"
 	r.Subject.Node.ID = "R404"
-	if _, e := s.PrepareActionRequest(r, time.Now()); e == nil {
+	if _, e := Actions(s).PrepareActionRequest(r, time.Now()); e == nil {
 		t.Fatal("missing subject accepted")
 	}
 	r.Subject = nil
 	r.Targets = []NodeRef{{Artifact: "self", Kind: "requirement", ID: "R404"}}
-	if _, e := s.PrepareActionRequest(r, time.Now()); e == nil {
+	if _, e := Actions(s).PrepareActionRequest(r, time.Now()); e == nil {
 		t.Fatal("missing material target accepted")
 	}
 }
 func TestActionTargetTerminalOriginStillVisible(t *testing.T) {
 	s := actionFixture(t)
-	if _, e := s.OpenActionRequest(decisionRequest(), time.Now()); e != nil {
+	if _, e := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now()); e != nil {
 		t.Fatal(e)
 	}
 	p := filepath.Join(s.Root, ".pose/specs/2026-10-04-storage.md")
@@ -145,7 +145,7 @@ func TestActionTargetRoadmapMembershipIsCurrentAndNeverGlobal(t *testing.T) {
 			}
 			r.Targets = []NodeRef{{Artifact: "self"}}
 			r.Effects = []ObligationEffect{{Phase: PhaseStart, Mode: EffectBlock}}
-			if _, e := s.OpenActionRequest(r, time.Now()); e != nil {
+			if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 				t.Fatal(e)
 			}
 			for _, tc := range []struct {
@@ -189,22 +189,22 @@ func TestActionTargetMaterialBindingAndAdoptionBoundary(t *testing.T) {
 	r.Kind = ActionApproval
 	r.Options = nil
 	r.Recommend = ""
-	if _, e := s.PrepareActionRequest(r, time.Now()); e != nil {
+	if _, e := Actions(s).PrepareActionRequest(r, time.Now()); e != nil {
 		t.Fatalf("policy-off legacy behavior changed: %v", e)
 	}
 	adoptAgencyReadiness(t, s, "")
 	for _, kind := range []string{ActionApproval, ActionAcceptance} {
 		r.Kind = kind
-		if _, e := s.PrepareActionRequest(r, time.Now()); e == nil {
+		if _, e := Actions(s).PrepareActionRequest(r, time.Now()); e == nil {
 			t.Fatalf("adopted %s omitted material subject", kind)
 		}
 	}
 	r.Subject = &ActionSubject{Node: NodeRef{Artifact: "self", Kind: "requirement", ID: "R4"}}
-	v, e := s.OpenActionRequest(r, time.Now())
+	v, e := ActionWrites(s).OpenActionRequest(r, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.ResolveActionRequest(answer(v, "human:maintainer", "accept", "binding"), time.Now()); e != nil {
+	if _, e = ActionWrites(s).ResolveActionRequest(answer(v, "human:maintainer", "accept", "binding"), time.Now()); e != nil {
 		t.Fatal(e)
 	}
 	p := filepath.Join(s.Root, ".pose/specs/2026-10-04-storage.md")
@@ -221,7 +221,7 @@ func TestActionTargetMaterialBindingAndAdoptionBoundary(t *testing.T) {
 		t.Fatalf("terminal changed subject satisfied: %+v", items)
 	}
 	r.Subject.Path = "README.md"
-	if _, e = s.PrepareActionRequest(r, time.Now()); e == nil {
+	if _, e = Actions(s).PrepareActionRequest(r, time.Now()); e == nil {
 		t.Fatal("ambiguous subject accepted")
 	}
 }
@@ -233,16 +233,16 @@ func TestActionTargetForeignSubjectUsesAuthorizedResolver(t *testing.T) {
 	s.FederatedResolver = &resolver
 	r := decisionRequest()
 	r.Subject = &ActionSubject{Node: NodeRef{Artifact: "xref:remote/spec:beta", Kind: "requirement", ID: "R4"}}
-	p, e := s.PrepareActionRequest(r, time.Now())
+	p, e := Actions(s).PrepareActionRequest(r, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	if s.currentSubjectDigest(p) != p.Subject.Digest {
+	if ActionHistoryFor(s).currentSubjectDigest(p) != p.Subject.Digest {
 		t.Fatal("foreign identity lost on recomputation")
 	}
 	r.Targets = []NodeRef{{Artifact: "xref:remote/spec:beta"}}
 	r.Effects = []ObligationEffect{{Phase: PhaseStart, Mode: EffectBlock, Scope: append([]NodeRef{}, r.Targets...)}}
-	if _, e := s.OpenActionRequest(r, time.Now()); e != nil {
+	if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 		t.Fatal(e)
 	}
 	if got, e := s.GovernedEffectRestrictions(PhaseStart, nil); e != nil || len(got) != 0 {
@@ -250,10 +250,10 @@ func TestActionTargetForeignSubjectUsesAuthorizedResolver(t *testing.T) {
 	}
 
 	resolver.Authorize = func(string) bool { return false }
-	if _, e := s.PrepareActionRequest(r, time.Now()); e == nil {
+	if _, e := Actions(s).PrepareActionRequest(r, time.Now()); e == nil {
 		t.Fatal("foreign authorization bypassed")
 	}
-	if got := s.currentSubjectDigest(p); got != "" {
+	if got := ActionHistoryFor(s).currentSubjectDigest(p); got != "" {
 		t.Fatal("unreadable foreign subject fell back to local content")
 	}
 }
@@ -262,7 +262,7 @@ func TestActionTargetActualGatesRecomposeCrossDestinationAtWrite(t *testing.T) {
 	s := actionFixture(t)
 	actionTargetSpec(t, s, "beta", "draft", "Beta")
 	adoptAgencyReadiness(t, s, `,"atomic_start_version":1`)
-	plan, e := s.PreviewStart("beta")
+	plan, e := Starts(s).PreviewStart("beta")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -272,13 +272,13 @@ func TestActionTargetActualGatesRecomposeCrossDestinationAtWrite(t *testing.T) {
 	for i := range r.Effects {
 		r.Effects[i].Scope = append([]NodeRef{}, r.Targets...)
 	}
-	if _, e = s.OpenActionRequest(r, time.Now()); e != nil {
+	if _, e = ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.ApplyStart(plan, plan.Digest, nil); e == nil {
+	if _, e = StartWrites(s).ApplyStart(plan, plan.Digest, nil); e == nil {
 		t.Fatal("stale preview authorized cross-destination start")
 	}
-	fresh, e := s.PreviewStart("beta")
+	fresh, e := Starts(s).PreviewStart("beta")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -314,7 +314,7 @@ func TestActionTargetMixedMembershipKeepsKnownLocalRestriction(t *testing.T) {
 	r.Origin = "roadmap:mixed"
 	r.Targets = []NodeRef{{Artifact: "self"}}
 	r.Effects = []ObligationEffect{{Phase: PhaseStart, Mode: EffectBlock}}
-	if _, e := s.OpenActionRequest(r, time.Now()); e != nil {
+	if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 		t.Fatal(e)
 	}
 	report, e := s.ProjectObligations(ObligationQuery{Scope: "spec:storage"})
@@ -352,7 +352,7 @@ func TestActionTargetMalformedMembershipCannotEraseKnownRestrictions(t *testing.
 			r.Origin = "roadmap:one"
 			r.Targets = []NodeRef{{Artifact: "self"}}
 			r.Effects = []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}, {Phase: PhaseRelease, Mode: EffectBlock}}
-			if _, e := s.OpenActionRequest(r, time.Now()); e != nil {
+			if _, e := ActionWrites(s).OpenActionRequest(r, time.Now()); e != nil {
 				t.Fatal(e)
 			}
 			actionTargetRoadmap(t, s, "one", members)
@@ -378,15 +378,15 @@ func TestActionTargetOtherArtifactChangeInvalidatesOnlyItsBoundAnswer(t *testing
 	actionTargetSpec(t, s, "beta", "draft", "Original beta")
 	r := decisionRequest()
 	r.Subject = &ActionSubject{Node: NodeRef{Artifact: specNode(s.CurrentObligationSnapshot().Project, "beta").Artifact, Kind: "requirement", ID: "R4"}}
-	v, e := s.OpenActionRequest(r, time.Now())
+	v, e := ActionWrites(s).OpenActionRequest(r, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = s.ResolveActionRequest(answer(v, "human:maintainer", "preserve-v1", "other-artifact"), time.Now()); e != nil {
+	if _, e = ActionWrites(s).ResolveActionRequest(answer(v, "human:maintainer", "preserve-v1", "other-artifact"), time.Now()); e != nil {
 		t.Fatal(e)
 	}
 	actionTargetSpec(t, s, "beta", "draft", "Changed beta")
-	after, e := s.LoadActionRequest(v.Request.ID)
+	after, e := ActionHistoryFor(s).LoadActionRequest(v.Request.ID)
 	if e != nil || after.State != ActionStateInvalidated {
 		t.Fatalf("cross-artifact answer survived change: %+v %v", after, e)
 	}

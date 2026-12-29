@@ -259,7 +259,7 @@ func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target,
 	if err != nil {
 		return "", err
 	}
-	r, err := s.PrepareActionRequest(ActionRequest{
+	r, err := Actions(s).PrepareActionRequest(ActionRequest{
 		Origin: m.Scope, Kind: ActionDelegatedReview, Review: &m,
 		Question:    "Obtain the delegated " + purpose + " of " + m.Scope,
 		RequestedBy: ActionPrincipal{Principal: "agent:pose-engine"},

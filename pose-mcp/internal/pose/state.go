@@ -111,16 +111,16 @@ func StatePolicyPath(root string) string {
 
 // HasProjectState reports whether the opt-in artifact exists — projects
 // without it stay valid in every gate (additive, spec Restrições).
-func (s Store) HasProjectState() bool {
-	_, err := os.Stat(StatePath(s.Root))
+func (s StateReader) HasProjectState() bool {
+	_, err := os.Stat(StatePath(s.root))
 	return err == nil
 }
 
 // LoadStatePolicy reads the staleness policy, falling back to defaults
 // when the file is absent (never an error — the policy is optional).
-func (s Store) LoadStatePolicy() StatePolicy {
+func (s StateReader) LoadStatePolicy() StatePolicy {
 	policy := StatePolicy{MaxAgeDays: DefaultStaleMaxAgeDays, MaxCommits: DefaultStaleMaxCommits}
-	raw, err := os.ReadFile(StatePolicyPath(s.Root))
+	raw, err := os.ReadFile(StatePolicyPath(s.root))
 	if err != nil {
 		return policy
 	}
@@ -256,7 +256,7 @@ func (state *ProjectState) ExtractPointers() []string {
 // ValidatePointers resolves every typed reference found in derived
 // sections against local artifacts (R6): a broken pointer is reported,
 // never silently ignored.
-func (s Store) ValidatePointers(state *ProjectState) []string {
+func (s PointerReader) ValidatePointers(state *ProjectState) []string {
 	var issues []string
 	for _, ref := range state.ExtractPointers() {
 		if ok, reason := s.ResolvePointer(ref); !ok {
@@ -269,8 +269,8 @@ func (s Store) ValidatePointers(state *ProjectState) []string {
 // ProjectState loads, parses and validates the persisted artifact. When
 // section is non-empty, only that section (case-insensitive exact name
 // match) is returned — the MCP tool's context-saving path (R5).
-func (s Store) ProjectState(ctx context.Context, section string) (*ProjectState, error) {
-	path := StatePath(s.Root)
+func (s StateReader) ProjectState(ctx context.Context, section string) (*ProjectState, error) {
+	path := StatePath(s.root)
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: project state not found at %s (run `pose state init`)", path)
@@ -281,7 +281,7 @@ func (s Store) ProjectState(ctx context.Context, section string) (*ProjectState,
 		return nil, err
 	}
 	state.Path = path
-	state.Staleness = computeStaleness(s.Root, ctx, state, s.LoadStatePolicy())
+	state.Staleness = computeStaleness(s.root, ctx, state, s.LoadStatePolicy())
 
 	if section != "" {
 		for _, sec := range state.Sections {
@@ -361,3 +361,8 @@ func sortedKeys[V any](m map[string]V) []string {
 	sort.Strings(keys)
 	return keys
 }
+
+// StateReader reads the persisted project state and its refresh policy.
+type StateReader struct{ root string }
+
+func StateFor(root string) StateReader { return StateReader{root: root} }

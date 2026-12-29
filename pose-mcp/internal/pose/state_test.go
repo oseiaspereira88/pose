@@ -48,7 +48,7 @@ func TestParseProjectState_CuratedAndDerivedSections(t *testing.T) {
 		"Follow-ups":       "- abertos: 2",
 	})
 	store := Store{Root: root}
-	state, err := store.ProjectState(context.Background(), "")
+	state, err := StateFor(store.Root).ProjectState(context.Background(), "")
 	if err != nil {
 		t.Fatalf("ProjectState: %v", err)
 	}
@@ -114,7 +114,7 @@ func TestParseProjectState_DetectsTamperedSection(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := Store{Root: root}
-	state, err := store.ProjectState(context.Background(), "")
+	state, err := StateFor(store.Root).ProjectState(context.Background(), "")
 	if err != nil {
 		t.Fatalf("ProjectState: %v", err)
 	}
@@ -147,10 +147,10 @@ func TestParseProjectState_RejectsMissingFrontmatter(t *testing.T) {
 
 func TestProjectState_NotFoundIsNominal(t *testing.T) {
 	store := Store{Root: t.TempDir()}
-	if _, err := store.ProjectState(context.Background(), ""); err == nil {
+	if _, err := StateFor(store.Root).ProjectState(context.Background(), ""); err == nil {
 		t.Fatal("missing artifact must error, not silently succeed")
 	}
-	if store.HasProjectState() {
+	if StateFor(store.Root).HasProjectState() {
 		t.Fatal("HasProjectState true for a root without the artifact")
 	}
 }
@@ -162,14 +162,14 @@ func TestProjectState_SectionFilter(t *testing.T) {
 		"Specs & Roadmaps": "- specs: total=1", "Follow-ups": "- abertos: 0",
 	})
 	store := Store{Root: root}
-	state, err := store.ProjectState(context.Background(), "follow-ups") // case-insensitive
+	state, err := StateFor(store.Root).ProjectState(context.Background(), "follow-ups") // case-insensitive
 	if err != nil {
 		t.Fatalf("ProjectState(section): %v", err)
 	}
 	if len(state.Sections) != 1 || state.Sections[0].Name != "Follow-ups" {
 		t.Fatalf("section filter = %+v", state.Sections)
 	}
-	if _, err := store.ProjectState(context.Background(), "Does Not Exist"); err == nil {
+	if _, err := StateFor(store.Root).ProjectState(context.Background(), "Does Not Exist"); err == nil {
 		t.Fatal("unknown section must error")
 	}
 }
@@ -182,7 +182,7 @@ func TestProjectState_StalenessByAge(t *testing.T) {
 		"Specs & Roadmaps": "- specs: total=1", "Follow-ups": "- abertos: 0",
 	})
 	store := Store{Root: root}
-	state, err := store.ProjectState(context.Background(), "")
+	state, err := StateFor(store.Root).ProjectState(context.Background(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func TestProjectState_StalenessByCommitCount(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := Store{Root: root}
-	state, err := store.ProjectState(context.Background(), "")
+	state, err := StateFor(store.Root).ProjectState(context.Background(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +258,7 @@ func TestExtractPointersAndValidate(t *testing.T) {
 		"Follow-ups":       "- abertos: 0",
 	})
 	store := Store{Root: root}
-	state, err := store.ProjectState(context.Background(), "")
+	state, err := StateFor(store.Root).ProjectState(context.Background(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,8 +266,27 @@ func TestExtractPointersAndValidate(t *testing.T) {
 	if len(pointers) != 2 {
 		t.Fatalf("ExtractPointers = %v, want 2 (curated prose must not be scanned)", pointers)
 	}
-	issues := store.ValidatePointers(state)
+	issues := Pointers(store).ValidatePointers(state)
 	if len(issues) != 1 || !strings.Contains(issues[0], "ghost-spec") {
 		t.Fatalf("ValidatePointers = %v, want exactly one issue mentioning ghost-spec", issues)
+	}
+}
+
+func TestStatePointersUsePreviewWithoutPublishingEvidence(t *testing.T) {
+	root := t.TempDir()
+	writeStateFixture(t, root, "2026-07-23T10:00:00Z", "abc1234", map[string]string{"Specs & Roadmaps": "- doc:evidence.md"})
+	state, err := StateFor(root).ProjectState(context.Background(), "Specs & Roadmaps")
+	if err != nil {
+		t.Fatal(err)
+	}
+	preview := NewPreviewFiles(time.Now())
+	if err := preview.WriteFile(filepath.Join(root, "evidence.md"), []byte("pending"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if issues := Pointers(Store{Root: root, FS: preview}).ValidatePointers(state); len(issues) != 0 {
+		t.Fatalf("preview: %v", issues)
+	}
+	if issues := Pointers(Store{Root: root}).ValidatePointers(state); len(issues) != 1 || !strings.Contains(issues[0], "evidence.md") {
+		t.Fatalf("checkout: %v", issues)
 	}
 }

@@ -528,7 +528,7 @@ func debtReaderFor(s Store) debtReader {
 		files:        s.fsys(),
 		listRoadmaps: Roadmaps(s).List,
 		roadmap:      Roadmaps(s).Get,
-		projectState: s.ProjectState,
+		projectState: StateFor(s.Root).ProjectState,
 	}
 }
 

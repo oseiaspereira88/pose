@@ -88,9 +88,8 @@ func cmdState(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func cmdStateInit(root string, stdout, stderr io.Writer) int {
-	store := pose.Store{Root: root}
-	if store.HasProjectState() {
-		fmt.Fprintf(stderr, "Error: project state already exists: %s\n", pose.StatePath(store.Root))
+	if pose.StateFor(root).HasProjectState() {
+		fmt.Fprintf(stderr, "Error: project state already exists: %s\n", pose.StatePath(root))
 		return 1
 	}
 	if _, err := runRefresh(root, refreshOptions{Trigger: "manual"}, false); errors.Is(err, pose.ErrPublishUnsynced) {
@@ -98,12 +97,12 @@ func cmdStateInit(root string, stdout, stderr io.Writer) int {
 	} else if err != nil {
 		var partial *stateRefreshPartialError
 		if errors.As(err, &partial) {
-			render(stdout, stderr).Field("state.published", pose.StatePath(store.Root))
+			render(stdout, stderr).Field("state.published", pose.StatePath(root))
 		}
 		fmt.Fprintf(stderr, "Error: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "Project state initialized: %s\n", pose.StatePath(store.Root))
+	fmt.Fprintf(stdout, "Project state initialized: %s\n", pose.StatePath(root))
 	return 0
 }
 
@@ -121,13 +120,12 @@ func cmdStateRefresh(root string, args []string, stdout, stderr io.Writer) int {
 			return usageError(stderr, "Usage: pose state refresh [--if-stale]")
 		}
 	}
-	store := pose.Store{Root: root}
-	if !store.HasProjectState() {
-		fmt.Fprintf(stderr, "Error: project state not found: %s (run `pose state init` first)\n", pose.StatePath(store.Root))
+	if !pose.StateFor(root).HasProjectState() {
+		fmt.Fprintf(stderr, "Error: project state not found: %s (run `pose state init` first)\n", pose.StatePath(root))
 		return 1
 	}
 	if ifStale {
-		state, err := store.ProjectState(context.Background(), "")
+		state, err := pose.StateFor(root).ProjectState(context.Background(), "")
 		if err == nil && !state.Staleness.Stale {
 			fmt.Fprintln(stdout, "Project state is not stale; --if-stale skipped the refresh. Result: SUCCESS")
 			return 0
@@ -138,12 +136,12 @@ func cmdStateRefresh(root string, args []string, stdout, stderr io.Writer) int {
 	} else if err != nil {
 		var partial *stateRefreshPartialError
 		if errors.As(err, &partial) {
-			render(stdout, stderr).Field("state.published", pose.StatePath(store.Root))
+			render(stdout, stderr).Field("state.published", pose.StatePath(root))
 		}
 		fmt.Fprintf(stderr, "Error: %v\n", err)
 		return 1
 	}
-	fmt.Fprintf(stdout, "Project state refreshed: %s\n", pose.StatePath(store.Root))
+	fmt.Fprintf(stdout, "Project state refreshed: %s\n", pose.StatePath(root))
 	return 0
 }
 
@@ -155,14 +153,13 @@ func cmdStateValidateWith(root string, flags outputFlags, stdout, stderr io.Writ
 	gate := newGateOutput("state", flags, stdout, stderr)
 	gate.root = root
 	defer gate.Close()
-	store := pose.Store{Root: root}
-	if !store.HasProjectState() {
+	if !pose.StateFor(root).HasProjectState() {
 		fmt.Fprintln(gate.result, "Project state not initialized (run `pose state init`). Additive: this is a valid state.")
 		gate.RecordNote("initialized", "false")
 		gate.r.RecordVerdict(cliout.Verdict{State: cliout.StatePass, Text: "project state not initialized; additive, valid"})
 		return 0
 	}
-	state, err := store.ProjectState(context.Background(), "")
+	state, err := pose.StateFor(root).ProjectState(context.Background(), "")
 	if err != nil {
 		fmt.Fprintf(stderr, "Error: %v\n", err)
 		if flags.JSON {
@@ -171,13 +168,13 @@ func cmdStateValidateWith(root string, flags outputFlags, stdout, stderr io.Writ
 		gate.r.RecordVerdict(cliout.Verdict{State: cliout.StateFail, Text: err.Error()})
 		return 1
 	}
-	brokenPointers := store.ValidatePointers(state)
+	brokenPointers := pose.Pointers(pose.Store{Root: root}).ValidatePointers(state)
 
 	// The descriptive header is prose; the machine document carries the same
 	// facts as fields.
 	fmt.Fprintf(gate.result, "Project state: %s\n", state.Path)
 	fmt.Fprintf(gate.result, "policy at generation: %s (current policy: %s)\n",
-		pose.FormatStalenessPolicy(state.StalenessPolicyAtGeneration), pose.FormatStalenessPolicy(store.LoadStatePolicy()))
+		pose.FormatStalenessPolicy(state.StalenessPolicyAtGeneration), pose.FormatStalenessPolicy(pose.StateFor(root).LoadStatePolicy()))
 	fmt.Fprintf(gate.result, "generated_at=%s baseline_commit=%s\n", state.GeneratedAt, state.BaselineCommit)
 	fmt.Fprintf(gate.result, "staleness: stale=%v age_days=%d/%d commits_since=%d/%d reason=%s\n",
 		state.Staleness.Stale, state.Staleness.AgeDays, state.Staleness.MaxAgeDays,
@@ -224,8 +221,7 @@ func cmdStateValidateWith(root string, flags outputFlags, stdout, stderr io.Writ
 }
 
 func cmdStateDiff(root string, stdout, stderr io.Writer) int {
-	store := pose.Store{Root: root}
-	entries, err := readStateHistory(pose.StateHistoryPath(store.Root))
+	entries, err := readStateHistory(pose.StateHistoryPath(root))
 	if err != nil {
 		fmt.Fprintf(stderr, "Error: reading state history: %v\n", err)
 		return 1

@@ -248,7 +248,7 @@ func TestRoadmapIsReachedWhenEveryMilestoneIsApproved(t *testing.T) {
 
 func TestStartWarnsOfAnUnclosedAfter(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
-	before, err := s.PreviewStart("pending")
+	before, err := Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +258,7 @@ func TestStartWarnsOfAnUnclosedAfter(t *testing.T) {
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
 	approveCore(t, s, now.Add(2*time.Minute))
-	after, err := s.PreviewStart("pending")
+	after, err := Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -377,12 +377,12 @@ func TestAnUnreadableApprovalIsNotReached(t *testing.T) {
 
 func TestAStartWarningNeverRefuses(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
-	want, err := s.PreviewStart("pending")
+	want, err := Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.FS = deniedFiles{Files: NativeFiles(), suffix: "roadmaps"}
-	plan, err := s.PreviewStart("pending")
+	plan, err := Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatalf("a warning that cannot be read refused the start: %v", err)
 	}
@@ -390,7 +390,7 @@ func TestAStartWarningNeverRefuses(t *testing.T) {
 		t.Fatalf("the plan does not report the lost read: %+v", plan)
 	}
 	s.FS = deniedFiles{Files: NativeFiles(), suffix: "review.json"}
-	plan, err = s.PreviewStart("pending")
+	plan, err = Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatalf("a lost approval refused the start: %v", err)
 	}

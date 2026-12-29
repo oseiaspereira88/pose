@@ -162,7 +162,7 @@ func cmdActionOpen(root string, args []string, stdout, stderr io.Writer) int {
 	store := posemodel.Store{Root: root}
 	out := render(stdout, stderr)
 	if !apply {
-		preflight, err := store.PreflightActionOpen(r, authority, core.SystemClock().Now())
+		preflight, err := posemodel.Actions(store).PreflightActionOpen(r, authority, core.SystemClock().Now())
 		prepared := preflight.Request
 		if err != nil {
 			out.Failure("pose action open: " + err.Error())
@@ -180,7 +180,7 @@ func cmdActionOpen(root string, args []string, stdout, stderr io.Writer) int {
 		out.Field("action.apply", "false (rerun with --apply to record it)")
 		return 0
 	}
-	view, err := store.OpenActionRequestAuthorized(r, authority, core.SystemClock().Now())
+	view, err := posemodel.ActionWrites(store).OpenActionRequestAuthorized(r, authority, core.SystemClock().Now())
 	if err != nil {
 		out.Failure("pose action open: " + err.Error())
 		return 1
@@ -238,7 +238,7 @@ func cmdActionList(root string, args []string, stdout, stderr io.Writer) int {
 			return usageError(stderr, "Usage: pose action list [--state <state>] [--json]")
 		}
 	}
-	views, err := posemodel.Store{Root: root}.ListActionRequests()
+	views, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).ListActionRequests()
 	if err != nil {
 		return actionReadFailure(stdout, stderr, "action.list", "pose action list", jsonOutput, err)
 	}
@@ -298,7 +298,7 @@ func cmdActionShow(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
 		return usageError(stderr, "Usage: pose action show <act-id> [--json]")
 	}
-	view, err := posemodel.Store{Root: root}.LoadActionRequest(args[0])
+	view, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(args[0])
 	if err != nil {
 		return actionReadFailure(stdout, stderr, "action.show", "pose action show", len(args) > 1 && args[1] == "--json", err)
 	}

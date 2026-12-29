@@ -34,7 +34,7 @@ func TestActionTargetMCPStructuredAndLegacyEffects(t *testing.T) {
 		t.Fatalf("structured open: %+v", out)
 	}
 	s := pose.Store{Root: root}
-	views, e := s.ListActionRequests()
+	views, e := pose.ActionHistoryFor(s).ListActionRequests()
 	if e != nil || len(views) != 1 || len(views[0].Request.Effects) != 2 {
 		t.Fatalf("journal: %+v %v", views, e)
 	}

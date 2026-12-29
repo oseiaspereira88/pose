@@ -221,7 +221,7 @@ func (s Store) InspectAmendmentHistory(spec Spec) ([]Amendment, []string, error)
 // AmendmentBaselineFromStart copies observable start state, never current
 // edited text. The event is recorded now by the caller, not backdated.
 func (s Store) AmendmentBaselineFromStart(slug string, adopted bool, author, at string) (*Amendment, error) {
-	record, exists, err := s.GetStartRecord(slug)
+	record, exists, err := Starts(s).GetStartRecord(slug)
 	if err != nil || !exists {
 		return nil, err
 	}

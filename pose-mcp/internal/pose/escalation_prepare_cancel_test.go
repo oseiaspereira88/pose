@@ -13,7 +13,7 @@ import (
 func TestAnEscalationCancelledDuringPreparationOpensNothing(t *testing.T) {
 	f, _ := conclusionFixture(t)
 	view := openReviewRequest(t, f, DelegationPurposeReview)
-	before, err := f.store.ListActionRequests()
+	before, err := ActionHistoryFor(f.store).ListActionRequests()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestAnEscalationCancelledDuringPreparationOpensNothing(t *testing.T) {
 	if id != "" || !errors.Is(err, stdcontext.Canceled) {
 		t.Fatalf("G45-JournalBoundary: the escalation opened %q: %v", id, err)
 	}
-	after, err := f.store.ListActionRequests()
+	after, err := ActionHistoryFor(f.store).ListActionRequests()
 	if err != nil || len(after) != len(before) {
 		t.Fatalf("G45-JournalBoundary: %d requests before, %d after: %v", len(before), len(after), err)
 	}

@@ -17,21 +17,21 @@ func TestWaitsSeparateAgeAttributedWaitAndKnownBlocking(t *testing.T) {
 	}
 	// Two simultaneous whole-spec restrictions overlapping for an hour, and
 	// one scoped restriction that does not stop the rest of the spec.
-	a, err := s.OpenActionRequest(whole("A?"), t0)
+	a, err := ActionWrites(s).OpenActionRequest(whole("A?"), t0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.OpenActionRequest(whole("B?"), t0.Add(30*time.Minute))
+	b, err := ActionWrites(s).OpenActionRequest(whole("B?"), t0.Add(30*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.OpenActionRequest(decisionRequest(), t0); err != nil {
+	if _, err := ActionWrites(s).OpenActionRequest(decisionRequest(), t0); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ResolveActionRequest(answer(a, "human:maintainer", "preserve-v1", "ka"), t0.Add(time.Hour)); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(a, "human:maintainer", "preserve-v1", "ka"), t0.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ResolveActionRequest(answer(b, "human:maintainer", "preserve-v1", "kb"), t0.Add(90*time.Minute)); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(b, "human:maintainer", "preserve-v1", "kb"), t0.Add(90*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	report, err := s.GovernanceWaits(t0.Add(2 * time.Hour))

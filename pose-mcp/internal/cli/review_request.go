@@ -146,7 +146,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 		// A role holder retires the predecessor in their role: the authority
 		// binds the successor, so the successor is prepared first and the
 		// same instant keeps its identity.
-		prepared, err := store.PrepareActionRequest(r, now)
+		prepared, err := posemodel.Actions(store).PrepareActionRequest(r, now)
 		if err != nil {
 			out.Failure("pose review request: " + err.Error())
 			return 1
@@ -163,7 +163,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 		// replace a request, the person's escalation is the successor: it
 		// retires the predecessor under the same authority rules (review
 		// round 4, R4-F02).
-		prepared, err := store.PrepareActionRequest(r, now)
+		prepared, err := posemodel.Actions(store).PrepareActionRequest(r, now)
 		if err != nil {
 			out.Failure("pose review request: " + err.Error())
 			return 1
@@ -180,7 +180,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 					out.Failure("pose review request: " + err.Error())
 					return 1
 				}
-				preflight, err := store.PreflightActionOpen(successor, auth, now)
+				preflight, err := posemodel.Actions(store).PreflightActionOpen(successor, auth, now)
 				if err != nil {
 					out.Failure("pose review request: " + err.Error())
 					return 1
@@ -212,7 +212,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 		return 0
 	}
 	if !apply {
-		preflight, err := store.PreflightActionOpen(r, authority, now)
+		preflight, err := posemodel.Actions(store).PreflightActionOpen(r, authority, now)
 		if err != nil {
 			out.Failure("pose review request: " + err.Error())
 			return 1
@@ -233,7 +233,7 @@ func cmdReviewRequest(root string, args []string, stdout, stderr io.Writer) int 
 	}
 	// A successor retires its predecessor in the same step, under the
 	// predecessor's lock and the same authority rules as any supersession.
-	view, err := store.OpenActionRequestAuthorized(r, authority, now)
+	view, err := posemodel.ActionWrites(store).OpenActionRequestAuthorized(r, authority, now)
 	if err != nil {
 		out.Failure("pose review request: " + err.Error())
 		return 1
@@ -312,7 +312,7 @@ func cmdActionFulfil(root string, args []string, stdout, stderr io.Writer) int {
 	if env.RequestDigest == "" {
 		// The digest the runner read; without it the current one is named,
 		// which a revision check still binds.
-		view, err := store.LoadActionRequest(env.RequestID)
+		view, err := posemodel.ActionHistoryFor(store).LoadActionRequest(env.RequestID)
 		if err != nil {
 			out.Failure("pose action fulfil: " + err.Error())
 			return 1
@@ -352,7 +352,7 @@ func cmdActionFulfil(root string, args []string, stdout, stderr io.Writer) int {
 // and checks the run would be the one it asks: open, of this purpose, scope
 // and notes, with an agent it accepts — which it names when it accepts one.
 func delegateRequestFor(store posemodel.Store, f *delegateFlags, purpose, ref, notes string) (posemodel.ActionRequestView, error) {
-	view, err := store.LoadActionRequest(f.request)
+	view, err := posemodel.ActionHistoryFor(store).LoadActionRequest(f.request)
 	if err != nil {
 		return view, err
 	}
@@ -394,7 +394,7 @@ func delegateFulfilRequest(store posemodel.Store, request posemodel.ActionReques
 			"; conclude it with pose review conclude " + run.RunID + " --issuer <name> --apply, then pose action fulfil " + request.Request.ID + " --run " + run.RunID)
 		return
 	}
-	current, lerr := store.LoadActionRequest(request.Request.ID)
+	current, lerr := posemodel.ActionHistoryFor(store).LoadActionRequest(request.Request.ID)
 	if lerr != nil {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: " + lerr.Error())
 		return

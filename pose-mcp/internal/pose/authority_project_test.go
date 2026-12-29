@@ -127,7 +127,7 @@ func TestAuthorityProjectBindsAnActionClaimApartFromItsAudience(t *testing.T) {
 		envelope := ActionClaimEnvelope{Issuer: "harne8:confirm", Algorithm: "ed25519", PublicKey: base64.StdEncoding.EncodeToString(public), Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(private, canonical))}
 		res := answer(view, "human:maintainer", "preserve-v1", "k1")
 		res.Claim, res.Envelope = &claim, &envelope
-		_, err := s.ResolveActionRequest(res, time.Now())
+		_, err := ActionWrites(s).ResolveActionRequest(res, time.Now())
 		return err
 	}
 	if err := resolve(t, "proj.fixture", "proj.fixture"); err != nil {

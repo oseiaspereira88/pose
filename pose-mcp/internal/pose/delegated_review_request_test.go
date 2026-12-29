@@ -19,7 +19,7 @@ func openReviewRequest(t *testing.T, f runProvenanceFixture, purpose string, age
 	if err != nil {
 		t.Fatal(err)
 	}
-	view, err := f.store.OpenActionRequest(ActionRequest{Origin: "spec:backend", Kind: ActionDelegatedReview, Question: "Review spec:backend by a delegated agent",
+	view, err := ActionWrites(f.store).OpenActionRequest(ActionRequest{Origin: "spec:backend", Kind: ActionDelegatedReview, Question: "Review spec:backend by a delegated agent",
 		RequestedBy: ActionPrincipal{Principal: "agent:implementer"}, Targets: []NodeRef{{Kind: "requirement", ID: "R1"}},
 		Effects: []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}}, Review: &m}, time.Now())
 	if err != nil {
@@ -43,7 +43,7 @@ func TestDelegatedReviewRequestIsFulfilledByAVerifiedRun(t *testing.T) {
 	if view.State != ActionStateOpen || view.Request.Review.Destination != ReviewDestinationAttestation || view.NextStep == nil || view.NextStep.Kind != "fulfil" {
 		t.Fatalf("opened: %+v", view)
 	}
-	if _, err := f.store.ResolveActionRequest(ActionResolution{RequestID: view.Request.ID, Type: ActionEventAnswered, Actor: "human:ada", Answer: "approve",
+	if _, err := ActionWrites(f.store).ResolveActionRequest(ActionResolution{RequestID: view.Request.ID, Type: ActionEventAnswered, Actor: "human:ada", Answer: "approve",
 		RequestDigest: view.Request.RequestDigest, ExpectedRevision: view.Revision, IdempotencyKey: "answer"}, time.Now()); err == nil {
 		t.Fatal("an actor answered a delegated-review request")
 	}
@@ -78,7 +78,7 @@ func TestDelegatedReviewRequestIsFulfilledByAVerifiedRun(t *testing.T) {
 	if _, err := fulfil(f, done, run.RunID, "k2"); !errors.Is(err, ErrActionNotOpen) {
 		t.Fatalf("a fulfilled request was fulfilled again: %v", err)
 	}
-	reread, err := f.store.LoadActionRequest(view.Request.ID)
+	reread, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID)
 	if err != nil || reread.State != ActionStateFulfilled {
 		t.Fatalf("read back: %+v %v", reread, err)
 	}
@@ -157,7 +157,7 @@ func TestDelegatedReviewRequestIsFulfilledByACIRunner(t *testing.T) {
 	if out, err := exec.Command("cp", "-a", f.store.Root, other).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	if read, err := (Store{Root: other}).LoadActionRequest(view.Request.ID); err != nil || read.State != ActionStateFulfilled {
+	if read, err := ActionHistoryFor(Store{Root: other}).LoadActionRequest(view.Request.ID); err != nil || read.State != ActionStateFulfilled {
 		t.Fatalf("the fulfilment does not verify in another checkout: %+v %v", read, err)
 	}
 	if verification, err := Verification(Store{Root: other}).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
@@ -193,7 +193,7 @@ func TestDelegatedReviewRequestRevalidatesAndRefusesIncompleteRuns(t *testing.T)
 	if err := os.WriteFile(filepath.Join(f.store.Root, ".pose", "policy", "review.json"), append(raw, ' '), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	stale, err := f.store.LoadActionRequest(view.Request.ID)
+	stale, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID)
 	if err != nil || stale.State != ActionStateInvalidated {
 		t.Fatalf("a request under changed policies stayed %s: %v", stale.State, err)
 	}
@@ -240,7 +240,7 @@ func TestDelegatedReviewRequestEscalatesToAPerson(t *testing.T) {
 	}
 	questions := []string{}
 	for _, id := range escalations {
-		e, err := f.store.LoadActionRequest(id)
+		e, err := ActionHistoryFor(f.store).LoadActionRequest(id)
 		if err != nil || e.Request.Kind != ActionDecision || e.Request.Recipient.Role != "maintainer" || len(e.Request.Options) != 2 || e.State != ActionStateOpen {
 			t.Fatalf("escalation %s: %+v %v", id, e.Request, err)
 		}
@@ -252,7 +252,7 @@ func TestDelegatedReviewRequestEscalatesToAPerson(t *testing.T) {
 	// Asking again returns the one already open.
 	var conflict ActionRequest
 	for _, id := range escalations {
-		if e, _ := f.store.LoadActionRequest(id); strings.Contains(e.Request.Question, "disagree") {
+		if e, _ := ActionHistoryFor(f.store).LoadActionRequest(id); strings.Contains(e.Request.Question, "disagree") {
 			conflict = e.Request
 		}
 	}
@@ -320,7 +320,7 @@ func TestDelegatedReviewFulfillmentOnRead(t *testing.T) {
 	if err := os.Remove(conclusion); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := f.store.LoadActionRequest(view.Request.ID); err != nil || v.State == ActionStateFulfilled || v.Satisfaction == SatisfactionSatisfied || !strings.Contains(strings.Join(v.Limitations, ";"), "does not verify") {
+	if v, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID); err != nil || v.State == ActionStateFulfilled || v.Satisfaction == SatisfactionSatisfied || !strings.Contains(strings.Join(v.Limitations, ";"), "does not verify") {
 		t.Fatalf("an unverifiable fulfilment: %+v %v", v, err)
 	}
 	if err := os.WriteFile(conclusion, raw, 0o644); err != nil {
@@ -331,10 +331,10 @@ func TestDelegatedReviewFulfillmentOnRead(t *testing.T) {
 	if err := os.WriteFile(policy, append(praw, ' '), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := f.store.LoadActionRequest(view.Request.ID); err != nil || v.State != ActionStateFulfilled || v.Satisfaction == SatisfactionSatisfied || !strings.Contains(strings.Join(v.Limitations, ";"), "changed since") {
+	if v, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID); err != nil || v.State != ActionStateFulfilled || v.Satisfaction == SatisfactionSatisfied || !strings.Contains(strings.Join(v.Limitations, ";"), "changed since") {
 		t.Fatalf("a fulfilled request after the scope moved on: %+v %v", v, err)
 	}
-	if _, err := f.store.ListActionRequests(); err != nil {
+	if _, err := ActionHistoryFor(f.store).ListActionRequests(); err != nil {
 		t.Fatalf("the journals became unreadable: %v", err)
 	}
 }
@@ -378,7 +378,7 @@ func TestDelegatedReviewRequestRefusesOtherBriefsAndRefusedConclusions(t *testin
 // writer that bypasses the engine would.
 func appendForgedEvent(t *testing.T, s Store, id string, event ActionEvent) {
 	t.Helper()
-	view, err := s.LoadActionRequest(id)
+	view, err := ActionHistoryFor(s).LoadActionRequest(id)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -408,7 +408,7 @@ func TestForgedFulfillmentsSatisfyNothing(t *testing.T) {
 		Fulfillment: &ActionFulfillment{RunID: "rrn-0000000000000000", ProofID: "rrp-" + strings.Repeat("0", 64), Decision: "approved", Destination: ReviewDestinationAttestation,
 			Recorded: ".pose/review-attestations/rva-0000000000000000.json", Runner: "agent:forger", Channel: "cli"}}
 	appendForgedEvent(t, f.store, view.Request.ID, forged)
-	if v, err := f.store.LoadActionRequest(view.Request.ID); err != nil || v.State == ActionStateFulfilled || v.Satisfaction == SatisfactionSatisfied {
+	if v, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID); err != nil || v.State == ActionStateFulfilled || v.Satisfaction == SatisfactionSatisfied {
 		t.Fatalf("a forged fulfilment counted while current: %+v %v", v.State, err)
 	}
 	// Nor does it end the wait (review round 4, R4-F03).
@@ -420,20 +420,20 @@ func TestForgedFulfillmentsSatisfyNothing(t *testing.T) {
 	if err := os.WriteFile(policy, append(raw, ' '), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := f.store.LoadActionRequest(view.Request.ID); err != nil || v.State == ActionStateFulfilled || v.Satisfaction == SatisfactionSatisfied {
+	if v, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID); err != nil || v.State == ActionStateFulfilled || v.Satisfaction == SatisfactionSatisfied {
 		t.Fatalf("a forged fulfilment counted once the scope moved on: %+v %v", v.State, err)
 	}
-	approval, err := f.store.OpenActionRequest(ActionRequest{Origin: "spec:backend", Kind: ActionApproval, Question: "Approve?", RequestedBy: ActionPrincipal{Principal: "agent:implementer"},
+	approval, err := ActionWrites(f.store).OpenActionRequest(ActionRequest{Origin: "spec:backend", Kind: ActionApproval, Question: "Approve?", RequestedBy: ActionPrincipal{Principal: "agent:implementer"},
 		Recipient: ObligationActor{Role: "maintainer"}, Targets: []NodeRef{{}}, Effects: []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}}}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	forged.RequestDigest = approval.Request.RequestDigest
 	appendForgedEvent(t, f.store, approval.Request.ID, forged)
-	if v, err := f.store.LoadActionRequest(approval.Request.ID); err != nil || v.State != ActionStateOpen {
+	if v, err := ActionHistoryFor(f.store).LoadActionRequest(approval.Request.ID); err != nil || v.State != ActionStateOpen {
 		t.Fatalf("a fulfilment on an approval: %+v %v", v.State, err)
 	}
-	if _, err := f.store.ListActionRequests(); err != nil {
+	if _, err := ActionHistoryFor(f.store).ListActionRequests(); err != nil {
 		t.Fatalf("the journals became unreadable: %v", err)
 	}
 }
@@ -543,7 +543,7 @@ func TestFulfillmentHeaderIsBound(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"actor":"agent:runner"`, `"actor":"human:invented"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if v, err := f.store.LoadActionRequest(view.Request.ID); err != nil || v.Satisfaction == SatisfactionSatisfied || v.AnsweredBy == "human:invented" {
+	if v, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID); err != nil || v.Satisfaction == SatisfactionSatisfied || v.AnsweredBy == "human:invented" {
 		t.Fatalf("a rewritten header counted: %+v %v", v.AnsweredBy, err)
 	}
 }
@@ -563,7 +563,7 @@ func TestEscalationsKeepTheirTargetsAndEffects(t *testing.T) {
 	if err != nil || second == first {
 		t.Fatalf("other effects reused %s: %s %v", first, second, err)
 	}
-	e, _ := f.store.LoadActionRequest(second)
+	e, _ := ActionHistoryFor(f.store).LoadActionRequest(second)
 	if len(e.Request.Effects) != 1 || e.Request.Effects[0].Phase != PhaseExecution {
 		t.Fatalf("the effects were dropped: %+v", e.Request.Effects)
 	}
@@ -628,7 +628,7 @@ func TestAStaleFulfilledRequestIsReplaced(t *testing.T) {
 	if err := os.WriteFile(policy, append(raw, ' '), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	stale, _ := f.store.LoadActionRequest(view.Request.ID)
+	stale, _ := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID)
 	if stale.NextStep == nil || stale.NextStep.Kind != "replace-request" || !strings.Contains(stale.NextStep.Reason, "--supersedes "+view.Request.ID) {
 		t.Fatalf("the stale request has no way forward: %+v", stale.NextStep)
 	}
@@ -642,13 +642,13 @@ func TestAStaleFulfilledRequestIsReplaced(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	successor, err := f.store.OpenActionRequestAuthorized(ActionRequest{Origin: "spec:backend", Kind: ActionDelegatedReview, Question: "Review spec:backend again",
+	successor, err := ActionWrites(f.store).OpenActionRequestAuthorized(ActionRequest{Origin: "spec:backend", Kind: ActionDelegatedReview, Question: "Review spec:backend again",
 		RequestedBy: ActionPrincipal{Principal: "agent:implementer"}, Targets: []NodeRef{{Kind: "requirement", ID: "R1"}},
 		Effects: []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}}, Review: &m, Supersedes: view.Request.ID}, nil, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if old, _ := f.store.LoadActionRequest(view.Request.ID); old.State != ActionStateSuperseded || old.FulfilledSeq != stale.FulfilledSeq {
+	if old, _ := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID); old.State != ActionStateSuperseded || old.FulfilledSeq != stale.FulfilledSeq {
 		t.Fatalf("the predecessor was not retired, or lost its fulfilment: %s %d", old.State, old.FulfilledSeq)
 	}
 	// The second review is the bundle's second round: it states its sweep.
@@ -729,7 +729,7 @@ func TestReplacingWithAnUnreadableInventoryIsRefused(t *testing.T) {
 	if _, err := f.store.EscalateDelegatedReviewReplacing(successorOf, EscalationPersonRequired, "Who reviews it?", "", nil, view.Request.ID, nil, "", time.Now()); err == nil {
 		t.Fatal("an escalation was opened over an unreadable inventory")
 	}
-	if old, err := f.store.LoadActionRequest(view.Request.ID); err != nil || old.State != ActionStateOpen {
+	if old, err := ActionHistoryFor(f.store).LoadActionRequest(view.Request.ID); err != nil || old.State != ActionStateOpen {
 		t.Fatalf("the predecessor changed: %s %v", old.State, err)
 	}
 }

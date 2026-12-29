@@ -276,7 +276,7 @@ func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testi
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--dry-run", "--json"); code == 0 {
 		t.Fatal("preview claimed an available agent", out)
 	}
-	if requests, err := (posemodel.Store{Root: root}).ListActionRequests(); err != nil || len(requests) != 0 {
+	if requests, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).ListActionRequests(); err != nil || len(requests) != 0 {
 		t.Fatal("preview opened an escalation", requests, err)
 	}
 	var firstID string
@@ -300,7 +300,7 @@ func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testi
 	if id, err := s.EscalateUnavailableDelegation("spec:alpha", "review", "still unavailable", time.Now().Add(time.Minute)); err != nil || id != firstID {
 		t.Fatal("time changed the escalation identity", id, err)
 	}
-	requests, err := s.ListActionRequests()
+	requests, err := posemodel.ActionHistoryFor(s).ListActionRequests()
 	if err != nil || len(requests) != 1 {
 		t.Fatal(requests, err)
 	}
@@ -333,7 +333,7 @@ func TestDelegatedReviewCapabilityPersonAndSameModelEscalate(t *testing.T) {
 				t.Fatal(code, out)
 			}
 			s := posemodel.Store{Root: root}
-			a, err := s.LoadActionRequest(doc.Escalation)
+			a, err := posemodel.ActionHistoryFor(s).LoadActionRequest(doc.Escalation)
 			if err != nil || a.Request.Kind != posemodel.ActionDecision || a.Request.Recipient.Role != "maintainer" || len(a.Request.Options) == 0 {
 				t.Fatal(a, err)
 			}
@@ -406,7 +406,7 @@ func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
 				t.Fatal(preview)
 			}
 			s := posemodel.Store{Root: root}
-			if requests, err := s.ListActionRequests(); err != nil || len(requests) != 0 {
+			if requests, err := posemodel.ActionHistoryFor(s).ListActionRequests(); err != nil || len(requests) != 0 {
 				t.Fatal("preview mutated", requests, err)
 			}
 			args["apply"] = true
@@ -418,7 +418,7 @@ func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
 			if retry := call("pose_delegate_start", args); retry["escalation"] != id {
 				t.Fatal(retry)
 			}
-			if requests, err := s.ListActionRequests(); err != nil || len(requests) != 1 {
+			if requests, err := posemodel.ActionHistoryFor(s).ListActionRequests(); err != nil || len(requests) != 1 {
 				t.Fatal(requests, err)
 			}
 			if runs, losses, err := posemodel.ReviewRuns(s).ReadReviewRuns(""); err != nil || len(runs) != 0 || len(losses) != 0 {

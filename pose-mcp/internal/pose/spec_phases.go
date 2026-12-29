@@ -241,7 +241,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 			}
 		}
 		if !hasStart {
-			if record, ok, err := s.GetStartRecord(sp.Slug); err == nil && ok && record.Spec == sp.Slug && record.Phase == "started" {
+			if record, ok, err := Starts(s).GetStartRecord(sp.Slug); err == nil && ok && record.Spec == sp.Slug && record.Phase == "started" {
 				local = append(local, ActivityEvent{Kind: settingapi.ActivitySpecStarted, OccurredAt: record.RecordedAt, EventID: record.PlanDigest})
 			}
 		}

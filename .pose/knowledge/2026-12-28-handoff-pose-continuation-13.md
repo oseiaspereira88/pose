@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 200 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 173 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -643,6 +643,57 @@ R1 e R2 seguem pendentes. Ainda há operações de início de spec,
 pedidos de ação e coordenação de fechamento em Store. Falta comparar
 integralmente os índices e bundles no pose-dist.
 
+### Décima sétima passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 200 para 173 métodos, menos 590 desde 3a97c048f.
+Saíram 21 públicos e seis privados. O teto por AST acompanha os
+122 públicos, 51 privados e 17 campos além de Root e FS.
+
+A. StartReader calcula a prévia e consulta o registro. StartWriter
+associa o diário à operação sob bloqueio para aplicar, retomar ou
+cancelar. TestStartReadersRecoverPublishedTransition interrompe o início
+depois de publicar a transição, reabre o projeto, recusa outro digest
+e conclui o registro com o digest original.
+
+B. ActionHistory reconstrói as solicitações. ActionPreparation faz as
+prévias. ActionWriter relê o material e confere o conjunto de projetos
+sob bloqueio antes de publicar. A leitura de cumprimento delegado usa
+dependências da operação. A inicialização do produtor de obrigações
+rompe o ciclo entre o histórico e a governança.
+TestActionWriterRechecksAuthorityAfterPreflight revoga o papel após
+a prévia e verifica que a recusa mantém a revisão do diário.
+
+C. StateReader consulta o estado persistido e a política pela raiz.
+PointerReader resolve as referências na visão de arquivos da operação.
+TestStatePointersUsePreviewWithoutPublishingEvidence verifica que uma
+referência resolvida na prévia continua ausente no checkout.
+
+Entre os binários de 200 e 173 métodos coincidiram os códigos e as
+saídas de 60 chamadas CLI, além de 120 respostas MCP com as exclusões
+temporais da passagem anterior. Cada um dos quatro campos obrigatórios
+de pose_action_open foi omitido isoladamente. À parte, em 100 chamadas
+com objeto vazio por binário, ambos variaram entre as quatro mensagens
+de campo ausente. A validação percorre um mapa sem ordem definida.
+No clone de 3a97c048f, specs --json foi idêntico byte a byte e as 1.244
+obrigações do Attention coincidiram após as exclusões temporais da
+terceira passagem.
+
+Passaram build, vet e compilação dos testes de todos os pacotes.
+Sem duplicações, passaram 206 testes do motor, 75 da CLI e 18 do MCP.
+Passaram os 14 casos com -race. A única falha foi
+TestAMissingTimestampStaysUnknown, reproduzida em 3086b7da8.
+O teste espera uma idade de 3.600 segundos. conditionTiming descarta
+históricos com sequência ou horário inválido e a distribuição ficou
+sem amostras. A regra de medição foi preservada.
+
+Os diagnósticos sem persistência continuam apontando três lacunas de
+integração e quatro marcadores sem cobertura, com as mesmas duas fontes
+ilegíveis. O recálculo das avaliações foi exercitado sem incorporar os
+artefatos derivados. A suíte integral não foi repetida.
+R1 e R2 continuam pendentes. Restam operações de fechamento, checkpoints
+e coordenação de releases, entre outras, além da equivalência integral
+no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -743,7 +794,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 200 métodos.
+   retirar métodos públicos. Preservar o teto de 173 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

@@ -184,7 +184,7 @@ type actionProjection struct {
 }
 
 func actionProjectionFor(s Store) actionProjection {
-	return actionProjection{root: s.Root, files: s.fsys(), list: s.ListActionRequests,
+	return actionProjection{root: s.Root, files: s.fsys(), list: ActionHistoryFor(s).ListActionRequests,
 		destinations: actionMaterialsFor(s).actionDestinations, policy: (DelegationSettings{Root: s.Root}).LoadDelegationPolicy,
 		availability: Delegations(s).DelegationAvailabilityOf, checkResolution: actionResolutionPolicyFor(s).prepareActionResolutionAgainst}
 }

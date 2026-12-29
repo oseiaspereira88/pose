@@ -134,10 +134,10 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			if err := os.WriteFile(journal, []byte("unchanged"), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.LoadActionRequest(id); err == nil {
+			if _, err := ActionHistoryFor(s).LoadActionRequest(id); err == nil {
 				t.Error("linked journal load accepted")
 			}
-			if _, err := s.appendActionEvent(id, ActionEvent{}, -1, time.Now()); err == nil {
+			if _, err := ActionWrites(s).appendActionEvent(id, ActionEvent{}, -1, time.Now()); err == nil {
 				t.Error("linked journal append accepted")
 			}
 			if recording.reads != 0 {

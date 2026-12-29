@@ -170,7 +170,7 @@ func TestATransferWaitsForNoLifecycleWriterOfItsSpecs(t *testing.T) {
 
 func TestStartRefusesWhileAnotherLifecycleWriterHoldsItsSpec(t *testing.T) {
 	store, _ := startFixture(t, true, "---\nslug: work\nstatus: draft\ncreated_at: 2026-09-27\n---\n\n# Spec: work\n\n## 2. Requirements\n\n- R1: One.\n")
-	plan, err := store.PreviewStart("work")
+	plan, err := Starts(store).PreviewStart("work")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,13 +178,13 @@ func TestStartRefusesWhileAnotherLifecycleWriterHoldsItsSpec(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = store.ApplyStart(plan, plan.Digest, nil)
+	_, err = StartWrites(store).ApplyStart(plan, plan.Digest, nil)
 	unlock()
 	var held *StartLockError
 	if !errors.As(err, &held) || held.Owner == nil || held.Owner.Operation != "close.transition" {
 		t.Fatalf("a start interleaved with a close: %v", err)
 	}
-	if record, err := store.ApplyStart(plan, plan.Digest, nil); err != nil || record.Phase != "started" {
+	if record, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil); err != nil || record.Phase != "started" {
 		t.Fatalf("the start after the close released: %+v %v", record, err)
 	}
 }

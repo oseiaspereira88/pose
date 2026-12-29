@@ -40,7 +40,7 @@ func TestNextWorkRead(t *testing.T) {
 	if item, err := s.NextWork("spec:work"); err != nil || item.Action != "start" || item.Claimed {
 		t.Fatal(item, err)
 	}
-	if _, ok, err := s.GetStartRecord("work"); err != nil || ok {
+	if _, ok, err := Starts(s).GetStartRecord("work"); err != nil || ok {
 		t.Fatal(err)
 	}
 	if _, err := s.NextWork("review:spec:../bad"); err == nil {

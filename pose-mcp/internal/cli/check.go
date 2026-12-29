@@ -1950,7 +1950,7 @@ func historyBaselineProblems(files pose.Files, root string, policy pose.Artifact
 			problems = append(problems, fmt.Sprintf("moved forward from %s to %s at %s without an answered action request", short(prev.baseline), short(cur.baseline), cur.where))
 			continue
 		}
-		view, err := store.LoadActionRequest(cur.approval)
+		view, err := pose.ActionHistoryFor(store).LoadActionRequest(cur.approval)
 		if err != nil || view.Answer == "" {
 			problems = append(problems, fmt.Sprintf("moved forward at %s naming action request %s, which is not answered", cur.where, cur.approval))
 		}

@@ -83,36 +83,36 @@ func atomicStartCutoff(readPolicy func() (ReviewPolicy, error)) string {
 
 // PreviewStart builds the plan. It reads the spec, its readiness, the declared
 // review plan and the contract-node baseline, and writes nothing.
-func (s Store) PreviewStart(slug string) (StartPlan, error) {
+func (s StartReader) PreviewStart(slug string) (StartPlan, error) {
 	plan := StartPlan{SchemaVersion: StartSchemaVersion, Spec: slug, WaitingOn: []WaitingRef{}, Obligations: []string{}}
-	spec, err := Specs(s).Get(slug)
+	spec, err := s.spec(slug)
 	if err != nil {
 		return plan, err
 	}
-	raw, err := s.fsys().ReadFile(spec.Path)
+	raw, err := s.files.ReadFile(spec.Path)
 	if err != nil {
 		return plan, err
 	}
-	rel, err := filepath.Rel(s.Root, spec.Path)
+	rel, err := filepath.Rel(s.root, spec.Path)
 	if err != nil {
 		return plan, err
 	}
 	plan.SpecPath = filepath.ToSlash(rel)
 	plan.SpecDigest = digestHex(raw)
-	plan.Revision = gitHeadAtRootIn(s.fsys(), s.Root, "start")
+	plan.Revision = gitHeadAtRootIn(s.files, s.root, "start")
 	plan.FromStatus = spec.Status
-	readiness, readErr := s.SpecReadiness(slug)
+	readiness, readErr := s.readiness(slug)
 	if readErr == nil {
 		plan.Ready, plan.WaitingOn, plan.Reason = readiness.Ready, readiness.WaitingOn, readiness.Reason
 	}
 	plan.CheckReadiness(readErr, func(waiting []WaitingRef) ([]string, bool) {
-		return deferredStartDependencies(SettingsReader(s).Load, waiting)
+		return deferredStartDependencies(s.loadSettings, waiting)
 	}, func() ([]WaitingRef, error) {
-		adopted, err := ReviewSettingsFor(s).AgencyReadinessAdopted()
+		adopted, err := s.settings.AgencyReadinessAdopted()
 		if err != nil || !adopted {
 			return nil, nil
 		}
-		restrictions, err := s.GovernedEffectRestrictions(PhaseStart, []string{slug})
+		restrictions, err := s.restrictions(PhaseStart, []string{slug})
 		if err != nil {
 			return nil, err
 		}
@@ -126,20 +126,17 @@ func (s Store) PreviewStart(slug string) (StartPlan, error) {
 	for _, criterion := range plan.Obligations {
 		plan.ObligationItems = append(plan.ObligationItems, NewDiagnostic("review-criterion-owed", "review criterion "+criterion+" is answered at closeout", "spec:"+slug+"#criterion:"+criterion))
 	}
-	plan.Baseline = ProjectContractNodesIn(s.fsys(), slug, spec.Body)
+	plan.Baseline = ProjectContractNodesIn(s.files, slug, spec.Body)
 	plan.Digest = plan.PlanDigest()
-	plan.Warnings = Progress(s).StartWarnings(slug)
+	plan.Warnings = s.warnings(slug)
 	return plan, nil
 }
 
 // startObligations lists the criteria the declared review plan will ask for.
 // It needs no future structural delta; once a subject exists the same call
 // recomputes them from what is observed.
-func (s Store) startObligations(slug string) []string {
-	if s.indexPin == nil {
-		s = s.PinIndexes()
-	}
-	plan, err := s.ReviewPlan("spec:" + slug)
+func (s StartReader) startObligations(slug string) []string {
+	plan, err := s.reviewPlan("spec:" + slug)
 	if err != nil {
 		return []string{}
 	}
@@ -151,22 +148,22 @@ func (s Store) startObligations(slug string) []string {
 	return out
 }
 
-func startJournal(s Store) specapi.StartJournal[WaitingRef, Diagnostic, ContractNodesProjection] {
-	files := s.fsys()
-	path := func(rel string) string { return filepath.Join(s.Root, filepath.FromSlash(rel)) }
-	return specapi.StartJournal[WaitingRef, Diagnostic, ContractNodesProjection]{
-		Adopted: ReviewSettingsFor(s).AtomicStartAdopted, Validate: ValidateSlug, Preview: s.PreviewStart, Clock: engineEffects(),
-		Lock: func(slug, op string) (func(), error) { return lockStart(s.Root, slug, op) },
+func startJournal(s StartReader) startRecords {
+	files := s.files
+	path := func(rel string) string { return filepath.Join(s.root, filepath.FromSlash(rel)) }
+	return startRecords{
+		Adopted: s.settings.AtomicStartAdopted, Validate: ValidateSlug, Preview: s.PreviewStart, Clock: engineEffects(),
+		Lock: func(slug, op string) (func(), error) { return lockStart(s.root, slug, op) },
 		ReadRecord: func(slug string) (StartRecord, bool, error) {
-			return readStartRecordIn(files, startRecordPath(s.Root, slug))
+			return readStartRecordIn(files, startRecordPath(s.root, slug))
 		},
 		WriteRecord: func(slug string, r StartRecord, exclusive bool) error {
-			return writeStartRecordIn(files, startRecordPath(s.Root, slug), r, exclusive)
+			return writeStartRecordIn(files, startRecordPath(s.root, slug), r, exclusive)
 		},
-		RemoveRecord: func(slug string) error { return files.Remove(startRecordPath(s.Root, slug)) },
+		RemoveRecord: func(slug string) error { return files.Remove(startRecordPath(s.root, slug)) },
 		ReadSource:   func(rel string) ([]byte, error) { return files.ReadFile(path(rel)) },
 		ReadBySlug: func(slug string) ([]byte, error) {
-			sp, err := Specs(s).Get(slug)
+			sp, err := s.spec(slug)
 			if err != nil {
 				return nil, err
 			}
@@ -181,15 +178,15 @@ func startJournal(s Store) specapi.StartJournal[WaitingRef, Diagnostic, Contract
 // ApplyStart records the baseline and moves the spec to in-progress. The
 // plan must still describe the repository; the same plan again is a no-op or
 // resumes an interrupted run, and any other plan for a started spec fails.
-func (s Store) ApplyStart(plan StartPlan, expectedDigest string, failAfter StartFailureHook) (StartRecord, error) {
+func (s StartWriter) ApplyStart(plan StartPlan, expectedDigest string, failAfter StartFailureHook) (StartRecord, error) {
 	return s.startForAgent(plan, expectedDigest, failAfter, "")
 }
 
-func (s Store) startForAgent(plan StartPlan, expectedDigest string, failAfter StartFailureHook, agent string) (StartRecord, error) {
+func (s StartWriter) startForAgent(plan StartPlan, expectedDigest string, failAfter StartFailureHook, agent string) (StartRecord, error) {
 	var result StartRecord
-	err := s.withGovernanceWriteGuard("start.apply", func(guarded Store) error {
+	err := s.guard("start.apply", func(journal startRecords) error {
 		var err error
-		result, err = startJournal(guarded).Apply(plan, expectedDigest, failAfter, agent != "")
+		result, err = journal.Apply(plan, expectedDigest, failAfter, agent != "")
 		return err
 	})
 	if err == nil && result.Phase == "started" {
@@ -197,7 +194,7 @@ func (s Store) startForAgent(plan StartPlan, expectedDigest string, failAfter St
 		if agent != "" {
 			payload["adapter"] = agent
 		}
-		emitActivity(s.recordActivityAt, settingapi.ActivitySpecStarted, result.Spec, payload, result.PlanDigest)
+		emitActivity(s.activity, settingapi.ActivitySpecStarted, result.Spec, payload, result.PlanDigest)
 	}
 	return result, err
 }
@@ -209,18 +206,18 @@ func (s Store) startForAgent(plan StartPlan, expectedDigest string, failAfter St
 // pose-cli-mcp-operation-results R6). It refuses with
 // transition-not-published when the spec has not moved. failAfter observes
 // the phases it reaches, as in ApplyStart.
-func (s Store) ResumeStart(slug, digest string, failAfter StartFailureHook) (StartRecord, error) {
+func (s StartWriter) ResumeStart(slug, digest string, failAfter StartFailureHook) (StartRecord, error) {
 	var result StartRecord
-	err := s.withGovernanceWriteGuard("start.resume", func(guarded Store) error {
+	err := s.guard("start.resume", func(journal startRecords) error {
 		var err error
-		result, err = startJournal(guarded).Resume(slug, digest, failAfter)
+		result, err = journal.Resume(slug, digest, failAfter)
 		return err
 	})
 	// A recovered start is a start: it emits the event the interrupted
 	// apply did not, under the same identity, so an apply that did emit is
 	// not counted twice (batch round 24, AJ6StartRecovery).
 	if err == nil && result.Phase == "started" {
-		emitActivity(s.recordActivityAt, settingapi.ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
+		emitActivity(s.activity, settingapi.ActivitySpecStarted, result.Spec, map[string]string{"status": "in-progress"}, result.PlanDigest)
 	}
 	return result, err
 }
@@ -237,40 +234,40 @@ const (
 // StartRecovery classifies what a start recorded for digest can still do,
 // so a failure never promises a retry that cannot finish (spec
 // pose-cli-mcp-operation-results R6).
-func (s Store) StartRecovery(slug, digest string) (string, error) {
+func (s StartReader) StartRecovery(slug, digest string) (string, error) {
 	return startJournal(s).Recovery(slug, digest)
 }
 
 // CancelStart undoes a start that recorded its baseline but never moved the
 // spec, so no half transition is left behind.
-func (s Store) CancelStart(slug string) error {
-	return s.withGovernanceWriteGuard("start.cancel", func(guarded Store) error {
-		return startJournal(guarded).Cancel(slug)
+func (s StartWriter) CancelStart(slug string) error {
+	return s.guard("start.cancel", func(journal startRecords) error {
+		return journal.Cancel(slug)
 	})
 }
 
 // GetStartStatus classifies the current nodes against the recorded baseline
 // and lists what needs reconciliation. It never writes.
-func (s Store) GetStartStatus(slug string) (StartStatus, error) {
+func (s StartReader) GetStartStatus(slug string) (StartStatus, error) {
 	status := StartStatus{SchemaVersion: StartSchemaVersion, Spec: slug, Phase: "not-started", Nodes: []NodeOrigin{}}
-	spec, err := Specs(s).Get(slug)
+	spec, err := s.spec(slug)
 	if err != nil {
 		return status, err
 	}
 	status.Status = spec.Status
 	status.Obligations = s.startObligations(slug)
-	adopted, err := ReviewSettingsFor(s).AtomicStartAdopted()
+	adopted, err := s.settings.AtomicStartAdopted()
 	if err != nil {
 		return status, err
 	}
 	status.CapabilityAdopt = adopted
-	if lock, err := (StartLocks{Root: s.Root}).StartLockState(slug); err != nil {
+	if lock, err := (StartLocks{Root: s.root}).StartLockState(slug); err != nil {
 		status.Reconciliation = append(status.Reconciliation, "start lock is unreadable: "+err.Error())
 	} else {
 		status.Lock = lock
 	}
-	current := ProjectContractNodesIn(s.fsys(), slug, spec.Body)
-	record, exists, err := readStartRecordIn(s.fsys(), startRecordPath(s.Root, slug))
+	current := ProjectContractNodesIn(s.files, slug, spec.Body)
+	record, exists, err := readStartRecordIn(s.files, startRecordPath(s.root, slug))
 	if err != nil {
 		status.Reconciliation = append(status.Reconciliation, "start record is unreadable: "+err.Error())
 		exists = false
@@ -284,7 +281,7 @@ func (s Store) GetStartStatus(slug string) (StartStatus, error) {
 			// capability: it is reported, never blocked (spec
 			// pose-atomic-start-adoption-cutoff). Without a cutoff the
 			// capability applies to every spec, as before.
-			if cutoff := atomicStartCutoff(ReviewSettingsFor(s).GetReviewPolicy); cutoff != "" && spec.CreatedAt != "" && spec.CreatedAt < cutoff {
+			if cutoff := atomicStartCutoff(s.settings.GetReviewPolicy); cutoff != "" && spec.CreatedAt != "" && spec.CreatedAt < cutoff {
 				status.Notes = append(status.Notes, fmt.Sprintf("spec was created on %s, before atomic start was adopted on %s; its nodes stay legacy-unbaselined and nothing is required", spec.CreatedAt, cutoff))
 			} else {
 				status.Reconciliation = append(status.Reconciliation, fmt.Sprintf("spec is %s without a recorded start; its nodes stay legacy-unbaselined until a baseline is recorded explicitly", spec.Status))
@@ -323,11 +320,11 @@ func (s Store) GetStartStatus(slug string) (StartStatus, error) {
 }
 
 // GetStartRecord returns the recorded start of a spec, if any.
-func (s Store) GetStartRecord(slug string) (StartRecord, bool, error) {
+func (s StartReader) GetStartRecord(slug string) (StartRecord, bool, error) {
 	if ValidateSlug(slug) != nil {
 		return StartRecord{}, false, startError("invalid-spec")
 	}
-	return readStartRecordIn(s.fsys(), startRecordPath(s.Root, slug))
+	return readStartRecordIn(s.files, startRecordPath(s.root, slug))
 }
 
 func readStartRecord(path string) (StartRecord, bool, error) {
@@ -440,4 +437,50 @@ func deferredStartDependencies(load func() (settingapi.ProjectSettings, error), 
 		pending = append(pending, w.Ref)
 	}
 	return pending, true
+}
+
+// StartReader assembles the plan and inspects the durable start record.
+// Pin the index only when review obligations are actually requested.
+type StartReader struct {
+	root         string
+	files        Files
+	spec         func(string) (*Spec, error)
+	settings     ReviewSettings
+	loadSettings func() (settingapi.ProjectSettings, error)
+	readiness    func(string) (*Readiness, error)
+	restrictions func(string, []string) ([]Obligation, error)
+	reviewPlan   func(string) (ReviewPlan, error)
+	warnings     func(string) []string
+}
+
+func Starts(s Store) StartReader {
+	return StartReader{
+		root: s.Root, files: s.fsys(), spec: Specs(s).Get,
+		settings: ReviewSettingsFor(s), loadSettings: SettingsReader(s).Load,
+		readiness: s.SpecReadiness, restrictions: s.GovernedEffectRestrictions,
+		reviewPlan: func(ref string) (ReviewPlan, error) {
+			current := s
+			if current.indexPin == nil {
+				current = current.PinIndexes()
+			}
+			return current.ReviewPlan(ref)
+		},
+		warnings: Progress(s).StartWarnings,
+	}
+}
+
+type startRecords = specapi.StartJournal[WaitingRef, Diagnostic, ContractNodesProjection]
+
+// StartWriter binds the journal to the guarded project for every mutation.
+type StartWriter struct {
+	guard    func(string, func(startRecords) error) error
+	activity activityRecorder
+}
+
+func StartWrites(s Store) StartWriter {
+	return StartWriter{activity: s.recordActivityAt, guard: func(operation string, run func(startRecords) error) error {
+		return s.withGovernanceWriteGuard(operation, func(guarded Store) error {
+			return run(startJournal(Starts(guarded)))
+		})
+	}}
 }

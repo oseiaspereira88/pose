@@ -37,7 +37,7 @@ func TestToolsCall_ActionOpen_PreviewsThenRecords(t *testing.T) {
 	if request["id"] == nil || request["id"] != preview["id"] || request["request_digest"] != preview["request_digest"] {
 		t.Fatalf("apply did not record the previewed request: preview %+v, applied %+v", preview, sc)
 	}
-	views, err := pose.Store{Root: root}.ListActionRequests()
+	views, err := pose.ActionHistoryFor(pose.Store{Root: root}).ListActionRequests()
 	if err != nil || len(views) != 1 || views[0].Request.Kind != pose.ActionDecision || len(views[0].Request.Options) != 2 {
 		t.Fatalf("journal: %+v %v", views, err)
 	}

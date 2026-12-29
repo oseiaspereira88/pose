@@ -47,7 +47,7 @@ func TestResidualTriageSignedAcrossCLIAndMCP(t *testing.T) {
 	}
 	d, _ := json.Marshal(pose.TriageDecision{Version: 1, Subject: "spec:storage#task", Snapshot: "f05.json", PreviewDigest: p.Digest, Kind: "defer", Owner: "maintainer", Reason: "test", Condition: "scope", Trigger: "check"})
 	const actor = "human:maintainer"
-	v, err := s.OpenActionRequest(pose.ActionRequest{Origin: "spec:storage", Question: "Defer?", Kind: pose.ActionAcceptance, RequestedBy: pose.ActionPrincipal{Principal: "agent:impl"}, Recipient: pose.ObligationActor{Role: "maintainer"}, Context: string(d), Subject: &pose.ActionSubject{Path: "proof.md"}, Targets: []pose.NodeRef{{Artifact: "self"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseExecution, Mode: pose.EffectAdvisory}}, Options: []pose.ActionOption{{ID: "accept", Consequence: "record intent"}, {ID: "reject", Consequence: "keep intent"}}}, time.Now())
+	v, err := pose.ActionWrites(s).OpenActionRequest(pose.ActionRequest{Origin: "spec:storage", Question: "Defer?", Kind: pose.ActionAcceptance, RequestedBy: pose.ActionPrincipal{Principal: "agent:impl"}, Recipient: pose.ObligationActor{Role: "maintainer"}, Context: string(d), Subject: &pose.ActionSubject{Path: "proof.md"}, Targets: []pose.NodeRef{{Artifact: "self"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseExecution, Mode: pose.EffectAdvisory}}, Options: []pose.ActionOption{{ID: "accept", Consequence: "record intent"}, {ID: "reject", Consequence: "keep intent"}}}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestResidualTriageSignedAcrossCLIAndMCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = s.ResolveActionRequest(pose.ActionResolution{Type: pose.ActionEventAnswered, RequestID: v.Request.ID, RequestDigest: v.Request.RequestDigest, ExpectedRevision: v.Revision, Actor: actor, Answer: "accept", IdempotencyKey: "k1", Signature: string(sig), Channel: "mcp"}, time.Now())
+	_, err = pose.ActionWrites(s).ResolveActionRequest(pose.ActionResolution{Type: pose.ActionEventAnswered, RequestID: v.Request.ID, RequestDigest: v.Request.RequestDigest, ExpectedRevision: v.Revision, Actor: actor, Answer: "accept", IdempotencyKey: "k1", Signature: string(sig), Channel: "mcp"}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -1006,7 +1006,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			a.Authority.Channel = "mcp"
 		}
 		if !a.Apply {
-			preflight, err := store.PreflightActionOpen(r, a.Authority, core.SystemClock().Now())
+			preflight, err := pose.Actions(store).PreflightActionOpen(r, a.Authority, core.SystemClock().Now())
 			prepared := preflight.Request
 			if err != nil {
 				return nil, err
@@ -1022,7 +1022,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			a.Authority.Channel = "mcp"
 		}
-		return store.OpenActionRequestAuthorized(r, a.Authority, core.SystemClock().Now())
+		return pose.ActionWrites(store).OpenActionRequestAuthorized(r, a.Authority, core.SystemClock().Now())
 	case "pose_action_resolve":
 		// The MCP way to record an answer (spec
 		// pose-mcp-action-resolve-signed-only): only an answer the principal
@@ -1066,7 +1066,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 				return nil, fmt.Errorf("pose_action_resolve: required argument %q missing", name)
 			}
 		}
-		view, err := store.LoadActionRequest(a.ID)
+		view, err := pose.ActionHistoryFor(store).LoadActionRequest(a.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -1097,7 +1097,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			statementCommand += " --role " + shellQuote(a.Role)
 		}
 		if !a.Apply {
-			preflight, err := store.PreflightActionResolution(res, core.SystemClock().Now())
+			preflight, err := pose.Actions(store).PreflightActionResolution(res, core.SystemClock().Now())
 			if err != nil {
 				return nil, err
 			}
@@ -1122,7 +1122,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if strings.TrimSpace(a.Signature) == "" && (a.Claim == nil || a.Envelope == nil) {
 			return nil, fmt.Errorf("pose_action_resolve: %w: an answer over MCP needs the principal's proof — a signature by a key registered to %s over the statement the preview returns, or a trusted issuer's claim; a principal name written by an agent is not one", pose.ErrActionVerificationFailed, a.Actor)
 		}
-		return store.ResolveActionRequest(res, core.SystemClock().Now())
+		return pose.ActionWrites(store).ResolveActionRequest(res, core.SystemClock().Now())
 	case "pose_action_fulfil":
 		// The MCP channel of a delegated-review fulfilment (spec
 		// pose-delegated-review-action-fulfillment R9): the same envelope the
@@ -1265,9 +1265,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_action_requests: invalid arguments")
 		}
 		if a.ID != "" {
-			return store.LoadActionRequest(a.ID)
+			return pose.ActionHistoryFor(store).LoadActionRequest(a.ID)
 		}
-		views, err := store.ListActionRequests()
+		views, err := pose.ActionHistoryFor(store).ListActionRequests()
 		if err != nil {
 			return nil, err
 		}
@@ -1343,12 +1343,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if governanceErr != nil {
 			return nil, governanceErr
 		}
-		if !store.HasProjectState() {
+		if !pose.StateFor(store.Root).HasProjectState() {
 			out := map[string]any{"initialized": false, "message": "project state not initialized (run `pose state init`)"}
 			out["effective_governance"] = governance
 			return out, nil
 		}
-		state, err := store.ProjectState(ctx, a.Section)
+		state, err := pose.StateFor(store.Root).ProjectState(ctx, a.Section)
 		if err == nil {
 			state.EffectiveGovernance = &governance
 		}
@@ -1360,11 +1360,11 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_start_status: required argument %q missing", "slug")
 		}
-		plan, err := store.PreviewStart(a.Slug)
+		plan, err := pose.Starts(store).PreviewStart(a.Slug)
 		if err != nil {
 			return nil, fmt.Errorf("pose_start_status: %v", err)
 		}
-		status, err := store.GetStartStatus(a.Slug)
+		status, err := pose.Starts(store).GetStartStatus(a.Slug)
 		if err != nil {
 			return nil, fmt.Errorf("pose_start_status: %v", err)
 		}

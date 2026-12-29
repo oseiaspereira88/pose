@@ -100,7 +100,7 @@ func TestActionRecoveryCLIResumesSamePreparedSuccessor(t *testing.T) {
 		t.Fatal(err)
 	}
 	fault := &recoveryCLIFileFault{Files: pose.NativeFiles(), path: filepath.Join(root, ".pose/actions", prepared.ID+".jsonl")}
-	if _, err := (pose.Store{Root: root, FS: fault}).OpenActionRequest(prepared, time.Now()); !errors.Is(err, pose.ErrActionRecoveryPending) {
+	if _, err := pose.ActionWrites(pose.Store{Root: root, FS: fault}).OpenActionRequest(prepared, time.Now()); !errors.Is(err, pose.ErrActionRecoveryPending) {
 		t.Fatalf("fault not reached: %v", err)
 	}
 	for n := 0; n < 2; n++ {
@@ -109,7 +109,7 @@ func TestActionRecoveryCLIResumesSamePreparedSuccessor(t *testing.T) {
 			t.Fatalf("CLI retry %d: %d %s", n, code, out)
 		}
 	}
-	old, err := (pose.Store{Root: root}).LoadActionRequest(first.Request.ID)
+	old, err := pose.ActionHistoryFor(pose.Store{Root: root}).LoadActionRequest(first.Request.ID)
 	if err != nil || old.Revision != 2 || old.State != pose.ActionStateSuperseded {
 		t.Fatalf("retirement duplicated: %+v %v", old, err)
 	}

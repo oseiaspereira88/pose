@@ -50,11 +50,11 @@ func TestResidualTriageDecision(t *testing.T) {
 		r.Targets = []NodeRef{{Artifact: "self"}}
 		r.Effects = []ObligationEffect{{Phase: PhaseExecution, Mode: EffectAdvisory}}
 		r.Subject = &ActionSubject{Path: "proof.md"}
-		v, err := s.OpenActionRequest(r, now)
+		v, err := ActionWrites(s).OpenActionRequest(r, now)
 		if err != nil {
 			t.Fatal(err)
 		}
-		_, err = s.ResolveActionRequest(signedAnswer(v, key, actor, "accept", "k1", sshSKUserPresent), now)
+		_, err = ActionWrites(s).ResolveActionRequest(signedAnswer(v, key, actor, "accept", "k1", sshSKUserPresent), now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -62,7 +62,7 @@ func TestResidualTriageDecision(t *testing.T) {
 	}
 	id := open("accept-risk", "", now.Add(time.Hour).Format(time.RFC3339))
 	stale := open("defer", "", "")
-	view, e := s.LoadActionRequest(id)
+	view, e := ActionHistoryFor(s).LoadActionRequest(id)
 	if e != nil {
 		t.Fatal(e)
 	}

@@ -462,32 +462,6 @@ func withFulfillmentReplay(prior, event ActionEvent) *ActionEvent {
 	return &out
 }
 
-// fulfillmentEventVerifier is how the journal reader verifies a recorded
-// fulfilment. It is assigned in init: the verification reads review state
-// whose readers, in turn, read action requests.
-var fulfillmentEventVerifier func(Store, ActionRequest, ActionEvent) error
-
-// delegatedReviewSubjectReader is how the journal reader reads the current
-// subject of a delegated-review request, assigned in init for the same
-// reason.
-var delegatedReviewSubjectReader func(Store, ActionReviewRequest) string
-
-// recordedFulfillmentVerifier verifies a fulfilment kept after its subject
-// moved on, assigned in init for the same reason.
-var recordedFulfillmentVerifier func(Store, ActionRequest, ActionFulfillment) error
-
-func init() {
-	recordedFulfillmentVerifier = func(s Store, r ActionRequest, f ActionFulfillment) error {
-		return fulfillmentHistoryFor(s).verifyRecordedFulfillment(r, f)
-	}
-	fulfillmentEventVerifier = func(s Store, r ActionRequest, e ActionEvent) error {
-		return verifyFulfillmentEvent(s.verifyFulfillment, r, e)
-	}
-	delegatedReviewSubjectReader = func(s Store, m ActionReviewRequest) string {
-		return delegatedReviewSubjectDigest(s.Root, Bundles(s).CurrentReviewBundle, m)
-	}
-}
-
 // verifyFulfillmentEvent re-verifies a recorded fulfilment on read: a
 // fulfilment whose run no longer verifies satisfies nothing.
 func verifyFulfillmentEvent(verify fulfillmentVerifier, r ActionRequest, e ActionEvent) error {

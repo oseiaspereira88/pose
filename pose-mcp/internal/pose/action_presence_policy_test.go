@@ -35,7 +35,7 @@ func TestActionPresenceLegacyRequiresMigration(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			_, err = s.ResolveActionRequest(res, now)
+			_, err = ActionWrites(s).ResolveActionRequest(res, now)
 			if !errors.Is(err, ErrActionVerificationFailed) || !strings.Contains(err.Error(), "migration") {
 				t.Errorf("legacy presence bypass did not require explicit migration: %v", err)
 			}
@@ -132,7 +132,7 @@ func TestActionPresenceAdmissionMatrix(t *testing.T) {
 							if err != nil {
 								t.Fatal(err)
 							}
-							after, err := s.ResolveActionRequest(res, now)
+							after, err := ActionWrites(s).ResolveActionRequest(res, now)
 							if want {
 								if err != nil || after.Satisfaction != SatisfactionSatisfied {
 									t.Fatalf("valid answer refused: %+v %v", after, err)
@@ -152,7 +152,7 @@ func TestActionPresenceAdmissionMatrix(t *testing.T) {
 								if e != nil || !bytes.Equal(before, got) {
 									t.Fatalf("refusal wrote journal: %v", e)
 								}
-								current, e := s.LoadActionRequest(view.Request.ID)
+								current, e := ActionHistoryFor(s).LoadActionRequest(view.Request.ID)
 								if e != nil || current.Revision != 1 || current.Satisfaction != SatisfactionPending {
 									t.Fatalf("refusal satisfied request: %+v %v", current, e)
 								}
@@ -183,7 +183,7 @@ func TestActionPresenceIssuerOriginAndMixedProofBindings(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				_, err = s.ResolveActionRequest(res, now)
+				_, err = ActionWrites(s).ResolveActionRequest(res, now)
 				if name == "valid" {
 					if err != nil {
 						t.Fatal(err)
@@ -205,7 +205,7 @@ func TestActionPresenceIssuerOriginAndMixedProofBindings(t *testing.T) {
 func TestActionPresenceHistoricalDisclosureDoesNotAdoptCurrentPolicy(t *testing.T) {
 	now := time.Date(2026, 10, 23, 12, 0, 0, 0, time.UTC)
 	s, view, res := issuerAnswerFixture(t, now, now.Add(time.Hour))
-	if _, err := s.ResolveActionRequest(res, now); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(res, now); err != nil {
 		t.Fatal(err)
 	}
 	path := actionJournalPath(s.Root, view.Request.ID)
@@ -214,7 +214,7 @@ func TestActionPresenceHistoricalDisclosureDoesNotAdoptCurrentPolicy(t *testing.
 		t.Fatal(err)
 	}
 	writeActionPolicy(t, s, keysPolicy("verified", nil, map[string]any{"schema_version": 2, "require_presence": true, "presence_scope": "universal"}))
-	after, err := s.LoadActionRequest(view.Request.ID)
+	after, err := ActionHistoryFor(s).LoadActionRequest(view.Request.ID)
 	if err != nil || after.Assurance != "verified" || after.Satisfaction != SatisfactionSatisfied {
 		t.Fatalf("current policy rewrote history: %+v %v", after, err)
 	}
@@ -271,7 +271,7 @@ func TestActionPresenceDiagnosticsAndInvalidMixedProof(t *testing.T) {
 			if mode == "invalid-signature" {
 				res.Signature = "invalid"
 			}
-			_, err := s.ResolveActionRequest(res, now)
+			_, err := ActionWrites(s).ResolveActionRequest(res, now)
 			if !errors.Is(err, ErrActionVerificationFailed) {
 				t.Fatalf("unexpected acceptance: %v", err)
 			}
@@ -289,7 +289,7 @@ func TestActionPresenceDiagnosticsAndInvalidMixedProof(t *testing.T) {
 					t.Fatalf("diagnostic %s: %v", want, err)
 				}
 			}
-			after, loadErr := s.LoadActionRequest(view.Request.ID)
+			after, loadErr := ActionHistoryFor(s).LoadActionRequest(view.Request.ID)
 			if loadErr != nil || after.Revision != 1 {
 				t.Fatalf("invalid proof changed journal: %+v %v", after, loadErr)
 			}
@@ -301,7 +301,7 @@ func TestActionPresenceLegacyMigrationDoesNotRequireAgentTouch(t *testing.T) {
 	s := actionFixture(t)
 	writeActionPolicy(t, s, keysPolicy("declared", nil, map[string]any{"require_presence": true, "roles": map[string][]string{"maintainer": {"agent:maintainer"}}}))
 	view := openedDecision(t, s)
-	after, err := s.ResolveActionRequest(answer(view, "agent:maintainer", "preserve-v1", "agent"), time.Now())
+	after, err := ActionWrites(s).ResolveActionRequest(answer(view, "agent:maintainer", "preserve-v1", "agent"), time.Now())
 	if err != nil || after.Presence == nil || after.Presence.State != "not-applicable" {
 		t.Fatalf("agent gained/required human presence: %+v %v", after, err)
 	}

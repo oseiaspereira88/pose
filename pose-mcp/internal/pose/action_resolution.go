@@ -164,45 +164,45 @@ func authorizeActionActor(policy ActionPolicy, r ActionRequest, actor, declaredR
 // ResolveActionRequest appends an answer, a cancellation, a waiver or an
 // invalidation, under the request's lock, against the revision the writer
 // read. It returns the derived view after the write.
-func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
+func (s ActionWriter) ResolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
 	var result ActionRequestView
-	events, err := readActionRequestEventsForWrite(s.Root, s.fsys(), res.RequestID)
+	events, err := readActionRequestEventsForWrite(s.root, s.files, res.RequestID)
 	if err != nil {
 		return result, err
 	}
 	request := *events[0].Request
-	project, err := actionResolutionPolicyFor(s).actionResolutionProjectID()
+	project, err := s.projectID()
 	if err != nil {
 		return result, err
 	}
 	if request.Project != project {
 		return result, fmt.Errorf("%w: request %s belongs to %s, this project is %s", ErrActionForeignProject, request.ID, request.Project, project)
 	}
-	initialRequests, err := actionRequestsForRecovery(s.Root, s.fsys(), res.RequestID, request)
+	initialRequests, err := actionRequestsForRecovery(s.root, s.files, res.RequestID, request)
 	if err != nil {
 		return result, err
 	}
-	lockedProjects, err := actionRequestsProjectSet(actionWriteScopeFor(s).actionMaterialProjectSet, initialRequests)
+	lockedProjects, err := actionRequestsProjectSet(s.scope.actionMaterialProjectSet, initialRequests)
 	if err != nil {
 		return result, err
 	}
-	err = s.withExplicitGovernanceWriteGuard("action.request.resolve", governanceProjectIDs(lockedProjects), func(guarded Store) error {
-		freshEvents, err := readActionRequestEventsForWrite(guarded.Root, guarded.fsys(), res.RequestID)
+	err = s.guard("action.request.resolve", governanceProjectIDs(lockedProjects), func(guarded guardedActions) error {
+		freshEvents, err := readActionRequestEventsForWrite(guarded.root, guarded.files, res.RequestID)
 		if err != nil {
 			return err
 		}
-		freshRequests, err := actionRequestsForRecovery(guarded.Root, guarded.fsys(), res.RequestID, *freshEvents[0].Request)
+		freshRequests, err := actionRequestsForRecovery(guarded.root, guarded.files, res.RequestID, *freshEvents[0].Request)
 		if err != nil {
 			return err
 		}
-		observedProjects, err := actionRequestsProjectSet(actionWriteScopeFor(guarded).actionMaterialProjectSet, freshRequests)
+		observedProjects, err := actionRequestsProjectSet(guarded.scope.actionMaterialProjectSet, freshRequests)
 		if err != nil {
 			return err
 		}
 		if err := requireSameGovernanceProjectSet("action.request.resolve", lockedProjects, observedProjects); err != nil {
 			return err
 		}
-		result, err = actionDispatchFor(guarded).resolveActionRequest(res, now)
+		result, err = guarded.dispatch.resolveActionRequest(res, now)
 		return err
 	})
 	return result, err
@@ -464,7 +464,7 @@ type actionDispatch struct {
 }
 
 func actionDispatchFor(s Store) actionDispatch {
-	return actionDispatch{load: s.LoadActionRequest, writeProjectID: s.WriteProjectID,
+	return actionDispatch{load: ActionHistoryFor(s).LoadActionRequest, writeProjectID: s.WriteProjectID,
 		checkResolution:   actionResolutionPolicyFor(s).prepareActionResolutionAgainst,
-		appendActionEvent: s.appendActionEvent, verifyFulfillment: s.verifyFulfillment, fulfillmentEscalations: s.fulfillmentEscalations}
+		appendActionEvent: ActionWrites(s).appendActionEvent, verifyFulfillment: s.verifyFulfillment, fulfillmentEscalations: s.fulfillmentEscalations}
 }

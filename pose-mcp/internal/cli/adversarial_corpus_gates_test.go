@@ -25,16 +25,16 @@ func init() {
 			mustWrite(t, spec, strings.Replace(string(raw), "status: in-progress", "status: draft", 1))
 			mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), `{"schema_version":2,"enabled":false,"profiles":{"spec":"spec-closeout@1"},"agency_readiness_version":1,"atomic_start_version":1}`)
 			s := posemodel.Store{Root: root}
-			plan, err := s.PreviewStart("storage")
+			plan, err := posemodel.Starts(s).PreviewStart("storage")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.OpenActionRequest(posemodel.ActionRequest{Origin: "spec:storage", Kind: posemodel.ActionApproval, Question: "Start now?", Subject: &posemodel.ActionSubject{Node: posemodel.NodeRef{Artifact: "self"}},
+			if _, err := posemodel.ActionWrites(s).OpenActionRequest(posemodel.ActionRequest{Origin: "spec:storage", Kind: posemodel.ActionApproval, Question: "Start now?", Subject: &posemodel.ActionSubject{Node: posemodel.NodeRef{Artifact: "self"}},
 				RequestedBy: posemodel.ActionPrincipal{Principal: "agent:a"}, Recipient: posemodel.ObligationActor{Role: "maintainer"},
 				Targets: []posemodel.NodeRef{{Artifact: "self"}}, Effects: []posemodel.ObligationEffect{{Phase: posemodel.PhaseStart, Mode: posemodel.EffectBlock}}}, time.Now()); err != nil {
 				t.Fatal(err)
 			}
-			_, err = s.ApplyStart(plan, plan.Digest, nil)
+			_, err = posemodel.StartWrites(s).ApplyStart(plan, plan.Digest, nil)
 			return err == nil, "apply after a newer restricting request"
 		}},
 		adversarialCase{"code-change-keeps-judgment", "enforced", "pose-material-equivalence-reuse", func(t *testing.T) (bool, string) {

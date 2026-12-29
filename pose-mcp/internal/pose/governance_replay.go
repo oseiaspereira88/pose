@@ -230,7 +230,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			report.SpecsUnknown += len(specs) - i
 			break
 		}
-		status, err := s.GetStartStatus(spec.Slug)
+		status, err := Starts(s).GetStartStatus(spec.Slug)
 		if err != nil {
 			report.UnknownStartOrigins++
 		} else {

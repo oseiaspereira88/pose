@@ -120,7 +120,7 @@ func (s Store) TriageAction(id, actor, key string, apply bool, now time.Time) (r
 
 func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (TriageResult, error) {
 	out := TriageResult{Version: 1, Effects: "Intent decision only. Delivery obligations, evidence, policy and source disposition remain unchanged."}
-	v, err := s.LoadActionRequest(id)
+	v, err := ActionHistoryFor(s).LoadActionRequest(id)
 	if err != nil {
 		return out, err
 	}
@@ -160,7 +160,7 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	var latest ActionRequestView
 	replay := false
 	for _, h := range out.History {
-		prior, e := s.LoadActionRequest(h.ID)
+		prior, e := ActionHistoryFor(s).LoadActionRequest(h.ID)
 		expected, proofErr := triageReceipt(prior)
 		_, dateErr := time.Parse(time.RFC3339, h.At)
 		expected.At = h.At

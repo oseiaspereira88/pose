@@ -188,7 +188,7 @@ func TestSetupAnswersAndAppliesAReviewRequestAtATerminal(t *testing.T) {
 		t.Fatalf("setup: %s", setupOut)
 	}
 	req := requestFor(t, requests, "contract-nodes")
-	view, _ := posemodel.Store{Root: repo}.LoadActionRequest(req.View.Request.ID)
+	view, _ := posemodel.ActionHistoryFor(posemodel.Store{Root: repo}).LoadActionRequest(req.View.Request.ID)
 	if view.State != posemodel.ActionStateAnswered || view.AnsweredBy != "human:ada" || view.Answer != "adopt" {
 		t.Fatalf("setup did not answer the request as the person: state=%s\n%s", view.State, setupOut)
 	}

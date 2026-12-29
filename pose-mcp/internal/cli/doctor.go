@@ -1390,13 +1390,13 @@ func diagnoseProjectState(root string, add func(string, string, string, string),
 		add("state.artifact", "error", fmt.Sprintf(text("cannot inspect project state: %v", "não foi possível inspecionar o estado: %v"), err), text("check state path permissions; run `pose state`", "confira permissões do estado; rode `pose state`"))
 		return
 	}
-	state, err := store.ProjectState(context.Background(), "")
+	state, err := posemodel.StateFor(store.Root).ProjectState(context.Background(), "")
 	if err != nil {
 		add("state.artifact", "error", fmt.Sprintf(text("cannot read project state: %v", "não foi possível ler o estado: %v"), err), text("run `pose state`; repair the source before refreshing", "rode `pose state`; corrija a origem antes de atualizar"))
 		return
 	}
 	add("state.artifact", "ok", text("project state is readable", "estado do projeto legível"), "")
-	broken := store.ValidatePointers(state)
+	broken := posemodel.Pointers(store).ValidatePointers(state)
 	if len(broken) > 0 {
 		details := broken
 		if len(details) > 10 {

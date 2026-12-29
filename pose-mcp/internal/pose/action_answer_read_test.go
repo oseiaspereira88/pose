@@ -74,14 +74,14 @@ func issuerAnswerFixture(t *testing.T, issued, expires time.Time) (Store, Action
 func TestActionReadRefusesProoflessVerifiedAndDegradesConsumers(t *testing.T) {
 	s := actionFixture(t)
 	view := openedDecision(t, s)
-	if _, err := s.ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "plain"), time.Now()); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "plain"), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	replaceAnswerEvent(t, s, view.Request.ID, func(e *ActionEvent) { e.Assurance = ReviewIdentityAssuranceVerified })
-	if _, err := s.LoadActionRequest(view.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
+	if _, err := ActionHistoryFor(s).LoadActionRequest(view.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
 		t.Fatalf("a label established proof: %v", err)
 	}
-	if _, err := s.ListActionRequests(); !errors.Is(err, ErrActionVerificationFailed) {
+	if _, err := ActionHistoryFor(s).ListActionRequests(); !errors.Is(err, ErrActionVerificationFailed) {
 		t.Fatalf("listing hid the invalid proof: %v", err)
 	}
 	if _, err := s.GovernedEffectRestrictions(PhaseCloseout, []string{"storage"}); !errors.Is(err, ErrActionVerificationFailed) {
@@ -124,11 +124,11 @@ func TestActionReadReverifiesSSHBindingsAndMetadata(t *testing.T) {
 			key := newSSHTestKey(t, false)
 			writeActionPolicy(t, s, keysPolicy("verified", map[string][]string{"human:maintainer": {key.line("")}}, nil))
 			view := openedDecision(t, s)
-			if _, err := s.ResolveActionRequest(signedAnswer(view, key, "human:maintainer", "preserve-v1", "ssh-answer", 0), time.Now()); err != nil {
+			if _, err := ActionWrites(s).ResolveActionRequest(signedAnswer(view, key, "human:maintainer", "preserve-v1", "ssh-answer", 0), time.Now()); err != nil {
 				t.Fatal(err)
 			}
 			replaceAnswerEvent(t, s, view.Request.ID, mutate)
-			if _, err := s.LoadActionRequest(view.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
+			if _, err := ActionHistoryFor(s).LoadActionRequest(view.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
 				t.Fatalf("tampered %s accepted: %v", name, err)
 			}
 		})
@@ -149,11 +149,11 @@ func TestActionReadReverifiesIssuerBindings(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			now := time.Now().UTC().Truncate(time.Second)
 			s, view, res := issuerAnswerFixture(t, now.Add(-time.Minute), now.Add(time.Hour))
-			if _, err := s.ResolveActionRequest(res, now); err != nil {
+			if _, err := ActionWrites(s).ResolveActionRequest(res, now); err != nil {
 				t.Fatal(err)
 			}
 			replaceAnswerEvent(t, s, view.Request.ID, mutate)
-			if _, err := s.LoadActionRequest(view.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
+			if _, err := ActionHistoryFor(s).LoadActionRequest(view.Request.ID); !errors.Is(err, ErrActionVerificationFailed) {
 				t.Fatalf("tampered %s accepted: %v", name, err)
 			}
 		})
@@ -163,10 +163,10 @@ func TestActionReadReverifiesIssuerBindings(t *testing.T) {
 func TestActionReadKeepsHistoricalExpiryAndSecondPrecision(t *testing.T) {
 	at := time.Date(2026, 10, 4, 12, 0, 0, 500000000, time.UTC)
 	s, view, res := issuerAnswerFixture(t, at.Add(-time.Nanosecond), at.Add(time.Nanosecond))
-	if _, err := s.ResolveActionRequest(res, at); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(res, at); err != nil {
 		t.Fatalf("the supplied historical clock was ignored: %v", err)
 	}
-	after, err := s.LoadActionRequest(view.Request.ID)
+	after, err := ActionHistoryFor(s).LoadActionRequest(view.Request.ID)
 	if err != nil || after.Assurance != ReviewIdentityAssuranceVerified || after.Satisfaction != SatisfactionSatisfied {
 		t.Fatalf("a valid historical answer expired on read: %+v %v", after, err)
 	}
@@ -184,10 +184,10 @@ func TestActionClaimRefusesFutureOrReversedExpiryAtWrite(t *testing.T) {
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			s, view, res := issuerAnswerFixture(t, test.issued, test.expires)
-			if _, err := s.ResolveActionRequest(res, now); !errors.Is(err, ErrActionVerificationFailed) {
+			if _, err := ActionWrites(s).ResolveActionRequest(res, now); !errors.Is(err, ErrActionVerificationFailed) {
 				t.Fatalf("bad claim accepted: %v", err)
 			}
-			after, err := s.LoadActionRequest(view.Request.ID)
+			after, err := ActionHistoryFor(s).LoadActionRequest(view.Request.ID)
 			if err != nil || after.Revision != 1 {
 				t.Fatalf("refusal wrote an event: %+v %v", after, err)
 			}
@@ -198,10 +198,10 @@ func TestActionClaimRefusesFutureOrReversedExpiryAtWrite(t *testing.T) {
 func TestActionReadDerivesProofAndPreservesDeclaredAndRotatedSSH(t *testing.T) {
 	s := actionFixture(t)
 	view := openedDecision(t, s)
-	if _, err := s.ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "declared"), time.Now()); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "declared"), time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	after, err := s.LoadActionRequest(view.Request.ID)
+	after, err := ActionHistoryFor(s).LoadActionRequest(view.Request.ID)
 	if err != nil || after.Assurance != ReviewIdentityAssuranceDeclared || after.Satisfaction != SatisfactionSatisfied {
 		t.Fatalf("declared history changed: %+v %v", after, err)
 	}
@@ -209,12 +209,12 @@ func TestActionReadDerivesProofAndPreservesDeclaredAndRotatedSSH(t *testing.T) {
 	key := newSSHTestKey(t, false)
 	writeActionPolicy(t, s, keysPolicy("verified", map[string][]string{"human:maintainer": {key.line("")}}, nil))
 	view = openedDecision(t, s)
-	if _, err := s.ResolveActionRequest(signedAnswer(view, key, "human:maintainer", "preserve-v1", "signed", 0), time.Now()); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(signedAnswer(view, key, "human:maintainer", "preserve-v1", "signed", 0), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	writeActionPolicy(t, s, keysPolicy("verified", nil, nil))
 	replaceAnswerEvent(t, s, view.Request.ID, func(e *ActionEvent) { e.Assurance = "declared" })
-	after, err = s.LoadActionRequest(view.Request.ID)
+	after, err = ActionHistoryFor(s).LoadActionRequest(view.Request.ID)
 	if err != nil || after.Assurance != ReviewIdentityAssuranceVerified {
 		t.Fatalf("proof was replaced by a label or current key membership: %+v %v", after, err)
 	}

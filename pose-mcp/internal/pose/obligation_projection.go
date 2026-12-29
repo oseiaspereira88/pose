@@ -133,7 +133,15 @@ type actionObservation struct {
 }
 
 // The producer seam also permits coverage fault injection in contract tests.
-var actionRequestObligationSource = func(s Store, project string, specs []Spec, global bool, coverage *Coverage, observation actionObservation) ([]Obligation, error) {
+var actionRequestObligationSource func(Store, string, []Spec, bool, *Coverage, actionObservation) ([]Obligation, error)
+
+// A delegated fulfillment can consult governance, which reads this same
+// source. Bind the producer after package variables have been initialized.
+func init() {
+	actionRequestObligationSource = projectActionObligations
+}
+
+func projectActionObligations(s Store, project string, specs []Spec, global bool, coverage *Coverage, observation actionObservation) ([]Obligation, error) {
 	return actionProjectionFor(s).scopedActionObligations(project, specs, global, coverage, observation)
 }
 
@@ -237,7 +245,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return items, errors.Join(err, auditErr)
 		}},
 		{"start", func(store Store) ([]Obligation, error) {
-			return startObligationItems(ReviewSettingsFor(store).AtomicStartAdopted, store.GetStartStatus, project, specs, report.producerState["start"])
+			return startObligationItems(ReviewSettingsFor(store).AtomicStartAdopted, Starts(store).GetStartStatus, project, specs, report.producerState["start"])
 		}},
 		{"followups", func(store Store) ([]Obligation, error) {
 			return followupObligations(store.Root, store.fsys(), store.ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])

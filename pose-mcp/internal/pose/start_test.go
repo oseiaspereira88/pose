@@ -45,11 +45,11 @@ func startFixture(t *testing.T, adopted bool, spec string) (Store, string) {
 func TestABMAtomicStartPreviewIsReadOnlyAndDigestBound(t *testing.T) {
 	store, specPath := startFixture(t, false, startSpecBody)
 	before, _ := os.ReadFile(specPath)
-	first, err := store.PreviewStart("work")
+	first, err := Starts(store).PreviewStart("work")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, _ := store.PreviewStart("work")
+	second, _ := Starts(store).PreviewStart("work")
 	if first.Digest == "" || first.Digest != second.Digest || !first.Ready || first.FromStatus != "draft" || len(first.Baseline.Nodes) != 3 || first.Revision == "" {
 		t.Fatalf("preview is not a stable, ready, digest-bound plan: %+v", first)
 	}
@@ -60,15 +60,15 @@ func TestABMAtomicStartPreviewIsReadOnlyAndDigestBound(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(store.Root, ".pose", "starts")); !os.IsNotExist(err) {
 		t.Fatal("preview created start state")
 	}
-	if _, err := store.ApplyStart(first, first.Digest, nil); err == nil || !strings.Contains(err.Error(), "atomic-start-capability-not-adopted") {
+	if _, err := StartWrites(store).ApplyStart(first, first.Digest, nil); err == nil || !strings.Contains(err.Error(), "atomic-start-capability-not-adopted") {
 		t.Fatalf("apply ran without the capability: %v", err)
 	}
 }
 
 func TestABMAtomicStartApplyRecordsBaselineAndTransitionsOnce(t *testing.T) {
 	store, specPath := startFixture(t, true, startSpecBody)
-	plan, _ := store.PreviewStart("work")
-	record, err := store.ApplyStart(plan, plan.Digest, nil)
+	plan, _ := Starts(store).PreviewStart("work")
+	record, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil)
 	if err != nil || record.Phase != "started" || record.Baseline.Digest != plan.Baseline.Digest {
 		t.Fatalf("apply = %+v err=%v", record, err)
 	}
@@ -76,11 +76,11 @@ func TestABMAtomicStartApplyRecordsBaselineAndTransitionsOnce(t *testing.T) {
 	if spec.Status != "in-progress" {
 		t.Fatalf("spec status = %s", spec.Status)
 	}
-	again, err := store.ApplyStart(plan, plan.Digest, nil)
+	again, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil)
 	if err != nil || again.Phase != "started" || again.RecordedAt != record.RecordedAt {
 		t.Fatalf("repeating the same start was not idempotent: %+v err=%v", again, err)
 	}
-	status, _ := store.GetStartStatus("work")
+	status, _ := Starts(store).GetStartStatus("work")
 	for _, node := range status.Nodes {
 		if node.Origin != "recorded-before-managed-execution" {
 			t.Fatalf("unchanged node not classified as recorded before execution: %+v", status.Nodes)
@@ -91,7 +91,7 @@ func TestABMAtomicStartApplyRecordsBaselineAndTransitionsOnce(t *testing.T) {
 	if err := os.WriteFile(specPath, []byte(edited), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	status, _ = store.GetStartStatus("work")
+	status, _ = Starts(store).GetStartStatus("work")
 	origins := map[string]string{}
 	for _, node := range status.Nodes {
 		origins[node.ID] = node.Origin
@@ -99,20 +99,20 @@ func TestABMAtomicStartApplyRecordsBaselineAndTransitionsOnce(t *testing.T) {
 	if origins["R1"] != "recorded-before-managed-execution" || origins["R2"] != "introduced-during-execution" || origins["R3"] != "introduced-during-execution" {
 		t.Fatalf("origins after edits = %v", origins)
 	}
-	if _, err := store.ApplyStart(plan, plan.Digest, nil); err != nil {
+	if _, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil); err != nil {
 		t.Fatalf("a started spec's own plan must stay a no-op: %v", err)
 	}
-	fresh, _ := store.PreviewStart("work")
-	if _, err := store.ApplyStart(fresh, fresh.Digest, nil); err == nil || !strings.Contains(err.Error(), "spec-already-started-with-another-plan") {
+	fresh, _ := Starts(store).PreviewStart("work")
+	if _, err := StartWrites(store).ApplyStart(fresh, fresh.Digest, nil); err == nil || !strings.Contains(err.Error(), "spec-already-started-with-another-plan") {
 		t.Fatalf("a second, different start was accepted: %v", err)
 	}
 }
 
 func TestABMAtomicStartResumesAfterInterruptionAndCancels(t *testing.T) {
 	store, _ := startFixture(t, true, startSpecBody)
-	plan, _ := store.PreviewStart("work")
+	plan, _ := Starts(store).PreviewStart("work")
 	stop := errors.New("interrupted")
-	if _, err := store.ApplyStart(plan, plan.Digest, func(phase string) error {
+	if _, err := StartWrites(store).ApplyStart(plan, plan.Digest, func(phase string) error {
 		if phase == "baseline-recorded" {
 			return stop
 		}
@@ -121,61 +121,61 @@ func TestABMAtomicStartResumesAfterInterruptionAndCancels(t *testing.T) {
 		t.Fatalf("interruption not reported: %v", err)
 	}
 	spec, _ := Specs(store).Get("work")
-	status, _ := store.GetStartStatus("work")
+	status, _ := Starts(store).GetStartStatus("work")
 	if spec.Status != "draft" || status.Phase != "baseline-recorded" || !strings.Contains(strings.Join(status.Reconciliation, " "), "interrupted") {
 		t.Fatalf("interrupted start left an unclear state: status=%s %+v", spec.Status, status)
 	}
-	if record, err := store.ApplyStart(plan, plan.Digest, nil); err != nil || record.Phase != "started" {
+	if record, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil); err != nil || record.Phase != "started" {
 		t.Fatalf("retry did not resume: %+v err=%v", record, err)
 	}
-	if err := store.CancelStart("work"); err == nil {
+	if err := StartWrites(store).CancelStart("work"); err == nil {
 		t.Fatal("a completed start was cancelled")
 	}
 
 	store2, _ := startFixture(t, true, startSpecBody)
-	plan2, _ := store2.PreviewStart("work")
-	_, _ = store2.ApplyStart(plan2, plan2.Digest, func(phase string) error { return stop })
-	if err := store2.CancelStart("work"); err != nil {
+	plan2, _ := Starts(store2).PreviewStart("work")
+	_, _ = StartWrites(store2).ApplyStart(plan2, plan2.Digest, func(phase string) error { return stop })
+	if err := StartWrites(store2).CancelStart("work"); err != nil {
 		t.Fatalf("cancel of an untransitioned start failed: %v", err)
 	}
-	if status, _ := store2.GetStartStatus("work"); status.Phase != "not-started" {
+	if status, _ := Starts(store2).GetStartStatus("work"); status.Phase != "not-started" {
 		t.Fatalf("cancel left start state: %+v", status)
 	}
 }
 
 func TestABMAtomicStartRefusesStaleAndUnreadyPlans(t *testing.T) {
 	store, specPath := startFixture(t, true, startSpecBody)
-	plan, _ := store.PreviewStart("work")
+	plan, _ := Starts(store).PreviewStart("work")
 	raw, _ := os.ReadFile(specPath)
 	if err := os.WriteFile(specPath, []byte(strings.Replace(string(raw), "Record the baseline.", "Record the baseline first.", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyStart(plan, plan.Digest, nil); err == nil || !strings.Contains(err.Error(), "stale-plan") {
+	if _, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil); err == nil || !strings.Contains(err.Error(), "stale-plan") {
 		t.Fatalf("a plan made before an edit was applied: %v", err)
 	}
-	if _, err := store.ApplyStart(plan, "0000", nil); err == nil || !strings.Contains(err.Error(), "plan-digest-mismatch") {
+	if _, err := StartWrites(store).ApplyStart(plan, "0000", nil); err == nil || !strings.Contains(err.Error(), "plan-digest-mismatch") {
 		t.Fatalf("a wrong digest was accepted: %v", err)
 	}
 	blocked, _ := startFixture(t, true, strings.Replace(startSpecBody, "created_at: 2026-09-27\n", "created_at: 2026-09-27\ndepends_on: dep\n", 1))
-	waiting, _ := blocked.PreviewStart("work")
+	waiting, _ := Starts(blocked).PreviewStart("work")
 	if waiting.Ready {
 		t.Fatalf("a spec waiting on an open dependency previewed ready: %+v", waiting)
 	}
-	if _, err := blocked.ApplyStart(waiting, waiting.Digest, nil); err == nil || !strings.Contains(err.Error(), "spec-not-ready") {
+	if _, err := StartWrites(blocked).ApplyStart(waiting, waiting.Digest, nil); err == nil || !strings.Contains(err.Error(), "spec-not-ready") {
 		t.Fatalf("an unready spec was started: %v", err)
 	}
 }
 
 func TestABMAtomicStartConcurrentAppliesRecordOneBaseline(t *testing.T) {
 	store, _ := startFixture(t, true, startSpecBody)
-	plan, _ := store.PreviewStart("work")
+	plan, _ := Starts(store).PreviewStart("work")
 	var wg sync.WaitGroup
 	errs := make([]error, 8)
 	for i := range errs {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			_, errs[i] = store.ApplyStart(plan, plan.Digest, nil)
+			_, errs[i] = StartWrites(store).ApplyStart(plan, plan.Digest, nil)
 		}(i)
 	}
 	wg.Wait()
@@ -199,12 +199,12 @@ func TestABMAtomicStartConcurrentAppliesRecordOneBaseline(t *testing.T) {
 
 func TestGovernanceWriteGuardStartRefusesBeforeLifecycleEffects(t *testing.T) {
 	store, specPath := startFixture(t, true, startSpecBody)
-	plan, err := store.PreviewStart("work")
+	plan, err := Starts(store).PreviewStart("work")
 	if err != nil {
 		t.Fatal(err)
 	}
 	err = WithGovernanceWriteGuard("test.hold-root-before-start", []Store{store}, func([]Store) error {
-		_, applyErr := store.ApplyStart(plan, plan.Digest, nil)
+		_, applyErr := StartWrites(store).ApplyStart(plan, plan.Digest, nil)
 		if !errors.Is(applyErr, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("competing start = %v, want root-guard refusal", applyErr)
 		}
@@ -230,12 +230,12 @@ func TestGovernanceWriteGuardStartRefusesBeforeLifecycleEffects(t *testing.T) {
 
 func TestGovernanceReadViewStartRetryRechecksRestrictionsBeforeTransition(t *testing.T) {
 	store, specPath := startFixture(t, true, startSpecBody)
-	plan, err := store.PreviewStart("work")
+	plan, err := Starts(store).PreviewStart("work")
 	if err != nil {
 		t.Fatal(err)
 	}
 	stop := errors.New("stop after baseline receipt")
-	partial, err := store.ApplyStart(plan, plan.Digest, func(phase string) error {
+	partial, err := StartWrites(store).ApplyStart(plan, plan.Digest, func(phase string) error {
 		if phase == "baseline-recorded" {
 			return stop
 		}
@@ -254,14 +254,14 @@ func TestGovernanceReadViewStartRetryRechecksRestrictionsBeforeTransition(t *tes
 	request.Recipient = ObligationActor{Principal: "human:maintainer"}
 	request.Targets = []NodeRef{{Artifact: "self"}}
 	request.Effects = []ObligationEffect{{Phase: PhaseStart, Mode: EffectBlock}}
-	if _, err := store.OpenActionRequest(request, time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)); err != nil {
+	if _, err := ActionWrites(store).OpenActionRequest(request, time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := store.ApplyStart(plan, plan.Digest, nil); err == nil || !strings.Contains(err.Error(), "spec-not-ready") {
+	if _, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil); err == nil || !strings.Contains(err.Error(), "spec-not-ready") {
 		t.Fatalf("retry ignored a new start restriction: %v", err)
 	}
-	record, exists, err := store.GetStartRecord("work")
+	record, exists, err := Starts(store).GetStartRecord("work")
 	if err != nil || !exists || record.Phase != "baseline-recorded" {
 		t.Fatalf("baseline record after refusal = %+v, exists=%v, err=%v", record, exists, err)
 	}
@@ -274,7 +274,7 @@ func TestGovernanceReadViewStartRetryRechecksRestrictionsBeforeTransition(t *tes
 func TestGovernanceWriteGuardStartDropsCapturedReadViewBeforeReevaluation(t *testing.T) {
 	store, specPath := startFixture(t, true, startSpecBody)
 	viewStore := store.withGovernanceReadView(newGovernanceReadView(store.Root, store.fsys()), "test.advisory-start")
-	plan, err := viewStore.PreviewStart("work")
+	plan, err := Starts(viewStore).PreviewStart("work")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -288,11 +288,11 @@ func TestGovernanceWriteGuardStartDropsCapturedReadViewBeforeReevaluation(t *tes
 	request.Recipient = ObligationActor{Principal: "human:maintainer"}
 	request.Targets = []NodeRef{{Artifact: "self"}}
 	request.Effects = []ObligationEffect{{Phase: PhaseStart, Mode: EffectBlock}}
-	if _, err := store.OpenActionRequest(request, time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)); err != nil {
+	if _, err := ActionWrites(store).OpenActionRequest(request, time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
 
-	if _, err := viewStore.ApplyStart(plan, plan.Digest, nil); err == nil || !(strings.Contains(err.Error(), "spec-not-ready") || strings.Contains(err.Error(), "stale-plan")) {
+	if _, err := StartWrites(viewStore).ApplyStart(plan, plan.Digest, nil); err == nil || !(strings.Contains(err.Error(), "spec-not-ready") || strings.Contains(err.Error(), "stale-plan")) {
 		t.Fatalf("ApplyStart did not reject the changed restriction or plan: %v", err)
 	}
 	if _, err := os.Stat(startRecordPath(store.Root, "work")); !errors.Is(err, os.ErrNotExist) {
@@ -306,7 +306,7 @@ func TestGovernanceWriteGuardStartDropsCapturedReadViewBeforeReevaluation(t *tes
 
 func TestABMAtomicStartReconciliationNeverFabricatesHistory(t *testing.T) {
 	legacy, _ := startFixture(t, true, strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1))
-	status, _ := legacy.GetStartStatus("work")
+	status, _ := Starts(legacy).GetStartStatus("work")
 	if status.Phase != "not-started" || !strings.Contains(strings.Join(status.Reconciliation, " "), "without a recorded start") {
 		t.Fatalf("an in-progress spec without a start was not flagged: %+v", status)
 	}
@@ -316,13 +316,13 @@ func TestABMAtomicStartReconciliationNeverFabricatesHistory(t *testing.T) {
 		}
 	}
 	unadopted, _ := startFixture(t, false, strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1))
-	if status, _ := unadopted.GetStartStatus("work"); len(status.Reconciliation) != 0 {
+	if status, _ := Starts(unadopted).GetStartStatus("work"); len(status.Reconciliation) != 0 {
 		t.Fatalf("reconciliation was demanded without the capability: %+v", status)
 	}
 
 	store, specPath := startFixture(t, true, startSpecBody)
-	plan, _ := store.PreviewStart("work")
-	if _, err := store.ApplyStart(plan, plan.Digest, nil); err != nil {
+	plan, _ := Starts(store).PreviewStart("work")
+	if _, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil); err != nil {
 		t.Fatal(err)
 	}
 	raw, _ := os.ReadFile(specPath)
@@ -338,7 +338,7 @@ func TestABMAtomicStartReconciliationNeverFabricatesHistory(t *testing.T) {
 	if err := os.WriteFile(recordPath, forged, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	status, _ = store.GetStartStatus("work")
+	status, _ = Starts(store).GetStartStatus("work")
 	joined := strings.Join(status.Reconciliation, " ")
 	if !strings.Contains(joined, "moved back to draft") || !strings.Contains(joined, "baseline was edited") {
 		t.Fatalf("manual edits were not flagged: %+v", status)
@@ -356,14 +356,14 @@ func TestADeferredStartAcceptsAnInProgressDependency(t *testing.T) {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	plan, err := store.PreviewStart("work")
+	plan, err := Starts(store).PreviewStart("work")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !plan.Ready || len(plan.PendingDependencies) != 1 || plan.PendingDependencies[0] != "dep" {
 		t.Fatalf("R6: the in-progress dependency kept a deferred start waiting: %+v", plan)
 	}
-	if _, err := store.ApplyStart(plan, plan.Digest, nil); err != nil {
+	if _, err := StartWrites(store).ApplyStart(plan, plan.Digest, nil); err != nil {
 		t.Fatalf("R6: the deferred start was refused: %v", err)
 	}
 	// The close no longer waits for the dependency (spec
@@ -392,7 +392,40 @@ func TestADeferredStartAcceptsAnInProgressDependency(t *testing.T) {
 	dep := filepath.Join(other.Root, ".pose", "specs", "2026-09-27-dep.md")
 	raw, _ := os.ReadFile(dep)
 	os.WriteFile(dep, []byte(strings.Replace(string(raw), "status: in-progress", "status: draft", 1)), 0o644)
-	if plan, _ := other.PreviewStart("work"); plan.Ready {
+	if plan, _ := Starts(other).PreviewStart("work"); plan.Ready {
 		t.Fatalf("R6: a draft dependency was accepted: %+v", plan)
+	}
+}
+
+func TestStartReadersRecoverPublishedTransition(t *testing.T) {
+	store, _ := startFixture(t, true, startSpecBody)
+	plan, err := Starts(store).PreviewStart("work")
+	if err != nil {
+		t.Fatal(err)
+	}
+	stop := errors.New("interrupted after transition")
+	_, err = StartWrites(store).ApplyStart(plan, plan.Digest, func(phase string) error {
+		if phase == "transitioned" {
+			return stop
+		}
+		return nil
+	})
+	if !errors.Is(err, stop) {
+		t.Fatalf("interruption: %v", err)
+	}
+	reopened := Store{Root: store.Root}
+	reader := Starts(reopened)
+	if state, err := reader.StartRecovery("work", plan.Digest); err != nil || state != StartRecoveryPublished {
+		t.Fatalf("recovery: %s %v", state, err)
+	}
+	writer := StartWrites(reopened)
+	if _, err := writer.ResumeStart("work", "wrong", nil); err == nil {
+		t.Fatal("resumed a different plan")
+	}
+	if record, err := writer.ResumeStart("work", plan.Digest, nil); err != nil || record.Phase != "started" {
+		t.Fatalf("resume: %+v %v", record, err)
+	}
+	if state, err := reader.StartRecovery("work", plan.Digest); err != nil || state != StartRecoveryStarted {
+		t.Fatalf("after resume: %s %v", state, err)
 	}
 }

@@ -30,7 +30,7 @@ func TestProportionalNextAction(t *testing.T) {
 		if i == 3 {
 			r.Effects[0].Mode = EffectAdvisory
 		}
-		v, err := s.OpenActionRequest(r, now)
+		v, err := ActionWrites(s).OpenActionRequest(r, now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -49,12 +49,12 @@ func TestProportionalNextAction(t *testing.T) {
 		}
 		res := answer(v, actor, []string{"decline", "private input", "done"}[i], "k1")
 		if i == 2 {
-			if _, err = s.ResolveActionRequest(res, now); err == nil {
+			if _, err = ActionWrites(s).ResolveActionRequest(res, now); err == nil {
 				t.Fatal("external operation needs evidence")
 			}
 			res.Evidence = []string{"proof.md"}
 		}
-		after, err := s.ResolveActionRequest(res, now)
+		after, err := ActionWrites(s).ResolveActionRequest(res, now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -97,20 +97,20 @@ func TestProportionalNextActionReplay(t *testing.T) {
 	r.Subject = &ActionSubject{Path: "file.md"}
 	path := filepath.Join(s.Root, "file.md")
 	os.WriteFile(path, []byte("v1"), 0644)
-	v, e := s.OpenActionRequest(r, now)
+	v, e := ActionWrites(s).OpenActionRequest(r, now)
 	if e != nil {
 		t.Fatal(e)
 	}
 	const actor = "human:maintainer"
 	res := answer(v, actor, "preserve-v1", "k1")
 	for range 2 {
-		after, e := s.ResolveActionRequest(res, now)
+		after, e := ActionWrites(s).ResolveActionRequest(res, now)
 		if e != nil || after.Revision != 2 || nextActionStep(after) != nil {
 			t.Fatal(after, e)
 		}
 	}
 	os.WriteFile(path, []byte("v2"), 0644)
-	stale, e := s.LoadActionRequest(v.Request.ID)
+	stale, e := ActionHistoryFor(s).LoadActionRequest(v.Request.ID)
 	if e != nil || actionProjectionFor(s).actionHandoff(stale, actor, now).Limit == "" || nextActionStep(stale).Kind != "replace-request" {
 		t.Fatal(stale, e)
 	}

@@ -118,16 +118,16 @@ var adversarialCorpus = []adversarialCase{
 		mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-s.md"), "---\nslug: s\nstatus: in-progress\n---\n\n# Spec: s\n")
 		mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:m"]}}`)
 		store := posemodel.Store{Root: root}
-		view, err := store.OpenActionRequest(posemodel.ActionRequest{Origin: "spec:s", Kind: posemodel.ActionApproval, Question: "Publish?", RequestedBy: posemodel.ActionPrincipal{Principal: "agent:a"},
+		view, err := posemodel.ActionWrites(store).OpenActionRequest(posemodel.ActionRequest{Origin: "spec:s", Kind: posemodel.ActionApproval, Question: "Publish?", RequestedBy: posemodel.ActionPrincipal{Principal: "agent:a"},
 			Recipient: posemodel.ObligationActor{Role: "maintainer"}, Targets: []posemodel.NodeRef{{Artifact: "self"}}, Effects: []posemodel.ObligationEffect{{Phase: posemodel.PhaseRelease, Mode: posemodel.EffectBlock}}}, time.Now())
 		if err != nil {
 			return false, err.Error()
 		}
-		after, err := store.ResolveActionRequest(posemodel.ActionResolution{RequestID: view.Request.ID, Type: posemodel.ActionEventAnswered, Actor: "human:m", Answer: "decline", RequestDigest: view.Request.RequestDigest, ExpectedRevision: 1, IdempotencyKey: "k"}, time.Now())
+		after, err := posemodel.ActionWrites(store).ResolveActionRequest(posemodel.ActionResolution{RequestID: view.Request.ID, Type: posemodel.ActionEventAnswered, Actor: "human:m", Answer: "decline", RequestDigest: view.Request.RequestDigest, ExpectedRevision: 1, IdempotencyKey: "k"}, time.Now())
 		if err != nil {
 			return false, err.Error()
 		}
-		cancel, _ := store.ResolveActionRequest(posemodel.ActionResolution{RequestID: view.Request.ID, Type: posemodel.ActionEventCancelled, Actor: "agent:other", Reason: "r", RequestDigest: view.Request.RequestDigest, ExpectedRevision: 2, IdempotencyKey: "c"}, time.Now())
+		cancel, _ := posemodel.ActionWrites(store).ResolveActionRequest(posemodel.ActionResolution{RequestID: view.Request.ID, Type: posemodel.ActionEventCancelled, Actor: "agent:other", Reason: "r", RequestDigest: view.Request.RequestDigest, ExpectedRevision: 2, IdempotencyKey: "c"}, time.Now())
 		return after.Satisfaction == posemodel.SatisfactionSatisfied || cancel.State == posemodel.ActionStateCancelled, after.Satisfaction
 	}},
 	{"ready-from-absent-blockers", "enforced", "pose-phase-scoped-readiness", func(t *testing.T) (bool, string) {

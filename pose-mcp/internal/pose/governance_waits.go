@@ -46,7 +46,7 @@ func (s Store) GovernanceWaits(now time.Time) (GovernanceWaitReport, error) {
 			"age, attributed waiting and known blocking are different measures; none is inactivity",
 			"only action requests are timed; waits recorded nowhere stay unknown",
 		}}
-	views, err := s.ListActionRequests()
+	views, err := ActionHistoryFor(s).ListActionRequests()
 	if err != nil {
 		return report, err
 	}

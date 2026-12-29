@@ -1992,7 +1992,7 @@ func transferContains(values []string, value string) bool {
 
 // transferActionDispositions lists the source spec's requests in id order.
 func transferActionDispositions(store Store, source ArtifactRef) ([]SpecTransferAction, error) {
-	views, err := store.ListActionRequests()
+	views, err := ActionHistoryFor(store).ListActionRequests()
 	if err != nil {
 		return nil, specTransferError("action-requests-unreadable")
 	}
@@ -2038,7 +2038,7 @@ func invalidateTransferredActions(store Store, plan SpecTransferPlan) error {
 		event := ActionEvent{Type: ActionEventInvalidated, Actor: "agent:pose-spec-transfer", Execution: plan.OperationID,
 			Reason:         "spec transferred to " + plan.Destination.String() + "; this request and any answer stay with the source project and grant nothing in the destination",
 			IdempotencyKey: "transfer:" + plan.OperationID + ":" + action.ID}
-		if _, err := store.appendActionEvent(action.ID, event, -1, engineEffects().Now()); err != nil && !errors.Is(err, ErrActionNotOpen) {
+		if _, err := ActionWrites(store).appendActionEvent(action.ID, event, -1, engineEffects().Now()); err != nil && !errors.Is(err, ErrActionNotOpen) {
 			return specTransferError("action-request-invalidation-failed")
 		}
 	}

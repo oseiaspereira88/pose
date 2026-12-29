@@ -40,7 +40,7 @@ func TestResolvePointer_AllKindsResolve(t *testing.T) {
 		"component:conductor-internal-policy",
 	}
 	for _, ref := range cases {
-		if ok, reason := store.ResolvePointer(ref); !ok {
+		if ok, reason := Pointers(store).ResolvePointer(ref); !ok {
 			t.Errorf("ResolvePointer(%q) = false, %q; want true", ref, reason)
 		}
 	}
@@ -62,7 +62,7 @@ func TestResolvePointer_RejectsBrokenAndMalformed(t *testing.T) {
 		"empty:",
 	}
 	for _, ref := range cases {
-		if ok, reason := store.ResolvePointer(ref); ok {
+		if ok, reason := Pointers(store).ResolvePointer(ref); ok {
 			t.Errorf("ResolvePointer(%q) = true; want false (a reason)", ref)
 		} else if reason == "" {
 			t.Errorf("ResolvePointer(%q) returned false with an empty reason", ref)
@@ -74,7 +74,7 @@ func TestResolvePointer_ComponentNeverExistenceChecked(t *testing.T) {
 	store := Store{Root: pointerFixtureRoot(t)}
 	// component: identity lives in GraphForge, never checked locally — any
 	// non-empty value after the colon must resolve.
-	if ok, reason := store.ResolvePointer("component:anything-goes"); !ok {
+	if ok, reason := Pointers(store).ResolvePointer("component:anything-goes"); !ok {
 		t.Errorf("component pointer must never be existence-checked locally, got false: %q", reason)
 	}
 }

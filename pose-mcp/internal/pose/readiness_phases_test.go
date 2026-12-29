@@ -25,7 +25,7 @@ func TestACloseoutOnlyRequestDoesNotRestrictStartOrExecution(t *testing.T) {
 	s := actionFixture(t)
 	r := decisionRequest()
 	r.Effects = []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}}
-	if _, err := s.OpenActionRequest(r, time.Now()); err != nil {
+	if _, err := ActionWrites(s).OpenActionRequest(r, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	phases, err := s.SpecPhaseReadiness("storage")
@@ -45,7 +45,7 @@ func TestACloseoutOnlyRequestDoesNotRestrictStartOrExecution(t *testing.T) {
 
 func TestALocalizedRestrictionIsNotAFullStopNorProofOfIndependence(t *testing.T) {
 	s := actionFixture(t)
-	if _, err := s.OpenActionRequest(decisionRequest(), time.Now()); err != nil { // execution restricted on R4 only
+	if _, err := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now()); err != nil { // execution restricted on R4 only
 		t.Fatal(err)
 	}
 	phases, _ := s.SpecPhaseReadiness("storage")
@@ -85,7 +85,7 @@ func TestLegacyReadyKeepsItsMeaning(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.OpenActionRequest(decisionRequest(), time.Now()); err != nil {
+	if _, err := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	after, _ := s.SpecReadiness("storage")

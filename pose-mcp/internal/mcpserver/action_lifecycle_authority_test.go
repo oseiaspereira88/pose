@@ -31,7 +31,7 @@ func TestActionLifecycleMCPProofOnlyAndBoundIssuerControl(t *testing.T) {
 	write(".pose/policy/actions.json", `{"schema_version":2,"roles":{"maintainer":["human:maintainer"]}}`)
 	store := pose.Store{Root: root}
 	now := time.Now().UTC()
-	v, e := store.OpenActionRequest(pose.ActionRequest{Origin: "spec:storage", Kind: pose.ActionInput, Question: "Material decision?", RequestedBy: pose.ActionPrincipal{Principal: "agent:impl"}, Recipient: pose.ObligationActor{Role: "maintainer"}, Targets: []pose.NodeRef{{Artifact: "self"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseExecution, Mode: pose.EffectBlock}}}, now)
+	v, e := pose.ActionWrites(store).OpenActionRequest(pose.ActionRequest{Origin: "spec:storage", Kind: pose.ActionInput, Question: "Material decision?", RequestedBy: pose.ActionPrincipal{Principal: "agent:impl"}, Recipient: pose.ObligationActor{Role: "maintainer"}, Targets: []pose.NodeRef{{Artifact: "self"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseExecution, Mode: pose.EffectBlock}}}, now)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -63,7 +63,7 @@ func TestActionLifecycleMCPProofOnlyAndBoundIssuerControl(t *testing.T) {
 	if out := call("pose_action_resolve", args); out["isError"] == true {
 		t.Fatalf("valid issuer waiver: %+v", out)
 	}
-	got, e := store.LoadActionRequest(v.Request.ID)
+	got, e := pose.ActionHistoryFor(store).LoadActionRequest(v.Request.ID)
 	if e != nil || got.Assurance != pose.ReviewIdentityAssuranceVerified || got.Satisfaction != pose.SatisfactionWaived {
 		t.Fatalf("verified waiver not projected: %+v %v", got, e)
 	}
@@ -101,7 +101,7 @@ func TestActionLifecycleMCPProofOnlyAndBoundIssuerControl(t *testing.T) {
 	if out := call("pose_action_open", nextArgs); out["isError"] == true {
 		t.Fatalf("signed replacement apply: %+v", out)
 	}
-	old, err := store.LoadActionRequest(v.Request.ID)
+	old, err := pose.ActionHistoryFor(store).LoadActionRequest(v.Request.ID)
 	if err != nil || old.State != pose.ActionStateSuperseded || old.Events[len(old.Events)-1].SupersededBy != prepared.ID {
 		t.Fatalf("replacement lineage: %+v %v", old, err)
 	}

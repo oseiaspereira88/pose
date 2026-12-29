@@ -26,7 +26,7 @@ func TestToolsCall_ActionFulfil(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	opened, err := s.OpenActionRequest(pose.ActionRequest{Origin: "spec:alpha", Kind: pose.ActionDelegatedReview, Question: "Review spec:alpha",
+	opened, err := pose.ActionWrites(s).OpenActionRequest(pose.ActionRequest{Origin: "spec:alpha", Kind: pose.ActionDelegatedReview, Question: "Review spec:alpha",
 		RequestedBy: pose.ActionPrincipal{Principal: "agent:implementer"}, Targets: []pose.NodeRef{{}},
 		Effects: []pose.ObligationEffect{{Phase: pose.PhaseCloseout, Mode: pose.EffectBlock}}, Review: &m}, time.Now())
 	if err != nil {
@@ -43,7 +43,7 @@ func TestToolsCall_ActionFulfil(t *testing.T) {
 	if preview.Error != nil || preview.Result["isError"] != false || !strings.Contains(toolText(preview), `"preview":true`) {
 		t.Fatalf("preview: %+v", preview)
 	}
-	if v, _ := s.LoadActionRequest(opened.Request.ID); v.State != pose.ActionStateOpen {
+	if v, _ := pose.ActionHistoryFor(s).LoadActionRequest(opened.Request.ID); v.State != pose.ActionStateOpen {
 		t.Fatalf("a preview recorded: %s", v.State)
 	}
 	args["apply"] = true
@@ -51,7 +51,7 @@ func TestToolsCall_ActionFulfil(t *testing.T) {
 	if applied.Error != nil || applied.Result["isError"] != false {
 		t.Fatalf("apply: %+v", applied)
 	}
-	v, err := s.LoadActionRequest(opened.Request.ID)
+	v, err := pose.ActionHistoryFor(s).LoadActionRequest(opened.Request.ID)
 	if err != nil || v.State != pose.ActionStateFulfilled || v.Events[len(v.Events)-1].Channel != "mcp" {
 		t.Fatalf("after: %+v %v", v, err)
 	}

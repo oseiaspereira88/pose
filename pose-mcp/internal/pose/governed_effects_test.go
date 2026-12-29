@@ -34,7 +34,7 @@ func hasDiagnostic(state CloseoutState, code string) bool {
 
 func TestWithoutAdoptionARequestRestrictsNoTransition(t *testing.T) {
 	s := actionFixture(t)
-	if _, err := s.OpenActionRequest(closeoutRequest(), time.Now()); err != nil {
+	if _, err := ActionWrites(s).OpenActionRequest(closeoutRequest(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	state, err := s.GetCloseoutState("spec:storage")
@@ -52,7 +52,7 @@ func TestWithoutAdoptionARequestRestrictsNoTransition(t *testing.T) {
 func TestAdoptedEffectsRefuseCloseoutUntilTheRequestIsSatisfied(t *testing.T) {
 	s := actionFixture(t)
 	adoptAgencyReadiness(t, s, "")
-	view, err := s.OpenActionRequest(closeoutRequest(), time.Now())
+	view, err := ActionWrites(s).OpenActionRequest(closeoutRequest(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestAdoptedEffectsRefuseCloseoutUntilTheRequestIsSatisfied(t *testing.T) {
 	if refusals, _ := s.ReleaseGovernedRefusal([]string{"storage"}); len(refusals) != 1 {
 		t.Fatalf("release is not refused: %+v", refusals)
 	}
-	if _, err := s.ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "k1"), time.Now()); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(view, "human:maintainer", "preserve-v1", "k1"), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	state, _ = s.GetCloseoutState("spec:storage")
@@ -78,8 +78,8 @@ func TestADeclinedRequestKeepsRefusing(t *testing.T) {
 	r := closeoutRequest()
 	r.Kind, r.Options, r.Recommend = ActionApproval, nil, ""
 	r.Subject = &ActionSubject{Node: NodeRef{Artifact: "self", Kind: "requirement", ID: "R4"}}
-	view, _ := s.OpenActionRequest(r, time.Now())
-	if _, err := s.ResolveActionRequest(answer(view, "human:maintainer", "decline", "k1"), time.Now()); err != nil {
+	view, _ := ActionWrites(s).OpenActionRequest(r, time.Now())
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(view, "human:maintainer", "decline", "k1"), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if state, _ := s.GetCloseoutState("spec:storage"); !hasDiagnostic(state, "action-request-pending") {
@@ -93,17 +93,17 @@ func TestAStartPreviewTakenBeforeARequestIsStaleAtApply(t *testing.T) {
 	raw, _ := os.ReadFile(spec)
 	_ = os.WriteFile(spec, []byte(string(raw[:0])+replaceOnce(string(raw), "status: in-progress", "status: draft")), 0o644)
 	adoptAgencyReadiness(t, s, `,"atomic_start_version":1`)
-	plan, err := s.PreviewStart("storage")
+	plan, err := Starts(s).PreviewStart("storage")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.OpenActionRequest(closeoutRequest(), time.Now()); err != nil {
+	if _, err := ActionWrites(s).OpenActionRequest(closeoutRequest(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ApplyStart(plan, plan.Digest, nil); err == nil {
+	if _, err := StartWrites(s).ApplyStart(plan, plan.Digest, nil); err == nil {
 		t.Fatal("a start previewed before the request was applied after it")
 	}
-	fresh, _ := s.PreviewStart("storage")
+	fresh, _ := Starts(s).PreviewStart("storage")
 	found := false
 	for _, w := range fresh.WaitingOn {
 		found = found || w.Code == "action-request-pending"

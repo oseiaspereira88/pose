@@ -156,13 +156,13 @@ func TestCollectDocsReviewFollowups_UsesEntryOwnerAndAppearsInAggregate(t *testi
 	}
 	store := pose.Store{Root: root}
 	writeStateTestFile(t, root, "docs/a.md", "# Document\n")
-	if ok, reason := store.ResolvePointer("doc:docs/a.md"); !ok {
+	if ok, reason := pose.Pointers(store).ResolvePointer("doc:docs/a.md"); !ok {
 		t.Fatalf("rendered document pointer must resolve: %s", reason)
 	}
 	if err := os.Remove(filepath.Join(root, "docs", "a.md")); err != nil {
 		t.Fatal(err)
 	}
-	if ok, _ := store.ResolvePointer("doc:docs/a.md"); ok {
+	if ok, _ := pose.Pointers(store).ResolvePointer("doc:docs/a.md"); ok {
 		t.Fatal("missing document must remain a broken pointer")
 	}
 }

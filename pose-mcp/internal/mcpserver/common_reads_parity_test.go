@@ -117,7 +117,7 @@ func TestActionOpenHTTPCLI(t *testing.T) {
 				if refused != (kind == "unknown") {
 					t.Fatalf("%s refused=%v", channel, refused)
 				}
-				views, err := store.ListActionRequests()
+				views, err := pose.ActionHistoryFor(store).ListActionRequests()
 				if err != nil || (refused && len(views) != 0) || (!refused && len(views) != 1) {
 					t.Fatalf("%s: %v %v", channel, views, err)
 				}

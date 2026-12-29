@@ -31,7 +31,7 @@ func TestAtomicStartCutoffReportsOlderSpecsWithoutBlocking(t *testing.T) {
 	s := Store{Root: root}
 
 	policy(`,"atomic_start_adopted_at":"2026-10-05"`)
-	old, err := s.GetStartStatus("old")
+	old, err := Starts(s).GetStartStatus("old")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -41,13 +41,13 @@ func TestAtomicStartCutoffReportsOlderSpecsWithoutBlocking(t *testing.T) {
 	if len(old.Nodes) == 0 || old.Nodes[0].Origin != "legacy-unbaselined" {
 		t.Fatalf("the older spec gained a baseline it never had: %+v", old.Nodes)
 	}
-	fresh, _ := s.GetStartStatus("new")
+	fresh, _ := Starts(s).GetStartStatus("new")
 	if len(fresh.Reconciliation) == 0 {
 		t.Fatal("a spec created after the cutoff without a start escaped reconciliation")
 	}
 
 	policy(``)
-	legacy, _ := s.GetStartStatus("old")
+	legacy, _ := Starts(s).GetStartStatus("old")
 	if len(legacy.Reconciliation) == 0 {
 		t.Fatal("without a cutoff the adopted capability must keep applying to every spec")
 	}
