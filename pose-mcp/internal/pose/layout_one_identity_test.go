@@ -47,6 +47,21 @@ func TestALayoutOneTreeAnswersForTheExactRecordedName(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-q", "-m", "c")
 	commit := git("rev-parse", "HEAD")
+	// A snapshot shares its layout only for a captured commit. Moving refs
+	// and failed reads must not pin a historical spelling.
+	for _, tc := range []struct {
+		rev   string
+		want  int
+		fails bool
+	}{{commit, LayoutVersion1, false}, {"HEAD", 0, false}, {strings.Repeat("f", len(commit)), 0, true}} {
+		tree := releaseTree{root: root, commit: tc.rev}
+		for _, rel := range []string{".pose/specs/x.md", ".pose/specs/y.md"} {
+			spelled, err := tree.treeLayoutSpelling(rel)
+			if (err != nil) != tc.fails || tree.layout != tc.want || (!tc.fails && spelled != rel) {
+				t.Fatalf("revision %s: %s, layout %d, %v", tc.rev, spelled, tree.layout, err)
+			}
+		}
+	}
 	shapedBlob := git("rev-parse", "HEAD:.pose/project/specs/x.md")
 	_, _, object, found, err := gitTreeEntry(root, commit, ".pose/project/specs/x.md")
 	if err != nil || !found || object != shapedBlob {
