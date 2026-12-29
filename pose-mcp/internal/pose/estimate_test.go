@@ -132,3 +132,30 @@ func TestCalibrationWeeklyOrigins(t *testing.T) {
 		t.Fatal(delayed)
 	}
 }
+
+// Replacing a member changes the scope even if the size and throughput
+// stay constant. Score only the members of the original checkout.
+func TestEstimateHistoricalScopeReplacement(t *testing.T) {
+	s, _ := startFixture(t, true, startSpecBody)
+	writeReviewFixture(t, s.Root, ".pose/project.json", `{"schema_version":1,"project_id":"project.a"}`)
+	record := func(member string) {
+		writeReviewFixture(t, s.Root, ".pose/roadmaps/plan.md", "---\nslug: plan\nstatus: active\n---\n## Milestone: delivery\n- specs: "+member+"\n")
+		runStateTestGit(t, s.Root, "add", ".pose")
+		runStateTestGit(t, s.Root, "commit", "-qm", "plan "+member)
+	}
+	record("dep")
+	before := t.TempDir()
+	runStateTestGit(t, s.Root, "clone", "-q", "--no-hardlinks", ".", before)
+	record("work")
+	for _, scope := range []string{"roadmap:plan", "milestone:plan/delivery"} {
+		e, err := EstimateFromCheckout(s, scope, before, time.Now().Add(time.Hour))
+		if err != nil || e.Reconstructed == nil || !reflect.DeepEqual(e.Reconstructed.Work, []string{"dep"}) || !reflect.DeepEqual(e.Work, []string{"work"}) || !reflect.DeepEqual(e.Changes, []string{"scope"}) {
+			t.Fatal(scope, e, err)
+		}
+		for _, f := range []Forecast{e.Implementation, e.Acceptance} {
+			if f.Prior == nil || f.Prior.Members != 1 || f.Prior.Observed != 0 || f.Prior.Within50 != nil || f.Prior.Within85 != nil {
+				t.Fatal(scope, f.Prior)
+			}
+		}
+	}
+}

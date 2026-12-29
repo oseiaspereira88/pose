@@ -43,6 +43,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+
 - created: .pose/execution/starts/pose-estimate-throughput.json
 - created: pose-mcp/internal/pose/estimate.go
 - created: pose-mcp/internal/pose/estimate_test.go
@@ -68,6 +69,8 @@ O que não está nos requisitos abaixo.
 R1 cobre recorte do projeto, roadmap, milestone e dependências. R2 compara amostras semanais incluindo semanas sem entregas, cobertura ausente e distribuição empírica de rodadas. R3 usa recorte temporal sem dados futuros. R4 compara apenas resumos compatíveis fornecidos pelo operador. As fixtures não publicam previsões.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. Teste com dois checkouts troca um membro mantendo o tamanho do roadmap e do marco e impede pontuar o substituto na previsão original. Estimate e Calibration passaram. De 6f39abff2 a 3a97c048f houve 19/91 implementações observadas no projeto e 0/13 no roadmap de capacidades e no marco thin-adapters, sem aceitações observadas. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. Cada uma das 12 origens é classificada como comparável, sem observação ou sem previsão válida. A CLI expõe os denominadores em texto e JSON. Evidências em knowledge:pose-continuation-12.
 
