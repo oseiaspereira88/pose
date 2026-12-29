@@ -65,7 +65,7 @@ func TestAReplayDrawsFromTheOperationAllowance(t *testing.T) {
 		t.Fatal(err)
 	}
 	if err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
-		budget := shared.reviewInventory()
+		budget := reviewInventory(shared.fsys(), shared.inventory)
 		r := shared.NewInventoryReadClosureReplayer(root)
 		defer r.Close()
 		before := budget.remaining

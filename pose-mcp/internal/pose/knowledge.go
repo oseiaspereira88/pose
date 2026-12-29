@@ -18,12 +18,12 @@ type KnowledgeEntry struct {
 	Body        string `json:"body,omitempty"` // omitted on list, present on get
 }
 
-func (s Store) knowledgeDir() string { return InstancePath(s.Root, "knowledge") }
+func knowledgeDir(projectRoot string) string { return InstancePath(projectRoot, "knowledge") }
 
 // ListKnowledge returns all knowledge entries that are not sensitivity: restricted.
 // Body is omitted — use GetKnowledge to fetch the full entry.
 func (s Store) ListKnowledge() ([]KnowledgeEntry, error) {
-	entries, err := s.fsys().ReadDir(s.knowledgeDir())
+	entries, err := s.fsys().ReadDir(knowledgeDir(s.Root))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return []KnowledgeEntry{}, nil
@@ -36,7 +36,7 @@ func (s Store) ListKnowledge() ([]KnowledgeEntry, error) {
 		if !strings.HasSuffix(e.Name(), ".md") || strings.EqualFold(e.Name(), "README.md") {
 			continue
 		}
-		path := filepath.Join(s.knowledgeDir(), e.Name())
+		path := filepath.Join(knowledgeDir(s.Root), e.Name())
 		ke, err := parseKnowledgeFile(s.fsys(), path, false)
 		if err != nil {
 			continue // skip unparseable entries
@@ -56,7 +56,7 @@ func (s Store) GetKnowledge(slug string) (*KnowledgeEntry, error) {
 	if err := ValidateSlug(slug); err != nil {
 		return nil, err
 	}
-	entries, err := s.fsys().ReadDir(s.knowledgeDir())
+	entries, err := s.fsys().ReadDir(knowledgeDir(s.Root))
 	if err != nil {
 		if os.IsNotExist(err) {
 			return nil, fmt.Errorf("pose: knowledge entry %q not found", slug)
@@ -68,7 +68,7 @@ func (s Store) GetKnowledge(slug string) (*KnowledgeEntry, error) {
 		if !strings.HasSuffix(e.Name(), ".md") || strings.EqualFold(e.Name(), "README.md") {
 			continue
 		}
-		path := filepath.Join(s.knowledgeDir(), e.Name())
+		path := filepath.Join(knowledgeDir(s.Root), e.Name())
 		ke, err := parseKnowledgeFile(s.fsys(), path, true)
 		if err != nil {
 			continue

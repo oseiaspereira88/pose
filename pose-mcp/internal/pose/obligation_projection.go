@@ -235,7 +235,9 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return store.followupObligations(project, specs, q.Scope, report.producerState["followups"])
 		}},
 		{"assessments", func(store Store) ([]Obligation, error) { return store.assessmentObligations(project, specs), nil }},
-		{"premises", func(store Store) ([]Obligation, error) { return store.premiseObligations(project, specs) }},
+		{"premises", func(store Store) ([]Obligation, error) {
+			return premiseObligations(store.Root, store.fsys(), project, specs)
+		}},
 		{"falsifiers", func(store Store) ([]Obligation, error) { return store.falsifierObligations(project, specs) }},
 		{"docs-review", func(store Store) ([]Obligation, error) { return store.docsReviewObligations(project) }},
 		{"capability-trigger", func(store Store) ([]Obligation, error) { return store.capabilityTriggerObligations(project) }},
@@ -621,7 +623,7 @@ func (s Store) closeoutObligations(project string, specs []Spec, coverage map[st
 			return nil, err
 		}
 		if len(assurance) > 0 && state.Review.Assurance != nil {
-			policy, _, policyErr := s.loadReviewPolicy()
+			policy, _, policyErr := loadReviewPolicy(s.Root, s.fsys())
 			if state.Review.Assurance.RunReference != nil || policyErr == nil && policy.DelegatedReview {
 				reviewMu.Lock()
 				assurance[0][ref] = *state.Review.Assurance
@@ -709,7 +711,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 	if err != nil {
 		return lost(err)
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return lost(err)
 	}

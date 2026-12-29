@@ -579,11 +579,11 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 		}
 		// Without a change set no evidence can be attributed: that blocker already
 		// names the cause, and a second one would send the operator to re-validate.
-		if !reportsMissingChangeSet(bundle.Blockers) && s.evidenceFallsShort(scope, bundle.Payload.Evidence) && s.reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
+		if !reportsMissingChangeSet(bundle.Blockers) && s.evidenceFallsShort(scope, bundle.Payload.Evidence) && reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
 			bundle.Blockers = append(bundle.Blockers, noValidationEvidenceBlocker)
 		}
 		bundle.Warnings = append(bundle.Warnings, staleEvidenceWarnings(bundle.Payload.Subject, bundle.Payload.Evidence)...)
-		bundle.RangeObservations = s.reviewBundleRangeObservations(bundle.Payload.Subject.ChangeSets, graph)
+		bundle.RangeObservations = reviewBundleRangeObservations(s.Root, s.fsys(), bundle.Payload.Subject.ChangeSets, graph)
 		bundle.Warnings = append(bundle.Warnings, rangeObservationWarnings(bundle.RangeObservations)...)
 	}
 
@@ -596,7 +596,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 		bundle.Blockers = append(bundle.Blockers, childBlockers...)
 	}
 
-	bundle.Payload.ConsumedInputs = s.reviewBundleConsumedInputs(plan)
+	bundle.Payload.ConsumedInputs = reviewBundleConsumedInputs(s.Root, s.fsys(), plan)
 	bundle.Payload.GoverningContracts = governingContractsAtSeal()
 	if adopted, err := s.CausalityCloseoutAdopted(); err == nil && adopted && s.causalityCloseoutExempts(scope) {
 		bundle.Warnings = append(bundle.Warnings, "causality closeout not stamped: every spec in "+scope.String()+" was created before causality_closeout_adopted_at "+s.causalityCloseoutCutoff())
@@ -630,7 +630,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 			bundle.Payload.FederatedManifest = &report.Manifest
 		}
 	}
-	if policy, _, policyErr := s.loadReviewPolicy(); policyErr == nil {
+	if policy, _, policyErr := loadReviewPolicy(s.Root, s.fsys()); policyErr == nil {
 		bundle.Payload.Gates = &ReviewBundleGates{
 			AllowApprovedWithReservations: policy.AllowApprovedWithReservations,
 			AcceptedRiskSeverities:        append([]string{}, policy.AcceptedRiskSeverities...),
@@ -850,7 +850,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 	gitlinks := reviewBundleGitlinksIn(s.fsys(), s.Root, uniqueSorted(candidatePaths))
 	// One status of the tree for the whole subject, taken on first need.
 	var status *workingTreeSnapshot
-	newestHead := s.newestResolvedHead(sets)
+	newestHead := newestResolvedHead(s.Root, s.fsys(), sets)
 	for _, set := range sets {
 		subject.ChangeSets = append(subject.ChangeSets, set.ID)
 		if subject.Base == "" {
@@ -983,7 +983,7 @@ func reviewImplementationDigest(subject ReviewBundleSubject) string {
 // The count needs Git, and Git is not always there — an exported tree, a unit
 // fixture. When it cannot be taken the observation is `unknown`, never `clean`,
 // because the whole purpose is to stop a range being read as an attribution.
-func (s Store) reviewBundleRangeObservations(ids []string, graph DeliveryIntegrityGraph) []ReviewBundleRangeObservation {
+func reviewBundleRangeObservations(projectRoot string, sourceFS Files, ids []string, graph DeliveryIntegrityGraph) []ReviewBundleRangeObservation {
 	// Resolved from the ids the subject sealed, so the observation always
 	// describes the same change sets the review is about.
 	byID := map[string]ChangeSet{}
@@ -1006,7 +1006,7 @@ func (s Store) reviewBundleRangeObservations(ids []string, graph DeliveryIntegri
 			observation.State = "unknown"
 			observation.Reason = "the change set resolves no immutable range to count against"
 		default:
-			count, err := gitRevListCountIn(s.fsys(), s.Root, "review", set.ResolvedBase, set.ResolvedHead)
+			count, err := gitRevListCountIn(sourceFS, projectRoot, "review", set.ResolvedBase, set.ResolvedHead)
 			switch {
 			case err != nil:
 				observation.State = "unknown"
@@ -1018,7 +1018,7 @@ func (s Store) reviewBundleRangeObservations(ids []string, graph DeliveryIntegri
 				observation.State = "contaminated"
 				observation.RangeCommits = count
 				observation.UnattributedCommits = count - len(set.Commits)
-				observation.UnattributedSpecs, observation.UntrailedCommits = rangeUnattributedOwners(s.fsys(), s.Root, set)
+				observation.UnattributedSpecs, observation.UntrailedCommits = rangeUnattributedOwners(sourceFS, projectRoot, set)
 				observation.Reason = "the range spans commits this change set does not attribute; its paths are attributed, its base..head is not"
 			default:
 				observation.State = "clean"
@@ -1250,7 +1250,7 @@ func reviewBundleWorkingTreeChange(root, path string) (bool, string) {
 // removal must supersede.
 func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryIntegrityGraph, owners []string) (string, error) {
 	if reviewBundleClaudeSkillAlias(rel) {
-		return s.reviewBundleClaudeSkillDigest(rel)
+		return reviewBundleClaudeSkillDigest(s.Root, s.fsys(), rel)
 	}
 	if err := ValidateArtifactPathIn(s.fsys(), s.Root, rel, false); err != nil {
 		return "", fmt.Errorf("review subject path %s is invalid: %w", rel, err)
@@ -1293,12 +1293,12 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 		// path. The existing ledger supplies the owning spec and frozen bytes;
 		// both witnesses must also belong to the selected committed head.
 		ledger := newArchivalLedger(LoadArchivedFragmentsIn(s.fsys(), s.Root), func(path string) bool {
-			return s.reviewBundleCommittedArchive(path)
+			return reviewBundleCommittedArchive(s.Root, s.fsys(), path)
 		})
 		pending := pendingPath
 		var notes []string
 		resolved := false
-		for _, owner := range s.reviewBundleFragmentOwners(set, graph, pending) {
+		for _, owner := range reviewBundleFragmentOwners(s.Root, s.fsys(), set, graph, pending) {
 			if witness, note, ok := ledger.resolve(owner, pending, ""); ok {
 				raw, err = s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(ResolveInstanceRef(s.Root, witness.Archived))))
 				resolved = true
@@ -1316,7 +1316,7 @@ func (s Store) reviewBundleFileDigest(rel string, set ChangeSet, graph DeliveryI
 		// for the specs it supersedes, as the delivery graph already accepts
 		// it (spec pose-review-subject-later-removal R1–R2).
 		if witness, ok := reviewBundleRemovalWitness(graph, filepath.ToSlash(clean), owners); ok {
-			if why := s.removalWitnessStale(filepath.ToSlash(clean), graph, owners); why != "" {
+			if why := removalWitnessStale(s.Root, s.fsys(), filepath.ToSlash(clean), graph, owners); why != "" {
 				return "", fmt.Errorf("review subject path %s reads as a later removal that no longer holds: %s; run pose index", rel, why)
 			}
 			return digestBytes([]byte(witness)), nil
@@ -1362,7 +1362,7 @@ func reviewBundleRemovalWitness(graph DeliveryIntegrityGraph, path string, owner
 // with no commit after it touching the path. The graph that accepted the
 // removal is not bound to Git, so this is asked at the moment the witness
 // counts (spec pose-removal-witness-freshness R1-R2, D1).
-func (s Store) removalWitnessStale(path string, graph DeliveryIntegrityGraph, owners []string) string {
+func removalWitnessStale(projectRoot string, sourceFS Files, path string, graph DeliveryIntegrityGraph, owners []string) string {
 	checked := map[string]bool{}
 	for _, removal := range graph.Removals {
 		if removal.Path != path {
@@ -1374,7 +1374,7 @@ func (s Store) removalWitnessStale(path string, graph DeliveryIntegrityGraph, ow
 				continue
 			}
 			checked[commit] = true
-			if why := s.removalCommitStale(path, commit); why != "" {
+			if why := removalCommitStale(projectRoot, sourceFS, path, commit); why != "" {
 				return why
 			}
 		}
@@ -1382,10 +1382,10 @@ func (s Store) removalWitnessStale(path string, graph DeliveryIntegrityGraph, ow
 	return ""
 }
 
-func (s Store) removalCommitStale(path, commit string) string {
-	files := s.fsys()
+func removalCommitStale(projectRoot string, sourceFS Files, path, commit string) string {
+	files := sourceFS
 	producer := governanceProducerFromFiles(files, "review")
-	_, err := captureGovernanceGit(files, s.Root, producer, "merge-base", "--is-ancestor", commit, "HEAD")
+	_, err := captureGovernanceGit(files, projectRoot, producer, "merge-base", "--is-ancestor", commit, "HEAD")
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && exit.ExitCode() == 1 {
 		return "its deleting commit " + commit + " is not on HEAD"
@@ -1393,12 +1393,12 @@ func (s Store) removalCommitStale(path, commit string) string {
 	if err != nil {
 		return "its deleting commit " + commit + " cannot be read: " + err.Error()
 	}
-	out, err := captureGovernanceGit(files, s.Root, producer, "--literal-pathspecs", "rev-list", "--full-history", commit+"..HEAD", "--", path)
+	out, err := captureGovernanceGit(files, projectRoot, producer, "--literal-pathspecs", "rev-list", "--full-history", commit+"..HEAD", "--", path)
 	if err != nil {
 		return "the history after its deleting commit " + commit + " cannot be read: " + err.Error()
 	}
 	for _, later := range strings.Fields(string(out)) {
-		touched, why := s.touchesAfterDeletion(files, producer, path, commit, later)
+		touched, why := touchesAfterDeletion(projectRoot, files, producer, path, commit, later)
 		if why != "" {
 			return why
 		}
@@ -1407,7 +1407,7 @@ func (s Store) removalCommitStale(path, commit string) string {
 		}
 	}
 	// An empty answer proves nothing about history a shallow clone lacks.
-	shallow, err := captureGovernanceGit(files, s.Root, producer, "rev-parse", "--is-shallow-repository")
+	shallow, err := captureGovernanceGit(files, projectRoot, producer, "rev-parse", "--is-shallow-repository")
 	if err != nil {
 		return "the history after its deleting commit " + commit + " cannot be read: " + err.Error()
 	}
@@ -1422,13 +1422,13 @@ func (s Store) removalCommitStale(path, commit string) string {
 // deletion, as a review batch branch cut before it, differs from a merge
 // that keeps the deletion without touching it again (batch round 40,
 // relocation-journal seal).
-func (s Store) touchesAfterDeletion(files Files, producer, path, commit, later string) (bool, string) {
-	parents, err := captureGovernanceGit(files, s.Root, producer, "rev-parse", later+"^@")
+func touchesAfterDeletion(projectRoot string, files Files, producer, path, commit, later string) (bool, string) {
+	parents, err := captureGovernanceGit(files, projectRoot, producer, "rev-parse", later+"^@")
 	if err != nil {
 		return false, "the history after its deleting commit " + commit + " cannot be read: " + err.Error()
 	}
 	entry := func(rev string) (string, error) {
-		out, err := captureGovernanceGit(files, s.Root, producer, "--literal-pathspecs", "ls-tree", "-z", rev, "--", path)
+		out, err := captureGovernanceGit(files, projectRoot, producer, "--literal-pathspecs", "ls-tree", "-z", rev, "--", path)
 		return string(out), err
 	}
 	here, err := entry(later)
@@ -1437,7 +1437,7 @@ func (s Store) touchesAfterDeletion(files Files, producer, path, commit, later s
 	}
 	for _, parent := range strings.Fields(string(parents)) {
 		if parent != commit {
-			_, err := captureGovernanceGit(files, s.Root, producer, "merge-base", "--is-ancestor", commit, parent)
+			_, err := captureGovernanceGit(files, projectRoot, producer, "merge-base", "--is-ancestor", commit, parent)
 			var exit *exec.ExitError
 			if errors.As(err, &exit) && exit.ExitCode() == 1 {
 				continue
@@ -1457,7 +1457,7 @@ func (s Store) touchesAfterDeletion(files Files, producer, path, commit, later s
 	return false, ""
 }
 
-func (s Store) reviewBundleFragmentOwners(set ChangeSet, graph DeliveryIntegrityGraph, pending string) []string {
+func reviewBundleFragmentOwners(projectRoot string, sourceFS Files, set ChangeSet, graph DeliveryIntegrityGraph, pending string) []string {
 	owners := []string{set.Spec}
 	commits := map[string]bool{}
 	for _, commit := range set.Commits {
@@ -1471,7 +1471,7 @@ func (s Store) reviewBundleFragmentOwners(set ChangeSet, graph DeliveryIntegrity
 		}
 		shared := false
 		for _, commit := range other.Commits {
-			if commits[commit] && s.reviewBundleCommitChangedPath(commit, pending) {
+			if commits[commit] && reviewBundleCommitChangedPath(projectRoot, sourceFS, commit, pending) {
 				shared = true
 				break
 			}
@@ -1489,7 +1489,7 @@ func (s Store) reviewBundleFragmentOwners(set ChangeSet, graph DeliveryIntegrity
 	return uniqueSorted(owners)
 }
 
-func (s Store) reviewBundleCommitChangedPath(commit, path string) bool {
+func reviewBundleCommitChangedPath(projectRoot string, sourceFS Files, commit, path string) bool {
 	// Attribution uses full object IDs. Never resolve a mutable ref or an
 	// option supplied through a stale/malformed integrity graph.
 	if len(commit) != 40 && len(commit) != 64 {
@@ -1500,31 +1500,31 @@ func (s Store) reviewBundleCommitChangedPath(commit, path string) bool {
 			return false
 		}
 	}
-	paths, ok := commitChangedPathsGovernedIn(s.fsys(), s.Root, "review", commit)
+	paths, ok := commitChangedPathsGovernedIn(sourceFS, projectRoot, "review", commit)
 	return ok && paths[path]
 }
 
-func (s Store) reviewBundleCommittedArchive(rel string) bool {
-	files := s.fsys()
+func reviewBundleCommittedArchive(projectRoot string, sourceFS Files, rel string) bool {
+	files := sourceFS
 	producer := governanceProducerFromFiles(files, "review")
-	path := filepath.Join(s.Root, filepath.FromSlash(rel))
+	path := filepath.Join(projectRoot, filepath.FromSlash(rel))
 	resolved, err := files.EvalSymlinks(path)
 	if err != nil {
 		return false
 	}
-	inside, err := filepath.Rel(s.Root, resolved)
+	inside, err := filepath.Rel(projectRoot, resolved)
 	if err != nil || inside == ".." || strings.HasPrefix(inside, ".."+string(os.PathSeparator)) {
 		return false
 	}
-	if dirty, _ := reviewBundleWorkingTreeChangeIn(files, s.Root, rel); dirty {
+	if dirty, _ := reviewBundleWorkingTreeChangeIn(files, projectRoot, rel); dirty {
 		return false
 	}
 	// HEAD keeps the archive where the instance's layout does (spec
 	// pose-instance-path-resolver).
-	committed, err := captureGovernanceGit(files, s.Root, producer, "show", "HEAD:"+ResolveInstanceRef(s.Root, rel))
+	committed, err := captureGovernanceGit(files, projectRoot, producer, "show", "HEAD:"+ResolveInstanceRef(projectRoot, rel))
 	if err != nil {
-		if hasGitMetadataIn(files, s.Root) {
-			markGovernanceReadUnknownForProject(files, s.Root, "", producer, "archived review input could not be checked against HEAD")
+		if hasGitMetadataIn(files, projectRoot) {
+			markGovernanceReadUnknownForProject(files, projectRoot, "", producer, "archived review input could not be checked against HEAD")
 		}
 		return false
 	}
@@ -1707,7 +1707,7 @@ func (s Store) evidenceFallsShort(scope ScopeRef, evidence []ReviewBundleEvidenc
 	return !holdsValidationResult(evidence)
 }
 
-func (s Store) reviewScopeRequiresValidationEvidence(scope ScopeRef, plan ReviewBundlePlan, graph DeliveryIntegrityGraph) bool {
+func reviewScopeRequiresValidationEvidence(scope ScopeRef, plan ReviewBundlePlan, graph DeliveryIntegrityGraph) bool {
 	switch scope.Kind {
 	case "spec":
 		for _, target := range graph.Deliveries {
@@ -1917,20 +1917,20 @@ func blockedByAChild(blockers []string) bool {
 	return false
 }
 
-func (s Store) reviewBundleConsumedInputs(plan ReviewPlan) []ReviewBundleInput {
+func reviewBundleConsumedInputs(projectRoot string, sourceFS Files, plan ReviewPlan) []ReviewBundleInput {
 	planDigest, _ := reviewBundlePlanDigest(plan)
 	inputs := []ReviewBundleInput{
 		{Kind: "review-plan", Path: plan.BaseProfile, Digest: planDigest, Reason: "effective component-aware plan contract"},
 		{Kind: "tool-catalog", Path: "native-review-tools@1", Digest: planDigest, Reason: "closed resolved native tool contract"},
 		{Kind: "schema", Path: "review-bundle@1", Digest: digestText("review-bundle-schema-v1\nreview-attestation-schema-v1\nreview-attestation-envelope-schema-v1"), Reason: "canonical bundle and attestation schema identity"},
 	}
-	for _, rel := range []string{InstanceRel(s.Root, "policy/review.json"), InstanceRel(s.Root, "indexes/validation-matrix.json")} {
-		if raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(rel))); err == nil {
+	for _, rel := range []string{InstanceRel(projectRoot, "policy/review.json"), InstanceRel(projectRoot, "indexes/validation-matrix.json")} {
+		if raw, err := sourceFS.ReadFile(filepath.Join(projectRoot, filepath.FromSlash(rel))); err == nil {
 			inputs = append(inputs, ReviewBundleInput{Kind: "governed-config", Path: rel, Digest: digestBytes(raw), Reason: "consumed review policy or validation contract"})
 		}
 	}
 	for _, profile := range plan.SelectedProfiles {
-		raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(profile.Source)))
+		raw, err := sourceFS.ReadFile(filepath.Join(projectRoot, filepath.FromSlash(profile.Source)))
 		if err == nil {
 			inputs = append(inputs, ReviewBundleInput{Kind: "review-profile", Path: profile.Source, Digest: digestBytes(raw), Reason: "selected by effective review plan"})
 		}
@@ -1942,8 +1942,8 @@ func (s Store) reviewBundleConsumedInputs(plan ReviewPlan) []ReviewBundleInput {
 		}
 	}
 	for rule := range rules {
-		rel := InstanceRel(s.Root, "rules/") + rule + ".md"
-		if raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(rel))); err == nil {
+		rel := InstanceRel(projectRoot, "rules/") + rule + ".md"
+		if raw, err := sourceFS.ReadFile(filepath.Join(projectRoot, filepath.FromSlash(rel))); err == nil {
 			inputs = append(inputs, ReviewBundleInput{Kind: "rule", Path: rel, Digest: digestBytes(raw), Reason: "selected by effective review criterion"})
 		}
 	}
@@ -2033,9 +2033,9 @@ func digestBytes(value []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-func (s Store) reviewBundlesDir() string { return InstancePath(s.Root, "review-bundles") }
-func (s Store) reviewAttestationsDir() string {
-	return InstancePath(s.Root, "review-attestations")
+func reviewBundlesDir(projectRoot string) string { return InstancePath(projectRoot, "review-bundles") }
+func reviewAttestationsDir(projectRoot string) string {
+	return InstancePath(projectRoot, "review-attestations")
 }
 
 func ensureReviewArtifactDirIn(files Files, root, rel string, create bool) (string, error) {

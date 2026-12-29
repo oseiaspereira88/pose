@@ -256,16 +256,16 @@ func TestDelegationMigrationKeepsThePolicyBaselineOfEarlierRuns(t *testing.T) {
 	if now := directoryDigestIn(s.fsys(), filepath.Join(root, ".pose", "policy")); now == before {
 		t.Fatal("fixture: the conversion did not change the policy directory")
 	}
-	if got, ok := s.migratedPolicyBaseline(); !ok || got != before {
+	if got, ok := migratedPolicyBaseline(s.Root, s.fsys()); !ok || got != before {
 		t.Fatalf("the earlier baseline is lost: %v %s want %s", ok, got, before)
 	}
 	writePolicy(t, root, delegationPolicyPath, strings.Replace(string(converted), `"timeout": "45m"`, `"timeout": "50m"`, 1))
-	if _, ok := s.migratedPolicyBaseline(); ok {
+	if _, ok := migratedPolicyBaseline(s.Root, s.fsys()); ok {
 		t.Fatal("an edited delegation.json inherited the baseline of the policy it replaced")
 	}
 	writePolicy(t, root, delegationPolicyPath, string(converted))
 	writePolicy(t, root, delegationArchivePath, legacyReviewersFixture+" ")
-	if _, ok := s.migratedPolicyBaseline(); ok {
+	if _, ok := migratedPolicyBaseline(s.Root, s.fsys()); ok {
 		t.Fatal("an archive that is not the converted file restored the baseline")
 	}
 }

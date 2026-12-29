@@ -166,7 +166,7 @@ func authorizeActionActor(policy ActionPolicy, r ActionRequest, actor, declaredR
 // read. It returns the derived view after the write.
 func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
 	var result ActionRequestView
-	events, err := s.readActionRequestEventsForWrite(res.RequestID)
+	events, err := readActionRequestEventsForWrite(s.Root, s.fsys(), res.RequestID)
 	if err != nil {
 		return result, err
 	}
@@ -178,7 +178,7 @@ func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (Action
 	if request.Project != project {
 		return result, fmt.Errorf("%w: request %s belongs to %s, this project is %s", ErrActionForeignProject, request.ID, request.Project, project)
 	}
-	initialRequests, err := s.actionRequestsForRecovery(res.RequestID, request)
+	initialRequests, err := actionRequestsForRecovery(s.Root, s.fsys(), res.RequestID, request)
 	if err != nil {
 		return result, err
 	}
@@ -187,11 +187,11 @@ func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (Action
 		return result, err
 	}
 	err = s.withExplicitGovernanceWriteGuard("action.request.resolve", governanceProjectIDs(lockedProjects), func(guarded Store) error {
-		freshEvents, err := guarded.readActionRequestEventsForWrite(res.RequestID)
+		freshEvents, err := readActionRequestEventsForWrite(guarded.Root, guarded.fsys(), res.RequestID)
 		if err != nil {
 			return err
 		}
-		freshRequests, err := guarded.actionRequestsForRecovery(res.RequestID, *freshEvents[0].Request)
+		freshRequests, err := actionRequestsForRecovery(guarded.Root, guarded.fsys(), res.RequestID, *freshEvents[0].Request)
 		if err != nil {
 			return err
 		}
@@ -283,7 +283,7 @@ func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res Action
 			event.Assurance = ReviewIdentityAssuranceVerified
 		}
 		if res.Claim != nil || res.Envelope != nil || policy.IdentityAssurance == ReviewIdentityAssuranceVerified && event.SSHSignature == nil && !allowMissingProof {
-			if err := s.verifyActionClaimAt(r, res, role, now); err != nil {
+			if err := verifyActionClaimAt(s.Root, s.fsys(), r, res, role, now); err != nil {
 				return view, ActionEvent{}, false, err
 			}
 			event.Assurance = ReviewIdentityAssuranceVerified
@@ -298,7 +298,7 @@ func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res Action
 		}
 	case ActionEventCancelled, ActionEventWaived:
 		event = lifecycleEvent(res, now)
-		if err := s.admitLifecycleMode(r, &event, res.Signature, now, now, allowMissingProof); err != nil {
+		if err := admitLifecycleMode(s.Root, s.fsys(), r, &event, res.Signature, now, now, allowMissingProof); err != nil {
 			return view, ActionEvent{}, false, err
 		}
 	case ActionEventInvalidated:
@@ -349,23 +349,23 @@ func actionAnswerAdmitted(r ActionRequest, answer string) bool {
 // verifyActionClaim checks a signed resolution claim: a trusted issuer bound
 // to this project, audience, request digest, principal, role and answer. A
 // declared `human:` actor without such a claim never passes as verified.
-func (s Store) verifyActionClaim(r ActionRequest, res ActionResolution, role string) error {
-	return s.verifyActionClaimAt(r, res, role, engineEffects().Now().UTC())
+func verifyActionClaim(projectRoot string, sourceFS Files, r ActionRequest, res ActionResolution, role string) error {
+	return verifyActionClaimAt(projectRoot, sourceFS, r, res, role, engineEffects().Now().UTC())
 }
 
-func (s Store) verifyActionClaimAt(r ActionRequest, res ActionResolution, role string, at time.Time) error {
-	return s.verifyActionClaimWithin(r, res, role, at, at)
+func verifyActionClaimAt(projectRoot string, sourceFS Files, r ActionRequest, res ActionResolution, role string, at time.Time) error {
+	return verifyActionClaimWithin(projectRoot, sourceFS, r, res, role, at, at)
 }
 
 // Historical events stored whole seconds. Their acceptance interval is bounded
 // by that precision; a new write has an exact supplied clock instead.
-func (s Store) verifyActionClaimWithin(r ActionRequest, res ActionResolution, role string, earliest, latest time.Time) error {
+func verifyActionClaimWithin(projectRoot string, sourceFS Files, r ActionRequest, res ActionResolution, role string, earliest, latest time.Time) error {
 	fail := func(reason string) error { return fmt.Errorf("%w: %s", ErrActionVerificationFailed, reason) }
 	claim, envelope := res.Claim, res.Envelope
 	if claim == nil || envelope == nil {
 		return fail("the action policy requires verified identity and the resolution carries neither a signature by a key registered to " + res.Actor + " (`pose action resolve --sign`) nor a trusted issuer's claim; a principal string is a declaration, not a proof")
 	}
-	review, _, err := s.loadReviewPolicy()
+	review, _, err := loadReviewPolicy(projectRoot, sourceFS)
 	if err != nil {
 		return err
 	}

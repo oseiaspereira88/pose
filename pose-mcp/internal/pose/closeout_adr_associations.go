@@ -33,7 +33,7 @@ const (
 	closeoutADRSizeLimit      = 1 << 20
 )
 
-func (s Store) adrDir() string { return InstancePath(s.Root, "adr") }
+func adrDir(projectRoot string) string { return InstancePath(projectRoot, "adr") }
 
 // markdownLinkDestinations lists the local link destinations of a Markdown
 // body as CommonMark reads them (ADR
@@ -197,13 +197,13 @@ func validADRBasename(name string) bool {
 }
 
 // regularADR reports a regular, non-symlinked file of .pose/adr/ within the root.
-func (s Store) regularADR(name string) error {
-	path := filepath.Join(s.adrDir(), name)
-	info, err := s.fsys().Lstat(path)
+func regularADR(projectRoot string, sourceFS Files, name string) error {
+	path := filepath.Join(adrDir(projectRoot), name)
+	info, err := sourceFS.Lstat(path)
 	if err != nil {
 		return err
 	}
-	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() || !artifactPathWithin(s.fsys(), s.Root, path) {
+	if info.Mode()&os.ModeSymlink != 0 || !info.Mode().IsRegular() || !artifactPathWithin(sourceFS, projectRoot, path) {
 		return fmt.Errorf("not a regular file inside .pose/adr")
 	}
 	return nil
@@ -228,7 +228,7 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 			diagnostics = append(diagnostics, fmt.Sprintf("roadmap %s declares %q, not adr:<file>.md", rm.Slug, item))
 			continue
 		}
-		if err := s.regularADR(name); err != nil {
+		if err := regularADR(s.Root, s.fsys(), name); err != nil {
 			diagnostics = append(diagnostics, fmt.Sprintf("roadmap %s declares adr:%s, which cannot be read: %v", rm.Slug, name, err))
 			continue
 		}
@@ -247,17 +247,17 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 	}
 	for _, dest := range links {
 		target := filepath.Clean(filepath.Join(roadmapDir, filepath.FromSlash(dest)))
-		if filepath.Dir(target) != filepath.Clean(s.adrDir()) || !strings.HasSuffix(target, ".md") {
+		if filepath.Dir(target) != filepath.Clean(adrDir(s.Root)) || !strings.HasSuffix(target, ".md") {
 			continue
 		}
 		name := filepath.Base(target)
-		if err := s.regularADR(name); err != nil {
+		if err := regularADR(s.Root, s.fsys(), name); err != nil {
 			diagnostics = append(diagnostics, fmt.Sprintf("roadmap %s links to %s, which cannot be read: %v", rm.Slug, dest, err))
 			continue
 		}
 		found[name] = true
 	}
-	entries, err := s.fsys().ReadDir(s.adrDir())
+	entries, err := s.fsys().ReadDir(adrDir(s.Root))
 	if err != nil && !os.IsNotExist(err) {
 		diagnostics = append(diagnostics, "the ADR inventory could not be read: "+err.Error())
 	}
@@ -274,11 +274,11 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 		if entry.IsDir() || !strings.HasSuffix(name, ".md") {
 			continue
 		}
-		if err := s.regularADR(name); err != nil {
+		if err := regularADR(s.Root, s.fsys(), name); err != nil {
 			diagnostics = append(diagnostics, "ADR "+name+" is not a regular file of .pose/adr: "+err.Error())
 			continue
 		}
-		path := filepath.Join(s.adrDir(), name)
+		path := filepath.Join(adrDir(s.Root), name)
 		if info, err := s.fsys().Lstat(path); err != nil || info.Size() > closeoutADRSizeLimit {
 			diagnostics = append(diagnostics, "ADR "+name+" is unreadable or above the size limit")
 			continue
@@ -315,7 +315,7 @@ func (s Store) closeoutADRAssociations(rm *Roadmap, project string) ([]string, [
 			diagnostics = append(diagnostics, "ADR "+name+" links to "+dest+", which the association reader cannot resolve (an undecodable escape or raw HTML link)")
 		}
 		for _, dest := range backlinks {
-			target := filepath.Clean(filepath.Join(s.adrDir(), filepath.FromSlash(dest)))
+			target := filepath.Clean(filepath.Join(adrDir(s.Root), filepath.FromSlash(dest)))
 			if filepath.Dir(target) != filepath.Clean(InstancePath(s.Root, "roadmaps")) || !strings.HasSuffix(target, ".md") {
 				continue
 			}

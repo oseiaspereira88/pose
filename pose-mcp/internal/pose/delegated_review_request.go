@@ -109,10 +109,10 @@ func reviewDestinationFor(purpose string) string {
 
 // delegatedReviewPolicyDigest is the digest of the policies a delegated run
 // is governed by: review, reviewers and delegation.
-func (s Store) delegatedReviewPolicyDigest() string {
+func delegatedReviewPolicyDigest(projectRoot string) string {
 	var material []byte
 	for _, name := range []string{"review.json", "reviewers.json", "delegation.json"} {
-		raw, err := os.ReadFile(filepath.Join(InstancePath(s.Root, "policy"), name))
+		raw, err := os.ReadFile(filepath.Join(InstancePath(projectRoot, "policy"), name))
 		if err != nil && !os.IsNotExist(err) {
 			return ""
 		}
@@ -150,7 +150,7 @@ func (s Store) PrepareDelegatedReviewMaterial(target, purpose, notes string, age
 		}
 	}
 	return ActionReviewRequest{Purpose: purpose, Scope: brief.Scope, BundleID: brief.BundleID, BundleDigest: brief.BundleDigest, BriefDigest: brief.Digest,
-		BriefTemplate: brief.TemplateVersion, NotesDigest: NotesDigest(notes), PolicyDigest: s.delegatedReviewPolicyDigest(),
+		BriefTemplate: brief.TemplateVersion, NotesDigest: NotesDigest(notes), PolicyDigest: delegatedReviewPolicyDigest(s.Root),
 		Worktree: digestBytes([]byte(worktree)), Agents: accepted, Destination: reviewDestinationFor(purpose)}, nil
 }
 
@@ -175,7 +175,7 @@ func (s Store) delegatedReviewSubjectDigest(m ActionReviewRequest) string {
 	digest, _ := digestJSON(struct {
 		Bundle string `json:"bundle"`
 		Policy string `json:"policy"`
-	}{bundle, s.delegatedReviewPolicyDigest()})
+	}{bundle, delegatedReviewPolicyDigest(s.Root)})
 	return digest
 }
 
@@ -206,7 +206,7 @@ func (s Store) prepareDelegatedReviewRequest(r *ActionRequest) error {
 	if current.BundleID != m.BundleID || current.BundleDigest != m.BundleDigest {
 		return fmt.Errorf("bundle %s is not the current bundle of %s", m.BundleID, m.Scope)
 	}
-	if m.PolicyDigest != s.delegatedReviewPolicyDigest() {
+	if m.PolicyDigest != delegatedReviewPolicyDigest(s.Root) {
 		return errors.New("the policies changed since the material was read")
 	}
 	r.Subject = &ActionSubject{Digest: digest}

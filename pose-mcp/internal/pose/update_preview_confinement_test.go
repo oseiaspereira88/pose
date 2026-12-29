@@ -175,7 +175,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 func TestUpdatePreviewLocalBoundarySyntax(t *testing.T) {
 	root := t.TempDir()
 	for _, id := range []string{"", "../escape", root, "act-0123456789abc/ef"} {
-		if err := (Store{Root: root}).checkActionJournal(id); err == nil {
+		if err := checkActionJournal(root, FilesOrNative(nil), id); err == nil {
 			t.Errorf("invalid journal id accepted: %q", id)
 		}
 	}

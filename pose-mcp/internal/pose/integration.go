@@ -361,7 +361,7 @@ func (s Store) AnalyzeIntegrations() (*IntegrationMatrix, error) {
 
 	matrix := &IntegrationMatrix{
 		SchemaVersion: 1, EvaluatedAt: engineEffects().Now().UTC().Format(time.RFC3339),
-		BaselineCommit: s.resolveGitCommit(), Contracts: []IntegrationContract{}, Gaps: []IntegrationGap{},
+		BaselineCommit: resolveGitCommit(s.Root), Contracts: []IntegrationContract{}, Gaps: []IntegrationGap{},
 	}
 	for _, observation := range ordered {
 		hasProvider, hasConsumer := len(observation.Providers) > 0, len(observation.Consumers) > 0
@@ -441,7 +441,7 @@ func (s Store) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
 
 | Nome do Contrato | Protocolo | Provedor | Consumidor | Status |
 |---|---|---|---|---|
-`, s.projectLabel(), matrix.EvaluatedAt, matrix.BaselineCommit, matrix.Summary.TotalIntegrations, matrix.Summary.ActiveContracts, matrix.Summary.IdentifiedGaps)
+`, projectLabel(s.Root, s.fsys()), matrix.EvaluatedAt, matrix.BaselineCommit, matrix.Summary.TotalIntegrations, matrix.Summary.ActiveContracts, matrix.Summary.IdentifiedGaps)
 	for _, contract := range matrix.Contracts {
 		md += fmt.Sprintf("| %s | `%s` | `%s` | `%s` | `%s` |\n",
 			markdownCell(contract.Name), markdownCell(contract.Protocol), markdownCell(contract.Provider),

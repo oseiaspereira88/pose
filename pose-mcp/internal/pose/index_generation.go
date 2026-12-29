@@ -192,30 +192,30 @@ func (s Store) PublishIndexGenerationChecked(outputs map[string][]byte, inputs m
 	var receipt IndexGenerationReceipt
 	err := s.withGovernanceWriteGuard("index.publish", func(guarded Store) error {
 		var err error
-		receipt, err = guarded.publishIndexGeneration(outputs, inputs, verify)
+		receipt, err = publishIndexGeneration(guarded.Root, guarded.fsys(), outputs, inputs, verify)
 		return err
 	})
 	return receipt, indexGenerationGuardError(s.Root, err)
 }
 
-func (s Store) publishIndexGeneration(outputs map[string][]byte, inputs map[string]string, verify func() error) (IndexGenerationReceipt, error) {
+func publishIndexGeneration(projectRoot string, sourceFS Files, outputs map[string][]byte, inputs map[string]string, verify func() error) (IndexGenerationReceipt, error) {
 	desc, err := NewIndexGenerationDescriptor(outputs, inputs)
 	if err != nil {
 		return IndexGenerationReceipt{}, err
 	}
-	unlock, err := s.lockIndexes("index.publish")
+	unlock, err := lockIndexes(projectRoot, sourceFS, "index.publish")
 	if err != nil {
 		return IndexGenerationReceipt{}, err
 	}
 	defer unlock()
-	return s.indexPublisher().PublishLocked(desc, outputs, nil, verify)
+	return indexPublisher(projectRoot, sourceFS).PublishLocked(desc, outputs, nil, verify)
 }
 
-func (s Store) indexPublisher() idx.Publisher {
-	files := s.fsys()
+func indexPublisher(projectRoot string, sourceFS Files) idx.Publisher {
+	files := sourceFS
 	return idx.Publisher{
-		Reader: indexReader(files, s.Root), Keep: indexGenerationKeep, Grace: indexGenerationGrace, Fault: indexFault,
-		EnsureOwned: func() error { return ensureOwnedGenerationsDir(files, s.Root) },
+		Reader: indexReader(files, projectRoot), Keep: indexGenerationKeep, Grace: indexGenerationGrace, Fault: indexFault,
+		EnsureOwned: func() error { return ensureOwnedGenerationsDir(files, projectRoot) },
 		Reusable:    func(path string, want IndexGenerationFile) bool { return reusableIndexProjection(files, path, want) },
 		Write: func(path string, data []byte, exclusive bool) error {
 			mode := ExpectAny
@@ -253,7 +253,7 @@ func (s Store) ReplaceIndex(name string, data []byte) (IndexGenerationReceipt, e
 }
 
 func (s Store) replaceIndex(name string, data []byte) (IndexGenerationReceipt, error) {
-	unlock, err := s.lockIndexes("index.replace")
+	unlock, err := lockIndexes(s.Root, s.fsys(), "index.replace")
 	if err != nil {
 		return IndexGenerationReceipt{}, err
 	}
@@ -262,10 +262,10 @@ func (s Store) replaceIndex(name string, data []byte) (IndexGenerationReceipt, e
 	if view.Status == IndexGenerationLegacy {
 		return IndexGenerationReceipt{}, ErrIndexGenerationLegacy
 	}
-	return s.replaceUnderLock(view, name, data)
+	return replaceUnderLock(s.Root, s.fsys(), view, name, data)
 }
 
-func (s Store) replaceUnderLock(view IndexGenerationView, name string, data []byte) (IndexGenerationReceipt, error) {
+func replaceUnderLock(projectRoot string, sourceFS Files, view IndexGenerationView, name string, data []byte) (IndexGenerationReceipt, error) {
 	if view.Status == IndexGenerationUnavailable {
 		return IndexGenerationReceipt{}, fmt.Errorf("pose: %w: %s", ErrIndexGenerationUnavailable, view.Reason)
 	}
@@ -284,7 +284,7 @@ func (s Store) replaceUnderLock(view IndexGenerationView, name string, data []by
 	if err != nil {
 		return IndexGenerationReceipt{}, err
 	}
-	return s.indexPublisher().PublishLocked(desc, outputs, view.DescriptorBytes)
+	return indexPublisher(projectRoot, sourceFS).PublishLocked(desc, outputs, view.DescriptorBytes)
 }
 
 // ReplaceIndexOrLegacy is ReplaceIndex for a caller that, before any generation
@@ -300,7 +300,7 @@ func (s Store) ReplaceIndexOrLegacy(name string, data []byte) (receipt IndexGene
 }
 
 func (s Store) replaceIndexOrLegacy(name string, data []byte) (receipt IndexGenerationReceipt, legacy bool, err error) {
-	unlock, err := s.lockIndexes("index.replace")
+	unlock, err := lockIndexes(s.Root, s.fsys(), "index.replace")
 	if err != nil {
 		return IndexGenerationReceipt{}, false, err
 	}
@@ -315,7 +315,7 @@ func (s Store) replaceIndexOrLegacy(name string, data []byte) (receipt IndexGene
 		}
 		return IndexGenerationReceipt{}, true, nil
 	}
-	receipt, err = s.replaceUnderLock(view, name, data)
+	receipt, err = replaceUnderLock(s.Root, s.fsys(), view, name, data)
 	return receipt, false, err
 }
 
@@ -362,12 +362,12 @@ func ensureOwnedGenerationsDir(files Files, root string) error {
 // takes none — it writes nothing a lock would guard — but observes it: a
 // publication another call holds now is the refusal the operation would get,
 // and a lock whose owner is proven dead is one it would recover.
-func (s Store) lockIndexes(operation string) (func(), error) {
-	if s.fsys().Preview() == nil {
-		return lockIndexGeneration(s.Root, operation)
+func lockIndexes(projectRoot string, sourceFS Files, operation string) (func(), error) {
+	if sourceFS.Preview() == nil {
+		return lockIndexGeneration(projectRoot, operation)
 	}
-	if _, err := os.Lstat(indexLockPath(s.Root)); err == nil {
-		if busy := inspectIndexLock(s.Root); busy.State != string(LockOwnerDead) {
+	if _, err := os.Lstat(indexLockPath(projectRoot)); err == nil {
+		if busy := inspectIndexLock(projectRoot); busy.State != string(LockOwnerDead) {
 			return nil, busy
 		}
 	}

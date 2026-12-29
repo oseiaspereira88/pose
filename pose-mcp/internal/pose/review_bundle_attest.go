@@ -82,7 +82,7 @@ func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time
 	}
 	scope, _ := ParseScopeRef(bundle.Payload.Scope.Ref)
 	graph, _ := s.GetDeliveryIntegrity("")
-	requiresEvidence := s.reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph)
+	requiresEvidence := reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph)
 	if !holdsValidationResult(bundle.Payload.Evidence) && requiresEvidence {
 		return ReviewAttestation{}, nil, fmt.Errorf("pose: bundle %s has no passed structured validation evidence", bundleID)
 	}
@@ -287,7 +287,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -446,7 +446,7 @@ func (s Store) RecordReviewAttestationEnvelope(envelope ReviewAttestationEnvelop
 		if err != nil {
 			return err
 		}
-		result, err = guarded.recordReviewAttestation(attestation, guarded.reviewClock(), true)
+		result, err = guarded.recordReviewAttestation(attestation, reviewClock(guarded.reviewTime), true)
 		return err
 	})
 	return result, err
@@ -551,7 +551,7 @@ func (s Store) VerifyReviewAttestationEnvelope(envelope ReviewAttestationEnvelop
 	if err != nil || len(signature) != ed25519.SignatureSize {
 		return ReviewAttestation{}, fmt.Errorf("pose: invalid Ed25519 signature")
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -628,7 +628,7 @@ func (s Store) ImportReviewAttestationEnvelope(rel string, apply bool) (ReviewAt
 		if err != nil {
 			return err
 		}
-		result, err = guarded.recordReviewAttestation(attestation, guarded.reviewClock(), true)
+		result, err = guarded.recordReviewAttestation(attestation, reviewClock(guarded.reviewTime), true)
 		return err
 	})
 	return result, err

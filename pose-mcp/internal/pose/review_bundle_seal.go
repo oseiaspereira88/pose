@@ -116,7 +116,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 		if err != nil {
 			return ReviewBundle{}, err
 		}
-		if s.reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
+		if reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
 			return bundle, fmt.Errorf("pose: review bundle is not sealable: %s", noValidationEvidenceBlocker)
 		}
 	}

@@ -126,7 +126,7 @@ func TestDelegationEventsWriteCallOrdinalsOnly(t *testing.T) {
 			t.Fatalf("%s persisted: %v %s", format, err, persisted)
 		}
 		s := Store{Root: t.TempDir()}
-		w := s.startDelegationLive("att-calls", format, []string{secret}, "", session, 64<<10)
+		w := startDelegationLive(s.Root, "att-calls", format, []string{secret}, "", session, 64<<10)
 		if w == nil {
 			t.Fatal("live writer")
 		}

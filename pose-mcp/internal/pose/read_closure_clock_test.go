@@ -17,9 +17,9 @@ func TestReadClosureCarriesTheEarliestClockHorizon(t *testing.T) {
 	var closure ReadClosure
 	err := store.WithReviewCoordinator(func(shared Store) error {
 		return shared.WithReviewScopeOperationView(func(scope Store) error {
-			scope.noteClaimHorizon(&ReviewAuthorityClaim{IssuedAt: "2026-12-01T00:00:00Z", ExpiresAt: "2026-12-20T00:00:00Z"}, now)
-			scope.noteClaimHorizon(&ReviewAuthorityClaim{IssuedAt: "2026-12-08T00:00:00Z"}, now)
-			scope.noteClaimHorizon(&ReviewAuthorityClaim{IssuedAt: "2026-11-01T00:00:00Z", ExpiresAt: "2026-12-05T00:00:00Z"}, now)
+			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{IssuedAt: "2026-12-01T00:00:00Z", ExpiresAt: "2026-12-20T00:00:00Z"}, now)
+			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{IssuedAt: "2026-12-08T00:00:00Z"}, now)
+			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{IssuedAt: "2026-11-01T00:00:00Z", ExpiresAt: "2026-12-05T00:00:00Z"}, now)
 			var ok bool
 			closure, ok = scope.ReadClosure()
 			if !ok {
@@ -35,7 +35,7 @@ func TestReadClosureCarriesTheEarliestClockHorizon(t *testing.T) {
 		t.Fatalf("valid_until = %v, want %v", closure.ValidUntil, want)
 	}
 	// Outside an operation nothing is recorded, and nothing fails.
-	store.noteClaimHorizon(&ReviewAuthorityClaim{ExpiresAt: "2026-12-20T00:00:00Z"}, now)
+	noteClaimHorizon(store.fsys(), &ReviewAuthorityClaim{ExpiresAt: "2026-12-20T00:00:00Z"}, now)
 }
 
 // Batch round 14, N22: a claim that changes exactly at the operation clock
@@ -47,7 +47,7 @@ func TestAClaimEndingAtTheClockBoundsTheVerdict(t *testing.T) {
 	var closure ReadClosure
 	err := store.WithReviewCoordinator(func(shared Store) error {
 		return shared.WithReviewScopeOperationView(func(scope Store) error {
-			scope.noteClaimHorizon(&ReviewAuthorityClaim{ExpiresAt: now.Format(time.RFC3339Nano)}, now)
+			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{ExpiresAt: now.Format(time.RFC3339Nano)}, now)
 			closure, _ = scope.ReadClosure()
 			return nil
 		})
@@ -99,7 +99,7 @@ func TestReadClosureCarriesTheLatestJudgedClock(t *testing.T) {
 	err := store.WithReviewCoordinator(func(shared Store) error {
 		return shared.WithReviewScopeOperationView(func(scope Store) error {
 			scope.atReviewTime(ahead).reviewOperation()
-			scope.noteClaimHorizon(&ReviewAuthorityClaim{ExpiresAt: "2099-01-01T00:00:00Z"}, ahead.Add(-time.Minute))
+			noteClaimHorizon(scope.fsys(), &ReviewAuthorityClaim{ExpiresAt: "2099-01-01T00:00:00Z"}, ahead.Add(-time.Minute))
 			closure, _ = scope.ReadClosure()
 			return nil
 		})

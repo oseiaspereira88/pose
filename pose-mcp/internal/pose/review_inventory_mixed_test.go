@@ -45,7 +45,7 @@ func TestOneAllowanceBoundsTheMixedReadTotal(t *testing.T) {
 				jsonErr = err
 			}
 		}
-		ledger, _ := store.operationTranscriptBudget()
+		ledger, _ := operationTranscriptBudget(store.fsys(), store.inventory)
 		for i := 0; i < 2; i++ {
 			if why := ledger.charge(NativeFiles(), run.RunID, filepath.Join(root, filepath.FromSlash(run.TranscriptPath))); why != "" {
 				transcriptWhy = why

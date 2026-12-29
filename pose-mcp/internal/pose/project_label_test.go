@@ -18,7 +18,7 @@ func projectLabelOf(t *testing.T, dir, projectFile string) string {
 			t.Fatal(err)
 		}
 	}
-	return Store{Root: root}.projectLabel()
+	return projectLabel(root, FilesOrNative(nil))
 }
 
 func TestProjectLabelIsTheDeclaredName(t *testing.T) {

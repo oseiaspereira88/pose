@@ -19,7 +19,7 @@ func TestScopesOfOneCoordinatorShareTheOperationMemo(t *testing.T) {
 	err := (Store{Root: root}).WithReviewInventory().WithReviewCoordinator(func(shared Store) error {
 		for i := 0; i < 2; i++ {
 			if err := shared.WithReviewScopeOperationView(func(scope Store) error {
-				budgets = append(budgets, scope.reviewInventory())
+				budgets = append(budgets, reviewInventory(scope.fsys(), scope.inventory))
 				if _, err := operationScopedValue(scope.fsys(), "n702-probe\x00allowance", func() int { return 1 }); err != nil {
 					return err
 				}
@@ -68,7 +68,7 @@ func TestEachScopeVerifiesTheTranscriptItsConclusionRestsOn(t *testing.T) {
 	err := (Store{Root: root}).WithReviewInventory().WithReviewCoordinator(func(shared Store) error {
 		for i := 0; i < 2; i++ {
 			if err := shared.WithReviewScopeOperationView(func(scope Store) error {
-				budgets = append(budgets, scope.reviewInventory())
+				budgets = append(budgets, reviewInventory(scope.fsys(), scope.inventory))
 				lost, err := scope.reviewRunTranscriptLosses(all, func(ReviewRun) bool { return true })
 				if err == nil && len(lost) != 0 {
 					t.Errorf("control: %v", lost)

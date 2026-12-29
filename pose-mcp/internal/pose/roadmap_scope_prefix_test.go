@@ -22,7 +22,7 @@ func TestBundleScopePrefixKeepsAmbiguityAndTruncation(t *testing.T) {
 
 func TestLatestBundleScopesShareOnlyAuditedReads(t *testing.T) {
 	store := newIndexStore(t)
-	dir := store.reviewBundlesDir()
+	dir := reviewBundlesDir(store.Root)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}

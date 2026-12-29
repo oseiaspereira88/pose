@@ -28,7 +28,7 @@ func TestAReaderNeverLosesAnEndingAttempt(t *testing.T) {
 		recordedRun(t, s, "", strings.Repeat("x", 16384)+time.Now().String())
 	}
 	for round := 0; round < 10; round++ {
-		stop, _, err := s.markDelegationActive(activeRun("att-gap"), func() {})
+		stop, _, err := markDelegationActive(s.Root, activeRun("att-gap"), func() {})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -54,7 +54,7 @@ func TestAReaderNeverLosesAnEndingAttempt(t *testing.T) {
 // declares is redacted in every later line.
 func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	w := s.startDelegationLive("att-long", DelegationEventsCodexJSONL, nil, `"thread_id":"([^"]+)"`, "", 0)
+	w := startDelegationLive(s.Root, "att-long", DelegationEventsCodexJSONL, nil, `"thread_id":"([^"]+)"`, "", 0)
 	defer w.Close()
 	stream := `{"type":"thread.started","thread_id":"sess-long-123","pad":"` + strings.Repeat("x", delegationEventsMaxBytes+65536) + `"}` + "\n" +
 		`{"type":"item.completed","item":{"type":"agent_message","text":"a long line before me"}}` + "\n" +
@@ -72,7 +72,7 @@ func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 	if raw, _ := os.ReadFile(delegationLivePath(s.Root, "att-long")); strings.Contains(string(raw), "sess-long-123") {
 		t.Fatal("a session declared in a long line reached the live events")
 	}
-	limited := s.startDelegationLive("att-bounded", DelegationEventsCodexJSONL, nil, "", "", 10)
+	limited := startDelegationLive(s.Root, "att-bounded", DelegationEventsCodexJSONL, nil, "", "", 10)
 	limited.Write([]byte(stream))
 	if events, _, _ := s.ReadDelegationLiveEvents("att-bounded", 0); len(events) != 0 {
 		t.Fatalf("the live events read past the stream budget: %+v", events)
@@ -92,7 +92,7 @@ func TestLiveEventsNeverFollowALink(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir))); err != nil {
 		t.Fatal(err)
 	}
-	if w := s.startDelegationLive("victim", DelegationEventsCodexJSONL, nil, "", "", 0); w != nil {
+	if w := startDelegationLive(s.Root, "victim", DelegationEventsCodexJSONL, nil, "", "", 0); w != nil {
 		t.Fatal("a linked live directory was written through")
 	}
 	if events, _, err := s.ReadDelegationLiveEvents("victim", 0); err == nil || len(events) != 0 {
@@ -101,7 +101,7 @@ func TestLiveEventsNeverFollowALink(t *testing.T) {
 	os.Remove(filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir)))
 	os.MkdirAll(filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir)), 0o700)
 	os.Symlink(victim, delegationLivePath(s.Root, "victim"))
-	w := s.startDelegationLive("victim", DelegationEventsCodexJSONL, nil, "", "", 0)
+	w := startDelegationLive(s.Root, "victim", DelegationEventsCodexJSONL, nil, "", "", 0)
 	if w == nil {
 		t.Fatal("no live writer over a linked file")
 	}
@@ -134,7 +134,7 @@ func TestTheHookRunsOncePerRun(t *testing.T) {
 // reported, not read as no hook.
 func TestAnUnrecordedHookOutcomeIsReported(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	dir, err := s.delegationHookDir()
+	dir, err := delegationHookDirectory(s.Root)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,7 +149,7 @@ func TestAnUnrecordedHookOutcomeIsReported(t *testing.T) {
 // project.
 func TestHookBoundAndRelativeCommand(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	dir, err := s.delegationHookDir()
+	dir, err := delegationHookDirectory(s.Root)
 	if err != nil {
 		t.Fatal(err)
 	}

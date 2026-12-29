@@ -142,7 +142,7 @@ func makeContainmentCleanupFixture(t *testing.T) containmentCleanupFixture {
 		t.Fatal(err)
 	}
 	store := Store{Root: repo}
-	ownership, err := store.captureReviewCleanupOwnership(root, worktree, marker)
+	ownership, err := captureReviewCleanupOwnership(store.Root, root, worktree, marker)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func makeContainmentCleanupFixture(t *testing.T) containmentCleanupFixture {
 	return containmentCleanupFixture{store: store, tmp: tmp, worktree: worktree, owned: owned, worktreeOwned: worktreeOwned, marker: marker, runtimeRoot: root, ownership: ownership}
 }
 func (f containmentCleanupFixture) cleanup() error {
-	return f.store.cleanupReviewResources(f.tmp, f.owned, f.worktree, f.worktreeOwned, f.marker, f.ownership)
+	return cleanupReviewResources(f.tmp, f.owned, f.worktree, f.worktreeOwned, f.marker, f.ownership)
 }
 
 func TestAdapterContainmentCleanupCapturedRootsRefuseReplacement(t *testing.T) {

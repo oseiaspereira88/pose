@@ -139,7 +139,7 @@ func TestStorageProofReplacement(t *testing.T) {
 	}
 	s := Store{Root: root, FS: files}
 	var r OperationResult
-	if err := s.releasePublish(&r, "manifest", filepath.Join(root, "release"), nil, raw); err == nil || len(r.Unconfirmed) != 1 || len(r.Effects) != 0 {
+	if err := releasePublish(s.fsys(), &r, "manifest", filepath.Join(root, "release"), nil, raw); err == nil || len(r.Unconfirmed) != 1 || len(r.Effects) != 0 {
 		t.Fatal(r, err)
 	}
 	if string(raw) != "original" {

@@ -44,7 +44,7 @@ func TestATranscriptObjectIsReadOncePerOperation(t *testing.T) {
 	if why := other.reviewRunTranscriptIntact(run); why == "" {
 		t.Fatal("N902: the second root inherited the first root's verification")
 	}
-	ledger, _ := store.operationTranscriptBudget()
+	ledger, _ := operationTranscriptBudget(store.fsys(), store.inventory)
 	a := ledger.charge(NativeFiles(), "r1", filepath.Join(first, ".pose/reviews/runs/r1/transcript.log"))
 	spent := store.inventory.remaining
 	b := ledger.charge(NativeFiles(), "r1", filepath.Join(second, ".pose/reviews/runs/r1/transcript.log"))

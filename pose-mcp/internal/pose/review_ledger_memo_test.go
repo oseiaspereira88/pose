@@ -318,7 +318,7 @@ func TestReviewLedgerMemoAttributesEveryConsumingProducer(t *testing.T) {
 
 func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	want, original, err := store.loadReviewPolicy()
+	want, original, err := loadReviewPolicy(store.Root, store.fsys())
 	if err != nil || len(want.Profiles) == 0 {
 		t.Fatal(err, want)
 	}
@@ -328,7 +328,7 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			got, raw, err := scoped.loadReviewPolicy()
+			got, raw, err := loadReviewPolicy(scoped.Root, scoped.fsys())
 			if err != nil || !reflect.DeepEqual(got, want) || !reflect.DeepEqual(raw, original) {
 				t.Errorf("policy mismatch: %v", err)
 				return
@@ -341,7 +341,8 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	if n := count()["review-policy"]; n != 1 {
 		t.Fatalf("parsed %d times", n)
 	}
-	if _, _, err := base.withGovernanceReadView(view, "closeout").loadReviewPolicy(); err != nil || count()["review-policy"] != 2 {
+	closeoutView := base.withGovernanceReadView(view, "closeout")
+	if _, _, err := loadReviewPolicy(closeoutView.Root, closeoutView.fsys()); err != nil || count()["review-policy"] != 2 {
 		t.Fatal(err, count())
 	}
 	writeReviewFixture(t, root, ".pose/policy/review.json", "{")
@@ -349,7 +350,8 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	if !audit.ChangedProducers["start"] || !audit.ChangedProducers["closeout"] {
 		t.Fatalf("changed policy not attributed to both consumers: %v", audit.ChangedProducers)
 	}
-	if _, _, err := ledgerOperation(t, store).loadReviewPolicy(); err == nil {
+	freshView := ledgerOperation(t, store)
+	if _, _, err := loadReviewPolicy(freshView.Root, freshView.fsys()); err == nil {
 		t.Fatal("a new operation reused the previous policy")
 	}
 }

@@ -32,14 +32,14 @@ type Report struct {
 	Retrospective     json.RawMessage `json:"retrospective,omitempty"` // Structured companion for retrospective reports.
 }
 
-func (s Store) reportsHistoryDir() string {
-	return InstancePath(s.Root, "reports/history")
+func reportsHistoryDir(projectRoot string) string {
+	return InstancePath(projectRoot, "reports/history")
 }
 
 // ListReports returns all historical reports from .pose/reports/history/*.jsonl,
 // sorted descending by GeneratedAt so the newest records appear first.
 func (s Store) ListReports() ([]Report, error) {
-	dir := s.reportsHistoryDir()
+	dir := reportsHistoryDir(s.Root)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		if os.IsNotExist(err) {

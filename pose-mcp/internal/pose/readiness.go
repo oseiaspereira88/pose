@@ -34,7 +34,7 @@ func (s Store) milestoneWaitingReason(ref string) string {
 		for _, raw := range ms.Specs {
 			specSlug, external := s.canonicalMember(raw)
 			if external {
-				if !s.externalMemberDone(raw) {
+				if !externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) {
 					pending = append(pending, raw+" (external, unresolved or not done)")
 				}
 				continue
@@ -72,11 +72,11 @@ func (s Store) roadmapWaitingReason(slug string) string {
 // readiness condition only applies to specs created on/after adopted_at.
 // Missing/invalid policy or created_at disables the condition (fail-open here
 // by design — the transition gate in pose check is the enforcing layer).
-func (s Store) dorApplies(createdAt string) bool {
+func dorApplies(projectRoot string, sourceFS Files, createdAt string) bool {
 	if createdAt == "" {
 		return false
 	}
-	return LoadDoRPolicyIn(s.fsys(), s.Root).AppliesTo(createdAt)
+	return LoadDoRPolicyIn(sourceFS, projectRoot).AppliesTo(createdAt)
 }
 
 // WaitingRef is one unsatisfied dependency of a spec, with the reason it does
@@ -162,7 +162,7 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 	// cutoff de adoção precisam de acceptance criteria com IDs estáveis antes de
 	// serem elegíveis. Specs anteriores são legadas (isentas) — o gate de
 	// transição do pose check cobre o funil novo.
-	if s.dorApplies(sp.CreatedAt) && !hasAcceptanceCriteriaIDs(sp.Body) {
+	if dorApplies(s.Root, s.fsys(), sp.CreatedAt) && !hasAcceptanceCriteriaIDs(sp.Body) {
 		r.WaitingOn = append(r.WaitingOn, WaitingRef{
 			Ref:    "dor:acceptance-criteria",
 			Reason: "Definition of Ready: no acceptance criteria with stable IDs (- R<N>: ...) in Requirements",

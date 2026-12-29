@@ -69,7 +69,7 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 	for _, sp := range specs {
 		status[sp.Slug] = sp.Status
 	}
-	tests, testLosses := s.testNamesRead()
+	tests, testLosses := testNamesRead(s.Root, s.fsys())
 	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
 	coverage := read.Coverage
 	// An unreadable flat file can be reported by both readers.
@@ -131,19 +131,19 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 
 // testNames collects Go test function names in the project, bounded to
 // *_test.go files outside vendored and hidden trees.
-func (s Store) testNames() map[string]bool {
-	names, _ := s.testNamesRead()
+func testNames(projectRoot string, sourceFS Files) map[string]bool {
+	names, _ := testNamesRead(projectRoot, sourceFS)
 	return names
 }
 
 // testNamesRead is testNames and the directories and test files it could not read.
-func (s Store) testNamesRead() (map[string]bool, []SourceLoss) {
+func testNamesRead(projectRoot string, sourceFS Files) (map[string]bool, []SourceLoss) {
 	names := map[string]bool{}
 	losses := []SourceLoss{}
 	declaration := regexp.MustCompile(`(?m)^func (Test[A-Z][A-Za-z0-9_]+)\(`)
-	_ = WalkDirIn(s.fsys(), s.Root, func(path string, d os.DirEntry, err error) error {
+	_ = WalkDirIn(sourceFS, projectRoot, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
-			rel, relErr := filepath.Rel(s.Root, path)
+			rel, relErr := filepath.Rel(projectRoot, path)
 			if relErr != nil {
 				rel = path
 			}
@@ -152,7 +152,7 @@ func (s Store) testNamesRead() (map[string]bool, []SourceLoss) {
 		}
 		if d.IsDir() {
 			base := d.Name()
-			if base == "node_modules" || base == "vendor" || (strings.HasPrefix(base, ".") && path != s.Root) {
+			if base == "node_modules" || base == "vendor" || (strings.HasPrefix(base, ".") && path != projectRoot) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -160,9 +160,9 @@ func (s Store) testNamesRead() (map[string]bool, []SourceLoss) {
 		if !strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		raw, err := s.fsys().ReadFile(path)
+		raw, err := sourceFS.ReadFile(path)
 		if err != nil {
-			rel, relErr := filepath.Rel(s.Root, path)
+			rel, relErr := filepath.Rel(projectRoot, path)
 			if relErr != nil {
 				rel = path
 			}

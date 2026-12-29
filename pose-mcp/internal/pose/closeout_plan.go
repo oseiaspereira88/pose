@@ -641,11 +641,11 @@ const maxCloseoutCheckpointBytes = 1 << 20
 // is computed from the repository, and a completed step the repository does
 // not reflect is a conflict for the adapter to report (R5).
 func (s Store) InspectCloseoutCheckpoint(ref string) CloseoutCheckpointRead {
-	return s.inspectCloseoutCheckpoint(ref, false)
+	return inspectCloseoutCheckpoint(s.Root, ref, false)
 }
 
-func (s Store) inspectCloseoutCheckpoint(ref string, requireOwner bool) CloseoutCheckpointRead {
-	path := closeoutCheckpointPath(s.Root, ref)
+func inspectCloseoutCheckpoint(projectRoot string, ref string, requireOwner bool) CloseoutCheckpointRead {
+	path := closeoutCheckpointPath(projectRoot, ref)
 	read := CloseoutCheckpointRead{Path: filepath.ToSlash(filepath.Join(closeoutCheckpointDir, filepath.Base(path)))}
 	fail := func(state, reason string) CloseoutCheckpointRead {
 		read.State, read.Reason = state, reason
@@ -655,8 +655,8 @@ func (s Store) inspectCloseoutCheckpoint(ref string, requireOwner bool) Closeout
 	if err != nil || scope.Kind != "spec" || ref != "spec:"+scope.Slug {
 		return fail(CheckpointCorrupt, "invalid checkpoint scope")
 	}
-	read.Path = InstanceRel(s.Root, closeoutCheckpointDir) + "/" + filepath.Base(path)
-	dir, err := OpenInstanceDir(s.Root, InstanceRel(s.Root, closeoutCheckpointDir), false)
+	read.Path = InstanceRel(projectRoot, closeoutCheckpointDir) + "/" + filepath.Base(path)
+	dir, err := OpenInstanceDir(projectRoot, InstanceRel(projectRoot, closeoutCheckpointDir), false)
 	if errors.Is(err, fs.ErrNotExist) {
 		read.State = CheckpointAbsent
 		return read
@@ -686,7 +686,7 @@ func (s Store) inspectCloseoutCheckpoint(ref string, requireOwner bool) Closeout
 			return fail(CheckpointUnavailable, "exclusive checkpoint ownership required")
 		}
 	}
-	return decodeCloseoutCheckpoint(s.Root, ref, read.Path, raw)
+	return decodeCloseoutCheckpoint(projectRoot, ref, read.Path, raw)
 }
 
 func decodeCloseoutCheckpoint(root, ref, name string, raw []byte) CloseoutCheckpointRead {
@@ -780,19 +780,19 @@ var closeoutStepIDs = map[string]bool{
 // one (R4).
 func (s Store) WriteCloseoutCheckpoint(cp CloseoutCheckpoint) error {
 	return s.withGovernanceWriteGuard("closeout.checkpoint.write", func(guarded Store) error {
-		return guarded.writeCloseoutCheckpoint(cp)
+		return writeCloseoutCheckpoint(guarded.Root, guarded.fsys(), cp)
 	})
 }
 
-func (s Store) writeCloseoutCheckpoint(cp CloseoutCheckpoint) error {
-	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, closeoutCheckpointDir, true); err != nil {
+func writeCloseoutCheckpoint(projectRoot string, sourceFS Files, cp CloseoutCheckpoint) error {
+	if _, err := ensureReviewArtifactDirIn(sourceFS, projectRoot, closeoutCheckpointDir, true); err != nil {
 		return err
 	}
 	raw, err := json.MarshalIndent(cp, "", "  ")
 	if err != nil {
 		return err
 	}
-	return s.fsys().Publish(closeoutCheckpointPath(s.Root, cp.Scope), append(raw, '\n'), 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny})
+	return sourceFS.Publish(closeoutCheckpointPath(projectRoot, cp.Scope), append(raw, '\n'), 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny})
 }
 
 // ClearCloseoutCheckpoint removes the checkpoint when the closeout completes
@@ -800,17 +800,17 @@ func (s Store) writeCloseoutCheckpoint(cp CloseoutCheckpoint) error {
 // behind silently. The directory is removed only when it is empty.
 func (s Store) ClearCloseoutCheckpoint(ref string) error {
 	return s.withGovernanceWriteGuard("closeout.checkpoint.clear", func(guarded Store) error {
-		return guarded.clearCloseoutCheckpoint(ref)
+		return clearCloseoutCheckpoint(guarded.Root, guarded.fsys(), ref)
 	})
 }
 
-func (s Store) clearCloseoutCheckpoint(ref string) error {
-	if err := s.fsys().Remove(closeoutCheckpointPath(s.Root, ref)); err != nil && !os.IsNotExist(err) {
+func clearCloseoutCheckpoint(projectRoot string, sourceFS Files, ref string) error {
+	if err := sourceFS.Remove(closeoutCheckpointPath(projectRoot, ref)); err != nil && !os.IsNotExist(err) {
 		return err
 	}
-	dir := filepath.Join(InstancePath(s.Root, closeoutCheckpointDir))
-	if entries, err := s.fsys().ReadDir(dir); err == nil && len(entries) == 0 {
-		_ = s.fsys().Remove(dir)
+	dir := filepath.Join(InstancePath(projectRoot, closeoutCheckpointDir))
+	if entries, err := sourceFS.ReadDir(dir); err == nil && len(entries) == 0 {
+		_ = sourceFS.Remove(dir)
 	}
 	return nil
 }

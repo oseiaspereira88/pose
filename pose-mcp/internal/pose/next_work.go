@@ -489,7 +489,7 @@ func busyReviewReservations(s Store, busy map[string]bool) error {
 	if err != nil {
 		return err
 	}
-	budget := s.reviewReadBudget(nil)
+	budget := reviewReadBudget(s.fsys(), s.inventory, nil)
 	for _, d := range dirs {
 		if !d.IsDir() || len(d.Name()) != 24 || !isLowerHex(d.Name()) {
 			return fmt.Errorf("invalid review attempt directory")
@@ -502,7 +502,7 @@ func busyReviewReservations(s Store, busy map[string]bool) error {
 		if reviewAttemptKey(first.BundleID) != d.Name() {
 			return fmt.Errorf("invalid review attempt binding")
 		}
-		attempts, err := s.readDelegatedReviewAttempts(first.BundleID, budget)
+		attempts, err := readDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory, first.BundleID, budget)
 		if err != nil {
 			return err
 		}
@@ -559,7 +559,7 @@ func matchReviewClaim(s Store, scope, claim string, now time.Time, attempt strin
 // short lease remains consumed until expiry. Never replay a dispatch.
 func publishQueueAttempt(s Store, a DelegatedReviewAttempt, claim string, now func() time.Time) error {
 	if claim == "" {
-		return s.publishDelegatedReviewAttempt(a)
+		return publishDelegatedReviewAttempt(s.Root, a)
 	}
 	return s.withGovernanceWriteGuard("next.dispatch", func(g Store) error {
 		if a.AttemptID == "" || a.AttemptID != attemptIdentity(a) {
@@ -568,6 +568,6 @@ func publishQueueAttempt(s Store, a DelegatedReviewAttempt, claim string, now fu
 		if err := matchReviewClaim(g, a.Scope, claim, now(), a.AttemptID); err != nil {
 			return err
 		}
-		return g.publishDelegatedReviewAttempt(a)
+		return publishDelegatedReviewAttempt(g.Root, a)
 	})
 }

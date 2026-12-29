@@ -13,7 +13,7 @@ func TestALimitLineWithManyMatchesIsReadOnce(t *testing.T) {
 	plan := DispatchPlan{Config: ReviewerAdapter{Limit: &ReviewerLimit{OutputPatterns: []string{"LIMIT"}}}}
 	run := ReviewRun{ExitCode: 1}
 	started := time.Now()
-	status, _, err := (Store{Root: t.TempDir()}).classifyReviewInterruption(&run, plan, []byte(line+"\n"), errExit1{}, nil)
+	status, _, err := classifyReviewInterruption(t.TempDir(), &run, plan, []byte(line+"\n"), errExit1{}, nil)
 	if err != nil || status != ReviewRunInterrupted {
 		t.Fatalf("status %q err %v", status, err)
 	}

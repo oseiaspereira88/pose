@@ -526,11 +526,11 @@ func actionJournalPath(root, id string) string {
 	return filepath.Join(InstancePath(root, actionDir), id+".jsonl")
 }
 
-func (s Store) checkActionJournal(id string) error {
+func checkActionJournal(projectRoot string, sourceFS Files, id string) error {
 	if !filepath.IsLocal(id) || !strings.HasPrefix(id, "act-") || len(id) != 20 || ValidateSlug(id) != nil {
 		return fmt.Errorf("pose: invalid action request id %q", id)
 	}
-	return validateProjectPathIn(s.fsys(), s.Root, filepath.Join(filepath.FromSlash(actionDir), id+".jsonl"))
+	return validateProjectPathIn(sourceFS, projectRoot, filepath.Join(filepath.FromSlash(actionDir), id+".jsonl"))
 }
 
 // OpenActionRequest persists a prepared request as the first journal event.
@@ -561,7 +561,7 @@ func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, au
 	if err != nil {
 		return result, err
 	}
-	initialRequests, err := s.actionRequestsForRecovery(prepared.ID, prepared)
+	initialRequests, err := actionRequestsForRecovery(s.Root, s.fsys(), prepared.ID, prepared)
 	if err != nil {
 		return result, err
 	}
@@ -574,7 +574,7 @@ func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, au
 		if err != nil {
 			return err
 		}
-		freshRequests, err := guarded.actionRequestsForRecovery(fresh.ID, fresh)
+		freshRequests, err := actionRequestsForRecovery(guarded.Root, guarded.fsys(), fresh.ID, fresh)
 		if err != nil {
 			return err
 		}
@@ -641,7 +641,7 @@ func (s Store) openPreparedActionContext(ctx context.Context, prepared ActionReq
 	return s.LoadActionRequest(prepared.ID)
 }
 
-func (s Store) writeActionEvent(file *os.File, event ActionEvent) error {
+func writeActionEvent(sourceFS Files, file *os.File, event ActionEvent) error {
 	raw, err := json.Marshal(event)
 	if err != nil {
 		return err
@@ -649,7 +649,7 @@ func (s Store) writeActionEvent(file *os.File, event ActionEvent) error {
 	if _, err := file.Write(append(raw, '\n')); err != nil {
 		return err
 	}
-	if syncer, ok := s.fsys().(interface{ syncActionJournal(*os.File) error }); ok {
+	if syncer, ok := sourceFS.(interface{ syncActionJournal(*os.File) error }); ok {
 		return syncer.syncActionJournal(file)
 	}
 	return file.Sync()
@@ -665,7 +665,7 @@ func (s Store) LoadActionRequest(id string) (ActionRequestView, error) {
 }
 
 func (s Store) loadActionRequestBase(id string) (ActionRequestView, error) {
-	if err := s.checkActionJournal(id); err != nil {
+	if err := checkActionJournal(s.Root, s.fsys(), id); err != nil {
 		return ActionRequestView{}, err
 	}
 	raw, err := s.fsys().ReadFile(actionJournalPath(s.Root, id))
@@ -686,7 +686,7 @@ func (s Store) loadActionRequestBase(id string) (ActionRequestView, error) {
 	if ActionRequestDigest(*events[0].Request) != events[0].Request.RequestDigest {
 		return ActionRequestView{}, fmt.Errorf("pose: action request %s: request digest does not match its content", id)
 	}
-	if err := s.verifyActionAnswers(events); err != nil {
+	if err := verifyActionAnswers(s.Root, s.fsys(), events); err != nil {
 		return ActionRequestView{}, fmt.Errorf("pose: action request %s: %w", id, err)
 	}
 	return s.deriveActionView(events), nil
@@ -694,7 +694,7 @@ func (s Store) loadActionRequestBase(id string) (ActionRequestView, error) {
 
 // Labels do not establish proof. Validate persisted answers in the shared
 // reader, so JSON, MCP, projections and gates cannot bypass verification.
-func (s Store) verifyActionAnswers(events []ActionEvent) error {
+func verifyActionAnswers(projectRoot string, sourceFS Files, events []ActionEvent) error {
 	if len(events) == 0 || events[0].Request == nil {
 		return fmt.Errorf("%w: journal has no request", ErrActionVerificationFailed)
 	}
@@ -707,7 +707,7 @@ func (s Store) verifyActionAnswers(events []ActionEvent) error {
 			continue
 		}
 		if event.Type != ActionEventAnswered {
-			if err := s.verifyLifecycleEvent(r, event); err != nil {
+			if err := verifyLifecycleEvent(projectRoot, sourceFS, r, event); err != nil {
 				return err
 			}
 			continue
@@ -741,7 +741,7 @@ func (s Store) verifyActionAnswers(events []ActionEvent) error {
 			}
 			res := ActionResolution{Actor: event.Actor, Answer: event.Answer, Reason: event.Reason,
 				RequestDigest: event.RequestDigest, Claim: event.Claim, Envelope: event.Envelope}
-			if err := s.verifyActionClaimWithin(r, res, event.Role, at, latest); err != nil {
+			if err := verifyActionClaimWithin(projectRoot, sourceFS, r, res, event.Role, at, latest); err != nil {
 				return fail(err)
 			}
 		}
@@ -949,14 +949,14 @@ var (
 // skips the revision check (used only by the engine's own supersession).
 // A retry with the same idempotency key and the same content is a no-op; the
 // same key with different content is refused.
-func (s Store) lockedActionJournal(id string) (*os.File, []ActionEvent, func(), error) {
-	if err := s.checkActionJournal(id); err != nil {
+func lockedActionJournal(projectRoot string, sourceFS Files, id string) (*os.File, []ActionEvent, func(), error) {
+	if err := checkActionJournal(projectRoot, sourceFS, id); err != nil {
 		return nil, nil, nil, err
 	}
-	if p := s.fsys().Preview(); p != nil {
+	if p := sourceFS.Preview(); p != nil {
 		return nil, nil, nil, p.Unsupported("locking action journal " + id)
 	}
-	file, err := os.OpenFile(actionJournalPath(s.Root, id), os.O_RDWR|os.O_APPEND, 0644)
+	file, err := os.OpenFile(actionJournalPath(projectRoot, id), os.O_RDWR|os.O_APPEND, 0644)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -966,7 +966,7 @@ func (s Store) lockedActionJournal(id string) (*os.File, []ActionEvent, func(), 
 		return nil, nil, nil, fmt.Errorf("%w: another writer holds %s", ErrActionRevisionConflict, id)
 	}
 	release := func() { unlock(); file.Close() }
-	raw, err := s.fsys().ReadFile(actionJournalPath(s.Root, id))
+	raw, err := sourceFS.ReadFile(actionJournalPath(projectRoot, id))
 	if err != nil {
 		release()
 		return nil, nil, nil, err
@@ -980,7 +980,7 @@ func (s Store) lockedActionJournal(id string) (*os.File, []ActionEvent, func(), 
 		release()
 		return nil, nil, nil, fmt.Errorf("%w: invalid journal opening", ErrActionVerificationFailed)
 	}
-	if err := s.verifyActionAnswers(events); err != nil {
+	if err := verifyActionAnswers(projectRoot, sourceFS, events); err != nil {
 		release()
 		return nil, nil, nil, err
 	}
@@ -997,7 +997,7 @@ func (s Store) appendActionEvent(id string, event ActionEvent, expected int, now
 }
 
 func (s Store) appendActionEventGuarded(id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
-	file, events, release, err := s.lockedActionJournal(id)
+	file, events, release, err := lockedActionJournal(s.Root, s.fsys(), id)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
@@ -1050,7 +1050,7 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 				return ActionRequestView{}, fmt.Errorf("%w: successor no longer matches retirement", ErrActionVerificationFailed)
 			}
 		}
-		if err := s.admitLifecycle(*events[0].Request, &event, "", now, now); err != nil {
+		if err := admitLifecycle(s.Root, s.fsys(), *events[0].Request, &event, "", now, now); err != nil {
 			return ActionRequestView{}, err
 		}
 	}
@@ -1059,7 +1059,7 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 	if event.At == "" {
 		event.At = now.UTC().Truncate(time.Second).Format(time.RFC3339)
 	}
-	if err := s.writeActionEvent(file, event); err != nil {
+	if err := writeActionEvent(s.fsys(), file, event); err != nil {
 		return ActionRequestView{}, err
 	}
 	return s.withActionRecovery(s.deriveActionView(append(events, event))), nil

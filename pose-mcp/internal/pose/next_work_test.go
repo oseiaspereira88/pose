@@ -158,7 +158,7 @@ func TestNextWorkUnmarkedReservation(t *testing.T) {
 	s, _ := startFixture(t, true, body)
 	a := DelegatedReviewAttempt{SchemaVersion: 1, BundleID: "rvb-0123456789abcdef", Scope: "spec:work", Ordinal: 1, ReservedAt: time.Now().UTC().Format(time.RFC3339Nano)}
 	a.AttemptID = attemptIdentity(a)
-	if err := s.publishDelegatedReviewAttempt(a); err != nil {
+	if err := publishDelegatedReviewAttempt(s.Root, a); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := s.NextWork("review"); err != nil || got.Action != "none" {

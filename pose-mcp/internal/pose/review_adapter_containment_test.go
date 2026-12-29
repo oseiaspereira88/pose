@@ -220,11 +220,10 @@ func TestAdapterContainmentCleanupConfinedAndIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer reader.Close()
-	s := Store{}
-	if err := s.cleanupReviewResources(tmp, owned, "", nil, nil); err != nil {
+	if err := cleanupReviewResources(tmp, owned, "", nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.cleanupReviewResources(tmp, owned, "", nil, nil); err != nil {
+	if err := cleanupReviewResources(tmp, owned, "", nil, nil); err != nil {
 		t.Fatal("nonidempotent", err)
 	}
 	if _, err := os.Stat(sentinel); err != nil {
@@ -240,7 +239,7 @@ func TestAdapterContainmentCleanupConfinedAndIdempotent(t *testing.T) {
 	if err := os.Symlink(outside, tmp); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.cleanupReviewResources(tmp, owned, "", nil, nil); err == nil {
+	if err := cleanupReviewResources(tmp, owned, "", nil, nil); err == nil {
 		t.Fatal("replacement root accepted")
 	}
 }

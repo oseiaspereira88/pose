@@ -259,7 +259,7 @@ func TestPublicReviewCheckStartsFreshViewForEscapedStore(t *testing.T) {
 	var escaped Store
 	if err := store.WithReviewOperationView(func(shared Store) {
 		escaped = shared
-		if _, _, err := shared.loadReviewPolicy(); err != nil {
+		if _, _, err := loadReviewPolicy(shared.Root, shared.fsys()); err != nil {
 			t.Fatal(err)
 		}
 	}); err != nil {

@@ -96,7 +96,7 @@ func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []str
 		canonical[id] = root
 		stores = append(stores, store)
 	}
-	if lease, present := s.governanceWriteGuardInFiles(); present {
+	if lease, present := governanceWriteGuardInFiles(s.fsys()); present {
 		if lease == nil || !lease.Active() {
 			return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 		}

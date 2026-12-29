@@ -42,6 +42,109 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/action_lifecycle.go
+- modified: pose-mcp/internal/pose/action_lifecycle_authority_test.go
+- modified: pose-mcp/internal/pose/action_recovery.go
+- modified: pose-mcp/internal/pose/action_request.go
+- modified: pose-mcp/internal/pose/action_request_test.go
+- modified: pose-mcp/internal/pose/action_resolution.go
+- modified: pose-mcp/internal/pose/action_write_scope.go
+- modified: pose-mcp/internal/pose/artifact_ref_test.go
+- modified: pose-mcp/internal/pose/artifacts.go
+- modified: pose-mcp/internal/pose/assessment_scan.go
+- modified: pose-mcp/internal/pose/claude_sandboxed_review_test.go
+- modified: pose-mcp/internal/pose/cli.go
+- modified: pose-mcp/internal/pose/closeout_adr_associations.go
+- modified: pose-mcp/internal/pose/closeout_receipt.go
+- modified: pose-mcp/internal/pose/closeout_review_policy_test.go
+- modified: pose-mcp/internal/pose/common_operation.go
+- modified: pose-mcp/internal/pose/common_operation_test.go
+- modified: pose-mcp/internal/pose/delegation_policy.go
+- modified: pose-mcp/internal/pose/delegation_policy_test.go
+- modified: pose-mcp/internal/pose/discovery.go
+- modified: pose-mcp/internal/pose/docs.go
+- modified: pose-mcp/internal/pose/docs_sync.go
+- modified: pose-mcp/internal/pose/doctor_closeout_memo.go
+- modified: pose-mcp/internal/pose/doctor_closeout_memo_test.go
+- modified: pose-mcp/internal/pose/effective_governance.go
+- modified: pose-mcp/internal/pose/federated_acceptance.go
+- modified: pose-mcp/internal/pose/followup_candidates.go
+- modified: pose-mcp/internal/pose/followups_parse.go
+- modified: pose-mcp/internal/pose/git_snapshot_budget_test.go
+- modified: pose-mcp/internal/pose/git_spawn_cache_test.go
+- modified: pose-mcp/internal/pose/governance_scoped_write.go
+- modified: pose-mcp/internal/pose/governance_write_guard.go
+- modified: pose-mcp/internal/pose/governed_capabilities.go
+- modified: pose-mcp/internal/pose/history_readers_raw_test.go
+- modified: pose-mcp/internal/pose/housekeeping_round35_test.go
+- modified: pose-mcp/internal/pose/housekeeping_round38_test.go
+- modified: pose-mcp/internal/pose/index_generation.go
+- modified: pose-mcp/internal/pose/index_generation_test.go
+- modified: pose-mcp/internal/pose/integration.go
+- modified: pose-mcp/internal/pose/knowledge.go
+- modified: pose-mcp/internal/pose/layout_two_governance_loading_test.go
+- modified: pose-mcp/internal/pose/legacy_ledger.go
+- modified: pose-mcp/internal/pose/limit_lines_test.go
+- modified: pose-mcp/internal/pose/milestone_closes_when_reached_test.go
+- modified: pose-mcp/internal/pose/module_metadata_test.go
+- modified: pose-mcp/internal/pose/next_work_test.go
+- modified: pose-mcp/internal/pose/obligation_projection.go
+- modified: pose-mcp/internal/pose/premise_validity.go
+- modified: pose-mcp/internal/pose/progressive_review_test.go
+- modified: pose-mcp/internal/pose/project_label_test.go
+- modified: pose-mcp/internal/pose/proportional_next_action.go
+- modified: pose-mcp/internal/pose/read_closure.go
+- modified: pose-mcp/internal/pose/read_closure_clock_test.go
+- modified: pose-mcp/internal/pose/readiness.go
+- modified: pose-mcp/internal/pose/release_selection.go
+- modified: pose-mcp/internal/pose/release_sufficiency.go
+- modified: pose-mcp/internal/pose/removal_witness_freshness_test.go
+- modified: pose-mcp/internal/pose/reports.go
+- modified: pose-mcp/internal/pose/results_report_namespace_test.go
+- modified: pose-mcp/internal/pose/review_adapter_containment.go
+- modified: pose-mcp/internal/pose/review_adapter_containment_regression_test.go
+- modified: pose-mcp/internal/pose/review_adapter_containment_test.go
+- modified: pose-mcp/internal/pose/review_assurance.go
+- modified: pose-mcp/internal/pose/review_attempt_ledger_test.go
+- modified: pose-mcp/internal/pose/review_closeout_contract_test.go
+- modified: pose-mcp/internal/pose/review_contract_legacy_test.go
+- modified: pose-mcp/internal/pose/review_group_release_combined_test.go
+- modified: pose-mcp/internal/pose/review_groups_test.go
+- modified: pose-mcp/internal/pose/review_inventory_budget.go
+- modified: pose-mcp/internal/pose/review_inventory_budget_test.go
+- modified: pose-mcp/internal/pose/review_inventory_federated_test.go
+- modified: pose-mcp/internal/pose/review_inventory_mixed_test.go
+- modified: pose-mcp/internal/pose/review_inventory_round23_test.go
+- modified: pose-mcp/internal/pose/review_ledger_memo_test.go
+- modified: pose-mcp/internal/pose/review_operation_view_test.go
+- modified: pose-mcp/internal/pose/review_plan.go
+- modified: pose-mcp/internal/pose/review_policy_baseline.go
+- modified: pose-mcp/internal/pose/review_result_return_paths_test.go
+- modified: pose-mcp/internal/pose/review_run_engagement_round31_test.go
+- modified: pose-mcp/internal/pose/review_run_provenance_test.go
+- modified: pose-mcp/internal/pose/review_scope_memo_shared_test.go
+- modified: pose-mcp/internal/pose/review_structure_test.go
+- modified: pose-mcp/internal/pose/review_subject_head_newest_test.go
+- modified: pose-mcp/internal/pose/review_transcript_object_test.go
+- modified: pose-mcp/internal/pose/review_trust_time.go
+- modified: pose-mcp/internal/pose/reviewer_levels_test.go
+- modified: pose-mcp/internal/pose/roadmap_scope_prefix_test.go
+- modified: pose-mcp/internal/pose/source_coverage_review_test.go
+- modified: pose-mcp/internal/pose/spec_facts.go
+- modified: pose-mcp/internal/pose/spec_need_round30_test.go
+- modified: pose-mcp/internal/pose/spec_need_round31_test.go
+- modified: pose-mcp/internal/pose/spec_transfer.go
+- modified: pose-mcp/internal/pose/spec_transfer_locks.go
+- modified: pose-mcp/internal/pose/state.go
+- modified: pose-mcp/internal/pose/storage_cleanup.go
+- modified: pose-mcp/internal/pose/storage_residue.go
+- modified: pose-mcp/internal/pose/storage_residue_test.go
+- created: pose-mcp/internal/pose/store_surface_test.go
+- modified: pose-mcp/internal/pose/subject_evidence_test.go
+- modified: pose-mcp/internal/pose/task_engagement_round30_test.go
+- modified: pose-mcp/internal/pose/techdebt.go
+- modified: pose-mcp/internal/pose/update_preview_confinement_test.go
+- modified: pose-mcp/internal/pose/update_preview_facts_test.go
 - modified: pose-mcp/internal/cli/closeout_plan.go
 - modified: pose-mcp/internal/cli/closeout_verdict_cache.go
 - modified: pose-mcp/internal/cli/delegate.go
@@ -182,6 +285,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. R1–3. TestStoreMethodBudget conta por AST todos os arquivos de produção de internal/pose, inclusive variantes de plataforma. De 763 na base 3a97c048f para 636. Revisão, ações, delegação, governança, releases e índices passam a usar funções com dependências explícitas. A superfície pública restante ainda requer migração. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. A contagem AST de métodos de produção de Store e *Store passou de 828 para 811 com a 14.07 e para 764 neste lote. EvidenceLedger recebe raiz, arquivos, limites e cache da operação. A consulta, leitura e migração de evidências por escopo, a carga de bundles e atestações e o diário de movimentações usam essa visão. Evidências em knowledge:pose-continuation-12.
 

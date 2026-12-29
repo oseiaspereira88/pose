@@ -137,7 +137,7 @@ func parseCloseoutReceipt(raw []byte) (CloseoutReceipt, error) {
 // NewCloseoutReceipt builds the receipt of a close from the evaluator's
 // decision and the verification it stood on. It writes nothing.
 func (s Store) NewCloseoutReceipt(ref string, decision CloseoutReviewDecision, verification ReviewEvaluation, subjectDigest string, now time.Time) (CloseoutReceipt, error) {
-	_, raw, err := s.loadReviewPolicy()
+	_, raw, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return CloseoutReceipt{}, err
 	}

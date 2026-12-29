@@ -138,7 +138,7 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 	}
 	freshRoots := make([]Store, len(roots))
 	for i, store := range roots {
-		if lease, present := store.governanceWriteGuardInFiles(); present {
+		if lease, present := governanceWriteGuardInFiles(store.fsys()); present {
 			if lease == nil || !lease.Active() {
 				return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 			}
@@ -190,7 +190,7 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 // chain. Optional UnderlyingFiles wrappers are followed with a depth and
 // cycle bound, so a read-only view can carry but cannot manufacture a lease.
 func (s Store) GovernanceWriteLease() (*GovernanceWriteLease, bool) {
-	lease, present := s.governanceWriteGuardInFiles()
+	lease, present := governanceWriteGuardInFiles(s.fsys())
 	if !present || !lease.Active() || !lease.Covers(s) {
 		return nil, false
 	}
@@ -204,7 +204,7 @@ func (s Store) withGovernanceWriteGuard(operation string, callback func(Store) e
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
-	if lease, present := s.governanceWriteGuardInFiles(); present {
+	if lease, present := governanceWriteGuardInFiles(s.fsys()); present {
 		if lease == nil || !lease.Active() {
 			return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 		}
@@ -222,8 +222,8 @@ func (s Store) withGovernanceWriteGuard(operation string, callback func(Store) e
 	})
 }
 
-func (s Store) governanceWriteGuardInFiles() (*GovernanceWriteLease, bool) {
-	files := s.fsys()
+func governanceWriteGuardInFiles(sourceFS Files) (*GovernanceWriteLease, bool) {
+	files := sourceFS
 	seen := make([]Files, 0, maxGovernanceFilesWrappers)
 	for depth := 0; depth < maxGovernanceFilesWrappers; depth++ {
 		for _, prior := range seen {

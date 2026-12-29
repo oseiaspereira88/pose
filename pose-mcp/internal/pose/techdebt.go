@@ -419,7 +419,7 @@ func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
 
 	return &TechDebtReportState{
 		SchemaVersion: 2, EvaluatedAt: engineEffects().Now().UTC().Format(time.RFC3339),
-		BaselineCommit: s.resolveGitCommit(), Summary: summary, Items: items,
+		BaselineCommit: resolveGitCommit(s.Root), Summary: summary, Items: items,
 		ScannedFiles: scanned, Complete: coverage.Complete(), Coverage: coverage,
 	}, nil
 }
@@ -464,7 +464,7 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 
 | ID | Marcador | Natureza | Componente | Arquivo e Linha | Cobertura | Evidência | Recomendação |
 |---|---|---|---|---|---|---|---|
-`, s.projectLabel(), report.EvaluatedAt, report.BaselineCommit, report.Summary.TotalMarkers,
+`, projectLabel(s.Root, s.fsys()), report.EvaluatedAt, report.BaselineCommit, report.Summary.TotalMarkers,
 		report.Summary.TODOs, report.Summary.FIXMEs, report.Summary.Hacks, report.Summary.Panics,
 		report.Summary.Stubs, report.Summary.CoveredCount, report.Summary.UncoveredCount,
 		report.Summary.RecommendedFollowups, report.Summary.RecommendedSpecs, report.Summary.RecommendedRoadmaps,

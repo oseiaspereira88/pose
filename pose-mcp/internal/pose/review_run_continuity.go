@@ -263,7 +263,7 @@ func readReviewSession(root string, digest string) (string, error) {
 	}
 	return string(raw), nil
 }
-func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, transcript []byte, runErr, ctxErr error) (string, string, error) {
+func classifyReviewInterruption(projectRoot string, run *ReviewRun, plan DispatchPlan, transcript []byte, runErr, ctxErr error) (string, string, error) {
 	// Inspect both supported output channels before any public publication.
 	channels := append([]string{string(transcript), run.Output}, plan.extraChannels...)
 	sessionChannels := make([]string, 0, len(channels))
@@ -286,7 +286,7 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	}
 	if value != "" {
 		run.sessionForRedaction = value
-		run.SessionDigest, e = saveReviewSession(s.Root, value)
+		run.SessionDigest, e = saveReviewSession(projectRoot, value)
 		if e != nil {
 			return "", "", e
 		}
@@ -678,7 +678,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// A continuation runs the same agent the attempt was routed to.
 	plan.Routing = prior.Routing
 	s.planImplementation(&plan, prior.Lead)
-	plan.provenance, e = s.prepareRunProvenance(plan, policy)
+	plan.provenance, e = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -738,7 +738,7 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []stri
 	claims := map[string]reviewContinuation{}
 	receipts := map[string]reviewAttemptReceipt{}
 	losses := []string{}
-	budget := s.reviewInventory()
+	budget := reviewInventory(s.fsys(), s.inventory)
 	for _, entry := range entries {
 		if IsPublisherStaging(entry.Name()) {
 			continue

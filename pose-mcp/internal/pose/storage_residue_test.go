@@ -161,7 +161,7 @@ func TestStorageResidueCleanupPreview(t *testing.T) {
 	var prior string
 	for _, started := range []string{"2026-10-12T12:00:00Z", "2026-10-23T12:00:00Z"} {
 		cp.StartedAt = started
-		if err := s.writeCloseoutCheckpoint(cp); err != nil {
+		if err := writeCloseoutCheckpoint(s.Root, s.fsys(), cp); err != nil {
 			t.Fatal(err)
 		}
 		read := s.InspectCloseoutCheckpoint(cp.Scope)

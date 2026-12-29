@@ -355,5 +355,5 @@ func inProcessCommand(name string) (InProcessCommand, bool) {
 
 func (s Store) runTestCLI(ctx context.Context, args []string) ([]byte, error) {
 	run, _ := inProcessCommand(args[0])
-	return s.runCLI(ctx, args, run)
+	return runCLI(s.Root, ctx, args, run)
 }

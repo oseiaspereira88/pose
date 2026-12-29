@@ -90,7 +90,7 @@ func TestLoadReviewPolicyRejectsAnUnparsableRegisteredAdoptionDate(t *testing.T)
 			continue
 		}
 		raw := []byte(`{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"},"` + contract.LegacyField + `":"20-26"}`)
-		if _, err := (Store{}).parseReviewPolicy(raw); err == nil {
+		if _, err := parseReviewPolicy(raw); err == nil {
 			t.Errorf("%s: an unparsable %s was accepted silently", contract.ID, contract.LegacyField)
 		}
 	}

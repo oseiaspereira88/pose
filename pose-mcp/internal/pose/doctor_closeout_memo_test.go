@@ -151,7 +151,7 @@ func TestDoctorCloseoutMemoLifetimeClockAndBinding(t *testing.T) {
 		}
 		computes := 0
 		query.doctorCloseoutMemo.onCompute = func(string) { computes++ }
-		other := query.atReviewTime(query.reviewClock().Add(time.Second))
+		other := query.atReviewTime(reviewClock(query.reviewTime).Add(time.Second))
 		if closed, err := other.closedByReceipt(refs[0]); err != nil || !closed {
 			t.Fatal(closed, err)
 		}

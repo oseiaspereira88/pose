@@ -93,7 +93,7 @@ func TestDelegationMarkerBeats(t *testing.T) {
 	delegationHeartbeatEvery = 50 * time.Millisecond
 	defer func() { delegationHeartbeatEvery = saved }()
 	_, cancel := context.WithCancel(context.Background())
-	stop, _, err := s.markDelegationActive(activeRun("att-beat"), cancel)
+	stop, _, err := markDelegationActive(s.Root, activeRun("att-beat"), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}

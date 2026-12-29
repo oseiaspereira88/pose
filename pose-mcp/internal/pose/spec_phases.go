@@ -75,11 +75,11 @@ func phaseTasksDone(body string) bool {
 
 // Reuse the canonical trailer parser. The date travels alongside the hash
 // so even a large catalogue requires just one history read.
-func (s Store) phaseCommits() map[string]PhasePoint {
+func phaseCommits(projectRoot string, sourceFS Files) map[string]PhasePoint {
 	out := map[string]PhasePoint{}
 	args := append([]string{}, SpecTrailerLogArgs...)
 	args[len(args)-1] = "--format=%H %cI%x00%B%x00"
-	raw, err := CaptureGovernanceRawHistoryGitIn(s.fsys(), s.Root, "phase-history", 32<<20, args...)
+	raw, err := CaptureGovernanceRawHistoryGitIn(sourceFS, projectRoot, "phase-history", 32<<20, args...)
 	if err != nil {
 		return out
 	}
@@ -231,7 +231,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 			addRecordedDecisions(bySpec, participation, decisions.Attestations)
 		}
 	}
-	commits := s.phaseCommits()
+	commits := phaseCommits(s.Root, s.fsys())
 	visit := func(sp Spec) error {
 		local := bySpec[sp.Slug]
 		hasStart := false

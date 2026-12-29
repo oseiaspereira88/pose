@@ -20,9 +20,9 @@ type ReviewTrustTime struct {
 	CurrentBlockers         []string `json:"current_blockers,omitempty"`
 }
 
-func (s Store) reviewClock() time.Time {
-	if s.reviewTime != nil {
-		return *s.reviewTime
+func reviewClock(observed *time.Time) time.Time {
+	if observed != nil {
+		return *observed
 	}
 	return engineEffects().Now().UTC()
 }
@@ -42,10 +42,10 @@ func (s Store) VerifyReviewBundleAt(scope string, now time.Time) (ReviewBundleVe
 
 func (s Store) reviewOperation() Store {
 	if s.reviewTime == nil {
-		now := s.reviewClock()
+		now := reviewClock(s.reviewTime)
 		s.reviewTime = &now
 	}
-	s.noteOperationClock(*s.reviewTime)
+	noteOperationClock(s.fsys(), *s.reviewTime)
 	if s.reviewReuse == nil {
 		s.reviewReuse = newReviewReuseTraversal()
 	}
@@ -106,13 +106,13 @@ func reviewNewOperationTimeBlockers(att ReviewAttestation, now time.Time) []stri
 }
 
 func (s Store) reviewAuthorityTime(att ReviewAttestation) ReviewTrustTime {
-	now := s.reviewClock()
+	now := reviewClock(s.reviewTime)
 	out := ReviewTrustTime{TimeBasis: "legacy-editable-attested-at", HistoricalValidity: "not-established", CurrentValidity: "not-evaluated", CurrentTrust: "not-verified", HistoricalAuthorization: "not-established", HistoricalAt: att.AttestedAt, CurrentBasis: "operation-clock"}
 	if att.Authority == nil && att.Envelope == nil {
 		return out
 	}
 	out.CurrentBlockers = reviewNewOperationTimeBlockers(att, now)
-	s.noteClaimHorizon(att.Authority, now)
+	noteClaimHorizon(s.fsys(), att.Authority, now)
 	if err := s.verifyStoredReviewAttestationSignature(att); err != nil || att.Envelope == nil {
 		out.HistoricalBlockers = []string{"historical claim lacks authenticated time under current issuer trust"}
 		out.CurrentBlockers = append(out.CurrentBlockers, out.HistoricalBlockers...)

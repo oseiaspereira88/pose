@@ -34,7 +34,7 @@ func TestLayoutTwoLoadsGovernanceInputsFromGovernance(t *testing.T) {
 	if err != nil || len(exts) != 1 {
 		t.Fatalf("the extension lock was not loaded from governance/: %+v %v", exts, err)
 	}
-	if meta := s.componentMetadata("pose-mcp"); meta["criticality"] != "high" {
+	if meta := componentMetadata(s.Root, "pose-mcp"); meta["criticality"] != "high" {
 		t.Fatalf("the module metadata was not loaded from governance/: %v", meta)
 	}
 }

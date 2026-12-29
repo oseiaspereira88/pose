@@ -83,16 +83,16 @@ func validAttemptFileName(attempt string) bool {
 // stop(true) stops the watcher and the heartbeat but keeps the marker: a run
 // whose record was not published leaves it, and it turns stalled once its
 // process is gone (spec pose-delegated-review-completion-signal R4, R5).
-func (s Store) markDelegationActive(run ReviewRun, cancel context.CancelFunc) (stop func(keepMarker ...bool), cancelled *atomic.Bool, err error) {
+func markDelegationActive(projectRoot string, run ReviewRun, cancel context.CancelFunc) (stop func(keepMarker ...bool), cancelled *atomic.Bool, err error) {
 	cancelled = &atomic.Bool{}
 	if !validAttemptFileName(run.AttemptID) {
 		return func(...bool) {}, cancelled, fmt.Errorf("pose: attempt %q cannot name an active marker", run.AttemptID)
 	}
-	dir, err := resolveDelegationActiveDir(s.Root, true)
+	dir, err := resolveDelegationActiveDir(projectRoot, true)
 	if err != nil {
 		return func(...bool) {}, cancelled, err
 	}
-	owner := StartLockOwner{SchemaVersion: StartLockOwnerSchemaVersion, Resource: "delegate:" + run.AttemptID, Worktree: s.Root, Operation: "pose delegate " + run.Purpose, PID: os.Getpid(), AcquiredAt: run.StartedAt}
+	owner := StartLockOwner{SchemaVersion: StartLockOwnerSchemaVersion, Resource: "delegate:" + run.AttemptID, Worktree: projectRoot, Operation: "pose delegate " + run.Purpose, PID: os.Getpid(), AcquiredAt: run.StartedAt}
 	owner.Host, _ = os.Hostname()
 	identifyStartLockProcess(&owner)
 	token := make([]byte, 16)
@@ -382,11 +382,11 @@ func (s Store) DelegationActiveMarkerExists(attempt string) bool {
 // release after a hard stop never records a continuation the run did not make
 // (spec pose-review-groups-share-a-session, review round 18). The heartbeat may
 // rewrite the marker meanwhile; the write is retried against what it reads.
-func (s Store) setDelegationMarkerContinuation(attemptID, continuesFrom string) error {
+func setDelegationMarkerContinuation(projectRoot string, attemptID, continuesFrom string) error {
 	if !validAttemptFileName(attemptID) {
 		return fmt.Errorf("pose: attempt %q cannot name an active marker", attemptID)
 	}
-	dir, err := resolveDelegationActiveDir(s.Root, false)
+	dir, err := resolveDelegationActiveDir(projectRoot, false)
 	if err != nil {
 		return err
 	}

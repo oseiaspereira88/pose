@@ -162,8 +162,8 @@ func degradeFreshness(f *SpecFactsFreshness, status, input, reason string) {
 // every field the index keeps: a head, a scope provenance, a module or a class that moved is a
 // results file the facts no longer describe. A file that cannot be read, a contract this engine
 // does not read and a policy that cannot be loaded are not agreement.
-func (s Store) resultsFileDisagrees(graph DeliveryIntegrityGraph) string {
-	policy, err := LoadDeliveryPolicyIn(s.fsys(), s.Root)
+func resultsFileDisagrees(projectRoot string, sourceFS Files, graph DeliveryIntegrityGraph) string {
+	policy, err := LoadDeliveryPolicyIn(sourceFS, projectRoot)
 	if err != nil {
 		return "the delivery policy could not be loaded, so the results file it names is unknown: " + err.Error()
 	}
@@ -172,7 +172,7 @@ func (s Store) resultsFileDisagrees(graph DeliveryIntegrityGraph) string {
 	// file; in layout 1 the two spellings are two files, compared exactly
 	// (batch round 27 of pose-instance-path-resolver, N2).
 	sameReport := func(a, b string) bool { return a == b }
-	if InstanceLayoutVersion(s.Root) >= LayoutVersion2 {
+	if InstanceLayoutVersion(projectRoot) >= LayoutVersion2 {
 		sameReport = func(a, b string) bool { return LayoutV1Path(a) == LayoutV1Path(b) }
 	}
 	for _, r := range graph.ValidationResults {
@@ -187,7 +187,7 @@ func (s Store) resultsFileDisagrees(graph DeliveryIntegrityGraph) string {
 		}
 		return ""
 	}
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(policy.ResultsPath)))
+	raw, err := sourceFS.ReadFile(filepath.Join(projectRoot, filepath.FromSlash(policy.ResultsPath)))
 	if errors.Is(err, os.ErrNotExist) {
 		if len(held) > 0 {
 			return policy.ResultsPath + " is gone, and the index holds results read from it"
@@ -197,7 +197,7 @@ func (s Store) resultsFileDisagrees(graph DeliveryIntegrityGraph) string {
 	if err != nil {
 		return policy.ResultsPath + " could not be read: " + err.Error()
 	}
-	now, perr := ParseDeliveryValidationRunAt(s.Root, raw, policy.ResultsPath)
+	now, perr := ParseDeliveryValidationRunAt(projectRoot, raw, policy.ResultsPath)
 	if perr != nil {
 		return policy.ResultsPath + " is not a validation result this engine reads"
 	}
@@ -311,7 +311,7 @@ func (s Store) DeriveSpecFacts(slug string) (SpecFacts, error) {
 		}
 	}
 	facts.Commits = len(commits)
-	if reason := s.resultsFileDisagrees(graph); reason != "" {
+	if reason := resultsFileDisagrees(s.Root, s.fsys(), graph); reason != "" {
 		degradeFreshness(&facts.Freshness, SpecFactsStale, "validation-results", reason)
 	}
 	// The history is an axis a generation does not bind. It is read the way the attribution of

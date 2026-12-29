@@ -479,7 +479,7 @@ func (s Store) SignReviewAttestation(att ReviewAttestation, key IssuerKey, autho
 		if err != nil {
 			return ReviewAttestationEnvelope{}, err
 		}
-		policy, _, err := s.loadReviewPolicy()
+		policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 		if err != nil {
 			return ReviewAttestationEnvelope{}, err
 		}

@@ -87,7 +87,7 @@ func (s Store) proportionalReviewVerification(scope string) (ReviewBundleVerific
 	if parseErr != nil || ref.Kind != "milestone" && ref.Kind != "roadmap" {
 		return verification, nil
 	}
-	if adopted, err := s.closeoutReviewPolicyAdopted(); err != nil || !adopted || s.closeoutScopeHistorical(ref) || s.milestoneClosedBeforeAdoption(ref) || s.receiptStandsFor(scope) {
+	if adopted, err := closeoutReviewPolicyAdopted(s.Root, s.fsys()); err != nil || !adopted || s.closeoutScopeHistorical(ref) || s.milestoneClosedBeforeAdoption(ref) || s.receiptStandsFor(scope) {
 		return verification, nil
 	}
 	verification.State = "ready-to-close"
@@ -460,7 +460,7 @@ func (s Store) validateBundleAttestation(bundle ReviewBundle, att ReviewAttestat
 func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string {
 	s = s.reviewOperation()
 	blockers := []string{}
-	policy, _, policyErr := s.loadReviewPolicy()
+	policy, _, policyErr := loadReviewPolicy(s.Root, s.fsys())
 	if policyErr != nil {
 		blockers = append(blockers, policyErr.Error())
 	}
@@ -567,7 +567,7 @@ func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttesta
 	if bundle.Payload.Scope.Kind != "spec" {
 		toolScope, _ := ParseScopeRef(bundle.Payload.Scope.Ref)
 		toolGraph, _ := s.GetDeliveryIntegrity("")
-		hasDeliveryTarget = s.reviewScopeRequiresValidationEvidence(toolScope, bundle.Payload.Plan, toolGraph)
+		hasDeliveryTarget = reviewScopeRequiresValidationEvidence(toolScope, bundle.Payload.Plan, toolGraph)
 	}
 	seen := map[string]bool{}
 	notApplicable := 0
@@ -728,7 +728,7 @@ func (s Store) verifyStoredReviewAttestationSignature(att ReviewAttestation) err
 	if att.Envelope == nil {
 		// Recorded before signing was required, and sealed unchanged into a
 		// trusted legacy ledger (spec pose-signed-legacy-attestation-ledger).
-		if s.legacyLedgerCovers(att) {
+		if legacyLedgerCovers(s.Root, s.fsys(), att) {
 			return nil
 		}
 		if coverage := s.LegacyLedgerCoverage(); !coverage.Complete() {
@@ -1086,7 +1086,7 @@ func (s Store) verifiedAuthorityBlockers(bundle ReviewBundle, att ReviewAttestat
 	if att.Envelope == nil {
 		return append(blockers, "an authority claim is only as good as its signature and this attestation carries none")
 	}
-	policy, _, policyErr := s.loadReviewPolicy()
+	policy, _, policyErr := loadReviewPolicy(s.Root, s.fsys())
 	if policyErr != nil {
 		return append(blockers, policyErr.Error())
 	}
@@ -1247,7 +1247,7 @@ func (s Store) sealedDeclarationHolds(bundle *ReviewBundle) bool {
 // ancestors, so it does not depend on timestamps); empty when
 // there are fewer than two distinct heads (nothing to choose) or Git cannot order them, in which
 // case the caller keeps the head of the last set.
-func (s Store) newestResolvedHead(sets []ChangeSet) string {
+func newestResolvedHead(projectRoot string, sourceFS Files, sets []ChangeSet) string {
 	var heads []string
 	seen := map[string]bool{}
 	for _, set := range sets {
@@ -1259,9 +1259,9 @@ func (s Store) newestResolvedHead(sets []ChangeSet) string {
 	if len(heads) < 2 {
 		return ""
 	}
-	files := s.fsys()
+	files := sourceFS
 	producer := governanceProducerFromFiles(files, "review")
-	out, err := captureGovernanceGit(files, s.Root, producer, append([]string{"rev-list", "--topo-order", "-n", "1"}, heads...)...)
+	out, err := captureGovernanceGit(files, projectRoot, producer, append([]string{"rev-list", "--topo-order", "-n", "1"}, heads...)...)
 	if err != nil {
 		return ""
 	}
@@ -1338,7 +1338,7 @@ func (s Store) manifestStandsOver(sealed, current *FederatedRoadmapManifest) boo
 		// current approved review of it (spec
 		// pose-closed-scope-stands-over-a-moved-federated-pin).
 		if now.Identity.Project != was.Coordinator.Project {
-			if !externalDependencyStands(*then, now, current.Blockers) || !s.externalCommitmentUnchanged(*then, now) {
+			if !externalDependencyStands(*then, now, current.Blockers) || !externalCommitmentUnchanged(s.fsys(), s.FederatedResolver, *then, now) {
 				return false
 			}
 			*then = now
@@ -1379,11 +1379,11 @@ func (s Store) manifestStandsOver(sealed, current *FederatedRoadmapManifest) boo
 // follow-ups are disposed, may differ. A plan digest covers the review
 // procedure, not the requirements, so it cannot prove this (review round 1,
 // F1). Anything that cannot be read is a change.
-func (s Store) externalCommitmentUnchanged(then, now FederatedDependency) bool {
-	if now.Identity.Kind != "spec" || s.FederatedResolver == nil || s.FederatedResolver.Roots == nil || !isGitRevision(then.SourceRevision) || !isGitRevision(now.SourceRevision) {
+func externalCommitmentUnchanged(sourceFS Files, resolver *ArtifactResolver, then, now FederatedDependency) bool {
+	if now.Identity.Kind != "spec" || resolver == nil || resolver.Roots == nil || !isGitRevision(then.SourceRevision) || !isGitRevision(now.SourceRevision) {
 		return false
 	}
-	source, err := s.FederatedResolver.Roots.StoreFor(now.Identity.Project)
+	source, err := resolver.Roots.StoreFor(now.Identity.Project)
 	if err != nil {
 		return false
 	}
@@ -1396,7 +1396,7 @@ func (s Store) externalCommitmentUnchanged(then, now FederatedDependency) bool {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
-	files := s.fsys()
+	files := sourceFS
 	// read returns a path's bytes at a revision, whether the path is there,
 	// and whether Git answered.
 	read := func(revision, path string) ([]byte, bool, bool) {
@@ -1538,23 +1538,23 @@ func reviewBundleClaudeSkillAlias(path string) bool {
 	return name != path && name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/\\")
 }
 
-func (s Store) reviewBundleClaudeSkillDigest(rel string) (string, error) {
+func reviewBundleClaudeSkillDigest(projectRoot string, sourceFS Files, rel string) (string, error) {
 	fail := func() (string, error) {
 		return "", fmt.Errorf("review subject skill alias %s must link directly to its canonical project skill through real directories", rel)
 	}
-	files := s.fsys()
+	files := sourceFS
 	name := strings.TrimPrefix(rel, ".claude/skills/")
 	for _, parent := range []string{".claude", ".claude/skills", ".agents", ".agents/skills", ".agents/skills/" + name} {
-		info, err := files.Lstat(filepath.Join(s.Root, filepath.FromSlash(parent)))
+		info, err := files.Lstat(filepath.Join(projectRoot, filepath.FromSlash(parent)))
 		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 			return fail()
 		}
 	}
-	target, err := files.Readlink(filepath.Join(s.Root, filepath.FromSlash(rel)))
+	target, err := files.Readlink(filepath.Join(projectRoot, filepath.FromSlash(rel)))
 	if err != nil || target != "../../.agents/skills/"+name {
 		return fail()
 	}
-	info, err := files.Lstat(filepath.Join(s.Root, ".agents", "skills", name, "SKILL.md"))
+	info, err := files.Lstat(filepath.Join(projectRoot, ".agents", "skills", name, "SKILL.md"))
 	if err != nil || !info.Mode().IsRegular() {
 		return fail()
 	}

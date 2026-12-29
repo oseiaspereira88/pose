@@ -37,22 +37,22 @@ func intentEvent(e ActionEvent) ActionEvent {
 	return e
 }
 func intentDigest(i actionSupersessionIntent) string { i.Digest = ""; d, _ := digestJSON(i); return d }
-func (s Store) readActionIntent(id string) (*actionSupersessionIntent, error) {
-	if err := s.checkActionJournal(id); err != nil {
+func readActionIntent(projectRoot string, sourceFS Files, id string) (*actionSupersessionIntent, error) {
+	if err := checkActionJournal(projectRoot, sourceFS, id); err != nil {
 		return nil, err
 	}
-	path := actionIntentPath(s.Root, id)
-	if err := validateProjectPathIn(s.fsys(), s.Root, filepath.Join(actionDir, "supersessions", id+".json")); err != nil {
+	path := actionIntentPath(projectRoot, id)
+	if err := validateProjectPathIn(sourceFS, projectRoot, filepath.Join(actionDir, "supersessions", id+".json")); err != nil {
 		return nil, err
 	}
-	st, err := s.fsys().Lstat(path)
+	st, err := sourceFS.Lstat(path)
 	if err != nil {
 		return nil, err
 	}
 	if !st.Mode().IsRegular() || st.Size() > maxActionIntentBytes {
 		return nil, fmt.Errorf("%w: intent must be a regular file within 64 KiB", ErrActionRecoveryUnknown)
 	}
-	file, err := s.fsys().Open(path)
+	file, err := sourceFS.Open(path)
 	if err != nil {
 		return nil, err
 	}
@@ -82,11 +82,11 @@ func (s Store) readActionIntent(id string) (*actionSupersessionIntent, error) {
 }
 func (s Store) withActionRecovery(v ActionRequestView) ActionRequestView {
 	id := v.Request.ID
-	i, err := s.readActionIntent(id)
+	i, err := readActionIntent(s.Root, s.fsys(), id)
 	// An outgoing operation takes precedence over a completed incoming link.
 	if os.IsNotExist(err) && v.Request.Supersedes != "" {
 		id = v.Request.Supersedes
-		i, err = s.readActionIntent(id)
+		i, err = readActionIntent(s.Root, s.fsys(), id)
 	}
 	if err != nil && !os.IsNotExist(err) {
 		v.Recovery = &ActionRecovery{Phase: "repair-required", Predecessor: id, Successor: v.Request.ID, Reason: err.Error()}
@@ -160,13 +160,13 @@ func (s Store) withActionRecovery(v ActionRequestView) ActionRequestView {
 // neither successor existence nor an earlier preview authorizes retirement.
 func (s Store) openSupersession(prepared ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	id := prepared.Supersedes
-	file, events, release, err := s.lockedActionJournal(id)
+	file, events, release, err := lockedActionJournal(s.Root, s.fsys(), id)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	defer release()
 	prior := s.deriveActionView(events)
-	i, err := s.readActionIntent(id)
+	i, err := readActionIntent(s.Root, s.fsys(), id)
 	if err != nil && !os.IsNotExist(err) {
 		return ActionRequestView{}, err
 	}
@@ -264,7 +264,7 @@ func (s Store) prepareActionSupersession(prior ActionRequestView, prepared Actio
 			return actionSupersessionIntent{}, ActionEvent{}, false, fmt.Errorf("%w: completed successor is missing or changed", ErrActionRecoveryUnknown)
 		}
 		if authority != nil && (res.Signature != "" || res.Claim != nil || res.Envelope != nil) {
-			if err := s.admitLifecycleMode(prior.Request, &e, res.Signature, now, now, preview); err != nil {
+			if err := admitLifecycleMode(s.Root, s.fsys(), prior.Request, &e, res.Signature, now, now, preview); err != nil {
 				return actionSupersessionIntent{}, ActionEvent{}, false, err
 			}
 		}
@@ -273,7 +273,7 @@ func (s Store) prepareActionSupersession(prior ActionRequestView, prepared Actio
 	if res.ExpectedRevision != prior.Revision {
 		return actionSupersessionIntent{}, ActionEvent{}, false, ErrActionRevisionConflict
 	}
-	if err := s.admitLifecycleMode(prior.Request, &e, res.Signature, now, now, preview); err != nil {
+	if err := admitLifecycleMode(s.Root, s.fsys(), prior.Request, &e, res.Signature, now, now, preview); err != nil {
 		return actionSupersessionIntent{}, ActionEvent{}, false, err
 	}
 	return candidate, e, false, nil
@@ -289,7 +289,7 @@ func (s Store) PreflightActionOpen(r ActionRequest, authority *ActionResolution,
 		prior, e := s.loadActionRequestBase(prepared.Supersedes)
 		err = e
 		if err == nil {
-			i, e := s.readActionIntent(prepared.Supersedes)
+			i, e := readActionIntent(s.Root, s.fsys(), prepared.Supersedes)
 			if e != nil && !os.IsNotExist(e) {
 				err = e
 			} else {
@@ -335,7 +335,7 @@ func (s Store) actionIncomingStatus(v ActionRequestView) error {
 		if err != nil {
 			return fmt.Errorf("%w: incoming predecessor %s is unreadable: %v", ErrActionRecoveryUnknown, id, err)
 		}
-		i, err := s.readActionIntent(id)
+		i, err := readActionIntent(s.Root, s.fsys(), id)
 		if err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("%w: incoming intent %s: %v", ErrActionRecoveryUnknown, id, err)
 		}

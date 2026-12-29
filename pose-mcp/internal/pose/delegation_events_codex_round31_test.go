@@ -58,7 +58,7 @@ func TestCodexToolEvidenceIsReadOncePerCall(t *testing.T) {
 func TestTheLiveCodexStreamEmitsEachCallOnce(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	attempt := "rat-" + strings.Repeat("a", 64)
-	w := s.startDelegationLive(attempt, DelegationEventsCodexJSONL, nil, "", "", 1<<20)
+	w := startDelegationLive(s.Root, attempt, DelegationEventsCodexJSONL, nil, "", "", 1<<20)
 	if w == nil {
 		t.Fatal("no live writer")
 	}

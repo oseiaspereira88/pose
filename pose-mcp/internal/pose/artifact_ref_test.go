@@ -349,9 +349,8 @@ func TestQualifiedArtifactTypedRoadmapsAndContractNegotiation(t *testing.T) {
 		t.Fatalf("mixed spec/milestone/roadmap cycle: %s", reason)
 	}
 	qualifiedFile(t, root, "specs/work.md", "---\nslug: work\nstatus: done\n---\n")
-	store := Store{Root: root}
 	for _, policy := range []string{`{"schema_version":2,"qualified_artifact_refs_version":1}`, `{"schema_version":3,"qualified_artifact_refs_version":2}`, `{"schema_version":3}`} {
-		if _, err := store.parseReviewPolicy([]byte(policy)); err == nil {
+		if _, err := parseReviewPolicy([]byte(policy)); err == nil {
 			t.Fatalf("unsupported policy accepted: %s", policy)
 		}
 		qualifiedFile(t, root, "policy/review.json", policy)
@@ -360,7 +359,7 @@ func TestQualifiedArtifactTypedRoadmapsAndContractNegotiation(t *testing.T) {
 		}
 	}
 	policy := `{"schema_version":3,"qualified_artifact_refs_version":1}`
-	if _, err := store.parseReviewPolicy([]byte(policy)); err != nil {
+	if _, err := parseReviewPolicy([]byte(policy)); err != nil {
 		t.Fatal(err)
 	}
 	qualifiedFile(t, root, "policy/review.json", policy)
@@ -380,14 +379,13 @@ func TestQualifiedArtifactTypedRoadmapsAndContractNegotiation(t *testing.T) {
 }
 
 func TestSpecAuthorityTransferPolicySchemaIsExplicitAndBackwardCompatible(t *testing.T) {
-	store := Store{Root: t.TempDir()}
 	for _, raw := range []string{
 		`{"schema_version":1}`,
 		`{"schema_version":2}`,
 		`{"schema_version":3,"qualified_artifact_refs_version":1}`,
 		`{"schema_version":4,"qualified_artifact_refs_version":1,"spec_authority_transfer_version":1}`,
 	} {
-		if _, err := store.parseReviewPolicy([]byte(raw)); err != nil {
+		if _, err := parseReviewPolicy([]byte(raw)); err != nil {
 			t.Errorf("compatible policy rejected %s: %v", raw, err)
 		}
 	}
@@ -397,7 +395,7 @@ func TestSpecAuthorityTransferPolicySchemaIsExplicitAndBackwardCompatible(t *tes
 		`{"schema_version":4,"qualified_artifact_refs_version":2,"spec_authority_transfer_version":1}`,
 		`{"schema_version":4,"qualified_artifact_refs_version":1,"spec_authority_transfer_version":2}`,
 	} {
-		if _, err := store.parseReviewPolicy([]byte(raw)); err == nil {
+		if _, err := parseReviewPolicy([]byte(raw)); err == nil {
 			t.Errorf("unsupported transfer metadata accepted: %s", raw)
 		}
 	}

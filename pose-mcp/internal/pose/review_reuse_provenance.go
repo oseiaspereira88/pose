@@ -147,7 +147,7 @@ func (s Store) verifyReuseSource(bundle ReviewBundle, att ReviewAttestation) []s
 	// The state belongs to one clock and trust context only. Content, including
 	// proof, is in the memo key; a name alone never memoizes a verification.
 	raw, _ := json.Marshal(att)
-	key := att.AttestationID + ":" + bundle.BundleDigest + ":" + digestBytes(raw) + ":" + s.reviewTrustContextDigest()
+	key := att.AttestationID + ":" + bundle.BundleDigest + ":" + digestBytes(raw) + ":" + reviewTrustContextDigest(s.Root, s.fsys())
 	if state.active[att.AttestationID] {
 		return []string{"reuse provenance cycle (inconclusive)"}
 	}
@@ -192,7 +192,7 @@ func (s Store) evaluateReviewReuse(bundle ReviewBundle, att ReviewAttestation, a
 	}
 	s = s.reviewOperation()
 	raw, _ := json.Marshal(att)
-	key := bundle.BundleDigest + ":" + digestBytes(raw) + ":" + s.reviewTrustContextDigest() + fmt.Sprint(allowed)
+	key := bundle.BundleDigest + ":" + digestBytes(raw) + ":" + reviewTrustContextDigest(s.Root, s.fsys()) + fmt.Sprint(allowed)
 	if result, ok := s.reviewReuse.evaluations[key]; ok {
 		return result.blockers, result.disclosure
 	}
@@ -278,8 +278,8 @@ func (s Store) evaluateReviewReuse(bundle ReviewBundle, att ReviewAttestation, a
 	return blockers, out
 }
 
-func (s Store) reviewTrustContextDigest() string {
-	policy, _, err := s.loadReviewPolicy()
+func reviewTrustContextDigest(projectRoot string, sourceFS Files) string {
+	policy, _, err := loadReviewPolicy(projectRoot, sourceFS)
 	if err != nil {
 		return "invalid-policy:" + err.Error()
 	}

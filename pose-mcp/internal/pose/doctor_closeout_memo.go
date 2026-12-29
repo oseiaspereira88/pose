@@ -106,8 +106,8 @@ func (s Store) withDoctorCloseoutMemo(run func(Store)) {
 		return
 	}
 	// Fallback retains its existing clock semantics, including a live clock.
-	s = s.atReviewTime(s.reviewClock())
-	m := &doctorCloseoutMemo{view: s.reviewView, at: s.reviewClock(), entries: map[string]doctorCloseoutEntry{}}
+	s = s.atReviewTime(reviewClock(s.reviewTime))
+	m := &doctorCloseoutMemo{view: s.reviewView, at: reviewClock(s.reviewTime), entries: map[string]doctorCloseoutEntry{}}
 	s.doctorCloseoutMemo = m
 	defer func() {
 		m.mu.Lock()

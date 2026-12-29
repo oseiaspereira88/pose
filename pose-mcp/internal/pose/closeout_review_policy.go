@@ -117,7 +117,7 @@ func (d CloseoutReviewDecision) Review() string {
 // review under the adopted policy. A legacy policy returns Adopted=false and
 // the caller keeps the legacy rule.
 func (s Store) EvaluateCloseoutReview(ref string) (CloseoutReviewDecision, error) {
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return CloseoutReviewDecision{}, err
 	}
@@ -278,7 +278,7 @@ func (s Store) closeoutCanonicalMember(raw, project string) (string, string) {
 // acceptance). A redirect that cannot be followed is reported, never read as
 // the redirect stub the transfer left behind (review round 6, N24).
 func (s Store) CloseoutMemberTarget(raw string) (string, bool, string) {
-	slug, external := s.milestoneMember(raw)
+	slug, external := milestoneMember(s.FederatedProjectID, raw)
 	if external {
 		return slug, true, ""
 	}
@@ -361,7 +361,7 @@ func (s Store) AggregateDependencyClosed(resolver ArtifactResolver, localProject
 	if owner.FederatedResolver == nil {
 		owner.FederatedProjectID, owner.FederatedResolver = identity.Project, &resolver
 	}
-	adopted, err := owner.closeoutReviewPolicyAdopted()
+	adopted, err := closeoutReviewPolicyAdopted(owner.Root, owner.fsys())
 	if err != nil {
 		return false, scope + " cannot be checked for its close: " + err.Error()
 	}
@@ -404,7 +404,7 @@ func (s Store) localScopeClosed(scope string) bool {
 // the evaluator, then every protection that can only make it stronger. It is
 // what close judges before publishing and again inside the protected region.
 func (s Store) CurrentCloseoutDecision(ref string) (CloseoutReviewDecision, error) {
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return CloseoutReviewDecision{}, err
 	}
@@ -449,7 +449,7 @@ func (s Store) mandatoryHumanReview(ref, kind string, policy ReviewPolicy) bool 
 	}
 	// The plan composes the overlays' independence; the base profile's own is
 	// read from the profile the plan named.
-	base, _, err := s.loadReviewProfile(plan.BaseProfile)
+	base, _, err := loadReviewProfile(s.Root, s.fsys(), plan.BaseProfile)
 	return err != nil || base.Independence == "mandatory-human"
 }
 
@@ -612,7 +612,7 @@ func (s Store) protectCloseoutDecision(scope ScopeRef, decision *CloseoutReviewD
 		restore("the scope changes the review contract and no protected baseline resolves: " + guard.Reason)
 		return
 	}
-	base, err := s.parseReviewPolicyAt(guard.Revision)
+	base, err := parseReviewPolicyAt(s.Root, guard.Revision)
 	if err != nil {
 		restore("the protected baseline policy cannot be read: " + err.Error())
 		return
@@ -631,7 +631,7 @@ func (s Store) protectCloseoutDecision(scope ScopeRef, decision *CloseoutReviewD
 		refs = append(refs, ref)
 	}
 	for _, ref := range refs {
-		profile, err := s.parseReviewProfileAt(guard.Revision, ref)
+		profile, err := parseReviewProfileAt(s.Root, s.fsys(), guard.Revision, ref)
 		if err != nil || (profile.Scope == scope.Kind || ref == base.Profiles[scope.Kind]) && profile.Independence == "mandatory-human" {
 			restore("the protected baseline at " + guard.Revision + " requires a mandatory-human review or a profile of it cannot be read")
 			return
@@ -718,7 +718,7 @@ func (s Store) closeoutScopeHistorical(scope ScopeRef) bool {
 	if err != nil || pending {
 		return false
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return false
 	}
@@ -786,7 +786,7 @@ func (s Store) computeClosedByReceipt(ref string) (bool, error) {
 		return false, err
 	}
 	if receipt != nil {
-		policy, _, err := s.loadReviewPolicy()
+		policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 		if err != nil {
 			return false, err
 		}
@@ -833,7 +833,7 @@ func (s Store) receiptStandsFor(ref string) bool {
 	if err != nil || receipt == nil {
 		return false
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	return err == nil && s.closeoutReceiptStands(*receipt, policy) == nil
 }
 
@@ -900,7 +900,7 @@ func (s Store) CloseoutReviewsOwed() ([]CloseoutReviewOwing, error) {
 }
 
 func (s Store) closeoutReviewsOwed() ([]CloseoutReviewOwing, error) {
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil || !policy.CloseoutReviewAdopted() {
 		return nil, err
 	}

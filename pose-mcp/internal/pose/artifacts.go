@@ -30,32 +30,32 @@ func ValidateName(name string) error {
 	return nil
 }
 
-func (s Store) workflowsDir() string { return InstancePath(s.Root, "workflows") }
-func (s Store) rulesDir() string     { return InstancePath(s.Root, "rules") }
-func (s Store) skillsDir() string    { return filepath.Join(s.Root, ".agents", "skills") }
+func workflowsDir(projectRoot string) string { return InstancePath(projectRoot, "workflows") }
+func rulesDir(projectRoot string) string     { return InstancePath(projectRoot, "rules") }
+func skillsDir(projectRoot string) string    { return filepath.Join(projectRoot, ".agents", "skills") }
 
 // GetWorkflow returns one workflow (.pose/workflows/<name>.md), body included.
 func (s Store) GetWorkflow(name string) (*Markdown, error) {
-	return s.getMarkdown(s.workflowsDir(), name, "workflow")
+	return getMarkdown(workflowsDir(s.Root), name, "workflow")
 }
 
 // GetRule returns one domain rule (.pose/rules/<name>.md), body included.
 func (s Store) GetRule(name string) (*Markdown, error) {
-	return s.getMarkdown(s.rulesDir(), name, "rule")
+	return getMarkdown(rulesDir(s.Root), name, "rule")
 }
 
 // ListWorkflows returns every workflow (no body), sorted by name.
-func (s Store) ListWorkflows() ([]Markdown, error) { return s.listMarkdown(s.workflowsDir()) }
+func (s Store) ListWorkflows() ([]Markdown, error) { return listMarkdown(workflowsDir(s.Root)) }
 
 // ListRules returns every domain rule (no body), sorted by name.
-func (s Store) ListRules() ([]Markdown, error) { return s.listMarkdown(s.rulesDir()) }
+func (s Store) ListRules() ([]Markdown, error) { return listMarkdown(rulesDir(s.Root)) }
 
 // GetSkill returns one agent skill (.agents/skills/<name>/SKILL.md), body included.
 func (s Store) GetSkill(name string) (*Markdown, error) {
 	if err := ValidateName(name); err != nil {
 		return nil, err
 	}
-	path := filepath.Join(s.skillsDir(), name, "SKILL.md")
+	path := filepath.Join(skillsDir(s.Root), name, "SKILL.md")
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: skill %q not found", name)
@@ -66,7 +66,7 @@ func (s Store) GetSkill(name string) (*Markdown, error) {
 
 // ListSkills returns every skill (directory name + first heading), sorted by name.
 func (s Store) ListSkills() ([]Markdown, error) {
-	entries, err := os.ReadDir(s.skillsDir())
+	entries, err := os.ReadDir(skillsDir(s.Root))
 	if err != nil {
 		return nil, fmt.Errorf("pose: reading skills dir: %w", err)
 	}
@@ -76,7 +76,7 @@ func (s Store) ListSkills() ([]Markdown, error) {
 			continue
 		}
 		name := e.Name()
-		path := filepath.Join(s.skillsDir(), name, "SKILL.md")
+		path := filepath.Join(skillsDir(s.Root), name, "SKILL.md")
 		title := ""
 		if raw, err := os.ReadFile(path); err == nil {
 			title = firstHeading(string(raw))
@@ -89,7 +89,7 @@ func (s Store) ListSkills() ([]Markdown, error) {
 	return items, nil
 }
 
-func (s Store) getMarkdown(dir, name, kind string) (*Markdown, error) {
+func getMarkdown(dir, name, kind string) (*Markdown, error) {
 	if err := ValidateName(name); err != nil {
 		return nil, err
 	}
@@ -102,7 +102,7 @@ func (s Store) getMarkdown(dir, name, kind string) (*Markdown, error) {
 	return &Markdown{Name: name, Title: firstHeading(body), Path: path, Body: body}, nil
 }
 
-func (s Store) listMarkdown(dir string) ([]Markdown, error) {
+func listMarkdown(dir string) ([]Markdown, error) {
 	entries, err := os.ReadDir(dir)
 	if err != nil {
 		return nil, fmt.Errorf("pose: reading %s: %w", dir, err)

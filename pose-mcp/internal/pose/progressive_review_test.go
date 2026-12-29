@@ -40,7 +40,7 @@ func progressiveReviewFixture(t *testing.T, criticality, kind, entrypoint string
 
 func adoptProgressiveReview(t *testing.T, store Store, floor string) {
 	t.Helper()
-	policy, _, err := store.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(store.Root, store.fsys())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -346,7 +346,7 @@ func TestABMProgressiveReviewCriticalityEscalatesBandWithoutRaisingTheFloor(t *t
   "selectors":{"criticalities":["high","critical"]},
   "criteria":[{"id":"criticality-only-judgment","kind":"judgment","description":"State the blast radius the criticality implies."}]
 }`)
-	policy, _, err := store.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(store.Root, store.fsys())
 	if err != nil {
 		t.Fatal(err)
 	}

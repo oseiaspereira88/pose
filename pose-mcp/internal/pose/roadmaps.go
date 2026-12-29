@@ -20,9 +20,9 @@ type Milestone = specapi.Milestone
 // Progress binds roadmap queries to this operation's review and federation policies.
 func Progress(s Store) specapi.Progress {
 	return specapi.Progress{
-		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: s.closeoutReviewPolicyAdopted,
+		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, s.fsys()) },
 		Closed: s.closedByReceipt, Approved: s.scopeApproved, Refused: s.milestoneReviewRefused,
-		Canonical: s.canonicalMember, ExternalDone: s.externalMemberDone, Terminal: terminalStatuses,
+		Canonical: s.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) }, Terminal: terminalStatuses,
 		Historical: func(slug string) bool { return s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug}) },
 		SoleMember: func(ref string) (string, bool) {
 			parsed, err := ParseScopeRef(ref)
@@ -77,7 +77,7 @@ func (s Store) declaredUnreviewed(scope ScopeRef) string {
 		statuses[sp.Slug] = sp.Status
 	}
 	for _, milestone := range rm.Milestones {
-		if milestone.ID == scope.Milestone && specapi.MembersTerminal(milestone, statuses, "", s.canonicalMember, s.externalMemberDone, terminalStatuses) {
+		if milestone.ID == scope.Milestone && specapi.MembersTerminal(milestone, statuses, "", s.canonicalMember, func(raw string) bool { return externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) }, terminalStatuses) {
 			return rm.UnreviewedMilestones
 		}
 	}
@@ -191,7 +191,7 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	for _, ref := range refs {
 		wanted[ref] = true
 	}
-	dir := s.reviewBundlesDir()
+	dir := reviewBundlesDir(s.Root)
 	entries, err := s.fsys().ReadDir(dir)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, err
@@ -254,7 +254,7 @@ func Roadmaps(s Store) specapi.RoadmapCatalogue {
 	return specapi.RoadmapCatalogue{Files: s.fsys(), Dir: InstancePath(s.Root, "roadmaps"), ValidateSlug: ValidateSlug}
 }
 
-func (s Store) closeoutReviewPolicyAdopted() (bool, error) {
-	policy, _, err := s.loadReviewPolicy()
+func closeoutReviewPolicyAdopted(projectRoot string, sourceFS Files) (bool, error) {
+	policy, _, err := loadReviewPolicy(projectRoot, sourceFS)
 	return policy.CloseoutReviewAdopted(), err
 }

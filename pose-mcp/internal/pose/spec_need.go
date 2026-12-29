@@ -191,14 +191,14 @@ func matchGlobFrom(globAll, nameAll []string, g, n int, match func(g, n int) boo
 // glob it matches, or else a provider the integration detectors find in its
 // content. "" when it is none.
 func (s Store) ContractSurfaceOf(globs []string, rel string) string {
-	surface, _ := s.contractSurfaceOf(globs, rel, nil)
+	surface, _ := contractSurfaceOf(s.Root, globs, rel, nil)
 	return surface
 }
 
 // contractSurfaceOf is ContractSurfaceOf over the file in the checkout and
 // the historical versions given: a provider deleted or changed in the range
 // is still one (batch round 28, provider-version-mismatch).
-func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) (string, []string) {
+func contractSurfaceOf(projectRoot string, globs []string, rel string, history [][]byte) (string, []string) {
 	for _, glob := range globs {
 		if MatchSurfaceGlob(glob, rel) {
 			return "declared:" + glob, nil
@@ -209,7 +209,7 @@ func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) (
 	}
 	var problems []string
 	materials := append([][]byte{}, history...)
-	if raw, ok, problem := s.readConfinedProvider(rel); ok {
+	if raw, ok, problem := readConfinedProvider(projectRoot, rel); ok {
 		materials = append(materials, raw)
 	} else if problem != "" {
 		problems = append(problems, problem)
@@ -219,7 +219,7 @@ func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) (
 		if len(raw) > maxAssessmentFileSize || hasGeneratedAssessmentHeader(raw) {
 			continue
 		}
-		for _, p := range providerProtocols(filepath.Join(s.Root, filepath.FromSlash(rel)), rel, raw) {
+		for _, p := range providerProtocols(filepath.Join(projectRoot, filepath.FromSlash(rel)), rel, raw) {
 			protocols[p] = true
 		}
 	}
@@ -251,11 +251,11 @@ func assessmentPathEligible(rel string) bool {
 // provider-reads-outside-root). A file that is absent, or is no regular
 // file, is no provider; one that exists and cannot be read is a problem
 // said, never dropped as if absent (batch round 34, spec-need Read7).
-func (s Store) readConfinedProvider(rel string) ([]byte, bool, string) {
+func readConfinedProvider(projectRoot string, rel string) ([]byte, bool, string) {
 	unknown := func(why string) ([]byte, bool, string) {
 		return nil, false, rel + ": " + why + ", so its provider evidence is unknown"
 	}
-	root, err := os.OpenRoot(s.Root)
+	root, err := os.OpenRoot(projectRoot)
 	if err != nil {
 		return unknown("the project root cannot be opened")
 	}
@@ -457,7 +457,7 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	for _, p := range paths {
 		versions, problems := rangeVersions(s.Root, rangeSpec, p)
 		incomplete = append(incomplete, problems...)
-		surface, unread := s.contractSurfaceOf(globs, p, versions)
+		surface, unread := contractSurfaceOf(s.Root, globs, p, versions)
 		incomplete = append(incomplete, unread...)
 		entry := SpecNeedPath{Path: p, Contract: surface}
 		for slug, status := range declared[LayoutV1Path(p)] {
@@ -688,7 +688,7 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 			// layout and wherever it lives there: a spec relocated or
 			// removed since is still judged (batch round 28,
 			// closed-status-from-checkout).
-			done, derr := s.specDoneAtParent(git, c.Commit, slug, specPath[slug])
+			done, derr := specDoneAtParent(s.Root, git, c.Commit, slug, specPath[slug])
 			if derr != nil {
 				return nil, nil, nil, base, derr
 			}
@@ -715,12 +715,12 @@ func releaseTagName(name string) bool {
 // the path it has now, or any single-file or split layout of the slug in the
 // parent's specs directory. A root commit has no parent; a history read that
 // fails is an error.
-func (s Store) specDoneAtParent(git func(...string) ([]byte, error), commit, slug, current string) (bool, error) {
+func specDoneAtParent(projectRoot string, git func(...string) ([]byte, error), commit, slug, current string) (bool, error) {
 	parent := commit + "^"
 	if _, err := git("rev-parse", "--verify", "-q", parent+"^{commit}"); err != nil {
 		return false, nil
 	}
-	specsDir := filepath.ToSlash(InstanceRel(s.Root, "specs"))
+	specsDir := filepath.ToSlash(InstanceRel(projectRoot, "specs"))
 	listing, err := git("ls-tree", "-r", "--name-only", "-z", parent, "--", specsDir)
 	if err != nil {
 		return false, fmt.Errorf("pose: the specs of %s cannot be listed: %w", parent, gitStderr(err))

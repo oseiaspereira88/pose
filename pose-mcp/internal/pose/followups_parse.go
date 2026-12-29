@@ -207,7 +207,7 @@ func readFollowupDimensions(fsys Files, root string, catalog *residualCatalog) S
 		catalog.add(specSlug, status, text)
 		routes.add(specSlug, status, strings.TrimSpace(fm["supersedes"]), text)
 		if routes.tests == nil && len(routes.specs[specSlug].evidence) > 0 {
-			tests, losses := (Store{Root: root, FS: fsys}).testNamesRead()
+			tests, losses := testNamesRead(root, FilesOrNative(fsys))
 			routes.tests = tests
 			for _, loss := range losses {
 				coverage.Add(loss)

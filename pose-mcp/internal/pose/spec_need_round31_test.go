@@ -31,10 +31,10 @@ func TestAFlatStatusSpecIsReadByItsFrontmatter(t *testing.T) {
 	head, _ := git("rev-parse", "HEAD")
 	commit := string(head[:len(head)-1])
 	s := Store{Root: root}
-	if done, err := s.specDoneAtParent(git, commit, "status", ""); err != nil || done {
+	if done, err := specDoneAtParent(s.Root, git, commit, "status", ""); err != nil || done {
 		t.Fatalf("Q13: a flat status.md in progress was judged closed: %v %v", done, err)
 	}
-	if done, err := s.specDoneAtParent(git, commit, "gamma", ""); err != nil || !done {
+	if done, err := specDoneAtParent(s.Root, git, commit, "gamma", ""); err != nil || !done {
 		t.Fatalf("Q13: a split directory's STATUS.md is no longer read: %v %v", done, err)
 	}
 }

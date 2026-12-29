@@ -39,10 +39,10 @@ func TestTheTrailerAuditReadsSpecsAsTheCatalogue(t *testing.T) {
 	head, _ := git("rev-parse", "HEAD")
 	commit := string(head[:len(head)-1])
 	s := Store{Root: root}
-	if done, err := s.specDoneAtParent(git, commit, "alpha", ""); err != nil || done {
+	if done, err := specDoneAtParent(s.Root, git, commit, "alpha", ""); err != nil || done {
 		t.Fatalf("M6: other-alpha's status convicted alpha: %v %v", done, err)
 	}
-	if done, err := s.specDoneAtParent(git, commit, "beta", ""); err != nil || done {
+	if done, err := specDoneAtParent(s.Root, git, commit, "beta", ""); err != nil || done {
 		t.Fatalf("M6: a STATUS.md beside spec.md was read over it: %v %v", done, err)
 	}
 }

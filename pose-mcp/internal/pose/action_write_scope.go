@@ -202,11 +202,11 @@ func addArtifactProject(projects map[string]bool, ref ArtifactRef) {
 	}
 }
 
-func (s Store) readActionRequestEventsForWrite(id string) ([]ActionEvent, error) {
-	if err := s.checkActionJournal(id); err != nil {
+func readActionRequestEventsForWrite(projectRoot string, sourceFS Files, id string) ([]ActionEvent, error) {
+	if err := checkActionJournal(projectRoot, sourceFS, id); err != nil {
 		return nil, err
 	}
-	raw, err := s.fsys().ReadFile(actionJournalPath(s.Root, id))
+	raw, err := sourceFS.ReadFile(actionJournalPath(projectRoot, id))
 	if err != nil {
 		return nil, err
 	}
@@ -220,25 +220,25 @@ func (s Store) readActionRequestEventsForWrite(id string) ([]ActionEvent, error)
 	if ActionRequestDigest(*events[0].Request) != events[0].Request.RequestDigest {
 		return nil, errors.New("pose: action request digest does not match its content")
 	}
-	if err := s.verifyActionAnswers(events); err != nil {
+	if err := verifyActionAnswers(projectRoot, sourceFS, events); err != nil {
 		return nil, err
 	}
 	return events, nil
 }
 
-func (s Store) actionRequestsForRecovery(id string, request ActionRequest) ([]ActionRequest, error) {
+func actionRequestsForRecovery(projectRoot string, sourceFS Files, id string, request ActionRequest) ([]ActionRequest, error) {
 	requests := []ActionRequest{request}
 	intentIDs := []string{id}
 	if request.Supersedes != "" {
 		intentIDs = append(intentIDs, request.Supersedes)
-		prior, err := s.readActionRequestEventsForWrite(request.Supersedes)
+		prior, err := readActionRequestEventsForWrite(projectRoot, sourceFS, request.Supersedes)
 		if err != nil {
 			return nil, err
 		}
 		requests = append(requests, *prior[0].Request)
 	}
 	for _, intentID := range uniqueSorted(intentIDs) {
-		intent, err := s.readActionIntent(intentID)
+		intent, err := readActionIntent(projectRoot, sourceFS, intentID)
 		if os.IsNotExist(err) {
 			continue
 		}

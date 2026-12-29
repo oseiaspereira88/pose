@@ -33,7 +33,7 @@ func TestAReleasedFallbackClaimsNoContinuation(t *testing.T) {
 	}
 	run := ReviewRun{AttemptID: a.AttemptID, Scope: a.Scope, BundleID: a.BundleID, Adapter: "fake", Purpose: DelegationPurposeReview, Group: "g-release",
 		StartedAt: a.ReservedAt, Round: 2, Thread: plan.thread}
-	stop, _, err := s.markDelegationActive(run, func() {})
+	stop, _, err := markDelegationActive(s.Root, run, func() {})
 	if err != nil {
 		t.Fatal(err)
 	}

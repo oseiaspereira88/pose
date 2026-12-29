@@ -92,7 +92,7 @@ func TestDecodeModuleMetadataStringsSkipsTypedFields(t *testing.T) {
 
 func TestComponentMetadataReadsStringsBesideTypedFields(t *testing.T) {
 	root := writeTypedModuleMetadata(t)
-	got := Store{Root: root}.componentMetadata("backend")
+	got := componentMetadata(root, "backend")
 	if got["criticality"] != "high" || got["owner"] != "core" {
 		t.Fatalf("component metadata lost its string fields: %v", got)
 	}

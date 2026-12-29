@@ -32,7 +32,7 @@ func waitFor(cond func() bool) bool {
 func TestDelegationCancelNamesOneRun(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	_, cancelA := context.WithCancel(context.Background())
-	stopA, _, err := s.markDelegationActive(activeRun("att-1"), cancelA)
+	stopA, _, err := markDelegationActive(s.Root, activeRun("att-1"), cancelA)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,7 +44,7 @@ func TestDelegationCancelNamesOneRun(t *testing.T) {
 	stopA()
 
 	ctxB, cancelB := context.WithCancel(context.Background())
-	stopB, cancelledB, err := s.markDelegationActive(activeRun("att-1"), cancelB)
+	stopB, cancelledB, err := markDelegationActive(s.Root, activeRun("att-1"), cancelB)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,7 +60,7 @@ func TestDelegationCancelNamesOneRun(t *testing.T) {
 	if _, err := s.RequestDelegationCancel("att-1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.markDelegationActive(activeRun("att-1"), func() {}); err == nil {
+	if _, _, err := markDelegationActive(s.Root, activeRun("att-1"), func() {}); err == nil {
 		t.Fatal("a second marker of a running attempt was accepted")
 	}
 	if !waitFor(func() bool { return cancelledB.Load() && ctxB.Err() != nil }) {
@@ -87,7 +87,7 @@ func TestDelegationCancelNamesOneRun(t *testing.T) {
 func TestDelegationActiveReportsUnreadableMarkers(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	_, cancel := context.WithCancel(context.Background())
-	stop, _, err := s.markDelegationActive(activeRun("att-1"), cancel)
+	stop, _, err := markDelegationActive(s.Root, activeRun("att-1"), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}

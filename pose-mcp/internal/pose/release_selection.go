@@ -221,7 +221,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 					continue
 				}
 				path := filepath.Join(base, v)
-				raw, err := s.releaseRead(path)
+				raw, err := releaseRead(s.Root, s.fsys(), path)
 				var in releaseIntent
 				if err != nil || DecodeStrictJSON(raw, &in) != nil || in.Schema != 1 || in.Manifest.Version != version {
 					gap(path, fmt.Errorf("invalid prepare intent"))

@@ -41,7 +41,7 @@ func TestSpecCatalogueUnknownLocationBlocksCertainty(t *testing.T) {
 				if err := os.WriteFile(target, []byte("secret"), 0600); err != nil {
 					t.Fatal(err)
 				}
-				if err := os.Symlink(target, filepath.Join(s.specsDir(), name)); err != nil {
+				if err := os.Symlink(target, filepath.Join(specsDir(s.Root), name)); err != nil {
 					t.Skip(err)
 				}
 			} else {
@@ -190,7 +190,7 @@ func TestSpecCatalogueReservedArchive(t *testing.T) {
 	root := t.TempDir()
 	qualifiedFile(t, root, "project.json", `{"schema_version":2,"layout_version":2,"project_id":"proj.sample"}`)
 	s := Store{Root: root}
-	dir := filepath.Join(s.specsDir(), "archive")
+	dir := filepath.Join(specsDir(s.Root), "archive")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}

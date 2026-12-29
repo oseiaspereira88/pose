@@ -52,7 +52,7 @@ func (s Store) reviewCapability(r ActionRequest, now time.Time) string {
 	if err != nil || !found {
 		return "unconfigured-or-unreadable"
 	}
-	if r.Review.PolicyDigest != s.delegatedReviewPolicyDigest() {
+	if r.Review.PolicyDigest != delegatedReviewPolicyDigest(s.Root) {
 		return "stale-policy"
 	}
 	availability := s.DelegationAvailabilityOf(policy, now, false)

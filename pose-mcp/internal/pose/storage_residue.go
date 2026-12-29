@@ -31,18 +31,18 @@ func (s Store) CheckpointResidue(ref string, observed CloseoutCheckpointRead) (s
 // observeCheckpoint never acquires a write lease. A dry run may use this
 // observation for retention only, never for authorization.
 func (g Store) observeCheckpoint(ref string, observed CloseoutCheckpointRead) (string, string) {
-	read := g.inspectCloseoutCheckpoint(ref, true)
+	read := inspectCloseoutCheckpoint(g.Root, ref, true)
 	if read.State == CheckpointAbsent {
 		return CheckpointAbsent, ""
 	}
-	if read.State != CheckpointValid || !sameCheckpoint(observed, *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
+	if read.State != CheckpointValid || !sameCheckpoint(observed, *read.Checkpoint) || !checkpointReferencesMatch(g.Root, *read.Checkpoint) {
 		return "invalid", ""
 	}
 	plan, err := g.PlanCloseout(ref)
 	if err != nil {
 		return "invalid", ""
 	}
-	if !sameCheckpoint(g.inspectCloseoutCheckpoint(ref, true), *read.Checkpoint) || !g.checkpointReferencesMatch(*read.Checkpoint) {
+	if !sameCheckpoint(inspectCloseoutCheckpoint(g.Root, ref, true), *read.Checkpoint) || !checkpointReferencesMatch(g.Root, *read.Checkpoint) {
 		return "invalid", ""
 	}
 	if plan.LifecycleDone && plan.Terminal && plan.Verification != nil && plan.Verification.Terminal {
@@ -71,7 +71,7 @@ func sameCheckpoint(read CloseoutCheckpointRead, expected CloseoutCheckpoint) bo
 	return err == nil && other == nil && bytes.Equal(a, b)
 }
 
-func (s Store) checkpointReferencesMatch(cp CloseoutCheckpoint) bool {
+func checkpointReferencesMatch(projectRoot string, cp CloseoutCheckpoint) bool {
 	for _, name := range cp.Attestations {
 		if cp.AttestationDigests[name] == "" {
 			return false
@@ -84,7 +84,7 @@ func (s Store) checkpointReferencesMatch(cp CloseoutCheckpoint) bool {
 			if !filepath.IsLocal(name) || filepath.ToSlash(filepath.Clean(name)) != rel {
 				return false
 			}
-			dir, err := OpenInstanceDir(s.Root, filepath.Dir(name), false)
+			dir, err := OpenInstanceDir(projectRoot, filepath.Dir(name), false)
 			if err != nil {
 				return false
 			}
@@ -117,11 +117,11 @@ func (s Store) ClearOwnedCloseoutCheckpoint(expected CloseoutCheckpoint) error {
 
 func clearOwnedCheckpointChecked(s Store, expected CloseoutCheckpoint, check func() error) error {
 	return s.withGovernanceWriteGuard("closeout.checkpoint.clear", func(g Store) error {
-		read := g.inspectCloseoutCheckpoint(expected.Scope, true)
+		read := inspectCloseoutCheckpoint(g.Root, expected.Scope, true)
 		if read.State == CheckpointAbsent {
 			return nil
 		}
-		if !sameCheckpoint(read, expected) || !g.checkpointReferencesMatch(expected) {
+		if !sameCheckpoint(read, expected) || !checkpointReferencesMatch(g.Root, expected) {
 			return fmt.Errorf("checkpoint ownership or references changed")
 		}
 		plan, err := g.PlanCloseout(expected.Scope)
@@ -136,9 +136,9 @@ func clearOwnedCheckpointChecked(s Store, expected CloseoutCheckpoint, check fun
 				return err
 			}
 		}
-		if !g.checkpointReferencesMatch(expected) || !sameCheckpoint(g.inspectCloseoutCheckpoint(expected.Scope, true), expected) {
+		if !checkpointReferencesMatch(g.Root, expected) || !sameCheckpoint(inspectCloseoutCheckpoint(g.Root, expected.Scope, true), expected) {
 			return ErrInstanceFileChanged
 		}
-		return g.clearCloseoutCheckpoint(expected.Scope)
+		return clearCloseoutCheckpoint(g.Root, g.fsys(), expected.Scope)
 	})
 }

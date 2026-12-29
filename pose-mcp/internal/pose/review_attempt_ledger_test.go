@@ -21,7 +21,7 @@ func attemptLedgerRun(t *testing.T, s Store, a DelegatedReviewAttempt, status, o
 		t.Fatal(err)
 	}
 	if a.AttemptID != "" {
-		if err := s.finishDelegatedReviewAttempt(a, run); err != nil {
+		if err := finishDelegatedReviewAttempt(s.Root, a, run); err != nil {
 			t.Fatal(err)
 		}
 	}

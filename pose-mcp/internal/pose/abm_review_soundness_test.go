@@ -332,7 +332,7 @@ func TestABMReviewSoundnessMechanicalCriterionNeedsAProducer(t *testing.T) {
   "schema_version":2,"id":"spec-closeout","version":2,"scope":"spec",
   "criteria":[{"id":"security","description":"Authority boundaries are safe.","kind":"mechanical"}]
 }`)
-	if _, _, err := store.loadReviewProfile("spec-closeout@2"); err == nil {
+	if _, _, err := loadReviewProfile(store.Root, store.fsys(), "spec-closeout@2"); err == nil {
 		t.Fatal("a mechanical criterion with no evidence class must not load")
 	} else if !strings.Contains(err.Error(), "no registered check can answer it") {
 		t.Fatalf("the refusal must say why: %v", err)
@@ -394,14 +394,14 @@ func TestABMReviewSoundnessToolWithoutProducerIsDispensable(t *testing.T) {
   "moduleOverrides":{"docs-only":{"stack":"python","replaceDefaultChecks":true,"checks":[]}}
 }`)
 	tool := ReviewPlanTool{ID: "validate", Requiredness: "required", Component: "docs-only", EvidenceClasses: []string{"unit"}}
-	if !store.componentDeclaresNoChecks("docs-only") {
+	if !componentDeclaresNoChecks(store.Root, store.fsys(), "docs-only") {
 		t.Fatal("an explicit empty replaceDefaultChecks must be read as no producer")
 	}
-	if store.componentDeclaresNoChecks("pose-mcp") {
+	if componentDeclaresNoChecks(store.Root, store.fsys(), "pose-mcp") {
 		t.Fatal("a component the matrix does not mention must keep its tool required")
 	}
 
-	warnings := store.annotateReviewToolProducerCoverage([]ReviewPlanTool{tool}, nil)
+	warnings := annotateReviewToolProducerCoverage(store.Root, store.fsys(), []ReviewPlanTool{tool}, nil)
 	if len(warnings) != 1 || !strings.Contains(warnings[0], "runs no check") {
 		t.Fatalf("the gap must reach the reviewer: %v", warnings)
 	}
@@ -409,7 +409,7 @@ func TestABMReviewSoundnessToolWithoutProducerIsDispensable(t *testing.T) {
 	// evidence class. The same empty component still needs the exemption.
 	withoutClass := ReviewPlanTool{ID: "validate", Requiredness: "required", Component: "docs-only"}
 	classlessTools := []ReviewPlanTool{withoutClass}
-	warnings = store.annotateReviewToolProducerCoverage(classlessTools, nil)
+	warnings = annotateReviewToolProducerCoverage(store.Root, store.fsys(), classlessTools, nil)
 	if classlessTools[0].ProducerCoverage != "none" || len(warnings) != 1 {
 		t.Fatalf("classless validate must recognize the missing producer: tool=%+v warnings=%v", classlessTools[0], warnings)
 	}

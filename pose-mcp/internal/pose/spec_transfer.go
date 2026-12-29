@@ -582,7 +582,7 @@ func validateTransferSpecIdentityPathAbsent(store Store, slug string) error {
 }
 
 func transferSpecIdentityCandidates(store Store, slug string) ([]string, error) {
-	entries, err := os.ReadDir(store.specsDir())
+	entries, err := os.ReadDir(specsDir(store.Root))
 	if err != nil {
 		return nil, specTransferError("spec-index-unavailable")
 	}
@@ -596,7 +596,7 @@ func transferSpecIdentityCandidates(store Store, slug string) ([]string, error) 
 		if specFilenameSlug(candidateSlug) != slug {
 			continue
 		}
-		path := filepath.Join(store.specsDir(), name)
+		path := filepath.Join(specsDir(store.Root), name)
 		if entry.IsDir() {
 			if _, statErr := os.Lstat(filepath.Join(path, "spec.md")); statErr == nil {
 				path = filepath.Join(path, "spec.md")

@@ -296,10 +296,10 @@ func (s Store) releaseApproval(ref, id, path string) string {
 	return ""
 }
 func (s Store) ReleaseInputs(target string) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
-	return s.releaseInputs(target, false)
+	return releaseInputs(s.Root, target, false)
 }
-func (s Store) releaseInputs(target string, resume bool) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
-	root := s.Root
+func releaseInputs(projectRoot string, target string, resume bool) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
+	root := projectRoot
 	if err := ValidateReleaseVersion(target); err != nil {
 		return ReleasePolicy{}, nil, "", nil, err
 	}

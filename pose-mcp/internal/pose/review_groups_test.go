@@ -264,12 +264,12 @@ func TestCancelledEscalationAndRealignedMarker(t *testing.T) {
 	}
 	run := ReviewRun{AttemptID: "rat-" + strings.Repeat("7", 64), Scope: "spec:b", BundleID: "rvb-b", Adapter: "sol", Purpose: DelegationPurposeReview, StartedAt: time.Now().UTC().Format(time.RFC3339Nano),
 		Thread: &ReviewThread{Round: 1, Mode: ReviewThreadContinued, From: "rrn-0123456789abcdef"}}
-	stop, _, err := s.markDelegationActive(run, func() {})
+	stop, _, err := markDelegationActive(s.Root, run, func() {})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stop()
-	if err := s.setDelegationMarkerContinuation(run.AttemptID, ""); err != nil {
+	if err := setDelegationMarkerContinuation(s.Root, run.AttemptID, ""); err != nil {
 		t.Fatal(err)
 	}
 	dir, _ := resolveDelegationActiveDir(s.Root, false)

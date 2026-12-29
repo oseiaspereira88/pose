@@ -75,7 +75,6 @@ func evaluate(t *testing.T, s Store, ref string) CloseoutReviewDecision {
 }
 
 func TestCloseoutReviewPolicySchema(t *testing.T) {
-	s := Store{Root: t.TempDir()}
 	cases := []struct {
 		name, policy string
 		valid        bool
@@ -99,7 +98,7 @@ func TestCloseoutReviewPolicySchema(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			policy, err := s.parseReviewPolicy([]byte(tc.policy))
+			policy, err := parseReviewPolicy([]byte(tc.policy))
 			if (err == nil) != tc.valid {
 				t.Fatalf("valid=%v, err=%v", tc.valid, err)
 			}

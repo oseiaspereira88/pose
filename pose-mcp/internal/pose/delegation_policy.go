@@ -951,10 +951,10 @@ func DelegationArchivePath() string { return delegationArchivePath }
 // the place of the archived reviewers.json. It is known only while
 // delegation.json is exactly the conversion of that archive, so an edited
 // policy never inherits the baseline of the one it replaced.
-func (s Store) migratedPolicyBaseline() (string, bool) {
-	files := s.fsys()
-	dir := InstancePath(s.Root, "policy")
-	current, err := files.ReadFile(filepath.Join(InstancePath(s.Root, delegationPolicyPath)))
+func migratedPolicyBaseline(projectRoot string, sourceFS Files) (string, bool) {
+	files := sourceFS
+	dir := InstancePath(projectRoot, "policy")
+	current, err := files.ReadFile(filepath.Join(InstancePath(projectRoot, delegationPolicyPath)))
 	if err != nil {
 		return "", false
 	}
@@ -962,7 +962,7 @@ func (s Store) migratedPolicyBaseline() (string, bool) {
 	if err != nil || policy.MigratedFrom == nil {
 		return "", false
 	}
-	archived, err := files.ReadFile(filepath.Join(InstancePath(s.Root, delegationArchivePath)))
+	archived, err := files.ReadFile(filepath.Join(InstancePath(projectRoot, delegationArchivePath)))
 	if err != nil || digestBytes(archived) != policy.MigratedFrom.Digest {
 		return "", false
 	}

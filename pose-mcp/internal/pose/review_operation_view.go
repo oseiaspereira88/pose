@@ -210,7 +210,7 @@ func (s Store) WithReviewOperationView(run func(Store)) error {
 	// The operation's one inventory allowance: the one the store brought,
 	// registered as the operation's, so every coordinator inside shares it
 	// (batch round 23, Allowance4Aggregate).
-	if b := shared.adoptOperationInventory(shared.inventory); b != nil {
+	if b := adoptOperationInventory(shared.fsys(), shared.inventory); b != nil {
 		shared.inventory = b
 	}
 	if keyable && shared.FederatedResolver != nil && shared.FederatedResolver.Roots != nil {
@@ -340,21 +340,21 @@ func (s Store) prepareReviewOperationRead() (Store, error) {
 		}
 	}
 	if s.reviewView != nil && !s.reviewView.closed.Load() && !s.reviewView.boundTo(s) {
-		return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+		return Store{}, refuseReviewOperationContext(s.reviewView, readView, viewFiles)
 	}
 	if readView != nil && viewFiles != nil {
 		if s.FederatedProjectID != "" && viewFiles.project != "" && s.FederatedProjectID != viewFiles.project {
-			return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+			return Store{}, refuseReviewOperationContext(s.reviewView, readView, viewFiles)
 		}
 		if readView.operation == nil {
 			if filepath.Clean(s.Root) != filepath.Clean(readView.root) {
-				return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+				return Store{}, refuseReviewOperationContext(s.reviewView, readView, viewFiles)
 			}
 			// A same-root advisory view may be attached directly to a local Store
 			// without an operation coordinator. Keep that local read path usable,
 			// but do not infer a federated identity or borrow a resolver binding.
 			if s.FederatedProjectID != viewFiles.project || s.FederatedResolver != nil || viewFiles.project != "" {
-				return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+				return Store{}, refuseReviewOperationContext(s.reviewView, readView, viewFiles)
 			}
 		} else {
 			// StoreFor(project) deliberately returns an unscoped Store whose Files
@@ -369,20 +369,20 @@ func (s Store) prepareReviewOperationRead() (Store, error) {
 				routeProject = readView.operation.mainProject
 			}
 			if !sameLexicalRoot(readView.operation.initialRoots[routeProject], s.Root) {
-				return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+				return Store{}, refuseReviewOperationContext(s.reviewView, readView, viewFiles)
 			}
 			target := readView.operation.route(s.Root, viewFiles.producer, routeProject)
 			if target == nil || !sameLexicalRoot(target.root, s.Root) {
-				return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+				return Store{}, refuseReviewOperationContext(s.reviewView, readView, viewFiles)
 			}
 		}
 	}
 	return s, nil
 }
 
-func (s Store) refuseReviewOperationContext(readView *governanceReadView, viewFiles *governanceReadViewFiles) error {
-	if s.reviewView != nil && !s.reviewView.closed.Load() {
-		s.reviewView.contextConflict.Store(true)
+func refuseReviewOperationContext(operationView *reviewOperationView, readView *governanceReadView, viewFiles *governanceReadViewFiles) error {
+	if operationView != nil && !operationView.closed.Load() {
+		operationView.contextConflict.Store(true)
 	}
 	if readView != nil {
 		producer := "review-operation"
@@ -701,7 +701,7 @@ type reviewScopeCatalogue interface {
 
 func (v *reviewOperationView) scopeCatalogue(s Store) (Store, *reviewOperationView, error) {
 	if !v.boundTo(s) || v.coordinator != nil || v.coordinatorStore.reviewView != v {
-		return Store{}, nil, s.refuseReviewOperationContext(nil, nil)
+		return Store{}, nil, refuseReviewOperationContext(s.reviewView, nil, nil)
 	}
 	v.scopeInit.Do(func() {
 		shared := v.coordinatorStore
@@ -753,7 +753,7 @@ func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
 	// The operation's one inventory allowance: the one the store brought,
 	// registered as the operation's, so every coordinator inside shares it
 	// (batch round 23, Allowance4Aggregate).
-	if b := shared.adoptOperationInventory(shared.inventory); b != nil {
+	if b := adoptOperationInventory(shared.fsys(), shared.inventory); b != nil {
 		shared.inventory = b
 	}
 	if shared.FederatedResolver != nil && shared.FederatedResolver.Roots != nil {

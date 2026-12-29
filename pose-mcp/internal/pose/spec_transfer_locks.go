@@ -15,7 +15,7 @@ func lockSpecTransferRoots(stores map[string]Store) (func(), error) {
 	var sharedLease *GovernanceWriteLease
 	guardedCount := 0
 	for _, store := range stores {
-		lease, present := store.governanceWriteGuardInFiles()
+		lease, present := governanceWriteGuardInFiles(store.fsys())
 		if !present {
 			continue
 		}

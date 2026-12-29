@@ -381,7 +381,7 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 	lost := deepCopyValue(all.lost)
 	// One budget for the whole read operation, charged only by transcripts
 	// verified for the first time in it (batch review F3).
-	budget, err := s.operationTranscriptBudget()
+	budget, err := operationTranscriptBudget(s.fsys(), s.inventory)
 	if err != nil {
 		return nil, err
 	}
@@ -501,7 +501,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		return nil, nil, err
 	}
 	out := []ReviewRun{}
-	readBudget := s.reviewInventory()
+	readBudget := reviewInventory(s.fsys(), s.inventory)
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
@@ -574,7 +574,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 			attempts, ok := checked[run.BundleID]
 			if !ok {
 				var aerr error
-				attempts, aerr = s.readDelegatedReviewAttempts(run.BundleID, readBudget)
+				attempts, aerr = readDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory, run.BundleID, readBudget)
 				if aerr != nil {
 					lost = append(lost, aerr.Error())
 				}
@@ -917,7 +917,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 		}
 	}
 	s.planImplementation(&plan, "")
-	plan.provenance, err = s.prepareRunProvenance(plan, policy)
+	plan.provenance, err = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -1152,7 +1152,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		beforeRunResultPublished(result)
 		var err error
 		if plan.predecessor == nil {
-			err = s.finishDelegatedReviewAttempt(attempt, result)
+			err = finishDelegatedReviewAttempt(s.Root, attempt, result)
 		} else {
 			err = finishReviewContinuation(s.Root, result)
 		}
@@ -1161,7 +1161,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 	}
 	defer publishResult()
-	stopActive, cancelFlag, err := s.markDelegationActive(run, cancelRun)
+	stopActive, cancelFlag, err := markDelegationActive(s.Root, run, cancelRun)
 	if err != nil {
 		if plan.predecessor == nil {
 			// The attempt is reserved anyway, so the failed run and its
@@ -1307,7 +1307,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		} else {
 			ownership.releaseLock = releaseOwner
 		}
-		return s.cleanupReviewResources(tmp, owned, worktree, worktreeOwned, gitMarker, ownership)
+		return cleanupReviewResources(tmp, owned, worktree, worktreeOwned, gitMarker, ownership)
 	}
 	hooks := filepath.Join(tmp, "empty-hooks")
 	if err := os.Mkdir(hooks, 0700); err != nil {
@@ -1350,7 +1350,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return finish(ReviewRunFailed, "worktree marker unavailable")
 	}
-	ownership, err = s.captureReviewCleanupOwnership(runtimeRoot, worktree, gitMarker)
+	ownership, err = captureReviewCleanupOwnership(s.Root, runtimeRoot, worktree, gitMarker)
 	if err != nil {
 		return finish(ReviewRunFailed, "worktree registration ownership unavailable")
 	}
@@ -1618,7 +1618,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if plan.Config.Session != nil {
 		sessionPattern = plan.Config.Session.Pattern
 	}
-	if live := s.startDelegationLive(run.AttemptID, plan.Config.Events, secrets, sessionPattern, plan.session, safety.StreamBytes); live != nil {
+	if live := startDelegationLive(s.Root, run.AttemptID, plan.Config.Events, secrets, sessionPattern, plan.session, safety.StreamBytes); live != nil {
 		tee := io.MultiWriter(combined, live)
 		cmd.Stdout, cmd.Stderr = tee, tee
 		defer func() { _ = os.Remove(delegationLivePath(s.Root, run.AttemptID)) }()
@@ -1849,7 +1849,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "adapter capture incomplete: stream/output limit or unsafe output file")
 	}
 	captureStage := "session/interrupt recognition"
-	status, failure, captureErr := s.classifyReviewInterruption(&run, plan, transcript, runErr, ctx.Err())
+	status, failure, captureErr := classifyReviewInterruption(s.Root, &run, plan, transcript, runErr, ctx.Err())
 	if captureErr == nil {
 		var redactErr error
 		raw := transcript
@@ -2504,7 +2504,7 @@ func (s Store) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
 	if now := directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")); now != plan.PolicyDigest {
 		// A run recorded before pose update converted reviewers.json keeps its
 		// baseline while delegation.json is exactly that conversion (D7).
-		if before, ok := s.migratedPolicyBaseline(); !ok || before != plan.PolicyDigest {
+		if before, ok := migratedPolicyBaseline(s.Root, s.fsys()); !ok || before != plan.PolicyDigest {
 			return "stale: the policy changed or can no longer be read whole while the run was going (" + now + ")"
 		}
 	}
@@ -2764,7 +2764,7 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 	}
 	full := filepath.Join(s.Root, filepath.FromSlash(target))
 	observed, statErr := s.fsys().Lstat(full)
-	ledger, _ := s.operationTranscriptBudget()
+	ledger, _ := operationTranscriptBudget(s.fsys(), s.inventory)
 	key, identified := "", false
 	if statErr == nil && ledger != nil {
 		key, identified = transcriptObjectKey(full, observed)
@@ -3620,14 +3620,14 @@ func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, wh
 	if err != nil {
 		return err
 	}
-	provenance, err := s.prepareRunProvenance(*plan, policy)
+	provenance, err := prepareRunProvenance(s.Root, s.fsys(), *plan, policy)
 	if err != nil {
 		return err
 	}
 	plan.provenance, run.Provenance, run.Thread = provenance, provenance, plan.thread
 	// The new session is launched only once the active marker no longer
 	// claims the continuation (review round 19).
-	return s.setDelegationMarkerContinuation(run.AttemptID, "")
+	return setDelegationMarkerContinuation(s.Root, run.AttemptID, "")
 }
 
 // removeEmptyRuntimeDir is the cleanup of a runtime directory a run created
@@ -3673,12 +3673,12 @@ const transcriptBudgetSpent = "run transcript verification exceeds the operation
 // pose-inventory-reads-share-one-allowance R1, batch round 14 N710). Its
 // bytes come from the operation's inventory allowance, the counter the JSON
 // records draw from (batch round 23, Allowance4Aggregate).
-func (s Store) operationTranscriptBudget() (*transcriptBudget, error) {
+func operationTranscriptBudget(sourceFS Files, inventory *reviewInventoryBudget) (*transcriptBudget, error) {
 	// The ledger lives with the allowance it charges: whoever shares the
 	// allowance, an operation or a standalone store that took one with
 	// WithReviewInventory, shares the ledger, so a transcript is charged and
 	// verified once across their reads (batch round 27, N802).
-	inventory := s.reviewInventory()
+	inventory = reviewInventory(sourceFS, inventory)
 	inventory.mu.Lock()
 	defer inventory.mu.Unlock()
 	if inventory.transcripts == nil {

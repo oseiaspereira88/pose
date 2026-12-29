@@ -628,7 +628,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		}
 		defer func() { release(result.RunID != "") }()
 	}
-	stopActive, cancelled, err := s.markDelegationActive(run, cancelRun)
+	stopActive, cancelled, err := markDelegationActive(s.Root, run, cancelRun)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -726,7 +726,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		pattern = plan.Config.Session.Pattern
 	}
 	var stream io.Writer
-	if live := s.startDelegationLive(run.AttemptID, plan.Config.Events, secrets, pattern, plan.session, safety.StreamBytes); live != nil {
+	if live := startDelegationLive(s.Root, run.AttemptID, plan.Config.Events, secrets, pattern, plan.session, safety.StreamBytes); live != nil {
 		stream = live
 		defer func() { _ = os.Remove(delegationLivePath(s.Root, run.AttemptID)) }()
 		defer live.Close()
@@ -780,7 +780,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	// stderr, each as written; a session both print is one session, two
 	// different ones are refused (B2; review round 3, B2 and B3).
 	captureStage := "session/interrupt recognition"
-	status, failure, captureErr := s.classifyReviewInterruption(&run, DispatchPlan{task: true, Config: plan.adapter, session: plan.session, extraChannels: []string{string(errText)}}, transcript, runErr, ctx.Err())
+	status, failure, captureErr := classifyReviewInterruption(s.Root, &run, DispatchPlan{task: true, Config: plan.adapter, session: plan.session, extraChannels: []string{string(errText)}}, transcript, runErr, ctx.Err())
 	if run.Interruption != nil {
 		// A task resumes with its access's command, not the review's.
 		run.Interruption.Resumable = run.SessionDigest != "" && len(taskResumeTemplate(plan.Config, plan.Access)) > 0

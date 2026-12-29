@@ -265,7 +265,7 @@ func TestActionLifecycleProtectedAppendRechecksPolicy(t *testing.T) {
 	s, v, key := lifecycleFixture(t)
 	res := signLifecycle(t, v, lifecycleRequest(v, ActionEventWaived, "human:maintainer"), key)
 	e := lifecycleEvent(res, lifecycleNow)
-	if err := s.admitLifecycle(v.Request, &e, "", lifecycleNow, lifecycleNow); err != nil {
+	if err := admitLifecycle(s.Root, s.fsys(), v.Request, &e, "", lifecycleNow, lifecycleNow); err != nil {
 		t.Fatal(err)
 	}
 	before, err := os.ReadFile(actionJournalPath(s.Root, v.Request.ID))

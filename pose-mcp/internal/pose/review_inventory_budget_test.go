@@ -58,7 +58,7 @@ func TestTheSweepSharesTheOperationTranscriptBudget(t *testing.T) {
 			if _, err := op.reviewRunLedgerFindings("", nil); err != nil {
 				t.Fatal(err)
 			}
-			budget, err := op.operationTranscriptBudget()
+			budget, err := operationTranscriptBudget(op.fsys(), op.inventory)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -107,7 +107,7 @@ func TestTheReadViewServesASecondReadFromTheMemo(t *testing.T) {
 	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
 	var first, second int64
 	if err := s.WithReviewOperationView(func(shared Store) {
-		budget := shared.reviewInventory()
+		budget := reviewInventory(shared.fsys(), shared.inventory)
 		start := budget.remaining
 		if _, err := shared.reviewRunLedgerFindings("", nil); err != nil {
 			t.Fatal(err)
@@ -147,13 +147,14 @@ func TestJSONAndTranscriptReadsShareOneAllowance(t *testing.T) {
 	}
 	measure := func(limit int64) (spent int64, findings []string, left int64) {
 		if err := s.WithReviewOperationView(func(op Store) {
-			budget := op.reviewInventory()
+			budget := reviewInventory(op.fsys(), op.inventory)
 			budget.mu.Lock()
 			budget.remaining = limit
 			budget.mu.Unlock()
 			other := op
 			other.inventory = nil
-			if again := other.WithReviewInventory().reviewInventory(); again != budget {
+			nextView := other.WithReviewInventory()
+			if again := reviewInventory(nextView.fsys(), nextView.inventory); again != budget {
 				t.Fatal("R1: a second coordinator of the operation made its own allowance")
 			}
 			found, err := op.reviewRunLedgerFindings("", nil)

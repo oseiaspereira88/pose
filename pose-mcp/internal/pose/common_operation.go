@@ -107,7 +107,7 @@ func inProcessRunsTheSpawnedEngine() bool {
 // and a deadline or cancellation is an execution failure with no verdict, never a
 // failed result. A command cannot be killed, so a stopped run leaves its goroutine
 // to finish; registered commands are read-only and bounded, and the disclosure says so.
-func (s Store) runInProcess(ctx context.Context, run InProcessCommand, args []string) ([]byte, error) {
+func runInProcess(projectRoot string, ctx context.Context, run InProcessCommand, args []string) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, cliTimeout)
 	defer cancel()
 	failure := func(cleanup string) error {
@@ -151,7 +151,7 @@ func (s Store) runInProcess(ctx context.Context, run InProcessCommand, args []st
 					code = 2
 				}
 			}()
-			return run(s.Root, args[1:], &stdout, &stderr)
+			return run(projectRoot, args[1:], &stdout, &stderr)
 		}()
 		// The slot is given back before the outcome is delivered, so a caller
 		// that has its result never sees the run still holding one (spec

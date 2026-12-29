@@ -30,7 +30,7 @@ func TestARunsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 					t.Error("marker absent at publication")
 				}
 				if mode == "receipt-fails" {
-					attempts, e := f.store.readDelegatedReviewAttempts(f.bundle.BundleID)
+					attempts, e := readDelegatedReviewAttempts(f.store.Root, f.store.fsys(), f.store.inventory, f.bundle.BundleID)
 					if e != nil {
 						t.Fatal(e)
 					}

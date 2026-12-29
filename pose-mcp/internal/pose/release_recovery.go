@@ -26,15 +26,15 @@ type releaseReceipt struct {
 	Version string `json:"version"`
 }
 
-func (s Store) releaseRead(path string) ([]byte, error) {
-	rel, err := filepath.Rel(s.Root, path)
+func releaseRead(projectRoot string, sourceFS Files, path string) ([]byte, error) {
+	rel, err := filepath.Rel(projectRoot, path)
 	if err != nil || !filepath.IsLocal(rel) {
 		return nil, fmt.Errorf("outside project: %s", path)
 	}
-	cur := s.Root
+	cur := projectRoot
 	for _, part := range strings.Split(rel, string(filepath.Separator)) {
 		cur = filepath.Join(cur, part)
-		st, err := s.fsys().Lstat(cur)
+		st, err := sourceFS.Lstat(cur)
 		if errors.Is(err, fs.ErrNotExist) {
 			return nil, nil
 		}
@@ -45,7 +45,7 @@ func (s Store) releaseRead(path string) ([]byte, error) {
 			return nil, fmt.Errorf("refusing symlink %s", cur)
 		}
 	}
-	return readBoundedRegularIn(s.fsys(), path, 64<<20)
+	return readBoundedRegularIn(sourceFS, path, 64<<20)
 }
 func releaseResult(op, v string, s Store, fn func(Store, *OperationResult) error) OperationResult {
 	r := NewOperationResult(op, v)
@@ -70,12 +70,12 @@ func releaseResult(op, v string, s Store, fn func(Store, *OperationResult) error
 	}
 	return r
 }
-func (s Store) releasePublish(r *OperationResult, step, path string, old, data []byte) error {
+func releasePublish(sourceFS Files, r *OperationResult, step, path string, old, data []byte) error {
 	r.Step = step
-	if err := s.fsys().MkdirAll(filepath.Dir(path), 0755); err != nil {
+	if err := sourceFS.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err
 	}
-	if _, err := publishProof(s.fsys(), "release-"+step, path, data, ExpectBytes(old, old != nil)); err != nil {
+	if _, err := publishProof(sourceFS, "release-"+step, path, data, ExpectBytes(old, old != nil)); err != nil {
 		r.Unconfirmed = append(r.Unconfirmed, OperationUncertain{Step: step, Reason: err.Error()})
 		return err
 	}
@@ -99,19 +99,19 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 	base := InstancePath(s.Root, "changelogs")
 	archive := filepath.Join(base, v)
 	notes := archive + ".md"
-	raw, err := s.releaseRead(intent)
+	raw, err := releaseRead(s.Root, s.fsys(), intent)
 	if err != nil {
 		return err
 	}
-	done, err := s.releaseRead(receipt)
+	done, err := releaseRead(s.Root, s.fsys(), receipt)
 	if err != nil {
 		return err
 	}
-	mr, err := s.releaseRead(manifest)
+	mr, err := releaseRead(s.Root, s.fsys(), manifest)
 	if err != nil {
 		return fmt.Errorf("manifest: %w", err)
 	}
-	nr, err := s.releaseRead(notes)
+	nr, err := releaseRead(s.Root, s.fsys(), notes)
 	if err != nil {
 		return err
 	}
@@ -171,7 +171,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 	if done != nil && !bytes.Equal(done, rb) || mr != nil && !bytes.Equal(mr, mb) || mr != nil && nr == nil || done != nil && mr == nil {
 		return fmt.Errorf("immutable manifest, notes or receipt diverged for %s", v)
 	}
-	plan, err := relcap.InspectInventory(s.fsys(), s.releaseRead, base, archive, m.Fragments, nr != nil)
+	plan, err := relcap.InspectInventory(s.fsys(), func(path string) ([]byte, error) { return releaseRead(s.Root, s.fsys(), path) }, base, archive, m.Fragments, nr != nil)
 	if err != nil {
 		return err
 	}
@@ -186,7 +186,7 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 		if _, _, err := ResolveReleaseTag(s.Root, v); !errors.Is(err, ErrReleaseTagMissing) {
 			return fmt.Errorf("immutable or unreadable tag %s", v)
 		}
-		policy, q, prev, ev, err := s.releaseInputs(v, true)
+		policy, q, prev, ev, err := releaseInputs(s.Root, v, true)
 		if err != nil {
 			return err
 		}
@@ -228,12 +228,12 @@ func (s Store) freezeRelease(r *OperationResult, v string, allow bool, expected 
 		IntentExists: raw != nil, NotesExists: nr != nil, ManifestExists: mr != nil,
 	}
 	ops := relcap.Preparation{
-		Files: s.fsys(), Read: s.releaseRead, RenameNoReplace: RenameNoReplace, Recheck: recheck,
+		Files: s.fsys(), Read: func(path string) ([]byte, error) { return releaseRead(s.Root, s.fsys(), path) }, RenameNoReplace: RenameNoReplace, Recheck: recheck,
 		Begin: func() { r.Resumable = true }, Step: func(step string) { r.Step = step },
 		Effect: func(effect, ref string) {
 			r.Effects = append(r.Effects, OperationEffect{Step: r.Step, Effect: effect, Ref: ref})
 		},
-		Publish: func(step, path string, data []byte) error { return s.releasePublish(r, step, path, nil, data) },
+		Publish: func(step, path string, data []byte) error { return releasePublish(s.fsys(), r, step, path, nil, data) },
 		Gaps:    func() []string { gaps, _ := ReleaseCandidateGapsIn(s.fsys(), s.Root, v, &m); return gaps },
 	}
 	if record {
@@ -282,7 +282,7 @@ func (s Store) RecordReleaseEvent(v, state, source string) OperationResult {
 		if err != nil {
 			return err
 		}
-		raw, err := g.releaseRead(full)
+		raw, err := releaseRead(g.Root, g.fsys(), full)
 		if err != nil {
 			return err
 		}
@@ -301,19 +301,19 @@ func (s Store) RecordReleaseEvent(v, state, source string) OperationResult {
 			return fmt.Errorf("prepared manifest required: %w", err)
 		}
 		intent := filepath.Join(InstancePath(g.Root, "releases"), ".prepare-"+v+".json")
-		if data, err := g.releaseRead(intent); err != nil {
+		if data, err := releaseRead(g.Root, g.fsys(), intent); err != nil {
 			return err
 		} else if data != nil {
 			var in releaseIntent
 			if DecodeStrictJSON(data, &in) != nil || !bytes.Equal(data, CanonicalJSON(in)) || ReleaseDigest(in.Manifest) != ReleaseDigest(m) {
 				return errors.New("invalid prepare intent")
 			}
-			receipt, err := g.releaseRead(intent + ".receipt")
+			receipt, err := releaseRead(g.Root, g.fsys(), intent+".receipt")
 			if err != nil || !bytes.Equal(receipt, CanonicalJSON(releaseReceipt{ReleaseDigest(in), v})) {
 				return errors.New("prepare receipt missing or invalid")
 			}
 		}
-		old, err := g.releaseRead(path)
+		old, err := releaseRead(g.Root, g.fsys(), path)
 		if err != nil {
 			return err
 		}
@@ -354,7 +354,7 @@ func (s Store) RecordReleaseEvent(v, state, source string) OperationResult {
 			if latest != commit || err != nil && !errors.Is(err, ErrReleaseTagMissing) {
 				return errors.New("tag changed")
 			}
-			current, err := g.releaseRead(full)
+			current, err := releaseRead(g.Root, g.fsys(), full)
 			if err != nil || !bytes.Equal(current, raw) {
 				return errors.New("evidence changed")
 			}
@@ -365,7 +365,7 @@ func (s Store) RecordReleaseEvent(v, state, source string) OperationResult {
 			return nil
 		}, func(data []byte) error {
 			r.Resumable = true
-			if err := g.releasePublish(r, "event", path, old, data); err != nil {
+			if err := releasePublish(g.fsys(), r, "event", path, old, data); err != nil {
 				return err
 			}
 			r.Resumable = false
@@ -383,7 +383,7 @@ func (s Store) releaseRecoveryStatus(v string) *OperationResult {
 	path := filepath.Join(InstancePath(s.Root, "releases"), ".prepare-"+v+".json")
 	r := NewOperationResult("release.prepare", v)
 	var in releaseIntent
-	raw, err := s.releaseRead(path)
+	raw, err := releaseRead(s.Root, s.fsys(), path)
 	if err == nil {
 		err = DecodeStrictJSON(raw, &in)
 	}
@@ -407,7 +407,7 @@ func (s Store) ReleasePreparationGap(v string) string {
 		return err.Error()
 	}
 	path := filepath.Join(InstancePath(s.Root, "releases"), ".prepare-"+v+".json")
-	raw, err := s.releaseRead(path)
+	raw, err := releaseRead(s.Root, s.fsys(), path)
 	if err != nil {
 		return err.Error()
 	}

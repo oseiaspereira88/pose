@@ -79,7 +79,7 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 	if _, err := ParseRemediationLinks(spec.Remediates); err != nil {
 		return err
 	}
-	if err := s.confineRemediationSpecs(); err != nil {
+	if err := confineRemediationSpecs(s.Root, s.fsys()); err != nil {
 		return err
 	}
 	states := map[string]int{}
@@ -144,13 +144,13 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 // Preflight the canonical resolver's registry without following symlinks before
 // it reads any linked spec. Fail closed on nonregular/oversized files and bound
 // the scan. GetSpec remains the single layout and slug resolver.
-func (s Store) confineRemediationSpecs() error {
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, InstanceRel(s.Root, "specs"), false)
+func confineRemediationSpecs(projectRoot string, sourceFS Files) error {
+	dir, err := ensureReviewArtifactDirIn(sourceFS, projectRoot, InstanceRel(projectRoot, "specs"), false)
 	if err != nil {
 		return lineageError("path", "spec registry is unavailable or unconfined")
 	}
 	entries := 0
-	return WalkDirIn(s.fsys(), dir, func(_ string, entry fs.DirEntry, err error) error {
+	return WalkDirIn(sourceFS, dir, func(_ string, entry fs.DirEntry, err error) error {
 		if err != nil {
 			return lineageError("path", "spec registry cannot be inspected")
 		}
@@ -184,7 +184,7 @@ func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, at
 	if len(parts) != 3 {
 		return "", "", "", "", lineageError("reference", "invalid finding reference")
 	}
-	if err := s.confineRemediationReviewFile(".pose/review-attestations", parts[1]); err != nil {
+	if err := confineRemediationReviewFile(s.Root, s.fsys(), ".pose/review-attestations", parts[1]); err != nil {
 		return "", "", "", "", err
 	}
 	att, err := Evidence(s).LoadReviewAttestation(parts[1])
@@ -200,7 +200,7 @@ func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, at
 	if matches != 1 {
 		return "", "", "", "", lineageError("orphan", "finding must resolve exactly once in its attestation")
 	}
-	if err := s.confineRemediationReviewFile(".pose/review-bundles", att.BundleID); err != nil {
+	if err := confineRemediationReviewFile(s.Root, s.fsys(), ".pose/review-bundles", att.BundleID); err != nil {
 		return "", "", "", "", err
 	}
 	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
@@ -218,15 +218,15 @@ func (s Store) remediationFindingDetails(ref string) (sourceSpec, sourceBand, at
 	return "", sourceBand, parts[1], parts[2], nil
 }
 
-func (s Store) confineRemediationReviewFile(rel, id string) error {
+func confineRemediationReviewFile(projectRoot string, sourceFS Files, rel, id string) error {
 	if ValidateSlug(id) != nil {
 		return lineageError("reference", "invalid review artifact ID")
 	}
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, rel, false)
+	dir, err := ensureReviewArtifactDirIn(sourceFS, projectRoot, rel, false)
 	if err != nil {
 		return lineageError("orphan", "review artifact directory is missing or unconfined")
 	}
-	info, err := s.fsys().Lstat(filepath.Join(dir, id+".json"))
+	info, err := sourceFS.Lstat(filepath.Join(dir, id+".json"))
 	if err != nil {
 		return lineageError("orphan", "review artifact is unavailable")
 	}

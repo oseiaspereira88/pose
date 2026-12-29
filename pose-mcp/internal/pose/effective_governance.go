@@ -74,7 +74,7 @@ func (s Store) EffectiveGovernance(scope string) (GovernanceProjection, error) {
 			return out, err
 		}
 	}
-	policy, raw, err := s.loadReviewPolicy()
+	policy, raw, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return out, err
 	}

@@ -94,13 +94,13 @@ type ProjectState struct {
 	Path           string `json:"path"`
 }
 
-func (s Store) stateDir() string { return InstancePath(s.Root, "state") }
+func stateDir(projectRoot string) string { return InstancePath(projectRoot, "state") }
 
 // StatePath is the artifact path for a root.
-func (s Store) StatePath() string { return filepath.Join(s.stateDir(), "project-state.md") }
+func (s Store) StatePath() string { return filepath.Join(stateDir(s.Root), "project-state.md") }
 
 // StateHistoryPath is the append-only refresh history for a root.
-func (s Store) StateHistoryPath() string { return filepath.Join(s.stateDir(), "history.jsonl") }
+func (s Store) StateHistoryPath() string { return filepath.Join(stateDir(s.Root), "history.jsonl") }
 
 // StatePolicyPath is the staleness policy file for a root.
 func (s Store) StatePolicyPath() string {
@@ -279,7 +279,7 @@ func (s Store) ProjectState(ctx context.Context, section string) (*ProjectState,
 		return nil, err
 	}
 	state.Path = path
-	state.Staleness = s.computeStaleness(ctx, state, s.LoadStatePolicy())
+	state.Staleness = computeStaleness(s.Root, ctx, state, s.LoadStatePolicy())
 
 	if section != "" {
 		for _, sec := range state.Sections {
@@ -294,7 +294,7 @@ func (s Store) ProjectState(ctx context.Context, section string) (*ProjectState,
 	return state, nil
 }
 
-func (s Store) computeStaleness(ctx context.Context, state *ProjectState, policy StatePolicy) ProjectStateStaleness {
+func computeStaleness(projectRoot string, ctx context.Context, state *ProjectState, policy StatePolicy) ProjectStateStaleness {
 	st := ProjectStateStaleness{MaxAgeDays: policy.MaxAgeDays, MaxCommits: policy.MaxCommits, CommitsSince: -1}
 	generated, err := time.Parse(time.RFC3339, state.GeneratedAt)
 	if err != nil {
@@ -305,7 +305,7 @@ func (s Store) computeStaleness(ctx context.Context, state *ProjectState, policy
 	if st.AgeDays > policy.MaxAgeDays {
 		st.Stale, st.Reason = true, "age_exceeded"
 	}
-	if count, err := s.commitsSince(ctx, state.BaselineCommit); err == nil {
+	if count, err := commitsSince(projectRoot, ctx, state.BaselineCommit); err == nil {
 		st.CommitsSince = count
 		if count > policy.MaxCommits {
 			st.Stale = true
@@ -323,13 +323,13 @@ var stateCommitPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 // shell, confined to the project root. Any failure (no git, no repo,
 // unknown baseline) is reported as an error — callers treat that as
 // "commit-based staleness unknown", never as zero.
-func (s Store) commitsSince(ctx context.Context, baseline string) (int, error) {
+func commitsSince(projectRoot string, ctx context.Context, baseline string) (int, error) {
 	if !stateCommitPattern.MatchString(baseline) {
 		return 0, fmt.Errorf("pose: baseline_commit is not a valid hash")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	cmd := RawHistoryGitContext(ctx, s.Root, "rev-list", "--count", baseline+"..HEAD")
+	cmd := RawHistoryGitContext(ctx, projectRoot, "rev-list", "--count", baseline+"..HEAD")
 	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return 0, err

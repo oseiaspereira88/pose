@@ -21,7 +21,7 @@ func TestRunContinuityClassificationAndWait(t *testing.T) {
 	a := continuityAdapter()
 	run := ReviewRun{ExitCode: 75}
 	text := []byte("session: private-ref\nreset: 2030-01-01T00:00:00Z\npartial draft")
-	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit75"), nil)
+	status, _, e := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, text, errors.New("exit75"), nil)
 	if e != nil || status != ReviewRunInterrupted || run.Interruption.Cause != "usage-limit" || !run.Interruption.Resumable {
 		t.Fatalf("classification: %+v %v", run, e)
 	}
@@ -45,19 +45,19 @@ func TestRunContinuityClassificationAndWait(t *testing.T) {
 	}
 	for _, ctx := range []error{context.Canceled, context.DeadlineExceeded} {
 		r := ReviewRun{ExitCode: -1}
-		status, _, e := s.classifyReviewInterruption(&r, DispatchPlan{Config: ReviewerAdapter{}}, nil, ctx, ctx)
+		status, _, e := classifyReviewInterruption(s.Root, &r, DispatchPlan{Config: ReviewerAdapter{}}, nil, ctx, ctx)
 		if e != nil || status != ReviewRunInterrupted || r.Interruption.Cause != "unknown" || r.Interruption.Resumable {
 			t.Fatal(r, e)
 		}
 	}
 	r := ReviewRun{ExitCode: 75}
-	_, _, e = s.classifyReviewInterruption(&r, DispatchPlan{Config: ReviewerAdapter{}}, []byte("usage limit"), errors.New("exit"), nil)
+	_, _, e = classifyReviewInterruption(s.Root, &r, DispatchPlan{Config: ReviewerAdapter{}}, []byte("usage limit"), errors.New("exit"), nil)
 	if e != nil || r.Interruption != nil {
 		t.Fatal("undeclared vendor text became limit")
 	}
 	a.Limit.OutputPatterns = []string{"LIMIT"}
 	r = ReviewRun{ExitCode: 0}
-	status, _, e = s.classifyReviewInterruption(&r, DispatchPlan{Config: a}, []byte("LIMIT"), nil, nil)
+	status, _, e = classifyReviewInterruption(s.Root, &r, DispatchPlan{Config: a}, []byte("LIMIT"), nil, nil)
 	if e != nil || status != ReviewRunInterrupted {
 		t.Fatal("declared zero-exit output limit ignored", e)
 	}
@@ -141,13 +141,13 @@ func TestRunContinuityReadsTheClaudeRateLimitEvent(t *testing.T) {
 {"type":"result","is_error":true,"result":"limit"}
 `)
 	run := ReviewRun{ExitCode: 1}
-	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
+	status, _, e := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
 	if e != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.Cause != "usage-limit" || run.Interruption.ResetAt == "" {
 		t.Fatalf("a Claude usage limit was not an interruption: %s %+v %v", status, run.Interruption, e)
 	}
 	// Without the rejected event, the failure stays a failure.
 	plain := ReviewRun{ExitCode: 1}
-	status, _, e = s.classifyReviewInterruption(&plain, DispatchPlan{Config: a}, []byte(`{"type":"system","subtype":"init","session_id":"sess-2"}`+"\n"), errors.New("exit status 1"), nil)
+	status, _, e = classifyReviewInterruption(s.Root, &plain, DispatchPlan{Config: a}, []byte(`{"type":"system","subtype":"init","session_id":"sess-2"}`+"\n"), errors.New("exit status 1"), nil)
 	if e != nil || status != ReviewRunFailed {
 		t.Fatalf("an ordinary failure was reclassified: %s %v", status, e)
 	}
@@ -164,7 +164,7 @@ func TestALimitFoundByPatternReadsItsResetFromTheText(t *testing.T) {
 	a.Limit = &ReviewerLimit{OutputPatterns: []string{`(?i)you've hit your usage limit`}}
 	run := ReviewRun{ExitCode: 1}
 	text := []byte("session: private-ref\nYou've hit your usage limit. ... or try again at 11:26 PM.\n")
-	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
+	status, _, e := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
 	if e != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.ResetAt == "" {
 		t.Fatalf("the reset was not read from the text: %+v %v", run.Interruption, e)
 	}
@@ -185,7 +185,7 @@ func TestALimitPatternReadsOnlyTheVendorsOwnText(t *testing.T) {
 {"type":"turn.completed","usage":{}}
 `
 	run := ReviewRun{ExitCode: 0}
-	status, _, err := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(quoted), nil, nil)
+	status, _, err := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, []byte(quoted), nil, nil)
 	if err != nil || status == ReviewRunInterrupted || run.Interruption != nil {
 		t.Fatalf("a quoted limit stopped a completed run: %s %+v %v", status, run.Interruption, err)
 	}
@@ -195,7 +195,7 @@ func TestALimitPatternReadsOnlyTheVendorsOwnText(t *testing.T) {
 {"type":"turn.failed","error":{"message":"You've hit your usage limit."}}
 `
 	run = ReviewRun{ExitCode: 1}
-	status, _, err = s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(limited), errors.New("exit status 1"), nil)
+	status, _, err = classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, []byte(limited), errors.New("exit status 1"), nil)
 	if err != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.Cause != "usage-limit" {
 		t.Fatalf("the vendor's own limit was not a limit: %s %+v %v", status, run.Interruption, err)
 	}
@@ -212,7 +212,7 @@ func TestTheResetComesFromTheVendorNotice(t *testing.T) {
 	a.Limit.OutputPatterns = []string{`hit your usage limit`}
 	run := ReviewRun{ExitCode: 1}
 	text := []byte("session: private-ref\nagent: the docs say try again at 3:00 AM\nYou've hit your usage limit.\n")
-	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit 1"), nil)
+	status, _, e := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, text, errors.New("exit 1"), nil)
 	if e != nil || status != ReviewRunInterrupted || run.Interruption == nil {
 		t.Fatalf("the limit was not an interruption: %s %+v %v", status, run.Interruption, e)
 	}
@@ -233,7 +233,7 @@ func TestAMatchedLimitReadsTheDecodedEvent(t *testing.T) {
 	a.Events = DelegationEventsCodexJSONL
 	run := ReviewRun{ExitCode: 1}
 	text := []byte(`{"type":"thread.started","thread_id":"t-1"}` + "\n" + `{"type":"error","message":"You've hit your usage limit. Try again at\u002011:26 PM."}` + "\n")
-	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit 1"), nil)
+	status, _, e := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, text, errors.New("exit 1"), nil)
 	if e != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.ResetAt == "" {
 		t.Fatalf("the decoded event's reset was not read: %s %+v %v", status, run.Interruption, e)
 	}
@@ -252,7 +252,7 @@ func TestALimitMarkerPastTheDisplayBoundIsRead(t *testing.T) {
 {"type":"error","message":"` + filler + ` profile-marker: quota exhausted"}
 `
 	run := ReviewRun{ExitCode: 1}
-	status, _, err := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(limited), errors.New("exit status 1"), nil)
+	status, _, err := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, []byte(limited), errors.New("exit status 1"), nil)
 	if err != nil || status != ReviewRunInterrupted || run.Interruption == nil || run.Interruption.Cause != "usage-limit" {
 		t.Fatalf("Reset7: a marker past the bound was not read: %s %+v %v", status, run.Interruption, err)
 	}
@@ -270,7 +270,7 @@ func TestAWordedRateLimitDoesNotOverruleTheProfilesPatterns(t *testing.T) {
 {"type":"error","message":"upstream proxy: rate limit exceeded while fetching the model list"}
 `)
 	run := ReviewRun{ExitCode: 1}
-	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
+	status, _, e := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, text, errors.New("exit status 1"), nil)
 	if e != nil || status != ReviewRunFailed {
 		t.Fatalf("a worded rate limit overruled the profile's patterns: %s %+v %v", status, run.Interruption, e)
 	}
@@ -288,7 +288,7 @@ func TestAClaudeFailureWithoutARejectedEventStaysFailed(t *testing.T) {
 {"type":"result","is_error":true,"result":"MCP server failed: rate limit exceeded on the tool registry"}
 `)
 	run := ReviewRun{ExitCode: 1}
-	status, _, e := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, worded, errors.New("exit status 1"), nil)
+	status, _, e := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, worded, errors.New("exit status 1"), nil)
 	if e != nil || status != ReviewRunFailed {
 		t.Fatalf("a worded Claude failure was read as a usage limit: %s %+v %v", status, run.Interruption, e)
 	}
@@ -297,7 +297,7 @@ func TestAClaudeFailureWithoutARejectedEventStaysFailed(t *testing.T) {
 {"type":"result","is_error":true,"result":"Claude AI usage limit reached"}
 `)
 	run = ReviewRun{ExitCode: 1}
-	status, _, e = s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, rejected, errors.New("exit status 1"), nil)
+	status, _, e = classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, rejected, errors.New("exit status 1"), nil)
 	if e != nil || status == ReviewRunFailed {
 		t.Fatalf("a rejected rate_limit_event was not a usage limit: %s %+v %v", status, run.Interruption, e)
 	}

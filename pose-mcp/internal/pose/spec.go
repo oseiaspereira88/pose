@@ -133,7 +133,7 @@ func (s Store) withSpecSnapshot() Store {
 // cloneSpec copies the slices so no caller can change another's spec.
 func cloneSpec(sp Spec) Spec { return specapi.Clone(sp) }
 
-func (s Store) specsDir() string { return InstancePath(s.Root, "specs") }
+func specsDir(projectRoot string) string { return InstancePath(projectRoot, "specs") }
 
 // Specs binds each operation to its current authorized view. A saved
 // method value must recheck the binding even after a shared view retires.

@@ -83,7 +83,7 @@ func (s Store) ReleaseAbandonedAttempt(attemptID string, now time.Time, operator
 func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *DelegationActiveRun, now time.Time, operatorConfirmed bool) (ReviewRun, error) {
 	var reserved *DelegatedReviewAttempt
 	if marker != nil {
-		attempts, err := s.readDelegatedReviewAttempts(marker.BundleID)
+		attempts, err := readDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory, marker.BundleID)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -95,7 +95,7 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 		if reserved == nil {
 			// The dispatch ended between its marker and its reservation:
 			// nothing blocks the bundle, and the marker alone is removed.
-			return ReviewRun{}, s.removeDelegationMarker(*marker)
+			return ReviewRun{}, removeDelegationMarker(s.Root, *marker)
 		}
 	} else {
 		if !operatorConfirmed {
@@ -126,7 +126,7 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 			if err != nil {
 				return ReviewRun{}, err
 			}
-			return run, s.removeDelegationMarker(*marker)
+			return run, removeDelegationMarker(s.Root, *marker)
 		}
 		return ReviewRun{}, fmt.Errorf("%w: it already has a receipt", ErrAttemptNotAbandoned)
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -146,11 +146,11 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 			return ReviewRun{}, err
 		}
 	}
-	if err := s.finishDelegatedReviewAttempt(*reserved, recorded); err != nil {
+	if err := finishDelegatedReviewAttempt(s.Root, *reserved, recorded); err != nil {
 		return recorded, err
 	}
 	if marker != nil {
-		return recorded, s.removeDelegationMarker(*marker)
+		return recorded, removeDelegationMarker(s.Root, *marker)
 	}
 	return recorded, nil
 }
@@ -254,7 +254,7 @@ func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []st
 	_ = runs
 	var out []DelegatedReviewAttempt
 	var lost []string
-	budget := s.reviewInventory()
+	budget := reviewInventory(s.fsys(), s.inventory)
 	for _, d := range dirs {
 		if !d.IsDir() {
 			continue
@@ -333,8 +333,8 @@ func readDirBounded(dir string, max int) ([]os.DirEntry, bool, error) {
 	return entries, false, nil
 }
 
-func (s Store) removeDelegationMarker(marker DelegationActiveRun) error {
-	dir, err := resolveDelegationActiveDir(s.Root, false)
+func removeDelegationMarker(projectRoot string, marker DelegationActiveRun) error {
+	dir, err := resolveDelegationActiveDir(projectRoot, false)
 	if err != nil {
 		return err
 	}

@@ -65,10 +65,10 @@ func lifecycleLimitations(e ActionEvent) []string {
 }
 
 // admitLifecycle runs for both initial admission and the protected append.
-func (s Store) admitLifecycle(r ActionRequest, e *ActionEvent, signature string, earliest, latest time.Time) error {
-	return s.admitLifecycleMode(r, e, signature, earliest, latest, false)
+func admitLifecycle(projectRoot string, sourceFS Files, r ActionRequest, e *ActionEvent, signature string, earliest, latest time.Time) error {
+	return admitLifecycleMode(projectRoot, sourceFS, r, e, signature, earliest, latest, false)
 }
-func (s Store) admitLifecycleMode(r ActionRequest, e *ActionEvent, signature string, earliest, latest time.Time, allowMissingProof bool) error {
+func admitLifecycleMode(projectRoot string, sourceFS Files, r ActionRequest, e *ActionEvent, signature string, earliest, latest time.Time, allowMissingProof bool) error {
 	fail := func(why string) error { return fmt.Errorf("%w: %s", ErrActionVerificationFailed, why) }
 	if e.LifecycleVersion != 1 {
 		return fail("unsupported lifecycle binding version")
@@ -82,7 +82,7 @@ func (s Store) admitLifecycleMode(r ActionRequest, e *ActionEvent, signature str
 	if e.ExpectedRevision < 1 || e.IdempotencyKey == "" || e.Reason == "" {
 		return fail("lifecycle needs revision, idempotency key and reason")
 	}
-	policy, err := LoadActionPolicyIn(s.fsys(), s.Root)
+	policy, err := LoadActionPolicyIn(sourceFS, projectRoot)
 	if err != nil {
 		return err
 	}
@@ -139,7 +139,7 @@ func (s Store) admitLifecycleMode(r ActionRequest, e *ActionEvent, signature str
 		}
 	}
 	if e.Claim != nil || e.Envelope != nil {
-		if err := s.verifyActionClaimWithin(r, res, e.Role, earliest, latest); err != nil {
+		if err := verifyActionClaimWithin(projectRoot, sourceFS, r, res, e.Role, earliest, latest); err != nil {
 			return err
 		}
 	}
@@ -163,7 +163,7 @@ func (s Store) admitLifecycleMode(r ActionRequest, e *ActionEvent, signature str
 
 // Reverify evidence historically without pretending current role/key membership
 // establishes authorization at the recorded instant (same boundary as B01).
-func (s Store) verifyLifecycleEvent(r ActionRequest, e ActionEvent) error {
+func verifyLifecycleEvent(projectRoot string, sourceFS Files, r ActionRequest, e ActionEvent) error {
 	if e.Type != ActionEventCancelled && e.Type != ActionEventWaived && e.Type != ActionEventSuperseded {
 		return nil
 	}
@@ -171,7 +171,7 @@ func (s Store) verifyLifecycleEvent(r ActionRequest, e ActionEvent) error {
 		return fmt.Errorf("%w: lifecycle sequence %d: %s", ErrActionVerificationFailed, e.Seq, why)
 	}
 	if e.LifecycleVersion == 0 {
-		policy, err := LoadActionPolicyIn(s.fsys(), s.Root)
+		policy, err := LoadActionPolicyIn(sourceFS, projectRoot)
 		if err != nil {
 			return err
 		}
@@ -209,12 +209,12 @@ func (s Store) verifyLifecycleEvent(r ActionRequest, e ActionEvent) error {
 		if !strings.Contains(e.At, ".") {
 			latest = at.Add(time.Second - time.Nanosecond)
 		}
-		if err := s.verifyActionClaimWithin(r, lifecycleResolution(e), e.Role, at, latest); err != nil {
+		if err := verifyActionClaimWithin(projectRoot, sourceFS, r, lifecycleResolution(e), e.Role, at, latest); err != nil {
 			return fail(err.Error())
 		}
 	}
 	if e.SSHSignature == nil && e.Claim == nil && e.Envelope == nil {
-		policy, err := LoadActionPolicyIn(s.fsys(), s.Root)
+		policy, err := LoadActionPolicyIn(sourceFS, projectRoot)
 		if err != nil {
 			return err
 		}

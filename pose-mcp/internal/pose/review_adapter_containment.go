@@ -458,8 +458,8 @@ type reviewCleanupOwnership struct {
 	committedKnown   bool
 }
 
-func (s Store) captureReviewCleanupOwnership(runtime *os.Root, worktree string, marker []byte) (*reviewCleanupOwnership, error) {
-	raw, err := snapshotGit(s.Root, "rev-parse", "--path-format=absolute", "--git-common-dir")
+func captureReviewCleanupOwnership(projectRoot string, runtime *os.Root, worktree string, marker []byte) (*reviewCleanupOwnership, error) {
+	raw, err := snapshotGit(projectRoot, "rev-parse", "--path-format=absolute", "--git-common-dir")
 	if err != nil {
 		return nil, err
 	}
@@ -481,7 +481,7 @@ func (s Store) captureReviewCleanupOwnership(runtime *os.Root, worktree string, 
 	o := &reviewCleanupOwnership{runtime: runtime, registry: registry, registration: name, registrationInfo: info, backlink: filepath.Join(worktree, ".git"), inventoryBytes: gitSnapshotMarginBytes}
 	if head, err := registry.ReadFile(filepath.Join(name, "HEAD")); err == nil {
 		if commit := strings.TrimSpace(string(head)); !strings.HasPrefix(commit, "ref:") && commit != "" {
-			if listing, err := listCommittedTree(s.Root, commit); err == nil {
+			if listing, err := listCommittedTree(projectRoot, commit); err == nil {
 				o.committedBytes = gitCommittedTreeBytes(listing)
 				o.committedEntries, _ = gitTreeInventory(listing)
 				o.committedKnown = true
@@ -503,7 +503,7 @@ func (s Store) captureReviewCleanupOwnership(runtime *os.Root, worktree string, 
 	return o, nil
 }
 
-func (s Store) cleanupReviewResources(tmp string, owned os.FileInfo, worktree string, worktreeOwned os.FileInfo, gitMarker []byte, ownership ...*reviewCleanupOwnership) error {
+func cleanupReviewResources(tmp string, owned os.FileInfo, worktree string, worktreeOwned os.FileInfo, gitMarker []byte, ownership ...*reviewCleanupOwnership) error {
 	var o *reviewCleanupOwnership
 	if len(ownership) > 0 {
 		o = ownership[0]

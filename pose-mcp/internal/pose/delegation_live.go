@@ -52,14 +52,14 @@ func delegationLivePath(root string, attempt string) string {
 // stream has no parser or the file cannot be made. The directory is reached
 // without following a link, and the file is a new one renamed into place, so
 // neither a linked directory nor a linked file is ever written through.
-func (s Store) startDelegationLive(attempt, format string, secrets []string, sessionPattern, knownSession string, limit int64) *delegationLiveWriter {
+func startDelegationLive(projectRoot string, attempt, format string, secrets []string, sessionPattern, knownSession string, limit int64) *delegationLiveWriter {
 	if format != DelegationEventsCodexJSONL && format != DelegationEventsClaudeStreamJSON || !validAttemptFileName(attempt) {
 		return nil
 	}
-	if _, err := resolveDelegationActiveDir(s.Root, true); err != nil {
+	if _, err := resolveDelegationActiveDir(projectRoot, true); err != nil {
 		return nil
 	}
-	dir, err := ensureReviewArtifactDir(s.Root, delegationLiveDir, true)
+	dir, err := ensureReviewArtifactDir(projectRoot, delegationLiveDir, true)
 	if err != nil {
 		return nil
 	}

@@ -940,7 +940,7 @@ func TestReviewValidationPreconditionForComponentWithoutTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !store.reviewScopeRequiresValidationEvidence(scope, ReviewBundlePlan{Components: plan.Components}, DeliveryIntegrityGraph{}) {
+	if !reviewScopeRequiresValidationEvidence(scope, ReviewBundlePlan{Components: plan.Components}, DeliveryIntegrityGraph{}) {
 		t.Fatal("implementation component must still require validation evidence")
 	}
 	bundle := ReviewBundle{

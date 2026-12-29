@@ -398,7 +398,7 @@ func (s Store) DiscoverAllComponents() ([]*ComponentDiscoveryState, error) {
 
 // DiscoverComponent scans a directory under root and produces a ComponentDiscoveryState.
 func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, error) {
-	cleanPath, absPath, err := s.resolveComponentDir(relPath)
+	cleanPath, absPath, err := resolveComponentDir(s.Root, relPath)
 	if err != nil {
 		return nil, fmt.Errorf("discover component %q: %w", relPath, err)
 	}
@@ -414,7 +414,7 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 		ComponentSlug:     slug,
 		Path:              cleanPath,
 		DiscoveredAt:      engineEffects().Now().UTC().Format(time.RFC3339),
-		BaselineCommit:    s.resolveGitCommit(),
+		BaselineCommit:    resolveGitCommit(s.Root),
 		Status:            "verified",
 		CompletenessScore: 1.0,
 		Metadata:          make(map[string]string),
@@ -519,7 +519,7 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 
 		return nil
 	})
-	state.Metadata = s.componentMetadata(cleanPath)
+	state.Metadata = componentMetadata(s.Root, cleanPath)
 	coverage.Normalize()
 	state.Coverage, state.ScanComplete = coverage, coverage.Complete()
 
@@ -551,9 +551,9 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 	return state, nil
 }
 
-func (s Store) componentMetadata(componentPath string) map[string]string {
+func componentMetadata(projectRoot string, componentPath string) map[string]string {
 	result := make(map[string]string)
-	raw, err := os.ReadFile(InstancePath(s.Root, "indexes/module-metadata.json"))
+	raw, err := os.ReadFile(InstancePath(projectRoot, "indexes/module-metadata.json"))
 	if err != nil {
 		return result
 	}
@@ -562,7 +562,7 @@ func (s Store) componentMetadata(componentPath string) map[string]string {
 		return result
 	}
 	for path, values := range modules {
-		resolved, ok := resolveDeclaredModulePath(s.Root, path)
+		resolved, ok := resolveDeclaredModulePath(projectRoot, path)
 		if !ok || filepath.ToSlash(resolved) != filepath.ToSlash(componentPath) {
 			continue
 		}
@@ -576,8 +576,8 @@ func (s Store) componentMetadata(componentPath string) map[string]string {
 	return result
 }
 
-func (s Store) resolveGitCommit() string {
-	cmd := RawHistoryGit(s.Root, "rev-parse", "--short=12", "HEAD")
+func resolveGitCommit(projectRoot string) string {
+	cmd := RawHistoryGit(projectRoot, "rev-parse", "--short=12", "HEAD")
 	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return "0000000"
@@ -698,7 +698,7 @@ O componente **%s** reside no caminho `+"`%s`"+` do projeto **%s**.
 - **FIXMEs**: %d
 - **Panics**: %d
 - **Stubs**: %d
-`, state.ComponentSlug, state.Path, state.Path, state.DiscoveredAt, state.BaselineCommit, state.Metrics.LOCProduction, state.Metrics.LOCTests, state.Metrics.TotalFiles, langs, state.TechnicalDebt.TODOs, state.TechnicalDebt.FIXMEs, state.TechnicalDebt.Panics, state.TechnicalDebt.Stubs, state.ComponentSlug, state.Path, s.projectLabel(), state.Status, state.CompletenessScore*100, state.TechnicalDebt.TODOs, state.TechnicalDebt.FIXMEs, state.TechnicalDebt.Panics, state.TechnicalDebt.Stubs)
+`, state.ComponentSlug, state.Path, state.Path, state.DiscoveredAt, state.BaselineCommit, state.Metrics.LOCProduction, state.Metrics.LOCTests, state.Metrics.TotalFiles, langs, state.TechnicalDebt.TODOs, state.TechnicalDebt.FIXMEs, state.TechnicalDebt.Panics, state.TechnicalDebt.Stubs, state.ComponentSlug, state.Path, projectLabel(s.Root, s.fsys()), state.Status, state.CompletenessScore*100, state.TechnicalDebt.TODOs, state.TechnicalDebt.FIXMEs, state.TechnicalDebt.Panics, state.TechnicalDebt.Stubs)
 
 	md += componentScanScopeMarkdown(state)
 	file := filepath.Join(dir, filename)
@@ -795,10 +795,10 @@ func (s Store) GenerateConsolidatedAssessment(states []*ComponentDiscoveryState)
 		platformCompleteness = 0.0
 	}
 
-	commit := s.resolveGitCommit()
+	commit := resolveGitCommit(s.Root)
 	now := engineEffects().Now().UTC().Format(time.RFC3339)
 
-	project := s.projectLabel()
+	project := projectLabel(s.Root, s.fsys())
 	md := fmt.Sprintf(`# Project Assessment: %s
 
 > **Gerado por**: POSE Discovery Engine (`+"`pose assess discover`"+`)
@@ -879,7 +879,7 @@ func (s Store) GenerateAssessmentsIndex(states []*ComponentDiscoveryState) error
 
 | #  | Componente Slug | Módulo / Path | Linguagens | LOC Produção | LOC Testes | Arquivos | Status | Relatório Markdown |
 |----|------------|---------------|-----------|--------------|------------|----------|--------|--------------------|
-`, s.projectLabel())
+`, projectLabel(s.Root, s.fsys()))
 
 	for i, st := range states {
 		filename := slugifyAssessmentPath(st.ComponentSlug) + ".md"

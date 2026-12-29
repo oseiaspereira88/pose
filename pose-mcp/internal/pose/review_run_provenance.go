@@ -174,18 +174,18 @@ func validateRunProvenancePolicy(policy ReviewersPolicy) error {
 	}
 	return nil
 }
-func (s Store) prepareRunProvenance(plan DispatchPlan, policy ReviewersPolicy) (*ReviewRunProvenance, error) {
+func prepareRunProvenance(projectRoot string, sourceFS Files, plan DispatchPlan, policy ReviewersPolicy) (*ReviewRunProvenance, error) {
 	if policy.Provenance == nil {
 		return nil, nil
 	}
 	if e := validateRunProvenancePolicy(policy); e != nil {
 		return nil, e
 	}
-	review, _, e := s.loadReviewPolicy()
+	review, _, e := loadReviewPolicy(projectRoot, sourceFS)
 	if e != nil {
 		return nil, e
 	}
-	if err := s.runProvenanceProjectBinding(review.AuthorityProject); err != nil {
+	if err := runProvenanceProjectBinding(projectRoot, sourceFS, review.AuthorityProject); err != nil {
 		return nil, err
 	}
 	if !validGovernanceProjectID(review.AuthorityProject) || strings.TrimSpace(review.AuthorityAudience) == "" {
@@ -335,7 +335,7 @@ func (s Store) SignReviewRunProof(id string, key IssuerKey, ttl time.Duration, n
 	if key.private == nil {
 		return ReviewRunProof{}, fmt.Errorf("issuer has no loaded native key")
 	}
-	policy, _, e := s.loadReviewPolicy()
+	policy, _, e := loadReviewPolicy(s.Root, s.fsys())
 	if e != nil {
 		return ReviewRunProof{}, e
 	}
@@ -391,7 +391,7 @@ func (s Store) VerifyReviewRunProof(id, proofID string) (ReviewRunAssurance, err
 	if proof.ProofID != proofID {
 		return ReviewRunAssurance{}, fmt.Errorf("run proof filename identity differs")
 	}
-	return s.verifyRunProof(proof, run, s.reviewClock())
+	return s.verifyRunProof(proof, run, reviewClock(s.reviewTime))
 }
 
 // VerifyReviewRunProofRecord verifies what a proof of run says about it —
@@ -417,7 +417,7 @@ func (s Store) VerifyReviewRunProofRecord(id, proofID string) (string, error) {
 	if proof.ProofID != proofID {
 		return "", fmt.Errorf("run proof filename identity differs")
 	}
-	if _, e := s.verifyRunProofCore(proof, run); e != nil {
+	if _, e := verifyRunProofCore(s.Root, s.fsys(), proof, run); e != nil {
 		return "", e
 	}
 	return proof.Issuer, nil
@@ -425,14 +425,14 @@ func (s Store) VerifyReviewRunProofRecord(id, proofID string) (string, error) {
 
 // verifyRunProofCore is the part of a proof's verification that is about
 // the proof and the run record alone.
-func (s Store) verifyRunProofCore(proof ReviewRunProof, run ReviewRun) (ReviewPolicy, error) {
+func verifyRunProofCore(projectRoot string, sourceFS Files, proof ReviewRunProof, run ReviewRun) (ReviewPolicy, error) {
 	fail := func(message string) (ReviewPolicy, error) {
 		return ReviewPolicy{}, fmt.Errorf("run provenance: %s", message)
 	}
 	if proof.SchemaVersion != 1 || proof.Claim.SchemaVersion != 1 || proof.Algorithm != "ed25519" || proof.ProofID != runProofIdentity(proof) {
 		return fail("unsupported or rewritten proof")
 	}
-	policy, _, e := s.loadReviewPolicy()
+	policy, _, e := loadReviewPolicy(projectRoot, sourceFS)
 	if e != nil {
 		return ReviewPolicy{}, e
 	}
@@ -451,7 +451,7 @@ func (s Store) verifyRunProofCore(proof ReviewRunProof, run ReviewRun) (ReviewPo
 	if p == nil || p.SchemaVersion != 1 || run.LedgerVersion != 1 || p.Trust != "executor-attested" {
 		return fail("captured executor provenance is absent")
 	}
-	if err := s.runProvenanceProjectBinding(policy.AuthorityProject); err != nil {
+	if err := runProvenanceProjectBinding(projectRoot, sourceFS, policy.AuthorityProject); err != nil {
 		return ReviewPolicy{}, err
 	}
 	if c.Project != policy.AuthorityProject || c.Project != p.Project || c.Audience == "" || c.Audience != policy.AuthorityAudience || c.Audience != p.Audience {
@@ -471,13 +471,13 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 	fail := func(message string) (ReviewRunAssurance, error) {
 		return ReviewRunAssurance{}, fmt.Errorf("run provenance: %s", message)
 	}
-	_, e := s.verifyRunProofCore(proof, run)
+	_, e := verifyRunProofCore(s.Root, s.fsys(), proof, run)
 	if e != nil {
 		return ReviewRunAssurance{}, e
 	}
 	c, p := proof.Claim, run.Provenance
 	times := &ReviewAuthorityClaim{IssuedAt: c.IssuedAt, ExpiresAt: c.ExpiresAt}
-	s.noteClaimHorizon(times, now)
+	noteClaimHorizon(s.fsys(), times, now)
 	if blocked := reviewClaimTimeBlockers(times, now, 0); len(blocked) > 0 {
 		return fail(strings.Join(blocked, "; "))
 	}
@@ -643,7 +643,7 @@ func (s Store) verifyRunProofAsSealed(proof ReviewRunProof, run ReviewRun) (Revi
 	fail := func(message string) (ReviewRunAssurance, error) {
 		return ReviewRunAssurance{}, fmt.Errorf("run provenance: %s", message)
 	}
-	if _, e := s.verifyRunProofCore(proof, run); e != nil {
+	if _, e := verifyRunProofCore(s.Root, s.fsys(), proof, run); e != nil {
 		return ReviewRunAssurance{}, e
 	}
 	c, p := proof.Claim, run.Provenance
@@ -875,12 +875,12 @@ func (s Store) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {
 	if run.AttemptID == "" {
 		return fmt.Errorf("run provenance has no reserved attempt")
 	}
-	attempts, e := s.readDelegatedReviewAttempts(run.BundleID)
+	attempts, e := readDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory, run.BundleID)
 	if e != nil {
 		return e
 	}
 	var rootReceipt *reviewAttemptReceipt
-	budget := s.reviewInventory()
+	budget := reviewInventory(s.fsys(), s.inventory)
 	for _, attempt := range attempts {
 		receipt, e := s.readAttemptReceipt(attempt, budget)
 		if e != nil {
@@ -1000,13 +1000,13 @@ func (w provenanceStdinWriter) Write(p []byte) (int, error) {
 	return n, e
 }
 
-func (s Store) runProvenanceProjectBinding(project string) error {
-	if _, err := s.fsys().Lstat(filepath.Join(s.Root, InstanceRel(s.Root, "project.json"))); !os.IsNotExist(err) {
-		if _, err := dispatchRegularInputPath(s.Root, InstanceRel(s.Root, "project.json")); err != nil {
+func runProvenanceProjectBinding(projectRoot string, sourceFS Files, project string) error {
+	if _, err := sourceFS.Lstat(filepath.Join(projectRoot, InstanceRel(projectRoot, "project.json"))); !os.IsNotExist(err) {
+		if _, err := dispatchRegularInputPath(projectRoot, InstanceRel(projectRoot, "project.json")); err != nil {
 			return err
 		}
 	}
-	declared, found, err := ReadProjectFileIn(s.fsys(), s.Root)
+	declared, found, err := ReadProjectFileIn(sourceFS, projectRoot)
 	if err != nil {
 		return err
 	}

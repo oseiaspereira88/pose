@@ -229,7 +229,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	if err != nil {
 		return ReviewPlan{}, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return ReviewPlan{}, err
 	}
@@ -239,7 +239,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	guard := s.resolveReviewGovernanceGuard(scope)
 	baseline := reviewPolicyBaseline{}
 	if len(guard.Paths) > 0 && guard.Revision != "" {
-		baseline, err = s.resolveReviewPolicyBaseline(guard.Revision, scope.Kind)
+		baseline, err = resolveReviewPolicyBaseline(s.Root, s.fsys(), guard.Revision, scope.Kind)
 		if err != nil {
 			var scopeErr *reviewPolicyScopeError
 			if errors.As(err, &scopeErr) {
@@ -261,7 +261,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	if baseRef == "" {
 		return ReviewPlan{}, fmt.Errorf("pose: no review profile configured for %s", scope.Kind)
 	}
-	base, err := s.loadReviewProfileFrom(profileRevision, baseRef)
+	base, err := loadReviewProfileFrom(s.Root, s.fsys(), profileRevision, baseRef)
 	if err != nil {
 		// The reviewed diff removed or broke the profile that governs its own
 		// review. The protected contract governs instead; without this the plan
@@ -272,7 +272,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		unreadable := err.Error()
 		policy, profileRevision = baseline.Policy, baseline.Revision
 		baseRef = policy.Profiles[scope.Kind]
-		if base, err = s.loadReviewProfileFrom(profileRevision, baseRef); err != nil {
+		if base, err = loadReviewProfileFrom(s.Root, s.fsys(), profileRevision, baseRef); err != nil {
 			return ReviewPlan{}, err
 		}
 		guard.Unreadable = unreadable
@@ -326,7 +326,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		}
 
 		for _, overlayRef := range uniqueSorted(policy.OverlayProfiles) {
-			overlay, loadErr := s.loadReviewProfileFrom(profileRevision, overlayRef)
+			overlay, loadErr := loadReviewProfileFrom(s.Root, s.fsys(), profileRevision, overlayRef)
 			if loadErr != nil {
 				plan.Blockers = append(plan.Blockers, loadErr.Error())
 				continue
@@ -402,7 +402,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		plan.Explain = append(plan.Explain, ReviewLimitationDelegationDisabled+": explicit refusal allows a separate execution of the same actor; human requirements are unchanged")
 	}
 	plan.Tools, plan.Blockers, plan.Warnings = buildReviewTools(scope, context, profiles, plan.SelectedProfiles, plan.Criteria, plan.Blockers, plan.Warnings)
-	plan.Warnings = s.annotateReviewToolProducerCoverage(plan.Tools, plan.Warnings)
+	plan.Warnings = annotateReviewToolProducerCoverage(s.Root, s.fsys(), plan.Tools, plan.Warnings)
 	for _, c := range plan.Criteria {
 		for _, rule := range c.Rules {
 			path := filepath.Join(InstancePath(s.Root, "rules"), rule+".md")
@@ -500,7 +500,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 				for _, path := range []string{claim.Path, claim.OldPath, claim.NewPath} {
 					if path != "" {
 						context.ArtifactPaths = append(context.ArtifactPaths, path)
-						s.mapReviewPath(entries, path, "artifact:"+spec.Slug+":"+path, addEntry, unmapped, &context)
+						mapReviewPath(s.Root, s.fsys(), entries, path, "artifact:"+spec.Slug+":"+path, addEntry, unmapped, &context)
 					}
 				}
 			}
@@ -520,7 +520,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 				paths = append(paths, target.Entrypoint)
 				for _, path := range paths {
 					context.ArtifactPaths = append(context.ArtifactPaths, path)
-					s.mapReviewPath(entries, path, "delivery:"+target.Ref+":"+path, addEntry, unmapped, &context)
+					mapReviewPath(s.Root, s.fsys(), entries, path, "delivery:"+target.Ref+":"+path, addEntry, unmapped, &context)
 				}
 			}
 		}
@@ -798,7 +798,7 @@ func (s Store) loadObservedReviewPaths(specs []string, entries []reviewRepoEntry
 		for _, slug := range slugs {
 			if wanted[slug] {
 				context.ArtifactPaths = append(context.ArtifactPaths, path)
-				s.mapReviewPath(entries, path, "observed:"+slug+":"+path, add, unmapped, context)
+				mapReviewPath(s.Root, s.fsys(), entries, path, "observed:"+slug+":"+path, add, unmapped, context)
 				break
 			}
 		}
@@ -815,9 +815,9 @@ func matchExplicitReviewComponent(entries []reviewRepoEntry, value string) []rev
 	return matches
 }
 
-func (s Store) mapReviewPath(entries []reviewRepoEntry, path, source string, add func(reviewRepoEntry, string), unmapped map[string]bool, context *reviewPlanContext) {
+func mapReviewPath(projectRoot string, sourceFS Files, entries []reviewRepoEntry, path, source string, add func(reviewRepoEntry, string), unmapped map[string]bool, context *reviewPlanContext) {
 	clean := filepath.ToSlash(filepath.Clean(path))
-	if err := validateReviewPath(s.fsys(), s.Root, clean); err != nil {
+	if err := validateReviewPath(sourceFS, projectRoot, clean); err != nil {
 		context.Blockers = append(context.Blockers, "invalid review component path "+path+": "+err.Error())
 		return
 	}
@@ -894,12 +894,12 @@ func matchReviewOverlay(selectors ReviewProfileSelectors, context reviewPlanCont
 
 // loadReviewProfileFrom reads a profile from the working tree, or from a
 // protected revision when the tree's policy no longer governs this scope.
-func (s Store) loadReviewProfileFrom(revision, ref string) (ReviewProfile, error) {
+func loadReviewProfileFrom(projectRoot string, sourceFS Files, revision, ref string) (ReviewProfile, error) {
 	if revision == "" {
-		profile, _, err := s.loadReviewProfile(ref)
+		profile, _, err := loadReviewProfile(projectRoot, sourceFS, ref)
 		return profile, err
 	}
-	return s.parseReviewProfileAt(revision, ref)
+	return parseReviewProfileAt(projectRoot, sourceFS, revision, ref)
 }
 
 // reviewOverlaySelection is one overlay that matched, with the selection record
@@ -1144,7 +1144,7 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 	if err != nil {
 		return criteria, blockers
 	}
-	adopted, _ := s.closeoutReviewPolicyAdopted()
+	adopted, _ := closeoutReviewPolicyAdopted(s.Root, s.fsys())
 	for _, rm := range roadmaps {
 		if terminalStatuses[rm.Status] {
 			continue
@@ -1221,14 +1221,14 @@ func addReviewCriterion(criteria []ReviewPlanCriterion, candidate ReviewPlanCrit
 // the tool exactly as required as it was. The gap is claimed only where the
 // repository itself wrote `replaceDefaultChecks` with an empty list, which is
 // an explicit statement that this component emits no evidence.
-func (s Store) annotateReviewToolProducerCoverage(tools []ReviewPlanTool, warnings []string) []string {
+func annotateReviewToolProducerCoverage(projectRoot string, sourceFS Files, tools []ReviewPlanTool, warnings []string) []string {
 	silent := map[string]bool{}
 	for _, tool := range tools {
 		if tool.Component == "" || (len(tool.EvidenceClasses) == 0 && tool.ID != "validate") {
 			continue
 		}
 		if _, known := silent[tool.Component]; !known {
-			silent[tool.Component] = s.componentDeclaresNoChecks(tool.Component)
+			silent[tool.Component] = componentDeclaresNoChecks(projectRoot, sourceFS, tool.Component)
 		}
 		if !silent[tool.Component] {
 			continue
@@ -1250,8 +1250,8 @@ func (s Store) annotateReviewToolProducerCoverage(tools []ReviewPlanTool, warnin
 
 // componentDeclaresNoChecks answers only for the explicit declaration. Anything
 // it cannot read is false, because the conservative answer is to keep asking.
-func (s Store) componentDeclaresNoChecks(component string) bool {
-	raw, err := s.fsys().ReadFile(InstancePath(s.Root, "indexes/validation-matrix.json"))
+func componentDeclaresNoChecks(projectRoot string, sourceFS Files, component string) bool {
+	raw, err := sourceFS.ReadFile(InstancePath(projectRoot, "indexes/validation-matrix.json"))
 	if err != nil {
 		return false
 	}

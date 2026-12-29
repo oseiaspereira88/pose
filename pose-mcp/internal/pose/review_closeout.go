@@ -670,9 +670,9 @@ func applyCloseoutReadView(state *CloseoutState, metadata *ReadViewMetadata, sco
 
 var reviewLineRE = regexp.MustCompile(`^-\s+([A-Za-z0-9._-]+)\s+\[([^]]+)\](?:\s+(.*))?$`)
 
-func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
-	path := InstancePath(s.Root, "policy/review.json")
-	raw, err := s.fsys().ReadFile(path)
+func loadReviewPolicy(projectRoot string, sourceFS Files) (ReviewPolicy, []byte, error) {
+	path := InstancePath(projectRoot, "policy/review.json")
+	raw, err := sourceFS.ReadFile(path)
 	if os.IsNotExist(err) {
 		return ReviewPolicy{}, nil, nil
 	}
@@ -682,17 +682,17 @@ func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
 	// Keep the observed read above for every consumer. Only the pure parse
 	// is shared, within this operation, project and producer. Each caller
 	// owns its maps, slices and convergence settings, even on the first hit.
-	if view, carrier := governanceReadViewFromFiles(s.fsys()); view != nil && view.operation != nil && carrier != nil {
+	if view, carrier := governanceReadViewFromFiles(sourceFS); view != nil && view.operation != nil && carrier != nil {
 		key := fmt.Sprintf("review-policy\x00%s\x00%x", path, sha256.Sum256(raw))
-		policy, _, err := memoizedLedgerRead(s.fsys(), key, func() (ReviewPolicy, error) {
-			return s.parseReviewPolicy(raw)
+		policy, _, err := memoizedLedgerRead(sourceFS, key, func() (ReviewPolicy, error) {
+			return parseReviewPolicy(raw)
 		})
 		if err != nil {
 			return ReviewPolicy{}, nil, err
 		}
 		return deepCopyValue(policy), raw, nil
 	}
-	policy, err := s.parseReviewPolicy(raw)
+	policy, err := parseReviewPolicy(raw)
 	if err != nil {
 		return ReviewPolicy{}, nil, err
 	}
@@ -703,7 +703,7 @@ func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
 // protected-baseline comparison reads the governing policy from a revision
 // instead of the working tree, and it has to pass through exactly these gates:
 // a baseline admitted on weaker terms than the tree would be a second contract.
-func (s Store) parseReviewPolicy(raw []byte) (ReviewPolicy, error) {
+func parseReviewPolicy(raw []byte) (ReviewPolicy, error) {
 	var p ReviewPolicy
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return ReviewPolicy{}, fmt.Errorf("pose: invalid review policy: %w", err)
@@ -904,21 +904,21 @@ func validHumanAuthorityIssuerPin(pin string) bool {
 // GetReviewPolicy exposes the validated provider-neutral policy to command
 // frontends without allowing them to bypass its gates.
 func (s Store) GetReviewPolicy() (ReviewPolicy, error) {
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	return policy, err
 }
 
-func (s Store) loadReviewProfile(ref string) (ReviewProfile, []byte, error) {
+func loadReviewProfile(projectRoot string, sourceFS Files, ref string) (ReviewProfile, []byte, error) {
 	parts := strings.Split(ref, "@")
 	if len(parts) != 2 || ValidateSlug(parts[0]) != nil {
 		return ReviewProfile{}, nil, fmt.Errorf("pose: invalid review profile ref %q", ref)
 	}
-	path := filepath.Join(InstancePath(s.Root, "review-profiles"), parts[0]+".json")
-	raw, err := s.fsys().ReadFile(path)
+	path := filepath.Join(InstancePath(projectRoot, "review-profiles"), parts[0]+".json")
+	raw, err := sourceFS.ReadFile(path)
 	if err != nil {
 		return ReviewProfile{}, nil, fmt.Errorf("pose: reading review profile %q: %w", ref, err)
 	}
-	profile, err := s.parseReviewProfile(ref, raw)
+	profile, err := parseReviewProfile(projectRoot, sourceFS, ref, raw)
 	if err != nil {
 		return ReviewProfile{}, nil, err
 	}
@@ -941,7 +941,7 @@ func (s Store) ReviewProfileMigrationIssue(raw []byte) string {
 	if err != nil {
 		return err.Error()
 	}
-	if _, err := s.parseReviewProfile(profile.Ref(), projected); err != nil {
+	if _, err := parseReviewProfile(s.Root, s.fsys(), profile.Ref(), projected); err != nil {
 		return err.Error()
 	}
 	return ""
@@ -950,7 +950,7 @@ func (s Store) ReviewProfileMigrationIssue(raw []byte) string {
 // parseReviewProfile validates profile bytes whatever their source. Rule and
 // evidence-class refs are still checked against the current tree, because a
 // baseline criterion whose rule no longer exists is a gap now, not then.
-func (s Store) parseReviewProfile(ref string, raw []byte) (ReviewProfile, error) {
+func parseReviewProfile(projectRoot string, sourceFS Files, ref string, raw []byte) (ReviewProfile, error) {
 	var p ReviewProfile
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return ReviewProfile{}, fmt.Errorf("pose: invalid review profile %q: %w", ref, err)
@@ -974,7 +974,7 @@ func (s Store) parseReviewProfile(ref string, raw []byte) (ReviewProfile, error)
 		// profiles keep their historical namespaces so repositories that never
 		// opted into component-aware planning remain readable (spec R29).
 		if p.SchemaVersion == ReviewPolicySchemaVersion {
-			if err := s.validateReviewContractRefs(ref, c.Rules, c.EvidenceClasses); err != nil {
+			if err := validateReviewContractRefs(projectRoot, sourceFS, ref, c.Rules, c.EvidenceClasses); err != nil {
 				return ReviewProfile{}, err
 			}
 		}
@@ -1022,7 +1022,7 @@ func (s Store) parseReviewProfile(ref string, raw []byte) (ReviewProfile, error)
 		if !slugPattern.MatchString(tool.ID) || (tool.Requiredness != "" && tool.Requiredness != "recommended" && tool.Requiredness != "required") {
 			return ReviewProfile{}, fmt.Errorf("pose: invalid review tool %q in %s", tool.ID, ref)
 		}
-		if err := s.validateReviewContractRefs(ref, nil, tool.EvidenceClasses); err != nil {
+		if err := validateReviewContractRefs(projectRoot, sourceFS, ref, nil, tool.EvidenceClasses); err != nil {
 			return ReviewProfile{}, err
 		}
 		for _, precondition := range tool.Preconditions {
@@ -1034,12 +1034,12 @@ func (s Store) parseReviewProfile(ref string, raw []byte) (ReviewProfile, error)
 	return p, nil
 }
 
-func (s Store) validateReviewContractRefs(ref string, rules, evidenceClasses []string) error {
+func validateReviewContractRefs(projectRoot string, sourceFS Files, ref string, rules, evidenceClasses []string) error {
 	for _, rule := range rules {
 		if !slugPattern.MatchString(rule) {
 			return fmt.Errorf("pose: invalid review rule %q in %s", rule, ref)
 		}
-		if err := ValidateArtifactPathIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "rules", rule+".md")), false); err != nil {
+		if err := ValidateArtifactPathIn(sourceFS, projectRoot, filepath.ToSlash(filepath.Join(".pose", "rules", rule+".md")), false); err != nil {
 			return fmt.Errorf("pose: unsafe review rule %q in %s: %w", rule, ref, err)
 		}
 	}
@@ -1074,7 +1074,7 @@ func (s Store) ReviewProfileForScope(ref string) (ReviewProfile, error) {
 	if err != nil {
 		return ReviewProfile{}, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return ReviewProfile{}, err
 	}
@@ -1085,7 +1085,7 @@ func (s Store) ReviewProfileForScope(ref string) (ReviewProfile, error) {
 	if profileRef == "" {
 		return ReviewProfile{}, fmt.Errorf("pose: no review profile configured for %s", scope.Kind)
 	}
-	profile, _, err := s.loadReviewProfile(profileRef)
+	profile, _, err := loadReviewProfile(s.Root, s.fsys(), profileRef)
 	if err == nil && profile.Scope != scope.Kind {
 		return ReviewProfile{}, fmt.Errorf("pose: profile %s cannot review %s scopes", profile.Ref(), scope.Kind)
 	}
@@ -1388,14 +1388,14 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	policy, policyRaw, err := s.loadReviewPolicy()
+	policy, policyRaw, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return "", err
 	}
 	profileRef := policy.Profiles[scope.Kind]
 	var profileRaw []byte
 	if profileRef != "" {
-		_, profileRaw, err = s.loadReviewProfile(profileRef)
+		_, profileRaw, err = loadReviewProfile(s.Root, s.fsys(), profileRef)
 		// An absent profile contributes empty bytes, which is itself a distinct
 		// digest input. Refusing to compute the digest would make a diff that
 		// removes the profile impossible to review — the profile governing the
@@ -1560,7 +1560,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	if err != nil {
 		return ReviewEvaluation{}, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, s.fsys())
 	if err != nil {
 		return ReviewEvaluation{}, err
 	}
@@ -1716,7 +1716,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 			return eval, nil
 		}
 	}
-	profile, _, err := s.loadReviewProfile(profileRef)
+	profile, _, err := loadReviewProfile(s.Root, s.fsys(), profileRef)
 	if err != nil {
 		return eval, err
 	}
@@ -2626,7 +2626,7 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 				for _, raw := range milestone.Specs {
 					slug, external := s.canonicalMember(raw)
 					if external {
-						if !s.externalMemberDone(raw) {
+						if !externalMemberDone(s.FederatedResolver, s.FederatedProjectID, raw) {
 							return false, nil
 						}
 						continue
@@ -2795,7 +2795,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 		if err != nil {
 			return state, err
 		}
-		closeoutAdopted, adoptErr := s.closeoutReviewPolicyAdopted()
+		closeoutAdopted, adoptErr := closeoutReviewPolicyAdopted(s.Root, s.fsys())
 		closeoutAdopted = closeoutAdopted || adoptErr != nil
 		var found bool
 		for _, milestone := range rm.Milestones {
@@ -3015,7 +3015,7 @@ func (s Store) GetCloseoutStateWithFederatedAcceptance(ref, projectID string, re
 // another project is external: local closeout cannot read it, and only
 // federated acceptance, with its source proof, may judge it. Callers without
 // a federated resolver must fail closed on an external member.
-func (s Store) milestoneMember(raw string) (string, bool) {
+func milestoneMember(projectID string, raw string) (string, bool) {
 	ref, err := ParseArtifactRef(raw)
 	if err == nil && ref.Project == "" && ref.Kind == "spec" && ref.Milestone == "" {
 		// `spec:<slug>` and `<slug>` name the same local member.
@@ -3024,7 +3024,7 @@ func (s Store) milestoneMember(raw string) (string, bool) {
 	if err != nil || ref.Project == "" {
 		return raw, false
 	}
-	if s.FederatedProjectID != "" && ref.Project == s.FederatedProjectID && ref.Kind == "spec" {
+	if projectID != "" && ref.Project == projectID && ref.Kind == "spec" {
 		return ref.Slug, false
 	}
 	return "", true
@@ -3032,11 +3032,11 @@ func (s Store) milestoneMember(raw string) (string, bool) {
 
 // externalMemberDone reports an external member done only when an
 // authorized federated resolver resolves it to a done spec.
-func (s Store) externalMemberDone(raw string) bool {
-	if s.FederatedResolver == nil {
+func externalMemberDone(resolver *ArtifactResolver, projectID string, raw string) bool {
+	if resolver == nil {
 		return false
 	}
-	resolved := s.FederatedResolver.Resolve(s.FederatedProjectID, raw)
+	resolved := resolver.Resolve(projectID, raw)
 	return resolved.Resolved && resolved.Status == "done"
 }
 

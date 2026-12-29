@@ -57,7 +57,7 @@ func structuralFixture(t *testing.T, baseManifest, headManifest string, extra ..
 
 func adoptStructuralMateriality(t *testing.T, store Store) {
 	t.Helper()
-	policy, _, err := store.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(store.Root, store.fsys())
 	if err != nil {
 		t.Fatal(err)
 	}

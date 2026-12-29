@@ -273,14 +273,14 @@ func (s Store) CheckDocs(ctx context.Context, manifest *DocsManifest) DocsCheckR
 			add("security", entry.Path, issue)
 		}
 
-		if stale, reason := s.docStaleness(ctx, entry, manifest.DefaultReviewDays); stale {
+		if stale, reason := docStaleness(s.Root, s.fsys(), ctx, entry, manifest.DefaultReviewDays); stale {
 			result.Totals.Stale++
 			add("stale", entry.Path, reason)
 		}
 	}
 
 	for _, root := range manifest.Roots {
-		for _, path := range s.walkMarkdownFiles(root) {
+		for _, path := range walkMarkdownFiles(s.Root, s.fsys(), root) {
 			if !declared[path] {
 				result.Totals.Undeclared++
 				add("undeclared", path, fmt.Sprintf("doc present under root %q but not declared in the manifest", root))
@@ -332,8 +332,8 @@ func brokenRelativeLink(files Files, root, docPath, target string) bool {
 // defaultDays counted from the last commit that touched it) and reports
 // whether today is past it. A missing git history or an unset deadline is
 // "not stale" — never a false positive from absent data.
-func (s Store) docStaleness(ctx context.Context, entry DocsEntry, defaultDays int) (stale bool, reason string) {
-	today := s.fsys().Now().UTC().Format("2006-01-02")
+func docStaleness(projectRoot string, sourceFS Files, ctx context.Context, entry DocsEntry, defaultDays int) (stale bool, reason string) {
+	today := sourceFS.Now().UTC().Format("2006-01-02")
 	if entry.ReviewAfter != "" {
 		if _, err := time.Parse("2006-01-02", entry.ReviewAfter); err != nil {
 			return false, ""
@@ -346,21 +346,21 @@ func (s Store) docStaleness(ctx context.Context, entry DocsEntry, defaultDays in
 	if defaultDays <= 0 {
 		return false, ""
 	}
-	lastTouched, ok := s.lastCommitDate(ctx, entry.Path)
+	lastTouched, ok := lastCommitDate(projectRoot, ctx, entry.Path)
 	if !ok {
 		return false, ""
 	}
 	deadline := lastTouched.AddDate(0, 0, defaultDays)
-	if s.fsys().Now().UTC().After(deadline) {
+	if sourceFS.Now().UTC().After(deadline) {
 		return true, fmt.Sprintf("last touched %s, past the %d-day default review window", lastTouched.Format("2006-01-02"), defaultDays)
 	}
 	return false, ""
 }
 
-func (s Store) lastCommitDate(ctx context.Context, relPath string) (time.Time, bool) {
+func lastCommitDate(projectRoot string, ctx context.Context, relPath string) (time.Time, bool) {
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	cmd := RawHistoryGitContext(ctx, s.Root, "log", "-1", "--format=%cI", "--", relPath)
+	cmd := RawHistoryGitContext(ctx, projectRoot, "log", "-1", "--format=%cI", "--", relPath)
 	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return time.Time{}, false
@@ -380,24 +380,24 @@ func (s Store) lastCommitDate(ctx context.Context, relPath string) (time.Time, b
 // slash-separated), confined to the project root. A root that escapes the
 // project (absolute path, "..") yields no files rather than an error —
 // same fail-closed posture as localArtifactExists.
-func (s Store) walkMarkdownFiles(dir string) []string {
+func walkMarkdownFiles(projectRoot string, sourceFS Files, dir string) []string {
 	if dir == "" || strings.Contains(dir, "..") || filepath.IsAbs(dir) {
 		return nil
 	}
-	base := filepath.Join(s.Root, filepath.FromSlash(dir))
-	cleanRoot := filepath.Clean(s.Root) + string(filepath.Separator)
+	base := filepath.Join(projectRoot, filepath.FromSlash(dir))
+	cleanRoot := filepath.Clean(projectRoot) + string(filepath.Separator)
 	if !strings.HasPrefix(filepath.Clean(base)+string(filepath.Separator), cleanRoot) {
 		return nil
 	}
 	var out []string
-	_ = WalkDirIn(s.fsys(), base, func(path string, d os.DirEntry, err error) error {
+	_ = WalkDirIn(sourceFS, base, func(path string, d os.DirEntry, err error) error {
 		if err != nil || d.IsDir() {
 			return nil
 		}
 		if !strings.HasSuffix(d.Name(), ".md") {
 			return nil
 		}
-		rel, err := filepath.Rel(s.Root, path)
+		rel, err := filepath.Rel(projectRoot, path)
 		if err != nil {
 			return nil
 		}

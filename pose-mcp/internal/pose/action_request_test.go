@@ -98,7 +98,7 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 		if _, err := s.ResolveActionRequest(resolve, now); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("resolution while subject root is held = %v, want root busy", err)
 		}
-		events, err := s.readActionRequestEventsForWrite(opened.Request.ID)
+		events, err := readActionRequestEventsForWrite(s.Root, s.fsys(), opened.Request.ID)
 		if err != nil {
 			return err
 		}
@@ -129,7 +129,7 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 	if _, err := s.ResolveActionRequest(resolve, now); err == nil {
 		t.Fatal("resolution accepted a foreign subject changed after the request was opened")
 	}
-	events, err := s.readActionRequestEventsForWrite(opened.Request.ID)
+	events, err := readActionRequestEventsForWrite(s.Root, s.fsys(), opened.Request.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

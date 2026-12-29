@@ -58,7 +58,7 @@ type treeSpecLocations struct{}
 func (treeSpecLocations) locate(s Store, e fs.DirEntry) (specLocation, error) {
 	files := s.fsys()
 	name := e.Name()
-	path := filepath.Join(s.specsDir(), name)
+	path := filepath.Join(specsDir(s.Root), name)
 	fail := func(reason string) (specLocation, error) {
 		return specLocation{}, &specCatalogueLoss{name, reason}
 	}
@@ -222,7 +222,7 @@ func (loss *specCatalogueLoss) sourceLoss(root string) SourceLoss {
 func (s Store) walkSpecLocations(provider SpecLocationResolver, limit int64, visit func(Spec), lost func(*specCatalogueLoss)) ([32]byte, error) {
 	var digest [32]byte
 	specCatalogueListed(s.Root)
-	files, dir := s.fsys(), s.specsDir()
+	files, dir := s.fsys(), specsDir(s.Root)
 	if provider == nil {
 		return digest, &specCatalogueLoss{"specs", "unsupported-catalogue-contract"}
 	}
@@ -268,7 +268,7 @@ func (s Store) walkSpecLocations(provider SpecLocationResolver, limit int64, vis
 }
 
 func (s Store) readSpecLocation(provider SpecLocationResolver, reader *specCatalogueReader, e fs.DirEntry) (*Spec, error) {
-	files, dir := s.fsys(), s.specsDir()
+	files, dir := s.fsys(), specsDir(s.Root)
 	loc, err := provider.locate(s, e)
 	if err != nil {
 		return nil, err

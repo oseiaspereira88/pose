@@ -41,11 +41,11 @@ func shouldSkipAssessmentDir(name string) bool {
 // projectLabel names the project in generated reports. A report is committed, so
 // it says what the project declares and not where this checkout happens to live:
 // the same project is reached through clones and worktrees of any name.
-func (s Store) projectLabel() string {
-	if name := declaredProjectName(s.fsys(), s.Root); name != "" {
+func projectLabel(projectRoot string, sourceFS Files) string {
+	if name := declaredProjectName(sourceFS, projectRoot); name != "" {
 		return name
 	}
-	abs, err := filepath.Abs(s.Root)
+	abs, err := filepath.Abs(projectRoot)
 	if err != nil {
 		return "project"
 	}
@@ -82,7 +82,7 @@ func slugifyAssessmentPath(value string) string {
 	return fmt.Sprintf("component-%x", digest[:6])
 }
 
-func (s Store) resolveComponentDir(relPath string) (string, string, error) {
+func resolveComponentDir(projectRoot string, relPath string) (string, string, error) {
 	if strings.TrimSpace(relPath) == "" {
 		relPath = "."
 	}
@@ -94,7 +94,7 @@ func (s Store) resolveComponentDir(relPath string) (string, string, error) {
 		return "", "", fmt.Errorf("component path escapes the project root")
 	}
 
-	rootAbs, err := filepath.Abs(s.Root)
+	rootAbs, err := filepath.Abs(projectRoot)
 	if err != nil {
 		return "", "", fmt.Errorf("resolve project root: %w", err)
 	}
@@ -195,7 +195,7 @@ func (s Store) assessmentFilesRead() ([]assessmentFile, SourceCoverage, error) {
 	if err != nil {
 		return nil, coverage, err
 	}
-	_, absRoot, err := s.resolveComponentDir(".")
+	_, absRoot, err := resolveComponentDir(s.Root, ".")
 	if err != nil {
 		return nil, coverage, err
 	}

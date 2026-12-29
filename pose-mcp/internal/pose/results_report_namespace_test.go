@@ -23,7 +23,7 @@ func TestLayoutOneComparesReportNamesExactly(t *testing.T) {
 		t.Fatal("fixture: not the layout-2 spelling of the policy's file")
 	}
 	graph := DeliveryIntegrityGraph{ValidationResults: []DeliveryValidationResult{{Report: other}}}
-	if reason := (Store{Root: root}).resultsFileDisagrees(graph); reason != "" {
+	if reason := resultsFileDisagrees(root, FilesOrNative(nil), graph); reason != "" {
 		t.Fatalf("N2: a result of another report was held against the policy's file: %s", reason)
 	}
 }
