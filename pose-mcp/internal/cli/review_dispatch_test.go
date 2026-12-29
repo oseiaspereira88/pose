@@ -97,7 +97,7 @@ func TestReviewDispatchRunsAndRecordsAdapters(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "delegate.status=completed") || !strings.Contains(out, "attestation=not recorded") {
 		t.Fatalf("ok run: %d %s", code, out)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || runs[0].Vendor != "test" || runs[0].Model != "ok-1" || !strings.HasPrefix(runs[0].BriefDigest, "sha256:") || !strings.HasPrefix(runs[0].TranscriptDigest, "sha256:") {
 		t.Fatalf("run record: %+v", runs)
 	}
@@ -158,7 +158,7 @@ func TestReviewDispatchRecordsEveryBriefKind(t *testing.T) {
 			t.Fatalf("%s dispatch: %d %s", kind, code, out)
 		}
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	kinds := map[string]bool{}
 	for _, run := range runs {
 		kinds[run.Kind] = true

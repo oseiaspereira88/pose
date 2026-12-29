@@ -81,7 +81,7 @@ type DelegationHistory struct {
 // reuse a spent or retired allowance.
 func Delegations(s Store) DelegationHistory {
 	return DelegationHistory{
-		readRuns:     s.ReadReviewRuns,
+		readRuns:     ReviewRuns(s).ReadReviewRuns,
 		beginListing: func() reservationHistory { return reservationHistoryFor(s.WithReviewInventory()) },
 	}
 }

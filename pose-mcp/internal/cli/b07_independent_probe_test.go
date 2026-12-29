@@ -60,7 +60,7 @@ func TestB07IndependentBundleInputsNotCommit(t *testing.T) {
 	}
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; cat .pose/specs/alpha/spec.md; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	code, out := dispatchOnce(t, root, "probe")
-	runs, _ := (posemodel.Store{Root: root}).ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	t.Logf("code=%d out=%s runs=%+v", code, out, runs)
 	if strings.Contains(out, "delegate.status=completed") && len(runs) > 0 && !strings.Contains(runs[len(runs)-1].Output, "sealed-new-requirement") {
 		t.Error("reviewer consumed old commit requirements instead of sealed bundle inputs")

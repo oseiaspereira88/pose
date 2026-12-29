@@ -53,7 +53,7 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
+	if _, err := Provenance(store).VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
 		t.Fatalf("the proof before: %v", err)
 	}
 	plan, err := Evidence(store).PlanEvidenceMigration()
@@ -116,10 +116,10 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 	if err != nil || after.Approved != before.Approved || strings.Join(after.Blockers, ";") != strings.Join(before.Blockers, ";") {
 		t.Fatalf("the verdict changed: before %v %v, after %v %v (%v)", before.Approved, before.Blockers, after.Approved, after.Blockers, err)
 	}
-	if _, err := store.VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
+	if _, err := Provenance(store).VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
 		t.Fatalf("the proof after the migration: %v", err)
 	}
-	if runs, lost, err := store.ReadReviewRunsOfScope("spec:backend"); err != nil || len(lost) != 0 || len(runs) != 2 {
+	if runs, lost, err := ReviewRuns(store).ReadReviewRunsOfScope("spec:backend"); err != nil || len(lost) != 0 || len(runs) != 2 {
 		t.Fatalf("scope runs: %d %v %v", len(runs), lost, err)
 	}
 	// The path the sealed record recorded leads to the keyed transcript.

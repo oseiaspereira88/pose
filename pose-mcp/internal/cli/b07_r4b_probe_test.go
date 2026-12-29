@@ -17,11 +17,11 @@ func TestB07PersistedDispatchRequiresGit(t *testing.T) {
 		t.Fatal(out)
 	}
 	s := posemodel.Store{Root: root}
-	runs, lost, err := s.ReadReviewRuns("")
+	runs, lost, err := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if err != nil || len(lost) != 0 || len(runs) != 1 {
 		t.Fatalf("runs: %v %v %v", runs, lost, err)
 	}
-	if why := s.ReviewRunStillGoverns(runs[0]); why != "" {
+	if why := posemodel.Provenance(s).ReviewRunStillGoverns(runs[0]); why != "" {
 		t.Fatal(why)
 	}
 	if err := os.Rename(filepath.Join(root, ".git"), filepath.Join(t.TempDir(), "git-metadata")); err != nil {
@@ -30,7 +30,7 @@ func TestB07PersistedDispatchRequiresGit(t *testing.T) {
 	if err := os.Chmod(filepath.Join(root, "pose-mcp/lib.go"), 0755); err != nil {
 		t.Fatal(err)
 	}
-	if why := s.ReviewRunStillGoverns(runs[0]); why == "" {
+	if why := posemodel.Provenance(s).ReviewRunStillGoverns(runs[0]); why == "" {
 		t.Fatal("lost Git metadata certified current fulfillment")
 	}
 }
@@ -100,7 +100,7 @@ func TestB07R4BLostBudget(t *testing.T) {
 		t.Fatal(out)
 	}
 	s := posemodel.Store{Root: root}
-	runs, e := s.ListReviewRuns("")
+	runs, e := posemodel.ReviewRuns(s).ListReviewRuns("")
 	if e != nil || len(runs) != 1 {
 		t.Fatal(runs, e)
 	}
@@ -129,12 +129,12 @@ func TestB07R4BActualRunIdentity(t *testing.T) {
 		t.Fatal(out)
 	}
 	s := posemodel.Store{Root: root}
-	runs, e := s.ListReviewRuns("")
+	runs, e := posemodel.ReviewRuns(s).ListReviewRuns("")
 	if e != nil || len(runs) != 1 {
 		t.Fatal(runs, e)
 	}
 	r := runs[0]
-	if why := s.ReviewRunStillGoverns(r); why != "" {
+	if why := posemodel.Provenance(s).ReviewRunStillGoverns(r); why != "" {
 		t.Fatal(why)
 	}
 	raw, _ := os.ReadFile(filepath.Join(root, r.Path))
@@ -143,11 +143,11 @@ func TestB07R4BActualRunIdentity(t *testing.T) {
 	obj["output"] = "decision: approved forged"
 	modified, _ := json.Marshal(obj)
 	os.WriteFile(filepath.Join(root, r.Path), modified, 0644)
-	runs, lost, _ := s.ReadReviewRuns("")
+	runs, lost, _ := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if len(runs) != 0 || len(lost) < 1 || !strings.Contains(strings.Join(lost, ";"), "identity") {
 		t.Fatalf("an edited record was read as a run: %v %v", runs, lost)
 	}
-	why := s.ReviewRunStillGoverns(r)
+	why := posemodel.Provenance(s).ReviewRunStillGoverns(r)
 	t.Logf("actual run after Output change reason=%q", why)
 	if why == "" {
 		t.Error("actual dispatch record with altered Output still governs")

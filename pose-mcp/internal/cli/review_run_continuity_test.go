@@ -28,7 +28,7 @@ func runContinuityFixture(t *testing.T, changes ...func(*posemodel.ReviewerAdapt
 		t.Fatalf("interrupt: %d %s", code, out)
 	}
 	s := posemodel.Store{Root: root}
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 {
 		t.Fatal(runs, lost, e)
 	}
@@ -59,7 +59,7 @@ func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "status=completed") {
 		t.Fatal(code, out)
 	}
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 2 {
 		t.Fatal(len(runs), lost, e)
 	}
@@ -75,7 +75,7 @@ func TestRunContinuityInterruptedResumeAndAccounting(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "resume", prior.RunID); code != 0 || !strings.Contains(out, completed.RunID) {
 		t.Fatal("idempotent", code, out)
 	}
-	runs, _ = s.ListReviewRuns("")
+	runs, _ = posemodel.ReviewRuns(s).ListReviewRuns("")
 	if len(runs) != 2 {
 		t.Fatal("duplicate process")
 	}
@@ -132,7 +132,7 @@ func TestRunContinuityOutputCaptureAndConflicts(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "resume", r.RunID); code != 0 {
 		t.Fatal(code, out)
 	}
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 2 {
 		t.Fatal(lost, e)
 	}
@@ -144,7 +144,7 @@ func TestRunContinuityOutputCaptureAndConflicts(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 1 || !strings.Contains(out, "unredacted output withheld") {
 		t.Fatal(code, out)
 	}
-	runs, lost, e = (posemodel.Store{Root: root}).ReadReviewRuns("")
+	runs, lost, e = posemodel.ReviewRuns(posemodel.Store{Root: root}).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 || runs[0].Output != "" {
 		t.Fatal("conflict not withheld", runs, lost, e)
 	}
@@ -162,7 +162,7 @@ func TestRunContinuityBudgetsAndChangedInputs(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "resume", r.RunID); code != 1 || !strings.Contains(out, "status=interrupted") {
 		t.Fatal(code, out)
 	}
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 {
 		t.Fatal(lost, e)
 	}
@@ -201,7 +201,7 @@ func TestRunContinuityLaunchFailureAndSessionRotation(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "missing"); code != 1 || !strings.Contains(out, "status=failed") {
 		t.Fatal(code, out)
 	}
-	runs, lost, e := (posemodel.Store{Root: root}).ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 || runs[0].Interruption != nil {
 		t.Fatal(runs, lost, e)
 	}
@@ -211,7 +211,7 @@ func TestRunContinuityLaunchFailureAndSessionRotation(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "resume", r.RunID); code != 1 || !strings.Contains(out, "status=failed") {
 		t.Fatal(code, out)
 	}
-	runs, lost, e = s.ReadReviewRuns("")
+	runs, lost, e = posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 2 {
 		t.Fatal(runs, lost, e)
 	}
@@ -252,7 +252,7 @@ func TestRunContinuityDoctorStatusAndPending(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "resume", r.RunID); code != 0 || !strings.Contains(out, "delegate.status=pending") || !strings.Contains(out, "resume-of:"+r.RunID) {
 		t.Fatal("pending not returned", code, out)
 	}
-	runs, _ := s.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(s).ListReviewRuns("")
 	if len(runs) != 1 {
 		t.Fatal("pending claim launched another process")
 	}
@@ -277,7 +277,7 @@ func TestRunContinuityConcurrentResumeLaunchesOnce(t *testing.T) {
 	if e != nil || string(raw) != "start\n" {
 		t.Fatalf("duplicate launches %q %v", raw, e)
 	}
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 2 {
 		t.Fatal(len(runs), lost, e)
 	}

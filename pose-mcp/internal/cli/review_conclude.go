@@ -107,7 +107,7 @@ func reviewRunFollowUpsChecked(store posemodel.Store, bundleID, runID string) ([
 	if bundleID == "" || runID == "" {
 		return nil, fmt.Errorf("the conclusion names no bundle or run")
 	}
-	runs, _, err := store.ReadReviewRuns(bundleID)
+	runs, _, err := posemodel.ReviewRuns(store).ReadReviewRuns(bundleID)
 	if err != nil {
 		return nil, fmt.Errorf("the runs of %s could not be read: %w", bundleID, err)
 	}

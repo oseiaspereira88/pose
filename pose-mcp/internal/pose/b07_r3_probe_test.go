@@ -100,7 +100,7 @@ func TestB07R3SnapshotRecoversUnknown(t *testing.T) {
 func TestB07R3RunFields(t *testing.T) {
 	s, b, _ := retentionFixture(t)
 	run := ReviewRun{RunID: "rrn-probe", Status: ReviewRunCompleted, Scope: "spec:backend", BundleID: b.BundleID, BundleDigest: "sha256:wrong", SealedCommit: "wrong", PolicyDigest: directoryDigest(filepath.Join(s.Root, ".pose/policy"))}
-	reason := s.ReviewRunStillGoverns(run)
+	reason := Provenance(s).ReviewRunStillGoverns(run)
 	t.Logf("wrong digest and commit reason=%q", reason)
 	if reason == "" {
 		t.Error("run with wrong digest and commit governs")
@@ -113,7 +113,7 @@ func TestB07R3LostSupersedingRun(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if why := s.ReviewRunStillGoverns(run); why != "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why != "" {
 		t.Fatalf("control %s", why)
 	}
 	late := base
@@ -125,13 +125,13 @@ func TestB07R3LostSupersedingRun(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if why := s.ReviewRunStillGoverns(run); why == "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why == "" {
 		t.Fatal("supersession control accepted")
 	}
 	p := filepath.Join(s.Root, sup.Path)
 	raw, _ := os.ReadFile(p)
 	os.WriteFile(p, append(raw, []byte("broken")...), 0644)
-	why := s.ReviewRunStillGoverns(run)
+	why := Provenance(s).ReviewRunStillGoverns(run)
 	t.Logf("lost superseding run reason=%q", why)
 	if why == "" {
 		t.Error("lost superseding run treated as absent")

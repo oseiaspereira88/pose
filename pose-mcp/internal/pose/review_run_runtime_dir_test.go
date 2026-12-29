@@ -97,11 +97,11 @@ func TestRunContinuityTakesTheRuntimeDirectoryBeforeTheClaim(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	prior := ReviewRun{RunID: "rrn-prior", AttemptID: "rat-" + strings.Repeat("ab", 32)}
 	plan := DispatchPlan{predecessor: &prior}
-	dir, err := takeContinuationRuntimeDir(s.Root, s.ReadReviewRuns, context.Background(), plan)
+	dir, err := takeContinuationRuntimeDir(s.Root, ReviewRuns(s).ReadReviewRuns, context.Background(), plan)
 	if err != nil || dir == "" {
 		t.Fatalf("a free directory was not taken: %q %v", dir, err)
 	}
-	if _, err := takeContinuationRuntimeDir(s.Root, s.ReadReviewRuns, context.Background(), plan); err == nil || !strings.Contains(err.Error(), "already exists") {
+	if _, err := takeContinuationRuntimeDir(s.Root, ReviewRuns(s).ReadReviewRuns, context.Background(), plan); err == nil || !strings.Contains(err.Error(), "already exists") {
 		t.Fatalf("a taken directory was shared: %v", err)
 	}
 	if entries, _ := os.ReadDir(filepath.Join(s.Root, ".pose")); len(entries) != 0 {
@@ -136,7 +136,7 @@ func TestRunContinuityTheClaimWaitStopsAndHeldPathsAreNamed(t *testing.T) {
 	cancel()
 	started := time.Now()
 	reader := Store{Root: t.TempDir()}
-	existing, pending := awaitContinuationClaim(reader.Root, reader.ReadReviewRuns, ctx, ReviewRun{RunID: "rrn-x"})
+	existing, pending := awaitContinuationClaim(reader.Root, ReviewRuns(reader).ReadReviewRuns, ctx, ReviewRun{RunID: "rrn-x"})
 	if existing != nil || pending != nil || time.Since(started) > time.Second {
 		t.Fatalf("a cancelled wait: %v %v after %s", existing, pending, time.Since(started))
 	}

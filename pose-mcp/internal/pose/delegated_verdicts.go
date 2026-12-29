@@ -426,7 +426,7 @@ func (s verdictEvidence) verifiedVerdictProof(kind, runID string) (string, strin
 // the independence its plan requires; its verdict answers exactly what it
 // was asked (review round 1, B01, B04; F02).
 func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRun, ReviewBundle, ReviewDraft, error) {
-	assurance, err := s.VerifyReviewRunProof(runID, proofID)
+	assurance, err := Provenance(s).VerifyReviewRunProof(runID, proofID)
 	if err != nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, err
 	}
@@ -436,7 +436,7 @@ func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRu
 	if assurance.Issuer != issuer {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, fmt.Errorf("the record names issuer %s, the run's proof was signed by %s", issuer, assurance.Issuer)
 	}
-	run, err := s.LoadProvenanceReviewRun(runID)
+	run, err := ReviewRuns(s).LoadProvenanceReviewRun(runID)
 	if err != nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, err
 	}
@@ -674,11 +674,11 @@ type verdictEvidence struct {
 
 func verdictEvidenceFor(s Store) verdictEvidence {
 	return verdictEvidence{
-		loadProvenanceReviewRun:        s.LoadProvenanceReviewRun,
+		loadProvenanceReviewRun:        ReviewRuns(s).LoadProvenanceReviewRun,
 		root:                           s.Root,
 		smokeResults:                   s.SmokeResults,
 		specAdjudications:              s.SpecAdjudications,
-		verifyReviewRunProofForReading: s.VerifyReviewRunProofForReading,
+		verifyReviewRunProofForReading: Provenance(s).VerifyReviewRunProofForReading,
 		viewDeliveryIntegrity:          s.ViewDeliveryIntegrity,
 		files:                          s.fsys(),
 		smokeScriptFor:                 scopeEvidenceFor(s).smokeScriptFor,

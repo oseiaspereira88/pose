@@ -43,9 +43,9 @@ func TestWithReviewInventoryDropsARetiredAllowance(t *testing.T) {
 func TestAStandaloneLedgerReadMakesOneAllowance(t *testing.T) {
 	root := t.TempDir()
 	for name, read := range map[string]func(Store) error{
-		"scope":   func(s Store) error { _, _, err := s.ReadReviewRunsOfScope("spec:x"); return err },
-		"bundle":  func(s Store) error { _, _, err := s.ReadReviewRuns(""); return err },
-		"records": func(s Store) error { _, _, err := s.reviewRunRecords(); return err },
+		"scope":   func(s Store) error { _, _, err := ReviewRuns(s).ReadReviewRunsOfScope("spec:x"); return err },
+		"bundle":  func(s Store) error { _, _, err := ReviewRuns(s).ReadReviewRuns(""); return err },
+		"records": func(s Store) error { _, _, err := ReviewRuns(s).reviewRunRecords(); return err },
 	} {
 		before := reviewInventoryBudgetsMade.Load()
 		if err := read(Store{Root: root}); err != nil {

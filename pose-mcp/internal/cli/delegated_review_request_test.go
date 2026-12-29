@@ -29,7 +29,7 @@ func TestReviewRequestIsFulfilledOverTheCLI(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)
 	}
-	runs, _, _ := s.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	run := runs[0].RunID
 	if code, out := runPose(t, root, "action", "fulfil", opened.Request.ID, "--run", run, "--runner", "agent:ci-runner", "--idempotency-key", "k", "--expected-revision", "1", "--apply"); code == 0 || !strings.Contains(out, "no conclusion") {
 		t.Fatalf("an unconcluded run fulfilled: %d %s", code, out)
@@ -359,7 +359,7 @@ func TestFulfilledPredecessorWithAPersonAlreadyAsked(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)
 	}
-	runs, _, _ := s.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if code, out := runPose(t, root, "review", "conclude", runs[0].RunID, "--issuer", "fixture-executor", "--apply"); code != 0 {
 		t.Fatal(code, out)
 	}

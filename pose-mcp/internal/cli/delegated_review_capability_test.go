@@ -304,7 +304,7 @@ func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testi
 	if err != nil || len(requests) != 1 {
 		t.Fatal(requests, err)
 	}
-	runs, losses, err := s.ReadReviewRuns("")
+	runs, losses, err := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if err != nil || len(runs) != 0 || len(losses) != 0 {
 		t.Fatal("unavailable agent consumed execution", runs, losses, err)
 	}
@@ -337,7 +337,7 @@ func TestDelegatedReviewCapabilityPersonAndSameModelEscalate(t *testing.T) {
 			if err != nil || a.Request.Kind != posemodel.ActionDecision || a.Request.Recipient.Role != "maintainer" || len(a.Request.Options) == 0 {
 				t.Fatal(a, err)
 			}
-			runs, losses, err := s.ReadReviewRuns("")
+			runs, losses, err := posemodel.ReviewRuns(s).ReadReviewRuns("")
 			if err != nil || len(runs) != 0 || len(losses) != 0 {
 				t.Fatal("non-independent reviewer started", runs, losses, err)
 			}
@@ -421,7 +421,7 @@ func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
 			if requests, err := s.ListActionRequests(); err != nil || len(requests) != 1 {
 				t.Fatal(requests, err)
 			}
-			if runs, losses, err := s.ReadReviewRuns(""); err != nil || len(runs) != 0 || len(losses) != 0 {
+			if runs, losses, err := posemodel.ReviewRuns(s).ReadReviewRuns(""); err != nil || len(runs) != 0 || len(losses) != 0 {
 				t.Fatal("MCP spawned an unqualified run", runs, losses, err)
 			}
 		})

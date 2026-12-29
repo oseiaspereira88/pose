@@ -128,7 +128,7 @@ func TestTheRemovedReviewAliasesNameTheirReplacement(t *testing.T) {
 			t.Fatalf("the help still lists pose review %s", sub)
 		}
 	}
-	if runs, _ := (posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 0 {
+	if runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 0 {
 		t.Fatalf("a removed alias ran: %+v", runs)
 	}
 	if _, _, errOut := runPoseSplit(t, root, "review"); regexp.MustCompile(`\b(dispatch|resume|status)\b`).MatchString(errOut) {
@@ -150,7 +150,7 @@ func TestDelegateChildReceivesNoParentSession(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha"); code != 0 {
 		t.Fatalf("run: %d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	run := runs[len(runs)-1]
 	for _, name := range []string{"CODEX_THREAD_ID", "CLAUDECODE", "MY_PARENT_SESSION"} {
 		if strings.Contains(run.Output, name+"=") {
@@ -187,7 +187,7 @@ func TestDelegateListsAndNamesRuns(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "twice"); code != 0 {
 		t.Fatalf("first: %d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if runs[0].EventsDigest == "" || strings.TrimSpace(runs[0].Output) != "decision: approved" {
 		t.Fatalf("the stream's final message is the draft and its events are bound: %+v", runs[0])
 	}
@@ -257,7 +257,7 @@ func TestDelegateCancelRecordsAFailedCancelledRun(t *testing.T) {
 	case <-time.After(20 * time.Second):
 		t.Fatal("the run did not stop")
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || runs[0].Status != posemodel.ReviewRunFailed || runs[0].Interruption != nil || !strings.Contains(runs[0].Failure, "cancelled") || runs[0].Safety == nil || runs[0].Safety.ExecutionCause != "cancelled" {
 		t.Fatalf("record: %+v", runs)
 	}
@@ -371,7 +371,7 @@ func TestDelegateResumeIsIdempotent(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "stopper"); code != 1 || !strings.Contains(out, "interrupted") {
 		t.Fatalf("first run: %d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	original := runs[0].RunID
 	code, out, _ := runPoseSplit(t, root, "delegate", "resume", "stopper", "--dry-run")
 	for _, want := range []string{"delegate.purpose=review", "delegate.access=read", "delegate.workdir=", "delegate.resumes=" + original} {
@@ -391,7 +391,7 @@ func TestDelegateResumeIsIdempotent(t *testing.T) {
 			t.Fatalf("resume %s again did not return the recorded continuation: %d %s", ref, code, out)
 		}
 	}
-	if runs, _ := (posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 2 {
+	if runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 2 {
 		t.Fatalf("a repeated resume launched another run: %d runs", len(runs))
 	}
 }
@@ -486,8 +486,8 @@ func TestDelegateRunsRecordedBeforeTheConversionKeepGoverning(t *testing.T) {
 		t.Fatalf("run: %s", out)
 	}
 	store := posemodel.Store{Root: root}
-	runs, _ := store.ListReviewRuns("")
-	if why := store.ReviewRunStillGoverns(runs[0]); why != "" {
+	runs, _ := posemodel.ReviewRuns(store).ListReviewRuns("")
+	if why := posemodel.Provenance(store).ReviewRunStillGoverns(runs[0]); why != "" {
 		t.Fatalf("fixture: the run does not govern before the conversion: %s", why)
 	}
 	migrateDelegationPolicyIn(posemodel.NativeFiles(), root, func(string, string, ...any) {})
@@ -497,7 +497,7 @@ func TestDelegateRunsRecordedBeforeTheConversionKeepGoverning(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, filepath.FromSlash(posemodel.DelegationArchivePath()))); err != nil {
 		t.Fatal("the converted file was not archived")
 	}
-	if why := store.ReviewRunStillGoverns(runs[0]); why != "" {
+	if why := posemodel.Provenance(store).ReviewRunStillGoverns(runs[0]); why != "" {
 		t.Fatalf("the conversion made an earlier run stale: %s", why)
 	}
 	path := instPath(root, "policy/delegation.json")
@@ -505,7 +505,7 @@ func TestDelegateRunsRecordedBeforeTheConversionKeepGoverning(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"30s"`, `"31s"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if why := store.ReviewRunStillGoverns(runs[0]); !strings.Contains(why, "policy changed") {
+	if why := posemodel.Provenance(store).ReviewRunStillGoverns(runs[0]); !strings.Contains(why, "policy changed") {
 		t.Fatalf("an edited policy kept the earlier baseline: %q", why)
 	}
 }
@@ -540,7 +540,7 @@ func TestDelegateLsRefusesMismatchLocalizesAndReportsUnreadableEvents(t *testing
 	if code != 2 || json.Unmarshal([]byte(out), &ambiguous) != nil || len(ambiguous.Candidates) != 2 || !strings.Contains(ambiguous.Error, "nomeia mais de um run delegado") {
 		t.Fatalf("an ambiguous label in pt-BR: %d %s", code, out)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	events := filepath.Join(instPath(root, "review-runs"), runs[0].RunID+".events.ndjson")
 	if err := os.WriteFile(events, []byte("{}\n"), 0o600); err != nil {
 		t.Fatal(err)
@@ -559,7 +559,7 @@ func TestDelegateReferenceErrorsNeverRepeatASession(t *testing.T) {
 	writeDelegation(t, root, delegationPolicy(resumableAgent))
 	runPoseSplit(t, root, "delegate", "review", "spec:alpha")
 	runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--reason", "second look", "--agent", "resumer")
-	if runs, _ := (posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 2 {
+	if runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 2 {
 		t.Fatalf("two runs sharing one session were expected, got %d", len(runs))
 	}
 	for _, locale := range []string{"en", "pt-BR"} {
@@ -620,7 +620,7 @@ func TestAResumedReviewKeepsTheReviewCLI(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "resume", "keeper", "--json"); code != 0 {
 		t.Fatalf("resume: %d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	for _, r := range runs {
 		if r.Resumes != "" {
 			if r.Purpose != posemodel.DelegationPurposeReview || strings.Contains(r.Output, "cli=[]") || !strings.Contains(r.Output, "cli=[/") {

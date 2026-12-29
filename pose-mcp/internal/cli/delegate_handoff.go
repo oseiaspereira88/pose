@@ -73,7 +73,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	// the command with --to auto or that agent returns the recorded
 	// continuation, and another agent is refused (F01).
 	recorded := false
-	if runs, rerr := store.ListReviewRuns(""); rerr == nil {
+	if runs, rerr := posemodel.ReviewRuns(store).ListReviewRuns(""); rerr == nil {
 		for _, r := range runs {
 			if r.HandsOffFrom != target {
 				continue

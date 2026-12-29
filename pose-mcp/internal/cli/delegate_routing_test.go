@@ -59,7 +59,7 @@ func TestDelegateRoutesByTheSealedImplementation(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &run) != nil {
 		t.Fatalf("auto: %d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || runs[0].Adapter != "other" || runs[0].IndependenceAchieved != posemodel.IndependenceDifferentVendor || runs[0].Routing == nil ||
 		runs[0].Routing.Step != posemodel.DelegationStepPreferred || runs[0].Routing.ImplementationFrom != posemodel.ImplementationFromBundle || runs[0].Routing.Implementation.Vendor != "anthropic" {
 		t.Fatalf("routed run: %+v", runs[0])
@@ -68,7 +68,7 @@ func TestDelegateRoutesByTheSealedImplementation(t *testing.T) {
 	if code != 0 || !strings.Contains(errOut, "shares the implementation's vendor") {
 		t.Fatalf("named same-vendor agent: %d %s", code, errOut)
 	}
-	runs, _ = posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ = posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	last := runs[len(runs)-1]
 	if last.Adapter != "same" || last.IndependenceAchieved != posemodel.IndependenceSameModel || last.Routing == nil || last.Routing.Step != posemodel.DelegationStepExplicit {
 		t.Fatalf("named run: %+v", last)
@@ -85,7 +85,7 @@ func TestDelegateRefusesWhenNoAgentIsAvailable(t *testing.T) {
 	if code != 1 || !strings.Contains(out, delegateErrorSchema) || !strings.Contains(out, `"routing"`) || !strings.Contains(out, "not on the path") {
 		t.Fatalf("no agent available: %d %s", code, out)
 	}
-	if runs, _ := (posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 0 {
+	if runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 0 {
 		t.Fatal("a run started without an available agent")
 	}
 	code, out, _ = runPoseSplit(t, root, "delegate", "agents", "--json")
@@ -124,7 +124,7 @@ func TestDelegateWaitsForTheFirstReset(t *testing.T) {
 	if code != 0 || !strings.Contains(errOut, "waiting until "+reset.Format(time.RFC3339)) || time.Now().Before(reset) {
 		t.Fatalf("wait: %d %s", code, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	last := runs[len(runs)-1]
 	if last.Status != posemodel.ReviewRunCompleted || last.Routing == nil || last.Routing.Step != posemodel.DelegationStepWait {
 		t.Fatalf("waited run: %+v", last)
@@ -142,7 +142,7 @@ func TestANamedAgentWarnsOfItsVendorAndLeadTakesAModel(t *testing.T) {
 	if code != 0 || !strings.Contains(errOut, "shares the implementation's vendor") {
 		t.Fatalf("a named agent of the implementation's vendor: %d %s", code, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || runs[0].Routing == nil || runs[0].Routing.Step != posemodel.DelegationStepExplicit || runs[0].IndependenceAchieved != posemodel.IndependenceSameModel {
 		t.Fatalf("the named run: %+v", runs)
 	}

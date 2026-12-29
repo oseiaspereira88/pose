@@ -627,7 +627,7 @@ func reviewHistoryGit(root string, args ...string) ([]byte, error) {
 func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
 	s = s.WithReviewInventory().withKeyedScan()
-	runs, losses, err := s.ReadReviewRuns("")
+	runs, losses, err := ReviewRuns(s).ReadReviewRuns("")
 	findings := append(losses, s.reviewContinuationFindings(runs, "")...)
 	if err != nil {
 		return nil, err
@@ -683,7 +683,7 @@ func (s Store) ReviewRunHistoryFindings() ([]string, error) {
 		}
 		findings = append(findings, "immutable review evidence changed: "+line)
 	}
-	runs, lost, err := s.ReadReviewRuns("")
+	runs, lost, err := ReviewRuns(s).ReadReviewRuns("")
 	if err != nil {
 		return nil, err
 	}
@@ -1003,7 +1003,7 @@ type reviewAttemptLedger struct {
 func attemptLedgerFor(s Store) reviewAttemptLedger {
 	return reviewAttemptLedger{
 		root: s.Root, files: s.fsys(), inventory: s.inventory,
-		readRuns: s.ReadReviewRuns, readScope: s.ReadReviewRunsOfScope,
+		readRuns: ReviewRuns(s).ReadReviewRuns, readScope: ReviewRuns(s).ReadReviewRunsOfScope,
 		readReceipt: s.readAttemptReceipt,
 	}
 }

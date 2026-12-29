@@ -1484,7 +1484,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 		var prior posemodel.ReviewRun
 		if latest := attempt.Latest(); latest != nil && latest.RunID == target {
 			prior = *latest
-		} else if runs, rerr := store.ListReviewRuns(""); rerr == nil {
+		} else if runs, rerr := posemodel.ReviewRuns(store).ListReviewRuns(""); rerr == nil {
 			for _, r := range runs {
 				if r.RunID == target {
 					prior = r
@@ -1689,7 +1689,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		return delegateFail(stdout, stderr, f.jsonOut, "agents", 1, err)
 	}
 	labelled := map[string]bool{}
-	if runs, _, err := store.ReadReviewRuns(""); err == nil {
+	if runs, _, err := posemodel.ReviewRuns(store).ReadReviewRuns(""); err == nil {
 		for _, run := range runs {
 			if f.label != "" && run.Label == f.label {
 				labelled[run.Adapter] = true

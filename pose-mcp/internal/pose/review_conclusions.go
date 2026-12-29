@@ -171,20 +171,15 @@ func (s reviewConclusionReader) reviewConclusionChecks(run ReviewRun) ([]string,
 	return reasons, &bundle, draft
 }
 
-type conclusionSubjectReader interface {
-	CurrentReviewBundle(scope string) (*ReviewBundle, error)
-	ReviewRunStillGoverns(run ReviewRun) string
-}
-
 // reviewConclusionCurrency is why an approval of run's bundle would no longer
 // approve the current subject.
-func reviewConclusionCurrency(s conclusionSubjectReader, run ReviewRun, bundle ReviewBundle) []string {
+func reviewConclusionCurrency(currentBundle func(string) (*ReviewBundle, error), governs func(ReviewRun) string, run ReviewRun, bundle ReviewBundle) []string {
 	var reasons []string
-	current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref)
+	current, err := currentBundle(bundle.Payload.Scope.Ref)
 	if err != nil || current == nil || current.BundleID != bundle.BundleID {
 		reasons = append(reasons, "the run's bundle no longer governs "+bundle.Payload.Scope.Ref+": the subject, the plan or the policy changed since it was sealed")
 	}
-	if why := s.ReviewRunStillGoverns(run); why != "" {
+	if why := governs(run); why != "" {
 		reasons = append(reasons, "the run no longer governs: "+why)
 	}
 	return reasons
@@ -620,7 +615,7 @@ func (s reviewConclusionReader) recoveredReviewConclusion(pending ReviewConclusi
 
 func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, takeOver []byte) (ReviewConclusion, error) {
 	result := ReviewConclusion{SchemaVersion: 1, RunID: id, State: ReviewConclusionRefused, Issuer: issuer, ConcludedAt: now.UTC().Format(time.RFC3339Nano)}
-	run, err := s.LoadProvenanceReviewRun(id)
+	run, err := ReviewRuns(s).LoadProvenanceReviewRun(id)
 	if errors.Is(err, errReviewRunHistoryIncomplete) {
 		// A record that cannot be read is a reason too, kept under the id
 		// asked for (review round 1, B5).
@@ -636,7 +631,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 		result.Decision = draft.Decision
 	}
 	if bundle != nil && draft != nil && reviewDecisionApproves(draft.Decision) {
-		if current := reviewConclusionCurrency(s, run, *bundle); len(current) > 0 {
+		if current := reviewConclusionCurrency(s.CurrentReviewBundle, Provenance(s).ReviewRunStillGoverns, run, *bundle); len(current) > 0 {
 			if len(reasons) == 0 {
 				// Refused only because the subject the working tree holds is
 				// not the bundle's: nothing about the run is wrong, so the
@@ -675,12 +670,12 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	finish := func(final ReviewConclusion) (ReviewConclusion, error) {
 		return publishReviewConclusion(s.Root, s.fsys(), Evidence(s).reviewConclusionRel, s.ReadReviewConclusion, final, true, reservation)
 	}
-	proof, err := s.SignReviewRunProof(run.RunID, key, 0, now, true)
+	proof, err := Provenance(s).SignReviewRunProof(run.RunID, key, 0, now, true)
 	if err != nil {
 		result.Reasons = []string{"the run's proof cannot be signed: " + strings.TrimPrefix(err.Error(), "pose: ")}
 		return finish(result)
 	}
-	assurance, err := s.VerifyReviewRunProof(run.RunID, proof.ProofID)
+	assurance, err := Provenance(s).VerifyReviewRunProof(run.RunID, proof.ProofID)
 	if err != nil || !assurance.CompleteReview {
 		why := "the signed proof does not establish a complete review"
 		if err != nil {
@@ -810,7 +805,7 @@ func (s Store) AutoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConcl
 	}
 	var conclusion *ReviewConclusion
 	err := reviewWritesFor(s).withReviewRunWriteGuardRetry("review.auto-conclude", run.RunID, func(guarded Store) error {
-		fresh, err := guarded.LoadProvenanceReviewRun(run.RunID)
+		fresh, err := ReviewRuns(guarded).LoadProvenanceReviewRun(run.RunID)
 		if err != nil {
 			return err
 		}
@@ -874,11 +869,11 @@ func reviewConclusionReaderFor(s Store) reviewConclusionReader {
 	return reviewConclusionReader{
 		transcriptIntact:               runTranscriptsFor(s).reviewRunTranscriptIntact,
 		loadBundle:                     Evidence(s).LoadReviewBundle,
-		reviewRunRecordStands:          s.ReviewRunRecordStands,
+		reviewRunRecordStands:          ReviewRuns(s).ReviewRunRecordStands,
 		coverageReasons:                scopeEvidenceFor(s).verdictCoverageReasons,
 		verdict:                        verdictEvidenceFor(s).verifiedVerdictOf,
 		readReviewAttestations:         s.ReadReviewAttestations,
 		runBlockers:                    attestationAuthorityFor(s).runBackedReviewBlockers,
-		verifyReviewRunProofForReading: s.VerifyReviewRunProofForReading,
+		verifyReviewRunProofForReading: Provenance(s).VerifyReviewRunProofForReading,
 	}
 }

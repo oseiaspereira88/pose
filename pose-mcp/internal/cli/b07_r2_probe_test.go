@@ -73,7 +73,7 @@ func TestB07R2SealedSubjectNotCheckout(t *testing.T) {
 	}
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; cat pose-mcp/lib.go; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	code, out := dispatchOnce(t, root, "probe")
-	runs, e := (posemodel.Store{Root: root}).ListReviewRuns("")
+	runs, e := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if e != nil || len(runs) == 0 {
 		t.Fatalf("%v %s", e, out)
 	}

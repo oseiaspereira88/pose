@@ -588,7 +588,7 @@ func resumableRuntimeKept(path string, changed time.Time, retentionHours int, no
 	if !known {
 		return "its project cannot be established, so whether its run can be resumed cannot be checked; it is kept for the retention"
 	}
-	runs, lost, err := (Store{Root: owner.Worktree}).ReadReviewRuns("")
+	runs, lost, err := ReviewRuns(Store{Root: owner.Worktree}).ReadReviewRuns("")
 	if err != nil || len(lost) > 0 {
 		return "the review history of its project cannot all be read, so whether its run can be resumed cannot be checked; it is kept for the retention"
 	}

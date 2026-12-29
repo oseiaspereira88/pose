@@ -174,11 +174,11 @@ func TestARetainedRunThatRenumbersABriefedFindingKeepsTheApproval(t *testing.T) 
 	}
 	// Review round 2, B3: the draft check of the run judges it as the
 	// conclusion does.
-	recorded, err := f.store.LoadProvenanceReviewRun(run.RunID)
+	recorded, err := ReviewRuns(f.store).LoadProvenanceReviewRun(run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reasons, err := f.store.CheckReviewDraft(run.RunID, recorded.Output, time.Now()); err != nil || len(reasons) > 0 {
+	if reasons, err := Drafts(f.store).CheckReviewDraft(run.RunID, recorded.Output, time.Now()); err != nil || len(reasons) > 0 {
 		t.Fatalf("the draft check of the run differs from its conclusion: %v %v", reasons, err)
 	}
 }

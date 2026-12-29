@@ -27,7 +27,7 @@ func TestAdjudicationVerdictFailsLintSpec(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "adjudicate", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)
 	}
-	runs, _, _ := posemodel.Store{Root: root}.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReadReviewRuns("")
 	if len(runs) != 1 {
 		t.Fatalf("runs: %d", len(runs))
 	}
@@ -72,13 +72,13 @@ func closableWithAdjudication(t *testing.T) (string, posemodel.Store, string) {
 	if code, out := runPose(t, root, "delegate", "adjudicate", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)
 	}
-	runs, _, _ := s.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	adjudication := runs[0].RunID
 	writeRunConclusion(t, s, bundleID, draftPath)
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake", "--reason", "the review"); code != 0 {
 		t.Fatal(code, out)
 	}
-	runs, _, _ = s.ReadReviewRuns("")
+	runs, _, _ = posemodel.ReviewRuns(s).ReadReviewRuns("")
 	for _, r := range runs {
 		if r.Kind == posemodel.ReviewBriefKindReview {
 			if code, out := runPose(t, root, "review", "conclude", r.RunID, "--issuer", "fixture-executor", "--apply"); code != 0 {

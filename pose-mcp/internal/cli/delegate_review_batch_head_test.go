@@ -40,7 +40,7 @@ func TestDelegateReviewChecksOutTheBatchHead(t *testing.T) {
 	if !strings.Contains(run.Output, "BATCH-SECTION") {
 		t.Fatalf("the brief did not carry the batch head section: %q", run.Output)
 	}
-	if why := (posemodel.Store{Root: root}).ReviewRunRecordStands(run); why != "" {
+	if why := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReviewRunRecordStands(run); why != "" {
 		t.Fatalf("a batch-head run does not stand for its bundle: %s", why)
 	}
 
@@ -156,7 +156,7 @@ func TestBatchHeadGroupChecksEveryMemberFirst(t *testing.T) {
 			t.Fatalf("the text preflight failure does not name %q: %s %s", m, tout, terr)
 		}
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	for _, r := range runs {
 		if r.Group == "b1" {
 			t.Fatalf("a member started before the group was checked: %+v", r)

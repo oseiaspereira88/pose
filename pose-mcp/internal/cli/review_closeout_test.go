@@ -1388,11 +1388,11 @@ delivers: contract:my-contract
 	if err != nil || second.Status != posemodel.ReviewRunCompleted || second.SealedCommit != indexSha {
 		t.Fatalf("the resumed run: %v status=%s sealed=%s failure=%s", err, second.Status, second.SealedCommit, second.Failure)
 	}
-	recorded, err := store.LoadProvenanceReviewRun(second.RunID)
+	recorded, err := posemodel.ReviewRuns(store).LoadProvenanceReviewRun(second.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if why := store.ReviewRunStillGoverns(recorded); why != "" {
+	if why := posemodel.Provenance(store).ReviewRunStillGoverns(recorded); why != "" {
 		t.Fatalf("the resumed run no longer governs: %s", why)
 	}
 	// An edited checkout head off the subject's line is refused where it is

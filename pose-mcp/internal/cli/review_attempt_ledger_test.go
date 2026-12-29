@@ -39,7 +39,7 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake", "--reason", "quota cannot be bypassed"); code == 0 || !strings.Contains(out, "budget exhausted") {
 		t.Fatalf("quota %d %s", code, out)
 	}
-	runs, err := store.ListReviewRuns("")
+	runs, err := pose.ReviewRuns(store).ListReviewRuns("")
 	if err != nil || len(runs) != 2 {
 		t.Fatalf("runs %+v %v", runs, err)
 	}
@@ -119,7 +119,7 @@ func TestAttemptLedgerHistoryCheckRejectsDeletedCommittedEvidence(t *testing.T) 
 	if code, out := runPose(t, root, "history-check", "--strict"); code != 0 {
 		t.Fatalf("valid ledger-only history %d %s", code, out)
 	}
-	runs, err := (pose.Store{Root: root}).ListReviewRuns("")
+	runs, err := pose.ReviewRuns(pose.Store{Root: root}).ListReviewRuns("")
 	if err != nil {
 		t.Fatal(err)
 	}

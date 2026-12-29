@@ -123,19 +123,19 @@ func TestIndependenceNormalizesBothSides(t *testing.T) {
 func TestRunsFollowTheGoverningIdentity(t *testing.T) {
 	declared := &ReviewBundleImplementation{Principal: "agent:anthropic/claude-opus-5-5", Vendor: "anthropic", Model: "claude-opus-5-5", ExecutionDigest: digestBytes([]byte("implementer")), Source: ImplementationDeclared}
 	f := provenanceRunFixtureAs(t, declared, "openai", "implementation-model")
-	recorded, err := f.store.LoadProvenanceReviewRun(f.run.RunID)
+	recorded, err := ReviewRuns(f.store).LoadProvenanceReviewRun(f.run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.run = recorded
-	if why := f.store.ReviewRunStillGoverns(f.run); why != "" {
+	if why := Provenance(f.store).ReviewRunStillGoverns(f.run); why != "" {
 		t.Fatalf("the run does not govern before the reseal: %s", why)
 	}
 	resealed, err := f.store.SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", time.Now().Add(time.Second))
 	if err != nil || resealed.BundleID == f.bundle.BundleID {
 		t.Fatalf("reseal: %v", err)
 	}
-	if why := f.store.ReviewRunStillGoverns(f.run); !strings.Contains(why, "another sealed bundle of the same content now governs") {
+	if why := Provenance(f.store).ReviewRunStillGoverns(f.run); !strings.Contains(why, "another sealed bundle of the same content now governs") {
 		t.Fatalf("a run against a replaced identity still governs: %q", why)
 	}
 	plan, err := f.store.PlanReviewDispatch(resealed.BundleID, "review", "", "fake")

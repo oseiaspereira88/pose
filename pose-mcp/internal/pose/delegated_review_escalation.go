@@ -219,7 +219,7 @@ func (s Store) PersonRequiredByPlan(m ActionReviewRequest) bool {
 // business decision the run's reviewer asked for.
 func (s Store) fulfillmentEscalations(r ActionRequest, f ActionFulfillment, now time.Time) ([]string, error) {
 	var ids []string
-	run, err := s.LoadProvenanceReviewRun(f.RunID)
+	run, err := ReviewRuns(s).LoadProvenanceReviewRun(f.RunID)
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +231,7 @@ func (s Store) fulfillmentEscalations(r ActionRequest, f ActionFulfillment, now 
 		}
 		ids = append(ids, id)
 	}
-	if conflict := conflictingConclusions(s, run, f.Decision); conflict != "" {
+	if conflict := conflictingConclusions(s.ReadReviewConclusion, ReviewRuns(s).ReadReviewRuns, run, f.Decision); conflict != "" {
 		id, err := s.EscalateDelegatedReview(r, EscalationConflict, "Delegated reviewers disagree on "+r.Review.Scope+": which conclusion stands?",
 			conflict, []ActionOption{
 				{ID: "uphold-rejection", Consequence: "the rejection stands and the scope stays blocked until the bundle changes"},
@@ -245,15 +245,10 @@ func (s Store) fulfillmentEscalations(r ActionRequest, f ActionFulfillment, now 
 	return ids, nil
 }
 
-type conclusionHistory interface {
-	ReadReviewConclusion(runID string) (*ReviewConclusion, error)
-	ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error)
-}
-
 // conflictingConclusions names the recorded conclusions of other runs on
 // run's bundle whose decision differs from decision, or "".
-func conflictingConclusions(s conclusionHistory, run ReviewRun, decision string) string {
-	runs, _, err := s.ReadReviewRuns("")
+func conflictingConclusions(readConclusion func(string) (*ReviewConclusion, error), readRuns reviewRunsReader, run ReviewRun, decision string) string {
+	runs, _, err := readRuns("")
 	if err != nil {
 		return ""
 	}
@@ -263,7 +258,7 @@ func conflictingConclusions(s conclusionHistory, run ReviewRun, decision string)
 		if other.RunID == run.RunID || other.BundleID != run.BundleID || other.Kind != run.Kind {
 			continue
 		}
-		c, err := s.ReadReviewConclusion(other.RunID)
+		c, err := readConclusion(other.RunID)
 		if err != nil || c == nil || c.State != ReviewConclusionRecorded {
 			continue
 		}

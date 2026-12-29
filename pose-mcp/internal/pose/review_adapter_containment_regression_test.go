@@ -31,11 +31,11 @@ func TestAdapterContainmentShortSessionExpansionCannotGovern(t *testing.T) {
 	if len(raw) > int(f.run.Safety.StreamBytes) || len(f.run.Output) > int(f.run.Safety.OutputBytes) {
 		t.Fatal("redacted retention exceeded configured stream/output bounds")
 	}
-	proof, err := f.store.SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	audit, err := f.store.VerifyReviewRunProof(f.run.RunID, proof.ProofID)
+	audit, err := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, proof.ProofID)
 	if err != nil || audit.CompleteReview || audit.State != ReviewRunFailed {
 		t.Fatal("failed capture authorized review", audit, err)
 	}
@@ -270,7 +270,7 @@ func TestAdapterContainmentFailedCleanupContinuationRemainsFailed(t *testing.T) 
 			if err == nil || next.RunID == "" || next.Safety.Operation.Outcome != OutcomeFailed {
 				t.Fatal("cleanup failure was not retained", next, err)
 			}
-			if why := f.store.ReviewRunStillGoverns(next); why == "" {
+			if why := Provenance(f.store).ReviewRunStillGoverns(next); why == "" {
 				t.Fatal("cleanup failure governed review")
 			}
 			retry, err := f.store.PlanReviewResume(f.run.RunID)
@@ -286,7 +286,7 @@ func TestAdapterContainmentFailedCleanupContinuationRemainsFailed(t *testing.T) 
 					t.Fatal("new continuation admitted beside possible orphan")
 				}
 			}
-			runs, losses, err := f.store.ReadReviewRuns("")
+			runs, losses, err := ReviewRuns(f.store).ReadReviewRuns("")
 			if err != nil || len(losses) > 0 || len(runs) != 2 {
 				t.Fatal("cleanup retry altered run ledger", len(runs), losses, err)
 			}

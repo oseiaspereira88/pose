@@ -136,7 +136,7 @@ func TestRunBackedAttestationStatesTheRunsConclusion(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "an empty conclusion")
-	proof, err := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -461,7 +461,7 @@ func (s Store) ReviewRoundOf(bundle ReviewBundle) (ReviewRound, error) {
 	// The round reads the runs of its own scope; their transcripts and the
 	// whole ledger's records answer for its completeness (spec
 	// pose-governance-ledgers-indexed-by-scope D1).
-	runs, lost, err := s.ReadReviewRunsOfScope(bundle.Payload.Scope.Ref)
+	runs, lost, err := ReviewRuns(s).ReadReviewRunsOfScope(bundle.Payload.Scope.Ref)
 	if err != nil {
 		return ReviewRound{}, err
 	}
@@ -730,7 +730,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	if err != nil {
 		return err
 	}
-	runs, _, err := s.ReadReviewRuns(plan.Bundle.BundleID)
+	runs, _, err := ReviewRuns(s).ReadReviewRuns(plan.Bundle.BundleID)
 	if err != nil {
 		return err
 	}
@@ -743,7 +743,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	// longer holds only this scope's review (review rounds 10 and 15).
 	advancedBy := ""
 	if failed == nil {
-		if all, _, aerr := s.reviewRunRecords(); aerr == nil {
+		if all, _, aerr := ReviewRuns(s).reviewRunRecords(); aerr == nil {
 			for i := range all {
 				r := all[i]
 				if !r.Thread.continued() || r.Thread.From != prior.RunID || r.Scope == plan.Brief.Scope {
@@ -766,7 +766,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	// A previous round that continued another scope's session belongs to the
 	// group's process that ran it: an ordinary round does not resume it (D16;
 	// review round 24).
-	groupHeld, groupErr := crossScopeContinuation(s.reviewRunRecords, *prior)
+	groupHeld, groupErr := crossScopeContinuation(ReviewRuns(s).reviewRunRecords, *prior)
 	// Evaluated once, so the reason names the path that was held (review
 	// round 1, N6).
 	heldPath := previousRoundCheckoutHeld(*prior)
@@ -1078,7 +1078,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	// member does not continue it (review round 13,
 	// ordinary-round-enters-live-group-session).
 	continuedBy := ""
-	if runs, _, rerr := s.reviewRunRecords(); rerr == nil {
+	if runs, _, rerr := ReviewRuns(s).reviewRunRecords(); rerr == nil {
 		for _, r := range runs {
 			// A continuation that failed before its agent started never moved
 			// the session (review round 14, N3).

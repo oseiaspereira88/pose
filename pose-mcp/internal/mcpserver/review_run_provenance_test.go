@@ -88,7 +88,7 @@ func mcpRunFixture(t *testing.T) (string, pose.Store, pose.IssuerKey, pose.Revie
 func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 	root, s, key, bundle, run := mcpRunFixture(t)
 	var e error
-	proof, e := s.SignReviewRunProof(run.RunID, key, time.Hour, time.Now(), true)
+	proof, e := pose.Provenance(s).SignReviewRunProof(run.RunID, key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}

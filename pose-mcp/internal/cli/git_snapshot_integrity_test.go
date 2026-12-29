@@ -59,7 +59,7 @@ func TestReviewDispatchOriginMutationDuringRunIsHistoricalFailure(t *testing.T) 
 	if code == 0 || !strings.Contains(out, "delegate.status=failed") {
 		t.Fatalf("origin changed: %d %s", code, out)
 	}
-	runs, err := (posemodel.Store{Root: root}).ListReviewRuns("")
+	runs, err := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if err != nil || len(runs) != 1 || !strings.Contains(runs[0].Output, "reviewer-result") || runs[0].TranscriptDigest == "" {
 		t.Fatalf("history lost: %+v %v", runs, err)
 	}
@@ -146,7 +146,7 @@ func TestARunWhosePolicyChangedWhileItRanIsStale(t *testing.T) {
 	if code == 0 || !strings.Contains(out, "delegate.status=failed") || !strings.Contains(out, "policy changed") {
 		t.Fatalf("%d %s", code, out)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || runs[0].Status != posemodel.ReviewRunFailed || runs[0].Output == "" {
 		t.Fatalf("the stale run must stay on the record as history: %+v", runs)
 	}

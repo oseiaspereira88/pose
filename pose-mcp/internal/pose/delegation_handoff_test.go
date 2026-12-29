@@ -198,11 +198,11 @@ func TestHandoffRunProvenanceVerifies(t *testing.T) {
 	if err != nil || run.Status != ReviewRunCompleted || run.HandsOffFrom != f.run.RunID || run.AttemptID != f.run.AttemptID {
 		t.Fatalf("handoff run: %+v %v", run, err)
 	}
-	proof, err := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if assurance, err := f.store.VerifyReviewRunProof(run.RunID, proof.ProofID); err != nil || !assurance.CompleteReview {
+	if assurance, err := Provenance(f.store).VerifyReviewRunProof(run.RunID, proof.ProofID); err != nil || !assurance.CompleteReview {
 		t.Fatalf("a handoff run's proof: %+v %v", assurance, err)
 	}
 }

@@ -152,10 +152,10 @@ func TestTheProofReaderAndTheCloseoutAgreeOnADoneScopeWithDrift(t *testing.T) {
 		t.Fatalf("the run's proof: %v %v", entries, err)
 	}
 	proofID := strings.TrimSuffix(entries[0].Name(), ".json")
-	if _, err := f.store.VerifyReviewRunProof(run.RunID, proofID); err == nil {
+	if _, err := Provenance(f.store).VerifyReviewRunProof(run.RunID, proofID); err == nil {
 		t.Fatal("the live verifier accepted a run whose scope drifted: the fixture shows no disagreement")
 	}
-	if assurance, err := f.store.VerifyReviewRunProofForReading(run.RunID, proofID); err != nil || !assurance.CompleteReview {
+	if assurance, err := Provenance(f.store).VerifyReviewRunProofForReading(run.RunID, proofID); err != nil || !assurance.CompleteReview {
 		t.Fatalf("the reader disagrees with the closeout about a done scope: %+v %v", assurance, err)
 	}
 }
@@ -180,7 +180,7 @@ func TestTheProofReaderKeepsTheLiveQuestionForAnOpenScope(t *testing.T) {
 		t.Fatalf("the run's proof: %v %v", entries, err)
 	}
 	proofID := strings.TrimSuffix(entries[0].Name(), ".json")
-	if _, err := f.store.VerifyReviewRunProofForReading(run.RunID, proofID); err == nil {
+	if _, err := Provenance(f.store).VerifyReviewRunProofForReading(run.RunID, proofID); err == nil {
 		t.Fatal("an open scope was read as sealed")
 	}
 }

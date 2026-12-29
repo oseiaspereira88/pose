@@ -529,7 +529,7 @@ func (s Store) PlanReviewResume(id string) (DispatchPlan, error) {
 // PlanReviewResumeContext is PlanReviewResume whose wait for another resume's
 // claim ends with ctx (spec pose-residuals-after-2026-11-28 R2).
 func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (DispatchPlan, error) {
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := ReviewRuns(s).ReadReviewRuns("")
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -603,7 +603,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// (D16): a member's first round that continued it is not resumed from
 	// another process; it is reviewed again in a session of its own (review
 	// round 13, resume-enters-group-session).
-	if cross, cerr := crossScopeContinuation(s.reviewRunRecords, *prior); cerr != nil || cross {
+	if cross, cerr := crossScopeContinuation(ReviewRuns(s).reviewRunRecords, *prior); cerr != nil || cross {
 		err := fmt.Errorf("pose: run %s continued the session of review group %s, which only the process running the group continues; review the scope again in a session of its own: pose delegate review %s --group %s --reason \"the group run was interrupted\"", prior.RunID, prior.Group, prior.Scope, prior.Group)
 		// A proved cross-scope continuation is classified, so a batch seals
 		// the scope again and reviews it in a group of its own (batch round
@@ -638,7 +638,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 		// Another resume takes the directory just before its claim: a claim
 		// that appears meanwhile makes this one pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
-		existing, pending := awaitContinuationClaim(s.Root, s.ReadReviewRuns, ctx, *prior)
+		existing, pending := awaitContinuationClaim(s.Root, ReviewRuns(s).ReadReviewRuns, ctx, *prior)
 		if pending != nil {
 			plan.PendingContinuation = pending
 			return plan, nil

@@ -122,7 +122,7 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 			if err != nil {
 				return ReviewRun{}, err
 			}
-			run, err := s.LoadProvenanceReviewRun(receipt.RunID)
+			run, err := ReviewRuns(s).LoadProvenanceReviewRun(receipt.RunID)
 			if err != nil {
 				return ReviewRun{}, err
 			}
@@ -137,7 +137,7 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 	// A run the attempt already recorded, by its dispatch or by a release
 	// interrupted before the receipt, completes the attempt; no second run
 	// is written for it.
-	recorded, found, err := recordedAttemptRun(s.ReadReviewRuns, *reserved, candidate.RunID)
+	recorded, found, err := recordedAttemptRun(ReviewRuns(s).ReadReviewRuns, *reserved, candidate.RunID)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -357,7 +357,7 @@ type reservationHistory struct {
 func reservationHistoryFor(s Store) reservationHistory {
 	return reservationHistory{
 		listDelegationActive: (DelegationActivity{Root: s.Root}).ListDelegationActive,
-		readReviewRuns:       s.ReadReviewRuns,
+		readReviewRuns:       ReviewRuns(s).ReadReviewRuns,
 		root:                 s.Root,
 		files:                s.fsys(),
 		inventory:            s.inventory,

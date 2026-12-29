@@ -62,9 +62,9 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 		// Inside a delegated review the sealed checkout holds no bundle: the
 		// run's own bundle, named or not, is judged from the context the
 		// dispatch wrote (review round 2, N5).
-		reasons = store.CheckReviewDraftIn(*ctx, string(raw), core.SystemClock().Now())
+		reasons = posemodel.Drafts(store).CheckReviewDraftIn(*ctx, string(raw), core.SystemClock().Now())
 	default:
-		reasons, err = store.CheckReviewDraft(bundleID, string(raw), core.SystemClock().Now())
+		reasons, err = posemodel.Drafts(store).CheckReviewDraft(bundleID, string(raw), core.SystemClock().Now())
 		if err != nil {
 			msg := strings.TrimPrefix(err.Error(), "pose: ")
 			if ctx != nil {

@@ -60,7 +60,7 @@ func cliRunProvenanceFixture(t *testing.T) (string, posemodel.Store, posemodel.R
 		t.Fatal(code, out)
 	}
 	s := posemodel.Store{Root: root}
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 {
 		t.Fatal(runs, lost, e)
 	}

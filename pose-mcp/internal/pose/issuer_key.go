@@ -455,7 +455,7 @@ func (s Store) SignReviewAttestation(att ReviewAttestation, key IssuerKey, autho
 		return ReviewAttestationEnvelope{}, fmt.Errorf("pose: issuer %s has no loaded key", key.Name)
 	}
 	if att.Run != nil {
-		run, err := s.LoadProvenanceReviewRun(att.Run.RunID)
+		run, err := ReviewRuns(s).LoadProvenanceReviewRun(att.Run.RunID)
 		if err != nil {
 			return ReviewAttestationEnvelope{}, err
 		}

@@ -245,7 +245,7 @@ func (s Store) PlanReviewHandoff(id, agent string) (DispatchPlan, error) {
 // continuation's claim ends with ctx (spec pose-residuals-after-2026-11-28
 // R2).
 func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (DispatchPlan, error) {
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := ReviewRuns(s).ReadReviewRuns("")
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -333,7 +333,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 		// Another resume takes the directory just before its claim: a claim
 		// that appears meanwhile makes this one pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
-		existing, pending := awaitContinuationClaim(s.Root, s.ReadReviewRuns, ctx, *prior)
+		existing, pending := awaitContinuationClaim(s.Root, ReviewRuns(s).ReadReviewRuns, ctx, *prior)
 		if pending != nil {
 			plan.PendingContinuation = pending
 			return plan, nil

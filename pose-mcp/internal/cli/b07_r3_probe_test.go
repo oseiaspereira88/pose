@@ -63,12 +63,12 @@ func TestB07R3PersistedRunIdentity(t *testing.T) {
 		t.Fatalf("control: %s", out)
 	}
 	s := posemodel.Store{Root: root}
-	runs, e := s.ListReviewRuns("")
+	runs, e := posemodel.ReviewRuns(s).ListReviewRuns("")
 	if e != nil || len(runs) != 1 {
 		t.Fatalf("%v %v", runs, e)
 	}
 	r := runs[0]
-	if why := s.ReviewRunStillGoverns(r); why != "" {
+	if why := posemodel.Provenance(s).ReviewRunStillGoverns(r); why != "" {
 		t.Fatalf("control: %s", why)
 	}
 	p := filepath.Join(root, r.Path)
@@ -80,11 +80,11 @@ func TestB07R3PersistedRunIdentity(t *testing.T) {
 	os.WriteFile(p, raw, 0644)
 	// A record edited after it was written is not read as a run: it is lost, and a copy of the run that
 	// it used to be does not govern while the loss stands.
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(runs) != 0 || len(lost) < 1 || !strings.Contains(strings.Join(lost, ";"), "identity") {
 		t.Fatalf("an edited record was read as a run: runs=%v lost=%v %v", runs, lost, e)
 	}
-	if why := s.ReviewRunStillGoverns(r); why == "" {
+	if why := posemodel.Provenance(s).ReviewRunStillGoverns(r); why == "" {
 		t.Error("a run whose record was edited governs")
 	}
 }

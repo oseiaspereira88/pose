@@ -45,7 +45,7 @@ func TestDispatchEndsWhatTheReviewerLeftRunning(t *testing.T) {
 	if stat, err := os.ReadFile("/proc/" + strconv.Itoa(pid) + "/stat"); err == nil && !strings.Contains(string(stat), ") Z ") {
 		t.Fatalf("the process the reviewer left running survived the run: %s", stat)
 	}
-	runs, _, _ := (pose.Store{Root: root}).ReadReviewRuns("")
+	runs, _, _ := pose.ReviewRuns(pose.Store{Root: root}).ReadReviewRuns("")
 	if len(runs) != 1 {
 		t.Fatalf("runs: %d (%d %s)", len(runs), code, out)
 	}

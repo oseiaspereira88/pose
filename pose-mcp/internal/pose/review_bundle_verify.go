@@ -351,7 +351,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 				// apply, and says its own reason (batch round 32, Reason6).
 				carried, carryWhy := true, ""
 				if len(lost) == 0 && len(children) == 0 && bundle != nil && att != nil && carryableDecision(*bundle, *att) {
-					carried, carryWhy = approvalEvidenceFor(s).approvalCarriesHereWhy(*bundle, prepared, reviewedCheckoutOf(s.ReadReviewRuns, *bundle, att))
+					carried, carryWhy = approvalEvidenceFor(s).approvalCarriesHereWhy(*bundle, prepared, reviewedCheckoutOf(ReviewRuns(s).ReadReviewRuns, *bundle, att))
 				}
 				switch {
 				case len(lost) > 0:

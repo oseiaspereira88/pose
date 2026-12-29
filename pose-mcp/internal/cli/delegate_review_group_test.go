@@ -103,7 +103,7 @@ func runGroup(t *testing.T, root, agent, group string, scopes ...string) (map[st
 	t.Helper()
 	args := append([]string{"delegate", "review", "--agent", agent, "--group", group, "--reason", "group review", "--json"}, scopes...)
 	code, _, _ := runPoseSplit(t, root, args...)
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	out := map[string]posemodel.ReviewRun{}
 	for _, r := range runs {
 		if r.Group == group && (out[r.Scope].RunID == "" || r.StartedAt > out[r.Scope].StartedAt) {
@@ -235,7 +235,7 @@ func TestReviewGroupRefusalsAndUncompletedMembers(t *testing.T) {
 	runs, _ := runGroup(t, root, "rounder", "g1", "spec:alpha", "spec:beta")
 	// R3 (batch review round 6): the refused continuation stays recorded and
 	// the member is reviewed again in a new session.
-	all, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	all, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	var refused posemodel.ReviewRun
 	for _, r := range all {
 		if r.Scope == "spec:beta" && r.Status == posemodel.ReviewRunFailed && r.Thread != nil && r.Thread.Mode == posemodel.ReviewThreadContinued {
@@ -285,7 +285,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &doc); err != nil || doc.Schema != "pose.delegate.group/v1" || len(doc.Members) != 2 || code == 0 {
 		t.Fatalf("the group document: %v %d %s %s", err, code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	var beta posemodel.ReviewRun
 	for _, r := range runs {
 		if r.Group == "g5" && r.Scope == "spec:beta" {
@@ -511,7 +511,7 @@ func TestAReviewGroupStopsAtTheUsageLimit(t *testing.T) {
 	if reason := fmt.Sprint(doc.Members[1]["reason"]); strings.Contains(reason, "resume run") || !strings.Contains(reason, "dispatch it again") {
 		t.Fatalf("R7Hint: a resume was prescribed for a run without a session: %s", reason)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	for _, r := range runs {
 		if r.Scope == "spec:beta" && r.Group == "g-limit" {
 			t.Fatalf("beta was dispatched after the limit: %+v", r)

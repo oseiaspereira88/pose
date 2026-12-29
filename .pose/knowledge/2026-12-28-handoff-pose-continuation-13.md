@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 318 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 300 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -428,6 +428,48 @@ foi repetida. R1 e R2 permanecem pendentes, inclusive a extração dos
 leitores de execuções de revisão e a comparação integral dos índices
 e bundles no pose-dist.
 
+### Décima segunda passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 318 para 300 métodos, menos 463 desde 3a97c048f.
+TestStoreMethodBudget limita a superfície a 220 públicos, 80 privados
+e 17 campos além de Root e FS. As 220 assinaturas públicas restantes
+coincidem com as de 1fc251a02.
+
+ReviewRunReader recebeu seis métodos de leitura por bundle, escopo
+e identificador, incluindo a verificação do registro persistido.
+RunProvenance recebeu nove métodos de assinatura, validade atual,
+verificação histórica e continuidade de aprovações. O mesmo componente
+agora verifica as referências de execução em atestados. DraftReviewer
+recebeu os três métodos de contexto e verificação de rascunhos.
+A decisão sobre a vigência da execução depende da origem do despacho
+e ficou separada da consulta ao histórico. A seleção do orçamento
+ocorre na leitura e a do relógio na verificação.
+
+Nos mesmos cenários da décima primeira passagem, as 30 respostas MCP
+coincidiram byte a byte. Também coincidiram os códigos de saída, stdout
+e stderr das 20 chamadas CLI. Além dos 14 casos anteriores, cada raiz
+recebeu draft-check e run-proof para execução ausente e run-proof com
+identificador inválido.
+
+No clone de 3a97c048f, specs --json coincidiu byte a byte. Em
+state --attention --json coincidiram as 1.244 obrigações e os demais
+campos após as exclusões temporais da terceira passagem.
+
+Passaram build, vet e compilação dos testes de todos os pacotes.
+Sem duplicações, passaram 115 testes do motor, 19 da CLI e três do MCP.
+Os sete casos selecionados com -race passaram. Entre eles,
+TestRunProvenanceReaderKeepsInventoryAndClockLocal confirma que duas
+leituras pelo mesmo leitor usam um orçamento por chamada e que uma
+verificação com relógio futuro recusa a prova expirada sem afetar
+a verificação com o relógio original.
+
+TestDelegatedReviewCapabilityEscalatesThroughMCP recebeu a mesma recusa
+ao aplicar o escalonamento em unavailable e person_required na candidata
+e na cópia de 1fc251a02 extraída por git archive com GOFLAGS=-buildvcs=false.
+A causa da recusa não foi isolada. A suíte completa não foi repetida.
+R1 e R2 permanecem pendentes, incluindo a leitura de testemunhos, os
+fluxos de selagem e a comparação integral de índices e bundles no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -528,7 +570,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 318 métodos.
+   retirar métodos públicos. Preservar o teto de 300 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

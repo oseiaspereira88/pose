@@ -17,7 +17,7 @@ func TestB07R4PartialSupersedingRun(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if why := s.ReviewRunStillGoverns(run); why != "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why != "" {
 		t.Fatalf("control %s", why)
 	}
 	late := base
@@ -28,13 +28,13 @@ func TestB07R4PartialSupersedingRun(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if why := s.ReviewRunStillGoverns(run); why == "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why == "" {
 		t.Fatal("supersession control accepted")
 	}
 	raw, _ := json.Marshal(map[string]string{"run_id": sup.RunID})
 	os.WriteFile(filepath.Join(s.Root, sup.Path), raw, 0644)
-	_, lost, _ := s.ReadReviewRuns("")
-	why := s.ReviewRunStillGoverns(run)
+	_, lost, _ := ReviewRuns(s).ReadReviewRuns("")
+	why := Provenance(s).ReviewRunStillGoverns(run)
 	t.Logf("partial record lost=%v governs=%q", lost, why)
 	if why == "" {
 		t.Error("partial superseding record silently restores completed run")
@@ -47,11 +47,11 @@ func TestB07R4RunTranscript(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if why := s.ReviewRunStillGoverns(run); why != "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why != "" {
 		t.Fatalf("control %s", why)
 	}
 	os.Remove(filepath.Join(s.Root, run.TranscriptPath))
-	why := s.ReviewRunStillGoverns(run)
+	why := Provenance(s).ReviewRunStillGoverns(run)
 	t.Logf("missing transcript governs=%q", why)
 	if why == "" {
 		t.Error("lost transcript still governs")
@@ -121,7 +121,7 @@ func r4bRun(t *testing.T) (Store, ReviewRun) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if why := s.ReviewRunStillGoverns(r); why != "" {
+	if why := Provenance(s).ReviewRunStillGoverns(r); why != "" {
 		t.Fatal("control: " + why)
 	}
 	return s, r
@@ -144,7 +144,7 @@ func TestB07PersistedConsumedInputLink(t *testing.T) {
 	if err := os.Symlink(outside, p); err != nil {
 		t.Skip(err)
 	}
-	if why := s.ReviewRunStillGoverns(run); why == "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why == "" {
 		t.Fatal("same-byte consumed profile link remained eligible")
 	}
 }
@@ -190,7 +190,7 @@ func TestB07PersistedRelevantSubmoduleHiddenEdit(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if why := s.ReviewRunStillGoverns(run); why != "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why != "" {
 		t.Fatal("intact control: " + why)
 	}
 	snapshotTestGit(t, sub, "update-index", "--assume-unchanged", "child.go")
@@ -200,7 +200,7 @@ func TestB07PersistedRelevantSubmoduleHiddenEdit(t *testing.T) {
 	if entries, err := ReadGitStatus(sub); err != nil || len(entries) != 0 {
 		t.Fatalf("hidden control: %v %v", entries, err)
 	}
-	if why := s.ReviewRunStillGoverns(run); why == "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why == "" {
 		t.Fatal("hidden relevant submodule edit remained eligible")
 	}
 }
@@ -231,7 +231,7 @@ func TestB07R4BRunFields(t *testing.T) {
 			}
 			raw, _ = json.Marshal(obj)
 			os.WriteFile(filepath.Join(s.Root, r.Path), raw, 0644)
-			runs, lost, e := s.ReadReviewRuns("")
+			runs, lost, e := ReviewRuns(s).ReadReviewRuns("")
 			if e != nil {
 				t.Fatal(e)
 			}
@@ -239,7 +239,7 @@ func TestB07R4BRunFields(t *testing.T) {
 			if field != "status" && len(runs) > 0 {
 				candidate = runs[0]
 			}
-			why := s.ReviewRunStillGoverns(candidate)
+			why := Provenance(s).ReviewRunStillGoverns(candidate)
 			t.Logf("field=%s lost=%v reason=%q", field, lost, why)
 			if why == "" {
 				t.Error("invalid persisted run still governs")
@@ -252,7 +252,7 @@ func TestB07R4BRunRootLink(t *testing.T) {
 	outside := filepath.Join(t.TempDir(), "runs")
 	os.Rename(filepath.Join(s.Root, reviewRunsDir), outside)
 	os.Symlink(outside, filepath.Join(s.Root, reviewRunsDir))
-	why := s.ReviewRunStillGoverns(r)
+	why := Provenance(s).ReviewRunStillGoverns(r)
 	t.Logf("linked runs root reason=%q", why)
 	if why == "" {
 		t.Error("linked run storage accepted")
@@ -275,7 +275,7 @@ func TestB07R4BRunOrdering(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	runs, lost, readErr := s.ReadReviewRuns("")
+	runs, lost, readErr := ReviewRuns(s).ReadReviewRuns("")
 	if readErr != nil || len(lost) != 0 {
 		t.Fatalf("history not read whole: %v %v", lost, readErr)
 	}
@@ -322,7 +322,7 @@ func TestB07R4BUnknownTopLevel(t *testing.T) {
 func TestB07R4BMissingRun(t *testing.T) {
 	s, r := r4bRun(t)
 	os.Remove(filepath.Join(s.Root, r.Path))
-	why := s.ReviewRunStillGoverns(r)
+	why := Provenance(s).ReviewRunStillGoverns(r)
 	t.Logf("missing current record reason=%q", why)
 	if why == "" {
 		t.Error("run without persisted record still governs")

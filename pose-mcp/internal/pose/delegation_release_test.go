@@ -406,7 +406,7 @@ func TestAnIncompleteRunHistoryRulesNothingOut(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, reviewRunsDir, "rrn-0000000000000bad.json"), []byte("{broken"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, runLost, err := s.ReadReviewRuns(""); err != nil || len(runLost) == 0 {
+	if _, runLost, err := ReviewRuns(s).ReadReviewRuns(""); err != nil || len(runLost) == 0 {
 		t.Skipf("the fixture does not make the run history incomplete: %v %v", runLost, err)
 	}
 	orphans, lost, err := reservationHistoryFor(s).orphanReservations(time.Now())
@@ -436,7 +436,7 @@ func TestARecordedRunCompletesItsAttempt(t *testing.T) {
 		_, _ = f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
 	}()
 	beforeRunResultPublished = saved
-	runs, _, _ := f.store.ReadReviewRuns(f.bundle.BundleID)
+	runs, _, _ := ReviewRuns(f.store).ReadReviewRuns(f.bundle.BundleID)
 	if recorded == "" || len(runs) == 0 {
 		t.Fatalf("the dispatch recorded no run: %q %d", recorded, len(runs))
 	}
@@ -448,7 +448,7 @@ func TestARecordedRunCompletesItsAttempt(t *testing.T) {
 	if err != nil || released.RunID != recorded {
 		t.Fatalf("the release did not complete with the recorded run %s: %s %v", recorded, released.RunID, err)
 	}
-	if after, _, _ := f.store.ReadReviewRuns(f.bundle.BundleID); len(after) != len(runs) {
+	if after, _, _ := ReviewRuns(f.store).ReadReviewRuns(f.bundle.BundleID); len(after) != len(runs) {
 		t.Fatalf("the release recorded another run: %d then %d", len(runs), len(after))
 	}
 	// The marker comes back, as a release stopped after the receipt leaves it.
@@ -529,14 +529,14 @@ func TestAReleaseInterruptedAfterTheWitnessCompletes(t *testing.T) {
 		t.Fatal("the interrupted release reported success")
 	}
 	afterRunWitnessPublished = func(ReviewRun) error { return nil }
-	if _, lost, _ := f.store.ReadReviewRuns(f.bundle.BundleID); len(lost) == 0 {
+	if _, lost, _ := ReviewRuns(f.store).ReadReviewRuns(f.bundle.BundleID); len(lost) == 0 {
 		t.Fatal("the interruption left no incomplete history to recover from")
 	}
 	run, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false)
 	if err != nil {
 		t.Fatalf("the release after the interruption was refused: %v", err)
 	}
-	if _, lost, _ := f.store.ReadReviewRuns(f.bundle.BundleID); len(lost) != 0 {
+	if _, lost, _ := ReviewRuns(f.store).ReadReviewRuns(f.bundle.BundleID); len(lost) != 0 {
 		t.Fatalf("the history stays incomplete after the release: %v", lost)
 	}
 	if next, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "after release"); err != nil || next.Bundle.BundleID == "" {

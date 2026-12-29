@@ -62,17 +62,17 @@ func TestAKeyedReviewIsKeptAndReadWithItsBundle(t *testing.T) {
 	if err != nil || !verification.Approved {
 		t.Fatalf("verify: %+v %v", verification.Blockers, err)
 	}
-	runs, lost, err := f.store.ReadReviewRunsOfScope("spec:backend")
+	runs, lost, err := ReviewRuns(f.store).ReadReviewRunsOfScope("spec:backend")
 	if err != nil || len(runs) != 2 || len(lost) != 0 {
 		t.Fatalf("scope runs: %d %v %v", len(runs), lost, err)
 	}
-	if loaded, err := f.store.LoadProvenanceReviewRun(run.RunID); err != nil || loaded.RunID != run.RunID {
+	if loaded, err := ReviewRuns(f.store).LoadProvenanceReviewRun(run.RunID); err != nil || loaded.RunID != run.RunID {
 		t.Fatalf("by id: %v", err)
 	}
 	if recorded, err := f.store.ReadReviewConclusion(run.RunID); err != nil || recorded == nil || recorded.Attestation != conclusion.Attestation {
 		t.Fatalf("conclusion by id: %+v %v", recorded, err)
 	}
-	if other, _, err := f.store.ReadReviewRunsOfScope("spec:other"); err != nil || len(other) != 0 {
+	if other, _, err := ReviewRuns(f.store).ReadReviewRunsOfScope("spec:other"); err != nil || len(other) != 0 {
 		t.Fatalf("another scope: %d %v", len(other), err)
 	}
 }
@@ -91,18 +91,18 @@ func TestAKeyedRunRewrittenOrLostIsALoss(t *testing.T) {
 	if err := os.WriteFile(record, []byte(strings.Replace(string(raw), "{", "{ ", 1)), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	_, lost, err := f.store.ReadReviewRunsOfScope("spec:backend")
+	_, lost, err := ReviewRuns(f.store).ReadReviewRunsOfScope("spec:backend")
 	if err != nil || !strings.Contains(strings.Join(lost, ";"), "rewritten witnessed run "+f.run.RunID) {
 		t.Fatalf("a rewritten record: %v %v", lost, err)
 	}
 	if err := os.Remove(record); err != nil {
 		t.Fatal(err)
 	}
-	_, lost, err = f.store.ReadReviewRunsOfScope("spec:backend")
+	_, lost, err = ReviewRuns(f.store).ReadReviewRunsOfScope("spec:backend")
 	if err != nil || !strings.Contains(strings.Join(lost, ";"), "missing run record "+f.run.RunID) {
 		t.Fatalf("a lost record: %v %v", lost, err)
 	}
-	if _, err := f.store.LoadProvenanceReviewRun(f.run.RunID); err == nil {
+	if _, err := ReviewRuns(f.store).LoadProvenanceReviewRun(f.run.RunID); err == nil {
 		t.Fatal("a lost run was loaded")
 	}
 }
@@ -165,10 +165,10 @@ func TestAScopeReadsOnlyItsOwnKeyedRuns(t *testing.T) {
 	if err := os.MkdirAll(other, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, lost, err := f.store.ReadReviewRunsOfScope("spec:backend"); err != nil || len(lost) != 0 {
+	if _, lost, err := ReviewRuns(f.store).ReadReviewRunsOfScope("spec:backend"); err != nil || len(lost) != 0 {
 		t.Fatalf("another scope's loss reached this scope: %v %v", lost, err)
 	}
-	if _, lost, err := f.store.ReadReviewRuns(""); err != nil || !strings.Contains(strings.Join(lost, ";"), "missing run record rrn-00000000000000bb") {
+	if _, lost, err := ReviewRuns(f.store).ReadReviewRuns(""); err != nil || !strings.Contains(strings.Join(lost, ";"), "missing run record rrn-00000000000000bb") {
 		t.Fatalf("the global read missed a lost run: %v %v", lost, err)
 	}
 	if err := os.RemoveAll(filepath.Join(f.store.Root, ".pose/evidence/spec/other")); err != nil {
@@ -183,7 +183,7 @@ func TestAScopeReadsOnlyItsOwnKeyedRuns(t *testing.T) {
 	if err := os.Rename(from, filepath.Join(sibling, f.run.RunID)); err != nil {
 		t.Fatal(err)
 	}
-	runs, lost, err := f.store.ReadReviewRunsOfScope("spec:backend")
+	runs, lost, err := ReviewRuns(f.store).ReadReviewRunsOfScope("spec:backend")
 	if err != nil || len(runs) != 0 || !strings.Contains(strings.Join(lost, ";"), f.run.RunID+" (kept with another bundle") {
 		t.Fatalf("a run under another bundle: %d %v %v", len(runs), lost, err)
 	}
@@ -204,13 +204,13 @@ func TestAScopeJudgesOnlyItsOwnContinuations(t *testing.T) {
 	if err := os.WriteFile(claim, []byte(`{"schema_version":1}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, lost, err := f.store.ReadReviewRunsOfScope("spec:other"); err != nil || len(lost) != 0 {
+	if _, lost, err := ReviewRuns(f.store).ReadReviewRunsOfScope("spec:other"); err != nil || len(lost) != 0 {
 		t.Fatalf("another scope's continuation was judged by this scope: %v %v", lost, err)
 	}
-	if _, lost, err := f.store.ReadReviewRunsOfScope("spec:backend"); err != nil || !strings.Contains(strings.Join(lost, "\n"), "continuation predecessor "+run.RunID) {
+	if _, lost, err := ReviewRuns(f.store).ReadReviewRunsOfScope("spec:backend"); err != nil || !strings.Contains(strings.Join(lost, "\n"), "continuation predecessor "+run.RunID) {
 		t.Fatalf("the scope's own broken continuation was not judged: %v %v", lost, err)
 	}
-	if _, lost, err := f.store.ReadReviewRuns(""); err != nil || !strings.Contains(strings.Join(lost, "\n"), "continuation predecessor "+run.RunID) {
+	if _, lost, err := ReviewRuns(f.store).ReadReviewRuns(""); err != nil || !strings.Contains(strings.Join(lost, "\n"), "continuation predecessor "+run.RunID) {
 		t.Fatalf("every run's read did not judge it: %v %v", lost, err)
 	}
 }

@@ -145,7 +145,7 @@ func TestAttemptLedgerRunAndWitnessLossAndRewrite(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			_, losses, err := s.ReadReviewRuns("")
+			_, losses, err := ReviewRuns(s).ReadReviewRuns("")
 			if err == nil && len(losses) == 0 {
 				t.Fatal("lost history read complete")
 			}
@@ -225,7 +225,7 @@ func TestAttemptLedgerScopedWitnessAndHistoricalWindow(t *testing.T) {
 	if err := os.WriteFile(path, raw, 0644); err != nil {
 		t.Fatal(err)
 	}
-	if _, losses, err := s.ReadReviewRuns("rvb-ledger"); err == nil && len(losses) == 0 {
+	if _, losses, err := ReviewRuns(s).ReadReviewRuns("rvb-ledger"); err == nil && len(losses) == 0 {
 		t.Fatal("witness escaped scoped integrity by changing bundle")
 	}
 	s = Store{Root: t.TempDir()}

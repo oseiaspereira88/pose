@@ -98,7 +98,7 @@ func roundRun(t *testing.T, root, agent string) map[string]any {
 
 func runRecord(t *testing.T, root, id string) posemodel.ReviewRun {
 	t.Helper()
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	for _, r := range runs {
 		if r.RunID == id {
 			return r

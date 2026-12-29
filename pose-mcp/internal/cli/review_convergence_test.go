@@ -35,7 +35,7 @@ func TestTheConvergenceRuleReachesTheReviewer(t *testing.T) {
 		t.Fatalf("run: %s", out)
 	}
 	root = doc.Batch.Worktree
-	all, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	all, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	var run *posemodel.ReviewRun
 	for i := range all {
 		if all[i].Scope == "spec:beta" {

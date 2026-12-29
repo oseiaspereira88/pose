@@ -69,7 +69,7 @@ func TestAResumableRunKeepsItsRuntimeForTheRetention(t *testing.T) {
 	if err := finishDelegatedReviewAttempt(s.Root, a, run); err != nil {
 		t.Fatal(err)
 	}
-	if runs, lost, err := s.ReadReviewRuns(""); err != nil || len(lost) > 0 || len(runs) != 1 {
+	if runs, lost, err := ReviewRuns(s).ReadReviewRuns(""); err != nil || len(lost) > 0 || len(runs) != 1 {
 		t.Fatalf("fixture: the history is not whole: %v %v", lost, err)
 	}
 	tmp := t.TempDir()

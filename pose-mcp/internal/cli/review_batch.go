@@ -1796,7 +1796,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// 14).
 	if !supersede {
 		origin := cliGovernedStore(root)
-		runs, _ := origin.ListReviewRuns("")
+		runs, _ := posemodel.ReviewRuns(origin).ListReviewRuns("")
 		specs, _ := posemodel.Specs(origin).List("in-progress", "")
 		held := []string{}
 		for _, spec := range specs {
@@ -1943,7 +1943,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	if err != nil {
 		return b, err
 	}
-	runs, _ := store.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(store).ListReviewRuns("")
 	sort.Slice(specs, func(i, j int) bool { return specs[i].Slug < specs[j].Slug })
 	// One catalogue read for every candidate, not one per candidate (batch
 	// round 28, TraceCatalogue).
@@ -2438,7 +2438,7 @@ const batchUsageLimitCause = "usage-limit"
 var batchLedgerRead = batchLedger
 
 func batchLedger(wt string) ([]posemodel.ReviewRun, error) {
-	runs, lost, err := cliGovernedStore(wt).ReadReviewRuns("")
+	runs, lost, err := posemodel.ReviewRuns(cliGovernedStore(wt)).ReadReviewRuns("")
 	if err != nil {
 		return nil, fmt.Errorf("the review ledger cannot be read, so the batch dispatches nothing: %w", err)
 	}
@@ -3149,7 +3149,7 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note, runID string, retried ...string) error {
 	ref := "spec:" + s.Slug
 	store := cliGovernedStore(wt)
-	runs, err := store.ListReviewRuns("")
+	runs, err := posemodel.ReviewRuns(store).ListReviewRuns("")
 	if err != nil {
 		return err
 	}

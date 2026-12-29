@@ -40,7 +40,7 @@ func TestWaitReportsAnIncompleteHistory(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "witnessed"); code != 0 {
 		t.Fatalf("%d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	os.Remove(filepath.Join(root, ".pose", "review-run-ledger", runs[0].RunID+".json"))
 	if code, out, _ := runPoseSplit(t, root, "delegate", "wait", "witnessed", "--json"); code != 1 || !strings.Contains(out, "could not be read whole") {
 		t.Fatalf("wait over a lost witness: %d %s", code, out)
@@ -139,7 +139,7 @@ func TestADetachedRunThatCannotHandBackDoesNotRun(t *testing.T) {
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), delegateHandback+"="+handback)
 	out, _ := cmd.CombinedOutput()
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || runs[0].Status != posemodel.ReviewRunFailed || !strings.Contains(runs[0].Failure, "could not be handed back") {
 		t.Fatalf("a run that could not hand back: %+v %s", runs, out)
 	}
@@ -162,7 +162,7 @@ func TestADetachedRunReadsTheCallersFiles(t *testing.T) {
 		t.Fatalf("detach from a subdirectory: %d %s", code, out)
 	}
 	runBuilt(t, root, "delegate", "wait", detached.Attempt)
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || !strings.Contains(runs[0].BriefNotes, "notes of the caller") {
 		t.Fatalf("the detached run read another file: %+v", runs)
 	}

@@ -172,7 +172,7 @@ func TestABatchStopsAtTheLimitAndResumesFirst(t *testing.T) {
 	if code != 0 || beta.State != batchClosed || beta.Run == interrupted {
 		t.Fatalf("R1/R6: the interrupted run was not resumed and closed: %d %s", code, out)
 	}
-	runs, _ := posemodel.Store{Root: doc.Batch.Worktree}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: doc.Batch.Worktree}).ListReviewRuns("")
 	for _, r := range runs {
 		if r.RunID == beta.Run && r.Resumes != interrupted {
 			t.Fatalf("R1: the closing run %s does not resume %s: it was a new dispatch", r.RunID, interrupted)
@@ -259,7 +259,7 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 	groupGit(t, root, "commit", "-q", "-m", "seal", "-m", "POSE-Spec: batchspec")
 	_, dout, derr := runPoseSplit(t, root, "delegate", "review", "spec:beta", "--agent", "approver", "--reason", "fixture", "--batch-head")
 	dout += derr
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	run := resumableRun(runs, "spec:beta")
 	if run == nil || !canResume(posemodel.Store{Root: root}, run.RunID) {
 		t.Fatalf("the fixture run is not resumable: %s", dout)
@@ -779,7 +779,7 @@ func TestABatchDispatchesNothingOverAnUnreadableLedger(t *testing.T) {
 	if code == 0 || !strings.Contains(doc.Error, "dispatches nothing") {
 		t.Fatalf("the batch ran over an unreadable ledger: %d %s", code, out)
 	}
-	runs, _, _ := posemodel.Store{Root: doc.Batch.Worktree}.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(posemodel.Store{Root: doc.Batch.Worktree}).ReadReviewRuns("")
 	if len(runs) != 0 {
 		t.Fatalf("the batch dispatched %d run(s) over an unreadable ledger", len(runs))
 	}
@@ -819,9 +819,9 @@ func TestAUsageLimitWithoutASessionStopsTheBatch(t *testing.T) {
 	if beta.State != batchNotStarted || beta.ResetAt == "" {
 		t.Fatalf("R2: a usage limit without a session did not leave the member waiting for its reset: %+v %s", beta, out)
 	}
-	before, _, _ := posemodel.Store{Root: doc.Batch.Worktree}.ReadReviewRuns("")
+	before, _, _ := posemodel.ReviewRuns(posemodel.Store{Root: doc.Batch.Worktree}).ReadReviewRuns("")
 	_, doc, _ = runBatch(t, root, "run", "--agent", "approver")
-	after, _, _ := posemodel.Store{Root: doc.Batch.Worktree}.ReadReviewRuns("")
+	after, _, _ := posemodel.ReviewRuns(posemodel.Store{Root: doc.Batch.Worktree}).ReadReviewRuns("")
 	if len(after) != len(before) {
 		t.Fatalf("R6: the member was dispatched again before its reset: %d runs, then %d", len(before), len(after))
 	}

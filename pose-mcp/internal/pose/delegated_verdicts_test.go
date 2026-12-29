@@ -169,7 +169,7 @@ func TestVerdictsMeetThePlansIndependence(t *testing.T) {
 	if err != nil || refused.State != ReviewConclusionRefused || !strings.Contains(strings.Join(refused.Reasons, ";"), "match the implementation") {
 		t.Fatalf("a same-model adjudication: %+v %v", refused, err)
 	}
-	proof, err := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestVerdictRecordsVerifyLikeTheConclusion(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindAdjudication, "unasked")
-	proof, err := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestVerdictRecordsVerifyLikeTheConclusion(t *testing.T) {
 		t.Fatal(err)
 	}
 	other := dispatchKind(t, f, ReviewBriefKindAdjudication, "other issuer")
-	proof, err = f.store.SignReviewRunProof(other.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err = Provenance(f.store).SignReviewRunProof(other.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}

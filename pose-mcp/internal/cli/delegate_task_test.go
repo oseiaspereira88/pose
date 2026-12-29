@@ -149,10 +149,10 @@ func TestDelegateTaskIsNeverEvidence(t *testing.T) {
 	}
 	runID, _ := doc["run"].(string)
 	store := posemodel.Store{Root: root}
-	if runs, err := store.ListReviewRuns(""); err != nil || len(runs) != 0 {
+	if runs, err := posemodel.ReviewRuns(store).ListReviewRuns(""); err != nil || len(runs) != 0 {
 		t.Fatalf("a review reader read a task run: %v %v", runs, err)
 	}
-	if _, err := store.LoadProvenanceReviewRun(runID); err == nil || !strings.Contains(err.Error(), "task run") {
+	if _, err := posemodel.ReviewRuns(store).LoadProvenanceReviewRun(runID); err == nil || !strings.Contains(err.Error(), "task run") {
 		t.Fatalf("provenance read a task run: %v", err)
 	}
 	code, _, errOut := runPoseSplit(t, root, "review", "attest", "spec:alpha", "--reviewer", "agent:x", "--decision", "approved", "--evidence", "e", "--run", runID)

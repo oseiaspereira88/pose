@@ -361,7 +361,7 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 
 // replay prints the recorded runs of the attempt not printed yet.
 func (w *watchPrinter) replay(store posemodel.Store, attempt posemodel.DelegationAttempt, shown map[string]bool) {
-	runs, lost, err := store.ReadReviewRuns("")
+	runs, lost, err := posemodel.ReviewRuns(store).ReadReviewRuns("")
 	if err != nil {
 		w.lose([]string{err.Error()})
 		return

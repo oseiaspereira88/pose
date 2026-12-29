@@ -134,7 +134,7 @@ func TestAdapterContainmentEnvironmentAndSignedRetention(t *testing.T) {
 			t.Fatal("artifact permissions", stat, err)
 		}
 	}
-	if audit, err := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); err != nil || !audit.CompleteReview {
+	if audit, err := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); err != nil || !audit.CompleteReview {
 		t.Fatal(audit, err)
 	}
 	if _, _, err := reviewAdapterEnvironment(ReviewerAdapter{Containment: &ReviewerContainment{Credentials: []string{"FIXTURE_TOKEN"}}}, "", secret, ""); err == nil {
@@ -172,7 +172,7 @@ func TestAdapterContainmentUnsafeAndOversizedOutput(t *testing.T) {
 			if f.run.Status != ReviewRunFailed || f.run.Safety.CaptureComplete || len(f.run.Output) > 1024 || time.Since(start) > 10*time.Second {
 				t.Fatal(f.run.Status, f.run.Failure, time.Since(start))
 			}
-			if why := f.store.ReviewRunStillGoverns(f.run); why == "" {
+			if why := Provenance(f.store).ReviewRunStillGoverns(f.run); why == "" {
 				t.Fatal("incomplete capture governed review")
 			}
 			if len(f.run.TranscriptPath) > 0 {

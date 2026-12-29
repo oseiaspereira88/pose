@@ -135,7 +135,7 @@ func provenanceFixture(t *testing.T, vendor, model string, changes ...func(*Revi
 func provenanceFixtureAs(t *testing.T, identity *ReviewBundleImplementation, vendor, model string, changes ...func(*ReviewerAdapter)) runProvenanceFixture {
 	t.Helper()
 	f := provenanceRunFixtureAs(t, identity, vendor, model, changes...)
-	proof, e := f.store.SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, e := Provenance(f.store).SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -167,7 +167,7 @@ func (f runProvenanceFixture) attestation(t *testing.T, decision ...string) Revi
 }
 func TestRunProvenanceSignedBindingAndDisclosure(t *testing.T) {
 	f := provenanceFixture(t, "openai", "review-model")
-	proof, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
+	proof, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
 	if e != nil || !proof.ModelDifference || proof.VendorDifference || !proof.CompleteReview {
 		t.Fatal(proof, e)
 	}
@@ -224,7 +224,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 		}
 		raw = []byte(strings.Replace(string(raw), f.proof.Claim.OutputDigest, "sha256:"+strings.Repeat("0", 64), 1))
 		os.WriteFile(filepath.Join(f.store.Root, rel), raw, 0644)
-		if _, e = f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e = Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("rewritten proof accepted")
 		}
 		if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.Run != nil {
@@ -233,7 +233,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 	})
 	t.Run("expiry", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
-		if _, e := f.store.atReviewTime(time.Now().Add(2*time.Hour)).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store.atReviewTime(time.Now().Add(2*time.Hour))).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("expired proof accepted")
 		}
 	})
@@ -243,14 +243,14 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 		raw, _ := os.ReadFile(path)
 		raw = []byte(strings.Replace(string(raw), "decision: approved", "decision: rejected", 1))
 		os.WriteFile(path, raw, 0644)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("rewritten output accepted")
 		}
 	})
 	t.Run("transcript", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
 		os.WriteFile(filepath.Join(f.store.Root, f.run.TranscriptPath), []byte("changed"), 0644)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("rewritten transcript accepted")
 		}
 	})
@@ -260,7 +260,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 		raw, _ := os.ReadFile(path)
 		raw = []byte(strings.Replace(string(raw), f.key.Pin(), "revoked#sha256:"+strings.Repeat("0", 64), 1))
 		os.WriteFile(path, raw, 0644)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("revoked issuer accepted")
 		}
 	})
@@ -290,7 +290,7 @@ func TestRunProvenanceRejectingOrAmbiguousDraftCannotApprove(t *testing.T) {
 			})
 			att := f.attestation(t)
 			if output != "decision: rejected" {
-				audit, err := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
+				audit, err := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
 				if err != nil || audit.CompleteReview {
 					t.Fatal("unknown draft claimed complete review", audit, err)
 				}
@@ -320,7 +320,7 @@ func TestRunProvenanceMissingAttemptReceiptInvalidatesAuthority(t *testing.T) {
 	if e = os.Remove(attemptReceiptPath(f.store.Root, attempts[0])); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+	if _, e = Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 		t.Fatal("missing initial receipt retained machine proof")
 	}
 	if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
@@ -334,11 +334,11 @@ func TestRunProvenanceTruncatedOutputAndPartialAudit(t *testing.T) {
 	if f.run.Status != ReviewRunFailed || f.run.Provenance.OutputComplete {
 		t.Fatal("fixture did not truncate", f.run.Status)
 	}
-	proof, e := f.store.SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, e := Provenance(f.store).SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
-	audit, e := f.store.VerifyReviewRunProof(f.run.RunID, proof.ProofID)
+	audit, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, proof.ProofID)
 	if e != nil || audit.CompleteReview || audit.State != ReviewRunFailed {
 		t.Fatal("truncated draft became a review", audit, e)
 	}
@@ -348,7 +348,7 @@ func TestRunProvenanceTruncatedOutputAndPartialAudit(t *testing.T) {
 		a.Session = &ReviewerSession{Pattern: `session: (\S+)`}
 		a.Resume = &ReviewerResume{Command: []string{"sh", "-c", `cat >/dev/null; printf 'decision: approved\n'`, "sh", "{session}"}}
 	})
-	audit, e = f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
+	audit, e = Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
 	if e != nil || audit.State != ReviewRunInterrupted || audit.CompleteReview {
 		t.Fatal("partial audit became review", audit, e)
 	}
@@ -395,11 +395,11 @@ func TestRunProvenancePartialStdinAndUnstartedAudit(t *testing.T) {
 	if f.run.Status != ReviewRunFailed || f.run.Provenance.ExecutionState != "not-started" || f.run.Provenance.WireComplete || f.run.Provenance.WireDigest != "" {
 		t.Fatal("unstarted run claimed transmitted brief", f.run)
 	}
-	proof, e := f.store.SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, e := Provenance(f.store).SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
-	audit, e := f.store.VerifyReviewRunProof(f.run.RunID, proof.ProofID)
+	audit, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, proof.ProofID)
 	if e != nil || audit.CompleteReview || audit.State != ReviewRunFailed {
 		t.Fatal("unstarted audit became review", audit, e)
 	}
@@ -409,7 +409,7 @@ func TestRunProvenanceProjectConfigAndImmutablePublication(t *testing.T) {
 	t.Run("project", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
 		writeReviewFixture(t, f.store.Root, ".pose/project.json", `{"schema_version":1,"project_id":"other-project"}`)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("foreign declared project retained proof")
 		}
 	})
@@ -419,7 +419,7 @@ func TestRunProvenanceProjectConfigAndImmutablePublication(t *testing.T) {
 		raw, _ := os.ReadFile(path)
 		raw = []byte(strings.Replace(string(raw), "implementation-model", "changed-model", 1))
 		os.WriteFile(path, raw, 0644)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("changed policy retained proof")
 		}
 	})
@@ -536,13 +536,13 @@ func TestRunProvenanceIgnoresAnotherRunsLostTranscript(t *testing.T) {
 	// the other run's loss does not unseat it. The proof's lineage is read
 	// per scope (spec pose-governance-ledgers-indexed-by-scope D1), so a loss
 	// in another scope does not reach it either.
-	records, _, e := f.store.reviewRunRecords()
+	records, _, e := ReviewRuns(f.store).reviewRunRecords()
 	if e != nil {
 		t.Fatal(e)
 	}
 	for _, r := range records {
 		if r.RunID == f.run.RunID {
-			if why := f.store.ReviewRunRecordStands(r); why != "" {
+			if why := ReviewRuns(f.store).ReviewRunRecordStands(r); why != "" {
 				t.Fatal(why)
 			}
 			return
@@ -575,11 +575,42 @@ func TestRunProvenanceReplaysTheBatchHeadSection(t *testing.T) {
 	if e != nil || run.CheckoutBasis != CheckoutBasisBatchHead || run.SealedCommit != head || len(run.BatchCommits) != 1 {
 		t.Fatalf("batch-head run: %+v %v", run, e)
 	}
-	proof, e := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, e := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = f.store.VerifyReviewRunProof(run.RunID, proof.ProofID); e != nil {
+	if _, e = Provenance(f.store).VerifyReviewRunProof(run.RunID, proof.ProofID); e != nil {
 		t.Fatal(e)
+	}
+}
+
+func TestRunProvenanceReaderKeepsInventoryAndClockLocal(t *testing.T) {
+	f := provenanceFixture(t, "different-vendor", "implementation-model")
+	reader := ReviewRuns(f.store)
+	for i := 0; i < 2; i++ {
+		before := reviewInventoryBudgetsMade.Load()
+		run, err := reader.LoadProvenanceReviewRun(f.run.RunID)
+		if err != nil || run.RunID != f.run.RunID {
+			t.Fatalf("read %d: %q, %v", i, run.RunID, err)
+		}
+		if made := reviewInventoryBudgetsMade.Load() - before; made != 1 {
+			t.Fatalf("read %d used %d allowances, want one", i, made)
+		}
+	}
+	now := time.Now()
+	current := Provenance(f.store.atReviewTime(now))
+	expired := Provenance(f.store.atReviewTime(now.Add(2 * time.Hour)))
+	verify := func(p RunProvenance) error {
+		_, err := p.VerifyReviewRunProofForReading(f.run.RunID, f.proof.ProofID)
+		return err
+	}
+	if err := verify(current); err != nil {
+		t.Fatal(err)
+	}
+	if err := verify(expired); err == nil {
+		t.Fatal("nested verification dropped the future clock")
+	}
+	if err := verify(current); err != nil {
+		t.Fatalf("future clock leaked into current reader: %v", err)
 	}
 }

@@ -235,7 +235,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 		return fail("channel %q is not cli, mcp, ci or conductor", channel)
 	}
 	m := *r.Review
-	run, err := s.LoadProvenanceReviewRun(runID)
+	run, err := ReviewRuns(s).LoadProvenanceReviewRun(runID)
 	if err != nil {
 		return fail("the run cannot be read: %v", err)
 	}
@@ -297,7 +297,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 			recorded = SmokeResultsDir + "/" + run.RunID + ".json"
 		}
 	}
-	assurance, err := s.VerifyReviewRunProof(run.RunID, proofID)
+	assurance, err := Provenance(s).VerifyReviewRunProof(run.RunID, proofID)
 	if err != nil || !assurance.CompleteReview {
 		return fail("the proof of run %s does not verify a complete run: %v", run.RunID, err)
 	}
@@ -526,5 +526,5 @@ type fulfillmentHistory struct {
 }
 
 func fulfillmentHistoryFor(s Store) fulfillmentHistory {
-	return fulfillmentHistory{root: s.Root, run: s.LoadProvenanceReviewRun, attestations: s.ReadReviewAttestations, verifyProof: s.VerifyReviewRunProofRecord}
+	return fulfillmentHistory{root: s.Root, run: ReviewRuns(s).LoadProvenanceReviewRun, attestations: s.ReadReviewAttestations, verifyProof: Provenance(s).VerifyReviewRunProofRecord}
 }

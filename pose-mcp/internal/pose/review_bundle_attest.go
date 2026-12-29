@@ -299,7 +299,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if policy.RequireSignedAttestations && !signed {
 		return ReviewAttestation{}, fmt.Errorf("pose: review policy requires a trusted signed attestation envelope")
 	}
-	att, err = completeReviewAttestation(bundle, withRunReviewerLevel(s.VerifyReviewRunProofForReading, att), now)
+	att, err = completeReviewAttestation(bundle, withRunReviewerLevel(Provenance(s).VerifyReviewRunProofForReading, att), now)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -426,7 +426,7 @@ func (s Store) SignableReviewAttestation(att ReviewAttestation, now time.Time) (
 		att.Attribution = &bound
 	}
 	att.Path, att.Envelope = "", nil
-	att = withRunReviewerLevel(s.VerifyReviewRunProofForReading, att)
+	att = withRunReviewerLevel(Provenance(s).VerifyReviewRunProofForReading, att)
 	completed, err := completeReviewAttestation(bundle, att, now)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
@@ -531,7 +531,7 @@ func (s Store) PreflightReviewAttestation(att ReviewAttestation, now time.Time) 
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
 	att.Path = ""
-	completed, err := completeReviewAttestation(bundle, withRunReviewerLevel(s.VerifyReviewRunProofForReading, att), now)
+	completed, err := completeReviewAttestation(bundle, withRunReviewerLevel(Provenance(s).VerifyReviewRunProofForReading, att), now)
 	if err != nil {
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
