@@ -7,8 +7,6 @@ import (
 
 	"errors"
 	"fmt"
-	"path/filepath"
-	"strings"
 )
 
 type IndexFederatedSpecMaterial = idx.SpecMaterial[ArtifactResolution]
@@ -106,36 +104,13 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 
 func indexMaterialRequiresPrimaryRevision(store Store, resolver ArtifactResolver, localProject string, material IndexFederatedMaterial) bool {
 	files := store.fsys()
-	for _, report := range material.RoadmapAcceptances {
-		for _, dependency := range report.Manifest.Dependencies {
-			if dependency.Identity.Project == localProject && dependency.SourceDigest != "" {
-				// Roadmap acceptance proves the local artifact against its
-				// committed revision; a worktree-only answer is not enough.
-				return true
-			}
-			if dependency.Identity.Project == "" || dependency.Identity.Project == localProject || dependency.SourceDigest == "" || dependency.SourceRevision == "" || !hasGitMetadataIn(files, store.Root) {
-				continue
-			}
-			foreign, err := resolver.Roots.StoreFor(dependency.Identity.Project)
-			if err != nil {
-				continue
-			}
-			localReal, localErr := files.EvalSymlinks(store.Root)
-			foreignReal, foreignErr := files.EvalSymlinks(foreign.Root)
-			if localErr != nil || foreignErr != nil {
-				return true
-			}
-			relative, err := filepath.Rel(localReal, foreignReal)
-			if err != nil {
-				return true
-			}
-			inside := relative == "." || relative != ".." && !strings.HasPrefix(relative, ".."+string(filepath.Separator))
-			if inside {
-				return true
-			}
+	return fedcap.RequiresPrimaryRevision(material.RoadmapAcceptances, localProject, store.Root, func() bool { return hasGitMetadataIn(files, store.Root) }, func(id string) (string, error) {
+		foreign, err := resolver.Roots.StoreFor(id)
+		if err != nil {
+			return "", err
 		}
-	}
-	return false
+		return foreign.Root, nil
+	}, files.EvalSymlinks)
 }
 
 // IndexFederatedMaterialDigest returns the stable semantic digest bound to an
