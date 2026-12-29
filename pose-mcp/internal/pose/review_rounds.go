@@ -726,7 +726,7 @@ func (s Store) planReviewThread(plan *DispatchPlan) error {
 	if round.Number < 2 || round.Prior == nil {
 		return nil
 	}
-	policy, _, _, err := s.LoadDelegationPolicy()
+	policy, _, _, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
@@ -1090,7 +1090,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	} else {
 		continuedBy = "unknown (the run history could not be read: " + rerr.Error() + ")"
 	}
-	policy, _, _, err := s.LoadDelegationPolicy()
+	policy, _, _, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}

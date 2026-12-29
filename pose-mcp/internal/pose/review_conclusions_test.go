@@ -348,7 +348,7 @@ func TestConcludeReviewRunRefusesAnIncompleteRecovery(t *testing.T) {
 	if kept, _ := f.store.ReadReviewConclusion(run.RunID); kept == nil || kept.State != ReviewConclusionPending {
 		t.Fatalf("the reservation did not stay: %+v", kept)
 	}
-	dir, err := f.store.DelegationPrivateDir("conclusion-locks")
+	dir, err := (DelegationActivity{Root: f.store.Root}).DelegationPrivateDir("conclusion-locks")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -360,7 +360,7 @@ func TestConcludeReviewRunRefusesAnIncompleteRecovery(t *testing.T) {
 	if err := os.Symlink(other, lock); err != nil {
 		t.Skip("no symlinks here")
 	}
-	if _, err := lockReviewConclusion(f.store.DelegationPrivateDir, "rrn-0123456789abcdef"); err == nil {
+	if _, err := lockReviewConclusion((DelegationActivity{Root: f.store.Root}).DelegationPrivateDir, "rrn-0123456789abcdef"); err == nil {
 		t.Fatal("a linked lock was taken")
 	}
 }

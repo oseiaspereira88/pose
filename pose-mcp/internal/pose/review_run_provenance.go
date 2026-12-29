@@ -255,7 +255,7 @@ func (s Store) LoadProvenanceReviewRun(id string) (ReviewRun, error) {
 			markGovernanceReadUnknownForProject(s.fsys(), s.Root, carrier.project, carrier.producer, "task-run identity is checked against external task state")
 			return ReviewRun{}, fmt.Errorf("invalid provenance run id")
 		}
-		if s.IsDelegationTaskRun(id) {
+		if (DelegationTasks{Root: s.Root}).IsDelegationTaskRun(id) {
 			return ReviewRun{}, ErrDelegationTaskRun(id)
 		}
 	}
@@ -537,7 +537,7 @@ func (s Store) verifyRunProof(proof ReviewRunProof, run ReviewRun, now time.Time
 		if priorErr != nil {
 			return fail("the handoff predecessor cannot be read")
 		}
-		section := recordedHandoffSection(s.ReadDelegationEvents, run, prior)
+		section := recordedHandoffSection((DelegationActivity{Root: s.Root}).ReadDelegationEvents, run, prior)
 		if section == "" {
 			return fail("handoff section differs from the predecessor's record")
 		}

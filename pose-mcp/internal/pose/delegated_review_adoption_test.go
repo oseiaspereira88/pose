@@ -17,7 +17,7 @@ import (
 func adoptionFixture(t *testing.T) (Store, PolicyDocs, DelegationPolicy) {
 	t.Helper()
 	f := provenanceRunFixture(t, "anthropic", "review-model")
-	p, _, _, err := f.store.LoadDelegationPolicy()
+	p, _, _, err := (DelegationSettings{Root: f.store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		t.Fatal(err)
 	}

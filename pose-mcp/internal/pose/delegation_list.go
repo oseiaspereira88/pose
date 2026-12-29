@@ -80,14 +80,14 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 	// it removes its marker, so a reader that finds no marker for an attempt
 	// it saw running finds its record (spec
 	// pose-delegated-review-completion-signal R5).
-	active, activeLost, activeErr := s.ListDelegationActive()
+	active, activeLost, activeErr := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 	runs, lost, err := s.ReadReviewRuns("")
 	if err != nil {
 		return nil, nil, err
 	}
 	// Task runs share the lifecycle, never the review history (spec
 	// pose-delegation-task R7, R8).
-	tasks, taskLost := s.ReadDelegationTaskRuns()
+	tasks, taskLost := (DelegationTasks{Root: s.Root}).ReadDelegationTaskRuns()
 	runs, lost = append(runs, tasks...), append(lost, taskLost...)
 	byAttempt := map[string]*DelegationAttempt{}
 	order := []string{}
@@ -110,7 +110,7 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 				row.sessions = append(row.sessions, value)
 			}
 		}
-		events, err := s.ReadDelegationEvents(run)
+		events, err := (DelegationActivity{Root: s.Root}).ReadDelegationEvents(run)
 		if err != nil {
 			// A turn count read from nothing would report a whole history.
 			lost = append(lost, "the events of run "+run.RunID+" could not be read: "+err.Error())
@@ -135,7 +135,7 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 			row.Access = latest.Access
 		}
 		row.Round = latest.Round
-		if hook := s.ReadDelegationHook(latest.RunID); hook != nil {
+		if hook := (DelegationActivity{Root: s.Root}).ReadDelegationHook(latest.RunID); hook != nil {
 			row.HookFailure = hook.Failure
 		}
 		if row.Purpose == "" {
@@ -186,7 +186,7 @@ func (s Store) ListDelegationAttempts() ([]DelegationAttempt, []string, error) {
 			}
 		}
 		// A running run's progress comes from its live events (R12).
-		if live, _, err := s.ReadDelegationLiveEvents(marker.AttemptID, 0); err == nil && len(live) > 0 {
+		if live, _, err := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents(marker.AttemptID, 0); err == nil && len(live) > 0 {
 			for _, e := range live {
 				if e.Kind == DelegationEventTurn {
 					row.Turns++

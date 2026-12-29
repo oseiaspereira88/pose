@@ -21,7 +21,7 @@ func TestARunsResultIsPublishedBeforeItsMarkerGoes(t *testing.T) {
 		if store.Root == "" {
 			return
 		}
-		if !store.DelegationActiveMarkerExists(run.AttemptID) {
+		if !(DelegationActivity{Root: store.Root}).DelegationActiveMarkerExists(run.AttemptID) {
 			t.Errorf("the marker of %s was gone before its result was published", run.RunID)
 		}
 		published = append(published, run.RunID)

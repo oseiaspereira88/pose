@@ -114,14 +114,14 @@ func TestDelegationEventsAreBoundToTheRecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := ReviewRun{RunID: "rrn-0000000000000001", EventsDigest: digestBytes(events)}
-	read, err := s.ReadDelegationEvents(run)
+	read, err := (DelegationActivity{Root: s.Root}).ReadDelegationEvents(run)
 	if err != nil || len(read) != 5 {
 		t.Fatalf("read: %v %+v", err, read)
 	}
 	if err := os.WriteFile(dir+"/rrn-0000000000000001.events.ndjson", append(events, '\n'), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ReadDelegationEvents(run); err == nil {
+	if _, err := (DelegationActivity{Root: s.Root}).ReadDelegationEvents(run); err == nil {
 		t.Fatal("events that are not the bound bytes were read")
 	}
 }
@@ -219,7 +219,7 @@ func TestDelegationEventsReadWhatTheWriterPublishes(t *testing.T) {
 	if err := publishDelegationEvents(dir, "rrn-0000000000000002", events); err != nil {
 		t.Fatal(err)
 	}
-	read, err := Store{Root: root}.ReadDelegationEvents(ReviewRun{RunID: "rrn-0000000000000002", EventsDigest: digestBytes(events)})
+	read, err := (DelegationActivity{Root: root}).ReadDelegationEvents(ReviewRun{RunID: "rrn-0000000000000002", EventsDigest: digestBytes(events)})
 	if err != nil || len(read) != 300 {
 		t.Fatalf("published events are unreadable: %v (%d)", err, len(read))
 	}

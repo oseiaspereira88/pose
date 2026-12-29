@@ -50,7 +50,7 @@ func detachedFrom(t *testing.T, code int, out string) detachedDoc {
 // or label.
 func latestTaskOutput(t *testing.T, root, ref string) string {
 	t.Helper()
-	runs, lost := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+	runs, lost := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	if len(lost) > 0 {
 		t.Fatalf("task runs lost: %v", lost)
 	}
@@ -195,11 +195,11 @@ func TestDelegateTaskDetachedPromptArrivesWhole(t *testing.T) {
 		t.Fatalf("wait: %d %s", code, out)
 	}
 	store := posemodel.Store{Root: root}
-	runs, _ := store.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns()
 	if len(runs) != 1 {
 		t.Fatalf("runs: %v", runs)
 	}
-	if got, err := store.ReadDelegationTaskPrompt(runs[0]); err != nil || got != prompt {
+	if got, err := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskPrompt(runs[0]); err != nil || got != prompt {
 		t.Fatalf("the detached task got %d of %d prompt bytes: %v", len(got), len(prompt), err)
 	}
 }
@@ -224,7 +224,7 @@ func TestDelegateTaskDetachRefusesAWritableSupervisorDirectory(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if runs, _ := (posemodel.Store{Root: root}).ReadDelegationTaskRuns(); len(runs) != 0 {
+	if runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns(); len(runs) != 0 {
 		t.Fatalf("a refused detach ran: %v", runs)
 	}
 }
@@ -248,7 +248,7 @@ func TestDelegateTaskDetachDoesNotBelieveAForgedHandback(t *testing.T) {
 	if code != 1 || !strings.Contains(out, "which no run reserved") || strings.Contains(out, delegateDetachSchema) {
 		t.Fatalf("a forged hand-back was believed: %d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	for _, run := range runs {
 		if run.Status == posemodel.ReviewRunCompleted {
 			t.Fatalf("a run completed after a forged hand-back: %+v", run)
@@ -283,8 +283,8 @@ func TestDelegateTaskDetachDoesNotBelieveAForgedHandback(t *testing.T) {
 	store := posemodel.Store{Root: root}
 	deadline := time.Now().Add(30 * time.Second)
 	for {
-		runs, _ = store.ReadDelegationTaskRuns()
-		if len(runs) >= 2 && !store.DelegationActiveMarkerExists(runs[len(runs)-1].AttemptID) || time.Now().After(deadline) {
+		runs, _ = (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns()
+		if len(runs) >= 2 && !(posemodel.DelegationActivity{Root: store.Root}).DelegationActiveMarkerExists(runs[len(runs)-1].AttemptID) || time.Now().After(deadline) {
 			break
 		}
 		time.Sleep(200 * time.Millisecond)
@@ -293,7 +293,7 @@ func TestDelegateTaskDetachDoesNotBelieveAForgedHandback(t *testing.T) {
 		if run.AttemptID == real || run.Status != posemodel.ReviewRunCompleted {
 			continue
 		}
-		if got, err := store.ReadDelegationTaskPrompt(run); err != nil || got != prompt {
+		if got, err := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskPrompt(run); err != nil || got != prompt {
 			t.Fatalf("a run completed on %d of %d prompt bytes: %v", len(got), len(prompt), err)
 		}
 	}
@@ -414,7 +414,7 @@ func TestDelegateTaskDetachRefusesAMissingCurrentDirectory(t *testing.T) {
 	if code != 1 || !strings.Contains(out.String(), "current directory cannot be read") {
 		t.Fatalf("a missing current directory: %d %s %s", code, out.String(), errB.String())
 	}
-	if runs, _ := (posemodel.Store{Root: root}).ReadDelegationTaskRuns(); len(runs) != 0 {
+	if runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns(); len(runs) != 0 {
 		t.Fatalf("a task ran from a missing directory: %v", runs)
 	}
 }
@@ -508,7 +508,7 @@ func TestDelegateTaskDetachIgnoresAnInheritedLegacyRoot(t *testing.T) {
 	if code, out := runBuilt(t, other, "delegate", "task", prompt, "--agent", "limited", "--label", "foreign"); code != 75 {
 		t.Fatalf("the other project's task: %d %s", code, out)
 	}
-	runs, _ := posemodel.Store{Root: other}.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: other}).ReadDelegationTaskRuns()
 	if len(runs) != 1 {
 		t.Fatalf("runs: %v", runs)
 	}
@@ -564,7 +564,7 @@ func TestDelegateTaskWriteRunsTheAgentsApprover(t *testing.T) {
 	if raw, _ := os.ReadFile(asked); strings.TrimSpace(string(raw)) != "write made.txt" {
 		t.Fatalf("the approver was asked %q", raw)
 	}
-	runs, _ := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	if len(runs) != 1 || !strings.Contains(strings.Join(runs[0].Argv, " "), "--approver "+approver) {
 		t.Fatalf("the record does not keep the approver's invocation: %+v", runs)
 	}
@@ -599,7 +599,7 @@ func TestDelegateTaskContinuesASessionPOSENeverRecorded(t *testing.T) {
 	if code, out, _ := runPoseSplit(t, root, "delegate", "task", prompt, "--session", "launcher-sess-0042", "--agent", "resuming"); code != 0 || !strings.Contains(out, "resumed:hello task") {
 		t.Fatalf("a session with a prompt: %d %s", code, out)
 	}
-	runs, _ := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	if len(runs) != 2 {
 		t.Fatalf("runs: %+v", runs)
 	}

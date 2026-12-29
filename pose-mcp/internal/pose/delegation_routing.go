@@ -58,7 +58,7 @@ func (p DelegationPolicy) DeclaredAgentNames() []string {
 // RoutingImplementation is the identity a run of bundle is routed against
 // (R1, R4): the bundle's, the policy's for a bundle sealed before bundles
 // recorded it, the --lead given, or none.
-func (s Store) RoutingImplementation(bundle ReviewBundle, policy DelegationPolicy, lead string) (ReviewBundleImplementation, string, error) {
+func (s DelegationSettings) RoutingImplementation(bundle ReviewBundle, policy DelegationPolicy, lead string) (ReviewBundleImplementation, string, error) {
 	if impl := bundle.Payload.Implementation; impl != nil {
 		return *impl, ImplementationFromBundle, nil
 	}

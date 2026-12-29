@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 375 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 343 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -336,6 +336,52 @@ passaram com `-race`, incluindo TestMarkdownCatalogueMCP. Passaram
 build, vet e compilação dos testes de todos os pacotes. A suíte
 completa não foi repetida.
 
+### Décima passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 375 para 343 métodos. A redução acumulada desde
+3a97c048f é de 420 métodos. TestStoreMethodBudget limita a superfície
+a 259 públicos, 84 privados e 17 campos além de Root e FS. As 259
+assinaturas públicas restantes coincidem com as de 529094ffc.
+
+Dos 32 métodos públicos migrados, DelegationTasks recebeu oito de
+planejamento, execução, leitura, retomada e transferência. Dez passaram
+para DelegationActivity, incluindo marcadores, cancelamento, eventos e
+hooks. DelegationSettings recebeu três de política e roteamento.
+CommandAdapter recebeu cinco comandos. KnowledgeCatalogue,
+ReportCatalogue e StartLocks receberam dois métodos cada. Os consumidores
+fornecem a raiz selecionada e, no catálogo de conhecimento, o sistema de
+arquivos da operação. TestKnowledgeCatalogueUsesOperationFiles confirma
+a leitura de uma nota em memória e a exclusão imediata após sua
+reclassificação como restrita, sem gravá-la em disco.
+
+Os dois binários receberam 25 chamadas por `serve-mcp --stdio` em cada
+uma de duas raízes, com e sem dados. Para conhecimento e relatórios,
+foram exercitados listagem, limite, cursor inválido, leitura, conteúdo
+restrito, ausência, travessia de diretório e argumentos inválidos.
+Também foram enviadas entradas inválidas aos cinco comandos migrados.
+As 50 respostas coincidiram byte a byte.
+
+No clone de 3a97c048f, `specs --json` coincidiu byte a byte com a
+versão de 375 métodos. Em `state --attention --json`, as 1.244
+obrigações e os demais campos coincidiram após as exclusões temporais
+da terceira passagem.
+
+Build, vet e compilação dos testes de todos os pacotes passaram.
+A bateria direcionada aprovou 192 testes do motor, 180 da CLI e 14
+do MCP. TestIntegration_SuggestDogfood foi pulado por falta do
+lançador na raiz. Os mesmos seis testes do motor e 30 da CLI que
+falharam também falharam ao repetir a seleção em 529094ffc.
+Na cópia extraída por git archive, a CLI usou GOFLAGS=-buildvcs=false
+para compilar o binário sem metadados Git. A primeira linha de cada
+diagnóstico de falha coincidiu entre as versões.
+Entre as causas estão a propriedade de / e /home por nobody no Cloud
+e a leitura de Git fora de um repositório no teste do diário.
+Com `-race`, 18 testes passaram e TestDelegationActiveReportsUnreadableMarkers
+repetiu a recusa de /home. O detector não relatou corrida. A suíte
+completa não foi repetida. R1 e R2 continuam pendentes, inclusive a
+migração de consumidores de revisões, a leitura do histórico de
+delegações e a comparação de índices e bundles no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -436,7 +482,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 375 métodos.
+   retirar métodos públicos. Preservar o teto de 343 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

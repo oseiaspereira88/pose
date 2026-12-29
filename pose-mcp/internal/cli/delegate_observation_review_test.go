@@ -27,7 +27,7 @@ func TestARunWithoutARecordKeepsItsMarker(t *testing.T) {
 		return nil
 	}
 	runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "unpublished")
-	if active, _, _ := (posemodel.Store{Root: root}).ListDelegationActive(); len(active) != 1 {
+	if active, _, _ := (posemodel.DelegationActivity{Root: root}).ListDelegationActive(); len(active) != 1 {
 		t.Fatalf("the marker went with the record unpublished: %+v", active)
 	}
 }
@@ -129,7 +129,7 @@ func TestADetachedRunThatCannotHandBackDoesNotRun(t *testing.T) {
 	held.open()
 	writeDelegation(t, root, policy)
 	// The hand-back file already exists, so its exclusive publication fails.
-	dir, err := posemodel.Store{Root: root}.DelegationPrivateDir("supervisors")
+	dir, err := (posemodel.DelegationActivity{Root: root}).DelegationPrivateDir("supervisors")
 	if err != nil {
 		t.Fatal(err)
 	}

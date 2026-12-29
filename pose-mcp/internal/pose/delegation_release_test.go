@@ -110,7 +110,7 @@ func TestTheAttemptIsMarkedActiveBeforeItIsReserved(t *testing.T) {
 	var checked bool
 	beforeAttemptPublished = func(store Store, a DelegatedReviewAttempt) {
 		checked = true
-		markers, _, err := store.ListDelegationActive()
+		markers, _, err := (DelegationActivity{Root: store.Root}).ListDelegationActive()
 		found := false
 		for _, m := range markers {
 			found = found || m.AttemptID == a.AttemptID

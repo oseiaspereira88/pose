@@ -26,7 +26,7 @@ func TestARunsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 			defer func() { beforeRunResultPublished = saved }()
 			beforeRunResultPublished = func(r ReviewRun) {
 				count++
-				if mode != "mark-fails" && !f.store.DelegationActiveMarkerExists(r.AttemptID) {
+				if mode != "mark-fails" && !(DelegationActivity{Root: f.store.Root}).DelegationActiveMarkerExists(r.AttemptID) {
 					t.Error("marker absent at publication")
 				}
 				if mode == "receipt-fails" {
@@ -105,7 +105,7 @@ func TestARunsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 				}
 			}
 			if attempt != "" {
-				kept := f.store.DelegationActiveMarkerExists(attempt)
+				kept := (DelegationActivity{Root: f.store.Root}).DelegationActiveMarkerExists(attempt)
 				wantKeep := mode == "panic" || mode == "record-fails" || mode == "receipt-fails"
 				if kept != wantKeep {
 					t.Errorf("marker kept=%v want=%v", kept, wantKeep)
@@ -138,7 +138,7 @@ func TestAContinuationsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 			count := 0
 			beforeRunResultPublished = func(r ReviewRun) {
 				count++
-				if !f.store.DelegationActiveMarkerExists(r.AttemptID) {
+				if !(DelegationActivity{Root: f.store.Root}).DelegationActiveMarkerExists(r.AttemptID) {
 					t.Error("marker missing before continuation receipt")
 				}
 				if mode == "receipt-fails" {
@@ -171,7 +171,7 @@ func TestAContinuationsReturnPathsPublishOnceAndKeepTheirMarker(t *testing.T) {
 			if count != want {
 				t.Errorf("calls=%d want=%d", count, want)
 			}
-			kept := f.store.DelegationActiveMarkerExists(f.run.AttemptID)
+			kept := (DelegationActivity{Root: f.store.Root}).DelegationActiveMarkerExists(f.run.AttemptID)
 			if kept != (mode != "onstart") {
 				t.Errorf("marker kept=%v", kept)
 			}

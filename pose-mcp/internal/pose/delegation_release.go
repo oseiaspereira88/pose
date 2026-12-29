@@ -50,7 +50,7 @@ func (s Store) ReleaseAbandonedAttempt(attemptID string, now time.Time, operator
 	// The release is one operation: every read it makes, the orphan scan's
 	// included, draws from one allowance (batch round 26, inventory N703).
 	s = s.WithReviewInventory()
-	markers, _, err := s.ListDelegationActive()
+	markers, _, err := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -356,7 +356,7 @@ type reservationHistory struct {
 
 func reservationHistoryFor(s Store) reservationHistory {
 	return reservationHistory{
-		listDelegationActive: s.ListDelegationActive,
+		listDelegationActive: (DelegationActivity{Root: s.Root}).ListDelegationActive,
 		readReviewRuns:       s.ReadReviewRuns,
 		root:                 s.Root,
 		files:                s.fsys(),

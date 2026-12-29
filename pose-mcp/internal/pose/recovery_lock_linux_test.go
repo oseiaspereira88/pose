@@ -81,11 +81,11 @@ func TestALockWithoutAReadableOwnerIsUnknown(t *testing.T) {
 		if err := os.WriteFile(startLockPath(store.Root, "work"), []byte(content), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		state, err := store.StartLockState("work")
+		state, err := (StartLocks{Root: store.Root}).StartLockState("work")
 		if err != nil || state == nil || state.State != LockOwnerUnknown || state.Code != startLockUnknown {
 			t.Fatalf("%s: %+v %v", name, state, err)
 		}
-		if _, err := store.RecoverStartLock("work", state.OwnerDigest); err == nil {
+		if _, err := (StartLocks{Root: store.Root}).RecoverStartLock("work", state.OwnerDigest); err == nil {
 			t.Fatalf("%s: a lock with no readable owner was recovered", name)
 		}
 	}
@@ -94,23 +94,23 @@ func TestALockWithoutAReadableOwnerIsUnknown(t *testing.T) {
 func TestOnlyAProvenDeadLockIsRecoveredAndOnlyTheOneInspected(t *testing.T) {
 	store := lockFixture(t)
 	writeLockOwner(t, store, func(o *StartLockOwner) {})
-	live, _ := store.StartLockState("work")
-	if _, err := store.RecoverStartLock("work", live.OwnerDigest); err == nil || err.Error() != "start: start-lock-owner-not-dead" {
+	live, _ := (StartLocks{Root: store.Root}).StartLockState("work")
+	if _, err := (StartLocks{Root: store.Root}).RecoverStartLock("work", live.OwnerDigest); err == nil || err.Error() != "start: start-lock-owner-not-dead" {
 		t.Fatalf("a live owner's lock: %v", err)
 	}
 	gone := exitedPID(t)
 	writeLockOwner(t, store, func(o *StartLockOwner) { o.PID, o.ProcessStart = gone, "1" })
-	dead, _ := store.StartLockState("work")
-	if _, err := store.RecoverStartLock("work", live.OwnerDigest); err == nil || err.Error() != "start: start-lock-changed" {
+	dead, _ := (StartLocks{Root: store.Root}).StartLockState("work")
+	if _, err := (StartLocks{Root: store.Root}).RecoverStartLock("work", live.OwnerDigest); err == nil || err.Error() != "start: start-lock-changed" {
 		t.Fatalf("a digest of another lock: %v", err)
 	}
-	if _, err := store.RecoverStartLock("work", dead.OwnerDigest); err != nil {
+	if _, err := (StartLocks{Root: store.Root}).RecoverStartLock("work", dead.OwnerDigest); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Stat(startLockPath(store.Root, "work")); !os.IsNotExist(err) {
 		t.Fatal("the dead lock is still there")
 	}
-	if _, err := store.RecoverStartLock("work", dead.OwnerDigest); err == nil || err.Error() != "start: start-lock-absent" {
+	if _, err := (StartLocks{Root: store.Root}).RecoverStartLock("work", dead.OwnerDigest); err == nil || err.Error() != "start: start-lock-absent" {
 		t.Fatalf("a second recovery: %v", err)
 	}
 	unlock, err := lockStart(store.Root, "work", "start.apply")
@@ -127,14 +127,14 @@ func TestConcurrentRecoveriesRemoveTheDeadLockOnce(t *testing.T) {
 	for round := 0; round < 20; round++ {
 		store := lockFixture(t)
 		writeLockOwner(t, store, func(o *StartLockOwner) { o.PID, o.ProcessStart = gone, "1" })
-		dead, _ := store.StartLockState("work")
+		dead, _ := (StartLocks{Root: store.Root}).StartLockState("work")
 		var wg sync.WaitGroup
 		results := make([]error, 2)
 		for i := range results {
 			wg.Add(1)
 			go func(i int) {
 				defer wg.Done()
-				_, results[i] = store.RecoverStartLock("work", dead.OwnerDigest)
+				_, results[i] = (StartLocks{Root: store.Root}).RecoverStartLock("work", dead.OwnerDigest)
 			}(i)
 		}
 		wg.Wait()
@@ -151,7 +151,7 @@ func TestConcurrentRecoveriesRemoveTheDeadLockOnce(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if _, err := store.RecoverStartLock("work", dead.OwnerDigest); err == nil {
+		if _, err := (StartLocks{Root: store.Root}).RecoverStartLock("work", dead.OwnerDigest); err == nil {
 			t.Fatal("a recovery removed a lock taken after it")
 		}
 		unlock()
@@ -190,8 +190,8 @@ func TestARecoveredLockLeavesTheInterruptedStartToResume(t *testing.T) {
 	gone := exitedPID(t)
 	writeLockOwner(t, store, func(o *StartLockOwner) { o.PID, o.ProcessStart = gone, "1" })
 	record, _, _ := store.GetStartRecord("work")
-	dead, _ := store.StartLockState("work")
-	if _, err := store.RecoverStartLock("work", dead.OwnerDigest); err != nil {
+	dead, _ := (StartLocks{Root: store.Root}).StartLockState("work")
+	if _, err := (StartLocks{Root: store.Root}).RecoverStartLock("work", dead.OwnerDigest); err != nil {
 		t.Fatal(err)
 	}
 	if after, _, _ := store.GetStartRecord("work"); after.PlanDigest != record.PlanDigest || after.Phase != "baseline-recorded" {

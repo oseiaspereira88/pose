@@ -37,7 +37,7 @@ func (s Store) VerifyReviewBundle(scope string) (ReviewBundleVerification, error
 			verification.DelegatedHistoryLosses = append(verification.DelegatedHistoryLosses, "the round cannot be derived: "+rerr.Error())
 		} else {
 			verification.Round = round.Number
-			policy, _, _, _ := s.LoadDelegationPolicy()
+			policy, _, _, _ := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 			if threshold := policy.Routing.RoundThresholdOf(); round.Number >= threshold {
 				verification.Warnings = append(verification.Warnings, fmt.Sprintf("%s is in review round %d, at or past the round threshold %d: the rounds are not converging; consider a different agent or a human adjudication", scope, round.Number, threshold))
 			}

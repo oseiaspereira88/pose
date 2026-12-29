@@ -36,9 +36,12 @@ func reportsHistoryDir(projectRoot string) string {
 	return InstancePath(projectRoot, "reports/history")
 }
 
+// ReportCatalogue reads validation history and report bodies.
+type ReportCatalogue struct{ Root string }
+
 // ListReports returns all historical reports from .pose/reports/history/*.jsonl,
 // sorted descending by GeneratedAt so the newest records appear first.
-func (s Store) ListReports() ([]Report, error) {
+func (s ReportCatalogue) ListReports() ([]Report, error) {
 	dir := reportsHistoryDir(s.Root)
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -90,7 +93,7 @@ func (s Store) ListReports() ([]Report, error) {
 
 // GetReport retrieves the full markdown content of a report from .pose/reports/.
 // Filename parameter must be safe from path traversal and restricted to *.md.
-func (s Store) GetReport(filename string) (*Report, error) {
+func (s ReportCatalogue) GetReport(filename string) (*Report, error) {
 	if filename == "" || strings.Contains(filename, "..") || strings.Contains(filename, "/") || strings.Contains(filename, "\\") {
 		return nil, fmt.Errorf("pose: invalid report filename %q", filename)
 	}

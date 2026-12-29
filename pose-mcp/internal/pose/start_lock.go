@@ -187,8 +187,11 @@ func inspectStartLock(root, slug string) *StartLockError {
 	return e
 }
 
+// StartLocks inspects and recovers spec start locks.
+type StartLocks struct{ Root string }
+
 // StartLockState reports the start lock of a spec, if any.
-func (s Store) StartLockState(slug string) (*StartLockError, error) {
+func (s StartLocks) StartLockState(slug string) (*StartLockError, error) {
 	if ValidateSlug(slug) != nil {
 		return nil, startError("invalid-spec")
 	}
@@ -207,7 +210,7 @@ func (s Store) StartLockState(slug string) (*StartLockError, error) {
 // active or unknown owner, or one that changed, is refused. The start record
 // and the spec are not touched: the interrupted intention stays where it was
 // recorded and resumes from there (R7/R8).
-func (s Store) RecoverStartLock(slug, ownerDigest string) (*StartLockError, error) {
+func (s StartLocks) RecoverStartLock(slug, ownerDigest string) (*StartLockError, error) {
 	if ValidateSlug(slug) != nil {
 		return nil, startError("invalid-spec")
 	}

@@ -264,7 +264,7 @@ func (s Store) GetStartStatus(slug string) (StartStatus, error) {
 		return status, err
 	}
 	status.CapabilityAdopt = adopted
-	if lock, err := s.StartLockState(slug); err != nil {
+	if lock, err := (StartLocks{Root: s.Root}).StartLockState(slug); err != nil {
 		status.Reconciliation = append(status.Reconciliation, "start lock is unreadable: "+err.Error())
 	} else {
 		status.Lock = lock

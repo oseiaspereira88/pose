@@ -146,7 +146,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 // handoffAgentReachesFloor refuses a named handoff agent that cannot reach
 // the floor the prior dispatch's opt-in and the plan require.
 func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, agent string) error {
-	policy, _, _, err := store.LoadDelegationPolicy()
+	policy, _, _, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
@@ -154,7 +154,7 @@ func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, 
 	if err != nil {
 		return err
 	}
-	impl, _, err := store.RoutingImplementation(bundle, policy, prior.Lead)
+	impl, _, err := (posemodel.DelegationSettings{Root: store.Root}).RoutingImplementation(bundle, policy, prior.Lead)
 	if err != nil {
 		return err
 	}
@@ -211,7 +211,7 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 	if !found {
 		return "", nil, posemodel.ErrNoReviewerAdapter
 	}
-	policy, _, _, err := store.LoadDelegationPolicy()
+	policy, _, _, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return "", nil, err
 	}
@@ -219,7 +219,7 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 	if err != nil {
 		return "", nil, err
 	}
-	impl, from, err := store.RoutingImplementation(bundle, policy, prior.Lead)
+	impl, from, err := (posemodel.DelegationSettings{Root: store.Root}).RoutingImplementation(bundle, policy, prior.Lead)
 	if err != nil {
 		return "", nil, err
 	}
@@ -323,7 +323,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 		// The action names the level the next agent reaches, down to the
 		// floor, so an unavailable preferred reviewer is not only a wait
 		// (spec pose-reviewer-independence-levels R6).
-		if policy, _, _, perr := store.LoadDelegationPolicy(); perr == nil {
+		if policy, _, _, perr := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy(); perr == nil {
 			if candidate, ok := policy.Agents[agent]; ok {
 				level := posemodel.ReachableReviewerLevel(record.Implementation.Vendor, record.Implementation.Model, candidate.Vendor, candidate.Model)
 				handoff.Why = tr("hands the review to "+agent+" at independence level "+level+", the strongest the floor allows among available agents", "passa a revisão para "+agent+" no nível de independência "+level+", o mais forte que o piso permite entre os agentes disponíveis")

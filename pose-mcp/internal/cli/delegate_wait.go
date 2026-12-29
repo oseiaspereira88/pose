@@ -210,7 +210,7 @@ func detachDelegateRun(root, purpose string, args []string, f delegateFlags, std
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 	}
-	logDir, err := posemodel.Store{Root: pinned}.DelegationSupervisorDir()
+	logDir, err := (posemodel.DelegationActivity{Root: pinned}).DelegationSupervisorDir()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 	}
@@ -374,7 +374,7 @@ wait:
 		// A task keeps its record apart from review runs (R1).
 		recorded := detachedTaskRecorded(pinned, attempt, f)
 		records = delegateTaskRecordPlace(recorded)
-		if dir, err := (posemodel.Store{Root: pinned}).DelegationTaskRecordDir(recorded); err == nil {
+		if dir, err := (posemodel.DelegationTasks{Root: pinned}).DelegationTaskRecordDir(recorded); err == nil {
 			records = filepath.ToSlash(strings.TrimPrefix(dir, pinned+string(filepath.Separator))) + "/"
 		}
 	}
@@ -396,7 +396,7 @@ wait:
 // running or recorded.
 func delegateAttemptReserved(root, attempt string) bool {
 	store := posemodel.Store{Root: root}
-	if store.DelegationActiveMarkerExists(attempt) {
+	if (posemodel.DelegationActivity{Root: store.Root}).DelegationActiveMarkerExists(attempt) {
 		return true
 	}
 	attempts, _, err := store.ListDelegationAttempts()
@@ -432,7 +432,7 @@ func detachedTaskRecorded(root, attempt string, f delegateFlags) bool {
 	if f.record {
 		return true
 	}
-	runs, _ := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	for _, run := range runs {
 		if run.AttemptID == attempt {
 			return run.Recorded
@@ -492,7 +492,7 @@ func cmdDelegateWait(root string, args []string, stdout, stderr io.Writer) int {
 			signalled = true
 		}
 		recheck := core.SystemClock().Now().Add(10 * time.Second)
-		for store.DelegationActiveMarkerExists(attempt.AttemptID) && core.SystemClock().Now().Before(recheck) {
+		for (posemodel.DelegationActivity{Root: store.Root}).DelegationActiveMarkerExists(attempt.AttemptID) && core.SystemClock().Now().Before(recheck) {
 			if !deadline.IsZero() && !core.SystemClock().Now().Before(deadline) {
 				break
 			}

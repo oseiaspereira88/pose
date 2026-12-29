@@ -636,7 +636,7 @@ func activeRuntimeNames(root string) map[string]bool {
 
 func activeRuntimeNamesOf(root string) (map[string]bool, bool) {
 	out := map[string]bool{}
-	markers, lost, err := (Store{Root: root}).ListDelegationActive()
+	markers, lost, err := (DelegationActivity{Root: root}).ListDelegationActive()
 	if err != nil || len(lost) > 0 {
 		return nil, false
 	}

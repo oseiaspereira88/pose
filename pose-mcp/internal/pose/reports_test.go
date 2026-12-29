@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func fixtureReportsStore(t *testing.T) Store {
+func fixtureReportsCatalogue(t *testing.T) ReportCatalogue {
 	t.Helper()
 	root := t.TempDir()
 
@@ -34,11 +34,11 @@ func fixtureReportsStore(t *testing.T) Store {
 	write(".pose/reports/2026-06-11-standard-task-a.md", "# Report A\nPassed standard validation.")
 	write(".pose/reports/2026-06-11-standard-task-b.md", "# Report B\nPassed with warning.")
 
-	return Store{Root: root}
+	return ReportCatalogue{Root: root}
 }
 
 func TestListReports(t *testing.T) {
-	store := fixtureReportsStore(t)
+	store := fixtureReportsCatalogue(t)
 
 	reports, err := store.ListReports()
 	if err != nil {
@@ -75,7 +75,7 @@ func TestListReports(t *testing.T) {
 }
 
 func TestGetReport(t *testing.T) {
-	store := fixtureReportsStore(t)
+	store := fixtureReportsCatalogue(t)
 
 	// Valid read
 	rep, err := store.GetReport("2026-06-11-standard-task-a.md")

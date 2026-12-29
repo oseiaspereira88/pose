@@ -109,7 +109,7 @@ func (s Store) LoadReviewersPolicy() (ReviewersPolicy, bool, error) {
 // of kind: delegation.json (schema 2) projected for that purpose, or
 // reviewers.json (schema 1) through the same conversion.
 func (s Store) LoadReviewersPolicyFor(kind string) (ReviewersPolicy, bool, error) {
-	policy, _, found, err := s.LoadDelegationPolicy()
+	policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found {
 		return ReviewersPolicy{}, false, err
 	}
@@ -722,7 +722,7 @@ func replanContinuation(s continuationPlanner, ctx context.Context, plan Dispatc
 // PlanImplementationWithLead reads the plan's implementation again with the
 // --lead the caller declared, for a bundle that records none (R4), and records
 // the agent as named.
-func (s Store) PlanImplementationWithLead(plan *DispatchPlan, lead string) {
+func (s DelegationSettings) PlanImplementationWithLead(plan *DispatchPlan, lead string) {
 	plan.Routing, plan.Warnings, plan.SameVendorWarning = nil, nil, ""
 	planImplementation(s, plan, lead)
 }
@@ -920,7 +920,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 			return DispatchPlan{}, err
 		}
 	}
-	planImplementation(s, &plan, "")
+	planImplementation(DelegationSettings{Root: s.Root}, &plan, "")
 	plan.provenance, err = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
 	if err != nil {
 		return DispatchPlan{}, err
@@ -1457,7 +1457,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	stopSetup()
 	if plan.Purpose == DelegationPurposeReview && plan.Config.Events == DelegationEventsClaudeStreamJSON {
-		policy, _, found, err := s.LoadDelegationPolicy()
+		policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			return finish(ReviewRunFailed, "review staging policy unavailable")
 		}
@@ -1568,7 +1568,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, err.Error())
 	}
 	unset := []string{}
-	if policy, _, found, perr := s.LoadDelegationPolicy(); perr == nil && found {
+	if policy, _, found, perr := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy(); perr == nil && found {
 		unset = policy.EnvUnset
 	}
 	env, run.EnvRemoved = withoutParentSession(env, unset)

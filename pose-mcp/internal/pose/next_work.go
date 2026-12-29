@@ -161,7 +161,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 			if _, reserved := ledger.Members[sp.Slug]; reserved {
 				continue
 			}
-			lock, err := s.StartLockState(sp.Slug)
+			lock, err := (StartLocks{Root: s.Root}).StartLockState(sp.Slug)
 			if err != nil {
 				return result, err
 			}
@@ -203,7 +203,7 @@ func (s Store) NextWork(query string) (NextWork, error) {
 		}
 		return result, nil
 	}
-	active, losses, err := s.ListDelegationActive()
+	active, losses, err := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 	if err != nil {
 		return result, err
 	}

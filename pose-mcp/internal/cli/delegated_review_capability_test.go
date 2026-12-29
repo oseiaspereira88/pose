@@ -46,7 +46,7 @@ func TestDelegationInitAcceptedOfferCreatesOnlyExecutorTrust(t *testing.T) {
 	if err != nil || !p.DelegatedReview || p.DelegatedReviewAdoptedAt != time.Now().UTC().Format(time.DateOnly) {
 		t.Fatal(p, err)
 	}
-	policy, _, found, err := s.LoadDelegationPolicy()
+	policy, _, found, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found || len(policy.Agents) != 1 || policy.ConclusionsIssuer() == "" {
 		t.Fatal(policy, err)
 	}
@@ -81,7 +81,7 @@ func TestDelegationInitAcceptedOfferCreatesOnlyExecutorTrust(t *testing.T) {
 	if err != nil || !bytes.Equal(keyBefore, keyAfter) {
 		t.Fatal("issuer was replaced", err)
 	}
-	secondPolicy, _, _, err := (posemodel.Store{Root: second}).LoadDelegationPolicy()
+	secondPolicy, _, _, err := (posemodel.DelegationSettings{Root: second}).LoadDelegationPolicy()
 	if err != nil || secondPolicy.ConclusionsIssuer() != policy.ConclusionsIssuer() {
 		t.Fatal(secondPolicy, err)
 	}
@@ -348,7 +348,7 @@ func TestDelegatedReviewCapabilityPersonAndSameModelEscalate(t *testing.T) {
 func TestDelegatedReviewCapabilityRoutesPastASameModelAgent(t *testing.T) {
 	root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
 		s := posemodel.Store{Root: root}
-		p, _, _, err := s.LoadDelegationPolicy()
+		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -434,7 +434,7 @@ func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
 func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T) {
 	root, draft, bundle := cliProvenanceInstance(t, func(root, _ string) {
 		s := posemodel.Store{Root: root}
-		p, _, _, err := s.LoadDelegationPolicy()
+		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -468,7 +468,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 		raw, _ := os.ReadFile(instPath(root, "policy/review.json"))
 		writeCloseoutCLIFile(t, root, ".pose/policy/review.json", strings.Replace(string(raw), `"spec":"different-actor"`, `"spec":"same-actor-separate-execution"`, 1))
 		s := posemodel.Store{Root: root}
-		p, _, _, err := s.LoadDelegationPolicy()
+		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -587,7 +587,7 @@ func TestFixture(t *testing.T) {
 `)
 		writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"proj.fixture","name":"fixture"}`)
 		s := posemodel.Store{Root: root}
-		p, _, _, err := s.LoadDelegationPolicy()
+		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			t.Fatal(err)
 		}

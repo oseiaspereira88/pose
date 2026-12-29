@@ -23,10 +23,13 @@ const cliWaitDelay = 2 * time.Second
 // cliCleanupNote is the cleanup limit an inconclusive result discloses.
 const cliCleanupNote = "the pose process was killed; a process it started may outlive it, and its partial output is incomplete"
 
+// CommandAdapter invokes read commands and validation gates for one project.
+type CommandAdapter struct{ Root string }
+
 // Suggest wraps `pose suggest <type> [--domain d] [--path p] --json`. The
 // CLI stays the deterministic source of truth for the canonical trail
 // (workflow + skill + rules + validation) — ADR-003: adapter, not fork.
-func (s Store) Suggest(ctx context.Context, taskType, domain, relPath string) (any, error) {
+func (s CommandAdapter) Suggest(ctx context.Context, taskType, domain, relPath string) (any, error) {
 	if err := ValidateName(taskType); err != nil {
 		return nil, fmt.Errorf("pose_suggest: invalid task_type: %w", err)
 	}
@@ -64,7 +67,7 @@ func (s Store) Suggest(ctx context.Context, taskType, domain, relPath string) (a
 
 // Followups wraps `pose followups --open|--all --json` — the live backlog
 // of spec follow-ups with lexical near-duplicate candidates (always exit 0).
-func (s Store) Followups(ctx context.Context, all bool) (any, error) {
+func (s CommandAdapter) Followups(ctx context.Context, all bool) (any, error) {
 	scope := "--open"
 	if all {
 		scope = "--all"
@@ -101,7 +104,7 @@ type GateResult struct {
 
 // Check evaluates `pose check` (structural integrity gate). A failing gate
 // is a legitimate result (Passed=false), not a tool error.
-func (s Store) Check(ctx context.Context, strict bool) (*GateResult, error) {
+func (s CommandAdapter) Check(ctx context.Context, strict bool) (*GateResult, error) {
 	return runGate(s.Root, ctx, []string{"check", modeFlag(strict)})
 }
 
@@ -109,14 +112,14 @@ func (s Store) Check(ctx context.Context, strict bool) (*GateResult, error) {
 // required metadata, layout, linked resources and the offline security
 // scan — spec pose-agent-skills-conformance). A failing gate is a
 // legitimate result (Passed=false), not a tool error.
-func (s Store) SkillsCheck(ctx context.Context, strict bool) (*GateResult, error) {
+func (s CommandAdapter) SkillsCheck(ctx context.Context, strict bool) (*GateResult, error) {
 	return runGate(s.Root, ctx, []string{"skills-check", modeFlag(strict)})
 }
 
 // LintSpec evaluates `pose lint-spec <slug>|--all` (spec content + lifecycle
 // gate). Empty slug evaluates every spec. The optional designCheck flag adds
 // the read-only ABM Decisions projection without changing the default gate.
-func (s Store) LintSpec(ctx context.Context, slug string, strict bool, designCheck ...bool) (*GateResult, error) {
+func (s CommandAdapter) LintSpec(ctx context.Context, slug string, strict bool, designCheck ...bool) (*GateResult, error) {
 	target := "--all"
 	if slug != "" {
 		if err := ValidateSlug(slug); err != nil {

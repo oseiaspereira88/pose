@@ -67,7 +67,7 @@ func (s Store) EscalateDelegatedReviewContext(ctx stdcontext.Context, r ActionRe
 	}
 	key := escalationKey(r, cause)
 	marker := escalationMarker(key, cause)
-	unlock, err := lockPrivateNameContext(s.DelegationPrivateDir, ctx, "escalation-locks", digestBytes([]byte(marker)))
+	unlock, err := lockPrivateNameContext((DelegationActivity{Root: s.Root}).DelegationPrivateDir, ctx, "escalation-locks", digestBytes([]byte(marker)))
 	if err != nil {
 		return "", err
 	}
@@ -158,7 +158,7 @@ func (s Store) EscalateDelegatedReviewReplacing(r ActionRequest, cause, question
 		return s.EscalateDelegatedReview(r, cause, question, context, options, now)
 	}
 	marker := escalationMarker(escalationKey(r, cause), cause)
-	unlock, err := lockPrivateName(s.DelegationPrivateDir, "escalation-locks", digestBytes([]byte(marker)))
+	unlock, err := lockPrivateName((DelegationActivity{Root: s.Root}).DelegationPrivateDir, "escalation-locks", digestBytes([]byte(marker)))
 	if err != nil {
 		return "", err
 	}

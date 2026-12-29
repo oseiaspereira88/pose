@@ -326,7 +326,7 @@ func sameImplementation(a, b ReviewBundleImplementation) bool {
 // session's otherwise, with the model from routing.lead_models (R2, R3).
 func (s Store) SealingIdentity(lead string) (ReviewBundleImplementation, string, error) {
 	var leadModels map[string]string
-	if policy, _, found, err := s.LoadDelegationPolicy(); err == nil && found && policy.Routing != nil {
+	if policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy(); err == nil && found && policy.Routing != nil {
 		leadModels = policy.Routing.LeadModels
 	}
 	return EnvironmentSessionIdentity(lead, leadModels)

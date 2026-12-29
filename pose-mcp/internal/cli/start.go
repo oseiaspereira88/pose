@@ -423,7 +423,7 @@ func renderStartLock(r *cliout.Renderer, slug string, lock *posemodel.StartLockE
 // naming the lock the caller inspected.
 func renderStartLockRecovery(r *cliout.Renderer, stdout io.Writer, jsonOutput bool, slug, ownerDigest string, store posemodel.Store) int {
 	result := posemodel.NewOperationResult("start.recover-lock", "spec:"+slug)
-	lock, err := store.RecoverStartLock(slug, ownerDigest)
+	lock, err := (posemodel.StartLocks{Root: store.Root}).RecoverStartLock(slug, ownerDigest)
 	if lock != nil {
 		result.Data = lock
 	}

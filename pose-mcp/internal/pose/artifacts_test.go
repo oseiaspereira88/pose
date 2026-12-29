@@ -92,7 +92,7 @@ func TestIntegration_SuggestDogfood(t *testing.T) {
 		t.Skip("monorepo instance not available (standalone dist repo)")
 	}
 	s := Store{Root: root}
-	out, err := s.Suggest(context.Background(), "feature", "", "")
+	out, err := (CommandAdapter{Root: s.Root}).Suggest(context.Background(), "feature", "", "")
 	if err != nil {
 		t.Fatalf("Suggest(feature): %v", err)
 	}
@@ -103,10 +103,10 @@ func TestIntegration_SuggestDogfood(t *testing.T) {
 	if m["skill"] != "pose-feature" {
 		t.Errorf("skill = %v, want pose-feature", m["skill"])
 	}
-	if _, err := s.Suggest(context.Background(), "tipo-inexistente", "", ""); err == nil {
+	if _, err := (CommandAdapter{Root: s.Root}).Suggest(context.Background(), "tipo-inexistente", "", ""); err == nil {
 		t.Error("expected CLI error for unknown task type")
 	}
-	if _, err := s.Suggest(context.Background(), "feature", "", "../escape"); err == nil {
+	if _, err := (CommandAdapter{Root: s.Root}).Suggest(context.Background(), "feature", "", "../escape"); err == nil {
 		t.Error("expected path validation error")
 	}
 }
@@ -124,7 +124,7 @@ func TestIntegration_GatesDogfood(t *testing.T) {
 	s := Store{Root: root}
 	ctx := context.Background()
 
-	fu, err := s.Followups(ctx, false)
+	fu, err := (CommandAdapter{Root: s.Root}).Followups(ctx, false)
 	if err != nil {
 		t.Fatalf("Followups: %v", err)
 	}
@@ -132,7 +132,7 @@ func TestIntegration_GatesDogfood(t *testing.T) {
 		t.Errorf("followups shape unexpected: %v", fu)
 	}
 
-	check, err := s.Check(ctx, true)
+	check, err := (CommandAdapter{Root: s.Root}).Check(ctx, true)
 	if err != nil {
 		t.Fatalf("Check: %v", err)
 	}
@@ -140,7 +140,7 @@ func TestIntegration_GatesDogfood(t *testing.T) {
 		t.Errorf("check --strict should pass on this repo: %+v", check)
 	}
 
-	lint, err := s.LintSpec(ctx, "semql-entity-aliases", true)
+	lint, err := (CommandAdapter{Root: s.Root}).LintSpec(ctx, "semql-entity-aliases", true)
 	if err != nil {
 		t.Fatalf("LintSpec: %v", err)
 	}
@@ -151,7 +151,7 @@ func TestIntegration_GatesDogfood(t *testing.T) {
 		t.Errorf("command echo = %q", lint.Command)
 	}
 
-	if _, err := s.LintSpec(ctx, "../escape", true); err == nil {
+	if _, err := (CommandAdapter{Root: s.Root}).LintSpec(ctx, "../escape", true); err == nil {
 		t.Error("expected slug validation error")
 	}
 }

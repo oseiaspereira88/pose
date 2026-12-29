@@ -106,23 +106,23 @@ func TestDelegationMigrationKeepsUnsharedBudgetsPerAgent(t *testing.T) {
 func TestDelegationPolicyFilesAreExclusive(t *testing.T) {
 	root := t.TempDir()
 	s := Store{Root: root}
-	if _, _, found, err := s.LoadDelegationPolicy(); found || err != nil {
+	if _, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy(); found || err != nil {
 		t.Fatalf("no policy: found=%v err=%v", found, err)
 	}
 	writePolicy(t, root, reviewersPolicyPath, legacyReviewersFixture)
-	policy, path, found, err := s.LoadDelegationPolicy()
+	policy, path, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found || path != reviewersPolicyPath || len(policy.Agents) != 2 {
 		t.Fatalf("schema 1 alone: path=%s found=%v err=%v", path, found, err)
 	}
 	converted, _, _ := MigrateReviewersPolicyFile(NativeFiles(), root)
 	writePolicy(t, root, delegationPolicyPath, string(converted))
-	if _, _, _, err := s.LoadDelegationPolicy(); !errors.Is(err, ErrDelegationPolicyConflict) {
+	if _, _, _, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy(); !errors.Is(err, ErrDelegationPolicyConflict) {
 		t.Fatalf("both files must be refused, got %v", err)
 	}
 	if err := os.Remove(filepath.Join(root, filepath.FromSlash(reviewersPolicyPath))); err != nil {
 		t.Fatal(err)
 	}
-	policy2, path, found, err := s.LoadDelegationPolicy()
+	policy2, path, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found || path != delegationPolicyPath || !reflect.DeepEqual(policy2.reviewersView("review"), policy.reviewersView("review")) {
 		t.Fatalf("schema 2 must read as the converted schema 1: path=%s err=%v", path, err)
 	}

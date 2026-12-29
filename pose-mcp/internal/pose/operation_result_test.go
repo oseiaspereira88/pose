@@ -28,7 +28,7 @@ func TestAGateKilledByItsDeadlineIsInconclusiveNotFailed(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	started := time.Now()
-	gate, err := Store{Root: t.TempDir()}.Check(ctx, true)
+	gate, err := (CommandAdapter{Root: t.TempDir()}).Check(ctx, true)
 	if elapsed := time.Since(started); elapsed > 10*time.Second {
 		t.Fatalf("the stopped gate held the call for %s", elapsed)
 	}
@@ -45,7 +45,7 @@ func TestACancelledGateIsInconclusive(t *testing.T) {
 	fakePoseExecutable(t, "sleep 30")
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() { time.Sleep(200 * time.Millisecond); cancel() }()
-	_, err := Store{Root: t.TempDir()}.LintSpec(ctx, "", true)
+	_, err := (CommandAdapter{Root: t.TempDir()}).LintSpec(ctx, "", true)
 	var inconclusive *GateExecutionError
 	if !errors.As(err, &inconclusive) || inconclusive.Cause != ExecutionCauseCanceled {
 		t.Fatalf("a cancelled gate was not inconclusive: %v", err)
@@ -54,12 +54,12 @@ func TestACancelledGateIsInconclusive(t *testing.T) {
 
 func TestAGateThatExitsNonZeroInTimeIsStillAVerdict(t *testing.T) {
 	fakePoseExecutable(t, "echo 'check: 1 error'\nexit 1")
-	gate, err := Store{Root: t.TempDir()}.Check(context.Background(), false)
+	gate, err := (CommandAdapter{Root: t.TempDir()}).Check(context.Background(), false)
 	if err != nil || gate == nil || gate.Passed || gate.ExitCode != 1 || !strings.Contains(gate.Output, "1 error") {
 		t.Fatalf("a finished failing gate is not a verdict: %+v %v", gate, err)
 	}
 	fakePoseExecutable(t, "echo ok")
-	gate, err = Store{Root: t.TempDir()}.Check(context.Background(), false)
+	gate, err = (CommandAdapter{Root: t.TempDir()}).Check(context.Background(), false)
 	if err != nil || gate == nil || !gate.Passed {
 		t.Fatalf("a passing gate is not a verdict: %+v %v", gate, err)
 	}
@@ -69,7 +69,7 @@ func TestAJSONQueryKilledByItsDeadlineIsInconclusive(t *testing.T) {
 	fakePoseExecutable(t, "sleep 30")
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
-	_, err := Store{Root: t.TempDir()}.Followups(ctx, false)
+	_, err := (CommandAdapter{Root: t.TempDir()}).Followups(ctx, false)
 	var inconclusive *GateExecutionError
 	if !errors.As(err, &inconclusive) || inconclusive.Cause != ExecutionCauseDeadline {
 		t.Fatalf("a killed query was not inconclusive: %v", err)

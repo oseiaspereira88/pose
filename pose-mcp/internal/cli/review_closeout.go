@@ -636,7 +636,7 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 			render(stdout, stderr).Field("review_bundle.reviewer_levels", reviewerLevelsLine(root, bundle.Payload.Plan))
 			// Each configured agent with the level it reaches against this
 			// bundle's implementation (batch round 24, F7).
-			if policy, _, _, perr := (posemodel.Store{Root: root}).LoadDelegationPolicy(); perr == nil {
+			if policy, _, _, perr := (posemodel.DelegationSettings{Root: root}).LoadDelegationPolicy(); perr == nil {
 				impl := bundle.Payload.Implementation
 				// A read-only explain prepares the bundle without an identity:
 				// the sealed bundle that governs its content holds the
@@ -972,7 +972,7 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	store := cliGovernedStore(root)
-	if runID != "" && store.IsDelegationTaskRun(runID) {
+	if runID != "" && (posemodel.DelegationTasks{Root: store.Root}).IsDelegationTaskRun(runID) {
 		render(stdout, stderr).Failure("pose review attest: " + strings.TrimPrefix(posemodel.ErrDelegationTaskRun(runID).Error(), "pose: "))
 		return 1
 	}

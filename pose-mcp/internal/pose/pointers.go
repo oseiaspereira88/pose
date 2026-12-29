@@ -44,7 +44,7 @@ func (s Store) ResolvePointer(ref string) (ok bool, reason string) {
 		}
 		return true, ""
 	case "knowledge":
-		entries, err := s.ListKnowledge()
+		entries, err := (KnowledgeCatalogue{Root: s.Root, FS: s.FS}).ListKnowledge()
 		if err != nil {
 			return false, fmt.Sprintf("knowledge listing unavailable: %v", err)
 		}

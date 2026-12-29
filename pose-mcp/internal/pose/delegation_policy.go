@@ -314,10 +314,13 @@ const delegationArchivePath = ".pose/policy-migrations/reviewers.json"
 // ErrDelegationPolicyConflict means both policy files exist.
 var ErrDelegationPolicyConflict = errors.New("pose: both .pose/policy/delegation.json and .pose/policy/reviewers.json exist; keep delegation.json and remove reviewers.json (pose update converts one into the other)")
 
+// DelegationSettings resolves project policy and implementation routing.
+type DelegationSettings struct{ Root string }
+
 // LoadDelegationPolicy reads the schema 2 policy. With only reviewers.json it
 // returns that policy converted, so every reader sees schema 2; with both it
 // refuses. found is false when neither exists.
-func (s Store) LoadDelegationPolicy() (DelegationPolicy, string, bool, error) {
+func (s DelegationSettings) LoadDelegationPolicy() (DelegationPolicy, string, bool, error) {
 	raw2, err2 := ReadReviewAdapterFile(filepath.Join(InstancePath(s.Root, delegationPolicyPath)), 1<<20)
 	raw1, err1 := ReadReviewAdapterFile(filepath.Join(InstancePath(s.Root, reviewersPolicyPath)), 1<<20)
 	if err2 != nil && !errors.Is(err2, os.ErrNotExist) {

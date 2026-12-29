@@ -47,7 +47,7 @@ func TestDelegationStallNeedsSilenceAndADeadOwner(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			active, _, err := s.ListDelegationActive()
+			active, _, err := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 			if err != nil {
 				t.Error(err)
 				return
@@ -98,9 +98,9 @@ func TestDelegationMarkerBeats(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer stop()
-	first, _, _ := s.ListDelegationActive()
+	first, _, _ := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 	time.Sleep(300 * time.Millisecond)
-	later, _, _ := s.ListDelegationActive()
+	later, _, _ := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 	if len(first) != 1 || len(later) != 1 || later[0].HeartbeatAt <= first[0].HeartbeatAt || later[0].StalledAt != "" {
 		t.Fatalf("no heartbeat: %+v then %+v", first, later)
 	}

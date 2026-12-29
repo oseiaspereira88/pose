@@ -145,7 +145,7 @@ func resumeRefusalReseals(err error) bool {
 // call: its reviewer answered from the brief alone. Events that cannot be
 // read never count as no call.
 func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
-	events, err := store.ReadDelegationEvents(run)
+	events, err := (posemodel.DelegationActivity{Root: store.Root}).ReadDelegationEvents(run)
 	if err != nil || len(events) == 0 {
 		return false
 	}
@@ -161,7 +161,7 @@ func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
 	// Stream10); a decoded result alone, as a Claude result event, is a
 	// structured answer and is read (batch round 33, Claude11).
 	structured := false
-	if policy, _, found, perr := store.LoadDelegationPolicy(); perr == nil && found {
+	if policy, _, found, perr := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy(); perr == nil && found {
 		if agent, ok := policy.Agents[run.Adapter]; ok && agent.Events != "" && agent.Events != posemodel.DelegationEventsPlain {
 			structured = true
 		}

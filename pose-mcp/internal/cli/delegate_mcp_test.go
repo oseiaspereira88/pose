@@ -385,7 +385,7 @@ func TestDelegateToolsOverMCPReturnAnExistingTaskContinuation(t *testing.T) {
 					initial = append(initial, "--record")
 				}
 				runPoseSplit(t, root, initial...)
-				runs, lost := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+				runs, lost := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 				if len(runs) != 1 || len(lost) > 0 {
 					t.Fatalf("runs %d, lost %v", len(runs), lost)
 				}
@@ -408,7 +408,7 @@ func TestDelegateToolsOverMCPReturnAnExistingTaskContinuation(t *testing.T) {
 				if again["attempt"] != attempt || again["refused"] != nil || code != 0 || !strings.Contains(out, attempt) {
 					t.Fatalf("repeated: MCP %v, --detach %d %s", again, code, out)
 				}
-				after, _ := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+				after, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 				if len(after) != 2 {
 					t.Fatalf("a repeat ran an agent: %d runs", len(after))
 				}

@@ -585,6 +585,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			})
 		}()
 	}
+	commands := pose.CommandAdapter{Root: store.Root}
+	knowledgeCatalogue := pose.KnowledgeCatalogue{Root: store.Root, FS: store.FS}
+	reportCatalogue := pose.ReportCatalogue{Root: store.Root}
 	switch name {
 	case "pose_delegate_start", "pose_delegate_status", "pose_delegate_wait", "pose_delegate_resume", "pose_delegate_handoff":
 		return s.dispatchDelegate(ctx, store.Root, name, args)
@@ -1510,7 +1513,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.TaskType == "" {
 			return nil, fmt.Errorf("pose_suggest: required argument %q missing", "task_type")
 		}
-		return store.Suggest(ctx, a.TaskType, a.Domain, a.Path)
+		return commands.Suggest(ctx, a.TaskType, a.Domain, a.Path)
 	case "pose_get_workflow":
 		var a struct {
 			Name string `json:"name"`
@@ -1634,7 +1637,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			return store.PreviewResidualTriage(*a.Triage)
 		}
-		return store.Followups(ctx, a.All)
+		return commands.Followups(ctx, a.All)
 	case "pose_check":
 		var a struct {
 			Strict *bool `json:"strict"`
@@ -1642,7 +1645,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_check: invalid arguments")
 		}
-		return store.Check(ctx, a.Strict == nil || *a.Strict)
+		return commands.Check(ctx, a.Strict == nil || *a.Strict)
 	case "pose_extension_list":
 		items, err := store.ListExtensions()
 		if err != nil {
@@ -1656,7 +1659,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_skills_check: invalid arguments")
 		}
-		return store.SkillsCheck(ctx, a.Strict == nil || *a.Strict)
+		return commands.SkillsCheck(ctx, a.Strict == nil || *a.Strict)
 	case "pose_lint_spec":
 		var a struct {
 			Slug        string `json:"slug"`
@@ -1666,7 +1669,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_lint_spec: invalid arguments")
 		}
-		return store.LintSpec(ctx, a.Slug, a.Strict == nil || *a.Strict, a.DesignCheck != nil && *a.DesignCheck)
+		return commands.LintSpec(ctx, a.Slug, a.Strict == nil || *a.Strict, a.DesignCheck != nil && *a.DesignCheck)
 	case "pose_list_knowledge":
 		var a struct {
 			Cursor string `json:"cursor"`
@@ -1679,7 +1682,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		items, err := store.ListKnowledge()
+		items, err := knowledgeCatalogue.ListKnowledge()
 		if err != nil {
 			return nil, err
 		}
@@ -1699,7 +1702,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_get_knowledge: required argument %q missing", "slug")
 		}
-		return store.GetKnowledge(a.Slug)
+		return knowledgeCatalogue.GetKnowledge(a.Slug)
 	case "pose_list_reports":
 		var a struct {
 			Cursor string `json:"cursor"`
@@ -1712,7 +1715,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		reports, err := store.ListReports()
+		reports, err := reportCatalogue.ListReports()
 		if err != nil {
 			return nil, err
 		}
@@ -1732,7 +1735,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Filename == "" {
 			return nil, fmt.Errorf("pose_get_report: required argument %q missing", "filename")
 		}
-		return store.GetReport(a.Filename)
+		return reportCatalogue.GetReport(a.Filename)
 	case "pose_get_skill":
 		var a struct {
 			Name string `json:"name"`

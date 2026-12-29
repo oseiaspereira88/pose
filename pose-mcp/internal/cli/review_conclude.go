@@ -45,7 +45,7 @@ func cmdReviewConclude(root string, args []string, stdout, stderr io.Writer) int
 	}
 	store := cliGovernedStore(root)
 	if issuer == "" {
-		policy, _, _, err := store.LoadDelegationPolicy()
+		policy, _, _, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 		if err != nil {
 			render(stdout, stderr).Failure("pose review conclude: " + strings.TrimPrefix(err.Error(), "pose: "))
 			return 1
@@ -309,7 +309,7 @@ func delegateConcludeNextStep(store posemodel.Store, run posemodel.ReviewRun) st
 		return ""
 	}
 	command := "pose review conclude " + run.RunID
-	if policy, _, found, err := store.LoadDelegationPolicy(); err != nil || !found || policy.ConclusionsIssuer() == "" {
+	if policy, _, found, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy(); err != nil || !found || policy.ConclusionsIssuer() == "" {
 		command += " --issuer <name>"
 	}
 	return "pose delegate: nothing concluded this run automatically; preview its conclusion with `" + command + "`, then record it with `" + command + " --apply`"

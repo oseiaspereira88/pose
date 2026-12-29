@@ -163,7 +163,7 @@ func TestReviewPrivatePlacementConcurrent(t *testing.T) {
 			if _, err := saveReviewSession(s.Root, "synthetic"); err != nil && !errors.Is(err, errReviewPrivate) {
 				t.Error(err)
 			}
-			if _, err := s.DelegationPrivateDir("supervisors"); err != nil && !errors.Is(err, errReviewPrivate) {
+			if _, err := (DelegationActivity{Root: s.Root}).DelegationPrivateDir("supervisors"); err != nil && !errors.Is(err, errReviewPrivate) {
 				t.Error(err)
 			}
 		})
@@ -172,7 +172,7 @@ func TestReviewPrivatePlacementConcurrent(t *testing.T) {
 	if got, err := readReviewSession(s.Root, digestBytes([]byte("synthetic"))); err != nil || got != "synthetic" {
 		t.Fatal("no intact session after concurrent creation", err)
 	}
-	if _, err := s.DelegationPrivateDir("../outside"); err == nil {
+	if _, err := (DelegationActivity{Root: s.Root}).DelegationPrivateDir("../outside"); err == nil {
 		t.Fatal("unconfined subdirectory")
 	}
 }

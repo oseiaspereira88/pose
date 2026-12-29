@@ -41,7 +41,7 @@ func delegatedReviewCatalogEntry() CatalogEntry {
 			if err := ValidateDelegationPaths(root); err != nil {
 				return err.Error()
 			}
-			policy, _, found, err := (Store{Root: root, FS: docs.FS}).LoadDelegationPolicy()
+			policy, _, found, err := (DelegationSettings{Root: root}).LoadDelegationPolicy()
 			if err != nil {
 				return "delegation policy is invalid: " + err.Error()
 			}
@@ -143,7 +143,7 @@ func (d PolicyDocs) publishDelegationActivation(store Store, review []byte) erro
 }
 
 func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byte, read func(string, int64) ([]byte, error)) error {
-	unlock, err := lockPrivateName(store.DelegationPrivateDir, "adoption-locks", "delegated-review")
+	unlock, err := lockPrivateName((DelegationActivity{Root: store.Root}).DelegationPrivateDir, "adoption-locks", "delegated-review")
 	if err != nil {
 		return err
 	}
@@ -151,7 +151,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 	if err := ValidateDelegationPaths(store.Root); err != nil {
 		return err
 	}
-	_, path, found, err := store.LoadDelegationPolicy()
+	_, path, found, err := (DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
@@ -189,7 +189,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 		unsynced = err
 	}
 	after, readErr := read(InstancePath(store.Root, path), 1<<20)
-	_, currentPath, currentFound, policyErr := store.LoadDelegationPolicy()
+	_, currentPath, currentFound, policyErr := (DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if readErr == nil && bytes.Equal(before, after) && policyErr == nil && currentFound && currentPath == path {
 		if unsynced != nil {
 			return fmt.Errorf("activation published; inspect its unconfirmed durability before relying on persistence: %w", unsynced)

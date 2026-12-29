@@ -186,7 +186,7 @@ func (w *delegationLiveWriter) Close() {
 // ReadDelegationLiveEvents reads the live events of a running attempt from
 // the given byte offset, returning the complete events and the offset after
 // them; a missing file reads as none.
-func (s Store) ReadDelegationLiveEvents(attempt string, offset int64) ([]DelegationEvent, int64, error) {
+func (s DelegationActivity) ReadDelegationLiveEvents(attempt string, offset int64) ([]DelegationEvent, int64, error) {
 	if !validAttemptFileName(attempt) {
 		return nil, offset, nil
 	}

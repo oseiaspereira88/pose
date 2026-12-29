@@ -1066,7 +1066,7 @@ func (inv doctorInvocation) runDoctorDiagnostics(locale cliLocale) (root string,
 			// A delegation profile whose dependencies are not installed would start and
 			// fail, or run without the guarantee it names: say so before it is used (spec
 			// pose-claude-sandboxed-profile).
-			if policy, _, found, policyErr := (posemodel.Store{Root: root}).LoadDelegationPolicy(); policyErr == nil && found {
+			if policy, _, found, policyErr := (posemodel.DelegationSettings{Root: root}).LoadDelegationPolicy(); policyErr == nil && found {
 				for _, name := range policy.DeclaredAgentNames() {
 					agent := policy.Agents[name]
 					for access, missing := range agent.MissingRequirements() {

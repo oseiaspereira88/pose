@@ -33,8 +33,8 @@ type DelegationHookOutcome struct {
 
 // RunDelegationTerminalHook runs the hook of run's agent, or else of its
 // purpose; nil when neither declares one.
-func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
-	policy, _, found, err := s.LoadDelegationPolicy()
+func (s DelegationActivity) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
+	policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found || run.RunID == "" {
 		return nil
 	}
@@ -119,7 +119,7 @@ func recordDelegationHook(projectRoot string, outcome DelegationHookOutcome) {
 }
 
 // ReadDelegationHook reads the hook outcome recorded for runID, if any.
-func (s Store) ReadDelegationHook(runID string) *DelegationHookOutcome {
+func (s DelegationActivity) ReadDelegationHook(runID string) *DelegationHookOutcome {
 	if !validAttemptFileName(runID) {
 		return nil
 	}

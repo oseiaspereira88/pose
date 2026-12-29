@@ -299,7 +299,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	section := handoffSectionFor(s.ReadDelegationEvents, *prior)
+	section := handoffSectionFor((DelegationActivity{Root: s.Root}).ReadDelegationEvents, *prior)
 	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched, prior.BatchCommitsRange)
 	handoffBrief := brief
 	handoffBrief.Text = brief.Text + batchSection + section
@@ -367,7 +367,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 		timeout = total - spent
 	}
 	plan.processTimeout = timeout
-	planImplementation(s, &plan, prior.Lead)
+	planImplementation(DelegationSettings{Root: s.Root}, &plan, prior.Lead)
 	plan.provenance, e = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
 	if e != nil {
 		return DispatchPlan{}, e

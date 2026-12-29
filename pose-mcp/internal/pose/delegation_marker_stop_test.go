@@ -107,7 +107,7 @@ func TestAStoppedRunsHeartbeatCannotBringItsMarkerBack(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.RequestDelegationCancel("att-cancel"); err != nil {
+	if _, err := (DelegationActivity{Root: s.Root}).RequestDelegationCancel("att-cancel"); err != nil {
 		t.Fatal(err)
 	}
 	select {

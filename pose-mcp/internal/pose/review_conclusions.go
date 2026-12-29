@@ -512,7 +512,7 @@ func (s Store) ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (
 
 func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error) {
 	if apply {
-		unlock, err := lockReviewConclusion(s.DelegationPrivateDir, id)
+		unlock, err := lockReviewConclusion((DelegationActivity{Root: s.Root}).DelegationPrivateDir, id)
 		if err != nil {
 			return ReviewConclusion{}, err
 		}
@@ -814,7 +814,7 @@ func (s Store) AutoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConcl
 		if err != nil {
 			return err
 		}
-		conclusion, err = autoConcludeReviewRun(guarded, fresh, now)
+		conclusion, err = autoConcludeReviewRun(guarded, DelegationSettings{Root: guarded.Root}, fresh, now)
 		return err
 	})
 	return conclusion, err
@@ -823,10 +823,9 @@ func (s Store) AutoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConcl
 type conclusionPolicy interface {
 	ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error)
 	DelegatedReviewExecutionRequired(target string) (bool, error)
-	LoadDelegationPolicy() (DelegationPolicy, string, bool, error)
 }
 
-func autoConcludeReviewRun(s conclusionPolicy, run ReviewRun, now time.Time) (*ReviewConclusion, error) {
+func autoConcludeReviewRun(s conclusionPolicy, settings DelegationSettings, run ReviewRun, now time.Time) (*ReviewConclusion, error) {
 	if run.Kind != ReviewBriefKindReview && run.Kind != ReviewBriefKindAdjudication && run.Kind != ReviewBriefKindSmoke || run.Status != ReviewRunCompleted || run.RunID == "" {
 		return nil, nil
 	}
@@ -834,7 +833,7 @@ func autoConcludeReviewRun(s conclusionPolicy, run ReviewRun, now time.Time) (*R
 	if err != nil || !required {
 		return nil, err
 	}
-	policy, _, found, err := s.LoadDelegationPolicy()
+	policy, _, found, err := settings.LoadDelegationPolicy()
 	if err != nil || !found || policy.ConclusionsIssuer() == "" {
 		return nil, err
 	}

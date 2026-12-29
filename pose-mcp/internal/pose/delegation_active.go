@@ -236,10 +236,13 @@ func validRunToken(token string) bool {
 	return err == nil
 }
 
+// DelegationActivity manages live attempts, cancellation, events and terminal hooks.
+type DelegationActivity struct{ Root string }
+
 // ListDelegationActive reads the markers with the liveness of their owners,
 // and returns as losses the markers it cannot read: a run it cannot observe is
 // reported, never listed as running nor left out in silence.
-func (s Store) ListDelegationActive() ([]DelegationActiveRun, []string, error) {
+func (s DelegationActivity) ListDelegationActive() ([]DelegationActiveRun, []string, error) {
 	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if errors.Is(err, os.ErrNotExist) {
 		return []DelegationActiveRun{}, nil, nil
@@ -291,7 +294,7 @@ var ErrDelegationNotActive = errors.New("pose: the run is not running")
 
 // RequestDelegationCancel asks the process running attempt to stop. A marker
 // whose owner is proven dead is not cancelled: nothing runs to stop.
-func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, error) {
+func (s DelegationActivity) RequestDelegationCancel(attempt string) (DelegationActiveRun, error) {
 	active, _, err := s.ListDelegationActive()
 	if err != nil {
 		return DelegationActiveRun{}, err
@@ -327,7 +330,7 @@ func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, err
 
 // DelegationRunActive reports whether the run marker names is still the
 // running run of its attempt.
-func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
+func (s DelegationActivity) DelegationRunActive(marker DelegationActiveRun) bool {
 	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return false
@@ -342,7 +345,7 @@ func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
 
 // DelegationPrivateDir is a directory of the engine's private delegation
 // state, created without following a link; Git ignores the whole private tree.
-func (s Store) DelegationPrivateDir(name string) (string, error) {
+func (s DelegationActivity) DelegationPrivateDir(name string) (string, error) {
 	_, err := resolveDelegationActiveDir(s.Root, true)
 	var dir string
 	if err == nil {
@@ -365,7 +368,7 @@ func (s Store) DelegationPrivateDir(name string) (string, error) {
 // whether attempt still has a marker: a waiter checks this cheaply and reads
 // the history only when it is gone (spec
 // pose-delegated-review-completion-signal R3).
-func (s Store) DelegationActiveMarkerExists(attempt string) bool {
+func (s DelegationActivity) DelegationActiveMarkerExists(attempt string) bool {
 	if !validAttemptFileName(attempt) {
 		return false
 	}

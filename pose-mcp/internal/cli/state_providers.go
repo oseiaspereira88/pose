@@ -188,7 +188,7 @@ func provideCapabilities(store pose.Store) string {
 func provideDecisionsKnowledge(store pose.Store) string {
 	adrPaths, _ := filepath.Glob(pose.InstancePath(store.Root, "adr/*.md"))
 	sort.Strings(adrPaths)
-	entries, err := store.ListKnowledge()
+	entries, err := (pose.KnowledgeCatalogue{Root: store.Root, FS: store.FS}).ListKnowledge()
 	if err != nil {
 		entries = nil
 	}
@@ -218,7 +218,7 @@ func provideDecisionsKnowledge(store pose.Store) string {
 func provideValidationEvidence(store pose.Store) string {
 	var lines []string
 
-	reports, err := store.ListReports()
+	reports, err := (pose.ReportCatalogue{Root: store.Root}).ListReports()
 	switch {
 	case err != nil:
 		lines = append(lines, fmt.Sprintf("- execution history: erro ao carregar (%v)", err))
