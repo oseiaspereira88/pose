@@ -307,7 +307,7 @@ func TestAnUnreadablePersistedComponentStateIsNotDropped(t *testing.T) {
 	store := posemodel.Store{Root: root}
 	writeCloseoutCLIFile(t, root, ".pose/state/components/other.json", `{"component_slug":"other","path":"oth`)
 	fresh := &posemodel.ComponentDiscoveryState{ComponentSlug: "fresh", Status: "verified", CompletenessScore: 1}
-	merged := mergeWithPersistedComponentStates(store, []*posemodel.ComponentDiscoveryState{fresh})
+	merged := mergeWithPersistedComponentStates(posemodel.Assessments(store), []*posemodel.ComponentDiscoveryState{fresh})
 	if len(merged) != 2 {
 		t.Fatalf("merged = %d, want the fresh component and the unreadable one", len(merged))
 	}
@@ -332,7 +332,7 @@ func TestThePersistedStateLossKeepsTheKindOfItsFailure(t *testing.T) {
 		"future":    {`{"schema_version":99,"component_slug":"other"}`, posemodel.LossUnsupported},
 	} {
 		writeCloseoutCLIFile(t, root, ".pose/state/components/other.json", c.body)
-		merged := mergeWithPersistedComponentStates(store, nil)
+		merged := mergeWithPersistedComponentStates(posemodel.Assessments(store), nil)
 		if len(merged) != 1 || len(merged[0].Coverage.Losses) != 1 || merged[0].Coverage.Losses[0].Kind != c.kind {
 			t.Errorf("%s: %+v", name, merged)
 		}

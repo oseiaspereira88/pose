@@ -599,7 +599,7 @@ func resealAfter(t *testing.T, f runProvenanceFixture) ReviewBundle {
 	if err := os.WriteFile(path, raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	bundle, err := sealReviewBundle(f.store, "spec:backend", nil, false, "", time.Now())
+	bundle, err := sealReviewBundle(Sealer(f.store), "spec:backend", nil, false, "", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

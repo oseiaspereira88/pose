@@ -251,7 +251,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 		step(CloseoutStepVerify, CloseoutStateDone, "")
 	case "ready-for-review":
 		sealedOK("a current sealed bundle exists")
-		prepared, prepErr := s.PrepareReviewAttestation(plan.BundleID, "agent:closeout-plan", engineEffects().Now())
+		prepared, prepErr := Attestations(s).PrepareReviewAttestation(plan.BundleID, "agent:closeout-plan", engineEffects().Now())
 		switch {
 		case prepErr != nil:
 			step(CloseoutStepMechanical, CloseoutStateBlocked, prepErr.Error())

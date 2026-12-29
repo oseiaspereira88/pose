@@ -41,7 +41,7 @@ func TestCausalityCutoffStampsOnlyScopesCreatedOnOrAfterTheDate(t *testing.T) {
 				p["causality_closeout_adopted_at"] = cutoff
 			}
 		})
-		bundle, err := store.PrepareReviewBundle("spec:backend")
+		bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}

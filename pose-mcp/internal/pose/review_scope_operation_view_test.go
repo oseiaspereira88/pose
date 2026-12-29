@@ -131,13 +131,13 @@ func TestGovernanceReadViewScopeCoordinatorHistoricalApprovalAndLaterRejection(t
 			store, _, now := retentionFixture(t)
 			if reject {
 				addMatrixCheck(t, store)
-				next, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+				next, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 				if err != nil {
 					t.Fatal(err)
 				}
 				att := approvedBundleAttestation(next, "agent:later")
 				att.Decision = "rejected"
-				if _, err := store.RecordReviewAttestation(att, now.Add(3*time.Minute)); err != nil {
+				if _, err := Attestations(store).RecordReviewAttestation(att, now.Add(3*time.Minute)); err != nil {
 					t.Fatal(err)
 				}
 			}

@@ -58,7 +58,7 @@ func TestSignedPreviewIsWhatTheEnvelopeRecordsAndTheConfirmationIsVerified(t *te
 	f := verifiedAuthorityFixture(t, "different-actor")
 	trustHumanAuthority(t, f)
 	resealAfterPolicyChange(t, &f)
-	completed, canonical, err := f.store.SignableReviewAttestation(confirmationDraft(f, "human:maintainer", "human"), f.now)
+	completed, canonical, err := Attestations(f.store).SignableReviewAttestation(confirmationDraft(f, "human:maintainer", "human"), f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -75,7 +75,7 @@ func TestSignedPreviewIsWhatTheEnvelopeRecordsAndTheConfirmationIsVerified(t *te
 	if _, err := os.Stat(filepath.Join(f.root, ".pose/review-attestations", completed.AttestationID+".json")); err == nil {
 		t.Fatal("the preview recorded the attestation")
 	}
-	recorded, err := f.store.RecordReviewAttestationEnvelope(signEnvelope(f, completed, canonical), true)
+	recorded, err := Attestations(f.store).RecordReviewAttestationEnvelope(signEnvelope(f, completed, canonical), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -94,20 +94,20 @@ func TestAnEnvelopeOverOtherContentIsRefused(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "different-actor")
 	trustHumanAuthority(t, f)
 	resealAfterPolicyChange(t, &f)
-	completed, canonical, err := f.store.SignableReviewAttestation(confirmationDraft(f, "human:maintainer", "human"), f.now)
+	completed, canonical, err := Attestations(f.store).SignableReviewAttestation(confirmationDraft(f, "human:maintainer", "human"), f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	tampered := completed
 	tampered.Decision = "approved-with-reservations"
-	if _, err := f.store.RecordReviewAttestationEnvelope(signEnvelope(f, tampered, canonical), true); err == nil || !strings.Contains(err.Error(), "signature") {
+	if _, err := Attestations(f.store).RecordReviewAttestationEnvelope(signEnvelope(f, tampered, canonical), true); err == nil || !strings.Contains(err.Error(), "signature") {
 		t.Fatalf("content changed after signing was recorded: %v", err)
 	}
 	stranger := f
 	seed := make([]byte, ed25519.SeedSize)
 	stranger.private = ed25519.NewKeyFromSeed(seed)
 	stranger.public = stranger.private.Public().(ed25519.PublicKey)
-	if _, err := f.store.RecordReviewAttestationEnvelope(signEnvelope(stranger, completed, canonical), true); err == nil || !strings.Contains(err.Error(), "untrusted") {
+	if _, err := Attestations(f.store).RecordReviewAttestationEnvelope(signEnvelope(stranger, completed, canonical), true); err == nil || !strings.Contains(err.Error(), "untrusted") {
 		t.Fatalf("an untrusted key was accepted: %v", err)
 	}
 	entries, _ := os.ReadDir(filepath.Join(f.root, ".pose/review-attestations"))
@@ -121,11 +121,11 @@ func TestAnAgentConfirmationStaysDeclared(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "different-actor")
 	trustHumanAuthority(t, f)
 	resealAfterPolicyChange(t, &f)
-	completed, canonical, err := f.store.SignableReviewAttestation(confirmationDraft(f, "agent:reviewer", "agent"), f.now)
+	completed, canonical, err := Attestations(f.store).SignableReviewAttestation(confirmationDraft(f, "agent:reviewer", "agent"), f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	recorded, err := f.store.RecordReviewAttestationEnvelope(signEnvelope(f, completed, canonical), true)
+	recorded, err := Attestations(f.store).RecordReviewAttestationEnvelope(signEnvelope(f, completed, canonical), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -140,7 +140,7 @@ func TestAnAgentConfirmationStaysDeclared(t *testing.T) {
 func TestThePreviewBindsOnlyWhatItIsGiven(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "different-actor")
 	draft := approvedBundleAttestation(f.bundle, "agent:reviewer")
-	completed, _, err := f.store.SignableReviewAttestation(draft, f.now.Add(time.Minute))
+	completed, _, err := Attestations(f.store).SignableReviewAttestation(draft, f.now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -148,7 +148,41 @@ func TestThePreviewBindsOnlyWhatItIsGiven(t *testing.T) {
 		t.Fatal("an attribution was invented for a draft that had none")
 	}
 	draft.BundleID = "rvb-0000000000000000"
-	if _, _, err := f.store.SignableReviewAttestation(draft, f.now); err == nil {
+	if _, _, err := Attestations(f.store).SignableReviewAttestation(draft, f.now); err == nil {
 		t.Fatal("a draft for an unknown bundle was completed")
+	}
+}
+
+// A successful preview does not authorize publishing a file replaced before
+// the project locks were acquired.
+func TestAttestationImportRereadsInsideGuard(t *testing.T) {
+	f := verifiedAuthorityFixture(t, "different-actor")
+	trustHumanAuthority(t, f)
+	resealAfterPolicyChange(t, &f)
+	writer := Attestations(f.store)
+	complete, canonical, err := writer.SignableReviewAttestation(confirmationDraft(f, "human:maintainer", "human"), f.now)
+	if err != nil {
+		t.Fatal(err)
+	}
+	raw, err := json.Marshal(signEnvelope(f, complete, canonical))
+	if err != nil {
+		t.Fatal(err)
+	}
+	const rel = "signed-attestation.json"
+	writeReviewFixture(t, f.root, rel, string(raw))
+	if _, err := writer.ImportReviewAttestationEnvelope(rel, false); err != nil {
+		t.Fatal(err)
+	}
+	guard := writer.guardImport
+	writer.guardImport = func(operation string, projects []string, apply func(AttestationWriter) error) error {
+		writeReviewFixture(t, f.root, rel, "{")
+		return guard(operation, projects, apply)
+	}
+	if _, err := writer.ImportReviewAttestationEnvelope(rel, true); err == nil || !strings.Contains(err.Error(), "reading review attestation envelope") {
+		t.Fatalf("expected the guarded read to reject the replacement: %v", err)
+	}
+	read, err := ReviewArchiveFor(f.store).ReadReviewAttestations(f.bundle.BundleID)
+	if err != nil || len(read.Attestations) != 0 || len(read.Coverage.Losses) != 0 {
+		t.Fatalf("failed import changed history: %+v, %v", read, err)
 	}
 }

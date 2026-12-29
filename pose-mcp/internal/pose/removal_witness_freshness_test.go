@@ -20,7 +20,7 @@ func acceptedRemoval(t *testing.T) (string, Store, *ArtifactRemoval) {
 
 func subjectRefusal(t *testing.T, store Store) string {
 	t.Helper()
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		return err.Error()
 	}

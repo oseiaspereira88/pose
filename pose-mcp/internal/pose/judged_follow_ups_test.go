@@ -72,7 +72,7 @@ func TestASealedBundleCarriesTheJudgedFollowUps(t *testing.T) {
 	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	bundle, err := store.SealReviewBundle("spec:backend", time.Now().UTC().Truncate(time.Second))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC().Truncate(time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}

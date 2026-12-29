@@ -333,7 +333,7 @@ func scanAssessmentFileForDebt(file assessmentFile) []TechDebtItem {
 
 // AnalyzeTechDebt scans project source once and reconciles markers with active POSE backlog evidence.
 func (s Store) AnalyzeTechDebt() (*TechDebtReportState, error) {
-	files, coverage, err := assessmentFilesRead(s.Root, s.fsys(), s.FindComponentDirectories)
+	files, coverage, err := assessmentFilesRead(s.Root, s.fsys(), Assessments(s).FindComponentDirectories)
 	if err != nil {
 		return nil, err
 	}
@@ -435,7 +435,7 @@ func (s Store) SaveTechDebtReport(report *TechDebtReportState) error {
 	if err := os.MkdirAll(filepath.Dir(TechDebtStatePath(s.Root)), 0o755); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(s.AssessmentsDir(), 0o755); err != nil {
+	if err := os.MkdirAll(Assessments(s).AssessmentsDir(), 0o755); err != nil {
 		return err
 	}
 	jsonData, err := json.MarshalIndent(report, "", "  ")

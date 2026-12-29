@@ -65,7 +65,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 	os.WriteFile(policyPath, raw, 0600)
 	bundle, _ := sealCLIBundle(t, root)
 	store := posemodel.Store{Root: root}
-	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
+	prepared, err := posemodel.Attestations(store).PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 	att.AttestedAt = "2026-01-01T12:00:00Z"
 	att.Authority = &posemodel.ReviewAuthorityClaim{SchemaVersion: 1, Project: "trust-fixture", Audience: "trust-fixture", BundleDigest: bundle.BundleDigest, Principal: "agent:reviewer", Role: "agent", ReviewExecution: "review-run", ImplementationPrincipal: "agent:implementer", ImplementationExecution: "implementation-run", Issuer: "fixture", IssuedAt: "2026-01-01T11:00:00Z", ExpiresAt: "2026-01-02T12:00:00Z"}
 	att.AttestationID = ""
-	completed, canonical, err := store.SignableReviewAttestation(att, time.Now())
+	completed, canonical, err := posemodel.Attestations(store).SignableReviewAttestation(att, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}

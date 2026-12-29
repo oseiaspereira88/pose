@@ -261,7 +261,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 	if r.Kind == ActionDelegatedReview {
 		// The subject of a delegated review is its scope's current bundle and
 		// the policies, which the engine reads; it is never the caller's.
-		if err := prepareDelegatedReviewRequest(s.Root, s.CurrentReviewBundle, &r); err != nil {
+		if err := prepareDelegatedReviewRequest(s.Root, Bundles(s).CurrentReviewBundle, &r); err != nil {
 			return fail("%v", err)
 		}
 	} else if r.Subject != nil {

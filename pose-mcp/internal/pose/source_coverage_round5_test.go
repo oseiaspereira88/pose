@@ -16,13 +16,13 @@ import (
 func TestABundleWithoutASealedInstantIsALossNotTheOldest(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	rejected := approvedBundleAttestation(second, "agent:second-review")
 	rejected.Decision = "rejected"
-	if _, err := store.RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(store.Root, ".pose/review-bundles", second.BundleID+".json")
@@ -93,12 +93,12 @@ func TestAPersistedComponentStateIsValidatedBeforeItIsUsed(t *testing.T) {
 		"truncated": {`{"component_slug":"oth`, ErrComponentStateParse},
 	} {
 		writeCoverageFile(t, root, ".pose/state/components/other.json", c.body)
-		if _, err := store.LoadComponentState("other"); !errors.Is(err, c.want) {
+		if _, err := Assessments(store).LoadComponentState("other"); !errors.Is(err, c.want) {
 			t.Errorf("%s: err = %v, want %v", name, err, c.want)
 		}
 	}
 	writeCoverageFile(t, root, ".pose/state/components/other.json", `{"component_slug":"other","path":"other"}`)
-	if state, err := store.LoadComponentState("other"); err != nil || state.ComponentSlug != "other" {
+	if state, err := Assessments(store).LoadComponentState("other"); err != nil || state.ComponentSlug != "other" {
 		t.Fatalf("a valid state stopped loading: %v %v", state, err)
 	}
 }

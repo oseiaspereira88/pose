@@ -450,12 +450,12 @@ type NativeAuthority struct {
 // SignReviewAttestation completes att for its sealed bundle, optionally binds
 // a reviewer authority claim issued by key, signs the canonical bytes and
 // returns the envelope the verifier accepts. It records nothing.
-func (s Store) SignReviewAttestation(att ReviewAttestation, key IssuerKey, authority *NativeAuthority, now time.Time) (ReviewAttestationEnvelope, error) {
+func (s AttestationWriter) SignReviewAttestation(att ReviewAttestation, key IssuerKey, authority *NativeAuthority, now time.Time) (ReviewAttestationEnvelope, error) {
 	if key.private == nil {
 		return ReviewAttestationEnvelope{}, fmt.Errorf("pose: issuer %s has no loaded key", key.Name)
 	}
 	if att.Run != nil {
-		run, err := ReviewRuns(s).LoadProvenanceReviewRun(att.Run.RunID)
+		run, err := s.loadRun(att.Run.RunID)
 		if err != nil {
 			return ReviewAttestationEnvelope{}, err
 		}
@@ -475,11 +475,11 @@ func (s Store) SignReviewAttestation(att ReviewAttestation, key IssuerKey, autho
 		authority = &NativeAuthority{ReviewExecution: run.RunID, ImplementationPrincipal: run.Provenance.Implementation.Principal, ImplementationExecution: run.Provenance.Implementation.Execution, TTL: ttl}
 	}
 	if authority != nil {
-		bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
+		bundle, err := s.evidence.LoadReviewBundle(att.BundleID)
 		if err != nil {
 			return ReviewAttestationEnvelope{}, err
 		}
-		policy, _, err := loadReviewPolicy(s.Root, s.fsys())
+		policy, _, err := loadReviewPolicy(s.evidence.root, s.evidence.files)
 		if err != nil {
 			return ReviewAttestationEnvelope{}, err
 		}

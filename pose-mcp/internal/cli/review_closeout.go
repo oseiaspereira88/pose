@@ -611,9 +611,9 @@ func cmdReviewBundle(root string, args []string, stdout, stderr io.Writer) int {
 	var bundle posemodel.ReviewBundle
 	var err error
 	if seal {
-		bundle, err = store.SealReviewBundleLead(ref, lead, core.SystemClock().Now())
+		bundle, err = posemodel.Sealer(store).SealReviewBundleLead(ref, lead, core.SystemClock().Now())
 	} else {
-		bundle, err = store.PrepareReviewBundle(ref)
+		bundle, err = posemodel.Bundles(store).PrepareReviewBundle(ref)
 	}
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review bundle: %v\n", err)
@@ -822,7 +822,7 @@ func resolveReviewBundleScope(store posemodel.Store, target string) (string, err
 // pose-review-approval-domain-preflight R4, R5, R7).
 func resolveReviewAttestBundle(store posemodel.Store, target string) (*posemodel.ReviewBundle, error) {
 	if _, err := posemodel.ParseScopeRef(target); err == nil {
-		bundle, err := store.CurrentReviewBundle(target)
+		bundle, err := posemodel.Bundles(store).CurrentReviewBundle(target)
 		if err != nil {
 			return nil, err
 		}
@@ -856,7 +856,8 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 			return 2
 		}
 		store := cliGovernedStore(root)
-		attestation, err := store.ImportReviewAttestationEnvelope(args[1], apply)
+		writer := posemodel.Attestations(store)
+		attestation, err := writer.ImportReviewAttestationEnvelope(args[1], apply)
 		if reportApprovalRefusal(stdout, stderr, "pose review attest", err) {
 			return 1
 		}
@@ -870,7 +871,7 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 		// A verified signature is not an admissible approval: the preview
 		// reports what the domain writer would refuse (spec
 		// pose-review-approval-domain-preflight R6).
-		if refusals := store.PreflightReviewAttestation(attestation, core.SystemClock().Now()); !apply && len(refusals) > 0 {
+		if refusals := writer.PreflightReviewAttestation(attestation, core.SystemClock().Now()); !apply && len(refusals) > 0 {
 			reportAttestPreflight(stdout, stderr, "pose review attest", refusals)
 			return 1
 		}
@@ -1035,17 +1036,18 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 	if signWith != "" {
 		return signAndRecordAttestation(store, att, signWith, claimAuthority, reviewExecution, implementationPrincipal, implementationExecution, claimTTL, apply, stdout, stderr)
 	}
+	writer := posemodel.Attestations(store)
 	if !apply {
 		// The preview runs the domain writer's own admission; apply gets the
 		// same answer from the writer itself.
-		if refusals := store.PreflightReviewAttestation(att, core.SystemClock().Now()); len(refusals) > 0 {
+		if refusals := writer.PreflightReviewAttestation(att, core.SystemClock().Now()); len(refusals) > 0 {
 			reportAttestPreflight(stdout, stderr, "pose review attest", refusals)
 			return 1
 		}
 		fmt.Fprintf(stdout, "review_attestation.plan=record\nreview_attestation.bundle_id=%s\nreview_attestation.bundle_digest=%s\nreview_attestation.plan_digest=%s\nreview_attestation.apply=false\n", bundle.BundleID, bundle.BundleDigest, bundle.Payload.Plan.PlanDigest)
 		return 0
 	}
-	att, err = store.RecordReviewAttestation(att, core.SystemClock().Now())
+	att, err = writer.RecordReviewAttestation(att, core.SystemClock().Now())
 	if reportApprovalRefusal(stdout, stderr, "pose review attest", err) {
 		return 1
 	}
@@ -1086,25 +1088,26 @@ func signAndRecordAttestation(store posemodel.Store, att posemodel.ReviewAttesta
 		}
 	}
 	now := core.SystemClock().Now()
-	envelope, err := store.SignReviewAttestation(att, key, authority, now)
+	writer := posemodel.Attestations(store)
+	envelope, err := writer.SignReviewAttestation(att, key, authority, now)
 	if err != nil {
 		render(stdout, stderr).Failure("pose review attest: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
 	}
 	// Verify the envelope first: the preflight has to see the attestation as
 	// it will be recorded, signature included.
-	verified, err := store.RecordReviewAttestationEnvelope(envelope, false)
+	verified, err := writer.RecordReviewAttestationEnvelope(envelope, false)
 	if err != nil {
 		render(stdout, stderr).Failure("pose review attest: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
 	}
-	if refusals := store.PreflightReviewAttestation(verified, now); !apply && len(refusals) > 0 {
+	if refusals := writer.PreflightReviewAttestation(verified, now); !apply && len(refusals) > 0 {
 		reportAttestPreflight(stdout, stderr, "pose review attest", refusals)
 		return 1
 	}
 	recorded := verified
 	if apply {
-		recorded, err = store.RecordReviewAttestationEnvelope(envelope, true)
+		recorded, err = writer.RecordReviewAttestationEnvelope(envelope, true)
 		if reportApprovalRefusal(stdout, stderr, "pose review attest", err) {
 			return 1
 		}
@@ -1271,14 +1274,15 @@ func cmdReviewAutoAttest(root string, args []string, stdout, stderr io.Writer) i
 		fmt.Fprintf(stderr, "pose review auto-attest: %v\n", err)
 		return 1
 	}
-	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, reviewer, core.SystemClock().Now())
+	writer := posemodel.Attestations(store)
+	prepared, err := writer.PrepareReviewAttestation(bundle.BundleID, reviewer, core.SystemClock().Now())
 	att := prepared.Attestation
 	// A complete draft is an approval the writer will judge, so the preview
 	// projects that same admission instead of reporting a preparation success
 	// the apply would refuse on unchanged inputs (spec
 	// pose-review-approval-domain-preflight R5, R7).
 	if err == nil && !apply && prepared.Complete {
-		if refusals := store.PreflightReviewAttestation(att, core.SystemClock().Now()); len(refusals) > 0 {
+		if refusals := writer.PreflightReviewAttestation(att, core.SystemClock().Now()); len(refusals) > 0 {
 			reportAttestPreflight(stdout, stderr, "pose review auto-attest", refusals)
 			return 1
 		}
@@ -1294,7 +1298,7 @@ func cmdReviewAutoAttest(root string, args []string, stdout, stderr io.Writer) i
 	if err != nil {
 		// Fall through to the single reporting site below.
 	} else if prepared.Complete {
-		att, err = store.RecordReviewAttestation(att, core.SystemClock().Now())
+		att, err = writer.RecordReviewAttestation(att, core.SystemClock().Now())
 		if reportApprovalRefusal(stdout, stderr, "pose review auto-attest", err) {
 			return 1
 		}

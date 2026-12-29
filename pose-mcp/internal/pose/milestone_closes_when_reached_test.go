@@ -23,7 +23,7 @@ func roadmapDependencyFixture(t *testing.T) (string, Store) {
 
 func approveMember(t *testing.T, s Store, at time.Time) {
 	t.Helper()
-	child, err := s.SealReviewBundle("spec:backend", at)
+	child, err := Sealer(s).SealReviewBundle("spec:backend", at)
 	if err != nil {
 		t.Fatal(err, child.Blockers)
 	}
@@ -32,7 +32,7 @@ func approveMember(t *testing.T, s Store, at time.Time) {
 
 func approveCore(t *testing.T, s Store, at time.Time) {
 	t.Helper()
-	milestone, err := s.SealReviewBundle("milestone:program/core", at)
+	milestone, err := Sealer(s).SealReviewBundle("milestone:program/core", at)
 	if err != nil {
 		t.Fatal(err, milestone.Blockers)
 	}
@@ -413,7 +413,7 @@ func TestALaterRejectionIsNotAnApproval(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
-	bundle, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -440,7 +440,7 @@ func TestAReservedApprovalIsAnApproval(t *testing.T) {
 	federatedTestGit(t, root, "commit", "-q", "-m", "allow reservations")
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
-	bundle, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -457,7 +457,7 @@ func TestDecisionsAreOrderedByInstant(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
-	bundle, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}

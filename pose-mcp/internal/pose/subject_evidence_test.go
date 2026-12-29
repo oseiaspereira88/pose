@@ -13,7 +13,7 @@ import (
 // come to share one identity.
 func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	before, err := store.PrepareReviewBundle("spec:backend")
+	before, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
-	after, err := store.PrepareReviewBundle("spec:backend")
+	after, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 
 	// And it does move when the content does.
 	writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
-	changed, err := store.PrepareReviewBundle("spec:backend")
+	changed, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 // DAG instead of a definition in terms of its own output.
 func TestSubjectImplementationDigestDoesNotDependOnTheBundle(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestSubjectImplementationDigestDoesNotDependOnTheBundle(t *testing.T) {
 // spec's work is wrong whenever two specs interleaved, and nothing said so.
 func TestSubjectRangeObservationSeparatesAttributionFromProvenance(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestSubjectRangeObservationSeparatesAttributionFromProvenance(t *testing.T)
 // of content that did not move.
 func TestSubjectRangeObservationIsNotSealed(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestSubjectEvidenceObservationIsRecordedAndSurfaced(t *testing.T) {
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestSubjectEvidenceObservationIsRecordedAndSurfaced(t *testing.T) {
 // identity and stale reviews on ref movement alone.
 func TestSubjectEvidenceObservationDoesNotEnterTheDigest(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

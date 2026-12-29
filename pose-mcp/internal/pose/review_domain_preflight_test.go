@@ -43,7 +43,7 @@ func newPreflightFixture(t *testing.T, policyEdits map[string]any) preflightFixt
 	}
 	editReviewPolicy(t, root, edits)
 	now := time.Date(2026, 10, 15, 10, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func editReviewPolicy(t *testing.T, root string, edits map[string]any) {
 // envelope signs att as recording completes it.
 func (f preflightFixture) envelope(t *testing.T, att ReviewAttestation) ReviewAttestationEnvelope {
 	t.Helper()
-	completed, canonical, err := f.store.SignableReviewAttestation(att, f.now.Add(time.Minute))
+	completed, canonical, err := Attestations(f.store).SignableReviewAttestation(att, f.now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,12 +105,12 @@ func TestReviewDomainPreflightRefusesTheSameApprovalOnEveryChannel(t *testing.T)
 	writeReviewFixture(t, f.root, "preflight-envelope.json", string(raw))
 	before := poseTreeSnapshot(t, f.root)
 
-	preview := f.store.PreflightReviewAttestation(att, f.now.Add(time.Minute))
-	_, err = f.store.RecordReviewAttestation(att, f.now.Add(time.Minute))
+	preview := Attestations(f.store).PreflightReviewAttestation(att, f.now.Add(time.Minute))
+	_, err = Attestations(f.store).RecordReviewAttestation(att, f.now.Add(time.Minute))
 	store := requireApprovalRefusal(t, f.root, before, err)
-	_, err = f.store.RecordReviewAttestationEnvelope(envelope, true)
+	_, err = Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true)
 	signed := requireApprovalRefusal(t, f.root, before, err)
-	_, err = f.store.ImportReviewAttestationEnvelope("preflight-envelope.json", true)
+	_, err = Attestations(f.store).ImportReviewAttestationEnvelope("preflight-envelope.json", true)
 	imported := requireApprovalRefusal(t, f.root, before, err)
 
 	if !containsSubstring(store, "which this attestation does not record") {
@@ -134,7 +134,7 @@ func TestReviewDomainPreflightRefusesReservationsWithInvalidRisk(t *testing.T) {
 	att.Decision = "approved-with-reservations"
 	att.Findings = []ReviewFinding{{ID: "f1", Severity: "critical", Disposition: "accepted-risk", Action: "ship anyway"}}
 	before := poseTreeSnapshot(t, f.root)
-	_, err := f.store.RecordReviewAttestation(att, f.now.Add(time.Minute))
+	_, err := Attestations(f.store).RecordReviewAttestation(att, f.now.Add(time.Minute))
 	blockers := requireApprovalRefusal(t, f.root, before, err)
 	for _, want := range []string{"finding f1 has unapproved or incomplete accepted risk"} {
 		if !containsSubstring(blockers, want) {
@@ -177,7 +177,7 @@ func TestReviewDomainPreflightKeepsEverySemanticBlocker(t *testing.T) {
 			att := approvedBundleAttestation(f.bundle, "agent:preflight")
 			tc.edit(f, &att)
 			before := poseTreeSnapshot(t, f.root)
-			_, err := f.store.RecordReviewAttestation(att, f.now.Add(time.Minute))
+			_, err := Attestations(f.store).RecordReviewAttestation(att, f.now.Add(time.Minute))
 			blockers := requireApprovalRefusal(t, f.root, before, err)
 			if !containsSubstring(blockers, tc.want) {
 				t.Fatalf("want %q in %v", tc.want, blockers)
@@ -195,7 +195,7 @@ func TestReviewDomainPreflightRecordsNegativesButKeepsChannelProof(t *testing.T)
 		att.Decision = decision
 		att.Criteria = nil
 		att.Findings = []ReviewFinding{{ID: "f1", Severity: "high", Disposition: "open", Action: "fix the contract"}}
-		recorded, err := f.store.RecordReviewAttestation(att, f.now.Add(time.Duration(i+1)*time.Minute))
+		recorded, err := Attestations(f.store).RecordReviewAttestation(att, f.now.Add(time.Duration(i+1)*time.Minute))
 		if err != nil {
 			t.Fatalf("%s was refused: %v", decision, err)
 		}
@@ -208,11 +208,11 @@ func TestReviewDomainPreflightRecordsNegativesButKeepsChannelProof(t *testing.T)
 	negative := approvedBundleAttestation(g.bundle, "agent:preflight")
 	negative.Decision = "rejected"
 	before := poseTreeSnapshot(t, g.root)
-	if _, err := g.store.RecordReviewAttestation(negative, g.now.Add(time.Minute)); err == nil || !strings.Contains(err.Error(), "requires a trusted signed") || errors.Is(err, ErrReviewApprovalRefused) {
+	if _, err := Attestations(g.store).RecordReviewAttestation(negative, g.now.Add(time.Minute)); err == nil || !strings.Contains(err.Error(), "requires a trusted signed") || errors.Is(err, ErrReviewApprovalRefused) {
 		t.Fatalf("an unsigned negative bypassed the signed channel: %v", err)
 	}
 	assertPoseTreeUnchanged(t, g.root, before)
-	if _, err := g.store.RecordReviewAttestationEnvelope(g.envelope(t, negative), true); err != nil {
+	if _, err := Attestations(g.store).RecordReviewAttestationEnvelope(g.envelope(t, negative), true); err != nil {
 		t.Fatalf("a signed negative was refused: %v", err)
 	}
 }
@@ -223,14 +223,14 @@ func TestReviewDomainPreflightValidApprovalAndRetryKeepIdentity(t *testing.T) {
 	f := newPreflightFixture(t, nil)
 	att := approvedBundleAttestation(f.bundle, "agent:preflight")
 	att.AttestedAt = f.now.Add(time.Minute).Format(time.RFC3339)
-	if blockers := f.store.PreflightReviewAttestation(att, f.now.Add(time.Minute)); len(blockers) != 0 {
+	if blockers := Attestations(f.store).PreflightReviewAttestation(att, f.now.Add(time.Minute)); len(blockers) != 0 {
 		t.Fatalf("a valid approval was refused by the preview: %v", blockers)
 	}
-	first, err := f.store.RecordReviewAttestation(att, f.now.Add(time.Minute))
+	first, err := Attestations(f.store).RecordReviewAttestation(att, f.now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
-	again, err := f.store.RecordReviewAttestation(att, f.now.Add(2*time.Minute))
+	again, err := Attestations(f.store).RecordReviewAttestation(att, f.now.Add(2*time.Minute))
 	if err != nil || again.AttestationID != first.AttestationID {
 		t.Fatalf("retry changed identity: %s %s %v", first.AttestationID, again.AttestationID, err)
 	}
@@ -241,11 +241,11 @@ func TestReviewDomainPreflightValidApprovalAndRetryKeepIdentity(t *testing.T) {
 
 	signedAtt := approvedBundleAttestation(f.bundle, "agent:preflight-signed")
 	envelope := f.envelope(t, signedAtt)
-	signed, err := f.store.RecordReviewAttestationEnvelope(envelope, true)
+	signed, err := Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	retried, err := f.store.RecordReviewAttestationEnvelope(envelope, true)
+	retried, err := Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true)
 	if err != nil || retried.AttestationID != signed.AttestationID || signed.AttestationID != envelope.Attestation.AttestationID {
 		t.Fatalf("signed retry changed identity: %s %s %v", signed.AttestationID, retried.AttestationID, err)
 	}
@@ -265,14 +265,14 @@ func TestReviewDomainPreflightRefusesStaleOrSupersededBundles(t *testing.T) {
 	// The inputs change: the sealed bundle no longer represents them.
 	writeReviewFixture(t, f.root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
 	before := poseTreeSnapshot(t, f.root)
-	_, err := f.store.RecordReviewAttestation(stale, f.now.Add(time.Minute))
+	_, err := Attestations(f.store).RecordReviewAttestation(stale, f.now.Add(time.Minute))
 	if blockers := requireApprovalRefusal(t, f.root, before, err); !containsSubstring(blockers, "no longer represents the current semantic inputs") {
 		t.Fatalf("a stale bundle was approved: %v", blockers)
 	}
 
 	// A newer bundle is sealed: the previewed and signed approval of the old one
 	// is refused, while both bundles stay on disk.
-	current, err := f.store.SealReviewBundle("spec:backend", f.now.Add(2*time.Minute))
+	current, err := Sealer(f.store).SealReviewBundle("spec:backend", f.now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,14 +280,14 @@ func TestReviewDomainPreflightRefusesStaleOrSupersededBundles(t *testing.T) {
 		t.Fatal("fixture: the inputs did not change the bundle")
 	}
 	before = poseTreeSnapshot(t, f.root)
-	_, err = f.store.RecordReviewAttestationEnvelope(envelope, true)
+	_, err = Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true)
 	if blockers := requireApprovalRefusal(t, f.root, before, err); !containsSubstring(blockers, "is superseded by "+current.BundleID) {
 		t.Fatalf("the approval of a superseded bundle was written: %v", blockers)
 	}
 	if _, err := Evidence(f.store).LoadReviewBundle(f.bundle.BundleID); err != nil {
 		t.Fatalf("the superseded bundle was not preserved: %v", err)
 	}
-	if _, err := f.store.RecordReviewAttestation(approvedBundleAttestation(current, "agent:preflight"), f.now.Add(3*time.Minute)); err != nil {
+	if _, err := Attestations(f.store).RecordReviewAttestation(approvedBundleAttestation(current, "agent:preflight"), f.now.Add(3*time.Minute)); err != nil {
 		t.Fatalf("the current bundle cannot be approved: %v", err)
 	}
 }
@@ -297,18 +297,18 @@ func TestReviewDomainPreflightRefusesStaleOrSupersededBundles(t *testing.T) {
 func TestReviewDomainPreflightSignatureIsNotApproval(t *testing.T) {
 	f := newPreflightFixture(t, nil)
 	envelope := f.envelope(t, f.orphanFindingApproval())
-	verified, err := f.store.VerifyReviewAttestationEnvelope(envelope)
+	verified, err := Attestations(f.store).VerifyReviewAttestationEnvelope(envelope)
 	if err != nil || verified.Envelope == nil {
 		t.Fatalf("a trusted signature did not verify: %v", err)
 	}
 	if err := attestationAuthorityFor(f.store).verifyStoredReviewAttestationSignature(verified); err != nil {
 		t.Fatalf("the verified identity is not disclosable: %v", err)
 	}
-	if blockers := f.store.PreflightReviewAttestation(verified, f.now.Add(time.Minute)); !containsSubstring(blockers, "does not record") {
+	if blockers := Attestations(f.store).PreflightReviewAttestation(verified, f.now.Add(time.Minute)); !containsSubstring(blockers, "does not record") {
 		t.Fatalf("the preview admitted a signed invalid approval: %v", blockers)
 	}
 	before := poseTreeSnapshot(t, f.root)
-	_, err = f.store.RecordReviewAttestationEnvelope(envelope, true)
+	_, err = Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true)
 	requireApprovalRefusal(t, f.root, before, err)
 	if attestations, err := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID); err != nil || len(attestations) != 0 {
 		t.Fatalf("a signed invalid approval was recorded: %v %v", attestations, err)

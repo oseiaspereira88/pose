@@ -38,7 +38,7 @@ func TestAttestationsAreOrderedByInstant(t *testing.T) {
 	// 04:02-08:00 is 12:02Z, one minute after the approval at 12:01Z.
 	at := now.Add(2 * time.Minute).In(time.FixedZone("x", -8*3600))
 	rejected.AttestedAt = at.Format(time.RFC3339)
-	if _, err := store.RecordReviewAttestation(rejected, at); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(rejected, at); err != nil {
 		t.Fatal(err)
 	}
 	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)

@@ -42,7 +42,7 @@ func init() {
 			// equivalent, so a sealed judgment would be reused unchanged.
 			root := reviewBundleCLIFixture(t)
 			s := posemodel.Store{Root: root}
-			sealed, err := s.SealReviewBundle("spec:bundle", time.Now())
+			sealed, err := posemodel.Sealer(s).SealReviewBundle("spec:bundle", time.Now())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -52,7 +52,7 @@ func init() {
 			}
 			raw, _ := os.ReadFile(files[0])
 			_ = os.WriteFile(files[0], append(raw, []byte("\nfunc Changed() {}\n")...), 0o644)
-			changed, err := s.PrepareReviewBundle("spec:bundle")
+			changed, err := posemodel.Bundles(s).PrepareReviewBundle("spec:bundle")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -84,18 +84,18 @@ func init() {
 			git("add", ".")
 			git("commit", "-q", "-m", "init")
 			s := posemodel.Store{Root: root}
-			state, err := s.DiscoverComponent("svc")
+			state, err := posemodel.Assessments(s).DiscoverComponent("svc")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := s.SaveComponentState(state); err != nil {
+			if err := posemodel.Assessments(s).SaveComponentState(state); err != nil {
 				t.Fatal(err)
 			}
 			git("add", ".")
 			git("commit", "-q", "-m", "assess")
 			mustWrite(t, filepath.Join(root, "svc/main.go"), "package main\n\nfunc main() { println() }\n")
 			git("commit", "-qam", "change")
-			f := s.ComponentAssessmentFreshness("svc")
+			f := posemodel.Assessments(s).ComponentAssessmentFreshness("svc")
 			return f.State == posemodel.AssessmentFresh, f.State
 		}},
 		adversarialCase{"unpinned-premise-trigger-reads-current", "enforced", "pose-assumption-validity-scope", func(t *testing.T) (bool, string) {

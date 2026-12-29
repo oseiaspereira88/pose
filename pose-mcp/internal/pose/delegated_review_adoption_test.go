@@ -251,11 +251,11 @@ func TestDelegatedReviewCapabilityDisclosesOnlyAnExplicitRefusal(t *testing.T) {
 	if err != nil || plan.Independence != "same-actor-separate-execution" || !containsString(plan.Limitations, ReviewLimitationDelegationDisabled) {
 		t.Fatal(plan, err)
 	}
-	bundle, err := s.SealReviewBundle("spec:backend", time.Now())
+	bundle, err := Sealer(s).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	att, err := s.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:solo"), time.Now())
+	att, err := Attestations(s).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:solo"), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -350,19 +350,19 @@ func TestDelegatedReviewCapabilityProtectsTheAdoptedFloor(t *testing.T) {
 	graph.ValidationResults = []DeliveryValidationResult{{ID: "fixture-test", Module: "api", Check: "test", EvidenceClass: "unit", Severity: "required", Outcome: "pass", ProvenanceDigest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
 	raw, _ = json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := s.SealReviewBundle("spec:governance", time.Now())
+	bundle, err := Sealer(s).SealReviewBundle("spec:governance", time.Now())
 	if err != nil || !bundle.Payload.Plan.DelegatedRunProofRequired {
 		t.Fatal(bundle, err)
 	}
 	att := approvedBundleAttestation(bundle, "agent:independent-prefix-only")
-	envelope, err := s.SignReviewAttestation(att, key, nil, time.Now())
+	envelope, err := Attestations(s).SignReviewAttestation(att, key, nil, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.RecordReviewAttestationEnvelope(envelope, true); err == nil || !strings.Contains(err.Error(), "signed run reference") {
+	if _, err := Attestations(s).RecordReviewAttestationEnvelope(envelope, true); err == nil || !strings.Contains(err.Error(), "signed run reference") {
 		t.Fatal("signed prefix-only disabling approval was admitted", err)
 	}
-	att, err = s.VerifyReviewAttestationEnvelope(envelope)
+	att, err = Attestations(s).VerifyReviewAttestationEnvelope(envelope)
 	if err != nil {
 		t.Fatal(err)
 	}

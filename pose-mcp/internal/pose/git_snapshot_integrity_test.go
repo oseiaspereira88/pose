@@ -439,7 +439,7 @@ func TestADispatchStopsGoverningWhenItsBundleIsSuperseded(t *testing.T) {
 		t.Fatalf("the control still governs: %s", reason)
 	}
 	addMatrixCheck(t, store)
-	if _, err := store.SealReviewBundle("spec:backend", now.Add(time.Hour)); err != nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
 	if reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan); !strings.Contains(reason, "superseded") {

@@ -598,7 +598,7 @@ func TestReviewOperationViewBindingAndRetirement(t *testing.T) {
 
 func TestReviewOperationViewParallelTraversalIsolation(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	if _, err := store.SealReviewBundle("spec:backend", time.Now().UTC()); err != nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC()); err != nil {
 		t.Fatal(err)
 	}
 	want, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")

@@ -243,7 +243,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return followupObligations(store.Root, store.fsys(), store.ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
 		}},
 		{"assessments", func(store Store) ([]Obligation, error) {
-			return assessmentObligations(store.Root, store.fsys(), store.ComponentAssessmentFreshness, project, specs), nil
+			return assessmentObligations(store.Root, store.fsys(), Assessments(store).ComponentAssessmentFreshness, project, specs), nil
 		}},
 		{"premises", func(store Store) ([]Obligation, error) {
 			return premiseObligations(store.Root, store.fsys(), project, specs)
@@ -1254,7 +1254,7 @@ type closeoutProjection struct {
 func closeoutProjectionFor(s Store) closeoutProjection {
 	return closeoutProjection{
 		getCloseoutState:         s.GetCloseoutState,
-		prepareReviewAttestation: s.PrepareReviewAttestation,
+		prepareReviewAttestation: Attestations(s).PrepareReviewAttestation,
 		root:                     s.Root,
 		files:                    s.fsys(),
 	}

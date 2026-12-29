@@ -14,7 +14,7 @@ import (
 // historical bundle.
 func TestDeclaredIdentityReplacesTheGoverningBundle(t *testing.T) {
 	_, s := reviewBundleFixture(t)
-	prepared, err := s.PrepareReviewBundle("spec:backend")
+	prepared, err := Bundles(s).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestDeclaredIdentityReplacesTheGoverningBundle(t *testing.T) {
 	leads := []string{"anthropic/claude-opus-5-5", "openai/gpt-6.1-sol"}
 	ids := map[string]string{}
 	for _, lead := range leads {
-		identity, _, err := s.SealingIdentity(lead)
+		identity, _, err := Sealer(s).SealingIdentity(lead)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -34,22 +34,22 @@ func TestDeclaredIdentityReplacesTheGoverningBundle(t *testing.T) {
 	}
 	sort.Slice(leads, func(i, j int) bool { return ids[leads[i]] > ids[leads[j]] })
 	now := time.Now().UTC().Truncate(time.Second)
-	first, err := s.SealReviewBundleLead("spec:backend", leads[0], now)
+	first, err := Sealer(s).SealReviewBundleLead("spec:backend", leads[0], now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := s.SealReviewBundleLead("spec:backend", leads[1], now.Add(100*time.Millisecond))
+	second, err := Sealer(s).SealReviewBundleLead("spec:backend", leads[1], now.Add(100*time.Millisecond))
 	if err != nil || second.BundleID == first.BundleID {
 		t.Fatalf("the second declaration did not seal: %v", err)
 	}
-	if current, err := s.CurrentReviewBundle("spec:backend"); err != nil || current == nil || current.BundleID != second.BundleID {
+	if current, err := Bundles(s).CurrentReviewBundle("spec:backend"); err != nil || current == nil || current.BundleID != second.BundleID {
 		t.Fatalf("the later declaration does not govern within one second: %+v %v", current, err)
 	}
-	again, err := s.SealReviewBundleLead("spec:backend", leads[0], now.Add(2*time.Second))
+	again, err := Sealer(s).SealReviewBundleLead("spec:backend", leads[0], now.Add(2*time.Second))
 	if err != nil || again.BundleID == first.BundleID {
 		t.Fatalf("declaring the first identity again handed back the historical bundle: %s %v", again.BundleID, err)
 	}
-	if current, _ := s.CurrentReviewBundle("spec:backend"); current == nil || current.BundleID != again.BundleID || !strings.Contains(current.Payload.Implementation.Principal, strings.Split(leads[0], "/")[0]) {
+	if current, _ := Bundles(s).CurrentReviewBundle("spec:backend"); current == nil || current.BundleID != again.BundleID || !strings.Contains(current.Payload.Implementation.Principal, strings.Split(leads[0], "/")[0]) {
 		t.Fatalf("the declaration again does not govern: %+v", current)
 	}
 }
@@ -131,7 +131,7 @@ func TestRunsFollowTheGoverningIdentity(t *testing.T) {
 	if why := Provenance(f.store).ReviewRunStillGoverns(f.run); why != "" {
 		t.Fatalf("the run does not govern before the reseal: %s", why)
 	}
-	resealed, err := f.store.SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", time.Now().Add(time.Second))
+	resealed, err := Sealer(f.store).SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", time.Now().Add(time.Second))
 	if err != nil || resealed.BundleID == f.bundle.BundleID {
 		t.Fatalf("reseal: %v", err)
 	}

@@ -345,7 +345,7 @@ func TestAnUnscopedUnreadableAttemptIsAttributedByItsHeaderWhenItHasOne(t *testi
 // supersedes the earlier approval.
 func TestAnUnreadableAttestationIsNotSkippedByVerification(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Now().UTC())
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC())
 	if err != nil && bundle.BundleID == "" {
 		t.Fatal(err)
 	}
@@ -383,7 +383,7 @@ func TestAnUnreadableAttestationIsNotSkippedByVerification(t *testing.T) {
 
 func TestAnUnreadableBundleIsDisclosedAndNotSkipped(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	if _, err := store.SealReviewBundle("spec:backend", time.Now().UTC()); err != nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC()); err != nil {
 		t.Logf("seal: %v", err)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-bundles/rvb-00000000000000cc.json", `{"schema_version":1,"payload":{"scope":{"ref":"spec:backend","sec`)

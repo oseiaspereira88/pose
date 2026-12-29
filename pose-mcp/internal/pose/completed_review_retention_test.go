@@ -29,11 +29,11 @@ func retentionFixture(t *testing.T) (Store, ReviewBundle, time.Time) {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	return store, bundle, now
@@ -86,13 +86,13 @@ func TestCompletedReviewRetention(t *testing.T) {
 	t.Run("a newer rejection is not overridden by an older approval", func(t *testing.T) {
 		store, _, now := retentionFixture(t)
 		addMatrixCheck(t, store)
-		second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+		second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 		if err != nil {
 			t.Fatal(err)
 		}
 		rejected := approvedBundleAttestation(second, "agent:second-review")
 		rejected.Decision = "rejected"
-		if _, err := store.RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
+		if _, err := Attestations(store).RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 		closeBackendSpec(t, store)
@@ -113,7 +113,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 	t.Run("a newer approval that no longer validates does not void an older one", func(t *testing.T) {
 		store, first, now := retentionFixture(t)
 		addMatrixCheck(t, store)
-		second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+		second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -158,14 +158,14 @@ func TestCompletedReviewRetention(t *testing.T) {
 func TestReviewCheckNamesANegativeVerdictOnAClosedScope(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	negative := approvedBundleAttestation(second, "agent:second-review")
 	negative.Decision = "changes-requested"
 	negative.Findings = []ReviewFinding{{ID: "f1", Severity: "medium", Disposition: "changes-requested", Action: "add the missing test"}}
-	if _, err := store.RecordReviewAttestation(negative, now.Add(3*time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(negative, now.Add(3*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	closeBackendSpec(t, store)

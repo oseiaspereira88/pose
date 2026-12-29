@@ -278,6 +278,6 @@ func actionWriteScopeFor(s Store) actionWriteScope {
 			probe := s
 			probe.FederatedProjectID = project
 			probe.FederatedResolver = resolver
-			return actionMaterialsFor(probe), probe.PrepareReviewBundle
+			return actionMaterialsFor(probe), Bundles(probe).PrepareReviewBundle
 		}}
 }

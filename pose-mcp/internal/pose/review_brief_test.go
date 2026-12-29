@@ -11,7 +11,7 @@ import (
 func briefFixture(t *testing.T) (Store, ReviewBundle) {
 	t.Helper()
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Now().UTC().Truncate(time.Second))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC().Truncate(time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}

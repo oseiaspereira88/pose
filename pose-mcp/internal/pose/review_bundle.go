@@ -506,8 +506,8 @@ type ReviewBundleVerification struct {
 }
 
 // PrepareReviewBundle resolves a deterministic bundle without writing it.
-func (s Store) PrepareReviewBundle(ref string) (ReviewBundle, error) {
-	return prepareReviewBundle(s.currentReviewInputs, ref, false)
+func (s BundlePreparation) PrepareReviewBundle(ref string) (ReviewBundle, error) {
+	return prepareReviewBundle(s.inputs, ref, false)
 }
 
 // prepareReviewBundle with legacyMilestoneManifest reproduces bundles sealed
@@ -1835,7 +1835,7 @@ func (s Store) reviewBundleChildren(scope ScopeRef) ([]ReviewBundleChild, []stri
 			}
 			continue
 		}
-		sealed, err := s.CurrentReviewBundle(ref)
+		sealed, err := Bundles(s).CurrentReviewBundle(ref)
 		if err != nil {
 			return nil, nil, err
 		}

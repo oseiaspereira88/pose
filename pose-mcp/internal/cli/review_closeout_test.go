@@ -1161,7 +1161,7 @@ delivers: contract:my-contract
 	}
 
 	// The carried check is sealed at the head it ran at, not the record's.
-	bundle, err := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
+	bundle, err := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
 	if err != nil || bundle == nil {
 		t.Fatalf("no sealed bundle: %v", err)
 	}
@@ -1344,7 +1344,7 @@ delivers: contract:my-contract
 	if code := cmdReviewBundle(root, []string{"spec:my-contract-spec", "--seal"}, &out, &errOut); code != 0 {
 		t.Fatalf("seal: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	bundle, err := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
+	bundle, err := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
 	if err != nil || bundle == nil {
 		t.Fatalf("no sealed bundle: %v", err)
 	}
@@ -1418,7 +1418,7 @@ delivers: contract:my-contract
 	// The checkout made at that commit attributes the record's evidence.
 	wt := filepath.Join(t.TempDir(), "sealed")
 	artifactGit(t, root, "worktree", "add", "-q", "--detach", wt, bundle.CheckoutCommit())
-	prepared, err := (posemodel.Store{Root: wt}).PrepareReviewBundle("spec:my-contract-spec")
+	prepared, err := posemodel.Bundles(posemodel.Store{Root: wt}).PrepareReviewBundle("spec:my-contract-spec")
 	if err != nil {
 		t.Fatal(err)
 	}

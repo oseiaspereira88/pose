@@ -13,12 +13,12 @@ func closedMilestoneFixture(t *testing.T) (string, Store) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-	child, err := s.SealReviewBundle("spec:backend", now)
+	child, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err, child.Blockers)
 	}
 	attestChildReview(t, s, child, now.Add(time.Minute), "approved")
-	milestone, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	milestone, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, milestone.Blockers)
 	}
@@ -216,7 +216,7 @@ func TestClosingARoadmapKeepsItsParentAndAWaitingMilestone(t *testing.T) {
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	for i, scope := range []string{"spec:backend", "milestone:program/core"} {
 		at := now.Add(time.Duration(i) * time.Minute)
-		bundle, err := s.SealReviewBundle(scope, at)
+		bundle, err := Sealer(s).SealReviewBundle(scope, at)
 		if err != nil {
 			t.Fatal(scope, err, bundle.Blockers)
 		}
@@ -252,7 +252,7 @@ func TestClosingARoadmapKeepsItsParentAndAWaitingMilestone(t *testing.T) {
 	closeRoadmap("base")
 	stands("milestone:program/core")
 	at := now.Add(time.Hour)
-	bundle, err := s.SealReviewBundle("roadmap:program", at)
+	bundle, err := Sealer(s).SealReviewBundle("roadmap:program", at)
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}

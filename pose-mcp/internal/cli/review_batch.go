@@ -643,7 +643,7 @@ func lockBatches(root string) (func(), error) {
 // implementation execution: the agent session's reference is not in the
 // environment.
 func sealingExecutionPresent(root, lead string) error {
-	identity, _, err := cliGovernedStore(root).SealingIdentity(lead)
+	identity, _, err := posemodel.Sealer(cliGovernedStore(root)).SealingIdentity(lead)
 	if err != nil {
 		return err
 	}
@@ -2425,7 +2425,7 @@ func supersededRun(wt string, runs []posemodel.ReviewRun, slug, run string) bool
 			bundle = r.BundleID
 		}
 	}
-	current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + slug)
+	current, err := posemodel.Bundles(cliGovernedStore(wt)).CurrentReviewBundle("spec:" + slug)
 	return bundle != "" && err == nil && (current == nil || current.BundleID != bundle)
 }
 
@@ -2776,7 +2776,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		// (batch round 16).
 		for _, m := range pending {
 			s := b.scope(m)
-			if current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
+			if current, err := posemodel.Bundles(cliGovernedStore(wt)).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
 				continue
 			}
 			if err := resealMember(wt, b, s); err != nil {
@@ -4694,7 +4694,7 @@ type batchSealJob struct {
 // once and not once per process (spec
 // pose-review-batch-prepare-reuses-and-parallelizes R3).
 func sealInBatch(store posemodel.Store, ref, lead string) (int, string, string) {
-	bundle, err := store.SealReviewBundleLead(ref, lead, core.SystemClock().Now())
+	bundle, err := posemodel.Sealer(store).SealReviewBundleLead(ref, lead, core.SystemClock().Now())
 	var out, errOut strings.Builder
 	if err != nil {
 		errOut.WriteString("pose review bundle: " + err.Error() + "\n")

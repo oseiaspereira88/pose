@@ -13,7 +13,7 @@ func attestChildReview(t *testing.T, s Store, bundle ReviewBundle, at time.Time,
 	t.Helper()
 	attestation := approvedBundleAttestation(bundle, "agent:independent-probe")
 	attestation.Decision, attestation.AttestedAt = decision, at.Format(time.RFC3339)
-	if _, err := s.RecordReviewAttestation(attestation, at); err != nil {
+	if _, err := Attestations(s).RecordReviewAttestation(attestation, at); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -34,7 +34,7 @@ func approvedParentFixture(t *testing.T, current bool) (string, Store, ReviewBun
 	editRoadmapFixture(t, root, "- specs: backend, xref:source/spec:backend\n", "- specs: backend\n")
 	s.FederatedResolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-	child, err := s.SealReviewBundle("spec:backend", now)
+	child, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err, child.Blockers)
 	}
@@ -42,7 +42,7 @@ func approvedParentFixture(t *testing.T, current bool) (string, Store, ReviewBun
 	if !current {
 		commitReviewFixture(t, root, "!false")
 	}
-	parent, err := s.SealReviewBundle("milestone:program/core", now.Add(3*time.Minute))
+	parent, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(3*time.Minute))
 	if err != nil {
 		t.Fatal(err, parent.Blockers)
 	}
@@ -89,13 +89,13 @@ func TestParentApprovalFollowsAChildsRejection(t *testing.T) {
 	for name, current := range map[string]bool{"retained child": false, "current child": true} {
 		t.Run(name, func(t *testing.T) {
 			_, s, child, parent, now := approvedParentFixture(t, current)
-			before, err := s.PrepareReviewBundle("milestone:program/core")
+			before, err := Bundles(s).PrepareReviewBundle("milestone:program/core")
 			if err != nil {
 				t.Fatal(err)
 			}
 			attestChildReview(t, s, child, now.Add(5*time.Minute), "rejected")
 			assertParentFallen(t, s, "milestone:program/core", "spec:backend")
-			prepared, err := s.PrepareReviewBundle("milestone:program/core")
+			prepared, err := Bundles(s).PrepareReviewBundle("milestone:program/core")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -252,12 +252,12 @@ func replacementFixture(t *testing.T, decision string) (string, Store, ReviewBun
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	s.FederatedResolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-	first, err := s.SealReviewBundle("spec:backend", now)
+	first, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err, first.Blockers)
 	}
 	attestChildReview(t, s, first, now.Add(time.Minute), decision)
-	second, err := s.SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", now.Add(-time.Minute))
+	second, err := Sealer(s).SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", now.Add(-time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -270,7 +270,7 @@ func replacementFixture(t *testing.T, decision string) (string, Store, ReviewBun
 func TestRetentionHonoursReplacementLineage(t *testing.T) {
 	root, s, second, now := replacementFixture(t, "approved")
 	attestChildReview(t, s, second, now.Add(2*time.Minute), "approved")
-	before, err := s.CurrentReviewBundle("spec:backend")
+	before, err := Bundles(s).CurrentReviewBundle("spec:backend")
 	if err != nil || before == nil || before.BundleID != second.BundleID {
 		t.Fatalf("the replacement governs: %+v %v", before, err)
 	}
@@ -420,7 +420,7 @@ func TestLegacyCoordinatedMatchingFollowsLineage(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			_, s, _, _ := federatedTestMilestoneConsumer(t)
 			now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-			child, err := s.SealReviewBundle("spec:backend", now)
+			child, err := Sealer(s).SealReviewBundle("spec:backend", now)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -432,7 +432,7 @@ func TestLegacyCoordinatedMatchingFollowsLineage(t *testing.T) {
 			first = persistSealedBundle(t, s, first, now)
 			attestChildReview(t, s, first, now.Add(time.Minute), c.first)
 			second := first
-			identity, _, err := s.SealingIdentity("openai/gpt-6.1-sol")
+			identity, _, err := Sealer(s).SealingIdentity("openai/gpt-6.1-sol")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -441,7 +441,7 @@ func TestLegacyCoordinatedMatchingFollowsLineage(t *testing.T) {
 			second = persistSealedBundle(t, s, second, now.Add(time.Minute))
 			attestChildReview(t, s, second, now.Add(2*time.Minute), c.second)
 			second = persistSealedBundle(t, s, second, now.Add(-time.Minute))
-			current, err := s.CurrentReviewBundle("milestone:program/core")
+			current, err := Bundles(s).CurrentReviewBundle("milestone:program/core")
 			if err != nil || current == nil || current.BundleID != second.BundleID {
 				t.Fatalf("current %+v %v", current, err)
 			}
@@ -458,12 +458,12 @@ func TestSealedBranchLineage(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	s.FederatedResolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-	a, err := s.SealReviewBundle("spec:backend", now)
+	a, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	attestChildReview(t, s, a, now.Add(time.Minute), "rejected")
-	b, err := s.SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", now.Add(2*time.Minute))
+	b, err := Sealer(s).SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -473,7 +473,7 @@ func TestSealedBranchLineage(t *testing.T) {
 	if err := os.Rename(path, hidden); err != nil {
 		t.Fatal(err)
 	}
-	c, err := s.SealReviewBundleLead("spec:backend", "anthropic/claude-opus-4", now.Add(4*time.Minute))
+	c, err := Sealer(s).SealReviewBundleLead("spec:backend", "anthropic/claude-opus-4", now.Add(4*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -495,7 +495,7 @@ func TestLatestNegativeSkipsAReplacedApproval(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	s.FederatedResolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-	negative, err := s.SealReviewBundle("spec:backend", now)
+	negative, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -517,12 +517,12 @@ func TestLatestNegativeSkipsAReplacedApproval(t *testing.T) {
 	}
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-qm", "new semantic scope")
-	approved, err := s.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	approved, err := Sealer(s).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	attestChildReview(t, s, approved, now.Add(3*time.Minute), "approved")
-	replacement, err := s.SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", now.Add(4*time.Minute))
+	replacement, err := Sealer(s).SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", now.Add(4*time.Minute))
 	if err != nil || replacement.Payload.Implementation.Replaces != approved.BundleID {
 		t.Fatalf("%+v %v", replacement, err)
 	}
@@ -574,11 +574,11 @@ func TestGovernanceReplaySelectsAsVerificationDoes(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	s.FederatedResolver = nil
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-	a, err := s.SealReviewBundle("spec:backend", now)
+	a, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", now.Add(time.Minute))
+	b, err := Sealer(s).SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -587,7 +587,7 @@ func TestGovernanceReplaySelectsAsVerificationDoes(t *testing.T) {
 	if err := os.Rename(path, hidden); err != nil {
 		t.Fatal(err)
 	}
-	c, err := s.SealReviewBundleLead("spec:backend", "anthropic/claude-opus-4", now.Add(time.Minute))
+	c, err := Sealer(s).SealReviewBundleLead("spec:backend", "anthropic/claude-opus-4", now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -628,12 +628,12 @@ func TestParentStandsWithoutAResolverOverAFederatedChild(t *testing.T) {
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-qm", "one done roadmap")
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-	child, err := s.SealReviewBundle("spec:backend", now)
+	child, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err, child.Blockers)
 	}
 	attestChildReview(t, s, child, now.Add(time.Minute), "approved")
-	milestone, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	milestone, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, milestone.Blockers)
 	}
@@ -641,7 +641,7 @@ func TestParentStandsWithoutAResolverOverAFederatedChild(t *testing.T) {
 		t.Fatal("the fixture has no federated manifest")
 	}
 	attestChildReview(t, s, milestone, now.Add(3*time.Minute), "approved")
-	roadmap, err := s.SealReviewBundle("roadmap:program", now.Add(4*time.Minute))
+	roadmap, err := Sealer(s).SealReviewBundle("roadmap:program", now.Add(4*time.Minute))
 	if err != nil {
 		t.Fatal(err, roadmap.Blockers)
 	}

@@ -28,7 +28,7 @@ func (s Store) DelegatedReviewExecutionRequired(target string) (bool, error) {
 		bundle, err := Evidence(s).LoadReviewBundle(target)
 		return bundle.Payload.Plan.DelegatedRunProofRequired, err
 	}
-	bundle, err := s.CurrentReviewBundle(target)
+	bundle, err := Bundles(s).CurrentReviewBundle(target)
 	return bundle != nil && bundle.Payload.Plan.DelegatedRunProofRequired, err
 }
 

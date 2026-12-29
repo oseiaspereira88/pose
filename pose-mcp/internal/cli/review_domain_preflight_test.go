@@ -93,7 +93,7 @@ func TestReviewDomainPreflightCLIImportAndMCPAgreeWithTheDomain(t *testing.T) {
 			}
 		}
 	}
-	domain := store.PreflightReviewAttestation(att, now)
+	domain := posemodel.Attestations(store).PreflightReviewAttestation(att, now)
 	if !containsText(domain, "unapproved or incomplete accepted risk") {
 		t.Fatalf("fixture: the domain does not refuse the approval: %v", domain)
 	}
@@ -129,7 +129,7 @@ func TestReviewDomainPreflightCLIImportAndMCPAgreeWithTheDomain(t *testing.T) {
 	}
 
 	// The signed import: a trusted signature is verified, not admitted.
-	completed, canonical, err := store.SignableReviewAttestation(att, now)
+	completed, canonical, err := posemodel.Attestations(store).SignableReviewAttestation(att, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,7 +320,7 @@ func TestReviewDomainPreflightCLISemanticRefusalsComeFromTheDomain(t *testing.T)
 			att := cliBuiltAttestation(t, bundle, "approved", []string{evidence}, tc.criteria, tc.tools, tc.findings)
 			before := reviewArtifactFiles(t, root)
 
-			_, err := (posemodel.Store{Root: root}).RecordReviewAttestation(att, time.Now())
+			_, err := posemodel.Attestations(posemodel.Store{Root: root}).RecordReviewAttestation(att, time.Now())
 			var refusal *posemodel.ReviewApprovalRefusal
 			if !errors.As(err, &refusal) {
 				t.Fatalf("Store: want a typed refusal, got %v", err)
@@ -359,13 +359,13 @@ func TestReviewDomainPreflightSignedImportAgreesOnSeveralDefects(t *testing.T) {
 	store := posemodel.Store{Root: root}
 	now := time.Now()
 	att := cliBuiltAttestation(t, bundle, "approved", []string{evidence}, criteria, tools, nil)
-	domain := store.PreflightReviewAttestation(att, now)
+	domain := posemodel.Attestations(store).PreflightReviewAttestation(att, now)
 	for _, want := range []string{"names finding f-nope", "unknown criterion invented", "missing required review tool disposition validate"} {
 		if !containsText(domain, want) {
 			t.Fatalf("fixture: domain blockers %v lack %q", domain, want)
 		}
 	}
-	completed, canonical, err := store.SignableReviewAttestation(att, now)
+	completed, canonical, err := posemodel.Attestations(store).SignableReviewAttestation(att, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -430,7 +430,7 @@ func TestReviewDomainPreflightNegativesOweNoApprovalAnswers(t *testing.T) {
 		root = reviewBundleCLIFixture(t)
 		bundle, evidence = sealCLIBundle(t, root)
 		att := cliBuiltAttestation(t, bundle, "rejected", []string{evidence}, []string{"correctness|finding|f1|"}, nil, []string{"f1|high|open|fix it|-"})
-		if _, err := (posemodel.Store{Root: root}).RecordReviewAttestation(att, time.Now()); err != nil {
+		if _, err := posemodel.Attestations(posemodel.Store{Root: root}).RecordReviewAttestation(att, time.Now()); err != nil {
 			t.Fatalf("Store refused a negative without tools: %v", err)
 		}
 		// A signed import of the same negative.
@@ -438,7 +438,7 @@ func TestReviewDomainPreflightNegativesOweNoApprovalAnswers(t *testing.T) {
 		bundle, evidence = sealCLIBundle(t, root)
 		store := posemodel.Store{Root: root}
 		att = cliBuiltAttestation(t, bundle, "changes-requested", []string{evidence}, []string{"correctness|finding|f1|"}, nil, []string{"f1|high|open|fix it|-"})
-		completed, canonical, err := store.SignableReviewAttestation(att, time.Now())
+		completed, canonical, err := posemodel.Attestations(store).SignableReviewAttestation(att, time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -481,7 +481,7 @@ func TestReviewDomainPreflightCLISupersededBundleIsTheDomainsToJudge(t *testing.
 
 	root, old, evidence := supersede(t)
 	att := cliBuiltAttestation(t, old, "approved", []string{evidence}, nil, tools, nil)
-	_, err := (posemodel.Store{Root: root}).RecordReviewAttestation(att, time.Now())
+	_, err := posemodel.Attestations(posemodel.Store{Root: root}).RecordReviewAttestation(att, time.Now())
 	var refusal *posemodel.ReviewApprovalRefusal
 	if !errors.As(err, &refusal) || !containsText(refusal.Blockers, "is superseded by") || !containsText(refusal.Blockers, "missing required review tool disposition validate") {
 		t.Fatalf("fixture: the Store does not refuse with both blockers: %v", err)
@@ -508,7 +508,7 @@ func TestReviewDomainPreflightCLISupersededBundleIsTheDomainsToJudge(t *testing.
 	}
 	root, old, evidence = supersede(t)
 	att = cliBuiltAttestation(t, old, "rejected", []string{evidence}, criteria, nil, findings)
-	if _, err := (posemodel.Store{Root: root}).RecordReviewAttestation(att, time.Now()); err != nil {
+	if _, err := posemodel.Attestations(posemodel.Store{Root: root}).RecordReviewAttestation(att, time.Now()); err != nil {
 		t.Fatalf("Store refused the same negative: %v", err)
 	}
 }
@@ -608,7 +608,7 @@ func TestReviewDomainPreflightCLIMappingRationaleIsTheDomainsToJudge(t *testing.
 				return append(cliAttestArgs(bundle.BundleID, decision, []string{evidence}, criteria, nil, nil, apply), "--mapping", mapping)
 			}
 
-			_, err := store.RecordReviewAttestation(build("approved"), time.Now())
+			_, err := posemodel.Attestations(store).RecordReviewAttestation(build("approved"), time.Now())
 			var refusal *posemodel.ReviewApprovalRefusal
 			if !errors.As(err, &refusal) || !containsText(refusal.Blockers, "as "+disposition+" with no rationale") || !containsText(refusal.Blockers, "missing required review tool disposition") {
 				t.Fatalf("fixture: the Store does not refuse with both blockers: %v", err)
@@ -629,11 +629,11 @@ func TestReviewDomainPreflightCLIMappingRationaleIsTheDomainsToJudge(t *testing.
 			if code := cmdReview(root, args("rejected", true), &out, &errOut); code != 0 {
 				t.Fatalf("CLI refused a negative carrying the mapping: code=%d %s %s", code, out.String(), errOut.String())
 			}
-			if _, err := store.RecordReviewAttestation(build("changes-requested"), time.Now()); err != nil {
+			if _, err := posemodel.Attestations(store).RecordReviewAttestation(build("changes-requested"), time.Now()); err != nil {
 				t.Fatalf("Store refused a negative carrying the mapping: %v", err)
 			}
 			now := time.Now().Add(time.Second)
-			completed, canonical, err := store.SignableReviewAttestation(posemodel.ReviewAttestation{BundleID: bundle.BundleID, Reviewer: "agent:other-reviewer", Decision: "rejected",
+			completed, canonical, err := posemodel.Attestations(store).SignableReviewAttestation(posemodel.ReviewAttestation{BundleID: bundle.BundleID, Reviewer: "agent:other-reviewer", Decision: "rejected",
 				EvidenceRefs: []string{evidence}, Criteria: build("rejected").Criteria}, now)
 			if err != nil {
 				t.Fatal(err)
@@ -680,7 +680,7 @@ func TestReviewDomainPreflightAutoAttestPresentsTheDomainAdmission(t *testing.T)
 	}
 	bundle, _ := sealCLIBundle(t, root)
 	store := posemodel.Store{Root: root}
-	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
+	prepared, err := posemodel.Attestations(store).PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
 	if err != nil || !prepared.Complete {
 		t.Fatalf("fixture: preparation %+v %v", prepared, err)
 	}
@@ -695,7 +695,7 @@ func TestReviewDomainPreflightAutoAttestPresentsTheDomainAdmission(t *testing.T)
 	}
 	check := func(stage string, want ...string) {
 		t.Helper()
-		domain := store.PreflightReviewAttestation(prepared.Attestation, time.Now())
+		domain := posemodel.Attestations(store).PreflightReviewAttestation(prepared.Attestation, time.Now())
 		for _, text := range want {
 			if !containsText(domain, text) {
 				t.Fatalf("%s fixture: domain blockers %v lack %q", stage, domain, text)

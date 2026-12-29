@@ -66,7 +66,7 @@ func mcpRunFixture(t *testing.T) (string, pose.Store, pose.IssuerKey, pose.Revie
 	// The implementer seals from its own session, so the bundle records it
 	// and the run is compared with it (spec pose-delegation-routing R1–R3).
 	t.Setenv("CODEX_THREAD_ID", "implementation-fixture")
-	bundle, e := s.SealReviewBundleLead("spec:alpha", "openai/implementation-model", time.Now())
+	bundle, e := pose.Sealer(s).SealReviewBundleLead("spec:alpha", "openai/implementation-model", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -92,7 +92,7 @@ func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	prepared, e := s.PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
+	prepared, e := pose.Attestations(s).PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -101,7 +101,7 @@ func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 	att.Criteria = []pose.ReviewCriterion{{ID: "correctness", Disposition: "passed", Evidence: "integration:val-alpha", Rationale: "fixture reviewer checked the sealed subject and found no defect"}}
 	att.Run = &pose.ReviewRunReference{RunID: run.RunID, ProofID: proof.ProofID}
 
-	envelope, e := s.SignReviewAttestation(att, key, nil, time.Now())
+	envelope, e := pose.Attestations(s).SignReviewAttestation(att, key, nil, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -151,7 +151,7 @@ func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 // pose-delegated-review-conclusions D1).
 func writeRunConclusion(t *testing.T, s pose.Store, bundleID, path string) {
 	t.Helper()
-	prepared, e := s.PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
+	prepared, e := pose.Attestations(s).PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}

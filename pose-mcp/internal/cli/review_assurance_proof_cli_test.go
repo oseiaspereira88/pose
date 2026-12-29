@@ -53,7 +53,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 			bundle, _ := sealCLIBundle(t, root)
 			store := posemodel.Store{Root: root}
 			now := time.Now().UTC()
-			prepared, err := store.PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", now)
+			prepared, err := posemodel.Attestations(store).PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", now)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -69,7 +69,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 				att.Criteria = nil
 			}
 			att.AttestationID = ""
-			completed, canonical, err := store.SignableReviewAttestation(att, now)
+			completed, canonical, err := posemodel.Attestations(store).SignableReviewAttestation(att, now)
 			if err != nil {
 				t.Fatal(err)
 			}

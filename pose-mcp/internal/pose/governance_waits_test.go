@@ -59,11 +59,11 @@ func TestWaitsSeparateAgeAttributedWaitAndKnownBlocking(t *testing.T) {
 
 func TestReworkClassifiesByWhatChangedAndKeepsUnknown(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	if _, err := store.SealReviewBundle("spec:backend", time.Now()); err != nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
-	if _, err := store.SealReviewBundle("spec:backend", time.Now().Add(time.Second)); err != nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().Add(time.Second)); err != nil {
 		t.Fatal(err)
 	}
 	report, err := store.GovernanceRework()

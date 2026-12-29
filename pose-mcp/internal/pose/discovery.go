@@ -187,23 +187,23 @@ type ComponentDiscoveryState struct {
 }
 
 // AssessmentsDir returns the path to .pose/assessments
-func (s Store) AssessmentsDir() string {
-	return InstancePath(s.Root, "assessments")
+func (s ComponentAssessments) AssessmentsDir() string {
+	return InstancePath(s.root, "assessments")
 }
 
 // ComponentStateDir returns the path to .pose/state/components
-func (s Store) ComponentStateDir() string {
-	return InstancePath(s.Root, "state/components")
+func (s ComponentAssessments) ComponentStateDir() string {
+	return InstancePath(s.root, "state/components")
 }
 
 // HasAssessments reports whether .pose/assessments exists.
-func (s Store) HasAssessments() bool {
+func (s ComponentAssessments) HasAssessments() bool {
 	_, err := os.Stat(s.AssessmentsDir())
 	return err == nil
 }
 
 // ListAssessments returns a list of all markdown assessment filenames in .pose/assessments/
-func (s Store) ListAssessments() ([]string, error) {
+func (s ComponentAssessments) ListAssessments() ([]string, error) {
 	dir := s.AssessmentsDir()
 	entries, err := os.ReadDir(dir)
 	if err != nil {
@@ -223,7 +223,7 @@ func (s Store) ListAssessments() ([]string, error) {
 }
 
 // GetAssessment returns the content of an assessment markdown file in .pose/assessments/
-func (s Store) GetAssessment(slugOrFile string) (map[string]any, error) {
+func (s ComponentAssessments) GetAssessment(slugOrFile string) (map[string]any, error) {
 	filename := slugOrFile
 	if !strings.HasSuffix(filename, ".md") {
 		filename = slugOrFile + ".md"
@@ -245,12 +245,12 @@ func (s Store) GetAssessment(slugOrFile string) (map[string]any, error) {
 
 // FindComponentDirectories dynamically identifies component paths without hardcoding.
 // It checks .pose/indexes/module-metadata.json first, falling back to auto-discovering project manifests.
-func (s Store) FindComponentDirectories() []string {
+func (s ComponentAssessments) FindComponentDirectories() []string {
 	var targets []string
 	seen := make(map[string]bool)
 
 	// 1. Primary: Read .pose/indexes/module-metadata.json
-	metaPath := InstancePath(s.Root, "indexes/module-metadata.json")
+	metaPath := InstancePath(s.root, "indexes/module-metadata.json")
 	if data, err := os.ReadFile(metaPath); err == nil {
 		var meta struct {
 			// Only the keys are read; raw values keep a number outside
@@ -261,7 +261,7 @@ func (s Store) FindComponentDirectories() []string {
 		}
 		if err := json.Unmarshal(data, &meta); err == nil && len(meta.Modules) > 0 {
 			for modPath := range meta.Modules {
-				relPath, ok := resolveDeclaredModulePath(s.Root, modPath)
+				relPath, ok := resolveDeclaredModulePath(s.root, modPath)
 				if ok && !seen[relPath] {
 					targets = append(targets, relPath)
 					seen[relPath] = true
@@ -276,12 +276,12 @@ func (s Store) FindComponentDirectories() []string {
 	}
 
 	// 2. Fallback: Auto-discover subdirectories containing project manifests
-	ignored := GitIgnoredPathsIn(s.fsys(), s.Root)
-	_ = filepath.Walk(s.Root, func(path string, info os.FileInfo, err error) error {
+	ignored := GitIgnoredPathsIn(s.files, s.root)
+	_ = filepath.Walk(s.root, func(path string, info os.FileInfo, err error) error {
 		if err != nil || !info.IsDir() {
 			return nil
 		}
-		rel, _ := filepath.Rel(s.Root, path)
+		rel, _ := filepath.Rel(s.root, path)
 		if rel == "." || rel == "" {
 			return nil
 		}
@@ -372,7 +372,7 @@ func hasProjectManifest(dir string) bool {
 }
 
 // DiscoverAllComponents dynamically finds and discovers all components in the repository.
-func (s Store) DiscoverAllComponents() ([]*ComponentDiscoveryState, error) {
+func (s ComponentAssessments) DiscoverAllComponents() ([]*ComponentDiscoveryState, error) {
 	targets := s.FindComponentDirectories()
 	if len(targets) == 0 {
 		targets = []string{"."}
@@ -397,8 +397,8 @@ func (s Store) DiscoverAllComponents() ([]*ComponentDiscoveryState, error) {
 }
 
 // DiscoverComponent scans a directory under root and produces a ComponentDiscoveryState.
-func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, error) {
-	cleanPath, absPath, err := resolveComponentDir(s.Root, relPath)
+func (s ComponentAssessments) DiscoverComponent(relPath string) (*ComponentDiscoveryState, error) {
+	cleanPath, absPath, err := resolveComponentDir(s.root, relPath)
 	if err != nil {
 		return nil, fmt.Errorf("discover component %q: %w", relPath, err)
 	}
@@ -414,7 +414,7 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 		ComponentSlug:     slug,
 		Path:              cleanPath,
 		DiscoveredAt:      engineEffects().Now().UTC().Format(time.RFC3339),
-		BaselineCommit:    resolveGitCommit(s.Root),
+		BaselineCommit:    resolveGitCommit(s.root),
 		Status:            "verified",
 		CompletenessScore: 1.0,
 		Metadata:          make(map[string]string),
@@ -424,7 +424,7 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
 	relOf := func(path string) string {
-		rel, relErr := filepath.Rel(s.Root, path)
+		rel, relErr := filepath.Rel(s.root, path)
 		if relErr != nil {
 			return path
 		}
@@ -464,7 +464,7 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 			return nil
 		}
 		name := strings.ToLower(entry.Name())
-		loc, isTest, generated, debt, inspectErr := inspectCodeFile(s.fsys(), path)
+		loc, isTest, generated, debt, inspectErr := inspectCodeFile(s.files, path)
 		if inspectErr != nil {
 			coverage.Add(SourceLoss{Producer: "component-discovery", Artifact: relOf(path), Kind: LossReadError, Detail: "not scanned: " + inspectErr.Error()})
 			return nil
@@ -519,7 +519,7 @@ func (s Store) DiscoverComponent(relPath string) (*ComponentDiscoveryState, erro
 
 		return nil
 	})
-	state.Metadata = componentMetadata(s.Root, cleanPath)
+	state.Metadata = componentMetadata(s.root, cleanPath)
 	coverage.Normalize()
 	state.Coverage, state.ScanComplete = coverage, coverage.Complete()
 
@@ -632,8 +632,8 @@ func inspectCodeFile(files Files, path string) (loc int, isTest, generated bool,
 
 // SaveComponentState writes ComponentDiscoveryState JSON to .pose/state/components/<slug>.json
 // and automatically generates the corresponding .pose/assessments/<slug>.md report.
-func (s Store) SaveComponentState(state *ComponentDiscoveryState) error {
-	if err := refuseSealedAssessmentWrite(s.Root); err != nil {
+func (s ComponentAssessments) SaveComponentState(state *ComponentDiscoveryState) error {
+	if err := refuseSealedAssessmentWrite(s.root); err != nil {
 		return err
 	}
 	if state == nil {
@@ -657,8 +657,8 @@ func (s Store) SaveComponentState(state *ComponentDiscoveryState) error {
 }
 
 // GenerateComponentAssessmentMarkdown automatically builds .pose/assessments/<slug>.md from discovery data.
-func (s Store) GenerateComponentAssessmentMarkdown(state *ComponentDiscoveryState) error {
-	if err := refuseSealedAssessmentWrite(s.Root); err != nil {
+func (s ComponentAssessments) GenerateComponentAssessmentMarkdown(state *ComponentDiscoveryState) error {
+	if err := refuseSealedAssessmentWrite(s.root); err != nil {
 		return err
 	}
 	dir := s.AssessmentsDir()
@@ -698,7 +698,7 @@ O componente **%s** reside no caminho `+"`%s`"+` do projeto **%s**.
 - **FIXMEs**: %d
 - **Panics**: %d
 - **Stubs**: %d
-`, state.ComponentSlug, state.Path, state.Path, state.DiscoveredAt, state.BaselineCommit, state.Metrics.LOCProduction, state.Metrics.LOCTests, state.Metrics.TotalFiles, langs, state.TechnicalDebt.TODOs, state.TechnicalDebt.FIXMEs, state.TechnicalDebt.Panics, state.TechnicalDebt.Stubs, state.ComponentSlug, state.Path, projectLabel(s.Root, s.fsys()), state.Status, state.CompletenessScore*100, state.TechnicalDebt.TODOs, state.TechnicalDebt.FIXMEs, state.TechnicalDebt.Panics, state.TechnicalDebt.Stubs)
+`, state.ComponentSlug, state.Path, state.Path, state.DiscoveredAt, state.BaselineCommit, state.Metrics.LOCProduction, state.Metrics.LOCTests, state.Metrics.TotalFiles, langs, state.TechnicalDebt.TODOs, state.TechnicalDebt.FIXMEs, state.TechnicalDebt.Panics, state.TechnicalDebt.Stubs, state.ComponentSlug, state.Path, projectLabel(s.root, s.files), state.Status, state.CompletenessScore*100, state.TechnicalDebt.TODOs, state.TechnicalDebt.FIXMEs, state.TechnicalDebt.Panics, state.TechnicalDebt.Stubs)
 
 	md += componentScanScopeMarkdown(state)
 	file := filepath.Join(dir, filename)
@@ -719,7 +719,7 @@ var (
 )
 
 // LoadComponentState reads ComponentDiscoveryState JSON from .pose/state/components/<slug>.json
-func (s Store) LoadComponentState(slug string) (*ComponentDiscoveryState, error) {
+func (s ComponentAssessments) LoadComponentState(slug string) (*ComponentDiscoveryState, error) {
 	canonical := slugifyAssessmentPath(slug)
 	if canonical == "root" && slug != "root" {
 		return nil, fmt.Errorf("invalid component slug")
@@ -744,8 +744,8 @@ func (s Store) LoadComponentState(slug string) (*ComponentDiscoveryState, error)
 }
 
 // GenerateConsolidatedAssessment builds a project-derived consolidated report.
-func (s Store) GenerateConsolidatedAssessment(states []*ComponentDiscoveryState) error {
-	if err := refuseSealedAssessmentWrite(s.Root); err != nil {
+func (s ComponentAssessments) GenerateConsolidatedAssessment(states []*ComponentDiscoveryState) error {
+	if err := refuseSealedAssessmentWrite(s.root); err != nil {
 		return err
 	}
 	dir := s.AssessmentsDir()
@@ -779,13 +779,13 @@ func (s Store) GenerateConsolidatedAssessment(states []*ComponentDiscoveryState)
 
 	// Fetch open specs
 	var openSpecsCount int
-	if openSpecs, err := Specs(s).List("draft,in_progress,in-progress", ""); err == nil {
+	if openSpecs, err := s.listSpecs("draft,in_progress,in-progress", ""); err == nil {
 		openSpecsCount = len(openSpecs)
 	}
 
 	// Fetch integration gaps
 	var gapsCount int
-	if matrix, err := s.AnalyzeIntegrations(); err == nil && matrix != nil {
+	if matrix, err := s.integrations(); err == nil && matrix != nil {
 		gapsCount = matrix.Summary.IdentifiedGaps
 	}
 
@@ -795,10 +795,10 @@ func (s Store) GenerateConsolidatedAssessment(states []*ComponentDiscoveryState)
 		platformCompleteness = 0.0
 	}
 
-	commit := resolveGitCommit(s.Root)
+	commit := resolveGitCommit(s.root)
 	now := engineEffects().Now().UTC().Format(time.RFC3339)
 
-	project := projectLabel(s.Root, s.fsys())
+	project := projectLabel(s.root, s.files)
 	md := fmt.Sprintf(`# Project Assessment: %s
 
 > **Gerado por**: POSE Discovery Engine (`+"`pose assess discover`"+`)
@@ -862,8 +862,8 @@ func (s Store) GenerateConsolidatedAssessment(states []*ComponentDiscoveryState)
 }
 
 // GenerateAssessmentsIndex automatically builds .pose/assessments/README.md linking all components.
-func (s Store) GenerateAssessmentsIndex(states []*ComponentDiscoveryState) error {
-	if err := refuseSealedAssessmentWrite(s.Root); err != nil {
+func (s ComponentAssessments) GenerateAssessmentsIndex(states []*ComponentDiscoveryState) error {
+	if err := refuseSealedAssessmentWrite(s.root); err != nil {
 		return err
 	}
 	dir := s.AssessmentsDir()
@@ -879,7 +879,7 @@ func (s Store) GenerateAssessmentsIndex(states []*ComponentDiscoveryState) error
 
 | #  | Componente Slug | Módulo / Path | Linguagens | LOC Produção | LOC Testes | Arquivos | Status | Relatório Markdown |
 |----|------------|---------------|-----------|--------------|------------|----------|--------|--------------------|
-`, projectLabel(s.Root, s.fsys()))
+`, projectLabel(s.root, s.files))
 
 	for i, st := range states {
 		filename := slugifyAssessmentPath(st.ComponentSlug) + ".md"
@@ -916,4 +916,24 @@ func componentScanScopeMarkdown(state *ComponentDiscoveryState) string {
 		fmt.Fprintf(&b, "- Excluídos (%s): %d — %s\n", e.Pattern, e.Count, e.Reason)
 	}
 	return b.String()
+}
+
+// ComponentAssessments discovers components and maintains their assessments.
+type ComponentAssessments struct {
+	root         string
+	files        Files
+	project      string
+	listSpecs    func(string, string) ([]Spec, error)
+	integrations func() (*IntegrationMatrix, error)
+}
+
+// Assessments keeps the project identity used to attribute Git observations.
+func Assessments(s Store) ComponentAssessments {
+	return ComponentAssessments{
+		root:         s.Root,
+		files:        s.fsys(),
+		project:      s.FederatedProjectID,
+		listSpecs:    Specs(s).List,
+		integrations: s.AnalyzeIntegrations,
+	}
 }

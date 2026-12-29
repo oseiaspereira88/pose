@@ -56,7 +56,7 @@ func TestReviewTrustTimeHistorySurvivesExpiryWithoutHistoricalAuthorization(t *t
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
-	if _, err := s.recordReviewAttestation(att, f.now.Add(time.Hour), true); err == nil || !strings.Contains(err.Error(), "expired") {
+	if _, err := Attestations(s).recordReviewAttestation(att, f.now.Add(time.Hour), true); err == nil || !strings.Contains(err.Error(), "expired") {
 		t.Fatalf("expired new operation: %v", err)
 	}
 	after, _ := os.ReadDir(filepath.Join(f.root, ".pose/review-attestations"))

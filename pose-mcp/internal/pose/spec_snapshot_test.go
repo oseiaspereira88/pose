@@ -43,7 +43,7 @@ func TestAttentionSnapshotListsWhatTheDiskLists(t *testing.T) {
 
 func TestAttentionSnapshotListsTheSameBundles(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	if _, err := store.SealReviewBundle("spec:backend", time.Date(2026, 10, 9, 0, 0, 0, 0, time.UTC)); err != nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 10, 9, 0, 0, 0, 0, time.UTC)); err != nil {
 		t.Fatal(err)
 	}
 	direct, err := ReviewArchiveFor(store).ListReviewBundles("spec:backend")

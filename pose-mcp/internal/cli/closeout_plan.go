@@ -770,7 +770,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			next.ID, stepRef = posemodel.CloseoutStepIndex, posemodel.InstanceRel(root, "indexes")
 		case posemodel.CloseoutStepSeal:
 			var bundle posemodel.ReviewBundle
-			bundle, stepErr = store.SealReviewBundle(ref, core.SystemClock().Now())
+			bundle, stepErr = posemodel.Sealer(store).SealReviewBundle(ref, core.SystemClock().Now())
 			stepRef = bundle.BundleID
 			if bundle.BundleID != "" {
 				// Recorded before the next plan reads its gate, which
@@ -802,7 +802,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 				break
 			}
 			var attestation posemodel.ReviewAttestation
-			attestation, stepErr = store.AutoAttestReviewBundle(plan.BundleID, reviewer, true, core.SystemClock().Now())
+			attestation, stepErr = posemodel.Attestations(store).AutoAttestReviewBundle(plan.BundleID, reviewer, true, core.SystemClock().Now())
 			stepRef = attestation.AttestationID
 			if attestation.AttestationID != "" {
 				// Recorded before the next plan reads its gate, which admits

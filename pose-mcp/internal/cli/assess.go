@@ -561,17 +561,17 @@ func formatCell(score, target int, present bool) string {
 // Freshly scanned components win; the rest keep their last known state so the
 // consolidated view stays repository-wide. Ordering is by slug so the generated
 // artifacts stay deterministic.
-func mergeWithPersistedComponentStates(store pose.Store, scanned []*pose.ComponentDiscoveryState) []*pose.ComponentDiscoveryState {
+func mergeWithPersistedComponentStates(assessments pose.ComponentAssessments, scanned []*pose.ComponentDiscoveryState) []*pose.ComponentDiscoveryState {
 	bySlug := make(map[string]*pose.ComponentDiscoveryState, len(scanned))
 	for _, state := range scanned {
 		bySlug[state.ComponentSlug] = state
 	}
-	entries, err := os.ReadDir(store.ComponentStateDir())
+	entries, err := os.ReadDir(assessments.ComponentStateDir())
 	if err != nil {
 		if !os.IsNotExist(err) {
 			// The persisted states are there and cannot be listed: say so in the
 			// consolidation instead of publishing the fresh components as the repository.
-			bySlug["(persisted-states)"] = unreadableComponentState("(persisted-states)", store.ComponentStateDir(), err)
+			bySlug["(persisted-states)"] = unreadableComponentState("(persisted-states)", assessments.ComponentStateDir(), err)
 			return sortedComponentStates(bySlug)
 		}
 		return scanned
@@ -584,11 +584,11 @@ func mergeWithPersistedComponentStates(store pose.Store, scanned []*pose.Compone
 		if _, fresh := bySlug[slug]; fresh {
 			continue
 		}
-		state, err := store.LoadComponentState(slug)
+		state, err := assessments.LoadComponentState(slug)
 		if err != nil || state == nil {
 			// A persisted state that cannot be read is a component the consolidation
 			// cannot describe, not one that is not there; no metrics are invented for it.
-			bySlug[slug] = unreadableComponentState(slug, filepath.Join(store.ComponentStateDir(), entry.Name()), err)
+			bySlug[slug] = unreadableComponentState(slug, filepath.Join(assessments.ComponentStateDir(), entry.Name()), err)
 			continue
 		}
 		bySlug[slug] = state
@@ -656,14 +656,14 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 	}
 	persist, persistNote := assessPersists(root, args)
 
-	store := pose.Store{Root: root}
+	assessments := pose.Assessments(pose.Store{Root: root})
 	var targets []string
 
 	if targetComp != "" {
 		targets = []string{targetComp}
 	} else {
 		// Dynamically discover components via POSE module metadata or manifest inspection
-		targets = store.FindComponentDirectories()
+		targets = assessments.FindComponentDirectories()
 		if len(targets) == 0 {
 			targets = []string{"."}
 		}
@@ -672,9 +672,9 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 	var results []*pose.ComponentDiscoveryState
 	for _, t := range targets {
 		if ifStale {
-			fresh := store.ComponentAssessmentFreshness(t)
+			fresh := assessments.ComponentAssessmentFreshness(t)
 			if fresh.State == pose.AssessmentFresh {
-				if reused, err := store.LoadComponentState(fresh.Component); err == nil && reused != nil {
+				if reused, err := assessments.LoadComponentState(fresh.Component); err == nil && reused != nil {
 					decisions[reused.ComponentSlug] = "reused (content, engine and matrix unchanged)"
 					results = append(results, reused)
 					continue
@@ -682,13 +682,13 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 			}
 			decisions[fresh.Component] = "refreshed (" + fresh.State + ": " + strings.Join(fresh.Reasons, "; ") + ")"
 		}
-		state, err := store.DiscoverComponent(t)
+		state, err := assessments.DiscoverComponent(t)
 		if err != nil {
 			fmt.Fprintf(stderr, "pose assess discover %s: %v\n", t, err)
 			return 1
 		}
 		if persist {
-			if err := store.SaveComponentState(state); err != nil {
+			if err := assessments.SaveComponentState(state); err != nil {
 				fmt.Fprintf(stderr, "pose assess discover save %s: %v\n", t, err)
 				return 1
 			}
@@ -702,10 +702,10 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 	// per-component report and state file orphaned on disk.
 	consolidated := results
 	if targetComp != "" {
-		consolidated = mergeWithPersistedComponentStates(store, results)
+		consolidated = mergeWithPersistedComponentStates(assessments, results)
 	}
 	if persist {
-		if err := store.GenerateConsolidatedAssessment(consolidated); err != nil {
+		if err := assessments.GenerateConsolidatedAssessment(consolidated); err != nil {
 			fmt.Fprintf(stderr, "pose assess discover consolidate: %v\n", err)
 			return 1
 		}
@@ -781,7 +781,7 @@ func updateProjectStateArchitecture(root string, current []*pose.ComponentDiscov
 			// The loader that validates a state is the one that reads it here too: a record
 			// of a format this engine does not read, or that names no component, is not a
 			// component with zero debt.
-			state, loadErr := (pose.Store{Root: root}).LoadComponentState(strings.TrimSuffix(entry.Name(), ".json"))
+			state, loadErr := pose.Assessments(pose.Store{Root: root}).LoadComponentState(strings.TrimSuffix(entry.Name(), ".json"))
 			if loadErr != nil || state == nil {
 				unreadable++
 				continue

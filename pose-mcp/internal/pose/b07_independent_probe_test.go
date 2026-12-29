@@ -47,7 +47,7 @@ func TestB07IndependentSameSecondSupersession(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	// Try several different second-resolution seals: new bundle hashes need not sort later.
 	for i := 0; i < 20; i++ {
-		old, e := store.SealReviewBundle("spec:backend", now)
+		old, e := Sealer(store).SealReviewBundle("spec:backend", now)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -56,7 +56,7 @@ func TestB07IndependentSameSecondSupersession(t *testing.T) {
 		p := filepath.Join(store.Root, ".pose/review-profiles/spec-closeout.json")
 		raw, _ := os.ReadFile(p)
 		os.WriteFile(p, append(raw, byte(' ')), 0644)
-		next, e := store.SealReviewBundle("spec:backend", now.Add(time.Duration(i%2)*time.Millisecond))
+		next, e := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Duration(i%2)*time.Millisecond))
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -126,7 +126,7 @@ func TestB07IndependentNegativeSameSecond(t *testing.T) {
 	for i := 0; i < 40; i++ {
 		reject := approvedBundleAttestation(bundle, "agent:reject-"+strings.Repeat("x", i+1))
 		reject.Decision = "changes-requested"
-		rec, e := store.RecordReviewAttestation(reject, now.Add(time.Minute))
+		rec, e := Attestations(store).RecordReviewAttestation(reject, now.Add(time.Minute))
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -174,7 +174,7 @@ func TestB07IndependentUnknownPolicyDigest(t *testing.T) {
 func TestB07IndependentLostSupersedingBundle(t *testing.T) {
 	store, bundle, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	next, e := store.SealReviewBundle("spec:backend", now.Add(time.Hour))
+	next, e := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Hour))
 	if e != nil {
 		t.Fatal(e)
 	}

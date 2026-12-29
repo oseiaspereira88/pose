@@ -505,7 +505,7 @@ func (s Store) SpecAdjudications(slug string) ([]VerifiedAdjudication, error) {
 			v.Why = "the record is not what the run's draft concludes"
 		} else {
 			v.Verified = true
-			if current, err := s.CurrentReviewBundle(rec.Scope); err == nil && current != nil && current.BundleID == rec.BundleID {
+			if current, err := Bundles(s).CurrentReviewBundle(rec.Scope); err == nil && current != nil && current.BundleID == rec.BundleID {
 				v.Current = true
 			}
 		}
@@ -601,7 +601,7 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 			continue
 		}
 		if includeCurrentScopeProvenance {
-			r.Results = smokeResultsOf(s, want, run, bundle, rel)
+			r.Results = smokeResultsOf(Bundles(s), s.ViewDeliveryIntegrity, want, run, bundle, rel)
 		} else {
 			r.Results = smokeResultsInputOf(want, run, bundle, rel)
 		}
@@ -611,20 +611,15 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 	return out, nil
 }
 
-type smokeEvidenceReader interface {
-	CurrentReviewBundle(scope string) (*ReviewBundle, error)
-	ViewDeliveryIntegrity(fn func(DeliveryIntegrityGraph)) error
-}
-
 // smokeResultsOf are the validation results a verified smoke document
 // yields, every field from the run, its bundle and the current index, none
 // from the document's bytes: the head is the commit the run's bundle sealed,
 // the time the run's end, and the scope provenance the current one only
 // while the run's bundle still governs its scope (review round 1, B02).
-func smokeResultsOf(s smokeEvidenceReader, doc smokeResultDocument, run ReviewRun, bundle ReviewBundle, rel string) []DeliveryValidationResult {
+func smokeResultsOf(s BundlePreparation, view func(func(DeliveryIntegrityGraph)) error, doc smokeResultDocument, run ReviewRun, bundle ReviewBundle, rel string) []DeliveryValidationResult {
 	var scoped map[string]string
 	if current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref); err == nil && current != nil && current.BundleID == bundle.BundleID {
-		_ = s.ViewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {
+		_ = view(func(graph DeliveryIntegrityGraph) {
 			if digest := ScopedDeliveryProvenanceDigest(graph, bundle.Payload.Scope.Slug); digest != "" {
 				scoped = map[string]string{bundle.Payload.Scope.Slug: digest}
 			}

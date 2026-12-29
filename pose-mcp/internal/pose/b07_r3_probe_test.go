@@ -44,7 +44,7 @@ func TestB07R3TiedBundleLostAttestation(t *testing.T) {
 	var next ReviewBundle
 	for i := 1; i <= 100; i++ {
 		os.WriteFile(p, append(append([]byte{}, raw...), []byte(strings.Repeat(" ", i))...), 0644)
-		b, e := s.SealReviewBundle("spec:backend", now)
+		b, e := Sealer(s).SealReviewBundle("spec:backend", now)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -58,7 +58,7 @@ func TestB07R3TiedBundleLostAttestation(t *testing.T) {
 	}
 	reject := approvedBundleAttestation(next, "agent:reject")
 	reject.Decision = "changes-requested"
-	att, e := s.RecordReviewAttestation(reject, now.Add(time.Minute))
+	att, e := Attestations(s).RecordReviewAttestation(reject, now.Add(time.Minute))
 	if e != nil {
 		t.Fatal(e)
 	}

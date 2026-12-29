@@ -509,7 +509,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 		t.Fatal(code, out)
 	}
 	s := posemodel.Store{Root: root}
-	b, err := s.CurrentReviewBundle("spec:alpha")
+	b, err := posemodel.Bundles(s).CurrentReviewBundle("spec:alpha")
 	if err != nil || b == nil || !b.Payload.Plan.DelegatedRunProofRequired {
 		t.Fatal(b, err)
 	}
@@ -548,7 +548,7 @@ func TestDelegatedReviewCapabilityOffClosesWithDisclosure(t *testing.T) {
 	})
 	publishReviewCLIIndexFixture(t, root)
 	s := posemodel.Store{Root: root}
-	b, err := s.CurrentReviewBundle("spec:alpha")
+	b, err := posemodel.Bundles(s).CurrentReviewBundle("spec:alpha")
 	if err != nil || b == nil {
 		t.Fatal(b, err)
 	}
@@ -677,7 +677,7 @@ func TestFixture(t *testing.T) {
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatal(code, out)
 	}
-	b, err := s.CurrentReviewBundle("spec:alpha")
+	b, err := posemodel.Bundles(s).CurrentReviewBundle("spec:alpha")
 	if err != nil || b == nil || b.BundleID == first {
 		t.Fatal(b, err)
 	}

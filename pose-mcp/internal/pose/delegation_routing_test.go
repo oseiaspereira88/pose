@@ -81,7 +81,7 @@ func TestSealRecordsTheImplementationAndKeepsIt(t *testing.T) {
 	_, s := reviewBundleFixture(t)
 	t.Setenv("CLAUDECODE", "1")
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "implementer-session")
-	first, err := s.SealReviewBundleLead("spec:backend", "", time.Now())
+	first, err := Sealer(s).SealReviewBundleLead("spec:backend", "", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,19 +92,19 @@ func TestSealRecordsTheImplementationAndKeepsIt(t *testing.T) {
 	os.Unsetenv("CLAUDECODE")
 	os.Unsetenv("CLAUDE_CODE_SESSION_ID")
 	t.Setenv("CODEX_THREAD_ID", "reviewer-session")
-	again, err := s.SealReviewBundleLead("spec:backend", "", time.Now())
+	again, err := Sealer(s).SealReviewBundleLead("spec:backend", "", time.Now())
 	if err != nil || again.BundleID != first.BundleID {
 		t.Fatalf("a reviewer's reseal minted %s over %s: %v", again.BundleID, first.BundleID, err)
 	}
-	declared, err := s.SealReviewBundleLead("spec:backend", "anthropic/claude-opus-5-5", time.Now().Add(time.Second))
+	declared, err := Sealer(s).SealReviewBundleLead("spec:backend", "anthropic/claude-opus-5-5", time.Now().Add(time.Second))
 	if err != nil || declared.BundleID == first.BundleID || declared.Payload.Implementation.Source != ImplementationDeclared {
 		t.Fatalf("a declared identity did not seal anew: %+v %v", declared.Payload.Implementation, err)
 	}
-	prepared, err := s.PrepareReviewBundle("spec:backend")
+	prepared, err := Bundles(s).PrepareReviewBundle("spec:backend")
 	if err != nil || prepared.Payload.Implementation != nil || !sealedBundleMatches(first, prepared) || !sealedBundleMatches(declared, prepared) {
 		t.Fatalf("a preparation does not match its sealed bundles: %v", err)
 	}
-	current, err := s.CurrentReviewBundle("spec:backend")
+	current, err := Bundles(s).CurrentReviewBundle("spec:backend")
 	if err != nil || current == nil || current.BundleID != declared.BundleID {
 		t.Fatalf("the newest sealed bundle does not govern: %+v %v", current, err)
 	}

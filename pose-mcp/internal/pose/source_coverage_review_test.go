@@ -198,7 +198,7 @@ func TestComponentDiscoveryFindsAMarkerAfterALongLineAndSaysWhatItDidNotRead(t *
 	root := t.TempDir()
 	writeCoverageFile(t, root, "pkg/sample.go", "package pkg\n// "+strings.Repeat("x", 70000)+"\n// TODO: after a long line\n")
 	store := Store{Root: root}
-	state, err := store.DiscoverComponent(".")
+	state, err := Assessments(store).DiscoverComponent(".")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestComponentDiscoveryFindsAMarkerAfterALongLineAndSaysWhatItDidNotRead(t *
 		t.Fatal(err)
 	}
 	defer os.Chmod(locked, 0o644)
-	state, err = store.DiscoverComponent(".")
+	state, err = Assessments(store).DiscoverComponent(".")
 	if err != nil {
 		t.Fatal(err)
 	}

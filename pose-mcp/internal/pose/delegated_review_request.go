@@ -484,7 +484,7 @@ func init() {
 		return verifyFulfillmentEvent(s.verifyFulfillment, r, e)
 	}
 	delegatedReviewSubjectReader = func(s Store, m ActionReviewRequest) string {
-		return delegatedReviewSubjectDigest(s.Root, s.CurrentReviewBundle, m)
+		return delegatedReviewSubjectDigest(s.Root, Bundles(s).CurrentReviewBundle, m)
 	}
 }
 

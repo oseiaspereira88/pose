@@ -81,7 +81,7 @@ func requireApprovalRefusal(t *testing.T, root string, before map[string]string,
 func recordAndVerifyOrRefusal(t *testing.T, store Store, scope string, att ReviewAttestation, now time.Time) ReviewBundleVerification {
 	t.Helper()
 	before := poseTreeSnapshot(t, store.Root)
-	_, err := store.RecordReviewAttestation(att, now)
+	_, err := Attestations(store).RecordReviewAttestation(att, now)
 	if errors.Is(err, ErrReviewApprovalRefused) {
 		return ReviewBundleVerification{Scope: scope, State: "refused", Blockers: requireApprovalRefusal(t, store.Root, before, err)}
 	}

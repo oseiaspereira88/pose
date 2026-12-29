@@ -12,13 +12,13 @@ import (
 
 func TestBookkeepingChangesKeepCriteriaEquivalentAndCodeChangesNameTheInput(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	sealed, err := store.SealReviewBundle("spec:backend", time.Now())
+	sealed, err := Sealer(store).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	// The Validation log is bookkeeping, not a sealed semantic section.
 	writeReviewFixture(t, root, ".pose/specs/backend/spec.md", strings.Replace(mustReadFile(t, root, ".pose/specs/backend/spec.md"), "Not run yet.", "Ran the suite on 2026-10-04; all green.", 1))
-	bookkeeping, err := store.PrepareReviewBundle("spec:backend")
+	bookkeeping, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,7 +28,7 @@ func TestBookkeepingChangesKeepCriteriaEquivalentAndCodeChangesNameTheInput(t *t
 		}
 	}
 	writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
-	changed, err := store.PrepareReviewBundle("spec:backend")
+	changed, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -54,9 +54,9 @@ func TestBookkeepingChangesKeepCriteriaEquivalentAndCodeChangesNameTheInput(t *t
 
 func TestEquivalenceAgreesWithTheReuseDigest(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	sealed, _ := store.SealReviewBundle("spec:backend", time.Now())
+	sealed, _ := Sealer(store).SealReviewBundle("spec:backend", time.Now())
 	writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
-	changed, _ := store.PrepareReviewBundle("spec:backend")
+	changed, _ := Bundles(store).PrepareReviewBundle("spec:backend")
 	delta := ReviewBundleDiff(sealed, changed)
 	delta.CriterionReuse = ExplainCriterionReuse(sealed, changed)
 	reusable := map[string]bool{}

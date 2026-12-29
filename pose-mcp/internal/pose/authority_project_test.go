@@ -72,7 +72,7 @@ func TestAuthorityProjectBindsAReviewClaimApartFromItsAudience(t *testing.T) {
 			f := verifiedAuthorityFixture(t, "different-actor")
 			setAuthorityBindings(t, f.root, "proj.fixture", "harne8:tenant-a")
 			// The policy is a sealed input: reseal against the bindings.
-			bundle, err := f.store.SealReviewBundle("spec:backend", f.now)
+			bundle, err := Sealer(f.store).SealReviewBundle("spec:backend", f.now)
 			if err != nil {
 				t.Fatal(err)
 			}

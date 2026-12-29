@@ -1409,7 +1409,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// pose-review-dispatch-materializes-sealed-gitlinks, N3).
 	checkout := s
 	checkout.Root, checkout.indexPin = worktree, nil
-	if prepared, err := checkout.PrepareReviewBundle(plan.Brief.Scope); err != nil {
+	if prepared, err := Bundles(checkout).PrepareReviewBundle(plan.Brief.Scope); err != nil {
 		return finish(ReviewRunFailed, "sealed checkout inputs unavailable: "+err.Error())
 	} else if blockers := checkoutBlockers(prepared.Blockers); len(blockers) > 0 {
 		return finish(ReviewRunFailed, fmt.Sprintf("sealed checkout blocked: %v", blockers))
@@ -3887,7 +3887,7 @@ type dispatchOrigin struct {
 func dispatchOriginFor(s Store) dispatchOrigin {
 	return dispatchOrigin{
 		loadReviewersPolicyFor: ReviewSettingsFor(s).LoadReviewersPolicyFor,
-		prepareReviewBundle:    s.PrepareReviewBundle,
+		prepareReviewBundle:    Bundles(s).PrepareReviewBundle,
 		readReviewBundles:      ReviewArchiveFor(s).ReadReviewBundles,
 		root:                   s.Root,
 		files:                  s.fsys(),

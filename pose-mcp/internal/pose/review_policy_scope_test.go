@@ -37,7 +37,7 @@ func TestPolicyScopeRejectsUnsupportedMapKeys(t *testing.T) {
 					if err == nil || len(projection.Entries) != 0 {
 						t.Fatalf("invalid policy projected protection: %+v %v", projection, err)
 					}
-					_, err = s.PrepareReviewBundle("spec:alpha")
+					_, err = Bundles(s).PrepareReviewBundle("spec:alpha")
 					if err == nil || !strings.Contains(err.Error(), field) {
 						t.Fatalf("preparation bypassed validation: %v", err)
 					}
@@ -91,7 +91,7 @@ func TestPolicyScopeKnownKindsAndDefaults(t *testing.T) {
 
 func TestPolicyScopeInvalidCurrentPolicyPreservesSealedHistory(t *testing.T) {
 	root, s := reviewBundleFixture(t)
-	bundle, err := s.SealReviewBundle("spec:backend", time.Now())
+	bundle, err := Sealer(s).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestPolicyScopeInvalidCurrentPolicyPreservesSealedHistory(t *testing.T) {
 	if err != nil || len(history.Bundles) != 1 {
 		t.Fatalf("history lost: %+v %v", history, err)
 	}
-	if _, err = s.PrepareReviewBundle("spec:backend"); err == nil {
+	if _, err = Bundles(s).PrepareReviewBundle("spec:backend"); err == nil {
 		t.Fatal("new preparation accepted invalid current policy")
 	}
 	if projection, err := s.EffectiveGovernance("spec:backend"); err == nil || len(projection.Entries) > 0 {

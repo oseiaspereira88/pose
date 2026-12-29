@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 275 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 244 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -510,6 +510,49 @@ R1 e R2 permanecem pendentes. Ainda dependem de Store a preparação,
 assinatura e gravação de atestados e a selagem de bundles. Falta a
 comparação integral de índices e bundles no pose-dist.
 
+### Décima quarta passagem exclusiva pela 14.12 em 2026-12-29
+
+Store passou de 275 para 244 métodos, menos 519 desde 3a97c048f.
+Saíram 29 métodos públicos e dois privados. O teto por AST acompanha
+os 173 públicos, 71 privados e 17 campos além de Root e FS.
+
+BundlePreparation prepara o objeto e busca selos compatíveis.
+BundleSealer publica o bundle imutável. AttestationWriter prepara,
+assina, verifica, importa e registra decisões. As operações protegidas
+reconstroem as dependências com o projeto sob bloqueio.
+TestAttestationImportRereadsInsideGuard troca o envelope após a prévia
+e verifica a recusa na releitura sem alteração do histórico.
+ComponentAssessments concentra descoberta, estado, atualização e
+consolidação das avaliações, preservando o vínculo federado.
+
+Na comparação dos binários de 275 e 244 métodos, as 63 respostas MCP
+foram idênticas nos três cenários da passagem anterior, agora também
+com consultas de avaliações, preparação e recusas de atestados.
+Coincidiram saída, erro e código de saída das 30 chamadas CLI.
+No clone limpo de 3a97c048f, specs --json coincidiu byte a byte.
+Em state --attention --json coincidiram as 1.244 obrigações e os
+demais campos após as exclusões temporais da terceira passagem.
+
+Passaram build, vet e compilação dos testes de todos os pacotes.
+Sem duplicações, passaram 113 testes do motor, 78 da CLI e nove do MCP.
+Os dez testes selecionados com -race passaram.
+A suíte completa não foi repetida.
+
+A única falha dos lotes ocorreu em
+TestTheWorktreeIsComparedWithTheSealedCommitBeforeTheRun, também
+reproduzida em 4768b590e com Git 2.56.1 e 2.47.3. O teste pressupõe
+que o filtro smudge de .git/info/attributes altera pose-mcp/lib.go.
+checkoutReviewTree usa um diretório Git privado sem esses atributos.
+Em ensaio temporário com go test -overlay, o adaptador comparou o
+arquivo recebido com os bytes de "package posemcp\n" usando cmp e
+concluiu com sucesso. Os três testes de alterações ocultas passaram.
+O teste original segue aberto e intacto. Para exercer a recusa, será
+necessário introduzir a divergência após a materialização isolada.
+
+R1 e R2 seguem pendentes. Restam, entre outros, análise de dívida
+técnica, integrações e gestão de capacidades em Store. Falta comparar
+integralmente índices e bundles no pose-dist.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -610,7 +653,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 275 métodos.
+   retirar métodos públicos. Preservar o teto de 244 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

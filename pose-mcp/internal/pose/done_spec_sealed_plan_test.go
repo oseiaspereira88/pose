@@ -43,7 +43,7 @@ func gateCriteria(criteria []ReviewPlanCriterion) []string {
 // fresh one, not an approval retained over drift.
 func TestADoneSpecSealedWithTheGateKeepsItsPlanAndItsApproval(t *testing.T) {
 	root, s := soleMemberWithAGate(t)
-	bundle, err := s.SealReviewBundle("spec:backend", reviewFixtureNow)
+	bundle, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow)
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -76,7 +76,7 @@ func TestADoneSpecSealedWithoutTheGateGainsNone(t *testing.T) {
 	root, s := soleMemberWithAGate(t)
 	// Sealed before the roadmap declared a gate: edit the roadmap after sealing.
 	editRoadmapFixture(t, root, "\n**Exit gate:** the export\nholds on restart.\n", "\n")
-	bundle, err := s.SealReviewBundle("spec:backend", reviewFixtureNow)
+	bundle, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow)
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -110,7 +110,7 @@ func TestAnOpenSpecStillOwesTheGate(t *testing.T) {
 // the gate; its plan says it cannot tell.
 func TestADoneSpecWithUnreadableSealedHistoryReportsItInsteadOfDroppingTheGate(t *testing.T) {
 	root, s := soleMemberWithAGate(t)
-	bundle, err := s.SealReviewBundle("spec:backend", reviewFixtureNow)
+	bundle, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow)
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}

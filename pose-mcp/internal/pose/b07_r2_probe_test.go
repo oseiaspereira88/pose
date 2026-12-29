@@ -74,7 +74,7 @@ func TestB07R2NegativeAcrossBundles(t *testing.T) {
 	found := false
 	for i := 1; i <= 80; i++ {
 		os.WriteFile(profile, append(append([]byte{}, raw...), []byte(strings.Repeat(" ", i))...), 0644)
-		b, e := s.SealReviewBundle("spec:backend", now)
+		b, e := Sealer(s).SealReviewBundle("spec:backend", now)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -89,7 +89,7 @@ func TestB07R2NegativeAcrossBundles(t *testing.T) {
 	}
 	reject := approvedBundleAttestation(next, "agent:reject")
 	reject.Decision = "changes-requested"
-	if _, e := s.RecordReviewAttestation(reject, now.Add(time.Minute)); e != nil {
+	if _, e := Attestations(s).RecordReviewAttestation(reject, now.Add(time.Minute)); e != nil {
 		t.Fatal(e)
 	}
 	closeBackendSpec(t, s)

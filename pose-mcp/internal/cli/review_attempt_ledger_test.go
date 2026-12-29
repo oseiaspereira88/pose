@@ -43,7 +43,7 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 	if err != nil || len(runs) != 2 {
 		t.Fatalf("runs %+v %v", runs, err)
 	}
-	prep, err := store.PrepareReviewAttestation(runs[0].BundleID, "agent:reviewer", time.Now())
+	prep, err := pose.Attestations(store).PrepareReviewAttestation(runs[0].BundleID, "agent:reviewer", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 	}
 	prep.Attestation.Criteria = []pose.ReviewCriterion{{ID: "correctness", Disposition: "passed", Evidence: evidence, Rationale: "synthetic separate reviewer examined the fixture's sealed subject and recorded no remaining finding"}}
 	prep.Attestation.Decision = "approved"
-	if _, err := store.RecordReviewAttestation(prep.Attestation, time.Now()); err != nil {
+	if _, err := pose.Attestations(store).RecordReviewAttestation(prep.Attestation, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	code, out := runPose(t, root, "review", "verify", "spec:alpha", "--json")

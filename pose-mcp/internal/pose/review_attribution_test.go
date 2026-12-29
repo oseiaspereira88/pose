@@ -139,7 +139,7 @@ func TestAnAttestationWithoutAttributionSerializesAsBefore(t *testing.T) {
 func TestAttributionSupplementClarifiesWithoutAlteringOrConfirming(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "same-actor-separate-execution")
 	att := f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
-	recorded, err := f.store.RecordReviewAttestation(att, f.now.Add(2*time.Minute))
+	recorded, err := Attestations(f.store).RecordReviewAttestation(att, f.now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}

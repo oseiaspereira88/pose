@@ -367,7 +367,7 @@ func TestCloseoutReviewPolicyProtection(t *testing.T) {
 
 func TestCloseoutReviewPolicyVeto(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
-	bundle, err := s.SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -731,7 +731,7 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
-		bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
+		bundle, err := Sealer(s).SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
@@ -768,7 +768,7 @@ func TestCloseoutReviewPolicyRoundThree(t *testing.T) {
 		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
-		if bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour)); err != nil {
+		if bundle, err := Sealer(s).SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour)); err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
@@ -1060,7 +1060,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		// Historical by its own recorded approval, not by the legacy
 		// exemption (under which a rejected child does not reopen it).
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
-		roadmap, err := s.SealReviewBundle("roadmap:program", now.Add(6*time.Minute))
+		roadmap, err := Sealer(s).SealReviewBundle("roadmap:program", now.Add(6*time.Minute))
 		if err != nil {
 			t.Fatal(err, roadmap.Blockers)
 		}
@@ -1160,7 +1160,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		closeCoreWithReceipt(t, s)
 		ref := "milestone:program/core"
-		bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
+		bundle, err := Sealer(s).SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
@@ -1219,7 +1219,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
 			t.Fatalf("a standing closed milestone is reached: %v %v", reached, err)
 		}
-		member, err := s.SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
+		member, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
 		if err != nil {
 			t.Fatal(err, member.Blockers)
 		}
@@ -1322,7 +1322,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State != "closed" {
 			t.Fatalf("%+v %v", v, err)
 		}
-		member, err := s.SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
+		member, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
 		if err != nil {
 			t.Fatal(err, member.Blockers)
 		}
@@ -1397,7 +1397,7 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "never", "always")
 		editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 		roadmap := "roadmap:program"
-		bundle, err := s.SealReviewBundle(roadmap, reviewFixtureNow.Add(2*time.Hour))
+		bundle, err := Sealer(s).SealReviewBundle(roadmap, reviewFixtureNow.Add(2*time.Hour))
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
@@ -1405,7 +1405,7 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 		if v, err := s.VerifyReviewBundle(roadmap); err != nil || !v.Approved {
 			t.Fatalf("the fixture's roadmap review is not approved: %+v %v", v, err)
 		}
-		member, err := s.SealReviewBundle("spec:backend", reviewFixtureNow.Add(4*time.Hour))
+		member, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow.Add(4*time.Hour))
 		if err != nil {
 			t.Fatal(err, member.Blockers)
 		}
@@ -1544,7 +1544,7 @@ func TestCloseoutReviewPolicyRoundThirteen(t *testing.T) {
 	t.Run("a roadmap approved under the adopted policy is not history", func(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "never", "always")
 		editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
-		bundle, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Hour))
+		bundle, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Hour))
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}

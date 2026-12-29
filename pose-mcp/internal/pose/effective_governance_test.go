@@ -98,7 +98,7 @@ func TestTheProjectionReadsWhatTheGatesRead(t *testing.T) {
 
 func TestScopedProjectionReportsTheBundlesStampedContracts(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	if _, err := store.SealReviewBundle("spec:backend", time.Now()); err != nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	p, err := store.EffectiveGovernance("spec:backend")

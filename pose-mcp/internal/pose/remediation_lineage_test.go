@@ -99,14 +99,14 @@ func TestRemediationLineageCycleBoundsAndConfinement(t *testing.T) {
 
 func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Now())
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	att := approvedBundleAttestation(bundle, "agent:fixture")
 	att.Decision = "changes-requested"
 	att.Findings = []ReviewFinding{{ID: "F1", Severity: "high", Action: "fix the defect", Disposition: "open"}}
-	att, err = store.RecordReviewAttestation(att, time.Now())
+	att, err = Attestations(store).RecordReviewAttestation(att, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,14 +160,14 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 
 func TestRemediationProjectionBoundsFindingLineageRows(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Now())
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	att := approvedBundleAttestation(bundle, "agent:fixture")
 	att.Decision = "changes-requested"
 	att.Findings = []ReviewFinding{{ID: "F1", Severity: "low", Disposition: "open"}}
-	att, err = store.RecordReviewAttestation(att, time.Now())
+	att, err = Attestations(store).RecordReviewAttestation(att, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,7 +189,7 @@ func TestRemediationProjectionBoundsFindingLineageRows(t *testing.T) {
 
 func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	before, err := store.PrepareReviewBundle("spec:backend")
+	before, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,12 +212,12 @@ func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 		}
 	}
 	setLinks("")
-	empty, err := store.PrepareReviewBundle("spec:backend")
+	empty, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil || before.BundleDigest != empty.BundleDigest {
 		t.Fatalf("empty changed legacy bundle: %v", err)
 	}
 	setLinks("spec:a@defect-fix, spec:b@revert")
-	linked, err := store.SealReviewBundle("spec:backend", time.Now())
+	linked, err := Sealer(store).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -229,7 +229,7 @@ func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 		t.Fatalf("lineage omitted from legacy digest: %v", err)
 	}
 	setLinks("spec:b@revert, spec:a@defect-fix")
-	reordered, err := store.PrepareReviewBundle("spec:backend")
+	reordered, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	// A sealed bundle also records its implementation, which a preparation
 	// never carries: compare their content as the engine does.
 	if err != nil || !sealedBundleMatches(linked, reordered) {
@@ -244,7 +244,7 @@ func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 		t.Fatal("changed category kept sealed review fresh")
 	}
 	setLinks("spec:missing@revert")
-	if _, err := store.SealReviewBundle("spec:backend", time.Now()); err == nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now()); err == nil {
 		t.Fatal("sealed orphan lineage")
 	}
 }

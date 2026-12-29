@@ -142,11 +142,11 @@ func TestRunBackedAttestationStatesTheRunsConclusion(t *testing.T) {
 	}
 	att := approvedBundleAttestation(f.bundle, "agent:reviewer")
 	att.Run = &ReviewRunReference{RunID: run.RunID, ProofID: proof.ProofID}
-	envelope, err := f.store.SignReviewAttestation(att, f.key, nil, time.Now())
+	envelope, err := Attestations(f.store).SignReviewAttestation(att, f.key, nil, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	verified, err := f.store.VerifyReviewAttestationEnvelope(envelope)
+	verified, err := Attestations(f.store).VerifyReviewAttestationEnvelope(envelope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -213,7 +213,7 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	forged := approvedBundleAttestation(f.bundle, "agent:untrusted")
 	forged.Decision = "changes-requested"
 	forged.Run = &ReviewRunReference{RunID: run.RunID, ProofID: "rrp-" + strings.Repeat("0", 64)}
-	if _, err := f.store.RecordReviewAttestation(forged, time.Now()); err != nil {
+	if _, err := Attestations(f.store).RecordReviewAttestation(forged, time.Now()); err != nil {
 		t.Fatalf("the negative audit record: %v", err)
 	}
 	negative := pending

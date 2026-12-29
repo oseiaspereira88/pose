@@ -30,13 +30,13 @@ func TestCaseFoldedHeaderNamesAreRepeatedNames(t *testing.T) {
 func TestALostLaterBundleBlocksTheRetainedApproval(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	rejected := approvedBundleAttestation(second, "agent:second-review")
 	rejected.Decision = "rejected"
-	if _, err := store.RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(store.Root, ".pose/review-bundles", second.BundleID+".json")
@@ -180,10 +180,10 @@ func TestTheIncompleteScanWarningDoesNotCutTheTable(t *testing.T) {
 	store := Store{Root: t.TempDir()}
 	state := &ComponentDiscoveryState{ComponentSlug: "svc", Path: "svc", Status: "in_progress", CompletenessScore: 1,
 		Coverage: SourceCoverage{Losses: []SourceLoss{{Producer: "component-discovery", Artifact: "svc/a.go", Kind: LossReadError}}}}
-	if err := store.GenerateConsolidatedAssessment([]*ComponentDiscoveryState{state}); err != nil {
+	if err := Assessments(store).GenerateConsolidatedAssessment([]*ComponentDiscoveryState{state}); err != nil {
 		t.Fatal(err)
 	}
-	raw, _ := os.ReadFile(filepath.Join(store.AssessmentsDir(), "consolidated.md"))
+	raw, _ := os.ReadFile(filepath.Join(Assessments(store).AssessmentsDir(), "consolidated.md"))
 	text := string(raw)
 	row, warn := strings.Index(text, "| 01 |"), strings.Index(text, "Varredura incompleta")
 	if row < 0 || warn < 0 || warn < row {

@@ -778,7 +778,7 @@ delivers: contract:backend-api
 	}
 
 	// Verify bundle sealing succeeds despite uninstalled extension rules
-	bundle, sealErr := store.SealReviewBundle("spec:backend", time.Now().UTC())
+	bundle, sealErr := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC())
 	if sealErr != nil {
 		t.Fatalf("SealReviewBundle failed: %v", sealErr)
 	}

@@ -379,7 +379,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 			return ReviewBrief{}, err
 		}
 		if requireCurrent {
-			current, err := s.CurrentReviewBundle(loaded.Payload.Scope.Ref)
+			current, err := Bundles(s).CurrentReviewBundle(loaded.Payload.Scope.Ref)
 			if err != nil {
 				return ReviewBrief{}, err
 			}
@@ -389,7 +389,7 @@ func (s Store) renderReviewBriefPinned(target, kind, notes, version string, requ
 		}
 		bundle = loaded
 	} else {
-		current, err := s.CurrentReviewBundle(target)
+		current, err := Bundles(s).CurrentReviewBundle(target)
 		if err != nil {
 			return ReviewBrief{}, err
 		}

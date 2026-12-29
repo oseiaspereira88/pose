@@ -14,13 +14,13 @@ import (
 func TestARejectionThatFailsItsDigestBlocksTheRetainedApproval(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	rejected := approvedBundleAttestation(second, "agent:second-review")
 	rejected.Decision = "rejected"
-	recorded, err := store.RecordReviewAttestation(rejected, now.Add(3*time.Minute))
+	recorded, err := Attestations(store).RecordReviewAttestation(rejected, now.Add(3*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestADirectorySymlinkIsADeclaredExclusion(t *testing.T) {
 	if patterns["symlink"] != 1 {
 		t.Fatalf("exclusions = %+v", report.Coverage.Exclusions)
 	}
-	state, err := (Store{Root: root}).DiscoverComponent(".")
+	state, err := Assessments(Store{Root: root}).DiscoverComponent(".")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,10 +244,10 @@ func TestTheConsolidatedAssessmentDeclaresAnIncompleteScan(t *testing.T) {
 	store := Store{Root: root}
 	state := &ComponentDiscoveryState{ComponentSlug: "svc", Path: "svc", Status: "in_progress", CompletenessScore: 1,
 		Coverage: SourceCoverage{Losses: []SourceLoss{{Producer: "component-discovery", Artifact: "svc/a.go", Kind: LossReadError, Detail: "denied"}}}}
-	if err := store.GenerateConsolidatedAssessment([]*ComponentDiscoveryState{state}); err != nil {
+	if err := Assessments(store).GenerateConsolidatedAssessment([]*ComponentDiscoveryState{state}); err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile(filepath.Join(store.AssessmentsDir(), "consolidated.md"))
+	raw, err := os.ReadFile(filepath.Join(Assessments(store).AssessmentsDir(), "consolidated.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,10 +255,10 @@ func TestTheConsolidatedAssessmentDeclaresAnIncompleteScan(t *testing.T) {
 		t.Fatalf("the consolidated report certified a lost scan:\n%s", raw)
 	}
 	complete := &ComponentDiscoveryState{ComponentSlug: "ok", Path: "ok", Status: "verified", CompletenessScore: 1}
-	if err := store.GenerateConsolidatedAssessment([]*ComponentDiscoveryState{complete}); err != nil {
+	if err := Assessments(store).GenerateConsolidatedAssessment([]*ComponentDiscoveryState{complete}); err != nil {
 		t.Fatal(err)
 	}
-	raw, _ = os.ReadFile(filepath.Join(store.AssessmentsDir(), "consolidated.md"))
+	raw, _ = os.ReadFile(filepath.Join(Assessments(store).AssessmentsDir(), "consolidated.md"))
 	if strings.Contains(string(raw), "Varredura incompleta") {
 		t.Fatal("a complete scan was reported incomplete")
 	}

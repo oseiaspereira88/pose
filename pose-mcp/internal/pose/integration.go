@@ -328,7 +328,7 @@ func observedPart(values map[string]bool) string {
 
 // AnalyzeIntegrations derives contracts and gaps from the selected repository.
 func (s Store) AnalyzeIntegrations() (*IntegrationMatrix, error) {
-	files, err := assessmentFiles(s.Root, s.fsys(), s.FindComponentDirectories)
+	files, err := assessmentFiles(s.Root, s.fsys(), Assessments(s).FindComponentDirectories)
 	if err != nil {
 		return nil, err
 	}
@@ -414,7 +414,7 @@ func (s Store) SaveIntegrationMatrix(matrix *IntegrationMatrix) error {
 	if err := os.MkdirAll(filepath.Dir(IntegrationStatePath(s.Root)), 0o755); err != nil {
 		return err
 	}
-	if err := os.MkdirAll(s.AssessmentsDir(), 0o755); err != nil {
+	if err := os.MkdirAll(Assessments(s).AssessmentsDir(), 0o755); err != nil {
 		return err
 	}
 	jsonData, err := json.MarshalIndent(matrix, "", "  ")

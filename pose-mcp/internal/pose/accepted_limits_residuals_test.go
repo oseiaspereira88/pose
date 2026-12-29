@@ -99,7 +99,7 @@ func TestAcceptedLimitProblemsAreBoundedInSize(t *testing.T) {
 func TestThePreviewRefusesAnUnsealedLimitForAnyDecision(t *testing.T) {
 	f := resumableRunFixture(t)
 	att := ReviewAttestation{BundleID: f.run.BundleID, Decision: "changes-requested", Findings: []ReviewFinding{{ID: "n1", Severity: "low", Disposition: "within-limit", Limit: "L9", Action: "x", Rationale: "y"}}}
-	if got := strings.Join(f.store.PreflightReviewAttestation(att, time.Now()), ";"); !strings.Contains(got, "did not seal") {
+	if got := strings.Join(Attestations(f.store).PreflightReviewAttestation(att, time.Now()), ";"); !strings.Contains(got, "did not seal") {
 		t.Fatalf("the preview of a non-approving attestation: %q", got)
 	}
 }

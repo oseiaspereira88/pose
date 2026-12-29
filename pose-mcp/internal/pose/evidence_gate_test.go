@@ -32,7 +32,7 @@ func closedDerivedSeal(t *testing.T) (string, Store, ReviewBundle) {
 	dropValidationResults(t, root)
 	writeReviewFixture(t, root, ".pose/indexes/validation-matrix.json", `{"deliveryProfiles":{"api-contract":{"kind":"contract","requiredEvidenceClasses":["structure"]}},"stacks":{}}`)
 	commitEvidenceFixture(t, root)
-	bundle, err := s.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(s).PrepareReviewBundle("spec:backend")
 	if err != nil || len(bundle.Blockers) != 0 {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -55,13 +55,13 @@ func closedDerivedSeal(t *testing.T) (string, Store, ReviewBundle) {
 
 func TestNoNewSealOverDerivedEvidence(t *testing.T) {
 	root, s, bundle := closedDerivedSeal(t)
-	if again, err := s.SealReviewBundle("spec:backend", time.Now()); err != nil || again.BundleID != bundle.BundleID {
+	if again, err := Sealer(s).SealReviewBundle("spec:backend", time.Now()); err != nil || again.BundleID != bundle.BundleID {
 		t.Fatalf("sealing the same content did not hand back the governing bundle: %+v %v", again.BundleID, err)
 	}
 	if err := os.Remove(filepath.Join(root, bundle.Path)); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.SealReviewBundle("spec:backend", time.Now()); err == nil || !strings.Contains(err.Error(), noValidationEvidenceBlocker) {
+	if _, err := Sealer(s).SealReviewBundle("spec:backend", time.Now()); err == nil || !strings.Contains(err.Error(), noValidationEvidenceBlocker) {
 		t.Fatalf("a done spec sealed anew over derived evidence: %v", err)
 	}
 }
@@ -93,7 +93,7 @@ func commitEvidenceFixture(t *testing.T, root string) {
 
 func TestAutoAttestRefusesDerivedEvidence(t *testing.T) {
 	_, s, bundle := closedDerivedSeal(t)
-	if _, err := s.PrepareReviewAttestation(bundle.BundleID, "agent:auto", time.Date(2026, 9, 26, 19, 0, 0, 0, time.UTC)); err == nil || !strings.Contains(err.Error(), "no passed structured validation evidence") {
+	if _, err := Attestations(s).PrepareReviewAttestation(bundle.BundleID, "agent:auto", time.Date(2026, 9, 26, 19, 0, 0, 0, time.UTC)); err == nil || !strings.Contains(err.Error(), "no passed structured validation evidence") {
 		t.Fatalf("auto-attest took derived evidence for a validation result: %v", err)
 	}
 }
@@ -101,7 +101,7 @@ func TestAutoAttestRefusesDerivedEvidence(t *testing.T) {
 func TestClosedScopeKeepsItsDerivedSeal(t *testing.T) {
 	root, s, bundle := closedDerivedSeal(t)
 	at := time.Date(2026, 9, 26, 19, 0, 0, 0, time.UTC)
-	if _, err := s.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:reviewer"), at); err != nil {
+	if _, err := Attestations(s).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:reviewer"), at); err != nil {
 		t.Fatal(err)
 	}
 	stands := func(when string) {
@@ -150,7 +150,7 @@ func TestAResultAtADerivedPathIsValidation(t *testing.T) {
 	raw, _ = json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	commitEvidenceFixture(t, root)
-	bundle, err := s.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(s).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

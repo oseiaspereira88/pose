@@ -143,7 +143,7 @@ func TestLegacyAndKeyedEvidenceAreReadTogether(t *testing.T) {
 	store, bundle, _ := keyedFixture(t)
 	now := time.Date(2026, 8, 13, 13, 0, 0, 0, time.UTC)
 	writeReviewFixture(t, store.Root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
-	second, err := store.SealReviewBundle("spec:backend", now)
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +179,7 @@ func TestANewBundleStartsItsKeyedDirectory(t *testing.T) {
 	writeReviewFixture(t, store.Root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
 	snapshotTestGit(t, store.Root, "add", "-A")
 	snapshotTestGit(t, store.Root, "commit", "-q", "-m", "change")
-	bundle, err := store.SealReviewBundle("spec:backend", now.Add(time.Hour))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ func TestANewBundleStartsItsKeyedDirectory(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(store.Root, filepath.FromSlash(bundle.Path))); err != nil {
 		t.Fatal(err)
 	}
-	att, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(2*time.Hour))
+	att, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(2*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}

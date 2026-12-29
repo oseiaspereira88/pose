@@ -60,11 +60,11 @@ func TestJudgmentPendencyNamesItsSourceAndCondition(t *testing.T) {
   "tools":[{"id":"review-check","requiredness":"required","criteria":["security"]}]
 }`)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, "agent:audit", now)
+	prepared, err := Attestations(store).PrepareReviewAttestation(bundle.BundleID, "agent:audit", now)
 	if err != nil || len(prepared.Pending) != 1 {
 		t.Fatalf("%v %+v", err, prepared.Pending)
 	}

@@ -12,7 +12,7 @@ import (
 
 func TestGovernanceReplayCounterfactualDoesNotRewriteFrozenApproval(t *testing.T) {
 	_, store := abmMixedProfileFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 9, 28, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -35,7 +35,7 @@ func TestGovernanceReplayCounterfactualDoesNotRewriteFrozenApproval(t *testing.T
 	if string(before) != string(after) {
 		t.Fatal("counterfactual mutated historical bundle")
 	}
-	if _, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:private-principal"), time.Now()); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:private-principal"), time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	snapshot := reviewFixtureSnapshot(t, store.Root)

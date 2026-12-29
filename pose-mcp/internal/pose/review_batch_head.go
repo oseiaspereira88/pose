@@ -354,7 +354,7 @@ func (s Store) CheckBatchHead(ctx context.Context, target, commit string) error 
 		}
 		bundle = &b
 	} else {
-		b, err := s.CurrentReviewBundle(target)
+		b, err := Bundles(s).CurrentReviewBundle(target)
 		if err != nil {
 			return err
 		}

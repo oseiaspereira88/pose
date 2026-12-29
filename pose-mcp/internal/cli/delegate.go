@@ -1708,12 +1708,12 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 	// records (batch round 32, N903).
 	leadVendorDeclared, leadModelDeclared, _ := posemodel.ParseLead(f.lead)
 	if f.lead != "" {
-		if identity, _, ierr := store.SealingIdentity(f.lead); ierr == nil && identity.Vendor == leadVendorDeclared && identity.Model != posemodel.ImplementationUnknown {
+		if identity, _, ierr := posemodel.Sealer(store).SealingIdentity(f.lead); ierr == nil && identity.Vendor == leadVendorDeclared && identity.Model != posemodel.ImplementationUnknown {
 			leadModelDeclared = identity.Model
 		}
 	}
 	if f.lead == "" {
-		if identity, _, ierr := store.SealingIdentity(""); ierr == nil && identity.Vendor != posemodel.ImplementationUnknown {
+		if identity, _, ierr := posemodel.Sealer(store).SealingIdentity(""); ierr == nil && identity.Vendor != posemodel.ImplementationUnknown {
 			sessionVendor, sessionModel = identity.Vendor, identity.Model
 		}
 	}

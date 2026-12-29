@@ -54,7 +54,7 @@ func TestAMilestoneDoesNotInheritAnOpenOrUnapprovedSpec(t *testing.T) {
 
 func TestANegativeReviewOfAMilestoneStands(t *testing.T) {
 	_, s := inheritedFixture(t)
-	bundle, err := s.SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -168,7 +168,7 @@ func TestARoadmapDeclaresUnreviewedMilestones(t *testing.T) {
 func TestRoadmapSealsOverInheritedMilestones(t *testing.T) {
 	root, s := inheritedFixture(t)
 	editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
-	bundle, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -216,7 +216,7 @@ func TestTheReasonIsSealedByTheRoadmap(t *testing.T) {
 		if reason != "" {
 			editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: "+reason+"\n")
 		}
-		bundle, err := s.PrepareReviewBundle("roadmap:program")
+		bundle, err := Bundles(s).PrepareReviewBundle("roadmap:program")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -261,7 +261,7 @@ func TestAttentionKeepsWhatDoesNotStand(t *testing.T) {
 		t.Fatal("a milestone whose only member has no approval was hidden")
 	}
 	_, refused := inheritedFixture(t)
-	bundle, err := refused.SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(refused).SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -318,7 +318,7 @@ func TestAnExternalConsumerHoldsTheRoadmapOfADeclaredMilestone(t *testing.T) {
 		state, stateErr := s.GetCloseoutState("milestone:program/core")
 		t.Fatalf("a declaration stood as proof with no reviewed roadmap: %v; limitations=%v read_view=%+v state_error=%v", blockers, state.Limitations, state.ReadView, stateErr)
 	}
-	roadmap, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
+	roadmap, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, roadmap.Blockers)
 	}
@@ -385,7 +385,7 @@ func TestRoadmapSealsOverADeclaredMilestone(t *testing.T) {
 	editRoadmapFixture(t, root, "- specs: backend\n", "- specs: backend, extra\n")
 	editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 	editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: closed before reviews\n")
-	bundle, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -407,7 +407,7 @@ func TestARetainedRoadmapDoesNotCoverADeclarationItNeverRead(t *testing.T) {
 			if name != "added" {
 				editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: first\n")
 			}
-			roadmap, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
+			roadmap, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
 			if err != nil {
 				t.Fatal(err, roadmap.Blockers)
 			}
@@ -458,7 +458,7 @@ func TestAttentionKeepsLegacyRefusals(t *testing.T) {
 
 func TestALegacyApprovalDoesNotEraseABundleRefusal(t *testing.T) {
 	_, s := inheritedFixture(t)
-	bundle, err := s.SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}

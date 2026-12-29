@@ -25,7 +25,7 @@ func TestReviewSubjectClassifiesTheCapabilityAssessment(t *testing.T) {
 	)
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestReviewSubjectClassifiesTheParityMatrix(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	digestOf := func() string {
 		t.Helper()
-		bundle, err := store.PrepareReviewBundle("spec:backend")
+		bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}

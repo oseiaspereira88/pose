@@ -182,7 +182,7 @@ func TestB07PersistedRelevantSubmoduleHiddenEdit(t *testing.T) {
 	if err := os.WriteFile(p, raw, 0644); err != nil {
 		t.Fatal(err)
 	}
-	b, err := s.SealReviewBundle("spec:backend", now.Add(time.Second))
+	b, err := Sealer(s).SealReviewBundle("spec:backend", now.Add(time.Second))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -152,7 +152,7 @@ func TestTheActivityJournalLockIsTaken(t *testing.T) {
 func TestARecordedDecisionLeavesItsActivity(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 28, 10, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestARecordedDecisionLeavesItsActivity(t *testing.T) {
 	}
 	att := approvedBundleAttestation(bundle, "agent:decision-event")
 	att.Decision = "changes-requested"
-	if _, err := store.RecordReviewAttestation(att, now.Add(time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(att, now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	events, err := ReadActivity(root, ActivityFilter{Spec: "backend"})

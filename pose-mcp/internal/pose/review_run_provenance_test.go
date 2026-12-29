@@ -110,7 +110,7 @@ func provenanceRunFixtureAs(t *testing.T, identity *ReviewBundleImplementation, 
 	// Without an identity, the bundle is sealed the way bundles were before
 	// they recorded their implementation, and the run is compared with the
 	// policy's declaration (spec pose-delegation-routing R4).
-	bundle, e := sealReviewBundle(s, "spec:backend", identity, identity != nil, "", time.Now())
+	bundle, e := sealReviewBundle(Sealer(s), "spec:backend", identity, identity != nil, "", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -155,11 +155,11 @@ func (f runProvenanceFixture) attestation(t *testing.T, decision ...string) Revi
 		att.Criteria, att.Tools, att.Findings = nil, nil, nil
 	}
 	att.Run = &ReviewRunReference{RunID: f.run.RunID, ProofID: f.proof.ProofID}
-	envelope, e := f.store.SignReviewAttestation(att, f.key, nil, time.Now())
+	envelope, e := Attestations(f.store).SignReviewAttestation(att, f.key, nil, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	verified, e := f.store.VerifyReviewAttestationEnvelope(envelope)
+	verified, e := Attestations(f.store).VerifyReviewAttestationEnvelope(envelope)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -179,10 +179,10 @@ func TestRunProvenanceSignedBindingAndDisclosure(t *testing.T) {
 	if a.ReviewerIdentity != ReviewRunMachineAttested || a.Run == nil || a.Run.IdentitySource != "native-issuer-signed-executor-declaration" || a.ReviewerRole != "agent" || a.SeparationVerified != "vendor-or-model" {
 		t.Fatalf("disclosure %+v", a)
 	}
-	if blockers := f.store.PreflightReviewAttestation(att, time.Now()); len(blockers) > 0 {
+	if blockers := Attestations(f.store).PreflightReviewAttestation(att, time.Now()); len(blockers) > 0 {
 		t.Fatal(blockers)
 	}
-	if _, e = f.store.RecordReviewAttestationEnvelope(ReviewAttestationEnvelope{SchemaVersion: 1, Issuer: att.Envelope.Issuer, Subject: att.Envelope.Subject, Algorithm: att.Envelope.Algorithm, PublicKey: att.Envelope.PublicKey, Signature: att.Envelope.Signature, Attestation: func() ReviewAttestation { x := att; x.Path = ""; x.Envelope = nil; return x }()}, true); e != nil {
+	if _, e = Attestations(f.store).RecordReviewAttestationEnvelope(ReviewAttestationEnvelope{SchemaVersion: 1, Issuer: att.Envelope.Issuer, Subject: att.Envelope.Subject, Algorithm: att.Envelope.Algorithm, PublicKey: att.Envelope.PublicKey, Signature: att.Envelope.Signature, Attestation: func() ReviewAttestation { x := att; x.Path = ""; x.Envelope = nil; return x }()}, true); e != nil {
 		t.Fatal(e)
 	}
 	verification, e := f.store.VerifyReviewBundle("spec:backend")
@@ -295,7 +295,7 @@ func TestRunProvenanceRejectingOrAmbiguousDraftCannotApprove(t *testing.T) {
 					t.Fatal("unknown draft claimed complete review", audit, err)
 				}
 			}
-			if blockers := f.store.PreflightReviewAttestation(att, time.Now()); len(blockers) == 0 {
+			if blockers := Attestations(f.store).PreflightReviewAttestation(att, time.Now()); len(blockers) == 0 {
 				t.Fatal("contradictory run-backed approval accepted")
 			}
 			if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
@@ -364,15 +364,15 @@ func TestRunProvenanceAttestationCannotPredateExecutionOrProof(t *testing.T) {
 	f := provenanceFixture(t, "different-vendor", "implementation-model")
 	att := approvedBundleAttestation(f.bundle, "agent:reviewer")
 	att.Run = &ReviewRunReference{RunID: f.run.RunID, ProofID: f.proof.ProofID}
-	envelope, e := f.store.SignReviewAttestation(att, f.key, nil, time.Now().Add(-time.Hour))
+	envelope, e := Attestations(f.store).SignReviewAttestation(att, f.key, nil, time.Now().Add(-time.Hour))
 	if e != nil {
 		return
 	}
-	verified, e := f.store.VerifyReviewAttestationEnvelope(envelope)
+	verified, e := Attestations(f.store).VerifyReviewAttestationEnvelope(envelope)
 	if e != nil {
 		t.Fatal(e)
 	}
-	blockers := f.store.PreflightReviewAttestation(verified, time.Now())
+	blockers := Attestations(f.store).PreflightReviewAttestation(verified, time.Now())
 	if len(blockers) == 0 || !strings.Contains(strings.Join(blockers, ";"), "predates") {
 		t.Fatal("backdated run association admitted", blockers)
 	}
@@ -473,11 +473,11 @@ func TestRunProvenanceLiveOptInDoesNotGrandfatherPrefix(t *testing.T) {
 	policy["trusted_attestation_issuers"] = []string{key.Pin()}
 	raw, _ = json.Marshal(policy)
 	os.WriteFile(path, raw, 0644)
-	bundle, e := s.SealReviewBundle("spec:backend", time.Now())
+	bundle, e := Sealer(s).SealReviewBundle("spec:backend", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	att, _, e := s.SignableReviewAttestation(approvedBundleAttestation(bundle, "agent:independent-legacy-prefix"), time.Now())
+	att, _, e := Attestations(s).SignableReviewAttestation(approvedBundleAttestation(bundle, "agent:independent-legacy-prefix"), time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}

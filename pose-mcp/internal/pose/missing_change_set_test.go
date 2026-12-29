@@ -42,14 +42,14 @@ func TestExternalMilestoneKeepsItsEvidenceGate(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "external member without evidence")
-	bundle, err := s.PrepareReviewBundle("milestone:program/core")
+	bundle, err := Bundles(s).PrepareReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(strings.Join(bundle.Blockers, " "), "no passed structured validation evidence") {
 		t.Fatalf("a milestone with no change set lost its evidence gate: %v", bundle.Blockers)
 	}
-	if _, err := s.SealReviewBundle("milestone:program/core", time.Now()); err == nil {
+	if _, err := Sealer(s).SealReviewBundle("milestone:program/core", time.Now()); err == nil {
 		t.Fatal("a milestone with no evidence sealed")
 	}
 }
@@ -69,7 +69,7 @@ func TestSpecWithoutAChangeSetStaysUnsealable(t *testing.T) {
 	raw, _ = json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	commitEvidenceFixture(t, root)
-	_, err = s.SealReviewBundle("spec:backend", time.Now())
+	_, err = Sealer(s).SealReviewBundle("spec:backend", time.Now())
 	if err == nil || !strings.Contains(err.Error(), missingChangeSetBlocker) {
 		t.Fatalf("a spec with no change set sealed once its second blocker was gone: %v", err)
 	}

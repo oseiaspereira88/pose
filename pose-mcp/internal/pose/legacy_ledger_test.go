@@ -27,11 +27,11 @@ func ledgerFixtureWithHistory(t *testing.T) ledgerFixture {
 	useIssuerHome(t)
 	root, store := reviewBundleFixture(t)
 	now := time.Now().UTC().Truncate(time.Second)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	old, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:reviewer"), now.Add(time.Minute))
+	old, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:reviewer"), now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}

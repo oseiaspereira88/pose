@@ -1182,7 +1182,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 				return nil, fmt.Errorf("pose_review_prepare: required argument %q missing", name)
 			}
 		}
-		return store.PrepareReviewAttestation(a.BundleID, a.Reviewer, core.SystemClock().Now())
+		return pose.Attestations(store).PrepareReviewAttestation(a.BundleID, a.Reviewer, core.SystemClock().Now())
 	case "pose_review_attest":
 		// The MCP way to record a review attestation (spec
 		// pose-mcp-review-attest-signed-only): only inside a trusted issuer's
@@ -1197,6 +1197,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_review_attest: invalid arguments")
 		}
+		writer := pose.Attestations(store)
 		if a.Apply {
 			if a.Envelope == nil {
 				return nil, fmt.Errorf("pose_review_attest: a review attestation over MCP is recorded only inside a trusted issuer's envelope (the proof `pose review attest --envelope` verifies); a reviewer or confirming principal written by an agent is a declaration, not a proof")
@@ -1204,10 +1205,10 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			// Refuse an untrusted envelope before the write guard discovers and
 			// leases the affected bundle roots. The guarded writer verifies it
 			// again against the bytes held through publication.
-			if _, err := store.VerifyReviewAttestationEnvelope(*a.Envelope); err != nil {
+			if _, err := writer.VerifyReviewAttestationEnvelope(*a.Envelope); err != nil {
 				return nil, err
 			}
-			recorded, err := store.RecordReviewAttestationEnvelope(*a.Envelope, true)
+			recorded, err := writer.RecordReviewAttestationEnvelope(*a.Envelope, true)
 			if err != nil {
 				var durability *pose.PublishDurabilityError
 				if errors.As(err, &durability) && recorded.AttestationID != "" {
@@ -1221,13 +1222,13 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return map[string]any{"recorded": true, "attestation": recorded}, nil
 		}
 		if a.Envelope != nil {
-			verified, err := store.RecordReviewAttestationEnvelope(*a.Envelope, false)
+			verified, err := writer.RecordReviewAttestationEnvelope(*a.Envelope, false)
 			if err != nil {
 				return nil, err
 			}
 			// A verified signature is identity, not admissibility: report what
 			// the domain writer would refuse before apply is attempted.
-			blockers := store.PreflightReviewAttestation(verified, core.SystemClock().Now())
+			blockers := writer.PreflightReviewAttestation(verified, core.SystemClock().Now())
 			if blockers == nil {
 				blockers = []string{}
 			}
@@ -1236,11 +1237,11 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if a.Attestation == nil {
 			return nil, fmt.Errorf("pose_review_attest: required argument %q missing", "attestation or envelope")
 		}
-		completed, canonical, err := store.SignableReviewAttestation(*a.Attestation, core.SystemClock().Now())
+		completed, canonical, err := writer.SignableReviewAttestation(*a.Attestation, core.SystemClock().Now())
 		if err != nil {
 			return nil, err
 		}
-		blockers := store.PreflightReviewAttestation(completed, core.SystemClock().Now())
+		blockers := writer.PreflightReviewAttestation(completed, core.SystemClock().Now())
 		if blockers == nil {
 			blockers = []string{}
 		}
@@ -1592,7 +1593,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if a.Slug == "" {
 			return nil, fmt.Errorf("pose_design_delta: required argument %q missing", "slug")
 		}
-		bundle, err := store.PrepareReviewBundle("spec:" + a.Slug)
+		bundle, err := pose.Bundles(store).PrepareReviewBundle("spec:" + a.Slug)
 		if err != nil {
 			return nil, fmt.Errorf("pose_design_delta: %w", err)
 		}
@@ -1775,9 +1776,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.ComponentPath == "" {
 			return nil, fmt.Errorf("pose_component_discover: required argument %q missing", "component_path")
 		}
-		return store.DiscoverComponent(a.ComponentPath)
+		return pose.Assessments(store).DiscoverComponent(a.ComponentPath)
 	case "pose_list_assessments":
-		items, err := store.ListAssessments()
+		items, err := pose.Assessments(store).ListAssessments()
 		if err != nil {
 			return nil, err
 		}
@@ -1789,7 +1790,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_get_assessment: required argument %q missing", "slug")
 		}
-		return store.GetAssessment(a.Slug)
+		return pose.Assessments(store).GetAssessment(a.Slug)
 	case "pose_integration_check", "pose_get_integration_matrix":
 		return store.AnalyzeIntegrations()
 	case "pose_tech_debt_check", "pose_get_tech_debt_report":

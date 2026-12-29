@@ -135,7 +135,7 @@ func TestABMCausalityCloseoutRaisesElevatedObligationsOnly(t *testing.T) {
 
 func TestABMCausalityCloseoutIsStampedOnlyOnAdoptionAndSealsTheBasis(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	legacy, err := store.PrepareReviewBundle("spec:backend")
+	legacy, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestABMCausalityCloseoutIsStampedOnlyOnAdoptionAndSealsTheBasis(t *testing.
 	if err := os.WriteFile(policyPath, raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	adopted, err := store.PrepareReviewBundle("spec:backend")
+	adopted, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestABMCausalityCloseoutIsStampedOnlyOnAdoptionAndSealsTheBasis(t *testing.
 	if err := os.WriteFile(specPath, []byte(strings.Replace(string(specRaw), "- R1: The backend shall remain compatible.", "- R1: The backend shall remain compatible with v1 clients.", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := store.PrepareReviewBundle("spec:backend")
+	changed, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

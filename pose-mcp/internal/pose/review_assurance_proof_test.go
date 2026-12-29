@@ -148,7 +148,7 @@ func TestReviewConsumersAgreeOnTamperedProof(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "different-actor")
 	enableReviewBundlesForAssurance(t, &f)
 	att := f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
-	recorded, err := f.store.RecordReviewAttestation(att, f.now.Add(2*time.Minute))
+	recorded, err := Attestations(f.store).RecordReviewAttestation(att, f.now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,11 +191,11 @@ func TestReviewAssuranceInvalidProofCannotVerifyHumanConfirmation(t *testing.T) 
 	f := verifiedAuthorityFixture(t, "different-actor")
 	trustHumanAuthority(t, f)
 	resealAfterPolicyChange(t, &f)
-	completed, canonical, err := f.store.SignableReviewAttestation(confirmationDraft(f, "human:maintainer", "human"), f.now)
+	completed, canonical, err := Attestations(f.store).SignableReviewAttestation(confirmationDraft(f, "human:maintainer", "human"), f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	recorded, err := f.store.RecordReviewAttestationEnvelope(signEnvelope(f, completed, canonical), true)
+	recorded, err := Attestations(f.store).RecordReviewAttestationEnvelope(signEnvelope(f, completed, canonical), true)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -631,7 +631,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 		result.Decision = draft.Decision
 	}
 	if bundle != nil && draft != nil && reviewDecisionApproves(draft.Decision) {
-		if current := reviewConclusionCurrency(s.CurrentReviewBundle, Provenance(s).ReviewRunStillGoverns, run, *bundle); len(current) > 0 {
+		if current := reviewConclusionCurrency(Bundles(s).CurrentReviewBundle, Provenance(s).ReviewRunStillGoverns, run, *bundle); len(current) > 0 {
 			if len(reasons) == 0 {
 				// Refused only because the subject the working tree holds is
 				// not the bundle's: nothing about the run is wrong, so the
@@ -717,18 +717,19 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	assurance.ReviewerLevel = runLevelAgainstSeal(*bundle, run, assurance)
 	att.Run.ReviewerLevel = RunReviewerLevel(assurance)
 	authority := &NativeAuthority{ReviewExecution: run.RunID, ImplementationPrincipal: assurance.Implementation.Principal, ImplementationExecution: assurance.Implementation.Execution}
-	envelope, err := s.SignReviewAttestation(att, key, authority, now)
+	writer := Attestations(s)
+	envelope, err := writer.SignReviewAttestation(att, key, authority, now)
 	if err == nil {
 		var verified ReviewAttestation
-		if verified, err = s.RecordReviewAttestationEnvelope(envelope, false); err == nil {
-			if blockers := s.PreflightReviewAttestation(verified, now); len(blockers) > 0 {
+		if verified, err = writer.RecordReviewAttestationEnvelope(envelope, false); err == nil {
+			if blockers := writer.PreflightReviewAttestation(verified, now); len(blockers) > 0 {
 				err = fmt.Errorf("the attestation preflight refuses it: %s", strings.Join(blockers, "; "))
 			}
 		}
 	}
 	var recorded ReviewAttestation
 	if err == nil {
-		recorded, err = s.RecordReviewAttestationEnvelope(envelope, true)
+		recorded, err = writer.RecordReviewAttestationEnvelope(envelope, true)
 	}
 	if err != nil {
 		var refusal *ReviewApprovalRefusal

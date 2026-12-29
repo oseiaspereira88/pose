@@ -53,7 +53,7 @@ func verifiedAuthorityFixture(t *testing.T, independence string) authorityFixtur
 		t.Fatal(err)
 	}
 	now := time.Now().UTC().Truncate(time.Second)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,7 +171,7 @@ func TestABMReviewAuthorityRejectsReplayAndExpiry(t *testing.T) {
 	att = f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
 	att.Authority.ExpiresAt = f.now.Add(-time.Minute).Format(time.RFC3339)
 	att = resignAuthorityAttestation(t, f, att)
-	if _, err := f.store.recordReviewAttestation(att, f.now, true); err == nil || !strings.Contains(err.Error(), "authority claim expired") {
+	if _, err := Attestations(f.store).recordReviewAttestation(att, f.now, true); err == nil || !strings.Contains(err.Error(), "authority claim expired") {
 		t.Fatalf("expired new operation was accepted: %v", err)
 	}
 	if blockers := attestationAuthorityFor(f.store.atReviewTime(f.now)).verifiedAuthorityBlockers(f.bundle, att); !containsSubstring(blockers, "authority claim expired") {
@@ -301,7 +301,7 @@ func grantHumanAuthority(t *testing.T, f authorityFixture) {
 // fixture problem.
 func resealAfterPolicyChange(t *testing.T, f *authorityFixture) {
 	t.Helper()
-	bundle, err := f.store.SealReviewBundle("spec:backend", f.now)
+	bundle, err := Sealer(f.store).SealReviewBundle("spec:backend", f.now)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -48,7 +48,7 @@ func TestB07IndependentBundleInputsNotCommit(t *testing.T) {
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal"); code != 0 {
 		t.Fatal(out)
 	}
-	current, e := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
+	current, e := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
 	if e != nil || current == nil {
 		t.Fatal(e)
 	}

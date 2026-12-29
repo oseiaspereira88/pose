@@ -145,7 +145,7 @@ func TestSealWithoutAManifestStales(t *testing.T) {
 	at := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	for i, ref := range []string{"spec:backend", "milestone:program/core"} {
 		sealed := at.Add(time.Duration(i) * 2 * time.Minute)
-		bundle, err := local.SealReviewBundle(ref, sealed)
+		bundle, err := Sealer(local).SealReviewBundle(ref, sealed)
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}

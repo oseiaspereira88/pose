@@ -182,7 +182,7 @@ func keysOf[V any](m map[string]V) []string {
 func TestGovernanceReplayCountsSharedCommitFacts(t *testing.T) {
 	_, store := attributionFixture(t)
 	adoptStructuralMateriality(t, store)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 10, 8, 0, 0, 0, 0, time.UTC))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 10, 8, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -45,7 +45,7 @@ func cliProvenanceInstance(t *testing.T, policies ...func(root, draftPath string
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal", "--lead", "openai/implementation-model"); code != 0 || !strings.Contains(out, "review_bundle.implementation=openai/implementation-model (declared)") {
 		t.Fatal(code, out)
 	}
-	current, e := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
+	current, e := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
 	if e != nil || current == nil {
 		t.Fatal(current, e)
 	}
@@ -124,7 +124,7 @@ func TestRunProvenanceCLIPrefixCannotReplaceProof(t *testing.T) {
 
 func appendRunProvenanceTools(t *testing.T, s posemodel.Store, bundle, reviewer string, args []string) []string {
 	t.Helper()
-	prepared, e := s.PrepareReviewAttestation(bundle, reviewer, time.Now())
+	prepared, e := posemodel.Attestations(s).PrepareReviewAttestation(bundle, reviewer, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -143,7 +143,7 @@ func appendRunProvenanceTools(t *testing.T, s posemodel.Store, bundle, reviewer 
 // pose-delegated-review-conclusions D1).
 func writeRunConclusion(t *testing.T, s posemodel.Store, bundleID, path string) {
 	t.Helper()
-	prepared, e := s.PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
+	prepared, e := posemodel.Attestations(s).PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
