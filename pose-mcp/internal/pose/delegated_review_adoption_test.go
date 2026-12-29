@@ -267,7 +267,7 @@ func TestDelegatedReviewCapabilityDisclosesOnlyAnExplicitRefusal(t *testing.T) {
 		t.Fatal(v, err)
 	}
 	att.Limitations = nil
-	if len(s.validateBundleAttestation(bundle, att)) == 0 {
+	if len(validateBundleAttestation(s.validateBundleAttestationWith, bundle, att)) == 0 {
 		t.Fatal("omitted disclosure was accepted on read")
 	}
 	p["reviewer_independence"] = map[string]string{"spec": "mandatory-human"}

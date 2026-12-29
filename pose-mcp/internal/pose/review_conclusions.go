@@ -167,13 +167,18 @@ func (s Store) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *
 	if why := s.ReviewRunRecordStands(run); why != "" {
 		reasons = append(reasons, "the run no longer governs: "+why)
 	}
-	reasons = append(reasons, s.verdictCoverageReasons(run, bundle, draft)...)
+	reasons = append(reasons, verdictCoverageReasons(s, run, bundle, draft)...)
 	return reasons, &bundle, draft
+}
+
+type conclusionSubjectReader interface {
+	CurrentReviewBundle(scope string) (*ReviewBundle, error)
+	ReviewRunStillGoverns(run ReviewRun) string
 }
 
 // reviewConclusionCurrency is why an approval of run's bundle would no longer
 // approve the current subject.
-func (s Store) reviewConclusionCurrency(run ReviewRun, bundle ReviewBundle) []string {
+func reviewConclusionCurrency(s conclusionSubjectReader, run ReviewRun, bundle ReviewBundle) []string {
 	var reasons []string
 	current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref)
 	if err != nil || current == nil || current.BundleID != bundle.BundleID {
@@ -543,7 +548,7 @@ func (s Store) concludeReviewRunOperation(id, issuer string, apply bool, now tim
 				recovered.Reasons = append(recovered.Reasons, "preview: on apply the interrupted conclusion is completed with this attestation")
 				return *recovered, nil
 			}
-			out, err := s.publishReviewConclusion(*recovered, true, existingRaw)
+			out, err := publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, *recovered, true, existingRaw)
 			out.Replayed = true
 			return out, err
 		}
@@ -620,7 +625,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 		// A record that cannot be read is a reason too, kept under the id
 		// asked for (review round 1, B5).
 		result.Reasons = []string{"the run's record cannot be read: " + err.Error()}
-		return s.publishReviewConclusion(result, apply, takeOver)
+		return publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
 	}
 	if err != nil {
 		return ReviewConclusion{}, err
@@ -631,7 +636,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 		result.Decision = draft.Decision
 	}
 	if bundle != nil && draft != nil && reviewDecisionApproves(draft.Decision) {
-		if current := s.reviewConclusionCurrency(run, *bundle); len(current) > 0 {
+		if current := reviewConclusionCurrency(s, run, *bundle); len(current) > 0 {
 			if len(reasons) == 0 {
 				// Refused only because the subject the working tree holds is
 				// not the bundle's: nothing about the run is wrong, so the
@@ -652,7 +657,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 	}
 	if len(reasons) > 0 {
 		result.Reasons = reasons
-		return s.publishReviewConclusion(result, apply, takeOver)
+		return publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, result, apply, takeOver)
 	}
 	if !apply {
 		result.State = ReviewConclusionRecorded
@@ -668,7 +673,7 @@ func (s Store) concludeReviewRun(id, issuer string, apply bool, now time.Time, t
 		return result, err
 	}
 	finish := func(final ReviewConclusion) (ReviewConclusion, error) {
-		return s.publishReviewConclusion(final, true, reservation)
+		return publishReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, s.ReadReviewConclusion, final, true, reservation)
 	}
 	proof, err := s.SignReviewRunProof(run.RunID, key, 0, now, true)
 	if err != nil {
@@ -766,11 +771,11 @@ func writeReviewConclusion(projectRoot string, sourceFS Files, conclusionRel con
 // publishReviewConclusion writes result once, or in place of the
 // reservation it holds; a concurrent writer's record wins and is returned
 // (R4).
-func (s Store) publishReviewConclusion(result ReviewConclusion, apply bool, over []byte) (ReviewConclusion, error) {
+func publishReviewConclusion(projectRoot string, sourceFS Files, conclusionRel conclusionResolver, readConclusion func(string) (*ReviewConclusion, error), result ReviewConclusion, apply bool, over []byte) (ReviewConclusion, error) {
 	if !apply {
 		return result, nil
 	}
-	if _, err := writeReviewConclusion(s.Root, s.fsys(), s.reviewConclusionRel, result, over); err != nil {
+	if _, err := writeReviewConclusion(projectRoot, sourceFS, conclusionRel, result, over); err != nil {
 		// A lost sync or a mismatched postimage cannot establish a replay.
 		if errors.Is(err, ErrPublishUnsynced) {
 			return result, err
@@ -779,13 +784,13 @@ func (s Store) publishReviewConclusion(result ReviewConclusion, apply bool, over
 		// concurrent writer's: the failure is returned, not hidden as a
 		// replay (batch round 14, ledger F3).
 		if over != nil {
-			if file, ferr := reviewConclusionFile(s.Root, s.reviewConclusionRel, result.RunID, result.BundleID); ferr != nil {
+			if file, ferr := reviewConclusionFile(projectRoot, conclusionRel, result.RunID, result.BundleID); ferr != nil {
 				return ReviewConclusion{}, ferr
-			} else if current, rerr := s.fsys().ReadFile(file); rerr == nil && bytes.Equal(current, over) {
+			} else if current, rerr := sourceFS.ReadFile(file); rerr == nil && bytes.Equal(current, over) {
 				return result, err
 			}
 		}
-		if existing, rerr := s.ReadReviewConclusion(result.RunID); rerr == nil && existing != nil {
+		if existing, rerr := readConclusion(result.RunID); rerr == nil && existing != nil {
 			existing.Replayed = true
 			return *existing, nil
 		}
@@ -809,13 +814,19 @@ func (s Store) AutoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConcl
 		if err != nil {
 			return err
 		}
-		conclusion, err = guarded.autoConcludeReviewRun(fresh, now)
+		conclusion, err = autoConcludeReviewRun(guarded, fresh, now)
 		return err
 	})
 	return conclusion, err
 }
 
-func (s Store) autoConcludeReviewRun(run ReviewRun, now time.Time) (*ReviewConclusion, error) {
+type conclusionPolicy interface {
+	ConcludeReviewRun(id, issuer string, apply bool, now time.Time) (ReviewConclusion, error)
+	DelegatedReviewExecutionRequired(target string) (bool, error)
+	LoadDelegationPolicy() (DelegationPolicy, string, bool, error)
+}
+
+func autoConcludeReviewRun(s conclusionPolicy, run ReviewRun, now time.Time) (*ReviewConclusion, error) {
 	if run.Kind != ReviewBriefKindReview && run.Kind != ReviewBriefKindAdjudication && run.Kind != ReviewBriefKindSmoke || run.Status != ReviewRunCompleted || run.RunID == "" {
 		return nil, nil
 	}

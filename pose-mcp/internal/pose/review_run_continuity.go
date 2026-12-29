@@ -677,7 +677,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	plan.processTimeout = timeout
 	// A continuation runs the same agent the attempt was routed to.
 	plan.Routing = prior.Routing
-	s.planImplementation(&plan, prior.Lead)
+	planImplementation(s, &plan, prior.Lead)
 	plan.provenance, e = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
 	if e != nil {
 		return DispatchPlan{}, e

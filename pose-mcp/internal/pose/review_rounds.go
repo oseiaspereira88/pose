@@ -1128,7 +1128,7 @@ func (s Store) planGroupThread(plan *DispatchPlan) error {
 	// continuation would take the bundle's last attempt, none would be left
 	// for it, so the member opens the new session at once (batch round 27,
 	// G44Ceiling).
-	case func() bool { return groupAttemptIsTheLast(s.reviewAttemptAdmission, *plan) }():
+	case func() bool { return groupAttemptIsTheLast(attemptLedgerFor(s).reviewAttemptAdmission, *plan) }():
 		thread.Reason += ": only one attempt is left on this bundle; it is kept for a new session"
 	case func() bool { transcriptWhy = s.reviewRunTranscriptIntact(prior); return transcriptWhy != "" }():
 		// The predecessor's transcript is verified once per planning decision

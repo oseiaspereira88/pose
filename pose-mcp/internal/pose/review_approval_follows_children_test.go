@@ -296,7 +296,7 @@ func TestReplacementsRejectionIsNotOverriddenByWhatItReplaced(t *testing.T) {
 	if retained, _ := s.retainedChildReviewBundle("spec:backend"); retained != nil {
 		t.Fatalf("an approval stood over a rejection: %s", retained.BundleID)
 	}
-	if bundle, att := s.latestNegativeReview("spec:backend"); bundle == nil || bundle.BundleID != second.BundleID || att.Decision != "rejected" {
+	if bundle, att := latestNegativeReview(s, "spec:backend"); bundle == nil || bundle.BundleID != second.BundleID || att.Decision != "rejected" {
 		t.Fatalf("latest negative review: %+v", bundle)
 	}
 }
@@ -315,7 +315,7 @@ func TestReplacedRejectionStillCounts(t *testing.T) {
 func TestReplacementStandsOverWhatItReplaced(t *testing.T) {
 	root, s, second, now := replacementFixture(t, "rejected")
 	attestChildReview(t, s, second, now.Add(2*time.Minute), "approved")
-	if bundle, _ := s.latestNegativeReview("spec:backend"); bundle != nil {
+	if bundle, _ := latestNegativeReview(s, "spec:backend"); bundle != nil {
 		t.Fatalf("the replaced rejection reads as the latest review: %s", bundle.BundleID)
 	}
 	commitReviewFixture(t, root, "!false")
@@ -425,7 +425,7 @@ func TestLegacyCoordinatedMatchingFollowsLineage(t *testing.T) {
 				t.Fatal(err)
 			}
 			attestChildReview(t, s, child, now.Add(time.Minute), "approved")
-			first, err := s.prepareReviewBundle("milestone:program/core", true)
+			first, err := prepareReviewBundle(s.currentReviewInputs, "milestone:program/core", true)
 			if err != nil || len(first.Blockers) > 0 {
 				t.Fatal(err, first.Blockers)
 			}
@@ -527,7 +527,7 @@ func TestLatestNegativeSkipsAReplacedApproval(t *testing.T) {
 		t.Fatalf("%+v %v", replacement, err)
 	}
 	commitReviewFixture(t, root, "!false")
-	if bundle, _ := s.latestNegativeReview("spec:backend"); bundle == nil || bundle.BundleID != negative.BundleID {
+	if bundle, _ := latestNegativeReview(s, "spec:backend"); bundle == nil || bundle.BundleID != negative.BundleID {
 		t.Fatalf("latest negative: %+v", bundle)
 	}
 }

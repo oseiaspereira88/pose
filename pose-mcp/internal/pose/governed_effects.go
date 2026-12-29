@@ -45,7 +45,7 @@ func (s Store) GovernedEffectRestrictions(phase string, slugs []string) ([]Oblig
 		}
 	}
 	project := s.CurrentObligationSnapshot().Project
-	obligations, err := actionRequestObligationSource(s, project, specs, false, nil)
+	obligations, err := actionRequestObligationSource(s, project, specs, false, nil, actionObservation{})
 	if err != nil {
 		return nil, err
 	}

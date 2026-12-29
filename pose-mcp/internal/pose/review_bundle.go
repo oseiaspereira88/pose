@@ -507,15 +507,15 @@ type ReviewBundleVerification struct {
 
 // PrepareReviewBundle resolves a deterministic bundle without writing it.
 func (s Store) PrepareReviewBundle(ref string) (ReviewBundle, error) {
-	return s.prepareReviewBundle(ref, false)
+	return prepareReviewBundle(s.currentReviewInputs, ref, false)
 }
 
 // prepareReviewBundle with legacyMilestoneManifest reproduces bundles sealed
 // before milestone scopes had their own federated manifest, when a milestone
 // sealed the acceptance of its whole roadmap. It exists only so those sealed
 // bundles keep their semantics; new bundles never use it.
-func (s Store) prepareReviewBundle(ref string, legacyMilestoneManifest bool) (ReviewBundle, error) {
-	in, err := s.currentReviewInputs(ref, legacyMilestoneManifest)
+func prepareReviewBundle(readInputs reviewInputsReader, ref string, legacyMilestoneManifest bool) (ReviewBundle, error) {
+	in, err := readInputs(ref, legacyMilestoneManifest)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
@@ -598,7 +598,7 @@ func (s Store) currentReviewInputs(ref string, legacyMilestoneManifest bool) (re
 
 	bundle.Payload.ConsumedInputs = reviewBundleConsumedInputs(s.Root, s.fsys(), plan)
 	bundle.Payload.GoverningContracts = governingContractsAtSeal()
-	if adopted, err := s.CausalityCloseoutAdopted(); err == nil && adopted && s.causalityCloseoutExempts(scope) {
+	if adopted, err := s.CausalityCloseoutAdopted(); err == nil && adopted && causalityCloseoutExempts(s, scope) {
 		bundle.Warnings = append(bundle.Warnings, "causality closeout not stamped: every spec in "+scope.String()+" was created before causality_closeout_adopted_at "+causalityCloseoutCutoff(s.GetReviewPolicy))
 	} else if err == nil && adopted {
 		// Stamped only on adoption, so no bundle is held to it retroactively.
@@ -910,7 +910,7 @@ func (s Store) reviewBundleSubject(scope ScopeRef, components []ReviewPlanCompon
 				continue
 			}
 			if status == nil {
-				status = s.reviewTreeSnapshot()
+				status = reviewReaderFor(s).reviewTreeSnapshot()
 			}
 			if dirty, detail := status.change(path); dirty {
 				blockers = append(blockers, "review subject path "+path+" has working-tree-only content"+detail)
@@ -2076,3 +2076,5 @@ func ensureReviewArtifactDir(root, rel string, create bool) (string, error) {
 	rel = ResolveInstanceRef(root, rel) // spec pose-instance-path-resolver
 	return ensureReviewArtifactDirIn(NativeFiles(), root, rel, create)
 }
+
+type reviewInputsReader func(ref string, legacyMilestoneManifest bool) (reviewInputs, error)

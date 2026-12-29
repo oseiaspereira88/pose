@@ -33,13 +33,18 @@ func (s Store) SealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 	var result ReviewBundle
 	err := s.withReviewBundleWriteGuard("review.bundle.seal", ref, func(guarded Store, _ ReviewBundle) error {
 		var err error
-		result, err = guarded.sealReviewBundleLead(ref, lead, now)
+		result, err = sealReviewBundleLead(guarded, ref, lead, now)
 		return err
 	})
 	return result, err
 }
 
-func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBundle, error) {
+type leadBundlePublisher interface {
+	SealingIdentity(lead string) (ReviewBundleImplementation, string, error)
+	bundlePublisher
+}
+
+func sealReviewBundleLead(s leadBundlePublisher, ref, lead string, now time.Time) (ReviewBundle, error) {
 	identity, warning, err := s.SealingIdentity(lead)
 	if err != nil {
 		return ReviewBundle{}, err
@@ -49,7 +54,12 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 	} else if identity.ExecutionDigest == "" {
 		warning = joinWarnings(warning, "the seal names no implementation execution (no "+identity.Vendor+" session reference in the environment), so a review that must prove a different actor cannot be attested against it")
 	}
-	return s.sealReviewBundle(ref, &identity, lead != "", warning, now)
+	return sealReviewBundle(s, ref, &identity, lead != "", warning, now)
+}
+
+type bundlePublisher interface {
+	recordActivityAt(kind, spec, at string, payload map[string]string, identity ...string) error
+	sealReviewBundleOnce(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error)
 }
 
 // sealReviewBundle seals ref recording identity; declared reseals content a
@@ -58,7 +68,7 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 // only the tests of the legacy reading need.
 // sealReviewBundle seals ref and records the seal as an activity event
 // (spec pose-activity-events-journal R2).
-func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
+func sealReviewBundle(s bundlePublisher, ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
 	bundle, err := s.sealReviewBundleOnce(ref, identity, declared, warning, now)
 	if err == nil {
 		emitActivityAt(s.recordActivityAt, settingapi.ActivityBundleSealed, activitySpecOf(bundle.Payload.Scope.Ref), bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
@@ -102,7 +112,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 		replaced.Replaces = governing.BundleID
 		identity = &replaced
 	}
-	if blockers := s.sealReadinessBlockers(bundle); len(blockers) > 0 {
+	if blockers := sealReadinessBlockers(s.Root, s.fsys(), s.reviewScopeSpecs, s.GetDeliveryIntegrity, bundle); len(blockers) > 0 {
 		return bundle, fmt.Errorf("pose: review bundle is not sealable: %s", strings.Join(blockers, "; "))
 	}
 	// A bundle already sealed reads as it was; a new seal holds a validation result,
@@ -582,7 +592,7 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 	}
 	var headers map[string]reviewHeaderObservation
 	if scope != "" {
-		headers, err = s.reviewBundleHeaders(dir, entries)
+		headers, err = reviewReaderFor(s).reviewBundleHeaders(dir, entries)
 		if err != nil {
 			return err
 		}
@@ -689,7 +699,7 @@ func (s Store) CurrentReviewBundle(scope string) (*ReviewBundle, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s.matchSealedReviewBundle(scope, prepared, bundles)
+	return matchSealedReviewBundle(s.FederatedResolver, s.currentReviewInputs, scope, prepared, bundles)
 }
 
 // matchSealedReviewBundle returns the newest sealed bundle whose digest equals
@@ -698,14 +708,14 @@ func (s Store) CurrentReviewBundle(scope string) (*ReviewBundle, error) {
 // fresh exactly while that sealed roadmap-wide snapshot is unchanged. That
 // snapshot contains every edge of the milestone's own manifest, so revocation
 // or a source change still stales it.
-func (s Store) matchSealedReviewBundle(scope string, prepared ReviewBundle, bundles []ReviewBundle) (*ReviewBundle, error) {
-	return s.matchReviewInputs(scope, prepared.Payload, prepared.BundleDigest, bundles)
+func matchSealedReviewBundle(federated *ArtifactResolver, readInputs reviewInputsReader, scope string, prepared ReviewBundle, bundles []ReviewBundle) (*ReviewBundle, error) {
+	return matchReviewInputs(federated, readInputs, scope, prepared.Payload, prepared.BundleDigest, bundles)
 }
-func (s Store) matchReviewInputs(scope string, payload ReviewBundlePayload, digest string, bundles []ReviewBundle) (*ReviewBundle, error) {
+func matchReviewInputs(federated *ArtifactResolver, readInputs reviewInputsReader, scope string, payload ReviewBundlePayload, digest string, bundles []ReviewBundle) (*ReviewBundle, error) {
 	if governing := governingReviewInputs(bundles, payload, digest); governing != nil {
 		return governing, nil
 	}
-	if payload.Scope.Kind != "milestone" || s.FederatedResolver == nil {
+	if payload.Scope.Kind != "milestone" || federated == nil {
 		return nil, nil
 	}
 	coordinated := []ReviewBundle{}
@@ -717,7 +727,7 @@ func (s Store) matchReviewInputs(scope string, payload ReviewBundlePayload, dige
 	if len(coordinated) == 0 {
 		return nil, nil
 	}
-	legacy, err := s.currentReviewInputs(scope, true)
+	legacy, err := readInputs(scope, true)
 	if err != nil {
 		return nil, err
 	}

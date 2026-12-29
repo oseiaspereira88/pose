@@ -1493,13 +1493,18 @@ func roadmapMilestoneSection(body, id string) string {
 
 func (s Store) ReviewCheck(ref string) (ReviewEvaluation, error) {
 	return withGovernanceReviewReadView(s, "review", func(store Store) (ReviewEvaluation, error) {
-		return store.reviewCheckWithAssurance(ref)
+		return reviewCheckWithAssurance(store, ref)
 	}, func(eval *ReviewEvaluation, metadata *ReadViewMetadata, audit governanceReadViewAudit) {
 		applyReviewReadView(eval, metadata, audit)
 	})
 }
 
-func (s Store) reviewCheckWithAssurance(ref string) (ReviewEvaluation, error) {
+type assuranceChecker interface {
+	attachEvaluationAssurance(eval *ReviewEvaluation)
+	reviewCheck(ref string) (ReviewEvaluation, error)
+}
+
+func reviewCheckWithAssurance(s assuranceChecker, ref string) (ReviewEvaluation, error) {
 	eval, err := s.reviewCheck(ref)
 	if err == nil {
 		s.attachEvaluationAssurance(&eval)
@@ -1661,7 +1666,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 			// has a review; saying none exists sent operators looking for a
 			// missing record instead of the findings (spec
 			// review-check-names-a-negative-verdict).
-			if bundle, att := s.latestNegativeReview(ref); bundle != nil {
+			if bundle, att := latestNegativeReview(s, ref); bundle != nil {
 				eval.BundleState = att.Decision
 				eval.ScopeDigest = bundle.BundleDigest
 				eval.BundleID = bundle.BundleID
@@ -2522,8 +2527,8 @@ const retainedCompletedReviewWarning = "completed scope retains its approved sea
 // was not made less considered by a rule that did not exist when it was given;
 // what it needs is a superseding attestation, which an operator can record
 // when the work is next touched.
-func (s Store) retainedCompletedReview(scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation) {
-	bundle, att, _, _ := s.retainedCompletedReviewWithHistory(scope, ref, policy)
+func retainedCompletedReview(readHistory func(scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation, []SourceLoss, []string), scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation) {
+	bundle, att, _, _ := readHistory(scope, ref, policy)
 	return bundle, att
 }
 
@@ -2583,9 +2588,14 @@ func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, po
 	return nil, nil, nil, nil
 }
 
+type reviewHistory interface {
+	ListReviewAttestations(bundleID string) ([]ReviewAttestation, error)
+	ListReviewBundles(scope string) ([]ReviewBundle, error)
+}
+
 // latestNegativeReview returns the newest attested bundle of a scope when its
 // latest attestation rejected the work or requested changes, or nil.
-func (s Store) latestNegativeReview(ref string) (*ReviewBundle, *ReviewAttestation) {
+func latestNegativeReview(s reviewHistory, ref string) (*ReviewBundle, *ReviewAttestation) {
 	bundles, err := s.ListReviewBundles(ref)
 	if err != nil {
 		return nil, nil

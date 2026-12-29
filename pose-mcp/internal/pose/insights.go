@@ -62,7 +62,7 @@ func (s Store) Insights(groupBy string, sinceDays int) (*InsightsResult, error) 
 	}
 	rows, skipped := aggregateInsightRows(records, groupBy, sinceDays)
 	return &InsightsResult{
-		DelegatedReview:        s.delegatedReviewInsights(sinceDays),
+		DelegatedReview:        attemptLedgerFor(s).delegatedReviewInsights(sinceDays),
 		GroupBy:                groupBy,
 		SinceDays:              sinceDays,
 		RecordsScanned:         len(records),

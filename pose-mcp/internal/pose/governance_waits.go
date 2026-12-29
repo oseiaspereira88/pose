@@ -180,7 +180,7 @@ func (s Store) GovernanceRework() (GovernanceReworkReport, error) {
 				switch {
 				case earlier.Decision == "changes-requested" || earlier.Decision == "rejected":
 					report.AttestationRework["review-disagreement"]++
-				case len(s.validateBundleAttestation(bundle, earlier)) > 0:
+				case len(validateBundleAttestation(s.validateBundleAttestationWith, bundle, earlier)) > 0:
 					report.AttestationRework["invalid-attestation"]++
 				default:
 					report.AttestationRework["unknown"]++

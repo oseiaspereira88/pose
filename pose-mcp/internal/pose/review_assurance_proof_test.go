@@ -85,7 +85,7 @@ func TestReviewAssuranceRejectsInvalidCryptographicProof(t *testing.T) {
 				t.Fatalf("fixture is not verified: %+v", valid)
 			}
 			tc.mutate(&f, &att)
-			if len(f.store.validateBundleAttestation(f.bundle, att)) == 0 {
+			if len(validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, att)) == 0 {
 				t.Fatal("invalid proof passed the gate")
 			}
 			a := f.store.DescribeReviewAssurance(f.bundle, &att)

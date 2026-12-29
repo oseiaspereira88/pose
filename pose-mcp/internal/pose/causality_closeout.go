@@ -55,9 +55,14 @@ func causalityCloseoutCutoff(readPolicy func() (ReviewPolicy, error)) string {
 	return policy.CausalityCloseoutAdoptedAt
 }
 
+type causalityPolicyReader interface {
+	GetReviewPolicy() (ReviewPolicy, error)
+	reviewScopeSpecs(scope ScopeRef) ([]Spec, error)
+}
+
 // causalityCloseoutExempts reports whether the adoption cutoff keeps the
 // contract off this scope.
-func (s Store) causalityCloseoutExempts(scope ScopeRef) bool {
+func causalityCloseoutExempts(s causalityPolicyReader, scope ScopeRef) bool {
 	return reviewScopeCreatedBefore(s.reviewScopeSpecs, scope, causalityCloseoutCutoff(s.GetReviewPolicy))
 }
 

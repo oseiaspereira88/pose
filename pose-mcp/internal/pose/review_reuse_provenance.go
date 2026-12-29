@@ -51,7 +51,7 @@ func newReviewReuseTraversal() *reviewReuseTraversal {
 	return &reviewReuseTraversal{children: map[string]childVerificationResult{}, verifying: map[string]bool{}, evaluations: map[string]reviewReuseEvaluation{}, active: map[string]bool{}, memo: map[string][]string{}, attestations: map[string]ReviewAttestation{}, bundles: map[string]ReviewBundle{}}
 }
 
-func (s Store) reserveReuseArtifact(dir, id string) error {
+func (s reviewReuseEvaluator) reserveReuseArtifact(dir, id string) error {
 	if !filepath.IsLocal(id) || (dir != "review-attestations" && dir != "review-bundles") {
 		return fmt.Errorf("invalid reuse artifact path")
 	}
@@ -61,33 +61,33 @@ func (s Store) reserveReuseArtifact(dir, id string) error {
 	var rel string
 	var err error
 	if dir == "review-bundles" {
-		rel, err = Evidence(s).ReviewBundleRecordRel(id)
+		rel, err = s.evidence.ReviewBundleRecordRel(id)
 	} else {
-		rel, err = Evidence(s).ReviewAttestationRecordRel(id)
+		rel, err = s.evidence.ReviewAttestationRecordRel(id)
 	}
 	if err != nil {
 		return err
 	}
-	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, path.Dir(rel), false); err != nil {
+	if _, err := ensureReviewArtifactDirIn(s.files, s.root, path.Dir(rel), false); err != nil {
 		return err
 	}
-	file := filepath.Join(s.Root, filepath.FromSlash(rel))
-	info, err := s.fsys().Lstat(file)
+	file := filepath.Join(s.root, filepath.FromSlash(rel))
+	info, err := s.files.Lstat(file)
 	if err != nil {
 		return fmt.Errorf("reuse source unavailable: %w", err)
 	}
 	if !info.Mode().IsRegular() || info.Size() > maxReviewBundleBytes {
 		return fmt.Errorf("reuse source is not a bounded regular artifact")
 	}
-	if s.reviewReuse.bytes+info.Size() > reviewReuseMaxBytes {
+	if s.state.bytes+info.Size() > reviewReuseMaxBytes {
 		return fmt.Errorf("reuse traversal byte budget exceeded (inconclusive)")
 	}
-	s.reviewReuse.bytes += info.Size()
+	s.state.bytes += info.Size()
 	return nil
 }
 
-func (s Store) loadReuseAttestation(id string) (ReviewAttestation, error) {
-	state := s.reviewReuse
+func (s reviewReuseEvaluator) loadReuseAttestation(id string) (ReviewAttestation, error) {
+	state := s.state
 	state.edges++
 	if state.edges > reviewReuseMaxEdges {
 		return ReviewAttestation{}, fmt.Errorf("reuse traversal edge budget exceeded (inconclusive)")
@@ -110,7 +110,7 @@ func (s Store) loadReuseAttestation(id string) (ReviewAttestation, error) {
 	if err := s.reserveReuseArtifact("review-attestations", id); err != nil {
 		return ReviewAttestation{}, err
 	}
-	att, err := Evidence(s).LoadReviewAttestation(id)
+	att, err := s.evidence.LoadReviewAttestation(id)
 	if err != nil {
 		return att, err
 	}
@@ -119,8 +119,8 @@ func (s Store) loadReuseAttestation(id string) (ReviewAttestation, error) {
 	return att, nil
 }
 
-func (s Store) loadReuseBundle(id string) (ReviewBundle, error) {
-	if b, ok := s.reviewReuse.bundles[id]; ok {
+func (s reviewReuseEvaluator) loadReuseBundle(id string) (ReviewBundle, error) {
+	if b, ok := s.state.bundles[id]; ok {
 		return b, nil
 	}
 	if len(id) != 20 || id[:4] != "rvb-" {
@@ -134,20 +134,20 @@ func (s Store) loadReuseBundle(id string) (ReviewBundle, error) {
 	if err := s.reserveReuseArtifact("review-bundles", id); err != nil {
 		return ReviewBundle{}, err
 	}
-	b, err := Evidence(s).LoadReviewBundle(id)
+	b, err := s.evidence.LoadReviewBundle(id)
 	if err == nil {
-		s.reviewReuse.bundles[id] = b
+		s.state.bundles[id] = b
 	}
 	return b, err
 }
 
-func (s Store) verifyReuseSource(bundle ReviewBundle, att ReviewAttestation) []string {
-	s = s.reviewOperation()
-	state := s.reviewReuse
+func (s reviewReuseEvaluator) verifyReuseSource(bundle ReviewBundle, att ReviewAttestation) []string {
+	s = s.begin()
+	state := s.state
 	// The state belongs to one clock and trust context only. Content, including
 	// proof, is in the memo key; a name alone never memoizes a verification.
 	raw, _ := json.Marshal(att)
-	key := att.AttestationID + ":" + bundle.BundleDigest + ":" + digestBytes(raw) + ":" + reviewTrustContextDigest(s.Root, s.fsys())
+	key := att.AttestationID + ":" + bundle.BundleDigest + ":" + digestBytes(raw) + ":" + reviewTrustContextDigest(s.root, s.files)
 	if state.active[att.AttestationID] {
 		return []string{"reuse provenance cycle (inconclusive)"}
 	}
@@ -163,11 +163,11 @@ func (s Store) verifyReuseSource(bundle ReviewBundle, att ReviewAttestation) []s
 	blockers := []string{}
 	if att.Envelope == nil {
 		blockers = append(blockers, "verified-source requires a signed source; legacy reference is not a verified historical pass")
-	} else if err := s.verifyStoredReviewAttestationSignature(att); err != nil {
+	} else if err := s.verifySignature(att); err != nil {
 		blockers = append(blockers, "reuse source proof: "+err.Error())
 	}
-	blockers = append(blockers, s.reviewAuthorityTime(att).HistoricalBlockers...)
-	blockers = append(blockers, s.validateBundleAttestationWith(bundle, att, false)...)
+	blockers = append(blockers, s.authorityTime(att).HistoricalBlockers...)
+	blockers = append(blockers, s.validate(bundle, att, false)...)
 	state.memo[key] = append([]string{}, blockers...)
 	return blockers
 }
@@ -181,19 +181,19 @@ func reviewReaffirmedCriterion(att ReviewAttestation, id string) bool {
 	return false
 }
 
-func (s Store) describeReviewReuse(bundle ReviewBundle, att ReviewAttestation) []ReviewReuseDisclosure {
+func (s reviewReuseEvaluator) describeReviewReuse(bundle ReviewBundle, att ReviewAttestation) []ReviewReuseDisclosure {
 	_, disclosure := s.evaluateReviewReuse(bundle, att, bundle.Payload.SealedGates().AllowCriterionReuse)
 	return disclosure
 }
 
-func (s Store) evaluateReviewReuse(bundle ReviewBundle, att ReviewAttestation, allowed bool) ([]string, []ReviewReuseDisclosure) {
+func (s reviewReuseEvaluator) evaluateReviewReuse(bundle ReviewBundle, att ReviewAttestation, allowed bool) ([]string, []ReviewReuseDisclosure) {
 	if len(att.ReusedFrom) == 0 {
 		return nil, nil
 	}
-	s = s.reviewOperation()
+	s = s.begin()
 	raw, _ := json.Marshal(att)
-	key := bundle.BundleDigest + ":" + digestBytes(raw) + ":" + reviewTrustContextDigest(s.Root, s.fsys()) + fmt.Sprint(allowed)
-	if result, ok := s.reviewReuse.evaluations[key]; ok {
+	key := bundle.BundleDigest + ":" + digestBytes(raw) + ":" + reviewTrustContextDigest(s.root, s.files) + fmt.Sprint(allowed)
+	if result, ok := s.state.evaluations[key]; ok {
 		return result.blockers, result.disclosure
 	}
 	blockers := []string{}
@@ -274,7 +274,7 @@ func (s Store) evaluateReviewReuse(bundle ReviewBundle, att ReviewAttestation, a
 		}
 		out = append(out, d)
 	}
-	s.reviewReuse.evaluations[key] = reviewReuseEvaluation{blockers, out}
+	s.state.evaluations[key] = reviewReuseEvaluation{blockers, out}
 	return blockers, out
 }
 
@@ -285,4 +285,33 @@ func reviewTrustContextDigest(projectRoot string, sourceFS Files) string {
 	}
 	raw, _ := json.Marshal(policy)
 	return digestBytes(raw)
+}
+
+// reuseEvidence restricts provenance traversal to the two record kinds
+// charged to its node, edge and byte budgets.
+type reuseEvidence interface {
+	ReviewBundleRecordRel(string) (string, error)
+	ReviewAttestationRecordRel(string) (string, error)
+	LoadReviewAttestation(string) (ReviewAttestation, error)
+	LoadReviewBundle(string) (ReviewBundle, error)
+}
+
+type reviewReuseEvaluator struct {
+	root            string
+	files           Files
+	state           *reviewReuseTraversal
+	evidence        reuseEvidence
+	begin           func() reviewReuseEvaluator
+	verifySignature func(ReviewAttestation) error
+	authorityTime   func(ReviewAttestation) ReviewTrustTime
+	validate        func(ReviewBundle, ReviewAttestation, bool) []string
+}
+
+func reuseFor(s Store) reviewReuseEvaluator {
+	return reviewReuseEvaluator{
+		root: s.Root, files: s.fsys(), state: s.reviewReuse, evidence: Evidence(s),
+		// Keep clock capture lazy for attestations with no reused criteria.
+		begin:           func() reviewReuseEvaluator { return reuseFor(s.reviewOperation()) },
+		verifySignature: s.verifyStoredReviewAttestationSignature, authorityTime: s.reviewAuthorityTime, validate: s.validateBundleAttestationWith,
+	}
 }

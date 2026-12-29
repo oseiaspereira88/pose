@@ -878,9 +878,14 @@ func taskBudgetPolicy(policy DelegationPolicy) ReviewersPolicy {
 	return view
 }
 
+type taskContinuationReader interface {
+	LoadDelegationPolicy() (DelegationPolicy, string, bool, error)
+	ReadDelegationTaskRuns() ([]ReviewRun, []string)
+}
+
 // planTaskContinuation is what a resume and a handoff of a task share: the
 // predecessor, its existing continuation and the attempt's budget.
-func (s Store) planTaskContinuation(id string) (DelegationPolicy, []ReviewRun, *ReviewRun, *ReviewRun, time.Duration, error) {
+func planTaskContinuation(s taskContinuationReader, id string) (DelegationPolicy, []ReviewRun, *ReviewRun, *ReviewRun, time.Duration, error) {
 	policy, _, found, err := s.LoadDelegationPolicy()
 	if err != nil || !found {
 		if err == nil {
@@ -909,7 +914,7 @@ func (s Store) planTaskContinuation(id string) (DelegationPolicy, []ReviewRun, *
 // PlanDelegationTaskResume continues task run id with its own agent and
 // session; an empty prompt sends the default continuation message (R8).
 func (s Store) PlanDelegationTaskResume(id, prompt string) (DelegationTaskPlan, error) {
-	policy, _, prior, existing, left, err := s.planTaskContinuation(id)
+	policy, _, prior, existing, left, err := planTaskContinuation(s, id)
 	if err != nil {
 		return DelegationTaskPlan{}, err
 	}
@@ -946,7 +951,7 @@ func (s Store) PlanDelegationTaskResume(id, prompt string) (DelegationTaskPlan, 
 // prompt the predecessor's followed by the handoff section (R8; spec
 // pose-delegation-handoff).
 func (s Store) PlanDelegationTaskHandoff(id, agentName string) (DelegationTaskPlan, error) {
-	policy, _, prior, existing, left, err := s.planTaskContinuation(id)
+	policy, _, prior, existing, left, err := planTaskContinuation(s, id)
 	if err != nil {
 		return DelegationTaskPlan{}, err
 	}

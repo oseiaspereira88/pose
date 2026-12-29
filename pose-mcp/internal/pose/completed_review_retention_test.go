@@ -126,7 +126,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 		}
 		// The writer refuses this approval now; it can only exist as history.
 		persistHistoricalAttestation(t, store, invalid, now.Add(3*time.Minute))
-		if blockers := store.validateBundleAttestation(second, invalid); len(blockers) == 0 {
+		if blockers := validateBundleAttestation(store.validateBundleAttestationWith, second, invalid); len(blockers) == 0 {
 			t.Fatal("fixture: the newer approval still validates")
 		}
 		closeBackendSpec(t, store)

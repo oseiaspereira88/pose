@@ -691,10 +691,15 @@ func (p DispatchPlan) Implementation() ReviewBundleImplementation {
 	return ReviewBundleImplementation{Vendor: ImplementationUnknown, Model: ImplementationUnknown, Source: ImplementationDetected}
 }
 
+type continuationPlanner interface {
+	PlanReviewHandoffContext(ctx context.Context, id, agent string) (DispatchPlan, error)
+	PlanReviewResumeContext(ctx context.Context, id string) (DispatchPlan, error)
+}
+
 // replanContinuation plans a continuation again at execution, as a resume or
 // as a handoff to the same agent, its waits bounded by the dispatch's ctx
 // (spec pose-residuals-after-2026-11-28 R2).
-func (s Store) replanContinuation(ctx context.Context, plan DispatchPlan) (DispatchPlan, error) {
+func replanContinuation(s continuationPlanner, ctx context.Context, plan DispatchPlan) (DispatchPlan, error) {
 	var fresh DispatchPlan
 	var err error
 	if plan.handoff {
@@ -719,7 +724,7 @@ func (s Store) replanContinuation(ctx context.Context, plan DispatchPlan) (Dispa
 // the agent as named.
 func (s Store) PlanImplementationWithLead(plan *DispatchPlan, lead string) {
 	plan.Routing, plan.Warnings, plan.SameVendorWarning = nil, nil, ""
-	s.planImplementation(plan, lead)
+	planImplementation(s, plan, lead)
 }
 
 // routingAgainstAnotherBundle refuses a routing decision made against an
@@ -737,10 +742,15 @@ func routingAgainstAnotherBundle(plan DispatchPlan) string {
 	return ""
 }
 
+type implementationRouter interface {
+	LoadDelegationPolicy() (DelegationPolicy, string, bool, error)
+	RoutingImplementation(bundle ReviewBundle, policy DelegationPolicy, lead string) (ReviewBundleImplementation, string, error)
+}
+
 // planImplementation reads the identity a run of bundle is compared with,
 // records the agent as named unless routing chose it (R8, R9), and warns when
 // the policy still declares an identity the bundle overrides (R4).
-func (s Store) planImplementation(plan *DispatchPlan, lead string) {
+func planImplementation(s implementationRouter, plan *DispatchPlan, lead string) {
 	impl := ReviewBundleImplementation{Vendor: ImplementationUnknown, Model: ImplementationUnknown, Source: ImplementationDetected}
 	from := ImplementationFromNone
 	if policy, _, found, err := s.LoadDelegationPolicy(); err == nil && found {
@@ -896,7 +906,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 			plan.LimitOf, plan.Reason = prior.RunID, "limit-of:"+prior.RunID
 		}
 	}
-	_, currentCount, err := s.reviewAttemptAdmission(plan)
+	_, currentCount, err := attemptLedgerFor(s).reviewAttemptAdmission(plan)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -910,7 +920,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 			return DispatchPlan{}, err
 		}
 	}
-	s.planImplementation(&plan, "")
+	planImplementation(s, &plan, "")
 	plan.provenance, err = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
 	if err != nil {
 		return DispatchPlan{}, err
@@ -966,7 +976,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if plan.predecessor == nil {
 			return ReviewRun{}, fmt.Errorf("existing continuation lacks predecessor")
 		}
-		fresh, err := s.replanContinuation(parent, plan)
+		fresh, err := replanContinuation(s, parent, plan)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -1064,14 +1074,14 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	var attempt DelegatedReviewAttempt
 	if plan.predecessor == nil {
 		var err error
-		attempt, err = prepareDelegatedReviewAttempt(s.reviewAttemptAdmission, plan, now())
+		attempt, err = prepareDelegatedReviewAttempt(attemptLedgerFor(s).reviewAttemptAdmission, plan, now())
 		if err != nil {
 			return ReviewRun{}, err
 		}
 		run.AttemptID, run.Reason = attempt.AttemptID, attempt.Reason
 	} else {
 		// Re-plan at execution, before the exclusive predecessor claim.
-		fresh, err := s.replanContinuation(parent, plan)
+		fresh, err := replanContinuation(s, parent, plan)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -1118,7 +1128,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			}
 			// Another resume claimed and may already have ended: its record
 			// is the answer, not the publication conflict (R1).
-			again, rerr := s.replanContinuation(parent, plan)
+			again, rerr := replanContinuation(s, parent, plan)
 			if rerr != nil {
 				// The plan's own answer: handed off, already continued
 				// (review round 1, N4).
@@ -2609,21 +2619,12 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 // or "": its record stands, Git answers, the persisted review inputs still materialize and the
 // bundle it reviewed is still what the scope prepares.
 func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
-	why, bundle := s.reviewRunGovernsBesideItsSubject(run)
+	why, bundle := s.reviewRunGoverns(run, false)
 	if why != "" {
 		return why
 	}
 	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
 		PolicyDigest: run.PolicyDigest})
-}
-
-// reviewRunGovernsBesideItsSubject runs every check of ReviewRunStillGoverns
-// that does not compare the run's bundle with what the scope prepares now:
-// the record, the origin's identity and HEAD, the persisted inputs'
-// materialization, the bundle and the policy. An approval that carries over
-// other scopes' changes waives only that comparison (batch round 27, RC-02).
-func (s Store) reviewRunGovernsBesideItsSubject(run ReviewRun) (string, ReviewBundle) {
-	return s.reviewRunGoverns(run, false)
 }
 
 // reviewRunGoverns is the check of a run's governance apart from today's

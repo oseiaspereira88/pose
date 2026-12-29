@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 550 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 500 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -138,6 +138,46 @@ do JSON coincidiram após retirar apenas snapshot.generated_at,
 producer_seconds, attention.condition_timings e condition_timing de
 cada obrigação. Falta a comparação integral das provas e das demais
 superfícies para concluir a aposentadoria de Store.
+
+### Quarta passagem exclusiva pela 14.12 em 2026-12-29
+
+Desde b33bb6d97, os métodos privados de Store passaram de 253 para 203.
+Os 297 públicos permaneceram, totalizando 500. O titular e o instante da
+observação passaram para a projeção de ações. Restam 17 campos além de
+Root e FS, antes 19. TestStoreMethodBudget limita as três contagens
+separadamente em todos os arquivos de produção, inclusive os de outras
+plataformas.
+
+A leitura de catálogo, corpos, cabeçalhos e árvore de trabalho ficou em
+reviewReader. O leitor verifica o vínculo com a operação a cada uso.
+reviewReuseEvaluator inicia a travessia só quando há fontes de
+reutilização. reviewAttemptLedger reúne admissão, linhagem e relatórios
+de tentativas. Um histórico incompleto bloqueia a admissão. Consultas de
+governança, delegação, encerramento e obrigações recebem funções ou
+interfaces específicas. Parte dessas dependências ainda é ligada a Store
+na composição. Faltam migrar os consumidores públicos e demonstrar a
+equivalência integral de índices, bundles e interfaces no pose-dist.
+
+No clone limpo de 3a97c048f, os binários de 550 e 500 métodos produziram
+a mesma saída byte a byte em `pose specs --json`. O JSON do Attention,
+com 1.244 obrigações, coincidiu sob as mesmas exclusões temporais da
+terceira passagem. As provas seladas permaneceram intactas.
+
+Passaram 421 testes distintos do motor, 19 da CLI e sete do MCP na
+passagem. O lote de 350 começou antes do último ajuste na leitura
+alternativa do catálogo. As baterias posteriores cobriram a leitura
+alternativa, o encerramento da operação e o catálogo de 50 mil specs.
+Nove testes passaram com `-race` e em mais dez repetições com
+`-race -shuffle=on`. TestReviewCheckHistoryBudget, habilitado com
+`POSE_REVIEW_CHECK_BENCH=1`, mediu 132 ms e 33 processos Git na
+fixture de review-check. Passaram build, vet e compilação dos testes
+de todos os pacotes.
+
+Na CLI, os mesmos três testes ReviewRounds falharam na candidata e em
+3a97c048f. Dois relataram histórico indisponível por propriedade de
+`/home`. Com XDG_STATE_HOME privado sob `/workspace`, a recusa passou
+para o ancestral `/`. O terceiro falhou em `ls`. A verificação de
+propriedade foi preservada. A suíte completa não foi repetida.
 
 ### Frentes 11 a 13
 
@@ -239,7 +279,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 550 métodos.
+   retirar métodos públicos. Preservar o teto de 500 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

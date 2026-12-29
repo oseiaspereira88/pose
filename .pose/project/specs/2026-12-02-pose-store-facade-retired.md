@@ -42,6 +42,21 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/action_scoping.go
+- modified: pose-mcp/internal/pose/completed_review_retention_test.go
+- modified: pose-mcp/internal/pose/delegated_review_adoption_test.go
+- modified: pose-mcp/internal/pose/delegated_review_request_test.go
+- modified: pose-mcp/internal/pose/federated_acceptance_test.go
+- modified: pose-mcp/internal/pose/governance_read_view_integration_test.go
+- modified: pose-mcp/internal/pose/governance_replay_test.go
+- modified: pose-mcp/internal/pose/governed_effects.go
+- modified: pose-mcp/internal/pose/insights.go
+- modified: pose-mcp/internal/pose/review_assurance_proof_test.go
+- modified: pose-mcp/internal/pose/review_authority_test.go
+- modified: pose-mcp/internal/pose/review_conclusion_republish_test.go
+- modified: pose-mcp/internal/pose/review_reuse_provenance_test.go
+- modified: pose-mcp/internal/pose/source_coverage_integrity_test.go
+- modified: pose-mcp/internal/pose/storage_reference_sources.go
 - modified: pose-mcp/internal/pose/accepted_limits.go
 - modified: pose-mcp/internal/pose/activity.go
 - modified: pose-mcp/internal/pose/assessment_freshness.go
@@ -320,6 +335,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-29 · Continuidade 13. R1–3. Quarta passagem de 550 para 500 métodos. A leitura de revisão, a avaliação de reutilização e o histórico de tentativas receberam componentes próprios. A projeção de ações recebe titular e instante por operação. O teste de arquitetura passou a limitar separadamente métodos públicos (297), privados (203) e campos além de Root e FS (17, antes 19). Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Terceira passagem, de 600 para 550 métodos. O teste por AST fixa o novo teto. Saíram 50 métodos privados de revisão, catálogo de specs, recuperação de ações, obrigações, governança e releases. A seleção de briefs preserva a rodada original. A admissão recusada não cria reserva e históricos incompletos impedem isenção. A superfície pública está preservada. Evidências e limites em knowledge:pose-continuation-13.
 

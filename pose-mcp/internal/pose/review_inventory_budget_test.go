@@ -15,7 +15,7 @@ func TestASecondInventoryReaderOfTheOperationIsNotChargedAgain(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
 	probe := newReviewInventoryBudget(reviewLedgerReadBudget)
-	if _, err := s.reviewRunLedgerFindings("", probe); err != nil {
+	if _, err := reviewRunLedgerFindings(s.reviewRunLedgerFindingsMatching, "", probe); err != nil {
 		t.Fatal(err)
 	}
 	once := reviewLedgerReadBudget - probe.remaining
@@ -24,7 +24,7 @@ func TestASecondInventoryReaderOfTheOperationIsNotChargedAgain(t *testing.T) {
 	}
 	s.inventory = newReviewInventoryBudget(once)
 	for reader := 1; reader <= 2; reader++ {
-		findings, err := s.reviewRunLedgerFindings("", nil)
+		findings, err := reviewRunLedgerFindings(s.reviewRunLedgerFindingsMatching, "", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -37,7 +37,7 @@ func TestASecondInventoryReaderOfTheOperationIsNotChargedAgain(t *testing.T) {
 	}
 	// R3: past the budget the reader reports the typed sentinel.
 	s.inventory = newReviewInventoryBudget(1)
-	findings, _ := s.reviewRunLedgerFindings("", nil)
+	findings, _ := reviewRunLedgerFindings(s.reviewRunLedgerFindingsMatching, "", nil)
 	if !strings.Contains(strings.Join(findings, ";"), errReviewLedgerBudget.Error()) {
 		t.Fatalf("R3: an exhausted budget was not reported with the sentinel: %v", findings)
 	}
@@ -55,7 +55,7 @@ func TestTheSweepSharesTheOperationTranscriptBudget(t *testing.T) {
 	var left []int64
 	err := s.WithReviewOperationView(func(op Store) {
 		for i := 0; i < 2; i++ {
-			if _, err := op.reviewRunLedgerFindings("", nil); err != nil {
+			if _, err := reviewRunLedgerFindings(op.reviewRunLedgerFindingsMatching, "", nil); err != nil {
 				t.Fatal(err)
 			}
 			budget, err := operationTranscriptBudget(op.fsys(), op.inventory)
@@ -109,12 +109,12 @@ func TestTheReadViewServesASecondReadFromTheMemo(t *testing.T) {
 	if err := s.WithReviewOperationView(func(shared Store) {
 		budget := reviewInventory(shared.fsys(), shared.inventory)
 		start := budget.remaining
-		if _, err := shared.reviewRunLedgerFindings("", nil); err != nil {
+		if _, err := reviewRunLedgerFindings(shared.reviewRunLedgerFindingsMatching, "", nil); err != nil {
 			t.Fatal(err)
 		}
 		first = start - budget.remaining
 		start = budget.remaining
-		if _, err := shared.reviewRunLedgerFindings("", nil); err != nil {
+		if _, err := reviewRunLedgerFindings(shared.reviewRunLedgerFindingsMatching, "", nil); err != nil {
 			t.Fatal(err)
 		}
 		second = start - budget.remaining
@@ -157,7 +157,7 @@ func TestJSONAndTranscriptReadsShareOneAllowance(t *testing.T) {
 			if again := reviewInventory(nextView.fsys(), nextView.inventory); again != budget {
 				t.Fatal("R1: a second coordinator of the operation made its own allowance")
 			}
-			found, err := op.reviewRunLedgerFindings("", nil)
+			found, err := reviewRunLedgerFindings(op.reviewRunLedgerFindingsMatching, "", nil)
 			if err != nil {
 				t.Fatal(err)
 			}

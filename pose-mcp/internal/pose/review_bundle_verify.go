@@ -30,7 +30,7 @@ func (s Store) VerifyReviewBundle(scope string) (ReviewBundleVerification, error
 		verification.Assurance = &assurance
 	}
 	if err == nil {
-		verification.DelegatedRuns, verification.DelegatedHistoryLosses = s.reviewRunSummaries(scope)
+		verification.DelegatedRuns, verification.DelegatedHistoryLosses = attemptLedgerFor(s).reviewRunSummaries(scope)
 	}
 	if err == nil && verification.Bundle != nil {
 		if round, rerr := s.ReviewRoundOf(*verification.Bundle); rerr != nil {
@@ -87,7 +87,7 @@ func (s Store) proportionalReviewVerification(scope string) (ReviewBundleVerific
 	if parseErr != nil || ref.Kind != "milestone" && ref.Kind != "roadmap" {
 		return verification, nil
 	}
-	if adopted, err := closeoutReviewPolicyAdopted(s.Root, s.fsys()); err != nil || !adopted || s.closeoutScopeHistorical(ref) || s.milestoneClosedBeforeAdoption(ref) || s.receiptStandsFor(scope) {
+	if adopted, err := closeoutReviewPolicyAdopted(s.Root, s.fsys()); err != nil || !adopted || s.closeoutScopeHistorical(ref) || milestoneClosedBeforeAdoption(s.approvedBeforeAdoption, ref) || s.receiptStandsFor(scope) {
 		return verification, nil
 	}
 	verification.State = "ready-to-close"
@@ -108,7 +108,7 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 	if err != nil {
 		return own, nil
 	}
-	if s.milestoneReviewRefused(scope) {
+	if milestoneReviewRefused(s, scope) {
 		return own, nil
 	}
 	// An adopted closeout review policy is the only rule for an open scope:
@@ -207,10 +207,15 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 	return own, nil
 }
 
+type milestoneReviewHistory interface {
+	ReadReviewAttempts(scope string) (ReviewAttemptsRead, error)
+	reviewHistory
+}
+
 // milestoneReviewRefused reports a refusal recorded on the milestone itself, in a bundle
 // or in a legacy attempt.
-func (s Store) milestoneReviewRefused(scope string) bool {
-	if bundle, _ := s.latestNegativeReview(scope); bundle != nil {
+func milestoneReviewRefused(s milestoneReviewHistory, scope string) bool {
+	if bundle, _ := latestNegativeReview(s, scope); bundle != nil {
 		return true
 	}
 	attempts, err := s.ReadReviewAttempts(scope)
@@ -291,7 +296,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 	if len(prepared.Blockers) == 0 {
 		verification.State = "ready-to-seal"
 	}
-	current, err := s.matchReviewInputs(scope, prepared.Payload, prepared.digest, bundles)
+	current, err := matchReviewInputs(s.FederatedResolver, s.currentReviewInputs, scope, prepared.Payload, prepared.digest, bundles)
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}
@@ -417,7 +422,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 	}
 	att := attestations[len(attestations)-1]
 	verification.Attestation = &att
-	verification.Blockers = append(verification.Blockers, s.validateBundleAttestation(*current, att)...)
+	verification.Blockers = append(verification.Blockers, validateBundleAttestation(s.validateBundleAttestationWith, *current, att)...)
 	if len(attestationHistory) > 0 {
 		verification.Blockers = append(verification.Blockers, "attestation history for bundle "+current.BundleID+" is incomplete, so the latest readable attestation is not known to be the current one: "+(SourceCoverage{Losses: attestationHistory}).Describe("")+"; restore or remove the unreadable record")
 	}
@@ -453,8 +458,8 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 // pose-attestation-evidence-must-be-in-the-bundle, for a completed scope whose
 // approval predates them; everything else still applies. See
 // evidenceVocabularyLegacyExempt for why that exemption exists and its bounds.
-func (s Store) validateBundleAttestation(bundle ReviewBundle, att ReviewAttestation) []string {
-	return s.validateBundleAttestationWith(bundle, att, false)
+func validateBundleAttestation(validate attestationValidator, bundle ReviewBundle, att ReviewAttestation) []string {
+	return validate(bundle, att, false)
 }
 
 func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string {
@@ -649,7 +654,7 @@ func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttesta
 	if judgmentGoverned && hasDeliveryTarget && len(required) > 0 && notApplicable == len(required) && len(att.Criteria) == len(required) {
 		blockers = append(blockers, "every required criterion is not-applicable; a scope where the whole plan is inapplicable is not reviewed by it")
 	}
-	reuseBlockers, _ := s.evaluateReviewReuse(bundle, att, bundle.Payload.SealedGates().AllowCriterionReuse)
+	reuseBlockers, _ := reuseFor(s).evaluateReviewReuse(bundle, att, bundle.Payload.SealedGates().AllowCriterionReuse)
 	blockers = append(blockers, reuseBlockers...)
 	sealedEvidence := map[string]ReviewBundleEvidence{}
 	for _, ev := range bundle.Payload.Evidence {
@@ -1858,8 +1863,8 @@ func approvedChangeSetHead(git func(...string) ([]byte, error), commits map[stri
 // start there, once it descends from the bundle's anchor and holds the
 // reviewed content, so an untrailed edit reverted before the review does
 // not block later drift (batch round 31, Batch).
-func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed string) bool {
-	ok, _ := s.approvalCarriesHereWhy(approved, prepared, reviewed)
+func approvalCarriesHere(explain func(approved, prepared ReviewBundle, reviewed string) (bool, string), approved, prepared ReviewBundle, reviewed string) bool {
+	ok, _ := explain(approved, prepared, reviewed)
 	return ok
 }
 
@@ -2251,3 +2256,5 @@ func (c carryCommit) namesAnotherKnown(slug string, known map[string]bool) bool 
 func (c carryCommit) namesAnother(slug string) bool {
 	return len(c.specs) > 0 && !c.names(slug)
 }
+
+type attestationValidator func(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string

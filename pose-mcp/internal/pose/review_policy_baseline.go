@@ -68,9 +68,9 @@ type reviewGovernanceGuard struct {
 	Unreadable string
 }
 
-func (s Store) resolveReviewGovernanceGuard(scope ScopeRef) reviewGovernanceGuard {
+func resolveReviewGovernanceGuard(projectRoot string, readIndex indexFileReader, readScope reviewScopeReader, scope ScopeRef) reviewGovernanceGuard {
 	guard := reviewGovernanceGuard{}
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := readScope(scope)
 	if err != nil {
 		return guard
 	}
@@ -91,7 +91,7 @@ func (s Store) resolveReviewGovernanceGuard(scope ScopeRef) reviewGovernanceGuar
 	}
 	// The guard only reads the graph: it reads the retained one in place and
 	// keeps nothing it reaches, only the strings it derives.
-	err = viewDeliveryIntegrity(s.Root, s.ReadIndex, func(graph DeliveryIntegrityGraph) {
+	err = viewDeliveryIntegrity(projectRoot, readIndex, func(graph DeliveryIntegrityGraph) {
 		sets := []*ChangeSet{}
 		for i := range graph.ChangeSets {
 			if wanted[graph.ChangeSets[i].Spec] {

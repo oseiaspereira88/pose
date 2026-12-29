@@ -236,7 +236,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	// Resolved before the policy below is trusted. A diff that disables review
 	// while changing the contract would otherwise be unreviewable: the plan
 	// would refuse to exist, and the change would land unreviewed.
-	guard := s.resolveReviewGovernanceGuard(scope)
+	guard := resolveReviewGovernanceGuard(s.Root, s.ReadIndex, s.reviewScopeSpecs, scope)
 	baseline := reviewPolicyBaseline{}
 	if len(guard.Paths) > 0 && guard.Revision != "" {
 		baseline, err = resolveReviewPolicyBaseline(s.Root, s.fsys(), guard.Revision, scope.Kind)

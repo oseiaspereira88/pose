@@ -169,10 +169,15 @@ type smokeResultCheck struct {
 	Target        string `json:"target"`
 }
 
+type verdictCoverageReader interface {
+	AdjudicationQuestions(scope ReviewBundleScope) ([]AdjudicationQuestion, error)
+	smokeScriptFor(scope ReviewBundleScope) (smokeScript, error)
+}
+
 // verdictCoverageReasons are why a draft's typed verdict does not answer
 // exactly what the run was asked: every question of an adjudication, every
 // delivery target of a smoke run, nothing else.
-func (s Store) verdictCoverageReasons(run ReviewRun, bundle ReviewBundle, draft *ReviewDraft) []string {
+func verdictCoverageReasons(s verdictCoverageReader, run ReviewRun, bundle ReviewBundle, draft *ReviewDraft) []string {
 	if draft == nil {
 		return nil
 	}
@@ -454,7 +459,7 @@ func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRu
 	if why := verdictIndependenceReason(bundle, assurance, run); why != "" {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, errors.New(why)
 	}
-	if reasons := s.verdictCoverageReasons(run, bundle, draft); len(reasons) > 0 {
+	if reasons := verdictCoverageReasons(s, run, bundle, draft); len(reasons) > 0 {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, errors.New(strings.Join(reasons, "; "))
 	}
 	return run, bundle, *draft, nil
@@ -601,7 +606,7 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 			continue
 		}
 		if includeCurrentScopeProvenance {
-			r.Results = s.smokeResultsOf(want, run, bundle, rel)
+			r.Results = smokeResultsOf(s, want, run, bundle, rel)
 		} else {
 			r.Results = smokeResultsInputOf(want, run, bundle, rel)
 		}
@@ -611,12 +616,17 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 	return out, nil
 }
 
+type smokeEvidenceReader interface {
+	CurrentReviewBundle(scope string) (*ReviewBundle, error)
+	ViewDeliveryIntegrity(fn func(DeliveryIntegrityGraph)) error
+}
+
 // smokeResultsOf are the validation results a verified smoke document
 // yields, every field from the run, its bundle and the current index, none
 // from the document's bytes: the head is the commit the run's bundle sealed,
 // the time the run's end, and the scope provenance the current one only
 // while the run's bundle still governs its scope (review round 1, B02).
-func (s Store) smokeResultsOf(doc smokeResultDocument, run ReviewRun, bundle ReviewBundle, rel string) []DeliveryValidationResult {
+func smokeResultsOf(s smokeEvidenceReader, doc smokeResultDocument, run ReviewRun, bundle ReviewBundle, rel string) []DeliveryValidationResult {
 	var scoped map[string]string
 	if current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref); err == nil && current != nil && current.BundleID == bundle.BundleID {
 		_ = s.ViewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {

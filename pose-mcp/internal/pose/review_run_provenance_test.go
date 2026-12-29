@@ -110,7 +110,7 @@ func provenanceRunFixtureAs(t *testing.T, identity *ReviewBundleImplementation, 
 	// Without an identity, the bundle is sealed the way bundles were before
 	// they recorded their implementation, and the run is compared with the
 	// policy's declaration (spec pose-delegation-routing R4).
-	bundle, e := s.sealReviewBundle("spec:backend", identity, identity != nil, "", time.Now())
+	bundle, e := sealReviewBundle(s, "spec:backend", identity, identity != nil, "", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -268,7 +268,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 func TestRunProvenancePrefixAndHumanNeverUpgrade(t *testing.T) {
 	f := provenanceFixture(t, "different-vendor", "implementation-model")
 	att := approvedBundleAttestation(f.bundle, "agent:independent-prefix-only")
-	if blockers := f.store.validateBundleAttestation(f.bundle, att); len(blockers) == 0 {
+	if blockers := validateBundleAttestation(f.store.validateBundleAttestationWith, f.bundle, att); len(blockers) == 0 {
 		t.Fatal("prefix-only accepted after opt-in")
 	}
 	att = f.attestation(t)
@@ -481,13 +481,13 @@ func TestRunProvenanceLiveOptInDoesNotGrandfatherPrefix(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if blockers := s.validateBundleAttestation(bundle, att); len(blockers) > 0 {
+	if blockers := validateBundleAttestation(s.validateBundleAttestationWith, bundle, att); len(blockers) > 0 {
 		t.Fatal("non-adopting declared compatibility changed", blockers)
 	}
 	policy["delegated_review"] = true
 	raw, _ = json.Marshal(policy)
 	os.WriteFile(path, raw, 0644)
-	blockers := s.validateBundleAttestation(bundle, att)
+	blockers := validateBundleAttestation(s.validateBundleAttestationWith, bundle, att)
 	if len(blockers) == 0 || !strings.Contains(strings.Join(blockers, ";"), "signed run reference") {
 		t.Fatal("old declared gate exempted prefix after live adoption", blockers)
 	}

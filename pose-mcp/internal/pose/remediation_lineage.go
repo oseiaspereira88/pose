@@ -112,7 +112,7 @@ func (s Store) ValidateRemediationLineage(spec Spec) error {
 			if strings.HasPrefix(link.Ref, "spec:") {
 				slug = strings.TrimPrefix(link.Ref, "spec:")
 			} else {
-				slug, err = s.remediationFindingSpec(link.Ref)
+				slug, err = remediationFindingSpec(s.remediationFindingDetails, link.Ref)
 				if err != nil {
 					return err
 				}
@@ -174,8 +174,8 @@ func confineRemediationSpecs(projectRoot string, sourceFS Files) error {
 	})
 }
 
-func (s Store) remediationFindingSpec(ref string) (string, error) {
-	spec, _, _, _, err := s.remediationFindingDetails(ref)
+func remediationFindingSpec(details func(ref string) (sourceSpec, sourceBand, attestationID, findingID string, err error), ref string) (string, error) {
+	spec, _, _, _, err := details(ref)
 	return spec, err
 }
 

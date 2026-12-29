@@ -342,27 +342,27 @@ func (s Store) readAttemptReceipt(a DelegatedReviewAttempt, budgets ...*reviewIn
 	}
 	return r, nil
 }
-func (s Store) reviewAttemptAdmission(plan DispatchPlan) ([]DelegatedReviewAttempt, int, error) {
+func (s reviewAttemptLedger) reviewAttemptAdmission(plan DispatchPlan) ([]DelegatedReviewAttempt, int, error) {
 	if len(plan.Reason) > 2048 || strings.ContainsAny(plan.Reason, "\x00\r\n") {
 		return nil, 0, fmt.Errorf("rerun reason must be one line of at most 2048 bytes")
 	}
-	runs, lost, err := s.ReadReviewRuns(plan.Bundle.BundleID)
+	runs, lost, err := s.readRuns(plan.Bundle.BundleID)
 	if err != nil {
 		return nil, 0, err
 	}
 	if len(lost) > 0 {
 		return nil, 0, fmt.Errorf("review run coverage is unknown: %v", lost)
 	}
-	attempts, err := readDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory, plan.Bundle.BundleID)
+	attempts, err := readDelegatedReviewAttempts(s.root, s.files, s.inventory, plan.Bundle.BundleID)
 	if err != nil {
 		return nil, 0, err
 	}
 	knownAttempts := map[string]bool{}
 	count := 0
-	receiptBudget := reviewInventory(s.fsys(), s.inventory)
+	receiptBudget := reviewInventory(s.files, s.inventory)
 	for _, a := range attempts {
 		knownAttempts[a.AttemptID] = true
-		if _, err := s.readAttemptReceipt(a, receiptBudget); err != nil {
+		if _, err := s.readReceipt(a, receiptBudget); err != nil {
 			return nil, 0, err
 		}
 		if a.Adapter == plan.Adapter {
@@ -432,10 +432,13 @@ func finishDelegatedReviewAttempt(projectRoot string, a DelegatedReviewAttempt, 
 func (s Store) ReviewRunLedgerFindings(bundle string) ([]string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
 	s = s.WithReviewInventory()
-	return s.reviewRunLedgerFindings(bundle, reviewInventory(s.fsys(), s.inventory))
+	return reviewRunLedgerFindings(s.reviewRunLedgerFindingsMatching, bundle, reviewInventory(s.fsys(), s.inventory))
 }
-func (s Store) reviewRunLedgerFindings(bundle string, budget *reviewInventoryBudget) ([]string, error) {
-	return s.reviewRunLedgerFindingsMatching(func(run ReviewRun) bool { return bundle == "" || run.BundleID == bundle }, true, budget, nil)
+
+type ledgerFindingsReader func(match func(ReviewRun) bool, transcripts bool, budget *reviewInventoryBudget, witnessed *[]ReviewRun) ([]string, error)
+
+func reviewRunLedgerFindings(findings ledgerFindingsReader, bundle string, budget *reviewInventoryBudget) ([]string, error) {
+	return findings(func(run ReviewRun) bool { return bundle == "" || run.BundleID == bundle }, true, budget, nil)
 }
 
 // reviewRunLedgerFindingsMatching checks every witness and record, and the
@@ -745,8 +748,8 @@ type ReviewRunSummary struct {
 	DraftProblems []string      `json:"draft_problems,omitempty"`
 }
 
-func (s Store) reviewRunSummaries(scope string) ([]ReviewRunSummary, []string) {
-	runs, lost, err := s.ReadReviewRunsOfScope(scope)
+func (s reviewAttemptLedger) reviewRunSummaries(scope string) ([]ReviewRunSummary, []string) {
+	runs, lost, err := s.readScope(scope)
 	if err != nil {
 		lost = append(lost, err.Error())
 	}
@@ -763,12 +766,12 @@ func (s Store) reviewRunSummaries(scope string) ([]ReviewRunSummary, []string) {
 			out = append(out, ReviewRunSummary{Safety: run.Safety, Resumes: run.Resumes, LimitOf: run.LimitOf, Partial: run.Status == ReviewRunInterrupted, Interruption: run.Interruption, SupersededBy: run.SupersededBy, RunID: run.RunID, AttemptID: run.AttemptID, BundleID: run.BundleID, Adapter: run.Adapter, Status: run.Status, DraftDecision: decision, Reason: run.Reason, Assurance: "declared-draft-not-attestation", Round: run.Round, Thread: run.Thread, DraftProblems: run.DraftProblems})
 		}
 	}
-	attempts, losses := allDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory)
+	attempts, losses := allDelegatedReviewAttempts(s.root, s.files, s.inventory)
 	lost = append(lost, losses...)
-	receiptBudget := reviewInventory(s.fsys(), s.inventory)
+	receiptBudget := reviewInventory(s.files, s.inventory)
 	for _, a := range attempts {
 		if a.Scope == scope {
-			if _, err := s.readAttemptReceipt(a, receiptBudget); err != nil {
+			if _, err := s.readReceipt(a, receiptBudget); err != nil {
 				lost = append(lost, err.Error())
 			}
 		}
@@ -862,16 +865,16 @@ func allDelegatedReviewAttempts(projectRoot string, sourceFS Files, inventory *r
 	return out, losses
 }
 
-func (s Store) delegatedReviewInsights(sinceDays int) *DelegatedReviewInsights {
-	runs, lost, err := s.ReadReviewRuns("")
+func (s reviewAttemptLedger) delegatedReviewInsights(sinceDays int) *DelegatedReviewInsights {
+	runs, lost, err := s.readRuns("")
 	if err != nil {
 		lost = append(lost, err.Error())
 	}
-	attempts, attemptLoss := allDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory)
+	attempts, attemptLoss := allDelegatedReviewAttempts(s.root, s.files, s.inventory)
 	lost = append(lost, attemptLoss...)
-	receiptBudget := reviewInventory(s.fsys(), s.inventory)
+	receiptBudget := reviewInventory(s.files, s.inventory)
 	for _, a := range attempts {
-		if _, err := s.readAttemptReceipt(a, receiptBudget); err != nil {
+		if _, err := s.readReceipt(a, receiptBudget); err != nil {
 			lost = append(lost, err.Error())
 		}
 	}
@@ -984,4 +987,23 @@ func reserveDelegatedReviewAttempt(projectRoot string, admit reviewAdmission, pl
 		return DelegatedReviewAttempt{}, err
 	}
 	return a, publishDelegatedReviewAttempt(projectRoot, a)
+}
+
+// reviewAttemptLedger uses one inventory allowance across admission,
+// lineage checks and reporting. Scope reads retain their own loss filtering.
+type reviewAttemptLedger struct {
+	root        string
+	files       Files
+	inventory   *reviewInventoryBudget
+	readRuns    reviewRunsReader
+	readScope   func(scope string) ([]ReviewRun, []string, error)
+	readReceipt func(DelegatedReviewAttempt, ...*reviewInventoryBudget) (reviewAttemptReceipt, error)
+}
+
+func attemptLedgerFor(s Store) reviewAttemptLedger {
+	return reviewAttemptLedger{
+		root: s.Root, files: s.fsys(), inventory: s.inventory,
+		readRuns: s.ReadReviewRuns, readScope: s.ReadReviewRunsOfScope,
+		readReceipt: s.readAttemptReceipt,
+	}
 }

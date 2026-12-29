@@ -31,10 +31,15 @@ import (
 // collection half of that was always useful and is kept; the approval half is
 // what this stops doing (spec pose-abm-review-soundness).
 func (s Store) AutoAttestReviewBundle(bundleID, reviewer string, apply bool, now time.Time) (ReviewAttestation, error) {
-	return s.autoAttestReviewBundle(bundleID, reviewer, apply, now)
+	return autoAttestReviewBundle(s, bundleID, reviewer, apply, now)
 }
 
-func (s Store) autoAttestReviewBundle(bundleID, reviewer string, apply bool, now time.Time) (ReviewAttestation, error) {
+type attestationWriter interface {
+	PrepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestationPreparation, error)
+	RecordReviewAttestation(att ReviewAttestation, now time.Time) (ReviewAttestation, error)
+}
+
+func autoAttestReviewBundle(s attestationWriter, bundleID, reviewer string, apply bool, now time.Time) (ReviewAttestation, error) {
 	prepared, err := s.PrepareReviewAttestation(bundleID, reviewer, now)
 	if err != nil {
 		return ReviewAttestation{}, err
@@ -490,7 +495,7 @@ func (s Store) reviewApprovalAdmissionBlockers(bundle ReviewBundle, att ReviewAt
 		// did not seal (spec pose-review-declared-limits-residuals R6).
 		return unsealedLimitBlockers(bundle, att)
 	}
-	blockers := s.atReviewTime(now).validateBundleAttestation(bundle, att)
+	blockers := validateBundleAttestation(s.atReviewTime(now).validateBundleAttestationWith, bundle, att)
 	blockers = append(blockers, reviewNewOperationTimeBlockers(att, now)...)
 	current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref)
 	switch {

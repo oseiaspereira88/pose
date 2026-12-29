@@ -394,10 +394,10 @@ func refuseReviewOperationContext(operationView *reviewOperationView, readView *
 	return fmt.Errorf("pose: review Store context changed: %w", errGovernanceReadViewOutsideRoot)
 }
 
-func (v *reviewOperationView) captureSpecs(s Store) {
+func (v *reviewOperationView) captureSpecs(s reviewReader) {
 	v.specOnce.Do(func() {
 		v.specUsed = true
-		c := captureSpecCatalogue(s.Root, s.fsys(), s.readSpecLocation, v.maxRecords, v.maxRetainedText, int64(v.maxInputBytes))
+		c := captureSpecCatalogue(s.root, s.files, s.readLocation, v.maxRecords, v.maxRetainedText, int64(v.maxInputBytes))
 		v.specErr, v.specFallback, v.specDigest = c.err, c.fallback && c.err == nil, c.digest
 		v.specBySlug = c.bySlug
 		if c.err != nil || c.fallback {
@@ -410,14 +410,14 @@ func (v *reviewOperationView) captureSpecs(s Store) {
 	})
 }
 
-func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) {
-	v := s.reviewView
-	if v == nil || !v.boundTo(s) {
+func (s reviewReader) reviewViewSpec(slug string, source *string) (*Spec, bool, error) {
+	v := s.view
+	if v == nil || !s.bound() {
 		return nil, false, nil
 	}
 	v.captureSpecs(s)
 	if v.specFallback {
-		sp, err := specView(s).Lookup(slug, source, (&specCatalogue{fallback: true, digest: v.specDigest}).snapshot())
+		sp, err := s.lookupFallback(slug, source, v.specDigest)
 		return sp, true, err
 	}
 	index, exists := v.specBySlug[slug]
@@ -430,18 +430,18 @@ func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) 
 	if !exists {
 		return nil, true, fmt.Errorf("pose: spec %q not found", slug)
 	}
-	full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(cloneSpec(v.specEntries[index]), source)
+	full, err := listedReader(s.files, s.root, s.observeReviewSpecBody).Read(cloneSpec(v.specEntries[index]), source)
 	return full, true, err
 }
 
-func (s Store) reviewViewSpecs(status, components string) ([]Spec, bool, error) {
-	v := s.reviewView
-	if v == nil || !v.boundTo(s) {
+func (s reviewReader) reviewViewSpecs(status, components string) ([]Spec, bool, error) {
+	v := s.view
+	if v == nil || !s.bound() {
 		return nil, false, nil
 	}
 	v.captureSpecs(s)
 	if v.specFallback {
-		list, err := s.listCapturedSpecs(status, components, &v.specDigest)
+		list, err := s.list(status, components, &v.specDigest)
 		return list, true, err
 	}
 	if v.specErr != nil {
@@ -461,9 +461,9 @@ func (s Store) reviewViewSpecs(status, components string) ([]Spec, bool, error) 
 	return result, true, nil
 }
 
-func (s Store) observeReviewSpecBody(listed Spec, full *Spec) error {
-	v := s.reviewView
-	if v == nil || !v.boundTo(s) {
+func (s reviewReader) observeReviewSpecBody(listed Spec, full *Spec) error {
+	v := s.view
+	if v == nil || !s.bound() {
 		return nil
 	}
 	v.captureSpecs(s)
@@ -514,7 +514,7 @@ func (v *reviewOperationView) validateSpecs() error {
 		if !seen[i] {
 			continue
 		}
-		full, err := listedReader(store.fsys(), store.Root, store.observeReviewSpecBody).Read(listed, nil)
+		full, err := listedReader(store.fsys(), store.Root, reviewReaderFor(store).observeReviewSpecBody).Read(listed, nil)
 		if err != nil {
 			return fmt.Errorf("pose: review inputs changed during operation: %w", err)
 		}
@@ -538,9 +538,15 @@ func (v *reviewOperationView) validateSpecs() error {
 }
 
 func (v *reviewOperationView) boundTo(s Store) bool {
-	files := s.fsys()
-	return !v.closed.Load() && filepath.Clean(s.Root) == v.root &&
-		s.FederatedProjectID == v.project && s.FederatedResolver == v.resolver &&
+	return v.matches(s.Root, s.fsys(), s.FederatedProjectID, s.FederatedResolver)
+}
+
+func (s reviewReader) bound() bool {
+	return s.view.matches(s.root, s.files, s.project, s.resolver)
+}
+
+func (v *reviewOperationView) matches(root string, files Files, project string, resolver *ArtifactResolver) bool {
+	return !v.closed.Load() && filepath.Clean(root) == v.root && project == v.project && resolver == v.resolver &&
 		reflect.TypeOf(files) == reflect.TypeOf(v.files) && reflect.ValueOf(files).Comparable() && reflect.ValueOf(v.files).Comparable() && files == v.files
 }
 
@@ -562,9 +568,9 @@ func (v *reviewOperationView) observeDirectoryError(s Store, err error) {
 	}
 }
 
-func (s Store) reviewBundleHeaders(dir string, entries []os.DirEntry) (map[string]reviewHeaderObservation, error) {
-	v := s.reviewView
-	if v == nil || !v.boundTo(s) {
+func (s reviewReader) reviewBundleHeaders(dir string, entries []os.DirEntry) (map[string]reviewHeaderObservation, error) {
+	v := s.view
+	if v == nil || !s.bound() {
 		return nil, nil
 	}
 	v.once.Do(func() {
@@ -606,10 +612,10 @@ func (s Store) reviewBundleHeaders(dir string, entries []os.DirEntry) (map[strin
 
 // Status is advisory outside a shared operation. Within one, share only
 // a successful read and recheck it before accepting the operation.
-func (s Store) reviewTreeSnapshot() *workingTreeSnapshot {
-	v := s.reviewView
-	if v == nil || v.coordinator != nil || !v.boundTo(s) {
-		return takeWorkingTreeSnapshotIn(s.fsys(), s.Root)
+func (s reviewReader) reviewTreeSnapshot() *workingTreeSnapshot {
+	v := s.view
+	if v == nil || v.coordinator != nil || !s.bound() {
+		return takeWorkingTreeSnapshotIn(s.files, s.root)
 	}
 	v.treeOnce.Do(func() { v.tree = takeWorkingTreeSnapshotIn(v.files, v.root) })
 	if v.tree.ok {
@@ -705,7 +711,7 @@ func (v *reviewOperationView) scopeCatalogue(s Store) (Store, *reviewOperationVi
 	}
 	v.scopeInit.Do(func() {
 		shared := v.coordinatorStore
-		v.captureSpecs(shared)
+		v.captureSpecs(reviewReaderFor(shared))
 		if v.specErr != nil {
 			v.scopeInitErr = v.specErr
 			return
@@ -720,7 +726,7 @@ func (v *reviewOperationView) scopeCatalogue(s Store) (Store, *reviewOperationVi
 			v.observeDirectoryError(shared, err)
 			return
 		}
-		_, v.scopeInitErr = shared.reviewBundleHeaders(dir, entries)
+		_, v.scopeInitErr = reviewReaderFor(shared).reviewBundleHeaders(dir, entries)
 	})
 	if v.scopeInitErr != nil {
 		return Store{}, nil, v.scopeInitErr
@@ -775,4 +781,25 @@ func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
 	operationErr := shared.withReviewOperationView(view, func(scoped Store) { callbackErr = run(scoped) })
 	audit := readView.audit()
 	return errors.Join(callbackErr, operationErr, reviewOperationGovernanceAuditError(audit, readView, view))
+}
+
+// reviewReader binds one operation's catalogue, body observations, headers
+// and working tree. Check the binding at use time, including escaped readers
+// whose operation has since closed.
+type reviewReader struct {
+	root         string
+	files        Files
+	view         *reviewOperationView
+	project      string
+	resolver     *ArtifactResolver
+	readLocation specLocationReader
+	list         func(string, string, *[32]byte) ([]Spec, error)
+}
+
+func reviewReaderFor(s Store) reviewReader {
+	return reviewReader{
+		root: s.Root, files: s.fsys(), view: s.reviewView,
+		project: s.FederatedProjectID, resolver: s.FederatedResolver,
+		readLocation: s.readSpecLocation, list: s.listCapturedSpecs,
+	}
 }

@@ -30,10 +30,8 @@ func ValidateSlug(slug string) error { return core.ValidateSlug(slug) }
 // Store reads POSE artifacts from one project root (ADR-013: project-scoped).
 type Store struct {
 	// MemoHits is shared by the views of one hosted command, never by the resident memo.
-	MemoHits         *atomic.Int64
-	actionHolder     string
-	actionObservedAt time.Time
-	reviewView       *reviewOperationView
+	MemoHits   *atomic.Int64
+	reviewView *reviewOperationView
 	// inventory is the operation's one review inventory budget (spec
 	// pose-inventory-reads-share-one-allowance); nil outside an operation.
 	inventory          *reviewInventoryBudget
@@ -148,10 +146,11 @@ func Specs(store Store) specapi.Catalogue {
 }
 
 func specView(s Store) specapi.View {
+	reader := reviewReaderFor(s)
 	return specapi.View{
-		Reader: listedReader(s.fsys(), s.Root, s.observeReviewSpecBody),
+		Reader: listedReader(s.fsys(), s.Root, reader.observeReviewSpecBody),
 		Scan:   specScan(s), Changed: ErrGovernanceReadViewChanged,
-		ReviewSpec: s.reviewViewSpec, ReviewList: s.reviewViewSpecs,
+		ReviewSpec: reader.reviewViewSpec, ReviewList: reader.reviewViewSpecs,
 		Snapshot: func() *specapi.Snapshot {
 			if s.specs == nil {
 				return nil
@@ -162,9 +161,23 @@ func specView(s Store) specapi.View {
 	}
 }
 
+// The fallback scan must match the catalogue digest captured by this view.
+func (r reviewReader) lookupFallback(slug string, source *string, digest [32]byte) (*Spec, error) {
+	view := specapi.View{
+		Reader:  listedReader(r.files, r.root, r.observeReviewSpecBody),
+		Scan:    catalogueScan(r.root, r.files, r.readLocation),
+		Changed: ErrGovernanceReadViewChanged,
+	}
+	return view.Lookup(slug, source, (&specCatalogue{fallback: true, digest: digest}).snapshot())
+}
+
 func specScan(s Store) specapi.Scan {
+	return catalogueScan(s.Root, s.fsys(), s.readSpecLocation)
+}
+
+func catalogueScan(root string, files Files, read specLocationReader) specapi.Scan {
 	return func(visit func(Spec)) ([32]byte, error) {
-		return scanSpecLocations(s.Root, s.fsys(), s.readSpecLocation, treeSpecLocations{}, catalogueInput, visit)
+		return scanSpecLocations(root, files, read, treeSpecLocations{}, catalogueInput, visit)
 	}
 }
 

@@ -386,18 +386,18 @@ func TestSealReadinessRefusesADecisionWithoutBasis(t *testing.T) {
 	bundle.Payload.Plan.Structure = structure
 	// Material facts with no criterion that asks for their mapping: nothing
 	// is mapped, so nothing is refused (review round 1, N1).
-	if blockers := store.sealReadinessBlockers(bundle); len(blockers) != 0 {
+	if blockers := sealReadinessBlockers(store.Root, store.fsys(), store.reviewScopeSpecs, store.GetDeliveryIntegrity, bundle); len(blockers) != 0 {
 		t.Fatalf("a plan that asks for no mapping was refused: %v", blockers)
 	}
 	bundle.Payload.Plan.Criteria = []ReviewPlanCriterion{required["design-causality"], required["correctness"]}
-	blockers := store.sealReadinessBlockers(bundle)
+	blockers := sealReadinessBlockers(store.Root, store.fsys(), store.reviewScopeSpecs, store.GetDeliveryIntegrity, bundle)
 	assertBlocker(t, blockers, "decision basis D9 reaches no requirement or constraint")
 	assertBlocker(t, blockers, "decision basis A9 reaches no requirement or constraint")
 	if strings.Contains(strings.Join(blockers, "\n"), "basis D1 ") || strings.Contains(strings.Join(blockers, "\n"), "basis A1 ") {
 		t.Fatalf("a basis that reaches a requirement was refused: %v", blockers)
 	}
 	bundle.Payload.Plan.Structure = nil
-	if blockers := store.sealReadinessBlockers(bundle); len(blockers) != 0 {
+	if blockers := sealReadinessBlockers(store.Root, store.fsys(), store.reviewScopeSpecs, store.GetDeliveryIntegrity, bundle); len(blockers) != 0 {
 		t.Fatalf("a plan without structural facts was refused: %v", blockers)
 	}
 }

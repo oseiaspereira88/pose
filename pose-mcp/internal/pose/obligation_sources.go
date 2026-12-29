@@ -80,9 +80,14 @@ func (s Store) docsReviewObligations(project string) ([]Obligation, error) {
 	return out, nil
 }
 
+type capabilityAssessmentReader interface {
+	HasCapabilityAssessment() bool
+	LoadCapabilityAssessment() (*CapabilityAssessment, error)
+}
+
 // capabilityTriggerObligations projects every mechanism with a pending
 // reassessment demand.
-func (s Store) capabilityTriggerObligations(project string) ([]Obligation, error) {
+func capabilityTriggerObligations(s capabilityAssessmentReader, project string) ([]Obligation, error) {
 	if !s.HasCapabilityAssessment() {
 		return nil, nil
 	}

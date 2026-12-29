@@ -67,7 +67,7 @@ func TestAttentionSourceCapabilityTriggersAreOwed(t *testing.T) {
 			stale++
 		}
 	}
-	items := validSourceObligations(t)(store.capabilityTriggerObligations("proj.test"))
+	items := validSourceObligations(t)(capabilityTriggerObligations(store, "proj.test"))
 	if len(items) != stale || stale == 0 {
 		t.Fatalf("capability obligations = %+v (stale mechanisms %d)", items, stale)
 	}

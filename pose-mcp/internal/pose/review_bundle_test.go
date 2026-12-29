@@ -496,11 +496,11 @@ func TestReviewAttestationCriterionReuseRequiresExactUnchangedContract(t *testin
 		t.Fatalf("criterion %s slice unexpectedly changed: first=%s second=%s", criterion.ID, reviewCriterionInputDigest(first, priorCriterion), reviewCriterionInputDigest(second, criterion))
 	}
 	attestation.ReusedFrom = []ReviewAttestationReuse{{Criterion: criterion.ID, FromAttestation: prior.AttestationID, InputDigest: reviewCriterionInputDigest(second, criterion)}}
-	if blockers := store.validateBundleAttestation(second, attestation); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, second, attestation); len(blockers) != 0 {
 		t.Fatalf("exact unchanged criterion reuse rejected: %v", blockers)
 	}
 	attestation.ReusedFrom[0].InputDigest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	if blockers := store.validateBundleAttestation(second, attestation); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
+	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, second, attestation); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
 		t.Fatalf("changed criterion reuse accepted: %v", blockers)
 	}
 }
@@ -534,7 +534,7 @@ func TestReviewAttestationCriterionReuseRejectsChangedSubjectSlice(t *testing.T)
 	att := approvedBundleAttestation(second, "agent:targeted-review")
 	att.AttestedAt = now.Add(3 * time.Minute).Format(time.RFC3339)
 	att.ReusedFrom = []ReviewAttestationReuse{{Criterion: criterion.ID, FromAttestation: prior.AttestationID, InputDigest: reviewCriterionInputDigest(first, priorCriterion)}}
-	if blockers := store.validateBundleAttestation(second, att); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
+	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, second, att); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
 		t.Fatalf("changed subject slice was reused: %v", blockers)
 	}
 }
@@ -1298,7 +1298,7 @@ func TestReviewAttestationEnvelopeTrustPolicy(t *testing.T) {
 	if err != nil || loaded.Envelope == nil {
 		t.Fatalf("signed proof was not retained: att=%+v err=%v", loaded, err)
 	}
-	if blockers := store.validateBundleAttestation(bundle, loaded); strings.Contains(strings.Join(blockers, " "), "signature") || strings.Contains(strings.Join(blockers, " "), "untrusted") {
+	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, bundle, loaded); strings.Contains(strings.Join(blockers, " "), "signature") || strings.Contains(strings.Join(blockers, " "), "untrusted") {
 		// Signature revalidation must not be the blocker; this deliberately sparse
 		// fixture still lacks the full review criteria.
 		t.Fatalf("stored signed attestation was not revalidated as expected: %v", blockers)
@@ -1549,7 +1549,7 @@ func TestAttestationCriterionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 	supported := approvedBundleAttestation(bundle, "agent:did-the-work")
 	supported.BundleDigest = bundle.BundleDigest
 	supported.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-	if blockers := store.validateBundleAttestation(bundle, supported); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, bundle, supported); len(blockers) != 0 {
 		t.Fatalf("a supported attestation was rejected: %v", blockers)
 	}
 
@@ -1567,7 +1567,7 @@ func TestAttestationCriterionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 			att.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
 			att.Criteria[0].Disposition = "passed"
 			att.Criteria[0].Evidence = tc.evidence
-			blockers := strings.Join(store.validateBundleAttestation(bundle, att), " ")
+			blockers := strings.Join(validateBundleAttestation(store.validateBundleAttestationWith, bundle, att), " ")
 			if !strings.Contains(blockers, tc.want) {
 				t.Fatalf("blockers = %q, want one mentioning %q", blockers, tc.want)
 			}
@@ -1614,7 +1614,7 @@ func TestAttestationCriterionMustCiteEvidenceOfARequiredClass(t *testing.T) {
 			att.Criteria[i].Disposition, att.Criteria[i].Evidence = "passed", wrong
 		}
 	}
-	blockers := strings.Join(store.validateBundleAttestation(bundle, att), " ")
+	blockers := strings.Join(validateBundleAttestation(store.validateBundleAttestationWith, bundle, att), " ")
 	if !strings.Contains(blockers, "requires evidence class") || !strings.Contains(blockers, classed.ID) {
 		t.Fatalf("blockers = %q, want one naming %s and the required class", blockers, classed.ID)
 	}
@@ -1722,7 +1722,7 @@ func TestReviewCriterionReuseIsInvalidatedByAnUnclassifiedRemoval(t *testing.T) 
 	attestation.BundleDigest = second.BundleDigest
 	attestation.AttestedAt = now.Add(3 * time.Minute).Format(time.RFC3339)
 	attestation.ReusedFrom = []ReviewAttestationReuse{{Criterion: criterion.ID, FromAttestation: prior.AttestationID, InputDigest: reviewCriterionInputDigest(first, priorCriterion)}}
-	if blockers := store.validateBundleAttestation(second, attestation); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
+	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, second, attestation); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
 		t.Fatalf("a verdict issued before the deletion was reused over it: %v", blockers)
 	}
 }
@@ -1796,7 +1796,7 @@ func TestToolDispositionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 	att := approvedBundleAttestation(bundle, "agent:did-the-work")
 	att.BundleDigest = bundle.BundleDigest
 	att.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-	if blockers := store.validateBundleAttestation(bundle, att); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, bundle, att); len(blockers) != 0 {
 		t.Fatalf("a supported attestation was rejected: %v", blockers)
 	}
 
@@ -1807,7 +1807,7 @@ func TestToolDispositionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 			att.Tools[i].Evidence = classed.EvidenceClasses[0] + ":never-ran"
 		}
 	}
-	blockers := strings.Join(store.validateBundleAttestation(bundle, att), " ")
+	blockers := strings.Join(validateBundleAttestation(store.validateBundleAttestationWith, bundle, att), " ")
 	if !strings.Contains(blockers, "absent from the sealed bundle") {
 		t.Fatalf("blockers = %q, want one naming the absent tool evidence", blockers)
 	}
@@ -1960,7 +1960,7 @@ func TestCriterionRejectsEvidenceFromAnotherComponent(t *testing.T) {
 			att.Criteria[i].Disposition, att.Criteria[i].Evidence = "passed", foreign
 		}
 	}
-	blockers := strings.Join(store.validateBundleAttestation(bundle, att), " ")
+	blockers := strings.Join(validateBundleAttestation(store.validateBundleAttestationWith, bundle, att), " ")
 	if !strings.Contains(blockers, "is scoped to") || !strings.Contains(blockers, scoped.ID) {
 		t.Fatalf("blockers = %q, want one naming %s and its components", blockers, scoped.ID)
 	}
@@ -2075,7 +2075,7 @@ func TestAutoAttestPicksEvidenceFromTheRightComponent(t *testing.T) {
 	}
 	att.BundleDigest = sealed.BundleDigest
 	att.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-	if blockers := store.validateBundleAttestation(sealed, att); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(store.validateBundleAttestationWith, sealed, att); len(blockers) != 0 {
 		t.Fatalf("auto-attest produced an attestation the engine rejects: %v", blockers)
 	}
 }
@@ -2274,7 +2274,7 @@ func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := s.matchReviewInputs(ref, in.Payload, in.digest, []ReviewBundle{sealed})
+		got, err := matchReviewInputs(s.FederatedResolver, s.currentReviewInputs, ref, in.Payload, in.digest, []ReviewBundle{sealed})
 		if err != nil || (got == nil) != change {
 			t.Fatalf("changed %v: match=%v err=%v", change, got != nil, err)
 		}
@@ -2289,8 +2289,8 @@ func TestReviewTreeSnapshotRejectsDrift(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"file": "initial"})
 	s := Store{Root: root}
 	err := s.WithReviewOperationView(func(query Store) {
-		first := query.reviewTreeSnapshot()
-		if !first.ok || query.reviewTreeSnapshot() != first {
+		first := reviewReaderFor(query).reviewTreeSnapshot()
+		if !first.ok || reviewReaderFor(query).reviewTreeSnapshot() != first {
 			t.Fatal("status not shared")
 		}
 		writeReviewFixture(t, root, "file", "changed")

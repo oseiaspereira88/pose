@@ -367,7 +367,7 @@ func (s Store) PlanReviewHandoffContext(ctx context.Context, id, agent string) (
 		timeout = total - spent
 	}
 	plan.processTimeout = timeout
-	s.planImplementation(&plan, prior.Lead)
+	planImplementation(s, &plan, prior.Lead)
 	plan.provenance, e = prepareRunProvenance(s.Root, s.fsys(), plan, policy)
 	if e != nil {
 		return DispatchPlan{}, e

@@ -131,7 +131,7 @@ func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 	}
 	temporal := s.reviewAuthorityTime(*att)
 	out.Temporal = &temporal
-	out.Reuse = s.describeReviewReuse(bundle, *att)
+	out.Reuse = reuseFor(s).describeReviewReuse(bundle, *att)
 	out.Reviewer = att.Reviewer
 	out.SeparationDeclared = reviewDeclaredSeparation(att.Reviewer)
 	out.ReviewerRole = reviewDeclaredRole(att.Reviewer)

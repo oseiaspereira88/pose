@@ -64,11 +64,11 @@ func replayReason(blocker string) string {
 
 // replayReviewBlockers retains the sealed digest and signature binding, and
 // asks the existing validator about an explicitly hypothetical contract copy.
-func (s Store) replayReviewBlockers(bundle ReviewBundle, att ReviewAttestation) ([]string, []string) {
-	frozen := s.validateBundleAttestation(bundle, att)
+func replayReviewBlockers(validate attestationValidator, bundle ReviewBundle, att ReviewAttestation) ([]string, []string) {
+	frozen := validateBundleAttestation(validate, bundle, att)
 	copy := bundle
 	copy.Payload.GoverningContracts = uniqueSorted(append(append([]string{}, bundle.Payload.GoverningContracts...), "explicit-judgment", "structural-causality"))
-	return frozen, s.validateBundleAttestation(copy, att)
+	return frozen, validateBundleAttestation(validate, copy, att)
 }
 
 // GovernanceReplay scans all local records up to a declared bound. Invalid
@@ -195,7 +195,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 				continue
 			}
 			report.ApprovingAttestations++
-			frozen, hypothetical := s.replayReviewBlockers(bundle, att)
+			frozen, hypothetical := replayReviewBlockers(s.validateBundleAttestationWith, bundle, att)
 			if len(frozen) > 0 {
 				report.FrozenRejected++
 			} else {

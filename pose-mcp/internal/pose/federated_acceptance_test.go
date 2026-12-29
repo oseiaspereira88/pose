@@ -997,7 +997,7 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 	attest(specBundle)
 
 	// A bundle sealed by the previous engine carried the roadmap-wide manifest.
-	legacy, err := store.prepareReviewBundle("milestone:program/core", true)
+	legacy, err := prepareReviewBundle(store.currentReviewInputs, "milestone:program/core", true)
 	if err != nil {
 		t.Fatal(err)
 	}

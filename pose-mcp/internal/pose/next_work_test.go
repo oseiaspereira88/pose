@@ -190,7 +190,7 @@ func TestNextWorkConcurrentGroup(t *testing.T) {
 	ref := reviewClaimRef(s.Root, ledger.Members["work"])
 	plan := attemptLedgerPlan()
 	plan.Brief.Scope = "spec:work"
-	a1, err := prepareDelegatedReviewAttempt(s.reviewAttemptAdmission, plan, time.Now())
+	a1, err := prepareDelegatedReviewAttempt(attemptLedgerFor(s).reviewAttemptAdmission, plan, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -236,7 +236,7 @@ func TestNextWorkDispatchClaim(t *testing.T) {
 	results := make(chan error, 2)
 	for _, id := range []string{"rvb-0123456789abcdef", "rvb-fedcba9876543210"} {
 		plan.Bundle.BundleID = id
-		a, err := prepareDelegatedReviewAttempt(s.reviewAttemptAdmission, plan, time.Now())
+		a, err := prepareDelegatedReviewAttempt(attemptLedgerFor(s).reviewAttemptAdmission, plan, time.Now())
 		if err != nil {
 			t.Fatal(err)
 		}

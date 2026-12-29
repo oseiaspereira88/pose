@@ -202,13 +202,13 @@ func TestABMCausalityCloseoutRunsOnlyForStampedBundles(t *testing.T) {
 		{ID: "correctness", Disposition: "passed", Evidence: "unit:u1"},
 	}}
 	bundle.Payload.GoverningContracts = []string{"structural-causality"}
-	for _, blocker := range store.validateBundleAttestation(bundle, att) {
+	for _, blocker := range validateBundleAttestation(store.validateBundleAttestationWith, bundle, att) {
 		if strings.Contains(blocker, "without saying why") {
 			t.Fatalf("an unstamped bundle was held to causality closeout: %s", blocker)
 		}
 	}
 	bundle.Payload.GoverningContracts = []string{CausalityCloseoutContract, "structural-causality"}
-	assertBlocker(t, store.validateBundleAttestation(bundle, att), "maps SD-bbbb2222 to R1 without saying why")
+	assertBlocker(t, validateBundleAttestation(store.validateBundleAttestationWith, bundle, att), "maps SD-bbbb2222 to R1 without saying why")
 }
 
 func TestScopeCutoffRequiresCompleteHistory(t *testing.T) {

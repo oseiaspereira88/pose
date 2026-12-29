@@ -302,7 +302,7 @@ func (s Store) LoadProvenanceReviewRun(id string) (ReviewRun, error) {
 	}
 	for _, run := range runs {
 		if run.RunID == id {
-			if err := s.provenanceAttemptLineage(run, runs); err != nil {
+			if err := attemptLedgerFor(s).provenanceAttemptLineage(run, runs); err != nil {
 				return ReviewRun{}, err
 			}
 			return run, nil
@@ -871,18 +871,18 @@ func (s Store) runProofContextConflict(run ReviewRun) string {
 	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched, PolicyDigest: run.PolicyDigest})
 }
 
-func (s Store) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {
+func (s reviewAttemptLedger) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {
 	if run.AttemptID == "" {
 		return fmt.Errorf("run provenance has no reserved attempt")
 	}
-	attempts, e := readDelegatedReviewAttempts(s.Root, s.fsys(), s.inventory, run.BundleID)
+	attempts, e := readDelegatedReviewAttempts(s.root, s.files, s.inventory, run.BundleID)
 	if e != nil {
 		return e
 	}
 	var rootReceipt *reviewAttemptReceipt
-	budget := reviewInventory(s.fsys(), s.inventory)
+	budget := reviewInventory(s.files, s.inventory)
 	for _, attempt := range attempts {
-		receipt, e := s.readAttemptReceipt(attempt, budget)
+		receipt, e := s.readReceipt(attempt, budget)
 		if e != nil {
 			return fmt.Errorf("run provenance attempt history incomplete: %w", e)
 		}
@@ -909,7 +909,7 @@ func (s Store) provenanceAttemptLineage(run ReviewRun, runs []ReviewRun) error {
 			return fmt.Errorf("provenance predecessor missing or foreign")
 		}
 		var receipt reviewAttemptReceipt
-		if e := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(s.Root, continuationPath(parent.RunID, true)), &receipt, budget); e != nil {
+		if e := readLedgerJSONBudgetIn(s.files, filepath.Join(s.root, continuationPath(parent.RunID, true)), &receipt, budget); e != nil {
 			return e
 		}
 		if receipt.RunID != current.RunID || receipt.AttemptID != run.AttemptID || receipt.RunDigest != reviewRunCanonicalDigest(current) {
@@ -1116,7 +1116,7 @@ func (s Store) runApprovalCarries(run ReviewRun) bool {
 	if prepared.BundleDigest != "" && sealedBundleMatches(bundle, prepared) {
 		return false
 	}
-	if !s.approvalCarriesHere(bundle, prepared, reviewedCheckoutOfRun(run, bundle)) {
+	if !approvalCarriesHere(s.approvalCarriesHereWhy, bundle, prepared, reviewedCheckoutOfRun(run, bundle)) {
 		return false
 	}
 	// The proof path keeps the authority checks review verification makes

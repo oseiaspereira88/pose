@@ -172,7 +172,7 @@ func (s Store) actionDestinations(project string, node NodeRef) ([]NodeRef, erro
 // scopedActionObligations is shared by queries and transition gates. It keeps
 // provenance and targets intact but returns only effects applicable to the
 // selected specs. Global queries also retain terminal-origin requests.
-func (s Store) scopedActionObligations(project string, specs []Spec, global bool, coverage *Coverage) ([]Obligation, error) {
+func (s Store) scopedActionObligations(project string, specs []Spec, global bool, coverage *Coverage, observation actionObservation) ([]Obligation, error) {
 	views, err := s.ListActionRequests()
 	if err != nil {
 		return nil, err
@@ -188,10 +188,10 @@ func (s Store) scopedActionObligations(project string, specs []Spec, global bool
 			continue
 		}
 		o := actionObligation(project, v)
-		if !s.actionObservedAt.IsZero() {
-			timing, _, _ := conditionTiming(v, s.actionObservedAt)
+		if !observation.at.IsZero() {
+			timing, _, _ := conditionTiming(v, observation.at)
 			o.Timing = &timing
-			o.Handoff = s.actionHandoff(v, s.actionHolder, s.actionObservedAt)
+			o.Handoff = s.actionHandoff(v, observation.holder, observation.at)
 			if o.Handoff.Kind == ActionDelegatedReview && o.NextStep != nil {
 				o.NextStep = proportionalStep(o, "").Step
 			}

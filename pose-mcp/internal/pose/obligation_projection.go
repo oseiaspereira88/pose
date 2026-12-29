@@ -126,10 +126,14 @@ func pendingSourceUsed(files Files, root, producer string) bool {
 	return true
 }
 
-// The producer seam also permits coverage fault injection in contract tests.
-var actionRequestObligationSource = func(s Store, project string, specs []Spec, global bool, coverage *Coverage) ([]Obligation, error) {
-	return s.scopedActionObligations(project, specs, global, coverage)
+// Only queries request timing and a handoff. Transition gates use the zero value.
+type actionObservation struct {
+	holder string
+	at     time.Time
 }
+
+// The producer seam also permits coverage fault injection in contract tests.
+var actionRequestObligationSource = Store.scopedActionObligations
 
 const ObligationReportSchemaVersion = 1
 
@@ -231,7 +235,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return items, errors.Join(err, auditErr)
 		}},
 		{"start", func(store Store) ([]Obligation, error) {
-			return store.startObligationItems(project, specs, report.producerState["start"])
+			return startObligationItems(store, project, specs, report.producerState["start"])
 		}},
 		{"followups", func(store Store) ([]Obligation, error) {
 			return followupObligations(store.Root, store.fsys(), store.ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
@@ -246,7 +250,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return falsifierObligations(store.fsys(), store.GetDeliveryIntegrity, project, specs)
 		}},
 		{"docs-review", func(store Store) ([]Obligation, error) { return store.docsReviewObligations(project) }},
-		{"capability-trigger", func(store Store) ([]Obligation, error) { return store.capabilityTriggerObligations(project) }},
+		{"capability-trigger", func(store Store) ([]Obligation, error) { return capabilityTriggerObligations(store, project) }},
 		{"release", func(store Store) ([]Obligation, error) {
 			return releaseQueueObligations(store.GetReleaseStatus, project)
 		}},
@@ -259,9 +263,8 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 				cov.State, cov.Detail = CoverageStateUnsupported, "action requests are not available in this engine"
 				return nil, nil
 			}
-			store.actionHolder = q.Holder
-			store.actionObservedAt, _ = time.Parse(time.RFC3339, report.Snapshot.GeneratedAt)
-			return actionRequestObligationSource(store, project, specs, q.Scope == "", report.producerState["action-requests"])
+			observedAt, _ := time.Parse(time.RFC3339, report.Snapshot.GeneratedAt)
+			return actionRequestObligationSource(store, project, specs, q.Scope == "", report.producerState["action-requests"], actionObservation{holder: q.Holder, at: observedAt})
 		}},
 	}
 	producerStores := make([]Store, len(producers))
@@ -739,7 +742,7 @@ func (s Store) milestoneReachedObligations(project, scope string, coverage *Cove
 			// Under an adopted closeout review policy a reached milestone is
 			// closed only by its explicit close, which publishes a receipt,
 			// approved review or not (spec pose-closeout-review-policy-by-cost-benefit).
-			closed, err := s.closedByReceipt(ref)
+			closed, err := s.doctorMemoClosedByReceipt(ref)
 			if err != nil {
 				return nil, milestoneLoss{err}
 			}
@@ -784,9 +787,14 @@ func soleMemberRefs(soleMember func(ScopeRef) (string, bool), refs []string) []s
 	return out
 }
 
+type startStatusReader interface {
+	AtomicStartAdopted() (bool, error)
+	GetStartStatus(slug string) (StartStatus, error)
+}
+
 // startObligationItems projects start reconciliation needs, which exist only
 // when atomic start is adopted.
-func (s Store) startObligationItems(project string, specs []Spec, coverage *Coverage) ([]Obligation, error) {
+func startObligationItems(s startStatusReader, project string, specs []Spec, coverage *Coverage) ([]Obligation, error) {
 	adopted, err := s.AtomicStartAdopted()
 	if err != nil {
 		return nil, err

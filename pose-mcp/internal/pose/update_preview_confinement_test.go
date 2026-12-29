@@ -153,7 +153,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(outside, "rva-0123456789abcdef.json"), []byte("{}"), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if err := s.reserveReuseArtifact("review-attestations", "rva-0123456789abcdef"); err == nil {
+			if err := reuseFor(s).reserveReuseArtifact("review-attestations", "rva-0123456789abcdef"); err == nil {
 				t.Error("linked reuse directory accepted")
 			}
 			recording.forbidMetadata(t, filepath.Join(root, ".pose/review-attestations/rva-0123456789abcdef.json"))
