@@ -69,6 +69,7 @@ func TestSettingsCommandRefusesUnknownKeysAndBadValues(t *testing.T) {
 }
 
 func TestCheckReportsSettingsAndTheDeferredBatch(t *testing.T) {
+	t.Parallel()
 	root := t.TempDir()
 	if err := os.MkdirAll(root+"/.pose/policy", 0o755); err != nil {
 		t.Fatal(err)

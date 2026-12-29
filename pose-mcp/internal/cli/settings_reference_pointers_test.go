@@ -9,6 +9,7 @@ import (
 // Spec pose-settings-reference-page R4: the settings help, the CLI page and
 // the manual, in each language, point to the settings page.
 func TestTheSettingsPointersReachThePage(t *testing.T) {
+	t.Parallel()
 	const url = "https://docs.harne8.com/POSE/settings/"
 	help := commandHelpCatalog["settings"]
 	if !strings.Contains(help.DescriptionEN, url) || !strings.Contains(help.DescriptionPtBR, url) {
