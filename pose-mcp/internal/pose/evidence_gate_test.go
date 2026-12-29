@@ -114,7 +114,7 @@ func TestClosedScopeKeepsItsDerivedSeal(t *testing.T) {
 		if err != nil || !eval.Approved {
 			t.Fatalf("%s: review-check lost the approval: %+v %v", when, eval, err)
 		}
-		plan, err := s.PlanCloseout("spec:backend")
+		plan, err := CloseoutPlans(s).PlanCloseout("spec:backend")
 		if err != nil || !plan.Terminal {
 			t.Fatalf("%s: closeout lost the approval: %+v %v", when, plan, err)
 		}

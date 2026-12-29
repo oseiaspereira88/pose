@@ -20,26 +20,26 @@ func TestOnlyTheClosesOwnAttestationPassesItsGate(t *testing.T) {
 	}
 	store := Store{Root: root}
 	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
-	dirty, err := store.ungeneratedChanges("alpha", head)
+	dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head)
 	if err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("an attestation outside history passed the gate: %v %v", dirty, err)
 	}
-	if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-08T00:00:00Z", PlanDigest: "sha256:00", Attestations: []string{rel}, AttestationDigests: map[string]string{rel: CloseoutAttestationDigest(root, rel)}}); err != nil {
+	if err := Checkpoints(store).WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-08T00:00:00Z", PlanDigest: "sha256:00", Attestations: []string{rel}, AttestationDigests: map[string]string{rel: CloseoutAttestationDigest(root, rel)}}); err != nil {
 		t.Fatal(err)
 	}
-	if read := store.InspectCloseoutCheckpoint("spec:alpha"); read.State != CheckpointValid {
+	if read := Checkpoints(store).InspectCloseoutCheckpoint("spec:alpha"); read.State != CheckpointValid {
 		t.Fatalf("checkpoint: %+v", read)
 	}
 	// Named with its bytes is still not enough: the record is no mechanical
 	// attestation of a sealed bundle of the scope, so it is committed first
 	// (batch round 28, Close9InputAuthority). The close's real mechanical
 	// attestation passing is covered end to end by the close tests.
-	dirty, err = store.ungeneratedChanges("alpha", head)
+	dirty, err = CloseoutPlans(store).ungeneratedChanges("alpha", head)
 	if err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("Close9InputAuthority: a checkpoint-named record that no mechanical attestation produced passed the gate: %v %v", dirty, err)
 	}
 	// Another scope's checkpoint does not admit it.
-	dirty, err = store.ungeneratedChanges("beta", head)
+	dirty, err = CloseoutPlans(store).ungeneratedChanges("beta", head)
 	if err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("another scope's attestation passed the gate: %v %v", dirty, err)
 	}
@@ -61,19 +61,19 @@ func TestACheckpointAdmitsOnlyTheBytesTheCloseWrote(t *testing.T) {
 	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
 	write := func(digests map[string]string) {
 		t.Helper()
-		if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-08T00:00:00Z", PlanDigest: "sha256:00", Attestations: []string{rel}, AttestationDigests: digests}); err != nil {
+		if err := Checkpoints(store).WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-08T00:00:00Z", PlanDigest: "sha256:00", Attestations: []string{rel}, AttestationDigests: digests}); err != nil {
 			t.Fatal(err)
 		}
 	}
 	write(nil)
-	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
+	if dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("N301: a path named without its bytes passed the gate: %v %v", dirty, err)
 	}
 	write(map[string]string{rel: CloseoutAttestationDigest(root, rel)})
 	if err := os.WriteFile(filepath.Join(root, rel), []byte("{\"decision\":\"approved\"}\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
+	if dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("N301: a record rewritten after the close passed the gate: %v %v", dirty, err)
 	}
 }
@@ -84,10 +84,10 @@ func TestAnotherScopesCheckpointDoesNotBlockTheGate(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/README": "x"})
 	store := Store{Root: root}
 	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
-	if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-09T00:00:00Z", PlanDigest: "sha256:00"}); err != nil {
+	if err := Checkpoints(store).WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-09T00:00:00Z", PlanDigest: "sha256:00"}); err != nil {
 		t.Fatal(err)
 	}
-	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
+	if dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
 		t.Fatalf("another scope's checkpoint held the gate: %v %v", dirty, err)
 	}
 }
@@ -106,13 +106,13 @@ func TestOnlyTheClosesOwnBundlePassesItsGate(t *testing.T) {
 	}
 	store := Store{Root: root}
 	head := snapshotTestGit(t, root, "rev-parse", "HEAD")
-	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
+	if dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("Close9BundleGate: a bundle no close sealed passed the gate: %v %v", dirty, err)
 	}
-	if err := store.WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-11T00:00:00Z", PlanDigest: "sha256:00", BundleDigests: map[string]string{rel: CloseoutAttestationDigest(root, rel)}}); err != nil {
+	if err := Checkpoints(store).WriteCloseoutCheckpoint(CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-11T00:00:00Z", PlanDigest: "sha256:00", BundleDigests: map[string]string{rel: CloseoutAttestationDigest(root, rel)}}); err != nil {
 		t.Fatal(err)
 	}
-	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
+	if dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head); err != nil || !slices.Contains(dirty, rel) {
 		t.Fatalf("Close9BundleGate: a checkpoint-named record that is no sealed bundle of the scope passed the gate: %v %v", dirty, err)
 	}
 }

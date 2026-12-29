@@ -81,7 +81,7 @@ func TestGitSnapshotAuthorizedGenerationRequiresItsExactBytes(t *testing.T) {
 	if _, err := store.PublishIndexGeneration(outputs, map[string]string{}); err != nil {
 		t.Fatal(err)
 	}
-	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
+	if dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
 		t.Fatalf("authorized generation: %q %v", dirty, err)
 	}
 	view := store.ReadIndexGeneration()
@@ -89,7 +89,7 @@ func TestGitSnapshotAuthorizedGenerationRequiresItsExactBytes(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(path)), []byte("tampered"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	dirty, err := store.ungeneratedChanges("alpha", head)
+	dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head)
 	if err != nil || !reflect.DeepEqual(dirty, []string{path}) {
 		t.Fatalf("tampered generation accepted via legacy fallback: %q %v", dirty, err)
 	}
@@ -233,7 +233,7 @@ func TestGitStateThatCannotBeReadIsUnknownNotClean(t *testing.T) {
 	if _, err := ReadGitStatus(root); !errors.Is(err, ErrGitUnknown) {
 		t.Fatalf("a damaged index read as a status: %v", err)
 	}
-	if _, dirtyErr := (Store{Root: root}).ungeneratedChanges("alpha", "HEAD"); !errors.Is(dirtyErr, ErrGitUnknown) {
+	if _, dirtyErr := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", "HEAD"); !errors.Is(dirtyErr, ErrGitUnknown) {
 		t.Fatalf("closeout would take a damaged repository for clean: %v", dirtyErr)
 	}
 	if err := os.WriteFile(filepath.Join(root, ".git", "HEAD"), []byte("garbage"), 0o644); err != nil {
@@ -246,7 +246,7 @@ func TestGitStateThatCannotBeReadIsUnknownNotClean(t *testing.T) {
 	if _, err := ReadGitStatus(plain); !errors.Is(err, ErrGitUnavailable) || errors.Is(err, ErrGitUnknown) {
 		t.Fatalf("a directory with no repository is unavailable, not unknown: %v", err)
 	}
-	if _, err := (Store{Root: plain}).ungeneratedChanges("alpha", "HEAD"); err == nil {
+	if _, err := CloseoutPlans(Store{Root: plain}).ungeneratedChanges("alpha", "HEAD"); err == nil {
 		t.Fatal("an execution snapshot needs Git")
 	}
 }
@@ -309,7 +309,7 @@ func TestB07CloseoutOutputsMustRemainRegular(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				paths, err := (Store{Root: root}).ungeneratedChanges("alpha", head)
+				paths, err := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", head)
 				if err == nil && len(paths) == 0 {
 					t.Fatalf("%s output replacement certified clean", replacement)
 				}

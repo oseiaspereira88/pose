@@ -117,11 +117,11 @@ func TestTheRunHistoryTakesRecordedMovesAndFindsEditsAfterThem(t *testing.T) {
 		snapshotTestGit(t, root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "-m", msg)
 	}
 	commit("runs")
-	plan, err := f.store.PlanLayoutMigration()
+	plan, err := LayoutFor(f.store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(f.store).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	commit("layout 2")

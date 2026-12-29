@@ -38,7 +38,7 @@ func cmdAction(root string, args []string, stdout, stderr io.Writer) int {
 				return usageError(stderr, usage)
 			}
 		}
-		result, err := (posemodel.Store{Root: root}).TriageAction(args[1], args[2], args[3], apply, core.SystemClock().Now())
+		result, err := posemodel.TriageFor(posemodel.Store{Root: root}).TriageAction(args[1], args[2], args[3], apply, core.SystemClock().Now())
 		if err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1

@@ -47,7 +47,7 @@ func TestTerminalVerificationDoneUsesApplicableVerifier(t *testing.T) {
 				writeReviewFixture(t, root, ".pose/specs/alpha.amendments.jsonl", "{broken\n")
 			}
 			state, stateErr := store.GetCloseoutState("spec:alpha")
-			plan, planErr := store.PlanCloseout("spec:alpha")
+			plan, planErr := CloseoutPlans(store).PlanCloseout("spec:alpha")
 			if tc == "malformed-policy" {
 				if stateErr == nil || planErr == nil {
 					t.Fatalf("unknown certified: %v %v", stateErr, planErr)
@@ -83,7 +83,7 @@ func TestTerminalVerificationDoneUsesApplicableVerifier(t *testing.T) {
 
 func TestPlanCloseoutExposesTheGovernanceReadView(t *testing.T) {
 	_, store := terminalVerificationFixture(t, "2026-10-13", terminalVerificationPolicy)
-	plan, err := store.PlanCloseout("spec:alpha")
+	plan, err := CloseoutPlans(store).PlanCloseout("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestTerminalVerificationAmendmentGateBeforeSealingAndAfterDone(t *testing.T
 	runTransferGit(t, root, "add", "-A")
 	runTransferGit(t, root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "history")
 	before, _ := os.ReadFile(AmendmentsPath(path))
-	plan, err := store.PlanCloseout("spec:alpha")
+	plan, err := CloseoutPlans(store).PlanCloseout("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}

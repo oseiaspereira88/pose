@@ -41,7 +41,7 @@ func TestResidualTriageSignedAcrossCLIAndMCP(t *testing.T) {
 		}
 	}
 	s := pose.Store{Root: root}
-	p, err := s.PreviewResidualTriage("f05.json")
+	p, err := pose.TriageFor(s).PreviewResidualTriage("f05.json")
 	if err != nil {
 		t.Fatal(err)
 	}

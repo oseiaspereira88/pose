@@ -81,7 +81,7 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 		if len(args) != 3 || args[0] != "--triage" || args[2] != "--json" {
 			return usageError(stderr, "Usage: pose followups --triage <result.json> --json")
 		}
-		preview, err := cliGovernedStore(root).PreviewResidualTriage(args[1])
+		preview, err := posemodel.TriageFor(cliGovernedStore(root)).PreviewResidualTriage(args[1])
 		if err != nil {
 			render(stdout, stderr).Failure("pose followups --triage: " + err.Error())
 			return 1
@@ -534,7 +534,7 @@ func uniqueFollowupSpecs(entries []followup) int {
 // follow-up names that now exists, a passed review date, or a lexical
 // near-duplicate. Nothing is dispositioned; the reason and its limits are shown.
 func cmdFollowupCandidates(root string, jsonOut bool, threshold int, stdout, stderr io.Writer) int {
-	result, err := posemodel.Store{Root: root}.ReadFollowupCandidates(followupToday())
+	result, err := posemodel.Followups(posemodel.Store{Root: root}).ReadFollowupCandidates(followupToday())
 	candidates := result.Candidates
 	if err != nil {
 		render(stdout, stderr).Failure("pose followups --candidates: " + err.Error())

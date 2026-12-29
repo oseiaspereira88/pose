@@ -203,7 +203,7 @@ func UnacknowledgedChanges(body string, events []Amendment) []string {
 
 // InspectAmendmentHistory returns the same prospective done gate to lint and
 // close. No journal remains opt-out; reading never seeds or repairs history.
-func (s Store) InspectAmendmentHistory(spec Spec) ([]Amendment, []string, error) {
+func (s AmendmentReader) InspectAmendmentHistory(spec Spec) ([]Amendment, []string, error) {
 	events, err := LoadAmendments(AmendmentsPath(spec.Path))
 	if err != nil {
 		return nil, nil, err
@@ -211,7 +211,7 @@ func (s Store) InspectAmendmentHistory(spec Spec) ([]Amendment, []string, error)
 	if len(events) == 0 {
 		return events, nil, nil
 	}
-	adopted, err := ReviewSettingsFor(s).ContractNodesAdopted()
+	adopted, err := s.adopted()
 	if err != nil {
 		return events, nil, err
 	}
@@ -220,8 +220,8 @@ func (s Store) InspectAmendmentHistory(spec Spec) ([]Amendment, []string, error)
 
 // AmendmentBaselineFromStart copies observable start state, never current
 // edited text. The event is recorded now by the caller, not backdated.
-func (s Store) AmendmentBaselineFromStart(slug string, adopted bool, author, at string) (*Amendment, error) {
-	record, exists, err := Starts(s).GetStartRecord(slug)
+func (s AmendmentReader) AmendmentBaselineFromStart(slug string, adopted bool, author, at string) (*Amendment, error) {
+	record, exists, err := s.start(slug)
 	if err != nil || !exists {
 		return nil, err
 	}
@@ -253,4 +253,14 @@ func (s Store) AmendmentBaselineFromStart(slug string, adopted bool, author, at 
 		return nil, nil
 	}
 	return event, nil
+}
+
+// AmendmentReader checks history and reconstructs a baseline from the recorded start.
+type AmendmentReader struct {
+	adopted func() (bool, error)
+	start   func(string) (StartRecord, bool, error)
+}
+
+func Amendments(s Store) AmendmentReader {
+	return AmendmentReader{adopted: ReviewSettingsFor(s).ContractNodesAdopted, start: Starts(s).GetStartRecord}
 }

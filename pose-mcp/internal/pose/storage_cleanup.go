@@ -158,7 +158,7 @@ func (p *CleanupPlan) previewCheckpoint(root string) (string, error) {
 		return "", errors.New("checkpoint unavailable")
 	}
 	p.Class, p.Bytes = StorageOperational, info.Size()
-	state, candidate := s.observeCheckpoint(ref, observed)
+	state, candidate := Checkpoints(s).observeCheckpoint(ref, observed)
 	switch state {
 	case "terminal":
 		if fileIdentity(info) == "" {
@@ -292,7 +292,7 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if err := syncRootDir(cache); err != nil {
 			return err
 		}
-		return clearOwnedCheckpointChecked(g, *read.Checkpoint, func() error {
+		return clearOwnedCheckpointChecked(Checkpoints(g), *read.Checkpoint, func() error {
 			current, err := preview()
 			if err != nil || current != p {
 				return ErrInstanceFileChanged
@@ -379,7 +379,7 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 	if read.State != CheckpointValid || !checkpointReferencesMatch(s.Root, *read.Checkpoint) {
 		return invalid("references")
 	}
-	plan, err := s.PlanCloseout(ref)
+	plan, err := CloseoutPlans(s).PlanCloseout(ref)
 	if err != nil || !plan.Terminal || !plan.LifecycleDone || plan.Verification == nil || !plan.Verification.Terminal {
 		return invalid("terminal state")
 	}

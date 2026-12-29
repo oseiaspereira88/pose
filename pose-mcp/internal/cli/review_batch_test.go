@@ -1256,7 +1256,7 @@ func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
 	}
 	os.Remove(untracked)
 	store := posemodel.Store{Root: wt}
-	if err := store.WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
+	if err := posemodel.Checkpoints(store).WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
 		t.Fatal(err)
 	}
 	if err := discardCloseCheckpoints(wt); err != nil {
@@ -1268,7 +1268,7 @@ func TestAFinishOverOtherChangesKeepsTheCheckpoints(t *testing.T) {
 	// Batch round 30, N901: a tracked checkpoint whose deletion is staged,
 	// with a valid one recreated in its place, is a change to report: the
 	// recreated file is not removed.
-	if err := store.WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
+	if err := posemodel.Checkpoints(store).WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:beta", StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
 		t.Fatal(err)
 	}
 	groupGit(t, wt, "add", "-f", untracked)
@@ -1321,7 +1321,7 @@ func TestAFixDecisionCarriesItsUndecidedSiblings(t *testing.T) {
 func writeOwnCheckpoint(t *testing.T, root, slug string) {
 	t.Helper()
 	store := posemodel.Store{Root: root}
-	if err := store.WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:" + slug, StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
+	if err := posemodel.Checkpoints(store).WriteCloseoutCheckpoint(posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:" + slug, StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:" + strings.Repeat("0", 64)}); err != nil {
 		t.Fatal(err)
 	}
 }

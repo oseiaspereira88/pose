@@ -4275,7 +4275,7 @@ func ownCloseCheckpoint(store posemodel.Store, name string) bool {
 		return false
 	}
 	ref := "spec:" + strings.TrimSuffix(slug, ".json")
-	read := store.InspectCloseoutCheckpoint(ref)
+	read := posemodel.Checkpoints(store).InspectCloseoutCheckpoint(ref)
 	return read.State == posemodel.CheckpointValid && read.Checkpoint != nil && read.Checkpoint.Scope == ref
 }
 

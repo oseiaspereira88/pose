@@ -12,14 +12,14 @@ import (
 func TestThePlanBindsItsPublicationInputs(t *testing.T) {
 	root := layoutFixture(t)
 	store := Store{Root: root}
-	before, err := store.PlanLayoutMigration()
+	before, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil || before.Publication == "" {
 		t.Fatalf("%+v %v", before, err)
 	}
 	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/.pose/review-runs/\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	after, err := store.PlanLayoutMigration()
+	after, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestThePreviewReportsACheckpointApplyRefuses(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "layout-2.json"), []byte(`{"schema_version":1,"plan_digest":"sha256:x"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := (Store{Root: root}).PlanLayoutMigration()
+	plan, err := LayoutFor(Store{Root: root}).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func TestThePreviewReportsACheckpointApplyRefuses(t *testing.T) {
 func TestThePreviewRefusesARecordOfAnotherOperation(t *testing.T) {
 	root := layoutFixture(t)
 	store := Store{Root: root}
-	plan, err := store.PlanLayoutMigration()
+	plan, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -76,7 +76,7 @@ func TestThePreviewRefusesARecordOfAnotherOperation(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".pose", "relocations", relocationEntryName(entry)), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	again, err := store.PlanLayoutMigration()
+	again, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestTheIgnoreRewriteKeepsThePublicationDigest(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".gitignore"), []byte("/.pose/review-runs/\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := (Store{Root: root}).PlanLayoutMigration()
+	plan, err := LayoutFor(Store{Root: root}).PlanLayoutMigration()
 	if err != nil || plan.Publication == "" {
 		t.Fatalf("%+v %v", plan, err)
 	}
@@ -140,7 +140,7 @@ func TestAFreshApplyRefusesAnIgnoreFileEditedToTheFinalRules(t *testing.T) {
 		t.Fatal(err)
 	}
 	store := Store{Root: root}
-	plan, err := store.PlanLayoutMigration()
+	plan, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil || plan.Publication == "" || len(plan.Conflicts) > 0 {
 		t.Fatalf("%+v %v", plan, err)
 	}
@@ -148,7 +148,7 @@ func TestAFreshApplyRefusesAnIgnoreFileEditedToTheFinalRules(t *testing.T) {
 	if changed, err := rewriteIgnoredLayoutPaths(root, plan.Moves); err != nil || len(changed) == 0 {
 		t.Fatalf("fixture: the rewrite changed nothing: %v %v", changed, err)
 	}
-	if _, err := store.applyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "changed since the preview") {
+	if _, err := LayoutFor(store).applyLayoutMigration(plan.Digest); err == nil || !strings.Contains(err.Error(), "changed since the preview") {
 		t.Fatalf("N11FreshPublication: a hand-made final ignore file passed as the migration's rewrite: %v", err)
 	}
 }

@@ -25,7 +25,7 @@ func TestCandidatesAreRaisedWithReasonsAndNothingIsDispositioned(t *testing.T) {
 		"- [open] Nothing to reconcile here (owner:@core crit:low review:2099-01-01)\n"
 	write(".pose/specs/2026-10-02-origin.md", spec)
 	write("pkg/thing_test.go", "package pkg\n\nimport \"testing\"\n\nfunc TestExistingThing(t *testing.T) {}\n")
-	candidates, err := Store{Root: root}.FollowupCandidates("2026-10-04")
+	candidates, err := Followups(Store{Root: root}).FollowupCandidates("2026-10-04")
 	if err != nil {
 		t.Fatal(err)
 	}

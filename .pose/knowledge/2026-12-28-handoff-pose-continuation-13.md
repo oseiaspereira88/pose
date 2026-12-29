@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 173 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 150 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -694,6 +694,73 @@ R1 e R2 continuam pendentes. Restam operações de fechamento, checkpoints
 e coordenação de releases, entre outras, além da equivalência integral
 no pose-dist.
 
+### Décima oitava passagem exclusiva pela 14.12 em 2026-12-29
+
+A partir de ff1e2363b, Store passou de 173 para 150 métodos. Saíram 18
+públicos e cinco privados, totalizando 613 métodos removidos desde
+3a97c048f. TestStoreMethodBudget limita a superfície a 104 públicos,
+46 privados e 17 campos além de Root e FS.
+
+D. CloseoutPlanner abre a visão de leitura governada e anexa ao plano
+os dados de auditoria. CheckpointService vincula o planejamento e as
+checagens de propriedade à operação protegida. O teste
+TestCheckpointServiceRejectsReleasedGuard retém o serviço depois da
+liberação e verifica a recusa de escrita e das duas formas de remoção.
+TestStorageResidueCheckpoint cobre substituição por outro proprietário,
+limpeza idempotente e preservação do veredito.
+
+E. ResidualTriage consulta a política e o histórico novamente sob a trava
+ao aplicar a decisão. A prévia conserva a visão de arquivos recebida.
+
+F. LayoutMigrator mantém a precondição sob a trava da migração e obtém
+a segunda trava após a publicação para instalar a barreira. Os testes
+de retomada, conteúdo, diário e caminhos selados usaram apenas projetos
+temporários. A instância real e as provas seladas ficaram intactas.
+
+G. FollowupReader preserva a cobertura das fontes de specs, testes e
+acompanhamentos. H. AmendmentReader consulta a política de adoção e o
+registro de início para reconstruir a linha de base. I. PhaseReader abre
+o inventário por relatório e PhaseWriter registra o marco de implementação.
+
+Na comparação entre 173 e 150 métodos coincidiram os códigos de saída,
+stdout e stderr de 72 chamadas CLI e as respostas de 132 chamadas MCP.
+No MCP, excluiu-se evaluated_at dos relatórios de integração e dívida.
+A matriz incluiu erros de plano e triagem e fontes truncadas. No clone
+de 3a97c048f, specs --json coincidiu byte a byte. As 1.244 obrigações
+de Attention coincidiram após excluir producer_seconds, condition_timings,
+generated_at do snapshot e condition_timing das obrigações.
+
+Passaram build, vet e a compilação dos testes de todos os pacotes do
+pose-mcp. Passaram 185 testes distintos, sendo 102 do motor, 74 da CLI
+e nove do MCP. Os 14 selecionados com -race também passaram. A suíte
+integral não foi repetida.
+
+A avaliação encontrou novamente três rotas sem consumidor observado
+(/healthz, /mcp e /admin/refresh) e quatro marcadores sem cobertura.
+A leitura de dívida continuou incompleta nas duas fontes anteriores.
+O recálculo foi exercitado sem incorporar os relatórios derivados.
+R1 e R2 permanecem abertos pela superfície restante e pela equivalência
+integral no pose-dist.
+
+#### Destino proposto para os 17 campos adicionais
+
+1. Passar FederatedProjectID e FederatedResolver juntos às operações
+   federadas. Testar resolução local, externa e projeto divergente.
+2. Vincular batchHead ao despacho e planWithoutCloseoutGate à avaliação
+   do plano. Testar a revisão fixada e a prevenção de recursão.
+3. Levar doctorCloseoutMemo, closeoutTrace e closeoutChain à verificação
+   de fechamento. Manter a cadeia por ramo e testar ciclos e reuso.
+4. Entregar indexMaterial e indexPin às operações de índice. Testar a
+   geração estável durante uma troca e a ausência de consulta circular.
+5. Isolar specs, keyedScan e MemoHits na leitura por operação. Conferir
+   que duas chamadas consecutivas não compartilham resultados antigos.
+6. Migrar reviewView, inventory, reviewTime, reviewReuse e onReviewVerify
+   por último. Verificar a liberação da visão, orçamento compartilhado,
+   relógio fixado, percurso de reuso e observação da verificação.
+
+Reduzir o teto de campos após cada remoção comprovada. Evitar reunir
+dependências sem relação em um campo único para reduzir a contagem.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -794,7 +861,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 173 métodos.
+   retirar métodos públicos. Preservar o teto de 150 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

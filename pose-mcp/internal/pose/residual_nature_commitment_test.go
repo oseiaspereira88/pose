@@ -63,7 +63,7 @@ func TestResidualDimensionsIdentityAndScope(t *testing.T) {
 		t.Fatal(u)
 	}
 	reader := Store{Root: root}
-	obs, err := followupObligations(reader.Root, reader.fsys(), reader.ReadFollowupCandidates, "proj.test", nil, "", nil)
+	obs, err := followupObligations(reader.Root, reader.fsys(), Followups(reader).ReadFollowupCandidates, "proj.test", nil, "", nil)
 	if err != nil || len(obs) != 2 {
 		t.Fatal(obs, err)
 	}
@@ -122,7 +122,7 @@ func TestResidualDimensionsRouteKeepsCommitment(t *testing.T) {
 		}
 	}
 	reader := Store{Root: root}
-	items, err := followupObligations(reader.Root, reader.fsys(), reader.ReadFollowupCandidates, "proj.test", nil, "", nil)
+	items, err := followupObligations(reader.Root, reader.fsys(), Followups(reader).ReadFollowupCandidates, "proj.test", nil, "", nil)
 	if err != nil || len(items) != 1 || items[0].ReasonCode != "followup-routed-commitment" {
 		t.Fatal(err, items)
 	}

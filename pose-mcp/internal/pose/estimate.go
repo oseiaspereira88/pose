@@ -236,7 +236,7 @@ func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate)
 	if err != nil {
 		return e, err
 	}
-	history, err := s.SpecPhases("project")
+	history, err := Phases(s).SpecPhases("project")
 	if err != nil {
 		return e, err
 	}

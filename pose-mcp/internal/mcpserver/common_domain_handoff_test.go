@@ -194,7 +194,7 @@ func TestThePlanAndItsHandoffAreStableAndADoneSpecHasNone(t *testing.T) {
 // handoff derived from it names that digest.
 func TestTheMCPPlanIsTheDomainPlan(t *testing.T) {
 	ts, root := planFixtureRoot(t)
-	direct, err := (pose.Store{Root: root}).PlanCloseout("spec:beta")
+	direct, err := pose.CloseoutPlans(pose.Store{Root: root}).PlanCloseout("spec:beta")
 	if err != nil {
 		t.Fatal(err)
 	}

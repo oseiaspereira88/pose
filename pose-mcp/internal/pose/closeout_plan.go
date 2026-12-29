@@ -78,12 +78,8 @@ const (
 )
 
 // PlanCloseout computes the plan for a spec scope.
-func (s Store) PlanCloseout(ref string) (CloseoutPlan, error) {
-	return withGovernanceReviewReadView(s, "closeout-plan", func(store Store) (CloseoutPlan, error) {
-		return store.planCloseout(ref)
-	}, func(plan *CloseoutPlan, metadata *ReadViewMetadata, audit governanceReadViewAudit) {
-		applyCloseoutPlanReadView(plan, metadata, ref, audit)
-	})
+func (s CloseoutPlanner) PlanCloseout(ref string) (CloseoutPlan, error) {
+	return s.read(ref)
 }
 
 func applyCloseoutPlanReadView(plan *CloseoutPlan, metadata *ReadViewMetadata, scope string, audit governanceReadViewAudit) {
@@ -125,7 +121,7 @@ func (p CloseoutPlan) StoppedOnUnstableInputs() bool {
 	return p.LifecycleDone && p.ReadView != nil && p.ReadView.Freshness != ReadViewFreshnessCurrent
 }
 
-func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
+func (s CloseoutPlanner) planCloseout(ref string) (CloseoutPlan, error) {
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return CloseoutPlan{}, err
@@ -133,28 +129,28 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 	if scope.Kind != "spec" {
 		return CloseoutPlan{}, fmt.Errorf("pose: the closeout plan (--plan, --apply, --resume) covers spec scopes; a %s scope closes with `pose close %s` and none of those flags, and is read with `pose closeout-check %s`", scope.Kind, ref, ref)
 	}
-	spec, err := Specs(s).Get(scope.Slug)
+	spec, err := s.spec(scope.Slug)
 	if err != nil {
 		return CloseoutPlan{}, err
 	}
-	raw, err := s.fsys().ReadFile(spec.Path)
+	raw, err := s.files.ReadFile(spec.Path)
 	if err != nil {
 		return CloseoutPlan{}, err
 	}
 	plan := CloseoutPlan{SchemaVersion: CloseoutPlanSchemaVersion, Scope: ref}
-	files := s.fsys()
+	files := s.files
 	producer := governanceProducerFromFiles(files, "closeout-plan")
-	head, gitErr := captureGovernanceGit(files, s.Root, producer, "rev-parse", "--verify", "HEAD")
+	head, gitErr := captureGovernanceGit(files, s.root, producer, "rev-parse", "--verify", "HEAD")
 	if gitErr != nil {
 		return CloseoutPlan{}, gitErr
 	}
-	plan.Inputs = CloseoutPlanInputs{SpecDigest: digestHex(raw), Revision: strings.TrimSpace(string(head)), PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy"))}
+	plan.Inputs = CloseoutPlanInputs{SpecDigest: digestHex(raw), Revision: strings.TrimSpace(string(head)), PolicyDigest: directoryDigestIn(s.files, InstancePath(s.root, "policy"))}
 	step := func(id, state, reason string) {
 		plan.Steps = append(plan.Steps, CloseoutPlanStep{ID: id, State: state, Reason: reason})
 	}
 
 	if spec.Status == "done" {
-		state, err := s.GetCloseoutState(ref)
+		state, err := s.state(ref)
 		if err != nil {
 			return plan, err
 		}
@@ -191,7 +187,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 	// pose-approval-outlives-other-specs-changes R3, which replaces the close
 	// rule of pose-settings-and-deferred-gates-mode R6).
 	ahead := ""
-	if open := specDependencyReaderFor(s).openSpecDependencies(*spec); len(open) > 0 {
+	if open := s.openDependencies(*spec); len(open) > 0 {
 		ahead = "closes ahead of its spec dependencies that are not done: " + strings.Join(open, ", ")
 	}
 	dirty, gitErr := s.ungeneratedChanges(scope.Slug, plan.Inputs.Revision)
@@ -205,7 +201,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 		return plan, nil
 	}
 	step(CloseoutStepContext, CloseoutStateDone, ahead)
-	if _, findings, historyErr := s.InspectAmendmentHistory(*spec); historyErr != nil || len(findings) > 0 {
+	if _, findings, historyErr := s.amendments(*spec); historyErr != nil || len(findings) > 0 {
 		reason := strings.Join(findings, "; ")
 		if historyErr != nil {
 			reason = historyErr.Error()
@@ -230,7 +226,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 	}
 	step(CloseoutStepTrace, CloseoutStateDone, "")
 
-	verification, err := Verification(s).VerifyReviewBundle(ref)
+	verification, err := s.verify(ref)
 	if err != nil {
 		return plan, err
 	}
@@ -251,7 +247,7 @@ func (s Store) planCloseout(ref string) (CloseoutPlan, error) {
 		step(CloseoutStepVerify, CloseoutStateDone, "")
 	case "ready-for-review":
 		sealedOK("a current sealed bundle exists")
-		prepared, prepErr := Attestations(s).PrepareReviewAttestation(plan.BundleID, "agent:closeout-plan", engineEffects().Now())
+		prepared, prepErr := s.prepare(plan.BundleID, "agent:closeout-plan", engineEffects().Now())
 		switch {
 		case prepErr != nil:
 			step(CloseoutStepMechanical, CloseoutStateBlocked, prepErr.Error())
@@ -310,14 +306,14 @@ func (p CloseoutPlan) NextCloseoutStep() (CloseoutPlanStep, bool) {
 
 // ungeneratedChanges lists working-tree changes outside the paths the plan
 // itself writes.
-func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
-	files := s.fsys()
+func (s CloseoutPlanner) ungeneratedChanges(slug, head string) ([]string, error) {
+	files := s.files
 	producer := governanceProducerFromFiles(files, "closeout-plan")
-	paths, err := gitChangedPathsGovernedIn(files, s.Root, producer)
+	paths, err := gitChangedPathsGovernedIn(files, s.root, producer)
 	if err != nil {
 		return nil, err
 	}
-	hidden, err := gitMaterializedChangesForIn(files, s.Root, head, nil, producer)
+	hidden, err := gitMaterializedChangesForIn(files, s.root, head, nil, producer)
 	if err != nil {
 		return nil, err
 	}
@@ -331,22 +327,22 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 	// and a warning is a failed capture (spec pose-instance-layout-switch R1).
 	pathspecs := []string{}
 	for _, dir := range []string{"review-bundles", "review-attestations"} {
-		if info, err := files.Lstat(InstancePath(s.Root, dir)); err == nil && info.IsDir() {
-			pathspecs = append(pathspecs, InstanceRel(s.Root, dir)+"/")
+		if info, err := files.Lstat(InstancePath(s.root, dir)); err == nil && info.IsDir() {
+			pathspecs = append(pathspecs, InstanceRel(s.root, dir)+"/")
 		} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
 			return nil, err
 		}
 	}
 	// Bundles and attestations kept by scope are inventoried the same way
 	// (spec pose-evidence-ledgers-keyed-by-scope R1).
-	if info, err := files.Lstat(filepath.Join(s.Root, filepath.FromSlash(KeyedEvidenceRoot))); err == nil && info.IsDir() {
+	if info, err := files.Lstat(filepath.Join(s.root, filepath.FromSlash(KeyedEvidenceRoot))); err == nil && info.IsDir() {
 		pathspecs = append(pathspecs, ":(glob)"+KeyedEvidenceRoot+"/**/"+keyedBundleFile, ":(glob)"+KeyedEvidenceRoot+"/**/"+keyedAttestationsSubdir+"/*.json")
 	} else if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, err
 	}
 	var ignored []byte
 	if len(pathspecs) > 0 {
-		ignored, err = captureGovernanceGit(files, s.Root, producer, append([]string{"ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--"}, pathspecs...)...)
+		ignored, err = captureGovernanceGit(files, s.root, producer, append([]string{"ls-files", "-z", "--others", "--ignored", "--exclude-standard", "--"}, pathspecs...)...)
 		if err != nil {
 			return nil, err
 		}
@@ -360,7 +356,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 	for _, path := range hidden {
 		trackedChanges[path] = true
 	}
-	policy, err := LoadDeliveryPolicyIn(s.fsys(), s.Root)
+	policy, err := LoadDeliveryPolicyIn(s.files, s.root)
 	if err != nil {
 		return nil, err
 	}
@@ -369,7 +365,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 	// transition never rests on a record the worktree alone carries (batch
 	// round 15, close-orders N1).
 	ownAttestations := map[string]bool{}
-	if read := s.InspectCloseoutCheckpoint("spec:" + slug); read.State == CheckpointValid && read.Checkpoint != nil {
+	if read := s.inspect("spec:" + slug); read.State == CheckpointValid && read.Checkpoint != nil {
 		for _, path := range read.Checkpoint.Attestations {
 			// Named by the checkpoint is not enough: the record must still
 			// hold the bytes the close wrote (batch round 20, N301).
@@ -378,20 +374,20 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			// mechanical attestation of this scope's bundle produces, read
 			// again from the sealed bundle (batch round 28,
 			// Close9InputAuthority). Any other approval is committed first.
-			if want := read.Checkpoint.AttestationDigests[path]; want != "" && CloseoutAttestationDigest(s.Root, path) == want && reviewPreparationFor(s).isMechanicalAttestationOf(path, slug) {
+			if want := read.Checkpoint.AttestationDigests[path]; want != "" && CloseoutAttestationDigest(s.root, path) == want && s.mechanical(path, slug) {
 				ownAttestations[path] = true
 			}
 		}
 	}
 	ownBundles := map[string]bool{}
-	if read := s.InspectCloseoutCheckpoint("spec:" + slug); read.State == CheckpointValid && read.Checkpoint != nil {
+	if read := s.inspect("spec:" + slug); read.State == CheckpointValid && read.Checkpoint != nil {
 		for path, want := range read.Checkpoint.BundleDigests {
-			if want == "" || CloseoutAttestationDigest(s.Root, path) != want {
+			if want == "" || CloseoutAttestationDigest(s.root, path) != want {
 				continue
 			}
 			if rec, ok := EvidenceRecordOf(path); !ok || rec.Kind != EvidenceBundle {
 				continue
-			} else if b, err := Evidence(s).LoadReviewBundle(rec.ID); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
+			} else if b, err := s.bundle(rec.ID); err == nil && b.Payload.Scope.Ref == "spec:"+slug {
 				ownBundles[path] = true
 			}
 		}
@@ -404,7 +400,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 	seen := map[string]bool{}
 	for _, path := range paths {
 		// The lifecycle owner file is operational state of this exact spec.
-		if path == InstanceRel(s.Root, "starts/")+"."+slug+".lock" {
+		if path == InstanceRel(s.root, "starts/")+"."+slug+".lock" {
 			continue
 		}
 		if IsPublisherStaging(path) {
@@ -414,31 +410,31 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 		// that close, never evidence of this one: it does not keep this
 		// scope from closing (batch round 20). This scope's own checkpoint
 		// stays guarded.
-		if name, ok := strings.CutPrefix(path, InstanceRel(s.Root, closeoutCheckpointDir)+"/"); ok && !strings.Contains(name, "/") && strings.HasPrefix(name, "spec-") && strings.HasSuffix(name, ".json") && name != "spec-"+slug+".json" {
+		if name, ok := strings.CutPrefix(path, InstanceRel(s.root, closeoutCheckpointDir)+"/"); ok && !strings.Contains(name, "/") && strings.HasPrefix(name, "spec-") && strings.HasSuffix(name, ".json") && name != "spec-"+slug+".json" {
 			continue
 		}
 		// The producers' outputs are named in the layout-1 vocabulary (spec
 		// pose-instance-layout-docs-and-scaffold).
 		// Only the active layout's own output path is a generated output;
 		// the other layout's spelling of it is not (batch review F8).
-		generated := ResolveInstanceRef(s.Root, LayoutV1Path(path)) == path && closeoutProducedPath(LayoutV1Path(path), slug, LayoutV1Path(policy.ResultsPath), trackedChanges[path])
-		if generated && (isRecord(path, EvidenceAttestation) || strings.HasPrefix(path, InstanceRel(s.Root, "review-attestations/"))) && !ownAttestations[path] {
+		generated := ResolveInstanceRef(s.root, LayoutV1Path(path)) == path && closeoutProducedPath(LayoutV1Path(path), slug, LayoutV1Path(policy.ResultsPath), trackedChanges[path])
+		if generated && (isRecord(path, EvidenceAttestation) || strings.HasPrefix(path, InstanceRel(s.root, "review-attestations/"))) && !ownAttestations[path] {
 			generated = false
 		}
-		if generated && (isRecord(path, EvidenceBundle) || strings.HasPrefix(path, InstanceRel(s.Root, "review-bundles/"))) && !ownBundles[path] {
+		if generated && (isRecord(path, EvidenceBundle) || strings.HasPrefix(path, InstanceRel(s.root, "review-bundles/"))) && !ownBundles[path] {
 			generated = false
 		}
 		if generated {
-			_, err := dispatchRegularInputPath(s.Root, path)
+			_, err := dispatchRegularInputPath(s.root, path)
 			generated = err == nil
 		}
-		if generated && strings.HasPrefix(path, InstanceRel(s.Root, "indexes/generations/")) {
-			view := s.ReadIndexGeneration()
+		if generated && strings.HasPrefix(path, InstanceRel(s.root, "indexes/generations/")) {
+			view := s.index()
 			generated = false
-			if view.Status == IndexGenerationCurrent && strings.HasPrefix(path, InstanceRel(s.Root, "indexes/generations/")+view.Descriptor.GenerationID+"/") {
+			if view.Status == IndexGenerationCurrent && strings.HasPrefix(path, InstanceRel(s.root, "indexes/generations/")+view.Descriptor.GenerationID+"/") {
 				name := filepath.Base(path)
 				if file, found := view.Descriptor.File(name); found {
-					raw, readErr := s.fsys().ReadFile(filepath.Join(s.Root, filepath.FromSlash(path)))
+					raw, readErr := s.files.ReadFile(filepath.Join(s.root, filepath.FromSlash(path)))
 					generated = readErr == nil && sha256Prefixed(raw) == file.SHA256
 				}
 			}
@@ -448,7 +444,7 @@ func (s Store) ungeneratedChanges(slug, head string) ([]string, error) {
 			seen[path] = true
 		}
 	}
-	observedHead, err := captureGovernanceGit(files, s.Root, producer, "rev-parse", "--verify", "HEAD")
+	observedHead, err := captureGovernanceGit(files, s.root, producer, "rev-parse", "--verify", "HEAD")
 	if err != nil {
 		return nil, err
 	}
@@ -640,8 +636,8 @@ const maxCloseoutCheckpointBytes = 1 << 20
 // known steps, each once. It is a record of progress, not a receipt: the plan
 // is computed from the repository, and a completed step the repository does
 // not reflect is a conflict for the adapter to report (R5).
-func (s Store) InspectCloseoutCheckpoint(ref string) CloseoutCheckpointRead {
-	return inspectCloseoutCheckpoint(s.Root, ref, false)
+func (s CheckpointService) InspectCloseoutCheckpoint(ref string) CloseoutCheckpointRead {
+	return inspectCloseoutCheckpoint(s.root, ref, false)
 }
 
 func inspectCloseoutCheckpoint(projectRoot string, ref string, requireOwner bool) CloseoutCheckpointRead {
@@ -778,9 +774,9 @@ var closeoutStepIDs = map[string]bool{
 // record of progress the plan does not depend on, not an authoritative
 // artifact, so a crash may lose the last update but never presents a torn
 // one (R4).
-func (s Store) WriteCloseoutCheckpoint(cp CloseoutCheckpoint) error {
-	return s.withGovernanceWriteGuard("closeout.checkpoint.write", func(guarded Store) error {
-		return writeCloseoutCheckpoint(guarded.Root, guarded.fsys(), cp)
+func (s CheckpointService) WriteCloseoutCheckpoint(cp CloseoutCheckpoint) error {
+	return s.guard("closeout.checkpoint.write", func(guarded CheckpointService) error {
+		return writeCloseoutCheckpoint(guarded.root, guarded.files, cp)
 	})
 }
 
@@ -798,9 +794,9 @@ func writeCloseoutCheckpoint(projectRoot string, sourceFS Files, cp CloseoutChec
 // ClearCloseoutCheckpoint removes the checkpoint when the closeout completes
 // and reports a removal that failed, so a stale checkpoint is never left
 // behind silently. The directory is removed only when it is empty.
-func (s Store) ClearCloseoutCheckpoint(ref string) error {
-	return s.withGovernanceWriteGuard("closeout.checkpoint.clear", func(guarded Store) error {
-		return clearCloseoutCheckpoint(guarded.Root, guarded.fsys(), ref)
+func (s CheckpointService) ClearCloseoutCheckpoint(ref string) error {
+	return s.guard("closeout.checkpoint.clear", func(guarded CheckpointService) error {
+		return clearCloseoutCheckpoint(guarded.root, guarded.files, ref)
 	})
 }
 
@@ -836,13 +832,13 @@ func RequirementTraceCloseoutBlockers(text string) []string {
 // CloseoutBlockingChanges lists the worktree changes that keep the close of
 // ref from planning: every change outside the paths the closeout itself
 // produces (spec pose-close-orders-the-batch-records R1).
-func (s Store) CloseoutBlockingChanges(ref string) ([]string, error) {
+func (s CloseoutPlanner) CloseoutBlockingChanges(ref string) ([]string, error) {
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return nil, err
 	}
-	files := s.fsys()
-	head, err := captureGovernanceGit(files, s.Root, governanceProducerFromFiles(files, "closeout-plan"), "rev-parse", "--verify", "HEAD")
+	files := s.files
+	head, err := captureGovernanceGit(files, s.root, governanceProducerFromFiles(files, "closeout-plan"), "rev-parse", "--verify", "HEAD")
 	if err != nil {
 		return nil, err
 	}

@@ -105,7 +105,7 @@ func TestUnresolvedFollowupsAreOneSetAcrossReaders(t *testing.T) {
 	if !hasUndisposed {
 		t.Fatalf("a bullet with no disposition was not projected as such: %v", reasons)
 	}
-	candidates, err := store.FollowupCandidates("2026-10-12")
+	candidates, err := Followups(store).FollowupCandidates("2026-10-12")
 	if err != nil {
 		t.Fatal(err)
 	}

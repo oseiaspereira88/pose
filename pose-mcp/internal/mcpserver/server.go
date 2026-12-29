@@ -1050,7 +1050,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_action_resolve: invalid arguments")
 		}
 		if a.Operation == "triage" {
-			return store.TriageAction(a.ID, a.Actor, a.IdempotencyKey, a.Apply, core.SystemClock().Now())
+			return pose.TriageFor(store).TriageAction(a.ID, a.Actor, a.IdempotencyKey, a.Apply, core.SystemClock().Now())
 		}
 		if a.Operation == "" {
 			a.Operation = pose.ActionEventAnswered
@@ -1385,7 +1385,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		// the CLI. Do not return an apparently usable state after a failed read.
 		var plan *pose.CloseoutPlan
 		if a.IncludePlan {
-			resolved, err := store.PlanCloseout(a.Scope)
+			resolved, err := pose.CloseoutPlans(store).PlanCloseout(a.Scope)
 			if err != nil {
 				return nil, fmt.Errorf("pose_closeout_state: %w", err)
 			}
@@ -1638,7 +1638,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			if a.All {
 				return nil, fmt.Errorf("pose_get_followups: triage and all are mutually exclusive")
 			}
-			return store.PreviewResidualTriage(*a.Triage)
+			return pose.TriageFor(store).PreviewResidualTriage(*a.Triage)
 		}
 		return commands.Followups(ctx, a.All)
 	case "pose_check":

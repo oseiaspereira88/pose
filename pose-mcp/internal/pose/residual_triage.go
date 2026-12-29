@@ -108,17 +108,17 @@ var triageKey = regexp.MustCompile(`^spec:[a-z0-9][a-z0-9._-]*#[a-z0-9][a-z0-9-]
 
 // PreviewResidualTriage reads only a single result from the selected instance.
 // It has no write mode. A matching row never conveys approval.
-func (s Store) PreviewResidualTriage(name string) (TriagePreview, error) {
+func (s ResidualTriage) PreviewResidualTriage(name string) (TriagePreview, error) {
 	var zero TriagePreview
 	if !snapshotName.MatchString(name) {
 		return zero, fmt.Errorf("expected a JSON result filename")
 	}
-	rel := InstanceRel(s.Root, "results/"+name)
-	full, err := ConfinedProjectPathIn(s.fsys(), s.Root, rel)
+	rel := InstanceRel(s.root, "results/"+name)
+	full, err := ConfinedProjectPathIn(s.files, s.root, rel)
 	if err != nil {
 		return zero, fmt.Errorf("cannot resolve triage snapshot")
 	}
-	raw, err := readBoundedRegularIn(s.fsys(), full, 8<<20)
+	raw, err := readBoundedRegularIn(s.files, full, 8<<20)
 	if err != nil {
 		return zero, fmt.Errorf("cannot read bounded triage snapshot")
 	}
@@ -126,8 +126,8 @@ func (s Store) PreviewResidualTriage(name string) (TriagePreview, error) {
 	if err != nil {
 		return zero, err
 	}
-	revision, _ := captureGovernanceGitBounded(s.fsys(), s.Root, "followups", 256, "rev-parse", "--verify", "HEAD")
-	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
+	revision, _ := captureGovernanceGitBounded(s.files, s.root, "followups", 256, "rev-parse", "--verify", "HEAD")
+	read := ReadSpecFollowupsIn(s.files, s.root)
 	p := TriagePreview{
 		Version: 1, Snapshot: rel, Baseline: snap.Revision,
 		CorpusDigest: fmt.Sprintf("sha256:%x", sha256.Sum256(raw)),
@@ -143,7 +143,7 @@ func (s Store) PreviewResidualTriage(name string) (TriagePreview, error) {
 		p.Limits = append(p.Limits, "current Git revision unavailable")
 	}
 	for _, f := range read.Items {
-		path, err := filepath.Rel(s.Root, f.Path)
+		path, err := filepath.Rel(s.root, f.Path)
 		if err != nil || path == ".." || strings.HasPrefix(path, ".."+string(filepath.Separator)) {
 			return zero, fmt.Errorf("invalid follow-up source")
 		}
@@ -160,7 +160,7 @@ func (s Store) PreviewResidualTriage(name string) (TriagePreview, error) {
 		return zero, err
 	}
 	p.reconcile(snap.Rows)
-	if policy, e := LoadActionPolicyIn(s.fsys(), s.Root); e == nil {
+	if policy, e := LoadActionPolicyIn(s.files, s.root); e == nil {
 		p.PolicyDigest, _ = digestJSON(policy)
 	} else {
 		p.Limits = append(p.Limits, "action policy unavailable")

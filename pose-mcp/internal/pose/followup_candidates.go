@@ -48,7 +48,7 @@ type FollowupCandidatesResult struct {
 
 // FollowupCandidates lists unresolved follow-ups with a reconciliation reason. It
 // drops what could not be read; ReadFollowupCandidates reports it.
-func (s Store) FollowupCandidates(today string) ([]FollowupCandidate, error) {
+func (s FollowupReader) FollowupCandidates(today string) ([]FollowupCandidate, error) {
 	result, err := s.ReadFollowupCandidates(today)
 	return result.Candidates, err
 }
@@ -56,12 +56,12 @@ func (s Store) FollowupCandidates(today string) ([]FollowupCandidate, error) {
 // ReadFollowupCandidates lists unresolved follow-ups with a reconciliation reason,
 // and the specs and test files it could not read: a candidate that depends on an
 // unread spec or test may be missing, and the answer says so.
-func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, error) {
+func (s FollowupReader) ReadFollowupCandidates(today string) (FollowupCandidatesResult, error) {
 	if today == "" {
 		today = engineEffects().Now().UTC().Format(time.DateOnly)
 	}
 	var catalogue SourceCoverage
-	specs, err := s.discoverSpecs(&catalogue)
+	specs, err := s.discover(&catalogue)
 	if err != nil {
 		return FollowupCandidatesResult{}, err
 	}
@@ -69,8 +69,8 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 	for _, sp := range specs {
 		status[sp.Slug] = sp.Status
 	}
-	tests, testLosses := testNamesRead(s.Root, s.fsys())
-	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
+	tests, testLosses := testNamesRead(s.root, s.files)
+	read := ReadSpecFollowupsIn(s.files, s.root)
 	coverage := read.Coverage
 	// An unreadable flat file can be reported by both readers.
 	reported := map[string]bool{}
@@ -184,4 +184,14 @@ func appendCandidateKind(values []string, value string) []string {
 		}
 	}
 	return append(values, value)
+}
+
+type FollowupReader struct {
+	root     string
+	files    Files
+	discover func(*SourceCoverage) ([]Spec, error)
+}
+
+func Followups(s Store) FollowupReader {
+	return FollowupReader{root: s.Root, files: s.fsys(), discover: s.discoverSpecs}
 }

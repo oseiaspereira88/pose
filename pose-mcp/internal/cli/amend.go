@@ -192,7 +192,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 
 	var seed *posepkg.Amendment
 	if len(events) == 0 && !baseline {
-		seed, err = (posepkg.Store{Root: root}).AmendmentBaselineFromStart(slug, adopted, author, core.SystemClock().Now().UTC().Format(time.RFC3339))
+		seed, err = posepkg.Amendments(posepkg.Store{Root: root}).AmendmentBaselineFromStart(slug, adopted, author, core.SystemClock().Now().UTC().Format(time.RFC3339))
 		if err != nil {
 			render(stdout, stderr).Failure("pose amend: " + err.Error())
 			return 1

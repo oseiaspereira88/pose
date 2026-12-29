@@ -373,7 +373,7 @@ func TestADeferredStartAcceptsAnInProgressDependency(t *testing.T) {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	closeout, err := store.PlanCloseout("spec:work")
+	closeout, err := CloseoutPlans(store).PlanCloseout("spec:work")
 	if err != nil || strings.Contains(strings.Join(closeout.Blockers, "; "), "dependencies") {
 		t.Fatalf("R3: the dependent's closeout waited for its dependency: %+v %v", closeout.Blockers, err)
 	}

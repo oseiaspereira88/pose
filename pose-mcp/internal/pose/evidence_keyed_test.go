@@ -169,11 +169,11 @@ func TestANewBundleStartsItsKeyedDirectory(t *testing.T) {
 	}
 	snapshotTestGit(t, store.Root, "add", "-A")
 	snapshotTestGit(t, store.Root, "commit", "-q", "-m", "fixture")
-	plan, err := store.PlanLayoutMigration()
+	plan, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(store).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, store.Root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")

@@ -44,7 +44,7 @@ func TestACloseNeverPublishesOverAnEditMadeWhileItsGatesRan(t *testing.T) {
 	// The concurrent edit was refused above. Establish the repaired scenario's
 	// current inputs before evaluating a separate close attempt.
 	publishReviewCLIIndexFixture(t, root)
-	current, err := (posemodel.Store{Root: root}).PlanCloseout("spec:bundle")
+	current, err := posemodel.CloseoutPlans(posemodel.Store{Root: root}).PlanCloseout("spec:bundle")
 	if err != nil {
 		t.Fatal(err)
 	}

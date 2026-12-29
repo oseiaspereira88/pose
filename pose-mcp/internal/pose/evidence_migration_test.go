@@ -24,11 +24,11 @@ func approvedLayoutTwoFixture(t *testing.T) (runProvenanceFixture, ReviewRun, Re
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
 	commitKeyedFixture(t, f.store.Root, "review")
-	plan, err := f.store.PlanLayoutMigration()
+	plan, err := LayoutFor(f.store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(f.store).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	commitKeyedFixture(t, f.store.Root, "layout 2")

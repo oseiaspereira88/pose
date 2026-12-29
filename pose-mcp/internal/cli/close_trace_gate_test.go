@@ -94,7 +94,7 @@ func TestCloseTraceGateBlocksThePlanBeforeSealing(t *testing.T) {
 	root := newGitRepo(t)
 	writeCloseoutCLIFile(t, root, ".pose/specs/alpha/spec.md", "---\nslug: alpha\nstatus: in-progress\ncreated_at: 2026-08-02\ncompleted_at:\n---\n\n# Spec: alpha\n\n## 2. Requirements\n- R1: works\n\n## 6. Validation\n\n### Requirement trace\n")
 	gitCommitAll(t, root, "alpha")
-	plan, err := posemodel.Store{Root: root}.PlanCloseout("spec:alpha")
+	plan, err := posemodel.CloseoutPlans(posemodel.Store{Root: root}).PlanCloseout("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -125,7 +125,7 @@ func TestACheckpointSaysWhatItIs(t *testing.T) {
 	store := Store{Root: t.TempDir()}
 	ref := "spec:work"
 	path := closeoutCheckpointPath(store.Root, ref)
-	if read := store.InspectCloseoutCheckpoint(ref); read.State != CheckpointAbsent {
+	if read := Checkpoints(store).InspectCloseoutCheckpoint(ref); read.State != CheckpointAbsent {
 		t.Fatalf("absent: %+v", read)
 	}
 	valid := `{"schema_version":1,"scope":"spec:work","started_at":"2026-10-12T12:00:00Z","plan_digest":"sha256:x","completed":["context","evidence"]}`
@@ -149,7 +149,7 @@ func TestACheckpointSaysWhatItIs(t *testing.T) {
 		if err := os.WriteFile(path, []byte(body(c.body)), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		read := store.InspectCloseoutCheckpoint(ref)
+		read := Checkpoints(store).InspectCloseoutCheckpoint(ref)
 		if read.State != c.state || (c.state == CheckpointValid) != (read.Checkpoint != nil) || (c.state != CheckpointValid && read.Reason == "") {
 			t.Fatalf("%s: %+v", name, read)
 		}
@@ -160,7 +160,7 @@ func TestACheckpointSaysWhatItIs(t *testing.T) {
 	if err := os.Mkdir(path, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if read := store.InspectCloseoutCheckpoint(ref); read.State != CheckpointCorrupt {
+	if read := Checkpoints(store).InspectCloseoutCheckpoint(ref); read.State != CheckpointCorrupt {
 		t.Fatalf("a directory in its place: %+v", read)
 	}
 }
@@ -172,14 +172,14 @@ func body(s string) string { return s + "\n" }
 func TestACheckpointIsReplacedWholeAndItsRemovalIsReported(t *testing.T) {
 	store := Store{Root: t.TempDir()}
 	cp := CloseoutCheckpoint{SchemaVersion: CloseoutCheckpointSchemaVersion, Scope: "spec:work", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:x", Completed: []string{"context"}}
-	if err := store.WriteCloseoutCheckpoint(cp); err != nil {
+	if err := Checkpoints(store).WriteCloseoutCheckpoint(cp); err != nil {
 		t.Fatal(err)
 	}
 	cp.Completed = append(cp.Completed, "evidence")
-	if err := store.WriteCloseoutCheckpoint(cp); err != nil {
+	if err := Checkpoints(store).WriteCloseoutCheckpoint(cp); err != nil {
 		t.Fatal(err)
 	}
-	read := store.InspectCloseoutCheckpoint("spec:work")
+	read := Checkpoints(store).InspectCloseoutCheckpoint("spec:work")
 	if read.State != CheckpointValid || strings.Join(read.Checkpoint.Completed, ",") != "context,evidence" {
 		t.Fatalf("the replaced checkpoint: %+v", read)
 	}
@@ -192,19 +192,19 @@ func TestACheckpointIsReplacedWholeAndItsRemovalIsReported(t *testing.T) {
 		if err := os.Chmod(dir, 0o555); err != nil {
 			t.Fatal(err)
 		}
-		err := store.ClearCloseoutCheckpoint("spec:work")
+		err := Checkpoints(store).ClearCloseoutCheckpoint("spec:work")
 		_ = os.Chmod(dir, 0o755)
 		if err == nil {
 			t.Fatal("a removal that failed was not reported")
 		}
-		if err := store.WriteCloseoutCheckpoint(cp); err != nil {
+		if err := Checkpoints(store).WriteCloseoutCheckpoint(cp); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := store.ClearCloseoutCheckpoint("spec:work"); err != nil {
+	if err := Checkpoints(store).ClearCloseoutCheckpoint("spec:work"); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.ClearCloseoutCheckpoint("spec:work"); err != nil {
+	if err := Checkpoints(store).ClearCloseoutCheckpoint("spec:work"); err != nil {
 		t.Fatalf("clearing an absent checkpoint: %v", err)
 	}
 	if _, err := os.Stat(dir); !os.IsNotExist(err) {

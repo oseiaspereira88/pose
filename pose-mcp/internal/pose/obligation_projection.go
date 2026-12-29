@@ -248,7 +248,7 @@ func (s Store) projectObligationsAttempt(q ObligationQuery, attempt int) (Obliga
 			return startObligationItems(ReviewSettingsFor(store).AtomicStartAdopted, Starts(store).GetStartStatus, project, specs, report.producerState["start"])
 		}},
 		{"followups", func(store Store) ([]Obligation, error) {
-			return followupObligations(store.Root, store.fsys(), store.ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
+			return followupObligations(store.Root, store.fsys(), Followups(store).ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
 		}},
 		{"assessments", func(store Store) ([]Obligation, error) {
 			return assessmentObligations(store.Root, store.fsys(), Assessments(store).ComponentAssessmentFreshness, project, specs), nil

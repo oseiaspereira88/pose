@@ -964,7 +964,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 	// requirement state — silent post-evidence rewrites are rejected before
 	// validation and review are spent on them, not only at close.
 	amendFailures, amendEvents := 0, 0
-	events, findings, aerr := (posepkg.Store{Root: lintProjectRoot(specPath)}).InspectAmendmentHistory(posepkg.Spec{Slug: slug, Path: specPath, Body: text})
+	events, findings, aerr := posepkg.Amendments(posepkg.Store{Root: lintProjectRoot(specPath)}).InspectAmendmentHistory(posepkg.Spec{Slug: slug, Path: specPath, Body: text})
 	amendEvents = len(events)
 	if aerr != nil {
 		lint.finding(cliout.StateError, "amendments", "amendment history: "+aerr.Error())

@@ -112,7 +112,7 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		if dryRun || digest == "" {
 			return usageError(stderr, usage)
 		}
-		plan, err := store.ApplyLayoutMigration(digest)
+		plan, err := posemodel.LayoutFor(store).ApplyLayoutMigration(digest)
 		if err != nil {
 			out.Failure("pose migrate layout: " + err.Error())
 			return 1
@@ -130,7 +130,7 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 	if !dryRun {
 		return usageError(stderr, usage)
 	}
-	plan, err := store.PlanLayoutMigration()
+	plan, err := posemodel.LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		out.Failure("pose migrate layout: " + err.Error())
 		return 1

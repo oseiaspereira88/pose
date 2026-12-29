@@ -45,15 +45,15 @@ func TestSpecPhasesOverride(t *testing.T) {
 	if out, err := exec.Command("git", "-C", root, "commit", "--allow-empty", "-m", "work", "-m", "POSE-Spec: example").CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
-	got, err := s.SpecPhases("project")
+	got, err := Phases(s).SpecPhases("project")
 	if err != nil || got.Partial != 1 || len(got.Specs) != 1 || len(got.Specs[0].Events) != 1 || got.Specs[0].Events[0].Source != activityGit(root, "rev-parse", "HEAD") {
 		t.Fatal(got, err)
 	}
 	stamp := time.Now().Add(-time.Hour).UTC()
-	if err := s.MarkImplementationReady("example", stamp); err != nil {
+	if err := PhaseWrites(s).MarkImplementationReady("example", stamp); err != nil {
 		t.Fatal(err)
 	}
-	got, err = s.SpecPhases("spec:example")
+	got, err = Phases(s).SpecPhases("spec:example")
 	if err != nil || len(got.Specs) != 1 || len(got.Specs[0].Events) != 1 || !got.Specs[0].Events[0].At.Equal(stamp) {
 		t.Fatal(got, err)
 	}

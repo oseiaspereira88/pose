@@ -22,7 +22,7 @@ func cmdPhaseStats(root string, args []string, stdout, stderr io.Writer) int {
 		selected = true
 		scope = a
 	}
-	report, err := (pose.Store{Root: root}).SpecPhases(scope)
+	report, err := pose.Phases(pose.Store{Root: root}).SpecPhases(scope)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
@@ -51,7 +51,7 @@ func cmdReadyMetric(root string, args []string, stdout, stderr io.Writer) int {
 	if err != nil {
 		return usageError(stderr, "pose activity mark-ready SLUG RFC3339")
 	}
-	if err = (pose.Store{Root: root}).MarkImplementationReady(args[0], at); err != nil {
+	if err = pose.PhaseWrites(pose.Store{Root: root}).MarkImplementationReady(args[0], at); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}

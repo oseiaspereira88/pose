@@ -42,6 +42,32 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/close_commit.go
+- modified: pose-mcp/internal/cli/close_commit_guard_test.go
+- modified: pose-mcp/internal/cli/close_trace_gate_test.go
+- modified: pose-mcp/internal/cli/followups.go
+- modified: pose-mcp/internal/cli/lintspec.go
+- modified: pose-mcp/internal/cli/migrate_evidence_test.go
+- modified: pose-mcp/internal/cli/spec_phases.go
+- modified: pose-mcp/internal/cli/update_layout.go
+- modified: pose-mcp/internal/mcpserver/common_domain_handoff_test.go
+- modified: pose-mcp/internal/mcpserver/git_snapshot_integrity_test.go
+- modified: pose-mcp/internal/mcpserver/residual_triage_test.go
+- modified: pose-mcp/internal/pose/amendment_history_close_test.go
+- modified: pose-mcp/internal/pose/closeout_checkpoint_read_round30_unix_test.go
+- created: pose-mcp/internal/pose/closeout_operations.go
+- modified: pose-mcp/internal/pose/closeout_own_attestation_test.go
+- modified: pose-mcp/internal/pose/closeout_terminal_verification_test.go
+- modified: pose-mcp/internal/pose/followup_candidates_test.go
+- modified: pose-mcp/internal/pose/layout_barrier_test.go
+- modified: pose-mcp/internal/pose/layout_fingerprint_place_test.go
+- modified: pose-mcp/internal/pose/layout_followups_test.go
+- modified: pose-mcp/internal/pose/layout_migration.go
+- modified: pose-mcp/internal/pose/layout_migration_preview_binds_test.go
+- modified: pose-mcp/internal/pose/layout_stage_test.go
+- modified: pose-mcp/internal/pose/residual_triage.go
+- modified: pose-mcp/internal/pose/residual_triage_test.go
+- modified: pose-mcp/internal/pose/spec_phases_test.go
 - modified: pose-mcp/internal/cli/action.go
 - modified: pose-mcp/internal/cli/action_lifecycle_authority_test.go
 - modified: pose-mcp/internal/cli/action_recovery_preflight_test.go
@@ -559,6 +585,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-29 · Continuidade 13. R1–3. Décima oitava passagem de 173 para 150 métodos. Saíram 18 públicos e cinco privados para planejamento de fechamento, checkpoints, triagem residual, migração de layout, candidatos a acompanhamento, emendas e fases de implementação. A proteção por AST limita a superfície a 104 públicos, 46 privados e 17 campos adicionais. TestCheckpointServiceRejectsReleasedGuard cobre a reutilização de uma trava expirada. Evidências e limites em knowledge:pose-continuation-13.
+
 2026-12-29 · Continuidade 13. R1–3. Décima sétima passagem de 200 para 173 métodos. Migrados 21 públicos e seis privados para início de specs, solicitações de ação, estado do projeto e resolução de referências. Testes novos cobrem retomada após transição, revogação de autoridade entre prévia e resolução e evidência visível apenas na prévia. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Décima sexta passagem de 225 para 200 métodos. Migrados 12 públicos e 13 privados para verificação de bundles e atestados, rodadas, adoção de políticas, decisões de fechamento e medição de necessidade de spec. TestBundleVerifierObservesChildRejectionOnNextRequest cobre a invalidação da aprovação entre chamadas do mesmo verificador. Evidências e limites em knowledge:pose-continuation-13.
@@ -620,16 +648,16 @@ A contagem de 664 do briefing não corresponde à base atual.
 
 ### Requirement trace
 
-- R1 [deferred-integration: 173 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence
+- R1 [deferred-integration: 150 métodos ainda presentes] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard
 - R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
 
 ### Delivered scope
 Entrega parcial em andamento. Desde 3a97c048f, a superfície de Store
-passou de 763 para 173 métodos. A contagem por AST cobre os arquivos de
-produção de todas as plataformas. Restam 122 métodos públicos, 51
+passou de 763 para 150 métodos. A contagem por AST cobre os arquivos de
+produção de todas as plataformas. Restam 104 métodos públicos, 46
 privados e 17 campos além de Root e FS. R1 e R2 seguem pendentes até
 a migração dos demais consumidores e a verificação de equivalência no
 pose-dist.

@@ -51,7 +51,7 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 			preview.Incomplete("the layout migration is not staged in the preview; the steps after it are evaluated in the current layout")
 			return 0
 		}
-		resumed, err := store.ApplyLayoutMigration(pending)
+		resumed, err := posemodel.LayoutFor(store).ApplyLayoutMigration(pending)
 		if err != nil {
 			render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: resuming the interrupted layout migration: %v; resume with `pose migrate layout --apply --plan-digest %s`", "pose update: retomando a migração de layout interrompida: %v; retome com `pose migrate layout --apply --plan-digest %s`"), err, pending))
 			return 1
@@ -60,7 +60,7 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 		reportLayoutStaging(root, resumed.Moves, stdout, stderr, text)
 		return 0
 	}
-	plan, err := store.PlanLayoutMigration()
+	plan, err := posemodel.LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		render(stdout, stderr).Failure(fmt.Sprintf(text("pose update: planning the layout migration: %v", "pose update: planejando a migração de layout: %v"), err))
 		return 1
@@ -93,7 +93,7 @@ func updateInstanceLayoutIn(files posemodel.Files, root string, stdout, stderr i
 	}
 	// The status is read again under the migration's writer lease (batch
 	// round 16 of pose-instance-layout-migrator, N5).
-	if _, err := store.ApplyLayoutMigrationUnder(plan.Digest, func() error { return layoutPathsClean(files, root, text) }); err != nil {
+	if _, err := posemodel.LayoutFor(store).ApplyLayoutMigrationUnder(plan.Digest, func() error { return layoutPathsClean(files, root, text) }); err != nil {
 		// An error that asks for a new preview is not resumed with this
 		// digest (batch round 26, N9ResumeAdvice).
 		if strings.Contains(err.Error(), "preview again") {

@@ -31,7 +31,7 @@ func TestB07R3CheckpointScope(t *testing.T) {
 	name := ".pose/closeout-plans/not-this-scope.json"
 	root := snapshotRepo(t, map[string]string{name: "sealed"})
 	os.WriteFile(filepath.Join(root, name), []byte("changed"), 0644)
-	d, e := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
+	d, e := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
 	t.Logf("arbitrary checkpoint dirty=%v err=%v", d, e)
 	if e == nil && len(d) == 0 {
 		t.Error("modified unrelated checkpoint accepted as generated")
@@ -168,7 +168,7 @@ func TestB07R3QuotedGitlink(t *testing.T) {
 func TestB07R3CustomResultsPath(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/results/custom.json": "old", ".pose/policy/delivery.json": `{"schema_version":1,"enabled":true,"results_path":".pose/results/custom.json"}`})
 	os.WriteFile(filepath.Join(root, ".pose/results/custom.json"), []byte("new"), 0644)
-	d, e := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
+	d, e := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
 	t.Logf("custom producer output dirty=%v err=%v", d, e)
 	if e != nil || len(d) != 0 {
 		t.Fatalf("configured producer output must be accepted %v %v", d, e)

@@ -105,7 +105,7 @@ func TestB07R4ArbitraryRegeneration(t *testing.T) {
 			os.MkdirAll(filepath.Dir(p), 0755)
 			os.WriteFile(p, []byte("not produced by any registered tool"), 0644)
 			d, e := WorktreeDivergence(root, head, IsDerivedRegeneration)
-			dirty, de := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
+			dirty, de := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
 			t.Logf("path=%s divergence=%v/%v closeout=%v/%v", name, d, e, dirty, de)
 			if e == nil && len(d) == 0 {
 				t.Error("arbitrary output accepted without producer or input authorization")

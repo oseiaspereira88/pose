@@ -44,7 +44,7 @@ func TestGitSnapshotMCPPlanPreservesUnknownAndHiddenChanges(t *testing.T) {
 	_, control := post(t, ts, request)
 	sc, _ := control.Result["structuredContent"].(map[string]any)
 	plan, _ := sc["execution_plan"].(map[string]any)
-	direct, err := (pose.Store{Root: root}).PlanCloseout("spec:alpha")
+	direct, err := pose.CloseoutPlans(pose.Store{Root: root}).PlanCloseout("spec:alpha")
 	if err != nil || plan["digest"] != direct.Digest {
 		t.Fatalf("domain parity: %+v %+v %v", plan, direct, err)
 	}

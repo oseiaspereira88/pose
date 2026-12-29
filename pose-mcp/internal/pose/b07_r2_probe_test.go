@@ -48,7 +48,7 @@ func TestB07R2CloseoutType(t *testing.T) {
 		p := filepath.Join(root, name)
 		os.Remove(p)
 		os.Symlink(filepath.Join(t.TempDir(), "outside"), p)
-		d, e := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
+		d, e := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
 		t.Logf("path=%s dirty=%v err=%v", name, d, e)
 		if e == nil && len(d) == 0 {
 			t.Errorf("closeout accepts type replacement %s", name)
@@ -149,7 +149,7 @@ func TestB07R2CloseoutUnknownHead(t *testing.T) {
 	body := "#!/bin/sh\ncase \"$*\" in *\"rev-parse --verify HEAD\"*) exit 97;; esac\nexec '" + real + "' \"$@\"\n"
 	os.WriteFile(filepath.Join(bin, "git"), []byte(body), 0755)
 	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
-	p, e := (Store{Root: root}).PlanCloseout("spec:alpha")
+	p, e := CloseoutPlans(Store{Root: root}).PlanCloseout("spec:alpha")
 	t.Logf("revision=%q steps=%+v err=%v", p.Inputs.Revision, p.Steps, e)
 	if e == nil && p.Inputs.Revision == "" && len(p.Steps) > 0 && p.Steps[0].State != CloseoutStateBlocked {
 		t.Error("closeout context ready with unknown HEAD")

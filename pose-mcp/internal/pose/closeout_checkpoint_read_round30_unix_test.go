@@ -39,10 +39,10 @@ func TestACheckpointNamesOnlyRecordsItCanRead(t *testing.T) {
 		{Attestations: []string{"/etc/passwd"}},
 	} {
 		cp.SchemaVersion, cp.Scope, cp.StartedAt, cp.PlanDigest = CloseoutCheckpointSchemaVersion, "spec:alpha", "2026-12-08T00:00:00Z", "sha256:00"
-		if err := store.WriteCloseoutCheckpoint(cp); err != nil {
+		if err := Checkpoints(store).WriteCloseoutCheckpoint(cp); err != nil {
 			t.Fatal(err)
 		}
-		if read := store.InspectCloseoutCheckpoint("spec:alpha"); read.State != CheckpointCorrupt {
+		if read := Checkpoints(store).InspectCloseoutCheckpoint("spec:alpha"); read.State != CheckpointCorrupt {
 			t.Fatalf("C11Read: a checkpoint naming %+v reads as %s", cp, read.State)
 		}
 	}

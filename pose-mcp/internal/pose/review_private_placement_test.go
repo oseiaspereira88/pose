@@ -51,11 +51,11 @@ func TestReviewPrivatePlacement(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(other, reviewPrivateDir)); !os.IsNotExist(err) {
 		t.Fatal("read populated private state")
 	}
-	plan, err := s.PlanLayoutMigration()
+	plan, err := LayoutFor(s).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(s).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := readReviewSession(s.Root, digest); err != nil || got != secret {

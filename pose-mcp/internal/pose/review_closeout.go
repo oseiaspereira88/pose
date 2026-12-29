@@ -2803,7 +2803,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 		for _, message := range adjudicationBlockers(s.SpecAdjudications, scope.Slug) {
 			block(OpaqueDiagnostic(AdjudicationDoesNotHoldCode, DiagnosticCloseout, message))
 		}
-		if _, findings, historyErr := s.InspectAmendmentHistory(*sp); historyErr != nil {
+		if _, findings, historyErr := Amendments(s).InspectAmendmentHistory(*sp); historyErr != nil {
 			block(OpaqueDiagnostic("amendment-history-invalid", DiagnosticCloseout, "amendment history: "+historyErr.Error()))
 			state.Limitations = append(state.Limitations, "Amendment history could not be verified; inspect and repair it explicitly.")
 		} else {

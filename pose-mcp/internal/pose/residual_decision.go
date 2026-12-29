@@ -106,11 +106,11 @@ func (s actionResolutionPolicy) currentTriageAuthority(v ActionRequestView, now 
 	return nil
 }
 
-func (s Store) TriageAction(id, actor, key string, apply bool, now time.Time) (result TriageResult, err error) {
+func (s ResidualTriage) TriageAction(id, actor, key string, apply bool, now time.Time) (result TriageResult, err error) {
 	if !apply {
 		return s.triageAction(id, actor, key, false, now)
 	}
-	err = s.withGovernanceWriteGuard("action.triage", func(g Store) error {
+	err = s.guard("action.triage", func(g ResidualTriage) error {
 		var e error
 		result, e = g.triageAction(id, actor, key, true, now)
 		return e
@@ -118,13 +118,13 @@ func (s Store) TriageAction(id, actor, key string, apply bool, now time.Time) (r
 	return
 }
 
-func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (TriageResult, error) {
+func (s ResidualTriage) triageAction(id, actor, key string, apply bool, now time.Time) (TriageResult, error) {
 	out := TriageResult{Version: 1, Effects: "Intent decision only. Delivery obligations, evidence, policy and source disposition remain unchanged."}
-	v, err := ActionHistoryFor(s).LoadActionRequest(id)
+	v, err := s.load(id)
 	if err != nil {
 		return out, err
 	}
-	project, err := actionResolutionPolicyFor(s).actionResolutionProjectID()
+	project, err := s.policy.actionResolutionProjectID()
 	if err != nil {
 		return out, err
 	}
@@ -142,13 +142,13 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	d := rec.Decision
 	out.Proposed = rec
 	name := "triage-" + digestHex([]byte(d.Subject)) + ".json"
-	path := filepath.Join(InstancePath(s.Root, actionDir), name)
-	err = validateProjectPathIn(s.fsys(), s.Root, filepath.Join(actionDir, name))
+	path := filepath.Join(InstancePath(s.root, actionDir), name)
+	err = validateProjectPathIn(s.files, s.root, filepath.Join(actionDir, name))
 	if err != nil {
 		return out, err
 	}
 	const limit = 4 << 20
-	old, err := readBoundedRegularIn(s.fsys(), path, limit)
+	old, err := readBoundedRegularIn(s.files, path, limit)
 	exists := err == nil
 	if !exists && !errors.Is(err, fs.ErrNotExist) {
 		return out, err
@@ -160,7 +160,7 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	var latest ActionRequestView
 	replay := false
 	for _, h := range out.History {
-		prior, e := ActionHistoryFor(s).LoadActionRequest(h.ID)
+		prior, e := s.load(h.ID)
 		expected, proofErr := triageReceipt(prior)
 		_, dateErr := time.Parse(time.RFC3339, h.At)
 		expected.At = h.At
@@ -174,7 +174,7 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	if replay {
 		out.Status = "recorded"
 		out.Validity = last.Decision.validity(now)
-		if out.Validity == "current" && actionResolutionPolicyFor(s).currentTriageAuthority(latest, now) != nil {
+		if out.Validity == "current" && s.policy.currentTriageAuthority(latest, now) != nil {
 			out.Validity = "unknown"
 			out.Reconsider = "authority or evidence no longer confirmed: " + last.Decision.Trigger
 		} else if out.Validity == "expired" || out.Validity == "unknown" {
@@ -202,7 +202,7 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	if d.Until != "" && out.Validity != "current" {
 		return out, fmt.Errorf("expired or invalid validity")
 	}
-	if err := actionResolutionPolicyFor(s).currentTriageAuthority(v, now); err != nil {
+	if err := s.policy.currentTriageAuthority(v, now); err != nil {
 		return out, err
 	}
 	preview, err := s.PreviewResidualTriage(d.Snapshot)
@@ -228,11 +228,27 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	if err != nil || len(data) > limit {
 		return out, fmt.Errorf("triage history exceeds publication limit")
 	}
-	if err = s.fsys().Publish(path, data, 0644, PublishAuthoritative, ExpectBytes(old, exists)); err != nil {
+	if err = s.files.Publish(path, data, 0644, PublishAuthoritative, ExpectBytes(old, exists)); err != nil {
 		out.Status = "check-history"
 		return out, fmt.Errorf("retry by request ID to reconcile publication: %w", err)
 	}
 	out.History = history
 	out.Status = "applied"
 	return out, nil
+}
+
+// ResidualTriage reopens the decision inputs under the write guard on apply.
+type ResidualTriage struct {
+	root   string
+	files  Files
+	load   func(string) (ActionRequestView, error)
+	policy actionResolutionPolicy
+	guard  func(string, func(ResidualTriage) error) error
+}
+
+func TriageFor(s Store) ResidualTriage {
+	return ResidualTriage{root: s.Root, files: s.fsys(), load: ActionHistoryFor(s).LoadActionRequest, policy: actionResolutionPolicyFor(s),
+		guard: func(op string, run func(ResidualTriage) error) error {
+			return s.withGovernanceWriteGuard(op, func(g Store) error { return run(TriageFor(g)) })
+		}}
 }

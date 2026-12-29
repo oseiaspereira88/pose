@@ -2084,7 +2084,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 				return 1
 			}
 		}
-		if _, findings, err := store.InspectAmendmentHistory(*sp); err != nil || len(findings) > 0 {
+		if _, findings, err := posemodel.Amendments(store).InspectAmendmentHistory(*sp); err != nil || len(findings) > 0 {
 			render(io.Discard, stderr).Failure(fmt.Sprintf("pose close: amendment history gate failed: %v %s", err, strings.Join(findings, "; ")))
 			return 1
 		}
@@ -2157,7 +2157,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 			render(io.Discard, stderr).Failure("pose close: " + err.Error())
 			return 1
 		}
-		if _, findings, err := store.InspectAmendmentHistory(*sp); err != nil || len(findings) > 0 {
+		if _, findings, err := posemodel.Amendments(store).InspectAmendmentHistory(*sp); err != nil || len(findings) > 0 {
 			render(io.Discard, stderr).Failure(fmt.Sprintf("pose close: amendment history gate failed: %v %s", err, strings.Join(findings, "; ")))
 			return 1
 		}

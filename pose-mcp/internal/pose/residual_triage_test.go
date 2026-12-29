@@ -42,7 +42,7 @@ func TestResidualTriagePreview(t *testing.T) {
 	store := Store{Root: root}
 	read := func() TriagePreview {
 		t.Helper()
-		p, err := store.PreviewResidualTriage("f05.json")
+		p, err := TriageFor(store).PreviewResidualTriage("f05.json")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -74,12 +74,12 @@ func TestResidualTriagePreview(t *testing.T) {
 		t.Fatal(q)
 	}
 	for _, name := range []string{"../f05.json", "/tmp/f05.json", "other/f05.json", ""} {
-		if _, err := store.PreviewResidualTriage(name); err == nil {
+		if _, err := TriageFor(store).PreviewResidualTriage(name); err == nil {
 			t.Fatal(name)
 		}
 	}
 	write(corpus, strings.Replace(string(raw), `"open":4`, `"open":3`, 1))
-	if _, err := store.PreviewResidualTriage("f05.json"); err == nil {
+	if _, err := TriageFor(store).PreviewResidualTriage("f05.json"); err == nil {
 		t.Fatal("accepted inconsistent counts")
 	}
 }

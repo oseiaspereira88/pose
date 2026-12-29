@@ -25,7 +25,7 @@ func TestResidualTriageMCP(t *testing.T) {
 		}
 	}
 	s := pose.Store{Root: root}
-	want, err := s.PreviewResidualTriage("f05.json")
+	want, err := pose.TriageFor(s).PreviewResidualTriage("f05.json")
 	if err != nil {
 		t.Fatal(err)
 	}
