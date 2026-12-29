@@ -130,7 +130,7 @@ func TestRunProvenanceReadsTheSealedImplementation(t *testing.T) {
 	// vendor is independent only because the sealed identity says anthropic.
 	f := provenanceFixtureAs(t, declared, "openai", "implementation-model")
 	att := f.attestation(t)
-	if blockers := f.store.runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
 		t.Fatalf("the sealed identity was not read: %v", blockers)
 	}
 	a := f.store.DescribeReviewAssurance(f.bundle, &att)
@@ -151,7 +151,7 @@ func TestRunProvenanceReadsTheSealedImplementation(t *testing.T) {
 
 	unknownModel := &ReviewBundleImplementation{Principal: "agent:openai/unknown", Vendor: "openai", Model: "unknown", ExecutionDigest: digestBytes([]byte("implementer")), Source: ImplementationDetected}
 	g := provenanceFixtureAs(t, unknownModel, "openai", "review-model")
-	if blockers := g.store.runBackedReviewBlockers(g.bundle, g.attestation(t)); len(blockers) == 0 {
+	if blockers := attestationAuthorityFor(g.store).runBackedReviewBlockers(g.bundle, g.attestation(t)); len(blockers) == 0 {
 		t.Fatal("an unknown implementation model proved a different actor")
 	}
 	if g.run.IndependenceAchieved != IndependenceSameModel {

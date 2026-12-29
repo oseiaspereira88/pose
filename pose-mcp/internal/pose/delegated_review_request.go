@@ -280,7 +280,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 			return fail("the attestations of %s cannot be read whole", run.BundleID)
 		}
 		for _, att := range read.Attestations {
-			if att.Run != nil && att.Run.RunID == run.RunID && len(s.runBackedReviewBlockers(bundle, att)) == 0 {
+			if att.Run != nil && att.Run.RunID == run.RunID && len(attestationAuthorityFor(s).runBackedReviewBlockers(bundle, att)) == 0 {
 				proofID, recorded, decision = att.Run.ProofID, att.Path, att.Decision
 			}
 		}
@@ -317,12 +317,12 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 // fulfilment states, and whose effect is where the fulfilment says. It does
 // not ask whether the run still governs the scope: that is what moved on
 // (review round 1, F01).
-func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) error {
+func (s fulfillmentHistory) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) error {
 	if r.Kind != ActionDelegatedReview || r.Review == nil {
 		return errors.New("a fulfilment is only of a delegated-review request")
 	}
 	m := *r.Review
-	run, err := s.LoadProvenanceReviewRun(f.RunID)
+	run, err := s.run(f.RunID)
 	if err != nil {
 		return err
 	}
@@ -336,7 +336,7 @@ func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) e
 	case f.Destination != m.Destination:
 		return errors.New("the fulfilment names another destination")
 	}
-	if _, err := s.VerifyReviewRunProofRecord(run.RunID, f.ProofID); err != nil {
+	if _, err := s.verifyProof(run.RunID, f.ProofID); err != nil {
 		return err
 	}
 	draft := draftReviewDecision(run.Output)
@@ -345,7 +345,7 @@ func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) e
 	}
 	switch m.Destination {
 	case ReviewDestinationAttestation:
-		read, err := s.ReadReviewAttestations(run.BundleID)
+		read, err := s.attestations(run.BundleID)
 		if err != nil {
 			return err
 		}
@@ -363,7 +363,7 @@ func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) e
 		if f.Recorded != want {
 			return errors.New("the fulfilment names another record")
 		}
-		if _, err := os.Stat(filepath.Join(s.Root, filepath.FromSlash(want))); err != nil {
+		if _, err := os.Stat(filepath.Join(s.root, filepath.FromSlash(want))); err != nil {
 			return errors.New("the verdict record the fulfilment names is gone")
 		}
 		return nil
@@ -377,21 +377,21 @@ func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) e
 // refused (R8). A fulfilment that does not verify is refused with the
 // engine's reason and leaves the request as it was (R5).
 func (s Store) FulfilActionRequest(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
-	return s.fulfilActionRequestEscalating(env, now)
+	return actionDispatchFor(s).fulfilActionRequestEscalating(env, now)
 }
 
 // PreflightFulfillment is FulfilActionRequest without writing.
 func (s Store) PreflightFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
-	return s.prepareFulfillment(env, now)
+	return actionDispatchFor(s).prepareFulfillment(env, now)
 }
 
-func (s Store) prepareFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
-	view, err := s.LoadActionRequest(env.RequestID)
+func (s actionDispatch) prepareFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
+	view, err := s.load(env.RequestID)
 	if err != nil {
 		return view, ActionEvent{}, err
 	}
 	r := view.Request
-	project, err := s.WriteProjectID()
+	project, err := s.writeProjectID()
 	if err != nil {
 		return view, ActionEvent{}, err
 	}
@@ -434,7 +434,7 @@ func (s Store) prepareFulfillment(env ActionFulfillmentEnvelope, now time.Time) 
 // fulfilActionRequestEscalating appends the fulfilment and asks a person
 // what the run raised — reviewers in conflict, a business decision —
 // recording the escalations with it (R7).
-func (s Store) fulfilActionRequestEscalating(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
+func (s actionDispatch) fulfilActionRequestEscalating(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
 	view, event, err := s.prepareFulfillment(env, now)
 	if err != nil {
 		return view, err
@@ -477,8 +477,12 @@ var delegatedReviewSubjectReader func(Store, ActionReviewRequest) string
 var recordedFulfillmentVerifier func(Store, ActionRequest, ActionFulfillment) error
 
 func init() {
-	recordedFulfillmentVerifier = func(s Store, r ActionRequest, f ActionFulfillment) error { return s.verifyRecordedFulfillment(r, f) }
-	fulfillmentEventVerifier = func(s Store, r ActionRequest, e ActionEvent) error { return s.verifyFulfillmentEvent(r, e) }
+	recordedFulfillmentVerifier = func(s Store, r ActionRequest, f ActionFulfillment) error {
+		return fulfillmentHistoryFor(s).verifyRecordedFulfillment(r, f)
+	}
+	fulfillmentEventVerifier = func(s Store, r ActionRequest, e ActionEvent) error {
+		return verifyFulfillmentEvent(s.verifyFulfillment, r, e)
+	}
 	delegatedReviewSubjectReader = func(s Store, m ActionReviewRequest) string {
 		return delegatedReviewSubjectDigest(s.Root, s.CurrentReviewBundle, m)
 	}
@@ -486,7 +490,7 @@ func init() {
 
 // verifyFulfillmentEvent re-verifies a recorded fulfilment on read: a
 // fulfilment whose run no longer verifies satisfies nothing.
-func (s Store) verifyFulfillmentEvent(r ActionRequest, e ActionEvent) error {
+func verifyFulfillmentEvent(verify fulfillmentVerifier, r ActionRequest, e ActionEvent) error {
 	if e.Fulfillment == nil {
 		return fmt.Errorf("%w: fulfilment sequence %d carries no run", ErrActionVerificationFailed, e.Seq)
 	}
@@ -498,7 +502,7 @@ func (s Store) verifyFulfillmentEvent(r ActionRequest, e ActionEvent) error {
 	if e.Actor != e.Fulfillment.Runner || e.Channel != e.Fulfillment.Channel || e.Assurance != ReviewIdentityAssuranceVerified {
 		return fmt.Errorf("%w: fulfilment sequence %d names another submitter than its payload", ErrActionVerificationFailed, e.Seq)
 	}
-	f, err := s.verifyFulfillment(r, e.Fulfillment.RunID, e.Fulfillment.Runner, e.Fulfillment.Channel)
+	f, err := verify(r, e.Fulfillment.RunID, e.Fulfillment.Runner, e.Fulfillment.Channel)
 	if err != nil {
 		return fmt.Errorf("%w: fulfilment sequence %d: %v", ErrActionVerificationFailed, e.Seq, err)
 	}
@@ -510,4 +514,17 @@ func (s Store) verifyFulfillmentEvent(r ActionRequest, e ActionEvent) error {
 		return fmt.Errorf("%w: fulfilment sequence %d is not what the engine reads of run %s", ErrActionVerificationFailed, e.Seq, f.RunID)
 	}
 	return nil
+}
+
+type fulfillmentVerifier func(ActionRequest, string, string, string) (ActionFulfillment, error)
+
+type fulfillmentHistory struct {
+	root         string
+	run          func(string) (ReviewRun, error)
+	attestations func(string) (ReviewAttestationsRead, error)
+	verifyProof  func(string, string) (string, error)
+}
+
+func fulfillmentHistoryFor(s Store) fulfillmentHistory {
+	return fulfillmentHistory{root: s.Root, run: s.LoadProvenanceReviewRun, attestations: s.ReadReviewAttestations, verifyProof: s.VerifyReviewRunProofRecord}
 }

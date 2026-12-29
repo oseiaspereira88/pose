@@ -308,10 +308,11 @@ type reviewReuseEvaluator struct {
 }
 
 func reuseFor(s Store) reviewReuseEvaluator {
+	authority := attestationAuthorityFor(s)
 	return reviewReuseEvaluator{
 		root: s.Root, files: s.fsys(), state: s.reviewReuse, evidence: Evidence(s),
 		// Keep clock capture lazy for attestations with no reused criteria.
 		begin:           func() reviewReuseEvaluator { return reuseFor(s.reviewOperation()) },
-		verifySignature: s.verifyStoredReviewAttestationSignature, authorityTime: s.reviewAuthorityTime, validate: s.validateBundleAttestationWith,
+		verifySignature: authority.verifyStoredReviewAttestationSignature, authorityTime: authority.reviewAuthorityTime, validate: s.validateBundleAttestationWith,
 	}
 }

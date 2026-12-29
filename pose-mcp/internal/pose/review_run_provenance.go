@@ -824,7 +824,7 @@ func runLevelAgainstSeal(bundle ReviewBundle, run ReviewRun, a ReviewRunAssuranc
 	return AchievedReviewerLevel(a.VendorDifference, a.ModelDifference, run.SessionDigest, sealing)
 }
 
-func (s Store) runBackedReviewBlockers(bundle ReviewBundle, att ReviewAttestation) []string {
+func (s attestationAuthority) runBackedReviewBlockers(bundle ReviewBundle, att ReviewAttestation) []string {
 	blockers := s.verifiedAuthorityBlockers(bundle, att)
 	if _, e := s.verifyRunReviewReference(bundle, att); e != nil {
 		blockers = append(blockers, e.Error())

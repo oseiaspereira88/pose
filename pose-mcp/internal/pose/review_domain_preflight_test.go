@@ -301,7 +301,7 @@ func TestReviewDomainPreflightSignatureIsNotApproval(t *testing.T) {
 	if err != nil || verified.Envelope == nil {
 		t.Fatalf("a trusted signature did not verify: %v", err)
 	}
-	if err := f.store.verifyStoredReviewAttestationSignature(verified); err != nil {
+	if err := attestationAuthorityFor(f.store).verifyStoredReviewAttestationSignature(verified); err != nil {
 		t.Fatalf("the verified identity is not disclosable: %v", err)
 	}
 	if blockers := f.store.PreflightReviewAttestation(verified, f.now.Add(time.Minute)); !containsSubstring(blockers, "does not record") {

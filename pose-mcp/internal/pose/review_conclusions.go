@@ -602,7 +602,7 @@ func (s Store) recoveredReviewConclusion(pending ReviewConclusion) (*ReviewConcl
 		if att.Run == nil || att.Run.RunID != pending.RunID || att.Decision != pending.Decision {
 			continue
 		}
-		if blockers := s.runBackedReviewBlockers(bundle, att); len(blockers) > 0 {
+		if blockers := attestationAuthorityFor(s).runBackedReviewBlockers(bundle, att); len(blockers) > 0 {
 			continue
 		}
 		done := pending

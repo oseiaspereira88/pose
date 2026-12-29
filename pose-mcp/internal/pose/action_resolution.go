@@ -171,7 +171,7 @@ func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (Action
 		return result, err
 	}
 	request := *events[0].Request
-	project, err := s.actionResolutionProjectID()
+	project, err := actionResolutionPolicyFor(s).actionResolutionProjectID()
 	if err != nil {
 		return result, err
 	}
@@ -182,7 +182,7 @@ func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (Action
 	if err != nil {
 		return result, err
 	}
-	lockedProjects, err := s.actionRequestsProjectSet(initialRequests)
+	lockedProjects, err := actionRequestsProjectSet(s.actionMaterialProjectSet, initialRequests)
 	if err != nil {
 		return result, err
 	}
@@ -195,32 +195,32 @@ func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (Action
 		if err != nil {
 			return err
 		}
-		observedProjects, err := guarded.actionRequestsProjectSet(freshRequests)
+		observedProjects, err := actionRequestsProjectSet(guarded.actionMaterialProjectSet, freshRequests)
 		if err != nil {
 			return err
 		}
 		if err := requireSameGovernanceProjectSet("action.request.resolve", lockedProjects, observedProjects); err != nil {
 			return err
 		}
-		result, err = guarded.resolveActionRequest(res, now)
+		result, err = actionDispatchFor(guarded).resolveActionRequest(res, now)
 		return err
 	})
 	return result, err
 }
 
-func (s Store) resolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
-	view, err := s.LoadActionRequest(res.RequestID)
+func (s actionDispatch) resolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
+	view, err := s.load(res.RequestID)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
-	_, event, _, err := s.prepareActionResolutionAgainst(view, res, now, false)
+	_, event, _, err := s.checkResolution(view, res, now, false)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	return s.appendActionEvent(view.Request.ID, event, res.ExpectedRevision, now)
 }
 
-func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res ActionResolution, now time.Time, allowMissingProof bool) (ActionRequestView, ActionEvent, bool, error) {
+func (s actionResolutionPolicy) prepareActionResolutionAgainst(view ActionRequestView, res ActionResolution, now time.Time, allowMissingProof bool) (ActionRequestView, ActionEvent, bool, error) {
 	r := view.Request
 	project, err := s.actionResolutionProjectID()
 	if err != nil {
@@ -241,7 +241,7 @@ func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res Action
 	if res.RequestDigest != r.RequestDigest {
 		return view, ActionEvent{}, false, fmt.Errorf("%w: the answer was given for %s; the request is now %s", ErrActionStaleDigest, res.RequestDigest, r.RequestDigest)
 	}
-	policy, err := LoadActionPolicyIn(s.fsys(), s.Root)
+	policy, err := LoadActionPolicyIn(s.files, s.root)
 	if err != nil {
 		return view, ActionEvent{}, false, err
 	}
@@ -283,7 +283,7 @@ func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res Action
 			event.Assurance = ReviewIdentityAssuranceVerified
 		}
 		if res.Claim != nil || res.Envelope != nil || policy.IdentityAssurance == ReviewIdentityAssuranceVerified && event.SSHSignature == nil && !allowMissingProof {
-			if err := verifyActionClaimAt(s.Root, s.fsys(), r, res, role, now); err != nil {
+			if err := verifyActionClaimAt(s.root, s.files, r, res, role, now); err != nil {
 				return view, ActionEvent{}, false, err
 			}
 			event.Assurance = ReviewIdentityAssuranceVerified
@@ -298,7 +298,7 @@ func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res Action
 		}
 	case ActionEventCancelled, ActionEventWaived:
 		event = lifecycleEvent(res, now)
-		if err := admitLifecycleMode(s.Root, s.fsys(), r, &event, res.Signature, now, now, allowMissingProof); err != nil {
+		if err := admitLifecycleMode(s.root, s.files, r, &event, res.Signature, now, now, allowMissingProof); err != nil {
 			return view, ActionEvent{}, false, err
 		}
 	case ActionEventInvalidated:
@@ -434,4 +434,37 @@ func verifyActionClaimWithin(projectRoot string, sourceFS Files, r ActionRequest
 		}
 	}
 	return nil
+}
+
+type actionResolutionCheck func(ActionRequestView, ActionResolution, time.Time, bool) (ActionRequestView, ActionEvent, bool, error)
+
+// Resolve the local project against the same federation that authorized the
+// request. Keep project lookup lazy for resolutions that do not require it.
+type actionResolutionPolicy struct {
+	root           string
+	files          Files
+	project        string
+	resolver       *ArtifactResolver
+	writeProjectID func() (string, error)
+}
+
+func actionResolutionPolicyFor(s Store) actionResolutionPolicy {
+	return actionResolutionPolicy{root: s.Root, files: s.fsys(), project: s.FederatedProjectID, resolver: s.FederatedResolver, writeProjectID: s.WriteProjectID}
+}
+
+// Dispatch prepares a candidate event. The guarded journal rechecks it
+// against the durable history before committing it.
+type actionDispatch struct {
+	load                   func(string) (ActionRequestView, error)
+	writeProjectID         func() (string, error)
+	checkResolution        actionResolutionCheck
+	appendActionEvent      func(string, ActionEvent, int, time.Time) (ActionRequestView, error)
+	verifyFulfillment      fulfillmentVerifier
+	fulfillmentEscalations func(ActionRequest, ActionFulfillment, time.Time) ([]string, error)
+}
+
+func actionDispatchFor(s Store) actionDispatch {
+	return actionDispatch{load: s.LoadActionRequest, writeProjectID: s.WriteProjectID,
+		checkResolution:   actionResolutionPolicyFor(s).prepareActionResolutionAgainst,
+		appendActionEvent: s.appendActionEvent, verifyFulfillment: s.verifyFulfillment, fulfillmentEscalations: s.fulfillmentEscalations}
 }

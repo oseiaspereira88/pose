@@ -42,6 +42,11 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/action_preflight.go
+- modified: pose-mcp/internal/pose/action_recovery_preflight_test.go
+- modified: pose-mcp/internal/pose/proportional_next_action_test.go
+- modified: pose-mcp/internal/pose/residual_decision.go
+- modified: pose-mcp/internal/pose/review_trust_time_test.go
 - modified: pose-mcp/internal/pose/action_scoping.go
 - modified: pose-mcp/internal/pose/completed_review_retention_test.go
 - modified: pose-mcp/internal/pose/delegated_review_adoption_test.go
@@ -335,6 +340,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-29 · Continuidade 13. R1–3. Quinta passagem de 500 para 474 métodos. Diário, despacho, resolução, projeção e leitura de materiais das ações têm dependências próprias. A autoridade de revisão compartilha o relógio da operação. Permanecem 297 métodos públicos, 177 privados e 17 campos além de Root e FS. O teto privado caiu para 177. Testes de recusa cobrem conflito de revisão, nova verificação da execução sob bloqueio e resolução sem autorização. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Quarta passagem de 550 para 500 métodos. A leitura de revisão, a avaliação de reutilização e o histórico de tentativas receberam componentes próprios. A projeção de ações recebe titular e instante por operação. O teste de arquitetura passou a limitar separadamente métodos públicos (297), privados (203) e campos além de Root e FS (17, antes 19). Evidências e limites em knowledge:pose-continuation-13.
 

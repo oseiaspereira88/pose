@@ -291,3 +291,55 @@ func TestActionWritesFailClosedOnAMalformedProjectFile(t *testing.T) {
 		t.Fatalf("an answer was recorded under a derived project: %v", err)
 	}
 }
+
+// A revision mismatch must stop dispatch before consulting any evidence.
+// With a matching revision the locked append must recheck the run and
+// propagate its refusal without writing an event.
+func TestActionJournalRechecksFulfillmentBeforeWrite(t *testing.T) {
+	t.Parallel()
+	refused := errors.New("run no longer verifies")
+	calls := 0
+	journal := actionJournal{
+		deriveActionView: func([]ActionEvent) ActionRequestView {
+			return ActionRequestView{State: ActionStateOpen, Request: ActionRequest{ID: "request", Kind: ActionDelegatedReview}}
+		},
+		verifyFulfillment: func(r ActionRequest, run, runner, channel string) (ActionFulfillment, error) {
+			calls++
+			if r.ID != "request" || run != "run" || runner != "runner" || channel != "channel" {
+				t.Fatal(r.ID, run, runner, channel)
+			}
+			return ActionFulfillment{}, refused
+		},
+	}
+	events := []ActionEvent{{Seq: 1}}
+	event := ActionEvent{Type: ActionEventFulfilled, Fulfillment: &ActionFulfillment{RunID: "run", Runner: "runner", Channel: "channel"}}
+	if _, err := journal.appendActionEventLocked(nil, events, "request", event, 0, time.Time{}); !errors.Is(err, ErrActionRevisionConflict) || calls != 0 {
+		t.Fatal(err, calls)
+	}
+	if _, err := journal.appendActionEventLocked(nil, events, "request", event, 1, time.Time{}); !errors.Is(err, refused) || calls != 1 {
+		t.Fatal(err, calls)
+	}
+}
+
+func TestActionDispatchStopsAtRejectedResolution(t *testing.T) {
+	t.Parallel()
+	refused := errors.New("authority changed")
+	dispatch := actionDispatch{
+		load: func(id string) (ActionRequestView, error) {
+			return ActionRequestView{Request: ActionRequest{ID: id}}, nil
+		},
+		checkResolution: func(view ActionRequestView, res ActionResolution, now time.Time, allowMissing bool) (ActionRequestView, ActionEvent, bool, error) {
+			if view.Request.ID != "req" || res.RequestID != view.Request.ID || allowMissing {
+				t.Fatal(view.Request.ID, res.RequestID, allowMissing)
+			}
+			return view, ActionEvent{}, false, refused
+		},
+		appendActionEvent: func(string, ActionEvent, int, time.Time) (ActionRequestView, error) {
+			t.Fatal("rejected resolution reached journal")
+			return ActionRequestView{}, nil
+		},
+	}
+	if _, err := dispatch.resolveActionRequest(ActionResolution{RequestID: "req"}, time.Time{}); !errors.Is(err, refused) {
+		t.Fatal(err)
+	}
+}

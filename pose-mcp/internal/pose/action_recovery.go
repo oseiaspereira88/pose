@@ -158,27 +158,27 @@ func withActionRecovery(projectRoot string, sourceFS Files, derive actionViewBui
 
 // One lock, one bounded attempt. The durable intent fences competing writers;
 // neither successor existence nor an earlier preview authorizes retirement.
-func (s Store) openSupersession(prepared ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+func (s actionJournal) openSupersession(prepared ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	id := prepared.Supersedes
-	file, events, release, err := lockedActionJournal(s.Root, s.fsys(), id)
+	file, events, release, err := lockedActionJournal(s.root, s.files, id)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	defer release()
 	prior := s.deriveActionView(events)
-	i, err := readActionIntent(s.Root, s.fsys(), id)
+	i, err := readActionIntent(s.root, s.files, id)
 	if err != nil && !os.IsNotExist(err) {
 		return ActionRequestView{}, err
 	}
-	candidate, e, complete, err := prepareActionSupersession(s.Root, s.fsys(), s.deriveActionView, prior, prepared, authority, i, now, false)
+	candidate, e, complete, err := prepareActionSupersession(s.root, s.files, s.deriveActionView, prior, prepared, authority, i, now, false)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	if complete {
-		return s.LoadActionRequest(prepared.ID)
+		return s.load(prepared.ID)
 	}
 	if i == nil {
-		if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, actionDir+"/supersessions", true); err != nil {
+		if _, err := ensureReviewArtifactDirIn(s.files, s.root, actionDir+"/supersessions", true); err != nil {
 			return ActionRequestView{}, err
 		}
 		raw, err := json.Marshal(candidate)
@@ -188,7 +188,7 @@ func (s Store) openSupersession(prepared ActionRequest, authority *ActionResolut
 		if len(raw) > maxActionIntentBytes {
 			return ActionRequestView{}, fmt.Errorf("%w: intent exceeds 64 KiB", ErrActionRecoveryUnknown)
 		}
-		if err := s.fsys().CreateExclusive(actionIntentPath(s.Root, id), append(raw, '\n'), 0644, true); err != nil {
+		if err := s.files.CreateExclusive(actionIntentPath(s.root, id), append(raw, '\n'), 0644, true); err != nil {
 			return ActionRequestView{}, fmt.Errorf("%w: reserving supersession: %v", ErrActionRecoveryUnknown, err)
 		}
 	}
@@ -198,7 +198,7 @@ func (s Store) openSupersession(prepared ActionRequest, authority *ActionResolut
 	if _, err := s.appendActionEventLocked(file, events, id, e, candidate.Revision, now); err != nil {
 		return ActionRequestView{}, fmt.Errorf("%w: successor %s opened; predecessor retirement pending: %w", ErrActionRecoveryPending, prepared.ID, err)
 	}
-	return s.LoadActionRequest(prepared.ID)
+	return s.load(prepared.ID)
 }
 
 func prepareActionSupersession(projectRoot string, sourceFS Files, derive actionViewBuilder, prior ActionRequestView, prepared ActionRequest, authority *ActionResolution, i *actionSupersessionIntent, now time.Time, preview bool) (actionSupersessionIntent, ActionEvent, bool, error) {

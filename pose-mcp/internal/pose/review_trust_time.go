@@ -105,14 +105,14 @@ func reviewNewOperationTimeBlockers(att ReviewAttestation, now time.Time) []stri
 	return blockers
 }
 
-func (s Store) reviewAuthorityTime(att ReviewAttestation) ReviewTrustTime {
+func (s attestationAuthority) reviewAuthorityTime(att ReviewAttestation) ReviewTrustTime {
 	now := reviewClock(s.reviewTime)
 	out := ReviewTrustTime{TimeBasis: "legacy-editable-attested-at", HistoricalValidity: "not-established", CurrentValidity: "not-evaluated", CurrentTrust: "not-verified", HistoricalAuthorization: "not-established", HistoricalAt: att.AttestedAt, CurrentBasis: "operation-clock"}
 	if att.Authority == nil && att.Envelope == nil {
 		return out
 	}
 	out.CurrentBlockers = reviewNewOperationTimeBlockers(att, now)
-	noteClaimHorizon(s.fsys(), att.Authority, now)
+	noteClaimHorizon(s.files, att.Authority, now)
 	if err := s.verifyStoredReviewAttestationSignature(att); err != nil || att.Envelope == nil {
 		out.HistoricalBlockers = []string{"historical claim lacks authenticated time under current issuer trust"}
 		out.CurrentBlockers = append(out.CurrentBlockers, out.HistoricalBlockers...)
@@ -142,4 +142,19 @@ func (s Store) reviewAuthorityTime(att ReviewAttestation) ReviewTrustTime {
 		out.CurrentValidity = "invalid-claim"
 	}
 	return out
+}
+
+// Bind historical authority and current trust to one operation clock.
+type attestationAuthority struct {
+	root                     string
+	files                    Files
+	reviewTime               *time.Time
+	legacyCoverage           func() SourceCoverage
+	verifyEnvelope           func(ReviewAttestationEnvelope) (ReviewAttestation, error)
+	verifyRunReviewReference func(ReviewBundle, ReviewAttestation) (ReviewRunAssurance, error)
+}
+
+func attestationAuthorityFor(s Store) attestationAuthority {
+	return attestationAuthority{root: s.Root, files: s.fsys(), reviewTime: s.reviewTime,
+		legacyCoverage: s.LegacyLedgerCoverage, verifyEnvelope: s.VerifyReviewAttestationEnvelope, verifyRunReviewReference: s.verifyRunReviewReference}
 }

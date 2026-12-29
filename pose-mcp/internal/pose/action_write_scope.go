@@ -10,35 +10,35 @@ import (
 // actionResolutionProjectID prefers the Store's selected project, but only
 // while its declared identity and any resolver binding still name this root.
 // A derived directory/environment identity is used only for an unscoped Store.
-func (s Store) actionResolutionProjectID() (string, error) {
-	project := strings.TrimSpace(s.FederatedProjectID)
+func (s actionResolutionPolicy) actionResolutionProjectID() (string, error) {
+	project := strings.TrimSpace(s.project)
 	if project == "" {
-		return s.WriteProjectID()
+		return s.writeProjectID()
 	}
 	if ValidateSlug(project) != nil {
 		return "", fmt.Errorf("pose: selected project identity is invalid")
 	}
-	declared, found, err := ReadProjectFileIn(s.fsys(), s.Root)
+	declared, found, err := ReadProjectFileIn(s.files, s.root)
 	if err != nil {
 		return "", err
 	}
 	if found && declared != project {
 		return "", fmt.Errorf("pose: selected project identity conflicts with .pose/project.json")
 	}
-	if s.FederatedResolver != nil {
-		resolver := s.FederatedResolver
+	if s.resolver != nil {
+		resolver := s.resolver
 		if resolver.Authorize != nil && !resolver.Authorize(project) {
 			return "", fmt.Errorf("pose: selected project is not authorized")
 		}
 		if resolver.Roots != nil {
 			selected, selectErr := resolver.Roots.StoreFor(project)
 			if selectErr == nil {
-				if !sameProjectRoot(s.fsys(), s.Root, selected.Root) {
+				if !sameProjectRoot(s.files, s.root, selected.Root) {
 					return "", fmt.Errorf("pose: selected project is bound to another root")
 				}
 				if resolver.Roots.cfg.DefaultProjectID != "" && resolver.Roots.cfg.DefaultProjectID != project &&
 					resolver.Roots.cfg.DefaultRoot != "" &&
-					sameProjectRoot(s.fsys(), s.Root, resolver.Roots.cfg.DefaultRoot) {
+					sameProjectRoot(s.files, s.root, resolver.Roots.cfg.DefaultRoot) {
 					return "", fmt.Errorf("pose: selected project conflicts with the default identity for this root")
 				}
 			} else if isUnknownProjectSelection(selectErr) {
@@ -46,7 +46,7 @@ func (s Store) actionResolutionProjectID() (string, error) {
 				// when Roots has no nonempty project-id entry for it. Confirm the
 				// default root and its declared identity before using that fallback.
 				defaultStore, defaultErr := resolver.Roots.StoreFor("")
-				if defaultErr != nil || !sameProjectRoot(s.fsys(), s.Root, defaultStore.Root) ||
+				if defaultErr != nil || !sameProjectRoot(s.files, s.root, defaultStore.Root) ||
 					resolver.Roots.cfg.DefaultProjectID != "" && resolver.Roots.cfg.DefaultProjectID != project {
 					return "", fmt.Errorf("pose: selected project is not bound to this root")
 				}
@@ -137,7 +137,7 @@ func (s Store) actionMaterialProjectSet(request ActionRequest) (map[string]bool,
 			// the lease set while leaving unresolved foreign members unknown.
 			// Consumers report that coverage limitation and keep known local
 			// restrictions; the writer never invents a root for the unknown member.
-			members, _ := probe.actionDestinations(localID, node)
+			members, _ := actionMaterialsFor(probe).actionDestinations(localID, node)
 			for _, member := range members {
 				memberRef, parseErr := ParseArtifactRef(member.Artifact)
 				if parseErr != nil {
@@ -252,10 +252,10 @@ func actionRequestsForRecovery(projectRoot string, sourceFS Files, id string, re
 	return requests, nil
 }
 
-func (s Store) actionRequestsProjectSet(requests []ActionRequest) (map[string]bool, error) {
+func actionRequestsProjectSet(projectsFor func(ActionRequest) (map[string]bool, error), requests []ActionRequest) (map[string]bool, error) {
 	sets := make([]map[string]bool, 0, len(requests))
 	for _, request := range requests {
-		set, err := s.actionMaterialProjectSet(request)
+		set, err := projectsFor(request)
 		if err != nil {
 			return nil, err
 		}

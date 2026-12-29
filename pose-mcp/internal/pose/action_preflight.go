@@ -75,7 +75,7 @@ func (s Store) PreflightActionResolution(res ActionResolution, now time.Time) (A
 	v, err := s.LoadActionRequest(res.RequestID)
 	out.Request = v
 	if err == nil {
-		_, _, out.ProofPending, err = s.prepareActionResolutionAgainst(v, res, now, true)
+		_, _, out.ProofPending, err = actionResolutionPolicyFor(s).prepareActionResolutionAgainst(v, res, now, true)
 	}
 	out.Admissible = err == nil
 	out.Refusal = actionRefusal(err)

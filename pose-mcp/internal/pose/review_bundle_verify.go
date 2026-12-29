@@ -464,6 +464,7 @@ func validateBundleAttestation(validate attestationValidator, bundle ReviewBundl
 
 func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string {
 	s = s.reviewOperation()
+	authority := attestationAuthorityFor(s)
 	blockers := []string{}
 	policy, _, policyErr := loadReviewPolicy(s.Root, s.fsys())
 	if policyErr != nil {
@@ -485,7 +486,7 @@ func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAtte
 	// Verified authority checks the signature in the shared proof path below,
 	// also used by disclosure. Declared records retain their signing gate.
 	if bundle.Payload.SealedGates().IdentityAssurance != ReviewIdentityAssuranceVerified && (policy.RequireSignedAttestations || att.Envelope != nil) {
-		if err := s.verifyStoredReviewAttestationSignature(att); err != nil {
+		if err := authority.verifyStoredReviewAttestationSignature(att); err != nil {
 			blockers = append(blockers, err.Error())
 		}
 	}
@@ -508,13 +509,13 @@ func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAtte
 	// because nothing here compares a principal, a session or a grant
 	// (spec pose-abm-review-authority).
 	if att.Run != nil {
-		blockers = append(blockers, s.runBackedReviewBlockers(bundle, att)...)
+		blockers = append(blockers, authority.runBackedReviewBlockers(bundle, att)...)
 	} else if delegatedRunProofApplies(policy.DelegatedReview, bundle.Payload.Plan, att.Reviewer) {
 		blockers = append(blockers, "delegated-review requires a signed run reference; reviewer prefix does not prove independence")
 	} else {
 		switch bundle.Payload.SealedGates().IdentityAssurance {
 		case ReviewIdentityAssuranceVerified:
-			blockers = append(blockers, s.verifiedAuthorityBlockers(bundle, att)...)
+			blockers = append(blockers, authority.verifiedAuthorityBlockers(bundle, att)...)
 		default:
 			switch bundle.Payload.Plan.Independence {
 			case "different-actor":
@@ -729,14 +730,14 @@ func reviewFindingDecisionBlockers(bundle ReviewBundle, att ReviewAttestation) [
 	return blockers
 }
 
-func (s Store) verifyStoredReviewAttestationSignature(att ReviewAttestation) error {
+func (s attestationAuthority) verifyStoredReviewAttestationSignature(att ReviewAttestation) error {
 	if att.Envelope == nil {
 		// Recorded before signing was required, and sealed unchanged into a
 		// trusted legacy ledger (spec pose-signed-legacy-attestation-ledger).
-		if legacyLedgerCovers(s.Root, s.fsys(), att) {
+		if legacyLedgerCovers(s.root, s.files, att) {
 			return nil
 		}
-		if coverage := s.LegacyLedgerCoverage(); !coverage.Complete() {
+		if coverage := s.legacyCoverage(); !coverage.Complete() {
 			// Not trusted, and not for want of a ledger: one could not be used.
 			return fmt.Errorf("signed attestation proof is required by review policy; a legacy ledger that may cover it could not be used: %s", coverage.Describe(""))
 		}
@@ -746,7 +747,7 @@ func (s Store) verifyStoredReviewAttestationSignature(att ReviewAttestation) err
 	unsigned := att
 	unsigned.Path = ""
 	unsigned.Envelope = nil
-	_, err := s.VerifyReviewAttestationEnvelope(ReviewAttestationEnvelope{SchemaVersion: ReviewBundleSchemaVersion, Issuer: proof.Issuer, Subject: proof.Subject, Algorithm: proof.Algorithm, PublicKey: proof.PublicKey, Signature: proof.Signature, Attestation: unsigned})
+	_, err := s.verifyEnvelope(ReviewAttestationEnvelope{SchemaVersion: ReviewBundleSchemaVersion, Issuer: proof.Issuer, Subject: proof.Subject, Algorithm: proof.Algorithm, PublicKey: proof.PublicKey, Signature: proof.Signature, Attestation: unsigned})
 	return err
 }
 
@@ -1073,7 +1074,7 @@ func reviewBundleEntryPath(entry ReviewBundleSubjectEntry) string {
 // and it does not prove two principals think differently. Independence of
 // execution and identity is what the contract can carry; cognitive
 // independence is not, and the engine must not be read as claiming it.
-func (s Store) verifiedAuthorityBlockers(bundle ReviewBundle, att ReviewAttestation) []string {
+func (s attestationAuthority) verifiedAuthorityBlockers(bundle ReviewBundle, att ReviewAttestation) []string {
 	blockers := []string{}
 	// Claim fields are declarations until their signed bytes and bundle binding
 	// are authenticated. Keep this proof check shared with assurance disclosure
@@ -1091,7 +1092,7 @@ func (s Store) verifiedAuthorityBlockers(bundle ReviewBundle, att ReviewAttestat
 	if att.Envelope == nil {
 		return append(blockers, "an authority claim is only as good as its signature and this attestation carries none")
 	}
-	policy, _, policyErr := loadReviewPolicy(s.Root, s.fsys())
+	policy, _, policyErr := loadReviewPolicy(s.root, s.files)
 	if policyErr != nil {
 		return append(blockers, policyErr.Error())
 	}

@@ -133,7 +133,9 @@ type actionObservation struct {
 }
 
 // The producer seam also permits coverage fault injection in contract tests.
-var actionRequestObligationSource = Store.scopedActionObligations
+var actionRequestObligationSource = func(s Store, project string, specs []Spec, global bool, coverage *Coverage, observation actionObservation) ([]Obligation, error) {
+	return actionProjectionFor(s).scopedActionObligations(project, specs, global, coverage, observation)
+}
 
 const ObligationReportSchemaVersion = 1
 

@@ -172,7 +172,7 @@ func TestRunProvenanceSignedBindingAndDisclosure(t *testing.T) {
 		t.Fatal(proof, e)
 	}
 	att := f.attestation(t)
-	if blockers := f.store.runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
 		t.Fatal(blockers)
 	}
 	a := f.store.DescribeReviewAssurance(f.bundle, &att)
@@ -198,7 +198,7 @@ func TestRunProvenanceSameModelAndUnknownBaselineRefused(t *testing.T) {
 		t.Run(pair[0]+pair[1], func(t *testing.T) {
 			f := provenanceFixture(t, pair[0], pair[1])
 			att := f.attestation(t)
-			if blockers := f.store.runBackedReviewBlockers(f.bundle, att); len(blockers) == 0 {
+			if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) == 0 {
 				t.Fatal("same normalized model/vendor proved different actor")
 			}
 			if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
@@ -274,7 +274,7 @@ func TestRunProvenancePrefixAndHumanNeverUpgrade(t *testing.T) {
 	att = f.attestation(t)
 	bundle := f.bundle
 	bundle.Payload.Plan.Independence = "mandatory-human"
-	if blockers := f.store.runBackedReviewBlockers(bundle, att); len(blockers) == 0 {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(bundle, att); len(blockers) == 0 {
 		t.Fatal("machine proof satisfied human requirement")
 	}
 	if a := f.store.DescribeReviewAssurance(bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.ReviewerRole == "human" {
@@ -303,7 +303,7 @@ func TestRunProvenanceRejectingOrAmbiguousDraftCannotApprove(t *testing.T) {
 			}
 			if output == "decision: rejected" {
 				negative := f.attestation(t, "rejected")
-				if blockers := f.store.runBackedReviewBlockers(f.bundle, negative); len(blockers) > 0 {
+				if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, negative); len(blockers) > 0 {
 					t.Fatal(blockers)
 				}
 			}
@@ -355,7 +355,7 @@ func TestRunProvenanceTruncatedOutputAndPartialAudit(t *testing.T) {
 	if strings.Contains(f.run.Output, "private-fixture-ref") {
 		t.Fatal("session leaked to public run")
 	}
-	if blockers := f.store.runBackedReviewBlockers(f.bundle, f.attestation(t)); len(blockers) == 0 {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, f.attestation(t)); len(blockers) == 0 {
 		t.Fatal("partial audit authorized review")
 	}
 }

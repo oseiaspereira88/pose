@@ -264,7 +264,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 			return fail("%v", err)
 		}
 	} else if r.Subject != nil {
-		subject, err := s.resolveActionSubject(origin, *r.Subject)
+		subject, err := actionMaterialsFor(s).resolveActionSubject(origin, *r.Subject)
 		if err != nil {
 			return fail("subject: %v", err)
 		}
@@ -360,7 +360,7 @@ func (s Store) actionOriginExists(origin ArtifactRef) error {
 
 // resolveActionSubject computes the current digest of the content a request
 // is about: an exact qualified spec/node, or a project file.
-func (s Store) resolveActionSubject(origin ArtifactRef, subject ActionSubject) (ActionSubject, error) {
+func (s actionMaterials) resolveActionSubject(origin ArtifactRef, subject ActionSubject) (ActionSubject, error) {
 	if subject.Path != "" && (subject.Node.Artifact != "" || subject.Node.Kind != "" || subject.Node.ID != "") {
 		return ActionSubject{}, errors.New("subject names either a path or a node, never both")
 	}
@@ -370,10 +370,10 @@ func (s Store) resolveActionSubject(origin ArtifactRef, subject ActionSubject) (
 		if !filepath.IsLocal(rel) {
 			return ActionSubject{}, errors.New("subject path escapes project root")
 		}
-		if err := ValidateArtifactPathIn(s.fsys(), s.Root, subject.Path, false); err != nil {
+		if err := ValidateArtifactPathIn(s.files, s.root, subject.Path, false); err != nil {
 			return ActionSubject{}, err
 		}
-		raw, err := s.fsys().ReadFile(filepath.Join(s.Root, rel))
+		raw, err := s.files.ReadFile(filepath.Join(s.root, rel))
 		if err != nil {
 			return ActionSubject{}, err
 		}
@@ -413,7 +413,7 @@ func (s Store) currentSubjectDigest(r ActionRequest) string {
 	}
 	probe := *r.Subject
 	probe.Digest = ""
-	current, err := s.resolveActionSubject(origin, probe)
+	current, err := actionMaterialsFor(s).resolveActionSubject(origin, probe)
 	if err != nil {
 		return ""
 	}
@@ -565,7 +565,7 @@ func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, au
 	if err != nil {
 		return result, err
 	}
-	lockedProjects, err := s.actionRequestsProjectSet(initialRequests)
+	lockedProjects, err := actionRequestsProjectSet(s.actionMaterialProjectSet, initialRequests)
 	if err != nil {
 		return result, err
 	}
@@ -578,25 +578,25 @@ func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, au
 		if err != nil {
 			return err
 		}
-		observedProjects, err := guarded.actionRequestsProjectSet(freshRequests)
+		observedProjects, err := actionRequestsProjectSet(guarded.actionMaterialProjectSet, freshRequests)
 		if err != nil {
 			return err
 		}
 		if err := requireSameGovernanceProjectSet("action.request.open", lockedProjects, observedProjects); err != nil {
 			return err
 		}
-		result, err = guarded.openActionRequestAuthorizedContext(ctx, r, authority, now)
+		result, err = actionJournalFor(guarded).openActionRequestAuthorizedContext(ctx, r, authority, now)
 		return err
 	})
 	return result, err
 }
 
-func (s Store) openActionRequestAuthorized(r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+func (s actionJournal) openActionRequestAuthorized(r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	return s.openActionRequestAuthorizedContext(context.Background(), r, authority, now)
 }
 
-func (s Store) openActionRequestAuthorizedContext(ctx context.Context, r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
-	prepared, err := s.PrepareActionRequest(r, now)
+func (s actionJournal) openActionRequestAuthorizedContext(ctx context.Context, r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+	prepared, err := s.prepare(r, now)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
@@ -609,20 +609,20 @@ func (s Store) openActionRequestAuthorizedContext(ctx context.Context, r ActionR
 	return s.openPreparedActionContext(ctx, prepared)
 }
 
-func (s Store) openPreparedAction(prepared ActionRequest) (ActionRequestView, error) {
+func (s actionJournal) openPreparedAction(prepared ActionRequest) (ActionRequestView, error) {
 	return s.openPreparedActionContext(context.Background(), prepared)
 }
 
-func (s Store) openPreparedActionContext(ctx context.Context, prepared ActionRequest) (ActionRequestView, error) {
-	if existing, err := loadActionRequestBase(s.Root, s.fsys(), s.deriveActionView, prepared.ID); err == nil {
+func (s actionJournal) openPreparedActionContext(ctx context.Context, prepared ActionRequest) (ActionRequestView, error) {
+	if existing, err := loadActionRequestBase(s.root, s.files, s.deriveActionView, prepared.ID); err == nil {
 		if existing.Request.RequestDigest != prepared.RequestDigest {
 			return ActionRequestView{}, fmt.Errorf("%w: request identity collision", ErrActionIdempotencyConflict)
 		}
-		return withActionRecovery(s.Root, s.fsys(), s.deriveActionView, existing), nil
+		return withActionRecovery(s.root, s.files, s.deriveActionView, existing), nil
 	} else if !os.IsNotExist(err) {
 		return ActionRequestView{}, err
 	}
-	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, actionDir, true); err != nil {
+	if _, err := ensureReviewArtifactDirIn(s.files, s.root, actionDir, true); err != nil {
 		return ActionRequestView{}, err
 	}
 	event := ActionEvent{SchemaVersion: ActionRequestSchemaVersion, Seq: 1, Type: ActionEventOpened, At: prepared.RequestedAt, Request: &prepared, Actor: prepared.RequestedBy.Principal, Execution: prepared.RequestedBy.Execution, RequestDigest: prepared.RequestDigest}
@@ -635,10 +635,10 @@ func (s Store) openPreparedActionContext(ctx context.Context, prepared ActionReq
 	if err := ctx.Err(); err != nil {
 		return ActionRequestView{}, err
 	}
-	if err := s.fsys().CreateExclusive(actionJournalPath(s.Root, prepared.ID), append(line, '\n'), 0644, true); err != nil {
+	if err := s.files.CreateExclusive(actionJournalPath(s.root, prepared.ID), append(line, '\n'), 0644, true); err != nil {
 		return ActionRequestView{}, err
 	}
-	return s.LoadActionRequest(prepared.ID)
+	return s.load(prepared.ID)
 }
 
 func writeActionEvent(sourceFS Files, file *os.File, event ActionEvent) error {
@@ -992,25 +992,25 @@ func (s Store) appendActionEvent(id string, event ActionEvent, expected int, now
 	var result ActionRequestView
 	err := s.withGovernanceWriteGuard("action.journal.append", func(guarded Store) error {
 		var err error
-		result, err = guarded.appendActionEventGuarded(id, event, expected, now)
+		result, err = actionJournalFor(guarded).appendActionEventGuarded(id, event, expected, now)
 		return err
 	})
 	return result, err
 }
 
-func (s Store) appendActionEventGuarded(id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
-	file, events, release, err := lockedActionJournal(s.Root, s.fsys(), id)
+func (s actionJournal) appendActionEventGuarded(id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
+	file, events, release, err := lockedActionJournal(s.root, s.files, id)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	defer release()
 	return s.appendActionEventLocked(file, events, id, event, expected, now)
 }
-func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
+func (s actionJournal) appendActionEventLocked(file *os.File, events []ActionEvent, id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
 	for _, prior := range events {
 		if prior.IdempotencyKey != "" && prior.IdempotencyKey == event.IdempotencyKey {
 			if sameActionIntent(prior, event) {
-				return withActionRecovery(s.Root, s.fsys(), s.deriveActionView, s.deriveActionView(events)), nil
+				return withActionRecovery(s.root, s.files, s.deriveActionView, s.deriveActionView(events)), nil
 			}
 			return ActionRequestView{}, fmt.Errorf("%w: key %s already recorded different content", ErrActionIdempotencyConflict, event.IdempotencyKey)
 		}
@@ -1037,7 +1037,7 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 	}
 	if event.Type == ActionEventAnswered || event.LifecycleVersion != 0 && event.Type != ActionEventSuperseded {
 		res := resolutionFromEvent(event, expected)
-		if _, _, _, err := s.prepareActionResolutionAgainst(withActionRecovery(s.Root, s.fsys(), s.deriveActionView, current), res, now, false); err != nil {
+		if _, _, _, err := s.checkResolution(withActionRecovery(s.root, s.files, s.deriveActionView, current), res, now, false); err != nil {
 			return ActionRequestView{}, err
 		}
 	}
@@ -1047,12 +1047,12 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 			return ActionRequestView{}, ErrActionRevisionConflict
 		}
 		if event.Type == ActionEventSuperseded {
-			successor, err := s.LoadActionRequest(event.SupersededBy)
+			successor, err := s.load(event.SupersededBy)
 			if err != nil || successor.Request.Supersedes != id || successor.Request.RequestDigest != event.SuccessorDigest {
 				return ActionRequestView{}, fmt.Errorf("%w: successor no longer matches retirement", ErrActionVerificationFailed)
 			}
 		}
-		if err := admitLifecycle(s.Root, s.fsys(), *events[0].Request, &event, "", now, now); err != nil {
+		if err := admitLifecycle(s.root, s.files, *events[0].Request, &event, "", now, now); err != nil {
 			return ActionRequestView{}, err
 		}
 	}
@@ -1061,8 +1061,38 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 	if event.At == "" {
 		event.At = now.UTC().Truncate(time.Second).Format(time.RFC3339)
 	}
-	if err := writeActionEvent(s.fsys(), file, event); err != nil {
+	if err := writeActionEvent(s.files, file, event); err != nil {
 		return ActionRequestView{}, err
 	}
-	return withActionRecovery(s.Root, s.fsys(), s.deriveActionView, s.deriveActionView(append(events, event))), nil
+	return withActionRecovery(s.root, s.files, s.deriveActionView, s.deriveActionView(append(events, event))), nil
+}
+
+// Bind a journal after entering the governance guard so validation and
+// recovery use the same files and authority as the locked append.
+type actionJournal struct {
+	root              string
+	files             Files
+	load              func(string) (ActionRequestView, error)
+	prepare           func(ActionRequest, time.Time) (ActionRequest, error)
+	deriveActionView  actionViewBuilder
+	checkResolution   actionResolutionCheck
+	verifyFulfillment fulfillmentVerifier
+}
+
+func actionJournalFor(s Store) actionJournal {
+	return actionJournal{
+		root: s.Root, files: s.fsys(), load: s.LoadActionRequest, prepare: s.PrepareActionRequest,
+		deriveActionView: s.deriveActionView, checkResolution: actionResolutionPolicyFor(s).prepareActionResolutionAgainst,
+		verifyFulfillment: s.verifyFulfillment,
+	}
+}
+
+type actionMaterials struct {
+	root           string
+	files          Files
+	actionMaterial func(string, NodeRef) (Store, ArtifactRef, string, error)
+}
+
+func actionMaterialsFor(s Store) actionMaterials {
+	return actionMaterials{root: s.Root, files: s.fsys(), actionMaterial: s.actionMaterial}
 }

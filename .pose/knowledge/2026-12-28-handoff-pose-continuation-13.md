@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 500 impede crescimento silencioso. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Migrar os casos de uso públicos e os fluxos que ainda dependem de Store. O teto de 474 impede crescimento silencioso. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -178,6 +178,34 @@ Na CLI, os mesmos três testes ReviewRounds falharam na candidata e em
 `/home`. Com XDG_STATE_HOME privado sob `/workspace`, a recusa passou
 para o ancestral `/`. O terceiro falhou em `ls`. A verificação de
 propriedade foi preservada. A suíte completa não foi repetida.
+
+### Quinta passagem exclusiva pela 14.12 em 2026-12-29
+
+Desde 3be842c93, saíram mais 26 métodos privados de Store. O teste por
+AST contou 474 métodos, dos quais 297 públicos e 177 privados. O teto
+privado caiu para 177. Permanecem 17 campos além de Root e FS.
+
+O diário de ações reúne abertura, recuperação de substituição e escrita
+sob bloqueio. O despacho prepara o evento e a política de resolução
+confere o projeto e a autoridade. A projeção consulta materiais e
+simula resoluções sem acesso ao escritor do diário. A validação de
+atestados e a divulgação da confiança usam a mesma composição de
+autoridade, com o relógio da operação. Os dois novos testes simulam
+conflito de revisão, perda de validade da execução e recusa antes de
+encaminhar uma resolução ao diário.
+
+Passaram 236 testes distintos do motor, 26 da CLI e 13 do MCP.
+Dez também passaram com `-race`. TestDelegateStoppedRunActionsAreExecutable
+falhou na CLI da candidata e de 3a97c048f com a mesma ação vazia em
+delegate_handoff_test.go, linha 147. Passaram build, vet e compilação
+dos testes de todos os pacotes. A suíte completa não foi repetida.
+
+No mesmo clone de 3a97c048f, os binários de 500 e 474 métodos produziram
+saídas idênticas em `pose specs --json` e o mesmo JSON do Attention com
+1.244 obrigações sob as exclusões temporais da terceira passagem.
+Restam a coordenação de guardas, a resolução federada que ainda devolve
+Store em actionMaterial, a migração de consumidores públicos e a
+comparação integral dos artefatos no pose-dist. Nenhuma prova foi alterada.
 
 ### Frentes 11 a 13
 
@@ -279,7 +307,7 @@ A intermitência sob carga permanece aberta.
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
 2. Concentrar a próxima extração em execução, persistência e recuperação
    de delegações. Comparar bytes de briefs, índices, CLI e MCP antes de
-   retirar métodos públicos. Preservar o teto de 500 métodos.
+   retirar métodos públicos. Preservar o teto de 474 métodos.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

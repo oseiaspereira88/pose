@@ -69,7 +69,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			}
 			recording := &confinementRecordingFiles{Files: files}
 			s := Store{Root: root, FS: recording}
-			if _, err := s.resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "escape/secret"}); err == nil {
+			if _, err := actionMaterialsFor(s).resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "escape/secret"}); err == nil {
 				t.Error("external action subject accepted")
 			}
 			if recording.reads != 0 {
@@ -104,7 +104,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			if err := ValidateArtifactPathIn(files, root, "inside/local", false); err != nil {
 				t.Fatalf("internal link: %v", err)
 			}
-			if got, err := s.resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "inside/local"}); err != nil || got.Digest != digestBytes([]byte("local")) {
+			if got, err := actionMaterialsFor(s).resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "inside/local"}); err != nil || got.Digest != digestBytes([]byte("local")) {
 				t.Fatalf("local subject: %+v %v", got, err)
 			}
 			recording.reads = 0

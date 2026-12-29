@@ -150,7 +150,7 @@ func TestRunBackedAttestationStatesTheRunsConclusion(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if blockers := f.store.runBackedReviewBlockers(f.bundle, verified); !strings.Contains(strings.Join(blockers, ";"), "does not state the run's conclusion") {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, verified); !strings.Contains(strings.Join(blockers, ";"), "does not state the run's conclusion") {
 		t.Fatalf("criteria the draft did not declare were accepted: %v", blockers)
 	}
 }

@@ -104,7 +104,7 @@ func (s Store) actionMaterial(project string, node NodeRef) (Store, ArtifactRef,
 // actionDestinations expands only the named artifact. Unknown membership never
 // becomes all local specs. Foreign membership is read only through the supplied
 // authorized resolver; its members retain their own qualified identities.
-func (s Store) actionDestinations(project string, node NodeRef) ([]NodeRef, error) {
+func (s actionMaterials) actionDestinations(project string, node NodeRef) ([]NodeRef, error) {
 	ref, err := ParseArtifactRef(node.Artifact)
 	if err != nil {
 		return nil, err
@@ -172,8 +172,8 @@ func (s Store) actionDestinations(project string, node NodeRef) ([]NodeRef, erro
 // scopedActionObligations is shared by queries and transition gates. It keeps
 // provenance and targets intact but returns only effects applicable to the
 // selected specs. Global queries also retain terminal-origin requests.
-func (s Store) scopedActionObligations(project string, specs []Spec, global bool, coverage *Coverage, observation actionObservation) ([]Obligation, error) {
-	views, err := s.ListActionRequests()
+func (s actionProjection) scopedActionObligations(project string, specs []Spec, global bool, coverage *Coverage, observation actionObservation) ([]Obligation, error) {
+	views, err := s.list()
 	if err != nil {
 		return nil, err
 	}
@@ -201,7 +201,7 @@ func (s Store) scopedActionObligations(project string, specs []Spec, global bool
 		var limits []string
 		unknownMembership := false
 		expand := func(n NodeRef) []NodeRef {
-			nodes, e := s.actionDestinations(project, n)
+			nodes, e := s.destinations(project, n)
 			if e != nil {
 				limits = append(limits, e.Error())
 				ref, parseErr := ParseArtifactRef(n.Artifact)

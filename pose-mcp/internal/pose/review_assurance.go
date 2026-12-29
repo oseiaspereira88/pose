@@ -115,6 +115,7 @@ func (s Store) DescribeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 }
 
 func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestation) (out ReviewAssurance) {
+	authority := attestationAuthorityFor(s)
 	defer func() { out.Limitations = uniqueStable(append(out.Limitations, bundle.Payload.Plan.Limitations...)) }()
 	out = ReviewAssurance{
 		IdentityAssurance:     bundle.Payload.SealedGates().IdentityAssurance,
@@ -129,7 +130,7 @@ func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 		out.Limitations = []string{ReviewLimitationNoRecord, ReviewLimitationCognitive}
 		return out
 	}
-	temporal := s.reviewAuthorityTime(*att)
+	temporal := authority.reviewAuthorityTime(*att)
 	out.Temporal = &temporal
 	out.Reuse = reuseFor(s).describeReviewReuse(bundle, *att)
 	out.Reviewer = att.Reviewer
@@ -138,7 +139,7 @@ func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 	if att.Run != nil {
 		ref := *att.Run
 		out.RunReference = &ref
-		if blockers := s.runBackedReviewBlockers(bundle, *att); len(blockers) > 0 {
+		if blockers := authority.runBackedReviewBlockers(bundle, *att); len(blockers) > 0 {
 			out.ReviewerIdentity = reviewAssuranceNotVerified
 			out.Limitations = []string{ReviewLimitationClaimNotVerified, ReviewLimitationCognitive}
 			return out
@@ -170,7 +171,7 @@ func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 		out.Limitations = []string{ReviewLimitationIdentityDeclared, ReviewLimitationSeparationDeclared, ReviewLimitationCognitive}
 		return out
 	}
-	if att.Authority == nil || len(s.verifiedAuthorityBlockers(bundle, *att)) > 0 {
+	if att.Authority == nil || len(authority.verifiedAuthorityBlockers(bundle, *att)) > 0 {
 		out.Limitations = []string{ReviewLimitationClaimNotVerified, ReviewLimitationCognitive}
 		return out
 	}

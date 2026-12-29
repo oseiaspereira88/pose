@@ -110,7 +110,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 			}
 		}
 	}
-	cutResiduals(s.Root, s.fsys(), s.releaseApproval, &p, selected)
+	cutResiduals(s.Root, s.fsys(), releaseRequestsFor(s).releaseApproval, &p, selected)
 	ds, e := s.ReleaseGovernedRefusal(p.Specs)
 	if e != nil {
 		p.add("actions", "coverage", "unknown", e.Error())
@@ -240,7 +240,7 @@ func (s Store) evaluateCutEvidence(p *ReleasePlan, specs []Spec, targets []Deliv
 		met := true
 		for _, r := range c.Refs {
 			if path, ok := strings.CutPrefix(r, "manual-review:"); ok {
-				digest := s.releaseApproval(ref, c.ID, path)
+				digest := releaseRequestsFor(s).releaseApproval(ref, c.ID, path)
 				if digest == "" {
 					p.add(ref, c.ID, "unknown", "verified approval bound to "+r+" required")
 					met = false
@@ -264,15 +264,15 @@ func releaseProofGap(code string) bool {
 }
 
 // The context is the exact criterion identifier. A file is only a subject.
-func (s Store) releaseApproval(ref, id, path string) string {
-	if ValidateArtifactPathIn(s.fsys(), s.Root, path, false) != nil {
+func (s releaseRequests) releaseApproval(ref, id, path string) string {
+	if ValidateArtifactPathIn(s.files, s.root, path, false) != nil {
 		return ""
 	}
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, path))
+	raw, err := s.files.ReadFile(filepath.Join(s.root, path))
 	if err != nil || strings.TrimSpace(string(raw)) == "" {
 		return ""
 	}
-	views, e := s.ListActionRequests()
+	views, e := s.list()
 	if e != nil {
 		return ""
 	}
@@ -358,4 +358,13 @@ func releaseInputs(projectRoot string, target string, resume bool) (ReleasePolic
 		return policy, nil, "", nil, fmt.Errorf("target %s must be newer than %s", target, previous)
 	}
 	return policy, fragments, previous, evidence, nil
+}
+
+type releaseRequests struct {
+	actionResolutionPolicy
+	list func() ([]ActionRequestView, error)
+}
+
+func releaseRequestsFor(s Store) releaseRequests {
+	return releaseRequests{actionResolutionPolicy: actionResolutionPolicyFor(s), list: s.ListActionRequests}
 }

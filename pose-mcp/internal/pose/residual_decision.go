@@ -89,7 +89,7 @@ func triageReceipt(v ActionRequestView) (TriageReceipt, error) {
 
 // Re-evaluate the recorded answer against current material and policy.
 // The identifiers supplied by the caller are not proof.
-func (s Store) currentTriageAuthority(v ActionRequestView, now time.Time) error {
+func (s actionResolutionPolicy) currentTriageAuthority(v ActionRequestView, now time.Time) error {
 	event := v.Events[len(v.Events)-1]
 	if v.State != ActionStateAnswered || v.SubjectUnknown || v.Satisfaction != SatisfactionSatisfied {
 		return ErrActionNotOpen
@@ -124,7 +124,7 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	if err != nil {
 		return out, err
 	}
-	project, err := s.actionResolutionProjectID()
+	project, err := actionResolutionPolicyFor(s).actionResolutionProjectID()
 	if err != nil {
 		return out, err
 	}
@@ -174,7 +174,7 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	if replay {
 		out.Status = "recorded"
 		out.Validity = last.Decision.validity(now)
-		if out.Validity == "current" && s.currentTriageAuthority(latest, now) != nil {
+		if out.Validity == "current" && actionResolutionPolicyFor(s).currentTriageAuthority(latest, now) != nil {
 			out.Validity = "unknown"
 			out.Reconsider = "authority or evidence no longer confirmed: " + last.Decision.Trigger
 		} else if out.Validity == "expired" || out.Validity == "unknown" {
@@ -202,7 +202,7 @@ func (s Store) triageAction(id, actor, key string, apply bool, now time.Time) (T
 	if d.Until != "" && out.Validity != "current" {
 		return out, fmt.Errorf("expired or invalid validity")
 	}
-	if err := s.currentTriageAuthority(v, now); err != nil {
+	if err := actionResolutionPolicyFor(s).currentTriageAuthority(v, now); err != nil {
 		return out, err
 	}
 	preview, err := s.PreviewResidualTriage(d.Snapshot)

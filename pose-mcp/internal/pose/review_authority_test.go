@@ -174,7 +174,7 @@ func TestABMReviewAuthorityRejectsReplayAndExpiry(t *testing.T) {
 	if _, err := f.store.recordReviewAttestation(att, f.now, true); err == nil || !strings.Contains(err.Error(), "authority claim expired") {
 		t.Fatalf("expired new operation was accepted: %v", err)
 	}
-	if blockers := f.store.atReviewTime(f.now).verifiedAuthorityBlockers(f.bundle, att); !containsSubstring(blockers, "authority claim expired") {
+	if blockers := attestationAuthorityFor(f.store.atReviewTime(f.now)).verifiedAuthorityBlockers(f.bundle, att); !containsSubstring(blockers, "authority claim expired") {
 		t.Fatalf("expired historical claim was accepted: %v", blockers)
 	}
 }

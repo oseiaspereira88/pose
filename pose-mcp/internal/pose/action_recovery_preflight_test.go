@@ -246,7 +246,7 @@ func TestActionRecoveryProofPendingAndStaleApply(t *testing.T) {
 	plain := actionFixture(t)
 	view := openedDecision(t, plain)
 	proposal := answer(view, "human:maintainer", "preserve-v1", "a")
-	_, event, _, err := plain.prepareActionResolutionAgainst(view, proposal, lifecycleNow, false)
+	_, event, _, err := actionResolutionPolicyFor(plain).prepareActionResolutionAgainst(view, proposal, lifecycleNow, false)
 	if err != nil {
 		t.Fatal(err)
 	}

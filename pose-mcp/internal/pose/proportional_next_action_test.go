@@ -35,7 +35,7 @@ func TestProportionalNextAction(t *testing.T) {
 			t.Fatal(err)
 		}
 		o := actionObligation(v.Request.Project, v)
-		o.Handoff = s.actionHandoff(v, actor, now)
+		o.Handoff = actionProjectionFor(s).actionHandoff(v, actor, now)
 		report.Obligations = append(report.Obligations, o)
 		p := proportionalStep(o, "")
 		if p.Interrupt || p.Class != []string{"person", "input", "external-operation", "advisory"}[i] || !o.Handoff.HolderMatch {
@@ -58,7 +58,7 @@ func TestProportionalNextAction(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		h := s.actionHandoff(after, actor, now)
+		h := actionProjectionFor(s).actionHandoff(after, actor, now)
 		b, _ := json.Marshal(h)
 		if strings.Contains(string(b), "private input") || h.Authority != "admitted-under-current-policy" || h.Revision != 2 || h.Digest != v.Request.RequestDigest {
 			t.Fatal(h)
@@ -111,11 +111,11 @@ func TestProportionalNextActionReplay(t *testing.T) {
 	}
 	os.WriteFile(path, []byte("v2"), 0644)
 	stale, e := s.LoadActionRequest(v.Request.ID)
-	if e != nil || s.actionHandoff(stale, actor, now).Limit == "" || nextActionStep(stale).Kind != "replace-request" {
+	if e != nil || actionProjectionFor(s).actionHandoff(stale, actor, now).Limit == "" || nextActionStep(stale).Kind != "replace-request" {
 		t.Fatal(stale, e)
 	}
 	writeActionPolicy(t, s, map[string]any{"schema_version": 1, "roles": map[string][]string{}})
-	if h := s.actionHandoff(v, actor, now); h.HolderMatch || h.Authority != "unknown" {
+	if h := actionProjectionFor(s).actionHandoff(v, actor, now); h.HolderMatch || h.Authority != "unknown" {
 		t.Fatal(h)
 	}
 }
@@ -128,7 +128,7 @@ func TestProportionalNextActionReview(t *testing.T) {
 	r.Review = &ActionReviewRequest{Purpose: DelegationPurposeReview}
 	v := ActionRequestView{Request: r, State: ActionStateOpen, Satisfaction: SatisfactionPending}
 	o := actionObligation("proj.test", v)
-	o.Handoff = s.actionHandoff(v, "human:maintainer", time.Now())
+	o.Handoff = actionProjectionFor(s).actionHandoff(v, "human:maintainer", time.Now())
 	p := proportionalStep(o, "")
 	if p.Class != "agent-review" || p.Limit == "" || p.Handoff.HolderMatch {
 		t.Fatal(p)
