@@ -545,6 +545,38 @@ func SealedBundleInventory(project, revision, root string, records map[string][]
 	return m, nil
 }
 
+// SealedRunInventory binds one non-session witness to its local seal tree.
+// The host must authorize the combined inventory. It does not attest a verdict.
+func SealedRunInventory(project, revision, root string, seals map[string][]byte, witness, record, transcript []byte) (PortableInventory, error) {
+	var zero PortableInventory
+	m, err := RunWitnessInventory(project, revision, witness, record, transcript)
+	if err != nil {
+		return zero, err
+	}
+	tree, err := SealedBundleInventory(project, revision, root, seals)
+	if err != nil {
+		return zero, err
+	}
+	var run ReviewRun
+	var seal ReviewBundle
+	if strictJSONBytes(record, &run) != nil || strictJSONBytes(seals[root], &seal) != nil ||
+		run.BundleID != seal.BundleID || run.BundleDigest != seal.BundleDigest || run.Scope != seal.Payload.Scope.Ref {
+		return zero, ErrEvidenceCorrupt
+	}
+	for i, o := range m.Objects {
+		if o.Path == m.Root {
+			m.Objects[i].Requires = append(o.Requires, root)
+			slices.Sort(m.Objects[i].Requires)
+		}
+	}
+	m.Objects = append(m.Objects, tree.Objects...)
+	slices.SortFunc(m.Objects, func(a, b PortableObject) int { return strings.Compare(a.Path, b.Path) })
+	if _, err = m.validate(); err != nil {
+		return zero, err
+	}
+	return m, nil
+}
+
 // ReadInventory recovers an authorized manifest without a retained source
 // checkout. Its identity must come from the host. A manifest alone does
 // not prove its objects are present: RestoreEvidence verifies those bytes.
