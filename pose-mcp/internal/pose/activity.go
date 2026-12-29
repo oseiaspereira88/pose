@@ -133,8 +133,8 @@ func appendActivityLine(path string, line []byte) error {
 	}
 	defer release()
 	if info, err := os.Lstat(path); err == nil {
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("%s is not a regular file", filepath.Base(path))
+		if !info.Mode().IsRegular() || extraHardLinks(info) {
+			return fmt.Errorf("%s is not a regular file with a single name", filepath.Base(path))
 		}
 		switch {
 		case info.Size() > activityReadMaxBytes:
@@ -175,6 +175,10 @@ func appendActivityLine(path string, line []byte) error {
 			line = append([]byte{'\n'}, line...)
 		}
 	}
+	if err := activityFileIsChecked(f, path); err != nil {
+		_ = f.Close()
+		return err
+	}
 	_, werr := f.Write(line)
 	cerr := f.Close()
 	return errors.Join(werr, cerr)
@@ -191,7 +195,7 @@ func activityFileIsChecked(f *os.File, path string) error {
 	if err != nil {
 		return err
 	}
-	if !opened.Mode().IsRegular() || !named.Mode().IsRegular() || !os.SameFile(opened, named) {
+	if !opened.Mode().IsRegular() || !named.Mode().IsRegular() || !os.SameFile(opened, named) || extraHardLinks(opened) || extraHardLinks(named) {
 		return fmt.Errorf("%s is not the regular file that was checked", filepath.Base(path))
 	}
 	return nil

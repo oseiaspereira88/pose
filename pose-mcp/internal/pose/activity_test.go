@@ -158,3 +158,33 @@ func TestASealedAndReviewedSpecLeavesItsActivity(t *testing.T) {
 		t.Fatalf("R2: sealed %d, dispatched %d, concluded %d", sealed, dispatched, concluded)
 	}
 }
+
+func TestActivityRefusesAliasedGeneration(t *testing.T) {
+	dir := t.TempDir()
+	journal := filepath.Join(dir, "events")
+	alias := filepath.Join(dir, "alias")
+	if err := os.WriteFile(journal, []byte("old\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(journal, alias); err != nil {
+		t.Skip(err)
+	}
+	info, err := os.Stat(journal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !extraHardLinks(info) {
+		t.Skip("link count unavailable")
+	}
+	for _, size := range []int64{4, activityJournalMaxBytes, activityReadMaxBytes + 1} {
+		if err := os.Truncate(alias, size); err != nil {
+			t.Fatal(err)
+		}
+		if err := appendActivityLine(journal, []byte("new\n")); err == nil {
+			t.Fatal("accepted alias", size)
+		}
+		if current, err := os.Stat(journal); err != nil || !os.SameFile(current, info) || current.Size() != size {
+			t.Fatal("changed journal", size, err)
+		}
+	}
+}
