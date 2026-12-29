@@ -11,6 +11,8 @@ package pose
 // as the handoff run's own decision; only the handoff run concludes.
 
 import (
+	"github.com/harne8/pose-mcp/internal/delegation"
+
 	"context"
 	"errors"
 	"fmt"
@@ -199,41 +201,15 @@ func firstLine(s string) string {
 // continues it, so changing agents never widens it (spec
 // pose-delegation-handoff R2, D1).
 func attemptContinuationBudget(runs []ReviewRun, prior ReviewRun, policy ReviewersPolicy) (int, time.Duration, int, time.Duration, error) {
-	var origin *ReviewRun
-	count, spent := 0, time.Duration(0)
-	for i, r := range runs {
-		if r.AttemptID != prior.AttemptID || r.SupersededBy != "" {
-			continue
+	return delegation.ContinuationBudget(runs, prior.AttemptID, func(r ReviewRun) delegation.AttemptRun {
+		return delegation.AttemptRun{AttemptID: r.AttemptID, SupersededBy: r.SupersededBy, StartedAt: r.StartedAt, EndedAt: r.EndedAt, Adapter: r.Adapter, Continues: r.continues() != ""}
+	}, func(agent string) (delegation.Limits, bool) {
+		adapter, ok := policy.Adapters[agent]
+		if !ok || adapter.Resume == nil {
+			return delegation.Limits{}, ok
 		}
-		start, e1 := time.Parse(time.RFC3339Nano, r.StartedAt)
-		end, e2 := time.Parse(time.RFC3339Nano, r.EndedAt)
-		if e1 != nil || e2 != nil || end.Before(start) {
-			return 0, 0, 0, 0, fmt.Errorf("invalid accumulated wall-clock evidence")
-		}
-		spent += end.Sub(start)
-		if r.continues() != "" {
-			count++
-		} else {
-			origin = &runs[i]
-		}
-	}
-	if origin == nil {
-		return 0, 0, 0, 0, fmt.Errorf("pose: the first run of attempt %s is not recorded, so its continuation budget cannot be read", prior.AttemptID)
-	}
-	config, ok := policy.Adapters[origin.Adapter]
-	if !ok {
-		return 0, 0, 0, 0, fmt.Errorf("pose: agent %s, which opened attempt %s, is no longer configured, so its continuation budget cannot be read", origin.Adapter, prior.AttemptID)
-	}
-	limit, total := 3, 60*time.Minute
-	if config.Resume != nil {
-		if config.Resume.MaxResumes > 0 {
-			limit = config.Resume.MaxResumes
-		}
-		if config.Resume.MaxWallTime != "" {
-			total, _ = time.ParseDuration(config.Resume.MaxWallTime)
-		}
-	}
-	return count, spent, limit, total, nil
+		return delegation.Limits{MaxResumes: adapter.Resume.MaxResumes, MaxWallTime: adapter.Resume.MaxWallTime}, true
+	})
 }
 
 // handoffSectionFor reads the predecessor's events and renders its section.

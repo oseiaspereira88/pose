@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/delegation/budget.go
+- created: pose-mcp/internal/delegation/budget_test.go
 - modified: pose-mcp/internal/mcpserver/review_run_provenance_test.go
 - modified: pose-mcp/internal/pose/review_reap_linux.go
 - modified: pose-mcp/internal/pose/review_reap_linux_test.go
@@ -121,6 +123,8 @@ O que não está nos requisitos abaixo.
 R1 exercita seleção automática, identidade e bytes de provas, resultado terminal e ambiente sem sessão. R2 usa a guarda de imports. R3 verifica o contrato de despacho e limites MCP, incluindo prévia, recusas e espera, e goldens históricos de brief.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. R1. O orçamento de retomada e passagem entre agentes usa a origem da tentativa, desconsidera execuções substituídas e recusa histórico incompleto. TestContinuationBudgetAcrossAgents e recortes de Handoff e TaskResume passaram. Persistência e supervisão ainda têm adaptadores em pose. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. Depois de uma falha em dez execuções de TestRunProvenanceMCPReadsCurrentMachineProof, o diagnóstico distingue grupo de processos, varredura do checkout e relatório do shim. O fallback repete inventários completos dentro dos mesmos cinco segundos, sem aceitar resultados parciais nem repetir um encontro positivo. TestCheckoutInventoryUsesOriginalDeadline cobre as fronteiras com relógio controlado. Evidências em knowledge:pose-continuation-12.
 
