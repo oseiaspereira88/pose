@@ -100,7 +100,7 @@ func (s ActivityWriter) recordActivityAt(kind, spec, at string, payload map[stri
 		branch = ""
 	}
 	event := ActivityEvent{
-		Schema: ActivitySchema, Kind: kind, ProjectID: s.projectID(dir), Spec: spec,
+		Schema: ActivitySchema, Kind: kind, ProjectID: activityProjectID(s.root, s.projectID, dir), Spec: spec,
 		Branch: branch, Head: head,
 		Actor: activityActor(s.root), OccurredAt: activityNow().UTC().Format(time.RFC3339Nano),
 		Payload: activityPayload(payload),
@@ -288,11 +288,11 @@ func activityCodexSession() bool {
 // activityProjectID is the project an event belongs to: the federated or
 // declared identity, or else one derived from the repository the journal
 // belongs to, the same for every linked worktree (J09).
-func activityProjectID(s Store, commonDir string) string {
-	if s.Federation.ProjectID != "" {
-		return s.Federation.ProjectID
+func activityProjectID(root, project, commonDir string) string {
+	if project != "" {
+		return project
 	}
-	if id, ok, err := ReadProjectFileIn(NativeFiles(), s.Root); ok && err == nil {
+	if id, ok, err := ReadProjectFileIn(NativeFiles(), root); ok && err == nil {
 		return id
 	}
 	repo := filepath.Clean(commonDir)

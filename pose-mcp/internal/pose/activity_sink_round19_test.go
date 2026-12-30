@@ -26,7 +26,7 @@ func sinkRepo(t *testing.T, sinks string, events ...string) (string, *activitySi
 	t.Cleanup(server.Close)
 	declareSinks(t, root, strings.ReplaceAll(sinks, "SERVER", server.URL))
 	for _, id := range events {
-		if err := Activities(Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, id, nil, id); err != nil {
+		if err := Activities(root, "").RecordActivity(settingapi.ActivitySpecStarted, id, nil, id); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -72,8 +72,8 @@ func TestASinkMovedToAnotherURLStartsAgain(t *testing.T) {
 func TestTheRecordedRootsAreTaken(t *testing.T) {
 	TakeActivityRecorded()
 	a, b := activityRepo(t, "Dev"), activityRepo(t, "Dev")
-	Activities(Store{Root: a}).RecordActivity(settingapi.ActivitySpecStarted, "x", nil, "x")
-	Activities(Store{Root: b}).RecordActivity(settingapi.ActivitySpecStarted, "y", nil, "y")
+	Activities(a, "").RecordActivity(settingapi.ActivitySpecStarted, "x", nil, "x")
+	Activities(b, "").RecordActivity(settingapi.ActivitySpecStarted, "y", nil, "y")
 	roots := TakeActivityRecorded()
 	if len(roots) != 2 || len(TakeActivityRecorded()) != 0 {
 		t.Fatalf("S05: %v", roots)
@@ -126,7 +126,7 @@ func TestAnUnsavedCursorIsReported(t *testing.T) {
 	if statuses, _ := DeliverActivity(context.Background(), root, true); statuses[0].Delivered != 1 {
 		t.Fatalf("%+v", statuses)
 	}
-	Activities(Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "two", nil, "two")
+	Activities(root, "").RecordActivity(settingapi.ActivitySpecStarted, "two", nil, "two")
 	dir := filepath.Join(activityGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir"), activityDeliveryDir)
 	if err := os.Chmod(dir, 0o500); err != nil {
 		t.Fatal(err)

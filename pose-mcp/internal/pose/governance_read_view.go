@@ -286,8 +286,8 @@ func (op *governanceReadViewOperation) route(name, producer, project string) *go
 	pinned := rootStore
 	pinned.Root, pinned.FS = rootPath, view.filesFor(producer)
 	pinned = PinIndexes(pinned)
-	if pinned.snapshots.index != nil {
-		*slot = *pinned.snapshots.index
+	if pinned.capture.snapshots.index != nil {
+		*slot = *pinned.capture.snapshots.index
 		entry.indexPin = slot
 		switch slot.Status {
 		case IndexGenerationCurrent:
@@ -2675,7 +2675,7 @@ func (f *governanceReadViewFiles) GovernanceReadViewRootFor(path string) string 
 // Rebinding a producer drops review-local state. Only a new operation
 // also discards the catalogue and index generation.
 func clearReviewState(s *Store) {
-	s.diagnostic = diagnosticContext{}
+	s.closeout = closeoutContext{ancestors: s.closeout.ancestors}
 	s.capture.view = nil
 	s.review.reuse = nil
 }
@@ -2712,7 +2712,7 @@ func withoutGovernanceReadView(s Store) Store {
 		resolver.snapshots = nil
 		s.Federation.Resolver = &resolver
 	}
-	s.snapshots = readSnapshots{}
+	s.capture.snapshots = readSnapshots{}
 	clearReviewState(&s)
 	return s
 }
@@ -3199,6 +3199,6 @@ func indexObservationFor(s Store) indexObservation {
 		readIndexGeneration: IndexReads(s).ReadIndexGeneration,
 		root:                s.Root,
 		files:               FilesOrNative(s.FS),
-		indexPin:            s.snapshots.index,
+		indexPin:            s.capture.snapshots.index,
 	}
 }

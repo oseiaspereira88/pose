@@ -366,5 +366,5 @@ type releaseRequests struct {
 }
 
 func releaseRequestsFor(s Store) releaseRequests {
-	return releaseRequests{actionResolutionPolicy: actionResolutionPolicyFor(s), list: ActionHistoryFor(s).ListActionRequests}
+	return releaseRequests{actionResolutionPolicy: actionResolutionPolicyFor(s.Root, s.FS, s.Federation), list: ActionHistoryFor(s).ListActionRequests}
 }

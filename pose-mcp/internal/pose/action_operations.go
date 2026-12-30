@@ -39,7 +39,7 @@ type ActionPreparation struct {
 
 func Actions(s Store) ActionPreparation {
 	return ActionPreparation{
-		history: ActionHistoryFor(s), resolution: actionResolutionPolicyFor(s), projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
+		history: ActionHistoryFor(s), resolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation), projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		adopted: ReviewSettingsFor(s.Root, s.FS).AgencyReadinessAdopted, currentBundle: Bundles(s).CurrentReviewBundle,
 	}
 }
@@ -72,7 +72,7 @@ type ActionWriter struct {
 
 func ActionWrites(s Store) ActionWriter {
 	return ActionWriter{
-		actionInputs: actionInputsFor(s), projectID: actionResolutionPolicyFor(s).actionResolutionProjectID,
+		actionInputs: actionInputsFor(s), projectID: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).actionResolutionProjectID,
 		guard: func(operation string, projects []string, run func(guardedActions) error) error {
 			return WithGovernanceWriteGuardForProjects(s, operation, projects, func(guarded Store) error {
 				return run(guardedActions{actionInputs: actionInputsFor(guarded), journal: actionJournalFor(guarded), dispatch: actionDispatchFor(guarded)})

@@ -87,7 +87,7 @@ func TestSpecCatalogueFallbackRetainsNoPrefix(t *testing.T) {
 	governanceWrite(t, root, "a.md", "---\nslug: a\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: z\n---\nlate")
 	s := Store{Root: root}
-	lookup := specView(reviewReaderFor(s), s.snapshots.specs)
+	lookup := specView(reviewReaderFor(s), s.capture.snapshots.specs)
 	for _, budget := range []struct{ entries, text int }{{1, 1024}, {10, 1}} {
 		c := captureSpecCatalogue(s.Root, FilesOrNative(s.FS), SpecDiscoveryFor(s).readSpecLocation, budget.entries, budget.text, catalogueInput)
 		if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
@@ -212,7 +212,7 @@ func TestSpecCatalogueFiftyThousand(t *testing.T) {
 		governanceWrite(t, root, slug+".md", "---\nslug: "+slug+"\nstatus: done\n---\n"+strings.Repeat("x", 1000))
 	}
 	s := withSpecSnapshot(Store{Root: root})
-	c := snapshotCatalogue(s.Root, FilesOrNative(s.FS), s.snapshots.specs, SpecDiscoveryFor(s).readSpecLocation)
+	c := snapshotCatalogue(s.Root, FilesOrNative(s.FS), s.capture.snapshots.specs, SpecDiscoveryFor(s).readSpecLocation)
 	if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
 		t.Fatalf("unexpected retained catalogue: %d, %v", len(c.entries), c.err)
 	}

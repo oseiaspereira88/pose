@@ -399,20 +399,20 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return withGovernanceWriteGuard(s, "storage.checkpoint.restore", func(g Store) error {
+	return withGovernanceWriteGuard(s, "storage.checkpoint.restore", GuardedFiles(func(root string, _ Files) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		p, _, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
+		p, _, err := checkpointRestore(ctx, root, selection, engineEffects().Now())
 		if err != nil || p.Digest != digest {
 			return ErrInstanceFileChanged
 		}
-		dir, err := OpenInstanceDir(g.Root, path.Dir(selection), true)
+		dir, err := OpenInstanceDir(root, path.Dir(selection), true)
 		if err != nil {
 			return err
 		}
 		defer dir.Close()
-		current, q, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
+		current, q, err := checkpointRestore(ctx, root, selection, engineEffects().Now())
 		if err != nil || current != p {
 			return ErrInstanceFileChanged
 		}
@@ -429,7 +429,7 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if err != nil || !ok || sha256Prefixed(raw) != sha256Prefixed(q.Data) {
 			return ErrInstanceFileChanged
 		}
-		cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
+		cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
 		if err != nil {
 			return err
 		}
@@ -439,13 +439,13 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 			return ErrInstanceFileChanged
 		}
 		ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(path.Base(selection), "spec-"), ".json")
-		read := inspectCloseoutCheckpoint(g.Root, ref, true)
-		if read.State != CheckpointValid || !checkpointReferencesMatch(g.Root, *read.Checkpoint) || storageDigest(read.Checkpoint) != storageDigest(decodeCloseoutCheckpoint(g.Root, ref, selection, q.Data).Checkpoint) {
+		read := inspectCloseoutCheckpoint(root, ref, true)
+		if read.State != CheckpointValid || !checkpointReferencesMatch(root, *read.Checkpoint) || storageDigest(read.Checkpoint) != storageDigest(decodeCloseoutCheckpoint(root, ref, selection, q.Data).Checkpoint) {
 			return ErrInstanceFileChanged
 		}
 		if err := cache.Remove(checkpointSlot); err != nil {
 			return err
 		}
 		return syncRootDir(cache)
-	})
+	}))
 }

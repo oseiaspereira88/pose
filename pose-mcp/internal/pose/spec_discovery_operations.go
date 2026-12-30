@@ -16,7 +16,7 @@ type SpecDiscoveryReader struct {
 func SpecDiscoveryFor(s Store) SpecDiscoveryReader {
 	catalogue := Specs(s)
 	return SpecDiscoveryReader{
-		root: s.Root, files: FilesOrNative(s.FS), reviewView: s.capture.view, specs: s.snapshots.specs,
+		root: s.Root, files: FilesOrNative(s.FS), reviewView: s.capture.view, specs: s.capture.snapshots.specs,
 		prepare: func() (SpecDiscoveryReader, error) {
 			v, err := prepareReviewOperationRead(s)
 			if err != nil {

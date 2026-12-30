@@ -79,7 +79,7 @@ func TestGovernanceWriteGuardCanonicalRootOrderAndIndependence(t *testing.T) {
 			return fmt.Errorf("root lock order = %v, want %v", []string{lease.roots[0].key, lease.roots[1].key}, expected)
 		}
 		for _, store := range guarded {
-			if !lease.Covers(store) {
+			if !lease.Covers(store.Root, store.Federation.ProjectID) {
 				return fmt.Errorf("lease did not cover root %s", store.Federation.ProjectID)
 			}
 		}
@@ -257,7 +257,7 @@ func TestGovernanceWriteGuardStoreBindingAndRelease(t *testing.T) {
 		retained = guarded[0]
 		var ok bool
 		lease, ok = ActiveGovernanceLease(retained)
-		if !ok || !lease.Covers(retained) {
+		if !ok || !lease.Covers(retained.Root, retained.Federation.ProjectID) {
 			return errors.New("lease did not bind its authorized Store")
 		}
 		wrongRoot := retained

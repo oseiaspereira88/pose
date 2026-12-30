@@ -23,7 +23,7 @@ func TestAnInvalidEventDoesNotHoldBackTheValidOnes(t *testing.T) {
 	t.Setenv("POSE_ACTIVITY_TOKEN_TEST_ORIGIN", server.URL)
 	declareSinks(t, root, `[{"name":"test","url":"`+server.URL+`/activity","token_env":"POSE_ACTIVITY_TOKEN_TEST"}]`)
 	s := Store{Root: root}
-	if err := Activities(s).RecordActivity(settingapi.ActivitySpecStarted, "one", nil, "one"); err != nil {
+	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecStarted, "one", nil, "one"); err != nil {
 		t.Fatal(err)
 	}
 	dir, err := activityJournalDir(root)
@@ -36,7 +36,7 @@ func TestAnInvalidEventDoesNotHoldBackTheValidOnes(t *testing.T) {
 	}
 	f.WriteString(`{"schema":"` + ActivitySchema + `","event_id":"not-an-id","occurred_at":"2026-12-09T00:00:00Z","kind":"spec.started"}` + "\n")
 	f.Close()
-	if err := Activities(s).RecordActivity(settingapi.ActivitySpecClosed, "one", nil, "close"); err != nil {
+	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecClosed, "one", nil, "close"); err != nil {
 		t.Fatal(err)
 	}
 	statuses, err := DeliverActivity(context.Background(), root, true)

@@ -1740,7 +1740,7 @@ func TestIndexMaterialDoesNotAskTheCloseoutOfALocalEdge(t *testing.T) {
 	}
 	material := s
 
-	material.closeoutChain = nil
+	material.closeout.ancestors = nil
 	asked := false
 	material.FS = closeoutAskingFiles{Files: FilesOrNative(s.FS), asked: &asked}
 	if blockers := acceptance(indexAcceptanceFor(material)); strings.Contains(strings.Join(blockers, "\n"), "closeout-not-terminal") {

@@ -14,7 +14,7 @@ import (
 // explicit review of the remaining adapter surface (pose-store-facade-retired).
 func TestStoreMethodBudget(t *testing.T) {
 	t.Parallel()
-	const maxPublic, maxPrivate, maxExtraFields = 0, 0, 7
+	const maxPublic, maxPrivate, maxExtraFields = 0, 0, 4
 	paths, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
@@ -159,30 +159,48 @@ func TestStoreParameterScope(t *testing.T) {
 			if !ok || fn.Body == nil {
 				continue
 			}
-			for _, param := range fn.Type.Params.List {
-				typ := param.Type
-				if ptr, ok := typ.(*ast.StarExpr); ok {
-					typ = ptr.X
+			checkStoreInputs(t, path, pkg, fn.Name.Name, fn.Type.Params, fn.Body)
+			ast.Inspect(fn.Body, func(n ast.Node) bool {
+				lit, ok := n.(*ast.FuncLit)
+				if !ok {
+					return true
 				}
-				if pkg != "" {
-					sel, ok := typ.(*ast.SelectorExpr)
-					if !ok {
-						continue
-					}
-					prefix, ok := sel.X.(*ast.Ident)
-					if !ok || prefix.Name != pkg {
-						continue
-					}
-					typ = sel.Sel
+				// Only the two adapters that project a guarded or audited Store
+				// onto its files may take the whole binding for this purpose.
+				if pkg == "" && (fn.Name.Name == "GuardedFiles" || fn.Name.Name == "obligationFiles") {
+					return true
 				}
-				if id, ok := typ.(*ast.Ident); !ok || id.Name != "Store" {
-					continue
-				}
-				for _, name := range param.Names {
-					if name.Name != "_" && onlyProjectFiles(fn.Body, name) {
-						t.Errorf("%s: %s can replace Store parameter %s with its required inputs", path, fn.Name, name)
-					}
-				}
+				checkStoreInputs(t, path, pkg, fn.Name.Name+" callback", lit.Type.Params, lit.Body)
+				return true
+			})
+		}
+	}
+}
+
+func checkStoreInputs(t *testing.T, path, pkg, label string, params *ast.FieldList, body *ast.BlockStmt) {
+	t.Helper()
+	for _, param := range params.List {
+		typ := param.Type
+		if ptr, ok := typ.(*ast.StarExpr); ok {
+			typ = ptr.X
+		}
+		if pkg != "" {
+			sel, ok := typ.(*ast.SelectorExpr)
+			if !ok {
+				continue
+			}
+			prefix, ok := sel.X.(*ast.Ident)
+			if !ok || prefix.Name != pkg {
+				continue
+			}
+			typ = sel.Sel
+		}
+		if id, ok := typ.(*ast.Ident); !ok || id.Name != "Store" {
+			continue
+		}
+		for _, name := range param.Names {
+			if name.Name != "_" && onlyProjectFiles(body, name) {
+				t.Errorf("%s: %s can replace Store parameter %s with its required inputs", path, label, name)
 			}
 		}
 	}

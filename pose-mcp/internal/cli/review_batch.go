@@ -961,7 +961,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		// The event is keyed by the state the verb left, so two runs that
 		// leave the batch open with different members advanced are two
 		// events (batch round 19, J07).
-		warnActivity(stderr, posemodel.Activities(posemodel.Store{Root: root}).RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
+		warnActivity(stderr, posemodel.Activities(root, "").RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
 	}
 	if b != nil && len(b.Scopes) > 0 && args[0] != "finish" {
 		projected := *b
@@ -1293,7 +1293,7 @@ func journalRemoval(store posemodel.Store, intent removalIntent, stderr io.Write
 	if intent.Batch != "" {
 		payload["batch"] = intent.Batch
 	}
-	err := posemodel.Activities(store).RecordActivity(settingapi.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
+	err := posemodel.Activities(store.Root, store.Federation.ProjectID).RecordActivity(settingapi.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
 	warnActivity(stderr, err)
 	return err == nil
 }

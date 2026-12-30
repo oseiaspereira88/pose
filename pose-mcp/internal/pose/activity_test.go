@@ -38,11 +38,11 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	s := Store{Root: root}
 	payload := map[string]string{"bundle": "rvb-1", "notes": "free text is dropped", "status": "someone@example.invalid"}
 	for i := 0; i < 2; i++ {
-		if err := Activities(s).RecordActivity(settingapi.ActivityBundleSealed, "alpha", payload, "rvb-1"); err != nil {
+		if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivityBundleSealed, "alpha", payload, "rvb-1"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := Activities(s).RecordActivity(settingapi.ActivitySpecStarted, "beta", nil, "plan-1"); err != nil {
+	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecStarted, "beta", nil, "plan-1"); err != nil {
 		t.Fatal(err)
 	}
 	events, err := ReadActivity(root, ActivityFilter{})
@@ -96,7 +96,7 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	if err := os.Truncate(journal, activityJournalMaxBytes); err != nil {
 		t.Fatal(err)
 	}
-	if err := Activities(s).RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close"); err != nil {
+	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close"); err != nil {
 		t.Fatal(err)
 	}
 	if info, err := os.Stat(journal + ".1"); err != nil || info.Size() != activityJournalMaxBytes {
@@ -109,7 +109,7 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	if err := os.Mkdir(journal, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := Activities(s).RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close-again"); err == nil {
+	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close-again"); err == nil {
 		t.Fatal("R3: an unwritable journal was not reported")
 	}
 }

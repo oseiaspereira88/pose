@@ -129,9 +129,9 @@ func (d PolicyDocs) Write(root string, store Store) error {
 		return governanceGuardError(ErrGovernanceWriteGuardRootBinding, "policy.docs.write", requestedRoot, fmt.Errorf("policy path root %s does not match Store root %s", requestedRoot, storeRoot))
 	}
 	store.Root = requestedRoot
-	return withGovernanceWriteGuard(store, "policy.docs.write", func(guarded Store) error {
-		return d.write(ReviewSettingsFor(guarded.Root, guarded.FS))
-	})
+	return withGovernanceWriteGuard(store, "policy.docs.write", GuardedFiles(func(root string, files Files) error {
+		return d.write(ReviewSettingsFor(root, files))
+	}))
 }
 
 func (d PolicyDocs) write(settings ReviewSettings) error {
@@ -610,9 +610,9 @@ func RecordAdoptionDecision(root, id, decision, reason, date string) error {
 // RecordAdoptionDecisionFor records a full decision, including the request
 // that carried it.
 func RecordAdoptionDecisionFor(root, id string, decision AdoptionDecision) error {
-	return withGovernanceWriteGuard(Store{Root: root}, "policy.adoption-decision.write", func(guarded Store) error {
-		return recordAdoptionDecision(FilesOrNative(guarded.FS), guarded.Root, id, decision)
-	})
+	return withGovernanceWriteGuard(Store{Root: root}, "policy.adoption-decision.write", GuardedFiles(func(root string, files Files) error {
+		return recordAdoptionDecision(FilesOrNative(files), root, id, decision)
+	}))
 }
 
 func recordAdoptionDecision(files Files, root, id string, decision AdoptionDecision) error {
@@ -639,9 +639,9 @@ func recordAdoptionDecision(files Files, root, id string, decision AdoptionDecis
 // SetReviewedVersion records the engine release whose capabilities the
 // project has reviewed.
 func SetReviewedVersionIn(files Files, root, version string) error {
-	return withGovernanceWriteGuard(Store{Root: root, FS: files}, "policy.adoption-decision.write", func(guarded Store) error {
-		return setReviewedVersionIn(FilesOrNative(guarded.FS), guarded.Root, version)
-	})
+	return withGovernanceWriteGuard(Store{Root: root, FS: files}, "policy.adoption-decision.write", GuardedFiles(func(root string, files Files) error {
+		return setReviewedVersionIn(FilesOrNative(files), root, version)
+	}))
 }
 
 func setReviewedVersionIn(files Files, root, version string) error {

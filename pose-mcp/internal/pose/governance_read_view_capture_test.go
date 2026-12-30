@@ -223,22 +223,21 @@ func TestGovernanceReadViewUnknownSummaryExcludesResolutionPaths(t *testing.T) {
 }
 
 func TestGovernanceProducerBindingSeparatesReviewState(t *testing.T) {
-	base := Store{Root: t.TempDir(), snapshots: readSnapshots{specs: &specSnapshot{}, index: &IndexGenerationView{}},
-		capture: reviewCapture{view: &reviewOperationView{}}, review: reviewContext{reuse: newReviewReuseTraversal()},
-		diagnostic: diagnosticContext{memo: &doctorCloseoutMemo{}, trace: &doctorCloseoutTrace{}}}
+	base := Store{Root: t.TempDir(), capture: readCapture{snapshots: readSnapshots{specs: &specSnapshot{}, index: &IndexGenerationView{}}, view: &reviewOperationView{}}, review: reviewContext{reuse: newReviewReuseTraversal()},
+		closeout: closeoutContext{diagnostic: diagnosticContext{memo: &doctorCloseoutMemo{}, trace: &doctorCloseoutTrace{}}}}
 	view := newGovernanceReadView(base.Root, FilesOrNative(base.FS))
 	bound := view.bindProducer(base, "test")
-	if bound.snapshots.specs != base.snapshots.specs || bound.snapshots.index != base.snapshots.index {
+	if bound.capture.snapshots.specs != base.capture.snapshots.specs || bound.capture.snapshots.index != base.capture.snapshots.index {
 		t.Fatal("producer lost the operation catalogue or generation")
 	}
-	if bound.capture.view != nil || bound.review.reuse != nil || bound.diagnostic.memo != nil || bound.diagnostic.trace != nil {
+	if bound.capture.view != nil || bound.review.reuse != nil || bound.closeout.diagnostic.memo != nil || bound.closeout.diagnostic.trace != nil {
 		t.Fatal("producer inherited another review's state")
 	}
-	if base.capture.view == nil || base.review.reuse == nil || base.diagnostic.memo == nil || base.diagnostic.trace == nil {
+	if base.capture.view == nil || base.review.reuse == nil || base.closeout.diagnostic.memo == nil || base.closeout.diagnostic.trace == nil {
 		t.Fatal("binding mutated the caller")
 	}
 	next := withoutGovernanceReadView(bound)
-	if next.snapshots.specs != nil || next.snapshots.index != nil || FilesOrNative(next.FS) != FilesOrNative(base.FS) {
+	if next.capture.snapshots.specs != nil || next.capture.snapshots.index != nil || FilesOrNative(next.FS) != FilesOrNative(base.FS) {
 		t.Fatal("next operation retained the previous capture")
 	}
 }

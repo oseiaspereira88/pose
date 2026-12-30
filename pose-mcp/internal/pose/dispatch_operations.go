@@ -72,10 +72,10 @@ func DispatchRuns(s Store) DispatchRunner {
 				return publishQueueAttempt(v, a, claim, now)
 			},
 			beforePublish: func(a DelegatedReviewAttempt) { beforeAttemptPublished(v, a) },
-			activity:      Activities(v).recordActivityAt, reviewers: planner.reviewers, round: Rounds(v).ReviewRoundOf,
+			activity:      Activities(v.Root, v.Federation.ProjectID).recordActivityAt, reviewers: planner.reviewers, round: Rounds(v).ReviewRoundOf,
 			checkout: func(worktree, scope string) (ReviewBundle, error) {
 				checkout := v
-				checkout.Root, checkout.snapshots.index = worktree, nil
+				checkout.Root, checkout.capture.snapshots.index = worktree, nil
 				return Bundles(checkout).PrepareReviewBundle(scope)
 			},
 		}

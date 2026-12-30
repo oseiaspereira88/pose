@@ -377,8 +377,8 @@ func (r *MaintenanceRound) compactWorkLedger(root string) error {
 	if !r.Admit() || !r.Reserve(info.Size()) {
 		return nil
 	}
-	return withGovernanceWriteGuard(Store{Root: root}, "maintenance.queue", func(g Store) error {
-		cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
+	return withGovernanceWriteGuard(Store{Root: root}, "maintenance.queue", GuardedFiles(func(root string, _ Files) error {
+		cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
 		if err != nil {
 			return err
 		}
@@ -391,7 +391,7 @@ func (r *MaintenanceRound) compactWorkLedger(root string) error {
 		if !os.SameFile(info, current) || !ExclusiveResidueFile(f) || current.Mode().Perm()&0077 != 0 {
 			return ErrInstanceFileChanged
 		}
-		ledger, expect, err := readWorkLedger(g.Root, engineEffects().Now().UTC())
+		ledger, expect, err := readWorkLedger(root, engineEffects().Now().UTC())
 		if err != nil {
 			return err
 		}
@@ -418,5 +418,5 @@ func (r *MaintenanceRound) compactWorkLedger(root string) error {
 		}
 		r.report.ExpiredClaims = len(original.Members) - len(ledger.Members)
 		return nil
-	})
+	}))
 }

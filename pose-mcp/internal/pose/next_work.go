@@ -565,13 +565,13 @@ func publishQueueAttemptWith(s Store, a DelegatedReviewAttempt, claim string, no
 	if claim == "" {
 		return publish(s.Root, a)
 	}
-	return withGovernanceWriteGuard(s, "next.dispatch", func(g Store) error {
+	return withGovernanceWriteGuard(s, "next.dispatch", GuardedFiles(func(root string, _ Files) error {
 		if a.AttemptID == "" || a.AttemptID != attemptIdentity(a) {
 			return errors.New("invalid review attempt")
 		}
-		if err := matchReviewClaim(g.Root, a.Scope, claim, now(), a.AttemptID); err != nil {
+		if err := matchReviewClaim(root, a.Scope, claim, now(), a.AttemptID); err != nil {
 			return err
 		}
-		return publish(g.Root, a)
-	})
+		return publish(root, a)
+	}))
 }

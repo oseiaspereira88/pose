@@ -320,7 +320,7 @@ func replaceIndex(projectRoot string, sourceFS Files, readGeneration func() Inde
 // current the pin is kept and says so, and reads fail with the reason.
 func PinIndexes(s Store) Store {
 	view := IndexReads(s).ReadIndexGeneration()
-	s.snapshots.index = &view
+	s.capture.snapshots.index = &view
 	if readView, ok := FilesOrNative(s.FS).(interface{ GovernanceReadView() *governanceReadView }); ok {
 		if operation := readView.GovernanceReadView().operation; operation != nil {
 			operation.recordIndexPin(s.Root, &view)

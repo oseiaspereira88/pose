@@ -97,8 +97,8 @@ func withDoctorCloseoutMemo(s Store, run func(Store)) {
 	// use current authority and the normal final input audit. The next query
 	// gets a fresh clock and capture; this is no extension of a review budget.
 	// Remote proofs keep their original clock handling and are not memoized.
-	s.diagnostic = diagnosticContext{}
-	if s.capture.view == nil || !s.capture.view.boundTo(s) ||
+	s.closeout.diagnostic = diagnosticContext{}
+	if s.capture.view == nil || !s.capture.view.matches(s.Root, FilesOrNative(s.FS), s.Federation) ||
 		s.Federation.Resolver == nil || s.Federation.Resolver.Roots == nil ||
 		s.Federation.Resolver.Authorize != nil {
 		// A dynamic authorization callback must be asked on every traversal.
@@ -108,7 +108,7 @@ func withDoctorCloseoutMemo(s Store, run func(Store)) {
 	// Fallback retains its existing clock semantics, including a live clock.
 	s = atReviewTime(s, reviewClock(s.review.at))
 	m := &doctorCloseoutMemo{view: s.capture.view, at: reviewClock(s.review.at), entries: map[string]doctorCloseoutEntry{}}
-	s.diagnostic.memo = m
+	s.closeout.diagnostic.memo = m
 	defer func() {
 		m.mu.Lock()
 		defer m.mu.Unlock()
@@ -133,9 +133,9 @@ type receiptLookup struct {
 
 func receiptLookupFor(s Store) receiptLookup {
 	return receiptLookup{
-		context: s.diagnostic, ancestors: s.closeoutChain,
+		context: s.closeout.diagnostic, ancestors: s.closeout.ancestors,
 		eligible: func(m *doctorCloseoutMemo) bool {
-			if s.capture.view != m.view || !m.view.boundTo(s) || s.review.at == nil || !s.review.at.Equal(m.at) ||
+			if s.capture.view != m.view || !m.view.matches(s.Root, FilesOrNative(s.FS), s.Federation) || s.review.at == nil || !s.review.at.Equal(m.at) ||
 				s.Federation.Resolver == nil || s.Federation.Resolver.Authorize != nil {
 				return false
 			}
@@ -149,7 +149,7 @@ func receiptLookupFor(s Store) receiptLookup {
 		},
 		compute: func(ref string, trace *doctorCloseoutTrace) (bool, error) {
 			child := s
-			child.diagnostic.trace = trace
+			child.closeout.diagnostic.trace = trace
 			return AggregateFor(child).computeClosedByReceipt(ref)
 		},
 	}

@@ -287,7 +287,7 @@ func TestIndexMaterialIsNotKeptAcrossAuthorizationOrRegistry(t *testing.T) {
 	if *builds == buildsBefore || ghostDenied == ghostAllowed {
 		t.Fatalf("a changed decision for an unregistered project reused the kept material: builds %d -> %d", buildsBefore, *builds)
 	}
-	keyBefore, ok := keptMaterialKey(store)
+	keyBefore, ok := keptMaterialKey(store.Root, store.Federation)
 	if !ok {
 		t.Fatal("a plain resolver has no key")
 	}
@@ -298,7 +298,7 @@ func TestIndexMaterialIsNotKeptAcrossAuthorizationOrRegistry(t *testing.T) {
 	}
 	narrowed := store
 	narrowed.Federation.Resolver = &narrow
-	if keyAfter, _ := keptMaterialKey(narrowed); keyAfter == keyBefore {
+	if keyAfter, _ := keptMaterialKey(narrowed.Root, narrowed.Federation); keyAfter == keyBefore {
 		t.Fatal("a registry without the foreign project has the same key")
 	}
 }

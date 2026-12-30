@@ -49,11 +49,11 @@ type AggregateReader struct {
 func AggregateFor(s Store) AggregateReader {
 	return AggregateReader{
 		root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver,
-		closeoutTrace: s.diagnostic.trace, closeoutChain: s.closeoutChain,
+		closeoutTrace: s.closeout.diagnostic.trace, closeoutChain: s.closeout.ancestors,
 		dependencies: closeoutDependenciesFor(s),
 		bind: func(project string, resolver *ArtifactResolver, chain []string) AggregateReader {
 			v := s
-			v.Federation.ProjectID, v.Federation.Resolver, v.closeoutChain = project, resolver, chain
+			v.Federation.ProjectID, v.Federation.Resolver, v.closeout.ancestors = project, resolver, chain
 			return AggregateFor(v)
 		},
 		projectID: ProjectFor(s.Root, s.FS).WriteProjectID,

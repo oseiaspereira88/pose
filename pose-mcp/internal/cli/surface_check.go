@@ -353,7 +353,7 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 	if err != nil {
 		return result, err
 	}
-	store := posemodel.Store{Root: root, MemoHits: hits}
+	store := posemodel.WithMemoHits(posemodel.Store{Root: root}, hits)
 	roadmap, err := posemodel.Roadmaps(store.Root, store.FS).Get(slug)
 	if err != nil {
 		return result, err

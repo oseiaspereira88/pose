@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/governance_read_view_git.go
 - modified: pose-mcp/internal/cli/adopt.go
 - modified: pose-mcp/internal/cli/init_delegation.go
 - modified: pose-mcp/internal/cli/mcp_adapter_parity_test.go
@@ -759,6 +760,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-29 · Continuidade 13. R1–3. Vigésima sétima passagem com zero métodos antes e depois. Dez callbacks de domínio passaram a usar dois adaptadores de arquivos. ProjectBinding isola catálogos por produtor. Os quatro campos adicionais agrupam vínculos, captura, revisão e fechamento. TestStoreParameterScope inclui callbacks. Evidências e limites em knowledge:pose-continuation-13.
+
 2026-12-29 · Continuidade 13. R1–3. Vigésima sexta passagem com zero métodos antes e depois. Removidos parâmetros Store de 33 funções do motor, CLI e MCP. TestStoreParameterScope vigia o uso direto de raiz e arquivos. O observador de verificação passou a reviewContext e o teto de campos adicionais caiu de oito para sete. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Vigésima quinta passagem de um método para zero. O teste por AST exige uma declaração de Store e recusa novos métodos. O teto de campos adicionais passou de 12 para 8. A aceitação de insumos de índice ganhou um leitor específico. Seis campos foram reorganizados em três pares com ciclos de vida explícitos. TestProjectBindingIsolatesProducerSnapshots e TestReviewCaptureRenewsRetiredAllowance cobrem isolamento e renovação. Evidências e limites em knowledge:pose-continuation-13.
@@ -839,7 +842,7 @@ A contagem de 664 do briefing não corresponde à base atual.
 ### Requirement trace
 
 - R1 [deferred-integration: resta validar a equivalência no pose-dist] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard test:TestDispatchInventoryPerOperation test:TestDispatchCancellationPrecedesInventory test:TestReleaseWriterRejectsRetiredGuard test:TestQueueDispatchProcess test:TestIndexConsumersKeepProjectionPin test:TestIndexWriterRejectsRetiredGuard test:TestSpecDiscoveryReopensRetiredCatalogue test:TestReviewReadersPinPerOperation test:TestSpecFactReaderKeepsGenerationUntilNextCall test:TestEffectReaderRechecksRestrictions test:TestGovernanceProducerBindingSeparatesReviewState test:TestReviewContextClockAndInventoryLifetime test:TestHistoryScanOwnsKeyedCache test:TestBatchHeadIsLocalToDispatchPlan test:TestProjectBindingIsolatesProducerSnapshots test:TestReviewCaptureRenewsRetiredAllowance test:TestStoreParameterScope
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard test:TestDispatchInventoryPerOperation test:TestDispatchCancellationPrecedesInventory test:TestReleaseWriterRejectsRetiredGuard test:TestQueueDispatchProcess test:TestIndexConsumersKeepProjectionPin test:TestIndexWriterRejectsRetiredGuard test:TestSpecDiscoveryReopensRetiredCatalogue test:TestReviewReadersPinPerOperation test:TestSpecFactReaderKeepsGenerationUntilNextCall test:TestEffectReaderRechecksRestrictions test:TestGovernanceProducerBindingSeparatesReviewState test:TestReviewContextClockAndInventoryLifetime test:TestHistoryScanOwnsKeyedCache test:TestBatchHeadIsLocalToDispatchPlan test:TestProjectBindingIsolatesProducerSnapshots test:TestReviewCaptureRenewsRetiredAllowance test:TestStoreParameterScope test:TestReadCaptureAndCloseoutLifetimes test:TestProjectBindingPinsIndependentCatalogues test:TestFileCallbacksUseSuppliedView
 - R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
@@ -847,10 +850,12 @@ A contagem de 664 do briefing não corresponde à base atual.
 ### Delivered scope
 Entrega parcial em andamento. Desde 3a97c048f, a superfície de Store
 passou de 763 métodos para zero. A contagem por AST cobre os arquivos
-de produção de todas as plataformas. Restam sete campos além de Root e
-FS. O modo de leitura dos insumos do índice foi retirado de Store. Os
-vínculos federados, os snapshots e a captura de revisão agrupam seis
-campos anteriores em três contextos. R1 aguarda a comparação no pose-dist.
-R2 continua parcial. O teste por AST cobre usos diretos nos pacotes
-imediatos de internal. Faltam os repasses indiretos, campos e callbacks
-que possam carregar Store apenas para consultar raiz e arquivos.
+de produção de todas as plataformas. Restam quatro campos além de Root e
+FS. ProjectBinding delimita a autoridade federada. readCapture preserva
+o orçamento de inventário e separa os snapshots por operação.
+reviewContext e closeoutContext distinguem a travessia de verificação
+da cadeia de fechamento. R1 aguarda a comparação no pose-dist.
+R2 continua parcial. O teste por AST cobre parâmetros diretos e callbacks
+nos pacotes imediatos de internal. Dois adaptadores extraem raiz e
+arquivos para os callbacks de domínio. Faltam os repasses por campos,
+aliases e cadeias de chamadas.

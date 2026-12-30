@@ -39,7 +39,7 @@ func TestOneAllowanceBoundsTheMixedReadTotal(t *testing.T) {
 
 	operate := func(limit int64) (jsonErr error, transcriptWhy string, replayErr error, left int64) {
 		budget := newReviewInventoryBudget(limit)
-		store := Store{Root: root, capture: reviewCapture{inventory: budget}}
+		store := Store{Root: root, capture: readCapture{inventory: budget}}
 		for i := 0; i < 2; i++ {
 			if _, err := budget.read(NativeFiles(), record, func() ([]byte, error) { return os.ReadFile(record) }); err != nil {
 				jsonErr = err

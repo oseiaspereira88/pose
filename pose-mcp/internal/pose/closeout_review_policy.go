@@ -354,8 +354,8 @@ func (s AggregateReader) AggregateDependencyClosed(resolver ArtifactResolver, lo
 		// Crossing roots is deliberately not memoized: the local trace's scopes
 		// use the existing unqualified cycle semantics. A remote cut must also
 		// invalidate every enclosing local computation, including on errors.
-		source.diagnostic.trace = s.closeoutTrace
-		source.closeoutChain = s.closeoutChain
+		source.closeout.diagnostic.trace = s.closeoutTrace
+		source.closeout.ancestors = s.closeoutChain
 		owner = AggregateFor(source)
 	}
 	if owner.resolver == nil {
@@ -972,7 +972,7 @@ type closeoutDecisionReader struct {
 func closeoutDecisionReaderFor(s Store) closeoutDecisionReader {
 	// Planning the human requirement must not re-enter the closeout gate.
 	planner := s
-	planner.diagnostic.memo = nil
+	planner.closeout.diagnostic.memo = nil
 	return closeoutDecisionReader{
 		readIndex:  IndexReads(s).ReadIndex,
 		root:       s.Root,
@@ -995,8 +995,8 @@ func closeoutDependenciesFor(s Store) closeoutDependencies {
 	return closeoutDependencies{
 		project:         s.Federation.ProjectID,
 		resolver:        s.Federation.Resolver,
-		closeoutChain:   s.closeoutChain,
-		closeoutTrace:   s.diagnostic.trace,
+		closeoutChain:   s.closeout.ancestors,
+		closeoutTrace:   s.closeout.diagnostic.trace,
 		closedByReceipt: receiptLookupFor(s).closed,
 	}
 }

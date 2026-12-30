@@ -571,10 +571,10 @@ func governanceReviewReadViewMetadata(store Store, view *governanceReadView, aud
 			}
 		}
 	}
-	if store.snapshots.index != nil {
-		switch store.snapshots.index.Status {
+	if store.capture.snapshots.index != nil {
+		switch store.capture.snapshots.index.Status {
 		case IndexGenerationCurrent:
-			indexGeneration = store.snapshots.index.Descriptor.GenerationID
+			indexGeneration = store.capture.snapshots.index.Descriptor.GenerationID
 		case IndexGenerationUnavailable:
 			indexGeneration = "unknown"
 		}

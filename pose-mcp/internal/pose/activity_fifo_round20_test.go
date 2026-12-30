@@ -45,7 +45,7 @@ func TestAJournalFIFOIsRefusedWithoutBlocking(t *testing.T) {
 func TestAnEventAtItsOwnHeadKeepsItsIDAcrossCommits(t *testing.T) {
 	root := activityRepo(t, "dev")
 	store := Store{Root: root}
-	if err := Activities(store).recordActivityAt(settingapi.ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
+	if err := Activities(store.Root, store.Federation.ProjectID).recordActivityAt(settingapi.ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
 		t.Fatal(err)
 	}
 	cmd := exec.Command("git", "-C", root, "commit", "-q", "--allow-empty", "-m", "unrelated")
@@ -53,7 +53,7 @@ func TestAnEventAtItsOwnHeadKeepsItsIDAcrossCommits(t *testing.T) {
 	if out, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	if err := Activities(store).recordActivityAt(settingapi.ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
+	if err := Activities(store.Root, store.Federation.ProjectID).recordActivityAt(settingapi.ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
 		t.Fatal(err)
 	}
 	events, err := ReadActivity(root, ActivityFilter{})

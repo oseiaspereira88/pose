@@ -3,7 +3,7 @@ package pose
 // Keep generation selection at the start of each call. A reusable planner
 // must not retain the first generation it observed across operations.
 func pinIndexesIfNeeded(s Store) Store {
-	if s.snapshots.index == nil {
+	if s.capture.snapshots.index == nil {
 		return PinIndexes(s)
 	}
 	return s

@@ -93,7 +93,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 		guardedByProject := make(map[string]Store, len(stores))
 		for i, id := range ids {
 			store := stores[i]
-			if !lease.Covers(store) {
+			if !lease.Covers(store.Root, store.Federation.ProjectID) {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, errors.New("the carried lease does not cover every material root"))
 			}
 			childLease, ok := ActiveGovernanceLease(store)

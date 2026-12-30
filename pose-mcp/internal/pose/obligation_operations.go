@@ -24,7 +24,7 @@ type ObligationReader struct {
 
 func ObligationsFor(s Store) ObligationReader {
 	return ObligationReader{
-		root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver, indexPin: s.snapshots.index,
+		root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver, indexPin: s.capture.snapshots.index,
 		begin: func() (ObligationReader, *governanceReadView) {
 			base, view := beginGovernanceReadView(s)
 			return ObligationsFor(base), view

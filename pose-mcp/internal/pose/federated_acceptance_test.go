@@ -966,7 +966,7 @@ func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testin
 
 	leaseErr := WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(guarded Store) error {
 		lease, ok := ActiveGovernanceLease(guarded)
-		if !ok || lease == nil || !lease.Covers(guarded) || !lease.Active() {
+		if !ok || lease == nil || !lease.Covers(guarded.Root, guarded.Federation.ProjectID) || !lease.Active() {
 			return fmt.Errorf("closeout did not receive its active lease: lease=%v ok=%v", lease, ok)
 		}
 		if len(lease.roots) != 2 {

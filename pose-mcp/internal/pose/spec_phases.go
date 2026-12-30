@@ -179,7 +179,7 @@ func (s PhaseReader) SpecPhases(scope string) (PhaseReport, error) {
 	if err != nil {
 		return report, err
 	}
-	project := s.projectID(dir)
+	project := activityProjectID(s.root, s.projectID, dir)
 	bySpec := map[string][]ActivityEvent{}
 	for _, e := range events {
 		if e.ProjectID == project && e.Spec != "" {
@@ -534,12 +534,12 @@ type PhaseWriter struct {
 }
 
 func PhaseWrites(s Store) PhaseWriter {
-	return PhaseWriter{root: s.Root, spec: Specs(s).Get, record: Activities(s).RecordActivity}
+	return PhaseWriter{root: s.Root, spec: Specs(s).Get, record: Activities(s.Root, s.Federation.ProjectID).RecordActivity}
 }
 
 type PhaseReader struct {
 	root      string
-	projectID func(string) string
+	projectID string
 	begin     func() phaseInventory
 }
 
@@ -556,7 +556,7 @@ type phaseInventory struct {
 
 // Phases shares a single review inventory within each report.
 func Phases(s Store) PhaseReader {
-	return PhaseReader{root: s.Root, projectID: func(dir string) string { return activityProjectID(s, dir) },
+	return PhaseReader{root: s.Root, projectID: s.Federation.ProjectID,
 		begin: func() phaseInventory {
 			v := WithReviewInventory(s)
 			return phaseInventory{files: FilesOrNative(v.FS), transcripts: runTranscriptsFor(v), runs: ReviewRuns(v),

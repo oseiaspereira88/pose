@@ -87,7 +87,7 @@ func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
 			reader        any
 		}{project, filepath.Clean(s.Root), r.Roots, reader}
 		snapshot, _ := r.snapshots.LoadOrStore(key, &specSnapshot{})
-		s.snapshots.specs = snapshot.(*specSnapshot)
+		s.capture.snapshots.specs = snapshot.(*specSnapshot)
 	}
 	return s
 }
@@ -150,10 +150,10 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 		layout   int
 	}
 	var key directSpecKey
-	if files, ok := r.fsys().(*governanceReadViewFiles); ok && r.snapshots != nil && s.snapshots.specs != nil && ref.Kind == "spec" && files.view.operation != nil {
+	if files, ok := r.fsys().(*governanceReadViewFiles); ok && r.snapshots != nil && s.capture.snapshots.specs != nil && ref.Kind == "spec" && files.view.operation != nil {
 		if source, ok := FilesOrNative(s.FS).(*governanceReadViewFiles); ok && source.view == files.view && source.producer == files.producer && files.view.begin() == nil {
 			defer files.view.end()
-			key = directSpecKey{s.snapshots.specs, files, ref.Slug, InstanceLayoutVersion(s.Root)}
+			key = directSpecKey{s.capture.snapshots.specs, files, ref.Slug, InstanceLayoutVersion(s.Root)}
 			if cached, ok := r.snapshots.Load(key); ok {
 				result := cached.(ArtifactResolution)
 				result.Dependencies = slices.Clone(result.Dependencies)
@@ -163,10 +163,10 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 	}
 	var pending bool
 	var operationID string
-	if s.snapshots.specs != nil {
+	if s.capture.snapshots.specs != nil {
 		// One read of the project's transfer plans for the whole operation.
-		s.snapshots.specs.transfersOnce.Do(func() { s.snapshots.specs.transfers = listTransfers(r.fsys(), s.Root) })
-		operationID, pending = incompleteTransferIn(r.fsys(), s.Root, ref, s.snapshots.specs.transfers)
+		s.capture.snapshots.specs.transfersOnce.Do(func() { s.capture.snapshots.specs.transfers = listTransfers(r.fsys(), s.Root) })
+		operationID, pending = incompleteTransferIn(r.fsys(), s.Root, ref, s.capture.snapshots.specs.transfers)
 	} else {
 		operationID, pending = incompleteTransferFor(r.fsys(), s.Root, ref)
 	}

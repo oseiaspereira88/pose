@@ -2,11 +2,11 @@ package pose
 
 type ActivityWriter struct {
 	root      string
-	projectID func(string) string
+	projectID string
 }
 
-func Activities(s Store) ActivityWriter {
-	return ActivityWriter{root: s.Root, projectID: func(dir string) string { return activityProjectID(s, dir) }}
+func Activities(root, project string) ActivityWriter {
+	return ActivityWriter{root: root, projectID: project}
 }
 
 type RunWriter struct {
@@ -17,5 +17,5 @@ type RunWriter struct {
 }
 
 func RunWrites(s Store) RunWriter {
-	return RunWriter{root: s.Root, files: FilesOrNative(s.FS), evidence: Evidence(s), activity: Activities(s).recordActivityAt}
+	return RunWriter{root: s.Root, files: FilesOrNative(s.FS), evidence: Evidence(s), activity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt}
 }

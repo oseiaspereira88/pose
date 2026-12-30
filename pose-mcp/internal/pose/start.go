@@ -460,7 +460,7 @@ func Starts(s Store) StartReader {
 		readiness: ReadinessFor(s).SpecReadiness, restrictions: EffectsFor(s).GovernedEffectRestrictions,
 		reviewPlan: func(ref string) (ReviewPlan, error) {
 			current := s
-			if current.snapshots.index == nil {
+			if current.capture.snapshots.index == nil {
 				current = PinIndexes(current)
 			}
 			return ReviewPlans(current).ReviewPlan(ref)
@@ -478,7 +478,7 @@ type StartWriter struct {
 }
 
 func StartWrites(s Store) StartWriter {
-	return StartWriter{activity: Activities(s).recordActivityAt, guard: func(operation string, run func(startRecords) error) error {
+	return StartWriter{activity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt, guard: func(operation string, run func(startRecords) error) error {
 		return withGovernanceWriteGuard(s, operation, func(guarded Store) error {
 			return run(startJournal(Starts(guarded)))
 		})

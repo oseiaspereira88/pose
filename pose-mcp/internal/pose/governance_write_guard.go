@@ -109,18 +109,18 @@ func (l *GovernanceWriteLease) Preview() bool {
 	return l != nil && l.preview
 }
 
-// Covers reports whether this lease is bound to the Store's physical root and
+// Covers reports whether this lease is bound to the physical root and
 // project selector. It returns false after the lease is released.
-func (l *GovernanceWriteLease) Covers(store Store) bool {
+func (l *GovernanceWriteLease) Covers(path, project string) bool {
 	if l == nil || !l.active.Load() {
 		return false
 	}
-	root, err := canonicalGovernanceRoot(store.Root)
+	root, err := canonicalGovernanceRoot(path)
 	if err != nil {
 		return false
 	}
 	binding, ok := l.byKey[governanceRootKey(root)]
-	return ok && binding.projectID == store.Federation.ProjectID
+	return ok && binding.projectID == project
 }
 
 // WithGovernanceWriteGuard acquires one non-waiting root guard for every
@@ -191,7 +191,7 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 // cycle bound, so a read-only view can carry but cannot manufacture a lease.
 func ActiveGovernanceLease(s Store) (*GovernanceWriteLease, bool) {
 	lease, present := governanceWriteGuardInFiles(FilesOrNative(s.FS))
-	if !present || !lease.Active() || !lease.Covers(s) {
+	if !present || !lease.Active() || !lease.Covers(s.Root, s.Federation.ProjectID) {
 		return nil, false
 	}
 	return lease, true
@@ -208,7 +208,7 @@ func withGovernanceWriteGuard(s Store, operation string, callback func(Store) er
 		if lease == nil || !lease.Active() {
 			return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 		}
-		if !lease.Covers(s) {
+		if !lease.Covers(s.Root, s.Federation.ProjectID) {
 			return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, "", nil)
 		}
 		// Reuse the explicit lease, but never let an earlier read-only
@@ -563,4 +563,13 @@ func ensureGovernanceLockDirectory(root governanceGuardRoot, path string) error 
 		return errors.New("guard directory changed to a link, non-directory, or escaped the authorized root")
 	}
 	return nil
+}
+
+// GuardedFiles adapts a local writer to either governance guard. Resolve
+// its inputs at invocation so it uses the leased root and fresh file view.
+func GuardedFiles(write func(root string, files Files) error) func(Store) error {
+	if write == nil {
+		return nil
+	}
+	return func(s Store) error { return write(s.Root, s.FS) }
 }

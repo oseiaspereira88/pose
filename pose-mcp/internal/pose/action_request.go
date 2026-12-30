@@ -1083,7 +1083,7 @@ type actionJournal struct {
 func actionJournalFor(s Store) actionJournal {
 	return actionJournal{
 		root: s.Root, files: FilesOrNative(s.FS), load: ActionHistoryFor(s).LoadActionRequest, prepare: Actions(s).PrepareActionRequest,
-		deriveActionView: ActionHistoryFor(s).deriveActionView, checkResolution: actionResolutionPolicyFor(s).prepareActionResolutionAgainst,
+		deriveActionView: ActionHistoryFor(s).deriveActionView, checkResolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).prepareActionResolutionAgainst,
 		verifyFulfillment: Fulfillments(s).verifyFulfillment,
 	}
 }

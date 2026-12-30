@@ -86,7 +86,7 @@ func cmdReviewCheckWithMemoHits(root string, args []string, stdout, stderr io.Wr
 		render(io.Discard, stderr).Failure("pose review-check: " + err.Error())
 		return 1
 	}
-	store.MemoHits = hits
+	store = posemodel.WithMemoHits(store, hits)
 	root, ref = store.Root, localRef
 	eval, err := posemodel.ReviewChecks(store).ReviewCheck(ref)
 	if err != nil {
@@ -319,7 +319,7 @@ func cmdCloseoutCheckWithMemoHits(root string, args []string, stdout, stderr io.
 		render(io.Discard, stderr).Failure("pose closeout-check: " + err.Error())
 		return 1
 	}
-	store.MemoHits = hits
+	store = posemodel.WithMemoHits(store, hits)
 	root, ref = store.Root, localRef
 	state, err := cliCloseoutStateForStore(store, ref)
 	if err != nil {
@@ -2207,7 +2207,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 	}
 	// The close is an activity event (spec pose-activity-events-journal R2).
 	if scope, parseErr := posemodel.ParseScopeRef(ref); parseErr == nil && scope.Kind == "spec" {
-		warnActivity(stderr, posemodel.Activities(store).RecordActivity(settingapi.ActivitySpecClosed, scope.Slug, map[string]string{"status": "done"}, ref))
+		warnActivity(stderr, posemodel.Activities(store.Root, store.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecClosed, scope.Slug, map[string]string{"status": "done"}, ref))
 	}
 	fmt.Fprintf(stdout, "Closed: %s\n", ref)
 	renderCloseNext(render(stdout, stderr), nextCloses(store, ref))

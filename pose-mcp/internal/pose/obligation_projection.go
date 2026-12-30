@@ -253,9 +253,9 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 		{"assessments", func(store Store) ([]Obligation, error) {
 			return assessmentObligations(store.Root, FilesOrNative(store.FS), Assessments(store).ComponentAssessmentFreshness, project, specs), nil
 		}},
-		{"premises", func(store Store) ([]Obligation, error) {
-			return premiseObligations(store.Root, FilesOrNative(store.FS), project, specs)
-		}},
+		{"premises", obligationFiles(func(root string, files Files) ([]Obligation, error) {
+			return premiseObligations(root, FilesOrNative(files), project, specs)
+		})},
 		{"falsifiers", func(store Store) ([]Obligation, error) {
 			return falsifierObligations(FilesOrNative(store.FS), DeliveryFor(store).GetDeliveryIntegrity, project, specs)
 		}},
@@ -268,9 +268,9 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 		{"release", func(store Store) ([]Obligation, error) {
 			return releaseQueueObligations(ReleaseHistory(store).GetReleaseStatus, project)
 		}},
-		{"findings", func(store Store) ([]Obligation, error) {
-			return findingObligations(ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
-		}},
+		{"findings", obligationFiles(func(root string, files Files) ([]Obligation, error) {
+			return findingObligations(ReviewRecordsFor(root, files).ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
+		})},
 		{"action-requests", func(store Store) ([]Obligation, error) {
 			if actionRequestObligationSource == nil {
 				cov := report.producerState["action-requests"]
@@ -285,10 +285,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 	for i, producer := range producers {
 		producerStores[i] = s.producer(view, producer.name)
 		// Bind each federated catalogue to this producer and its audited read view.
-		if resolver := producerStores[i].Federation.Resolver; resolver != nil {
-			pinned := resolver.WithSpecSnapshots()
-			producerStores[i].Federation.Resolver = &pinned
-		}
+		producerStores[i].Federation = producerStores[i].Federation.withSpecSnapshots()
 	}
 	results := make([]produced, len(producers))
 	var wg sync.WaitGroup
@@ -1263,4 +1260,10 @@ func closeoutProjectionFor(s Store) closeoutProjection {
 		root:                     s.Root,
 		files:                    FilesOrNative(s.FS),
 	}
+}
+
+// Keep file-only producers on their own audited view, without passing
+// federation authority or the other producers' caches to the reader.
+func obligationFiles(read func(string, Files) ([]Obligation, error)) func(Store) ([]Obligation, error) {
+	return func(s Store) ([]Obligation, error) { return read(s.Root, s.FS) }
 }

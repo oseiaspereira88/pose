@@ -352,7 +352,7 @@ func TestReviewOperationViewUnkeyedFallbackDropsEarlierAdvisorySnapshot(t *testi
 	prior.review.reuse = newReviewReuseTraversal()
 	prior.capture.view = &reviewOperationView{}
 	err := WithReviewOperationView(prior, func(shared Store) {
-		if shared.snapshots.specs != nil || shared.review.reuse != nil || shared.capture.view != nil {
+		if shared.capture.snapshots.specs != nil || shared.review.reuse != nil || shared.capture.view != nil {
 			t.Fatal("earlier operation state reached live fallback")
 		}
 		specs, err := Specs(shared).List("done", "")

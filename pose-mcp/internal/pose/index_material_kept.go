@@ -80,7 +80,7 @@ func keptIndexMaterialDigest(store Store) (string, bool) {
 		return build(store)
 	}
 	op := view.operation
-	key, keyable := keptMaterialKey(store)
+	key, keyable := keptMaterialKey(store.Root, store.Federation)
 	if !keyable {
 		return build(store)
 	}
@@ -97,7 +97,7 @@ func keptIndexMaterialDigest(store Store) (string, bool) {
 	if found && sameAuthorization(store.Federation.Resolver, entry.authorized) && replayMaterialClosure(op, FilesOrNative(store.FS), entry.closure) {
 		return entry.digest, true
 	}
-	digest, closure, authorized, ok := buildIsolatedMaterial(op, store, build)
+	digest, closure, authorized, ok := buildIsolatedMaterial(op, store.Root, store.Federation, build)
 	if !ok || !sameAuthorization(store.Federation.Resolver, authorized) || !replayMaterialClosure(op, FilesOrNative(store.FS), closure) {
 		// The isolated build could not be proved, or its inputs moved before
 		// the replay: the current operation answers on its own reads.
@@ -115,21 +115,21 @@ func keptIndexMaterialDigest(store Store) (string, bool) {
 // buildIsolatedMaterial builds the material in a fresh read-view operation
 // over the current operation's base binding, and returns its digest and the
 // closure of everything that operation read.
-func buildIsolatedMaterial(op *governanceReadViewOperation, store Store, build func(Store) (string, bool)) (string, []materialRead, map[string]bool, bool) {
+func buildIsolatedMaterial(op *governanceReadViewOperation, root string, binding ProjectBinding, build func(Store) (string, bool)) (string, []materialRead, map[string]bool, bool) {
 	// The isolated operation reads the requested store's root through the
 	// coordinator's base binding; withGovernanceReadView binds the resolver's
 	// files and roots to the isolated operation, so every read the material
 	// makes, a dependency's included, is in its closure.
 	base := op.baseStore
-	base.Root = store.Root
-	resolver, authorized := recordingAuthorization(*store.Federation.Resolver)
-	base.Federation.Resolver, base.Federation.ProjectID = &resolver, store.Federation.ProjectID
+	base.Root = root
+	resolver, authorized := recordingAuthorization(*binding.Resolver)
+	base.Federation.Resolver, base.Federation.ProjectID = &resolver, binding.ProjectID
 	isolatedBase, isolated := beginGovernanceReadView(base)
 	scoped := isolated.bindProducer(isolatedBase, keptMaterialProducer)
-	scoped.Federation.ProjectID = store.Federation.ProjectID
+	scoped.Federation.ProjectID = binding.ProjectID
 	// Only this isolated operation may consume provisional batch results.
 	// Its closure is discarded on any protocol, process or diagnostic error.
-	blobs := &gitBatchReader{root: filepath.Clean(store.Root), governed: true}
+	blobs := &gitBatchReader{root: filepath.Clean(root), governed: true}
 	defer blobs.close()
 	scoped.FS.(*governanceReadViewFiles).materialBlobs = blobs
 	digest, known := build(scoped)
@@ -155,12 +155,12 @@ func buildIsolatedMaterial(op *governanceReadViewOperation, store Store, build f
 // how the material resolves a reference without reading a file, so they are
 // part of the question, not of the closure. Authorization decisions are
 // per-call policy: they are recorded with the entry and asked again on a hit.
-func keptMaterialKey(store Store) (string, bool) {
-	resolver := store.Federation.Resolver
+func keptMaterialKey(root string, binding ProjectBinding) (string, bool) {
+	resolver := binding.Resolver
 	if resolver == nil {
 		return "", false
 	}
-	parts := []string{engineVersion, store.Federation.ProjectID, filepath.Clean(store.Root), fmt.Sprintf("authorize=%v", resolver.Authorize != nil)}
+	parts := []string{engineVersion, binding.ProjectID, filepath.Clean(root), fmt.Sprintf("authorize=%v", resolver.Authorize != nil)}
 	if roots := resolver.Roots; roots != nil {
 		context := roots.Context()
 		parts = append(parts, fmt.Sprintf("default=%s configured=%v strict=%v", context.DefaultProjectID, context.DefaultConfigured, context.StrictSelection))

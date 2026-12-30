@@ -22,7 +22,7 @@ func lockSpecTransferRoots(stores map[string]Store) (func(), error) {
 		if lease == nil || !lease.Active() {
 			return nil, ErrGovernanceWriteGuardReleased
 		}
-		if !lease.Covers(store) {
+		if !lease.Covers(store.Root, store.Federation.ProjectID) {
 			return nil, ErrGovernanceWriteGuardRootBinding
 		}
 		if sharedLease != nil && sharedLease != lease {

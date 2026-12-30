@@ -17,7 +17,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -29,21 +28,11 @@ func ValidateSlug(slug string) error { return core.ValidateSlug(slug) }
 
 // Store reads POSE artifacts from one project root (ADR-013: project-scoped).
 type Store struct {
-	// MemoHits is shared by the views of one hosted command, never by the resident memo.
-	MemoHits *atomic.Int64
-
-	// capture binds the review view and its inventory allowance (spec
-	// pose-inventory-reads-share-one-allowance).
-	capture    reviewCapture
-	review     reviewContext
 	Root       string // project root containing .pose/
 	Federation ProjectBinding
-	diagnostic diagnosticContext
-	// closeoutChain is the chain of local aggregate scopes whose terminal
-	// verification is asking for this one, through their dependency edges:
-	// a scope already in it is a cycle and is not proven closed.
-	closeoutChain []string
-	snapshots     readSnapshots
+	capture    readCapture
+	review     reviewContext
+	closeout   closeoutContext
 	// FS is the filesystem of the operation this store serves (spec
 	// pose-update-dry-run-reports-the-whole-update D2): nil reads and writes
 	// the disk, a preview reads its staged view. A store built from this one
@@ -95,7 +84,7 @@ func (snapshot *specSnapshot) bundleScope(dir, name string) string {
 // withSpecSnapshot returns a store whose spec listing is read once and reused
 // for the rest of the operation. Specs do not change during one read.
 func withSpecSnapshot(s Store) Store {
-	s.snapshots.specs = &specSnapshot{}
+	s.capture.snapshots.specs = &specSnapshot{}
 	return s
 }
 
@@ -112,7 +101,7 @@ func Specs(store Store) specapi.Catalogue {
 		if err != nil {
 			return specapi.View{}, err
 		}
-		return specView(reviewReaderFor(s), s.snapshots.specs), nil
+		return specView(reviewReaderFor(s), s.capture.snapshots.specs), nil
 	}}
 }
 
