@@ -313,7 +313,7 @@ func TestAnExternalConsumerHoldsTheRoadmapOfADeclaredMilestone(t *testing.T) {
 	bindCurrentReviewFixture(t, source)
 	bindCurrentReviewFixture(t, s)
 	identity := ArtifactRef{Kind: "milestone", Slug: "program", Milestone: "core", Project: "coordinator"}
-	_, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(root))
+	_, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), identity, gitHeadAtRoot(root))
 	if !strings.Contains(strings.Join(blockers, " "), "source-review-not-approved") {
 		state, stateErr := Closeouts(s).GetCloseoutState("milestone:program/core")
 		t.Fatalf("a declaration stood as proof with no reviewed roadmap: %v; limitations=%v read_view=%+v state_error=%v", blockers, state.Limitations, state.ReadView, stateErr)
@@ -323,7 +323,7 @@ func TestAnExternalConsumerHoldsTheRoadmapOfADeclaredMilestone(t *testing.T) {
 		t.Fatal(err, roadmap.Blockers)
 	}
 	attestChildReview(t, s, roadmap, reviewFixtureNow.Add(3*time.Minute), "approved")
-	id, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(root))
+	id, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), identity, gitHeadAtRoot(root))
 	if id != roadmap.BundleID || len(blockers) != 0 {
 		t.Fatalf("the review of the roadmap is not the proof: %q %v", id, blockers)
 	}
@@ -425,7 +425,7 @@ func TestARetainedRoadmapDoesNotCoverADeclarationItNeverRead(t *testing.T) {
 			if eval := verifyAndCloseoutAgree(t, s, "roadmap:program"); eval.Approved {
 				t.Fatalf("a retained approval covered a declaration it never read: %+v", eval)
 			}
-			if _, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, ArtifactRef{Kind: "roadmap", Slug: "program", Project: "coordinator"}, gitHeadAtRoot(root)); len(blockers) == 0 {
+			if _, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), ArtifactRef{Kind: "roadmap", Slug: "program", Project: "coordinator"}, gitHeadAtRoot(root)); len(blockers) == 0 {
 				t.Fatal("the approval stood as proof")
 			}
 		})

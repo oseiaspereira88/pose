@@ -358,3 +358,53 @@ func TestReviewWriteScopeApprovalRequiresFreshBundle(t *testing.T) {
 		t.Fatal(projects, err)
 	}
 }
+
+func TestGovernanceWriteGuardPreservesDuplicateInputs(t *testing.T) {
+	first := governanceWriteGuardTestStore(t)
+	first.Federation.ProjectID = "local"
+	second := withSpecSnapshot(first)
+	second.FS = governanceGuardTestFilesWrapper{NativeFiles()}
+	second.closeout.ancestors = []string{"spec:parent"}
+	var saved Store
+	err := WithGovernanceWriteGuard("test.duplicates", []Store{first, second}, func(stores []Store) error {
+		if len(stores) != 2 {
+			t.Fatalf("got %d bindings", len(stores))
+		}
+		left, ok := ActiveGovernanceLease(stores[0])
+		right, other := ActiveGovernanceLease(stores[1])
+		if !ok || !other || left != right || len(left.roots) != 1 {
+			t.Fatal("expected one physical lock shared by both inputs")
+		}
+		saved = stores[1]
+		if saved.capture.snapshots.specs != nil || len(stores[0].closeout.ancestors) != 0 || len(saved.closeout.ancestors) != 1 || saved.closeout.ancestors[0] != "spec:parent" {
+			t.Fatal("guard did not preserve input order and isolate read state")
+		}
+		if saved.FS.(*governanceGuardFiles).Files != second.FS {
+			t.Fatal("duplicate lost its own Files wrapper")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, active := ActiveGovernanceLease(saved); active || second.capture.snapshots.specs == nil {
+		t.Fatal("lease escaped or input changed")
+	}
+}
+
+func TestGovernanceWriteGuardSingleRejectsNestedAcquisition(t *testing.T) {
+	s := governanceWriteGuardTestStore(t)
+	if err := WithSingleGovernanceWriteGuard(s, "test.single", nil); !errors.Is(err, ErrGovernanceWriteGuardInvalid) {
+		t.Fatalf("nil callback: %v", err)
+	}
+	err := WithSingleGovernanceWriteGuard(s, "test.single", func(guarded Store) error {
+		nested := WithSingleGovernanceWriteGuard(guarded, "test.nested", func(Store) error { t.Fatal("nested acquisition ran"); return nil })
+		if !errors.Is(nested, ErrGovernanceWriteGuardReentrant) {
+			t.Fatalf("nested guard: %v", nested)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}

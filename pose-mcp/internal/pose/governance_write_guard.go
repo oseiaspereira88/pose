@@ -130,21 +130,46 @@ func (l *GovernanceWriteLease) Covers(path, project string) bool {
 // be acquired before resource locks. A preview stages through PreviewFiles
 // without creating lock directories or files.
 func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]Store) error) error {
+	var run func([]guardedProject) error
+	if callback != nil {
+		run = func(projects []guardedProject) error {
+			stores := make([]Store, len(projects))
+			for i, project := range projects {
+				stores[i] = project.store()
+			}
+			return callback(stores)
+		}
+	}
+	projects := make([]guardedProject, len(roots))
+	for i, root := range roots {
+		projects[i] = guardedProjectFor(root)
+	}
+	return acquireProjectGuards(operation, projects, run)
+}
+
+func (p guardedProject) detached() guardedProject {
+	p.inputs.files, _ = unwrapGovernanceReadViewFiles(p.inputs.files)
+	p.binding = p.binding.withoutReadView()
+	return p
+}
+
+// Preserve caller order and duplicate entries independently of lock order.
+func acquireProjectGuards(operation string, roots []guardedProject, callback func([]guardedProject) error) error {
 	if callback == nil || strings.TrimSpace(operation) == "" || len(operation) > 96 || strings.ContainsAny(operation, "\r\n\x00") {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("operation and callback are required"))
 	}
 	if len(roots) == 0 {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("no authorized roots were supplied"))
 	}
-	freshRoots := make([]Store, len(roots))
-	for i, store := range roots {
-		if lease, present := governanceWriteGuardInFiles(FilesOrNative(store.FS)); present {
+	freshRoots := make([]guardedProject, len(roots))
+	for i, project := range roots {
+		if lease, present := governanceWriteGuardInFiles(FilesOrNative(project.inputs.files)); present {
 			if lease == nil || !lease.Active() {
 				return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 			}
 			return governanceGuardError(ErrGovernanceWriteGuardReentrant, operation, "", errors.New("pass the existing lease through Store/Files instead of reacquiring it"))
 		}
-		freshRoots[i] = withoutGovernanceReadView(store)
+		freshRoots[i] = project.detached()
 	}
 	roots = freshRoots
 
@@ -170,28 +195,31 @@ func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]S
 	lease.active.Store(true)
 	defer lease.Release()
 
-	guarded := make([]Store, len(roots))
-	for i, store := range roots {
+	for i, project := range roots {
 		binding, ok := lease.byKey[storeKeys[i]]
-		if !ok || binding.projectID != store.Federation.ProjectID {
+		if !ok || binding.projectID != project.binding.ProjectID {
 			return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, "", errors.New("root binding changed during guard preparation"))
 		}
 		// Bind both Files path checks and Store path construction to the same
 		// physical root. Keeping a symlink spelling in Store.Root would make
 		// legitimate writes appear outside the canonical root.
-		store.Root = binding.path
-		store.FS = &governanceGuardFiles{Files: FilesOrNative(store.FS), lease: lease, root: binding.path, projectID: binding.projectID}
-		guarded[i] = store
+		project.root = binding.path
+		project.inputs.files = &governanceGuardFiles{Files: FilesOrNative(project.inputs.files), lease: lease, root: binding.path, projectID: binding.projectID}
+		roots[i] = project
 	}
-	return callback(guarded)
+	return callback(roots)
 }
 
 // ActiveGovernanceLease retrieves the explicit lease from a Store's Files
 // chain. Optional UnderlyingFiles wrappers are followed with a depth and
 // cycle bound, so a read-only view can carry but cannot manufacture a lease.
 func ActiveGovernanceLease(s Store) (*GovernanceWriteLease, bool) {
-	lease, present := governanceWriteGuardInFiles(FilesOrNative(s.FS))
-	if !present || !lease.Active() || !lease.Covers(s.Root, s.Federation.ProjectID) {
+	return guardedProjectFor(s).activeLease()
+}
+
+func (p guardedProject) activeLease() (*GovernanceWriteLease, bool) {
+	lease, present := governanceWriteGuardInFiles(FilesOrNative(p.inputs.files))
+	if !present || !lease.Active() || !lease.Covers(p.root, p.binding.ProjectID) {
 		return nil, false
 	}
 	return lease, true
@@ -217,8 +245,17 @@ func withGovernanceWriteGuard(s Store, operation string, callback func(Store) er
 		// inputs before evaluating under the lease.
 		return callback(withoutGovernanceReadView(s))
 	}
-	return WithGovernanceWriteGuard(operation, []Store{s}, func(stores []Store) error {
-		return callback(stores[0])
+	return WithSingleGovernanceWriteGuard(s, operation, callback)
+}
+
+// WithSingleGovernanceWriteGuard acquires a fresh guard for one authorized
+// project. Like WithGovernanceWriteGuard, it rejects an existing lease.
+func WithSingleGovernanceWriteGuard(s Store, operation string, callback func(Store) error) error {
+	if callback == nil {
+		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("operation and callback are required"))
+	}
+	return acquireProjectGuards(operation, []guardedProject{guardedProjectFor(s)}, func(projects []guardedProject) error {
+		return callback(projects[0].store())
 	})
 }
 
@@ -355,27 +392,27 @@ func (l *GovernanceWriteLease) coversBinding(root, projectID string) bool {
 	return ok && binding.path == root && binding.projectID == projectID
 }
 
-func prepareGovernanceGuardRoots(stores []Store, operation string) ([]governanceGuardRoot, []string, bool, error) {
+func prepareGovernanceGuardRoots(projects []guardedProject, operation string) ([]governanceGuardRoot, []string, bool, error) {
 	previewCount := 0
-	for _, store := range stores {
-		if FilesOrNative(store.FS).Preview() != nil {
+	for _, project := range projects {
+		if FilesOrNative(project.inputs.files).Preview() != nil {
 			previewCount++
 		}
 	}
-	if previewCount != 0 && previewCount != len(stores) {
+	if previewCount != 0 && previewCount != len(projects) {
 		return nil, nil, false, governanceGuardError(ErrGovernanceWriteGuardMixedPreview, operation, "", errors.New("all roots must use preview Files or all roots must use native Files"))
 	}
-	preview := previewCount == len(stores)
+	preview := previewCount == len(projects)
 
-	byKey := make(map[string]governanceGuardRoot, len(stores))
-	storeKeys := make([]string, len(stores))
-	for i, store := range stores {
-		root, err := canonicalGovernanceRoot(store.Root)
+	byKey := make(map[string]governanceGuardRoot, len(projects))
+	storeKeys := make([]string, len(projects))
+	for i, project := range projects {
+		root, err := canonicalGovernanceRoot(project.root)
 		if err != nil {
-			return nil, nil, false, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, store.Federation.ProjectID, err)
+			return nil, nil, false, governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, project.binding.ProjectID, err)
 		}
 		key := governanceRootKey(root)
-		binding := governanceGuardRoot{path: root, key: key, projectID: store.Federation.ProjectID, label: governanceRootLabel(root, store.Federation.ProjectID)}
+		binding := governanceGuardRoot{path: root, key: key, projectID: project.binding.ProjectID, label: governanceRootLabel(root, project.binding.ProjectID)}
 		if prior, exists := byKey[key]; exists {
 			if prior.projectID != binding.projectID {
 				return nil, nil, false, governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, binding.label, errors.New("one physical root was selected with different project bindings"))

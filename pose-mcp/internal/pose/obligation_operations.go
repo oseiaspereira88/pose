@@ -10,7 +10,7 @@ type ObligationReader struct {
 	indexPin     *IndexGenerationView
 	begin        func() (ObligationReader, *governanceReadView)
 	projection   func(*governanceReadView) ObligationReader
-	producer     func(*governanceReadView, string) Store
+	inputs       readContinuation
 	currentFiles func() Files
 	readIndex    indexFileReader
 	discover     func(*SourceCoverage) ([]Spec, error)
@@ -32,13 +32,32 @@ func ObligationsFor(s Store) ObligationReader {
 		projection: func(view *governanceReadView) ObligationReader {
 			return ObligationsFor(PinIndexes(view.bindProducer(s, "projection")))
 		},
-		producer: func(view *governanceReadView, name string) Store {
-			return withSpecSnapshot(view.bindProducer(s, name))
-		},
+		inputs:       continuationFor(s),
 		currentFiles: func() Files { return FilesOrNative(withoutGovernanceReadView(s).FS) },
 		readIndex:    IndexReads(s).ReadIndex, discover: SpecDiscoveryFor(s).discoverSpecs, roadmap: Roadmaps(s.Root, s.FS).Get,
 		members: closeoutMembersFor(s), history: reviewHistoryReaderFor(s),
 		milestones: Progress(s).MilestonesWithTerminalMembers, closed: receiptLookupFor(s).closed,
 		unreviewed: scopeLifecycleFor(s).declaredUnreviewed,
 	}
+}
+
+// Bind resolver roots before fan-out. Each worker opens its own spec cache
+// while retaining the generation pinned by the projection.
+type obligationProducerInputs struct {
+	files   Files
+	binding ProjectBinding
+}
+
+func (s ObligationReader) producerInputs(view *governanceReadView, name string) obligationProducerInputs {
+	files := view.filesFor(name)
+	binding := ProjectBinding{ProjectID: s.project, Resolver: s.resolver}
+	return obligationProducerInputs{files: files, binding: binding.forProducer(files, view.operation, name).withSpecSnapshots()}
+}
+
+func (s ObligationReader) openProducer(inputs obligationProducerInputs) Store {
+	continuation := s.inputs
+	continuation.files = inputs.files
+	store := continuation.store(s.root, inputs.binding)
+	store.capture.snapshots.index = s.indexPin
+	return withSpecSnapshot(store)
 }

@@ -109,7 +109,7 @@ func TestFileCallbacksUseSuppliedView(t *testing.T) {
 func TestReadCoordinatorsDoNotRetainStore(t *testing.T) {
 	t.Parallel()
 	store := reflect.TypeOf(Store{})
-	for _, value := range []any{governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}, Roots{}, guardedProject{}, governanceRootVectorFiles{}, governanceRootFile{}} {
+	for _, value := range []any{federatedProofReader{}, obligationProducerInputs{}, ObligationReader{}, governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}, Roots{}, guardedProject{}, governanceRootVectorFiles{}, governanceRootFile{}} {
 		typ := reflect.TypeOf(value)
 		for i := 0; i < typ.NumField(); i++ {
 			field := typ.Field(i)
@@ -166,5 +166,30 @@ func TestOrdinaryReviewViewCannotOpenScope(t *testing.T) {
 	})
 	if refused == nil {
 		t.Fatal("ordinary view did not reject scope")
+	}
+}
+
+func TestObligationProducerInputsShareOnlyPinnedGeneration(t *testing.T) {
+	t.Parallel()
+	root := t.TempDir()
+	resolver := ArtifactResolver{Authorize: func(id string) bool { return id == "local" }}.WithSpecSnapshots()
+	base := withSpecSnapshot(Store{Root: root, Federation: ProjectBinding{ProjectID: "local", Resolver: &resolver}})
+	base.capture.snapshots.index = &IndexGenerationView{}
+	reader := ObligationsFor(base)
+	view := newGovernanceReadView(root, NativeFiles())
+	a := reader.openProducer(reader.producerInputs(view, "readiness"))
+	b := reader.openProducer(reader.producerInputs(view, "closeout"))
+	if a.FS == b.FS || a.capture.snapshots.specs == b.capture.snapshots.specs || a.Federation.Resolver.snapshots == b.Federation.Resolver.snapshots {
+		t.Fatal("workers share an observation or spec catalogue")
+	}
+	for _, worker := range []Store{a, b} {
+		pins := worker.capture.snapshots
+		r := worker.Federation.Resolver
+		if pins.index != base.capture.snapshots.index || pins.specs == nil || pins.specs == base.capture.snapshots.specs || r.snapshots == nil || r.snapshots == resolver.snapshots {
+			t.Fatal("worker lost the index pin or reused a parent catalogue")
+		}
+		if r.FS != worker.FS || !r.Authorize("local") || r.Authorize("peer") {
+			t.Fatal("worker lost its audited files or expanded authorization")
+		}
 	}
 }

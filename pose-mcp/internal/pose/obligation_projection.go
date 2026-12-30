@@ -281,22 +281,21 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 			return actionRequestObligationSource(store, project, specs, q.Scope == "", report.producerState["action-requests"], actionObservation{holder: q.Holder, at: observedAt})
 		}},
 	}
-	producerStores := make([]Store, len(producers))
+	inputs := make([]obligationProducerInputs, len(producers))
 	for i, producer := range producers {
-		producerStores[i] = s.producer(view, producer.name)
-		// Bind each federated catalogue to this producer and its audited read view.
-		producerStores[i].Federation = producerStores[i].Federation.withSpecSnapshots()
+		inputs[i] = s.producerInputs(view, producer.name)
 	}
 	results := make([]produced, len(producers))
 	var wg sync.WaitGroup
 	for i := range producers {
 		wg.Add(1)
-		go func(i int, store Store) {
+		go func(i int) {
+			store := s.openProducer(inputs[i])
 			defer wg.Done()
 			started := engineEffects().Now()
 			items, err := producers[i].fn(store)
 			results[i] = produced{items: items, err: err, duration: time.Since(started).Seconds()}
-		}(i, producerStores[i])
+		}(i)
 	}
 	wg.Wait()
 	if len(assurance) > 0 {

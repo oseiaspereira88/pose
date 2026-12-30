@@ -608,7 +608,7 @@ func TestCloseoutReviewPolicyFederatedReceiptProof(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
 	ref := "milestone:program/core"
 	identity := ArtifactRef{Kind: "milestone", Slug: "program", Milestone: "core", Project: "coordinator"}
-	if _, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(s.Root)); len(blockers) == 0 {
+	if _, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), identity, gitHeadAtRoot(s.Root)); len(blockers) == 0 {
 		t.Fatal("an exempt milestone without its receipt was federated as closed")
 	}
 	state, err := Closeouts(s).GetCloseoutState(ref)
@@ -622,7 +622,7 @@ func TestCloseoutReviewPolicyFederatedReceiptProof(t *testing.T) {
 	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 		t.Fatal(err)
 	}
-	id, digest, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(s.Root))
+	id, digest, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), identity, gitHeadAtRoot(s.Root))
 	if len(blockers) != 0 || id != "closeout-receipt:"+ref || !strings.HasPrefix(digest, "sha256:") {
 		t.Fatalf("the receipt of an exempt close did not prove it to a consumer: %s %s %v", id, digest, blockers)
 	}

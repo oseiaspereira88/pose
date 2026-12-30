@@ -424,7 +424,7 @@ func (s AcceptanceReader) federatedAcceptance(projectID string, coordinator Arti
 			accepted, trusted := policy.TrustedProjects[proven.Project]
 			proofInputsReady := graphValid && statusDone && artifactValid && pinErr == nil && policy.Enabled && trusted && accepted == pin && gitlinkValid
 			if proofInputsReady {
-				bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, proofBlockers := federatedSourceProof(s.files, source, proven, resolved.Revision)
+				bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, proofBlockers := federatedProofFor(source).prove(s.files, proven, resolved.Revision)
 				entry.ReviewBundleID, entry.ReviewBundleDigest = bundleID, bundleDigest
 				entry.ImplementationDigest, entry.PlanDigest = subjectDigest, planDigest
 				entry.GoverningContracts, entry.Evidence = contracts, evidence
@@ -590,7 +590,7 @@ func federatedGitlinkMatches(parent, child string, revision string) bool {
 	return federatedGitlinkMatchesIn(NativeFiles(), parent, child, revision)
 }
 
-// federatedSourceProofResult is what federatedSourceProof answers.
+// federatedSourceProofResult is what the source proof reader returns.
 type federatedSourceProofResult struct {
 	BundleID, BundleDigest, SubjectDigest, PlanDigest string
 	Contracts                                         []string
@@ -598,19 +598,32 @@ type federatedSourceProofResult struct {
 	Blockers                                          []string
 }
 
-// federatedSourceProof proves one federated dependency from its source's
+type federatedProofReader struct {
+	root     string
+	closeout func(string) (CloseoutState, error)
+	verify   func(string) (ReviewBundleVerification, error)
+	sealed   func(*ReviewBundle) bool
+	spec     func(string) (*Spec, error)
+}
+
+func federatedProofFor(s Store) federatedProofReader {
+	return federatedProofReader{root: s.Root, closeout: Closeouts(s).GetCloseoutState,
+		verify: Verification(s).VerifyReviewBundle, sealed: closeoutMembersFor(s).sealedDeclarationHolds, spec: Specs(s).Get}
+}
+
+// prove verifies one federated dependency from its source's
 // review. A closeout asks it for the same dependency from several roadmaps
 // (64 proofs, 39 distinct, in one harne8 closeout); within one read-view
 // operation the answer is a function of that operation's reads, so it is
 // computed once per operation and producer, like the review ledger (spec
 // pose-federated-source-proof-is-computed-once-per-operation).
-func federatedSourceProof(files Files, source Store, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
+func (source federatedProofReader) prove(files Files, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
 	// The key holds the whole identity, every field of it, so two scopes that
 	// differ in any field (two milestones of one roadmap) are proved apart
 	// (review F2).
-	key := "federated-source-proof\x00" + filepath.Clean(source.Root) + "\x00" + fmt.Sprintf("%#v", identity) + "\x00" + pinnedRevision
+	key := "federated-source-proof\x00" + filepath.Clean(source.root) + "\x00" + fmt.Sprintf("%#v", identity) + "\x00" + pinnedRevision
 	result, _, memoErr := memoizedLedgerRead(files, key, func() (federatedSourceProofResult, error) {
-		bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, blockers := computeFederatedSourceProof(files, source, identity, pinnedRevision)
+		bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, blockers := source.compute(files, identity, pinnedRevision)
 		return federatedSourceProofResult{bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, blockers}, nil
 	})
 	if memoErr != nil {
@@ -620,11 +633,11 @@ func federatedSourceProof(files Files, source Store, identity ArtifactRef, pinne
 	return result.BundleID, result.BundleDigest, result.SubjectDigest, result.PlanDigest, result.Contracts, result.Evidence, result.Blockers
 }
 
-// computeFederatedSourceProof reads the source's closeout state and review
+// compute reads the source's closeout state and review
 // and proves the dependency from them.
-func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
+func (source federatedProofReader) compute(files Files, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
 	scope := localFederatedScope(identity)
-	state, err := Closeouts(source).GetCloseoutState(scope)
+	state, err := source.closeout(scope)
 	if err != nil || !state.Terminal {
 		return "", "", "", "", nil, nil, []string{scope + ":source-closeout-not-terminal"}
 	}
@@ -640,19 +653,19 @@ func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef
 		}
 		return "closeout-receipt:" + scope, "sha256:" + digestHex(raw), receipt.SubjectDigest, receipt.PolicyDigest, nil, nil, nil
 	}
-	verification, err := Verification(source).VerifyReviewBundle(scope)
+	verification, err := source.verify(scope)
 	// A milestone its roadmap declares has no review of its own: what a consumer can
 	// hold is the review of that roadmap, which sealed the declaration.
 	if err == nil && identity.Kind == "milestone" && strings.HasPrefix(verification.ApprovalOrigin, "declared:") {
-		verification, err = Verification(source).VerifyReviewBundle("roadmap:" + identity.Slug)
+		verification, err = source.verify("roadmap:" + identity.Slug)
 	}
-	if err != nil || !verification.Fresh || !verification.Approved || verification.Bundle == nil || verification.Attestation == nil || !closeoutMembersFor(source).sealedDeclarationHolds(verification.Bundle) {
+	if err != nil || !verification.Fresh || !verification.Approved || verification.Bundle == nil || verification.Attestation == nil || !source.sealed(verification.Bundle) {
 		return "", "", "", "", nil, nil, []string{scope + ":source-review-not-approved"}
 	}
 	bundle := verification.Bundle
-	eligible := federatedSourceEvidenceEligibilityIn(files, source.Root, pinnedRevision, bundle.Payload.Subject.Head)
+	eligible := federatedSourceEvidenceEligibilityIn(files, source.root, pinnedRevision, bundle.Payload.Subject.Head)
 	if identity.Kind == "spec" {
-		spec, err := Specs(source).Get(identity.Slug)
+		spec, err := source.spec(identity.Slug)
 		if err != nil {
 			return "", "", "", "", nil, nil, []string{scope + ":unavailable-artifact"}
 		}
@@ -660,7 +673,7 @@ func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef
 		if err != nil || len(targets) == 0 {
 			return bundle.BundleID, bundle.BundleDigest, bundle.Payload.Subject.ImplementationDigest, bundle.Payload.Plan.PlanDigest, bundle.Payload.GoverningContracts, nil, []string{scope + ":source-delivery-target-missing"}
 		}
-		profiles, err := loadFederatedDeliveryProfiles(files, source.Root)
+		profiles, err := loadFederatedDeliveryProfiles(files, source.root)
 		if err != nil {
 			return bundle.BundleID, bundle.BundleDigest, bundle.Payload.Subject.ImplementationDigest, bundle.Payload.Plan.PlanDigest, bundle.Payload.GoverningContracts, nil, []string{scope + ":source-delivery-profile-unavailable"}
 		}

@@ -226,13 +226,14 @@ func onlyProjectFiles(body *ast.BlockStmt, param *ast.Ident) bool {
 	return limited
 }
 
-// Check local maps as well as fields, including platform-specific files.
+// Check local collections as well as fields, including platform-specific files.
 func TestStoreProjectMaps(t *testing.T) {
 	t.Parallel()
 	paths, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
+	var publicSlices int
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
@@ -242,19 +243,41 @@ func TestStoreProjectMaps(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
+		var adapter *ast.FuncDecl
 		ast.Inspect(file, func(node ast.Node) bool {
-			m, ok := node.(*ast.MapType)
-			if !ok {
+			var element ast.Expr
+			switch n := node.(type) {
+			case *ast.FuncDecl:
+				if n.Recv == nil && n.Name.Name == "WithGovernanceWriteGuard" {
+					adapter = n
+				}
+				return true
+			case *ast.MapType:
+				element = n.Value
+			case *ast.ArrayType:
+				element = n.Elt
+			default:
 				return true
 			}
-			v := ast.Unparen(m.Value)
-			if ptr, ok := v.(*ast.StarExpr); ok {
-				v = ast.Unparen(ptr.X)
+			element = ast.Unparen(element)
+			ptr, pointer := element.(*ast.StarExpr)
+			if pointer {
+				element = ast.Unparen(ptr.X)
 			}
-			if id, ok := v.(*ast.Ident); ok && id.Name == "Store" {
-				t.Errorf("%s: map values must use project-specific capabilities instead of Store", fset.Position(m.Pos()))
+			id, ok := element.(*ast.Ident)
+			if !ok || id.Name != "Store" {
+				return true
+			}
+			// Two parameters and one result allocation preserve the public contract.
+			if a, ok := node.(*ast.ArrayType); ok && a.Len == nil && !pointer && adapter != nil && adapter.Pos() < a.Pos() && a.End() <= adapter.End() {
+				publicSlices++
+			} else {
+				t.Errorf("%s: use project-specific inputs for collections of Store", fset.Position(node.Pos()))
 			}
 			return true
 		})
+	}
+	if publicSlices > 3 {
+		t.Errorf("guard adapter uses %d Store slices, maximum 3", publicSlices)
 	}
 }

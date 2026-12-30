@@ -62,7 +62,7 @@ func withSpecTransferWriteGuard(resolver ArtifactResolver, plan SpecTransferPlan
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
-	stores := make([]Store, 0, len(plan.AffectedProjects))
+	targets := make([]guardedProject, 0, len(plan.AffectedProjects))
 	for _, id := range plan.AffectedProjects {
 		if !authorizedProjects[id] {
 			return specTransferError("write-authorization-required")
@@ -78,12 +78,12 @@ func withSpecTransferWriteGuard(resolver ArtifactResolver, plan SpecTransferPlan
 		if FilesOrNative(store.FS).Preview() != nil {
 			return governanceGuardError(ErrGovernanceWriteGuardUnsupported, operation, id, errors.New("spec transfer writes require native Files"))
 		}
-		stores = append(stores, store)
+		targets = append(targets, guardedProjectFor(store))
 	}
-	return WithGovernanceWriteGuard(operation, stores, func(guarded []Store) error {
+	return acquireProjectGuards(operation, targets, func(guarded []guardedProject) error {
 		guardedByProject := make(guardedProjects, len(plan.AffectedProjects))
 		for i, id := range plan.AffectedProjects {
-			guardedByProject[id] = guardedProjectFor(guarded[i])
+			guardedByProject[id] = guarded[i]
 		}
 		guardedResolver := resolver
 		guardedResolver.Roots = resolver.Roots.withGuardedProjects(guardedByProject)

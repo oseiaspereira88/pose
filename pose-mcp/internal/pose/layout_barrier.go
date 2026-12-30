@@ -223,7 +223,7 @@ func RepairLayoutBarrier(root string) ([]string, error) {
 		return nil, nil
 	}
 	var left []string
-	err := WithGovernanceWriteGuard("layout.barrier", []Store{{Root: root}}, func([]Store) error {
+	err := WithSingleGovernanceWriteGuard(Store{Root: root}, "layout.barrier", func(Store) error {
 		var err error
 		left, err = EnsureLayoutBarrier(root)
 		return err

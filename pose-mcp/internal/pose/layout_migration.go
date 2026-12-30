@@ -1522,6 +1522,6 @@ type LayoutMigrator struct {
 func LayoutFor(s Store) LayoutMigrator {
 	return LayoutMigrator{root: s.Root, files: FilesOrNative(s.FS),
 		guard: func(op string, run func(LayoutMigrator) error) error {
-			return WithGovernanceWriteGuard(op, []Store{s}, func(stores []Store) error { return run(LayoutFor(stores[0])) })
+			return WithSingleGovernanceWriteGuard(s, op, func(guarded Store) error { return run(LayoutFor(guarded)) })
 		}}
 }

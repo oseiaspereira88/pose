@@ -55,7 +55,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 		return governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, "", errors.New("federated roots are unavailable"))
 	}
 
-	stores := make([]Store, 0, len(ids))
+	targets := make([]guardedProject, 0, len(ids))
 	canonical := make(map[string]string, len(ids))
 	for _, id := range ids {
 		store := s
@@ -84,7 +84,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 			return governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, id, err)
 		}
 		canonical[id] = root
-		stores = append(stores, store)
+		targets = append(targets, guardedProjectFor(store))
 	}
 	// Both acquisition paths install the same project restriction and file
 	// routing. Only the caller that acquired the lease may release it.
@@ -109,28 +109,28 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 		if lease == nil || !lease.Active() {
 			return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 		}
-		guardedByProject := make(guardedProjects, len(stores))
+		guardedByProject := make(guardedProjects, len(targets))
 		for i, id := range ids {
-			store := stores[i]
-			if !lease.Covers(store.Root, store.Federation.ProjectID) {
+			target := targets[i]
+			if !lease.Covers(target.root, target.binding.ProjectID) {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, errors.New("the carried lease does not cover every material root"))
 			}
-			childLease, ok := ActiveGovernanceLease(store)
+			childLease, ok := target.activeLease()
 			if !ok || childLease != lease {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, errors.New("material store does not carry the same explicit lease"))
 			}
-			guardedByProject[id] = guardedProjectFor(withoutGovernanceReadView(store))
+			guardedByProject[id] = target.detached()
 		}
 		return run(guardedByProject)
 	}
-	return WithGovernanceWriteGuard(operation, stores, func(guarded []Store) error {
+	return acquireProjectGuards(operation, targets, func(guarded []guardedProject) error {
 		guardedByProject := make(guardedProjects, len(guarded))
 		for i, id := range ids {
-			store := guarded[i]
-			if root, err := canonicalGovernanceRoot(store.Root); err != nil || governanceRootKey(root) != governanceRootKey(canonical[id]) {
+			target := guarded[i]
+			if root, err := canonicalGovernanceRoot(target.root); err != nil || governanceRootKey(root) != governanceRootKey(canonical[id]) {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, err)
 			}
-			guardedByProject[id] = guardedProjectFor(store)
+			guardedByProject[id] = target
 		}
 		if resolver.Roots != nil {
 			// Recheck the configured bindings after lock acquisition, then overlay
