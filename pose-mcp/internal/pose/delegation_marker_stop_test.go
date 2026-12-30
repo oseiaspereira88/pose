@@ -49,7 +49,7 @@ func TestAStoppedRunsHeartbeatCannotBringItsMarkerBack(t *testing.T) {
 			}
 			return nil
 		}
-		stop, _, err := s.markDelegationActive(activeRun(attempt), func() {})
+		stop, _, err := markDelegationActive(s.Root, activeRun(attempt), func() {})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -103,11 +103,11 @@ func TestAStoppedRunsHeartbeatCannotBringItsMarkerBack(t *testing.T) {
 	PublishBeforeReplace, PublishSyncHook = nil, nil
 	delegationStopRequested = func() {}
 	ctx, cancel := context.WithCancel(context.Background())
-	stop, cancelled, err := s.markDelegationActive(activeRun("att-cancel"), cancel)
+	stop, cancelled, err := markDelegationActive(s.Root, activeRun("att-cancel"), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.RequestDelegationCancel("att-cancel"); err != nil {
+	if _, err := (DelegationActivity{Root: s.Root}).RequestDelegationCancel("att-cancel"); err != nil {
 		t.Fatal(err)
 	}
 	select {

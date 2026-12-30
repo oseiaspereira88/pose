@@ -120,11 +120,11 @@ func ReadProjectFile(root string) (string, bool, error) {
 // repositories may already reference the project by it.
 func WriteProjectFileIn(files Files, root, id, name string) (bool, error) {
 	written := false
-	err := (Store{Root: root, FS: files}).withGovernanceWriteGuard("project.identity.write", func(guarded Store) error {
+	err := withGovernanceWriteGuard(Store{Root: root, FS: files}, "project.identity.write", GuardedFiles(func(root string, files Files) error {
 		var err error
-		written, err = writeProjectFileIn(guarded.fsys(), guarded.Root, id, name)
+		written, err = writeProjectFileIn(FilesOrNative(files), root, id, name)
 		return err
-	})
+	}))
 	return written, err
 }
 

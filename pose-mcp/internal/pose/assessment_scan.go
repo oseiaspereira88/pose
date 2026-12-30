@@ -41,11 +41,11 @@ func shouldSkipAssessmentDir(name string) bool {
 // projectLabel names the project in generated reports. A report is committed, so
 // it says what the project declares and not where this checkout happens to live:
 // the same project is reached through clones and worktrees of any name.
-func (s Store) projectLabel() string {
-	if name := declaredProjectName(s.fsys(), s.Root); name != "" {
+func projectLabel(projectRoot string, sourceFS Files) string {
+	if name := declaredProjectName(sourceFS, projectRoot); name != "" {
 		return name
 	}
-	abs, err := filepath.Abs(s.Root)
+	abs, err := filepath.Abs(projectRoot)
 	if err != nil {
 		return "project"
 	}
@@ -82,7 +82,7 @@ func slugifyAssessmentPath(value string) string {
 	return fmt.Sprintf("component-%x", digest[:6])
 }
 
-func (s Store) resolveComponentDir(relPath string) (string, string, error) {
+func resolveComponentDir(projectRoot string, relPath string) (string, string, error) {
 	if strings.TrimSpace(relPath) == "" {
 		relPath = "."
 	}
@@ -94,7 +94,7 @@ func (s Store) resolveComponentDir(relPath string) (string, string, error) {
 		return "", "", fmt.Errorf("component path escapes the project root")
 	}
 
-	rootAbs, err := filepath.Abs(s.Root)
+	rootAbs, err := filepath.Abs(projectRoot)
 	if err != nil {
 		return "", "", fmt.Errorf("resolve project root: %w", err)
 	}
@@ -171,8 +171,8 @@ func componentForRelativeFile(relFile string, roots []string) string {
 	return slugifyAssessmentPath(first)
 }
 
-func (s Store) assessmentFiles() ([]assessmentFile, error) {
-	files, _, err := s.assessmentFilesRead()
+func assessmentFiles(projectRoot string, sourceFS Files, componentDirs func() []string) ([]assessmentFile, error) {
+	files, _, err := assessmentFilesRead(projectRoot, sourceFS, componentDirs)
 	return files, err
 }
 
@@ -180,22 +180,22 @@ func (s Store) assessmentFiles() ([]assessmentFile, error) {
 // could not walk or a file it could not read is a loss, and the files it leaves out
 // on purpose (over the size limit, binary, generated) are exclusions that say how
 // many were left out. A consumer that reports "no markers" says it for this slice.
-func (s Store) assessmentFilesRead() ([]assessmentFile, SourceCoverage, error) {
+func assessmentFilesRead(projectRoot string, sourceFS Files, componentDirs func() []string) ([]assessmentFile, SourceCoverage, error) {
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
-	roots := s.FindComponentDirectories()
+	roots := componentDirs()
 	sort.SliceStable(roots, func(i, j int) bool { return len(roots[i]) > len(roots[j]) })
 
 	seen := make(map[string]bool)
 	var files []assessmentFile
-	rootAbs, err := filepath.Abs(s.Root)
+	rootAbs, err := filepath.Abs(projectRoot)
 	if err != nil {
 		return nil, coverage, err
 	}
-	rootReal, err := s.fsys().EvalSymlinks(rootAbs)
+	rootReal, err := sourceFS.EvalSymlinks(rootAbs)
 	if err != nil {
 		return nil, coverage, err
 	}
-	_, absRoot, err := s.resolveComponentDir(".")
+	_, absRoot, err := resolveComponentDir(projectRoot, ".")
 	if err != nil {
 		return nil, coverage, err
 	}
@@ -206,7 +206,7 @@ func (s Store) assessmentFilesRead() ([]assessmentFile, SourceCoverage, error) {
 		}
 		coverage.Add(SourceLoss{Producer: "assessment-scan", Artifact: filepath.ToSlash(rel), Kind: kind, Detail: detail})
 	}
-	err = WalkDirIn(s.fsys(), absRoot, func(path string, entry os.DirEntry, walkErr error) error {
+	err = WalkDirIn(sourceFS, absRoot, func(path string, entry os.DirEntry, walkErr error) error {
 		if walkErr != nil {
 			lost(path, LossScanIncomplete, "not scanned: "+walkErr.Error())
 			return nil
@@ -250,7 +250,7 @@ func (s Store) assessmentFilesRead() ([]assessmentFile, SourceCoverage, error) {
 		if seen[rel] {
 			return nil
 		}
-		raw, err := s.fsys().ReadFile(path)
+		raw, err := sourceFS.ReadFile(path)
 		if err != nil {
 			lost(path, LossReadError, "not scanned: "+err.Error())
 			return nil

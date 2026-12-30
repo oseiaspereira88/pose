@@ -17,10 +17,10 @@ func TestCmdDocsInit_ScaffoldsManifest(t *testing.T) {
 		t.Fatalf("expected exit 0, got %d, stderr=%s", code, stderr.String())
 	}
 	store := pose.Store{Root: root}
-	if !store.HasDocsManifest() {
+	if !pose.Docs(store).HasDocsManifest() {
 		t.Fatal("expected manifest to be created")
 	}
-	manifest, err := store.LoadDocsManifest()
+	manifest, err := pose.Docs(store).LoadDocsManifest()
 	if err != nil {
 		t.Fatal(err)
 	}

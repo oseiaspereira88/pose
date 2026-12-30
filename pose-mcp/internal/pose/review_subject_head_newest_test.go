@@ -22,14 +22,14 @@ func TestTheSubjectHeadIsTheNewestHeadOfItsChangeSets(t *testing.T) {
 		for _, head := range order {
 			sets = append(sets, ChangeSet{ID: "cs-" + head[:6], ResolvedHead: head})
 		}
-		if got := s.newestResolvedHead(sets); got != third {
+		if got := newestResolvedHead(s.Root, FilesOrNative(s.FS), sets); got != third {
 			t.Fatalf("order %v: newest = %s, want %s", order, got, third)
 		}
 	}
-	if got := s.newestResolvedHead([]ChangeSet{{ID: "one", ResolvedHead: first}, {ID: "same", ResolvedHead: first}}); got != "" {
+	if got := newestResolvedHead(s.Root, FilesOrNative(s.FS), []ChangeSet{{ID: "one", ResolvedHead: first}, {ID: "same", ResolvedHead: first}}); got != "" {
 		t.Fatalf("a single distinct head chose %q: there is nothing to choose", got)
 	}
-	if got := s.newestResolvedHead([]ChangeSet{{ID: "a", ResolvedHead: first}, {ID: "b", ResolvedHead: "0000000000000000000000000000000000000000"}}); got != "" {
+	if got := newestResolvedHead(s.Root, FilesOrNative(s.FS), []ChangeSet{{ID: "a", ResolvedHead: first}, {ID: "b", ResolvedHead: "0000000000000000000000000000000000000000"}}); got != "" {
 		t.Fatalf("an unknown head was ordered: %q", got)
 	}
 }

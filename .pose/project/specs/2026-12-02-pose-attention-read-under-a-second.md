@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/layout_one_identity_test.go
+- modified: pose-mcp/internal/pose/release_manifest_integrity.go
 - modified: pose-mcp/internal/pose/review_bundle.go
 - modified: pose-mcp/internal/pose/review_bundle_checkout_head_test.go
 - modified: pose-mcp/internal/pose/review_bundle_verify.go
@@ -106,6 +108,8 @@ Em 2026-12-27, TestAttentionHarne8 passou no corpus 1a523ef5, comparando b080b4a
 A meta ideal de 1 s permanece para a próxima etapa. O corpus já tinha seis limitações de índice e freshness unknown. A cobertura permaneceu incompleta nas duas versões. O descarte de páginas é consultivo, sem garantia de cache físico vazio.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. O leitor de cada snapshot de release reutiliza a versão de layout de um único commit completo. Não guarda falhas nem referências móveis. Passaram 13 testes de layout, manifesto, snapshot e limite de Store. Medição local em pose-dist, sem qualificar a meta de Harne8. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. Pares imutáveis de commits na mesma raiz compartilham apenas diffs bem-sucedidos por projeção, limitados a 64 pares e 8 MiB. O escopo classifica cada caminho novamente. No Harne8 1a523ef55, 738 processos Git passaram para 686 e as 881 obrigações coincidiram fora dos campos de tempo. Evidências em knowledge:pose-continuation-12.
 

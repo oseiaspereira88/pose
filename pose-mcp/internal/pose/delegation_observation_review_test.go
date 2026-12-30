@@ -12,7 +12,7 @@ func recordedRun(t *testing.T, s Store, attempt, output string) ReviewRun {
 	t.Helper()
 	r := activeRun(attempt)
 	r.SchemaVersion, r.Status, r.Output, r.EndedAt = 1, ReviewRunCompleted, output, time.Now().UTC().Format(time.RFC3339Nano)
-	published, err := s.recordReviewRun(r, nil)
+	published, err := RunWrites(s).recordReviewRun(r, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -28,12 +28,12 @@ func TestAReaderNeverLosesAnEndingAttempt(t *testing.T) {
 		recordedRun(t, s, "", strings.Repeat("x", 16384)+time.Now().String())
 	}
 	for round := 0; round < 10; round++ {
-		stop, _, err := s.markDelegationActive(activeRun("att-gap"), func() {})
+		stop, _, err := markDelegationActive(s.Root, activeRun("att-gap"), func() {})
 		if err != nil {
 			t.Fatal(err)
 		}
 		read := make(chan []DelegationAttempt, 1)
-		go func() { a, _, _ := s.ListDelegationAttempts(); read <- a }()
+		go func() { a, _, _ := Delegations(s).ListDelegationAttempts(); read <- a }()
 		time.Sleep(2 * time.Millisecond)
 		r := recordedRun(t, s, "att-gap", "decision: approved")
 		stop()
@@ -54,7 +54,7 @@ func TestAReaderNeverLosesAnEndingAttempt(t *testing.T) {
 // declares is redacted in every later line.
 func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	w := s.startDelegationLive("att-long", DelegationEventsCodexJSONL, nil, `"thread_id":"([^"]+)"`, "", 0)
+	w := startDelegationLive(s.Root, "att-long", DelegationEventsCodexJSONL, nil, `"thread_id":"([^"]+)"`, "", 0)
 	defer w.Close()
 	stream := `{"type":"thread.started","thread_id":"sess-long-123","pad":"` + strings.Repeat("x", delegationEventsMaxBytes+65536) + `"}` + "\n" +
 		`{"type":"item.completed","item":{"type":"agent_message","text":"a long line before me"}}` + "\n" +
@@ -64,7 +64,7 @@ func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 		w.Write(left[:n])
 		left = left[n:]
 	}
-	live, _, _ := s.ReadDelegationLiveEvents("att-long", 0)
+	live, _, _ := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents("att-long", 0)
 	final := NormalizeDelegationEvents(DelegationEventsCodexJSONL, []byte(stream), "")
 	if len(live) != len(final) || live[len(live)-1].Seq != final[len(final)-1].Seq {
 		t.Fatalf("live %d events, record %d: numbering differs", len(live), len(final))
@@ -72,9 +72,9 @@ func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 	if raw, _ := os.ReadFile(delegationLivePath(s.Root, "att-long")); strings.Contains(string(raw), "sess-long-123") {
 		t.Fatal("a session declared in a long line reached the live events")
 	}
-	limited := s.startDelegationLive("att-bounded", DelegationEventsCodexJSONL, nil, "", "", 10)
+	limited := startDelegationLive(s.Root, "att-bounded", DelegationEventsCodexJSONL, nil, "", "", 10)
 	limited.Write([]byte(stream))
-	if events, _, _ := s.ReadDelegationLiveEvents("att-bounded", 0); len(events) != 0 {
+	if events, _, _ := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents("att-bounded", 0); len(events) != 0 {
 		t.Fatalf("the live events read past the stream budget: %+v", events)
 	}
 }
@@ -92,16 +92,16 @@ func TestLiveEventsNeverFollowALink(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir))); err != nil {
 		t.Fatal(err)
 	}
-	if w := s.startDelegationLive("victim", DelegationEventsCodexJSONL, nil, "", "", 0); w != nil {
+	if w := startDelegationLive(s.Root, "victim", DelegationEventsCodexJSONL, nil, "", "", 0); w != nil {
 		t.Fatal("a linked live directory was written through")
 	}
-	if events, _, err := s.ReadDelegationLiveEvents("victim", 0); err == nil || len(events) != 0 {
+	if events, _, err := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents("victim", 0); err == nil || len(events) != 0 {
 		t.Fatalf("a linked live directory was read: %+v %v", events, err)
 	}
 	os.Remove(filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir)))
 	os.MkdirAll(filepath.Join(s.Root, filepath.FromSlash(delegationLiveDir)), 0o700)
 	os.Symlink(victim, delegationLivePath(s.Root, "victim"))
-	w := s.startDelegationLive("victim", DelegationEventsCodexJSONL, nil, "", "", 0)
+	w := startDelegationLive(s.Root, "victim", DelegationEventsCodexJSONL, nil, "", "", 0)
 	if w == nil {
 		t.Fatal("no live writer over a linked file")
 	}
@@ -119,10 +119,10 @@ func TestTheHookRunsOncePerRun(t *testing.T) {
 	os.MkdirAll(filepath.Join(s.Root, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath)), []byte(`{"schema_version":2,"agents":{"a":{"vendor":"v","model":"m","commands":{"read":["sh"]},"on_terminal":{"command":["sh","-c","echo once >> calls.txt"]}}}}`), 0o644)
 	run := ReviewRun{RunID: "rrn-0123456789abcdef", Adapter: "a", Status: ReviewRunCompleted}
-	if s.RunDelegationTerminalHook(run) == nil {
+	if (DelegationActivity{Root: s.Root}).RunDelegationTerminalHook(run) == nil {
 		t.Fatal("the hook did not run")
 	}
-	if again := s.RunDelegationTerminalHook(run); again != nil {
+	if again := (DelegationActivity{Root: s.Root}).RunDelegationTerminalHook(run); again != nil {
 		t.Fatalf("the hook ran again: %+v", again)
 	}
 	if raw, _ := os.ReadFile(filepath.Join(s.Root, filepath.FromSlash(reviewRunsDir), "calls.txt")); strings.Count(string(raw), "once") != 1 {
@@ -134,12 +134,12 @@ func TestTheHookRunsOncePerRun(t *testing.T) {
 // reported, not read as no hook.
 func TestAnUnrecordedHookOutcomeIsReported(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	dir, err := s.delegationHookDir()
+	dir, err := delegationHookDirectory(s.Root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	os.WriteFile(filepath.Join(dir, "rrn-0123456789abcdef.claim"), []byte("x\n"), 0o600)
-	if outcome := s.ReadDelegationHook("rrn-0123456789abcdef"); outcome == nil || !strings.Contains(outcome.Failure, "not recorded") {
+	if outcome := (DelegationActivity{Root: s.Root}).ReadDelegationHook("rrn-0123456789abcdef"); outcome == nil || !strings.Contains(outcome.Failure, "not recorded") {
 		t.Fatalf("an unrecorded outcome: %+v", outcome)
 	}
 }
@@ -149,19 +149,19 @@ func TestAnUnrecordedHookOutcomeIsReported(t *testing.T) {
 // project.
 func TestHookBoundAndRelativeCommand(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	dir, err := s.delegationHookDir()
+	dir, err := delegationHookDirectory(s.Root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	os.WriteFile(filepath.Join(dir, "rrn-aaaaaaaaaaaaaaaa.claim"), []byte(time.Now().UTC().Format(time.RFC3339Nano)+"\n"), 0o600)
-	if outcome := s.ReadDelegationHook("rrn-aaaaaaaaaaaaaaaa"); outcome != nil {
+	if outcome := (DelegationActivity{Root: s.Root}).ReadDelegationHook("rrn-aaaaaaaaaaaaaaaa"); outcome != nil {
 		t.Fatalf("a hook within its bound read as lost: %+v", outcome)
 	}
 	os.MkdirAll(filepath.Join(s.Root, filepath.FromSlash(reviewRunsDir)), 0o755)
 	os.MkdirAll(filepath.Join(s.Root, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(s.Root, "hook.sh"), []byte("#!/bin/sh\necho ran > relative-hook.txt\n"), 0o755)
 	os.WriteFile(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath)), []byte(`{"schema_version":2,"agents":{"a":{"vendor":"v","model":"m","commands":{"read":["sh"]},"on_terminal":{"command":["./hook.sh"]}}}}`), 0o644)
-	outcome := s.RunDelegationTerminalHook(ReviewRun{RunID: "rrn-bbbbbbbbbbbbbbbb", Adapter: "a", Status: ReviewRunCompleted})
+	outcome := (DelegationActivity{Root: s.Root}).RunDelegationTerminalHook(ReviewRun{RunID: "rrn-bbbbbbbbbbbbbbbb", Adapter: "a", Status: ReviewRunCompleted})
 	if outcome == nil || outcome.Failure != "" {
 		t.Fatalf("a relative hook: %+v", outcome)
 	}

@@ -162,7 +162,7 @@ type publicVersionProvenance struct {
 func resolvePublicVersionProvenance(root, source, candidate string) publicVersionProvenance {
 	out := publicVersionProvenance{CandidateVersion: candidate, CandidateSource: source, CandidateState: "unprepared", PublishedVersionState: "unproven"}
 	tag := "v" + strings.TrimPrefix(candidate, "v")
-	status, err := (posemodel.Store{Root: root}).GetReleaseStatus("")
+	status, err := posemodel.ReleaseHistory(posemodel.Store{Root: root}).GetReleaseStatus("")
 	if err != nil || status == nil {
 		out.CandidateState = "unknown"
 		out.PublishedVersionState = "unknown"

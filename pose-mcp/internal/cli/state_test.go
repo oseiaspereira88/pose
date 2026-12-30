@@ -213,7 +213,7 @@ func TestCmdState_DiffNeedsTwoRefreshes(t *testing.T) {
 
 func TestProvideCapabilities_AbsentIsHonest(t *testing.T) {
 	root := stateTestRoot(t)
-	if got := provideCapabilities(pose.Store{Root: root}); !strings.Contains(got, "ausente") {
+	if got := provideCapabilities(pose.Capabilities(pose.Store{Root: root})); !strings.Contains(got, "ausente") {
 		t.Errorf("provideCapabilities without an assessment = %q, want it to say ausente", got)
 	}
 }

@@ -79,11 +79,12 @@ func cmdStart(root string, args []string, stdout, stderr io.Writer) int {
 		return usage("--cancel has no JSON output")
 	}
 	store := cliGovernedStore(root)
+	reader, writer := posemodel.Starts(store), posemodel.StartWrites(store)
 	switch {
 	case recovering:
-		return renderStartLockRecovery(r, stdout, jsonOutput, slug, recoverLock, store)
+		return renderStartLockRecovery(r, stdout, jsonOutput, slug, recoverLock, root)
 	case cancel:
-		if err := store.CancelStart(slug); err != nil {
+		if err := writer.CancelStart(slug); err != nil {
 			var lockErr *posemodel.StartLockError
 			if errors.As(err, &lockErr) {
 				renderStartLock(r, slug, lockErr)
@@ -94,7 +95,7 @@ func cmdStart(root string, args []string, stdout, stderr io.Writer) int {
 		r.Field("start.cancelled", "spec:"+slug)
 		return 0
 	case status:
-		st, err := store.GetStartStatus(slug)
+		st, err := reader.GetStartStatus(slug)
 		if err != nil && jsonOutput {
 			return writeOperationFailure(stdout, stderr, "start.status", "spec:"+slug, "status-unavailable", "pose start: "+err.Error())
 		}
@@ -125,7 +126,7 @@ func cmdStart(root string, args []string, stdout, stderr io.Writer) int {
 		if digest == "" {
 			return usage("--apply needs --digest from a reviewed preview")
 		}
-		plan, err := store.PreviewStart(slug)
+		plan, err := reader.PreviewStart(slug)
 		if err != nil {
 			if jsonOutput {
 				return writeOperationFailure(stdout, stderr, "start.apply", "spec:"+slug, "preview-unavailable", "pose start: "+err.Error())
@@ -140,9 +141,9 @@ func cmdStart(root string, args []string, stdout, stderr io.Writer) int {
 			// moved the spec is finished from its record. When the spec has not
 			// moved, nothing was published and the current plan judges the
 			// start below.
-			if record, ok, err := store.GetStartRecord(slug); err == nil && ok && record.PlanDigest == digest && record.Phase == "baseline-recorded" {
-				attempt := beginStartAttempt(store, slug, digest)
-				resumed, err := store.ResumeStart(slug, digest, attempt.observe)
+			if record, ok, err := reader.GetStartRecord(slug); err == nil && ok && record.PlanDigest == digest && record.Phase == "baseline-recorded" {
+				attempt := beginStartAttempt(reader, root, slug, digest)
+				resumed, err := writer.ResumeStart(slug, digest, attempt.observe)
 				switch {
 				case err == nil:
 					if jsonOutput {
@@ -153,10 +154,10 @@ func cmdStart(root string, args []string, stdout, stderr io.Writer) int {
 					r.Field("start.baseline", resumed.Baseline.Digest)
 					return 0
 				case err.Error() != "start: transition-not-published":
-					return renderStartApplyFailure(r, stdout, jsonOutput, startApplyFailure(store, plan.SpecPath, slug, digest, attempt, resumed, err), err)
+					return renderStartApplyFailure(r, stdout, jsonOutput, startApplyFailure(reader, root, plan.SpecPath, slug, digest, attempt, resumed, err), err)
 				}
 			}
-			if record, ok, err := store.GetStartRecord(slug); err == nil && ok && record.PlanDigest == digest && record.Phase == "started" {
+			if record, ok, err := reader.GetStartRecord(slug); err == nil && ok && record.PlanDigest == digest && record.Phase == "started" {
 				if jsonOutput {
 					return writeJSON(stdout, record)
 				}
@@ -166,10 +167,10 @@ func cmdStart(root string, args []string, stdout, stderr io.Writer) int {
 				return 0
 			}
 		}
-		attempt := beginStartAttempt(store, slug, digest)
-		record, err := store.ApplyStart(plan, digest, attempt.observe)
+		attempt := beginStartAttempt(reader, root, slug, digest)
+		record, err := writer.ApplyStart(plan, digest, attempt.observe)
 		if err != nil {
-			return renderStartApplyFailure(r, stdout, jsonOutput, startApplyFailure(store, plan.SpecPath, slug, digest, attempt, record, err), err)
+			return renderStartApplyFailure(r, stdout, jsonOutput, startApplyFailure(reader, root, plan.SpecPath, slug, digest, attempt, record, err), err)
 		}
 		if jsonOutput {
 			return writeJSON(stdout, record)
@@ -181,7 +182,7 @@ func cmdStart(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		return 0
 	default:
-		plan, err := store.PreviewStart(slug)
+		plan, err := reader.PreviewStart(slug)
 		if err != nil {
 			if jsonOutput {
 				return writeOperationFailure(stdout, stderr, "start.preview", "spec:"+slug, "preview-unavailable", "pose start: "+err.Error())
@@ -245,9 +246,9 @@ type startAttempt struct {
 	reached       []string
 }
 
-func beginStartAttempt(store posemodel.Store, slug, digest string) *startAttempt {
-	prior, _ := store.StartRecovery(slug, digest)
-	_, err := os.Lstat(startRecordFile(store, slug))
+func beginStartAttempt(reader posemodel.StartReader, root string, slug, digest string) *startAttempt {
+	prior, _ := reader.StartRecovery(slug, digest)
+	_, err := os.Lstat(startRecordFile(root, slug))
 	return &startAttempt{prior: prior, recordExisted: err == nil}
 }
 
@@ -256,8 +257,8 @@ func (a *startAttempt) observe(phase string) error {
 	return nil
 }
 
-func startRecordFile(store posemodel.Store, slug string) string {
-	return filepath.Join(posemodel.InstancePath(store.Root, "starts"), slug+".json")
+func startRecordFile(root, slug string) string {
+	return filepath.Join(posemodel.InstancePath(root, "starts"), slug+".json")
 }
 
 // startApplyFailure is the result of an apply that returned an error. The
@@ -268,7 +269,7 @@ func startRecordFile(store posemodel.Store, slug string) string {
 // what this call executed, from the recovery state before the call (prior)
 // and the phases it reached; an effect whose step is not in steps_run was
 // published by an earlier call.
-func startApplyFailure(store posemodel.Store, specPath, slug, digest string, attempt *startAttempt, returned posemodel.StartRecord, err error) posemodel.OperationResult {
+func startApplyFailure(reader posemodel.StartReader, root string, specPath, slug, digest string, attempt *startAttempt, returned posemodel.StartRecord, err error) posemodel.OperationResult {
 	result := posemodel.NewOperationResult("start.apply", "spec:"+slug)
 	var lockErr *posemodel.StartLockError
 	if errors.As(err, &lockErr) {
@@ -290,8 +291,8 @@ func startApplyFailure(store posemodel.Store, specPath, slug, digest string, att
 	}
 	retry := "`pose start spec:" + slug + " --apply --digest " + digest + "`"
 	reconcile := "`pose start spec:" + slug + " --status` shows the record; `pose start spec:" + slug + " --cancel`, a new preview and its digest start again"
-	persisted, _, readErr := store.GetStartRecord(slug)
-	if _, statErr := os.Lstat(startRecordFile(store, slug)); readErr != nil && statErr == nil {
+	persisted, _, readErr := reader.GetStartRecord(slug)
+	if _, statErr := os.Lstat(startRecordFile(root, slug)); readErr != nil && statErr == nil {
 		// A record file that does not read as a start record: an exclusive
 		// baseline write this call began and did not finish (a short write
 		// leaves part of it), or one an earlier call left. It is no
@@ -307,7 +308,7 @@ func startApplyFailure(store posemodel.Store, specPath, slug, digest string, att
 		result.NextAction = recordRef + " is not a valid start record and the spec was not moved from it; inspect it, remove it once no start is running, then a new `pose start spec:" + slug + "` preview and its digest start again"
 		return result
 	}
-	recovery, _ := store.StartRecovery(slug, digest)
+	recovery, _ := reader.StartRecovery(slug, digest)
 	result.StepsRun = startStepsRun(attempt.prior, recovery, attempt.reached)
 	var baselineErr *posemodel.StartBaselineWriteError
 	if errors.As(err, &baselineErr) {
@@ -421,9 +422,9 @@ func renderStartLock(r *cliout.Renderer, slug string, lock *posemodel.StartLockE
 
 // renderStartLockRecovery removes a start lock whose owner is proven dead,
 // naming the lock the caller inspected.
-func renderStartLockRecovery(r *cliout.Renderer, stdout io.Writer, jsonOutput bool, slug, ownerDigest string, store posemodel.Store) int {
+func renderStartLockRecovery(r *cliout.Renderer, stdout io.Writer, jsonOutput bool, slug, ownerDigest, root string) int {
 	result := posemodel.NewOperationResult("start.recover-lock", "spec:"+slug)
-	lock, err := store.RecoverStartLock(slug, ownerDigest)
+	lock, err := (posemodel.StartLocks{Root: root}).RecoverStartLock(slug, ownerDigest)
 	if lock != nil {
 		result.Data = lock
 	}

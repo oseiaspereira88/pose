@@ -47,7 +47,7 @@ func TestAnActiveDelegationKeepsItsLocklessRuntime(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	attempt := "rat-" + strings.Repeat("0123456789abcdef", 4)
 	_, cancel := context.WithCancel(context.Background())
-	stop, _, err := s.markDelegationActive(activeRun(attempt), cancel)
+	stop, _, err := markDelegationActive(s.Root, activeRun(attempt), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -144,7 +144,7 @@ func TestAnotherProjectsActiveRunKeepsItsRuntime(t *testing.T) {
 	a := Store{Root: t.TempDir()}
 	attempt := "rat-" + strings.Repeat("fedcba9876543210", 4)
 	_, cancel := context.WithCancel(context.Background())
-	stop, _, err := a.markDelegationActive(activeRun(attempt), cancel)
+	stop, _, err := markDelegationActive(a.Root, activeRun(attempt), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestACopiedOwnerAndAFreeLockDoNotCollectALiveRuntime(t *testing.T) {
 
 	s := Store{Root: t.TempDir()}
 	_, cancel := context.WithCancel(context.Background())
-	stop, _, err := s.markDelegationActive(activeRun(attempt), cancel)
+	stop, _, err := markDelegationActive(s.Root, activeRun(attempt), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}

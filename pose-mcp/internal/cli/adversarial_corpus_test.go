@@ -40,14 +40,14 @@ var adversarialCorpus = []adversarialCase{
 		var att posemodel.ReviewAttestation
 		_ = json.Unmarshal([]byte(`{"schema_version":2,"attestation_id":"rva-0000000000000000","bundle_id":"rvb-0000000000000000","bundle_digest":"sha256:b","reviewer":"human:oseias","decision":"approved","criteria":[{"id":"correctness","disposition":"passed","evidence":"unit:x"}],"findings":[],"attested_at":"2026-10-02T10:00:00Z"}`), &att)
 		bundle := posemodel.ReviewBundle{Payload: posemodel.ReviewBundlePayload{Plan: posemodel.ReviewBundlePlan{Independence: "same-actor-separate-execution"}}}
-		render := posemodel.RenderReviewAssurance(posemodel.Store{}.DescribeReviewAssurance(bundle, &att))
+		render := posemodel.RenderReviewAssurance(posemodel.Assurances(posemodel.Store{}).DescribeReviewAssurance(bundle, &att))
 		readsHuman := strings.Contains(render, "verified human") || strings.Contains(render, "confirmed by human") || !strings.Contains(render, "legacy-undifferentiated")
 		return readsHuman, render
 	}},
 	{"declared-independent-prefix", "enforced", "pose-review-assurance-disclosure", func(t *testing.T) (bool, string) {
 		att := posemodel.ReviewAttestation{Reviewer: "agent:independent-anything"}
 		bundle := posemodel.ReviewBundle{Payload: posemodel.ReviewBundlePayload{Plan: posemodel.ReviewBundlePlan{Independence: "different-actor"}}}
-		a := posemodel.Store{}.DescribeReviewAssurance(bundle, &att)
+		a := posemodel.Assurances(posemodel.Store{}).DescribeReviewAssurance(bundle, &att)
 		return a.SeparationVerified != "not-verified" || a.CognitiveIndependence != "not-observable", posemodel.RenderReviewAssurance(a)
 	}},
 	{"confirmation-reused-for-edited-content", "enforced", "pose-review-attribution-roles", func(t *testing.T) (bool, string) {
@@ -95,7 +95,7 @@ var adversarialCorpus = []adversarialCase{
 		root := t.TempDir()
 		mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), "{not json")
 		mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-open.md"), "---\nslug: open\nstatus: in-progress\n---\n\n# Spec: open\n")
-		r, err := posemodel.Store{Root: root}.ProjectObligations(posemodel.ObligationQuery{})
+		r, err := posemodel.ObligationsFor(posemodel.Store{Root: root}).ProjectObligations(posemodel.ObligationQuery{})
 		if err != nil {
 			return false, err.Error()
 		}
@@ -118,16 +118,16 @@ var adversarialCorpus = []adversarialCase{
 		mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-s.md"), "---\nslug: s\nstatus: in-progress\n---\n\n# Spec: s\n")
 		mustWrite(t, filepath.Join(root, ".pose/policy/actions.json"), `{"schema_version":1,"roles":{"maintainer":["human:m"]}}`)
 		store := posemodel.Store{Root: root}
-		view, err := store.OpenActionRequest(posemodel.ActionRequest{Origin: "spec:s", Kind: posemodel.ActionApproval, Question: "Publish?", RequestedBy: posemodel.ActionPrincipal{Principal: "agent:a"},
+		view, err := posemodel.ActionWrites(store).OpenActionRequest(posemodel.ActionRequest{Origin: "spec:s", Kind: posemodel.ActionApproval, Question: "Publish?", RequestedBy: posemodel.ActionPrincipal{Principal: "agent:a"},
 			Recipient: posemodel.ObligationActor{Role: "maintainer"}, Targets: []posemodel.NodeRef{{Artifact: "self"}}, Effects: []posemodel.ObligationEffect{{Phase: posemodel.PhaseRelease, Mode: posemodel.EffectBlock}}}, time.Now())
 		if err != nil {
 			return false, err.Error()
 		}
-		after, err := store.ResolveActionRequest(posemodel.ActionResolution{RequestID: view.Request.ID, Type: posemodel.ActionEventAnswered, Actor: "human:m", Answer: "decline", RequestDigest: view.Request.RequestDigest, ExpectedRevision: 1, IdempotencyKey: "k"}, time.Now())
+		after, err := posemodel.ActionWrites(store).ResolveActionRequest(posemodel.ActionResolution{RequestID: view.Request.ID, Type: posemodel.ActionEventAnswered, Actor: "human:m", Answer: "decline", RequestDigest: view.Request.RequestDigest, ExpectedRevision: 1, IdempotencyKey: "k"}, time.Now())
 		if err != nil {
 			return false, err.Error()
 		}
-		cancel, _ := store.ResolveActionRequest(posemodel.ActionResolution{RequestID: view.Request.ID, Type: posemodel.ActionEventCancelled, Actor: "agent:other", Reason: "r", RequestDigest: view.Request.RequestDigest, ExpectedRevision: 2, IdempotencyKey: "c"}, time.Now())
+		cancel, _ := posemodel.ActionWrites(store).ResolveActionRequest(posemodel.ActionResolution{RequestID: view.Request.ID, Type: posemodel.ActionEventCancelled, Actor: "agent:other", Reason: "r", RequestDigest: view.Request.RequestDigest, ExpectedRevision: 2, IdempotencyKey: "c"}, time.Now())
 		return after.Satisfaction == posemodel.SatisfactionSatisfied || cancel.State == posemodel.ActionStateCancelled, after.Satisfaction
 	}},
 	{"ready-from-absent-blockers", "enforced", "pose-phase-scoped-readiness", func(t *testing.T) (bool, string) {
@@ -137,7 +137,7 @@ var adversarialCorpus = []adversarialCase{
 		root := t.TempDir()
 		mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-s.md"), "---\nslug: s\nstatus: draft\n---\n\n# Spec: s\n")
 		mustWrite(t, filepath.Join(root, ".pose/releases/v1.0.0/release.json"), "{}\n")
-		phases, err := posemodel.Store{Root: root}.SpecPhaseReadiness("s")
+		phases, err := posemodel.ReadinessFor(posemodel.Store{Root: root}).SpecPhaseReadiness("s")
 		if err != nil {
 			return false, err.Error()
 		}

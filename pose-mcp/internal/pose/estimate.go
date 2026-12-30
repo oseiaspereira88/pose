@@ -144,7 +144,7 @@ func calibratedDelivery(samples []deliverySample, asOf time.Time, count int) For
 	return f
 }
 
-func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error) {
+func (s closeoutMembers) estimateWork(scope string, all map[string]Spec) ([]string, error) {
 	seen := map[string]bool{}
 	work := []string{}
 	queue := []string{scope}
@@ -172,7 +172,7 @@ func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error)
 			if ref.Kind == "roadmap" {
 				name = ref.Slug
 			}
-			rm, err := Roadmaps(s).Get(name)
+			rm, err := s.roadmap(name)
 			if err != nil {
 				return nil, err
 			}
@@ -211,12 +211,12 @@ func (s Store) estimateWork(scope string, all map[string]Spec) ([]string, error)
 	return uniqueSorted(work), nil
 }
 
-func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate) (Estimate, error) {
+func (s FlowReader) EstimateThroughput(scope string, asOf time.Time, prior *Estimate) (Estimate, error) {
 	e := Estimate{Scope: scope, AsOf: asOf.UTC(), Fallback: "project", Changes: []string{}}
 	if scope != "project" && !strings.HasPrefix(scope, "roadmap:") && !strings.HasPrefix(scope, "milestone:") {
 		return e, fmt.Errorf("unsupported forecast scope")
 	}
-	id, err := s.WriteProjectID()
+	id, err := s.projectID()
 	if err != nil {
 		return e, err
 	}
@@ -224,7 +224,7 @@ func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate)
 	if prior != nil && (prior.Project != id || prior.Scope != scope || prior.AsOf.IsZero() || !prior.AsOf.Before(asOf)) {
 		return e, fmt.Errorf("incompatible prior forecast")
 	}
-	specs, err := Specs(s).List("", "")
+	specs, err := s.list("", "")
 	if err != nil {
 		return e, err
 	}
@@ -232,11 +232,11 @@ func (s Store) EstimateThroughput(scope string, asOf time.Time, prior *Estimate)
 	for _, sp := range specs {
 		all[sp.Slug] = sp
 	}
-	e.Work, err = s.estimateWork(scope, all)
+	e.Work, err = s.estimate(scope, all)
 	if err != nil {
 		return e, err
 	}
-	history, err := s.SpecPhases("project")
+	history, err := s.phases("project")
 	if err != nil {
 		return e, err
 	}
@@ -362,11 +362,11 @@ func paceChanged(before, after Forecast) bool {
 // graph to score an earlier week. Neither checkout is switched or updated.
 func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (Estimate, error) {
 	old := Store{Root: previousRoot}
-	project, declared, err := ReadProjectFileIn(old.fsys(), old.Root)
+	project, declared, err := ReadProjectFileIn(FilesOrNative(old.FS), old.Root)
 	if err != nil || !declared {
 		return Estimate{}, fmt.Errorf("historical project identity required")
 	}
-	current, err := s.WriteProjectID()
+	current, err := ProjectFor(s.Root, s.FS).WriteProjectID()
 	if err != nil || current != project {
 		return Estimate{}, fmt.Errorf("historical project mismatch")
 	}
@@ -396,10 +396,10 @@ func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (E
 	if err = check(); err != nil {
 		return Estimate{}, err
 	}
-	if _, err = CaptureGovernanceRawHistoryGitIn(s.fsys(), s.Root, "estimate-ancestor", 1024, "merge-base", "--is-ancestor", revision, head); err != nil {
+	if _, err = CaptureGovernanceRawHistoryGitIn(FilesOrNative(s.FS), s.Root, "estimate-ancestor", 1024, "merge-base", "--is-ancestor", revision, head); err != nil {
 		return Estimate{}, fmt.Errorf("historical revision is not a verified ancestor: %w", err)
 	}
-	stamp, err := CaptureGovernanceRawHistoryGitIn(old.fsys(), old.Root, "estimate-origin", 1024, "log", "-1", "--format=%cI", revision, "--")
+	stamp, err := CaptureGovernanceRawHistoryGitIn(FilesOrNative(old.FS), old.Root, "estimate-origin", 1024, "log", "-1", "--format=%cI", revision, "--")
 	if err != nil {
 		return Estimate{}, err
 	}
@@ -407,11 +407,11 @@ func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (E
 	if err != nil || !origin.Before(now) {
 		return Estimate{}, fmt.Errorf("invalid historical cutoff")
 	}
-	prior, err := old.EstimateThroughput(scope, origin, nil)
+	prior, err := FlowFor(old).EstimateThroughput(scope, origin, nil)
 	if err != nil {
 		return Estimate{}, err
 	}
-	result, err := s.EstimateThroughput(scope, now, &prior)
+	result, err := FlowFor(s).EstimateThroughput(scope, now, &prior)
 	if err != nil {
 		return Estimate{}, err
 	}

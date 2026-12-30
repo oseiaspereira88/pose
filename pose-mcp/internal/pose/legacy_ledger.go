@@ -69,19 +69,19 @@ func (l LegacyLedger) signable() []byte {
 
 // ledgerProject is the project id a ledger is bound to: the review policy's
 // authority_project, else the instance's declared project id.
-func (s Store) ledgerProject() string {
-	if policy, _, err := s.loadReviewPolicy(); err == nil && policy.AuthorityProject != "" {
+func ledgerProject(projectRoot string, sourceFS Files) string {
+	if policy, _, err := loadReviewPolicy(projectRoot, sourceFS); err == nil && policy.AuthorityProject != "" {
 		return policy.AuthorityProject
 	}
-	if id, ok, _ := ReadProjectFileIn(s.fsys(), s.Root); ok {
+	if id, ok, _ := ReadProjectFileIn(sourceFS, projectRoot); ok {
 		return id
 	}
 	return ""
 }
 
 // UnsignedAttestations lists recorded attestations without an envelope.
-func (s Store) UnsignedAttestations() ([]ReviewAttestation, error) {
-	read, err := s.ReadReviewAttestations("")
+func (s LegacyLedgerService) UnsignedAttestations() ([]ReviewAttestation, error) {
+	read, err := s.readAttestations("")
 	if err != nil {
 		return nil, err
 	}
@@ -102,8 +102,8 @@ func (s Store) UnsignedAttestations() ([]ReviewAttestation, error) {
 // PlanLegacyLedger builds the ledger key would sign for the attestations that
 // exist now. It refuses once signing is required: a ledger sealed after
 // adoption could cover attestations recorded unsigned in breach of policy.
-func (s Store) PlanLegacyLedger(key IssuerKey, now time.Time) (LegacyLedger, error) {
-	policy, _, err := s.loadReviewPolicy()
+func (s LegacyLedgerService) PlanLegacyLedger(key IssuerKey, now time.Time) (LegacyLedger, error) {
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return LegacyLedger{}, err
 	}
@@ -117,7 +117,7 @@ func (s Store) PlanLegacyLedger(key IssuerKey, now time.Time) (LegacyLedger, err
 	if len(unsigned) == 0 {
 		return LegacyLedger{}, fmt.Errorf("pose: no unsigned attestation to seal")
 	}
-	ledger := LegacyLedger{SchemaVersion: LegacyLedgerSchemaVersion, Kind: "legacy-attestations", Project: s.ledgerProject(),
+	ledger := LegacyLedger{SchemaVersion: LegacyLedgerSchemaVersion, Kind: "legacy-attestations", Project: ledgerProject(s.root, s.files),
 		Issuer: key.Name, PublicKey: key.PublicKey(), SealedAt: now.UTC().Truncate(time.Second).Format(time.RFC3339)}
 	for _, att := range unsigned {
 		ledger.Entries = append(ledger.Entries, LegacyLedgerEntry{AttestationID: att.AttestationID, ContentDigest: attestationContentDigest(att)})
@@ -132,7 +132,7 @@ func (s Store) PlanLegacyLedger(key IssuerKey, now time.Time) (LegacyLedger, err
 // so a plan kept past adoption, or past a new unsigned attestation, seals
 // nothing (found in review by agent:gpt-6.1-sol). It never replaces a file
 // and never writes through a symlinked directory.
-func (s Store) SealLegacyLedger(ledger LegacyLedger, key IssuerKey) (LegacyLedger, error) {
+func (s LegacyLedgerService) SealLegacyLedger(ledger LegacyLedger, key IssuerKey) (LegacyLedger, error) {
 	if key.private == nil || key.Name != ledger.Issuer || key.PublicKey() != ledger.PublicKey {
 		return LegacyLedger{}, fmt.Errorf("pose: the ledger was planned for another issuer key")
 	}
@@ -144,7 +144,7 @@ func (s Store) SealLegacyLedger(ledger LegacyLedger, key IssuerKey) (LegacyLedge
 		return LegacyLedger{}, fmt.Errorf("pose: the unsigned history changed since the ledger was planned; plan the adoption again")
 	}
 	ledger.Signature = base64.StdEncoding.EncodeToString(ed25519.Sign(key.private, ledger.signable()))
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, legacyLedgerDir, true)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, legacyLedgerDir, true)
 	if err != nil {
 		return LegacyLedger{}, err
 	}
@@ -186,8 +186,8 @@ func sameLedgerEntries(a, b []LegacyLedgerEntry) bool {
 // trustedLegacyEntries returns the entries of every ledger whose signature
 // verifies under a pinned attestation issuer and whose project is this one,
 // keyed by attestation id. Ledgers that fail are skipped, never trusted.
-func (s Store) trustedLegacyEntries() (map[string]string, error) {
-	entries, _, err := s.trustedLegacyEntriesRead()
+func trustedLegacyEntries(projectRoot string, sourceFS Files) (map[string]string, error) {
+	entries, _, err := trustedLegacyEntriesRead(projectRoot, sourceFS)
 	return entries, err
 }
 
@@ -199,27 +199,27 @@ func (s Store) trustedLegacyEntries() (map[string]string, error) {
 // attestation and cannot be read leaves that attestation uncovered for a reason the
 // operator can act on. A ledger of another project, or by an issuer this project does not
 // pin, is valid evidence that it does not apply, and is only counted.
-func (s Store) trustedLegacyEntriesRead() (map[string]string, SourceCoverage, error) {
+func trustedLegacyEntriesRead(projectRoot string, sourceFS Files) (map[string]string, SourceCoverage, error) {
 	entries := map[string]string{}
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
-	if _, err := s.fsys().Lstat(filepath.Join(InstancePath(s.Root, legacyLedgerDir))); errors.Is(err, os.ErrNotExist) {
+	if _, err := sourceFS.Lstat(filepath.Join(InstancePath(projectRoot, legacyLedgerDir))); errors.Is(err, os.ErrNotExist) {
 		return entries, coverage, nil
 	}
 	// A symlinked ledger directory is refused, so a ledger outside the
 	// project is never trusted.
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, legacyLedgerDir, false)
+	dir, err := ensureReviewArtifactDirIn(sourceFS, projectRoot, legacyLedgerDir, false)
 	if err != nil {
 		return nil, coverage, err
 	}
-	files, err := s.fsys().ReadDir(dir)
+	files, err := sourceFS.ReadDir(dir)
 	if err != nil {
 		return nil, coverage, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(projectRoot, sourceFS)
 	if err != nil {
 		return nil, coverage, err
 	}
-	project := s.ledgerProject()
+	project := ledgerProject(projectRoot, sourceFS)
 	for _, f := range files {
 		if f.IsDir() || !strings.HasSuffix(f.Name(), ".json") {
 			continue
@@ -232,7 +232,7 @@ func (s Store) trustedLegacyEntriesRead() (map[string]string, SourceCoverage, er
 			lose(LossUnsupported, "not a regular file")
 			continue
 		}
-		raw, err := s.fsys().ReadFile(filepath.Join(dir, f.Name()))
+		raw, err := sourceFS.ReadFile(filepath.Join(dir, f.Name()))
 		if err != nil {
 			lose(LossReadError, err.Error())
 			continue
@@ -279,8 +279,8 @@ func (s Store) trustedLegacyEntriesRead() (map[string]string, SourceCoverage, er
 
 // LegacyLedgerCoverage says which legacy ledgers could not be read or verified. It
 // changes nothing about trust: they are not trusted either way.
-func (s Store) LegacyLedgerCoverage() SourceCoverage {
-	_, coverage, err := s.trustedLegacyEntriesRead()
+func (s LegacyLedgerService) LegacyLedgerCoverage() SourceCoverage {
+	_, coverage, err := trustedLegacyEntriesRead(s.root, s.files)
 	if err != nil {
 		// The whole directory could not be used: that is the loss, not an empty one.
 		coverage.Add(SourceLoss{Producer: "legacy-ledger", Artifact: legacyLedgerDir, Kind: LossReadError, Detail: err.Error()})
@@ -290,8 +290,8 @@ func (s Store) LegacyLedgerCoverage() SourceCoverage {
 }
 
 // legacyLedgerCovers reports whether a trusted ledger names att, unchanged.
-func (s Store) legacyLedgerCovers(att ReviewAttestation) bool {
-	entries, err := s.trustedLegacyEntries()
+func legacyLedgerCovers(projectRoot string, sourceFS Files, att ReviewAttestation) bool {
+	entries, err := trustedLegacyEntries(projectRoot, sourceFS)
 	if err != nil {
 		return false
 	}
@@ -301,12 +301,12 @@ func (s Store) legacyLedgerCovers(att ReviewAttestation) bool {
 
 // UncoveredUnsignedAttestations counts unsigned attestations no trusted ledger
 // covers: what adopting signed attestations would re-judge.
-func (s Store) UncoveredUnsignedAttestations() (int, error) {
+func (s LegacyLedgerService) UncoveredUnsignedAttestations() (int, error) {
 	unsigned, err := s.UnsignedAttestations()
 	if err != nil {
 		return 0, err
 	}
-	entries, err := s.trustedLegacyEntries()
+	entries, err := trustedLegacyEntries(s.root, s.files)
 	if err != nil {
 		return 0, err
 	}
@@ -355,7 +355,7 @@ func localAttestationIssuers(files Files, root string, docs PolicyDocs) []Issuer
 // --issuer) only a missing issuer blocks; the choice among several is the
 // planner's, which receives --issuer.
 func signedHistoryBlocker(files Files, root string, docs PolicyDocs, issuer string, checkAmbiguity bool) string {
-	uncovered, err := (Store{Root: root, FS: files}).UncoveredUnsignedAttestations()
+	uncovered, err := LegacyLedgers(Store{Root: root, FS: files}).UncoveredUnsignedAttestations()
 	if err != nil {
 		return "the attestation history cannot be inspected, so the unsigned attestations adopting would seal are not known: " + err.Error()
 	}
@@ -391,7 +391,7 @@ func PlanAdoptionEffects(root, capability, issuer string, now time.Time) ([]Adop
 		return nil, fmt.Errorf("pose: %s", blocker)
 	}
 	store := Store{Root: root}
-	uncovered, err := store.UncoveredUnsignedAttestations()
+	uncovered, err := LegacyLedgers(store).UncoveredUnsignedAttestations()
 	if err != nil || uncovered == 0 {
 		return nil, err
 	}
@@ -410,15 +410,30 @@ func PlanAdoptionEffects(root, capability, issuer string, now time.Time) ([]Adop
 	if !pinned {
 		return nil, fmt.Errorf("pose: issuer %s is not pinned for attestations; pin it with pose issuer pin %s --apply", name, name)
 	}
-	ledger, err := store.PlanLegacyLedger(key, now)
+	ledger, err := LegacyLedgers(store).PlanLegacyLedger(key, now)
 	if err != nil {
 		return nil, err
 	}
 	return []AdoptionEffect{{
 		Description: fmt.Sprintf("seal %d attestation(s) recorded without a signature into a legacy ledger signed by %s; only those, unchanged, keep counting", len(ledger.Entries), key.Pin()),
 		apply: func() error {
-			_, err := store.SealLegacyLedger(ledger, key)
+			_, err := LegacyLedgers(store).SealLegacyLedger(ledger, key)
 			return err
 		},
 	}}, nil
+}
+
+// LegacyLedgerService inventories and seals unsigned review attestations.
+type LegacyLedgerService struct {
+	root             string
+	files            Files
+	readAttestations func(string) (ReviewAttestationsRead, error)
+}
+
+// LegacyLedgers binds the ledger to the operation's attestation history.
+func LegacyLedgers(s Store) LegacyLedgerService {
+	return LegacyLedgerService{
+		root: s.Root, files: FilesOrNative(s.FS),
+		readAttestations: ReviewArchiveFor(s).ReadReviewAttestations,
+	}
 }

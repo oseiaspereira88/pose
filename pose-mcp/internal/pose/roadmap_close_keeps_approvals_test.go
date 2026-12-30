@@ -13,12 +13,12 @@ func closedMilestoneFixture(t *testing.T) (string, Store) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-	child, err := s.SealReviewBundle("spec:backend", now)
+	child, err := Sealer(s).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err, child.Blockers)
 	}
 	attestChildReview(t, s, child, now.Add(time.Minute), "approved")
-	milestone, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	milestone, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, milestone.Blockers)
 	}
@@ -46,7 +46,7 @@ func editRoadmapFixture(t *testing.T, root, from, to string) {
 func TestClosingARoadmapKeepsItsMilestoneApproved(t *testing.T) {
 	root, s := closedMilestoneFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: done")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +59,7 @@ func TestEditingAClosedRoadmapStalesItsMilestone(t *testing.T) {
 	root, s := closedMilestoneFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: done")
 	editRoadmapFixture(t, root, "- after: core", "- after: core\n- exit: a gate added after the review")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,10 +89,10 @@ func lifecycleManifests(t *testing.T) (Store, string, FederatedRoadmapManifest, 
 
 func TestManifestStandsOverALifecycleChange(t *testing.T) {
 	s, _, sealed, current := lifecycleManifests(t)
-	if !s.federatedManifestStands(&sealed, &current) {
+	if !manifestReaderFor(s).federatedManifestStands(&sealed, &current) {
 		t.Fatal("a lifecycle change of the roadmap staled the manifest")
 	}
-	if !s.federatedManifestStands(&sealed, &sealed) || !s.federatedManifestStands(nil, nil) {
+	if !manifestReaderFor(s).federatedManifestStands(&sealed, &sealed) || !manifestReaderFor(s).federatedManifestStands(nil, nil) {
 		t.Fatal("identical manifests must stand")
 	}
 }
@@ -101,12 +101,12 @@ func TestManifestStandsOverACompletedDependency(t *testing.T) {
 	s, _, sealed, current := lifecycleManifests(t)
 	sealed.Dependencies[0].Status = "active"
 	sealed.Blockers, sealed.Ready = []string{"xref:coordinator/roadmap:program:not-done"}, false
-	if !s.federatedManifestStands(&sealed, &current) {
+	if !manifestReaderFor(s).federatedManifestStands(&sealed, &current) {
 		t.Fatal("a dependency reaching done staled the manifest")
 	}
 	kept := sealed
 	kept.Blockers = []string{"xref:coordinator/roadmap:program:not-done", "xref:source/roadmap:component:consumer-trust-stale"}
-	if s.federatedManifestStands(&kept, &current) {
+	if manifestReaderFor(s).federatedManifestStands(&kept, &current) {
 		t.Fatal("a blocker the dependency did not clear was excused")
 	}
 }
@@ -133,7 +133,7 @@ func TestManifestDifferencesThatStale(t *testing.T) {
 	} {
 		current := copied()
 		change(&current)
-		if s.federatedManifestStands(&sealed, &current) {
+		if manifestReaderFor(s).federatedManifestStands(&sealed, &current) {
 			t.Errorf("%s: the manifest stood over the difference", name)
 		}
 	}
@@ -165,7 +165,7 @@ func TestRoadmapClosedBetweenIsTheBytesOfTheClose(t *testing.T) {
 func TestRoadmapStatusOtherThanDoneStales(t *testing.T) {
 	root, s := closedMilestoneFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: blocked")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestRoadmapStatusOtherThanDoneStales(t *testing.T) {
 	root, s = closedMilestoneFixture(t)
 	editRoadmapFixture(t, root, "status: active", "status: done")
 	editRoadmapFixture(t, root, "status: done", "status: active")
-	if verification, err = s.VerifyReviewBundle("milestone:program/core"); err != nil {
+	if verification, err = Verification(s).VerifyReviewBundle("milestone:program/core"); err != nil {
 		t.Fatal(err)
 	}
 	if !verification.Approved {
@@ -185,11 +185,11 @@ func TestRoadmapStatusOtherThanDoneStales(t *testing.T) {
 	before := gitHeadAtRoot(root)
 	editRoadmapFixture(t, root, "status: active", "status: done")
 	closed := gitHeadAtRoot(root)
-	if s.sameRoadmapApartFromLifecycle(identity, closed, before) {
+	if manifestReaderFor(s).sameRoadmapApartFromLifecycle(identity, closed, before) {
 		t.Fatal("reopening a roadmap read as its transition to done")
 	}
 	editRoadmapFixture(t, root, "status: done", "status: active\ncompleted_at: 2026-11-01")
-	if s.sameRoadmapApartFromLifecycle(identity, before, gitHeadAtRoot(root)) {
+	if manifestReaderFor(s).sameRoadmapApartFromLifecycle(identity, before, gitHeadAtRoot(root)) {
 		t.Fatal("a field the transition does not write was excused")
 	}
 }
@@ -200,7 +200,7 @@ func TestBodyBehindAPaddedDelimiterStales(t *testing.T) {
 	before := gitHeadAtRoot(root)
 	editRoadmapFixture(t, root, "status: active", "status: done")
 	editRoadmapFixture(t, root, "the outcome is restricted", "the outcome is unrestricted")
-	if s.sameRoadmapApartFromLifecycle(ArtifactRef{Kind: "roadmap", Slug: "program"}, before, gitHeadAtRoot(root)) {
+	if manifestReaderFor(s).sameRoadmapApartFromLifecycle(ArtifactRef{Kind: "roadmap", Slug: "program"}, before, gitHeadAtRoot(root)) {
 		t.Fatal("a body edit behind a padded delimiter read as the transition")
 	}
 }
@@ -216,7 +216,7 @@ func TestClosingARoadmapKeepsItsParentAndAWaitingMilestone(t *testing.T) {
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	for i, scope := range []string{"spec:backend", "milestone:program/core"} {
 		at := now.Add(time.Duration(i) * time.Minute)
-		bundle, err := s.SealReviewBundle(scope, at)
+		bundle, err := Sealer(s).SealReviewBundle(scope, at)
 		if err != nil {
 			t.Fatal(scope, err, bundle.Blockers)
 		}
@@ -227,7 +227,7 @@ func TestClosingARoadmapKeepsItsParentAndAWaitingMilestone(t *testing.T) {
 	}
 	stands := func(scope string) {
 		t.Helper()
-		verification, err := s.VerifyReviewBundle(scope)
+		verification, err := Verification(s).VerifyReviewBundle(scope)
 		if err != nil {
 			t.Fatal(scope, err)
 		}
@@ -252,7 +252,7 @@ func TestClosingARoadmapKeepsItsParentAndAWaitingMilestone(t *testing.T) {
 	closeRoadmap("base")
 	stands("milestone:program/core")
 	at := now.Add(time.Hour)
-	bundle, err := s.SealReviewBundle("roadmap:program", at)
+	bundle, err := Sealer(s).SealReviewBundle("roadmap:program", at)
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}

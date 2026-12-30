@@ -52,7 +52,7 @@ func cmdStateAttention(root string, args []string, stdout, stderr io.Writer) int
 	// The actor filters what is shown first; every obligation stays in the
 	// report so phase blocking is never hidden by the actor view.
 	q.Actor = ""
-	report, err := attentionStore(root).ProjectObligations(q)
+	report, err := pose.ObligationsFor(attentionStore(root)).ProjectObligations(q)
 	if err != nil {
 		render(stdout, stderr).Failure("pose state --attention: " + err.Error())
 		return 1

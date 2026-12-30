@@ -629,7 +629,7 @@ func answerReviewRequestInteractively(root string, plan setupPlan, step setupSte
 		out.Hint("the request is addressed to the maintainer role and " + strings.TrimSpace(actor+" ") + "does not hold it; answer with: " + step.Command)
 		return 0, false
 	}
-	view, err := posemodel.Store{Root: root}.LoadActionRequest(step.request)
+	view, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(step.request)
 	if err != nil {
 		out.Failure("pose setup: " + err.Error())
 		return 1, true
@@ -663,7 +663,7 @@ func answerReviewRequestInteractively(root string, plan setupPlan, step setupSte
 
 // openRoleRequests lists the open action requests addressed to a role.
 func openRoleRequests(root string) []string {
-	views, err := posemodel.Store{Root: root}.ListActionRequests()
+	views, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).ListActionRequests()
 	if err != nil {
 		return nil
 	}

@@ -48,7 +48,7 @@ func TestB07IndependentBundleInputsNotCommit(t *testing.T) {
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal"); code != 0 {
 		t.Fatal(out)
 	}
-	current, e := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
+	current, e := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
 	if e != nil || current == nil {
 		t.Fatal(e)
 	}
@@ -60,7 +60,7 @@ func TestB07IndependentBundleInputsNotCommit(t *testing.T) {
 	}
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; cat .pose/specs/alpha/spec.md; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	code, out := dispatchOnce(t, root, "probe")
-	runs, _ := (posemodel.Store{Root: root}).ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	t.Logf("code=%d out=%s runs=%+v", code, out, runs)
 	if strings.Contains(out, "delegate.status=completed") && len(runs) > 0 && !strings.Contains(runs[len(runs)-1].Output, "sealed-new-requirement") {
 		t.Error("reviewer consumed old commit requirements instead of sealed bundle inputs")
@@ -72,14 +72,14 @@ func TestB07ARunDoesNotStartOnInputsThatAlreadyMoved(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "started")
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; touch " + marker + "; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "probe")
+	plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "probe")
 	if err != nil {
 		t.Fatal(err)
 	}
 	f := filepath.Join(root, "pose-mcp/lib.go")
 	raw, _ := os.ReadFile(f)
 	os.WriteFile(f, append(raw, []byte("// moved\n")...), 0o644)
-	run, err := store.RunReviewDispatch(plan, time.Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -83,7 +83,7 @@ func TestMCPBoundReadParity(t *testing.T) {
 					t.Fatalf("CLI %d %.200s", code, out)
 				}
 			}
-			h := mcpserver.New(pose.Store{Root: tc.root}).Handler("", "")
+			h := mcpserver.New(tc.root).Handler("", "")
 			raw, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": tc.tool, "arguments": tc.input}})
 			if err != nil {
 				t.Fatal(err)

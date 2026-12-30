@@ -40,7 +40,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 		return detachDelegateRun(root, "handoff", args, f, stdout, stderr)
 	}
 	store := cliGovernedStore(root)
-	attempts, lost, err := store.ListDelegationAttempts()
+	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "handoff", 1, err)
 	}
@@ -73,7 +73,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	// the command with --to auto or that agent returns the recorded
 	// continuation, and another agent is refused (F01).
 	recorded := false
-	if runs, rerr := store.ListReviewRuns(""); rerr == nil {
+	if runs, rerr := posemodel.ReviewRuns(store).ListReviewRuns(""); rerr == nil {
 		for _, r := range runs {
 			if r.HandsOffFrom != target {
 				continue
@@ -102,7 +102,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 			return delegateFail(stdout, stderr, f.jsonOut, "handoff", 2, err)
 		}
 	}
-	plan, err := store.PlanReviewHandoff(target, agent)
+	plan, err := posemodel.DispatchPlans(store).PlanReviewHandoff(target, agent)
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "handoff", 1, err)
 	}
@@ -130,10 +130,10 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	if delegateSupervised() {
 		plan.OnStart = supervisorHandback()
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
-	delegateTerminalHook(store, run, err, stdout, stderr, "handoff")
+	delegateTerminalHook(store.Root, run, err, stdout, stderr, "handoff")
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, "handoff", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
@@ -146,7 +146,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 // handoffAgentReachesFloor refuses a named handoff agent that cannot reach
 // the floor the prior dispatch's opt-in and the plan require.
 func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, agent string) error {
-	policy, _, _, err := store.LoadDelegationPolicy()
+	policy, _, _, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
@@ -154,7 +154,7 @@ func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, 
 	if err != nil {
 		return err
 	}
-	impl, _, err := store.RoutingImplementation(bundle, policy, prior.Lead)
+	impl, _, err := (posemodel.DelegationSettings{Root: store.Root}).RoutingImplementation(bundle, policy, prior.Lead)
 	if err != nil {
 		return err
 	}
@@ -204,14 +204,14 @@ func handoffRoutingBounds(root string, plan posemodel.ReviewBundlePlan, accepted
 // routeHandoff routes a handoff among the agents of the stopped run's purpose,
 // the stopped agent excluded (R7).
 func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
-	readers, found, err := store.LoadReviewersPolicyFor(prior.Kind)
+	readers, found, err := posemodel.ReviewSettingsFor(store.Root, store.FS).LoadReviewersPolicyFor(prior.Kind)
 	if err != nil {
 		return "", nil, err
 	}
 	if !found {
 		return "", nil, posemodel.ErrNoReviewerAdapter
 	}
-	policy, _, _, err := store.LoadDelegationPolicy()
+	policy, _, _, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return "", nil, err
 	}
@@ -219,7 +219,7 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 	if err != nil {
 		return "", nil, err
 	}
-	impl, from, err := store.RoutingImplementation(bundle, policy, prior.Lead)
+	impl, from, err := (posemodel.DelegationSettings{Root: store.Root}).RoutingImplementation(bundle, policy, prior.Lead)
 	if err != nil {
 		return "", nil, err
 	}
@@ -232,7 +232,7 @@ func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *po
 			eligible = append(eligible, name)
 		}
 	}
-	avail := store.DelegationAvailabilityOf(policy, core.SystemClock().Now(), true)
+	avail := posemodel.Delegations(store).DelegationAvailabilityOf(policy, core.SystemClock().Now(), true)
 	// The prior dispatch's opt-in still binds the handoff (batch round 24,
 	// F10).
 	start, floor, err := handoffRoutingBounds(store.Root, bundle.Payload.Plan, prior.Independence)
@@ -281,7 +281,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 	var actions []delegateNextAction
 	if i := latest.Interruption; latest.Status == posemodel.ReviewRunInterrupted && i != nil {
 		resume := delegateNextAction{Action: "resume", Command: "pose delegate resume " + a.AttemptID}
-		plan, err := store.PlanReviewResume(latest.RunID)
+		plan, err := posemodel.DispatchPlans(store).PlanReviewResume(latest.RunID)
 		switch {
 		case !i.Resumable:
 			resume.Why = tr("the stop is not resumable", "a parada não é retomável")
@@ -314,7 +314,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 	handoff := delegateNextAction{Action: "handoff", Command: "pose delegate handoff " + a.AttemptID + " --to auto"}
 	if agent, record, err := routeHandoff(store, *latest); err != nil {
 		handoff.Why = reason(err)
-	} else if plan, err := store.PlanReviewHandoff(latest.RunID, agent); err != nil {
+	} else if plan, err := posemodel.DispatchPlans(store).PlanReviewHandoff(latest.RunID, agent); err != nil {
 		handoff.Why = reason(err)
 	} else if plan.PendingContinuation != nil || plan.Existing != nil {
 		handoff.Why = tr("the run was already continued", "o run já foi continuado")
@@ -323,7 +323,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 		// The action names the level the next agent reaches, down to the
 		// floor, so an unavailable preferred reviewer is not only a wait
 		// (spec pose-reviewer-independence-levels R6).
-		if policy, _, _, perr := store.LoadDelegationPolicy(); perr == nil {
+		if policy, _, _, perr := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy(); perr == nil {
 			if candidate, ok := policy.Agents[agent]; ok {
 				level := posemodel.ReachableReviewerLevel(record.Implementation.Vendor, record.Implementation.Model, candidate.Vendor, candidate.Model)
 				handoff.Why = tr("hands the review to "+agent+" at independence level "+level+", the strongest the floor allows among available agents", "passa a revisão para "+agent+" no nível de independência "+level+", o mais forte que o piso permite entre os agentes disponíveis")
@@ -339,7 +339,7 @@ func delegateRunNextActions(store posemodel.Store, run posemodel.ReviewRun, err 
 	if err != nil || run.AttemptID == "" || run.Status == posemodel.ReviewRunCompleted {
 		return nil
 	}
-	attempts, _, lerr := store.ListDelegationAttempts()
+	attempts, _, lerr := posemodel.Delegations(store).ListDelegationAttempts()
 	if lerr != nil {
 		return nil
 	}
@@ -359,7 +359,7 @@ func offerDelegateChoices(root string, run posemodel.ReviewRun, stdout, stderr i
 		return 0, false
 	}
 	store := cliGovernedStore(root)
-	attempts, _, err := store.ListDelegationAttempts()
+	attempts, _, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return 0, false
 	}
@@ -406,12 +406,12 @@ func staleResetNote(resetAt string) string {
 
 // reviewerLevelsDoc is what pose delegate agents --json states about the
 // levels (spec pose-reviewer-independence-levels R6).
-func reviewerLevelsDoc(store posemodel.Store) (map[string]any, error) {
-	def, err := posemodel.ReviewerIndependenceDefault(store.Root)
+func reviewerLevelsDoc(settings posemodel.ReviewSettings) (map[string]any, error) {
+	def, err := posemodel.ReviewerIndependenceDefault(settings.Root)
 	if err != nil {
 		return nil, err
 	}
-	policy, err := store.GetReviewPolicy()
+	policy, err := settings.GetReviewPolicy()
 	if err != nil {
 		return nil, err
 	}

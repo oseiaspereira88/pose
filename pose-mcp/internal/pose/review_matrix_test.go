@@ -25,7 +25,7 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 			Paths: []ObservedPath{{Action: "modified", Path: validationMatrixPath}},
 		}
 		graph := DeliveryIntegrityGraph{ChangeSets: []ChangeSet{set}}
-		sub, _, blockers, err := s.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "suite"}, []ReviewPlanComponent{{Path: "svc"}}, graph, nil)
+		sub, _, blockers, err := bundleViewFor(s).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "suite"}, []ReviewPlanComponent{{Path: "svc"}}, graph, nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -70,7 +70,7 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 	}
 	bundle := ReviewBundle{}
 	bundle.Payload.Subject = sub
-	if err := verifyBundleAtCommitIn(s.fsys(), root, bundle, edit); err != nil {
+	if err := verifyBundleAtCommitIn(FilesOrNative(s.FS), root, bundle, edit); err != nil {
 		t.Fatal(err)
 	}
 	report, err := AssessDesignDelta(root, sub, "spec:suite", DesignDeltaOptions{})
@@ -93,7 +93,7 @@ func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 			{Paths: observed, Commits: make([]string, reviewAttributionMaxCommits)},
 			{Paths: []ObservedPath{{Action: "renamed", OldPath: validationMatrixPath, NewPath: current}}, Commits: []string{migration}},
 		} {
-			got, err := s.reviewMatrixLocation([]ChangeSet{valid, incomplete})
+			got, err := reviewMaterialFor(s).reviewMatrixLocation([]ChangeSet{valid, incomplete})
 			if err != nil || got != validationMatrixPath {
 				t.Fatalf("incomplete observer promoted matrix to %s: %v", got, err)
 			}

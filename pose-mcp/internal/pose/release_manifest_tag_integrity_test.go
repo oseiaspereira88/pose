@@ -122,7 +122,8 @@ func TestReleaseStatusUsesCapturedTagObjectAfterRefMoves(t *testing.T) {
 		t.Fatalf("fixture tag move = %s, %v; want %s", current, err, newCommit)
 	}
 
-	status, err := (Store{Root: r.root}).getReleaseStatusWithTagBindings("", tags)
+	reader := Store{Root: r.root}
+	status, err := getReleaseStatusWithTagBindings(reader.Root, FilesOrNative(reader.FS), ReleaseWrites(reader).freezeRelease, "", tags)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +202,7 @@ func TestATagWithoutTheSnapshotInItsTreeIsRefusedWhateverTheWorktreeHolds(t *tes
 	if _, err := ReadReleaseSnapshot(r.root, "v1.0.0"); !errors.Is(err, ErrReleaseSnapshotMissing) {
 		t.Fatalf("a tag with no snapshot was read from the working tree: %v", err)
 	}
-	status, err := (Store{Root: r.root}).GetReleaseStatus("v1.0.0")
+	status, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus("v1.0.0")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -279,7 +280,7 @@ func TestACorrectCutStaysIntactAfterEvidenceAndTheNextCycle(t *testing.T) {
 	if err != nil || !snap.Intact() {
 		t.Fatalf("a correct cut went stale after a later commit: %+v %v", snap, err)
 	}
-	status, err := (Store{Root: r.root}).GetReleaseStatus("v1.0.0")
+	status, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus("v1.0.0")
 	if err != nil || len(status.Releases) != 1 || status.Releases[0].Snapshot == nil || !status.Releases[0].Snapshot.Intact() {
 		t.Fatalf("status = %+v %v", status, err)
 	}
@@ -310,7 +311,7 @@ func TestAVersionSourceThatCannotBeRecomputedIsALimit(t *testing.T) {
 func TestAnInvalidManifestKeepsTheReleaseStatusUnread(t *testing.T) {
 	r := newReleaseRepo(t, "v1.0.0")
 	relWrite(t, r.root, ".pose/releases/v0.9.0/manifest.json", `{"version":"v0.9.0"}`)
-	if _, err := (Store{Root: r.root}).GetReleaseStatus(""); err == nil || !strings.Contains(err.Error(), "not valid") {
+	if _, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus(""); err == nil || !strings.Contains(err.Error(), "not valid") {
 		t.Fatalf("a manifest that is not valid was reported as a release: %v", err)
 	}
 }

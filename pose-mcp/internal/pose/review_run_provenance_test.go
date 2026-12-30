@@ -110,18 +110,18 @@ func provenanceRunFixtureAs(t *testing.T, identity *ReviewBundleImplementation, 
 	// Without an identity, the bundle is sealed the way bundles were before
 	// they recorded their implementation, and the run is compared with the
 	// policy's declaration (spec pose-delegation-routing R4).
-	bundle, e := s.sealReviewBundle("spec:backend", identity, identity != nil, "", time.Now())
+	bundle, e := sealReviewBundle(Sealer(s), "spec:backend", identity, identity != nil, "", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
 	if e = os.WriteFile(draftPath, []byte(draftFrom(t, approvedBundleAttestation(bundle, "agent:reviewer"), nil)), 0o600); e != nil {
 		t.Fatal(e)
 	}
-	plan, e := s.PlanReviewDispatch(bundle.BundleID, "review", "fixture labelled notes", "fake")
+	plan, e := DispatchPlans(s).PlanReviewDispatch(bundle.BundleID, "review", "fixture labelled notes", "fake")
 	if e != nil {
 		t.Fatal(e)
 	}
-	run, e := s.RunReviewDispatch(plan, time.Now)
+	run, e := DispatchRuns(s).RunReviewDispatch(plan, time.Now)
 	if e != nil {
 		t.Fatalf("dispatch: %+v %v", run, e)
 	}
@@ -135,7 +135,7 @@ func provenanceFixture(t *testing.T, vendor, model string, changes ...func(*Revi
 func provenanceFixtureAs(t *testing.T, identity *ReviewBundleImplementation, vendor, model string, changes ...func(*ReviewerAdapter)) runProvenanceFixture {
 	t.Helper()
 	f := provenanceRunFixtureAs(t, identity, vendor, model, changes...)
-	proof, e := f.store.SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, e := Provenance(f.store).SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -155,11 +155,11 @@ func (f runProvenanceFixture) attestation(t *testing.T, decision ...string) Revi
 		att.Criteria, att.Tools, att.Findings = nil, nil, nil
 	}
 	att.Run = &ReviewRunReference{RunID: f.run.RunID, ProofID: f.proof.ProofID}
-	envelope, e := f.store.SignReviewAttestation(att, f.key, nil, time.Now())
+	envelope, e := Attestations(f.store).SignReviewAttestation(att, f.key, nil, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	verified, e := f.store.VerifyReviewAttestationEnvelope(envelope)
+	verified, e := Attestations(f.store).VerifyReviewAttestationEnvelope(envelope)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -167,25 +167,25 @@ func (f runProvenanceFixture) attestation(t *testing.T, decision ...string) Revi
 }
 func TestRunProvenanceSignedBindingAndDisclosure(t *testing.T) {
 	f := provenanceFixture(t, "openai", "review-model")
-	proof, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
+	proof, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
 	if e != nil || !proof.ModelDifference || proof.VendorDifference || !proof.CompleteReview {
 		t.Fatal(proof, e)
 	}
 	att := f.attestation(t)
-	if blockers := f.store.runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
 		t.Fatal(blockers)
 	}
-	a := f.store.DescribeReviewAssurance(f.bundle, &att)
+	a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att)
 	if a.ReviewerIdentity != ReviewRunMachineAttested || a.Run == nil || a.Run.IdentitySource != "native-issuer-signed-executor-declaration" || a.ReviewerRole != "agent" || a.SeparationVerified != "vendor-or-model" {
 		t.Fatalf("disclosure %+v", a)
 	}
-	if blockers := f.store.PreflightReviewAttestation(att, time.Now()); len(blockers) > 0 {
+	if blockers := Attestations(f.store).PreflightReviewAttestation(att, time.Now()); len(blockers) > 0 {
 		t.Fatal(blockers)
 	}
-	if _, e = f.store.RecordReviewAttestationEnvelope(ReviewAttestationEnvelope{SchemaVersion: 1, Issuer: att.Envelope.Issuer, Subject: att.Envelope.Subject, Algorithm: att.Envelope.Algorithm, PublicKey: att.Envelope.PublicKey, Signature: att.Envelope.Signature, Attestation: func() ReviewAttestation { x := att; x.Path = ""; x.Envelope = nil; return x }()}, true); e != nil {
+	if _, e = Attestations(f.store).RecordReviewAttestationEnvelope(ReviewAttestationEnvelope{SchemaVersion: 1, Issuer: att.Envelope.Issuer, Subject: att.Envelope.Subject, Algorithm: att.Envelope.Algorithm, PublicKey: att.Envelope.PublicKey, Signature: att.Envelope.Signature, Attestation: func() ReviewAttestation { x := att; x.Path = ""; x.Envelope = nil; return x }()}, true); e != nil {
 		t.Fatal(e)
 	}
-	verification, e := f.store.VerifyReviewBundle("spec:backend")
+	verification, e := Verification(f.store).VerifyReviewBundle("spec:backend")
 	if e != nil || !verification.Approved || verification.Assurance.Run == nil {
 		t.Fatal(verification.Blockers, e)
 	}
@@ -198,10 +198,10 @@ func TestRunProvenanceSameModelAndUnknownBaselineRefused(t *testing.T) {
 		t.Run(pair[0]+pair[1], func(t *testing.T) {
 			f := provenanceFixture(t, pair[0], pair[1])
 			att := f.attestation(t)
-			if blockers := f.store.runBackedReviewBlockers(f.bundle, att); len(blockers) == 0 {
+			if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) == 0 {
 				t.Fatal("same normalized model/vendor proved different actor")
 			}
-			if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
+			if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
 				t.Fatal("same model disclosed as independent")
 			}
 		})
@@ -224,16 +224,16 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 		}
 		raw = []byte(strings.Replace(string(raw), f.proof.Claim.OutputDigest, "sha256:"+strings.Repeat("0", 64), 1))
 		os.WriteFile(filepath.Join(f.store.Root, rel), raw, 0644)
-		if _, e = f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e = Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("rewritten proof accepted")
 		}
-		if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.Run != nil {
+		if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.Run != nil {
 			t.Fatal("tampered proof disclosed machine assurance")
 		}
 	})
 	t.Run("expiry", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
-		if _, e := f.store.atReviewTime(time.Now().Add(2*time.Hour)).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(atReviewTime(f.store, time.Now().Add(2*time.Hour))).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("expired proof accepted")
 		}
 	})
@@ -243,14 +243,14 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 		raw, _ := os.ReadFile(path)
 		raw = []byte(strings.Replace(string(raw), "decision: approved", "decision: rejected", 1))
 		os.WriteFile(path, raw, 0644)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("rewritten output accepted")
 		}
 	})
 	t.Run("transcript", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
 		os.WriteFile(filepath.Join(f.store.Root, f.run.TranscriptPath), []byte("changed"), 0644)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("rewritten transcript accepted")
 		}
 	})
@@ -260,7 +260,7 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 		raw, _ := os.ReadFile(path)
 		raw = []byte(strings.Replace(string(raw), f.key.Pin(), "revoked#sha256:"+strings.Repeat("0", 64), 1))
 		os.WriteFile(path, raw, 0644)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("revoked issuer accepted")
 		}
 	})
@@ -268,16 +268,16 @@ func TestRunProvenanceTamperingRevocationAndExpiry(t *testing.T) {
 func TestRunProvenancePrefixAndHumanNeverUpgrade(t *testing.T) {
 	f := provenanceFixture(t, "different-vendor", "implementation-model")
 	att := approvedBundleAttestation(f.bundle, "agent:independent-prefix-only")
-	if blockers := f.store.validateBundleAttestation(f.bundle, att); len(blockers) == 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, att); len(blockers) == 0 {
 		t.Fatal("prefix-only accepted after opt-in")
 	}
 	att = f.attestation(t)
 	bundle := f.bundle
 	bundle.Payload.Plan.Independence = "mandatory-human"
-	if blockers := f.store.runBackedReviewBlockers(bundle, att); len(blockers) == 0 {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(bundle, att); len(blockers) == 0 {
 		t.Fatal("machine proof satisfied human requirement")
 	}
-	if a := f.store.DescribeReviewAssurance(bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.ReviewerRole == "human" {
+	if a := Assurances(f.store).DescribeReviewAssurance(bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested || a.ReviewerRole == "human" {
 		t.Fatal("machine impersonated human")
 	}
 }
@@ -290,20 +290,20 @@ func TestRunProvenanceRejectingOrAmbiguousDraftCannotApprove(t *testing.T) {
 			})
 			att := f.attestation(t)
 			if output != "decision: rejected" {
-				audit, err := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
+				audit, err := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
 				if err != nil || audit.CompleteReview {
 					t.Fatal("unknown draft claimed complete review", audit, err)
 				}
 			}
-			if blockers := f.store.PreflightReviewAttestation(att, time.Now()); len(blockers) == 0 {
+			if blockers := Attestations(f.store).PreflightReviewAttestation(att, time.Now()); len(blockers) == 0 {
 				t.Fatal("contradictory run-backed approval accepted")
 			}
-			if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
+			if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
 				t.Fatal("contradictory approval disclosed as run-backed")
 			}
 			if output == "decision: rejected" {
 				negative := f.attestation(t, "rejected")
-				if blockers := f.store.runBackedReviewBlockers(f.bundle, negative); len(blockers) > 0 {
+				if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, negative); len(blockers) > 0 {
 					t.Fatal(blockers)
 				}
 			}
@@ -313,17 +313,17 @@ func TestRunProvenanceRejectingOrAmbiguousDraftCannotApprove(t *testing.T) {
 func TestRunProvenanceMissingAttemptReceiptInvalidatesAuthority(t *testing.T) {
 	f := provenanceFixture(t, "different-vendor", "implementation-model")
 	att := f.attestation(t)
-	attempts, e := f.store.readDelegatedReviewAttempts(f.run.BundleID)
+	attempts, e := readDelegatedReviewAttempts(f.store.Root, FilesOrNative(f.store.FS), f.store.capture.inventory, f.run.BundleID)
 	if e != nil || len(attempts) != 1 {
 		t.Fatal(attempts, e)
 	}
 	if e = os.Remove(attemptReceiptPath(f.store.Root, attempts[0])); e != nil {
 		t.Fatal(e)
 	}
-	if _, e = f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+	if _, e = Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 		t.Fatal("missing initial receipt retained machine proof")
 	}
-	if a := f.store.DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
+	if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att); a.ReviewerIdentity == ReviewRunMachineAttested {
 		t.Fatal("missing receipt retained disclosure")
 	}
 }
@@ -334,11 +334,11 @@ func TestRunProvenanceTruncatedOutputAndPartialAudit(t *testing.T) {
 	if f.run.Status != ReviewRunFailed || f.run.Provenance.OutputComplete {
 		t.Fatal("fixture did not truncate", f.run.Status)
 	}
-	proof, e := f.store.SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, e := Provenance(f.store).SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
-	audit, e := f.store.VerifyReviewRunProof(f.run.RunID, proof.ProofID)
+	audit, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, proof.ProofID)
 	if e != nil || audit.CompleteReview || audit.State != ReviewRunFailed {
 		t.Fatal("truncated draft became a review", audit, e)
 	}
@@ -348,14 +348,14 @@ func TestRunProvenanceTruncatedOutputAndPartialAudit(t *testing.T) {
 		a.Session = &ReviewerSession{Pattern: `session: (\S+)`}
 		a.Resume = &ReviewerResume{Command: []string{"sh", "-c", `cat >/dev/null; printf 'decision: approved\n'`, "sh", "{session}"}}
 	})
-	audit, e = f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
+	audit, e = Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID)
 	if e != nil || audit.State != ReviewRunInterrupted || audit.CompleteReview {
 		t.Fatal("partial audit became review", audit, e)
 	}
 	if strings.Contains(f.run.Output, "private-fixture-ref") {
 		t.Fatal("session leaked to public run")
 	}
-	if blockers := f.store.runBackedReviewBlockers(f.bundle, f.attestation(t)); len(blockers) == 0 {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, f.attestation(t)); len(blockers) == 0 {
 		t.Fatal("partial audit authorized review")
 	}
 }
@@ -364,19 +364,19 @@ func TestRunProvenanceAttestationCannotPredateExecutionOrProof(t *testing.T) {
 	f := provenanceFixture(t, "different-vendor", "implementation-model")
 	att := approvedBundleAttestation(f.bundle, "agent:reviewer")
 	att.Run = &ReviewRunReference{RunID: f.run.RunID, ProofID: f.proof.ProofID}
-	envelope, e := f.store.SignReviewAttestation(att, f.key, nil, time.Now().Add(-time.Hour))
+	envelope, e := Attestations(f.store).SignReviewAttestation(att, f.key, nil, time.Now().Add(-time.Hour))
 	if e != nil {
 		return
 	}
-	verified, e := f.store.VerifyReviewAttestationEnvelope(envelope)
+	verified, e := Attestations(f.store).VerifyReviewAttestationEnvelope(envelope)
 	if e != nil {
 		t.Fatal(e)
 	}
-	blockers := f.store.PreflightReviewAttestation(verified, time.Now())
+	blockers := Attestations(f.store).PreflightReviewAttestation(verified, time.Now())
 	if len(blockers) == 0 || !strings.Contains(strings.Join(blockers, ";"), "predates") {
 		t.Fatal("backdated run association admitted", blockers)
 	}
-	if a := f.store.DescribeReviewAssurance(f.bundle, &verified); a.ReviewerIdentity == ReviewRunMachineAttested {
+	if a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &verified); a.ReviewerIdentity == ReviewRunMachineAttested {
 		t.Fatal("backdated run association disclosed machine assurance")
 	}
 }
@@ -395,11 +395,11 @@ func TestRunProvenancePartialStdinAndUnstartedAudit(t *testing.T) {
 	if f.run.Status != ReviewRunFailed || f.run.Provenance.ExecutionState != "not-started" || f.run.Provenance.WireComplete || f.run.Provenance.WireDigest != "" {
 		t.Fatal("unstarted run claimed transmitted brief", f.run)
 	}
-	proof, e := f.store.SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, e := Provenance(f.store).SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
-	audit, e := f.store.VerifyReviewRunProof(f.run.RunID, proof.ProofID)
+	audit, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, proof.ProofID)
 	if e != nil || audit.CompleteReview || audit.State != ReviewRunFailed {
 		t.Fatal("unstarted audit became review", audit, e)
 	}
@@ -409,7 +409,7 @@ func TestRunProvenanceProjectConfigAndImmutablePublication(t *testing.T) {
 	t.Run("project", func(t *testing.T) {
 		f := provenanceFixture(t, "different-vendor", "implementation-model")
 		writeReviewFixture(t, f.store.Root, ".pose/project.json", `{"schema_version":1,"project_id":"other-project"}`)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("foreign declared project retained proof")
 		}
 	})
@@ -419,7 +419,7 @@ func TestRunProvenanceProjectConfigAndImmutablePublication(t *testing.T) {
 		raw, _ := os.ReadFile(path)
 		raw = []byte(strings.Replace(string(raw), "implementation-model", "changed-model", 1))
 		os.WriteFile(path, raw, 0644)
-		if _, e := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
+		if _, e := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); e == nil {
 			t.Fatal("changed policy retained proof")
 		}
 	})
@@ -473,21 +473,21 @@ func TestRunProvenanceLiveOptInDoesNotGrandfatherPrefix(t *testing.T) {
 	policy["trusted_attestation_issuers"] = []string{key.Pin()}
 	raw, _ = json.Marshal(policy)
 	os.WriteFile(path, raw, 0644)
-	bundle, e := s.SealReviewBundle("spec:backend", time.Now())
+	bundle, e := Sealer(s).SealReviewBundle("spec:backend", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	att, _, e := s.SignableReviewAttestation(approvedBundleAttestation(bundle, "agent:independent-legacy-prefix"), time.Now())
+	att, _, e := Attestations(s).SignableReviewAttestation(approvedBundleAttestation(bundle, "agent:independent-legacy-prefix"), time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	if blockers := s.validateBundleAttestation(bundle, att); len(blockers) > 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(s).validateBundleAttestationWith, bundle, att); len(blockers) > 0 {
 		t.Fatal("non-adopting declared compatibility changed", blockers)
 	}
 	policy["delegated_review"] = true
 	raw, _ = json.Marshal(policy)
 	os.WriteFile(path, raw, 0644)
-	blockers := s.validateBundleAttestation(bundle, att)
+	blockers := validateBundleAttestation(attestationChecksFor(s).validateBundleAttestationWith, bundle, att)
 	if len(blockers) == 0 || !strings.Contains(strings.Join(blockers, ";"), "signed run reference") {
 		t.Fatal("old declared gate exempted prefix after live adoption", blockers)
 	}
@@ -521,11 +521,11 @@ func TestRunProvenanceRelativeScriptKeepsOriginalExecPath(t *testing.T) {
 // intact run's signed proof; only the run's own transcript is verified.
 func TestRunProvenanceIgnoresAnotherRunsLostTranscript(t *testing.T) {
 	f := provenanceFixture(t, "openai", "review-model")
-	plan, e := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "a second run", "fake", "a second opinion")
+	plan, e := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "a second run", "fake", "a second opinion")
 	if e != nil {
 		t.Fatal(e)
 	}
-	other, e := f.store.RunReviewDispatch(plan, time.Now)
+	other, e := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if e != nil || other.RunID == f.run.RunID || other.Supersedes == f.run.RunID {
 		t.Fatalf("second run: %+v %v", other, e)
 	}
@@ -536,13 +536,13 @@ func TestRunProvenanceIgnoresAnotherRunsLostTranscript(t *testing.T) {
 	// the other run's loss does not unseat it. The proof's lineage is read
 	// per scope (spec pose-governance-ledgers-indexed-by-scope D1), so a loss
 	// in another scope does not reach it either.
-	records, _, e := f.store.reviewRunRecords()
+	records, _, e := ReviewRuns(f.store).reviewRunRecords()
 	if e != nil {
 		t.Fatal(e)
 	}
 	for _, r := range records {
 		if r.RunID == f.run.RunID {
-			if why := f.store.ReviewRunRecordStands(r); why != "" {
+			if why := ReviewRuns(f.store).ReviewRunRecordStands(r); why != "" {
 				t.Fatal(why)
 			}
 			return
@@ -567,19 +567,50 @@ func TestRunProvenanceReplaysTheBatchHeadSection(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-q", "--allow-empty", "-m", "another spec", "-m", "POSE-Spec: frontend")
 	head := git("rev-parse", "HEAD")
-	plan, e := f.store.WithBatchHead(context.Background(), "").PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
+	plan, e := DispatchPlans(f.store).WithBatchHead(context.Background(), "").PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "a batch review")
 	if e != nil {
 		t.Fatal(e)
 	}
-	run, e := f.store.RunReviewDispatch(plan, time.Now)
+	run, e := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if e != nil || run.CheckoutBasis != CheckoutBasisBatchHead || run.SealedCommit != head || len(run.BatchCommits) != 1 {
 		t.Fatalf("batch-head run: %+v %v", run, e)
 	}
-	proof, e := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, e := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = f.store.VerifyReviewRunProof(run.RunID, proof.ProofID); e != nil {
+	if _, e = Provenance(f.store).VerifyReviewRunProof(run.RunID, proof.ProofID); e != nil {
 		t.Fatal(e)
+	}
+}
+
+func TestRunProvenanceReaderKeepsInventoryAndClockLocal(t *testing.T) {
+	f := provenanceFixture(t, "different-vendor", "implementation-model")
+	reader := ReviewRuns(f.store)
+	for i := 0; i < 2; i++ {
+		before := reviewInventoryBudgetsMade.Load()
+		run, err := reader.LoadProvenanceReviewRun(f.run.RunID)
+		if err != nil || run.RunID != f.run.RunID {
+			t.Fatalf("read %d: %q, %v", i, run.RunID, err)
+		}
+		if made := reviewInventoryBudgetsMade.Load() - before; made != 1 {
+			t.Fatalf("read %d used %d allowances, want one", i, made)
+		}
+	}
+	now := time.Now()
+	current := Provenance(atReviewTime(f.store, now))
+	expired := Provenance(atReviewTime(f.store, now.Add(2*time.Hour)))
+	verify := func(p RunProvenance) error {
+		_, err := p.VerifyReviewRunProofForReading(f.run.RunID, f.proof.ProofID)
+		return err
+	}
+	if err := verify(current); err != nil {
+		t.Fatal(err)
+	}
+	if err := verify(expired); err == nil {
+		t.Fatal("nested verification dropped the future clock")
+	}
+	if err := verify(current); err != nil {
+		t.Fatalf("future clock leaked into current reader: %v", err)
 	}
 }

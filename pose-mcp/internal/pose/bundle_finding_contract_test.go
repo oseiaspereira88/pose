@@ -61,7 +61,7 @@ func TestBundlePathRefusesTheFindingsTheLegacyPathAlwaysDid(t *testing.T) {
 		t.Run(tc.name, func(t *testing.T) {
 			store, bundle, att := gateFixture(ReviewBundleGates{})
 			att.Findings = []ReviewFinding{tc.finding}
-			blockers := store.validateBundleAttestationWith(bundle, att, true)
+			blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true)
 			if !strings.Contains(strings.Join(blockers, "; "), tc.want) {
 				t.Errorf("blockers = %v, want one containing %q", blockers, tc.want)
 			}
@@ -77,14 +77,14 @@ func TestBundlePathAcceptsACompleteAcceptedRisk(t *testing.T) {
 		ID: "f1", Severity: "low", Action: "accept", Disposition: "accepted-risk",
 		Owner: "@team", Rationale: "cost outweighs the risk", ReviewBy: "2027-01-01",
 	}}
-	if blockers := store.validateBundleAttestationWith(bundle, att, true); len(blockers) != 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true); len(blockers) != 0 {
 		t.Errorf("a complete accepted risk was refused: %v", blockers)
 	}
 
 	// And the severity list is what decides: the same finding at a severity the
 	// gates do not accept is refused.
 	att.Findings[0].Severity = "critical"
-	if blockers := store.validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
 		t.Error("a severity outside the sealed accepted set was accepted")
 	}
 }
@@ -94,13 +94,13 @@ func TestBundlePathAcceptsACompleteAcceptedRisk(t *testing.T) {
 func TestApprovedWithReservationsTakesTheSealedGate(t *testing.T) {
 	store, bundle, att := gateFixture(ReviewBundleGates{})
 	att.Decision = "approved-with-reservations"
-	if blockers := store.validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
 		t.Error("reservations were accepted by a bundle whose gates do not allow them")
 	}
 
 	store, bundle, att = gateFixture(ReviewBundleGates{AllowApprovedWithReservations: true})
 	att.Decision = "approved-with-reservations"
-	if blockers := store.validateBundleAttestationWith(bundle, att, true); len(blockers) != 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true); len(blockers) != 0 {
 		t.Errorf("a bundle sealed under a policy allowing reservations refused them: %v", blockers)
 	}
 }
@@ -112,7 +112,7 @@ func TestApprovedWithReservationsTakesTheSealedGate(t *testing.T) {
 func TestAnUnsealedGateIsTheConservativeReading(t *testing.T) {
 	store, bundle, att := gateFixture(ReviewBundleGates{})
 	att.Decision = "approved-with-reservations"
-	if blockers := store.validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
 		t.Error("a bundle with no sealed gates allowed reservations")
 	}
 	store, bundle, att = gateFixture(ReviewBundleGates{})
@@ -120,7 +120,7 @@ func TestAnUnsealedGateIsTheConservativeReading(t *testing.T) {
 		ID: "f1", Severity: "low", Action: "accept", Disposition: "accepted-risk",
 		Owner: "@team", Rationale: "r", ReviewBy: "2027-01-01",
 	}}
-	if blockers := store.validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
 		t.Error("a bundle with no sealed severities accepted a risk")
 	}
 }
@@ -146,7 +146,7 @@ func TestBundlePathWontFixUsesSealedAcceptedRiskGate(t *testing.T) {
 				finding.ReviewBy = "2026-10-28"
 			}
 			att.Findings = []ReviewFinding{finding}
-			blockers := store.validateBundleAttestationWith(bundle, att, true)
+			blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true)
 			if (len(blockers) == 0) != tc.wantAccepted {
 				t.Fatalf("accepted=%v, want %v; blockers=%v", len(blockers) == 0, tc.wantAccepted, blockers)
 			}

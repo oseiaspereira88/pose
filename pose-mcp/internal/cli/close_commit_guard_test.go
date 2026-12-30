@@ -20,7 +20,7 @@ func TestACommitRecoveryOfADoneScopeTakesTheWriteGuard(t *testing.T) {
 	}
 	wt := doc.Batch.Worktree
 	store := cliGovernedStore(wt)
-	if plan, err := store.PlanCloseout("spec:beta"); err != nil || !plan.LifecycleDone {
+	if plan, err := posemodel.CloseoutPlans(store).PlanCloseout("spec:beta"); err != nil || !plan.LifecycleDone {
 		t.Fatalf("beta is not done: %+v %v", plan, err)
 	}
 	ran := false

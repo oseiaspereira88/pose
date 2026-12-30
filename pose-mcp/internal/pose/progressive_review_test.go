@@ -40,7 +40,7 @@ func progressiveReviewFixture(t *testing.T, criticality, kind, entrypoint string
 
 func adoptProgressiveReview(t *testing.T, store Store, floor string) {
 	t.Helper()
-	policy, _, err := store.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func adoptProgressiveReview(t *testing.T, store Store, floor string) {
 
 func progressivePlan(t *testing.T, store Store) ReviewPlan {
 	t.Helper()
-	plan, err := store.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || len(plan.Blockers) != 0 {
 		t.Fatalf("plan=%+v err=%v", plan, err)
 	}
@@ -346,7 +346,7 @@ func TestABMProgressiveReviewCriticalityEscalatesBandWithoutRaisingTheFloor(t *t
   "selectors":{"criticalities":["high","critical"]},
   "criteria":[{"id":"criticality-only-judgment","kind":"judgment","description":"State the blast radius the criticality implies."}]
 }`)
-	policy, _, err := store.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil {
 		t.Fatal(err)
 	}

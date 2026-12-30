@@ -19,11 +19,11 @@ func TestTheMigrationLeavesTheBarrierForOlderEngines(t *testing.T) {
 	store := Store{Root: root}
 	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	plan, err := store.PlanLayoutMigration()
+	plan, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(store).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatalf("apply: %v", err)
 	}
 	var doc map[string]any
@@ -86,11 +86,11 @@ func TestTheBarrierIsCompletedAndLeavesContentAlone(t *testing.T) {
 	root := layoutFixture(t)
 	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
-	plan, err := Store{Root: root}.PlanLayoutMigration()
+	plan, err := LayoutFor(Store{Root: root}).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := (Store{Root: root}).ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(Store{Root: root}).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	pose := filepath.Join(root, ".pose")

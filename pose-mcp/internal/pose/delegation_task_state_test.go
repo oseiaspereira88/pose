@@ -122,13 +122,13 @@ func TestTaskStateDirRefusesALinkedOrWritableComponent(t *testing.T) {
 	if info, _ := os.Lstat(dir); info.Mode().Perm() != 0o700 {
 		t.Fatalf("the project directory was not made owner-only: %v", info.Mode())
 	}
-	if runs, lost := store.ReadDelegationTaskRuns(); len(runs) != 0 || len(lost) != 0 {
+	if runs, lost := (DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns(); len(runs) != 0 || len(lost) != 0 {
 		t.Fatalf("an empty project directory: %v %v", runs, lost)
 	}
 	if err := os.Chmod(dir, 0o775); err != nil {
 		t.Fatal(err)
 	}
-	if _, lost := store.ReadDelegationTaskRuns(); len(lost) == 0 {
+	if _, lost := (DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns(); len(lost) == 0 {
 		t.Fatal("a writable project directory was read without a loss")
 	}
 }
@@ -223,7 +223,7 @@ func TestTaskHistoryKeyedByTheResolvedRootReadsTheLegacyKey(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(legacy, "trn-legacy0000000001.json"), []byte(record), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	runs, lost := Store{Root: link}.ReadDelegationTaskRuns()
+	runs, lost := (DelegationTasks{Root: link}).ReadDelegationTaskRuns()
 	if len(lost) != 0 || len(runs) != 1 || runs[0].RunID != "trn-legacy0000000001" {
 		t.Fatalf("the legacy history: %v %v", runs, lost)
 	}

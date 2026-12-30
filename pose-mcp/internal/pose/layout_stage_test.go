@@ -38,11 +38,11 @@ func TestTheMigrationStagesItsRenamesWithTheCommittedContent(t *testing.T) {
 	defer func(was bool) { layoutV2ReadersReady = was }(layoutV2ReadersReady)
 	layoutV2ReadersReady = true
 	store := Store{Root: root}
-	plan, err := store.PlanLayoutMigration()
+	plan, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(store).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	staged, err := StageLayoutMoves(root, plan.Moves)

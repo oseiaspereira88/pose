@@ -44,18 +44,18 @@ type ProportionalStep struct {
 	Limit        string             `json:"limit,omitempty"`
 }
 
-func (s Store) reviewCapability(r ActionRequest, now time.Time) string {
+func (s actionProjection) reviewCapability(r ActionRequest, now time.Time) string {
 	if r.Review == nil {
 		return "unknown-material"
 	}
-	policy, _, found, err := s.LoadDelegationPolicy()
+	policy, _, found, err := s.policy()
 	if err != nil || !found {
 		return "unconfigured-or-unreadable"
 	}
-	if r.Review.PolicyDigest != s.delegatedReviewPolicyDigest() {
+	if r.Review.PolicyDigest != delegatedReviewPolicyDigest(s.root) {
 		return "stale-policy"
 	}
-	availability := s.DelegationAvailabilityOf(policy, now, false)
+	availability := s.availability(policy, now, false)
 	for name, a := range availability {
 		if len(r.Review.Agents) > 0 && !slices.Contains(r.Review.Agents, name) {
 			continue
@@ -68,7 +68,7 @@ func (s Store) reviewCapability(r ActionRequest, now time.Time) string {
 	return "no-available-agent"
 }
 
-func (s Store) actionHandoff(v ActionRequestView, holder string, now time.Time) *ActionHandoff {
+func (s actionProjection) actionHandoff(v ActionRequestView, holder string, now time.Time) *ActionHandoff {
 	r := v.Request
 	h := &ActionHandoff{ID: r.ID, Digest: r.RequestDigest, Revision: v.Revision, Origin: r.Origin, Kind: r.Kind, State: v.State, Authority: "not-observed", Assurance: v.Assurance, Actor: v.AnsweredBy}
 	if r.Subject != nil {
@@ -101,7 +101,7 @@ func (s Store) actionHandoff(v ActionRequestView, holder string, now time.Time) 
 		}
 		return h
 	}
-	policy, err := LoadActionPolicyIn(s.fsys(), s.Root)
+	policy, err := LoadActionPolicyIn(s.files, s.root)
 	if err != nil || r.Recipient.Unassigned || r.Recipient.Role != "" && len(policy.Roles[r.Recipient.Role]) == 0 {
 		h.Authority = "unknown"
 		h.Limit = "recipient unassigned or action role unavailable"
@@ -115,7 +115,7 @@ func (s Store) actionHandoff(v ActionRequestView, holder string, now time.Time) 
 		e := v.Events[len(v.Events)-1]
 		res := resolutionFromEvent(e, e.Seq-1)
 		res.RequestID = r.ID
-		_, _, pending, err := s.prepareActionResolutionAgainst(v, res, now, false)
+		_, _, pending, err := s.checkResolution(v, res, now, false)
 		if err != nil || pending || v.SubjectUnknown || e.Type != ActionEventAnswered {
 			h.Authority = "unknown"
 			h.Limit = "current authority or material unconfirmed, revalidate before reuse"
@@ -170,4 +170,21 @@ func proportionalStep(o Obligation, phase string) ProportionalStep {
 		p.Class = "advisory"
 	}
 	return p
+}
+
+// Projection has no journal writer. A handoff only previews a resolution.
+type actionProjection struct {
+	root            string
+	files           Files
+	list            func() ([]ActionRequestView, error)
+	destinations    func(string, NodeRef) ([]NodeRef, error)
+	policy          func() (DelegationPolicy, string, bool, error)
+	availability    func(DelegationPolicy, time.Time, bool) map[string]DelegationAvailability
+	checkResolution actionResolutionCheck
+}
+
+func actionProjectionFor(s Store) actionProjection {
+	return actionProjection{root: s.Root, files: FilesOrNative(s.FS), list: ActionHistoryFor(s).ListActionRequests,
+		destinations: actionMaterialsFor(s).actionDestinations, policy: (DelegationSettings{Root: s.Root}).LoadDelegationPolicy,
+		availability: Delegations(s).DelegationAvailabilityOf, checkResolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).prepareActionResolutionAgainst}
 }

@@ -42,6 +42,10 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/settings_open_batch_round31_test.go
+- modified: pose-mcp/internal/cli/settings_open_batch_test.go
+- modified: pose-mcp/internal/cli/settings_reference_pointers_test.go
+- modified: pose-mcp/internal/cli/settings_round40_test.go
 - modified: pose-mcp/internal/cli/doctor_commit_graph.go
 - modified: pose-mcp/internal/cli/doctor.go
 - modified: pose-mcp/internal/cli/doctor_commit_graph_test.go
@@ -75,6 +79,8 @@ O que não está nos requisitos abaixo.
 R1 passa diretório e ambiente à entrada da CLI e testa fallback, versão, roteamento e uso. R2 migra testes sem alterar variáveis globais ou diretório. R3 compara a fatia migrada e registra o que ainda exigir a suíte completa.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. Cinco testes adicionais de settings executam em paralelo. Os dois de alteração com lote aberto usam Invocation e repositórios separados, sem trocar o diretório global nem a data dos commits do processo. Quatro rodadas passaram com parallel=5. Restam testes que dependem de inDir e do ambiente. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. A série alternada revelou interferência no limite mutável de histórico Git. doctorInvocation recebe o limite por chamada, com constante 500 em produção. A série com interferência foi descartada. Evidências em knowledge:pose-continuation-12.
 

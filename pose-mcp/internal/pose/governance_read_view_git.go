@@ -451,7 +451,7 @@ func (state *governanceReadViewGitState) capture(files Files, ctx context.Contex
 		if key, ok := residentGitKey(root, headBefore, state.effectiveGitConfig(ctx, files, root), args); ok {
 			memoKey = key
 			if hit, found := memo.get(key); found {
-				if count := state.op.baseStore.MemoHits; count != nil {
+				if count := state.op.continuation.memoHits; count != nil {
 					count.Add(1)
 				}
 				if int64(len(hit)) > limit || !admit(int64(len(hit))) {

@@ -28,15 +28,15 @@ func deriveSection(store pose.Store, name string) (body, status string) {
 	case "Follow-ups":
 		return provideFollowups(store.Root), ""
 	case "Capabilities":
-		return provideCapabilities(store), ""
+		return provideCapabilities(pose.Capabilities(store)), ""
 	case "Decisões & Conhecimento":
-		return provideDecisionsKnowledge(store), ""
+		return provideDecisionsKnowledge(pose.KnowledgeCatalogue{Root: store.Root, FS: store.FS}), ""
 	case "Validação & Evidência":
-		return provideValidationEvidence(store), ""
+		return provideValidationEvidence(store.Root), ""
 	case "Arquitetura":
 		return provideArchitecture(), "unavailable"
 	case "Docs":
-		return provideDocs(store), ""
+		return provideDocs(pose.Docs(store)), ""
 	default:
 		return fmt.Sprintf("(no provider registered for section %q)", name), ""
 	}
@@ -55,7 +55,7 @@ func provideSpecsRoadmaps(store pose.Store) string {
 			closeouts = append(closeouts, s)
 		}
 	}
-	roadmaps, err := pose.Roadmaps(store).List()
+	roadmaps, err := pose.Roadmaps(store.Root, store.FS).List()
 	if err != nil {
 		roadmaps = nil
 	}
@@ -77,7 +77,7 @@ func provideSpecsRoadmaps(store pose.Store) string {
 			continue
 		}
 		cause := "unknown"
-		if readiness, rErr := store.SpecReadiness(s.Slug); rErr == nil && readiness.Cause != "" {
+		if readiness, rErr := pose.ReadinessFor(store).SpecReadiness(s.Slug); rErr == nil && readiness.Cause != "" {
 			cause = readiness.Cause
 		}
 		blockedSpecs = append(blockedSpecs, fmt.Sprintf("spec:%s (cause: %s)", s.Slug, cause))
@@ -154,11 +154,11 @@ func provideFollowups(root string) string {
 	return strings.Join(lines, "\n")
 }
 
-func provideCapabilities(store pose.Store) string {
-	if !store.HasCapabilityAssessment() {
+func provideCapabilities(capabilities pose.CapabilityReader) string {
+	if !capabilities.HasCapabilityAssessment() {
 		return "- assessment: ausente (rode `pose assess init`)"
 	}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := capabilities.LoadCapabilityAssessment()
 	if err != nil {
 		return fmt.Sprintf("- assessment: erro ao carregar (%v)", err)
 	}
@@ -185,10 +185,10 @@ func provideCapabilities(store pose.Store) string {
 	}, "\n")
 }
 
-func provideDecisionsKnowledge(store pose.Store) string {
-	adrPaths, _ := filepath.Glob(pose.InstancePath(store.Root, "adr/*.md"))
+func provideDecisionsKnowledge(catalogue pose.KnowledgeCatalogue) string {
+	adrPaths, _ := filepath.Glob(pose.InstancePath(catalogue.Root, "adr/*.md"))
 	sort.Strings(adrPaths)
-	entries, err := store.ListKnowledge()
+	entries, err := catalogue.ListKnowledge()
 	if err != nil {
 		entries = nil
 	}
@@ -215,10 +215,10 @@ func provideDecisionsKnowledge(store pose.Store) string {
 	return strings.Join(lines, "\n")
 }
 
-func provideValidationEvidence(store pose.Store) string {
+func provideValidationEvidence(root string) string {
 	var lines []string
 
-	reports, err := store.ListReports()
+	reports, err := (pose.ReportCatalogue{Root: root}).ListReports()
 	switch {
 	case err != nil:
 		lines = append(lines, fmt.Sprintf("- execution history: erro ao carregar (%v)", err))
@@ -241,7 +241,7 @@ func provideValidationEvidence(store pose.Store) string {
 		lines = append(lines, fmt.Sprintf("- últimos 30 dias: total=%d outcome_ok=%d outcome_outro=%d", total, ok, total-ok))
 	}
 
-	mdReports := newestReportsFirst(store.Root)
+	mdReports := newestReportsFirst(root)
 	lines = append(lines, fmt.Sprintf("- reports revisados (.md): total=%d", len(mdReports)))
 	recent := mdReports
 	if len(recent) > 5 {
@@ -289,15 +289,15 @@ func newestReportsFirst(root string) []string {
 // provideDocs projects `pose docs-check`'s live result (spec
 // pose-docs-governance-contract R8) — opt-in by presence of the manifest,
 // same degrade-by-absence contract as provideCapabilities above.
-func provideDocs(store pose.Store) string {
-	if !store.HasDocsManifest() {
+func provideDocs(docs pose.Documentation) string {
+	if !docs.HasDocsManifest() {
 		return "- manifest: ausente (rode `pose docs-init`)"
 	}
-	manifest, err := store.LoadDocsManifest()
+	manifest, err := docs.LoadDocsManifest()
 	if err != nil {
 		return fmt.Sprintf("- manifest: erro ao carregar (%v)", err)
 	}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := docs.CheckDocs(context.Background(), manifest)
 	lines := []string{
 		fmt.Sprintf("- manifest: presente, profile=%s, roots=%s", manifest.Profile, strings.Join(manifest.Roots, ",")),
 		fmt.Sprintf("- docs: declaradas=%d não-declaradas=%d vencidas=%d erros=%d avisos=%d",

@@ -140,7 +140,7 @@ func TestDoctorWarnsWhenRecordedReviewsPredateTheContract(t *testing.T) {
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"),
 		`{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"}}`)
 	// A pre-bundle instance: its reviews are markdown attempts under
-	// `.pose/reviews/`, the directory Store.ListReviewAttempts reads. Seeding
+	// `.pose/reviews/`, the directory ReviewRecords.ListReviewAttempts reads. Seeding
 	// an attestation instead would exercise a path this instance does not have,
 	// and is how an earlier version of this check passed while globbing a
 	// directory nothing writes.

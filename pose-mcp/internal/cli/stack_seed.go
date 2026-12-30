@@ -62,11 +62,10 @@ var computedIndexFiles = map[string]bool{
 // did not catch (spec pose-upgrade-path-audit-fixes).
 func seedAbsentInstanceConfigIn(files posemodel.Files, dist fs.FS, target string, log func(english, portuguese string, a ...any)) {
 	seededComputedIndex := false
-	err := posemodel.WithGovernanceWriteGuard("stack.seed", []posemodel.Store{{Root: target, FS: files}}, func(stores []posemodel.Store) error {
-		guarded := stores[0]
-		seededComputedIndex = seedAbsentInstanceConfigGuardedIn(guarded.FS, dist, guarded.Root, log)
+	err := posemodel.WithSingleGovernanceWriteGuard(posemodel.Store{Root: target, FS: files}, "stack.seed", posemodel.GuardedFiles(func(root string, guarded posemodel.Files) error {
+		seededComputedIndex = seedAbsentInstanceConfigGuardedIn(guarded, dist, root, log)
 		return nil
-	})
+	}))
 	if err != nil {
 		updatePhaseFailure(files, log, "stack configuration seeding", err)
 		return
@@ -682,14 +681,14 @@ func shippedProfileIsCurrentSchema(raw []byte) bool {
 // review profiles to schema-v2 in an idempotent manner.
 func migrateInstanceReviewPolicyIn(files posemodel.Files, dist fs.FS, target string, log func(english, portuguese string, a ...any)) {
 	store := posemodel.Store{Root: target, FS: files}
-	if _, active := store.GovernanceWriteLease(); active {
+	if _, active := posemodel.ActiveGovernanceLease(store); active {
 		migrateInstanceReviewPolicyGuardedIn(store.FS, dist, store.Root, log)
 		return
 	}
-	err := posemodel.WithGovernanceWriteGuard("stack.review-policy.migrate", []posemodel.Store{{Root: target, FS: files}}, func(stores []posemodel.Store) error {
-		migrateInstanceReviewPolicyGuardedIn(stores[0].FS, dist, stores[0].Root, log)
+	err := posemodel.WithSingleGovernanceWriteGuard(store, "stack.review-policy.migrate", posemodel.GuardedFiles(func(root string, guarded posemodel.Files) error {
+		migrateInstanceReviewPolicyGuardedIn(guarded, dist, root, log)
 		return nil
-	})
+	}))
 	if err != nil {
 		updatePhaseFailure(files, log, "review policy migration", err)
 	}
@@ -853,14 +852,14 @@ func declaredProjectIdentity(target string) (string, string) {
 // pose-delegation-surface R7). The preview of pose update shows both paths.
 func migrateDelegationPolicyIn(files posemodel.Files, target string, log func(english, portuguese string, a ...any)) {
 	store := posemodel.Store{Root: target, FS: files}
-	if _, active := store.GovernanceWriteLease(); active {
+	if _, active := posemodel.ActiveGovernanceLease(store); active {
 		migrateDelegationPolicyGuardedIn(store.FS, store.Root, log)
 		return
 	}
-	err := posemodel.WithGovernanceWriteGuard("stack.delegation-policy.migrate", []posemodel.Store{{Root: target, FS: files}}, func(stores []posemodel.Store) error {
-		migrateDelegationPolicyGuardedIn(stores[0].FS, stores[0].Root, log)
+	err := posemodel.WithSingleGovernanceWriteGuard(store, "stack.delegation-policy.migrate", posemodel.GuardedFiles(func(root string, guarded posemodel.Files) error {
+		migrateDelegationPolicyGuardedIn(guarded, root, log)
 		return nil
-	})
+	}))
 	if err != nil {
 		updatePhaseFailure(files, log, "delegation policy migration", err)
 	}

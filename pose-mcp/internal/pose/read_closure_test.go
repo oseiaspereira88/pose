@@ -72,7 +72,7 @@ func TestReadClosureHoldsUntilAReadChanges(t *testing.T) {
 }
 
 func TestReadClosureOutsideAnOperationIsRefused(t *testing.T) {
-	if _, ok := (Store{Root: t.TempDir()}).ReadClosure(); ok {
+	if _, ok := ReadClosures(Store{Root: t.TempDir()}).ReadClosure(); ok {
 		t.Fatal("a store in no operation gave a closure")
 	}
 }

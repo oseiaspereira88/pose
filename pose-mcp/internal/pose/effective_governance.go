@@ -67,14 +67,14 @@ const (
 )
 
 // EffectiveGovernance projects the instance's governance. scope may be empty.
-func (s Store) EffectiveGovernance(scope string) (GovernanceProjection, error) {
+func (s GovernanceReader) EffectiveGovernance(scope string) (GovernanceProjection, error) {
 	out := GovernanceProjection{SchemaVersion: GovernanceProjectionSchemaVersion}
 	if scope != "" {
 		if _, err := ParseScopeRef(scope); err != nil {
 			return out, err
 		}
 	}
-	policy, raw, err := s.loadReviewPolicy()
+	policy, raw, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return out, err
 	}
@@ -202,7 +202,7 @@ func (s Store) EffectiveGovernance(scope string) (GovernanceProjection, error) {
 	capability("verified-identity", "review.identity_assurance", verified, strings.Join(kinds, ","), verifiedEffective, verifiedReasons,
 		pick(verified, "reviewer identity and separation for "+strings.Join(kinds, ", ")+" come from signed claims", "identity assurance is declared: reviewer identity is the string the reviewer writes and separation is not authenticated"))
 
-	dor := LoadDoRPolicyIn(s.fsys(), s.Root)
+	dor := LoadDoRPolicyIn(s.files, s.root)
 	dorEntry := GovernanceEntry{ID: "definition-of-ready", Kind: GovernanceGate, Supported: true, Source: "dor.adopted_at", Value: dor.AdoptedAt,
 		Configured: dor.AdoptedAt != "", Applicable: dor.AdoptedAt != "", Effective: dor.AdoptedAt != ""}
 	if dor.AdoptedAt == "" {
@@ -213,7 +213,7 @@ func (s Store) EffectiveGovernance(scope string) (GovernanceProjection, error) {
 	}
 	out.Entries = append(out.Entries, dorEntry)
 
-	delivery, deliveryErr := LoadDeliveryPolicyIn(s.fsys(), s.Root)
+	delivery, deliveryErr := LoadDeliveryPolicyIn(s.files, s.root)
 	deliveryEntry := GovernanceEntry{ID: "delivery-integrity", Kind: GovernanceGate, Supported: true, Source: "delivery.enabled"}
 	if deliveryErr == nil {
 		deliveryEntry.Configured = delivery.Enabled
@@ -241,7 +241,7 @@ func (s Store) EffectiveGovernance(scope string) (GovernanceProjection, error) {
 	if scope != "" {
 		out.Scope = scope
 		ctx := &GovernanceScopeContext{}
-		bundlesRead, listErr := s.ReadReviewBundles(scope)
+		bundlesRead, listErr := s.archive.ReadReviewBundles(scope)
 		if listErr != nil {
 			return out, listErr
 		}

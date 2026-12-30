@@ -62,7 +62,7 @@ func findObligation(r ObligationReport, category, reason string) *Obligation {
 func TestProjectionIsReadOnlyAndNavigableToItsSource(t *testing.T) {
 	s := obligationFixture(t)
 	before := treeHash(t, s.Root)
-	r, err := s.ProjectObligations(ObligationQuery{})
+	r, err := ObligationsFor(s).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -95,7 +95,7 @@ func TestResolvingTheSourceRemovesTheObligationWithoutAnotherWrite(t *testing.T)
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), "status: draft", "status: done", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	r, err := s.ProjectObligations(ObligationQuery{})
+	r, err := ObligationsFor(s).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestAFailingProducerIsCoverageNotZeroObligations(t *testing.T) {
 	raw, _ := os.ReadFile(consumer)
 	_ = os.WriteFile(consumer, []byte(strings.Replace(string(raw), "status: draft", "status: in-progress", 1)), 0o644)
 	_ = os.WriteFile(filepath.Join(s.Root, ".pose/policy/review.json"), []byte("{not json"), 0o644)
-	r, err := s.ProjectObligations(ObligationQuery{Category: ObligationJudgment})
+	r, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationJudgment})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,7 +137,7 @@ func TestAFailingProducerIsCoverageNotZeroObligations(t *testing.T) {
 }
 
 func TestUnintegratedProducersAreAlwaysListed(t *testing.T) {
-	r, err := obligationFixture(t).ProjectObligations(ObligationQuery{})
+	r, err := ObligationsFor(obligationFixture(t)).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,15 +168,15 @@ func TestCorrelationKeepsEveryDistinctRestriction(t *testing.T) {
 
 func TestSnapshotChangesInvalidateAnEarlierAnswer(t *testing.T) {
 	s := obligationFixture(t)
-	snap := s.CurrentObligationSnapshot()
+	snap := ObligationsFor(s).CurrentObligationSnapshot()
 	if snap.SourceRevision == "" || snap.PolicyDigest == "" || snap.Digest == "" || !snap.Coherent {
 		t.Fatalf("snapshot incomplete: %+v", snap)
 	}
-	if changed := s.ObligationSnapshotChanges(snap); len(changed) != 0 {
+	if changed := ObligationsFor(s).ObligationSnapshotChanges(snap); len(changed) != 0 {
 		t.Fatalf("nothing changed, yet: %v", changed)
 	}
 	_ = os.WriteFile(filepath.Join(s.Root, ".pose/policy/review.json"), []byte(`{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"}}`), 0o644)
-	changed := s.ObligationSnapshotChanges(snap)
+	changed := ObligationsFor(s).ObligationSnapshotChanges(snap)
 	policyChanged := false
 	for _, item := range changed {
 		policyChanged = policyChanged || item == "policy"
@@ -191,34 +191,34 @@ func TestSnapshotChangesInvalidateAnEarlierAnswer(t *testing.T) {
 	}
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.another-identity")
 	found := false
-	for _, c := range s.ObligationSnapshotChanges(snap) {
+	for _, c := range ObligationsFor(s).ObligationSnapshotChanges(snap) {
 		found = found || c == "authority-context"
 	}
 	if !found {
-		t.Fatalf("a changed authority context was not detected: %v", s.ObligationSnapshotChanges(snap))
+		t.Fatalf("a changed authority context was not detected: %v", ObligationsFor(s).ObligationSnapshotChanges(snap))
 	}
 }
 
 func TestQueryFiltersByScopeActorPhaseAndCategory(t *testing.T) {
 	s := obligationFixture(t)
-	scoped, err := s.ProjectObligations(ObligationQuery{Scope: "spec:shipped"})
+	scoped, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:shipped"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if findObligation(scoped, ObligationDependency, "dependency-not-done") != nil || findObligation(scoped, ObligationResidualDebt, "followup-open") == nil {
 		t.Fatalf("scope filter: %+v", scoped.Obligations)
 	}
-	byActor, _ := s.ProjectObligations(ObligationQuery{Actor: "@core"})
+	byActor, _ := ObligationsFor(s).ProjectObligations(ObligationQuery{Actor: "@core"})
 	if len(byActor.Obligations) != 1 || byActor.Obligations[0].Category != ObligationResidualDebt {
 		t.Fatalf("actor filter: %+v", byActor.Obligations)
 	}
-	byPhase, _ := s.ProjectObligations(ObligationQuery{Phase: PhaseStart})
+	byPhase, _ := ObligationsFor(s).ProjectObligations(ObligationQuery{Phase: PhaseStart})
 	for _, o := range byPhase.Obligations {
 		if !o.Restricts(PhaseStart) && len(o.Effects) == 0 {
 			t.Fatalf("phase filter returned %+v", o)
 		}
 	}
-	if _, err := s.ProjectObligations(ObligationQuery{Scope: "spec:nope"}); err == nil {
+	if _, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:nope"}); err == nil {
 		t.Fatal("an unknown spec scope must be an error, not an empty answer")
 	}
 }

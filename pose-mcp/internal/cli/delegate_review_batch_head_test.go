@@ -20,7 +20,7 @@ func TestDelegateReviewChecksOutTheBatchHead(t *testing.T) {
 	}
 	writeDelegation(t, root, delegationPolicy(agent))
 	head := groupGit(t, root, "rev-parse", "HEAD")
-	bundle, err := posemodel.Store{Root: root}.CurrentReviewBundle("spec:alpha")
+	bundle, err := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
 	if err != nil || bundle == nil || bundle.CheckoutCommit() == head {
 		t.Fatalf("alpha's bundle must check out before the batch head: %v %+v", err, bundle)
 	}
@@ -40,7 +40,7 @@ func TestDelegateReviewChecksOutTheBatchHead(t *testing.T) {
 	if !strings.Contains(run.Output, "BATCH-SECTION") {
 		t.Fatalf("the brief did not carry the batch head section: %q", run.Output)
 	}
-	if why := (posemodel.Store{Root: root}).ReviewRunRecordStands(run); why != "" {
+	if why := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReviewRunRecordStands(run); why != "" {
 		t.Fatalf("a batch-head run does not stand for its bundle: %s", why)
 	}
 
@@ -61,7 +61,7 @@ func TestDelegateReviewChecksOutTheBatchHead(t *testing.T) {
 func TestDelegateReviewRefusesABatchHeadOffTheBranch(t *testing.T) {
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
-	bundle, _ := posemodel.Store{Root: root}.CurrentReviewBundle("spec:beta")
+	bundle, _ := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:beta")
 	// HEAD moves to a sibling of the bundle's checkout; the tree stays.
 	groupGit(t, root, "reset", "-q", "--soft", bundle.CheckoutCommit()+"^")
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "elsewhere")
@@ -89,7 +89,7 @@ func batchRun(t *testing.T, root, scope string) (posemodel.ReviewRun, int, strin
 func TestBatchHeadRunsPastLaterSubjectEdits(t *testing.T) {
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
-	older, _ := posemodel.Store{Root: root}.CurrentReviewBundle("spec:alpha")
+	older, _ := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
 	writeCloseoutCLIFile(t, root, "pose-mcp/lib.go", "package posemcp\n\n// edited by beta\n")
 	groupGit(t, root, "add", "pose-mcp/lib.go")
 	groupGit(t, root, "commit", "-q", "-m", "beta touches alpha's file", "-m", "POSE-Spec: beta")
@@ -131,7 +131,7 @@ func TestBatchHeadAtTheBundlesOwnCommitIsRecorded(t *testing.T) {
 func TestBatchHeadGroupChecksEveryMemberFirst(t *testing.T) {
 	root := groupInstance(t)
 	writeDelegation(t, root, delegationPolicy(roundsAgent("rounder", "other", false)))
-	alpha, _ := posemodel.Store{Root: root}.CurrentReviewBundle("spec:alpha")
+	alpha, _ := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
 	// HEAD descends from alpha's bundle but not from beta's.
 	groupGit(t, root, "reset", "-q", "--soft", alpha.CheckoutCommit())
 	groupGit(t, root, "commit", "-q", "--allow-empty", "-m", "elsewhere")
@@ -156,7 +156,7 @@ func TestBatchHeadGroupChecksEveryMemberFirst(t *testing.T) {
 			t.Fatalf("the text preflight failure does not name %q: %s %s", m, tout, terr)
 		}
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	for _, r := range runs {
 		if r.Group == "b1" {
 			t.Fatalf("a member started before the group was checked: %+v", r)

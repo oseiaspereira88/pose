@@ -44,7 +44,7 @@ func TestACloseNeverPublishesOverAnEditMadeWhileItsGatesRan(t *testing.T) {
 	// The concurrent edit was refused above. Establish the repaired scenario's
 	// current inputs before evaluating a separate close attempt.
 	publishReviewCLIIndexFixture(t, root)
-	current, err := (posemodel.Store{Root: root}).PlanCloseout("spec:bundle")
+	current, err := posemodel.CloseoutPlans(posemodel.Store{Root: root}).PlanCloseout("spec:bundle")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func refreshLog(t *testing.T, root string) []refreshLogEntry {
 func TestARefreshThatPublishedTheStateSaysSoWhenItsHistoryFails(t *testing.T) {
 	root := stateFixture(t)
 	store := posemodel.Store{Root: root}
-	history := store.StateHistoryPath()
+	history := posemodel.StateHistoryPath(store.Root)
 	before, _ := os.ReadFile(history)
 	if err := os.Remove(history); err != nil {
 		t.Fatal(err)
@@ -137,9 +137,9 @@ func TestARefreshThatPublishedTheStateSaysSoWhenItsHistoryFails(t *testing.T) {
 	if err := os.WriteFile(specPath, bytes.Replace(spec, []byte("status: draft"), []byte("status: in-progress"), 1), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	stateBefore, _ := os.ReadFile(store.StatePath())
+	stateBefore, _ := os.ReadFile(posemodel.StatePath(store.Root))
 	code, out := runPose(t, root, "state", "refresh")
-	stateAfter, _ := os.ReadFile(store.StatePath())
+	stateAfter, _ := os.ReadFile(posemodel.StatePath(store.Root))
 	log := refreshLog(t, root)
 	if code != 1 || !strings.Contains(out, "state.published=") || !strings.Contains(out, "its history entry was not appended") ||
 		bytes.Equal(stateBefore, stateAfter) || log[len(log)-1].Result != "partial" {
@@ -167,7 +167,7 @@ func TestARefreshNeverOverwritesACuratedEditMadeWhileItRendered(t *testing.T) {
 	store := posemodel.Store{Root: root}
 	edit := "Curated by a person while the refresh ran."
 	posemodel.PublishFault = func(path string) error {
-		if path != store.StatePath() {
+		if path != posemodel.StatePath(store.Root) {
 			return nil
 		}
 		raw, _ := os.ReadFile(path)
@@ -176,14 +176,14 @@ func TestARefreshNeverOverwritesACuratedEditMadeWhileItRendered(t *testing.T) {
 	t.Cleanup(func() { posemodel.PublishFault = nil })
 	code, out := runPose(t, root, "state", "refresh")
 	posemodel.PublishFault = nil
-	raw, _ := os.ReadFile(store.StatePath())
+	raw, _ := os.ReadFile(posemodel.StatePath(store.Root))
 	if code != 1 || !strings.Contains(out, "publish-conflict") || !strings.Contains(string(raw), edit) {
 		t.Fatalf("the refresh overwrote a curated edit: %d %s", code, out)
 	}
 	if code, _ := runPose(t, root, "state", "refresh"); code != 0 {
 		t.Fatal("the refresh of the current state")
 	}
-	if raw, _ := os.ReadFile(store.StatePath()); !strings.Contains(string(raw), edit) {
+	if raw, _ := os.ReadFile(posemodel.StatePath(store.Root)); !strings.Contains(string(raw), edit) {
 		t.Fatal("the next refresh lost the curated edit")
 	}
 }
@@ -192,7 +192,7 @@ func TestARefreshNeverOverwritesACuratedEditMadeWhileItRendered(t *testing.T) {
 // bytes: they stay as they were, and the new entry reads on its own line.
 func TestAHistoryEntryIsNeverGluedToATornTail(t *testing.T) {
 	root := stateFixture(t)
-	history := posemodel.Store{Root: root}.StateHistoryPath()
+	history := posemodel.StateHistoryPath(root)
 	torn := []byte(`{"generated_at":"2026-10-16T00:00:00Z","baseline_`)
 	f, err := os.OpenFile(history, os.O_APPEND|os.O_WRONLY, 0o644)
 	if err != nil {
@@ -284,7 +284,7 @@ func TestACloseRevalidatesItsAuthorizationInsideTheLock(t *testing.T) {
 func TestAHookRefreshThatPublishedTheStateDoesNotClaimItIsPending(t *testing.T) {
 	root := stateFixture(t)
 	store := posemodel.Store{Root: root}
-	history := store.StateHistoryPath()
+	history := posemodel.StateHistoryPath(store.Root)
 	before, _ := os.ReadFile(history)
 	if err := os.Remove(history); err != nil {
 		t.Fatal(err)
@@ -295,7 +295,7 @@ func TestAHookRefreshThatPublishedTheStateDoesNotClaimItIsPending(t *testing.T) 
 	if err := stateRefreshConsumer(root, HookEvent{Kind: "lint_spec_strict", Target: "spec:work"}); err != nil {
 		t.Fatalf("a best-effort hook failed its caller: %v", err)
 	}
-	raw, _ := os.ReadFile(store.StatePath())
+	raw, _ := os.ReadFile(posemodel.StatePath(store.Root))
 	if strings.Contains(string(raw), "refresh_pending: lint") {
 		t.Fatalf("a current state claims a pending refresh:\n%s", raw)
 	}
@@ -322,7 +322,7 @@ func TestEveryStateWriterKeepsACuratedEdit(t *testing.T) {
 	store := posemodel.Store{Root: root}
 	edit := "Curated while a writer ran."
 	curate := func(path string) error {
-		if path != store.StatePath() {
+		if path != posemodel.StatePath(store.Root) {
 			return nil
 		}
 		raw, _ := os.ReadFile(path)
@@ -333,7 +333,7 @@ func TestEveryStateWriterKeepsACuratedEdit(t *testing.T) {
 	if err := markRefreshPending(root, "lint_spec_strict"); !errors.Is(err, posemodel.ErrPublishConflict) {
 		t.Fatalf("markRefreshPending overwrote a curated edit: %v", err)
 	}
-	if raw, _ := os.ReadFile(store.StatePath()); !strings.Contains(string(raw), edit) {
+	if raw, _ := os.ReadFile(posemodel.StatePath(store.Root)); !strings.Contains(string(raw), edit) {
 		t.Fatal("the curated edit was lost")
 	}
 	posemodel.PublishFault = nil
@@ -341,7 +341,7 @@ func TestEveryStateWriterKeepsACuratedEdit(t *testing.T) {
 		t.Fatal("refresh")
 	}
 	posemodel.PublishFault = func(path string) error {
-		if path != store.StatePath() {
+		if path != posemodel.StatePath(store.Root) {
 			return nil
 		}
 		raw, _ := os.ReadFile(path)
@@ -350,7 +350,7 @@ func TestEveryStateWriterKeepsACuratedEdit(t *testing.T) {
 	if err := updateProjectStateArchitecture(root, nil); !errors.Is(err, posemodel.ErrPublishConflict) {
 		t.Fatalf("the assess writer overwrote a concurrent edit: %v", err)
 	}
-	if raw, _ := os.ReadFile(store.StatePath()); !strings.Contains(string(raw), edit+" (again)") {
+	if raw, _ := os.ReadFile(posemodel.StatePath(store.Root)); !strings.Contains(string(raw), edit+" (again)") {
 		t.Fatal("the concurrent edit was lost")
 	}
 }

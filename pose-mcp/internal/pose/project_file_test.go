@@ -109,7 +109,7 @@ func TestProjectFileWriteNeverOverwrites(t *testing.T) {
 
 func TestProjectFileRemovesTheDirectoryNameLimitation(t *testing.T) {
 	root := projectFileRoot(t, `{"schema_version":1,"project_id":"proj.real"}`)
-	snap := Store{Root: root}.CurrentObligationSnapshot()
+	snap := ObligationsFor(Store{Root: root}).CurrentObligationSnapshot()
 	for _, limitation := range snap.Limitations {
 		if strings.Contains(limitation, "directory name") {
 			t.Fatalf("a declared identity still reports the directory-name fallback: %v", snap.Limitations)
@@ -119,7 +119,7 @@ func TestProjectFileRemovesTheDirectoryNameLimitation(t *testing.T) {
 		t.Fatalf("snapshot project = %q", snap.Project)
 	}
 	undeclared := projectFileRoot(t, "")
-	snap = Store{Root: undeclared}.CurrentObligationSnapshot()
+	snap = ObligationsFor(Store{Root: undeclared}).CurrentObligationSnapshot()
 	found := false
 	for _, limitation := range snap.Limitations {
 		found = found || strings.Contains(limitation, ".pose/project.json")

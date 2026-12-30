@@ -23,7 +23,7 @@ func roadmapDependencyFixture(t *testing.T) (string, Store) {
 
 func approveMember(t *testing.T, s Store, at time.Time) {
 	t.Helper()
-	child, err := s.SealReviewBundle("spec:backend", at)
+	child, err := Sealer(s).SealReviewBundle("spec:backend", at)
 	if err != nil {
 		t.Fatal(err, child.Blockers)
 	}
@@ -32,7 +32,7 @@ func approveMember(t *testing.T, s Store, at time.Time) {
 
 func approveCore(t *testing.T, s Store, at time.Time) {
 	t.Helper()
-	milestone, err := s.SealReviewBundle("milestone:program/core", at)
+	milestone, err := Sealer(s).SealReviewBundle("milestone:program/core", at)
 	if err != nil {
 		t.Fatal(err, milestone.Blockers)
 	}
@@ -41,11 +41,11 @@ func approveCore(t *testing.T, s Store, at time.Time) {
 
 func coreManifests(t *testing.T, s Store) (sealed, current *FederatedRoadmapManifest) {
 	t.Helper()
-	wider, err := s.milestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver, true)
+	wider, err := AcceptanceFor(s).milestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver, true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	narrow, err := s.FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+	narrow, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,7 +57,7 @@ func coreManifests(t *testing.T, s Store) (sealed, current *FederatedRoadmapMani
 
 func TestMilestoneClosesBeforeTheDependencyOfItsRoadmap(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
-	report, err := s.FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestMilestoneClosesBeforeTheDependencyOfItsRoadmap(t *testing.T) {
 
 func TestRoadmapStillWaitsForItsDependency(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
-	report, err := s.FederatedRoadmapAcceptance("coordinator", "program", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedRoadmapAcceptance("coordinator", "program", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -91,7 +91,7 @@ func TestRoadmapStillWaitsForItsDependency(t *testing.T) {
 func TestAfterStillBindsAMilestoneToARoadmap(t *testing.T) {
 	root, s := roadmapDependencyFixture(t)
 	editRoadmapFixture(t, root, "## Milestone: core\n", "## Milestone: core\n- after: roadmap:prereq\n")
-	report, err := s.FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -103,7 +103,7 @@ func TestAfterStillBindsAMilestoneToARoadmap(t *testing.T) {
 func TestSealedRoadmapEdgeKeepsTheApproval(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
 	sealed, current := coreManifests(t, s)
-	if !s.federatedManifestStands(sealed, current) {
+	if !manifestReaderFor(s).federatedManifestStands(sealed, current) {
 		t.Fatalf("a manifest sealed with the edge of its roadmap was staled by the rule that moved it:\n%+v\n%+v", sealed, current)
 	}
 }
@@ -117,11 +117,11 @@ func TestSealedRoadmapEdgeStandsWhenTheDependencyCloses(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/roadmaps/prereq.md", "---\nslug: prereq\nstatus: done\n---\n\n# Prereq\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "close prereq")
-	report, err := s.FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !s.federatedManifestStands(sealed, &report.Manifest) {
+	if !manifestReaderFor(s).federatedManifestStands(sealed, &report.Manifest) {
 		t.Fatalf("closing the dependency staled the approval:\n%+v\n%+v", sealed, report.Manifest)
 	}
 }
@@ -133,7 +133,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		extra := sealed.Dependencies[0]
 		extra.Ref, extra.Identity.Slug = "coordinator/roadmap:ghost", "ghost"
 		sealed.Dependencies = append(sealed.Dependencies, extra)
-		if s.federatedManifestStands(sealed, current) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, current) {
 			t.Fatal("an edge nobody declares was excused")
 		}
 	})
@@ -141,11 +141,11 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		root, s := roadmapDependencyFixture(t)
 		sealed, _ := coreManifests(t, s)
 		editRoadmapFixture(t, root, "depends_on: prereq\n", "")
-		report, err := s.FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if s.federatedManifestStands(sealed, &report.Manifest) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, &report.Manifest) {
 			t.Fatal("an edit that dropped the dependency kept the approval")
 		}
 	})
@@ -154,11 +154,11 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		federatedTestWrite(t, root, ".pose/roadmaps/other.md", "---\nslug: other\nstatus: active\n---\n\n# Other\n")
 		sealed, _ := coreManifests(t, s)
 		editRoadmapFixture(t, root, "depends_on: prereq", "depends_on: other")
-		report, err := s.FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if s.federatedManifestStands(sealed, &report.Manifest) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, &report.Manifest) {
 			t.Fatal("an edit that replaced the dependency kept the approval")
 		}
 	})
@@ -166,7 +166,7 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		_, s := roadmapDependencyFixture(t)
 		sealed, current := coreManifests(t, s)
 		sealed.Coordinator.Kind, current.Coordinator.Kind = "roadmap", "roadmap"
-		if s.federatedManifestStands(sealed, current) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, current) {
 			t.Fatal("the excuse reached a coordinator other than a milestone")
 		}
 	})
@@ -176,11 +176,11 @@ func TestOtherMissingEdgeStales(t *testing.T) {
 		federatedTestWrite(t, root, ".pose/roadmaps/prereq.md", "---\nslug: prereq\nstatus: active\n---\n\n# Prereq, edited\n")
 		federatedTestGit(t, root, "add", "--all")
 		federatedTestGit(t, root, "commit", "-q", "-m", "prerequisite edit")
-		report, err := s.FederatedMilestoneAcceptance("coordinator", "program", "core", *s.FederatedResolver)
+		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if s.federatedManifestStands(sealed, &report.Manifest) {
+		if manifestReaderFor(s).federatedManifestStands(sealed, &report.Manifest) {
 			t.Fatal("a sealed dependency that changed was excused")
 		}
 	})
@@ -190,7 +190,7 @@ func TestAttentionListsReachedMilestones(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
 	reachedOf := func(scope string) []string {
 		t.Helper()
-		report, err := s.ProjectObligations(ObligationQuery{Scope: scope})
+		report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: scope})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -248,7 +248,7 @@ func TestRoadmapIsReachedWhenEveryMilestoneIsApproved(t *testing.T) {
 
 func TestStartWarnsOfAnUnclosedAfter(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
-	before, err := s.PreviewStart("pending")
+	before, err := Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -258,7 +258,7 @@ func TestStartWarnsOfAnUnclosedAfter(t *testing.T) {
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
 	approveCore(t, s, now.Add(2*time.Minute))
-	after, err := s.PreviewStart("pending")
+	after, err := Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -276,7 +276,7 @@ func TestStartWarnsOfAnUnclosedAfter(t *testing.T) {
 func TestUncommittedSourceSaysSo(t *testing.T) {
 	root, s := roadmapDependencyFixture(t)
 	federatedTestWrite(t, root, ".pose/roadmaps/prereq.md", "---\nslug: prereq\nstatus: done\n---\n\n# Prereq\n")
-	report, err := s.FederatedRoadmapAcceptance("coordinator", "program", *s.FederatedResolver)
+	report, err := AcceptanceFor(s).FederatedRoadmapAcceptance("coordinator", "program", *s.Federation.Resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -336,7 +336,7 @@ func TestReachedListRunsNoReview(t *testing.T) {
 	reads := &atomic.Int64{}
 	s.FS = profileReads{Files: NativeFiles(), count: reads}
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	items, err := s.milestoneReachedObligations("coordinator", "", cov)
+	items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)
 	if err != nil || len(items) != 1 {
 		t.Fatalf("the milestone is not listed: %v %v", items, err)
 	}
@@ -352,7 +352,7 @@ func TestAStaleApprovalIsLeftToTheClose(t *testing.T) {
 	approveCore(t, s, now.Add(2*time.Minute))
 	editRoadmapFixture(t, root, "## Milestone: core", "Edited.\n\n## Milestone: core")
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
+	if items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
 		t.Fatalf("a recorded approval was listed: %v %v", items, err)
 	}
 	if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
@@ -365,7 +365,7 @@ func TestAnUnreadableApprovalIsNotReached(t *testing.T) {
 	approveMember(t, s, time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC))
 	s.FS = deniedFiles{Files: NativeFiles(), suffix: "review-attestations"}
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	items, err := s.milestoneReachedObligations("coordinator", "", cov)
+	items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)
 	if err != nil || len(items) != 0 || cov.State != CoverageStateIncomplete {
 		t.Fatalf("a lost read reported a reached milestone: %v %v %+v", items, err, cov)
 	}
@@ -377,12 +377,12 @@ func TestAnUnreadableApprovalIsNotReached(t *testing.T) {
 
 func TestAStartWarningNeverRefuses(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
-	want, err := s.PreviewStart("pending")
+	want, err := Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatal(err)
 	}
 	s.FS = deniedFiles{Files: NativeFiles(), suffix: "roadmaps"}
-	plan, err := s.PreviewStart("pending")
+	plan, err := Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatalf("a warning that cannot be read refused the start: %v", err)
 	}
@@ -390,7 +390,7 @@ func TestAStartWarningNeverRefuses(t *testing.T) {
 		t.Fatalf("the plan does not report the lost read: %+v", plan)
 	}
 	s.FS = deniedFiles{Files: NativeFiles(), suffix: "review.json"}
-	plan, err = s.PreviewStart("pending")
+	plan, err = Starts(s).PreviewStart("pending")
 	if err != nil {
 		t.Fatalf("a lost approval refused the start: %v", err)
 	}
@@ -402,7 +402,7 @@ func TestAStartWarningNeverRefuses(t *testing.T) {
 func attentionListsCore(t *testing.T, s Store) bool {
 	t.Helper()
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	items, err := s.milestoneReachedObligations("coordinator", "milestone:program/core", cov)
+	items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "milestone:program/core", cov)
 	if err != nil || cov.State != CoverageStateCurrent {
 		t.Fatalf("the read was not complete: %v %+v", err, cov)
 	}
@@ -413,7 +413,7 @@ func TestALaterRejectionIsNotAnApproval(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
-	bundle, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -440,12 +440,12 @@ func TestAReservedApprovalIsAnApproval(t *testing.T) {
 	federatedTestGit(t, root, "commit", "-q", "-m", "allow reservations")
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
-	bundle, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
 	attestChildReview(t, s, bundle, now.Add(3*time.Minute), "approved-with-reservations")
-	if eval, err := s.ReviewCheck("milestone:program/core"); err != nil || !eval.Approved {
+	if eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err != nil || !eval.Approved {
 		t.Fatalf("the fixture is not approved: %+v %v", eval, err)
 	}
 	if attentionListsCore(t, s) {
@@ -457,7 +457,7 @@ func TestDecisionsAreOrderedByInstant(t *testing.T) {
 	_, s := roadmapDependencyFixture(t)
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
-	bundle, err := s.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -474,11 +474,11 @@ func approvedCoreBundleFile(t *testing.T, s Store) (string, []byte) {
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
 	approveCore(t, s, now.Add(2*time.Minute))
-	bundles, err := s.ListReviewBundles("milestone:program/core")
+	bundles, err := ReviewArchiveFor(s).ListReviewBundles("milestone:program/core")
 	if err != nil || len(bundles) != 1 {
 		t.Fatalf("bundles: %v %v", bundles, err)
 	}
-	path := filepath.Join(s.reviewBundlesDir(), bundles[0].BundleID+".json")
+	path := filepath.Join(reviewBundlesDir(s.Root), bundles[0].BundleID+".json")
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatal(err)
@@ -506,7 +506,7 @@ func TestABundleWithoutASealTimeIsNotAnAnswer(t *testing.T) {
 		t.Fatal(err)
 	}
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	items, err := s.milestoneReachedObligations("coordinator", "", cov)
+	items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)
 	if err != nil || len(items) != 0 || cov.State != CoverageStateIncomplete {
 		t.Fatalf("a bundle with no seal time read as an answer: %v %v %+v", items, err, cov)
 	}
@@ -517,7 +517,7 @@ func TestAnAmbiguousRecordIsNotAnApproval(t *testing.T) {
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)
 	approveCore(t, s, now.Add(2*time.Minute))
-	path := s.reviewAttestationsDir()
+	path := reviewAttestationsDir(s.Root)
 	entries, err := os.ReadDir(path)
 	if err != nil {
 		t.Fatal(err)
@@ -533,7 +533,7 @@ func TestAnAmbiguousRecordIsNotAnApproval(t *testing.T) {
 		}
 	}
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	items, err := s.milestoneReachedObligations("coordinator", "", cov)
+	items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)
 	if err != nil || len(items) != 0 || cov.State != CoverageStateIncomplete {
 		t.Fatalf("an ambiguous record read as a clean answer: %v %v %+v", items, err, cov)
 	}

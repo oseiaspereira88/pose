@@ -77,7 +77,7 @@ func publishReviewCLIIndexFixture(t *testing.T, root string) {
 			t.Fatalf("review fixture has no binding for index input %s", name)
 		}
 	}
-	if _, err := store.PublishIndexGeneration(outputs, inputs); err != nil {
+	if _, err := posemodel.IndexWrites(store).PublishIndexGeneration(outputs, inputs); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -97,7 +97,7 @@ func TestReviewRecordIsDryRunByDefaultAndCloseIsReviewGated(t *testing.T) {
 	if code := cmdReviewRecord(root, args, &out, &errOut); code != 0 {
 		t.Fatalf("apply code=%d err=%s", code, errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
 	if err != nil || !state.Review.Approved || state.Terminal {
 		t.Fatalf("unexpected pre-close state=%+v err=%v", state, err)
 	}
@@ -105,7 +105,7 @@ func TestReviewRecordIsDryRunByDefaultAndCloseIsReviewGated(t *testing.T) {
 	if code := cmdClose(root, []string{"spec:alpha"}, &out, &errOut); code != 0 {
 		t.Fatalf("close code=%d err=%s", code, errOut.String())
 	}
-	state, err = (posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
+	state, err = posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
 	if err != nil || !state.Terminal {
 		t.Fatalf("unexpected terminal state=%+v err=%v", state, err)
 	}
@@ -208,7 +208,7 @@ func TestReviewRecordRequiresRequiredToolDispositions(t *testing.T) {
 	if code := cmdReviewRecord(root, args, &out, &errOut); code != 0 {
 		t.Fatalf("explicit required tools were rejected: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	eval, err := (posemodel.Store{Root: root}).ReviewCheck("spec:alpha")
+	eval, err := posemodel.ReviewChecks(posemodel.Store{Root: root}).ReviewCheck("spec:alpha")
 	if err != nil || !eval.Approved || eval.Current == nil || len(eval.Current.Tools) != len(mustReviewPlan(t, root).Tools) {
 		t.Fatalf("recorded tool coverage did not approve: eval=%+v err=%v", eval, err)
 	}
@@ -439,7 +439,7 @@ func TestReviewPlanGroupsRepeatedWarningsAndPresentsActionableToolPhases(t *test
 
 func mustReviewPlan(t *testing.T, root string) posemodel.ReviewPlan {
 	t.Helper()
-	plan, err := (posemodel.Store{Root: root}).ReviewPlan("spec:alpha")
+	plan, err := posemodel.ReviewPlans(posemodel.Store{Root: root}).ReviewPlan("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -459,7 +459,7 @@ func TestReviewAutoAttestCLI(t *testing.T) {
 	if !strings.Contains(errOut.String(), "correctness") || !strings.Contains(errOut.String(), "awaiting a reviewer's judgment") {
 		t.Fatalf("refusal must name the unanswered criterion and why: %s", errOut.String())
 	}
-	if atts, err := (posemodel.Store{Root: root}).ListReviewAttestations(""); err != nil || len(atts) != 0 {
+	if atts, err := posemodel.ReviewArchiveFor(posemodel.Store{Root: root}).ListReviewAttestations(""); err != nil || len(atts) != 0 {
 		t.Fatalf("a refused preparation must record nothing: attestations=%d err=%v", len(atts), err)
 	}
 
@@ -590,7 +590,7 @@ func TestPoseCloseWithLiveGitTrailerNoReport(t *testing.T) {
 	if code := cmdClose(root, []string{"spec:alpha"}, &out, &errOut); code != 0 {
 		t.Fatalf("pose close should succeed with live git trailer without prior report history: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:alpha")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout, got state=%+v err=%v", state, err)
 	}
@@ -627,7 +627,7 @@ func TestUpdateMigratesReviewPolicySchemaV1ToV2(t *testing.T) {
 	}
 
 	store := posemodel.Store{Root: root}
-	policy, err := store.GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if err != nil {
 		t.Fatalf("GetReviewPolicy failed: %v", err)
 	}
@@ -752,7 +752,7 @@ Nenhum
 	if code := cmdClose(root, []string{"spec:adr-doc"}, &out, &errOut); code != 0 {
 		t.Fatalf("pose close failed: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:adr-doc")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:adr-doc")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout for doc-only spec, got: %+v err=%v", state, err)
 	}
@@ -878,7 +878,7 @@ Nenhum
 	if code := cmdClose(root, []string{"spec:my-feature"}, &out, &errOut); code != 0 {
 		t.Fatalf("pose close failed: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:my-feature")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:my-feature")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout for single-module spec with root files, got: %+v err=%v", state, err)
 	}
@@ -1025,7 +1025,7 @@ delivers: contract:my-contract
 	if code := cmdClose(root, []string{"spec:my-contract-spec"}, &out, &errOut); code != 0 {
 		t.Fatalf("pose close failed: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:my-contract-spec")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:my-contract-spec")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout for single-module spec with subdirectory target, got: %+v err=%v", state, err)
 	}
@@ -1161,7 +1161,7 @@ delivers: contract:my-contract
 	}
 
 	// The carried check is sealed at the head it ran at, not the record's.
-	bundle, err := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
+	bundle, err := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
 	if err != nil || bundle == nil {
 		t.Fatalf("no sealed bundle: %v", err)
 	}
@@ -1204,7 +1204,7 @@ delivers: contract:my-contract
 	if code := cmdCloseoutCheck(root, []string{"spec:my-contract-spec"}, &out, &errOut); code != 0 || !strings.Contains(out.String(), "closeout.terminal=true") {
 		t.Fatalf("closeout-check over a carried record: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	state, err := (posemodel.Store{Root: root}).GetCloseoutState("spec:my-contract-spec")
+	state, err := posemodel.Closeouts(posemodel.Store{Root: root}).GetCloseoutState("spec:my-contract-spec")
 	if err != nil || !state.Terminal {
 		t.Fatalf("expected terminal closeout over a carried record, got: %+v err=%v", state, err)
 	}
@@ -1344,7 +1344,7 @@ delivers: contract:my-contract
 	if code := cmdReviewBundle(root, []string{"spec:my-contract-spec", "--seal"}, &out, &errOut); code != 0 {
 		t.Fatalf("seal: code=%d out=%s err=%s", code, out.String(), errOut.String())
 	}
-	bundle, err := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
+	bundle, err := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:my-contract-spec")
 	if err != nil || bundle == nil {
 		t.Fatalf("no sealed bundle: %v", err)
 	}
@@ -1356,7 +1356,7 @@ delivers: contract:my-contract
 	// digest the match compares (closeout of round 3).
 	artifactGit(t, root, "add", "-A", "--", ".pose/review-bundles")
 	artifactGit(t, root, "commit", "-q", "-m", "chore: record the bundle")
-	if v, err := (posemodel.Store{Root: root}).VerifyReviewBundle("spec:my-contract-spec"); err != nil || v.Bundle == nil || v.Bundle.BundleID != bundle.BundleID {
+	if v, err := posemodel.Verification(posemodel.Store{Root: root}).VerifyReviewBundle("spec:my-contract-spec"); err != nil || v.Bundle == nil || v.Bundle.BundleID != bundle.BundleID {
 		t.Fatalf("a committed record superseded the sealed bundle: %v %+v", err, v.Blockers)
 	}
 	artifactGit(t, root, "reset", "-q", "--soft", "HEAD~1")
@@ -1372,27 +1372,27 @@ delivers: contract:my-contract
 		Resume:  &posemodel.ReviewerResume{Command: []string{"sh", "-c", "printf 'decision: approved\\n'", "sh", "{session}"}},
 	}})
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "check the checkout commit")
+	plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "check the checkout commit")
 	if err != nil || plan.SealedCommit != indexSha {
 		t.Fatalf("the dispatch's sealed commit is %q (%v), want %s", plan.SealedCommit, err, indexSha)
 	}
-	first, _ := store.RunReviewDispatch(plan, time.Now)
+	first, _ := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if first.Status != posemodel.ReviewRunInterrupted || first.SealedCommit != indexSha {
 		t.Fatalf("the first run: status=%s sealed=%s failure=%s", first.Status, first.SealedCommit, first.Failure)
 	}
-	resume, err := store.PlanReviewResume(first.RunID)
+	resume, err := posemodel.DispatchPlans(store).PlanReviewResume(first.RunID)
 	if err != nil {
 		t.Fatalf("a run of a bundle with a checkout head cannot be resumed: %v", err)
 	}
-	second, err := store.RunReviewDispatch(resume, time.Now)
+	second, err := posemodel.DispatchRuns(store).RunReviewDispatch(resume, time.Now)
 	if err != nil || second.Status != posemodel.ReviewRunCompleted || second.SealedCommit != indexSha {
 		t.Fatalf("the resumed run: %v status=%s sealed=%s failure=%s", err, second.Status, second.SealedCommit, second.Failure)
 	}
-	recorded, err := store.LoadProvenanceReviewRun(second.RunID)
+	recorded, err := posemodel.ReviewRuns(store).LoadProvenanceReviewRun(second.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if why := store.ReviewRunStillGoverns(recorded); why != "" {
+	if why := posemodel.Provenance(store).ReviewRunStillGoverns(recorded); why != "" {
 		t.Fatalf("the resumed run no longer governs: %s", why)
 	}
 	// An edited checkout head off the subject's line is refused where it is
@@ -1412,13 +1412,13 @@ delivers: contract:my-contract
 	if err := os.WriteFile(bundlePath, []byte(strings.Replace(string(raw), indexSha, edited, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "an edited checkout head"); err == nil || !strings.Contains(err.Error(), "checkout head") {
+	if _, err := posemodel.DispatchPlans(store).PlanReviewDispatch(bundle.BundleID, "review", "", "fake", "an edited checkout head"); err == nil || !strings.Contains(err.Error(), "checkout head") {
 		t.Fatalf("an edited checkout head was used: %v", err)
 	}
 	// The checkout made at that commit attributes the record's evidence.
 	wt := filepath.Join(t.TempDir(), "sealed")
 	artifactGit(t, root, "worktree", "add", "-q", "--detach", wt, bundle.CheckoutCommit())
-	prepared, err := (posemodel.Store{Root: wt}).PrepareReviewBundle("spec:my-contract-spec")
+	prepared, err := posemodel.Bundles(posemodel.Store{Root: wt}).PrepareReviewBundle("spec:my-contract-spec")
 	if err != nil {
 		t.Fatal(err)
 	}

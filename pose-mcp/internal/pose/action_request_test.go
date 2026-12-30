@@ -47,7 +47,7 @@ func TestGovernanceWriteGuardActionRequestFencesSubjectRootBeforeJournalWrite(t 
 	s := actionFixture(t)
 	now := time.Date(2026, 11, 3, 12, 0, 0, 0, time.UTC)
 	r := decisionRequest()
-	prepared, err := s.PrepareActionRequest(r, now)
+	prepared, err := Actions(s).PrepareActionRequest(r, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -55,7 +55,7 @@ func TestGovernanceWriteGuardActionRequestFencesSubjectRootBeforeJournalWrite(t 
 		t.Fatal("fixture must separate the subject input from the journal destination")
 	}
 	err = WithGovernanceWriteGuard("test.hold-subject-root", []Store{s}, func([]Store) error {
-		if _, err := s.OpenActionRequest(r, now); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
+		if _, err := ActionWrites(s).OpenActionRequest(r, now); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("action request under root contention = %v, want guard refusal", err)
 		}
 		if _, err := os.Lstat(actionJournalPath(s.Root, prepared.ID)); !errors.Is(err, os.ErrNotExist) {
@@ -72,7 +72,7 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 	s := actionFixture(t)
 	sourceRoot, _ := federatedTestComposedRoadmapSource(t, "source")
 	resolver := federatedTestResolver("coordinator", "source", s.Root, sourceRoot)
-	s.FederatedProjectID, s.FederatedResolver = "coordinator", &resolver
+	s.Federation.ProjectID, s.Federation.Resolver = "coordinator", &resolver
 	now := time.Date(2026, 11, 4, 12, 0, 0, 0, time.UTC)
 	foreign := NodeRef{Artifact: "xref:source/spec:backend"}
 	request := ActionRequest{
@@ -87,27 +87,27 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 		Effects:     []ObligationEffect{{Phase: PhaseExecution, Mode: EffectBlock, Scope: []NodeRef{foreign}}},
 		Subject:     &ActionSubject{Node: foreign},
 	}
-	opened, err := s.OpenActionRequest(request, now)
+	opened, err := ActionWrites(s).OpenActionRequest(request, now)
 	if err != nil {
 		t.Fatalf("open federated request: %v", err)
 	}
 	resolve := ActionResolution{Type: ActionEventAnswered, RequestID: opened.Request.ID, RequestDigest: opened.Request.RequestDigest, ExpectedRevision: 1, IdempotencyKey: "foreign-subject-answer-1", Actor: "human:maintainer", Role: "maintainer", Answer: "adopt"}
 
-	foreignStore := Store{Root: sourceRoot, FederatedProjectID: "source"}
+	foreignStore := Store{Root: sourceRoot, Federation: ProjectBinding{ProjectID: "source"}}
 	err = WithGovernanceWriteGuard("test.hold-foreign-subject", []Store{foreignStore}, func([]Store) error {
-		if _, err := s.ResolveActionRequest(resolve, now); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
+		if _, err := ActionWrites(s).ResolveActionRequest(resolve, now); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("resolution while subject root is held = %v, want root busy", err)
 		}
-		events, err := s.readActionRequestEventsForWrite(opened.Request.ID)
+		events, err := readActionRequestEventsForWrite(s.Root, FilesOrNative(s.FS), opened.Request.ID)
 		if err != nil {
 			return err
 		}
 		if len(events) != 1 {
 			return fmt.Errorf("local journal grew while foreign subject guard was busy: %d events", len(events))
 		}
-		writeErr := foreignStore.withGovernanceWriteGuard("test.foreign-spec-write", func(guarded Store) error {
+		writeErr := withGovernanceWriteGuard(foreignStore, "test.foreign-spec-write", func(guarded Store) error {
 			path := filepath.Join(guarded.Root, ".pose", "specs", "backend", "spec.md")
-			return guarded.fsys().Publish(path, []byte("---\nslug: backend\nstatus: done\n---\n\n# Changed while fenced\n"), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAny})
+			return FilesOrNative(guarded.FS).Publish(path, []byte("---\nslug: backend\nstatus: done\n---\n\n# Changed while fenced\n"), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAny})
 		})
 		if !errors.Is(writeErr, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("foreign writer while root is held = %v, want root busy", writeErr)
@@ -126,10 +126,10 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 		t.Fatal(err)
 	}
 
-	if _, err := s.ResolveActionRequest(resolve, now); err == nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(resolve, now); err == nil {
 		t.Fatal("resolution accepted a foreign subject changed after the request was opened")
 	}
-	events, err := s.readActionRequestEventsForWrite(opened.Request.ID)
+	events, err := readActionRequestEventsForWrite(s.Root, FilesOrNative(s.FS), opened.Request.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -145,7 +145,7 @@ func TestGovernanceWriteGuardActionRefusesDiscoveredForeignRootWithoutExplicitBi
 	writeReviewFixture(t, sourceRoot, ".pose/specs/backend.md", "---\nslug: backend\nstatus: done\n---\n\n# Backend\n")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: s.Root, DefaultProjectID: "coordinator", ProjectsDir: projectsDir})}
 	resolver.Authorize = func(string) bool { return true }
-	s.FederatedProjectID, s.FederatedResolver = "coordinator", &resolver
+	s.Federation.ProjectID, s.Federation.Resolver = "coordinator", &resolver
 	foreign := NodeRef{Artifact: "xref:source/spec:backend"}
 	request := ActionRequest{
 		Project: "coordinator", Origin: "spec:storage", RequestedBy: ActionPrincipal{Principal: "agent:impl"},
@@ -153,11 +153,11 @@ func TestGovernanceWriteGuardActionRefusesDiscoveredForeignRootWithoutExplicitBi
 		Options: []ActionOption{{ID: "adopt", Consequence: "adopt"}, {ID: "defer", Consequence: "defer"}},
 		Targets: []NodeRef{foreign}, Effects: []ObligationEffect{{Phase: PhaseExecution, Mode: EffectBlock, Scope: []NodeRef{foreign}}}, Subject: &ActionSubject{Node: foreign},
 	}
-	prepared, err := s.PrepareActionRequest(request, time.Now())
+	prepared, err := Actions(s).PrepareActionRequest(request, time.Now())
 	if err != nil {
 		t.Fatalf("read-discovered request should be readable: %v", err)
 	}
-	if _, err := s.OpenActionRequest(request, time.Now()); !errors.Is(err, ErrGovernanceWriteGuardRootBinding) {
+	if _, err := ActionWrites(s).OpenActionRequest(request, time.Now()); !errors.Is(err, ErrGovernanceWriteGuardRootBinding) {
 		t.Fatalf("write through a discovered-only foreign root = %v, want explicit binding refusal", err)
 	}
 	if _, err := os.Lstat(actionJournalPath(s.Root, prepared.ID)); !errors.Is(err, os.ErrNotExist) {
@@ -168,7 +168,7 @@ func TestGovernanceWriteGuardActionRefusesDiscoveredForeignRootWithoutExplicitBi
 func TestActionRequestSurvivesTheSessionWithIDAndDigest(t *testing.T) {
 	s := actionFixture(t)
 	now := time.Date(2026, 10, 4, 12, 0, 0, 0, time.UTC)
-	opened, err := s.OpenActionRequest(decisionRequest(), now)
+	opened, err := ActionWrites(s).OpenActionRequest(decisionRequest(), now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -176,14 +176,14 @@ func TestActionRequestSurvivesTheSessionWithIDAndDigest(t *testing.T) {
 		t.Fatalf("opened: %+v", opened)
 	}
 	// A new process: nothing shared but the files.
-	reloaded, err := Store{Root: s.Root}.LoadActionRequest(opened.Request.ID)
+	reloaded, err := ActionHistoryFor(Store{Root: s.Root}).LoadActionRequest(opened.Request.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if reloaded.Request.RequestDigest != opened.Request.RequestDigest || reloaded.Request.Targets[0].Artifact != "xref:"+opened.Request.Project+"/spec:storage" {
 		t.Fatalf("reloaded request differs: %+v", reloaded.Request)
 	}
-	again, err := s.OpenActionRequest(decisionRequest(), now)
+	again, err := ActionWrites(s).OpenActionRequest(decisionRequest(), now)
 	if err != nil || again.Request.ID != opened.Request.ID || again.Revision != 1 {
 		t.Fatalf("opening the same request again is not idempotent: %+v %v", again, err)
 	}
@@ -208,13 +208,13 @@ func TestActionRequestOpeningRefusesIncompleteRequests(t *testing.T) {
 	for name, mutate := range cases {
 		r := decisionRequest()
 		mutate(&r)
-		if _, err := s.PrepareActionRequest(r, now); err == nil {
+		if _, err := Actions(s).PrepareActionRequest(r, now); err == nil {
 			t.Errorf("%s: accepted", name)
 		}
 	}
 	unassigned := decisionRequest()
 	unassigned.Recipient = ObligationActor{}
-	prepared, err := s.PrepareActionRequest(unassigned, now)
+	prepared, err := Actions(s).PrepareActionRequest(unassigned, now)
 	if err != nil || !prepared.Recipient.Unassigned {
 		t.Fatalf("a request without owner stays visible as unassigned: %+v %v", prepared.Recipient, err)
 	}
@@ -222,11 +222,11 @@ func TestActionRequestOpeningRefusesIncompleteRequests(t *testing.T) {
 
 func TestOpenActionRequestIsProjectedAsAnActorObligation(t *testing.T) {
 	s := actionFixture(t)
-	opened, err := s.OpenActionRequest(decisionRequest(), time.Now())
+	opened, err := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	r, err := s.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	r, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -249,19 +249,19 @@ func TestOpenActionRequestIsProjectedAsAnActorObligation(t *testing.T) {
 
 func TestSupersededRequestLeavesTheProjection(t *testing.T) {
 	s := actionFixture(t)
-	first, _ := s.OpenActionRequest(decisionRequest(), time.Now())
+	first, _ := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now())
 	revised := decisionRequest()
 	revised.Question = "Will the next delivery keep reading schema v1 and v2?"
 	revised.Supersedes = first.Request.ID
-	second, err := s.OpenActionRequest(revised, time.Now())
+	second, err := ActionWrites(s).OpenActionRequest(revised, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	old, _ := s.LoadActionRequest(first.Request.ID)
+	old, _ := ActionHistoryFor(s).LoadActionRequest(first.Request.ID)
 	if old.State != ActionStateSuperseded || second.Request.RequestDigest == first.Request.RequestDigest {
 		t.Fatalf("supersession: old %s, digests equal %v", old.State, second.Request.RequestDigest == first.Request.RequestDigest)
 	}
-	r, _ := s.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	r, _ := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if len(r.Obligations) != 1 || r.Obligations[0].Source.Detail != second.Request.ID {
 		t.Fatalf("the superseded request is still projected: %+v", r.Obligations)
 	}
@@ -273,7 +273,7 @@ func TestActionWritesFailClosedOnAMalformedProjectFile(t *testing.T) {
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
 	t.Setenv("POSE_PROJECT_ROOTS", "")
 	s := actionFixture(t)
-	view, err := s.OpenActionRequest(decisionRequest(), time.Now())
+	view, err := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,11 +283,63 @@ func TestActionWritesFailClosedOnAMalformedProjectFile(t *testing.T) {
 	if _, err := ResolveDefaultProjectID(s.Root); err == nil || !strings.Contains(err.Error(), "invalid-project-id") {
 		t.Fatalf("a malformed project file resolved: %v", err)
 	}
-	if _, err := s.OpenActionRequest(decisionRequest(), time.Now()); err == nil || !strings.Contains(err.Error(), "invalid-project-id") {
+	if _, err := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now()); err == nil || !strings.Contains(err.Error(), "invalid-project-id") {
 		t.Fatalf("an action request was opened under a derived project: %v", err)
 	}
 	res := ActionResolution{RequestID: view.Request.ID, Type: ActionEventAnswered, Actor: "human:maintainer", Answer: "preserve-v1", RequestDigest: view.Request.RequestDigest, ExpectedRevision: view.Revision, IdempotencyKey: "k1"}
-	if _, err := s.ResolveActionRequest(res, time.Now()); err == nil || !strings.Contains(err.Error(), "invalid-project-id") {
+	if _, err := ActionWrites(s).ResolveActionRequest(res, time.Now()); err == nil || !strings.Contains(err.Error(), "invalid-project-id") {
 		t.Fatalf("an answer was recorded under a derived project: %v", err)
+	}
+}
+
+// A revision mismatch must stop dispatch before consulting any evidence.
+// With a matching revision the locked append must recheck the run and
+// propagate its refusal without writing an event.
+func TestActionJournalRechecksFulfillmentBeforeWrite(t *testing.T) {
+	t.Parallel()
+	refused := errors.New("run no longer verifies")
+	calls := 0
+	journal := actionJournal{
+		deriveActionView: func([]ActionEvent) ActionRequestView {
+			return ActionRequestView{State: ActionStateOpen, Request: ActionRequest{ID: "request", Kind: ActionDelegatedReview}}
+		},
+		verifyFulfillment: func(r ActionRequest, run, runner, channel string) (ActionFulfillment, error) {
+			calls++
+			if r.ID != "request" || run != "run" || runner != "runner" || channel != "channel" {
+				t.Fatal(r.ID, run, runner, channel)
+			}
+			return ActionFulfillment{}, refused
+		},
+	}
+	events := []ActionEvent{{Seq: 1}}
+	event := ActionEvent{Type: ActionEventFulfilled, Fulfillment: &ActionFulfillment{RunID: "run", Runner: "runner", Channel: "channel"}}
+	if _, err := journal.appendActionEventLocked(nil, events, "request", event, 0, time.Time{}); !errors.Is(err, ErrActionRevisionConflict) || calls != 0 {
+		t.Fatal(err, calls)
+	}
+	if _, err := journal.appendActionEventLocked(nil, events, "request", event, 1, time.Time{}); !errors.Is(err, refused) || calls != 1 {
+		t.Fatal(err, calls)
+	}
+}
+
+func TestActionDispatchStopsAtRejectedResolution(t *testing.T) {
+	t.Parallel()
+	refused := errors.New("authority changed")
+	dispatch := actionDispatch{
+		load: func(id string) (ActionRequestView, error) {
+			return ActionRequestView{Request: ActionRequest{ID: id}}, nil
+		},
+		checkResolution: func(view ActionRequestView, res ActionResolution, now time.Time, allowMissing bool) (ActionRequestView, ActionEvent, bool, error) {
+			if view.Request.ID != "req" || res.RequestID != view.Request.ID || allowMissing {
+				t.Fatal(view.Request.ID, res.RequestID, allowMissing)
+			}
+			return view, ActionEvent{}, false, refused
+		},
+		appendActionEvent: func(string, ActionEvent, int, time.Time) (ActionRequestView, error) {
+			t.Fatal("rejected resolution reached journal")
+			return ActionRequestView{}, nil
+		},
+	}
+	if _, err := dispatch.resolveActionRequest(ActionResolution{RequestID: "req"}, time.Time{}); !errors.Is(err, refused) {
+		t.Fatal(err)
 	}
 }

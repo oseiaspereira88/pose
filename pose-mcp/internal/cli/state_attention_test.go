@@ -48,7 +48,7 @@ func TestStateAttentionAndMCPShareIDs(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &payload); err != nil {
 		t.Fatalf("%v %s", err, out.String())
 	}
-	direct, _ := pose.Store{Root: root}.ProjectObligations(pose.ObligationQuery{})
+	direct, _ := pose.ObligationsFor(pose.Store{Root: root}).ProjectObligations(pose.ObligationQuery{})
 	if len(payload.Obligations) != len(direct.Obligations) {
 		t.Fatalf("CLI %d vs domain %d", len(payload.Obligations), len(direct.Obligations))
 	}
@@ -69,7 +69,7 @@ func TestStateAttentionReadsThroughTheGovernedStore(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.parity")
 	store := attentionStore(root)
-	if store.FederatedResolver == nil || store.FederatedProjectID != "proj.parity" {
-		t.Fatalf("attention reads a store without federation: resolver=%v project=%q", store.FederatedResolver != nil, store.FederatedProjectID)
+	if store.Federation.Resolver == nil || store.Federation.ProjectID != "proj.parity" {
+		t.Fatalf("attention reads a store without federation: resolver=%v project=%q", store.Federation.Resolver != nil, store.Federation.ProjectID)
 	}
 }

@@ -41,7 +41,7 @@ func TestCausalityCutoffStampsOnlyScopesCreatedOnOrAfterTheDate(t *testing.T) {
 				p["causality_closeout_adopted_at"] = cutoff
 			}
 		})
-		bundle, err := store.PrepareReviewBundle("spec:backend")
+		bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -97,7 +97,7 @@ func TestCausalityCutoffSkipsALateOverlayForOlderScopes(t *testing.T) {
 				p["overlay_adopted_at"] = dates
 			}
 		})
-		result, err := store.ReviewPlan("spec:backend")
+		result, err := ReviewPlans(store).ReviewPlan("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -142,7 +142,7 @@ func TestCausalityCutoffRefusesMalformedOrOrphanedDates(t *testing.T) {
 				delete(p, "overlay_adopted_at")
 				edit(p)
 			})
-			if _, err := store.GetReviewPolicy(); err == nil {
+			if _, err := ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy(); err == nil {
 				t.Fatal("the policy reader accepted it")
 			}
 		})
@@ -157,7 +157,7 @@ func TestCausalityCutoffIsStatedByEffectiveGovernance(t *testing.T) {
 		p["causality_closeout_adopted_at"] = "2026-08-14"
 		p["overlay_adopted_at"] = map[string]any{"backend-review@1": "2026-08-14"}
 	})
-	report, err := store.EffectiveGovernance("")
+	report, err := GovernanceFor(store).EffectiveGovernance("")
 	if err != nil {
 		t.Fatal(err)
 	}

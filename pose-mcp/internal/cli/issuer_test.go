@@ -227,7 +227,7 @@ func TestAdoptRequestPreviewShowsTheSealing(t *testing.T) {
 			t.Fatal(out)
 		}
 	}
-	view, err := posemodel.Store{Root: root}.OpenActionRequest(posemodel.ActionRequest{
+	view, err := posemodel.ActionWrites(posemodel.Store{Root: root}).OpenActionRequest(posemodel.ActionRequest{
 		Origin: "spec:alpha", Kind: posemodel.ActionDecision, Question: "Adopt signed-attestations in this project?",
 		Context:     reviewContextKey + "signed-attestations\nIntroduced in POSE 5.0.0.",
 		RequestedBy: posemodel.ActionPrincipal{Principal: reviewRequestedBy}, Recipient: posemodel.ObligationActor{Role: reviewRecipient},

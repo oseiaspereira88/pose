@@ -75,13 +75,13 @@ func interleavedReviewPolicyStore(t *testing.T, store Store) (*interleavedReview
 func TestRetainedCompletedReviewBlocksWhenBothReadViewAttemptsChangePolicy(t *testing.T) {
 	store, _, _ := retentionFixture(t)
 	closeBackendSpec(t, store)
-	stable, err := store.GetCloseoutState("spec:backend")
+	stable, err := Closeouts(store).GetCloseoutState("spec:backend")
 	if err != nil || !stable.Terminal || !stable.Review.Approved || !stable.Review.Fresh {
 		t.Fatalf("fixture did not retain its completed approval before interleaving: state=%+v err=%v", stable, err)
 	}
 
 	files, changing := interleavedReviewPolicyStore(t, store)
-	state, err := changing.GetCloseoutState("spec:backend")
+	state, err := Closeouts(changing).GetCloseoutState("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,7 +101,7 @@ func TestRetainedReviewCheckBlocksWhenBothReadViewAttemptsChangePolicy(t *testin
 	store, _, _ := retentionFixture(t)
 	closeBackendSpec(t, store)
 	files, changing := interleavedReviewPolicyStore(t, store)
-	eval, err := changing.ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(changing).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,7 +123,7 @@ func TestLegacyDoneCloseoutRemainsReadOnlyTerminalWhenHeadIsUnavailable(t *testi
 		t.Fatal(err)
 	}
 
-	state, err := store.GetCloseoutState("spec:legacy")
+	state, err := Closeouts(store).GetCloseoutState("spec:legacy")
 	if err != nil {
 		t.Fatal(err)
 	}

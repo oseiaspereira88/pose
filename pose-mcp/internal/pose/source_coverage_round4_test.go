@@ -17,7 +17,7 @@ func TestAnItemCutAnywhereIsALossWithoutTheRawLine(t *testing.T) {
 	for _, tail := range []string{"- F1", "- F1 [", "- F1 [op", "- F1 [open CONFIDENTIAL-SENTINEL", "-"} {
 		_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 		writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-ffff6666.md", "---\nschema_version: 1\nreview_id: rvw-20260803T090000Z-ffff6666\nscope: spec:alpha\ndecision: approved\nreviewed_at: 2026-08-03T09:00:00Z\n---\n\n## Findings\n\n"+tail)
-		read, err := store.ReadReviewAttempts("")
+		read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -38,17 +38,17 @@ func TestAttestationsAreOrderedByInstant(t *testing.T) {
 	// 04:02-08:00 is 12:02Z, one minute after the approval at 12:01Z.
 	at := now.Add(2 * time.Minute).In(time.FixedZone("x", -8*3600))
 	rejected.AttestedAt = at.Format(time.RFC3339)
-	if _, err := store.RecordReviewAttestation(rejected, at); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(rejected, at); err != nil {
 		t.Fatal(err)
 	}
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || len(read.Attestations) < 2 {
 		t.Fatalf("%v %v", read, err)
 	}
 	if last := read.Attestations[len(read.Attestations)-1]; last.Decision != "rejected" {
 		t.Fatalf("the last attestation by instant is the rejection, got %s", last.Decision)
 	}
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,7 +93,7 @@ func TestAFutureSchemaIsUnsupportedNotCorrupt(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	read, err := store.ReadReviewBundles("")
+	read, err := ReviewArchiveFor(store).ReadReviewBundles("")
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("%+v %v", read.Coverage, err)
 	}

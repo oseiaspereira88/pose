@@ -58,7 +58,7 @@ func pinMoveRepository(t *testing.T) (Store, [3]string) {
 		write("The engine shall do two things.", "[covered: other] F1: done elsewhere"),
 	}
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.engine": root}})}
-	return Store{Root: t.TempDir(), FederatedResolver: &resolver}, revs
+	return Store{Root: t.TempDir(), Federation: ProjectBinding{Resolver: &resolver}}, revs
 }
 
 // Spec pose-closed-scope-stands-over-a-moved-federated-pin, R1: a closed
@@ -68,7 +68,7 @@ func TestAClosedScopeStandsOverAMovedFederatedPin(t *testing.T) {
 	store, revs := pinMoveRepository(t)
 	sealed := pinMoveManifest("t1", pinMoveDependency(revs[0], "d1"))
 	current := pinMoveManifest("t2", pinMoveDependency(revs[1], "d2"))
-	if !store.manifestStandsOver(sealed, current) {
+	if !manifestReaderFor(store).manifestStandsOver(sealed, current) {
 		t.Fatal("a dependency that moved only with the pin unapproved the closed scope")
 	}
 }
@@ -80,7 +80,7 @@ func TestAMovedFederatedPinWithChangedRequirementsStales(t *testing.T) {
 	store, revs := pinMoveRepository(t)
 	sealed := pinMoveManifest("t1", pinMoveDependency(revs[0], "d1"))
 	current := pinMoveManifest("t2", pinMoveDependency(revs[2], "d3"))
-	if store.manifestStandsOver(sealed, current) {
+	if manifestReaderFor(store).manifestStandsOver(sealed, current) {
 		t.Fatal("a dependency with changed requirements kept the closed scope approved")
 	}
 }
@@ -107,7 +107,7 @@ func TestAMovedFederatedPinThatChangesTheCommitmentStales(t *testing.T) {
 			current := pinMoveManifest("t2")
 			change(&dep, current)
 			current.Dependencies = []FederatedDependency{dep}
-			if (Store{}).manifestStandsOver(sealed, current) {
+			if manifestReaderFor((Store{})).manifestStandsOver(sealed, current) {
 				t.Fatalf("a moved pin that changed the %s kept the closed scope approved", name)
 			}
 		})
@@ -119,7 +119,7 @@ func TestAMovedFederatedPinThatChangesTheCommitmentStales(t *testing.T) {
 func TestATrustPolicyChangeAloneStales(t *testing.T) {
 	sealed := pinMoveManifest("t1", pinMoveDependency("r1", "d1"))
 	current := pinMoveManifest("t2", pinMoveDependency("r1", "d1"))
-	if (Store{}).manifestStandsOver(sealed, current) {
+	if manifestReaderFor((Store{})).manifestStandsOver(sealed, current) {
 		t.Fatal("a changed trust policy with no moved dependency kept the closed scope approved")
 	}
 }
@@ -181,11 +181,11 @@ func TestASplitSpecDependencyIsComparedBySection(t *testing.T) {
 	r2 := write("one thing", "- [covered: other] F1")
 	r3 := write("two things", "- [covered: other] F1")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.engine": root}})}
-	store := Store{Root: t.TempDir(), FederatedResolver: &resolver}
-	if !store.manifestStandsOver(pinMoveManifest("t1", pinMoveDependency(r1, "d1")), pinMoveManifest("t2", pinMoveDependency(r2, "d2"))) {
+	store := Store{Root: t.TempDir(), Federation: ProjectBinding{Resolver: &resolver}}
+	if !manifestReaderFor(store).manifestStandsOver(pinMoveManifest("t1", pinMoveDependency(r1, "d1")), pinMoveManifest("t2", pinMoveDependency(r2, "d2"))) {
 		t.Fatal("a split spec whose Final Report alone changed unapproved the closed scope")
 	}
-	if store.manifestStandsOver(pinMoveManifest("t1", pinMoveDependency(r1, "d1")), pinMoveManifest("t2", pinMoveDependency(r3, "d3"))) {
+	if manifestReaderFor(store).manifestStandsOver(pinMoveManifest("t1", pinMoveDependency(r1, "d1")), pinMoveManifest("t2", pinMoveDependency(r3, "d3"))) {
 		t.Fatal("a split spec with a changed requirement kept the closed scope approved")
 	}
 }

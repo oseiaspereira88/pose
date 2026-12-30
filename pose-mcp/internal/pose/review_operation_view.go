@@ -156,16 +156,13 @@ func (o *checkoutObservation) diff(key checkoutPair, read func() (string, bool))
 }
 
 type reviewOperationView struct {
-	checkout         *checkoutObservation
-	treeOnce         sync.Once
-	tree             *workingTreeSnapshot
-	coordinator      *reviewOperationView
-	coordinatorStore Store
-	scopeBase        Store
-	scopeRoots       map[string]string
-	scopeConflicts   map[string]bool
-	scopeInit        sync.Once
-	scopeInitErr     error
+	checkout     *checkoutObservation
+	treeOnce     sync.Once
+	tree         *workingTreeSnapshot
+	coordinator  *reviewOperationView
+	scopes       *reviewScopeSource
+	scopeInit    sync.Once
+	scopeInitErr error
 
 	specOnce        sync.Once
 	specUsed        bool
@@ -199,43 +196,50 @@ type reviewOperationView struct {
 // callback. Strict loading, ordering, trust and each worker's traversal remain
 // live. Finalization rereads observed bytes before the read can be green.
 // This is not an atomic filesystem snapshot or a write authorization cache.
-func (s Store) WithReviewOperationView(run func(Store)) error {
+func WithReviewOperationView(s Store, run func(Store)) error {
+	shared, readView, view := beginReviewOperation(s, false)
+	operationErr := view.run(func() { run(shared) })
+	return finishReviewOperation(readView, view, operationErr)
+}
+
+func beginReviewOperation(s Store, coordinate bool) (Store, *governanceReadView, *reviewOperationView) {
 	// One inventory budget for the whole operation (spec
 	// pose-inventory-reads-share-one-allowance R1).
-	s = s.WithReviewInventory()
-	baseFiles := s.fsys()
+	s = WithReviewInventory(s)
+	baseFiles := FilesOrNative(s.FS)
 	keyable := reflect.ValueOf(baseFiles).Comparable()
-	base, readView := s.beginGovernanceReadView()
-	shared := base.withGovernanceReadView(readView, "review-operation")
+	base, readView := beginGovernanceReadView(s)
+	shared := readView.bindProducer(base, "review-operation")
 	// The operation's one inventory allowance: the one the store brought,
 	// registered as the operation's, so every coordinator inside shares it
 	// (batch round 23, Allowance4Aggregate).
-	if b := shared.adoptOperationInventory(shared.inventory); b != nil {
-		shared.inventory = b
-	}
-	if keyable && shared.FederatedResolver != nil && shared.FederatedResolver.Roots != nil {
+	shared.capture.adoptInventory(FilesOrNative(shared.FS))
+	if keyable && shared.Federation.Resolver != nil && shared.Federation.Resolver.Roots != nil {
 		// The old snapshots were dropped with the previous read view. Allocate
 		// new ones over this operation before binding its resolver identity.
-		resolver := shared.FederatedResolver.WithSpecSnapshots()
-		shared.FederatedResolver = &resolver
+		shared.Federation = shared.Federation.withSpecSnapshots()
 	}
-	view := &reviewOperationView{root: filepath.Clean(shared.Root), files: shared.fsys(),
-		project: shared.FederatedProjectID, resolver: shared.FederatedResolver,
+	view := &reviewOperationView{root: filepath.Clean(shared.Root), files: FilesOrNative(shared.FS),
+		project: shared.Federation.ProjectID, resolver: shared.Federation.Resolver,
 		maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
-	var operationErr error
-	if !keyable {
-		// Unknown identity cannot safely key the bounded optimization. The
-		// operation still reads through the governance view and receives its
-		// final closure audit; it simply falls back to live catalogue traversal.
-		shared.reviewView = nil
-		shared.specs = nil
-		shared.reviewReuse = nil
-		run(shared)
-	} else {
-		operationErr = shared.withReviewOperationView(view, run)
+	if coordinate && keyable {
+		// Keep the original consumer binding. The internal resolver can know
+		// more roots than the caller is permitted to use.
+		view.scopes = &reviewScopeSource{root: base.Root, binding: base.Federation, operation: readView.operation}
 	}
-	audit := readView.audit()
-	return errors.Join(operationErr, reviewOperationGovernanceAuditError(audit, readView, view))
+	// A non-comparable Files binding cannot key a catalogue, but its
+	// governance observations must still be audited.
+	if !keyable {
+		view = nil
+	}
+	return bindReviewOperation(shared, view), readView, view
+}
+
+// Both the coordinator and individual scopes must complete the read audit
+// even when the callback or the catalogue check failed.
+func finishReviewOperation(readView *governanceReadView, view *reviewOperationView, failures ...error) error {
+	auditErr := reviewOperationGovernanceAuditError(readView.audit(), readView, view)
+	return errors.Join(append(failures, auditErr)...)
 }
 
 func reviewOperationGovernanceAuditError(audit governanceReadViewAudit, readView *governanceReadView, operationView *reviewOperationView) error {
@@ -306,12 +310,21 @@ func reviewOperationReadLossIsCovered(audit governanceReadViewAudit, readView *g
 	return matched > 0 && len(covered) == 0
 }
 
-func (s Store) withReviewOperationView(view *reviewOperationView, run func(Store)) error {
-	s.reviewView = view
-	s.specs = nil       // an earlier advisory listing is not this operation's capture
-	s.reviewReuse = nil // copied worker stores each start their own traversal
+func bindReviewOperation(s Store, view *reviewOperationView) Store {
+	s.capture.view = view
+	s.capture.snapshots.specs = nil // an earlier advisory listing is not this operation's capture
+	s.review.reuse = nil            // copied worker stores each start their own traversal
+	return s
+}
+
+// Retire the catalogue on every exit, including a panic in a worker.
+func (view *reviewOperationView) run(callback func()) error {
+	if view == nil {
+		callback()
+		return nil
+	}
 	defer view.closed.Store(true)
-	run(s)
+	callback()
 	// Join lazy initialization, if any; finalization must follow joined workers.
 	view.once.Do(func() {})
 	view.specOnce.Do(func() {})
@@ -321,40 +334,40 @@ func (s Store) withReviewOperationView(view *reviewOperationView, run func(Store
 // prepareReviewOperationRead preserves Store's live-read behavior after an
 // operation view retires, while refusing to borrow an active view under a
 // different root, project, resolver, or Files binding.
-func (s Store) prepareReviewOperationRead() (Store, error) {
-	if s.reviewView != nil && s.reviewView.closed.Load() {
-		s = s.withoutGovernanceReadView()
+func prepareReviewOperationRead(s Store) (Store, error) {
+	if s.capture.view != nil && s.capture.view.closed.Load() {
+		s = withoutGovernanceReadView(s)
 		// The retired operation's allowance is not carried into the next
 		// read (batch round 23, Allowance4Lifecycle).
-		s.inventory = nil
+		s.capture.inventory = nil
 	}
-	readView, viewFiles := governanceReadViewFromFiles(s.fsys())
+	readView, viewFiles := governanceReadViewFromFiles(FilesOrNative(s.FS))
 	if readView != nil {
 		readView.mu.Lock()
 		finalized := readView.closed
 		readView.mu.Unlock()
 		if finalized {
-			s = s.withoutGovernanceReadView()
-			s.inventory = nil
-			readView, viewFiles = governanceReadViewFromFiles(s.fsys())
+			s = withoutGovernanceReadView(s)
+			s.capture.inventory = nil
+			readView, viewFiles = governanceReadViewFromFiles(FilesOrNative(s.FS))
 		}
 	}
-	if s.reviewView != nil && !s.reviewView.closed.Load() && !s.reviewView.boundTo(s) {
-		return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+	if s.capture.view != nil && !s.capture.view.closed.Load() && !s.capture.view.matches(s.Root, FilesOrNative(s.FS), s.Federation) {
+		return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 	}
 	if readView != nil && viewFiles != nil {
-		if s.FederatedProjectID != "" && viewFiles.project != "" && s.FederatedProjectID != viewFiles.project {
-			return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+		if s.Federation.ProjectID != "" && viewFiles.project != "" && s.Federation.ProjectID != viewFiles.project {
+			return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 		}
 		if readView.operation == nil {
 			if filepath.Clean(s.Root) != filepath.Clean(readView.root) {
-				return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+				return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 			}
 			// A same-root advisory view may be attached directly to a local Store
 			// without an operation coordinator. Keep that local read path usable,
 			// but do not infer a federated identity or borrow a resolver binding.
-			if s.FederatedProjectID != viewFiles.project || s.FederatedResolver != nil || viewFiles.project != "" {
-				return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+			if s.Federation.ProjectID != viewFiles.project || s.Federation.Resolver != nil || viewFiles.project != "" {
+				return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 			}
 		} else {
 			// StoreFor(project) deliberately returns an unscoped Store whose Files
@@ -363,26 +376,26 @@ func (s Store) prepareReviewOperationRead() (Store, error) {
 			// comparing against readView.root here would reject every valid child.
 			routeProject := viewFiles.project
 			if routeProject == "" {
-				routeProject = s.FederatedProjectID
+				routeProject = s.Federation.ProjectID
 			}
 			if routeProject == "" {
 				routeProject = readView.operation.mainProject
 			}
 			if !sameLexicalRoot(readView.operation.initialRoots[routeProject], s.Root) {
-				return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+				return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 			}
 			target := readView.operation.route(s.Root, viewFiles.producer, routeProject)
 			if target == nil || !sameLexicalRoot(target.root, s.Root) {
-				return Store{}, s.refuseReviewOperationContext(readView, viewFiles)
+				return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 			}
 		}
 	}
 	return s, nil
 }
 
-func (s Store) refuseReviewOperationContext(readView *governanceReadView, viewFiles *governanceReadViewFiles) error {
-	if s.reviewView != nil && !s.reviewView.closed.Load() {
-		s.reviewView.contextConflict.Store(true)
+func refuseReviewOperationContext(operationView *reviewOperationView, readView *governanceReadView, viewFiles *governanceReadViewFiles) error {
+	if operationView != nil && !operationView.closed.Load() {
+		operationView.contextConflict.Store(true)
 	}
 	if readView != nil {
 		producer := "review-operation"
@@ -394,10 +407,10 @@ func (s Store) refuseReviewOperationContext(readView *governanceReadView, viewFi
 	return fmt.Errorf("pose: review Store context changed: %w", errGovernanceReadViewOutsideRoot)
 }
 
-func (v *reviewOperationView) captureSpecs(s Store) {
+func (v *reviewOperationView) captureSpecs(s reviewReader) {
 	v.specOnce.Do(func() {
 		v.specUsed = true
-		c := s.captureSpecCatalogue(v.maxRecords, v.maxRetainedText, int64(v.maxInputBytes))
+		c := captureSpecCatalogue(s.root, s.files, s.readSpecLocation, v.maxRecords, v.maxRetainedText, int64(v.maxInputBytes))
 		v.specErr, v.specFallback, v.specDigest = c.err, c.fallback && c.err == nil, c.digest
 		v.specBySlug = c.bySlug
 		if c.err != nil || c.fallback {
@@ -410,14 +423,14 @@ func (v *reviewOperationView) captureSpecs(s Store) {
 	})
 }
 
-func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) {
-	v := s.reviewView
-	if v == nil || !v.boundTo(s) {
+func (s reviewReader) reviewViewSpec(slug string, source *string) (*Spec, bool, error) {
+	v := s.view
+	if v == nil || !s.bound() {
 		return nil, false, nil
 	}
 	v.captureSpecs(s)
 	if v.specFallback {
-		sp, err := specView(s).Lookup(slug, source, (&specCatalogue{fallback: true, digest: v.specDigest}).snapshot())
+		sp, err := s.lookupFallback(slug, source, v.specDigest)
 		return sp, true, err
 	}
 	index, exists := v.specBySlug[slug]
@@ -430,13 +443,13 @@ func (s Store) reviewViewSpec(slug string, source *string) (*Spec, bool, error) 
 	if !exists {
 		return nil, true, fmt.Errorf("pose: spec %q not found", slug)
 	}
-	full, err := listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(cloneSpec(v.specEntries[index]), source)
+	full, err := listedReader(s.files, s.root, s.observeReviewSpecBody).Read(cloneSpec(v.specEntries[index]), source)
 	return full, true, err
 }
 
-func (s Store) reviewViewSpecs(status, components string) ([]Spec, bool, error) {
-	v := s.reviewView
-	if v == nil || !v.boundTo(s) {
+func (s reviewReader) reviewViewSpecs(status, components string) ([]Spec, bool, error) {
+	v := s.view
+	if v == nil || !s.bound() {
 		return nil, false, nil
 	}
 	v.captureSpecs(s)
@@ -461,9 +474,9 @@ func (s Store) reviewViewSpecs(status, components string) ([]Spec, bool, error) 
 	return result, true, nil
 }
 
-func (s Store) observeReviewSpecBody(listed Spec, full *Spec) error {
-	v := s.reviewView
-	if v == nil || !v.boundTo(s) {
+func (s reviewReader) observeReviewSpecBody(listed Spec, full *Spec) error {
+	v := s.view
+	if v == nil || !s.bound() {
 		return nil
 	}
 	v.captureSpecs(s)
@@ -498,7 +511,8 @@ func (v *reviewOperationView) validateSpecs() error {
 	if !v.specUsed {
 		return nil
 	}
-	store := Store{Root: v.root, FS: v.files}
+	source := specFileSource{v.root, FilesOrNative(v.files)}
+	bodies := source.detachedBodies()
 	// Audit the bodies actually consumed first, then replay the complete
 	// inventory once. A path-and-content digest also covers overflow scans
 	// without retaining a second copy of every spec or trusting a prefix.
@@ -514,7 +528,7 @@ func (v *reviewOperationView) validateSpecs() error {
 		if !seen[i] {
 			continue
 		}
-		full, err := listedReader(store.fsys(), store.Root, store.observeReviewSpecBody).Read(listed, nil)
+		full, err := bodies.Read(listed, nil)
 		if err != nil {
 			return fmt.Errorf("pose: review inputs changed during operation: %w", err)
 		}
@@ -524,7 +538,7 @@ func (v *reviewOperationView) validateSpecs() error {
 			return fmt.Errorf("pose: review inputs changed during operation: spec %s", listed.Slug)
 		}
 	}
-	digest, err := store.scanSpecLocations(treeSpecLocations{}, int64(v.maxInputBytes), func(Spec) {})
+	digest, err := scanSpecLocations(source.root, source.files, source.readSpecLocation, treeSpecLocations{}, int64(v.maxInputBytes), func(Spec) {})
 	if v.specErr != nil {
 		if err != nil && err.Error() == v.specErr.Error() && digest == v.specDigest {
 			return nil
@@ -537,10 +551,12 @@ func (v *reviewOperationView) validateSpecs() error {
 	return nil
 }
 
-func (v *reviewOperationView) boundTo(s Store) bool {
-	files := s.fsys()
-	return !v.closed.Load() && filepath.Clean(s.Root) == v.root &&
-		s.FederatedProjectID == v.project && s.FederatedResolver == v.resolver &&
+func (s reviewReader) bound() bool {
+	return s.view.matches(s.root, s.files, s.binding)
+}
+
+func (v *reviewOperationView) matches(root string, files Files, binding ProjectBinding) bool {
+	return !v.closed.Load() && filepath.Clean(root) == v.root && binding.ProjectID == v.project && binding.Resolver == v.resolver &&
 		reflect.TypeOf(files) == reflect.TypeOf(v.files) && reflect.ValueOf(files).Comparable() && reflect.ValueOf(v.files).Comparable() && files == v.files
 }
 
@@ -556,15 +572,15 @@ func reviewHeaderInventory(entries []os.DirEntry) [32]byte {
 	return result
 }
 
-func (v *reviewOperationView) observeDirectoryError(s Store, err error) {
-	if v.boundTo(s) {
+func (v *reviewOperationView) observeDirectoryError(s reviewReader, err error) {
+	if v.matches(s.root, s.files, s.binding) {
 		v.once.Do(func() { v.used = true; v.directoryError = err.Error() })
 	}
 }
 
-func (s Store) reviewBundleHeaders(dir string, entries []os.DirEntry) (map[string]reviewHeaderObservation, error) {
-	v := s.reviewView
-	if v == nil || !v.boundTo(s) {
+func (s reviewReader) reviewBundleHeaders(dir string, entries []os.DirEntry) (map[string]reviewHeaderObservation, error) {
+	v := s.view
+	if v == nil || !s.bound() {
 		return nil, nil
 	}
 	v.once.Do(func() {
@@ -606,10 +622,10 @@ func (s Store) reviewBundleHeaders(dir string, entries []os.DirEntry) (map[strin
 
 // Status is advisory outside a shared operation. Within one, share only
 // a successful read and recheck it before accepting the operation.
-func (s Store) reviewTreeSnapshot() *workingTreeSnapshot {
-	v := s.reviewView
-	if v == nil || v.coordinator != nil || !v.boundTo(s) {
-		return takeWorkingTreeSnapshotIn(s.fsys(), s.Root)
+func (s reviewReader) reviewTreeSnapshot() *workingTreeSnapshot {
+	v := s.view
+	if v == nil || v.coordinator != nil || !s.bound() {
+		return takeWorkingTreeSnapshotIn(s.files, s.root)
 	}
 	v.treeOnce.Do(func() { v.tree = takeWorkingTreeSnapshotIn(v.files, v.root) })
 	if v.tree.ok {
@@ -673,98 +689,86 @@ func (v *reviewOperationView) validate() error {
 }
 
 // WithReviewCoordinator audits shared selection and catalogue inputs after all
-// scope callbacks join. Findings must be buffered until this method returns.
+// scope callbacks join. Findings must be buffered until this function returns.
 // Scope operations certify their own closures, not a simultaneous batch snapshot.
-func (s Store) WithReviewCoordinator(run func(Store) error) error {
+func WithReviewCoordinator(s Store, run func(Store) error) error {
+	shared, readView, view := beginReviewOperation(s, true)
 	var callbackErr error
-	auditErr := s.WithReviewOperationView(func(shared Store) {
-		v := shared.reviewView
-		if v == nil {
+	operationErr := view.run(func() {
+		if view == nil {
 			callbackErr = fmt.Errorf("pose: review coordinator requires comparable Files binding")
 			return
 		}
-		readView, _ := governanceReadViewFromFiles(shared.fsys())
-		v.scopeBase = readView.operation.baseStore
-		v.scopeRoots = readView.operation.initialRoots
-		v.scopeConflicts = readView.operation.initialConflicts
-		v.coordinatorStore = shared
 		callbackErr = run(shared)
 	})
-	return errors.Join(callbackErr, auditErr)
+	return errors.Join(callbackErr, finishReviewOperation(readView, view, operationErr))
 }
 
-// reviewScopeCatalogue authorizes reuse against the exact coordinator Store,
-// and creates a separately bound catalogue consumer. It never unwraps Files.
-type reviewScopeCatalogue interface {
-	scopeCatalogue(Store) (Store, *reviewOperationView, error)
+// Only an explicitly opened coordinator may start scope operations.
+type reviewScopeSource struct {
+	root      string
+	binding   ProjectBinding
+	operation *governanceReadViewOperation
 }
 
-func (v *reviewOperationView) scopeCatalogue(s Store) (Store, *reviewOperationView, error) {
-	if !v.boundTo(s) || v.coordinator != nil || v.coordinatorStore.reviewView != v {
-		return Store{}, nil, s.refuseReviewOperationContext(nil, nil)
+func (v *reviewOperationView) prepareScope(root string, files Files, binding ProjectBinding) error {
+	if !v.matches(root, files, binding) || v.coordinator != nil || v.scopes == nil {
+		return refuseReviewOperationContext(v, nil, nil)
 	}
 	v.scopeInit.Do(func() {
-		shared := v.coordinatorStore
-		v.captureSpecs(shared)
+		reader := reviewReaderFor(v.scopes.root, v.files, v, binding)
+		v.captureSpecs(reader)
 		if v.specErr != nil {
 			v.scopeInitErr = v.specErr
 			return
 		}
 		dir, err := ensureReviewArtifactDirIn(v.files, v.root, InstanceRel(v.root, "review-bundles"), false)
 		if err != nil {
-			v.observeDirectoryError(shared, err)
+			v.observeDirectoryError(reader, err)
 			return
 		}
 		entries, err := v.files.ReadDir(dir)
 		if err != nil {
-			v.observeDirectoryError(shared, err)
+			v.observeDirectoryError(reader, err)
 			return
 		}
-		_, v.scopeInitErr = shared.reviewBundleHeaders(dir, entries)
+		_, v.scopeInitErr = reader.reviewBundleHeaders(dir, entries)
 	})
-	if v.scopeInitErr != nil {
-		return Store{}, nil, v.scopeInitErr
-	}
-	return v.scopeBase, v, nil
+	return v.scopeInitErr
 }
 
 // WithReviewScopeOperationView evaluates one scope, including recursive children
 // and authorized roots, with an independent bounded capture and final audit.
-func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
-	var catalog reviewScopeCatalogue = s.reviewView
-	if s.reviewView == nil {
+func WithReviewScopeOperationView(s Store, run func(Store) error) error {
+	parent := s.capture.view
+	if parent == nil {
 		return fmt.Errorf("pose: review scope requires an active coordinator")
 	}
-	base, parent, err := catalog.scopeCatalogue(s)
-	if err != nil {
+	if err := parent.prepareScope(s.Root, FilesOrNative(s.FS), s.Federation); err != nil {
 		return err
 	}
-	base, readView := base.beginGovernanceReadView()
-	shared := base.withGovernanceReadView(readView, "review-operation")
+	source := parent.scopes
+	base, readView := source.operation.continuation.begin(source.root, source.binding)
+	shared := readView.bindProducer(base, "review-operation")
 	// The consumed index's inputs, the federated material among them, are the
 	// same for every scope of the coordinator: they are checked once, under
 	// the coordinator's view, whose audit runs after every scope joins (ADR
 	// governance-reads-use-bounded-operation-scoped-views D12). Linked before the allowance is adopted: operation values
 	// live in the coordinator's memo (batch round 26, inventory N702).
-	if coordinatorView, _ := governanceReadViewFromFiles(parent.coordinatorStore.fsys()); coordinatorView != nil && coordinatorView.operation != nil {
-		readView.operation.indexInputsFrom = coordinatorView.operation
-		readView.operation.indexInputsFiles = parent.coordinatorStore.fsys()
-	}
+	readView.operation.indexInputsFrom = source.operation
+	readView.operation.indexInputsFiles = parent.files
 	// The operation's one inventory allowance: the one the store brought,
 	// registered as the operation's, so every coordinator inside shares it
 	// (batch round 23, Allowance4Aggregate).
-	if b := shared.adoptOperationInventory(shared.inventory); b != nil {
-		shared.inventory = b
+	shared.capture.adoptInventory(FilesOrNative(shared.FS))
+	if shared.Federation.Resolver != nil && shared.Federation.Resolver.Roots != nil {
+		shared.Federation = shared.Federation.withSpecSnapshots()
 	}
-	if shared.FederatedResolver != nil && shared.FederatedResolver.Roots != nil {
-		resolver := shared.FederatedResolver.WithSpecSnapshots()
-		shared.FederatedResolver = &resolver
-	}
-	if !sameStringMap(parent.scopeRoots, readView.operation.initialRoots) || !sameBoolMap(parent.scopeConflicts, readView.operation.initialConflicts) {
+	if !sameStringMap(source.operation.initialRoots, readView.operation.initialRoots) || !sameBoolMap(source.operation.initialConflicts, readView.operation.initialConflicts) {
 		readView.markUnknown("review-operation", "scope authorized root vector differs from coordinator")
 		return errors.Join(errGovernanceReadViewOutsideRoot, reviewOperationGovernanceAuditError(readView.audit(), readView, nil))
 	}
-	view := &reviewOperationView{root: filepath.Clean(shared.Root), files: shared.fsys(), project: shared.FederatedProjectID, resolver: shared.FederatedResolver,
+	view := &reviewOperationView{root: filepath.Clean(shared.Root), files: FilesOrNative(shared.FS), project: shared.Federation.ProjectID, resolver: shared.Federation.Resolver,
 		coordinator: parent, specUsed: parent.specUsed, specErr: parent.specErr, specFallback: parent.specFallback, specDigest: parent.specDigest, specEntries: parent.specEntries, specBySlug: parent.specBySlug,
 		specBodySeen: make([]bool, len(parent.specEntries)), specBodyDigests: make([][32]byte, len(parent.specEntries)),
 		used: parent.used, directoryError: parent.directoryError, inventory: parent.inventory, headers: parent.headers, fallback: parent.fallback,
@@ -772,7 +776,20 @@ func (s Store) WithReviewScopeOperationView(run func(Store) error) error {
 	view.specOnce.Do(func() {})
 	view.once.Do(func() {})
 	var callbackErr error
-	operationErr := shared.withReviewOperationView(view, func(scoped Store) { callbackErr = run(scoped) })
-	audit := readView.audit()
-	return errors.Join(callbackErr, operationErr, reviewOperationGovernanceAuditError(audit, readView, view))
+	scoped := bindReviewOperation(shared, view)
+	operationErr := view.run(func() { callbackErr = run(scoped) })
+	return finishReviewOperation(readView, view, callbackErr, operationErr)
+}
+
+// reviewReader binds one operation's catalogue, body observations, headers
+// and working tree. Check the binding at use time, including escaped readers
+// whose operation has since closed.
+type reviewReader struct {
+	specFileSource
+	view    *reviewOperationView
+	binding ProjectBinding
+}
+
+func reviewReaderFor(root string, files Files, view *reviewOperationView, binding ProjectBinding) reviewReader {
+	return reviewReader{specFileSource: specFileSource{root, FilesOrNative(files)}, view: view, binding: binding}
 }

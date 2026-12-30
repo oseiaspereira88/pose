@@ -14,19 +14,19 @@ func TestAClosedScopeDoesNotRetainAnApprovalOverAnUnreadableRejection(t *testing
 	store, bundle, _ := retentionFixture(t)
 	closeBackendSpec(t, store)
 	addMatrixCheck(t, store)
-	before, err := store.VerifyReviewBundle("spec:backend")
+	before, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil || !before.Approved || before.State != "closed" {
 		t.Fatalf("baseline: %+v %v", before, err)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000a1.json", `{"schema_version":1,"bundle_id":"`+bundle.BundleID+`","decision":"rej`)
-	after, err := store.VerifyReviewBundle("spec:backend")
+	after, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if after.Approved || after.State == "closed" || !strings.Contains(strings.Join(after.Blockers, " "), "cannot be retained") {
 		t.Fatalf("a retained approval stood over an unreadable record: approved=%v state=%s blockers=%v", after.Approved, after.State, after.Blockers)
 	}
-	eval, err := store.ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -69,7 +69,7 @@ func TestADecoyInATruncatedRecordDoesNotLetTheApprovalStand(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	// The decoy names another bundle inside metadata; the record's own bundle_id is this one.
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000b1.json", `{"metadata":{"bundle_id":"rvb-0123456789abcdef"},"bundle_id":"`+bundle.BundleID+`","decision":"rej`)
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestADecoyInATruncatedRecordDoesNotLetTheApprovalStand(t *testing.T) {
 	_ = os.Remove(filepath.Join(store.Root, ".pose/review-attestations/rva-00000000000000b1.json"))
 	// With no real key at all the record is unattributed, and unattributed means any bundle.
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000b2.json", `{"metadata":{"bundle_id":"rvb-0123456789abcdef"},"decision":"rej`)
-	v, err = store.VerifyReviewBundle("spec:backend")
+	v, err = Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,19 +92,19 @@ func TestADecoyInATruncatedRecordDoesNotLetTheApprovalStand(t *testing.T) {
 func TestValidJSONWithoutAHeaderIsALossNotAnotherBundle(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000c1.json", `{"schema_version":1,"decision":"rejected"}`)
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if v.Approved || !strings.Contains(strings.Join(v.Blockers, " "), "attestation history") {
 		t.Fatalf("a record with no bundle_id was read as another bundle's: %v", v.Blockers)
 	}
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("coverage = %+v err=%v", read.Coverage, err)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-bundles/rvb-00000000000000c2.json", `{"schema_version":1,"payload":{"plan":{}}}`)
-	bundles, err := store.ReadReviewBundles("spec:backend")
+	bundles, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")
 	if err != nil || bundles.Coverage.CompleteFor("spec:backend") {
 		t.Fatalf("a bundle with no scope is not another scope's: %+v err=%v", bundles.Coverage, err)
 	}
@@ -115,7 +115,7 @@ func TestAnUnreadableAttemptOfTheSameSecondIsNotProvablyOlder(t *testing.T) {
 	_, store := reviewFixture(t)
 	recordApprovedReview(t, store, "rvw-20260802T120000Z-aaaa1111", "spec:alpha", "spec-closeout@1", "requirements", "")
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260802T120000Z-bbbb2222.md")
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -125,7 +125,7 @@ func TestAnUnreadableAttemptOfTheSameSecondIsNotProvablyOlder(t *testing.T) {
 	// One that sorts before the selected attempt, in the same second, is provably older.
 	_ = os.Remove(filepath.Join(store.Root, ".pose/reviews/rvw-20260802T120000Z-bbbb2222.md"))
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260802T120000Z-0000aaaa.md")
-	eval, err = store.ReviewCheck("spec:alpha")
+	eval, err = ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil || !eval.Approved {
 		t.Fatalf("a record that sorts before the attempt blocked it: approved=%v blockers=%v err=%v", eval.Approved, eval.Blockers, err)
 	}
@@ -136,7 +136,7 @@ func TestAnOldMalformedAttemptOfTheScopeOnlyWarns(t *testing.T) {
 	_, store := reviewFixture(t)
 	recordApprovedReview(t, store, "rvw-20260802T120000Z-aaaa1111", "spec:alpha", "spec-closeout@1", "requirements", "")
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260801T090000Z-bbbb2222.md", "---\nschema_version: 9\nreview_id: rvw-old\nscope: spec:alpha\n---\n")
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatalf("the read failed instead of reporting a loss: %v", err)
 	}
@@ -145,7 +145,7 @@ func TestAnOldMalformedAttemptOfTheScopeOnlyWarns(t *testing.T) {
 	}
 	// A newer one of the scope blocks.
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-cccc3333.md", "---\nschema_version: 9\nreview_id: rvw-new\nscope: spec:alpha\n---\n")
-	eval, err = store.ReviewCheck("spec:alpha")
+	eval, err = ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil || eval.Approved {
 		t.Fatalf("a newer malformed attempt did not block: approved=%v err=%v", eval.Approved, err)
 	}
@@ -155,7 +155,7 @@ func TestAnOldMalformedAttemptOfTheScopeOnlyWarns(t *testing.T) {
 func TestARecordWithoutItsRequiredFieldsIsALossInTheGlobalRead(t *testing.T) {
 	_, store := reviewFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-dddd4444.md", "---\nscope: spec:alpha\n")
-	read, err := store.ReadReviewAttempts("")
+	read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,14 +168,14 @@ func TestARecordWithoutItsRequiredFieldsIsALossInTheGlobalRead(t *testing.T) {
 func TestAFindingsLossInAnotherScopeDoesNotWidenALocalQuery(t *testing.T) {
 	store := obligationFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", "---\nschema_version: 9\nreview_id: x\nscope: spec:elsewhere\n---\n")
-	local, err := store.ProjectObligations(ObligationQuery{Scope: "spec:base"})
+	local, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:base"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if got := coverageOf(local, "findings"); got.State != CoverageStateCurrent {
 		t.Fatalf("a loss attributed to another spec widened this query: %+v", got)
 	}
-	whole, err := store.ProjectObligations(ObligationQuery{})
+	whole, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -184,7 +184,7 @@ func TestAFindingsLossInAnotherScopeDoesNotWidenALocalQuery(t *testing.T) {
 	}
 	// Unattributed losses do concern a local query.
 	danglingLink(t, store.Root, ".pose/reviews/rvw-20260102T000000Z-bbbb0000.md")
-	local, err = store.ProjectObligations(ObligationQuery{Scope: "spec:base"})
+	local, err = ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:base"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -198,7 +198,7 @@ func TestComponentDiscoveryFindsAMarkerAfterALongLineAndSaysWhatItDidNotRead(t *
 	root := t.TempDir()
 	writeCoverageFile(t, root, "pkg/sample.go", "package pkg\n// "+strings.Repeat("x", 70000)+"\n// TODO: after a long line\n")
 	store := Store{Root: root}
-	state, err := store.DiscoverComponent(".")
+	state, err := Assessments(store).DiscoverComponent(".")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -214,7 +214,7 @@ func TestComponentDiscoveryFindsAMarkerAfterALongLineAndSaysWhatItDidNotRead(t *
 		t.Fatal(err)
 	}
 	defer os.Chmod(locked, 0o644)
-	state, err = store.DiscoverComponent(".")
+	state, err = Assessments(store).DiscoverComponent(".")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -230,7 +230,7 @@ func TestSkippedDirectoriesAndLinksAreDeclaredExclusions(t *testing.T) {
 	if err := os.Symlink("build/sample.go", filepath.Join(root, "linked.go")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -299,7 +299,7 @@ func TestATruncatedHeaderIsALossAndAnUnknownDispositionIsUnresolved(t *testing.T
 func TestAttentionCarriesTheFollowupDiagnostics(t *testing.T) {
 	store := obligationFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/specs/2026-10-04-meta.md", "---\nslug: meta\nstatus: done\n---\n\n## 7. Final Report\n\n### Follow-ups\n\n- [open] Bad crit (owner:@core crit:urgent review:2099-01-01)\n- [opne] Typo (owner:@core crit:low review:2099-01-01)\n")
-	report, err := store.ProjectObligations(ObligationQuery{})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -329,7 +329,7 @@ func TestTheDebtClassificationSaysWhenItCouldNotReadTheBacklog(t *testing.T) {
 	root := t.TempDir()
 	writeCoverageFile(t, root, "pkg/sample.go", "package pkg\n// TODO: fix\n")
 	danglingLink(t, root, ".pose/specs/2026-10-01-unreadable.md")
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -349,14 +349,14 @@ func TestTheDebtClassificationSaysWhenItCouldNotReadTheBacklog(t *testing.T) {
 func TestGovernanceConsumersDiscloseTheRecordsTheyCouldNotRead(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000d1.json", `{"bundle_id":"`+bundle.BundleID+`","decision":"rej`)
-	rework, err := store.GovernanceRework()
+	rework, err := GovernanceFor(store).GovernanceRework()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if rework.Complete || rework.Coverage.Complete() || !strings.Contains(strings.Join(rework.Limitations, " "), "incomplete") {
 		t.Fatalf("rework = %+v", rework)
 	}
-	inventory, err := store.InventoryLegacy()
+	inventory, err := LegacyFor(store).InventoryLegacy()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -364,7 +364,7 @@ func TestGovernanceConsumersDiscloseTheRecordsTheyCouldNotRead(t *testing.T) {
 		t.Fatalf("inventory complete=%v limitations=%v", inventory.Complete, inventory.Limitations)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-bundles/rvb-00000000000000d2.json", `{"payload":{"scope":{"ref":"spec:backend","tr`)
-	effective, err := store.EffectiveGovernance("spec:backend")
+	effective, err := GovernanceFor(store).EffectiveGovernance("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -376,12 +376,12 @@ func TestGovernanceConsumersDiscloseTheRecordsTheyCouldNotRead(t *testing.T) {
 // F17: an unreadable ledger is not the same as no ledger.
 func TestAnUnreadableLegacyLedgerIsNotAbsence(t *testing.T) {
 	store := newIndexStore(t) // any empty store
-	if !store.LegacyLedgerCoverage().Complete() {
+	if !LegacyLedgers(store).LegacyLedgerCoverage().Complete() {
 		t.Fatal("no ledger directory is not a loss")
 	}
 	writeCoverageFile(t, store.Root, legacyLedgerDir+"/broken.json", `{"schema_version":1,"kind":"legacy-attest`)
 	writeCoverageFile(t, store.Root, legacyLedgerDir+"/future.json", `{"schema_version":99,"kind":"legacy-attestations"}`)
-	coverage := store.LegacyLedgerCoverage()
+	coverage := LegacyLedgers(store).LegacyLedgerCoverage()
 	kinds := map[string]bool{}
 	for _, l := range coverage.Losses {
 		kinds[l.Kind] = true
@@ -389,7 +389,7 @@ func TestAnUnreadableLegacyLedgerIsNotAbsence(t *testing.T) {
 	if coverage.Complete() || !kinds[LossParseError] || !kinds[LossUnsupported] {
 		t.Fatalf("coverage = %+v", coverage)
 	}
-	entries, err := store.trustedLegacyEntries()
+	entries, err := trustedLegacyEntries(store.Root, FilesOrNative(store.FS))
 	if err != nil || len(entries) != 0 {
 		t.Fatalf("an unusable ledger was trusted: %v %v", entries, err)
 	}
@@ -398,15 +398,15 @@ func TestAnUnreadableLegacyLedgerIsNotAbsence(t *testing.T) {
 // F18: an element whose producer field is empty is still a loss of the producer that returned it.
 func TestAnInvalidElementWithoutAProducerIsStillThatProducersLoss(t *testing.T) {
 	store := obligationFixture(t)
-	defer func(previous func(Store, string, []Spec, bool, *Coverage) ([]Obligation, error)) {
+	defer func(previous func(actionProjection, string, []Spec, bool, *Coverage, actionObservation) ([]Obligation, error)) {
 		actionRequestObligationSource = previous
 	}(actionRequestObligationSource)
-	actionRequestObligationSource = func(s Store, project string, specs []Spec, _ bool, _ *Coverage) ([]Obligation, error) {
+	actionRequestObligationSource = func(s actionProjection, project string, specs []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
 		o := newObligation(project, "action-requests", specNode(project, "base"), "action-request", "x")
 		o.Source.Producer = ""
 		return []Obligation{o}, nil
 	}
-	report, err := store.ProjectObligations(ObligationQuery{})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -67,7 +67,7 @@ func closeoutMembersFixture(t *testing.T, milestone, roadmap string) (string, St
 
 func evaluate(t *testing.T, s Store, ref string) CloseoutReviewDecision {
 	t.Helper()
-	decision, err := s.EvaluateCloseoutReview(ref)
+	decision, err := CloseoutPolicyFor(s).EvaluateCloseoutReview(ref)
 	if err != nil {
 		t.Fatalf("%s: %v", ref, err)
 	}
@@ -75,7 +75,6 @@ func evaluate(t *testing.T, s Store, ref string) CloseoutReviewDecision {
 }
 
 func TestCloseoutReviewPolicySchema(t *testing.T) {
-	s := Store{Root: t.TempDir()}
 	cases := []struct {
 		name, policy string
 		valid        bool
@@ -99,7 +98,7 @@ func TestCloseoutReviewPolicySchema(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
-			policy, err := s.parseReviewPolicy([]byte(tc.policy))
+			policy, err := parseReviewPolicy([]byte(tc.policy))
 			if (err == nil) != tc.valid {
 				t.Fatalf("valid=%v, err=%v", tc.valid, err)
 			}
@@ -112,7 +111,7 @@ func TestCloseoutReviewPolicySchema(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), []byte(`{"schema_version":5,"enabled":true,"milestone_review_required":"never","roadmap_review_required":"never"}`), 0o644)
-	if err := requireSpecTransferCapability(NativeFiles(), Store{Root: root}); err == nil {
+	if err := requireSpecTransferCapability(ReviewSettingsFor(root, nil)); err == nil {
 		t.Fatal("transfer reads as adopted under schema 5 without transfer_version")
 	}
 }
@@ -218,7 +217,7 @@ func TestCloseoutReviewPolicyMembers(t *testing.T) {
 		}
 		os.MkdirAll(filepath.Join(root, ".pose", "review-profiles"), 0o755)
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "milestone-integration.json"), []byte(`{"schema_version":1,"id":"milestone-integration","version":1,"scope":"milestone","criteria":[{"id":"integration","description":"x","kind":"judgment","evidence_classes":["integration"]}]}`), 0o644)
-		eval, err := s.ReviewCheck("milestone:program/one")
+		eval, err := ReviewChecks(s).ReviewCheck("milestone:program/one")
 		// Failing closed with an error is as good as a blocked evaluation.
 		if err == nil && (!eval.Required || eval.Approved || len(eval.Blockers) == 0) {
 			t.Fatalf("an unknown member read as an exemption: %+v", eval)
@@ -298,14 +297,14 @@ func closeoutReviewedFixture(t *testing.T, milestone, roadmap string) (string, S
 func TestCloseoutReviewPolicyProtection(t *testing.T) {
 	t.Run("always does not inherit the sole member", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "always", "always")
-		verification, err := s.VerifyReviewBundle("milestone:program/core")
+		verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 		if err != nil {
 			t.Fatal(err)
 		}
 		if verification.Approved {
 			t.Fatalf("always inherited a member approval: %+v", verification)
 		}
-		eval, err := s.ReviewCheck("milestone:program/core")
+		eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core")
 		if err != nil || !eval.Required || eval.Approved || eval.CloseoutReview == nil || !eval.CloseoutReview.Required {
 			t.Fatalf("%+v %v", eval, err)
 		}
@@ -313,17 +312,17 @@ func TestCloseoutReviewPolicyProtection(t *testing.T) {
 	t.Run("always ignores unreviewed_milestones", func(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "always", "always")
 		editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: the team accepts it\n")
-		if verification, err := s.VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
+		if verification, err := Verification(s).VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
 			t.Fatalf("a declaration weakened always: %+v %v", verification, err)
 		}
 	})
 	t.Run("never dispenses only the aggregate", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
-		verification, err := s.VerifyReviewBundle("milestone:program/core")
+		verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 		if err != nil || !verification.Approved || verification.ApprovalOrigin != "not-required:milestone_review_required=never" {
 			t.Fatalf("%+v %v", verification, err)
 		}
-		member, err := s.ReviewCheck("spec:backend")
+		member, err := ReviewChecks(s).ReviewCheck("spec:backend")
 		if err != nil || !member.Required {
 			t.Fatalf("the member review was dispensed too: %+v %v", member, err)
 		}
@@ -333,14 +332,14 @@ func TestCloseoutReviewPolicyProtection(t *testing.T) {
 		path := filepath.Join(root, ".pose", "policy", "review.json")
 		raw, _ := os.ReadFile(path)
 		os.WriteFile(path, []byte(strings.Replace(string(raw), `"enabled":true`, `"enabled":false`, 1)), 0o644)
-		eval, err := s.ReviewCheck("milestone:program/core")
+		eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core")
 		if !eval.Required || eval.Approved || eval.CloseoutReview == nil {
 			t.Fatalf("a disabled policy dispensed an always review: %+v %v", eval, err)
 		}
-		if state, err := s.GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
+		if state, err := Closeouts(s).GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
 			t.Fatalf("%+v", state)
 		}
-		owed, err := s.CloseoutReviewsOwed()
+		owed, err := OwedReviews(s).CloseoutReviewsOwed()
 		if err != nil || len(owed) == 0 {
 			t.Fatalf("doctor lost the owed review under enabled=false: %+v %v", owed, err)
 		}
@@ -356,11 +355,11 @@ func TestCloseoutReviewPolicyProtection(t *testing.T) {
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "roadmap-outcome.json"), []byte(`{"schema_version":1,"id":"roadmap-outcome","version":1,"scope":"roadmap","criteria":[{"id":"outcome","description":"x","kind":"judgment","evidence_classes":["integration"]}]}`), 0o644)
 		out, _ := json.Marshal(policy)
 		os.WriteFile(path, out, 0o644)
-		d, err := s.CurrentCloseoutDecision("milestone:program/one")
+		d, err := CloseoutPolicyFor(s).CurrentCloseoutDecision("milestone:program/one")
 		if err != nil || !d.Required || !strings.Contains(d.Reason, "mandatory-human") {
 			t.Fatalf("never dispensed a mandatory-human review: %+v %v", d, err)
 		}
-		if d, _ := s.CurrentCloseoutDecision("roadmap:program"); d.Required {
+		if d, _ := CloseoutPolicyFor(s).CurrentCloseoutDecision("roadmap:program"); d.Required {
 			t.Fatalf("the roadmap kind inherited the milestone's human requirement: %+v", d)
 		}
 	})
@@ -368,20 +367,20 @@ func TestCloseoutReviewPolicyProtection(t *testing.T) {
 
 func TestCloseoutReviewPolicyVeto(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
-	bundle, err := s.SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
 	attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Minute), "rejected")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil || verification.Approved {
 		t.Fatalf("a rejection made by choice was laundered by never: %+v %v", verification, err)
 	}
-	eval, err := s.ReviewCheck("milestone:program/core")
+	eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core")
 	if err != nil || eval.Approved || !eval.Required {
 		t.Fatalf("%+v %v", eval, err)
 	}
-	state, err := s.GetCloseoutState("milestone:program/core")
+	state, err := Closeouts(s).GetCloseoutState("milestone:program/core")
 	if err != nil || state.Terminal {
 		t.Fatalf("%+v %v", state, err)
 	}
@@ -390,7 +389,7 @@ func TestCloseoutReviewPolicyVeto(t *testing.T) {
 func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
 	ref := "milestone:program/core"
-	state, err := s.GetCloseoutState(ref)
+	state, err := Closeouts(s).GetCloseoutState(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -406,20 +405,20 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 	if err != nil || len(reached) != 1 || reached[0] != ref {
 		t.Fatalf("reached: %v %v", reached, err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if receipt.Review != "not-required" || receipt.Decision.PolicyKey != MilestoneReviewRequiredKey || receipt.Decision.Reason != "members=1, never required" {
 		t.Fatalf("%+v", receipt)
 	}
-	if err := s.PublishCloseoutReceipt(receipt); err != nil {
+	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PublishCloseoutReceipt(receipt); err != ErrCloseoutReceiptExists {
+	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != ErrCloseoutReceiptExists {
 		t.Fatalf("a receipt was replaced: %v", err)
 	}
-	state, err = s.GetCloseoutState(ref)
+	state, err = Closeouts(s).GetCloseoutState(ref)
 	if err != nil || !state.Terminal || state.CloseoutReceipt == nil || state.CloseRequired {
 		t.Fatalf("the receipt did not close the milestone: %+v %v", state, err)
 	}
@@ -429,19 +428,19 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 	t.Run("a policy change does not reinterpret the receipt", func(t *testing.T) {
 		root := s.Root
 		setCloseoutPolicy(t, root, "always", "always")
-		state, err := s.GetCloseoutState(ref)
+		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err != nil || !state.Terminal || state.Review.Required {
 			t.Fatalf("%+v %v", state, err)
 		}
 	})
 	t.Run("a corrupt receipt blocks and is not overwritten", func(t *testing.T) {
-		path, _ := s.CloseoutReceiptPath(ref)
+		path, _ := Receipts(s).CloseoutReceiptPath(ref)
 		os.WriteFile(path, []byte(`{"schema_version":1}`), 0o644)
-		state, err := s.GetCloseoutState(ref)
+		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err == nil && state.Terminal {
 			t.Fatalf("a corrupt receipt read as closed: %+v", state)
 		}
-		if err := s.PublishCloseoutReceipt(receipt); err == nil {
+		if err := Receipts(s).PublishCloseoutReceipt(receipt); err == nil {
 			t.Fatal("a corrupt receipt was overwritten")
 		}
 	})
@@ -450,7 +449,7 @@ func TestCloseoutReviewPolicyReceipt(t *testing.T) {
 func TestCloseoutReviewPolicyHistory(t *testing.T) {
 	root, s := inheritedFixture(t)
 	ref := "milestone:program/core"
-	before, err := s.VerifyReviewBundle(ref)
+	before, err := Verification(s).VerifyReviewBundle(ref)
 	if err != nil || !before.Approved {
 		t.Fatalf("legacy inheritance: %+v %v", before, err)
 	}
@@ -462,14 +461,14 @@ func TestCloseoutReviewPolicyHistory(t *testing.T) {
 	setPolicyField(t, root, "adopted_at", "2026-09-01")
 	for _, mode := range []string{"never", "when-justified", "always"} {
 		setCloseoutPolicy(t, root, mode, mode)
-		after, err := s.VerifyReviewBundle(ref)
+		after, err := Verification(s).VerifyReviewBundle(ref)
 		if err != nil || after.Approved != before.Approved || after.ApprovalOrigin != before.ApprovalOrigin {
 			t.Fatalf("%s reinterpreted history: %+v %v", mode, after, err)
 		}
-		if receipt, err := s.ReadCloseoutReceipt(ref); err != nil || receipt != nil {
+		if receipt, err := Receipts(s).ReadCloseoutReceipt(ref); err != nil || receipt != nil {
 			t.Fatalf("a receipt appeared: %+v %v", receipt, err)
 		}
-		if eval, err := s.ReviewCheck(ref); err != nil || eval.CloseoutReview != nil {
+		if eval, err := ReviewChecks(s).ReviewCheck(ref); err != nil || eval.CloseoutReview != nil {
 			t.Fatalf("history was evaluated by the current policy: %+v %v", eval, err)
 		}
 	}
@@ -502,7 +501,7 @@ func TestCloseoutReviewPolicyUnavailable(t *testing.T) {
 	t.Run("invalid policy is refused before any decision", func(t *testing.T) {
 		path := filepath.Join(root, ".pose", "policy", "review.json")
 		editFile(t, path, `"milestone_review_required":"when-justified"`, `"milestone_review_required":"maybe"`)
-		if _, err := s.EvaluateCloseoutReview("milestone:program/one"); err == nil {
+		if _, err := CloseoutPolicyFor(s).EvaluateCloseoutReview("milestone:program/one"); err == nil {
 			t.Fatal("an invalid value decided")
 		}
 	})
@@ -527,10 +526,10 @@ func TestCloseoutReviewPolicyFederation(t *testing.T) {
 	if d.Known || len(d.Diagnostics) == 0 {
 		t.Fatalf("an unauthorized source read as resolved: %+v", d)
 	}
-	if verification, err := s.VerifyReviewBundle(ref); err == nil && verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle(ref); err == nil && verification.Approved {
 		t.Fatalf("the consumer's never exempted a milestone with an unknown producer member: %+v", verification)
 	}
-	if state, err := s.GetCloseoutState(ref); err == nil && state.Terminal {
+	if state, err := Closeouts(s).GetCloseoutState(ref); err == nil && state.Terminal {
 		t.Fatalf("%+v", state)
 	}
 }
@@ -538,11 +537,11 @@ func TestCloseoutReviewPolicyFederation(t *testing.T) {
 func TestCloseoutReviewPolicyReceiptIntegrity(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
 	ref := "milestone:program/core"
-	state, err := s.GetCloseoutState(ref)
+	state, err := Closeouts(s).GetCloseoutState(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -553,23 +552,23 @@ func TestCloseoutReviewPolicyReceiptIntegrity(t *testing.T) {
 			t.Fatal("an always receipt without a required review parsed")
 		}
 	})
-	if err := s.PublishCloseoutReceipt(receipt); err != nil {
+	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ReviewPlan(ref); err != nil {
+	if _, err := ReviewPlans(s).ReviewPlan(ref); err != nil {
 		t.Fatalf("a standing receipt failed the plan: %v", err)
 	}
 	t.Run("a changed composition does not inherit the receipt", func(t *testing.T) {
 		editRoadmapFixture(t, s.Root, "- specs: backend\n", "- specs: backend, pending\n")
-		if _, err := s.ReviewCheck(ref); err == nil || !strings.Contains(err.Error(), "no longer matches its scope") {
+		if _, err := ReviewChecks(s).ReviewCheck(ref); err == nil || !strings.Contains(err.Error(), "no longer matches its scope") {
 			t.Fatalf("a receipt carried over to another composition: %v", err)
 		}
 		editRoadmapFixture(t, s.Root, "- specs: backend, pending\n", "- specs: backend\n")
 	})
 	t.Run("a corrupt receipt fails the plan as it fails closeout", func(t *testing.T) {
-		path, _ := s.CloseoutReceiptPath(ref)
+		path, _ := Receipts(s).CloseoutReceiptPath(ref)
 		os.WriteFile(path, []byte(`{"schema_version":1}`), 0o644)
-		if _, err := s.ReviewPlan(ref); err == nil {
+		if _, err := ReviewPlans(s).ReviewPlan(ref); err == nil {
 			t.Fatal("the plan hid a corrupt receipt")
 		}
 	})
@@ -578,29 +577,29 @@ func TestCloseoutReviewPolicyReceiptIntegrity(t *testing.T) {
 func TestCloseoutReviewPolicyInterruptedRoadmapClose(t *testing.T) {
 	root, s := closeoutReviewedFixture(t, "never", "never")
 	ref := "roadmap:program"
-	decision, err := s.CurrentCloseoutDecision(ref)
+	decision, err := CloseoutPolicyFor(s).CurrentCloseoutDecision(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PublishCloseoutIntent(ref, decision, reviewFixtureNow); err != nil {
+	if err := Receipts(s).PublishCloseoutIntent(ref, decision, reviewFixtureNow); err != nil {
 		t.Fatal(err)
 	}
 	editRoadmapFixture(t, root, "status: active\n", "status: done\n")
-	eval, err := s.ReviewCheck("milestone:program/core")
+	eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core")
 	if err != nil || eval.CloseoutReview == nil {
 		t.Fatalf("a close interrupted before its receipt read as history: %+v %v", eval, err)
 	}
-	if err := s.ClearCloseoutIntent(ref); err != nil {
+	if err := Receipts(s).ClearCloseoutIntent(ref); err != nil {
 		t.Fatal(err)
 	}
 	// Without the intent, status alone is still no evidence of a legacy close.
-	if eval, err := s.ReviewCheck("milestone:program/core"); err != nil || eval.CloseoutReview == nil {
+	if eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err != nil || eval.CloseoutReview == nil {
 		t.Fatalf("a hand-marked roadmap read as history: %+v %v", eval, err)
 	}
 	// With evidence of the legacy closure it is history.
 	editRoadmapFixture(t, root, "status: done\n", "status: done\ncreated_at: 2026-01-01\n")
 	setPolicyField(t, root, "adopted_at", "2026-09-01")
-	if eval, err := s.ReviewCheck("milestone:program/core"); err != nil || eval.CloseoutReview != nil {
+	if eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err != nil || eval.CloseoutReview != nil {
 		t.Fatalf("a roadmap done before adoption was evaluated: %+v %v", eval, err)
 	}
 }
@@ -609,21 +608,21 @@ func TestCloseoutReviewPolicyFederatedReceiptProof(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
 	ref := "milestone:program/core"
 	identity := ArtifactRef{Kind: "milestone", Slug: "program", Milestone: "core", Project: "coordinator"}
-	if _, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(s.Root)); len(blockers) == 0 {
+	if _, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), identity, gitHeadAtRoot(s.Root)); len(blockers) == 0 {
 		t.Fatal("an exempt milestone without its receipt was federated as closed")
 	}
-	state, err := s.GetCloseoutState(ref)
+	state, err := Closeouts(s).GetCloseoutState(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.PublishCloseoutReceipt(receipt); err != nil {
+	if err := Receipts(s).PublishCloseoutReceipt(receipt); err != nil {
 		t.Fatal(err)
 	}
-	id, digest, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(s.Root))
+	id, digest, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), identity, gitHeadAtRoot(s.Root))
 	if len(blockers) != 0 || id != "closeout-receipt:"+ref || !strings.HasPrefix(digest, "sha256:") {
 		t.Fatalf("the receipt of an exempt close did not prove it to a consumer: %s %s %v", id, digest, blockers)
 	}
@@ -652,11 +651,11 @@ func TestCloseoutReviewPolicyStatusAloneIsNotHistory(t *testing.T) {
 	// Marked done by hand, with no receipt, no intent and no evidence of a
 	// legacy closure: the adopted rule still governs its milestones.
 	editRoadmapFixture(t, root, "status: active\n", "status: done\n")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil || verification.Approved {
 		t.Fatalf("a hand-edited status re-enabled singleton inheritance under always: %+v %v", verification, err)
 	}
-	if eval, err := s.ReviewCheck("milestone:program/core"); err != nil || eval.CloseoutReview == nil || !eval.Required {
+	if eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err != nil || eval.CloseoutReview == nil || !eval.Required {
 		t.Fatalf("%+v %v", eval, err)
 	}
 }
@@ -669,12 +668,12 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "milestone-integration.json"), []byte(`{"schema_version":1,"id":"milestone-integration","version":1,"scope":"milestone","criteria":[{"id":"integration","description":"x","kind":"judgment","evidence_classes":["integration"]}]}`), 0o644)
 		setPolicyField(t, root, "overlay_profiles", []string{"human-gate@1"})
 		// The plan selects no overlay here, so it asks for no human either.
-		if d, err := s.CurrentCloseoutDecision("milestone:program/one"); err != nil || d.Required {
+		if d, err := CloseoutPolicyFor(s).CurrentCloseoutDecision("milestone:program/one"); err != nil || d.Required {
 			t.Fatalf("an overlay the plan does not select forced a review: %+v %v", d, err)
 		}
 		// A base profile asking for a human is in the effective plan.
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "milestone-integration.json"), []byte(`{"schema_version":2,"id":"milestone-integration","version":1,"scope":"milestone","independence":"mandatory-human","criteria":[{"id":"integration","description":"x","evidence_classes":["integration"]}]}`), 0o644)
-		if d, err := s.CurrentCloseoutDecision("milestone:program/one"); err != nil || !d.Required || !strings.Contains(d.Reason, "mandatory-human") {
+		if d, err := CloseoutPolicyFor(s).CurrentCloseoutDecision("milestone:program/one"); err != nil || !d.Required || !strings.Contains(d.Reason, "mandatory-human") {
 			t.Fatalf("never dispensed the plan's mandatory-human review: %+v %v", d, err)
 		}
 	})
@@ -708,16 +707,16 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 	t.Run("an exit gate change does not inherit the receipt", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
-		state, err := s.GetCloseoutState(ref)
+		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err != nil {
 			t.Fatal(err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		editRoadmapFixture(t, s.Root, "- specs: backend\n", "- specs: backend\n\n**Exit gate:** a gate written after the close\n")
-		if _, err := s.ReviewCheck(ref); err == nil || !strings.Contains(err.Error(), "exit gate") {
+		if _, err := ReviewChecks(s).ReviewCheck(ref); err == nil || !strings.Contains(err.Error(), "exit gate") {
 			t.Fatalf("a receipt carried over a changed exit gate: %v", err)
 		}
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
@@ -727,12 +726,12 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 	t.Run("a refusal recorded after the receipt reopens the milestone", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
-		state, _ := s.GetCloseoutState(ref)
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		state, _ := Closeouts(s).GetCloseoutState(ref)
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
-		bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
+		bundle, err := Sealer(s).SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
@@ -740,7 +739,7 @@ func TestCloseoutReviewPolicyRoundTwo(t *testing.T) {
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
 			t.Fatalf("attention hid a milestone rejected after its receipt: %v %v", reached, err)
 		}
-		if state, err := s.GetCloseoutState(ref); err == nil && state.Terminal {
+		if state, err := Closeouts(s).GetCloseoutState(ref); err == nil && state.Terminal {
 			t.Fatalf("%+v", state)
 		}
 	})
@@ -764,12 +763,12 @@ func TestCloseoutReviewPolicyRoundThree(t *testing.T) {
 	t.Run("a sealed but unattested review after the receipt reopens reached", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
-		state, _ := s.GetCloseoutState(ref)
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		state, _ := Closeouts(s).GetCloseoutState(ref)
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
-		if bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour)); err != nil {
+		if bundle, err := Sealer(s).SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour)); err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
@@ -779,25 +778,25 @@ func TestCloseoutReviewPolicyRoundThree(t *testing.T) {
 	t.Run("a roadmap receipt binds its cut criteria", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "roadmap:program"
-		decision, err := s.CurrentCloseoutDecision(ref)
+		decision, err := CloseoutPolicyFor(s).CurrentCloseoutDecision(ref)
 		if err != nil {
 			t.Fatal(err)
 		}
-		state, _ := s.GetCloseoutState(ref)
-		receipt, err := s.NewCloseoutReceipt(ref, decision, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		state, _ := Closeouts(s).GetCloseoutState(ref)
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, decision, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		editRoadmapFixture(t, s.Root, "## Milestone: core\n", "## Cut criteria\n\n- C1: manual-review:docs/missing.md\n\n## Milestone: core\n")
-		if _, err := s.ReviewCheck(ref); err == nil || !strings.Contains(err.Error(), "exit gate") {
+		if _, err := ReviewChecks(s).ReviewCheck(ref); err == nil || !strings.Contains(err.Error(), "exit gate") {
 			t.Fatalf("a roadmap receipt survived a new cut criterion: %v", err)
 		}
 	})
 	t.Run("emitted receipts conform to the published schema", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
-		state, _ := s.GetCloseoutState(ref)
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		state, _ := Closeouts(s).GetCloseoutState(ref)
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -841,7 +840,7 @@ func TestCloseoutReviewPolicyRoundFour(t *testing.T) {
 		os.WriteFile(filepath.Join(root, ".pose", "review-profiles", "milestone-integration.json"), []byte(`{"schema_version":1,"id":"milestone-integration","version":1,"scope":"milestone","criteria":[{"id":"integration","description":"x","kind":"judgment","evidence_classes":["integration"]}]}`), 0o644)
 		editFile(t, filepath.Join(root, ".pose/roadmaps/program.md"), "- specs: a, b\n", "- specs: a, b\n\n**Exit gate:** both parts integrate\n")
 		// Round 5 N19: the threshold decides, the gate adds no review.
-		d, err := s.CurrentCloseoutDecision("milestone:program/two")
+		d, err := CloseoutPolicyFor(s).CurrentCloseoutDecision("milestone:program/two")
 		if err != nil || d.Required {
 			t.Fatalf("an exit gate forced the aggregate review under when-justified: %+v %v", d, err)
 		}
@@ -858,11 +857,11 @@ func TestCloseoutReviewPolicyRoundFour(t *testing.T) {
 		ref := "milestone:program/core"
 		approveCore(t, s, reviewFixtureNow.Add(2*time.Minute))
 		setCloseoutPolicy(t, root, "always", "always")
-		eval, err := s.ReviewCheck(ref)
+		eval, err := ReviewChecks(s).ReviewCheck(ref)
 		if err != nil || eval.CloseoutReview != nil || !eval.Approved {
 			t.Fatalf("a pre-adoption approval was re-decided: %+v %v", eval, err)
 		}
-		if state, err := s.GetCloseoutState(ref); err != nil || state.CloseRequired {
+		if state, err := Closeouts(s).GetCloseoutState(ref); err != nil || state.CloseRequired {
 			t.Fatalf("a historically approved milestone owes a receipt: %+v %v", state, err)
 		}
 	})
@@ -888,25 +887,25 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
 			t.Fatalf("a historically approved milestone is offered for close again: %v %v", reached, err)
 		}
-		if closed, err := s.closedByReceipt("milestone:program/core"); err != nil || !closed {
+		if closed, err := receiptLookupFor(s).closed("milestone:program/core"); err != nil || !closed {
 			t.Fatalf("the shared terminal projection does not recognise the historical closure: %v %v", closed, err)
 		}
 	})
 	t.Run("a merely reached milestone without a receipt is not closed", func(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
-		if closed, err := s.closedByReceipt("milestone:program/core"); err != nil || closed {
+		if closed, err := receiptLookupFor(s).closed("milestone:program/core"); err != nil || closed {
 			t.Fatalf("a milestone with neither receipt nor historical approval reads closed: %v %v", closed, err)
 		}
 	})
 	t.Run("a receipt does not close a milestone whose consumed outcome is unavailable", func(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
-		state, err := s.GetCloseoutState(ref)
+		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err != nil {
 			t.Fatal(err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
@@ -917,7 +916,7 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 			t.Fatalf("a receipt with an unavailable dependency still reads closed: %v %v", reached, err)
 		}
 		unbound := Store{Root: root}
-		if closed, err := unbound.closedByReceipt(ref); err != nil || closed {
+		if closed, err := receiptLookupFor(unbound).closed(ref); err != nil || closed {
 			t.Fatalf("without a bound resolver the dependency edges were not judged: %v %v", closed, err)
 		}
 	})
@@ -928,7 +927,7 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		editFile(t, filepath.Join(root, ".pose/specs/b.md"), "status: done", "status: in-progress")
 		carries := func(s Store, slug string) bool {
 			t.Helper()
-			plan, err := s.ReviewPlan("spec:" + slug)
+			plan, err := ReviewPlans(s).ReviewPlan("spec:" + slug)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -958,14 +957,14 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		root, s := closeoutMembersFixture(t, "never", "never")
 		withDistProfiles(t, root)
 		editFile(t, filepath.Join(root, ".pose/roadmaps/program.md"), "- specs: a, b\n", "- specs: a, b\n\n**Exit gate:** both parts integrate\n")
-		state, err := s.GetCloseoutState("milestone:program/two")
+		state, err := Closeouts(s).GetCloseoutState("milestone:program/two")
 		if err != nil {
 			t.Fatal(err)
 		}
 		if state.Review.Required || !strings.Contains(strings.Join(state.Blockers, "\n"), "is judged by no approved review") || state.Terminal {
 			t.Fatalf("an unjudged exit gate did not block the exempt close: required=%v blockers=%v", state.Review.Required, state.Blockers)
 		}
-		gateless, err := s.GetCloseoutState("milestone:program/three")
+		gateless, err := Closeouts(s).GetCloseoutState("milestone:program/three")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -991,7 +990,7 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 				prepare(t, path)
 				defer os.Chmod(path, 0o644)
 				os.WriteFile(filepath.Join(root, ".pose/adr/decision.md"), []byte("Governs [the other](../roadmaps/other.md).\n"), 0o644)
-				d, err := s.EvaluateCloseoutReview("roadmap:pair")
+				d, err := CloseoutPolicyFor(s).EvaluateCloseoutReview("roadmap:pair")
 				if err == nil && d.Known {
 					t.Fatalf("an unresolvable backward target proved absence: %+v", d)
 				}
@@ -1005,7 +1004,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		root, s := closeoutMembersFixture(t, "never", "never")
 		withDistProfiles(t, root)
 		editFile(t, filepath.Join(root, ".pose/roadmaps/program.md"), "- specs: a\n\n## Milestone: two", "- specs: a\n\n**Exit gate:** the part works alone\n\n## Milestone: two")
-		state, err := s.GetCloseoutState("milestone:program/one")
+		state, err := Closeouts(s).GetCloseoutState("milestone:program/one")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1017,7 +1016,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		blocked := func() bool {
 			t.Helper()
-			report, err := s.FederatedMilestoneAcceptance("coordinator", "program", "later", *s.FederatedResolver)
+			report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("coordinator", "program", "later", *s.Federation.Resolver)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1027,12 +1026,12 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 			t.Fatal("a predecessor with no closeout receipt was accepted from its members' status")
 		}
 		ref := "milestone:program/core"
-		state, err := s.GetCloseoutState(ref)
+		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err != nil {
 			t.Fatal(err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		if blocked() {
@@ -1053,35 +1052,35 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"coordinator","name":"coordinator"}`), 0o644)
 		federatedTestGit(t, root, "add", "--all")
 		federatedTestGit(t, root, "commit", "-q", "-m", "declare the project")
-		resolver, project, err := EnvironmentArtifactResolverIn(s.fsys(), root, "")
+		resolver, project, err := EnvironmentArtifactResolverIn(FilesOrNative(s.FS), root, "")
 		if err != nil || project != "coordinator" {
 			t.Fatal(project, err)
 		}
-		s.FederatedProjectID, s.FederatedResolver = project, &resolver
+		s.Federation.ProjectID, s.Federation.Resolver = project, &resolver
 		// Historical by its own recorded approval, not by the legacy
 		// exemption (under which a rejected child does not reopen it).
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
-		roadmap, err := s.SealReviewBundle("roadmap:program", now.Add(6*time.Minute))
+		roadmap, err := Sealer(s).SealReviewBundle("roadmap:program", now.Add(6*time.Minute))
 		if err != nil {
 			t.Fatal(err, roadmap.Blockers)
 		}
 		attestChildReview(t, s, roadmap, now.Add(7*time.Minute), "approved")
-		if state, err := s.GetCloseoutState("roadmap:program"); err != nil || !state.Terminal {
+		if state, err := Closeouts(s).GetCloseoutState("roadmap:program"); err != nil || !state.Terminal {
 			t.Fatalf("the fixture's legacy roadmap is not closed: %v %v", state.Blockers, err)
 		}
 		setCloseoutPolicy(t, root, "never", "never")
-		if !s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
+		if !CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
 			t.Fatal("the fixture's roadmap is not historical")
 		}
-		if owing, err := s.CloseoutReviewsOwed(); err != nil || len(owing) != 0 {
+		if owing, err := OwedReviews(s).CloseoutReviewsOwed(); err != nil || len(owing) != 0 {
 			t.Fatalf("a standing historical closure was listed: %+v %v", owing, err)
 		}
 		// The member's review is rejected after the roadmap closed.
 		attestChildReview(t, s, child, now.Add(8*time.Minute), "rejected")
-		if state, err := s.GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
+		if state, err := Closeouts(s).GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
 			t.Fatal("the fixture's rejected member left the milestone terminal")
 		}
-		owing, err := s.CloseoutReviewsOwed()
+		owing, err := OwedReviews(s).CloseoutReviewsOwed()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1099,16 +1098,16 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
+		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved\n")
-		state, err := s.GetCloseoutState("milestone:moves/m")
+		state, err := Closeouts(s).GetCloseoutState("milestone:moves/m")
 		if err != nil {
 			t.Fatal(err)
 		}
 		if strings.Contains(strings.Join(state.Blockers, "\n"), "child spec:moved") {
 			t.Fatalf("the redirect stub was judged instead of the destination: %v", state.Blockers)
 		}
-		target, external, unresolved := s.CloseoutMemberTarget("moved")
+		target, external, unresolved := AggregateFor(s).CloseoutMemberTarget("moved")
 		if unresolved != "" || !external || target != "xref:b/spec:dest" {
 			t.Fatalf("the member was not followed to its destination: %q %v %q", target, external, unresolved)
 		}
@@ -1120,12 +1119,12 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 func closeCoreWithReceipt(t *testing.T, s Store) {
 	t.Helper()
 	ref := "milestone:program/core"
-	state, err := s.GetCloseoutState(ref)
+	state, err := Closeouts(s).GetCloseoutState(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
-	receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-	if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+	receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+	if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 		t.Fatal(err)
 	}
 }
@@ -1146,8 +1145,8 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 			federatedTestGit(t, root, "add", "--all")
 			federatedTestGit(t, root, "commit", "-q", "-m", "transfer fixture")
 		}
-		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
-		report, err := s.FederatedMilestoneAcceptance("a", "moves", "m", resolver)
+		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
+		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("a", "moves", "m", resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1161,12 +1160,12 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		closeCoreWithReceipt(t, s)
 		ref := "milestone:program/core"
-		bundle, err := s.SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
+		bundle, err := Sealer(s).SealReviewBundle(ref, reviewFixtureNow.Add(2*time.Hour))
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
 		attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Hour), "rejected")
-		owing, err := s.CloseoutReviewsOwed()
+		owing, err := OwedReviews(s).CloseoutReviewsOwed()
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1183,7 +1182,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 		writeReviewFixture(t, root, ".pose/specs/dependent.md", "---\nslug: dependent\nstatus: draft\ncreated_at: 2026-09-26\ndepends_on: [milestone:program/core]\n---\n\n# Spec: dependent\n")
 		waits := func() bool {
 			t.Helper()
-			readiness, err := s.SpecReadiness("dependent")
+			readiness, err := ReadinessFor(s).SpecReadiness("dependent")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1207,25 +1206,25 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 		editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 		closeCoreWithReceipt(t, s)
 		roadmapRef := "roadmap:program"
-		decision, err := s.CurrentCloseoutDecision(roadmapRef)
+		decision, err := CloseoutPolicyFor(s).CurrentCloseoutDecision(roadmapRef)
 		if err != nil {
 			t.Fatal(err)
 		}
-		state, _ := s.GetCloseoutState(roadmapRef)
-		receipt, err := s.NewCloseoutReceipt(roadmapRef, decision, state.Review, state.ScopeDigest, reviewFixtureNow.Add(2*time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		state, _ := Closeouts(s).GetCloseoutState(roadmapRef)
+		receipt, err := Receipts(s).NewCloseoutReceipt(roadmapRef, decision, state.Review, state.ScopeDigest, reviewFixtureNow.Add(2*time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 0 {
 			t.Fatalf("a standing closed milestone is reached: %v %v", reached, err)
 		}
-		member, err := s.SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
+		member, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
 		if err != nil {
 			t.Fatal(err, member.Blockers)
 		}
 		attestChildReview(t, s, member, reviewFixtureNow.Add(4*time.Hour), "rejected")
-		if state, err := s.GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
+		if state, err := Closeouts(s).GetCloseoutState("milestone:program/core"); err == nil && state.Terminal {
 			t.Fatal("the fixture's rejected member left the milestone terminal")
 		}
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 {
@@ -1242,16 +1241,16 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 			t.Fatal(err)
 		}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved, stays\n\n## Milestone: away\n- specs: spec:moved\n")
-		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
-		children, err := s.reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
+		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
+		children, err := closeoutMembersFor(s).reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
 		if err != nil || strings.Join(children, ",") != "spec:stays" {
 			t.Fatalf("the redirect stub was asked for a local child review: %v %v", children, err)
 		}
-		specs, err := s.reviewBundleScopeSpecs(ScopeRef{Kind: "roadmap", Slug: "moves"})
+		specs, err := closeoutMembersFor(s).reviewBundleScopeSpecs(ScopeRef{Kind: "roadmap", Slug: "moves"})
 		if err != nil || specs["moved"] || !specs["stays"] {
 			t.Fatalf("the redirect stub is a subject of the roadmap's review: %v %v", specs, err)
 		}
-		if !s.milestoneOnlyExternal(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}) {
+		if !scopeLifecycleFor(s).milestoneOnlyExternal(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}) {
 			t.Fatal("a milestone whose only member moved to another project is not external")
 		}
 	})
@@ -1261,7 +1260,7 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 		milestone, roadmap := "milestone:program/core", "roadmap:program"
 		state := func(ref string) ReviewBundleVerification {
 			t.Helper()
-			v, err := s.VerifyReviewBundle(ref)
+			v, err := Verification(s).VerifyReviewBundle(ref)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1280,13 +1279,13 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 		if v := state(roadmap); v.State != "ready-to-close" || len(v.Blockers) != 0 {
 			t.Fatalf("an exempt roadmap over closed milestones is not ready to close: %+v", v)
 		}
-		decision, err := s.CurrentCloseoutDecision(roadmap)
+		decision, err := CloseoutPolicyFor(s).CurrentCloseoutDecision(roadmap)
 		if err != nil {
 			t.Fatal(err)
 		}
-		closeout, _ := s.GetCloseoutState(roadmap)
-		receipt, err := s.NewCloseoutReceipt(roadmap, decision, closeout.Review, closeout.ScopeDigest, reviewFixtureNow.Add(2*time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		closeout, _ := Closeouts(s).GetCloseoutState(roadmap)
+		receipt, err := Receipts(s).NewCloseoutReceipt(roadmap, decision, closeout.Review, closeout.ScopeDigest, reviewFixtureNow.Add(2*time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		if v := state(roadmap); v.State != "closed" {
@@ -1300,19 +1299,19 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "always", "always")
 		ref := "milestone:program/core"
 		approveCore(t, s, reviewFixtureNow.Add(2*time.Minute))
-		v, err := s.VerifyReviewBundle(ref)
+		v, err := Verification(s).VerifyReviewBundle(ref)
 		if err != nil || !v.Approved || v.State != "ready-to-close" {
 			t.Fatalf("an approved milestone read closed before its explicit close: %+v %v", v, err)
 		}
-		state, err := s.GetCloseoutState(ref)
+		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err != nil || state.Review.CloseoutReview == nil {
 			t.Fatalf("%+v %v", state, err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
-		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State != "closed" {
+		if v, err := Verification(s).VerifyReviewBundle(ref); err != nil || v.State != "closed" {
 			t.Fatalf("an approved milestone with its receipt is not closed: %+v %v", v, err)
 		}
 	})
@@ -1320,15 +1319,15 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 		_, s := closeoutReviewedFixture(t, "never", "never")
 		ref := "milestone:program/core"
 		closeCoreWithReceipt(t, s)
-		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State != "closed" {
+		if v, err := Verification(s).VerifyReviewBundle(ref); err != nil || v.State != "closed" {
 			t.Fatalf("%+v %v", v, err)
 		}
-		member, err := s.SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
+		member, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow.Add(3*time.Hour))
 		if err != nil {
 			t.Fatal(err, member.Blockers)
 		}
 		attestChildReview(t, s, member, reviewFixtureNow.Add(4*time.Hour), "rejected")
-		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State == "closed" || v.Approved {
+		if v, err := Verification(s).VerifyReviewBundle(ref); err != nil || v.State == "closed" || v.Approved {
 			t.Fatalf("a receipt-closed exempt milestone stood over a rejected member: %+v %v", v, err)
 		}
 	})
@@ -1339,8 +1338,8 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 			t.Fatal(err)
 		}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved, stays\n\n## Milestone: away\n- specs: spec:moved\n")
-		s := Store{Root: source.Root, FederatedProjectID: "a", FederatedResolver: &resolver}
-		specs, err := s.reviewScopeSpecs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
+		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
+		specs, err := closeoutMembersFor(s).reviewScopeSpecs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1349,10 +1348,10 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 				t.Fatal("review planning selected the redirect stub")
 			}
 		}
-		if done, err := s.scopeLifecycleDone(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); err != nil || !done {
+		if done, err := scopeLifecycleFor(s).scopeLifecycleDone(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); err != nil || !done {
 			t.Fatalf("a milestone whose member moved to a done destination is not done: %v %v", done, err)
 		}
-		if _, sole := s.soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); sole {
+		if _, sole := closeoutMembersFor(s).soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "away"}); sole {
 			t.Fatal("a milestone inherits the review of the redirect stub")
 		}
 	})
@@ -1363,11 +1362,11 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "never", "never")
 		setPolicyField(t, root, "review_bundles", false)
 		setPolicyField(t, root, "component_aware", false)
-		plan, err := s.ReviewPlan("spec:backend")
+		plan, err := ReviewPlans(s).ReviewPlan("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
-		digest, err := s.ScopeDigest("spec:backend")
+		digest, err := ScopeDigests(s).ScopeDigest("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1381,16 +1380,16 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 			criteria += "- " + criterion.ID + " [passed] evidence:" + class + ":legacy\n"
 		}
 		federatedTestWrite(t, root, ".pose/reviews/rvw-backend.md", "---\nschema_version: 1\nreview_id: rvw-backend\nscope: spec:backend\nscope_digest: "+digest+"\nprofile: "+plan.BaseProfile+"\nreviewer: agent:test-review\ndecision: approved\nreviewed_at: 2026-09-26T18:30:00Z\nevidence_refs: ["+strings.Join(classes, ", ")+"]\n---\n\n## Criteria\n"+criteria+"\n## Findings\n")
-		if member, err := s.VerifyReviewBundle("spec:backend"); err != nil || !member.Approved {
+		if member, err := Verification(s).VerifyReviewBundle("spec:backend"); err != nil || !member.Approved {
 			t.Skipf("the fixture's legacy attempt does not approve the member: %+v %v", member, err)
 		}
 		ref := "milestone:program/core"
-		v, err := s.VerifyReviewBundle(ref)
+		v, err := Verification(s).VerifyReviewBundle(ref)
 		if err != nil || !v.Approved || v.State != "ready-to-close" || !strings.HasPrefix(v.ApprovalOrigin, "not-required:") {
 			t.Fatalf("an exempt milestone without bundles is not projected as exempt: %+v %v", v, err)
 		}
 		closeCoreWithReceipt(t, s)
-		if v, err := s.VerifyReviewBundle(ref); err != nil || v.State != "closed" {
+		if v, err := Verification(s).VerifyReviewBundle(ref); err != nil || v.State != "closed" {
 			t.Fatalf("an exempt milestone without bundles is not closed by its receipt: %+v %v", v, err)
 		}
 	})
@@ -1398,20 +1397,20 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "never", "always")
 		editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 		roadmap := "roadmap:program"
-		bundle, err := s.SealReviewBundle(roadmap, reviewFixtureNow.Add(2*time.Hour))
+		bundle, err := Sealer(s).SealReviewBundle(roadmap, reviewFixtureNow.Add(2*time.Hour))
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
 		attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Hour), "approved")
-		if v, err := s.VerifyReviewBundle(roadmap); err != nil || !v.Approved {
+		if v, err := Verification(s).VerifyReviewBundle(roadmap); err != nil || !v.Approved {
 			t.Fatalf("the fixture's roadmap review is not approved: %+v %v", v, err)
 		}
-		member, err := s.SealReviewBundle("spec:backend", reviewFixtureNow.Add(4*time.Hour))
+		member, err := Sealer(s).SealReviewBundle("spec:backend", reviewFixtureNow.Add(4*time.Hour))
 		if err != nil {
 			t.Fatal(err, member.Blockers)
 		}
 		attestChildReview(t, s, member, reviewFixtureNow.Add(5*time.Hour), "rejected")
-		if v, err := s.VerifyReviewBundle(roadmap); err == nil && v.Approved {
+		if v, err := Verification(s).VerifyReviewBundle(roadmap); err == nil && v.Approved {
 			t.Fatalf("a roadmap stood over an exempt milestone whose member was rejected: %+v", v)
 		}
 	})
@@ -1432,11 +1431,11 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 // current digest, answering every criterion of its plan.
 func writeLegacyAttempt(t *testing.T, s Store, root, scope, id, decision, at string) {
 	t.Helper()
-	plan, err := s.ReviewPlan(scope)
+	plan, err := ReviewPlans(s).ReviewPlan(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
-	digest, err := s.ScopeDigest(scope)
+	digest, err := ScopeDigests(s).ScopeDigest(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1470,7 +1469,7 @@ func TestCloseoutReviewPolicyRoundTwelve(t *testing.T) {
 				root, s := closeoutMembersFixture(t, "when-justified", "when-justified")
 				os.WriteFile(filepath.Join(root, ".pose/roadmaps/pair.md"), []byte("---\nslug: pair\nstatus: active\n"+tc.roadmapFrontmatter+"---\n\n## Milestone: m1\n- specs: d\n\n## Milestone: m2\n- specs: e\n"), 0o644)
 				os.WriteFile(filepath.Join(root, ".pose/adr/decision.md"), []byte(tc.adr), 0o644)
-				d, err := s.EvaluateCloseoutReview("roadmap:pair")
+				d, err := CloseoutPolicyFor(s).EvaluateCloseoutReview("roadmap:pair")
 				if err != nil {
 					t.Fatal(err)
 				}
@@ -1514,28 +1513,28 @@ func TestCloseoutReviewPolicyRoundTwelve(t *testing.T) {
 			federatedTestGit(t, root, "commit", "-q", "-m", message)
 		}
 		commit("legacy attempts")
-		state, err := s.GetCloseoutState(ref)
+		state, err := Closeouts(s).GetCloseoutState(ref)
 		if err != nil || state.Review.CloseoutReview == nil {
 			t.Skipf("the legacy-attempt fixture does not reach the adopted gate: %+v %v", state.Blockers, err)
 		}
-		receipt, err := s.NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
-		if err != nil || s.PublishCloseoutReceipt(receipt) != nil {
+		receipt, err := Receipts(s).NewCloseoutReceipt(ref, *state.Review.CloseoutReview, state.Review, state.ScopeDigest, reviewFixtureNow.Add(time.Hour))
+		if err != nil || Receipts(s).PublishCloseoutReceipt(receipt) != nil {
 			t.Fatal(err)
 		}
 		commit("closeout receipt")
 		// The fixture's legacy index leaves the public read view unknown; the
 		// terminal projection reached, obligations, readiness and doctor ask
 		// is the verifier itself.
-		if closed, err := s.closedByReceipt(ref); err != nil || !closed {
-			state, _ := s.getCloseoutState(ref, true)
+		if closed, err := receiptLookupFor(s).closed(ref); err != nil || !closed {
+			state, _ := Closeouts(s).getCloseoutState(ref, true)
 			t.Skipf("the legacy-attempt milestone is not closed by its receipt: %v %v", state.Blockers, err)
 		}
 		writeLegacyAttempt(t, s, root, "spec:backend", "rvw-backend-2", "rejected", "2026-09-26T19:00:00Z")
 		commit("member rejected")
-		if child, err := s.getCloseoutState("spec:backend", false); err != nil || child.Terminal {
+		if child, err := Closeouts(s).getCloseoutState("spec:backend", false); err != nil || child.Terminal {
 			t.Skipf("the fixture's rejection left the member terminal: %v", err)
 		}
-		if closed, err := s.closedByReceipt(ref); err == nil && closed {
+		if closed, err := receiptLookupFor(s).closed(ref); err == nil && closed {
 			t.Fatal("unreviewed_milestones hid a fallen child of a receipt-closed milestone")
 		}
 	})
@@ -1545,7 +1544,7 @@ func TestCloseoutReviewPolicyRoundThirteen(t *testing.T) {
 	t.Run("a roadmap approved under the adopted policy is not history", func(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "never", "always")
 		editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
-		bundle, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Hour))
+		bundle, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Hour))
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}
@@ -1554,7 +1553,7 @@ func TestCloseoutReviewPolicyRoundThirteen(t *testing.T) {
 		}
 		attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Hour), "approved")
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
-		if s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
+		if CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
 			t.Fatal("a roadmap approved after adoption and done without its receipt read as history")
 		}
 	})
@@ -1562,7 +1561,7 @@ func TestCloseoutReviewPolicyRoundThirteen(t *testing.T) {
 		root, s := closeoutReviewedFixture(t, "always", "always")
 		editRoadmapFixture(t, root, "status: active\n", "status: done\n")
 		setPolicyField(t, root, "enabled", false)
-		if s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
+		if CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: "program"}) {
 			t.Fatal("enabled=false made a done roadmap history under the adopted policy")
 		}
 	})
@@ -1728,23 +1727,23 @@ func TestCloseoutReviewPolicyRoundSixteen(t *testing.T) {
 // requires the close.
 func TestIndexMaterialDoesNotAskTheCloseoutOfALocalEdge(t *testing.T) {
 	_, s := closeoutReviewedFixture(t, "never", "never")
-	acceptance := func(store Store) []string {
+	acceptance := func(reader AcceptanceReader) []string {
 		t.Helper()
-		report, err := store.FederatedMilestoneAcceptance("coordinator", "program", "later", *store.FederatedResolver)
+		report, err := reader.FederatedMilestoneAcceptance("coordinator", "program", "later", *s.Federation.Resolver)
 		if err != nil {
 			t.Fatal(err)
 		}
 		return report.Blockers
 	}
-	if !strings.Contains(strings.Join(acceptance(s), "\n"), "milestone:program/core:closeout-not-terminal") {
+	if !strings.Contains(strings.Join(acceptance(AcceptanceFor(s)), "\n"), "milestone:program/core:closeout-not-terminal") {
 		t.Fatal("outside the index material an unclosed local predecessor was accepted")
 	}
 	material := s
-	material.indexMaterial = true
-	material.closeoutChain = nil
+
+	material.closeout.ancestors = nil
 	asked := false
 	material.FS = closeoutAskingFiles{Files: FilesOrNative(s.FS), asked: &asked}
-	if blockers := acceptance(material); strings.Contains(strings.Join(blockers, "\n"), "closeout-not-terminal") {
+	if blockers := acceptance(indexAcceptanceFor(material)); strings.Contains(strings.Join(blockers, "\n"), "closeout-not-terminal") {
 		t.Fatalf("the index material asked the closeout of a local edge: %v", blockers)
 	}
 	if asked {
@@ -1763,4 +1762,129 @@ func (f closeoutAskingFiles) ReadFile(path string) ([]byte, error) {
 		*f.asked = true
 	}
 	return f.Files.ReadFile(path)
+}
+
+func TestCloseoutReviewPolicyCanonicalReaders(t *testing.T) {
+	t.Parallel()
+	scope := ScopeRef{Kind: "milestone", Roadmap: "plan", Milestone: "m1"}
+	reads := 0
+	members := closeoutMembers{
+		roadmap: func(slug string) (*Roadmap, error) {
+			if slug != "plan" {
+				t.Fatal(slug)
+			}
+			return &Roadmap{Milestones: []Milestone{{ID: "m1", Specs: []string{"redirect", "target", "remote"}}}}, nil
+		},
+		target: func(raw string) (string, bool, string) {
+			if raw == "remote" {
+				return "foreign", true, ""
+			}
+			return "target", false, ""
+		},
+		spec: func(slug string) (*Spec, error) {
+			if slug != "target" {
+				t.Fatalf("unexpected local read %q", slug)
+			}
+			reads++
+			return &Spec{Slug: slug}, nil
+		},
+	}
+	specs, err := members.reviewScopeSpecs(scope)
+	if err != nil || len(specs) != 1 || reads != 1 || specs[0].Slug != "target" {
+		t.Fatal(specs, reads, err)
+	}
+	allowed, err := members.reviewBundleScopeSpecs(scope)
+	if err != nil || len(allowed) != 1 || !allowed["target"] {
+		t.Fatal(allowed, err)
+	}
+	members.target = func(string) (string, bool, string) { return "", false, "redirect unavailable" }
+	if refs, err := members.reviewBundleChildRefs(scope); err == nil || !strings.Contains(err.Error(), "redirect unavailable") || len(refs) != 0 {
+		t.Fatal(refs, err)
+	}
+}
+
+func TestCloseoutReviewPolicyUnavailablePlanRequiresHuman(t *testing.T) {
+	t.Parallel()
+	reader := closeoutDecisionReader{plan: func(ref string) (ReviewPlan, error) {
+		if ref != "roadmap:plan" {
+			t.Fatal(ref)
+		}
+		return ReviewPlan{}, fs.ErrNotExist
+	}}
+	if !reader.mandatoryHumanReview("roadmap:plan", "roadmap", ReviewPolicy{Profiles: map[string]string{"roadmap": "baseline"}}) {
+		t.Fatal("unreadable plan waived human review")
+	}
+}
+
+func TestCloseoutReviewPolicyDependencyCycleStopsBeforeReceipt(t *testing.T) {
+	t.Parallel()
+	reader := closeoutDependencies{closeoutChain: []string{"roadmap:plan"}, closedByReceipt: func(string) (bool, error) {
+		t.Fatal("cycle reached receipt reader")
+		return true, nil
+	}}
+	if reader.localScopeClosed("roadmap:plan") {
+		t.Fatal("dependency cycle accepted")
+	}
+}
+
+func TestCloseoutReviewPolicyUnreadableLocalDependency(t *testing.T) {
+	t.Parallel()
+	reader := specDependencyReader{project: "proj.local", spec: func(slug string) (*Spec, error) {
+		if slug != "missing" {
+			t.Fatalf("unexpected local dependency %q", slug)
+		}
+		return nil, fs.ErrNotExist
+	}}
+	open := reader.openSpecDependencies(Spec{DependsOn: []string{"spec:missing", "xref:proj.other/spec:foreign"}})
+	if len(open) != 1 || open[0] != "spec:missing (unreadable)" {
+		t.Fatal(open)
+	}
+}
+
+func TestCloseoutReviewPolicySubjectNeedsProjectIdentity(t *testing.T) {
+	t.Parallel()
+	reader := closeoutEvaluation{
+		roadmap: func(slug string) (*Roadmap, error) {
+			return &Roadmap{Slug: slug, Milestones: []Milestone{{ID: "m1", Specs: []string{"member"}}}}, nil
+		},
+		writeProjectID:          func() (string, error) { return "", fs.ErrPermission },
+		closeoutCanonicalMember: func(string, string) (string, string) { t.Fatal("qualified member without a project"); return "", "" },
+	}
+	members, gate, issues, err := reader.closeoutSubject("milestone:plan/m1")
+	if err != nil || len(members) != 0 || gate != "" || len(issues) != 1 || !strings.Contains(issues[0], fs.ErrPermission.Error()) {
+		t.Fatal(members, gate, issues, err)
+	}
+}
+
+func TestCloseoutReviewPolicyLifecycleUsesTransferredMember(t *testing.T) {
+	t.Parallel()
+	status := "in-progress"
+	reader := scopeLifecycle{closeoutMembers: closeoutMembers{
+		roadmap: func(slug string) (*Roadmap, error) {
+			return &Roadmap{Slug: slug, Milestones: []Milestone{{ID: "m1", Specs: []string{"old"}}}}, nil
+		},
+		target: func(raw string) (string, bool, string) {
+			if raw != "old" {
+				t.Fatal(raw)
+			}
+			return "new", false, ""
+		},
+		spec: func(slug string) (*Spec, error) {
+			if slug != "new" {
+				t.Fatal(slug)
+			}
+			return &Spec{Slug: slug, Status: status}, nil
+		},
+	}}
+	scope := ScopeRef{Kind: "milestone", Roadmap: "plan", Milestone: "m1"}
+	for _, want := range []bool{false, true} {
+		if want {
+			status = "done"
+		}
+		done, err := reader.scopeLifecycleDone(scope)
+		reason := reader.milestoneWaitingReason("plan/m1")
+		if err != nil || done != want || (reason == "") != want {
+			t.Fatal(status, done, reason, err)
+		}
+	}
 }

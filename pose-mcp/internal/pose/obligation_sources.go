@@ -38,8 +38,8 @@ func obligationNodeID(value string) string {
 }
 
 // docsReviewObligations projects every doc with an open review mark.
-func (s Store) docsReviewObligations(project string) ([]Obligation, error) {
-	events, err := LoadDocsReviewEventsIn(s.fsys(), s.DocsReviewPath())
+func (s docsProjection) docsReviewObligations(project string) ([]Obligation, error) {
+	events, err := LoadDocsReviewEventsIn(s.files, s.docsReviewPath)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func (s Store) docsReviewObligations(project string) ([]Obligation, error) {
 		return nil, nil
 	}
 	owners := map[string]string{}
-	if manifest, err := s.LoadDocsManifest(); err == nil && manifest != nil {
+	if manifest, err := s.loadDocsManifest(); err == nil && manifest != nil {
 		for _, entry := range manifest.Entries {
 			owners[entry.Path] = entry.Owner
 		}
@@ -80,9 +80,14 @@ func (s Store) docsReviewObligations(project string) ([]Obligation, error) {
 	return out, nil
 }
 
+type capabilityAssessmentReader interface {
+	HasCapabilityAssessment() bool
+	LoadCapabilityAssessment() (*CapabilityAssessment, error)
+}
+
 // capabilityTriggerObligations projects every mechanism with a pending
 // reassessment demand.
-func (s Store) capabilityTriggerObligations(project string) ([]Obligation, error) {
+func capabilityTriggerObligations(s capabilityAssessmentReader, project string) ([]Obligation, error) {
 	if !s.HasCapabilityAssessment() {
 		return nil, nil
 	}
@@ -116,8 +121,8 @@ func (s Store) capabilityTriggerObligations(project string) ([]Obligation, error
 // release left prepared, tagged or failed was superseded by a later verified
 // one and owes nothing, and one left prepared or failed was abandoned when a
 // later release was tagged.
-func (s Store) releaseQueueObligations(project string) ([]Obligation, error) {
-	status, err := s.GetReleaseStatus("")
+func releaseQueueObligations(releaseStatus func(string) (*ReleaseStatus, error), project string) ([]Obligation, error) {
+	status, err := releaseStatus("")
 	if err != nil {
 		return nil, err
 	}
@@ -175,8 +180,8 @@ func (s Store) releaseQueueObligations(project string) ([]Obligation, error) {
 // follow-up has passed its review date. Open findings of a current review are
 // the review producer's; free-form investigation notes carry no state to
 // project.
-func (s Store) findingObligations(project string, now time.Time, coverage *Coverage, scope string, specs []Spec) ([]Obligation, error) {
-	read, err := s.ReadReviewAttempts("")
+func findingObligations(readAttempts func(string) (ReviewAttemptsRead, error), project string, now time.Time, coverage *Coverage, scope string, specs []Spec) ([]Obligation, error) {
+	read, err := readAttempts("")
 	if err != nil {
 		return nil, err
 	}
@@ -248,4 +253,18 @@ func (s Store) findingObligations(project string, now time.Time, coverage *Cover
 		}
 	}
 	return out, nil
+}
+
+type docsProjection struct {
+	docsReviewPath   string
+	loadDocsManifest func() (*DocsManifest, error)
+	files            Files
+}
+
+func docsProjectionFor(s Store) docsProjection {
+	return docsProjection{
+		docsReviewPath:   DocsReviewPath(s.Root),
+		loadDocsManifest: Docs(s).LoadDocsManifest,
+		files:            FilesOrNative(s.FS),
+	}
 }

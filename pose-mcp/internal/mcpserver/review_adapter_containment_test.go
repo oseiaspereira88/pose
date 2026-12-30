@@ -47,7 +47,7 @@ func TestAdapterContainmentMCPReportsFailedCleanupWithoutApproval(t *testing.T) 
 	raw, _ = json.Marshal(run)
 	write(".pose/review-runs/"+run.RunID+".json", raw)
 	write(run.TranscriptPath, []byte(output))
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	defer ts.Close()
 	_, response := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_review_bundle","arguments":{"scope":"spec:alpha"}}}`)
 	if response.Error != nil || response.Result["isError"] != false {

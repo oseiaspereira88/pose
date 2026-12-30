@@ -486,12 +486,25 @@ func ListReleaseTags(root string) (string, error) {
 
 // gitTreeEntry looks one path up in a commit's tree. found=false with a nil error is the tree
 // proving the path is not there; any failure to read the tree is an error, never absence.
+// releaseTree belongs to one snapshot read. Only a successful declaration
+// lookup at a full object ID may be reused, never a failure or a moving ref.
+type releaseTree struct {
+	root, commit string
+	layout       int
+}
+
+var releaseObjectName = regexp.MustCompile(`^[0-9a-f]{40}([0-9a-f]{24})?$`)
+
 func gitTreeEntry(root, commit, rel string) (mode, kind, object string, found bool, err error) {
+	return (&releaseTree{root: root, commit: commit}).gitTreeEntry(rel)
+}
+
+func (tree *releaseTree) gitTreeEntry(rel string) (mode, kind, object string, found bool, err error) {
 	// A tree spells .pose/ paths in the layout its own declaration names:
 	// that spelling is the one looked up, so an explicit layout-1 path keeps
 	// verifying in a layout-1 tree whatever occupies the other spelling
 	// (batch round 16 of pose-instance-path-resolver, P2-N7).
-	spelled, err := treeLayoutSpelling(root, commit, rel)
+	spelled, err := tree.treeLayoutSpelling(rel)
 	if err != nil {
 		return "", "", "", false, err
 	}
@@ -502,20 +515,26 @@ func gitTreeEntry(root, commit, rel string) (mode, kind, object string, found bo
 	// before its migration still reads the layout-1 file (P2-N7).
 	// Its absence is absence, as before the resolver: the translated
 	// spelling is not tried in its place (batch round 24, N2).
-	if spelled != rel && spelled == LayoutV1Path(filepath.ToSlash(rel)) && InstanceLayoutVersion(root) < LayoutVersion2 {
-		return gitTreeEntryExact(root, commit, rel)
+	if spelled != rel && spelled == LayoutV1Path(filepath.ToSlash(rel)) && InstanceLayoutVersion(tree.root) < LayoutVersion2 {
+		return gitTreeEntryExact(tree.root, tree.commit, rel)
 	}
-	return gitTreeEntryExact(root, commit, spelled)
+	return gitTreeEntryExact(tree.root, tree.commit, spelled)
 }
 
 // treeLayoutSpelling is rel spelled in the layout commit's tree declares.
-func treeLayoutSpelling(root, commit, rel string) (string, error) {
+func (tree *releaseTree) treeLayoutSpelling(rel string) (string, error) {
 	if OtherLayoutSpelling(rel) == rel {
 		return rel, nil
 	}
-	v, err := treeLayoutVersion(root, commit)
+	if tree.layout != 0 {
+		return SpellInLayout(rel, tree.layout), nil
+	}
+	v, err := treeLayoutVersion(tree.root, tree.commit)
 	if err != nil {
 		return "", err
+	}
+	if releaseObjectName.MatchString(tree.commit) {
+		tree.layout = v
 	}
 	return SpellInLayout(rel, v), nil
 }
@@ -585,7 +604,11 @@ func gitTreeEntryExact(root, commit, rel string) (mode, kind, object string, fou
 // os.ErrNotExist, and a link, a submodule or a directory in its place is an error: the bytes of a
 // link are not the content of a file.
 func gitBlobAt(root, commit, rel string) ([]byte, error) {
-	mode, kind, object, found, err := gitTreeEntry(root, commit, rel)
+	return (&releaseTree{root: root, commit: commit}).gitBlobAt(rel)
+}
+
+func (tree *releaseTree) gitBlobAt(rel string) ([]byte, error) {
+	mode, kind, object, found, err := tree.gitTreeEntry(rel)
 	if err != nil {
 		return nil, err
 	}
@@ -595,7 +618,7 @@ func gitBlobAt(root, commit, rel string) ([]byte, error) {
 	if kind != "blob" || (mode != "100644" && mode != "100755") {
 		return nil, fmt.Errorf("pose: %s of the tagged tree is not a regular file (mode %s)", rel, mode)
 	}
-	out, err := gitOutput(root, "cat-file", "blob", object)
+	out, err := gitOutput(tree.root, "cat-file", "blob", object)
 	if err != nil {
 		return nil, fmt.Errorf("pose: git cat-file %s: %w", rel, err)
 	}
@@ -607,12 +630,16 @@ func gitBlobAt(root, commit, rel string) ([]byte, error) {
 // directory, and Git cannot version an empty one. A tree that cannot be read, and an entry that is
 // not a directory, are errors.
 func gitTreeNames(root, commit, dir string) (names []string, exists bool, err error) {
+	return (&releaseTree{root: root, commit: commit}).gitTreeNames(dir)
+}
+
+func (tree *releaseTree) gitTreeNames(dir string) (names []string, exists bool, err error) {
 	// The directory is spelled in the tagged tree's declared layout (P2-N7).
-	dir, err = treeLayoutSpelling(root, commit, dir)
+	dir, err = tree.treeLayoutSpelling(dir)
 	if err != nil {
 		return nil, false, err
 	}
-	_, kind, _, found, err := gitTreeEntryExact(root, commit, dir)
+	_, kind, _, found, err := gitTreeEntryExact(tree.root, tree.commit, dir)
 	if err != nil {
 		return nil, false, err
 	}
@@ -623,7 +650,7 @@ func gitTreeNames(root, commit, dir string) (names []string, exists bool, err er
 	if kind != "tree" {
 		return nil, true, fmt.Errorf("pose: %s of the tagged tree is a %s, not a directory", dir, kind)
 	}
-	out, err := gitOutput(root, "ls-tree", "--name-only", "-z", commit+":"+dir)
+	out, err := gitOutput(tree.root, "ls-tree", "--name-only", "-z", tree.commit+":"+dir)
 	if err != nil {
 		return nil, true, err
 	}
@@ -638,8 +665,12 @@ func gitTreeNames(root, commit, dir string) (names []string, exists bool, err er
 // releasePolicyAt reads the release policy the tagged tree held: the policy the cut was made
 // under, not the one the project has today.
 func releasePolicyAt(root, commit string) (ReleasePolicy, string, error) {
-	for _, rel := range []string{InstanceRel(root, "policy/release.json"), InstanceRel(root, "release-policy.json")} {
-		raw, err := gitBlobAt(root, commit, rel)
+	return (&releaseTree{root: root, commit: commit}).releasePolicyAt()
+}
+
+func (tree *releaseTree) releasePolicyAt() (ReleasePolicy, string, error) {
+	for _, rel := range []string{InstanceRel(tree.root, "policy/release.json"), InstanceRel(tree.root, "release-policy.json")} {
+		raw, err := tree.gitBlobAt(rel)
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
@@ -732,12 +763,13 @@ func readReleaseSnapshotAtCommit(root, tag, commit string, annotated bool) (Rele
 }
 
 func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated bool) (ReleaseSnapshot, error) {
+	tree := releaseTree{root: root, commit: commit}
 	if commit == "" {
 		return ReleaseSnapshot{Tag: tag}, fmt.Errorf("pose: release tag %s has no captured commit", tag)
 	}
 	snap := ReleaseSnapshot{Tag: tag, Commit: commit, Annotated: annotated}
 	manifestPath := InstanceRel(root, "releases/") + tag + "/manifest.json"
-	raw, err := gitBlobAt(root, commit, manifestPath)
+	raw, err := tree.gitBlobAt(manifestPath)
 	if errors.Is(err, os.ErrNotExist) {
 		return snap, fmt.Errorf("%w: %s has no %s at %s", ErrReleaseSnapshotMissing, tag, manifestPath, commit[:12])
 	}
@@ -753,7 +785,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 	gap := func(format string, args ...any) { snap.Gaps = append(snap.Gaps, fmt.Sprintf(format, args...)) }
 	// The policies the cut was made under: the release policy and the changelog policy of the tagged
 	// tree, held to their own contracts. A policy of today is never applied to a cut of yesterday.
-	policy, policyPath, perr := releasePolicyAt(root, commit)
+	policy, policyPath, perr := tree.releasePolicyAt()
 	policyKnown := false
 	switch {
 	case errors.Is(perr, os.ErrNotExist):
@@ -769,7 +801,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 			policyKnown = true
 		}
 	}
-	changelog, clErr := changelogPolicyAt(root, commit)
+	changelog, clErr := tree.changelogPolicyAt()
 	if clErr != nil {
 		gap("the changelog policy of the tagged tree could not be read: %v", clErr)
 	}
@@ -789,7 +821,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 		if clErr == nil && !changelog.ValidCategories()[f.Category] {
 			gap("fragment %s has category %q, which the changelog policy of the tagged tree does not accept", f.Spec, f.Category)
 		}
-		blob, ferr := gitBlobAt(root, commit, InstanceRel(root, "changelogs/")+tag+"/"+f.Path)
+		blob, ferr := tree.gitBlobAt(InstanceRel(root, "changelogs/") + tag + "/" + f.Path)
 		switch {
 		case errors.Is(ferr, os.ErrNotExist):
 			gap("fragment %s is missing from the tagged tree", f.Spec)
@@ -818,7 +850,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 			gap("fragment %s differs from the manifest in its body", f.Spec)
 		}
 	}
-	names, exists, lerr := gitTreeNames(root, commit, InstanceRel(root, "changelogs/")+tag)
+	names, exists, lerr := tree.gitTreeNames(InstanceRel(root, "changelogs/") + tag)
 	switch {
 	case lerr != nil:
 		gap("the fragments of the tagged tree could not be listed: %v", lerr)
@@ -834,7 +866,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 	}
 	// Notes: the blob is the rendering of the frozen fragments under the changelog policy of the
 	// cut, not whatever text its digest was recomputed for.
-	notes, err := gitBlobAt(root, commit, InstanceRel(root, "changelogs/")+tag+".md")
+	notes, err := tree.gitBlobAt(InstanceRel(root, "changelogs/") + tag + ".md")
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		gap("canonical notes are missing from the tagged tree")
@@ -851,7 +883,7 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 	}
 	// Version evidence: the file of the tagged tree that holds the version, read the way the
 	// policy of the cut says to read it.
-	if g, limit := snapshotVersionEvidence(root, commit, manifest, policy, policyKnown); g != "" {
+	if g, limit := tree.snapshotVersionEvidence(manifest, policy, policyKnown); g != "" {
 		snap.Gaps = append(snap.Gaps, g)
 	} else if limit != "" {
 		snap.Limits = append(snap.Limits, limit)
@@ -859,8 +891,8 @@ func readReleaseSnapshotAtCommitUncached(root, tag, commit string, annotated boo
 	return snap, nil
 }
 
-func changelogPolicyAt(root, commit string) (ChangelogPolicy, error) {
-	raw, err := gitBlobAt(root, commit, InstanceRel(root, "policy/changelog.json"))
+func (tree *releaseTree) changelogPolicyAt() (ChangelogPolicy, error) {
+	raw, err := tree.gitBlobAt(InstanceRel(tree.root, "policy/changelog.json"))
 	switch {
 	case errors.Is(err, os.ErrNotExist):
 		return ChangelogPolicy{SchemaVersion: 1, Categories: DefaultChangelogCategories()}, nil
@@ -875,7 +907,7 @@ func changelogPolicyAt(root, commit string) (ChangelogPolicy, error) {
 // evidence must name the source and the kind the policy names (or the engine's own version file
 // when the policy names none); the file must be there; a text or JSON source is read and must say
 // the version of the release. What cannot be recomputed is a limit, and only that.
-func snapshotVersionEvidence(root, commit string, manifest *ReleaseManifest, policy ReleasePolicy, policyKnown bool) (gap, limit string) {
+func (tree *releaseTree) snapshotVersionEvidence(manifest *ReleaseManifest, policy ReleasePolicy, policyKnown bool) (gap, limit string) {
 	source, kind, value := manifest.VersionEvidence["source"], manifest.VersionEvidence["kind"], manifest.VersionEvidence["value"]
 	if source == "" {
 		return "the manifest records no version source", ""
@@ -890,7 +922,7 @@ func snapshotVersionEvidence(root, commit string, manifest *ReleaseManifest, pol
 	} else if source != EngineVersionFile || kind != "" {
 		return "the release policy of the tagged tree declares no version_source, and the version evidence names a source other than the engine's own version file", ""
 	}
-	raw, err := gitBlobAt(root, commit, source)
+	raw, err := tree.gitBlobAt(source)
 	if errors.Is(err, os.ErrNotExist) {
 		return "version source " + source + " is missing from the tagged tree", ""
 	}

@@ -21,15 +21,19 @@ func TestAnInProcessWrapperReturnsWhatTheSpawnedCommandReturns(t *testing.T) {
 		t.Fatal(err)
 	}
 	fixture := followupFixture(t)
-	suggestStore, followStore := posemodel.Store{Root: repo}, posemodel.Store{Root: fixture}
+	suggestStore, followStore := posemodel.CommandAdapter{Root: repo}, posemodel.CommandAdapter{Root: fixture}
 	cases := []struct {
 		root string
 		name string
 		cli  []string
 		run  func() (any, error)
 	}{
-		{repo, "suggest", []string{"suggest", "feature", "--json"}, func() (any, error) { return suggestStore.Suggest(context.Background(), "feature", "", "") }},
-		{fixture, "followups", []string{"followups", "--open", "--json"}, func() (any, error) { return followStore.Followups(context.Background(), false) }},
+		{repo, "suggest", []string{"suggest", "feature", "--json"}, func() (any, error) {
+			return suggestStore.Suggest(context.Background(), "feature", "", "")
+		}},
+		{fixture, "followups", []string{"followups", "--open", "--json"}, func() (any, error) {
+			return followStore.Followups(context.Background(), false)
+		}},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
@@ -85,7 +89,7 @@ func followupFixture(t *testing.T) string {
 // commands share no state the way two processes share none.
 func TestInProcessWrappersAreSafeUnderConcurrency(t *testing.T) {
 	root := followupFixture(t)
-	store := posemodel.Store{Root: root}
+	store := posemodel.CommandAdapter{Root: root}
 	errs := make(chan error, 16)
 	for i := 0; i < 8; i++ {
 		go func() {

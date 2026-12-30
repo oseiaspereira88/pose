@@ -44,19 +44,19 @@ type PhaseReport struct {
 }
 
 // MarkImplementationReady corrects a metric only. It changes no lifecycle gate.
-func (s Store) MarkImplementationReady(slug string, at time.Time) error {
+func (s PhaseWriter) MarkImplementationReady(slug string, at time.Time) error {
 	if at.IsZero() || at.After(engineEffects().Now()) {
 		return fmt.Errorf("invalid readiness time")
 	}
-	if _, err := Specs(s).Get(slug); err != nil {
+	if _, err := s.spec(slug); err != nil {
 		return err
 	}
-	dir, err := activityJournalDir(s.Root)
+	dir, err := activityJournalDir(s.root)
 	if err != nil || dir == "" {
 		return fmt.Errorf("activity journal unavailable")
 	}
 	stamp := at.UTC().Format(time.RFC3339Nano)
-	return s.RecordActivity(implementationReady, slug, map[string]string{"from": stamp}, stamp, engineEffects().Now().UTC().Format(time.RFC3339Nano))
+	return s.record(implementationReady, slug, map[string]string{"from": stamp}, stamp, engineEffects().Now().UTC().Format(time.RFC3339Nano))
 }
 
 func phaseTasksDone(body string) bool {
@@ -75,11 +75,11 @@ func phaseTasksDone(body string) bool {
 
 // Reuse the canonical trailer parser. The date travels alongside the hash
 // so even a large catalogue requires just one history read.
-func (s Store) phaseCommits() map[string]PhasePoint {
+func phaseCommits(projectRoot string, sourceFS Files) map[string]PhasePoint {
 	out := map[string]PhasePoint{}
 	args := append([]string{}, SpecTrailerLogArgs...)
 	args[len(args)-1] = "--format=%H %cI%x00%B%x00"
-	raw, err := CaptureGovernanceRawHistoryGitIn(s.fsys(), s.Root, "phase-history", 32<<20, args...)
+	raw, err := CaptureGovernanceRawHistoryGitIn(sourceFS, projectRoot, "phase-history", 32<<20, args...)
 	if err != nil {
 		return out
 	}
@@ -161,7 +161,7 @@ func phaseRow(sp Spec, events []ActivityEvent, inferred PhasePoint) PhaseRow {
 	return row
 }
 
-func (s Store) SpecPhases(scope string) (PhaseReport, error) {
+func (s PhaseReader) SpecPhases(scope string) (PhaseReport, error) {
 	report := PhaseReport{Scope: scope, Specs: []PhaseRow{}, Seconds: map[string]float64{}, Samples: map[string]int{}}
 	var ref ScopeRef
 	var err error
@@ -171,15 +171,15 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 			return report, err
 		}
 	}
-	dir, err := activityJournalDir(s.Root)
+	dir, err := activityJournalDir(s.root)
 	if err != nil {
 		return report, err
 	}
-	events, err := ReadActivity(s.Root, ActivityFilter{})
+	events, err := ReadActivity(s.root, ActivityFilter{})
 	if err != nil {
 		return report, err
 	}
-	project := activityProjectID(s, dir)
+	project := activityProjectID(s.root, s.projectID, dir)
 	bySpec := map[string][]ActivityEvent{}
 	for _, e := range events {
 		if e.ProjectID == project && e.Spec != "" {
@@ -188,24 +188,24 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 	}
 	// Use recorded scope only. Current membership cannot prove participation
 	// in an earlier group review. These records are metrics, never verdicts.
-	s = s.WithReviewInventory()
+	view := s.begin()
 	var records reviewRunsRead
 	if ref.Kind == "spec" {
 		// The legacy ledger also contains collective runs. Do not scan
 		// unrelated keyed directories or transcripts to fill historical gaps.
-		records, err = s.readReviewRunsOfScopeMemo(scope)
+		records, err = view.transcripts.readReviewRunsOfScopeMemo(scope)
 	} else {
-		records, err = s.readReviewRunsMemo()
+		records, err = readReviewRunsMemo(s.root, view.files, view.runs.readReviewRunsWitnessed)
 	}
 	missing := err != nil || len(records.lost) > 0
 	if ref.Kind == "spec" && err == nil {
-		losses, readErr := s.reviewRunTranscriptLosses(records, func(r ReviewRun) bool { return r.Scope == scope })
+		losses, readErr := view.transcripts.reviewRunTranscriptLosses(records, func(r ReviewRun) bool { return r.Scope == scope })
 		missing = missing || readErr != nil || len(losses) > 0
 	}
 	runs := records.runs
 	external := map[string][]ExternalParticipation{}
-	participation, incomplete := phaseParticipants(runs, func(id string) (ReviewBundle, error) {
-		b, err := Evidence(s).LoadReviewBundle(id)
+	participation, incomplete := phaseParticipants(project, runs, func(id string) (ReviewBundle, error) {
+		b, err := view.bundle(id)
 		if err == nil && b.BundleID == id && b.Payload.FederatedManifest != nil && (scope == "project" || b.Payload.Scope.Ref == scope) {
 			external[id+"@"+b.BundleDigest] = sealedExternalParticipants(project, b)
 		}
@@ -225,13 +225,13 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		}
 	}
 	if len(runs) > 0 {
-		decisions, derr := s.ReadReviewAttestations("")
+		decisions, derr := view.decisions("")
 		missing = missing || derr != nil || !decisions.Coverage.Complete()
 		if derr == nil {
 			addRecordedDecisions(bySpec, participation, decisions.Attestations)
 		}
 	}
-	commits := s.phaseCommits()
+	commits := phaseCommits(s.root, view.files)
 	visit := func(sp Spec) error {
 		local := bySpec[sp.Slug]
 		hasStart := false
@@ -241,7 +241,7 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 			}
 		}
 		if !hasStart {
-			if record, ok, err := s.GetStartRecord(sp.Slug); err == nil && ok && record.Spec == sp.Slug && record.Phase == "started" {
+			if record, ok, err := view.start(sp.Slug); err == nil && ok && record.Spec == sp.Slug && record.Phase == "started" {
 				local = append(local, ActivityEvent{Kind: settingapi.ActivitySpecStarted, OccurredAt: record.RecordedAt, EventID: record.PlanDigest})
 			}
 		}
@@ -259,10 +259,10 @@ func (s Store) SpecPhases(scope string) (PhaseReport, error) {
 		return nil
 	}
 	if scope == "project" {
-		_, err = Specs(s).Visit(visit)
+		_, err = view.visit(visit)
 		return report, err
 	}
-	specs, err := s.reviewScopeSpecs(ref)
+	specs, err := view.members(ref)
 	if err != nil {
 		return report, err
 	}
@@ -349,7 +349,7 @@ func sealedPhaseChildren(b ReviewBundle, load func(string) (ReviewBundle, error)
 
 // Only a verified local bundle can attest past membership. A batch checkout
 // can contain unrelated commits, and today's roadmap may have changed.
-func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)) (map[phaseRunKey][]string, bool) {
+func phaseParticipants(project string, runs []ReviewRun, load func(string) (ReviewBundle, error)) (map[phaseRunKey][]string, bool) {
 	owners := map[phaseRunKey][]string{}
 	type groupKey struct{ id, digest, scope string }
 	groups := map[groupKey][]string{}
@@ -375,7 +375,11 @@ func phaseParticipants(runs []ReviewRun, load func(string) (ReviewBundle, error)
 				if err == nil && b.BundleID == r.BundleID && b.BundleDigest == r.BundleDigest && b.Payload.Scope.Ref == r.Scope && r.BundleID != "" && r.BundleDigest != "" {
 					if b.Payload.FederatedManifest != nil || len(b.Payload.Basis) == 0 {
 						partial = true
-						members = sealedPhaseChildren(b, load, &childBudget)
+						if b.Payload.FederatedManifest != nil && len(b.Payload.Children) == 0 {
+							members = sealedLocalOwnership(project, b, &childBudget)
+						} else {
+							members = sealedPhaseChildren(b, load, &childBudget)
+						}
 					} else {
 						limit := remaining
 						members = sealedLocalBasis(b, &limit)
@@ -432,7 +436,7 @@ func addRecordedDecisions(bySpec map[string][]ActivityEvent, owners map[phaseRun
 
 // A sealed manifest attests the name used at the time, including after a
 // transfer. Never collapse a qualified external name to a local slug.
-func sealedExternalParticipants(project string, b ReviewBundle) []ExternalParticipation {
+func sealedMembershipManifest(project string, b ReviewBundle) *FederatedRoadmapManifest {
 	m := b.Payload.FederatedManifest
 	if m == nil || m.SchemaVersion != 1 || !m.Ready || len(m.Blockers) != 0 || len(m.Dependencies) > 256 || project == "" || m.Coordinator.Project != project {
 		return nil
@@ -445,6 +449,39 @@ func sealedExternalParticipants(project string, b ReviewBundle) []ExternalPartic
 	unsigned := *m
 	unsigned.Digest = ""
 	if canonicalFederatedDigest(unsigned) != m.Digest {
+		return nil
+	}
+	return m
+}
+
+// A manifest without a child chain can still prove qualified local ownership.
+// A prerequisite, a foreign namesake or an unqualified Basis never suffices.
+func sealedLocalOwnership(project string, b ReviewBundle, budget *int) []string {
+	m := sealedMembershipManifest(project, b)
+	if m == nil || len(m.Dependencies) > *budget {
+		return nil
+	}
+	*budget -= len(m.Dependencies)
+	var members []string
+	seen := map[string]bool{}
+	for _, d := range m.Dependencies {
+		if d.Identity.Project != project || d.Identity.Kind != "spec" || d.Relationship != "ownership" && !slices.Contains(d.Relationships, "ownership") {
+			continue
+		}
+		ref, err := ParseArtifactRef(d.Ref)
+		if err != nil || ref != d.Identity || ref.String() != d.Ref || !isGitRevision(d.SourceRevision) || !isSHA256(d.SourceDigest) || seen[d.Ref] {
+			return nil
+		}
+		seen[d.Ref] = true
+		members = append(members, ref.Slug)
+	}
+	sort.Strings(members)
+	return members
+}
+
+func sealedExternalParticipants(project string, b ReviewBundle) []ExternalParticipation {
+	m := sealedMembershipManifest(project, b)
+	if m == nil {
 		return nil
 	}
 	seen := map[string]bool{}
@@ -488,4 +525,42 @@ func externalPhaseRuns(runs []ReviewRun, external map[string][]ExternalParticipa
 		}
 	}
 	return result
+}
+
+type PhaseWriter struct {
+	root   string
+	spec   func(string) (*Spec, error)
+	record func(string, string, map[string]string, ...string) error
+}
+
+func PhaseWrites(s Store) PhaseWriter {
+	return PhaseWriter{root: s.Root, spec: Specs(s).Get, record: Activities(s.Root, s.Federation.ProjectID).RecordActivity}
+}
+
+type PhaseReader struct {
+	root      string
+	projectID string
+	begin     func() phaseInventory
+}
+
+type phaseInventory struct {
+	files       Files
+	transcripts runTranscripts
+	runs        ReviewRunReader
+	bundle      func(string) (ReviewBundle, error)
+	decisions   func(string) (ReviewAttestationsRead, error)
+	start       func(string) (StartRecord, bool, error)
+	visit       func(func(Spec) error) ([]Spec, error)
+	members     func(ScopeRef) ([]Spec, error)
+}
+
+// Phases shares a single review inventory within each report.
+func Phases(s Store) PhaseReader {
+	return PhaseReader{root: s.Root, projectID: s.Federation.ProjectID,
+		begin: func() phaseInventory {
+			v := WithReviewInventory(s)
+			return phaseInventory{files: FilesOrNative(v.FS), transcripts: runTranscriptsFor(v), runs: ReviewRuns(v),
+				bundle: Evidence(v).LoadReviewBundle, decisions: ReviewArchiveFor(v).ReadReviewAttestations,
+				start: Starts(v).GetStartRecord, visit: Specs(v).Visit, members: closeoutMembersFor(v).reviewScopeSpecs}
+		}}
 }

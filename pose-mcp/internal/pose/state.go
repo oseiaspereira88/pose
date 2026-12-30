@@ -94,31 +94,33 @@ type ProjectState struct {
 	Path           string `json:"path"`
 }
 
-func (s Store) stateDir() string { return InstancePath(s.Root, "state") }
+func stateDir(projectRoot string) string { return InstancePath(projectRoot, "state") }
 
 // StatePath is the artifact path for a root.
-func (s Store) StatePath() string { return filepath.Join(s.stateDir(), "project-state.md") }
+func StatePath(root string) string { return filepath.Join(stateDir(root), "project-state.md") }
 
 // StateHistoryPath is the append-only refresh history for a root.
-func (s Store) StateHistoryPath() string { return filepath.Join(s.stateDir(), "history.jsonl") }
+func StateHistoryPath(root string) string {
+	return filepath.Join(stateDir(root), "history.jsonl")
+}
 
 // StatePolicyPath is the staleness policy file for a root.
-func (s Store) StatePolicyPath() string {
-	return InstancePath(s.Root, "policy/state.json")
+func StatePolicyPath(root string) string {
+	return InstancePath(root, "policy/state.json")
 }
 
 // HasProjectState reports whether the opt-in artifact exists — projects
 // without it stay valid in every gate (additive, spec Restrições).
-func (s Store) HasProjectState() bool {
-	_, err := os.Stat(s.StatePath())
+func (s StateReader) HasProjectState() bool {
+	_, err := os.Stat(StatePath(s.root))
 	return err == nil
 }
 
 // LoadStatePolicy reads the staleness policy, falling back to defaults
 // when the file is absent (never an error — the policy is optional).
-func (s Store) LoadStatePolicy() StatePolicy {
+func (s StateReader) LoadStatePolicy() StatePolicy {
 	policy := StatePolicy{MaxAgeDays: DefaultStaleMaxAgeDays, MaxCommits: DefaultStaleMaxCommits}
-	raw, err := os.ReadFile(s.StatePolicyPath())
+	raw, err := os.ReadFile(StatePolicyPath(s.root))
 	if err != nil {
 		return policy
 	}
@@ -254,7 +256,7 @@ func (state *ProjectState) ExtractPointers() []string {
 // ValidatePointers resolves every typed reference found in derived
 // sections against local artifacts (R6): a broken pointer is reported,
 // never silently ignored.
-func (s Store) ValidatePointers(state *ProjectState) []string {
+func (s PointerReader) ValidatePointers(state *ProjectState) []string {
 	var issues []string
 	for _, ref := range state.ExtractPointers() {
 		if ok, reason := s.ResolvePointer(ref); !ok {
@@ -267,8 +269,8 @@ func (s Store) ValidatePointers(state *ProjectState) []string {
 // ProjectState loads, parses and validates the persisted artifact. When
 // section is non-empty, only that section (case-insensitive exact name
 // match) is returned — the MCP tool's context-saving path (R5).
-func (s Store) ProjectState(ctx context.Context, section string) (*ProjectState, error) {
-	path := s.StatePath()
+func (s StateReader) ProjectState(ctx context.Context, section string) (*ProjectState, error) {
+	path := StatePath(s.root)
 	raw, err := os.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: project state not found at %s (run `pose state init`)", path)
@@ -279,7 +281,7 @@ func (s Store) ProjectState(ctx context.Context, section string) (*ProjectState,
 		return nil, err
 	}
 	state.Path = path
-	state.Staleness = s.computeStaleness(ctx, state, s.LoadStatePolicy())
+	state.Staleness = computeStaleness(s.root, ctx, state, s.LoadStatePolicy())
 
 	if section != "" {
 		for _, sec := range state.Sections {
@@ -294,7 +296,7 @@ func (s Store) ProjectState(ctx context.Context, section string) (*ProjectState,
 	return state, nil
 }
 
-func (s Store) computeStaleness(ctx context.Context, state *ProjectState, policy StatePolicy) ProjectStateStaleness {
+func computeStaleness(projectRoot string, ctx context.Context, state *ProjectState, policy StatePolicy) ProjectStateStaleness {
 	st := ProjectStateStaleness{MaxAgeDays: policy.MaxAgeDays, MaxCommits: policy.MaxCommits, CommitsSince: -1}
 	generated, err := time.Parse(time.RFC3339, state.GeneratedAt)
 	if err != nil {
@@ -305,7 +307,7 @@ func (s Store) computeStaleness(ctx context.Context, state *ProjectState, policy
 	if st.AgeDays > policy.MaxAgeDays {
 		st.Stale, st.Reason = true, "age_exceeded"
 	}
-	if count, err := s.commitsSince(ctx, state.BaselineCommit); err == nil {
+	if count, err := commitsSince(projectRoot, ctx, state.BaselineCommit); err == nil {
 		st.CommitsSince = count
 		if count > policy.MaxCommits {
 			st.Stale = true
@@ -323,13 +325,13 @@ var stateCommitPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 // shell, confined to the project root. Any failure (no git, no repo,
 // unknown baseline) is reported as an error — callers treat that as
 // "commit-based staleness unknown", never as zero.
-func (s Store) commitsSince(ctx context.Context, baseline string) (int, error) {
+func commitsSince(projectRoot string, ctx context.Context, baseline string) (int, error) {
 	if !stateCommitPattern.MatchString(baseline) {
 		return 0, fmt.Errorf("pose: baseline_commit is not a valid hash")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
-	cmd := RawHistoryGitContext(ctx, s.Root, "rev-list", "--count", baseline+"..HEAD")
+	cmd := RawHistoryGitContext(ctx, projectRoot, "rev-list", "--count", baseline+"..HEAD")
 	out, err := engineEffects().Output(cmd)
 	if err != nil {
 		return 0, err
@@ -359,3 +361,8 @@ func sortedKeys[V any](m map[string]V) []string {
 	sort.Strings(keys)
 	return keys
 }
+
+// StateReader reads the persisted project state and its refresh policy.
+type StateReader struct{ root string }
+
+func StateFor(root string) StateReader { return StateReader{root: root} }

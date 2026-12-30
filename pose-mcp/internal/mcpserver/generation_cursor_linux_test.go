@@ -60,7 +60,7 @@ func TestPageCostIsMeasuredAndBounded(t *testing.T) {
 		for i := 0; i < n; i++ {
 			writePaddedSpec(t, root, fmt.Sprintf("spec-%03d", i))
 		}
-		ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+		ts := httptest.NewServer(New(root).Handler("", ""))
 		defer ts.Close()
 		args := map[string]any{}
 		if limit > 0 {
@@ -117,10 +117,10 @@ func TestAPageDoesNotReverifyAnUnchangedGeneration(t *testing.T) {
 	for _, name := range pose.IndexGenerationFiles {
 		outputs[name] = []byte("[" + strings.Repeat(" ", 1<<20) + "]\n")
 	}
-	if _, err := (pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
+	if _, err := pose.IndexWrites(pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	defer ts.Close()
 	call := func() int {
 		before := processReadBytes(t)
@@ -156,7 +156,7 @@ func TestAReusedGenerationSeesASymlinkTargetChange(t *testing.T) {
 	for _, name := range pose.IndexGenerationFiles {
 		outputs[name] = []byte("[]\n")
 	}
-	if _, err := (pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
+	if _, err := pose.IndexWrites(pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
 		t.Fatal(err)
 	}
 	idx := filepath.Join(root, ".pose", "indexes")
@@ -170,7 +170,7 @@ func TestAReusedGenerationSeesASymlinkTargetChange(t *testing.T) {
 	if err := os.Symlink("good-copy.json", link); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	defer ts.Close()
 	diverged := func() []any {
 		_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_list_specs","arguments":{"limit":2}}}`)
@@ -205,10 +205,10 @@ func TestAReusedGenerationSeesAnEditThatPreservesSizeAndModTime(t *testing.T) {
 	for _, name := range pose.IndexGenerationFiles {
 		outputs[name] = []byte("[]\n")
 	}
-	if _, err := (pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
+	if _, err := pose.IndexWrites(pose.Store{Root: root}).PublishIndexGeneration(outputs, map[string]string{"specs": "sha256:a"}); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	defer ts.Close()
 	diverged := func() []any {
 		_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_list_specs","arguments":{"limit":2}}}`)

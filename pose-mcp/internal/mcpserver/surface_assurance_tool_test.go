@@ -21,7 +21,7 @@ func TestSurfaceAssuranceToolUsesSharedProjectScopedGraph(t *testing.T) {
 	if err := os.WriteFile(path, raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(posemodel.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":95,"method":"tools/call","params":{"name":"pose_surface_assurance","arguments":{"ref":"surface:dashboard"}}}`)
 	if out.Error != nil || out.Result["isError"] != false {
@@ -42,7 +42,7 @@ func TestSurfaceAssuranceToolRejectsInvalidTypedRef(t *testing.T) {
 	if err := os.WriteFile(path, []byte(`{"schema_version":1,"nodes":[],"edges":[],"claims":[],"change_sets":[],"reverse":{},"findings":[]}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(posemodel.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":96,"method":"tools/call","params":{"name":"pose_surface_assurance","arguments":{"ref":"../../secret"}}}`)
 	if out.Error != nil || out.Result["isError"] != true {

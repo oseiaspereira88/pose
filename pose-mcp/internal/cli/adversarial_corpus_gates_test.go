@@ -25,16 +25,16 @@ func init() {
 			mustWrite(t, spec, strings.Replace(string(raw), "status: in-progress", "status: draft", 1))
 			mustWrite(t, filepath.Join(root, ".pose/policy/review.json"), `{"schema_version":2,"enabled":false,"profiles":{"spec":"spec-closeout@1"},"agency_readiness_version":1,"atomic_start_version":1}`)
 			s := posemodel.Store{Root: root}
-			plan, err := s.PreviewStart("storage")
+			plan, err := posemodel.Starts(s).PreviewStart("storage")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.OpenActionRequest(posemodel.ActionRequest{Origin: "spec:storage", Kind: posemodel.ActionApproval, Question: "Start now?", Subject: &posemodel.ActionSubject{Node: posemodel.NodeRef{Artifact: "self"}},
+			if _, err := posemodel.ActionWrites(s).OpenActionRequest(posemodel.ActionRequest{Origin: "spec:storage", Kind: posemodel.ActionApproval, Question: "Start now?", Subject: &posemodel.ActionSubject{Node: posemodel.NodeRef{Artifact: "self"}},
 				RequestedBy: posemodel.ActionPrincipal{Principal: "agent:a"}, Recipient: posemodel.ObligationActor{Role: "maintainer"},
 				Targets: []posemodel.NodeRef{{Artifact: "self"}}, Effects: []posemodel.ObligationEffect{{Phase: posemodel.PhaseStart, Mode: posemodel.EffectBlock}}}, time.Now()); err != nil {
 				t.Fatal(err)
 			}
-			_, err = s.ApplyStart(plan, plan.Digest, nil)
+			_, err = posemodel.StartWrites(s).ApplyStart(plan, plan.Digest, nil)
 			return err == nil, "apply after a newer restricting request"
 		}},
 		adversarialCase{"code-change-keeps-judgment", "enforced", "pose-material-equivalence-reuse", func(t *testing.T) (bool, string) {
@@ -42,7 +42,7 @@ func init() {
 			// equivalent, so a sealed judgment would be reused unchanged.
 			root := reviewBundleCLIFixture(t)
 			s := posemodel.Store{Root: root}
-			sealed, err := s.SealReviewBundle("spec:bundle", time.Now())
+			sealed, err := posemodel.Sealer(s).SealReviewBundle("spec:bundle", time.Now())
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -52,7 +52,7 @@ func init() {
 			}
 			raw, _ := os.ReadFile(files[0])
 			_ = os.WriteFile(files[0], append(raw, []byte("\nfunc Changed() {}\n")...), 0o644)
-			changed, err := s.PrepareReviewBundle("spec:bundle")
+			changed, err := posemodel.Bundles(s).PrepareReviewBundle("spec:bundle")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -84,18 +84,18 @@ func init() {
 			git("add", ".")
 			git("commit", "-q", "-m", "init")
 			s := posemodel.Store{Root: root}
-			state, err := s.DiscoverComponent("svc")
+			state, err := posemodel.Assessments(s).DiscoverComponent("svc")
 			if err != nil {
 				t.Fatal(err)
 			}
-			if err := s.SaveComponentState(state); err != nil {
+			if err := posemodel.Assessments(s).SaveComponentState(state); err != nil {
 				t.Fatal(err)
 			}
 			git("add", ".")
 			git("commit", "-q", "-m", "assess")
 			mustWrite(t, filepath.Join(root, "svc/main.go"), "package main\n\nfunc main() { println() }\n")
 			git("commit", "-qam", "change")
-			f := s.ComponentAssessmentFreshness("svc")
+			f := posemodel.Assessments(s).ComponentAssessmentFreshness("svc")
 			return f.State == posemodel.AssessmentFresh, f.State
 		}},
 		adversarialCase{"unpinned-premise-trigger-reads-current", "enforced", "pose-assumption-validity-scope", func(t *testing.T) (bool, string) {
@@ -129,7 +129,7 @@ func init() {
 			root := t.TempDir()
 			mustWrite(t, filepath.Join(root, ".pose/specs/2026-10-04-d.md"), "---\nslug: d\nstatus: done\n---\n\n# Spec: d\n\n## 2. Requirements\n\n- R1: x.\n\n## 5. Decisions\n\n### Decision D1\n- Basis: R1\n- Selected option: y.\n- Falsifier: z.\n- Falsifier check: check:mod/never-run\n")
 			mustWrite(t, filepath.Join(root, ".pose/indexes/delivery-integrity.json"), `{"schema_version":1,"input_digest":"sha256:x","nodes":[],"edges":[],"claims":[],"change_sets":[],"reverse":{},"findings":[]}`)
-			report, err := posemodel.Store{Root: root}.ProjectObligations(posemodel.ObligationQuery{Scope: "spec:d"})
+			report, err := posemodel.ObligationsFor(posemodel.Store{Root: root}).ProjectObligations(posemodel.ObligationQuery{Scope: "spec:d"})
 			if err != nil {
 				t.Fatal(err)
 			}

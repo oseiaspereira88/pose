@@ -25,11 +25,11 @@ func TestResidualTriageMCP(t *testing.T) {
 		}
 	}
 	s := pose.Store{Root: root}
-	want, err := s.PreviewResidualTriage("f05.json")
+	want, err := pose.TriageFor(s).PreviewResidualTriage("f05.json")
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(s).Handler("", ""))
+	ts := httptest.NewServer(New(s.Root).Handler("", ""))
 	defer ts.Close()
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_get_followups","arguments":{"triage":"f05.json"}}}`)
 	if out.Error != nil || out.Result["isError"] != false {

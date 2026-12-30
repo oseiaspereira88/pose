@@ -92,23 +92,23 @@ type CapabilitySnapshot struct {
 }
 
 // CapabilitiesDir returns the artifact directory for a root.
-func (s Store) CapabilitiesDir() string {
-	return InstancePath(s.Root, "capabilities")
+func (s CapabilityReader) CapabilitiesDir() string {
+	return InstancePath(s.root, "capabilities")
 }
 
 // CapabilityAssessmentPath returns the assessment file path for a root.
-func (s Store) CapabilityAssessmentPath() string {
+func (s CapabilityReader) CapabilityAssessmentPath() string {
 	return filepath.Join(s.CapabilitiesDir(), "assessment.md")
 }
 
 // CapabilityHistoryPath returns the history file path for a root.
-func (s Store) CapabilityHistoryPath() string {
+func (s CapabilityReader) CapabilityHistoryPath() string {
 	return filepath.Join(s.CapabilitiesDir(), "history.jsonl")
 }
 
 // HasCapabilityAssessment reports whether the opt-in artifact exists.
-func (s Store) HasCapabilityAssessment() bool {
-	_, err := s.fsys().Stat(s.CapabilityAssessmentPath())
+func (s CapabilityReader) HasCapabilityAssessment() bool {
+	_, err := s.files.Stat(s.CapabilityAssessmentPath())
 	return err == nil
 }
 
@@ -116,9 +116,9 @@ var mechanismHeading = regexp.MustCompile(`^## Mechanism:\s*([A-Za-z0-9._-]+)\s*
 var commitRefPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 
 // LoadCapabilityAssessment reads and parses the artifact for this root.
-func (s Store) LoadCapabilityAssessment() (*CapabilityAssessment, error) {
+func (s CapabilityReader) LoadCapabilityAssessment() (*CapabilityAssessment, error) {
 	path := s.CapabilityAssessmentPath()
-	raw, err := s.fsys().ReadFile(path)
+	raw, err := s.files.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: capability assessment not found at %s (run `pose assess init`)", path)
 	}
@@ -333,11 +333,11 @@ func appendUniqueStaleTrigger(triggers []StaleTrigger, next StaleTrigger) []Stal
 // this root. It returns one nominal issue string per unresolvable or
 // malformed reference; local file types must exist, commit/check/url are
 // syntactic only (offline contract).
-func (s Store) ValidateCapabilityEvidence(assessment *CapabilityAssessment) []string {
+func (s CapabilityReader) ValidateCapabilityEvidence(assessment *CapabilityAssessment) []string {
 	var issues []string
 	for _, mechanism := range assessment.Mechanisms {
 		for _, ref := range mechanism.Evidence {
-			if ok, reason := s.ResolvePointer(ref); !ok {
+			if ok, reason := s.resolve(ref); !ok {
 				issues = append(issues, fmt.Sprintf("mechanism %q: %s", mechanism.ID, reason))
 			}
 		}
@@ -509,4 +509,15 @@ func RenumberedMechanisms(latest CapabilitySnapshot, current *CapabilityAssessme
 	}
 	sort.Strings(missing)
 	return missing
+}
+
+// CapabilityReader reads capability assessments and verifies their evidence.
+type CapabilityReader struct {
+	root    string
+	files   Files
+	resolve func(string) (bool, string)
+}
+
+func Capabilities(s Store) CapabilityReader {
+	return CapabilityReader{root: s.Root, files: FilesOrNative(s.FS), resolve: Pointers(s).ResolvePointer}
 }

@@ -158,7 +158,7 @@ func (a DesignAssumption) StaleTriggerList() []DesignTrigger {
 // assumption with a stale trigger, for specs whose design is still being
 // acted on. The effect is advisory on review, scoped to the assumption and
 // the decisions it affects: a person decides whether the premise still holds.
-func (s Store) premiseObligations(project string, specs []Spec) ([]Obligation, error) {
+func premiseObligations(projectRoot string, sourceFS Files, project string, specs []Spec) ([]Obligation, error) {
 	var out []Obligation
 	for _, sp := range specs {
 		// A delivered decision goes on relying on its premise: done is when the
@@ -166,11 +166,11 @@ func (s Store) premiseObligations(project string, specs []Spec) ([]Obligation, e
 		if sp.Status != "in-progress" && sp.Status != "draft" && sp.Status != "done" {
 			continue
 		}
-		raw, err := s.fsys().ReadFile(sp.Path)
+		raw, err := sourceFS.ReadFile(sp.Path)
 		if err != nil {
 			return nil, err
 		}
-		basis := ValidateDesignBasisIn(s.fsys(), string(raw), s.Root)
+		basis := ValidateDesignBasisIn(sourceFS, string(raw), projectRoot)
 		for _, a := range basis.Assumptions {
 			stale := a.StaleTriggerList()
 			if len(stale) == 0 || a.Status == "withdrawn" {

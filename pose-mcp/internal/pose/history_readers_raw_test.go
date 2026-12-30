@@ -109,7 +109,7 @@ func TestRangeReadersTakeTheEmptyTree(t *testing.T) {
 	if got, err := gitRevListCount(root, GitEmptyTree(first), second); err != nil || got != 2 {
 		t.Fatalf("%d %v", got, err)
 	}
-	baseline, err := (Store{Root: root}).resolveReviewPolicyBaseline(GitEmptyTree(first), "spec")
+	baseline, err := resolveReviewPolicyBaseline(root, FilesOrNative(nil), GitEmptyTree(first), "spec")
 	if err != nil || !baseline.Resolved || baseline.Policy.Enabled {
 		t.Fatalf("no contract governed before the first commit: %+v %v", baseline, err)
 	}

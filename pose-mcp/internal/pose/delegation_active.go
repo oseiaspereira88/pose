@@ -83,16 +83,16 @@ func validAttemptFileName(attempt string) bool {
 // stop(true) stops the watcher and the heartbeat but keeps the marker: a run
 // whose record was not published leaves it, and it turns stalled once its
 // process is gone (spec pose-delegated-review-completion-signal R4, R5).
-func (s Store) markDelegationActive(run ReviewRun, cancel context.CancelFunc) (stop func(keepMarker ...bool), cancelled *atomic.Bool, err error) {
+func markDelegationActive(projectRoot string, run ReviewRun, cancel context.CancelFunc) (stop func(keepMarker ...bool), cancelled *atomic.Bool, err error) {
 	cancelled = &atomic.Bool{}
 	if !validAttemptFileName(run.AttemptID) {
 		return func(...bool) {}, cancelled, fmt.Errorf("pose: attempt %q cannot name an active marker", run.AttemptID)
 	}
-	dir, err := resolveDelegationActiveDir(s.Root, true)
+	dir, err := resolveDelegationActiveDir(projectRoot, true)
 	if err != nil {
 		return func(...bool) {}, cancelled, err
 	}
-	owner := StartLockOwner{SchemaVersion: StartLockOwnerSchemaVersion, Resource: "delegate:" + run.AttemptID, Worktree: s.Root, Operation: "pose delegate " + run.Purpose, PID: os.Getpid(), AcquiredAt: run.StartedAt}
+	owner := StartLockOwner{SchemaVersion: StartLockOwnerSchemaVersion, Resource: "delegate:" + run.AttemptID, Worktree: projectRoot, Operation: "pose delegate " + run.Purpose, PID: os.Getpid(), AcquiredAt: run.StartedAt}
 	owner.Host, _ = os.Hostname()
 	identifyStartLockProcess(&owner)
 	token := make([]byte, 16)
@@ -236,10 +236,13 @@ func validRunToken(token string) bool {
 	return err == nil
 }
 
+// DelegationActivity manages live attempts, cancellation, events and terminal hooks.
+type DelegationActivity struct{ Root string }
+
 // ListDelegationActive reads the markers with the liveness of their owners,
 // and returns as losses the markers it cannot read: a run it cannot observe is
 // reported, never listed as running nor left out in silence.
-func (s Store) ListDelegationActive() ([]DelegationActiveRun, []string, error) {
+func (s DelegationActivity) ListDelegationActive() ([]DelegationActiveRun, []string, error) {
 	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if errors.Is(err, os.ErrNotExist) {
 		return []DelegationActiveRun{}, nil, nil
@@ -291,7 +294,7 @@ var ErrDelegationNotActive = errors.New("pose: the run is not running")
 
 // RequestDelegationCancel asks the process running attempt to stop. A marker
 // whose owner is proven dead is not cancelled: nothing runs to stop.
-func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, error) {
+func (s DelegationActivity) RequestDelegationCancel(attempt string) (DelegationActiveRun, error) {
 	active, _, err := s.ListDelegationActive()
 	if err != nil {
 		return DelegationActiveRun{}, err
@@ -327,7 +330,7 @@ func (s Store) RequestDelegationCancel(attempt string) (DelegationActiveRun, err
 
 // DelegationRunActive reports whether the run marker names is still the
 // running run of its attempt.
-func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
+func (s DelegationActivity) DelegationRunActive(marker DelegationActiveRun) bool {
 	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
 		return false
@@ -342,7 +345,7 @@ func (s Store) DelegationRunActive(marker DelegationActiveRun) bool {
 
 // DelegationPrivateDir is a directory of the engine's private delegation
 // state, created without following a link; Git ignores the whole private tree.
-func (s Store) DelegationPrivateDir(name string) (string, error) {
+func (s DelegationActivity) DelegationPrivateDir(name string) (string, error) {
 	_, err := resolveDelegationActiveDir(s.Root, true)
 	var dir string
 	if err == nil {
@@ -365,7 +368,7 @@ func (s Store) DelegationPrivateDir(name string) (string, error) {
 // whether attempt still has a marker: a waiter checks this cheaply and reads
 // the history only when it is gone (spec
 // pose-delegated-review-completion-signal R3).
-func (s Store) DelegationActiveMarkerExists(attempt string) bool {
+func (s DelegationActivity) DelegationActiveMarkerExists(attempt string) bool {
 	if !validAttemptFileName(attempt) {
 		return false
 	}
@@ -382,11 +385,11 @@ func (s Store) DelegationActiveMarkerExists(attempt string) bool {
 // release after a hard stop never records a continuation the run did not make
 // (spec pose-review-groups-share-a-session, review round 18). The heartbeat may
 // rewrite the marker meanwhile; the write is retried against what it reads.
-func (s Store) setDelegationMarkerContinuation(attemptID, continuesFrom string) error {
+func setDelegationMarkerContinuation(projectRoot string, attemptID, continuesFrom string) error {
 	if !validAttemptFileName(attemptID) {
 		return fmt.Errorf("pose: attempt %q cannot name an active marker", attemptID)
 	}
-	dir, err := resolveDelegationActiveDir(s.Root, false)
+	dir, err := resolveDelegationActiveDir(projectRoot, false)
 	if err != nil {
 		return err
 	}

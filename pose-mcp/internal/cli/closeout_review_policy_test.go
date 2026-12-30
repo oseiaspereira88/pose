@@ -144,11 +144,11 @@ func TestCloseoutReviewPolicyPublication(t *testing.T) {
 	// A close of this engine interrupted after the status leaves its intent,
 	// read the same way.
 	store := posemodel.Store{Root: root}
-	decision, err := store.CurrentCloseoutDecision("roadmap:program")
+	decision, err := posemodel.CloseoutPolicyFor(store).CurrentCloseoutDecision("roadmap:program")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := store.PublishCloseoutIntent("roadmap:program", decision, time.Now()); err != nil {
+	if err := posemodel.Receipts(store).PublishCloseoutIntent("roadmap:program", decision, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	if code, out := runPose(t, root, "close", "roadmap:program"); code != 0 || !strings.Contains(out, "close.receipt=") {
@@ -186,14 +186,14 @@ func TestCloseoutReviewPolicyAdoption(t *testing.T) {
 	if code, out := runPose(t, root, "adopt", "closeout-review-policy", "--apply"); code != 0 {
 		t.Fatalf("apply %d %s", code, out)
 	}
-	policy, err := posemodel.Store{Root: root}.GetReviewPolicy()
+	policy, err := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if err != nil || policy.SchemaVersion != 5 || policy.MilestoneReviewRequired != "never" || policy.RoadmapReviewRequired != "never" {
 		t.Fatalf("%+v %v", policy, err)
 	}
 	if code, out := runPose(t, root, "adopt", "closeout-review-policy", "--milestone-review-required", "when-justified", "--roadmap-review-required", "always", "--apply"); code != 0 {
 		t.Fatalf("change %d %s", code, out)
 	}
-	policy, _ = posemodel.Store{Root: root}.GetReviewPolicy()
+	policy, _ = (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if policy.MilestoneReviewRequired != "when-justified" || policy.RoadmapReviewRequired != "always" {
 		t.Fatalf("%+v", policy)
 	}
@@ -207,7 +207,7 @@ func TestCloseoutReviewPolicyAdoption(t *testing.T) {
 	if code, out := runPose(t, root, "adopt", "qualified-artifact-refs", "--off", "--apply"); code != 0 {
 		t.Fatalf("refs off %d %s", code, out)
 	}
-	policy, err = posemodel.Store{Root: root}.GetReviewPolicy()
+	policy, err = (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if err != nil || policy.SchemaVersion != 5 || policy.RoadmapReviewRequired != "always" {
 		t.Fatalf("another capability lowered schema 5: %+v %v", policy, err)
 	}

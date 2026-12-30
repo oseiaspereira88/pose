@@ -66,9 +66,9 @@ func TestTheFinalAuditSkipsPureReadsWhileTheirCommitStandsAndOnlyThen(t *testing
 	defer func() { governanceAuditGit = original }()
 
 	capture := func() (*governanceReadView, Store, string) {
-		base, view := (Store{Root: root}).beginGovernanceReadView()
-		store := base.withGovernanceReadView(view, "pure-test")
-		head, err := captureGovernanceGit(store.fsys(), root, "pure-test", "rev-parse", "--verify", "HEAD")
+		base, view := beginGovernanceReadView(Store{Root: root})
+		store := view.bindProducer(base, "pure-test")
+		head, err := captureGovernanceGit(FilesOrNative(store.FS), root, "pure-test", "rev-parse", "--verify", "HEAD")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -78,7 +78,7 @@ func TestTheFinalAuditSkipsPureReadsWhileTheirCommitStandsAndOnlyThen(t *testing
 			{"show", id + ":a.md"},
 			{"ls-tree", "-z", "HEAD", "--", "a.md"},
 		} {
-			if _, err := captureGovernanceGit(store.fsys(), root, "pure-test", args...); err != nil {
+			if _, err := captureGovernanceGit(FilesOrNative(store.FS), root, "pure-test", args...); err != nil {
 				t.Fatalf("%v: %v", args, err)
 			}
 		}

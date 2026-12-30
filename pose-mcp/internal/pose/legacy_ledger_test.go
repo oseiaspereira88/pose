@@ -27,11 +27,11 @@ func ledgerFixtureWithHistory(t *testing.T) ledgerFixture {
 	useIssuerHome(t)
 	root, store := reviewBundleFixture(t)
 	now := time.Now().UTC().Truncate(time.Second)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	old, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:reviewer"), now.Add(time.Minute))
+	old, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:reviewer"), now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,11 +57,11 @@ func (f ledgerFixture) requireSigned(t *testing.T) {
 
 func (f ledgerFixture) seal(t *testing.T) LegacyLedger {
 	t.Helper()
-	ledger, err := f.store.PlanLegacyLedger(f.key, f.now.Add(2*time.Minute))
+	ledger, err := LegacyLedgers(f.store).PlanLegacyLedger(f.key, f.now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
-	sealed, err := f.store.SealLegacyLedger(ledger, f.key)
+	sealed, err := LegacyLedgers(f.store).SealLegacyLedger(ledger, f.key)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func (f ledgerFixture) seal(t *testing.T) LegacyLedger {
 
 func signatureBlockers(f ledgerFixture, att ReviewAttestation) []string {
 	out := []string{}
-	for _, b := range f.store.validateBundleAttestationWith(f.bundle, att, true) {
+	for _, b := range attestationChecksFor(f.store).validateBundleAttestationWith(f.bundle, att, true) {
 		if strings.Contains(b, "signed attestation proof") {
 			out = append(out, b)
 		}
@@ -105,12 +105,12 @@ func TestLegacyLedgerKeepsSealedAttestationsValid(t *testing.T) {
 func TestLegacyLedgerIsSealedOnlyBeforeAdoption(t *testing.T) {
 	f := ledgerFixtureWithHistory(t)
 	f.requireSigned(t)
-	if _, err := f.store.PlanLegacyLedger(f.key, f.now); err == nil || !strings.Contains(err.Error(), "before adoption") {
+	if _, err := LegacyLedgers(f.store).PlanLegacyLedger(f.key, f.now); err == nil || !strings.Contains(err.Error(), "before adoption") {
 		t.Fatalf("a ledger was planned after adoption: %v", err)
 	}
 	g := ledgerFixtureWithHistory(t)
 	os.RemoveAll(filepath.Join(g.root, ".pose/review-attestations"))
-	if _, err := g.store.PlanLegacyLedger(g.key, g.now); err == nil || !strings.Contains(err.Error(), "no unsigned attestation") {
+	if _, err := LegacyLedgers(g.store).PlanLegacyLedger(g.key, g.now); err == nil || !strings.Contains(err.Error(), "no unsigned attestation") {
 		t.Fatalf("an empty ledger was planned: %v", err)
 	}
 }
@@ -232,20 +232,20 @@ func TestAdoptingWithSeveralIssuersHonoursTheChoice(t *testing.T) {
 // (found in review by agent:gpt-6.1-sol).
 func TestLegacyLedgerSealingRechecksAndRefusesSymlinkedDir(t *testing.T) {
 	f := ledgerFixtureWithHistory(t)
-	plan, err := f.store.PlanLegacyLedger(f.key, f.now)
+	plan, err := LegacyLedgers(f.store).PlanLegacyLedger(f.key, f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	persistHistoricalAttestation(t, f.store, approvedBundleAttestation(f.bundle, "agent:later"), f.now.Add(time.Minute))
-	if _, err := f.store.SealLegacyLedger(plan, f.key); err == nil || !strings.Contains(err.Error(), "changed since") {
+	if _, err := LegacyLedgers(f.store).SealLegacyLedger(plan, f.key); err == nil || !strings.Contains(err.Error(), "changed since") {
 		t.Fatalf("a stale plan sealed: %v", err)
 	}
-	plan, err = f.store.PlanLegacyLedger(f.key, f.now)
+	plan, err = LegacyLedgers(f.store).PlanLegacyLedger(f.key, f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.requireSigned(t)
-	if _, err := f.store.SealLegacyLedger(plan, f.key); err == nil || !strings.Contains(err.Error(), "before adoption") {
+	if _, err := LegacyLedgers(f.store).SealLegacyLedger(plan, f.key); err == nil || !strings.Contains(err.Error(), "before adoption") {
 		t.Fatalf("a plan sealed after adoption: %v", err)
 	}
 
@@ -254,11 +254,11 @@ func TestLegacyLedgerSealingRechecksAndRefusesSymlinkedDir(t *testing.T) {
 	if err := os.Symlink(outside, filepath.Join(g.root, ".pose", "review-ledgers")); err != nil {
 		t.Fatal(err)
 	}
-	plan, err = g.store.PlanLegacyLedger(g.key, g.now)
+	plan, err = LegacyLedgers(g.store).PlanLegacyLedger(g.key, g.now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := g.store.SealLegacyLedger(plan, g.key); err == nil || !strings.Contains(err.Error(), "symlink") {
+	if _, err := LegacyLedgers(g.store).SealLegacyLedger(plan, g.key); err == nil || !strings.Contains(err.Error(), "symlink") {
 		t.Fatalf("a ledger was written through a symlinked directory: %v", err)
 	}
 	if entries, _ := os.ReadDir(outside); len(entries) != 0 {

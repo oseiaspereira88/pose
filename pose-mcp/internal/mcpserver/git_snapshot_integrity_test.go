@@ -23,7 +23,7 @@ func TestGitSnapshotMCPPlanPreservesUnknownAndHiddenChanges(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "input.go"), []byte("package input\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	request := `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_closeout_state","arguments":{"scope":"spec:alpha","include_plan":true}}}`
 	_, unknown := post(t, ts, request)
@@ -44,7 +44,7 @@ func TestGitSnapshotMCPPlanPreservesUnknownAndHiddenChanges(t *testing.T) {
 	_, control := post(t, ts, request)
 	sc, _ := control.Result["structuredContent"].(map[string]any)
 	plan, _ := sc["execution_plan"].(map[string]any)
-	direct, err := (pose.Store{Root: root}).PlanCloseout("spec:alpha")
+	direct, err := pose.CloseoutPlans(pose.Store{Root: root}).PlanCloseout("spec:alpha")
 	if err != nil || plan["digest"] != direct.Digest {
 		t.Fatalf("domain parity: %+v %+v %v", plan, direct, err)
 	}

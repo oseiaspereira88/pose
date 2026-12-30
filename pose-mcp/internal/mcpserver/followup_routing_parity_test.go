@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 func followupParityServer(t *testing.T, body string) *httptest.Server {
@@ -41,7 +39,7 @@ func followupParityServer(t *testing.T, body string) *httptest.Server {
 	t.Setenv("POSE_USAGE_DISABLED", "1")
 	t.Setenv("POSE_FOLLOWUP_TODAY", "2026-10-12")
 
-	ts := httptest.NewServer(New(posemodel.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts
 }

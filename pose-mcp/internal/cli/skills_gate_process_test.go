@@ -18,13 +18,13 @@ func TestSkillsGateInProcessParity(t *testing.T) {
 		var want bytes.Buffer
 		code := cmdSkillsCheck(root, []string{"--strict"}, &want, &want)
 		before := posemodel.CLISpawnAttempts()
-		got, err := store.SkillsCheck(context.Background(), true)
+		got, err := (posemodel.CommandAdapter{Root: store.Root}).SkillsCheck(context.Background(), true)
 		if err != nil || got.ExitCode != code || got.Output != strings.TrimSpace(want.String()) || posemodel.CLISpawnAttempts() != before {
 			t.Fatalf("%+v %v want %d %q", got, err, code, want.String())
 		}
 		ctx, cancel := context.WithCancel(context.Background())
 		cancel()
-		if result, err := store.SkillsCheck(ctx, true); result != nil || err == nil {
+		if result, err := (posemodel.CommandAdapter{Root: store.Root}).SkillsCheck(ctx, true); result != nil || err == nil {
 			t.Fatal("cancelled check returned a verdict")
 		}
 	}
@@ -34,7 +34,7 @@ func TestSkillsGateRepositoryTiming(t *testing.T) {
 	store := posemodel.Store{Root: "../../.."}
 	before := posemodel.CLISpawnAttempts()
 	started := time.Now()
-	result, err := store.SkillsCheck(context.Background(), true)
+	result, err := (posemodel.CommandAdapter{Root: store.Root}).SkillsCheck(context.Background(), true)
 	if err != nil || result == nil || posemodel.CLISpawnAttempts() != before {
 		t.Fatal(err)
 	}

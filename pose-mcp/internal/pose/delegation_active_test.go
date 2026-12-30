@@ -32,11 +32,11 @@ func waitFor(cond func() bool) bool {
 func TestDelegationCancelNamesOneRun(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	_, cancelA := context.WithCancel(context.Background())
-	stopA, _, err := s.markDelegationActive(activeRun("att-1"), cancelA)
+	stopA, _, err := markDelegationActive(s.Root, activeRun("att-1"), cancelA)
 	if err != nil {
 		t.Fatal(err)
 	}
-	active, _, _ := s.ListDelegationActive()
+	active, _, _ := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 	if len(active) != 1 || !validRunToken(active[0].RunToken) {
 		t.Fatalf("marker: %+v", active)
 	}
@@ -44,7 +44,7 @@ func TestDelegationCancelNamesOneRun(t *testing.T) {
 	stopA()
 
 	ctxB, cancelB := context.WithCancel(context.Background())
-	stopB, cancelledB, err := s.markDelegationActive(activeRun("att-1"), cancelB)
+	stopB, cancelledB, err := markDelegationActive(s.Root, activeRun("att-1"), cancelB)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,10 +57,10 @@ func TestDelegationCancelNamesOneRun(t *testing.T) {
 	if cancelledB.Load() || ctxB.Err() != nil {
 		t.Fatal("a request meant for the earlier run stopped its successor")
 	}
-	if _, err := s.RequestDelegationCancel("att-1"); err != nil {
+	if _, err := (DelegationActivity{Root: s.Root}).RequestDelegationCancel("att-1"); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := s.markDelegationActive(activeRun("att-1"), func() {}); err == nil {
+	if _, _, err := markDelegationActive(s.Root, activeRun("att-1"), func() {}); err == nil {
 		t.Fatal("a second marker of a running attempt was accepted")
 	}
 	if !waitFor(func() bool { return cancelledB.Load() && ctxB.Err() != nil }) {
@@ -68,7 +68,7 @@ func TestDelegationCancelNamesOneRun(t *testing.T) {
 	}
 
 	stopB()
-	if _, err := s.RequestDelegationCancel("att-1"); !errors.Is(err, ErrDelegationNotActive) {
+	if _, err := (DelegationActivity{Root: s.Root}).RequestDelegationCancel("att-1"); !errors.Is(err, ErrDelegationNotActive) {
 		t.Fatalf("a run that ended was cancelled: %v", err)
 	}
 	// Only the stale request this test wrote by hand is left: the marker and
@@ -87,7 +87,7 @@ func TestDelegationCancelNamesOneRun(t *testing.T) {
 func TestDelegationActiveReportsUnreadableMarkers(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	_, cancel := context.WithCancel(context.Background())
-	stop, _, err := s.markDelegationActive(activeRun("att-1"), cancel)
+	stop, _, err := markDelegationActive(s.Root, activeRun("att-1"), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -104,7 +104,7 @@ func TestDelegationActiveReportsUnreadableMarkers(t *testing.T) {
 	if err := os.WriteFile(path, raw[:len(raw)/2], 0600); err != nil {
 		t.Fatal(err)
 	}
-	attempts, lost, err := s.ListDelegationAttempts()
+	attempts, lost, err := Delegations(s).ListDelegationAttempts()
 	if err != nil {
 		t.Fatal(err)
 	}

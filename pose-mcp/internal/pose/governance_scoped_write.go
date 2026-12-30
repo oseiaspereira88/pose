@@ -12,24 +12,14 @@ import (
 // recompute their material set under the guard and refuse any expansion.
 // Foreign projects must have explicit RootsConfig bindings. Resolver read
 // authorization and directory discovery do not grant write coordination.
-func (s Store) WithGovernanceWriteGuardForProjects(operation string, projectIDs []string, callback func(Store) error) error {
-	return s.withExplicitGovernanceWriteGuard(operation, projectIDs, callback)
-}
-
-// withExplicitGovernanceWriteGuard locks the local project and the exact set
-// of foreign projects already discovered from the operation's material. A
-// foreign root is eligible only when RootsConfig binds it explicitly; read
-// discovery and ArtifactResolver.Authorize are not write coordination grants.
-// The callback receives a fresh Store whose resolver is rebound to the guarded
-// Stores and cannot resolve a project outside this set.
-func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []string, callback func(Store) error) error {
+func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []string, callback func(Store) error) error {
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
-	localID := s.FederatedProjectID
+	localID := s.Federation.ProjectID
 	if localID == "" {
 		var err error
-		localID, err = s.WriteProjectID()
+		localID, err = ProjectFor(s.Root, s.FS).WriteProjectID()
 		if err != nil {
 			return err
 		}
@@ -52,11 +42,11 @@ func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []str
 	sort.Strings(ids)
 
 	resolver := ArtifactResolver{}
-	if s.FederatedResolver != nil {
-		resolver = *s.FederatedResolver
+	if s.Federation.Resolver != nil {
+		resolver = *s.Federation.Resolver
 	} else if len(ids) > 1 {
 		var err error
-		resolver, _, err = EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+		resolver, _, err = EnvironmentArtifactResolverIn(FilesOrNative(s.FS), s.Root, "")
 		if err != nil {
 			return governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, "", err)
 		}
@@ -65,7 +55,7 @@ func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []str
 		return governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, "", errors.New("federated roots are unavailable"))
 	}
 
-	stores := make([]Store, 0, len(ids))
+	targets := make([]guardedProject, 0, len(ids))
 	canonical := make(map[string]string, len(ids))
 	for _, id := range ids {
 		store := s
@@ -88,60 +78,59 @@ func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []str
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, err)
 			}
 		}
-		store.FederatedProjectID = id
+		store.Federation.ProjectID = id
 		root, err := canonicalGovernanceRoot(store.Root)
 		if err != nil {
 			return governanceGuardError(ErrGovernanceWriteGuardUnavailable, operation, id, err)
 		}
 		canonical[id] = root
-		stores = append(stores, store)
+		targets = append(targets, guardedProjectFor(store))
 	}
-	if lease, present := s.governanceWriteGuardInFiles(); present {
+	// Both acquisition paths install the same project restriction and file
+	// routing. Only the caller that acquired the lease may release it.
+	run := func(projects guardedProjects) error {
+		project, ok := projects[localID]
+		if !ok {
+			return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, localID, errors.New("local project was not guarded"))
+		}
+		local := project.store()
+		if resolver.Roots != nil {
+			guardedResolver := resolver
+			guardedResolver.Roots = resolver.Roots.withGuardedProjects(projects)
+			guardedResolver.FS = newGovernanceRootVectorFiles(projects, localID)
+			guardedResolver.snapshots = nil
+			priorAuthorize := resolver.Authorize
+			guardedResolver.Authorize = func(id string) bool { return selected[id] && (priorAuthorize == nil || priorAuthorize(id)) }
+			local.Federation.Resolver = &guardedResolver
+		}
+		return callback(local)
+	}
+	if lease, present := governanceWriteGuardInFiles(FilesOrNative(s.FS)); present {
 		if lease == nil || !lease.Active() {
 			return governanceGuardError(ErrGovernanceWriteGuardReleased, operation, "", nil)
 		}
-		guardedByProject := make(map[string]Store, len(stores))
+		guardedByProject := make(guardedProjects, len(targets))
 		for i, id := range ids {
-			store := stores[i]
-			if !lease.Covers(store) {
+			target := targets[i]
+			if !lease.Covers(target.root, target.binding.ProjectID) {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, errors.New("the carried lease does not cover every material root"))
 			}
-			childLease, ok := store.GovernanceWriteLease()
+			childLease, ok := target.activeLease()
 			if !ok || childLease != lease {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, errors.New("material store does not carry the same explicit lease"))
 			}
-			guardedByProject[id] = store
+			guardedByProject[id] = target.detached()
 		}
-		local, ok := guardedByProject[localID]
-		if !ok {
-			return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, localID, errors.New("local project was not guarded"))
-		}
-		if resolver.Roots != nil {
-			guardedResolver := resolver
-			guardedResolver.Roots = resolver.Roots.withGovernanceStores(guardedByProject)
-			guardedResolver.FS = newGovernanceRootVectorFiles(guardedByProject, localID)
-			guardedResolver.snapshots = nil
-			priorAuthorize := resolver.Authorize
-			guardedResolver.Authorize = func(projectID string) bool {
-				return selected[projectID] && (priorAuthorize == nil || priorAuthorize(projectID))
-			}
-			local.FederatedResolver = &guardedResolver
-		}
-		return callback(local.withoutGovernanceReadView())
+		return run(guardedByProject)
 	}
-
-	return WithGovernanceWriteGuard(operation, stores, func(guarded []Store) error {
-		guardedByProject := make(map[string]Store, len(guarded))
+	return acquireProjectGuards(operation, targets, func(guarded []guardedProject) error {
+		guardedByProject := make(guardedProjects, len(guarded))
 		for i, id := range ids {
-			store := guarded[i]
-			if root, err := canonicalGovernanceRoot(store.Root); err != nil || governanceRootKey(root) != governanceRootKey(canonical[id]) {
+			target := guarded[i]
+			if root, err := canonicalGovernanceRoot(target.root); err != nil || governanceRootKey(root) != governanceRootKey(canonical[id]) {
 				return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, err)
 			}
-			guardedByProject[id] = store
-		}
-		local, ok := guardedByProject[localID]
-		if !ok {
-			return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, localID, errors.New("local project was not guarded"))
+			guardedByProject[id] = target
 		}
 		if resolver.Roots != nil {
 			// Recheck the configured bindings after lock acquisition, then overlay
@@ -162,17 +151,8 @@ func (s Store) withExplicitGovernanceWriteGuard(operation string, projects []str
 					return governanceGuardError(ErrGovernanceWriteGuardRootBinding, operation, id, err)
 				}
 			}
-			guardedResolver := resolver
-			guardedResolver.Roots = resolver.Roots.withGovernanceStores(guardedByProject)
-			guardedResolver.FS = newGovernanceRootVectorFiles(guardedByProject, localID)
-			guardedResolver.snapshots = nil
-			priorAuthorize := resolver.Authorize
-			guardedResolver.Authorize = func(projectID string) bool {
-				return selected[projectID] && (priorAuthorize == nil || priorAuthorize(projectID))
-			}
-			local.FederatedResolver = &guardedResolver
 		}
-		return callback(local)
+		return run(guardedByProject)
 	})
 }
 

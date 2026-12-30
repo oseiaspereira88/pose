@@ -64,27 +64,27 @@ func replayReason(blocker string) string {
 
 // replayReviewBlockers retains the sealed digest and signature binding, and
 // asks the existing validator about an explicitly hypothetical contract copy.
-func (s Store) replayReviewBlockers(bundle ReviewBundle, att ReviewAttestation) ([]string, []string) {
-	frozen := s.validateBundleAttestation(bundle, att)
+func replayReviewBlockers(validate attestationValidator, bundle ReviewBundle, att ReviewAttestation) ([]string, []string) {
+	frozen := validateBundleAttestation(validate, bundle, att)
 	copy := bundle
 	copy.Payload.GoverningContracts = uniqueSorted(append(append([]string{}, bundle.Payload.GoverningContracts...), "explicit-judgment", "structural-causality"))
-	return frozen, s.validateBundleAttestation(copy, att)
+	return frozen, validateBundleAttestation(validate, copy, att)
 }
 
 // GovernanceReplay scans all local records up to a declared bound. Invalid
 // records remain in coverage. It intentionally exports aggregates only.
 // governingBundles is the bundle that governs each scope, as verification
 // would order it.
-func (s Store) governingBundles(byScope map[string][]ReviewBundle) map[string]ReviewBundle {
+func governingBundles(readAttestations attestationReader, byScope map[string][]ReviewBundle) map[string]ReviewBundle {
 	latest := make(map[string]ReviewBundle, len(byScope))
 	for ref, list := range byScope {
-		s.sortReviewBundles(list)
+		sortReviewBundles(readAttestations, list)
 		latest[ref] = reviewBundleLineage(list)[0]
 	}
 	return latest
 }
 
-func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
+func (s GovernanceReader) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 	if limit == 0 {
 		limit = 10000
 	}
@@ -98,18 +98,18 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 	bytesLeft := int64(128 << 20)
 	// The records of the ledger of before and those kept by scope are read
 	// alike (spec pose-evidence-ledgers-keyed-by-scope R1).
-	keyedBundles, err := Evidence(s).keyedBundleIDs()
+	keyedBundles, err := s.evidence.keyedBundleIDs()
 	if err != nil {
 		return report, err
 	}
-	keyedAttestations, err := Evidence(s).keyedAttestationIDs()
+	keyedAttestations, err := s.evidence.keyedAttestationIDs()
 	if err != nil {
 		return report, err
 	}
 	for _, kind := range []string{"review-bundles", "review-attestations"} {
 		type replayRecord struct{ id, file string }
 		records := []replayRecord{}
-		dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, InstanceRel(s.Root, kind), false)
+		dir, err := ensureReviewArtifactDirIn(s.files, s.root, InstanceRel(s.root, kind), false)
 		if err != nil && !os.IsNotExist(err) {
 			return report, err
 		}
@@ -126,15 +126,15 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 		}
 		if kind == "review-bundles" {
 			for _, id := range keyedBundles {
-				rel, err := Evidence(s).ReviewBundleRecordRel(id)
+				rel, err := s.evidence.ReviewBundleRecordRel(id)
 				if err != nil {
 					return report, err
 				}
-				records = append(records, replayRecord{id, filepath.Join(s.Root, filepath.FromSlash(rel))})
+				records = append(records, replayRecord{id, filepath.Join(s.root, filepath.FromSlash(rel))})
 			}
 		} else {
 			for _, id := range keyedAttestations {
-				place, err := Evidence(s).findKeyedAttestation(id)
+				place, err := s.evidence.findKeyedAttestation(id)
 				if err != nil {
 					return report, err
 				}
@@ -162,7 +162,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			}
 			id := record.id
 			if kind == "review-bundles" {
-				bundle, err := Evidence(s).LoadReviewBundle(id)
+				bundle, err := s.evidence.LoadReviewBundle(id)
 				if err != nil {
 					report.ArtifactsInvalid++
 					report.Complete = false
@@ -172,7 +172,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 				byScope[bundle.Payload.Scope.Ref] = append(byScope[bundle.Payload.Scope.Ref], bundle)
 				continue
 			}
-			att, err := Evidence(s).LoadReviewAttestation(id)
+			att, err := s.evidence.LoadReviewAttestation(id)
 			if err != nil {
 				report.ArtifactsInvalid++
 				report.Complete = false
@@ -195,7 +195,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 				continue
 			}
 			report.ApprovingAttestations++
-			frozen, hypothetical := s.replayReviewBlockers(bundle, att)
+			frozen, hypothetical := replayReviewBlockers(s.validate, bundle, att)
 			if len(frozen) > 0 {
 				report.FrozenRejected++
 			} else {
@@ -218,19 +218,19 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			}
 		}
 	}
-	specs, err := Specs(s).List("", "")
+	specs, err := s.list("", "")
 	if err != nil {
 		return report, err
 	}
 	report.Specs = len(specs)
-	latest := s.governingBundles(byScope)
+	latest := governingBundles(s.archive.ReadReviewAttestations, byScope)
 	for i, spec := range specs {
 		if i >= limit {
 			report.Complete = false
 			report.SpecsUnknown += len(specs) - i
 			break
 		}
-		status, err := s.GetStartStatus(spec.Slug)
+		status, err := s.startStatus(spec.Slug)
 		if err != nil {
 			report.UnknownStartOrigins++
 		} else {
@@ -246,7 +246,7 @@ func (s Store) GovernanceReplay(limit int) (GovernanceReplayReport, error) {
 			continue
 		}
 		report.SpecsWithSubject++
-		delta, err := AssessDesignDeltaIn(s.fsys(), s.Root, bundle.Payload.Subject, bundle.Payload.Scope.Ref, DesignDeltaOptions{})
+		delta, err := AssessDesignDeltaIn(s.files, s.root, bundle.Payload.Subject, bundle.Payload.Scope.Ref, DesignDeltaOptions{})
 		if err != nil {
 			report.SpecsWithUnknownStructure++
 			continue

@@ -18,7 +18,7 @@ func projectLabelOf(t *testing.T, dir, projectFile string) string {
 			t.Fatal(err)
 		}
 	}
-	return Store{Root: root}.projectLabel()
+	return projectLabel(root, FilesOrNative(nil))
 }
 
 func TestProjectLabelIsTheDeclaredName(t *testing.T) {
@@ -51,22 +51,22 @@ func TestReportsDoNotNameTheCheckout(t *testing.T) {
 	writeReviewFixture(t, root, "api/go.mod", "module api\n\ngo 1.22\n")
 	writeReviewFixture(t, root, "api/server.go", "package api\n")
 	s := Store{Root: root}
-	states, err := s.DiscoverAllComponents()
+	states, err := Assessments(s).DiscoverAllComponents()
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(states) == 0 {
 		t.Fatal("the fixture has no component, so no report names the project")
 	}
-	if err := s.GenerateAssessmentsIndex(states); err != nil {
+	if err := Assessments(s).GenerateAssessmentsIndex(states); err != nil {
 		t.Fatal(err)
 	}
-	entries, err := os.ReadDir(s.AssessmentsDir())
+	entries, err := os.ReadDir(Assessments(s).AssessmentsDir())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for _, entry := range entries {
-		raw, err := os.ReadFile(filepath.Join(s.AssessmentsDir(), entry.Name()))
+		raw, err := os.ReadFile(filepath.Join(Assessments(s).AssessmentsDir(), entry.Name()))
 		if err != nil {
 			t.Fatal(err)
 		}

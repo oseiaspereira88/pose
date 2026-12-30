@@ -52,11 +52,11 @@ func attributionFixture(t *testing.T) (string, Store) {
 
 func attributionSubject(t *testing.T, store Store) ReviewBundleSubject {
 	t.Helper()
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
-	subject, _, blockers, err := store.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{ID: "api", Path: "api"}}, graph, nil)
+	subject, _, blockers, err := bundleViewFor(store).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{ID: "api", Path: "api"}}, graph, nil)
 	if err != nil || len(blockers) > 0 {
 		t.Fatalf("subject: %v %v", err, blockers)
 	}
@@ -152,7 +152,7 @@ func TestABMStructuralAttributionIsContentIdentity(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	graph, _ := store.GetDeliveryIntegrity("")
+	graph, _ := DeliveryFor(store).GetDeliveryIntegrity("")
 	for _, commit := range graph.ChangeSets[0].Commits {
 		if strings.Contains(string(raw), commit) {
 			t.Fatalf("the attribution records commit %s, a provider ref: %s", commit, raw)
@@ -182,14 +182,14 @@ func keysOf[V any](m map[string]V) []string {
 func TestGovernanceReplayCountsSharedCommitFacts(t *testing.T) {
 	_, store := attributionFixture(t)
 	adoptStructuralMateriality(t, store)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 10, 8, 0, 0, 0, 0, time.UTC))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 10, 8, 0, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(bundle.Payload.Subject.Attribution) == 0 {
 		t.Fatal("the sealed subject records no attribution")
 	}
-	report, err := store.GovernanceReplay(0)
+	report, err := GovernanceFor(store).GovernanceReplay(0)
 	if err != nil {
 		t.Fatal(err)
 	}

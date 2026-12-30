@@ -137,7 +137,7 @@ func TestEvidenceDirectoryOfflineClone(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := Store{Root: checkout}
-	if _, err := s.CopyLooseEvidence(inv, local); err != nil {
+	if _, err := Evidence(s).CopyLooseEvidence(inv, local); err != nil {
 		t.Fatal(err)
 	}
 	other, err := OpenEvidenceDirectory(t.TempDir(), inv.Project, grant)
@@ -155,7 +155,7 @@ func TestEvidenceDirectoryOfflineClone(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(checkout, file), []byte("tamper"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.CopyLooseEvidence(inv, other); !errors.Is(err, ErrEvidenceCorrupt) {
+	if _, err := Evidence(s).CopyLooseEvidence(inv, other); !errors.Is(err, ErrEvidenceCorrupt) {
 		t.Fatal("accepted changed source", err)
 	}
 }
@@ -253,7 +253,7 @@ func TestEvidenceDirectoryWitnessInventory(t *testing.T) {
 		return d
 	}
 	src, dst := open(), open()
-	if _, err := s.CopyLooseEvidence(m, src); err != nil {
+	if _, err := Evidence(s).CopyLooseEvidence(m, src); err != nil {
 		t.Fatal(err)
 	}
 	if err := src.RestoreEvidence(m, dst); err != nil {
@@ -267,7 +267,7 @@ func TestEvidenceDirectoryWitnessInventory(t *testing.T) {
 func TestEvidenceDirectoryRejectsSessionInventory(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	tr := []byte("fixture")
-	run, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, SessionDigest: digestBytes(tr)}, tr)
+	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, SessionDigest: digestBytes(tr)}, tr)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -308,7 +308,7 @@ func TestEvidenceDirectorySealedChildren(t *testing.T) {
 		return name, ReviewBundleChild{Scope: scope, BundleID: id, BundleDigest: digest}
 	}
 	leaf, child := seal("spec:alpha")
-	parent, _ := seal("milestone:plan/one", child)
+	parent, top := seal("milestone:plan/one", child)
 	build := func() (PortableInventory, error) {
 		return SealedBundleInventory("project.a", strings.Repeat("a", 40), parent, records)
 	}
@@ -332,6 +332,47 @@ func TestEvidenceDirectorySealedChildren(t *testing.T) {
 	if err := source.RestoreEvidence(m, open()); err != nil {
 		t.Fatal(err)
 	}
+	t.Run("bound run", func(t *testing.T) {
+		store := Store{Root: t.TempDir()}
+		tr := []byte("fixture")
+		buildRun := func(digest string) (PortableInventory, map[string][]byte, error) {
+			run, err := RunWrites(store).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: top.Scope, BundleID: top.BundleID, BundleDigest: digest, Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted}, tr)
+			if err != nil {
+				t.Fatal(err)
+			}
+			place := legacyReviewRunPlace(run.RunID)
+			files := map[string][]byte{parent: records[parent], leaf: records[leaf], place.Transcript: tr}
+			for _, name := range []string{place.Record, place.Witness} {
+				files[name], err = os.ReadFile(filepath.Join(store.Root, name))
+				if err != nil {
+					t.Fatal(err)
+				}
+			}
+			inv, err := SealedRunInventory(m.Project, m.Revision, parent, records, files[place.Witness], files[place.Record], tr)
+			return inv, files, err
+		}
+		inv, files, err := buildRun(top.BundleDigest)
+		if err != nil || len(inv.Objects) != 5 {
+			t.Fatal(inv, err)
+		}
+		if _, err = source.CopyEvidence(inv, func(o PortableObject) ([]byte, error) { return files[o.Path], nil }); !errors.Is(err, ErrEvidenceDenied) {
+			t.Fatal(err)
+		}
+		raw, err := inv.validate()
+		if err != nil {
+			t.Fatal(err)
+		}
+		grant = digestBytes(raw)
+		if _, err = source.CopyEvidence(inv, func(o PortableObject) ([]byte, error) { return files[o.Path], nil }); err != nil {
+			t.Fatal(err)
+		}
+		if err = source.RestoreEvidence(inv, open()); err != nil {
+			t.Fatal(err)
+		}
+		if bad, _, err := buildRun(child.BundleDigest); !errors.Is(err, ErrEvidenceCorrupt) || len(bad.Objects) > 0 {
+			t.Fatal(bad, err)
+		}
+	})
 	raw := records[leaf]
 	delete(records, leaf)
 	if _, err := build(); !errors.Is(err, ErrEvidenceAbsent) {

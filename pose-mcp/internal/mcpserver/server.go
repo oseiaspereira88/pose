@@ -279,10 +279,10 @@ func (s *Server) observability() *observability.Provider {
 
 var sharedNoopObservability = defaultObservability()
 
-// New builds a single-root server (legacy / dev): every request resolves to this
-// store regardless of project_id only when project_id is empty.
-func New(store pose.Store) *Server {
-	server := &Server{roots: pose.NewRoots(pose.RootsConfig{DefaultRoot: store.Root}), policy: NewPolicyGate(PolicyConfig{}), auditor: defaultAuditor, orch: newOrchestrator(), obs: defaultObservability(), cursor: newMemoryCursorStore()}
+// New builds a single-root server (legacy / dev): requests without
+// a project_id resolve to root.
+func New(root string) *Server {
+	server := &Server{roots: pose.NewRoots(pose.RootsConfig{DefaultRoot: root}), policy: NewPolicyGate(PolicyConfig{}), auditor: defaultAuditor, orch: newOrchestrator(), obs: defaultObservability(), cursor: newMemoryCursorStore()}
 	server.runtimeMetadata()
 	return server
 }
@@ -559,12 +559,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 	if err := pose.CheckInstanceLayoutVersion(store.Root); err != nil {
 		return nil, err
 	}
-	store.FederatedProjectID = sel.ProjectID
-	if store.FederatedProjectID == "" {
-		store.FederatedProjectID = s.roots.Context().DefaultProjectID
+	store.Federation.ProjectID = sel.ProjectID
+	if store.Federation.ProjectID == "" {
+		store.Federation.ProjectID = s.roots.Context().DefaultProjectID
 	}
 	storeResolver := s.federatedArtifactResolver(ctx)
-	store.FederatedResolver = &storeResolver
+	store.Federation.Resolver = &storeResolver
 	usageStarted := core.SystemClock().Now()
 	_, knownUsageTool := catalogGovernance[name]
 	if name != "pose_usage" && knownUsageTool {
@@ -585,6 +585,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			})
 		}()
 	}
+	commands := pose.CommandAdapter{Root: store.Root}
+	knowledgeCatalogue := pose.KnowledgeCatalogue{Root: store.Root, FS: store.FS}
+	reportCatalogue := pose.ReportCatalogue{Root: store.Root}
 	switch name {
 	case "pose_delegate_start", "pose_delegate_status", "pose_delegate_wait", "pose_delegate_resume", "pose_delegate_handoff":
 		return s.dispatchDelegate(ctx, store.Root, name, args)
@@ -616,20 +619,21 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.OperationID == "" {
 			return nil, fmt.Errorf("pose_spec_transfer_status: required argument %q missing", "operation_id")
 		}
-		projectID := store.FederatedProjectID
+		projectID := store.Federation.ProjectID
 		if projectID == "" {
 			projectID = policyInputFromContext(ctx).ProjectID
 		}
 		if projectID == "" {
 			return nil, fmt.Errorf("pose_spec_transfer_status: explicit project_id is required")
 		}
-		return pose.ReadSpecTransferStatus(store, a.OperationID, projectID)
+		return pose.ReadSpecTransferStatus(store.Root, a.OperationID, projectID)
 	case "pose_capability_state":
-		assessment, err := store.LoadCapabilityAssessment()
+		capabilities := pose.Capabilities(store)
+		assessment, err := capabilities.LoadCapabilityAssessment()
 		if err != nil {
 			return nil, fmt.Errorf("pose_capability_state: %v", err)
 		}
-		issues := store.ValidateCapabilityEvidence(assessment)
+		issues := capabilities.ValidateCapabilityEvidence(assessment)
 		if issues == nil {
 			issues = []string{}
 		}
@@ -651,7 +655,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		// pose-capability-assessment-triggers) — marking/clearing stays a
 		// write-layer act (`pose assess snapshot`/`pose assess request`);
 		// this tool never mutates the assessment.
-		assessment, err := store.LoadCapabilityAssessment()
+		assessment, err := pose.Capabilities(store).LoadCapabilityAssessment()
 		if err != nil {
 			return nil, fmt.Errorf("pose_capability_stale: %v", err)
 		}
@@ -672,14 +676,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		// pose-docs-governance-contract) — opt-in by presence of
 		// .pose/docs.json, same degrade-by-absence contract as
 		// pose_capability_state.
-		if !store.HasDocsManifest() {
+		docs := pose.Docs(store)
+		if !docs.HasDocsManifest() {
 			return map[string]any{"manifest_present": false}, nil
 		}
-		manifest, err := store.LoadDocsManifest()
+		manifest, err := docs.LoadDocsManifest()
 		if err != nil {
 			return nil, fmt.Errorf("pose_docs_state: %v", err)
 		}
-		result := store.CheckDocs(ctx, manifest)
+		result := docs.CheckDocs(ctx, manifest)
 		return map[string]any{
 			"manifest_present": true,
 			"profile":          manifest.Profile,
@@ -698,7 +703,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		events, err := pose.LoadCapabilityHistory(store.CapabilityHistoryPath())
+		events, err := pose.LoadCapabilityHistory(pose.Capabilities(store).CapabilityHistoryPath())
 		if err != nil {
 			return nil, fmt.Errorf("pose_capability_history: %v", err)
 		}
@@ -726,7 +731,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err != nil {
 			return nil, fmt.Errorf("pose_spec_amendments: %v", err)
 		}
-		adopted, err := store.ContractNodesAdopted()
+		adopted, err := pose.ReviewSettingsFor(store.Root, store.FS).ContractNodesAdopted()
 		if err != nil {
 			return nil, fmt.Errorf("pose_spec_amendments: %v", err)
 		}
@@ -810,7 +815,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			selection.Status = canonicalList(selection.Status)
 			selection.Components = canonicalList(selection.Components)
-			discovery, err := store.DiscoverSpecs(selection)
+			discovery, err := pose.SpecDiscoveryFor(store).DiscoverSpecs(selection)
 			if err != nil {
 				return nil, err
 			}
@@ -914,13 +919,13 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if project == "" {
 			project = s.roots.Context().DefaultProjectID
 		}
-		readiness, err := store.SpecReadinessWithResolver(a.Slug, project, resolver)
+		readiness, err := pose.ReadinessFor(store).SpecReadinessWithResolver(a.Slug, project, resolver)
 		if err != nil || !a.Phases {
 			return readiness, err
 		}
 		// `ready` keeps its legacy meaning; partial eligibility lives only in
 		// the separate phases block (spec pose-phase-scoped-readiness).
-		phases, err := store.SpecPhaseReadiness(a.Slug)
+		phases, err := pose.ReadinessFor(store).SpecPhaseReadiness(a.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -1001,7 +1006,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			a.Authority.Channel = "mcp"
 		}
 		if !a.Apply {
-			preflight, err := store.PreflightActionOpen(r, a.Authority, core.SystemClock().Now())
+			preflight, err := pose.Actions(store).PreflightActionOpen(r, a.Authority, core.SystemClock().Now())
 			prepared := preflight.Request
 			if err != nil {
 				return nil, err
@@ -1017,7 +1022,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			a.Authority.Channel = "mcp"
 		}
-		return store.OpenActionRequestAuthorized(r, a.Authority, core.SystemClock().Now())
+		return pose.ActionWrites(store).OpenActionRequestAuthorized(r, a.Authority, core.SystemClock().Now())
 	case "pose_action_resolve":
 		// The MCP way to record an answer (spec
 		// pose-mcp-action-resolve-signed-only): only an answer the principal
@@ -1045,7 +1050,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_action_resolve: invalid arguments")
 		}
 		if a.Operation == "triage" {
-			return store.TriageAction(a.ID, a.Actor, a.IdempotencyKey, a.Apply, core.SystemClock().Now())
+			return pose.TriageFor(store).TriageAction(a.ID, a.Actor, a.IdempotencyKey, a.Apply, core.SystemClock().Now())
 		}
 		if a.Operation == "" {
 			a.Operation = pose.ActionEventAnswered
@@ -1061,7 +1066,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 				return nil, fmt.Errorf("pose_action_resolve: required argument %q missing", name)
 			}
 		}
-		view, err := store.LoadActionRequest(a.ID)
+		view, err := pose.ActionHistoryFor(store).LoadActionRequest(a.ID)
 		if err != nil {
 			return nil, err
 		}
@@ -1092,7 +1097,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			statementCommand += " --role " + shellQuote(a.Role)
 		}
 		if !a.Apply {
-			preflight, err := store.PreflightActionResolution(res, core.SystemClock().Now())
+			preflight, err := pose.Actions(store).PreflightActionResolution(res, core.SystemClock().Now())
 			if err != nil {
 				return nil, err
 			}
@@ -1117,7 +1122,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if strings.TrimSpace(a.Signature) == "" && (a.Claim == nil || a.Envelope == nil) {
 			return nil, fmt.Errorf("pose_action_resolve: %w: an answer over MCP needs the principal's proof — a signature by a key registered to %s over the statement the preview returns, or a trusted issuer's claim; a principal name written by an agent is not one", pose.ErrActionVerificationFailed, a.Actor)
 		}
-		return store.ResolveActionRequest(res, core.SystemClock().Now())
+		return pose.ActionWrites(store).ResolveActionRequest(res, core.SystemClock().Now())
 	case "pose_action_fulfil":
 		// The MCP channel of a delegated-review fulfilment (spec
 		// pose-delegated-review-action-fulfillment R9): the same envelope the
@@ -1155,13 +1160,13 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		env := pose.ActionFulfillmentEnvelope{RequestID: a.ID, RequestDigest: a.RequestDigest, ExpectedRevision: a.ExpectedRevision, IdempotencyKey: a.IdempotencyKey,
 			RunID: a.Run, Runner: a.Runner, Channel: channel}
 		if !a.Apply {
-			_, event, err := store.PreflightFulfillment(env, core.SystemClock().Now())
+			_, event, err := pose.Fulfillments(store).PreflightFulfillment(env, core.SystemClock().Now())
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"preview": true, "fulfillment": event.Fulfillment, "apply": "false (call again with apply: true to record it)"}, nil
 		}
-		return store.FulfilActionRequest(env, core.SystemClock().Now())
+		return pose.Fulfillments(store).FulfilActionRequest(env, core.SystemClock().Now())
 	case "pose_review_prepare":
 		// Read-only auto-attest preparation over MCP (spec
 		// pose-mcp-review-attest-signed-only R6): the criteria automation can
@@ -1179,7 +1184,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 				return nil, fmt.Errorf("pose_review_prepare: required argument %q missing", name)
 			}
 		}
-		return store.PrepareReviewAttestation(a.BundleID, a.Reviewer, core.SystemClock().Now())
+		return pose.Attestations(store).PrepareReviewAttestation(a.BundleID, a.Reviewer, core.SystemClock().Now())
 	case "pose_review_attest":
 		// The MCP way to record a review attestation (spec
 		// pose-mcp-review-attest-signed-only): only inside a trusted issuer's
@@ -1194,6 +1199,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_review_attest: invalid arguments")
 		}
+		writer := pose.Attestations(store)
 		if a.Apply {
 			if a.Envelope == nil {
 				return nil, fmt.Errorf("pose_review_attest: a review attestation over MCP is recorded only inside a trusted issuer's envelope (the proof `pose review attest --envelope` verifies); a reviewer or confirming principal written by an agent is a declaration, not a proof")
@@ -1201,10 +1207,10 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			// Refuse an untrusted envelope before the write guard discovers and
 			// leases the affected bundle roots. The guarded writer verifies it
 			// again against the bytes held through publication.
-			if _, err := store.VerifyReviewAttestationEnvelope(*a.Envelope); err != nil {
+			if _, err := writer.VerifyReviewAttestationEnvelope(*a.Envelope); err != nil {
 				return nil, err
 			}
-			recorded, err := store.RecordReviewAttestationEnvelope(*a.Envelope, true)
+			recorded, err := writer.RecordReviewAttestationEnvelope(*a.Envelope, true)
 			if err != nil {
 				var durability *pose.PublishDurabilityError
 				if errors.As(err, &durability) && recorded.AttestationID != "" {
@@ -1218,13 +1224,13 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return map[string]any{"recorded": true, "attestation": recorded}, nil
 		}
 		if a.Envelope != nil {
-			verified, err := store.RecordReviewAttestationEnvelope(*a.Envelope, false)
+			verified, err := writer.RecordReviewAttestationEnvelope(*a.Envelope, false)
 			if err != nil {
 				return nil, err
 			}
 			// A verified signature is identity, not admissibility: report what
 			// the domain writer would refuse before apply is attempted.
-			blockers := store.PreflightReviewAttestation(verified, core.SystemClock().Now())
+			blockers := writer.PreflightReviewAttestation(verified, core.SystemClock().Now())
 			if blockers == nil {
 				blockers = []string{}
 			}
@@ -1233,11 +1239,11 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if a.Attestation == nil {
 			return nil, fmt.Errorf("pose_review_attest: required argument %q missing", "attestation or envelope")
 		}
-		completed, canonical, err := store.SignableReviewAttestation(*a.Attestation, core.SystemClock().Now())
+		completed, canonical, err := writer.SignableReviewAttestation(*a.Attestation, core.SystemClock().Now())
 		if err != nil {
 			return nil, err
 		}
-		blockers := store.PreflightReviewAttestation(completed, core.SystemClock().Now())
+		blockers := writer.PreflightReviewAttestation(completed, core.SystemClock().Now())
 		if blockers == nil {
 			blockers = []string{}
 		}
@@ -1259,9 +1265,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_action_requests: invalid arguments")
 		}
 		if a.ID != "" {
-			return store.LoadActionRequest(a.ID)
+			return pose.ActionHistoryFor(store).LoadActionRequest(a.ID)
 		}
-		views, err := store.ListActionRequests()
+		views, err := pose.ActionHistoryFor(store).ListActionRequests()
 		if err != nil {
 			return nil, err
 		}
@@ -1284,7 +1290,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &q); err != nil || q.Agent == "" || (q.Queue != "implementation" && q.Queue != "review") {
 			return nil, fmt.Errorf("pose_next_claim: required arguments queue and agent")
 		}
-		item, err := store.NextWork(q.Queue)
+		item, err := pose.WorkFor(store).NextWork(q.Queue)
 		if err != nil || !q.Apply {
 			return item, err
 		}
@@ -1297,7 +1303,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &q); err != nil || q.Claim || q.Queue == "" {
 			return nil, fmt.Errorf("pose_next: required argument queue must select a read-only query")
 		}
-		return store.NextWork(q.Queue)
+		return pose.WorkFor(store).NextWork(q.Queue)
 	case "pose_obligations":
 		var a struct {
 			Holder string `json:"holder"`
@@ -1315,7 +1321,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if a.Holder != "" && a.Actor != "" {
 			return nil, fmt.Errorf("choose holder or actor")
 		}
-		report, err := store.ProjectObligations(pose.ObligationQuery{Holder: a.Holder, Scope: a.Scope, Category: a.Kind, Phase: a.Phase, Satisfaction: a.State})
+		report, err := pose.ObligationsFor(store).ProjectObligations(pose.ObligationQuery{Holder: a.Holder, Scope: a.Scope, Category: a.Kind, Phase: a.Phase, Satisfaction: a.State})
 		if err != nil {
 			return nil, err
 		}
@@ -1333,16 +1339,16 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		}
 		// Effective governance is read live from the policies the gates read,
 		// so it is current even when the persisted artifact is stale.
-		governance, governanceErr := store.EffectiveGovernance(a.GovernanceScope)
+		governance, governanceErr := pose.GovernanceFor(store).EffectiveGovernance(a.GovernanceScope)
 		if governanceErr != nil {
 			return nil, governanceErr
 		}
-		if !store.HasProjectState() {
+		if !pose.StateFor(store.Root).HasProjectState() {
 			out := map[string]any{"initialized": false, "message": "project state not initialized (run `pose state init`)"}
 			out["effective_governance"] = governance
 			return out, nil
 		}
-		state, err := store.ProjectState(ctx, a.Section)
+		state, err := pose.StateFor(store.Root).ProjectState(ctx, a.Section)
 		if err == nil {
 			state.EffectiveGovernance = &governance
 		}
@@ -1354,11 +1360,11 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_start_status: required argument %q missing", "slug")
 		}
-		plan, err := store.PreviewStart(a.Slug)
+		plan, err := pose.Starts(store).PreviewStart(a.Slug)
 		if err != nil {
 			return nil, fmt.Errorf("pose_start_status: %v", err)
 		}
-		status, err := store.GetStartStatus(a.Slug)
+		status, err := pose.Starts(store).GetStartStatus(a.Slug)
 		if err != nil {
 			return nil, fmt.Errorf("pose_start_status: %v", err)
 		}
@@ -1379,13 +1385,13 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		// the CLI. Do not return an apparently usable state after a failed read.
 		var plan *pose.CloseoutPlan
 		if a.IncludePlan {
-			resolved, err := store.PlanCloseout(a.Scope)
+			resolved, err := pose.CloseoutPlans(store).PlanCloseout(a.Scope)
 			if err != nil {
 				return nil, fmt.Errorf("pose_closeout_state: %w", err)
 			}
 			plan = &resolved
 		}
-		state, err := store.GetCloseoutStateWithFederatedAcceptance(a.Scope, project, s.federatedArtifactResolver(ctx))
+		state, err := pose.Closeouts(store).GetCloseoutStateWithFederatedAcceptance(a.Scope, project, s.federatedArtifactResolver(ctx))
 		if err != nil {
 			return nil, err
 		}
@@ -1406,7 +1412,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Scope == "" {
 			return nil, fmt.Errorf("pose_review_plan: required argument %q missing", "scope")
 		}
-		return store.ReviewPlan(a.Scope)
+		return pose.ReviewPlans(store).ReviewPlan(a.Scope)
 	case "pose_review_bundle":
 		var a struct {
 			Scope string `json:"scope"`
@@ -1414,7 +1420,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Scope == "" {
 			return nil, fmt.Errorf("pose_review_bundle: required argument %q missing", "scope")
 		}
-		return store.VerifyReviewBundle(a.Scope)
+		return pose.Verification(store).VerifyReviewBundle(a.Scope)
 	case "pose_federated_roadmap_acceptance":
 		var a struct {
 			Slug string `json:"slug"`
@@ -1426,7 +1432,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if project == "" {
 			project = s.roots.Context().DefaultProjectID
 		}
-		return store.FederatedRoadmapAcceptance(project, a.Slug, s.federatedArtifactResolver(ctx))
+		return pose.AcceptanceFor(store).FederatedRoadmapAcceptance(project, a.Slug, s.federatedArtifactResolver(ctx))
 	case "pose_delivery_integrity":
 		var a struct {
 			Path string `json:"path"`
@@ -1434,7 +1440,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_delivery_integrity: invalid arguments")
 		}
-		return store.GetDeliveryIntegrity(a.Path)
+		return pose.DeliveryFor(store).GetDeliveryIntegrity(a.Path)
 	case "pose_surface_assurance":
 		var a struct {
 			Ref     string `json:"ref"`
@@ -1443,7 +1449,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_surface_assurance: invalid arguments")
 		}
-		return store.GetSurfaceAssurance(a.Ref, a.Roadmap)
+		return pose.DeliveryFor(store).GetSurfaceAssurance(a.Ref, a.Roadmap)
 	case "pose_get_changelog":
 		var a struct {
 			Version string `json:"version"`
@@ -1462,12 +1468,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_release_status: invalid arguments")
 		}
 		if a.Plan {
-			return store.PlanReleaseScope(a.Version, false, a.Scope)
+			return pose.ReleasePlans(store).PlanReleaseScope(a.Version, false, a.Scope)
 		}
 		if a.Scope != "" {
 			return nil, fmt.Errorf("scope requires plan")
 		}
-		return store.GetReleaseStatus(a.Version)
+		return pose.ReleaseHistory(store).GetReleaseStatus(a.Version)
 	case "pose_list_roadmaps":
 		var a struct {
 			Cursor string `json:"cursor"`
@@ -1480,7 +1486,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		roadmaps, err := pose.Roadmaps(store).List()
+		roadmaps, err := pose.Roadmaps(store.Root, store.FS).List()
 		if err != nil {
 			return nil, err
 		}
@@ -1500,7 +1506,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_get_roadmap: required argument %q missing", "slug")
 		}
-		return pose.Roadmaps(store).Get(a.Slug)
+		return pose.Roadmaps(store.Root, store.FS).Get(a.Slug)
 	case "pose_suggest":
 		var a struct {
 			TaskType string `json:"task_type"`
@@ -1510,7 +1516,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.TaskType == "" {
 			return nil, fmt.Errorf("pose_suggest: required argument %q missing", "task_type")
 		}
-		return store.Suggest(ctx, a.TaskType, a.Domain, a.Path)
+		return commands.Suggest(ctx, a.TaskType, a.Domain, a.Path)
 	case "pose_get_workflow":
 		var a struct {
 			Name string `json:"name"`
@@ -1518,14 +1524,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_workflow: invalid arguments")
 		}
+		catalogue := pose.MarkdownCatalogue{Root: store.Root}
 		if a.Name == "" {
-			items, err := store.ListWorkflows()
+			items, err := catalogue.ListWorkflows()
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"workflows": items, "count": len(items)}, nil
 		}
-		return store.GetWorkflow(a.Name)
+		return catalogue.GetWorkflow(a.Name)
 	case "pose_get_rules":
 		var a struct {
 			Domain string `json:"domain"`
@@ -1533,14 +1540,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_rules: invalid arguments")
 		}
+		catalogue := pose.MarkdownCatalogue{Root: store.Root}
 		if a.Domain == "" {
-			items, err := store.ListRules()
+			items, err := catalogue.ListRules()
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"rules": items, "count": len(items)}, nil
 		}
-		return store.GetRule(a.Domain)
+		return catalogue.GetRule(a.Domain)
 	case "pose_insights":
 		var a struct {
 			GroupBy   string `json:"group_by"`
@@ -1549,7 +1557,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_insights: invalid arguments")
 		}
-		return store.Insights(a.GroupBy, a.SinceDays)
+		return pose.FlowFor(store).Insights(a.GroupBy, a.SinceDays)
 	case "pose_governance_stats":
 		var a struct {
 			Waits        bool   `json:"waits"`
@@ -1563,11 +1571,11 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, fmt.Errorf("pose_governance_stats: invalid arguments")
 		}
 		if a.Waits {
-			w, err := store.GovernanceWaits(core.SystemClock().Now())
+			w, err := pose.GovernanceFor(store).GovernanceWaits(core.SystemClock().Now())
 			return map[string]any{"waits": w}, err
 		}
-		report, err := store.GovernanceOutcomes(pose.GovernanceOutcomesQuery{
-			ProjectID: store.FederatedProjectID,
+		report, err := pose.GovernanceFor(store).GovernanceOutcomes(pose.GovernanceOutcomesQuery{
+			ProjectID: store.Federation.ProjectID,
 			SinceDays: a.SinceDays, MaturityDays: a.MaturityDays, MinSample: a.MinSample,
 			Band: a.Band, ReportType: a.ReportType,
 		})
@@ -1587,7 +1595,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if a.Slug == "" {
 			return nil, fmt.Errorf("pose_design_delta: required argument %q missing", "slug")
 		}
-		bundle, err := store.PrepareReviewBundle("spec:" + a.Slug)
+		bundle, err := pose.Bundles(store).PrepareReviewBundle("spec:" + a.Slug)
 		if err != nil {
 			return nil, fmt.Errorf("pose_design_delta: %w", err)
 		}
@@ -1630,9 +1638,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			if a.All {
 				return nil, fmt.Errorf("pose_get_followups: triage and all are mutually exclusive")
 			}
-			return store.PreviewResidualTriage(*a.Triage)
+			return pose.TriageFor(store).PreviewResidualTriage(*a.Triage)
 		}
-		return store.Followups(ctx, a.All)
+		return commands.Followups(ctx, a.All)
 	case "pose_check":
 		var a struct {
 			Strict *bool `json:"strict"`
@@ -1640,9 +1648,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_check: invalid arguments")
 		}
-		return store.Check(ctx, a.Strict == nil || *a.Strict)
+		return commands.Check(ctx, a.Strict == nil || *a.Strict)
 	case "pose_extension_list":
-		items, err := store.ListExtensions()
+		items, err := pose.ProjectFor(store.Root, store.FS).ListExtensions()
 		if err != nil {
 			return nil, err
 		}
@@ -1654,7 +1662,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_skills_check: invalid arguments")
 		}
-		return store.SkillsCheck(ctx, a.Strict == nil || *a.Strict)
+		return commands.SkillsCheck(ctx, a.Strict == nil || *a.Strict)
 	case "pose_lint_spec":
 		var a struct {
 			Slug        string `json:"slug"`
@@ -1664,7 +1672,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_lint_spec: invalid arguments")
 		}
-		return store.LintSpec(ctx, a.Slug, a.Strict == nil || *a.Strict, a.DesignCheck != nil && *a.DesignCheck)
+		return commands.LintSpec(ctx, a.Slug, a.Strict == nil || *a.Strict, a.DesignCheck != nil && *a.DesignCheck)
 	case "pose_list_knowledge":
 		var a struct {
 			Cursor string `json:"cursor"`
@@ -1677,7 +1685,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		items, err := store.ListKnowledge()
+		items, err := knowledgeCatalogue.ListKnowledge()
 		if err != nil {
 			return nil, err
 		}
@@ -1697,7 +1705,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_get_knowledge: required argument %q missing", "slug")
 		}
-		return store.GetKnowledge(a.Slug)
+		return knowledgeCatalogue.GetKnowledge(a.Slug)
 	case "pose_list_reports":
 		var a struct {
 			Cursor string `json:"cursor"`
@@ -1710,7 +1718,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		reports, err := store.ListReports()
+		reports, err := reportCatalogue.ListReports()
 		if err != nil {
 			return nil, err
 		}
@@ -1730,7 +1738,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Filename == "" {
 			return nil, fmt.Errorf("pose_get_report: required argument %q missing", "filename")
 		}
-		return store.GetReport(a.Filename)
+		return reportCatalogue.GetReport(a.Filename)
 	case "pose_get_skill":
 		var a struct {
 			Name string `json:"name"`
@@ -1738,14 +1746,15 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil {
 			return nil, fmt.Errorf("pose_get_skill: invalid arguments")
 		}
+		catalogue := pose.MarkdownCatalogue{Root: store.Root}
 		if a.Name == "" {
-			items, err := store.ListSkills()
+			items, err := catalogue.ListSkills()
 			if err != nil {
 				return nil, err
 			}
 			return map[string]any{"skills": items, "count": len(items)}, nil
 		}
-		return store.GetSkill(a.Name)
+		return catalogue.GetSkill(a.Name)
 	case "pose_validate_request":
 		var a struct {
 			ProjectID    string `json:"project_id"`
@@ -1769,9 +1778,9 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.ComponentPath == "" {
 			return nil, fmt.Errorf("pose_component_discover: required argument %q missing", "component_path")
 		}
-		return store.DiscoverComponent(a.ComponentPath)
+		return pose.Assessments(store).DiscoverComponent(a.ComponentPath)
 	case "pose_list_assessments":
-		items, err := store.ListAssessments()
+		items, err := pose.Assessments(store).ListAssessments()
 		if err != nil {
 			return nil, err
 		}
@@ -1783,11 +1792,11 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_get_assessment: required argument %q missing", "slug")
 		}
-		return store.GetAssessment(a.Slug)
+		return pose.Assessments(store).GetAssessment(a.Slug)
 	case "pose_integration_check", "pose_get_integration_matrix":
-		return store.AnalyzeIntegrations()
+		return pose.Assessments(store).AnalyzeIntegrations()
 	case "pose_tech_debt_check", "pose_get_tech_debt_report":
-		return store.AnalyzeTechDebt()
+		return pose.Debt(store).AnalyzeTechDebt()
 	default:
 		return nil, unknownToolError{name}
 	}
@@ -2128,7 +2137,7 @@ func (s *Server) dispatchValidateOrchestration(ctx context.Context, name string,
 }
 
 func (s *Server) getSpecThroughTransferRedirect(ctx context.Context, store pose.Store, slug string) (*pose.Spec, error) {
-	projectID := store.FederatedProjectID
+	projectID := store.Federation.ProjectID
 	if projectID == "" {
 		projectID = policyInputFromContext(ctx).ProjectID
 	}

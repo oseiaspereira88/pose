@@ -26,7 +26,7 @@ func TestEstimateWeekly(t *testing.T) {
 func TestEstimateCommitted(t *testing.T) {
 	s := fixtureStore(t)
 	all := map[string]Spec{"a": {Status: "in-progress", DependsOn: []string{"b", "spec:b", "c"}}, "b": {Status: "draft"}, "c": {Status: "done"}, "d": {Status: "draft"}}
-	got, err := s.estimateWork("project", all)
+	got, err := closeoutMembersFor(s).estimateWork("project", all)
 	if err != nil || !reflect.DeepEqual(got, []string{"a", "b"}) {
 		t.Fatal(got, err)
 	}
@@ -43,7 +43,7 @@ func TestEstimateMilestoneAfter(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, scope := range []string{"milestone:work/finish", "roadmap:work"} {
-		got, err := s.estimateWork(scope, map[string]Spec{"a": {}, "b": {}, "c": {}})
+		got, err := closeoutMembersFor(s).estimateWork(scope, map[string]Spec{"a": {}, "b": {}, "c": {}})
 		if err != nil || !reflect.DeepEqual(got, []string{"a", "b", "c"}) {
 			t.Fatal(got, err)
 		}
@@ -130,5 +130,32 @@ func TestCalibrationWeeklyOrigins(t *testing.T) {
 	}
 	if delayed.Backtests != 9 || delayed.Unobserved != 3 || delayed.Unforecastable != 0 {
 		t.Fatal(delayed)
+	}
+}
+
+// Replacing a member changes the scope even if the size and throughput
+// stay constant. Score only the members of the original checkout.
+func TestEstimateHistoricalScopeReplacement(t *testing.T) {
+	s, _ := startFixture(t, true, startSpecBody)
+	writeReviewFixture(t, s.Root, ".pose/project.json", `{"schema_version":1,"project_id":"project.a"}`)
+	record := func(member string) {
+		writeReviewFixture(t, s.Root, ".pose/roadmaps/plan.md", "---\nslug: plan\nstatus: active\n---\n## Milestone: delivery\n- specs: "+member+"\n")
+		runStateTestGit(t, s.Root, "add", ".pose")
+		runStateTestGit(t, s.Root, "commit", "-qm", "plan "+member)
+	}
+	record("dep")
+	before := t.TempDir()
+	runStateTestGit(t, s.Root, "clone", "-q", "--no-hardlinks", ".", before)
+	record("work")
+	for _, scope := range []string{"roadmap:plan", "milestone:plan/delivery"} {
+		e, err := EstimateFromCheckout(s, scope, before, time.Now().Add(time.Hour))
+		if err != nil || e.Reconstructed == nil || !reflect.DeepEqual(e.Reconstructed.Work, []string{"dep"}) || !reflect.DeepEqual(e.Work, []string{"work"}) || !reflect.DeepEqual(e.Changes, []string{"scope"}) {
+			t.Fatal(scope, e, err)
+		}
+		for _, f := range []Forecast{e.Implementation, e.Acceptance} {
+			if f.Prior == nil || f.Prior.Members != 1 || f.Prior.Observed != 0 || f.Prior.Within50 != nil || f.Prior.Within85 != nil {
+				t.Fatal(scope, f.Prior)
+			}
+		}
 	}
 }

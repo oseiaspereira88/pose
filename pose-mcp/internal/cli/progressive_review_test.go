@@ -62,7 +62,7 @@ func TestABMProgressiveReviewInstallAndCLIPlan(t *testing.T) {
 	if err := json.Unmarshal(out.Bytes(), &plan); err != nil {
 		t.Fatal(err)
 	}
-	expected, err := (posemodel.Store{Root: root}).ReviewPlan("spec:progressive")
+	expected, err := posemodel.ReviewPlans(posemodel.Store{Root: root}).ReviewPlan("spec:progressive")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -169,7 +169,7 @@ func TestABMProgressiveReviewCLIShowsBandAndDeclaredForecast(t *testing.T) {
 // generation's copy exists, so the fixture would silently not apply.
 func writeIndexFixture(t *testing.T, root, name, content string) {
 	t.Helper()
-	_, err := posemodel.Store{Root: root}.ReplaceIndex(name, []byte(content))
+	_, err := posemodel.IndexWrites(posemodel.Store{Root: root}).ReplaceIndex(name, []byte(content))
 	if errors.Is(err, posemodel.ErrIndexGenerationLegacy) {
 		writeCloseoutCLIFile(t, root, ".pose/indexes/"+name, content)
 		return

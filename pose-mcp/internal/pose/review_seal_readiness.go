@@ -12,7 +12,7 @@ import "sort"
 // Evidence findings stay at close, where their inputs are final.
 var sealReadinessFindingCodes = map[string]bool{"undeclared-delivery": true, "undeclared": true}
 
-func (s Store) sealReadinessBlockers(bundle ReviewBundle) []string {
+func sealReadinessBlockers(projectRoot string, sourceFS Files, readScope reviewScopeReader, readIntegrity deliveryIntegrityReader, bundle ReviewBundle) []string {
 	scope, err := ParseScopeRef(bundle.Payload.Scope.Ref)
 	if err != nil || scope.Kind != "spec" {
 		return nil
@@ -21,7 +21,7 @@ func (s Store) sealReadinessBlockers(bundle ReviewBundle) []string {
 	// R1: the declarations `pose close` requires, read from the same index
 	// findings its delivery assurance gate reports.
 	{
-		if graph, err := s.GetDeliveryIntegrity(""); err == nil {
+		if graph, err := readIntegrity(""); err == nil {
 			for _, finding := range graph.Findings {
 				if !sealReadinessFindingCodes[finding.Code] || finding.Spec != scope.Slug || finding.Severity != "error" && finding.Severity != "critical" {
 					continue
@@ -42,7 +42,7 @@ func (s Store) sealReadinessBlockers(bundle ReviewBundle) []string {
 		asksMapping = asksMapping || criterion.Required && criterion.RequiresStructuralMapping
 	}
 	if structure := bundle.Payload.Plan.Structure; asksMapping && structure != nil && len(structure.Material) > 0 {
-		ns := s.reviewDesignBasisNamespace(scope)
+		ns := resolveReviewDesignBasisNamespace(projectRoot, sourceFS, readScope, scope)
 		var unreached []string
 		for id := range ns.Known {
 			if !ns.Reaches[id] {

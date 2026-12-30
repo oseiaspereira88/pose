@@ -33,7 +33,7 @@ func TestAcceptedLimitsAreParsed(t *testing.T) {
 // plan digest; a spec without limits keeps its digest.
 func TestTheReviewPlanSealsTheAcceptedLimits(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	before, err := store.ReviewPlan("spec:backend")
+	before, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || len(before.AcceptedLimits) != 0 {
 		t.Fatalf("plan without limits: %+v %v", before.AcceptedLimits, err)
 	}
@@ -42,7 +42,7 @@ func TestTheReviewPlanSealsTheAcceptedLimits(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), "### Technical risks", strings.TrimPrefix(limitsSection, "\n")+"\n### Technical risks", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	after, err := store.ReviewPlan("spec:backend")
+	after, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || len(after.AcceptedLimits) != 2 || after.AcceptedLimits[0].ID != "L1" {
 		t.Fatalf("plan with limits: %+v %v", after.AcceptedLimits, err)
 	}
@@ -51,7 +51,7 @@ func TestTheReviewPlanSealsTheAcceptedLimits(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), "### Technical risks", "### Accepted limits\n- L1: An escape is open. Accepted because <!-- x --> it is rare.\n\n### Technical risks", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	refused, err := store.ReviewPlan("spec:backend")
+	refused, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || len(refused.AcceptedLimits) != 0 || !strings.Contains(strings.Join(refused.Warnings, ";"), "accepted limits of spec backend are not all sealed") {
 		t.Fatalf("a refused limit was not said in the plan: %+v %v %v", refused.AcceptedLimits, refused.Warnings, err)
 	}

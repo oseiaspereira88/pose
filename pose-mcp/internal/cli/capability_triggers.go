@@ -74,11 +74,11 @@ func loadCapabilityTriggerPolicy(root string) capabilityTriggerPolicy {
 // failure degrades to the capability_mapping_unavailable signal (R2
 // Compatibilidade) instead of an error.
 func assessmentStalenessConsumer(root string, ev HookEvent) error {
-	store := pose.Store{Root: root}
-	if !store.HasCapabilityAssessment() {
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	if !capabilities.HasCapabilityAssessment() {
 		return nil
 	}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := capabilities.LoadCapabilityAssessment()
 	if err != nil {
 		return nil // best-effort: an unreadable assessment is not this event's problem
 	}
@@ -90,7 +90,7 @@ func assessmentStalenessConsumer(root string, ev HookEvent) error {
 		return nil
 	}
 
-	raw, err := os.ReadFile(store.CapabilityAssessmentPath())
+	raw, err := os.ReadFile(capabilities.CapabilityAssessmentPath())
 	if err != nil {
 		return nil
 	}
@@ -110,7 +110,7 @@ func assessmentStalenessConsumer(root string, ev HookEvent) error {
 	if !changed {
 		return nil
 	}
-	_ = os.WriteFile(store.CapabilityAssessmentPath(), []byte(content), 0o644)
+	_ = os.WriteFile(capabilities.CapabilityAssessmentPath(), []byte(content), 0o644)
 	return nil
 }
 
@@ -266,11 +266,11 @@ func logCapabilityTriggerOutcome(root string, ev HookEvent, resolvedVia string, 
 // a second store — a follow-up here disappears the moment `pose assess
 // snapshot` clears the mark, with no separate close step to keep in sync.
 func collectCapabilityStaleFollowups(root string) []followup {
-	store := pose.Store{Root: root}
-	if !store.HasCapabilityAssessment() {
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	if !capabilities.HasCapabilityAssessment() {
 		return nil
 	}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := capabilities.LoadCapabilityAssessment()
 	if err != nil {
 		return nil
 	}
@@ -320,14 +320,14 @@ func assessStale(root string, args []string, stdout, stderr io.Writer, locale cl
 			return 2
 		}
 	}
-	store := pose.Store{Root: root}
-	if !store.HasCapabilityAssessment() {
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	if !capabilities.HasCapabilityAssessment() {
 		fmt.Fprintln(stderr, cliText(locale,
 			"Error: no capability assessment found (run `pose assess init`)",
 			"Erro: nenhum capability assessment encontrado (rode `pose assess init`)"))
 		return 1
 	}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := capabilities.LoadCapabilityAssessment()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess stale: %v\n", err)
 		return 1
@@ -394,14 +394,14 @@ func assessRequest(root string, args []string, stdout, stderr io.Writer, locale 
 		fmt.Fprintln(stderr, cliText(locale, "Error: --mechanism is required", "Erro: --mechanism é obrigatório"))
 		return 2
 	}
-	store := pose.Store{Root: root}
-	if !store.HasCapabilityAssessment() {
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	if !capabilities.HasCapabilityAssessment() {
 		fmt.Fprintln(stderr, cliText(locale,
 			"Error: no capability assessment found (run `pose assess init`)",
 			"Erro: nenhum capability assessment encontrado (rode `pose assess init`)"))
 		return 1
 	}
-	raw, err := os.ReadFile(store.CapabilityAssessmentPath())
+	raw, err := os.ReadFile(capabilities.CapabilityAssessmentPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess request: %v\n", err)
 		return 1
@@ -417,7 +417,7 @@ func assessRequest(root string, args []string, stdout, stderr io.Writer, locale 
 		fmt.Fprintf(stderr, cliText(locale, "Error: %v\n", "Erro: %v\n"), err)
 		return 1
 	}
-	if err := os.WriteFile(store.CapabilityAssessmentPath(), []byte(updated), 0o644); err != nil {
+	if err := os.WriteFile(capabilities.CapabilityAssessmentPath(), []byte(updated), 0o644); err != nil {
 		fmt.Fprintf(stderr, "pose assess request: %v\n", err)
 		return 1
 	}

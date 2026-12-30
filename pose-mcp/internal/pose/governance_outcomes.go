@@ -204,7 +204,7 @@ type governanceHistoryRead struct {
 
 // GovernanceOutcomes reads only fixed POSE directories and never executes
 // repository content. Invalid lines are counted as coverage loss.
-func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOutcomesReport, error) {
+func (s GovernanceReader) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOutcomesReport, error) {
 	if query.SinceDays < 0 {
 		return nil, errors.New("pose governance stats: since_days must be non-negative")
 	}
@@ -257,14 +257,14 @@ func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOut
 	if query.SinceDays > 0 {
 		report.WindowStart = now.AddDate(0, 0, -query.SinceDays).Format(time.RFC3339)
 	}
-	report.Remediation = s.remediationProjection(now, query.SinceDays, query.MaturityDays, query.MinSample, query.Band)
+	report.Remediation = s.remediation.remediationProjection(now, query.SinceDays, query.MaturityDays, query.MinSample, query.Band)
 	if report.Remediation.Available {
 		// Partial, never complete: an absent link is unknown, so coverage of the
 		// mature population can only ever be the part that carries one.
 		report.Coverage.RemediationCoverage = "partial"
 	}
 
-	history, err := readGovernanceHistory(s.Root)
+	history, err := readGovernanceHistory(s.root)
 	if err != nil {
 		return nil, err
 	}
@@ -325,7 +325,7 @@ func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOut
 	}
 	report.Attempts.UnitsObserved = len(unitKeys)
 
-	bundles, bundleInvalid, err := readGovernanceBundles(s)
+	bundles, bundleInvalid, err := readGovernanceBundles(s.evidence)
 	if err != nil {
 		return nil, err
 	}
@@ -342,7 +342,7 @@ func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOut
 		report.Reviews.BundlesObserved++
 	}
 
-	atts, attInvalid, err := readGovernanceAttestations(s)
+	atts, attInvalid, err := readGovernanceAttestations(s.evidence)
 	if err != nil {
 		return nil, err
 	}
@@ -368,7 +368,7 @@ func (s Store) GovernanceOutcomes(query GovernanceOutcomesQuery) (*GovernanceOut
 	// projection is local by definition, and a federated store resolves every
 	// qualified dependency again per bundle, which made the MCP answer both
 	// far slower than the CLI's and able to differ from it.
-	verifier := Store{Root: s.Root, FS: s.FS}
+	verifier := s.verifier()
 	for _, att := range atts {
 		at, ok := parseGovernanceTime(att.AttestedAt)
 		if !ok || at.After(now) || (!cutoff.IsZero() && at.Before(cutoff)) {
@@ -675,15 +675,15 @@ func readGovernanceHistory(root string) (governanceHistoryRead, error) {
 	return result, nil
 }
 
-func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
-	dir := InstancePath(s.Root, "review-bundles")
+func readGovernanceBundles(ledger EvidenceLedger) ([]ReviewBundle, int, error) {
+	dir := InstancePath(ledger.root, "review-bundles")
 	entries, err := os.ReadDir(dir)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, 0, fmt.Errorf("pose governance stats: read bundles: %w", err)
 	}
 	// The bundles kept by scope are counted with the ledger of before (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
-	keyed, err := Evidence(s).keyedBundleIDs()
+	keyed, err := ledger.keyedBundleIDs()
 	if err != nil {
 		return nil, 0, fmt.Errorf("pose governance stats: read bundles: %w", err)
 	}
@@ -703,7 +703,7 @@ func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
 			break
 		}
 		seen++
-		bundle, loadErr := Evidence(s).LoadReviewBundle(id)
+		bundle, loadErr := ledger.LoadReviewBundle(id)
 		if loadErr != nil {
 			invalid++
 			continue
@@ -714,13 +714,13 @@ func readGovernanceBundles(s Store) ([]ReviewBundle, int, error) {
 	return valid, invalid, nil
 }
 
-func readGovernanceAttestations(s Store) ([]ReviewAttestation, int, error) {
-	dir := InstancePath(s.Root, "review-attestations")
+func readGovernanceAttestations(ledger EvidenceLedger) ([]ReviewAttestation, int, error) {
+	dir := InstancePath(ledger.root, "review-attestations")
 	entries, err := os.ReadDir(dir)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, 0, fmt.Errorf("pose governance stats: read attestations: %w", err)
 	}
-	keyed, err := Evidence(s).keyedAttestationIDs()
+	keyed, err := ledger.keyedAttestationIDs()
 	if err != nil {
 		return nil, 0, fmt.Errorf("pose governance stats: read attestations: %w", err)
 	}
@@ -740,7 +740,7 @@ func readGovernanceAttestations(s Store) ([]ReviewAttestation, int, error) {
 			break
 		}
 		seen++
-		att, loadErr := Evidence(s).LoadReviewAttestation(id)
+		att, loadErr := ledger.LoadReviewAttestation(id)
 		if loadErr != nil {
 			invalid++
 			continue

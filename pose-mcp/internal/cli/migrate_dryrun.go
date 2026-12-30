@@ -43,7 +43,7 @@ func cmdMigrate(root string, args []string, stdout, stderr io.Writer) int {
 	if !dryRun {
 		return usageError(stderr, usage)
 	}
-	inv, err := (posemodel.Store{Root: root}).InventoryLegacy()
+	inv, err := posemodel.LegacyFor(posemodel.Store{Root: root}).InventoryLegacy()
 	if err != nil {
 		render(stdout, stderr).Failure("pose migrate: " + err.Error())
 		return 1
@@ -112,7 +112,7 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 		if dryRun || digest == "" {
 			return usageError(stderr, usage)
 		}
-		plan, err := store.ApplyLayoutMigration(digest)
+		plan, err := posemodel.LayoutFor(store).ApplyLayoutMigration(digest)
 		if err != nil {
 			out.Failure("pose migrate layout: " + err.Error())
 			return 1
@@ -130,7 +130,7 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 	if !dryRun {
 		return usageError(stderr, usage)
 	}
-	plan, err := store.PlanLayoutMigration()
+	plan, err := posemodel.LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		out.Failure("pose migrate layout: " + err.Error())
 		return 1

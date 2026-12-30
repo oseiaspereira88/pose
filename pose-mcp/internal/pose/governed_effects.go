@@ -11,12 +11,33 @@ import "fmt"
 const AgencyReadinessPolicyVersion = 1
 
 // AgencyReadinessAdopted reads the review policy's capability.
-func (s Store) AgencyReadinessAdopted() (bool, error) {
+func (s ReviewSettings) AgencyReadinessAdopted() (bool, error) {
 	policy, err := s.GetReviewPolicy()
 	if err != nil {
 		return false, err
 	}
 	return policy.AgencyReadinessVersion == AgencyReadinessPolicyVersion, nil
+}
+
+type EffectReader struct {
+	list   func(string, string) ([]Spec, error)
+	source func() func([]Spec) ([]Obligation, error)
+}
+
+func EffectsFor(s Store) EffectReader {
+	return EffectReader{
+		list: Specs(s).List,
+		source: func() func([]Spec) ([]Obligation, error) {
+			read := actionRequestObligationSource
+			if read == nil {
+				return nil
+			}
+			return func(specs []Spec) ([]Obligation, error) {
+				project := ObligationsFor(s).CurrentObligationSnapshot().Project
+				return read(actionProjectionFor(s), project, specs, false, nil, actionObservation{})
+			}
+		},
+	}
 }
 
 // GovernedEffectRestrictions returns the action-request obligations that
@@ -26,11 +47,12 @@ func (s Store) AgencyReadinessAdopted() (bool, error) {
 // Only action requests are enforced here. Dependencies, review and evidence
 // already have their own gates at these points, and the projection is not a
 // second policy engine on top of them.
-func (s Store) GovernedEffectRestrictions(phase string, slugs []string) ([]Obligation, error) {
-	if actionRequestObligationSource == nil {
+func (s EffectReader) GovernedEffectRestrictions(phase string, slugs []string) ([]Obligation, error) {
+	actions := s.source()
+	if actions == nil {
 		return nil, nil
 	}
-	all, err := Specs(s).List("", "")
+	all, err := s.list("", "")
 	if err != nil {
 		return nil, err
 	}
@@ -44,8 +66,7 @@ func (s Store) GovernedEffectRestrictions(phase string, slugs []string) ([]Oblig
 			specs = append(specs, sp)
 		}
 	}
-	project := s.CurrentObligationSnapshot().Project
-	obligations, err := actionRequestObligationSource(s, project, specs, false, nil)
+	obligations, err := actions(specs)
 	if err != nil {
 		return nil, err
 	}
@@ -72,12 +93,12 @@ func governedEffectDiagnostic(o Obligation, phase, ref string) Diagnostic {
 // ReleaseGovernedRefusal is the refusal a release write reports when an
 // adopted, unsatisfied action request restricts the release of one of its
 // specs. Empty when the capability is not adopted or nothing restricts.
-func (s Store) ReleaseGovernedRefusal(specs []string) ([]Diagnostic, error) {
-	adopted, err := s.AgencyReadinessAdopted()
+func (s ReleasePlanner) ReleaseGovernedRefusal(specs []string) ([]Diagnostic, error) {
+	adopted, err := s.adopted()
 	if err != nil || !adopted {
 		return nil, err
 	}
-	restrictions, err := s.GovernedEffectRestrictions(PhaseRelease, specs)
+	restrictions, err := s.restrictions(PhaseRelease, specs)
 	if err != nil {
 		return nil, err
 	}

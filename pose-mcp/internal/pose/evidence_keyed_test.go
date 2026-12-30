@@ -15,7 +15,7 @@ import (
 func keyedFixture(t *testing.T) (Store, ReviewBundle, ReviewAttestation) {
 	t.Helper()
 	store, bundle, now := retentionFixture(t)
-	atts, err := store.ListReviewAttestations(bundle.BundleID)
+	atts, err := ReviewArchiveFor(store).ListReviewAttestations(bundle.BundleID)
 	if err != nil || len(atts) != 1 {
 		t.Fatalf("attestations %v %v", atts, err)
 	}
@@ -61,7 +61,7 @@ func TestEvidenceDirectoriesAreNamedByScope(t *testing.T) {
 // attestations are read by scope, by bundle and by id, at their keyed paths.
 func TestKeyedEvidenceIsReadByScopeBundleAndID(t *testing.T) {
 	store, bundle, att := keyedFixture(t)
-	read, err := store.ReadReviewBundles("spec:backend")
+	read, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")
 	if err != nil || len(read.Bundles) != 1 || read.Bundles[0].BundleID != bundle.BundleID || len(read.Coverage.Losses) != 0 {
 		t.Fatalf("scope read: %+v %v", read, err)
 	}
@@ -69,20 +69,20 @@ func TestKeyedEvidenceIsReadByScopeBundleAndID(t *testing.T) {
 	if read.Bundles[0].Path != keyedDir+"/bundle.json" {
 		t.Fatalf("bundle path %s", read.Bundles[0].Path)
 	}
-	if all, err := store.ReadReviewBundles(""); err != nil || len(all.Bundles) != 1 {
+	if all, err := ReviewArchiveFor(store).ReadReviewBundles(""); err != nil || len(all.Bundles) != 1 {
 		t.Fatalf("global read: %+v %v", all, err)
 	}
-	if other, err := store.ReadReviewBundles("spec:other"); err != nil || len(other.Bundles) != 0 {
+	if other, err := ReviewArchiveFor(store).ReadReviewBundles("spec:other"); err != nil || len(other.Bundles) != 0 {
 		t.Fatalf("another scope reads the bundle: %+v %v", other, err)
 	}
 	if loaded, err := Evidence(store).LoadReviewBundle(bundle.BundleID); err != nil || loaded.Path != keyedDir+"/bundle.json" {
 		t.Fatalf("load by id: %+v %v", loaded.Path, err)
 	}
-	atts, err := store.ReadReviewAttestations(bundle.BundleID)
+	atts, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || len(atts.Attestations) != 1 || atts.Attestations[0].Path != keyedDir+"/attestations/"+att.AttestationID+".json" {
 		t.Fatalf("attestations of the bundle: %+v %v", atts, err)
 	}
-	if all, err := store.ReadReviewAttestations(""); err != nil || len(all.Attestations) != 1 {
+	if all, err := ReviewArchiveFor(store).ReadReviewAttestations(""); err != nil || len(all.Attestations) != 1 {
 		t.Fatalf("every attestation: %+v %v", all, err)
 	}
 	if loaded, err := Evidence(store).LoadReviewAttestation(att.AttestationID); err != nil || loaded.BundleID != bundle.BundleID {
@@ -102,11 +102,11 @@ func TestMisplacedKeyedEvidenceIsALoss(t *testing.T) {
 	if err := os.Rename(filepath.Join(store.Root, from), filepath.Join(store.Root, to)); err != nil {
 		t.Fatal(err)
 	}
-	other, err := store.ReadReviewBundles("spec:other")
+	other, err := ReviewArchiveFor(store).ReadReviewBundles("spec:other")
 	if err != nil || len(other.Bundles) != 0 || len(other.Coverage.Losses) != 1 {
 		t.Fatalf("a misplaced bundle: %+v %v", other, err)
 	}
-	if own, err := store.ReadReviewBundles("spec:backend"); err != nil || len(own.Bundles) != 0 {
+	if own, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend"); err != nil || len(own.Bundles) != 0 {
 		t.Fatalf("own scope: %+v %v", own, err)
 	}
 	// An attestation of another bundle in this bundle's directory.
@@ -122,7 +122,7 @@ func TestMisplacedKeyedEvidenceIsALoss(t *testing.T) {
 	if err := os.Rename(src, filepath.Join(strayDir, att.AttestationID+".json")); err != nil {
 		t.Fatal(err)
 	}
-	all, err := store.ReadReviewAttestations("")
+	all, err := ReviewArchiveFor(store).ReadReviewAttestations("")
 	if err != nil || len(all.Attestations) != 0 || len(all.Coverage.Losses) != 1 {
 		t.Fatalf("an attestation kept with another bundle: %+v %v", all, err)
 	}
@@ -133,7 +133,7 @@ func TestMisplacedKeyedEvidenceIsALoss(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(store.Root, ".pose/evidence/spec/backend/notes.txt"), []byte("x"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if read, err := store.ReadReviewBundles("spec:backend"); err != nil || len(read.Coverage.Losses) == 0 {
+	if read, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend"); err != nil || len(read.Coverage.Losses) == 0 {
 		t.Fatalf("a stray entry: %+v %v", read, err)
 	}
 }
@@ -143,14 +143,14 @@ func TestLegacyAndKeyedEvidenceAreReadTogether(t *testing.T) {
 	store, bundle, _ := keyedFixture(t)
 	now := time.Date(2026, 8, 13, 13, 0, 0, 0, time.UTC)
 	writeReviewFixture(t, store.Root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
-	second, err := store.SealReviewBundle("spec:backend", now)
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if second.BundleID == bundle.BundleID || !strings.Contains(second.Path, "review-bundles/") {
 		t.Fatalf("second bundle %s at %s", second.BundleID, second.Path)
 	}
-	read, err := store.ReadReviewBundles("spec:backend")
+	read, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")
 	if err != nil || len(read.Bundles) != 2 {
 		t.Fatalf("both layouts: %+v %v", read, err)
 	}
@@ -169,17 +169,17 @@ func TestANewBundleStartsItsKeyedDirectory(t *testing.T) {
 	}
 	snapshotTestGit(t, store.Root, "add", "-A")
 	snapshotTestGit(t, store.Root, "commit", "-q", "-m", "fixture")
-	plan, err := store.PlanLayoutMigration()
+	plan, err := LayoutFor(store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(store).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, store.Root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
 	snapshotTestGit(t, store.Root, "add", "-A")
 	snapshotTestGit(t, store.Root, "commit", "-q", "-m", "change")
-	bundle, err := store.SealReviewBundle("spec:backend", now.Add(time.Hour))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -190,7 +190,7 @@ func TestANewBundleStartsItsKeyedDirectory(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(store.Root, filepath.FromSlash(bundle.Path))); err != nil {
 		t.Fatal(err)
 	}
-	att, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(2*time.Hour))
+	att, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(2*time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -234,11 +234,11 @@ func TestTheApprovalAnchorFindsTheRecordsFirstAddition(t *testing.T) {
 	git := func(args ...string) ([]byte, error) {
 		return exec.Command("git", append([]string{"-C", root}, args...)...).Output()
 	}
-	if store.approvalAnchorPrecedesRecord(git, bundle.BundleID, moved) {
+	if approvalEvidenceFor(store).approvalAnchorPrecedesRecord(git, bundle.BundleID, moved) {
 		t.Fatal("an anchor after the record's addition was taken for one before it")
 	}
 	first := strings.TrimSpace(snapshotTestGit(t, root, "rev-list", "--max-parents=0", "HEAD"))
-	if !store.approvalAnchorPrecedesRecord(git, bundle.BundleID, first) {
+	if !approvalEvidenceFor(store).approvalAnchorPrecedesRecord(git, bundle.BundleID, first) {
 		t.Fatal("the root commit does not precede the record")
 	}
 }
@@ -255,7 +255,7 @@ func TestABundleKeptUnderTwoScopesIsNeithers(t *testing.T) {
 	if _, err := Evidence(store).LoadReviewBundle(bundle.BundleID); err == nil {
 		t.Fatal("a bundle kept under two scopes was loaded by its id")
 	}
-	all, err := store.ReadReviewBundles("")
+	all, err := ReviewArchiveFor(store).ReadReviewBundles("")
 	if err != nil || len(all.Bundles) != 0 || len(all.Coverage.Losses) < 2 {
 		t.Fatalf("global read: %+v %v", all, err)
 	}

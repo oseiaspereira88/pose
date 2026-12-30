@@ -38,11 +38,11 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	s := Store{Root: root}
 	payload := map[string]string{"bundle": "rvb-1", "notes": "free text is dropped", "status": "someone@example.invalid"}
 	for i := 0; i < 2; i++ {
-		if err := s.RecordActivity(settingapi.ActivityBundleSealed, "alpha", payload, "rvb-1"); err != nil {
+		if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivityBundleSealed, "alpha", payload, "rvb-1"); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if err := s.RecordActivity(settingapi.ActivitySpecStarted, "beta", nil, "plan-1"); err != nil {
+	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecStarted, "beta", nil, "plan-1"); err != nil {
 		t.Fatal(err)
 	}
 	events, err := ReadActivity(root, ActivityFilter{})
@@ -96,7 +96,7 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	if err := os.Truncate(journal, activityJournalMaxBytes); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close"); err != nil {
+	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close"); err != nil {
 		t.Fatal(err)
 	}
 	if info, err := os.Stat(journal + ".1"); err != nil || info.Size() != activityJournalMaxBytes {
@@ -109,7 +109,7 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	if err := os.Mkdir(journal, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close-again"); err == nil {
+	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecClosed, "beta", nil, "close-again"); err == nil {
 		t.Fatal("R3: an unwritable journal was not reported")
 	}
 }
@@ -126,11 +126,11 @@ func mustSetting(t *testing.T, key string) settingapi.SettingDefinition {
 // R2: a seal, a dispatched run and its conclusion each leave an event.
 func TestASealedAndReviewedSpecLeavesItsActivity(t *testing.T) {
 	f := provenanceRunFixture(t, "openai", "probe-model")
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "probe")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatchContext(context.Background(), plan, time.Now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,5 +156,35 @@ func TestASealedAndReviewedSpecLeavesItsActivity(t *testing.T) {
 	}
 	if sealed != 1 || dispatched != 1 || concluded != 1 {
 		t.Fatalf("R2: sealed %d, dispatched %d, concluded %d", sealed, dispatched, concluded)
+	}
+}
+
+func TestActivityRefusesAliasedGeneration(t *testing.T) {
+	dir := t.TempDir()
+	journal := filepath.Join(dir, "events")
+	alias := filepath.Join(dir, "alias")
+	if err := os.WriteFile(journal, []byte("old\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.Link(journal, alias); err != nil {
+		t.Skip(err)
+	}
+	info, err := os.Stat(journal)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !extraHardLinks(info) {
+		t.Skip("link count unavailable")
+	}
+	for _, size := range []int64{4, activityJournalMaxBytes, activityReadMaxBytes + 1} {
+		if err := os.Truncate(alias, size); err != nil {
+			t.Fatal(err)
+		}
+		if err := appendActivityLine(journal, []byte("new\n")); err == nil {
+			t.Fatal("accepted alias", size)
+		}
+		if current, err := os.Stat(journal); err != nil || !os.SameFile(current, info) || current.Size() != size {
+			t.Fatal("changed journal", size, err)
+		}
 	}
 }

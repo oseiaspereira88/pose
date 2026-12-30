@@ -23,7 +23,7 @@ func TestB07R2PublishWindow(t *testing.T) {
 	root := dispatchInstance(t)
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	s := posemodel.Store{Root: root}
-	p, e := s.PlanReviewDispatch("spec:alpha", "review", "", "probe")
+	p, e := posemodel.DispatchPlans(s).PlanReviewDispatch("spec:alpha", "review", "", "probe")
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -35,7 +35,7 @@ func TestB07R2PublishWindow(t *testing.T) {
 		}
 		return time.Now()
 	}
-	run, e := s.RunReviewDispatch(p, now)
+	run, e := posemodel.DispatchRuns(s).RunReviewDispatch(p, now)
 	t.Logf("status=%s calls=%d err=%v", run.Status, calls, e)
 	if e == nil && run.Status == posemodel.ReviewRunCompleted {
 		t.Error("changed inputs at result publication retain completed effect")
@@ -73,7 +73,7 @@ func TestB07R2SealedSubjectNotCheckout(t *testing.T) {
 	}
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{"probe": {Command: []string{"sh", "-c", "cat >/dev/null; cat pose-mcp/lib.go; echo decision: approved"}, Vendor: "test", Model: "probe", Timeout: "30s"}})
 	code, out := dispatchOnce(t, root, "probe")
-	runs, e := (posemodel.Store{Root: root}).ListReviewRuns("")
+	runs, e := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if e != nil || len(runs) == 0 {
 		t.Fatalf("%v %s", e, out)
 	}

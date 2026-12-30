@@ -263,7 +263,7 @@ func readReviewSession(root string, digest string) (string, error) {
 	}
 	return string(raw), nil
 }
-func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, transcript []byte, runErr, ctxErr error) (string, string, error) {
+func classifyReviewInterruption(projectRoot string, run *ReviewRun, plan DispatchPlan, transcript []byte, runErr, ctxErr error) (string, string, error) {
 	// Inspect both supported output channels before any public publication.
 	channels := append([]string{string(transcript), run.Output}, plan.extraChannels...)
 	sessionChannels := make([]string, 0, len(channels))
@@ -286,7 +286,7 @@ func (s Store) classifyReviewInterruption(run *ReviewRun, plan DispatchPlan, tra
 	}
 	if value != "" {
 		run.sessionForRedaction = value
-		run.SessionDigest, e = saveReviewSession(s.Root, value)
+		run.SessionDigest, e = saveReviewSession(projectRoot, value)
 		if e != nil {
 			return "", "", e
 		}
@@ -522,14 +522,14 @@ func existingReviewContinuation(root string, r ReviewRun, runs []ReviewRun) (*Re
 // continued the session of an earlier member of its review group.
 var ErrCrossScopeContinuation = errors.New("cross-scope continuation")
 
-func (s Store) PlanReviewResume(id string) (DispatchPlan, error) {
+func (s DispatchPlanner) PlanReviewResume(id string) (DispatchPlan, error) {
 	return s.PlanReviewResumeContext(context.Background(), id)
 }
 
 // PlanReviewResumeContext is PlanReviewResume whose wait for another resume's
 // claim ends with ctx (spec pose-residuals-after-2026-11-28 R2).
-func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (DispatchPlan, error) {
-	runs, lost, e := s.ReadReviewRuns("")
+func (s DispatchPlanner) PlanReviewResumeContext(ctx context.Context, id string) (DispatchPlan, error) {
+	runs, lost, e := s.runs.ReadReviewRuns("")
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -548,10 +548,10 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if prior.Status != ReviewRunInterrupted || prior.Interruption == nil || !prior.Interruption.Resumable {
 		return DispatchPlan{}, fmt.Errorf("run is %s or not resumable", prior.Status)
 	}
-	if why := s.reviewRunTranscriptIntact(*prior); why != "" {
+	if why := s.transcript(*prior); why != "" {
 		return DispatchPlan{}, fmt.Errorf("resume: %s", why)
 	}
-	policy, _, e := s.LoadReviewersPolicyFor(prior.Kind)
+	policy, _, e := s.reviewers(prior.Kind)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -559,15 +559,15 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	if !ok || config.Resume == nil || len(config.Resume.Command) == 0 {
 		return DispatchPlan{}, fmt.Errorf("resume adapter declaration missing")
 	}
-	brief, e := s.renderPriorRunBrief(*prior)
+	brief, e := renderPriorRunBrief(s.pinned, *prior)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	bundle, e := Evidence(s).LoadReviewBundle(prior.BundleID)
+	bundle, e := s.bundle(prior.BundleID)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || !runCheckoutMatches(s.Root, bundle, prior.SealedCommit, prior.CheckoutBasis) {
+	if brief.Digest != prior.BriefDigest || bundle.BundleDigest != prior.BundleDigest || !runCheckoutMatches(s.root, bundle, prior.SealedCommit, prior.CheckoutBasis) {
 		return DispatchPlan{}, fmt.Errorf("resume bundle or brief digest changed")
 	}
 	batchSection := reviewBatchSection(prior.CheckoutBasis, prior.SealedCommit, prior.BatchCommits, prior.BatchTouched, prior.BatchCommitsRange)
@@ -585,7 +585,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 		return DispatchPlan{}, fmt.Errorf("%w: run %s ended %s after its session was nudged; dispatch a new session for its scope", ErrNudgedSessionExhausted, prior.RunID, cause)
 	}
 	brief.Text = nudge + brief.Text
-	origin, e := dispatchWorktreeIdentity(s.Root)
+	origin, e := dispatchWorktreeIdentity(s.root)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -603,7 +603,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	// (D16): a member's first round that continued it is not resumed from
 	// another process; it is reviewed again in a session of its own (review
 	// round 13, resume-enters-group-session).
-	if cross, cerr := s.crossScopeContinuation(*prior); cerr != nil || cross {
+	if cross, cerr := crossScopeContinuation(s.runs.reviewRunRecords, *prior); cerr != nil || cross {
 		err := fmt.Errorf("pose: run %s continued the session of review group %s, which only the process running the group continues; review the scope again in a session of its own: pose delegate review %s --group %s --reason \"the group run was interrupted\"", prior.RunID, prior.Group, prior.Scope, prior.Group)
 		// A proved cross-scope continuation is classified, so a batch seals
 		// the scope again and reviews it in a group of its own (batch round
@@ -613,10 +613,10 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 		}
 		return DispatchPlan{}, err
 	}
-	if e = s.checkDispatchOrigin(plan); e != nil {
+	if e = s.origin(plan); e != nil {
 		return DispatchPlan{}, e
 	}
-	existing, e := existingReviewContinuation(s.Root, *prior, runs)
+	existing, e := existingReviewContinuation(s.root, *prior, runs)
 	if e != nil {
 		var pending *PendingReviewContinuation
 		if errors.As(e, &pending) {
@@ -638,7 +638,7 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 		// Another resume takes the directory just before its claim: a claim
 		// that appears meanwhile makes this one pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
-		existing, pending := s.awaitContinuationClaim(ctx, *prior)
+		existing, pending := awaitContinuationClaim(s.root, s.runs.ReadReviewRuns, ctx, *prior)
 		if pending != nil {
 			plan.PendingContinuation = pending
 			return plan, nil
@@ -677,12 +677,12 @@ func (s Store) PlanReviewResumeContext(ctx context.Context, id string) (Dispatch
 	plan.processTimeout = timeout
 	// A continuation runs the same agent the attempt was routed to.
 	plan.Routing = prior.Routing
-	s.planImplementation(&plan, prior.Lead)
-	plan.provenance, e = s.prepareRunProvenance(plan, policy)
+	planImplementation(DelegationSettings{Root: s.root}, &plan, prior.Lead)
+	plan.provenance, e = prepareRunProvenance(s.root, s.files, plan, policy)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
-	plan.session, e = readReviewSession(s.Root, prior.SessionDigest)
+	plan.session, e = readReviewSession(s.root, prior.SessionDigest)
 	if e != nil {
 		return DispatchPlan{}, e
 	}
@@ -718,16 +718,16 @@ func ReviewResumeDelay(r ReviewRun, now time.Time, max time.Duration, jitter tim
 // A read of one scope judges the continuations of its own runs: one whose
 // run is kept with another scope's bundle is that scope's, and is judged
 // where every run is read (spec pose-evidence-ledgers-keyed-by-scope R2).
-func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []string {
-	files := s.fsys()
+func (s ReviewRunReader) reviewContinuationFindings(runs []ReviewRun, scope string) []string {
+	files := s.files
 	otherScope := func(id string) bool {
 		if scope == "" {
 			return false
 		}
-		keyed, ok, err := Evidence(s).keyedRunByID(id)
+		keyed, ok, err := s.evidence.keyedRunByID(id)
 		return err == nil && ok && keyed.Bundle.Scope != scope
 	}
-	entries, e := ledgerEntriesIn(files, s.Root, reviewContinuationsDir)
+	entries, e := ledgerEntriesIn(files, s.root, reviewContinuationsDir)
 	if e != nil {
 		return []string{e.Error()}
 	}
@@ -738,12 +738,12 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []stri
 	claims := map[string]reviewContinuation{}
 	receipts := map[string]reviewAttemptReceipt{}
 	losses := []string{}
-	budget := s.reviewInventory()
+	budget := reviewInventory(s.files, s.transcripts.inventory)
 	for _, entry := range entries {
 		if IsPublisherStaging(entry.Name()) {
 			continue
 		}
-		full := filepath.Join(InstancePath(s.Root, reviewContinuationsDir), entry.Name())
+		full := filepath.Join(InstancePath(s.root, reviewContinuationsDir), entry.Name())
 		if id, _, _ := strings.Cut(entry.Name(), "."); otherScope(id) {
 			continue
 		}
@@ -841,16 +841,16 @@ func (s Store) reviewContinuationFindings(runs []ReviewRun, scope string) []stri
 
 // PendingReviewInterruptions returns only the latest interrupted endpoint of each
 // attempt; the public summaries deliberately contain no vendor session material.
-func (s Store) PendingReviewInterruptions() ([]ReviewRunSummary, []string) {
-	return s.reviewInterruptedRuns(false)
+func (s DelegationHistory) PendingReviewInterruptions() ([]ReviewRunSummary, []string) {
+	return reviewInterruptedRuns(s.readRuns, false)
 }
 
-func (s Store) ReviewInterruptedRuns() ([]ReviewRunSummary, []string) {
-	return s.reviewInterruptedRuns(true)
+func (s DelegationHistory) ReviewInterruptedRuns() ([]ReviewRunSummary, []string) {
+	return reviewInterruptedRuns(s.readRuns, true)
 }
 
-func (s Store) reviewInterruptedRuns(includeContinued bool) ([]ReviewRunSummary, []string) {
-	runs, lost, e := s.ReadReviewRuns("")
+func reviewInterruptedRuns(readRuns reviewRunsReader, includeContinued bool) ([]ReviewRunSummary, []string) {
+	runs, lost, e := readRuns("")
 	if e != nil {
 		lost = append(lost, e.Error())
 	}

@@ -108,9 +108,9 @@ type ReviewPlanStructure struct {
 // plan asking it for a subject would be circular. The subject builder underneath
 // takes the scope, the mapped components and the integrity graph, and knows
 // nothing about plans.
-func (s Store) resolveReviewStructure(scope ScopeRef, components []ReviewPlanComponent) *ReviewPlanStructure {
+func (s reviewPlanning) resolveReviewStructure(scope ScopeRef, components []ReviewPlanComponent) *ReviewPlanStructure {
 	structure := &ReviewPlanStructure{}
-	graph, err := s.GetDeliveryIntegrity("")
+	graph, err := s.integrity("")
 	if err != nil {
 		structure.Reason = "delivery-integrity index is unavailable, so no subject is attributable; run `pose index`"
 		return structure
@@ -124,7 +124,7 @@ func (s Store) resolveReviewStructure(scope ScopeRef, components []ReviewPlanCom
 		structure.Reason = strings.Join(blockers, "; ")
 		return structure
 	}
-	report, err := AssessDesignDeltaIn(s.fsys(), s.Root, subject, scope.String(), DesignDeltaOptions{})
+	report, err := AssessDesignDeltaIn(s.files, s.root, subject, scope.String(), DesignDeltaOptions{})
 	if err != nil {
 		structure.Reason = err.Error()
 		return structure
@@ -186,9 +186,9 @@ type reviewDesignBasisNamespace struct {
 	HasSection   bool
 }
 
-func (s Store) reviewDesignBasisNamespace(scope ScopeRef) reviewDesignBasisNamespace {
+func resolveReviewDesignBasisNamespace(projectRoot string, sourceFS Files, readScope reviewScopeReader, scope ScopeRef) reviewDesignBasisNamespace {
 	ns := reviewDesignBasisNamespace{Requirements: map[string]bool{}, Reaches: map[string]bool{}, Known: map[string]bool{}}
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := readScope(scope)
 	if err != nil {
 		return ns
 	}
@@ -200,7 +200,7 @@ func (s Store) reviewDesignBasisNamespace(scope ScopeRef) reviewDesignBasisNames
 		for id := range constraints {
 			ns.Requirements[id], ns.Known[id], ns.Reaches[id] = true, true, true
 		}
-		report := ValidateDesignBasisIn(s.fsys(), spec.Body, s.Root)
+		report := ValidateDesignBasisIn(sourceFS, spec.Body, projectRoot)
 		if !report.HasSection {
 			continue
 		}
@@ -236,7 +236,7 @@ func (s Store) reviewDesignBasisNamespace(scope ScopeRef) reviewDesignBasisNames
 // reviewStructuralCausalityBlockers enforces the mapping obligation for one
 // attempt. It runs only for a bundle sealed under the structural-causality
 // contract, so the attestations recorded before it keep their verdict.
-func (s Store) reviewStructuralCausalityBlockers(scopeRef string, structure *ReviewPlanStructure, required map[string]ReviewPlanCriterion, dispositions []ReviewCriterion) []string {
+func reviewStructuralCausalityBlockers(projectRoot string, sourceFS Files, readScope reviewScopeReader, scopeRef string, structure *ReviewPlanStructure, required map[string]ReviewPlanCriterion, dispositions []ReviewCriterion) []string {
 	if structure == nil || len(structure.Material) == 0 {
 		return nil
 	}
@@ -252,7 +252,7 @@ func (s Store) reviewStructuralCausalityBlockers(scopeRef string, structure *Rev
 	for _, fact := range structure.Material {
 		facts[fact.ID] = fact
 	}
-	namespace := s.reviewDesignBasisNamespace(scope)
+	namespace := resolveReviewDesignBasisNamespace(projectRoot, sourceFS, readScope, scope)
 	blockers := []string{}
 	for _, id := range owners {
 		disposition := ReviewCriterion{}
@@ -346,4 +346,30 @@ func describeMappingDelta(value string) string {
 		value = value[:64]
 	}
 	return strconv.Quote(value)
+}
+
+type reviewPlanning struct {
+	spec                func(string) (*Spec, error)
+	readReviewBundles   func(scope string) (ReviewBundlesRead, error)
+	listRoadmaps        func() ([]Roadmap, error)
+	root                string
+	files               Files
+	soleMember          func(ScopeRef) (string, bool)
+	lastOpenMember      func(string, Milestone, string) bool
+	integrity           deliveryIntegrityReader
+	reviewBundleSubject func(scope ScopeRef, components []ReviewPlanComponent, graph DeliveryIntegrityGraph, blockers []string) (ReviewBundleSubject, []ReviewBundleInput, []string, error)
+}
+
+func reviewPlanningFor(s Store) reviewPlanning {
+	return reviewPlanning{
+		spec:                Specs(s).Get,
+		readReviewBundles:   ReviewArchiveFor(s).ReadReviewBundles,
+		listRoadmaps:        Roadmaps(s.Root, s.FS).List,
+		root:                s.Root,
+		files:               FilesOrNative(s.FS),
+		soleMember:          closeoutMembersFor(s).soleMemberOf,
+		lastOpenMember:      closeoutMembersFor(s).lastOpenMemberOf,
+		integrity:           DeliveryFor(s).GetDeliveryIntegrity,
+		reviewBundleSubject: bundleViewFor(s).reviewBundleSubject,
+	}
 }

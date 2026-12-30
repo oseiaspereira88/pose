@@ -23,7 +23,7 @@ func TestLegacyNewUsesAuthorizedDerivedIdentityForItsDefaultRoot(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	ts := httptest.NewServer(server.Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, response := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_closeout_state","arguments":{"scope":"spec:alpha"}}}`)

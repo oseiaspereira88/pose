@@ -19,16 +19,16 @@ const ReviewLimitationDelegationDisabled = "delegated-review-disabled"
 
 // DelegatedReviewExecutionRequired includes the protected review of a change
 // that disables an adopted baseline; unrelated off-capability work stays off.
-func (s Store) DelegatedReviewExecutionRequired(target string) (bool, error) {
-	p, err := s.GetReviewPolicy()
+func (s DelegationService) DelegatedReviewExecutionRequired(target string) (bool, error) {
+	p, err := s.policy()
 	if err != nil || p.DelegatedReview {
 		return p.DelegatedReview, err
 	}
 	if strings.HasPrefix(target, "rvb-") {
-		bundle, err := Evidence(s).LoadReviewBundle(target)
+		bundle, err := s.bundle(target)
 		return bundle.Payload.Plan.DelegatedRunProofRequired, err
 	}
-	bundle, err := s.CurrentReviewBundle(target)
+	bundle, err := s.current(target)
 	return bundle != nil && bundle.Payload.Plan.DelegatedRunProofRequired, err
 }
 
@@ -41,14 +41,14 @@ func delegatedReviewCatalogEntry() CatalogEntry {
 			if err := ValidateDelegationPaths(root); err != nil {
 				return err.Error()
 			}
-			policy, _, found, err := (Store{Root: root, FS: docs.FS}).LoadDelegationPolicy()
+			policy, _, found, err := (DelegationSettings{Root: root}).LoadDelegationPolicy()
 			if err != nil {
 				return "delegation policy is invalid: " + err.Error()
 			}
 			if !found || len(policy.Agents) == 0 {
 				return "configure at least one agent in .pose/policy/delegation.json before adopting delegated-review"
 			}
-			if err := (Store{Root: root, FS: docs.FS}).ValidateDelegatedReviewActivation(policy, docs); err != nil {
+			if err := (ReviewSettings{Root: root, FS: docs.FS}).ValidateDelegatedReviewActivation(policy, docs); err != nil {
 				return err.Error()
 			}
 			return ""
@@ -84,7 +84,7 @@ func delegatedReviewCatalogEntry() CatalogEntry {
 
 // ValidateDelegatedReviewActivation validates the actual executor and exact pin,
 // not merely the presence of some issuer or a syntactically valid agent map.
-func (s Store) ValidateDelegatedReviewActivation(policy DelegationPolicy, docs PolicyDocs) error {
+func (s ReviewSettings) ValidateDelegatedReviewActivation(policy DelegationPolicy, docs PolicyDocs) error {
 	usable := false
 	for _, agent := range policy.Agents {
 		usable = usable || len(agent.Commands[DelegationAccessRead]) > 0
@@ -98,7 +98,7 @@ func (s Store) ValidateDelegatedReviewActivation(policy DelegationPolicy, docs P
 	if err := validateDelegationPolicy(policy); err != nil {
 		return err
 	}
-	project, found, err := ReadProjectFileIn(s.fsys(), s.Root)
+	project, found, err := ReadProjectFileIn(FilesOrNative(s.FS), s.Root)
 	if err != nil || !found {
 		return fmt.Errorf("a declared project identity is required")
 	}
@@ -138,27 +138,27 @@ func delegationDecisionChanged(d PolicyDocs) bool {
 // configuration at apply, then checks the same bytes after publication. An
 // uncooperative filesystem writer cannot be locked out; an observed replacement
 // fails closed and disables only our own still-unchanged published decision.
-func (d PolicyDocs) publishDelegationActivation(store Store, review []byte) error {
-	return d.publishDelegationActivationReading(store, review, ReadReviewAdapterFile)
+func (d PolicyDocs) publishDelegationActivation(settings ReviewSettings, review []byte) error {
+	return d.publishDelegationActivationReading(settings, review, ReadReviewAdapterFile)
 }
 
-func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byte, read func(string, int64) ([]byte, error)) error {
-	unlock, err := store.lockPrivateName("adoption-locks", "delegated-review")
+func (d PolicyDocs) publishDelegationActivationReading(settings ReviewSettings, review []byte, read func(string, int64) ([]byte, error)) error {
+	unlock, err := lockPrivateName((DelegationActivity{Root: settings.Root}).DelegationPrivateDir, "adoption-locks", "delegated-review")
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	if err := ValidateDelegationPaths(store.Root); err != nil {
+	if err := ValidateDelegationPaths(settings.Root); err != nil {
 		return err
 	}
-	_, path, found, err := store.LoadDelegationPolicy()
+	_, path, found, err := (DelegationSettings{Root: settings.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
 	if !found {
 		return fmt.Errorf("delegation policy disappeared before activation")
 	}
-	before, err := read(InstancePath(store.Root, path), 1<<20)
+	before, err := read(InstancePath(settings.Root, path), 1<<20)
 	if err != nil {
 		return err
 	}
@@ -177,19 +177,19 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 	if err != nil {
 		return err
 	}
-	if err := store.ValidateDelegatedReviewActivation(policy, d); err != nil {
+	if err := settings.ValidateDelegatedReviewActivation(policy, d); err != nil {
 		return err
 	}
-	target := filepath.Join(store.Root, InstanceRel(store.Root, "policy/review.json"))
+	target := filepath.Join(settings.Root, InstanceRel(settings.Root, "policy/review.json"))
 	var unsynced error
-	if err := store.fsys().Publish(target, review, 0o644, PublishAuthoritative, d.reviewRead); err != nil {
+	if err := FilesOrNative(settings.FS).Publish(target, review, 0o644, PublishAuthoritative, d.reviewRead); err != nil {
 		if !errors.Is(err, ErrPublishUnsynced) {
 			return fmt.Errorf("activation publication failed; inspect the current decision before retrying: %w", err)
 		}
 		unsynced = err
 	}
-	after, readErr := read(InstancePath(store.Root, path), 1<<20)
-	_, currentPath, currentFound, policyErr := store.LoadDelegationPolicy()
+	after, readErr := read(InstancePath(settings.Root, path), 1<<20)
+	_, currentPath, currentFound, policyErr := (DelegationSettings{Root: settings.Root}).LoadDelegationPolicy()
 	if readErr == nil && bytes.Equal(before, after) && policyErr == nil && currentFound && currentPath == path {
 		if unsynced != nil {
 			return fmt.Errorf("activation published; inspect its unconfirmed durability before relying on persistence: %w", unsynced)
@@ -206,7 +206,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 		return err
 	}
 	raw = append(raw, '\n')
-	if err := store.fsys().Publish(target, raw, 0o644, PublishAuthoritative, ExpectBytes(review, true)); err != nil {
+	if err := FilesOrNative(settings.FS).Publish(target, raw, 0o644, PublishAuthoritative, ExpectBytes(review, true)); err != nil {
 		if errors.Is(err, ErrPublishUnsynced) {
 			// The rollback took effect, but this activation still failed. Do not
 			// expose the durability sentinel as a successful activation outcome.
@@ -239,7 +239,7 @@ func ValidateDelegationPaths(root string) error {
 // EscalateUnavailableDelegation raises the existing maintainer decision without
 // opening a run, consuming a slot or silently weakening an adopted contract.
 // Preview callers must not call it.
-func (s Store) EscalateUnavailableDelegation(target, purpose, reason string, now time.Time) (string, error) {
+func (s DelegationService) EscalateUnavailableDelegation(target, purpose, reason string, now time.Time) (string, error) {
 	return s.EscalateUnavailableDelegationContext(context.Background(), target, purpose, reason, now)
 }
 
@@ -247,7 +247,7 @@ func (s Store) EscalateUnavailableDelegation(target, purpose, reason string, now
 // publishes nothing once ctx is done: a cancelled dispatch, a review group
 // interrupted while a member prepared, records no maintainer request (spec
 // pose-review-groups-share-a-session, review round 16).
-func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target, purpose, reason string, now time.Time) (string, error) {
+func (s DelegationService) EscalateUnavailableDelegationContext(ctx context.Context, target, purpose, reason string, now time.Time) (string, error) {
 	if err := ctx.Err(); err != nil {
 		return "", err
 	}
@@ -259,7 +259,7 @@ func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target,
 	if err != nil {
 		return "", err
 	}
-	r, err := s.PrepareActionRequest(ActionRequest{
+	r, err := s.prepare(ActionRequest{
 		Origin: m.Scope, Kind: ActionDelegatedReview, Review: &m,
 		Question:    "Obtain the delegated " + purpose + " of " + m.Scope,
 		RequestedBy: ActionPrincipal{Principal: "agent:pose-engine"},
@@ -268,7 +268,7 @@ func (s Store) EscalateUnavailableDelegationContext(ctx context.Context, target,
 	if err != nil {
 		return "", err
 	}
-	if s.PersonRequiredByPlan(m) {
+	if s.needsPerson(m) {
 		if err := ctx.Err(); err != nil {
 			return "", err
 		}

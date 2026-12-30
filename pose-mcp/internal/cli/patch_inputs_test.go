@@ -50,7 +50,7 @@ func TestPatchExternalPublication(t *testing.T) {
 			t.Fatal(out)
 		}
 		store := posemodel.Store{Root: root}
-		before := store.ReadIndexGeneration()
+		before := posemodel.IndexReads(store).ReadIndexGeneration()
 		if before.Status != posemodel.IndexGenerationCurrent {
 			t.Fatal(before.Status)
 		}
@@ -83,7 +83,7 @@ func TestPatchExternalPublication(t *testing.T) {
 		}
 		code, out := runPose(t, root, "index")
 		posemodel.IndexPublishFault = saved
-		after := store.ReadIndexGeneration()
+		after := posemodel.IndexReads(store).ReadIndexGeneration()
 		if !touched || code == 0 || !strings.Contains(out, "attribute source") || after.Descriptor.GenerationID != before.Descriptor.GenerationID {
 			t.Fatalf("missing=%v touched=%v code=%d %.850s", missing, touched, code, out)
 		}

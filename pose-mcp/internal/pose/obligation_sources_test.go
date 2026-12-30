@@ -46,7 +46,7 @@ func TestAttentionSourceDocsReviewMarksAreOwed(t *testing.T) {
 {"at":"2026-10-02T00:00:00Z","doc":"docs/old.md","kind":"marked","trigger":"spec:demo"}
 {"at":"2026-10-03T00:00:00Z","doc":"docs/old.md","kind":"resolved","outcome":"no_change_needed","reason":"unaffected"}
 `)
-	items := validSourceObligations(t)(Store{Root: root}.docsReviewObligations("proj.test"))
+	items := validSourceObligations(t)(docsProjectionFor(Store{Root: root}).docsReviewObligations("proj.test"))
 	if len(items) != 1 || items[0].Source.Detail != "docs/guide.md" || items[0].Recipient.Principal != "@docs-team" || items[0].Waiting != WaitingActor {
 		t.Fatalf("docs review obligations = %+v", items)
 	}
@@ -57,7 +57,7 @@ func TestAttentionSourceCapabilityTriggersAreOwed(t *testing.T) {
 	root := t.TempDir()
 	writeSourceFixture(t, root, ".pose/capabilities/assessment.md", strings.Replace(validAssessment, "- gaps: RBAC mapping open; retrieval is lexical\n", "- gaps: RBAC mapping open; retrieval is lexical\n- stale: since=2026-10-02T00:00:00Z;trigger=spec:demo\n", 1))
 	store := Store{Root: root}
-	assessment, err := store.LoadCapabilityAssessment()
+	assessment, err := Capabilities(store).LoadCapabilityAssessment()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,7 +67,7 @@ func TestAttentionSourceCapabilityTriggersAreOwed(t *testing.T) {
 			stale++
 		}
 	}
-	items := validSourceObligations(t)(store.capabilityTriggerObligations("proj.test"))
+	items := validSourceObligations(t)(capabilityTriggerObligations(Capabilities(store), "proj.test"))
 	if len(items) != stale || stale == 0 {
 		t.Fatalf("capability obligations = %+v (stale mechanisms %d)", items, stale)
 	}
@@ -99,13 +99,13 @@ func TestAttentionSourceReleaseQueueSkipsSupersededReleases(t *testing.T) {
 	writeSourceFixture(t, root, ".pose/releases/v1.1.0/events.jsonl", journal.String())
 	writeSourceFixture(t, root, ".pose/releases/v1.0.0/events.jsonl", `{"version":"v1.0.0","state":"failed"}
 `)
-	items := validSourceObligations(t)(Store{Root: root}.releaseQueueObligations("proj.test"))
+	items := validSourceObligations(t)(releaseQueueObligations(ReleaseHistory(Store{Root: root}).GetReleaseStatus, "proj.test"))
 	if len(items) != 1 || items[0].Source.Detail != "v1.2.0" || items[0].ReasonCode != "release-prepared" {
 		t.Fatalf("release queue = %+v", items)
 	}
 	// A verified release whose tag does not hold an intact snapshot does not retire the older ones.
 	relGit(t, root, "tag", "-d", "v1.1.0")
-	if items := validSourceObligations(t)(Store{Root: root}.releaseQueueObligations("proj.test")); len(items) < 2 {
+	if items := validSourceObligations(t)(releaseQueueObligations(ReleaseHistory(Store{Root: root}).GetReleaseStatus, "proj.test")); len(items) < 2 {
 		t.Fatalf("a verified claim without a tag retired the queue: %+v", items)
 	}
 	relGit(t, root, "tag", "v1.1.0", r.headCommit(t, "v1.1.0"))
@@ -119,7 +119,7 @@ func TestAttentionSourceReleaseQueueSkipsSupersededReleases(t *testing.T) {
 	}
 	tagEvent, _ := json.Marshal(NewReleaseEvent(evidence.Version, "tagged", evidence, time.Now()))
 	writeSourceFixture(t, root, ".pose/releases/v1.3.0/events.jsonl", string(tagEvent)+"\n")
-	items = validSourceObligations(t)(Store{Root: root}.releaseQueueObligations("proj.test"))
+	items = validSourceObligations(t)(releaseQueueObligations(ReleaseHistory(Store{Root: root}).GetReleaseStatus, "proj.test"))
 	if len(items) != 1 || items[0].Source.Detail != "v1.3.0" || items[0].ReasonCode != "release-tagged" {
 		t.Fatalf("release queue after a later tag = %+v", items)
 	}
@@ -134,7 +134,7 @@ func TestAttentionSourceOverdueFindingsAreOwed(t *testing.T) {
 	}
 	record("rvw-old", "2026-09-01T00:00:00Z", "- stale-risk [accepted-risk] severity:low action:a owner:@old rationale:r review_by:2026-09-02\n")
 	record("rvw-new", "2026-10-01T00:00:00Z", "- due-risk [accepted-risk] severity:low action:a owner:@team rationale:r review_by:2026-10-05\n- later-risk [accepted-risk] severity:low action:a owner:@team rationale:r review_by:2026-12-01\n")
-	items := validSourceObligations(t)(Store{Root: root}.findingObligations("proj.test", time.Date(2026, 10, 9, 0, 0, 0, 0, time.UTC), nil, "", nil))
+	items := validSourceObligations(t)(findingObligations((ReviewRecords{Root: root}).ReadReviewAttempts, "proj.test", time.Date(2026, 10, 9, 0, 0, 0, 0, time.UTC), nil, "", nil))
 	if len(items) != 1 || !strings.HasSuffix(items[0].Source.Detail, "/due-risk") || items[0].Recipient.Principal != "@team" {
 		t.Fatalf("finding obligations = %+v", items)
 	}

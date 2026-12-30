@@ -304,7 +304,7 @@ func inferSuggestDomain(root, pathHint string, operationFiles ...posepkg.Files) 
 			return "k8s", "hint-path", ""
 		}
 	}
-	raw, _, e := posepkg.Store{Root: root, FS: files}.ReadIndex("repo-map.json")
+	raw, _, e := posepkg.IndexReads(posepkg.Store{Root: root, FS: files}).ReadIndex("repo-map.json")
 	if e != nil {
 		return "", "repo-map-unavailable", "the repo-map could not be read (" + e.Error() + ")"
 	}
@@ -647,7 +647,7 @@ func cmdSuggestChanges(root, changeRange string, jsonOut bool, stdout, stderr io
 	if changeRange != "" {
 		source = "commits " + changeRange
 	}
-	need, err := posepkg.Store{Root: root}.SpecNeedForRange(source, changeRange, paths)
+	need, err := posepkg.Needs(posepkg.Store{Root: root}).SpecNeedForRange(source, changeRange, paths)
 	if err != nil {
 		r.Failure("pose suggest --changes: " + err.Error())
 		return 1

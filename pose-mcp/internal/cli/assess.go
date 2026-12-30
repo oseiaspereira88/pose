@@ -114,8 +114,8 @@ func cmdAssess(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func assessInit(root string, stdout, stderr io.Writer, locale cliLocale) int {
-	store := pose.Store{Root: root}
-	path := store.CapabilityAssessmentPath()
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	path := capabilities.CapabilityAssessmentPath()
 	if _, err := os.Stat(path); err == nil {
 		fmt.Fprintf(stderr, cliText(locale,
 			"Error: %s already exists; edit it instead of re-initializing\n",
@@ -166,15 +166,15 @@ type assessReport struct {
 // runAssessValidation is the shared R6 validation: structure, evidence,
 // stable-id contract, staleness. It never writes.
 func runAssessValidationIn(files pose.Files, root string) (*assessReport, error) {
-	store := pose.Store{Root: root, FS: files}
-	assessment, err := store.LoadCapabilityAssessment()
+	capabilities := pose.Capabilities(pose.Store{Root: root, FS: files})
+	assessment, err := capabilities.LoadCapabilityAssessment()
 	if err != nil {
 		return nil, err
 	}
 	report := &assessReport{Path: assessment.Path, Mechanisms: len(assessment.Mechanisms), AssessedAt: assessment.AssessedAt}
-	report.Errors = append(report.Errors, store.ValidateCapabilityEvidence(assessment)...)
+	report.Errors = append(report.Errors, capabilities.ValidateCapabilityEvidence(assessment)...)
 
-	history, err := pose.LoadCapabilityHistoryIn(files, store.CapabilityHistoryPath())
+	history, err := pose.LoadCapabilityHistoryIn(files, capabilities.CapabilityHistoryPath())
 	if err != nil {
 		return nil, err
 	}
@@ -262,8 +262,8 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 			"Erro: corrija os erros de validação antes do snapshot"))
 		return 1
 	}
-	store := pose.Store{Root: root}
-	raw, err := os.ReadFile(store.CapabilityAssessmentPath())
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	raw, err := os.ReadFile(capabilities.CapabilityAssessmentPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
@@ -303,13 +303,13 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 		Scores:         assessment.ScoresOf(),
 		ClearedStale:   clearedStale,
 	}
-	history, err := pose.LoadCapabilityHistory(store.CapabilityHistoryPath())
+	history, err := pose.LoadCapabilityHistory(capabilities.CapabilityHistoryPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
 	}
 	if len(clearedStale) > 0 {
-		if err := os.WriteFile(store.CapabilityAssessmentPath(), []byte(content), 0o644); err != nil {
+		if err := os.WriteFile(capabilities.CapabilityAssessmentPath(), []byte(content), 0o644); err != nil {
 			fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 			return 1
 		}
@@ -327,7 +327,7 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
 	}
-	f, err := os.OpenFile(store.CapabilityHistoryPath(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
+	f, err := os.OpenFile(capabilities.CapabilityHistoryPath(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
@@ -383,8 +383,8 @@ func assessDiff(root string, args []string, stdout, stderr io.Writer, locale cli
 	if against != "" {
 		return assessAgainst(root, against, asJSON, stdout, stderr, locale)
 	}
-	store := pose.Store{Root: root}
-	history, err := pose.LoadCapabilityHistory(store.CapabilityHistoryPath())
+	capabilities := pose.Capabilities(pose.Store{Root: root})
+	history, err := pose.LoadCapabilityHistory(capabilities.CapabilityHistoryPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff: %v\n", err)
 		return 1
@@ -502,12 +502,12 @@ func assessAgainst(root, projectID string, asJSON bool, stdout, stderr io.Writer
 			"Erro: projeto %q não é um root autorizado (self, scan de HARNE8_PROJECTS_DIR, ou POSE_PROJECT_ROOTS)\n"), projectID)
 		return 1
 	}
-	local, err := pose.Store{Root: root}.LoadCapabilityAssessment()
+	local, err := pose.Capabilities(pose.Store{Root: root}).LoadCapabilityAssessment()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff --against: local: %v\n", err)
 		return 1
 	}
-	other, err := pose.Store{Root: otherRoot}.LoadCapabilityAssessment()
+	other, err := pose.Capabilities(pose.Store{Root: otherRoot}).LoadCapabilityAssessment()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff --against: %s: %v\n", projectID, err)
 		return 1
@@ -561,17 +561,17 @@ func formatCell(score, target int, present bool) string {
 // Freshly scanned components win; the rest keep their last known state so the
 // consolidated view stays repository-wide. Ordering is by slug so the generated
 // artifacts stay deterministic.
-func mergeWithPersistedComponentStates(store pose.Store, scanned []*pose.ComponentDiscoveryState) []*pose.ComponentDiscoveryState {
+func mergeWithPersistedComponentStates(assessments pose.ComponentAssessments, scanned []*pose.ComponentDiscoveryState) []*pose.ComponentDiscoveryState {
 	bySlug := make(map[string]*pose.ComponentDiscoveryState, len(scanned))
 	for _, state := range scanned {
 		bySlug[state.ComponentSlug] = state
 	}
-	entries, err := os.ReadDir(store.ComponentStateDir())
+	entries, err := os.ReadDir(assessments.ComponentStateDir())
 	if err != nil {
 		if !os.IsNotExist(err) {
 			// The persisted states are there and cannot be listed: say so in the
 			// consolidation instead of publishing the fresh components as the repository.
-			bySlug["(persisted-states)"] = unreadableComponentState("(persisted-states)", store.ComponentStateDir(), err)
+			bySlug["(persisted-states)"] = unreadableComponentState("(persisted-states)", assessments.ComponentStateDir(), err)
 			return sortedComponentStates(bySlug)
 		}
 		return scanned
@@ -584,11 +584,11 @@ func mergeWithPersistedComponentStates(store pose.Store, scanned []*pose.Compone
 		if _, fresh := bySlug[slug]; fresh {
 			continue
 		}
-		state, err := store.LoadComponentState(slug)
+		state, err := assessments.LoadComponentState(slug)
 		if err != nil || state == nil {
 			// A persisted state that cannot be read is a component the consolidation
 			// cannot describe, not one that is not there; no metrics are invented for it.
-			bySlug[slug] = unreadableComponentState(slug, filepath.Join(store.ComponentStateDir(), entry.Name()), err)
+			bySlug[slug] = unreadableComponentState(slug, filepath.Join(assessments.ComponentStateDir(), entry.Name()), err)
 			continue
 		}
 		bySlug[slug] = state
@@ -656,14 +656,14 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 	}
 	persist, persistNote := assessPersists(root, args)
 
-	store := pose.Store{Root: root}
+	assessments := pose.Assessments(pose.Store{Root: root})
 	var targets []string
 
 	if targetComp != "" {
 		targets = []string{targetComp}
 	} else {
 		// Dynamically discover components via POSE module metadata or manifest inspection
-		targets = store.FindComponentDirectories()
+		targets = assessments.FindComponentDirectories()
 		if len(targets) == 0 {
 			targets = []string{"."}
 		}
@@ -672,9 +672,9 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 	var results []*pose.ComponentDiscoveryState
 	for _, t := range targets {
 		if ifStale {
-			fresh := store.ComponentAssessmentFreshness(t)
+			fresh := assessments.ComponentAssessmentFreshness(t)
 			if fresh.State == pose.AssessmentFresh {
-				if reused, err := store.LoadComponentState(fresh.Component); err == nil && reused != nil {
+				if reused, err := assessments.LoadComponentState(fresh.Component); err == nil && reused != nil {
 					decisions[reused.ComponentSlug] = "reused (content, engine and matrix unchanged)"
 					results = append(results, reused)
 					continue
@@ -682,13 +682,13 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 			}
 			decisions[fresh.Component] = "refreshed (" + fresh.State + ": " + strings.Join(fresh.Reasons, "; ") + ")"
 		}
-		state, err := store.DiscoverComponent(t)
+		state, err := assessments.DiscoverComponent(t)
 		if err != nil {
 			fmt.Fprintf(stderr, "pose assess discover %s: %v\n", t, err)
 			return 1
 		}
 		if persist {
-			if err := store.SaveComponentState(state); err != nil {
+			if err := assessments.SaveComponentState(state); err != nil {
 				fmt.Fprintf(stderr, "pose assess discover save %s: %v\n", t, err)
 				return 1
 			}
@@ -702,10 +702,10 @@ func assessDiscover(root string, args []string, stdout, stderr io.Writer, locale
 	// per-component report and state file orphaned on disk.
 	consolidated := results
 	if targetComp != "" {
-		consolidated = mergeWithPersistedComponentStates(store, results)
+		consolidated = mergeWithPersistedComponentStates(assessments, results)
 	}
 	if persist {
-		if err := store.GenerateConsolidatedAssessment(consolidated); err != nil {
+		if err := assessments.GenerateConsolidatedAssessment(consolidated); err != nil {
 			fmt.Fprintf(stderr, "pose assess discover consolidate: %v\n", err)
 			return 1
 		}
@@ -781,7 +781,7 @@ func updateProjectStateArchitecture(root string, current []*pose.ComponentDiscov
 			// The loader that validates a state is the one that reads it here too: a record
 			// of a format this engine does not read, or that names no component, is not a
 			// component with zero debt.
-			state, loadErr := (pose.Store{Root: root}).LoadComponentState(strings.TrimSuffix(entry.Name(), ".json"))
+			state, loadErr := pose.Assessments(pose.Store{Root: root}).LoadComponentState(strings.TrimSuffix(entry.Name(), ".json"))
 			if loadErr != nil || state == nil {
 				unreadable++
 				continue
@@ -883,8 +883,8 @@ func assessIntegrate(root string, args []string, stdout, stderr io.Writer, local
 		}
 	}
 
-	store := pose.Store{Root: root}
-	matrix, err := store.AnalyzeIntegrations()
+	assessments := pose.Assessments(pose.Store{Root: root})
+	matrix, err := assessments.AnalyzeIntegrations()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess integrate: %v\n", err)
 		return 1
@@ -892,7 +892,7 @@ func assessIntegrate(root string, args []string, stdout, stderr io.Writer, local
 
 	persist, persistNote := assessPersists(root, args)
 	if persist {
-		if err := store.SaveIntegrationMatrix(matrix); err != nil {
+		if err := assessments.SaveIntegrationMatrix(matrix); err != nil {
 			fmt.Fprintf(stderr, "pose assess integrate save: %v\n", err)
 			return 1
 		}
@@ -942,8 +942,8 @@ func assessTechDebt(root string, args []string, stdout, stderr io.Writer, locale
 		}
 	}
 
-	store := pose.Store{Root: root}
-	report, err := store.AnalyzeTechDebt()
+	debt := pose.Debt(pose.Store{Root: root})
+	report, err := debt.AnalyzeTechDebt()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess tech-debt: %v\n", err)
 		return 1
@@ -951,7 +951,7 @@ func assessTechDebt(root string, args []string, stdout, stderr io.Writer, locale
 
 	persist, persistNote := assessPersists(root, args)
 	if persist {
-		if err := store.SaveTechDebtReport(report); err != nil {
+		if err := debt.SaveTechDebtReport(report); err != nil {
 			fmt.Fprintf(stderr, "pose assess tech-debt save: %v\n", err)
 			return 1
 		}

@@ -24,7 +24,7 @@ func TestToolsCall_Obligations_ReturnsReportWithCoverage(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_obligations","arguments":{"kind":"dependency"}}}`)
 	sc, _ := out.Result["structuredContent"].(map[string]any)
@@ -33,7 +33,7 @@ func TestToolsCall_Obligations_ReturnsReportWithCoverage(t *testing.T) {
 	if len(obligations) != 1 || len(coverage) == 0 || sc["complete"] != false || sc["attention"] == nil {
 		t.Fatalf("pose_obligations: %+v", sc)
 	}
-	direct, err := pose.Store{Root: root}.ProjectObligations(pose.ObligationQuery{Category: pose.ObligationDependency})
+	direct, err := pose.ObligationsFor(pose.Store{Root: root}).ProjectObligations(pose.ObligationQuery{Category: pose.ObligationDependency})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -50,7 +50,7 @@ func TestToolsCall_SpecReadiness_PhasesBesideLegacyReady(t *testing.T) {
 	p := filepath.Join(root, ".pose/specs/2026-10-01-base.md")
 	_ = os.MkdirAll(filepath.Dir(p), 0o755)
 	_ = os.WriteFile(p, []byte("---\nslug: base\nstatus: draft\n---\n\n# Spec: base\n"), 0o644)
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, plain := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_spec_readiness","arguments":{"slug":"base"}}}`)
 	sc, _ := plain.Result["structuredContent"].(map[string]any)
@@ -77,11 +77,11 @@ func TestToolsCall_CloseoutState_CarriesTheGovernedEffect(t *testing.T) {
 	write(".pose/specs/2026-10-04-storage.md", "---\nslug: storage\nstatus: in-progress\n---\n\n# Spec: storage\n\n- R4: x\n")
 	write(".pose/policy/review.json", `{"schema_version":2,"enabled":false,"profiles":{"spec":"spec-closeout@1"},"agency_readiness_version":1}`)
 	store := pose.Store{Root: root}
-	if _, err := store.OpenActionRequest(pose.ActionRequest{Origin: "spec:storage", Kind: pose.ActionApproval, Question: "Close?", Subject: &pose.ActionSubject{Node: pose.NodeRef{Artifact: "self"}}, RequestedBy: pose.ActionPrincipal{Principal: "agent:a"},
+	if _, err := pose.ActionWrites(store).OpenActionRequest(pose.ActionRequest{Origin: "spec:storage", Kind: pose.ActionApproval, Question: "Close?", Subject: &pose.ActionSubject{Node: pose.NodeRef{Artifact: "self"}}, RequestedBy: pose.ActionPrincipal{Principal: "agent:a"},
 		Targets: []pose.NodeRef{{Artifact: "self"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseCloseout, Mode: pose.EffectBlock}}}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(store).Handler("", ""))
+	ts := httptest.NewServer(New(store.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_closeout_state","arguments":{"scope":"spec:storage"}}}`)
 	sc, _ := out.Result["structuredContent"].(map[string]any)

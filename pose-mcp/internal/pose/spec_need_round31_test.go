@@ -31,10 +31,10 @@ func TestAFlatStatusSpecIsReadByItsFrontmatter(t *testing.T) {
 	head, _ := git("rev-parse", "HEAD")
 	commit := string(head[:len(head)-1])
 	s := Store{Root: root}
-	if done, err := s.specDoneAtParent(git, commit, "status", ""); err != nil || done {
+	if done, err := specDoneAtParent(s.Root, git, commit, "status", ""); err != nil || done {
 		t.Fatalf("Q13: a flat status.md in progress was judged closed: %v %v", done, err)
 	}
-	if done, err := s.specDoneAtParent(git, commit, "gamma", ""); err != nil || !done {
+	if done, err := specDoneAtParent(s.Root, git, commit, "gamma", ""); err != nil || !done {
 		t.Fatalf("Q13: a split directory's STATUS.md is no longer read: %v %v", done, err)
 	}
 }
@@ -47,7 +47,7 @@ func TestSpecNeedListsTheCatalogueOnce(t *testing.T) {
 	previous := specCatalogueListed
 	specCatalogueListed = func(string) { listings++ }
 	t.Cleanup(func() { specCatalogueListed = previous })
-	if _, err := (Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go", "lib/shared.go"}); err != nil {
+	if _, err := Needs(Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go", "lib/shared.go"}); err != nil {
 		t.Fatal(err)
 	}
 	if listings > 1 {
@@ -63,7 +63,7 @@ func TestSpecNeedScansTheCatalogueOnce(t *testing.T) {
 	previous := specSnapshotServed
 	specSnapshotServed = func(n int) { scanned += n; scans++ }
 	t.Cleanup(func() { specSnapshotServed = previous })
-	if _, err := (Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go"}); err != nil {
+	if _, err := Needs(Store{Root: root}).SpecNeedFor("paths", []string{"lib/a.go"}); err != nil {
 		t.Fatal(err)
 	}
 	if scans > 2 {

@@ -45,39 +45,39 @@ func commitAll(t *testing.T, root, message string) {
 
 func TestAssessmentFreshnessFollowsTheBindingNotTheClock(t *testing.T) {
 	s := freshnessFixture(t)
-	if f := s.ComponentAssessmentFreshness("svc"); f.State != AssessmentMissing {
+	if f := Assessments(s).ComponentAssessmentFreshness("svc"); f.State != AssessmentMissing {
 		t.Fatalf("no assessment yet: %+v", f)
 	}
-	state, err := s.DiscoverComponent("svc")
+	state, err := Assessments(s).DiscoverComponent("svc")
 	if err != nil || state.Binding == nil {
 		t.Fatalf("discovery did not bind: %+v %v", state, err)
 	}
-	if err := s.SaveComponentState(state); err != nil {
+	if err := Assessments(s).SaveComponentState(state); err != nil {
 		t.Fatal(err)
 	}
 	commitAll(t, s.Root, "assessment")
-	if f := s.ComponentAssessmentFreshness("svc"); f.State != AssessmentFresh {
+	if f := Assessments(s).ComponentAssessmentFreshness("svc"); f.State != AssessmentFresh {
 		t.Fatalf("an unchanged component must be reused: %+v", f)
 	}
 	// A change in an unrelated area keeps it fresh.
 	_ = os.WriteFile(filepath.Join(s.Root, "other/README.md"), []byte("# other, edited\n"), 0o644)
 	commitAll(t, s.Root, "unrelated")
-	if f := s.ComponentAssessmentFreshness("svc"); f.State != AssessmentFresh {
+	if f := Assessments(s).ComponentAssessmentFreshness("svc"); f.State != AssessmentFresh {
 		t.Fatalf("an unrelated change staled the assessment: %+v", f)
 	}
 	_ = os.WriteFile(filepath.Join(s.Root, "svc/main.go"), []byte("package main\n\nfunc main() { println() }\n"), 0o644)
-	if f := s.ComponentAssessmentFreshness("svc"); f.State != AssessmentStale || !strings.Contains(strings.Join(f.Reasons, ";"), "uncommitted") {
+	if f := Assessments(s).ComponentAssessmentFreshness("svc"); f.State != AssessmentStale || !strings.Contains(strings.Join(f.Reasons, ";"), "uncommitted") {
 		t.Fatalf("an uncommitted change must stale it: %+v", f)
 	}
 	commitAll(t, s.Root, "change")
-	if f := s.ComponentAssessmentFreshness("svc"); f.State != AssessmentStale || !strings.Contains(strings.Join(f.Reasons, ";"), "content changed") {
+	if f := Assessments(s).ComponentAssessmentFreshness("svc"); f.State != AssessmentStale || !strings.Contains(strings.Join(f.Reasons, ";"), "content changed") {
 		t.Fatalf("a committed content change must stale it: %+v", f)
 	}
 }
 
 func TestAStaleAssessmentIsAnAdvisoryObligation(t *testing.T) {
 	s := freshnessFixture(t)
-	r, err := s.ProjectObligations(ObligationQuery{Category: ObligationEvidence})
+	r, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Category: ObligationEvidence})
 	if err != nil {
 		t.Fatal(err)
 	}

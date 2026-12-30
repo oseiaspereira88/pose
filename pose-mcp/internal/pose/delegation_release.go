@@ -43,14 +43,14 @@ const reviewOrphanReservationAge = 10 * time.Minute
 // dispatch ended before recording it, and removes its stalled marker. A
 // stalled marker whose reservation was never published is only removed; the
 // returned run is then empty.
-func (s Store) ReleaseAbandonedAttempt(attemptID string, now time.Time, operatorConfirmed bool) (ReviewRun, error) {
+func (op AttemptService) ReleaseAbandonedAttempt(attemptID string, now time.Time, operatorConfirmed bool) (ReviewRun, error) {
 	if !validAttemptFileName(attemptID) {
 		return ReviewRun{}, fmt.Errorf("%w: %q names no attempt", ErrAttemptNotAbandoned, attemptID)
 	}
 	// The release is one operation: every read it makes, the orphan scan's
 	// included, draws from one allowance (batch round 26, inventory N703).
-	s = s.WithReviewInventory()
-	markers, _, err := s.ListDelegationActive()
+	s := op.begin()
+	markers, _, err := (DelegationActivity{Root: s.root}).ListDelegationActive()
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -63,7 +63,7 @@ func (s Store) ReleaseAbandonedAttempt(attemptID string, now time.Time, operator
 	if marker != nil && (marker.StalledAt == "" || marker.Liveness != LockOwnerDead) {
 		return ReviewRun{}, fmt.Errorf("%w: its owner is not proven gone", ErrAttemptNotAbandoned)
 	}
-	dir, err := resolveDelegationActiveDir(s.Root, true)
+	dir, err := resolveDelegationActiveDir(s.root, true)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -80,10 +80,10 @@ func (s Store) ReleaseAbandonedAttempt(attemptID string, now time.Time, operator
 	return s.releaseAbandonedAttemptClaimed(attemptID, marker, now, operatorConfirmed)
 }
 
-func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *DelegationActiveRun, now time.Time, operatorConfirmed bool) (ReviewRun, error) {
+func (s attemptRecoveryView) releaseAbandonedAttemptClaimed(attemptID string, marker *DelegationActiveRun, now time.Time, operatorConfirmed bool) (ReviewRun, error) {
 	var reserved *DelegatedReviewAttempt
 	if marker != nil {
-		attempts, err := s.readDelegatedReviewAttempts(marker.BundleID)
+		attempts, err := readDelegatedReviewAttempts(s.root, s.files, s.inventory, marker.BundleID)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -95,13 +95,13 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 		if reserved == nil {
 			// The dispatch ended between its marker and its reservation:
 			// nothing blocks the bundle, and the marker alone is removed.
-			return ReviewRun{}, s.removeDelegationMarker(*marker)
+			return ReviewRun{}, removeDelegationMarker(s.root, *marker)
 		}
 	} else {
 		if !operatorConfirmed {
 			return ReviewRun{}, fmt.Errorf("%w: it has no marker, so nothing proves its dispatch ended; if no dispatch of it is running, confirm with --confirm-abandoned", ErrAttemptNotAbandoned)
 		}
-		orphans, _, err := s.orphanReservations(now)
+		orphans, _, err := s.orphans(now)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -114,19 +114,19 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 			return ReviewRun{}, fmt.Errorf("%w: no stalled marker and no reservation older than %s without a receipt", ErrAttemptNotAbandoned, reviewOrphanReservationAge)
 		}
 	}
-	if _, err := os.Lstat(attemptReceiptPath(s.Root, *reserved)); err == nil {
+	if _, err := os.Lstat(attemptReceiptPath(s.root, *reserved)); err == nil {
 		// A release that stopped after the receipt completes by removing
 		// the stalled marker; with no marker there is nothing to release.
 		if marker != nil {
-			receipt, err := s.readAttemptReceipt(*reserved)
+			receipt, err := s.runs.readAttemptReceipt(*reserved)
 			if err != nil {
 				return ReviewRun{}, err
 			}
-			run, err := s.LoadProvenanceReviewRun(receipt.RunID)
+			run, err := s.runs.LoadProvenanceReviewRun(receipt.RunID)
 			if err != nil {
 				return ReviewRun{}, err
 			}
-			return run, s.removeDelegationMarker(*marker)
+			return run, removeDelegationMarker(s.root, *marker)
 		}
 		return ReviewRun{}, fmt.Errorf("%w: it already has a receipt", ErrAttemptNotAbandoned)
 	} else if !errors.Is(err, os.ErrNotExist) {
@@ -137,20 +137,20 @@ func (s Store) releaseAbandonedAttemptClaimed(attemptID string, marker *Delegati
 	// A run the attempt already recorded, by its dispatch or by a release
 	// interrupted before the receipt, completes the attempt; no second run
 	// is written for it.
-	recorded, found, err := s.recordedAttemptRun(*reserved, candidate.RunID)
+	recorded, found, err := recordedAttemptRun(s.runs.ReadReviewRuns, *reserved, candidate.RunID)
 	if err != nil {
 		return ReviewRun{}, err
 	}
 	if !found {
-		if recorded, err = s.recordReviewRun(run, nil); err != nil {
+		if recorded, err = s.record(run, nil); err != nil {
 			return ReviewRun{}, err
 		}
 	}
-	if err := s.finishDelegatedReviewAttempt(*reserved, recorded); err != nil {
+	if err := finishDelegatedReviewAttempt(s.root, *reserved, recorded); err != nil {
 		return recorded, err
 	}
 	if marker != nil {
-		return recorded, s.removeDelegationMarker(*marker)
+		return recorded, removeDelegationMarker(s.root, *marker)
 	}
 	return recorded, nil
 }
@@ -196,8 +196,8 @@ func withoutOwnWitness(lost []string, runID string) []string {
 
 // recordedAttemptRun finds the latest run recorded for attempt a. own is the
 // run the release would record, whose own missing record is not an unknown.
-func (s Store) recordedAttemptRun(a DelegatedReviewAttempt, own string) (ReviewRun, bool, error) {
-	runs, lost, err := s.ReadReviewRuns(a.BundleID)
+func recordedAttemptRun(readRuns reviewRunsReader, a DelegatedReviewAttempt, own string) (ReviewRun, bool, error) {
+	runs, lost, err := readRuns(a.BundleID)
 	if err != nil {
 		return ReviewRun{}, false, err
 	}
@@ -221,8 +221,8 @@ func (s Store) recordedAttemptRun(a DelegatedReviewAttempt, own string) (ReviewR
 // orphanReservations lists the reservations left without a receipt or a
 // marker, older than reviewOrphanReservationAge, and
 // says which reservations or receipts it could not read (review round 3, N3).
-func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []string, error) {
-	base := filepath.Join(InstancePath(s.Root, reviewAttemptDir))
+func (s reservationHistory) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []string, error) {
+	base := filepath.Join(InstancePath(s.root, reviewAttemptDir))
 	dirs, dirsTruncated, err := readDirBounded(base, reviewOrphanScanMaxEntries)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil, nil
@@ -230,7 +230,7 @@ func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []st
 	if err != nil {
 		return nil, nil, err
 	}
-	markers, markerLost, err := s.ListDelegationActive()
+	markers, markerLost, err := s.listDelegationActive()
 	if err != nil {
 		return nil, nil, err
 	}
@@ -243,7 +243,7 @@ func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []st
 	for _, m := range markers {
 		marked[m.AttemptID] = true
 	}
-	runs, runLost, err := s.ReadReviewRuns("")
+	runs, runLost, err := s.readReviewRuns("")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -254,7 +254,7 @@ func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []st
 	_ = runs
 	var out []DelegatedReviewAttempt
 	var lost []string
-	budget := s.reviewInventory()
+	budget := reviewInventory(s.files, s.inventory)
 	for _, d := range dirs {
 		if !d.IsDir() {
 			continue
@@ -272,7 +272,7 @@ func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []st
 				continue
 			}
 			var a DelegatedReviewAttempt
-			if err := readLedgerJSONBudgetIn(s.fsys(), filepath.Join(base, d.Name(), e.Name()), &a, budget); err != nil {
+			if err := readLedgerJSONBudgetIn(s.files, filepath.Join(base, d.Name(), e.Name()), &a, budget); err != nil {
 				lost = append(lost, "the reservation "+d.Name()+"/"+e.Name()+" could not be read: "+err.Error())
 				continue
 			}
@@ -283,7 +283,7 @@ func (s Store) orphanReservations(now time.Time) ([]DelegatedReviewAttempt, []st
 			if marked[a.AttemptID] {
 				continue
 			}
-			if _, err := os.Lstat(attemptReceiptPath(s.Root, a)); err == nil {
+			if _, err := os.Lstat(attemptReceiptPath(s.root, a)); err == nil {
 				continue
 			} else if !errors.Is(err, os.ErrNotExist) {
 				lost = append(lost, "the receipt of "+a.AttemptID+" could not be inspected: "+err.Error())
@@ -333,8 +333,8 @@ func readDirBounded(dir string, max int) ([]os.DirEntry, bool, error) {
 	return entries, false, nil
 }
 
-func (s Store) removeDelegationMarker(marker DelegationActiveRun) error {
-	dir, err := resolveDelegationActiveDir(s.Root, false)
+func removeDelegationMarker(projectRoot string, marker DelegationActiveRun) error {
+	dir, err := resolveDelegationActiveDir(projectRoot, false)
 	if err != nil {
 		return err
 	}
@@ -344,4 +344,22 @@ func (s Store) removeDelegationMarker(marker DelegationActiveRun) error {
 		}
 	}
 	return nil
+}
+
+type reservationHistory struct {
+	listDelegationActive func() ([]DelegationActiveRun, []string, error)
+	readReviewRuns       func(bundleID string) ([]ReviewRun, []string, error)
+	root                 string
+	files                Files
+	inventory            *reviewInventoryBudget
+}
+
+func reservationHistoryFor(s Store) reservationHistory {
+	return reservationHistory{
+		listDelegationActive: (DelegationActivity{Root: s.Root}).ListDelegationActive,
+		readReviewRuns:       ReviewRuns(s).ReadReviewRuns,
+		root:                 s.Root,
+		files:                FilesOrNative(s.FS),
+		inventory:            s.capture.inventory,
+	}
 }

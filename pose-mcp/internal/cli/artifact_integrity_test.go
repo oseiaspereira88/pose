@@ -262,7 +262,7 @@ func TestIndexWritesDeliveryIntegrityGraphAndReverseLookup(t *testing.T) {
 	if code := cmdIndex(root, nil, &out, &errOut); code != 0 {
 		t.Fatalf("index code=%d err=%s", code, errOut.String())
 	}
-	graph, err := (posemodel.Store{Root: root}).GetDeliveryIntegrity("internal/core.go")
+	graph, err := posemodel.DeliveryFor(posemodel.Store{Root: root}).GetDeliveryIntegrity("internal/core.go")
 	if err != nil {
 		t.Fatal(err)
 	}

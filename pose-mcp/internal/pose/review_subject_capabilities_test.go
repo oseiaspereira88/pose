@@ -15,7 +15,7 @@ func TestReviewSubjectClassifiesTheCapabilityAssessment(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, ".pose/capabilities/assessment.md", "---\nschema_version: 1\n---\n")
 	writeReviewFixture(t, root, ".pose/capabilities/history.jsonl", "{}\n")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +25,7 @@ func TestReviewSubjectClassifiesTheCapabilityAssessment(t *testing.T) {
 	)
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -88,7 +88,7 @@ func TestReviewSubjectClassifiesTheParityMatrix(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	const matrix = ".pose/parity/delegation-launchers.json"
 	writeReviewFixture(t, root, matrix, `{"schema_version": 1, "rows": []}`+"\n")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestReviewSubjectClassifiesTheParityMatrix(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	digestOf := func() string {
 		t.Helper()
-		bundle, err := store.PrepareReviewBundle("spec:backend")
+		bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}

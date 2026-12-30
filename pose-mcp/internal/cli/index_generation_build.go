@@ -31,7 +31,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 	if err != nil {
 		return fail("invalid-project-configuration", "invalid-project-configuration: "+err.Error())
 	}
-	store := posepkg.Store{Root: root, FS: files, FederatedProjectID: project, FederatedResolver: &resolver}
+	store := posepkg.Store{Root: root, FS: files, Federation: posepkg.ProjectBinding{ProjectID: project, Resolver: &resolver}}
 	preflight, err := captureIndexMaterialPreflight(store)
 	if err != nil {
 		code, message := indexBuildFailure(err)
@@ -39,12 +39,12 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 	}
 
 	status := 1
-	guardErr := store.WithGovernanceWriteGuardForProjects("index.generate", preflight.Projects, func(guarded posepkg.Store) error {
+	guardErr := posepkg.WithGovernanceWriteGuardForProjects(store, "index.generate", preflight.Projects, func(guarded posepkg.Store) error {
 		built, receipt, err := index.PublishCaptured(preflight, func() (index.Build, error) {
 			return op.captureIndexGeneration(guarded)
 		}, func(encoded map[string][]byte, inputs map[string]string) (posepkg.IndexGenerationReceipt, error) {
 			// Capture prepares the verifier. Only the guarded source is writable.
-			return guarded.PublishIndexGenerationChecked(encoded, inputs, op.verifySources)
+			return posepkg.IndexWrites(guarded).PublishIndexGenerationChecked(encoded, inputs, op.verifySources)
 		})
 		if err != nil {
 			failure, ok := err.(*index.PublishError)
@@ -91,7 +91,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 
 func captureIndexMaterialPreflight(store posepkg.Store) (index.Preflight, error) {
 	var preflight index.Preflight
-	err := store.WithGovernanceReadViewForIndexBuild("index.generate.preflight", func(captured posepkg.Store) (bool, error) {
+	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate.preflight", func(captured posepkg.Store) (bool, error) {
 		material, err := posepkg.BuildIndexFederatedMaterialIn(captured)
 		if err != nil {
 			return false, err
@@ -107,7 +107,7 @@ func captureIndexMaterialPreflight(store posepkg.Store) (index.Preflight, error)
 
 func (op *patchRead) captureIndexGeneration(store posepkg.Store) (index.Build, error) {
 	var built index.Build
-	err := store.WithGovernanceReadViewForIndexBuild("index.generate", func(captured posepkg.Store) (bool, error) {
+	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate", func(captured posepkg.Store) (bool, error) {
 		op.verifySources = nil
 		attempt, err := op.buildIndexGenerationIn(captured)
 		if err != nil {
@@ -146,7 +146,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (index.Build, e
 	for _, spec := range material.Specs {
 		specs = append(specs, index.SpecInput[posepkg.ArtifactResolution]{Slug: spec.Slug, Status: spec.Status, Path: spec.Path, DependsOn: spec.DependsOn, Priority: spec.Priority, Resolutions: material.SpecDependencyResolutions[spec.Slug]})
 	}
-	specGraph, ok := index.SpecGraph(root, store.FederatedProjectID, specs)
+	specGraph, ok := index.SpecGraph(root, store.Federation.ProjectID, specs)
 	if !ok {
 		return index.Build{}, &index.BuildFailure{Code: "conflicting-artifact-identity", Message: "conflicting-artifact-identity"}
 	}
@@ -158,7 +158,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (index.Build, e
 	if err != nil {
 		return index.Build{}, &index.BuildFailure{Code: "delivery-integrity", Message: fmt.Sprintf("delivery integrity: %v", err)}
 	}
-	releaseStatus, err := store.GetReleaseStatus("")
+	releaseStatus, err := posepkg.ReleaseHistory(store).GetReleaseStatus("")
 	if err != nil {
 		return index.Build{}, &index.BuildFailure{Code: "release-lifecycle", Message: fmt.Sprintf("release lifecycle: %v", err)}
 	}
@@ -193,7 +193,7 @@ func retainPublishedIndexSource(store posepkg.Store, resolutions map[string][]po
 	for _, deps := range resolutions {
 		for i := range deps {
 			dep := &deps[i]
-			if !dep.Resolved || dep.Identity.Project != store.FederatedProjectID || dep.Redirected || dep.CanonicalIdentity != nil || dep.Revision == "" {
+			if !dep.Resolved || dep.Identity.Project != store.Federation.ProjectID || dep.Redirected || dep.CanonicalIdentity != nil || dep.Revision == "" {
 				continue
 			}
 			if head != "" && dep.Revision != head {

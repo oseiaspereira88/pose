@@ -149,7 +149,7 @@ func TestTheLayoutApplyNamesTheEvidenceStep(t *testing.T) {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	plan, err := (posemodel.Store{Root: root}).PlanLayoutMigration()
+	plan, err := posemodel.LayoutFor(posemodel.Store{Root: root}).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}

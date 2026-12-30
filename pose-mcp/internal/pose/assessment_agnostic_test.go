@@ -106,21 +106,21 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 	root := neutralAssessmentRepo(t)
 	store := pose.Store{Root: root}
 
-	component, err := store.DiscoverComponent("service-a")
+	component, err := pose.Assessments(store).DiscoverComponent("service-a")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if component.ComponentSlug != "service-a" || component.Metadata["owner"] != "team-a" {
 		t.Fatalf("discovery identity/metadata = %#v", component)
 	}
-	if err := store.SaveComponentState(component); err != nil {
+	if err := pose.Assessments(store).SaveComponentState(component); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.GenerateConsolidatedAssessment([]*pose.ComponentDiscoveryState{component}); err != nil {
+	if err := pose.Assessments(store).GenerateConsolidatedAssessment([]*pose.ComponentDiscoveryState{component}); err != nil {
 		t.Fatal(err)
 	}
 
-	matrix, err := store.AnalyzeIntegrations()
+	matrix, err := pose.Assessments(store).AnalyzeIntegrations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -157,11 +157,11 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 	if contract := findContract(matrix, "mcp", "POSE_PROJECT_ROOT"); contract != nil {
 		t.Fatalf("ordinary JSON name misclassified as MCP tool: %#v", contract)
 	}
-	if err := store.SaveIntegrationMatrix(matrix); err != nil {
+	if err := pose.Assessments(store).SaveIntegrationMatrix(matrix); err != nil {
 		t.Fatal(err)
 	}
 
-	report, err := store.AnalyzeTechDebt()
+	report, err := pose.Debt(store).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -187,7 +187,7 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 			}
 		}
 	}
-	if err := store.SaveTechDebtReport(report); err != nil {
+	if err := pose.Debt(store).SaveTechDebtReport(report); err != nil {
 		t.Fatal(err)
 	}
 
@@ -207,7 +207,7 @@ func TestProjectAgnosticAssessmentEngines(t *testing.T) {
 		}
 	}
 
-	second, err := store.AnalyzeIntegrations()
+	second, err := pose.Assessments(store).AnalyzeIntegrations()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +220,7 @@ func TestComponentPathConfinement(t *testing.T) {
 	root := neutralAssessmentRepo(t)
 	store := pose.Store{Root: root}
 	for _, candidate := range []string{"../outside", filepath.Join(root, "service-a")} {
-		if _, err := store.DiscoverComponent(candidate); err == nil {
+		if _, err := pose.Assessments(store).DiscoverComponent(candidate); err == nil {
 			t.Fatalf("DiscoverComponent(%q) accepted an escaping path", candidate)
 		}
 	}
@@ -229,7 +229,7 @@ func TestComponentPathConfinement(t *testing.T) {
 	if err := os.Symlink(outside, link); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
-	if _, err := store.DiscoverComponent("outside-link"); err == nil {
+	if _, err := pose.Assessments(store).DiscoverComponent("outside-link"); err == nil {
 		t.Fatal("DiscoverComponent accepted a symlink outside the project")
 	}
 }
@@ -238,11 +238,11 @@ func TestComponentSlugFallbackIsStableAndNonEmpty(t *testing.T) {
 	root := neutralAssessmentRepo(t)
 	writeAssessmentFixture(t, root, "---/main.go", "package punctuation\n")
 	store := pose.Store{Root: root}
-	first, err := store.DiscoverComponent("---")
+	first, err := pose.Assessments(store).DiscoverComponent("---")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.DiscoverComponent("---")
+	second, err := pose.Assessments(store).DiscoverComponent("---")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -269,7 +269,7 @@ func TestProjectAgnosticSourceTemplates(t *testing.T) {
 func TestProjectAgnosticEmptyIntegrationMatrix(t *testing.T) {
 	root := filepath.Join(t.TempDir(), "empty-neutral")
 	writeAssessmentFixture(t, root, "README.md", "empty fixture\n")
-	matrix, err := (pose.Store{Root: root}).AnalyzeIntegrations()
+	matrix, err := pose.Assessments(pose.Store{Root: root}).AnalyzeIntegrations()
 	if err != nil {
 		t.Fatal(err)
 	}

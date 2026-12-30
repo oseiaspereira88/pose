@@ -160,12 +160,12 @@ func TestBundleSubjectReadsFollowTheJournal(t *testing.T) {
 	if _, err := Evidence(store).RecordRelocation("src/lib.go", "moved/lib.go", "m"); err != nil {
 		t.Fatal(err)
 	}
-	got, err := store.reviewBundleFileDigest("src/lib.go", ChangeSet{}, DeliveryIntegrityGraph{}, nil)
+	got, err := reviewMaterialFor(store).reviewBundleFileDigest("src/lib.go", ChangeSet{}, DeliveryIntegrityGraph{}, nil)
 	if err != nil || got != digestBytes([]byte("package lib\n")) {
 		t.Fatalf("a moved subject path: %q %v", got, err)
 	}
 	writeRelocated(t, root, "moved/lib.go", "package lib // edited\n")
-	if _, err := store.reviewBundleFileDigest("src/lib.go", ChangeSet{}, DeliveryIntegrityGraph{}, nil); err == nil || !strings.Contains(err.Error(), "cannot be followed") {
+	if _, err := reviewMaterialFor(store).reviewBundleFileDigest("src/lib.go", ChangeSet{}, DeliveryIntegrityGraph{}, nil); err == nil || !strings.Contains(err.Error(), "cannot be followed") {
 		t.Fatalf("a move whose content changed was not reported: %v", err)
 	}
 }
@@ -190,7 +190,7 @@ func TestAMappedFileDoesNotBypassTheJournal(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeRelocated(t, root, mapped, "tampered")
-	if _, err := store.reviewBundleFileDigest(recorded, ChangeSet{}, DeliveryIntegrityGraph{}, nil); err == nil || !strings.Contains(err.Error(), "relocated") {
+	if _, err := reviewMaterialFor(store).reviewBundleFileDigest(recorded, ChangeSet{}, DeliveryIntegrityGraph{}, nil); err == nil || !strings.Contains(err.Error(), "relocated") {
 		t.Fatalf("a mapped file bypassed the journal: %v", err)
 	}
 }

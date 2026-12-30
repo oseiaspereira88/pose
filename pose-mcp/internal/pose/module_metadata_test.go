@@ -92,7 +92,7 @@ func TestDecodeModuleMetadataStringsSkipsTypedFields(t *testing.T) {
 
 func TestComponentMetadataReadsStringsBesideTypedFields(t *testing.T) {
 	root := writeTypedModuleMetadata(t)
-	got := Store{Root: root}.componentMetadata("backend")
+	got := componentMetadata(root, "backend")
 	if got["criticality"] != "high" || got["owner"] != "core" {
 		t.Fatalf("component metadata lost its string fields: %v", got)
 	}
@@ -160,7 +160,7 @@ func TestFindComponentDirectoriesKeepsModulesBesideLargeNumbers(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".pose/indexes/module-metadata.json"), []byte(`{"modules":{"backend":{"domain":"go","weight":1e400},"cli":{"domain":"go"}}}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	got := Store{Root: root}.FindComponentDirectories()
+	got := Assessments(Store{Root: root}).FindComponentDirectories()
 	if strings.Join(got, ",") != "backend,cli" {
 		t.Fatalf("declared modules lost: %v", got)
 	}

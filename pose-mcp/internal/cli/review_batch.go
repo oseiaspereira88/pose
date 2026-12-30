@@ -144,8 +144,8 @@ func resumeRefusalReseals(err error) bool {
 // runMadeNoToolCall reports whether the run's normalized events hold no tool
 // call: its reviewer answered from the brief alone. Events that cannot be
 // read never count as no call.
-func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
-	events, err := store.ReadDelegationEvents(run)
+func runMadeNoToolCall(root string, run posemodel.ReviewRun) bool {
+	events, err := (posemodel.DelegationActivity{Root: root}).ReadDelegationEvents(run)
 	if err != nil || len(events) == 0 {
 		return false
 	}
@@ -161,7 +161,7 @@ func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
 	// Stream10); a decoded result alone, as a Claude result event, is a
 	// structured answer and is read (batch round 33, Claude11).
 	structured := false
-	if policy, _, found, perr := store.LoadDelegationPolicy(); perr == nil && found {
+	if policy, _, found, perr := (posemodel.DelegationSettings{Root: root}).LoadDelegationPolicy(); perr == nil && found {
 		if agent, ok := policy.Agents[run.Adapter]; ok && agent.Events != "" && agent.Events != posemodel.DelegationEventsPlain {
 			structured = true
 		}
@@ -643,7 +643,7 @@ func lockBatches(root string) (func(), error) {
 // implementation execution: the agent session's reference is not in the
 // environment.
 func sealingExecutionPresent(root, lead string) error {
-	identity, _, err := cliGovernedStore(root).SealingIdentity(lead)
+	identity, _, err := posemodel.Sealer(cliGovernedStore(root)).SealingIdentity(lead)
 	if err != nil {
 		return err
 	}
@@ -961,7 +961,7 @@ func cmdReviewBatch(root string, args []string, stdout, stderr io.Writer) int {
 		// The event is keyed by the state the verb left, so two runs that
 		// leave the batch open with different members advanced are two
 		// events (batch round 19, J07).
-		warnActivity(stderr, posemodel.Store{Root: root}.RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
+		warnActivity(stderr, posemodel.Activities(root, "").RecordActivity(kind, "", map[string]string{"batch": b.ID, "status": b.State}, b.ID, b.State, batchActivityState(b)))
 	}
 	if b != nil && len(b.Scopes) > 0 && args[0] != "finish" {
 		projected := *b
@@ -1293,7 +1293,7 @@ func journalRemoval(store posemodel.Store, intent removalIntent, stderr io.Write
 	if intent.Batch != "" {
 		payload["batch"] = intent.Batch
 	}
-	err := store.RecordActivity(settingapi.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
+	err := posemodel.Activities(store.Root, store.Federation.ProjectID).RecordActivity(settingapi.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
 	warnActivity(stderr, err)
 	return err == nil
 }
@@ -1602,7 +1602,7 @@ func batchConvergenceAdopted(b *reviewBatch) bool {
 	if b == nil || b.Worktree == "" {
 		return false
 	}
-	policy, err := (posemodel.Store{Root: b.Worktree}).GetReviewPolicy()
+	policy, err := (posemodel.ReviewSettings{Root: b.Worktree}).GetReviewPolicy()
 	return err == nil && policy.Convergence != nil
 }
 
@@ -1796,7 +1796,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	// 14).
 	if !supersede {
 		origin := cliGovernedStore(root)
-		runs, _ := origin.ListReviewRuns("")
+		runs, _ := posemodel.ReviewRuns(origin).ListReviewRuns("")
 		specs, _ := posemodel.Specs(origin).List("in-progress", "")
 		held := []string{}
 		for _, spec := range specs {
@@ -1943,11 +1943,11 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	if err != nil {
 		return b, err
 	}
-	runs, _ := store.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(store).ListReviewRuns("")
 	sort.Slice(specs, func(i, j int) bool { return specs[i].Slug < specs[j].Slug })
 	// One catalogue read for every candidate, not one per candidate (batch
 	// round 28, TraceCatalogue).
-	lookupSpec, lookupErr := store.SpecLookup()
+	lookupSpec, lookupErr := posemodel.SpecDiscoveryFor(store).SpecLookup()
 	if lookupErr != nil {
 		lookupSpec = posemodel.Specs(store).Get
 	}
@@ -2087,7 +2087,7 @@ var batchCloseHeld func(slug string) string
 // batchApprovalWhy is batchApprovalHolds with, when the approval does not
 // hold, the reason the verification gives for not carrying an earlier one.
 func batchApprovalWhy(store posemodel.Store, ref string) (bool, string) {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil {
 		return false, ""
 	}
@@ -2192,7 +2192,7 @@ func approvalFixes(store posemodel.Store, wt, ref string) []string {
 // approval again keeps them in the record it rewrites (batch round 30,
 // Carry12).
 func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
 		return nil
 	}
@@ -2220,7 +2220,7 @@ func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp
 }
 
 func approvalFollowUps(store posemodel.Store, wt, ref string) (int, error) {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil {
 		return 0, nil
 	}
@@ -2256,7 +2256,7 @@ func approvalFollowUps(store posemodel.Store, wt, ref string) (int, error) {
 // follow-ups no batch decided: approved, with the approving run and the
 // undecided findings as its triage. False when every one is decided.
 func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchScope, bool) {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
 		return reviewBatchScope{}, false
 	}
@@ -2352,7 +2352,7 @@ func carryApprovalWithFixes(store posemodel.Store, wt, ref string, decisions []b
 // batchApproval says whether the scope's review bundle carries a current
 // approval, and why it could not tell.
 func batchApproval(store posemodel.Store, ref string) (bool, error) {
-	v, err := store.VerifyReviewBundle(ref)
+	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if err != nil {
 		return false, err
 	}
@@ -2425,7 +2425,7 @@ func supersededRun(wt string, runs []posemodel.ReviewRun, slug, run string) bool
 			bundle = r.BundleID
 		}
 	}
-	current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + slug)
+	current, err := posemodel.Bundles(cliGovernedStore(wt)).CurrentReviewBundle("spec:" + slug)
 	return bundle != "" && err == nil && (current == nil || current.BundleID != bundle)
 }
 
@@ -2438,7 +2438,7 @@ const batchUsageLimitCause = "usage-limit"
 var batchLedgerRead = batchLedger
 
 func batchLedger(wt string) ([]posemodel.ReviewRun, error) {
-	runs, lost, err := cliGovernedStore(wt).ReadReviewRuns("")
+	runs, lost, err := posemodel.ReviewRuns(cliGovernedStore(wt)).ReadReviewRuns("")
 	if err != nil {
 		return nil, fmt.Errorf("the review ledger cannot be read, so the batch dispatches nothing: %w", err)
 	}
@@ -2547,7 +2547,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 			continue
 		}
 		store := cliGovernedStore(wt)
-		c, err := store.ReadReviewConclusion(s.Run)
+		c, err := posemodel.Conclusions(store).ReadReviewConclusion(s.Run)
 		if err != nil || c == nil || c.State != posemodel.ReviewConclusionRecorded || c.Scope != "spec:"+s.Slug || c.RunID != s.Run || (s.Bundle != "" && s.Bundle != c.BundleID) {
 			return b, fmt.Errorf("cannot recover the recorded conclusion for legacy follow-ups of %s (run %s)", s.Slug, s.Run)
 		}
@@ -2605,7 +2605,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		// reported and stops the batch, the interrupted run kept: it does not
 		// show the old review cannot govern (batch round 16,
 		// ResumePreflightClassification).
-		if _, perr := cliGovernedStore(wt).PlanReviewResume(s.Run); perr != nil {
+		if _, perr := posemodel.DispatchPlans(cliGovernedStore(wt)).PlanReviewResume(s.Run); perr != nil {
 			why := strings.TrimPrefix(perr.Error(), "pose: ")
 			// A member that continued an earlier member's session is sealed
 			// again and reviewed in a group of its own, as the pose-delegate
@@ -2776,7 +2776,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		// (batch round 16).
 		for _, m := range pending {
 			s := b.scope(m)
-			if current, err := cliGovernedStore(wt).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
+			if current, err := posemodel.Bundles(cliGovernedStore(wt)).CurrentReviewBundle("spec:" + m); err == nil && current != nil && (s.Bundle == "" || current.BundleID == s.Bundle) {
 				continue
 			}
 			if err := resealMember(wt, b, s); err != nil {
@@ -3149,7 +3149,7 @@ func settleScope(wt string, b *reviewBatch, s *reviewBatchScope, group, note str
 func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note, runID string, retried ...string) error {
 	ref := "spec:" + s.Slug
 	store := cliGovernedStore(wt)
-	runs, err := store.ListReviewRuns("")
+	runs, err := posemodel.ReviewRuns(store).ListReviewRuns("")
 	if err != nil {
 		return err
 	}
@@ -3327,7 +3327,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		// Only a recorded refusal is retried: a conclude that failed to run
 		// (no issuer, a store error) is an operational error to fix, not a
 		// reviewer that did not engage (batch round 30, N804).
-		if refused && len(s.Unengaged) < batchUnengagedRetries && runMadeNoToolCall(cliGovernedStore(wt), *run) {
+		if refused && len(s.Unengaged) < batchUnengagedRetries && runMadeNoToolCall(wt, *run) {
 			s.Unengaged = append(s.Unengaged, run.RunID)
 			s.State, s.Run = batchNotStarted, ""
 			s.Reason = fmt.Sprintf("run %s answered without a tool call (%s); dispatched again (%d of %d)", run.RunID, reason, len(s.Unengaged), batchUnengagedRetries)
@@ -3341,7 +3341,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 	}
 	// An approval that cannot be verified is a failure to read, not a
 	// request for changes (batch round 14, runs F09).
-	verification, verr := store.VerifyReviewBundle(ref)
+	verification, verr := posemodel.Verification(store).VerifyReviewBundle(ref)
 	if verr != nil {
 		s.State, s.Reason = batchFailed, "the approval could not be verified: "+strings.TrimPrefix(verr.Error(), "pose: ")
 		return nil
@@ -4052,7 +4052,7 @@ func dispatchNote(out, errOut string) string {
 
 // canResume is the engine's own answer: the run's plan resumes in store.
 func canResume(store posemodel.Store, run string) bool {
-	_, err := store.PlanReviewResume(run)
+	_, err := posemodel.DispatchPlans(store).PlanReviewResume(run)
 	return err == nil
 }
 
@@ -4275,7 +4275,7 @@ func ownCloseCheckpoint(store posemodel.Store, name string) bool {
 		return false
 	}
 	ref := "spec:" + strings.TrimSuffix(slug, ".json")
-	read := store.InspectCloseoutCheckpoint(ref)
+	read := posemodel.Checkpoints(store).InspectCloseoutCheckpoint(ref)
 	return read.State == posemodel.CheckpointValid && read.Checkpoint != nil && read.Checkpoint.Scope == ref
 }
 
@@ -4694,7 +4694,7 @@ type batchSealJob struct {
 // once and not once per process (spec
 // pose-review-batch-prepare-reuses-and-parallelizes R3).
 func sealInBatch(store posemodel.Store, ref, lead string) (int, string, string) {
-	bundle, err := store.SealReviewBundleLead(ref, lead, core.SystemClock().Now())
+	bundle, err := posemodel.Sealer(store).SealReviewBundleLead(ref, lead, core.SystemClock().Now())
 	var out, errOut strings.Builder
 	if err != nil {
 		errOut.WriteString("pose review bundle: " + err.Error() + "\n")

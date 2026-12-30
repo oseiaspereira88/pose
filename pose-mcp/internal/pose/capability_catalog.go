@@ -82,7 +82,7 @@ func LoadPolicyDocs(root string) (PolicyDocs, error) {
 
 // Rendered returns the documents as they would be written, validated by the
 // readers, and which of them changed.
-func (d PolicyDocs) Rendered(store Store) (review, dor []byte, reviewChanged, dorChanged bool, err error) {
+func (d PolicyDocs) Rendered() (review, dor []byte, reviewChanged, dorChanged bool, err error) {
 	reviewCanonical, _ := json.Marshal(d.Review)
 	dorCanonical, _ := json.Marshal(d.DoR)
 	reviewChanged = !bytes.Equal(reviewCanonical, d.reviewOriginal)
@@ -96,7 +96,7 @@ func (d PolicyDocs) Rendered(store Store) (review, dor []byte, reviewChanged, do
 	}
 	dor = append(dor, '\n')
 	if reviewChanged {
-		if _, err = store.ParseReviewPolicyDocument(review); err != nil {
+		if _, err = ParseReviewPolicyDocument(review); err != nil {
 			return
 		}
 	}
@@ -129,13 +129,13 @@ func (d PolicyDocs) Write(root string, store Store) error {
 		return governanceGuardError(ErrGovernanceWriteGuardRootBinding, "policy.docs.write", requestedRoot, fmt.Errorf("policy path root %s does not match Store root %s", requestedRoot, storeRoot))
 	}
 	store.Root = requestedRoot
-	return store.withGovernanceWriteGuard("policy.docs.write", func(guarded Store) error {
-		return d.write(guarded.Root, guarded)
-	})
+	return withGovernanceWriteGuard(store, "policy.docs.write", GuardedFiles(func(root string, files Files) error {
+		return d.write(ReviewSettingsFor(root, files))
+	}))
 }
 
-func (d PolicyDocs) write(root string, store Store) error {
-	review, dor, reviewChanged, dorChanged, err := d.Rendered(store)
+func (d PolicyDocs) write(settings ReviewSettings) error {
+	review, dor, reviewChanged, dorChanged, err := d.Rendered()
 	if err != nil {
 		return err
 	}
@@ -143,20 +143,20 @@ func (d PolicyDocs) write(root string, store Store) error {
 		if reviewChanged || dorChanged {
 			return errors.New("pose: decide optional tools separately from policy changes")
 		}
-		return d.writeOptionalDecisions(store)
+		return d.writeOptionalDecisions(settings.Root, settings.FS)
 	}
 	var unsynced error
 	if reviewChanged {
 		if delegationDecisionChanged(d) {
-			if err := ValidateDelegationPaths(root); err != nil {
+			if err := ValidateDelegationPaths(settings.Root); err != nil {
 				return err
 			}
 		}
 		publish := func() error {
 			if delegationActivation(d) {
-				return d.publishDelegationActivation(store, review)
+				return d.publishDelegationActivation(settings, review)
 			}
-			return store.fsys().Publish(InstancePath(root, "policy/review.json"), review, 0o644, PublishAuthoritative, d.reviewRead)
+			return FilesOrNative(settings.FS).Publish(InstancePath(settings.Root, "policy/review.json"), review, 0o644, PublishAuthoritative, d.reviewRead)
 		}
 		// A publication with its durability unconfirmed took effect, and the second
 		// document is still owed: it is reported once both have been tried.
@@ -168,7 +168,7 @@ func (d PolicyDocs) write(root string, store Store) error {
 		}
 	}
 	if dorChanged {
-		if err := store.fsys().Publish(InstancePath(root, "policy/dor.json"), dor, 0o644, PublishAuthoritative, d.dorRead); err != nil {
+		if err := FilesOrNative(settings.FS).Publish(InstancePath(settings.Root, "policy/dor.json"), dor, 0o644, PublishAuthoritative, d.dorRead); err != nil {
 			if !errors.Is(err, ErrPublishUnsynced) {
 				if unsynced != nil {
 					return fmt.Errorf("%w; the review policy was published, and %v", err, unsynced)
@@ -610,9 +610,9 @@ func RecordAdoptionDecision(root, id, decision, reason, date string) error {
 // RecordAdoptionDecisionFor records a full decision, including the request
 // that carried it.
 func RecordAdoptionDecisionFor(root, id string, decision AdoptionDecision) error {
-	return (Store{Root: root}).withGovernanceWriteGuard("policy.adoption-decision.write", func(guarded Store) error {
-		return recordAdoptionDecision(guarded.fsys(), guarded.Root, id, decision)
-	})
+	return withGovernanceWriteGuard(Store{Root: root}, "policy.adoption-decision.write", GuardedFiles(func(root string, files Files) error {
+		return recordAdoptionDecision(FilesOrNative(files), root, id, decision)
+	}))
 }
 
 func recordAdoptionDecision(files Files, root, id string, decision AdoptionDecision) error {
@@ -639,9 +639,9 @@ func recordAdoptionDecision(files Files, root, id string, decision AdoptionDecis
 // SetReviewedVersion records the engine release whose capabilities the
 // project has reviewed.
 func SetReviewedVersionIn(files Files, root, version string) error {
-	return (Store{Root: root, FS: files}).withGovernanceWriteGuard("policy.adoption-decision.write", func(guarded Store) error {
-		return setReviewedVersionIn(guarded.fsys(), guarded.Root, version)
-	})
+	return withGovernanceWriteGuard(Store{Root: root, FS: files}, "policy.adoption-decision.write", GuardedFiles(func(root string, files Files) error {
+		return setReviewedVersionIn(FilesOrNative(files), root, version)
+	}))
 }
 
 func setReviewedVersionIn(files Files, root, version string) error {
@@ -890,9 +890,9 @@ func optionalToolEntry(id, summary, effect string) CatalogEntry {
 	}
 }
 
-func (d PolicyDocs) writeOptionalDecisions(store Store) error {
-	files := store.fsys()
-	doc, err := ReadAdoptionDecisionsIn(files, store.Root)
+func (d PolicyDocs) writeOptionalDecisions(root string, fs Files) error {
+	files := FilesOrNative(fs)
+	doc, err := ReadAdoptionDecisionsIn(files, root)
 	if err != nil {
 		return err
 	}
@@ -912,5 +912,5 @@ func (d PolicyDocs) writeOptionalDecisions(store Store) error {
 		}
 		delete(doc.Decisions, id)
 	}
-	return writeAdoptionDecisions(files, store.Root, doc)
+	return writeAdoptionDecisions(files, root, doc)
 }

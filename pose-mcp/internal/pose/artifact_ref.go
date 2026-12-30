@@ -77,9 +77,9 @@ func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
 	if r.snapshots != nil {
 		// A resolver copy can be rebound to another root or captured reader.
 		// Never use a project name alone as the operation key.
-		reader, ok := catalogueReaderKey(s.fsys())
+		reader, ok := catalogueReaderKey(FilesOrNative(s.FS))
 		if !ok {
-			return s.withSpecSnapshot()
+			return withSpecSnapshot(s)
 		}
 		key := struct {
 			project, root string
@@ -87,7 +87,7 @@ func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
 			reader        any
 		}{project, filepath.Clean(s.Root), r.Roots, reader}
 		snapshot, _ := r.snapshots.LoadOrStore(key, &specSnapshot{})
-		s.specs = snapshot.(*specSnapshot)
+		s.capture.snapshots.specs = snapshot.(*specSnapshot)
 	}
 	return s
 }
@@ -150,10 +150,10 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 		layout   int
 	}
 	var key directSpecKey
-	if files, ok := r.fsys().(*governanceReadViewFiles); ok && r.snapshots != nil && s.specs != nil && ref.Kind == "spec" && files.view.operation != nil {
-		if source, ok := s.fsys().(*governanceReadViewFiles); ok && source.view == files.view && source.producer == files.producer && files.view.begin() == nil {
+	if files, ok := r.fsys().(*governanceReadViewFiles); ok && r.snapshots != nil && s.capture.snapshots.specs != nil && ref.Kind == "spec" && files.view.operation != nil {
+		if source, ok := FilesOrNative(s.FS).(*governanceReadViewFiles); ok && source.view == files.view && source.producer == files.producer && files.view.begin() == nil {
 			defer files.view.end()
-			key = directSpecKey{s.specs, files, ref.Slug, InstanceLayoutVersion(s.Root)}
+			key = directSpecKey{s.capture.snapshots.specs, files, ref.Slug, InstanceLayoutVersion(s.Root)}
 			if cached, ok := r.snapshots.Load(key); ok {
 				result := cached.(ArtifactResolution)
 				result.Dependencies = slices.Clone(result.Dependencies)
@@ -163,10 +163,10 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 	}
 	var pending bool
 	var operationID string
-	if s.specs != nil {
+	if s.capture.snapshots.specs != nil {
 		// One read of the project's transfer plans for the whole operation.
-		s.specs.transfersOnce.Do(func() { s.specs.transfers = listTransfers(r.fsys(), s.Root) })
-		operationID, pending = incompleteTransferIn(r.fsys(), s.Root, ref, s.specs.transfers)
+		s.capture.snapshots.specs.transfersOnce.Do(func() { s.capture.snapshots.specs.transfers = listTransfers(r.fsys(), s.Root) })
+		operationID, pending = incompleteTransferIn(r.fsys(), s.Root, ref, s.capture.snapshots.specs.transfers)
 	} else {
 		operationID, pending = incompleteTransferFor(r.fsys(), s.Root, ref)
 	}
@@ -211,7 +211,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 	var deps []string
 	switch ref.Kind {
 	case "spec":
-		redirect, found, err := readSpecTransferRedirect(r.fsys(), s, ref)
+		redirect, found, err := readSpecTransferRedirect(r.fsys(), ReviewSettingsFor(s.Root, s.FS), ref)
 		if err != nil {
 			out.State = "invalid-spec-redirect"
 			return out
@@ -281,7 +281,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 			out.State = "unavailable-artifact"
 			return out
 		}
-		rm, err := Roadmaps(s).Get(ref.Slug)
+		rm, err := Roadmaps(s.Root, s.FS).Get(ref.Slug)
 		if err != nil {
 			out.State = "unknown-roadmap"
 			return out
@@ -429,7 +429,7 @@ func (r ArtifactResolver) markResolutionBudgetUnknown(project, reason string) {
 	if err != nil {
 		return
 	}
-	markGovernanceReadUnknownForProject(store.fsys(), store.Root, project, "readiness", reason)
+	markGovernanceReadUnknownForProject(FilesOrNative(store.FS), store.Root, project, "readiness", reason)
 }
 
 func sameProjectRoot(files Files, a, b string) bool {
@@ -527,17 +527,27 @@ func ResolveDefaultProjectID(root string) (string, error) {
 	return ResolveDefaultProjectIDIn(NativeFiles(), root)
 }
 
+// ProjectReader binds project metadata without retaining operation state.
+type ProjectReader struct {
+	root  string
+	files Files
+}
+
+func ProjectFor(root string, fs Files) ProjectReader {
+	return ProjectReader{root: root, files: FilesOrNative(fs)}
+}
+
 // WriteProjectID is the project a governance write is recorded under. Unlike
 // the snapshot, which reports a failed resolution as a limitation and goes on
 // reading, a write refuses: a conflicting binding or a malformed
 // .pose/project.json would attribute it to another project.
-func (s Store) WriteProjectID() (string, error) {
-	_, project, err := EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+func (s ProjectReader) WriteProjectID() (string, error) {
+	_, project, err := EnvironmentArtifactResolverIn(s.files, s.root, "")
 	if err != nil {
 		return "", fmt.Errorf("pose: project identity: %w", err)
 	}
 	if project == "" {
-		return ResolveDefaultProjectIDIn(s.fsys(), s.Root)
+		return ResolveDefaultProjectIDIn(s.files, s.root)
 	}
 	return project, nil
 }

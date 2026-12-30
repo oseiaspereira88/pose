@@ -43,7 +43,7 @@ func moveRunRecords(t *testing.T, root, dir, id string, back bool) {
 // re-rendered brief gained a previous-round section the run was never sent.
 func TestRetainingAnEarlierBundlesRunsKeepsTheApproval(t *testing.T) {
 	f, _, _ := approvedOverKeptRuns(t, false)
-	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+	if v, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
 		t.Fatalf("retaining an earlier bundle's runs broke the approval: %+v %v", v.Blockers, err)
 	}
 }
@@ -54,7 +54,7 @@ func TestRetainingAnEarlierBundlesRunsKeepsTheApproval(t *testing.T) {
 // ids is sound).
 func TestARetainedFindingTheRunWasNotBriefedWithLeavesTheApproval(t *testing.T) {
 	f, _, _ := approvedOverKeptRuns(t, true)
-	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+	if v, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
 		t.Fatalf("a retained finding changed what the run is judged by: %+v %v", v.Blockers, err)
 	}
 }
@@ -91,17 +91,17 @@ func approvedOverKeptRuns(t *testing.T, finding bool) (runProvenanceFixture, str
 	if run.Round != 1 {
 		t.Fatalf("the next bundle's run is round %d, want 1 while the earlier run is kept apart", run.Round)
 	}
-	if conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" {
+	if conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
-	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+	if v, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
 		t.Fatalf("the approval does not verify before the earlier runs are retained: %+v %v", v.Blockers, err)
 	}
 
 	for _, id := range earlier {
 		moveRunRecords(t, f.store.Root, kept, id, true)
 	}
-	if round, err := f.store.ReviewRoundOf(f.bundle); err != nil || round.Number != 2 {
+	if round, err := Rounds(f.store).ReviewRoundOf(f.bundle); err != nil || round.Number != 2 {
 		t.Fatalf("the retained runs do not move the derived round: %+v %v", round.Number, err)
 	}
 	return f, draftPath, kept
@@ -162,23 +162,23 @@ func TestARetainedRunThatRenumbersABriefedFindingKeepsTheApproval(t *testing.T) 
 	if run.Round != 2 || len(run.DraftProblems) > 0 {
 		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
 	}
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", c, err)
 	}
 	moveRunRecords(t, f.store.Root, kept, older, true)
-	if round, err := f.store.ReviewRoundOf(f.bundle); err != nil || round.Number != 3 || len(round.Open) != 1 || round.Open[0].ID != "R2-N1" {
+	if round, err := Rounds(f.store).ReviewRoundOf(f.bundle); err != nil || round.Number != 3 || len(round.Open) != 1 || round.Open[0].ID != "R2-N1" {
 		t.Fatalf("the retained run does not renumber the finding: %+v %v", round, err)
 	}
-	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+	if v, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
 		t.Fatalf("a renumbered briefed finding broke the approval: %+v %v", v.Blockers, err)
 	}
 	// Review round 2, B3: the draft check of the run judges it as the
 	// conclusion does.
-	recorded, err := f.store.LoadProvenanceReviewRun(run.RunID)
+	recorded, err := ReviewRuns(f.store).LoadProvenanceReviewRun(run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if reasons, err := f.store.CheckReviewDraft(run.RunID, recorded.Output, time.Now()); err != nil || len(reasons) > 0 {
+	if reasons, err := Drafts(f.store).CheckReviewDraft(run.RunID, recorded.Output, time.Now()); err != nil || len(reasons) > 0 {
 		t.Fatalf("the draft check of the run differs from its conclusion: %v %v", reasons, err)
 	}
 }
@@ -203,11 +203,11 @@ func TestARetainedRunUnderAClosedFindingKeepsTheApproval(t *testing.T) {
 	if run.Round != 3 || len(run.DraftProblems) > 0 {
 		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
 	}
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", c, err)
 	}
 	moveRunRecords(t, f.store.Root, kept, older, true)
-	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+	if v, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
 		t.Fatalf("a renumbered chain reopened a closed finding over the approval: %+v %v", v.Blockers, err)
 	}
 }
@@ -230,11 +230,11 @@ func TestARetainedFindingWithABriefedIDLeavesTheApproval(t *testing.T) {
 	if run.Round != 2 || len(run.DraftProblems) > 0 {
 		t.Fatalf("the approving run: round %d problems %v", run.Round, run.DraftProblems)
 	}
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", c, err)
 	}
 	moveRunRecords(t, f.store.Root, kept, later, true)
-	if v, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
+	if v, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !v.Approved {
 		t.Fatalf("a retained attempt changed what the run is judged by: %+v %v", v.Blockers, err)
 	}
 }

@@ -38,7 +38,7 @@ func TestAFreeLockStillAsksItsOwnProject(t *testing.T) {
 	a := Store{Root: t.TempDir()}
 	attempt := "rat-" + strings.Repeat("0123456789abcdef", 4)
 	_, cancel := context.WithCancel(context.Background())
-	stop, _, err := a.markDelegationActive(activeRun(attempt), cancel)
+	stop, _, err := markDelegationActive(a.Root, activeRun(attempt), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -57,19 +57,19 @@ func TestAFreeLockStillAsksItsOwnProject(t *testing.T) {
 // nothing.
 func TestAResumableRunKeepsItsRuntimeForTheRetention(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	a, err := s.reserveDelegatedReviewAttempt(attemptLedgerPlan(), time.Now())
+	a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, attemptLedgerPlan(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	attempt := a.AttemptID
-	run, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: attempt, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-12-14T00:00:00Z", EndedAt: "2026-12-14T00:00:01Z", Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Cause: ReviewInterruptionNoFinal, Resumable: true}, SessionDigest: "sha256:session", TreeDigest: "sha256:tree", PartialDigest: digestBytes(nil)}, nil)
+	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: attempt, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-12-14T00:00:00Z", EndedAt: "2026-12-14T00:00:01Z", Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Cause: ReviewInterruptionNoFinal, Resumable: true}, SessionDigest: "sha256:session", TreeDigest: "sha256:tree", PartialDigest: digestBytes(nil)}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.finishDelegatedReviewAttempt(a, run); err != nil {
+	if err := finishDelegatedReviewAttempt(s.Root, a, run); err != nil {
 		t.Fatal(err)
 	}
-	if runs, lost, err := s.ReadReviewRuns(""); err != nil || len(lost) > 0 || len(runs) != 1 {
+	if runs, lost, err := ReviewRuns(s).ReadReviewRuns(""); err != nil || len(lost) > 0 || len(runs) != 1 {
 		t.Fatalf("fixture: the history is not whole: %v %v", lost, err)
 	}
 	tmp := t.TempDir()
@@ -135,16 +135,16 @@ func TestAContinuedRoundKeepsThePredecessorsRuntime(t *testing.T) {
 // nothing by age.
 func TestAResumableRuntimeKeepsItsOwnersRetention(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	a, err := s.reserveDelegatedReviewAttempt(attemptLedgerPlan(), time.Now())
+	a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, attemptLedgerPlan(), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	attempt := a.AttemptID
-	run, err := s.recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: attempt, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-12-14T00:00:00Z", EndedAt: "2026-12-14T00:00:01Z", Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Cause: ReviewInterruptionNoFinal, Resumable: true}, SessionDigest: "sha256:session", TreeDigest: "sha256:tree", PartialDigest: digestBytes(nil)}, nil)
+	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: attempt, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-12-14T00:00:00Z", EndedAt: "2026-12-14T00:00:01Z", Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Cause: ReviewInterruptionNoFinal, Resumable: true}, SessionDigest: "sha256:session", TreeDigest: "sha256:tree", PartialDigest: digestBytes(nil)}, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := s.finishDelegatedReviewAttempt(a, run); err != nil {
+	if err := finishDelegatedReviewAttempt(s.Root, a, run); err != nil {
 		t.Fatal(err)
 	}
 	tmp := t.TempDir()

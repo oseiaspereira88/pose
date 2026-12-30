@@ -40,6 +40,7 @@ Não agendar expurgo de evidência, submeter mudanças ao Git, fazer rede implí
 Integrar os pontos de término já usados pelo cleanup de lotes e a gestão de cache. Sob pressão de espaço, respeitar os mesmos limites de segurança. Usar travas do produtor e controle de cadência por instância.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/housekeeping_test.go
 - created: .pose/execution/starts/pose-storage-housekeeping.json
 - created: pose-mcp/internal/pose/storage_maintenance.go
 - created: pose-mcp/internal/pose/storage_maintenance_test.go
@@ -63,6 +64,8 @@ Automação restrita aos itens de menor risco. A manutenção de dados compartil
 ## 6. Validation
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. Uma travessia por árvore na inspeção manual mede idade e tamanho e mantém a árvore quando a leitura fica incompleta. Reconferência sob trava preservada. Leftover, Housekeeping, Maintenance e AutoCleanup passaram. Outros caches e E/S bloqueante continuam pendentes. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. A reconferência após mover respeita o prazo e o censo admitido. A consulta de delegações ocorre apenas quando há candidato de revisão. Evidências em knowledge:pose-continuation-12.
 

@@ -21,7 +21,7 @@ import (
 func TestReviewTrustReuseCLILegacyTimeIsNotAHistoricalReceipt(t *testing.T) {
 	root := reviewBundleCLIFixture(t)
 	sealAndAttestCLIBundle(t, root, "agent:reviewer")
-	domain, err := (posemodel.Store{Root: root}).VerifyReviewBundle("spec:bundle")
+	domain, err := posemodel.Verification(posemodel.Store{Root: root}).VerifyReviewBundle("spec:bundle")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -65,7 +65,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 	os.WriteFile(policyPath, raw, 0600)
 	bundle, _ := sealCLIBundle(t, root)
 	store := posemodel.Store{Root: root}
-	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
+	prepared, err := posemodel.Attestations(store).PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -73,7 +73,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 	att.AttestedAt = "2026-01-01T12:00:00Z"
 	att.Authority = &posemodel.ReviewAuthorityClaim{SchemaVersion: 1, Project: "trust-fixture", Audience: "trust-fixture", BundleDigest: bundle.BundleDigest, Principal: "agent:reviewer", Role: "agent", ReviewExecution: "review-run", ImplementationPrincipal: "agent:implementer", ImplementationExecution: "implementation-run", Issuer: "fixture", IssuedAt: "2026-01-01T11:00:00Z", ExpiresAt: "2026-01-02T12:00:00Z"}
 	att.AttestationID = ""
-	completed, canonical, err := store.SignableReviewAttestation(att, time.Now())
+	completed, canonical, err := posemodel.Attestations(store).SignableReviewAttestation(att, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -83,7 +83,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 	os.MkdirAll(dir, 0700)
 	raw, _ = json.Marshal(completed)
 	os.WriteFile(filepath.Join(dir, completed.AttestationID+".json"), raw, 0600)
-	domain, err := store.VerifyReviewBundle("spec:bundle")
+	domain, err := posemodel.Verification(store).VerifyReviewBundle("spec:bundle")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -97,7 +97,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 		t.Fatalf("history lost or current approval promoted: %+v %s", got, errOut.String())
 	}
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.trust-test")
-	ts := httptest.NewServer(mcpserver.New(store).Handler("", ""))
+	ts := httptest.NewServer(mcpserver.New(store.Root).Handler("", ""))
 	defer ts.Close()
 	response, err := http.Post(ts.URL+"/mcp", "application/json", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_review_bundle","arguments":{"scope":"spec:bundle"}}}`))
 	if err != nil {

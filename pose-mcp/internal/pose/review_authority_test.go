@@ -53,7 +53,7 @@ func verifiedAuthorityFixture(t *testing.T, independence string) authorityFixtur
 		t.Fatal(err)
 	}
 	now := time.Now().UTC().Truncate(time.Second)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -171,10 +171,10 @@ func TestABMReviewAuthorityRejectsReplayAndExpiry(t *testing.T) {
 	att = f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
 	att.Authority.ExpiresAt = f.now.Add(-time.Minute).Format(time.RFC3339)
 	att = resignAuthorityAttestation(t, f, att)
-	if _, err := f.store.recordReviewAttestation(att, f.now, true); err == nil || !strings.Contains(err.Error(), "authority claim expired") {
+	if _, err := Attestations(f.store).recordReviewAttestation(att, f.now, true); err == nil || !strings.Contains(err.Error(), "authority claim expired") {
 		t.Fatalf("expired new operation was accepted: %v", err)
 	}
-	if blockers := f.store.atReviewTime(f.now).verifiedAuthorityBlockers(f.bundle, att); !containsSubstring(blockers, "authority claim expired") {
+	if blockers := attestationAuthorityFor(atReviewTime(f.store, f.now)).verifiedAuthorityBlockers(f.bundle, att); !containsSubstring(blockers, "authority claim expired") {
 		t.Fatalf("expired historical claim was accepted: %v", blockers)
 	}
 }
@@ -234,7 +234,7 @@ func TestABMReviewAuthorityPolicyRejectsUnknownAndIncompleteVerifiedConfig(t *te
 	if err := os.WriteFile(policyPath, append(encoded, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "invalid identity assurance") {
+	if _, err := ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "invalid identity assurance") {
 		t.Fatalf("unknown assurance was accepted: %v", err)
 	}
 
@@ -244,7 +244,7 @@ func TestABMReviewAuthorityPolicyRejectsUnknownAndIncompleteVerifiedConfig(t *te
 	if err := os.WriteFile(policyPath, append(encoded, '\n'), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_audience") {
+	if _, err := ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_audience") {
 		t.Fatalf("verified policy without audience was accepted: %v", err)
 	}
 }
@@ -301,7 +301,7 @@ func grantHumanAuthority(t *testing.T, f authorityFixture) {
 // fixture problem.
 func resealAfterPolicyChange(t *testing.T, f *authorityFixture) {
 	t.Helper()
-	bundle, err := f.store.SealReviewBundle("spec:backend", f.now)
+	bundle, err := Sealer(f.store).SealReviewBundle("spec:backend", f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -335,7 +335,7 @@ func TestABMReviewAuthorityMandatoryHumanKeepsDifferentActorSeparation(t *testin
 	separateRun := f.attestation(t, "human:reviewer", "human:reviewer", "review-run-2", "implementation-run-1")
 	separateRun.Authority.Role = "human"
 	separateRun = resignAuthorityAttestation(t, f, separateRun)
-	if blockers := f.store.validateBundleAttestation(f.bundle, separateRun); !containsSubstring(blockers, "same principal implemented and reviewed") {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, separateRun); !containsSubstring(blockers, "same principal implemented and reviewed") {
 		t.Fatalf("a separate run by the same human must still be refused: %v", blockers)
 	}
 
@@ -343,7 +343,7 @@ func TestABMReviewAuthorityMandatoryHumanKeepsDifferentActorSeparation(t *testin
 	valid := f.attestation(t, "human:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
 	valid.Authority.Role = "human"
 	valid = resignAuthorityAttestation(t, f, valid)
-	if blockers := f.store.validateBundleAttestation(f.bundle, valid); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, valid); len(blockers) != 0 {
 		t.Fatalf("a granted human reviewing another actor's run must pass: %v", blockers)
 	}
 }
@@ -369,7 +369,7 @@ func TestHumanAuthorityIssuerPinsValidated(t *testing.T) {
 			if err := os.WriteFile(path, raw, 0644); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := f.store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "human authority issuer pin") {
+			if _, err := ReviewSettingsFor(f.store.Root, f.store.FS).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "human authority issuer pin") {
 				t.Fatalf("malformed pin accepted: %v", err)
 			}
 		})
@@ -396,15 +396,15 @@ func TestABMReviewAuthorityRejectsUnsupportedClaimSchema(t *testing.T) {
 func TestSameActorLevelAdmitsADifferentActor(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "same-actor-separate-execution")
 	other := f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
-	if blockers := f.store.validateBundleAttestation(f.bundle, other); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, other); len(blockers) != 0 {
 		t.Fatalf("another actor in another run was refused at the lowest level: %v", blockers)
 	}
 	same := f.attestation(t, "agent:reviewer", "agent:reviewer", "review-run-2", "implementation-run-1")
-	if blockers := f.store.validateBundleAttestation(f.bundle, same); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, same); len(blockers) != 0 {
 		t.Fatalf("the same actor in a separate run was refused: %v", blockers)
 	}
 	ownRun := f.attestation(t, "agent:reviewer", "agent:implementer", "run-1", "run-1")
-	if blockers := f.store.validateBundleAttestation(f.bundle, ownRun); !containsSubstring(blockers, "separate execution") {
+	if blockers := validateBundleAttestation(attestationChecksFor(f.store).validateBundleAttestationWith, f.bundle, ownRun); !containsSubstring(blockers, "separate execution") {
 		t.Fatalf("the implementation's own run was accepted: %v", blockers)
 	}
 }

@@ -27,17 +27,17 @@ type governanceRootFile struct {
 	files Files
 }
 
-func newGovernanceRootVectorFiles(stores map[string]Store, localID string) Files {
+func newGovernanceRootVectorFiles(projects guardedProjects, localID string) Files {
 	vector := &governanceRootVectorFiles{}
-	if local, ok := stores[localID]; ok {
-		vector.clock = local.fsys()
+	if local, ok := projects[localID]; ok {
+		vector.clock = FilesOrNative(local.inputs.files)
 	}
-	for _, store := range stores {
-		root, err := canonicalGovernanceRoot(store.Root)
+	for _, project := range projects {
+		root, err := canonicalGovernanceRoot(project.root)
 		if err != nil {
 			continue
 		}
-		vector.roots = append(vector.roots, governanceRootFile{path: root, files: store.fsys()})
+		vector.roots = append(vector.roots, governanceRootFile{path: root, files: FilesOrNative(project.inputs.files)})
 	}
 	sort.Slice(vector.roots, func(i, j int) bool { return len(vector.roots[i].path) > len(vector.roots[j].path) })
 	return vector

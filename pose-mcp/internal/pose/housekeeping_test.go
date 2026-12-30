@@ -259,3 +259,24 @@ func TestTheStatedRetentionIsTheClampedOne(t *testing.T) {
 		t.Fatalf("N43: retention %d (%v), want %d", n, err, maxRetentionHours)
 	}
 }
+
+func TestScanLeftoverTreeAgeAndBytes(t *testing.T) {
+	root := t.TempDir()
+	file := filepath.Join(root, "deep", "output")
+	if err := os.Mkdir(filepath.Dir(file), 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(file, []byte("data"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	later := time.Now().Add(time.Hour).Truncate(time.Second)
+	if err := os.Chtimes(file, later, later); err != nil {
+		t.Fatal(err)
+	}
+	if changed, size, ok := scanLeftoverTree(root, time.Time{}); !ok || !changed.Equal(later) || size != 4 {
+		t.Fatal(changed, size, ok)
+	}
+	if _, _, ok := scanLeftoverTree(file+".missing", time.Time{}); ok {
+		t.Fatal("missing tree considered complete")
+	}
+}

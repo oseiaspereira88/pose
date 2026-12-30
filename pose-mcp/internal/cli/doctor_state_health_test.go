@@ -54,7 +54,7 @@ func TestDoctorStateHealth(t *testing.T) {
 			if tc.level == "error" && (f.RemediationClass != remediationDetectable || !strings.Contains(f.Hint, "pose state")) {
 				t.Fatalf("error must provide explicit, non-automatic remediation: %+v", f)
 			}
-			after, err := os.ReadFile((pose.Store{Root: root}).StatePath())
+			after, err := os.ReadFile(pose.StatePath(root))
 			if err != nil || string(after) != content {
 				t.Fatalf("doctor mutated state or made it unreadable: %v", err)
 			}

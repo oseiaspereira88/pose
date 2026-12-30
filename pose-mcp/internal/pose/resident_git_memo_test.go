@@ -80,9 +80,9 @@ func TestTheResidentGitMemoIsOffByDefaultBoundedAndKeyedByTheCommit(t *testing.T
 func TestASecondOperationIsAnsweredFromTheMemoAndANewCommitMissesIt(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"a.md": "one\n", "b.md": "two\n"})
 	capture := func() string {
-		base, view := (Store{Root: root}).beginGovernanceReadView()
-		store := base.withGovernanceReadView(view, "memo-test")
-		out, err := captureGovernanceGit(store.fsys(), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
+		base, view := beginGovernanceReadView(Store{Root: root})
+		store := view.bindProducer(base, "memo-test")
+		out, err := captureGovernanceGit(FilesOrNative(store.FS), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -123,7 +123,7 @@ func TestTheEffectiveGitConfigurationFollowsTheUsersConfigurationFile(t *testing
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	_, view := (Store{Root: root}).beginGovernanceReadView()
+	_, view := beginGovernanceReadView(Store{Root: root})
 	state := view.operation.git
 	ctx := context.Background()
 	before := state.effectiveGitConfig(ctx, NativeFiles(), root)
@@ -145,7 +145,7 @@ func TestTheEffectiveGitConfigurationFollowsTheUsersConfigurationFile(t *testing
 	if same := state.effectiveGitConfig(ctx, NativeFiles(), root); same != before {
 		t.Fatal("the digest changed inside one operation")
 	}
-	_, next := (Store{Root: root}).beginGovernanceReadView()
+	_, next := beginGovernanceReadView(Store{Root: root})
 	after := next.operation.git.effectiveGitConfig(ctx, NativeFiles(), root)
 	if after == before {
 		t.Fatal("a change of the user's Git configuration did not change the key")
@@ -158,13 +158,13 @@ func TestResidentHitCannotExceedRemainingBudget(t *testing.T) {
 	EnableResidentGitMemo(1 << 20)
 	defer DisableResidentGitMemo()
 	capture := func(exhaust bool) ([]byte, error) {
-		base, view := (Store{Root: root}).beginGovernanceReadView()
-		store := base.withGovernanceReadView(view, "memo-test")
+		base, view := beginGovernanceReadView(Store{Root: root})
+		store := view.bindProducer(base, "memo-test")
 		op := view.operation
 		if exhaust && !op.reserveInput(op.remainingInput()-1) {
 			t.Fatal("cannot reserve fixture input")
 		}
-		return captureGovernanceGit(store.fsys(), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
+		return captureGovernanceGit(FilesOrNative(store.FS), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
 	}
 	if out, err := capture(false); err != nil || len(out) <= 1 {
 		t.Fatalf("warmup %q: %v", out, err)

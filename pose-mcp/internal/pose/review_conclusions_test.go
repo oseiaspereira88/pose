@@ -43,11 +43,11 @@ func draftFrom(t *testing.T, att ReviewAttestation, findings []ReviewDraftFindin
 
 func dispatchConclusion(t *testing.T, f runProvenanceFixture, reason string) ReviewRun {
 	t.Helper()
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", reason)
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", reason)
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted {
 		t.Fatalf("dispatch: %+v %v", run, err)
 	}
@@ -64,22 +64,22 @@ func TestConcludeReviewRunRecordsTheAttestation(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "the typed conclusion")
-	preview, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, false, time.Now())
+	preview, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, false, time.Now())
 	if err != nil || preview.State != ReviewConclusionRecorded || preview.Attestation != "" {
 		t.Fatalf("preview: %+v %v", preview, err)
 	}
-	if existing, _ := f.store.ReadReviewConclusion(run.RunID); existing != nil {
+	if existing, _ := Conclusions(f.store).ReadReviewConclusion(run.RunID); existing != nil {
 		t.Fatal("a preview wrote a conclusion")
 	}
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" || conclusion.ProofID == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
-	verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
+	verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref)
 	if err != nil || !verification.Approved {
 		t.Fatalf("verify after the conclusion: %+v %v", verification.Blockers, err)
 	}
-	again, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	again, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || !again.Replayed || again.Attestation != conclusion.Attestation {
 		t.Fatalf("a replay: %+v %v", again, err)
 	}
@@ -89,19 +89,19 @@ func TestConcludeReviewRunRecordsTheAttestation(t *testing.T) {
 // no longer governs, records no attestation and the reason is kept.
 func TestConcludeReviewRunRefusesWhatIsNotAConclusion(t *testing.T) {
 	f, _ := conclusionFixture(t)
-	conclusion, err := f.store.ConcludeReviewRun(f.run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(f.run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.State != ReviewConclusionRefused || !strings.Contains(strings.Join(conclusion.Reasons, ";"), "pose-draft") {
 		t.Fatalf("a run without a draft: %+v %v", conclusion, err)
 	}
-	recorded, _ := f.store.ReadReviewConclusion(f.run.RunID)
+	recorded, _ := Conclusions(f.store).ReadReviewConclusion(f.run.RunID)
 	if recorded == nil || recorded.State != ReviewConclusionRefused {
 		t.Fatalf("the refusal was not kept: %+v", recorded)
 	}
-	attestations, _ := f.store.ListReviewAttestations(f.bundle.Payload.Scope.Ref)
+	attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.Payload.Scope.Ref)
 	if len(attestations) != 0 {
 		t.Fatalf("a refused conclusion recorded an attestation: %+v", attestations)
 	}
-	if _, err := f.store.ConcludeReviewRun("trn-0123456789abcdef", f.key.Name, true, time.Now()); err == nil {
+	if _, err := Conclusions(f.store).ConcludeReviewRun("trn-0123456789abcdef", f.key.Name, true, time.Now()); err == nil {
 		t.Fatal("a task run concluded")
 	}
 }
@@ -117,11 +117,11 @@ func TestConcludeReviewRunRecordsARejection(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "a rejecting conclusion")
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Decision != "changes-requested" || conclusion.Attestation == "" {
 		t.Fatalf("a rejection was not recorded: %+v %v", conclusion, err)
 	}
-	if verification, err := f.store.VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
+	if verification, err := Verification(f.store).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || verification.Approved {
 		t.Fatalf("a rejected scope verified approved: %v", err)
 	}
 }
@@ -136,21 +136,21 @@ func TestRunBackedAttestationStatesTheRunsConclusion(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "an empty conclusion")
-	proof, err := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	att := approvedBundleAttestation(f.bundle, "agent:reviewer")
 	att.Run = &ReviewRunReference{RunID: run.RunID, ProofID: proof.ProofID}
-	envelope, err := f.store.SignReviewAttestation(att, f.key, nil, time.Now())
+	envelope, err := Attestations(f.store).SignReviewAttestation(att, f.key, nil, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	verified, err := f.store.VerifyReviewAttestationEnvelope(envelope)
+	verified, err := Attestations(f.store).VerifyReviewAttestationEnvelope(envelope)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if blockers := f.store.runBackedReviewBlockers(f.bundle, verified); !strings.Contains(strings.Join(blockers, ";"), "does not state the run's conclusion") {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, verified); !strings.Contains(strings.Join(blockers, ";"), "does not state the run's conclusion") {
 		t.Fatalf("criteria the draft did not declare were accepted: %v", blockers)
 	}
 }
@@ -170,7 +170,7 @@ func TestConcludeReviewRunConcurrently(t *testing.T) {
 	results := make(chan outcome, 2)
 	for i := 0; i < 2; i++ {
 		go func(i int) {
-			c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now().Add(time.Duration(i)*time.Millisecond))
+			c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now().Add(time.Duration(i)*time.Millisecond))
 			results <- outcome{c, err}
 		}(i)
 	}
@@ -179,7 +179,7 @@ func TestConcludeReviewRunConcurrently(t *testing.T) {
 	// returned, retry a refused contender against the completed conclusion.
 	for _, result := range []*outcome{&a, &b} {
 		if errors.Is(result.err, ErrGovernanceWriteGuardBusy) {
-			result.conclusion, result.err = f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+			result.conclusion, result.err = Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 		}
 		if result.err != nil {
 			t.Fatal(result.err)
@@ -187,7 +187,7 @@ func TestConcludeReviewRunConcurrently(t *testing.T) {
 	}
 	first, second := a.conclusion, b.conclusion
 	proofs, _ := os.ReadDir(filepath.Join(f.store.Root, filepath.FromSlash(reviewRunProofDir), run.RunID))
-	attestations, _ := f.store.ListReviewAttestations(f.bundle.BundleID)
+	attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID)
 	if len(proofs) != 1 || len(attestations) != 1 || first.Replayed == second.Replayed {
 		t.Fatalf("%d proofs, %d attestations; %+v / %+v", len(proofs), len(attestations), first, second)
 	}
@@ -205,7 +205,7 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	}
 	run := dispatchConclusion(t, f, "interrupted")
 	pending := ReviewConclusion{SchemaVersion: 1, RunID: run.RunID, BundleID: run.BundleID, Scope: run.Scope, State: ReviewConclusionPending, Decision: "approved", ConcludedAt: time.Now().UTC().Format(time.RFC3339Nano)}
-	if _, err := f.store.writeReviewConclusion(pending, nil); err != nil {
+	if _, err := writeReviewConclusion(f.store.Root, FilesOrNative(f.store.FS), Evidence(f.store).reviewConclusionRel, pending, nil); err != nil {
 		t.Fatal(err)
 	}
 	// An attestation that names the run but is not its signed conclusion is
@@ -213,12 +213,12 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	forged := approvedBundleAttestation(f.bundle, "agent:untrusted")
 	forged.Decision = "changes-requested"
 	forged.Run = &ReviewRunReference{RunID: run.RunID, ProofID: "rrp-" + strings.Repeat("0", 64)}
-	if _, err := f.store.RecordReviewAttestation(forged, time.Now()); err != nil {
+	if _, err := Attestations(f.store).RecordReviewAttestation(forged, time.Now()); err != nil {
 		t.Fatalf("the negative audit record: %v", err)
 	}
 	negative := pending
 	negative.Decision = "changes-requested"
-	if c, err := f.store.recoveredReviewConclusion(negative); err != nil || c != nil {
+	if c, err := reviewConclusionReaderFor(f.store).recoveredReviewConclusion(negative); err != nil || c != nil {
 		t.Fatalf("recovered from an unverified attestation: %+v %v", c, err)
 	}
 	type outcome struct {
@@ -228,14 +228,14 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	results := make(chan outcome, 2)
 	for i := 0; i < 2; i++ {
 		go func() {
-			c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+			c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 			results <- outcome{c, err}
 		}()
 	}
 	a, b := <-results, <-results
 	for _, result := range []*outcome{&a, &b} {
 		if errors.Is(result.err, ErrGovernanceWriteGuardBusy) {
-			result.conclusion, result.err = f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+			result.conclusion, result.err = Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 		}
 		if result.err != nil {
 			t.Fatal(result.err)
@@ -243,24 +243,24 @@ func TestConcludeReviewRunRecoversAReservation(t *testing.T) {
 	}
 	first, second := a.conclusion, b.conclusion
 	proofs, _ := os.ReadDir(filepath.Join(f.store.Root, filepath.FromSlash(reviewRunProofDir), run.RunID))
-	attestations, _ := f.store.ListReviewAttestations(f.bundle.BundleID)
+	attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID)
 	if len(proofs) != 1 || len(attestations) != 2 || first.Attestation == "" || first.Attestation != second.Attestation {
 		t.Fatalf("taking over: %d proofs, %d attestations; %+v / %+v", len(proofs), len(attestations), first, second)
 	}
 	// The record lost after the attestation was written: a preview says so
 	// and writes nothing; apply completes it with that attestation.
-	_, raw, _ := f.store.readReviewConclusionRaw(run.RunID)
-	if _, err := f.store.writeReviewConclusion(pending, raw); err != nil {
+	_, raw, _ := readReviewConclusionRaw(f.store.Root, Evidence(f.store).reviewConclusionRel, run.RunID)
+	if _, err := writeReviewConclusion(f.store.Root, FilesOrNative(f.store.FS), Evidence(f.store).reviewConclusionRel, pending, raw); err != nil {
 		t.Fatal(err)
 	}
-	_, before, _ := f.store.readReviewConclusionRaw(run.RunID)
-	preview, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, false, time.Now())
-	_, after, _ := f.store.readReviewConclusionRaw(run.RunID)
+	_, before, _ := readReviewConclusionRaw(f.store.Root, Evidence(f.store).reviewConclusionRel, run.RunID)
+	preview, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, false, time.Now())
+	_, after, _ := readReviewConclusionRaw(f.store.Root, Evidence(f.store).reviewConclusionRel, run.RunID)
 	if err != nil || string(before) != string(after) || preview.Attestation != first.Attestation {
 		t.Fatalf("a preview wrote or answered wrongly: %+v %v", preview, err)
 	}
-	done, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
-	attestations, _ = f.store.ListReviewAttestations(f.bundle.BundleID)
+	done, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	attestations, _ = ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID)
 	if err != nil || done.State != ReviewConclusionRecorded || done.Attestation != first.Attestation || len(attestations) != 2 {
 		t.Fatalf("an interrupted conclusion was not completed: %+v %v", done, err)
 	}
@@ -309,14 +309,14 @@ func TestConcludeReviewRunRecordsAnUnreadableRun(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "to corrupt")
-	if preview, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, false, time.Now()); err != nil || !strings.Contains(strings.Join(preview.Reasons, ";"), "preflight") {
+	if preview, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, false, time.Now()); err != nil || !strings.Contains(strings.Join(preview.Reasons, ";"), "preflight") {
 		t.Fatalf("a preview: %+v %v", preview, err)
 	}
 	if err := os.WriteFile(filepath.Join(f.store.Root, filepath.FromSlash(reviewRunsDir), run.RunID+".json"), []byte("{"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	refused, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
-	kept, _ := f.store.ReadReviewConclusion(run.RunID)
+	refused, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	kept, _ := Conclusions(f.store).ReadReviewConclusion(run.RunID)
 	if err != nil || refused.State != ReviewConclusionRefused || kept == nil || !strings.Contains(strings.Join(kept.Reasons, ";"), "cannot be read") {
 		t.Fatalf("an unreadable run: %+v %v %+v", refused, err, kept)
 	}
@@ -331,24 +331,24 @@ func TestConcludeReviewRunRefusesAnIncompleteRecovery(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "incomplete history")
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", c, err)
 	}
-	_, raw, _ := f.store.readReviewConclusionRaw(run.RunID)
+	_, raw, _ := readReviewConclusionRaw(f.store.Root, Evidence(f.store).reviewConclusionRel, run.RunID)
 	pending := ReviewConclusion{SchemaVersion: 1, RunID: run.RunID, BundleID: run.BundleID, Scope: run.Scope, State: ReviewConclusionPending, Decision: "approved", ConcludedAt: time.Now().UTC().Format(time.RFC3339Nano)}
-	if _, err := f.store.writeReviewConclusion(pending, raw); err != nil {
+	if _, err := writeReviewConclusion(f.store.Root, FilesOrNative(f.store.FS), Evidence(f.store).reviewConclusionRel, pending, raw); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(f.store.Root, ".pose", "review-attestations", "rva-ffffffffffffffff.json"), []byte("{"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err == nil || !strings.Contains(err.Error(), "incomplete") {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err == nil || !strings.Contains(err.Error(), "incomplete") {
 		t.Fatalf("recovered from an incomplete history: %+v %v", c, err)
 	}
-	if kept, _ := f.store.ReadReviewConclusion(run.RunID); kept == nil || kept.State != ReviewConclusionPending {
+	if kept, _ := Conclusions(f.store).ReadReviewConclusion(run.RunID); kept == nil || kept.State != ReviewConclusionPending {
 		t.Fatalf("the reservation did not stay: %+v", kept)
 	}
-	dir, err := f.store.DelegationPrivateDir("conclusion-locks")
+	dir, err := (DelegationActivity{Root: f.store.Root}).DelegationPrivateDir("conclusion-locks")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -360,7 +360,7 @@ func TestConcludeReviewRunRefusesAnIncompleteRecovery(t *testing.T) {
 	if err := os.Symlink(other, lock); err != nil {
 		t.Skip("no symlinks here")
 	}
-	if _, err := f.store.lockReviewConclusion("rrn-0123456789abcdef"); err == nil {
+	if _, err := lockReviewConclusion((DelegationActivity{Root: f.store.Root}).DelegationPrivateDir, "rrn-0123456789abcdef"); err == nil {
 		t.Fatal("a linked lock was taken")
 	}
 }

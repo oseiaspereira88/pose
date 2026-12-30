@@ -23,7 +23,7 @@ func TestAnUnreadableUntrackedProviderIsSaid(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(path, 0o644) })
-	need, err := Store{Root: root}.SpecNeedFor("tree", []string{"lib/routes.go"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("tree", []string{"lib/routes.go"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -61,7 +61,7 @@ func assessDesign(root string, args []string, stdout, stderr io.Writer, locale c
 		return 2
 	}
 	store := posemodel.Store{Root: root}
-	bundle, err := store.PrepareReviewBundle("spec:" + spec)
+	bundle, err := posemodel.Bundles(store).PrepareReviewBundle("spec:" + spec)
 	if err != nil {
 		out.Failure(fmt.Sprintf("pose assess design: %v", err))
 		return 1

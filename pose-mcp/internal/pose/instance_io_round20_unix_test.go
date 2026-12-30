@@ -79,8 +79,8 @@ func TestSettingsThroughTheReadViewUseTheConfinedRead(t *testing.T) {
 	s := Store{Root: root}
 	var readErr error
 	var exists bool
-	_ = s.WithReviewOperationView(func(op Store) {
-		_, exists, readErr = readSettingsRaw(op.fsys(), root)
+	_ = WithReviewOperationView(s, func(op Store) {
+		_, exists, readErr = readSettingsRaw(FilesOrNative(op.FS), root)
 	})
 	if readErr == nil && exists {
 		t.Fatal("IO4Projection: settings behind a linked policy directory were read through the view")
@@ -92,8 +92,8 @@ func TestSettingsThroughTheReadViewUseTheConfinedRead(t *testing.T) {
 	if err := os.Rename(elsewhere, policy); err != nil {
 		t.Fatal(err)
 	}
-	_ = s.WithReviewOperationView(func(op Store) {
-		_, exists, readErr = readSettingsRaw(op.fsys(), root)
+	_ = WithReviewOperationView(s, func(op Store) {
+		_, exists, readErr = readSettingsRaw(FilesOrNative(op.FS), root)
 	})
 	if readErr != nil || !exists {
 		t.Fatalf("control: plain settings were not read: %v %v", exists, readErr)
@@ -149,9 +149,9 @@ func TestTheSettingsCaptureIsTheConfinedRead(t *testing.T) {
 	}
 	var obs *governanceReadFileObservation
 	var readErr error
-	_ = (Store{Root: root}).WithReviewOperationView(func(op Store) {
-		_, _, readErr = readSettingsRaw(op.fsys(), root)
-		view, _ := governanceReadViewFromFiles(op.fsys())
+	_ = WithReviewOperationView(Store{Root: root}, func(op Store) {
+		_, _, readErr = readSettingsRaw(FilesOrNative(op.FS), root)
+		view, _ := governanceReadViewFromFiles(FilesOrNative(op.FS))
 		if view == nil {
 			t.Fatal("no read view")
 		}

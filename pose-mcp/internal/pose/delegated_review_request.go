@@ -109,10 +109,10 @@ func reviewDestinationFor(purpose string) string {
 
 // delegatedReviewPolicyDigest is the digest of the policies a delegated run
 // is governed by: review, reviewers and delegation.
-func (s Store) delegatedReviewPolicyDigest() string {
+func delegatedReviewPolicyDigest(projectRoot string) string {
 	var material []byte
 	for _, name := range []string{"review.json", "reviewers.json", "delegation.json"} {
-		raw, err := os.ReadFile(filepath.Join(InstancePath(s.Root, "policy"), name))
+		raw, err := os.ReadFile(filepath.Join(InstancePath(projectRoot, "policy"), name))
 		if err != nil && !os.IsNotExist(err) {
 			return ""
 		}
@@ -126,18 +126,18 @@ func (s Store) delegatedReviewPolicyDigest() string {
 // PrepareDelegatedReviewMaterial is the material of a request for a run of
 // purpose on target — a scope or a sealed bundle — with notes and the agents
 // it accepts, read from the current bundle, its brief and the policies.
-func (s Store) PrepareDelegatedReviewMaterial(target, purpose, notes string, agents []string) (ActionReviewRequest, error) {
+func (s DelegationService) PrepareDelegatedReviewMaterial(target, purpose, notes string, agents []string) (ActionReviewRequest, error) {
 	if purpose == "" {
 		purpose = DelegationPurposeReview
 	}
 	if purpose != DelegationPurposeReview && purpose != DelegationPurposeAdjudicate && purpose != DelegationPurposeSmoke {
 		return ActionReviewRequest{}, fmt.Errorf("pose: a delegated-review request is for review, adjudicate or smoke, not %s", purpose)
 	}
-	brief, _, err := s.RenderDispatchBrief(target, DelegationKindForPurpose(purpose), notes)
+	brief, _, err := s.brief(target, DelegationKindForPurpose(purpose), notes)
 	if err != nil {
 		return ActionReviewRequest{}, err
 	}
-	worktree, err := dispatchWorktreeIdentity(s.Root)
+	worktree, err := dispatchWorktreeIdentity(s.root)
 	if err != nil {
 		return ActionReviewRequest{}, err
 	}
@@ -150,7 +150,7 @@ func (s Store) PrepareDelegatedReviewMaterial(target, purpose, notes string, age
 		}
 	}
 	return ActionReviewRequest{Purpose: purpose, Scope: brief.Scope, BundleID: brief.BundleID, BundleDigest: brief.BundleDigest, BriefDigest: brief.Digest,
-		BriefTemplate: brief.TemplateVersion, NotesDigest: NotesDigest(notes), PolicyDigest: s.delegatedReviewPolicyDigest(),
+		BriefTemplate: brief.TemplateVersion, NotesDigest: NotesDigest(notes), PolicyDigest: delegatedReviewPolicyDigest(s.root),
 		Worktree: digestBytes([]byte(worktree)), Agents: accepted, Destination: reviewDestinationFor(purpose)}, nil
 }
 
@@ -161,8 +161,8 @@ func NotesDigest(notes string) string { return digestBytes([]byte(notes)) }
 // current against: its scope's current bundle and the policies. A request
 // whose bundle was superseded, or whose policies changed, is invalidated and
 // must be asked again (R8).
-func (s Store) delegatedReviewSubjectDigest(m ActionReviewRequest) string {
-	current, err := s.CurrentReviewBundle(m.Scope)
+func delegatedReviewSubjectDigest(projectRoot string, currentBundle func(string) (*ReviewBundle, error), m ActionReviewRequest) string {
+	current, err := currentBundle(m.Scope)
 	if err != nil {
 		return ""
 	}
@@ -175,11 +175,11 @@ func (s Store) delegatedReviewSubjectDigest(m ActionReviewRequest) string {
 	digest, _ := digestJSON(struct {
 		Bundle string `json:"bundle"`
 		Policy string `json:"policy"`
-	}{bundle, s.delegatedReviewPolicyDigest()})
+	}{bundle, delegatedReviewPolicyDigest(projectRoot)})
 	return digest
 }
 
-func (s Store) prepareDelegatedReviewRequest(r *ActionRequest) error {
+func prepareDelegatedReviewRequest(projectRoot string, currentBundle func(string) (*ReviewBundle, error), r *ActionRequest) error {
 	if r.Review == nil {
 		return errors.New("a delegated-review request carries its review material; open it with pose review request")
 	}
@@ -198,15 +198,15 @@ func (s Store) prepareDelegatedReviewRequest(r *ActionRequest) error {
 	if !strings.HasPrefix(r.RequestedBy.Principal, "agent:") && !strings.HasPrefix(r.RequestedBy.Principal, "human:") {
 		return errors.New("requested_by must be a principal")
 	}
-	digest := s.delegatedReviewSubjectDigest(m)
-	current, _ := s.CurrentReviewBundle(m.Scope)
+	digest := delegatedReviewSubjectDigest(projectRoot, currentBundle, m)
+	current, _ := currentBundle(m.Scope)
 	if digest == "" || current == nil {
 		return fmt.Errorf("%s has no current sealed bundle", m.Scope)
 	}
 	if current.BundleID != m.BundleID || current.BundleDigest != m.BundleDigest {
 		return fmt.Errorf("bundle %s is not the current bundle of %s", m.BundleID, m.Scope)
 	}
-	if m.PolicyDigest != s.delegatedReviewPolicyDigest() {
+	if m.PolicyDigest != delegatedReviewPolicyDigest(projectRoot) {
 		return errors.New("the policies changed since the material was read")
 	}
 	r.Subject = &ActionSubject{Digest: digest}
@@ -220,7 +220,7 @@ var fulfillmentRunner = regexp.MustCompile(`^agent:[a-z0-9][a-z0-9._/-]{0,127}$`
 // agent, whose proof verifies, whose attempt ledger is intact, whose
 // containment completed and whose conclusion the engine recorded at the
 // request's destination (R2, R5). It returns what the fulfilment records.
-func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string) (ActionFulfillment, error) {
+func (s FulfillmentService) verifyFulfillment(r ActionRequest, runID, runner, channel string) (ActionFulfillment, error) {
 	fail := func(format string, a ...any) (ActionFulfillment, error) {
 		return ActionFulfillment{}, fmt.Errorf("%w: "+format, append([]any{ErrActionFulfillmentInvalid}, a...)...)
 	}
@@ -235,7 +235,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 		return fail("channel %q is not cli, mcp, ci or conductor", channel)
 	}
 	m := *r.Review
-	run, err := s.LoadProvenanceReviewRun(runID)
+	run, err := s.runs.LoadProvenanceReviewRun(runID)
 	if err != nil {
 		return fail("the run cannot be read: %v", err)
 	}
@@ -254,10 +254,10 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 	case run.Safety == nil || run.Safety.Operation.Outcome != OutcomeCompleted:
 		return fail("run %s did not complete its containment", run.RunID)
 	}
-	if findings, err := s.ReviewRunLedgerFindings(run.BundleID); err != nil || len(findings) > 0 {
+	if findings, err := s.runs.ReviewRunLedgerFindings(run.BundleID); err != nil || len(findings) > 0 {
 		return fail("the attempt ledger of %s is not intact: %v %s", run.BundleID, err, strings.Join(findings, "; "))
 	}
-	conclusion, err := s.ReadReviewConclusion(run.RunID)
+	conclusion, err := s.readConclusion(run.RunID)
 	if err != nil || conclusion == nil {
 		return fail("the engine recorded no conclusion of run %s; conclude it with pose review conclude", run.RunID)
 	}
@@ -271,16 +271,16 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 	var proofID, recorded, decision string
 	switch m.Destination {
 	case ReviewDestinationAttestation:
-		bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
+		bundle, err := s.evidence.LoadReviewBundle(run.BundleID)
 		if err != nil {
 			return fail("the bundle cannot be read: %v", err)
 		}
-		read, err := s.ReadReviewAttestations(run.BundleID)
+		read, err := s.readAttestations(run.BundleID)
 		if err != nil || !read.Coverage.Complete() {
 			return fail("the attestations of %s cannot be read whole", run.BundleID)
 		}
 		for _, att := range read.Attestations {
-			if att.Run != nil && att.Run.RunID == run.RunID && len(s.runBackedReviewBlockers(bundle, att)) == 0 {
+			if att.Run != nil && att.Run.RunID == run.RunID && len(s.authority().runBackedReviewBlockers(bundle, att)) == 0 {
 				proofID, recorded, decision = att.Run.ProofID, att.Path, att.Decision
 			}
 		}
@@ -288,7 +288,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 			return fail("no attestation verifies as the conclusion of run %s", run.RunID)
 		}
 	case ReviewDestinationAdjudication, ReviewDestinationSmoke:
-		proof, why := s.verifiedVerdictProof(run.Kind, run.RunID)
+		proof, why := s.verdicts().verifiedVerdictProof(run.Kind, run.RunID)
 		if proof == "" {
 			return fail("the verdict of run %s does not verify: %s", run.RunID, why)
 		}
@@ -297,7 +297,7 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 			recorded = SmokeResultsDir + "/" + run.RunID + ".json"
 		}
 	}
-	assurance, err := s.VerifyReviewRunProof(run.RunID, proofID)
+	assurance, err := s.provenance().VerifyReviewRunProof(run.RunID, proofID)
 	if err != nil || !assurance.CompleteReview {
 		return fail("the proof of run %s does not verify a complete run: %v", run.RunID, err)
 	}
@@ -317,12 +317,12 @@ func (s Store) verifyFulfillment(r ActionRequest, runID, runner, channel string)
 // fulfilment states, and whose effect is where the fulfilment says. It does
 // not ask whether the run still governs the scope: that is what moved on
 // (review round 1, F01).
-func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) error {
+func (s fulfillmentHistory) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) error {
 	if r.Kind != ActionDelegatedReview || r.Review == nil {
 		return errors.New("a fulfilment is only of a delegated-review request")
 	}
 	m := *r.Review
-	run, err := s.LoadProvenanceReviewRun(f.RunID)
+	run, err := s.run(f.RunID)
 	if err != nil {
 		return err
 	}
@@ -336,7 +336,7 @@ func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) e
 	case f.Destination != m.Destination:
 		return errors.New("the fulfilment names another destination")
 	}
-	if _, err := s.VerifyReviewRunProofRecord(run.RunID, f.ProofID); err != nil {
+	if _, err := s.verifyProof(run.RunID, f.ProofID); err != nil {
 		return err
 	}
 	draft := draftReviewDecision(run.Output)
@@ -345,7 +345,7 @@ func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) e
 	}
 	switch m.Destination {
 	case ReviewDestinationAttestation:
-		read, err := s.ReadReviewAttestations(run.BundleID)
+		read, err := s.attestations(run.BundleID)
 		if err != nil {
 			return err
 		}
@@ -363,7 +363,7 @@ func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) e
 		if f.Recorded != want {
 			return errors.New("the fulfilment names another record")
 		}
-		if _, err := os.Stat(filepath.Join(s.Root, filepath.FromSlash(want))); err != nil {
+		if _, err := os.Stat(filepath.Join(s.root, filepath.FromSlash(want))); err != nil {
 			return errors.New("the verdict record the fulfilment names is gone")
 		}
 		return nil
@@ -376,22 +376,22 @@ func (s Store) verifyRecordedFulfillment(r ActionRequest, f ActionFulfillment) e
 // another run, a stale digest or revision, or a request no longer open is
 // refused (R8). A fulfilment that does not verify is refused with the
 // engine's reason and leaves the request as it was (R5).
-func (s Store) FulfilActionRequest(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
-	return s.fulfilActionRequestEscalating(env, now)
+func (s FulfillmentService) FulfilActionRequest(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
+	return s.dispatch().fulfilActionRequestEscalating(env, now)
 }
 
 // PreflightFulfillment is FulfilActionRequest without writing.
-func (s Store) PreflightFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
-	return s.prepareFulfillment(env, now)
+func (s FulfillmentService) PreflightFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
+	return s.dispatch().prepareFulfillment(env, now)
 }
 
-func (s Store) prepareFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
-	view, err := s.LoadActionRequest(env.RequestID)
+func (s actionDispatch) prepareFulfillment(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, ActionEvent, error) {
+	view, err := s.load(env.RequestID)
 	if err != nil {
 		return view, ActionEvent{}, err
 	}
 	r := view.Request
-	project, err := s.WriteProjectID()
+	project, err := s.writeProjectID()
 	if err != nil {
 		return view, ActionEvent{}, err
 	}
@@ -434,7 +434,7 @@ func (s Store) prepareFulfillment(env ActionFulfillmentEnvelope, now time.Time) 
 // fulfilActionRequestEscalating appends the fulfilment and asks a person
 // what the run raised — reviewers in conflict, a business decision —
 // recording the escalations with it (R7).
-func (s Store) fulfilActionRequestEscalating(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
+func (s actionDispatch) fulfilActionRequestEscalating(env ActionFulfillmentEnvelope, now time.Time) (ActionRequestView, error) {
 	view, event, err := s.prepareFulfillment(env, now)
 	if err != nil {
 		return view, err
@@ -462,29 +462,9 @@ func withFulfillmentReplay(prior, event ActionEvent) *ActionEvent {
 	return &out
 }
 
-// fulfillmentEventVerifier is how the journal reader verifies a recorded
-// fulfilment. It is assigned in init: the verification reads review state
-// whose readers, in turn, read action requests.
-var fulfillmentEventVerifier func(Store, ActionRequest, ActionEvent) error
-
-// delegatedReviewSubjectReader is how the journal reader reads the current
-// subject of a delegated-review request, assigned in init for the same
-// reason.
-var delegatedReviewSubjectReader func(Store, ActionReviewRequest) string
-
-// recordedFulfillmentVerifier verifies a fulfilment kept after its subject
-// moved on, assigned in init for the same reason.
-var recordedFulfillmentVerifier func(Store, ActionRequest, ActionFulfillment) error
-
-func init() {
-	recordedFulfillmentVerifier = func(s Store, r ActionRequest, f ActionFulfillment) error { return s.verifyRecordedFulfillment(r, f) }
-	fulfillmentEventVerifier = func(s Store, r ActionRequest, e ActionEvent) error { return s.verifyFulfillmentEvent(r, e) }
-	delegatedReviewSubjectReader = func(s Store, m ActionReviewRequest) string { return s.delegatedReviewSubjectDigest(m) }
-}
-
 // verifyFulfillmentEvent re-verifies a recorded fulfilment on read: a
 // fulfilment whose run no longer verifies satisfies nothing.
-func (s Store) verifyFulfillmentEvent(r ActionRequest, e ActionEvent) error {
+func verifyFulfillmentEvent(verify fulfillmentVerifier, r ActionRequest, e ActionEvent) error {
 	if e.Fulfillment == nil {
 		return fmt.Errorf("%w: fulfilment sequence %d carries no run", ErrActionVerificationFailed, e.Seq)
 	}
@@ -496,7 +476,7 @@ func (s Store) verifyFulfillmentEvent(r ActionRequest, e ActionEvent) error {
 	if e.Actor != e.Fulfillment.Runner || e.Channel != e.Fulfillment.Channel || e.Assurance != ReviewIdentityAssuranceVerified {
 		return fmt.Errorf("%w: fulfilment sequence %d names another submitter than its payload", ErrActionVerificationFailed, e.Seq)
 	}
-	f, err := s.verifyFulfillment(r, e.Fulfillment.RunID, e.Fulfillment.Runner, e.Fulfillment.Channel)
+	f, err := verify(r, e.Fulfillment.RunID, e.Fulfillment.Runner, e.Fulfillment.Channel)
 	if err != nil {
 		return fmt.Errorf("%w: fulfilment sequence %d: %v", ErrActionVerificationFailed, e.Seq, err)
 	}
@@ -508,4 +488,17 @@ func (s Store) verifyFulfillmentEvent(r ActionRequest, e ActionEvent) error {
 		return fmt.Errorf("%w: fulfilment sequence %d is not what the engine reads of run %s", ErrActionVerificationFailed, e.Seq, f.RunID)
 	}
 	return nil
+}
+
+type fulfillmentVerifier func(ActionRequest, string, string, string) (ActionFulfillment, error)
+
+type fulfillmentHistory struct {
+	root         string
+	run          func(string) (ReviewRun, error)
+	attestations func(string) (ReviewAttestationsRead, error)
+	verifyProof  func(string, string) (string, error)
+}
+
+func fulfillmentHistoryFor(s Store) fulfillmentHistory {
+	return fulfillmentHistory{root: s.Root, run: ReviewRuns(s).LoadProvenanceReviewRun, attestations: ReviewArchiveFor(s).ReadReviewAttestations, verifyProof: Provenance(s).VerifyReviewRunProofRecord}
 }

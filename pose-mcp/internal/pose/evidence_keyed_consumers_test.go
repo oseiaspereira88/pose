@@ -62,29 +62,29 @@ func TestTheReadersOfEveryRecordReadThoseKeptByScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "the typed conclusion")
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
 	s := f.store
 	bundleDir := path.Join(".pose/evidence/spec/backend", f.bundle.BundleID)
-	bundles, invalid, err := readGovernanceBundles(s)
+	bundles, invalid, err := readGovernanceBundles(Evidence(s))
 	if err != nil || invalid != 0 || len(bundles) != 1 || bundles[0].BundleID != f.bundle.BundleID {
 		t.Fatalf("governance bundles: %d %d %v", len(bundles), invalid, err)
 	}
-	atts, invalid, err := readGovernanceAttestations(s)
+	atts, invalid, err := readGovernanceAttestations(Evidence(s))
 	if err != nil || invalid != 0 || len(atts) != 1 || atts[0].AttestationID != conclusion.Attestation {
 		t.Fatalf("governance attestations: %d %d %v", len(atts), invalid, err)
 	}
-	replay, err := s.GovernanceReplay(100)
+	replay, err := GovernanceFor(s).GovernanceReplay(100)
 	if err != nil || replay.ArtifactsScanned != 2 || replay.Attestations != 1 || replay.ArtifactsInvalid != 0 {
 		t.Fatalf("replay: %+v %v", replay, err)
 	}
-	latest, err := s.latestBundlesOf([]string{"spec:backend"})
+	latest, err := reviewHistoryReaderFor(s).latestBundlesOf([]string{"spec:backend"})
 	if err != nil || len(latest["spec:backend"]) != 1 || latest["spec:backend"][0] != f.bundle.BundleID {
 		t.Fatalf("latest: %v %v", latest, err)
 	}
-	if other, err := s.latestBundlesOf([]string{"spec:other"}); err != nil || len(other) != 0 {
+	if other, err := reviewHistoryReaderFor(s).latestBundlesOf([]string{"spec:other"}); err != nil || len(other) != 0 {
 		t.Fatalf("another scope's latest: %v %v", other, err)
 	}
 	// Another scope's damaged bundle is not this scope's: its directory says
@@ -96,18 +96,18 @@ func TestTheReadersOfEveryRecordReadThoseKeptByScope(t *testing.T) {
 	if err := os.WriteFile(damaged, []byte("not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if latest, err := s.latestBundlesOf([]string{"spec:backend"}); err != nil || len(latest["spec:backend"]) != 1 {
+	if latest, err := reviewHistoryReaderFor(s).latestBundlesOf([]string{"spec:backend"}); err != nil || len(latest["spec:backend"]) != 1 {
 		t.Fatalf("another scope's damaged bundle: %v %v", latest, err)
 	}
 	if err := os.RemoveAll(filepath.Dir(damaged)); err != nil {
 		t.Fatal(err)
 	}
 	reuse := s
-	reuse.reviewReuse = newReviewReuseTraversal()
-	if _, err := reuse.loadReuseBundle(f.bundle.BundleID); err != nil {
+	reuse.review.reuse = newReviewReuseTraversal()
+	if _, err := reuseFor(reuse).loadReuseBundle(f.bundle.BundleID); err != nil {
 		t.Fatalf("reuse bundle: %v", err)
 	}
-	if _, err := reuse.loadReuseAttestation(conclusion.Attestation); err != nil {
+	if _, err := reuseFor(reuse).loadReuseAttestation(conclusion.Attestation); err != nil {
 		t.Fatalf("reuse attestation: %v", err)
 	}
 	if rel, err := Evidence(s).ReviewBundleRecordRel(f.bundle.BundleID); err != nil || rel != bundleDir+"/bundle.json" {

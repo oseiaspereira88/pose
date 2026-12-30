@@ -35,7 +35,7 @@ func TestFlowPolicyBoundary(t *testing.T) {
 	}
 	opts := settingapi.ProjectSettings{}.WithValue(settingapi.SettingFlowPolicy, json.RawMessage(`"batched"`))
 	for _, day := range []int{8, 9} {
-		q, err := (Store{Root: root}).FlowQueue(opts, settingapi.DeferredGatesStatus{}, time.Date(2026, 12, day, 0, 0, 0, 0, time.UTC))
+		q, err := FlowFor(Store{Root: root}).FlowQueue(opts, settingapi.DeferredGatesStatus{}, time.Date(2026, 12, day, 0, 0, 0, 0, time.UTC))
 		if err != nil || len(q.Reasons) != day-8 || len(q.Waiting) != 1 {
 			t.Fatal(q, err)
 		}

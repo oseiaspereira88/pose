@@ -40,12 +40,12 @@ type CloseoutReceipt struct {
 }
 
 // CloseoutReceiptPath is where the receipt of an aggregate scope lives.
-func (s Store) CloseoutReceiptPath(ref string) (string, error) {
+func (s CloseoutReceipts) CloseoutReceiptPath(ref string) (string, error) {
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return "", err
 	}
-	base := InstancePath(s.Root, "review-closeouts")
+	base := InstancePath(s.root, "review-closeouts")
 	switch scope.Kind {
 	case "milestone":
 		if ValidateSlug(scope.Roadmap) != nil || !filepath.IsLocal(scope.Milestone) || filepath.Base(scope.Milestone) != scope.Milestone {
@@ -64,22 +64,22 @@ func (s Store) CloseoutReceiptPath(ref string) (string, error) {
 // ReadCloseoutReceipt returns the receipt of a scope, nil when there is none.
 // A receipt that cannot be read or does not validate is an error, never an
 // absence: it would otherwise reopen a closed scope or hide a corruption.
-func (s Store) ReadCloseoutReceipt(ref string) (*CloseoutReceipt, error) {
+func (s CloseoutReceipts) ReadCloseoutReceipt(ref string) (*CloseoutReceipt, error) {
 	path, err := s.CloseoutReceiptPath(ref)
 	if err != nil {
 		return nil, err
 	}
-	info, err := s.fsys().Lstat(path)
+	info, err := s.files.Lstat(path)
 	if os.IsNotExist(err) {
 		return nil, nil
 	}
 	if err != nil {
 		return nil, fmt.Errorf("pose: closeout receipt of %s: %w", ref, err)
 	}
-	if !info.Mode().IsRegular() || !artifactPathWithin(s.fsys(), s.Root, path) {
+	if !info.Mode().IsRegular() || !artifactPathWithin(s.files, s.root, path) {
 		return nil, fmt.Errorf("pose: closeout receipt of %s is not a regular file of this project", ref)
 	}
-	raw, err := s.fsys().ReadFile(path)
+	raw, err := s.files.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: closeout receipt of %s: %w", ref, err)
 	}
@@ -136,12 +136,12 @@ func parseCloseoutReceipt(raw []byte) (CloseoutReceipt, error) {
 
 // NewCloseoutReceipt builds the receipt of a close from the evaluator's
 // decision and the verification it stood on. It writes nothing.
-func (s Store) NewCloseoutReceipt(ref string, decision CloseoutReviewDecision, verification ReviewEvaluation, subjectDigest string, now time.Time) (CloseoutReceipt, error) {
-	_, raw, err := s.loadReviewPolicy()
+func (s CloseoutReceipts) NewCloseoutReceipt(ref string, decision CloseoutReviewDecision, verification ReviewEvaluation, subjectDigest string, now time.Time) (CloseoutReceipt, error) {
+	_, raw, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return CloseoutReceipt{}, err
 	}
-	_, gate, _, err := s.closeoutSubject(ref)
+	_, gate, _, err := s.subject(ref)
 	if err != nil {
 		return CloseoutReceipt{}, err
 	}
@@ -169,7 +169,7 @@ var ErrCloseoutReceiptExists = errors.New("pose: a closeout receipt already exis
 // PublishCloseoutReceipt publishes a receipt where none exists. It never
 // replaces one: an equal receipt is the caller's to verify, a different one
 // stays as it is.
-func (s Store) PublishCloseoutReceipt(receipt CloseoutReceipt) error {
+func (s CloseoutReceipts) PublishCloseoutReceipt(receipt CloseoutReceipt) error {
 	path, err := s.CloseoutReceiptPath(receipt.Scope)
 	if err != nil {
 		return err
@@ -183,10 +183,10 @@ func (s Store) PublishCloseoutReceipt(receipt CloseoutReceipt) error {
 	if err != nil {
 		return err
 	}
-	if err := s.fsys().MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := s.files.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	err = s.fsys().Publish(path, append(raw, '\n'), 0o644, PublishDerived, PublishExpectation{Mode: ExpectAbsent})
+	err = s.files.Publish(path, append(raw, '\n'), 0o644, PublishDerived, PublishExpectation{Mode: ExpectAbsent})
 	if errors.Is(err, ErrPublishConflict) {
 		return ErrCloseoutReceiptExists
 	}
@@ -197,8 +197,8 @@ func (s Store) PublishCloseoutReceipt(receipt CloseoutReceipt) error {
 // two an intent stands, so a close interrupted there reads as incomplete,
 // never as a roadmap closed before adoption (spec
 // pose-closeout-review-policy-by-cost-benefit R4, R7).
-func (s Store) closeoutIntentPath(ref string) (string, error) {
-	path, err := s.CloseoutReceiptPath(ref)
+func closeoutIntentPath(receiptPath func(string) (string, error), ref string) (string, error) {
+	path, err := receiptPath(ref)
 	if err != nil {
 		return "", err
 	}
@@ -207,12 +207,12 @@ func (s Store) closeoutIntentPath(ref string) (string, error) {
 
 // closeoutIntentPending reports an intent on file. What cannot be read is an
 // error, which the caller treats as pending: it never proves history.
-func (s Store) closeoutIntentPending(ref string) (bool, error) {
-	path, err := s.closeoutIntentPath(ref)
+func closeoutIntentPending(sourceFS Files, receiptPath func(string) (string, error), ref string) (bool, error) {
+	path, err := closeoutIntentPath(receiptPath, ref)
 	if err != nil {
 		return false, err
 	}
-	if _, err := s.fsys().Lstat(path); err == nil {
+	if _, err := sourceFS.Lstat(path); err == nil {
 		return true, nil
 	} else if os.IsNotExist(err) {
 		return false, nil
@@ -223,8 +223,8 @@ func (s Store) closeoutIntentPending(ref string) (bool, error) {
 
 // PublishCloseoutIntent records that this engine is closing ref under the
 // adopted policy, before the roadmap's status is published.
-func (s Store) PublishCloseoutIntent(ref string, decision CloseoutReviewDecision, now time.Time) error {
-	path, err := s.closeoutIntentPath(ref)
+func (s CloseoutReceipts) PublishCloseoutIntent(ref string, decision CloseoutReviewDecision, now time.Time) error {
+	path, err := closeoutIntentPath(s.CloseoutReceiptPath, ref)
 	if err != nil {
 		return err
 	}
@@ -232,19 +232,19 @@ func (s Store) PublishCloseoutIntent(ref string, decision CloseoutReviewDecision
 	if err != nil {
 		return err
 	}
-	if err := s.fsys().MkdirAll(filepath.Dir(path), 0o755); err != nil {
+	if err := s.files.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	return s.fsys().Publish(path, append(raw, '\n'), 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny})
+	return s.files.Publish(path, append(raw, '\n'), 0o644, PublishDerived, PublishExpectation{Mode: ExpectAny})
 }
 
 // ClearCloseoutIntent removes the intent once the receipt stands.
-func (s Store) ClearCloseoutIntent(ref string) error {
-	path, err := s.closeoutIntentPath(ref)
+func (s CloseoutReceipts) ClearCloseoutIntent(ref string) error {
+	path, err := closeoutIntentPath(s.CloseoutReceiptPath, ref)
 	if err != nil {
 		return err
 	}
-	if err := s.fsys().Remove(path); err != nil && !os.IsNotExist(err) {
+	if err := s.files.Remove(path); err != nil && !os.IsNotExist(err) {
 		return err
 	}
 	return nil
@@ -254,8 +254,8 @@ func (s Store) ClearCloseoutIntent(ref string) error {
 // delivery graph, as the roadmap gate does: a criterion that does not pass,
 // or a manual review that does not resolve inside the project. A graph that
 // cannot be read is a blocker, never a pass.
-func (s Store) roadmapCriteriaBlockers(slug string) []string {
-	graph, err := s.GetDeliveryIntegrity("")
+func roadmapCriteriaBlockers(projectRoot string, sourceFS Files, readIntegrity deliveryIntegrityReader, slug string) []string {
+	graph, err := readIntegrity("")
 	if err != nil {
 		return []string{"the cut criteria of roadmap " + slug + " cannot be evaluated: " + err.Error()}
 	}
@@ -272,15 +272,27 @@ func (s Store) roadmapCriteriaBlockers(slug string) []string {
 			if !manual {
 				continue
 			}
-			path := filepath.Join(s.Root, filepath.FromSlash(relative))
-			if !filepath.IsLocal(filepath.FromSlash(relative)) || !artifactPathWithin(s.fsys(), s.Root, path) {
+			path := filepath.Join(projectRoot, filepath.FromSlash(relative))
+			if !filepath.IsLocal(filepath.FromSlash(relative)) || !artifactPathWithin(sourceFS, projectRoot, path) {
 				blockers = append(blockers, criterion.ID+": manual review escapes project")
 				continue
 			}
-			if info, err := s.fsys().Stat(path); err != nil || info.IsDir() {
+			if info, err := sourceFS.Stat(path); err != nil || info.IsDir() {
 				blockers = append(blockers, criterion.ID+": manual review does not resolve: "+relative)
 			}
 		}
 	}
 	return blockers
+}
+
+// CloseoutReceipts manages closeout intents and immutable receipts.
+type CloseoutReceipts struct {
+	root    string
+	files   Files
+	subject func(string) ([]string, string, []string, error)
+}
+
+// Receipts uses the same subject evaluation as the closeout decision.
+func Receipts(s Store) CloseoutReceipts {
+	return CloseoutReceipts{root: s.Root, files: FilesOrNative(s.FS), subject: closeoutEvaluationFor(s).closeoutSubject}
 }

@@ -66,16 +66,16 @@ func mcpRunFixture(t *testing.T) (string, pose.Store, pose.IssuerKey, pose.Revie
 	// The implementer seals from its own session, so the bundle records it
 	// and the run is compared with it (spec pose-delegation-routing R1–R3).
 	t.Setenv("CODEX_THREAD_ID", "implementation-fixture")
-	bundle, e := s.SealReviewBundleLead("spec:alpha", "openai/implementation-model", time.Now())
+	bundle, e := pose.Sealer(s).SealReviewBundleLead("spec:alpha", "openai/implementation-model", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	plan, e := s.PlanReviewDispatch(bundle.BundleID, "review", "", "fake")
+	plan, e := pose.DispatchPlans(s).PlanReviewDispatch(bundle.BundleID, "review", "", "fake")
 	if e != nil {
 		t.Fatal(e)
 	}
 	writeRunConclusion(t, s, bundle.BundleID, draftPath)
-	run, e := s.RunReviewDispatch(plan, time.Now)
+	run, e := pose.DispatchRuns(s).RunReviewDispatch(plan, time.Now)
 	if e != nil || run.Status != pose.ReviewRunCompleted {
 		if run.Safety != nil {
 			t.Logf("run limitations: %v", run.Safety.Limitations)
@@ -88,11 +88,11 @@ func mcpRunFixture(t *testing.T) (string, pose.Store, pose.IssuerKey, pose.Revie
 func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 	root, s, key, bundle, run := mcpRunFixture(t)
 	var e error
-	proof, e := s.SignReviewRunProof(run.RunID, key, time.Hour, time.Now(), true)
+	proof, e := pose.Provenance(s).SignReviewRunProof(run.RunID, key, time.Hour, time.Now(), true)
 	if e != nil {
 		t.Fatal(e)
 	}
-	prepared, e := s.PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
+	prepared, e := pose.Attestations(s).PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -101,11 +101,11 @@ func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 	att.Criteria = []pose.ReviewCriterion{{ID: "correctness", Disposition: "passed", Evidence: "integration:val-alpha", Rationale: "fixture reviewer checked the sealed subject and found no defect"}}
 	att.Run = &pose.ReviewRunReference{RunID: run.RunID, ProofID: proof.ProofID}
 
-	envelope, e := s.SignReviewAttestation(att, key, nil, time.Now())
+	envelope, e := pose.Attestations(s).SignReviewAttestation(att, key, nil, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
-	ts := httptest.NewServer(New(s).Handler("", ""))
+	ts := httptest.NewServer(New(s.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	response := reviewAttestCall(t, ts, map[string]any{"envelope": envelope, "apply": true})
 	if response.Error != nil || response.Result["isError"] != false {
@@ -151,7 +151,7 @@ func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 // pose-delegated-review-conclusions D1).
 func writeRunConclusion(t *testing.T, s pose.Store, bundleID, path string) {
 	t.Helper()
-	prepared, e := s.PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
+	prepared, e := pose.Attestations(s).PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}

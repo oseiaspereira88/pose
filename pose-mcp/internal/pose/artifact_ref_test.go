@@ -121,14 +121,14 @@ func TestQualifiedArtifactGraphAndReadiness(t *testing.T) {
 	qualifiedFile(t, b, "specs/producer.md", "---\nslug: producer\nstatus: done\n---\n")
 	r := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"a": a, "b": b}})}
 	store := Store{Root: a}
-	if got, err := store.SpecReadinessWithResolver("consumer", "a", r); err != nil || !got.Ready {
+	if got, err := ReadinessFor(store).SpecReadinessWithResolver("consumer", "a", r); err != nil || !got.Ready {
 		t.Fatalf("ready: %+v %v", got, err)
 	}
 	qualifiedFile(t, b, "specs/producer.md", "---\nslug: producer\nstatus: done\ndepends_on: xref:a/consumer\n---\n")
 	if reason := r.ValidateGraph("a", "consumer"); reason != "dependency-cycle" {
 		t.Fatalf("cycle: %s", reason)
 	}
-	if got, err := store.SpecReadinessWithResolver("consumer", "a", r); err != nil || got.Ready || got.WaitingOn[0].Reason != "dependency-cycle" {
+	if got, err := ReadinessFor(store).SpecReadinessWithResolver("consumer", "a", r); err != nil || got.Ready || got.WaitingOn[0].Reason != "dependency-cycle" {
 		t.Fatalf("cycle readiness: %+v %v", got, err)
 	}
 	for i := 0; i < 70; i++ {
@@ -349,9 +349,8 @@ func TestQualifiedArtifactTypedRoadmapsAndContractNegotiation(t *testing.T) {
 		t.Fatalf("mixed spec/milestone/roadmap cycle: %s", reason)
 	}
 	qualifiedFile(t, root, "specs/work.md", "---\nslug: work\nstatus: done\n---\n")
-	store := Store{Root: root}
 	for _, policy := range []string{`{"schema_version":2,"qualified_artifact_refs_version":1}`, `{"schema_version":3,"qualified_artifact_refs_version":2}`, `{"schema_version":3}`} {
-		if _, err := store.parseReviewPolicy([]byte(policy)); err == nil {
+		if _, err := parseReviewPolicy([]byte(policy)); err == nil {
 			t.Fatalf("unsupported policy accepted: %s", policy)
 		}
 		qualifiedFile(t, root, "policy/review.json", policy)
@@ -360,7 +359,7 @@ func TestQualifiedArtifactTypedRoadmapsAndContractNegotiation(t *testing.T) {
 		}
 	}
 	policy := `{"schema_version":3,"qualified_artifact_refs_version":1}`
-	if _, err := store.parseReviewPolicy([]byte(policy)); err != nil {
+	if _, err := parseReviewPolicy([]byte(policy)); err != nil {
 		t.Fatal(err)
 	}
 	qualifiedFile(t, root, "policy/review.json", policy)
@@ -380,14 +379,13 @@ func TestQualifiedArtifactTypedRoadmapsAndContractNegotiation(t *testing.T) {
 }
 
 func TestSpecAuthorityTransferPolicySchemaIsExplicitAndBackwardCompatible(t *testing.T) {
-	store := Store{Root: t.TempDir()}
 	for _, raw := range []string{
 		`{"schema_version":1}`,
 		`{"schema_version":2}`,
 		`{"schema_version":3,"qualified_artifact_refs_version":1}`,
 		`{"schema_version":4,"qualified_artifact_refs_version":1,"spec_authority_transfer_version":1}`,
 	} {
-		if _, err := store.parseReviewPolicy([]byte(raw)); err != nil {
+		if _, err := parseReviewPolicy([]byte(raw)); err != nil {
 			t.Errorf("compatible policy rejected %s: %v", raw, err)
 		}
 	}
@@ -397,7 +395,7 @@ func TestSpecAuthorityTransferPolicySchemaIsExplicitAndBackwardCompatible(t *tes
 		`{"schema_version":4,"qualified_artifact_refs_version":2,"spec_authority_transfer_version":1}`,
 		`{"schema_version":4,"qualified_artifact_refs_version":1,"spec_authority_transfer_version":2}`,
 	} {
-		if _, err := store.parseReviewPolicy([]byte(raw)); err == nil {
+		if _, err := parseReviewPolicy([]byte(raw)); err == nil {
 			t.Errorf("unsupported transfer metadata accepted: %s", raw)
 		}
 	}
@@ -488,7 +486,7 @@ func TestArtifactGraphTransferMetadataPreservesIdentityAndProofs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	redirect, found, err := readSpecTransferRedirect(NativeFiles(), source, original)
+	redirect, found, err := readSpecTransferRedirect(NativeFiles(), ReviewSettingsFor(source.Root, source.FS), original)
 	if err != nil || !found {
 		t.Fatalf("fixture transfer proof invalid: %v, found=%t", err, found)
 	}
@@ -574,11 +572,11 @@ func TestArtifactGraphSnapshotReauthorizesAndCopiesDirectSpecs(t *testing.T) {
 	}
 	federatedTestGit(t, store.Root, "init", "-q")
 	commitMaterialFixture(t, store.Root)
-	store.FederatedResolver = &resolver
-	store.FederatedProjectID = "proj.local"
-	base, view := store.beginGovernanceReadView()
-	query := base.withGovernanceReadView(view, "start")
-	r := query.FederatedResolver.WithSpecSnapshots()
+	store.Federation.Resolver = &resolver
+	store.Federation.ProjectID = "proj.local"
+	base, view := beginGovernanceReadView(store)
+	query := view.bindProducer(base, "start")
+	r := query.Federation.Resolver.WithSpecSnapshots()
 	allowed := true
 	r.Authorize = func(string) bool { return allowed }
 	first := r.Resolve("proj.local", names[0])

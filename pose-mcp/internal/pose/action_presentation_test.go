@@ -13,7 +13,7 @@ func TestRelatedRequestsAreGroupedWithoutMergingAnswers(t *testing.T) {
 		r := decisionRequest()
 		r.Question = question
 		r.Effects = []ObligationEffect{{Phase: phase, Mode: EffectBlock}}
-		v, err := s.OpenActionRequest(r, now)
+		v, err := ActionWrites(s).OpenActionRequest(r, now)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -23,10 +23,10 @@ func TestRelatedRequestsAreGroupedWithoutMergingAnswers(t *testing.T) {
 	b := mk("Keep v1 writer?", PhaseExecution)
 	c := mk("Announce the migration?", PhaseRelease)
 	answered := mk("Already settled?", PhaseExecution)
-	if _, err := s.ResolveActionRequest(answer(answered, "human:maintainer", "preserve-v1", "k"), now); err != nil {
+	if _, err := ActionWrites(s).ResolveActionRequest(answer(answered, "human:maintainer", "preserve-v1", "k"), now); err != nil {
 		t.Fatal(err)
 	}
-	views, _ := s.ListActionRequests()
+	views, _ := ActionHistoryFor(s).ListActionRequests()
 	p := PresentActionRequests(views, "")
 	if p.InterruptNow != 2 || p.CanWait != 1 || len(p.Groups) != 2 {
 		t.Fatalf("grouping: %+v", p)

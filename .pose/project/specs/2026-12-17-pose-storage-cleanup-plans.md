@@ -41,6 +41,7 @@ Excluir deste fluxo substituição de pacotes, evidência imutável, poda do Git
 Compor os provedores de manutenção em um planejador por classe. Separar simulação, preparação, confirmação, quarentena, restauração e liberação. A falta de suporte a uma fase bloqueia aquela ação.
 
 ### Artifacts
+
 - modified: pose-mcp/internal/pose/storage_residue_test.go
 - created: .pose/execution/starts/pose-storage-cleanup-plans.json
 - modified: docs-site/docs/cli.md
@@ -76,6 +77,8 @@ O relatório de uma simulação não é credencial. Cada escrita revalida a auto
 
 ## 6. Validation
 ### Execution log
+
+2026-12-28 · Continuidade 13. Subprocessos encerrados com código 74 antes e depois da remoção do checkpoint sob trava. TestStorageResidue e TestStorageCleanup passaram, inclusive repetição sem alterar o recibo e restauração integral. Outros provedores ainda sem autorização de descarte. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. Quarentena e restauração de checkpoints registram diagnóstico por item. A repetição confere a revisão, política e identidade terminal. Evidências em knowledge:pose-continuation-12.
 

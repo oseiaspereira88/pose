@@ -28,7 +28,7 @@ func TestProportionalNextActionInputAndOperation(t *testing.T) {
 	s := pose.Store{Root: root}
 	for _, kind := range []string{pose.ActionInput, pose.ActionExternalOperation} {
 		r := pose.ActionRequest{Kind: kind, Question: kind + "?", Origin: "spec:storage", Targets: []pose.NodeRef{{Artifact: "self"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseReview, Mode: pose.EffectBlock}}, Recipient: pose.ObligationActor{Role: "maintainer"}, RequestedBy: pose.ActionPrincipal{Principal: "agent:impl"}}
-		opened, e := s.OpenActionRequest(r, time.Now())
+		opened, e := pose.ActionWrites(s).OpenActionRequest(r, time.Now())
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -37,7 +37,7 @@ func TestProportionalNextActionInputAndOperation(t *testing.T) {
 			res.Answer = "done"
 			res.Evidence = []string{"report.md"}
 		}
-		if _, e := s.ResolveActionRequest(res, time.Now()); e != nil {
+		if _, e := pose.ActionWrites(s).ResolveActionRequest(res, time.Now()); e != nil {
 			t.Fatal(e)
 		}
 	}

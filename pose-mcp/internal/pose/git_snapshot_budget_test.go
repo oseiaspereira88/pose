@@ -127,7 +127,7 @@ func cleanupBudgetFixture(t *testing.T, extra int) (Store, string, os.FileInfo, 
 		t.Fatal(err)
 	}
 	store := Store{Root: repo}
-	ownership, err := store.captureReviewCleanupOwnership(root, worktree, marker)
+	ownership, err := captureReviewCleanupOwnership(store.Root, root, worktree, marker)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -137,8 +137,8 @@ func cleanupBudgetFixture(t *testing.T, extra int) (Store, string, os.FileInfo, 
 // R1: a review worktree whose checked-out tree is past the margin is
 // removed whole by its cleanup.
 func TestReviewWorktreeCleanupCoversTheCommittedTree(t *testing.T) {
-	store, tmp, owned, worktree, worktreeOwned, marker, ownership := cleanupBudgetFixture(t, 0)
-	if err := store.cleanupReviewResources(tmp, owned, worktree, worktreeOwned, marker, ownership); err != nil {
+	_, tmp, owned, worktree, worktreeOwned, marker, ownership := cleanupBudgetFixture(t, 0)
+	if err := cleanupReviewResources(tmp, owned, worktree, worktreeOwned, marker, ownership); err != nil {
 		t.Fatalf("cleanup of a worktree past the margin: %v", err)
 	}
 	if _, err := os.Lstat(worktree); !os.IsNotExist(err) {
@@ -149,8 +149,8 @@ func TestReviewWorktreeCleanupCoversTheCommittedTree(t *testing.T) {
 // R2: a worktree that grew past its committed tree by more than the margin
 // keeps failing closed.
 func TestReviewWorktreeCleanupStillBoundsGrowth(t *testing.T) {
-	store, tmp, owned, worktree, worktreeOwned, marker, ownership := cleanupBudgetFixture(t, 64<<10)
-	if err := store.cleanupReviewResources(tmp, owned, worktree, worktreeOwned, marker, ownership); err == nil {
+	_, tmp, owned, worktree, worktreeOwned, marker, ownership := cleanupBudgetFixture(t, 64<<10)
+	if err := cleanupReviewResources(tmp, owned, worktree, worktreeOwned, marker, ownership); err == nil {
 		t.Fatal("cleanup of a worktree grown past its budget succeeded")
 	}
 	if _, err := os.Lstat(filepath.Join(worktree, "grown")); err != nil {
@@ -175,11 +175,11 @@ func TestGitTreeListingIsBounded(t *testing.T) {
 	if _, err := dispatchDiskSnapshot(root); err == nil {
 		t.Fatal("the disk snapshot of a tree past the margin succeeded without its listing")
 	}
-	store, tmp, owned, worktree, worktreeOwned, marker, ownership := cleanupBudgetFixture(t, 0)
+	_, tmp, owned, worktree, worktreeOwned, marker, ownership := cleanupBudgetFixture(t, 0)
 	if ownership.inventoryBytes != gitSnapshotMarginBytes {
 		t.Fatalf("the cleanup budget was computed from a listing past its bound: %d", ownership.inventoryBytes)
 	}
-	if err := store.cleanupReviewResources(tmp, owned, worktree, worktreeOwned, marker, ownership); err == nil {
+	if err := cleanupReviewResources(tmp, owned, worktree, worktreeOwned, marker, ownership); err == nil {
 		t.Fatal("the cleanup of a worktree past the margin succeeded without its listing")
 	}
 }
@@ -190,7 +190,7 @@ func TestGitTreeListingIsBounded(t *testing.T) {
 func TestGovernedTreeListingIsBounded(t *testing.T) {
 	root, head := snapshotBudgetRepo(t)
 	governed := func() error {
-		_, view := Store{Root: root}.beginGovernanceReadView()
+		_, view := beginGovernanceReadView(Store{Root: root})
 		if view == nil {
 			t.Fatal("no read view")
 		}
@@ -237,7 +237,7 @@ func TestGitSnapshotBudgetCoversSealedGitlinkBytes(t *testing.T) {
 }
 
 func TestReviewCleanupCoversLargePrivateGitlinkStore(t *testing.T) {
-	store, tmp, owned, worktree, worktreeOwned, marker, ownership := cleanupBudgetFixture(t, 0)
+	_, tmp, owned, worktree, worktreeOwned, marker, ownership := cleanupBudgetFixture(t, 0)
 	t.Cleanup(func() { ownership.registry.Close() })
 	path := filepath.Join(tmp, reviewGitlinkMetadataDir)
 	if err := os.Mkdir(path, 0700); err != nil {
@@ -258,7 +258,7 @@ func TestReviewCleanupCoversLargePrivateGitlinkStore(t *testing.T) {
 		t.Fatal(err)
 	}
 	ownership.gitlinkMetadataBytes = gitSnapshotBudget(packBytes)
-	if err := store.cleanupReviewResources(tmp, owned, worktree, worktreeOwned, marker, ownership); err != nil {
+	if err := cleanupReviewResources(tmp, owned, worktree, worktreeOwned, marker, ownership); err != nil {
 		t.Fatalf("cleanup refused the operation-owned Git store: %v", err)
 	}
 	if _, err := os.Lstat(tmp); !os.IsNotExist(err) {

@@ -31,14 +31,14 @@ func actionResolveFixture(t *testing.T, actionsPolicy string) (string, *httptest
 		}
 	}
 	store := pose.Store{Root: root}
-	view, err := store.OpenActionRequest(pose.ActionRequest{Origin: "spec:storage", Kind: pose.ActionDecision, Question: "Keep reading v1?",
+	view, err := pose.ActionWrites(store).OpenActionRequest(pose.ActionRequest{Origin: "spec:storage", Kind: pose.ActionDecision, Question: "Keep reading v1?",
 		RequestedBy: pose.ActionPrincipal{Principal: "agent:impl"}, Recipient: pose.ObligationActor{Role: "maintainer"},
 		Options: []pose.ActionOption{{ID: "preserve-v1", Consequence: "Keep"}, {ID: "break-v1", Consequence: "Migrate"}},
 		Targets: []pose.NodeRef{{Artifact: "self", Kind: "requirement", ID: "R4"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseCloseout, Mode: pose.EffectBlock}}}, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(store).Handler("", ""))
+	ts := httptest.NewServer(New(store.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return root, ts, view
 }
@@ -76,7 +76,7 @@ func TestToolsCall_ActionResolve_RefusesAnAnswerWithoutProof(t *testing.T) {
 	if out.Result["isError"] != true {
 		t.Fatalf("a bad signature was recorded: %+v", out)
 	}
-	after, _ := pose.Store{Root: root}.LoadActionRequest(view.Request.ID)
+	after, _ := pose.ActionHistoryFor(pose.Store{Root: root}).LoadActionRequest(view.Request.ID)
 	if after.State != pose.ActionStateOpen || after.Revision != 1 {
 		t.Fatalf("a refused answer was recorded: %+v", after)
 	}
@@ -106,7 +106,7 @@ func TestToolsCall_ActionResolve_RecordsASignedAnswer(t *testing.T) {
 	if out.Result["isError"] == true {
 		t.Fatalf("a signed answer was refused: %+v", out)
 	}
-	after, _ := pose.Store{Root: root}.LoadActionRequest(view.Request.ID)
+	after, _ := pose.ActionHistoryFor(pose.Store{Root: root}).LoadActionRequest(view.Request.ID)
 	if after.State != pose.ActionStateAnswered || after.Assurance != pose.ReviewIdentityAssuranceVerified {
 		t.Fatalf("not recorded as a verified answer: %+v", after)
 	}

@@ -81,7 +81,7 @@ func TestSealRecordsTheImplementationAndKeepsIt(t *testing.T) {
 	_, s := reviewBundleFixture(t)
 	t.Setenv("CLAUDECODE", "1")
 	t.Setenv("CLAUDE_CODE_SESSION_ID", "implementer-session")
-	first, err := s.SealReviewBundleLead("spec:backend", "", time.Now())
+	first, err := Sealer(s).SealReviewBundleLead("spec:backend", "", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -92,19 +92,19 @@ func TestSealRecordsTheImplementationAndKeepsIt(t *testing.T) {
 	os.Unsetenv("CLAUDECODE")
 	os.Unsetenv("CLAUDE_CODE_SESSION_ID")
 	t.Setenv("CODEX_THREAD_ID", "reviewer-session")
-	again, err := s.SealReviewBundleLead("spec:backend", "", time.Now())
+	again, err := Sealer(s).SealReviewBundleLead("spec:backend", "", time.Now())
 	if err != nil || again.BundleID != first.BundleID {
 		t.Fatalf("a reviewer's reseal minted %s over %s: %v", again.BundleID, first.BundleID, err)
 	}
-	declared, err := s.SealReviewBundleLead("spec:backend", "anthropic/claude-opus-5-5", time.Now().Add(time.Second))
+	declared, err := Sealer(s).SealReviewBundleLead("spec:backend", "anthropic/claude-opus-5-5", time.Now().Add(time.Second))
 	if err != nil || declared.BundleID == first.BundleID || declared.Payload.Implementation.Source != ImplementationDeclared {
 		t.Fatalf("a declared identity did not seal anew: %+v %v", declared.Payload.Implementation, err)
 	}
-	prepared, err := s.PrepareReviewBundle("spec:backend")
+	prepared, err := Bundles(s).PrepareReviewBundle("spec:backend")
 	if err != nil || prepared.Payload.Implementation != nil || !sealedBundleMatches(first, prepared) || !sealedBundleMatches(declared, prepared) {
 		t.Fatalf("a preparation does not match its sealed bundles: %v", err)
 	}
-	current, err := s.CurrentReviewBundle("spec:backend")
+	current, err := Bundles(s).CurrentReviewBundle("spec:backend")
 	if err != nil || current == nil || current.BundleID != declared.BundleID {
 		t.Fatalf("the newest sealed bundle does not govern: %+v %v", current, err)
 	}
@@ -130,28 +130,28 @@ func TestRunProvenanceReadsTheSealedImplementation(t *testing.T) {
 	// vendor is independent only because the sealed identity says anthropic.
 	f := provenanceFixtureAs(t, declared, "openai", "implementation-model")
 	att := f.attestation(t)
-	if blockers := f.store.runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
+	if blockers := attestationAuthorityFor(f.store).runBackedReviewBlockers(f.bundle, att); len(blockers) > 0 {
 		t.Fatalf("the sealed identity was not read: %v", blockers)
 	}
-	a := f.store.DescribeReviewAssurance(f.bundle, &att)
+	a := Assurances(f.store).DescribeReviewAssurance(f.bundle, &att)
 	if a.Run == nil || a.Run.IndependenceAchieved != IndependenceDifferentVendor || a.Run.ImplementationSource != ImplementationDeclared || !strings.Contains(RenderReviewAssurance(a), "independence achieved different-vendor") {
 		t.Fatalf("assurance: %+v", a.Run)
 	}
 	if f.run.IndependenceAchieved != IndependenceDifferentVendor {
 		t.Fatalf("the run recorded %q", f.run.IndependenceAchieved)
 	}
-	replan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "", "fake", "a second look")
+	replan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "", "fake", "a second look")
 	if err != nil || len(replan.Warnings) != 1 || !strings.Contains(replan.Warnings[0], "provenance.implementation in the delegation policy is ignored") {
 		t.Fatalf("the ignored policy identity was not warned about: %v %v", replan.Warnings, err)
 	}
 	legacy := provenanceFixture(t, "openai", "review-model")
-	if replan, err := legacy.store.PlanReviewDispatch(legacy.bundle.BundleID, "review", "", "fake", "a second look"); err != nil || len(replan.Warnings) != 0 || replan.Implementation().Principal != "agent:implementer" {
+	if replan, err := DispatchPlans(legacy.store).PlanReviewDispatch(legacy.bundle.BundleID, "review", "", "fake", "a second look"); err != nil || len(replan.Warnings) != 0 || replan.Implementation().Principal != "agent:implementer" {
 		t.Fatalf("an earlier bundle no longer reads the policy: %+v %v", replan.Implementation(), err)
 	}
 
 	unknownModel := &ReviewBundleImplementation{Principal: "agent:openai/unknown", Vendor: "openai", Model: "unknown", ExecutionDigest: digestBytes([]byte("implementer")), Source: ImplementationDetected}
 	g := provenanceFixtureAs(t, unknownModel, "openai", "review-model")
-	if blockers := g.store.runBackedReviewBlockers(g.bundle, g.attestation(t)); len(blockers) == 0 {
+	if blockers := attestationAuthorityFor(g.store).runBackedReviewBlockers(g.bundle, g.attestation(t)); len(blockers) == 0 {
 		t.Fatal("an unknown implementation model proved a different actor")
 	}
 	if g.run.IndependenceAchieved != IndependenceSameModel {
@@ -253,11 +253,11 @@ func TestDelegationAvailabilityReadsPathRunsAndProbe(t *testing.T) {
   "gone": {"vendor": "a", "model": "m", "cli": "no-such-cli-for-pose-routing", "commands": {"read": ["sh"]}},
   "probed": {"vendor": "b", "model": "m", "cli": "sh", "commands": {"read": ["sh"]}, "probe": {"command": ["sh", "-c", "exit 3"], "timeout": "5s"}},
   "fine": {"vendor": "c", "model": "m", "cli": "sh", "commands": {"read": ["sh"]}, "probe": {"command": ["sh", "-c", "exit 0"]}}}}`)
-	avail := s.DelegationAvailabilityOf(policy, time.Now(), true)
+	avail := Delegations(s).DelegationAvailabilityOf(policy, time.Now(), true)
 	if avail["gone"].State != DelegationAgentMissing || avail["probed"].State != DelegationAgentProbeFailed || avail["fine"].State != DelegationAgentAvailable {
 		t.Fatalf("%+v", avail)
 	}
-	if skipped := s.DelegationAvailabilityOf(policy, time.Now(), false); skipped["probed"].State != DelegationAgentAvailable {
+	if skipped := Delegations(s).DelegationAvailabilityOf(policy, time.Now(), false); skipped["probed"].State != DelegationAgentAvailable {
 		t.Fatal("a probe ran when it was not asked to")
 	}
 	for _, bad := range []string{

@@ -72,7 +72,7 @@ func TestAuthorityProjectBindsAReviewClaimApartFromItsAudience(t *testing.T) {
 			f := verifiedAuthorityFixture(t, "different-actor")
 			setAuthorityBindings(t, f.root, "proj.fixture", "harne8:tenant-a")
 			// The policy is a sealed input: reseal against the bindings.
-			bundle, err := f.store.SealReviewBundle("spec:backend", f.now)
+			bundle, err := Sealer(f.store).SealReviewBundle("spec:backend", f.now)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -94,11 +94,11 @@ func TestAuthorityProjectBindsAReviewClaimApartFromItsAudience(t *testing.T) {
 func TestAuthorityProjectIsRequiredByVerifiedAssurance(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "different-actor")
 	setAuthorityBindings(t, f.root, "", "harne8:tenant-a")
-	if _, err := f.store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_project") {
+	if _, err := ReviewSettingsFor(f.store.Root, f.store.FS).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_project") {
 		t.Fatalf("verified assurance without authority_project was accepted: %v", err)
 	}
 	setAuthorityBindings(t, f.root, "not a project id", "harne8:tenant-a")
-	if _, err := f.store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_project") {
+	if _, err := ReviewSettingsFor(f.store.Root, f.store.FS).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "authority_project") {
 		t.Fatalf("a malformed authority_project was accepted: %v", err)
 	}
 }
@@ -127,7 +127,7 @@ func TestAuthorityProjectBindsAnActionClaimApartFromItsAudience(t *testing.T) {
 		envelope := ActionClaimEnvelope{Issuer: "harne8:confirm", Algorithm: "ed25519", PublicKey: base64.StdEncoding.EncodeToString(public), Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(private, canonical))}
 		res := answer(view, "human:maintainer", "preserve-v1", "k1")
 		res.Claim, res.Envelope = &claim, &envelope
-		_, err := s.ResolveActionRequest(res, time.Now())
+		_, err := ActionWrites(s).ResolveActionRequest(res, time.Now())
 		return err
 	}
 	if err := resolve(t, "proj.fixture", "proj.fixture"); err != nil {

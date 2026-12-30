@@ -15,7 +15,7 @@ import (
 // so a rule added to the preflight without a sentence in the brief fails here.
 func TestTheBriefStatesEveryRuleThePreflightEnforces(t *testing.T) {
 	store, bundle := briefFixture(t)
-	brief, err := store.RenderReviewBrief(bundle.BundleID, "", "")
+	brief, err := Briefs(store).RenderReviewBrief(bundle.BundleID, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -49,11 +49,11 @@ func TestTheBriefStatesEveryRuleThePreflightEnforces(t *testing.T) {
 // digest still verifies; the current template is /6.
 func TestAnEarlierConclusionBriefStillRendersWithoutTheRules(t *testing.T) {
 	store, bundle := briefFixture(t)
-	current, err := store.RenderReviewBrief(bundle.BundleID, "", "")
+	current, err := Briefs(store).RenderReviewBrief(bundle.BundleID, "", "")
 	if err != nil {
 		t.Fatal(err)
 	}
-	earlier, err := store.renderReviewBriefAs(bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateTypedConclusion)
+	earlier, err := renderReviewBriefAs(Briefs(store).renderReviewBriefPinned, bundle.BundleID, ReviewBriefKindReview, "", reviewBriefTemplateTypedConclusion)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -191,5 +191,33 @@ func TestTheCurrentBriefListsTheAcceptedLimits(t *testing.T) {
 	earlier := renderReviewBriefBody(richBriefBundle(), ReviewBriefKindReview, reviewBriefTemplateFinishCommands, "", nil, &ReviewRound{Number: 1}, true, nil)
 	if strings.Contains(earlier, "## Accepted limits") {
 		t.Fatal("review-brief/10 changed under the runs briefed with it")
+	}
+}
+
+func TestBriefFallbackKeepsPinnedRound(t *testing.T) {
+	t.Parallel()
+	pinned := &ReviewBriefRound{}
+	versions := briefEarlierTemplates[ReviewBriefKindReview]
+	if len(versions) == 0 {
+		t.Fatal("missing historical review template")
+	}
+	calls := 0
+	render := func(target, kind, notes, version string, current bool, round *ReviewBriefRound) (ReviewBrief, error) {
+		calls++
+		if target != "bundle" || notes != "notes" || current || round != pinned {
+			t.Fatal("changed recorded inputs")
+		}
+		if calls == 1 && version == "" && kind == "" {
+			return ReviewBrief{Digest: "new"}, nil
+		}
+		if calls == 2 && version == versions[0] && kind == ReviewBriefKindReview {
+			return ReviewBrief{Digest: "recorded"}, nil
+		}
+		t.Fatalf("unexpected rendering %d (%s %s)", calls, kind, version)
+		return ReviewBrief{}, nil
+	}
+	brief, err := renderReviewBriefMatching(render, "bundle", "", "notes", "recorded", false, pinned)
+	if err != nil || brief.Digest != "recorded" || calls != 2 {
+		t.Fatal(brief.Digest, err, calls)
 	}
 }

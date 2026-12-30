@@ -13,7 +13,7 @@ func closeoutBlockers(t *testing.T, store Store, structure *ReviewPlanStructure,
 	if disposition == "" {
 		disposition = "passed"
 	}
-	return store.reviewCausalityCloseoutBlockers("spec:backend", structure, band, required, []ReviewCriterion{
+	return reviewCausalityCloseoutBlockers(FilesOrNative(store.FS), closeoutMembersFor(store).reviewScopeSpecs, "spec:backend", structure, band, required, []ReviewCriterion{
 		{ID: "design-causality", Disposition: disposition, Rationale: "examined both sides of the subject", Mappings: mappings},
 		{ID: "correctness", Disposition: "passed", Evidence: "unit:u1"},
 	})
@@ -135,7 +135,7 @@ func TestABMCausalityCloseoutRaisesElevatedObligationsOnly(t *testing.T) {
 
 func TestABMCausalityCloseoutIsStampedOnlyOnAdoptionAndSealsTheBasis(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	legacy, err := store.PrepareReviewBundle("spec:backend")
+	legacy, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -156,7 +156,7 @@ func TestABMCausalityCloseoutIsStampedOnlyOnAdoptionAndSealsTheBasis(t *testing.
 	if err := os.WriteFile(policyPath, raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	adopted, err := store.PrepareReviewBundle("spec:backend")
+	adopted, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -168,7 +168,7 @@ func TestABMCausalityCloseoutIsStampedOnlyOnAdoptionAndSealsTheBasis(t *testing.
 	if err := os.WriteFile(specPath, []byte(strings.Replace(string(specRaw), "- R1: The backend shall remain compatible.", "- R1: The backend shall remain compatible with v1 clients.", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := store.PrepareReviewBundle("spec:backend")
+	changed, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestABMCausalityCloseoutIsStampedOnlyOnAdoptionAndSealsTheBasis(t *testing.
 	policy["causality_closeout_version"] = 2
 	raw, _ = json.Marshal(policy)
 	_ = os.WriteFile(policyPath, raw, 0o644)
-	if _, err := store.GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "unsupported causality_closeout_version") {
+	if _, err := ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "unsupported causality_closeout_version") {
 		t.Fatalf("an unknown capability version was accepted: %v", err)
 	}
 }
@@ -202,11 +202,30 @@ func TestABMCausalityCloseoutRunsOnlyForStampedBundles(t *testing.T) {
 		{ID: "correctness", Disposition: "passed", Evidence: "unit:u1"},
 	}}
 	bundle.Payload.GoverningContracts = []string{"structural-causality"}
-	for _, blocker := range store.validateBundleAttestation(bundle, att) {
+	for _, blocker := range validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att) {
 		if strings.Contains(blocker, "without saying why") {
 			t.Fatalf("an unstamped bundle was held to causality closeout: %s", blocker)
 		}
 	}
 	bundle.Payload.GoverningContracts = []string{CausalityCloseoutContract, "structural-causality"}
-	assertBlocker(t, store.validateBundleAttestation(bundle, att), "maps SD-bbbb2222 to R1 without saying why")
+	assertBlocker(t, validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att), "maps SD-bbbb2222 to R1 without saying why")
+}
+
+func TestScopeCutoffRequiresCompleteHistory(t *testing.T) {
+	t.Parallel()
+	calls := 0
+	read := func(scope ScopeRef) ([]Spec, error) {
+		calls++
+		if scope.Slug != "alpha" {
+			t.Fatal(scope)
+		}
+		return []Spec{{CreatedAt: "2026-01-01"}}, os.ErrPermission
+	}
+	scope := ScopeRef{Kind: "spec", Slug: "alpha"}
+	if reviewScopeCreatedBefore(read, scope, "") || calls != 0 {
+		t.Fatal("read scope without cutoff")
+	}
+	if reviewScopeCreatedBefore(read, scope, "2026-02-01") || calls != 1 {
+		t.Fatal("accepted partial scope history")
+	}
 }

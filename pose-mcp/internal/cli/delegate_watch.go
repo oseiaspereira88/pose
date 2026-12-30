@@ -57,7 +57,7 @@ func cmdDelegateWatch(root string, args []string, stdout, stderr io.Writer) int 
 		f.refresh = 2 * time.Second
 	}
 	store := posemodel.Store{Root: root}
-	attempts, lost, err := store.ListDelegationAttempts()
+	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "watch", 1, err)
 	}
@@ -320,15 +320,15 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 	}
 	if !attempt.Active || w.f.noFollow {
 		if attempt.Active {
-			w.live(store, attempt, 0)
+			w.live(store.Root, attempt, 0)
 		}
 		return 0
 	}
 	w.marker("▶", tr("live: ", "ao vivo: ")+attempt.Agent+" ("+attempt.Purpose+")", cliout.ToneInfo, map[string]any{"attempt": attempt.AttemptID})
 	var offset int64
 	for {
-		offset = w.live(store, attempt, offset)
-		attempts, lost, err := store.ListDelegationAttempts()
+		offset = w.live(store.Root, attempt, offset)
+		attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 		if err != nil {
 			return 1
 		}
@@ -345,7 +345,7 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 			// while the run was still writing its record is not one: what the
 			// watch ends on is the history read now, whole or not.
 			w.losses = map[string]bool{}
-			if _, final, err := store.ListDelegationAttempts(); err == nil {
+			if _, final, err := posemodel.Delegations(store).ListDelegationAttempts(); err == nil {
 				w.lose(final)
 			} else {
 				return 1
@@ -361,13 +361,13 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 
 // replay prints the recorded runs of the attempt not printed yet.
 func (w *watchPrinter) replay(store posemodel.Store, attempt posemodel.DelegationAttempt, shown map[string]bool) {
-	runs, lost, err := store.ReadReviewRuns("")
+	runs, lost, err := posemodel.ReviewRuns(store).ReadReviewRuns("")
 	if err != nil {
 		w.lose([]string{err.Error()})
 		return
 	}
 	// A task's runs are read where tasks keep them (spec pose-delegation-task R8).
-	tasks, taskLost := store.ReadDelegationTaskRuns()
+	tasks, taskLost := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns()
 	runs, lost = append(runs, tasks...), append(lost, taskLost...)
 	w.lose(lost)
 	byID := map[string]posemodel.ReviewRun{}
@@ -397,7 +397,7 @@ func (w *watchPrinter) replay(store posemodel.Store, attempt posemodel.Delegatio
 		} else {
 			w.marker("▶", tr("run ", "run ")+run.RunID+" ("+run.Adapter+", "+run.Purpose+")", cliout.ToneBold, map[string]any{"run": run.RunID})
 		}
-		events, err := store.ReadDelegationEvents(run)
+		events, err := (posemodel.DelegationActivity{Root: store.Root}).ReadDelegationEvents(run)
 		if err != nil {
 			w.marker("✗", tr("the events of this run could not be read: ", "os eventos deste run não puderam ser lidos: ")+err.Error(), cliout.ToneBad, map[string]any{"run": run.RunID})
 		}
@@ -423,8 +423,8 @@ func (w *watchPrinter) replay(store posemodel.Store, attempt posemodel.Delegatio
 }
 
 // live prints the live events from offset and returns the offset after them.
-func (w *watchPrinter) live(store posemodel.Store, attempt posemodel.DelegationAttempt, offset int64) int64 {
-	events, next, err := store.ReadDelegationLiveEvents(attempt.AttemptID, offset)
+func (w *watchPrinter) live(root string, attempt posemodel.DelegationAttempt, offset int64) int64 {
+	events, next, err := (posemodel.DelegationActivity{Root: root}).ReadDelegationLiveEvents(attempt.AttemptID, offset)
 	if err != nil {
 		w.lose([]string{"the live events of attempt " + attempt.AttemptID + " could not be read: " + err.Error()})
 		return offset

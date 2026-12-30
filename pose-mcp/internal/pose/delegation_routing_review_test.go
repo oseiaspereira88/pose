@@ -14,7 +14,7 @@ import (
 // historical bundle.
 func TestDeclaredIdentityReplacesTheGoverningBundle(t *testing.T) {
 	_, s := reviewBundleFixture(t)
-	prepared, err := s.PrepareReviewBundle("spec:backend")
+	prepared, err := Bundles(s).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -23,7 +23,7 @@ func TestDeclaredIdentityReplacesTheGoverningBundle(t *testing.T) {
 	leads := []string{"anthropic/claude-opus-5-5", "openai/gpt-6.1-sol"}
 	ids := map[string]string{}
 	for _, lead := range leads {
-		identity, _, err := s.SealingIdentity(lead)
+		identity, _, err := Sealer(s).SealingIdentity(lead)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -34,22 +34,22 @@ func TestDeclaredIdentityReplacesTheGoverningBundle(t *testing.T) {
 	}
 	sort.Slice(leads, func(i, j int) bool { return ids[leads[i]] > ids[leads[j]] })
 	now := time.Now().UTC().Truncate(time.Second)
-	first, err := s.SealReviewBundleLead("spec:backend", leads[0], now)
+	first, err := Sealer(s).SealReviewBundleLead("spec:backend", leads[0], now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := s.SealReviewBundleLead("spec:backend", leads[1], now.Add(100*time.Millisecond))
+	second, err := Sealer(s).SealReviewBundleLead("spec:backend", leads[1], now.Add(100*time.Millisecond))
 	if err != nil || second.BundleID == first.BundleID {
 		t.Fatalf("the second declaration did not seal: %v", err)
 	}
-	if current, err := s.CurrentReviewBundle("spec:backend"); err != nil || current == nil || current.BundleID != second.BundleID {
+	if current, err := Bundles(s).CurrentReviewBundle("spec:backend"); err != nil || current == nil || current.BundleID != second.BundleID {
 		t.Fatalf("the later declaration does not govern within one second: %+v %v", current, err)
 	}
-	again, err := s.SealReviewBundleLead("spec:backend", leads[0], now.Add(2*time.Second))
+	again, err := Sealer(s).SealReviewBundleLead("spec:backend", leads[0], now.Add(2*time.Second))
 	if err != nil || again.BundleID == first.BundleID {
 		t.Fatalf("declaring the first identity again handed back the historical bundle: %s %v", again.BundleID, err)
 	}
-	if current, _ := s.CurrentReviewBundle("spec:backend"); current == nil || current.BundleID != again.BundleID || !strings.Contains(current.Payload.Implementation.Principal, strings.Split(leads[0], "/")[0]) {
+	if current, _ := Bundles(s).CurrentReviewBundle("spec:backend"); current == nil || current.BundleID != again.BundleID || !strings.Contains(current.Payload.Implementation.Principal, strings.Split(leads[0], "/")[0]) {
 		t.Fatalf("the declaration again does not govern: %+v", current)
 	}
 }
@@ -66,11 +66,11 @@ func TestAvailabilityReadsTheLastRunByInstant(t *testing.T) {
 			run.Status, run.PartialDigest = ReviewRunInterrupted, digestBytes(nil)
 			run.Interruption = &ReviewInterruption{Cause: "usage-limit", ResetAt: now.Add(time.Hour).Format(time.RFC3339)}
 		}
-		if _, err := s.recordReviewRun(run, nil); err != nil {
+		if _, err := RunWrites(s).recordReviewRun(run, nil); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if a := s.DelegationAvailabilityOf(policy, now.Add(time.Second), false)["x"]; a.State != DelegationAgentAvailable {
+	if a := Delegations(s).DelegationAvailabilityOf(policy, now.Add(time.Second), false)["x"]; a.State != DelegationAgentAvailable {
 		t.Fatalf("a limit at .1Z outranked the run that succeeded at .11Z: %+v", a)
 	}
 }
@@ -83,10 +83,10 @@ func TestAvailabilityIsUnknownOverAnUnreadableHistory(t *testing.T) {
 	policy := routingPolicy(t, `{"schema_version":2,"agents":{"x":{"vendor":"openai","model":"m","cli":"sh","commands":{"read":["sh"]}}}}`)
 	run := ReviewRun{SchemaVersion: 1, BundleID: "rvb-fixture", Scope: "spec:backend", Adapter: "x", StartedAt: now.Format(time.RFC3339Nano), EndedAt: now.Format(time.RFC3339Nano), Status: ReviewRunInterrupted,
 		PartialDigest: digestBytes(nil), Interruption: &ReviewInterruption{Cause: "usage-limit", ResetAt: "not-an-instant"}}
-	if _, err := s.recordReviewRun(run, nil); err != nil {
+	if _, err := RunWrites(s).recordReviewRun(run, nil); err != nil {
 		t.Fatal(err)
 	}
-	if a := s.DelegationAvailabilityOf(policy, now, false)["x"]; a.State == DelegationAgentAvailable || !strings.Contains(a.Detail, "could not be read") {
+	if a := Delegations(s).DelegationAvailabilityOf(policy, now, false)["x"]; a.State == DelegationAgentAvailable || !strings.Contains(a.Detail, "could not be read") {
 		t.Fatalf("an unreadable history read as available: %+v", a)
 	}
 }
@@ -123,28 +123,28 @@ func TestIndependenceNormalizesBothSides(t *testing.T) {
 func TestRunsFollowTheGoverningIdentity(t *testing.T) {
 	declared := &ReviewBundleImplementation{Principal: "agent:anthropic/claude-opus-5-5", Vendor: "anthropic", Model: "claude-opus-5-5", ExecutionDigest: digestBytes([]byte("implementer")), Source: ImplementationDeclared}
 	f := provenanceRunFixtureAs(t, declared, "openai", "implementation-model")
-	recorded, err := f.store.LoadProvenanceReviewRun(f.run.RunID)
+	recorded, err := ReviewRuns(f.store).LoadProvenanceReviewRun(f.run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	f.run = recorded
-	if why := f.store.ReviewRunStillGoverns(f.run); why != "" {
+	if why := Provenance(f.store).ReviewRunStillGoverns(f.run); why != "" {
 		t.Fatalf("the run does not govern before the reseal: %s", why)
 	}
-	resealed, err := f.store.SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", time.Now().Add(time.Second))
+	resealed, err := Sealer(f.store).SealReviewBundleLead("spec:backend", "openai/gpt-6.1-sol", time.Now().Add(time.Second))
 	if err != nil || resealed.BundleID == f.bundle.BundleID {
 		t.Fatalf("reseal: %v", err)
 	}
-	if why := f.store.ReviewRunStillGoverns(f.run); !strings.Contains(why, "another sealed bundle of the same content now governs") {
+	if why := Provenance(f.store).ReviewRunStillGoverns(f.run); !strings.Contains(why, "another sealed bundle of the same content now governs") {
 		t.Fatalf("a run against a replaced identity still governs: %q", why)
 	}
-	plan, err := f.store.PlanReviewDispatch(resealed.BundleID, "review", "", "fake")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(resealed.BundleID, "review", "", "fake")
 	if err != nil {
 		t.Fatal(err)
 	}
 	stale := ExplicitDelegationRoute("fake", *declared, ImplementationFromBundle)
 	plan.Routing = &stale
-	if _, err := f.store.RunReviewDispatch(plan, time.Now); err == nil || !strings.Contains(err.Error(), "routed against another implementation") {
+	if _, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now); err == nil || !strings.Contains(err.Error(), "routed against another implementation") {
 		t.Fatalf("a run routed against the replaced identity started: %v", err)
 	}
 }
@@ -157,7 +157,7 @@ func TestNamedRunsRecordTheirRouting(t *testing.T) {
 	if f.run.Routing == nil || f.run.Routing.Step != DelegationStepExplicit || f.run.Routing.Requested != "fake" || f.run.IndependenceAchieved != IndependenceDifferentModel {
 		t.Fatalf("named run: %+v %s", f.run.Routing, f.run.IndependenceAchieved)
 	}
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "", "fake", "again")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "", "fake", "again")
 	if err != nil || !strings.Contains(plan.SameVendorWarning, "shares the implementation's vendor") {
 		t.Fatalf("the shared plan does not warn: %q %v", plan.SameVendorWarning, err)
 	}

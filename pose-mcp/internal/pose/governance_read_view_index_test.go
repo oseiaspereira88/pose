@@ -13,10 +13,10 @@ func governanceReadViewIndexConsumer(t *testing.T, store Store, inputs map[strin
 	project := DefaultProjectID(store.Root)
 	roots := NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: store.Root, DefaultProjectID: project})
 	resolver := ArtifactResolver{Roots: roots, FS: NativeFiles()}
-	store.FederatedProjectID = project
-	store.FederatedResolver = &resolver
+	store.Federation.ProjectID = project
+	store.Federation.Resolver = &resolver
 	if publish {
-		if _, err := store.PublishIndexGeneration(outputsFor("current"), inputs); err != nil {
+		if _, err := IndexWrites(store).PublishIndexGeneration(outputsFor("current"), inputs); err != nil {
 			t.Fatalf("publish fixture index generation: %v", err)
 		}
 	}
@@ -29,8 +29,8 @@ func governanceReadViewIndexConsumer(t *testing.T, store Store, inputs map[strin
 			t.Fatal(err)
 		}
 	}
-	base, view := store.beginGovernanceReadView()
-	return base.withGovernanceReadView(view, "index-consumer").PinIndexes(), view, project
+	base, view := beginGovernanceReadView(store)
+	return PinIndexes(view.bindProducer(base, "index-consumer")), view, project
 }
 
 func governanceReadViewIndexInputs(t *testing.T, store Store) map[string]string {
@@ -59,7 +59,7 @@ func TestGovernanceReadViewIndexConsumptionChecksBoundInputsOnlyWhenUsed(t *test
 		store := obligationFixture(t)
 		inputs := governanceReadViewIndexInputs(t, store)
 		reader, view, _ := governanceReadViewIndexConsumer(t, store, inputs, true, false)
-		raw, status, err := reader.ReadIndex("repo-map.json")
+		raw, status, err := IndexReads(reader).ReadIndex("repo-map.json")
 		if err != nil || status != IndexGenerationCurrent || tagOf(t, raw) != "current" {
 			t.Fatalf("ReadIndex = %q, %s, %v", raw, status, err)
 		}
@@ -71,7 +71,7 @@ func TestGovernanceReadViewIndexConsumptionChecksBoundInputsOnlyWhenUsed(t *test
 	t.Run("stale binding is localized to the consumer", func(t *testing.T) {
 		store := obligationFixture(t)
 		inputs := governanceReadViewIndexInputs(t, store)
-		if _, err := store.PublishIndexGeneration(outputsFor("current"), inputs); err != nil {
+		if _, err := IndexWrites(store).PublishIndexGeneration(outputsFor("current"), inputs); err != nil {
 			t.Fatal(err)
 		}
 		reader, view, _ := governanceReadViewIndexConsumer(t, store, nil, false, false)
@@ -84,7 +84,7 @@ func TestGovernanceReadViewIndexConsumptionChecksBoundInputsOnlyWhenUsed(t *test
 		if err := os.WriteFile(path, body, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		raw, status, err := reader.ReadIndex("repo-map.json")
+		raw, status, err := IndexReads(reader).ReadIndex("repo-map.json")
 		if err != nil || status != IndexGenerationCurrent || tagOf(t, raw) != "current" {
 			t.Fatalf("stale inputs made the pinned index unavailable: %q, %s, %v", raw, status, err)
 		}
@@ -105,7 +105,7 @@ func TestGovernanceReadViewIndexConsumptionChecksBoundInputsOnlyWhenUsed(t *test
 		inputs := governanceReadViewIndexInputs(t, store)
 		delete(inputs, "module-discovery")
 		reader, view, _ := governanceReadViewIndexConsumer(t, store, inputs, true, false)
-		if _, status, err := reader.ReadIndex("repo-map.json"); err != nil || status != IndexGenerationCurrent {
+		if _, status, err := IndexReads(reader).ReadIndex("repo-map.json"); err != nil || status != IndexGenerationCurrent {
 			t.Fatalf("index bytes were not retained for diagnosis: status=%s err=%v", status, err)
 		}
 		reasons := governanceReadViewIndexUnknown(t, view, "index-consumer")
@@ -116,7 +116,7 @@ func TestGovernanceReadViewIndexConsumptionChecksBoundInputsOnlyWhenUsed(t *test
 
 	t.Run("legacy index is unknown when consumed", func(t *testing.T) {
 		reader, view, _ := governanceReadViewIndexConsumer(t, obligationFixture(t), nil, false, true)
-		if _, status, err := reader.ReadIndex("repo-map.json"); err != nil || status != IndexGenerationLegacy {
+		if _, status, err := IndexReads(reader).ReadIndex("repo-map.json"); err != nil || status != IndexGenerationLegacy {
 			t.Fatalf("legacy bytes were not retained for diagnosis: status=%s err=%v", status, err)
 		}
 		if reasons := governanceReadViewIndexUnknown(t, view, "index-consumer"); len(reasons) == 0 || !strings.Contains(strings.Join(reasons, " "), "legacy index") {
@@ -127,10 +127,10 @@ func TestGovernanceReadViewIndexConsumptionChecksBoundInputsOnlyWhenUsed(t *test
 	t.Run("unused indexes do not poison coverage", func(t *testing.T) {
 		store := obligationFixture(t)
 		inputs := governanceReadViewIndexInputs(t, store)
-		if _, err := store.PublishIndexGeneration(outputsFor("current"), inputs); err != nil {
+		if _, err := IndexWrites(store).PublishIndexGeneration(outputsFor("current"), inputs); err != nil {
 			t.Fatal(err)
 		}
-		_, view := store.beginGovernanceReadView()
+		_, view := beginGovernanceReadView(store)
 		if reasons := governanceReadViewIndexUnknown(t, view, "index-consumer"); len(reasons) != 0 {
 			t.Fatalf("unused index inputs made the consumer unknown: %v", reasons)
 		}
@@ -138,7 +138,7 @@ func TestGovernanceReadViewIndexConsumptionChecksBoundInputsOnlyWhenUsed(t *test
 
 	t.Run("missing legacy output remains a not-exist result", func(t *testing.T) {
 		reader, view, _ := governanceReadViewIndexConsumer(t, obligationFixture(t), nil, false, false)
-		_, status, err := reader.ReadIndex("repo-map.json")
+		_, status, err := IndexReads(reader).ReadIndex("repo-map.json")
 		if status != IndexGenerationLegacy || !errors.Is(err, os.ErrNotExist) {
 			t.Fatalf("missing legacy index = status %s, err %v", status, err)
 		}

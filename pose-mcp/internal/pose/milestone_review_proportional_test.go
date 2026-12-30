@@ -19,7 +19,7 @@ func inheritedFixture(t *testing.T) (string, Store) {
 
 func TestOneMemberMilestoneInheritsItsSpec(t *testing.T) {
 	_, s := inheritedFixture(t)
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestOneMemberMilestoneInheritsItsSpec(t *testing.T) {
 	if eval := verifyAndCloseoutAgree(t, s, "milestone:program/core"); !eval.Approved {
 		t.Fatalf("closeout disagrees: %+v", eval)
 	}
-	state, err := s.GetCloseoutState("milestone:program/core")
+	state, err := Closeouts(s).GetCloseoutState("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,22 +44,22 @@ func TestOneMemberMilestoneInheritsItsSpec(t *testing.T) {
 func TestAMilestoneDoesNotInheritAnOpenOrUnapprovedSpec(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "- specs: backend, xref:source/spec:backend\n", "- specs: backend\n")
-	if verification, err := s.VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
 		t.Fatalf("a milestone inherited a review that does not exist: %+v", verification)
 	}
-	if verification, err := s.VerifyReviewBundle("milestone:program/later"); err == nil && verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle("milestone:program/later"); err == nil && verification.Approved {
 		t.Fatalf("a milestone inherited from a draft: %+v", verification)
 	}
 }
 
 func TestANegativeReviewOfAMilestoneStands(t *testing.T) {
 	_, s := inheritedFixture(t)
-	bundle, err := s.SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
 	attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Minute), "changes-requested")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -71,7 +71,7 @@ func TestANegativeReviewOfAMilestoneStands(t *testing.T) {
 func TestARecordedMilestoneApprovalStays(t *testing.T) {
 	_, s := inheritedFixture(t)
 	approveCore(t, s, reviewFixtureNow.Add(2*time.Minute))
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -85,13 +85,13 @@ func TestAMilestoneInheritsNoAcceptance(t *testing.T) {
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "revoke")
-	if verification, err := s.VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
 		t.Fatalf("a milestone inherited over revoked trust: %+v", verification)
 	}
 	root2, s2 := inheritedFixture(t)
 	federatedTestWrite(t, root2, ".pose/roadmaps/open.md", "---\nslug: open\nstatus: active\n---\n\n# Open\n")
 	editRoadmapFixture(t, root2, "## Milestone: core\n", "## Milestone: core\n- after: roadmap:open\n")
-	if verification, err := s2.VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
+	if verification, err := Verification(s2).VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
 		t.Fatalf("a milestone inherited over an open predecessor: %+v", verification)
 	}
 }
@@ -101,10 +101,10 @@ func TestOtherMilestonesOweTheirReview(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			root, s := inheritedFixture(t)
 			editRoadmapFixture(t, root, "- specs: backend\n", "- specs: "+specs+"\n")
-			if _, ok := s.soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "core"}); ok {
+			if _, ok := closeoutMembersFor(s).soleMemberOf(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "core"}); ok {
 				t.Fatal("the milestone reads as having one member")
 			}
-			if verification, err := s.VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
+			if verification, err := Verification(s).VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
 				t.Fatalf("the milestone did not owe its review: %+v", verification)
 			}
 		})
@@ -117,7 +117,7 @@ func TestTheSpecAnswersForTheExitGate(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/specs/pending.md", strings.Replace(mustReadFile(t, root, ".pose/specs/pending.md"), "status: draft", "status: in-progress", 1))
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "started")
-	plan, err := s.ReviewPlan("spec:pending")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:pending")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestTheSpecAnswersForTheExitGate(t *testing.T) {
 	if !found {
 		t.Fatalf("the plan does not carry the gate: %+v", plan.Criteria)
 	}
-	done, err := s.ReviewPlan("spec:backend")
+	done, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -146,21 +146,21 @@ func TestARoadmapDeclaresUnreviewedMilestones(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/specs/extra.md", "---\nslug: extra\nstatus: done\ncreated_at: 2026-08-13\ncompleted_at: 2026-08-14\n---\n\n# Spec: extra\n")
 	editRoadmapFixture(t, root, "- specs: backend\n", "- specs: backend, extra\n")
 	const core = "milestone:program/core"
-	if verification, err := s.VerifyReviewBundle(core); err == nil && verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle(core); err == nil && verification.Approved {
 		t.Fatalf("the fixture stands with no declaration: %+v", verification)
 	}
 	editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: closed before milestones were reviewed\n")
-	verification, err := s.VerifyReviewBundle(core)
+	verification, err := Verification(s).VerifyReviewBundle(core)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !verification.Approved || !strings.Contains(strings.Join(verification.Warnings, " "), "closed before milestones were reviewed") {
 		t.Fatalf("the declaration did not stand with its reason: %+v", verification)
 	}
-	if s.declaredUnreviewed(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "later"}) != "" {
+	if scopeLifecycleFor(s).declaredUnreviewed(ScopeRef{Kind: "milestone", Roadmap: "program", Milestone: "later"}) != "" {
 		t.Fatal("a milestone with an open member stood on the declaration")
 	}
-	if eval, err := s.ReviewCheck("roadmap:program"); err != nil || eval.Approved {
+	if eval, err := ReviewChecks(s).ReviewCheck("roadmap:program"); err != nil || eval.Approved {
 		t.Fatalf("the declaration approved the roadmap: %+v %v", eval, err)
 	}
 }
@@ -168,7 +168,7 @@ func TestARoadmapDeclaresUnreviewedMilestones(t *testing.T) {
 func TestRoadmapSealsOverInheritedMilestones(t *testing.T) {
 	root, s := inheritedFixture(t)
 	editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
-	bundle, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -176,7 +176,7 @@ func TestRoadmapSealsOverInheritedMilestones(t *testing.T) {
 		t.Fatalf("the roadmap does not seal over its milestone: %+v", bundle.Payload.Children)
 	}
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
+	if items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
 		t.Fatalf("an inherited milestone was listed as reached: %v %v", items, err)
 	}
 	reached, err := Progress(s).ReachedMilestones("backend")
@@ -193,16 +193,16 @@ func TestAnApprovedOpenSpecIsNotInherited(t *testing.T) {
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "reopened")
 	approveMember(t, s, reviewFixtureNow)
-	member, err := s.VerifyReviewBundle("spec:backend")
+	member, err := Verification(s).VerifyReviewBundle("spec:backend")
 	if err != nil || !member.Approved || !member.Fresh || member.State == "closed" {
 		t.Fatalf("the fixture is not an approved open spec: %+v %v", member, err)
 	}
 	// Twice: federated acceptance refuses an open member too, and a store with no
 	// resolver has only the state of the spec to go by.
 	unresolved := s
-	unresolved.FederatedResolver = nil
+	unresolved.Federation.Resolver = nil
 	for _, store := range []Store{s, unresolved} {
-		if verification, err := store.VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
+		if verification, err := Verification(store).VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
 			t.Fatalf("a milestone inherited from a spec not closed: %+v %v", verification, err)
 		}
 	}
@@ -216,11 +216,11 @@ func TestTheReasonIsSealedByTheRoadmap(t *testing.T) {
 		if reason != "" {
 			editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: "+reason+"\n")
 		}
-		bundle, err := s.PrepareReviewBundle("roadmap:program")
+		bundle, err := Bundles(s).PrepareReviewBundle("roadmap:program")
 		if err != nil {
 			t.Fatal(err)
 		}
-		digest, err := s.ScopeDigest("roadmap:program")
+		digest, err := ScopeDigests(s).ScopeDigest("roadmap:program")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -249,7 +249,7 @@ func TestAttentionKeepsWhatDoesNotStand(t *testing.T) {
 	list := func(s Store) int {
 		t.Helper()
 		cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-		items, err := s.milestoneReachedObligations("coordinator", "", cov)
+		items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -261,7 +261,7 @@ func TestAttentionKeepsWhatDoesNotStand(t *testing.T) {
 		t.Fatal("a milestone whose only member has no approval was hidden")
 	}
 	_, refused := inheritedFixture(t)
-	bundle, err := refused.SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(refused).SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -278,22 +278,22 @@ func TestAttentionKeepsWhatDoesNotStand(t *testing.T) {
 func TestADeclarationRescuesATerminalSingleton(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "- specs: backend, xref:source/spec:backend\n", "- specs: backend\n")
-	if verification, err := s.VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle("milestone:program/core"); err == nil && verification.Approved {
 		t.Fatalf("the fixture stands: %+v", verification)
 	}
 	editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: closed before reviews\n")
-	verification, err := s.VerifyReviewBundle("milestone:program/core")
+	verification, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if err != nil || !verification.Approved || verification.ApprovalOrigin != "declared:roadmap:program" {
 		t.Fatalf("the declaration did not rescue it: %+v %v", verification, err)
 	}
-	source, err := s.FederatedResolver.Roots.StoreFor("source")
+	source, err := s.Federation.Resolver.Roots.StoreFor("source")
 	if err != nil {
 		t.Fatal(err)
 	}
-	source.FederatedProjectID, source.FederatedResolver = "source", s.FederatedResolver
+	source.Federation.ProjectID, source.Federation.Resolver = "source", s.Federation.Resolver
 	bindCurrentReviewFixture(t, source)
 	bindCurrentReviewFixture(t, s)
-	state, err := s.GetCloseoutState("milestone:program/core")
+	state, err := Closeouts(s).GetCloseoutState("milestone:program/core")
 	if err != nil || !state.Terminal {
 		t.Fatalf("closeout disagrees: blockers=%+v limitations=%+v read_view=%+v %v", state.Blockers, state.Limitations, state.ReadView, err)
 	}
@@ -305,25 +305,25 @@ func TestAnExternalConsumerHoldsTheRoadmapOfADeclaredMilestone(t *testing.T) {
 	editRoadmapFixture(t, root, "- specs: backend\n", "- specs: backend, extra\n")
 	editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: closed before reviews\n")
 	editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
-	source, sourceErr := s.FederatedResolver.Roots.StoreFor("source")
+	source, sourceErr := s.Federation.Resolver.Roots.StoreFor("source")
 	if sourceErr != nil {
 		t.Fatal(sourceErr)
 	}
-	source.FederatedProjectID, source.FederatedResolver = "source", s.FederatedResolver
+	source.Federation.ProjectID, source.Federation.Resolver = "source", s.Federation.Resolver
 	bindCurrentReviewFixture(t, source)
 	bindCurrentReviewFixture(t, s)
 	identity := ArtifactRef{Kind: "milestone", Slug: "program", Milestone: "core", Project: "coordinator"}
-	_, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(root))
+	_, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), identity, gitHeadAtRoot(root))
 	if !strings.Contains(strings.Join(blockers, " "), "source-review-not-approved") {
-		state, stateErr := s.GetCloseoutState("milestone:program/core")
+		state, stateErr := Closeouts(s).GetCloseoutState("milestone:program/core")
 		t.Fatalf("a declaration stood as proof with no reviewed roadmap: %v; limitations=%v read_view=%+v state_error=%v", blockers, state.Limitations, state.ReadView, stateErr)
 	}
-	roadmap, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
+	roadmap, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, roadmap.Blockers)
 	}
 	attestChildReview(t, s, roadmap, reviewFixtureNow.Add(3*time.Minute), "approved")
-	id, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, identity, gitHeadAtRoot(root))
+	id, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), identity, gitHeadAtRoot(root))
 	if id != roadmap.BundleID || len(blockers) != 0 {
 		t.Fatalf("the review of the roadmap is not the proof: %q %v", id, blockers)
 	}
@@ -335,7 +335,7 @@ func TestAPolicyWithoutBundlesKeepsItsOwnAnswer(t *testing.T) {
 	federatedTestWrite(t, root, path, strings.Replace(mustReadFile(t, root, path), `"review_bundles":true`, `"review_bundles":false`, 1))
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "no bundles")
-	if verification, err := s.VerifyReviewBundle("milestone:program/core"); err == nil && verification.ApprovalOrigin != "" {
+	if verification, err := Verification(s).VerifyReviewBundle("milestone:program/core"); err == nil && verification.ApprovalOrigin != "" {
 		t.Fatalf("inheritance ran under a policy without bundles: %+v", verification)
 	}
 }
@@ -348,7 +348,7 @@ func TestEachExitGateHasItsOwnCriterion(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/specs/pending.md", strings.Replace(mustReadFile(t, root, ".pose/specs/pending.md"), "status: draft", "status: in-progress", 1))
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "gates")
-	plan, err := s.ReviewPlan("spec:pending")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:pending")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -370,11 +370,11 @@ func TestEachExitGateHasItsOwnCriterion(t *testing.T) {
 func TestARecordedLegacyRefusalStands(t *testing.T) {
 	_, s := inheritedFixture(t)
 	writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T180000Z-aaaa1111.md", "---\nschema_version: 1\nreview_id: rvw-20260926T180000Z-aaaa1111\nscope: milestone:program/core\ndecision: rejected\nreviewed_at: 2026-09-26T18:00:00Z\n---\n\n## Findings\n\nNone.\n")
-	attempts, err := s.ReadReviewAttempts("milestone:program/core")
+	attempts, err := ReviewRecordsFor(s.Root, s.FS).ReadReviewAttempts("milestone:program/core")
 	if err != nil || len(attempts.Attempts) != 1 {
 		t.Fatalf("the fixture attempt was not read: %+v %v", attempts, err)
 	}
-	if verification, err := s.VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
+	if verification, err := Verification(s).VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
 		t.Fatalf("a legacy refusal was inherited away: %+v %v", verification, err)
 	}
 }
@@ -385,7 +385,7 @@ func TestRoadmapSealsOverADeclaredMilestone(t *testing.T) {
 	editRoadmapFixture(t, root, "- specs: backend\n", "- specs: backend, extra\n")
 	editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 	editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: closed before reviews\n")
-	bundle, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
@@ -402,12 +402,12 @@ func TestARetainedRoadmapDoesNotCoverADeclarationItNeverRead(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			root, s := inheritedFixture(t)
-			s.FederatedResolver = nil
+			s.Federation.Resolver = nil
 			editRoadmapFixture(t, root, "\n## Milestone: later\n- after: core\n- specs: pending\n", "")
 			if name != "added" {
 				editRoadmapFixture(t, root, "status: active\n", "status: active\nunreviewed_milestones: first\n")
 			}
-			roadmap, err := s.SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
+			roadmap, err := Sealer(s).SealReviewBundle("roadmap:program", reviewFixtureNow.Add(2*time.Minute))
 			if err != nil {
 				t.Fatal(err, roadmap.Blockers)
 			}
@@ -425,7 +425,7 @@ func TestARetainedRoadmapDoesNotCoverADeclarationItNeverRead(t *testing.T) {
 			if eval := verifyAndCloseoutAgree(t, s, "roadmap:program"); eval.Approved {
 				t.Fatalf("a retained approval covered a declaration it never read: %+v", eval)
 			}
-			if _, _, _, _, _, _, blockers := federatedSourceProof(NativeFiles(), s, ArtifactRef{Kind: "roadmap", Slug: "program", Project: "coordinator"}, gitHeadAtRoot(root)); len(blockers) == 0 {
+			if _, _, _, _, _, _, blockers := federatedProofFor(s).prove(NativeFiles(), ArtifactRef{Kind: "roadmap", Slug: "program", Project: "coordinator"}, gitHeadAtRoot(root)); len(blockers) == 0 {
 				t.Fatal("the approval stood as proof")
 			}
 		})
@@ -442,7 +442,7 @@ func TestAttentionKeepsLegacyRefusals(t *testing.T) {
 			_, s := inheritedFixture(t)
 			writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T180000Z-aaaa1111.md", body)
 			cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-			items, err := s.milestoneReachedObligations("coordinator", "", cov)
+			items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)
 			if err != nil || len(items) != 1 {
 				t.Fatalf("a refusal was hidden: %v %v", items, err)
 			}
@@ -458,14 +458,14 @@ func TestAttentionKeepsLegacyRefusals(t *testing.T) {
 
 func TestALegacyApprovalDoesNotEraseABundleRefusal(t *testing.T) {
 	_, s := inheritedFixture(t)
-	bundle, err := s.SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
+	bundle, err := Sealer(s).SealReviewBundle("milestone:program/core", reviewFixtureNow.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err, bundle.Blockers)
 	}
 	attestChildReview(t, s, bundle, reviewFixtureNow.Add(3*time.Minute), "changes-requested")
 	writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T190000Z-aaaa1111.md", "---\nschema_version: 1\nreview_id: rvw-20260926T190000Z-aaaa1111\nscope: milestone:program/core\ndecision: approved\nreviewed_at: 2026-09-26T19:00:00Z\n---\n\n## Findings\n\nNone.\n")
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 1 {
+	if items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 1 {
 		t.Fatalf("a legacy approval erased a recorded refusal: %v %v", items, err)
 	}
 }
@@ -475,7 +475,7 @@ func TestALaterLegacyApprovalReplacesALegacyRefusal(t *testing.T) {
 	writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T180000Z-aaaa1111.md", "---\nschema_version: 1\nreview_id: rvw-20260926T180000Z-aaaa1111\nscope: milestone:program/core\ndecision: rejected\nreviewed_at: 2026-09-26T18:00:00Z\n---\n\n## Findings\n\nNone.\n")
 	writeReviewFixture(t, s.Root, ".pose/reviews/rvw-20260926T190000Z-aaaa2222.md", "---\nschema_version: 1\nreview_id: rvw-20260926T190000Z-aaaa2222\nscope: milestone:program/core\ndecision: approved\nreviewed_at: 2026-09-26T19:00:00Z\n---\n\n## Findings\n\nNone.\n")
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
-	if items, err := s.milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
+	if items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov); err != nil || len(items) != 0 {
 		t.Fatalf("a replaced refusal still stood: %v %v", items, err)
 	}
 }

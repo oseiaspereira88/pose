@@ -68,9 +68,9 @@ type reviewGovernanceGuard struct {
 	Unreadable string
 }
 
-func (s Store) resolveReviewGovernanceGuard(scope ScopeRef) reviewGovernanceGuard {
+func resolveReviewGovernanceGuard(projectRoot string, readIndex indexFileReader, readScope reviewScopeReader, scope ScopeRef) reviewGovernanceGuard {
 	guard := reviewGovernanceGuard{}
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := readScope(scope)
 	if err != nil {
 		return guard
 	}
@@ -91,7 +91,7 @@ func (s Store) resolveReviewGovernanceGuard(scope ScopeRef) reviewGovernanceGuar
 	}
 	// The guard only reads the graph: it reads the retained one in place and
 	// keeps nothing it reaches, only the strings it derives.
-	err = s.viewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {
+	err = viewDeliveryIntegrity(projectRoot, readIndex, func(graph DeliveryIntegrityGraph) {
 		sets := []*ChangeSet{}
 		for i := range graph.ChangeSets {
 			if wanted[graph.ChangeSets[i].Spec] {
@@ -150,18 +150,18 @@ func reviewBaselineRevision(revision string) error {
 	return nil
 }
 
-func (s Store) parseReviewPolicyAt(revision string) (ReviewPolicy, error) {
+func parseReviewPolicyAt(projectRoot string, revision string) (ReviewPolicy, error) {
 	if err := reviewBaselineRevision(revision); err != nil {
 		return ReviewPolicy{}, err
 	}
-	raw, err := gitShowBounded(s.Root, revision, InstanceRel(s.Root, "policy/review.json"), reviewBaselineMaxBytes)
+	raw, err := gitShowBounded(projectRoot, revision, InstanceRel(projectRoot, "policy/review.json"), reviewBaselineMaxBytes)
 	if err != nil {
 		return ReviewPolicy{}, fmt.Errorf("pose: reading review policy at %s: %w", revision, err)
 	}
-	return s.parseReviewPolicy(raw)
+	return parseReviewPolicy(raw)
 }
 
-func (s Store) parseReviewProfileAt(revision, ref string) (ReviewProfile, error) {
+func parseReviewProfileAt(projectRoot string, sourceFS Files, revision, ref string) (ReviewProfile, error) {
 	if err := reviewBaselineRevision(revision); err != nil {
 		return ReviewProfile{}, err
 	}
@@ -169,23 +169,23 @@ func (s Store) parseReviewProfileAt(revision, ref string) (ReviewProfile, error)
 	if len(parts) != 2 || ValidateSlug(parts[0]) != nil {
 		return ReviewProfile{}, fmt.Errorf("pose: invalid review profile ref %q", ref)
 	}
-	raw, err := gitShowBounded(s.Root, revision, InstanceRel(s.Root, "review-profiles/")+parts[0]+".json", reviewBaselineMaxBytes)
+	raw, err := gitShowBounded(projectRoot, revision, InstanceRel(projectRoot, "review-profiles/")+parts[0]+".json", reviewBaselineMaxBytes)
 	if err != nil {
 		return ReviewProfile{}, fmt.Errorf("pose: reading review profile %q at %s: %w", ref, revision, err)
 	}
-	return s.parseReviewProfile(ref, raw)
+	return parseReviewProfile(projectRoot, sourceFS, ref, raw)
 }
 
 // resolveReviewPolicyBaseline reads the whole contract at one revision. A
 // baseline that cannot be read is reported, never assumed permissive.
-func (s Store) resolveReviewPolicyBaseline(revision string, scopeKind string) (reviewPolicyBaseline, error) {
+func resolveReviewPolicyBaseline(projectRoot string, sourceFS Files, revision string, scopeKind string) (reviewPolicyBaseline, error) {
 	baseline := reviewPolicyBaseline{Revision: revision}
 	if IsGitEmptyTree(revision) {
 		// Before a repository's first commit no contract governed anything.
 		baseline.Resolved = true
 		return baseline, nil
 	}
-	policy, err := s.parseReviewPolicyAt(revision)
+	policy, err := parseReviewPolicyAt(projectRoot, revision)
 	if err != nil {
 		return baseline, err
 	}
@@ -200,7 +200,7 @@ func (s Store) resolveReviewPolicyBaseline(revision string, scopeKind string) (r
 	if baseRef == "" {
 		return baseline, fmt.Errorf("pose: baseline policy at %s configures no review profile for %s", revision, scopeKind)
 	}
-	base, err := s.parseReviewProfileAt(revision, baseRef)
+	base, err := parseReviewProfileAt(projectRoot, sourceFS, revision, baseRef)
 	if err != nil {
 		return baseline, err
 	}
@@ -210,7 +210,7 @@ func (s Store) resolveReviewPolicyBaseline(revision string, scopeKind string) (r
 	baseline.Base = base
 	if policy.SchemaVersion >= ReviewPolicySchemaVersion && policy.ComponentAware {
 		for _, ref := range uniqueSorted(policy.OverlayProfiles) {
-			overlay, overlayErr := s.parseReviewProfileAt(revision, ref)
+			overlay, overlayErr := parseReviewProfileAt(projectRoot, sourceFS, revision, ref)
 			if overlayErr != nil {
 				return baseline, overlayErr
 			}

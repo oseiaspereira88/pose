@@ -22,7 +22,7 @@ func TestBundleScopePrefixKeepsAmbiguityAndTruncation(t *testing.T) {
 
 func TestLatestBundleScopesShareOnlyAuditedReads(t *testing.T) {
 	store := newIndexStore(t)
-	dir := store.reviewBundlesDir()
+	dir := reviewBundlesDir(store.Root)
 	if err := os.MkdirAll(dir, 0700); err != nil {
 		t.Fatal(err)
 	}
@@ -37,16 +37,16 @@ func TestLatestBundleScopesShareOnlyAuditedReads(t *testing.T) {
 	write("b", "spec:x", "2026-01-01T00:00:00Z")
 	write("c", "spec:y", "invalid")
 	counts := countLedgerComputations(t)
-	base, view := store.beginGovernanceReadView()
+	base, view := beginGovernanceReadView(store)
 	for _, producer := range []string{"closeout", "review"} {
-		query := base.withGovernanceReadView(view, producer)
+		query := view.bindProducer(base, producer)
 		for range 2 {
-			got, err := query.latestBundlesOf([]string{"spec:x"})
+			got, err := reviewHistoryReaderFor(query).latestBundlesOf([]string{"spec:x"})
 			if err != nil || !reflect.DeepEqual(got["spec:x"], []string{"a", "b"}) {
 				t.Fatalf("%v %v", got, err)
 			}
 		}
-		if _, err := query.latestBundlesOf([]string{"spec:y"}); err == nil {
+		if _, err := reviewHistoryReaderFor(query).latestBundlesOf([]string{"spec:y"}); err == nil {
 			t.Fatal("invalid seal accepted")
 		}
 	}

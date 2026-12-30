@@ -46,9 +46,32 @@ const (
 	LegacyNone    = "none"
 )
 
+type LegacyReader struct {
+	root     string
+	files    Files
+	list     func(string, string) ([]Spec, error)
+	archive  ReviewArchive
+	records  ReviewRecords
+	coverage func() SourceCoverage
+	project  func() string
+	status   func(string, string) (SpecTransferStatus, error)
+}
+
+func LegacyFor(s Store) LegacyReader {
+	return LegacyReader{
+		root: s.Root, files: FilesOrNative(s.FS), list: Specs(s).List,
+		archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s.Root, s.FS),
+		coverage: LegacyLedgers(s).LegacyLedgerCoverage,
+		project:  func() string { return ObligationsFor(s).CurrentObligationSnapshot().Project },
+		status: func(id, project string) (SpecTransferStatus, error) {
+			return ReadSpecTransferStatusIn(FilesOrNative(s.FS), s.Root, id, project)
+		},
+	}
+}
+
 // InventoryLegacy reads the repository.
-func (s Store) InventoryLegacy() (LegacyInventory, error) {
-	inv := LegacyInventory{SchemaVersion: 1, Revision: gitHeadAtRoot(s.Root), Counts: map[string]int{}, Details: map[string][]string{}, Writes: []string{},
+func (s LegacyReader) InventoryLegacy() (LegacyInventory, error) {
+	inv := LegacyInventory{SchemaVersion: 1, Revision: gitHeadAtRoot(s.root), Counts: map[string]int{}, Details: map[string][]string{}, Writes: []string{},
 		Limitations: []string{
 			"a dry-run: nothing is written, and no apply exists in 6.x",
 			"counts describe this repository only; consumers' corpora must run their own dry-run before a removal is decided",
@@ -59,7 +82,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	}
 
 	// Spec layouts and statuses.
-	specs, err := Specs(s).List("", "")
+	specs, err := s.list("", "")
 	if err != nil {
 		return inv, err
 	}
@@ -67,7 +90,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	blocked := 0
 	amendmentsFlat := 0
 	for _, sp := range specs {
-		rel, _ := filepath.Rel(InstancePath(s.Root, "specs"), sp.Path)
+		rel, _ := filepath.Rel(InstancePath(s.root, "specs"), sp.Path)
 		rel = filepath.ToSlash(rel)
 		switch {
 		case !strings.Contains(rel, "/"):
@@ -93,7 +116,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	add("flat-spec-amendment-journals", amendmentsFlat, LegacyNone, "current representation")
 
 	// Review policy: legacy adoption keys and unknown keys.
-	raw, err := os.ReadFile(InstancePath(s.Root, "policy/review.json"))
+	raw, err := os.ReadFile(InstancePath(s.root, "policy/review.json"))
 	if err == nil {
 		legacyKeys := 0
 		for _, contract := range reviewContracts {
@@ -121,7 +144,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	}
 
 	// Sealed bundles and attestations: never rewritten.
-	bundlesRead, err := s.ReadReviewBundles("")
+	bundlesRead, err := s.archive.ReadReviewBundles("")
 	if err != nil {
 		return inv, err
 	}
@@ -138,20 +161,20 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 	}
 	add("sealed-bundles", sealed, LegacyKeep, "never removed: a sealed bundle is the subject of a signed or recorded judgment")
 	add("sealed-bundles-without-governing-contracts", withoutContracts, LegacyKeep, "read under the contracts their seal date implies; never re-sealed")
-	attestationsRead, err := s.ReadReviewAttestations("")
+	attestationsRead, err := s.archive.ReadReviewAttestations("")
 	if err != nil {
 		return inv, err
 	}
 	attestations := attestationsRead.Attestations
 	inv.Coverage.Merge(bundlesRead.Coverage)
 	inv.Coverage.Merge(attestationsRead.Coverage)
-	inv.Coverage.Merge(s.LegacyLedgerCoverage())
+	inv.Coverage.Merge(s.coverage())
 	inv.Coverage.Normalize()
 	inv.Complete = inv.Coverage.Complete()
 	if !inv.Complete {
 		inv.Limitations = append(inv.Limitations, "the inventory is incomplete: "+inv.Coverage.Describe("")+"; the counts are those of the records that could be read")
 	}
-	supplements, _ := s.ListReviewAttributionSupplements("")
+	supplements, _ := s.records.ListReviewAttributionSupplements("")
 	supplemented := map[string]bool{}
 	for _, sup := range supplements {
 		supplemented[sup.AttestationID] = true
@@ -173,7 +196,7 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 
 	// Interrupted transfers.
 	interrupted := 0
-	if entries, err := os.ReadDir(InstancePath(s.Root, "transfers")); err == nil {
+	if entries, err := os.ReadDir(InstancePath(s.root, "transfers")); err == nil {
 		for _, entry := range entries {
 			if !entry.IsDir() || !specTransferIDRE.MatchString(entry.Name()) {
 				continue
@@ -181,18 +204,18 @@ func (s Store) InventoryLegacy() (LegacyInventory, error) {
 			// Status is per project: this repository is done with a transfer
 			// once its own side reached its terminal phase — activated as the
 			// destination, source-retired as the source.
-			plan, err := readSpecTransferPlan(s.fsys(), transferPlanFile(s.Root, entry.Name()))
+			plan, err := readSpecTransferPlan(s.files, transferPlanFile(s.root, entry.Name()))
 			if err != nil {
 				interrupted++
 				inv.Details["interrupted-transfers"] = append(inv.Details["interrupted-transfers"], entry.Name()+" (plan unreadable)")
 				continue
 			}
-			project := s.CurrentObligationSnapshot().Project
+			project := s.project()
 			terminal := "activated"
 			if plan.Source.Project == project && plan.Destination.Project != project {
 				terminal = "source-retired"
 			}
-			status, err := ReadSpecTransferStatusIn(s.fsys(), s, entry.Name(), project)
+			status, err := s.status(entry.Name(), project)
 			if err != nil || status.Phase != terminal {
 				interrupted++
 				inv.Details["interrupted-transfers"] = append(inv.Details["interrupted-transfers"], entry.Name())

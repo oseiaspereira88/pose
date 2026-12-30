@@ -70,12 +70,12 @@ func actionResolutionStateAdmitted(v ActionRequestView, typ string) bool {
 
 // PreflightActionResolution reads the same domain preparation as apply. It
 // never calls a signer, takes a lock or records a refusal event.
-func (s Store) PreflightActionResolution(res ActionResolution, now time.Time) (ActionPreflight, error) {
+func (s ActionPreparation) PreflightActionResolution(res ActionResolution, now time.Time) (ActionPreflight, error) {
 	out := ActionPreflight{Preview: true, Acceptance: "not-certified", AuditPersisted: false}
-	v, err := s.LoadActionRequest(res.RequestID)
+	v, err := s.history.LoadActionRequest(res.RequestID)
 	out.Request = v
 	if err == nil {
-		_, _, out.ProofPending, err = s.prepareActionResolutionAgainst(v, res, now, true)
+		_, _, out.ProofPending, err = s.resolution.prepareActionResolutionAgainst(v, res, now, true)
 	}
 	out.Admissible = err == nil
 	out.Refusal = actionRefusal(err)

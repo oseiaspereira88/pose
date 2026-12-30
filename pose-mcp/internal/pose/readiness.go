@@ -17,12 +17,12 @@ func hasAcceptanceCriteriaIDs(body string) bool {
 
 // milestoneWaitingReason resolves a milestone ref ("<roadmap>/<id>"): empty
 // reason = satisfied (every spec of the milestone is done).
-func (s Store) milestoneWaitingReason(ref string) string {
+func (s scopeLifecycle) milestoneWaitingReason(ref string) string {
 	roadmapSlug, milestoneID, ok := strings.Cut(ref, "/")
 	if !ok {
 		return "malformed milestone ref (want milestone:<roadmap>/<id>)"
 	}
-	rm, err := Roadmaps(s).Get(roadmapSlug)
+	rm, err := s.roadmap(roadmapSlug)
 	if err != nil {
 		return fmt.Sprintf("roadmap %q not found", roadmapSlug)
 	}
@@ -34,12 +34,12 @@ func (s Store) milestoneWaitingReason(ref string) string {
 		for _, raw := range ms.Specs {
 			specSlug, external := s.canonicalMember(raw)
 			if external {
-				if !s.externalMemberDone(raw) {
+				if !externalMemberDone(s.resolver, s.project, raw) {
 					pending = append(pending, raw+" (external, unresolved or not done)")
 				}
 				continue
 			}
-			dep, depErr := Specs(s).Get(specSlug)
+			dep, depErr := s.spec(specSlug)
 			if depErr != nil {
 				pending = append(pending, specSlug+" (not found)")
 				continue
@@ -57,8 +57,8 @@ func (s Store) milestoneWaitingReason(ref string) string {
 }
 
 // roadmapWaitingReason resolves a roadmap ref: empty reason = roadmap done.
-func (s Store) roadmapWaitingReason(slug string) string {
-	rm, err := Roadmaps(s).Get(slug)
+func (s closeoutMembers) roadmapWaitingReason(slug string) string {
+	rm, err := s.roadmap(slug)
 	if err != nil {
 		return fmt.Sprintf("roadmap %q not found", slug)
 	}
@@ -72,11 +72,11 @@ func (s Store) roadmapWaitingReason(slug string) string {
 // readiness condition only applies to specs created on/after adopted_at.
 // Missing/invalid policy or created_at disables the condition (fail-open here
 // by design — the transition gate in pose check is the enforcing layer).
-func (s Store) dorApplies(createdAt string) bool {
+func dorApplies(projectRoot string, sourceFS Files, createdAt string) bool {
 	if createdAt == "" {
 		return false
 	}
-	return LoadDoRPolicyIn(s.fsys(), s.Root).AppliesTo(createdAt)
+	return LoadDoRPolicyIn(sourceFS, projectRoot).AppliesTo(createdAt)
 }
 
 // WaitingRef is one unsatisfied dependency of a spec, with the reason it does
@@ -127,8 +127,8 @@ var terminalStatuses = map[string]bool{
 // satisfied when the referenced spec has status done; unknown refs and typed
 // refs report an explicit reason and keep the spec not-ready (fail-closed —
 // the execution gate may downgrade per policy, never silently here).
-func (s Store) SpecReadiness(slug string) (*Readiness, error) {
-	resolver, project, err := EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+func (s ReadinessReader) SpecReadiness(slug string) (*Readiness, error) {
+	resolver, project, err := EnvironmentArtifactResolverIn(s.files, s.root, "")
 	if err != nil {
 		return nil, err
 	}
@@ -136,13 +136,13 @@ func (s Store) SpecReadiness(slug string) (*Readiness, error) {
 }
 
 // SpecReadinessWithResolver lets transports enforce their caller's project policy.
-func (s Store) SpecReadinessWithResolver(slug, project string, resolver ArtifactResolver) (*Readiness, error) {
-	if view, _ := governanceReadViewFromFiles(s.fsys()); view != nil && view.operation != nil {
+func (s ReadinessReader) SpecReadinessWithResolver(slug, project string, resolver ArtifactResolver) (*Readiness, error) {
+	if view, _ := governanceReadViewFromFiles(s.files); view != nil && view.operation != nil {
 		// Producer-created resolvers retain their caller's roots and authority,
 		// while sharing the captured operation's dependency traversal budget.
 		resolver.governanceDepthLimit = view.operation.resolver.governanceDepthLimit
 	}
-	sp, err := Specs(s).Get(slug)
+	sp, err := s.spec(slug)
 	if err != nil {
 		return nil, err
 	}
@@ -162,7 +162,7 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 	// cutoff de adoção precisam de acceptance criteria com IDs estáveis antes de
 	// serem elegíveis. Specs anteriores são legadas (isentas) — o gate de
 	// transição do pose check cobre o funil novo.
-	if s.dorApplies(sp.CreatedAt) && !hasAcceptanceCriteriaIDs(sp.Body) {
+	if dorApplies(s.root, s.files, sp.CreatedAt) && !hasAcceptanceCriteriaIDs(sp.Body) {
 		r.WaitingOn = append(r.WaitingOn, WaitingRef{
 			Ref:    "dor:acceptance-criteria",
 			Reason: "Definition of Ready: no acceptance criteria with stable IDs (- R<N>: ...) in Requirements",
@@ -190,9 +190,9 @@ func (s Store) SpecReadinessWithResolver(slug, project string, resolver Artifact
 					status = resolved.Status
 				}
 				if ref.Kind == "milestone" && ref.Project == "" {
-					reason = s.milestoneWaitingReason(ref.Slug + "/" + ref.Milestone)
+					reason = s.milestoneReason(ref.Slug + "/" + ref.Milestone)
 				}
-			} else if closed, why := s.AggregateDependencyClosed(resolver, project, resolved); !closed {
+			} else if closed, why := s.closed(resolver, project, resolved); !closed {
 				notDone, reason = true, why
 			}
 		}

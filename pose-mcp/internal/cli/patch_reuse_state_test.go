@@ -81,7 +81,7 @@ func TestPatchExternalBinding(t *testing.T) {
 	if patchReuseIsSafe(nil, linked) {
 		t.Error("external common source allowed")
 	}
-	err := (posemodel.Store{Root: linked}).WithGovernanceReadView("index.delivery-integrity", func(s posemodel.Store) error {
+	err := posemodel.WithGovernanceReadView(posemodel.Store{Root: linked}, "index.delivery-integrity", func(s posemodel.Store) error {
 		if patchReuseIsSafe(s.FS, linked) {
 			t.Error("governed hit with a common directory outside the root")
 		}

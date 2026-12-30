@@ -103,7 +103,7 @@ func runGroup(t *testing.T, root, agent, group string, scopes ...string) (map[st
 	t.Helper()
 	args := append([]string{"delegate", "review", "--agent", agent, "--group", group, "--reason", "group review", "--json"}, scopes...)
 	code, _, _ := runPoseSplit(t, root, args...)
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	out := map[string]posemodel.ReviewRun{}
 	for _, r := range runs {
 		if r.Group == group && (out[r.Scope].RunID == "" || r.StartedAt > out[r.Scope].StartedAt) {
@@ -235,7 +235,7 @@ func TestReviewGroupRefusalsAndUncompletedMembers(t *testing.T) {
 	runs, _ := runGroup(t, root, "rounder", "g1", "spec:alpha", "spec:beta")
 	// R3 (batch review round 6): the refused continuation stays recorded and
 	// the member is reviewed again in a new session.
-	all, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	all, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	var refused posemodel.ReviewRun
 	for _, r := range all {
 		if r.Scope == "spec:beta" && r.Status == posemodel.ReviewRunFailed && r.Thread != nil && r.Thread.Mode == posemodel.ReviewThreadContinued {
@@ -285,7 +285,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	if err := json.Unmarshal([]byte(out), &doc); err != nil || doc.Schema != "pose.delegate.group/v1" || len(doc.Members) != 2 || code == 0 {
 		t.Fatalf("the group document: %v %d %s %s", err, code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	var beta posemodel.ReviewRun
 	for _, r := range runs {
 		if r.Group == "g5" && r.Scope == "spec:beta" {
@@ -308,7 +308,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	if next := ordinaryRun(t, root, "spec:alpha"); next.Thread == nil || next.Thread.From != alpha.RunID {
 		t.Fatalf("alpha's own round: %+v", next.Thread)
 	}
-	plan, err := posemodel.Store{Root: root}.PlanReviewDispatchInGroup("spec:beta", "review", "", "rounder", &posemodel.ReviewGroupMember{Group: "g6", Prior: &alpha}, "group review")
+	plan, err := posemodel.DispatchPlans(posemodel.Store{Root: root}).PlanReviewDispatchInGroup("spec:beta", "review", "", "rounder", &posemodel.ReviewGroupMember{Group: "g6", Prior: &alpha}, "group review")
 	if err != nil || plan.Thread() == nil || plan.Thread().Mode != posemodel.ReviewThreadNew || !strings.Contains(plan.Thread().Reason, "was continued since") {
 		t.Fatalf("a member continued a session another run had moved on: %v %+v", err, plan.Thread())
 	}
@@ -329,7 +329,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	}
 	// The refusal is classified, so a batch seals the member again in a
 	// group of its own (batch round 23, R6BatchRecovery).
-	if _, perr := (posemodel.Store{Root: root}).PlanReviewResume(stopped.RunID); !errors.Is(perr, posemodel.ErrCrossScopeContinuation) {
+	if _, perr := posemodel.DispatchPlans(posemodel.Store{Root: root}).PlanReviewResume(stopped.RunID); !errors.Is(perr, posemodel.ErrCrossScopeContinuation) {
 		t.Fatalf("R6BatchRecovery: the refusal is not classified: %v", perr)
 	}
 	// The interrupted beta had already added its review to alpha's session:
@@ -344,7 +344,7 @@ func TestReviewGroupProcessContract(t *testing.T) {
 	// A cancelled escalation publishes nothing (review round 16).
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	if id, err := (posemodel.Store{Root: root}).EscalateUnavailableDelegationContext(ctx, "spec:alpha", "review", "no agent", time.Now()); id != "" || !errors.Is(err, context.Canceled) {
+	if id, err := posemodel.DelegationFor(posemodel.Store{Root: root}).EscalateUnavailableDelegationContext(ctx, "spec:alpha", "review", "no agent", time.Now()); id != "" || !errors.Is(err, context.Canceled) {
 		t.Fatalf("a cancelled escalation published %q: %v", id, err)
 	}
 }
@@ -420,7 +420,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	}
 	refused := withEvents(posemodel.ReviewRun{RunID: "r", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}},
 		posemodel.DelegationEvent{Kind: posemodel.DelegationEventMessage, Text: "I will not continue this session."})
-	if !continuationRefused(store, refused) {
+	if !continuationRefused(store.Root, refused) {
 		t.Fatal("a refused continuation was not retried")
 	}
 	// Batch round 27, G44Refusal: a refusal is shown by an answer, never
@@ -433,7 +433,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	for i, text := range []string{"Session expired: start a new one", "No conversation found with session ID 1234", "thread 019a not found"} {
 		expired := withEvents(posemodel.ReviewRun{RunID: fmt.Sprintf("e%d", i), Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}},
 			posemodel.DelegationEvent{Kind: posemodel.DelegationEventError, Text: text})
-		if !continuationRefused(store, expired) {
+		if !continuationRefused(store.Root, expired) {
 			t.Errorf("G45-TypedExpiry: %q got no fresh retry", text)
 		}
 	}
@@ -449,14 +449,14 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 		{[]posemodel.DelegationEvent{{Kind: posemodel.DelegationEventError, Text: "Session expired"}, {Kind: posemodel.DelegationEventError, Text: "authentication failed"}}, false},
 	} {
 		run := withEvents(posemodel.ReviewRun{RunID: fmt.Sprintf("x%d", i), Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}}, tc.events...)
-		if got := continuationRefused(store, run); got != tc.retry {
+		if got := continuationRefused(store.Root, run); got != tc.retry {
 			t.Errorf("X47/Y47: %+v retried=%v, want %v", tc.events, got, tc.retry)
 		}
 	}
 	noEvents := refused
 	noEvents.EventsDigest = ""
 	for name, run := range map[string]posemodel.ReviewRun{"no answer": silent, "provider error": providerError, "no events": noEvents} {
-		if continuationRefused(store, run) {
+		if continuationRefused(store.Root, run) {
 			t.Errorf("G44Refusal: %s was retried as a refused continuation", name)
 		}
 	}
@@ -479,7 +479,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	uncertain.Safety.Operation.Outcome = posemodel.OutcomeCompleted
 	uncertain.Safety.Operation.Unconfirmed = []posemodel.OperationUncertain{{Step: "cleanup", Reason: "the process group could not be confirmed gone"}}
 	for name, run := range map[string]posemodel.ReviewRun{"not started": notStarted, "interrupted": interrupted, "capture limit": captureLimit, "setup": setup, "new session": newSession, "drafted": drafted, "unconfirmed cleanup": uncertain} {
-		if continuationRefused(store, run) {
+		if continuationRefused(store.Root, run) {
 			t.Errorf("%s was retried as a refused continuation", name)
 		}
 	}
@@ -511,7 +511,7 @@ func TestAReviewGroupStopsAtTheUsageLimit(t *testing.T) {
 	if reason := fmt.Sprint(doc.Members[1]["reason"]); strings.Contains(reason, "resume run") || !strings.Contains(reason, "dispatch it again") {
 		t.Fatalf("R7Hint: a resume was prescribed for a run without a session: %s", reason)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	for _, r := range runs {
 		if r.Scope == "spec:beta" && r.Group == "g-limit" {
 			t.Fatalf("beta was dispatched after the limit: %+v", r)

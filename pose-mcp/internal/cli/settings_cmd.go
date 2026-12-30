@@ -101,7 +101,7 @@ func cmdSettings(root string, args []string, stdout, stderr io.Writer) int {
 		// The default independence is never below a floor review.json
 		// declares (spec pose-reviewer-independence-levels R2).
 		if def.Key == cfg.SettingReviewIndependence {
-			floor, ferr := posemodel.Store{Root: root}.StrongestDeclaredReviewerFloor()
+			floor, ferr := (posemodel.ReviewSettings{Root: root}).StrongestDeclaredReviewerFloor()
 			if ferr != nil {
 				out.Failure(fmt.Sprintf("pose settings: the review policy cannot be read to check the floor: %v", ferr))
 				return 1
@@ -184,7 +184,7 @@ func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSetting
 	// refuses it (spec pose-review-convergence-rule-in-the-flow R1; batch
 	// round 33, N5): loading the policy still accepts it, so no other
 	// command stops.
-	policy, policyErr := (posemodel.Store{Root: root}).GetReviewPolicy()
+	policy, policyErr := (posemodel.ReviewSettings{Root: root}).GetReviewPolicy()
 	if policyErr == nil {
 		if why := posemodel.ReviewConvergenceContradiction(policy); why != "" {
 			out.Failure("pose settings: review policy: " + why)
@@ -218,7 +218,7 @@ func settingsList(out *cliout.Renderer, root string, settings cfg.ProjectSetting
 		out.Failure(fmt.Sprintf("pose settings: %v", err))
 		return 1
 	}
-	queue, err := (posemodel.Store{Root: root}).FlowQueue(settings, gates, core.SystemClock().Now())
+	queue, err := posemodel.FlowFor(posemodel.Store{Root: root}).FlowQueue(settings, gates, core.SystemClock().Now())
 	if err != nil {
 		out.Failure(err.Error())
 		return 1

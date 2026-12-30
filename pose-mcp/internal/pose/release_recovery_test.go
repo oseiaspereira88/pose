@@ -44,8 +44,8 @@ func TestReleaseRecovery(t *testing.T) {
 			if stop == "one" || stop == "both" {
 				suffix = ".prepare-" + v + ".json"
 			}
-			fault.FS = lostReleaseAck{s.fsys(), suffix}
-			r := fault.PrepareRelease(v, false, "")
+			fault.FS = lostReleaseAck{FilesOrNative(s.FS), suffix}
+			r := ReleaseWrites(fault).PrepareRelease(v, false, "")
 			if len(r.Unconfirmed) != 1 {
 				t.Fatalf("%+v %v", r, r.Error)
 			}
@@ -63,17 +63,17 @@ func TestReleaseRecovery(t *testing.T) {
 					}
 				}
 			}
-			if status, err := s.GetReleaseStatus(v); err != nil || stop != ".receipt" && (len(status.Recovery) != 1 || !status.Recovery[0].Resumable) {
+			if status, err := ReleaseHistory(s).GetReleaseStatus(v); err != nil || stop != ".receipt" && (len(status.Recovery) != 1 || !status.Recovery[0].Resumable) {
 				t.Fatal("recovery status", status, err)
 			}
-			if r := s.PrepareRelease(v, false, ""); r.Error != nil {
+			if r := ReleaseWrites(s).PrepareRelease(v, false, ""); r.Error != nil {
 				t.Fatal(r.Step, r.Error)
 			}
-			if r := s.PrepareRelease(v, false, ""); r.Outcome != OutcomeAlreadySatisfied || len(r.Effects) != 0 {
+			if r := ReleaseWrites(s).PrepareRelease(v, false, ""); r.Outcome != OutcomeAlreadySatisfied || len(r.Effects) != 0 {
 				t.Fatal(r, r.Error)
 			}
 			writeSourceFixture(t, s.Root, ".pose/changelogs/v1.0.0.md", "external")
-			if r := s.PrepareRelease(v, false, ""); r.Error == nil {
+			if r := ReleaseWrites(s).PrepareRelease(v, false, ""); r.Error == nil {
 				t.Fatal("lost drift")
 			}
 		})
@@ -82,12 +82,12 @@ func TestReleaseRecovery(t *testing.T) {
 func TestReleaseRecoveryConflict(t *testing.T) {
 	s := recoveryStore(t)
 	fault := s
-	fault.FS = lostReleaseAck{s.fsys(), "v1.0.0.md"}
-	if r := fault.PrepareRelease("v1.0.0", false, ""); len(r.Unconfirmed) != 1 {
+	fault.FS = lostReleaseAck{FilesOrNative(s.FS), "v1.0.0.md"}
+	if r := ReleaseWrites(fault).PrepareRelease("v1.0.0", false, ""); len(r.Unconfirmed) != 1 {
 		t.Fatal(r.Error)
 	}
 	writeSourceFixture(t, s.Root, ".pose/changelogs/unreleased/alpha.md", "other")
-	if r := s.PrepareRelease("v1.0.0", false, ""); r.Error == nil {
+	if r := ReleaseWrites(s).PrepareRelease("v1.0.0", false, ""); r.Error == nil {
 		t.Fatal("overwrote destination")
 	}
 	for _, where := range []string{"unreleased", "v1.0.0"} {
@@ -100,7 +100,7 @@ func TestReleaseRecoveryConflict(t *testing.T) {
 func TestReleaseRecoveryRecord(t *testing.T) {
 	s := recoveryStore(t)
 	const v = "v1.0.0"
-	if r := s.PrepareRelease(v, false, ""); r.Error != nil {
+	if r := ReleaseWrites(s).PrepareRelease(v, false, ""); r.Error != nil {
 		t.Fatal(r.Error)
 	}
 	relGit(t, s.Root, "init")
@@ -114,11 +114,11 @@ func TestReleaseRecoveryRecord(t *testing.T) {
 	e := ReleaseEvidence{SchemaVersion: 1, Version: v, Tag: v, Provider: "github", Repository: "owner/repo", Commit: commit}
 	writeSourceFixture(t, s.Root, "proof.json", string(CanonicalJSON(e)))
 	fault := s
-	fault.FS = lostReleaseAck{s.fsys(), "events.jsonl"}
-	if r := fault.RecordReleaseEvent(v, "tagged", "proof.json"); len(r.Unconfirmed) != 1 {
+	fault.FS = lostReleaseAck{FilesOrNative(s.FS), "events.jsonl"}
+	if r := ReleaseWrites(fault).RecordReleaseEvent(v, "tagged", "proof.json"); len(r.Unconfirmed) != 1 {
 		t.Fatal(r, r.Error)
 	}
-	if r := s.RecordReleaseEvent(v, "tagged", "proof.json"); r.Outcome != OutcomeAlreadySatisfied {
+	if r := ReleaseWrites(s).RecordReleaseEvent(v, "tagged", "proof.json"); r.Outcome != OutcomeAlreadySatisfied {
 		t.Fatal(r, r.Error)
 	}
 	path := filepath.Join(InstancePath(s.Root, "releases"), v, "events.jsonl")
@@ -130,7 +130,7 @@ func TestReleaseRecoveryRecord(t *testing.T) {
 	if err := os.WriteFile(path, raw, 0644); err != nil {
 		t.Fatal(err)
 	}
-	if r := s.RecordReleaseEvent(v, "tagged", "proof.json"); r.Error == nil {
+	if r := ReleaseWrites(s).RecordReleaseEvent(v, "tagged", "proof.json"); r.Error == nil {
 		t.Fatal("accepted tail")
 	}
 	var j *ActionJournalError
@@ -139,5 +139,27 @@ func TestReleaseRecoveryRecord(t *testing.T) {
 	}
 	if after, _ := os.ReadFile(path); !bytes.Equal(raw, after) {
 		t.Fatal("modified corrupt log")
+	}
+}
+
+func TestReleaseWriterRejectsRetiredGuard(t *testing.T) {
+	s := recoveryStore(t)
+	var retained ReleaseWriter
+	if err := withGovernanceWriteGuard(s, "release.prepare", func(g Store) error {
+		retained = ReleaseWrites(g)
+		return nil
+	}); err != nil {
+		t.Fatal(err)
+	}
+	const version = "v1.0.0"
+	result := retained.PrepareRelease(version, false, "")
+	if result.Error == nil || len(result.Effects) != 0 {
+		t.Fatalf("expired writer: %+v", result)
+	}
+	if _, err := os.Lstat(filepath.Join(InstancePath(s.Root, "releases"), ".prepare-"+version+".json")); !errors.Is(err, os.ErrNotExist) {
+		t.Fatalf("unexpected intent: %v", err)
+	}
+	if r := ReleaseWrites(s).PrepareRelease(version, false, ""); r.Error != nil || r.Outcome != OutcomeCompleted {
+		t.Fatalf("fresh writer: %+v", r)
 	}
 }

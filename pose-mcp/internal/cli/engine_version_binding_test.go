@@ -14,7 +14,7 @@ func TestBinaryRecordsItsVersionInAssessmentBindings(t *testing.T) {
 	if posemodel.EngineVersion != version.Version {
 		t.Fatalf("pose.EngineVersion = %q, want the binary's %q", posemodel.EngineVersion, version.Version)
 	}
-	binding, _ := (posemodel.Store{Root: t.TempDir()}).CurrentAssessmentBinding(".")
+	binding, _ := posemodel.Assessments(posemodel.Store{Root: t.TempDir()}).CurrentAssessmentBinding(".")
 	if binding.EngineVersion != version.Version {
 		t.Fatalf("binding engine_version = %q, want %q", binding.EngineVersion, version.Version)
 	}

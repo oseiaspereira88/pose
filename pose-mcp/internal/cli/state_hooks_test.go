@@ -143,7 +143,7 @@ func TestStateRefreshConsumer_FailureMarksRefreshPendingNonStrict(t *testing.T) 
 		t.Fatalf("expected refresh_pending to be set after a failed hook refresh, got:\n%s", after)
 	}
 
-	state, err := pose.Store{Root: root}.ProjectState(context.Background(), "")
+	state, err := pose.StateFor(root).ProjectState(context.Background(), "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestRefreshPendingClearedByNextSuccessfulRefresh(t *testing.T) {
 	if err := markRefreshPending(root, "spec_amend"); err != nil {
 		t.Fatal(err)
 	}
-	state, err := pose.Store{Root: root}.ProjectState(context.Background(), "")
+	state, err := pose.StateFor(root).ProjectState(context.Background(), "")
 	if err != nil || state.RefreshPending != "spec_amend" {
 		t.Fatalf("setup: RefreshPending = %q err=%v, want spec_amend", state.RefreshPending, err)
 	}
@@ -181,7 +181,7 @@ func TestRefreshPendingClearedByNextSuccessfulRefresh(t *testing.T) {
 	if code, _, errOut := runState(t, root, "refresh"); code != 0 {
 		t.Fatalf("refresh: %v", errOut)
 	}
-	state, err = pose.Store{Root: root}.ProjectState(context.Background(), "")
+	state, err = pose.StateFor(root).ProjectState(context.Background(), "")
 	if err != nil {
 		t.Fatal(err)
 	}

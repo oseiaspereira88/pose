@@ -40,6 +40,8 @@ Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas 
 Unificar sinais do closeout, do supervisor e do coletor de temporários com a decisão de posicionamento privado. Separar a remoção que pertence ao próprio produtor da triagem retrospectiva.
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/activity.go
+- modified: pose-mcp/internal/pose/activity_test.go
 - modified: pose-mcp/internal/cli/publish.go
 - modified: pose-mcp/internal/cli/storage_test.go
 - modified: pose-mcp/internal/pose/storage_cleanup.go
@@ -85,6 +87,8 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 - R4 [deferred-integration: recuperação sob trava em fixtures, sem autorização para limpeza retrospectiva] test:TestStorageResidueCheckpoint test:TestStorageResidueCleanupPreview
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. O diário de atividades rejeita vínculos físicos adicionais detectáveis antes da rotação e no descritor aberto. Reconferência de identidade antes do append. Testes Activity e LogRotat passaram, incluindo tamanhos normal, de rotação e excessivo. Cobertura nativa Windows pendente. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. Reproduzida a escrita no descritor deslocado em dois produtores após rename. O supervisor e a validação conferem nome, privacidade e identidade antes da escrita. O checkpoint terminal permanece recuperável com falha antes da publicação ou perda da confirmação. Evidências em knowledge:pose-continuation-12.
 

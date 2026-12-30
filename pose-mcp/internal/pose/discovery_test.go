@@ -22,8 +22,8 @@ func TestDiscoverComponent(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	store := pose.Store{Root: dir}
-	state, err := store.DiscoverComponent("my-component")
+	assessments := pose.Assessments(pose.Store{Root: dir})
+	state, err := assessments.DiscoverComponent("my-component")
 	if err != nil {
 		t.Fatalf("DiscoverComponent failed: %v", err)
 	}
@@ -39,11 +39,11 @@ func TestDiscoverComponent(t *testing.T) {
 	}
 
 	// Save and load state
-	if err := store.SaveComponentState(state); err != nil {
+	if err := assessments.SaveComponentState(state); err != nil {
 		t.Fatalf("SaveComponentState failed: %v", err)
 	}
 
-	loaded, err := store.LoadComponentState("my-component")
+	loaded, err := assessments.LoadComponentState("my-component")
 	if err != nil {
 		t.Fatalf("LoadComponentState failed: %v", err)
 	}
@@ -120,7 +120,7 @@ func TestFindComponentDirectoriesRespectsGitignore(t *testing.T) {
 		t.Fatalf("git add: %v: %s", err, out)
 	}
 
-	targets := (pose.Store{Root: root}).FindComponentDirectories()
+	targets := pose.Assessments(pose.Store{Root: root}).FindComponentDirectories()
 	for _, target := range targets {
 		if target == "vendored" {
 			t.Errorf("FindComponentDirectories included gitignored \"vendored\": %v", targets)

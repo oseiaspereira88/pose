@@ -76,7 +76,7 @@ func TestTheTrailerAuditJudgesIndexCommits(t *testing.T) {
 	git("commit", "-qm", "chore(pose): index", "-m", "POSE-Index: gen-0123456789abcdef")
 	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // smuggled\n"), 0o644)
 	git("commit", "-qam", "chore(pose): index", "-m", "POSE-Index: gen-0123456789abcdef")
-	audit, err := s.TrailerAudit()
+	audit, err := Changes(s).TrailerAudit()
 	if err != nil || audit.Base != "v1.0.0" {
 		t.Fatal(audit.Base, err)
 	}

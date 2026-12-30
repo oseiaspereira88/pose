@@ -33,8 +33,8 @@ type DelegationHookOutcome struct {
 
 // RunDelegationTerminalHook runs the hook of run's agent, or else of its
 // purpose; nil when neither declares one.
-func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
-	policy, _, found, err := s.LoadDelegationPolicy()
+func (s DelegationActivity) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
+	policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found || run.RunID == "" {
 		return nil
 	}
@@ -52,7 +52,7 @@ func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
 	// Once per run: a claim published before the hook starts makes a repeated
 	// request for the same run — an idempotent resume returning the recorded
 	// continuation — run nothing again.
-	dir, err := s.delegationHookDir()
+	dir, err := delegationHookDirectory(s.Root)
 	if err != nil || !validAttemptFileName(run.RunID) {
 		return nil
 	}
@@ -75,7 +75,7 @@ func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
 	executable, err := exec.LookPath(program)
 	if err != nil {
 		outcome.Failure = "the hook's command is not found: " + err.Error()
-		s.recordDelegationHook(*outcome)
+		recordDelegationHook(s.Root, *outcome)
 		return outcome
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), bound)
@@ -97,20 +97,20 @@ func (s Store) RunDelegationTerminalHook(run ReviewRun) *DelegationHookOutcome {
 	case runErr != nil:
 		outcome.Failure = "the hook failed: " + runErr.Error()
 	}
-	s.recordDelegationHook(*outcome)
+	recordDelegationHook(s.Root, *outcome)
 	return outcome
 }
 
 // delegationHookDir is the hooks directory, reached without following a link.
-func (s Store) delegationHookDir() (string, error) {
-	if _, err := resolveDelegationActiveDir(s.Root, true); err != nil {
+func delegationHookDirectory(projectRoot string) (string, error) {
+	if _, err := resolveDelegationActiveDir(projectRoot, true); err != nil {
 		return "", err
 	}
-	return ensureReviewArtifactDir(s.Root, delegationHookDir, true)
+	return ensureReviewArtifactDir(projectRoot, delegationHookDir, true)
 }
 
-func (s Store) recordDelegationHook(outcome DelegationHookOutcome) {
-	dir, err := s.delegationHookDir()
+func recordDelegationHook(projectRoot string, outcome DelegationHookOutcome) {
+	dir, err := delegationHookDirectory(projectRoot)
 	if err != nil || !validAttemptFileName(outcome.RunID) {
 		return
 	}
@@ -119,7 +119,7 @@ func (s Store) recordDelegationHook(outcome DelegationHookOutcome) {
 }
 
 // ReadDelegationHook reads the hook outcome recorded for runID, if any.
-func (s Store) ReadDelegationHook(runID string) *DelegationHookOutcome {
+func (s DelegationActivity) ReadDelegationHook(runID string) *DelegationHookOutcome {
 	if !validAttemptFileName(runID) {
 		return nil
 	}

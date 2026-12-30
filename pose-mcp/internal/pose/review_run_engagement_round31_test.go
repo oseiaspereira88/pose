@@ -26,7 +26,7 @@ func TestTheSelectedAnswerIsReadWithoutProvenance(t *testing.T) {
 		if _, selected := selectReviewAnswer(&run, []byte(c.output), nil, a.Events, []byte(c.stream), 1<<20); !selected || run.Output != c.output {
 			t.Fatalf("N95: %s: the output file was not selected: %q", c.name, run.Output)
 		}
-		s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(c.stream), nil, nil)
+		classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, []byte(c.stream), nil, nil)
 		got := ""
 		if run.Interruption != nil {
 			got = run.Interruption.Cause

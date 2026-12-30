@@ -23,7 +23,6 @@ import (
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
-	settingapi "github.com/harne8/pose-mcp/internal/settings"
 	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
@@ -744,48 +743,10 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	// in matrix order, whatever order they finish in (spec
 	// pose-validate-concurrent-steps R1). --verbose streams a check's output,
 	// so it runs them one at a time.
-	jobsSource := "flag"
-	if jobs == 0 {
-		// machine.jobs, then the engine's default (spec
-		// pose-machine-use-settings R2).
+	jobs, jobsSource := valcap.ResolveJobs(jobs, verbose, func() valcap.JobChoice {
 		choice := posemodel.SettingsReader(store).MachineJobs()
-		// The machine is sampled only for a choice that uses it (batch
-		// review round 8, N7).
-		var resources valcap.Resources
-		if choice.Mode != "fixed" {
-			resources = valcap.EffectiveResources(os.ReadFile, runtime.NumCPU())
-		}
-		switch choice.Mode {
-		case "fixed":
-			jobs, jobsSource = choice.N, "setting machine.jobs"
-		case settingapi.MachineJobsAll:
-			jobs, jobsSource = valcap.AllJobs(resources), "setting machine.jobs=all"
-			// Which branch all took is said: the memory budget, or the
-			// ceiling of 4 when that budget is not established (batch review
-			// round 7, N5).
-			if !resources.MemoryKnown || resources.Unresolved {
-				jobsSource += ", memory budget not established: at most 4"
-			}
-		default:
-			// Where auto came from is reported, and a stored value set aside
-			// says why (batch review F2).
-			jobs, jobsSource = valcap.DefaultJobs(resources), "auto ("+choice.Source+")"
-			if choice.Source == "setting machine.jobs" {
-				jobsSource = "setting machine.jobs=auto"
-			}
-			if choice.Problem != "" {
-				// A source label, never the rejected value (batch review,
-				// machine-use F2).
-				jobsSource = "auto: machine.jobs was set aside as not valid"
-				if choice.FileUnreadable {
-					jobsSource = "auto: the settings file was set aside as unreadable"
-				}
-			}
-		}
-	}
-	if verbose {
-		jobs, jobsSource = 1, "--verbose"
-	}
+		return valcap.JobChoice{Mode: choice.Mode, N: choice.N, Source: choice.Source, Invalid: choice.Problem != "", FileUnreadable: choice.FileUnreadable}
+	}, func() valcap.Resources { return valcap.EffectiveResources(os.ReadFile, runtime.NumCPU()) })
 	run.Jobs = jobs
 	run.JobsSource = jobsSource
 	runCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -888,7 +849,7 @@ func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr i
 	// The witness covers HEAD and every submodule's HEAD: a submodule moved
 	// away and back while checks ran is movement too (review round 15, N43).
 	endReflog := movementWitness(root, run.GitHead)
-	run.MaterialClean = startedClean && endedClean && run.GitHead != "" && endHead == run.GitHead && validationMaterialClean(root, run.GitHead) && startReflog != "" && endReflog == startReflog
+	run.BindMaterial(startedClean, endedClean, endHead, startReflog, endReflog, func(head string) bool { return validationMaterialClean(root, head) })
 	// A run that did not validate its recorded head binds no material: its
 	// bindings would let a later tree make a misattributed pass current again
 	// (review round 5, N12).

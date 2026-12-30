@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"slices"
 	"sort"
 )
 
@@ -72,6 +73,10 @@ func (c Collector[S, M, R, A]) Collect() (Material[S, M, R, A], error) {
 	if err != nil {
 		return Material[S, M, R, A]{}, fmt.Errorf("pose: listing roadmaps for index material: %w", err)
 	}
+	// Catalogue readers may return operation-owned slices also consumed by
+	// other projections. Keep ordering local to this capture.
+	specs = slices.Clone(specs)
+	roadmaps = slices.Clone(roadmaps)
 	sort.Slice(specs, func(i, j int) bool { return c.SpecID(specs[i]) < c.SpecID(specs[j]) })
 	sort.Slice(roadmaps, func(i, j int) bool { return c.RoadmapID(roadmaps[i]) < c.RoadmapID(roadmaps[j]) })
 

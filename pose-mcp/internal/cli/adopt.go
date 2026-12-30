@@ -265,7 +265,7 @@ func cmdAdopt(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	// The readers decide, before anything is written: a policy they would
 	// refuse is never left behind.
-	if _, _, _, _, err := docs.Rendered(posemodel.Store{Root: root}); err != nil {
+	if _, _, _, _, err := docs.Rendered(); err != nil {
 		out.Failure("pose adopt: the resulting policy would be refused: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
 	}

@@ -43,29 +43,29 @@ const (
 // CurrentAssessmentBinding computes the binding of a component path now. A
 // path with uncommitted changes has no committed content to bind to, so it
 // is never fresh.
-func (s Store) CurrentAssessmentBinding(relPath string) (AssessmentBinding, bool) {
+func (s ComponentAssessments) CurrentAssessmentBinding(relPath string) (AssessmentBinding, bool) {
 	clean := filepath.ToSlash(filepath.Clean(relPath))
 	binding := AssessmentBinding{EngineVersion: EngineVersion, MatrixDigest: "absent"}
-	if raw, err := s.fsys().ReadFile(InstancePath(s.Root, "indexes/validation-matrix.json")); err == nil {
+	if raw, err := s.files.ReadFile(InstancePath(s.root, "indexes/validation-matrix.json")); err == nil {
 		binding.MatrixDigest = digestBytes(raw)
 	} else if err != nil && !os.IsNotExist(err) {
-		markGovernanceReadUnknownForProject(s.fsys(), s.Root, s.FederatedProjectID, "assessments", "validation matrix could not be read: "+err.Error())
+		markGovernanceReadUnknownForProject(s.files, s.root, s.project, "assessments", "validation matrix could not be read: "+err.Error())
 	}
 	spec := "HEAD:" + clean
 	if clean == "." {
 		spec = "HEAD^{tree}"
 	}
-	producer := governanceProducerFromFiles(s.fsys(), "assessments")
-	tree, err := captureGovernanceGit(s.fsys(), s.Root, producer, "rev-parse", spec)
+	producer := governanceProducerFromFiles(s.files, "assessments")
+	tree, err := captureGovernanceGit(s.files, s.root, producer, "rev-parse", spec)
 	if err != nil {
-		markGovernanceReadUnknownForProject(s.fsys(), s.Root, s.FederatedProjectID, producer, "component content tree could not be read from Git: "+err.Error())
+		markGovernanceReadUnknownForProject(s.files, s.root, s.project, producer, "component content tree could not be read from Git: "+err.Error())
 		return binding, false
 	}
 	binding.ContentTree = strings.TrimSpace(string(tree))
-	status, err := captureGovernanceGit(s.fsys(), s.Root, producer, "status", "--porcelain", "--untracked-files=normal", "--", clean)
+	status, err := captureGovernanceGit(s.files, s.root, producer, "status", "--porcelain", "--untracked-files=normal", "--", clean)
 	if err != nil || len(strings.TrimSpace(string(status))) > 0 {
 		if err != nil {
-			markGovernanceReadUnknownForProject(s.fsys(), s.Root, s.FederatedProjectID, producer, "component worktree status could not be read from Git: "+err.Error())
+			markGovernanceReadUnknownForProject(s.files, s.root, s.project, producer, "component worktree status could not be read from Git: "+err.Error())
 		}
 		return binding, false
 	}
@@ -73,7 +73,7 @@ func (s Store) CurrentAssessmentBinding(relPath string) (AssessmentBinding, bool
 }
 
 // ComponentAssessmentFreshness decides reuse for one component path.
-func (s Store) ComponentAssessmentFreshness(relPath string) AssessmentFreshness {
+func (s ComponentAssessments) ComponentAssessmentFreshness(relPath string) AssessmentFreshness {
 	clean := filepath.ToSlash(filepath.Clean(relPath))
 	out := AssessmentFreshness{Component: slugifyAssessmentPath(clean), Path: clean}
 	current, committed := s.CurrentAssessmentBinding(clean)
@@ -116,7 +116,7 @@ func short(value string) string {
 // assessmentObligations projects missing or stale assessments of the
 // components that in-progress specs declare. They are advisory: an
 // assessment informs work, it does not gate it.
-func (s Store) assessmentObligations(project string, specs []Spec) []Obligation {
+func assessmentObligations(projectRoot string, sourceFS Files, freshnessOf func(string) AssessmentFreshness, project string, specs []Spec) []Obligation {
 	seen := map[string]bool{}
 	var out []Obligation
 	for _, sp := range specs {
@@ -129,10 +129,10 @@ func (s Store) assessmentObligations(project string, specs []Spec) []Obligation 
 				continue
 			}
 			seen[component] = true
-			if info, err := s.fsys().Stat(filepath.Join(s.Root, filepath.FromSlash(component))); err != nil || !info.IsDir() {
+			if info, err := sourceFS.Stat(filepath.Join(projectRoot, filepath.FromSlash(component))); err != nil || !info.IsDir() {
 				continue
 			}
-			fresh := s.ComponentAssessmentFreshness(component)
+			fresh := freshnessOf(component)
 			if fresh.State == AssessmentFresh {
 				continue
 			}

@@ -40,15 +40,15 @@ func TestReviewTrustTimeHistorySurvivesExpiryWithoutHistoricalAuthorization(t *t
 	att := f.attestation(t, "agent:reviewer", "agent:implementer", "review", "implement")
 	att.Authority.ExpiresAt = f.now.Add(time.Minute).Format(time.RFC3339)
 	att = resignAuthorityAttestation(t, f, att)
-	s := f.store.atReviewTime(f.now.Add(time.Hour))
-	got := s.reviewAuthorityTime(att)
+	s := atReviewTime(f.store, f.now.Add(time.Hour))
+	got := attestationAuthorityFor(s).reviewAuthorityTime(att)
 	if got.HistoricalValidity != "valid-claim" || got.CurrentValidity != "invalid-claim" || got.HistoricalAuthorization != "not-established" || got.TimeBasis != "issuer-asserted-signed-attested-at" {
 		t.Fatalf("%+v", got)
 	}
-	if b := s.verifiedAuthorityBlockers(f.bundle, att); len(b) != 0 {
+	if b := attestationAuthorityFor(s).verifiedAuthorityBlockers(f.bundle, att); len(b) != 0 {
 		t.Fatal(b)
 	}
-	a := s.DescribeReviewAssurance(f.bundle, &att)
+	a := Assurances(s).DescribeReviewAssurance(f.bundle, &att)
 	if a.ReviewerIdentity != ReviewIdentityAssuranceVerified || a.Temporal.CurrentValidity != "invalid-claim" {
 		t.Fatalf("%+v", a)
 	}
@@ -56,7 +56,7 @@ func TestReviewTrustTimeHistorySurvivesExpiryWithoutHistoricalAuthorization(t *t
 	if err != nil && !os.IsNotExist(err) {
 		t.Fatal(err)
 	}
-	if _, err := s.recordReviewAttestation(att, f.now.Add(time.Hour), true); err == nil || !strings.Contains(err.Error(), "expired") {
+	if _, err := Attestations(s).recordReviewAttestation(att, f.now.Add(time.Hour), true); err == nil || !strings.Contains(err.Error(), "expired") {
 		t.Fatalf("expired new operation: %v", err)
 	}
 	after, _ := os.ReadDir(filepath.Join(f.root, ".pose/review-attestations"))
@@ -69,12 +69,12 @@ func TestReviewTrustTimeRevocationAndTamperingDoNotInventHistory(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "different-actor")
 	att := f.attestation(t, "agent:reviewer", "agent:implementer", "review", "implement")
 	att.AttestedAt = f.now.Add(-time.Hour).Format(time.RFC3339)
-	if got := f.store.reviewAuthorityTime(att); got.HistoricalValidity == "valid-claim" || got.TimeBasis != "legacy-editable-attested-at" {
+	if got := attestationAuthorityFor(f.store).reviewAuthorityTime(att); got.HistoricalValidity == "valid-claim" || got.TimeBasis != "legacy-editable-attested-at" {
 		t.Fatalf("tampered time promoted: %+v", got)
 	}
 	att = f.attestation(t, "agent:reviewer", "agent:implementer", "review", "implement")
 	changeAuthorityPolicy(t, f, func(p map[string]any) { p["trusted_attestation_issuers"] = []string{} })
-	got := f.store.reviewAuthorityTime(att)
+	got := attestationAuthorityFor(f.store).reviewAuthorityTime(att)
 	if got.CurrentTrust == "trusted-under-current-pins" || got.HistoricalValidity == "valid-claim" || got.HistoricalAuthorization != "not-established" {
 		t.Fatalf("revoked pin promoted: %+v", got)
 	}
@@ -94,8 +94,8 @@ func TestReviewTrustTimeFutureAndReverseClaimsAreRejected(t *testing.T) {
 				att.AttestedAt = f.now.Add(time.Hour).Format(time.RFC3339)
 			}
 			att = resignAuthorityAttestation(t, f, att)
-			s := f.store.atReviewTime(f.now)
-			if len(s.verifiedAuthorityBlockers(f.bundle, att)) == 0 || s.DescribeReviewAssurance(f.bundle, &att).ReviewerIdentity == ReviewIdentityAssuranceVerified {
+			s := atReviewTime(f.store, f.now)
+			if len(attestationAuthorityFor(s).verifiedAuthorityBlockers(f.bundle, att)) == 0 || Assurances(s).DescribeReviewAssurance(f.bundle, &att).ReviewerIdentity == ReviewIdentityAssuranceVerified {
 				t.Fatal("invalid time context verified")
 			}
 		})

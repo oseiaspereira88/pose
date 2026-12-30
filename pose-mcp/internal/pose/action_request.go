@@ -124,7 +124,7 @@ func ActionRequestDigest(r ActionRequest) string {
 // PrepareActionRequest validates and completes a request without writing.
 // project is this store's project id; local target refs (`requirement:R4`)
 // are qualified against the origin.
-func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionRequest, error) {
+func (s ActionPreparation) PrepareActionRequest(r ActionRequest, now time.Time) (ActionRequest, error) {
 	// Preparation is readonly with respect to caller-owned slices, including
 	// concurrent attempts derived from the same prepared request.
 	r.Options = slices.Clone(r.Options)
@@ -148,7 +148,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 	}
 	r.SchemaVersion = ActionRequestSchemaVersion
 	if r.Project == "" {
-		project, err := s.WriteProjectID()
+		project, err := s.projectID()
 		if err != nil {
 			return ActionRequest{}, err
 		}
@@ -165,7 +165,8 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 		return fail("origin %s belongs to project %s, not %s", r.Origin, origin.Project, r.Project)
 	}
 	origin.Project = r.Project
-	if err := s.actionOriginExists(origin); err != nil {
+	materials := s.history.materials
+	if err := materials.local.actionOriginExists(origin); err != nil {
 		return fail("%v", err)
 	}
 	r.Origin = origin.String()
@@ -225,7 +226,7 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 		if err != nil {
 			return fail("target %q: %v", target.String(), err)
 		}
-		if _, _, _, err := s.actionMaterial(r.Project, qualified); err != nil {
+		if _, _, _, err := materials.actionMaterial(r.Project, qualified); err != nil {
 			return fail("target: %v", err)
 		}
 		r.Targets[i] = qualified
@@ -242,14 +243,14 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 			if err != nil {
 				return fail("effect scope %q: %v", scope.String(), err)
 			}
-			if _, _, _, err := s.actionMaterial(r.Project, qualified); err != nil {
+			if _, _, _, err := materials.actionMaterial(r.Project, qualified); err != nil {
 				return fail("effect scope: %v", err)
 			}
 			r.Effects[i].Scope[j] = qualified
 		}
 	}
 	if r.Subject == nil && (r.Kind == ActionApproval || r.Kind == ActionAcceptance) {
-		adopted, err := s.AgencyReadinessAdopted()
+		adopted, err := s.adopted()
 		if err != nil {
 			return fail("subject policy: %v", err)
 		}
@@ -260,18 +261,18 @@ func (s Store) PrepareActionRequest(r ActionRequest, now time.Time) (ActionReque
 	if r.Kind == ActionDelegatedReview {
 		// The subject of a delegated review is its scope's current bundle and
 		// the policies, which the engine reads; it is never the caller's.
-		if err := s.prepareDelegatedReviewRequest(&r); err != nil {
+		if err := prepareDelegatedReviewRequest(s.history.root, s.currentBundle, &r); err != nil {
 			return fail("%v", err)
 		}
 	} else if r.Subject != nil {
-		subject, err := s.resolveActionSubject(origin, *r.Subject)
+		subject, err := materials.resolveActionSubject(origin, *r.Subject)
 		if err != nil {
 			return fail("subject: %v", err)
 		}
 		r.Subject = &subject
 	}
 	if r.Supersedes != "" {
-		prior, err := s.LoadActionRequest(r.Supersedes)
+		prior, err := s.history.LoadActionRequest(r.Supersedes)
 		if err != nil {
 			return fail("supersedes %s: %v", r.Supersedes, err)
 		}
@@ -333,14 +334,14 @@ func ParseActionTarget(raw string) (NodeRef, error) {
 	return NodeRef{Artifact: "self", Kind: kind, ID: id}, nil
 }
 
-func (s Store) actionOriginExists(origin ArtifactRef) error {
+func (s actionSource) actionOriginExists(origin ArtifactRef) error {
 	switch origin.Kind {
 	case "spec":
-		if _, err := Specs(s).Get(origin.Slug); err != nil {
+		if _, err := s.spec(origin.Slug); err != nil {
 			return fmt.Errorf("origin spec %s not found", origin.Slug)
 		}
 	case "roadmap", "milestone":
-		rm, err := Roadmaps(s).Get(origin.Slug)
+		rm, err := s.roadmap(origin.Slug)
 		if err != nil {
 			return fmt.Errorf("origin roadmap %s not found", origin.Slug)
 		}
@@ -360,7 +361,7 @@ func (s Store) actionOriginExists(origin ArtifactRef) error {
 
 // resolveActionSubject computes the current digest of the content a request
 // is about: an exact qualified spec/node, or a project file.
-func (s Store) resolveActionSubject(origin ArtifactRef, subject ActionSubject) (ActionSubject, error) {
+func (s actionMaterials) resolveActionSubject(origin ArtifactRef, subject ActionSubject) (ActionSubject, error) {
 	if subject.Path != "" && (subject.Node.Artifact != "" || subject.Node.Kind != "" || subject.Node.ID != "") {
 		return ActionSubject{}, errors.New("subject names either a path or a node, never both")
 	}
@@ -370,10 +371,10 @@ func (s Store) resolveActionSubject(origin ArtifactRef, subject ActionSubject) (
 		if !filepath.IsLocal(rel) {
 			return ActionSubject{}, errors.New("subject path escapes project root")
 		}
-		if err := ValidateArtifactPathIn(s.fsys(), s.Root, subject.Path, false); err != nil {
+		if err := ValidateArtifactPathIn(s.files, s.root, subject.Path, false); err != nil {
 			return ActionSubject{}, err
 		}
-		raw, err := s.fsys().ReadFile(filepath.Join(s.Root, rel))
+		raw, err := s.files.ReadFile(filepath.Join(s.root, rel))
 		if err != nil {
 			return ActionSubject{}, err
 		}
@@ -400,12 +401,12 @@ func (s Store) resolveActionSubject(origin ArtifactRef, subject ActionSubject) (
 
 // currentSubjectDigest recomputes a recorded subject; "" when it no longer
 // resolves.
-func (s Store) currentSubjectDigest(r ActionRequest) string {
+func (s ActionHistory) currentSubjectDigest(r ActionRequest) string {
 	if r.Subject == nil {
 		return ""
 	}
 	if r.Kind == ActionDelegatedReview && r.Review != nil {
-		return delegatedReviewSubjectReader(s, *r.Review)
+		return s.subject(*r.Review)
 	}
 	origin, err := ParseArtifactRef(r.Origin)
 	if err != nil {
@@ -413,7 +414,7 @@ func (s Store) currentSubjectDigest(r ActionRequest) string {
 	}
 	probe := *r.Subject
 	probe.Digest = ""
-	current, err := s.resolveActionSubject(origin, probe)
+	current, err := s.materials.resolveActionSubject(origin, probe)
 	if err != nil {
 		return ""
 	}
@@ -526,77 +527,77 @@ func actionJournalPath(root, id string) string {
 	return filepath.Join(InstancePath(root, actionDir), id+".jsonl")
 }
 
-func (s Store) checkActionJournal(id string) error {
+func checkActionJournal(projectRoot string, sourceFS Files, id string) error {
 	if !filepath.IsLocal(id) || !strings.HasPrefix(id, "act-") || len(id) != 20 || ValidateSlug(id) != nil {
 		return fmt.Errorf("pose: invalid action request id %q", id)
 	}
-	return validateProjectPathIn(s.fsys(), s.Root, filepath.Join(filepath.FromSlash(actionDir), id+".jsonl"))
+	return validateProjectPathIn(sourceFS, projectRoot, filepath.Join(filepath.FromSlash(actionDir), id+".jsonl"))
 }
 
 // OpenActionRequest persists a prepared request as the first journal event.
 // Opening the same prepared request again is idempotent.
-func (s Store) OpenActionRequest(r ActionRequest, now time.Time) (ActionRequestView, error) {
+func (s ActionWriter) OpenActionRequest(r ActionRequest, now time.Time) (ActionRequestView, error) {
 	return s.OpenActionRequestAuthorized(r, nil, now)
 }
 
 // OpenActionRequestAuthorized accepts proof for retirement of the predecessor.
 // Creation of a question alone does not grant authority over its predecessor.
-func (s Store) OpenActionRequestAuthorized(r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+func (s ActionWriter) OpenActionRequestAuthorized(r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	return s.openActionRequestContext(context.Background(), r, authority, now)
 }
 
 // OpenActionRequestContext is OpenActionRequest that opens nothing once ctx
 // is done, checked under the governance write guard right before the journal
 // is created (spec pose-review-groups-share-a-session, review round 19).
-func (s Store) OpenActionRequestContext(ctx context.Context, r ActionRequest, now time.Time) (ActionRequestView, error) {
+func (s ActionWriter) OpenActionRequestContext(ctx context.Context, r ActionRequest, now time.Time) (ActionRequestView, error) {
 	return s.openActionRequestContext(ctx, r, nil, now)
 }
 
-func (s Store) openActionRequestContext(ctx context.Context, r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+func (s ActionWriter) openActionRequestContext(ctx context.Context, r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	var result ActionRequestView
 	if err := ctx.Err(); err != nil {
 		return result, err
 	}
-	prepared, err := s.PrepareActionRequest(r, now)
+	prepared, err := s.prepare(r, now)
 	if err != nil {
 		return result, err
 	}
-	initialRequests, err := s.actionRequestsForRecovery(prepared.ID, prepared)
+	initialRequests, err := actionRequestsForRecovery(s.root, s.files, prepared.ID, prepared)
 	if err != nil {
 		return result, err
 	}
-	lockedProjects, err := s.actionRequestsProjectSet(initialRequests)
+	lockedProjects, err := actionRequestsProjectSet(s.scope.actionMaterialProjectSet, initialRequests)
 	if err != nil {
 		return result, err
 	}
-	err = s.withExplicitGovernanceWriteGuard("action.request.open", governanceProjectIDs(lockedProjects), func(guarded Store) error {
-		fresh, err := guarded.PrepareActionRequest(r, now)
+	err = s.guard("action.request.open", governanceProjectIDs(lockedProjects), func(guarded guardedActions) error {
+		fresh, err := guarded.prepare(r, now)
 		if err != nil {
 			return err
 		}
-		freshRequests, err := guarded.actionRequestsForRecovery(fresh.ID, fresh)
+		freshRequests, err := actionRequestsForRecovery(guarded.root, guarded.files, fresh.ID, fresh)
 		if err != nil {
 			return err
 		}
-		observedProjects, err := guarded.actionRequestsProjectSet(freshRequests)
+		observedProjects, err := actionRequestsProjectSet(guarded.scope.actionMaterialProjectSet, freshRequests)
 		if err != nil {
 			return err
 		}
 		if err := requireSameGovernanceProjectSet("action.request.open", lockedProjects, observedProjects); err != nil {
 			return err
 		}
-		result, err = guarded.openActionRequestAuthorizedContext(ctx, r, authority, now)
+		result, err = guarded.journal.openActionRequestAuthorizedContext(ctx, r, authority, now)
 		return err
 	})
 	return result, err
 }
 
-func (s Store) openActionRequestAuthorized(r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+func (s actionJournal) openActionRequestAuthorized(r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	return s.openActionRequestAuthorizedContext(context.Background(), r, authority, now)
 }
 
-func (s Store) openActionRequestAuthorizedContext(ctx context.Context, r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
-	prepared, err := s.PrepareActionRequest(r, now)
+func (s actionJournal) openActionRequestAuthorizedContext(ctx context.Context, r ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+	prepared, err := s.prepare(r, now)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
@@ -609,20 +610,20 @@ func (s Store) openActionRequestAuthorizedContext(ctx context.Context, r ActionR
 	return s.openPreparedActionContext(ctx, prepared)
 }
 
-func (s Store) openPreparedAction(prepared ActionRequest) (ActionRequestView, error) {
+func (s actionJournal) openPreparedAction(prepared ActionRequest) (ActionRequestView, error) {
 	return s.openPreparedActionContext(context.Background(), prepared)
 }
 
-func (s Store) openPreparedActionContext(ctx context.Context, prepared ActionRequest) (ActionRequestView, error) {
-	if existing, err := s.loadActionRequestBase(prepared.ID); err == nil {
+func (s actionJournal) openPreparedActionContext(ctx context.Context, prepared ActionRequest) (ActionRequestView, error) {
+	if existing, err := loadActionRequestBase(s.root, s.files, s.deriveActionView, prepared.ID); err == nil {
 		if existing.Request.RequestDigest != prepared.RequestDigest {
 			return ActionRequestView{}, fmt.Errorf("%w: request identity collision", ErrActionIdempotencyConflict)
 		}
-		return s.withActionRecovery(existing), nil
+		return withActionRecovery(s.root, s.files, s.deriveActionView, existing), nil
 	} else if !os.IsNotExist(err) {
 		return ActionRequestView{}, err
 	}
-	if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, actionDir, true); err != nil {
+	if _, err := ensureReviewArtifactDirIn(s.files, s.root, actionDir, true); err != nil {
 		return ActionRequestView{}, err
 	}
 	event := ActionEvent{SchemaVersion: ActionRequestSchemaVersion, Seq: 1, Type: ActionEventOpened, At: prepared.RequestedAt, Request: &prepared, Actor: prepared.RequestedBy.Principal, Execution: prepared.RequestedBy.Execution, RequestDigest: prepared.RequestDigest}
@@ -635,13 +636,13 @@ func (s Store) openPreparedActionContext(ctx context.Context, prepared ActionReq
 	if err := ctx.Err(); err != nil {
 		return ActionRequestView{}, err
 	}
-	if err := s.fsys().CreateExclusive(actionJournalPath(s.Root, prepared.ID), append(line, '\n'), 0644, true); err != nil {
+	if err := s.files.CreateExclusive(actionJournalPath(s.root, prepared.ID), append(line, '\n'), 0644, true); err != nil {
 		return ActionRequestView{}, err
 	}
-	return s.LoadActionRequest(prepared.ID)
+	return s.load(prepared.ID)
 }
 
-func (s Store) writeActionEvent(file *os.File, event ActionEvent) error {
+func writeActionEvent(sourceFS Files, file *os.File, event ActionEvent) error {
 	raw, err := json.Marshal(event)
 	if err != nil {
 		return err
@@ -649,26 +650,28 @@ func (s Store) writeActionEvent(file *os.File, event ActionEvent) error {
 	if _, err := file.Write(append(raw, '\n')); err != nil {
 		return err
 	}
-	if syncer, ok := s.fsys().(interface{ syncActionJournal(*os.File) error }); ok {
+	if syncer, ok := sourceFS.(interface{ syncActionJournal(*os.File) error }); ok {
 		return syncer.syncActionJournal(file)
 	}
 	return file.Sync()
 }
 
 // LoadActionRequest reads one journal and derives the request's state.
-func (s Store) LoadActionRequest(id string) (ActionRequestView, error) {
-	view, err := s.loadActionRequestBase(id)
+func (s ActionHistory) LoadActionRequest(id string) (ActionRequestView, error) {
+	view, err := loadActionRequestBase(s.root, s.files, s.deriveActionView, id)
 	if err != nil {
 		return view, err
 	}
-	return s.withActionRecovery(view), nil
+	return withActionRecovery(s.root, s.files, s.deriveActionView, view), nil
 }
 
-func (s Store) loadActionRequestBase(id string) (ActionRequestView, error) {
-	if err := s.checkActionJournal(id); err != nil {
+type actionViewBuilder func([]ActionEvent) ActionRequestView
+
+func loadActionRequestBase(projectRoot string, sourceFS Files, derive actionViewBuilder, id string) (ActionRequestView, error) {
+	if err := checkActionJournal(projectRoot, sourceFS, id); err != nil {
 		return ActionRequestView{}, err
 	}
-	raw, err := s.fsys().ReadFile(actionJournalPath(s.Root, id))
+	raw, err := sourceFS.ReadFile(actionJournalPath(projectRoot, id))
 	if err != nil {
 		return ActionRequestView{}, err
 	}
@@ -686,15 +689,15 @@ func (s Store) loadActionRequestBase(id string) (ActionRequestView, error) {
 	if ActionRequestDigest(*events[0].Request) != events[0].Request.RequestDigest {
 		return ActionRequestView{}, fmt.Errorf("pose: action request %s: request digest does not match its content", id)
 	}
-	if err := s.verifyActionAnswers(events); err != nil {
+	if err := verifyActionAnswers(projectRoot, sourceFS, events); err != nil {
 		return ActionRequestView{}, fmt.Errorf("pose: action request %s: %w", id, err)
 	}
-	return s.deriveActionView(events), nil
+	return derive(events), nil
 }
 
 // Labels do not establish proof. Validate persisted answers in the shared
 // reader, so JSON, MCP, projections and gates cannot bypass verification.
-func (s Store) verifyActionAnswers(events []ActionEvent) error {
+func verifyActionAnswers(projectRoot string, sourceFS Files, events []ActionEvent) error {
 	if len(events) == 0 || events[0].Request == nil {
 		return fmt.Errorf("%w: journal has no request", ErrActionVerificationFailed)
 	}
@@ -707,7 +710,7 @@ func (s Store) verifyActionAnswers(events []ActionEvent) error {
 			continue
 		}
 		if event.Type != ActionEventAnswered {
-			if err := s.verifyLifecycleEvent(r, event); err != nil {
+			if err := verifyLifecycleEvent(projectRoot, sourceFS, r, event); err != nil {
 				return err
 			}
 			continue
@@ -741,7 +744,7 @@ func (s Store) verifyActionAnswers(events []ActionEvent) error {
 			}
 			res := ActionResolution{Actor: event.Actor, Answer: event.Answer, Reason: event.Reason,
 				RequestDigest: event.RequestDigest, Claim: event.Claim, Envelope: event.Envelope}
-			if err := s.verifyActionClaimWithin(r, res, event.Role, at, latest); err != nil {
+			if err := verifyActionClaimWithin(projectRoot, sourceFS, r, res, event.Role, at, latest); err != nil {
 				return fail(err)
 			}
 		}
@@ -752,7 +755,7 @@ func (s Store) verifyActionAnswers(events []ActionEvent) error {
 // deriveActionView folds the journal. Answered is not satisfied: a declined
 // approval, a rejected acceptance or a failed operation is an answer that
 // leaves the request's condition unmet.
-func (s Store) deriveActionView(events []ActionEvent) ActionRequestView {
+func (s ActionHistory) deriveActionView(events []ActionEvent) ActionRequestView {
 	request := *events[0].Request
 	view := ActionRequestView{Request: request, State: ActionStateOpen, Satisfaction: SatisfactionPending, Revision: len(events), Events: events}
 	for _, event := range events[1:] {
@@ -778,14 +781,14 @@ func (s Store) deriveActionView(events []ActionEvent) ActionRequestView {
 				view.Limitations = append(view.Limitations, "a fulfilment recorded on a request that is not a delegated review is ignored")
 				continue
 			}
-			if delegatedReviewSubjectReader(s, *request.Review) != request.Subject.Digest {
+			if s.subject(*request.Review) != request.Subject.Digest {
 				// The scope or the policies moved on: like an open request whose
 				// subject changed, a fulfilled one satisfies nothing any more,
 				// and a new bundle asks a new request (R8). What it records stays
 				// visible as history, labelled by what can still be read of it
 				// (review rounds 1 and 2, F01).
 				view.State, view.Satisfaction, view.Assurance = ActionStateFulfilled, SatisfactionInvalidated, ReviewIdentityAssuranceDeclared
-				if err := recordedFulfillmentVerifier(s, request, *event.Fulfillment); err != nil {
+				if err := s.verifyRecorded(request, *event.Fulfillment); err != nil {
 					view.State = ActionStateInvalidated
 					view.Limitations = append(view.Limitations, "a recorded fulfilment does not verify: "+err.Error())
 				} else {
@@ -796,7 +799,7 @@ func (s Store) deriveActionView(events []ActionEvent) ActionRequestView {
 				view.Limitations = append(view.Limitations, "the scope or the policies changed since the request was fulfilled against bundle "+request.Review.BundleID+": it satisfies nothing now; ask the new bundle with a new request")
 				continue
 			}
-			if err := fulfillmentEventVerifier(s, request, event); err != nil {
+			if err := s.verifyEvent(request, event); err != nil {
 				view.Limitations = append(view.Limitations, "a recorded fulfilment does not verify, so it satisfies nothing: "+err.Error())
 				continue
 			}
@@ -866,8 +869,8 @@ func actionAnswerSatisfies(r ActionRequest, answer string) bool {
 
 // ListActionRequests reads every journal, oldest first. A journal that fails
 // to parse is returned as an error naming it, never skipped.
-func (s Store) ListActionRequests() ([]ActionRequestView, error) {
-	entries, err := s.fsys().ReadDir(filepath.Join(InstancePath(s.Root, actionDir)))
+func (s ActionHistory) ListActionRequests() ([]ActionRequestView, error) {
+	entries, err := s.files.ReadDir(filepath.Join(InstancePath(s.root, actionDir)))
 	if os.IsNotExist(err) {
 		return []ActionRequestView{}, nil
 	}
@@ -949,14 +952,14 @@ var (
 // skips the revision check (used only by the engine's own supersession).
 // A retry with the same idempotency key and the same content is a no-op; the
 // same key with different content is refused.
-func (s Store) lockedActionJournal(id string) (*os.File, []ActionEvent, func(), error) {
-	if err := s.checkActionJournal(id); err != nil {
+func lockedActionJournal(projectRoot string, sourceFS Files, id string) (*os.File, []ActionEvent, func(), error) {
+	if err := checkActionJournal(projectRoot, sourceFS, id); err != nil {
 		return nil, nil, nil, err
 	}
-	if p := s.fsys().Preview(); p != nil {
+	if p := sourceFS.Preview(); p != nil {
 		return nil, nil, nil, p.Unsupported("locking action journal " + id)
 	}
-	file, err := os.OpenFile(actionJournalPath(s.Root, id), os.O_RDWR|os.O_APPEND, 0644)
+	file, err := os.OpenFile(actionJournalPath(projectRoot, id), os.O_RDWR|os.O_APPEND, 0644)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -966,7 +969,7 @@ func (s Store) lockedActionJournal(id string) (*os.File, []ActionEvent, func(), 
 		return nil, nil, nil, fmt.Errorf("%w: another writer holds %s", ErrActionRevisionConflict, id)
 	}
 	release := func() { unlock(); file.Close() }
-	raw, err := s.fsys().ReadFile(actionJournalPath(s.Root, id))
+	raw, err := sourceFS.ReadFile(actionJournalPath(projectRoot, id))
 	if err != nil {
 		release()
 		return nil, nil, nil, err
@@ -980,35 +983,35 @@ func (s Store) lockedActionJournal(id string) (*os.File, []ActionEvent, func(), 
 		release()
 		return nil, nil, nil, fmt.Errorf("%w: invalid journal opening", ErrActionVerificationFailed)
 	}
-	if err := s.verifyActionAnswers(events); err != nil {
+	if err := verifyActionAnswers(projectRoot, sourceFS, events); err != nil {
 		release()
 		return nil, nil, nil, err
 	}
 	return file, events, release, nil
 }
-func (s Store) appendActionEvent(id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
+func (s ActionWriter) appendActionEvent(id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
 	var result ActionRequestView
-	err := s.withGovernanceWriteGuard("action.journal.append", func(guarded Store) error {
+	err := s.guardJournal("action.journal.append", func(journal actionJournal) error {
 		var err error
-		result, err = guarded.appendActionEventGuarded(id, event, expected, now)
+		result, err = journal.appendActionEventGuarded(id, event, expected, now)
 		return err
 	})
 	return result, err
 }
 
-func (s Store) appendActionEventGuarded(id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
-	file, events, release, err := s.lockedActionJournal(id)
+func (s actionJournal) appendActionEventGuarded(id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
+	file, events, release, err := lockedActionJournal(s.root, s.files, id)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	defer release()
 	return s.appendActionEventLocked(file, events, id, event, expected, now)
 }
-func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
+func (s actionJournal) appendActionEventLocked(file *os.File, events []ActionEvent, id string, event ActionEvent, expected int, now time.Time) (ActionRequestView, error) {
 	for _, prior := range events {
 		if prior.IdempotencyKey != "" && prior.IdempotencyKey == event.IdempotencyKey {
 			if sameActionIntent(prior, event) {
-				return s.withActionRecovery(s.deriveActionView(events)), nil
+				return withActionRecovery(s.root, s.files, s.deriveActionView, s.deriveActionView(events)), nil
 			}
 			return ActionRequestView{}, fmt.Errorf("%w: key %s already recorded different content", ErrActionIdempotencyConflict, event.IdempotencyKey)
 		}
@@ -1035,7 +1038,7 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 	}
 	if event.Type == ActionEventAnswered || event.LifecycleVersion != 0 && event.Type != ActionEventSuperseded {
 		res := resolutionFromEvent(event, expected)
-		if _, _, _, err := s.prepareActionResolutionAgainst(s.withActionRecovery(current), res, now, false); err != nil {
+		if _, _, _, err := s.checkResolution(withActionRecovery(s.root, s.files, s.deriveActionView, current), res, now, false); err != nil {
 			return ActionRequestView{}, err
 		}
 	}
@@ -1045,12 +1048,12 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 			return ActionRequestView{}, ErrActionRevisionConflict
 		}
 		if event.Type == ActionEventSuperseded {
-			successor, err := s.LoadActionRequest(event.SupersededBy)
+			successor, err := s.load(event.SupersededBy)
 			if err != nil || successor.Request.Supersedes != id || successor.Request.RequestDigest != event.SuccessorDigest {
 				return ActionRequestView{}, fmt.Errorf("%w: successor no longer matches retirement", ErrActionVerificationFailed)
 			}
 		}
-		if err := s.admitLifecycle(*events[0].Request, &event, "", now, now); err != nil {
+		if err := admitLifecycle(s.root, s.files, *events[0].Request, &event, "", now, now); err != nil {
 			return ActionRequestView{}, err
 		}
 	}
@@ -1059,8 +1062,28 @@ func (s Store) appendActionEventLocked(file *os.File, events []ActionEvent, id s
 	if event.At == "" {
 		event.At = now.UTC().Truncate(time.Second).Format(time.RFC3339)
 	}
-	if err := s.writeActionEvent(file, event); err != nil {
+	if err := writeActionEvent(s.files, file, event); err != nil {
 		return ActionRequestView{}, err
 	}
-	return s.withActionRecovery(s.deriveActionView(append(events, event))), nil
+	return withActionRecovery(s.root, s.files, s.deriveActionView, s.deriveActionView(append(events, event))), nil
+}
+
+// Bind a journal after entering the governance guard so validation and
+// recovery use the same files and authority as the locked append.
+type actionJournal struct {
+	root              string
+	files             Files
+	load              func(string) (ActionRequestView, error)
+	prepare           func(ActionRequest, time.Time) (ActionRequest, error)
+	deriveActionView  actionViewBuilder
+	checkResolution   actionResolutionCheck
+	verifyFulfillment fulfillmentVerifier
+}
+
+func actionJournalFor(s Store) actionJournal {
+	return actionJournal{
+		root: s.Root, files: FilesOrNative(s.FS), load: ActionHistoryFor(s).LoadActionRequest, prepare: Actions(s).PrepareActionRequest,
+		deriveActionView: ActionHistoryFor(s).deriveActionView, checkResolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).prepareActionResolutionAgainst,
+		verifyFulfillment: Fulfillments(s).verifyFulfillment,
+	}
 }

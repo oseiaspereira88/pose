@@ -18,7 +18,7 @@ func reviewArchiveFixture(t *testing.T) (string, Store, DeliveryIntegrityGraph, 
 	designDeltaGit(t, root, "add", ".")
 	designDeltaGit(t, root, "commit", "-qm", "Fixture")
 	graph := DeliveryIntegrityGraph{ChangeSets: []ChangeSet{{ID: "cs-backend", Spec: "backend", ResolvedBase: "base", ResolvedHead: "head", Paths: []ObservedPath{{Action: "created", Path: fragmentPending}}}}}
-	subject, _, blockers, err := store.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
+	subject, _, blockers, err := bundleViewFor(store).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
 	if err != nil || len(blockers) != 0 {
 		t.Fatalf("pending subject: %v %v", err, blockers)
 	}
@@ -42,7 +42,7 @@ func archiveReviewFragment(t *testing.T, root, version, spec string) {
 
 func TestReviewReleaseArchivePreservesSubject(t *testing.T) {
 	_, store, graph, before := reviewArchiveFixture(t)
-	after, _, blockers, err := store.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
+	after, _, blockers, err := bundleViewFor(store).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
 	if err != nil || len(blockers) != 0 {
 		t.Fatalf("committed archive must preserve subject: %v %v", err, blockers)
 	}
@@ -107,7 +107,7 @@ func TestReviewReleaseArchiveRejectsUnattestedContent(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			root, store, graph, _ := reviewArchiveFixture(t)
 			mutate(t, root)
-			_, _, blockers, err := store.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
+			_, _, blockers, err := bundleViewFor(store).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
 			if err == nil && len(blockers) == 0 {
 				t.Fatal("unattested archival accepted")
 			}
@@ -118,7 +118,7 @@ func TestReviewReleaseArchiveRejectsUnattestedContent(t *testing.T) {
 func TestReviewReleaseArchiveDoesNotResolveOtherMissingPaths(t *testing.T) {
 	_, store, _, _ := reviewArchiveFixture(t)
 	graph := DeliveryIntegrityGraph{ChangeSets: []ChangeSet{{ID: "cs-backend", Spec: "backend", Paths: []ObservedPath{{Action: "created", Path: ".pose/knowledge/missing.md"}}}}}
-	_, _, blockers, err := store.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
+	_, _, blockers, err := bundleViewFor(store).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "backend"}, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
 	if err == nil && len(blockers) == 0 {
 		t.Fatal("missing unrelated subject was accepted")
 	}
@@ -158,12 +158,12 @@ func TestReviewReleaseArchiveCoattributedFragment(t *testing.T) {
 			}
 			graph := DeliveryIntegrityGraph{ChangeSets: []ChangeSet{consumer, owner}}
 			scope := ScopeRef{Kind: "spec", Slug: "consumer"}
-			before, _, blockers, err := store.reviewBundleSubject(scope, nil, graph, nil)
+			before, _, blockers, err := bundleViewFor(store).reviewBundleSubject(scope, nil, graph, nil)
 			if err != nil || len(blockers) != 0 {
 				t.Fatalf("pending subject: %v %v", err, blockers)
 			}
 			archiveReviewFragment(t, root, "v1.2.0", "backend")
-			after, _, blockers, err := store.reviewBundleSubject(scope, nil, graph, nil)
+			after, _, blockers, err := bundleViewFor(store).reviewBundleSubject(scope, nil, graph, nil)
 			if name != "shared commit" {
 				if err == nil && len(blockers) == 0 {
 					t.Fatal("unproved alternate fragment owner accepted")

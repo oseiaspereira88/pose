@@ -505,10 +505,10 @@ func judgedFollowUpReasonHasWords(rest string) bool {
 
 // judgedFollowUpsOf collects the judged follow-ups of the scope's specs,
 // qualifying each id by its spec when there is more than one.
-func (s Store) judgedFollowUpsOf(scope ScopeRef) ([]ReviewJudgedFollowUp, error) {
+func judgedFollowUpsOf(readScope reviewScopeReader, scope ScopeRef) ([]ReviewJudgedFollowUp, error) {
 	// A failed read is said, never taken for a spec with no judged
 	// follow-up (batch round 23, JRead).
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := readScope(scope)
 	if err != nil {
 		return nil, fmt.Errorf("pose: the judged follow-ups of %s could not be read: %w", scope.Kind+":"+scope.Slug, err)
 	}

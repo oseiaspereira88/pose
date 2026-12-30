@@ -93,7 +93,7 @@ func TestConcurrentValidationReadsNeverChangeTheIndex(t *testing.T) {
 				(&nativeChecker{root: root}).readyTransitionCandidates()
 				// The review history reader runs concurrently too (review
 				// round 1, N5).
-				_, _ = posemodel.Store{Root: root}.ReviewRunHistoryFindings()
+				_, _ = posemodel.ReviewRuns(posemodel.Store{Root: root}).ReviewRunHistoryFindings()
 			}
 		}()
 	}

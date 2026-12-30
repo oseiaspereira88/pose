@@ -25,10 +25,10 @@ func TestACloseoutOnlyRequestDoesNotRestrictStartOrExecution(t *testing.T) {
 	s := actionFixture(t)
 	r := decisionRequest()
 	r.Effects = []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}}
-	if _, err := s.OpenActionRequest(r, time.Now()); err != nil {
+	if _, err := ActionWrites(s).OpenActionRequest(r, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	phases, err := s.SpecPhaseReadiness("storage")
+	phases, err := ReadinessFor(s).SpecPhaseReadiness("storage")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,10 +45,10 @@ func TestACloseoutOnlyRequestDoesNotRestrictStartOrExecution(t *testing.T) {
 
 func TestALocalizedRestrictionIsNotAFullStopNorProofOfIndependence(t *testing.T) {
 	s := actionFixture(t)
-	if _, err := s.OpenActionRequest(decisionRequest(), time.Now()); err != nil { // execution restricted on R4 only
+	if _, err := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now()); err != nil { // execution restricted on R4 only
 		t.Fatal(err)
 	}
-	phases, _ := s.SpecPhaseReadiness("storage")
+	phases, _ := ReadinessFor(s).SpecPhaseReadiness("storage")
 	p := phaseOf(t, phases, PhaseExecution)
 	if p.State != PhasePartiallyRestricted || len(p.Restricting) != 1 || len(p.Restricting[0].Scope) != 1 || p.Restricting[0].Scope[0].ID != "R4" {
 		t.Fatalf("an R4-only restriction: %+v", p)
@@ -62,7 +62,7 @@ func TestAPhaseWithAnUnreadProducerIsUnknownNotClear(t *testing.T) {
 	s := actionFixture(t)
 	// A source this project does not have owes nothing: the phase is not
 	// unknown because of it (spec pose-fresh-install-doctor-is-clean).
-	phases, _ := s.SpecPhaseReadiness("storage")
+	phases, _ := ReadinessFor(s).SpecPhaseReadiness("storage")
 	if phases.Snapshot.ReadView == nil || phases.Snapshot.ReadView.Freshness != ReadViewFreshnessUnknown {
 		t.Fatalf("a non-Git fixture must disclose its missing source revision binding: %+v", phases.Snapshot.ReadView)
 	}
@@ -72,7 +72,7 @@ func TestAPhaseWithAnUnreadProducerIsUnknownNotClear(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(s.Root, ".pose", "releases", "v1.0.0"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	phases, _ = s.SpecPhaseReadiness("storage")
+	phases, _ = ReadinessFor(s).SpecPhaseReadiness("storage")
 	release := phaseOf(t, phases, PhaseRelease)
 	if release.State != PhaseUnknown || len(release.Unread) == 0 {
 		t.Fatalf("release is judged by producers that are not integrated: %+v", release)
@@ -81,14 +81,14 @@ func TestAPhaseWithAnUnreadProducerIsUnknownNotClear(t *testing.T) {
 
 func TestLegacyReadyKeepsItsMeaning(t *testing.T) {
 	s := actionFixture(t)
-	before, err := s.SpecReadiness("storage")
+	before, err := ReadinessFor(s).SpecReadiness("storage")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.OpenActionRequest(decisionRequest(), time.Now()); err != nil {
+	if _, err := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	after, _ := s.SpecReadiness("storage")
+	after, _ := ReadinessFor(s).SpecReadiness("storage")
 	if before.Ready != after.Ready || before.Reason != after.Reason || len(before.WaitingOn) != len(after.WaitingOn) {
 		t.Fatalf("Ready changed meaning: before %+v after %+v", before, after)
 	}
@@ -96,7 +96,7 @@ func TestLegacyReadyKeepsItsMeaning(t *testing.T) {
 	want := map[string]bool{"base": false, "pending": true, "ready-one": true, "waiting": false, "finished": false, "stuck": false}
 	store := readinessStore(t)
 	for slug, ready := range want {
-		legacy, err := store.SpecReadiness(slug)
+		legacy, err := ReadinessFor(store).SpecReadiness(slug)
 		if err != nil {
 			t.Fatal(err)
 		}

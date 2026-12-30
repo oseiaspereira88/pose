@@ -89,7 +89,7 @@ func loadDeliveryValidationResultsIn(files posemodel.Files, root, relative strin
 // loadSmokeResults reads the verified smoke documents of root; tests replace
 // it to exercise the surface check over results they choose.
 var loadSmokeResults = func(root string) ([]posemodel.SmokeResult, error) {
-	return posemodel.Store{Root: root}.SmokeResults()
+	return posemodel.Verdicts(posemodel.Store{Root: root}).SmokeResults()
 }
 
 // withSmokeResults adds the results of every verified smoke observation a
@@ -171,13 +171,13 @@ func extendCurrentDeliveryGraphIn(files posemodel.Files, root string, base posem
 	if err != nil {
 		return base, err
 	}
-	roadmapSummaries, err := posemodel.Roadmaps(store).List()
+	roadmapSummaries, err := posemodel.Roadmaps(store.Root, store.FS).List()
 	if err != nil {
 		return base, err
 	}
 	roadmaps := []posemodel.Roadmap{}
 	for _, summary := range roadmapSummaries {
-		full, err := posemodel.Roadmaps(store).Get(summary.Slug)
+		full, err := posemodel.Roadmaps(store.Root, store.FS).Get(summary.Slug)
 		if err != nil {
 			return base, err
 		}
@@ -353,8 +353,8 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 	if err != nil {
 		return result, err
 	}
-	store := posemodel.Store{Root: root, MemoHits: hits}
-	roadmap, err := posemodel.Roadmaps(store).Get(slug)
+	store := posemodel.WithMemoHits(posemodel.Store{Root: root}, hits)
+	roadmap, err := posemodel.Roadmaps(store.Root, store.FS).Get(slug)
 	if err != nil {
 		return result, err
 	}
@@ -364,9 +364,9 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 	}
 	var federated posemodel.FederatedRoadmapAcceptanceReport
 	if milestone == "" {
-		federated, err = store.FederatedRoadmapAcceptance(project, slug, resolver)
+		federated, err = posemodel.AcceptanceFor(store).FederatedRoadmapAcceptance(project, slug, resolver)
 	} else {
-		federated, err = store.FederatedMilestoneAcceptance(project, slug, milestone, resolver)
+		federated, err = posemodel.AcceptanceFor(store).FederatedMilestoneAcceptance(project, slug, milestone, resolver)
 	}
 	if err != nil {
 		return result, fmt.Errorf("federated acceptance: %v", err)
@@ -418,7 +418,7 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 			// The member as the closeout review policy counts it: a local
 			// member a transfer moved is judged at its destination, and an
 			// external one by federated acceptance (review round 6, N24).
-			local, external, unresolved := store.CloseoutMemberTarget(member)
+			local, external, unresolved := posemodel.AggregateFor(store).CloseoutMemberTarget(member)
 			if unresolved != "" {
 				blockers = append(blockers, "member spec is not resolvable: "+unresolved)
 				continue
@@ -426,7 +426,7 @@ func roadmapGateWithMemoHits(root, slug, milestone string, hits *atomic.Int64) (
 			if external {
 				continue
 			}
-			state, err := store.GetCloseoutState("spec:" + local)
+			state, err := posemodel.Closeouts(store).GetCloseoutState("spec:" + local)
 			if err != nil || !state.Terminal {
 				blockers = append(blockers, "member spec is not terminal: "+member)
 			}

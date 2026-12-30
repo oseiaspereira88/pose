@@ -314,10 +314,13 @@ const delegationArchivePath = ".pose/policy-migrations/reviewers.json"
 // ErrDelegationPolicyConflict means both policy files exist.
 var ErrDelegationPolicyConflict = errors.New("pose: both .pose/policy/delegation.json and .pose/policy/reviewers.json exist; keep delegation.json and remove reviewers.json (pose update converts one into the other)")
 
+// DelegationSettings resolves project policy and implementation routing.
+type DelegationSettings struct{ Root string }
+
 // LoadDelegationPolicy reads the schema 2 policy. With only reviewers.json it
 // returns that policy converted, so every reader sees schema 2; with both it
 // refuses. found is false when neither exists.
-func (s Store) LoadDelegationPolicy() (DelegationPolicy, string, bool, error) {
+func (s DelegationSettings) LoadDelegationPolicy() (DelegationPolicy, string, bool, error) {
 	raw2, err2 := ReadReviewAdapterFile(filepath.Join(InstancePath(s.Root, delegationPolicyPath)), 1<<20)
 	raw1, err1 := ReadReviewAdapterFile(filepath.Join(InstancePath(s.Root, reviewersPolicyPath)), 1<<20)
 	if err2 != nil && !errors.Is(err2, os.ErrNotExist) {
@@ -951,10 +954,10 @@ func DelegationArchivePath() string { return delegationArchivePath }
 // the place of the archived reviewers.json. It is known only while
 // delegation.json is exactly the conversion of that archive, so an edited
 // policy never inherits the baseline of the one it replaced.
-func (s Store) migratedPolicyBaseline() (string, bool) {
-	files := s.fsys()
-	dir := InstancePath(s.Root, "policy")
-	current, err := files.ReadFile(filepath.Join(InstancePath(s.Root, delegationPolicyPath)))
+func migratedPolicyBaseline(projectRoot string, sourceFS Files) (string, bool) {
+	files := sourceFS
+	dir := InstancePath(projectRoot, "policy")
+	current, err := files.ReadFile(filepath.Join(InstancePath(projectRoot, delegationPolicyPath)))
 	if err != nil {
 		return "", false
 	}
@@ -962,7 +965,7 @@ func (s Store) migratedPolicyBaseline() (string, bool) {
 	if err != nil || policy.MigratedFrom == nil {
 		return "", false
 	}
-	archived, err := files.ReadFile(filepath.Join(InstancePath(s.Root, delegationArchivePath)))
+	archived, err := files.ReadFile(filepath.Join(InstancePath(projectRoot, delegationArchivePath)))
 	if err != nil || digestBytes(archived) != policy.MigratedFrom.Digest {
 		return "", false
 	}

@@ -112,24 +112,24 @@ type SpecDiscovery struct {
 // DiscoverSpecs checks coverage and identity before projecting any rows.
 // Reuse an operation snapshot when available, including its full input
 // digest so a hidden change also invalidates a paginated query.
-func (s Store) DiscoverSpecs(q SpecSelection) (SpecDiscovery, error) {
+func (s SpecDiscoveryReader) DiscoverSpecs(q SpecSelection) (SpecDiscovery, error) {
 	var result SpecDiscovery
-	s, err := s.prepareReviewOperationRead()
+	s, err := s.prepare()
 	if err != nil {
 		return result, err
 	}
 	var all []Spec
 	if s.reviewView != nil {
-		all, err = Specs(s).List("", "")
+		all, err = s.list("", "")
 		if err != nil {
 			return result, err
 		}
 		result.Catalogue = s.reviewView.specDigest
 	} else {
 		if s.specs == nil {
-			s = s.withSpecSnapshot()
+			s = s.snapshot()
 		}
-		c := s.snapshotCatalogue()
+		c := snapshotCatalogue(s.root, s.files, s.specs, s.readSpecLocation)
 		if c.err != nil {
 			return result, c.err
 		}

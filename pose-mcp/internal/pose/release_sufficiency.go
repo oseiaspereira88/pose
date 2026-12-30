@@ -48,12 +48,12 @@ func (p *ReleasePlan) add(source, code, state, reason string) {
 	}
 }
 
-func (s Store) PlanRelease(version string, allowMoved bool) (ReleasePlan, error) {
+func (s ReleasePlanner) PlanRelease(version string, allowMoved bool) (ReleasePlan, error) {
 	return s.PlanReleaseScope(version, allowMoved, "queue")
 }
 
-func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous string, policy ReleasePolicy, evidence map[string]string, allowMoved bool) (ReleasePlan, error) {
-	cl, err := LoadChangelogPolicyStrictIn(s.fsys(), s.Root)
+func (s ReleaseSelector) evaluateCut(version string, fragments []ReleaseFragment, previous string, policy ReleasePolicy, evidence map[string]string, allowMoved bool) (ReleasePlan, error) {
+	cl, err := LoadChangelogPolicyStrictIn(s.files, s.root)
 	if err != nil {
 		return ReleasePlan{}, err
 	}
@@ -67,12 +67,12 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 	if p.Breaking {
 		p.Recommendation = "major"
 	}
-	if review, e := s.GetReviewPolicy(); e != nil {
+	if review, e := s.policy(); e != nil {
 		p.add("review", "policy", "unknown", e.Error())
 	} else {
 		p.Sources["review-policy"] = ReleaseDigest(review)
 	}
-	if ap, e := LoadActionPolicyIn(s.fsys(), s.Root); e != nil {
+	if ap, e := LoadActionPolicyIn(s.files, s.root); e != nil {
 		p.add("actions", "policy", "unknown", e.Error())
 	} else {
 		p.Sources["action-policy"] = ReleaseDigest(ap)
@@ -83,7 +83,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 	for _, slug := range m.Specs {
 		ref := "spec:" + slug
 		selected[slug] = true
-		sp, e := Specs(s).Get(slug)
+		sp, e := s.spec(slug)
 		if e != nil {
 			p.add(ref, "source", "unknown", e.Error())
 			continue
@@ -92,7 +92,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 		p.Sources[ref] = ReleaseDigest([]string{sp.Status, sp.Body})
 		if sp.Status != "done" {
 			p.add(ref, "lifecycle", "unmet", "selected spec is not done")
-		} else if state, e := s.GetCloseoutState(ref); e != nil {
+		} else if state, e := s.state(ref); e != nil {
 			p.add(ref, "closeout", "unknown", e.Error())
 		} else if !state.Terminal {
 			p.add(ref, "closeout", "unmet", strings.Join(state.Blockers, ", "))
@@ -110,8 +110,8 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 			}
 		}
 	}
-	s.cutResiduals(&p, selected)
-	ds, e := s.ReleaseGovernedRefusal(p.Specs)
+	cutResiduals(s.root, s.files, s.approval, &p, selected)
+	ds, e := s.plans().ReleaseGovernedRefusal(p.Specs)
 	if e != nil {
 		p.add("actions", "coverage", "unknown", e.Error())
 	}
@@ -129,13 +129,13 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 			p.add("claims", "moved-claim", "unmet", claim+" (resolve or pass --allow-moved-claims)")
 		}
 	}
-	roadmaps, e := Roadmaps(s).List()
+	roadmaps, e := s.listRoadmaps()
 	if e != nil {
 		p.add("roadmaps", "coverage", "unknown", e.Error())
 	}
 	var relevant []Roadmap
 	for _, rm := range roadmaps {
-		full, e := Roadmaps(s).Get(rm.Slug)
+		full, e := s.roadmap(rm.Slug)
 		if e != nil {
 			p.add("roadmap:"+rm.Slug, "coverage", "unknown", e.Error())
 			continue
@@ -143,7 +143,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 		linked := false
 		for _, ms := range full.Milestones {
 			for _, member := range ms.Specs {
-				slug, external, why := s.CloseoutMemberTarget(member)
+				slug, external, why := s.member(member)
 				if why != "" {
 					p.add("roadmap:"+rm.Slug, "member", "unknown", why)
 				}
@@ -175,7 +175,7 @@ func (s Store) evaluateCut(version string, fragments []ReleaseFragment, previous
 	return p, nil
 }
 
-func (s Store) evaluateCutEvidence(p *ReleasePlan, specs []Spec, targets []DeliveryTarget, roadmaps []Roadmap) {
+func (s ReleaseSelector) evaluateCutEvidence(p *ReleasePlan, specs []Spec, targets []DeliveryTarget, roadmaps []Roadmap) {
 	graph := DeliveryIntegrityGraph{}
 	var matrix struct {
 		Profiles map[string]DeliveryProfile `json:"deliveryProfiles"`
@@ -192,26 +192,26 @@ func (s Store) evaluateCutEvidence(p *ReleasePlan, specs []Spec, targets []Deliv
 		}
 	}
 	if needsGraph {
-		s = s.PinIndexes()
+		s = s.pin()
 		var err error
-		graph, err = s.GetDeliveryIntegrity("")
+		graph, err = s.integrity("")
 		if err != nil {
 			p.add("delivery", "index", "unknown", err.Error())
 		}
 		for _, slug := range p.Specs {
-			facts, e := s.DeriveSpecFacts(slug)
+			facts, e := s.facts(slug)
 			if e != nil || facts.Freshness.Status != SpecFactsFresh {
 				p.add("spec:"+slug, "provenance", "unknown", "current bound delivery index required: "+facts.Freshness.Reason)
 			}
 		}
 		p.Sources["delivery"] = graph.InputDigest
 		if len(targets) > 0 {
-			raw, e := s.fsys().ReadFile(InstancePath(s.Root, "indexes/validation-matrix.json"))
+			raw, e := s.files.ReadFile(InstancePath(s.root, "indexes/validation-matrix.json"))
 			if e != nil || json.Unmarshal(raw, &matrix) != nil {
 				p.add("delivery", "profiles", "unknown", "validation matrix unavailable")
 			}
 			p.Sources["profiles"] = ReleaseDigest(matrix.Profiles)
-			if e := ValidateDeliveryTargetsIn(s.fsys(), s.Root, targets, matrix.Profiles); e != nil {
+			if e := ValidateDeliveryTargetsIn(s.files, s.root, targets, matrix.Profiles); e != nil {
 				p.add("delivery", "target", "unmet", e.Error())
 			}
 		}
@@ -240,7 +240,7 @@ func (s Store) evaluateCutEvidence(p *ReleasePlan, specs []Spec, targets []Deliv
 		met := true
 		for _, r := range c.Refs {
 			if path, ok := strings.CutPrefix(r, "manual-review:"); ok {
-				digest := s.releaseApproval(ref, c.ID, path)
+				digest := s.approval(ref, c.ID, path)
 				if digest == "" {
 					p.add(ref, c.ID, "unknown", "verified approval bound to "+r+" required")
 					met = false
@@ -264,15 +264,15 @@ func releaseProofGap(code string) bool {
 }
 
 // The context is the exact criterion identifier. A file is only a subject.
-func (s Store) releaseApproval(ref, id, path string) string {
-	if ValidateArtifactPathIn(s.fsys(), s.Root, path, false) != nil {
+func (s releaseRequests) releaseApproval(ref, id, path string) string {
+	if ValidateArtifactPathIn(s.files, s.root, path, false) != nil {
 		return ""
 	}
-	raw, err := s.fsys().ReadFile(filepath.Join(s.Root, path))
+	raw, err := s.files.ReadFile(filepath.Join(s.root, path))
 	if err != nil || strings.TrimSpace(string(raw)) == "" {
 		return ""
 	}
-	views, e := s.ListActionRequests()
+	views, e := s.list()
 	if e != nil {
 		return ""
 	}
@@ -295,11 +295,11 @@ func (s Store) releaseApproval(ref, id, path string) string {
 	}
 	return ""
 }
-func (s Store) ReleaseInputs(target string) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
-	return s.releaseInputs(target, false)
+func (s ReleasePlanner) ReleaseInputs(target string) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
+	return releaseInputs(s.root, target, false)
 }
-func (s Store) releaseInputs(target string, resume bool) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
-	root := s.Root
+func releaseInputs(projectRoot string, target string, resume bool) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
+	root := projectRoot
 	if err := ValidateReleaseVersion(target); err != nil {
 		return ReleasePolicy{}, nil, "", nil, err
 	}
@@ -358,4 +358,13 @@ func (s Store) releaseInputs(target string, resume bool) (ReleasePolicy, []Relea
 		return policy, nil, "", nil, fmt.Errorf("target %s must be newer than %s", target, previous)
 	}
 	return policy, fragments, previous, evidence, nil
+}
+
+type releaseRequests struct {
+	actionResolutionPolicy
+	list func() ([]ActionRequestView, error)
+}
+
+func releaseRequestsFor(s Store) releaseRequests {
+	return releaseRequests{actionResolutionPolicy: actionResolutionPolicyFor(s.Root, s.FS, s.Federation), list: ActionHistoryFor(s).ListActionRequests}
 }

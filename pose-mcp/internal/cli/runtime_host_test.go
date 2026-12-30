@@ -330,8 +330,8 @@ func TestHostedMemoHitsBelongToTheCommand(t *testing.T) {
 			<-release
 			return 0
 		}
-		store := posemodel.Store{Root: root, MemoHits: hits}
-		err := store.WithGovernanceReadView("fixture", func(bound posemodel.Store) error {
+		store := posemodel.WithMemoHits(posemodel.Store{Root: root}, hits)
+		err := posemodel.WithGovernanceReadView(store, "fixture", func(bound posemodel.Store) error {
 			_, e := posemodel.CaptureGovernanceGitIn(bound.FS, root, "fixture", 1024, "log", "-1", "--format=%H", "--", "z_fixture_test.go")
 			return e
 		})

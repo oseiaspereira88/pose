@@ -10,6 +10,7 @@ import (
 // in text and JSON, stays as the spec fixed it; only the page summary says
 // the same-process exception.
 func TestTheListDescriptionOfAutoCleanupStays(t *testing.T) {
+	t.Parallel()
 	const listed = "proven only the directories whose recorded owner is gone, retention also"
 	root := t.TempDir()
 	for _, args := range [][]string{nil, {"--json"}} {

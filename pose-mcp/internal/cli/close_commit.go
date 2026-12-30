@@ -433,7 +433,7 @@ func commitReviewRecords(store posemodel.Store, root, ref, slug string) (string,
 	if _, err := posemodel.Specs(store).Get(strings.TrimPrefix(ref, "spec:")); err != nil {
 		return "", nil, fmt.Errorf("%s cannot be resolved, and no record is committed for it: %w", ref, err)
 	}
-	paths, err := store.CloseoutBlockingChanges(ref)
+	paths, err := posemodel.CloseoutPlans(store).CloseoutBlockingChanges(ref)
 	if err != nil {
 		return "", nil, err
 	}
@@ -473,7 +473,7 @@ func commitReviewRecords(store posemodel.Store, root, ref, slug string) (string,
 	// recorded in its checkpoint, before any commit marker (a close stopped
 	// for its reviewer), are its own.
 	ownOutputs := map[string]string{}
-	if read := cliGovernedStore(root).InspectCloseoutCheckpoint(ref); read.State == posemodel.CheckpointValid && read.Checkpoint != nil {
+	if read := posemodel.Checkpoints(cliGovernedStore(root)).InspectCloseoutCheckpoint(ref); read.State == posemodel.CheckpointValid && read.Checkpoint != nil {
 		ownOutputs = read.Checkpoint.OutputDigests
 	}
 	// The index generation the descriptor names, verified against its
@@ -562,7 +562,7 @@ func ignoredRecordsAdvice(ignored []string) string {
 // recordsCommitHint names the command that commits uncommitted review records
 // when they are all that keeps a close from planning (R1).
 func recordsCommitHint(store posemodel.Store, root, ref string) string {
-	paths, err := store.CloseoutBlockingChanges(ref)
+	paths, err := posemodel.CloseoutPlans(store).CloseoutBlockingChanges(ref)
 	if err != nil || len(paths) == 0 {
 		return ""
 	}

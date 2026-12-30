@@ -29,15 +29,15 @@ func TestPolicyScopeRejectsUnsupportedMapKeys(t *testing.T) {
 					policy[field] = map[string]string{"spec": value, kind: value}
 					raw, _ := json.Marshal(policy)
 					s := governanceFixture(t, string(raw), "")
-					_, err := s.GetReviewPolicy()
+					_, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 					if err == nil || !strings.Contains(err.Error(), field) || !strings.Contains(err.Error(), "scope") {
 						t.Fatalf("expected localized invalid scope: %v", err)
 					}
-					projection, err := s.EffectiveGovernance("")
+					projection, err := GovernanceFor(s).EffectiveGovernance("")
 					if err == nil || len(projection.Entries) != 0 {
 						t.Fatalf("invalid policy projected protection: %+v %v", projection, err)
 					}
-					_, err = s.PrepareReviewBundle("spec:alpha")
+					_, err = Bundles(s).PrepareReviewBundle("spec:alpha")
 					if err == nil || !strings.Contains(err.Error(), field) {
 						t.Fatalf("preparation bypassed validation: %v", err)
 					}
@@ -63,7 +63,7 @@ func TestPolicyScopeKnownKindsAndDefaults(t *testing.T) {
 			}
 			raw, _ := json.Marshal(p)
 			s := governanceFixture(t, string(raw), "")
-			policy, err := s.GetReviewPolicy()
+			policy, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -79,19 +79,19 @@ func TestPolicyScopeKnownKindsAndDefaults(t *testing.T) {
 		}
 	}
 	s := Store{Root: t.TempDir()}
-	p, err := s.GetReviewPolicy()
+	p, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if err != nil || p.ReviewIdentityAssurance("spec") != "declared" {
 		t.Fatalf("absent policy default: %+v %v", p, err)
 	}
 	s = governanceFixture(t, `{"schema_version":99,"identity_assurance":{"future":"verified"}}`, "")
-	if _, err = s.GetReviewPolicy(); err == nil {
+	if _, err = ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy(); err == nil {
 		t.Fatal("unsupported schema admitted")
 	}
 }
 
 func TestPolicyScopeInvalidCurrentPolicyPreservesSealedHistory(t *testing.T) {
 	root, s := reviewBundleFixture(t)
-	bundle, err := s.SealReviewBundle("spec:backend", time.Now())
+	bundle, err := Sealer(s).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -105,14 +105,14 @@ func TestPolicyScopeInvalidCurrentPolicyPreservesSealedHistory(t *testing.T) {
 	if string(after) != string(before) {
 		t.Fatal("sealed history changed")
 	}
-	history, err := s.ReadReviewBundles("spec:backend")
+	history, err := ReviewArchiveFor(s).ReadReviewBundles("spec:backend")
 	if err != nil || len(history.Bundles) != 1 {
 		t.Fatalf("history lost: %+v %v", history, err)
 	}
-	if _, err = s.PrepareReviewBundle("spec:backend"); err == nil {
+	if _, err = Bundles(s).PrepareReviewBundle("spec:backend"); err == nil {
 		t.Fatal("new preparation accepted invalid current policy")
 	}
-	if projection, err := s.EffectiveGovernance("spec:backend"); err == nil || len(projection.Entries) > 0 {
+	if projection, err := GovernanceFor(s).EffectiveGovernance("spec:backend"); err == nil || len(projection.Entries) > 0 {
 		t.Fatalf("invalid policy became effective: %+v %v", projection, err)
 	}
 }
@@ -127,7 +127,7 @@ func TestPolicyScopeInvalidProtectedBaselineCannotDowngradeToWarning(t *testing.
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	writeReviewFixture(t, root, ".pose/policy/review.json", protectedBaselinePolicy)
-	_, err := s.ReviewPlan("spec:governance")
+	_, err := ReviewPlans(s).ReviewPlan("spec:governance")
 	if err == nil || !strings.Contains(err.Error(), "protected review policy baseline") || !strings.Contains(err.Error(), `identity_assurance["spce"]`) {
 		t.Fatalf("invalid baseline became unprotected plan: %v", err)
 	}
@@ -139,7 +139,7 @@ func TestPolicyScopeDisabledPolicyStillDiagnosesSelectors(t *testing.T) {
 		raw, _ := json.Marshal(policy)
 		s := governanceFixture(t, string(raw), "")
 		for i := 0; i < 8; i++ {
-			_, err := s.GetReviewPolicy()
+			_, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 			if err == nil || !strings.Contains(err.Error(), field+`["future"]`) {
 				t.Fatalf("inactive invalid map or unstable diagnostic: %v", err)
 			}

@@ -27,11 +27,11 @@ func TestReviewBundleRoadmapScopeProjectionIsPathIndependent(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	projA, _, err := Store{Root: rootA}.reviewBundleScopeProjection(scope)
+	projA, _, err := scopeEvidenceFor(Store{Root: rootA}).reviewBundleScopeProjection(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
-	projB, _, err := Store{Root: rootB}.reviewBundleScopeProjection(scope)
+	projB, _, err := scopeEvidenceFor(Store{Root: rootB}).reviewBundleScopeProjection(scope)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -56,7 +56,7 @@ func TestActionRecoveryMCPPreflightAndSignedResume(t *testing.T) {
 	s := pose.Store{Root: root}
 	now := time.Now().UTC()
 	r := pose.ActionRequest{Origin: "spec:storage", Kind: pose.ActionInput, Question: "Material input?", RequestedBy: pose.ActionPrincipal{Principal: "agent:impl"}, Recipient: pose.ObligationActor{Role: "maintainer"}, Targets: []pose.NodeRef{{Artifact: "self"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseExecution, Mode: pose.EffectBlock}}}
-	first, err := s.OpenActionRequest(r, now)
+	first, err := pose.ActionWrites(s).OpenActionRequest(r, now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,14 +64,14 @@ func TestActionRecoveryMCPPreflightAndSignedResume(t *testing.T) {
 	next.Question = "Materially revised input?"
 	next.Supersedes = first.Request.ID
 	next.RequestedAt = "2026-10-24T12:00:00Z"
-	prepared, err := s.PrepareActionRequest(next, now)
+	prepared, err := pose.Actions(s).PrepareActionRequest(next, now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	fault := &recoveryMCPFault{Files: pose.NativeFiles(), path: filepath.Join(root, ".pose/actions", prepared.ID+".jsonl")}
 	serverStore := s
 	serverStore.FS = fault
-	ts := httptest.NewServer(New(s).Handler("", ""))
+	ts := httptest.NewServer(New(s.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	call := func(name string, args map[string]any) map[string]any {
 		t.Helper()
@@ -98,11 +98,11 @@ func TestActionRecoveryMCPPreflightAndSignedResume(t *testing.T) {
 	authority := pose.ActionResolution{Actor: claim.Principal, RequestDigest: first.Request.RequestDigest, ExpectedRevision: 1, IdempotencyKey: claim.IdempotencyKey, Reason: claim.Reason, SuccessorID: prepared.ID, SuccessorDigest: prepared.RequestDigest, Claim: &claim, Envelope: &envelope}
 	args := map[string]any{"origin": "spec:storage", "kind": "input", "question": next.Question, "requested_by": "agent:impl", "recipient_role": "maintainer", "targets": []string{"self"}, "effects": []string{"execution:block"}, "supersedes": first.Request.ID, "requested_at": next.RequestedAt, "authority": authority, "apply": true}
 	authority.Channel = "mcp"
-	if _, err := serverStore.OpenActionRequestAuthorized(prepared, &authority, now); !errors.Is(err, pose.ErrActionRecoveryPending) || !fault.fired {
+	if _, err := pose.ActionWrites(serverStore).OpenActionRequestAuthorized(prepared, &authority, now); !errors.Is(err, pose.ErrActionRecoveryPending) || !fault.fired {
 		t.Fatalf("partial domain operation not exercised: %v fired=%v", err, fault.fired)
 	}
 
-	partial, err := s.LoadActionRequest(first.Request.ID)
+	partial, err := pose.ActionHistoryFor(s).LoadActionRequest(first.Request.ID)
 	if err != nil || partial.Recovery == nil || partial.Recovery.Phase != "successor-opened" {
 		t.Fatalf("partial state hidden: %+v %v", partial, err)
 	}
@@ -111,11 +111,11 @@ func TestActionRecoveryMCPPreflightAndSignedResume(t *testing.T) {
 			t.Fatalf("signed retry %d: %+v", n, out)
 		}
 	}
-	prior, err := s.LoadActionRequest(first.Request.ID)
+	prior, err := pose.ActionHistoryFor(s).LoadActionRequest(first.Request.ID)
 	if err != nil || prior.Revision != 2 || prior.Recovery.Phase != "complete" {
 		t.Fatalf("retirement diverged: %+v %v", prior, err)
 	}
-	child, err := s.LoadActionRequest(prepared.ID)
+	child, err := pose.ActionHistoryFor(s).LoadActionRequest(prepared.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -124,7 +124,7 @@ func TestActionRecoveryMCPPreflightAndSignedResume(t *testing.T) {
 	if out := call("pose_action_resolve", resolve); out["isError"] == true {
 		t.Fatalf("positive answer broken after recovery: %+v", out)
 	}
-	done, err := s.LoadActionRequest(child.Request.ID)
+	done, err := pose.ActionHistoryFor(s).LoadActionRequest(child.Request.ID)
 	if err != nil || done.Satisfaction != pose.SatisfactionSatisfied || done.NextStep != nil {
 		t.Fatalf("satisfaction repeated: %+v %v", done, err)
 	}

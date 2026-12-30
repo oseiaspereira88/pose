@@ -40,6 +40,7 @@ Não introduzir dependência obrigatória de nuvem, credenciais versionadas ou a
 Colocar a interface sob os leitores do domínio, antes da decodificação. Resolver registros soltos pela ordem atual de realocação. Qualificar um segundo provedor de diretório compartilhado, sem credenciais no repositório.
 
 ### Artifacts
+
 - created: .pose/execution/starts/pose-storage-evidence-portability.json
 - created: pose-mcp/internal/pose/storage_provider.go
 - created: pose-mcp/internal/pose/storage_provider_test.go
@@ -76,6 +77,8 @@ Execute `pose lint-spec pose-storage-evidence-portability --strict --ready-check
 - R4 [deferred-integration: transporte confere o fechamento declarado, derivação do escopo integral depende do contrato de packs] test:TestEvidenceDirectory test:TestEvidenceDirectoryWitnessInventory test:TestEvidenceDirectorySharedRestore test:TestEvidenceDirectoryRejectsSessionInventory test:TestEvidenceDirectoryRestoreWithOnlyInventoryID test:TestEvidenceDirectoryReadInventoryRefusals
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. SealedRunInventory compõe testemunho sem sessão, registro, transcrição e árvore local de selos em uma autorização própria. TestEvidenceDirectory passou com cópia e restauração de cinco objetos e rejeitou permissão parcial e digest divergente. Sem exportação de dependências externas ou migração. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. EvidenceDirectory.ReadInventory recupera o manifesto pelo digest autorizado sem o checkout original. A restauração por identidade testa perda do objeto, independência do destino e recusas de acesso, formato, tamanho e projeto. Evidências em knowledge:pose-continuation-12.
 

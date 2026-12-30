@@ -45,23 +45,23 @@ const reviewInventoryAllowance = reviewLedgerReadBudget + reviewTranscriptOperat
 // operationInventory is the governed operation's one inventory budget:
 // every store of the operation, whichever coordinator made it, gets the
 // same. Outside a governed operation it is nil.
-func (s Store) operationInventory() *reviewInventoryBudget {
-	return s.adoptOperationInventory(nil)
+func operationInventory(sourceFS Files) *reviewInventoryBudget {
+	return adoptOperationInventory(sourceFS, nil)
 }
 
 // adoptOperationInventory registers seed as the governed operation's budget
 // when the operation has none yet, and returns the operation's budget: a
 // coordinator that made its budget before opening the operation's view
 // keeps it, and every later store of the operation gets the same.
-func (s Store) adoptOperationInventory(seed *reviewInventoryBudget) *reviewInventoryBudget {
-	view, _ := governanceReadViewFromFiles(s.fsys())
+func adoptOperationInventory(sourceFS Files, seed *reviewInventoryBudget) *reviewInventoryBudget {
+	view, _ := governanceReadViewFromFiles(sourceFS)
 	if view == nil || view.operation == nil {
 		return nil
 	}
 	// One allowance per operation, whichever authorized project a store of
 	// it reads: a federated root does not open an allowance of its own
 	// (batch round 27, N807).
-	b, err := operationScopedValue(s.fsys(), "review-inventory-allowance", func() *reviewInventoryBudget {
+	b, err := operationScopedValue(sourceFS, "review-inventory-allowance", func() *reviewInventoryBudget {
 		if seed != nil {
 			return seed
 		}
@@ -78,29 +78,20 @@ func (s Store) adoptOperationInventory(seed *reviewInventoryBudget) *reviewInven
 // keeps it. Coordinators call it once, at the operation's start (R1). Inside
 // a governed operation the budget is the operation's own, so two
 // coordinators of one operation share it.
-func (s Store) WithReviewInventory() Store {
+func WithReviewInventory(s Store) Store {
 	// The allowance of an operation that retired is not carried into the
 	// next read, whichever entrypoint binds it (batch round 24, N506).
-	if s.inventory != nil && s.operationRetired() {
-		s.inventory = nil
-	}
-	if s.inventory == nil {
-		if b := s.operationInventory(); b != nil {
-			s.inventory = b
-		} else {
-			s.inventory = newReviewInventoryBudget(reviewInventoryAllowance)
-		}
-	}
+	s.capture = s.capture.withInventory(FilesOrNative(s.FS))
 	return s
 }
 
 // operationRetired reports whether the operation the store was bound to has
 // closed: its review view, or the governance read view of its files.
-func (s Store) operationRetired() bool {
-	if s.reviewView != nil && s.reviewView.closed.Load() {
+func operationRetired(sourceFS Files, operationView *reviewOperationView) bool {
+	if operationView != nil && operationView.closed.Load() {
 		return true
 	}
-	if readView, _ := governanceReadViewFromFiles(s.fsys()); readView != nil {
+	if readView, _ := governanceReadViewFromFiles(sourceFS); readView != nil {
 		readView.mu.Lock()
 		defer readView.mu.Unlock()
 		return readView.closed
@@ -110,11 +101,11 @@ func (s Store) operationRetired() bool {
 
 // reviewInventory is the store's budget, the governed operation's, or,
 // outside both, a budget of its own for this read alone, as before.
-func (s Store) reviewInventory() *reviewInventoryBudget {
-	if s.inventory != nil {
-		return s.inventory
+func reviewInventory(sourceFS Files, inventory *reviewInventoryBudget) *reviewInventoryBudget {
+	if inventory != nil {
+		return inventory
 	}
-	if b := s.operationInventory(); b != nil {
+	if b := operationInventory(sourceFS); b != nil {
 		return b
 	}
 	return newReviewInventoryBudget(reviewInventoryAllowance)
@@ -133,11 +124,11 @@ func (b *reviewInventoryBudget) take(n int64) bool {
 }
 
 // reviewReadBudget is the budget a caller passed, or the operation's.
-func (s Store) reviewReadBudget(provided []*reviewInventoryBudget) *reviewInventoryBudget {
+func reviewReadBudget(sourceFS Files, inventory *reviewInventoryBudget, provided []*reviewInventoryBudget) *reviewInventoryBudget {
 	if len(provided) > 0 && provided[0] != nil {
 		return provided[0]
 	}
-	return s.reviewInventory()
+	return reviewInventory(sourceFS, inventory)
 }
 
 // read charges path's bytes to the budget once: a record already read in

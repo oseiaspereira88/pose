@@ -391,8 +391,14 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 		}
 		entry := Leftover{Family: family, Path: path, scanned: info}
 		if round == nil {
-			entry.scannedChange, _ = latestChange(path, info.ModTime())
-			entry.Decision, entry.Basis, entry.Reason = leftoverDecision(path, info, retentionHours, now)
+			var complete bool
+			entry.scannedChange, entry.Bytes, complete = scanLeftoverTree(path, info.ModTime())
+			entry.Decision, entry.Basis, entry.Reason = decideLeftover(path, info, retentionHours, now, func(string, time.Time) (time.Time, bool) {
+				return entry.scannedChange, complete
+			})
+			if !complete {
+				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisRetention, "incomplete tree inspection"
+			}
 		} else {
 			var complete bool
 			start := round.inspected
@@ -433,9 +439,6 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 			if why := resumableRuntimeKept(path, entry.scannedChange, retentionHours, now); why != "" {
 				entry.Decision, entry.Reason = LeftoverKeep, why
 			}
-		}
-		if round == nil {
-			entry.Bytes = treeBytes(path)
 		}
 		scan.Entries = append(scan.Entries, entry)
 	}
@@ -585,7 +588,7 @@ func resumableRuntimeKept(path string, changed time.Time, retentionHours int, no
 	if !known {
 		return "its project cannot be established, so whether its run can be resumed cannot be checked; it is kept for the retention"
 	}
-	runs, lost, err := (Store{Root: owner.Worktree}).ReadReviewRuns("")
+	runs, lost, err := ReviewRuns(Store{Root: owner.Worktree}).ReadReviewRuns("")
 	if err != nil || len(lost) > 0 {
 		return "the review history of its project cannot all be read, so whether its run can be resumed cannot be checked; it is kept for the retention"
 	}
@@ -633,7 +636,7 @@ func activeRuntimeNames(root string) map[string]bool {
 
 func activeRuntimeNamesOf(root string) (map[string]bool, bool) {
 	out := map[string]bool{}
-	markers, lost, err := (Store{Root: root}).ListDelegationActive()
+	markers, lost, err := (DelegationActivity{Root: root}).ListDelegationActive()
 	if err != nil || len(lost) > 0 {
 		return nil, false
 	}
@@ -810,6 +813,14 @@ func decideLeftover(path string, info fs.FileInfo, retentionHours int, now time.
 // A tree that cannot be inspected in full reports ok false, and the entry is
 // kept (batch round 32, N5).
 func latestChange(dir string, latest time.Time) (time.Time, bool) {
+	changed, _, ok := scanLeftoverTree(dir, latest)
+	return changed, ok
+}
+
+// A manual scan uses one observation for size and age. Removal still
+// rechecks the tree independently after moving it under the lock.
+func scanLeftoverTree(dir string, latest time.Time) (time.Time, int64, bool) {
+	var size int64
 	complete := true
 	err := filepath.WalkDir(dir, func(_ string, d fs.DirEntry, err error) error {
 		if err != nil {
@@ -821,12 +832,15 @@ func latestChange(dir string, latest time.Time) (time.Time, bool) {
 			complete = false
 			return fs.SkipAll
 		}
+		if info.Mode().IsRegular() {
+			size += info.Size()
+		}
 		if info.ModTime().After(latest) {
 			latest = info.ModTime()
 		}
 		return nil
 	})
-	return latest, complete && err == nil
+	return latest, size, complete && err == nil
 }
 
 // treeBytes is the size of the regular files under dir, links not followed.

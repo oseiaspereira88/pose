@@ -16,7 +16,7 @@ func TestAResumeThatNeverLaunchedCanBeRetried(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "task", prompt, "--agent", "limited", "--label", "retry"); code == 0 {
 		t.Fatalf("fixture: the limited task completed: %s %s", out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	if len(runs) != 1 {
 		t.Fatalf("runs: %v", runs)
 	}
@@ -39,7 +39,7 @@ func TestAResumeThatNeverLaunchedCanBeRetried(t *testing.T) {
 	if strings.Contains(out+errOut, "is active") {
 		t.Fatalf("C20: the retry found the attempt still marked active: %s %s", out, errOut)
 	}
-	if after, _ := (posemodel.Store{Root: root}).ReadDelegationTaskRuns(); len(after) != 2 {
+	if after, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns(); len(after) != 2 {
 		t.Fatalf("C20: the retry recorded no run: %d runs (%s %s)", len(after), out, errOut)
 	}
 }

@@ -39,10 +39,10 @@ func TestTheTrailerAuditReadsSpecsAsTheCatalogue(t *testing.T) {
 	head, _ := git("rev-parse", "HEAD")
 	commit := string(head[:len(head)-1])
 	s := Store{Root: root}
-	if done, err := s.specDoneAtParent(git, commit, "alpha", ""); err != nil || done {
+	if done, err := specDoneAtParent(s.Root, git, commit, "alpha", ""); err != nil || done {
 		t.Fatalf("M6: other-alpha's status convicted alpha: %v %v", done, err)
 	}
-	if done, err := s.specDoneAtParent(git, commit, "beta", ""); err != nil || done {
+	if done, err := specDoneAtParent(s.Root, git, commit, "beta", ""); err != nil || done {
 		t.Fatalf("M6: a STATUS.md beside spec.md was read over it: %v %v", done, err)
 	}
 }
@@ -55,7 +55,7 @@ func TestAClaimMatchesItsPathInEitherLayout(t *testing.T) {
 	os.WriteFile(filepath.Join(root, ".pose/specs/delta.md"), []byte(body), 0o644)
 	git("add", "-A")
 	git("commit", "-q", "-m", "delta")
-	need, err := (Store{Root: root}).SpecNeedFor("test", []string{".pose/project/specs/notes/a.md"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("test", []string{".pose/project/specs/notes/a.md"})
 	if err != nil || need.Level != SpecNeedReuse || need.Spec != "delta" {
 		t.Fatalf("M9: a layout-2 path missed its layout-1 claim: %v %+v", err, need)
 	}
@@ -74,7 +74,7 @@ func TestAnUnreadableSpecMakesTheMeasureIncomplete(t *testing.T) {
 	if _, err := os.ReadFile(path); err == nil {
 		t.Skip("the file stays readable (running as root)")
 	}
-	need, err := (Store{Root: root}).SpecNeedFor("test", []string{"lib/free.go"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("test", []string{"lib/free.go"})
 	if err != nil || len(need.Incomplete) == 0 {
 		t.Fatalf("M12: an unreadable owner gave an unqualified %s: %v %+v", need.Level, err, need)
 	}
@@ -88,7 +88,7 @@ func TestTheAuditBaselineIsTheNearestRelease(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // help\n"), 0o644)
 	git("commit", "-qam", "help without a trailer")
 	git("tag", "v2preview")
-	untrailed, _, base, err := (Store{Root: root}).SpecTrailerAudit()
+	untrailed, _, base, err := Changes(Store{Root: root}).SpecTrailerAudit()
 	if err != nil || base != "v1.0.0" || len(untrailed) != 1 {
 		t.Fatalf("M4: base %q, untrailed %+v, %v", base, untrailed, err)
 	}

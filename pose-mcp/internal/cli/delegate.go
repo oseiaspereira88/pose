@@ -391,18 +391,18 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 			return "", nil, "", 2, werr
 		}
 	}
-	readers, found, err := store.LoadReviewersPolicyFor(kind)
+	readers, found, err := posemodel.ReviewSettingsFor(store.Root, store.FS).LoadReviewersPolicyFor(kind)
 	if err != nil {
 		return "", nil, "", 1, err
 	}
 	if !found || len(readers.Adapters) == 0 {
 		return "", nil, "", 1, posemodel.ErrNoReviewerAdapter
 	}
-	policy, _, _, err := store.LoadDelegationPolicy()
+	policy, _, _, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return "", nil, "", 1, err
 	}
-	brief, err := store.RenderReviewBrief(ref, kind, notes)
+	brief, err := posemodel.Briefs(store).RenderReviewBrief(ref, kind, notes)
 	if err != nil {
 		return "", nil, "", 1, err
 	}
@@ -410,7 +410,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	if err != nil {
 		return "", nil, "", 1, err
 	}
-	reviewPolicy, err := store.GetReviewPolicy()
+	reviewPolicy, err := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if err != nil {
 		return "", nil, bundle.BundleID, 1, err
 	}
@@ -418,7 +418,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	if executionRequired && bundle.Payload.Plan.Independence == "mandatory-human" {
 		return "", nil, bundle.BundleID, 1, &posemodel.ErrNoDelegationAgentAvailable{}
 	}
-	impl, from, err := store.RoutingImplementation(bundle, policy, f.lead)
+	impl, from, err := (posemodel.DelegationSettings{Root: store.Root}).RoutingImplementation(bundle, policy, f.lead)
 	if err != nil {
 		return "", nil, "", 2, err
 	}
@@ -451,7 +451,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	for name := range readers.Adapters {
 		eligible = append(eligible, name)
 	}
-	avail := store.DelegationAvailabilityOfContext(ctx, policy, now, true)
+	avail := posemodel.Delegations(store).DelegationAvailabilityOfContext(ctx, policy, now, true)
 	if err := ctx.Err(); err != nil {
 		return "", nil, "", 130, err
 	}
@@ -647,7 +647,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		}
 		store := cliGovernedStore(root)
 		for _, member := range f.positional {
-			err := store.CheckBatchHead(ctx, member, head)
+			err := posemodel.DispatchPlans(store).CheckBatchHead(ctx, member, head)
 			if ctx.Err() != nil {
 				return interruptedBeforeStart()
 			}
@@ -703,7 +703,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		// (N29-B).
 		var first []byte
 		retried := ""
-		if c != 0 && ctx.Err() == nil && continuationRefused(cliGovernedStore(root), last) {
+		if c != 0 && ctx.Err() == nil && continuationRefused(root, last) {
 			refused := last
 			first = append([]byte(nil), captured.Bytes()...)
 			retried = refused.RunID
@@ -749,7 +749,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 			// scope (batch round 24, R7Hint).
 			limitedAdvice = "dispatch it again when the limit resets: run " + last.RunID + " has no session this scope can resume"
 			if last.Interruption.Resumable {
-				if _, err := cliGovernedStore(root).PlanReviewResume(last.RunID); err == nil {
+				if _, err := posemodel.DispatchPlans(cliGovernedStore(root)).PlanReviewResume(last.RunID); err == nil {
 					limitedAdvice = "resume run " + last.RunID + " when the limit resets"
 				}
 			}
@@ -804,11 +804,12 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 	}
 	store := cliGovernedStore(root)
+	planner := posemodel.DispatchPlans(store)
 	if f.batchHead {
 		// The run checks out at the batch head, where the batch's validation
 		// lives; the no-agent brief is the same (spec
 		// pose-batch-review-checks-out-the-batch-head; review round 1, F14).
-		store = store.WithBatchHead(parent, f.batchCommit)
+		planner = planner.WithBatchHead(parent, f.batchCommit)
 	}
 	ref := target
 	if !strings.HasPrefix(target, "rvb-") {
@@ -842,7 +843,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	}
 	var unavailable *posemodel.ErrNoDelegationAgentAvailable
 	if f.dryRun && f.jsonOut && (errors.Is(err, posemodel.ErrNoReviewerAdapter) || errors.As(err, &unavailable)) {
-		required, policyErr := store.DelegatedReviewExecutionRequired(ref)
+		required, policyErr := posemodel.DelegationFor(store).DelegatedReviewExecutionRequired(ref)
 		if policyErr != nil {
 			return delegateFail(stdout, stderr, true, purpose, 1, policyErr)
 		}
@@ -856,7 +857,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		if parent.Err() != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, errors.New(tr("interrupted before the run started", "interrompido antes de o run começar")))
 		}
-		id, escalationErr := store.EscalateUnavailableDelegationContext(parent, ref, purpose, err.Error(), core.SystemClock().Now())
+		id, escalationErr := posemodel.DelegationFor(store).EscalateUnavailableDelegationContext(parent, ref, purpose, err.Error(), core.SystemClock().Now())
 		// A request published before the cancellation took effect is
 		// reported, never hidden behind the interruption (review round 17).
 		if parent.Err() != nil && id == "" {
@@ -874,7 +875,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		}
 	}
 	if errors.Is(err, posemodel.ErrNoReviewerAdapter) {
-		return delegateNoAgentWithBrief(store, ref, kind, notes, f, purpose, stdout, stderr)
+		return delegateNoAgentWithBrief(planner, ref, kind, notes, f, purpose, stdout, stderr)
 	}
 	if err != nil {
 		var none *posemodel.ErrNoDelegationAgentAvailable
@@ -923,17 +924,17 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if f.group != "" && purpose == "review" {
 		// A member records its group; only the process running the group
 		// passes the member before it, whose session it may continue (D16).
-		plan, err = store.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior, Note: groupNote}, f.reason)
+		plan, err = planner.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, &posemodel.ReviewGroupMember{Group: f.group, Prior: groupPrior, Note: groupNote}, f.reason)
 	} else if f.group != "" {
 		return delegateUsage(stdout, stderr, args, purpose, tr("--group applies to pose delegate review", "--group vale para pose delegate review"))
 	} else {
-		plan, err = store.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, nil, f.reason)
+		plan, err = planner.PlanReviewDispatchInGroupContext(ctx, ref, kind, notes, agent, nil, f.reason)
 	}
 	if ctx.Err() != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 130, ctx.Err())
 	}
 	if errors.Is(err, posemodel.ErrNoReviewerAdapter) {
-		return delegateNoAgentWithBrief(store, ref, kind, notes, f, purpose, stdout, stderr)
+		return delegateNoAgentWithBrief(planner, ref, kind, notes, f, purpose, stdout, stderr)
 	}
 	if err != nil {
 		delegateEscalateRefusal(store, request, err, f.dryRun, stdout, stderr)
@@ -948,7 +949,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 			"o bundle do escopo mudou enquanto o run era roteado; rode pose delegate de novo")))
 	}
 	if f.reviewClaim != "" {
-		if err := posemodel.CheckReviewClaim(store, plan.Brief.Scope, f.reviewClaim, core.SystemClock().Now()); err != nil {
+		if err := posemodel.CheckReviewClaim(store.Root, plan.Brief.Scope, f.reviewClaim, core.SystemClock().Now()); err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
 		plan.ReviewClaim = f.reviewClaim
@@ -956,7 +957,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	plan.Label, plan.Purpose, plan.Lead, plan.Independence = f.label, purpose, f.lead, f.independence
 	warnings := plan.Warnings
 	if route == nil {
-		store.PlanImplementationWithLead(&plan, f.lead)
+		(posemodel.DelegationSettings{Root: store.Root}).PlanImplementationWithLead(&plan, f.lead)
 		warnings = plan.Warnings
 		if plan.SameVendorWarning != "" {
 			warnings = append(warnings, plan.SameVendorWarning)
@@ -998,13 +999,13 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if delegateBeforeDispatch != nil {
 		delegateBeforeDispatch()
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
 	if request != nil {
 		delegateFulfilRequest(store, *request, run, err, stdout, stderr)
 	}
-	delegateTerminalHook(store, run, err, stdout, stderr, purpose)
+	delegateTerminalHook(store.Root, run, err, stdout, stderr, purpose)
 	if last != nil {
 		*last = run
 	}
@@ -1037,8 +1038,8 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 // hands over the brief a reviewer would receive, so the review can still be
 // run by hand, as pose review dispatch did (spec pose-delegation-parity-gate
 // R6; review round 1, PG-R1-06).
-func delegateNoAgentWithBrief(store posemodel.Store, ref, kind, notes string, f delegateFlags, command string, stdout, stderr io.Writer) int {
-	plan, _ := store.PlanReviewDispatch(ref, kind, notes, "", f.reason)
+func delegateNoAgentWithBrief(planner posemodel.DispatchPlanner, ref, kind, notes string, f delegateFlags, command string, stdout, stderr io.Writer) int {
+	plan, _ := planner.PlanReviewDispatch(ref, kind, notes, "", f.reason)
 	brief := plan.Brief.Text
 	if brief == "" {
 		return delegateNoAgent(stdout, stderr, f.jsonOut, command)
@@ -1085,11 +1086,11 @@ func delegateGivenRoot(root string) (string, error) {
 
 // delegateTerminalHook runs the policy's on_terminal hook once the run is
 // recorded, and says so when it failed; the run's state does not change (R7).
-func delegateTerminalHook(store posemodel.Store, run posemodel.ReviewRun, err error, stdout, stderr io.Writer, command string) {
+func delegateTerminalHook(root string, run posemodel.ReviewRun, err error, stdout, stderr io.Writer, command string) {
 	if err != nil || run.RunID == "" {
 		return
 	}
-	if outcome := store.RunDelegationTerminalHook(run); outcome != nil && outcome.Failure != "" {
+	if outcome := (posemodel.DelegationActivity{Root: root}).RunDelegationTerminalHook(run); outcome != nil && outcome.Failure != "" {
 		render(stdout, stderr).Hint("pose delegate " + command + ": on_terminal: " + outcome.Failure)
 	}
 }
@@ -1303,7 +1304,7 @@ func cmdDelegateLs(root string, args []string, stdout, stderr io.Writer) int {
 		return delegateUsage(stdout, stderr, args, "ls", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate ls [<run>|<bundle-id>] [--active] [--agent <name>] [--access <level>] [--label <name>] [--lead <vendor>] [--json]")
 	}
 	store := posemodel.Store{Root: root}
-	attempts, lost, err := store.ListDelegationAttempts()
+	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "ls", 1, err)
 	}
@@ -1429,7 +1430,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 		return detachDelegateRun(root, "resume", args, f, stdout, stderr)
 	}
 	store := cliGovernedStore(root)
-	attempts, _, err := store.ListDelegationAttempts()
+	attempts, _, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, err)
 	}
@@ -1454,7 +1455,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 	if f.promptFile != "" {
 		return delegateUsage(stdout, stderr, args, "resume", tr("--prompt is for a task; a review is resumed with its own brief", "--prompt é para uma task; uma review é retomada com o próprio brief"))
 	}
-	plan, err := store.PlanReviewResume(target)
+	plan, err := posemodel.DispatchPlans(store).PlanReviewResume(target)
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, err)
 	}
@@ -1484,7 +1485,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 		var prior posemodel.ReviewRun
 		if latest := attempt.Latest(); latest != nil && latest.RunID == target {
 			prior = *latest
-		} else if runs, rerr := store.ListReviewRuns(""); rerr == nil {
+		} else if runs, rerr := posemodel.ReviewRuns(store).ListReviewRuns(""); rerr == nil {
 			for _, r := range runs {
 				if r.RunID == target {
 					prior = r
@@ -1518,7 +1519,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 			render(stdout, stderr).Field("delegate.wait", delay.String())
 		}
 		time.Sleep(delay)
-		if plan, err = store.PlanReviewResume(target); err != nil {
+		if plan, err = posemodel.DispatchPlans(store).PlanReviewResume(target); err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, err)
 		}
 	}
@@ -1534,10 +1535,10 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 		raw, _ := json.Marshal(safety)
 		render(stdout, stderr).Field("delegate.safety", string(raw))
 	}
-	run, err := store.RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
+	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
-	delegateTerminalHook(store, run, err, stdout, stderr, "resume")
+	delegateTerminalHook(store.Root, run, err, stdout, stderr, "resume")
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, "resume", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
@@ -1553,7 +1554,7 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 		return delegateUsage(stdout, stderr, args, "cancel", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate cancel <run> [--confirm-abandoned] [--dry-run] [--json]")
 	}
 	store := posemodel.Store{Root: root}
-	attempts, lost, err := store.ListDelegationAttempts()
+	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "cancel", 1, err)
 	}
@@ -1567,7 +1568,7 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 		// stops blocking the bundle; the release proves the abandonment
 		// itself (spec pose-review-run-reaps-lingering-reviewer-processes R5,
 		// review round 4, N1).
-		run, err := store.ReleaseAbandonedAttempt(attempt.AttemptID, core.SystemClock().Now(), f.confirmAbandoned)
+		run, err := posemodel.AttemptRecovery(store).ReleaseAbandonedAttempt(attempt.AttemptID, core.SystemClock().Now(), f.confirmAbandoned)
 		if err != nil && (attempt.State == posemodel.DelegationStalled || !errors.Is(err, posemodel.ErrAttemptNotAbandoned)) {
 			return delegateFail(stdout, stderr, f.jsonOut, "cancel", 1, err)
 		}
@@ -1608,17 +1609,17 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 		out.Field("delegate.dry_run", tr("true (no cancellation requested)", "true (nenhum cancelamento pedido)"))
 		return 0
 	}
-	marker, err := store.RequestDelegationCancel(attempt.AttemptID)
+	marker, err := (posemodel.DelegationActivity{Root: store.Root}).RequestDelegationCancel(attempt.AttemptID)
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "cancel", 1, err)
 	}
 	deadline := core.SystemClock().Now().Add(60 * time.Second)
-	for store.DelegationRunActive(marker) && core.SystemClock().Now().Before(deadline) {
+	for (posemodel.DelegationActivity{Root: store.Root}).DelegationRunActive(marker) && core.SystemClock().Now().Before(deadline) {
 		time.Sleep(200 * time.Millisecond)
 	}
-	stopped := !store.DelegationRunActive(marker)
+	stopped := !(posemodel.DelegationActivity{Root: store.Root}).DelegationRunActive(marker)
 	status, run := "", ""
-	if after, _, err := store.ListDelegationAttempts(); err == nil {
+	if after, _, err := posemodel.Delegations(store).ListDelegationAttempts(); err == nil {
 		for _, a := range after {
 			if a.AttemptID == attempt.AttemptID && a.Latest() != nil {
 				status, run = a.Latest().Status, a.Latest().RunID
@@ -1684,12 +1685,12 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		return delegateUsage(stdout, stderr, args, "agents", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate agents [--agent <name>] [--access <level>] [--label <name>] [--lead <vendor>] [--json]")
 	}
 	store := posemodel.Store{Root: root}
-	policy, path, found, err := store.LoadDelegationPolicy()
+	policy, path, found, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "agents", 1, err)
 	}
 	labelled := map[string]bool{}
-	if runs, _, err := store.ReadReviewRuns(""); err == nil {
+	if runs, _, err := posemodel.ReviewRuns(store).ReadReviewRuns(""); err == nil {
 		for _, run := range runs {
 			if f.label != "" && run.Label == f.label {
 				labelled[run.Adapter] = true
@@ -1697,7 +1698,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		}
 	}
 	// Availability as routing reads it (spec pose-delegation-routing R6).
-	avail := store.DelegationAvailabilityOf(policy, core.SystemClock().Now(), true)
+	avail := posemodel.Delegations(store).DelegationAvailabilityOf(policy, core.SystemClock().Now(), true)
 	// Without --lead, every row's level is reached against the session's
 	// own implementation, as a seal from this session records it; one no
 	// session names is an explicit unknown with the flag that resolves it
@@ -1708,12 +1709,12 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 	// records (batch round 32, N903).
 	leadVendorDeclared, leadModelDeclared, _ := posemodel.ParseLead(f.lead)
 	if f.lead != "" {
-		if identity, _, ierr := store.SealingIdentity(f.lead); ierr == nil && identity.Vendor == leadVendorDeclared && identity.Model != posemodel.ImplementationUnknown {
+		if identity, _, ierr := posemodel.Sealer(store).SealingIdentity(f.lead); ierr == nil && identity.Vendor == leadVendorDeclared && identity.Model != posemodel.ImplementationUnknown {
 			leadModelDeclared = identity.Model
 		}
 	}
 	if f.lead == "" {
-		if identity, _, ierr := store.SealingIdentity(""); ierr == nil && identity.Vendor != posemodel.ImplementationUnknown {
+		if identity, _, ierr := posemodel.Sealer(store).SealingIdentity(""); ierr == nil && identity.Vendor != posemodel.ImplementationUnknown {
 			sessionVendor, sessionModel = identity.Vendor, identity.Model
 		}
 	}
@@ -1766,7 +1767,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		// Levels that cannot be read are said, not left out: the floor and
 		// the default are what an agent decides with (batch round 34,
 		// N1104).
-		if levels, lerr := reviewerLevelsDoc(store); lerr == nil {
+		if levels, lerr := reviewerLevelsDoc(posemodel.ReviewSettingsFor(store.Root, store.FS)); lerr == nil {
 			doc["reviewer_levels"] = levels
 		} else {
 			doc["reviewer_levels_error"] = lerr.Error()
@@ -1860,7 +1861,7 @@ var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversa
 // refused: it launched, exited non-zero, drafted nothing, and records no
 // interruption, capture limit or containment cause. Setup, capture and
 // verification failures have one of those, or never launched.
-func continuationRefused(store posemodel.Store, run posemodel.ReviewRun) bool {
+func continuationRefused(root string, run posemodel.ReviewRun) bool {
 	if run.RunID == "" || run.Status != posemodel.ReviewRunFailed || run.Thread == nil || run.Thread.Mode != posemodel.ReviewThreadContinued {
 		return false
 	}
@@ -1888,7 +1889,7 @@ func continuationRefused(store posemodel.Store, run posemodel.ReviewRun) bool {
 	// answered with a message, and its events hold no error or usage limit
 	// that a provider or engine failure would leave (batch round 27,
 	// G44Refusal).
-	events, err := store.ReadDelegationEvents(run)
+	events, err := (posemodel.DelegationActivity{Root: root}).ReadDelegationEvents(run)
 	if err != nil {
 		return false
 	}

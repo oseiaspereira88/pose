@@ -48,7 +48,7 @@ func TestThePreviewListsWhatTheApplyWouldRefuse(t *testing.T) {
 	os.WriteFile(filepath.Join(root, ".pose", "specs", "a.md"), []byte("a\n"), 0o644)
 	// A .gitignore that is not a regular file stops the ignore rewrite.
 	os.MkdirAll(filepath.Join(root, ".gitignore"), 0o755)
-	plan, err := Store{Root: root}.PlanLayoutMigration()
+	plan, err := LayoutFor(Store{Root: root}).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +89,7 @@ func TestAnEmptyPreviewListsTheIgnoreConflict(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
 	os.MkdirAll(filepath.Join(root, ".gitignore"), 0o755)
-	plan, err := Store{Root: root}.PlanLayoutMigration()
+	plan, err := LayoutFor(Store{Root: root}).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -109,7 +109,7 @@ func TestAnEmptyPreviewListsTheIgnoreConflict(t *testing.T) {
 // verification would refuse it.
 func TestThePreviewListsAnIncomingJournalConflict(t *testing.T) {
 	root := layoutFixture(t)
-	plan, err := Store{Root: root}.PlanLayoutMigration()
+	plan, err := LayoutFor(Store{Root: root}).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -130,7 +130,7 @@ func TestThePreviewListsAnIncomingJournalConflict(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, ".pose", "relocations", relocationEntryName(entry)), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	plan, err = Store{Root: root}.PlanLayoutMigration()
+	plan, err = LayoutFor(Store{Root: root}).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}

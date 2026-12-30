@@ -27,7 +27,7 @@ func TestARunWithoutARecordKeepsItsMarker(t *testing.T) {
 		return nil
 	}
 	runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "unpublished")
-	if active, _, _ := (posemodel.Store{Root: root}).ListDelegationActive(); len(active) != 1 {
+	if active, _, _ := (posemodel.DelegationActivity{Root: root}).ListDelegationActive(); len(active) != 1 {
 		t.Fatalf("the marker went with the record unpublished: %+v", active)
 	}
 }
@@ -40,7 +40,7 @@ func TestWaitReportsAnIncompleteHistory(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "review", "spec:alpha", "--label", "witnessed"); code != 0 {
 		t.Fatalf("%d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	os.Remove(filepath.Join(root, ".pose", "review-run-ledger", runs[0].RunID+".json"))
 	if code, out, _ := runPoseSplit(t, root, "delegate", "wait", "witnessed", "--json"); code != 1 || !strings.Contains(out, "could not be read whole") {
 		t.Fatalf("wait over a lost witness: %d %s", code, out)
@@ -79,7 +79,7 @@ func TestADetachedRunThatDoesNotHandBackIsStopped(t *testing.T) {
 	// reserve an attempt; one that was stopped is already gone.
 	release()
 	waitForProcessGone(t, pidFile)
-	if attempts, _, _ := (posemodel.Store{Root: root}).ListDelegationAttempts(); len(attempts) != 0 {
+	if attempts, _, _ := posemodel.Delegations(posemodel.Store{Root: root}).ListDelegationAttempts(); len(attempts) != 0 {
 		t.Fatalf("the stopped run reserved an attempt later: %+v", attempts)
 	}
 }
@@ -129,7 +129,7 @@ func TestADetachedRunThatCannotHandBackDoesNotRun(t *testing.T) {
 	held.open()
 	writeDelegation(t, root, policy)
 	// The hand-back file already exists, so its exclusive publication fails.
-	dir, err := posemodel.Store{Root: root}.DelegationPrivateDir("supervisors")
+	dir, err := (posemodel.DelegationActivity{Root: root}).DelegationPrivateDir("supervisors")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestADetachedRunThatCannotHandBackDoesNotRun(t *testing.T) {
 	cmd.Dir = root
 	cmd.Env = append(os.Environ(), delegateHandback+"="+handback)
 	out, _ := cmd.CombinedOutput()
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || runs[0].Status != posemodel.ReviewRunFailed || !strings.Contains(runs[0].Failure, "could not be handed back") {
 		t.Fatalf("a run that could not hand back: %+v %s", runs, out)
 	}
@@ -162,7 +162,7 @@ func TestADetachedRunReadsTheCallersFiles(t *testing.T) {
 		t.Fatalf("detach from a subdirectory: %d %s", code, out)
 	}
 	runBuilt(t, root, "delegate", "wait", detached.Attempt)
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 1 || !strings.Contains(runs[0].BriefNotes, "notes of the caller") {
 		t.Fatalf("the detached run read another file: %+v", runs)
 	}

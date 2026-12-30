@@ -128,8 +128,8 @@ func gitStderr(err error) error {
 }
 
 // ContractSurfaceGlobs reads work.contract_surfaces.
-func (s Store) ContractSurfaceGlobs() ([]string, error) {
-	settings, err := SettingsReader(Store{Root: s.Root}).Load()
+func (s ChangeAudit) ContractSurfaceGlobs() ([]string, error) {
+	settings, err := s.settings.Load()
 	if err != nil {
 		return nil, err
 	}
@@ -190,15 +190,15 @@ func matchGlobFrom(globAll, nameAll []string, g, n int, match func(g, n int) boo
 // ContractSurfaceOf says why path is a contract surface: the first declared
 // glob it matches, or else a provider the integration detectors find in its
 // content. "" when it is none.
-func (s Store) ContractSurfaceOf(globs []string, rel string) string {
-	surface, _ := s.contractSurfaceOf(globs, rel, nil)
+func (s ChangeAudit) ContractSurfaceOf(globs []string, rel string) string {
+	surface, _ := contractSurfaceOf(s.root, globs, rel, nil)
 	return surface
 }
 
 // contractSurfaceOf is ContractSurfaceOf over the file in the checkout and
 // the historical versions given: a provider deleted or changed in the range
 // is still one (batch round 28, provider-version-mismatch).
-func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) (string, []string) {
+func contractSurfaceOf(projectRoot string, globs []string, rel string, history [][]byte) (string, []string) {
 	for _, glob := range globs {
 		if MatchSurfaceGlob(glob, rel) {
 			return "declared:" + glob, nil
@@ -209,7 +209,7 @@ func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) (
 	}
 	var problems []string
 	materials := append([][]byte{}, history...)
-	if raw, ok, problem := s.readConfinedProvider(rel); ok {
+	if raw, ok, problem := readConfinedProvider(projectRoot, rel); ok {
 		materials = append(materials, raw)
 	} else if problem != "" {
 		problems = append(problems, problem)
@@ -219,7 +219,7 @@ func (s Store) contractSurfaceOf(globs []string, rel string, history [][]byte) (
 		if len(raw) > maxAssessmentFileSize || hasGeneratedAssessmentHeader(raw) {
 			continue
 		}
-		for _, p := range providerProtocols(filepath.Join(s.Root, filepath.FromSlash(rel)), rel, raw) {
+		for _, p := range providerProtocols(filepath.Join(projectRoot, filepath.FromSlash(rel)), rel, raw) {
 			protocols[p] = true
 		}
 	}
@@ -251,11 +251,11 @@ func assessmentPathEligible(rel string) bool {
 // provider-reads-outside-root). A file that is absent, or is no regular
 // file, is no provider; one that exists and cannot be read is a problem
 // said, never dropped as if absent (batch round 34, spec-need Read7).
-func (s Store) readConfinedProvider(rel string) ([]byte, bool, string) {
+func readConfinedProvider(projectRoot string, rel string) ([]byte, bool, string) {
 	unknown := func(why string) ([]byte, bool, string) {
 		return nil, false, rel + ": " + why + ", so its provider evidence is unknown"
 	}
-	root, err := os.OpenRoot(s.Root)
+	root, err := os.OpenRoot(projectRoot)
 	if err != nil {
 		return unknown("the project root cannot be opened")
 	}
@@ -371,27 +371,27 @@ func rangeVersions(root, rangeSpec, rel string) ([][]byte, []string) {
 // SpecNeedFor measures the paths: which in-progress and closed specs declare
 // each one in ### Artifacts, which are contract surfaces, and the level that
 // follows (spec pose-spec-need-is-measured R2).
-func (s Store) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
+func (s SpecNeeds) SpecNeedFor(source string, paths []string) (SpecNeed, error) {
 	return s.SpecNeedForRange(source, "", paths)
 }
 
 // SpecNeedForRange is SpecNeedFor over a commit range: a path's provider
 // status is read from its versions at the range's boundaries as well as
 // from the checkout.
-func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecNeed, error) {
+func (s SpecNeeds) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecNeed, error) {
 	// The catalogue is listed once for the measurement: each owner's body
 	// is read without listing it again (batch round 31, Q11).
-	s = s.withSpecSnapshot()
-	globs, err := s.ContractSurfaceGlobs()
+	view := s.snapshot()
+	globs, err := view.audit.ContractSurfaceGlobs()
 	if err != nil {
 		return SpecNeed{}, err
 	}
-	policy, err := LoadArtifactPolicy(s.Root)
+	policy, err := LoadArtifactPolicy(view.root)
 	if err != nil {
 		return SpecNeed{}, err
 	}
 	var catalogue SourceCoverage
-	specs, err := s.discoverSpecs(&catalogue)
+	specs, err := view.discover(&catalogue)
 	if err != nil {
 		return SpecNeed{}, err
 	}
@@ -405,7 +405,7 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	}
 	// Each owner's body is read through one lookup over the listing, not a
 	// relisting and scan of the catalogue per owner (batch round 32, N11).
-	lookup, lookupErr := s.SpecLookup()
+	lookup, lookupErr := view.lookup()
 	for _, sp := range specs {
 		if sp.Status != "in-progress" && sp.Status != "done" {
 			continue
@@ -417,7 +417,7 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 			full, err := (*Spec)(nil), lookupErr
 			if !catalogue.Complete() {
 				// Report observed claims by path without claiming uniqueness.
-				full, err = listedReader(s.fsys(), s.Root, s.observeReviewSpecBody).Read(sp, nil)
+				full, err = view.read(sp)
 			} else if lookupErr == nil {
 				full, err = lookup(sp.Slug)
 			}
@@ -455,9 +455,9 @@ func (s Store) SpecNeedForRange(source, rangeSpec string, paths []string) (SpecN
 	need := SpecNeed{Source: source, Paths: []SpecNeedPath{}}
 	inProgress, closed, contract := map[string]bool{}, map[string]bool{}, false
 	for _, p := range paths {
-		versions, problems := rangeVersions(s.Root, rangeSpec, p)
+		versions, problems := rangeVersions(view.root, rangeSpec, p)
 		incomplete = append(incomplete, problems...)
-		surface, unread := s.contractSurfaceOf(globs, p, versions)
+		surface, unread := contractSurfaceOf(view.root, globs, p, versions)
 		incomplete = append(incomplete, unread...)
 		entry := SpecNeedPath{Path: p, Contract: surface}
 		for slug, status := range declared[LayoutV1Path(p)] {
@@ -525,7 +525,7 @@ type TrailerAuditCommit struct {
 // was already done in the commit's parent, other than a commit of derived
 // outputs only (the index a closeout regenerates after closing). base is the
 // tag; with no tag the audit reads nothing.
-func (s Store) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base string, err error) {
+func (s ChangeAudit) SpecTrailerAudit() (untrailed, closed []TrailerAuditCommit, base string, err error) {
 	audit, err := s.TrailerAudit()
 	return audit.Untrailed, audit.Closed, audit.Base, err
 }
@@ -542,18 +542,18 @@ type TrailerAuditResult struct {
 // TrailerAudit is SpecTrailerAudit with the audit of POSE-Index commits: one
 // that is admissible is no change of any spec and is never untrailed; one
 // that is not is reported with its Reason.
-func (s Store) TrailerAudit() (TrailerAuditResult, error) {
+func (s ChangeAudit) TrailerAudit() (TrailerAuditResult, error) {
 	untrailed, closed, index, base, err := s.trailerAudit()
 	return TrailerAuditResult{Untrailed: untrailed, Closed: closed, IndexInadmissible: index, Base: base}, err
 }
 
-func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, base string, err error) {
+func (s ChangeAudit) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, base string, err error) {
 	globs, err := s.ContractSurfaceGlobs()
 	if err != nil {
 		return nil, nil, nil, "", err
 	}
 	git := func(args ...string) ([]byte, error) {
-		return engineEffects().Output(RawHistoryGit(s.Root, append([]string{"-c", "core.quotePath=false"}, args...)...))
+		return engineEffects().Output(RawHistoryGit(s.root, append([]string{"-c", "core.quotePath=false"}, args...)...))
 	}
 	// The baseline is the nearest release tag, not any reachable tag; a
 	// repository with no release tag has no baseline, and a history that
@@ -627,11 +627,11 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 		commits = append(commits, c)
 	}
 	specPath := map[string]string{}
-	if specs, lerr := Specs(s).List("", ""); lerr == nil {
+	if specs, lerr := s.listSpecs("", ""); lerr == nil {
 		for _, sp := range specs {
 			rel := sp.Path
 			if filepath.IsAbs(rel) {
-				if r, rerr := filepath.Rel(s.Root, rel); rerr == nil {
+				if r, rerr := filepath.Rel(s.root, rel); rerr == nil {
 					rel = r
 				}
 			}
@@ -646,7 +646,7 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 		// not-a-spec).
 		if generations, _ := IndexCommitTrailers(c.body); len(generations) > 0 {
 			commit := c.Commit
-			why := IndexCommitInadmissible(s.Root, c.Paths, c.body, func(p string) ([]byte, error) {
+			why := IndexCommitInadmissible(s.root, c.Paths, c.body, func(p string) ([]byte, error) {
 				return git("show", commit+":"+p)
 			})
 			if why != "" {
@@ -688,7 +688,7 @@ func (s Store) trailerAudit() (untrailed, closed, index []TrailerAuditCommit, ba
 			// layout and wherever it lives there: a spec relocated or
 			// removed since is still judged (batch round 28,
 			// closed-status-from-checkout).
-			done, derr := s.specDoneAtParent(git, c.Commit, slug, specPath[slug])
+			done, derr := specDoneAtParent(s.root, git, c.Commit, slug, specPath[slug])
 			if derr != nil {
 				return nil, nil, nil, base, derr
 			}
@@ -715,12 +715,12 @@ func releaseTagName(name string) bool {
 // the path it has now, or any single-file or split layout of the slug in the
 // parent's specs directory. A root commit has no parent; a history read that
 // fails is an error.
-func (s Store) specDoneAtParent(git func(...string) ([]byte, error), commit, slug, current string) (bool, error) {
+func specDoneAtParent(projectRoot string, git func(...string) ([]byte, error), commit, slug, current string) (bool, error) {
 	parent := commit + "^"
 	if _, err := git("rev-parse", "--verify", "-q", parent+"^{commit}"); err != nil {
 		return false, nil
 	}
-	specsDir := filepath.ToSlash(InstanceRel(s.Root, "specs"))
+	specsDir := filepath.ToSlash(InstanceRel(projectRoot, "specs"))
 	listing, err := git("ls-tree", "-r", "--name-only", "-z", parent, "--", specsDir)
 	if err != nil {
 		return false, fmt.Errorf("pose: the specs of %s cannot be listed: %w", parent, gitStderr(err))
@@ -833,4 +833,40 @@ const SpecTrailerRuleAdoptedAt = "2026-12-11"
 // the rule's adoption.
 func AfterSpecTrailerRule(date string) bool {
 	return len(date) >= 10 && date[:10] >= SpecTrailerRuleAdoptedAt
+}
+
+// ChangeAudit reads contract surfaces and the specs referenced by commit trailers.
+type ChangeAudit struct {
+	root      string
+	settings  cfg.Reader
+	listSpecs func(string, string) ([]Spec, error)
+}
+
+func Changes(s Store) ChangeAudit {
+	// Contract surface settings historically come from the checkout itself.
+	return ChangeAudit{root: s.Root, settings: SettingsReader(Store{Root: s.Root}), listSpecs: Specs(s).List}
+}
+
+// SpecNeeds measures ownership against one fresh catalogue per request.
+type SpecNeeds struct {
+	snapshot func() ownershipCatalogue
+}
+
+type ownershipCatalogue struct {
+	root     string
+	audit    ChangeAudit
+	discover func(*SourceCoverage) ([]Spec, error)
+	lookup   func() (func(string) (*Spec, error), error)
+	read     func(Spec) (*Spec, error)
+}
+
+func Needs(s Store) SpecNeeds {
+	return SpecNeeds{snapshot: func() ownershipCatalogue {
+		current := withSpecSnapshot(s)
+		reader := listedReader(FilesOrNative(current.FS), current.Root, reviewReaderFor(current.Root, current.FS, current.capture.view, current.Federation).observeReviewSpecBody)
+		return ownershipCatalogue{
+			root: current.Root, audit: Changes(current), discover: SpecDiscoveryFor(current).discoverSpecs,
+			lookup: SpecDiscoveryFor(current).SpecLookup, read: func(sp Spec) (*Spec, error) { return reader.Read(sp, nil) },
+		}
+	}}
 }

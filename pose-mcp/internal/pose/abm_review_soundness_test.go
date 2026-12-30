@@ -22,7 +22,7 @@ func TestABMReviewSoundnessSignedRiskIsNotApproval(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, ".pose/policy/review.json", strings.Replace(string(policy), `"component_aware": true,`, `"component_aware":true,"trusted_attestation_issuers":["test:risk#`+digestBytes(publicKey)+`"],`, 1))
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,11 +45,11 @@ func TestABMReviewSoundnessSignedRiskIsNotApproval(t *testing.T) {
 	// A valid signature does not make the risk acceptable: the signed import
 	// is refused before it writes (spec pose-review-approval-domain-preflight R6).
 	before := poseTreeSnapshot(t, root)
-	_, err = store.ImportReviewAttestationEnvelope("risk-envelope.json", true)
+	_, err = Attestations(store).ImportReviewAttestationEnvelope("risk-envelope.json", true)
 	if blockers := requireApprovalRefusal(t, root, before, err); !containsSubstring(blockers, "unapproved or incomplete accepted risk") {
 		t.Fatalf("signed risk bypassed gate: %v", blockers)
 	}
-	if verification, err := store.VerifyReviewBundle("spec:backend"); err != nil || verification.Approved {
+	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || verification.Approved {
 		t.Fatalf("signed risk bypassed gate: %+v %v", verification, err)
 	}
 }
@@ -57,14 +57,14 @@ func TestABMReviewSoundnessSignedRiskIsNotApproval(t *testing.T) {
 func TestABMReviewSoundnessNegativeDecisionIsAudit(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 28, 10, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	for i, decision := range []string{"changes-requested", "rejected"} {
 		att := approvedBundleAttestation(bundle, "agent:negative-audit")
 		att.Decision = decision
-		recorded, err := store.RecordReviewAttestation(att, now.Add(time.Duration(i+1)*time.Minute))
+		recorded, err := Attestations(store).RecordReviewAttestation(att, now.Add(time.Duration(i+1)*time.Minute))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -72,7 +72,7 @@ func TestABMReviewSoundnessNegativeDecisionIsAudit(t *testing.T) {
 		if err != nil || loaded.Decision != decision {
 			t.Fatalf("decision not retained: %+v %v", loaded, err)
 		}
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil || verification.Approved {
 			t.Fatalf("negative decision approved: %+v %v", verification, err)
 		}
@@ -83,7 +83,7 @@ func TestABMReviewSoundnessNegativeDecisionIsAudit(t *testing.T) {
 	}
 	invalid := approvedBundleAttestation(bundle, "agent:negative-audit")
 	invalid.Decision = "pretend-approved"
-	if _, err := store.RecordReviewAttestation(invalid, now.Add(3*time.Minute)); err == nil || !strings.Contains(err.Error(), "invalid review decision") {
+	if _, err := Attestations(store).RecordReviewAttestation(invalid, now.Add(3*time.Minute)); err == nil || !strings.Contains(err.Error(), "invalid review decision") {
 		t.Fatalf("malformed decision accepted: %v", err)
 	}
 	after, err := os.ReadDir(filepath.Join(root, ".pose/review-attestations"))
@@ -101,7 +101,7 @@ func TestABMReviewSoundnessReuseCannotLaunderRejectedRisk(t *testing.T) {
 	}
 	writeReviewFixture(t, root, ".pose/policy/review.json", strings.Replace(string(policy), `"component_aware": true,`, `"component_aware": true,"allow_criterion_reuse":true,`, 1))
 	now := time.Date(2026, 9, 28, 10, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -114,12 +114,12 @@ func TestABMReviewSoundnessReuseCannotLaunderRejectedRisk(t *testing.T) {
 		if decision == "approved" {
 			// The writer now refuses this approval, so it exists only as history.
 			recorded = persistHistoricalAttestation(t, store, prior, now.Add(time.Duration(i+1)*time.Minute))
-		} else if recorded, err = store.RecordReviewAttestation(prior, now.Add(time.Duration(i+1)*time.Minute)); err != nil {
+		} else if recorded, err = Attestations(store).RecordReviewAttestation(prior, now.Add(time.Duration(i+1)*time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 		current := approvedBundleAttestation(bundle, "agent:reuse-risk")
 		current.ReusedFrom = []ReviewAttestationReuse{{Criterion: criterion.ID, FromAttestation: recorded.AttestationID, InputDigest: reviewCriterionInputDigest(bundle, criterion)}}
-		if blockers := store.validateBundleAttestation(bundle, current); !containsSubstring(blockers, "non-approving attestation") {
+		if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, current); !containsSubstring(blockers, "non-approving attestation") {
 			t.Fatalf("reuse laundered rejected risk: %v", blockers)
 		}
 	}
@@ -158,11 +158,11 @@ func TestABMReviewSoundnessJudgmentIsNotAutoApproved(t *testing.T) {
   "tools":[{"id":"review-check","requiredness":"required","criteria":["security"]}]
 }`)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, "agent:audit", now)
+	prepared, err := Attestations(store).PrepareReviewAttestation(bundle.BundleID, "agent:audit", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -177,7 +177,7 @@ func TestABMReviewSoundnessJudgmentIsNotAutoApproved(t *testing.T) {
 			t.Fatalf("a judgment criterion must carry no prepared disposition: %+v", criterion)
 		}
 	}
-	if _, err := store.AutoAttestReviewBundle(bundle.BundleID, "agent:audit", true, now.Add(time.Minute)); err == nil {
+	if _, err := Attestations(store).AutoAttestReviewBundle(bundle.BundleID, "agent:audit", true, now.Add(time.Minute)); err == nil {
 		t.Fatal("--apply must refuse while judgment is pending")
 	} else if !strings.Contains(err.Error(), "security") {
 		t.Fatalf("the refusal must name the criterion: %v", err)
@@ -186,10 +186,10 @@ func TestABMReviewSoundnessJudgmentIsNotAutoApproved(t *testing.T) {
 	// Answered explicitly, the same bundle verifies. The contract asks for a
 	// conclusion, not for more ceremony.
 	att := approvedBundleAttestation(bundle, "agent:audit")
-	if _, err := store.RecordReviewAttestation(att, now.Add(2*time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(att, now.Add(2*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -203,7 +203,7 @@ func TestABMReviewSoundnessJudgmentIsNotAutoApproved(t *testing.T) {
 func TestABMReviewSoundnessJudgmentNeedsAConclusion(t *testing.T) {
 	_, store := abmMixedProfileFixture(t)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +220,7 @@ func TestABMReviewSoundnessJudgmentNeedsAConclusion(t *testing.T) {
 	if !stripped {
 		t.Fatal("fixture must contain a judgment criterion passed with evidence")
 	}
-	blockers := store.validateBundleAttestation(bundle, att)
+	blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att)
 	if !containsSubstring(blockers, "passed with no conclusion") {
 		t.Fatalf("expected a conclusion blocker, got %v", blockers)
 	}
@@ -232,7 +232,7 @@ func TestABMReviewSoundnessJudgmentNeedsAConclusion(t *testing.T) {
 func TestABMReviewSoundnessOrphanFindingRefusedByStore(t *testing.T) {
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -240,14 +240,14 @@ func TestABMReviewSoundnessOrphanFindingRefusedByStore(t *testing.T) {
 	att.Criteria[0].Disposition = "finding"
 	att.Criteria[0].Evidence = "finding-does-not-exist"
 	before := poseTreeSnapshot(t, store.Root)
-	_, err = store.RecordReviewAttestation(att, now.Add(time.Minute))
+	_, err = Attestations(store).RecordReviewAttestation(att, now.Add(time.Minute))
 	if blockers := requireApprovalRefusal(t, store.Root, before, err); !containsSubstring(blockers, "which this attestation does not record") {
 		t.Fatalf("expected an orphan-finding refusal, got %v", blockers)
 	}
 	// The same record persisted before the writer refused it still does not
 	// verify approved.
 	persistHistoricalAttestation(t, store, att, now.Add(time.Minute))
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestABMReviewSoundnessOrphanFindingRefusedByStore(t *testing.T) {
 func TestABMReviewSoundnessBlanketNotApplicableRefused(t *testing.T) {
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -291,7 +291,7 @@ func TestABMReviewSoundnessBlanketNotApplicableRefused(t *testing.T) {
 func TestABMReviewSoundnessNotApplicableContradictedBySealedEvidence(t *testing.T) {
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -317,7 +317,7 @@ func TestABMReviewSoundnessNotApplicableContradictedBySealedEvidence(t *testing.
 	if target == "" {
 		t.Skip("fixture seals no evidence a criterion asks for")
 	}
-	blockers := store.validateBundleAttestation(bundle, att)
+	blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att)
 	if !containsSubstring(blockers, "while the bundle seals evidence of class") {
 		t.Fatalf("expected an applicability contradiction for %s, got %v", target, blockers)
 	}
@@ -332,7 +332,7 @@ func TestABMReviewSoundnessMechanicalCriterionNeedsAProducer(t *testing.T) {
   "schema_version":2,"id":"spec-closeout","version":2,"scope":"spec",
   "criteria":[{"id":"security","description":"Authority boundaries are safe.","kind":"mechanical"}]
 }`)
-	if _, _, err := store.loadReviewProfile("spec-closeout@2"); err == nil {
+	if _, _, err := loadReviewProfile(store.Root, FilesOrNative(store.FS), "spec-closeout@2"); err == nil {
 		t.Fatal("a mechanical criterion with no evidence class must not load")
 	} else if !strings.Contains(err.Error(), "no registered check can answer it") {
 		t.Fatalf("the refusal must say why: %v", err)
@@ -345,7 +345,7 @@ func TestABMReviewSoundnessMechanicalCriterionNeedsAProducer(t *testing.T) {
 func TestABMReviewSoundnessUnstampedBundleKeepsItsVerdict(t *testing.T) {
 	_, store := abmMixedProfileFixture(t)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -362,13 +362,13 @@ func TestABMReviewSoundnessUnstampedBundleKeepsItsVerdict(t *testing.T) {
 	if !judged {
 		t.Fatal("fixture must contain a judgment criterion passed with evidence")
 	}
-	if blockers := store.validateBundleAttestation(bundle, att); !containsSubstring(blockers, "passed with no conclusion") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att); !containsSubstring(blockers, "passed with no conclusion") {
 		t.Fatalf("the contract must apply to the bundle that sealed it: %v", blockers)
 	}
 	// The same attestation against a bundle that predates the contract.
 	legacy := bundle
 	legacy.Payload.GoverningContracts = []string{"component-aware", "review-bundles", "evidence-vocabulary"}
-	if blockers := store.validateBundleAttestation(legacy, att); containsSubstring(blockers, "passed with no conclusion") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, legacy, att); containsSubstring(blockers, "passed with no conclusion") {
 		t.Fatalf("a bundle sealed before the contract must not be judged by it: %v", blockers)
 	}
 }
@@ -394,14 +394,14 @@ func TestABMReviewSoundnessToolWithoutProducerIsDispensable(t *testing.T) {
   "moduleOverrides":{"docs-only":{"stack":"python","replaceDefaultChecks":true,"checks":[]}}
 }`)
 	tool := ReviewPlanTool{ID: "validate", Requiredness: "required", Component: "docs-only", EvidenceClasses: []string{"unit"}}
-	if !store.componentDeclaresNoChecks("docs-only") {
+	if !componentDeclaresNoChecks(store.Root, FilesOrNative(store.FS), "docs-only") {
 		t.Fatal("an explicit empty replaceDefaultChecks must be read as no producer")
 	}
-	if store.componentDeclaresNoChecks("pose-mcp") {
+	if componentDeclaresNoChecks(store.Root, FilesOrNative(store.FS), "pose-mcp") {
 		t.Fatal("a component the matrix does not mention must keep its tool required")
 	}
 
-	warnings := store.annotateReviewToolProducerCoverage([]ReviewPlanTool{tool}, nil)
+	warnings := annotateReviewToolProducerCoverage(store.Root, FilesOrNative(store.FS), []ReviewPlanTool{tool}, nil)
 	if len(warnings) != 1 || !strings.Contains(warnings[0], "runs no check") {
 		t.Fatalf("the gap must reach the reviewer: %v", warnings)
 	}
@@ -409,7 +409,7 @@ func TestABMReviewSoundnessToolWithoutProducerIsDispensable(t *testing.T) {
 	// evidence class. The same empty component still needs the exemption.
 	withoutClass := ReviewPlanTool{ID: "validate", Requiredness: "required", Component: "docs-only"}
 	classlessTools := []ReviewPlanTool{withoutClass}
-	warnings = store.annotateReviewToolProducerCoverage(classlessTools, nil)
+	warnings = annotateReviewToolProducerCoverage(store.Root, FilesOrNative(store.FS), classlessTools, nil)
 	if classlessTools[0].ProducerCoverage != "none" || len(warnings) != 1 {
 		t.Fatalf("classless validate must recognize the missing producer: tool=%+v warnings=%v", classlessTools[0], warnings)
 	}
@@ -443,7 +443,7 @@ func TestABMReviewSoundnessToolWithoutProducerIsDispensable(t *testing.T) {
 func TestABMReviewSoundnessLegacyApplicabilityIsNotRejudged(t *testing.T) {
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -451,12 +451,12 @@ func TestABMReviewSoundnessLegacyApplicabilityIsNotRejudged(t *testing.T) {
 	for i := range att.Criteria {
 		att.Criteria[i] = ReviewCriterion{ID: att.Criteria[i].ID, Disposition: "not-applicable", Rationale: "recorded before the contract existed"}
 	}
-	if blockers := store.validateBundleAttestation(bundle, att); !containsSubstring(blockers, "not-applicable") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att); !containsSubstring(blockers, "not-applicable") {
 		t.Fatalf("a bundle sealed under the contract must be held to it: %v", blockers)
 	}
 	legacy := bundle
 	legacy.Payload.GoverningContracts = []string{"component-aware", "review-bundles", "evidence-vocabulary"}
-	if blockers := store.validateBundleAttestation(legacy, att); containsSubstring(blockers, "not-applicable") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, legacy, att); containsSubstring(blockers, "not-applicable") {
 		t.Fatalf("a bundle sealed before the contract must keep its verdict: %v", blockers)
 	}
 }

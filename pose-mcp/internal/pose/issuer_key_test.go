@@ -41,7 +41,7 @@ func pinNative(t *testing.T, root string, key IssuerKey, attestations, human boo
 // so a bundle sealed before it no longer represents the scope.
 func reseal(t *testing.T, f *authorityFixture) {
 	t.Helper()
-	bundle, err := f.store.SealReviewBundle("spec:backend", f.now)
+	bundle, err := Sealer(f.store).SealReviewBundle("spec:backend", f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -120,15 +120,15 @@ func TestNativeAndExternalIssuersCoexist(t *testing.T) {
 
 	// The native issuer signs and its envelope records.
 	authority := &NativeAuthority{ReviewExecution: "review-run-2", ImplementationPrincipal: "agent:implementer", ImplementationExecution: "implementation-run-1", TTL: time.Hour}
-	envelope, err := f.store.SignReviewAttestation(approvedBundleAttestation(f.bundle, "agent:reviewer"), native, authority, f.now)
+	envelope, err := Attestations(f.store).SignReviewAttestation(approvedBundleAttestation(f.bundle, "agent:reviewer"), native, authority, f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.RecordReviewAttestationEnvelope(envelope, true); err != nil {
+	if _, err := Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true); err != nil {
 		t.Fatalf("a pinned native issuer was refused: %v", err)
 	}
 	// The external issuer still signs and records next to it.
-	if _, err := f.store.RecordReviewAttestation(f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-3", "implementation-run-1"), f.now.Add(2*time.Minute)); err != nil {
+	if _, err := Attestations(f.store).RecordReviewAttestation(f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-3", "implementation-run-1"), f.now.Add(2*time.Minute)); err != nil {
 		t.Fatalf("the external issuer stopped counting once a native one was pinned: %v", err)
 	}
 	// A native key that is not pinned is refused.
@@ -136,11 +136,11 @@ func TestNativeAndExternalIssuersCoexist(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	unpinned, err := f.store.SignReviewAttestation(approvedBundleAttestation(f.bundle, "agent:reviewer"), stranger, nil, f.now.Add(3*time.Minute))
+	unpinned, err := Attestations(f.store).SignReviewAttestation(approvedBundleAttestation(f.bundle, "agent:reviewer"), stranger, nil, f.now.Add(3*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.RecordReviewAttestationEnvelope(unpinned, false); err == nil || !strings.Contains(err.Error(), "untrusted") {
+	if _, err := Attestations(f.store).RecordReviewAttestationEnvelope(unpinned, false); err == nil || !strings.Contains(err.Error(), "untrusted") {
 		t.Fatalf("an unpinned native issuer was accepted: %v", err)
 	}
 }
@@ -158,7 +158,7 @@ func TestNativeAuthorityClaimSatisfiesVerifiedIdentity(t *testing.T) {
 	pinNative(t, f.root, native, true, false)
 	reseal(t, &f)
 	authority := &NativeAuthority{ReviewExecution: "review-run-2", ImplementationPrincipal: "agent:implementer", ImplementationExecution: "implementation-run-1"}
-	envelope, err := f.store.SignReviewAttestation(approvedBundleAttestation(f.bundle, "human:ada"), native, authority, f.now)
+	envelope, err := Attestations(f.store).SignReviewAttestation(approvedBundleAttestation(f.bundle, "human:ada"), native, authority, f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,11 +166,11 @@ func TestNativeAuthorityClaimSatisfiesVerifiedIdentity(t *testing.T) {
 		t.Fatalf("the native claim is not bound to the issuer and the project: %+v", envelope.Attestation.Authority)
 	}
 	before := poseTreeSnapshot(t, f.root)
-	_, err = f.store.RecordReviewAttestationEnvelope(envelope, true)
+	_, err = Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true)
 	if blockers := requireApprovalRefusal(t, f.root, before, err); !containsSubstring(blockers, "not authorised to assert a human principal") {
 		t.Fatalf("a human claim from an issuer without the grant was recorded: %v", blockers)
 	}
-	verification, err := f.store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(f.store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,14 +180,14 @@ func TestNativeAuthorityClaimSatisfiesVerifiedIdentity(t *testing.T) {
 
 	pinNative(t, f.root, native, false, true)
 	reseal(t, &f)
-	envelope, err = f.store.SignReviewAttestation(approvedBundleAttestation(f.bundle, "human:ada"), native, authority, f.now)
+	envelope, err = Attestations(f.store).SignReviewAttestation(approvedBundleAttestation(f.bundle, "human:ada"), native, authority, f.now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.RecordReviewAttestationEnvelope(envelope, true); err != nil {
+	if _, err := Attestations(f.store).RecordReviewAttestationEnvelope(envelope, true); err != nil {
 		t.Fatal(err)
 	}
-	verification, err = f.store.VerifyReviewBundle("spec:backend")
+	verification, err = Verification(f.store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +206,7 @@ func TestRotatedIssuerKeepsEarlierSignaturesValid(t *testing.T) {
 		t.Fatal(err)
 	}
 	pinNative(t, f.root, old, true, false)
-	signed, err := f.store.SignReviewAttestation(approvedBundleAttestation(f.bundle, "agent:reviewer"), old, nil, f.now.Add(time.Minute))
+	signed, err := Attestations(f.store).SignReviewAttestation(approvedBundleAttestation(f.bundle, "agent:reviewer"), old, nil, f.now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -218,7 +218,7 @@ func TestRotatedIssuerKeepsEarlierSignaturesValid(t *testing.T) {
 		t.Fatal("rotation did not produce a new key")
 	}
 	pinNative(t, f.root, current, true, false)
-	if _, err := f.store.RecordReviewAttestationEnvelope(signed, false); err != nil {
+	if _, err := Attestations(f.store).RecordReviewAttestationEnvelope(signed, false); err != nil {
 		t.Fatalf("an attestation signed before the rotation stopped verifying: %v", err)
 	}
 	keys, err := ListIssuerKeys("")

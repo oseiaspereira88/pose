@@ -1065,37 +1065,39 @@ func BuildDeliveryIntegrityWithReleases(specs []Spec, claims []ArtifactClaim, ch
 	return BuildDeliveryIntegrityWithReleasesIn(NativeFiles(), specs, claims, changeSets, tracked, policy, archived)
 }
 
+type deliveryIntegrityReader func(string) (DeliveryIntegrityGraph, error)
+
 // viewDeliveryIntegrity hands fn the index's retained graph without copying
 // it, for callers that only read it: fn must neither modify nor keep the graph
 // or anything it reaches (spec pose-review-guard-reads-the-integrity-graph-in-place).
-func (s Store) viewDeliveryIntegrity(fn func(DeliveryIntegrityGraph)) error {
-	raw, _, err := s.ReadIndex("delivery-integrity.json")
+func viewDeliveryIntegrity(projectRoot string, readIndex indexFileReader, fn func(DeliveryIntegrityGraph)) error {
+	raw, _, err := readIndex("delivery-integrity.json")
 	if errors.Is(err, ErrIndexGenerationUnavailable) {
 		return err
 	}
 	if err != nil {
 		return fmt.Errorf("pose: delivery-integrity index not found; run `pose index`")
 	}
-	if err := viewDeliveryIntegrityGraphErr(s.Root, raw, fn); err != nil {
+	if err := viewDeliveryIntegrityGraphErr(projectRoot, raw, fn); err != nil {
 		return deliveryIndexError(err)
 	}
 	return nil
 }
 
-func (s Store) GetDeliveryIntegrity(path string) (DeliveryIntegrityGraph, error) {
-	raw, _, err := s.ReadIndex("delivery-integrity.json")
+func (s DeliveryReader) GetDeliveryIntegrity(path string) (DeliveryIntegrityGraph, error) {
+	raw, _, err := s.readIndex("delivery-integrity.json")
 	if errors.Is(err, ErrIndexGenerationUnavailable) {
 		return DeliveryIntegrityGraph{}, err
 	}
 	if err != nil {
 		return DeliveryIntegrityGraph{}, fmt.Errorf("pose: delivery-integrity index not found; run `pose index`")
 	}
-	graph, perr := parseDeliveryIntegrityGraphErr(s.Root, raw)
+	graph, perr := parseDeliveryIntegrityGraphErr(s.root, raw)
 	if perr != nil {
 		return DeliveryIntegrityGraph{}, deliveryIndexError(perr)
 	}
 	if path != "" {
-		if err := ValidateArtifactPathIn(s.fsys(), s.Root, path, false); err != nil {
+		if err := ValidateArtifactPathIn(s.files, s.root, path, false); err != nil {
 			return DeliveryIntegrityGraph{}, err
 		}
 		graph.Reverse, graph.Findings = delivery.SelectPath(graph.Reverse, graph.Findings, path)

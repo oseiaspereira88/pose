@@ -32,7 +32,6 @@ func TestGovernedCapabilitiesAdoptAndRetireThroughTheReader(t *testing.T) {
 	if !reflect.DeepEqual(ids, []string{"agency-readiness", "atomic-start", "causality-closeout", "contract-nodes"}) {
 		t.Fatalf("governed capabilities = %v", ids)
 	}
-	store := Store{Root: t.TempDir()}
 	doc := governedTestPolicy(t)
 	before, _ := json.Marshal(doc)
 	for _, capability := range GovernedCapabilities() {
@@ -44,7 +43,7 @@ func TestGovernedCapabilitiesAdoptAndRetireThroughTheReader(t *testing.T) {
 		}
 	}
 	raw, _ := json.Marshal(doc)
-	policy, err := store.ParseReviewPolicyDocument(raw)
+	policy, err := ParseReviewPolicyDocument(raw)
 	if err != nil {
 		t.Fatalf("the adopted policy is refused by the reader: %v\n%s", err, raw)
 	}
@@ -85,7 +84,7 @@ func TestGovernedCapabilitiesNameTheToggleWhenNotAdopted(t *testing.T) {
 	setCausalityCutoffPolicy(t, root, func(p map[string]any) {
 		p["enabled"], p["review_bundles"], p["review_bundles_adopted_at"] = true, true, "2026-08-01"
 	})
-	report, err := store.EffectiveGovernance("")
+	report, err := GovernanceFor(store).EffectiveGovernance("")
 	if err != nil {
 		t.Fatal(err)
 	}

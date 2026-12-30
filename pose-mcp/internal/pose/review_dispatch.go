@@ -101,15 +101,15 @@ func ExampleReviewersPolicy() ReviewersPolicy {
 
 // LoadReviewersPolicy reads the adapters of the review purpose; an absent
 // policy means none.
-func (s Store) LoadReviewersPolicy() (ReviewersPolicy, bool, error) {
+func (s ReviewSettings) LoadReviewersPolicy() (ReviewersPolicy, bool, error) {
 	return s.LoadReviewersPolicyFor("review")
 }
 
 // LoadReviewersPolicyFor reads the adapters for the purpose that runs a brief
 // of kind: delegation.json (schema 2) projected for that purpose, or
 // reviewers.json (schema 1) through the same conversion.
-func (s Store) LoadReviewersPolicyFor(kind string) (ReviewersPolicy, bool, error) {
-	policy, _, found, err := s.LoadDelegationPolicy()
+func (s ReviewSettings) LoadReviewersPolicyFor(kind string) (ReviewersPolicy, bool, error) {
+	policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found {
 		return ReviewersPolicy{}, false, err
 	}
@@ -289,15 +289,15 @@ const (
 )
 
 // ListReviewRuns returns the recorded runs for bundleID ("" for all).
-func (s Store) ListReviewRuns(bundleID string) ([]ReviewRun, error) {
+func (s ReviewRunReader) ListReviewRuns(bundleID string) ([]ReviewRun, error) {
 	runs, _, err := s.ReadReviewRuns(bundleID)
 	return runs, err
 }
 
-func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
+func (s ReviewRunReader) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 	// The record read and the transcript stage share one allowance, also
 	// outside a governed view (batch round 24, N503).
-	s = s.WithReviewInventory()
+	s = s.withInventory()
 	// Within a read-view operation the ledger is read and checked once per
 	// root; every request of the operation is answered from that read,
 	// filtered by bundle as below (spec pose-review-ledger-is-read-once-per-operation).
@@ -305,12 +305,12 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 	// pose-evidence-ledgers-keyed-by-scope R2).
 	var all reviewRunsRead
 	var err error
-	if keyed, ok, kerr := Evidence(s).keyedBundleRel(bundleID); kerr != nil {
+	if keyed, ok, kerr := s.evidence.keyedBundleRel(bundleID); kerr != nil {
 		return nil, nil, kerr
 	} else if bundleID != "" && ok {
-		all, err = s.readReviewRunsOfScopeMemo(keyed.Scope)
+		all, err = s.transcripts.readReviewRunsOfScopeMemo(keyed.Scope)
 	} else {
-		all, err = s.readReviewRunsMemo()
+		all, err = readReviewRunsMemo(s.root, s.files, s.transcripts.readWitnessed)
 	}
 	if err != nil {
 		return nil, nil, err
@@ -326,7 +326,7 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 		selected = filtered
 	}
 	out := copyReviewRuns(selected)
-	lost, err := s.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return bundleID == "" || run.BundleID == bundleID })
+	lost, err := s.transcripts.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return bundleID == "" || run.BundleID == bundleID })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -335,11 +335,11 @@ func (s Store) ReadReviewRuns(bundleID string) ([]ReviewRun, []string, error) {
 
 // reviewRunRecords is every run record, read once per operation, without its
 // losses: a caller that judges completeness reads a selection after it.
-func (s Store) reviewRunRecords() ([]ReviewRun, []string, error) {
+func (s ReviewRunReader) reviewRunRecords() ([]ReviewRun, []string, error) {
 	// The record read and the transcript stage share one allowance, also
 	// outside a governed view (batch round 24, N503).
-	s = s.WithReviewInventory()
-	all, err := s.readReviewRunsMemo()
+	s = s.withInventory()
+	all, err := readReviewRunsMemo(s.root, s.files, s.transcripts.readWitnessed)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -350,11 +350,11 @@ func (s Store) reviewRunRecords() ([]ReviewRun, []string, error) {
 // whole ledger's record and witness problems and the transcripts of the
 // scope's own runs (spec pose-governance-ledgers-indexed-by-scope D1; the
 // transcripts a scope reads are spec pose-review-scope-reads-its-own-transcripts).
-func (s Store) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error) {
+func (s ReviewRunReader) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error) {
 	// The record read and the transcript stage share one allowance, also
 	// outside a governed view (batch round 24, N503).
-	s = s.WithReviewInventory()
-	all, err := s.readReviewRunsOfScopeMemo(scope)
+	s = s.withInventory()
+	all, err := s.transcripts.readReviewRunsOfScopeMemo(scope)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -365,7 +365,7 @@ func (s Store) ReadReviewRunsOfScope(scope string) ([]ReviewRun, []string, error
 			out = append(out, copyReviewRuns([]ReviewRun{run})[0])
 		}
 	}
-	lost, err := s.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return run.Scope == scope })
+	lost, err := s.transcripts.reviewRunTranscriptLosses(all, func(run ReviewRun) bool { return run.Scope == scope })
 	if err != nil {
 		return nil, nil, err
 	}
@@ -377,11 +377,11 @@ type reviewRunTranscriptRead struct{ why string }
 // reviewRunTranscriptLosses adds, to the ledger's losses, the transcript
 // findings of the witnessed runs match selects; each transcript is checked
 // once per operation, whatever selections ask for it.
-func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRun) bool) ([]string, error) {
+func (s runTranscripts) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRun) bool) ([]string, error) {
 	lost := deepCopyValue(all.lost)
 	// One budget for the whole read operation, charged only by transcripts
 	// verified for the first time in it (batch review F3).
-	budget, err := s.operationTranscriptBudget()
+	budget, err := operationTranscriptBudget(s.files, s.inventory)
 	if err != nil {
 		return nil, err
 	}
@@ -394,14 +394,14 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 		// transcript is charged to the coordinator's allowance once (batch
 		// review round 4, F1; batch round 27, N803).
 		target := run.TranscriptPath
-		if moved, err := Evidence(s).ResolveRelocatedPath(run.TranscriptPath); err == nil {
+		if moved, err := s.resolve(run.TranscriptPath); err == nil {
 			target = moved
 		}
-		_, _ = s.fsys().Lstat(filepath.Join(s.Root, filepath.FromSlash(target)))
-		read, err := viewScopedValue(s.fsys(), "review-run-transcript-verdict\x00"+filepath.Clean(s.Root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
+		_, _ = s.files.Lstat(filepath.Join(s.root, filepath.FromSlash(target)))
+		read, err := viewScopedValue(s.files, "review-run-transcript-verdict\x00"+filepath.Clean(s.root)+"\x00"+run.RunID, func() reviewRunTranscriptRead {
 			// The file charged is the one verified, through the relocation
 			// journal (F2).
-			if why := budget.charge(s.fsys(), run.RunID, filepath.Join(s.Root, filepath.FromSlash(target))); why != "" {
+			if why := budget.charge(s.files, run.RunID, filepath.Join(s.root, filepath.FromSlash(target))); why != "" {
 				return reviewRunTranscriptRead{why: why}
 			}
 			return reviewRunTranscriptRead{why: s.reviewRunTranscriptIntact(run)}
@@ -416,17 +416,15 @@ func (s Store) reviewRunTranscriptLosses(all reviewRunsRead, match func(ReviewRu
 	return uniqueSorted(lost), nil
 }
 
-// readAllReviewRuns reads, checks and orders every review run of the store.
-func (s Store) readAllReviewRuns() ([]ReviewRun, []string, error) {
-	return s.readAllReviewRunsWitnessed(nil)
-}
+// reviewRunsReader selects runs and their transcript losses in the caller's read view.
+type reviewRunsReader func(bundleID string) ([]ReviewRun, []string, error)
 
 // readReviewRunsMemo is the operation's one read of every run record, with
 // the runs whose witness and record agree.
-func (s Store) readReviewRunsMemo() (reviewRunsRead, error) {
-	all, _, err := memoizedLedgerRead(s.fsys(), "review-runs\x00"+filepath.Clean(s.Root), func() (reviewRunsRead, error) {
+func readReviewRunsMemo(projectRoot string, sourceFS Files, readWitnessed func(string, *[]ReviewRun) ([]ReviewRun, []string, error)) (reviewRunsRead, error) {
+	all, _, err := memoizedLedgerRead(sourceFS, "review-runs\x00"+filepath.Clean(projectRoot), func() (reviewRunsRead, error) {
 		witnessed := []ReviewRun{}
-		runs, lost, err := s.readAllReviewRunsWitnessed(&witnessed)
+		runs, lost, err := readWitnessed("", &witnessed)
 		return reviewRunsRead{runs: runs, lost: lost, witnessed: witnessed}, err
 	})
 	return all, err
@@ -436,34 +434,30 @@ func (s Store) readReviewRunsMemo() (reviewRunsRead, error) {
 // the keyed directory of the scope and the ledgers of before, when the
 // instance keeps any keyed evidence; the read of every run otherwise (spec
 // pose-evidence-ledgers-keyed-by-scope R2).
-func (s Store) readReviewRunsOfScopeMemo(scope string) (reviewRunsRead, error) {
-	index, err := Evidence(s).keyedEvidence()
+func (s runTranscripts) readReviewRunsOfScopeMemo(scope string) (reviewRunsRead, error) {
+	index, err := s.keyedEvidence()
 	if err != nil {
 		return reviewRunsRead{}, err
 	}
 	if len(index.Bundles) == 0 {
-		return s.readReviewRunsMemo()
+		return readReviewRunsMemo(s.root, s.files, s.readWitnessed)
 	}
-	read, _, err := memoizedLedgerRead(s.fsys(), "review-runs\x00"+filepath.Clean(s.Root)+"\x00scope="+scope, func() (reviewRunsRead, error) {
+	read, _, err := memoizedLedgerRead(s.files, "review-runs\x00"+filepath.Clean(s.root)+"\x00scope="+scope, func() (reviewRunsRead, error) {
 		witnessed := []ReviewRun{}
-		runs, lost, err := s.readReviewRunsWitnessed(scope, &witnessed)
+		runs, lost, err := s.readWitnessed(scope, &witnessed)
 		return reviewRunsRead{runs: runs, lost: lost, witnessed: witnessed}, err
 	})
 	return read, err
 }
 
-func (s Store) readAllReviewRunsWitnessed(witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
-	return s.readReviewRunsWitnessed("", witnessed)
-}
-
 // readReviewRunsWitnessed reads every run of the ledgers of before and the
 // keyed runs of scope, or every keyed run when scope is empty (spec
 // pose-evidence-ledgers-keyed-by-scope R2).
-func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
+func (s ReviewRunReader) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
-	s = s.WithReviewInventory()
-	files := s.fsys()
-	dir := filepath.Join(InstancePath(s.Root, reviewRunsDir))
+	s = s.withInventory()
+	files := s.files
+	dir := filepath.Join(InstancePath(s.root, reviewRunsDir))
 	// The storage is read where the writer writes it: a link in its place is another place.
 	if info, lerr := files.Lstat(dir); lerr == nil {
 		if info.Mode()&os.ModeSymlink != 0 {
@@ -474,7 +468,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 	}
 	var lost []string
 	legacyMissing := false
-	entries, err := ledgerEntriesIn(files, s.Root, reviewRunsDir)
+	entries, err := ledgerEntriesIn(files, s.root, reviewRunsDir)
 	if errors.Is(err, os.ErrNotExist) {
 		if _, lerr := files.Lstat(dir); lerr == nil {
 			return nil, nil, fmt.Errorf("pose: the review runs directory is a link whose target cannot be read")
@@ -486,7 +480,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		// absent-run-directory-hides-witnessed-history).
 		legacyMissing = true
 		entries = nil
-		if witnesses, werr := ledgerEntriesIn(files, s.Root, reviewRunLedgerDir); werr == nil {
+		if witnesses, werr := ledgerEntriesIn(files, s.root, reviewRunLedgerDir); werr == nil {
 			for _, w := range witnesses {
 				if strings.HasSuffix(w.Name(), ".json") && !strings.HasPrefix(w.Name(), ".") {
 					lost = append(lost, "missing run record "+strings.TrimSuffix(w.Name(), ".json"))
@@ -501,7 +495,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		return nil, nil, err
 	}
 	out := []ReviewRun{}
-	readBudget := s.reviewInventory()
+	readBudget := reviewInventory(s.files, s.transcripts.inventory)
 	for _, e := range entries {
 		if !strings.HasSuffix(e.Name(), ".json") {
 			continue
@@ -539,7 +533,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 		run.Path = filepath.ToSlash(filepath.Join(reviewRunsDir, e.Name()))
 		out = append(out, run)
 	}
-	keyedRuns, keyedLost, err := Evidence(s).readKeyedReviewRuns(scope, readBudget, witnessed)
+	keyedRuns, keyedLost, err := s.evidence.readKeyedReviewRuns(scope, readBudget, witnessed)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -566,7 +560,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 	for _, run := range out {
 		// A keyed run's witness is checked with its record, in its directory.
 		if run.LedgerVersion == 1 && !strings.HasPrefix(run.Path, KeyedEvidenceRoot+"/") {
-			if _, err := files.Lstat(filepath.Join(InstancePath(s.Root, reviewRunLedgerDir), run.RunID+".json")); err != nil {
+			if _, err := files.Lstat(filepath.Join(InstancePath(s.root, reviewRunLedgerDir), run.RunID+".json")); err != nil {
 				lost = append(lost, "missing run witness "+run.RunID)
 			}
 		}
@@ -574,7 +568,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 			attempts, ok := checked[run.BundleID]
 			if !ok {
 				var aerr error
-				attempts, aerr = s.readDelegatedReviewAttempts(run.BundleID, readBudget)
+				attempts, aerr = readDelegatedReviewAttempts(s.root, s.files, s.transcripts.inventory, run.BundleID, readBudget)
 				if aerr != nil {
 					lost = append(lost, aerr.Error())
 				}
@@ -597,7 +591,7 @@ func (s Store) readReviewRunsWitnessed(scope string, witnessed *[]ReviewRun) ([]
 	}
 	// Without a runs ledger, its witnesses were reported above.
 	if !legacyMissing {
-		findings, ledgerErr := s.reviewRunLedgerFindingsMatching(nil, false, readBudget, witnessed)
+		findings, ledgerErr := s.transcripts.reviewRunLedgerFindingsMatching(nil, false, readBudget, witnessed)
 		if ledgerErr != nil {
 			lost = append(lost, ledgerErr.Error())
 		}
@@ -697,10 +691,15 @@ func (p DispatchPlan) Implementation() ReviewBundleImplementation {
 	return ReviewBundleImplementation{Vendor: ImplementationUnknown, Model: ImplementationUnknown, Source: ImplementationDetected}
 }
 
+type continuationPlanner interface {
+	PlanReviewHandoffContext(ctx context.Context, id, agent string) (DispatchPlan, error)
+	PlanReviewResumeContext(ctx context.Context, id string) (DispatchPlan, error)
+}
+
 // replanContinuation plans a continuation again at execution, as a resume or
 // as a handoff to the same agent, its waits bounded by the dispatch's ctx
 // (spec pose-residuals-after-2026-11-28 R2).
-func (s Store) replanContinuation(ctx context.Context, plan DispatchPlan) (DispatchPlan, error) {
+func replanContinuation(s continuationPlanner, ctx context.Context, plan DispatchPlan) (DispatchPlan, error) {
 	var fresh DispatchPlan
 	var err error
 	if plan.handoff {
@@ -723,9 +722,9 @@ func (s Store) replanContinuation(ctx context.Context, plan DispatchPlan) (Dispa
 // PlanImplementationWithLead reads the plan's implementation again with the
 // --lead the caller declared, for a bundle that records none (R4), and records
 // the agent as named.
-func (s Store) PlanImplementationWithLead(plan *DispatchPlan, lead string) {
+func (s DelegationSettings) PlanImplementationWithLead(plan *DispatchPlan, lead string) {
 	plan.Routing, plan.Warnings, plan.SameVendorWarning = nil, nil, ""
-	s.planImplementation(plan, lead)
+	planImplementation(s, plan, lead)
 }
 
 // routingAgainstAnotherBundle refuses a routing decision made against an
@@ -743,10 +742,15 @@ func routingAgainstAnotherBundle(plan DispatchPlan) string {
 	return ""
 }
 
+type implementationRouter interface {
+	LoadDelegationPolicy() (DelegationPolicy, string, bool, error)
+	RoutingImplementation(bundle ReviewBundle, policy DelegationPolicy, lead string) (ReviewBundleImplementation, string, error)
+}
+
 // planImplementation reads the identity a run of bundle is compared with,
 // records the agent as named unless routing chose it (R8, R9), and warns when
 // the policy still declares an identity the bundle overrides (R4).
-func (s Store) planImplementation(plan *DispatchPlan, lead string) {
+func planImplementation(s implementationRouter, plan *DispatchPlan, lead string) {
 	impl := ReviewBundleImplementation{Vendor: ImplementationUnknown, Model: ImplementationUnknown, Source: ImplementationDetected}
 	from := ImplementationFromNone
 	if policy, _, found, err := s.LoadDelegationPolicy(); err == nil && found {
@@ -768,26 +772,26 @@ func (s Store) planImplementation(plan *DispatchPlan, lead string) {
 }
 
 // PlanReviewDispatch resolves the bundle, brief and adapter without running.
-func (s Store) PlanReviewDispatch(target, kind, notes, adapter string, reason ...string) (DispatchPlan, error) {
+func (s DispatchPlanner) PlanReviewDispatch(target, kind, notes, adapter string, reason ...string) (DispatchPlan, error) {
 	return s.planReviewDispatch(context.Background(), target, kind, notes, adapter, nil, reason...)
 }
 
 // PlanReviewDispatchInGroup is PlanReviewDispatch for a member of a review
 // group: a first round continues the session of the previous member's run
 // when that session can be continued (spec pose-review-groups-share-a-session).
-func (s Store) PlanReviewDispatchInGroup(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+func (s DispatchPlanner) PlanReviewDispatchInGroup(target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
 	return s.PlanReviewDispatchInGroupContext(context.Background(), target, kind, notes, adapter, member, reason...)
 }
 
 // PlanReviewDispatchInGroupContext binds planning to the member's lifetime.
-func (s Store) PlanReviewDispatchInGroupContext(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+func (s DispatchPlanner) PlanReviewDispatchInGroupContext(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
 	if member != nil && !reviewGroupNameRE.MatchString(member.Group) {
 		return DispatchPlan{}, fmt.Errorf("pose: review group name %q is not a slug", member.Group)
 	}
 	return s.planReviewDispatch(ctx, target, kind, notes, adapter, member, reason...)
 }
 
-func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
+func (s DispatchPlanner) planReviewDispatch(ctx context.Context, target, kind, notes, adapter string, member *ReviewGroupMember, reason ...string) (DispatchPlan, error) {
 	if err := ctx.Err(); err != nil {
 		return DispatchPlan{}, err
 	}
@@ -805,7 +809,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	}
 	// Planning reads the inventory once, under one budget (spec
 	// pose-inventory-reads-share-one-allowance R1).
-	s = s.WithReviewInventory()
+	s = s.begin(s.batchHead)
 	// The no-fetch prerequisite is met before the first object read, at the
 	// origin and at every repository a gitlink checkout reads (batch review
 	// round 5 of pose-review-dispatch-materializes-sealed-gitlinks,
@@ -826,15 +830,15 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	if err := ctx.Err(); err != nil {
 		return DispatchPlan{}, err
 	}
-	brief, notes, err := s.RenderDispatchBrief(target, kind, notes)
+	brief, notes, err := s.brief(target, kind, notes)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(brief.BundleID)
+	bundle, err := s.bundle(brief.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	policy, found, err := s.LoadReviewersPolicyFor(brief.Kind)
+	policy, found, err := s.reviewers(brief.Kind)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -851,13 +855,13 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 		return DispatchPlan{}, fmt.Errorf("pose: no reviewer adapter %q; configured: %s", adapter, strings.Join(names, ", "))
 	}
 	commit := bundle.CheckoutCommit()
-	if commit == "" || engineEffects().Run(RawHistoryGitContext(ctx, s.Root, "cat-file", "-e", commit+"^{commit}")) != nil {
+	if commit == "" || engineEffects().Run(RawHistoryGitContext(ctx, s.root, "cat-file", "-e", commit+"^{commit}")) != nil {
 		return DispatchPlan{}, fmt.Errorf("pose: the bundle's sealed commit %q is not in this repository", commit)
 	}
 	// The checkout head is not sealed: where it is used, it must still be a
 	// descendant of the subject head across derived records only (review
 	// round 1, N6).
-	if why := checkoutHeadRefusalContext(ctx, s.Root, bundle); why != "" {
+	if why := checkoutHeadRefusalContext(ctx, s.root, bundle); why != "" {
 		return DispatchPlan{}, fmt.Errorf("pose: %s", why)
 	}
 	// A batch review checks out at the batch head, where the batch's
@@ -870,7 +874,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 		// Recorded even when the batch head is the bundle's own commit, so the
 		// last member of a batch is audited as part of it (review round 1,
 		// F11).
-		batch, berr := batchHeadCheckout(s.batchHead, s.Root, bundle)
+		batch, berr := batchHeadCheckout(s.batchHead, s.root, bundle)
 		if berr != nil {
 			return DispatchPlan{}, berr
 		}
@@ -878,13 +882,13 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 		batchSection = reviewBatchSection(basis, commit, batchCommits, batchTouched, batchRange)
 		brief.Text += batchSection
 	}
-	origin, err := dispatchWorktreeIdentityContext(ctx, s.Root)
+	origin, err := dispatchWorktreeIdentityContext(ctx, s.root)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
-	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0,
+	plan := DispatchPlan{notes: notes, Reason: why, PolicyDigest: directoryDigestIn(s.files, InstancePath(s.root, "policy")), OriginWorktree: origin, Adapter: adapter, Config: config, Brief: brief, Bundle: bundle, SealedCommit: commit, PriorRuns: 0,
 		checkoutBasis: basis, batchCommits: batchCommits, batchTouched: batchTouched, batchRange: batchRange, batchSection: batchSection}
-	runs, losses, err := s.ReadReviewRuns(bundle.BundleID)
+	runs, losses, err := s.runs.ReadReviewRuns(bundle.BundleID)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -902,7 +906,7 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 			plan.LimitOf, plan.Reason = prior.RunID, "limit-of:"+prior.RunID
 		}
 	}
-	_, currentCount, err := s.reviewAttemptAdmission(plan)
+	_, currentCount, err := s.admit(plan)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -912,12 +916,12 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 	plan.PriorRuns = currentCount
 	plan.group = member
 	if brief.Kind == ReviewBriefKindReview {
-		if err := s.planReviewThread(&plan); err != nil {
+		if err := s.thread(&plan); err != nil {
 			return DispatchPlan{}, err
 		}
 	}
-	s.planImplementation(&plan, "")
-	plan.provenance, err = s.prepareRunProvenance(plan, policy)
+	planImplementation(DelegationSettings{Root: s.root}, &plan, "")
+	plan.provenance, err = prepareRunProvenance(s.root, s.files, plan, policy)
 	if err != nil {
 		return DispatchPlan{}, err
 	}
@@ -928,25 +932,25 @@ func (s Store) planReviewDispatch(ctx context.Context, target, kind, notes, adap
 var ErrNoReviewerAdapter = errors.New("pose: no agent is configured in .pose/policy/delegation.json")
 
 // RunReviewDispatch executes plan and records the run, failed or completed.
-func (s Store) RunReviewDispatch(plan DispatchPlan, now func() time.Time) (ReviewRun, error) {
+func (s DispatchRunner) RunReviewDispatch(plan DispatchPlan, now func() time.Time) (ReviewRun, error) {
 	return s.RunReviewDispatchContext(context.Background(), plan, now)
 }
 
 // RunReviewDispatchContext also propagates caller cancellation to the covered
 // process set. Cleanup has its own bounded context and never respawns the adapter.
-func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPlan, now func() time.Time) (result ReviewRun, resultErr error) {
+func (op DispatchRunner) RunReviewDispatchContext(parent context.Context, plan DispatchPlan, now func() time.Time) (result ReviewRun, resultErr error) {
 	if err := parent.Err(); err != nil {
 		return ReviewRun{}, err
 	}
 	// Every inventory read of the run, before and after the agent, shares one
 	// budget; a record unchanged since it was read is not charged again (spec
 	// pose-inventory-reads-share-one-allowance R1, R2).
-	s = s.WithReviewInventory()
+	s := op.begin()
 	if plan.ReviewClaim != "" {
 		if plan.predecessor != nil || plan.task || plan.Purpose != "review" {
 			return ReviewRun{}, errors.New("queue claim requires a new review")
 		}
-		if err := CheckReviewClaim(s, plan.Brief.Scope, plan.ReviewClaim, now()); err != nil {
+		if err := s.claim(plan.Brief.Scope, plan.ReviewClaim, now()); err != nil {
 			return ReviewRun{}, err
 		}
 	}
@@ -972,7 +976,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if plan.predecessor == nil {
 			return ReviewRun{}, fmt.Errorf("existing continuation lacks predecessor")
 		}
-		fresh, err := s.replanContinuation(parent, plan)
+		fresh, err := replanContinuation(s.planner, parent, plan)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -1061,23 +1065,23 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			run.Interruption, run.PartialDigest = nil, ""
 		}
 		run.EndedAt = now().UTC().Format(time.RFC3339Nano)
-		return s.recordReviewRun(run, transcript)
+		return s.record(run, transcript)
 	}
 	// Recompute semantic freshness at execution time, not just preview time.
-	if err := s.checkDispatchOrigin(plan); err != nil {
+	if err := s.origin(plan); err != nil {
 		return finish(ReviewRunFailed, "the run was not started: "+err.Error())
 	}
 	var attempt DelegatedReviewAttempt
 	if plan.predecessor == nil {
 		var err error
-		attempt, err = s.prepareDelegatedReviewAttempt(plan, now())
+		attempt, err = prepareDelegatedReviewAttempt(s.admit, plan, now())
 		if err != nil {
 			return ReviewRun{}, err
 		}
 		run.AttemptID, run.Reason = attempt.AttemptID, attempt.Reason
 	} else {
 		// Re-plan at execution, before the exclusive predecessor claim.
-		fresh, err := s.replanContinuation(parent, plan)
+		fresh, err := replanContinuation(s.planner, parent, plan)
 		if err != nil {
 			return ReviewRun{}, err
 		}
@@ -1108,7 +1112,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		// resume is told the continuation is pending (spec
 		// pose-review-resume-runtime-dir-followups R1).
 		beforeContinuationTake()
-		dir, err := s.takeContinuationRuntimeDir(parent, plan)
+		dir, err := takeContinuationRuntimeDir(s.root, s.runs.ReadReviewRuns, parent, plan)
 		var recorded *continuationRecorded
 		if errors.As(err, &recorded) {
 			return existingReviewDispatchResult(recorded.run)
@@ -1118,13 +1122,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		}
 		preparedRuntimeDir = dir
 		beforeContinuationClaim()
-		if err := claimReviewContinuation(s.Root, *fresh.predecessor, now()); err != nil {
+		if err := claimReviewContinuation(s.root, *fresh.predecessor, now()); err != nil {
 			if dir != "" {
 				_ = os.Remove(dir)
 			}
 			// Another resume claimed and may already have ended: its record
 			// is the answer, not the publication conflict (R1).
-			again, rerr := s.replanContinuation(parent, plan)
+			again, rerr := replanContinuation(s.planner, parent, plan)
 			if rerr != nil {
 				// The plan's own answer: handed off, already continued
 				// (review round 1, N4).
@@ -1152,23 +1156,23 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		beforeRunResultPublished(result)
 		var err error
 		if plan.predecessor == nil {
-			err = s.finishDelegatedReviewAttempt(attempt, result)
+			err = finishDelegatedReviewAttempt(s.root, attempt, result)
 		} else {
-			err = finishReviewContinuation(s.Root, result)
+			err = finishReviewContinuation(s.root, result)
 		}
 		if err != nil {
 			resultErr = errors.Join(resultErr, fmt.Errorf("attempt result not confirmed: %w", err))
 		}
 	}
 	defer publishResult()
-	stopActive, cancelFlag, err := s.markDelegationActive(run, cancelRun)
+	stopActive, cancelFlag, err := markDelegationActive(s.root, run, cancelRun)
 	if err != nil {
 		if plan.predecessor == nil {
 			// The attempt is reserved anyway, so the failed run and its
 			// receipt are recorded against it, as before the marker moved
 			// ahead of the reservation (spec
 			// pose-delegation-result-before-marker R1–R2).
-			if perr := publishQueueAttempt(s, attempt, plan.ReviewClaim, now); perr != nil {
+			if perr := s.publish(attempt, plan.ReviewClaim, now); perr != nil {
 				return ReviewRun{}, perr
 			}
 			reserved = true
@@ -1176,8 +1180,8 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "the run was not started: "+err.Error())
 	}
 	if plan.predecessor == nil {
-		beforeAttemptPublished(s, attempt)
-		if err := publishQueueAttempt(s, attempt, plan.ReviewClaim, now); err != nil {
+		s.beforePublish(attempt)
+		if err := s.publish(attempt, plan.ReviewClaim, now); err != nil {
 			stopActive()
 			return ReviewRun{}, err
 		}
@@ -1214,11 +1218,11 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if continued != "" {
 			payload["from"] = continued
 		}
-		s.emitActivity(kind, activitySpecOf(plan.Bundle.Payload.Scope.Ref), payload, run.AttemptID, continued)
+		emitActivity(s.activity, kind, activitySpecOf(plan.Bundle.Payload.Scope.Ref), payload, run.AttemptID, continued)
 	}
 	tmp, err := preparedRuntimeDir, error(nil)
 	if tmp == "" {
-		source, why := s.runtimeSourceFor(plan, run.AttemptID)
+		source, why := runtimeSourceFor(s.runs.ReadReviewRuns, plan, run.AttemptID)
 		source = reviewRuntimeSourceHook(source)
 		tmp, err = reviewRunRuntimeDir(source)
 		if err != nil && errors.Is(err, fs.ErrExist) && source != run.AttemptID && plan.predecessor == nil {
@@ -1231,7 +1235,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 			why = "the previous round's checkout path " + filepath.Join(os.TempDir(), source) + " was taken after the round was planned"
 			tmp, err = reviewRunRuntimeDir(run.AttemptID)
 			if err == nil && plan.thread.continued() {
-				if ferr := s.startFreshAfterLostSession(&plan, &run, why, "in its own directory"); ferr != nil {
+				if ferr := startFreshAfterLostSession(s.root, s.files, s.reviewers, &plan, &run, why, "in its own directory"); ferr != nil {
 					// The replacement directory holds nothing yet; its removal
 					// is the run's cleanup, reported with the run (review
 					// rounds 5 and 6, N6/N4).
@@ -1274,7 +1278,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// while it runs quietly: it does not start (batch round 32, N6).
 	// The run holds its runtime lock for its whole life, released before
 	// its cleanup removes the directory (batch round 33, N4 and N5).
-	releaseOwner, err := writeRuntimeOwner(tmp, s.Root, runtimeOwnerReviewOperation)
+	releaseOwner, err := writeRuntimeOwner(tmp, s.root, runtimeOwnerReviewOperation)
 	if err != nil {
 		runtimeRoot.Close()
 		_ = os.RemoveAll(tmp)
@@ -1307,7 +1311,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		} else {
 			ownership.releaseLock = releaseOwner
 		}
-		return s.cleanupReviewResources(tmp, owned, worktree, worktreeOwned, gitMarker, ownership)
+		return cleanupReviewResources(tmp, owned, worktree, worktreeOwned, gitMarker, ownership)
 	}
 	hooks := filepath.Join(tmp, "empty-hooks")
 	if err := os.Mkdir(hooks, 0700); err != nil {
@@ -1324,7 +1328,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := RequireGitNeverFetchesContext(setupCtx); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	setup := reviewSetupCommand(setupCtx, conversionCommand(setupCtx, "-C", s.Root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--no-checkout", "--detach", worktree, plan.SealedCommit))
+	setup := reviewSetupCommand(setupCtx, conversionCommand(setupCtx, "-C", s.root, "-c", "core.hooksPath="+hooks, "worktree", "add", "--no-checkout", "--detach", worktree, plan.SealedCommit))
 	setupOutput := core.NewBoundedCapture(64<<10, stopSetup)
 	setup.Stdout, setup.Stderr = setupOutput, setupOutput
 	setupErr := engineEffects().Run(setup)
@@ -1350,7 +1354,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return finish(ReviewRunFailed, "worktree marker unavailable")
 	}
-	ownership, err = s.captureReviewCleanupOwnership(runtimeRoot, worktree, gitMarker)
+	ownership, err = captureReviewCleanupOwnership(s.root, runtimeRoot, worktree, gitMarker)
 	if err != nil {
 		return finish(ReviewRunFailed, "worktree registration ownership unavailable")
 	}
@@ -1363,7 +1367,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// verification requires, are the same entries: at a batch head an entry
 	// that differs from the checkout is neither (batch review round 3 of
 	// pose-review-dispatch-materializes-sealed-gitlinks, F1).
-	material := plan.materialBundle(s.Root)
+	material := plan.materialBundle(s.root)
 	submodules := map[string]bool{}
 	for _, entry := range material.Payload.Subject.Entries {
 		if entry.Class == "submodule" {
@@ -1383,7 +1387,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		maxEntries:         reviewCleanupMaxEntries - ownership.committedEntries - 1024,
 		metadataMaxEntries: reviewCleanupMaxEntries,
 	}
-	gitlinkErr := gitlinks.materialize(s.Root, worktree, plan.SealedCommit, material.Payload.Subject.Entries)
+	gitlinkErr := gitlinks.materialize(s.root, worktree, plan.SealedCommit, material.Payload.Subject.Entries)
 	ownership.inventoryBytes = gitSnapshotBudget(committedWorktreeBytes + gitlinks.committedBytes)
 	ownership.gitlinkMetadata = gitlinks.metadataOwned
 	ownership.gitlinkMetadataBytes = gitSnapshotBudget(gitlinks.committedBytes + gitlinks.metadataBytes)
@@ -1403,9 +1407,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// The checkout's verification is setup too: the clock stops after it,
 	// and an expired setup never launches the adapter (batch round 14 of
 	// pose-review-dispatch-materializes-sealed-gitlinks, N3).
-	checkout := s
-	checkout.Root, checkout.indexPin = worktree, nil
-	if prepared, err := checkout.PrepareReviewBundle(plan.Brief.Scope); err != nil {
+	if prepared, err := s.checkout(worktree, plan.Brief.Scope); err != nil {
 		return finish(ReviewRunFailed, "sealed checkout inputs unavailable: "+err.Error())
 	} else if blockers := checkoutBlockers(prepared.Blockers); len(blockers) > 0 {
 		return finish(ReviewRunFailed, fmt.Sprintf("sealed checkout blocked: %v", blockers))
@@ -1453,7 +1455,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	}
 	stopSetup()
 	if plan.Purpose == DelegationPurposeReview && plan.Config.Events == DelegationEventsClaudeStreamJSON {
-		policy, _, found, err := s.LoadDelegationPolicy()
+		policy, _, found, err := (DelegationSettings{Root: s.root}).LoadDelegationPolicy()
 		if err != nil {
 			return finish(ReviewRunFailed, "review staging policy unavailable")
 		}
@@ -1564,7 +1566,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, err.Error())
 	}
 	unset := []string{}
-	if policy, _, found, perr := s.LoadDelegationPolicy(); perr == nil && found {
+	if policy, _, found, perr := (DelegationSettings{Root: s.root}).LoadDelegationPolicy(); perr == nil && found {
 		unset = policy.EnvUnset
 	}
 	env, run.EnvRemoved = withoutParentSession(env, unset)
@@ -1596,7 +1598,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	// continuation DraftCheckerSetupLoss).
 	if plan.Purpose == DelegationPurposeReview {
 		checkEnv, err := reviewDraftCheckEnv(func() (string, error) {
-			draftCtx, err := s.reviewDraftContextBriefed(plan.Bundle, plan.Brief.round)
+			draftCtx, err := reviewDraftContextBriefed(s.round, plan.Bundle, plan.Brief.round)
 			if err != nil {
 				return "", err
 			}
@@ -1618,10 +1620,10 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if plan.Config.Session != nil {
 		sessionPattern = plan.Config.Session.Pattern
 	}
-	if live := s.startDelegationLive(run.AttemptID, plan.Config.Events, secrets, sessionPattern, plan.session, safety.StreamBytes); live != nil {
+	if live := startDelegationLive(s.root, run.AttemptID, plan.Config.Events, secrets, sessionPattern, plan.session, safety.StreamBytes); live != nil {
 		tee := io.MultiWriter(combined, live)
 		cmd.Stdout, cmd.Stderr = tee, tee
-		defer func() { _ = os.Remove(delegationLivePath(s.Root, run.AttemptID)) }()
+		defer func() { _ = os.Remove(delegationLivePath(s.root, run.AttemptID)) }()
 		defer live.Close()
 	}
 	// Adapters such as `codex exec` and `claude -p` start children; killing
@@ -1849,7 +1851,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		return finish(ReviewRunFailed, "adapter capture incomplete: stream/output limit or unsafe output file")
 	}
 	captureStage := "session/interrupt recognition"
-	status, failure, captureErr := s.classifyReviewInterruption(&run, plan, transcript, runErr, ctx.Err())
+	status, failure, captureErr := classifyReviewInterruption(s.root, &run, plan, transcript, runErr, ctx.Err())
 	if captureErr == nil {
 		var redactErr error
 		raw := transcript
@@ -1891,7 +1893,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 		if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 			return finish(ReviewRunFailed, err.Error())
 		}
-		if err := s.checkDispatchOrigin(plan); err != nil {
+		if err := s.origin(plan); err != nil {
 			return finish(ReviewRunFailed, "origin changed during interruption: "+err.Error())
 		}
 		if status == ReviewRunInterrupted {
@@ -1924,7 +1926,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err := verifyDispatchWorktreeFor(worktree, plan.SealedCommit, submodules); err != nil {
 		return finish(ReviewRunFailed, err.Error())
 	}
-	if err := s.checkDispatchOrigin(plan); err != nil {
+	if err := s.origin(plan); err != nil {
 		return finish(ReviewRunFailed, "origin or policy changed: "+err.Error())
 	}
 
@@ -1932,7 +1934,7 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if run.Kind == ReviewBriefKindReview {
 		// The round and the draft's account of it are judged when the run
 		// completes, against the rounds before it (R1, R4).
-		round, err := s.ReviewRoundOf(plan.Bundle)
+		round, err := s.round(plan.Bundle)
 		if err != nil {
 			return finish(ReviewRunFailed, "the round of the bundle cannot be derived: "+err.Error())
 		}
@@ -1945,13 +1947,13 @@ func (s Store) RunReviewDispatchContext(parent context.Context, plan DispatchPla
 	if err != nil {
 		return published, err
 	}
-	if why := s.checkDispatchOrigin(plan); why != nil {
+	if why := s.origin(plan); why != nil {
 		late := published
 		late.RunID, late.Path, late.TranscriptDigest, late.TranscriptPath = "", "", "", ""
 		late.Status, late.Failure, late.Supersedes = ReviewRunFailed, why.Error(), published.RunID
 		late.eventsBytes = events
 		late.EndedAt = now().UTC().Format(time.RFC3339Nano)
-		return s.recordReviewRun(late, transcript)
+		return s.record(late, transcript)
 	}
 	return published, nil
 }
@@ -2008,31 +2010,31 @@ func verifyDispatchWorktreeForContext(ctx context.Context, root, commit string, 
 	return nil
 }
 
-func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
+func (s dispatchOrigin) checkDispatchOrigin(plan DispatchPlan) error {
 	// Every origin verification reads objects: the no-fetch prerequisite is
 	// part of each, not only of the one after the agent (batch review round
 	// 9, origin-rechecks-without-guard).
 	if err := RequireGitNeverFetches(); err != nil {
 		return err
 	}
-	origin, err := dispatchWorktreeIdentity(s.Root)
+	origin, err := dispatchWorktreeIdentity(s.root)
 	if err != nil {
 		return err
 	}
 	if plan.OriginWorktree == "" || origin != plan.OriginWorktree {
 		return fmt.Errorf("dispatch origin conflict: worktree identity changed")
 	}
-	if _, err := dispatchRegularInputPath(s.Root, activeDelegationPolicyPath(s.Root)); err != nil {
+	if _, err := dispatchRegularInputPath(s.root, activeDelegationPolicyPath(s.root)); err != nil {
 		return err
 	}
-	policy, found, err := s.LoadReviewersPolicyFor(plan.Brief.Kind)
+	policy, found, err := s.loadReviewersPolicyFor(plan.Brief.Kind)
 	if err != nil {
 		return fmt.Errorf("dispatch adapter policy unavailable: %w", err)
 	}
 	if !found || !reflect.DeepEqual(policy.Adapters[plan.Adapter], plan.Config) {
 		return fmt.Errorf("dispatch origin stale: reviewer adapter policy changed")
 	}
-	if !runCheckoutMatches(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis) || plan.Brief.BundleID != plan.Bundle.BundleID || plan.Brief.BundleDigest != plan.Bundle.BundleDigest {
+	if !runCheckoutMatches(s.root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis) || plan.Brief.BundleID != plan.Bundle.BundleID || plan.Brief.BundleDigest != plan.Bundle.BundleDigest {
 		return fmt.Errorf("dispatch input conflict: plan does not identify its sealed bundle")
 	}
 	// A handoff brief is the generated brief followed by its section; the
@@ -2070,10 +2072,10 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 	if !ok || digestBytes([]byte(body)) != plan.Brief.Digest {
 		return fmt.Errorf("dispatch input conflict: brief digest changed")
 	}
-	if _, err := snapshotGit(s.Root, "rev-parse", "--verify", "HEAD"); err != nil {
+	if _, err := snapshotGit(s.root, "rev-parse", "--verify", "HEAD"); err != nil {
 		return err
 	}
-	if _, err := gitChangedPaths(s.Root); err != nil {
+	if _, err := gitChangedPaths(s.root); err != nil {
 		return err
 	}
 	digest, err := reviewBundlePayloadDigest(plan.Bundle.Payload)
@@ -2081,10 +2083,10 @@ func (s Store) checkDispatchOrigin(plan DispatchPlan) error {
 		return fmt.Errorf("dispatch input conflict: bundle payload no longer matches its sealed digest")
 	}
 	// Inspect types and bytes before a freshness reader can follow an input.
-	if err := verifyBundleMaterialization(s.Root, plan.materialBundle(s.Root)); err != nil {
+	if err := verifyBundleMaterialization(s.root, plan.materialBundle(s.root)); err != nil {
 		return err
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.root, plan.SealedCommit, materialEntriesFor(s.root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
 		return fmt.Errorf("source materialization differs: %s", mismatch)
 	}
 	if reason := s.dispatchNoLongerGoverns(plan); reason != "" {
@@ -2416,15 +2418,15 @@ func identifiedReviewRun(run ReviewRun, transcript []byte) (ReviewRun, []byte) {
 	return run, events
 }
 
-func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, error) {
+func (s RunWriter) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, error) {
 	run, events := identifiedReviewRun(run, transcript)
 	// A run is kept where its bundle is (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
-	place, err := Evidence(s).reviewRunPlaceFor(run.BundleID, run.RunID)
+	place, err := s.evidence.reviewRunPlaceFor(run.BundleID, run.RunID)
 	if err != nil {
 		return ReviewRun{}, err
 	}
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, place.Dir, true)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, place.Dir, true)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -2446,7 +2448,7 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 	// after the witness completes when the same content is recorded again
 	// (spec pose-review-run-reaps-lingering-reviewer-processes, review round
 	// 14, N5).
-	if err := publishLedgerJSON(s.Root, place.Witness, witness); err != nil {
+	if err := publishLedgerJSON(s.root, place.Witness, witness); err != nil {
 		return ReviewRun{}, err
 	}
 	if err := afterRunWitnessPublished(run); err != nil {
@@ -2480,7 +2482,7 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 				payload["release_at"] = run.Interruption.ResetAt
 			}
 		}
-		s.emitActivity(kind, activitySpecOf(run.Scope), payload, run.RunID)
+		emitActivity(s.activity, kind, activitySpecOf(run.Scope), payload, run.RunID)
 	}
 	return run, nil
 }
@@ -2488,8 +2490,8 @@ func (s Store) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun, err
 // dispatchBundleAndPolicyHold is what of a dispatch's governance does not
 // depend on the scope's current subject: the reviewed bundle is unchanged and
 // the policy is the one the dispatch read.
-func (s Store) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
-	current, err := Evidence(s).LoadReviewBundle(plan.Bundle.BundleID)
+func (s dispatchOrigin) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
+	current, err := s.loadBundle(plan.Bundle.BundleID)
 	if err != nil {
 		return "stale: the bundle the run reviewed can no longer be read: " + err.Error()
 	}
@@ -2501,23 +2503,23 @@ func (s Store) dispatchBundleAndPolicyHold(plan DispatchPlan) string {
 	if !directoryDigestKnown(plan.PolicyDigest) {
 		return "stale: the dispatch has no readable policy baseline (" + plan.PolicyDigest + ")"
 	}
-	if now := directoryDigestIn(s.fsys(), InstancePath(s.Root, "policy")); now != plan.PolicyDigest {
+	if now := directoryDigestIn(s.files, InstancePath(s.root, "policy")); now != plan.PolicyDigest {
 		// A run recorded before pose update converted reviewers.json keeps its
 		// baseline while delegation.json is exactly that conversion (D7).
-		if before, ok := s.migratedPolicyBaseline(); !ok || before != plan.PolicyDigest {
+		if before, ok := migratedPolicyBaseline(s.root, s.files); !ok || before != plan.PolicyDigest {
 			return "stale: the policy changed or can no longer be read whole while the run was going (" + now + ")"
 		}
 	}
 	return ""
 }
 
-func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
+func (s dispatchOrigin) dispatchNoLongerGoverns(plan DispatchPlan) string {
 	if why := s.dispatchBundleAndPolicyHold(plan); why != "" {
 		return why
 	}
 	// Every sealed bundle of the scope must have been read: one that cannot be read may be
 	// the one that superseded this.
-	read, readErr := s.ReadReviewBundles(plan.Brief.Scope)
+	read, readErr := s.readReviewBundles(plan.Brief.Scope)
 	if readErr != nil {
 		return "stale: the bundles of the scope could not be read: " + readErr.Error()
 	}
@@ -2526,7 +2528,7 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 	}
 	// The bundle governs while the inputs it sealed are the ones the repository has now:
 	// the semantic digest of today's preparation, not the order of identifiers.
-	prepared, prepErr := s.PrepareReviewBundle(plan.Brief.Scope)
+	prepared, prepErr := s.prepareReviewBundle(plan.Brief.Scope)
 	if prepErr != nil {
 		return "stale: the inputs of the scope could not be prepared again: " + prepErr.Error()
 	}
@@ -2546,12 +2548,12 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 	// The digest of a file is its bytes; the mode the commit recorded is part of what was
 	// sealed, and a status that is told to ignore modes cannot be the witness of it.
 	// The revision of the source must be readable: an unreadable HEAD is not a HEAD that did not move.
-	if hasGitMetadata(s.Root) {
-		if _, headErr := ReadGitHead(s.Root); headErr != nil && !errors.Is(headErr, ErrGitUnavailable) {
+	if hasGitMetadata(s.root) {
+		if _, headErr := ReadGitHead(s.root); headErr != nil && !errors.Is(headErr, ErrGitUnavailable) {
 			return "stale: the revision of the source could not be read: " + headErr.Error()
 		}
 	}
-	if mismatch := sourceMaterializationDiffers(s.Root, plan.SealedCommit, materialEntriesFor(s.Root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
+	if mismatch := sourceMaterializationDiffers(s.root, plan.SealedCommit, materialEntriesFor(s.root, plan.Bundle, plan.SealedCommit, plan.checkoutBasis, plan.batchTouched)); mismatch != "" {
 		return "stale: the source file " + mismatch + " differs from what the sealed commit records"
 	}
 	return ""
@@ -2561,7 +2563,7 @@ func (s Store) dispatchNoLongerGoverns(plan DispatchPlan) string {
 // run completed with a safe record, no other run superseded it, the persisted record is the
 // copy in hand, its transcript is intact and the bundle it names reads with the digest, scope
 // and sealed commit it recorded. It asks nothing of the repository as it is now.
-func (s Store) ReviewRunRecordStands(run ReviewRun) string {
+func (s ReviewRunReader) ReviewRunRecordStands(run ReviewRun) string {
 	if why := reviewSafetyConflict(run); why != "" {
 		return why
 	}
@@ -2597,15 +2599,15 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 	if !reflect.DeepEqual(a, b) {
 		return "the record of the run differs from the copy that is being consulted"
 	}
-	if why := s.reviewRunTranscriptIntact(*persisted); why != "" {
+	if why := s.transcripts.reviewRunTranscriptIntact(*persisted); why != "" {
 		return why
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
+	bundle, err := s.evidence.LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return "the bundle of the run can no longer be read: " + err.Error()
 	}
 	// The record says what it reviewed; what it says must be what the bundle is.
-	if run.BundleDigest != bundle.BundleDigest || run.Scope != bundle.Payload.Scope.Ref || !runCheckoutMatches(s.Root, bundle, run.SealedCommit, run.CheckoutBasis) {
+	if run.BundleDigest != bundle.BundleDigest || run.Scope != bundle.Payload.Scope.Ref || !runCheckoutMatches(s.root, bundle, run.SealedCommit, run.CheckoutBasis) {
 		return "the run record does not describe the bundle it names (bundle digest, scope or sealed commit differ)"
 	}
 	return ""
@@ -2614,39 +2616,30 @@ func (s Store) ReviewRunRecordStands(run ReviewRun) string {
 // ReviewRunStillGoverns says why a run no longer governs its scope as the repository is now,
 // or "": its record stands, Git answers, the persisted review inputs still materialize and the
 // bundle it reviewed is still what the scope prepares.
-func (s Store) ReviewRunStillGoverns(run ReviewRun) string {
-	why, bundle := s.reviewRunGovernsBesideItsSubject(run)
+func (s RunProvenance) ReviewRunStillGoverns(run ReviewRun) string {
+	why, bundle := s.reviewRunGoverns(run, false)
 	if why != "" {
 		return why
 	}
-	return s.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
+	return s.origin.dispatchNoLongerGoverns(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
 		PolicyDigest: run.PolicyDigest})
-}
-
-// reviewRunGovernsBesideItsSubject runs every check of ReviewRunStillGoverns
-// that does not compare the run's bundle with what the scope prepares now:
-// the record, the origin's identity and HEAD, the persisted inputs'
-// materialization, the bundle and the policy. An approval that carries over
-// other scopes' changes waives only that comparison (batch round 27, RC-02).
-func (s Store) reviewRunGovernsBesideItsSubject(run ReviewRun) (string, ReviewBundle) {
-	return s.reviewRunGoverns(run, false)
 }
 
 // reviewRunGoverns is the check of a run's governance apart from today's
 // subject; carried, the persisted inputs are verified against the commit the
 // run sealed, not the worktree, whose files other scopes' commits changed
 // (batch round 27, RC-02).
-func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBundle) {
-	if why := s.ReviewRunRecordStands(run); why != "" {
+func (s RunProvenance) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBundle) {
+	if why := s.runs.ReviewRunRecordStands(run); why != "" {
 		return why, ReviewBundle{}
 	}
-	if _, err := dispatchWorktreeIdentity(s.Root); err != nil {
+	if _, err := dispatchWorktreeIdentity(s.origin.root); err != nil {
 		return "origin Git identity unknown: " + err.Error(), ReviewBundle{}
 	}
-	if _, err := ReadGitHead(s.Root); err != nil {
+	if _, err := ReadGitHead(s.origin.root); err != nil {
 		return "origin HEAD unknown: " + err.Error(), ReviewBundle{}
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
+	bundle, err := s.origin.loadBundle(run.BundleID)
 	if err != nil {
 		return "the bundle of the run can no longer be read: " + err.Error(), ReviewBundle{}
 	}
@@ -2656,7 +2649,7 @@ func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBund
 	if err := RequireGitNeverFetches(); err != nil {
 		return "persisted review inputs cannot be checked without fetching: " + err.Error(), ReviewBundle{}
 	}
-	material := batchMaterialBundle(s.Root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)
+	material := batchMaterialBundle(s.origin.root, bundle, run.SealedCommit, run.CheckoutBasis, run.BatchTouched)
 	verify := verifyBundleMaterialization
 	if carried {
 		// The sealed commit's objects are the inputs; the live checkout is
@@ -2665,23 +2658,23 @@ func (s Store) reviewRunGoverns(run ReviewRun, carried bool) (string, ReviewBund
 		// behind the carry (batch round 30, C43). The reads go through the
 		// store's operation capture (C46).
 		verify = func(root string, b ReviewBundle) error {
-			if err := verifyBundleAtCommitIn(s.fsys(), root, b, run.SealedCommit); err != nil {
+			if err := verifyBundleAtCommitIn(s.origin.files, root, b, run.SealedCommit); err != nil {
 				return err
 			}
 			head, err := ReadGitHead(root)
 			if err != nil {
 				return err
 			}
-			if mismatch := liveCheckoutDiffersFromHead(s.fsys(), root, head, b.Payload.Subject.Entries); mismatch != "" {
+			if mismatch := liveCheckoutDiffersFromHead(s.origin.files, root, head, b.Payload.Subject.Entries); mismatch != "" {
 				return fmt.Errorf("the checkout differs from HEAD at %s", mismatch)
 			}
 			return nil
 		}
 	}
-	if err := verify(s.Root, material); err != nil {
+	if err := verify(s.origin.root, material); err != nil {
 		return "persisted review inputs no longer materialize: " + err.Error(), ReviewBundle{}
 	}
-	return s.dispatchBundleAndPolicyHold(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
+	return s.origin.dispatchBundleAndPolicyHold(DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: run.Scope}, SealedCommit: run.SealedCommit, checkoutBasis: run.CheckoutBasis, batchTouched: run.BatchTouched,
 		PolicyDigest: run.PolicyDigest}), bundle
 }
 
@@ -2748,7 +2741,7 @@ func outputFileIsNoAnswer(raw []byte, err error) bool {
 // test can tell one read per object from one per consumer.
 var transcriptVerificationReads atomic.Int64
 
-func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
+func (s runTranscripts) reviewRunTranscriptIntact(run ReviewRun) string {
 	// One verification per operation, whichever caller asks (scope
 	// selection, a review round, provenance); each producer still observes
 	// the transcript through its own files, so the final audit attributes a
@@ -2759,12 +2752,12 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 	// reused only for the object this consumer's stat names, so one charge
 	// is one read (batch round 28, N901).
 	target := run.TranscriptPath
-	if moved, err := Evidence(s).ResolveRelocatedPath(run.TranscriptPath); err == nil {
+	if moved, err := s.resolve(run.TranscriptPath); err == nil {
 		target = moved
 	}
-	full := filepath.Join(s.Root, filepath.FromSlash(target))
-	observed, statErr := s.fsys().Lstat(full)
-	ledger, _ := s.operationTranscriptBudget()
+	full := filepath.Join(s.root, filepath.FromSlash(target))
+	observed, statErr := s.files.Lstat(full)
+	ledger, _ := operationTranscriptBudget(s.files, s.inventory)
 	key, identified := "", false
 	if statErr == nil && ledger != nil {
 		key, identified = transcriptObjectKey(full, observed)
@@ -2774,12 +2767,12 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 			return why
 		}
 	}
-	problem, err := viewScopedValue(s.fsys(), "transcript\x00"+filepath.Clean(s.Root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() string {
+	problem, err := viewScopedValue(s.files, "transcript\x00"+filepath.Clean(s.root)+"\x00"+run.TranscriptPath+"\x00"+run.TranscriptDigest, func() string {
 		return s.checkReviewRunTranscript(run)
 	})
 	if err == nil && identified {
 		// Recorded only when the object is still the one observed.
-		if again, err := s.fsys().Lstat(full); err == nil {
+		if again, err := s.files.Lstat(full); err == nil {
 			if now, ok := transcriptObjectKey(full, again); ok && now == key {
 				ledger.recordVerified(key, run.TranscriptDigest, problem)
 			}
@@ -2794,20 +2787,20 @@ func (s Store) reviewRunTranscriptIntact(run ReviewRun) string {
 
 // checkReviewRunTranscript reads a run's transcript and checks it against
 // the digest the run names; it returns the problem, or "".
-func (s Store) checkReviewRunTranscript(run ReviewRun) string {
+func (s runTranscripts) checkReviewRunTranscript(run ReviewRun) string {
 	transcriptVerificationReads.Add(1)
-	full := filepath.Join(s.Root, filepath.FromSlash(run.TranscriptPath))
-	files := s.fsys()
+	full := filepath.Join(s.root, filepath.FromSlash(run.TranscriptPath))
+	files := s.files
 	// A transcript moved by the engine is found through the relocation
 	// journal; the run keeps the path it was sealed with (spec
 	// pose-instance-relocation-journal).
 	// The ADR's order, as the bundle reader follows it: the recorded path,
 	// then the journal, then the layout spelling (batch review round 3,
 	// journal-precedence).
-	moved, rerr := Evidence(s).ResolveRelocatedPath(run.TranscriptPath)
+	moved, rerr := s.resolve(run.TranscriptPath)
 	switch {
 	case rerr == nil:
-		full = filepath.Join(s.Root, filepath.FromSlash(moved))
+		full = filepath.Join(s.root, filepath.FromSlash(moved))
 	case !errors.Is(rerr, fs.ErrNotExist):
 		// A conflicting, mismatched or malformed move is not a missing
 		// transcript: say which (batch review, lost-diagnostic).
@@ -2842,11 +2835,11 @@ func (s Store) checkReviewRunTranscript(run ReviewRun) string {
 		// (spec pose-instance-io-is-bound-to-the-checked-object R3).
 		// The path the native filesystem would open: a layout-v1 spelling
 		// is mapped as nativeFiles.Open maps it.
-		rel, err := filepath.Rel(s.Root, layoutPath(full))
+		rel, err := filepath.Rel(s.root, layoutPath(full))
 		if err != nil {
 			return "the transcript of the run cannot be inspected: " + err.Error()
 		}
-		dir, err := OpenInstanceDir(s.Root, filepath.ToSlash(filepath.Dir(rel)), false)
+		dir, err := OpenInstanceDir(s.root, filepath.ToSlash(filepath.Dir(rel)), false)
 		if err != nil {
 			return "the transcript of the run cannot be inspected: " + err.Error()
 		}
@@ -3347,7 +3340,7 @@ func runtimeSourceOf(prior ReviewRun) string {
 // that continues its thread, whose session saw that checkout; the attempt
 // otherwise. The second value says why a continued round could not take the
 // previous round's name (spec pose-review-resume-residuals R2).
-func (s Store) runtimeSourceFor(plan DispatchPlan, attemptID string) (string, string) {
+func runtimeSourceFor(readRuns reviewRunsReader, plan DispatchPlan, attemptID string) (string, string) {
 	if plan.predecessor != nil {
 		return runtimeSourceOf(*plan.predecessor), ""
 	}
@@ -3359,7 +3352,7 @@ func (s Store) runtimeSourceFor(plan DispatchPlan, attemptID string) (string, st
 	if plan.group != nil && plan.group.Prior != nil && plan.thread.From == plan.group.Prior.RunID {
 		return runtimeSourceOf(*plan.group.Prior), ""
 	}
-	runs, lost, err := s.ReadReviewRuns("")
+	runs, lost, err := readRuns("")
 	source := runtimeSourceAmong(plan, attemptID, runs)
 	switch {
 	case err != nil:
@@ -3454,7 +3447,7 @@ func reviewRunRuntimeDirFree(attemptID, verb string) error {
 // appears meanwhile means another resume holds it: the continuation is
 // pending. Otherwise the directory belongs to no run of the attempt, and the
 // resume is refused with nothing claimed.
-func (s Store) takeContinuationRuntimeDir(ctx context.Context, plan DispatchPlan) (string, error) {
+func takeContinuationRuntimeDir(projectRoot string, readRuns reviewRunsReader, ctx context.Context, plan DispatchPlan) (string, error) {
 	source := runtimeSourceOf(*plan.predecessor)
 	if _, ok := reviewRunRuntimeDirPath(source); !ok {
 		return "", nil
@@ -3467,7 +3460,7 @@ func (s Store) takeContinuationRuntimeDir(ctx context.Context, plan DispatchPlan
 		return "", err
 	}
 	// The resume that took it claims right after; look for that claim.
-	existing, pending := s.awaitContinuationClaim(ctx, *plan.predecessor)
+	existing, pending := awaitContinuationClaim(projectRoot, readRuns, ctx, *plan.predecessor)
 	if pending != nil {
 		return "", pending
 	}
@@ -3530,13 +3523,13 @@ func (c *continuationRecorded) Error() string {
 // pending one while it runs, or neither when no claim appears. It reads the
 // ledger only once a claim file is there, and stops when ctx ends (spec
 // pose-review-resume-residuals R1).
-func (s Store) awaitContinuationClaim(ctx context.Context, prior ReviewRun) (*ReviewRun, *PendingReviewContinuation) {
+func awaitContinuationClaim(projectRoot string, readRuns reviewRunsReader, ctx context.Context, prior ReviewRun) (*ReviewRun, *PendingReviewContinuation) {
 	beforeContinuationAwait()
-	claim := filepath.Join(s.Root, continuationPath(prior.RunID, false))
+	claim := filepath.Join(projectRoot, continuationPath(prior.RunID, false))
 	for i := 0; i < 20; i++ {
 		if _, err := os.Lstat(claim); err == nil {
-			if runs, _, err := s.ReadReviewRuns(""); err == nil {
-				existing, e := existingReviewContinuation(s.Root, prior, runs)
+			if runs, _, err := readRuns(""); err == nil {
+				existing, e := existingReviewContinuation(projectRoot, prior, runs)
 				var pending *PendingReviewContinuation
 				if errors.As(e, &pending) {
 					return nil, pending
@@ -3601,7 +3594,7 @@ func materialEntriesAt(root string, b ReviewBundle) []ReviewBundleSubjectEntry {
 // when the continued session's checkout path was taken after the plan: the
 // thread records why, the group section leaves the brief, and the provenance
 // is prepared again for the command of a new session.
-func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, why, where string) error {
+func startFreshAfterLostSession(projectRoot string, sourceFS Files, readPolicy func(string) (ReviewersPolicy, bool, error), plan *DispatchPlan, run *ReviewRun, why, where string) error {
 	from := ""
 	if plan.thread != nil {
 		from = plan.thread.From
@@ -3616,18 +3609,18 @@ func (s Store) startFreshAfterLostSession(plan *DispatchPlan, run *ReviewRun, wh
 		plan.Brief.Text = strings.TrimSuffix(plan.Brief.Text, plan.groupSection)
 		plan.groupSection = ""
 	}
-	policy, _, err := s.LoadReviewersPolicyFor(plan.Brief.Kind)
+	policy, _, err := readPolicy(plan.Brief.Kind)
 	if err != nil {
 		return err
 	}
-	provenance, err := s.prepareRunProvenance(*plan, policy)
+	provenance, err := prepareRunProvenance(projectRoot, sourceFS, *plan, policy)
 	if err != nil {
 		return err
 	}
 	plan.provenance, run.Provenance, run.Thread = provenance, provenance, plan.thread
 	// The new session is launched only once the active marker no longer
 	// claims the continuation (review round 19).
-	return s.setDelegationMarkerContinuation(run.AttemptID, "")
+	return setDelegationMarkerContinuation(projectRoot, run.AttemptID, "")
 }
 
 // removeEmptyRuntimeDir is the cleanup of a runtime directory a run created
@@ -3673,12 +3666,12 @@ const transcriptBudgetSpent = "run transcript verification exceeds the operation
 // pose-inventory-reads-share-one-allowance R1, batch round 14 N710). Its
 // bytes come from the operation's inventory allowance, the counter the JSON
 // records draw from (batch round 23, Allowance4Aggregate).
-func (s Store) operationTranscriptBudget() (*transcriptBudget, error) {
+func operationTranscriptBudget(sourceFS Files, inventory *reviewInventoryBudget) (*transcriptBudget, error) {
 	// The ledger lives with the allowance it charges: whoever shares the
 	// allowance, an operation or a standalone store that took one with
 	// WithReviewInventory, shares the ledger, so a transcript is charged and
 	// verified once across their reads (batch round 27, N802).
-	inventory := s.reviewInventory()
+	inventory = reviewInventory(sourceFS, inventory)
 	inventory.mu.Lock()
 	defer inventory.mu.Unlock()
 	if inventory.transcripts == nil {
@@ -3807,12 +3800,12 @@ func reviewDraftCheckEnv(context func() (string, error), executable func() (stri
 // request, the brief preview and the dispatch all render it here, so the
 // digest a request binds is the digest the dispatch checks (batch round 15,
 // convergence N1). It returns the notes the brief carries.
-func (s Store) RenderDispatchBrief(target, kind, notes string) (ReviewBrief, string, error) {
+func (s BriefRenderer) RenderDispatchBrief(target, kind, notes string) (ReviewBrief, string, error) {
 	brief, err := s.RenderReviewBrief(target, kind, notes)
 	if err != nil {
 		return ReviewBrief{}, notes, err
 	}
-	policy, perr := s.GetReviewPolicy()
+	policy, perr := s.policy()
 	if perr != nil || policy.Convergence == nil {
 		return brief, notes, nil
 	}
@@ -3878,4 +3871,52 @@ func selectReviewAnswer(run *ReviewRun, raw []byte, outputErr error, events stri
 		return final, true
 	}
 	return final, false
+}
+
+type dispatchOrigin struct {
+	loadReviewersPolicyFor func(kind string) (ReviewersPolicy, bool, error)
+	prepareReviewBundle    func(ref string) (ReviewBundle, error)
+	readReviewBundles      func(scope string) (ReviewBundlesRead, error)
+	root                   string
+	files                  Files
+	loadBundle             func(string) (ReviewBundle, error)
+}
+
+func dispatchOriginFor(s Store) dispatchOrigin {
+	return dispatchOrigin{
+		loadReviewersPolicyFor: ReviewSettingsFor(s.Root, s.FS).LoadReviewersPolicyFor,
+		prepareReviewBundle:    Bundles(s).PrepareReviewBundle,
+		readReviewBundles:      ReviewArchiveFor(s).ReadReviewBundles,
+		root:                   s.Root,
+		files:                  FilesOrNative(s.FS),
+		loadBundle:             Evidence(s).LoadReviewBundle,
+	}
+}
+
+// Keep the producer's files for observations and the operation's shared
+// inventory for accounting. A new reader must not reset the allowance.
+type runTranscripts struct {
+	keyedEvidence func() (keyedEvidenceIndex, error)
+
+	root          string
+	files         Files
+	inventory     *reviewInventoryBudget
+	resolve       func(string) (string, error)
+	readWitnessed func(string, *[]ReviewRun) ([]ReviewRun, []string, error)
+}
+
+func runTranscriptsFor(s Store) runTranscripts {
+	return transcriptsForScan(s, Evidence(s))
+}
+
+func transcriptsForScan(s Store, ledger EvidenceLedger) runTranscripts {
+	return runTranscripts{
+		keyedEvidence: ledger.keyedEvidence,
+
+		root: s.Root, files: FilesOrNative(s.FS), inventory: s.capture.inventory,
+		resolve: ledger.ResolveRelocatedPath,
+		readWitnessed: func(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
+			return reviewRunsForScan(s, ledger.keyedScan).readReviewRunsWitnessed(scope, witnessed)
+		},
+	}
 }

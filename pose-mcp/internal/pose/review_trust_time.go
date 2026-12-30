@@ -20,34 +20,42 @@ type ReviewTrustTime struct {
 	CurrentBlockers         []string `json:"current_blockers,omitempty"`
 }
 
-func (s Store) reviewClock() time.Time {
-	if s.reviewTime != nil {
-		return *s.reviewTime
+func reviewClock(observed *time.Time) time.Time {
+	if observed != nil {
+		return *observed
 	}
 	return engineEffects().Now().UTC()
 }
 
-func (s Store) atReviewTime(now time.Time) Store {
+// Copies share the clock and traversal of a verification. Choosing a
+// different clock starts a separate traversal without changing the caller.
+type reviewContext struct {
+	onVerify func(scope string)
+	at       *time.Time
+	reuse    *reviewReuseTraversal
+}
+
+func atReviewTime(s Store, now time.Time) Store {
 	now = now.UTC()
-	s.reviewTime = &now
-	s.reviewReuse = nil
+	s.review.at = &now
+	s.review.reuse = nil
 	return s
 }
 
 // VerifyReviewBundleAt supplies one explicit clock for all consumers of this
 // verification. It changes no stored record or authorization policy.
-func (s Store) VerifyReviewBundleAt(scope string, now time.Time) (ReviewBundleVerification, error) {
-	return s.atReviewTime(now).VerifyReviewBundle(scope)
+func (s BundleVerifier) VerifyReviewBundleAt(scope string, now time.Time) (ReviewBundleVerification, error) {
+	return s.begin(&now).verify(scope)
 }
 
-func (s Store) reviewOperation() Store {
-	if s.reviewTime == nil {
-		now := s.reviewClock()
-		s.reviewTime = &now
+func reviewOperation(s Store) Store {
+	if s.review.at == nil {
+		now := reviewClock(s.review.at)
+		s.review.at = &now
 	}
-	s.noteOperationClock(*s.reviewTime)
-	if s.reviewReuse == nil {
-		s.reviewReuse = newReviewReuseTraversal()
+	noteOperationClock(FilesOrNative(s.FS), *s.review.at)
+	if s.review.reuse == nil {
+		s.review.reuse = newReviewReuseTraversal()
 	}
 	return s
 }
@@ -105,14 +113,14 @@ func reviewNewOperationTimeBlockers(att ReviewAttestation, now time.Time) []stri
 	return blockers
 }
 
-func (s Store) reviewAuthorityTime(att ReviewAttestation) ReviewTrustTime {
-	now := s.reviewClock()
+func (s attestationAuthority) reviewAuthorityTime(att ReviewAttestation) ReviewTrustTime {
+	now := reviewClock(s.reviewTime)
 	out := ReviewTrustTime{TimeBasis: "legacy-editable-attested-at", HistoricalValidity: "not-established", CurrentValidity: "not-evaluated", CurrentTrust: "not-verified", HistoricalAuthorization: "not-established", HistoricalAt: att.AttestedAt, CurrentBasis: "operation-clock"}
 	if att.Authority == nil && att.Envelope == nil {
 		return out
 	}
 	out.CurrentBlockers = reviewNewOperationTimeBlockers(att, now)
-	s.noteClaimHorizon(att.Authority, now)
+	noteClaimHorizon(s.files, att.Authority, now)
 	if err := s.verifyStoredReviewAttestationSignature(att); err != nil || att.Envelope == nil {
 		out.HistoricalBlockers = []string{"historical claim lacks authenticated time under current issuer trust"}
 		out.CurrentBlockers = append(out.CurrentBlockers, out.HistoricalBlockers...)
@@ -142,4 +150,19 @@ func (s Store) reviewAuthorityTime(att ReviewAttestation) ReviewTrustTime {
 		out.CurrentValidity = "invalid-claim"
 	}
 	return out
+}
+
+// Bind historical authority and current trust to one operation clock.
+type attestationAuthority struct {
+	root                     string
+	files                    Files
+	reviewTime               *time.Time
+	legacyCoverage           func() SourceCoverage
+	verifyEnvelope           func(ReviewAttestationEnvelope) (ReviewAttestation, error)
+	verifyRunReviewReference func(ReviewBundle, ReviewAttestation) (ReviewRunAssurance, error)
+}
+
+func attestationAuthorityFor(s Store) attestationAuthority {
+	return attestationAuthority{root: s.Root, files: FilesOrNative(s.FS), reviewTime: s.review.at,
+		legacyCoverage: LegacyLedgers(s).LegacyLedgerCoverage, verifyEnvelope: Attestations(s).VerifyReviewAttestationEnvelope, verifyRunReviewReference: Provenance(s).verifyRunReviewReference}
 }

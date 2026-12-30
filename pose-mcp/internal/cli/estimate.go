@@ -49,7 +49,7 @@ func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
 	if previous != "" {
 		e, err = pose.EstimateFromCheckout(store, scope, previous, core.SystemClock().Now())
 	} else {
-		e, err = store.EstimateThroughput(scope, core.SystemClock().Now(), prior)
+		e, err = pose.FlowFor(store).EstimateThroughput(scope, core.SystemClock().Now(), prior)
 	}
 	if err != nil {
 		fmt.Fprintln(stderr, err)

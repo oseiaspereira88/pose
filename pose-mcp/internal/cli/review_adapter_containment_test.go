@@ -21,7 +21,7 @@ func TestAdapterContainmentCLIRealDispatchAndDisclosure(t *testing.T) {
 	if _, out := runPose(t, root, "review", "verify", "spec:alpha"); !strings.Contains(out, "review_verify.safety.") || !strings.Contains(out, "trusted local executable required") {
 		t.Fatal(out)
 	}
-	runs, lost, err := (pose.Store{Root: root}).ReadReviewRuns("")
+	runs, lost, err := pose.ReviewRuns(pose.Store{Root: root}).ReadReviewRuns("")
 	if err != nil || len(lost) > 0 || len(runs) != 1 || runs[0].Safety == nil {
 		t.Fatal(runs, lost, err)
 	}
@@ -57,7 +57,7 @@ func TestAdapterContainmentCLICleanupFailureIsRetainedAndNotApproval(t *testing.
 		t.Fatal(code, out)
 	}
 	s := pose.Store{Root: root}
-	runs, lost, err := s.ReadReviewRuns("")
+	runs, lost, err := pose.ReviewRuns(s).ReadReviewRuns("")
 	if err != nil || len(lost) > 0 || len(runs) != 1 || runs[0].Status != pose.ReviewRunCompleted || runs[0].Safety.Operation.Outcome != pose.OutcomeFailed {
 		t.Fatal(runs, lost, err)
 	}
@@ -68,13 +68,13 @@ func TestAdapterContainmentCLICleanupFailureIsRetainedAndNotApproval(t *testing.
 	if stat, err := os.Stat(orphan); err != nil || !stat.IsDir() {
 		t.Fatal("fixture orphan was hidden", err)
 	}
-	if why := s.ReviewRunStillGoverns(runs[0]); !strings.Contains(why, "cleanup") {
+	if why := pose.Provenance(s).ReviewRunStillGoverns(runs[0]); !strings.Contains(why, "cleanup") {
 		t.Fatal(why)
 	}
 	if _, out := runPose(t, root, "review", "verify", "spec:alpha"); !strings.Contains(out, "draft=unknown") {
 		t.Fatal("cleanup failure disclosed approval", out)
 	}
-	metrics, err := s.Insights("workflow", 0)
+	metrics, err := pose.FlowFor(s).Insights("workflow", 0)
 	if err != nil || metrics.DelegatedReview.ByBundle[0].ApprovedDrafts != 0 {
 		t.Fatal(metrics, err)
 	}

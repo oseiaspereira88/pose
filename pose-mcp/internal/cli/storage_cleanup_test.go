@@ -175,10 +175,10 @@ func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
 	artifactGit(t, root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "fixture")
 	s := pose.Store{Root: root}
 	cp := pose.CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
-	if err := s.WriteCloseoutCheckpoint(cp); err != nil {
+	if err := pose.Checkpoints(s).WriteCloseoutCheckpoint(cp); err != nil {
 		t.Fatal(err)
 	}
-	args := []string{"cleanup", "--select", s.InspectCloseoutCheckpoint(cp.Scope).Path, "--json"}
+	args := []string{"cleanup", "--select", pose.Checkpoints(s).InspectCloseoutCheckpoint(cp.Scope).Path, "--json"}
 	run := func(extra ...string) pose.CleanupPlan {
 		var out bytes.Buffer
 		var p pose.CleanupPlan
@@ -220,7 +220,7 @@ func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
 	}
 	got := run("--restore", "--apply", "--expect-plan", recovery.Digest)
 	checkLog(recovery, "restored")
-	if got.Action != "restored" || s.InspectCloseoutCheckpoint(cp.Scope).State != pose.CheckpointValid {
+	if got.Action != "restored" || pose.Checkpoints(s).InspectCloseoutCheckpoint(cp.Scope).State != pose.CheckpointValid {
 		t.Fatal(got)
 	}
 }

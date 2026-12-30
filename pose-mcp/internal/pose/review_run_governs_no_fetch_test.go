@@ -18,7 +18,7 @@ func TestARunsStandingIsNotCheckedByFetching(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if why := s.ReviewRunStillGoverns(run); why != "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why != "" {
 		t.Fatalf("control: %s", why)
 	}
 	saved := gitHonorsNoLazyFetch
@@ -27,7 +27,7 @@ func TestARunsStandingIsNotCheckedByFetching(t *testing.T) {
 	if out, err := exec.Command("git", "-C", s.Root, "config", "remote.origin.promisor", "true").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	if why := s.ReviewRunStillGoverns(run); !strings.Contains(why, "without fetching") {
+	if why := Provenance(s).ReviewRunStillGoverns(run); !strings.Contains(why, "without fetching") {
 		t.Fatalf("a partial repository with a fetching Git was read: %q", why)
 	}
 }

@@ -37,22 +37,22 @@ func intentEvent(e ActionEvent) ActionEvent {
 	return e
 }
 func intentDigest(i actionSupersessionIntent) string { i.Digest = ""; d, _ := digestJSON(i); return d }
-func (s Store) readActionIntent(id string) (*actionSupersessionIntent, error) {
-	if err := s.checkActionJournal(id); err != nil {
+func readActionIntent(projectRoot string, sourceFS Files, id string) (*actionSupersessionIntent, error) {
+	if err := checkActionJournal(projectRoot, sourceFS, id); err != nil {
 		return nil, err
 	}
-	path := actionIntentPath(s.Root, id)
-	if err := validateProjectPathIn(s.fsys(), s.Root, filepath.Join(actionDir, "supersessions", id+".json")); err != nil {
+	path := actionIntentPath(projectRoot, id)
+	if err := validateProjectPathIn(sourceFS, projectRoot, filepath.Join(actionDir, "supersessions", id+".json")); err != nil {
 		return nil, err
 	}
-	st, err := s.fsys().Lstat(path)
+	st, err := sourceFS.Lstat(path)
 	if err != nil {
 		return nil, err
 	}
 	if !st.Mode().IsRegular() || st.Size() > maxActionIntentBytes {
 		return nil, fmt.Errorf("%w: intent must be a regular file within 64 KiB", ErrActionRecoveryUnknown)
 	}
-	file, err := s.fsys().Open(path)
+	file, err := sourceFS.Open(path)
 	if err != nil {
 		return nil, err
 	}
@@ -80,21 +80,21 @@ func (s Store) readActionIntent(id string) (*actionSupersessionIntent, error) {
 	}
 	return &i, nil
 }
-func (s Store) withActionRecovery(v ActionRequestView) ActionRequestView {
+func withActionRecovery(projectRoot string, sourceFS Files, derive actionViewBuilder, v ActionRequestView) ActionRequestView {
 	id := v.Request.ID
-	i, err := s.readActionIntent(id)
+	i, err := readActionIntent(projectRoot, sourceFS, id)
 	// An outgoing operation takes precedence over a completed incoming link.
 	if os.IsNotExist(err) && v.Request.Supersedes != "" {
 		id = v.Request.Supersedes
-		i, err = s.readActionIntent(id)
+		i, err = readActionIntent(projectRoot, sourceFS, id)
 	}
 	if err != nil && !os.IsNotExist(err) {
 		v.Recovery = &ActionRecovery{Phase: "repair-required", Predecessor: id, Successor: v.Request.ID, Reason: err.Error()}
 	}
 	if i != nil {
 		rec := &ActionRecovery{Phase: "reserved", Predecessor: id, Successor: i.Successor.ID, IntentDigest: i.Digest}
-		prior, e := s.loadActionRequestBase(id)
-		child, ce := s.loadActionRequestBase(i.Successor.ID)
+		prior, e := loadActionRequestBase(projectRoot, sourceFS, derive, id)
+		child, ce := loadActionRequestBase(projectRoot, sourceFS, derive, i.Successor.ID)
 		switch {
 		case e != nil || prior.Request.RequestDigest != i.PredecessorDigest:
 			rec.Phase, rec.Reason = "repair-required", "predecessor is unreadable or changed"
@@ -118,7 +118,7 @@ func (s Store) withActionRecovery(v ActionRequestView) ActionRequestView {
 		if v.Request.ID == id {
 			chain = v
 		}
-		if err := s.actionIncomingStatus(chain); err != nil {
+		if err := actionIncomingStatus(projectRoot, sourceFS, derive, chain); err != nil {
 			rec.Phase, rec.Reason = "repair-required", err.Error()
 		}
 		if v.Request.ID != id && v.Request.ID != i.Successor.ID {
@@ -126,7 +126,7 @@ func (s Store) withActionRecovery(v ActionRequestView) ActionRequestView {
 		}
 		v.Recovery = rec
 	} else if os.IsNotExist(err) && v.Request.Supersedes != "" {
-		prior, e := s.loadActionRequestBase(id)
+		prior, e := loadActionRequestBase(projectRoot, sourceFS, derive, id)
 		rec := &ActionRecovery{Phase: "successor-opened", Predecessor: id, Successor: v.Request.ID, Reason: "legacy replacement: retry the same prepared open with current authority"}
 		if e != nil {
 			rec.Phase, rec.Reason = "repair-required", "predecessor is unreadable"
@@ -141,7 +141,7 @@ func (s Store) withActionRecovery(v ActionRequestView) ActionRequestView {
 			}
 		}
 		if e == nil {
-			if err := s.actionIncomingStatus(prior); err != nil {
+			if err := actionIncomingStatus(projectRoot, sourceFS, derive, prior); err != nil {
 				rec.Phase, rec.Reason = "repair-required", err.Error()
 			}
 		}
@@ -158,27 +158,27 @@ func (s Store) withActionRecovery(v ActionRequestView) ActionRequestView {
 
 // One lock, one bounded attempt. The durable intent fences competing writers;
 // neither successor existence nor an earlier preview authorizes retirement.
-func (s Store) openSupersession(prepared ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
+func (s actionJournal) openSupersession(prepared ActionRequest, authority *ActionResolution, now time.Time) (ActionRequestView, error) {
 	id := prepared.Supersedes
-	file, events, release, err := s.lockedActionJournal(id)
+	file, events, release, err := lockedActionJournal(s.root, s.files, id)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	defer release()
 	prior := s.deriveActionView(events)
-	i, err := s.readActionIntent(id)
+	i, err := readActionIntent(s.root, s.files, id)
 	if err != nil && !os.IsNotExist(err) {
 		return ActionRequestView{}, err
 	}
-	candidate, e, complete, err := s.prepareActionSupersession(prior, prepared, authority, i, now, false)
+	candidate, e, complete, err := prepareActionSupersession(s.root, s.files, s.deriveActionView, prior, prepared, authority, i, now, false)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	if complete {
-		return s.LoadActionRequest(prepared.ID)
+		return s.load(prepared.ID)
 	}
 	if i == nil {
-		if _, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, actionDir+"/supersessions", true); err != nil {
+		if _, err := ensureReviewArtifactDirIn(s.files, s.root, actionDir+"/supersessions", true); err != nil {
 			return ActionRequestView{}, err
 		}
 		raw, err := json.Marshal(candidate)
@@ -188,7 +188,7 @@ func (s Store) openSupersession(prepared ActionRequest, authority *ActionResolut
 		if len(raw) > maxActionIntentBytes {
 			return ActionRequestView{}, fmt.Errorf("%w: intent exceeds 64 KiB", ErrActionRecoveryUnknown)
 		}
-		if err := s.fsys().CreateExclusive(actionIntentPath(s.Root, id), append(raw, '\n'), 0644, true); err != nil {
+		if err := s.files.CreateExclusive(actionIntentPath(s.root, id), append(raw, '\n'), 0644, true); err != nil {
 			return ActionRequestView{}, fmt.Errorf("%w: reserving supersession: %v", ErrActionRecoveryUnknown, err)
 		}
 	}
@@ -198,12 +198,12 @@ func (s Store) openSupersession(prepared ActionRequest, authority *ActionResolut
 	if _, err := s.appendActionEventLocked(file, events, id, e, candidate.Revision, now); err != nil {
 		return ActionRequestView{}, fmt.Errorf("%w: successor %s opened; predecessor retirement pending: %w", ErrActionRecoveryPending, prepared.ID, err)
 	}
-	return s.LoadActionRequest(prepared.ID)
+	return s.load(prepared.ID)
 }
 
-func (s Store) prepareActionSupersession(prior ActionRequestView, prepared ActionRequest, authority *ActionResolution, i *actionSupersessionIntent, now time.Time, preview bool) (actionSupersessionIntent, ActionEvent, bool, error) {
+func prepareActionSupersession(projectRoot string, sourceFS Files, derive actionViewBuilder, prior ActionRequestView, prepared ActionRequest, authority *ActionResolution, i *actionSupersessionIntent, now time.Time, preview bool) (actionSupersessionIntent, ActionEvent, bool, error) {
 	id := prepared.Supersedes
-	if err := s.actionIncomingStatus(prior); err != nil {
+	if err := actionIncomingStatus(projectRoot, sourceFS, derive, prior); err != nil {
 		return actionSupersessionIntent{}, ActionEvent{}, false, err
 	}
 	if prior.State != ActionStateSuperseded && prior.Request.RequestDigest == prepared.RequestDigest {
@@ -228,7 +228,7 @@ func (s Store) prepareActionSupersession(prior ActionRequestView, prepared Actio
 	res.Type, res.RequestID, res.SuccessorID, res.SuccessorDigest = ActionEventSuperseded, id, prepared.ID, prepared.RequestDigest
 	e := lifecycleEvent(res, now)
 	// Retirement role normalization is material; use the same policy authority.
-	policy, err := LoadActionPolicyIn(s.fsys(), s.Root)
+	policy, err := LoadActionPolicyIn(sourceFS, projectRoot)
 	if err != nil {
 		return actionSupersessionIntent{}, ActionEvent{}, false, err
 	}
@@ -259,12 +259,12 @@ func (s Store) prepareActionSupersession(prior ActionRequestView, prepared Actio
 		if authority != nil && !sameActionIntent(intentEvent(last), intentEvent(e)) {
 			return actionSupersessionIntent{}, ActionEvent{}, false, ErrActionIdempotencyConflict
 		}
-		child, err := s.loadActionRequestBase(prepared.ID)
+		child, err := loadActionRequestBase(projectRoot, sourceFS, derive, prepared.ID)
 		if err != nil || child.Request.RequestDigest != prepared.RequestDigest {
 			return actionSupersessionIntent{}, ActionEvent{}, false, fmt.Errorf("%w: completed successor is missing or changed", ErrActionRecoveryUnknown)
 		}
 		if authority != nil && (res.Signature != "" || res.Claim != nil || res.Envelope != nil) {
-			if err := s.admitLifecycleMode(prior.Request, &e, res.Signature, now, now, preview); err != nil {
+			if err := admitLifecycleMode(projectRoot, sourceFS, prior.Request, &e, res.Signature, now, now, preview); err != nil {
 				return actionSupersessionIntent{}, ActionEvent{}, false, err
 			}
 		}
@@ -273,7 +273,7 @@ func (s Store) prepareActionSupersession(prior ActionRequestView, prepared Actio
 	if res.ExpectedRevision != prior.Revision {
 		return actionSupersessionIntent{}, ActionEvent{}, false, ErrActionRevisionConflict
 	}
-	if err := s.admitLifecycleMode(prior.Request, &e, res.Signature, now, now, preview); err != nil {
+	if err := admitLifecycleMode(projectRoot, sourceFS, prior.Request, &e, res.Signature, now, now, preview); err != nil {
 		return actionSupersessionIntent{}, ActionEvent{}, false, err
 	}
 	return candidate, e, false, nil
@@ -281,22 +281,22 @@ func (s Store) prepareActionSupersession(prior ActionRequestView, prepared Actio
 
 // PreflightActionOpen prepares identity and retirement admission without taking
 // a lock, creating an intent, touching a key or promising future apply.
-func (s Store) PreflightActionOpen(r ActionRequest, authority *ActionResolution, now time.Time) (ActionOpenPreflight, error) {
+func (s ActionPreparation) PreflightActionOpen(r ActionRequest, authority *ActionResolution, now time.Time) (ActionOpenPreflight, error) {
 	out := ActionOpenPreflight{Preview: true, Acceptance: "not-certified", AuditPersisted: false}
 	prepared, err := s.PrepareActionRequest(r, now)
 	out.Request = prepared
 	if err == nil && prepared.Supersedes != "" {
-		prior, e := s.loadActionRequestBase(prepared.Supersedes)
+		prior, e := loadActionRequestBase(s.history.root, s.history.files, s.history.deriveActionView, prepared.Supersedes)
 		err = e
 		if err == nil {
-			i, e := s.readActionIntent(prepared.Supersedes)
+			i, e := readActionIntent(s.history.root, s.history.files, prepared.Supersedes)
 			if e != nil && !os.IsNotExist(e) {
 				err = e
 			} else {
-				_, event, _, e := s.prepareActionSupersession(prior, prepared, authority, i, now, true)
+				_, event, _, e := prepareActionSupersession(s.history.root, s.history.files, s.history.deriveActionView, prior, prepared, authority, i, now, true)
 				err = e
 				if e == nil {
-					p, e := LoadActionPolicyIn(s.fsys(), s.Root)
+					p, e := LoadActionPolicyIn(s.history.files, s.history.root)
 					err = e
 					res := lifecycleResolution(event)
 					if authority != nil {
@@ -323,7 +323,7 @@ type ActionOpenPreflight struct {
 }
 
 // Bound transitive lineage checks without recursively decorating views.
-func (s Store) actionIncomingStatus(v ActionRequestView) error {
+func actionIncomingStatus(projectRoot string, sourceFS Files, derive actionViewBuilder, v ActionRequestView) error {
 	seen := map[string]bool{v.Request.ID: true}
 	for depth := 0; v.Request.Supersedes != ""; depth++ {
 		id := v.Request.Supersedes
@@ -331,11 +331,11 @@ func (s Store) actionIncomingStatus(v ActionRequestView) error {
 			return fmt.Errorf("%w: incoming lineage %s is cyclic or exceeds 64 links", ErrActionRecoveryUnknown, id)
 		}
 		seen[id] = true
-		prior, err := s.loadActionRequestBase(id)
+		prior, err := loadActionRequestBase(projectRoot, sourceFS, derive, id)
 		if err != nil {
 			return fmt.Errorf("%w: incoming predecessor %s is unreadable: %v", ErrActionRecoveryUnknown, id, err)
 		}
-		i, err := s.readActionIntent(id)
+		i, err := readActionIntent(projectRoot, sourceFS, id)
 		if err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("%w: incoming intent %s: %v", ErrActionRecoveryUnknown, id, err)
 		}

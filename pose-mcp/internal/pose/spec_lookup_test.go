@@ -23,7 +23,7 @@ func TestASpecLookupAnswersAsGetSpec(t *testing.T) {
 	write("2026-12-08-twin.md", "twin")
 	write("2026-12-09-twin.md", "twin")
 	s := Store{Root: root}
-	lookup, err := s.SpecLookup()
+	lookup, err := SpecDiscoveryFor(s).SpecLookup()
 	if err != nil {
 		t.Fatal(err)
 	}

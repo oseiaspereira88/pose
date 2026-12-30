@@ -20,7 +20,7 @@ func acceptedRemoval(t *testing.T) (string, Store, *ArtifactRemoval) {
 
 func subjectRefusal(t *testing.T, store Store) string {
 	t.Helper()
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		return err.Error()
 	}
@@ -77,7 +77,7 @@ func TestTouchThroughAMergeRefusesTheWitness(t *testing.T) {
 
 func TestDeletingCommitOffHeadRefusesTheWitness(t *testing.T) {
 	root, store, removal := acceptedRemoval(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -87,7 +87,7 @@ func TestDeletingCommitOffHeadRefusesTheWitness(t *testing.T) {
 	reviewFixtureGit(t, root, "commit", "-qm", "another deletion")
 	reviewFixtureGit(t, root, "branch", "-f", branch, "HEAD")
 	reviewFixtureGit(t, root, "checkout", "-q", branch)
-	if why := store.removalWitnessStale("api/server.go", graph, []string{"backend"}); !strings.Contains(why, "is not on HEAD") {
+	if why := removalWitnessStale(store.Root, FilesOrNative(store.FS), "api/server.go", graph, []string{"backend"}); !strings.Contains(why, "is not on HEAD") {
 		t.Fatalf("refusal: %q", why)
 	}
 }
@@ -96,12 +96,12 @@ func TestUnknownDeletingCommitRefusesTheWitness(t *testing.T) {
 	root, store, _ := acceptedRemoval(t)
 	unknown := strings.Repeat("a", 40)
 	withRemoval(t, root, nil)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	graph.Removals = []ArtifactRemoval{{Spec: "later", Path: "api/server.go", Commit: unknown, Supersedes: map[string]string{"backend": unknown}}}
-	if why := store.removalWitnessStale("api/server.go", graph, []string{"backend"}); !strings.Contains(why, "cannot be read") {
+	if why := removalWitnessStale(store.Root, FilesOrNative(store.FS), "api/server.go", graph, []string{"backend"}); !strings.Contains(why, "cannot be read") {
 		t.Fatalf("refusal: %q", why)
 	}
 }

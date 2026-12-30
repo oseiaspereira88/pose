@@ -117,7 +117,7 @@ delivers: contract:root-binding
 ### Delivery targets
 - contract:root-binding module:. profile:api-contract entrypoint:.mcp.json
 `)
-	plan, err := store.ReviewPlan("spec:root-binding")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:root-binding")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,21 +128,21 @@ delivers: contract:root-binding
 
 func TestReviewPlanSelectsDistinctFrontendBackendAndBoundaryCoverage(t *testing.T) {
 	_, store := componentReviewFixture(t)
-	frontend, err := store.ReviewPlan("spec:frontend")
+	frontend, err := ReviewPlans(store).ReviewPlan("spec:frontend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !planHasCriterion(frontend, "frontend-accessibility") || planHasCriterion(frontend, "backend-contracts") || !planHasTool(frontend, "surface-check") {
 		t.Fatalf("unexpected frontend plan: %+v", frontend)
 	}
-	backend, err := store.ReviewPlan("spec:backend")
+	backend, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !planHasCriterion(backend, "backend-contracts") || planHasCriterion(backend, "frontend-accessibility") {
 		t.Fatalf("unexpected backend plan: %+v", backend)
 	}
-	fullstack, err := store.ReviewPlan("spec:fullstack")
+	fullstack, err := ReviewPlans(store).ReviewPlan("spec:fullstack")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestReviewPlanOrdersOverlaysByCategoryContract(t *testing.T) {
 	if err := os.WriteFile(policyPath, []byte(updated), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := store.ReviewPlan("spec:fullstack")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:fullstack")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,7 +205,7 @@ func TestReviewPlanFailsClosedOnIncompleteMetadata(t *testing.T) {
   "services":[{"name":"api","path":"api","language":"go","owner":"@default","domain":"backend","criticality":"high","validationProfile":"baseline","metadataStatus":{"source":"defaulted","isComplete":false,"missingFields":["owner","domain","criticality","validationProfile"]}}],
   "packages":[]
 }`)
-	plan, err := store.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +220,7 @@ func TestReviewPlanFailsClosedOnIncompleteMetadata(t *testing.T) {
 	if err := os.WriteFile(policyPath, []byte(strings.Replace(string(raw), `"unmapped_component_behavior": "warning"`, `"unmapped_component_behavior": "blocker"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	blocked, err := store.ReviewPlan("spec:backend")
+	blocked, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || !strings.Contains(strings.Join(blocked.Blockers, " "), "metadata-incomplete review component api") {
 		t.Fatalf("blocker policy accepted incomplete metadata: plan=%+v err=%v", blocked, err)
 	}
@@ -228,7 +228,7 @@ func TestReviewPlanFailsClosedOnIncompleteMetadata(t *testing.T) {
 
 func TestReviewPlanToolsFollowLifecycleOrder(t *testing.T) {
 	_, store := componentReviewFixture(t)
-	plan, err := store.ReviewPlan("spec:fullstack")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:fullstack")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -262,7 +262,7 @@ func TestReviewPlanScopesOverlayEvidenceToItsMatchedComponent(t *testing.T) {
   "criteria":[{"id":"backend-contracts","description":"Contracts and errors are compatible.","evidence_classes":["integration"]}],
   "tools":[{"id":"validate","requiredness":"required","evidence_classes":["unit"]}]
 }`)
-	plan, err := store.ReviewPlan("spec:fullstack")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:fullstack")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,7 +295,7 @@ func TestReviewPlanScopesOverlayEvidenceToItsMatchedComponent(t *testing.T) {
 
 func TestReviewPlanToolsOnlyDemandProducibleEvidenceClasses(t *testing.T) {
 	_, store := componentReviewFixture(t)
-	plan, err := store.ReviewPlan("spec:fullstack")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:fullstack")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -320,11 +320,11 @@ func TestReviewPlanToolsOnlyDemandProducibleEvidenceClasses(t *testing.T) {
 
 func TestReviewPlanDigestIsDeterministicAndIgnoresUnconsumedOwner(t *testing.T) {
 	root, store := componentReviewFixture(t)
-	first, err := store.ReviewPlan("spec:backend")
+	first, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.ReviewPlan("spec:backend")
+	second, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || first.PlanDigest != second.PlanDigest {
 		t.Fatalf("plan is not deterministic: first=%s second=%s err=%v", first.PlanDigest, second.PlanDigest, err)
 	}
@@ -333,7 +333,7 @@ func TestReviewPlanDigestIsDeterministicAndIgnoresUnconsumedOwner(t *testing.T) 
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"@api"`, `"@new-owner"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ownerOnly, err := store.ReviewPlan("spec:backend")
+	ownerOnly, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || ownerOnly.PlanDigest != first.PlanDigest || ownerOnly.Components[0].Owner != "@new-owner" {
 		t.Fatalf("unconsumed owner changed digest or projection was stale: %+v err=%v", ownerOnly, err)
 	}
@@ -341,7 +341,7 @@ func TestReviewPlanDigestIsDeterministicAndIgnoresUnconsumedOwner(t *testing.T) 
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"language":"go"`, `"language":"typescript"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	reselected, err := store.ReviewPlan("spec:backend")
+	reselected, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || reselected.PlanDigest == first.PlanDigest || !planHasCriterion(reselected, "frontend-accessibility") {
 		t.Fatalf("consumed language did not reselect plan: %+v err=%v", reselected, err)
 	}
@@ -367,7 +367,7 @@ func TestReviewPlanRejectsConflictingCriteriaUnknownToolsAndStrictUnmapped(t *te
 	if err := os.WriteFile(policyPath, []byte(policy), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := store.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -387,7 +387,7 @@ func TestReviewPlanRejectsConflictingCriteriaUnknownToolsAndStrictUnmapped(t *te
 	if err := os.WriteFile(policyPath, updated, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	unmapped, err := store.ReviewPlan("spec:unmapped")
+	unmapped, err := ReviewPlans(store).ReviewPlan("spec:unmapped")
 	if err != nil || !strings.Contains(strings.Join(unmapped.Blockers, " "), "unmapped review component explicit:unknown") {
 		t.Fatalf("strict unmapped policy did not block: %+v err=%v", unmapped, err)
 	}
@@ -395,7 +395,7 @@ func TestReviewPlanRejectsConflictingCriteriaUnknownToolsAndStrictUnmapped(t *te
 
 func TestReviewPlanRecommendationsAreClosedAndNonExecutable(t *testing.T) {
 	_, store := componentReviewFixture(t)
-	plan, err := store.ReviewPlan("spec:fullstack")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:fullstack")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -423,7 +423,7 @@ func TestReviewPlanPreservesStricterIndependenceAndRejectsAmbiguousSelectors(t *
 	if err := os.WriteFile(backendPath, []byte(strings.Replace(string(raw), `"criteria":`, `"independence":"same-actor-separate-execution","criteria":`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := store.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || plan.Independence != "mandatory-human" {
 		t.Fatalf("overlay weakened reviewer independence: plan=%+v err=%v", plan, err)
 	}
@@ -434,7 +434,7 @@ func TestReviewPlanPreservesStricterIndependenceAndRejectsAmbiguousSelectors(t *
 	if err := os.WriteFile(mapPath, []byte(ambiguous), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	plan, err = store.ReviewPlan("spec:backend")
+	plan, err = ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || !strings.Contains(strings.Join(plan.Blockers, " "), "ambiguous review component api") {
 		t.Fatalf("ambiguous component selector did not block: plan=%+v err=%v", plan, err)
 	}
@@ -445,7 +445,7 @@ func TestReviewPlanSchemaV1RemainsGenericAndResolutionIsReadOnly(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/policy/review.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"legacy@1"}}`)
 	writeReviewFixture(t, root, ".pose/review-profiles/legacy.json", `{"schema_version":1,"id":"legacy","version":1,"scope":"spec","criteria":[{"id":"legacy","description":"Generic legacy review.","rules":["custom-local-rule"],"evidence_classes":["custom-ci-proof"]}]}`)
 	before := reviewFixtureSnapshot(t, root)
-	plan, err := store.ReviewPlan("spec:frontend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:frontend")
 	after := reviewFixtureSnapshot(t, root)
 	if err != nil || plan.PolicySchemaVersion != 1 || len(plan.Components) != 0 || len(plan.SelectedProfiles) != 1 || !planHasCriterion(plan, "legacy") {
 		t.Fatalf("schema-v1 plan changed generic behavior: plan=%+v err=%v", plan, err)
@@ -484,7 +484,7 @@ func TestReviewPlanRejectsComponentAndArtifactSymlinkEscapes(t *testing.T) {
   "services":[],"packages":[]
 }`)
 	writeReviewFixture(t, root, ".pose/specs/escaped/spec.md", "---\nslug: escaped\nstatus: in-progress\ncreated_at: 2026-08-13\ncomponents: escaped\n---\n\n# Spec\n")
-	plan, err := store.ReviewPlan("spec:escaped")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:escaped")
 	if err != nil || !strings.Contains(strings.Join(plan.Blockers, " "), "symlink escapes project root") {
 		t.Fatalf("component symlink escape was accepted: plan=%+v err=%v", plan, err)
 	}
@@ -515,7 +515,7 @@ components: web
 ### Artifacts
 - modified: web/escape/file.ts
 `)
-	plan, err = store.ReviewPlan("spec:frontend")
+	plan, err = ReviewPlans(store).ReviewPlan("spec:frontend")
 	if err != nil || !strings.Contains(strings.Join(plan.Blockers, " "), "symlink escapes project root") {
 		t.Fatalf("artifact symlink escape was accepted: plan=%+v err=%v", plan, err)
 	}
@@ -524,7 +524,7 @@ components: web
 func TestReviewCheckRequiresCurrentEffectivePlanDigestAndCoverage(t *testing.T) {
 	root, store := componentReviewFixture(t)
 	bindCurrentReviewFixture(t, store)
-	plan, err := store.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -540,7 +540,7 @@ func TestReviewCheckRequiresCurrentEffectivePlanDigestAndCoverage(t *testing.T) 
 	}
 	body := "---\nschema_version: 1\nreview_id: rvw-plan\nscope: spec:backend\nscope_digest: " + plan.ScopeDigest + "\nprofile: spec-closeout@2\nreviewer: agent:separate-review\ndecision: approved\nreviewed_at: 2026-08-13T12:00:00Z\nevidence_refs: [unit:review-plan, integration:review-plan]\n---\n\n## Criteria\n" + criteria.String() + "\n## Findings\n"
 	writeReviewFixture(t, root, ".pose/reviews/rvw-plan.md", body)
-	stale, err := store.ReviewCheck("spec:backend")
+	stale, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || stale.Approved || stale.Fresh || !strings.Contains(strings.Join(stale.Blockers, " "), "effective plan digest is missing") {
 		t.Fatalf("schema-v2 review without plan digest was accepted: %+v err=%v", stale, err)
 	}
@@ -548,7 +548,7 @@ func TestReviewCheckRequiresCurrentEffectivePlanDigestAndCoverage(t *testing.T) 
 	if err := os.WriteFile(filepath.Join(root, ".pose", "reviews", "rvw-plan.md"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	missingTools, err := store.ReviewCheck("spec:backend")
+	missingTools, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || missingTools.Approved || !strings.Contains(strings.Join(missingTools.Blockers, " "), "missing required review tool disposition") {
 		t.Fatalf("review without required tool dispositions was accepted: %+v err=%v", missingTools, err)
 	}
@@ -589,7 +589,7 @@ func TestReviewCheckRequiresCurrentEffectivePlanDigestAndCoverage(t *testing.T) 
 	if err := os.WriteFile(filepath.Join(root, ".pose", "reviews", "rvw-plan.md"), []byte(body), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	current, err := store.ReviewCheck("spec:backend")
+	current, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || !current.Approved || !current.Fresh || current.PlanDigest != plan.PlanDigest {
 		t.Fatalf("current plan-bound review was rejected: %+v err=%v", current, err)
 	}
@@ -598,7 +598,7 @@ func TestReviewCheckRequiresCurrentEffectivePlanDigestAndCoverage(t *testing.T) 
 	if err := os.WriteFile(filepath.Join(root, ".pose", "reviews", "rvw-plan.md"), []byte(missingEvidenceBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	missingEvidence, err := store.ReviewCheck("spec:backend")
+	missingEvidence, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || missingEvidence.Approved || !strings.Contains(strings.Join(missingEvidence.Blockers, " "), "review tool validate (component api) has no evidence") {
 		t.Fatalf("required tool without evidence was accepted: %+v err=%v", missingEvidence, err)
 	}
@@ -607,7 +607,7 @@ func TestReviewCheckRequiresCurrentEffectivePlanDigestAndCoverage(t *testing.T) 
 	if err := os.WriteFile(filepath.Join(root, ".pose", "reviews", "rvw-plan.md"), []byte(duplicateBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	duplicate, err := store.ReviewCheck("spec:backend")
+	duplicate, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || duplicate.Approved || !strings.Contains(strings.Join(duplicate.Blockers, " "), "duplicate review tool disposition validate") {
 		t.Fatalf("duplicate tool disposition was accepted: %+v err=%v", duplicate, err)
 	}
@@ -616,7 +616,7 @@ func TestReviewCheckRequiresCurrentEffectivePlanDigestAndCoverage(t *testing.T) 
 	if err := os.WriteFile(filepath.Join(root, ".pose", "reviews", "rvw-plan.md"), []byte(missingRecommendedBody), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	missingRecommended, err := store.ReviewCheck("spec:backend")
+	missingRecommended, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || !missingRecommended.Approved || !strings.Contains(strings.Join(missingRecommended.Warnings, " "), "recommended review tool assess-discover") {
 		t.Fatalf("missing recommended tool did not remain a non-blocking warning: %+v err=%v", missingRecommended, err)
 	}
@@ -651,7 +651,7 @@ evidence_refs: [unit:legacy]
 
 ## Findings
 `)
-	eval, err := store.ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || !eval.Approved || !eval.Fresh || !strings.Contains(strings.Join(eval.Warnings, " "), "pre-component-aware") {
 		t.Fatalf("completed pre-migration review was invalidated: eval=%+v err=%v", eval, err)
 	}
@@ -661,7 +661,7 @@ evidence_refs: [unit:legacy]
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), "status: done", "status: in-progress", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	eval, err = store.ReviewCheck("spec:backend")
+	eval, err = ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || eval.Approved || !strings.Contains(strings.Join(eval.Blockers, " "), "effective plan digest is missing") {
 		t.Fatalf("reopened scope retained migration exemption: eval=%+v err=%v", eval, err)
 	}
@@ -707,7 +707,7 @@ func TestReviewPlanOverlayProfilesWithUninstalledExtensionRulesDegradeToWarnings
 
 	// Scope 1: frontend scope does NOT match backend-review (Go). Backend-review should not block.
 	// Frontend-review matches TypeScript; its missing rule backend-react degrades to a warning.
-	plan, err := store.ReviewPlan("spec:frontend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:frontend")
 	if err != nil {
 		t.Fatalf("ReviewPlan failed: %v", err)
 	}
@@ -759,7 +759,7 @@ delivers: contract:backend-api
 	rawGraph, _ := json.MarshalIndent(graph, "", "  ")
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(rawGraph))
 
-	plan, err = store.ReviewPlan("spec:backend")
+	plan, err = ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatalf("ReviewPlan backend failed: %v", err)
 	}
@@ -778,7 +778,7 @@ delivers: contract:backend-api
 	}
 
 	// Verify bundle sealing succeeds despite uninstalled extension rules
-	bundle, sealErr := store.SealReviewBundle("spec:backend", time.Now().UTC())
+	bundle, sealErr := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC())
 	if sealErr != nil {
 		t.Fatalf("SealReviewBundle failed: %v", sealErr)
 	}
@@ -801,7 +801,7 @@ func TestProfileDeclaringAClassNoCheckMayEmitDoesNotLoad(t *testing.T) {
   "criteria":[{"id":"correctness","description":"Scope behavior is correct.","evidence_classes":["test"]}],
   "tools":[{"id":"review-check","requiredness":"required","criteria":["correctness"]}]
 }`)
-	_, err := store.ReviewPlan("spec:fullstack")
+	_, err := ReviewPlans(store).ReviewPlan("spec:fullstack")
 	if err == nil {
 		t.Fatal("a profile demanding a class no check may emit was accepted")
 	}
@@ -825,7 +825,7 @@ func TestProfileMayDemandEveryClassACheckMayEmit(t *testing.T) {
   "criteria":[{"id":"correctness","description":"Scope behavior is correct.","evidence_classes":["`+class+`"]}],
   "tools":[{"id":"review-check","requiredness":"required","criteria":["correctness"]}]
 }`)
-		if _, err := store.ReviewPlan("spec:fullstack"); err != nil {
+		if _, err := ReviewPlans(store).ReviewPlan("spec:fullstack"); err != nil {
 			t.Errorf("a profile demanding %q, which a check may emit, failed to load: %v", class, err)
 		}
 	}
@@ -836,7 +836,7 @@ func TestReviewPlanSharesObservedPathsWithinProducer(t *testing.T) {
 	counts := countLedgerComputations(t)
 	query := ledgerOperation(t, store)
 	for _, slug := range []string{"frontend", "backend", "frontend"} {
-		if _, err := query.ReviewPlan("spec:" + slug); err != nil {
+		if _, err := ReviewPlans(query).ReviewPlan("spec:" + slug); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -846,7 +846,7 @@ func TestReviewPlanSharesObservedPathsWithinProducer(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", `{"reverse":{"new/file.go":["backend"]}}`)
 	next := ledgerOperation(t, store)
 	var context reviewPlanContext
-	next.loadObservedReviewPaths([]string{"backend"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &context)
+	loadObservedReviewPaths(next.Root, FilesOrNative(next.FS), IndexReads(next).ReadIndex, []string{"backend"}, nil, func(reviewRepoEntry, string) {}, map[string]bool{}, &context)
 	if len(context.ArtifactPaths) != 1 || context.ArtifactPaths[0] != "new/file.go" || counts()["review-paths"] != 2 {
 		t.Fatalf("stale paths %v, counts %v", context.ArtifactPaths, counts())
 	}

@@ -14,7 +14,7 @@ func TestAContinuationThatNeverStartsGivesItsClaimBack(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "task", prompt, "--agent", "limited", "--label", "claim"); code == 0 {
 		t.Fatalf("fixture: the limited task completed: %s %s", out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	if len(runs) != 1 {
 		t.Fatalf("runs: %v", runs)
 	}
@@ -28,7 +28,7 @@ func TestAContinuationThatNeverStartsGivesItsClaimBack(t *testing.T) {
 	if code == 0 {
 		t.Fatalf("fixture: the continuation started without a temporary directory: %s %s", out, errOut)
 	}
-	if after, _ := (posemodel.Store{Root: root}).ReadDelegationTaskRuns(); len(after) != 1 {
+	if after, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns(); len(after) != 1 {
 		t.Fatalf("fixture: a run of the continuation was recorded: %v", after)
 	}
 	if claims, _ := filepath.Glob(filepath.Join(filepath.Dir(runs[0].Path), "*.continued")); len(claims) != 0 {

@@ -12,7 +12,7 @@ import (
 func TestBuildDocsSyncBundle_NoManifestErrors(t *testing.T) {
 	root := t.TempDir()
 	store := Store{Root: root}
-	if _, err := store.BuildDocsSyncBundle(context.Background(), "proj.demo"); err == nil {
+	if _, err := Docs(store).BuildDocsSyncBundle(context.Background(), "proj.demo"); err == nil {
 		t.Fatal("expected error without a manifest")
 	}
 }
@@ -29,7 +29,7 @@ func TestBuildDocsSyncBundle_ExcludesSensitiveAndMissing(t *testing.T) {
 	writeManifestFile(t, root, manifest)
 
 	store := Store{Root: root}
-	bundle, err := store.BuildDocsSyncBundle(context.Background(), "proj.demo")
+	bundle, err := Docs(store).BuildDocsSyncBundle(context.Background(), "proj.demo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,11 +56,11 @@ func TestBuildDocsSyncBundle_HashIsDeterministicAcrossCalls(t *testing.T) {
 	writeManifestFile(t, root, manifest)
 
 	store := Store{Root: root}
-	b1, err := store.BuildDocsSyncBundle(context.Background(), "proj.demo")
+	b1, err := Docs(store).BuildDocsSyncBundle(context.Background(), "proj.demo")
 	if err != nil {
 		t.Fatal(err)
 	}
-	b2, err := store.BuildDocsSyncBundle(context.Background(), "proj.demo")
+	b2, err := Docs(store).BuildDocsSyncBundle(context.Background(), "proj.demo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestBuildDocsSyncBundle_IncludesReviewPendingAndCheckCounts(t *testing.T) {
 	})
 
 	store := Store{Root: root}
-	bundle, err := store.BuildDocsSyncBundle(context.Background(), "proj.demo")
+	bundle, err := Docs(store).BuildDocsSyncBundle(context.Background(), "proj.demo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -128,7 +128,7 @@ func TestBuildDocsSyncBundle_SensitiveContentNeverReachesTheWire(t *testing.T) {
 	writeManifestFile(t, root, manifest)
 
 	store := Store{Root: root}
-	bundle, err := store.BuildDocsSyncBundle(context.Background(), "proj.demo")
+	bundle, err := Docs(store).BuildDocsSyncBundle(context.Background(), "proj.demo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestBuildDocsSyncBundle_MarcarSensitiveRetiraDoBundle(t *testing.T) {
 	writeManifestFile(t, root, &DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}, Entries: []DocsEntry{entry}})
 
 	store := Store{Root: root}
-	antes, err := store.BuildDocsSyncBundle(context.Background(), "proj.demo")
+	antes, err := Docs(store).BuildDocsSyncBundle(context.Background(), "proj.demo")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestBuildDocsSyncBundle_MarcarSensitiveRetiraDoBundle(t *testing.T) {
 
 	entry.Sensitive = true
 	writeManifestFile(t, root, &DocsManifest{SchemaVersion: 1, Roots: []string{"docs"}, Entries: []DocsEntry{entry}})
-	depois, err := store.BuildDocsSyncBundle(context.Background(), "proj.demo")
+	depois, err := Docs(store).BuildDocsSyncBundle(context.Background(), "proj.demo")
 	if err != nil {
 		t.Fatal(err)
 	}

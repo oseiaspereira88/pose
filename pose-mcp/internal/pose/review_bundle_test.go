@@ -158,11 +158,11 @@ func approvedBundleAttestation(bundle ReviewBundle, reviewer string) ReviewAttes
 
 func TestReviewBundleCanonicalAndDigestStable(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	first, err := store.PrepareReviewBundle("spec:backend")
+	first, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.PrepareReviewBundle("spec:backend")
+	second, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestReviewBundleCanonicalAndDigestStable(t *testing.T) {
 
 func TestReviewBundleVerifiesSyntheticMergeByPatchAndTree(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -199,7 +199,7 @@ func TestReviewBundleVerifiesSyntheticMergeByPatchAndTree(t *testing.T) {
 
 func TestReviewBundleSemanticProjectionAndDerivedChangesDoNotStale(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	before, err := store.PrepareReviewBundle("spec:backend")
+	before, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -211,7 +211,7 @@ func TestReviewBundleSemanticProjectionAndDerivedChangesDoNotStale(t *testing.T)
 	if err := os.WriteFile(path, []byte(derived), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	afterDerived, err := store.PrepareReviewBundle("spec:backend")
+	afterDerived, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -222,7 +222,7 @@ func TestReviewBundleSemanticProjectionAndDerivedChangesDoNotStale(t *testing.T)
 	if err := os.WriteFile(path, []byte(semantic), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	afterSemantic, err := store.PrepareReviewBundle("spec:backend")
+	afterSemantic, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -233,11 +233,11 @@ func TestReviewBundleSemanticProjectionAndDerivedChangesDoNotStale(t *testing.T)
 
 func TestReviewBundleDerivedOnlyChangeSetDoesNotStale(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	before, err := store.PrepareReviewBundle("spec:backend")
+	before, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -251,7 +251,7 @@ func TestReviewBundleDerivedOnlyChangeSetDoesNotStale(t *testing.T) {
 	)
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	after, err := store.PrepareReviewBundle("spec:backend")
+	after, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -266,11 +266,11 @@ func TestReviewBundleDerivedOnlyChangeSetDoesNotStale(t *testing.T) {
 func TestReviewBundleSealIsAtomicIdempotentAndDetectsSubjectChange(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	first, err := store.SealReviewBundle("spec:backend", now)
+	first, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.SealReviewBundle("spec:backend", now.Add(time.Hour))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Hour))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -280,14 +280,14 @@ func TestReviewBundleSealIsAtomicIdempotentAndDetectsSubjectChange(t *testing.T)
 	if err := os.WriteFile(filepath.Join(root, "api/server.go"), []byte("package api\n\nfunc Ready() bool { return false }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := store.PrepareReviewBundle("spec:backend")
+	changed, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if changed.BundleID == first.BundleID {
 		t.Fatal("implementation content change did not create a new bundle identity")
 	}
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -310,13 +310,13 @@ func TestReviewAttestationDoesNotMutateBundleAndConverges(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(store.Root, filepath.FromSlash(bundle.Path))
 	before, _ := os.ReadFile(path)
-	att, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(time.Minute))
+	att, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -327,7 +327,7 @@ func TestReviewAttestationDoesNotMutateBundleAndConverges(t *testing.T) {
 	if string(before) != string(after) {
 		t.Fatal("recording attestation mutated sealed bundle bytes")
 	}
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -335,7 +335,7 @@ func TestReviewAttestationDoesNotMutateBundleAndConverges(t *testing.T) {
 		t.Fatalf("bundle did not converge: %+v", verification)
 	}
 	bindCurrentReviewFixture(t, store)
-	evaluation, err := store.ReviewCheck("spec:backend")
+	evaluation, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil || !evaluation.Fresh || !evaluation.Approved || evaluation.BundleID != bundle.BundleID || evaluation.AttestationID != att.AttestationID {
 		var readView any
 		if evaluation.ReadView != nil {
@@ -386,7 +386,7 @@ func TestReviewCheckWithholdsFreshApprovalWhenReadViewChanges(t *testing.T) {
 	}
 	changedPolicy := strings.Replace(string(policyRaw), `"enabled": true`, `"enabled": false`, 1)
 	files := &mutateReviewPolicyAfterReadFiles{Files: NativeFiles(), path: filepath.Clean(policyPath), replacement: []byte(changedPolicy)}
-	eval, err := (Store{Root: root, FS: files}).ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(Store{Root: root, FS: files}).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -412,7 +412,7 @@ func TestGovernanceWriteGuardReviewAttestationReturnsCommittedUnsyncedRecord(t *
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -431,7 +431,7 @@ func TestGovernanceWriteGuardReviewAttestationReturnsCommittedUnsyncedRecord(t *
 		return nil
 	}
 	t.Cleanup(func() { PublishSyncHook = nil })
-	recorded, err := store.RecordReviewAttestation(att, now.Add(time.Minute))
+	recorded, err := Attestations(store).RecordReviewAttestation(att, now.Add(time.Minute))
 	var durability *PublishDurabilityError
 	if !errors.As(err, &durability) || !errors.Is(err, ErrPublishUnsynced) || durability.Path != path {
 		t.Fatalf("attestation publication error = %v, want committed unsynced record", err)
@@ -462,18 +462,18 @@ func TestReviewAttestationCriterionReuseRequiresExactUnchangedContract(t *testin
 	}
 	writeReviewFixture(t, root, ".pose/rules/documentation-style.md", "# Documentation Style\n")
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	first, err := store.SealReviewBundle("spec:backend", now)
+	first, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	prior, err := store.RecordReviewAttestation(approvedBundleAttestation(first, "agent:first-review"), now.Add(time.Minute))
+	prior, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(first, "agent:first-review"), now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.WriteFile(filepath.Join(root, "api/server.go"), []byte("package api\n\nfunc Ready() bool { return false }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -496,11 +496,11 @@ func TestReviewAttestationCriterionReuseRequiresExactUnchangedContract(t *testin
 		t.Fatalf("criterion %s slice unexpectedly changed: first=%s second=%s", criterion.ID, reviewCriterionInputDigest(first, priorCriterion), reviewCriterionInputDigest(second, criterion))
 	}
 	attestation.ReusedFrom = []ReviewAttestationReuse{{Criterion: criterion.ID, FromAttestation: prior.AttestationID, InputDigest: reviewCriterionInputDigest(second, criterion)}}
-	if blockers := store.validateBundleAttestation(second, attestation); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, second, attestation); len(blockers) != 0 {
 		t.Fatalf("exact unchanged criterion reuse rejected: %v", blockers)
 	}
 	attestation.ReusedFrom[0].InputDigest = "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
-	if blockers := store.validateBundleAttestation(second, attestation); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, second, attestation); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
 		t.Fatalf("changed criterion reuse accepted: %v", blockers)
 	}
 }
@@ -516,12 +516,12 @@ func TestReviewAttestationCriterionReuseRejectsChangedSubjectSlice(t *testing.T)
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	first, _ := store.SealReviewBundle("spec:backend", now)
-	prior, _ := store.RecordReviewAttestation(approvedBundleAttestation(first, "agent:first-review"), now.Add(time.Minute))
+	first, _ := Sealer(store).SealReviewBundle("spec:backend", now)
+	prior, _ := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(first, "agent:first-review"), now.Add(time.Minute))
 	if err := os.WriteFile(filepath.Join(root, "api/server.go"), []byte("package api\n\nfunc Ready() bool { return false }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	second, _ := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, _ := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	criterion := second.Payload.Plan.Criteria[0]
 	priorCriterion := first.Payload.Plan.Criteria[0]
 	for i, candidate := range second.Payload.Plan.Criteria {
@@ -534,7 +534,7 @@ func TestReviewAttestationCriterionReuseRejectsChangedSubjectSlice(t *testing.T)
 	att := approvedBundleAttestation(second, "agent:targeted-review")
 	att.AttestedAt = now.Add(3 * time.Minute).Format(time.RFC3339)
 	att.ReusedFrom = []ReviewAttestationReuse{{Criterion: criterion.ID, FromAttestation: prior.AttestationID, InputDigest: reviewCriterionInputDigest(first, priorCriterion)}}
-	if blockers := store.validateBundleAttestation(second, att); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, second, att); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
 		t.Fatalf("changed subject slice was reused: %v", blockers)
 	}
 }
@@ -542,24 +542,24 @@ func TestReviewAttestationCriterionReuseRejectsChangedSubjectSlice(t *testing.T)
 func TestReviewAttestationSealIsIdempotentAndRejectsIdentityCollision(t *testing.T) {
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:review"), now.Add(time.Minute))
+	first, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:review"), now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	replay := approvedBundleAttestation(bundle, "agent:review")
 	replay.AttestedAt = first.AttestedAt
-	second, err := store.RecordReviewAttestation(replay, now.Add(2*time.Minute))
+	second, err := Attestations(store).RecordReviewAttestation(replay, now.Add(2*time.Minute))
 	if err != nil || second.AttestationID != first.AttestationID {
 		t.Fatalf("identical replay did not reuse attestation: att=%+v err=%v", second, err)
 	}
 	conflict := replay
 	conflict.AttestationID = first.AttestationID
 	conflict.EvidenceRefs = []string{"integration:different"}
-	if _, err := store.RecordReviewAttestation(conflict, now.Add(2*time.Minute)); err == nil || (!strings.Contains(err.Error(), "identity collision") && !strings.Contains(err.Error(), "content digest")) {
+	if _, err := Attestations(store).RecordReviewAttestation(conflict, now.Add(2*time.Minute)); err == nil || (!strings.Contains(err.Error(), "identity collision") && !strings.Contains(err.Error(), "content digest")) {
 		t.Fatalf("conflicting immutable replay was accepted: %v", err)
 	}
 }
@@ -567,21 +567,21 @@ func TestReviewAttestationSealIsIdempotentAndRejectsIdentityCollision(t *testing
 func TestReviewBundleRejectsUnclassifiedSubjectPath(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, "mystery.data", "opaque")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	graph.ChangeSets[0].Paths = append(graph.ChangeSets[0].Paths, ObservedPath{Action: "created", Path: "mystery.data"})
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.Contains(strings.Join(bundle.Blockers, " "), "unclassified review subject path mystery.data") {
 		t.Fatalf("unknown path did not fail closed: %+v", bundle.Blockers)
 	}
-	if _, err := store.SealReviewBundle("spec:backend", time.Now()); err == nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now()); err == nil {
 		t.Fatal("unclassified subject was sealable")
 	}
 }
@@ -590,7 +590,7 @@ func TestReviewBundleSealsRootEnvExampleAsGovernance(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	content := []byte("SERVICE_URL=https://example.test\nAPI_KEY=replace-me\n")
 	writeReviewFixture(t, root, ".env.example", string(content))
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -600,7 +600,7 @@ func TestReviewBundleSealsRootEnvExampleAsGovernance(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatalf("root .env.example blocked sealing: %v", err)
 	}
@@ -621,14 +621,14 @@ func TestReviewBundleSealsRootGitleaksConfigBytes(t *testing.T) {
 			root, store := reviewBundleFixture(t)
 			content := []byte("[extend]\nuseDefault = true\n")
 			writeReviewFixture(t, root, path, string(content))
-			graph, err := store.GetDeliveryIntegrity("")
+			graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 			if err != nil {
 				t.Fatal(err)
 			}
 			graph.ChangeSets[0].Paths = append(graph.ChangeSets[0].Paths, ObservedPath{Action: "modified", Path: path})
 			raw, _ := json.Marshal(graph)
 			writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-			bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC))
+			bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -679,14 +679,14 @@ func TestReviewBundleClassifiesSubmodulePath(t *testing.T) {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	graph.ChangeSets[0].Paths = append(graph.ChangeSets[0].Paths, ObservedPath{Action: "modified", Path: "vendor/dep"})
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -755,14 +755,14 @@ func TestReviewBundleClassifiesSubmoduleUnderAMappedComponent(t *testing.T) {
 			t.Fatalf("git %v: %v: %s", args, err, out)
 		}
 	}
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	graph.ChangeSets[0].Paths = append(graph.ChangeSets[0].Paths, ObservedPath{Action: "modified", Path: "api/dep"})
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -785,7 +785,7 @@ func TestReviewBundleClassifiesSubmoduleUnderAMappedComponent(t *testing.T) {
 
 func TestReviewBundleDoesNotBlockOnAnUnclassifiedRemoval(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -795,7 +795,7 @@ func TestReviewBundleDoesNotBlockOnAnUnclassifiedRemoval(t *testing.T) {
 	graph.ChangeSets[0].Paths = append(graph.ChangeSets[0].Paths, ObservedPath{Action: "removed", Path: ".agent-sync-cache.json"})
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -819,14 +819,14 @@ func TestReviewBundleDoesNotBlockOnAnUnclassifiedRemoval(t *testing.T) {
 func TestReviewBundleStillBlocksOnAnUnclassifiedCreation(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, ".agent-sync-cache.json", "{}")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	graph.ChangeSets[0].Paths = append(graph.ChangeSets[0].Paths, ObservedPath{Action: "created", Path: ".agent-sync-cache.json"})
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -839,7 +839,7 @@ func TestReviewBundleClassifiesRootReleaseFiles(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, "README.md", "# root readme\n")
 	writeReviewFixture(t, root, "compatibility.json", `{"engine_version":"1.2.1"}`)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -849,7 +849,7 @@ func TestReviewBundleClassifiesRootReleaseFiles(t *testing.T) {
 	)
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -881,7 +881,7 @@ version = "0.1.0"
 	writeReviewFixture(t, root, ".gitignore", "*.o\n")
 	writeReviewFixture(t, root, "cmd/main.go", "package main\nfunc main() {}\n")
 
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -896,7 +896,7 @@ version = "0.1.0"
 	)
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -936,11 +936,11 @@ func TestReviewValidationPreconditionForComponentWithoutTarget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	plan, err := store.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !store.reviewScopeRequiresValidationEvidence(scope, ReviewBundlePlan{Components: plan.Components}, DeliveryIntegrityGraph{}) {
+	if !reviewScopeRequiresValidationEvidence(scope, ReviewBundlePlan{Components: plan.Components}, DeliveryIntegrityGraph{}) {
 		t.Fatal("implementation component must still require validation evidence")
 	}
 	bundle := ReviewBundle{
@@ -955,12 +955,12 @@ func TestReviewValidationPreconditionForComponentWithoutTarget(t *testing.T) {
 		Reviewer: "agent:test", Decision: "approved", AttestedAt: "2026-09-25T12:00:00Z",
 		Tools: []ReviewToolDisposition{{ID: "validate", Disposition: "deferred", Rationale: "no declared delivery target"}},
 	}
-	blockers := store.validateBundleAttestationWith(bundle, att, true)
+	blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true)
 	if strings.Contains(strings.Join(blockers, " "), "review tool validate") {
 		t.Fatalf("component without target was treated as delivery: %+v", blockers)
 	}
 	bundle.Payload.Scope.Deliveries = []string{"contract:backend"}
-	blockers = store.validateBundleAttestationWith(bundle, att, true)
+	blockers = attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true)
 	if !strings.Contains(strings.Join(blockers, " "), "review tool validate has invalid deferred disposition") {
 		t.Fatalf("declared target allowed deferred validation: %+v", blockers)
 	}
@@ -969,7 +969,7 @@ func TestReviewValidationPreconditionForComponentWithoutTarget(t *testing.T) {
 func TestReviewBundleMatchesRootModuleValidationEvidenceForSubdirectoryTargets(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, "internal/mypkg/lib.go", "package mypkg\n")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -992,7 +992,7 @@ func TestReviewBundleMatchesRootModuleValidationEvidenceForSubdirectoryTargets(t
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1018,7 +1018,7 @@ func TestListReviewBundlesScopeIsolationFromUnrelatedCorruptedBundle(t *testing.
 	root, store := reviewBundleFixture(t)
 
 	// Bundle A for spec:backend (valid)
-	sealedA, err := store.SealReviewBundle("spec:backend", time.Now().UTC())
+	sealedA, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1036,7 +1036,7 @@ func TestListReviewBundlesScopeIsolationFromUnrelatedCorruptedBundle(t *testing.
 	writeReviewFixture(t, root, ".pose/review-bundles/rvb-0000000000000000.json", corruptedJSON)
 
 	// Listing bundles for spec:backend must succeed and return sealedA despite corrupted rvb-0000000000000000.json
-	bundles, err := store.ListReviewBundles("spec:backend")
+	bundles, err := ReviewArchiveFor(store).ListReviewBundles("spec:backend")
 	if err != nil {
 		t.Fatalf("expected ListReviewBundles(spec:backend) to succeed, got: %v", err)
 	}
@@ -1045,13 +1045,13 @@ func TestListReviewBundlesScopeIsolationFromUnrelatedCorruptedBundle(t *testing.
 	}
 
 	// CurrentReviewBundle for spec:backend must also succeed
-	curr, err := store.CurrentReviewBundle("spec:backend")
+	curr, err := Bundles(store).CurrentReviewBundle("spec:backend")
 	if err != nil || curr == nil || curr.BundleID != sealedA.BundleID {
 		t.Fatalf("expected CurrentReviewBundle to return sealedA, got: %+v, err=%v", curr, err)
 	}
 
 	// But listing for spec:unrelated must surface the corruption error
-	_, errUnrelated := store.ListReviewBundles("spec:unrelated")
+	_, errUnrelated := ReviewArchiveFor(store).ListReviewBundles("spec:unrelated")
 	if errUnrelated == nil {
 		t.Fatal("expected ListReviewBundles(spec:unrelated) to return error for corrupted bundle")
 	}
@@ -1067,7 +1067,7 @@ func TestReviewBundleClassifiesExtensionsDirectory(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, "extensions/pose-rule-backend-go/extension.json", `{"id":"pose-rule-backend-go"}`)
 	writeReviewFixture(t, root, "extensions/pose-rule-backend-go/files/.pose/rules/backend-go.md", "# Rule: Backend Go\n")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1077,7 +1077,7 @@ func TestReviewBundleClassifiesExtensionsDirectory(t *testing.T) {
 	)
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1101,7 +1101,7 @@ func TestReviewBundleSubjectUsesCurrentRenameAndClassifiesReleaseMetadata(t *tes
 	writeReviewFixture(t, root, ".pose/changelogs/v1.1.0/backend.md", "released fragment\n")
 	writeReviewFixture(t, root, ".pose/releases/v1.1.0/manifest.json", "{}\n")
 	writeReviewFixture(t, root, ".pose/specs/sibling/spec.md", "---\nslug: sibling\nstatus: done\n---\n")
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1120,7 +1120,7 @@ func TestReviewBundleSubjectUsesCurrentRenameAndClassifiesReleaseMetadata(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	subject, excluded, blockers, err := store.reviewBundleSubject(scope, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
+	subject, excluded, blockers, err := bundleViewFor(store).reviewBundleSubject(scope, []ReviewPlanComponent{{Path: "api"}}, graph, nil)
 	if err != nil || len(blockers) != 0 {
 		t.Fatalf("release rename subject blockers=%v err=%v", blockers, err)
 	}
@@ -1147,7 +1147,7 @@ func TestReviewBundleRejectsWorkingTreeOnlySubjectContent(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "api/server.go"), []byte("package api\n\nfunc Ready() bool { return false }\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1172,26 +1172,26 @@ status: active
 ## Milestone: later
 - specs: alpha
 `)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	graph.ChangeSets = append(graph.ChangeSets, ChangeSet{ID: "cs-unrelated", Spec: "unrelated", ResolvedBase: "base", ResolvedHead: "head", Paths: []ObservedPath{{Action: "created", Path: "api/unrelated.go"}}})
-	subject, _, blockers, err := store.reviewBundleSubject(ScopeRef{Kind: "milestone", Roadmap: "delivery", Milestone: "core"}, []ReviewPlanComponent{{ID: "api", Path: "api"}}, graph, nil)
+	subject, _, blockers, err := bundleViewFor(store).reviewBundleSubject(ScopeRef{Kind: "milestone", Roadmap: "delivery", Milestone: "core"}, []ReviewPlanComponent{{ID: "api", Path: "api"}}, graph, nil)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if len(blockers) != 0 || len(subject.ChangeSets) != 1 || subject.ChangeSets[0] != "cs-backend" {
 		t.Fatalf("milestone subject escaped declared specs: subject=%+v blockers=%v", subject, blockers)
 	}
-	refs, err := store.reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "delivery", Milestone: "core"})
+	refs, err := closeoutMembersFor(store).reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "delivery", Milestone: "core"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	if strings.Join(refs, ",") != "spec:backend,spec:zeta" {
 		t.Fatalf("child order = %v, want declaration order", refs)
 	}
-	refs, err = store.reviewBundleChildRefs(ScopeRef{Kind: "roadmap", Slug: "delivery"})
+	refs, err = closeoutMembersFor(store).reviewBundleChildRefs(ScopeRef{Kind: "roadmap", Slug: "delivery"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1202,7 +1202,7 @@ status: active
 
 func TestReviewBundleDeltaIncludesChangedComponentsAndEvidenceClasses(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	from, err := store.PrepareReviewBundle("spec:backend")
+	from, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1242,14 +1242,14 @@ func TestReviewBundleRejectsManagedDirectorySymlinkEscape(t *testing.T) {
 	if err := os.Symlink(outside, link); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
-	if _, err := store.SealReviewBundle("spec:backend", time.Now()); err == nil || !strings.Contains(err.Error(), "refusing to follow review artifact symlink") {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now()); err == nil || !strings.Contains(err.Error(), "refusing to follow review artifact symlink") {
 		t.Fatalf("review bundle followed managed-directory symlink: %v", err)
 	}
 }
 
 func TestReviewAttestationEnvelopeTrustPolicy(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1272,11 +1272,11 @@ func TestReviewAttestationEnvelopeTrustPolicy(t *testing.T) {
 	attestation.AttestationID = reviewAttestationID(attestation)
 	raw, _ := json.Marshal(attestation)
 	envelope := ReviewAttestationEnvelope{SchemaVersion: 1, Issuer: issuer, Subject: bundle.BundleID, Algorithm: "ed25519", PublicKey: base64.StdEncoding.EncodeToString(publicKey), Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(privateKey, raw)), Attestation: attestation}
-	verified, err := store.VerifyReviewAttestationEnvelope(envelope)
+	verified, err := Attestations(store).VerifyReviewAttestationEnvelope(envelope)
 	if err != nil || verified.BundleID != bundle.BundleID {
 		t.Fatalf("valid envelope rejected: att=%+v err=%v", verified, err)
 	}
-	if _, err := store.RecordReviewAttestation(attestation, time.Now()); err == nil || !strings.Contains(err.Error(), "requires a trusted signed") {
+	if _, err := Attestations(store).RecordReviewAttestation(attestation, time.Now()); err == nil || !strings.Contains(err.Error(), "requires a trusted signed") {
 		t.Fatalf("unsigned local attestation bypassed signed policy: %v", err)
 	}
 	envelopeRaw, _ := json.Marshal(envelope)
@@ -1284,12 +1284,12 @@ func TestReviewAttestationEnvelopeTrustPolicy(t *testing.T) {
 	// The signature is trusted, but this deliberately sparse approval is not
 	// admissible: the import verifies it without apply and refuses to write it
 	// (spec pose-review-approval-domain-preflight R6).
-	imported, err := store.ImportReviewAttestationEnvelope("signed-attestation.json", false)
+	imported, err := Attestations(store).ImportReviewAttestationEnvelope("signed-attestation.json", false)
 	if err != nil || imported.AttestationID != attestation.AttestationID || imported.Envelope == nil {
 		t.Fatalf("trusted signed import failed: att=%+v err=%v", imported, err)
 	}
 	before := poseTreeSnapshot(t, root)
-	_, err = store.ImportReviewAttestationEnvelope("signed-attestation.json", true)
+	_, err = Attestations(store).ImportReviewAttestationEnvelope("signed-attestation.json", true)
 	if blockers := requireApprovalRefusal(t, root, before, err); !containsSubstring(blockers, "missing required review tool disposition") {
 		t.Fatalf("a sparse signed approval was admitted: %v", blockers)
 	}
@@ -1298,25 +1298,25 @@ func TestReviewAttestationEnvelopeTrustPolicy(t *testing.T) {
 	if err != nil || loaded.Envelope == nil {
 		t.Fatalf("signed proof was not retained: att=%+v err=%v", loaded, err)
 	}
-	if blockers := store.validateBundleAttestation(bundle, loaded); strings.Contains(strings.Join(blockers, " "), "signature") || strings.Contains(strings.Join(blockers, " "), "untrusted") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, loaded); strings.Contains(strings.Join(blockers, " "), "signature") || strings.Contains(strings.Join(blockers, " "), "untrusted") {
 		// Signature revalidation must not be the blocker; this deliberately sparse
 		// fixture still lacks the full review criteria.
 		t.Fatalf("stored signed attestation was not revalidated as expected: %v", blockers)
 	}
 	envelope.Signature = base64.StdEncoding.EncodeToString(make([]byte, ed25519.SignatureSize))
-	if _, err := store.VerifyReviewAttestationEnvelope(envelope); err == nil || !strings.Contains(err.Error(), "signature") {
+	if _, err := Attestations(store).VerifyReviewAttestationEnvelope(envelope); err == nil || !strings.Contains(err.Error(), "signature") {
 		t.Fatalf("invalid signature accepted: %v", err)
 	}
 	envelope.Signature = base64.StdEncoding.EncodeToString(ed25519.Sign(privateKey, raw))
 	envelope.Issuer = "conductor:untrusted"
-	if _, err := store.VerifyReviewAttestationEnvelope(envelope); err == nil || !strings.Contains(err.Error(), "untrusted") {
+	if _, err := Attestations(store).VerifyReviewAttestationEnvelope(envelope); err == nil || !strings.Contains(err.Error(), "untrusted") {
 		t.Fatalf("untrusted issuer accepted: %v", err)
 	}
 }
 
 func TestReviewBundleRejectsTraversal(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	if _, err := store.ImportReviewAttestationEnvelope("../outside.json", false); err == nil || !strings.Contains(err.Error(), "invalid attestation envelope path") {
+	if _, err := Attestations(store).ImportReviewAttestationEnvelope("../outside.json", false); err == nil || !strings.Contains(err.Error(), "invalid attestation envelope path") {
 		t.Fatalf("traversal was not rejected: %v", err)
 	}
 }
@@ -1331,7 +1331,7 @@ func TestReviewBundleRejectsSymlinkEscape(t *testing.T) {
 	if err := os.Symlink(outside, link); err != nil {
 		t.Skipf("symlink unavailable: %v", err)
 	}
-	if _, err := store.ImportReviewAttestationEnvelope("envelope-link.json", false); err == nil || !strings.Contains(err.Error(), "invalid attestation envelope path") {
+	if _, err := Attestations(store).ImportReviewAttestationEnvelope("envelope-link.json", false); err == nil || !strings.Contains(err.Error(), "invalid attestation envelope path") {
 		t.Fatalf("symlink escape was not rejected: %v", err)
 	}
 }
@@ -1382,11 +1382,11 @@ func TestReviewAttestationRejectsMalformedInput(t *testing.T) {
 
 func TestAutoAttestReviewBundle(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 8, 14, 10, 0, 0, 0, time.UTC))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 8, 14, 10, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
-	att, err := store.AutoAttestReviewBundle(bundle.BundleID, "agent:test-subagent", true, time.Date(2026, 8, 14, 10, 5, 0, 0, time.UTC))
+	att, err := Attestations(store).AutoAttestReviewBundle(bundle.BundleID, "agent:test-subagent", true, time.Date(2026, 8, 14, 10, 5, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatalf("AutoAttestReviewBundle failed: %v", err)
 	}
@@ -1401,7 +1401,7 @@ func TestAutoAttestReviewBundle(t *testing.T) {
 			t.Fatalf("criterion %s not passed: %+v", c.ID, c)
 		}
 	}
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1503,7 +1503,7 @@ Delivered.
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
 	// Verify plan resolves the components
-	plan, err := store.ReviewPlan("spec:agent-feature")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:agent-feature")
 	if err != nil {
 		t.Fatalf("ReviewPlan failed: %v", err)
 	}
@@ -1512,7 +1512,7 @@ Delivered.
 	}
 
 	// Verify review bundle prepares and seals cleanly without unclassified paths
-	bundle, err := store.PrepareReviewBundle("spec:agent-feature")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:agent-feature")
 	if err != nil {
 		t.Fatalf("PrepareReviewBundle failed: %v", err)
 	}
@@ -1520,7 +1520,7 @@ Delivered.
 		t.Fatalf("unexpected blockers: %+v", bundle.Blockers)
 	}
 
-	sealed, err := store.SealReviewBundle("spec:agent-feature", time.Now().UTC())
+	sealed, err := Sealer(store).SealReviewBundle("spec:agent-feature", time.Now().UTC())
 	if err != nil {
 		t.Fatalf("SealReviewBundle failed: %v", err)
 	}
@@ -1538,7 +1538,7 @@ Delivered.
 func TestAttestationCriterionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 8, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1549,7 +1549,7 @@ func TestAttestationCriterionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 	supported := approvedBundleAttestation(bundle, "agent:did-the-work")
 	supported.BundleDigest = bundle.BundleDigest
 	supported.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-	if blockers := store.validateBundleAttestation(bundle, supported); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, supported); len(blockers) != 0 {
 		t.Fatalf("a supported attestation was rejected: %v", blockers)
 	}
 
@@ -1567,7 +1567,7 @@ func TestAttestationCriterionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 			att.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
 			att.Criteria[0].Disposition = "passed"
 			att.Criteria[0].Evidence = tc.evidence
-			blockers := strings.Join(store.validateBundleAttestation(bundle, att), " ")
+			blockers := strings.Join(validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att), " ")
 			if !strings.Contains(blockers, tc.want) {
 				t.Fatalf("blockers = %q, want one mentioning %q", blockers, tc.want)
 			}
@@ -1581,7 +1581,7 @@ func TestAttestationCriterionMustCiteEvidenceOfARequiredClass(t *testing.T) {
 	// criterion did not ask for.
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 8, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1614,7 +1614,7 @@ func TestAttestationCriterionMustCiteEvidenceOfARequiredClass(t *testing.T) {
 			att.Criteria[i].Disposition, att.Criteria[i].Evidence = "passed", wrong
 		}
 	}
-	blockers := strings.Join(store.validateBundleAttestation(bundle, att), " ")
+	blockers := strings.Join(validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att), " ")
 	if !strings.Contains(blockers, "requires evidence class") || !strings.Contains(blockers, classed.ID) {
 		t.Fatalf("blockers = %q, want one naming %s and the required class", blockers, classed.ID)
 	}
@@ -1626,7 +1626,7 @@ func TestAutoAttestRefusesRatherThanInventingAReference(t *testing.T) {
 	// reference, so the command produced a passed criterion supported by a
 	// string. It must refuse instead, and name what is missing.
 	root, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1644,11 +1644,11 @@ func TestAutoAttestRefusesRatherThanInventingAReference(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
 	now := time.Date(2026, 9, 8, 12, 0, 0, 0, time.UTC)
-	sealed, err := store.SealReviewBundle("spec:backend", now)
+	sealed, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	_, err = store.AutoAttestReviewBundle(sealed.BundleID, "", false, now.Add(time.Minute))
+	_, err = Attestations(store).AutoAttestReviewBundle(sealed.BundleID, "", false, now.Add(time.Minute))
 	if err == nil {
 		t.Fatal("auto-attest invented a reference for a class the bundle does not seal")
 	}
@@ -1681,23 +1681,23 @@ func TestReviewCriterionReuseIsInvalidatedByAnUnclassifiedRemoval(t *testing.T) 
 	}
 	writeReviewFixture(t, root, ".pose/rules/documentation-style.md", "# Documentation Style\n")
 	now := time.Date(2026, 9, 8, 12, 0, 0, 0, time.UTC)
-	first, err := store.SealReviewBundle("spec:backend", now)
+	first, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	prior, err := store.RecordReviewAttestation(approvedBundleAttestation(first, "agent:first-review"), now.Add(time.Minute))
+	prior, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(first, "agent:first-review"), now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
 	graph.ChangeSets[0].Paths = append(graph.ChangeSets[0].Paths, ObservedPath{Action: "removed", Path: ".agent-sync-cache.json"})
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1722,7 +1722,7 @@ func TestReviewCriterionReuseIsInvalidatedByAnUnclassifiedRemoval(t *testing.T) 
 	attestation.BundleDigest = second.BundleDigest
 	attestation.AttestedAt = now.Add(3 * time.Minute).Format(time.RFC3339)
 	attestation.ReusedFrom = []ReviewAttestationReuse{{Criterion: criterion.ID, FromAttestation: prior.AttestationID, InputDigest: reviewCriterionInputDigest(first, priorCriterion)}}
-	if blockers := store.validateBundleAttestation(second, attestation); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, second, attestation); !strings.Contains(strings.Join(blockers, " "), "input digest changed") {
 		t.Fatalf("a verdict issued before the deletion was reused over it: %v", blockers)
 	}
 }
@@ -1734,7 +1734,7 @@ func TestEvidenceSupportIsWaivedOnlyForApprovalsPredatingTheRule(t *testing.T) {
 	// the scope is done.
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 8, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1743,10 +1743,10 @@ func TestEvidenceSupportIsWaivedOnlyForApprovalsPredatingTheRule(t *testing.T) {
 	att.AttestedAt = now.Format(time.RFC3339)
 	att.Criteria[0].Disposition, att.Criteria[0].Evidence = "passed", "integration:never-ran"
 
-	if blockers := store.validateBundleAttestationWith(bundle, att, false); len(blockers) == 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, false); len(blockers) == 0 {
 		t.Fatal("an unsupported criterion passed without the waiver")
 	}
-	waived := store.validateBundleAttestationWith(bundle, att, true)
+	waived := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true)
 	for _, blocker := range waived {
 		if strings.Contains(blocker, "absent from the sealed bundle") || strings.Contains(blocker, "requires evidence class") {
 			t.Fatalf("the waiver did not cover the evidence-support blocker: %v", waived)
@@ -1757,7 +1757,7 @@ func TestEvidenceSupportIsWaivedOnlyForApprovalsPredatingTheRule(t *testing.T) {
 	broken := att
 	broken.Criteria = append([]ReviewCriterion{}, att.Criteria...)
 	broken.Criteria[0].Disposition = "definitely-fine"
-	if blockers := store.validateBundleAttestationWith(bundle, broken, true); len(blockers) == 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, broken, true); len(blockers) == 0 {
 		t.Fatal("the waiver suppressed unrelated validation")
 	}
 }
@@ -1778,7 +1778,7 @@ func TestToolDispositionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 9, 8, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1796,7 +1796,7 @@ func TestToolDispositionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 	att := approvedBundleAttestation(bundle, "agent:did-the-work")
 	att.BundleDigest = bundle.BundleDigest
 	att.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-	if blockers := store.validateBundleAttestation(bundle, att); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att); len(blockers) != 0 {
 		t.Fatalf("a supported attestation was rejected: %v", blockers)
 	}
 
@@ -1807,7 +1807,7 @@ func TestToolDispositionMustCiteEvidenceTheBundleSeals(t *testing.T) {
 			att.Tools[i].Evidence = classed.EvidenceClasses[0] + ":never-ran"
 		}
 	}
-	blockers := strings.Join(store.validateBundleAttestation(bundle, att), " ")
+	blockers := strings.Join(validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att), " ")
 	if !strings.Contains(blockers, "absent from the sealed bundle") {
 		t.Fatalf("blockers = %q, want one naming the absent tool evidence", blockers)
 	}
@@ -1831,7 +1831,7 @@ func TestAutoAttestDoesNotInventToolEvidence(t *testing.T) {
 	}
 
 	now := time.Date(2026, 9, 8, 12, 0, 0, 0, time.UTC)
-	sealed, err := store.SealReviewBundle("spec:backend", now)
+	sealed, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1840,7 +1840,7 @@ func TestAutoAttestDoesNotInventToolEvidence(t *testing.T) {
 			t.Fatal("the fixture seals reachability, so this test cannot show a refusal")
 		}
 	}
-	_, err = store.AutoAttestReviewBundle(sealed.BundleID, "", false, now.Add(time.Minute))
+	_, err = Attestations(store).AutoAttestReviewBundle(sealed.BundleID, "", false, now.Add(time.Minute))
 	if err == nil {
 		t.Fatal("auto-attest invented tool evidence for a class the bundle does not seal")
 	}
@@ -1859,7 +1859,7 @@ func TestAutoAttestDoesNotInventToolEvidence(t *testing.T) {
 // decide anything: with one target the bundle already filters to one module.
 func seedMultiComponentEvidence(t *testing.T, root string, store Store) {
 	t.Helper()
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1883,7 +1883,7 @@ func multiComponentFixtureBundle(t *testing.T) ReviewBundle {
 	t.Helper()
 	root, store := reviewBundleFixture(t)
 	seedMultiComponentEvidence(t, root, store)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Date(2026, 9, 9, 12, 0, 0, 0, time.UTC))
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Date(2026, 9, 9, 12, 0, 0, 0, time.UTC))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1896,7 +1896,7 @@ func TestCriterionRejectsEvidenceFromAnotherComponent(t *testing.T) {
 	// Seed a result from a module the scoped criterion does not answer for, of
 	// a class it demands. Hoping the fixture already had one made this test
 	// skip, and a skipping test asserts nothing.
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1916,7 +1916,7 @@ func TestCriterionRejectsEvidenceFromAnotherComponent(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
 	now := time.Date(2026, 9, 9, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1960,7 +1960,7 @@ func TestCriterionRejectsEvidenceFromAnotherComponent(t *testing.T) {
 			att.Criteria[i].Disposition, att.Criteria[i].Evidence = "passed", foreign
 		}
 	}
-	blockers := strings.Join(store.validateBundleAttestation(bundle, att), " ")
+	blockers := strings.Join(validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, bundle, att), " ")
 	if !strings.Contains(blockers, "is scoped to") || !strings.Contains(blockers, scoped.ID) {
 		t.Fatalf("blockers = %q, want one naming %s and its components", blockers, scoped.ID)
 	}
@@ -1972,7 +1972,7 @@ func TestCriterionRejectsEvidenceFromAnotherComponent(t *testing.T) {
 func TestCriterionFromABaseProfileIsNotScoped(t *testing.T) {
 	_, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 9, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2065,17 +2065,17 @@ func TestAutoAttestPicksEvidenceFromTheRightComponent(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	seedMultiComponentEvidence(t, root, store)
 	now := time.Date(2026, 9, 9, 12, 0, 0, 0, time.UTC)
-	sealed, err := store.SealReviewBundle("spec:backend", now)
+	sealed, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	att, err := store.AutoAttestReviewBundle(sealed.BundleID, "", false, now.Add(time.Minute))
+	att, err := Attestations(store).AutoAttestReviewBundle(sealed.BundleID, "", false, now.Add(time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	att.BundleDigest = sealed.BundleDigest
 	att.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-	if blockers := store.validateBundleAttestation(sealed, att); len(blockers) != 0 {
+	if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, sealed, att); len(blockers) != 0 {
 		t.Fatalf("auto-attest produced an attestation the engine rejects: %v", blockers)
 	}
 }
@@ -2088,7 +2088,7 @@ func TestAutoAttestPicksEvidenceFromTheRightComponent(t *testing.T) {
 // answers.
 func TestSealWarnsWhenEvidenceRanAgainstAnotherCommit(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2100,7 +2100,7 @@ func TestSealWarnsWhenEvidenceRanAgainstAnotherCommit(t *testing.T) {
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2120,7 +2120,7 @@ func TestSealWarnsWhenEvidenceRanAgainstAnotherCommit(t *testing.T) {
 
 func TestSealIsSilentWhenEvidenceObservedTheSubject(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2149,7 +2149,7 @@ func TestSealIsSilentWhenEvidenceObservedTheSubject(t *testing.T) {
 // evidence can support.
 func TestReviewBundleSealsEvidenceForPlannedComponentModules(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2161,7 +2161,7 @@ func TestReviewBundleSealsEvidenceForPlannedComponentModules(t *testing.T) {
 	scope, _ := ParseScopeRef("spec:backend")
 	sealed := func(plan ReviewBundlePlan) map[string]bool {
 		out := map[string]bool{}
-		for _, ev := range store.reviewBundleEvidence(scope, graph, ReviewBundleSubject{}, plan) {
+		for _, ev := range scopeEvidenceFor(store).reviewBundleEvidence(scope, graph, ReviewBundleSubject{}, plan) {
 			out[ev.ID] = true
 		}
 		return out
@@ -2184,7 +2184,7 @@ func TestReviewBundleSealsEvidenceForPlannedComponentModules(t *testing.T) {
 
 func TestReviewBundleExcludedLifecyclePathIsPortable(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2220,7 +2220,7 @@ func TestRetainedVerifyReportsSelectedEvidenceObservation(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, ".pose/policy/review.json", string(raw))
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2233,11 +2233,11 @@ func TestRetainedVerifyReportsSelectedEvidenceObservation(t *testing.T) {
 	}
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	closeBackendSpec(t, store)
@@ -2250,7 +2250,7 @@ func TestRetainedVerifyReportsSelectedEvidenceObservation(t *testing.T) {
 	}
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 	addMatrixCheck(t, store)
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2262,7 +2262,7 @@ func TestRetainedVerifyReportsSelectedEvidenceObservation(t *testing.T) {
 func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
 	root, s := reviewBundleFixture(t)
 	const ref = "spec:backend"
-	sealed, err := s.SealReviewBundle(ref, time.Now())
+	sealed, err := Sealer(s).SealReviewBundle(ref, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -2270,15 +2270,15 @@ func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
 		if change {
 			writeReviewFixture(t, root, "api/server.go", "package api\nfunc Ready() bool{return false}\n")
 		}
-		in, err := s.currentReviewInputs(ref, false)
+		in, err := bundleInputsFor(s).currentReviewInputs(ref, false)
 		if err != nil {
 			t.Fatal(err)
 		}
-		got, err := s.matchReviewInputs(ref, in.Payload, in.digest, []ReviewBundle{sealed})
+		got, err := matchReviewInputs(s.Federation.Resolver, bundleInputsFor(s).currentReviewInputs, ref, in.Payload, in.digest, []ReviewBundle{sealed})
 		if err != nil || (got == nil) != change {
 			t.Fatalf("changed %v: match=%v err=%v", change, got != nil, err)
 		}
-		prepared, err := s.PrepareReviewBundle(ref)
+		prepared, err := Bundles(s).PrepareReviewBundle(ref)
 		if err != nil || prepared.BundleDigest != in.digest {
 			t.Fatalf("digest mismatch: %v", err)
 		}
@@ -2288,9 +2288,9 @@ func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
 func TestReviewTreeSnapshotRejectsDrift(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"file": "initial"})
 	s := Store{Root: root}
-	err := s.WithReviewOperationView(func(query Store) {
-		first := query.reviewTreeSnapshot()
-		if !first.ok || query.reviewTreeSnapshot() != first {
+	err := WithReviewOperationView(s, func(query Store) {
+		first := reviewReaderFor(query.Root, query.FS, query.capture.view, query.Federation).reviewTreeSnapshot()
+		if !first.ok || reviewReaderFor(query.Root, query.FS, query.capture.view, query.Federation).reviewTreeSnapshot() != first {
 			t.Fatal("status not shared")
 		}
 		writeReviewFixture(t, root, "file", "changed")

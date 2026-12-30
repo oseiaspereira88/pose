@@ -372,3 +372,56 @@ func EffectiveResources(read func(string) ([]byte, error), cores int) Resources 
 	}
 	return found
 }
+
+type JobChoice struct {
+	Mode, Source            string
+	N                       int
+	Invalid, FileUnreadable bool
+}
+
+// ResolveJobs keeps flag precedence and samples resources only for automatic limits.
+func ResolveJobs(jobs int, verbose bool, read func() JobChoice, sample func() Resources) (int, string) {
+	jobsSource := "flag"
+	if jobs == 0 {
+		// machine.jobs, then the engine's default (spec
+		// pose-machine-use-settings R2).
+		choice := read()
+		// The machine is sampled only for a choice that uses it (batch
+		// review round 8, N7).
+		var resources Resources
+		if choice.Mode != "fixed" {
+			resources = sample()
+		}
+		switch choice.Mode {
+		case "fixed":
+			jobs, jobsSource = choice.N, "setting machine.jobs"
+		case "all":
+			jobs, jobsSource = AllJobs(resources), "setting machine.jobs=all"
+			// Which branch all took is said: the memory budget, or the
+			// ceiling of 4 when that budget is not established (batch review
+			// round 7, N5).
+			if !resources.MemoryKnown || resources.Unresolved {
+				jobsSource += ", memory budget not established: at most 4"
+			}
+		default:
+			// Where auto came from is reported, and a stored value set aside
+			// says why (batch review F2).
+			jobs, jobsSource = DefaultJobs(resources), "auto ("+choice.Source+")"
+			if choice.Source == "setting machine.jobs" {
+				jobsSource = "setting machine.jobs=auto"
+			}
+			if choice.Invalid {
+				// A source label, never the rejected value (batch review,
+				// machine-use F2).
+				jobsSource = "auto: machine.jobs was set aside as not valid"
+				if choice.FileUnreadable {
+					jobsSource = "auto: the settings file was set aside as unreadable"
+				}
+			}
+		}
+	}
+	if verbose {
+		jobs, jobsSource = 1, "--verbose"
+	}
+	return jobs, jobsSource
+}

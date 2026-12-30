@@ -323,7 +323,7 @@ func TestSandboxedReviewRepeatedTypedInitKeepsOneIdentityButRejectsConflicts(t *
 		t.Run(tc.name, func(t *testing.T) {
 			s := Store{Root: t.TempDir()}
 			run := ReviewRun{ExitCode: 0}
-			_, _, err := s.classifyReviewInterruption(&run, DispatchPlan{Config: a}, []byte(first+"\n"+tc.second+"\n"), nil, nil)
+			_, _, err := classifyReviewInterruption(s.Root, &run, DispatchPlan{Config: a}, []byte(first+"\n"+tc.second+"\n"), nil, nil)
 			if (err != nil) != tc.wantErr {
 				t.Fatalf("capture error=%v, wantErr=%v", err, tc.wantErr)
 			}

@@ -88,7 +88,7 @@ func IndexCommitInadmissible(root string, paths []string, body string, descripto
 // CurrentIndexGenerationID is the generation the index descriptor in the
 // working tree publishes, for the producers that commit it.
 func CurrentIndexGenerationID(root string) (string, error) {
-	view := Store{Root: root}.ReadIndexGeneration()
+	view := IndexReads(Store{Root: root}).ReadIndexGeneration()
 	if view.Descriptor.GenerationID == "" {
 		return "", fmt.Errorf("pose: no index generation is published: %s", view.Reason)
 	}

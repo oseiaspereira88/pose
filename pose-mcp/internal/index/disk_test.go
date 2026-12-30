@@ -12,10 +12,11 @@ func TestCollectorOnePass(t *testing.T) {
 	t.Parallel()
 	identity := func(s string) string { return s }
 	calls := 0
+	specs, roadmaps := []string{"z", "a"}, []string{"program", "another"}
 	c := Collector[string, string, string, string]{
 		Project: "local", Available: func(id string) bool { return id == "remote" },
-		Specs:    func() ([]string, error) { return []string{"z", "a"}, nil },
-		Roadmaps: func() ([]string, error) { return []string{"program"}, nil },
+		Specs:    func() ([]string, error) { return specs, nil },
+		Roadmaps: func() ([]string, error) { return roadmaps, nil },
 		SpecID:   identity, RoadmapID: identity,
 		Dependencies:      func(id string) []string { return []string{id} },
 		Resolve:           func(s string) string { calls++; return s + "-source" },
@@ -27,8 +28,22 @@ func TestCollectorOnePass(t *testing.T) {
 	if err != nil || calls != 2 || !slices.Equal(m.Projects, []string{"remote"}) || !slices.Equal(m.ReferencedProjects, []string{"remote", "unavailable"}) {
 		t.Fatalf("collection %+v, %v", m, err)
 	}
+	if !slices.Equal(specs, []string{"z", "a"}) || !slices.Equal(roadmaps, []string{"program", "another"}) || !slices.IsSorted(m.Specs) || !slices.IsSorted(m.Roadmaps) {
+		t.Fatal("collection changed catalogue order or produced unsorted output")
+	}
 	if m.SpecDependencyResolutions["a"][0] != "a-source" || m.Projection.Specs[0].DependencyResolutions[0] != "a-source-semantic" {
 		t.Fatal("source and projection diverged")
+	}
+	failure := errors.New("acceptance lost")
+	c.Accept = func(id string) (string, error) {
+		if id == "program" {
+			return "", failure
+		}
+		return "remote", nil
+	}
+	partial, err := c.Collect()
+	if !errors.Is(err, failure) || len(partial.Projection.Roadmaps) > 0 || len(partial.Projects) > 0 || specs[0] != "z" || roadmaps[0] != "program" {
+		t.Fatal("partial capture escaped", partial, err)
 	}
 }
 

@@ -30,11 +30,16 @@ import (
 // approved in full by whichever result happened to be first in the bundle. The
 // collection half of that was always useful and is kept; the approval half is
 // what this stops doing (spec pose-abm-review-soundness).
-func (s Store) AutoAttestReviewBundle(bundleID, reviewer string, apply bool, now time.Time) (ReviewAttestation, error) {
-	return s.autoAttestReviewBundle(bundleID, reviewer, apply, now)
+func (s AttestationWriter) AutoAttestReviewBundle(bundleID, reviewer string, apply bool, now time.Time) (ReviewAttestation, error) {
+	return autoAttestReviewBundle(s, bundleID, reviewer, apply, now)
 }
 
-func (s Store) autoAttestReviewBundle(bundleID, reviewer string, apply bool, now time.Time) (ReviewAttestation, error) {
+type attestationWriter interface {
+	PrepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestationPreparation, error)
+	RecordReviewAttestation(att ReviewAttestation, now time.Time) (ReviewAttestation, error)
+}
+
+func autoAttestReviewBundle(s attestationWriter, bundleID, reviewer string, apply bool, now time.Time) (ReviewAttestation, error) {
 	prepared, err := s.PrepareReviewAttestation(bundleID, reviewer, now)
 	if err != nil {
 		return ReviewAttestation{}, err
@@ -64,16 +69,16 @@ func ReviewPendencySummary(bundleID string, pending []ReviewAttestationPendency)
 
 // PrepareReviewAttestation answers every criterion automation may answer and
 // reports the rest as pendencies. It never writes.
-func (s Store) PrepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestationPreparation, error) {
-	att, pending, err := s.prepareReviewAttestation(bundleID, reviewer, now)
+func (s AttestationWriter) PrepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestationPreparation, error) {
+	att, pending, err := s.preparation.prepareReviewAttestation(bundleID, reviewer, now)
 	if err != nil {
 		return ReviewAttestationPreparation{}, err
 	}
 	return ReviewAttestationPreparation{Attestation: att, Pending: pending, Complete: len(pending) == 0}, nil
 }
 
-func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestation, []ReviewAttestationPendency, error) {
-	bundle, err := Evidence(s).LoadReviewBundle(bundleID)
+func (s reviewPreparation) prepareReviewAttestation(bundleID, reviewer string, now time.Time) (ReviewAttestation, []ReviewAttestationPendency, error) {
+	bundle, err := s.loadBundle(bundleID)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
 	}
@@ -81,8 +86,8 @@ func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time
 		reviewer = "agent:auto-attest"
 	}
 	scope, _ := ParseScopeRef(bundle.Payload.Scope.Ref)
-	graph, _ := s.GetDeliveryIntegrity("")
-	requiresEvidence := s.reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph)
+	graph, _ := s.integrity("")
+	requiresEvidence := reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph)
 	if !holdsValidationResult(bundle.Payload.Evidence) && requiresEvidence {
 		return ReviewAttestation{}, nil, fmt.Errorf("pose: bundle %s has no passed structured validation evidence", bundleID)
 	}
@@ -272,9 +277,9 @@ func (s Store) prepareReviewAttestation(bundleID, reviewer string, now time.Time
 }
 
 // RecordReviewAttestation appends an immutable decision for one sealed bundle.
-func (s Store) RecordReviewAttestation(att ReviewAttestation, now time.Time) (ReviewAttestation, error) {
+func (s AttestationWriter) RecordReviewAttestation(att ReviewAttestation, now time.Time) (ReviewAttestation, error) {
 	var result ReviewAttestation
-	err := s.withReviewAttestationWriteGuard("review.attestation.record", att, func(guarded Store) error {
+	err := s.guard("review.attestation.record", att, func(guarded AttestationWriter) error {
 		var err error
 		result, err = guarded.recordReviewAttestation(att, now, false)
 		return err
@@ -282,19 +287,19 @@ func (s Store) RecordReviewAttestation(att ReviewAttestation, now time.Time) (Re
 	return result, err
 }
 
-func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, signed bool) (ReviewAttestation, error) {
-	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
+func (s AttestationWriter) recordReviewAttestation(att ReviewAttestation, now time.Time, signed bool) (ReviewAttestation, error) {
+	bundle, err := s.evidence.LoadReviewBundle(att.BundleID)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.evidence.root, s.evidence.files)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
 	if policy.RequireSignedAttestations && !signed {
 		return ReviewAttestation{}, fmt.Errorf("pose: review policy requires a trusted signed attestation envelope")
 	}
-	att, err = completeReviewAttestation(bundle, s.withRunReviewerLevel(att), now)
+	att, err = completeReviewAttestation(bundle, withRunReviewerLevel(s.verifyProof, att), now)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -302,24 +307,24 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	// before anything is written: an approval the verifier would reject is
 	// refused, not recorded and rejected later (spec
 	// pose-review-approval-domain-preflight).
-	if blockers := s.reviewApprovalAdmissionBlockers(bundle, att, now); len(blockers) > 0 {
+	if blockers := s.preparation.reviewApprovalAdmissionBlockers(bundle, att, now); len(blockers) > 0 {
 		return ReviewAttestation{}, &ReviewApprovalRefusal{BundleID: bundle.BundleID, Blockers: blockers}
 	}
 	// The attestation is kept where its bundle is (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
 	attDirRel := filepath.ToSlash(filepath.Join(".pose", "review-attestations"))
-	if keyed, ok, err := Evidence(s).keyedBundleRel(bundle.BundleID); err != nil {
+	if keyed, ok, err := s.evidence.keyedBundleRel(bundle.BundleID); err != nil {
 		return ReviewAttestation{}, err
 	} else if ok {
 		attDirRel = path.Join(keyed.Rel, keyedAttestationsSubdir)
 	}
 	att.Path = path.Join(attDirRel, att.AttestationID+".json")
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, attDirRel, true)
+	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, attDirRel, true)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
 	path := filepath.Join(dir, att.AttestationID+".json")
-	if existing, loadErr := Evidence(s).LoadReviewAttestation(att.AttestationID); loadErr == nil {
+	if existing, loadErr := s.evidence.LoadReviewAttestation(att.AttestationID); loadErr == nil {
 		existingRaw, _ := json.Marshal(existing)
 		candidateRaw, _ := json.Marshal(att)
 		if bytes.Equal(existingRaw, candidateRaw) {
@@ -331,7 +336,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
-	if err := writeImmutableJSONIn(s.fsys(), path, append(raw, '\n')); err != nil {
+	if err := writeImmutableJSONIn(s.evidence.files, path, append(raw, '\n')); err != nil {
 		var durability *PublishDurabilityError
 		if errors.As(err, &durability) {
 			return att, err
@@ -345,7 +350,7 @@ func (s Store) recordReviewAttestation(att ReviewAttestation, now time.Time, sig
 	if att.Run != nil {
 		payload["run"] = att.Run.RunID
 	}
-	s.emitActivity(settingapi.ActivityReviewDecided, activitySpecOf(bundle.Payload.Scope.Ref), payload, att.AttestationID)
+	emitActivity(s.recordActivity, settingapi.ActivityReviewDecided, activitySpecOf(bundle.Payload.Scope.Ref), payload, att.AttestationID)
 	return att, nil
 }
 
@@ -407,8 +412,8 @@ func completeReviewAttestation(bundle ReviewBundle, att ReviewAttestation, now t
 // as recording would, including the confirmation digest when the draft names a
 // confirming principal, and returns it with the canonical bytes a trusted
 // issuer signs into a ReviewAttestationEnvelope. It records nothing.
-func (s Store) SignableReviewAttestation(att ReviewAttestation, now time.Time) (ReviewAttestation, []byte, error) {
-	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
+func (s AttestationWriter) SignableReviewAttestation(att ReviewAttestation, now time.Time) (ReviewAttestation, []byte, error) {
+	bundle, err := s.evidence.LoadReviewBundle(att.BundleID)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
 	}
@@ -421,7 +426,7 @@ func (s Store) SignableReviewAttestation(att ReviewAttestation, now time.Time) (
 		att.Attribution = &bound
 	}
 	att.Path, att.Envelope = "", nil
-	att = s.withRunReviewerLevel(att)
+	att = withRunReviewerLevel(s.verifyProof, att)
 	completed, err := completeReviewAttestation(bundle, att, now)
 	if err != nil {
 		return ReviewAttestation{}, nil, err
@@ -436,17 +441,17 @@ func (s Store) SignableReviewAttestation(att ReviewAttestation, now time.Time) (
 // RecordReviewAttestationEnvelope verifies a trusted issuer's envelope and,
 // with apply, records the attestation it carries: the path both
 // `pose review attest --envelope` and the MCP tool take.
-func (s Store) RecordReviewAttestationEnvelope(envelope ReviewAttestationEnvelope, apply bool) (ReviewAttestation, error) {
+func (s AttestationWriter) RecordReviewAttestationEnvelope(envelope ReviewAttestationEnvelope, apply bool) (ReviewAttestation, error) {
 	if !apply {
 		return s.VerifyReviewAttestationEnvelope(envelope)
 	}
 	var result ReviewAttestation
-	err := s.withReviewAttestationWriteGuard("review.attestation.envelope", envelope.Attestation, func(guarded Store) error {
+	err := s.guard("review.attestation.envelope", envelope.Attestation, func(guarded AttestationWriter) error {
 		attestation, err := guarded.VerifyReviewAttestationEnvelope(envelope)
 		if err != nil {
 			return err
 		}
-		result, err = guarded.recordReviewAttestation(attestation, guarded.reviewClock(), true)
+		result, err = guarded.recordReviewAttestation(attestation, reviewClock(guarded.reviewTime), true)
 		return err
 	})
 	return result, err
@@ -484,15 +489,15 @@ func reviewDecisionApproves(decision string) bool {
 // A non-approving decision is an audit record the verifier rejects for
 // closeout by definition, so its criteria are not held to the approval bar;
 // its channel's authentication still applies in the writer.
-func (s Store) reviewApprovalAdmissionBlockers(bundle ReviewBundle, att ReviewAttestation, now time.Time) []string {
+func (s reviewPreparation) reviewApprovalAdmissionBlockers(bundle ReviewBundle, att ReviewAttestation, now time.Time) []string {
 	if !reviewDecisionApproves(att.Decision) {
 		// Whatever the decision, no attestation names a limit the bundle
 		// did not seal (spec pose-review-declared-limits-residuals R6).
 		return unsealedLimitBlockers(bundle, att)
 	}
-	blockers := s.atReviewTime(now).validateBundleAttestation(bundle, att)
+	blockers := validateBundleAttestation(s.validatorAt(now), bundle, att)
 	blockers = append(blockers, reviewNewOperationTimeBlockers(att, now)...)
-	current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref)
+	current, err := s.currentReviewBundle(bundle.Payload.Scope.Ref)
 	switch {
 	case err != nil:
 		blockers = append(blockers, "the current review subject of "+bundle.Payload.Scope.Ref+" cannot be established: "+strings.TrimPrefix(err.Error(), "pose: "))
@@ -510,33 +515,33 @@ func (s Store) reviewApprovalAdmissionBlockers(bundle ReviewBundle, att ReviewAt
 // attestation exactly as recording would and runs the same admission, so a
 // preview and the write cannot disagree (specs
 // pose-attest-refuses-what-verify-rejects, pose-review-approval-domain-preflight).
-func (s Store) PreflightReviewAttestation(att ReviewAttestation, now time.Time) []string {
+func (s AttestationWriter) PreflightReviewAttestation(att ReviewAttestation, now time.Time) []string {
 	if !reviewDecisionApproves(att.Decision) {
 		// A preview and the write agree for any decision: a within-limit
 		// finding of an unsealed limit is refused by both (spec
 		// pose-review-declared-limits-residuals, review round 1, N3).
-		bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
+		bundle, err := s.evidence.LoadReviewBundle(att.BundleID)
 		if err != nil {
 			return nil
 		}
 		return unsealedLimitBlockers(bundle, att)
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(att.BundleID)
+	bundle, err := s.evidence.LoadReviewBundle(att.BundleID)
 	if err != nil {
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
 	att.Path = ""
-	completed, err := completeReviewAttestation(bundle, s.withRunReviewerLevel(att), now)
+	completed, err := completeReviewAttestation(bundle, withRunReviewerLevel(s.verifyProof, att), now)
 	if err != nil {
 		return []string{strings.TrimPrefix(err.Error(), "pose: ")}
 	}
-	return s.reviewApprovalAdmissionBlockers(bundle, completed, now)
+	return s.preparation.reviewApprovalAdmissionBlockers(bundle, completed, now)
 }
 
 // VerifyReviewAttestationEnvelope verifies an optional provider-neutral
 // Ed25519 envelope. Trust is pinned as <issuer>#sha256:<public-key-digest> in
 // review policy; a self-declared issuer or public key is never trusted alone.
-func (s Store) VerifyReviewAttestationEnvelope(envelope ReviewAttestationEnvelope) (ReviewAttestation, error) {
+func (s AttestationWriter) VerifyReviewAttestationEnvelope(envelope ReviewAttestationEnvelope) (ReviewAttestation, error) {
 	if envelope.SchemaVersion != ReviewBundleSchemaVersion || envelope.Algorithm != "ed25519" {
 		return ReviewAttestation{}, fmt.Errorf("pose: unsupported review attestation envelope")
 	}
@@ -551,7 +556,7 @@ func (s Store) VerifyReviewAttestationEnvelope(envelope ReviewAttestationEnvelop
 	if err != nil || len(signature) != ed25519.SignatureSize {
 		return ReviewAttestation{}, fmt.Errorf("pose: invalid Ed25519 signature")
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.evidence.root, s.evidence.files)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -573,7 +578,7 @@ func (s Store) VerifyReviewAttestationEnvelope(envelope ReviewAttestationEnvelop
 	if err != nil || !ed25519.Verify(ed25519.PublicKey(publicKey), raw, signature) {
 		return ReviewAttestation{}, fmt.Errorf("pose: review attestation signature verification failed")
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(attestation.BundleID)
+	bundle, err := s.evidence.LoadReviewBundle(attestation.BundleID)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
@@ -584,14 +589,14 @@ func (s Store) VerifyReviewAttestationEnvelope(envelope ReviewAttestationEnvelop
 	return attestation, nil
 }
 
-func (s Store) ImportReviewAttestationEnvelope(rel string, apply bool) (ReviewAttestation, error) {
-	readEnvelope := func(store Store) (ReviewAttestationEnvelope, error) {
-		if err := ValidateArtifactPathIn(store.fsys(), store.Root, rel, false); err != nil {
+func (s AttestationWriter) ImportReviewAttestationEnvelope(rel string, apply bool) (ReviewAttestation, error) {
+	readEnvelope := func(store AttestationWriter) (ReviewAttestationEnvelope, error) {
+		if err := ValidateArtifactPathIn(store.evidence.files, store.evidence.root, rel, false); err != nil {
 			return ReviewAttestationEnvelope{}, fmt.Errorf("pose: invalid attestation envelope path: %w", err)
 		}
 		clean, _ := validateArtifactPathSyntax(rel)
 		var envelope ReviewAttestationEnvelope
-		if err := strictJSONFileIn(store.fsys(), filepath.Join(store.Root, clean), &envelope); err != nil {
+		if err := strictJSONFileIn(store.evidence.files, filepath.Join(store.evidence.root, clean), &envelope); err != nil {
 			return ReviewAttestationEnvelope{}, fmt.Errorf("pose: reading review attestation envelope: %w", err)
 		}
 		return envelope, nil
@@ -607,17 +612,17 @@ func (s Store) ImportReviewAttestationEnvelope(rel string, apply bool) (ReviewAt
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
-	lockedProjects, err := s.reviewAttestationProjectSet(preflight.Attestation)
+	lockedProjects, err := s.projects(preflight.Attestation)
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
 	var result ReviewAttestation
-	err = s.withExplicitGovernanceWriteGuard("review.attestation.import", governanceProjectIDs(lockedProjects), func(guarded Store) error {
+	err = s.guardImport("review.attestation.import", governanceProjectIDs(lockedProjects), func(guarded AttestationWriter) error {
 		freshEnvelope, err := readEnvelope(guarded)
 		if err != nil {
 			return err
 		}
-		observedProjects, err := guarded.reviewAttestationProjectSet(freshEnvelope.Attestation)
+		observedProjects, err := guarded.projects(freshEnvelope.Attestation)
 		if err != nil {
 			return err
 		}
@@ -628,7 +633,7 @@ func (s Store) ImportReviewAttestationEnvelope(rel string, apply bool) (ReviewAt
 		if err != nil {
 			return err
 		}
-		result, err = guarded.recordReviewAttestation(attestation, guarded.reviewClock(), true)
+		result, err = guarded.recordReviewAttestation(attestation, reviewClock(guarded.reviewTime), true)
 		return err
 	})
 	return result, err
@@ -737,7 +742,7 @@ func (s EvidenceLedger) loadReviewAttestationFile(id, file, rel string) (ReviewA
 	return att, nil
 }
 
-func (s Store) ListReviewAttestations(bundleID string) ([]ReviewAttestation, error) {
+func (s ReviewArchive) ListReviewAttestations(bundleID string) ([]ReviewAttestation, error) {
 	read, err := s.ReadReviewAttestations(bundleID)
 	return read.Attestations, err
 }
@@ -755,11 +760,11 @@ type ReviewAttestationsRead struct {
 // attributed to the bundle their readable prefix names. With a bundle, a record that
 // names another bundle is not a loss for this one; one that names none is, because it may
 // be a rejection of this bundle.
-func (s Store) ReadReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
-	if _, err := s.prepareReviewOperationRead(); err != nil {
+func (s ReviewArchive) ReadReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
+	if _, err := s.prepare(); err != nil {
 		return ReviewAttestationsRead{}, err
 	}
-	read, _, err := memoizedLedgerRead(s.fsys(), "review-attestations\x00"+filepath.Clean(s.Root)+"\x00"+bundleID, func() (ReviewAttestationsRead, error) {
+	read, _, err := memoizedLedgerRead(s.evidence.files, "review-attestations\x00"+filepath.Clean(s.evidence.root)+"\x00"+bundleID, func() (ReviewAttestationsRead, error) {
 		return s.readReviewAttestations(bundleID)
 	})
 	if err != nil {
@@ -770,13 +775,13 @@ func (s Store) ReadReviewAttestations(bundleID string) (ReviewAttestationsRead, 
 
 // readReviewAttestations reads the store's review attestations, those of
 // bundleID when it is set, with the coverage of what could not be read.
-func (s Store) readReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
+func (s ReviewArchive) readReviewAttestations(bundleID string) (ReviewAttestationsRead, error) {
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
 	result := []ReviewAttestation{}
 	if err := s.readLegacyReviewAttestations(bundleID, &result, &coverage); err != nil {
 		return ReviewAttestationsRead{}, err
 	}
-	if err := Evidence(s).readKeyedReviewAttestations(bundleID, &result, &coverage); err != nil {
+	if err := s.evidence.readKeyedReviewAttestations(bundleID, &result, &coverage); err != nil {
 		return ReviewAttestationsRead{}, err
 	}
 	sort.Slice(result, func(i, j int) bool {
@@ -854,8 +859,8 @@ func (s EvidenceLedger) readKeyedReviewAttestations(bundleID string, result *[]R
 
 // readLegacyReviewAttestations adds the attestations of the ledger
 // directory of before, as every reader did before the keyed layout.
-func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
+func (s ReviewArchive) readLegacyReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
+	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -863,7 +868,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 		return err
 	}
 	if bundleID != "" {
-		index, err := selectLegacyAttestations(s, dir)
+		index, err := s.evidence.selectLegacyAttestations(dir)
 		if err != nil {
 			return err
 		}
@@ -871,7 +876,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 			coverage.Add(loss)
 		}
 		for _, id := range index.ids[bundleID] {
-			att, err := Evidence(s).LoadReviewAttestation(id)
+			att, err := s.evidence.LoadReviewAttestation(id)
 			if err != nil {
 				return err
 			}
@@ -883,7 +888,7 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 		return nil
 	}
 	// A global audit verifies even records whose header names no owner.
-	entries, err := s.fsys().ReadDir(dir)
+	entries, err := s.evidence.files.ReadDir(dir)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -896,10 +901,10 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 		}
 		id := strings.TrimSuffix(entry.Name(), ".json")
 		rel := filepath.ToSlash(filepath.Join(".pose", "review-attestations", entry.Name()))
-		att, loadErr := Evidence(s).LoadReviewAttestation(id)
+		att, loadErr := s.evidence.LoadReviewAttestation(id)
 		if loadErr != nil {
 			loss := SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
-			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
+			if raw, readErr := s.evidence.files.ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
 				if futureSchemaAbove(raw, ReviewAttestationSchemaVersion) {
 					loss.Kind, loss.Detail = LossUnsupported, "the record has a schema_version this engine does not read"
 				}
@@ -920,13 +925,13 @@ func (s Store) readLegacyReviewAttestations(bundleID string, result *[]ReviewAtt
 // verify states "unproved", which run-backed verification then refuses on
 // the proof itself (batch round 31, N807). A schema 1 attestation is left
 // as its issuer signed it.
-func (s Store) withRunReviewerLevel(att ReviewAttestation) ReviewAttestation {
+func withRunReviewerLevel(verifyProof func(string, string) (ReviewRunAssurance, error), att ReviewAttestation) ReviewAttestation {
 	if att.Run == nil || att.Run.ReviewerLevel != "" || att.SchemaVersion == ReviewBundleSchemaVersion {
 		return att
 	}
 	run := *att.Run
 	run.ReviewerLevel = "unproved"
-	if assurance, err := s.VerifyReviewRunProofForReading(att.Run.RunID, att.Run.ProofID); err == nil && att.Run.ProofID != "" {
+	if assurance, err := verifyProof(att.Run.RunID, att.Run.ProofID); err == nil && att.Run.ProofID != "" {
 		run.ReviewerLevel = RunReviewerLevel(assurance)
 	}
 	att.Run = &run
@@ -968,4 +973,24 @@ func futureSchemaAbove(raw []byte, newest int) bool {
 		return false
 	}
 	return header.SchemaVersion > newest
+}
+
+type reviewPreparation struct {
+	loadAttestation     func(string) (ReviewAttestation, error)
+	loadBundle          func(string) (ReviewBundle, error)
+	integrity           deliveryIntegrityReader
+	validatorAt         func(time.Time) attestationValidator
+	currentReviewBundle func(scope string) (*ReviewBundle, error)
+}
+
+func reviewPreparationFor(s Store) reviewPreparation {
+	return reviewPreparation{
+		loadAttestation: Evidence(s).LoadReviewAttestation,
+		loadBundle:      Evidence(s).LoadReviewBundle,
+		integrity:       DeliveryFor(s).GetDeliveryIntegrity,
+		validatorAt: func(at time.Time) attestationValidator {
+			return attestationChecksFor(atReviewTime(s, at)).validateBundleAttestationWith
+		},
+		currentReviewBundle: Bundles(s).CurrentReviewBundle,
+	}
 }

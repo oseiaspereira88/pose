@@ -35,7 +35,7 @@ func TestTheConvergenceRuleReachesTheReviewer(t *testing.T) {
 		t.Fatalf("run: %s", out)
 	}
 	root = doc.Batch.Worktree
-	all, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	all, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	var run *posemodel.ReviewRun
 	for i := range all {
 		if all[i].Scope == "spec:beta" {
@@ -126,11 +126,11 @@ func TestABareDraftOutsideTheBoundsGivesNoAdvice(t *testing.T) {
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", string(raw))
 	store := posemodel.Store{Root: root}
 	good := `{"schema":"` + posemodel.ReviewDraftSchema + `","decision":"changes-requested","findings":[{"id":"F1","severity":"low","disposition":"blocker","summary":"x","action":"y"}]}`
-	if len(convergenceAdvice(store, nil, good)) == 0 {
+	if len(convergenceAdvice(posemodel.ReviewSettingsFor(store.Root, store.FS), nil, good)) == 0 {
 		t.Fatal("control: a low blocker gave no advice")
 	}
 	bad := strings.Replace(good, `"id":"F1"`, `"id":"F1\nforged line"`, 1)
-	if advice := convergenceAdvice(store, nil, bad); len(advice) != 0 {
+	if advice := convergenceAdvice(posemodel.ReviewSettingsFor(store.Root, store.FS), nil, bad); len(advice) != 0 {
 		t.Fatalf("a draft the parser refuses gave advice: %q", advice)
 	}
 }

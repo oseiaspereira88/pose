@@ -48,7 +48,7 @@ type FollowupCandidatesResult struct {
 
 // FollowupCandidates lists unresolved follow-ups with a reconciliation reason. It
 // drops what could not be read; ReadFollowupCandidates reports it.
-func (s Store) FollowupCandidates(today string) ([]FollowupCandidate, error) {
+func (s FollowupReader) FollowupCandidates(today string) ([]FollowupCandidate, error) {
 	result, err := s.ReadFollowupCandidates(today)
 	return result.Candidates, err
 }
@@ -56,12 +56,12 @@ func (s Store) FollowupCandidates(today string) ([]FollowupCandidate, error) {
 // ReadFollowupCandidates lists unresolved follow-ups with a reconciliation reason,
 // and the specs and test files it could not read: a candidate that depends on an
 // unread spec or test may be missing, and the answer says so.
-func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, error) {
+func (s FollowupReader) ReadFollowupCandidates(today string) (FollowupCandidatesResult, error) {
 	if today == "" {
 		today = engineEffects().Now().UTC().Format(time.DateOnly)
 	}
 	var catalogue SourceCoverage
-	specs, err := s.discoverSpecs(&catalogue)
+	specs, err := s.discover(&catalogue)
 	if err != nil {
 		return FollowupCandidatesResult{}, err
 	}
@@ -69,8 +69,8 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 	for _, sp := range specs {
 		status[sp.Slug] = sp.Status
 	}
-	tests, testLosses := s.testNamesRead()
-	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
+	tests, testLosses := testNamesRead(s.root, s.files)
+	read := ReadSpecFollowupsIn(s.files, s.root)
 	coverage := read.Coverage
 	// An unreadable flat file can be reported by both readers.
 	reported := map[string]bool{}
@@ -131,19 +131,19 @@ func (s Store) ReadFollowupCandidates(today string) (FollowupCandidatesResult, e
 
 // testNames collects Go test function names in the project, bounded to
 // *_test.go files outside vendored and hidden trees.
-func (s Store) testNames() map[string]bool {
-	names, _ := s.testNamesRead()
+func testNames(projectRoot string, sourceFS Files) map[string]bool {
+	names, _ := testNamesRead(projectRoot, sourceFS)
 	return names
 }
 
 // testNamesRead is testNames and the directories and test files it could not read.
-func (s Store) testNamesRead() (map[string]bool, []SourceLoss) {
+func testNamesRead(projectRoot string, sourceFS Files) (map[string]bool, []SourceLoss) {
 	names := map[string]bool{}
 	losses := []SourceLoss{}
 	declaration := regexp.MustCompile(`(?m)^func (Test[A-Z][A-Za-z0-9_]+)\(`)
-	_ = WalkDirIn(s.fsys(), s.Root, func(path string, d os.DirEntry, err error) error {
+	_ = WalkDirIn(sourceFS, projectRoot, func(path string, d os.DirEntry, err error) error {
 		if err != nil {
-			rel, relErr := filepath.Rel(s.Root, path)
+			rel, relErr := filepath.Rel(projectRoot, path)
 			if relErr != nil {
 				rel = path
 			}
@@ -152,7 +152,7 @@ func (s Store) testNamesRead() (map[string]bool, []SourceLoss) {
 		}
 		if d.IsDir() {
 			base := d.Name()
-			if base == "node_modules" || base == "vendor" || (strings.HasPrefix(base, ".") && path != s.Root) {
+			if base == "node_modules" || base == "vendor" || (strings.HasPrefix(base, ".") && path != projectRoot) {
 				return filepath.SkipDir
 			}
 			return nil
@@ -160,9 +160,9 @@ func (s Store) testNamesRead() (map[string]bool, []SourceLoss) {
 		if !strings.HasSuffix(path, "_test.go") {
 			return nil
 		}
-		raw, err := s.fsys().ReadFile(path)
+		raw, err := sourceFS.ReadFile(path)
 		if err != nil {
-			rel, relErr := filepath.Rel(s.Root, path)
+			rel, relErr := filepath.Rel(projectRoot, path)
 			if relErr != nil {
 				rel = path
 			}
@@ -184,4 +184,14 @@ func appendCandidateKind(values []string, value string) []string {
 		}
 	}
 	return append(values, value)
+}
+
+type FollowupReader struct {
+	root     string
+	files    Files
+	discover func(*SourceCoverage) ([]Spec, error)
+}
+
+func Followups(s Store) FollowupReader {
+	return FollowupReader{root: s.Root, files: FilesOrNative(s.FS), discover: SpecDiscoveryFor(s).discoverSpecs}
 }

@@ -19,17 +19,24 @@ type Milestone = specapi.Milestone
 
 // Progress binds roadmap queries to this operation's review and federation policies.
 func Progress(s Store) specapi.Progress {
+	members := closeoutMembersFor(s)
 	return specapi.Progress{
-		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: s.closeoutReviewPolicyAdopted,
-		Closed: s.closedByReceipt, Approved: s.scopeApproved, Refused: s.milestoneReviewRefused,
-		Canonical: s.canonicalMember, ExternalDone: s.externalMemberDone, Terminal: terminalStatuses,
-		Historical: func(slug string) bool { return s.closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug}) },
+		Roadmaps: Roadmaps(s.Root, s.FS), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, FilesOrNative(s.FS)) },
+		Closed:   receiptLookupFor(s).closed,
+		Approved: func(ref string) (bool, error) { return scopeApproved(ReviewChecks(s).ReviewCheck, ref) },
+		Refused: func(scope string) bool {
+			return milestoneReviewRefused(ReviewArchiveFor(s), ReviewRecordsFor(s.Root, s.FS), scope)
+		},
+		Canonical: members.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.Federation.Resolver, s.Federation.ProjectID, raw) }, Terminal: terminalStatuses,
+		Historical: func(slug string) bool {
+			return CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug})
+		},
 		SoleMember: func(ref string) (string, bool) {
 			parsed, err := ParseScopeRef(ref)
 			if err != nil {
 				return "", false
 			}
-			return s.soleMemberOf(parsed)
+			return members.soleMemberOf(parsed)
 		},
 		LocalMilestone: func(raw string) bool {
 			ref, err := ParseArtifactRef(raw)
@@ -39,11 +46,11 @@ func Progress(s Store) specapi.Progress {
 }
 
 // soleMemberOf names the spec a milestone is made of, when it is made of one local spec.
-func (s Store) soleMemberOf(scope ScopeRef) (string, bool) {
+func (s closeoutMembers) soleMemberOf(scope ScopeRef) (string, bool) {
 	if scope.Kind != "milestone" {
 		return "", false
 	}
-	rm, err := Roadmaps(s).Get(scope.Roadmap)
+	rm, err := s.roadmap(scope.Roadmap)
 	if err != nil {
 		return "", false
 	}
@@ -60,15 +67,15 @@ func (s Store) soleMemberOf(scope ScopeRef) (string, bool) {
 
 // declaredUnreviewed returns the reason a roadmap gives for a milestone standing with no
 // review: it applies to a milestone whose members are all terminal.
-func (s Store) declaredUnreviewed(scope ScopeRef) string {
+func (s scopeLifecycle) declaredUnreviewed(scope ScopeRef) string {
 	if scope.Kind != "milestone" {
 		return ""
 	}
-	rm, err := Roadmaps(s).Get(scope.Roadmap)
+	rm, err := s.roadmap(scope.Roadmap)
 	if err != nil || rm.UnreviewedMilestones == "" {
 		return ""
 	}
-	specs, err := Specs(s).List("", "")
+	specs, err := s.list("", "")
 	if err != nil {
 		return ""
 	}
@@ -77,15 +84,15 @@ func (s Store) declaredUnreviewed(scope ScopeRef) string {
 		statuses[sp.Slug] = sp.Status
 	}
 	for _, milestone := range rm.Milestones {
-		if milestone.ID == scope.Milestone && specapi.MembersTerminal(milestone, statuses, "", s.canonicalMember, s.externalMemberDone, terminalStatuses) {
+		if milestone.ID == scope.Milestone && specapi.MembersTerminal(milestone, statuses, "", s.canonicalMember, func(raw string) bool { return externalMemberDone(s.resolver, s.project, raw) }, terminalStatuses) {
 			return rm.UnreviewedMilestones
 		}
 	}
 	return ""
 }
 
-func (s Store) scopeApproved(ref string) (bool, error) {
-	eval, err := s.ReviewCheck(ref)
+func scopeApproved(checkReview func(string) (ReviewEvaluation, error), ref string) (bool, error) {
+	eval, err := checkReview(ref)
 	if err != nil {
 		return false, err
 	}
@@ -98,12 +105,12 @@ func (s Store) scopeApproved(ref string) (bool, error) {
 // about every candidate of the repository, where a review each costs minutes: an
 // approval gone stale is for the milestone's own close to refuse. A record that cannot
 // be read is an error, never an absence.
-func (s Store) milestonesWithRecordedApproval(refs []string) (recorded, refused map[string]bool, err error) {
+func (s reviewHistoryReader) milestonesWithRecordedApproval(refs []string) (recorded, refused map[string]bool, err error) {
 	recorded, refused = map[string]bool{}, map[string]bool{}
 	if len(refs) == 0 {
 		return recorded, refused, nil
 	}
-	attestations, err := s.ReadReviewAttestations("")
+	attestations, err := s.readAttestations("")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -111,7 +118,7 @@ func (s Store) milestonesWithRecordedApproval(refs []string) (recorded, refused 
 	if err != nil {
 		return nil, nil, err
 	}
-	attempts, err := s.ReadReviewAttempts("")
+	attempts, err := s.readAttempts("")
 	if err != nil {
 		return nil, nil, err
 	}
@@ -186,13 +193,13 @@ func bundleScopeIn(files Files, file string) (bundleScopePrefix, []byte, error) 
 // have to approve, as attestationLess reads a tie. It takes scope and seal time from
 // each record without materializing it, which would take most of a minute here. A
 // record that does not settle them may be any scope's, so it is an error.
-func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
+func (s reviewHistoryReader) latestBundlesOf(refs []string) (map[string][]string, error) {
 	wanted := map[string]bool{}
 	for _, ref := range refs {
 		wanted[ref] = true
 	}
-	dir := s.reviewBundlesDir()
-	entries, err := s.fsys().ReadDir(dir)
+	dir := reviewBundlesDir(s.root)
+	entries, err := s.files.ReadDir(dir)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, err
 	}
@@ -205,20 +212,20 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	}
 	// A bundle kept by scope is read only for a wanted scope: its
 	// directory names it (spec pose-evidence-ledgers-keyed-by-scope R1).
-	index, err := Evidence(s).keyedEvidence()
+	index, err := s.keyedEvidence()
 	if err != nil {
 		return nil, err
 	}
 	for id, b := range index.Bundles {
 		if wanted[b.Scope] {
-			records = append(records, bundleRecord{id, filepath.Join(s.Root, filepath.FromSlash(path.Join(b.Rel, keyedBundleFile)))})
+			records = append(records, bundleRecord{id, filepath.Join(s.root, filepath.FromSlash(path.Join(b.Rel, keyedBundleFile)))})
 		}
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].id < records[j].id })
 	latest, sealed := map[string][]string{}, map[string]time.Time{}
 	for _, record := range records {
 		id := record.id
-		prefix, raw, err := bundleScopeIn(s.fsys(), record.file)
+		prefix, raw, err := bundleScopeIn(s.files, record.file)
 		if err != nil {
 			return nil, err
 		}
@@ -230,7 +237,7 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 			continue
 		}
 		if raw == nil {
-			raw, err = s.fsys().ReadFile(record.file)
+			raw, err = s.files.ReadFile(record.file)
 			if err != nil {
 				return nil, err
 			}
@@ -250,11 +257,31 @@ func (s Store) latestBundlesOf(refs []string) (map[string][]string, error) {
 	return latest, nil
 }
 
-func Roadmaps(s Store) specapi.RoadmapCatalogue {
-	return specapi.RoadmapCatalogue{Files: s.fsys(), Dir: InstancePath(s.Root, "roadmaps"), ValidateSlug: ValidateSlug}
+func Roadmaps(root string, fs Files) specapi.RoadmapCatalogue {
+	return specapi.RoadmapCatalogue{Files: FilesOrNative(fs), Dir: InstancePath(root, "roadmaps"), ValidateSlug: ValidateSlug}
 }
 
-func (s Store) closeoutReviewPolicyAdopted() (bool, error) {
-	policy, _, err := s.loadReviewPolicy()
+func closeoutReviewPolicyAdopted(projectRoot string, sourceFS Files) (bool, error) {
+	policy, _, err := loadReviewPolicy(projectRoot, sourceFS)
 	return policy.CloseoutReviewAdopted(), err
+}
+
+type reviewHistoryReader struct {
+	loadBundle       func(string) (ReviewBundle, error)
+	readAttempts     func(scope string) (ReviewAttemptsRead, error)
+	readAttestations func(bundleID string) (ReviewAttestationsRead, error)
+	root             string
+	files            Files
+	keyedEvidence    func() (keyedEvidenceIndex, error)
+}
+
+func reviewHistoryReaderFor(s Store) reviewHistoryReader {
+	return reviewHistoryReader{
+		loadBundle:       Evidence(s).LoadReviewBundle,
+		readAttempts:     ReviewRecordsFor(s.Root, s.FS).ReadReviewAttempts,
+		readAttestations: ReviewArchiveFor(s).ReadReviewAttestations,
+		root:             s.Root,
+		files:            FilesOrNative(s.FS),
+		keyedEvidence:    Evidence(s).keyedEvidence,
+	}
 }

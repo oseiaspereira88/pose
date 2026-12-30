@@ -55,12 +55,12 @@ func TestAdapterContainmentConfiguration(t *testing.T) {
 	s := Store{Root: root}
 	for _, value := range []string{"0", "-1", "null", "999999999999999999999999", "\"3\""} {
 		writeReviewFixture(t, root, ".pose/policy/reviewers.json", `{"schema_version":1,"adapters":{"fake":{"command":["sh"],"vendor":"fixture","model":"fixture","max_runs_per_bundle":`+value+`}}}`)
-		if _, _, err := s.LoadReviewersPolicy(); err == nil {
+		if _, _, err := ReviewSettingsFor(s.Root, s.FS).LoadReviewersPolicy(); err == nil {
 			t.Fatal("explicit bad budget", value)
 		}
 	}
 	writeReviewFixture(t, root, ".pose/policy/reviewers.json", `{"schema_version":1,"adapters":{"fake":{"command":["sh"],"vendor":"fixture","model":"fixture","containment":{"schema_version":1,"profile":"trusted-process","memroy_bytes":1}}}}`)
-	if _, _, err := s.LoadReviewersPolicy(); err == nil {
+	if _, _, err := ReviewSettingsFor(s.Root, s.FS).LoadReviewersPolicy(); err == nil {
 		t.Fatal("unknown enforcement field dropped")
 	}
 	if _, err := os.Stat(filepath.Join(root, ".pose/review-attempts")); !os.IsNotExist(err) {
@@ -134,7 +134,7 @@ func TestAdapterContainmentEnvironmentAndSignedRetention(t *testing.T) {
 			t.Fatal("artifact permissions", stat, err)
 		}
 	}
-	if audit, err := f.store.VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); err != nil || !audit.CompleteReview {
+	if audit, err := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, f.proof.ProofID); err != nil || !audit.CompleteReview {
 		t.Fatal(audit, err)
 	}
 	if _, _, err := reviewAdapterEnvironment(ReviewerAdapter{Containment: &ReviewerContainment{Credentials: []string{"FIXTURE_TOKEN"}}}, "", secret, ""); err == nil {
@@ -172,7 +172,7 @@ func TestAdapterContainmentUnsafeAndOversizedOutput(t *testing.T) {
 			if f.run.Status != ReviewRunFailed || f.run.Safety.CaptureComplete || len(f.run.Output) > 1024 || time.Since(start) > 10*time.Second {
 				t.Fatal(f.run.Status, f.run.Failure, time.Since(start))
 			}
-			if why := f.store.ReviewRunStillGoverns(f.run); why == "" {
+			if why := Provenance(f.store).ReviewRunStillGoverns(f.run); why == "" {
 				t.Fatal("incomplete capture governed review")
 			}
 			if len(f.run.TranscriptPath) > 0 {
@@ -220,11 +220,10 @@ func TestAdapterContainmentCleanupConfinedAndIdempotent(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer reader.Close()
-	s := Store{}
-	if err := s.cleanupReviewResources(tmp, owned, "", nil, nil); err != nil {
+	if err := cleanupReviewResources(tmp, owned, "", nil, nil); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.cleanupReviewResources(tmp, owned, "", nil, nil); err != nil {
+	if err := cleanupReviewResources(tmp, owned, "", nil, nil); err != nil {
 		t.Fatal("nonidempotent", err)
 	}
 	if _, err := os.Stat(sentinel); err != nil {
@@ -240,7 +239,7 @@ func TestAdapterContainmentCleanupConfinedAndIdempotent(t *testing.T) {
 	if err := os.Symlink(outside, tmp); err != nil {
 		t.Fatal(err)
 	}
-	if err := s.cleanupReviewResources(tmp, owned, "", nil, nil); err == nil {
+	if err := cleanupReviewResources(tmp, owned, "", nil, nil); err == nil {
 		t.Fatal("replacement root accepted")
 	}
 }
@@ -312,7 +311,7 @@ func TestAdapterContainmentCallerCancellation(t *testing.T) {
 	if err := os.WriteFile(marker, []byte("cancel"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "cancellation-fixture")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "cancellation-fixture")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -334,7 +333,7 @@ func TestAdapterContainmentCallerCancellation(t *testing.T) {
 		}
 	}()
 	started := time.Now()
-	run, err := f.store.RunReviewDispatchContext(ctx, plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatchContext(ctx, plan, time.Now)
 	if err != nil || run.Status != ReviewRunInterrupted || run.Interruption == nil || run.Safety.ExecutionCause != ExecutionCauseCanceled || time.Since(started) > 8*time.Second {
 		t.Fatal(run.Status, run.Failure, run.Interruption, err, time.Since(started))
 	}
@@ -351,11 +350,11 @@ func TestAdapterContainmentSetupDoesNotRunCheckoutHook(t *testing.T) {
 	if err := os.WriteFile(hook, []byte("#!/bin/sh\nprintf unexpected > '"+marker+"'\nexit 1\n"), 0700); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "hook-fixture")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "hook-fixture")
 	if err != nil {
 		t.Fatal(err)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted {
 		t.Fatal(run.Failure, err)
 	}

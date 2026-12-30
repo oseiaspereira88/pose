@@ -18,7 +18,7 @@ func TestToolsCall_ActionOpen_PreviewsThenRecords(t *testing.T) {
 	if err := os.WriteFile(p, []byte("---\nslug: storage\nstatus: in-progress\n---\n\n# Spec: storage\n\n## 2. Requirements\n\n- R4: Keep reading v1.\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	args := `"origin":"spec:storage","kind":"decision","question":"Keep reading v1?","requested_by":"agent:impl","recipient_role":"maintainer",` +
 		`"options":{"preserve-v1":"Keep the reader","break-v1":"Consumers migrate"},"recommend":"preserve-v1","targets":["requirement:R4"],"effects":["closeout:block"]`
@@ -37,7 +37,7 @@ func TestToolsCall_ActionOpen_PreviewsThenRecords(t *testing.T) {
 	if request["id"] == nil || request["id"] != preview["id"] || request["request_digest"] != preview["request_digest"] {
 		t.Fatalf("apply did not record the previewed request: preview %+v, applied %+v", preview, sc)
 	}
-	views, err := pose.Store{Root: root}.ListActionRequests()
+	views, err := pose.ActionHistoryFor(pose.Store{Root: root}).ListActionRequests()
 	if err != nil || len(views) != 1 || views[0].Request.Kind != pose.ActionDecision || len(views[0].Request.Options) != 2 {
 		t.Fatalf("journal: %+v %v", views, err)
 	}

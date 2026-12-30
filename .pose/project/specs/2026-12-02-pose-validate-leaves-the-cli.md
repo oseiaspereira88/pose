@@ -42,6 +42,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/validate/resolution_test.go
 - modified: pose-mcp/internal/cli/check_parallel.go
 - modified: pose-mcp/internal/cli/check_workers_memory_test.go
 - modified: pose-mcp/internal/cli/check_workers_test.go
@@ -96,6 +97,8 @@ O que não está nos requisitos abaixo.
 R1 cobre matrizes, filtros, concorrência, barreira exclusiva, cancelamento e derivação por cobertura. R2 compara resultados da CLI em fixture e verifica o adaptador de processo. R3 executa a guarda de imports.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. A CLI delega ResolveJobs e BindMaterial. Os recortes de jobs, cache, material e reaproveitamento passaram em validate e cli. TestRunMaterialWitness recusa movimento com pontas iguais. Persistência sob guarda e apresentação continuam no adaptador. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. O pacote recebe a matriz e os efeitos de processo, calcula recursos, planeja uma vez, executa, agrega resultados e projeta JUnit e SARIF. PlanCarry decide a reutilização. Cache e Seed retêm e recuperam execuções completas. A captura de stdout e stderr usa uma trava por execução. Evidências em knowledge:pose-continuation-12.
 

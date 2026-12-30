@@ -98,7 +98,7 @@ func roundRun(t *testing.T, root, agent string) map[string]any {
 
 func runRecord(t *testing.T, root, id string) posemodel.ReviewRun {
 	t.Helper()
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	for _, r := range runs {
 		if r.RunID == id {
 			return r
@@ -119,7 +119,7 @@ func TestReviewRoundsContinueTheThreadAndAccountForFindings(t *testing.T) {
 		t.Fatalf("round 1: %+v", r)
 	}
 	nextReviewRound(t, root, "fix B1")
-	brief, err := posemodel.Store{Root: root}.RenderReviewBrief("spec:alpha", "review", "")
+	brief, err := posemodel.Briefs(posemodel.Store{Root: root}).RenderReviewBrief("spec:alpha", "review", "")
 	if err != nil || !strings.Contains(brief.Text, "This is round 2") || !strings.Contains(brief.Text, "> R1-B1 (high, blocker, round 1) at pose-mcp/lib.go:1 — first defect") {
 		t.Fatalf("round 2 brief: %v\n%s", err, brief.Text)
 	}
@@ -208,7 +208,7 @@ func TestReviewRoundsSurviveLossesAndResumes(t *testing.T) {
 	path := filepath.Join(root, ".pose", "review-bundles", bundle+".json")
 	saved, _ := os.ReadFile(path)
 	_ = os.WriteFile(path, []byte("{"), 0o644)
-	if _, err := (posemodel.Store{Root: root}).RenderReviewBrief("spec:alpha", "review", ""); err == nil {
+	if _, err := posemodel.Briefs(posemodel.Store{Root: root}).RenderReviewBrief("spec:alpha", "review", ""); err == nil {
 		t.Fatal("a lost bundle of round 1 let round 2 be briefed as round 1")
 	}
 	_ = os.WriteFile(path, saved, 0o644)
@@ -275,7 +275,7 @@ func TestReviewRoundsKeepTheCheckoutPathOfTheirThread(t *testing.T) {
 	// round works in its own directory and the run says the checkout moved.
 	nextReviewRound(t, root, "fix B3")
 	store := posemodel.Store{Root: root}
-	plan, err := store.PlanReviewDispatch("spec:alpha", "review", "", "rounder", "next round")
+	plan, err := posemodel.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "rounder", "next round")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -284,7 +284,7 @@ func TestReviewRoundsKeepTheCheckoutPathOfTheirThread(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Remove(late)
-	fourth, err := store.RunReviewDispatch(plan, time.Now)
+	fourth, err := posemodel.DispatchRuns(store).RunReviewDispatch(plan, time.Now)
 	if err != nil || fourth.Status != posemodel.ReviewRunCompleted || fourth.Safety == nil || !strings.Contains(strings.Join(fourth.Safety.Limitations, ";"), "checkout moved") {
 		t.Fatalf("a path taken after the plan: %v status=%s limits=%v", err, fourth.Status, fourth.Safety)
 	}

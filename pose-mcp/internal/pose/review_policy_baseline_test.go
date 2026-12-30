@@ -103,7 +103,7 @@ func TestABMProtectedBaselineRestoresWhatTheDiffWeakened(t *testing.T) {
   ],
   "tools":[{"id":"review-check","requiredness":"required","criteria":["correctness"]}]
 }`)
-	plan, err := store.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:governance")
 	if err != nil {
 		t.Fatalf("plan err=%v", err)
 	}
@@ -166,7 +166,7 @@ func TestABMProtectedBaselineRestoresWhatTheDiffWeakened(t *testing.T) {
 func TestABMProtectedBaselineGovernsADisabledPolicy(t *testing.T) {
 	root, store := protectedBaselineFixture(t)
 	weakenProtectedBaseline(t, root, func(policy map[string]any) { policy["enabled"] = false })
-	plan, err := store.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:governance")
 	if err != nil {
 		t.Fatalf("disabling review made the contract change unreviewable: %v", err)
 	}
@@ -183,7 +183,7 @@ func TestABMProtectedBaselineSurvivesADeletedProfile(t *testing.T) {
 	if err := os.Remove(filepath.Join(root, ".pose/review-profiles/spec-closeout.json")); err != nil {
 		t.Fatal(err)
 	}
-	plan, err := store.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:governance")
 	if err != nil {
 		t.Fatalf("deleting the profile made the contract change unreviewable: %v", err)
 	}
@@ -201,7 +201,7 @@ func TestABMProtectedBaselineUnavailableIsStatedNotAssumed(t *testing.T) {
 	weakenProtectedBaseline(t, root, func(policy map[string]any) {
 		policy["reviewer_independence"] = map[string]any{"spec": "same-actor-separate-execution"}
 	})
-	plan, err := store.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:governance")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -225,7 +225,7 @@ func TestABMProtectedBaselineIgnoresOrdinaryScopes(t *testing.T) {
 		"---\nslug: governance\nstatus: in-progress\ncreated_at: 2026-09-20\ncomponents: api\n---\n# Spec\n\n### Artifacts\n- modified: api/server.go\n")
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json",
 		`{"schema_version":1,"change_sets":[{"id":"cs-governance","spec":"governance","resolved_base":"HEAD","paths":[{"action":"modified","path":"api/server.go"}]}]}`)
-	plan, err := store.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(store).ReviewPlan("spec:governance")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -265,7 +265,7 @@ func TestABMProtectedBaselineRefusesANonImmutableRevision(t *testing.T) {
 		weakenProtectedBaseline(t, root, func(policy map[string]any) {
 			policy["reviewer_independence"] = map[string]any{"spec": "same-actor-separate-execution"}
 		})
-		plan, err := store.ReviewPlan("spec:governance")
+		plan, err := ReviewPlans(store).ReviewPlan("spec:governance")
 		if err != nil {
 			t.Fatalf("revision %q made the scope unplannable: %v", revision, err)
 		}

@@ -33,7 +33,7 @@ func TestEveryEmittedDiagnosticCodeIsCatalogued(t *testing.T) {
 
 func TestReadinessWaitingRefsCarryTypedCodes(t *testing.T) {
 	s := readinessStore(t)
-	r, err := s.SpecReadiness("waiting")
+	r, err := ReadinessFor(s).SpecReadiness("waiting")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -60,11 +60,11 @@ func TestJudgmentPendencyNamesItsSourceAndCondition(t *testing.T) {
   "tools":[{"id":"review-check","requiredness":"required","criteria":["security"]}]
 }`)
 	now := time.Date(2026, 9, 18, 15, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	prepared, err := store.PrepareReviewAttestation(bundle.BundleID, "agent:audit", now)
+	prepared, err := Attestations(store).PrepareReviewAttestation(bundle.BundleID, "agent:audit", now)
 	if err != nil || len(prepared.Pending) != 1 {
 		t.Fatalf("%v %+v", err, prepared.Pending)
 	}
@@ -77,7 +77,7 @@ func TestJudgmentPendencyNamesItsSourceAndCondition(t *testing.T) {
 func TestCloseoutDiagnosticsTypeTheBlockersAndTheNextStep(t *testing.T) {
 	_, store := reviewBundleFixture(t)
 	bindCurrentReviewFixture(t, store)
-	state, err := store.GetCloseoutState("spec:backend")
+	state, err := Closeouts(store).GetCloseoutState("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

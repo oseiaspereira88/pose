@@ -77,7 +77,7 @@ func TestReviewSubjectReadsALaterRemovalFromItsWitness(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	removal := &ArtifactRemoval{Spec: "later", Path: "api/server.go", Commit: "c1", Supersedes: map[string]string{"backend": "c1"}}
 	withRemoval(t, root, removal)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,7 @@ func TestReviewSubjectReadsALaterRemovalFromItsWitness(t *testing.T) {
 	} {
 		root, store := reviewBundleFixture(t)
 		withRemoval(t, root, removal)
-		bundle, err := store.PrepareReviewBundle("spec:backend")
+		bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -129,20 +129,20 @@ func TestMilestoneSealRetainsADoneChildsApprovedReview(t *testing.T) {
 		t.Helper()
 		root, store, _, _ := federatedTestMilestoneConsumer(t)
 		now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
-		specBundle, err := store.SealReviewBundle("spec:backend", now)
+		specBundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 		if err != nil {
 			t.Fatalf("seal spec: %v; blockers=%v", err, specBundle.Blockers)
 		}
 		attestation := approvedBundleAttestation(specBundle, "agent:spec-review")
 		attestation.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-		if _, err := store.RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
+		if _, err := Attestations(store).RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 		if decision != "approved" {
 			later := attestation
 			later.Decision = decision
 			later.AttestedAt = now.Add(2 * time.Minute).Format(time.RFC3339)
-			if _, err := store.RecordReviewAttestation(later, now.Add(2*time.Minute)); err != nil {
+			if _, err := Attestations(store).RecordReviewAttestation(later, now.Add(2*time.Minute)); err != nil {
 				t.Fatal(err)
 			}
 		}
@@ -150,14 +150,14 @@ func TestMilestoneSealRetainsADoneChildsApprovedReview(t *testing.T) {
 		writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return !false }\n")
 		federatedTestGit(t, root, "add", "--all")
 		federatedTestGit(t, root, "commit", "-q", "-m", "after closeout")
-		if current, err := store.CurrentReviewBundle("spec:backend"); err != nil || current != nil {
+		if current, err := Bundles(store).CurrentReviewBundle("spec:backend"); err != nil || current != nil {
 			t.Fatalf("the fixture did not change the child's preparation: %+v %v", current, err)
 		}
 		return root, store, specBundle
 	}
 	// R3: a done child's retained approved review is the child.
 	_, store, specBundle := setup(t, "approved")
-	milestone, err := store.PrepareReviewBundle("milestone:program/core")
+	milestone, err := Bundles(store).PrepareReviewBundle("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -173,7 +173,7 @@ func TestMilestoneSealRetainsADoneChildsApprovedReview(t *testing.T) {
 	}
 	// A later negative review, or a child that is not done, still blocks.
 	_, store, _ = setup(t, "changes-requested")
-	if milestone, err := store.PrepareReviewBundle("milestone:program/core"); err != nil || !childBlocker(milestone) {
+	if milestone, err := Bundles(store).PrepareReviewBundle("milestone:program/core"); err != nil || !childBlocker(milestone) {
 		t.Fatalf("a child whose latest review requested changes was retained: %v %v", milestone.Blockers, err)
 	}
 	root, store, _ := setup(t, "approved")
@@ -185,7 +185,7 @@ func TestMilestoneSealRetainsADoneChildsApprovedReview(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/specs/backend/spec.md", strings.Replace(string(raw), "status: done", "status: in-progress", 1))
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "reopened")
-	if milestone, err := store.PrepareReviewBundle("milestone:program/core"); err != nil || !childBlocker(milestone) {
+	if milestone, err := Bundles(store).PrepareReviewBundle("milestone:program/core"); err != nil || !childBlocker(milestone) {
 		t.Fatalf("a child that is not done was retained: %v %v", milestone.Blockers, err)
 	}
 }
@@ -215,16 +215,16 @@ func TestRetainedChildFollowsItsVerification(t *testing.T) {
 		t.Helper()
 		attestation := approvedBundleAttestation(bundle, "agent:review")
 		attestation.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-		if _, err := store.RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
+		if _, err := Attestations(store).RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 	}
-	specBundle, err := store.SealReviewBundle("spec:backend", now)
+	specBundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatalf("seal spec: %v; blockers=%v", err, specBundle.Blockers)
 	}
 	attest(specBundle)
-	milestone, err := store.SealReviewBundle("milestone:program/core", now)
+	milestone, err := Sealer(store).SealReviewBundle("milestone:program/core", now)
 	if err != nil {
 		t.Fatalf("seal milestone: %v; blockers=%v", err, milestone.Blockers)
 	}
@@ -232,15 +232,15 @@ func TestRetainedChildFollowsItsVerification(t *testing.T) {
 	writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return !false }\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "after closeout")
-	if retained, why := store.retainedChildReviewBundle("milestone:program/core"); retained == nil || retained.BundleID != milestone.BundleID {
+	if retained, why := verificationFor(store).retainedChildReviewBundle("milestone:program/core"); retained == nil || retained.BundleID != milestone.BundleID {
 		t.Fatalf("a done milestone's approved review was not retained: %v %q", retained, why)
 	}
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	if retained, _ := store.retainedChildReviewBundle("milestone:program/core"); retained != nil {
+	if retained, _ := verificationFor(store).retainedChildReviewBundle("milestone:program/core"); retained != nil {
 		t.Fatal("a child whose federated authority was revoked was retained")
 	}
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{"source": trust})
-	if retained, _ := store.retainedChildReviewBundle("milestone:program/core"); retained == nil {
+	if retained, _ := verificationFor(store).retainedChildReviewBundle("milestone:program/core"); retained == nil {
 		t.Fatal("restored trust did not retain the child again")
 	}
 }
@@ -277,7 +277,7 @@ func TestMilestoneSubjectRemovalHoldsForEveryMember(t *testing.T) {
 	// Build the common history once. Copy both repositories, including
 	// their object stores, so no variant can write to another's fixture.
 	seed, coordinator, _, _ := federatedTestMilestoneConsumer(t)
-	source, err := coordinator.FederatedResolver.Roots.StoreFor("source")
+	source, err := coordinator.Federation.Resolver.Roots.StoreFor("source")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -311,7 +311,7 @@ func milestoneSubjectRemovalVariant(t *testing.T, seed, sourceSeed string, both 
 		}
 		resolver := federatedTestResolver("coordinator", "source", root, source)
 		resolver.Authorize = func(id string) bool { return id == "coordinator" || id == "source" }
-		store := Store{Root: root, FederatedProjectID: "coordinator", FederatedResolver: &resolver}
+		store := Store{Root: root, Federation: ProjectBinding{ProjectID: "coordinator", Resolver: &resolver}}
 		writeReviewFixture(t, root, ".pose/specs/peer/spec.md", "---\nslug: peer\nstatus: done\ncreated_at: 2026-08-13\ncomponents: api\n---\n\n# Spec: peer\n\n## 3. Technical Plan\n\n### Artifacts\n- modified: api/server.go\n")
 		members := "backend, peer"
 		if c.remover {
@@ -362,7 +362,7 @@ func milestoneSubjectRemovalVariant(t *testing.T, seed, sourceSeed string, both 
 		}
 		federatedTestGit(t, root, "add", "--all")
 		federatedTestGit(t, root, "commit", "-q", "-m", "a later spec removes the file")
-		bundle, err := store.PrepareReviewBundle("milestone:program/core")
+		bundle, err := Bundles(store).PrepareReviewBundle("milestone:program/core")
 		if err != nil {
 			t.Fatal(err)
 		}

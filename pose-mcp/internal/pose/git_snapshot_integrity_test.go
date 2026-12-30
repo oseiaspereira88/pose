@@ -78,18 +78,18 @@ func TestGitSnapshotAuthorizedGenerationRequiresItsExactBytes(t *testing.T) {
 	for _, name := range IndexGenerationFiles {
 		outputs[name] = []byte("{}\n")
 	}
-	if _, err := store.PublishIndexGeneration(outputs, map[string]string{}); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, map[string]string{}); err != nil {
 		t.Fatal(err)
 	}
-	if dirty, err := store.ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
+	if dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head); err != nil || len(dirty) != 0 {
 		t.Fatalf("authorized generation: %q %v", dirty, err)
 	}
-	view := store.ReadIndexGeneration()
+	view := IndexReads(store).ReadIndexGeneration()
 	path := filepath.ToSlash(filepath.Join(".pose/indexes/generations", view.Descriptor.GenerationID, "repo-map.json"))
 	if err := os.WriteFile(filepath.Join(root, filepath.FromSlash(path)), []byte("tampered"), 0644); err != nil {
 		t.Fatal(err)
 	}
-	dirty, err := store.ungeneratedChanges("alpha", head)
+	dirty, err := CloseoutPlans(store).ungeneratedChanges("alpha", head)
 	if err != nil || !reflect.DeepEqual(dirty, []string{path}) {
 		t.Fatalf("tampered generation accepted via legacy fallback: %q %v", dirty, err)
 	}
@@ -233,7 +233,7 @@ func TestGitStateThatCannotBeReadIsUnknownNotClean(t *testing.T) {
 	if _, err := ReadGitStatus(root); !errors.Is(err, ErrGitUnknown) {
 		t.Fatalf("a damaged index read as a status: %v", err)
 	}
-	if _, dirtyErr := (Store{Root: root}).ungeneratedChanges("alpha", "HEAD"); !errors.Is(dirtyErr, ErrGitUnknown) {
+	if _, dirtyErr := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", "HEAD"); !errors.Is(dirtyErr, ErrGitUnknown) {
 		t.Fatalf("closeout would take a damaged repository for clean: %v", dirtyErr)
 	}
 	if err := os.WriteFile(filepath.Join(root, ".git", "HEAD"), []byte("garbage"), 0o644); err != nil {
@@ -246,7 +246,7 @@ func TestGitStateThatCannotBeReadIsUnknownNotClean(t *testing.T) {
 	if _, err := ReadGitStatus(plain); !errors.Is(err, ErrGitUnavailable) || errors.Is(err, ErrGitUnknown) {
 		t.Fatalf("a directory with no repository is unavailable, not unknown: %v", err)
 	}
-	if _, err := (Store{Root: plain}).ungeneratedChanges("alpha", "HEAD"); err == nil {
+	if _, err := CloseoutPlans(Store{Root: plain}).ungeneratedChanges("alpha", "HEAD"); err == nil {
 		t.Fatal("an execution snapshot needs Git")
 	}
 }
@@ -309,7 +309,7 @@ func TestB07CloseoutOutputsMustRemainRegular(t *testing.T) {
 						t.Fatal(err)
 					}
 				}
-				paths, err := (Store{Root: root}).ungeneratedChanges("alpha", head)
+				paths, err := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", head)
 				if err == nil && len(paths) == 0 {
 					t.Fatalf("%s output replacement certified clean", replacement)
 				}
@@ -435,18 +435,18 @@ func TestAuthorityTransferLockIsOnlyRuntimeWhenUntracked(t *testing.T) {
 func TestADispatchStopsGoverningWhenItsBundleIsSuperseded(t *testing.T) {
 	store, bundle, now := retentionFixture(t)
 	plan := DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: "spec:backend"}, PolicyDigest: directoryDigest(filepath.Join(store.Root, ".pose", "policy"))}
-	if reason := store.dispatchNoLongerGoverns(plan); reason != "" {
+	if reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan); reason != "" {
 		t.Fatalf("the control still governs: %s", reason)
 	}
 	addMatrixCheck(t, store)
-	if _, err := store.SealReviewBundle("spec:backend", now.Add(time.Hour)); err != nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Hour)); err != nil {
 		t.Fatal(err)
 	}
-	if reason := store.dispatchNoLongerGoverns(plan); !strings.Contains(reason, "superseded") {
+	if reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan); !strings.Contains(reason, "superseded") {
 		t.Fatalf("a superseded bundle governs: %q", reason)
 	}
 	plan.PolicyDigest = "sha256:other"
-	if reason := store.dispatchNoLongerGoverns(plan); reason == "" {
+	if reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan); reason == "" {
 		t.Fatal("a changed policy left the run governing")
 	}
 }
@@ -487,7 +487,7 @@ func TestAnUnreadableStatusIsNotACleanPath(t *testing.T) {
 }
 
 func TestTheProjectionIsNotCoherentWhenStatusCannotBeRead(t *testing.T) {
-	snap := (Store{Root: damagedIndexRepo(t)}).CurrentObligationSnapshot()
+	snap := ObligationsFor(Store{Root: damagedIndexRepo(t)}).CurrentObligationSnapshot()
 	if snap.Coherent || !strings.Contains(strings.Join(snap.Limitations, " "), "git status could not be read") {
 		t.Fatalf("snapshot = %+v", snap)
 	}

@@ -94,7 +94,7 @@ func factsFixtureWith(t *testing.T, components string, results []DeliveryValidat
 			outputs[name] = []byte("{}\n")
 		}
 		outputs["delivery-integrity.json"] = raw
-		if _, err := store.PublishIndexGeneration(outputs, IndexInputBindings(root)); err != nil {
+		if _, err := IndexWrites(store).PublishIndexGeneration(outputs, IndexInputBindings(root)); err != nil {
 			t.Fatal(err)
 		}
 	} else {
@@ -120,7 +120,7 @@ func TestFactsSeparateAssociatedEvidenceFromCandidates(t *testing.T) {
 		{ID: "4", Module: "other", Check: "secret-scan", EvidenceClass: "security", Outcome: "pass", GitHead: "h1", ScopeProvenance: map[string]string{"beta": "change-set:cs-beta"}},
 	}
 	// components empty: the module of a result says nothing about the spec.
-	facts, err := factsFixture(t, "", results, false).DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(factsFixture(t, "", results, false)).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -139,7 +139,7 @@ func TestFactsSeparateAssociatedEvidenceFromCandidates(t *testing.T) {
 		t.Errorf("a result scoped to another spec is accounted for: %v", facts.Limitations)
 	}
 	// components declared: they name a module, they do not make its results evidence.
-	facts, err = factsFixture(t, "api", results, false).DeriveSpecFacts("alpha")
+	facts, err = SpecFactsFor(factsFixture(t, "api", results, false)).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -161,7 +161,7 @@ func TestFactsKeepAResultOfAnotherHeadWithItsSource(t *testing.T) {
 		{ID: "2", Module: "api", Check: "integration", Outcome: "pass", GitHead: "h0", ProvenanceDigest: "sha256:aa", ScopeProvenance: map[string]string{"alpha": "@scoped"}},
 		{ID: "3", Module: "api", Check: "build", Outcome: "pass", ScopeProvenance: map[string]string{"alpha": "@scoped"}},
 	}
-	facts, err := factsFixture(t, "", results, false).DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(factsFixture(t, "", results, false)).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestFactsKeepAResultOfAnotherHeadWithItsSource(t *testing.T) {
 func TestFactsSayHowFreshTheIndexIs(t *testing.T) {
 	results := []DeliveryValidationResult{{ID: "1", Module: "api", Check: "go-test", Outcome: "pass", GitHead: "h1", ScopeProvenance: map[string]string{"alpha": "@scoped"}}}
 	fresh := factsFixture(t, "", results, true)
-	facts, err := fresh.DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(fresh).DeriveSpecFacts("alpha")
 	if err != nil || facts.Freshness.Status != SpecFactsFresh || facts.Freshness.Generation == "" {
 		t.Fatalf("fresh: %+v %v", facts.Freshness, err)
 	}
@@ -191,7 +191,7 @@ func TestFactsSayHowFreshTheIndexIs(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(fresh.Root, ".pose", "specs", "2026-10-02-beta.md"), []byte("---\nslug: beta\nstatus: draft\n---\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	facts, err = fresh.DeriveSpecFacts("alpha")
+	facts, err = SpecFactsFor(fresh).DeriveSpecFacts("alpha")
 	if err != nil || facts.Freshness.Status != SpecFactsStale || len(facts.Freshness.StaleInputs) == 0 || !strings.Contains(strings.Join(facts.Limitations, " "), "stale") || !strings.Contains(strings.Join(facts.Limitations, " "), "run `pose index`") {
 		t.Fatalf("stale: %+v %v %v", facts.Freshness, err, facts.Limitations)
 	}
@@ -203,7 +203,7 @@ func TestFactsSayHowFreshTheIndexIs(t *testing.T) {
 			t.Fatalf("git %v: %v %s", args, gerr, out)
 		}
 	}
-	facts, err = unpublished.DeriveSpecFacts("alpha")
+	facts, err = SpecFactsFor(unpublished).DeriveSpecFacts("alpha")
 	if err != nil || facts.Freshness.Status != SpecFactsUnknown || !strings.Contains(strings.Join(facts.Limitations, " "), "freshness is unknown") {
 		t.Fatalf("unknown: %+v %v", facts.Freshness, err)
 	}
@@ -218,7 +218,7 @@ func TestFactsSayHowFreshTheIndexIs(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if f, ferr := damaged.DeriveSpecFacts("alpha"); ferr == nil {
+	if f, ferr := SpecFactsFor(damaged).DeriveSpecFacts("alpha"); ferr == nil {
 		t.Fatalf("a damaged index answered as if it were whole: %+v", f.Freshness)
 	}
 }
@@ -232,11 +232,11 @@ func TestFactsAreStableAndReadOnly(t *testing.T) {
 	}
 	store := factsFixture(t, "", results, true)
 	before := reviewFixtureSnapshot(t, store.Root)
-	first, err := store.DeriveSpecFacts("alpha")
+	first, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
-	second, _ := store.DeriveSpecFacts("alpha")
+	second, _ := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	a, _ := json.Marshal(first)
 	b, _ := json.Marshal(second)
 	if string(a) != string(b) {
@@ -277,7 +277,7 @@ func TestFactsAssociateOnlyAScopeProvenanceThatMatches(t *testing.T) {
 		{ID: "wrong", Module: "api", Check: "c", Outcome: "pass", GitHead: "h1", ScopeProvenance: map[string]string{"alpha": "sha256:wrong"}},
 		{ID: "zeros", Module: "api", Check: "d", Outcome: "pass", GitHead: "h1", ScopeProvenance: map[string]string{"alpha": "sha256:" + strings.Repeat("0", 64)}},
 	}
-	facts, err := factsFixture(t, "api", results, false).DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(factsFixture(t, "api", results, false)).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -304,7 +304,7 @@ func TestFactsAssociateOnlyAModuleThatCoversTheSpec(t *testing.T) {
 		{ID: "alias", Module: "api/../web", Check: "t", Outcome: "pass", ScopeProvenance: scoped()},
 		{ID: "root", Module: ".", Check: "t", Outcome: "pass", ScopeProvenance: scoped()},
 	}
-	facts, err := factsFixture(t, "api", results, false).DeriveSpecFacts("alpha")
+	facts, err := SpecFactsFor(factsFixture(t, "api", results, false)).DeriveSpecFacts("alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -330,7 +330,7 @@ func TestFactsKeepEveryDistinctResult(t *testing.T) {
 		for i, outcome := range order {
 			results = append(results, DeliveryValidationResult{ID: "api/s" + string(rune('a'+i)) + "/t", Module: "api", Check: "t", Outcome: outcome, ScopeProvenance: scoped()})
 		}
-		facts, err := factsFixture(t, "api", results, false).DeriveSpecFacts("alpha")
+		facts, err := SpecFactsFor(factsFixture(t, "api", results, false)).DeriveSpecFacts("alpha")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -349,14 +349,14 @@ func TestFactsKeepEveryDistinctResult(t *testing.T) {
 func TestFactsAreFreshOnlyForWhatIsVerified(t *testing.T) {
 	results := []DeliveryValidationResult{{ID: "1", Module: "api", Check: "go-test", Outcome: "pass", GitHead: "h1", ScopeProvenance: map[string]string{"alpha": "@scoped"}}}
 	store := factsFixture(t, "api", results, true)
-	if f, _ := store.DeriveSpecFacts("alpha"); f.Freshness.Status != SpecFactsFresh {
+	if f, _ := SpecFactsFor(store).DeriveSpecFacts("alpha"); f.Freshness.Status != SpecFactsFresh {
 		t.Fatalf("baseline: %+v", f.Freshness)
 	}
 	// A legacy index file that differs from the generation it belongs to.
 	legacy := filepath.Join(store.Root, ".pose", "indexes", "delivery-integrity.json")
 	raw, _ := os.ReadFile(legacy)
 	os.WriteFile(legacy, append(raw, ' '), 0o644)
-	if f, err := store.DeriveSpecFacts("alpha"); err == nil && f.Freshness.Status == SpecFactsFresh {
+	if f, err := SpecFactsFor(store).DeriveSpecFacts("alpha"); err == nil && f.Freshness.Status == SpecFactsFresh {
 		t.Errorf("a diverged index file was called fresh: %+v", f.Freshness)
 	}
 	os.WriteFile(legacy, raw, 0o644)
@@ -372,10 +372,10 @@ func TestFactsAreFreshOnlyForWhatIsVerified(t *testing.T) {
 		b, _ := os.ReadFile(filepath.Join(store.Root, ".pose", "indexes", name))
 		outputs[name] = b
 	}
-	if _, err := store.PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, IndexInputBindings(store.Root)); err != nil {
 		t.Fatal(err)
 	}
-	f, err := store.DeriveSpecFacts("alpha")
+	f, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil || f.Freshness.Status != SpecFactsStale || !strings.Contains(strings.Join(f.Freshness.StaleInputs, " "), "validation-results") {
 		t.Errorf("a results file that disagrees with the index was called fresh: %+v %v", f.Freshness, err)
 	}
@@ -393,10 +393,10 @@ func TestFactsAGenerationThatBindsNothingIsUnknown(t *testing.T) {
 		}
 		outputs[name] = b
 	}
-	if _, err := store.PublishIndexGeneration(outputs, map[string]string{}); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, map[string]string{}); err != nil {
 		t.Fatal(err)
 	}
-	if f, err := store.DeriveSpecFacts("alpha"); err != nil || f.Freshness.Status != SpecFactsUnknown || len(f.Freshness.Unbound) == 0 {
+	if f, err := SpecFactsFor(store).DeriveSpecFacts("alpha"); err != nil || f.Freshness.Status != SpecFactsUnknown || len(f.Freshness.Unbound) == 0 {
 		t.Errorf("a generation without bindings was called fresh: %+v %v", f.Freshness, err)
 	}
 }
@@ -415,7 +415,7 @@ func TestFactsSeeACommitOfTheSpecThatTheIndexDoesNotHold(t *testing.T) {
 	os.WriteFile(filepath.Join(store.Root, ".gitignore"), []byte(".pose/\n"), 0o644)
 	git("add", ".gitignore")
 	git("commit", "-q", "-m", "later work", "-m", "POSE-Spec: alpha")
-	f, err := store.DeriveSpecFacts("alpha")
+	f, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil || f.Freshness.Status != SpecFactsStale || !strings.Contains(strings.Join(f.Freshness.StaleInputs, " "), "spec-commits") {
 		t.Fatalf("a commit of the spec that the index lacks was called fresh: %+v %v", f.Freshness, err)
 	}

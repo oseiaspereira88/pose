@@ -16,14 +16,14 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 	marker := filepath.Join(t.TempDir(), "launched")
 	writeReviewers(t, root, map[string]pose.ReviewerAdapter{"fake": {Command: []string{"sh", "-c", `cat >/dev/null; if [ -f "$1" ]; then echo decision: approved; else echo decision: changes-requested; fi; printf x >> "$1"`, "sh", marker}, Vendor: "synthetic", Model: "test", MaxRunsPerBundle: 2}})
 	store := pose.Store{Root: root}
-	stale, err := store.PlanReviewDispatch("spec:alpha", "review", "", "fake")
+	stale, err := pose.DispatchPlans(store).PlanReviewDispatch("spec:alpha", "review", "", "fake")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatalf("first %d %s", code, out)
 	}
-	if _, err := store.RunReviewDispatch(stale, time.Now); err == nil {
+	if _, err := pose.DispatchRuns(store).RunReviewDispatch(stale, time.Now); err == nil {
 		t.Fatal("stale preview bypassed rerun rule")
 	}
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code == 0 || !strings.Contains(out, "--reason") {
@@ -39,11 +39,11 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake", "--reason", "quota cannot be bypassed"); code == 0 || !strings.Contains(out, "budget exhausted") {
 		t.Fatalf("quota %d %s", code, out)
 	}
-	runs, err := store.ListReviewRuns("")
+	runs, err := pose.ReviewRuns(store).ListReviewRuns("")
 	if err != nil || len(runs) != 2 {
 		t.Fatalf("runs %+v %v", runs, err)
 	}
-	prep, err := store.PrepareReviewAttestation(runs[0].BundleID, "agent:reviewer", time.Now())
+	prep, err := pose.Attestations(store).PrepareReviewAttestation(runs[0].BundleID, "agent:reviewer", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,7 +63,7 @@ func TestAttemptLedgerDispatchReasonBeforeLaunchAndDisclosure(t *testing.T) {
 	}
 	prep.Attestation.Criteria = []pose.ReviewCriterion{{ID: "correctness", Disposition: "passed", Evidence: evidence, Rationale: "synthetic separate reviewer examined the fixture's sealed subject and recorded no remaining finding"}}
 	prep.Attestation.Decision = "approved"
-	if _, err := store.RecordReviewAttestation(prep.Attestation, time.Now()); err != nil {
+	if _, err := pose.Attestations(store).RecordReviewAttestation(prep.Attestation, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	code, out := runPose(t, root, "review", "verify", "spec:alpha", "--json")
@@ -119,7 +119,7 @@ func TestAttemptLedgerHistoryCheckRejectsDeletedCommittedEvidence(t *testing.T) 
 	if code, out := runPose(t, root, "history-check", "--strict"); code != 0 {
 		t.Fatalf("valid ledger-only history %d %s", code, out)
 	}
-	runs, err := (pose.Store{Root: root}).ListReviewRuns("")
+	runs, err := pose.ReviewRuns(pose.Store{Root: root}).ListReviewRuns("")
 	if err != nil {
 		t.Fatal(err)
 	}

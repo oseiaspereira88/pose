@@ -11,17 +11,17 @@ import (
 // operation does not carry its consumed allowance into the next read.
 func TestARetiredOperationsAllowanceIsNotCarried(t *testing.T) {
 	var escaped Store
-	if err := (Store{Root: t.TempDir()}).WithReviewOperationView(func(st Store) { escaped = st }); err != nil {
+	if err := WithReviewOperationView(Store{Root: t.TempDir()}, func(st Store) { escaped = st }); err != nil {
 		t.Fatal(err)
 	}
-	if escaped.inventory == nil {
+	if escaped.capture.inventory == nil {
 		t.Fatal("the operation set no allowance")
 	}
-	next, err := escaped.prepareReviewOperationRead()
+	next, err := prepareReviewOperationRead(escaped)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if next.inventory != nil {
+	if next.capture.inventory != nil {
 		t.Fatal("Allowance4Lifecycle: the retired operation's allowance was carried")
 	}
 }
@@ -30,10 +30,10 @@ func TestARetiredOperationsAllowanceIsNotCarried(t *testing.T) {
 // that binds one, not only by the operation read preparation.
 func TestWithReviewInventoryDropsARetiredAllowance(t *testing.T) {
 	var escaped Store
-	if err := (Store{Root: t.TempDir()}).WithReviewOperationView(func(st Store) { escaped = st }); err != nil {
+	if err := WithReviewOperationView(Store{Root: t.TempDir()}, func(st Store) { escaped = st }); err != nil {
 		t.Fatal(err)
 	}
-	if escaped.inventory == nil || escaped.WithReviewInventory().inventory == escaped.inventory {
+	if escaped.capture.inventory == nil || WithReviewInventory(escaped).capture.inventory == escaped.capture.inventory {
 		t.Fatal("N506: WithReviewInventory kept the retired operation's allowance")
 	}
 }
@@ -43,9 +43,9 @@ func TestWithReviewInventoryDropsARetiredAllowance(t *testing.T) {
 func TestAStandaloneLedgerReadMakesOneAllowance(t *testing.T) {
 	root := t.TempDir()
 	for name, read := range map[string]func(Store) error{
-		"scope":   func(s Store) error { _, _, err := s.ReadReviewRunsOfScope("spec:x"); return err },
-		"bundle":  func(s Store) error { _, _, err := s.ReadReviewRuns(""); return err },
-		"records": func(s Store) error { _, _, err := s.reviewRunRecords(); return err },
+		"scope":   func(s Store) error { _, _, err := ReviewRuns(s).ReadReviewRunsOfScope("spec:x"); return err },
+		"bundle":  func(s Store) error { _, _, err := ReviewRuns(s).ReadReviewRuns(""); return err },
+		"records": func(s Store) error { _, _, err := ReviewRuns(s).reviewRunRecords(); return err },
 	} {
 		before := reviewInventoryBudgetsMade.Load()
 		if err := read(Store{Root: root}); err != nil {
@@ -64,9 +64,9 @@ func TestAReplayDrawsFromTheOperationAllowance(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, "a.json"), []byte(`{"k":"v"}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := (Store{Root: root}).WithReviewOperationView(func(shared Store) {
-		budget := shared.reviewInventory()
-		r := shared.NewInventoryReadClosureReplayer(root)
+	if err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
+		budget := reviewInventory(FilesOrNative(shared.FS), shared.capture.inventory)
+		r := ReadClosures(shared).NewInventoryReadClosureReplayer(root)
 		defer r.Close()
 		before := budget.remaining
 		if got := r.replay(ReadClosureItem{Kind: "directory", Path: root}); got == readClosureUnreplayable || got == "error" {

@@ -29,11 +29,11 @@ func retentionFixture(t *testing.T) (Store, ReviewBundle, time.Time) {
 		t.Fatal(err)
 	}
 	now := time.Date(2026, 8, 13, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:test-review"), now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	return store, bundle, now
@@ -64,7 +64,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 		store, bundle, _ := retentionFixture(t)
 		closeBackendSpec(t, store)
 		addMatrixCheck(t, store)
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -77,7 +77,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 		if !strings.Contains(strings.Join(verification.Warnings, "\n"), retainedCompletedReviewWarning) || len(verification.Blockers) != 0 {
 			t.Fatalf("retention is not reported as such: %+v", verification)
 		}
-		eval, err := store.ReviewCheck("spec:backend")
+		eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 		if err != nil || !eval.Approved || !eval.Fresh || eval.BundleID != bundle.BundleID {
 			t.Fatalf("review-check disagrees with verify: %+v %v", eval, err)
 		}
@@ -86,25 +86,25 @@ func TestCompletedReviewRetention(t *testing.T) {
 	t.Run("a newer rejection is not overridden by an older approval", func(t *testing.T) {
 		store, _, now := retentionFixture(t)
 		addMatrixCheck(t, store)
-		second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+		second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 		if err != nil {
 			t.Fatal(err)
 		}
 		rejected := approvedBundleAttestation(second, "agent:second-review")
 		rejected.Decision = "rejected"
-		if _, err := store.RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
+		if _, err := Attestations(store).RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
 			t.Fatal(err)
 		}
 		closeBackendSpec(t, store)
 		writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
 		if verification.Approved {
 			t.Fatalf("an older approval overrode the newer rejection: %+v", verification)
 		}
-		eval, err := store.ReviewCheck("spec:backend")
+		eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 		if err == nil && eval.Approved {
 			t.Fatalf("review-check fell back past the newer rejection: %+v", eval)
 		}
@@ -113,7 +113,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 	t.Run("a newer approval that no longer validates does not void an older one", func(t *testing.T) {
 		store, first, now := retentionFixture(t)
 		addMatrixCheck(t, store)
-		second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+		second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -126,12 +126,12 @@ func TestCompletedReviewRetention(t *testing.T) {
 		}
 		// The writer refuses this approval now; it can only exist as history.
 		persistHistoricalAttestation(t, store, invalid, now.Add(3*time.Minute))
-		if blockers := store.validateBundleAttestation(second, invalid); len(blockers) == 0 {
+		if blockers := validateBundleAttestation(attestationChecksFor(store).validateBundleAttestationWith, second, invalid); len(blockers) == 0 {
 			t.Fatal("fixture: the newer approval still validates")
 		}
 		closeBackendSpec(t, store)
 		writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -143,7 +143,7 @@ func TestCompletedReviewRetention(t *testing.T) {
 	t.Run("an open scope is still superseded", func(t *testing.T) {
 		store, _, _ := retentionFixture(t)
 		addMatrixCheck(t, store)
-		verification, err := store.VerifyReviewBundle("spec:backend")
+		verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -158,19 +158,19 @@ func TestCompletedReviewRetention(t *testing.T) {
 func TestReviewCheckNamesANegativeVerdictOnAClosedScope(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	negative := approvedBundleAttestation(second, "agent:second-review")
 	negative.Decision = "changes-requested"
 	negative.Findings = []ReviewFinding{{ID: "f1", Severity: "medium", Disposition: "changes-requested", Action: "add the missing test"}}
-	if _, err := store.RecordReviewAttestation(negative, now.Add(3*time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(negative, now.Add(3*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	closeBackendSpec(t, store)
 	writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"third-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-	eval, err := store.ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}

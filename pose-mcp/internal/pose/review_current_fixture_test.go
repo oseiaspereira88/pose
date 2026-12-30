@@ -26,18 +26,18 @@ func bindCurrentReviewFixture(t *testing.T, store Store) {
 		outputs[name] = raw
 	}
 	bindingStore := store
-	if bindingStore.FederatedResolver == nil {
-		resolver, project, err := EnvironmentArtifactResolverIn(store.fsys(), store.Root, "")
+	if bindingStore.Federation.Resolver == nil {
+		resolver, project, err := EnvironmentArtifactResolverIn(FilesOrNative(store.FS), store.Root, "")
 		if err != nil {
 			t.Fatal(err)
 		}
-		bindingStore.FederatedResolver, bindingStore.FederatedProjectID = &resolver, project
+		bindingStore.Federation.Resolver, bindingStore.Federation.ProjectID = &resolver, project
 	}
 	inputs, unknown, _ := IndexInputBindingsForStoreIn(bindingStore)
 	if len(unknown) != 0 {
 		t.Fatalf("current fixture has unknown index inputs: %v", unknown)
 	}
-	if _, err := store.PublishIndexGeneration(outputs, inputs); err != nil {
+	if _, err := IndexWrites(store).PublishIndexGeneration(outputs, inputs); err != nil {
 		t.Fatal(err)
 	}
 }

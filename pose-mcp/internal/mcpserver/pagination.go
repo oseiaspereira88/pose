@@ -78,7 +78,7 @@ func pageList[T any](s *Server, store pose.Store, tool, filters string, before p
 		return nil, "", pose.GenerationPage{}, fmt.Errorf("%s: the index generation moved while the collection was read; retry the call", tool)
 	}
 	sum := sha256.Sum256([]byte(store.Root))
-	project := store.FederatedProjectID + "|" + hex.EncodeToString(sum[:8])
+	project := store.Federation.ProjectID + "|" + hex.EncodeToString(sum[:8])
 	page, next, meta, err := pose.PageByGeneration(s.pageKey(), pose.GenerationQuery{Tool: tool, Project: project, Filters: filters}, after.id, items, keys, cursor, limit, core.SystemClock().Now())
 	meta.GenerationStatus, meta.GenerationReason = after.status, after.reason
 	if after.diverged != "" {
@@ -102,7 +102,7 @@ func (s *Server) pageGeneration(store pose.Store) pageGen {
 	if entry, ok := s.pageGenMemo[store.Root]; ok && sig != "" && entry.sig == sig {
 		return entry.gen
 	}
-	view := store.ReadIndexGeneration()
+	view := pose.IndexReads(store).ReadIndexGeneration()
 	diverged := append([]string(nil), view.Diverged...)
 	sort.Strings(diverged)
 	gen := pageGen{id: view.Descriptor.GenerationID, status: string(view.Status), reason: view.Reason, diverged: strings.Join(diverged, ",")}

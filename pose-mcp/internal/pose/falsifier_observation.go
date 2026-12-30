@@ -52,7 +52,7 @@ func validateFalsifierCheck(report *DesignBasisReport, item DesignDecision) {
 
 // falsifierObligations reads the indexed validation results only when some
 // in-scope decision opted in.
-func (s Store) falsifierObligations(project string, specs []Spec) ([]Obligation, error) {
+func falsifierObligations(sourceFS Files, readIntegrity deliveryIntegrityReader, project string, specs []Spec) ([]Obligation, error) {
 	type candidate struct {
 		spec     Spec
 		decision DesignDecision
@@ -63,14 +63,14 @@ func (s Store) falsifierObligations(project string, specs []Spec) ([]Obligation,
 		if sp.Status == "superseded" || sp.Status == "abandoned" {
 			continue
 		}
-		raw, err := s.fsys().ReadFile(sp.Path)
+		raw, err := sourceFS.ReadFile(sp.Path)
 		if err != nil {
 			return nil, err
 		}
 		if !strings.Contains(string(raw), "alsifier check") && !strings.Contains(string(raw), "erificação do falsificador") {
 			continue
 		}
-		for _, d := range ParseDesignBasisIn(s.fsys(), string(raw)).Decisions {
+		for _, d := range ParseDesignBasisIn(sourceFS, string(raw)).Decisions {
 			if d.Status == "withdrawn" {
 				continue
 			}
@@ -82,7 +82,7 @@ func (s Store) falsifierObligations(project string, specs []Spec) ([]Obligation,
 	if len(candidates) == 0 {
 		return nil, nil
 	}
-	graph, err := s.GetDeliveryIntegrity("")
+	graph, err := readIntegrity("")
 	if err != nil {
 		return nil, err
 	}

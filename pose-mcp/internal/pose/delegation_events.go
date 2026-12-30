@@ -669,7 +669,7 @@ func delegationEventsPath(runID string) string {
 
 // ReadDelegationEvents reads the normalized events of run, verified against
 // the digest its record binds.
-func (s Store) ReadDelegationEvents(run ReviewRun) ([]DelegationEvent, error) {
+func (s DelegationActivity) ReadDelegationEvents(run ReviewRun) ([]DelegationEvent, error) {
 	if run.EventsDigest == "" {
 		return nil, nil
 	}

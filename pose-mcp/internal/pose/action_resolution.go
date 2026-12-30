@@ -164,63 +164,63 @@ func authorizeActionActor(policy ActionPolicy, r ActionRequest, actor, declaredR
 // ResolveActionRequest appends an answer, a cancellation, a waiver or an
 // invalidation, under the request's lock, against the revision the writer
 // read. It returns the derived view after the write.
-func (s Store) ResolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
+func (s ActionWriter) ResolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
 	var result ActionRequestView
-	events, err := s.readActionRequestEventsForWrite(res.RequestID)
+	events, err := readActionRequestEventsForWrite(s.root, s.files, res.RequestID)
 	if err != nil {
 		return result, err
 	}
 	request := *events[0].Request
-	project, err := s.actionResolutionProjectID()
+	project, err := s.projectID()
 	if err != nil {
 		return result, err
 	}
 	if request.Project != project {
 		return result, fmt.Errorf("%w: request %s belongs to %s, this project is %s", ErrActionForeignProject, request.ID, request.Project, project)
 	}
-	initialRequests, err := s.actionRequestsForRecovery(res.RequestID, request)
+	initialRequests, err := actionRequestsForRecovery(s.root, s.files, res.RequestID, request)
 	if err != nil {
 		return result, err
 	}
-	lockedProjects, err := s.actionRequestsProjectSet(initialRequests)
+	lockedProjects, err := actionRequestsProjectSet(s.scope.actionMaterialProjectSet, initialRequests)
 	if err != nil {
 		return result, err
 	}
-	err = s.withExplicitGovernanceWriteGuard("action.request.resolve", governanceProjectIDs(lockedProjects), func(guarded Store) error {
-		freshEvents, err := guarded.readActionRequestEventsForWrite(res.RequestID)
+	err = s.guard("action.request.resolve", governanceProjectIDs(lockedProjects), func(guarded guardedActions) error {
+		freshEvents, err := readActionRequestEventsForWrite(guarded.root, guarded.files, res.RequestID)
 		if err != nil {
 			return err
 		}
-		freshRequests, err := guarded.actionRequestsForRecovery(res.RequestID, *freshEvents[0].Request)
+		freshRequests, err := actionRequestsForRecovery(guarded.root, guarded.files, res.RequestID, *freshEvents[0].Request)
 		if err != nil {
 			return err
 		}
-		observedProjects, err := guarded.actionRequestsProjectSet(freshRequests)
+		observedProjects, err := actionRequestsProjectSet(guarded.scope.actionMaterialProjectSet, freshRequests)
 		if err != nil {
 			return err
 		}
 		if err := requireSameGovernanceProjectSet("action.request.resolve", lockedProjects, observedProjects); err != nil {
 			return err
 		}
-		result, err = guarded.resolveActionRequest(res, now)
+		result, err = guarded.dispatch.resolveActionRequest(res, now)
 		return err
 	})
 	return result, err
 }
 
-func (s Store) resolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
-	view, err := s.LoadActionRequest(res.RequestID)
+func (s actionDispatch) resolveActionRequest(res ActionResolution, now time.Time) (ActionRequestView, error) {
+	view, err := s.load(res.RequestID)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
-	_, event, _, err := s.prepareActionResolutionAgainst(view, res, now, false)
+	_, event, _, err := s.checkResolution(view, res, now, false)
 	if err != nil {
 		return ActionRequestView{}, err
 	}
 	return s.appendActionEvent(view.Request.ID, event, res.ExpectedRevision, now)
 }
 
-func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res ActionResolution, now time.Time, allowMissingProof bool) (ActionRequestView, ActionEvent, bool, error) {
+func (s actionResolutionPolicy) prepareActionResolutionAgainst(view ActionRequestView, res ActionResolution, now time.Time, allowMissingProof bool) (ActionRequestView, ActionEvent, bool, error) {
 	r := view.Request
 	project, err := s.actionResolutionProjectID()
 	if err != nil {
@@ -241,7 +241,7 @@ func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res Action
 	if res.RequestDigest != r.RequestDigest {
 		return view, ActionEvent{}, false, fmt.Errorf("%w: the answer was given for %s; the request is now %s", ErrActionStaleDigest, res.RequestDigest, r.RequestDigest)
 	}
-	policy, err := LoadActionPolicyIn(s.fsys(), s.Root)
+	policy, err := LoadActionPolicyIn(s.files, s.root)
 	if err != nil {
 		return view, ActionEvent{}, false, err
 	}
@@ -283,7 +283,7 @@ func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res Action
 			event.Assurance = ReviewIdentityAssuranceVerified
 		}
 		if res.Claim != nil || res.Envelope != nil || policy.IdentityAssurance == ReviewIdentityAssuranceVerified && event.SSHSignature == nil && !allowMissingProof {
-			if err := s.verifyActionClaimAt(r, res, role, now); err != nil {
+			if err := verifyActionClaimAt(s.root, s.files, r, res, role, now); err != nil {
 				return view, ActionEvent{}, false, err
 			}
 			event.Assurance = ReviewIdentityAssuranceVerified
@@ -298,7 +298,7 @@ func (s Store) prepareActionResolutionAgainst(view ActionRequestView, res Action
 		}
 	case ActionEventCancelled, ActionEventWaived:
 		event = lifecycleEvent(res, now)
-		if err := s.admitLifecycleMode(r, &event, res.Signature, now, now, allowMissingProof); err != nil {
+		if err := admitLifecycleMode(s.root, s.files, r, &event, res.Signature, now, now, allowMissingProof); err != nil {
 			return view, ActionEvent{}, false, err
 		}
 	case ActionEventInvalidated:
@@ -349,23 +349,23 @@ func actionAnswerAdmitted(r ActionRequest, answer string) bool {
 // verifyActionClaim checks a signed resolution claim: a trusted issuer bound
 // to this project, audience, request digest, principal, role and answer. A
 // declared `human:` actor without such a claim never passes as verified.
-func (s Store) verifyActionClaim(r ActionRequest, res ActionResolution, role string) error {
-	return s.verifyActionClaimAt(r, res, role, engineEffects().Now().UTC())
+func verifyActionClaim(projectRoot string, sourceFS Files, r ActionRequest, res ActionResolution, role string) error {
+	return verifyActionClaimAt(projectRoot, sourceFS, r, res, role, engineEffects().Now().UTC())
 }
 
-func (s Store) verifyActionClaimAt(r ActionRequest, res ActionResolution, role string, at time.Time) error {
-	return s.verifyActionClaimWithin(r, res, role, at, at)
+func verifyActionClaimAt(projectRoot string, sourceFS Files, r ActionRequest, res ActionResolution, role string, at time.Time) error {
+	return verifyActionClaimWithin(projectRoot, sourceFS, r, res, role, at, at)
 }
 
 // Historical events stored whole seconds. Their acceptance interval is bounded
 // by that precision; a new write has an exact supplied clock instead.
-func (s Store) verifyActionClaimWithin(r ActionRequest, res ActionResolution, role string, earliest, latest time.Time) error {
+func verifyActionClaimWithin(projectRoot string, sourceFS Files, r ActionRequest, res ActionResolution, role string, earliest, latest time.Time) error {
 	fail := func(reason string) error { return fmt.Errorf("%w: %s", ErrActionVerificationFailed, reason) }
 	claim, envelope := res.Claim, res.Envelope
 	if claim == nil || envelope == nil {
 		return fail("the action policy requires verified identity and the resolution carries neither a signature by a key registered to " + res.Actor + " (`pose action resolve --sign`) nor a trusted issuer's claim; a principal string is a declaration, not a proof")
 	}
-	review, _, err := s.loadReviewPolicy()
+	review, _, err := loadReviewPolicy(projectRoot, sourceFS)
 	if err != nil {
 		return err
 	}
@@ -434,4 +434,37 @@ func (s Store) verifyActionClaimWithin(r ActionRequest, res ActionResolution, ro
 		}
 	}
 	return nil
+}
+
+type actionResolutionCheck func(ActionRequestView, ActionResolution, time.Time, bool) (ActionRequestView, ActionEvent, bool, error)
+
+// Resolve the local project against the same federation that authorized the
+// request. Keep project lookup lazy for resolutions that do not require it.
+type actionResolutionPolicy struct {
+	root           string
+	files          Files
+	project        string
+	resolver       *ArtifactResolver
+	writeProjectID func() (string, error)
+}
+
+func actionResolutionPolicyFor(root string, files Files, binding ProjectBinding) actionResolutionPolicy {
+	return actionResolutionPolicy{root: root, files: FilesOrNative(files), project: binding.ProjectID, resolver: binding.Resolver, writeProjectID: ProjectFor(root, files).WriteProjectID}
+}
+
+// Dispatch prepares a candidate event. The guarded journal rechecks it
+// against the durable history before committing it.
+type actionDispatch struct {
+	load                   func(string) (ActionRequestView, error)
+	writeProjectID         func() (string, error)
+	checkResolution        actionResolutionCheck
+	appendActionEvent      func(string, ActionEvent, int, time.Time) (ActionRequestView, error)
+	verifyFulfillment      fulfillmentVerifier
+	fulfillmentEscalations func(ActionRequest, ActionFulfillment, time.Time) ([]string, error)
+}
+
+func actionDispatchFor(s Store) actionDispatch {
+	return actionDispatch{load: ActionHistoryFor(s).LoadActionRequest, writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID,
+		checkResolution:   actionResolutionPolicyFor(s.Root, s.FS, s.Federation).prepareActionResolutionAgainst,
+		appendActionEvent: ActionWrites(s).appendActionEvent, verifyFulfillment: Fulfillments(s).verifyFulfillment, fulfillmentEscalations: Fulfillments(s).fulfillmentEscalations}
 }

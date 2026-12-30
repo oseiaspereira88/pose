@@ -16,10 +16,10 @@ func TestNextWorkParity(t *testing.T) {
 	if err := os.WriteFile(s.Root+"/.pose/specs/example.md", []byte("---\nslug: example\nstatus: in-progress\n---\n# Example\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(New(s).Handler("", ""))
+	srv := httptest.NewServer(New(s.Root).Handler("", ""))
 	defer srv.Close()
 	_, out := post(t, srv, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_next","arguments":{"queue":"spec:example"}}}`)
-	direct, err := s.NextWork("spec:example")
+	direct, err := pose.WorkFor(s).NextWork("spec:example")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestNextWorkClaimPreviewAndApply(t *testing.T) {
 	if err := os.WriteFile(s.Root+"/.pose/specs/example.md", []byte("---\nslug: example\nstatus: in-progress\n---\n## 4. Tasks\n- [x] done\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	srv := httptest.NewServer(New(s).Handler("", ""))
+	srv := httptest.NewServer(New(s.Root).Handler("", ""))
 	defer srv.Close()
 	for _, apply := range []string{"false", "true"} {
 		_, out := post(t, srv, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_next_claim","arguments":{"queue":"review","agent":"worker","apply":`+apply+`}}}`)

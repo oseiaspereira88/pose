@@ -42,6 +42,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- created: pose-mcp/internal/specs/transfer.go
+- created: pose-mcp/internal/specs/transfer_test.go
 - modified: pose-mcp/internal/cli/adoption_metrics.go
 - modified: pose-mcp/internal/cli/amend.go
 - modified: pose-mcp/internal/cli/artifact_integrity.go
@@ -183,6 +185,8 @@ O que não está nos requisitos abaixo.
 R1 cobre parse de ciclo de vida, índices por identidade, roadmaps, trace, mutantes e metadados de follow-up. R2 compara consumidores e leituras com a versão anterior. R3 executa a guarda de imports.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. A prévia e a recuperação da transferência compartilham RewriteTransferReferences. TestTransferReferenceFields separa dependências, consumo e referências de milestones. Passaram Transfer e TransitionStart em specs e pose. Travas e diário federado ainda pertencem ao adaptador. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. O catálogo substitui as consultas de Store na CLI, MCP e demais consumidores. Progress aplica as regras de marcos. StartPlan e StartJournal assumem prontidão, aplicação, retomada e cancelamento com a visão e as travas do chamador. Foram comparadas 24 execuções com b240dd1d9. Evidências em knowledge:pose-continuation-12.
 

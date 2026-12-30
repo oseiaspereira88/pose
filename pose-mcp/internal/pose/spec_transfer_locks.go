@@ -11,18 +11,28 @@ import (
 	"strings"
 )
 
-func lockSpecTransferRoots(stores map[string]Store) (func(), error) {
+type transferLockRoot struct {
+	root, project string
+	files         Files
+}
+type transferLockRoots map[string]transferLockRoot
+
+func transferLockRootFor(s Store) transferLockRoot {
+	return transferLockRoot{root: s.Root, project: s.Federation.ProjectID, files: s.FS}
+}
+
+func lockSpecTransferRoots(roots transferLockRoots) (func(), error) {
 	var sharedLease *GovernanceWriteLease
 	guardedCount := 0
-	for _, store := range stores {
-		lease, present := store.governanceWriteGuardInFiles()
+	for id, target := range roots {
+		lease, present := governanceWriteGuardInFiles(FilesOrNative(target.files))
 		if !present {
 			continue
 		}
 		if lease == nil || !lease.Active() {
 			return nil, ErrGovernanceWriteGuardReleased
 		}
-		if !lease.Covers(store) {
+		if id != target.project || !lease.Covers(target.root, target.project) {
 			return nil, ErrGovernanceWriteGuardRootBinding
 		}
 		if sharedLease != nil && sharedLease != lease {
@@ -32,44 +42,17 @@ func lockSpecTransferRoots(stores map[string]Store) (func(), error) {
 		guardedCount++
 	}
 	if guardedCount != 0 {
-		if guardedCount != len(stores) {
+		if guardedCount != len(roots) {
 			return nil, ErrGovernanceWriteGuardRootBinding
 		}
 		return func() {}, nil
 	}
 
-	paths := make([]string, 0, len(stores))
-	for _, store := range stores {
-		paths = append(paths, store.Root)
+	paths := make([]string, 0, len(roots))
+	for _, target := range roots {
+		paths = append(paths, target.root)
 	}
 	return fedcap.LockRoots(paths, func(root, path string) bool { return artifactPathWithin(NativeFiles(), root, path) }, lockSpecTransferFile)
-}
-
-func (r *Roots) withGovernanceStores(stores map[string]Store) *Roots {
-	if r == nil {
-		return nil
-	}
-	r.mu.RLock()
-	clone := &Roots{
-		cfg:              r.cfg,
-		byProject:        make(map[string]string, len(r.byProject)),
-		conflicts:        make(map[string]bool, len(r.conflicts)),
-		governanceStores: make(map[string]Store, len(stores)),
-		lastScan:         r.lastScan,
-		rescanWindow:     r.rescanWindow,
-		fs:               r.fs,
-	}
-	for id, root := range r.byProject {
-		clone.byProject[id] = root
-	}
-	for id, conflict := range r.conflicts {
-		clone.conflicts[id] = conflict
-	}
-	r.mu.RUnlock()
-	for id, store := range stores {
-		clone.governanceStores[id] = store
-	}
-	return clone
 }
 
 func withSpecTransferWriteGuard(resolver ArtifactResolver, plan SpecTransferPlan, authorizedProjects map[string]bool, operation string, callback func(ArtifactResolver) error) error {
@@ -79,7 +62,7 @@ func withSpecTransferWriteGuard(resolver ArtifactResolver, plan SpecTransferPlan
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
-	stores := make([]Store, 0, len(plan.AffectedProjects))
+	targets := make([]guardedProject, 0, len(plan.AffectedProjects))
 	for _, id := range plan.AffectedProjects {
 		if !authorizedProjects[id] {
 			return specTransferError("write-authorization-required")
@@ -91,19 +74,19 @@ func withSpecTransferWriteGuard(resolver ArtifactResolver, plan SpecTransferPlan
 		if err != nil {
 			return specTransferError("unavailable-project")
 		}
-		store.FederatedProjectID = id
-		if store.fsys().Preview() != nil {
+		store.Federation.ProjectID = id
+		if FilesOrNative(store.FS).Preview() != nil {
 			return governanceGuardError(ErrGovernanceWriteGuardUnsupported, operation, id, errors.New("spec transfer writes require native Files"))
 		}
-		stores = append(stores, store)
+		targets = append(targets, guardedProjectFor(store))
 	}
-	return WithGovernanceWriteGuard(operation, stores, func(guarded []Store) error {
-		guardedByProject := make(map[string]Store, len(plan.AffectedProjects))
+	return acquireProjectGuards(operation, targets, func(guarded []guardedProject) error {
+		guardedByProject := make(guardedProjects, len(plan.AffectedProjects))
 		for i, id := range plan.AffectedProjects {
 			guardedByProject[id] = guarded[i]
 		}
 		guardedResolver := resolver
-		guardedResolver.Roots = resolver.Roots.withGovernanceStores(guardedByProject)
+		guardedResolver.Roots = resolver.Roots.withGuardedProjects(guardedByProject)
 		guardedResolver.FS = nil
 		guardedResolver.snapshots = nil
 		return callback(guardedResolver)
@@ -120,11 +103,11 @@ func cleanTransferRelative(root, path string) bool {
 // slug), after the root locks. Lifecycle locks never wait, so a held lock is
 // refused as concurrent-lifecycle-writer instead of interleaving with a start
 // or a close of the same spec.
-func lockTransferSpecs(stores map[string]Store, plan SpecTransferPlan) (func(), error) {
+func lockTransferSpecs(roots transferLockRoots, plan SpecTransferPlan) (func(), error) {
 	var targets []fedcap.Target
 	for _, ref := range []ArtifactRef{plan.Source, plan.Destination} {
-		if store, ok := stores[ref.Project]; ok && ref.Slug != "" {
-			targets = append(targets, fedcap.Target{Root: store.Root, Slug: ref.Slug})
+		if target, ok := roots[ref.Project]; ok && ref.Slug != "" {
+			targets = append(targets, fedcap.Target{Root: target.root, Slug: ref.Slug})
 		}
 	}
 	return fedcap.LockSpecs(targets, func(root, slug string) (func(), error) {

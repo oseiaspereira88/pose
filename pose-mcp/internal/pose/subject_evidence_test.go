@@ -13,7 +13,7 @@ import (
 // come to share one identity.
 func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	before, err := store.PrepareReviewBundle("spec:backend")
+	before, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -21,7 +21,7 @@ func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 		t.Fatal("the subject must carry an implementation identity")
 	}
 
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -32,7 +32,7 @@ func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
-	after, err := store.PrepareReviewBundle("spec:backend")
+	after, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -43,7 +43,7 @@ func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 
 	// And it does move when the content does.
 	writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return false }\n")
-	changed, err := store.PrepareReviewBundle("spec:backend")
+	changed, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestSubjectImplementationDigestIsContentNotRefs(t *testing.T) {
 // DAG instead of a definition in terms of its own output.
 func TestSubjectImplementationDigestDoesNotDependOnTheBundle(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestSubjectImplementationDigestDoesNotDependOnTheBundle(t *testing.T) {
 // spec's work is wrong whenever two specs interleaved, and nothing said so.
 func TestSubjectRangeObservationSeparatesAttributionFromProvenance(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -115,7 +115,7 @@ func TestSubjectRangeObservationSeparatesAttributionFromProvenance(t *testing.T)
 // of content that did not move.
 func TestSubjectRangeObservationIsNotSealed(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -172,7 +172,7 @@ func TestDerivedSubjectEvidenceUsesImplementationIdentity(t *testing.T) {
 // forward, without comparing two commit hashes nobody compares.
 func TestSubjectEvidenceObservationIsRecordedAndSurfaced(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -183,7 +183,7 @@ func TestSubjectEvidenceObservationIsRecordedAndSurfaced(t *testing.T) {
 	raw, _ := json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
 
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +212,7 @@ func TestSubjectEvidenceObservationIsRecordedAndSurfaced(t *testing.T) {
 // identity and stale reviews on ref movement alone.
 func TestSubjectEvidenceObservationDoesNotEnterTheDigest(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -243,7 +243,7 @@ func TestSubjectEvidenceObservationDoesNotEnterTheDigest(t *testing.T) {
 func TestSubjectRangeObservationNamesTheOtherWork(t *testing.T) {
 	root, store := attributionFixture(t)
 	// A commit with no trailer lands inside the range too.
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -256,7 +256,7 @@ func TestSubjectRangeObservationNamesTheOtherWork(t *testing.T) {
 	designDeltaGit(t, root, "checkout", "-q", "-")
 	designDeltaGit(t, root, "merge", "-q", "--no-edit", untrailed)
 	set.ResolvedHead = strings.TrimSpace(string(mustDesignDeltaGitOutput(t, root, "rev-parse", "HEAD")))
-	observations := store.reviewBundleRangeObservations([]string{set.ID}, DeliveryIntegrityGraph{ChangeSets: []ChangeSet{set}})
+	observations := reviewBundleRangeObservations(store.Root, FilesOrNative(store.FS), []string{set.ID}, DeliveryIntegrityGraph{ChangeSets: []ChangeSet{set}})
 	if len(observations) != 1 || observations[0].State != "contaminated" {
 		t.Fatalf("observations = %+v", observations)
 	}

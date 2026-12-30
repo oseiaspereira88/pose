@@ -138,7 +138,7 @@ func TestF05StatusDoesNotTrustASnapshotThatIsNotIntact(t *testing.T) {
 	r := newReleaseRepo(t, "v1.0.0")
 	relWrite(t, r.root, ".pose/changelogs/v1.0.0.md", "corrupted notes\n")
 	tagged(t, r)
-	status, err := (Store{Root: r.root}).GetReleaseStatus("v1.0.0")
+	status, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus("v1.0.0")
 	if err != nil || len(status.Releases) != 1 {
 		t.Fatalf("%+v %v", status, err)
 	}
@@ -175,13 +175,13 @@ func TestF06AbsenceIsNotALoss(t *testing.T) {
 	f := newReleaseRepo(t, "v1.0.0")
 	os.RemoveAll(filepath.Join(f.root, ".pose", "releases"))
 	relWrite(t, f.root, ".pose/releases", "a file")
-	if _, err := (Store{Root: f.root}).GetReleaseStatus(""); err == nil {
+	if _, err := ReleaseHistory(Store{Root: f.root}).GetReleaseStatus(""); err == nil {
 		t.Fatal("a release directory that is a file read as an empty project")
 	}
 	// The directory is gone from the working tree and the tag still holds the release.
 	g := tagged(t, newReleaseRepo(t, "v1.0.0"))
 	os.RemoveAll(filepath.Join(g.root, ".pose", "releases"))
-	status, err := (Store{Root: g.root}).GetReleaseStatus("")
+	status, err := ReleaseHistory(Store{Root: g.root}).GetReleaseStatus("")
 	if err != nil || len(status.Releases) != 1 || status.Releases[0].Snapshot == nil || status.Releases[0].Sound() {
 		t.Fatalf("a release lost from the working tree vanished from the record: %+v %v", status, err)
 	}
@@ -232,7 +232,7 @@ func TestR11StatusDoesNotClaimTagsOfAProjectThatNeverAdopted(t *testing.T) {
 		return root
 	}
 	count := func(t *testing.T, root string) int {
-		status, err := (Store{Root: root}).GetReleaseStatus("")
+		status, err := ReleaseHistory(Store{Root: root}).GetReleaseStatus("")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -270,7 +270,7 @@ func TestR12LostPolicyOfTodayDoesNotMakeTheProjectLookUnadopted(t *testing.T) {
 		return r.root
 	}
 	listed := func(root string) bool {
-		status, err := (Store{Root: root}).GetReleaseStatus("")
+		status, err := ReleaseHistory(Store{Root: root}).GetReleaseStatus("")
 		if err != nil {
 			return true // refusing is not hiding the tag
 		}

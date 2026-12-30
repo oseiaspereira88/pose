@@ -79,10 +79,10 @@ func doneScopeFixture(t *testing.T) (Store, ScopeRef, ReviewPolicy) {
 	// review recorded so far. That is the edit the old mechanism could not
 	// resist, and the control for everything below.
 	policy := ReviewPolicy{ContractAdoptions: map[string]string{"evidence-vocabulary": "2099-01-01"}}
-	if done, err := store.scopeLifecycleDone(scope); err != nil || !done {
+	if done, err := scopeLifecycleFor(store).scopeLifecycleDone(scope); err != nil || !done {
 		t.Fatalf("the fixture scope is not done (%v, %v), so the dated rule cannot fire and nothing below means anything", done, err)
 	}
-	if !store.reviewCompletedBeforeContract(scope, policy, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
+	if !reviewCompletedBeforeContract(scopeLifecycleFor(store).scopeLifecycleDone, scope, policy, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
 		t.Fatal("the dated rule does not exempt this fixture, so a stamped bundle refusing the exemption proves nothing")
 	}
 	return store, scope, policy
@@ -94,7 +94,7 @@ func TestAStampedBundleIgnoresTheAdoptionDate(t *testing.T) {
 	store, scope, policy := doneScopeFixture(t)
 	bundle := ReviewBundle{Payload: ReviewBundlePayload{GoverningContracts: governingContractsAtSeal()}}
 
-	if store.bundleContractExempt(scope, policy, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
+	if bundleContractExempt(scopeLifecycleFor(store).scopeLifecycleDone, scope, policy, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
 		t.Error("a bundle that names the contract was exempted by a future adoption date")
 	}
 }
@@ -105,13 +105,13 @@ func TestAStampedBundleWithoutTheContractIsExemptOnItsOwnTerms(t *testing.T) {
 	store, scope, policy := doneScopeFixture(t)
 	bundle := ReviewBundle{Payload: ReviewBundlePayload{GoverningContracts: []string{"component-aware"}}}
 
-	if !store.bundleContractExempt(scope, policy, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
+	if !bundleContractExempt(scopeLifecycleFor(store).scopeLifecycleDone, scope, policy, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
 		t.Error("a bundle sealed before the contract existed was held to it")
 	}
 	// And the date is now irrelevant in that direction too: removing the
 	// adoption entirely does not withdraw the exemption, because the bundle is
 	// what grants it.
-	if !store.bundleContractExempt(scope, ReviewPolicy{}, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
+	if !bundleContractExempt(scopeLifecycleFor(store).scopeLifecycleDone, scope, ReviewPolicy{}, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
 		t.Error("the exemption depended on the policy date after all")
 	}
 }
@@ -121,12 +121,12 @@ func TestAnUnstampedBundleStillReadsByTheDate(t *testing.T) {
 	store, scope, policy := doneScopeFixture(t)
 	bundle := ReviewBundle{}
 
-	if !store.bundleContractExempt(scope, policy, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
+	if !bundleContractExempt(scopeLifecycleFor(store).scopeLifecycleDone, scope, policy, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
 		t.Error("an unstamped bundle stopped taking the dated reading")
 	}
 	// With no adoption recorded the dated rule exempts nothing, which is the
 	// existing "judge my whole history by the current contract" default.
-	if store.bundleContractExempt(scope, ReviewPolicy{}, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
+	if bundleContractExempt(scopeLifecycleFor(store).scopeLifecycleDone, scope, ReviewPolicy{}, bundle, "evidence-vocabulary", "2026-09-09T12:00:00Z") {
 		t.Error("an unstamped bundle with no adoption recorded was exempted")
 	}
 }
@@ -149,5 +149,25 @@ func TestGoverningContractsAreInsideTheDigest(t *testing.T) {
 	}
 	if before == after {
 		t.Error("the sealed contracts do not change the digest, so they are not sealed")
+	}
+}
+
+func TestBundleContractExemptionReadsCompletionOnlyWhenNeeded(t *testing.T) {
+	t.Parallel()
+	scope := ScopeRef{Slug: "alpha"}
+	bundle := ReviewBundle{Payload: ReviewBundlePayload{GoverningContracts: []string{"component-aware"}}}
+	calls := 0
+	completion := func(got ScopeRef) (bool, error) {
+		calls++
+		if !reflect.DeepEqual(got, scope) {
+			t.Fatal(got)
+		}
+		return true, os.ErrPermission
+	}
+	if bundleContractExempt(completion, scope, ReviewPolicy{}, bundle, "component-aware", "") || calls != 0 {
+		t.Fatal("consulted lifecycle for a governing contract", calls)
+	}
+	if bundleContractExempt(completion, scope, ReviewPolicy{}, bundle, "explicit-judgment", "") || calls != 1 {
+		t.Fatal("unverified completion granted an exemption", calls)
 	}
 }

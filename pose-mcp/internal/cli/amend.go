@@ -124,7 +124,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose amend: %s: %v\n", logPath, err)
 		return 1
 	}
-	adopted, err := posepkg.Store{Root: root}.ContractNodesAdopted()
+	adopted, err := posepkg.ReviewSettingsFor(root, nil).ContractNodesAdopted()
 	if err != nil {
 		render(stdout, stderr).Failure("pose amend: " + err.Error())
 		return 1
@@ -192,7 +192,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 
 	var seed *posepkg.Amendment
 	if len(events) == 0 && !baseline {
-		seed, err = (posepkg.Store{Root: root}).AmendmentBaselineFromStart(slug, adopted, author, core.SystemClock().Now().UTC().Format(time.RFC3339))
+		seed, err = posepkg.Amendments(posepkg.Store{Root: root}).AmendmentBaselineFromStart(slug, adopted, author, core.SystemClock().Now().UTC().Format(time.RFC3339))
 		if err != nil {
 			render(stdout, stderr).Failure("pose amend: " + err.Error())
 			return 1

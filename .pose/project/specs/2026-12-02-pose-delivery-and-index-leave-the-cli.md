@@ -43,6 +43,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+
 - created: pose-mcp/internal/index/descriptor.go
 - created: pose-mcp/internal/index/disk_test.go
 - created: pose-mcp/internal/index/material.go
@@ -95,6 +96,8 @@ O que não está nos requisitos abaixo.
 R1 transfere parsing de mudanças, projeção de grafo e construção do mapa de módulos. R2 verifica a rota tipada atual e o registro em processo. R3 compara a saída com a versão anterior em cópias temporárias isoladas. R4 executa o teste de direção de imports.
 
 ### Execution log
+
+2026-12-28 · Continuidade 13. O coletor ordena cópias das listas de specs e roadmaps, preservando a ordem dos catálogos de origem. TestCollectorOnePass recusa resultado parcial quando a segunda aceitação falha. Três rodadas de index com race passaram. Qualificação de instâncias federadas pendente. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. Collector coleta resoluções e aceitações na mesma leitura da projeção. Reader confere os digests e a estabilidade do descritor. Publisher publica a geração sob a trava, revalida as projeções reaproveitadas e o material e aplica a retenção após o commit. Evidências em knowledge:pose-continuation-12.
 

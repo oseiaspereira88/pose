@@ -70,7 +70,7 @@ func TestSpecNeedLevels(t *testing.T) {
 		{[]string{"lib/a.go", "api/schemas/v1/x.json"}, SpecNeedSpec, ""},
 		{[]string{"cli/help.go"}, SpecNeedSpec, ""},
 	} {
-		need, err := s.SpecNeedFor("test", tc.paths)
+		need, err := Needs(s).SpecNeedFor("test", tc.paths)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -90,7 +90,7 @@ func TestSpecNeedLevels(t *testing.T) {
 		t.Fatal(err)
 	}
 	for path, protocol := range map[string]string{"lib/svc.proto": "provider:grpc", "lib/mcp_tools.json": "provider:mcp"} {
-		need, err := s.SpecNeedFor("test", []string{path})
+		need, err := Needs(s).SpecNeedFor("test", []string{path})
 		if err != nil || need.Level != SpecNeedSpec || !strings.HasPrefix(need.Paths[0].Contract, "provider:") {
 			t.Fatalf("a detected provider is not a contract surface: %s %v %+v", protocol, err, need)
 		}
@@ -123,7 +123,7 @@ func TestChangedPathsReadsTheTreeAndARange(t *testing.T) {
 func TestSpecTrailerAudit(t *testing.T) {
 	root, git := specNeedRepo(t)
 	s := Store{Root: root}
-	if u, c, base, err := s.SpecTrailerAudit(); err != nil || base != "" || len(u)+len(c) != 0 {
+	if u, c, base, err := Changes(s).SpecTrailerAudit(); err != nil || base != "" || len(u)+len(c) != 0 {
 		t.Fatalf("with no tag the audit reads nothing: %v %v %q %v", u, c, base, err)
 	}
 	git("tag", "v1.0.0")
@@ -142,7 +142,7 @@ func TestSpecTrailerAudit(t *testing.T) {
 	raw, _ := os.ReadFile(filepath.Join(root, ".pose/specs/beta.md"))
 	os.WriteFile(filepath.Join(root, ".pose/specs/beta.md"), []byte(strings.Replace(string(raw), "status: in-progress", "status: done", 1)), 0o644)
 	git("commit", "-qam", "close beta", "-m", "POSE-Spec: beta")
-	untrailed, closed, base, err := s.SpecTrailerAudit()
+	untrailed, closed, base, err := Changes(s).SpecTrailerAudit()
 	if err != nil || base != "v1.0.0" {
 		t.Fatal(base, err)
 	}
@@ -192,7 +192,7 @@ func TestAMergeAnswersOnlyForWhatItChangesItself(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "lib/a.go"), []byte("package lib // main\n"), 0o644)
 	git("commit", "-qam", "main change", "-m", "POSE-Spec: alpha")
 	git("merge", "-q", "--no-ff", "-m", "Merge branch 'topic'", "topic")
-	if u, _, _, err := s.SpecTrailerAudit(); err != nil || len(u) != 0 {
+	if u, _, _, err := Changes(s).SpecTrailerAudit(); err != nil || len(u) != 0 {
 		t.Fatalf("R3: a merge of trailed commits was named: %+v %v", u, err)
 	}
 	git("checkout", "-q", "-b", "bare")
@@ -200,7 +200,7 @@ func TestAMergeAnswersOnlyForWhatItChangesItself(t *testing.T) {
 	git("commit", "-qam", "bare change")
 	git("checkout", "-q", "main")
 	git("merge", "-q", "--no-ff", "-m", "Merge branch 'bare'", "bare")
-	u, _, _, err := s.SpecTrailerAudit()
+	u, _, _, err := Changes(s).SpecTrailerAudit()
 	if err != nil || len(u) != 1 || u[0].Subject != "bare change" {
 		t.Fatalf("R3: the untrailed commit a merge brought is not named alone: %+v %v", u, err)
 	}
@@ -215,7 +215,7 @@ func TestAMergeAnswersOnlyForWhatItChangesItself(t *testing.T) {
 	cmd.Run()
 	os.WriteFile(filepath.Join(root, "cli/help.go"), []byte("package lib // resolved\n"), 0o644)
 	git("commit", "-qam", "Merge branch 'left' with a resolution")
-	u, _, _, err = s.SpecTrailerAudit()
+	u, _, _, err = Changes(s).SpecTrailerAudit()
 	if err != nil || len(u) != 2 || u[0].Subject != "Merge branch 'left' with a resolution" || strings.Join(u[0].Paths, ",") != "cli/help.go" {
 		t.Fatalf("R3: the merge's own resolution is not named: %+v %v", u, err)
 	}

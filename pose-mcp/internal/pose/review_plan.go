@@ -215,31 +215,39 @@ var reviewPreconditionCatalog = map[string]bool{
 
 // ReviewPlan resolves the immutable, read-only plan that governs a review.
 // It never executes a recommendation or writes project state.
-func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
+func (r ReviewPlanner) ReviewPlan(ref string) (ReviewPlan, error) {
+	return r.plan(ref, true)
+}
+
+// The gate needs the effective plan to decide whether to require a review.
+func (r ReviewPlanner) planForGate(ref string) (ReviewPlan, error) {
+	return r.plan(ref, false)
+}
+
+func (r ReviewPlanner) plan(ref string, applyGate bool) (ReviewPlan, error) {
+	s := r.open()
 	// One generation for everything the plan reads from the indexes, unless the
 	// operation that asks for the plan already fixed one.
-	if s.indexPin == nil {
-		s = s.PinIndexes()
-	}
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
-	digest, err := s.ScopeDigest(ref)
+	digest, err := s.digest(ref)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
 	// Resolved before the policy below is trusted. A diff that disables review
 	// while changing the contract would otherwise be unreviewable: the plan
 	// would refuse to exist, and the change would land unreviewed.
-	guard := s.resolveReviewGovernanceGuard(scope)
+	readScope := s.members.reviewScopeSpecs
+	guard := resolveReviewGovernanceGuard(s.root, s.index.ReadIndex, readScope, scope)
 	baseline := reviewPolicyBaseline{}
 	if len(guard.Paths) > 0 && guard.Revision != "" {
-		baseline, err = s.resolveReviewPolicyBaseline(guard.Revision, scope.Kind)
+		baseline, err = resolveReviewPolicyBaseline(s.root, s.files, guard.Revision, scope.Kind)
 		if err != nil {
 			var scopeErr *reviewPolicyScopeError
 			if errors.As(err, &scopeErr) {
@@ -261,7 +269,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	if baseRef == "" {
 		return ReviewPlan{}, fmt.Errorf("pose: no review profile configured for %s", scope.Kind)
 	}
-	base, err := s.loadReviewProfileFrom(profileRevision, baseRef)
+	base, err := loadReviewProfileFrom(s.root, s.files, profileRevision, baseRef)
 	if err != nil {
 		// The reviewed diff removed or broke the profile that governs its own
 		// review. The protected contract governs instead; without this the plan
@@ -272,7 +280,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		unreadable := err.Error()
 		policy, profileRevision = baseline.Policy, baseline.Revision
 		baseRef = policy.Profiles[scope.Kind]
-		if base, err = s.loadReviewProfileFrom(profileRevision, baseRef); err != nil {
+		if base, err = loadReviewProfileFrom(s.root, s.files, profileRevision, baseRef); err != nil {
 			return ReviewPlan{}, err
 		}
 		guard.Unreadable = unreadable
@@ -306,7 +314,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		}
 	}
 	profiles := []ReviewProfile{base}
-	plan.SelectedProfiles = append(plan.SelectedProfiles, ReviewPlanProfile{Ref: base.Ref(), Category: "base", Order: 0, Source: InstanceRel(s.Root, "review-profiles/") + base.ID + ".json", Rationale: "selected by terminal scope policy"})
+	plan.SelectedProfiles = append(plan.SelectedProfiles, ReviewPlanProfile{Ref: base.Ref(), Category: "base", Order: 0, Source: InstanceRel(s.root, "review-profiles/") + base.ID + ".json", Rationale: "selected by terminal scope policy"})
 	plan.Explain = append(plan.Explain, "base profile "+base.Ref()+" selected by "+scope.Kind+" scope policy")
 
 	context := reviewPlanContext{}
@@ -326,7 +334,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		}
 
 		for _, overlayRef := range uniqueSorted(policy.OverlayProfiles) {
-			overlay, loadErr := s.loadReviewProfileFrom(profileRevision, overlayRef)
+			overlay, loadErr := loadReviewProfileFrom(s.root, s.files, profileRevision, overlayRef)
 			if loadErr != nil {
 				plan.Blockers = append(plan.Blockers, loadErr.Error())
 				continue
@@ -340,7 +348,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 			}
 			// An overlay adopted after work was under way applies to the work
 			// that starts after it (spec pose-causality-closeout-adoption-cutoff).
-			if date := policy.OverlayAdoptedAt[overlayRef]; s.reviewScopeCreatedBefore(scope, date) {
+			if date := policy.OverlayAdoptedAt[overlayRef]; reviewScopeCreatedBefore(readScope, scope, date) {
 				plan.Explain = append(plan.Explain, overlayRef+" not selected: adopted on "+date+", after every spec in "+ref+" was created")
 				continue
 			}
@@ -353,7 +361,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 			if len(overlay.Selectors.StructuralKinds) == 0 {
 				continue
 			}
-			plan.Structure = s.resolveReviewStructure(scope, context.Components)
+			plan.Structure = s.structure.resolveReviewStructure(scope, context.Components)
 			context.StructuralKinds = plan.Structure.Kinds
 			if !plan.Structure.Observed {
 				plan.Warnings = append(plan.Warnings, "structural selectors are adopted but the subject was not observed: "+firstNonempty(plan.Structure.Reason, "no reason reported"))
@@ -378,7 +386,7 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	}
 
 	plan.Criteria, plan.Blockers = composeReviewCriteria(profiles, plan.Blockers)
-	plan.Criteria, plan.Blockers = s.addMilestoneGateCriterion(scope, plan.Criteria, plan.Blockers)
+	plan.Criteria, plan.Blockers = s.structure.addMilestoneGateCriterion(scope, plan.Criteria, plan.Blockers)
 	var added bool
 	plan.Criteria, plan.Blockers, added = addCrossComponentReviewCriterion(plan.Criteria, plan.Blockers, len(plan.Components))
 	if added {
@@ -402,11 +410,11 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 		plan.Explain = append(plan.Explain, ReviewLimitationDelegationDisabled+": explicit refusal allows a separate execution of the same actor; human requirements are unchanged")
 	}
 	plan.Tools, plan.Blockers, plan.Warnings = buildReviewTools(scope, context, profiles, plan.SelectedProfiles, plan.Criteria, plan.Blockers, plan.Warnings)
-	plan.Warnings = s.annotateReviewToolProducerCoverage(plan.Tools, plan.Warnings)
+	plan.Warnings = annotateReviewToolProducerCoverage(s.root, s.files, plan.Tools, plan.Warnings)
 	for _, c := range plan.Criteria {
 		for _, rule := range c.Rules {
-			path := filepath.Join(InstancePath(s.Root, "rules"), rule+".md")
-			if _, statErr := s.fsys().Stat(path); statErr != nil {
+			path := filepath.Join(InstancePath(s.root, "rules"), rule+".md")
+			if _, statErr := s.files.Stat(path); statErr != nil {
 				plan.Warnings = append(plan.Warnings, fmt.Sprintf("uninstalled review rule %q for criterion %s (install via extension)", rule, c.ID))
 			}
 		}
@@ -424,9 +432,9 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	}
 	plan.Projection = projectDeclaredReviewObligations(plan, scope, base, floor, overlays, context)
 	var limitProblems []string
-	plan.AcceptedLimits, limitProblems = s.acceptedLimitsAndProblemsOf(scope)
+	plan.AcceptedLimits, limitProblems = acceptedLimitsAndProblemsOf(readScope, scope)
 	plan.Warnings = append(plan.Warnings, limitProblems...)
-	judged, err := s.judgedFollowUpsOf(scope)
+	judged, err := judgedFollowUpsOf(readScope, scope)
 	if err != nil {
 		return ReviewPlan{}, err
 	}
@@ -438,8 +446,8 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	// Warnings and Explain enter the digest; the decision does not, so it is
 	// attached only as its own field. A gate that cannot answer (a corrupt or
 	// drifted receipt) fails the plan as it fails closeout-check.
-	if !s.planWithoutCloseoutGate {
-		decision, _, gateErr := s.closeoutReviewGate(ref, policy)
+	if applyGate {
+		decision, _, gateErr := s.policy().closeoutReviewGate(ref, policy)
 		if gateErr != nil {
 			return ReviewPlan{}, gateErr
 		}
@@ -448,18 +456,15 @@ func (s Store) ReviewPlan(ref string) (ReviewPlan, error) {
 	return plan, nil
 }
 
-func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, error) {
+func (s reviewPlanView) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, error) {
 	// One generation for the whole plan: the component map and the observed
 	// paths are read from the same set, even if a publication commits meanwhile.
-	if s.indexPin == nil {
-		s = s.PinIndexes()
-	}
 	context := reviewPlanContext{Components: []ReviewPlanComponent{}, DeliveryKinds: []string{}, ArtifactPaths: []string{}, SpecSlugs: []string{}}
-	specs, err := s.reviewScopeSpecs(scope)
+	specs, err := s.members.reviewScopeSpecs(scope)
 	if err != nil {
 		return context, err
 	}
-	entries, err := s.loadReviewRepoEntries()
+	entries, err := loadReviewRepoEntries(s.root, s.files, s.index.ReadIndex)
 	if err != nil {
 		context.Blockers = append(context.Blockers, err.Error())
 	}
@@ -500,7 +505,7 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 				for _, path := range []string{claim.Path, claim.OldPath, claim.NewPath} {
 					if path != "" {
 						context.ArtifactPaths = append(context.ArtifactPaths, path)
-						s.mapReviewPath(entries, path, "artifact:"+spec.Slug+":"+path, addEntry, unmapped, &context)
+						mapReviewPath(s.root, s.files, entries, path, "artifact:"+spec.Slug+":"+path, addEntry, unmapped, &context)
 					}
 				}
 			}
@@ -520,12 +525,12 @@ func (s Store) resolveReviewPlanContext(scope ScopeRef) (reviewPlanContext, erro
 				paths = append(paths, target.Entrypoint)
 				for _, path := range paths {
 					context.ArtifactPaths = append(context.ArtifactPaths, path)
-					s.mapReviewPath(entries, path, "delivery:"+target.Ref+":"+path, addEntry, unmapped, &context)
+					mapReviewPath(s.root, s.files, entries, path, "delivery:"+target.Ref+":"+path, addEntry, unmapped, &context)
 				}
 			}
 		}
 	}
-	s.loadObservedReviewPaths(context.SpecSlugs, entries, addEntry, unmapped, &context)
+	loadObservedReviewPaths(s.root, s.files, s.index.ReadIndex, context.SpecSlugs, entries, addEntry, unmapped, &context)
 	for _, key := range reviewSortedKeys(unmapped) {
 		context.Warnings = append(context.Warnings, "unmapped review component "+key)
 	}
@@ -580,13 +585,15 @@ func clearIncompleteReviewMetadata(component *ReviewPlanComponent) {
 	}
 }
 
-func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
+type reviewScopeReader func(ScopeRef) ([]Spec, error)
+
+func (s closeoutMembers) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 	slugs := []string{}
 	switch scope.Kind {
 	case "spec":
 		slugs = append(slugs, scope.Slug)
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return nil, err
 		}
@@ -600,7 +607,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 			return nil, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 		}
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -622,7 +629,7 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 			continue
 		}
 		canonical[slug] = true
-		sp, err := Specs(s).Get(slug)
+		sp, err := s.spec(slug)
 		if err != nil {
 			return nil, err
 		}
@@ -631,12 +638,12 @@ func (s Store) reviewScopeSpecs(scope ScopeRef) ([]Spec, error) {
 	return specs, nil
 }
 
-func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
+func loadReviewRepoEntries(projectRoot string, sourceFS Files, readIndex indexFileReader) ([]reviewRepoEntry, error) {
 	entries := []reviewRepoEntry{}
 	seen := map[string]bool{}
 
 	// 1. Try .pose/indexes/repo-map.json if present
-	raw, _, mapErr := s.ReadIndex("repo-map.json")
+	raw, _, mapErr := readIndex("repo-map.json")
 	if errors.Is(mapErr, ErrIndexGenerationUnavailable) {
 		return nil, fmt.Errorf("review component map is unavailable: %w", mapErr)
 	}
@@ -656,7 +663,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 					continue
 				}
 				entry.Path = filepath.ToSlash(filepath.Clean(entry.Path))
-				if err := validateReviewPath(s.fsys(), s.Root, entry.Path); err != nil {
+				if err := validateReviewPath(sourceFS, projectRoot, entry.Path); err != nil {
 					return nil, fmt.Errorf("review component map path %q is unsafe: %w", entry.Path, err)
 				}
 				if !seen[entry.Path] {
@@ -668,7 +675,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	}
 
 	// 2. Load from .pose/indexes/module-metadata.json if present
-	if raw, err := s.fsys().ReadFile(InstancePath(s.Root, "indexes/module-metadata.json")); err == nil {
+	if raw, err := sourceFS.ReadFile(InstancePath(projectRoot, "indexes/module-metadata.json")); err == nil {
 		var meta struct {
 			Modules map[string]struct {
 				Domain            string `json:"domain"`
@@ -683,7 +690,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 				if cleanPath == "." || cleanPath == "" || strings.HasPrefix(cleanPath, ".tmp/") {
 					continue
 				}
-				if err := validateReviewPath(s.fsys(), s.Root, cleanPath); err == nil && !seen[cleanPath] {
+				if err := validateReviewPath(sourceFS, projectRoot, cleanPath); err == nil && !seen[cleanPath] {
 					seen[cleanPath] = true
 					entries = append(entries, reviewRepoEntry{
 						Name:              filepath.Base(cleanPath),
@@ -700,9 +707,9 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	}
 
 	// 3. Load from .pose/state/components/*.json if present
-	if compFiles, err := GlobIn(s.fsys(), InstancePath(s.Root, "state/components/*.json")); err == nil {
+	if compFiles, err := GlobIn(sourceFS, InstancePath(projectRoot, "state/components/*.json")); err == nil {
 		for _, compFile := range compFiles {
-			if raw, err := s.fsys().ReadFile(compFile); err == nil {
+			if raw, err := sourceFS.ReadFile(compFile); err == nil {
 				var comp struct {
 					ComponentSlug string `json:"component_slug"`
 					RootPath      string `json:"root_path"`
@@ -719,7 +726,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 					}
 					cleanPath := filepath.ToSlash(filepath.Clean(path))
 					if cleanPath != "." && cleanPath != "" && !seen[cleanPath] {
-						if err := validateReviewPath(s.fsys(), s.Root, cleanPath); err == nil {
+						if err := validateReviewPath(sourceFS, projectRoot, cleanPath); err == nil {
 							seen[cleanPath] = true
 							entries = append(entries, reviewRepoEntry{
 								Name:     slug,
@@ -735,7 +742,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	}
 
 	// 4. Auto-discover top-level component directories in project root if they exist
-	if dirEntries, err := s.fsys().ReadDir(s.Root); err == nil {
+	if dirEntries, err := sourceFS.ReadDir(projectRoot); err == nil {
 		for _, de := range dirEntries {
 			if !de.IsDir() {
 				continue
@@ -746,7 +753,7 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 			}
 			cleanPath := filepath.ToSlash(filepath.Clean(name))
 			if !seen[cleanPath] {
-				if err := validateReviewPath(s.fsys(), s.Root, cleanPath); err == nil {
+				if err := validateReviewPath(sourceFS, projectRoot, cleanPath); err == nil {
 					seen[cleanPath] = true
 					entries = append(entries, reviewRepoEntry{
 						Name: name,
@@ -767,8 +774,8 @@ func (s Store) loadReviewRepoEntries() ([]reviewRepoEntry, error) {
 	return entries, nil
 }
 
-func (s Store) loadObservedReviewPaths(specs []string, entries []reviewRepoEntry, add func(reviewRepoEntry, string), unmapped map[string]bool, context *reviewPlanContext) {
-	raw, _, err := s.ReadIndex("delivery-integrity.json")
+func loadObservedReviewPaths(projectRoot string, sourceFS Files, readIndex indexFileReader, specs []string, entries []reviewRepoEntry, add func(reviewRepoEntry, string), unmapped map[string]bool, context *reviewPlanContext) {
+	raw, _, err := readIndex("delivery-integrity.json")
 	if errors.Is(err, ErrIndexGenerationUnavailable) {
 		// An unavailable set is not an empty one: say that observed paths could
 		// not be read instead of reporting a plan built without them as whole.
@@ -780,7 +787,7 @@ func (s Store) loadObservedReviewPaths(specs []string, entries []reviewRepoEntry
 	}
 	// Keep reading the index for its binding and freshness. Only the
 	// read-only projection of these exact bytes is shared across plans.
-	reverse, _, err := memoizedLedgerRead(s.fsys(), "review-paths\x00"+s.Root+"\x00"+digestBytes(raw), func() (map[string][]string, error) {
+	reverse, _, err := memoizedLedgerRead(sourceFS, "review-paths\x00"+projectRoot+"\x00"+digestBytes(raw), func() (map[string][]string, error) {
 		var graph struct {
 			Reverse map[string][]string `json:"reverse"`
 		}
@@ -798,7 +805,7 @@ func (s Store) loadObservedReviewPaths(specs []string, entries []reviewRepoEntry
 		for _, slug := range slugs {
 			if wanted[slug] {
 				context.ArtifactPaths = append(context.ArtifactPaths, path)
-				s.mapReviewPath(entries, path, "observed:"+slug+":"+path, add, unmapped, context)
+				mapReviewPath(projectRoot, sourceFS, entries, path, "observed:"+slug+":"+path, add, unmapped, context)
 				break
 			}
 		}
@@ -815,9 +822,9 @@ func matchExplicitReviewComponent(entries []reviewRepoEntry, value string) []rev
 	return matches
 }
 
-func (s Store) mapReviewPath(entries []reviewRepoEntry, path, source string, add func(reviewRepoEntry, string), unmapped map[string]bool, context *reviewPlanContext) {
+func mapReviewPath(projectRoot string, sourceFS Files, entries []reviewRepoEntry, path, source string, add func(reviewRepoEntry, string), unmapped map[string]bool, context *reviewPlanContext) {
 	clean := filepath.ToSlash(filepath.Clean(path))
-	if err := validateReviewPath(s.fsys(), s.Root, clean); err != nil {
+	if err := validateReviewPath(sourceFS, projectRoot, clean); err != nil {
 		context.Blockers = append(context.Blockers, "invalid review component path "+path+": "+err.Error())
 		return
 	}
@@ -894,12 +901,12 @@ func matchReviewOverlay(selectors ReviewProfileSelectors, context reviewPlanCont
 
 // loadReviewProfileFrom reads a profile from the working tree, or from a
 // protected revision when the tree's policy no longer governs this scope.
-func (s Store) loadReviewProfileFrom(revision, ref string) (ReviewProfile, error) {
+func loadReviewProfileFrom(projectRoot string, sourceFS Files, revision, ref string) (ReviewProfile, error) {
 	if revision == "" {
-		profile, _, err := s.loadReviewProfile(ref)
+		profile, _, err := loadReviewProfile(projectRoot, sourceFS, ref)
 		return profile, err
 	}
-	return s.parseReviewProfileAt(revision, ref)
+	return parseReviewProfileAt(projectRoot, sourceFS, revision, ref)
 }
 
 // reviewOverlaySelection is one overlay that matched, with the selection record
@@ -1108,11 +1115,11 @@ func composeReviewCriteria(profiles []ReviewProfile, blockers []string) ([]Revie
 // bundle of the spec carries it, because the plan is an input of the bundle and a plan
 // that loses the criterion at the transition to done makes the bundle the approval was
 // attested over read superseded. A done spec sealed without it gains none.
-func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCriterion, blockers []string) ([]ReviewPlanCriterion, []string) {
+func (s reviewPlanning) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCriterion, blockers []string) ([]ReviewPlanCriterion, []string) {
 	if scope.Kind != "spec" {
 		return criteria, blockers
 	}
-	sp, err := Specs(s).Get(scope.Slug)
+	sp, err := s.spec(scope.Slug)
 	if err != nil {
 		return criteria, blockers
 	}
@@ -1124,7 +1131,7 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 			sealedWith = map[string]bool{}
 			// The governing bundle is the newest: a gate that only an older round of
 			// the review carried was dropped by a later seal and is not kept.
-			read, readErr := s.ReadReviewBundles("spec:" + scope.Slug)
+			read, readErr := s.readReviewBundles("spec:" + scope.Slug)
 			switch {
 			case readErr != nil:
 				historyUnknown = readErr.Error()
@@ -1140,11 +1147,11 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 		}
 		return sealedWith[id]
 	}
-	roadmaps, err := Roadmaps(s).List()
+	roadmaps, err := s.listRoadmaps()
 	if err != nil {
 		return criteria, blockers
 	}
-	adopted, _ := s.closeoutReviewPolicyAdopted()
+	adopted, _ := closeoutReviewPolicyAdopted(s.root, s.files)
 	for _, rm := range roadmaps {
 		if terminalStatuses[rm.Status] {
 			continue
@@ -1154,14 +1161,14 @@ func (s Store) addMilestoneGateCriterion(scope ScopeRef, criteria []ReviewPlanCr
 				continue
 			}
 			ref := ScopeRef{Kind: "milestone", Roadmap: rm.Slug, Milestone: milestone.ID}
-			member, ok := s.soleMemberOf(ref)
+			member, ok := s.soleMember(ref)
 			carries := ok && member == scope.Slug
 			// Under an adopted closeout review policy a milestone of more
 			// members may close without its own review; its gate is then
 			// judged in the review of its last member (spec
 			// pose-closeout-review-policy-by-cost-benefit, review round 5 N19).
 			if !carries && adopted {
-				carries = s.lastOpenMemberOf(rm.Slug, milestone, scope.Slug)
+				carries = s.lastOpenMember(rm.Slug, milestone, scope.Slug)
 			}
 			if !carries {
 				continue
@@ -1221,14 +1228,14 @@ func addReviewCriterion(criteria []ReviewPlanCriterion, candidate ReviewPlanCrit
 // the tool exactly as required as it was. The gap is claimed only where the
 // repository itself wrote `replaceDefaultChecks` with an empty list, which is
 // an explicit statement that this component emits no evidence.
-func (s Store) annotateReviewToolProducerCoverage(tools []ReviewPlanTool, warnings []string) []string {
+func annotateReviewToolProducerCoverage(projectRoot string, sourceFS Files, tools []ReviewPlanTool, warnings []string) []string {
 	silent := map[string]bool{}
 	for _, tool := range tools {
 		if tool.Component == "" || (len(tool.EvidenceClasses) == 0 && tool.ID != "validate") {
 			continue
 		}
 		if _, known := silent[tool.Component]; !known {
-			silent[tool.Component] = s.componentDeclaresNoChecks(tool.Component)
+			silent[tool.Component] = componentDeclaresNoChecks(projectRoot, sourceFS, tool.Component)
 		}
 		if !silent[tool.Component] {
 			continue
@@ -1250,8 +1257,8 @@ func (s Store) annotateReviewToolProducerCoverage(tools []ReviewPlanTool, warnin
 
 // componentDeclaresNoChecks answers only for the explicit declaration. Anything
 // it cannot read is false, because the conservative answer is to keep asking.
-func (s Store) componentDeclaresNoChecks(component string) bool {
-	raw, err := s.fsys().ReadFile(InstancePath(s.Root, "indexes/validation-matrix.json"))
+func componentDeclaresNoChecks(projectRoot string, sourceFS Files, component string) bool {
+	raw, err := sourceFS.ReadFile(InstancePath(projectRoot, "indexes/validation-matrix.json"))
 	if err != nil {
 		return false
 	}

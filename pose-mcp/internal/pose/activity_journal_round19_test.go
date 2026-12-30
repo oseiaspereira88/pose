@@ -26,7 +26,7 @@ func TestConcurrentActivityWritersShareTheJournal(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			errs <- s.RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, fmt.Sprint(i))
+			errs <- Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, fmt.Sprint(i))
 		}(i)
 	}
 	wg.Wait()
@@ -48,7 +48,7 @@ func TestABranchHoldingAnEmailIsNotRecorded(t *testing.T) {
 	if out, err := exec.Command("git", "-C", root, "checkout", "-q", "-b", "dev@example.invalid").CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	if err := (Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err != nil {
+	if err := Activities(root, "").RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err != nil {
 		t.Fatal(err)
 	}
 	events, _ := ReadActivity(root, ActivityFilter{})
@@ -72,7 +72,7 @@ func TestTheActivityJournalIsABoundedRegularFile(t *testing.T) {
 	if _, err := ReadActivity(root, ActivityFilter{}); err == nil {
 		t.Fatal("J04: a linked journal was read")
 	}
-	if err := (Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err == nil {
+	if err := Activities(root, "").RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err == nil {
 		t.Fatal("J14: an append followed a link")
 	}
 	os.Remove(journal)
@@ -91,9 +91,9 @@ func TestActivityIsListedByInstant(t *testing.T) {
 	defer func(old func() time.Time) { activityNow = old }(activityNow)
 	whole := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	activityNow = func() time.Time { return whole }
-	s.RecordActivity(settingapi.ActivitySpecStarted, "whole", nil, "a")
+	Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecStarted, "whole", nil, "a")
 	activityNow = func() time.Time { return whole.Add(500 * time.Millisecond) }
-	s.RecordActivity(settingapi.ActivitySpecStarted, "later", nil, "b")
+	Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecStarted, "later", nil, "b")
 	events, _ := ReadActivity(root, ActivityFilter{})
 	if len(events) != 2 || events[0].Spec != "later" {
 		t.Fatalf("J05: %+v", events)
@@ -103,14 +103,14 @@ func TestActivityIsListedByInstant(t *testing.T) {
 // J06: a Git lookup that fails inside a repository is reported; outside a
 // repository nothing is recorded and nothing fails.
 func TestAFailedJournalLookupIsReported(t *testing.T) {
-	if err := (Store{Root: t.TempDir()}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err != nil {
+	if err := Activities(t.TempDir(), "").RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err != nil {
 		t.Fatalf("J06: outside a repository: %v", err)
 	}
 	root := activityRepo(t, "Dev")
 	if err := os.WriteFile(filepath.Join(root, ".git", "config"), []byte("[core\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := (Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err == nil {
+	if err := Activities(root, "").RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err == nil {
 		t.Fatal("J06: a failed lookup inside a repository was silent")
 	}
 }
@@ -122,8 +122,8 @@ func TestLinkedWorktreesRecordOneProject(t *testing.T) {
 	if out, err := exec.Command("git", "-C", root, "worktree", "add", "-q", "-b", "side", linked).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	(Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "a")
-	(Store{Root: linked}).RecordActivity(settingapi.ActivitySpecStarted, "beta", nil, "b")
+	Activities(root, "").RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "a")
+	Activities(linked, "").RecordActivity(settingapi.ActivitySpecStarted, "beta", nil, "b")
 	events, _ := ReadActivity(root, ActivityFilter{})
 	if len(events) != 2 || events[0].ProjectID != events[1].ProjectID {
 		t.Fatalf("J09: %+v", events)
@@ -140,7 +140,7 @@ func TestTheActivityJournalLockIsTaken(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer release()
-	if err := (Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err == nil {
+	if err := Activities(root, "").RecordActivity(settingapi.ActivitySpecStarted, "alpha", nil, "x"); err == nil {
 		t.Fatal("J02: an append ignored the held lock")
 	}
 	if _, err := ReadActivity(root, ActivityFilter{}); err == nil {
@@ -152,7 +152,7 @@ func TestTheActivityJournalLockIsTaken(t *testing.T) {
 func TestARecordedDecisionLeavesItsActivity(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	now := time.Date(2026, 9, 28, 10, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -165,7 +165,7 @@ func TestARecordedDecisionLeavesItsActivity(t *testing.T) {
 	}
 	att := approvedBundleAttestation(bundle, "agent:decision-event")
 	att.Decision = "changes-requested"
-	if _, err := store.RecordReviewAttestation(att, now.Add(time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(att, now.Add(time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	events, err := ReadActivity(root, ActivityFilter{Spec: "backend"})

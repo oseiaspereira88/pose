@@ -51,11 +51,11 @@ func TestReviewPrivatePlacement(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(other, reviewPrivateDir)); !os.IsNotExist(err) {
 		t.Fatal("read populated private state")
 	}
-	plan, err := s.PlanLayoutMigration()
+	plan, err := LayoutFor(s).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(s).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	if got, err := readReviewSession(s.Root, digest); err != nil || got != secret {
@@ -90,7 +90,7 @@ func TestReviewPrivatePlacement(t *testing.T) {
 	for _, rel := range append(private, "review-private/local-log") {
 		for _, obs := range []ObservedPath{{Path: ".pose/" + rel}, {Action: "renamed", OldPath: ".pose/" + rel, NewPath: "public"}} {
 			graph := DeliveryIntegrityGraph{ChangeSets: []ChangeSet{{Spec: "test", Paths: []ObservedPath{obs}}}}
-			subject, excluded, blockers, err := s.reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "test"}, []ReviewPlanComponent{{}}, graph, nil)
+			subject, excluded, blockers, err := bundleViewFor(s).reviewBundleSubject(ScopeRef{Kind: "spec", Slug: "test"}, []ReviewPlanComponent{{}}, graph, nil)
 			if !errors.Is(err, errReviewPrivate) || len(subject.Entries)+len(excluded)+len(blockers) != 0 {
 				t.Fatal("private review input disclosed", rel)
 			}
@@ -163,7 +163,7 @@ func TestReviewPrivatePlacementConcurrent(t *testing.T) {
 			if _, err := saveReviewSession(s.Root, "synthetic"); err != nil && !errors.Is(err, errReviewPrivate) {
 				t.Error(err)
 			}
-			if _, err := s.DelegationPrivateDir("supervisors"); err != nil && !errors.Is(err, errReviewPrivate) {
+			if _, err := (DelegationActivity{Root: s.Root}).DelegationPrivateDir("supervisors"); err != nil && !errors.Is(err, errReviewPrivate) {
 				t.Error(err)
 			}
 		})
@@ -172,7 +172,7 @@ func TestReviewPrivatePlacementConcurrent(t *testing.T) {
 	if got, err := readReviewSession(s.Root, digestBytes([]byte("synthetic"))); err != nil || got != "synthetic" {
 		t.Fatal("no intact session after concurrent creation", err)
 	}
-	if _, err := s.DelegationPrivateDir("../outside"); err == nil {
+	if _, err := (DelegationActivity{Root: s.Root}).DelegationPrivateDir("../outside"); err == nil {
 		t.Fatal("unconfined subdirectory")
 	}
 }

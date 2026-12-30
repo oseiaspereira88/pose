@@ -12,11 +12,11 @@ import (
 
 func verifyAndCloseoutAgree(t *testing.T, s Store, ref string) ReviewEvaluation {
 	t.Helper()
-	verification, err := s.VerifyReviewBundle(ref)
+	verification, err := Verification(s).VerifyReviewBundle(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
-	eval, err := s.ReviewCheck(ref)
+	eval, err := ReviewChecks(s).ReviewCheck(ref)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,7 +37,7 @@ func TestCloseoutRefusesARoadmapEditVerifyRefused(t *testing.T) {
 	if !strings.Contains(strings.Join(eval.Blockers, " "), "federated manifest of milestone:program/core changed") {
 		t.Fatalf("the refusal does not name the manifest: %v", eval.Blockers)
 	}
-	state, err := s.GetCloseoutState("milestone:program/core")
+	state, err := Closeouts(s).GetCloseoutState("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestCloseoutRefusesRevokedTrust(t *testing.T) {
 func TestRetainedApprovalIsNotJudgedWithoutAResolver(t *testing.T) {
 	bundle := &ReviewBundle{}
 	bundle.Payload.FederatedManifest = &FederatedRoadmapManifest{Digest: "sealed"}
-	if !(Store{}).retainedApprovalStands(bundle, &FederatedRoadmapManifest{Digest: "other"}) {
+	if !manifestReaderFor((Store{})).retainedApprovalStands(bundle, &FederatedRoadmapManifest{Digest: "other"}) {
 		t.Fatal("a store with no resolver judged a manifest it cannot resolve")
 	}
 }
@@ -88,11 +88,11 @@ func TestRetainedApprovalIsNotJudgedWithoutAResolver(t *testing.T) {
 func TestCloseoutRefusesAFailedVerification(t *testing.T) {
 	root, s := closedMilestoneFixture(t)
 	breakFederationPolicy(t, root)
-	_, verifyErr := s.VerifyReviewBundle("milestone:program/core")
+	_, verifyErr := Verification(s).VerifyReviewBundle("milestone:program/core")
 	if verifyErr == nil {
 		t.Fatal("the fixture did not fail the verification")
 	}
-	if _, err := s.ReviewCheck("milestone:program/core"); err == nil || err.Error() != verifyErr.Error() {
+	if _, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err == nil || err.Error() != verifyErr.Error() {
 		t.Fatalf("closeout did not return the failure of the verification: %v", err)
 	}
 }
@@ -124,13 +124,13 @@ func TestCloseoutRefusesALegacyAttemptOverAFailedVerification(t *testing.T) {
 		t.Fatal(err)
 	}
 	federatedTestWrite(t, root, ".pose/policy/review.json", string(raw))
-	digest, err := s.ScopeDigest("milestone:program/core")
+	digest, err := ScopeDigests(s).ScopeDigest("milestone:program/core")
 	if err != nil {
 		t.Fatal(err)
 	}
 	federatedTestWrite(t, root, ".pose/reviews/rvw-legacy.md", fmt.Sprintf("---\nschema_version: 1\nreview_id: rvw-legacy\nscope: milestone:program/core\nscope_digest: %s\nprofile: milestone-integration@1\nreviewer: agent:test-review\ndecision: approved\nreviewed_at: 2026-08-13T12:00:00Z\nevidence_refs: [integration:legacy]\n---\n\n## Criteria\n- integration [passed] evidence:integration:legacy\n\n## Findings\n", digest))
 	breakFederationPolicy(t, root)
-	if eval, err := s.ReviewCheck("milestone:program/core"); err == nil {
+	if eval, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); err == nil {
 		t.Fatalf("a legacy attempt stood in for a bundle no verification could judge: %+v", eval)
 	}
 }
@@ -141,11 +141,11 @@ func TestSealWithoutAManifestStales(t *testing.T) {
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "consumes: xref:source/roadmap:component", "created_at: 2026-08-01")
 	local := s
-	local.FederatedResolver = nil
+	local.Federation.Resolver = nil
 	at := time.Date(2026, 9, 1, 12, 0, 0, 0, time.UTC)
 	for i, ref := range []string{"spec:backend", "milestone:program/core"} {
 		sealed := at.Add(time.Duration(i) * 2 * time.Minute)
-		bundle, err := local.SealReviewBundle(ref, sealed)
+		bundle, err := Sealer(local).SealReviewBundle(ref, sealed)
 		if err != nil {
 			t.Fatal(err, bundle.Blockers)
 		}

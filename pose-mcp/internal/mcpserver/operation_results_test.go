@@ -20,7 +20,7 @@ func TestAGateToolStoppedByItsDeadlineIsAnInconclusiveError(t *testing.T) {
 	}
 	t.Setenv("POSE_EXECUTABLE", script)
 	t.Setenv("POSE_USAGE_DISABLED", "1")
-	server := New(pose.Store{Root: t.TempDir()})
+	server := New(t.TempDir())
 	ctx, cancel := context.WithTimeout(context.Background(), 300*time.Millisecond)
 	defer cancel()
 	req := rpcRequest{JSONRPC: "2.0", ID: []byte(`1`), Method: "tools/call",

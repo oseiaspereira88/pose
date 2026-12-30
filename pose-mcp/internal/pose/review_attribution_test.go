@@ -112,7 +112,7 @@ func TestThe630CycleAttestationsReadAsLegacyNotHumanReview(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &att); err != nil {
 		t.Fatal(err)
 	}
-	assurance := Store{}.describeReviewAssurance(declaredBundle("same-actor-separate-execution"), &att)
+	assurance := reviewAssuranceReaderFor(Store{}).describeReviewAssurance(declaredBundle("same-actor-separate-execution"), &att)
 	attribution := DescribeReviewAttribution(att, assurance, nil)
 	assurance.Attribution = &attribution
 	r := RenderReviewAssurance(assurance)
@@ -139,18 +139,18 @@ func TestAnAttestationWithoutAttributionSerializesAsBefore(t *testing.T) {
 func TestAttributionSupplementClarifiesWithoutAlteringOrConfirming(t *testing.T) {
 	f := verifiedAuthorityFixture(t, "same-actor-separate-execution")
 	att := f.attestation(t, "agent:reviewer", "agent:implementer", "review-run-2", "implementation-run-1")
-	recorded, err := f.store.RecordReviewAttestation(att, f.now.Add(2*time.Minute))
+	recorded, err := Attestations(f.store).RecordReviewAttestation(att, f.now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	before, _ := Evidence(f.store).LoadReviewAttestation(recorded.AttestationID)
-	if _, err := f.store.RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "n", Attribution: ReviewAttribution{ConfirmedBy: "human:p", ConfirmationMode: ReviewConfirmationAdoptedConclusions}}, f.now); err == nil {
+	if _, err := Attributions(f.store).RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "n", Attribution: ReviewAttribution{ConfirmedBy: "human:p", ConfirmationMode: ReviewConfirmationAdoptedConclusions}}, f.now); err == nil {
 		t.Fatal("a supplement added a confirmation after the fact")
 	}
-	if _, err := f.store.RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Attribution: ReviewAttribution{PreparedBy: "agent:a"}}, f.now); err == nil {
+	if _, err := Attributions(f.store).RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Attribution: ReviewAttribution{PreparedBy: "agent:a"}}, f.now); err == nil {
 		t.Fatal("a supplement without a note was accepted")
 	}
-	sup, err := f.store.RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "cycle report section 3", Evidence: []string{"report:cycle"}, Attribution: ReviewAttribution{PreparedBy: "agent:a", ConcludedBy: "agent:a", AppliedBy: "agent:a"}}, f.now)
+	sup, err := Attributions(f.store).RecordReviewAttributionSupplement(ReviewAttributionSupplement{AttestationID: recorded.AttestationID, RecordedBy: "agent:auditor", Note: "cycle report section 3", Evidence: []string{"report:cycle"}, Attribution: ReviewAttribution{PreparedBy: "agent:a", ConcludedBy: "agent:a", AppliedBy: "agent:a"}}, f.now)
 	if err != nil || !strings.HasPrefix(sup.SupplementID, "ras-") {
 		t.Fatalf("supplement not recorded: %v %+v", err, sup)
 	}
@@ -160,11 +160,11 @@ func TestAttributionSupplementClarifiesWithoutAlteringOrConfirming(t *testing.T)
 	if string(a) != string(b) {
 		t.Fatal("recording a supplement altered the attestation")
 	}
-	list, _ := f.store.ListReviewAttributionSupplements(recorded.AttestationID)
+	list, _ := ReviewRecordsFor(f.store.Root, f.store.FS).ListReviewAttributionSupplements(recorded.AttestationID)
 	if len(list) != 1 {
 		t.Fatalf("supplements: %+v", list)
 	}
-	assurance := f.store.DescribeReviewAssurance(f.bundle, &after)
+	assurance := Assurances(f.store).DescribeReviewAssurance(f.bundle, &after)
 	if assurance.Attribution == nil || len(assurance.Attribution.Supplements) != 1 || !strings.Contains(RenderReviewAssurance(assurance), "1 attribution supplement(s)") {
 		t.Fatalf("the supplement is not disclosed: %+v", assurance.Attribution)
 	}

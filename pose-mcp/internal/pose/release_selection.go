@@ -45,24 +45,24 @@ func releaseScope(scope string) string {
 	return scope
 }
 
-func (s Store) PlanReleaseScope(v string, allow bool, scope string) (ReleasePlan, error) {
+func (s ReleasePlanner) PlanReleaseScope(v string, allow bool, scope string) (ReleasePlan, error) {
 	policy, q, prev, ev, err := s.ReleaseInputs(v)
 	if err != nil {
 		return ReleasePlan{}, err
 	}
 	return s.selectCut(v, q, prev, policy, ev, allow, releaseScope(scope))
 }
-func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy ReleasePolicy, ev map[string]string, allow bool, scope string) (ReleasePlan, error) {
+func (s ReleaseSelector) selectCut(v string, q []ReleaseFragment, prev string, policy ReleasePolicy, ev map[string]string, allow bool, scope string) (ReleasePlan, error) {
 	wanted := map[string]bool{}
 	var acceptance *FederatedRoadmapAcceptanceReport
 	var boundary string
-	project, err := s.WriteProjectID()
+	project, err := s.projectID()
 	if err != nil {
 		return ReleasePlan{}, err
 	}
-	s.FederatedProjectID = project
+	s = s.forProject(project)
 	add := func(raw string, local bool) error {
-		slug, external, gap := s.CloseoutMemberTarget(strings.TrimSpace(raw))
+		slug, external, gap := s.member(strings.TrimSpace(raw))
 		if gap != "" || slug == "" && !external || external && local {
 			return fmt.Errorf("unresolved member %q: %s", raw, gap)
 		}
@@ -87,7 +87,7 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 		if err != nil || ref.Slug == "" || ref.Kind == "milestone" && ref.Milestone == "" {
 			return ReleasePlan{}, fmt.Errorf("invalid scope %q", scope)
 		}
-		rm, err := Roadmaps(s).Get(ref.Slug)
+		rm, err := s.roadmap(ref.Slug)
 		if err != nil {
 			return ReleasePlan{}, err
 		}
@@ -102,15 +102,15 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 				}
 			}
 		}
-		resolver, _, err := EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+		resolver, _, err := EnvironmentArtifactResolverIn(s.files, s.root, "")
 		if err != nil {
 			return ReleasePlan{}, err
 		}
 		var report FederatedRoadmapAcceptanceReport
 		if ref.Kind == "milestone" {
-			report, err = s.FederatedMilestoneAcceptance(project, ref.Slug, ref.Milestone, resolver)
+			report, err = s.acceptance.FederatedMilestoneAcceptance(project, ref.Slug, ref.Milestone, resolver)
 		} else {
-			report, err = s.FederatedRoadmapAcceptance(project, ref.Slug, resolver)
+			report, err = s.acceptance.FederatedRoadmapAcceptance(project, ref.Slug, resolver)
 		}
 		if err != nil {
 			return ReleasePlan{}, err
@@ -145,11 +145,11 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 			p.add(scope, "acceptance", "unmet", strings.Join(acceptance.Blockers, ", "))
 		}
 	}
-	for _, gap := range s.ReleaseAssignmentGaps(policy, v, selected) {
+	for _, gap := range s.plans().ReleaseAssignmentGaps(policy, v, selected) {
 		p.add("assignments", "ownership", "unknown", gap)
 	}
 	p.Binding = ReleaseDigest(p)
-	p.Digest = p.freezeManifest("", LoadChangelogPolicy(s.Root)).ReleaseInputDigest
+	p.Digest = p.freezeManifest("", LoadChangelogPolicy(s.root)).ReleaseInputDigest
 	return p, nil
 }
 
@@ -157,24 +157,21 @@ func (s Store) selectCut(v string, q []ReleaseFragment, prev string, policy Rele
 // The same version's archive and manifest attest a single assignment.
 // A nil cut checks the entire project. A scoped query ignores conflicts
 // demonstrably belonging to other members, never unreadable ownership.
-func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []ReleaseFragment) []string {
-	files := s.fsys()
+func (s ReleasePlanner) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []ReleaseFragment) []string {
+	files := s.files
 	var gaps []string
 	gap := func(src string, err error) {
 		gaps = append(gaps, fmt.Sprintf("%s: assignment coverage unknown: %v", src, err))
 	}
-	if s.FederatedProjectID == "" {
-		id, err := s.WriteProjectID()
-		if err != nil {
-			return []string{err.Error()}
-		}
-		s.FederatedProjectID = id
+	memberTarget, err := s.assignmentTarget()
+	if err != nil {
+		return []string{err.Error()}
 	}
 	selected, owners := map[string]bool{}, map[string]string{}
 	global := target == ""
 	if global {
 		var err error
-		cut, err = LoadReleaseFragmentsIn(files, InstancePath(s.Root, "changelogs/unreleased"), LoadChangelogPolicyIn(files, s.Root))
+		cut, err = LoadReleaseFragmentsIn(files, InstancePath(s.root, "changelogs/unreleased"), LoadChangelogPolicyIn(files, s.root))
 		if err != nil {
 			gap("pending fragments could not be read", err)
 		}
@@ -182,7 +179,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 	claim := func(v string, fragments []ReleaseFragment) {
 		seen := map[string]bool{}
 		for _, f := range fragments {
-			slug, external, why := s.CloseoutMemberTarget(f.Spec)
+			slug, external, why := memberTarget(f.Spec)
 			if external || slug == "" || why != "" {
 				gap(v, fmt.Errorf("cannot resolve %s: %s", f.Spec, why))
 				continue
@@ -205,7 +202,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 		return v != target && ValidateReleaseVersion(v) == nil && (policy.LegacyCutoff == "" || CompareReleasePrecedence(policy.LegacyCutoff, v) < 0)
 	}
 	for _, kind := range []string{"changelogs", "releases"} {
-		base := InstancePath(s.Root, kind)
+		base := InstancePath(s.root, kind)
 		entries, err := files.ReadDir(base)
 		if err != nil {
 			if absent, e := ProvenAbsentIn(files, base); e != nil || !absent {
@@ -221,7 +218,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 					continue
 				}
 				path := filepath.Join(base, v)
-				raw, err := s.releaseRead(path)
+				raw, err := releaseRead(s.root, s.files, path)
 				var in releaseIntent
 				if err != nil || DecodeStrictJSON(raw, &in) != nil || in.Schema != 1 || in.Manifest.Version != version {
 					gap(path, fmt.Errorf("invalid prepare intent"))
@@ -250,7 +247,7 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 					claim(v, f)
 				}
 			} else {
-				m, err := LoadReleaseManifestIn(files, s.Root, v)
+				m, err := LoadReleaseManifestIn(files, s.root, v)
 				if err != nil {
 					gap(path, err)
 				} else {
@@ -259,15 +256,15 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 			}
 		}
 	}
-	tags, err := ListReleaseTags(s.Root)
-	if err != nil && !GitNotARepository(s.Root) {
+	tags, err := ListReleaseTags(s.root)
+	if err != nil && !GitNotARepository(s.root) {
 		gap("tags", err)
 	}
 	for _, v := range strings.Fields(string(tags)) {
 		if !governed(v) {
 			continue
 		}
-		snap, err := ReadReleaseSnapshot(s.Root, v)
+		snap, err := ReadReleaseSnapshot(s.root, v)
 		if err != nil || snap.Manifest == nil {
 			gap("tag "+v, fmt.Errorf("manifest unavailable: %v", err))
 			continue
@@ -280,8 +277,8 @@ func (s Store) ReleaseAssignmentGaps(policy ReleasePolicy, target string, cut []
 
 // Residual nature alone creates no gate. A material portion of an explicit
 // commitment cannot disappear through a route or editorial omission.
-func (s Store) cutResiduals(p *ReleasePlan, selected map[string]bool) {
-	read := ReadSpecFollowupsIn(s.fsys(), s.Root)
+func cutResiduals(projectRoot string, sourceFS Files, approvalFor func(string, string, string) string, p *ReleasePlan, selected map[string]bool) {
+	read := ReadSpecFollowupsIn(sourceFS, projectRoot)
 	for _, loss := range read.Coverage.Losses {
 		if loss.Scope == "" || selected[loss.Scope] {
 			p.add(loss.Artifact, "residual-coverage", "unknown", loss.Detail)
@@ -317,7 +314,7 @@ func (s Store) cutResiduals(p *ReleasePlan, selected map[string]bool) {
 		}
 		if d.Release != "" && d.Release != p.Version && f.TrackedID != "" {
 			id := "defer/" + p.Version + "/" + f.TrackedID
-			if proof := s.releaseApproval(ref, id, f.Path); proof != "" {
+			if proof := approvalFor(ref, id, f.Path); proof != "" {
 				p.Sources[ref+"#"+id] = proof
 				p.add(ref, "authorized-deferral", "waived", detail+" deferred to "+d.Release+", no delivery claimed")
 				continue

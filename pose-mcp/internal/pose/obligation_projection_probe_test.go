@@ -13,7 +13,7 @@ func TestProbeProjectionOnRepo(t *testing.T) {
 		t.Skip()
 	}
 	started := time.Now()
-	r, err := Store{Root: root}.ProjectObligations(ObligationQuery{})
+	r, err := ObligationsFor(Store{Root: root}).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}

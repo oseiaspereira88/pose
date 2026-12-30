@@ -67,7 +67,7 @@ func cmdGovernanceStats(root string, args []string, stdout, stderr io.Writer) in
 	}
 	var report *posepkg.GovernanceOutcomesReport
 	if outcomes {
-		r, err := (posepkg.Store{Root: root}).GovernanceOutcomes(query)
+		r, err := posepkg.GovernanceFor(posepkg.Store{Root: root}).GovernanceOutcomes(query)
 		if err != nil {
 			render(stdout, stderr).Failure(err.Error())
 			return 1
@@ -80,7 +80,7 @@ func cmdGovernanceStats(root string, args []string, stdout, stderr io.Writer) in
 	var waitReport *posepkg.GovernanceWaitReport
 	var reworkReport *posepkg.GovernanceReworkReport
 	if waits {
-		w, err := (posepkg.Store{Root: root}).GovernanceWaits(core.SystemClock().Now().UTC())
+		w, err := posepkg.GovernanceFor(posepkg.Store{Root: root}).GovernanceWaits(core.SystemClock().Now().UTC())
 		if err != nil {
 			render(stdout, stderr).Failure(err.Error())
 			return 1
@@ -88,7 +88,7 @@ func cmdGovernanceStats(root string, args []string, stdout, stderr io.Writer) in
 		waitReport = &w
 	}
 	if rework {
-		r, err := (posepkg.Store{Root: root}).GovernanceRework()
+		r, err := posepkg.GovernanceFor(posepkg.Store{Root: root}).GovernanceRework()
 		if err != nil {
 			render(stdout, stderr).Failure(err.Error())
 			return 1

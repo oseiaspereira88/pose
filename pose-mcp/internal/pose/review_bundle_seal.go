@@ -19,7 +19,7 @@ import (
 
 // SealReviewBundle writes a prepared, unblocked bundle atomically. Replaying
 // the same payload is idempotent.
-func (s Store) SealReviewBundle(ref string, now time.Time) (ReviewBundle, error) {
+func (s BundleSealer) SealReviewBundle(ref string, now time.Time) (ReviewBundle, error) {
 	return s.SealReviewBundleLead(ref, "", now)
 }
 
@@ -29,17 +29,17 @@ func (s Store) SealReviewBundle(ref string, now time.Time) (ReviewBundle, error)
 // scope already holds returns that bundle, which keeps the identity it was
 // sealed with: a reviewer resealing to close out never becomes the
 // implementation. Only a declared lead that names another identity seals anew.
-func (s Store) SealReviewBundleLead(ref, lead string, now time.Time) (ReviewBundle, error) {
+func (s BundleSealer) SealReviewBundleLead(ref, lead string, now time.Time) (ReviewBundle, error) {
 	var result ReviewBundle
-	err := s.withReviewBundleWriteGuard("review.bundle.seal", ref, func(guarded Store, _ ReviewBundle) error {
+	err := s.guard("review.bundle.seal", ref, func(guarded BundleSealer) error {
 		var err error
-		result, err = guarded.sealReviewBundleLead(ref, lead, now)
+		result, err = sealReviewBundleLead(guarded, ref, lead, now)
 		return err
 	})
 	return result, err
 }
 
-func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBundle, error) {
+func sealReviewBundleLead(s BundleSealer, ref, lead string, now time.Time) (ReviewBundle, error) {
 	identity, warning, err := s.SealingIdentity(lead)
 	if err != nil {
 		return ReviewBundle{}, err
@@ -49,7 +49,7 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 	} else if identity.ExecutionDigest == "" {
 		warning = joinWarnings(warning, "the seal names no implementation execution (no "+identity.Vendor+" session reference in the environment), so a review that must prove a different actor cannot be attested against it")
 	}
-	return s.sealReviewBundle(ref, &identity, lead != "", warning, now)
+	return sealReviewBundle(s, ref, &identity, lead != "", warning, now)
 }
 
 // sealReviewBundle seals ref recording identity; declared reseals content a
@@ -58,10 +58,10 @@ func (s Store) sealReviewBundleLead(ref, lead string, now time.Time) (ReviewBund
 // only the tests of the legacy reading need.
 // sealReviewBundle seals ref and records the seal as an activity event
 // (spec pose-activity-events-journal R2).
-func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
+func sealReviewBundle(s BundleSealer, ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
 	bundle, err := s.sealReviewBundleOnce(ref, identity, declared, warning, now)
 	if err == nil {
-		s.emitActivityAt(settingapi.ActivityBundleSealed, activitySpecOf(bundle.Payload.Scope.Ref), bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
+		emitActivityAt(s.recordActivity, settingapi.ActivityBundleSealed, activitySpecOf(bundle.Payload.Scope.Ref), bundle.Payload.Subject.Head, map[string]string{"bundle": bundle.BundleID, "scope": bundle.Payload.Scope.Ref}, bundle.BundleID)
 	}
 	return bundle, err
 }
@@ -69,7 +69,7 @@ func (s Store) sealReviewBundle(ref string, identity *ReviewBundleImplementation
 // GoverningSealedReviewBundle is the sealed bundle that governs the content
 // of a prepared one, the bundle a seal would hand back, or nil when none
 // does (batch round 31, N801).
-func (s Store) GoverningSealedReviewBundle(prepared ReviewBundle) (*ReviewBundle, error) {
+func (s ReviewArchive) GoverningSealedReviewBundle(prepared ReviewBundle) (*ReviewBundle, error) {
 	sealed, err := s.ListReviewBundles(prepared.Payload.Scope.Ref)
 	if err != nil {
 		return nil, err
@@ -77,15 +77,15 @@ func (s Store) GoverningSealedReviewBundle(prepared ReviewBundle) (*ReviewBundle
 	return governingSealedBundle(sealed, prepared), nil
 }
 
-func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
-	bundle, err := s.PrepareReviewBundle(ref)
+func (s BundleSealer) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementation, declared bool, warning string, now time.Time) (ReviewBundle, error) {
+	bundle, err := s.prepare(ref)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
 	if len(bundle.Blockers) > 0 {
 		return bundle, fmt.Errorf("pose: review bundle is not sealable: %s", strings.Join(bundle.Blockers, "; "))
 	}
-	sealed, err := s.ListReviewBundles(bundle.Payload.Scope.Ref)
+	sealed, err := s.listBundles(bundle.Payload.Scope.Ref)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
@@ -102,7 +102,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 		replaced.Replaces = governing.BundleID
 		identity = &replaced
 	}
-	if blockers := s.sealReadinessBlockers(bundle); len(blockers) > 0 {
+	if blockers := sealReadinessBlockers(s.evidence.root, s.evidence.files, s.scopeSpecs, s.integrity, bundle); len(blockers) > 0 {
 		return bundle, fmt.Errorf("pose: review bundle is not sealable: %s", strings.Join(blockers, "; "))
 	}
 	// A bundle already sealed reads as it was; a new seal holds a validation result,
@@ -112,11 +112,11 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 		if err != nil {
 			return ReviewBundle{}, err
 		}
-		graph, err := s.GetDeliveryIntegrity("")
+		graph, err := s.integrity("")
 		if err != nil {
 			return ReviewBundle{}, err
 		}
-		if s.reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
+		if reviewScopeRequiresValidationEvidence(scope, bundle.Payload.Plan, graph) {
 			return bundle, fmt.Errorf("pose: review bundle is not sealable: %s", noValidationEvidenceBlocker)
 		}
 	}
@@ -136,7 +136,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 	bundle.SealedAt = now.UTC().Truncate(time.Second).Format(time.RFC3339)
 	bundle.Path = filepath.ToSlash(filepath.Join(".pose", "review-bundles", bundle.BundleID+".json"))
 	bundleDirRel, bundleFile := filepath.ToSlash(filepath.Join(".pose", "review-bundles")), bundle.BundleID+".json"
-	if Evidence(s).WritesKeyedEvidence() {
+	if s.evidence.WritesKeyedEvidence() {
 		// A new bundle starts its keyed directory (spec
 		// pose-evidence-ledgers-keyed-by-scope R1).
 		keyedRel, err := EvidenceBundleRel(bundle.Payload.Scope.Ref, bundle.BundleID)
@@ -146,12 +146,12 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 		bundleDirRel, bundleFile = keyedRel, keyedBundleFile
 		bundle.Path = path.Join(keyedRel, keyedBundleFile)
 	}
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, bundleDirRel, true)
+	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, bundleDirRel, true)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
 	path := filepath.Join(dir, bundleFile)
-	if existing, readErr := Evidence(s).LoadReviewBundle(bundle.BundleID); readErr == nil {
+	if existing, readErr := s.evidence.LoadReviewBundle(bundle.BundleID); readErr == nil {
 		if existing.BundleDigest != bundle.BundleDigest {
 			return ReviewBundle{}, fmt.Errorf("pose: review bundle identity collision for %s", bundle.BundleID)
 		}
@@ -162,7 +162,7 @@ func (s Store) sealReviewBundleOnce(ref string, identity *ReviewBundleImplementa
 		return ReviewBundle{}, err
 	}
 	raw = append(raw, '\n')
-	if err := writeImmutableJSONIn(s.fsys(), path, raw); err != nil {
+	if err := writeImmutableJSONIn(s.evidence.files, path, raw); err != nil {
 		var durability *PublishDurabilityError
 		if errors.As(err, &durability) {
 			// The publisher reports this error only after the immutable name is
@@ -314,9 +314,9 @@ func sameImplementation(a, b ReviewBundleImplementation) bool {
 
 // SealingIdentity is the identity a seal records: lead when declared, the
 // session's otherwise, with the model from routing.lead_models (R2, R3).
-func (s Store) SealingIdentity(lead string) (ReviewBundleImplementation, string, error) {
+func (s BundleSealer) SealingIdentity(lead string) (ReviewBundleImplementation, string, error) {
 	var leadModels map[string]string
-	if policy, _, found, err := s.LoadDelegationPolicy(); err == nil && found && policy.Routing != nil {
+	if policy, _, found, err := (DelegationSettings{Root: s.evidence.root}).LoadDelegationPolicy(); err == nil && found && policy.Routing != nil {
 		leadModels = policy.Routing.LeadModels
 	}
 	return EnvironmentSessionIdentity(lead, leadModels)
@@ -459,7 +459,7 @@ func (s EvidenceLedger) loadReviewBundleFile(id, file, rel string) (ReviewBundle
 	return bundle, nil
 }
 
-func (s Store) ListReviewBundles(scope string) ([]ReviewBundle, error) {
+func (s ReviewArchive) ListReviewBundles(scope string) ([]ReviewBundle, error) {
 	read, err := s.ReadReviewBundles(scope)
 	return read.Bundles, err
 }
@@ -485,9 +485,9 @@ func attributeLoss(loss SourceLoss, raw []byte, path ...string) SourceLoss {
 // ReadReviewBundles lists sealed bundles and reports the records it could not read. A
 // record that does not parse is attributed to the scope its readable prefix names; one
 // that names none is unattributed, and may be a bundle of any scope.
-func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
+func (s ReviewArchive) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 	var err error
-	s, err = s.prepareReviewOperationRead()
+	s, err = s.prepare()
 	if err != nil {
 		return ReviewBundlesRead{}, err
 	}
@@ -499,7 +499,7 @@ func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 	if err := s.readKeyedReviewBundles(scope, &bundles, &coverage); err != nil {
 		return ReviewBundlesRead{}, err
 	}
-	s.sortReviewBundles(bundles)
+	sortReviewBundles(s.ReadReviewAttestations, bundles)
 	coverage.Normalize()
 	return ReviewBundlesRead{Bundles: bundles, Coverage: coverage}, nil
 }
@@ -508,10 +508,10 @@ func (s Store) ReadReviewBundles(scope string) (ReviewBundlesRead, error) {
 // bundle when scope is empty. A scope read lists only the scope's directory;
 // a bundle kept under a scope it does not belong to is a loss, never the
 // other scope's (spec pose-evidence-ledgers-keyed-by-scope R2, R3).
-func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
+func (s ReviewArchive) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
 	var keyed []keyedBundle
 	if scope == "" {
-		index, err := Evidence(s).keyedEvidence()
+		index, err := s.evidence.keyedEvidence()
 		if err != nil {
 			return err
 		}
@@ -527,10 +527,10 @@ func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, cov
 			// A scope no keyed directory can name has no keyed bundles.
 			return nil
 		}
-		list, losses, err := Evidence(s).keyedBundlesOf(scope)
+		list, losses, err := s.evidence.keyedBundlesOf(scope)
 		if err != nil {
-			if s.reviewView != nil {
-				s.reviewView.observeDirectoryError(s, err)
+			if s.headers.view != nil {
+				s.headers.view.observeDirectoryError(s.headers, err)
 			}
 			return err
 		}
@@ -540,7 +540,7 @@ func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, cov
 		keyed = list
 	}
 	for _, b := range keyed {
-		bundle, err := Evidence(s).loadKeyedReviewBundle(b)
+		bundle, err := s.evidence.loadKeyedReviewBundle(b)
 		if err != nil {
 			loss := SourceLoss{Producer: "review-bundles", Artifact: path.Join(b.Rel, keyedBundleFile), Kind: LossInvalid, Detail: err.Error()}
 			var misplaced *misplacedEvidenceError
@@ -559,10 +559,10 @@ func (s Store) readKeyedReviewBundles(scope string, bundles *[]ReviewBundle, cov
 
 // readLegacyReviewBundles adds the bundles of the ledger directory of
 // before, as every reader did before the keyed layout.
-func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
-	dir, err := ensureReviewArtifactDirIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
-	if err != nil && scope != "" && s.reviewView != nil {
-		s.reviewView.observeDirectoryError(s, err)
+func (s ReviewArchive) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
+	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
+	if err != nil && scope != "" && s.headers.view != nil {
+		s.headers.view.observeDirectoryError(s.headers, err)
 	}
 	if os.IsNotExist(err) {
 		return nil
@@ -570,9 +570,9 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 	if err != nil {
 		return err
 	}
-	entries, err := s.fsys().ReadDir(dir)
-	if err != nil && scope != "" && s.reviewView != nil {
-		s.reviewView.observeDirectoryError(s, err)
+	entries, err := s.evidence.files.ReadDir(dir)
+	if err != nil && scope != "" && s.headers.view != nil {
+		s.headers.view.observeDirectoryError(s.headers, err)
 	}
 	if os.IsNotExist(err) {
 		return nil
@@ -582,7 +582,7 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 	}
 	var headers map[string]reviewHeaderObservation
 	if scope != "" {
-		headers, err = s.reviewBundleHeaders(dir, entries)
+		headers, err = s.headers.reviewBundleHeaders(dir, entries)
 		if err != nil {
 			return err
 		}
@@ -598,7 +598,7 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 			if headers != nil {
 				observation = headers[entry.Name()]
 			} else {
-				observation = readReviewBundleHeader(s.fsys(), dir, entry.Name())
+				observation = readReviewBundleHeader(s.evidence.files, dir, entry.Name())
 			}
 			if observation.loss != nil {
 				coverage.Add(*observation.loss)
@@ -608,13 +608,13 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 				continue
 			}
 		}
-		bundle, loadErr := Evidence(s).LoadReviewBundle(id)
+		bundle, loadErr := s.evidence.LoadReviewBundle(id)
 		if loadErr != nil {
 			if scope != "" {
 				return loadErr
 			}
 			loss := SourceLoss{Producer: "review-bundles", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
-			if raw, readErr := s.fsys().ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
+			if raw, readErr := s.evidence.files.ReadFile(filepath.Join(dir, entry.Name())); readErr == nil {
 				if futureSchema(raw) {
 					// Well-formed JSON of a format this engine does not read.
 					loss.Kind, loss.Detail = LossUnsupported, "the record has a schema_version this engine does not read"
@@ -634,18 +634,20 @@ func (s Store) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, co
 }
 
 // sortReviewBundles puts bundles in the seal order every selection starts from.
-func (s Store) sortReviewBundles(bundles []ReviewBundle) {
+func sortReviewBundles(readAttestations attestationReader, bundles []ReviewBundle) {
 	sort.Slice(bundles, func(i, j int) bool {
 		return reviewInstantLess(bundles[i].SealedAt, bundles[i].BundleID, bundles[j].SealedAt, bundles[j].BundleID)
 	})
-	s.orderTiedBundlesNegativeLast(bundles)
+	orderTiedBundlesNegativeLast(readAttestations, bundles)
 }
+
+type attestationReader func(bundleID string) (ReviewAttestationsRead, error)
 
 // orderTiedBundlesNegativeLast settles bundles sealed in the same instant. Seal times have a
 // resolution of a second and the identifier is a hash, so which of them is newer cannot be told:
 // the one whose latest attestation rejects the work or requests changes is placed last, where a
 // reader takes the current word, so an approval of a sibling cannot be kept over it.
-func (s Store) orderTiedBundlesNegativeLast(bundles []ReviewBundle) {
+func orderTiedBundlesNegativeLast(readAttestations attestationReader, bundles []ReviewBundle) {
 	for start := 0; start < len(bundles); {
 		end := start + 1
 		first, firstOK := reviewInstant(bundles[start].SealedAt)
@@ -659,7 +661,7 @@ func (s Store) orderTiedBundlesNegativeLast(bundles []ReviewBundle) {
 		if end-start > 1 {
 			negative := map[string]bool{}
 			for _, bundle := range bundles[start:end] {
-				read, err := s.ReadReviewAttestations(bundle.BundleID)
+				read, err := readAttestations(bundle.BundleID)
 				if err != nil || len(read.Coverage.LossesFor(bundle.BundleID)) > 0 {
 					// A history that cannot be read may hold a rejection: it is placed where a
 					// rejection would be, so that nothing is retained over it.
@@ -678,16 +680,16 @@ func (s Store) orderTiedBundlesNegativeLast(bundles []ReviewBundle) {
 	}
 }
 
-func (s Store) CurrentReviewBundle(scope string) (*ReviewBundle, error) {
+func (s BundlePreparation) CurrentReviewBundle(scope string) (*ReviewBundle, error) {
 	prepared, err := s.PrepareReviewBundle(scope)
 	if err != nil {
 		return nil, err
 	}
-	bundles, err := s.ListReviewBundles(scope)
+	bundles, err := s.listBundles(scope)
 	if err != nil {
 		return nil, err
 	}
-	return s.matchSealedReviewBundle(scope, prepared, bundles)
+	return matchSealedReviewBundle(s.resolver, s.inputs, scope, prepared, bundles)
 }
 
 // matchSealedReviewBundle returns the newest sealed bundle whose digest equals
@@ -696,14 +698,14 @@ func (s Store) CurrentReviewBundle(scope string) (*ReviewBundle, error) {
 // fresh exactly while that sealed roadmap-wide snapshot is unchanged. That
 // snapshot contains every edge of the milestone's own manifest, so revocation
 // or a source change still stales it.
-func (s Store) matchSealedReviewBundle(scope string, prepared ReviewBundle, bundles []ReviewBundle) (*ReviewBundle, error) {
-	return s.matchReviewInputs(scope, prepared.Payload, prepared.BundleDigest, bundles)
+func matchSealedReviewBundle(federated *ArtifactResolver, readInputs reviewInputsReader, scope string, prepared ReviewBundle, bundles []ReviewBundle) (*ReviewBundle, error) {
+	return matchReviewInputs(federated, readInputs, scope, prepared.Payload, prepared.BundleDigest, bundles)
 }
-func (s Store) matchReviewInputs(scope string, payload ReviewBundlePayload, digest string, bundles []ReviewBundle) (*ReviewBundle, error) {
+func matchReviewInputs(federated *ArtifactResolver, readInputs reviewInputsReader, scope string, payload ReviewBundlePayload, digest string, bundles []ReviewBundle) (*ReviewBundle, error) {
 	if governing := governingReviewInputs(bundles, payload, digest); governing != nil {
 		return governing, nil
 	}
-	if payload.Scope.Kind != "milestone" || s.FederatedResolver == nil {
+	if payload.Scope.Kind != "milestone" || federated == nil {
 		return nil, nil
 	}
 	coordinated := []ReviewBundle{}
@@ -715,7 +717,7 @@ func (s Store) matchReviewInputs(scope string, payload ReviewBundlePayload, dige
 	if len(coordinated) == 0 {
 		return nil, nil
 	}
-	legacy, err := s.currentReviewInputs(scope, true)
+	legacy, err := readInputs(scope, true)
 	if err != nil {
 		return nil, err
 	}

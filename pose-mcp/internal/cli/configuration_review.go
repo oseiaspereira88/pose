@@ -45,7 +45,7 @@ type reviewRequest struct {
 
 // configurationReviewRequests lists the engine's review requests.
 func configurationReviewRequestsIn(files posemodel.Files, root string) ([]reviewRequest, error) {
-	views, err := posemodel.Store{Root: root, FS: files}.ListActionRequests()
+	views, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root, FS: files}).ListActionRequests()
 	if err != nil {
 		return nil, err
 	}
@@ -408,7 +408,7 @@ func scaffoldConfigurationReviewIn(files posemodel.Files, root, engine, locale s
 			Targets:   []posemodel.NodeRef{{Artifact: "self", Kind: "requirement", ID: requirement}},
 			Effects:   []posemodel.ObligationEffect{{Phase: posemodel.PhaseCloseout, Mode: posemodel.EffectBlock}},
 		}
-		view, err := store.OpenActionRequest(request, now)
+		view, err := posemodel.ActionWrites(store).OpenActionRequest(request, now)
 		if err != nil {
 			return rel, opened, err
 		}
@@ -451,7 +451,7 @@ func applyReviewAnswer(root string, req reviewRequest, date, issuer, givenReason
 			}
 		}
 		entry.Adopt(docs, date)
-		if _, _, _, _, err := docs.Rendered(posemodel.Store{Root: root}); err != nil {
+		if _, _, _, _, err := docs.Rendered(); err != nil {
 			return "", fmt.Errorf("the resulting policy would be refused: %v", err)
 		}
 		effects, err := posemodel.PlanAdoptionEffects(root, req.Capability, issuer, core.SystemClock().Now())
@@ -505,7 +505,7 @@ func applyReviewAnswer(root string, req reviewRequest, date, issuer, givenReason
 
 // loadReviewRequest finds an answerable configuration-review request by id.
 func loadReviewRequest(root, id string) (reviewRequest, error) {
-	view, err := posemodel.Store{Root: root}.LoadActionRequest(id)
+	view, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(id)
 	if err != nil {
 		return reviewRequest{}, err
 	}

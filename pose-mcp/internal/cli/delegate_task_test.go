@@ -149,10 +149,10 @@ func TestDelegateTaskIsNeverEvidence(t *testing.T) {
 	}
 	runID, _ := doc["run"].(string)
 	store := posemodel.Store{Root: root}
-	if runs, err := store.ListReviewRuns(""); err != nil || len(runs) != 0 {
+	if runs, err := posemodel.ReviewRuns(store).ListReviewRuns(""); err != nil || len(runs) != 0 {
 		t.Fatalf("a review reader read a task run: %v %v", runs, err)
 	}
-	if _, err := store.LoadProvenanceReviewRun(runID); err == nil || !strings.Contains(err.Error(), "task run") {
+	if _, err := posemodel.ReviewRuns(store).LoadProvenanceReviewRun(runID); err == nil || !strings.Contains(err.Error(), "task run") {
 		t.Fatalf("provenance read a task run: %v", err)
 	}
 	code, _, errOut := runPoseSplit(t, root, "review", "attest", "spec:alpha", "--reviewer", "agent:x", "--decision", "approved", "--evidence", "e", "--run", runID)
@@ -188,14 +188,14 @@ func TestDelegateTaskResumesAndHandsOff(t *testing.T) {
 	if code != 0 || !strings.Contains(out, "hello task") || !strings.Contains(out, "## Handoff from run") || !strings.Contains(out, "> half done") {
 		t.Fatalf("handoff: %d %q %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	stopped := ""
 	for _, r := range runs {
 		if r.Label == "moved" && r.Status == posemodel.ReviewRunInterrupted {
 			stopped = r.RunID
 		}
 	}
-	if _, err := (posemodel.Store{Root: root}).PlanDelegationTaskResume(stopped, ""); err == nil || !strings.Contains(err.Error(), "handed off") {
+	if _, err := (posemodel.DelegationTasks{Root: root}).PlanDelegationTaskResume(stopped, ""); err == nil || !strings.Contains(err.Error(), "handed off") {
 		t.Fatalf("a handed-off task resumed: %v", err)
 	}
 	if code, _, _ := runPoseSplit(t, root, "delegate", "resume", "moved"); code == 0 {
@@ -388,15 +388,15 @@ func TestDelegateTaskProjectRecordRoundTrip(t *testing.T) {
 		t.Fatalf("record: %d %s %s", code, out, errOut)
 	}
 	store := posemodel.Store{Root: root}
-	runs, lost := store.ReadDelegationTaskRuns()
+	runs, lost := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns()
 	if len(runs) != 1 || runs[0].Status != "completed" || !runs[0].Recorded {
 		t.Fatalf("history: %d, losses %v", len(runs), lost)
 	}
-	got, err := store.ReadDelegationTaskPrompt(runs[0])
+	got, err := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskPrompt(runs[0])
 	if err != nil || got != "hello task" {
 		t.Fatalf("prompt: %q, %v", got, err)
 	}
-	if !store.IsDelegationTaskRun(runs[0].RunID) {
+	if !(posemodel.DelegationTasks{Root: store.Root}).IsDelegationTaskRun(runs[0].RunID) {
 		t.Fatal("project task was not identified")
 	}
 }

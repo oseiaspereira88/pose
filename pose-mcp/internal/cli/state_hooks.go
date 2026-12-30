@@ -103,11 +103,10 @@ func init() {
 // configured, and records the outcome. Best-effort by default; strict mode
 // (policy strict_refresh) returns the error so the caller can propagate it.
 func stateRefreshConsumer(root string, ev HookEvent) error {
-	store := pose.Store{Root: root}
-	if !store.HasProjectState() {
+	if !pose.StateFor(root).HasProjectState() {
 		return nil // additive: no artifact, nothing to keep in sync
 	}
-	policy := store.LoadStatePolicy()
+	policy := pose.StateFor(root).LoadStatePolicy()
 
 	only := map[string]bool{}
 	for _, name := range sectionsForEvent(ev.Kind) {
@@ -116,7 +115,7 @@ func stateRefreshConsumer(root string, ev HookEvent) error {
 
 	opts := refreshOptions{Trigger: ev.Kind, Target: ev.Target, Only: only}
 	if ev.Commit != "" {
-		if hit := tryDirectedHit(root, store, ev.Commit); hit != nil {
+		if hit := tryDirectedHit(root, ev.Commit); hit != nil {
 			only["Arquitetura"] = true
 			opts.Directed = hit
 		}
@@ -182,8 +181,7 @@ var statePendingLineRE = regexp.MustCompile(`(?m)^refresh_pending:.*$`)
 // (R5) — it never touches section bodies, so a failed refresh cannot
 // corrupt otherwise-good content.
 func markRefreshPending(root, eventKind string) error {
-	store := pose.Store{Root: root}
-	raw, err := os.ReadFile(store.StatePath())
+	raw, err := os.ReadFile(pose.StatePath(root))
 	if err != nil {
 		return err
 	}
@@ -201,30 +199,30 @@ func markRefreshPending(root, eventKind string) error {
 	// file is checked to still hold the bytes read, it is written in place —
 	// one frontmatter line, whose torn-write risk on a crash is accepted
 	// rather than compounding the failure.
-	err = pose.PublishFile(store.StatePath(), []byte(content), 0o644, pose.PublishAuthoritative, pose.ExpectBytes(raw, true))
+	err = pose.PublishFile(pose.StatePath(root), []byte(content), 0o644, pose.PublishAuthoritative, pose.ExpectBytes(raw, true))
 	if err == nil || errors.Is(err, pose.ErrPublishConflict) || errors.Is(err, pose.ErrPublishUnsynced) {
 		return err
 	}
-	current, readErr := os.ReadFile(store.StatePath())
+	current, readErr := os.ReadFile(pose.StatePath(root))
 	if readErr != nil {
 		return readErr
 	}
 	if pose.ExpectBytes(current, true).Digest != pose.ExpectBytes(raw, true).Digest {
-		return &pose.PublishConflictError{Path: store.StatePath(), Expected: pose.ExpectBytes(raw, true).Digest, Found: pose.ExpectBytes(current, true).Digest}
+		return &pose.PublishConflictError{Path: pose.StatePath(root), Expected: pose.ExpectBytes(raw, true).Digest, Found: pose.ExpectBytes(current, true).Digest}
 	}
-	return os.WriteFile(store.StatePath(), []byte(content), 0o644)
+	return os.WriteFile(pose.StatePath(root), []byte(content), 0o644)
 }
 
 // tryDirectedHit calls components_hit (from the artifact's last known
 // baseline to the event's commit) when GraphForge is configured; returns
 // nil when unconfigured or on any failure — directed refresh is a bonus,
 // never a requirement (R3: undirected refresh always still happens).
-func tryDirectedHit(root string, store pose.Store, toCommit string) *directedHit {
+func tryDirectedHit(root, toCommit string) *directedHit {
 	caller := resolveComponentsHitCaller(root)
 	if caller == nil {
 		return nil
 	}
-	state, err := store.ProjectState(context.Background(), "")
+	state, err := pose.StateFor(root).ProjectState(context.Background(), "")
 	if err != nil || state.BaselineCommit == "" || state.BaselineCommit == toCommit {
 		return nil
 	}

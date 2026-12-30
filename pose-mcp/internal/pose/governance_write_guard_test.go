@@ -32,7 +32,7 @@ func TestGovernanceWriteGuardCallbackErrorReleasesLease(t *testing.T) {
 	var retained Store
 	err := WithGovernanceWriteGuard("test.callback-error", []Store{store}, func(guarded []Store) error {
 		retained = guarded[0]
-		lease, ok := retained.GovernanceWriteLease()
+		lease, ok := ActiveGovernanceLease(retained)
 		if !ok || !lease.Active() || lease.Preview() {
 			t.Fatalf("callback did not receive an active write lease: lease=%v ok=%v", lease, ok)
 		}
@@ -41,7 +41,7 @@ func TestGovernanceWriteGuardCallbackErrorReleasesLease(t *testing.T) {
 	if !errors.Is(err, callbackErr) {
 		t.Fatalf("callback error was not returned: %v", err)
 	}
-	if lease, ok := retained.GovernanceWriteLease(); ok || lease != nil {
+	if lease, ok := ActiveGovernanceLease(retained); ok || lease != nil {
 		t.Fatalf("released lease remained usable: %+v", lease)
 	}
 	writePath := filepath.Join(store.Root, ".pose", "after-release.json")
@@ -71,7 +71,7 @@ func TestGovernanceWriteGuardCanonicalRootOrderAndIndependence(t *testing.T) {
 
 	// Input order is reversed; locks and the lease's root vector use canonical order.
 	err := WithGovernanceWriteGuard("test.root-order", []Store{second, first}, func(guarded []Store) error {
-		lease, ok := guarded[0].GovernanceWriteLease()
+		lease, ok := ActiveGovernanceLease(guarded[0])
 		if !ok || len(lease.roots) != 2 {
 			return fmt.Errorf("lease roots = %+v, ok=%v", lease, ok)
 		}
@@ -79,11 +79,11 @@ func TestGovernanceWriteGuardCanonicalRootOrderAndIndependence(t *testing.T) {
 			return fmt.Errorf("root lock order = %v, want %v", []string{lease.roots[0].key, lease.roots[1].key}, expected)
 		}
 		for _, store := range guarded {
-			if !lease.Covers(store) {
-				return fmt.Errorf("lease did not cover root %s", store.FederatedProjectID)
+			if !lease.Covers(store.Root, store.Federation.ProjectID) {
+				return fmt.Errorf("lease did not cover root %s", store.Federation.ProjectID)
 			}
 		}
-		if _, present := guarded[0].GovernanceWriteLease(); !present {
+		if _, present := ActiveGovernanceLease(guarded[0]); !present {
 			return errors.New("Store clone lost the explicit lease")
 		}
 		if err := WithGovernanceWriteGuard("test.independent-root", []Store{governanceWriteGuardTestStore(t)}, func([]Store) error { return nil }); err != nil {
@@ -94,7 +94,7 @@ func TestGovernanceWriteGuardCanonicalRootOrderAndIndependence(t *testing.T) {
 		}
 		wrapped := guarded[0]
 		wrapped.FS = governanceGuardTestFilesWrapper{Files: wrapped.FS}
-		if _, present := wrapped.GovernanceWriteLease(); !present {
+		if _, present := ActiveGovernanceLease(wrapped); !present {
 			return errors.New("lease was lost under an UnderlyingFiles wrapper")
 		}
 		return nil
@@ -110,7 +110,7 @@ func TestGovernanceWriteGuardPreviewDoesNotCreateLockPaths(t *testing.T) {
 	store.FS = preview
 	writePath := filepath.Join(store.Root, ".pose", "preview-only.json")
 	err := WithGovernanceWriteGuard("test.preview", []Store{store}, func(guarded []Store) error {
-		lease, ok := guarded[0].GovernanceWriteLease()
+		lease, ok := ActiveGovernanceLease(guarded[0])
 		if !ok || !lease.Preview() || !lease.Active() {
 			return fmt.Errorf("preview lease = %+v, ok=%v", lease, ok)
 		}
@@ -256,18 +256,18 @@ func TestGovernanceWriteGuardStoreBindingAndRelease(t *testing.T) {
 	err := WithGovernanceWriteGuard("test.binding", []Store{store}, func(guarded []Store) error {
 		retained = guarded[0]
 		var ok bool
-		lease, ok = retained.GovernanceWriteLease()
-		if !ok || !lease.Covers(retained) {
+		lease, ok = ActiveGovernanceLease(retained)
+		if !ok || !lease.Covers(retained.Root, retained.Federation.ProjectID) {
 			return errors.New("lease did not bind its authorized Store")
 		}
 		wrongRoot := retained
 		wrongRoot.Root = other.Root
-		if _, ok := wrongRoot.GovernanceWriteLease(); ok {
+		if _, ok := ActiveGovernanceLease(wrongRoot); ok {
 			return errors.New("lease bound to a different physical root")
 		}
 		wrongProject := retained
-		wrongProject.FederatedProjectID = "proj.other"
-		if _, ok := wrongProject.GovernanceWriteLease(); ok {
+		wrongProject.Federation.ProjectID = "proj.other"
+		if _, ok := ActiveGovernanceLease(wrongProject); ok {
 			return errors.New("lease bound to a different project selector")
 		}
 		return nil
@@ -280,7 +280,149 @@ func TestGovernanceWriteGuardStoreBindingAndRelease(t *testing.T) {
 	if lease.Active() {
 		t.Fatal("idempotent release left the lease active")
 	}
-	if _, ok := retained.GovernanceWriteLease(); ok {
+	if _, ok := ActiveGovernanceLease(retained); ok {
 		t.Fatal("released lease remained available through Store")
+	}
+}
+
+func TestReviewWriteScopeRechecksGuardedProjects(t *testing.T) {
+	t.Parallel()
+	for _, tc := range []struct {
+		name     string
+		observed map[string]bool
+		accept   bool
+	}{
+		{"unchanged", map[string]bool{"a": true, "b": true}, true},
+		{"expanded", map[string]bool{"a": true, "b": true, "c": true}, false},
+		{"reduced", map[string]bool{"a": true}, false},
+		{"replaced", map[string]bool{"a": true, "c": true}, false},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			reads, writes := 0, 0
+			coordinator := reviewWrites{project: "preview", guard: func(op string, ids []string, run func(guardedProject) error) error {
+				if op != "review.test" || len(ids) != 2 || ids[0] != "a" || ids[1] != "b" {
+					t.Fatal(op, ids)
+				}
+				return run(guardedProject{binding: ProjectBinding{ProjectID: "guarded"}})
+			}}
+			err := coordinator.withStableProjects("review.test", func(r reviewWrites) (map[string]bool, error) {
+				reads++
+				if reads == 1 && r.project == "preview" {
+					return map[string]bool{"b": true, "a": true}, nil
+				}
+				if reads != 2 || r.project != "guarded" {
+					t.Fatal(reads, r.project)
+				}
+				return tc.observed, nil
+			}, func(s guardedProject) error {
+				if s.binding.ProjectID != "guarded" {
+					t.Fatal(s.binding.ProjectID)
+				}
+				writes++
+				return nil
+			})
+			if reads != 2 {
+				t.Fatal(reads)
+			}
+			if tc.accept {
+				if err != nil || writes != 1 {
+					t.Fatal(err, writes)
+				}
+			} else if !errors.Is(err, ErrGovernanceWriteGuardRootBinding) || writes != 0 {
+				t.Fatal(err, writes)
+			}
+		})
+	}
+}
+
+func TestReviewWriteScopeUnreadableRunStaysLocal(t *testing.T) {
+	t.Parallel()
+	r := reviewWrites{project: "local", loadProvenanceReviewRun: func(string) (ReviewRun, error) {
+		return ReviewRun{}, os.ErrNotExist
+	}}
+	projects, err := r.reviewRunProjectSet("lost")
+	if err != nil || len(projects) != 1 || !projects["local"] {
+		t.Fatal(projects, err)
+	}
+}
+
+func TestReviewWriteScopeApprovalRequiresFreshBundle(t *testing.T) {
+	t.Parallel()
+	stale := errors.New("scope changed")
+	r := reviewWrites{project: "local", loadBundle: func(string) (ReviewBundle, error) { return ReviewBundle{}, nil }, prepareReviewBundle: func(string) (ReviewBundle, error) { return ReviewBundle{}, stale }}
+	if _, err := r.reviewAttestationProjectSet(ReviewAttestation{Decision: "approved"}); !errors.Is(err, stale) {
+		t.Fatal(err)
+	}
+	projects, err := r.reviewAttestationProjectSet(ReviewAttestation{Decision: "rejected"})
+	if err != nil || len(projects) != 1 || !projects["local"] {
+		t.Fatal(projects, err)
+	}
+}
+
+func TestGovernanceWriteGuardPreservesDuplicateInputs(t *testing.T) {
+	first := governanceWriteGuardTestStore(t)
+	first.Federation.ProjectID = "local"
+	second := withSpecSnapshot(first)
+	second.FS = governanceGuardTestFilesWrapper{NativeFiles()}
+	second.closeout.ancestors = []string{"spec:parent"}
+	var saved Store
+	err := WithGovernanceWriteGuard("test.duplicates", []Store{first, second}, func(stores []Store) error {
+		if len(stores) != 2 {
+			t.Fatalf("got %d bindings", len(stores))
+		}
+		left, ok := ActiveGovernanceLease(stores[0])
+		right, other := ActiveGovernanceLease(stores[1])
+		if !ok || !other || left != right || len(left.roots) != 1 {
+			t.Fatal("expected one physical lock shared by both inputs")
+		}
+		saved = stores[1]
+		if saved.capture.snapshots.specs != nil || len(stores[0].closeout.ancestors) != 0 || len(saved.closeout.ancestors) != 1 || saved.closeout.ancestors[0] != "spec:parent" {
+			t.Fatal("guard did not preserve input order and isolate read state")
+		}
+		if saved.FS.(*governanceGuardFiles).Files != second.FS {
+			t.Fatal("duplicate lost its own Files wrapper")
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, active := ActiveGovernanceLease(saved); active || second.capture.snapshots.specs == nil {
+		t.Fatal("lease escaped or input changed")
+	}
+}
+
+func TestGovernanceWriteGuardSingleRejectsNestedAcquisition(t *testing.T) {
+	s := governanceWriteGuardTestStore(t)
+	if err := WithSingleGovernanceWriteGuard(s, "test.single", nil); !errors.Is(err, ErrGovernanceWriteGuardInvalid) {
+		t.Fatalf("nil callback: %v", err)
+	}
+	err := WithSingleGovernanceWriteGuard(s, "test.single", func(guarded Store) error {
+		nested := WithSingleGovernanceWriteGuard(guarded, "test.nested", func(Store) error { t.Fatal("nested acquisition ran"); return nil })
+		if !errors.Is(nested, ErrGovernanceWriteGuardReentrant) {
+			t.Fatalf("nested guard: %v", nested)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
+
+func TestReviewWriteScopeConclusionUsesGuardedFiles(t *testing.T) {
+	s := governanceWriteGuardTestStore(t)
+	s.Federation.ProjectID = "local"
+	var lease *GovernanceWriteLease
+	stop := errors.New("stop before publication")
+	err := reviewWritesFor(s).withReviewRunWriteGuard("review.test", "missing", func(service ConclusionService) error {
+		var ok bool
+		lease, ok = governanceWriteGuardInFiles(service.files)
+		if !ok || !lease.Covers(service.root, "local") || lease.Covers(service.root, "peer") {
+			t.Fatal("conclusion received the wrong guard")
+		}
+		return stop
+	})
+	if !errors.Is(err, stop) || lease == nil || lease.Active() {
+		t.Fatalf("callback error or release lost: %v", err)
 	}
 }

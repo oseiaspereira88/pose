@@ -203,7 +203,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 	plan.Request.Mappings = canonicalRequirementMappings(request.Mappings)
 	plan.Mappings = append([]SpecTransferRequirementMapping{}, plan.Request.Mappings...)
 
-	projectRoots := map[string]Store{}
+	projectRoots := transferInventory{}
 	registryBlockers := []string{}
 	projectIDs := resolver.Roots.Projects()
 	if len(projectIDs) > maxSpecTransferProjects {
@@ -220,8 +220,10 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 			registryBlockers = append(registryBlockers, "unavailable-project:"+id)
 			continue
 		}
-		projectRoots[id] = store
+		projectRoots[id] = transferCatalogueFor(store)
 	}
+	var sourceHistory ActionHistory
+	var destinationCloseout CloseoutReader
 	for _, id := range []string{request.Source.Project, request.Destination.Project} {
 		if resolver.Authorize != nil && !resolver.Authorize(id) {
 			return plan, specTransferError("unauthorized-project")
@@ -230,45 +232,51 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		if err != nil {
 			return plan, specTransferError("unavailable-project")
 		}
-		projectRoots[id] = store
+		projectRoots[id] = transferCatalogueFor(store)
+		if id == request.Source.Project {
+			sourceHistory = ActionHistoryFor(store)
+		}
+		if id == request.Destination.Project {
+			destinationCloseout = Closeouts(store)
+		}
 	}
 
-	sourceStore := projectRoots[request.Source.Project]
-	destinationStore := projectRoots[request.Destination.Project]
-	if sameProjectRoot(NativeFiles(), sourceStore.Root, destinationStore.Root) {
+	sourceProject := projectRoots[request.Source.Project]
+	destinationProject := projectRoots[request.Destination.Project]
+	if sameProjectRoot(NativeFiles(), sourceProject.root, destinationProject.root) {
 		return plan, specTransferError("source-and-destination-must-be-distinct-projects")
 	}
-	if err := requireSpecTransferCapability(NativeFiles(), sourceStore); err != nil {
+	if err := requireSpecTransferCapability(ReviewSettingsFor(sourceProject.root, sourceProject.files)); err != nil {
 		return plan, err
 	}
-	if err := requireSpecTransferCapability(NativeFiles(), destinationStore); err != nil {
+	if err := requireSpecTransferCapability(ReviewSettingsFor(destinationProject.root, destinationProject.files)); err != nil {
 		return plan, err
 	}
-	sourceSpec, err := Specs(sourceStore).Get(request.Source.Slug)
+	sourceSpec, err := sourceProject.specs.Get(request.Source.Slug)
 	if err != nil {
 		return plan, specTransferError("source-spec-unavailable")
 	}
 	if sourceSpec.Status != "draft" && sourceSpec.Status != "in-progress" && sourceSpec.Status != "blocked" {
 		return plan, specTransferError("source-spec-not-transferable")
 	}
-	sourcePath, sourceRaw, err := transferSpecFile(sourceStore, sourceSpec)
+	sourcePath, sourceRaw, err := transferSpecFile(sourceProject.root, sourceSpec)
 	if err != nil {
 		return plan, err
 	}
-	if err := validateTransferSpecIdentityPath(sourceStore, request.Source.Slug, sourcePath); err != nil {
+	if err := validateTransferSpecIdentityPath(sourceProject.root, request.Source.Slug, sourcePath); err != nil {
 		return plan, err
 	}
-	if err := transferPathClean(NativeFiles(), sourceStore.Root, sourcePath); err != nil {
+	if err := transferPathClean(NativeFiles(), sourceProject.root, sourcePath); err != nil {
 		return plan, err
 	}
-	if sourceRedirectPathExists(sourceStore.Root, request.Source.Slug) {
+	if sourceRedirectPathExists(sourceProject.root, request.Source.Slug) {
 		return plan, specTransferError("source-already-redirected")
 	}
-	if _, active := incompleteTransferFor(NativeFiles(), sourceStore.Root, request.Source); active {
+	if _, active := incompleteTransferFor(NativeFiles(), sourceProject.root, request.Source); active {
 		return plan, specTransferError("transfer-in-progress")
 	}
 
-	destinationSpec, destErr := Specs(destinationStore).Get(request.Destination.Slug)
+	destinationSpec, destErr := destinationProject.specs.Get(request.Destination.Slug)
 	destinationExists := destErr == nil && destinationSpec != nil
 	if destErr != nil {
 		var conflict SpecIdentityConflictError
@@ -284,7 +292,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		if !destinationExists || destinationSpec.Status != "done" {
 			return plan, specTransferError("destination-spec-not-terminal")
 		}
-		closeout, err := destinationStore.GetCloseoutState("spec:" + request.Destination.Slug)
+		closeout, err := destinationCloseout.GetCloseoutState("spec:" + request.Destination.Slug)
 		if err != nil || !closeout.Terminal {
 			return plan, specTransferError("destination-closeout-not-terminal")
 		}
@@ -293,21 +301,21 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		if !terminal && !validTransferLifecycle(destinationSpec.Status) {
 			return plan, specTransferError("destination-spec-not-reconcilable")
 		}
-		destinationPath, destinationRaw, err = transferSpecFile(destinationStore, destinationSpec)
+		destinationPath, destinationRaw, err = transferSpecFile(destinationProject.root, destinationSpec)
 		if err != nil {
 			return plan, err
 		}
-		if err := validateTransferSpecIdentityPath(destinationStore, request.Destination.Slug, destinationPath); err != nil {
+		if err := validateTransferSpecIdentityPath(destinationProject.root, request.Destination.Slug, destinationPath); err != nil {
 			return plan, err
 		}
-		if err := transferPathClean(NativeFiles(), destinationStore.Root, destinationPath); err != nil {
+		if err := transferPathClean(NativeFiles(), destinationProject.root, destinationPath); err != nil {
 			return plan, err
 		}
-		if _, active := incompleteTransferFor(NativeFiles(), destinationStore.Root, request.Destination); active {
+		if _, active := incompleteTransferFor(NativeFiles(), destinationProject.root, request.Destination); active {
 			return plan, specTransferError("transfer-in-progress")
 		}
 	} else {
-		if err := validateTransferSpecIdentityPathAbsent(destinationStore, request.Destination.Slug); err != nil {
+		if err := validateTransferSpecIdentityPathAbsent(destinationProject.root, request.Destination.Slug); err != nil {
 			return plan, err
 		}
 		destinationPath = filepath.ToSlash(filepath.Join(".pose", "specs", effectiveDate+"-"+request.Destination.Slug+".md"))
@@ -350,11 +358,11 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		finalStatus = "blocked"
 	}
 
-	sourceRevision, err := transferGitRevision(sourceStore.Root)
+	sourceRevision, err := transferGitRevision(sourceProject.root)
 	if err != nil {
 		return plan, specTransferError("source-revision-unavailable")
 	}
-	destinationRevision, err := transferGitRevision(destinationStore.Root)
+	destinationRevision, err := transferGitRevision(destinationProject.root)
 	if err != nil {
 		return plan, specTransferError("destination-revision-unavailable")
 	}
@@ -379,7 +387,7 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 	plan.SourceStubDigest = digestHex([]byte(renderTransferRedirectStub(request.Source, request.Destination)))
 	plan.SourceRedirectDigest = digestHex(redirectBytes(request.Source, request.Destination, ""))
 
-	actions, err := transferActionDispositions(sourceStore, request.Source)
+	actions, err := transferActionDispositions(sourceHistory, request.Source)
 	if err != nil {
 		return plan, err
 	}
@@ -395,18 +403,18 @@ func PreviewSpecTransfer(resolver ArtifactResolver, request SpecTransferRequest,
 		projects[impact.ProjectID] = true
 	}
 	for projectID := range projects {
-		store := projectRoots[projectID]
-		if store.Root == "" {
+		project := projectRoots[projectID]
+		if project.root == "" {
 			plan.Blockers = append(plan.Blockers, "unresolved-project:"+projectID)
 			continue
 		}
-		revision, err := transferGitRevision(store.Root)
+		revision, err := transferGitRevision(project.root)
 		if err != nil {
 			plan.Blockers = append(plan.Blockers, "revision-unavailable:"+projectID)
 			continue
 		}
 		plan.ProjectRevisions = append(plan.ProjectRevisions, SpecTransferProjectRevision{ProjectID: projectID, Revision: revision})
-		if err := requireSpecTransferCapability(NativeFiles(), store); err != nil {
+		if err := requireSpecTransferCapability(ReviewSettingsFor(project.root, project.files)); err != nil {
 			plan.Blockers = append(plan.Blockers, "capability-not-adopted:"+projectID)
 		}
 	}
@@ -526,8 +534,8 @@ func validateRequirementMap(source, destination []string, mappings []SpecTransfe
 	return nil
 }
 
-func requireSpecTransferCapability(files Files, store Store) error {
-	policy, err := store.GetReviewPolicy()
+func requireSpecTransferCapability(settings ReviewSettings) error {
+	policy, err := settings.GetReviewPolicy()
 	if err != nil {
 		return specTransferError("unsupported-policy")
 	}
@@ -537,11 +545,11 @@ func requireSpecTransferCapability(files Files, store Store) error {
 	return nil
 }
 
-func transferSpecFile(store Store, spec *Spec) (string, string, error) {
+func transferSpecFile(root string, spec *Spec) (string, string, error) {
 	if spec == nil || spec.Path == "" {
 		return "", "", specTransferError("spec-path-unavailable")
 	}
-	if !artifactPathWithin(NativeFiles(), store.Root, spec.Path) {
+	if !artifactPathWithin(NativeFiles(), root, spec.Path) {
 		return "", "", specTransferError("path-escape")
 	}
 	info, err := os.Lstat(spec.Path)
@@ -552,15 +560,15 @@ func transferSpecFile(store Store, spec *Spec) (string, string, error) {
 	if err != nil {
 		return "", "", specTransferError("spec-content-unavailable")
 	}
-	rel, err := filepath.Rel(store.Root, spec.Path)
+	rel, err := filepath.Rel(root, spec.Path)
 	if err != nil || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return "", "", specTransferError("path-escape")
 	}
 	return filepath.ToSlash(rel), string(raw), nil
 }
 
-func validateTransferSpecIdentityPath(store Store, slug, selectedPath string) error {
-	candidates, err := transferSpecIdentityCandidates(store, slug)
+func validateTransferSpecIdentityPath(root string, slug, selectedPath string) error {
+	candidates, err := transferSpecIdentityCandidates(root, slug)
 	if err != nil {
 		return err
 	}
@@ -570,8 +578,8 @@ func validateTransferSpecIdentityPath(store Store, slug, selectedPath string) er
 	return nil
 }
 
-func validateTransferSpecIdentityPathAbsent(store Store, slug string) error {
-	candidates, err := transferSpecIdentityCandidates(store, slug)
+func validateTransferSpecIdentityPathAbsent(root string, slug string) error {
+	candidates, err := transferSpecIdentityCandidates(root, slug)
 	if err != nil {
 		return err
 	}
@@ -581,8 +589,8 @@ func validateTransferSpecIdentityPathAbsent(store Store, slug string) error {
 	return nil
 }
 
-func transferSpecIdentityCandidates(store Store, slug string) ([]string, error) {
-	entries, err := os.ReadDir(store.specsDir())
+func transferSpecIdentityCandidates(root string, slug string) ([]string, error) {
+	entries, err := os.ReadDir(specsDir(root))
 	if err != nil {
 		return nil, specTransferError("spec-index-unavailable")
 	}
@@ -596,13 +604,13 @@ func transferSpecIdentityCandidates(store Store, slug string) ([]string, error) 
 		if specFilenameSlug(candidateSlug) != slug {
 			continue
 		}
-		path := filepath.Join(store.specsDir(), name)
+		path := filepath.Join(specsDir(root), name)
 		if entry.IsDir() {
 			if _, statErr := os.Lstat(filepath.Join(path, "spec.md")); statErr == nil {
 				path = filepath.Join(path, "spec.md")
 			}
 		}
-		rel, relErr := filepath.Rel(store.Root, path)
+		rel, relErr := filepath.Rel(root, path)
 		if relErr != nil {
 			return nil, specTransferError("path-escape")
 		}
@@ -653,7 +661,20 @@ func transferGitRevision(root string) (string, error) {
 	return strings.TrimSpace(string(head)), nil
 }
 
-func discoverTransferImpacts(projects map[string]Store, source, destination ArtifactRef) ([]SpecTransferImpact, []string, error) {
+// The inventory can include read-only projects outside the authorized write set.
+type transferInventory map[string]transferCatalogue
+
+type transferCatalogue struct {
+	root  string
+	files Files
+	specs specapi.Catalogue
+}
+
+func transferCatalogueFor(s Store) transferCatalogue {
+	return transferCatalogue{root: s.Root, files: s.FS, specs: Specs(s)}
+}
+
+func discoverTransferImpacts(projects transferInventory, source, destination ArtifactRef) ([]SpecTransferImpact, []string, error) {
 	byFile := map[string]*SpecTransferImpact{}
 	blockers := []string{}
 	add := func(projectID string, owner ArtifactRef, path string, raw string, refs []string) error {
@@ -663,7 +684,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 		key := projectID + "\x00" + path
 		impact := byFile[key]
 		if impact == nil {
-			rel, err := filepath.Rel(projects[projectID].Root, path)
+			rel, err := filepath.Rel(projects[projectID].root, path)
 			if err != nil || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 				return specTransferError("path-escape")
 			}
@@ -677,7 +698,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 				blockers = append(blockers, "reference-unavailable:"+owner.String())
 				return nil
 			}
-			if info, err := os.Lstat(path); err != nil || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(NativeFiles(), projects[projectID].Root, path) {
+			if info, err := os.Lstat(path); err != nil || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(NativeFiles(), projects[projectID].root, path) {
 				return specTransferError("path-escape")
 			}
 			impact = &SpecTransferImpact{ProjectID: projectID, Owner: owner, Path: filepath.ToSlash(rel), BeforeDigest: digestHex(before), To: destination.String()}
@@ -697,12 +718,12 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 	}
 	sort.Strings(projectIDs)
 	for _, projectID := range projectIDs {
-		store := projects[projectID]
-		if _, err := os.Stat(filepath.Join(store.Root, ".pose")); err != nil {
+		project := projects[projectID]
+		if _, err := os.Stat(filepath.Join(project.root, ".pose")); err != nil {
 			blockers = append(blockers, "unavailable-project:"+projectID)
 			continue
 		}
-		specs, err := Specs(store).List("", "")
+		specs, err := project.specs.List("", "")
 		if err != nil {
 			blockers = append(blockers, "unreadable-spec-index:"+projectID)
 			continue
@@ -724,7 +745,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 				return nil, nil, err
 			}
 		}
-		roadmaps, err := Roadmaps(store).List()
+		roadmaps, err := Roadmaps(project.root, project.files).List()
 		if err != nil {
 			blockers = append(blockers, "unreadable-roadmap-index:"+projectID)
 			continue
@@ -736,7 +757,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 			for _, milestone := range roadmap.Milestones {
 				refs = append(refs, fedcap.MatchingTransferRefs(projectID, milestone.Specs, source)...)
 				refs = append(refs, fedcap.MatchingTransferRefs(projectID, milestone.Consumes, source)...)
-				refs = append(refs, fedcap.MatchingTransferRefs(projectID, explicitAfterRefs(milestone.After), source)...)
+				refs = append(refs, fedcap.MatchingTransferRefs(projectID, specapi.ExplicitAfterRefs(milestone.After), source)...)
 			}
 			if len(refs) == 0 {
 				continue
@@ -745,7 +766,7 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 				blockers = append(blockers, "reference-inventory-limit:10000")
 				break
 			}
-			path := filepath.Join(InstancePath(store.Root, "roadmaps"), roadmap.Slug+".md")
+			path := filepath.Join(InstancePath(project.root, "roadmaps"), roadmap.Slug+".md")
 			if err := add(projectID, ArtifactRef{Project: projectID, Kind: "roadmap", Slug: roadmap.Slug}, path, "", refs); err != nil {
 				return nil, nil, err
 			}
@@ -755,13 +776,13 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 	for _, impact := range byFile {
 		sort.Strings(impact.From)
 		impact.From = uniqueStrings(impact.From)
-		root := projects[impact.ProjectID].Root
+		root := projects[impact.ProjectID].root
 		before, err := os.ReadFile(filepath.Join(root, filepath.FromSlash(impact.Path)))
 		if err != nil {
 			blockers = append(blockers, "reference-unavailable:"+impact.Owner.String())
 			continue
 		}
-		after := rewriteTransferReferences(string(before), impact.From, impact.To, impact.Owner.Kind == "roadmap")
+		after := specapi.RewriteTransferReferences(string(before), impact.From, impact.To, impact.Owner.Kind == "roadmap")
 		impact.AfterDigest = digestHex([]byte(after))
 		if impact.BeforeDigest == impact.AfterDigest {
 			continue
@@ -770,80 +791,6 @@ func discoverTransferImpacts(projects map[string]Store, source, destination Arti
 	}
 	sort.Strings(blockers)
 	return impacts, uniqueStrings(blockers), nil
-}
-
-// explicitAfterRefs keeps the `after` entries that name an artifact kind. A
-// bare entry there is a milestone of the same roadmap, never a spec, so it
-// must not match a spec that happens to share its name.
-func explicitAfterRefs(values []string) []string {
-	var out []string
-	for _, value := range values {
-		if strings.Contains(value, ":") {
-			out = append(out, value)
-		}
-	}
-	return out
-}
-
-func rewriteTransferReferences(content string, refs []string, replacement string, roadmap bool) string {
-	parts := strings.SplitN(content, "---", 3)
-	if len(parts) < 3 {
-		return content
-	}
-	front := strings.Split(parts[1], "\n")
-	allowed := map[string]bool{"depends_on": true}
-	if roadmap {
-		allowed["consumes"] = true
-	}
-	activeKey, activeIndent := "", -1
-	for i, line := range front {
-		trimmed := strings.TrimSpace(line)
-		indent := len(line) - len(strings.TrimLeft(line, " \t"))
-		if key, value, ok := strings.Cut(trimmed, ":"); ok && allowed[key] {
-			activeKey, activeIndent = key, indent
-			front[i] = replaceTransferRefsInValue(line, value, refs, replacement)
-			continue
-		}
-		if activeKey != "" && trimmed != "" && !strings.HasPrefix(trimmed, "#") {
-			if indent <= activeIndent {
-				activeKey = ""
-			} else {
-				front[i] = replaceTransferRefsInValue(line, trimmed, refs, replacement)
-			}
-		}
-	}
-	body := strings.Split(parts[2], "\n")
-	inMilestone := false
-	for i, line := range body {
-		trimmed := strings.TrimSpace(line)
-		if strings.HasPrefix(trimmed, "## Milestone:") {
-			inMilestone = true
-			continue
-		}
-		if strings.HasPrefix(trimmed, "## ") {
-			inMilestone = false
-			continue
-		}
-		if !roadmap || !inMilestone || !strings.HasPrefix(trimmed, "- ") {
-			continue
-		}
-		key, value, ok := strings.Cut(strings.TrimSpace(strings.TrimPrefix(trimmed, "- ")), ":")
-		if ok && (strings.TrimSpace(key) == "specs" || strings.TrimSpace(key) == "consumes") {
-			body[i] = replaceTransferRefsInValue(line, value, refs, replacement)
-		} else if ok && strings.TrimSpace(key) == "after" {
-			body[i] = replaceTransferRefsInValue(line, value, explicitAfterRefs(refs), replacement)
-		}
-	}
-	return parts[0] + "---" + strings.Join(front, "\n") + "---" + strings.Join(body, "\n")
-}
-
-func replaceTransferRefsInValue(line, value string, refs []string, replacement string) string {
-	for _, ref := range refs {
-		if ref != "" {
-			line = strings.ReplaceAll(line, ref, replacement)
-		}
-	}
-	return line
 }
 
 func uniqueStrings(values []string) []string {
@@ -1075,7 +1022,7 @@ func VerifiedTransferStub(root, slug, raw string) (ArtifactRef, bool) {
 	if json.Unmarshal(content, &probe) != nil || probe.Source.Slug != slug {
 		return ArtifactRef{}, false
 	}
-	redirect, ok, err := readSpecTransferRedirect(NativeFiles(), Store{Root: root}, probe.Source)
+	redirect, ok, err := readSpecTransferRedirect(NativeFiles(), ReviewSettingsFor(root, nil), probe.Source)
 	if err != nil || !ok || raw != renderTransferRedirectStub(redirect.Source, redirect.Destination) {
 		return ArtifactRef{}, false
 	}
@@ -1170,7 +1117,7 @@ func incompleteTransferIn(files Files, root string, identity ArtifactRef, listin
 		if plan.Source != identity && plan.Destination != identity && !impacted {
 			continue
 		}
-		status, err := ReadSpecTransferStatusIn(files, Store{Root: root, FS: files}, entry.name, identity.Project)
+		status, err := ReadSpecTransferStatusIn(files, root, entry.name, identity.Project)
 		if err == nil && status.Phase != "activated" {
 			return entry.name, true
 		}
@@ -1181,20 +1128,20 @@ func incompleteTransferIn(files Files, root string, identity ArtifactRef, listin
 	return "", false
 }
 
-func readSpecTransferRedirect(files Files, store Store, identity ArtifactRef) (specTransferRedirect, bool, error) {
+func readSpecTransferRedirect(files Files, settings ReviewSettings, identity ArtifactRef) (specTransferRedirect, bool, error) {
 	if !filepath.IsLocal(identity.Slug) {
 		return specTransferRedirect{}, false, specTransferError("invalid-spec-redirect")
 	}
-	path := sourceRedirectPath(store.Root, identity.Slug)
-	redirectRel, _ := filepath.Rel(store.Root, path)
-	if err := transferPathClean(files, store.Root, filepath.ToSlash(redirectRel)); err != nil {
+	path := sourceRedirectPath(settings.Root, identity.Slug)
+	redirectRel, _ := filepath.Rel(settings.Root, path)
+	if err := transferPathClean(files, settings.Root, filepath.ToSlash(redirectRel)); err != nil {
 		return specTransferRedirect{}, false, specTransferError("invalid-spec-redirect")
 	}
 	info, err := files.Lstat(path)
 	if os.IsNotExist(err) {
 		return specTransferRedirect{}, false, nil
 	}
-	if err != nil || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(files, store.Root, path) {
+	if err != nil || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(files, settings.Root, path) {
 		return specTransferRedirect{}, false, specTransferError("invalid-spec-redirect")
 	}
 	if info.Size() > 64<<10 {
@@ -1222,18 +1169,18 @@ func readSpecTransferRedirect(files Files, store Store, identity ArtifactRef) (s
 	if redirect.SchemaVersion != expectedRedirect || !specTransferIDRE.MatchString(redirect.OperationID) || redirect.Source != identity || validateTransferIdentity(redirect.Destination) != nil || redirect.Destination.Project == identity.Project {
 		return redirect, false, specTransferError("invalid-spec-redirect")
 	}
-	if err := requireSpecTransferCapability(files, store); err != nil {
+	if err := requireSpecTransferCapability(settings); err != nil {
 		return redirect, false, err
 	}
 	planRel := filepath.ToSlash(filepath.Join(".pose", "transfers", redirect.OperationID, "plan.json"))
-	if err := transferPathClean(files, store.Root, planRel); err != nil {
+	if err := transferPathClean(files, settings.Root, planRel); err != nil {
 		return redirect, false, specTransferError("invalid-spec-redirect")
 	}
-	plan, err := readSpecTransferPlan(files, transferPlanFile(store.Root, redirect.OperationID))
+	plan, err := readSpecTransferPlan(files, transferPlanFile(settings.Root, redirect.OperationID))
 	if err != nil || validateTransferPlan(plan) != nil || plan.Source != redirect.Source || plan.Destination != redirect.Destination || plan.Request.Mode != redirect.Mode || !bytes.Equal(planRedirectBytes(plan, redirect.OperationID), CanonicalJSON(redirect)) {
 		return redirect, false, specTransferError("invalid-spec-redirect")
 	}
-	status, err := ReadSpecTransferStatusIn(files, store, redirect.OperationID, identity.Project)
+	status, err := ReadSpecTransferStatusIn(files, settings.Root, redirect.OperationID, identity.Project)
 	if err != nil || status.Phase != "activated" {
 		return redirect, false, specTransferError("invalid-spec-redirect")
 	}
@@ -1274,16 +1221,16 @@ func writeTransferFile(path string, raw []byte, expectedCurrentDigest string) er
 	return fedcap.WriteFile(path, raw, expectedCurrentDigest)
 }
 
-func ReadSpecTransferStatusIn(files Files, store Store, operationID, projectID string) (SpecTransferStatus, error) {
+func ReadSpecTransferStatusIn(files Files, root string, operationID, projectID string) (SpecTransferStatus, error) {
 	status := SpecTransferStatus{SchemaVersion: SpecTransferSchemaVersion, OperationID: operationID, ProjectID: projectID}
 	if !specTransferIDRE.MatchString(operationID) {
 		return status, specTransferError("invalid-operation-id")
 	}
 	planRel := filepath.ToSlash(filepath.Join(".pose", "transfers", operationID, "plan.json"))
-	if err := transferPathClean(files, store.Root, planRel); err != nil {
+	if err := transferPathClean(files, root, planRel); err != nil {
 		return status, specTransferError("operation-not-found")
 	}
-	plan, err := readSpecTransferPlan(files, transferPlanFile(store.Root, operationID))
+	plan, err := readSpecTransferPlan(files, transferPlanFile(root, operationID))
 	if err != nil {
 		return status, specTransferError("operation-not-found")
 	}
@@ -1295,9 +1242,9 @@ func ReadSpecTransferStatusIn(files Files, store Store, operationID, projectID s
 	}
 	status.ProjectID, status.PlanDigest, status.Source, status.Destination = projectID, plan.Digest, plan.Source, plan.Destination
 	status.Phase = "planned"
-	journal := filepath.Join(transferOperationDir(store.Root, operationID), "journal")
-	journalRel, _ := filepath.Rel(store.Root, journal)
-	if err := transferPathClean(files, store.Root, filepath.ToSlash(journalRel)); err != nil {
+	journal := filepath.Join(transferOperationDir(root, operationID), "journal")
+	journalRel, _ := filepath.Rel(root, journal)
+	if err := transferPathClean(files, root, filepath.ToSlash(journalRel)); err != nil {
 		return status, specTransferError("journal-unavailable")
 	}
 	entries, err := files.ReadDir(journal)
@@ -1345,14 +1292,14 @@ func ReadSpecTransferStatusIn(files Files, store Store, operationID, projectID s
 
 // ReadSpecTransferStatus reads and writes the filesystem directly; ReadSpecTransferStatusIn takes the
 // operation's files.
-func ReadSpecTransferStatus(store Store, operationID, projectID string) (SpecTransferStatus, error) {
-	return ReadSpecTransferStatusIn(NativeFiles(), store, operationID, projectID)
+func ReadSpecTransferStatus(root string, operationID, projectID string) (SpecTransferStatus, error) {
+	return ReadSpecTransferStatusIn(NativeFiles(), root, operationID, projectID)
 }
 
-func specTransferSourceRetired(plan SpecTransferPlan, store Store) bool {
-	sourcePath := filepath.Join(store.Root, filepath.FromSlash(plan.SourcePath))
-	archivePath := filepath.Join(transferOperationDir(store.Root, plan.OperationID), "source-spec.md")
-	redirectPath := sourceRedirectPath(store.Root, plan.Source.Slug)
+func specTransferSourceRetired(plan SpecTransferPlan, root string) bool {
+	sourcePath := filepath.Join(root, filepath.FromSlash(plan.SourcePath))
+	archivePath := filepath.Join(transferOperationDir(root, plan.OperationID), "source-spec.md")
+	redirectPath := sourceRedirectPath(root, plan.Source.Slug)
 	for path, expected := range map[string]string{
 		sourcePath:   plan.SourceStubDigest,
 		archivePath:  plan.SourceDigest,
@@ -1363,7 +1310,7 @@ func specTransferSourceRetired(plan SpecTransferPlan, store Store) bool {
 			return false
 		}
 	}
-	status, err := ReadSpecTransferStatus(store, plan.OperationID, plan.Source.Project)
+	status, err := ReadSpecTransferStatus(root, plan.OperationID, plan.Source.Project)
 	return err == nil && (status.Phase == "source-retired" || status.Phase == "activated")
 }
 
@@ -1420,7 +1367,7 @@ func ResumeSpecTransfer(resolver ArtifactResolver, projectID, operationID string
 		if err != nil {
 			return specTransferError("unavailable-project")
 		}
-		currentPlan, err := readSpecTransferPlan(selected.fsys(), transferPlanFile(selected.Root, operationID))
+		currentPlan, err := readSpecTransferPlan(FilesOrNative(selected.FS), transferPlanFile(selected.Root, operationID))
 		if err != nil || currentPlan.Digest != plan.Digest {
 			return specTransferError("operation-record-conflict")
 		}
@@ -1444,7 +1391,7 @@ func ResumeSpecTransfer(resolver ArtifactResolver, projectID, operationID string
 			if _, err := os.Lstat(otherPath); os.IsNotExist(err) {
 				continue
 			}
-			other, err := readSpecTransferPlan(store.fsys(), otherPath)
+			other, err := readSpecTransferPlan(FilesOrNative(store.FS), otherPath)
 			if err != nil || other.Digest != plan.Digest {
 				return specTransferError("operation-record-conflict")
 			}
@@ -1474,7 +1421,7 @@ func completedSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan) (bo
 		if err != nil {
 			return false, SpecTransferStatus{}
 		}
-		status, err := ReadSpecTransferStatus(store, plan.OperationID, id)
+		status, err := ReadSpecTransferStatus(store.Root, plan.OperationID, id)
 		if err != nil || status.Phase != "activated" || status.PlanDigest != plan.Digest {
 			return false, SpecTransferStatus{}
 		}
@@ -1640,32 +1587,32 @@ func transferImpactPathMatchesOwner(path string, owner ArtifactRef) bool {
 	}
 }
 
-func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Store) error {
-	sourceStore, destinationStore := stores[plan.Source.Project], stores[plan.Destination.Project]
-	if sourceStore.Root == "" || destinationStore.Root == "" || sameProjectRoot(NativeFiles(), sourceStore.Root, destinationStore.Root) {
+func validateSpecTransferPlanRoots(plan SpecTransferPlan, affected transferInventory) error {
+	sourceProject, destinationProject := affected[plan.Source.Project], affected[plan.Destination.Project]
+	if sourceProject.root == "" || destinationProject.root == "" || sameProjectRoot(NativeFiles(), sourceProject.root, destinationProject.root) {
 		return specTransferError("invalid-plan")
 	}
-	source, err := Specs(sourceStore).Get(plan.Source.Slug)
+	source, err := sourceProject.specs.Get(plan.Source.Slug)
 	if err != nil {
 		return specTransferError("source-spec-unavailable")
 	}
-	sourcePath, _, err := transferSpecFile(sourceStore, source)
+	sourcePath, _, err := transferSpecFile(sourceProject.root, source)
 	if err != nil || sourcePath != plan.SourcePath {
 		return specTransferError("invalid-plan")
 	}
-	if err := validateTransferSpecIdentityPath(sourceStore, plan.Source.Slug, sourcePath); err != nil {
+	if err := validateTransferSpecIdentityPath(sourceProject.root, plan.Source.Slug, sourcePath); err != nil {
 		return err
 	}
 	if plan.DestinationExists {
-		destination, err := Specs(destinationStore).Get(plan.Destination.Slug)
+		destination, err := destinationProject.specs.Get(plan.Destination.Slug)
 		if err != nil {
 			return specTransferError("destination-spec-unavailable")
 		}
-		destinationPath, _, err := transferSpecFile(destinationStore, destination)
+		destinationPath, _, err := transferSpecFile(destinationProject.root, destination)
 		if err != nil || destinationPath != plan.DestinationPath {
 			return specTransferError("invalid-plan")
 		}
-		if err := validateTransferSpecIdentityPath(destinationStore, plan.Destination.Slug, destinationPath); err != nil {
+		if err := validateTransferSpecIdentityPath(destinationProject.root, plan.Destination.Slug, destinationPath); err != nil {
 			return err
 		}
 	} else {
@@ -1673,21 +1620,21 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Stor
 		if plan.DestinationPath != expected {
 			return specTransferError("invalid-plan")
 		}
-		if err := validateTransferSpecIdentityPathAbsent(destinationStore, plan.Destination.Slug); err != nil {
+		if err := validateTransferSpecIdentityPathAbsent(destinationProject.root, plan.Destination.Slug); err != nil {
 			return err
 		}
 	}
 	for _, impact := range plan.ImpactedReferences {
-		store := stores[impact.ProjectID]
-		if err := transferPathClean(NativeFiles(), store.Root, impact.Path); err != nil {
+		project := affected[impact.ProjectID]
+		if err := transferPathClean(NativeFiles(), project.root, impact.Path); err != nil {
 			return err
 		}
 		if impact.Owner.Kind == "spec" {
-			owner, err := Specs(store).Get(impact.Owner.Slug)
+			owner, err := project.specs.Get(impact.Owner.Slug)
 			if err != nil {
 				return specTransferError("reference-unavailable")
 			}
-			path, _, err := transferSpecFile(store, owner)
+			path, _, err := transferSpecFile(project.root, owner)
 			if err != nil || path != impact.Path {
 				return specTransferError("invalid-plan")
 			}
@@ -1698,7 +1645,7 @@ func validateSpecTransferPlanRoots(plan SpecTransferPlan, stores map[string]Stor
 	return nil
 }
 
-func validateTransferReferenceInventory(projects map[string]Store, plan SpecTransferPlan) error {
+func validateTransferReferenceInventory(projects transferInventory, plan SpecTransferPlan) error {
 	current, blockers, err := discoverTransferImpacts(projects, plan.Source, plan.Destination)
 	if err != nil {
 		return err
@@ -1766,7 +1713,10 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 	if len(plan.Blockers) != 0 {
 		return status, specTransferError("unresolved-impact-blockers")
 	}
-	stores := map[string]Store{}
+	affected := transferInventory{}
+	lockRoots := transferLockRoots{}
+	var sourceHistory ActionHistory
+	var sourceWriter ActionWriter
 	for _, id := range plan.AffectedProjects {
 		if !authorizedProjects[id] {
 			return status, specTransferError("write-authorization-required")
@@ -1778,7 +1728,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		if err != nil {
 			return status, specTransferError("unavailable-project")
 		}
-		if err := requireSpecTransferCapability(NativeFiles(), store); err != nil {
+		if err := requireSpecTransferCapability(ReviewSettingsFor(store.Root, store.FS)); err != nil {
 			return status, err
 		}
 		poseDir := filepath.Join(store.Root, ".pose")
@@ -1786,9 +1736,14 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(NativeFiles(), store.Root, poseDir) {
 			return status, specTransferError("path-escape")
 		}
-		stores[id] = store
+		affected[id] = transferCatalogueFor(store)
+		lockRoots[id] = transferLockRootFor(store)
+		if id == plan.Source.Project {
+			sourceHistory = ActionHistoryFor(store)
+			sourceWriter = ActionWrites(store)
+		}
 	}
-	inventoryStores := map[string]Store{}
+	inventory := transferInventory{}
 	projectIDs := resolver.Roots.Projects()
 	if len(projectIDs) > maxSpecTransferProjects {
 		return status, specTransferError("project-registry-limit")
@@ -1806,9 +1761,9 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || !artifactPathWithin(NativeFiles(), store.Root, poseDir) {
 			return status, specTransferError("unresolved-impact-blockers")
 		}
-		inventoryStores[id] = store
+		inventory[id] = transferCatalogueFor(store)
 	}
-	locks, err := lockSpecTransferRoots(stores)
+	locks, err := lockSpecTransferRoots(lockRoots)
 	if err != nil {
 		return status, err
 	}
@@ -1816,29 +1771,29 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 	// A transfer moves a spec between lifecycles: it holds the same
 	// per-spec lock start and close take, in the source and the destination
 	// (spec pose-writer-coordination-and-atomic-publication R3).
-	specLocks, err := lockTransferSpecs(stores, plan)
+	specLocks, err := lockTransferSpecs(lockRoots, plan)
 	if err != nil {
 		return status, err
 	}
 	defer specLocks()
-	if err := validateSpecTransferPlanRoots(plan, stores); err != nil {
+	if err := validateSpecTransferPlanRoots(plan, affected); err != nil {
 		return status, err
 	}
-	if err := validateTransferReferenceInventory(inventoryStores, plan); err != nil {
+	if err := validateTransferReferenceInventory(inventory, plan); err != nil {
 		return status, err
 	}
 	for _, snapshot := range plan.ProjectRevisions {
-		store := stores[snapshot.ProjectID]
-		revision, err := transferGitRevision(store.Root)
+		project := affected[snapshot.ProjectID]
+		revision, err := transferGitRevision(project.root)
 		if err != nil || revision != snapshot.Revision {
 			return status, specTransferError("compare-and-swap-conflict")
 		}
 	}
 	for _, id := range plan.AffectedProjects {
-		if err := ensureTransferOperationDir(stores[id].Root, plan.OperationID); err != nil {
+		if err := ensureTransferOperationDir(affected[id].root, plan.OperationID); err != nil {
 			return status, specTransferError("operation-store-unavailable")
 		}
-		if err := writeTransferJSONExclusive(transferPlanFile(stores[id].Root, plan.OperationID), plan); err != nil {
+		if err := writeTransferJSONExclusive(transferPlanFile(affected[id].root, plan.OperationID), plan); err != nil {
 			return status, err
 		}
 	}
@@ -1850,9 +1805,9 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 
 	filesByProject := map[string][]string{}
 	for _, impact := range plan.ImpactedReferences {
-		store := stores[impact.ProjectID]
-		path := filepath.Join(store.Root, filepath.FromSlash(impact.Path))
-		if err := transferPathClean(NativeFiles(), store.Root, impact.Path); err != nil {
+		project := affected[impact.ProjectID]
+		path := filepath.Join(project.root, filepath.FromSlash(impact.Path))
+		if err := transferPathClean(NativeFiles(), project.root, impact.Path); err != nil {
 			return status, err
 		}
 		current, err := os.ReadFile(path)
@@ -1867,7 +1822,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		if currentDigest != impact.BeforeDigest {
 			return status, specTransferError("compare-and-swap-conflict")
 		}
-		after := []byte(rewriteTransferReferences(string(current), impact.From, impact.To, impact.Owner.Kind == "roadmap"))
+		after := []byte(specapi.RewriteTransferReferences(string(current), impact.From, impact.To, impact.Owner.Kind == "roadmap"))
 		if digestHex(after) != impact.AfterDigest {
 			return status, specTransferError("plan-digest-mismatch")
 		}
@@ -1876,15 +1831,15 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		}
 		filesByProject[impact.ProjectID] = append(filesByProject[impact.ProjectID], impact.Path)
 	}
-	destinationStore := stores[plan.Destination.Project]
-	destinationPath := filepath.Join(destinationStore.Root, filepath.FromSlash(plan.DestinationPath))
-	if err := transferPathClean(NativeFiles(), destinationStore.Root, plan.DestinationPath); err != nil {
+	destinationProject := affected[plan.Destination.Project]
+	destinationPath := filepath.Join(destinationProject.root, filepath.FromSlash(plan.DestinationPath))
+	if err := transferPathClean(NativeFiles(), destinationProject.root, plan.DestinationPath); err != nil {
 		return status, err
 	}
 	destinationCurrent, err := os.ReadFile(destinationPath)
 	if err == nil {
 		currentDigest := digestHex(destinationCurrent)
-		sourceRetired := specTransferSourceRetired(plan, stores[plan.Source.Project])
+		sourceRetired := specTransferSourceRetired(plan, affected[plan.Source.Project].root)
 		if currentDigest == plan.DestinationStageDigest {
 			// A previous run has already made the destination non-executable.
 		} else if currentDigest == plan.DestinationFinalDigest && sourceRetired {
@@ -1905,13 +1860,13 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 			return status, specTransferError("compare-and-swap-conflict")
 		}
 	} else if os.IsNotExist(err) && !plan.DestinationExists {
-		sourceStore := stores[plan.Source.Project]
-		sourcePath := filepath.Join(sourceStore.Root, filepath.FromSlash(plan.SourcePath))
+		sourceProject := affected[plan.Source.Project]
+		sourcePath := filepath.Join(sourceProject.root, filepath.FromSlash(plan.SourcePath))
 		sourceRaw, err := os.ReadFile(sourcePath)
 		if err != nil || digestHex(sourceRaw) != plan.SourceDigest {
 			return status, specTransferError("source-changed-before-stage")
 		}
-		sourceSpec, err := Specs(sourceStore).Get(plan.Source.Slug)
+		sourceSpec, err := sourceProject.specs.Get(plan.Source.Slug)
 		if err != nil {
 			return status, specTransferError("source-spec-unavailable")
 		}
@@ -1935,7 +1890,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 	}
 	for _, id := range plan.AffectedProjects {
 		files := uniqueStrings(filesByProject[id])
-		if err := recordTransferReceipt(stores[id].Root, plan, id, "prepared", files); err != nil {
+		if err := recordTransferReceipt(affected[id].root, plan, id, "prepared", files); err != nil {
 			return status, err
 		}
 	}
@@ -1945,10 +1900,10 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		}
 	}
 
-	sourceStore := stores[plan.Source.Project]
-	sourcePath := filepath.Join(sourceStore.Root, filepath.FromSlash(plan.SourcePath))
-	archivePath := filepath.Join(transferOperationDir(sourceStore.Root, plan.OperationID), "source-spec.md")
-	if err := transferPathClean(NativeFiles(), sourceStore.Root, filepath.ToSlash(strings.TrimPrefix(archivePath, sourceStore.Root+string(filepath.Separator)))); err != nil {
+	sourceProject := affected[plan.Source.Project]
+	sourcePath := filepath.Join(sourceProject.root, filepath.FromSlash(plan.SourcePath))
+	archivePath := filepath.Join(transferOperationDir(sourceProject.root, plan.OperationID), "source-spec.md")
+	if err := transferPathClean(NativeFiles(), sourceProject.root, filepath.ToSlash(strings.TrimPrefix(archivePath, sourceProject.root+string(filepath.Separator)))); err != nil {
 		return status, err
 	}
 	sourceCurrent, err := os.ReadFile(sourcePath)
@@ -1974,9 +1929,9 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 			return status, specTransferError("source-history-unavailable")
 		}
 	}
-	redirectPath := sourceRedirectPath(sourceStore.Root, plan.Source.Slug)
-	redirectRel, _ := filepath.Rel(sourceStore.Root, redirectPath)
-	if err := transferPathClean(NativeFiles(), sourceStore.Root, filepath.ToSlash(redirectRel)); err != nil {
+	redirectPath := sourceRedirectPath(sourceProject.root, plan.Source.Slug)
+	redirectRel, _ := filepath.Rel(sourceProject.root, redirectPath)
+	if err := transferPathClean(NativeFiles(), sourceProject.root, filepath.ToSlash(redirectRel)); err != nil {
 		return status, err
 	}
 	redirect := planRedirectBytes(plan, plan.OperationID)
@@ -1989,10 +1944,10 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 	// The source no longer answers for the spec, so its requests stop
 	// answering for it too. Idempotent per operation: a resumed transfer
 	// re-records nothing.
-	if err := invalidateTransferredActions(sourceStore, plan); err != nil {
+	if err := invalidateTransferredActions(sourceHistory, sourceWriter, plan); err != nil {
 		return status, err
 	}
-	if err := recordTransferReceipt(sourceStore.Root, plan, plan.Source.Project, "source-retired", []string{plan.SourcePath, filepath.ToSlash(filepath.Join(".pose", "transfers", plan.OperationID, "source-spec.md")), filepath.ToSlash(filepath.Join(".pose", "transfers", "redirects", plan.Source.Slug+".json"))}); err != nil {
+	if err := recordTransferReceipt(sourceProject.root, plan, plan.Source.Project, "source-retired", []string{plan.SourcePath, filepath.ToSlash(filepath.Join(".pose", "transfers", plan.OperationID, "source-spec.md")), filepath.ToSlash(filepath.Join(".pose", "transfers", "redirects", plan.Source.Slug+".json"))}); err != nil {
 		return status, err
 	}
 	if failAfter != nil {
@@ -2022,7 +1977,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 		return status, specTransferError("compare-and-swap-conflict")
 	}
 	for _, id := range plan.AffectedProjects {
-		if err := recordTransferReceipt(stores[id].Root, plan, id, "activated", filesByProject[id]); err != nil {
+		if err := recordTransferReceipt(affected[id].root, plan, id, "activated", filesByProject[id]); err != nil {
 			return status, err
 		}
 	}
@@ -2031,7 +1986,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 			return status, err
 		}
 	}
-	return ReadSpecTransferStatus(destinationStore, plan.OperationID, plan.Destination.Project)
+	return ReadSpecTransferStatus(destinationProject.root, plan.OperationID, plan.Destination.Project)
 }
 
 func recordTransferReceipt(root string, plan SpecTransferPlan, projectID, phase string, files []string) error {
@@ -2065,8 +2020,8 @@ func transferContains(values []string, value string) bool {
 }
 
 // transferActionDispositions lists the source spec's requests in id order.
-func transferActionDispositions(store Store, source ArtifactRef) ([]SpecTransferAction, error) {
-	views, err := store.ListActionRequests()
+func transferActionDispositions(history ActionHistory, source ArtifactRef) ([]SpecTransferAction, error) {
+	views, err := history.ListActionRequests()
 	if err != nil {
 		return nil, specTransferError("action-requests-unreadable")
 	}
@@ -2089,14 +2044,14 @@ func transferActionDispositions(store Store, source ArtifactRef) ([]SpecTransfer
 
 // invalidateTransferredActions appends an invalidation to every request the
 // plan marks invalidate-in-source.
-func invalidateTransferredActions(store Store, plan SpecTransferPlan) error {
+func invalidateTransferredActions(history ActionHistory, writer ActionWriter, plan SpecTransferPlan) error {
 	// A request opened after the preview is not in the plan; moving the spec
 	// would leave it answering for a spec the source no longer owns.
 	planned := map[string]bool{}
 	for _, action := range plan.ActionRequests {
 		planned[action.ID] = true
 	}
-	current, err := transferActionDispositions(store, plan.Source)
+	current, err := transferActionDispositions(history, plan.Source)
 	if err != nil {
 		return err
 	}
@@ -2112,7 +2067,7 @@ func invalidateTransferredActions(store Store, plan SpecTransferPlan) error {
 		event := ActionEvent{Type: ActionEventInvalidated, Actor: "agent:pose-spec-transfer", Execution: plan.OperationID,
 			Reason:         "spec transferred to " + plan.Destination.String() + "; this request and any answer stay with the source project and grant nothing in the destination",
 			IdempotencyKey: "transfer:" + plan.OperationID + ":" + action.ID}
-		if _, err := store.appendActionEvent(action.ID, event, -1, engineEffects().Now()); err != nil && !errors.Is(err, ErrActionNotOpen) {
+		if _, err := writer.appendActionEvent(action.ID, event, -1, engineEffects().Now()); err != nil && !errors.Is(err, ErrActionNotOpen) {
 			return specTransferError("action-request-invalidation-failed")
 		}
 	}

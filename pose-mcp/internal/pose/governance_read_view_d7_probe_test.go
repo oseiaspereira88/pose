@@ -85,7 +85,7 @@ func TestGovernanceReadViewD7ProbeContainmentPreservesUnavailableCause(t *testin
 	for _, failPath := range []string{root, path} {
 		t.Run(filepath.Base(failPath), func(t *testing.T) {
 			store := Store{Root: root, FS: d7ProbeContainmentFiles{Files: NativeFiles(), failPath: failPath, cause: errGovernanceReadViewBudget}}
-			_, err := listedReader(store.fsys(), store.Root, store.observeReviewSpecBody).Read(Spec{Slug: "fixture", Path: path}, nil)
+			_, err := listedReader(FilesOrNative(store.FS), store.Root, reviewReaderFor(store.Root, store.FS, store.capture.view, store.Federation).observeReviewSpecBody).Read(Spec{Slug: "fixture", Path: path}, nil)
 			if !errors.Is(err, errGovernanceReadViewBudget) || strings.Contains(err.Error(), "escapes project") {
 				t.Fatalf("unavailable containment was misclassified or lost its cause: %v", err)
 			}
@@ -100,7 +100,7 @@ func TestGovernanceReadViewD7ProbeContainmentPreservesUnavailableCause(t *testin
 		t.Fatal(err)
 	}
 	store := Store{Root: root}
-	if _, err := listedReader(store.fsys(), root, store.observeReviewSpecBody).Read(Spec{Slug: "escape", Path: link}, nil); err == nil || !strings.Contains(err.Error(), "escapes project") {
+	if _, err := listedReader(FilesOrNative(store.FS), root, reviewReaderFor(store.Root, store.FS, store.capture.view, store.Federation).observeReviewSpecBody).Read(Spec{Slug: "escape", Path: link}, nil); err == nil || !strings.Contains(err.Error(), "escapes project") {
 		t.Fatalf("actual escaping link was not refused as an escape: %v", err)
 	}
 }
@@ -144,21 +144,21 @@ func d7ProbeCoordinatorRoot(t *testing.T) (string, string) {
 func TestGovernanceReadViewD7ProbeSaturatedCoordinatorDoesNotConsumeScopeBudget(t *testing.T) {
 	root, path := d7ProbeCoordinatorRoot(t)
 	count := 0
-	err := (Store{Root: root}).WithReviewCoordinator(func(coordinator Store) error {
+	err := WithReviewCoordinator(Store{Root: root}, func(coordinator Store) error {
 		// Warm the bounded catalog before admitting independent scopes. Simulate
 		// previous coordinator consumption with counters, not huge allocations.
-		if err := coordinator.WithReviewScopeOperationView(func(Store) error { return nil }); err != nil {
+		if err := WithReviewScopeOperationView(coordinator, func(Store) error { return nil }); err != nil {
 			return err
 		}
-		rv, _ := governanceReadViewFromFiles(coordinator.fsys())
+		rv, _ := governanceReadViewFromFiles(FilesOrNative(coordinator.FS))
 		rv.operation.budgetMu.Lock()
 		rv.operation.inputBytes = governanceReadViewMaxInputBytes - 8
 		rv.operation.metadataBytes = governanceReadViewMaxMetadata - 8
 		rv.operation.records = governanceReadViewMaxRecords - 1
 		rv.operation.budgetMu.Unlock()
 		for i := 0; i < 2; i++ {
-			if err := coordinator.WithReviewScopeOperationView(func(scope Store) error {
-				raw, err := scope.fsys().ReadFile(path)
+			if err := WithReviewScopeOperationView(coordinator, func(scope Store) error {
+				raw, err := FilesOrNative(scope.FS).ReadFile(path)
 				if err == nil && len(raw) != 32 {
 					return fmt.Errorf("scope returned %d bytes", len(raw))
 				}
@@ -181,17 +181,17 @@ func TestGovernanceReadViewD7ProbeScopeLossDoesNotPoisonHealthySibling(t *testin
 	root, path := d7ProbeCoordinatorRoot(t)
 	var scopeLoss error
 	healthy := false
-	err := (Store{Root: root}).WithReviewCoordinator(func(coordinator Store) error {
-		scopeLoss = coordinator.WithReviewScopeOperationView(func(scope Store) error {
-			rv, _ := governanceReadViewFromFiles(scope.fsys())
+	err := WithReviewCoordinator(Store{Root: root}, func(coordinator Store) error {
+		scopeLoss = WithReviewScopeOperationView(coordinator, func(scope Store) error {
+			rv, _ := governanceReadViewFromFiles(FilesOrNative(scope.FS))
 			rv.operation.budgetMu.Lock()
 			rv.operation.records = governanceReadViewMaxRecords
 			rv.operation.budgetMu.Unlock()
-			_, err := scope.fsys().ReadFile(path)
+			_, err := FilesOrNative(scope.FS).ReadFile(path)
 			return err
 		})
-		siblingErr := coordinator.WithReviewScopeOperationView(func(scope Store) error {
-			_, err := scope.fsys().ReadFile(path)
+		siblingErr := WithReviewScopeOperationView(coordinator, func(scope Store) error {
+			_, err := FilesOrNative(scope.FS).ReadFile(path)
 			healthy = err == nil
 			return err
 		})
@@ -204,8 +204,8 @@ func TestGovernanceReadViewD7ProbeScopeLossDoesNotPoisonHealthySibling(t *testin
 
 // The registry is an operation input, not a file in any one root. Inject its
 // final observation at the same boundary used by the production wrappers.
-func injectGovernanceRegistryAudit(store Store, mode string) {
-	view, _ := governanceReadViewFromFiles(store.fsys())
+func injectGovernanceRegistryAudit(root string, files Files, mode string) {
+	view, _ := governanceReadViewFromFiles(FilesOrNative(files))
 	op := view.operation
 	op.mu.Lock()
 	roots := map[string]string{}
@@ -215,7 +215,7 @@ func injectGovernanceRegistryAudit(store Store, mode string) {
 	conflicts := cloneBoolMap(op.initialConflicts)
 	op.currentRoots = func() (map[string]string, map[string]bool, bool) {
 		if mode == "changed" {
-			roots["proj.added"] = filepath.Join(store.Root, "added-root")
+			roots["proj.added"] = filepath.Join(root, "added-root")
 		}
 		if mode == "conflict" {
 			conflicts[op.mainProject] = true
@@ -242,13 +242,13 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 					if selected == "once" {
 						selected = "changed"
 					}
-					injectGovernanceRegistryAudit(s, selected)
+					injectGovernanceRegistryAudit(s.Root, s.FS, selected)
 				}
 				var metadata *ReadViewMetadata
 				var approved, fresh, terminal bool
 				if gate == "review" {
 					value, err := withGovernanceReviewReadView(store, "review", func(s Store) (ReviewEvaluation, error) {
-						result, err := s.ReviewCheck("spec:backend")
+						result, err := ReviewChecks(s).ReviewCheck("spec:backend")
 						inject(s)
 						return result, err
 					}, applyReviewReadView)
@@ -258,7 +258,7 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 					metadata, approved, fresh = value.ReadView, value.Approved, value.Fresh
 				} else {
 					value, err := withGovernanceReviewReadView(store, "closeout", func(s Store) (CloseoutState, error) {
-						result, err := s.getCloseoutState("spec:backend", true)
+						result, err := Closeouts(s).getCloseoutState("spec:backend", true)
 						inject(s)
 						return result, err
 					}, func(v *CloseoutState, m *ReadViewMetadata, a governanceReadViewAudit) {
@@ -306,19 +306,19 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 func TestGovernanceReadViewRegistryFinalAuditBindsIdentity(t *testing.T) {
 	root, path := d7ProbeCoordinatorRoot(t)
 	store := Store{Root: root}
-	base, view := store.beginGovernanceReadView(true)
-	shared := base.withGovernanceReadView(view, "projection")
-	if _, err := shared.fsys().ReadFile(path); err != nil {
+	base, view := beginGovernanceReadView(store, true)
+	shared := view.bindProducer(base, "projection")
+	if _, err := FilesOrNative(shared.FS).ReadFile(path); err != nil {
 		t.Fatal(err)
 	}
 	audit := view.audit()
-	before, _ := view.metadata(base.FederatedProjectID, "fixture-revision", "legacy", audit)
+	before, _ := view.metadata(base.Federation.ProjectID, "fixture-revision", "legacy", audit)
 	if before.Freshness != ReadViewFreshnessCurrent {
 		t.Fatalf("stable registry fixture was not current: %+v", before)
 	}
-	injectGovernanceRegistryAudit(shared, "changed")
+	injectGovernanceRegistryAudit(shared.Root, shared.FS, "changed")
 	audit = view.audit()
-	after, _ := view.metadata(base.FederatedProjectID, "fixture-revision", "legacy", audit)
+	after, _ := view.metadata(base.Federation.ProjectID, "fixture-revision", "legacy", audit)
 	if !audit.ChangedProducers["projection"] || after.Freshness != ReadViewFreshnessUnknown || after.ID == before.ID {
 		t.Fatalf("registry audit not bound into metadata identity: before=%+v after=%+v audit=%+v", before, after, audit)
 	}
@@ -332,18 +332,18 @@ func TestGovernanceReadViewRegistryFinalAuditReachesProjection(t *testing.T) {
 			previous := actionRequestObligationSource
 			t.Cleanup(func() { actionRequestObligationSource = previous })
 			calls := 0
-			actionRequestObligationSource = func(s Store, _ string, _ []Spec, _ bool, _ *Coverage) ([]Obligation, error) {
+			actionRequestObligationSource = func(s actionProjection, _ string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
 				calls++
 				if mode != "stable" && !(mode == "once" && calls > 1) {
 					selected := mode
 					if selected == "once" {
 						selected = "changed"
 					}
-					injectGovernanceRegistryAudit(s, selected)
+					injectGovernanceRegistryAudit(s.root, s.files, selected)
 				}
 				return nil, nil
 			}
-			report, err := store.ProjectObligations(ObligationQuery{})
+			report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 			if err != nil {
 				t.Fatal(err)
 			}

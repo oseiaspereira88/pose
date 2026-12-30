@@ -57,9 +57,9 @@ func TestGovernanceRootVectorFilesRouting(t *testing.T) {
 	}
 	parentFS := &governanceGuardTestFilesWrapper{Files: NativeFiles()}
 	nestedFS := &governanceGuardTestFilesWrapper{Files: NativeFiles()}
-	v := newGovernanceRootVectorFiles(map[string]Store{
-		"parent": {Root: parent, FS: parentFS},
-		"nested": {Root: nested, FS: nestedFS},
+	v := newGovernanceRootVectorFiles(guardedProjects{
+		"parent": {root: parent, inputs: readContinuation{files: parentFS}},
+		"nested": {root: nested, inputs: readContinuation{files: nestedFS}},
 	}, "parent").(*governanceRootVectorFiles)
 	for _, tt := range []struct {
 		name string
@@ -104,7 +104,7 @@ func TestGovernanceRootVectorFilesRetainsReleasedGuard(t *testing.T) {
 	var retained Files
 	path := filepath.Join(store.Root, ".pose", "guarded.txt")
 	err := WithGovernanceWriteGuard("test.root-vector", []Store{store}, func(guarded []Store) error {
-		retained = newGovernanceRootVectorFiles(map[string]Store{"local": guarded[0]}, "local")
+		retained = newGovernanceRootVectorFiles(guardedProjects{"local": guardedProjectFor(guarded[0])}, "local")
 		return retained.WriteFile(path, []byte("guarded"), 0o600)
 	})
 	if err != nil {

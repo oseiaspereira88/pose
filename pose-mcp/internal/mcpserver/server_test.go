@@ -63,7 +63,7 @@ func (f *fakeReporter) PostEvent(_ context.Context, _ string, evtType string, _ 
 func newTestServerWithReporter(t *testing.T, r Reporter) *httptest.Server {
 	t.Helper()
 	root := t.TempDir()
-	ts := httptest.NewServer(New(pose.Store{Root: root}).WithReporter(r).Handler("", ""))
+	ts := httptest.NewServer(New(root).WithReporter(r).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts
 }
@@ -91,7 +91,7 @@ func newTestServer(t *testing.T, token string) *httptest.Server {
 	write(".pose/policy/review.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"}}`)
 	write(".pose/review-profiles/spec-closeout.json", `{"schema_version":1,"id":"spec-closeout","version":1,"scope":"spec","criteria":[{"id":"correctness","description":"reviewed"}]}`)
 
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler(token, ""))
+	ts := httptest.NewServer(New(root).Handler(token, ""))
 	t.Cleanup(ts.Close)
 	return ts
 }
@@ -199,7 +199,7 @@ func TestUsageRecordsMCPDispatchAndExcludesItsOwnQuery(t *testing.T) {
 	if err := os.WriteFile(workflow, []byte("# Feature\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	if _, err := server.dispatch(context.Background(), "pose_get_workflow", json.RawMessage(`{"name":"feature"}`)); err != nil {
 		t.Fatalf("dispatch workflow: %v", err)
 	}
@@ -226,7 +226,7 @@ func TestUsageMCPReportsHumanVerdictsBesideAutomaticCounts(t *testing.T) {
 	if err := usagepkg.RecordVerdict(root, usagepkg.VerdictInput{Tool: "pose_check", FindingID: "rule-a", Disposition: "false-positive", Reason: "Reviewed in project", By: "reviewer"}); err != nil {
 		t.Fatal(err)
 	}
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	out, err := server.dispatch(context.Background(), "pose_usage", json.RawMessage(`{"since_days":0,"tool":"pose_check"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -556,7 +556,7 @@ func TestGetSSE(t *testing.T) {
 // the stream resumes live.
 func TestGetSSE_ResumesFromLastEventID(t *testing.T) {
 	root := t.TempDir()
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	ts := httptest.NewServer(server.Handler("", ""))
 	t.Cleanup(ts.Close)
 
@@ -1067,5 +1067,69 @@ func TestAdminRefresh_IndependentFromGeneralToken(t *testing.T) {
 	defer resp.Body.Close()
 	if resp.StatusCode != http.StatusOK {
 		t.Fatalf("status = %d, want 200", resp.StatusCode)
+	}
+}
+
+func TestMarkdownCatalogueMCP(t *testing.T) {
+	for _, tc := range []struct{ tool, arg, key, dir string }{
+		{"pose_get_workflow", "name", "workflows", ".pose/workflows"},
+		{"pose_get_rules", "domain", "rules", ".pose/rules"},
+		{"pose_get_skill", "name", "skills", ".agents/skills"},
+	} {
+		t.Run(tc.tool, func(t *testing.T) {
+			root := t.TempDir()
+			ts := httptest.NewServer(New(root).Handler("", ""))
+			t.Cleanup(ts.Close)
+			call := func(name string, wantErr bool) map[string]any {
+				t.Helper()
+				args := map[string]string{}
+				if name != "" {
+					args[tc.arg] = name
+				}
+				raw, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": tc.tool, "arguments": args}})
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, out := post(t, ts, string(raw))
+				if out.Error != nil || (out.Result["isError"] == true) != wantErr {
+					t.Fatalf("%q: %+v", name, out)
+				}
+				content, _ := out.Result["structuredContent"].(map[string]any)
+				return content
+			}
+			call("", true)
+			for _, name := range []string{"zeta", "_base", "README"} {
+				path := filepath.Join(root, tc.dir, name+".md")
+				if tc.key == "skills" {
+					path = filepath.Join(root, tc.dir, name, "SKILL.md")
+				}
+				if err := os.MkdirAll(filepath.Dir(path), 0755); err != nil {
+					t.Fatal(err)
+				}
+				if tc.key == "skills" && name == "README" {
+					continue
+				}
+				if err := os.WriteFile(path, []byte("# "+name+"\n\nTexto.\n"), 0644); err != nil {
+					t.Fatal(err)
+				}
+			}
+			list := call("", false)
+			items, ok := list[tc.key].([]any)
+			if !ok || len(items) != 2 || list["count"] != float64(2) {
+				t.Fatal(list)
+			}
+			for i, name := range []string{"_base", "zeta"} {
+				item := items[i].(map[string]any)
+				if _, hasBody := item["body"]; hasBody || item["name"] != name || item["title"] != name {
+					t.Fatal(item)
+				}
+				one := call(name, false)
+				if one["body"] != "# "+name+"\n\nTexto.\n" || one["path"] != item["path"] {
+					t.Fatal(one)
+				}
+			}
+			call("../escape", true)
+			call("missing", true)
+		})
 	}
 }

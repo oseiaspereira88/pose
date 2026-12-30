@@ -28,7 +28,7 @@ func resumableRunFixture(t *testing.T) runProvenanceFixture {
 // continuation as its result, and runs nothing.
 func TestRunContinuityALosingResumeReturnsTheRecordedContinuation(t *testing.T) {
 	f := resumableRunFixture(t)
-	plan, err := f.store.PlanReviewResume(f.run.RunID)
+	plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -36,11 +36,11 @@ func TestRunContinuityALosingResumeReturnsTheRecordedContinuation(t *testing.T) 
 	defer func() { beforeContinuationTake = func() {} }()
 	beforeContinuationTake = func() {
 		beforeContinuationTake = func() {}
-		other, err := f.store.PlanReviewResume(f.run.RunID)
+		other, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 		if err != nil {
 			t.Fatal(err)
 		}
-		if winner, err = f.store.RunReviewDispatch(other, time.Now); err != nil {
+		if winner, err = DispatchRuns(f.store).RunReviewDispatch(other, time.Now); err != nil {
 			t.Fatal(err)
 		}
 		dir, _ := reviewRunRuntimeDirPath(runtimeSourceOf(f.run))
@@ -49,7 +49,7 @@ func TestRunContinuityALosingResumeReturnsTheRecordedContinuation(t *testing.T) 
 		}
 		t.Cleanup(func() { os.Remove(dir) })
 	}
-	got, err := f.store.RunReviewDispatch(plan, time.Now)
+	got, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || winner.RunID == "" || got.RunID != winner.RunID {
 		t.Fatalf("the losing resume: %s %v, winner %s", got.RunID, err, winner.RunID)
 	}
@@ -59,7 +59,7 @@ func TestRunContinuityALosingResumeReturnsTheRecordedContinuation(t *testing.T) 
 // the directory this continuation took and reports the other as pending.
 func TestRunContinuityALostClaimReleasesTheDirectory(t *testing.T) {
 	f := resumableRunFixture(t)
-	plan, err := f.store.PlanReviewResume(f.run.RunID)
+	plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -70,7 +70,7 @@ func TestRunContinuityALostClaimReleasesTheDirectory(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	_, err = f.store.RunReviewDispatch(plan, time.Now)
+	_, err = DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	var pending *PendingReviewContinuation
 	if !errors.As(err, &pending) {
 		t.Fatalf("a lost claim: %v", err)
@@ -112,7 +112,8 @@ func TestRunContinuityACancelledTakeReturnsItsContext(t *testing.T) {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := Store{Root: t.TempDir()}.takeContinuationRuntimeDir(ctx, DispatchPlan{predecessor: &prior})
+	reader := Store{Root: t.TempDir()}
+	_, err := takeContinuationRuntimeDir(reader.Root, ReviewRuns(reader).ReadReviewRuns, ctx, DispatchPlan{predecessor: &prior})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("a cancelled take: %v", err)
 	}

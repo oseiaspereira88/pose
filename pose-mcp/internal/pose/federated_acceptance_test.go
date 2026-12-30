@@ -127,7 +127,7 @@ func federatedTestComposedRoadmapSourceWithEvidence(t *testing.T, projectID, obs
 	} else if observation == "outside" {
 		evidenceHead = strings.Repeat("f", 40)
 	}
-	graph, err := store.GetDeliveryIntegrity("")
+	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -149,14 +149,14 @@ func federatedTestComposedRoadmapSourceWithEvidence(t *testing.T, projectID, obs
 		t.Fatal(err)
 	}
 	sourceResolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: projectID})}
-	store.FederatedProjectID, store.FederatedResolver = projectID, &sourceResolver
+	store.Federation.ProjectID, store.Federation.Resolver = projectID, &sourceResolver
 	now := time.Date(2026, 9, 24, 12, 0, 0, 0, time.UTC)
 	for _, scope := range []string{"spec:backend", "milestone:component/core", "roadmap:component"} {
-		bundle, err := store.SealReviewBundle(scope, now)
+		bundle, err := Sealer(store).SealReviewBundle(scope, now)
 		if err != nil {
 			t.Fatalf("seal %s bundle: %v; blockers=%v", scope, err, bundle.Blockers)
 		}
-		attestation, pending, err := store.prepareReviewAttestation(bundle.BundleID, "agent:fixture-review", now.Add(time.Minute))
+		attestation, pending, err := reviewPreparationFor(store).prepareReviewAttestation(bundle.BundleID, "agent:fixture-review", now.Add(time.Minute))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -164,7 +164,7 @@ func federatedTestComposedRoadmapSourceWithEvidence(t *testing.T, projectID, obs
 			attestation.Criteria = append(attestation.Criteria, ReviewCriterion{ID: item.Criterion, Disposition: "passed", Evidence: "integration:validate-backend", Rationale: "the fixture reviewer inspected the sealed outcome"})
 		}
 		attestation.Decision = "approved"
-		if _, err := store.RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
+		if _, err := Attestations(store).RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
 			t.Fatalf("record %s attestation: %v", scope, err)
 		}
 	}
@@ -205,7 +205,7 @@ status: active
 	}
 	federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := (Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -221,7 +221,7 @@ func TestFederatedLocalArtifactRevisionsSurviveEvidenceCommit(t *testing.T) {
 	federatedTestProject(t, root, "coordinator")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: "coordinator"})}
 	store := Store{Root: root}
-	before, err := store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	before, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -231,7 +231,7 @@ func TestFederatedLocalArtifactRevisionsSurviveEvidenceCommit(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/results/evidence.json", "{}\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "record unrelated evidence")
-	after, err := store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	after, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -264,7 +264,7 @@ func TestFederatedAcceptanceCarriedForwardProof(t *testing.T) {
 			}
 			federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 			resolver := federatedTestResolver("coordinator", "source", parent, source)
-			report, err := (Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+			report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -283,7 +283,7 @@ func TestFederatedAcceptanceCarriedForwardProof(t *testing.T) {
 				if !found {
 					t.Fatalf("manifest omitted post-subject carried evidence: %+v", report.Manifest)
 				}
-				verification, err := (Store{Root: source}).VerifyReviewBundle("spec:backend")
+				verification, err := Verification(Store{Root: source}).VerifyReviewBundle("spec:backend")
 				if err != nil || verification.Bundle == nil {
 					t.Fatalf("source bundle unavailable: %v", err)
 				}
@@ -327,14 +327,14 @@ func TestFederatedAcceptanceComposesReviewedSiblingRoadmapAndStalesOnSourceRevis
 	federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
 	store := Store{Root: parent}
-	report, err := store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !report.Ready || len(report.Manifest.Dependencies) != 3 {
 		t.Fatalf("valid reviewed source roadmap did not compose: %+v", report)
 	}
-	closeout, err := store.GetCloseoutStateWithFederatedAcceptance("roadmap:program", "coordinator", resolver)
+	closeout, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("roadmap:program", "coordinator", resolver)
 	if err != nil || closeout.FederatedAcceptance == nil || !closeout.FederatedAcceptance.Ready {
 		t.Fatalf("closeout did not expose the same current federated composition: state=%+v err=%v", closeout, err)
 	}
@@ -351,7 +351,7 @@ func TestFederatedAcceptanceComposesReviewedSiblingRoadmapAndStalesOnSourceRevis
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: done\n---\n\n## Outcome\nChanged after consumer adoption.\n")
 	federatedTestGit(t, source, "add", "--all")
 	federatedTestGit(t, source, "commit", "-q", "-m", "change selected source revision")
-	report, err = store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err = AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -391,42 +391,42 @@ func TestFederatedManifestIsSealedAndInvalidatesCoordinatorReview(t *testing.T) 
 	resolver.Authorize = func(projectID string) bool {
 		return projectID == "coordinator" || projectID == "source" && sourceAuthorized
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 	now := time.Date(2026, 9, 24, 13, 0, 0, 0, time.UTC)
 	for _, scope := range []string{"spec:backend", "milestone:program/core", "roadmap:program"} {
-		bundle, err := store.SealReviewBundle(scope, now)
+		bundle, err := Sealer(store).SealReviewBundle(scope, now)
 		if err != nil {
 			t.Fatalf("seal coordinator %s bundle: %v; blockers=%v", scope, err, bundle.Blockers)
 		}
 		attestation := approvedBundleAttestation(bundle, "agent:coordinator-review")
 		attestation.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-		if _, err := store.RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
+		if _, err := Attestations(store).RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
 			t.Fatalf("attest coordinator %s bundle: %v", scope, err)
 		}
 	}
-	first, err := store.VerifyReviewBundle("roadmap:program")
+	first, err := Verification(store).VerifyReviewBundle("roadmap:program")
 	if err != nil || !first.Fresh || !first.Approved || first.Bundle == nil || first.Bundle.Payload.FederatedManifest == nil {
 		t.Fatalf("coordinator bundle did not seal current federated snapshot: verification=%+v err=%v", first, err)
 	}
 	firstManifestDigest := first.Bundle.Payload.FederatedManifest.Digest
 	sourceAuthorized = false
-	revoked, err := store.VerifyReviewBundle("roadmap:program")
+	revoked, err := Verification(store).VerifyReviewBundle("roadmap:program")
 	if err != nil || revoked.Fresh || revoked.Approved {
 		t.Fatalf("authorization revocation did not invalidate coordinator review: verification=%+v err=%v", revoked, err)
 	}
 	sourceAuthorized = true
-	restored, err := store.VerifyReviewBundle("roadmap:program")
+	restored, err := Verification(store).VerifyReviewBundle("roadmap:program")
 	if err != nil || !restored.Fresh || !restored.Approved {
 		t.Fatalf("restored authorization did not restore the unchanged sealed snapshot: verification=%+v err=%v", restored, err)
 	}
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: done\n---\n\n## Milestone: core\n- specs: backend\n\n## Outcome\nThe selected source outcome changed.\n")
 	federatedTestGit(t, source, "add", "--all")
 	federatedTestGit(t, source, "commit", "-q", "-m", "change reviewed source outcome")
-	second, err := store.PrepareReviewBundle("roadmap:program")
+	second, err := Bundles(store).PrepareReviewBundle("roadmap:program")
 	if err != nil {
 		t.Fatal(err)
 	}
-	stale, err := store.VerifyReviewBundle("roadmap:program")
+	stale, err := Verification(store).VerifyReviewBundle("roadmap:program")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -456,7 +456,7 @@ func TestFederatedRoadmapRejectsMixedProjectCycles(t *testing.T) {
 	federatedTestWrite(t, parent, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\nconsumes: xref:source/roadmap:component\n---\n")
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: active\nconsumes: xref:coordinator/roadmap:program\n---\n")
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := (Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -472,7 +472,7 @@ func TestFederatedRoadmapRejectsSelfReferenceThroughProjectAlias(t *testing.T) {
 		DefaultRoot: root, DefaultProjectID: "coordinator",
 		Explicit: map[string]string{"alias": root},
 	})}
-	report, err := (Store{Root: root}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(Store{Root: root}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -487,7 +487,7 @@ func TestFederatedRoadmapRejectsDuplicateActiveOwnership(t *testing.T) {
 	federatedTestWrite(t, source, ".pose/specs/engine.md", "---\nslug: engine\nstatus: done\n---\n")
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: active\n---\n## Milestone: current\n- specs: engine\n")
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := (Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -542,14 +542,14 @@ func TestFederatedGitlinkPinChecksNestedRevisionAndAllowsSiblingProjects(t *test
 	federatedTestGit(t, parent, "commit", "-q", "-m", "parent base")
 	federatedTestGit(t, parent, "update-index", "--add", "--cacheinfo", "160000,"+nestedHead+",vendor/dep")
 	federatedTestGit(t, parent, "commit", "-q", "-m", "pin child gitlink")
-	if !federatedGitlinkMatches(Store{Root: parent}, Store{Root: nested}, nestedHead) {
+	if !federatedGitlinkMatches(parent, nested, nestedHead) {
 		t.Fatal("nested submodule matching its selected revision was rejected")
 	}
 	wrongHead := strings.Repeat("0", len(nestedHead))
-	if federatedGitlinkMatches(Store{Root: parent}, Store{Root: nested}, wrongHead) {
+	if federatedGitlinkMatches(parent, nested, wrongHead) {
 		t.Fatal("nested submodule accepted a revision different from its gitlink")
 	}
-	if !federatedGitlinkMatches(Store{Root: parent}, Store{Root: child}, childHead) {
+	if !federatedGitlinkMatches(parent, child, childHead) {
 		t.Fatal("explicitly selected sibling project was incorrectly required to have a gitlink")
 	}
 }
@@ -578,7 +578,7 @@ func TestFederatedProjectTrustRejectsUncommittedContractInputs(t *testing.T) {
 
 func TestLegacyReviewBundlePayloadOmitsFederatedManifest(t *testing.T) {
 	_, store := reviewBundleFixture(t)
-	bundle, err := store.PrepareReviewBundle("spec:backend")
+	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -648,9 +648,9 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	resolver.Authorize = func(projectID string) bool {
 		return projectID == "coordinator" || projectID == "source" && sourceAuthorized
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 
-	report, applies, err := store.FederatedSpecAcceptance("coordinator", "backend", resolver)
+	report, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "backend", resolver)
 	if err != nil || !applies || !report.Ready {
 		t.Fatalf("trusted external dependency did not compose: applies=%v report=%+v err=%v", applies, report, err)
 	}
@@ -659,7 +659,7 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	}
 
 	now := time.Date(2026, 9, 26, 12, 0, 0, 0, time.UTC)
-	bundle, err := store.SealReviewBundle("spec:backend", now)
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatalf("seal consumer spec: %v; blockers=%v", err, bundle.Blockers)
 	}
@@ -668,33 +668,33 @@ func TestFederatedSpecAcceptanceBlocksRevokedTrustAndStalesReview(t *testing.T) 
 	}
 	attestation := approvedBundleAttestation(bundle, "agent:consumer-review")
 	attestation.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-	if _, err := store.RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
 		t.Fatalf("attest consumer spec: %v", err)
 	}
-	if verification, err := store.VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
+	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
 		t.Fatalf("approved consumer review is not fresh: %+v err=%v", verification, err)
 	}
-	closeout, err := store.GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
+	closeout, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
 	if err != nil || closeout.FederatedAcceptance == nil || !closeout.FederatedAcceptance.Ready {
 		t.Fatalf("trusted closeout did not expose ready federation: %+v err=%v", closeout, err)
 	}
 
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	closeout, err = store.GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
+	closeout, err = Closeouts(store).GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
 	if err != nil || closeout.Terminal || !strings.Contains(strings.Join(closeout.Blockers, " "), "xref:source/spec:backend:consumer-trust-not-adopted") {
 		t.Fatalf("revoked trust did not block spec closeout: %+v err=%v", closeout, err)
 	}
-	if verification, err := store.VerifyReviewBundle("spec:backend"); err != nil || verification.Fresh || verification.Approved {
+	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || verification.Fresh || verification.Approved {
 		t.Fatalf("revoked trust did not stale the approved spec review: %+v err=%v", verification, err)
 	}
 
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{"source": trust})
-	if verification, err := store.VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
+	if verification, err := Verification(store).VerifyReviewBundle("spec:backend"); err != nil || !verification.Fresh || !verification.Approved {
 		t.Fatalf("restored trust did not restore the sealed review: %+v err=%v", verification, err)
 	}
 
 	sourceAuthorized = false
-	closeout, err = store.GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
+	closeout, err = Closeouts(store).GetCloseoutStateWithFederatedAcceptance("spec:backend", "coordinator", resolver)
 	if err != nil || !strings.Contains(strings.Join(closeout.Blockers, " "), "unauthorized-project") {
 		t.Fatalf("unauthorized source did not block spec closeout: %+v err=%v", closeout, err)
 	}
@@ -704,15 +704,15 @@ func TestFederatedSpecAcceptanceWithoutRootsBlocksInsteadOfFailing(t *testing.T)
 	root, _, store, _ := federatedTestSpecConsumer(t)
 	_ = root
 	empty := ArtifactResolver{}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &empty
-	closeout, err := store.GetCloseoutState("spec:backend")
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &empty
+	closeout, err := Closeouts(store).GetCloseoutState("spec:backend")
 	if err != nil {
 		t.Fatalf("missing roots failed the command instead of blocking: %v", err)
 	}
 	if closeout.Terminal || !strings.Contains(strings.Join(closeout.Blockers, " "), "project-roots-unavailable") {
 		t.Fatalf("missing roots did not block spec closeout: %+v", closeout)
 	}
-	if _, err := store.PrepareReviewBundle("spec:backend"); err != nil {
+	if _, err := Bundles(store).PrepareReviewBundle("spec:backend"); err != nil {
 		t.Fatalf("missing roots failed bundle preparation: %v", err)
 	}
 }
@@ -720,22 +720,22 @@ func TestFederatedSpecAcceptanceWithoutRootsBlocksInsteadOfFailing(t *testing.T)
 func TestFederatedSpecAcceptanceIgnoresSpecsWithoutExternalEdges(t *testing.T) {
 	root, store := reviewBundleFixture(t)
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: "coordinator"})}
-	plain, err := store.PrepareReviewBundle("spec:backend")
+	plain, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
-	if _, applies, err := store.FederatedSpecAcceptance("coordinator", "backend", resolver); err != nil || applies {
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
+	if _, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "backend", resolver); err != nil || applies {
 		t.Fatalf("spec without external edges was federated: applies=%v err=%v", applies, err)
 	}
-	withResolver, err := store.PrepareReviewBundle("spec:backend")
+	withResolver, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if withResolver.Payload.FederatedManifest != nil || withResolver.BundleDigest != plain.BundleDigest {
 		t.Fatalf("resolver changed a spec bundle without external edges: before=%s after=%s", plain.BundleDigest, withResolver.BundleDigest)
 	}
-	closeout, err := store.GetCloseoutState("spec:backend")
+	closeout, err := Closeouts(store).GetCloseoutState("spec:backend")
 	if err != nil || closeout.FederatedAcceptance != nil {
 		t.Fatalf("closeout federated a spec without external edges: %+v err=%v", closeout, err)
 	}
@@ -749,14 +749,14 @@ func TestFederatedSpecAcceptanceSurvivesUnrelatedCoordinatorCommit(t *testing.T)
 	federatedTestProject(t, root, "coordinator")
 	resolver := federatedTestResolver("coordinator", "source", root, source)
 	store := Store{Root: root}
-	before, applies, err := store.FederatedSpecAcceptance("coordinator", "consumer", resolver)
+	before, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "consumer", resolver)
 	if err != nil || !applies || !before.Ready || before.Manifest.CoordinatorRevision == "" {
 		t.Fatalf("committed consumer spec did not compose: applies=%v %+v err=%v", applies, before, err)
 	}
 	federatedTestWrite(t, root, ".pose/results/evidence.json", "{}\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "record unrelated evidence")
-	after, _, err := store.FederatedSpecAcceptance("coordinator", "consumer", resolver)
+	after, _, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "consumer", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -811,7 +811,7 @@ func federatedTestMilestoneConsumer(t *testing.T) (string, Store, FederatedProje
 	resolver.Authorize = func(projectID string) bool {
 		return projectID == "coordinator" || projectID == "source" && sourceAuthorized
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
 	return root, store, trust, &sourceAuthorized
 }
 
@@ -821,13 +821,13 @@ func federatedTestHasBlocker(blockers []string, fragment string) bool {
 
 func TestFederatedRoadmapMilestoneAcceptanceIgnoresLaterMilestones(t *testing.T) {
 	root, store, trust, _ := federatedTestMilestoneConsumer(t)
-	resolver := *store.FederatedResolver
+	resolver := *store.Federation.Resolver
 
-	whole, err := store.FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	whole, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil || whole.Ready || !federatedTestHasBlocker(whole.Blockers, "xref:coordinator/spec:pending:not-done") {
 		t.Fatalf("roadmap acceptance did not report the open later member: %+v err=%v", whole, err)
 	}
-	core, err := store.FederatedMilestoneAcceptance("coordinator", "program", "core", resolver)
+	core, err := AcceptanceFor(store).FederatedMilestoneAcceptance("coordinator", "program", "core", resolver)
 	if err != nil || !core.Ready {
 		t.Fatalf("earlier milestone was gated by a later member: %+v err=%v", core, err)
 	}
@@ -842,25 +842,25 @@ func TestFederatedRoadmapMilestoneAcceptanceIgnoresLaterMilestones(t *testing.T)
 	if strings.Contains(joined, "spec:pending") || !strings.Contains(joined, "xref:source/roadmap:component") || !strings.Contains(joined, "xref:coordinator/spec:backend") {
 		t.Fatalf("milestone manifest must hold its own members and the roadmap's consumed outcome only: %v", refs)
 	}
-	if _, err := store.FederatedMilestoneAcceptance("coordinator", "program", "missing", resolver); err == nil {
+	if _, err := AcceptanceFor(store).FederatedMilestoneAcceptance("coordinator", "program", "missing", resolver); err == nil {
 		t.Fatal("unknown milestone composed instead of failing")
 	}
 
-	closeout, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
+	closeout, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
 	if err != nil || closeout.FederatedAcceptance == nil || !closeout.FederatedAcceptance.Ready || federatedTestHasBlocker(closeout.Blockers, "spec:pending") {
 		t.Fatalf("earlier milestone closeout carries a later member blocker: %+v err=%v", closeout, err)
 	}
-	later, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/later", "coordinator", resolver)
+	later, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/later", "coordinator", resolver)
 	if err != nil || later.Terminal || !federatedTestHasBlocker(later.Blockers, "xref:coordinator/spec:pending:not-done") {
 		t.Fatalf("later milestone closeout lost its own open member: %+v err=%v", later, err)
 	}
-	roadmap, err := store.GetCloseoutStateWithFederatedAcceptance("roadmap:program", "coordinator", resolver)
+	roadmap, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("roadmap:program", "coordinator", resolver)
 	if err != nil || roadmap.Terminal || !federatedTestHasBlocker(roadmap.Blockers, "xref:coordinator/spec:pending:not-done") {
 		t.Fatalf("roadmap closeout stopped requiring every member: %+v err=%v", roadmap, err)
 	}
 
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	revoked, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
+	revoked, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
 	if err != nil || revoked.Terminal || !federatedTestHasBlocker(revoked.Blockers, "xref:source/roadmap:component:consumer-trust-not-adopted") {
 		t.Fatalf("revoked trust in the roadmap's consumed outcome did not block the milestone: %+v err=%v", revoked, err)
 	}
@@ -870,16 +870,16 @@ func TestFederatedRoadmapMilestoneAcceptanceIgnoresLaterMilestones(t *testing.T)
 func TestGovernanceWriteGuardFederatedReviewSealRequiresSourceLease(t *testing.T) {
 	root, store, _, _ := federatedTestMilestoneConsumer(t)
 	now := time.Date(2026, 11, 4, 13, 0, 0, 0, time.UTC)
-	if _, err := store.PrepareReviewBundle("milestone:program/core"); err != nil {
+	if _, err := Bundles(store).PrepareReviewBundle("milestone:program/core"); err != nil {
 		t.Fatalf("fixture review bundle is not readable: %v", err)
 	}
-	sourceRoot, err := store.FederatedResolver.Roots.StoreFor("source")
+	sourceRoot, err := store.Federation.Resolver.Roots.StoreFor("source")
 	if err != nil {
 		t.Fatal(err)
 	}
-	sourceRoot.FederatedProjectID = "source"
+	sourceRoot.Federation.ProjectID = "source"
 	err = WithGovernanceWriteGuard("test.hold-federated-review-source", []Store{sourceRoot}, func([]Store) error {
-		if _, err := store.SealReviewBundleLead("milestone:program/core", "", time.Now()); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
+		if _, err := Sealer(store).SealReviewBundleLead("milestone:program/core", "", time.Now()); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("federated seal while source root is held = %v, want root busy", err)
 		}
 		entries, err := os.ReadDir(filepath.Join(root, ".pose", "review-bundles"))
@@ -897,14 +897,14 @@ func TestGovernanceWriteGuardFederatedReviewSealRequiresSourceLease(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	specBundle, err := store.SealReviewBundle("spec:backend", now)
+	specBundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatalf("seal child review bundle: %v; blockers=%v", err, specBundle.Blockers)
 	}
-	if _, err := store.RecordReviewAttestation(approvedBundleAttestation(specBundle, "agent:child-review"), now.Add(time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(approvedBundleAttestation(specBundle, "agent:child-review"), now.Add(time.Minute)); err != nil {
 		t.Fatalf("attest child review bundle: %v", err)
 	}
-	milestone, err := store.SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
+	milestone, err := Sealer(store).SealReviewBundle("milestone:program/core", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatalf("seal federated milestone after child approval: %v; blockers=%v", err, milestone.Blockers)
 	}
@@ -914,7 +914,7 @@ func TestGovernanceWriteGuardFederatedReviewSealRequiresSourceLease(t *testing.T
 		t.Fatal(err)
 	}
 	err = WithGovernanceWriteGuard("test.hold-federated-approval-source", []Store{sourceRoot}, func([]Store) error {
-		if _, err := store.RecordReviewAttestation(att, now.Add(3*time.Minute)); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
+		if _, err := Attestations(store).RecordReviewAttestation(att, now.Add(3*time.Minute)); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("federated approval while source root is held = %v, want root busy", err)
 		}
 		attestationPath := filepath.Join(root, ".pose", "review-attestations", completed.AttestationID+".json")
@@ -930,14 +930,14 @@ func TestGovernanceWriteGuardFederatedReviewSealRequiresSourceLease(t *testing.T
 
 func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testing.T) {
 	_, store, _, _ := federatedTestMilestoneConsumer(t)
-	projects, err := store.closeoutWriteProjectSet("milestone:program/core")
+	projects, err := reviewWritesFor(store).closeoutWriteProjectSet("milestone:program/core")
 	if err != nil {
 		t.Fatalf("discover closeout material roots: %v", err)
 	}
 	if len(projects) != 2 || !projects["coordinator"] || !projects["source"] {
 		t.Fatalf("milestone closeout roots = %v, want only coordinator and source", projects)
 	}
-	localProjects, err := store.closeoutWriteProjectSet("spec:backend")
+	localProjects, err := reviewWritesFor(store).closeoutWriteProjectSet("spec:backend")
 	if err != nil {
 		t.Fatalf("discover local spec closeout roots: %v", err)
 	}
@@ -945,14 +945,14 @@ func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testin
 		t.Fatalf("local spec closeout over-locked unrelated roots: %v", localProjects)
 	}
 
-	source, err := store.FederatedResolver.Roots.StoreFor("source")
+	source, err := store.Federation.Resolver.Roots.StoreFor("source")
 	if err != nil {
 		t.Fatal(err)
 	}
-	source.FederatedProjectID = "source"
+	source.Federation.ProjectID = "source"
 	callbackRan := false
 	err = WithGovernanceWriteGuard("test.hold-closeout-source", []Store{source}, func([]Store) error {
-		return store.WithCloseoutWriteGuard("test.closeout", "milestone:program/core", func(Store) error {
+		return WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(Store) error {
 			callbackRan = true
 			return nil
 		})
@@ -964,9 +964,9 @@ func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testin
 		t.Fatal("closeout callback ran without every material root lease")
 	}
 
-	leaseErr := store.WithCloseoutWriteGuard("test.closeout", "milestone:program/core", func(guarded Store) error {
-		lease, ok := guarded.GovernanceWriteLease()
-		if !ok || lease == nil || !lease.Covers(guarded) || !lease.Active() {
+	leaseErr := WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(guarded Store) error {
+		lease, ok := ActiveGovernanceLease(guarded)
+		if !ok || lease == nil || !lease.Covers(guarded.Root, guarded.Federation.ProjectID) || !lease.Active() {
 			return fmt.Errorf("closeout did not receive its active lease: lease=%v ok=%v", lease, ok)
 		}
 		if len(lease.roots) != 2 {
@@ -986,18 +986,18 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 		t.Helper()
 		attestation := approvedBundleAttestation(bundle, "agent:milestone-review")
 		attestation.AttestedAt = now.Add(time.Minute).Format(time.RFC3339)
-		if _, err := store.RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
+		if _, err := Attestations(store).RecordReviewAttestation(attestation, now.Add(time.Minute)); err != nil {
 			t.Fatalf("attest %s: %v", bundle.Payload.Scope.Ref, err)
 		}
 	}
-	specBundle, err := store.SealReviewBundle("spec:backend", now)
+	specBundle, err := Sealer(store).SealReviewBundle("spec:backend", now)
 	if err != nil {
 		t.Fatalf("seal spec: %v; blockers=%v", err, specBundle.Blockers)
 	}
 	attest(specBundle)
 
 	// A bundle sealed by the previous engine carried the roadmap-wide manifest.
-	legacy, err := store.prepareReviewBundle("milestone:program/core", true)
+	legacy, err := prepareReviewBundle(bundleInputsFor(store).currentReviewInputs, "milestone:program/core", true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1019,21 +1019,21 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 	}
 	attest(legacy)
 
-	fresh, err := store.VerifyReviewBundle("milestone:program/core")
+	fresh, err := Verification(store).VerifyReviewBundle("milestone:program/core")
 	if err != nil || !fresh.Fresh || !fresh.Approved || fresh.Bundle == nil || fresh.Bundle.BundleID != legacy.BundleID {
 		t.Fatalf("legacy milestone seal lost freshness under the new engine: %+v err=%v", fresh, err)
 	}
-	if current, err := store.CurrentReviewBundle("milestone:program/core"); err != nil || current == nil || current.BundleID != legacy.BundleID {
+	if current, err := Bundles(store).CurrentReviewBundle("milestone:program/core"); err != nil || current == nil || current.BundleID != legacy.BundleID {
 		t.Fatalf("current bundle did not resolve the legacy seal: %+v err=%v", current, err)
 	}
 	*sourceAuthorized = false
-	if revoked, err := store.VerifyReviewBundle("milestone:program/core"); err != nil || revoked.Fresh || revoked.Approved {
+	if revoked, err := Verification(store).VerifyReviewBundle("milestone:program/core"); err != nil || revoked.Fresh || revoked.Approved {
 		t.Fatalf("revocation did not stale the legacy milestone seal: %+v err=%v", revoked, err)
 	}
 	*sourceAuthorized = true
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{"source": trust})
 
-	sealed, err := store.SealReviewBundle("milestone:program/core", now)
+	sealed, err := Sealer(store).SealReviewBundle("milestone:program/core", now)
 	if err != nil {
 		t.Fatalf("seal milestone: %v; blockers=%v", err, sealed.Blockers)
 	}
@@ -1041,53 +1041,53 @@ func TestFederatedRoadmapMilestoneBundleSealsOwnManifestAndKeepsLegacySeals(t *t
 		t.Fatalf("new milestone seal did not carry its own manifest: %+v", sealed.Payload.FederatedManifest)
 	}
 	attest(sealed)
-	renewed, err := store.VerifyReviewBundle("milestone:program/core")
+	renewed, err := Verification(store).VerifyReviewBundle("milestone:program/core")
 	if err != nil || !renewed.Fresh || !renewed.Approved || renewed.Bundle.BundleID != sealed.BundleID {
 		t.Fatalf("new milestone seal is not the fresh approved bundle: %+v err=%v", renewed, err)
 	}
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	if revoked, err := store.VerifyReviewBundle("milestone:program/core"); err != nil || revoked.Fresh || revoked.Approved {
+	if revoked, err := Verification(store).VerifyReviewBundle("milestone:program/core"); err != nil || revoked.Fresh || revoked.Approved {
 		t.Fatalf("revoked trust did not stale the new milestone seal: %+v err=%v", revoked, err)
 	}
 }
 
 func TestFederatedRoadmapMilestoneWithExternalMemberClosesThroughFederation(t *testing.T) {
 	root, store, _, _ := federatedTestMilestoneConsumer(t)
-	resolver := *store.FederatedResolver
-	store.FederatedProjectID, store.FederatedResolver = "", nil
+	resolver := *store.Federation.Resolver
+	store.Federation.ProjectID, store.Federation.Resolver = "", nil
 	federatedTestWrite(t, root, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\n---\n\n## Milestone: core\n- specs: xref:source/spec:backend\n")
 	federatedTestGit(t, root, "add", "--all")
 	federatedTestGit(t, root, "commit", "-q", "-m", "milestone owns an external member")
 
-	plain, err := store.GetCloseoutState("milestone:program/core")
+	plain, err := Closeouts(store).GetCloseoutState("milestone:program/core")
 	if err != nil {
 		t.Fatalf("external member broke closeout without a resolver: %v", err)
 	}
 	if plain.Terminal || !federatedTestHasBlocker(plain.Blockers, "external member xref:source/spec:backend needs federated acceptance") {
 		t.Fatalf("closeout without a resolver did not fail closed: %+v", plain)
 	}
-	if reason := store.milestoneWaitingReason("program/core"); !strings.Contains(reason, "xref:source/spec:backend (external") {
+	if reason := scopeLifecycleFor(store).milestoneWaitingReason("program/core"); !strings.Contains(reason, "xref:source/spec:backend (external") {
 		t.Fatalf("readiness treated an unresolved external member as done: %q", reason)
 	}
 
-	federated, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
+	federated, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
 	if err != nil {
 		t.Fatalf("external member broke federated closeout: %v", err)
 	}
 	if !federated.LifecycleDone || federated.FederatedAcceptance == nil || !federated.FederatedAcceptance.Ready || len(federated.Children) != 0 {
 		t.Fatalf("external member was not judged by federation alone: %+v", federated)
 	}
-	store.FederatedProjectID, store.FederatedResolver = "coordinator", &resolver
-	bundle, err := store.PrepareReviewBundle("milestone:program/core")
+	store.Federation.ProjectID, store.Federation.Resolver = "coordinator", &resolver
+	bundle, err := Bundles(store).PrepareReviewBundle("milestone:program/core")
 	if err != nil || len(bundle.Blockers) != 0 || len(bundle.Payload.Children) != 0 || bundle.Payload.FederatedManifest == nil {
 		t.Fatalf("milestone bundle with an external member: blockers=%v children=%v manifest=%v err=%v", bundle.Blockers, bundle.Payload.Children, bundle.Payload.FederatedManifest != nil, err)
 	}
-	if reason := store.milestoneWaitingReason("program/core"); reason != "" {
+	if reason := scopeLifecycleFor(store).milestoneWaitingReason("program/core"); reason != "" {
 		t.Fatalf("resolved done external member still pending: %q", reason)
 	}
 
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{})
-	revoked, err := store.GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
+	revoked, err := Closeouts(store).GetCloseoutStateWithFederatedAcceptance("milestone:program/core", "coordinator", resolver)
 	if err != nil || revoked.Terminal || !federatedTestHasBlocker(revoked.Blockers, "consumer-trust-not-adopted") {
 		t.Fatalf("revoked trust did not block the milestone of an external member: %+v err=%v", revoked, err)
 	}
@@ -1123,7 +1123,7 @@ func TestFederatedAcceptanceUniqueNodeBudgetAfterDedup(t *testing.T) {
 			}
 			federatedTestWrite(t, store.Root, ".pose/roadmaps/budget.md", "---\nslug: budget\nstatus: active\nconsumes: spec:n0, "+names[len(names)-1]+"\n---\n")
 			federatedTestProject(t, store.Root, "a")
-			report, err := store.FederatedRoadmapAcceptance("a", "budget", resolver)
+			report, err := AcceptanceFor(store).FederatedRoadmapAcceptance("a", "budget", resolver)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -1155,5 +1155,18 @@ func TestFederatedAcceptanceUniqueNodeBudgetAfterDedup(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+func TestFederatedOwnershipUnavailableProjects(t *testing.T) {
+	fail := func() ([]Roadmap, error) { return nil, errors.New("unavailable") }
+	projects := map[string]ownershipSource{
+		"peer":        {list: fail},
+		"coordinator": {list: fail},
+		"empty":       {list: func() ([]Roadmap, error) { return nil, nil }},
+	}
+	got := federatedOwnershipConflicts(projects, ArtifactResolver{})
+	if len(got) != 2 || got[0] != "federated-ownership-unavailable:coordinator" || got[1] != "federated-ownership-unavailable:peer" {
+		t.Fatalf("blockers = %v", got)
 	}
 }

@@ -39,7 +39,7 @@ func TestRunContinuityMCPPartialNeverBecomesVerdict(t *testing.T) {
 	raw, _ = json.Marshal(run)
 	write(".pose/review-runs/"+run.RunID+".json", string(raw))
 	write(run.TranscriptPath, output)
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, response := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_review_bundle","arguments":{"scope":"spec:alpha"}}}`)
 	if response.Error != nil || response.Result["isError"] != false {

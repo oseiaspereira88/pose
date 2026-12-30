@@ -31,7 +31,7 @@ func TestB07R3CheckpointScope(t *testing.T) {
 	name := ".pose/closeout-plans/not-this-scope.json"
 	root := snapshotRepo(t, map[string]string{name: "sealed"})
 	os.WriteFile(filepath.Join(root, name), []byte("changed"), 0644)
-	d, e := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
+	d, e := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
 	t.Logf("arbitrary checkpoint dirty=%v err=%v", d, e)
 	if e == nil && len(d) == 0 {
 		t.Error("modified unrelated checkpoint accepted as generated")
@@ -44,7 +44,7 @@ func TestB07R3TiedBundleLostAttestation(t *testing.T) {
 	var next ReviewBundle
 	for i := 1; i <= 100; i++ {
 		os.WriteFile(p, append(append([]byte{}, raw...), []byte(strings.Repeat(" ", i))...), 0644)
-		b, e := s.SealReviewBundle("spec:backend", now)
+		b, e := Sealer(s).SealReviewBundle("spec:backend", now)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -58,13 +58,13 @@ func TestB07R3TiedBundleLostAttestation(t *testing.T) {
 	}
 	reject := approvedBundleAttestation(next, "agent:reject")
 	reject.Decision = "changes-requested"
-	att, e := s.RecordReviewAttestation(reject, now.Add(time.Minute))
+	att, e := Attestations(s).RecordReviewAttestation(reject, now.Add(time.Minute))
 	if e != nil {
 		t.Fatal(e)
 	}
 	closeBackendSpec(t, s)
 	addMatrixCheck(t, s)
-	v, e := s.VerifyReviewBundle("spec:backend")
+	v, e := Verification(s).VerifyReviewBundle("spec:backend")
 	if e != nil || v.Approved {
 		t.Fatalf("negative control approved=%v err=%v", v.Approved, e)
 	}
@@ -75,9 +75,9 @@ func TestB07R3TiedBundleLostAttestation(t *testing.T) {
 	}
 	data = []byte(strings.Replace(string(data), `"decision": "changes-requested"`, `"decision": 17`, 1))
 	os.WriteFile(p, data, 0644)
-	read, _ := s.ReadReviewAttestations(next.BundleID)
+	read, _ := ReviewArchiveFor(s).ReadReviewAttestations(next.BundleID)
 	t.Logf("loss=%+v", read.Coverage)
-	v, e = s.VerifyReviewBundle("spec:backend")
+	v, e = Verification(s).VerifyReviewBundle("spec:backend")
 	t.Logf("lost rejection approved=%v state=%s err=%v", v.Approved, v.State, e)
 	if e == nil && v.Approved {
 		t.Error("approval retained over lost tied sibling attestation")
@@ -89,10 +89,10 @@ func TestB07R3SnapshotRecoversUnknown(t *testing.T) {
 	p := filepath.Join(root, ".git/index")
 	raw, _ := os.ReadFile(p)
 	os.WriteFile(p, []byte("broken"), 0644)
-	before := s.CurrentObligationSnapshot()
+	before := ObligationsFor(s).CurrentObligationSnapshot()
 	os.WriteFile(p, raw, 0644)
-	changed := s.ObligationSnapshotChanges(before)
-	t.Logf("before coherent=%v now=%v changes=%v", before.Coherent, s.CurrentObligationSnapshot().Coherent, changed)
+	changed := ObligationsFor(s).ObligationSnapshotChanges(before)
+	t.Logf("before coherent=%v now=%v changes=%v", before.Coherent, ObligationsFor(s).CurrentObligationSnapshot().Coherent, changed)
 	if !before.Coherent && len(changed) == 0 {
 		t.Error("unknown baseline revalidated as unchanged after recovery")
 	}
@@ -100,7 +100,7 @@ func TestB07R3SnapshotRecoversUnknown(t *testing.T) {
 func TestB07R3RunFields(t *testing.T) {
 	s, b, _ := retentionFixture(t)
 	run := ReviewRun{RunID: "rrn-probe", Status: ReviewRunCompleted, Scope: "spec:backend", BundleID: b.BundleID, BundleDigest: "sha256:wrong", SealedCommit: "wrong", PolicyDigest: directoryDigest(filepath.Join(s.Root, ".pose/policy"))}
-	reason := s.ReviewRunStillGoverns(run)
+	reason := Provenance(s).ReviewRunStillGoverns(run)
 	t.Logf("wrong digest and commit reason=%q", reason)
 	if reason == "" {
 		t.Error("run with wrong digest and commit governs")
@@ -113,7 +113,7 @@ func TestB07R3LostSupersedingRun(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if why := s.ReviewRunStillGoverns(run); why != "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why != "" {
 		t.Fatalf("control %s", why)
 	}
 	late := base
@@ -125,13 +125,13 @@ func TestB07R3LostSupersedingRun(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	if why := s.ReviewRunStillGoverns(run); why == "" {
+	if why := Provenance(s).ReviewRunStillGoverns(run); why == "" {
 		t.Fatal("supersession control accepted")
 	}
 	p := filepath.Join(s.Root, sup.Path)
 	raw, _ := os.ReadFile(p)
 	os.WriteFile(p, append(raw, []byte("broken")...), 0644)
-	why := s.ReviewRunStillGoverns(run)
+	why := Provenance(s).ReviewRunStillGoverns(run)
 	t.Logf("lost superseding run reason=%q", why)
 	if why == "" {
 		t.Error("lost superseding run treated as absent")
@@ -168,7 +168,7 @@ func TestB07R3QuotedGitlink(t *testing.T) {
 func TestB07R3CustomResultsPath(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/results/custom.json": "old", ".pose/policy/delivery.json": `{"schema_version":1,"enabled":true,"results_path":".pose/results/custom.json"}`})
 	os.WriteFile(filepath.Join(root, ".pose/results/custom.json"), []byte("new"), 0644)
-	d, e := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
+	d, e := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
 	t.Logf("custom producer output dirty=%v err=%v", d, e)
 	if e != nil || len(d) != 0 {
 		t.Fatalf("configured producer output must be accepted %v %v", d, e)

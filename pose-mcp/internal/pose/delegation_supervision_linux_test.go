@@ -47,7 +47,7 @@ func TestDelegationStallNeedsSilenceAndADeadOwner(t *testing.T) {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
-			active, _, err := s.ListDelegationActive()
+			active, _, err := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 			if err != nil {
 				t.Error(err)
 				return
@@ -70,7 +70,7 @@ func TestDelegationStallNeedsSilenceAndADeadOwner(t *testing.T) {
 			t.Fatalf("readers disagree on the stall: %v", instants)
 		}
 	}
-	attempts, _, err := s.ListDelegationAttempts()
+	attempts, _, err := Delegations(s).ListDelegationAttempts()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -93,14 +93,14 @@ func TestDelegationMarkerBeats(t *testing.T) {
 	delegationHeartbeatEvery = 50 * time.Millisecond
 	defer func() { delegationHeartbeatEvery = saved }()
 	_, cancel := context.WithCancel(context.Background())
-	stop, _, err := s.markDelegationActive(activeRun("att-beat"), cancel)
+	stop, _, err := markDelegationActive(s.Root, activeRun("att-beat"), cancel)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stop()
-	first, _, _ := s.ListDelegationActive()
+	first, _, _ := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 	time.Sleep(300 * time.Millisecond)
-	later, _, _ := s.ListDelegationActive()
+	later, _, _ := (DelegationActivity{Root: s.Root}).ListDelegationActive()
 	if len(first) != 1 || len(later) != 1 || later[0].HeartbeatAt <= first[0].HeartbeatAt || later[0].StalledAt != "" {
 		t.Fatalf("no heartbeat: %+v then %+v", first, later)
 	}

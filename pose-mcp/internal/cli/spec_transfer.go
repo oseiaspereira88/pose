@@ -130,7 +130,7 @@ func cmdSpecTransfer(root string, args []string, stdout, stderr io.Writer) int {
 		if err != nil {
 			return transferFailure(stderr, "pose spec-transfer status: "+err.Error())
 		}
-		status, err := posemodel.ReadSpecTransferStatus(store, operation, project)
+		status, err := posemodel.ReadSpecTransferStatus(store.Root, operation, project)
 		if err != nil {
 			return transferFailure(stderr, "pose spec-transfer status: "+err.Error())
 		}

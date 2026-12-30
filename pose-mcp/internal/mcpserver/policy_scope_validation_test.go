@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	"github.com/harne8/pose-mcp/internal/pose"
 )
 
 func TestPolicyScopeMCPRefusesInvalidConfiguration(t *testing.T) {
@@ -30,7 +28,7 @@ func TestPolicyScopeMCPRefusesInvalidConfiguration(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+		ts := httptest.NewServer(New(root).Handler("", ""))
 		t.Cleanup(ts.Close)
 		_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_project_state","arguments":{}}}`)
 		if out.Result["isError"] != true || !strings.Contains(fmt.Sprint(out.Result), `reviewer_independence["spce"]`) {

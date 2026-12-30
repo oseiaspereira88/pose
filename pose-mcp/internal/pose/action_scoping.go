@@ -49,62 +49,63 @@ func ParseActionEffect(raw json.RawMessage) (ObligationEffect, error) {
 
 // actionMaterial resolves exactly the named artifact/node. Foreign reads must
 // pass the caller's existing resolver authorization; no origin fallback exists.
-func (s Store) actionMaterial(project string, node NodeRef) (Store, ArtifactRef, string, error) {
+func (s actionMaterials) actionMaterial(project string, node NodeRef) (actionSource, ArtifactRef, string, error) {
 	ref, err := ParseArtifactRef(node.Artifact)
 	if err != nil {
-		return Store{}, ref, "", err
+		return actionSource{}, ref, "", err
 	}
-	source := s
+	source := s.local
 	if ref.Project != project {
 		var resolver ArtifactResolver
-		if s.FederatedResolver != nil {
-			resolver = *s.FederatedResolver
+		if s.resolver != nil {
+			resolver = *s.resolver
 		} else {
-			resolver, _, err = EnvironmentArtifactResolverIn(s.fsys(), s.Root, "")
+			resolver, _, err = EnvironmentArtifactResolverIn(s.files, s.root, "")
 			if err != nil {
-				return Store{}, ref, "", err
+				return actionSource{}, ref, "", err
 			}
 		}
 		resolved := resolver.Resolve(project, ref.String())
 		if !resolved.Resolved {
-			return Store{}, ref, "", fmt.Errorf("material %s: %s", ref.String(), resolved.State)
+			return actionSource{}, ref, "", fmt.Errorf("material %s: %s", ref.String(), resolved.State)
 		}
 		if resolved.CanonicalIdentity != nil {
 			ref = *resolved.CanonicalIdentity
 		}
-		source, err = resolver.Roots.StoreFor(ref.Project)
+		foreign, err := resolver.Roots.StoreFor(ref.Project)
 		if err != nil {
-			return Store{}, ref, "", err
+			return actionSource{}, ref, "", err
 		}
+		source = actionSourceFor(foreign)
 	}
 	if ref.Kind != "spec" {
 		if node.Kind != "" || node.ID != "" {
-			return Store{}, ref, "", fmt.Errorf("material node needs a spec artifact")
+			return actionSource{}, ref, "", fmt.Errorf("material node needs a spec artifact")
 		}
 		if err := source.actionOriginExists(ref); err != nil {
-			return Store{}, ref, "", err
+			return actionSource{}, ref, "", err
 		}
 		return source, ref, "", nil
 	}
-	spec, err := Specs(source).Get(ref.Slug)
+	spec, err := source.spec(ref.Slug)
 	if err != nil {
-		return Store{}, ref, "", err
+		return actionSource{}, ref, "", err
 	}
 	if node.Kind == "" && node.ID == "" {
 		return source, ref, digestBytes([]byte(spec.Body)), nil
 	}
-	for _, n := range ProjectContractNodesIn(s.fsys(), spec.Slug, spec.Body).Nodes {
+	for _, n := range ProjectContractNodesIn(s.files, spec.Slug, spec.Body).Nodes {
 		if n.Kind == node.Kind && n.ID == node.ID {
 			return source, ref, n.Hash, nil
 		}
 	}
-	return Store{}, ref, "", fmt.Errorf("material node %s:%s not found in %s", node.Kind, node.ID, ref.String())
+	return actionSource{}, ref, "", fmt.Errorf("material node %s:%s not found in %s", node.Kind, node.ID, ref.String())
 }
 
 // actionDestinations expands only the named artifact. Unknown membership never
 // becomes all local specs. Foreign membership is read only through the supplied
 // authorized resolver; its members retain their own qualified identities.
-func (s Store) actionDestinations(project string, node NodeRef) ([]NodeRef, error) {
+func (s actionMaterials) actionDestinations(project string, node NodeRef) ([]NodeRef, error) {
 	ref, err := ParseArtifactRef(node.Artifact)
 	if err != nil {
 		return nil, err
@@ -125,7 +126,7 @@ func (s Store) actionDestinations(project string, node NodeRef) ([]NodeRef, erro
 	if ref.Kind != "roadmap" && ref.Kind != "milestone" {
 		return nil, fmt.Errorf("unsupported action destination %s", node.Artifact)
 	}
-	rm, err := Roadmaps(source).Get(ref.Slug)
+	rm, err := source.roadmap(ref.Slug)
 	if err != nil {
 		return nil, err
 	}
@@ -172,8 +173,8 @@ func (s Store) actionDestinations(project string, node NodeRef) ([]NodeRef, erro
 // scopedActionObligations is shared by queries and transition gates. It keeps
 // provenance and targets intact but returns only effects applicable to the
 // selected specs. Global queries also retain terminal-origin requests.
-func (s Store) scopedActionObligations(project string, specs []Spec, global bool, coverage *Coverage) ([]Obligation, error) {
-	views, err := s.ListActionRequests()
+func (s actionProjection) scopedActionObligations(project string, specs []Spec, global bool, coverage *Coverage, observation actionObservation) ([]Obligation, error) {
+	views, err := s.list()
 	if err != nil {
 		return nil, err
 	}
@@ -188,10 +189,10 @@ func (s Store) scopedActionObligations(project string, specs []Spec, global bool
 			continue
 		}
 		o := actionObligation(project, v)
-		if !s.actionObservedAt.IsZero() {
-			timing, _, _ := conditionTiming(v, s.actionObservedAt)
+		if !observation.at.IsZero() {
+			timing, _, _ := conditionTiming(v, observation.at)
 			o.Timing = &timing
-			o.Handoff = s.actionHandoff(v, s.actionHolder, s.actionObservedAt)
+			o.Handoff = s.actionHandoff(v, observation.holder, observation.at)
 			if o.Handoff.Kind == ActionDelegatedReview && o.NextStep != nil {
 				o.NextStep = proportionalStep(o, "").Step
 			}
@@ -201,7 +202,7 @@ func (s Store) scopedActionObligations(project string, specs []Spec, global bool
 		var limits []string
 		unknownMembership := false
 		expand := func(n NodeRef) []NodeRef {
-			nodes, e := s.actionDestinations(project, n)
+			nodes, e := s.destinations(project, n)
 			if e != nil {
 				limits = append(limits, e.Error())
 				ref, parseErr := ParseArtifactRef(n.Artifact)
@@ -253,4 +254,27 @@ func (s Store) scopedActionObligations(project string, specs []Spec, global bool
 		out = append(out, o)
 	}
 	return out, nil
+}
+
+// A material can expose its project and catalogue readers to a caller,
+// without handing out the selected project's write operations.
+type actionSource struct {
+	project string
+	spec    func(string) (*Spec, error)
+	roadmap func(string) (*Roadmap, error)
+}
+
+func actionSourceFor(s Store) actionSource {
+	return actionSource{project: s.Federation.ProjectID, spec: Specs(s).Get, roadmap: Roadmaps(s.Root, s.FS).Get}
+}
+
+type actionMaterials struct {
+	root     string
+	files    Files
+	resolver *ArtifactResolver
+	local    actionSource
+}
+
+func actionMaterialsFor(s Store) actionMaterials {
+	return actionMaterials{root: s.Root, files: FilesOrNative(s.FS), resolver: s.Federation.Resolver, local: actionSourceFor(s)}
 }

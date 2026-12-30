@@ -121,7 +121,7 @@ func planFixtureRoot(t *testing.T) (*httptest.Server, string) {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts, root
 }
@@ -194,7 +194,7 @@ func TestThePlanAndItsHandoffAreStableAndADoneSpecHasNone(t *testing.T) {
 // handoff derived from it names that digest.
 func TestTheMCPPlanIsTheDomainPlan(t *testing.T) {
 	ts, root := planFixtureRoot(t)
-	direct, err := (pose.Store{Root: root}).PlanCloseout("spec:beta")
+	direct, err := pose.CloseoutPlans(pose.Store{Root: root}).PlanCloseout("spec:beta")
 	if err != nil {
 		t.Fatal(err)
 	}

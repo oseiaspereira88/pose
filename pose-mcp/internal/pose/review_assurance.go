@@ -103,18 +103,19 @@ func reviewVerifiedSeparation(independence string) string {
 // DescribeReviewAssurance discloses a bundle attestation. att may be nil when
 // the bundle has no attestation yet; the disclosure then states what will be
 // required and that nothing was verified.
-func (s Store) DescribeReviewAssurance(bundle ReviewBundle, att *ReviewAttestation) ReviewAssurance {
-	s = s.reviewOperation()
-	out := s.describeReviewAssurance(bundle, att)
+func (r AssuranceReader) DescribeReviewAssurance(bundle ReviewBundle, att *ReviewAttestation) ReviewAssurance {
+	assurance, records := r.open()
+	out := assurance.describeReviewAssurance(bundle, att)
 	if att != nil {
-		supplements, _ := s.ListReviewAttributionSupplements(att.AttestationID)
+		supplements, _ := records.ListReviewAttributionSupplements(att.AttestationID)
 		attribution := DescribeReviewAttribution(*att, out, supplements)
 		out.Attribution = &attribution
 	}
 	return out
 }
 
-func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestation) (out ReviewAssurance) {
+func (s reviewAssuranceReader) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestation) (out ReviewAssurance) {
+	authority := s.authority
 	defer func() { out.Limitations = uniqueStable(append(out.Limitations, bundle.Payload.Plan.Limitations...)) }()
 	out = ReviewAssurance{
 		IdentityAssurance:     bundle.Payload.SealedGates().IdentityAssurance,
@@ -129,21 +130,21 @@ func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 		out.Limitations = []string{ReviewLimitationNoRecord, ReviewLimitationCognitive}
 		return out
 	}
-	temporal := s.reviewAuthorityTime(*att)
+	temporal := authority.reviewAuthorityTime(*att)
 	out.Temporal = &temporal
-	out.Reuse = s.describeReviewReuse(bundle, *att)
+	out.Reuse = s.reuse(bundle, *att)
 	out.Reviewer = att.Reviewer
 	out.SeparationDeclared = reviewDeclaredSeparation(att.Reviewer)
 	out.ReviewerRole = reviewDeclaredRole(att.Reviewer)
 	if att.Run != nil {
 		ref := *att.Run
 		out.RunReference = &ref
-		if blockers := s.runBackedReviewBlockers(bundle, *att); len(blockers) > 0 {
+		if blockers := authority.runBackedReviewBlockers(bundle, *att); len(blockers) > 0 {
 			out.ReviewerIdentity = reviewAssuranceNotVerified
 			out.Limitations = []string{ReviewLimitationClaimNotVerified, ReviewLimitationCognitive}
 			return out
 		}
-		proof, err := s.verifyRunReviewReference(bundle, *att)
+		proof, err := s.authority.verifyRunReviewReference(bundle, *att)
 		if err != nil {
 			out.Limitations = []string{ReviewLimitationClaimNotVerified}
 			return out
@@ -160,7 +161,7 @@ func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 		out.Limitations = proof.Limitations
 		return out
 	}
-	if policy, _, err := s.loadReviewPolicy(); err != nil || delegatedRunProofApplies(policy.DelegatedReview, bundle.Payload.Plan, att.Reviewer) {
+	if policy, _, err := loadReviewPolicy(s.root, s.files); err != nil || delegatedRunProofApplies(policy.DelegatedReview, bundle.Payload.Plan, att.Reviewer) {
 		out.ReviewerIdentity = reviewAssuranceNotVerified
 		out.Limitations = []string{"signed-run-proof-required", ReviewLimitationCognitive}
 		return out
@@ -170,7 +171,7 @@ func (s Store) describeReviewAssurance(bundle ReviewBundle, att *ReviewAttestati
 		out.Limitations = []string{ReviewLimitationIdentityDeclared, ReviewLimitationSeparationDeclared, ReviewLimitationCognitive}
 		return out
 	}
-	if att.Authority == nil || len(s.verifiedAuthorityBlockers(bundle, *att)) > 0 {
+	if att.Authority == nil || len(authority.verifiedAuthorityBlockers(bundle, *att)) > 0 {
 		out.Limitations = []string{ReviewLimitationClaimNotVerified, ReviewLimitationCognitive}
 		return out
 	}
@@ -252,4 +253,15 @@ func RenderReviewAssurance(a ReviewAssurance) string {
 		text += "; " + RenderReviewAttribution(*a.Attribution)
 	}
 	return text
+}
+
+type reviewAssuranceReader struct {
+	authority attestationAuthority
+	reuse     func(ReviewBundle, ReviewAttestation) []ReviewReuseDisclosure
+	root      string
+	files     Files
+}
+
+func reviewAssuranceReaderFor(s Store) reviewAssuranceReader {
+	return reviewAssuranceReader{authority: attestationAuthorityFor(s), reuse: reuseFor(s).describeReviewReuse, root: s.Root, files: FilesOrNative(s.FS)}
 }

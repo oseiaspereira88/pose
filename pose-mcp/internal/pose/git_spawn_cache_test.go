@@ -69,12 +69,12 @@ func TestCheckGitSpawnsCommitCacheMatchesDiffTreePerPath(t *testing.T) {
 					want = true
 				}
 			}
-			if got := store.reviewBundleCommitChangedPath(commit, path); got != want {
+			if got := reviewBundleCommitChangedPath(store.Root, FilesOrNative(store.FS), commit, path); got != want {
 				t.Errorf("%s %s: cached=%v diff-tree=%v", commit[:8], path, got, want)
 			}
 		}
 	}
-	if store.reviewBundleCommitChangedPath("not-a-sha", "a.txt") {
+	if reviewBundleCommitChangedPath(store.Root, FilesOrNative(store.FS), "not-a-sha", "a.txt") {
 		t.Error("a non-object-id commit was resolved")
 	}
 }

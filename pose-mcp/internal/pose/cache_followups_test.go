@@ -48,7 +48,7 @@ func TestTrackedRootReportMigration(t *testing.T) {
 	reviewFixtureGit(t, root, "add", "-A")
 	reviewFixtureGit(t, root, "commit", "-qm", "report")
 	p := followupPlan(t, s)
-	if _, err := s.ApplyLayoutMigration(p.Digest); err != nil {
+	if _, err := LayoutFor(s).ApplyLayoutMigration(p.Digest); err != nil {
 		t.Fatal(err)
 	}
 	if n, err := StageLayoutMoves(root, p.Moves); err != nil || n != 2 {
@@ -94,14 +94,14 @@ func TestMigrationCacheDisappearsBeforeRename(t *testing.T) {
 		}
 	}
 	defer func() { beforeCacheMove = nil }()
-	if _, err := s.applyLayoutMigration(p.Digest); err == nil || !strings.Contains(err.Error(), "cache disappeared") {
+	if _, err := LayoutFor(s).applyLayoutMigration(p.Digest); err == nil || !strings.Contains(err.Error(), "cache disappeared") {
 		t.Fatalf("%v", err)
 	}
 	if _, err := os.Stat(filepath.Join(s.Root, ".pose/bin/pose")); err != nil {
 		t.Fatal(err)
 	}
 	beforeCacheMove = nil
-	if _, err := s.applyLayoutMigration(p.Digest); err != nil {
+	if _, err := LayoutFor(s).applyLayoutMigration(p.Digest); err != nil {
 		t.Fatal(err)
 	}
 	reviewFixtureGit(t, s.Root, "check-ignore", ".pose/cache/bin/pose")

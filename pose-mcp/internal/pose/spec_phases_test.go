@@ -45,15 +45,15 @@ func TestSpecPhasesOverride(t *testing.T) {
 	if out, err := exec.Command("git", "-C", root, "commit", "--allow-empty", "-m", "work", "-m", "POSE-Spec: example").CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
-	got, err := s.SpecPhases("project")
+	got, err := Phases(s).SpecPhases("project")
 	if err != nil || got.Partial != 1 || len(got.Specs) != 1 || len(got.Specs[0].Events) != 1 || got.Specs[0].Events[0].Source != activityGit(root, "rev-parse", "HEAD") {
 		t.Fatal(got, err)
 	}
 	stamp := time.Now().Add(-time.Hour).UTC()
-	if err := s.MarkImplementationReady("example", stamp); err != nil {
+	if err := PhaseWrites(s).MarkImplementationReady("example", stamp); err != nil {
 		t.Fatal(err)
 	}
-	got, err = s.SpecPhases("spec:example")
+	got, err = Phases(s).SpecPhases("spec:example")
 	if err != nil || len(got.Specs) != 1 || len(got.Specs[0].Events) != 1 || !got.Specs[0].Events[0].At.Equal(stamp) {
 		t.Fatal(got, err)
 	}
@@ -74,7 +74,7 @@ func TestSpecPhasesHistoricalParticipants(t *testing.T) {
 	run := ReviewRun{Scope: "roadmap:pilot", BundleID: "b", BundleDigest: "d", RunID: "r", Status: ReviewRunCompleted}
 	b := ReviewBundle{BundleID: "b", BundleDigest: "d", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: run.Scope}, Basis: map[string]string{"alpha": "a", "beta": "b"}}}
 	load := func(string) (ReviewBundle, error) { return b, nil }
-	owners, partial := phaseParticipants([]ReviewRun{run}, load)
+	owners, partial := phaseParticipants("root", []ReviewRun{run}, load)
 	if partial || len(owners[phaseRunKey{"b", "d", "r"}]) != 2 {
 		t.Fatal(owners, partial)
 	}
@@ -91,7 +91,7 @@ func TestSpecPhasesHistoricalParticipants(t *testing.T) {
 		t.Fatal(events)
 	}
 	b.Payload.Basis = nil
-	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
+	if got, partial := phaseParticipants("root", []ReviewRun{run}, load); !partial || len(got) > 0 {
 		t.Fatal("invented membership")
 	}
 }
@@ -114,7 +114,7 @@ func TestSpecPhasesSealedChildren(t *testing.T) {
 			b.Payload.Basis = map[string]string{"foreign": "external"}
 			bundles["parent"] = b
 		}
-		owners, partial := phaseParticipants([]ReviewRun{run}, load)
+		owners, partial := phaseParticipants("root", []ReviewRun{run}, load)
 		got := owners[phaseRunKey{"parent", "d", "r"}]
 		if !partial || len(got) != 1 || got[0] != "alpha" {
 			t.Fatal(owners, partial)
@@ -122,12 +122,12 @@ func TestSpecPhasesSealedChildren(t *testing.T) {
 	}
 	local.BundleDigest = "changed"
 	add("group", group.Scope, local)
-	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
+	if got, partial := phaseParticipants("root", []ReviewRun{run}, load); !partial || len(got) > 0 {
 		t.Fatal("accepted changed child", got)
 	}
 	group = add("group", "milestone:other/first", add("local", "spec:alpha"))
 	add("parent", run.Scope, group)
-	if got, partial := phaseParticipants([]ReviewRun{run}, load); !partial || len(got) > 0 {
+	if got, partial := phaseParticipants("root", []ReviewRun{run}, load); !partial || len(got) > 0 {
 		t.Fatal("accepted another roadmap", got)
 	}
 }
@@ -179,5 +179,42 @@ func TestSpecPhasesNestedBasis(t *testing.T) {
 	milestone.Payload.Basis["beta"] = ""
 	if check(3) != "" {
 		t.Fatal("accepted incomplete basis")
+	}
+}
+
+func TestSpecPhasesSealedLocalOwnership(t *testing.T) {
+	t.Parallel()
+	m := FederatedRoadmapManifest{SchemaVersion: 1, Ready: true, Coordinator: ArtifactRef{Project: "root", Kind: "roadmap", Slug: "pilot"}}
+	for _, project := range []string{"root", "foreign"} {
+		id := ArtifactRef{Project: project, Kind: "spec", Slug: project}
+		m.Dependencies = append(m.Dependencies, FederatedDependency{Identity: id, Ref: id.String(), Relationship: "ownership", SourceRevision: strings.Repeat("a", 40), SourceDigest: "sha256:" + strings.Repeat("b", 64)})
+	}
+	m.Digest = canonicalFederatedDigest(m)
+	run := ReviewRun{Scope: "roadmap:pilot", BundleID: "b", BundleDigest: "d", RunID: "r", Status: ReviewRunCompleted}
+	b := ReviewBundle{BundleID: "b", BundleDigest: "d", Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: run.Scope}, FederatedManifest: &m}}
+	read := func() string {
+		owners, partial := phaseParticipants("root", []ReviewRun{run}, func(string) (ReviewBundle, error) { return b, nil })
+		if !partial {
+			t.Fatal("inferred complete history")
+		}
+		return strings.Join(owners[phaseRunKey{"b", "d", "r"}], ",")
+	}
+	if read() != "root" {
+		t.Fatal("local membership lost")
+	}
+	budget := 1
+	if len(sealedLocalOwnership("root", b, &budget)) != 0 {
+		t.Fatal("over budget")
+	}
+	b.Payload.Children = []ReviewBundleChild{{Scope: "milestone:pilot/first"}}
+	if read() != "" {
+		t.Fatal("broken child chain bypassed")
+	}
+	b.Payload.Children = nil
+	m.Dependencies[0].Relationship = "prerequisite"
+	m.Digest = ""
+	m.Digest = canonicalFederatedDigest(m)
+	if read() != "" {
+		t.Fatal("prerequisite counted")
 	}
 }

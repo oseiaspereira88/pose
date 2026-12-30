@@ -90,7 +90,7 @@ func TestLoadReviewPolicyRejectsAnUnparsableRegisteredAdoptionDate(t *testing.T)
 			continue
 		}
 		raw := []byte(`{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"},"` + contract.LegacyField + `":"20-26"}`)
-		if _, err := (Store{}).parseReviewPolicy(raw); err == nil {
+		if _, err := parseReviewPolicy(raw); err == nil {
 			t.Errorf("%s: an unparsable %s was accepted silently", contract.ID, contract.LegacyField)
 		}
 	}
@@ -107,11 +107,11 @@ func TestLegacyKeyCutoffsReachTheDatedRuleButNeverAStampedBundle(t *testing.T) {
 		if err := json.Unmarshal([]byte(raw), &policy); err != nil {
 			t.Fatal(err)
 		}
-		if !store.bundleContractExempt(scope, policy, ReviewBundle{}, id, "2026-09-09T12:00:00Z") {
+		if !bundleContractExempt(scopeLifecycleFor(store).scopeLifecycleDone, scope, policy, ReviewBundle{}, id, "2026-09-09T12:00:00Z") {
 			t.Errorf("%s: an unstamped bundle predating the legacy-declared adoption was not exempted", id)
 		}
 		stamped := ReviewBundle{Payload: ReviewBundlePayload{GoverningContracts: governingContractsAtSeal()}}
-		if store.bundleContractExempt(scope, policy, stamped, id, "2026-09-09T12:00:00Z") {
+		if bundleContractExempt(scopeLifecycleFor(store).scopeLifecycleDone, scope, policy, stamped, id, "2026-09-09T12:00:00Z") {
 			t.Errorf("%s: a stamped bundle was exempted by a later legacy date", id)
 		}
 	}

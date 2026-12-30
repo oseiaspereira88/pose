@@ -42,7 +42,7 @@ func TestTheCommandBoundaryDeliversAndKeepsTheResult(t *testing.T) {
 	}
 	t.Chdir(root)
 	posemodel.TakeActivityRecorded()
-	if err := (posemodel.Store{Root: root}).RecordActivity(settingapi.ActivitySpecStarted, "a", nil, "a"); err != nil {
+	if err := posemodel.Activities(root, "").RecordActivity(settingapi.ActivitySpecStarted, "a", nil, "a"); err != nil {
 		t.Fatal(err)
 	}
 	var out, errOut bytes.Buffer

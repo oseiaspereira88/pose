@@ -30,7 +30,7 @@ func TestAmendmentHistorySeedValidatesStartAndKeepsRecordedNodes(t *testing.T) {
 					t.Fatal(err)
 				}
 			}
-			seed, err := store.AmendmentBaselineFromStart("alpha", true, "@now", "2026-10-24T00:00:00Z")
+			seed, err := Amendments(store).AmendmentBaselineFromStart("alpha", true, "@now", "2026-10-24T00:00:00Z")
 			switch tc {
 			case "missing":
 				if err != nil || seed != nil {
@@ -53,20 +53,20 @@ func TestAmendmentHistoryInspectionPreservesOptInAndRefusesCorruption(t *testing
 	root := t.TempDir()
 	store := Store{Root: root}
 	spec := Spec{Slug: "alpha", Path: filepath.Join(root, "alpha.md"), Body: "## 2. Requirements\n- R1: changed\n"}
-	if _, findings, err := store.InspectAmendmentHistory(spec); err != nil || len(findings) != 0 {
+	if _, findings, err := Amendments(store).InspectAmendmentHistory(spec); err != nil || len(findings) != 0 {
 		t.Fatalf("missing journal imposed gate: %v %v", findings, err)
 	}
 	path := AmendmentsPath(spec.Path)
 	if err := os.WriteFile(path, []byte("{broken\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := store.InspectAmendmentHistory(spec); err == nil {
+	if _, _, err := Amendments(store).InspectAmendmentHistory(spec); err == nil {
 		t.Fatal("corruption ignored")
 	}
 	if err := os.WriteFile(path, []byte(`{"schema":1,"at":"2026-10-10T00:00:00Z","change":"baseline","ids":["R1"],"author":"@old","hashes":{"R1":"old"}}`+"\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	_, findings, err := store.InspectAmendmentHistory(spec)
+	_, findings, err := Amendments(store).InspectAmendmentHistory(spec)
 	if err != nil || len(findings) != 1 || !strings.Contains(findings[0], "R1 changed") {
 		t.Fatalf("gate lost: %v %v", findings, err)
 	}

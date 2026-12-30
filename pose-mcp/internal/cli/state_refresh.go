@@ -157,10 +157,11 @@ type directedHit struct {
 func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEntry, error) {
 	started := core.SystemClock().Now()
 	store := pose.Store{Root: root}
-	exists := store.HasProjectState()
+	reader := pose.StateFor(root)
+	exists := reader.HasProjectState()
 	if !exists {
 		if mustExist {
-			return nil, fmt.Errorf("project state not found: %s (run `pose state init` first)", store.StatePath())
+			return nil, fmt.Errorf("project state not found: %s (run `pose state init` first)", pose.StatePath(store.Root))
 		}
 	}
 
@@ -172,7 +173,7 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 	// exists to prevent.
 	dedupable := opts.Trigger != "manual" && opts.Trigger != "ci"
 	key := dedupKey(opts.Trigger, opts.Target, gitHeadCommit(root))
-	if dedupable && exists && recentlyProcessed(root, key, 200, store.LoadStatePolicy().StrictRefresh) {
+	if dedupable && exists && recentlyProcessed(root, key, 200, reader.LoadStatePolicy().StrictRefresh) {
 		entry := refreshLogEntry{At: started.UTC().Format(time.RFC3339), Trigger: opts.Trigger,
 			Target: opts.Target, DedupKey: key, Consumer: "state-refresh", Result: "skipped", DurationMS: 0}
 		_ = appendRefreshLog(root, entry)
@@ -188,7 +189,7 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 	// overwritten (spec pose-writer-coordination-and-atomic-publication R2/R7).
 	var preimage []byte
 	if exists {
-		raw, err := os.ReadFile(store.StatePath())
+		raw, err := os.ReadFile(pose.StatePath(store.Root))
 		if err != nil {
 			return failedRefresh(root, opts, key, started, err)
 		}
@@ -209,7 +210,7 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 
 	baseline := gitHeadCommit(root)
 	now := core.SystemClock().Now().UTC()
-	policy := store.LoadStatePolicy()
+	policy := reader.LoadStatePolicy()
 
 	type rendered struct{ name, kind, status, body string }
 	var sections []rendered
@@ -273,7 +274,7 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 	// A publication with its durability unconfirmed took effect: every later effect of
 	// the refresh is owed, and the unconfirmed durability is what is reported.
 	var unsynced error
-	if err := pose.PublishFile(store.StatePath(), []byte(out.String()), 0o644, pose.PublishAuthoritative, pose.ExpectBytes(preimage, exists)); err != nil {
+	if err := pose.PublishFile(pose.StatePath(store.Root), []byte(out.String()), 0o644, pose.PublishAuthoritative, pose.ExpectBytes(preimage, exists)); err != nil {
 		if !errors.Is(err, pose.ErrPublishUnsynced) {
 			return failedRefresh(root, opts, key, started, err)
 		}
@@ -282,10 +283,10 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 	// The state is published; the audit entry is a second effect. Its
 	// failure is reported as such, never as a refresh that did nothing
 	// (R6/R7).
-	if err := appendStateHistory(store.StateHistoryPath(), stateHistoryEntry{
+	if err := appendStateHistory(pose.StateHistoryPath(store.Root), stateHistoryEntry{
 		GeneratedAt: now.Format(time.RFC3339), BaselineCommit: baseline, Sections: historySections,
 	}); err != nil {
-		partial := &stateRefreshPartialError{State: store.StatePath(), Effect: "its history entry was not appended", Err: err, Unsynced: unsynced}
+		partial := &stateRefreshPartialError{State: pose.StatePath(store.Root), Effect: "its history entry was not appended", Err: err, Unsynced: unsynced}
 		entry := refreshLogEntry{At: started.UTC().Format(time.RFC3339), Trigger: opts.Trigger, Target: opts.Target,
 			DedupKey: key, Consumer: "state-refresh", Result: "partial", DurationMS: time.Since(started).Milliseconds(),
 			ChangedSections: changed, Error: partial.Error(), Directed: opts.Directed != nil, DurabilityUnconfirmed: unsynced != nil}
@@ -301,7 +302,7 @@ func runRefresh(root string, opts refreshOptions, mustExist bool) (*refreshLogEn
 	}
 	if err := appendRefreshLog(root, entry); err != nil {
 		// The state and its history are published: this is a partial refresh too.
-		return &entry, &stateRefreshPartialError{State: store.StatePath(), Effect: "its refresh log entry was not appended", Err: err, Unsynced: unsynced, LogLost: true}
+		return &entry, &stateRefreshPartialError{State: pose.StatePath(store.Root), Effect: "its refresh log entry was not appended", Err: err, Unsynced: unsynced, LogLost: true}
 	}
 	return &entry, unsynced
 }

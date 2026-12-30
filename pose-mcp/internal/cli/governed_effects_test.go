@@ -27,7 +27,7 @@ func TestCloseRefusesWhileAnAdoptedRequestRestrictsCloseout(t *testing.T) {
 	// A competing root owner prevents that evaluation; review being off must
 	// neither bypass the guard nor make an earlier observation authoritative.
 	store := cliGovernedStore(root)
-	if err := store.WithGovernanceWriteGuardForProjects("test.hold-close-restriction", nil, func(posemodel.Store) error {
+	if err := posemodel.WithGovernanceWriteGuardForProjects(store, "test.hold-close-restriction", nil, func(posemodel.Store) error {
 		code, out := runPose(t, root, "close", "spec:storage")
 		if code == 0 || !strings.Contains(out, posemodel.ErrGovernanceWriteGuardBusy.Error()) {
 			t.Fatalf("close did not retain the root guard: %d %s", code, out)

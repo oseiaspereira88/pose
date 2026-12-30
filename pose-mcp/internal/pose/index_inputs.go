@@ -39,7 +39,7 @@ func smokeResultsBindingIn(files Files, root string) (string, bool) {
 }
 
 func releaseStatusBindingIn(files Files, root string) (string, bool) {
-	status, err := (Store{Root: root, FS: files}).GetReleaseStatus("")
+	status, err := ReleaseHistory(Store{Root: root, FS: files}).GetReleaseStatus("")
 	if err != nil || status == nil {
 		return "", false
 	}

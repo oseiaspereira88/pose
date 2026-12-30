@@ -37,7 +37,7 @@ func TestR4APreparedStatusSeesTheFilesItLost(t *testing.T) {
 	for name, victim := range map[string]string{"notes": ".pose/changelogs/v1.0.0.md", "fragment": ".pose/changelogs/v1.0.0/alpha.md"} {
 		r := newReleaseRepo(t, "v1.0.0")
 		os.Remove(filepath.Join(r.root, filepath.FromSlash(victim)))
-		status, err := (Store{Root: r.root}).GetReleaseStatus("v1.0.0")
+		status, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus("v1.0.0")
 		if err != nil || len(status.Releases) != 1 || status.Releases[0].Sound() {
 			t.Errorf("%s: a candidate that lost its file was sound: %+v %v", name, status, err)
 		}
@@ -52,7 +52,7 @@ func TestR4AnUnsoundVerifiedReleaseStillOwes(t *testing.T) {
 {"version":"v1.0.0","state":"verified","evidence":{"publication_digest":"sha256:p"}}
 `)
 	os.Remove(filepath.Join(r.root, ".pose/changelogs/v1.0.0.md"))
-	items, err := (Store{Root: r.root}).releaseQueueObligations("proj.test")
+	items, err := releaseQueueObligations(ReleaseHistory(Store{Root: r.root}).GetReleaseStatus, "proj.test")
 	if err != nil || len(items) != 1 {
 		t.Fatalf("a verified release with a lost file was resolved: %+v %v", items, err)
 	}
@@ -84,7 +84,7 @@ func TestR4ALostReleaseDirectoryAndPolicyAreNotAbsence(t *testing.T) {
 	if err := os.Symlink(filepath.Join(r.root, "gone"), filepath.Join(r.root, ".pose", "releases")); err != nil {
 		t.Skip("symlinks are not available")
 	}
-	if status, err := (Store{Root: r.root}).GetReleaseStatus(""); err == nil {
+	if status, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus(""); err == nil {
 		t.Fatalf("a dangling release directory read as no releases: %+v", status)
 	}
 	// A primary policy that is there and cannot be read does not fall back to the legacy one.
@@ -135,7 +135,7 @@ func TestR5ACandidateIsJudgedByOneFunction(t *testing.T) {
 	for name, edit := range cases {
 		r := newReleaseRepo(t, "v1.0.0")
 		edit(r, t)
-		status, err := (Store{Root: r.root}).GetReleaseStatus("v1.0.0")
+		status, err := ReleaseHistory(Store{Root: r.root}).GetReleaseStatus("v1.0.0")
 		if err != nil || len(status.Releases) != 1 || status.Releases[0].Sound() {
 			t.Errorf("%s: the status called sound a candidate the check refuses: %+v %v", name, status, err)
 		}
@@ -171,7 +171,7 @@ func TestR5LostLinksAreNotAbsence(t *testing.T) {
 	}
 	a := newReleaseRepo(t, "v1.0.0")
 	lost(t, a.root, ".pose/releases")
-	if _, err := (Store{Root: a.root}).GetReleaseStatus(""); err == nil {
+	if _, err := ReleaseHistory(Store{Root: a.root}).GetReleaseStatus(""); err == nil {
 		t.Error("a release directory that is a lost link read as no releases")
 	}
 }

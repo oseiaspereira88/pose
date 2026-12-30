@@ -26,7 +26,7 @@ func TestRemediationLineageReferencesAndCategories(t *testing.T) {
 			root := t.TempDir()
 			lineageSpec(t, root, "original", "")
 			sp := lineageSpec(t, root, "repair", "spec:original@"+category)
-			if err := (Store{Root: root}).ValidateRemediationLineage(*sp); err != nil {
+			if err := Remediations(Store{Root: root}).ValidateRemediationLineage(*sp); err != nil {
 				t.Fatal(err)
 			}
 			if len(sp.Remediates) != 1 {
@@ -48,7 +48,7 @@ func TestRemediationLineageReferencesAndCategories(t *testing.T) {
 			root := t.TempDir()
 			lineageSpec(t, root, "original", "")
 			sp := lineageSpec(t, root, "repair", tc.links)
-			err := (Store{Root: root}).ValidateRemediationLineage(*sp)
+			err := Remediations(Store{Root: root}).ValidateRemediationLineage(*sp)
 			if err == nil || !strings.Contains(err.Error(), "remediation-lineage/"+tc.code) {
 				t.Fatalf("got %v, want %s", err, tc.code)
 			}
@@ -62,21 +62,21 @@ func TestRemediationLineageCycleBoundsAndConfinement(t *testing.T) {
 	lineageSpec(t, root, "b", "spec:c@simplification")
 	lineageSpec(t, root, "c", "spec:a@defect-fix")
 	store := Store{Root: root}
-	if err := store.ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/cycle") {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/cycle") {
 		t.Fatalf("cycle: %v", err)
 	}
 	lineageSpec(t, root, "c", "")
-	if err := store.ValidateRemediationLineage(*sp); err != nil {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err != nil {
 		t.Fatal(err)
 	}
 	if err := os.Symlink(t.TempDir(), filepath.Join(root, ".pose/specs/outside")); err != nil {
 		t.Fatal(err)
 	}
-	if err := store.ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/path") {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/path") {
 		t.Fatalf("symlink: %v", err)
 	}
 	// No opt-in means no graph traversal, including unrelated broken artifacts.
-	if err := store.ValidateRemediationLineage(Spec{Slug: "legacy", DependsOn: []string{"a"}}); err != nil {
+	if err := Remediations(store).ValidateRemediationLineage(Spec{Slug: "legacy", DependsOn: []string{"a"}}); err != nil {
 		t.Fatal(err)
 	}
 
@@ -92,29 +92,29 @@ func TestRemediationLineageCycleBoundsAndConfinement(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := (Store{Root: bounded}).ValidateRemediationLineage(*start); err == nil || !strings.Contains(err.Error(), "/limit") {
+	if err := Remediations(Store{Root: bounded}).ValidateRemediationLineage(*start); err == nil || !strings.Contains(err.Error(), "/limit") {
 		t.Fatalf("bound: %v", err)
 	}
 }
 
 func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Now())
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	att := approvedBundleAttestation(bundle, "agent:fixture")
 	att.Decision = "changes-requested"
 	att.Findings = []ReviewFinding{{ID: "F1", Severity: "high", Action: "fix the defect", Disposition: "open"}}
-	att, err = store.RecordReviewAttestation(att, time.Now())
+	att, err = Attestations(store).RecordReviewAttestation(att, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	sp := lineageSpec(t, root, "repair", "finding:"+att.AttestationID+"/F1@defect-fix")
-	if err := store.ValidateRemediationLineage(*sp); err != nil {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err != nil {
 		t.Fatal(err)
 	}
-	projected, err := store.GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
+	projected, err := GovernanceFor(store).GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -135,7 +135,7 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 		}
 	}
 	sp.Remediates = []string{"finding:" + att.AttestationID + "/F2@defect-fix"}
-	if err := store.ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/orphan") {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/orphan") {
 		t.Fatalf("missing finding: %v", err)
 	}
 	sp.Remediates = []string{"finding:" + att.AttestationID + "/F1@defect-fix"}
@@ -144,7 +144,7 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 		t.Fatal(err)
 	}
 	backend.Remediates = sp.Remediates
-	if err := store.ValidateRemediationLineage(*backend); err == nil || !strings.Contains(err.Error(), "/cycle") {
+	if err := Remediations(store).ValidateRemediationLineage(*backend); err == nil || !strings.Contains(err.Error(), "/cycle") {
 		t.Fatalf("finding self cycle: %v", err)
 	}
 	att.Findings[0].Action = "tampered"
@@ -153,21 +153,21 @@ func TestRemediationLineageFindingUsesImmutableAttestation(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, att.Path, string(raw))
-	if err := store.ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/orphan") {
+	if err := Remediations(store).ValidateRemediationLineage(*sp); err == nil || !strings.Contains(err.Error(), "/orphan") {
 		t.Fatalf("tamper: %v", err)
 	}
 }
 
 func TestRemediationProjectionBoundsFindingLineageRows(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	bundle, err := store.SealReviewBundle("spec:backend", time.Now())
+	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	att := approvedBundleAttestation(bundle, "agent:fixture")
 	att.Decision = "changes-requested"
 	att.Findings = []ReviewFinding{{ID: "F1", Severity: "low", Disposition: "open"}}
-	att, err = store.RecordReviewAttestation(att, time.Now())
+	att, err = Attestations(store).RecordReviewAttestation(att, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -175,7 +175,7 @@ func TestRemediationProjectionBoundsFindingLineageRows(t *testing.T) {
 	for i := 0; i < governanceMaxRemediationLinks+1; i++ {
 		lineageSpec(t, root, fmt.Sprintf("repair-%03d", i), ref)
 	}
-	report, err := store.GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
+	report, err := GovernanceFor(store).GovernanceOutcomes(GovernanceOutcomesQuery{Now: time.Now().UTC()})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -189,11 +189,11 @@ func TestRemediationProjectionBoundsFindingLineageRows(t *testing.T) {
 
 func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	before, err := store.PrepareReviewBundle("spec:backend")
+	before, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	legacyDigest, err := store.ScopeDigest("spec:backend")
+	legacyDigest, err := ScopeDigests(store).ScopeDigest("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,31 +212,31 @@ func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 		}
 	}
 	setLinks("")
-	empty, err := store.PrepareReviewBundle("spec:backend")
+	empty, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil || before.BundleDigest != empty.BundleDigest {
 		t.Fatalf("empty changed legacy bundle: %v", err)
 	}
 	setLinks("spec:a@defect-fix, spec:b@revert")
-	linked, err := store.SealReviewBundle("spec:backend", time.Now())
+	linked, err := Sealer(store).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if linked.BundleDigest == before.BundleDigest {
 		t.Fatal("lineage omitted from subject")
 	}
-	linkedDigest, err := store.ScopeDigest("spec:backend")
+	linkedDigest, err := ScopeDigests(store).ScopeDigest("spec:backend")
 	if err != nil || linkedDigest == legacyDigest {
 		t.Fatalf("lineage omitted from legacy digest: %v", err)
 	}
 	setLinks("spec:b@revert, spec:a@defect-fix")
-	reordered, err := store.PrepareReviewBundle("spec:backend")
+	reordered, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	// A sealed bundle also records its implementation, which a preparation
 	// never carries: compare their content as the engine does.
 	if err != nil || !sealedBundleMatches(linked, reordered) {
 		t.Fatalf("order changed bundle: %v", err)
 	}
 	setLinks("spec:a@simplification, spec:b@revert")
-	verification, err := store.VerifyReviewBundle("spec:backend")
+	verification, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -244,7 +244,7 @@ func TestRemediationLineageIsSemanticAndOrderIndependent(t *testing.T) {
 		t.Fatal("changed category kept sealed review fresh")
 	}
 	setLinks("spec:missing@revert")
-	if _, err := store.SealReviewBundle("spec:backend", time.Now()); err == nil {
+	if _, err := Sealer(store).SealReviewBundle("spec:backend", time.Now()); err == nil {
 		t.Fatal("sealed orphan lineage")
 	}
 }
@@ -265,7 +265,7 @@ func projectionFixture(t *testing.T, root string, entries ...string) {
 
 func projection(t *testing.T, root string, now time.Time) GovernanceRemediationDimensions {
 	t.Helper()
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 1})
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -353,7 +353,7 @@ func TestRemediationProjectionWithoutLinksIsUnavailable(t *testing.T) {
 	if got.ObservedRemediated != 0 || got.LinkedObserved != 0 {
 		t.Fatalf("unavailable dimension reported observations: %+v", got)
 	}
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -371,7 +371,7 @@ func TestRemediationProjectionCoverageIsNeverComplete(t *testing.T) {
 		"target", "2026-06-01", "",
 		"fix", "2026-06-10", "spec:target@defect-fix",
 	)
-	report, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 1})
+	report, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 1})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -381,7 +381,7 @@ func TestRemediationProjectionCoverageIsNeverComplete(t *testing.T) {
 	if report.Remediation.InsufficientSample {
 		t.Fatalf("min_sample 1 over 2 mature deliveries reported insufficient: %+v", report.Remediation)
 	}
-	small, err := (Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 50})
+	small, err := GovernanceFor(Store{Root: root}).GovernanceOutcomes(GovernanceOutcomesQuery{Now: now, MinSample: 50})
 	if err != nil {
 		t.Fatal(err)
 	}

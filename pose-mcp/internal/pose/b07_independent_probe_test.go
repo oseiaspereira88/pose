@@ -13,7 +13,7 @@ func TestB07IndependentCloseoutPrefix(t *testing.T) {
 	for _, p := range []string{".pose/indexes/validation-matrix.json", ".pose/results/sealed.json"} {
 		os.WriteFile(filepath.Join(root, p), []byte("changed"), 0644)
 	}
-	dirty, err := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
+	dirty, err := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
 	t.Logf("dirty=%v err=%v", dirty, err)
 	if len(dirty) == 0 && err == nil {
 		t.Error("close context accepts changed matrix and sealed evidence")
@@ -47,7 +47,7 @@ func TestB07IndependentSameSecondSupersession(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	// Try several different second-resolution seals: new bundle hashes need not sort later.
 	for i := 0; i < 20; i++ {
-		old, e := store.SealReviewBundle("spec:backend", now)
+		old, e := Sealer(store).SealReviewBundle("spec:backend", now)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -56,7 +56,7 @@ func TestB07IndependentSameSecondSupersession(t *testing.T) {
 		p := filepath.Join(store.Root, ".pose/review-profiles/spec-closeout.json")
 		raw, _ := os.ReadFile(p)
 		os.WriteFile(p, append(raw, byte(' ')), 0644)
-		next, e := store.SealReviewBundle("spec:backend", now.Add(time.Duration(i%2)*time.Millisecond))
+		next, e := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Duration(i%2)*time.Millisecond))
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -64,7 +64,7 @@ func TestB07IndependentSameSecondSupersession(t *testing.T) {
 			continue
 		}
 		plan := DispatchPlan{Bundle: old, Brief: ReviewBrief{Scope: "spec:backend"}, PolicyDigest: directoryDigest(filepath.Join(store.Root, ".pose/policy"))}
-		reason := store.dispatchNoLongerGoverns(plan)
+		reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan)
 		t.Logf("old=%s new=%s reason=%q", old.BundleID, next.BundleID, reason)
 		if old.BundleID > next.BundleID && !strings.Contains(reason, "superseded") {
 			t.Error("same-second new bundle missed by hash text ordering")
@@ -75,10 +75,10 @@ func TestB07IndependentSameSecondSupersession(t *testing.T) {
 func TestB07IndependentSnapshotRevalidation(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/project.json": `{"schema_version":1,"project_id":"proj.probe"}`, "a.txt": "a"})
 	s := Store{Root: root}
-	before := s.CurrentObligationSnapshot()
+	before := ObligationsFor(s).CurrentObligationSnapshot()
 	os.WriteFile(filepath.Join(root, ".git/index"), []byte("broken"), 0644)
-	after := s.CurrentObligationSnapshot()
-	changed := s.ObligationSnapshotChanges(before)
+	after := ObligationsFor(s).CurrentObligationSnapshot()
+	changed := ObligationsFor(s).ObligationSnapshotChanges(before)
 	t.Logf("coherent before=%v after=%v changes=%v digestEqual=%v", before.Coherent, after.Coherent, changed, before.Digest == after.Digest)
 	if before.Coherent && !after.Coherent && len(changed) == 0 {
 		t.Error("write-gate revalidation ignores loss of coherence")
@@ -121,17 +121,17 @@ func TestB07IndependentBackslashAlias(t *testing.T) {
 }
 func TestB07IndependentNegativeSameSecond(t *testing.T) {
 	store, bundle, now := retentionFixture(t)
-	atts, _ := store.ListReviewAttestations(bundle.BundleID)
+	atts, _ := ReviewArchiveFor(store).ListReviewAttestations(bundle.BundleID)
 	approved := atts[len(atts)-1]
 	for i := 0; i < 40; i++ {
 		reject := approvedBundleAttestation(bundle, "agent:reject-"+strings.Repeat("x", i+1))
 		reject.Decision = "changes-requested"
-		rec, e := store.RecordReviewAttestation(reject, now.Add(time.Minute))
+		rec, e := Attestations(store).RecordReviewAttestation(reject, now.Add(time.Minute))
 		if e != nil {
 			t.Fatal(e)
 		}
 		if rec.AttestationID < approved.AttestationID {
-			v, e := store.VerifyReviewBundle("spec:backend")
+			v, e := Verification(store).VerifyReviewBundle("spec:backend")
 			t.Logf("approved=%s rejectedLater=%s selected=%v verificationApproved=%v err=%v", approved.AttestationID, rec.AttestationID, v.Attestation.Decision, v.Approved, e)
 			if v.Approved {
 				t.Error("later negative attestation ignored by hash order")
@@ -160,13 +160,13 @@ func TestB07IndependentUnknownPolicyDigest(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	os.RemoveAll(filepath.Join(store.Root, ".pose/policy"))
 	plan := DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: "spec:backend"}, PolicyDigest: directoryDigest(filepath.Join(store.Root, ".pose/policy"))}
-	reason := store.dispatchNoLongerGoverns(plan)
+	reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan)
 	t.Logf("policyDigest=%q reason=%q", plan.PolicyDigest, reason)
 	if reason == "" {
 		t.Error("unavailable baseline accepted as current policy")
 	}
 	plan.PolicyDigest = ""
-	reason = store.dispatchNoLongerGoverns(plan)
+	reason = dispatchOriginFor(store).dispatchNoLongerGoverns(plan)
 	if reason == "" {
 		t.Error("absent policy digest disables revalidation")
 	}
@@ -174,13 +174,13 @@ func TestB07IndependentUnknownPolicyDigest(t *testing.T) {
 func TestB07IndependentLostSupersedingBundle(t *testing.T) {
 	store, bundle, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	next, e := store.SealReviewBundle("spec:backend", now.Add(time.Hour))
+	next, e := Sealer(store).SealReviewBundle("spec:backend", now.Add(time.Hour))
 	if e != nil {
 		t.Fatal(e)
 	}
 	os.WriteFile(filepath.Join(store.Root, filepath.FromSlash(next.Path)), []byte("{"), 0644)
 	plan := DispatchPlan{Bundle: bundle, Brief: ReviewBrief{Scope: "spec:backend"}, PolicyDigest: directoryDigest(filepath.Join(store.Root, ".pose/policy"))}
-	reason := store.dispatchNoLongerGoverns(plan)
+	reason := dispatchOriginFor(store).dispatchNoLongerGoverns(plan)
 	t.Logf("lost newer bundle=%s reason=%q", next.BundleID, reason)
 	if !strings.Contains(reason, "could not be read") {
 		t.Errorf("lost superseding bundle read as absent: %q", reason)
@@ -239,12 +239,12 @@ func TestB07ACloseoutCheckpointIsOneJSONFileOfTheScope(t *testing.T) {
 		}
 	}
 	write(".pose/closeout-plans/spec-alpha.json")
-	if dirty, err := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD")); err != nil || len(dirty) != 0 {
+	if dirty, err := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD")); err != nil || len(dirty) != 0 {
 		t.Fatalf("the checkpoint of a scope is generated: %v %v", dirty, err)
 	}
 	write(".pose/closeout-plans/notes.txt")
 	write(".pose/closeout-plans/sub/deep.json")
-	dirty, err := (Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
+	dirty, err := CloseoutPlans(Store{Root: root}).ungeneratedChanges("alpha", snapshotTestGit(t, root, "rev-parse", "HEAD"))
 	if err != nil || len(dirty) != 2 {
 		t.Fatalf("an arbitrary file under the checkpoint directory was taken as regeneration: %v %v", dirty, err)
 	}

@@ -114,10 +114,13 @@ func (p DelegationPolicy) TaskAgentNames(access string) []string {
 // DelegationAccessWarning names what the full access disables (R2).
 const DelegationAccessWarning = "--access full runs the agent with no sandbox and no approval prompts, acting on the real working directory with every permission your user has"
 
+// DelegationTasks plans, runs and resumes tasks in one project.
+type DelegationTasks struct{ Root string }
+
 // PlanDelegationTask checks a request against the policy and the flags'
 // rules; nothing runs and nothing is written (R1–R4).
-func (s Store) PlanDelegationTask(req DelegationTaskRequest) (DelegationTaskPlan, error) {
-	policy, _, found, err := s.LoadDelegationPolicy()
+func (s DelegationTasks) PlanDelegationTask(req DelegationTaskRequest) (DelegationTaskPlan, error) {
+	policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return DelegationTaskPlan{}, err
 	}
@@ -465,7 +468,7 @@ func privateStateComponent(dir string) error {
 // between it and the project root, and the root itself must be the user's
 // and writable by no one else, and the root's ancestors those of R6 (spec
 // pose-delegation-task-detach-and-state R10).
-func (s Store) DelegationSupervisorDir() (string, error) {
+func (s DelegationActivity) DelegationSupervisorDir() (string, error) {
 	dir, err := s.DelegationPrivateDir("supervisors")
 	if err != nil {
 		return "", err
@@ -526,13 +529,13 @@ func taskRunsDir(root string, record, create bool) (string, error) {
 
 // DelegationTaskRecordDir is where a task records itself, --record or not;
 // nothing is created.
-func (s Store) DelegationTaskRecordDir(record bool) (string, error) {
+func (s DelegationTasks) DelegationTaskRecordDir(record bool) (string, error) {
 	return taskRunsDir(s.Root, record, false)
 }
 
 // ReadDelegationTaskRuns reads the task runs of the project from both places
 // a task records itself, oldest first, with what could not be read.
-func (s Store) ReadDelegationTaskRuns() ([]ReviewRun, []string) {
+func (s DelegationTasks) ReadDelegationTaskRuns() ([]ReviewRun, []string) {
 	dirs := []func() (string, error){
 		func() (string, error) { return taskRunsDir(s.Root, false, false) },
 		func() (string, error) { return taskRunsDir(s.Root, true, false) },
@@ -552,7 +555,7 @@ func (s Store) ReadDelegationTaskRuns() ([]ReviewRun, []string) {
 
 // IsDelegationTaskRun reports whether id names a recorded task run, so a
 // review reader can refuse it by name rather than not finding it (R7).
-func (s Store) IsDelegationTaskRun(id string) bool {
+func (s DelegationTasks) IsDelegationTaskRun(id string) bool {
 	runs, _ := s.ReadDelegationTaskRuns()
 	for _, run := range runs {
 		if run.RunID == id {
@@ -570,7 +573,7 @@ func ErrDelegationTaskRun(id string) error {
 
 // ReadDelegationTaskPrompt is the prompt run was given, checked against the
 // digest its record binds.
-func (s Store) ReadDelegationTaskPrompt(run ReviewRun) (string, error) {
+func (s DelegationTasks) ReadDelegationTaskPrompt(run ReviewRun) (string, error) {
 	if run.eventsDir == "" || run.PromptDigest == "" {
 		return "", fmt.Errorf("pose: run %s keeps no prompt", run.RunID)
 	}
@@ -586,7 +589,7 @@ func (s Store) ReadDelegationTaskPrompt(run ReviewRun) (string, error) {
 
 // RunDelegationTask runs plan in its directory and records the run; the
 // returned run is the record (R1, R5, R6).
-func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan, now func() time.Time) (result ReviewRun, resultErr error) {
+func (s DelegationTasks) RunDelegationTask(parent context.Context, plan DelegationTaskPlan, now func() time.Time) (result ReviewRun, resultErr error) {
 	if plan.Existing != nil {
 		return *plan.Existing, nil
 	}
@@ -628,7 +631,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		}
 		defer func() { release(result.RunID != "") }()
 	}
-	stopActive, cancelled, err := s.markDelegationActive(run, cancelRun)
+	stopActive, cancelled, err := markDelegationActive(s.Root, run, cancelRun)
 	if err != nil {
 		return ReviewRun{}, err
 	}
@@ -726,7 +729,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 		pattern = plan.Config.Session.Pattern
 	}
 	var stream io.Writer
-	if live := s.startDelegationLive(run.AttemptID, plan.Config.Events, secrets, pattern, plan.session, safety.StreamBytes); live != nil {
+	if live := startDelegationLive(s.Root, run.AttemptID, plan.Config.Events, secrets, pattern, plan.session, safety.StreamBytes); live != nil {
 		stream = live
 		defer func() { _ = os.Remove(delegationLivePath(s.Root, run.AttemptID)) }()
 		defer live.Close()
@@ -780,7 +783,7 @@ func (s Store) RunDelegationTask(parent context.Context, plan DelegationTaskPlan
 	// stderr, each as written; a session both print is one session, two
 	// different ones are refused (B2; review round 3, B2 and B3).
 	captureStage := "session/interrupt recognition"
-	status, failure, captureErr := s.classifyReviewInterruption(&run, DispatchPlan{task: true, Config: plan.adapter, session: plan.session, extraChannels: []string{string(errText)}}, transcript, runErr, ctx.Err())
+	status, failure, captureErr := classifyReviewInterruption(s.Root, &run, DispatchPlan{task: true, Config: plan.adapter, session: plan.session, extraChannels: []string{string(errText)}}, transcript, runErr, ctx.Err())
 	if run.Interruption != nil {
 		// A task resumes with its access's command, not the review's.
 		run.Interruption.Resumable = run.SessionDigest != "" && len(taskResumeTemplate(plan.Config, plan.Access)) > 0
@@ -880,8 +883,8 @@ func taskBudgetPolicy(policy DelegationPolicy) ReviewersPolicy {
 
 // planTaskContinuation is what a resume and a handoff of a task share: the
 // predecessor, its existing continuation and the attempt's budget.
-func (s Store) planTaskContinuation(id string) (DelegationPolicy, []ReviewRun, *ReviewRun, *ReviewRun, time.Duration, error) {
-	policy, _, found, err := s.LoadDelegationPolicy()
+func planTaskContinuation(s DelegationTasks, id string) (DelegationPolicy, []ReviewRun, *ReviewRun, *ReviewRun, time.Duration, error) {
+	policy, _, found, err := (DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 	if err != nil || !found {
 		if err == nil {
 			err = ErrNoReviewerAdapter
@@ -908,8 +911,8 @@ func (s Store) planTaskContinuation(id string) (DelegationPolicy, []ReviewRun, *
 
 // PlanDelegationTaskResume continues task run id with its own agent and
 // session; an empty prompt sends the default continuation message (R8).
-func (s Store) PlanDelegationTaskResume(id, prompt string) (DelegationTaskPlan, error) {
-	policy, _, prior, existing, left, err := s.planTaskContinuation(id)
+func (s DelegationTasks) PlanDelegationTaskResume(id, prompt string) (DelegationTaskPlan, error) {
+	policy, _, prior, existing, left, err := planTaskContinuation(s, id)
 	if err != nil {
 		return DelegationTaskPlan{}, err
 	}
@@ -945,8 +948,8 @@ func (s Store) PlanDelegationTaskResume(id, prompt string) (DelegationTaskPlan, 
 // PlanDelegationTaskHandoff continues task run id with another agent, its
 // prompt the predecessor's followed by the handoff section (R8; spec
 // pose-delegation-handoff).
-func (s Store) PlanDelegationTaskHandoff(id, agentName string) (DelegationTaskPlan, error) {
-	policy, _, prior, existing, left, err := s.planTaskContinuation(id)
+func (s DelegationTasks) PlanDelegationTaskHandoff(id, agentName string) (DelegationTaskPlan, error) {
+	policy, _, prior, existing, left, err := planTaskContinuation(s, id)
 	if err != nil {
 		return DelegationTaskPlan{}, err
 	}
@@ -970,7 +973,7 @@ func (s Store) PlanDelegationTaskHandoff(id, agentName string) (DelegationTaskPl
 	if err != nil {
 		return DelegationTaskPlan{}, err
 	}
-	events, eventsErr := s.ReadDelegationEvents(*prior)
+	events, eventsErr := (DelegationActivity{Root: s.Root}).ReadDelegationEvents(*prior)
 	section := renderHandoffSection(*prior, events, eventsErr)
 	plan, err := taskContinuationPlan(policy, *prior, agentName, agent.Commands[prior.Access], original+section, left)
 	plan.handoff, plan.handoffSection = true, section

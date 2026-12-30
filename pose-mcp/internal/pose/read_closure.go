@@ -53,12 +53,12 @@ type ReadClosure struct {
 // is not before now; the operation keeps the earliest such instant. A claim
 // that changes exactly at now was accepted at its boundary, so the verdict
 // holds only before now (batch round 14, N22).
-func (s Store) noteClockHorizon(now, t time.Time) {
-	s.noteOperationClock(now)
+func noteClockHorizon(sourceFS Files, now, t time.Time) {
+	noteOperationClock(sourceFS, now)
 	if t.Before(now) {
 		return
 	}
-	view, _ := governanceReadViewFromFiles(s.fsys())
+	view, _ := governanceReadViewFromFiles(sourceFS)
 	if view == nil || view.operation == nil {
 		return
 	}
@@ -72,22 +72,32 @@ func (s Store) noteClockHorizon(now, t time.Time) {
 
 // noteClaimHorizon records when a claim judged at now changes: its expiry,
 // or its issue time when that is still ahead.
-func (s Store) noteClaimHorizon(claim *ReviewAuthorityClaim, now time.Time) {
+func noteClaimHorizon(sourceFS Files, claim *ReviewAuthorityClaim, now time.Time) {
 	if claim == nil {
 		return
 	}
 	for _, raw := range []string{claim.ExpiresAt, claim.IssuedAt} {
 		if t, err := time.Parse(time.RFC3339Nano, raw); err == nil {
-			s.noteClockHorizon(now, t)
+			noteClockHorizon(sourceFS, now, t)
 		}
 	}
+}
+
+// ClosureReader shares the operation inventory with evidence reads.
+type ClosureReader struct {
+	files     Files
+	inventory *reviewInventoryBudget
+}
+
+func ReadClosures(s Store) ClosureReader {
+	return ClosureReader{files: FilesOrNative(s.FS), inventory: s.capture.inventory}
 }
 
 // ReadClosure returns the closure of the operation s reads through, and false
 // when s is in no operation, the operation recorded an input it could not
 // read, or it read something the closure cannot replay.
-func (s Store) ReadClosure() (ReadClosure, bool) {
-	view, _ := governanceReadViewFromFiles(s.fsys())
+func (s ClosureReader) ReadClosure() (ReadClosure, bool) {
+	view, _ := governanceReadViewFromFiles(s.files)
 	if view == nil || view.operation == nil {
 		return ReadClosure{}, false
 	}
@@ -302,9 +312,9 @@ func (r *ReadClosureReplayer) chargeObject(path string, info fs.FileInfo, n int6
 // NewInventoryReadClosureReplayer returns a replayer whose reads are charged
 // to the store's operation inventory allowance, the one counter the
 // operation's JSON and transcript reads draw from.
-func (s Store) NewInventoryReadClosureReplayer(roots ...string) *ReadClosureReplayer {
+func (s ClosureReader) NewInventoryReadClosureReplayer(roots ...string) *ReadClosureReplayer {
 	r := NewReadClosureReplayer(roots...)
-	r.take = s.reviewInventory().take
+	r.take = reviewInventory(s.files, s.inventory).take
 	return r
 }
 
@@ -796,8 +806,8 @@ func ReadFrontmatterFrom(r io.Reader) ([]byte, error) {
 
 // noteOperationClock records a clock a judgement of the operation was made
 // at; the operation keeps the latest.
-func (s Store) noteOperationClock(now time.Time) {
-	view, _ := governanceReadViewFromFiles(s.fsys())
+func noteOperationClock(sourceFS Files, now time.Time) {
+	view, _ := governanceReadViewFromFiles(sourceFS)
 	if view == nil || view.operation == nil {
 		return
 	}

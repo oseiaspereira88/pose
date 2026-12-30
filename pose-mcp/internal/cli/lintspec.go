@@ -533,7 +533,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 	if links := posepkg.RemediationValues(frontmatter["remediates"]); len(links) > 0 {
 		root, lineageErr := inputs.rootAt(filepath.Dir(specPath))
 		if lineageErr == nil {
-			lineageErr = (posepkg.Store{Root: root}).ValidateRemediationLineage(posepkg.Spec{Slug: slug, Remediates: links})
+			lineageErr = posepkg.Remediations(posepkg.Store{Root: root}).ValidateRemediationLineage(posepkg.Spec{Slug: slug, Remediates: links})
 		}
 		if lineageErr != nil {
 			lint.finding(cliout.StateError, "remediation-lineage", lineageErr.Error())
@@ -587,7 +587,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 	// and a record that does not verify, are warned about.
 	adjudicationFailures := 0
 	if root, err := inputs.rootAt(filepath.Dir(specPath)); err == nil {
-		if adjudications, err := (posepkg.Store{Root: root}).SpecAdjudications(slug); err == nil && len(adjudications) > 0 {
+		if adjudications, err := posepkg.Verdicts(posepkg.Store{Root: root}).SpecAdjudications(slug); err == nil && len(adjudications) > 0 {
 			for _, a := range adjudications {
 				switch {
 				case !a.Verified:
@@ -964,7 +964,7 @@ func lintOneSpecWith(inputs *lintInputs, r *cliout.Renderer, fields bool, specPa
 	// requirement state — silent post-evidence rewrites are rejected before
 	// validation and review are spent on them, not only at close.
 	amendFailures, amendEvents := 0, 0
-	events, findings, aerr := (posepkg.Store{Root: lintProjectRoot(specPath)}).InspectAmendmentHistory(posepkg.Spec{Slug: slug, Path: specPath, Body: text})
+	events, findings, aerr := posepkg.Amendments(posepkg.Store{Root: lintProjectRoot(specPath)}).InspectAmendmentHistory(posepkg.Spec{Slug: slug, Path: specPath, Body: text})
 	amendEvents = len(events)
 	if aerr != nil {
 		lint.finding(cliout.StateError, "amendments", "amendment history: "+aerr.Error())
@@ -1488,7 +1488,7 @@ func lintCatalogFor(root string) *lintCatalog {
 func (c *lintCatalog) load() {
 	c.once.Do(func() {
 		store := posepkg.Store{Root: c.root}
-		if lookup, err := store.SpecLookup(); err == nil {
+		if lookup, err := posepkg.SpecDiscoveryFor(store).SpecLookup(); err == nil {
 			c.lookup = lookup
 		} else {
 			c.lookup = posepkg.Specs(store).Get

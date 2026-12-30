@@ -139,7 +139,7 @@ func TestStorageProofReplacement(t *testing.T) {
 	}
 	s := Store{Root: root, FS: files}
 	var r OperationResult
-	if err := s.releasePublish(&r, "manifest", filepath.Join(root, "release"), nil, raw); err == nil || len(r.Unconfirmed) != 1 || len(r.Effects) != 0 {
+	if err := releasePublish(FilesOrNative(s.FS), &r, "manifest", filepath.Join(root, "release"), nil, raw); err == nil || len(r.Unconfirmed) != 1 || len(r.Effects) != 0 {
 		t.Fatal(r, err)
 	}
 	if string(raw) != "original" {
@@ -170,7 +170,7 @@ func TestStorageConclusionReplacement(t *testing.T) {
 	root := t.TempDir()
 	record := ReviewConclusion{SchemaVersion: 1, RunID: "rrn-0123456789abcdef", State: ReviewConclusionRefused, Reasons: []string{"not ready"}}
 	s := Store{Root: root, FS: replacedProofFiles{NativeFiles()}}
-	got, err := s.publishReviewConclusion(record, true, nil)
+	got, err := publishReviewConclusion(s.Root, FilesOrNative(s.FS), Evidence(s).reviewConclusionRel, Conclusions(s).ReadReviewConclusion, record, true, nil)
 	if !errors.Is(err, ErrPublishUnsynced) || got.Replayed {
 		t.Fatal(got, err)
 	}
@@ -205,5 +205,27 @@ func TestStorageLegacyResultRecheck(t *testing.T) {
 	s.walk(t.Context(), dir, storageRoot, 0)
 	if s.report.Complete || len(s.report.Issues) != 1 || s.report.Issues[0].Code != "concurrent-change" {
 		t.Fatal(s.report.Issues)
+	}
+}
+
+func TestStorageLegacyReviewCheck(t *testing.T) {
+	t.Parallel()
+	digest := "sha256:" + strings.Repeat("a", 64)
+	attempt := ReviewAttempt{SchemaVersion: 1, ReviewID: "rva-0123456789abcdef", ReviewedAt: "2026-10-15T13:37:26Z", Scope: "spec:a", ScopeDigest: digest, PlanDigest: digest, Profile: "spec-closeout@1", Decision: "approved"}
+	report := ReviewEvaluation{Scope: attempt.Scope, ScopeDigest: digest, PlanDigest: digest, Profile: attempt.Profile, Current: &attempt, BundleID: "rvb-" + strings.Repeat("a", 16), BundleDigest: digest}
+	raw := string(CanonicalJSON(report))
+	if legacyResultGroup([]byte(raw), "a.json") != "legacy-review-checks" {
+		t.Fatal(raw)
+	}
+	for _, bad := range []string{
+		strings.Replace(raw, "spec:a", "spec:b", 1),
+		strings.Replace(raw, "rvb-a", "rvb-b", 1),
+		strings.Replace(raw, `"fresh": false`, `"fresh": null`, 1),
+		`{"fresh":false,` + raw[1:],
+		`{"unexpected":true,` + raw[1:],
+	} {
+		if legacyResultGroup([]byte(bad), "a.json") != "" {
+			t.Fatal("ambiguous review labelled", bad)
+		}
 	}
 }

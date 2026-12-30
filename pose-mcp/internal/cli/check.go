@@ -443,7 +443,7 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 		}
 		slugs = append(slugs, slug)
 	}
-	lookup, lookupErr := store.SpecLookup()
+	lookup, lookupErr := pose.SpecDiscoveryFor(store).SpecLookup()
 	if lookupErr != nil {
 		lookup = pose.Specs(store).Get
 	}
@@ -478,7 +478,7 @@ func (checker *nativeChecker) checkArtifactContracts() {
 		checker.failOrWarn("artifact contract: history baseline: " + problem)
 	}
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
-	lookup, lookupErr := store.SpecLookup()
+	lookup, lookupErr := pose.SpecDiscoveryFor(store).SpecLookup()
 	if lookupErr != nil {
 		lookup = pose.Specs(store).Get
 	}
@@ -523,13 +523,13 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			}
 		}
 	}()
-	viewErr = store.WithReviewCoordinator(func(store pose.Store) error {
+	viewErr = pose.WithReviewCoordinator(store, func(store pose.Store) error {
 		files := pose.FilesOrNative(store.FS)
 		// The ledger's transcript integrity is checked whatever the review
 		// policy says: a rewritten witnessed transcript fails the gate even
 		// where closeout approval is not required (batch review F2).
 		sweepLedger := func() {
-			ledger, err := store.ReviewRunLedgerFindings("")
+			ledger, err := pose.ReviewRuns(store).ReviewRunLedgerFindings("")
 			if err != nil {
 				findings = append(findings, "review run ledger: "+err.Error())
 			}
@@ -594,7 +594,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		// replay-authority).
 		// Replayed reads draw from the operation's one inventory allowance
 		// (batch round 24 of pose-inventory-reads-share-one-allowance, N501).
-		replayer := store.NewInventoryReadClosureReplayer(checker.root)
+		replayer := pose.ReadClosures(store).NewInventoryReadClosureReplayer(checker.root)
 		defer replayer.Close()
 		// With no eligible scope the cache is not prepared: its preflight
 		// reads would be the coordinator's own, and a check must read what
@@ -615,12 +615,12 @@ func (checker *nativeChecker) checkReviewCloseout() {
 			// clock) records nothing (batch round 15, ClockInterval; round 19,
 			// N1001).
 			began := core.SystemClock().Now().UTC()
-			err := store.WithReviewScopeOperationView(func(scoped pose.Store) error {
+			err := pose.WithReviewScopeOperationView(store, func(scoped pose.Store) error {
 				var err error
-				state, err = scoped.GetCloseoutState(ref)
+				state, err = pose.Closeouts(scoped).GetCloseoutState(ref)
 				if cache != nil {
 					ended := core.SystemClock().Now().UTC()
-					if closure, ok := scoped.ReadClosure(); ok && err == nil && state.Terminal && verdictRecordable(began, ended, closure) {
+					if closure, ok := pose.ReadClosures(scoped).ReadClosure(); ok && err == nil && state.Terminal && verdictRecordable(began, ended, closure) {
 						cache.record(ref, closure, ended)
 					} else {
 						cache.forget(ref)
@@ -657,7 +657,7 @@ func (checker *nativeChecker) checkReviewCloseout() {
 		if cache != nil {
 			// Every read is repeated; an object the first replay charged,
 			// still the same, is not charged twice (batch round 28, N908).
-			confirm := store.NewInventoryReadClosureReplayer(checker.root).ConfirmationOf(replayer)
+			confirm := pose.ReadClosures(store).NewInventoryReadClosureReplayer(checker.root).ConfirmationOf(replayer)
 			defer confirm.Close()
 			reused := 0
 			for i, hit := range hits {
@@ -832,7 +832,7 @@ func isRuntimeReference(ref string) bool {
 // so, and every review closeout after it is unknown (spec
 // pose-commit-gate-refuses-index-without-descriptor).
 func (checker *nativeChecker) checkIndexGeneration() {
-	view := pose.Store{Root: checker.root, FS: checker.fsys()}.ReadIndexGeneration()
+	view := pose.IndexReads(pose.Store{Root: checker.root, FS: checker.fsys()}).ReadIndexGeneration()
 	switch {
 	case view.Status == pose.IndexGenerationUnavailable:
 		remedy := checker.message("; run `pose index`", "; rode `pose index`")
@@ -1737,7 +1737,7 @@ func splitInlineList(value string) []string {
 // warnings regardless of mode.
 func (checker *nativeChecker) checkCapabilities() {
 	store := pose.Store{Root: checker.root, FS: checker.fsys()}
-	if !store.HasCapabilityAssessment() {
+	if !pose.Capabilities(store).HasCapabilityAssessment() {
 		return
 	}
 	report, err := runAssessValidationIn(checker.fsys(), checker.root)
@@ -1759,16 +1759,16 @@ func (checker *nativeChecker) checkCapabilities() {
 // undeclared, stale) surface but never block strict mode by themselves —
 // the same warning/error split docs-check itself uses.
 func (checker *nativeChecker) checkDocs() {
-	store := pose.Store{Root: checker.root, FS: checker.fsys()}
-	if !store.HasDocsManifest() {
+	docs := pose.Docs(pose.Store{Root: checker.root, FS: checker.fsys()})
+	if !docs.HasDocsManifest() {
 		return
 	}
-	manifest, err := store.LoadDocsManifest()
+	manifest, err := docs.LoadDocsManifest()
 	if err != nil {
 		checker.failOrWarn(checker.message("docs: ", "docs: ") + err.Error())
 		return
 	}
-	result := store.CheckDocs(context.Background(), manifest)
+	result := docs.CheckDocs(context.Background(), manifest)
 	for _, issue := range result.Issues {
 		text := checker.message("docs: ", "docs: ") + fmt.Sprintf("%s: %s: %s", issue.Path, issue.Rule, issue.Message)
 		if issue.Severity == "error" {
@@ -1809,7 +1809,7 @@ func findSpecFiles(root string) []string {
 // reported here: the closeout precheck reads only its adoption fields
 // (batch round 32, Flow6).
 func (checker *nativeChecker) checkReviewConvergence() {
-	policy, err := pose.Store{Root: checker.root, FS: checker.fsys()}.GetReviewPolicy()
+	policy, err := (pose.ReviewSettings{Root: checker.root, FS: checker.fsys()}).GetReviewPolicy()
 	if err != nil {
 		if !errors.Is(err, fs.ErrNotExist) {
 			checker.issue(cliout.StateError, checker.message("review policy: "+err.Error(), "política de revisão: "+err.Error()))
@@ -1846,7 +1846,7 @@ func (checker *nativeChecker) checkSettings() {
 		return
 	}
 	if policy, err := settings.Resolve(cfg.SettingFlowPolicy); err == nil && policy.Value != "sequential" {
-		queue, err := (pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, core.SystemClock().Now())
+		queue, err := pose.FlowFor(pose.Store{Root: checker.root, FS: checker.fsys()}).FlowQueue(settings, gates, core.SystemClock().Now())
 		if err != nil {
 			checker.issue(cliout.StateError, err.Error())
 			return
@@ -1950,7 +1950,7 @@ func historyBaselineProblems(files pose.Files, root string, policy pose.Artifact
 			problems = append(problems, fmt.Sprintf("moved forward from %s to %s at %s without an answered action request", short(prev.baseline), short(cur.baseline), cur.where))
 			continue
 		}
-		view, err := store.LoadActionRequest(cur.approval)
+		view, err := pose.ActionHistoryFor(store).LoadActionRequest(cur.approval)
 		if err != nil || view.Answer == "" {
 			problems = append(problems, fmt.Sprintf("moved forward at %s naming action request %s, which is not answered", cur.where, cur.approval))
 		}
@@ -1993,7 +1993,7 @@ func verdictRecordable(began, ended time.Time, closure pose.ReadClosure) bool {
 // trailer of a spec already done in its parent is an error from the rule's
 // adoption on, and the earlier ones are counted in one warning.
 func (checker *nativeChecker) checkSpecTrailers() {
-	audit, err := pose.Store{Root: checker.root, FS: checker.fsys()}.TrailerAudit()
+	audit, err := pose.Changes(pose.Store{Root: checker.root, FS: checker.fsys()}).TrailerAudit()
 	untrailed, closed, base := audit.Untrailed, audit.Closed, audit.Base
 	if err != nil {
 		checker.issue(cliout.StateWarning, checker.message("spec trailers: "+err.Error(), "trailers de spec: "+err.Error()))

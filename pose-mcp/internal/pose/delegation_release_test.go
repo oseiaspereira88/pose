@@ -32,7 +32,7 @@ func TestAnAbandonedAttemptIsReleasedWithARecord(t *testing.T) {
 		t.Fatal(err)
 	}
 	// The ledger refuses the bundle while the reservation has no receipt.
-	if _, err := s.readAttemptReceipt(a); err == nil || !strings.Contains(err.Error(), "incomplete or unreadable") {
+	if _, err := ReviewRuns(s).readAttemptReceipt(a); err == nil || !strings.Contains(err.Error(), "incomplete or unreadable") {
 		t.Fatalf("an unfinished reservation read as finished: %v", err)
 	}
 
@@ -57,21 +57,21 @@ func TestAnAbandonedAttemptIsReleasedWithARecord(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	run, err := s.ReleaseAbandonedAttempt(a.AttemptID, time.Now(), false)
+	run, err := AttemptRecovery(s).ReleaseAbandonedAttempt(a.AttemptID, time.Now(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if run.Status != ReviewRunFailed || !strings.Contains(run.Failure, "abandoned") {
 		t.Fatalf("the release recorded %s: %s", run.Status, run.Failure)
 	}
-	if _, err := s.readAttemptReceipt(a); err != nil {
+	if _, err := ReviewRuns(s).readAttemptReceipt(a); err != nil {
 		t.Fatalf("the released attempt still blocks the bundle: %v", err)
 	}
 	if left, _ := filepath.Glob(filepath.Join(dir, a.AttemptID+"*")); len(left) != 1 || !strings.HasSuffix(left[0], ".release.lock") {
 		t.Fatalf("the marker or its stall claim stayed: %v", left)
 	}
 	// Released once: a second release finds nothing abandoned.
-	if _, err := s.ReleaseAbandonedAttempt(a.AttemptID, time.Now(), false); !errors.Is(err, ErrAttemptNotAbandoned) {
+	if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(a.AttemptID, time.Now(), false); !errors.Is(err, ErrAttemptNotAbandoned) {
 		t.Fatalf("a released attempt was released again: %v", err)
 	}
 }
@@ -98,7 +98,7 @@ func TestARunningAttemptIsNotReleased(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, marker.AttemptID+".json"), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ReleaseAbandonedAttempt(marker.AttemptID, time.Now(), false); !errors.Is(err, ErrAttemptNotAbandoned) {
+	if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(marker.AttemptID, time.Now(), false); !errors.Is(err, ErrAttemptNotAbandoned) {
 		t.Fatalf("a running attempt was released: %v", err)
 	}
 }
@@ -110,7 +110,7 @@ func TestTheAttemptIsMarkedActiveBeforeItIsReserved(t *testing.T) {
 	var checked bool
 	beforeAttemptPublished = func(store Store, a DelegatedReviewAttempt) {
 		checked = true
-		markers, _, err := store.ListDelegationActive()
+		markers, _, err := (DelegationActivity{Root: store.Root}).ListDelegationActive()
 		found := false
 		for _, m := range markers {
 			found = found || m.AttemptID == a.AttemptID
@@ -149,11 +149,11 @@ func TestAStalledMarkerWithoutReservationIsListedAndRemoved(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, marker.AttemptID+".json"), raw, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	attempts, _, err := s.ListDelegationAttempts()
+	attempts, _, err := Delegations(s).ListDelegationAttempts()
 	if err != nil || len(attempts) != 1 || attempts[0].State != DelegationStalled || !strings.Contains(attempts[0].Failure, DelegationAbandonedCause) || !strings.Contains(attempts[0].Failure, "pose delegate cancel "+marker.AttemptID) {
 		t.Fatalf("the abandoned attempt is not listed with its cause: %+v %v", attempts, err)
 	}
-	run, err := s.ReleaseAbandonedAttempt(marker.AttemptID, time.Now(), false)
+	run, err := AttemptRecovery(s).ReleaseAbandonedAttempt(marker.AttemptID, time.Now(), false)
 	if err != nil || run.RunID != "" {
 		t.Fatalf("release: %+v %v", run, err)
 	}
@@ -197,7 +197,7 @@ func writeDeadMarker(t *testing.T, s Store, attempt string) {
 // next dispatch runs.
 func TestAnInterruptedDispatchIsReleasedAndTheNextOneRuns(t *testing.T) {
 	f := provenanceRunFixture(t, "openai", "probe-model")
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "interrupted")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "interrupted")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -205,23 +205,23 @@ func TestAnInterruptedDispatchIsReleasedAndTheNextOneRuns(t *testing.T) {
 	plan.OnStart = func(a string) error { attempt = a; panic("the dispatching process ends here") }
 	func() {
 		defer func() { _ = recover() }()
-		_, _ = f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
+		_, _ = DispatchRuns(f.store).RunReviewDispatchContext(context.Background(), plan, time.Now)
 	}()
 	if attempt == "" {
 		t.Fatal("the dispatch never reached its start")
 	}
 	writeDeadMarker(t, f.store, attempt)
-	if _, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "after interruption"); err == nil || !strings.Contains(err.Error(), "pose delegate cancel "+attempt) {
+	if _, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "after interruption"); err == nil || !strings.Contains(err.Error(), "pose delegate cancel "+attempt) {
 		t.Fatalf("the interrupted attempt did not block the bundle with its release command: %v", err)
 	}
-	if _, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false); err != nil {
+	if _, err := AttemptRecovery(f.store).ReleaseAbandonedAttempt(attempt, time.Now(), false); err != nil {
 		t.Fatal(err)
 	}
-	next, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "after release")
+	next, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "after release")
 	if err != nil {
 		t.Fatalf("the released attempt still blocks the bundle: %v", err)
 	}
-	if run, err := f.store.RunReviewDispatchContext(context.Background(), next, time.Now); err != nil || run.Status != ReviewRunCompleted {
+	if run, err := DispatchRuns(f.store).RunReviewDispatchContext(context.Background(), next, time.Now); err != nil || run.Status != ReviewRunCompleted {
 		t.Fatalf("the next dispatch did not run: %s %v", run.Status, err)
 	}
 }
@@ -242,7 +242,7 @@ func TestOneReleaseRunsAtATime(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.ReleaseAbandonedAttempt(attempt, time.Now(), false); !errors.Is(err, ErrAttemptNotAbandoned) || !strings.Contains(err.Error(), "in progress") {
+	if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(attempt, time.Now(), false); !errors.Is(err, ErrAttemptNotAbandoned) || !strings.Contains(err.Error(), "in progress") {
 		t.Fatalf("a release ran while another held the lock: %v", err)
 	}
 	unlock()
@@ -260,13 +260,13 @@ func TestOneReleaseRunsAtATime(t *testing.T) {
 			t.Fatal(err)
 		}
 		time.Sleep(200 * time.Millisecond)
-		if _, err := s.ReleaseAbandonedAttempt(attempt, time.Now(), false); err == nil || !strings.Contains(err.Error(), "in progress") {
+		if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(attempt, time.Now(), false); err == nil || !strings.Contains(err.Error(), "in progress") {
 			t.Fatalf("the other process's lock was not seen: %v", err)
 		}
 		_ = syscall.Kill(-holder.Process.Pid, syscall.SIGKILL)
 		_ = holder.Wait()
 	}
-	if _, err := s.ReleaseAbandonedAttempt(attempt, time.Now(), false); err != nil && strings.Contains(err.Error(), "in progress") {
+	if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(attempt, time.Now(), false); err != nil && strings.Contains(err.Error(), "in progress") {
 		t.Fatalf("an ended holder's lock still blocks the release: %v", err)
 	}
 }
@@ -275,7 +275,7 @@ func TestOneReleaseRunsAtATime(t *testing.T) {
 // before the receipt, completes with that run instead of recording another.
 func TestAnInterruptedReleaseCompletesWithItsRun(t *testing.T) {
 	f := provenanceRunFixture(t, "openai", "probe-model")
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "interrupted")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "interrupted")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +283,7 @@ func TestAnInterruptedReleaseCompletesWithItsRun(t *testing.T) {
 	plan.OnStart = func(a string) error { attempt = a; panic("the dispatching process ends here") }
 	func() {
 		defer func() { _ = recover() }()
-		_, _ = f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
+		_, _ = DispatchRuns(f.store).RunReviewDispatchContext(context.Background(), plan, time.Now)
 	}()
 	writeDeadMarker(t, f.store, attempt)
 	activeDir, _ := resolveDelegationActiveDir(f.store.Root, false)
@@ -292,13 +292,13 @@ func TestAnInterruptedReleaseCompletesWithItsRun(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	first, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false)
+	first, err := AttemptRecovery(f.store).ReleaseAbandonedAttempt(attempt, time.Now(), false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	// Undo the receipt and keep the marker, as a release stopped between
 	// the run and the receipt leaves them.
-	attempts, _ := f.store.readDelegatedReviewAttempts(f.bundle.BundleID)
+	attempts, _ := readDelegatedReviewAttempts(f.store.Root, FilesOrNative(f.store.FS), f.store.capture.inventory, f.bundle.BundleID)
 	for _, a := range attempts {
 		if a.AttemptID == attempt {
 			if err := os.Remove(attemptReceiptPath(f.store.Root, a)); err != nil {
@@ -309,7 +309,7 @@ func TestAnInterruptedReleaseCompletesWithItsRun(t *testing.T) {
 	if err := os.WriteFile(markerPath, markerBytes, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	second, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false)
+	second, err := AttemptRecovery(f.store).ReleaseAbandonedAttempt(attempt, time.Now(), false)
 	if err != nil || second.RunID != first.RunID {
 		t.Fatalf("the interrupted release recorded another run: %s then %s (%v)", first.RunID, second.RunID, err)
 	}
@@ -331,7 +331,7 @@ func TestAMarkerlessReservationOfAnEarlierEngineIsReleased(t *testing.T) {
 		return a
 	}
 	old, young := reserve(time.Hour, "1"), reserve(time.Minute, "2")
-	attempts, _, err := s.ListDelegationAttempts()
+	attempts, _, err := Delegations(s).ListDelegationAttempts()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -345,19 +345,19 @@ func TestAMarkerlessReservationOfAnEarlierEngineIsReleased(t *testing.T) {
 	if _, ok := listed[young.AttemptID]; ok {
 		t.Fatal("a young reservation was listed as abandoned")
 	}
-	if _, err := s.ReleaseAbandonedAttempt(young.AttemptID, time.Now(), true); !errors.Is(err, ErrAttemptNotAbandoned) {
+	if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(young.AttemptID, time.Now(), true); !errors.Is(err, ErrAttemptNotAbandoned) {
 		t.Fatalf("a young reservation was released: %v", err)
 	}
 	// Review round 3, N2: nothing proves a markerless reservation abandoned,
 	// so it is released only on the operator's confirmation.
-	if _, err := s.ReleaseAbandonedAttempt(old.AttemptID, time.Now(), false); !errors.Is(err, ErrAttemptNotAbandoned) || !strings.Contains(err.Error(), "--confirm-abandoned") {
+	if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(old.AttemptID, time.Now(), false); !errors.Is(err, ErrAttemptNotAbandoned) || !strings.Contains(err.Error(), "--confirm-abandoned") {
 		t.Fatalf("a markerless reservation was released without confirmation: %v", err)
 	}
-	run, err := s.ReleaseAbandonedAttempt(old.AttemptID, time.Now(), true)
+	run, err := AttemptRecovery(s).ReleaseAbandonedAttempt(old.AttemptID, time.Now(), true)
 	if err != nil || run.Status != ReviewRunFailed || !strings.Contains(run.Failure, "operator's confirmation") {
 		t.Fatalf("release: %+v %v", run, err)
 	}
-	if _, err := s.readAttemptReceipt(old); err != nil {
+	if _, err := ReviewRuns(s).readAttemptReceipt(old); err != nil {
 		t.Fatalf("the released reservation still blocks its bundle: %v", err)
 	}
 	// Review round 4, N1: a release stopped between its run and its receipt
@@ -365,7 +365,7 @@ func TestAMarkerlessReservationOfAnEarlierEngineIsReleased(t *testing.T) {
 	if err := os.Remove(attemptReceiptPath(root, old)); err != nil {
 		t.Fatal(err)
 	}
-	again, err := s.ReleaseAbandonedAttempt(old.AttemptID, time.Now(), true)
+	again, err := AttemptRecovery(s).ReleaseAbandonedAttempt(old.AttemptID, time.Now(), true)
 	if err != nil || again.RunID != run.RunID {
 		t.Fatalf("the interrupted release did not complete with its run: %s then %s (%v)", run.RunID, again.RunID, err)
 	}
@@ -382,7 +382,7 @@ func TestAnUnreadableReservationIsReportedAsALoss(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "000001.json"), []byte("{not json"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	_, lost, err := s.ListDelegationAttempts()
+	_, lost, err := Delegations(s).ListDelegationAttempts()
 	if err != nil || !strings.Contains(strings.Join(lost, "\n"), "broken/000001.json could not be read") {
 		t.Fatalf("an unreadable reservation was skipped silently: %v %v", lost, err)
 	}
@@ -406,14 +406,14 @@ func TestAnIncompleteRunHistoryRulesNothingOut(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(root, reviewRunsDir, "rrn-0000000000000bad.json"), []byte("{broken"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, runLost, err := s.ReadReviewRuns(""); err != nil || len(runLost) == 0 {
+	if _, runLost, err := ReviewRuns(s).ReadReviewRuns(""); err != nil || len(runLost) == 0 {
 		t.Skipf("the fixture does not make the run history incomplete: %v %v", runLost, err)
 	}
-	orphans, lost, err := s.orphanReservations(time.Now())
+	orphans, lost, err := reservationHistoryFor(s).orphanReservations(time.Now())
 	if err != nil || len(orphans) != 0 || !strings.Contains(strings.Join(lost, "\n"), "run history is incomplete") {
 		t.Fatalf("an incomplete history ruled a run out: %v %v %v", orphans, lost, err)
 	}
-	if _, err := s.ReleaseAbandonedAttempt(a.AttemptID, time.Now(), true); err == nil {
+	if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(a.AttemptID, time.Now(), true); err == nil {
 		t.Fatal("a reservation was released over an incomplete run history")
 	}
 }
@@ -423,7 +423,7 @@ func TestAnIncompleteRunHistoryRulesNothingOut(t *testing.T) {
 // release that stopped after the receipt only removes the marker.
 func TestARecordedRunCompletesItsAttempt(t *testing.T) {
 	f := provenanceRunFixture(t, "openai", "probe-model")
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "receipt lost")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "receipt lost")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -433,10 +433,10 @@ func TestARecordedRunCompletesItsAttempt(t *testing.T) {
 	beforeRunResultPublished = func(r ReviewRun) { recorded = r.RunID; panic("the dispatching process ends before the receipt") }
 	func() {
 		defer func() { _ = recover() }()
-		_, _ = f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
+		_, _ = DispatchRuns(f.store).RunReviewDispatchContext(context.Background(), plan, time.Now)
 	}()
 	beforeRunResultPublished = saved
-	runs, _, _ := f.store.ReadReviewRuns(f.bundle.BundleID)
+	runs, _, _ := ReviewRuns(f.store).ReadReviewRuns(f.bundle.BundleID)
 	if recorded == "" || len(runs) == 0 {
 		t.Fatalf("the dispatch recorded no run: %q %d", recorded, len(runs))
 	}
@@ -444,18 +444,18 @@ func TestARecordedRunCompletesItsAttempt(t *testing.T) {
 	writeDeadMarker(t, f.store, attempt)
 	activeDir, _ := resolveDelegationActiveDir(f.store.Root, false)
 	markerBytes, _ := os.ReadFile(filepath.Join(activeDir, attempt+".json"))
-	released, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false)
+	released, err := AttemptRecovery(f.store).ReleaseAbandonedAttempt(attempt, time.Now(), false)
 	if err != nil || released.RunID != recorded {
 		t.Fatalf("the release did not complete with the recorded run %s: %s %v", recorded, released.RunID, err)
 	}
-	if after, _, _ := f.store.ReadReviewRuns(f.bundle.BundleID); len(after) != len(runs) {
+	if after, _, _ := ReviewRuns(f.store).ReadReviewRuns(f.bundle.BundleID); len(after) != len(runs) {
 		t.Fatalf("the release recorded another run: %d then %d", len(runs), len(after))
 	}
 	// The marker comes back, as a release stopped after the receipt leaves it.
 	if err := os.WriteFile(filepath.Join(activeDir, attempt+".json"), markerBytes, 0o600); err != nil {
 		t.Fatal(err)
 	}
-	again, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false)
+	again, err := AttemptRecovery(f.store).ReleaseAbandonedAttempt(attempt, time.Now(), false)
 	if err != nil || again.RunID != recorded {
 		t.Fatalf("a release after the receipt did not complete: %s %v", again.RunID, err)
 	}
@@ -480,11 +480,11 @@ func TestAnUnreadableMarkerRulesNothingOut(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, a.AttemptID+".json"), []byte("{damaged"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	orphans, lost, err := s.orphanReservations(time.Now())
+	orphans, lost, err := reservationHistoryFor(s).orphanReservations(time.Now())
 	if err != nil || len(orphans) != 0 || !strings.Contains(strings.Join(lost, "\n"), "active marker is unreadable") {
 		t.Fatalf("an unreadable marker let a reservation pass as markerless: %v %v %v", orphans, lost, err)
 	}
-	if _, err := s.ReleaseAbandonedAttempt(a.AttemptID, time.Now(), true); err == nil {
+	if _, err := AttemptRecovery(s).ReleaseAbandonedAttempt(a.AttemptID, time.Now(), true); err == nil {
 		t.Fatal("a reservation with an unreadable marker was released")
 	}
 }
@@ -513,7 +513,7 @@ func TestTheOrphanScanListsBoundedDirectories(t *testing.T) {
 // records the same run again, completes it and releases the attempt.
 func TestAReleaseInterruptedAfterTheWitnessCompletes(t *testing.T) {
 	f := provenanceRunFixture(t, "openai", "probe-model")
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "interrupted")
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "interrupted")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -521,25 +521,25 @@ func TestAReleaseInterruptedAfterTheWitnessCompletes(t *testing.T) {
 	plan.OnStart = func(a string) error { attempt = a; panic("the dispatching process ends here") }
 	func() {
 		defer func() { _ = recover() }()
-		_, _ = f.store.RunReviewDispatchContext(context.Background(), plan, time.Now)
+		_, _ = DispatchRuns(f.store).RunReviewDispatchContext(context.Background(), plan, time.Now)
 	}()
 	writeDeadMarker(t, f.store, attempt)
 	afterRunWitnessPublished = func(ReviewRun) error { return errors.New("the release ends between the witness and the record") }
-	if _, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false); err == nil {
+	if _, err := AttemptRecovery(f.store).ReleaseAbandonedAttempt(attempt, time.Now(), false); err == nil {
 		t.Fatal("the interrupted release reported success")
 	}
 	afterRunWitnessPublished = func(ReviewRun) error { return nil }
-	if _, lost, _ := f.store.ReadReviewRuns(f.bundle.BundleID); len(lost) == 0 {
+	if _, lost, _ := ReviewRuns(f.store).ReadReviewRuns(f.bundle.BundleID); len(lost) == 0 {
 		t.Fatal("the interruption left no incomplete history to recover from")
 	}
-	run, err := f.store.ReleaseAbandonedAttempt(attempt, time.Now(), false)
+	run, err := AttemptRecovery(f.store).ReleaseAbandonedAttempt(attempt, time.Now(), false)
 	if err != nil {
 		t.Fatalf("the release after the interruption was refused: %v", err)
 	}
-	if _, lost, _ := f.store.ReadReviewRuns(f.bundle.BundleID); len(lost) != 0 {
+	if _, lost, _ := ReviewRuns(f.store).ReadReviewRuns(f.bundle.BundleID); len(lost) != 0 {
 		t.Fatalf("the history stays incomplete after the release: %v", lost)
 	}
-	if next, err := f.store.PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "after release"); err != nil || next.Bundle.BundleID == "" {
+	if next, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, "review", "fixture labelled notes", "fake", "after release"); err != nil || next.Bundle.BundleID == "" {
 		t.Fatalf("the released attempt still blocks the bundle (%s): %v", run.RunID, err)
 	}
 }

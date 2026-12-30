@@ -30,12 +30,12 @@ func TestProportionalNextAction(t *testing.T) {
 		if i == 3 {
 			r.Effects[0].Mode = EffectAdvisory
 		}
-		v, err := s.OpenActionRequest(r, now)
+		v, err := ActionWrites(s).OpenActionRequest(r, now)
 		if err != nil {
 			t.Fatal(err)
 		}
 		o := actionObligation(v.Request.Project, v)
-		o.Handoff = s.actionHandoff(v, actor, now)
+		o.Handoff = actionProjectionFor(s).actionHandoff(v, actor, now)
 		report.Obligations = append(report.Obligations, o)
 		p := proportionalStep(o, "")
 		if p.Interrupt || p.Class != []string{"person", "input", "external-operation", "advisory"}[i] || !o.Handoff.HolderMatch {
@@ -49,16 +49,16 @@ func TestProportionalNextAction(t *testing.T) {
 		}
 		res := answer(v, actor, []string{"decline", "private input", "done"}[i], "k1")
 		if i == 2 {
-			if _, err = s.ResolveActionRequest(res, now); err == nil {
+			if _, err = ActionWrites(s).ResolveActionRequest(res, now); err == nil {
 				t.Fatal("external operation needs evidence")
 			}
 			res.Evidence = []string{"proof.md"}
 		}
-		after, err := s.ResolveActionRequest(res, now)
+		after, err := ActionWrites(s).ResolveActionRequest(res, now)
 		if err != nil {
 			t.Fatal(err)
 		}
-		h := s.actionHandoff(after, actor, now)
+		h := actionProjectionFor(s).actionHandoff(after, actor, now)
 		b, _ := json.Marshal(h)
 		if strings.Contains(string(b), "private input") || h.Authority != "admitted-under-current-policy" || h.Revision != 2 || h.Digest != v.Request.RequestDigest {
 			t.Fatal(h)
@@ -82,7 +82,7 @@ func TestProportionalNextAction(t *testing.T) {
 	if a := BuildAttention(report, actor); len(a.ForActor) != 1 || len(a.Blocking[PhaseCloseout]) != 3 {
 		t.Fatal(a)
 	}
-	if _, e := s.ProjectObligations(ObligationQuery{Holder: "human:*"}); e == nil {
+	if _, e := ObligationsFor(s).ProjectObligations(ObligationQuery{Holder: "human:*"}); e == nil {
 		t.Fatal("wildcard holder")
 	}
 	if p := proportionalStep(Obligation{Observation: ObligationObservation{Coverage: CoverageLegacyOpaque}, Effects: []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}}}, ""); p.Class != "legacy-diagnostic" || p.Limit == "" {
@@ -97,25 +97,25 @@ func TestProportionalNextActionReplay(t *testing.T) {
 	r.Subject = &ActionSubject{Path: "file.md"}
 	path := filepath.Join(s.Root, "file.md")
 	os.WriteFile(path, []byte("v1"), 0644)
-	v, e := s.OpenActionRequest(r, now)
+	v, e := ActionWrites(s).OpenActionRequest(r, now)
 	if e != nil {
 		t.Fatal(e)
 	}
 	const actor = "human:maintainer"
 	res := answer(v, actor, "preserve-v1", "k1")
 	for range 2 {
-		after, e := s.ResolveActionRequest(res, now)
+		after, e := ActionWrites(s).ResolveActionRequest(res, now)
 		if e != nil || after.Revision != 2 || nextActionStep(after) != nil {
 			t.Fatal(after, e)
 		}
 	}
 	os.WriteFile(path, []byte("v2"), 0644)
-	stale, e := s.LoadActionRequest(v.Request.ID)
-	if e != nil || s.actionHandoff(stale, actor, now).Limit == "" || nextActionStep(stale).Kind != "replace-request" {
+	stale, e := ActionHistoryFor(s).LoadActionRequest(v.Request.ID)
+	if e != nil || actionProjectionFor(s).actionHandoff(stale, actor, now).Limit == "" || nextActionStep(stale).Kind != "replace-request" {
 		t.Fatal(stale, e)
 	}
 	writeActionPolicy(t, s, map[string]any{"schema_version": 1, "roles": map[string][]string{}})
-	if h := s.actionHandoff(v, actor, now); h.HolderMatch || h.Authority != "unknown" {
+	if h := actionProjectionFor(s).actionHandoff(v, actor, now); h.HolderMatch || h.Authority != "unknown" {
 		t.Fatal(h)
 	}
 }
@@ -128,7 +128,7 @@ func TestProportionalNextActionReview(t *testing.T) {
 	r.Review = &ActionReviewRequest{Purpose: DelegationPurposeReview}
 	v := ActionRequestView{Request: r, State: ActionStateOpen, Satisfaction: SatisfactionPending}
 	o := actionObligation("proj.test", v)
-	o.Handoff = s.actionHandoff(v, "human:maintainer", time.Now())
+	o.Handoff = actionProjectionFor(s).actionHandoff(v, "human:maintainer", time.Now())
 	p := proportionalStep(o, "")
 	if p.Class != "agent-review" || p.Limit == "" || p.Handoff.HolderMatch {
 		t.Fatal(p)

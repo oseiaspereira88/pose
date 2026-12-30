@@ -9,8 +9,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/harne8/pose-mcp/internal/pose"
 )
 
 const tracedSpec = `---
@@ -47,7 +45,7 @@ func newTraceServer(t *testing.T) *httptest.Server {
 	if err := os.WriteFile(path, []byte(tracedSpec), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts
 }

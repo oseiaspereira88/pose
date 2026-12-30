@@ -321,7 +321,7 @@ func batchMutationStatuses(root string, b *reviewBatch) []mutationStatus {
 	if err != nil || !bytes.Contains(append([]byte{0}, raw...), []byte("\x00worktree "+filepath.ToSlash(b.Worktree)+"\x00")) {
 		return nil
 	}
-	lookup, err := (pose.Store{Root: b.Worktree}).SpecLookup()
+	lookup, err := pose.SpecDiscoveryFor(pose.Store{Root: b.Worktree}).SpecLookup()
 	if err != nil {
 		return nil
 	}

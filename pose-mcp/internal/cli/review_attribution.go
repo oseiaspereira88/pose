@@ -67,7 +67,7 @@ func cmdReviewAttributionSupplement(root string, args []string, stdout, stderr i
 		out.Field("review_attribution_supplement.apply", "false")
 		return 0
 	}
-	recorded, err := store.RecordReviewAttributionSupplement(sup, core.SystemClock().Now())
+	recorded, err := posemodel.Attributions(store).RecordReviewAttributionSupplement(sup, core.SystemClock().Now())
 	if err != nil {
 		out.Failure(fmt.Sprintf("pose review attribution-supplement: %v", err))
 		return 1

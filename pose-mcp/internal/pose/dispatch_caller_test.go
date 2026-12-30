@@ -12,7 +12,7 @@ import (
 func TestCanceledGroupPlanning(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
-	_, err := (Store{Root: t.TempDir()}).PlanReviewDispatchInGroupContext(ctx, "spec:a", "review", "", "fake", &ReviewGroupMember{Group: "g"})
+	_, err := DispatchPlans(Store{Root: t.TempDir()}).PlanReviewDispatchInGroupContext(ctx, "spec:a", "review", "", "fake", &ReviewGroupMember{Group: "g"})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}

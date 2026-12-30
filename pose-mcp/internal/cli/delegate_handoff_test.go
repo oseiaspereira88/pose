@@ -42,7 +42,7 @@ func TestDelegateHandoffContinuesTheAttemptWithAnotherAgent(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &result) != nil || result["status"] != "completed" {
 		t.Fatalf("handoff: %d %s %s", code, out, errOut)
 	}
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	if len(runs) != 2 {
 		t.Fatalf("runs: %+v", runs)
 	}
@@ -65,7 +65,7 @@ func TestDelegateHandoffContinuesTheAttemptWithAnotherAgent(t *testing.T) {
 	if code, _, errOut := runPoseSplit(t, root, "delegate", "resume", first.RunID); code == 0 {
 		t.Fatalf("a handed-off run was resumed: %s", errOut)
 	}
-	if findings, err := (posemodel.Store{Root: root}).ReviewRunHistoryFindings(); err != nil || len(findings) > 0 {
+	if findings, err := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReviewRunHistoryFindings(); err != nil || len(findings) > 0 {
 		t.Fatalf("history after a handoff: %v %v", findings, err)
 	}
 	if code, out, _ := runPoseSplit(t, root, "delegate", "watch", "stopped", "--no-follow"); code != 0 || !strings.Contains(out, "⇄ handed off "+first.RunID) || !strings.Contains(out, "continued by "+second.RunID) {
@@ -180,7 +180,7 @@ func TestDelegateStoppedRunActionsAreExecutable(t *testing.T) {
 // continuation; naming another agent is refused.
 func TestDelegateHandoffAutoRetryReturnsTheContinuation(t *testing.T) {
 	root := handoffInstance(t)
-	runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	first := runs[0].RunID
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "handoff", first, "--to", "auto", "--json"); code != 0 {
 		t.Fatalf("handoff: %d %s %s", code, out, errOut)
@@ -193,7 +193,7 @@ func TestDelegateHandoffAutoRetryReturnsTheContinuation(t *testing.T) {
 	if code, out, errOut := runPoseSplit(t, root, "delegate", "handoff", first, "--to", "stopper"); code != 1 || !strings.Contains(out+errOut, "already handed off to continuer") {
 		t.Fatalf("a conflicting destination: %d %s %s", code, out, errOut)
 	}
-	if runs, _ := (posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 2 {
+	if runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns(""); len(runs) != 2 {
 		t.Fatalf("runs: %d", len(runs))
 	}
 }
@@ -221,7 +221,7 @@ func TestAHandoffKeepsTheDispatchOptIn(t *testing.T) {
 		if code, out, errOut := runPoseSplit(t, root, args...); code != 1 || !strings.Contains(out, "interrupted") {
 			t.Fatalf("first run: %d %s %s", code, out, errOut)
 		}
-		runs, _ := posemodel.Store{Root: root}.ListReviewRuns("")
+		runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 		if len(runs) != 1 || runs[0].Independence != optIn {
 			t.Fatalf("the run did not record the opt-in %q: %+v", optIn, runs)
 		}

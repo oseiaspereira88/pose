@@ -8,8 +8,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // Spec pose-source-coverage-integrity V1: the CLI, the MCP tool and Attention see the
@@ -56,7 +54,7 @@ func TestFollowupParityAcrossCLIMCPAndAttention(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ts := httptest.NewServer(New(posemodel.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":201,"method":"tools/call","params":{"name":"pose_get_followups","arguments":{}}}`)
 	if out.Error != nil || out.Result["isError"] != false {

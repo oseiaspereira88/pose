@@ -20,7 +20,7 @@ func TestCaseFoldedHeaderNamesAreRepeatedNames(t *testing.T) {
 	}
 	store, bundle, _ := retentionFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000a9.json", `{"bundle_id":"`+bundle.BundleID+`","BUNDLE_ID":"rvb-0123456789abcdef","decision":"rejected"}`)
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("a case-folded repeat was filtered out as another bundle's: %+v err=%v", read.Coverage, err)
 	}
@@ -30,13 +30,13 @@ func TestCaseFoldedHeaderNamesAreRepeatedNames(t *testing.T) {
 func TestALostLaterBundleBlocksTheRetainedApproval(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	rejected := approvedBundleAttestation(second, "agent:second-review")
 	rejected.Decision = "rejected"
-	if _, err := store.RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
+	if _, err := Attestations(store).RecordReviewAttestation(rejected, now.Add(3*time.Minute)); err != nil {
 		t.Fatal(err)
 	}
 	path := filepath.Join(store.Root, ".pose/review-bundles", second.BundleID+".json")
@@ -49,7 +49,7 @@ func TestALostLaterBundleBlocksTheRetainedApproval(t *testing.T) {
 	}
 	closeBackendSpec(t, store)
 	writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -80,7 +80,7 @@ func TestReviewTimesAreComparedAsInstants(t *testing.T) {
 func TestATruncatedFindingLineIsALoss(t *testing.T) {
 	_, store := reviewFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-ffff6666.md", "---\nschema_version: 1\nreview_id: rvw-20260803T090000Z-ffff6666\nscope: spec:alpha\ndecision: approved\nreviewed_at: 2026-08-03T09:00:00Z\n---\n\n## Findings\n\n- F1 [op")
-	read, err := store.ReadReviewAttempts("")
+	read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -112,11 +112,11 @@ func TestADanglingReviewsRootIsALoss(t *testing.T) {
 	if err := os.Symlink("gone", filepath.Join(root, ".pose", "reviews")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	read, err := (Store{Root: root}).ReadReviewAttempts("")
+	read, err := (ReviewRecords{Root: root}).ReadReviewAttempts("")
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("coverage = %+v err=%v", read.Coverage, err)
 	}
-	if empty, _ := (Store{Root: t.TempDir()}).ReadReviewAttempts(""); !empty.Coverage.Complete() {
+	if empty, _ := (ReviewRecords{Root: t.TempDir()}).ReadReviewAttempts(""); !empty.Coverage.Complete() {
 		t.Fatal("a repository that never had reviews is complete")
 	}
 }
@@ -131,7 +131,7 @@ func TestTheDebtClassificationDoesNotTakeALostRootForAbsence(t *testing.T) {
 	if err := os.Symlink("gone", filepath.Join(root, ".pose", "roadmaps")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil || report.Complete {
 		t.Fatalf("a dangling roadmaps root left the classification complete: %v %+v", err, report.Coverage)
 	}
@@ -146,7 +146,7 @@ func TestTheDebtClassificationDoesNotTakeALostRootForAbsence(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Chmod(dir, 0o755)
-	report, err = (Store{Root: root}).AnalyzeTechDebt()
+	report, err = Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil || report.Complete {
 		t.Fatalf("an inaccessible state directory left the classification complete: %v %+v", err, report.Coverage)
 	}
@@ -157,7 +157,7 @@ func TestARoadmapQueryInheritsTheLossOfItsMilestone(t *testing.T) {
 	store := obligationFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/roadmaps/delivery.md", "---\nslug: delivery\nstatus: active\n---\n\n# Roadmap: delivery\n\n## Milestone: m1\n- after:\n- target_start: 2026-07-01\n- target_due: 2026-07-10\n- specs: base\n")
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", "---\nschema_version: 9\nreview_id: x\nscope: milestone:delivery/m1\n---\n")
-	got, err := store.ProjectObligations(ObligationQuery{Scope: "roadmap:delivery"})
+	got, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "roadmap:delivery"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestARoadmapQueryInheritsTheLossOfItsMilestone(t *testing.T) {
 	}
 	_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", "---\nschema_version: 9\nreview_id: x\nscope: milestone:other/m1\n---\n")
-	got, err = store.ProjectObligations(ObligationQuery{Scope: "roadmap:delivery"})
+	got, err = ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "roadmap:delivery"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,10 +180,10 @@ func TestTheIncompleteScanWarningDoesNotCutTheTable(t *testing.T) {
 	store := Store{Root: t.TempDir()}
 	state := &ComponentDiscoveryState{ComponentSlug: "svc", Path: "svc", Status: "in_progress", CompletenessScore: 1,
 		Coverage: SourceCoverage{Losses: []SourceLoss{{Producer: "component-discovery", Artifact: "svc/a.go", Kind: LossReadError}}}}
-	if err := store.GenerateConsolidatedAssessment([]*ComponentDiscoveryState{state}); err != nil {
+	if err := Assessments(store).GenerateConsolidatedAssessment([]*ComponentDiscoveryState{state}); err != nil {
 		t.Fatal(err)
 	}
-	raw, _ := os.ReadFile(filepath.Join(store.AssessmentsDir(), "consolidated.md"))
+	raw, _ := os.ReadFile(filepath.Join(Assessments(store).AssessmentsDir(), "consolidated.md"))
 	text := string(raw)
 	row, warn := strings.Index(text, "| 01 |"), strings.Index(text, "Varredura incompleta")
 	if row < 0 || warn < 0 || warn < row {
@@ -201,7 +201,7 @@ func TestAttemptsAreReadInInstantOrder(t *testing.T) {
 	// By text 2026-08-02T10:00:00Z < 2026-08-02T12:00:00+09:00; by instant it is the opposite.
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260802T030000Z-aaaa0001.md", doc("rvw-20260802T030000Z-aaaa0001", "2026-08-02T12:00:00+09:00"))
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260802T100000Z-aaaa0002.md", doc("rvw-20260802T100000Z-aaaa0002", "2026-08-02T10:00:00Z"))
-	read, err := store.ReadReviewAttempts("")
+	read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 	if err != nil || len(read.Attempts) != 2 {
 		t.Fatalf("%v %v", read, err)
 	}

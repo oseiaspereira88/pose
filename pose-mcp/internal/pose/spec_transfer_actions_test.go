@@ -10,7 +10,7 @@ import (
 
 func openSourceRequest(t *testing.T, sourceRoot string) ActionRequestView {
 	t.Helper()
-	view, err := Store{Root: sourceRoot}.OpenActionRequest(ActionRequest{
+	view, err := ActionWrites(Store{Root: sourceRoot}).OpenActionRequest(ActionRequest{
 		Origin: "spec:source-task", Kind: ActionApproval, Question: "Ship this artifact as is?",
 		RequestedBy: ActionPrincipal{Principal: "agent:impl"}, Recipient: ObligationActor{Role: "maintainer"},
 		Targets: []NodeRef{{Artifact: "self"}}, Effects: []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}},
@@ -46,7 +46,7 @@ func TestTransferInvalidatesSourceRequestsOnceEvenWhenResumed(t *testing.T) {
 	}); err == nil {
 		t.Fatal("expected the injected interruption")
 	}
-	if mid, _ := (Store{Root: sourceRoot}).LoadActionRequest(view.Request.ID); mid.State != ActionStateOpen {
+	if mid, _ := ActionHistoryFor(Store{Root: sourceRoot}).LoadActionRequest(view.Request.ID); mid.State != ActionStateOpen {
 		t.Fatalf("interrupted before retirement, the source still owns the request: %+v", mid.State)
 	}
 	for i := 0; i < 2; i++ {
@@ -54,14 +54,14 @@ func TestTransferInvalidatesSourceRequestsOnceEvenWhenResumed(t *testing.T) {
 			t.Fatalf("resume %d: %v", i, err)
 		}
 	}
-	after, err := Store{Root: sourceRoot}.LoadActionRequest(view.Request.ID)
+	after, err := ActionHistoryFor(Store{Root: sourceRoot}).LoadActionRequest(view.Request.ID)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if after.State != ActionStateInvalidated || after.Revision != 2 || !strings.Contains(after.Events[1].Reason, "grant nothing in the destination") {
 		t.Fatalf("source request after transfer: state=%s revision=%d", after.State, after.Revision)
 	}
-	report, err := Store{Root: destinationRoot}.ProjectObligations(ObligationQuery{Category: ObligationActorAction})
+	report, err := ObligationsFor(Store{Root: destinationRoot}).ProjectObligations(ObligationQuery{Category: ObligationActorAction})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -82,7 +82,7 @@ func TestTransferRefusesARequestOpenedAfterThePreview(t *testing.T) {
 	}
 	// Opened without a commit, so the source revision the plan pinned is
 	// unchanged and only the request inventory differs.
-	if _, err := (Store{Root: sourceRoot}).OpenActionRequest(ActionRequest{
+	if _, err := ActionWrites(Store{Root: sourceRoot}).OpenActionRequest(ActionRequest{
 		Origin: "spec:source-task", Kind: ActionApproval, Question: "Ship this artifact as is?",
 		RequestedBy: ActionPrincipal{Principal: "agent:impl"}, Recipient: ObligationActor{Role: "maintainer"},
 		Targets: []NodeRef{{Artifact: "self"}}, Effects: []ObligationEffect{{Phase: PhaseCloseout, Mode: EffectBlock}},

@@ -16,7 +16,7 @@ import (
 func TestActionReadMCPRejectsPersistedProoflessVerifiedAnswer(t *testing.T) {
 	root, ts, view := actionResolveFixture(t, `{"schema_version":1,"roles":{"maintainer":["human:maintainer"]},"identity_assurance":"declared"}`)
 	store := pose.Store{Root: root}
-	_, err := store.ResolveActionRequest(pose.ActionResolution{Type: pose.ActionEventAnswered, Actor: "human:maintainer", Answer: "preserve-v1",
+	_, err := pose.ActionWrites(store).ResolveActionRequest(pose.ActionResolution{Type: pose.ActionEventAnswered, Actor: "human:maintainer", Answer: "preserve-v1",
 		RequestID: view.Request.ID, RequestDigest: view.Request.RequestDigest, ExpectedRevision: view.Revision, IdempotencyKey: "read-proof"}, time.Now())
 	if err != nil {
 		t.Fatal(err)

@@ -56,7 +56,7 @@ func TestGovernedCapabilitiesAreAdoptedByAFreshInstall(t *testing.T) {
 	if dates["structural-materiality@1"] != today {
 		t.Fatalf("the structural overlay is not dated with the install day: %v", doc["overlay_adopted_at"])
 	}
-	if _, err := (posemodel.Store{Root: repo}).GetReviewPolicy(); err != nil {
+	if _, err := (posemodel.ReviewSettings{Root: repo}).GetReviewPolicy(); err != nil {
 		t.Fatalf("the installed policy is refused by the reader: %v", err)
 	}
 }
@@ -127,7 +127,7 @@ func TestAdoptTogglesACapabilityThroughTheReader(t *testing.T) {
 	if code, out, errOut := run("causality-closeout", "--date", "2026-10-06", "--apply"); code != 0 {
 		t.Fatalf("apply: code=%d out=%s err=%s", code, out, errOut)
 	}
-	policy, err := (posemodel.Store{Root: repo}).GetReviewPolicy()
+	policy, err := (posemodel.ReviewSettings{Root: repo}).GetReviewPolicy()
 	if err != nil || policy.CausalityCloseoutVersion != 1 || policy.CausalityCloseoutAdoptedAt != "2026-10-06" || policy.OverlayAdoptedAt["structural-materiality@1"] != "2026-10-06" {
 		t.Fatalf("adopt --apply did not write a readable adoption: %+v err=%v", policy, err)
 	}
@@ -137,7 +137,7 @@ func TestAdoptTogglesACapabilityThroughTheReader(t *testing.T) {
 	if code, out, errOut := run("causality-closeout", "--off", "--apply"); code != 0 || !strings.Contains(out, "remove causality_closeout_version") {
 		t.Fatalf("off: code=%d out=%s err=%s", code, out, errOut)
 	}
-	if policy, _ := (posemodel.Store{Root: repo}).GetReviewPolicy(); policy.CausalityCloseoutVersion != 0 || len(policy.OverlayAdoptedAt) != 0 {
+	if policy, _ := (posemodel.ReviewSettings{Root: repo}).GetReviewPolicy(); policy.CausalityCloseoutVersion != 0 || len(policy.OverlayAdoptedAt) != 0 {
 		t.Fatalf("--off left the capability adopted: %+v", policy)
 	}
 	if code, _, errOut := run("causality-closeout", "--date", "06/10/2026", "--apply"); code == 0 || !strings.Contains(errOut, "YYYY-MM-DD") {

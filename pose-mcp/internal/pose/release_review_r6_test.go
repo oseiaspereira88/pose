@@ -61,7 +61,7 @@ func TestR6ARelativePathIsSearchedFromTheWorkingDirectory(t *testing.T) {
 	if absent, err := ProvenAbsent(filepath.Join(".pose", "releases")); err == nil || absent {
 		t.Fatalf("a lost link above a relative path read as absence: absent=%v err=%v", absent, err)
 	}
-	if _, err := (Store{Root: "."}).GetReleaseStatus(""); err == nil {
+	if _, err := ReleaseHistory(Store{Root: "."}).GetReleaseStatus(""); err == nil {
 		t.Fatal("a relative root whose .pose is a lost link read as no releases")
 	}
 }

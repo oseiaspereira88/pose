@@ -54,7 +54,7 @@ func TestReviewDraftCheckMatchesTheConclusionStep(t *testing.T) {
 		t.Fatal("the dispatch named no review CLI")
 	}
 	// A run id selects its bundle (review round 1, N2).
-	runs, _, _ := s.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if code, out := runPose(t, root, "review", "draft-check", runs[0].RunID, "--draft", badPath); code == 0 || !strings.Contains(out, "would refuse") {
 		t.Fatalf("a run id did not select its bundle: %d %s", code, out)
 	}
@@ -109,7 +109,7 @@ func TestReviewDraftCheckRefusalIsTheConclusionRefusal(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)
 	}
-	runs, _, _ := s.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	code, concluded := runPose(t, root, "review", "conclude", runs[0].RunID, "--issuer", "fixture-executor", "--apply")
 	if code == 0 {
 		t.Fatalf("conclude accepted the draft: %s", concluded)
@@ -141,7 +141,7 @@ func TestDelegateNamesTheNoteLimitAndTheConclusionStep(t *testing.T) {
 		t.Fatalf("an oversized note was not named: %d %s", code, out)
 	}
 	code, out = runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake")
-	runs, _, _ := s.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if code != 0 || len(runs) != 1 || !strings.Contains(out, "pose review conclude "+runs[0].RunID+" --issuer <name> --apply") {
 		t.Fatalf("the conclusion step was not named: %d %s", code, out)
 	}

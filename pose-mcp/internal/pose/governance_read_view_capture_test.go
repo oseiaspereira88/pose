@@ -16,10 +16,10 @@ func TestWithGovernanceReadViewRetriesChangedInputsAndKeepsOnlyRetryOutput(t *te
 	path := filepath.Join(root, "source.txt")
 	var output []byte
 	calls := 0
-	err := (Store{Root: root}).WithGovernanceReadView("index.generate", func(view Store) error {
+	err := WithGovernanceReadView(Store{Root: root}, "index.generate", func(view Store) error {
 		calls++
 		var err error
-		output, err = view.fsys().ReadFile(path)
+		output, err = FilesOrNative(view.FS).ReadFile(path)
 		if err != nil {
 			return err
 		}
@@ -40,9 +40,9 @@ func TestWithGovernanceReadViewRefusesRepeatedInterleaving(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"source.txt": "version A\n"})
 	path := filepath.Join(root, "source.txt")
 	calls := 0
-	err := (Store{Root: root}).WithGovernanceReadView("index.generate", func(view Store) error {
+	err := WithGovernanceReadView(Store{Root: root}, "index.generate", func(view Store) error {
 		calls++
-		if _, err := view.fsys().ReadFile(path); err != nil {
+		if _, err := FilesOrNative(view.FS).ReadFile(path); err != nil {
 			return err
 		}
 		return os.WriteFile(path, []byte("version "+string(rune('A'+calls))+"\n"), 0o644)
@@ -56,15 +56,14 @@ func TestIndexBuildReadViewRequiresPrimaryRevisionOnlyWhenCallbackNeedsIt(t *tes
 	root := t.TempDir()
 	project := ProjectIDFor(filepath.Base(root))
 	store := Store{
-		Root: root, FederatedProjectID: project,
-		FederatedResolver: &ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: project})},
+		Root: root, Federation: ProjectBinding{ProjectID: project, Resolver: &ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: project})}},
 	}
-	if err := store.WithGovernanceReadViewForIndexBuild("index.build", func(Store) (bool, error) {
+	if err := WithGovernanceReadViewForIndexBuild(store, "index.build", func(Store) (bool, error) {
 		return false, nil
 	}); err != nil {
 		t.Fatalf("index build with no revision-dependent inputs rejected missing Git HEAD: %v", err)
 	}
-	err := store.WithGovernanceReadViewForIndexBuild("index.build", func(Store) (bool, error) {
+	err := WithGovernanceReadViewForIndexBuild(store, "index.build", func(Store) (bool, error) {
 		return true, nil
 	})
 	if !errors.Is(err, ErrGovernanceReadViewUnknown) {
@@ -82,9 +81,9 @@ func TestGovernanceReadViewAuditsStagedPreviewIdentity(t *testing.T) {
 				t.Fatal(err)
 			}
 			calls := 0
-			err := (Store{Root: root, FS: preview}).WithGovernanceReadView("index.generate", func(view Store) error {
+			err := WithGovernanceReadView(Store{Root: root, FS: preview}, "index.generate", func(view Store) error {
 				calls++
-				raw, err := view.fsys().ReadFile(path)
+				raw, err := FilesOrNative(view.FS).ReadFile(path)
 				if err != nil {
 					return err
 				}
@@ -155,10 +154,10 @@ func TestGovernanceReadViewCallbackFailurePreservesAuditedCauses(t *testing.T) {
 				}
 			}
 			calls := 0
-			err := (Store{Root: root, FS: dirFiles}).WithGovernanceReadView("index.generate", func(view Store) error {
+			err := WithGovernanceReadView(Store{Root: root, FS: dirFiles}, "index.generate", func(view Store) error {
 				calls++
 				if mode == "audit-budget" {
-					if _, err := view.fsys().ReadDir(directory); err != nil {
+					if _, err := FilesOrNative(view.FS).ReadDir(directory); err != nil {
 						t.Fatal(err)
 					}
 					dirFiles.entries = make([]fs.DirEntry, governanceReadViewMaxRecords+1)
@@ -166,7 +165,7 @@ func TestGovernanceReadViewCallbackFailurePreservesAuditedCauses(t *testing.T) {
 						dirFiles.entries[i] = governanceReadViewProbeCountedDirEntry{name: fmt.Sprintf("entry-%05d", i), infoCalls: new(int)}
 					}
 				} else {
-					_, readErr := view.fsys().ReadFile(path)
+					_, readErr := FilesOrNative(view.FS).ReadFile(path)
 					if mode == "budget" {
 						if !errors.Is(readErr, errGovernanceReadViewBudget) {
 							t.Fatalf("oversized input was not rejected: %v", readErr)
@@ -220,5 +219,54 @@ func TestGovernanceReadViewUnknownSummaryExcludesResolutionPaths(t *testing.T) {
 	})
 	if !errors.Is(err, ErrGovernanceReadViewUnknown) || strings.Contains(err.Error(), "/private") || !strings.Contains(err.Error(), "index.generate") || !strings.Contains(err.Error(), "byte budget") {
 		t.Fatalf("unknown summary lost its cause or exposed observed paths: %v", err)
+	}
+}
+
+func TestGovernanceProducerBindingSeparatesReviewState(t *testing.T) {
+	base := Store{Root: t.TempDir(), capture: readCapture{snapshots: readSnapshots{specs: &specSnapshot{}, index: &IndexGenerationView{}}, view: &reviewOperationView{}}, review: reviewContext{reuse: newReviewReuseTraversal()},
+		closeout: closeoutContext{diagnostic: diagnosticContext{memo: &doctorCloseoutMemo{}, trace: &doctorCloseoutTrace{}}}}
+	view := newGovernanceReadView(base.Root, FilesOrNative(base.FS))
+	bound := view.bindProducer(base, "test")
+	if bound.capture.snapshots.specs != base.capture.snapshots.specs || bound.capture.snapshots.index != base.capture.snapshots.index {
+		t.Fatal("producer lost the operation catalogue or generation")
+	}
+	if bound.capture.view != nil || bound.review.reuse != nil || bound.closeout.diagnostic.memo != nil || bound.closeout.diagnostic.trace != nil {
+		t.Fatal("producer inherited another review's state")
+	}
+	if base.capture.view == nil || base.review.reuse == nil || base.closeout.diagnostic.memo == nil || base.closeout.diagnostic.trace == nil {
+		t.Fatal("binding mutated the caller")
+	}
+	next := withoutGovernanceReadView(bound)
+	if next.capture.snapshots.specs != nil || next.capture.snapshots.index != nil || FilesOrNative(next.FS) != FilesOrNative(base.FS) {
+		t.Fatal("next operation retained the previous capture")
+	}
+}
+
+func TestGovernanceCaptureRetryRenewsPinsAndPreservesFailure(t *testing.T) {
+	root := snapshotRepo(t, map[string]string{"input": "a"})
+	path := filepath.Join(root, "input")
+	stop := errors.New("second callback failed")
+	var first *IndexGenerationView
+	calls := 0
+	err := WithGovernanceReadViewForIndexBuild(Store{Root: root}, "index.test", func(s Store) (bool, error) {
+		calls++
+		data, err := s.FS.ReadFile(path)
+		if err != nil {
+			return false, err
+		}
+		if calls == 1 {
+			first = s.capture.snapshots.index
+			return false, os.WriteFile(path, []byte("b"), 0644)
+		}
+		if first == nil || first == s.capture.snapshots.index || s.capture.snapshots.index == nil || string(data) != "b" {
+			t.Fatal("retry reused the previous attempt")
+		}
+		if err := os.WriteFile(path, []byte("c"), 0644); err != nil {
+			return false, err
+		}
+		return true, stop
+	})
+	if calls != 2 || !errors.Is(err, stop) || !errors.Is(err, ErrGovernanceReadViewChanged) {
+		t.Fatalf("calls=%d err=%v", calls, err)
 	}
 }

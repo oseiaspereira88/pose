@@ -122,3 +122,9 @@ func (t Tally) Finish(run *RunResult, cancelled bool, unavailable string) {
 		run.Outcome = "pass"
 	}
 }
+
+// BindMaterial requires both a stable revision and an unchanged movement
+// witness. Matching endpoints alone cannot rule out a move away and back.
+func (run *RunResult) BindMaterial(startedClean, endedClean bool, endHead, startReflog, endReflog string, clean func(string) bool) {
+	run.MaterialClean = startedClean && endedClean && run.GitHead != "" && endHead == run.GitHead && clean(run.GitHead) && startReflog != "" && endReflog == startReflog
+}

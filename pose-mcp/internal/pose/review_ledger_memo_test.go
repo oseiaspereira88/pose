@@ -44,11 +44,11 @@ func countLedgerComputations(t *testing.T) func() map[string]int {
 
 func ledgerOperation(t *testing.T, store Store) Store {
 	t.Helper()
-	base, view := store.beginGovernanceReadView()
+	base, view := beginGovernanceReadView(store)
 	if view == nil || view.operation == nil {
 		t.Fatal("no read-view operation")
 	}
-	return base.withGovernanceReadView(view, "review")
+	return view.bindProducer(base, "review")
 }
 
 // Spec pose-review-ledger-is-read-once-per-operation, R1 and R2: every
@@ -59,16 +59,16 @@ func TestReviewLedgerIsReadOncePerOperation(t *testing.T) {
 	scope := f.bundle.Payload.Scope.Ref
 	counts := countLedgerComputations(t)
 	scoped := ledgerOperation(t, f.store)
-	first, err := scoped.VerifyReviewBundle(scope)
+	first, err := Verification(scoped).VerifyReviewBundle(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
 	afterFirst := counts()
 	for i := 0; i < 3; i++ {
-		if _, err := scoped.VerifyReviewBundle(scope); err != nil {
+		if _, err := Verification(scoped).VerifyReviewBundle(scope); err != nil {
 			t.Fatal(err)
 		}
-		if _, _, err := scoped.ReadReviewRuns(run.BundleID); err != nil {
+		if _, _, err := ReviewRuns(scoped).ReadReviewRuns(run.BundleID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -89,7 +89,7 @@ func TestReviewLedgerWithoutAnOperationIsReadEveryTime(t *testing.T) {
 	f, run := approvedByARunThenDone(t)
 	counts := countLedgerComputations(t)
 	for i := 0; i < 2; i++ {
-		if _, _, err := f.store.ReadReviewRuns(run.BundleID); err != nil {
+		if _, _, err := ReviewRuns(f.store).ReadReviewRuns(run.BundleID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -107,26 +107,26 @@ func TestReviewLedgerMemoAnswersAsAFreshRead(t *testing.T) {
 	if err := os.WriteFile(broken, []byte("{not json"), 0o600); err != nil {
 		t.Fatal(err)
 	}
-	freshRuns, freshLost, freshErr := f.store.ReadReviewRuns(run.BundleID)
-	freshAtt, freshAttErr := f.store.ReadReviewAttestations(run.BundleID)
-	fresh, freshVerifyErr := f.store.VerifyReviewBundle(scope)
+	freshRuns, freshLost, freshErr := ReviewRuns(f.store).ReadReviewRuns(run.BundleID)
+	freshAtt, freshAttErr := ReviewArchiveFor(f.store).ReadReviewAttestations(run.BundleID)
+	fresh, freshVerifyErr := Verification(f.store).VerifyReviewBundle(scope)
 	scoped := ledgerOperation(t, f.store)
 	for i := 0; i < 2; i++ {
-		runs, lost, err := scoped.ReadReviewRuns(run.BundleID)
+		runs, lost, err := ReviewRuns(scoped).ReadReviewRuns(run.BundleID)
 		if !reflect.DeepEqual(runs, freshRuns) || !reflect.DeepEqual(lost, freshLost) || (err == nil) != (freshErr == nil) {
 			t.Fatalf("read %d: runs or losses differ from a fresh read: lost %v, want %v", i, lost, freshLost)
 		}
 		if len(runs) > 0 {
 			runs[0].RunID = "changed by the caller"
 		}
-		att, attErr := scoped.ReadReviewAttestations(run.BundleID)
+		att, attErr := ReviewArchiveFor(scoped).ReadReviewAttestations(run.BundleID)
 		if !reflect.DeepEqual(att, freshAtt) || (attErr == nil) != (freshAttErr == nil) {
 			t.Fatalf("read %d: attestations differ from a fresh read", i)
 		}
 		if len(att.Attestations) > 0 {
 			att.Attestations[0].BundleID = "changed by the caller"
 		}
-		verification, err := scoped.VerifyReviewBundle(scope)
+		verification, err := Verification(scoped).VerifyReviewBundle(scope)
 		if verification.Approved != fresh.Approved || verification.Fresh != fresh.Fresh || !reflect.DeepEqual(verification.Blockers, fresh.Blockers) || (err == nil) != (freshVerifyErr == nil) {
 			t.Fatalf("read %d: verification differs from a fresh one: %v, want %v", i, verification.Blockers, fresh.Blockers)
 		}
@@ -148,7 +148,7 @@ func TestReviewLedgerMemoComputesOnceForConcurrentMisses(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			value, _, _ := memoizedLedgerRead(scoped.fsys(), "concurrent", func() (int, error) {
+			value, _, _ := memoizedLedgerRead(FilesOrNative(scoped.FS), "concurrent", func() (int, error) {
 				mu.Lock()
 				computed++
 				mu.Unlock()
@@ -171,12 +171,12 @@ func TestReviewLedgerMemoComputesOnceForConcurrentMisses(t *testing.T) {
 // given does not change a later answer, and an empty answer keeps its shape.
 func TestReviewLedgerMemoGivesIsolatedCopies(t *testing.T) {
 	f, run := approvedByARunThenDone(t)
-	freshAtt, _ := f.store.ReadReviewAttestations(run.BundleID)
-	freshNone, _ := f.store.ReadReviewAttestations("rvb-0000000000000000")
-	freshRuns, _, _ := f.store.ReadReviewRuns("")
+	freshAtt, _ := ReviewArchiveFor(f.store).ReadReviewAttestations(run.BundleID)
+	freshNone, _ := ReviewArchiveFor(f.store).ReadReviewAttestations("rvb-0000000000000000")
+	freshRuns, _, _ := ReviewRuns(f.store).ReadReviewRuns("")
 	scoped := ledgerOperation(t, f.store)
 	for i := 0; i < 2; i++ {
-		att, _ := scoped.ReadReviewAttestations(run.BundleID)
+		att, _ := ReviewArchiveFor(scoped).ReadReviewAttestations(run.BundleID)
 		if !reflect.DeepEqual(att, freshAtt) {
 			t.Fatalf("read %d: attestations differ from a fresh read", i)
 		}
@@ -184,11 +184,11 @@ func TestReviewLedgerMemoGivesIsolatedCopies(t *testing.T) {
 			t.Fatal("the fixture's attestation has no criteria")
 		}
 		att.Attestations[0].Criteria[0].Disposition = "changed by the caller"
-		none, _ := scoped.ReadReviewAttestations("rvb-0000000000000000")
+		none, _ := ReviewArchiveFor(scoped).ReadReviewAttestations("rvb-0000000000000000")
 		if !reflect.DeepEqual(none, freshNone) || (none.Attestations == nil) != (freshNone.Attestations == nil) {
 			t.Fatalf("read %d: an empty answer changed shape: %#v, want %#v", i, none.Attestations, freshNone.Attestations)
 		}
-		runs, _, _ := scoped.ReadReviewRuns("")
+		runs, _, _ := ReviewRuns(scoped).ReadReviewRuns("")
 		if !reflect.DeepEqual(runs, freshRuns) {
 			t.Fatalf("read %d: runs differ from a fresh read", i)
 		}
@@ -205,12 +205,12 @@ func TestReviewLedgerMemoGivesIsolatedCopies(t *testing.T) {
 	}
 	// A scope's runs are copies too, though only the scope's are copied
 	// (spec pose-review-runs-are-decoded-once-per-process R2).
-	freshScope, _, _ := f.store.ReadReviewRunsOfScope(run.Scope)
+	freshScope, _, _ := ReviewRuns(f.store).ReadReviewRunsOfScope(run.Scope)
 	if len(freshScope) == 0 {
 		t.Fatal("the fixture's scope has no run")
 	}
 	for i := 0; i < 2; i++ {
-		got, _, _ := scoped.ReadReviewRunsOfScope(run.Scope)
+		got, _, _ := ReviewRuns(scoped).ReadReviewRunsOfScope(run.Scope)
 		if !reflect.DeepEqual(got, freshScope) {
 			t.Fatalf("scope read %d: runs differ from a fresh read", i)
 		}
@@ -240,18 +240,18 @@ func TestCopyReviewRunsCoversEveryUnexportedField(t *testing.T) {
 func TestReviewLedgerMemoIsNotServedAfterTheOperationEnds(t *testing.T) {
 	f, run := approvedByARunThenDone(t)
 	scoped := ledgerOperation(t, f.store)
-	if _, _, err := scoped.ReadReviewRuns(run.BundleID); err != nil {
+	if _, _, err := ReviewRuns(scoped).ReadReviewRuns(run.BundleID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := scoped.ReadReviewAttestations(run.BundleID); err != nil {
+	if _, err := ReviewArchiveFor(scoped).ReadReviewAttestations(run.BundleID); err != nil {
 		t.Fatal(err)
 	}
-	view, _ := governanceReadViewFromFiles(scoped.fsys())
+	view, _ := governanceReadViewFromFiles(FilesOrNative(scoped.FS))
 	view.audit()
-	if _, _, err := scoped.ReadReviewRuns(run.BundleID); !errors.Is(err, errGovernanceReadViewFinalized) {
+	if _, _, err := ReviewRuns(scoped).ReadReviewRuns(run.BundleID); !errors.Is(err, errGovernanceReadViewFinalized) {
 		t.Fatalf("kept runs served after the operation ended: %v", err)
 	}
-	if _, err := scoped.ReadReviewAttestations(run.BundleID); !errors.Is(err, errGovernanceReadViewFinalized) {
+	if _, err := ReviewArchiveFor(scoped).ReadReviewAttestations(run.BundleID); !errors.Is(err, errGovernanceReadViewFinalized) {
 		t.Fatalf("kept attestations served after the operation ended: %v", err)
 	}
 }
@@ -262,11 +262,11 @@ func TestReviewLedgerMemoIsNotServedAfterTheOperationEnds(t *testing.T) {
 func TestReviewLedgerMemoRefusalsStayVisible(t *testing.T) {
 	f, run := approvedByARunThenDone(t)
 	scoped := ledgerOperation(t, f.store)
-	runs, _, err := scoped.ReadReviewRuns(run.BundleID)
+	runs, _, err := ReviewRuns(scoped).ReadReviewRuns(run.BundleID)
 	if err != nil || len(runs) == 0 {
 		t.Fatalf("runs: %d %v", len(runs), err)
 	}
-	if problem := scoped.reviewRunTranscriptIntact(runs[0]); problem != "" {
+	if problem := runTranscriptsFor(scoped).reviewRunTranscriptIntact(runs[0]); problem != "" {
 		t.Fatalf("the fixture's transcript is not intact: %s", problem)
 	}
 	dir := filepath.Join(f.store.Root, ".pose", "review-bundles")
@@ -274,15 +274,15 @@ func TestReviewLedgerMemoRefusalsStayVisible(t *testing.T) {
 	if err != nil || len(entries) == 0 {
 		t.Fatalf("bundles: %v", err)
 	}
-	if observation := readReviewBundleHeader(scoped.fsys(), dir, entries[0].Name()); observation.loss != nil {
+	if observation := readReviewBundleHeader(FilesOrNative(scoped.FS), dir, entries[0].Name()); observation.loss != nil {
 		t.Fatalf("the fixture's bundle header has a loss: %+v", observation.loss)
 	}
-	view, _ := governanceReadViewFromFiles(scoped.fsys())
+	view, _ := governanceReadViewFromFiles(FilesOrNative(scoped.FS))
 	view.audit()
-	if problem := scoped.reviewRunTranscriptIntact(runs[0]); problem == "" {
+	if problem := runTranscriptsFor(scoped).reviewRunTranscriptIntact(runs[0]); problem == "" {
 		t.Fatal("a transcript check after the operation ended reports an intact transcript")
 	}
-	observation := readReviewBundleHeader(scoped.fsys(), dir, entries[0].Name())
+	observation := readReviewBundleHeader(FilesOrNative(scoped.FS), dir, entries[0].Name())
 	if observation.loss == nil || observation.loss.Kind != LossReadError {
 		t.Fatalf("a header read after the operation ended reports no read error: %+v", observation)
 	}
@@ -292,11 +292,11 @@ func TestReviewLedgerMemoRefusalsStayVisible(t *testing.T) {
 // attributed a change of it by the final audit.
 func TestReviewLedgerMemoAttributesEveryConsumingProducer(t *testing.T) {
 	f, run := approvedByARunThenDone(t)
-	base, view := f.store.beginGovernanceReadView()
-	first := base.withGovernanceReadView(view, "producer-a")
-	second := base.withGovernanceReadView(view, "producer-b")
+	base, view := beginGovernanceReadView(f.store)
+	first := view.bindProducer(base, "producer-a")
+	second := view.bindProducer(base, "producer-b")
 	for _, s := range []Store{first, second} {
-		if _, _, err := s.ReadReviewRuns(run.BundleID); err != nil {
+		if _, _, err := ReviewRuns(s).ReadReviewRuns(run.BundleID); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -318,17 +318,17 @@ func TestReviewLedgerMemoAttributesEveryConsumingProducer(t *testing.T) {
 
 func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	root, store := reviewBundleFixture(t)
-	want, original, err := store.loadReviewPolicy()
+	want, original, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil || len(want.Profiles) == 0 {
 		t.Fatal(err, want)
 	}
 	count := countLedgerComputations(t)
-	base, view := store.beginGovernanceReadView()
-	scoped := base.withGovernanceReadView(view, "start")
+	base, view := beginGovernanceReadView(store)
+	scoped := view.bindProducer(base, "start")
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {
-			got, raw, err := scoped.loadReviewPolicy()
+			got, raw, err := loadReviewPolicy(scoped.Root, FilesOrNative(scoped.FS))
 			if err != nil || !reflect.DeepEqual(got, want) || !reflect.DeepEqual(raw, original) {
 				t.Errorf("policy mismatch: %v", err)
 				return
@@ -341,7 +341,8 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	if n := count()["review-policy"]; n != 1 {
 		t.Fatalf("parsed %d times", n)
 	}
-	if _, _, err := base.withGovernanceReadView(view, "closeout").loadReviewPolicy(); err != nil || count()["review-policy"] != 2 {
+	closeoutView := view.bindProducer(base, "closeout")
+	if _, _, err := loadReviewPolicy(closeoutView.Root, FilesOrNative(closeoutView.FS)); err != nil || count()["review-policy"] != 2 {
 		t.Fatal(err, count())
 	}
 	writeReviewFixture(t, root, ".pose/policy/review.json", "{")
@@ -349,7 +350,32 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 	if !audit.ChangedProducers["start"] || !audit.ChangedProducers["closeout"] {
 		t.Fatalf("changed policy not attributed to both consumers: %v", audit.ChangedProducers)
 	}
-	if _, _, err := ledgerOperation(t, store).loadReviewPolicy(); err == nil {
+	freshView := ledgerOperation(t, store)
+	if _, _, err := loadReviewPolicy(freshView.Root, FilesOrNative(freshView.FS)); err == nil {
 		t.Fatal("a new operation reused the previous policy")
+	}
+}
+
+func TestReviewArchiveKeepsLossesLocalToTheOperation(t *testing.T) {
+	store := Store{Root: t.TempDir()}
+	const id = "rvb-0000000000000001"
+	const path = ".pose/review-attestations/rva-00000000000000a1.json"
+	writeCoverageFile(t, store.Root, path, `{"schema_version":1,"bundle_id":"`+id+`","decision":"rej`)
+	scoped := ledgerOperation(t, store)
+	archive := ReviewArchiveFor(scoped)
+	read, err := archive.ReadReviewAttestations(id)
+	if err != nil || len(read.Coverage.Losses) != 1 || read.Coverage.CompleteFor(id) {
+		t.Fatalf("missing loss: %+v, %v", read, err)
+	}
+	original := read.Coverage.Losses[0].Artifact
+	read.Coverage.Losses[0].Artifact = "changed by caller"
+	again, err := archive.ReadReviewAttestations(id)
+	if err != nil || len(again.Coverage.Losses) != 1 || again.Coverage.Losses[0].Artifact != original {
+		t.Fatalf("shared mutable coverage: %+v, %v", again, err)
+	}
+	view, _ := governanceReadViewFromFiles(FilesOrNative(scoped.FS))
+	view.audit()
+	if _, err := archive.ReadReviewAttestations(id); !errors.Is(err, errGovernanceReadViewFinalized) {
+		t.Fatalf("retired archive returned cached data: %v", err)
 	}
 }

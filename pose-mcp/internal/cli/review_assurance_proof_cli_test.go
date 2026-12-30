@@ -53,7 +53,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 			bundle, _ := sealCLIBundle(t, root)
 			store := posemodel.Store{Root: root}
 			now := time.Now().UTC()
-			prepared, err := store.PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", now)
+			prepared, err := posemodel.Attestations(store).PrepareReviewAttestation(bundle.BundleID, "agent:reviewer", now)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -69,7 +69,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 				att.Criteria = nil
 			}
 			att.AttestationID = ""
-			completed, canonical, err := store.SignableReviewAttestation(att, now)
+			completed, canonical, err := posemodel.Attestations(store).SignableReviewAttestation(att, now)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -90,7 +90,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 				t.Fatal(err)
 			}
 			writeCloseoutCLIFile(t, root, ".pose/review-attestations/"+completed.AttestationID+".json", string(raw))
-			domain, err := store.VerifyReviewBundle("spec:bundle")
+			domain, err := posemodel.Verification(store).VerifyReviewBundle("spec:bundle")
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -135,7 +135,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 				}
 			}
 			t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.proof-test")
-			ts := httptest.NewServer(mcpserver.New(store).Handler("", ""))
+			ts := httptest.NewServer(mcpserver.New(store.Root).Handler("", ""))
 			defer ts.Close()
 			for _, tool := range []string{"pose_review_bundle", "pose_closeout_state"} {
 				request, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": tool, "arguments": map[string]string{"scope": "spec:bundle"}}})

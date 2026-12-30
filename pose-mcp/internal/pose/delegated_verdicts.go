@@ -39,8 +39,8 @@ const AdjudicationDoesNotHoldCode = "adjudication-does-not-hold"
 
 // adjudicationBlockers are the questions of slug the current bundle's
 // verified adjudications say do not hold.
-func (s Store) adjudicationBlockers(slug string) []string {
-	adjudications, err := s.SpecAdjudications(slug)
+func adjudicationBlockers(adjudicationsOf func(string) ([]VerifiedAdjudication, error), slug string) []string {
+	adjudications, err := adjudicationsOf(slug)
 	if err != nil {
 		return []string{"the adjudications of " + slug + " cannot be read: " + err.Error()}
 	}
@@ -91,11 +91,11 @@ var (
 
 // AdjudicationQuestions are the decisions and the requirements of the
 // scope's spec, decisions first, each once.
-func (s Store) AdjudicationQuestions(scope ReviewBundleScope) ([]AdjudicationQuestion, error) {
+func (s VerdictReader) AdjudicationQuestions(scope ReviewBundleScope) ([]AdjudicationQuestion, error) {
 	if scope.Slug == "" {
 		return nil, nil
 	}
-	spec, err := Specs(s).Get(scope.Slug)
+	spec, err := s.spec(scope.Slug)
 	if err != nil {
 		return nil, err
 	}
@@ -172,14 +172,14 @@ type smokeResultCheck struct {
 // verdictCoverageReasons are why a draft's typed verdict does not answer
 // exactly what the run was asked: every question of an adjudication, every
 // delivery target of a smoke run, nothing else.
-func (s Store) verdictCoverageReasons(run ReviewRun, bundle ReviewBundle, draft *ReviewDraft) []string {
+func (s scopeEvidence) verdictCoverageReasons(run ReviewRun, bundle ReviewBundle, draft *ReviewDraft) []string {
 	if draft == nil {
 		return nil
 	}
 	var asked, answered []string
 	switch run.Kind {
 	case ReviewBriefKindAdjudication:
-		questions, err := s.AdjudicationQuestions(bundle.Payload.Scope)
+		questions, err := s.questions(bundle.Payload.Scope)
 		if err != nil {
 			return []string{"the adjudicated questions cannot be read: " + err.Error()}
 		}
@@ -190,7 +190,7 @@ func (s Store) verdictCoverageReasons(run ReviewRun, bundle ReviewBundle, draft 
 			answered = append(answered, q.ID)
 		}
 	case ReviewBriefKindSmoke:
-		targets, err := s.smokeTargets(bundle.Payload.Scope)
+		targets, err := smokeTargets(s.smokeScriptFor, bundle.Payload.Scope)
 		if err != nil {
 			return []string{"the delivery targets cannot be read: " + err.Error()}
 		}
@@ -229,8 +229,8 @@ func (s Store) verdictCoverageReasons(run ReviewRun, bundle ReviewBundle, draft 
 	return nil
 }
 
-func (s Store) smokeTargets(scope ReviewBundleScope) ([]DeliveryTarget, error) {
-	script, err := s.smokeScriptFor(scope)
+func smokeTargets(readScript func(ReviewBundleScope) (smokeScript, error), scope ReviewBundleScope) ([]DeliveryTarget, error) {
+	script, err := readScript(scope)
 	return script.Surfaces, err
 }
 
@@ -276,7 +276,7 @@ func smokeDocumentFor(run ReviewRun, bundle ReviewBundle, draft ReviewDraft, tar
 // run where its origin reads it, once, and returns where and the proof it
 // names. A record an interrupted conclusion wrote is kept when it verifies as
 // this run's verdict.
-func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft ReviewDraft, proofID, issuer string, now time.Time) (string, string, error) {
+func (s verdictEvidence) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft ReviewDraft, proofID, issuer string, now time.Time) (string, string, error) {
 	var rel string
 	var raw []byte
 	switch run.Kind {
@@ -285,7 +285,7 @@ func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft 
 		// one close holds while it judges and publishes: a verdict lands
 		// either before close's locked re-check, which then refuses, or after
 		// the transition (review round 2, R2-B01).
-		unlock, err := lockSpecLifecycleWaiting(s.Root, bundle.Payload.Scope.Slug, "adjudication.record")
+		unlock, err := lockSpecLifecycleWaiting(s.root, bundle.Payload.Scope.Slug, "adjudication.record")
 		if err != nil {
 			return "", "", err
 		}
@@ -293,13 +293,13 @@ func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft 
 		rel = AdjudicationsDir + "/" + run.RunID + ".json"
 		raw, _ = json.MarshalIndent(adjudicationRecordFor(run, bundle, draft, proofID, issuer, now), "", "  ")
 	case ReviewBriefKindSmoke:
-		targets, err := s.smokeTargets(bundle.Payload.Scope)
+		targets, err := smokeTargets(s.smokeScriptFor, bundle.Payload.Scope)
 		if err != nil {
 			return "", "", err
 		}
 		scoped := ""
 		// Read-only: only the scoped digest is taken, so the graph is viewed, not copied.
-		_ = s.ViewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {
+		_ = s.viewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {
 			scoped = ScopedDeliveryProvenanceDigest(graph, bundle.Payload.Scope.Slug)
 		})
 		rel = SmokeResultsDir + "/" + run.RunID + ".json"
@@ -307,10 +307,10 @@ func (s Store) recordDelegatedVerdict(run ReviewRun, bundle ReviewBundle, draft 
 	default:
 		return "", "", fmt.Errorf("pose: a %s run has no verdict destination", run.Kind)
 	}
-	if _, err := ensureReviewArtifactDir(s.Root, filepath.ToSlash(filepath.Dir(rel)), true); err != nil {
+	if _, err := ensureReviewArtifactDir(s.root, filepath.ToSlash(filepath.Dir(rel)), true); err != nil {
 		return "", "", err
 	}
-	err := PublishFile(filepath.Join(s.Root, filepath.FromSlash(rel)), append(raw, '\n'), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
+	err := PublishFile(filepath.Join(s.root, filepath.FromSlash(rel)), append(raw, '\n'), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
 	var conflict *PublishConflictError
 	if errors.As(err, &conflict) {
 		existing, why := s.verifiedVerdictProof(run.Kind, run.RunID)
@@ -329,12 +329,12 @@ type verifiedVerdict struct {
 }
 
 // verifiedVerdictOf is the verified verdict record of run, if any.
-func (s Store) verifiedVerdictOf(kind, runID string) (*verifiedVerdict, string) {
+func (s verdictEvidence) verifiedVerdictOf(kind, runID string) (*verifiedVerdict, string) {
 	proof, why := s.verifiedVerdictProof(kind, runID)
 	if proof == "" {
 		return nil, why
 	}
-	run, err := s.LoadProvenanceReviewRun(runID)
+	run, err := s.loadProvenanceReviewRun(runID)
 	if err != nil {
 		return nil, err.Error()
 	}
@@ -343,7 +343,7 @@ func (s Store) verifiedVerdictOf(kind, runID string) (*verifiedVerdict, string) 
 		return nil, "the run's draft cannot be read"
 	}
 	issuer := ""
-	if assurance, err := s.VerifyReviewRunProofForReading(runID, proof); err == nil {
+	if assurance, err := s.verifyReviewRunProofForReading(runID, proof); err == nil {
 		issuer = assurance.Issuer
 	}
 	return &verifiedVerdict{ProofID: proof, Issuer: issuer, BundleID: run.BundleID, Scope: run.Scope, Decision: draft.Decision}, ""
@@ -378,15 +378,15 @@ func lockSpecLifecycleWaiting(root, slug, operation string) (func(), error) {
 
 // verifiedVerdictProof is the proof the verdict record of run names, when
 // that record verifies as the run's verdict; otherwise "" and why.
-func (s Store) verifiedVerdictProof(kind, runID string) (string, string) {
+func (s verdictEvidence) verifiedVerdictProof(kind, runID string) (string, string) {
 	switch kind {
 	case ReviewBriefKindAdjudication:
-		raw, err := readBoundedRegularIn(s.fsys(), filepath.Join(InstancePath(s.Root, AdjudicationsDir), runID+".json"), 1<<20)
+		raw, err := readBoundedRegularIn(s.files, filepath.Join(InstancePath(s.root, AdjudicationsDir), runID+".json"), 1<<20)
 		var rec AdjudicationRecord
 		if err != nil || json.Unmarshal(raw, &rec) != nil {
 			return "", "the record cannot be read"
 		}
-		adjudications, err := s.SpecAdjudications(rec.Spec)
+		adjudications, err := s.specAdjudications(rec.Spec)
 		if err != nil {
 			return "", err.Error()
 		}
@@ -400,7 +400,7 @@ func (s Store) verifiedVerdictProof(kind, runID string) (string, string) {
 		}
 		return "", "the record names no spec"
 	case ReviewBriefKindSmoke:
-		results, err := s.SmokeResults()
+		results, err := s.smokeResults()
 		if err != nil {
 			return "", err.Error()
 		}
@@ -409,7 +409,7 @@ func (s Store) verifiedVerdictProof(kind, runID string) (string, string) {
 				if !r.Verified {
 					return "", r.Why
 				}
-				raw, _ := readBoundedRegularIn(s.fsys(), filepath.Join(s.Root, filepath.FromSlash(r.Path)), 1<<20)
+				raw, _ := readBoundedRegularIn(s.files, filepath.Join(s.root, filepath.FromSlash(r.Path)), 1<<20)
 				var doc smokeResultDocument
 				_ = json.Unmarshal(raw, &doc)
 				return doc.Smoke.ProofID, ""
@@ -425,8 +425,8 @@ func (s Store) verifiedVerdictProof(kind, runID string) (string, string) {
 // by issuer, verifies and establishes a complete run of kind; the run meets
 // the independence its plan requires; its verdict answers exactly what it
 // was asked (review round 1, B01, B04; F02).
-func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRun, ReviewBundle, ReviewDraft, error) {
-	assurance, err := s.VerifyReviewRunProof(runID, proofID)
+func (s VerdictReader) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRun, ReviewBundle, ReviewDraft, error) {
+	assurance, err := s.verify(runID, proofID)
 	if err != nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, err
 	}
@@ -436,7 +436,7 @@ func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRu
 	if assurance.Issuer != issuer {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, fmt.Errorf("the record names issuer %s, the run's proof was signed by %s", issuer, assurance.Issuer)
 	}
-	run, err := s.LoadProvenanceReviewRun(runID)
+	run, err := s.run(runID)
 	if err != nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, err
 	}
@@ -447,14 +447,14 @@ func (s Store) verifiedVerdictRun(runID, proofID, issuer, kind string) (ReviewRu
 	if err != nil || draft == nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, fmt.Errorf("the run's draft cannot be read")
 	}
-	bundle, err := Evidence(s).LoadReviewBundle(run.BundleID)
+	bundle, err := s.evidence.LoadReviewBundle(run.BundleID)
 	if err != nil {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, err
 	}
 	if why := verdictIndependenceReason(bundle, assurance, run); why != "" {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, errors.New(why)
 	}
-	if reasons := s.verdictCoverageReasons(run, bundle, draft); len(reasons) > 0 {
+	if reasons := s.scope().verdictCoverageReasons(run, bundle, draft); len(reasons) > 0 {
 		return ReviewRun{}, ReviewBundle{}, ReviewDraft{}, errors.New(strings.Join(reasons, "; "))
 	}
 	return run, bundle, *draft, nil
@@ -473,8 +473,8 @@ type VerifiedAdjudication struct {
 // SpecAdjudications are the adjudication records of slug, each verified:
 // its run's proof verifies and the record is what the run's draft
 // concludes (R1).
-func (s Store) SpecAdjudications(slug string) ([]VerifiedAdjudication, error) {
-	dir := filepath.Join(InstancePath(s.Root, AdjudicationsDir))
+func (s VerdictReader) SpecAdjudications(slug string) ([]VerifiedAdjudication, error) {
+	dir := filepath.Join(InstancePath(s.root, AdjudicationsDir))
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -505,7 +505,7 @@ func (s Store) SpecAdjudications(slug string) ([]VerifiedAdjudication, error) {
 			v.Why = "the record is not what the run's draft concludes"
 		} else {
 			v.Verified = true
-			if current, err := s.CurrentReviewBundle(rec.Scope); err == nil && current != nil && current.BundleID == rec.BundleID {
+			if current, err := s.bundles.CurrentReviewBundle(rec.Scope); err == nil && current != nil && current.BundleID == rec.BundleID {
 				v.Current = true
 			}
 		}
@@ -533,13 +533,13 @@ type SmokeResult struct {
 // SmokeResults are the smoke result documents, each verified: its run's
 // proof verifies and its checks are what the run's draft concludes (R2).
 // Only verified documents yield results.
-func (s Store) SmokeResults() ([]SmokeResult, error) {
-	return LoadSmokeResultsIn(s, s.Root)
+func (s VerdictReader) SmokeResults() ([]SmokeResult, error) {
+	return loadSmokeResultsIn(s, s.root, true)
 }
 
 // LoadSmokeResultsIn reads the smoke result documents of root.
 func LoadSmokeResultsIn(s Store, root string) ([]SmokeResult, error) {
-	return loadSmokeResultsIn(s, root, true)
+	return loadSmokeResultsIn(Verdicts(s), root, true)
 }
 
 // loadSmokeResultsInputIn computes the source projection used to pin the
@@ -547,11 +547,11 @@ func LoadSmokeResultsIn(s Store, root string) ([]SmokeResult, error) {
 // the current delivery index and must not feed back into that index's own
 // input binding.
 func loadSmokeResultsInputIn(s Store, root string) ([]SmokeResult, error) {
-	return loadSmokeResultsIn(s, root, false)
+	return loadSmokeResultsIn(Verdicts(s), root, false)
 }
 
-func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool) ([]SmokeResult, error) {
-	files := s.fsys()
+func loadSmokeResultsIn(s VerdictReader, root string, includeCurrentScopeProvenance bool) ([]SmokeResult, error) {
+	files := s.files
 	dir, err := ensureReviewArtifactDirIn(files, root, SmokeResultsDir, false)
 	if errors.Is(err, os.ErrNotExist) {
 		return nil, nil
@@ -588,7 +588,7 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 			out = append(out, r)
 			continue
 		}
-		targets, err := s.smokeTargets(bundle.Payload.Scope)
+		targets, err := smokeTargets(s.scope().smokeScriptFor, bundle.Payload.Scope)
 		if err != nil {
 			r.Why = err.Error()
 			out = append(out, r)
@@ -601,7 +601,7 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 			continue
 		}
 		if includeCurrentScopeProvenance {
-			r.Results = s.smokeResultsOf(want, run, bundle, rel)
+			r.Results = smokeResultsOf(s.bundles, s.viewIntegrity, want, run, bundle, rel)
 		} else {
 			r.Results = smokeResultsInputOf(want, run, bundle, rel)
 		}
@@ -616,10 +616,10 @@ func loadSmokeResultsIn(s Store, root string, includeCurrentScopeProvenance bool
 // from the document's bytes: the head is the commit the run's bundle sealed,
 // the time the run's end, and the scope provenance the current one only
 // while the run's bundle still governs its scope (review round 1, B02).
-func (s Store) smokeResultsOf(doc smokeResultDocument, run ReviewRun, bundle ReviewBundle, rel string) []DeliveryValidationResult {
+func smokeResultsOf(s BundlePreparation, view func(func(DeliveryIntegrityGraph)) error, doc smokeResultDocument, run ReviewRun, bundle ReviewBundle, rel string) []DeliveryValidationResult {
 	var scoped map[string]string
 	if current, err := s.CurrentReviewBundle(bundle.Payload.Scope.Ref); err == nil && current != nil && current.BundleID == bundle.BundleID {
-		_ = s.ViewDeliveryIntegrity(func(graph DeliveryIntegrityGraph) {
+		_ = view(func(graph DeliveryIntegrityGraph) {
 			if digest := ScopedDeliveryProvenanceDigest(graph, bundle.Payload.Scope.Slug); digest != "" {
 				scoped = map[string]string{bundle.Payload.Scope.Slug: digest}
 			}
@@ -654,4 +654,28 @@ func sameSmokeChecks(want, got smokeResultDocument) bool {
 		Head   string
 	}{got.Checks, got.Smoke, got.GitHead})
 	return string(x) == string(y)
+}
+
+type verdictEvidence struct {
+	loadProvenanceReviewRun        func(id string) (ReviewRun, error)
+	root                           string
+	smokeResults                   func() ([]SmokeResult, error)
+	specAdjudications              func(slug string) ([]VerifiedAdjudication, error)
+	verifyReviewRunProofForReading func(id, proofID string) (ReviewRunAssurance, error)
+	viewDeliveryIntegrity          func(fn func(DeliveryIntegrityGraph)) error
+	files                          Files
+	smokeScriptFor                 func(scope ReviewBundleScope) (smokeScript, error)
+}
+
+func verdictEvidenceFor(s Store) verdictEvidence {
+	return verdictEvidence{
+		loadProvenanceReviewRun:        ReviewRuns(s).LoadProvenanceReviewRun,
+		root:                           s.Root,
+		smokeResults:                   Verdicts(s).SmokeResults,
+		specAdjudications:              Verdicts(s).SpecAdjudications,
+		verifyReviewRunProofForReading: Provenance(s).VerifyReviewRunProofForReading,
+		viewDeliveryIntegrity:          DeliveryFor(s).ViewDeliveryIntegrity,
+		files:                          FilesOrNative(s.FS),
+		smokeScriptFor:                 scopeEvidenceFor(s).smokeScriptFor,
+	}
 }

@@ -17,7 +17,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"sync/atomic"
 	"time"
 )
 
@@ -29,58 +28,17 @@ func ValidateSlug(slug string) error { return core.ValidateSlug(slug) }
 
 // Store reads POSE artifacts from one project root (ADR-013: project-scoped).
 type Store struct {
-	// MemoHits is shared by the views of one hosted command, never by the resident memo.
-	MemoHits         *atomic.Int64
-	actionHolder     string
-	actionObservedAt time.Time
-	reviewView       *reviewOperationView
-	// inventory is the operation's one review inventory budget (spec
-	// pose-inventory-reads-share-one-allowance); nil outside an operation.
-	inventory          *reviewInventoryBudget
-	reviewTime         *time.Time
-	reviewReuse        *reviewReuseTraversal
-	onReviewVerify     func(scope string)
-	Root               string // project root containing .pose/
-	FederatedProjectID string
-	FederatedResolver  *ArtifactResolver
-	doctorCloseoutMemo *doctorCloseoutMemo
-	closeoutTrace      *doctorCloseoutTrace
-	// closeoutChain is the chain of local aggregate scopes whose terminal
-	// verification is asking for this one, through their dependency edges:
-	// a scope already in it is a cycle and is not proven closed.
-	closeoutChain []string
-	// indexMaterial marks the store computing an index's federated input
-	// material: an input of the index cannot depend on closeout state, which
-	// is derived from the index it binds (spec
-	// pose-index-material-does-not-ask-closeout).
-	indexMaterial bool
-	// specs, when set, is the spec listing of one operation, read once
-	// (spec pose-attention-within-a-second). Nil outside such an operation.
-	specs *specSnapshot
-	// indexPin, when set, is the one index generation an operation reads from
-	// (spec pose-index-generation-integrity); see PinIndexes.
-	indexPin *IndexGenerationView
-	// batchHead makes review dispatch plans check out at the batch head
-	// (spec pose-batch-review-checks-out-the-batch-head); see WithBatchHead.
-	batchHead *batchHeadSelection
-	// keyedScan, when set, keeps the keyed evidence indexes and the
-	// relocation journal for a scan that resolves many paths outside an
-	// operation (spec pose-evidence-ledgers-keyed-by-scope); see
-	// withKeyedScan.
-	keyedScan *keyedScanCache
+	Root       string // project root containing .pose/
+	Federation ProjectBinding
+	capture    readCapture
+	review     reviewContext
+	closeout   closeoutContext
 	// FS is the filesystem of the operation this store serves (spec
 	// pose-update-dry-run-reports-the-whole-update D2): nil reads and writes
 	// the disk, a preview reads its staged view. A store built from this one
 	// carries it on.
 	FS Files
-	// planWithoutCloseoutGate builds a review plan without asking the
-	// closeout review gate, for the gate's own question about the plan's
-	// effective independence (spec pose-closeout-review-policy-by-cost-benefit).
-	planWithoutCloseoutGate bool
 }
-
-// fsys is the store's filesystem.
-func (s Store) fsys() Files { return FilesOrNative(s.FS) }
 
 // specSnapshot holds one read of the specs directory. GetSpec lists every
 // spec to find one, and the obligation producers call it per spec, so a
@@ -125,46 +83,56 @@ func (snapshot *specSnapshot) bundleScope(dir, name string) string {
 
 // withSpecSnapshot returns a store whose spec listing is read once and reused
 // for the rest of the operation. Specs do not change during one read.
-func (s Store) withSpecSnapshot() Store {
-	s.specs = &specSnapshot{}
+func withSpecSnapshot(s Store) Store {
+	s.capture.snapshots.specs = &specSnapshot{}
 	return s
 }
 
 // cloneSpec copies the slices so no caller can change another's spec.
 func cloneSpec(sp Spec) Spec { return specapi.Clone(sp) }
 
-func (s Store) specsDir() string { return InstancePath(s.Root, "specs") }
+func specsDir(projectRoot string) string { return InstancePath(projectRoot, "specs") }
 
 // Specs binds each operation to its current authorized view. A saved
 // method value must recheck the binding even after a shared view retires.
 func Specs(store Store) specapi.Catalogue {
 	return specapi.Catalogue{Open: func() (specapi.View, error) {
-		s, err := store.prepareReviewOperationRead()
+		s, err := prepareReviewOperationRead(store)
 		if err != nil {
 			return specapi.View{}, err
 		}
-		return specView(s), nil
+		return specView(reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation), s.capture.snapshots.specs), nil
 	}}
 }
 
-func specView(s Store) specapi.View {
+func specView(reader reviewReader, snapshot *specSnapshot) specapi.View {
 	return specapi.View{
-		Reader: listedReader(s.fsys(), s.Root, s.observeReviewSpecBody),
-		Scan:   specScan(s), Changed: ErrGovernanceReadViewChanged,
-		ReviewSpec: s.reviewViewSpec, ReviewList: s.reviewViewSpecs,
+		Reader: listedReader(reader.files, reader.root, reader.observeReviewSpecBody),
+		Scan:   catalogueScan(reader.root, reader.files, reader.readSpecLocation), Changed: ErrGovernanceReadViewChanged,
+		ReviewSpec: reader.reviewViewSpec, ReviewList: reader.reviewViewSpecs,
 		Snapshot: func() *specapi.Snapshot {
-			if s.specs == nil {
+			if snapshot == nil {
 				return nil
 			}
-			return s.snapshotCatalogue().snapshot()
+			return snapshotCatalogue(reader.root, reader.files, snapshot, reader.readSpecLocation).snapshot()
 		},
 		Served: specSnapshotServed,
 	}
 }
 
-func specScan(s Store) specapi.Scan {
+// The fallback scan must match the catalogue digest captured by this view.
+func (r reviewReader) lookupFallback(slug string, source *string, digest [32]byte) (*Spec, error) {
+	view := specapi.View{
+		Reader:  listedReader(r.files, r.root, r.observeReviewSpecBody),
+		Scan:    catalogueScan(r.root, r.files, r.readSpecLocation),
+		Changed: ErrGovernanceReadViewChanged,
+	}
+	return view.Lookup(slug, source, (&specCatalogue{fallback: true, digest: digest}).snapshot())
+}
+
+func catalogueScan(root string, files Files, read specLocationReader) specapi.Scan {
 	return func(visit func(Spec)) ([32]byte, error) {
-		return s.scanSpecLocations(treeSpecLocations{}, catalogueInput, visit)
+		return scanSpecLocations(root, files, read, treeSpecLocations{}, catalogueInput, visit)
 	}
 }
 
@@ -172,19 +140,19 @@ func specScan(s Store) specapi.Scan {
 // listed once, and each lookup reads only its spec, with the same identity
 // and containment checks (spec pose-check-strict-remaining-cost-measured R2;
 // batch round 14, N701).
-func (s Store) SpecLookup() (func(slug string) (*Spec, error), error) {
+func (s SpecDiscoveryReader) SpecLookup() (func(slug string) (*Spec, error), error) {
 	var err error
-	s, err = s.prepareReviewOperationRead()
+	s, err = s.prepare()
 	if err != nil {
 		return nil, err
 	}
 	if s.reviewView == nil && s.specs == nil {
-		s = s.withSpecSnapshot()
+		s = s.snapshot()
 	}
 	if s.specs != nil && s.reviewView == nil {
-		s.snapshotCatalogue()
+		snapshotCatalogue(s.root, s.files, s.specs, s.readSpecLocation)
 	}
-	return Specs(s).Get, nil
+	return s.spec, nil
 }
 
 func listedReader(files Files, root string, observe func(Spec, *Spec) error) specapi.ListedReader {
@@ -207,8 +175,8 @@ var specSnapshotServed = func(n int) {}
 // work separately from read-view byte capture and final audit I/O.
 var specCatalogueListed = func(root string) {}
 
-func (s Store) listCapturedSpecs(status, components string, expected *[32]byte) ([]Spec, error) {
-	return specapi.ScanList(specScan(s), status, components, expected, ErrGovernanceReadViewChanged)
+func (s specFileSource) listCapturedSpecs(status, components string, expected *[32]byte) ([]Spec, error) {
+	return specapi.ScanList(catalogueScan(s.root, s.files, s.readSpecLocation), status, components, expected, ErrGovernanceReadViewChanged)
 }
 
 // splitCommaFilter parses a comma-separated filter into its wanted values. A
@@ -353,4 +321,10 @@ func SpecSlugForPath(path string) string {
 // them, not the directory).
 func SplitSpecSectionFiles(dir string) []string {
 	return splitSpecFiles(NativeFiles(), dir)
+}
+
+// A replay or storage scan checks containment and reads every selected
+// section without registering a new consumption in the view being audited.
+func (s specFileSource) detachedBodies() specapi.ListedReader {
+	return listedReader(s.files, s.root, func(Spec, *Spec) error { return nil })
 }

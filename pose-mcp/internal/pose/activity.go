@@ -74,7 +74,7 @@ var activityNow = engineEffects().Now
 // gives the same id (R1). The error, if any, is for the caller to warn
 // about; it never fails the operation (R3). Outside a Git repository there
 // is no journal and nothing is recorded.
-func (s Store) RecordActivity(kind, spec string, payload map[string]string, identity ...string) error {
+func (s ActivityWriter) RecordActivity(kind, spec string, payload map[string]string, identity ...string) error {
 	return s.recordActivityAt(kind, spec, "", payload, identity...)
 }
 
@@ -82,8 +82,8 @@ func (s Store) RecordActivity(kind, spec string, payload map[string]string, iden
 // it has one (a sealed bundle's subject), not the checkout's: repeating it
 // after an unrelated commit gives the same event (batch round 20,
 // activity-events-journal N3).
-func (s Store) recordActivityAt(kind, spec, at string, payload map[string]string, identity ...string) error {
-	dir, err := activityJournalDir(s.Root)
+func (s ActivityWriter) recordActivityAt(kind, spec, at string, payload map[string]string, identity ...string) error {
+	dir, err := activityJournalDir(s.root)
 	if err != nil {
 		return fmt.Errorf("pose: activity not recorded: %w", err)
 	}
@@ -92,17 +92,17 @@ func (s Store) recordActivityAt(kind, spec, at string, payload map[string]string
 	}
 	head := at
 	if head == "" {
-		head = activityGit(s.Root, "rev-parse", "--verify", "-q", "HEAD")
+		head = activityGit(s.root, "rev-parse", "--verify", "-q", "HEAD")
 	}
 	// A branch name follows the same privacy rule as the payload (J03).
-	branch := activityGit(s.Root, "symbolic-ref", "--short", "-q", "HEAD")
+	branch := activityGit(s.root, "symbolic-ref", "--short", "-q", "HEAD")
 	if !activityValueKept(branch) {
 		branch = ""
 	}
 	event := ActivityEvent{
-		Schema: ActivitySchema, Kind: kind, ProjectID: activityProjectID(s, dir), Spec: spec,
+		Schema: ActivitySchema, Kind: kind, ProjectID: activityProjectID(s.root, s.projectID, dir), Spec: spec,
 		Branch: branch, Head: head,
-		Actor: activityActor(s.Root), OccurredAt: activityNow().UTC().Format(time.RFC3339Nano),
+		Actor: activityActor(s.root), OccurredAt: activityNow().UTC().Format(time.RFC3339Nano),
 		Payload: activityPayload(payload),
 	}
 	h := sha256.New()
@@ -118,7 +118,7 @@ func (s Store) recordActivityAt(kind, spec, at string, payload map[string]string
 	if err := appendActivityLine(filepath.Join(dir, activityJournalName), append(line, '\n')); err != nil {
 		return fmt.Errorf("pose: activity not recorded: %w", err)
 	}
-	noteActivityRecorded(s.Root)
+	noteActivityRecorded(s.root)
 	return nil
 }
 
@@ -133,8 +133,8 @@ func appendActivityLine(path string, line []byte) error {
 	}
 	defer release()
 	if info, err := os.Lstat(path); err == nil {
-		if !info.Mode().IsRegular() {
-			return fmt.Errorf("%s is not a regular file", filepath.Base(path))
+		if !info.Mode().IsRegular() || extraHardLinks(info) {
+			return fmt.Errorf("%s is not a regular file with a single name", filepath.Base(path))
 		}
 		switch {
 		case info.Size() > activityReadMaxBytes:
@@ -175,6 +175,10 @@ func appendActivityLine(path string, line []byte) error {
 			line = append([]byte{'\n'}, line...)
 		}
 	}
+	if err := activityFileIsChecked(f, path); err != nil {
+		_ = f.Close()
+		return err
+	}
 	_, werr := f.Write(line)
 	cerr := f.Close()
 	return errors.Join(werr, cerr)
@@ -191,7 +195,7 @@ func activityFileIsChecked(f *os.File, path string) error {
 	if err != nil {
 		return err
 	}
-	if !opened.Mode().IsRegular() || !named.Mode().IsRegular() || !os.SameFile(opened, named) {
+	if !opened.Mode().IsRegular() || !named.Mode().IsRegular() || !os.SameFile(opened, named) || extraHardLinks(opened) || extraHardLinks(named) {
 		return fmt.Errorf("%s is not the regular file that was checked", filepath.Base(path))
 	}
 	return nil
@@ -284,11 +288,11 @@ func activityCodexSession() bool {
 // activityProjectID is the project an event belongs to: the federated or
 // declared identity, or else one derived from the repository the journal
 // belongs to, the same for every linked worktree (J09).
-func activityProjectID(s Store, commonDir string) string {
-	if s.FederatedProjectID != "" {
-		return s.FederatedProjectID
+func activityProjectID(root, project, commonDir string) string {
+	if project != "" {
+		return project
 	}
-	if id, ok, err := ReadProjectFileIn(NativeFiles(), s.Root); ok && err == nil {
+	if id, ok, err := ReadProjectFileIn(NativeFiles(), root); ok && err == nil {
 		return id
 	}
 	repo := filepath.Clean(commonDir)
@@ -453,14 +457,16 @@ func SetActivityWarn(warn func(error)) {
 	activityWarn.Store(&warn)
 }
 
+type activityRecorder func(kind, spec, at string, payload map[string]string, identity ...string) error
+
 // emitActivity records an event and hands a failure to the installed warning.
-func (s Store) emitActivity(kind, spec string, payload map[string]string, identity ...string) {
-	s.emitActivityAt(kind, spec, "", payload, identity...)
+func emitActivity(record activityRecorder, kind, spec string, payload map[string]string, identity ...string) {
+	emitActivityAt(record, kind, spec, "", payload, identity...)
 }
 
 // emitActivityAt is emitActivity at the operation's own head.
-func (s Store) emitActivityAt(kind, spec, at string, payload map[string]string, identity ...string) {
-	if err := s.recordActivityAt(kind, spec, at, payload, identity...); err != nil {
+func emitActivityAt(record activityRecorder, kind, spec, at string, payload map[string]string, identity ...string) {
+	if err := record(kind, spec, at, payload, identity...); err != nil {
 		if warn := activityWarn.Load(); warn != nil && *warn != nil {
 			(*warn)(err)
 		}

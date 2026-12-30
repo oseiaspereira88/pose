@@ -17,26 +17,26 @@ import (
 
 // ForeignFragmentClaims lists every spec, other than a fragment's own, whose
 // Artifacts claim that fragment at its unreleased path.
-func (s Store) ForeignFragmentClaims(fragments []ReleaseFragment) ([]string, error) {
+func (s ReleaseSelector) ForeignFragmentClaims(fragments []ReleaseFragment) ([]string, error) {
 	if len(fragments) == 0 {
 		return nil, nil
 	}
 	owners := map[string]string{}
 	for _, f := range fragments {
-		owners[path.Join(InstanceRel(s.Root, "changelogs/unreleased"), path.Base(f.Path))] = f.Spec
+		owners[path.Join(InstanceRel(s.root, "changelogs/unreleased"), path.Base(f.Path))] = f.Spec
 	}
-	specs, err := Specs(s).List("", "")
+	specs, err := s.listSpecs("", "")
 	if err != nil {
 		return nil, err
 	}
-	policy, err := LoadArtifactPolicyIn(s.fsys(), s.Root)
+	policy, err := LoadArtifactPolicyIn(s.files, s.root)
 	if err != nil {
 		return nil, err
 	}
 	out := []string{}
 	for _, listed := range specs {
 		// ListSpecs carries metadata only; the claims live in the body.
-		full, err := Specs(s).Get(listed.Slug)
+		full, err := s.spec(listed.Slug)
 		if err != nil || full == nil {
 			continue
 		}

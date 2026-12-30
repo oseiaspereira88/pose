@@ -46,9 +46,9 @@ func TestGovernanceReadViewProjectionRetriesOnceAndReturnsOnlyStableAttempt(t *t
 		}
 		actionRequestObligationSource = previous
 	})
-	actionRequestObligationSource = func(s Store, project string, _ []Spec, _ bool, _ *Coverage) ([]Obligation, error) {
+	actionRequestObligationSource = func(s actionProjection, project string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
 		call := calls.Add(1)
-		raw, err := s.fsys().ReadFile(path)
+		raw, err := s.files.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
@@ -99,7 +99,7 @@ func TestGovernanceReadViewProjectionRetriesOnceAndReturnsOnlyStableAttempt(t *t
 	if state := governanceReadViewIntegrationCoverage(completed.report, "action-requests"); state != CoverageStateCurrent {
 		t.Fatalf("stable retry action-request coverage = %q, want current", state)
 	}
-	independent, err := store.ProjectObligations(ObligationQuery{})
+	independent, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -123,10 +123,10 @@ func TestGovernanceReadViewUsesUniqueAuthorizedProjectForPhysicalRoot(t *testing
 	root := obligationFixture(t).Root
 	const projectID = "coordinator"
 	resolver := ArtifactResolver{Roots: NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: root, DefaultProjectID: projectID})}
-	store := Store{Root: root, FederatedResolver: &resolver}
-	base, view := store.beginGovernanceReadView()
-	if base.FederatedProjectID != projectID || view.operation.mainProject != projectID || view.operation.roots[0].project != projectID {
-		t.Fatalf("read view guessed a directory-derived identity instead of the unique resolver binding: store=%q main=%q root=%q", base.FederatedProjectID, view.operation.mainProject, view.operation.roots[0].project)
+	store := Store{Root: root, Federation: ProjectBinding{Resolver: &resolver}}
+	base, view := beginGovernanceReadView(store)
+	if base.Federation.ProjectID != projectID || view.operation.mainProject != projectID || view.operation.roots[0].project != projectID {
+		t.Fatalf("read view guessed a directory-derived identity instead of the unique resolver binding: store=%q main=%q root=%q", base.Federation.ProjectID, view.operation.mainProject, view.operation.roots[0].project)
 	}
 	if reasons := view.unknown["projection"]; len(reasons) != 0 {
 		t.Fatalf("a unique authorized root identity made the view unknown: %v", reasons)
@@ -139,10 +139,10 @@ func TestGovernanceReadViewRefusesAmbiguousAliasesForPhysicalRoot(t *testing.T) 
 		DefaultRoot: root, DefaultProjectID: "coordinator",
 		Explicit: map[string]string{"proj.alias": root},
 	})}
-	store := Store{Root: root, FederatedResolver: &resolver}
-	base, view := store.beginGovernanceReadView()
-	if base.FederatedProjectID != "" || view.operation.mainProject != "" {
-		t.Fatalf("read view guessed one of multiple authorized aliases: store=%q main=%q", base.FederatedProjectID, view.operation.mainProject)
+	store := Store{Root: root, Federation: ProjectBinding{Resolver: &resolver}}
+	base, view := beginGovernanceReadView(store)
+	if base.Federation.ProjectID != "" || view.operation.mainProject != "" {
+		t.Fatalf("read view guessed one of multiple authorized aliases: store=%q main=%q", base.Federation.ProjectID, view.operation.mainProject)
 	}
 	if len(view.unknown["projection"]) == 0 {
 		t.Fatalf("ambiguous physical-root identity did not disclose unknown projection coverage: %v", view.unknown)
@@ -166,9 +166,9 @@ func TestGovernanceReadViewRequiresDerivedIdentityToBeAuthorizedAndBound(t *test
 				Roots:     NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: otherRoot, DefaultProjectID: "unrelated"}),
 				Authorize: test.authorize,
 			}
-			base, view := (Store{Root: root, FederatedResolver: &resolver}).beginGovernanceReadView()
-			if base.FederatedProjectID != "" || view.operation.mainProject != "" {
-				t.Fatalf("read view invented a primary identity outside the resolver binding: store=%q main=%q", base.FederatedProjectID, view.operation.mainProject)
+			base, view := beginGovernanceReadView(Store{Root: root, Federation: ProjectBinding{Resolver: &resolver}})
+			if base.Federation.ProjectID != "" || view.operation.mainProject != "" {
+				t.Fatalf("read view invented a primary identity outside the resolver binding: store=%q main=%q", base.Federation.ProjectID, view.operation.mainProject)
 			}
 			if len(view.unknown["projection"]) == 0 {
 				t.Fatalf("unbound derived identity did not leave the read view unknown: %v", view.unknown)
@@ -182,8 +182,8 @@ func TestGovernanceReadViewRejectsAnExplicitIdentityBoundToAnotherRoot(t *testin
 	otherRoot := t.TempDir()
 	const projectID = "coordinator"
 	resolver := ArtifactResolver{Roots: NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: otherRoot, DefaultProjectID: projectID})}
-	store := Store{Root: root, FederatedProjectID: projectID, FederatedResolver: &resolver}
-	_, view := store.beginGovernanceReadView()
+	store := Store{Root: root, Federation: ProjectBinding{ProjectID: projectID, Resolver: &resolver}}
+	_, view := beginGovernanceReadView(store)
 	if len(view.unknown["projection"]) == 0 {
 		t.Fatalf("explicit project identity mapped to another physical root was accepted: %v", view.unknown)
 	}
@@ -195,9 +195,9 @@ func TestGovernanceReadViewDoesNotFallbackFromMalformedDeclaredIdentity(t *testi
 		t.Fatal(err)
 	}
 	resolver := ArtifactResolver{Roots: NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: root})}
-	base, view := (Store{Root: root, FederatedResolver: &resolver}).beginGovernanceReadView()
-	if base.FederatedProjectID != "" || view.operation.mainProject != "" {
-		t.Fatalf("malformed declared identity fell back to a directory-derived project: store=%q main=%q", base.FederatedProjectID, view.operation.mainProject)
+	base, view := beginGovernanceReadView(Store{Root: root, Federation: ProjectBinding{Resolver: &resolver}})
+	if base.Federation.ProjectID != "" || view.operation.mainProject != "" {
+		t.Fatalf("malformed declared identity fell back to a directory-derived project: store=%q main=%q", base.Federation.ProjectID, view.operation.mainProject)
 	}
 	if len(view.unknown["projection"]) == 0 {
 		t.Fatalf("malformed declared identity did not make the read view unknown: %v", view.unknown)
@@ -272,9 +272,9 @@ func TestGovernanceReadViewProjectionStopsAfterOneUnstableRetryAndLocalizesCover
 		}
 		actionRequestObligationSource = previous
 	})
-	actionRequestObligationSource = func(s Store, project string, _ []Spec, _ bool, _ *Coverage) ([]Obligation, error) {
+	actionRequestObligationSource = func(s actionProjection, project string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
 		call := calls.Add(1)
-		raw, err := s.fsys().ReadFile(path)
+		raw, err := s.files.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
@@ -343,9 +343,9 @@ func TestGovernanceReadViewLocalProjectionIgnoresUnavailableUnusedAuthorizedRoot
 		DefaultProjectID: projectID,
 	})
 	localResolver := ArtifactResolver{Roots: localRoots, FS: NativeFiles()}
-	store.FederatedProjectID = projectID
-	store.FederatedResolver = &localResolver
-	baseline, err := store.ProjectObligations(ObligationQuery{Scope: "spec:consumer"})
+	store.Federation.ProjectID = projectID
+	store.Federation.Resolver = &localResolver
+	baseline, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:consumer"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -357,9 +357,9 @@ func TestGovernanceReadViewLocalProjectionIgnoresUnavailableUnusedAuthorizedRoot
 		Explicit:         map[string]string{"proj.unused-unavailable": unavailableRoot},
 	})
 	registeredResolver := ArtifactResolver{Roots: registeredRoots, FS: NativeFiles()}
-	store.FederatedResolver = &registeredResolver
+	store.Federation.Resolver = &registeredResolver
 
-	report, err := store.ProjectObligations(ObligationQuery{Scope: "spec:consumer"})
+	report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:consumer"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -415,8 +415,8 @@ func TestGovernanceReadViewOperationSharesInputByteBudgetAcrossRoots(t *testing.
 		Explicit:         map[string]string{projectB: rootB},
 	})
 	resolver := ArtifactResolver{Roots: roots, FS: NativeFiles()}
-	store := Store{Root: rootA, FederatedProjectID: projectA, FederatedResolver: &resolver}
-	_, viewA := store.beginGovernanceReadView()
+	store := Store{Root: rootA, Federation: ProjectBinding{ProjectID: projectA, Resolver: &resolver}}
+	_, viewA := beginGovernanceReadView(store)
 	if viewA.operation == nil {
 		t.Fatal("production read-view initializer omitted its operation")
 	}
@@ -495,7 +495,7 @@ func TestGovernanceReadViewDependencyDepthLimitLocalizesCoverage(t *testing.T) {
 	deepRoot := writeChain("deepchain", 66)
 	shortRoot := writeChain("shortchain", 12)
 
-	short, err := store.ProjectObligations(ObligationQuery{Scope: "spec:" + shortRoot})
+	short, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:" + shortRoot})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -512,7 +512,7 @@ func TestGovernanceReadViewDependencyDepthLimitLocalizesCoverage(t *testing.T) {
 		t.Fatalf("projection ignored unsupported start coverage and reported complete: %+v", short.Coverage)
 	}
 
-	deep, err := store.ProjectObligations(ObligationQuery{Scope: "spec:" + deepRoot})
+	deep, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:" + deepRoot})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -580,7 +580,7 @@ func governanceReadViewIntegrationObligation(project, generation string) Obligat
 func governanceReadViewIntegrationProjectAsync(store Store) <-chan governanceReadViewIntegrationResult {
 	result := make(chan governanceReadViewIntegrationResult, 1)
 	go func() {
-		report, err := store.ProjectObligations(ObligationQuery{})
+		report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
 		result <- governanceReadViewIntegrationResult{report: report, err: err}
 	}()
 	return result
@@ -672,8 +672,8 @@ func TestGovernanceReadViewOperationSharesRecordCapacityAndAuditsAcrossRoots(t *
 	resolver := ArtifactResolver{Roots: NewRootsIn(files, RootsConfig{
 		DefaultRoot: rootA, DefaultProjectID: projectA, Explicit: map[string]string{projectB: rootB},
 	}), FS: files}
-	store := Store{Root: rootA, FS: files, FederatedProjectID: projectA, FederatedResolver: &resolver}
-	_, view := store.beginGovernanceReadView()
+	store := Store{Root: rootA, FS: files, Federation: ProjectBinding{ProjectID: projectA, Resolver: &resolver}}
+	_, view := beginGovernanceReadView(store)
 	captured := view.filesForProject("capacity", projectA)
 	for _, dir := range []string{dirA, dirB} {
 		entries, err := captured.ReadDir(dir)
@@ -709,7 +709,7 @@ func TestGovernanceReadViewOperationSharesRecordCapacityAndAuditsAcrossRoots(t *
 	if !unverified {
 		t.Fatalf("shared proof replay did not refuse aggregate record overflow: %v", changed)
 	}
-	_, overflow := store.beginGovernanceReadView()
+	_, overflow := beginGovernanceReadView(store)
 	for i, dir := range []string{dirA, dirB} {
 		entries, err := overflow.filesForProject("overflow", projectA).ReadDir(dir)
 		if i == 0 && (err != nil || len(entries) != overflowEntries) {

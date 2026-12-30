@@ -19,16 +19,16 @@ func approvedLayoutTwoFixture(t *testing.T) (runProvenanceFixture, ReviewRun, Re
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "the typed conclusion")
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
 	commitKeyedFixture(t, f.store.Root, "review")
-	plan, err := f.store.PlanLayoutMigration()
+	plan, err := LayoutFor(f.store).PlanLayoutMigration()
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := f.store.ApplyLayoutMigration(plan.Digest); err != nil {
+	if _, err := LayoutFor(f.store).ApplyLayoutMigration(plan.Digest); err != nil {
 		t.Fatal(err)
 	}
 	commitKeyedFixture(t, f.store.Root, "layout 2")
@@ -49,11 +49,11 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 	f, run, conclusion := approvedLayoutTwoFixture(t)
 	root := f.store.Root
 	store := Store{Root: root}
-	before, err := store.VerifyReviewBundle("spec:backend")
+	before, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := store.VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
+	if _, err := Provenance(store).VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
 		t.Fatalf("the proof before: %v", err)
 	}
 	plan, err := Evidence(store).PlanEvidenceMigration()
@@ -112,21 +112,21 @@ func TestTheKeyedMigrationMovesResumesAndKeepsTheApproval(t *testing.T) {
 		t.Fatalf("%d keyed journal entries for %d ledgers", keyed, len(plan.Ledgers))
 	}
 	commitKeyedFixture(t, root, "keyed")
-	after, err := store.VerifyReviewBundle("spec:backend")
+	after, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil || after.Approved != before.Approved || strings.Join(after.Blockers, ";") != strings.Join(before.Blockers, ";") {
 		t.Fatalf("the verdict changed: before %v %v, after %v %v (%v)", before.Approved, before.Blockers, after.Approved, after.Blockers, err)
 	}
-	if _, err := store.VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
+	if _, err := Provenance(store).VerifyReviewRunProofAsSealed(run.RunID, conclusion.ProofID); err != nil {
 		t.Fatalf("the proof after the migration: %v", err)
 	}
-	if runs, lost, err := store.ReadReviewRunsOfScope("spec:backend"); err != nil || len(lost) != 0 || len(runs) != 2 {
+	if runs, lost, err := ReviewRuns(store).ReadReviewRunsOfScope("spec:backend"); err != nil || len(lost) != 0 || len(runs) != 2 {
 		t.Fatalf("scope runs: %d %v %v", len(runs), lost, err)
 	}
 	// The path the sealed record recorded leads to the keyed transcript.
 	if moved, err := Evidence(store).ResolveRelocatedPath(run.TranscriptPath); err != nil || moved != runDir+"/transcript" {
 		t.Fatalf("%s resolves to %q %v", run.TranscriptPath, moved, err)
 	}
-	findings, err := store.ReviewRunHistoryFindings()
+	findings, err := ReviewRuns(store).ReviewRunHistoryFindings()
 	if err != nil || strings.Contains(strings.Join(findings, "\n"), "immutable review evidence changed") {
 		t.Fatalf("history: %v %v", findings, err)
 	}

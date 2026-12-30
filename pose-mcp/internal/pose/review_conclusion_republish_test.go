@@ -32,7 +32,7 @@ func TestAFailedRepublishIsNotAReplay(t *testing.T) {
 	}
 	store := Store{Root: root, FS: failingPublishFiles{NativeFiles()}}
 	next := ReviewConclusion{RunID: old.RunID, State: ReviewConclusionRefused, Reasons: []string{"a later reason"}}
-	got, err := store.publishReviewConclusion(next, true, raw)
+	got, err := publishReviewConclusion(store.Root, FilesOrNative(store.FS), Evidence(store).reviewConclusionRel, Conclusions(store).ReadReviewConclusion, next, true, raw)
 	if err == nil || got.Replayed {
 		t.Fatalf("the failed publication was hidden: %+v %v", got, err)
 	}

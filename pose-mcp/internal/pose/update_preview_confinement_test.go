@@ -69,7 +69,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			}
 			recording := &confinementRecordingFiles{Files: files}
 			s := Store{Root: root, FS: recording}
-			if _, err := s.resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "escape/secret"}); err == nil {
+			if _, err := actionMaterialsFor(s).resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "escape/secret"}); err == nil {
 				t.Error("external action subject accepted")
 			}
 			if recording.reads != 0 {
@@ -104,7 +104,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			if err := ValidateArtifactPathIn(files, root, "inside/local", false); err != nil {
 				t.Fatalf("internal link: %v", err)
 			}
-			if got, err := s.resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "inside/local"}); err != nil || got.Digest != digestBytes([]byte("local")) {
+			if got, err := actionMaterialsFor(s).resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "inside/local"}); err != nil || got.Digest != digestBytes([]byte("local")) {
 				t.Fatalf("local subject: %+v %v", got, err)
 			}
 			recording.reads = 0
@@ -134,10 +134,10 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			if err := os.WriteFile(journal, []byte("unchanged"), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if _, err := s.LoadActionRequest(id); err == nil {
+			if _, err := ActionHistoryFor(s).LoadActionRequest(id); err == nil {
 				t.Error("linked journal load accepted")
 			}
-			if _, err := s.appendActionEvent(id, ActionEvent{}, -1, time.Now()); err == nil {
+			if _, err := ActionWrites(s).appendActionEvent(id, ActionEvent{}, -1, time.Now()); err == nil {
 				t.Error("linked journal append accepted")
 			}
 			if recording.reads != 0 {
@@ -149,11 +149,11 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			if err := os.Symlink(outside, filepath.Join(root, ".pose/review-attestations")); err != nil {
 				t.Fatal(err)
 			}
-			s.reviewReuse = newReviewReuseTraversal()
+			s.review.reuse = newReviewReuseTraversal()
 			if err := os.WriteFile(filepath.Join(outside, "rva-0123456789abcdef.json"), []byte("{}"), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if err := s.reserveReuseArtifact("review-attestations", "rva-0123456789abcdef"); err == nil {
+			if err := reuseFor(s).reserveReuseArtifact("review-attestations", "rva-0123456789abcdef"); err == nil {
 				t.Error("linked reuse directory accepted")
 			}
 			recording.forbidMetadata(t, filepath.Join(root, ".pose/review-attestations/rva-0123456789abcdef.json"))
@@ -175,7 +175,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 func TestUpdatePreviewLocalBoundarySyntax(t *testing.T) {
 	root := t.TempDir()
 	for _, id := range []string{"", "../escape", root, "act-0123456789abc/ef"} {
-		if err := (Store{Root: root}).checkActionJournal(id); err == nil {
+		if err := checkActionJournal(root, FilesOrNative(nil), id); err == nil {
 			t.Errorf("invalid journal id accepted: %q", id)
 		}
 	}

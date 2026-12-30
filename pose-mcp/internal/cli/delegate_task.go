@@ -54,7 +54,7 @@ func cmdDelegateTask(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	store := cliGovernedStore(root)
-	policy, _, found, err := store.LoadDelegationPolicy()
+	policy, _, found, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "task", 1, err)
 	}
@@ -82,7 +82,7 @@ func cmdDelegateTask(root string, args []string, stdout, stderr io.Writer) int {
 			return delegateFail(stdout, stderr, f.jsonOut, "task", 1, err)
 		}
 	}
-	plan, err := store.PlanDelegationTask(posemodel.DelegationTaskRequest{Agent: agent, Access: access, Dir: f.cd, Prompt: prompt, AddDirs: f.addDirs,
+	plan, err := (posemodel.DelegationTasks{Root: store.Root}).PlanDelegationTask(posemodel.DelegationTaskRequest{Agent: agent, Access: access, Dir: f.cd, Prompt: prompt, AddDirs: f.addDirs,
 		Effort: f.effort, NoNetwork: f.noNetwork, Record: f.record, Label: f.label, Lead: f.lead, Routing: route, Session: f.session})
 	if err != nil {
 		return delegateTaskFail(stdout, stderr, f.jsonOut, "task", err, nil)
@@ -162,7 +162,7 @@ func routeTask(store posemodel.Store, policy posemodel.DelegationPolicy, access,
 		from = posemodel.ImplementationFromLead
 	}
 	now := core.SystemClock().Now()
-	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, store.DelegationAvailabilityOf(policy, now, true), now)
+	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, posemodel.Delegations(store).DelegationAvailabilityOf(policy, now, true), now)
 	if err != nil {
 		return "", &record, err
 	}
@@ -182,8 +182,8 @@ func runDelegateTask(root string, store posemodel.Store, ctx context.Context, pl
 	if delegateSupervised() {
 		plan.OnStart = supervisorHandback()
 	}
-	run, err := store.RunDelegationTask(ctx, plan, core.SystemClock().Now)
-	delegateTerminalHook(store, run, err, stdout, stderr, command)
+	run, err := (posemodel.DelegationTasks{Root: store.Root}).RunDelegationTask(ctx, plan, core.SystemClock().Now)
+	delegateTerminalHook(store.Root, run, err, stdout, stderr, command)
 	code := delegatePrintTask(stdout, stderr, f.jsonOut, command, run, err, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut && !delegateSupervised() {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
@@ -288,7 +288,7 @@ func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, 
 			return delegateFail(stdout, stderr, f.jsonOut, "resume", 2, err)
 		}
 	}
-	plan, err := store.PlanDelegationTaskResume(target, prompt)
+	plan, err := (posemodel.DelegationTasks{Root: store.Root}).PlanDelegationTaskResume(target, prompt)
 	if err != nil {
 		return delegateTaskFail(stdout, stderr, f.jsonOut, "resume", err, nil)
 	}
@@ -309,7 +309,7 @@ func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, 
 				return delegateFail(stdout, stderr, f.jsonOut, "resume", 1, ctx.Err())
 			case <-time.After(delay):
 			}
-			if plan, err = store.PlanDelegationTaskResume(target, prompt); err != nil {
+			if plan, err = (posemodel.DelegationTasks{Root: store.Root}).PlanDelegationTaskResume(target, prompt); err != nil {
 				return delegateTaskFail(stdout, stderr, f.jsonOut, "resume", err, nil)
 			}
 		}
@@ -328,7 +328,7 @@ func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, 
 // prompt the stopped run's followed by the handoff section.
 func cmdDelegateTaskHandoff(root string, store posemodel.Store, f delegateFlags, attempt posemodel.DelegationAttempt, latest posemodel.ReviewRun, target string, stdout, stderr io.Writer) int {
 	agent := f.to
-	runs, _ := store.ReadDelegationTaskRuns()
+	runs, _ := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns()
 	for _, r := range runs {
 		if r.HandsOffFrom != target {
 			continue
@@ -346,7 +346,7 @@ func cmdDelegateTaskHandoff(root string, store posemodel.Store, f delegateFlags,
 		}
 		agent, route = chosen, record
 	}
-	plan, err := store.PlanDelegationTaskHandoff(target, agent)
+	plan, err := (posemodel.DelegationTasks{Root: store.Root}).PlanDelegationTaskHandoff(target, agent)
 	if err != nil {
 		return delegateTaskFail(stdout, stderr, f.jsonOut, "handoff", err, nil)
 	}
@@ -363,7 +363,7 @@ func cmdDelegateTaskHandoff(root string, store posemodel.Store, f delegateFlags,
 // routeTaskHandoff routes the handoff of a task among the agents with a
 // command for its access, the stopped agent excluded; it never waits.
 func routeTaskHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
-	policy, _, found, err := store.LoadDelegationPolicy()
+	policy, _, found, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return "", nil, err
 	}
@@ -388,7 +388,7 @@ func delegateTaskNextActions(store posemodel.Store, a posemodel.DelegationAttemp
 	var actions []delegateNextAction
 	if i := latest.Interruption; latest.Status == posemodel.ReviewRunInterrupted && i != nil {
 		resume := delegateNextAction{Action: "resume", Command: "pose delegate resume " + a.AttemptID}
-		plan, err := store.PlanDelegationTaskResume(latest.RunID, "")
+		plan, err := (posemodel.DelegationTasks{Root: store.Root}).PlanDelegationTaskResume(latest.RunID, "")
 		switch {
 		case !i.Resumable:
 			resume.Why = tr("the stop is not resumable", "a parada não é retomável")
@@ -421,7 +421,7 @@ func delegateTaskNextActions(store posemodel.Store, a posemodel.DelegationAttemp
 	handoff := delegateNextAction{Action: "handoff", Command: "pose delegate handoff " + a.AttemptID + " --to auto"}
 	if agent, _, err := routeTaskHandoff(store, latest); err != nil {
 		handoff.Why = reason(err)
-	} else if plan, err := store.PlanDelegationTaskHandoff(latest.RunID, agent); err != nil {
+	} else if plan, err := (posemodel.DelegationTasks{Root: store.Root}).PlanDelegationTaskHandoff(latest.RunID, agent); err != nil {
 		handoff.Why = reason(err)
 	} else if plan.Existing != nil {
 		handoff.Why = tr("the run was already continued", "o run já foi continuado")

@@ -55,16 +55,16 @@ func TestACarryIsAnchoredAtTheCheckoutTheRunReviewed(t *testing.T) {
 	git("add", "-A")
 	git("commit", "-q", "-m", "seal", "-m", "POSE-Spec: batchspec")
 	store := Store{Root: root}
-	if ok, why := store.approvalCarriesHereWhy(bundle, bundle, batchHead); !ok {
+	if ok, why := approvalEvidenceFor(store).approvalCarriesHereWhy(bundle, bundle, batchHead); !ok {
 		t.Fatalf("R6: a run bound to the batch head did not carry: %q", why)
 	}
 	// The bound checkout must hold what the bundle reviewed.
 	other := bundle
 	other.Payload.Subject.Entries = []ReviewBundleSubjectEntry{{Path: "lib/shared.go", Action: "modified", Class: "implementation", Digest: "sha256:" + strings.Repeat("0", 64)}}
-	if ok, why := store.approvalCarriesHereWhy(other, other, batchHead); ok || !strings.Contains(why, "reviewed checkout does not hold") {
+	if ok, why := approvalEvidenceFor(store).approvalCarriesHereWhy(other, other, batchHead); ok || !strings.Contains(why, "reviewed checkout does not hold") {
 		t.Fatalf("R6: a bound checkout that does not hold the reviewed content carried: %v %q", ok, why)
 	}
-	if ok, why := store.approvalCarriesHereWhy(bundle, bundle, ""); ok || !strings.Contains(why, "does not hold the content") {
+	if ok, why := approvalEvidenceFor(store).approvalCarriesHereWhy(bundle, bundle, ""); ok || !strings.Contains(why, "does not hold the content") {
 		t.Fatalf("R6: without a bound checkout the change set's head stopped being the anchor: %v %q", ok, why)
 	}
 	// An advisory checkout at beta's commit, with no run bound, does not
@@ -72,19 +72,19 @@ func TestACarryIsAnchoredAtTheCheckoutTheRunReviewed(t *testing.T) {
 	// N3).
 	advisory := bundle
 	advisory.Payload.Subject.CheckoutHead = batchHead
-	if ok, why := store.approvalCarriesHereWhy(advisory, advisory, ""); ok || !strings.Contains(why, "not carried without a run bound") {
+	if ok, why := approvalEvidenceFor(store).approvalCarriesHereWhy(advisory, advisory, ""); ok || !strings.Contains(why, "not carried without a run bound") {
 		t.Fatalf("N3: an unbound checkout anchor carried over a change set's head that lacks the reviewed bytes: %v %q", ok, why)
 	}
 	// Subject.Head moved onto beta's commit too, outside the digest, does
 	// not make it the change set's head (batch round 47, Anchor3).
 	forged := advisory
 	forged.Payload.Subject.Head = batchHead
-	if ok, why := store.approvalCarriesHereWhy(forged, forged, ""); ok {
+	if ok, why := approvalEvidenceFor(store).approvalCarriesHereWhy(forged, forged, ""); ok {
 		t.Fatalf("Anchor3: a head set to another spec's commit carried: %q", why)
 	}
 	// A run bound to the checkout the bundle names carries though that
 	// checkout is the walk's own start (batch round 48, Bound4).
-	if ok, why := store.approvalCarriesHereWhy(advisory, advisory, batchHead); !ok {
+	if ok, why := approvalEvidenceFor(store).approvalCarriesHereWhy(advisory, advisory, batchHead); !ok {
 		t.Fatalf("Bound4: a run bound to the checkout it reviewed did not carry: %q", why)
 	}
 	// The change set's head is the commit of the approved change sets

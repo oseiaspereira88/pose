@@ -11,7 +11,7 @@ import (
 // still being written is not read.
 func TestDelegationLiveEventsAreRedactedAndIncremental(t *testing.T) {
 	s := Store{Root: t.TempDir()}
-	w := s.startDelegationLive("att-live", DelegationEventsClaudeStreamJSON, []string{"synthetic-token"}, `"session_id":"([^"]+)"`, "", 0)
+	w := startDelegationLive(s.Root, "att-live", DelegationEventsClaudeStreamJSON, []string{"synthetic-token"}, `"session_id":"([^"]+)"`, "", 0)
 	if w == nil {
 		t.Fatal("no live writer")
 	}
@@ -24,7 +24,7 @@ func TestDelegationLiveEventsAreRedactedAndIncremental(t *testing.T) {
 		w.Write([]byte(line + "\n"))
 	}
 	w.Write([]byte(`{"type":"assistant","message":{"content":[{"type":"text","text":"half`))
-	events, offset, err := s.ReadDelegationLiveEvents("att-live", 0)
+	events, offset, err := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents("att-live", 0)
 	if err != nil || len(events) != 3 {
 		t.Fatalf("events: %+v %v", events, err)
 	}
@@ -36,12 +36,12 @@ func TestDelegationLiveEventsAreRedactedAndIncremental(t *testing.T) {
 		t.Fatalf("a tool's output lost its tool across lines: %+v", events[2])
 	}
 	w.Write([]byte(` done"}]}}` + "\n"))
-	more, _, err := s.ReadDelegationLiveEvents("att-live", offset)
+	more, _, err := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents("att-live", offset)
 	if err != nil || len(more) != 1 || more[0].Text != "half done" || more[0].Seq != 4 {
 		t.Fatalf("incremental read: %+v %v", more, err)
 	}
 	w.Close()
-	if none, _, err := s.ReadDelegationLiveEvents("att-gone", 0); err != nil || len(none) != 0 {
+	if none, _, err := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents("att-gone", 0); err != nil || len(none) != 0 {
 		t.Fatalf("a missing file: %+v %v", none, err)
 	}
 }

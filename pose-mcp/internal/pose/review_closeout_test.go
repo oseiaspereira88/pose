@@ -42,7 +42,7 @@ func reviewFixture(t *testing.T) (string, Store) {
 
 func recordApprovedReview(t *testing.T, store Store, id, scope, profile, criterion, supersedes string) {
 	t.Helper()
-	digest, err := store.ScopeDigest(scope)
+	digest, err := ScopeDigests(store).ScopeDigest(scope)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -52,7 +52,7 @@ func recordApprovedReview(t *testing.T, store Store, id, scope, profile, criteri
 
 func TestHierarchicalCloseoutRequiresFreshReviewsAtEveryLevel(t *testing.T) {
 	_, store := reviewFixture(t)
-	state, err := store.GetCloseoutState("roadmap:delivery")
+	state, err := Closeouts(store).GetCloseoutState("roadmap:delivery")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestHierarchicalCloseoutRequiresFreshReviewsAtEveryLevel(t *testing.T) {
 	recordApprovedReview(t, store, "rvw-spec", "spec:alpha", "spec-closeout@1", "requirements", "")
 	recordApprovedReview(t, store, "rvw-milestone", "milestone:delivery/core", "milestone-integration@1", "integration", "")
 	recordApprovedReview(t, store, "rvw-roadmap", "roadmap:delivery", "roadmap-outcome@1", "outcome", "")
-	state, err = store.GetCloseoutState("roadmap:delivery")
+	state, err = Closeouts(store).GetCloseoutState("roadmap:delivery")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -79,7 +79,7 @@ func TestReviewBecomesStaleAfterScopeChangeButNotLifecycleEdit(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), "status: done", "status: in-progress", 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil || !eval.Fresh {
 		t.Fatalf("lifecycle-only edit invalidated review: eval=%+v err=%v", eval, err)
 	}
@@ -87,7 +87,7 @@ func TestReviewBecomesStaleAfterScopeChangeButNotLifecycleEdit(t *testing.T) {
 	if err := os.WriteFile(path, append(raw, []byte("\nmaterial scope change\n")...), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	eval, err = store.ReviewCheck("spec:alpha")
+	eval, err = ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -101,10 +101,10 @@ func TestReviewRejectsTraversalOpenFindingsAndIncompleteCriteria(t *testing.T) {
 		t.Fatal("expected traversal scope rejection")
 	}
 	_, store := reviewFixture(t)
-	digest, _ := store.ScopeDigest("spec:alpha")
+	digest, _ := ScopeDigests(store).ScopeDigest("spec:alpha")
 	body := fmt.Sprintf("---\nreview_id: rvw-bad\nscope: spec:alpha\nscope_digest: %s\nprofile: spec-closeout@1\nreviewer: agent:test\ndecision: approved\nreviewed_at: 2026-08-02T12:00:00Z\n---\n\n## Criteria\n- requirements [finding]\n\n## Findings\n- F1 [open] severity:high action:fix evidence:test:x\n", digest)
 	writeReviewFixture(t, store.Root, ".pose/reviews/rvw-bad.md", body)
-	eval, err := store.ReviewCheck("spec:alpha")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -119,7 +119,7 @@ func TestReviewPolicyExemptsLegacyDoneScopesUnlessOptedIn(t *testing.T) {
 	writeReviewFixture(t, root, ".pose/roadmaps/legacy-delivery.md", "---\nslug: legacy-delivery\nstatus: done\ncreated_at: 2026-08-01\n---\n\n# Roadmap\n\n**Outcome:** shipped before review adoption\n\n## Milestone: core\n- after:\n- specs: legacy\n\n**Exit gate:** integrated\n\n## Cut criteria\n- C1: verified\n")
 
 	for _, scope := range []string{"spec:legacy", "milestone:legacy-delivery/core", "roadmap:legacy-delivery"} {
-		eval, err := store.ReviewCheck(scope)
+		eval, err := ReviewChecks(store).ReviewCheck(scope)
 		if err != nil {
 			t.Fatalf("ReviewCheck(%s): %v", scope, err)
 		}
@@ -131,7 +131,7 @@ func TestReviewPolicyExemptsLegacyDoneScopesUnlessOptedIn(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	state, err := store.GetCloseoutState("roadmap:legacy-delivery")
+	state, err := Closeouts(store).GetCloseoutState("roadmap:legacy-delivery")
 	if err != nil || !state.Terminal {
 		t.Fatalf("legacy roadmap closeout remained blocked: state=%+v err=%v", state, err)
 	}
@@ -140,13 +140,13 @@ func TestReviewPolicyExemptsLegacyDoneScopesUnlessOptedIn(t *testing.T) {
 		t.Fatalf("historical terminal result hid its unknown view or claimed current review approval: %+v", state)
 	}
 
-	current, err := store.ReviewCheck("spec:alpha")
+	current, err := ReviewChecks(store).ReviewCheck("spec:alpha")
 	if err != nil || !current.Required {
 		t.Fatalf("scope created at adoption must require review: eval=%+v err=%v", current, err)
 	}
 
 	writeReviewFixture(t, root, ".pose/policy/review.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1","milestone":"milestone-integration@1","roadmap":"roadmap-outcome@1"},"require_review_for_legacy_done_scopes":true}`)
-	eval, err := store.ReviewCheck("spec:legacy")
+	eval, err := ReviewChecks(store).ReviewCheck("spec:legacy")
 	if err != nil || !eval.Required || !strings.Contains(strings.Join(eval.Blockers, " "), "no review attempt") {
 		t.Fatalf("explicit legacy enforcement was ignored: eval=%+v err=%v", eval, err)
 	}

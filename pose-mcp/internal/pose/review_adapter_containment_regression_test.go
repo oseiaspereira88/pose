@@ -31,11 +31,11 @@ func TestAdapterContainmentShortSessionExpansionCannotGovern(t *testing.T) {
 	if len(raw) > int(f.run.Safety.StreamBytes) || len(f.run.Output) > int(f.run.Safety.OutputBytes) {
 		t.Fatal("redacted retention exceeded configured stream/output bounds")
 	}
-	proof, err := f.store.SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(f.run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
-	audit, err := f.store.VerifyReviewRunProof(f.run.RunID, proof.ProofID)
+	audit, err := Provenance(f.store).VerifyReviewRunProof(f.run.RunID, proof.ProofID)
 	if err != nil || audit.CompleteReview || audit.State != ReviewRunFailed {
 		t.Fatal("failed capture authorized review", audit, err)
 	}
@@ -62,11 +62,11 @@ func TestAdapterContainmentCredentialSessionResumesWithPrivateOriginal(t *testin
 			t.Fatal("private credential/session leaked to public retention", path, err)
 		}
 	}
-	plan, err := f.store.PlanReviewResume(f.run.RunID)
+	plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	resumed, err := f.store.RunReviewDispatch(plan, time.Now)
+	resumed, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || resumed.Status != ReviewRunCompleted || resumed.AttemptID != f.run.AttemptID || resumed.Resumes != f.run.RunID {
 		t.Fatal("continuation did not receive its original private session", resumed.Failure, err)
 	}
@@ -142,7 +142,7 @@ func makeContainmentCleanupFixture(t *testing.T) containmentCleanupFixture {
 		t.Fatal(err)
 	}
 	store := Store{Root: repo}
-	ownership, err := store.captureReviewCleanupOwnership(root, worktree, marker)
+	ownership, err := captureReviewCleanupOwnership(store.Root, root, worktree, marker)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -150,7 +150,7 @@ func makeContainmentCleanupFixture(t *testing.T) containmentCleanupFixture {
 	return containmentCleanupFixture{store: store, tmp: tmp, worktree: worktree, owned: owned, worktreeOwned: worktreeOwned, marker: marker, runtimeRoot: root, ownership: ownership}
 }
 func (f containmentCleanupFixture) cleanup() error {
-	return f.store.cleanupReviewResources(f.tmp, f.owned, f.worktree, f.worktreeOwned, f.marker, f.ownership)
+	return cleanupReviewResources(f.tmp, f.owned, f.worktree, f.worktreeOwned, f.marker, f.ownership)
 }
 
 func TestAdapterContainmentCleanupCapturedRootsRefuseReplacement(t *testing.T) {
@@ -262,31 +262,31 @@ func TestAdapterContainmentFailedCleanupContinuationRemainsFailed(t *testing.T) 
 				a.Command = []string{"sh", "-c", `cat >/dev/null; printf 'session: fixture-private-reference\n'; exit 75`}
 				a.Resume = &ReviewerResume{Command: []string{"sh", "-c", `cat >/dev/null; registration=$(git rev-parse --absolute-git-dir) || exit 2; printf 'fixture owned lock\n' > "$registration/locked"; printf 'decision: approved\n'; exit ` + exit, "sh", "{session}"}}
 			})
-			plan, err := f.store.PlanReviewResume(f.run.RunID)
+			plan, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 			if err != nil {
 				t.Fatal(err)
 			}
-			next, err := f.store.RunReviewDispatch(plan, time.Now)
+			next, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 			if err == nil || next.RunID == "" || next.Safety.Operation.Outcome != OutcomeFailed {
 				t.Fatal("cleanup failure was not retained", next, err)
 			}
-			if why := f.store.ReviewRunStillGoverns(next); why == "" {
+			if why := Provenance(f.store).ReviewRunStillGoverns(next); why == "" {
 				t.Fatal("cleanup failure governed review")
 			}
-			retry, err := f.store.PlanReviewResume(f.run.RunID)
+			retry, err := DispatchPlans(f.store).PlanReviewResume(f.run.RunID)
 			if err != nil || retry.Existing == nil {
 				t.Fatal("retry lost its immutable result", err)
 			}
-			repeated, err := f.store.RunReviewDispatch(retry, time.Now)
+			repeated, err := DispatchRuns(f.store).RunReviewDispatch(retry, time.Now)
 			if err == nil || repeated.RunID != next.RunID {
 				t.Fatal("idempotent retry hid cleanup failure or respawned", repeated.RunID, err)
 			}
 			if interrupted {
-				if _, err := f.store.PlanReviewResume(next.RunID); err == nil {
+				if _, err := DispatchPlans(f.store).PlanReviewResume(next.RunID); err == nil {
 					t.Fatal("new continuation admitted beside possible orphan")
 				}
 			}
-			runs, losses, err := f.store.ReadReviewRuns("")
+			runs, losses, err := ReviewRuns(f.store).ReadReviewRuns("")
 			if err != nil || len(losses) > 0 || len(runs) != 2 {
 				t.Fatal("cleanup retry altered run ledger", len(runs), losses, err)
 			}

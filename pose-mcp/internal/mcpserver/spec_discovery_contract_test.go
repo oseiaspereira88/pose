@@ -20,7 +20,7 @@ func TestSpecDiscoveryConductorLegacy(t *testing.T) {
 	if err := os.WriteFile(path, []byte("---\nslug: old\nstatus: done\ncreated_at: 2024-02-01\ncompleted_at: 2024-02-20\n---\n\n# Old\n"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	query := func(args string, total int) {
 		t.Helper()
 		rpc := rpcRequest{JSONRPC: "2.0", ID: json.RawMessage("1"), Method: "tools/call", Params: json.RawMessage(`{"name":"pose_list_specs","arguments":` + args + `}`)}
@@ -83,7 +83,7 @@ func TestSpecDiscoveryNegotiation(t *testing.T) {
 	}
 	old := "---\nslug: old\nstatus: done\ncreated_at: 2026-07-01\n---\n"
 	write(old)
-	s := New(pose.Store{Root: root})
+	s := New(root)
 	call := func(args string) map[string]any {
 		t.Helper()
 		data, err := s.dispatch(t.Context(), "pose_list_specs", json.RawMessage(args))

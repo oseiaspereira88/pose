@@ -21,11 +21,11 @@ func TestADeclinedCarryOverSaysItsCause(t *testing.T) {
 	if out, err := exec.Command("git", "clone", "-q", "--depth", "1", "file://"+root, shallow).CombinedOutput(); err != nil {
 		t.Fatalf("clone: %v %s", err, out)
 	}
-	ok, why := (Store{Root: shallow}).approvalCarriesHereWhy(bundle, bundle, "")
+	ok, why := approvalEvidenceFor((Store{Root: shallow})).approvalCarriesHereWhy(bundle, bundle, "")
 	if ok || !strings.Contains(why, "shallow") {
 		t.Fatalf("Reason6: a shallow history was not named: %v %q", ok, why)
 	}
-	ok, why = (Store{Root: root}).approvalCarriesHereWhy(bundle, bundle, "")
+	ok, why = approvalEvidenceFor((Store{Root: root})).approvalCarriesHereWhy(bundle, bundle, "")
 	if ok || why == "" || strings.Contains(why, "shallow") || strings.Contains(why, "moved since") {
 		t.Fatalf("Reason6: a full history's refusal was misattributed: %v %q", ok, why)
 	}

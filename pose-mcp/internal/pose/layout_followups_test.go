@@ -9,7 +9,7 @@ import (
 
 func followupPlan(t *testing.T, s Store) LayoutPlan {
 	t.Helper()
-	p, err := s.PlanLayoutMigration()
+	p, err := LayoutFor(s).PlanLayoutMigration()
 	if err != nil || len(p.Conflicts)+len(p.Unknown) > 0 {
 		t.Fatalf("%+v %v", p, err)
 	}
@@ -31,7 +31,7 @@ func TestMigrationPublicationModes(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	if _, err := s.applyLayoutMigration(followupPlan(t, s).Digest); err != nil {
+	if _, err := LayoutFor(s).applyLayoutMigration(followupPlan(t, s).Digest); err != nil {
 		t.Fatal(err)
 	}
 	for path, mode := range files {
@@ -44,7 +44,7 @@ func TestMigrationPublicationModes(t *testing.T) {
 func TestMigrationBracketIgnore(t *testing.T) {
 	s := Store{Root: layoutFixture(t)}
 	migrationIgnore(t, s.Root, "/[.]pose/review-runs/")
-	p, err := s.PlanLayoutMigration()
+	p, err := LayoutFor(s).PlanLayoutMigration()
 	if err != nil || !strings.Contains(strings.Join(p.Conflicts, " "), "[.]pose") {
 		t.Fatalf("%+v %v", p, err)
 	}
@@ -55,7 +55,7 @@ func TestMigrationEmptyIndexes(t *testing.T) {
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.applyLayoutMigration(followupPlan(t, s).Digest); err != nil {
+	if _, err := LayoutFor(s).applyLayoutMigration(followupPlan(t, s).Digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Lstat(dir); !os.IsNotExist(err) {
@@ -73,7 +73,7 @@ func TestMigrationDeclarationResidue(t *testing.T) {
 	if err := os.WriteFile(tmp, []byte("{"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.applyLayoutMigration(p.Digest); err != nil {
+	if _, err := LayoutFor(s).applyLayoutMigration(p.Digest); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := os.Lstat(tmp); !os.IsNotExist(err) {
@@ -96,7 +96,7 @@ func TestMigrationResumeIgnoreSource(t *testing.T) {
 	if changed, err := rewriteIgnoredLayoutPaths(s.Root, p.Moves); err != nil || len(changed) == 0 {
 		t.Fatalf("%v %v", changed, err)
 	}
-	if _, err := s.applyLayoutMigration(p.Digest); err == nil || !strings.Contains(err.Error(), ".gitignore changed") {
+	if _, err := LayoutFor(s).applyLayoutMigration(p.Digest); err == nil || !strings.Contains(err.Error(), ".gitignore changed") {
 		t.Fatalf("unexpected resume: %v", err)
 	}
 }

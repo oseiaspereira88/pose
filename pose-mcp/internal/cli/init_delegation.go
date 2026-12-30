@@ -22,8 +22,8 @@ var delegationLookupCLI = exec.LookPath
 // Discovery looks up executables; it never launches a vendor or probes quota.
 func initDelegation(root string, stdout, stderr io.Writer) int {
 	result := 1
-	err := posemodel.WithGovernanceWriteGuard("init.delegation", []posemodel.Store{cliGovernedStore(root)}, func(stores []posemodel.Store) error {
-		result = initDelegationGuarded(stores[0], stdout, stderr)
+	err := posemodel.WithSingleGovernanceWriteGuard(cliGovernedStore(root), "init.delegation", func(guarded posemodel.Store) error {
+		result = initDelegationGuarded(guarded, stdout, stderr)
 		return nil
 	})
 	if err != nil {
@@ -125,7 +125,7 @@ func initDelegationGuarded(store posemodel.Store, stdout, stderr io.Writer) int 
 	}
 	docs.Review["delegated_review"] = true
 	docs.Review["delegated_review_adopted_at"] = core.SystemClock().Now().UTC().Format(time.DateOnly)
-	if _, _, _, _, err := docs.Rendered(store); err != nil {
+	if _, _, _, _, err := docs.Rendered(); err != nil {
 		return initDelegationError(stderr, err)
 	}
 	// The decision is published last. A conflict never leaves an enabled flag

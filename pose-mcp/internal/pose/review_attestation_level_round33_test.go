@@ -21,7 +21,7 @@ func TestAnUnlabeledRunReferenceTakesTheLevelVerificationDerives(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchConclusion(t, f, "the typed conclusion")
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.Attestation == "" {
 		t.Fatalf("conclusion: %+v %v", conclusion, err)
 	}
@@ -29,11 +29,11 @@ func TestAnUnlabeledRunReferenceTakesTheLevelVerificationDerives(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	loaded, err := f.store.LoadProvenanceReviewRun(recorded.Run.RunID)
+	loaded, err := ReviewRuns(f.store).LoadProvenanceReviewRun(recorded.Run.RunID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	assurance, err := f.store.VerifyReviewRunProofForReading(recorded.Run.RunID, recorded.Run.ProofID)
+	assurance, err := Provenance(f.store).VerifyReviewRunProofForReading(recorded.Run.RunID, recorded.Run.ProofID)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -45,8 +45,8 @@ func TestAnUnlabeledRunReferenceTakesTheLevelVerificationDerives(t *testing.T) {
 	ref.ReviewerLevel = ""
 	unlabeled.Run = &ref
 	unlabeled.SchemaVersion = ReviewAttestationSchemaVersion
-	labeled := f.store.withRunReviewerLevel(unlabeled)
-	if _, err := f.store.verifyRunReviewReference(f.bundle, labeled); err != nil {
+	labeled := withRunReviewerLevel(Provenance(f.store).VerifyReviewRunProofForReading, unlabeled)
+	if _, err := Provenance(f.store).verifyRunReviewReference(f.bundle, labeled); err != nil {
 		t.Fatalf("N1001: a reference labeled by the shared reader does not verify: %v", err)
 	}
 }

@@ -56,14 +56,14 @@ var dynamicLaunches = map[string]string{
 	"internal/cli/maintenance.go#runHookRunner":                            "the hook runner an instance declares in its hooks policy",
 	"internal/cli/maintenance.go#runSelfUpdatedBinary":                     "this binary",
 	"internal/cli/stack_catalog.go#detectStackProfiles":                    "looks a tool of the stack up, and starts nothing",
-	"internal/cli/validate.go#execute":                                     "a declared check of the validation matrix, an external tool of the instance",
+	"internal/validate/execute.go#Execute":                                 "a declared check of the validation matrix, an external tool of the instance",
 	"internal/mcpserver/delegate_tools.go#defaultDelegateRunner":           "this binary",
 	"internal/pose/cli.go#runCLI":                                          "the pose executable",
 	"internal/pose/cli.go#runCLIExit":                                      "the pose executable",
 	"internal/pose/delegation_hook.go#RunDelegationTerminalHook":           "a declared delegation hook",
 	"internal/pose/delegation_routing.go#DelegationAvailabilityOfContext":  "looks a declared agent up, and starts nothing",
 	"internal/pose/delegation_routing.go#runDelegationProbe":               "a declared routing probe",
-	"internal/pose/delegation_task.go#RunDelegationTask":                   "a declared delegated agent",
+	"internal/delegation/process.go#Run":                                   "a declared delegated agent",
 	"internal/pose/review_dispatch.go#RunReviewDispatchContext":            "a declared reviewer adapter",
 	"internal/pose/review_shim_linux.go#RunReviewShim":                     "the declared reviewer adapter the shim runs as its only child",
 	"internal/pose/review_dispatch_unix.go#reviewSetupCommand":             "the setup of a declared reviewer adapter",
@@ -339,6 +339,13 @@ func TestEngineStartsGitOnlyThroughTheRawReader(t *testing.T) {
 			if seen[site] == 0 {
 				t.Errorf("the entry for %s no longer applies", site)
 			}
+		}
+	}
+	// The extracted executors each own one launch. A new launch in the
+	// same function must not silently inherit its classification.
+	for _, site := range []string{"internal/validate/execute.go#Execute", "internal/delegation/process.go#Run"} {
+		if seen[site] > 1 {
+			t.Errorf("%s launches %d programs under one classification", site, seen[site])
 		}
 	}
 	// An exception covers the one start it names: a second start in the function is

@@ -62,9 +62,9 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 		// Inside a delegated review the sealed checkout holds no bundle: the
 		// run's own bundle, named or not, is judged from the context the
 		// dispatch wrote (review round 2, N5).
-		reasons = store.CheckReviewDraftIn(*ctx, string(raw), core.SystemClock().Now())
+		reasons = posemodel.Drafts(store).CheckReviewDraftIn(*ctx, string(raw), core.SystemClock().Now())
 	default:
-		reasons, err = store.CheckReviewDraft(bundleID, string(raw), core.SystemClock().Now())
+		reasons, err = posemodel.Drafts(store).CheckReviewDraft(bundleID, string(raw), core.SystemClock().Now())
 		if err != nil {
 			msg := strings.TrimPrefix(err.Error(), "pose: ")
 			if ctx != nil {
@@ -80,7 +80,7 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 	if ctx != nil && bundleID != "" && bundleID != ctx.Bundle.BundleID {
 		applies = nil
 	}
-	advice := convergenceAdvice(store, applies, string(raw))
+	advice := convergenceAdvice(posemodel.ReviewSettingsFor(store.Root, store.FS), applies, string(raw))
 	if jsonOut {
 		doc := map[string]any{"ok": len(reasons) == 0, "reasons": nonNilStrings(reasons)}
 		if len(advice) > 0 {
@@ -111,8 +111,8 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 
 // convergenceAdvice applies the policy's convergence rule to the draft, at
 // the round of the run's context (spec pose-review-convergence-is-policy R3).
-func convergenceAdvice(store posemodel.Store, ctx *posemodel.ReviewDraftContext, raw string) []string {
-	policy, err := store.GetReviewPolicy()
+func convergenceAdvice(settings posemodel.ReviewSettings, ctx *posemodel.ReviewDraftContext, raw string) []string {
+	policy, err := settings.GetReviewPolicy()
 	if err != nil || policy.Convergence == nil {
 		return nil
 	}

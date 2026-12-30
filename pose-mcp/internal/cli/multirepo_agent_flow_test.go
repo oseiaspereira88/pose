@@ -392,7 +392,7 @@ func TestMultiRepoAgentRoutingClosesOnlyQualifiedAuthorityWithFreshContext(t *te
 	if err != nil || parentSpec.Status != "draft" {
 		t.Fatalf("qualified close changed local same-slug spec: spec=%+v err=%v", parentSpec, err)
 	}
-	coordinatorState, err := (posemodel.Store{Root: parent}).GetCloseoutState("spec:checkout")
+	coordinatorState, err := posemodel.Closeouts(posemodel.Store{Root: parent}).GetCloseoutState("spec:checkout")
 	if err != nil || coordinatorState.LifecycleDone || coordinatorState.Terminal {
 		t.Fatalf("executor close incorrectly completed the coordinator: state=%+v err=%v", coordinatorState, err)
 	}

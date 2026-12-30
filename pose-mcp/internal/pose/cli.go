@@ -23,10 +23,13 @@ const cliWaitDelay = 2 * time.Second
 // cliCleanupNote is the cleanup limit an inconclusive result discloses.
 const cliCleanupNote = "the pose process was killed; a process it started may outlive it, and its partial output is incomplete"
 
+// CommandAdapter invokes read commands and validation gates for one project.
+type CommandAdapter struct{ Root string }
+
 // Suggest wraps `pose suggest <type> [--domain d] [--path p] --json`. The
 // CLI stays the deterministic source of truth for the canonical trail
 // (workflow + skill + rules + validation) — ADR-003: adapter, not fork.
-func (s Store) Suggest(ctx context.Context, taskType, domain, relPath string) (any, error) {
+func (s CommandAdapter) Suggest(ctx context.Context, taskType, domain, relPath string) (any, error) {
 	if err := ValidateName(taskType); err != nil {
 		return nil, fmt.Errorf("pose_suggest: invalid task_type: %w", err)
 	}
@@ -51,7 +54,7 @@ func (s Store) Suggest(ctx context.Context, taskType, domain, relPath string) (a
 			return ops.Suggest(root, taskType, domain, relPath, out, err)
 		}
 	}
-	raw, err := s.runCLI(ctx, args, run)
+	raw, err := runCLI(s.Root, ctx, args, run)
 	if err != nil {
 		return nil, err
 	}
@@ -64,12 +67,12 @@ func (s Store) Suggest(ctx context.Context, taskType, domain, relPath string) (a
 
 // Followups wraps `pose followups --open|--all --json` — the live backlog
 // of spec follow-ups with lexical near-duplicate candidates (always exit 0).
-func (s Store) Followups(ctx context.Context, all bool) (any, error) {
+func (s CommandAdapter) Followups(ctx context.Context, all bool) (any, error) {
 	scope := "--open"
 	if all {
 		scope = "--all"
 	}
-	raw, err := s.runFollowups(ctx, scope)
+	raw, err := runFollowups(s.Root, ctx, scope)
 	if err != nil {
 		return nil, err
 	}
@@ -80,14 +83,14 @@ func (s Store) Followups(ctx context.Context, all bool) (any, error) {
 	return out, nil
 }
 
-func (s Store) runFollowups(ctx context.Context, scope string) ([]byte, error) {
+func runFollowups(projectRoot string, ctx context.Context, scope string) ([]byte, error) {
 	var run InProcessCommand
 	if ops := readAdapters.Load(); ops != nil && ops.Followups != nil {
 		run = func(root string, _ []string, out, err io.Writer) int {
 			return ops.Followups(root, scope == "--all", out, err)
 		}
 	}
-	return s.runCLI(ctx, []string{"followups", scope, "--json"}, run)
+	return runCLI(projectRoot, ctx, []string{"followups", scope, "--json"}, run)
 }
 
 // GateResult is the outcome of a deterministic POSE gate evaluated in
@@ -101,22 +104,22 @@ type GateResult struct {
 
 // Check evaluates `pose check` (structural integrity gate). A failing gate
 // is a legitimate result (Passed=false), not a tool error.
-func (s Store) Check(ctx context.Context, strict bool) (*GateResult, error) {
-	return s.runGate(ctx, []string{"check", modeFlag(strict)})
+func (s CommandAdapter) Check(ctx context.Context, strict bool) (*GateResult, error) {
+	return runGate(s.Root, ctx, []string{"check", modeFlag(strict)})
 }
 
 // SkillsCheck evaluates `pose skills-check` (Agent Skills conformance gate:
 // required metadata, layout, linked resources and the offline security
 // scan — spec pose-agent-skills-conformance). A failing gate is a
 // legitimate result (Passed=false), not a tool error.
-func (s Store) SkillsCheck(ctx context.Context, strict bool) (*GateResult, error) {
-	return s.runGate(ctx, []string{"skills-check", modeFlag(strict)})
+func (s CommandAdapter) SkillsCheck(ctx context.Context, strict bool) (*GateResult, error) {
+	return runGate(s.Root, ctx, []string{"skills-check", modeFlag(strict)})
 }
 
 // LintSpec evaluates `pose lint-spec <slug>|--all` (spec content + lifecycle
 // gate). Empty slug evaluates every spec. The optional designCheck flag adds
 // the read-only ABM Decisions projection without changing the default gate.
-func (s Store) LintSpec(ctx context.Context, slug string, strict bool, designCheck ...bool) (*GateResult, error) {
+func (s CommandAdapter) LintSpec(ctx context.Context, slug string, strict bool, designCheck ...bool) (*GateResult, error) {
 	target := "--all"
 	if slug != "" {
 		if err := ValidateSlug(slug); err != nil {
@@ -128,7 +131,7 @@ func (s Store) LintSpec(ctx context.Context, slug string, strict bool, designChe
 	if len(designCheck) > 0 && designCheck[0] {
 		args = append(args, "--design-check")
 	}
-	return s.runGate(ctx, args)
+	return runGate(s.Root, ctx, args)
 }
 
 func modeFlag(strict bool) string {
@@ -146,9 +149,9 @@ var skillsGate SkillsGate
 
 func RegisterSkillsGate(scan SkillsGate) { skillsGate = scan }
 
-func (s Store) gateExit(ctx context.Context, args []string) ([]byte, int, error) {
+func gateExit(projectRoot string, ctx context.Context, args []string) ([]byte, int, error) {
 	if args[0] != "skills-check" || skillsGate == nil || !inProcessRunsTheSpawnedEngine() {
-		return s.runCLIExit(ctx, args)
+		return runCLIExit(projectRoot, ctx, args)
 	}
 	ctx, cancel := context.WithTimeout(ctx, cliTimeout)
 	defer cancel()
@@ -156,7 +159,7 @@ func (s Store) gateExit(ctx context.Context, args []string) ([]byte, int, error)
 	// Both streams share a buffer, exactly as in runCLIExit. A failed scan
 	// remains a verdict. The runner only reports execution failures.
 	code := -1
-	out, err := s.runInProcess(ctx, func(root string, args []string, stdout, stderr io.Writer) int {
+	out, err := runInProcess(projectRoot, ctx, func(root string, args []string, stdout, stderr io.Writer) int {
 		code = skillsGate(ctx, root, args, stdout, stdout)
 		return 0
 	}, args)
@@ -166,8 +169,8 @@ func (s Store) gateExit(ctx context.Context, args []string) ([]byte, int, error)
 	return out, code, nil
 }
 
-func (s Store) runGate(ctx context.Context, args []string) (*GateResult, error) {
-	out, exitCode, err := s.gateExit(ctx, args)
+func runGate(projectRoot string, ctx context.Context, args []string) (*GateResult, error) {
+	out, exitCode, err := gateExit(projectRoot, ctx, args)
 	if err != nil {
 		return nil, err
 	}
@@ -181,15 +184,15 @@ func (s Store) runGate(ctx context.Context, args []string) (*GateResult, error) 
 
 // runCLI executes a JSON-emitting, side-effect-free pose command; any
 // non-zero exit is an error (these commands always succeed structurally).
-func (s Store) runCLI(ctx context.Context, args []string, run InProcessCommand) ([]byte, error) {
+func runCLI(projectRoot string, ctx context.Context, args []string, run InProcessCommand) ([]byte, error) {
 	// A read-only command whose semantics the CLI package owns runs in process: one
 	// source of results, errors and coverage, and no second binary to start (spec
 	// pose-common-domain-and-cli-mcp-handoff R1).
 	if run != nil && inProcessRunsTheSpawnedEngine() {
-		return s.runInProcess(ctx, run, args)
+		return runInProcess(projectRoot, ctx, run, args)
 	}
 	cliSpawnAttempts.Add(1)
-	executable, err := s.nativeExecutablePath()
+	executable, err := nativeExecutablePath()
 	if err != nil {
 		return nil, err
 	}
@@ -197,7 +200,7 @@ func (s Store) runCLI(ctx context.Context, args []string, run InProcessCommand) 
 	defer cancel()
 
 	cmd := engineEffects().NewProcessContext(ctx, executable, args...)
-	cmd.Dir = s.Root
+	cmd.Dir = projectRoot
 	cmd.Env = append(os.Environ(), "POSE_USAGE_SUPPRESS_CLI=1")
 	cmd.WaitDelay = cliWaitDelay
 	var stdout, stderr bytes.Buffer
@@ -225,9 +228,9 @@ func (s Store) runCLI(ctx context.Context, args []string, run InProcessCommand) 
 // passed or its caller cancelled also ends with an *exec.ExitError, and that
 // is an inconclusive execution, never a failed gate (spec
 // pose-cli-mcp-operation-results R5).
-func (s Store) runCLIExit(ctx context.Context, args []string) ([]byte, int, error) {
+func runCLIExit(projectRoot string, ctx context.Context, args []string) ([]byte, int, error) {
 	cliSpawnAttempts.Add(1)
-	executable, err := s.nativeExecutablePath()
+	executable, err := nativeExecutablePath()
 	if err != nil {
 		return nil, -1, err
 	}
@@ -235,7 +238,7 @@ func (s Store) runCLIExit(ctx context.Context, args []string) ([]byte, int, erro
 	defer cancel()
 
 	cmd := engineEffects().NewProcessContext(ctx, executable, args...)
-	cmd.Dir = s.Root
+	cmd.Dir = projectRoot
 	cmd.Env = append(os.Environ(), "POSE_USAGE_SUPPRESS_CLI=1")
 	cmd.WaitDelay = cliWaitDelay
 	var combined bytes.Buffer
@@ -278,7 +281,7 @@ func statExecutableAtStart() os.FileInfo {
 	return info
 }
 
-func (s Store) nativeExecutablePath() (string, error) {
+func nativeExecutablePath() (string, error) {
 	if configured := os.Getenv("POSE_EXECUTABLE"); configured != "" {
 		if !filepath.IsAbs(configured) {
 			return "", fmt.Errorf("pose: POSE_EXECUTABLE must be absolute")

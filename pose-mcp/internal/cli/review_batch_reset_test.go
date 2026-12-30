@@ -37,7 +37,7 @@ func TestAnUnresumableMemberWaitsForItsReset(t *testing.T) {
 	}
 	groupGit(t, wt, "add", "-A")
 	groupGit(t, wt, "commit", "-q", "-m", "seal", "-m", "POSE-Spec: batchspec")
-	if _, perr := (posemodel.Store{Root: wt}).PlanReviewResume(interrupted); perr == nil || !strings.Contains(perr.Error(), "superseded") {
+	if _, perr := posemodel.DispatchPlans(posemodel.Store{Root: wt}).PlanReviewResume(interrupted); perr == nil || !strings.Contains(perr.Error(), "superseded") {
 		t.Fatalf("the fixture run can still resume: %v", perr)
 	}
 	code, doc, out := runBatch(t, root, "run", "--agent", "approver")

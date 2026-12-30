@@ -140,7 +140,7 @@ func (p *CleanupPlan) previewCheckpoint(root string) (string, error) {
 	}
 	s := Store{Root: root}
 	ref := "spec:" + slug
-	observed := s.inspectCloseoutCheckpoint(ref, true)
+	observed := inspectCloseoutCheckpoint(s.Root, ref, true)
 	if observed.State == CheckpointAbsent && observed.Path == p.Selection {
 		p.Class, p.Bytes, p.Reason = StorageOperational, 0, "checkpoint-absent"
 		return "", nil
@@ -158,7 +158,7 @@ func (p *CleanupPlan) previewCheckpoint(root string) (string, error) {
 		return "", errors.New("checkpoint unavailable")
 	}
 	p.Class, p.Bytes = StorageOperational, info.Size()
-	state, candidate := s.observeCheckpoint(ref, observed)
+	state, candidate := Checkpoints(s).observeCheckpoint(ref, observed)
 	switch state {
 	case "terminal":
 		if fileIdentity(info) == "" {
@@ -227,7 +227,7 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return s.withGovernanceWriteGuard("storage.checkpoint.recover", func(g Store) error {
+	return withGovernanceWriteGuard(s, "storage.checkpoint.recover", func(g Store) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
@@ -252,7 +252,7 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		}
 		name := path.Base(selection)
 		ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(name, "spec-"), ".json")
-		read := g.inspectCloseoutCheckpoint(ref, true)
+		read := inspectCloseoutCheckpoint(g.Root, ref, true)
 		if read.State != CheckpointValid || read.Path != selection {
 			return ErrInstanceFileChanged
 		}
@@ -292,7 +292,7 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if err := syncRootDir(cache); err != nil {
 			return err
 		}
-		return clearOwnedCheckpointChecked(g, *read.Checkpoint, func() error {
+		return clearOwnedCheckpointChecked(Checkpoints(g), *read.Checkpoint, func() error {
 			current, err := preview()
 			if err != nil || current != p {
 				return ErrInstanceFileChanged
@@ -376,10 +376,10 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 	ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(path.Base(selection), "spec-"), ".json")
 	read := decodeCloseoutCheckpoint(root, ref, selection, q.Data)
 	s := Store{Root: root}
-	if read.State != CheckpointValid || !s.checkpointReferencesMatch(*read.Checkpoint) {
+	if read.State != CheckpointValid || !checkpointReferencesMatch(s.Root, *read.Checkpoint) {
 		return invalid("references")
 	}
-	plan, err := s.PlanCloseout(ref)
+	plan, err := CloseoutPlans(s).PlanCloseout(ref)
 	if err != nil || !plan.Terminal || !plan.LifecycleDone || plan.Verification == nil || !plan.Verification.Terminal {
 		return invalid("terminal state")
 	}
@@ -399,20 +399,20 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return s.withGovernanceWriteGuard("storage.checkpoint.restore", func(g Store) error {
+	return withGovernanceWriteGuard(s, "storage.checkpoint.restore", GuardedFiles(func(root string, _ Files) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		p, _, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
+		p, _, err := checkpointRestore(ctx, root, selection, engineEffects().Now())
 		if err != nil || p.Digest != digest {
 			return ErrInstanceFileChanged
 		}
-		dir, err := OpenInstanceDir(g.Root, path.Dir(selection), true)
+		dir, err := OpenInstanceDir(root, path.Dir(selection), true)
 		if err != nil {
 			return err
 		}
 		defer dir.Close()
-		current, q, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
+		current, q, err := checkpointRestore(ctx, root, selection, engineEffects().Now())
 		if err != nil || current != p {
 			return ErrInstanceFileChanged
 		}
@@ -429,7 +429,7 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if err != nil || !ok || sha256Prefixed(raw) != sha256Prefixed(q.Data) {
 			return ErrInstanceFileChanged
 		}
-		cache, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
+		cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
 		if err != nil {
 			return err
 		}
@@ -439,13 +439,13 @@ func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 			return ErrInstanceFileChanged
 		}
 		ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(path.Base(selection), "spec-"), ".json")
-		read := g.inspectCloseoutCheckpoint(ref, true)
-		if read.State != CheckpointValid || !g.checkpointReferencesMatch(*read.Checkpoint) || storageDigest(read.Checkpoint) != storageDigest(decodeCloseoutCheckpoint(g.Root, ref, selection, q.Data).Checkpoint) {
+		read := inspectCloseoutCheckpoint(root, ref, true)
+		if read.State != CheckpointValid || !checkpointReferencesMatch(root, *read.Checkpoint) || storageDigest(read.Checkpoint) != storageDigest(decodeCloseoutCheckpoint(root, ref, selection, q.Data).Checkpoint) {
 			return ErrInstanceFileChanged
 		}
 		if err := cache.Remove(checkpointSlot); err != nil {
 			return err
 		}
 		return syncRootDir(cache)
-	})
+	}))
 }

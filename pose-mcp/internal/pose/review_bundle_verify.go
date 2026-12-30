@@ -20,24 +20,26 @@ import (
 	"unicode/utf8"
 )
 
-func (s Store) VerifyReviewBundle(scope string) (ReviewBundleVerification, error) {
+func (s BundleVerifier) VerifyReviewBundle(scope string) (ReviewBundleVerification, error) {
+	return s.begin(nil).verify(scope)
+}
+
+func (s verificationReport) verify(scope string) (ReviewBundleVerification, error) {
 	// One allowance for the whole operation (batch round 20, ledger-read-budget N1/N2).
-	s = s.WithReviewInventory()
-	s = s.reviewOperation()
-	verification, err := s.verifyReviewBundle(scope)
+	verification, err := s.check(scope)
 	if err == nil && verification.Bundle != nil {
-		assurance := s.DescribeReviewAssurance(*verification.Bundle, verification.Attestation)
+		assurance := s.assurance(*verification.Bundle, verification.Attestation)
 		verification.Assurance = &assurance
 	}
 	if err == nil {
-		verification.DelegatedRuns, verification.DelegatedHistoryLosses = s.reviewRunSummaries(scope)
+		verification.DelegatedRuns, verification.DelegatedHistoryLosses = s.attempts.reviewRunSummaries(scope)
 	}
 	if err == nil && verification.Bundle != nil {
-		if round, rerr := s.ReviewRoundOf(*verification.Bundle); rerr != nil {
+		if round, rerr := s.round(*verification.Bundle); rerr != nil {
 			verification.DelegatedHistoryLosses = append(verification.DelegatedHistoryLosses, "the round cannot be derived: "+rerr.Error())
 		} else {
 			verification.Round = round.Number
-			policy, _, _, _ := s.LoadDelegationPolicy()
+			policy, _, _, _ := (DelegationSettings{Root: s.root}).LoadDelegationPolicy()
 			if threshold := policy.Routing.RoundThresholdOf(); round.Number >= threshold {
 				verification.Warnings = append(verification.Warnings, fmt.Sprintf("%s is in review round %d, at or past the round threshold %d: the rounds are not converging; consider a different agent or a human adjudication", scope, round.Number, threshold))
 			}
@@ -50,10 +52,10 @@ func (s Store) VerifyReviewBundle(scope string) (ReviewBundleVerification, error
 // resolver, and refuses a scope already being verified: sealed children are
 // data, and a cycle among them must end in a named refusal (spec
 // pose-review-approval-follows-children R6).
-func (s Store) verifyReviewBundle(scope string) (ReviewBundleVerification, error) {
-	s = s.reviewOperation()
-	state := s.reviewReuse
-	key := fmt.Sprintf("%s\x00%t\x00%s", s.Root, s.FederatedResolver != nil, scope)
+func (s bundleVerification) verifyReviewBundle(scope string) (ReviewBundleVerification, error) {
+	op := s.begin()
+	state := op.state
+	key := fmt.Sprintf("%s\x00%t\x00%s", s.root, s.federated, scope)
 	if result, ok := state.children[key]; ok {
 		return result.verification, result.err
 	}
@@ -65,7 +67,7 @@ func (s Store) verifyReviewBundle(scope string) (ReviewBundleVerification, error
 	if s.onReviewVerify != nil {
 		s.onReviewVerify(scope)
 	}
-	verification, err := s.proportionalReviewVerification(scope)
+	verification, err := op.verify(scope)
 	state.children[key] = childVerificationResult{verification, err}
 	return verification, err
 }
@@ -74,8 +76,8 @@ func (s Store) verifyReviewBundle(scope string) (ReviewBundleVerification, error
 // owes no review of its own: one made of a single closed, approved spec, or one a roadmap
 // declares. Every reader of an approval comes through here, so they give one answer (ADR
 // a-milestone-of-one-member-is-that-member). A negative review recorded on it stands.
-func (s Store) proportionalReviewVerification(scope string) (ReviewBundleVerification, error) {
-	verification, err := s.proportionalReviewVerificationOf(scope)
+func (s receiptReader) proportionalReviewVerification(scope string) (ReviewBundleVerification, error) {
+	verification, err := s.verify(scope)
 	if err != nil || !verification.Approved || verification.State != "closed" {
 		return verification, err
 	}
@@ -87,7 +89,7 @@ func (s Store) proportionalReviewVerification(scope string) (ReviewBundleVerific
 	if parseErr != nil || ref.Kind != "milestone" && ref.Kind != "roadmap" {
 		return verification, nil
 	}
-	if adopted, err := s.closeoutReviewPolicyAdopted(); err != nil || !adopted || s.closeoutScopeHistorical(ref) || s.milestoneClosedBeforeAdoption(ref) || s.receiptStandsFor(scope) {
+	if adopted, err := closeoutReviewPolicyAdopted(s.root, s.files); err != nil || !adopted || s.closeoutScopeHistorical(ref) || milestoneClosedBeforeAdoption(s.approvedBeforeAdoption, ref) || s.receiptStandsFor(scope) {
 		return verification, nil
 	}
 	verification.State = "ready-to-close"
@@ -95,8 +97,8 @@ func (s Store) proportionalReviewVerification(scope string) (ReviewBundleVerific
 	return verification, nil
 }
 
-func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerification, error) {
-	own, err := s.computeReviewVerification(scope)
+func (s proportionalVerification) proportionalReviewVerificationOf(scope string) (ReviewBundleVerification, error) {
+	own, err := s.compute(scope)
 	if err != nil || own.Approved {
 		return own, err
 	}
@@ -104,30 +106,30 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 	if parseErr != nil || (ref.Kind != "milestone" && ref.Kind != "roadmap") {
 		return own, nil
 	}
-	policy, err := s.GetReviewPolicy()
+	policy, err := s.settings.GetReviewPolicy()
 	if err != nil {
 		return own, nil
 	}
-	if s.milestoneReviewRefused(scope) {
+	if milestoneReviewRefused(s.archive, s.records, scope) {
 		return own, nil
 	}
 	// An adopted closeout review policy is the only rule for an open scope:
 	// legacy inheritance and declared exemptions cannot weaken `always`, and
 	// the policy's own exemption reads the same gate as reviewCheck. A roadmap
 	// closed before adoption keeps the legacy reading below.
-	adopted := policy.CloseoutReviewAdopted() && !s.closeoutScopeHistorical(ref)
+	adopted := policy.CloseoutReviewAdopted() && !s.policy.closeoutScopeHistorical(ref)
 	if adopted {
-		decision, exempt, gateErr := s.closeoutReviewGate(scope, policy)
+		decision, exempt, gateErr := s.policy.closeoutReviewGate(scope, policy)
 		if gateErr != nil || decision == nil || !exempt || !decision.Known {
 			return own, nil
 		}
-		if s.FederatedResolver != nil {
+		if s.resolver != nil {
 			var acceptance FederatedRoadmapAcceptanceReport
 			var err error
 			if ref.Kind == "milestone" {
-				acceptance, err = s.FederatedMilestoneAcceptance(s.FederatedProjectID, ref.Roadmap, ref.Milestone, *s.FederatedResolver)
+				acceptance, err = s.milestone(s.project, ref.Roadmap, ref.Milestone, *s.resolver)
 			} else {
-				acceptance, err = s.FederatedRoadmapAcceptance(s.FederatedProjectID, ref.Slug, *s.FederatedResolver)
+				acceptance, err = s.roadmap(s.project, ref.Slug, *s.resolver)
 			}
 			if err != nil || !acceptance.Ready {
 				return own, nil
@@ -148,12 +150,12 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 		// roadmap's milestones by their own verification, which is closed
 		// only once their receipt stands. Neither recurses into this scope
 		// (review round 9, N32).
-		children, childErr := s.reviewBundleChildRefs(ref)
+		children, childErr := s.members.reviewBundleChildRefs(ref)
 		if childErr != nil {
 			verification.Blockers = append(verification.Blockers, childErr.Error())
 		}
 		for _, child := range children {
-			standing, err := s.verifyReviewBundle(child)
+			standing, err := s.child(child)
 			switch {
 			case err != nil:
 				verification.Blockers = append(verification.Blockers, "child "+child+" cannot be verified: "+err.Error())
@@ -165,7 +167,7 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 			verification.State, verification.Approved = "needs-review", false
 			verification.NextAction = "restore or close the children of " + scope + " first: " + strings.Join(verification.Blockers, "; ")
 		}
-		if len(verification.Blockers) == 0 && s.receiptStandsFor(scope) {
+		if len(verification.Blockers) == 0 && s.receiptStands(scope) {
 			verification.State, verification.NextAction = "closed", "scope is closed by its closeout receipt"
 		}
 		return verification, nil
@@ -181,14 +183,14 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 	}
 	// Edges still bind: a milestone inherits a review, not the acceptance of what it
 	// depends on, and revoked trust or an open predecessor leaves it where it was.
-	if s.FederatedResolver != nil {
-		acceptance, err := s.FederatedMilestoneAcceptance(s.FederatedProjectID, ref.Roadmap, ref.Milestone, *s.FederatedResolver)
+	if s.resolver != nil {
+		acceptance, err := s.milestone(s.project, ref.Roadmap, ref.Milestone, *s.resolver)
 		if err != nil || !acceptance.Ready {
 			return own, nil
 		}
 	}
-	if member, ok := s.soleMemberOf(ref); ok {
-		child, err := s.verifyReviewBundle("spec:" + member)
+	if member, ok := s.members.soleMemberOf(ref); ok {
+		child, err := s.child("spec:" + member)
 		if err == nil && child.State == "closed" && child.Fresh && child.Approved {
 			return ReviewBundleVerification{
 				Scope: scope, State: "closed", Bundle: child.Bundle, Attestation: child.Attestation, Fresh: true, Approved: true,
@@ -197,7 +199,7 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 			}, nil
 		}
 	}
-	if reason := s.declaredUnreviewed(ref); reason != "" {
+	if reason := s.lifecycle.declaredUnreviewed(ref); reason != "" {
 		return ReviewBundleVerification{
 			Scope: scope, State: "closed", Fresh: true, Approved: true, NextAction: "none",
 			Warnings:       []string{scope + " stands without a review, as its roadmap declares: " + reason},
@@ -209,11 +211,11 @@ func (s Store) proportionalReviewVerificationOf(scope string) (ReviewBundleVerif
 
 // milestoneReviewRefused reports a refusal recorded on the milestone itself, in a bundle
 // or in a legacy attempt.
-func (s Store) milestoneReviewRefused(scope string) bool {
-	if bundle, _ := s.latestNegativeReview(scope); bundle != nil {
+func milestoneReviewRefused(s reviewHistory, records ReviewRecords, scope string) bool {
+	if bundle, _ := latestNegativeReview(s, scope); bundle != nil {
 		return true
 	}
-	attempts, err := s.ReadReviewAttempts(scope)
+	attempts, err := records.ReadReviewAttempts(scope)
 	if err != nil || !attempts.Coverage.CompleteFor(scope) {
 		return true
 	}
@@ -224,8 +226,8 @@ func (s Store) milestoneReviewRefused(scope string) bool {
 	return latest.Decision == "rejected" || latest.Decision == "changes-requested"
 }
 
-func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification, error) {
-	policy, err := s.GetReviewPolicy()
+func (s bundleChecks) computeReviewVerification(scope string) (ReviewBundleVerification, error) {
+	policy, err := s.settings.GetReviewPolicy()
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}
@@ -234,14 +236,14 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 		return ReviewBundleVerification{}, scopeErr
 	}
 
-	bundlesRead, err := s.ReadReviewBundles(scope)
+	bundlesRead, err := s.archive.ReadReviewBundles(scope)
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}
 	bundles := bundlesRead.Bundles
 
 	if (policy.SchemaVersion < ReviewPolicySchemaVersion || !policy.ReviewBundles) && len(bundles) == 0 {
-		eval, evalErr := s.ReviewCheck(scope)
+		eval, evalErr := s.check(scope)
 		if evalErr != nil {
 			return ReviewBundleVerification{}, evalErr
 		}
@@ -264,7 +266,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 			verification.NextAction = "record review for " + scope
 		}
 		if eval.Approved && eval.Fresh {
-			done, doneErr := s.scopeLifecycleDone(scopeRef)
+			done, doneErr := s.lifecycle.scopeLifecycleDone(scopeRef)
 			if doneErr == nil && done {
 				verification.State = "closed"
 				verification.NextAction = "scope is closed with an approved review"
@@ -278,7 +280,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 		return verification, nil
 	}
 
-	prepared, err := s.currentReviewInputs(scope, false)
+	prepared, err := s.inputs(scope, false)
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}
@@ -291,7 +293,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 	if len(prepared.Blockers) == 0 {
 		verification.State = "ready-to-seal"
 	}
-	current, err := s.matchReviewInputs(scope, prepared.Payload, prepared.digest, bundles)
+	current, err := matchReviewInputs(s.resolver, s.inputs, scope, prepared.Payload, prepared.digest, bundles)
 	if err != nil {
 		return ReviewBundleVerification{}, err
 	}
@@ -303,18 +305,18 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 			// The per-criterion explanation is computed only where a person
 			// reads it; analytics over many bundles use the plain diff.
 			delta.CriterionReuse = ExplainCriterionReuse(previous, prepared)
-			if attempts, listErr := s.ListReviewAttestations(previous.BundleID); listErr == nil && len(attempts) > 0 {
+			if attempts, listErr := s.archive.ListReviewAttestations(previous.BundleID); listErr == nil && len(attempts) > 0 {
 				for _, finding := range attempts[len(attempts)-1].Findings {
 					delta.ChangedFindings = append(delta.ChangedFindings, finding.ID)
 				}
 				delta.ChangedFindings = uniqueSorted(delta.ChangedFindings)
 			}
 			verification.Delta = &delta
-			if done, doneErr := s.scopeLifecycleDone(scopeRef); doneErr == nil && done {
+			if done, doneErr := s.lifecycle.scopeLifecycleDone(scopeRef); doneErr == nil && done {
 				// Only routine drift is retained. A changed federated manifest —
 				// revoked trust, a moved or unauthorized source — bears on the
 				// review's authority, so it stales a closed scope as it always did.
-				bundle, att, retainLost, childBlockers := s.retainedCompletedReviewWithHistory(scopeRef, scope, policy)
+				bundle, att, retainLost, childBlockers := s.standing.retainedCompletedReviewWithHistory(scopeRef, scope, policy)
 				if len(retainLost) > 0 {
 					verification.Blockers = append(verification.Blockers, "the approval cannot be retained: the attestation history of its bundle is incomplete, so the latest readable attestation is not known to be the current one: "+(SourceCoverage{Losses: retainLost}).Describe("")+"; restore or remove the unreadable record")
 				}
@@ -324,7 +326,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 					verification.NextAction = "restore the review of the children of " + scope
 					return verification, nil
 				}
-				if bundle != nil && !s.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest) {
+				if bundle != nil && !s.manifest.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest) {
 					verification.Blockers = append(verification.Blockers, retainedManifestChanged(bundle, scope))
 				} else if bundle != nil {
 					verification.Bundle, verification.Attestation = bundle, att
@@ -341,8 +343,8 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 			// other scopes changed moved: the scope's own commits, its
 			// semantic sections, plan and change sets are what was approved
 			// (spec pose-review-approval-carries-over-other-scopes-changes R1).
-			if done, doneErr := s.scopeLifecycleDone(scopeRef); doneErr == nil && !done && len(prepared.Blockers) == 0 {
-				bundle, att, lost, children := s.retainedCompletedReviewWithHistory(scopeRef, scope, policy)
+			if done, doneErr := s.lifecycle.scopeLifecycleDone(scopeRef); doneErr == nil && !done && len(prepared.Blockers) == 0 {
+				bundle, att, lost, children := s.standing.retainedCompletedReviewWithHistory(scopeRef, scope, policy)
 				// Why the approval was not carried is kept, bounded: an
 				// unreadable approval input is told from a scope change
 				// (batch round 28, Carry2Diagnosis).
@@ -351,7 +353,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 				// apply, and says its own reason (batch round 32, Reason6).
 				carried, carryWhy := true, ""
 				if len(lost) == 0 && len(children) == 0 && bundle != nil && att != nil && carryableDecision(*bundle, *att) {
-					carried, carryWhy = s.approvalCarriesHereWhy(*bundle, prepared, s.reviewedCheckoutOf(*bundle, att))
+					carried, carryWhy = s.approval.approvalCarriesHereWhy(*bundle, prepared, reviewedCheckoutOf(s.runs.ReadReviewRuns, *bundle, att))
 				}
 				switch {
 				case len(lost) > 0:
@@ -371,7 +373,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 					why = "the latest attestation of bundle " + bundle.BundleID + " is " + att.Decision
 				case !carried:
 					why = carryWhy
-				case !s.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest):
+				case !s.manifest.retainedApprovalStands(bundle, prepared.Payload.FederatedManifest):
 					why = "the approval of bundle " + bundle.BundleID + " no longer stands"
 				}
 				if why == "" {
@@ -396,7 +398,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 	verification.Warnings = uniqueSorted(append(verification.Warnings, staleEvidenceWarnings(current.Payload.Subject, current.Payload.Evidence)...))
 	verification.Fresh = true
 	verification.State = "ready-for-review"
-	attestationsRead, err := s.ReadReviewAttestations(current.BundleID)
+	attestationsRead, err := s.archive.ReadReviewAttestations(current.BundleID)
 	if err != nil {
 		return verification, err
 	}
@@ -417,7 +419,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 	}
 	att := attestations[len(attestations)-1]
 	verification.Attestation = &att
-	verification.Blockers = append(verification.Blockers, s.validateBundleAttestation(*current, att)...)
+	verification.Blockers = append(verification.Blockers, validateBundleAttestation(s.validate, *current, att)...)
 	if len(attestationHistory) > 0 {
 		verification.Blockers = append(verification.Blockers, "attestation history for bundle "+current.BundleID+" is incomplete, so the latest readable attestation is not known to be the current one: "+(SourceCoverage{Losses: attestationHistory}).Describe("")+"; restore or remove the unreadable record")
 	}
@@ -427,7 +429,7 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 		scopeRef, scopeErr := ParseScopeRef(scope)
 		done, doneErr := false, scopeErr
 		if scopeErr == nil {
-			done, doneErr = s.scopeLifecycleDone(scopeRef)
+			done, doneErr = s.lifecycle.scopeLifecycleDone(scopeRef)
 		}
 		if doneErr == nil && done {
 			verification.State = "closed"
@@ -453,14 +455,15 @@ func (s Store) computeReviewVerification(scope string) (ReviewBundleVerification
 // pose-attestation-evidence-must-be-in-the-bundle, for a completed scope whose
 // approval predates them; everything else still applies. See
 // evidenceVocabularyLegacyExempt for why that exemption exists and its bounds.
-func (s Store) validateBundleAttestation(bundle ReviewBundle, att ReviewAttestation) []string {
-	return s.validateBundleAttestationWith(bundle, att, false)
+func validateBundleAttestation(validate attestationValidator, bundle ReviewBundle, att ReviewAttestation) []string {
+	return validate(bundle, att, false)
 }
 
-func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string {
-	s = s.reviewOperation()
+func (s attestationChecks) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string {
+	s = s.begin()
+	authority := s.authority
 	blockers := []string{}
-	policy, _, policyErr := s.loadReviewPolicy()
+	policy, _, policyErr := loadReviewPolicy(s.root, s.files)
 	if policyErr != nil {
 		blockers = append(blockers, policyErr.Error())
 	}
@@ -480,7 +483,7 @@ func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAtte
 	// Verified authority checks the signature in the shared proof path below,
 	// also used by disclosure. Declared records retain their signing gate.
 	if bundle.Payload.SealedGates().IdentityAssurance != ReviewIdentityAssuranceVerified && (policy.RequireSignedAttestations || att.Envelope != nil) {
-		if err := s.verifyStoredReviewAttestationSignature(att); err != nil {
+		if err := authority.verifyStoredReviewAttestationSignature(att); err != nil {
 			blockers = append(blockers, err.Error())
 		}
 	}
@@ -503,13 +506,13 @@ func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAtte
 	// because nothing here compares a principal, a session or a grant
 	// (spec pose-abm-review-authority).
 	if att.Run != nil {
-		blockers = append(blockers, s.runBackedReviewBlockers(bundle, att)...)
+		blockers = append(blockers, authority.runBackedReviewBlockers(bundle, att)...)
 	} else if delegatedRunProofApplies(policy.DelegatedReview, bundle.Payload.Plan, att.Reviewer) {
 		blockers = append(blockers, "delegated-review requires a signed run reference; reviewer prefix does not prove independence")
 	} else {
 		switch bundle.Payload.SealedGates().IdentityAssurance {
 		case ReviewIdentityAssuranceVerified:
-			blockers = append(blockers, s.verifiedAuthorityBlockers(bundle, att)...)
+			blockers = append(blockers, authority.verifiedAuthorityBlockers(bundle, att)...)
 		default:
 			switch bundle.Payload.Plan.Independence {
 			case "different-actor":
@@ -530,7 +533,7 @@ func (s Store) validateBundleAttestationWith(bundle ReviewBundle, att ReviewAtte
 // apart from who signed it: criteria, mappings, findings, evidence and tools.
 // It is the part a reviewer's draft can be checked against before the run
 // ends (spec pose-review-readiness-before-seal R3).
-func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string {
+func (s attestationChecks) attestationContentBlockers(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string {
 	blockers := []string{}
 	required := map[string]ReviewPlanCriterion{}
 	for _, criterion := range bundle.Payload.Plan.Criteria {
@@ -555,10 +558,10 @@ func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttesta
 	}
 	judgmentGoverned, _ := BundleGovernedBy(bundle, "explicit-judgment")
 	if structuralGoverned, _ := BundleGovernedBy(bundle, "structural-causality"); structuralGoverned {
-		blockers = append(blockers, s.reviewStructuralCausalityBlockers(bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, required, att.Criteria)...)
+		blockers = append(blockers, reviewStructuralCausalityBlockers(s.root, s.files, s.members.reviewScopeSpecs, bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, required, att.Criteria)...)
 	}
 	if closeoutGoverned, _ := BundleGovernedBy(bundle, CausalityCloseoutContract); closeoutGoverned {
-		blockers = append(blockers, s.reviewCausalityCloseoutBlockers(bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, bundle.Payload.Plan.Band, required, att.Criteria)...)
+		blockers = append(blockers, reviewCausalityCloseoutBlockers(s.files, s.members.reviewScopeSpecs, bundle.Payload.Scope.Ref, bundle.Payload.Plan.Structure, bundle.Payload.Plan.Band, required, att.Criteria)...)
 	}
 	// Validation evidence can be required by implementation components even
 	// when no delivery target is declared. A target-gated tool must use the
@@ -566,8 +569,8 @@ func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttesta
 	hasDeliveryTarget := len(bundle.Payload.Scope.Deliveries) > 0
 	if bundle.Payload.Scope.Kind != "spec" {
 		toolScope, _ := ParseScopeRef(bundle.Payload.Scope.Ref)
-		toolGraph, _ := s.GetDeliveryIntegrity("")
-		hasDeliveryTarget = s.reviewScopeRequiresValidationEvidence(toolScope, bundle.Payload.Plan, toolGraph)
+		toolGraph, _ := s.integrity("")
+		hasDeliveryTarget = reviewScopeRequiresValidationEvidence(toolScope, bundle.Payload.Plan, toolGraph)
 	}
 	seen := map[string]bool{}
 	notApplicable := 0
@@ -649,7 +652,7 @@ func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttesta
 	if judgmentGoverned && hasDeliveryTarget && len(required) > 0 && notApplicable == len(required) && len(att.Criteria) == len(required) {
 		blockers = append(blockers, "every required criterion is not-applicable; a scope where the whole plan is inapplicable is not reviewed by it")
 	}
-	reuseBlockers, _ := s.evaluateReviewReuse(bundle, att, bundle.Payload.SealedGates().AllowCriterionReuse)
+	reuseBlockers, _ := s.reuse().evaluateReviewReuse(bundle, att, bundle.Payload.SealedGates().AllowCriterionReuse)
 	blockers = append(blockers, reuseBlockers...)
 	sealedEvidence := map[string]ReviewBundleEvidence{}
 	for _, ev := range bundle.Payload.Evidence {
@@ -658,7 +661,7 @@ func (s Store) attestationContentBlockers(bundle ReviewBundle, att ReviewAttesta
 	if skipEvidenceSupport {
 		sealedEvidence = nil
 	}
-	toolWarnings, toolBlockers := evaluateReviewToolCoverageIn(s.fsys(), s.Root, bundle.Payload.Plan.Tools, att.Tools, sealedEvidence, hasDeliveryTarget)
+	toolWarnings, toolBlockers := evaluateReviewToolCoverageIn(s.files, s.root, bundle.Payload.Plan.Tools, att.Tools, sealedEvidence, hasDeliveryTarget)
 	_ = toolWarnings
 	blockers = append(blockers, toolBlockers...)
 	if governed, _ := BundleGovernedBy(bundle, "validate-sealed-result"); governed && sealedEvidence != nil {
@@ -724,14 +727,14 @@ func reviewFindingDecisionBlockers(bundle ReviewBundle, att ReviewAttestation) [
 	return blockers
 }
 
-func (s Store) verifyStoredReviewAttestationSignature(att ReviewAttestation) error {
+func (s attestationAuthority) verifyStoredReviewAttestationSignature(att ReviewAttestation) error {
 	if att.Envelope == nil {
 		// Recorded before signing was required, and sealed unchanged into a
 		// trusted legacy ledger (spec pose-signed-legacy-attestation-ledger).
-		if s.legacyLedgerCovers(att) {
+		if legacyLedgerCovers(s.root, s.files, att) {
 			return nil
 		}
-		if coverage := s.LegacyLedgerCoverage(); !coverage.Complete() {
+		if coverage := s.legacyCoverage(); !coverage.Complete() {
 			// Not trusted, and not for want of a ledger: one could not be used.
 			return fmt.Errorf("signed attestation proof is required by review policy; a legacy ledger that may cover it could not be used: %s", coverage.Describe(""))
 		}
@@ -741,7 +744,7 @@ func (s Store) verifyStoredReviewAttestationSignature(att ReviewAttestation) err
 	unsigned := att
 	unsigned.Path = ""
 	unsigned.Envelope = nil
-	_, err := s.VerifyReviewAttestationEnvelope(ReviewAttestationEnvelope{SchemaVersion: ReviewBundleSchemaVersion, Issuer: proof.Issuer, Subject: proof.Subject, Algorithm: proof.Algorithm, PublicKey: proof.PublicKey, Signature: proof.Signature, Attestation: unsigned})
+	_, err := s.verifyEnvelope(ReviewAttestationEnvelope{SchemaVersion: ReviewBundleSchemaVersion, Issuer: proof.Issuer, Subject: proof.Subject, Algorithm: proof.Algorithm, PublicKey: proof.PublicKey, Signature: proof.Signature, Attestation: unsigned})
 	return err
 }
 
@@ -1068,7 +1071,7 @@ func reviewBundleEntryPath(entry ReviewBundleSubjectEntry) string {
 // and it does not prove two principals think differently. Independence of
 // execution and identity is what the contract can carry; cognitive
 // independence is not, and the engine must not be read as claiming it.
-func (s Store) verifiedAuthorityBlockers(bundle ReviewBundle, att ReviewAttestation) []string {
+func (s attestationAuthority) verifiedAuthorityBlockers(bundle ReviewBundle, att ReviewAttestation) []string {
 	blockers := []string{}
 	// Claim fields are declarations until their signed bytes and bundle binding
 	// are authenticated. Keep this proof check shared with assurance disclosure
@@ -1086,7 +1089,7 @@ func (s Store) verifiedAuthorityBlockers(bundle ReviewBundle, att ReviewAttestat
 	if att.Envelope == nil {
 		return append(blockers, "an authority claim is only as good as its signature and this attestation carries none")
 	}
-	policy, _, policyErr := s.loadReviewPolicy()
+	policy, _, policyErr := loadReviewPolicy(s.root, s.files)
 	if policyErr != nil {
 		return append(blockers, policyErr.Error())
 	}
@@ -1215,21 +1218,21 @@ func sameFederatedManifest(a, b *FederatedRoadmapManifest) bool {
 // that `review verify` and closeout give the same answer (spec
 // pose-closeout-judges-the-manifest R1, R2). Without a resolver no manifest can be
 // judged.
-func (s Store) retainedApprovalStands(bundle *ReviewBundle, current *FederatedRoadmapManifest) bool {
+func (s manifestReader) retainedApprovalStands(bundle *ReviewBundle, current *FederatedRoadmapManifest) bool {
 	if !s.sealedDeclarationHolds(bundle) {
 		return false
 	}
-	return s.FederatedResolver == nil || s.federatedManifestStands(bundle.Payload.FederatedManifest, current)
+	return s.resolver == nil || s.federatedManifestStands(bundle.Payload.FederatedManifest, current)
 }
 
 // sealedDeclarationHolds reports that a bundle of a roadmap sealed the reason the roadmap
 // gives now for unreviewed milestones: an approval is no authority for an exception its
 // reviewer never read.
-func (s Store) sealedDeclarationHolds(bundle *ReviewBundle) bool {
+func (s closeoutMembers) sealedDeclarationHolds(bundle *ReviewBundle) bool {
 	if bundle.Payload.Scope.Kind != "roadmap" {
 		return true
 	}
-	rm, err := Roadmaps(s).Get(bundle.Payload.Scope.Slug)
+	rm, err := s.roadmap(bundle.Payload.Scope.Slug)
 	if err != nil {
 		return false
 	}
@@ -1247,7 +1250,7 @@ func (s Store) sealedDeclarationHolds(bundle *ReviewBundle) bool {
 // ancestors, so it does not depend on timestamps); empty when
 // there are fewer than two distinct heads (nothing to choose) or Git cannot order them, in which
 // case the caller keeps the head of the last set.
-func (s Store) newestResolvedHead(sets []ChangeSet) string {
+func newestResolvedHead(projectRoot string, sourceFS Files, sets []ChangeSet) string {
 	var heads []string
 	seen := map[string]bool{}
 	for _, set := range sets {
@@ -1259,9 +1262,9 @@ func (s Store) newestResolvedHead(sets []ChangeSet) string {
 	if len(heads) < 2 {
 		return ""
 	}
-	files := s.fsys()
+	files := sourceFS
 	producer := governanceProducerFromFiles(files, "review")
-	out, err := captureGovernanceGit(files, s.Root, producer, append([]string{"rev-list", "--topo-order", "-n", "1"}, heads...)...)
+	out, err := captureGovernanceGit(files, projectRoot, producer, append([]string{"rev-list", "--topo-order", "-n", "1"}, heads...)...)
 	if err != nil {
 		return ""
 	}
@@ -1280,7 +1283,7 @@ func retainedManifestChanged(bundle *ReviewBundle, scope string) string {
 // guarded close itself changes: the lifecycle of a roadmap of this project, and the
 // not-done blocker of a dependency that reached done. Anything not proved to be that
 // is a difference (spec pose-roadmap-close-keeps-its-approvals R1-R3).
-func (s Store) federatedManifestStands(sealed, current *FederatedRoadmapManifest) bool {
+func (s manifestReader) federatedManifestStands(sealed, current *FederatedRoadmapManifest) bool {
 	if s.manifestStandsOver(sealed, current) {
 		return true
 	}
@@ -1292,22 +1295,22 @@ func (s Store) federatedManifestStands(sealed, current *FederatedRoadmapManifest
 // before the depends_on of its roadmap stopped binding it (ADR
 // a-milestone-answers-to-its-own-edges) would hold now. The edge moved by rule, so
 // it is judged where it was sealed, for as long as the roadmap still declares it.
-func (s Store) milestoneManifestWithItsRoadmapDependencies(sealed *FederatedRoadmapManifest) *FederatedRoadmapManifest {
-	if sealed == nil || sealed.Coordinator.Kind != "milestone" || s.FederatedResolver == nil {
+func (s manifestReader) milestoneManifestWithItsRoadmapDependencies(sealed *FederatedRoadmapManifest) *FederatedRoadmapManifest {
+	if sealed == nil || sealed.Coordinator.Kind != "milestone" || s.resolver == nil {
 		return nil
 	}
-	rm, err := Roadmaps(s).Get(sealed.Coordinator.Slug)
+	rm, err := s.roadmap(sealed.Coordinator.Slug)
 	if err != nil || len(rm.DependsOn) == 0 {
 		return nil
 	}
-	report, err := s.milestoneAcceptance(s.FederatedProjectID, rm.Slug, sealed.Coordinator.Milestone, *s.FederatedResolver, true)
+	report, err := s.accept(s.project, rm.Slug, sealed.Coordinator.Milestone, *s.resolver, true)
 	if err != nil {
 		return nil
 	}
 	return &report.Manifest
 }
 
-func (s Store) manifestStandsOver(sealed, current *FederatedRoadmapManifest) bool {
+func (s manifestReader) manifestStandsOver(sealed, current *FederatedRoadmapManifest) bool {
 	if sameFederatedManifest(sealed, current) {
 		return true
 	}
@@ -1338,7 +1341,7 @@ func (s Store) manifestStandsOver(sealed, current *FederatedRoadmapManifest) boo
 		// current approved review of it (spec
 		// pose-closed-scope-stands-over-a-moved-federated-pin).
 		if now.Identity.Project != was.Coordinator.Project {
-			if !externalDependencyStands(*then, now, current.Blockers) || !s.externalCommitmentUnchanged(*then, now) {
+			if !externalDependencyStands(*then, now, current.Blockers) || !externalCommitmentUnchanged(s.files, s.resolver, *then, now) {
 				return false
 			}
 			*then = now
@@ -1379,11 +1382,11 @@ func (s Store) manifestStandsOver(sealed, current *FederatedRoadmapManifest) boo
 // follow-ups are disposed, may differ. A plan digest covers the review
 // procedure, not the requirements, so it cannot prove this (review round 1,
 // F1). Anything that cannot be read is a change.
-func (s Store) externalCommitmentUnchanged(then, now FederatedDependency) bool {
-	if now.Identity.Kind != "spec" || s.FederatedResolver == nil || s.FederatedResolver.Roots == nil || !isGitRevision(then.SourceRevision) || !isGitRevision(now.SourceRevision) {
+func externalCommitmentUnchanged(sourceFS Files, resolver *ArtifactResolver, then, now FederatedDependency) bool {
+	if now.Identity.Kind != "spec" || resolver == nil || resolver.Roots == nil || !isGitRevision(then.SourceRevision) || !isGitRevision(now.SourceRevision) {
 		return false
 	}
-	source, err := s.FederatedResolver.Roots.StoreFor(now.Identity.Project)
+	source, err := resolver.Roots.StoreFor(now.Identity.Project)
 	if err != nil {
 		return false
 	}
@@ -1396,7 +1399,7 @@ func (s Store) externalCommitmentUnchanged(then, now FederatedDependency) bool {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
-	files := s.fsys()
+	files := sourceFS
 	// read returns a path's bytes at a revision, whether the path is there,
 	// and whether Git answered.
 	read := func(revision, path string) ([]byte, bool, bool) {
@@ -1406,7 +1409,7 @@ func (s Store) externalCommitmentUnchanged(then, now FederatedDependency) bool {
 		raw, err := captureFederatedGit(files, source.Root, "show", revision+":"+path)
 		return raw, true, err == nil
 	}
-	if info, err := source.fsys().Stat(spec.Path); err == nil && info.IsDir() {
+	if info, err := FilesOrNative(source.FS).Stat(spec.Path); err == nil && info.IsDir() {
 		// A section-split spec: every section but the Final Report is its
 		// commitment, read file by file (review round 2, N3).
 		for _, name := range splitSpecSectionFiles {
@@ -1486,32 +1489,32 @@ func externalDependencyStands(then, now FederatedDependency, currentBlockers []s
 
 // sameRoadmapApartFromLifecycle reports whether a roadmap's committed file holds
 // the same between two revisions, but for its transition to done.
-func (s Store) sameRoadmapApartFromLifecycle(identity ArtifactRef, from, to string) bool {
+func (s manifestReader) sameRoadmapApartFromLifecycle(identity ArtifactRef, from, to string) bool {
 	if identity.Kind != "roadmap" && identity.Kind != "milestone" {
 		return false
 	}
-	rm, err := Roadmaps(s).Get(identity.Slug)
+	rm, err := s.roadmap(identity.Slug)
 	if err != nil {
 		return false
 	}
-	rel, err := filepath.Rel(s.Root, rm.Path)
+	rel, err := filepath.Rel(s.root, rm.Path)
 	if err != nil {
 		return false
 	}
 	rel = filepath.ToSlash(rel)
-	files := s.fsys()
+	files := s.files
 	producer := governanceProducerFromFiles(files, "review")
-	then, err := captureGovernanceGit(files, s.Root, producer, "show", from+":"+rel)
+	then, err := captureGovernanceGit(files, s.root, producer, "show", from+":"+rel)
 	if err != nil {
-		if hasGitMetadataIn(files, s.Root) {
-			markGovernanceReadUnknownForProject(files, s.Root, "", producer, "the earlier roadmap revision could not be read from Git")
+		if hasGitMetadataIn(files, s.root) {
+			markGovernanceReadUnknownForProject(files, s.root, "", producer, "the earlier roadmap revision could not be read from Git")
 		}
 		return false
 	}
-	now, err := captureGovernanceGit(files, s.Root, producer, "show", to+":"+rel)
+	now, err := captureGovernanceGit(files, s.root, producer, "show", to+":"+rel)
 	if err != nil {
-		if hasGitMetadataIn(files, s.Root) {
-			markGovernanceReadUnknownForProject(files, s.Root, "", producer, "the later roadmap revision could not be read from Git")
+		if hasGitMetadataIn(files, s.root) {
+			markGovernanceReadUnknownForProject(files, s.root, "", producer, "the later roadmap revision could not be read from Git")
 		}
 		return false
 	}
@@ -1538,23 +1541,23 @@ func reviewBundleClaudeSkillAlias(path string) bool {
 	return name != path && name != "" && name != "." && name != ".." && !strings.ContainsAny(name, "/\\")
 }
 
-func (s Store) reviewBundleClaudeSkillDigest(rel string) (string, error) {
+func reviewBundleClaudeSkillDigest(projectRoot string, sourceFS Files, rel string) (string, error) {
 	fail := func() (string, error) {
 		return "", fmt.Errorf("review subject skill alias %s must link directly to its canonical project skill through real directories", rel)
 	}
-	files := s.fsys()
+	files := sourceFS
 	name := strings.TrimPrefix(rel, ".claude/skills/")
 	for _, parent := range []string{".claude", ".claude/skills", ".agents", ".agents/skills", ".agents/skills/" + name} {
-		info, err := files.Lstat(filepath.Join(s.Root, filepath.FromSlash(parent)))
+		info, err := files.Lstat(filepath.Join(projectRoot, filepath.FromSlash(parent)))
 		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 {
 			return fail()
 		}
 	}
-	target, err := files.Readlink(filepath.Join(s.Root, filepath.FromSlash(rel)))
+	target, err := files.Readlink(filepath.Join(projectRoot, filepath.FromSlash(rel)))
 	if err != nil || target != "../../.agents/skills/"+name {
 		return fail()
 	}
-	info, err := files.Lstat(filepath.Join(s.Root, ".agents", "skills", name, "SKILL.md"))
+	info, err := files.Lstat(filepath.Join(projectRoot, ".agents", "skills", name, "SKILL.md"))
 	if err != nil || !info.Mode().IsRegular() {
 		return fail()
 	}
@@ -1801,9 +1804,9 @@ func unboundAnchorAmbiguity(git func(args ...string) ([]byte, error), slug, head
 // approvedChangeSetCommits are the commits of the change sets the approved
 // bundle names, as the published index records them; empty when none can be
 // read.
-func (s Store) approvedChangeSetCommits(approved ReviewBundle) map[string]bool {
+func approvedChangeSetCommits(readIntegrity deliveryIntegrityReader, approved ReviewBundle) map[string]bool {
 	out := map[string]bool{}
-	graph, err := s.GetDeliveryIntegrity("")
+	graph, err := readIntegrity("")
 	if err != nil {
 		return out
 	}
@@ -1858,8 +1861,8 @@ func approvedChangeSetHead(git func(...string) ([]byte, error), commits map[stri
 // start there, once it descends from the bundle's anchor and holds the
 // reviewed content, so an untrailed edit reverted before the review does
 // not block later drift (batch round 31, Batch).
-func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed string) bool {
-	ok, _ := s.approvalCarriesHereWhy(approved, prepared, reviewed)
+func approvalCarriesHere(explain func(approved, prepared ReviewBundle, reviewed string) (bool, string), approved, prepared ReviewBundle, reviewed string) bool {
+	ok, _ := explain(approved, prepared, reviewed)
 	return ok
 }
 
@@ -1868,7 +1871,7 @@ func (s Store) approvalCarriesHere(approved, prepared ReviewBundle, reviewed str
 // does not hold, and a commit of the scope itself or without another
 // spec's trailer are each said as such, not all as the scope's movement
 // (batch round 32, Reason6).
-func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed string) (bool, string) {
+func (s approvalEvidence) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed string) (bool, string) {
 	if !approvalCarries(approved, prepared) {
 		return false, "this scope's attribution, sections, plan, change sets or base moved since bundle " + approved.BundleID
 	}
@@ -1886,14 +1889,14 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	}
 	// Only a spec in progress carries an approval (batch round 28,
 	// Carry2Status).
-	spec, err := Specs(s).Get(ref.Slug)
+	spec, err := s.spec(ref.Slug)
 	if err != nil || (spec.Status != "in-progress" && spec.Status != "in_progress") {
 		return false, "only a spec in progress carries an approval"
 	}
 	// Every other spec a trailer may name, so a trailer counts only when it
 	// names a valid spec that exists (Carry2Trailer).
 	known := map[string]bool{}
-	if specs, err := Specs(s).List("", ""); err == nil {
+	if specs, err := s.list("", ""); err == nil {
 		for _, sp := range specs {
 			known[sp.Slug] = true
 		}
@@ -1905,7 +1908,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	ctx, cancel := context.WithTimeout(context.Background(), approvalCarryHistoryTimeout)
 	defer cancel()
 	git := func(args ...string) ([]byte, error) {
-		return CaptureGovernanceRawHistoryGitContextIn(s.fsys(), ctx, s.Root, "approval-carry-over", approvalCarryHistoryMaxBytes, append([]string{"--literal-pathspecs"}, args...)...)
+		return CaptureGovernanceRawHistoryGitContextIn(s.files, ctx, s.root, "approval-carry-over", approvalCarryHistoryMaxBytes, append([]string{"--literal-pathspecs"}, args...)...)
 	}
 	// The approved head is in HEAD's history, so head..HEAD is every commit
 	// since the approval, not a range against an unrelated line (RC-01).
@@ -1952,7 +1955,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// that checkout is the head the walk starts from: only a review with no
 	// such proof is held to the change set's head (batch round 48, Bound4).
 	if !(reviewed != "" && isGitRevision(reviewed)) {
-		csHead, why := approvedChangeSetHead(git, s.approvedChangeSetCommits(approved))
+		csHead, why := approvedChangeSetHead(git, approvedChangeSetCommits(s.integrity, approved))
 		if why != "" {
 			return false, why + "; bundle " + approved.BundleID + "'s approval is not carried without a run bound to the checkout it reviewed"
 		}
@@ -1972,7 +1975,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	// subject head set to the revert itself no longer skips the walk, and
 	// an anchor with no such commit is ambiguous (batch round 33, Anchor7).
 	if reviewed == "" {
-		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known, s.approvedChangeSetCommits(approved)); why != "" {
+		if why := unboundAnchorAmbiguity(git, ref.Slug, head, carryWalkPaths(approved, prepared), known, approvedChangeSetCommits(s.integrity, approved)); why != "" {
 			return false, why
 		}
 	}
@@ -2023,7 +2026,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	if err != nil || !isGitRevision(strings.TrimSpace(string(current))) {
 		return false, "HEAD could not be read to compare the checkout with it"
 	}
-	if mismatch := liveCheckoutDiffersFromHead(s.fsys(), s.Root, strings.TrimSpace(string(current)), prepared.Payload.Subject.Entries); mismatch != "" {
+	if mismatch := liveCheckoutDiffersFromHead(s.files, s.root, strings.TrimSpace(string(current)), prepared.Payload.Subject.Entries); mismatch != "" {
 		return false, "the checkout differs from HEAD at " + boundedCarryReason(mismatch)
 	}
 	// The consumed inputs are held to the live regular-file check the
@@ -2033,7 +2036,7 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 	for _, input := range prepared.Payload.ConsumedInputs {
 		switch input.Kind {
 		case "governed-config", "review-profile", "rule":
-			if err := verifyDispatchInput(s.Root, input.Path, input.Digest, false); err != nil {
+			if err := verifyDispatchInput(s.root, input.Path, input.Digest, false); err != nil {
 				return false, "a consumed input is not the regular file reviewed: " + boundedCarryReason(err.Error())
 			}
 		}
@@ -2043,11 +2046,11 @@ func (s Store) approvalCarriesHereWhy(approved, prepared ReviewBundle, reviewed 
 
 // reviewedCheckoutOf is the batch-head checkout the run behind att reviewed,
 // or "" when att names no run of bundle that checked one out.
-func (s Store) reviewedCheckoutOf(bundle ReviewBundle, att *ReviewAttestation) string {
+func reviewedCheckoutOf(readRuns reviewRunsReader, bundle ReviewBundle, att *ReviewAttestation) string {
 	if att == nil || att.Run == nil || att.Run.RunID == "" {
 		return ""
 	}
-	runs, _, err := s.ReadReviewRuns(bundle.BundleID)
+	runs, _, err := readRuns(bundle.BundleID)
 	if err != nil {
 		return ""
 	}
@@ -2123,7 +2126,7 @@ func approvalAnchorHoldsReviewedContent(git func(...string) ([]byte, error), app
 
 // approvalAnchorPrecedesRecord reports whether head is an ancestor of the
 // oldest commit in HEAD's history that added the bundle's record.
-func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error), bundleID, head string) bool {
+func (s approvalEvidence) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error), bundleID, head string) bool {
 	if !strings.HasPrefix(bundleID, "rvb-") || len(bundleID) != 20 || strings.ContainsAny(bundleID, "/\\.") {
 		return false
 	}
@@ -2132,7 +2135,7 @@ func (s Store) approvalAnchorPrecedesRecord(git func(...string) ([]byte, error),
 	// spelling it has had, never the commit of a move (spec
 	// pose-evidence-ledgers-keyed-by-scope R5).
 	spellings := InstanceSpellings("review-bundles/" + bundleID + ".json")
-	if keyed, ok, err := Evidence(s).keyedBundleRel(bundleID); err != nil {
+	if keyed, ok, err := s.keyedBundleRel(bundleID); err != nil {
 		return false
 	} else if ok {
 		spellings = append(spellings, path.Join(keyed.Rel, keyedBundleFile))
@@ -2250,4 +2253,47 @@ func (c carryCommit) namesAnotherKnown(slug string, known map[string]bool) bool 
 // namesAnother is a commit that names some spec and not slug.
 func (c carryCommit) namesAnother(slug string) bool {
 	return len(c.specs) > 0 && !c.names(slug)
+}
+
+type attestationValidator func(bundle ReviewBundle, att ReviewAttestation, skipEvidenceSupport bool) []string
+
+type manifestReader struct {
+	root    string
+	roadmap func(string) (*Roadmap, error)
+
+	resolver               *ArtifactResolver
+	files                  Files
+	project                string
+	accept                 func(string, string, string, ArtifactResolver, bool) (FederatedRoadmapAcceptanceReport, error)
+	sealedDeclarationHolds func(bundle *ReviewBundle) bool
+}
+
+func manifestReaderFor(s Store) manifestReader {
+	return manifestReader{
+		root: s.Root, roadmap: Roadmaps(s.Root, s.FS).Get,
+
+		resolver: s.Federation.Resolver,
+		files:    FilesOrNative(s.FS),
+		project:  s.Federation.ProjectID, accept: AcceptanceFor(s).milestoneAcceptance,
+		sealedDeclarationHolds: closeoutMembersFor(s).sealedDeclarationHolds,
+	}
+}
+
+type approvalEvidence struct {
+	root           string
+	files          Files
+	spec           func(string) (*Spec, error)
+	list           func(string, string) ([]Spec, error)
+	integrity      deliveryIntegrityReader
+	keyedBundleRel func(string) (keyedBundle, bool, error)
+}
+
+func approvalEvidenceFor(s Store) approvalEvidence {
+	specs := Specs(s)
+	return approvalEvidence{
+		root: s.Root, files: FilesOrNative(s.FS),
+		spec: specs.Get, list: specs.List,
+		integrity:      DeliveryFor(s).GetDeliveryIntegrity,
+		keyedBundleRel: Evidence(s).keyedBundleRel,
+	}
 }

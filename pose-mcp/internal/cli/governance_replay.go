@@ -27,7 +27,7 @@ func cmdGovernanceReplay(root string, args []string, stdout, stderr io.Writer) i
 			return usageError(stderr, "Usage: pose stats replay [--limit N] [--json]")
 		}
 	}
-	report, err := (posepkg.Store{Root: root}).GovernanceReplay(limit)
+	report, err := posepkg.GovernanceFor(posepkg.Store{Root: root}).GovernanceReplay(limit)
 	if err != nil {
 		render(stdout, stderr).Failure(err.Error())
 		return 1

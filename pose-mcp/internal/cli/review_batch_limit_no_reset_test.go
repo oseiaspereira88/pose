@@ -57,7 +57,7 @@ func TestAUsageLimitWithoutAResetStillStopsTheBatch(t *testing.T) {
 	if limited == 0 {
 		t.Fatalf("fixture: no member stopped at the limit: %s", out)
 	}
-	runs, _, _ := posemodel.Store{Root: doc.Batch.Worktree}.ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(posemodel.Store{Root: doc.Batch.Worktree}).ReadReviewRuns("")
 	if len(runs) != 1 {
 		t.Fatalf("N703: %d runs were dispatched behind a usage limit with no reset: %s", len(runs), out)
 	}

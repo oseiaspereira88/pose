@@ -317,7 +317,7 @@ func TestSpecTransferApplyPreservesHistoryAndRewritesApprovedReferences(t *testi
 	if err != nil || string(bundleAfter) != string(reviewBundle) {
 		t.Fatalf("existing executor review subject changed: %s, err=%v", bundleAfter, err)
 	}
-	if _, err := ReadSpecTransferStatus(Store{Root: sourceRoot}, plan.OperationID, "proj.unrelated"); err == nil || !strings.Contains(err.Error(), "operation-not-found") {
+	if _, err := ReadSpecTransferStatus(sourceRoot, plan.OperationID, "proj.unrelated"); err == nil || !strings.Contains(err.Error(), "operation-not-found") {
 		t.Fatalf("unrelated project status error = %v", err)
 	}
 	if err := os.Remove(filepath.Join(destinationRoot, plan.DestinationPath)); err != nil {
@@ -581,9 +581,9 @@ func TestGovernanceWriteGuardSpecTransferRefusesBeforeOperationArtifacts(t *test
 	}
 	permissions := map[string]bool{"proj.source": true, "proj.destination": true, "proj.consumer": true}
 	guardRoots := []Store{
-		{Root: sourceRoot, FederatedProjectID: "proj.source"},
-		{Root: destinationRoot, FederatedProjectID: "proj.destination"},
-		{Root: consumerRoot, FederatedProjectID: "proj.consumer"},
+		{Root: sourceRoot, Federation: ProjectBinding{ProjectID: "proj.source"}},
+		{Root: destinationRoot, Federation: ProjectBinding{ProjectID: "proj.destination"}},
+		{Root: consumerRoot, Federation: ProjectBinding{ProjectID: "proj.consumer"}},
 	}
 	err = WithGovernanceWriteGuard("test.hold-transfer-roots", guardRoots, func([]Store) error {
 		_, applyErr := ApplySpecTransfer(resolver, plan, plan.Digest, permissions, nil)
@@ -804,5 +804,45 @@ func TestRedirectFutureDiagnostic(t *testing.T) {
 	raw, err := json.Marshal(got)
 	if err != nil || got.State != "redirect-target-unavailable-project" || !strings.Contains(string(raw), "pose update") {
 		t.Fatalf("%s %v", raw, err)
+	}
+}
+
+func TestTransferLockRequiresSharedProjectBindings(t *testing.T) {
+	a, b := governanceWriteGuardTestStore(t), governanceWriteGuardTestStore(t)
+	a.Federation.ProjectID, b.Federation.ProjectID = "local", "peer"
+	check := func(roots transferLockRoots, want error) {
+		t.Helper()
+		release, err := lockSpecTransferRoots(roots)
+		if release != nil {
+			release()
+		}
+		if !errors.Is(err, want) {
+			t.Fatalf("lock error = %v, want %v", err, want)
+		}
+	}
+	var held transferLockRoots
+	err := WithGovernanceWriteGuard("test.shared", []Store{a, b}, func(g []Store) error {
+		local, peer := transferLockRootFor(g[0]), transferLockRootFor(g[1])
+		held = transferLockRoots{"local": local, "peer": peer}
+		check(held, nil)
+		check(transferLockRoots{"local": peer, "peer": local}, ErrGovernanceWriteGuardRootBinding)
+		check(transferLockRoots{"local": local, "peer": transferLockRootFor(b)}, ErrGovernanceWriteGuardRootBinding)
+		peer.root = local.root
+		check(transferLockRoots{"local": local, "peer": peer}, ErrGovernanceWriteGuardRootBinding)
+		check(held, nil)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(held, ErrGovernanceWriteGuardReleased)
+	err = WithGovernanceWriteGuard("test.local", []Store{a}, func(local []Store) error {
+		return WithGovernanceWriteGuard("test.peer", []Store{b}, func(peer []Store) error {
+			check(transferLockRoots{"local": transferLockRootFor(local[0]), "peer": transferLockRootFor(peer[0])}, ErrGovernanceWriteGuardRootBinding)
+			return nil
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
 	}
 }

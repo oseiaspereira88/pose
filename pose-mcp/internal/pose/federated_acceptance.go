@@ -171,8 +171,8 @@ func committedFederatedInputs(files Files, root string, paths []string) (map[str
 
 func canonicalFederatedDigest(value any) string { return fedcap.CanonicalDigest(value) }
 
-func (s Store) FederatedRoadmapAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
-	rm, err := Roadmaps(s).Get(slug)
+func (s AcceptanceReader) FederatedRoadmapAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
+	rm, err := s.roadmap(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, err
 	}
@@ -188,15 +188,15 @@ func (s Store) FederatedRoadmapAcceptance(projectID, slug string, resolver Artif
 // earlier one, matching local milestone closeout, and the depends_on of the
 // roadmap binds the close of the roadmap alone (ADR
 // a-milestone-answers-to-its-own-edges).
-func (s Store) FederatedMilestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
+func (s AcceptanceReader) FederatedMilestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
 	return s.milestoneAcceptance(projectID, slug, milestone, resolver, false)
 }
 
 // milestoneAcceptance builds the acceptance of one milestone. roadmapDependencies
 // keeps the depends_on of the roadmap, which is how a bundle sealed before that
 // edge moved to the roadmap reads.
-func (s Store) milestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver, roadmapDependencies bool) (FederatedRoadmapAcceptanceReport, error) {
-	rm, err := Roadmaps(s).Get(slug)
+func (s AcceptanceReader) milestoneAcceptance(projectID, slug, milestone string, resolver ArtifactResolver, roadmapDependencies bool) (FederatedRoadmapAcceptanceReport, error) {
+	rm, err := s.roadmap(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, err
 	}
@@ -224,8 +224,8 @@ func (s Store) milestoneAcceptance(projectID, slug, milestone string, resolver A
 // dependencies of one spec. It reports applies=false for a spec whose
 // depends_on names no other project, so its review and closeout keep their
 // previous contract. Local dependencies stay governed by lifecycle checks.
-func (s Store) FederatedSpecAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, bool, error) {
-	sp, err := Specs(s).Get(slug)
+func (s AcceptanceReader) FederatedSpecAcceptance(projectID, slug string, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, bool, error) {
+	sp, err := s.spec(slug)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, false, err
 	}
@@ -244,26 +244,26 @@ func (s Store) FederatedSpecAcceptance(projectID, slug string, resolver Artifact
 	if resolver.Roots == nil {
 		// Fail closed without failing the command: a checkout with no roots
 		// can still read the spec but can never close it.
-		return federatedBlockedReport(s.fsys(), s, coordinator, "project-roots-unavailable"), true, nil
+		return s.blocked(coordinator, "project-roots-unavailable"), true, nil
 	}
 	report, err := s.federatedAcceptance(projectID, coordinator, edges, resolver)
 	return report, true, err
 }
 
-func federatedBlockedReport(files Files, s Store, coordinator ArtifactRef, blocker string) FederatedRoadmapAcceptanceReport {
-	manifest := FederatedRoadmapManifest{SchemaVersion: 1, Coordinator: coordinator, CoordinatorRevision: federatedArtifactLastChange(files, s, coordinator), Dependencies: []FederatedDependency{}, Blockers: []string{blocker}}
+func (s AcceptanceReader) blocked(coordinator ArtifactRef, blocker string) FederatedRoadmapAcceptanceReport {
+	manifest := FederatedRoadmapManifest{SchemaVersion: 1, Coordinator: coordinator, CoordinatorRevision: s.lastChange(s.files, coordinator), Dependencies: []FederatedDependency{}, Blockers: []string{blocker}}
 	manifest.Digest = canonicalFederatedDigest(manifest)
 	return FederatedRoadmapAcceptanceReport{Manifest: manifest, Blockers: []string{blocker}}
 }
 
-func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, edges []federatedRoadmapEdge, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
-	policy, policyDigest, err := LoadFederatedRoadmapPolicyIn(s.fsys(), s.Root)
+func (s AcceptanceReader) federatedAcceptance(projectID string, coordinator ArtifactRef, edges []federatedRoadmapEdge, resolver ArtifactResolver) (FederatedRoadmapAcceptanceReport, error) {
+	policy, policyDigest, err := LoadFederatedRoadmapPolicyIn(s.files, s.root)
 	if err != nil {
 		return FederatedRoadmapAcceptanceReport{}, err
 	}
-	revision := gitHeadAtRootIn(s.fsys(), s.Root, federatedAcceptanceProducer)
+	revision := gitHeadAtRootIn(s.files, s.root, federatedAcceptanceProducer)
 	coordinatorRevision := revision
-	if stable := federatedArtifactLastChange(s.fsys(), s, coordinator); stable != "" {
+	if stable := s.lastChange(s.files, coordinator); stable != "" {
 		coordinatorRevision = stable
 	}
 	report := FederatedRoadmapAcceptanceReport{Manifest: FederatedRoadmapManifest{
@@ -276,7 +276,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 	}
 	visited := map[string]bool{}
 	dependencyIndexes := map[string]int{}
-	projectRoots := map[string]Store{projectID: s}
+	projectRoots := map[string]ownershipSource{projectID: {root: s.root, list: Roadmaps(s.root, s.files).List}}
 	snapshotRevisions := map[string]string{}
 	if revision != "" {
 		snapshotRevisions[projectID] = revision
@@ -348,11 +348,12 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			continue
 		}
 		source = resolver.withSpecSnapshot(proven.Project, source)
-		projectRoots[proven.Project] = source
-		source.FederatedProjectID = proven.Project
-		source.FederatedResolver = &resolver
+		projectRoots[proven.Project] = ownershipSource{root: source.Root, list: Roadmaps(source.Root, source.FS).List}
+		source.Federation.ProjectID = proven.Project
+		source.Federation.Resolver = &resolver
+		catalogue := acceptanceCatalogueFor(source)
 		artifactValid := true
-		if err := verifyFederatedArtifactAtRevision(s.fsys(), source, proven, resolved); err != nil {
+		if err := catalogue.verifyAtRevision(s.files, proven, resolved); err != nil {
 			artifactValid = false
 			entry.ResolutionState = err.Error()
 			blocker := key + ":" + err.Error()
@@ -366,7 +367,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 		// sealed milestone or roadmap. External dependencies retain the explicit
 		// whole-repository pin checked below.
 		if proven.Project == projectID {
-			if stable := federatedArtifactLastChange(s.fsys(), source, proven); stable != "" {
+			if stable := catalogue.lastChange(s.files, proven); stable != "" {
 				entry.SourceRevision = stable
 			}
 			// Under an adopted closeout review policy a local milestone or
@@ -374,7 +375,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			// its members give it: the edge asks the terminal projection,
 			// along a chain that stops at a cycle (review round 6, N22).
 			if statusDone && graphValid && !s.indexMaterial && (proven.Kind == "milestone" || proven.Kind == "roadmap") {
-				if adopted, err := s.closeoutReviewPolicyAdopted(); err != nil || adopted && !s.localScopeClosed(localFederatedScope(proven)) {
+				if adopted, err := closeoutReviewPolicyAdopted(s.root, s.files); err != nil || adopted && !s.closed(localFederatedScope(proven)) {
 					report.Blockers = append(report.Blockers, key+":closeout-not-terminal")
 				}
 			}
@@ -385,7 +386,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			// recursively asking each side of a cycle for its review would never
 			// converge.
 			gitlinkValid := true
-			pin, pinErr := FederatedProjectTrustForIn(s.fsys(), source.Root, proven.Project)
+			pin, pinErr := FederatedProjectTrustForIn(s.files, source.Root, proven.Project)
 			if pinErr != nil {
 				entry.ResolutionState = pinErr.Error()
 				report.Blockers = append(report.Blockers, key+":"+entry.ResolutionState)
@@ -409,7 +410,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 					if proven.Project == item.parent {
 						// This edge remains inside the selected source repository;
 						// its local artifacts inherit that repository's pin.
-					} else if parentStore, parentErr := resolver.Roots.StoreFor(item.parent); parentErr != nil || !federatedGitlinkMatchesIn(s.fsys(), parentStore, source, resolved.Revision) {
+					} else if parentStore, parentErr := resolver.Roots.StoreFor(item.parent); parentErr != nil || !federatedGitlinkMatchesIn(s.files, parentStore.Root, source.Root, resolved.Revision) {
 						gitlinkValid = false
 						if parentErr != nil {
 							entry.ResolutionState = projectResolutionState(parentErr)
@@ -423,7 +424,7 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			accepted, trusted := policy.TrustedProjects[proven.Project]
 			proofInputsReady := graphValid && statusDone && artifactValid && pinErr == nil && policy.Enabled && trusted && accepted == pin && gitlinkValid
 			if proofInputsReady {
-				bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, proofBlockers := federatedSourceProof(s.fsys(), source, proven, resolved.Revision)
+				bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, proofBlockers := federatedProofFor(source).prove(s.files, proven, resolved.Revision)
 				entry.ReviewBundleID, entry.ReviewBundleDigest = bundleID, bundleDigest
 				entry.ImplementationDigest, entry.PlanDigest = subjectDigest, planDigest
 				entry.GoverningContracts, entry.Evidence = contracts, evidence
@@ -443,41 +444,49 @@ func (s Store) federatedAcceptance(projectID string, coordinator ArtifactRef, ed
 			continue
 		}
 		root, ok := projectRoots[project]
-		if ok && gitHeadAtRootIn(s.fsys(), root.Root, federatedAcceptanceProducer) != selected {
+		if ok && gitHeadAtRootIn(s.files, root.root, federatedAcceptanceProducer) != selected {
 			report.Blockers = append(report.Blockers, "source-snapshot-changed-during-resolution:"+project)
 		}
 	}
-	report.Blockers = append(report.Blockers, federatedOwnershipConflicts(s.fsys(), projectRoots, resolver)...)
+	report.Blockers = append(report.Blockers, federatedOwnershipConflicts(projectRoots, resolver)...)
 	report = fedcap.Finalize(report)
 	return report, nil
 }
 
-func federatedArtifactLastChange(files Files, source Store, identity ArtifactRef) string {
+func (source acceptanceCatalogue) artifactPath(files Files, identity ArtifactRef) string {
 	var path string
 	if identity.Kind == "spec" {
-		sp, err := Specs(source).Get(identity.Slug)
+		sp, err := source.spec(identity.Slug)
 		if err != nil {
 			return ""
 		}
 		path = sp.Path
 	} else {
-		rm, err := Roadmaps(source).Get(identity.Slug)
+		rm, err := source.roadmap(identity.Slug)
 		if err != nil {
 			return ""
 		}
 		path = rm.Path
 	}
-	rel, err := filepath.Rel(source.Root, path)
+	rel, err := filepath.Rel(source.root, path)
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return ""
 	}
 	rel = filepath.ToSlash(rel)
-	if err := ValidateArtifactPathIn(files, source.Root, rel, false); err != nil {
+	if err := ValidateArtifactPathIn(files, source.root, rel, false); err != nil {
 		return ""
 	}
-	out, err := captureFederatedGit(files, source.Root, "log", "-1", "--format=%H", "--", rel)
+	return rel
+}
+
+func (source acceptanceCatalogue) lastChange(files Files, identity ArtifactRef) string {
+	rel := source.artifactPath(files, identity)
+	if rel == "" {
+		return ""
+	}
+	out, err := captureFederatedGit(files, source.root, "log", "-1", "--format=%H", "--", rel)
 	if err != nil {
-		markFederatedGitReadUnknown(files, source.Root, "federated artifact history could not be read")
+		markFederatedGitReadUnknown(files, source.root, "federated artifact history could not be read")
 		return ""
 	}
 	return strings.TrimSpace(string(out))
@@ -520,33 +529,15 @@ func collectFederatedRoadmapEdges(project string, rm *Roadmap) []federatedRoadma
 
 const federatedSourceUncommitted = "source-artifact-uncommitted"
 
-func verifyFederatedArtifactAtRevision(files Files, source Store, identity ArtifactRef, resolved ArtifactResolution) error {
+func (source acceptanceCatalogue) verifyAtRevision(files Files, identity ArtifactRef, resolved ArtifactResolution) error {
 	if resolved.Revision == "" {
 		return fmt.Errorf("source-revision-unavailable")
 	}
-	var path string
-	if identity.Kind == "spec" {
-		sp, err := Specs(source).Get(identity.Slug)
-		if err != nil {
-			return fmt.Errorf("unavailable-artifact")
-		}
-		path = sp.Path
-	} else {
-		rm, err := Roadmaps(source).Get(identity.Slug)
-		if err != nil {
-			return fmt.Errorf("unavailable-artifact")
-		}
-		path = rm.Path
-	}
-	rel, err := filepath.Rel(source.Root, path)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
+	rel := source.artifactPath(files, identity)
+	if rel == "" {
 		return fmt.Errorf("unavailable-artifact")
 	}
-	rel = filepath.ToSlash(rel)
-	if err := ValidateArtifactPathIn(files, source.Root, rel, false); err != nil {
-		return fmt.Errorf("unavailable-artifact")
-	}
-	committed, err := captureFederatedGit(files, source.Root, "show", resolved.Revision+":"+rel)
+	committed, err := captureFederatedGit(files, source.root, "show", resolved.Revision+":"+rel)
 	if err != nil {
 		return fmt.Errorf("source-revision-unavailable")
 	}
@@ -557,25 +548,25 @@ func verifyFederatedArtifactAtRevision(files Files, source Store, identity Artif
 	return nil
 }
 
-func federatedGitlinkMatchesIn(files Files, parent, child Store, revision string) bool {
-	top, err := captureFederatedGit(files, child.Root, "rev-parse", "--show-toplevel")
+func federatedGitlinkMatchesIn(files Files, parent, child string, revision string) bool {
+	top, err := captureFederatedGit(files, child, "rev-parse", "--show-toplevel")
 	if err != nil {
-		markFederatedGitReadUnknown(files, child.Root, "federated child Git root could not be identified")
+		markFederatedGitReadUnknown(files, child, "federated child Git root could not be identified")
 		return true // sibling checkouts have no consumer gitlink to compare.
 	}
-	if !sameProjectRoot(files, child.Root, strings.TrimSpace(string(top))) {
+	if !sameProjectRoot(files, child, strings.TrimSpace(string(top))) {
 		return true // sibling checkouts have no consumer gitlink to compare.
 	}
-	parentTop, err := captureFederatedGit(files, parent.Root, "rev-parse", "--show-toplevel")
+	parentTop, err := captureFederatedGit(files, parent, "rev-parse", "--show-toplevel")
 	if err != nil {
-		markFederatedGitReadUnknown(files, parent.Root, "federated parent Git root could not be identified")
+		markFederatedGitReadUnknown(files, parent, "federated parent Git root could not be identified")
 		return true
 	}
-	if !sameProjectRoot(files, parent.Root, strings.TrimSpace(string(parentTop))) {
+	if !sameProjectRoot(files, parent, strings.TrimSpace(string(parentTop))) {
 		return true
 	}
-	parentReal, err1 := files.EvalSymlinks(parent.Root)
-	childReal, err2 := files.EvalSymlinks(child.Root)
+	parentReal, err1 := files.EvalSymlinks(parent)
+	childReal, err2 := files.EvalSymlinks(child)
 	if err1 != nil || err2 != nil {
 		return false
 	}
@@ -583,7 +574,7 @@ func federatedGitlinkMatchesIn(files Files, parent, child Store, revision string
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return true // sibling project, explicitly selected in Roots.
 	}
-	listing, err := captureFederatedGit(files, parent.Root, "ls-tree", "HEAD", "--", filepath.ToSlash(rel))
+	listing, err := captureFederatedGit(files, parent, "ls-tree", "HEAD", "--", filepath.ToSlash(rel))
 	if err != nil {
 		return false
 	}
@@ -595,11 +586,11 @@ func federatedGitlinkMatchesIn(files Files, parent, child Store, revision string
 }
 
 // federatedGitlinkMatches reads the filesystem directly; federatedGitlinkMatchesIn reads the operation's files.
-func federatedGitlinkMatches(parent, child Store, revision string) bool {
+func federatedGitlinkMatches(parent, child string, revision string) bool {
 	return federatedGitlinkMatchesIn(NativeFiles(), parent, child, revision)
 }
 
-// federatedSourceProofResult is what federatedSourceProof answers.
+// federatedSourceProofResult is what the source proof reader returns.
 type federatedSourceProofResult struct {
 	BundleID, BundleDigest, SubjectDigest, PlanDigest string
 	Contracts                                         []string
@@ -607,19 +598,32 @@ type federatedSourceProofResult struct {
 	Blockers                                          []string
 }
 
-// federatedSourceProof proves one federated dependency from its source's
+type federatedProofReader struct {
+	root     string
+	closeout func(string) (CloseoutState, error)
+	verify   func(string) (ReviewBundleVerification, error)
+	sealed   func(*ReviewBundle) bool
+	spec     func(string) (*Spec, error)
+}
+
+func federatedProofFor(s Store) federatedProofReader {
+	return federatedProofReader{root: s.Root, closeout: Closeouts(s).GetCloseoutState,
+		verify: Verification(s).VerifyReviewBundle, sealed: closeoutMembersFor(s).sealedDeclarationHolds, spec: Specs(s).Get}
+}
+
+// prove verifies one federated dependency from its source's
 // review. A closeout asks it for the same dependency from several roadmaps
 // (64 proofs, 39 distinct, in one harne8 closeout); within one read-view
 // operation the answer is a function of that operation's reads, so it is
 // computed once per operation and producer, like the review ledger (spec
 // pose-federated-source-proof-is-computed-once-per-operation).
-func federatedSourceProof(files Files, source Store, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
+func (source federatedProofReader) prove(files Files, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
 	// The key holds the whole identity, every field of it, so two scopes that
 	// differ in any field (two milestones of one roadmap) are proved apart
 	// (review F2).
-	key := "federated-source-proof\x00" + filepath.Clean(source.Root) + "\x00" + fmt.Sprintf("%#v", identity) + "\x00" + pinnedRevision
+	key := "federated-source-proof\x00" + filepath.Clean(source.root) + "\x00" + fmt.Sprintf("%#v", identity) + "\x00" + pinnedRevision
 	result, _, memoErr := memoizedLedgerRead(files, key, func() (federatedSourceProofResult, error) {
-		bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, blockers := computeFederatedSourceProof(files, source, identity, pinnedRevision)
+		bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, blockers := source.compute(files, identity, pinnedRevision)
 		return federatedSourceProofResult{bundleID, bundleDigest, subjectDigest, planDigest, contracts, evidence, blockers}, nil
 	})
 	if memoErr != nil {
@@ -629,11 +633,11 @@ func federatedSourceProof(files Files, source Store, identity ArtifactRef, pinne
 	return result.BundleID, result.BundleDigest, result.SubjectDigest, result.PlanDigest, result.Contracts, result.Evidence, result.Blockers
 }
 
-// computeFederatedSourceProof reads the source's closeout state and review
+// compute reads the source's closeout state and review
 // and proves the dependency from them.
-func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
+func (source federatedProofReader) compute(files Files, identity ArtifactRef, pinnedRevision string) (string, string, string, string, []string, []FederatedDependencyEvidence, []string) {
 	scope := localFederatedScope(identity)
-	state, err := source.GetCloseoutState(scope)
+	state, err := source.closeout(scope)
 	if err != nil || !state.Terminal {
 		return "", "", "", "", nil, nil, []string{scope + ":source-closeout-not-terminal"}
 	}
@@ -649,19 +653,19 @@ func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef
 		}
 		return "closeout-receipt:" + scope, "sha256:" + digestHex(raw), receipt.SubjectDigest, receipt.PolicyDigest, nil, nil, nil
 	}
-	verification, err := source.VerifyReviewBundle(scope)
+	verification, err := source.verify(scope)
 	// A milestone its roadmap declares has no review of its own: what a consumer can
 	// hold is the review of that roadmap, which sealed the declaration.
 	if err == nil && identity.Kind == "milestone" && strings.HasPrefix(verification.ApprovalOrigin, "declared:") {
-		verification, err = source.VerifyReviewBundle("roadmap:" + identity.Slug)
+		verification, err = source.verify("roadmap:" + identity.Slug)
 	}
-	if err != nil || !verification.Fresh || !verification.Approved || verification.Bundle == nil || verification.Attestation == nil || !source.sealedDeclarationHolds(verification.Bundle) {
+	if err != nil || !verification.Fresh || !verification.Approved || verification.Bundle == nil || verification.Attestation == nil || !source.sealed(verification.Bundle) {
 		return "", "", "", "", nil, nil, []string{scope + ":source-review-not-approved"}
 	}
 	bundle := verification.Bundle
-	eligible := federatedSourceEvidenceEligibilityIn(files, source.Root, pinnedRevision, bundle.Payload.Subject.Head)
+	eligible := federatedSourceEvidenceEligibilityIn(files, source.root, pinnedRevision, bundle.Payload.Subject.Head)
 	if identity.Kind == "spec" {
-		spec, err := Specs(source).Get(identity.Slug)
+		spec, err := source.spec(identity.Slug)
 		if err != nil {
 			return "", "", "", "", nil, nil, []string{scope + ":unavailable-artifact"}
 		}
@@ -669,7 +673,7 @@ func computeFederatedSourceProof(files Files, source Store, identity ArtifactRef
 		if err != nil || len(targets) == 0 {
 			return bundle.BundleID, bundle.BundleDigest, bundle.Payload.Subject.ImplementationDigest, bundle.Payload.Plan.PlanDigest, bundle.Payload.GoverningContracts, nil, []string{scope + ":source-delivery-target-missing"}
 		}
-		profiles, err := loadFederatedDeliveryProfiles(files, source.Root)
+		profiles, err := loadFederatedDeliveryProfiles(files, source.root)
 		if err != nil {
 			return bundle.BundleID, bundle.BundleDigest, bundle.Payload.Subject.ImplementationDigest, bundle.Payload.Plan.PlanDigest, bundle.Payload.GoverningContracts, nil, []string{scope + ":source-delivery-profile-unavailable"}
 		}
@@ -775,11 +779,16 @@ func loadFederatedDeliveryProfiles(files Files, root string) (map[string]Deliver
 	return matrix.DeliveryProfiles, nil
 }
 
-func federatedOwnershipConflicts(files Files, projectRoots map[string]Store, resolver ArtifactResolver) []string {
+type ownershipSource struct {
+	root string
+	list func() ([]Roadmap, error)
+}
+
+func federatedOwnershipConflicts(projectRoots map[string]ownershipSource, resolver ArtifactResolver) []string {
 	owners := map[string]string{}
 	blockers := []string{}
-	for project, store := range projectRoots {
-		roadmaps, err := Roadmaps(store).List()
+	for project, source := range projectRoots {
+		roadmaps, err := source.list()
 		if err != nil {
 			blockers = append(blockers, "federated-ownership-unavailable:"+project)
 			continue

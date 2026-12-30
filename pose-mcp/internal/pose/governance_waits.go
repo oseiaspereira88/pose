@@ -40,17 +40,17 @@ type WaitDistribution struct {
 
 // GovernanceWaits reads action request journals. Open requests are measured
 // up to now and labelled open.
-func (s Store) GovernanceWaits(now time.Time) (GovernanceWaitReport, error) {
+func (s GovernanceReader) GovernanceWaits(now time.Time) (GovernanceWaitReport, error) {
 	report := GovernanceWaitReport{SchemaVersion: 2, ByCause: map[string]float64{},
 		Limitations: []string{
 			"age, attributed waiting and known blocking are different measures; none is inactivity",
 			"only action requests are timed; waits recorded nowhere stay unknown",
 		}}
-	views, err := s.ListActionRequests()
+	views, err := s.actions()
 	if err != nil {
 		return report, err
 	}
-	report.Work = s.workVolume()
+	report.Work = workVolume(s.root, s.files, s.debt)
 	return governanceWaitsFrom(report, views, now), nil
 }
 
@@ -109,13 +109,13 @@ type GovernanceReworkReport struct {
 }
 
 // GovernanceRework reads sealed bundles and their attestations.
-func (s Store) GovernanceRework() (GovernanceReworkReport, error) {
+func (s GovernanceReader) GovernanceRework() (GovernanceReworkReport, error) {
 	report := GovernanceReworkReport{SchemaVersion: 1, BundleSupersessions: map[string]int{}, AttestationRework: map[string]int{},
 		Limitations: []string{
 			"many review operations are not a sign of bad governance; a superseded bundle often means a gate found something",
 			"an earlier attestation is checked against today's policy; a cause the records do not show stays unknown",
 		}}
-	bundlesRead, err := s.ReadReviewBundles("")
+	bundlesRead, err := s.archive.ReadReviewBundles("")
 	if err != nil {
 		return report, err
 	}
@@ -129,7 +129,7 @@ func (s Store) GovernanceRework() (GovernanceReworkReport, error) {
 	}
 	// One read of every attestation, grouped by bundle: listing per bundle
 	// rereads the whole directory each time.
-	attestationsRead, err := s.ReadReviewAttestations("")
+	attestationsRead, err := s.archive.ReadReviewAttestations("")
 	if err != nil {
 		return report, err
 	}
@@ -180,7 +180,7 @@ func (s Store) GovernanceRework() (GovernanceReworkReport, error) {
 				switch {
 				case earlier.Decision == "changes-requested" || earlier.Decision == "rejected":
 					report.AttestationRework["review-disagreement"]++
-				case len(s.validateBundleAttestation(bundle, earlier)) > 0:
+				case len(validateBundleAttestation(s.validate, bundle, earlier)) > 0:
 					report.AttestationRework["invalid-attestation"]++
 				default:
 					report.AttestationRework["unknown"]++

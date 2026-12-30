@@ -54,6 +54,9 @@ func livePolicyFields(source string) (map[string]bool, error) {
 	}
 	isPolicy := func(expr ast.Expr) bool {
 		if call, ok := expr.(*ast.CallExpr); ok {
+			if fn, ok := ast.Unparen(call.Fun).(*ast.Ident); ok && fn.Name == "loadReviewPolicy" && fn.Obj == nil {
+				return true
+			}
 			if method, ok := call.Fun.(*ast.SelectorExpr); ok && method.Sel.Name == "loadReviewPolicy" {
 				return true
 			}
@@ -180,5 +183,19 @@ func TestLivePolicyReadsFollowAliasesAndIgnoreText(t *testing.T) {
 	}
 	if _, err := livePolicyFields("func broken("); err == nil {
 		t.Fatal("malformed source accepted")
+	}
+}
+
+func TestLivePolicyReadsExtractedReader(t *testing.T) {
+	fields, err := livePolicyFields(`func check(){
+ p,_,_:=loadReviewPolicy(root,files)
+ alias:=p
+ _=alias.Unsealed
+ loadReviewPolicy:=func() Policy{return Policy{}}
+ local:=loadReviewPolicy()
+ _=local.Shadow
+ }`)
+	if err != nil || len(fields) != 1 || !fields["Unsealed"] {
+		t.Fatal(fields, err)
 	}
 }

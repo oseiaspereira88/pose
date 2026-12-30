@@ -25,7 +25,7 @@ func TestAnUnsearchableSpecFolderIsSaid(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { os.Chmod(dir, 0o755) })
-	need, err := Store{Root: root}.SpecNeedFor("tree", []string{"lib/x.go"})
+	need, err := Needs(Store{Root: root}).SpecNeedFor("tree", []string{"lib/x.go"})
 	if err != nil {
 		t.Fatal(err)
 	}

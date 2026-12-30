@@ -45,7 +45,7 @@ func TestNoAttestationNamesAnUnsealedLimit(t *testing.T) {
 	bundle := ReviewBundle{BundleID: "rvb-x"}
 	bundle.Payload.Plan.AcceptedLimits = []ReviewAcceptedLimit{{ID: "L1", Text: "x"}}
 	att := ReviewAttestation{Decision: "changes-requested", Findings: []ReviewFinding{{ID: "n1", Disposition: "within-limit", Limit: "L9"}, {ID: "n2", Disposition: "within-limit", Limit: "L1"}}}
-	got := strings.Join(Store{Root: t.TempDir()}.reviewApprovalAdmissionBlockers(bundle, att, time.Now()), ";")
+	got := strings.Join(reviewPreparationFor(Store{Root: t.TempDir()}).reviewApprovalAdmissionBlockers(bundle, att, time.Now()), ";")
 	if !strings.Contains(got, "n1 is within-limit") || strings.Contains(got, "n2") {
 		t.Fatalf("a non-approving attestation: %s", got)
 	}
@@ -99,7 +99,7 @@ func TestAcceptedLimitProblemsAreBoundedInSize(t *testing.T) {
 func TestThePreviewRefusesAnUnsealedLimitForAnyDecision(t *testing.T) {
 	f := resumableRunFixture(t)
 	att := ReviewAttestation{BundleID: f.run.BundleID, Decision: "changes-requested", Findings: []ReviewFinding{{ID: "n1", Severity: "low", Disposition: "within-limit", Limit: "L9", Action: "x", Rationale: "y"}}}
-	if got := strings.Join(f.store.PreflightReviewAttestation(att, time.Now()), ";"); !strings.Contains(got, "did not seal") {
+	if got := strings.Join(Attestations(f.store).PreflightReviewAttestation(att, time.Now()), ";"); !strings.Contains(got, "did not seal") {
 		t.Fatalf("the preview of a non-approving attestation: %q", got)
 	}
 }

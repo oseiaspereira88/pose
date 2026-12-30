@@ -29,14 +29,14 @@ func TestCriterionReuseTakesTheSealedGate(t *testing.T) {
 		BundleID: "rvb-x", BundleDigest: "sha256:x", State: "sealed",
 		Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: "spec:alpha"}},
 	}
-	blockers := strings.Join(store.validateBundleAttestationWith(forbidden, att, true), "; ")
+	blockers := strings.Join(attestationChecksFor(store).validateBundleAttestationWith(forbidden, att, true), "; ")
 	if !strings.Contains(blockers, "reuse is not permitted by the bundle's sealed gates") {
 		t.Errorf("a bundle whose gates forbid reuse accepted it: %s", blockers)
 	}
 
 	permitted := forbidden
 	permitted.Payload.Gates = &ReviewBundleGates{AllowCriterionReuse: true}
-	blockers = strings.Join(store.validateBundleAttestationWith(permitted, att, true), "; ")
+	blockers = strings.Join(attestationChecksFor(store).validateBundleAttestationWith(permitted, att, true), "; ")
 	if strings.Contains(blockers, "reuse is not permitted") {
 		t.Errorf("a bundle whose gates permit reuse refused it: %s", blockers)
 	}
@@ -60,7 +60,7 @@ func TestReuseIgnoresThePolicyOnDisk(t *testing.T) {
 		Decision: "approved", AttestedAt: "2026-09-10T12:00:00Z", Reviewer: "agent:x",
 		ReusedFrom: []ReviewAttestationReuse{{Criterion: "c1", InputDigest: "sha256:d"}},
 	}
-	blockers := strings.Join(store.validateBundleAttestationWith(bundle, att, true), "; ")
+	blockers := strings.Join(attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true), "; ")
 	if !strings.Contains(blockers, "reuse is not permitted by the bundle's sealed gates") {
 		t.Errorf("a policy enabling reuse today legitimised an attestation sealed without it: %s", blockers)
 	}
@@ -84,7 +84,7 @@ func TestSigningRequirementStaysLive(t *testing.T) {
 		AttestationID: "rva-x", BundleID: "rvb-x", BundleDigest: "sha256:x",
 		Decision: "approved", AttestedAt: "2026-09-10T12:00:00Z", Reviewer: "agent:x",
 	}
-	if blockers := store.validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
+	if blockers := attestationChecksFor(store).validateBundleAttestationWith(bundle, att, true); len(blockers) == 0 {
 		t.Error("an unsigned attestation passed under a policy requiring signatures")
 	}
 }

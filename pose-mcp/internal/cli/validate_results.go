@@ -111,16 +111,16 @@ func publishCanonicalValidationJSON(root, relative, expectedPolicyPath string, r
 }
 
 func publishCanonicalValidationJSONIn(store posemodel.Store, relative, expectedPolicyPath string, run validationRunResult) error {
-	return store.WithGovernanceWriteGuardForProjects("validate.publish-results", nil, func(store posemodel.Store) error {
-		policy, err := posemodel.LoadDeliveryPolicyIn(store.FS, store.Root)
+	return posemodel.WithGovernanceWriteGuardForProjects(store, "validate.publish-results", nil, posemodel.GuardedFiles(func(root string, files posemodel.Files) error {
+		policy, err := posemodel.LoadDeliveryPolicyIn(files, root)
 		if err != nil {
 			return err
 		}
-		return valcap.PublishResult(store.Root, relative, expectedPolicyPath, policy.ResultsPath, run, posemodel.OpenInstanceDir, beforeResultsPublished, func(dir *os.Root, target string, payload []byte) error {
-			_, err := posemodel.ValidationOutput(payload, true).PromoteValidation(store.FS, dir, target, payload)
+		return valcap.PublishResult(root, relative, expectedPolicyPath, policy.ResultsPath, run, posemodel.OpenInstanceDir, beforeResultsPublished, func(dir *os.Root, target string, payload []byte) error {
+			_, err := posemodel.ValidationOutput(payload, true).PromoteValidation(files, dir, target, payload)
 			return err
 		})
-	})
+	}))
 }
 
 // beforeResultsPublished is a test seam between the results directory's

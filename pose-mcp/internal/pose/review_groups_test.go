@@ -48,14 +48,14 @@ func TestReviewGroupThreadContinuesOnlyAContinuableSession(t *testing.T) {
 	} {
 		plan := base()
 		tc.edit(&plan)
-		if err := s.planGroupThread(&plan); err != nil {
+		if err := Rounds(s).planGroupThread(&plan); err != nil {
 			t.Fatalf("%s: %v", name, err)
 		}
 		if plan.thread == nil || plan.thread.Mode != ReviewThreadNew || plan.session != "" || !strings.Contains(plan.thread.Reason, tc.reason) || !strings.HasPrefix(plan.thread.Reason, "review group g1") {
 			t.Errorf("%s: thread=%+v session=%q", name, plan.thread, plan.session)
 		}
 	}
-	if _, err := s.PlanReviewDispatchInGroup("spec:x", ReviewBriefKindReview, "", "sol", &ReviewGroupMember{Group: "Not A Slug"}); err == nil || !strings.Contains(err.Error(), "not a slug") {
+	if _, err := DispatchPlans(s).PlanReviewDispatchInGroup("spec:x", ReviewBriefKindReview, "", "sol", &ReviewGroupMember{Group: "Not A Slug"}); err == nil || !strings.Contains(err.Error(), "not a slug") {
 		t.Fatalf("a bad group name was planned: %v", err)
 	}
 }
@@ -136,7 +136,7 @@ func TestReviewGroupThreadSameScope(t *testing.T) {
 	prior := ReviewRun{RunID: "rrn-a", BundleID: "rvb-a", Scope: "spec:x", Status: ReviewRunCompleted, Vendor: "openai", Adapter: "sol"}
 	plan := DispatchPlan{Adapter: "sol", Config: ReviewerAdapter{Vendor: "openai"}, Bundle: ReviewBundle{BundleID: "rvb-b"}, Brief: ReviewBrief{Scope: "spec:x"}, round: 1,
 		group: &ReviewGroupMember{Group: "g1", Prior: &prior}}
-	if err := s.planGroupThread(&plan); err != nil || plan.thread.Mode != ReviewThreadNew || !strings.Contains(plan.thread.Reason, "same scope") {
+	if err := Rounds(s).planGroupThread(&plan); err != nil || plan.thread.Mode != ReviewThreadNew || !strings.Contains(plan.thread.Reason, "same scope") {
 		t.Fatalf("same scope: %v %+v", err, plan.thread)
 	}
 }
@@ -259,17 +259,17 @@ func TestCancelledEscalationAndRealignedMarker(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	ctx, cancel := stdcontext.WithCancel(stdcontext.Background())
 	cancel()
-	if id, err := s.EscalateDelegatedReviewContext(ctx, ActionRequest{}, EscalationAgentsUnavailable, "q", "c", nil, time.Now()); id != "" || !errors.Is(err, stdcontext.Canceled) {
+	if id, err := DelegationFor(s).EscalateDelegatedReviewContext(ctx, ActionRequest{}, EscalationAgentsUnavailable, "q", "c", nil, time.Now()); id != "" || !errors.Is(err, stdcontext.Canceled) {
 		t.Fatalf("a cancelled escalation opened %q: %v", id, err)
 	}
 	run := ReviewRun{AttemptID: "rat-" + strings.Repeat("7", 64), Scope: "spec:b", BundleID: "rvb-b", Adapter: "sol", Purpose: DelegationPurposeReview, StartedAt: time.Now().UTC().Format(time.RFC3339Nano),
 		Thread: &ReviewThread{Round: 1, Mode: ReviewThreadContinued, From: "rrn-0123456789abcdef"}}
-	stop, _, err := s.markDelegationActive(run, func() {})
+	stop, _, err := markDelegationActive(s.Root, run, func() {})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer stop()
-	if err := s.setDelegationMarkerContinuation(run.AttemptID, ""); err != nil {
+	if err := setDelegationMarkerContinuation(s.Root, run.AttemptID, ""); err != nil {
 		t.Fatal(err)
 	}
 	dir, _ := resolveDelegationActiveDir(s.Root, false)

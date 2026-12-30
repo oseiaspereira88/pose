@@ -51,7 +51,7 @@ func TestARequestForChangesConcludesOverLocalEdits(t *testing.T) {
 	}
 	run := dispatchConclusion(t, f, "changes requested over local edits")
 	defer editSealedSubject(t, f)()
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Decision != "changes-requested" {
 		t.Fatalf("a request for changes was refused over local edits: %+v %v", conclusion, err)
 	}
@@ -68,15 +68,15 @@ func TestAnApprovalOverLocalEditsIsNotRecordedAndConcludesLater(t *testing.T) {
 	}
 	run := dispatchConclusion(t, f, "approval over local edits")
 	restore := editSealedSubject(t, f)
-	refused, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	refused, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || refused.State != ReviewConclusionRefused || !strings.Contains(strings.Join(refused.Reasons, ";"), "not recorded") {
 		t.Fatalf("an approval over local edits: %+v %v", refused, err)
 	}
-	if existing, _ := f.store.ReadReviewConclusion(run.RunID); existing != nil {
+	if existing, _ := Conclusions(f.store).ReadReviewConclusion(run.RunID); existing != nil {
 		t.Fatalf("the refusal over local edits was recorded: %+v", existing)
 	}
 	restore()
-	conclusion, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	conclusion, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || conclusion.State != ReviewConclusionRecorded || conclusion.Attestation == "" {
 		t.Fatalf("the approval did not conclude once the tree matched: %+v %v", conclusion, err)
 	}

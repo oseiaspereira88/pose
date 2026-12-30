@@ -96,15 +96,15 @@ func viewDeliveryIntegrityGraphErr(owner string, raw []byte, fn func(DeliveryInt
 // ViewDeliveryIntegrity gives fn the delivery graph of the current index without a
 // copy (spec pose-bounded-isolated-graph-caches R1). fn is read-only: it must not
 // modify or retain the graph. The error is that of GetDeliveryIntegrity.
-func (s Store) ViewDeliveryIntegrity(fn func(DeliveryIntegrityGraph)) error {
-	raw, _, err := s.ReadIndex("delivery-integrity.json")
+func (s DeliveryReader) ViewDeliveryIntegrity(fn func(DeliveryIntegrityGraph)) error {
+	raw, _, err := s.readIndex("delivery-integrity.json")
 	if errors.Is(err, ErrIndexGenerationUnavailable) {
 		return err
 	}
 	if err != nil {
 		return fmt.Errorf("pose: delivery-integrity index not found; run `pose index`")
 	}
-	if err := viewDeliveryIntegrityGraphErr(s.Root, raw, fn); err != nil {
+	if err := viewDeliveryIntegrityGraphErr(s.root, raw, fn); err != nil {
 		return deliveryIndexError(err)
 	}
 	return nil

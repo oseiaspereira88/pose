@@ -43,13 +43,13 @@ func TestLedgerSelectionDistinctFilters(t *testing.T) {
 		base := selectionFixture(t, n)
 		for _, k := range []int{1, 8, 32} {
 			s := ledgerOperation(t, base)
-			files := &ledgerSelectionFiles{Files: s.fsys()}
+			files := &ledgerSelectionFiles{Files: FilesOrNative(s.FS)}
 			s.FS = files
 			var wg sync.WaitGroup
 			for j := range k {
 				wg.Go(func() {
 					for range 2 {
-						answer, err := s.ReadReviewAttestations(fmt.Sprintf("rvb-%016x", 1000+j))
+						answer, err := ReviewArchiveFor(s).ReadReviewAttestations(fmt.Sprintf("rvb-%016x", 1000+j))
 						if err != nil || len(answer.Attestations)+len(answer.Coverage.Losses) != 0 {
 							t.Errorf("n=%d k=%d: %v", n, k, err)
 						}
@@ -61,10 +61,10 @@ func TestLedgerSelectionDistinctFilters(t *testing.T) {
 				t.Fatalf("n=%d k=%d: %d source requests", n, k, got)
 			}
 			// A matching but invalid payload must go through the canonical loader.
-			if _, err := s.ReadReviewAttestations("rvb-0000000000000000"); err == nil {
+			if _, err := ReviewArchiveFor(s).ReadReviewAttestations("rvb-0000000000000000"); err == nil {
 				t.Fatal("accepted header as proof")
 			}
-			view, _ := governanceReadViewFromFiles(s.fsys())
+			view, _ := governanceReadViewFromFiles(FilesOrNative(s.FS))
 			audit := view.operation.audit()
 			if len(audit.ChangedPaths)+len(audit.UnknownProducers) != 0 {
 				t.Fatalf("audit: %+v", audit)
@@ -91,11 +91,11 @@ func TestLedgerSelectionCoverage(t *testing.T) {
 		}
 		scoped := ledgerOperation(t, s)
 		for _, id := range []string{"other", bundle.BundleID, ""} {
-			fresh, err := s.ReadReviewAttestations(id)
+			fresh, err := ReviewArchiveFor(s).ReadReviewAttestations(id)
 			if err != nil || len(fresh.Coverage.Losses) != 4 {
 				t.Fatal(id, err, fresh.Coverage)
 			}
-			got, err := scoped.ReadReviewAttestations(id)
+			got, err := ReviewArchiveFor(scoped).ReadReviewAttestations(id)
 			if err != nil || !reflect.DeepEqual(got, fresh) {
 				t.Fatal(id, err, "selection differs")
 			}
@@ -106,7 +106,7 @@ func TestLedgerSelectionCoverage(t *testing.T) {
 			if len(got.Attestations) > 0 {
 				got.Attestations[0].BundleID = "mutated"
 			}
-			again, err := scoped.ReadReviewAttestations(id)
+			again, err := ReviewArchiveFor(scoped).ReadReviewAttestations(id)
 			if err != nil || !reflect.DeepEqual(again, fresh) {
 				t.Fatal("caller changed memo")
 			}
@@ -116,11 +116,11 @@ func TestLedgerSelectionCoverage(t *testing.T) {
 
 func TestLedgerSelectionAuditAndIsolation(t *testing.T) {
 	s := selectionFixture(t, 8)
-	base, view := s.beginGovernanceReadView()
+	base, view := beginGovernanceReadView(s)
 	counts := countLedgerComputations(t)
 	for _, producer := range []string{"first", "second"} {
-		scoped := base.withGovernanceReadView(view, producer)
-		if _, err := scoped.ReadReviewAttestations("absent"); err != nil {
+		scoped := view.bindProducer(base, producer)
+		if _, err := ReviewArchiveFor(scoped).ReadReviewAttestations("absent"); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -133,12 +133,12 @@ func TestLedgerSelectionAuditAndIsolation(t *testing.T) {
 		t.Fatalf("append hidden: %+v", audit)
 	}
 	next := ledgerOperation(t, s)
-	got, err := next.ReadReviewAttestations("absent")
+	got, err := ReviewArchiveFor(next).ReadReviewAttestations("absent")
 	if err != nil || len(got.Coverage.Losses) != 1 {
 		t.Fatal("new operation reused old capture", err)
 	}
 	next.Root = t.TempDir()
-	if _, err := next.ReadReviewAttestations("absent"); err == nil {
+	if _, err := ReviewArchiveFor(next).ReadReviewAttestations("absent"); err == nil {
 		t.Fatal("reuse outside captured root")
 	}
 }
@@ -151,7 +151,7 @@ func TestLedgerSelectionBudget(t *testing.T) {
 		t.Fatal(err)
 	}
 	for _, budget := range []ledgerSelectionBudget{{1, 1024, 1024}, {2, 48, 1024}, {2, 1024, 48}} {
-		got, err := captureAttestationSelection(s.fsys(), dir, InstanceRel(s.Root, "review-attestations"), entries, budget)
+		got, err := captureAttestationSelection(FilesOrNative(s.FS), dir, InstanceRel(s.Root, "review-attestations"), entries, budget)
 		if !errors.Is(err, errLedgerSelectionLimit) || got.ids != nil || got.losses != nil {
 			t.Fatal("retained incomplete selection", err)
 		}
@@ -159,11 +159,11 @@ func TestLedgerSelectionBudget(t *testing.T) {
 	for i := range 2 {
 		storageFixture(t, s.Root, fmt.Sprintf("evidence/spec/example/rvb-%016x/bundle.json", i), "{}")
 	}
-	s.reviewView = &reviewOperationView{maxRecords: 1, maxInputBytes: 1024, maxRetainedText: 1024}
+	s.capture.view = &reviewOperationView{maxRecords: 1, maxInputBytes: 1024, maxRetainedText: 1024}
 	if result, err := Evidence(s).listKeyedEvidence(); !errors.Is(err, errLedgerSelectionLimit) || result.Bundles != nil {
 		t.Fatal("partial keyed index", err)
 	}
-	b := selectionBudget(Store{})
+	b := selectionBudget(nil)
 	if !b.take(10000, 128<<20, 8<<20) || b.take(1, 0, 0) {
 		t.Fatal("collection ceiling changed")
 	}
@@ -205,7 +205,7 @@ func TestLedgerSelectionPreservesEvidence(t *testing.T) {
 		for range 2 {
 			scoped := ledgerOperation(t, s)
 			for range 2 {
-				got, err := scoped.ReadReviewAttestations(bundle.BundleID)
+				got, err := ReviewArchiveFor(scoped).ReadReviewAttestations(bundle.BundleID)
 				if err != nil || len(got.Attestations) != 1 {
 					t.Fatal("read attestation", err)
 				}

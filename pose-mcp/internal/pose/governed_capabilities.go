@@ -138,8 +138,8 @@ func GovernedCapabilityAdopted(doc map[string]any, capability GovernedCapability
 
 // ParseReviewPolicyDocument runs the review-policy reader over raw bytes, so a
 // writer can refuse what the reader would refuse before writing it.
-func (s Store) ParseReviewPolicyDocument(raw []byte) (ReviewPolicy, error) {
-	return s.parseReviewPolicy(raw)
+func ParseReviewPolicyDocument(raw []byte) (ReviewPolicy, error) {
+	return parseReviewPolicy(raw)
 }
 
 func governedVersionSet(doc map[string]any, capability GovernedCapability) bool {

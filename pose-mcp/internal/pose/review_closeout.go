@@ -488,7 +488,7 @@ type CloseoutState struct {
 }
 
 func withGovernanceReviewReadView[T any](s Store, producer string, run func(Store) (T, error), attach func(*T, *ReadViewMetadata, governanceReadViewAudit)) (T, error) {
-	if governanceReviewReadViewFromFiles(s.fsys()) != nil {
+	if governanceReviewReadViewFromFiles(FilesOrNative(s.FS)) != nil {
 		// A closeout call may invoke ReviewCheck and child closeouts. They all
 		// participate in the caller's active view; only its owner finalizes it.
 		return run(s)
@@ -501,17 +501,21 @@ func withGovernanceReviewReadViewAttempt[T any](s Store, producer string, attemp
 		var zero T
 		return zero, err
 	}
-	base, view := s.beginGovernanceReadView()
-	store := base.withGovernanceReadView(view, producer).PinIndexes()
-	_, _ = captureGovernanceSourceRevision(store.fsys(), store.Root, producer)
+	base, view := beginGovernanceReadView(s)
+	store := PinIndexes(view.bindProducer(base, producer))
+	_, _ = captureGovernanceSourceRevision(FilesOrNative(store.FS), store.Root, producer)
 	result, operationErr := run(store)
 	audit := view.audit()
 	if attempt == 0 && governanceReviewAuditChanged(audit) {
 		// Discard the complete mixed attempt. Re-run once from a new view;
 		// the second attempt's changed or unknown closure remains visible.
-		return withGovernanceReviewReadViewAttempt(base.withoutGovernanceReadView(), producer, 1, run, attach)
+		return withGovernanceReviewReadViewAttempt(withoutGovernanceReadView(base), producer, 1, run, attach)
 	}
-	metadata := governanceReviewReadViewMetadata(store, view, audit)
+	project := store.Federation.ProjectID
+	if project == "" {
+		project = DefaultProjectIDIn(FilesOrNative(store.FS), store.Root)
+	}
+	metadata := governanceReviewReadViewMetadata(project, store.capture.snapshots.index, view, audit)
 	attach(&result, &metadata, audit)
 	return result, operationErr
 }
@@ -554,11 +558,7 @@ func governanceReviewReadViewFromFiles(files Files) *governanceReadView {
 	return nil
 }
 
-func governanceReviewReadViewMetadata(store Store, view *governanceReadView, audit governanceReadViewAudit) ReadViewMetadata {
-	project := store.FederatedProjectID
-	if project == "" {
-		project = DefaultProjectIDIn(store.fsys(), store.Root)
-	}
+func governanceReviewReadViewMetadata(project string, pin *IndexGenerationView, view *governanceReadView, audit governanceReadViewAudit) ReadViewMetadata {
 	revision, indexGeneration := "unknown", "legacy"
 	if view.operation != nil {
 		for _, root := range view.operation.roots {
@@ -571,10 +571,10 @@ func governanceReviewReadViewMetadata(store Store, view *governanceReadView, aud
 			}
 		}
 	}
-	if store.indexPin != nil {
-		switch store.indexPin.Status {
+	if pin != nil {
+		switch pin.Status {
 		case IndexGenerationCurrent:
-			indexGeneration = store.indexPin.Descriptor.GenerationID
+			indexGeneration = pin.Descriptor.GenerationID
 		case IndexGenerationUnavailable:
 			indexGeneration = "unknown"
 		}
@@ -670,9 +670,9 @@ func applyCloseoutReadView(state *CloseoutState, metadata *ReadViewMetadata, sco
 
 var reviewLineRE = regexp.MustCompile(`^-\s+([A-Za-z0-9._-]+)\s+\[([^]]+)\](?:\s+(.*))?$`)
 
-func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
-	path := InstancePath(s.Root, "policy/review.json")
-	raw, err := s.fsys().ReadFile(path)
+func loadReviewPolicy(projectRoot string, sourceFS Files) (ReviewPolicy, []byte, error) {
+	path := InstancePath(projectRoot, "policy/review.json")
+	raw, err := sourceFS.ReadFile(path)
 	if os.IsNotExist(err) {
 		return ReviewPolicy{}, nil, nil
 	}
@@ -682,17 +682,17 @@ func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
 	// Keep the observed read above for every consumer. Only the pure parse
 	// is shared, within this operation, project and producer. Each caller
 	// owns its maps, slices and convergence settings, even on the first hit.
-	if view, carrier := governanceReadViewFromFiles(s.fsys()); view != nil && view.operation != nil && carrier != nil {
+	if view, carrier := governanceReadViewFromFiles(sourceFS); view != nil && view.operation != nil && carrier != nil {
 		key := fmt.Sprintf("review-policy\x00%s\x00%x", path, sha256.Sum256(raw))
-		policy, _, err := memoizedLedgerRead(s.fsys(), key, func() (ReviewPolicy, error) {
-			return s.parseReviewPolicy(raw)
+		policy, _, err := memoizedLedgerRead(sourceFS, key, func() (ReviewPolicy, error) {
+			return parseReviewPolicy(raw)
 		})
 		if err != nil {
 			return ReviewPolicy{}, nil, err
 		}
 		return deepCopyValue(policy), raw, nil
 	}
-	policy, err := s.parseReviewPolicy(raw)
+	policy, err := parseReviewPolicy(raw)
 	if err != nil {
 		return ReviewPolicy{}, nil, err
 	}
@@ -703,7 +703,7 @@ func (s Store) loadReviewPolicy() (ReviewPolicy, []byte, error) {
 // protected-baseline comparison reads the governing policy from a revision
 // instead of the working tree, and it has to pass through exactly these gates:
 // a baseline admitted on weaker terms than the tree would be a second contract.
-func (s Store) parseReviewPolicy(raw []byte) (ReviewPolicy, error) {
+func parseReviewPolicy(raw []byte) (ReviewPolicy, error) {
 	var p ReviewPolicy
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return ReviewPolicy{}, fmt.Errorf("pose: invalid review policy: %w", err)
@@ -901,24 +901,35 @@ func validHumanAuthorityIssuerPin(pin string) bool {
 	return err == nil
 }
 
+// ReviewSettings reads policy, profiles and reviewer configuration in the operation's file view.
+type ReviewSettings struct {
+	Root string
+	FS   Files
+}
+
+// ReviewSettingsFor selects only the project and its file view.
+func ReviewSettingsFor(root string, fs Files) ReviewSettings {
+	return ReviewSettings{Root: root, FS: fs}
+}
+
 // GetReviewPolicy exposes the validated provider-neutral policy to command
 // frontends without allowing them to bypass its gates.
-func (s Store) GetReviewPolicy() (ReviewPolicy, error) {
-	policy, _, err := s.loadReviewPolicy()
+func (s ReviewSettings) GetReviewPolicy() (ReviewPolicy, error) {
+	policy, _, err := loadReviewPolicy(s.Root, FilesOrNative(s.FS))
 	return policy, err
 }
 
-func (s Store) loadReviewProfile(ref string) (ReviewProfile, []byte, error) {
+func loadReviewProfile(projectRoot string, sourceFS Files, ref string) (ReviewProfile, []byte, error) {
 	parts := strings.Split(ref, "@")
 	if len(parts) != 2 || ValidateSlug(parts[0]) != nil {
 		return ReviewProfile{}, nil, fmt.Errorf("pose: invalid review profile ref %q", ref)
 	}
-	path := filepath.Join(InstancePath(s.Root, "review-profiles"), parts[0]+".json")
-	raw, err := s.fsys().ReadFile(path)
+	path := filepath.Join(InstancePath(projectRoot, "review-profiles"), parts[0]+".json")
+	raw, err := sourceFS.ReadFile(path)
 	if err != nil {
 		return ReviewProfile{}, nil, fmt.Errorf("pose: reading review profile %q: %w", ref, err)
 	}
-	profile, err := s.parseReviewProfile(ref, raw)
+	profile, err := parseReviewProfile(projectRoot, sourceFS, ref, raw)
 	if err != nil {
 		return ReviewProfile{}, nil, err
 	}
@@ -927,7 +938,7 @@ func (s Store) loadReviewProfile(ref string) (ReviewProfile, []byte, error) {
 
 // ReviewProfileMigrationIssue projects a profile onto schema v2 for diagnostics.
 // It never rewrites the profile or changes the schema accepted by planning.
-func (s Store) ReviewProfileMigrationIssue(raw []byte) string {
+func (s ReviewSettings) ReviewProfileMigrationIssue(raw []byte) string {
 	var fields map[string]json.RawMessage
 	var profile ReviewProfile
 	if err := json.Unmarshal(raw, &fields); err != nil {
@@ -941,7 +952,7 @@ func (s Store) ReviewProfileMigrationIssue(raw []byte) string {
 	if err != nil {
 		return err.Error()
 	}
-	if _, err := s.parseReviewProfile(profile.Ref(), projected); err != nil {
+	if _, err := parseReviewProfile(s.Root, FilesOrNative(s.FS), profile.Ref(), projected); err != nil {
 		return err.Error()
 	}
 	return ""
@@ -950,7 +961,7 @@ func (s Store) ReviewProfileMigrationIssue(raw []byte) string {
 // parseReviewProfile validates profile bytes whatever their source. Rule and
 // evidence-class refs are still checked against the current tree, because a
 // baseline criterion whose rule no longer exists is a gap now, not then.
-func (s Store) parseReviewProfile(ref string, raw []byte) (ReviewProfile, error) {
+func parseReviewProfile(projectRoot string, sourceFS Files, ref string, raw []byte) (ReviewProfile, error) {
 	var p ReviewProfile
 	if err := json.Unmarshal(raw, &p); err != nil {
 		return ReviewProfile{}, fmt.Errorf("pose: invalid review profile %q: %w", ref, err)
@@ -974,7 +985,7 @@ func (s Store) parseReviewProfile(ref string, raw []byte) (ReviewProfile, error)
 		// profiles keep their historical namespaces so repositories that never
 		// opted into component-aware planning remain readable (spec R29).
 		if p.SchemaVersion == ReviewPolicySchemaVersion {
-			if err := s.validateReviewContractRefs(ref, c.Rules, c.EvidenceClasses); err != nil {
+			if err := validateReviewContractRefs(projectRoot, sourceFS, ref, c.Rules, c.EvidenceClasses); err != nil {
 				return ReviewProfile{}, err
 			}
 		}
@@ -1022,7 +1033,7 @@ func (s Store) parseReviewProfile(ref string, raw []byte) (ReviewProfile, error)
 		if !slugPattern.MatchString(tool.ID) || (tool.Requiredness != "" && tool.Requiredness != "recommended" && tool.Requiredness != "required") {
 			return ReviewProfile{}, fmt.Errorf("pose: invalid review tool %q in %s", tool.ID, ref)
 		}
-		if err := s.validateReviewContractRefs(ref, nil, tool.EvidenceClasses); err != nil {
+		if err := validateReviewContractRefs(projectRoot, sourceFS, ref, nil, tool.EvidenceClasses); err != nil {
 			return ReviewProfile{}, err
 		}
 		for _, precondition := range tool.Preconditions {
@@ -1034,12 +1045,12 @@ func (s Store) parseReviewProfile(ref string, raw []byte) (ReviewProfile, error)
 	return p, nil
 }
 
-func (s Store) validateReviewContractRefs(ref string, rules, evidenceClasses []string) error {
+func validateReviewContractRefs(projectRoot string, sourceFS Files, ref string, rules, evidenceClasses []string) error {
 	for _, rule := range rules {
 		if !slugPattern.MatchString(rule) {
 			return fmt.Errorf("pose: invalid review rule %q in %s", rule, ref)
 		}
-		if err := ValidateArtifactPathIn(s.fsys(), s.Root, filepath.ToSlash(filepath.Join(".pose", "rules", rule+".md")), false); err != nil {
+		if err := ValidateArtifactPathIn(sourceFS, projectRoot, filepath.ToSlash(filepath.Join(".pose", "rules", rule+".md")), false); err != nil {
 			return fmt.Errorf("pose: unsafe review rule %q in %s: %w", rule, ref, err)
 		}
 	}
@@ -1069,12 +1080,12 @@ func validReviewIndependence(value string) bool {
 // ReviewProfileForScope returns the profile selected by policy for a typed
 // scope. It is used by mutation-capable frontends to scaffold a complete
 // immutable attempt without duplicating policy parsing.
-func (s Store) ReviewProfileForScope(ref string) (ReviewProfile, error) {
+func (s ReviewSettings) ReviewProfileForScope(ref string) (ReviewProfile, error) {
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return ReviewProfile{}, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.Root, FilesOrNative(s.FS))
 	if err != nil {
 		return ReviewProfile{}, err
 	}
@@ -1085,7 +1096,7 @@ func (s Store) ReviewProfileForScope(ref string) (ReviewProfile, error) {
 	if profileRef == "" {
 		return ReviewProfile{}, fmt.Errorf("pose: no review profile configured for %s", scope.Kind)
 	}
-	profile, _, err := s.loadReviewProfile(profileRef)
+	profile, _, err := loadReviewProfile(s.Root, FilesOrNative(s.FS), profileRef)
 	if err == nil && profile.Scope != scope.Kind {
 		return ReviewProfile{}, fmt.Errorf("pose: profile %s cannot review %s scopes", profile.Ref(), scope.Kind)
 	}
@@ -1179,7 +1190,16 @@ func fieldValue(rest, key string) string {
 	return ""
 }
 
-func (s Store) ListReviewAttempts(scope string) ([]ReviewAttempt, error) {
+// ReviewRecords reads attempts and attribution supplements in the operation's file view.
+type ReviewRecords struct {
+	Root string
+	FS   Files
+}
+
+// ReviewRecordsFor selects only the project and its file view.
+func ReviewRecordsFor(root string, fs Files) ReviewRecords { return ReviewRecords{Root: root, FS: fs} }
+
+func (s ReviewRecords) ListReviewAttempts(scope string) ([]ReviewAttempt, error) {
 	read, err := s.ReadReviewAttempts(scope)
 	if err == nil && !read.Coverage.CompleteFor(scope) {
 		// This reader returns no coverage, so it does not return a history with a hole
@@ -1277,12 +1297,12 @@ func attestationLess(a, b ReviewAttestation) bool {
 // With a scope, an attempt file whose header cannot be read is a loss that could
 // concern any scope; a file whose header names the scope and does not parse is
 // an error, as before, because it is certainly part of this history.
-func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
+func (s ReviewRecords) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 	coverage := SourceCoverage{Losses: []SourceLoss{}}
 	dir := InstancePath(s.Root, "reviews")
-	entries, err := s.fsys().ReadDir(dir)
+	entries, err := FilesOrNative(s.FS).ReadDir(dir)
 	if os.IsNotExist(err) {
-		if _, lerr := s.fsys().Lstat(dir); lerr == nil {
+		if _, lerr := FilesOrNative(s.FS).Lstat(dir); lerr == nil {
 			// A link to nowhere reads as "does not exist": the history is there and lost.
 			coverage.Add(SourceLoss{Producer: "review-attempts", Artifact: InstanceRel(s.Root, "reviews"), Kind: LossReadError, Detail: err.Error()})
 			coverage.Normalize()
@@ -1301,7 +1321,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 		rel := filepath.ToSlash(filepath.Join(".pose", "reviews", entry.Name()))
 		at := reviewAttemptFileTime(entry.Name())
 		if scope != "" {
-			raw, readErr := s.fsys().ReadFile(path)
+			raw, readErr := FilesOrNative(s.FS).ReadFile(path)
 			if readErr != nil {
 				coverage.Add(SourceLoss{Producer: "review-attempts", Artifact: rel, Kind: LossReadError, Detail: readErr.Error(), At: at, ID: strings.TrimSuffix(entry.Name(), ".md")})
 				continue
@@ -1320,7 +1340,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 				continue
 			}
 		}
-		a, err := parseReviewAttempt(s.fsys(), path)
+		a, err := parseReviewAttempt(FilesOrNative(s.FS), path)
 		if err == nil {
 			// A record must carry what a consumer selects by: a truncated one that parses
 			// is not an attempt with empty fields, it is a record that was not fully read.
@@ -1338,7 +1358,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 			} else if _, timeErr := time.Parse(time.RFC3339, a.ReviewedAt); timeErr != nil {
 				// The history is selected and ordered by this field.
 				err = fmt.Errorf("pose: review record has reviewed_at %q, which is not RFC3339", a.ReviewedAt)
-			} else if raw, readErr := s.fsys().ReadFile(path); readErr == nil && !frontmatterClosed(string(raw)) {
+			} else if raw, readErr := FilesOrNative(s.FS).ReadFile(path); readErr == nil && !frontmatterClosed(string(raw)) {
 				err = fmt.Errorf("pose: review record header is not closed")
 			}
 		}
@@ -1348,7 +1368,7 @@ func (s Store) ReadReviewAttempts(scope string) (ReviewAttemptsRead, error) {
 				// A format this engine does not read, as opposed to a corrupt record.
 				loss.Kind = LossUnsupported
 			}
-			if raw, readErr := s.fsys().ReadFile(path); readErr == nil {
+			if raw, readErr := FilesOrNative(s.FS).ReadFile(path); readErr == nil {
 				if fm, _ := SplitFrontmatter(string(raw)); fm["scope"] != "" && len(FrontmatterRepeats(string(raw), "scope")) == 0 {
 					// A scope named twice belongs to neither line: the loss is unattributed and
 					// concerns every scope.
@@ -1383,19 +1403,19 @@ func digestJSON(value any) (string, error) {
 	return "sha256:" + hex.EncodeToString(sum[:]), nil
 }
 
-func (s Store) ScopeDigest(ref string) (string, error) {
+func (s ScopeDigestReader) ScopeDigest(ref string) (string, error) {
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return "", err
 	}
-	policy, policyRaw, err := s.loadReviewPolicy()
+	policy, policyRaw, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return "", err
 	}
 	profileRef := policy.Profiles[scope.Kind]
 	var profileRaw []byte
 	if profileRef != "" {
-		_, profileRaw, err = s.loadReviewProfile(profileRef)
+		_, profileRaw, err = loadReviewProfile(s.root, s.files, profileRef)
 		// An absent profile contributes empty bytes, which is itself a distinct
 		// digest input. Refusing to compute the digest would make a diff that
 		// removes the profile impossible to review — the profile governing the
@@ -1408,14 +1428,14 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 	base := map[string]any{"schema_version": ReviewSchemaVersion, "scope": ref, "policy": string(policyRaw), "profile": string(profileRaw)}
 	switch scope.Kind {
 	case "spec":
-		sp, err := Specs(s).Get(scope.Slug)
+		sp, err := s.spec(scope.Slug)
 		if err != nil {
 			return "", err
 		}
 		base["content"] = strings.ReplaceAll(strings.TrimSpace(sp.Body), "\r\n", "\n")
 		base["depends_on"] = sp.DependsOn
 		if len(sp.Remediates) > 0 {
-			if err := s.ValidateRemediationLineage(*sp); err != nil {
+			if err := s.validate(*sp); err != nil {
 				return "", err
 			}
 			links := append([]string{}, sp.Remediates...)
@@ -1424,7 +1444,7 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 		}
 		base["components"] = sp.Components
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return "", err
 		}
@@ -1440,7 +1460,7 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 		}
 		children := map[string]string{}
 		for _, raw := range target.Specs {
-			slug, external := s.canonicalMember(raw)
+			slug, external := s.members.canonicalMember(raw)
 			if external {
 				// Another project's member is sealed by the federated
 				// manifest; its identity is what this scope depends on.
@@ -1457,7 +1477,7 @@ func (s Store) ScopeDigest(ref string) (string, error) {
 		base["section"] = roadmapMilestoneSection(rm.Body, target.ID)
 		base["children"] = children
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return "", err
 		}
@@ -1491,36 +1511,20 @@ func roadmapMilestoneSection(body, id string) string {
 	return strings.TrimSpace(rest)
 }
 
-func (s Store) ReviewCheck(ref string) (ReviewEvaluation, error) {
-	return withGovernanceReviewReadView(s, "review", func(store Store) (ReviewEvaluation, error) {
-		return store.reviewCheckWithAssurance(ref)
-	}, func(eval *ReviewEvaluation, metadata *ReadViewMetadata, audit governanceReadViewAudit) {
-		applyReviewReadView(eval, metadata, audit)
-	})
-}
-
-func (s Store) reviewCheckWithAssurance(ref string) (ReviewEvaluation, error) {
-	eval, err := s.reviewCheck(ref)
-	if err == nil {
-		s.attachEvaluationAssurance(&eval)
-	}
-	return eval, err
-}
-
 // attachEvaluationAssurance discloses the record the evaluation settled on:
 // the sealed bundle and attestation when there is one, the legacy attempt
 // otherwise.
-func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
+func (s evaluationAssurance) attachEvaluationAssurance(eval *ReviewEvaluation) {
 	if eval.settledBundle != nil {
-		assurance := s.DescribeReviewAssurance(*eval.settledBundle, eval.settledAttestation)
+		assurance := s.describeReviewAssurance(*eval.settledBundle, eval.settledAttestation)
 		eval.Assurance = &assurance
 		return
 	}
 	if eval.BundleID != "" {
-		if bundle, err := Evidence(s).LoadReviewBundle(eval.BundleID); err == nil {
+		if bundle, err := s.loadBundle(eval.BundleID); err == nil {
 			var att *ReviewAttestation
 			if eval.AttestationID != "" {
-				if attestations, listErr := s.ListReviewAttestations(eval.BundleID); listErr == nil {
+				if attestations, listErr := s.listReviewAttestations(eval.BundleID); listErr == nil {
 					for i := range attestations {
 						if attestations[i].AttestationID == eval.AttestationID {
 							att = &attestations[i]
@@ -1528,7 +1532,7 @@ func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
 					}
 				}
 			}
-			assurance := s.DescribeReviewAssurance(bundle, att)
+			assurance := s.describeReviewAssurance(bundle, att)
 			eval.Assurance = &assurance
 			return
 		}
@@ -1538,7 +1542,7 @@ func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
 	}
 	independence, required := "", ""
 	if scope, err := ParseScopeRef(eval.Scope); err == nil {
-		if policy, policyErr := s.GetReviewPolicy(); policyErr == nil {
+		if policy, policyErr := s.getReviewPolicy(); policyErr == nil {
 			independence = policy.ReviewerIndependence[scope.Kind]
 			required = policy.ReviewIdentityAssurance(scope.Kind)
 		}
@@ -1547,20 +1551,17 @@ func (s Store) attachEvaluationAssurance(eval *ReviewEvaluation) {
 	eval.Assurance = &assurance
 }
 
-func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
-	if s.indexPin == nil {
-		s = s.PinIndexes()
-	}
-	s = s.reviewOperation()
+func (r ReviewChecker) reviewCheck(ref string) (ReviewEvaluation, error) {
+	s := r.open()
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return ReviewEvaluation{}, err
 	}
-	digest, err := s.ScopeDigest(ref)
+	digest, err := s.digest(ref)
 	if err != nil {
 		return ReviewEvaluation{}, err
 	}
-	policy, _, err := s.loadReviewPolicy()
+	policy, _, err := loadReviewPolicy(s.root, s.files)
 	if err != nil {
 		return ReviewEvaluation{}, err
 	}
@@ -1568,7 +1569,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	// An adopted closeout review policy decides an aggregate scope before the
 	// legacy shortcuts: neither enabled=false nor an adoption cutoff weakens
 	// what it requires (spec pose-closeout-review-policy-by-cost-benefit).
-	decision, exempt, err := s.closeoutReviewGate(ref, policy)
+	decision, exempt, err := s.policy().closeoutReviewGate(ref, policy)
 	if err != nil {
 		return eval, err
 	}
@@ -1595,7 +1596,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	eval.Profile = profileRef
 	required := true
 	if decision == nil {
-		required, err = s.reviewRequiredForScope(scope, policy)
+		required, err = s.members.reviewRequiredForScope(scope, policy)
 		if err != nil {
 			return eval, err
 		}
@@ -1610,8 +1611,8 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 		return eval, nil
 	}
 	if policy.SchemaVersion >= ReviewPolicySchemaVersion && policy.ReviewBundles {
-		done, _ := s.scopeLifecycleDone(scope)
-		verification, verifyErr := s.VerifyReviewBundle(ref)
+		done, _ := s.lifecycle.scopeLifecycleDone(scope)
+		verification, verifyErr := s.verifier.VerifyReviewBundle(ref)
 		if verifyErr == nil && verification.Approved {
 			eval.Fresh = verification.Fresh
 			eval.Approved = verification.Approved
@@ -1636,12 +1637,12 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 			return eval, nil
 		}
 		if done {
-			bundle, att, retainLost, childBlockers := s.retainedCompletedReviewWithHistory(scope, ref, policy)
+			bundle, att, retainLost, childBlockers := s.standing().retainedCompletedReviewWithHistory(scope, ref, policy)
 			if len(retainLost) > 0 {
 				eval.Blockers = append(eval.Blockers, "the approval of "+ref+" cannot be retained: the attestation history of its bundle is incomplete, so the latest readable attestation is not known to be the current one: "+(SourceCoverage{Losses: retainLost}).Describe("")+"; restore or remove the unreadable record")
 			}
 			eval.Blockers = append(eval.Blockers, childBlockers...)
-			refused := bundle != nil && (!s.sealedDeclarationHolds(bundle) || s.FederatedResolver != nil && (verifyErr != nil || !s.retainedApprovalStands(bundle, verification.currentManifest)))
+			refused := bundle != nil && (!s.members.sealedDeclarationHolds(bundle) || s.resolver != nil && (verifyErr != nil || !s.manifest().retainedApprovalStands(bundle, verification.currentManifest)))
 			if bundle != nil && !refused {
 				eval.Fresh = true
 				eval.Approved = true
@@ -1661,7 +1662,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 			// has a review; saying none exists sent operators looking for a
 			// missing record instead of the findings (spec
 			// review-check-names-a-negative-verdict).
-			if bundle, att := s.latestNegativeReview(ref); bundle != nil {
+			if bundle, att := latestNegativeReview(s.archive, ref); bundle != nil {
 				eval.BundleState = att.Decision
 				eval.ScopeDigest = bundle.BundleDigest
 				eval.BundleID = bundle.BundleID
@@ -1680,7 +1681,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 				eval.Blockers = uniqueSorted(eval.Blockers)
 				return eval, nil
 			}
-			if verifyErr != nil && (refused || !s.reviewBundlesLegacyAttemptExempt(scope, policy)) {
+			if verifyErr != nil && (refused || !s.lifecycle.reviewBundlesLegacyAttemptExempt(scope, policy)) {
 				return eval, verifyErr
 			}
 			if refused {
@@ -1716,7 +1717,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 			return eval, nil
 		}
 	}
-	profile, _, err := s.loadReviewProfile(profileRef)
+	profile, _, err := loadReviewProfile(s.root, s.files, profileRef)
 	if err != nil {
 		return eval, err
 	}
@@ -1726,7 +1727,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	baseIndependence := policy.ReviewerIndependence[scope.Kind]
 	independence := baseIndependence
 	if policy.SchemaVersion >= ReviewPolicySchemaVersion && policy.ComponentAware {
-		plan, planErr := s.ReviewPlan(ref)
+		plan, planErr := s.plans.ReviewPlan(ref)
 		if planErr != nil {
 			return eval, planErr
 		}
@@ -1744,7 +1745,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 		effectiveTools = append(effectiveTools, plan.Tools...)
 		independence = plan.Independence
 	}
-	attemptsRead, err := s.ReadReviewAttempts(ref)
+	attemptsRead, err := s.records.ReadReviewAttempts(ref)
 	if err != nil {
 		return eval, err
 	}
@@ -1770,7 +1771,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	if older := len(attemptsRead.Coverage.LossesFor(ref)) - len(attemptsRead.HistoryUncertainAfter(ref, current.ReviewedAt, current.ReviewID)); older > 0 {
 		eval.Warnings = append(eval.Warnings, fmt.Sprintf("%d unreadable review record(s) predate the current attempt and cannot have superseded it", older))
 	}
-	legacyPlanExempt := s.componentAwareLegacyAttemptExempt(scope, policy, current)
+	legacyPlanExempt := componentAwareLegacyAttemptExempt(s.lifecycle.scopeLifecycleDone, scope, policy, current)
 	// Reconciling a profile's evidence classes changes the effective plan, and a
 	// completed scope's attempt is compared against the plan as it is today. So
 	// renaming `test` to the three classes that can actually be produced makes
@@ -1778,7 +1779,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	// reviewed. This exemption is narrower than legacyPlanExempt: the criteria
 	// and tools still stand, only the digest comparison and the class match are
 	// waived, and only for a scope already done whose review predates the date.
-	vocabularyExempt := s.evidenceVocabularyLegacyExempt(scope, policy, current)
+	vocabularyExempt := evidenceVocabularyLegacyExempt(s.lifecycle.scopeLifecycleDone, scope, policy, current)
 	if vocabularyExempt {
 		eval.Warnings = append(eval.Warnings, "completed scope retains its approved review recorded before the evidence vocabulary was reconciled")
 	}
@@ -1792,7 +1793,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 	// their own contracts, and `pose check --strict` failed on the first
 	// unrelated done spec it reached. Naming the third one is the fix the
 	// pattern already prescribes.
-	judgmentExempt := s.explicitJudgmentLegacyExempt(scope, policy, current)
+	judgmentExempt := explicitJudgmentLegacyExempt(s.lifecycle.scopeLifecycleDone, scope, policy, current)
 	if judgmentExempt {
 		eval.Warnings = append(eval.Warnings, "completed scope retains its approved review recorded before criterion kinds entered the plan")
 	}
@@ -1822,13 +1823,13 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 		eval.Blockers = append(eval.Blockers, "review profile does not match current policy")
 	}
 	for _, ref := range current.EvidenceRefs {
-		if err := validateReviewEvidenceRef(s.fsys(), s.Root, ref); err != nil {
+		if err := validateReviewEvidenceRef(s.files, s.root, ref); err != nil {
 			eval.Blockers = append(eval.Blockers, err.Error())
 		}
 	}
 	if len(effectiveTools) > 0 {
 		toolWarnings, toolBlockers := // The legacy attempt path has no sealed bundle to check against.
-			evaluateReviewToolCoverageIn(s.fsys(), s.Root, effectiveTools, current.Tools, nil, true)
+			evaluateReviewToolCoverageIn(s.files, s.root, effectiveTools, current.Tools, nil, true)
 		eval.Warnings = append(eval.Warnings, toolWarnings...)
 		eval.Blockers = append(eval.Blockers, toolBlockers...)
 	}
@@ -1868,7 +1869,7 @@ func (s Store) reviewCheck(ref string) (ReviewEvaluation, error) {
 			eval.Blockers = append(eval.Blockers, "unknown criterion "+criterion.ID)
 		}
 		if criterion.Evidence != "" {
-			if err := validateReviewEvidenceRef(s.fsys(), s.Root, criterion.Evidence); err != nil {
+			if err := validateReviewEvidenceRef(s.files, s.root, criterion.Evidence); err != nil {
 				eval.Blockers = append(eval.Blockers, err.Error())
 			}
 		}
@@ -2366,14 +2367,16 @@ func LegacyContractField(id string) string {
 	return ""
 }
 
+type scopeCompletionReader func(ScopeRef) (bool, error)
+
 // reviewCompletedBeforeContract is the shared half of every exemption: the
 // scope is done, and the review predates the date this instance received the
 // contract. The per-contract conditions stay with their own functions.
-func (s Store) reviewCompletedBeforeContract(scope ScopeRef, policy ReviewPolicy, contractID, reviewedAt string) bool {
+func reviewCompletedBeforeContract(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, contractID, reviewedAt string) bool {
 	if !reviewPredatesAdoption(policy.ContractAdoptedAt(contractID), reviewedAt) {
 		return false
 	}
-	done, err := s.scopeLifecycleDone(scope)
+	done, err := lifecycleDone(scope)
 	return err == nil && done
 }
 
@@ -2390,16 +2393,16 @@ func (s Store) reviewCompletedBeforeContract(scope ScopeRef, policy ReviewPolicy
 // same reason one contract change earlier. It is dated and opt-in, so it cannot
 // silently excuse a review recorded after the reconciliation, and it is bounded
 // to scopes already done: an open scope is re-reviewed anyway.
-func (s Store) evidenceVocabularyLegacyExempt(scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
-	return s.reviewCompletedBeforeContract(scope, policy, "evidence-vocabulary", attempt.ReviewedAt)
+func evidenceVocabularyLegacyExempt(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
+	return reviewCompletedBeforeContract(lifecycleDone, scope, policy, "evidence-vocabulary", attempt.ReviewedAt)
 }
 
 // explicitJudgmentLegacyExempt waives the plan-digest comparison for a scope
 // already done whose review predates criterion kinds. It waives nothing else:
 // the criteria, the tools and the independence requirement all still stand, and
 // an open scope is re-prepared and re-reviewed as it should be.
-func (s Store) explicitJudgmentLegacyExempt(scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
-	return s.reviewCompletedBeforeContract(scope, policy, "explicit-judgment", attempt.ReviewedAt)
+func explicitJudgmentLegacyExempt(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
+	return reviewCompletedBeforeContract(lifecycleDone, scope, policy, "explicit-judgment", attempt.ReviewedAt)
 }
 
 // bundleContractExempt answers the same question as reviewCompletedBeforeContract
@@ -2410,10 +2413,10 @@ func (s Store) explicitJudgmentLegacyExempt(scope ScopeRef, policy ReviewPolicy,
 // `contract_adoptions` can change that. The dated rule remains only for a bundle
 // sealed before the field existed, and for the legacy attempt path, which has no
 // bundle at all (spec pose-bundles-seal-the-contracts-that-govern-them).
-func (s Store) bundleContractExempt(scope ScopeRef, policy ReviewPolicy, bundle ReviewBundle, contractID, reviewedAt string) bool {
+func bundleContractExempt(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, bundle ReviewBundle, contractID, reviewedAt string) bool {
 	governed, stamped := BundleGovernedBy(bundle, contractID)
 	if !stamped {
-		return s.reviewCompletedBeforeContract(scope, policy, contractID, reviewedAt)
+		return reviewCompletedBeforeContract(lifecycleDone, scope, policy, contractID, reviewedAt)
 	}
 	if governed {
 		return false
@@ -2421,7 +2424,7 @@ func (s Store) bundleContractExempt(scope ScopeRef, policy ReviewPolicy, bundle 
 	// Not governed, and still bounded to a finished scope: an open one is
 	// re-reviewed anyway, and a bundle sealed before a contract existed is not a
 	// licence to leave work half-reviewed under it.
-	done, err := s.scopeLifecycleDone(scope)
+	done, err := lifecycleDone(scope)
 	return err == nil && done
 }
 
@@ -2451,17 +2454,17 @@ func reviewPredatesAdoption(stamped, reviewedAt string) bool {
 	return reviewed.Before(adopted.AddDate(0, 0, 1))
 }
 
-func (s Store) componentAwareLegacyAttemptExempt(scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
+func componentAwareLegacyAttemptExempt(lifecycleDone scopeCompletionReader, scope ScopeRef, policy ReviewPolicy, attempt ReviewAttempt) bool {
 	// The extra condition is this contract's own: an attempt that already
 	// carries a plan digest was recorded under component-aware planning, so it
 	// is not legacy however old it is.
 	if !policy.ComponentAware || attempt.PlanDigest != "" {
 		return false
 	}
-	return s.reviewCompletedBeforeContract(scope, policy, "component-aware", attempt.ReviewedAt)
+	return reviewCompletedBeforeContract(lifecycleDone, scope, policy, "component-aware", attempt.ReviewedAt)
 }
 
-func (s Store) reviewBundlesLegacyAttemptExempt(scope ScopeRef, policy ReviewPolicy) bool {
+func (s scopeLifecycle) reviewBundlesLegacyAttemptExempt(scope ScopeRef, policy ReviewPolicy) bool {
 	adoptedAt := policy.ContractAdoptedAt("review-bundles")
 	if !policy.ReviewBundles || adoptedAt == "" {
 		return false
@@ -2477,15 +2480,15 @@ func (s Store) reviewBundlesLegacyAttemptExempt(scope ScopeRef, policy ReviewPol
 	var createdAt string
 	switch scope.Kind {
 	case "spec":
-		if sp, err := Specs(s).Get(scope.Slug); err == nil {
+		if sp, err := s.spec(scope.Slug); err == nil {
 			createdAt = sp.CreatedAt
 		}
 	case "milestone":
-		if rm, err := Roadmaps(s).Get(scope.Roadmap); err == nil {
+		if rm, err := s.roadmap(scope.Roadmap); err == nil {
 			createdAt = rm.CreatedAt
 		}
 	case "roadmap":
-		if rm, err := Roadmaps(s).Get(scope.Slug); err == nil {
+		if rm, err := s.roadmap(scope.Slug); err == nil {
 			createdAt = rm.CreatedAt
 		}
 	}
@@ -2520,8 +2523,8 @@ const retainedCompletedReviewWarning = "completed scope retains its approved sea
 // was not made less considered by a rule that did not exist when it was given;
 // what it needs is a superseding attestation, which an operator can record
 // when the work is next touched.
-func (s Store) retainedCompletedReview(scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation) {
-	bundle, att, _, _ := s.retainedCompletedReviewWithHistory(scope, ref, policy)
+func retainedCompletedReview(readHistory func(scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation, []SourceLoss, []string), scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation) {
+	bundle, att, _, _ := readHistory(scope, ref, policy)
 	return bundle, att
 }
 
@@ -2533,8 +2536,8 @@ func (s Store) retainedCompletedReview(scope ScopeRef, ref string, policy Review
 // longer stands: those children are returned the same way, and a replaced bundle's
 // approval is not retained, though its negative review counts (spec
 // pose-review-approval-follows-children R2, R5).
-func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation, []SourceLoss, []string) {
-	bundlesRead, err := s.ReadReviewBundles(ref)
+func (s reviewStanding) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, policy ReviewPolicy) (*ReviewBundle, *ReviewAttestation, []SourceLoss, []string) {
+	bundlesRead, err := s.readBundles(ref)
 	if err != nil {
 		return nil, nil, []SourceLoss{{Producer: "review-bundles", Artifact: ".pose/reviews", Kind: LossReadError, Detail: err.Error()}}, nil
 	}
@@ -2547,7 +2550,7 @@ func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, po
 		return nil, nil, lost, nil
 	}
 	for i := range bundles {
-		read, attErr := s.ReadReviewAttestations(bundles[i].BundleID)
+		read, attErr := s.readAttestations(bundles[i].BundleID)
 		attestations := read.Attestations
 		if attErr != nil {
 			// A bundle whose attestations cannot be loaded may hold a rejection made
@@ -2561,8 +2564,8 @@ func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, po
 			continue
 		}
 		att := attestations[len(attestations)-1]
-		waiveEvidence := s.bundleContractExempt(scope, policy, bundles[i], "evidence-vocabulary", att.AttestedAt)
-		if !replaced[bundles[i].BundleID] && len(s.validateBundleAttestationWith(bundles[i], att, waiveEvidence)) == 0 {
+		waiveEvidence := bundleContractExempt(s.scopeLifecycleDone, scope, policy, bundles[i], "evidence-vocabulary", att.AttestedAt)
+		if !replaced[bundles[i].BundleID] && len(s.validate(bundles[i], att, waiveEvidence)) == 0 {
 			bundle := bundles[i]
 			if blockers := s.reviewChildBlockers(bundle.Payload.Children); len(blockers) > 0 {
 				return nil, nil, nil, blockers
@@ -2581,9 +2584,14 @@ func (s Store) retainedCompletedReviewWithHistory(scope ScopeRef, ref string, po
 	return nil, nil, nil, nil
 }
 
+type reviewHistory interface {
+	ListReviewAttestations(bundleID string) ([]ReviewAttestation, error)
+	ListReviewBundles(scope string) ([]ReviewBundle, error)
+}
+
 // latestNegativeReview returns the newest attested bundle of a scope when its
 // latest attestation rejected the work or requested changes, or nil.
-func (s Store) latestNegativeReview(ref string) (*ReviewBundle, *ReviewAttestation) {
+func latestNegativeReview(s reviewHistory, ref string) (*ReviewBundle, *ReviewAttestation) {
 	bundles, err := s.ListReviewBundles(ref)
 	if err != nil {
 		return nil, nil
@@ -2608,16 +2616,16 @@ func (s Store) latestNegativeReview(ref string) (*ReviewBundle, *ReviewAttestati
 	return nil, nil
 }
 
-func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
+func (s scopeLifecycle) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 	switch scope.Kind {
 	case "spec":
-		sp, err := Specs(s).Get(scope.Slug)
+		sp, err := s.spec(scope.Slug)
 		if err != nil {
 			return false, err
 		}
 		return sp.Status == "done", nil
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return false, err
 		}
@@ -2626,12 +2634,12 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 				for _, raw := range milestone.Specs {
 					slug, external := s.canonicalMember(raw)
 					if external {
-						if !s.externalMemberDone(raw) {
+						if !externalMemberDone(s.resolver, s.project, raw) {
 							return false, nil
 						}
 						continue
 					}
-					sp, specErr := Specs(s).Get(slug)
+					sp, specErr := s.spec(slug)
 					if specErr != nil {
 						return false, specErr
 					}
@@ -2644,7 +2652,7 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 		}
 		return false, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return false, err
 		}
@@ -2654,7 +2662,7 @@ func (s Store) scopeLifecycleDone(scope ScopeRef) (bool, error) {
 	}
 }
 
-func (s Store) reviewRequiredForScope(scope ScopeRef, policy ReviewPolicy) (bool, error) {
+func (s closeoutMembers) reviewRequiredForScope(scope ScopeRef, policy ReviewPolicy) (bool, error) {
 	if !policy.Enabled {
 		return false, nil
 	}
@@ -2669,19 +2677,19 @@ func (s Store) reviewRequiredForScope(scope ScopeRef, policy ReviewPolicy) (bool
 	var createdAt, status string
 	switch scope.Kind {
 	case "spec":
-		sp, err := Specs(s).Get(scope.Slug)
+		sp, err := s.spec(scope.Slug)
 		if err != nil {
 			return false, err
 		}
 		createdAt, status = sp.CreatedAt, sp.Status
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return false, err
 		}
 		createdAt, status = rm.CreatedAt, rm.Status
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return false, err
 		}
@@ -2730,21 +2738,13 @@ func validateReviewEvidenceRef(files Files, root, ref string) error {
 	return nil
 }
 
-func (s Store) GetCloseoutState(ref string) (CloseoutState, error) {
-	return withGovernanceReviewReadView(s, "closeout", func(store Store) (CloseoutState, error) {
-		return store.getCloseoutState(ref, true)
-	}, func(state *CloseoutState, metadata *ReadViewMetadata, audit governanceReadViewAudit) {
-		applyCloseoutReadView(state, metadata, ref, audit)
-	})
-}
-
-func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutState, error) {
-	s = s.reviewOperation()
+func (r CloseoutReader) getCloseoutState(ref string, includeFederated bool) (CloseoutState, error) {
+	s := r.open()
 	scope, err := ParseScopeRef(ref)
 	if err != nil {
 		return CloseoutState{}, err
 	}
-	review, err := s.ReviewCheck(ref)
+	review, err := s.check(ref)
 	if err != nil {
 		return CloseoutState{}, err
 	}
@@ -2765,13 +2765,12 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 		diagnostics = append(diagnostics, d)
 		state.Blockers = append(state.Blockers, d.Message)
 	}
-	childStore := s
 	// includeFederated=false already suppresses recursive acceptance. Keep the
 	// authorized binding: clearing it makes a child borrow its parent's active
 	// read view under a different Store context.
 	switch scope.Kind {
 	case "spec":
-		sp, err := Specs(s).Get(scope.Slug)
+		sp, err := s.spec(scope.Slug)
 		if err != nil {
 			return state, err
 		}
@@ -2779,10 +2778,10 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 		// A question the current bundle's adjudication says does not hold
 		// blocks the closeout as it fails the lint (spec
 		// pose-delegated-verdict-destinations R1; review round 1, B05).
-		for _, message := range s.adjudicationBlockers(scope.Slug) {
+		for _, message := range adjudicationBlockers(s.adjudications, scope.Slug) {
 			block(OpaqueDiagnostic(AdjudicationDoesNotHoldCode, DiagnosticCloseout, message))
 		}
-		if _, findings, historyErr := s.InspectAmendmentHistory(*sp); historyErr != nil {
+		if _, findings, historyErr := s.history(*sp); historyErr != nil {
 			block(OpaqueDiagnostic("amendment-history-invalid", DiagnosticCloseout, "amendment history: "+historyErr.Error()))
 			state.Limitations = append(state.Limitations, "Amendment history could not be verified; inspect and repair it explicitly.")
 		} else {
@@ -2791,11 +2790,11 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			}
 		}
 	case "milestone":
-		rm, err := Roadmaps(s).Get(scope.Roadmap)
+		rm, err := s.roadmap(scope.Roadmap)
 		if err != nil {
 			return state, err
 		}
-		closeoutAdopted, adoptErr := s.closeoutReviewPolicyAdopted()
+		closeoutAdopted, adoptErr := closeoutReviewPolicyAdopted(s.root, s.files)
 		closeoutAdopted = closeoutAdopted || adoptErr != nil
 		var found bool
 		for _, milestone := range rm.Milestones {
@@ -2804,18 +2803,18 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			}
 			found = true
 			for _, raw := range milestone.Specs {
-				slug, external, unresolved := s.CloseoutMemberTarget(raw)
+				slug, external, unresolved := s.target(raw)
 				if unresolved != "" {
 					block(NewDiagnostic("closeout-review-unknown", unresolved, raw))
 					continue
 				}
 				if external {
-					if s.FederatedResolver == nil {
+					if s.resolver == nil {
 						block(NewDiagnostic("external-member-unaccepted", "external member "+raw+" needs federated acceptance", raw))
 					}
 					continue
 				}
-				child, err := childStore.getCloseoutState("spec:"+slug, false)
+				child, err := s.child("spec:"+slug, false)
 				if err != nil {
 					return state, err
 				}
@@ -2824,7 +2823,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 				// nothing, under the legacy rule only: under an adopted closeout
 				// review policy a child that is not terminal always blocks
 				// (review round 12, N38).
-				if !child.Terminal && !(review.Approved && !closeoutAdopted && s.declaredUnreviewed(scope) != "") {
+				if !child.Terminal && !(review.Approved && !closeoutAdopted && s.lifecycle.declaredUnreviewed(scope) != "") {
 					block(NewDiagnostic("child-scope-open", "child "+child.Scope+" is not closed", child.Scope))
 				}
 			}
@@ -2833,7 +2832,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			// now, or the close is blocked; the review stays dispensed. This
 			// holds for one member too: a done spec sealed before the gate
 			// existed never gains it (review round 6, N21).
-			if decision := review.CloseoutReview; decision != nil && !decision.Required && strings.TrimSpace(milestone.ExitGate) != "" && !review.Approved && !s.exitGateJudgedByMember(rm.Slug, milestone, state.Children) {
+			if decision := review.CloseoutReview; decision != nil && !decision.Required && strings.TrimSpace(milestone.ExitGate) != "" && !review.Approved && !s.judgments().exitGateJudgedByMember(rm.Slug, milestone, state.Children) {
 				block(NewDiagnostic("milestone-exit-gate-unjudged", "the exit gate of "+ref+" is judged by no approved review: seal and review the member that carries it (the only member, or the last one once every other member is closed), or review the milestone itself (`pose review bundle "+ref+" --seal`)", ref))
 			}
 			break
@@ -2842,13 +2841,13 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			return state, fmt.Errorf("pose: milestone %s/%s not found", scope.Roadmap, scope.Milestone)
 		}
 	case "roadmap":
-		rm, err := Roadmaps(s).Get(scope.Slug)
+		rm, err := s.roadmap(scope.Slug)
 		if err != nil {
 			return state, err
 		}
 		state.LifecycleDone = rm.Status == "done"
 		for _, milestone := range rm.Milestones {
-			child, err := childStore.getCloseoutState("milestone:"+rm.Slug+"/"+milestone.ID, false)
+			child, err := s.child("milestone:"+rm.Slug+"/"+milestone.ID, false)
 			if err != nil {
 				return state, err
 			}
@@ -2858,13 +2857,13 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			}
 		}
 	}
-	if includeFederated && s.FederatedResolver != nil && (scope.Kind == "roadmap" || scope.Kind == "milestone") {
+	if includeFederated && s.resolver != nil && (scope.Kind == "roadmap" || scope.Kind == "milestone") {
 		var acceptance FederatedRoadmapAcceptanceReport
 		var err error
 		if scope.Kind == "milestone" {
-			acceptance, err = s.FederatedMilestoneAcceptance(s.FederatedProjectID, scope.Roadmap, scope.Milestone, *s.FederatedResolver)
+			acceptance, err = s.acceptance().FederatedMilestoneAcceptance(s.project, scope.Roadmap, scope.Milestone, *s.resolver)
 		} else {
-			acceptance, err = s.FederatedRoadmapAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
+			acceptance, err = s.acceptance().FederatedRoadmapAcceptance(s.project, scope.Slug, *s.resolver)
 		}
 		if err != nil {
 			return state, err
@@ -2876,8 +2875,8 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 			}
 		}
 	}
-	if includeFederated && s.FederatedResolver != nil && scope.Kind == "spec" {
-		acceptance, applies, err := s.FederatedSpecAcceptance(s.FederatedProjectID, scope.Slug, *s.FederatedResolver)
+	if includeFederated && s.resolver != nil && scope.Kind == "spec" {
+		acceptance, applies, err := s.acceptance().FederatedSpecAcceptance(s.project, scope.Slug, *s.resolver)
 		if err != nil {
 			return state, err
 		}
@@ -2892,8 +2891,8 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	}
 	closeOwed := false
 	if scope.Kind == "milestone" || scope.Kind == "roadmap" {
-		if policy, policyErr := s.GetReviewPolicy(); policyErr == nil && policy.CloseoutReviewAdopted() {
-			receipt, receiptErr := s.ReadCloseoutReceipt(ref)
+		if policy, policyErr := s.settings.GetReviewPolicy(); policyErr == nil && policy.CloseoutReviewAdopted() {
+			receipt, receiptErr := s.receipts.ReadCloseoutReceipt(ref)
 			if receiptErr != nil {
 				block(OpaqueDiagnostic("closeout-receipt-invalid", DiagnosticCloseout, receiptErr.Error()))
 			}
@@ -2915,7 +2914,7 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	if scope.Kind == "roadmap" && state.CloseoutReceipt != nil {
 		// A receipt stands for its cut criteria only while they still hold:
 		// the shared terminal path checks them, as the roadmap gate does.
-		for _, blocker := range s.roadmapCriteriaBlockers(scope.Slug) {
+		for _, blocker := range roadmapCriteriaBlockers(s.root, s.files, s.delivery.GetDeliveryIntegrity, scope.Slug) {
 			block(NewDiagnostic("closeout-receipt-gate-failed", blocker, ref))
 		}
 	}
@@ -2942,8 +2941,8 @@ func (s Store) getCloseoutState(ref string, includeFederated bool) (CloseoutStat
 	// keeps the scope from being terminal, so close refuses through every
 	// surface that asks this function.
 	if scope.Kind == "spec" {
-		if adopted, adoptErr := s.AgencyReadinessAdopted(); adoptErr == nil && adopted {
-			restrictions, restrictErr := s.GovernedEffectRestrictions(PhaseCloseout, []string{scope.Slug})
+		if adopted, adoptErr := s.settings.AgencyReadinessAdopted(); adoptErr == nil && adopted {
+			restrictions, restrictErr := s.restrictions(PhaseCloseout, []string{scope.Slug})
 			if restrictErr != nil {
 				return state, restrictErr
 			}
@@ -3001,21 +3000,12 @@ func dedupeDiagnostics(items []Diagnostic) []Diagnostic {
 	return out
 }
 
-// GetCloseoutStateWithFederatedAcceptance adds the current cross-project
-// roadmap snapshot to roadmap and milestone closeout. The caller supplies the
-// already-authorized resolver so the Store never widens its own project scope.
-func (s Store) GetCloseoutStateWithFederatedAcceptance(ref, projectID string, resolver ArtifactResolver) (CloseoutState, error) {
-	s.FederatedProjectID = projectID
-	s.FederatedResolver = &resolver
-	return s.GetCloseoutState(ref)
-}
-
 // milestoneMember reads a milestone member. An unqualified member, or one
 // qualified with this store's own project, is a local spec slug. A member of
 // another project is external: local closeout cannot read it, and only
 // federated acceptance, with its source proof, may judge it. Callers without
 // a federated resolver must fail closed on an external member.
-func (s Store) milestoneMember(raw string) (string, bool) {
+func milestoneMember(projectID string, raw string) (string, bool) {
 	ref, err := ParseArtifactRef(raw)
 	if err == nil && ref.Project == "" && ref.Kind == "spec" && ref.Milestone == "" {
 		// `spec:<slug>` and `<slug>` name the same local member.
@@ -3024,7 +3014,7 @@ func (s Store) milestoneMember(raw string) (string, bool) {
 	if err != nil || ref.Project == "" {
 		return raw, false
 	}
-	if s.FederatedProjectID != "" && ref.Project == s.FederatedProjectID && ref.Kind == "spec" {
+	if projectID != "" && ref.Project == projectID && ref.Kind == "spec" {
 		return ref.Slug, false
 	}
 	return "", true
@@ -3032,11 +3022,11 @@ func (s Store) milestoneMember(raw string) (string, bool) {
 
 // externalMemberDone reports an external member done only when an
 // authorized federated resolver resolves it to a done spec.
-func (s Store) externalMemberDone(raw string) bool {
-	if s.FederatedResolver == nil {
+func externalMemberDone(resolver *ArtifactResolver, projectID string, raw string) bool {
+	if resolver == nil {
 		return false
 	}
-	resolved := s.FederatedResolver.Resolve(s.FederatedProjectID, raw)
+	resolved := resolver.Resolve(projectID, raw)
 	return resolved.Resolved && resolved.Status == "done"
 }
 
@@ -3049,4 +3039,55 @@ func removeReviewOnlyBlockers(blockers []string) []string {
 		out = append(out, blocker)
 	}
 	return out
+}
+
+type reviewStanding struct {
+	readAttestations    func(bundleID string) (ReviewAttestationsRead, error)
+	readBundles         func(scope string) (ReviewBundlesRead, error)
+	childReviewStanding func(ref string, parentDone bool) string
+	scopeLifecycleDone  func(scope ScopeRef) (bool, error)
+	validate            attestationValidator
+}
+
+func reviewStandingFor(s Store) reviewStanding {
+	return reviewStanding{
+		readAttestations:    ReviewArchiveFor(s).ReadReviewAttestations,
+		readBundles:         ReviewArchiveFor(s).ReadReviewBundles,
+		childReviewStanding: verificationFor(s).childReviewStanding,
+		scopeLifecycleDone:  scopeLifecycleFor(s).scopeLifecycleDone,
+		validate:            attestationChecksFor(s).validateBundleAttestationWith,
+	}
+}
+
+// Use the same canonical membership for local status and external acceptance.
+type scopeLifecycle struct {
+	closeoutMembers
+	project  string
+	resolver *ArtifactResolver
+	list     func(string, string) ([]Spec, error)
+}
+
+func scopeLifecycleFor(s Store) scopeLifecycle {
+	return scopeLifecycle{
+		closeoutMembers: closeoutMembersFor(s),
+		project:         s.Federation.ProjectID,
+		resolver:        s.Federation.Resolver,
+		list:            Specs(s).List,
+	}
+}
+
+type evaluationAssurance struct {
+	describeReviewAssurance func(ReviewBundle, *ReviewAttestation) ReviewAssurance
+	loadBundle              func(string) (ReviewBundle, error)
+	listReviewAttestations  func(string) ([]ReviewAttestation, error)
+	getReviewPolicy         func() (ReviewPolicy, error)
+}
+
+func evaluationAssuranceFor(s Store) evaluationAssurance {
+	return evaluationAssurance{
+		describeReviewAssurance: Assurances(s).DescribeReviewAssurance,
+		loadBundle:              Evidence(s).LoadReviewBundle,
+		listReviewAttestations:  ReviewArchiveFor(s).ListReviewAttestations,
+		getReviewPolicy:         ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy,
+	}
 }

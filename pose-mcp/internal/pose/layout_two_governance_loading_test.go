@@ -30,11 +30,11 @@ func TestLayoutTwoLoadsGovernanceInputsFromGovernance(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := Store{Root: root}
-	exts, err := s.ListExtensions()
+	exts, err := ProjectFor(s.Root, s.FS).ListExtensions()
 	if err != nil || len(exts) != 1 {
 		t.Fatalf("the extension lock was not loaded from governance/: %+v %v", exts, err)
 	}
-	if meta := s.componentMetadata("pose-mcp"); meta["criticality"] != "high" {
+	if meta := componentMetadata(s.Root, "pose-mcp"); meta["criticality"] != "high" {
 		t.Fatalf("the module metadata was not loaded from governance/: %v", meta)
 	}
 }

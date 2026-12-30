@@ -26,14 +26,14 @@ func verdictDraft(t *testing.T, draft ReviewDraft) string {
 
 func dispatchKind(t *testing.T, f runProvenanceFixture, kind, reason string) ReviewRun {
 	t.Helper()
-	plan, err := f.store.PlanReviewDispatch(f.bundle.BundleID, kind, "fixture labelled notes", "fake", reason)
+	plan, err := DispatchPlans(f.store).PlanReviewDispatch(f.bundle.BundleID, kind, "fixture labelled notes", "fake", reason)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if plan.Brief.TemplateVersion != reviewBriefTemplates[kind] {
 		t.Fatalf("the %s brief is %s", kind, plan.Brief.TemplateVersion)
 	}
-	run, err := f.store.RunReviewDispatch(plan, time.Now)
+	run, err := DispatchRuns(f.store).RunReviewDispatch(plan, time.Now)
 	if err != nil || run.Status != ReviewRunCompleted {
 		t.Fatalf("dispatch: %+v %v", run, err)
 	}
@@ -46,7 +46,7 @@ func dispatchKind(t *testing.T, f runProvenanceFixture, kind, reason string) Rev
 // nothing (R3).
 func TestAdjudicationVerdictIsRecordedOnTheSpec(t *testing.T) {
 	f, draftPath := conclusionFixture(t)
-	questions, err := f.store.AdjudicationQuestions(f.bundle.Payload.Scope)
+	questions, err := Verdicts(f.store).AdjudicationQuestions(f.bundle.Payload.Scope)
 	if err != nil || len(questions) != 1 || questions[0].ID != "R1" {
 		t.Fatalf("questions: %+v %v", questions, err)
 	}
@@ -55,11 +55,11 @@ func TestAdjudicationVerdictIsRecordedOnTheSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	unanswered := dispatchKind(t, f, ReviewBriefKindAdjudication, "unanswered")
-	refused, err := f.store.ConcludeReviewRun(unanswered.RunID, f.key.Name, true, time.Now())
+	refused, err := Conclusions(f.store).ConcludeReviewRun(unanswered.RunID, f.key.Name, true, time.Now())
 	if err != nil || refused.State != ReviewConclusionRefused || !strings.Contains(strings.Join(refused.Reasons, ";"), "R1 is not answered") {
 		t.Fatalf("an unanswered adjudication: %+v %v", refused, err)
 	}
-	if adjudications, _ := f.store.SpecAdjudications("backend"); len(adjudications) != 0 {
+	if adjudications, _ := Verdicts(f.store).SpecAdjudications("backend"); len(adjudications) != 0 {
 		t.Fatalf("a refused adjudication recorded: %+v", adjudications)
 	}
 	verdict := ReviewDraft{Decision: "changes-requested", Questions: []ReviewDraftQuestion{{ID: "R1", Verdict: AdjudicationDoesNotHold, Evidence: "file:api/server.go:3", Rationale: "the contract changed"}}}
@@ -67,18 +67,18 @@ func TestAdjudicationVerdictIsRecordedOnTheSpec(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindAdjudication, "answered")
-	recorded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	recorded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || recorded.State != ReviewConclusionRecorded || recorded.Destination != AdjudicationsDir+"/"+run.RunID+".json" || recorded.Attestation != "" {
 		t.Fatalf("an adjudication: %+v %v", recorded, err)
 	}
-	adjudications, err := f.store.SpecAdjudications("backend")
+	adjudications, err := Verdicts(f.store).SpecAdjudications("backend")
 	if err != nil || len(adjudications) != 1 || !adjudications[0].Verified || !adjudications[0].Current || adjudications[0].Record.Questions[0].Verdict != AdjudicationDoesNotHold {
 		t.Fatalf("read back: %+v %v", adjudications, err)
 	}
-	if attestations, _ := f.store.ListReviewAttestations(f.bundle.BundleID); len(attestations) != 0 {
+	if attestations, _ := ReviewArchiveFor(f.store).ListReviewAttestations(f.bundle.BundleID); len(attestations) != 0 {
 		t.Fatal("an adjudication recorded an attestation")
 	}
-	if again, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || !again.Replayed {
+	if again, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || !again.Replayed {
 		t.Fatalf("a replay: %+v %v", again, err)
 	}
 	// A record edited after the fact does not verify.
@@ -87,7 +87,7 @@ func TestAdjudicationVerdictIsRecordedOnTheSpec(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), AdjudicationDoesNotHold, AdjudicationHolds, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if adjudications, _ := f.store.SpecAdjudications("backend"); len(adjudications) != 1 || adjudications[0].Verified {
+	if adjudications, _ := Verdicts(f.store).SpecAdjudications("backend"); len(adjudications) != 1 || adjudications[0].Verified {
 		t.Fatalf("an edited record verified: %+v", adjudications)
 	}
 }
@@ -102,11 +102,11 @@ func TestSmokeVerdictIsRecordedAsSurfaceEvidence(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindSmoke, "smoke")
-	recorded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	recorded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || recorded.State != ReviewConclusionRecorded || recorded.Destination != SmokeResultsDir+"/"+run.RunID+".json" {
 		t.Fatalf("a smoke run: %+v %v", recorded, err)
 	}
-	results, err := f.store.SmokeResults()
+	results, err := Verdicts(f.store).SmokeResults()
 	if err != nil || len(results) != 1 || !results[0].Verified || len(results[0].Results) != 1 {
 		t.Fatalf("read back: %+v %v", results, err)
 	}
@@ -119,7 +119,7 @@ func TestSmokeVerdictIsRecordedAsSurfaceEvidence(t *testing.T) {
 	if err := os.WriteFile(path, []byte(strings.Replace(string(raw), `"outcome": "pass"`, `"outcome": "fail"`, 1)), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if results, _ := f.store.SmokeResults(); len(results) != 1 || results[0].Verified || len(results[0].Results) != 0 {
+	if results, _ := Verdicts(f.store).SmokeResults(); len(results) != 1 || results[0].Verified || len(results[0].Results) != 0 {
 		t.Fatalf("an edited document verified: %+v", results)
 	}
 }
@@ -136,18 +136,18 @@ func TestSmokeVerdictRefusesAnUnaskedTarget(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindSmoke, "unasked")
-	refused, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	refused, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || refused.State != ReviewConclusionRefused || !strings.Contains(strings.Join(refused.Reasons, ";"), "surface:elsewhere was not asked") {
 		t.Fatalf("an unasked target: %+v %v", refused, err)
 	}
-	if results, _ := f.store.SmokeResults(); len(results) != 0 {
+	if results, _ := Verdicts(f.store).SmokeResults(); len(results) != 0 {
 		t.Fatal("a refused smoke verdict recorded results")
 	}
-	earlier, err := f.store.renderReviewBriefAs(f.bundle.BundleID, ReviewBriefKindSmoke, "notes", smokeBriefTemplateFirst)
+	earlier, err := renderReviewBriefAs(Briefs(f.store).renderReviewBriefPinned, f.bundle.BundleID, ReviewBriefKindSmoke, "notes", smokeBriefTemplateFirst)
 	if err != nil {
 		t.Fatal(err)
 	}
-	matched, err := f.store.RenderReviewBriefMatching(f.bundle.BundleID, ReviewBriefKindSmoke, "notes", earlier.Digest)
+	matched, err := Briefs(f.store).RenderReviewBriefMatching(f.bundle.BundleID, ReviewBriefKindSmoke, "notes", earlier.Digest)
 	if err != nil || matched.TemplateVersion != smokeBriefTemplateFirst || strings.Contains(earlier.Text, "pose-draft") {
 		t.Fatalf("an earlier smoke brief: %s %v", matched.TemplateVersion, err)
 	}
@@ -165,16 +165,16 @@ func TestVerdictsMeetThePlansIndependence(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindAdjudication, "same model")
-	refused, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	refused, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || refused.State != ReviewConclusionRefused || !strings.Contains(strings.Join(refused.Reasons, ";"), "match the implementation") {
 		t.Fatalf("a same-model adjudication: %+v %v", refused, err)
 	}
-	proof, err := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	writeAdjudication(t, f.store, adjudicationRecordFor(run, f.bundle, verdict, proof.ProofID, f.key.Name, time.Now()))
-	if a, _ := f.store.SpecAdjudications("backend"); len(a) != 1 || a[0].Verified {
+	if a, _ := Verdicts(f.store).SpecAdjudications("backend"); len(a) != 1 || a[0].Verified {
 		t.Fatalf("a same-model record verified: %+v", a)
 	}
 }
@@ -201,12 +201,12 @@ func TestVerdictRecordsVerifyLikeTheConclusion(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindAdjudication, "unasked")
-	proof, err := f.store.SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err := Provenance(f.store).SignReviewRunProof(run.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	writeAdjudication(t, f.store, adjudicationRecordFor(run, f.bundle, verdict, proof.ProofID, f.key.Name, time.Now()))
-	if a, _ := f.store.SpecAdjudications("backend"); len(a) != 1 || a[0].Verified || !strings.Contains(a[0].Why, "not answered") {
+	if a, _ := Verdicts(f.store).SpecAdjudications("backend"); len(a) != 1 || a[0].Verified || !strings.Contains(a[0].Why, "not answered") {
 		t.Fatalf("an unanswered record verified: %+v", a)
 	}
 	answered := ReviewDraft{Decision: "approved", Questions: []ReviewDraftQuestion{{ID: "R1", Verdict: AdjudicationHolds, Rationale: "it does"}}}
@@ -214,12 +214,12 @@ func TestVerdictRecordsVerifyLikeTheConclusion(t *testing.T) {
 		t.Fatal(err)
 	}
 	other := dispatchKind(t, f, ReviewBriefKindAdjudication, "other issuer")
-	proof, err = f.store.SignReviewRunProof(other.RunID, f.key, time.Hour, time.Now(), true)
+	proof, err = Provenance(f.store).SignReviewRunProof(other.RunID, f.key, time.Hour, time.Now(), true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	writeAdjudication(t, f.store, adjudicationRecordFor(other, f.bundle, answered, proof.ProofID, "someone-else", time.Now()))
-	for _, a := range func() []VerifiedAdjudication { a, _ := f.store.SpecAdjudications("backend"); return a }() {
+	for _, a := range func() []VerifiedAdjudication { a, _ := Verdicts(f.store).SpecAdjudications("backend"); return a }() {
 		if a.Record.RunID == other.RunID && (a.Verified || !strings.Contains(a.Why, "issuer")) {
 			t.Fatalf("a record naming another issuer verified: %+v", a)
 		}
@@ -237,7 +237,7 @@ func TestSmokeResultsAreDerivedAndTargeted(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindSmoke, "derived")
-	recorded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	recorded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || recorded.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", recorded, err)
 	}
@@ -252,7 +252,7 @@ func TestSmokeResultsAreDerivedAndTargeted(t *testing.T) {
 	if err := os.WriteFile(path, raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	results, _ := f.store.SmokeResults()
+	results, _ := Verdicts(f.store).SmokeResults()
 	if len(results) != 1 || !results[0].Verified || len(results[0].Results) != 1 {
 		t.Fatalf("results: %+v", results)
 	}
@@ -277,10 +277,10 @@ func TestAdjudicationBlocksTheCloseout(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindAdjudication, "blocks")
-	if c, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
+	if c, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", c, err)
 	}
-	state, err := f.store.getCloseoutState("spec:backend", false)
+	state, err := Closeouts(f.store).getCloseoutState("spec:backend", false)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -302,7 +302,7 @@ func TestSmokeResultsRefuseAnUnsupportedSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	run := dispatchKind(t, f, ReviewBriefKindSmoke, "schema")
-	recorded, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	recorded, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || recorded.State != ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v", recorded, err)
 	}
@@ -320,7 +320,7 @@ func TestSmokeResultsRefuseAnUnsupportedSchema(t *testing.T) {
 		if err := os.WriteFile(path, raw, 0o644); err != nil {
 			t.Fatal(err)
 		}
-		if results, _ := f.store.SmokeResults(); len(results) != 1 || results[0].Verified || len(results[0].Results) != 0 {
+		if results, _ := Verdicts(f.store).SmokeResults(); len(results) != 1 || results[0].Verified || len(results[0].Results) != 0 {
 			t.Fatalf("schema %v yielded: %+v", version, results)
 		}
 	}
@@ -350,18 +350,34 @@ func TestAdjudicationSurvivesADeadLifecycleLock(t *testing.T) {
 		t.Fatal(err)
 	}
 	started := time.Now()
-	held, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	held, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err == nil || held.State != ReviewConclusionPending || !strings.Contains(err.Error(), "--recover-lock") || time.Since(started) > 30*time.Second {
 		t.Fatalf("a dead lock: %+v %v after %s", held, err, time.Since(started))
 	}
-	if kept, _ := f.store.ReadReviewConclusion(run.RunID); kept == nil || kept.State != ReviewConclusionPending {
+	if kept, _ := Conclusions(f.store).ReadReviewConclusion(run.RunID); kept == nil || kept.State != ReviewConclusionPending {
 		t.Fatalf("the reservation did not stay: %+v", kept)
 	}
 	if err := os.Remove(path); err != nil {
 		t.Fatal(err)
 	}
-	done, err := f.store.ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
+	done, err := Conclusions(f.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now())
 	if err != nil || done.State != ReviewConclusionRecorded || done.Destination == "" {
 		t.Fatalf("after recovery: %+v %v", done, err)
+	}
+}
+
+func TestScopeEvidenceRefusesUnreadableSmokeTargets(t *testing.T) {
+	t.Parallel()
+	evidence := scopeEvidence{spec: func(slug string) (*Spec, error) {
+		if slug != "checkout" {
+			t.Fatal(slug)
+		}
+		return nil, os.ErrPermission
+	}}
+	var bundle ReviewBundle
+	bundle.Payload.Scope = ReviewBundleScope{Kind: "spec", Slug: "checkout"}
+	reasons := evidence.verdictCoverageReasons(ReviewRun{Kind: ReviewBriefKindSmoke}, bundle, &ReviewDraft{})
+	if len(reasons) != 1 || !strings.Contains(reasons[0], os.ErrPermission.Error()) {
+		t.Fatal(reasons)
 	}
 }

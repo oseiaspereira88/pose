@@ -45,7 +45,7 @@ func cliProvenanceInstance(t *testing.T, policies ...func(root, draftPath string
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal", "--lead", "openai/implementation-model"); code != 0 || !strings.Contains(out, "review_bundle.implementation=openai/implementation-model (declared)") {
 		t.Fatal(code, out)
 	}
-	current, e := (posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
+	current, e := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
 	if e != nil || current == nil {
 		t.Fatal(current, e)
 	}
@@ -60,7 +60,7 @@ func cliRunProvenanceFixture(t *testing.T) (string, posemodel.Store, posemodel.R
 		t.Fatal(code, out)
 	}
 	s := posemodel.Store{Root: root}
-	runs, lost, e := s.ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 {
 		t.Fatal(runs, lost, e)
 	}
@@ -87,7 +87,7 @@ func TestRunProvenanceCLIProofAndAttestation(t *testing.T) {
 	if code, out := runPose(t, root, "review", "verify", "spec:alpha"); code != 0 || !strings.Contains(out, "machine-attested executor declaration") || !strings.Contains(out, "source native-issuer-signed-executor-declaration") {
 		t.Fatal(code, out)
 	}
-	verification, e := s.VerifyReviewBundle("spec:alpha")
+	verification, e := posemodel.Verification(s).VerifyReviewBundle("spec:alpha")
 	if e != nil || !verification.Approved || verification.Assurance.Run == nil {
 		t.Fatal(verification.Blockers, e)
 	}
@@ -124,7 +124,7 @@ func TestRunProvenanceCLIPrefixCannotReplaceProof(t *testing.T) {
 
 func appendRunProvenanceTools(t *testing.T, s posemodel.Store, bundle, reviewer string, args []string) []string {
 	t.Helper()
-	prepared, e := s.PrepareReviewAttestation(bundle, reviewer, time.Now())
+	prepared, e := posemodel.Attestations(s).PrepareReviewAttestation(bundle, reviewer, time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -143,7 +143,7 @@ func appendRunProvenanceTools(t *testing.T, s posemodel.Store, bundle, reviewer 
 // pose-delegated-review-conclusions D1).
 func writeRunConclusion(t *testing.T, s posemodel.Store, bundleID, path string) {
 	t.Helper()
-	prepared, e := s.PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
+	prepared, e := posemodel.Attestations(s).PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
 	if e != nil {
 		t.Fatal(e)
 	}

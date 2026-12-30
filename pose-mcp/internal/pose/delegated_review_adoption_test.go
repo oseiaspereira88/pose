@@ -17,7 +17,7 @@ import (
 func adoptionFixture(t *testing.T) (Store, PolicyDocs, DelegationPolicy) {
 	t.Helper()
 	f := provenanceRunFixture(t, "anthropic", "review-model")
-	p, _, _, err := f.store.LoadDelegationPolicy()
+	p, _, _, err := (DelegationSettings{Root: f.store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -64,7 +64,7 @@ func TestDelegatedReviewCapabilityPublicationDistinguishesUnsyncedAndConflicting
 		if !errors.Is(err, ErrPublishUnsynced) || !strings.Contains(err.Error(), "inspect") {
 			t.Fatalf("publication state was concealed: %v", err)
 		}
-		p, err := s.GetReviewPolicy()
+		p, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 		if err != nil || !p.DelegatedReview {
 			t.Fatal("published decision was misreported", p, err)
 		}
@@ -91,7 +91,7 @@ func TestDelegatedReviewCapabilityPublicationDistinguishesUnsyncedAndConflicting
 
 func TestDelegatedReviewCapabilityValidatesTheExactExecutor(t *testing.T) {
 	s, docs, p := adoptionFixture(t)
-	if err := s.ValidateDelegatedReviewActivation(p, docs); err != nil {
+	if err := ReviewSettingsFor(s.Root, s.FS).ValidateDelegatedReviewActivation(p, docs); err != nil {
 		t.Fatal(err)
 	}
 	entry, ok := LookupCatalogEntry("delegated-review")
@@ -122,7 +122,7 @@ func TestDelegatedReviewCapabilityValidatesTheExactExecutor(t *testing.T) {
 				t.Fatal(err)
 			}
 			tc.mutate(d, &copy)
-			if err := s.ValidateDelegatedReviewActivation(copy, d); err == nil {
+			if err := ReviewSettingsFor(s.Root, s.FS).ValidateDelegatedReviewActivation(copy, d); err == nil {
 				t.Fatal("invalid activation admitted")
 			}
 		})
@@ -154,11 +154,11 @@ func TestDelegatedReviewCapabilityAdoptsAndExplicitlyTurnsOff(t *testing.T) {
 	if err := docs.Write(s.Root, s); err != nil {
 		t.Fatal(err)
 	}
-	on, _ := s.GetReviewPolicy()
+	on, _ := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if !on.DelegatedReview || on.DelegatedReviewAdoptedAt != "2026-10-29" {
 		t.Fatalf("bad decision %+v", on)
 	}
-	projection, err := s.EffectiveGovernance("")
+	projection, err := GovernanceFor(s).EffectiveGovernance("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,11 +174,11 @@ func TestDelegatedReviewCapabilityAdoptsAndExplicitlyTurnsOff(t *testing.T) {
 	if err := docs.Write(s.Root, s); err != nil {
 		t.Fatal(err)
 	}
-	off, _ := s.GetReviewPolicy()
+	off, _ := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if off.DelegatedReview || !off.DelegatedReviewConfigured || off.DelegatedReviewDisabledAt == "" {
 		t.Fatal("missing explicit off decision")
 	}
-	projection, err = s.EffectiveGovernance("")
+	projection, err = GovernanceFor(s).EffectiveGovernance("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -209,7 +209,7 @@ func TestDelegatedReviewCapabilityDisclosesOnlyAnExplicitRefusal(t *testing.T) {
 		writeReviewFixture(t, root, ".pose/policy/review.json", string(raw))
 	}
 	write()
-	legacy, err := s.ReviewPlan("spec:backend")
+	legacy, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil || legacy.Independence != "different-actor" || len(legacy.Limitations) != 0 {
 		t.Fatal(legacy, err)
 	}
@@ -247,32 +247,32 @@ func TestDelegatedReviewCapabilityDisclosesOnlyAnExplicitRefusal(t *testing.T) {
 	}
 	graphRaw, _ = json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(graphRaw))
-	plan, err := s.ReviewPlan("spec:backend")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil || plan.Independence != "same-actor-separate-execution" || !containsString(plan.Limitations, ReviewLimitationDelegationDisabled) {
 		t.Fatal(plan, err)
 	}
-	bundle, err := s.SealReviewBundle("spec:backend", time.Now())
+	bundle, err := Sealer(s).SealReviewBundle("spec:backend", time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	att, err := s.RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:solo"), time.Now())
+	att, err := Attestations(s).RecordReviewAttestation(approvedBundleAttestation(bundle, "agent:solo"), time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !containsString(att.Limitations, ReviewLimitationDelegationDisabled) {
 		t.Fatal("record lost the limitation")
 	}
-	v, err := s.VerifyReviewBundle("spec:backend")
+	v, err := Verification(s).VerifyReviewBundle("spec:backend")
 	if err != nil || !v.Approved || v.Assurance == nil || !containsString(v.Assurance.Limitations, ReviewLimitationDelegationDisabled) {
 		t.Fatal(v, err)
 	}
 	att.Limitations = nil
-	if len(s.validateBundleAttestation(bundle, att)) == 0 {
+	if len(validateBundleAttestation(attestationChecksFor(s).validateBundleAttestationWith, bundle, att)) == 0 {
 		t.Fatal("omitted disclosure was accepted on read")
 	}
 	p["reviewer_independence"] = map[string]string{"spec": "mandatory-human"}
 	write()
-	human, err := s.ReviewPlan("spec:backend")
+	human, err := ReviewPlans(s).ReviewPlan("spec:backend")
 	if err != nil || human.Independence != "mandatory-human" || len(human.Limitations) != 0 {
 		t.Fatal(human, err)
 	}
@@ -284,7 +284,7 @@ func TestDelegatedReviewCapabilityDoesNotRelaxAProtectedBaseline(t *testing.T) {
 		p["delegated_review"] = false
 		p["reviewer_independence"] = map[string]string{"spec": "same-actor-separate-execution"}
 	})
-	plan, err := s.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:governance")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -331,7 +331,7 @@ func TestDelegatedReviewCapabilityProtectsTheAdoptedFloor(t *testing.T) {
 	p["delegated_review"] = false
 	raw, _ = json.Marshal(p)
 	writeReviewFixture(t, root, ".pose/policy/review.json", string(raw))
-	plan, err := s.ReviewPlan("spec:governance")
+	plan, err := ReviewPlans(s).ReviewPlan("spec:governance")
 	if err != nil || !plan.PolicyBaseline.Protected || len(plan.Limitations) != 0 || !plan.DelegatedRunProofRequired {
 		t.Fatal(plan, err)
 	}
@@ -350,25 +350,25 @@ func TestDelegatedReviewCapabilityProtectsTheAdoptedFloor(t *testing.T) {
 	graph.ValidationResults = []DeliveryValidationResult{{ID: "fixture-test", Module: "api", Check: "test", EvidenceClass: "unit", Severity: "required", Outcome: "pass", ProvenanceDigest: "sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}}
 	raw, _ = json.Marshal(graph)
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	bundle, err := s.SealReviewBundle("spec:governance", time.Now())
+	bundle, err := Sealer(s).SealReviewBundle("spec:governance", time.Now())
 	if err != nil || !bundle.Payload.Plan.DelegatedRunProofRequired {
 		t.Fatal(bundle, err)
 	}
 	att := approvedBundleAttestation(bundle, "agent:independent-prefix-only")
-	envelope, err := s.SignReviewAttestation(att, key, nil, time.Now())
+	envelope, err := Attestations(s).SignReviewAttestation(att, key, nil, time.Now())
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := s.RecordReviewAttestationEnvelope(envelope, true); err == nil || !strings.Contains(err.Error(), "signed run reference") {
+	if _, err := Attestations(s).RecordReviewAttestationEnvelope(envelope, true); err == nil || !strings.Contains(err.Error(), "signed run reference") {
 		t.Fatal("signed prefix-only disabling approval was admitted", err)
 	}
-	att, err = s.VerifyReviewAttestationEnvelope(envelope)
+	att, err = Attestations(s).VerifyReviewAttestationEnvelope(envelope)
 	if err != nil {
 		t.Fatal(err)
 	}
 	raw, _ = json.Marshal(att)
 	writeReviewFixture(t, root, ".pose/review-attestations/"+att.AttestationID+".json", string(raw))
-	v, err := s.VerifyReviewBundle("spec:governance")
+	v, err := Verification(s).VerifyReviewBundle("spec:governance")
 	if err != nil || v.Approved || !strings.Contains(strings.Join(v.Blockers, ";"), "signed run reference") {
 		t.Fatal("read accepted the disabling prefix", v, err)
 	}
@@ -396,7 +396,7 @@ func TestDelegatedReviewCapabilityRefusesAConfigurationRace(t *testing.T) {
 	if err := docs.Write(s.Root, s); err == nil || !strings.Contains(err.Error(), "left disabled") {
 		t.Fatalf("race result: %v", err)
 	}
-	policy, err := s.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if err != nil || policy.DelegatedReview {
 		t.Fatal("racing configuration remained enabled", err)
 	}
@@ -406,7 +406,7 @@ func TestDelegatedReviewCapabilityValidatesTheCapturedConfiguration(t *testing.T
 	s, docs, p := adoptionFixture(t)
 	entry, _ := LookupCatalogEntry("delegated-review")
 	entry.Adopt(docs, "2026-10-29")
-	review, _, _, _, err := docs.Rendered(s)
+	review, _, _, _, err := docs.Rendered()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -427,10 +427,10 @@ func TestDelegatedReviewCapabilityValidatesTheCapturedConfiguration(t *testing.T
 		}
 		return ReadReviewAdapterFile(path, limit)
 	}
-	if err := docs.publishDelegationActivationReading(s, review, read); err == nil || !strings.Contains(err.Error(), "conclusions.issuer") {
+	if err := docs.publishDelegationActivationReading(ReviewSettingsFor(s.Root, s.FS), review, read); err == nil || !strings.Contains(err.Error(), "conclusions.issuer") {
 		t.Fatal("validated A but enabled B", err)
 	}
-	policy, err := s.GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if err != nil || policy.DelegatedReview {
 		t.Fatal("captured invalid configuration was enabled", err)
 	}
@@ -490,7 +490,7 @@ func TestDelegatedReviewCapabilitySkillAliasSubject(t *testing.T) {
 			if class != "governance" || !included {
 				t.Fatalf("alias omitted: %q %v", class, included)
 			}
-			got, err := (Store{Root: root}).reviewBundleFileDigest(rel, ChangeSet{}, DeliveryIntegrityGraph{}, nil)
+			got, err := reviewMaterialFor((Store{Root: root})).reviewBundleFileDigest(rel, ChangeSet{}, DeliveryIntegrityGraph{}, nil)
 			if tc == "valid" {
 				if err != nil || got != digestBytes([]byte(target)) {
 					t.Fatalf("link bytes not sealed: %s %v", got, err)

@@ -15,16 +15,16 @@ func TestASecondInventoryReaderOfTheOperationIsNotChargedAgain(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
 	probe := newReviewInventoryBudget(reviewLedgerReadBudget)
-	if _, err := s.reviewRunLedgerFindings("", probe); err != nil {
+	if _, err := reviewRunLedgerFindings(runTranscriptsFor(s).reviewRunLedgerFindingsMatching, "", probe); err != nil {
 		t.Fatal(err)
 	}
 	once := reviewLedgerReadBudget - probe.remaining
 	if once <= 0 {
 		t.Fatal("fixture: the ledger read charged nothing")
 	}
-	s.inventory = newReviewInventoryBudget(once)
+	s.capture.inventory = newReviewInventoryBudget(once)
 	for reader := 1; reader <= 2; reader++ {
-		findings, err := s.reviewRunLedgerFindings("", nil)
+		findings, err := reviewRunLedgerFindings(runTranscriptsFor(s).reviewRunLedgerFindingsMatching, "", nil)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -32,12 +32,12 @@ func TestASecondInventoryReaderOfTheOperationIsNotChargedAgain(t *testing.T) {
 			t.Fatalf("R2: reader %d of the operation was charged again: %s", reader, joined)
 		}
 	}
-	if s.inventory.remaining < 0 {
-		t.Fatalf("R4: the operation charged %d bytes past its limit", -s.inventory.remaining)
+	if s.capture.inventory.remaining < 0 {
+		t.Fatalf("R4: the operation charged %d bytes past its limit", -s.capture.inventory.remaining)
 	}
 	// R3: past the budget the reader reports the typed sentinel.
-	s.inventory = newReviewInventoryBudget(1)
-	findings, _ := s.reviewRunLedgerFindings("", nil)
+	s.capture.inventory = newReviewInventoryBudget(1)
+	findings, _ := reviewRunLedgerFindings(runTranscriptsFor(s).reviewRunLedgerFindingsMatching, "", nil)
 	if !strings.Contains(strings.Join(findings, ";"), errReviewLedgerBudget.Error()) {
 		t.Fatalf("R3: an exhausted budget was not reported with the sentinel: %v", findings)
 	}
@@ -53,12 +53,12 @@ func TestTheSweepSharesTheOperationTranscriptBudget(t *testing.T) {
 		t.Skip("fixture: the run has no transcript")
 	}
 	var left []int64
-	err := s.WithReviewOperationView(func(op Store) {
+	err := WithReviewOperationView(s, func(op Store) {
 		for i := 0; i < 2; i++ {
-			if _, err := op.reviewRunLedgerFindings("", nil); err != nil {
+			if _, err := reviewRunLedgerFindings(runTranscriptsFor(op).reviewRunLedgerFindingsMatching, "", nil); err != nil {
 				t.Fatal(err)
 			}
-			budget, err := op.operationTranscriptBudget()
+			budget, err := operationTranscriptBudget(FilesOrNative(op.FS), op.capture.inventory)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -106,15 +106,15 @@ func TestTheReadViewServesASecondReadFromTheMemo(t *testing.T) {
 	s := Store{Root: t.TempDir()}
 	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
 	var first, second int64
-	if err := s.WithReviewOperationView(func(shared Store) {
-		budget := shared.reviewInventory()
+	if err := WithReviewOperationView(s, func(shared Store) {
+		budget := reviewInventory(FilesOrNative(shared.FS), shared.capture.inventory)
 		start := budget.remaining
-		if _, err := shared.reviewRunLedgerFindings("", nil); err != nil {
+		if _, err := reviewRunLedgerFindings(runTranscriptsFor(shared).reviewRunLedgerFindingsMatching, "", nil); err != nil {
 			t.Fatal(err)
 		}
 		first = start - budget.remaining
 		start = budget.remaining
-		if _, err := shared.reviewRunLedgerFindings("", nil); err != nil {
+		if _, err := reviewRunLedgerFindings(runTranscriptsFor(shared).reviewRunLedgerFindingsMatching, "", nil); err != nil {
 			t.Fatal(err)
 		}
 		second = start - budget.remaining
@@ -146,17 +146,18 @@ func TestJSONAndTranscriptReadsShareOneAllowance(t *testing.T) {
 			strings.Contains(joined, "review inventory allowance being spent")
 	}
 	measure := func(limit int64) (spent int64, findings []string, left int64) {
-		if err := s.WithReviewOperationView(func(op Store) {
-			budget := op.reviewInventory()
+		if err := WithReviewOperationView(s, func(op Store) {
+			budget := reviewInventory(FilesOrNative(op.FS), op.capture.inventory)
 			budget.mu.Lock()
 			budget.remaining = limit
 			budget.mu.Unlock()
 			other := op
-			other.inventory = nil
-			if again := other.WithReviewInventory().reviewInventory(); again != budget {
+			other.capture.inventory = nil
+			nextView := WithReviewInventory(other)
+			if again := reviewInventory(FilesOrNative(nextView.FS), nextView.capture.inventory); again != budget {
 				t.Fatal("R1: a second coordinator of the operation made its own allowance")
 			}
-			found, err := op.reviewRunLedgerFindings("", nil)
+			found, err := reviewRunLedgerFindings(runTranscriptsFor(op).reviewRunLedgerFindingsMatching, "", nil)
 			if err != nil {
 				t.Fatal(err)
 			}

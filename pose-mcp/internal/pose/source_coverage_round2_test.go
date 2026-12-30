@@ -14,13 +14,13 @@ import (
 func TestARejectionThatFailsItsDigestBlocksTheRetainedApproval(t *testing.T) {
 	store, _, now := retentionFixture(t)
 	addMatrixCheck(t, store)
-	second, err := store.SealReviewBundle("spec:backend", now.Add(2*time.Minute))
+	second, err := Sealer(store).SealReviewBundle("spec:backend", now.Add(2*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
 	rejected := approvedBundleAttestation(second, "agent:second-review")
 	rejected.Decision = "rejected"
-	recorded, err := store.RecordReviewAttestation(rejected, now.Add(3*time.Minute))
+	recorded, err := Attestations(store).RecordReviewAttestation(rejected, now.Add(3*time.Minute))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -34,7 +34,7 @@ func TestARejectionThatFailsItsDigestBlocksTheRetainedApproval(t *testing.T) {
 	}
 	closeBackendSpec(t, store)
 	writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"another-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
-	v, err := store.VerifyReviewBundle("spec:backend")
+	v, err := Verification(store).VerifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -47,12 +47,12 @@ func TestARejectionThatFailsItsDigestBlocksTheRetainedApproval(t *testing.T) {
 func TestARepeatedHeaderNameInValidJSONIsALossNotAnotherBundle(t *testing.T) {
 	store, bundle, _ := retentionFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/review-attestations/rva-00000000000000e1.json", `{"bundle_id":"`+bundle.BundleID+`","bundle_id":"rvb-0123456789abcdef","decision":"rejected"}`)
-	read, err := store.ReadReviewAttestations(bundle.BundleID)
+	read, err := ReviewArchiveFor(store).ReadReviewAttestations(bundle.BundleID)
 	if err != nil || read.Coverage.Complete() {
 		t.Fatalf("a repeated bundle_id was filtered out as another bundle's: %+v err=%v", read.Coverage, err)
 	}
 	writeCoverageFile(t, store.Root, ".pose/review-bundles/rvb-00000000000000e2.json", `{"payload":{"scope":{"ref":"spec:backend","ref":"spec:other"}}}`)
-	bundles, err := store.ReadReviewBundles("spec:backend")
+	bundles, err := ReviewArchiveFor(store).ReadReviewBundles("spec:backend")
 	if err != nil || bundles.Coverage.CompleteFor("spec:backend") {
 		t.Fatalf("a repeated scope was filtered out: %+v err=%v", bundles.Coverage, err)
 	}
@@ -113,7 +113,7 @@ func TestAFindingsLossOfTheRequestedMilestoneConcernsIt(t *testing.T) {
 	check := func(name, doc string) {
 		_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 		writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260101T000000Z-aaaa0000.md", doc)
-		got, err := store.ProjectObligations(ObligationQuery{Scope: "milestone:delivery/m1"})
+		got, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "milestone:delivery/m1"})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -125,7 +125,7 @@ func TestAFindingsLossOfTheRequestedMilestoneConcernsIt(t *testing.T) {
 	check("its roadmap", "---\nschema_version: 9\nreview_id: y\nscope: roadmap:delivery\n---\n")
 	_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260102T000000Z-bbbb0000.md", "---\nschema_version: 9\nreview_id: z\nscope: milestone:delivery/other\n---\n")
-	other, err := store.ProjectObligations(ObligationQuery{Scope: "spec:base"})
+	other, err := ObligationsFor(store).ProjectObligations(ObligationQuery{Scope: "spec:base"})
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -141,7 +141,7 @@ func TestADirectorySymlinkIsADeclaredExclusion(t *testing.T) {
 	if err := os.Symlink("real", filepath.Join(root, "linked")); err != nil {
 		t.Skipf("symlinks unavailable: %v", err)
 	}
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -152,7 +152,7 @@ func TestADirectorySymlinkIsADeclaredExclusion(t *testing.T) {
 	if patterns["symlink"] != 1 {
 		t.Fatalf("exclusions = %+v", report.Coverage.Exclusions)
 	}
-	state, err := (Store{Root: root}).DiscoverComponent(".")
+	state, err := Assessments(Store{Root: root}).DiscoverComponent(".")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -170,7 +170,7 @@ func TestTheDebtClassificationSaysWhenARoadmapOrTheProjectStateIsUnreadable(t *t
 	root := t.TempDir()
 	writeCoverageFile(t, root, "pkg/sample.go", "package pkg\n// TODO: fix\n")
 	danglingLink(t, root, ".pose/roadmaps/plan.md")
-	report, err := (Store{Root: root}).AnalyzeTechDebt()
+	report, err := Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -180,7 +180,7 @@ func TestTheDebtClassificationSaysWhenARoadmapOrTheProjectStateIsUnreadable(t *t
 	root = t.TempDir()
 	writeCoverageFile(t, root, "pkg/sample.go", "package pkg\n// TODO: fix\n")
 	danglingLink(t, root, ".pose/state/project-state.md")
-	report, err = (Store{Root: root}).AnalyzeTechDebt()
+	report, err = Debt(Store{Root: root}).AnalyzeTechDebt()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestAnUnreadableLedgerDirectoryIsALoss(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer os.Chmod(dir, 0o755)
-	if store.LegacyLedgerCoverage().Complete() {
+	if LegacyLedgers(store).LegacyLedgerCoverage().Complete() {
 		t.Fatal("an unreadable ledger directory reported complete coverage")
 	}
 }
@@ -216,7 +216,7 @@ func TestAReviewRecordWithInvalidValuesIsALoss(t *testing.T) {
 	} {
 		_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 		writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-eeee5555.md", doc)
-		read, err := store.ReadReviewAttempts("")
+		read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -230,10 +230,10 @@ func TestAReviewRecordWithInvalidValuesIsALoss(t *testing.T) {
 func TestALegacyLedgerIsNotPlannedOverAnIncompleteHistory(t *testing.T) {
 	f := ledgerFixtureWithHistory(t)
 	writeCoverageFile(t, f.root, ".pose/review-attestations/rva-00000000000000f1.json", `{"bundle_id":"`+f.bundle.BundleID+`","decision":"rej`)
-	if _, err := f.store.UnsignedAttestations(); err == nil || !strings.Contains(err.Error(), "cannot be read completely") {
+	if _, err := LegacyLedgers(f.store).UnsignedAttestations(); err == nil || !strings.Contains(err.Error(), "cannot be read completely") {
 		t.Fatalf("UnsignedAttestations err = %v", err)
 	}
-	if _, err := f.store.PlanLegacyLedger(f.key, f.now); err == nil {
+	if _, err := LegacyLedgers(f.store).PlanLegacyLedger(f.key, f.now); err == nil {
 		t.Fatal("a ledger was planned over an incomplete attestation history")
 	}
 }
@@ -244,10 +244,10 @@ func TestTheConsolidatedAssessmentDeclaresAnIncompleteScan(t *testing.T) {
 	store := Store{Root: root}
 	state := &ComponentDiscoveryState{ComponentSlug: "svc", Path: "svc", Status: "in_progress", CompletenessScore: 1,
 		Coverage: SourceCoverage{Losses: []SourceLoss{{Producer: "component-discovery", Artifact: "svc/a.go", Kind: LossReadError, Detail: "denied"}}}}
-	if err := store.GenerateConsolidatedAssessment([]*ComponentDiscoveryState{state}); err != nil {
+	if err := Assessments(store).GenerateConsolidatedAssessment([]*ComponentDiscoveryState{state}); err != nil {
 		t.Fatal(err)
 	}
-	raw, err := os.ReadFile(filepath.Join(store.AssessmentsDir(), "consolidated.md"))
+	raw, err := os.ReadFile(filepath.Join(Assessments(store).AssessmentsDir(), "consolidated.md"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -255,10 +255,10 @@ func TestTheConsolidatedAssessmentDeclaresAnIncompleteScan(t *testing.T) {
 		t.Fatalf("the consolidated report certified a lost scan:\n%s", raw)
 	}
 	complete := &ComponentDiscoveryState{ComponentSlug: "ok", Path: "ok", Status: "verified", CompletenessScore: 1}
-	if err := store.GenerateConsolidatedAssessment([]*ComponentDiscoveryState{complete}); err != nil {
+	if err := Assessments(store).GenerateConsolidatedAssessment([]*ComponentDiscoveryState{complete}); err != nil {
 		t.Fatal(err)
 	}
-	raw, _ = os.ReadFile(filepath.Join(store.AssessmentsDir(), "consolidated.md"))
+	raw, _ = os.ReadFile(filepath.Join(Assessments(store).AssessmentsDir(), "consolidated.md"))
 	if strings.Contains(string(raw), "Varredura incompleta") {
 		t.Fatal("a complete scan was reported incomplete")
 	}
