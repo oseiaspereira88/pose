@@ -261,3 +261,63 @@ func TestClosingARoadmapKeepsItsParentAndAWaitingMilestone(t *testing.T) {
 	stands("milestone:program/core")
 	stands("roadmap:program")
 }
+
+func TestRoadmapLifecycleAcrossInstanceLayouts(t *testing.T) {
+	root, s, _, _ := federatedTestMilestoneConsumer(t)
+	before := gitHeadAtRoot(root)
+	old := filepath.Join(root, ".pose/roadmaps/program.md")
+	data, err := os.ReadFile(old)
+	if err != nil {
+		t.Fatal(err)
+	}
+	write := func(rel, content string) {
+		t.Helper()
+		name := filepath.Join(root, rel)
+		if err := os.MkdirAll(filepath.Dir(name), 0755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(name, []byte(content), 0644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	commit := func(message string) string {
+		t.Helper()
+		federatedTestGit(t, root, "add", "--all")
+		federatedTestGit(t, root, "commit", "-q", "-m", message)
+		return gitHeadAtRoot(root)
+	}
+	write(layoutDeclarationRel, `{"layout_version":2}`)
+	missing := commit("only the stale spelling exists")
+	if err := os.Remove(old); err != nil {
+		t.Fatal(err)
+	}
+	path := SpellInLayout(".pose/roadmaps/program.md", LayoutVersion2)
+	write(path, string(data))
+	write(layoutDeclarationRel, `{"layout_version":99}`)
+	unknown := commit("unsupported layout")
+	write(layoutDeclarationRel, `{"layout_version":2}`)
+	moved := commit("move roadmap")
+	closed := strings.Replace(string(data), "status: active", "status: done", 1)
+	write(path, closed)
+	done := commit("close roadmap")
+	write(path, closed+"\nChanged scope\n")
+	changed := commit("edit body")
+	ForgetInstanceLayoutVersion(root)
+	reader := manifestReaderFor(s)
+	id := ArtifactRef{Kind: "roadmap", Slug: "program"}
+	for _, tc := range []struct {
+		name, from, to string
+		want           bool
+	}{
+		{"move", before, moved, true},
+		{"close", before, done, true},
+		{"reopen", done, before, false},
+		{"body", before, changed, false},
+		{"missing", missing, moved, false},
+		{"unsupported", unknown, moved, false},
+	} {
+		if got := reader.sameRoadmapApartFromLifecycle(id, tc.from, tc.to); got != tc.want {
+			t.Errorf("%s: got %t, want %t", tc.name, got, tc.want)
+		}
+	}
+}

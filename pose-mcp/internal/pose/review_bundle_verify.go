@@ -1504,14 +1504,28 @@ func (s manifestReader) sameRoadmapApartFromLifecycle(identity ArtifactRef, from
 	rel = filepath.ToSlash(rel)
 	files := s.files
 	producer := governanceProducerFromFiles(files, "review")
-	then, err := captureGovernanceGit(files, s.root, producer, "show", from+":"+rel)
+	git := func(root string, args ...string) (string, error) {
+		raw, err := captureGovernanceGit(files, root, producer, args...)
+		return string(raw), err
+	}
+	read := func(revision string) ([]byte, error) {
+		if !isGitRevision(revision) {
+			return nil, fmt.Errorf("invalid roadmap revision")
+		}
+		layout, err := treeLayoutVersionWith(git, s.root, revision)
+		if err != nil {
+			return nil, err
+		}
+		return captureGovernanceGit(files, s.root, producer, "show", revision+":"+SpellInLayout(rel, layout))
+	}
+	then, err := read(from)
 	if err != nil {
 		if hasGitMetadataIn(files, s.root) {
 			markGovernanceReadUnknownForProject(files, s.root, "", producer, "the earlier roadmap revision could not be read from Git")
 		}
 		return false
 	}
-	now, err := captureGovernanceGit(files, s.root, producer, "show", to+":"+rel)
+	now, err := read(to)
 	if err != nil {
 		if hasGitMetadataIn(files, s.root) {
 			markGovernanceReadUnknownForProject(files, s.root, "", producer, "the later roadmap revision could not be read from Git")
