@@ -1157,3 +1157,16 @@ func TestFederatedAcceptanceUniqueNodeBudgetAfterDedup(t *testing.T) {
 		})
 	}
 }
+
+func TestFederatedOwnershipUnavailableProjects(t *testing.T) {
+	fail := func() ([]Roadmap, error) { return nil, errors.New("unavailable") }
+	projects := map[string]ownershipSource{
+		"peer":        {list: fail},
+		"coordinator": {list: fail},
+		"empty":       {list: func() ([]Roadmap, error) { return nil, nil }},
+	}
+	got := federatedOwnershipConflicts(projects, ArtifactResolver{})
+	if len(got) != 2 || got[0] != "federated-ownership-unavailable:coordinator" || got[1] != "federated-ownership-unavailable:peer" {
+		t.Fatalf("blockers = %v", got)
+	}
+}

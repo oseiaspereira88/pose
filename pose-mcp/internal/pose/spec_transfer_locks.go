@@ -11,18 +11,28 @@ import (
 	"strings"
 )
 
-func lockSpecTransferRoots(stores map[string]Store) (func(), error) {
+type transferLockRoot struct {
+	root, project string
+	files         Files
+}
+type transferLockRoots map[string]transferLockRoot
+
+func transferLockRootFor(s Store) transferLockRoot {
+	return transferLockRoot{root: s.Root, project: s.Federation.ProjectID, files: s.FS}
+}
+
+func lockSpecTransferRoots(roots transferLockRoots) (func(), error) {
 	var sharedLease *GovernanceWriteLease
 	guardedCount := 0
-	for _, store := range stores {
-		lease, present := governanceWriteGuardInFiles(FilesOrNative(store.FS))
+	for id, target := range roots {
+		lease, present := governanceWriteGuardInFiles(FilesOrNative(target.files))
 		if !present {
 			continue
 		}
 		if lease == nil || !lease.Active() {
 			return nil, ErrGovernanceWriteGuardReleased
 		}
-		if !lease.Covers(store.Root, store.Federation.ProjectID) {
+		if id != target.project || !lease.Covers(target.root, target.project) {
 			return nil, ErrGovernanceWriteGuardRootBinding
 		}
 		if sharedLease != nil && sharedLease != lease {
@@ -32,15 +42,15 @@ func lockSpecTransferRoots(stores map[string]Store) (func(), error) {
 		guardedCount++
 	}
 	if guardedCount != 0 {
-		if guardedCount != len(stores) {
+		if guardedCount != len(roots) {
 			return nil, ErrGovernanceWriteGuardRootBinding
 		}
 		return func() {}, nil
 	}
 
-	paths := make([]string, 0, len(stores))
-	for _, store := range stores {
-		paths = append(paths, store.Root)
+	paths := make([]string, 0, len(roots))
+	for _, target := range roots {
+		paths = append(paths, target.root)
 	}
 	return fedcap.LockRoots(paths, func(root, path string) bool { return artifactPathWithin(NativeFiles(), root, path) }, lockSpecTransferFile)
 }
@@ -93,11 +103,11 @@ func cleanTransferRelative(root, path string) bool {
 // slug), after the root locks. Lifecycle locks never wait, so a held lock is
 // refused as concurrent-lifecycle-writer instead of interleaving with a start
 // or a close of the same spec.
-func lockTransferSpecs(stores map[string]Store, plan SpecTransferPlan) (func(), error) {
+func lockTransferSpecs(roots transferLockRoots, plan SpecTransferPlan) (func(), error) {
 	var targets []fedcap.Target
 	for _, ref := range []ArtifactRef{plan.Source, plan.Destination} {
-		if store, ok := stores[ref.Project]; ok && ref.Slug != "" {
-			targets = append(targets, fedcap.Target{Root: store.Root, Slug: ref.Slug})
+		if target, ok := roots[ref.Project]; ok && ref.Slug != "" {
+			targets = append(targets, fedcap.Target{Root: target.root, Slug: ref.Slug})
 		}
 	}
 	return fedcap.LockSpecs(targets, func(root, slug string) (func(), error) {

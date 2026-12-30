@@ -225,3 +225,36 @@ func onlyProjectFiles(body *ast.BlockStmt, param *ast.Ident) bool {
 	})
 	return limited
 }
+
+// Check local maps as well as fields, including platform-specific files.
+func TestStoreProjectMaps(t *testing.T) {
+	t.Parallel()
+	paths, err := filepath.Glob("*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		fset := token.NewFileSet()
+		file, err := parser.ParseFile(fset, path, nil, parser.SkipObjectResolution)
+		if err != nil {
+			t.Fatal(err)
+		}
+		ast.Inspect(file, func(node ast.Node) bool {
+			m, ok := node.(*ast.MapType)
+			if !ok {
+				return true
+			}
+			v := ast.Unparen(m.Value)
+			if ptr, ok := v.(*ast.StarExpr); ok {
+				v = ast.Unparen(ptr.X)
+			}
+			if id, ok := v.(*ast.Ident); ok && id.Name == "Store" {
+				t.Errorf("%s: map values must use project-specific capabilities instead of Store", fset.Position(m.Pos()))
+			}
+			return true
+		})
+	}
+}

@@ -1,27 +1,27 @@
 package pose
 
-type AcceptanceReader struct {
-	root          string
-	files         Files
-	indexMaterial bool
-	roadmap       func(string) (*Roadmap, error)
-	spec          func(string) (*Spec, error)
-	closed        func(string) bool
-	blocked       func(ArtifactRef, string) FederatedRoadmapAcceptanceReport
-	lastChange    func(ArtifactRef) string
-	roots         func(string) map[string]Store
+type acceptanceCatalogue struct {
+	root    string
+	roadmap func(string) (*Roadmap, error)
+	spec    func(string) (*Spec, error)
 }
 
-// AcceptanceFor keeps the coordinator in the same ownership scan as its sources.
+func acceptanceCatalogueFor(s Store) acceptanceCatalogue {
+	return acceptanceCatalogue{root: s.Root, roadmap: Roadmaps(s.Root, s.FS).Get, spec: Specs(s).Get}
+}
+
+type AcceptanceReader struct {
+	acceptanceCatalogue
+	files         Files
+	indexMaterial bool
+	closed        func(string) bool
+}
+
 func AcceptanceFor(s Store) AcceptanceReader {
 	return AcceptanceReader{
-		root: s.Root, files: FilesOrNative(s.FS),
-		roadmap: Roadmaps(s.Root, s.FS).Get, spec: Specs(s).Get, closed: closeoutDependenciesFor(s).localScopeClosed,
-		blocked: func(ref ArtifactRef, why string) FederatedRoadmapAcceptanceReport {
-			return federatedBlockedReport(FilesOrNative(s.FS), s, ref, why)
-		},
-		lastChange: func(ref ArtifactRef) string { return federatedArtifactLastChange(FilesOrNative(s.FS), s, ref) },
-		roots:      func(project string) map[string]Store { return map[string]Store{project: s} },
+		acceptanceCatalogue: acceptanceCatalogueFor(s),
+		files:               FilesOrNative(s.FS),
+		closed:              closeoutDependenciesFor(s).localScopeClosed,
 	}
 }
 

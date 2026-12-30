@@ -806,3 +806,43 @@ func TestRedirectFutureDiagnostic(t *testing.T) {
 		t.Fatalf("%s %v", raw, err)
 	}
 }
+
+func TestTransferLockRequiresSharedProjectBindings(t *testing.T) {
+	a, b := governanceWriteGuardTestStore(t), governanceWriteGuardTestStore(t)
+	a.Federation.ProjectID, b.Federation.ProjectID = "local", "peer"
+	check := func(roots transferLockRoots, want error) {
+		t.Helper()
+		release, err := lockSpecTransferRoots(roots)
+		if release != nil {
+			release()
+		}
+		if !errors.Is(err, want) {
+			t.Fatalf("lock error = %v, want %v", err, want)
+		}
+	}
+	var held transferLockRoots
+	err := WithGovernanceWriteGuard("test.shared", []Store{a, b}, func(g []Store) error {
+		local, peer := transferLockRootFor(g[0]), transferLockRootFor(g[1])
+		held = transferLockRoots{"local": local, "peer": peer}
+		check(held, nil)
+		check(transferLockRoots{"local": peer, "peer": local}, ErrGovernanceWriteGuardRootBinding)
+		check(transferLockRoots{"local": local, "peer": transferLockRootFor(b)}, ErrGovernanceWriteGuardRootBinding)
+		peer.root = local.root
+		check(transferLockRoots{"local": local, "peer": peer}, ErrGovernanceWriteGuardRootBinding)
+		check(held, nil)
+		return nil
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	check(held, ErrGovernanceWriteGuardReleased)
+	err = WithGovernanceWriteGuard("test.local", []Store{a}, func(local []Store) error {
+		return WithGovernanceWriteGuard("test.peer", []Store{b}, func(peer []Store) error {
+			check(transferLockRoots{"local": transferLockRootFor(local[0]), "peer": transferLockRootFor(peer[0])}, ErrGovernanceWriteGuardRootBinding)
+			return nil
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+}
