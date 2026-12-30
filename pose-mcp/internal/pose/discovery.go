@@ -927,7 +927,8 @@ type ComponentAssessments struct {
 }
 
 // Assessments keeps the project identity used to attribute Git observations.
-func Assessments(s Store) ComponentAssessments {
+func Assessments[S readInput](input S) ComponentAssessments {
+	s := projectRead(input)
 	return ComponentAssessments{
 		root:      s.Root,
 		files:     FilesOrNative(s.FS),

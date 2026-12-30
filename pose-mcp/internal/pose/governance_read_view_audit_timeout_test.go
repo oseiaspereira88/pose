@@ -15,7 +15,7 @@ import (
 func auditAfterDeadline(t *testing.T, read func(Files, context.Context, string) error, change func(root string)) governanceReadViewAudit {
 	t.Helper()
 	root, _ := snapshotBudgetRepo(t)
-	_, view := beginGovernanceReadView(Store{Root: root})
+	_, view := beginGovernanceReadView(ProjectRead{Root: root})
 	if view == nil {
 		t.Fatal("no read view")
 	}

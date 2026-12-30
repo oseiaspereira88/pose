@@ -842,7 +842,8 @@ type ChangeAudit struct {
 	listSpecs func(string, string) ([]Spec, error)
 }
 
-func Changes(s Store) ChangeAudit {
+func Changes[S readInput](input S) ChangeAudit {
+	s := projectRead(input)
 	// Contract surface settings historically come from the checkout itself.
 	return ChangeAudit{root: s.Root, settings: SettingsReader(Store{Root: s.Root}), listSpecs: Specs(s).List}
 }
@@ -860,7 +861,8 @@ type ownershipCatalogue struct {
 	read     func(Spec) (*Spec, error)
 }
 
-func Needs(s Store) SpecNeeds {
+func Needs[S readInput](input S) SpecNeeds {
+	s := projectRead(input)
 	return SpecNeeds{snapshot: func() ownershipCatalogue {
 		current := withSpecSnapshot(s)
 		reader := listedReader(FilesOrNative(current.FS), current.Root, reviewReaderFor(current.Root, current.FS, current.capture.view, current.Federation).observeReviewSpecBody)

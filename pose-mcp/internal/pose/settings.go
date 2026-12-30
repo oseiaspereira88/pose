@@ -62,7 +62,8 @@ type confinedCapture interface {
 }
 
 // SettingsReader preserves the operation's snapshots for both settings and specs.
-func SettingsReader(s Store) cfg.Reader {
+func SettingsReader[S readInput](input S) cfg.Reader {
+	s := projectRead(input)
 	return cfg.Reader{
 		ReadRaw:    func() ([]byte, bool, error) { return readSettingsRaw(FilesOrNative(s.FS), s.Root) },
 		SourcePath: func() string { return InstanceRel(s.Root, "policy/"+cfg.SettingsPolicyFile) },

@@ -67,7 +67,7 @@ func TestAnInterruptedCloseoutResumesWithoutDuplication(t *testing.T) {
 	if code != 0 || countFiles(t, filepath.Join(root, ".pose/review-attestations")) != 1 {
 		t.Fatalf("a second resume was not a no-op: %d %s", code, out)
 	}
-	err := posemodel.WithGovernanceWriteGuard("test.hold-terminal-plan-read", []posemodel.Store{cliGovernedStore(root)}, func([]posemodel.Store) error {
+	err := posemodel.WithGovernanceWriteGuard("test.hold-terminal-plan-read", []posemodel.ProjectRead{cliGovernedStore(root)}, func([]posemodel.ProjectRead) error {
 		result := applyClosePlan(root, cliGovernedStore(root), "spec:bundle", "resume", "", "agent:closeout-reviewer", false)
 		if result.Outcome != posemodel.OutcomeAlreadySatisfied || len(result.Effects) != 0 || len(result.StepsRun) != 0 {
 			return errors.New("completed closeout plan tried to acquire a writer lease or run an effect")

@@ -37,7 +37,7 @@ func setCloseoutPolicy(t *testing.T, root string, milestone, roadmap string) {
 // closeoutMembersFixture is an instance with specs a..e and roadmaps whose
 // milestones have one, two and three members, without reviews: enough for the
 // evaluator, which reads composition and associations only.
-func closeoutMembersFixture(t *testing.T, milestone, roadmap string) (string, Store) {
+func closeoutMembersFixture(t *testing.T, milestone, roadmap string) (string, ProjectRead) {
 	t.Helper()
 	root := t.TempDir()
 	write := func(rel, content string) {
@@ -62,10 +62,10 @@ func closeoutMembersFixture(t *testing.T, milestone, roadmap string) (string, St
 	if milestone != "" {
 		setCloseoutPolicy(t, root, milestone, roadmap)
 	}
-	return root, Store{Root: root}
+	return root, ProjectRead{Root: root}
 }
 
-func evaluate(t *testing.T, s Store, ref string) CloseoutReviewDecision {
+func evaluate(t *testing.T, s ProjectRead, ref string) CloseoutReviewDecision {
 	t.Helper()
 	decision, err := CloseoutPolicyFor(s).EvaluateCloseoutReview(ref)
 	if err != nil {
@@ -287,7 +287,7 @@ func TestCloseoutReviewPolicyAssociations(t *testing.T) {
 
 // closeoutReviewedFixture is a bundle instance whose milestone program/core has
 // the one done, approved member backend.
-func closeoutReviewedFixture(t *testing.T, milestone, roadmap string) (string, Store) {
+func closeoutReviewedFixture(t *testing.T, milestone, roadmap string) (string, ProjectRead) {
 	t.Helper()
 	root, s := inheritedFixture(t)
 	setCloseoutPolicy(t, root, milestone, roadmap)
@@ -915,7 +915,7 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		if reached, err := Progress(s).ReachedMilestones("backend"); err != nil || len(reached) != 1 || reached[0] != ref {
 			t.Fatalf("a receipt with an unavailable dependency still reads closed: %v %v", reached, err)
 		}
-		unbound := Store{Root: root}
+		unbound := ProjectRead{Root: root}
 		if closed, err := receiptLookupFor(unbound).closed(ref); err != nil || closed {
 			t.Fatalf("without a bound resolver the dependency edges were not judged: %v %v", closed, err)
 		}
@@ -925,7 +925,7 @@ func TestCloseoutReviewPolicyRoundFive(t *testing.T) {
 		withDistProfiles(t, root)
 		editFile(t, filepath.Join(root, ".pose/roadmaps/program.md"), "- specs: a, b\n", "- specs: a, b\n\n**Exit gate:** both parts integrate\n")
 		editFile(t, filepath.Join(root, ".pose/specs/b.md"), "status: done", "status: in-progress")
-		carries := func(s Store, slug string) bool {
+		carries := func(s ProjectRead, slug string) bool {
 			t.Helper()
 			plan, err := ReviewPlans(s).ReviewPlan("spec:" + slug)
 			if err != nil {
@@ -1098,7 +1098,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
+		s := ProjectRead{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved\n")
 		state, err := Closeouts(s).GetCloseoutState("milestone:moves/m")
 		if err != nil {
@@ -1116,7 +1116,7 @@ func TestCloseoutReviewPolicyRoundSix(t *testing.T) {
 
 // closeCoreWithReceipt closes milestone:program/core of a never fixture with
 // its receipt.
-func closeCoreWithReceipt(t *testing.T, s Store) {
+func closeCoreWithReceipt(t *testing.T, s ProjectRead) {
 	t.Helper()
 	ref := "milestone:program/core"
 	state, err := Closeouts(s).GetCloseoutState(ref)
@@ -1145,7 +1145,7 @@ func TestCloseoutReviewPolicyRoundSeven(t *testing.T) {
 			federatedTestGit(t, root, "add", "--all")
 			federatedTestGit(t, root, "commit", "-q", "-m", "transfer fixture")
 		}
-		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
+		s := ProjectRead{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		report, err := AcceptanceFor(s).FederatedMilestoneAcceptance("a", "moves", "m", resolver)
 		if err != nil {
 			t.Fatal(err)
@@ -1241,7 +1241,7 @@ func TestCloseoutReviewPolicyRoundEight(t *testing.T) {
 			t.Fatal(err)
 		}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved, stays\n\n## Milestone: away\n- specs: spec:moved\n")
-		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
+		s := ProjectRead{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		children, err := closeoutMembersFor(s).reviewBundleChildRefs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
 		if err != nil || strings.Join(children, ",") != "spec:stays" {
 			t.Fatalf("the redirect stub was asked for a local child review: %v %v", children, err)
@@ -1338,7 +1338,7 @@ func TestCloseoutReviewPolicyRoundNine(t *testing.T) {
 			t.Fatal(err)
 		}
 		writeReviewFixture(t, source.Root, ".pose/roadmaps/moves.md", "---\nslug: moves\nstatus: active\n---\n\n## Milestone: m\n- specs: moved, stays\n\n## Milestone: away\n- specs: spec:moved\n")
-		s := Store{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
+		s := ProjectRead{Root: source.Root, Federation: ProjectBinding{ProjectID: "a", Resolver: &resolver}}
 		specs, err := closeoutMembersFor(s).reviewScopeSpecs(ScopeRef{Kind: "milestone", Roadmap: "moves", Milestone: "m"})
 		if err != nil {
 			t.Fatal(err)
@@ -1429,7 +1429,7 @@ func TestCloseoutReviewPolicyRoundTen(t *testing.T) {
 
 // writeLegacyAttempt records a legacy review attempt of scope over its
 // current digest, answering every criterion of its plan.
-func writeLegacyAttempt(t *testing.T, s Store, root, scope, id, decision, at string) {
+func writeLegacyAttempt(t *testing.T, s ProjectRead, root, scope, id, decision, at string) {
 	t.Helper()
 	plan, err := ReviewPlans(s).ReviewPlan(scope)
 	if err != nil {
@@ -1740,7 +1740,7 @@ func TestIndexMaterialDoesNotAskTheCloseoutOfALocalEdge(t *testing.T) {
 	}
 	material := s
 
-	material.closeout.ancestors = nil
+	material.capture.policy.ancestors = nil
 	asked := false
 	material.FS = closeoutAskingFiles{Files: FilesOrNative(s.FS), asked: &asked}
 	if blockers := acceptance(indexAcceptanceFor(material)); strings.Contains(strings.Join(blockers, "\n"), "closeout-not-terminal") {

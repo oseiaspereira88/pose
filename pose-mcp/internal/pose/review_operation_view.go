@@ -196,13 +196,13 @@ type reviewOperationView struct {
 // callback. Strict loading, ordering, trust and each worker's traversal remain
 // live. Finalization rereads observed bytes before the read can be green.
 // This is not an atomic filesystem snapshot or a write authorization cache.
-func WithReviewOperationView(s Store, run func(Store)) error {
+func WithReviewOperationView(s ProjectRead, run func(ProjectRead)) error {
 	shared, readView, view := beginReviewOperation(s, false)
 	operationErr := view.run(func() { run(shared) })
 	return finishReviewOperation(readView, view, operationErr)
 }
 
-func beginReviewOperation(s Store, coordinate bool) (Store, *governanceReadView, *reviewOperationView) {
+func beginReviewOperation(s ProjectRead, coordinate bool) (ProjectRead, *governanceReadView, *reviewOperationView) {
 	// One inventory budget for the whole operation (spec
 	// pose-inventory-reads-share-one-allowance R1).
 	s = WithReviewInventory(s)
@@ -310,10 +310,9 @@ func reviewOperationReadLossIsCovered(audit governanceReadViewAudit, readView *g
 	return matched > 0 && len(covered) == 0
 }
 
-func bindReviewOperation(s Store, view *reviewOperationView) Store {
+func bindReviewOperation(s ProjectRead, view *reviewOperationView) ProjectRead {
 	s.capture.view = view
 	s.capture.snapshots.specs = nil // an earlier advisory listing is not this operation's capture
-	s.review.reuse = nil            // copied worker stores each start their own traversal
 	return s
 }
 
@@ -334,7 +333,7 @@ func (view *reviewOperationView) run(callback func()) error {
 // prepareReviewOperationRead preserves Store's live-read behavior after an
 // operation view retires, while refusing to borrow an active view under a
 // different root, project, resolver, or Files binding.
-func prepareReviewOperationRead(s Store) (Store, error) {
+func prepareReviewOperationRead(s ProjectRead) (ProjectRead, error) {
 	if s.capture.view != nil && s.capture.view.closed.Load() {
 		s = withoutGovernanceReadView(s)
 		// The retired operation's allowance is not carried into the next
@@ -353,21 +352,21 @@ func prepareReviewOperationRead(s Store) (Store, error) {
 		}
 	}
 	if s.capture.view != nil && !s.capture.view.closed.Load() && !s.capture.view.matches(s.Root, FilesOrNative(s.FS), s.Federation) {
-		return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
+		return ProjectRead{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 	}
 	if readView != nil && viewFiles != nil {
 		if s.Federation.ProjectID != "" && viewFiles.project != "" && s.Federation.ProjectID != viewFiles.project {
-			return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
+			return ProjectRead{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 		}
 		if readView.operation == nil {
 			if filepath.Clean(s.Root) != filepath.Clean(readView.root) {
-				return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
+				return ProjectRead{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 			}
 			// A same-root advisory view may be attached directly to a local Store
 			// without an operation coordinator. Keep that local read path usable,
 			// but do not infer a federated identity or borrow a resolver binding.
 			if s.Federation.ProjectID != viewFiles.project || s.Federation.Resolver != nil || viewFiles.project != "" {
-				return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
+				return ProjectRead{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 			}
 		} else {
 			// StoreFor(project) deliberately returns an unscoped Store whose Files
@@ -382,11 +381,11 @@ func prepareReviewOperationRead(s Store) (Store, error) {
 				routeProject = readView.operation.mainProject
 			}
 			if !sameLexicalRoot(readView.operation.initialRoots[routeProject], s.Root) {
-				return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
+				return ProjectRead{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 			}
 			target := readView.operation.route(s.Root, viewFiles.producer, routeProject)
 			if target == nil || !sameLexicalRoot(target.root, s.Root) {
-				return Store{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
+				return ProjectRead{}, refuseReviewOperationContext(s.capture.view, readView, viewFiles)
 			}
 		}
 	}
@@ -691,7 +690,7 @@ func (v *reviewOperationView) validate() error {
 // WithReviewCoordinator audits shared selection and catalogue inputs after all
 // scope callbacks join. Findings must be buffered until this function returns.
 // Scope operations certify their own closures, not a simultaneous batch snapshot.
-func WithReviewCoordinator(s Store, run func(Store) error) error {
+func WithReviewCoordinator(s ProjectRead, run func(ProjectRead) error) error {
 	shared, readView, view := beginReviewOperation(s, true)
 	var callbackErr error
 	operationErr := view.run(func() {
@@ -739,7 +738,7 @@ func (v *reviewOperationView) prepareScope(root string, files Files, binding Pro
 
 // WithReviewScopeOperationView evaluates one scope, including recursive children
 // and authorized roots, with an independent bounded capture and final audit.
-func WithReviewScopeOperationView(s Store, run func(Store) error) error {
+func WithReviewScopeOperationView(s ProjectRead, run func(ProjectRead) error) error {
 	parent := s.capture.view
 	if parent == nil {
 		return fmt.Errorf("pose: review scope requires an active coordinator")

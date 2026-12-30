@@ -1000,10 +1000,13 @@ type reviewAttemptLedger struct {
 	readReceipt func(DelegatedReviewAttempt, ...*reviewInventoryBudget) (reviewAttemptReceipt, error)
 }
 
-func attemptLedgerFor(s Store) reviewAttemptLedger {
+func attemptLedgerFor(s ProjectRead) reviewAttemptLedger { return historySource(s).attempts() }
+
+func (s runHistorySource) attempts() reviewAttemptLedger {
+	runs := reviewRunsForScan(s, nil)
 	return reviewAttemptLedger{
-		root: s.Root, files: FilesOrNative(s.FS), inventory: s.capture.inventory,
-		readRuns: ReviewRuns(s).ReadReviewRuns, readScope: ReviewRuns(s).ReadReviewRunsOfScope,
-		readReceipt: ReviewRuns(s).readAttemptReceipt,
+		root: s.ledger.root, files: s.ledger.files, inventory: s.inventory,
+		readRuns: runs.ReadReviewRuns, readScope: runs.ReadReviewRunsOfScope,
+		readReceipt: runs.readAttemptReceipt,
 	}
 }

@@ -9,7 +9,7 @@ import (
 var reviewFixtureNow = time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 
 // A milestone with no reader of its own: program/core has the one member backend.
-func inheritedFixture(t *testing.T) (string, Store) {
+func inheritedFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "- specs: backend, xref:source/spec:backend\n", "- specs: backend\n")
@@ -201,7 +201,7 @@ func TestAnApprovedOpenSpecIsNotInherited(t *testing.T) {
 	// resolver has only the state of the spec to go by.
 	unresolved := s
 	unresolved.Federation.Resolver = nil
-	for _, store := range []Store{s, unresolved} {
+	for _, store := range []ProjectRead{s, unresolved} {
 		if verification, err := Verification(store).VerifyReviewBundle("milestone:program/core"); err != nil || verification.Approved {
 			t.Fatalf("a milestone inherited from a spec not closed: %+v %v", verification, err)
 		}
@@ -246,7 +246,7 @@ func TestTheReasonIsSealedByTheRoadmap(t *testing.T) {
 }
 
 func TestAttentionKeepsWhatDoesNotStand(t *testing.T) {
-	list := func(s Store) int {
+	list := func(s ProjectRead) int {
 		t.Helper()
 		cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
 		items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "", cov)

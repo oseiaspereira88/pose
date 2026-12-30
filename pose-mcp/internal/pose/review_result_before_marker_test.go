@@ -16,7 +16,7 @@ func TestARunsResultIsPublishedBeforeItsMarkerGoes(t *testing.T) {
 	var published []string
 	saved := beforeRunResultPublished
 	t.Cleanup(func() { beforeRunResultPublished = saved })
-	var store Store
+	var store ProjectRead
 	beforeRunResultPublished = func(run ReviewRun) {
 		if store.Root == "" {
 			return

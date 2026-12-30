@@ -9,7 +9,7 @@ import (
 )
 
 // A milestone approved through the federated path, its roadmap still open.
-func closedMilestoneFixture(t *testing.T) (string, Store) {
+func closedMilestoneFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
@@ -69,7 +69,7 @@ func TestEditingAClosedRoadmapStalesItsMilestone(t *testing.T) {
 }
 
 // Two revisions of the roadmap, and the manifests that record them.
-func lifecycleManifests(t *testing.T) (Store, string, FederatedRoadmapManifest, FederatedRoadmapManifest) {
+func lifecycleManifests(t *testing.T) (ProjectRead, string, FederatedRoadmapManifest, FederatedRoadmapManifest) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	before := gitHeadAtRoot(root)

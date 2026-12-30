@@ -79,10 +79,11 @@ type DelegationHistory struct {
 
 // Delegations binds the inventory at listing time, so repeated calls do not
 // reuse a spent or retired allowance.
-func Delegations(s Store) DelegationHistory {
+func Delegations[S readInput](input S) DelegationHistory {
+	s := historySource(projectRead(input))
 	return DelegationHistory{
-		readRuns:     ReviewRuns(s).ReadReviewRuns,
-		beginListing: func() reservationHistory { return reservationHistoryFor(WithReviewInventory(s)) },
+		readRuns:     reviewRunsForScan(s, nil).ReadReviewRuns,
+		beginListing: func() reservationHistory { return s.withInventory().reservations() },
 	}
 }
 

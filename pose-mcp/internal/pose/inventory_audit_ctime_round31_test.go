@@ -20,7 +20,7 @@ func TestAnEqualLengthRewriteWithRestoredTimeIsAChange(t *testing.T) {
 		t.Fatal(err)
 	}
 	calls := 0
-	err = WithGovernanceReadView(Store{Root: root}, "index.generate", func(view Store) error {
+	err = WithGovernanceReadView(ProjectRead{Root: root}, "index.generate", func(view ProjectRead) error {
 		calls++
 		if _, err := FilesOrNative(view.FS).Lstat(path); err != nil {
 			return err

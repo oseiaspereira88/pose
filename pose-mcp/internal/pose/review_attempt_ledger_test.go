@@ -14,7 +14,7 @@ import (
 func attemptLedgerPlan() DispatchPlan {
 	return DispatchPlan{Adapter: "fake", Config: ReviewerAdapter{MaxRunsPerBundle: 2}, Bundle: ReviewBundle{BundleID: "rvb-ledger", BundleDigest: "sha256:bundle"}, Brief: ReviewBrief{Scope: "spec:alpha"}}
 }
-func attemptLedgerRun(t *testing.T, s Store, a DelegatedReviewAttempt, status, output string) ReviewRun {
+func attemptLedgerRun(t *testing.T, s ProjectRead, a DelegatedReviewAttempt, status, output string) ReviewRun {
 	t.Helper()
 	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: a.AttemptID, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: status, Output: output}, []byte(output))
 	if err != nil {
@@ -31,7 +31,7 @@ func attemptLedgerRun(t *testing.T, s Store, a DelegatedReviewAttempt, status, o
 func TestAttemptLedgerReasonQuotaAndReservationLoss(t *testing.T) {
 	for _, status := range []string{ReviewRunCompleted, ReviewRunFailed} {
 		t.Run(status, func(t *testing.T) {
-			s := Store{Root: t.TempDir()}
+			s := ProjectRead{Root: t.TempDir()}
 			plan := attemptLedgerPlan()
 			plan.Config.MaxRunsPerBundle = 1
 			a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, plan, time.Now())
@@ -54,7 +54,7 @@ func TestAttemptLedgerReasonQuotaAndReservationLoss(t *testing.T) {
 			}
 		})
 	}
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	plan := attemptLedgerPlan()
 	a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, plan, time.Now())
 	if err != nil {
@@ -73,7 +73,7 @@ func TestAttemptLedgerReasonQuotaAndReservationLoss(t *testing.T) {
 }
 
 func TestAttemptLedgerConcurrentReservationsAndCrashStayVisible(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	plan := attemptLedgerPlan()
 	start := make(chan struct{})
 	var wg sync.WaitGroup
@@ -108,7 +108,7 @@ func TestAttemptLedgerConcurrentReservationsAndCrashStayVisible(t *testing.T) {
 func TestAttemptLedgerRunAndWitnessLossAndRewrite(t *testing.T) {
 	for _, mutation := range []string{"delete-run", "delete-transcript", "delete-witness", "rewrite-run", "rewrite-witness", "symlink"} {
 		t.Run(mutation, func(t *testing.T) {
-			s := Store{Root: t.TempDir()}
+			s := ProjectRead{Root: t.TempDir()}
 			run := attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
 			path := filepath.Join(s.Root, reviewRunsDir, run.RunID+".json")
 			witness := filepath.Join(s.Root, reviewRunLedgerDir, run.RunID+".json")
@@ -154,7 +154,7 @@ func TestAttemptLedgerRunAndWitnessLossAndRewrite(t *testing.T) {
 }
 
 func TestAttemptLedgerPublisherFailureDoesNotEraseWitness(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	PublishFault = func(path string) error {
 		if strings.HasSuffix(path, ".transcript") {
 			return errors.New("synthetic failure")
@@ -173,7 +173,7 @@ func TestAttemptLedgerPublisherFailureDoesNotEraseWitness(t *testing.T) {
 }
 
 func TestAttemptLedgerDeclaredOutcomesAndLegacyIdentity(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	plan := attemptLedgerPlan()
 	a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, plan, time.Now())
 	if err != nil {
@@ -213,7 +213,7 @@ func TestAttemptLedgerDeclaredOutcomesAndLegacyIdentity(t *testing.T) {
 }
 
 func TestAttemptLedgerScopedWitnessAndHistoricalWindow(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	run := attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
 	path := filepath.Join(s.Root, reviewRunLedgerDir, run.RunID+".json")
 	var witness reviewRunWitness
@@ -228,7 +228,7 @@ func TestAttemptLedgerScopedWitnessAndHistoricalWindow(t *testing.T) {
 	if _, losses, err := ReviewRuns(s).ReadReviewRuns("rvb-ledger"); err == nil && len(losses) == 0 {
 		t.Fatal("witness escaped scoped integrity by changing bundle")
 	}
-	s = Store{Root: t.TempDir()}
+	s = ProjectRead{Root: t.TempDir()}
 	now := time.Now().UTC()
 	for i, at := range []time.Time{now.Add(-48 * time.Hour), now} {
 		_, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-window", Adapter: "fake", StartedAt: at.Format(time.RFC3339Nano), EndedAt: at.Add(time.Second).Format(time.RFC3339Nano), Status: ReviewRunCompleted, Output: []string{"decision: rejected", "decision: approved"}[i]}, nil)
@@ -243,7 +243,7 @@ func TestAttemptLedgerScopedWitnessAndHistoricalWindow(t *testing.T) {
 }
 
 func TestAttemptLedgerWriterAndTranscriptBoundsAgree(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	_, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, Output: strings.Repeat("x", reviewLedgerMaxBytes+1)}, nil)
 	if err == nil {
 		t.Fatal("writer published a record its reader cannot read")
@@ -262,7 +262,7 @@ func TestAttemptLedgerWriterAndTranscriptBoundsAgree(t *testing.T) {
 }
 
 func TestAttemptLedgerWitnessHonorsRemainingInventoryBudget(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	attemptLedgerRun(t, s, DelegatedReviewAttempt{}, ReviewRunCompleted, "decision: rejected")
 	findings, err := reviewRunLedgerFindings(runTranscriptsFor(s).reviewRunLedgerFindingsMatching, "", newReviewInventoryBudget(1))
 	if err != nil || len(findings) == 0 || !strings.Contains(strings.Join(findings, ";"), "read budget") {

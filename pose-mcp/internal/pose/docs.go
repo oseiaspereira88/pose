@@ -440,6 +440,7 @@ type Documentation struct {
 	resolve func(string) (bool, string)
 }
 
-func Docs(s Store) Documentation {
+func Docs[S readInput](input S) Documentation {
+	s := projectRead(input)
 	return Documentation{root: s.Root, files: FilesOrNative(s.FS), resolve: Pointers(s).ResolvePointer}
 }

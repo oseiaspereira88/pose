@@ -103,11 +103,11 @@ func TestTheReadersOfEveryRecordReadThoseKeptByScope(t *testing.T) {
 		t.Fatal(err)
 	}
 	reuse := s
-	reuse.review.reuse = newReviewReuseTraversal()
-	if _, err := reuseFor(reuse).loadReuseBundle(f.bundle.BundleID); err != nil {
+	walk := proofWalk{reuse: newReviewReuseTraversal()}
+	if _, err := reuseInWalk(reuse, walk).loadReuseBundle(f.bundle.BundleID); err != nil {
 		t.Fatalf("reuse bundle: %v", err)
 	}
-	if _, err := reuseFor(reuse).loadReuseAttestation(conclusion.Attestation); err != nil {
+	if _, err := reuseInWalk(reuse, walk).loadReuseAttestation(conclusion.Attestation); err != nil {
 		t.Fatalf("reuse attestation: %v", err)
 	}
 	if rel, err := Evidence(s).ReviewBundleRecordRel(f.bundle.BundleID); err != nil || rel != bundleDir+"/bundle.json" {

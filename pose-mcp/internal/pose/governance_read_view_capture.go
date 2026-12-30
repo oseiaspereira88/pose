@@ -22,14 +22,14 @@ var (
 // not be used to publish a derived result. The callback must keep its outputs
 // in memory; publishers write through the caller's original guarded Store only
 // after this method succeeds.
-func WithGovernanceReadView(s Store, producer string, run func(Store) error) error {
+func WithGovernanceReadView(s ProjectRead, producer string, run func(ProjectRead) error) error {
 	if run == nil {
 		return errors.New("pose: governance read view callback is required")
 	}
 	if producer == "" {
 		return errors.New("pose: governance read view producer is required")
 	}
-	return captureGovernanceReads(s, producer, false, func(store Store) (bool, error) {
+	return captureGovernanceReads(s, producer, false, func(store ProjectRead) (bool, error) {
 		return true, run(store)
 	})
 }
@@ -38,7 +38,7 @@ func WithGovernanceReadView(s Store, producer string, run func(Store) error) err
 // the index inputs depend on a Git source revision. A missing primary HEAD is
 // captured and audited as data; the callback returns true when that revision
 // is semantically required by the generation it produced.
-func WithGovernanceReadViewForIndexBuild(s Store, producer string, run func(Store) (requiresPrimaryRevision bool, err error)) error {
+func WithGovernanceReadViewForIndexBuild(s ProjectRead, producer string, run func(ProjectRead) (requiresPrimaryRevision bool, err error)) error {
 	if run == nil {
 		return errors.New("pose: governance read view callback is required")
 	}
@@ -50,7 +50,7 @@ func WithGovernanceReadViewForIndexBuild(s Store, producer string, run func(Stor
 
 // The public callbacks need a pinned reader. Keep the retry decision and
 // audit independent of that reader and never reuse a failed attempt's pins.
-func captureGovernanceReads(s Store, producer string, allowMissingPrimaryRevision bool, run func(Store) (bool, error)) error {
+func captureGovernanceReads(s ProjectRead, producer string, allowMissingPrimaryRevision bool, run func(ProjectRead) (bool, error)) error {
 	for attempt := 0; ; attempt++ {
 		s = withoutGovernanceReadView(s)
 		if err := CheckInstanceLayoutVersion(s.Root); err != nil {

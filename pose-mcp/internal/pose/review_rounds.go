@@ -1224,7 +1224,8 @@ type ReviewRounds struct {
 	attempts    reviewAttemptLedger
 }
 
-func Rounds(s Store) ReviewRounds {
+func Rounds[S readInput](input S) ReviewRounds {
+	s := projectRead(input)
 	return ReviewRounds{root: s.Root, runs: ReviewRuns(s), archive: ReviewArchiveFor(s),
 		transcripts: runTranscriptsFor(s), attempts: attemptLedgerFor(s)}
 }

@@ -359,7 +359,7 @@ func cmdValidate(root string, args []string, stdout, stderr io.Writer) int {
 
 // Closeout already holds its root lease. Keep that Store through canonical
 // result publication instead of trying to acquire a second, competing lease.
-func cmdValidateWithStore(store posemodel.Store, args []string, stdout, stderr io.Writer) int {
+func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, stderr io.Writer) int {
 	root := store.Root
 	locale := cliLocaleValue()
 	mode, stackFilter, moduleFilter, reportTask := "", "", "", ""

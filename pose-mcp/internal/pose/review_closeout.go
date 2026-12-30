@@ -487,11 +487,17 @@ type CloseoutState struct {
 	CloseRequired   bool             `json:"close_required,omitempty"`
 }
 
-func withGovernanceReviewReadView[R, T any](s Store, producer string, bind func(Store) R, run func(R) (T, error), attach func(*T, *ReadViewMetadata, governanceReadViewAudit)) (T, error) {
+func withGovernanceReviewReadView[R, T any](s ProjectRead, producer string, bind func(ProjectRead) R, run func(R) (T, error), attach func(*T, *ReadViewMetadata, governanceReadViewAudit)) (T, error) {
+	return auditedProof(s, proofWalk{}, producer, func(source ProjectRead, _ proofWalk) R { return bind(source) }, run, attach)
+}
+
+// Reuse the traversal only inside an already active observation. A retry
+// or a new producer must start with neither memo nor diagnostic trace.
+func auditedProof[R, T any](s ProjectRead, walk proofWalk, producer string, bind func(ProjectRead, proofWalk) R, run func(R) (T, error), attach func(*T, *ReadViewMetadata, governanceReadViewAudit)) (T, error) {
 	if governanceReviewReadViewFromFiles(FilesOrNative(s.FS)) != nil {
 		// A closeout call may invoke ReviewCheck and child closeouts. They all
 		// participate in the caller's active view; only its owner finalizes it.
-		return run(bind(s))
+		return run(bind(s, walk))
 	}
 	for attempt := 0; ; attempt++ {
 		if err := CheckInstanceLayoutVersion(s.Root); err != nil {
@@ -501,7 +507,7 @@ func withGovernanceReviewReadView[R, T any](s Store, producer string, bind func(
 		base, view := beginGovernanceReadView(s)
 		store := PinIndexes(view.bindProducer(base, producer))
 		_, _ = captureGovernanceSourceRevision(FilesOrNative(store.FS), store.Root, producer)
-		result, operationErr := run(bind(store))
+		result, operationErr := run(bind(store, proofWalk{}))
 		audit := view.audit()
 		if attempt == 0 && governanceReviewAuditChanged(audit) {
 			// Discard the complete mixed attempt. Re-run once from a new view;
@@ -3048,13 +3054,13 @@ type reviewStanding struct {
 	validate            attestationValidator
 }
 
-func reviewStandingFor(s Store) reviewStanding {
+func reviewStandingInWalk(s ProjectRead, walk proofWalk) reviewStanding {
 	return reviewStanding{
 		readAttestations:    ReviewArchiveFor(s).ReadReviewAttestations,
 		readBundles:         ReviewArchiveFor(s).ReadReviewBundles,
-		childReviewStanding: verificationFor(s).childReviewStanding,
-		scopeLifecycleDone:  scopeLifecycleFor(s).scopeLifecycleDone,
-		validate:            attestationChecksFor(s).validateBundleAttestationWith,
+		childReviewStanding: verificationInWalk(s, walk).childReviewStanding,
+		scopeLifecycleDone:  scopeLifecycleInWalk(s, walk).scopeLifecycleDone,
+		validate:            attestationChecksInWalk(s, walk).validateBundleAttestationWith,
 	}
 }
 
@@ -3066,9 +3072,9 @@ type scopeLifecycle struct {
 	list     func(string, string) ([]Spec, error)
 }
 
-func scopeLifecycleFor(s Store) scopeLifecycle {
+func scopeLifecycleInWalk(s ProjectRead, walk proofWalk) scopeLifecycle {
 	return scopeLifecycle{
-		closeoutMembers: closeoutMembersFor(s),
+		closeoutMembers: closeoutMembersInWalk(s, walk),
 		project:         s.Federation.ProjectID,
 		resolver:        s.Federation.Resolver,
 		list:            Specs(s).List,
@@ -3082,9 +3088,9 @@ type evaluationAssurance struct {
 	getReviewPolicy         func() (ReviewPolicy, error)
 }
 
-func evaluationAssuranceFor(s Store) evaluationAssurance {
+func evaluationAssuranceFor(s ProjectRead, walk proofWalk) evaluationAssurance {
 	return evaluationAssurance{
-		describeReviewAssurance: Assurances(s).DescribeReviewAssurance,
+		describeReviewAssurance: assurancesInWalk(s, walk).DescribeReviewAssurance,
 		loadBundle:              Evidence(s).LoadReviewBundle,
 		listReviewAttestations:  ReviewArchiveFor(s).ListReviewAttestations,
 		getReviewPolicy:         ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy,

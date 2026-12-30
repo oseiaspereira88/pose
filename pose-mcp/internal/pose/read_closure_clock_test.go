@@ -15,8 +15,8 @@ func TestReadClosureCarriesTheEarliestClockHorizon(t *testing.T) {
 	bindCurrentReviewFixture(t, store)
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	var closure ReadClosure
-	err := WithReviewCoordinator(store, func(shared Store) error {
-		return WithReviewScopeOperationView(shared, func(scope Store) error {
+	err := WithReviewCoordinator(store, func(shared ProjectRead) error {
+		return WithReviewScopeOperationView(shared, func(scope ProjectRead) error {
 			noteClaimHorizon(FilesOrNative(scope.FS), &ReviewAuthorityClaim{IssuedAt: "2026-12-01T00:00:00Z", ExpiresAt: "2026-12-20T00:00:00Z"}, now)
 			noteClaimHorizon(FilesOrNative(scope.FS), &ReviewAuthorityClaim{IssuedAt: "2026-12-08T00:00:00Z"}, now)
 			noteClaimHorizon(FilesOrNative(scope.FS), &ReviewAuthorityClaim{IssuedAt: "2026-11-01T00:00:00Z", ExpiresAt: "2026-12-05T00:00:00Z"}, now)
@@ -45,8 +45,8 @@ func TestAClaimEndingAtTheClockBoundsTheVerdict(t *testing.T) {
 	bindCurrentReviewFixture(t, store)
 	now := time.Date(2026, 12, 6, 12, 0, 0, 0, time.UTC)
 	var closure ReadClosure
-	err := WithReviewCoordinator(store, func(shared Store) error {
-		return WithReviewScopeOperationView(shared, func(scope Store) error {
+	err := WithReviewCoordinator(store, func(shared ProjectRead) error {
+		return WithReviewScopeOperationView(shared, func(scope ProjectRead) error {
 			noteClaimHorizon(FilesOrNative(scope.FS), &ReviewAuthorityClaim{ExpiresAt: now.Format(time.RFC3339Nano)}, now)
 			closure, _ = ReadClosures(scope).ReadClosure()
 			return nil
@@ -96,9 +96,9 @@ func TestReadClosureCarriesTheLatestJudgedClock(t *testing.T) {
 	bindCurrentReviewFixture(t, store)
 	ahead := time.Now().UTC().Add(time.Hour)
 	var closure ReadClosure
-	err := WithReviewCoordinator(store, func(shared Store) error {
-		return WithReviewScopeOperationView(shared, func(scope Store) error {
-			reviewOperation(atReviewTime(scope, ahead))
+	err := WithReviewCoordinator(store, func(shared ProjectRead) error {
+		return WithReviewScopeOperationView(shared, func(scope ProjectRead) error {
+			reviewOperation(atReviewTime(scope, ahead), proofWalk{})
 			noteClaimHorizon(FilesOrNative(scope.FS), &ReviewAuthorityClaim{ExpiresAt: "2099-01-01T00:00:00Z"}, ahead.Add(-time.Minute))
 			closure, _ = ReadClosures(scope).ReadClosure()
 			return nil

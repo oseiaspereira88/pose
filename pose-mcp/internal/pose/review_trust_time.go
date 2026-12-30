@@ -27,18 +27,9 @@ func reviewClock(observed *time.Time) time.Time {
 	return engineEffects().Now().UTC()
 }
 
-// Copies share the clock and traversal of a verification. Choosing a
-// different clock starts a separate traversal without changing the caller.
-type reviewContext struct {
-	onVerify func(scope string)
-	at       *time.Time
-	reuse    *reviewReuseTraversal
-}
-
-func atReviewTime(s Store, now time.Time) Store {
+func atReviewTime(s ProjectRead, now time.Time) ProjectRead {
 	now = now.UTC()
-	s.review.at = &now
-	s.review.reuse = nil
+	s.capture.policy.at = &now
 	return s
 }
 
@@ -48,16 +39,16 @@ func (s BundleVerifier) VerifyReviewBundleAt(scope string, now time.Time) (Revie
 	return s.begin(&now).verify(scope)
 }
 
-func reviewOperation(s Store) Store {
-	if s.review.at == nil {
-		now := reviewClock(s.review.at)
-		s.review.at = &now
+func reviewOperation(s ProjectRead, walk proofWalk) (ProjectRead, proofWalk) {
+	if s.capture.policy.at == nil {
+		now := reviewClock(s.capture.policy.at)
+		s.capture.policy.at = &now
 	}
-	noteOperationClock(FilesOrNative(s.FS), *s.review.at)
-	if s.review.reuse == nil {
-		s.review.reuse = newReviewReuseTraversal()
+	noteOperationClock(FilesOrNative(s.FS), *s.capture.policy.at)
+	if walk.reuse == nil {
+		walk.reuse = newReviewReuseTraversal()
 	}
-	return s
+	return s, walk
 }
 
 // A second-resolution historical timestamp represents [second, next-second).
@@ -162,7 +153,7 @@ type attestationAuthority struct {
 	verifyRunReviewReference func(ReviewBundle, ReviewAttestation) (ReviewRunAssurance, error)
 }
 
-func attestationAuthorityFor(s Store) attestationAuthority {
-	return attestationAuthority{root: s.Root, files: FilesOrNative(s.FS), reviewTime: s.review.at,
-		legacyCoverage: LegacyLedgers(s).LegacyLedgerCoverage, verifyEnvelope: Attestations(s).VerifyReviewAttestationEnvelope, verifyRunReviewReference: Provenance(s).verifyRunReviewReference}
+func attestationAuthorityInWalk(s ProjectRead, walk proofWalk) attestationAuthority {
+	return attestationAuthority{root: s.Root, files: FilesOrNative(s.FS), reviewTime: s.capture.policy.at,
+		legacyCoverage: LegacyLedgers(s).LegacyLedgerCoverage, verifyEnvelope: attestationsInWalk(s, walk).VerifyReviewAttestationEnvelope, verifyRunReviewReference: provenanceInWalk(s, walk).verifyRunReviewReference}
 }

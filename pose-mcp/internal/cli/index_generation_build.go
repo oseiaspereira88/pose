@@ -31,7 +31,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 	if err != nil {
 		return fail("invalid-project-configuration", "invalid-project-configuration: "+err.Error())
 	}
-	store := posepkg.Store{Root: root, FS: files, Federation: posepkg.ProjectBinding{ProjectID: project, Resolver: &resolver}}
+	store := posepkg.ProjectRead{Root: root, FS: files, Federation: posepkg.ProjectBinding{ProjectID: project, Resolver: &resolver}}
 	preflight, err := captureIndexMaterialPreflight(store)
 	if err != nil {
 		code, message := indexBuildFailure(err)
@@ -39,7 +39,7 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 	}
 
 	status := 1
-	guardErr := posepkg.WithGovernanceWriteGuardForProjects(store, "index.generate", preflight.Projects, func(guarded posepkg.Store) error {
+	guardErr := posepkg.WithGovernanceWriteGuardForProjects(store, "index.generate", preflight.Projects, func(guarded posepkg.ProjectRead) error {
 		built, receipt, err := index.PublishCaptured(preflight, func() (index.Build, error) {
 			return op.captureIndexGeneration(guarded)
 		}, func(encoded map[string][]byte, inputs map[string]string) (posepkg.IndexGenerationReceipt, error) {
@@ -89,9 +89,9 @@ func (op *patchRead) generateIndexGeneration(files posepkg.Files, root string, g
 	return status
 }
 
-func captureIndexMaterialPreflight(store posepkg.Store) (index.Preflight, error) {
+func captureIndexMaterialPreflight(store posepkg.ProjectRead) (index.Preflight, error) {
 	var preflight index.Preflight
-	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate.preflight", func(captured posepkg.Store) (bool, error) {
+	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate.preflight", func(captured posepkg.ProjectRead) (bool, error) {
 		material, err := posepkg.BuildIndexFederatedMaterialIn(captured)
 		if err != nil {
 			return false, err
@@ -105,9 +105,9 @@ func captureIndexMaterialPreflight(store posepkg.Store) (index.Preflight, error)
 	return preflight, nil
 }
 
-func (op *patchRead) captureIndexGeneration(store posepkg.Store) (index.Build, error) {
+func (op *patchRead) captureIndexGeneration(store posepkg.ProjectRead) (index.Build, error) {
 	var built index.Build
-	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate", func(captured posepkg.Store) (bool, error) {
+	err := posepkg.WithGovernanceReadViewForIndexBuild(store, "index.generate", func(captured posepkg.ProjectRead) (bool, error) {
 		op.verifySources = nil
 		attempt, err := op.buildIndexGenerationIn(captured)
 		if err != nil {
@@ -125,7 +125,7 @@ func (op *patchRead) captureIndexGeneration(store posepkg.Store) (index.Build, e
 // buildIndexGenerationIn is a pure in-memory projection over the captured
 // Store. It performs no publication and binds the exact federated projections
 // it used to build the output files.
-func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (index.Build, error) {
+func (op *patchRead) buildIndexGenerationIn(store posepkg.ProjectRead) (index.Build, error) {
 	files, root := store.FS, store.Root
 	modules, manifests, dockers, charts, readmes, scanErr := scanModulesBoundedIn(files, root)
 	if scanErr != nil {

@@ -12,7 +12,7 @@ import (
 
 func TestGovernanceReadViewGitCapturesAndAuditsExactCommand(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{".pose/project.json": `{"schema_version":1,"project_id":"proj.001","name":"git view fixture"}`, "source.go": "package source\n"})
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "git-test")
 	first, err := captureGovernanceGit(FilesOrNative(store.FS), root, "git-test", "rev-parse", "--verify", "HEAD")
 	if err != nil {
@@ -41,7 +41,7 @@ func TestGovernanceReadViewGitCapturesAndAuditsExactCommand(t *testing.T) {
 
 func TestGovernanceReadViewRawGitAuditSurvivesCallerCancel(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"source.go": "package source\n"})
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "raw-git-context")
 	ctx, cancel := context.WithCancel(context.Background())
 	if _, err := CaptureGovernanceRawHistoryGitContextIn(FilesOrNative(store.FS), ctx, root, "raw-git-context", 1024, "rev-parse", "--verify", "HEAD"); err != nil {
@@ -64,7 +64,7 @@ func TestGovernanceReadViewGitBrokenTagWarningIsUnknown(t *testing.T) {
 	if err := os.WriteFile(brokenRef, []byte("not-an-object-id\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "release-status")
 	if _, err := captureReleaseTagBindings(FilesOrNative(store.FS), root, "release-status"); err == nil {
 		t.Fatal("a successful tag listing with a broken-ref warning was treated as complete")
@@ -77,7 +77,7 @@ func TestGovernanceReadViewGitBrokenTagWarningIsUnknown(t *testing.T) {
 
 func TestGovernanceReadViewGitReservesSharedBudgetBeforeRetainingOutput(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"source.go": "package source\n"})
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "git-budget")
 
 	shim := t.TempDir()
@@ -150,7 +150,7 @@ func TestGovernanceReadViewGitReservesSharedBudgetBeforeRetainingOutput(t *testi
 
 func TestGovernanceReadViewGitSwallowedFailureMarksProducerUnknown(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"source.go": "package source\n"})
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "git-failure")
 	shim := t.TempDir()
 	gitShim := filepath.Join(shim, "git")

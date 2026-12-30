@@ -83,7 +83,7 @@ func TestGitSnapshotBudgetIsBounded(t *testing.T) {
 // cleanupBudgetFixture registers a detached review worktree of a commit
 // whose tree is 4 KiB, with the snapshot margin lowered to 1 KiB, as
 // dispatch does, and captures its cleanup ownership.
-func cleanupBudgetFixture(t *testing.T, extra int) (Store, string, os.FileInfo, string, os.FileInfo, []byte, *reviewCleanupOwnership) {
+func cleanupBudgetFixture(t *testing.T, extra int) (ProjectRead, string, os.FileInfo, string, os.FileInfo, []byte, *reviewCleanupOwnership) {
 	t.Helper()
 	original := gitSnapshotMarginBytes
 	t.Cleanup(func() { gitSnapshotMarginBytes = original })
@@ -126,7 +126,7 @@ func cleanupBudgetFixture(t *testing.T, extra int) (Store, string, os.FileInfo, 
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := Store{Root: repo}
+	store := ProjectRead{Root: repo}
 	ownership, err := captureReviewCleanupOwnership(store.Root, root, worktree, marker)
 	if err != nil {
 		t.Fatal(err)
@@ -190,7 +190,7 @@ func TestGitTreeListingIsBounded(t *testing.T) {
 func TestGovernedTreeListingIsBounded(t *testing.T) {
 	root, head := snapshotBudgetRepo(t)
 	governed := func() error {
-		_, view := beginGovernanceReadView(Store{Root: root})
+		_, view := beginGovernanceReadView(ProjectRead{Root: root})
 		if view == nil {
 			t.Fatal("no read view")
 		}

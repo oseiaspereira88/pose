@@ -279,7 +279,7 @@ func cmdAdopt(root string, args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	}
-	if err := policyPublished(docs.Write(root, posemodel.Store{Root: root}), stderr); err != nil {
+	if err := policyPublished(docs.Write(root, posemodel.ProjectRead{Root: root}), stderr); err != nil {
 		out.Failure("pose adopt: " + err.Error())
 		return 1
 	}
@@ -318,7 +318,7 @@ func adoptGovernedCapabilitiesAtInstallIn(files posemodel.Files, target string, 
 	if len(adopted) == 0 {
 		return
 	}
-	err = docs.Write(target, posemodel.Store{Root: target, FS: files})
+	err = docs.Write(target, posemodel.ProjectRead{Root: target, FS: files})
 	if errors.Is(err, posemodel.ErrPublishUnsynced) {
 		log("warning: governed capabilities adopted, with durability unconfirmed: %v", "aviso: capacidades governadas adotadas, sem durabilidade confirmada: %v", err)
 	} else if err != nil {

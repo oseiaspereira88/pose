@@ -384,22 +384,22 @@ func delegateRequestFor(reader posemodel.ActionHistory, f *delegateFlags, purpos
 
 // delegateFulfilRequest submits the run that completed as the fulfilment of
 // the request it was asked for, once the engine recorded its conclusion.
-func delegateFulfilRequest(store posemodel.Store, request posemodel.ActionRequestView, run posemodel.ReviewRun, err error, stdout, stderr io.Writer) {
+func delegateFulfilRequest(conclusions posemodel.ConclusionService, history posemodel.ActionHistory, fulfillment posemodel.FulfillmentService, request posemodel.ActionRequestView, run posemodel.ReviewRun, err error, stdout, stderr io.Writer) {
 	out := render(stdout, stderr)
 	if err != nil || run.Status != posemodel.ReviewRunCompleted {
 		return
 	}
-	if c, _ := posemodel.Conclusions(store).ReadReviewConclusion(run.RunID); c == nil || c.State != posemodel.ReviewConclusionRecorded {
+	if c, _ := conclusions.ReadReviewConclusion(run.RunID); c == nil || c.State != posemodel.ReviewConclusionRecorded {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: the engine recorded no conclusion of " + run.RunID +
 			"; conclude it with pose review conclude " + run.RunID + " --issuer <name> --apply, then pose action fulfil " + request.Request.ID + " --run " + run.RunID)
 		return
 	}
-	current, lerr := posemodel.ActionHistoryFor(store).LoadActionRequest(request.Request.ID)
+	current, lerr := history.LoadActionRequest(request.Request.ID)
 	if lerr != nil {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: " + lerr.Error())
 		return
 	}
-	view, ferr := posemodel.Fulfillments(store).FulfilActionRequest(posemodel.ActionFulfillmentEnvelope{RequestID: current.Request.ID, RequestDigest: current.Request.RequestDigest,
+	view, ferr := fulfillment.FulfilActionRequest(posemodel.ActionFulfillmentEnvelope{RequestID: current.Request.ID, RequestDigest: current.Request.RequestDigest,
 		ExpectedRevision: current.Revision, IdempotencyKey: "delegate-" + run.RunID, RunID: run.RunID, Runner: "agent:" + run.Adapter, Channel: "cli"}, core.SystemClock().Now())
 	if ferr != nil {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: " + strings.TrimPrefix(ferr.Error(), "pose: "))

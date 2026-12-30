@@ -6,8 +6,11 @@ import (
 	"go/token"
 	"io/fs"
 	"path/filepath"
+	"reflect"
 	"strings"
+	"sync/atomic"
 	"testing"
+	"time"
 )
 
 // Count every platform, including files excluded by the host's build tags.
@@ -15,13 +18,13 @@ import (
 // explicit review of the remaining adapter surface (pose-store-facade-retired).
 func TestStoreMethodBudget(t *testing.T) {
 	t.Parallel()
-	const maxPublic, maxPrivate, maxExtraFields = 0, 0, 4
+	const maxPublic, maxPrivate, maxExtraFields = 0, 0, 0
 	paths, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
 	}
-	allowed := map[string]string{"Root": "string", "FS": "Files", "Federation": "ProjectBinding", "capture": "readCapture", "review": "reviewContext", "closeout": "closeoutContext"}
-	var public, private, extraFields, stores int
+	allowed := map[string]string{"Root": "string", "FS": "Files"}
+	var public, private, extraFields, stores, fields int
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
 			continue
@@ -48,6 +51,7 @@ func TestStoreMethodBudget(t *testing.T) {
 							extraFields++
 						}
 						for _, name := range field.Names {
+							fields++
 							id, ok := field.Type.(*ast.Ident)
 							if !ok || allowed[name.Name] != id.Name {
 								t.Errorf("unreviewed Store field or type: %s", name.Name)
@@ -67,7 +71,7 @@ func TestStoreMethodBudget(t *testing.T) {
 			if ptr, ok := receiver.(*ast.StarExpr); ok {
 				receiver = ast.Unparen(ptr.X)
 			}
-			if id, ok := receiver.(*ast.Ident); ok && id.Name == "Store" {
+			if id, ok := receiver.(*ast.Ident); ok && bindingName(id.Name) {
 				if fn.Name.IsExported() {
 					public++
 				} else {
@@ -77,7 +81,7 @@ func TestStoreMethodBudget(t *testing.T) {
 		}
 	}
 	t.Logf("Store: %d methods (%d exported, %d private), %d fields beyond Root and FS", public+private, public, private, extraFields)
-	if stores != 1 || public > maxPublic || private > maxPrivate || extraFields > maxExtraFields {
+	if stores != 1 || fields != len(allowed) || public > maxPublic || private > maxPrivate || extraFields > maxExtraFields {
 		t.Fatalf("Store exceeds its architecture budget or is missing: %d/%d exported, %d/%d private, %d/%d extra fields", public, maxPublic, private, maxPrivate, extraFields, maxExtraFields)
 	}
 }
@@ -87,7 +91,7 @@ func TestStoreMethodBudget(t *testing.T) {
 func TestReviewReaderRetirement(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	v := &reviewOperationView{root: root, files: FilesOrNative(s.FS), specBySlug: map[string]int{"alpha": 0}, specEntries: []Spec{{Slug: "alpha"}}}
 	v.specOnce.Do(func() {})
 	s.capture.view = v
@@ -227,7 +231,7 @@ func checkStoreInputs(t *testing.T, path, pkg, label string, params *ast.FieldLi
 			}
 			typ = sel.Sel
 		}
-		if id, ok := typ.(*ast.Ident); !ok || id.Name != "Store" {
+		if id, ok := typ.(*ast.Ident); !ok || !bindingName(id.Name) {
 			continue
 		}
 		for _, name := range param.Names {
@@ -319,6 +323,27 @@ func checkDomainImports(t *testing.T, path string, file *ast.File) {
 
 // Function signatures are allowed at composition boundaries. Retaining the
 // binding as a value, even behind a generic wrapper, is a separate decision.
+func bindingName(name string) bool { return name == "Store" || name == "ProjectRead" }
+
+// An exact union only constrains an input. An alias or any other type
+// expression would allow additional ways to retain or transport a binding.
+func readInputUnion(n *ast.TypeSpec) bool {
+	if n.Assign.IsValid() || n.Name.Name != "readInput" {
+		return false
+	}
+	it, ok := n.Type.(*ast.InterfaceType)
+	if !ok || len(it.Methods.List) != 1 {
+		return false
+	}
+	union, ok := it.Methods.List[0].Type.(*ast.BinaryExpr)
+	if !ok || union.Op != token.OR {
+		return false
+	}
+	a, ok := union.X.(*ast.Ident)
+	b, other := union.Y.(*ast.Ident)
+	return ok && other && a.Name == "Store" && b.Name == "ProjectRead"
+}
+
 func containsStore(expr ast.Expr, pkg string) bool {
 	found := false
 	ast.Inspect(expr, func(n ast.Node) bool {
@@ -327,13 +352,21 @@ func containsStore(expr ast.Expr, pkg string) bool {
 		}
 		switch v := n.(type) {
 		case *ast.FuncType:
+			if v.Results != nil {
+				for _, field := range v.Results.List {
+					if containsStore(field.Type, pkg) {
+						found = true
+						break
+					}
+				}
+			}
 			return false
 		case *ast.SelectorExpr:
 			id, ok := v.X.(*ast.Ident)
-			found = ok && id.Name == pkg && v.Sel.Name == "Store"
+			found = ok && id.Name == pkg && bindingName(v.Sel.Name)
 			return false
 		case *ast.Ident:
-			found = pkg == "" && v.Name == "Store"
+			found = pkg == "" && bindingName(v.Name)
 		}
 		return !found
 	})
@@ -352,6 +385,9 @@ func checkStoreTypes(t *testing.T, path, pkg string, file *ast.File) {
 			}
 			return true
 		case *ast.TypeSpec:
+			if pkg == "" && readInputUnion(n) {
+				return false
+			}
 			if _, ok := n.Type.(*ast.StructType); ok {
 				return true
 			}
@@ -365,7 +401,7 @@ func checkStoreTypes(t *testing.T, path, pkg string, file *ast.File) {
 			return true
 		case *ast.ArrayType:
 			// Two parameters and one result allocation preserve the public contract.
-			if id, ok := n.Elt.(*ast.Ident); ok && id.Name == "Store" && n.Len == nil && adapter != nil && adapter.Pos() < n.Pos() && n.End() <= adapter.End() {
+			if id, ok := n.Elt.(*ast.Ident); ok && id.Name == "ProjectRead" && n.Len == nil && adapter != nil && adapter.Pos() < n.Pos() && n.End() <= adapter.End() {
 				slices++
 				return true
 			}
@@ -384,7 +420,7 @@ func checkStoreTypes(t *testing.T, path, pkg string, file *ast.File) {
 		return true
 	})
 	if slices > 3 {
-		t.Errorf("guard adapter uses %d Store slices, maximum 3", slices)
+		t.Errorf("guard adapter uses %d ProjectRead slices, maximum 3", slices)
 	}
 }
 
@@ -408,7 +444,7 @@ func TestStoreBoundaryRules(t *testing.T) {
 		}
 	}
 	for typ, want := range map[string]bool{
-		"map[string][]*p.Store": true, "Box[int,*p.Store]": true, "func(p.Store) error": false, "other.Store": false,
+		"map[string][]*p.Store": true, "Box[*p.ProjectRead]": true, "interface{Read() p.ProjectRead}": true, "Box[int,*p.Store]": true, "func(p.Store) error": false, "func() func() *p.ProjectRead": true, "other.Store": false,
 	} {
 		expr, err := parser.ParseExpr(typ)
 		if err != nil {
@@ -416,6 +452,28 @@ func TestStoreBoundaryRules(t *testing.T) {
 		}
 		if got := containsStore(expr, "p"); got != want {
 			t.Errorf("%s: containsStore=%t", typ, got)
+		}
+	}
+}
+
+func TestReadBindingBudget(t *testing.T) {
+	t.Parallel()
+	// Review any growth here as well as on Store. A diagnostic or a reuse
+	// traversal must never follow a producer, a write lease or a new capture.
+	for typ, allowed := range map[reflect.Type]map[string]reflect.Type{
+		reflect.TypeOf(ProjectRead{}): {"Root": reflect.TypeFor[string](), "FS": reflect.TypeFor[Files](), "Federation": reflect.TypeFor[ProjectBinding](), "capture": reflect.TypeFor[readCapture]()},
+		reflect.TypeOf(proofWalk{}):   {"diagnostic": reflect.TypeFor[diagnosticContext](), "reuse": reflect.TypeFor[*reviewReuseTraversal]()},
+		reflect.TypeOf(proofPolicy{}): {"at": reflect.TypeFor[*time.Time](), "onVerify": reflect.TypeFor[func(string)](), "ancestors": reflect.TypeFor[[]string]()},
+		reflect.TypeOf(readCapture{}): {"snapshots": reflect.TypeFor[readSnapshots](), "memoHits": reflect.TypeFor[*atomic.Int64](), "view": reflect.TypeFor[*reviewOperationView](), "inventory": reflect.TypeFor[*reviewInventoryBudget](), "policy": reflect.TypeFor[proofPolicy]()},
+	} {
+		if typ.NumField() != len(allowed) {
+			t.Errorf("%s has %d fields, expected %d", typ, typ.NumField(), len(allowed))
+		}
+		for i := 0; i < typ.NumField(); i++ {
+			field := typ.Field(i)
+			if field.Anonymous || allowed[field.Name] != field.Type {
+				t.Errorf("%s: unexpected %s %s", typ, field.Name, field.Type)
+			}
 		}
 	}
 }

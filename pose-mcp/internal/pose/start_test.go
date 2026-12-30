@@ -15,7 +15,7 @@ import (
 
 const startSpecBody = "---\nslug: work\nstatus: draft\ncreated_at: 2026-09-27\n---\n\n# Spec: work\n\n## 2. Requirements\n\n- R1: Record the baseline.\n- R2: Move to in-progress once.\n\n## 5. Decisions\n\n### Decision D1\n- Basis: R1\n"
 
-func startFixture(t *testing.T, adopted bool, spec string) (Store, string) {
+func startFixture(t *testing.T, adopted bool, spec string) (ProjectRead, string) {
 	t.Helper()
 	root := t.TempDir()
 	policy := `{"schema_version":1,"enabled":false}`
@@ -39,7 +39,7 @@ func startFixture(t *testing.T, adopted bool, spec string) (Store, string) {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	return Store{Root: root}, filepath.Join(root, ".pose/specs/2026-09-27-work.md")
+	return ProjectRead{Root: root}, filepath.Join(root, ".pose/specs/2026-09-27-work.md")
 }
 
 func TestABMAtomicStartPreviewIsReadOnlyAndDigestBound(t *testing.T) {
@@ -203,7 +203,7 @@ func TestGovernanceWriteGuardStartRefusesBeforeLifecycleEffects(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = WithGovernanceWriteGuard("test.hold-root-before-start", []Store{store}, func([]Store) error {
+	err = WithGovernanceWriteGuard("test.hold-root-before-start", []ProjectRead{store}, func([]ProjectRead) error {
 		_, applyErr := StartWrites(store).ApplyStart(plan, plan.Digest, nil)
 		if !errors.Is(applyErr, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("competing start = %v, want root-guard refusal", applyErr)
@@ -413,7 +413,7 @@ func TestStartReadersRecoverPublishedTransition(t *testing.T) {
 	if !errors.Is(err, stop) {
 		t.Fatalf("interruption: %v", err)
 	}
-	reopened := Store{Root: store.Root}
+	reopened := ProjectRead{Root: store.Root}
 	reader := Starts(reopened)
 	if state, err := reader.StartRecovery("work", plan.Digest); err != nil || state != StartRecoveryPublished {
 		t.Fatalf("recovery: %s %v", state, err)

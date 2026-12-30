@@ -20,7 +20,7 @@ func TestReviewDraftCheckMatchesTheConclusionStep(t *testing.T) {
 		raw, _ := json.Marshal(reviewers)
 		writeCloseoutCLIFile(t, root, ".pose/policy/reviewers.json", string(raw))
 	})
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, bundleID, draftPath)
 	if code, out := runPose(t, root, "review", "draft-check", bundleID, "--draft", draftPath); code != 0 || !strings.Contains(out, "would accept") {
 		t.Fatalf("a draft the conclusion accepts was refused: %d %s", code, out)
@@ -99,7 +99,7 @@ func TestReviewDraftCheckMatchesTheConclusionStep(t *testing.T) {
 // The same refusal at the conclusion step, so the check cannot drift from it.
 func TestReviewDraftCheckRefusalIsTheConclusionRefusal(t *testing.T) {
 	root, draftPath, bundleID := cliProvenanceInstance(t)
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, bundleID, draftPath)
 	good, _ := os.ReadFile(draftPath)
 	if err := os.WriteFile(draftPath, []byte(strings.Replace(string(good), "integration:val-alpha", "integration:val-missing", 1)), 0o600); err != nil {
@@ -130,7 +130,7 @@ func TestReviewDraftCheckRefusalIsTheConclusionRefusal(t *testing.T) {
 // command that concludes it.
 func TestDelegateNamesTheNoteLimitAndTheConclusionStep(t *testing.T) {
 	root, draftPath, bundleID := cliProvenanceInstance(t)
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, bundleID, draftPath)
 	note := filepath.Join(t.TempDir(), "note.md")
 	if err := os.WriteFile(note, []byte(strings.Repeat("n", int(posemodel.ReviewNotesMaxBytes)+1)), 0o600); err != nil {

@@ -427,13 +427,13 @@ func commitPathsWithTrailer(root string, paths []string, subject, trailer string
 // closeout's own outputs changed (R2): the close must still see a worktree
 // that describes a commit. The closeout's outputs (indexes, results) are left
 // for the close, which regenerates them.
-func commitReviewRecords(store posemodel.Store, root, ref, slug string) (string, []string, error) {
+func commitReviewRecords(spec func(string) (*posemodel.Spec, error), planner posemodel.CloseoutPlanner, root, ref, slug string) (string, []string, error) {
 	// The closed spec is resolved before anything is published for it
 	// (batch round 15, close-orders N13).
-	if _, err := posemodel.Specs(store).Get(strings.TrimPrefix(ref, "spec:")); err != nil {
+	if _, err := spec(strings.TrimPrefix(ref, "spec:")); err != nil {
 		return "", nil, fmt.Errorf("%s cannot be resolved, and no record is committed for it: %w", ref, err)
 	}
-	paths, err := posemodel.CloseoutPlans(store).CloseoutBlockingChanges(ref)
+	paths, err := planner.CloseoutBlockingChanges(ref)
 	if err != nil {
 		return "", nil, err
 	}

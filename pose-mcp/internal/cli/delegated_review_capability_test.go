@@ -41,7 +41,7 @@ func TestDelegationInitAcceptedOfferCreatesOnlyExecutorTrust(t *testing.T) {
 	if code := cmdInitCommand(root, []string{"--skip-mcp", "--project-id", "proj.init"}, &out, &errOut); code != 0 {
 		t.Fatal(code, out.String(), errOut.String())
 	}
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	p, err := posemodel.ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if err != nil || !p.DelegatedReview || p.DelegatedReviewAdoptedAt != time.Now().UTC().Format(time.DateOnly) {
 		t.Fatal(p, err)
@@ -150,7 +150,7 @@ func TestDelegationInitRefusesBeforePolicyOrKeyEffectsWhenRootIsBusy(t *testing.
 	home := delegationInitInput(t, "", false, false)
 	root := newGitRepo(t)
 	var out, errOut bytes.Buffer
-	err := posemodel.WithGovernanceWriteGuard("test.hold-delegation-root", []posemodel.Store{cliGovernedStore(root)}, func([]posemodel.Store) error {
+	err := posemodel.WithGovernanceWriteGuard("test.hold-delegation-root", []posemodel.ProjectRead{cliGovernedStore(root)}, func([]posemodel.ProjectRead) error {
 		if code := initDelegation(root, &out, &errOut); code == 0 {
 			return errors.New("delegation init succeeded while the root lease was held")
 		}
@@ -276,7 +276,7 @@ func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testi
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--dry-run", "--json"); code == 0 {
 		t.Fatal("preview claimed an available agent", out)
 	}
-	if requests, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).ListActionRequests(); err != nil || len(requests) != 0 {
+	if requests, err := posemodel.ActionHistoryFor(posemodel.ProjectRead{Root: root}).ListActionRequests(); err != nil || len(requests) != 0 {
 		t.Fatal("preview opened an escalation", requests, err)
 	}
 	var firstID string
@@ -294,7 +294,7 @@ func TestDelegatedReviewCapabilityUnavailableAgentEscalatesWithoutSpawn(t *testi
 			t.Fatal("retry asked twice", firstID, doc.Escalation)
 		}
 	}
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	// Crossing a timestamp boundary must not create a second question from
 	// an ephemeral request whose ID changes with requested_at.
 	if id, err := posemodel.DelegationFor(s).EscalateUnavailableDelegation("spec:alpha", "review", "still unavailable", time.Now().Add(time.Minute)); err != nil || id != firstID {
@@ -332,7 +332,7 @@ func TestDelegatedReviewCapabilityPersonAndSameModelEscalate(t *testing.T) {
 			if code == 0 || json.Unmarshal([]byte(out), &doc) != nil || doc.Escalation == "" {
 				t.Fatal(code, out)
 			}
-			s := posemodel.Store{Root: root}
+			s := posemodel.ProjectRead{Root: root}
 			a, err := posemodel.ActionHistoryFor(s).LoadActionRequest(doc.Escalation)
 			if err != nil || a.Request.Kind != posemodel.ActionDecision || a.Request.Recipient.Role != "maintainer" || len(a.Request.Options) == 0 {
 				t.Fatal(a, err)
@@ -347,7 +347,7 @@ func TestDelegatedReviewCapabilityPersonAndSameModelEscalate(t *testing.T) {
 
 func TestDelegatedReviewCapabilityRoutesPastASameModelAgent(t *testing.T) {
 	root, _, _ := cliProvenanceInstance(t, func(root, _ string) {
-		s := posemodel.Store{Root: root}
+		s := posemodel.ProjectRead{Root: root}
 		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			t.Fatal(err)
@@ -405,7 +405,7 @@ func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
 			if preview["escalation_required"] != true || preview["escalation"] != nil {
 				t.Fatal(preview)
 			}
-			s := posemodel.Store{Root: root}
+			s := posemodel.ProjectRead{Root: root}
 			if requests, err := posemodel.ActionHistoryFor(s).ListActionRequests(); err != nil || len(requests) != 0 {
 				t.Fatal("preview mutated", requests, err)
 			}
@@ -433,7 +433,7 @@ func TestDelegatedReviewCapabilityEscalatesThroughMCP(t *testing.T) {
 // the code. Its proof must remain an executor declaration in every disclosure.
 func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T) {
 	root, draft, bundle := cliProvenanceInstance(t, func(root, _ string) {
-		s := posemodel.Store{Root: root}
+		s := posemodel.ProjectRead{Root: root}
 		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			t.Fatal(err)
@@ -448,7 +448,7 @@ func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T)
 		}
 		writeCloseoutCLIFile(t, root, ".pose/policy/delegation.json", string(raw))
 	})
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, bundle, draft)
 	if code, out := runPose(t, root, "delegate", "review", bundle); code != 0 {
 		t.Fatal(code, out)
@@ -467,7 +467,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 		writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"proj.fixture","name":"fixture"}`)
 		raw, _ := os.ReadFile(instPath(root, "policy/review.json"))
 		writeCloseoutCLIFile(t, root, ".pose/policy/review.json", strings.Replace(string(raw), `"spec":"different-actor"`, `"spec":"same-actor-separate-execution"`, 1))
-		s := posemodel.Store{Root: root}
+		s := posemodel.ProjectRead{Root: root}
 		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			t.Fatal(err)
@@ -508,7 +508,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal", "--lead", "openai/implementation-model"); code != 0 {
 		t.Fatal(code, out)
 	}
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	b, err := posemodel.Bundles(s).CurrentReviewBundle("spec:alpha")
 	if err != nil || b == nil || !b.Payload.Plan.DelegatedRunProofRequired {
 		t.Fatal(b, err)
@@ -547,7 +547,7 @@ func TestDelegatedReviewCapabilityOffClosesWithDisclosure(t *testing.T) {
 		git("add", "-A")
 	})
 	publishReviewCLIIndexFixture(t, root)
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	b, err := posemodel.Bundles(s).CurrentReviewBundle("spec:alpha")
 	if err != nil || b == nil {
 		t.Fatal(b, err)
@@ -586,7 +586,7 @@ func TestFixture(t *testing.T) {
 }
 `)
 		writeCloseoutCLIFile(t, root, ".pose/project.json", `{"schema_version":1,"project_id":"proj.fixture","name":"fixture"}`)
-		s := posemodel.Store{Root: root}
+		s := posemodel.ProjectRead{Root: root}
 		p, _, _, err := (posemodel.DelegationSettings{Root: s.Root}).LoadDelegationPolicy()
 		if err != nil {
 			t.Fatal(err)
@@ -604,7 +604,7 @@ func TestFixture(t *testing.T) {
 		}
 		writeCloseoutCLIFile(t, root, ".pose/policy/delegation.json", string(raw))
 	})
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, first, approved)
 	raw, err := os.ReadFile(approved)
 	if err != nil {

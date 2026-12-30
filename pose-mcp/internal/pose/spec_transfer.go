@@ -670,7 +670,7 @@ type transferCatalogue struct {
 	specs specapi.Catalogue
 }
 
-func transferCatalogueFor(s Store) transferCatalogue {
+func transferCatalogueFor(s ProjectRead) transferCatalogue {
 	return transferCatalogue{root: s.Root, files: s.FS, specs: Specs(s)}
 }
 

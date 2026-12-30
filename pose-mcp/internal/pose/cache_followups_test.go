@@ -32,7 +32,7 @@ func TestLockThroughExternalProjectAlias(t *testing.T) {
 	}
 }
 func TestCacheOnlyGlobMigration(t *testing.T) {
-	s := Store{Root: relocationRepo(t)}
+	s := ProjectRead{Root: relocationRepo(t)}
 	writeRelocated(t, s.Root, ".pose/bin/pose", "binary")
 	migrationIgnore(t, s.Root, ".pose/bi[n]/")
 	p := followupPlan(t, s)
@@ -42,7 +42,7 @@ func TestCacheOnlyGlobMigration(t *testing.T) {
 }
 func TestTrackedRootReportMigration(t *testing.T) {
 	root := relocationRepo(t)
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	writeRelocated(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-03","results_path":"report.json"}`)
 	writeRelocated(t, root, "report.json", "[]")
 	reviewFixtureGit(t, root, "add", "-A")
@@ -85,7 +85,7 @@ func TestDeliveryResultsViewConfinement(t *testing.T) {
 	}
 }
 func TestMigrationCacheDisappearsBeforeRename(t *testing.T) {
-	s := Store{Root: relocationRepo(t)}
+	s := ProjectRead{Root: relocationRepo(t)}
 	writeRelocated(t, s.Root, ".pose/bin/pose", "binary")
 	p := followupPlan(t, s)
 	beforeCacheMove = func(cache string) {

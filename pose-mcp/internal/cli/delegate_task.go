@@ -171,7 +171,7 @@ func routeTask(history posemodel.DelegationHistory, policy posemodel.DelegationP
 
 // runDelegateTask prints the plan of a dry run, or runs the task, prints its
 // result and, at a terminal, offers the ways forward of a stopped run.
-func runDelegateTask(root string, store posemodel.Store, ctx context.Context, plan posemodel.DelegationTaskPlan, f delegateFlags, command string, extra map[string]any, stdout, stderr io.Writer) int {
+func runDelegateTask(root string, store posemodel.ProjectRead, ctx context.Context, plan posemodel.DelegationTaskPlan, f delegateFlags, command string, extra map[string]any, stdout, stderr io.Writer) int {
 	for _, warning := range plan.Warnings {
 		render(stdout, stderr).Hint("pose delegate " + command + ": " + warning)
 	}
@@ -280,7 +280,7 @@ func delegatePrintTask(stdout, stderr io.Writer, jsonOut bool, command string, r
 
 // cmdDelegateTaskResume continues a stopped task with its own agent and
 // session; without --prompt it sends the default continuation message (R8).
-func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, attempt posemodel.DelegationAttempt, target string, stdout, stderr io.Writer) int {
+func cmdDelegateTaskResume(root string, store posemodel.ProjectRead, f delegateFlags, attempt posemodel.DelegationAttempt, target string, stdout, stderr io.Writer) int {
 	prompt := ""
 	if f.promptFile != "" {
 		var err error
@@ -326,7 +326,7 @@ func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, 
 
 // cmdDelegateTaskHandoff continues a stopped task with another agent, its
 // prompt the stopped run's followed by the handoff section.
-func cmdDelegateTaskHandoff(root string, store posemodel.Store, f delegateFlags, attempt posemodel.DelegationAttempt, latest posemodel.ReviewRun, target string, stdout, stderr io.Writer) int {
+func cmdDelegateTaskHandoff(root string, store posemodel.ProjectRead, f delegateFlags, attempt posemodel.DelegationAttempt, latest posemodel.ReviewRun, target string, stdout, stderr io.Writer) int {
 	agent := f.to
 	runs, _ := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns()
 	for _, r := range runs {

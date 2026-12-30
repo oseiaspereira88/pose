@@ -258,7 +258,7 @@ func (op *governanceReadViewOperation) route(name, producer, project string) *go
 	}
 	rootStore, storeErr := op.resolver.Roots.StoreFor(rootID)
 	if storeErr != nil {
-		rootStore = Store{Root: rootPath, FS: op.resolver.fsys()}
+		rootStore = ProjectRead{Root: rootPath, FS: op.resolver.fsys()}
 	}
 	rootStore = withoutGovernanceReadView(rootStore)
 	rootStore.Root = rootPath
@@ -686,7 +686,7 @@ func (op *governanceReadViewOperation) indexInputBinding(files Files, root, prod
 	resolver.Roots = op.rootsForProducer(resolver.Roots, files, producer)
 	resolver.snapshots = nil
 	resolver.governanceDepthLimit = 8
-	return IndexInputBindingForStoreIn(Store{Root: root, FS: files, Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}, name)
+	return IndexInputBindingForStoreIn(ProjectRead{Root: root, FS: files, Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}, name)
 }
 
 func (s IndexReader) governanceIndexConsumed(status IndexGenerationStatus, err error, pin *IndexGenerationView) {
@@ -813,7 +813,7 @@ func readViewDirMetadataBytes(entries []fs.DirEntry) int64 {
 	return core.DirectoryMetadataBytes(entries)
 }
 
-func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Store, *governanceReadView) {
+func beginGovernanceReadView(s ProjectRead, allowMissingPrimaryRevision ...bool) (ProjectRead, *governanceReadView) {
 	base := withoutGovernanceReadView(s)
 	resolver := ArtifactResolver{}
 	project := strings.TrimSpace(base.Federation.ProjectID)
@@ -2675,16 +2675,15 @@ func (f *governanceReadViewFiles) GovernanceReadViewRootFor(path string) string 
 
 // Rebinding a producer drops review-local state. Only a new operation
 // also discards the catalogue and index generation.
-func clearReviewState(s *Store) {
-	s.closeout = closeoutContext{ancestors: s.closeout.ancestors}
+func clearReviewState(s *ProjectRead) {
+
 	s.capture.view = nil
-	s.review.reuse = nil
 }
 
 // withoutGovernanceReadView gives a new operation the original Files binding,
 // never an earlier observation that has already been finalized. Operation
 // caches tied to that observation are dropped with it.
-func withoutGovernanceReadView(s Store) Store {
+func withoutGovernanceReadView(s ProjectRead) ProjectRead {
 	s.FS, _ = unwrapGovernanceReadViewFiles(s.FS)
 	s.Federation = s.Federation.withoutReadView()
 	s.capture.snapshots = readSnapshots{}
@@ -2724,7 +2723,7 @@ func unwrapGovernanceReadViewFiles(files Files) (Files, bool) {
 	return viewFiles.view.base, true
 }
 
-func (view *governanceReadView) bindProducer(s Store, producer string) Store {
+func (view *governanceReadView) bindProducer(s ProjectRead, producer string) ProjectRead {
 	s.FS = view.filesFor(producer)
 	clearReviewState(&s)
 	s.Federation = s.Federation.forProducer(s.FS, view.operation, producer)

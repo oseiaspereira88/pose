@@ -203,7 +203,7 @@ func handoffRoutingBounds(root string, plan posemodel.ReviewBundlePlan, accepted
 
 // routeHandoff routes a handoff among the agents of the stopped run's purpose,
 // the stopped agent excluded (R7).
-func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
+func routeHandoff(store posemodel.ProjectRead, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
 	readers, found, err := posemodel.ReviewSettingsFor(store.Root, store.FS).LoadReviewersPolicyFor(prior.Kind)
 	if err != nil {
 		return "", nil, err
@@ -269,7 +269,7 @@ func delegateCancelAction() delegateNextAction {
 // the same read-only planning its command runs, so an action offered as
 // available is one its command would start (R9); nil for an attempt that runs
 // or concluded.
-func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) []delegateNextAction {
+func delegateNextActions(store posemodel.ProjectRead, a posemodel.DelegationAttempt) []delegateNextAction {
 	latest := a.Latest()
 	if a.Active || latest == nil || latest.Status == posemodel.ReviewRunCompleted || latest.Status == posemodel.ReviewRunStale {
 		return nil
@@ -335,7 +335,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 
 // delegateRunNextActions is the ways forward of the attempt run belongs to,
 // for a run that just stopped (R9).
-func delegateRunNextActions(store posemodel.Store, run posemodel.ReviewRun, err error) []delegateNextAction {
+func delegateRunNextActions(store posemodel.ProjectRead, run posemodel.ReviewRun, err error) []delegateNextAction {
 	if err != nil || run.AttemptID == "" || run.Status == posemodel.ReviewRunCompleted {
 		return nil
 	}

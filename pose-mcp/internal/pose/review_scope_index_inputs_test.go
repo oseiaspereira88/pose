@@ -31,7 +31,7 @@ func TestScopeIndexInputsAreCheckedOncePerCoordinator(t *testing.T) {
 	}
 	defer func() { governanceIndexInputBindingObserved = original }()
 	pin := currentPinFixture()
-	err := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
+	err := WithReviewCoordinator(ProjectRead{Root: root}, func(shared ProjectRead) error {
 		coordinatorView, _ := governanceReadViewFromFiles(FilesOrNative(shared.FS))
 		var wg sync.WaitGroup
 		errs := make(chan error, 3)
@@ -39,7 +39,7 @@ func TestScopeIndexInputsAreCheckedOncePerCoordinator(t *testing.T) {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				errs <- WithReviewScopeOperationView(shared, func(scope Store) error {
+				errs <- WithReviewScopeOperationView(shared, func(scope ProjectRead) error {
 					view, _ := governanceReadViewFromFiles(FilesOrNative(scope.FS))
 					if view.operation.indexInputsFrom != coordinatorView.operation {
 						return errors.New("the scope does not check its index inputs through the coordinator")
@@ -79,8 +79,8 @@ func TestAScopeIndexInputChangedDuringTheCoordinatorFailsItsAudit(t *testing.T) 
 		t.Fatal(err)
 	}
 	pin := currentPinFixture()
-	err := WithReviewCoordinator(Store{Root: root}, func(shared Store) error {
-		if err := WithReviewScopeOperationView(shared, func(scope Store) error {
+	err := WithReviewCoordinator(ProjectRead{Root: root}, func(shared ProjectRead) error {
+		if err := WithReviewScopeOperationView(shared, func(scope ProjectRead) error {
 			view, _ := governanceReadViewFromFiles(FilesOrNative(scope.FS))
 			view.operation.checkIndexInputs(FilesOrNative(scope.FS), scope.Root, "review-operation", pin)
 			return nil

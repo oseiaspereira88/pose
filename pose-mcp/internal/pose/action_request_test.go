@@ -12,7 +12,7 @@ import (
 
 // Spec pose-action-requests.
 
-func actionFixture(t *testing.T) Store {
+func actionFixture(t *testing.T) ProjectRead {
 	t.Helper()
 	root := t.TempDir()
 	write := func(rel, body string) {
@@ -26,7 +26,7 @@ func actionFixture(t *testing.T) Store {
 	}
 	write(".pose/specs/2026-10-04-storage.md", "---\nslug: storage\nstatus: in-progress\n---\n\n# Spec: storage\n\n## 2. Requirements\n\n- R4: Keep reading schema v1 records.\n")
 	write(".pose/policy/actions.json", `{"schema_version":1,"roles":{"maintainer":["human:maintainer"]}}`)
-	return Store{Root: root}
+	return ProjectRead{Root: root}
 }
 
 func decisionRequest() ActionRequest {
@@ -54,7 +54,7 @@ func TestGovernanceWriteGuardActionRequestFencesSubjectRootBeforeJournalWrite(t 
 	if filepath.Dir(actionJournalPath(s.Root, prepared.ID)) == filepath.Join(s.Root, ".pose", "specs") {
 		t.Fatal("fixture must separate the subject input from the journal destination")
 	}
-	err = WithGovernanceWriteGuard("test.hold-subject-root", []Store{s}, func([]Store) error {
+	err = WithGovernanceWriteGuard("test.hold-subject-root", []ProjectRead{s}, func([]ProjectRead) error {
 		if _, err := ActionWrites(s).OpenActionRequest(r, now); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("action request under root contention = %v, want guard refusal", err)
 		}
@@ -93,8 +93,8 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 	}
 	resolve := ActionResolution{Type: ActionEventAnswered, RequestID: opened.Request.ID, RequestDigest: opened.Request.RequestDigest, ExpectedRevision: 1, IdempotencyKey: "foreign-subject-answer-1", Actor: "human:maintainer", Role: "maintainer", Answer: "adopt"}
 
-	foreignStore := Store{Root: sourceRoot, Federation: ProjectBinding{ProjectID: "source"}}
-	err = WithGovernanceWriteGuard("test.hold-foreign-subject", []Store{foreignStore}, func([]Store) error {
+	foreignStore := ProjectRead{Root: sourceRoot, Federation: ProjectBinding{ProjectID: "source"}}
+	err = WithGovernanceWriteGuard("test.hold-foreign-subject", []ProjectRead{foreignStore}, func([]ProjectRead) error {
 		if _, err := ActionWrites(s).ResolveActionRequest(resolve, now); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("resolution while subject root is held = %v, want root busy", err)
 		}
@@ -105,7 +105,7 @@ func TestGovernanceWriteGuardActionResolutionFencesForeignSubjectRoot(t *testing
 		if len(events) != 1 {
 			return fmt.Errorf("local journal grew while foreign subject guard was busy: %d events", len(events))
 		}
-		writeErr := withGovernanceWriteGuard(foreignStore, "test.foreign-spec-write", func(guarded Store) error {
+		writeErr := withGovernanceWriteGuard(foreignStore, "test.foreign-spec-write", func(guarded ProjectRead) error {
 			path := filepath.Join(guarded.Root, ".pose", "specs", "backend", "spec.md")
 			return FilesOrNative(guarded.FS).Publish(path, []byte("---\nslug: backend\nstatus: done\n---\n\n# Changed while fenced\n"), 0o644, PublishAuthoritative, PublishExpectation{Mode: ExpectAny})
 		})
@@ -176,7 +176,7 @@ func TestActionRequestSurvivesTheSessionWithIDAndDigest(t *testing.T) {
 		t.Fatalf("opened: %+v", opened)
 	}
 	// A new process: nothing shared but the files.
-	reloaded, err := ActionHistoryFor(Store{Root: s.Root}).LoadActionRequest(opened.Request.ID)
+	reloaded, err := ActionHistoryFor(ProjectRead{Root: s.Root}).LoadActionRequest(opened.Request.ID)
 	if err != nil {
 		t.Fatal(err)
 	}

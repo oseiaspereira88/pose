@@ -527,6 +527,7 @@ type CapabilityReader struct {
 	resolve func(string) (bool, string)
 }
 
-func Capabilities(s Store) CapabilityReader {
+func Capabilities[S readInput](input S) CapabilityReader {
+	s := projectRead(input)
 	return CapabilityReader{CapabilityFiles: CapabilityFilesFor(s.Root, s.FS), resolve: Pointers(s).ResolvePointer}
 }

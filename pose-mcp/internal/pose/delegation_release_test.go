@@ -22,7 +22,7 @@ import (
 // with a failed run and its receipt, and the ledger reads again.
 func TestAnAbandonedAttemptIsReleasedWithARecord(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	bundle := "rvb-00000000000000a1"
 	a := DelegatedReviewAttempt{SchemaVersion: 1, BundleID: bundle, BundleDigest: "sha256:" + strings.Repeat("a", 64), Scope: "spec:alpha", Adapter: "fake", Ordinal: 1,
 		ReservedAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano), Nonce: strings.Repeat("0", 32)}
@@ -79,7 +79,7 @@ func TestAnAbandonedAttemptIsReleasedWithARecord(t *testing.T) {
 // An attempt whose owner is alive is never released.
 func TestARunningAttemptIsNotReleased(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	bundle := "rvb-00000000000000a2"
 	// Silent for an hour, so only the owner's liveness keeps it running.
 	old := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano)
@@ -108,9 +108,9 @@ func TestARunningAttemptIsNotReleased(t *testing.T) {
 // marker that turns stalled.
 func TestTheAttemptIsMarkedActiveBeforeItIsReserved(t *testing.T) {
 	var checked bool
-	beforeAttemptPublished = func(store Store, a DelegatedReviewAttempt) {
+	beforeAttemptPublished = func(root string, a DelegatedReviewAttempt) {
 		checked = true
-		markers, _, err := (DelegationActivity{Root: store.Root}).ListDelegationActive()
+		markers, _, err := (DelegationActivity{Root: root}).ListDelegationActive()
 		found := false
 		for _, m := range markers {
 			found = found || m.AttemptID == a.AttemptID
@@ -118,11 +118,11 @@ func TestTheAttemptIsMarkedActiveBeforeItIsReserved(t *testing.T) {
 		if err != nil || !found {
 			t.Errorf("the reservation of %s is published with no active marker: %v", a.AttemptID, err)
 		}
-		if _, err := os.Lstat(reviewAttemptPath(store.Root, a)); !errors.Is(err, os.ErrNotExist) {
+		if _, err := os.Lstat(reviewAttemptPath(root, a)); !errors.Is(err, os.ErrNotExist) {
 			t.Errorf("the reservation was published before the marker: %v", err)
 		}
 	}
-	t.Cleanup(func() { beforeAttemptPublished = func(Store, DelegatedReviewAttempt) {} })
+	t.Cleanup(func() { beforeAttemptPublished = func(string, DelegatedReviewAttempt) {} })
 	_ = provenanceRunFixture(t, "fixture-vendor", "fixture-model")
 	if !checked {
 		t.Fatal("the dispatch never reached the reservation")
@@ -133,7 +133,7 @@ func TestTheAttemptIsMarkedActiveBeforeItIsReserved(t *testing.T) {
 // by the release; ls names the cause and the release command (N2).
 func TestAStalledMarkerWithoutReservationIsListedAndRemoved(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	dead := exec.Command("true")
 	if err := dead.Run(); err != nil {
 		t.Fatal(err)
@@ -165,7 +165,7 @@ func TestAStalledMarkerWithoutReservationIsListedAndRemoved(t *testing.T) {
 // writeDeadMarker rewrites the marker of attempt so its owner is a process
 // that has exited and its heartbeat is an hour old, as a dispatch killed
 // mid-run leaves it.
-func writeDeadMarker(t *testing.T, s Store, attempt string) {
+func writeDeadMarker(t *testing.T, s ProjectRead, attempt string) {
 	t.Helper()
 	dir, err := resolveDelegationActiveDir(s.Root, false)
 	if err != nil {
@@ -230,7 +230,7 @@ func TestAnInterruptedDispatchIsReleasedAndTheNextOneRuns(t *testing.T) {
 // the operating system releases when its holder ends.
 func TestOneReleaseRunsAtATime(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	attempt := "rat-" + strings.Repeat("9", 64)
 	dir, _ := resolveDelegationActiveDir(s.Root, true)
 	lockPath := filepath.Join(dir, attempt+".release.lock")
@@ -319,7 +319,7 @@ func TestAnInterruptedReleaseCompletesWithItsRun(t *testing.T) {
 // listed and released once it is old enough, never while it is young.
 func TestAMarkerlessReservationOfAnEarlierEngineIsReleased(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	reserve := func(age time.Duration, nonce string) DelegatedReviewAttempt {
 		a := DelegatedReviewAttempt{SchemaVersion: 1, BundleID: "rvb-00000000000000b" + nonce[:1], BundleDigest: "sha256:" + strings.Repeat("a", 64), Scope: "spec:alpha", Adapter: "fake", Ordinal: 1,
 			ReservedAt: time.Now().Add(-age).UTC().Format(time.RFC3339Nano), Nonce: strings.Repeat(nonce[:1], 32)}
@@ -374,7 +374,7 @@ func TestAMarkerlessReservationOfAnEarlierEngineIsReleased(t *testing.T) {
 // Review round 3, N3: an unreadable reservation is reported, not skipped.
 func TestAnUnreadableReservationIsReportedAsALoss(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	dir := filepath.Join(root, reviewAttemptDir, "broken")
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		t.Fatal(err)
@@ -392,7 +392,7 @@ func TestAnUnreadableReservationIsReportedAsALoss(t *testing.T) {
 // taken as runless, and the loss is reported.
 func TestAnIncompleteRunHistoryRulesNothingOut(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	a := DelegatedReviewAttempt{SchemaVersion: 1, BundleID: "rvb-00000000000000c1", BundleDigest: "sha256:" + strings.Repeat("a", 64), Scope: "spec:alpha", Adapter: "fake", Ordinal: 1,
 		ReservedAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano), Nonce: strings.Repeat("3", 32)}
 	a.AttemptID = attemptIdentity(a)
@@ -468,7 +468,7 @@ func TestARecordedRunCompletesItsAttempt(t *testing.T) {
 // so no reservation is taken as markerless.
 func TestAnUnreadableMarkerRulesNothingOut(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	a := DelegatedReviewAttempt{SchemaVersion: 1, BundleID: "rvb-00000000000000d1", BundleDigest: "sha256:" + strings.Repeat("a", 64), Scope: "spec:alpha", Adapter: "fake", Ordinal: 1,
 		ReservedAt: time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano), Nonce: strings.Repeat("4", 32)}
 	a.AttemptID = attemptIdentity(a)

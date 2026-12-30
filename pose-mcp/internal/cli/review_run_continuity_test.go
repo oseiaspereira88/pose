@@ -15,7 +15,7 @@ import (
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
-func runContinuityFixture(t *testing.T, changes ...func(*posemodel.ReviewerAdapter)) (string, posemodel.Store, posemodel.ReviewRun) {
+func runContinuityFixture(t *testing.T, changes ...func(*posemodel.ReviewerAdapter)) (string, posemodel.ProjectRead, posemodel.ReviewRun) {
 	t.Helper()
 	root := dispatchInstance(t)
 	a := posemodel.ReviewerAdapter{Command: []string{"sh", "-c", "printf 'session: fixture-private-session\\nreset: 2030-01-01T00:00:00Z\\ndecision: rejected\\n'; exit 75"}, Vendor: "fixture", Model: "fixture", MaxRunsPerBundle: 1, Limit: &posemodel.ReviewerLimit{ExitCodes: []int{75}, ResetPattern: `reset: (\S+)`}, Session: &posemodel.ReviewerSession{Pattern: `session: (\S+)`}, Resume: &posemodel.ReviewerResume{Command: []string{"sh", "-c", `test "$1" = fixture-private-session || exit 2; printf 'decision: approved\n'`, "sh", "{session}"}}}
@@ -27,7 +27,7 @@ func runContinuityFixture(t *testing.T, changes ...func(*posemodel.ReviewerAdapt
 	if code != 1 || !strings.Contains(out, "status=interrupted") {
 		t.Fatalf("interrupt: %d %s", code, out)
 	}
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 {
 		t.Fatal(runs, lost, e)
@@ -144,7 +144,7 @@ func TestRunContinuityOutputCaptureAndConflicts(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 1 || !strings.Contains(out, "unredacted output withheld") {
 		t.Fatal(code, out)
 	}
-	runs, lost, e = posemodel.ReviewRuns(posemodel.Store{Root: root}).ReadReviewRuns("")
+	runs, lost, e = posemodel.ReviewRuns(posemodel.ProjectRead{Root: root}).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 || runs[0].Output != "" {
 		t.Fatal("conflict not withheld", runs, lost, e)
 	}
@@ -201,7 +201,7 @@ func TestRunContinuityLaunchFailureAndSessionRotation(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "missing"); code != 1 || !strings.Contains(out, "status=failed") {
 		t.Fatal(code, out)
 	}
-	runs, lost, e := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReadReviewRuns("")
+	runs, lost, e := posemodel.ReviewRuns(posemodel.ProjectRead{Root: root}).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 || runs[0].Interruption != nil {
 		t.Fatal(runs, lost, e)
 	}
@@ -323,7 +323,7 @@ func TestRunContinuityResumedReviewFindsItsSealedCheckoutAtTheSamePath(t *testin
 	}
 	// Review round 2, N6: a handoff is refused the same way, before it
 	// claims the interrupted run.
-	if _, err := posemodel.DispatchPlans(posemodel.Store{Root: root}).PlanReviewHandoff(prior.RunID, "other"); err == nil || !strings.Contains(err.Error(), "still exists") || !strings.Contains(err.Error(), "then hand off again") {
+	if _, err := posemodel.DispatchPlans(posemodel.ProjectRead{Root: root}).PlanReviewHandoff(prior.RunID, "other"); err == nil || !strings.Contains(err.Error(), "still exists") || !strings.Contains(err.Error(), "then hand off again") {
 		t.Fatalf("a handoff beside a leftover runtime directory: %v", err)
 	}
 	if err := os.Remove(runtimeDir); err != nil {
@@ -332,7 +332,7 @@ func TestRunContinuityResumedReviewFindsItsSealedCheckoutAtTheSamePath(t *testin
 	// Spec pose-review-resume-runtime-dir-followups R1: a directory that
 	// appears between the plan and the dispatch is refused before the claim,
 	// so the interrupted run stays resumable.
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	plan, err := posemodel.DispatchPlans(store).PlanReviewResume(prior.RunID)
 	if err != nil {
 		t.Fatal(err)
@@ -366,7 +366,7 @@ func TestRunContinuityAFailedContinuationLeavesNoRuntimeDirectory(t *testing.T) 
 		t.Fatal(err)
 	}
 	runtimeDir := filepath.Dir(strings.TrimSpace(string(raw)))
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	plan, err := posemodel.DispatchPlans(store).PlanReviewResume(prior.RunID)
 	if err != nil {
 		t.Fatal(err)

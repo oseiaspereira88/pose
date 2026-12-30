@@ -19,7 +19,7 @@ import (
 // reader sees every event they wrote.
 func TestConcurrentActivityWritersShareTheJournal(t *testing.T) {
 	root := activityRepo(t, "Dev")
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	var wg sync.WaitGroup
 	errs := make(chan error, 64)
 	for i := 0; i < 64; i++ {
@@ -87,7 +87,7 @@ func TestTheActivityJournalIsABoundedRegularFile(t *testing.T) {
 // J05: events are listed by instant, not by the text of their timestamps.
 func TestActivityIsListedByInstant(t *testing.T) {
 	root := activityRepo(t, "Dev")
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	defer func(old func() time.Time) { activityNow = old }(activityNow)
 	whole := time.Date(2026, 12, 9, 10, 0, 0, 0, time.UTC)
 	activityNow = func() time.Time { return whole }

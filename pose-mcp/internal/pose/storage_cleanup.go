@@ -138,7 +138,7 @@ func (p *CleanupPlan) previewCheckpoint(root string) (string, error) {
 	if ValidateSlug(slug) != nil || name != "spec-"+slug+".json" || path.Clean(p.Selection) != p.Selection {
 		return "", errors.New("invalid checkpoint selection")
 	}
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	ref := "spec:" + slug
 	observed := inspectCloseoutCheckpoint(s.Root, ref, true)
 	if observed.State == CheckpointAbsent && observed.Path == p.Selection {
@@ -223,7 +223,7 @@ func readCheckpointSlot(cache *os.Root) (checkpointQuarantine, error) {
 
 // RecoverStorageCheckpoint requires the digest of the explicit selection.
 // The producer's own terminal check runs under the same lease as the plan.
-func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+func RecoverStorageCheckpoint(ctx context.Context, s ProjectRead, selection, digest string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
@@ -375,7 +375,7 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 	}
 	ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(path.Base(selection), "spec-"), ".json")
 	read := decodeCloseoutCheckpoint(root, ref, selection, q.Data)
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	if read.State != CheckpointValid || !checkpointReferencesMatch(s.Root, *read.Checkpoint) {
 		return invalid("references")
 	}
@@ -395,7 +395,7 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 	return p, q, nil
 }
 
-func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+func RestoreStorageCheckpoint(ctx context.Context, s ProjectRead, selection, digest string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}

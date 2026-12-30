@@ -22,7 +22,7 @@ var delegationLookupCLI = exec.LookPath
 // Discovery looks up executables; it never launches a vendor or probes quota.
 func initDelegation(root string, stdout, stderr io.Writer) int {
 	result := 1
-	err := posemodel.WithSingleGovernanceWriteGuard(cliGovernedStore(root), "init.delegation", func(guarded posemodel.Store) error {
+	err := posemodel.WithSingleGovernanceWriteGuard(cliGovernedStore(root), "init.delegation", func(guarded posemodel.ProjectRead) error {
 		result = initDelegationGuarded(guarded, stdout, stderr)
 		return nil
 	})
@@ -32,7 +32,7 @@ func initDelegation(root string, stdout, stderr io.Writer) int {
 	return result
 }
 
-func initDelegationGuarded(store posemodel.Store, stdout, stderr io.Writer) int {
+func initDelegationGuarded(store posemodel.ProjectRead, stdout, stderr io.Writer) int {
 	root := store.Root
 	files := posemodel.FilesOrNative(store.FS)
 	if err := posemodel.ValidateDelegationPaths(root); err != nil {

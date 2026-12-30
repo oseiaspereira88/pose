@@ -110,7 +110,7 @@ func publishCanonicalValidationJSON(root, relative, expectedPolicyPath string, r
 	return publishCanonicalValidationJSONIn(cliGovernedStore(root), relative, expectedPolicyPath, run)
 }
 
-func publishCanonicalValidationJSONIn(store posemodel.Store, relative, expectedPolicyPath string, run validationRunResult) error {
+func publishCanonicalValidationJSONIn(store posemodel.ProjectRead, relative, expectedPolicyPath string, run validationRunResult) error {
 	return posemodel.WithGovernanceWriteGuardForProjects(store, "validate.publish-results", nil, posemodel.GuardedFiles(func(root string, files posemodel.Files) error {
 		policy, err := posemodel.LoadDeliveryPolicyIn(files, root)
 		if err != nil {

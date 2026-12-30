@@ -11,14 +11,20 @@ type ReadinessReader struct {
 	obligations     func(ObligationQuery) (ObligationReport, error)
 }
 
-func ReadinessFor(s Store) ReadinessReader {
+func ReadinessFor[S readInput](input S) ReadinessReader {
+	return readinessInWalk(projectRead(input), proofWalk{})
+}
+
+func readinessInWalk(s ProjectRead, walk proofWalk) ReadinessReader {
 	return ReadinessReader{
 		root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
-		milestoneReason: func(ref string) string { return scopeLifecycleFor(s).milestoneWaitingReason(ref) },
+		milestoneReason: func(ref string) string { return scopeLifecycleInWalk(s, walk).milestoneWaitingReason(ref) },
 		closed: func(r ArtifactResolver, project string, resolved ArtifactResolution) (bool, string) {
-			return AggregateFor(s).AggregateDependencyClosed(r, project, resolved)
+			return aggregateInWalk(s, walk).AggregateDependencyClosed(r, project, resolved)
 		},
-		obligations: func(q ObligationQuery) (ObligationReport, error) { return ObligationsFor(s).ProjectObligations(q) },
+		obligations: func(q ObligationQuery) (ObligationReport, error) {
+			return obligationsInWalk(s, walk).ProjectObligations(q)
+		},
 	}
 }
 
@@ -41,7 +47,8 @@ type WorkPlanner struct {
 
 // WorkFor binds the queue to its project. ClaimNextWork recomputes the
 // selection under the write guard before recording any reservation.
-func WorkFor(s Store) WorkPlanner {
+func WorkFor[S readInput](input S) WorkPlanner {
+	s := projectRead(input)
 	catalogue := Specs(s)
 	starts := Starts(s)
 	return WorkPlanner{

@@ -22,7 +22,7 @@ func TestAnInvalidEventDoesNotHoldBackTheValidOnes(t *testing.T) {
 	defer server.Close()
 	t.Setenv("POSE_ACTIVITY_TOKEN_TEST_ORIGIN", server.URL)
 	declareSinks(t, root, `[{"name":"test","url":"`+server.URL+`/activity","token_env":"POSE_ACTIVITY_TOKEN_TEST"}]`)
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecStarted, "one", nil, "one"); err != nil {
 		t.Fatal(err)
 	}

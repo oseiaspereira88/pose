@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func terminalVerificationFixture(t *testing.T, created, policy string) (string, Store) {
+func terminalVerificationFixture(t *testing.T, created, policy string) (string, ProjectRead) {
 	t.Helper()
 	root := t.TempDir()
 	writeReviewFixture(t, root, ".pose/policy/review.json", policy)
@@ -18,7 +18,7 @@ func terminalVerificationFixture(t *testing.T, created, policy string) (string, 
 	runTransferGit(t, root, "init", "-q")
 	runTransferGit(t, root, "add", "-A")
 	runTransferGit(t, root, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "fixture")
-	return root, Store{Root: root}
+	return root, ProjectRead{Root: root}
 }
 
 const terminalVerificationPolicy = `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"}}`

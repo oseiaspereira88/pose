@@ -207,7 +207,7 @@ func TestNextWorkConcurrentGroup(t *testing.T) {
 
 func TestNextWorkDispatchClaim(t *testing.T) {
 	body := strings.Replace(startSpecBody, "status: draft", "status: in-progress", 1) + "\n## 4. Tasks\n- [x] done\n"
-	claim := func() (Store, NextWork) {
+	claim := func() (ProjectRead, NextWork) {
 		s, _ := startFixture(t, true, body)
 		item, err := WorkFor(s).NextWork("review")
 		if err != nil {

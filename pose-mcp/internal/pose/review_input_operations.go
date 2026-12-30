@@ -24,26 +24,26 @@ type bundleChildView struct {
 	bundles      BundlePreparation
 }
 
-func bundleInputsFor(s Store) bundleInputReader {
+func bundleInputsInWalk(s ProjectRead, walk proofWalk) bundleInputReader {
 	return bundleInputReader{
-		open: func() bundleInputView { return bundleViewFor(pinIndexesIfNeeded(s)) },
+		open: func() bundleInputView { return bundleViewInWalk(pinIndexesIfNeeded(s), walk) },
 	}
 }
 
-func bundleViewFor(s Store) bundleInputView {
+func bundleViewInWalk(s ProjectRead, walk proofWalk) bundleInputView {
 	return bundleInputView{
 		root:       s.Root,
 		files:      FilesOrNative(s.FS),
 		project:    s.Federation.ProjectID,
 		resolver:   s.Federation.Resolver,
-		plans:      ReviewPlans(s),
-		evidence:   scopeEvidenceFor(s),
+		plans:      reviewPlansInWalk(s, walk),
+		evidence:   scopeEvidenceInWalk(s, walk),
 		delivery:   DeliveryFor(s),
-		members:    closeoutMembersFor(s),
+		members:    closeoutMembersInWalk(s, walk),
 		settings:   ReviewSettingsFor(s.Root, s.FS),
-		acceptance: func() AcceptanceReader { return AcceptanceFor(s) },
+		acceptance: func() AcceptanceReader { return acceptanceInWalk(s, walk) },
 		material:   reviewMaterialFor(s),
-		lifecycle:  scopeLifecycleFor(s),
+		lifecycle:  scopeLifecycleInWalk(s, walk),
 		snapshot:   reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation).reviewTreeSnapshot,
 		checkout: func() *checkoutObservation {
 			if v := s.capture.view; v != nil && v.checkout != nil && v.matches(s.Root, FilesOrNative(s.FS), s.Federation) {
@@ -52,11 +52,11 @@ func bundleViewFor(s Store) bundleInputView {
 			return nil
 		},
 		children: func() bundleChildView {
-			op := reviewOperation(s)
+			op, walk := reviewOperation(s, walk)
 			return bundleChildView{
-				lifecycle:    scopeLifecycleFor(op),
-				verification: verificationFor(op),
-				bundles:      Bundles(op),
+				lifecycle:    scopeLifecycleInWalk(op, walk),
+				verification: verificationInWalk(op, walk),
+				bundles:      bundlesInWalk(op, walk),
 			}
 		},
 	}

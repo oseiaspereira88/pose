@@ -103,7 +103,7 @@ func TestGovernanceRootVectorFilesRetainsReleasedGuard(t *testing.T) {
 	store := governanceWriteGuardTestStore(t)
 	var retained Files
 	path := filepath.Join(store.Root, ".pose", "guarded.txt")
-	err := WithGovernanceWriteGuard("test.root-vector", []Store{store}, func(guarded []Store) error {
+	err := WithGovernanceWriteGuard("test.root-vector", []ProjectRead{store}, func(guarded []ProjectRead) error {
 		retained = newGovernanceRootVectorFiles(guardedProjects{"local": guardedProjectFor(guarded[0])}, "local")
 		return retained.WriteFile(path, []byte("guarded"), 0o600)
 	})

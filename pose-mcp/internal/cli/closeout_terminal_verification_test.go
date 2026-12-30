@@ -62,7 +62,7 @@ func TestTerminalVerificationValidNoopPreservesCheckpointAndHistory(t *testing.T
 		t.Fatalf("plain close %d %s", code, out)
 	}
 	var lockedOut, lockedErr bytes.Buffer
-	err := pose.WithGovernanceWriteGuard("test.hold-terminal-read", []pose.Store{cliGovernedStore(root)}, func([]pose.Store) error {
+	err := pose.WithGovernanceWriteGuard("test.hold-terminal-read", []pose.ProjectRead{cliGovernedStore(root)}, func([]pose.ProjectRead) error {
 		if code := cmdCloseLocalWithEffect(root, "spec:bundle", nil, &lockedOut, &lockedErr, nil); code != 0 {
 			return fmt.Errorf("terminal readonly close under another root writer returned %d: %s", code, lockedErr.String())
 		}

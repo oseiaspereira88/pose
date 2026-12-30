@@ -68,7 +68,7 @@ func TestAnUnsyncedPolicyStillWritesItsSecondDocument(t *testing.T) {
 		return nil
 	}
 	t.Cleanup(func() { PublishSyncHook = nil })
-	if err := docs.Write(root, Store{Root: root}); !errors.Is(err, ErrPublishUnsynced) {
+	if err := docs.Write(root, ProjectRead{Root: root}); !errors.Is(err, ErrPublishUnsynced) {
 		t.Fatalf("the unsynced outcome was lost: %v", err)
 	}
 	if raw, _ := os.ReadFile(filepath.Join(dir, "dor.json")); !strings.Contains(string(raw), "two") {

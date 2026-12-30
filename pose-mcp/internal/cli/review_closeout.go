@@ -24,8 +24,8 @@ import (
 	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
-func cliGovernedStore(root string) posemodel.Store {
-	store := posemodel.Store{Root: root}
+func cliGovernedStore(root string) posemodel.ProjectRead {
+	store := posemodel.ProjectRead{Root: root}
 	resolver, project, err := posemodel.EnvironmentArtifactResolver(root, "")
 	if err != nil {
 		store.Federation.Resolver = &posemodel.ArtifactResolver{}
@@ -39,17 +39,17 @@ func cliGovernedStore(root string) posemodel.Store {
 // cliReviewStore keeps the authority resolver selected from the caller's root.
 // Reconstructing it at a foreign root would apply the caller's default project
 // identity to that root and lose the authorized federation context.
-func cliReviewStore(root, ref string) (posemodel.Store, string, error) {
+func cliReviewStore(root, ref string) (posemodel.ProjectRead, string, error) {
 	context, resolver, _, err := cliAgentContext(root, ref)
 	qualified := strings.HasPrefix(ref, "xref:")
 	if err != nil {
 		if qualified {
-			return posemodel.Store{}, "", err
+			return posemodel.ProjectRead{}, "", err
 		}
 		return cliGovernedStore(root), ref, nil
 	}
 	if context.TaskResolution != nil && context.TaskResolution.State == "transfer-in-progress" {
-		return posemodel.Store{}, "", fmt.Errorf("transfer-in-progress")
+		return posemodel.ProjectRead{}, "", fmt.Errorf("transfer-in-progress")
 	}
 	if context.TaskResolution == nil || !context.TaskResolution.Resolved || context.Authority == nil {
 		if qualified {
@@ -57,7 +57,7 @@ func cliReviewStore(root, ref string) (posemodel.Store, string, error) {
 			if context.TaskResolution != nil {
 				state = context.TaskResolution.State
 			}
-			return posemodel.Store{}, "", fmt.Errorf("task-authority-unavailable: %s", state)
+			return posemodel.ProjectRead{}, "", fmt.Errorf("task-authority-unavailable: %s", state)
 		}
 		return cliGovernedStore(root), ref, nil
 	}
@@ -66,7 +66,7 @@ func cliReviewStore(root, ref string) (posemodel.Store, string, error) {
 	}
 	store, err := resolver.Roots.StoreFor(context.Authority.Project)
 	if err != nil {
-		return posemodel.Store{}, "", fmt.Errorf("task-authority-unavailable")
+		return posemodel.ProjectRead{}, "", fmt.Errorf("task-authority-unavailable")
 	}
 	store.Federation.ProjectID, store.Federation.Resolver = context.Authority.Project, &resolver
 	return store, scopeRefForArtifact(*context.Authority), nil
@@ -359,14 +359,14 @@ func cliCloseoutStateIn(root, ref string, files posemodel.Files) (posemodel.Clos
 	if err != nil {
 		return posemodel.CloseoutState{}, fmt.Errorf("invalid project configuration")
 	}
-	store := posemodel.Store{Root: root, FS: files, Federation: posemodel.ProjectBinding{ProjectID: project, Resolver: &resolver}}
+	store := posemodel.ProjectRead{Root: root, FS: files, Federation: posemodel.ProjectBinding{ProjectID: project, Resolver: &resolver}}
 	return cliCloseoutStateForStore(store, ref)
 }
 
 // cliCloseoutStateForStore evaluates through the selected Store binding. A
 // guarded close must keep its project resolver and guarded root overlay; only
 // the root-only compatibility helper above reconstructs a CLI resolver.
-func cliCloseoutStateForStore(store posemodel.Store, ref string) (posemodel.CloseoutState, error) {
+func cliCloseoutStateForStore(store posemodel.ProjectRead, ref string) (posemodel.CloseoutState, error) {
 	scope, err := posemodel.ParseScopeRef(ref)
 	if err != nil {
 		return posemodel.CloseoutState{}, err
@@ -1034,7 +1034,7 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	if signWith != "" {
-		return signAndRecordAttestation(store, att, signWith, claimAuthority, reviewExecution, implementationPrincipal, implementationExecution, claimTTL, apply, stdout, stderr)
+		return signAndRecordAttestation(store.Root, posemodel.Attestations(store), posemodel.Evidence(store), att, signWith, claimAuthority, reviewExecution, implementationPrincipal, implementationExecution, claimTTL, apply, stdout, stderr)
 	}
 	writer := posemodel.Attestations(store)
 	if !apply {
@@ -1065,8 +1065,8 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 // signAndRecordAttestation signs att with a native issuer key and records it
 // through the same envelope verification an external issuer's envelope takes,
 // so a natively signed attestation is held to exactly the same proof.
-func signAndRecordAttestation(store posemodel.Store, att posemodel.ReviewAttestation, issuer string, claimAuthority bool, reviewExecution, implementationPrincipal, implementationExecution, claimTTL string, apply bool, stdout, stderr io.Writer) int {
-	key, err := posemodel.LoadIssuerKey(store.Root, issuer)
+func signAndRecordAttestation(root string, writer posemodel.AttestationWriter, ledger posemodel.EvidenceLedger, att posemodel.ReviewAttestation, issuer string, claimAuthority bool, reviewExecution, implementationPrincipal, implementationExecution, claimTTL string, apply bool, stdout, stderr io.Writer) int {
+	key, err := posemodel.LoadIssuerKey(root, issuer)
 	if err != nil {
 		render(stdout, stderr).Failure("pose review attest: " + strings.TrimPrefix(err.Error(), "pose: "))
 		return 1
@@ -1088,7 +1088,7 @@ func signAndRecordAttestation(store posemodel.Store, att posemodel.ReviewAttesta
 		}
 	}
 	now := core.SystemClock().Now()
-	writer := posemodel.Attestations(store)
+
 	envelope, err := writer.SignReviewAttestation(att, key, authority, now)
 	if err != nil {
 		render(stdout, stderr).Failure("pose review attest: " + strings.TrimPrefix(err.Error(), "pose: "))
@@ -1111,7 +1111,7 @@ func signAndRecordAttestation(store posemodel.Store, att posemodel.ReviewAttesta
 		if reportApprovalRefusal(stdout, stderr, "pose review attest", err) {
 			return 1
 		}
-		if reportCommittedAttestation(posemodel.Evidence(store), stdout, stderr, "pose review attest", recorded, err) {
+		if reportCommittedAttestation(ledger, stdout, stderr, "pose review attest", recorded, err) {
 			return 0
 		}
 		if err != nil {
@@ -1897,7 +1897,7 @@ func cmdCloseLocalWithEffect(root, ref string, guard func() error, stdout, stder
 	return cmdCloseLocalWithStoreEffect(cliGovernedStore(root), ref, guard, stdout, stderr, transitioned)
 }
 
-func cmdCloseLocalWithStoreEffect(store posemodel.Store, ref string, guard func() error, stdout, stderr io.Writer, transitioned func(unsynced error)) int {
+func cmdCloseLocalWithStoreEffect(store posemodel.ProjectRead, ref string, guard func() error, stdout, stderr io.Writer, transitioned func(unsynced error)) int {
 	if scope, parseErr := posemodel.ParseScopeRef(ref); parseErr == nil && scope.Kind == "spec" {
 		state, err := cliCloseoutStateForStore(store, ref)
 		if err != nil {
@@ -1917,7 +1917,7 @@ func cmdCloseLocalWithStoreEffect(store posemodel.Store, ref string, guard func(
 		}
 	}
 	var result int
-	err := posemodel.WithCloseoutWriteGuard(store, "close.transition", ref, func(guarded posemodel.Store) error {
+	err := posemodel.WithCloseoutWriteGuard(store, "close.transition", ref, func(guarded posemodel.ProjectRead) error {
 		result = cmdCloseLocalWithGuardedStore(guarded.Root, guarded, ref, guard, stdout, stderr, transitioned)
 		return nil
 	})
@@ -1935,12 +1935,12 @@ func cmdCloseLocalWithStoreEffect(store posemodel.Store, ref string, guard func(
 // when closeout preflight fails. This local lease permits only a
 // refusal: it never substitutes for full root discovery, the guarded closeout
 // evaluation, lifecycle lock or CAS required for a successful transition.
-func cliCloseGovernedPreflightRefusal(store posemodel.Store, ref string) error {
+func cliCloseGovernedPreflightRefusal(store posemodel.ProjectRead, ref string) error {
 	scope, err := posemodel.ParseScopeRef(ref)
 	if err != nil || scope.Kind != "spec" {
 		return nil
 	}
-	return posemodel.WithGovernanceWriteGuardForProjects(store, "close.restriction-refusal", nil, func(guarded posemodel.Store) error {
+	return posemodel.WithGovernanceWriteGuardForProjects(store, "close.restriction-refusal", nil, func(guarded posemodel.ProjectRead) error {
 		policy, err := posemodel.ReviewSettingsFor(guarded.Root, guarded.FS).GetReviewPolicy()
 		if err != nil || policy.Enabled || policy.AgencyReadinessVersion != posemodel.AgencyReadinessPolicyVersion {
 			return err
@@ -1960,7 +1960,7 @@ func cliCloseGovernedPreflightRefusal(store posemodel.Store, ref string) error {
 	})
 }
 
-func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref string, guard func() error, stdout, stderr io.Writer, transitioned func(unsynced error)) int {
+func cmdCloseLocalWithGuardedStore(root string, store posemodel.ProjectRead, ref string, guard func() error, stdout, stderr io.Writer, transitioned func(unsynced error)) int {
 	// The gates below judge the artifact as it is now; the transition is
 	// published only over those same bytes (spec
 	// pose-writer-coordination-and-atomic-publication R4).
@@ -2565,7 +2565,7 @@ func closeoutReceiptPreflight(settings posemodel.ReviewSettings, ref string, sco
 // the protected region: the same protected decision, the same members and
 // associations, and a closeout state still eligible. It returns that state,
 // which the receipt is built from.
-func verifyCloseoutPublication(store posemodel.Store, ref string, decision posemodel.CloseoutReviewDecision, guard func() error, stderr io.Writer) (posemodel.CloseoutState, int) {
+func verifyCloseoutPublication(store posemodel.ProjectRead, ref string, decision posemodel.CloseoutReviewDecision, guard func() error, stderr io.Writer) (posemodel.CloseoutState, int) {
 	if guard != nil {
 		if err := guard(); err != nil {
 			render(io.Discard, stderr).Failure("pose close: " + err.Error())

@@ -95,7 +95,7 @@ func TestActivityIsDeliveredOnceAndRetriedAfterAFailure(t *testing.T) {
 	defer server.Close()
 	t.Setenv("POSE_ACTIVITY_TOKEN_TEST_ORIGIN", server.URL)
 	declareSinks(t, root, `[{"name":"test","url":"`+server.URL+`/activity","token_env":"POSE_ACTIVITY_TOKEN_TEST"}]`)
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	for _, id := range []string{"one", "two"} {
 		if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecStarted, id, nil, id); err != nil {
 			t.Fatal(err)

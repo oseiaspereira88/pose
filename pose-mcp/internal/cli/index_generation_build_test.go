@@ -110,7 +110,7 @@ func TestIndexMaterialPreflightLocalDependencyDepth(t *testing.T) {
 			resolver := posepkg.ArtifactResolver{Roots: posepkg.NewRoots(posepkg.RootsConfig{
 				DefaultRoot: root, DefaultProjectID: "proj.index-depth",
 			})}
-			store := posepkg.Store{Root: root, Federation: posepkg.ProjectBinding{ProjectID: "proj.index-depth", Resolver: &resolver}}
+			store := posepkg.ProjectRead{Root: root, Federation: posepkg.ProjectBinding{ProjectID: "proj.index-depth", Resolver: &resolver}}
 			material, err := captureIndexMaterialPreflight(store)
 			if edges <= 64 {
 				if err != nil || len(material.Projects) != 0 || len(material.ReferencedProjects) != 0 {
@@ -146,7 +146,7 @@ func TestIndexGenerationRetriesOutputAndBindingsAsOneReadView(t *testing.T) {
 		t.Fatalf("interleaving did not force a full retry: mutated=%v opens=%d err=%v", mutated, opens, mutationErr)
 	}
 
-	generation := posepkg.IndexReads(posepkg.Store{Root: root, FS: posepkg.NativeFiles()}).ReadIndexGeneration()
+	generation := posepkg.IndexReads(posepkg.ProjectRead{Root: root, FS: posepkg.NativeFiles()}).ReadIndexGeneration()
 	if generation.Status != posepkg.IndexGenerationCurrent {
 		t.Fatalf("published generation status = %s (%s)", generation.Status, generation.Reason)
 	}
@@ -176,7 +176,7 @@ func TestIndexGenerationAllowsLocalGitColdStartWithoutFederatedInputs(t *testing
 	if code := cmdIndexIn(posepkg.NativeFiles(), root, nil, &stdout, &stderr); code != 0 {
 		t.Fatalf("pose index rejected an unborn local repository without federated inputs: code=%d stdout=%q stderr=%q", code, stdout.String(), stderr.String())
 	}
-	generation := posepkg.IndexReads(posepkg.Store{Root: root, FS: posepkg.NativeFiles()}).ReadIndexGeneration()
+	generation := posepkg.IndexReads(posepkg.ProjectRead{Root: root, FS: posepkg.NativeFiles()}).ReadIndexGeneration()
 	if generation.Status != posepkg.IndexGenerationCurrent {
 		t.Fatalf("cold-start generation status = %s (%s)", generation.Status, generation.Reason)
 	}
@@ -210,7 +210,7 @@ func TestIndexGenerationLocksExactFederatedMaterialRoots(t *testing.T) {
 
 	t.Run("foreign material contention refuses publication", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		err := posepkg.WithGovernanceWriteGuard("test.hold-foreign-index-material", []posepkg.Store{{Root: foreign, FS: posepkg.NativeFiles(), Federation: posepkg.ProjectBinding{ProjectID: "proj.index-foreign"}}}, func([]posepkg.Store) error {
+		err := posepkg.WithGovernanceWriteGuard("test.hold-foreign-index-material", []posepkg.ProjectRead{{Root: foreign, FS: posepkg.NativeFiles(), Federation: posepkg.ProjectBinding{ProjectID: "proj.index-foreign"}}}, func([]posepkg.ProjectRead) error {
 			if code := cmdIndexIn(posepkg.NativeFiles(), local, nil, &stdout, &stderr); code != 1 {
 				return fmt.Errorf("index with locked foreign material returned %d", code)
 			}
@@ -229,7 +229,7 @@ func TestIndexGenerationLocksExactFederatedMaterialRoots(t *testing.T) {
 
 	t.Run("unrelated root contention does not block publication", func(t *testing.T) {
 		var stdout, stderr bytes.Buffer
-		err := posepkg.WithGovernanceWriteGuard("test.hold-unrelated-index-root", []posepkg.Store{{Root: unrelated, FS: posepkg.NativeFiles(), Federation: posepkg.ProjectBinding{ProjectID: "proj.index-unrelated"}}}, func([]posepkg.Store) error {
+		err := posepkg.WithGovernanceWriteGuard("test.hold-unrelated-index-root", []posepkg.ProjectRead{{Root: unrelated, FS: posepkg.NativeFiles(), Federation: posepkg.ProjectBinding{ProjectID: "proj.index-unrelated"}}}, func([]posepkg.ProjectRead) error {
 			if code := cmdIndexIn(posepkg.NativeFiles(), local, nil, &stdout, &stderr); code != 0 {
 				return fmt.Errorf("index with locked unrelated root returned %d: %q", code, stderr.String())
 			}
@@ -288,7 +288,7 @@ func TestIndexBuildFailureUsesRealCaptureAuditForCallbackPathFailure(t *testing.
 			}
 			callback := &index.BuildFailure{Code: "federated-roadmap", Message: "federated roadmap fixture: invalid-federation-policy-path"}
 			calls := 0
-			err := posepkg.WithGovernanceReadViewForIndexBuild(posepkg.Store{Root: root}, "index.generate", func(captured posepkg.Store) (bool, error) {
+			err := posepkg.WithGovernanceReadViewForIndexBuild(posepkg.ProjectRead{Root: root}, "index.generate", func(captured posepkg.ProjectRead) (bool, error) {
 				calls++
 				_, readErr := captured.FS.ReadFile(path)
 				if oversized == (readErr == nil) {

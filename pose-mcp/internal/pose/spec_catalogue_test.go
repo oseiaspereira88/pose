@@ -15,7 +15,7 @@ func TestSpecCataloguePointLookupsDoNotScanSnapshots(t *testing.T) {
 	for i := range 32 {
 		governanceWrite(t, root, fmt.Sprintf("unit-%02d.md", i), fmt.Sprintf("---\nslug: unit-%02d\nstatus: done\n---\nbody\n", i))
 	}
-	s := withSpecSnapshot(Store{Root: root})
+	s := withSpecSnapshot(ProjectRead{Root: root})
 	previous := specSnapshotServed
 	defer func() { specSnapshotServed = previous }()
 	scanned := 0
@@ -35,7 +35,7 @@ func TestSpecCatalogueUnknownLocationBlocksCertainty(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			root := t.TempDir()
 			governanceWrite(t, root, "known.md", "---\nslug: known\n---\nbody\n")
-			s := Store{Root: root}
+			s := ProjectRead{Root: root}
 			if name == "escape.md" {
 				target := filepath.Join(t.TempDir(), "outside.md")
 				if err := os.WriteFile(target, []byte("secret"), 0600); err != nil {
@@ -64,7 +64,7 @@ func TestSpecCatalogueReadBudgetsAndAudit(t *testing.T) {
 		governanceWrite(t, root, fmt.Sprintf("unit-%02d.md", i), fmt.Sprintf("---\nslug: unit-%02d\nstatus: draft\n---\nbody\n", i))
 	}
 	files := &governanceCountingFiles{Files: NativeFiles()}
-	s := Store{Root: root, FS: files}
+	s := ProjectRead{Root: root, FS: files}
 	v := &reviewOperationView{root: root, files: files, maxRecords: n, maxRetainedText: catalogueMetadata, maxInputBytes: catalogueInput}
 	err := v.run(func() {
 		shared := bindReviewOperation(s, v)
@@ -87,7 +87,7 @@ func TestSpecCatalogueFallbackRetainsNoPrefix(t *testing.T) {
 	root := t.TempDir()
 	governanceWrite(t, root, "a.md", "---\nslug: a\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: z\n---\nlate")
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	lookup := specView(reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation), s.capture.snapshots.specs)
 	for _, budget := range []struct{ entries, text int }{{1, 1024}, {10, 1}} {
 		c := captureSpecCatalogue(s.Root, FilesOrNative(s.FS), SpecDiscoveryFor(s).readSpecLocation, budget.entries, budget.text, catalogueInput)
@@ -127,7 +127,7 @@ func TestSpecCatalogueLocationsAndIndependentResults(t *testing.T) {
 		governanceWrite(t, root, path, text)
 	}
 	files := &governanceCountingFiles{Files: NativeFiles()}
-	s := withSpecSnapshot(Store{Root: root, FS: files})
+	s := withSpecSnapshot(ProjectRead{Root: root, FS: files})
 	list, err := Specs(s).List("", "")
 	if err != nil || len(list) != 3 || files.reads != 4 {
 		t.Fatalf("listing: %v, %d reads: %v", list, files.reads, err)
@@ -158,7 +158,7 @@ func (p catalogueEscape) locate(string, Files, os.DirEntry) (specLocation, error
 func TestSpecCatalogueProviderCannotAuthorizePaths(t *testing.T) {
 	root := t.TempDir()
 	governanceWrite(t, root, "a.md", "---\nslug: a\n")
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	for _, provider := range []SpecLocationResolver{nil, catalogueEscape{filepath.Join(t.TempDir(), "a.md")}, treeSpecLocations{}} {
 		_, err := scanSpecLocations(s.Root, FilesOrNative(s.FS), SpecDiscoveryFor(s).readSpecLocation, provider, 1000, func(Spec) { t.Fatal("invalid source was selected") })
 		var loss *specCatalogueLoss
@@ -173,7 +173,7 @@ func TestSpecCatalogueResolverRebindingAndConcurrentReads(t *testing.T) {
 	resolver := ArtifactResolver{}.WithSpecSnapshots()
 	for _, root := range []string{first, second} {
 		governanceWrite(t, root, "a.md", "---\nslug: a\n---\n"+root)
-		s := resolver.withSpecSnapshot("proj.same", Store{Root: root})
+		s := resolver.withSpecSnapshot("proj.same", ProjectRead{Root: root})
 		var group sync.WaitGroup
 		for range 12 {
 			group.Go(func() {
@@ -190,7 +190,7 @@ func TestSpecCatalogueResolverRebindingAndConcurrentReads(t *testing.T) {
 func TestSpecCatalogueReservedArchive(t *testing.T) {
 	root := t.TempDir()
 	qualifiedFile(t, root, "project.json", `{"schema_version":2,"layout_version":2,"project_id":"proj.sample"}`)
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	dir := filepath.Join(specsDir(s.Root), "archive")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
@@ -212,7 +212,7 @@ func TestSpecCatalogueFiftyThousand(t *testing.T) {
 		slug := fmt.Sprintf("unit-%05d", i)
 		governanceWrite(t, root, slug+".md", "---\nslug: "+slug+"\nstatus: done\n---\n"+strings.Repeat("x", 1000))
 	}
-	s := withSpecSnapshot(Store{Root: root})
+	s := withSpecSnapshot(ProjectRead{Root: root})
 	c := snapshotCatalogue(s.Root, FilesOrNative(s.FS), s.capture.snapshots.specs, SpecDiscoveryFor(s).readSpecLocation)
 	if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {
 		t.Fatalf("unexpected retained catalogue: %d, %v", len(c.entries), c.err)
@@ -233,13 +233,13 @@ func TestSpecCataloguePartialDiscoveryNeverCertifiesIdentity(t *testing.T) {
 	governanceWrite(t, root, "b.md", "---\nslug: duplicate\n---\n")
 	governanceWrite(t, root, "c.md", "---\nslug: duplicate\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: tail\n---\n")
-	s := withSpecSnapshot(Store{Root: root})
+	s := withSpecSnapshot(ProjectRead{Root: root})
 	var coverage SourceCoverage
 	got, err := SpecDiscoveryFor(s).discoverSpecs(&coverage)
 	if err != nil || len(coverage.Losses) != 1 || len(got) != 3 || got[2].Slug != "tail" {
 		t.Fatalf("partial discovery: %+v %+v %v", got, coverage, err)
 	}
-	for _, store := range []Store{s, {Root: root}} {
+	for _, store := range []ProjectRead{s, {Root: root}} {
 		var conflict SpecIdentityConflictError
 		if _, err := Specs(store).Get("duplicate"); !errors.As(err, &conflict) {
 			t.Fatalf("lost conflict: %v", err)

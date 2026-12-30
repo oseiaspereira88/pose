@@ -68,7 +68,7 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 				t.Error("missing claim through external ancestor accepted")
 			}
 			recording := &confinementRecordingFiles{Files: files}
-			s := Store{Root: root, FS: recording}
+			s := ProjectRead{Root: root, FS: recording}
 			if _, err := actionMaterialsFor(s).resolveActionSubject(ArtifactRef{}, ActionSubject{Path: "escape/secret"}); err == nil {
 				t.Error("external action subject accepted")
 			}
@@ -149,11 +149,11 @@ func TestUpdatePreviewProjectConfinement(t *testing.T) {
 			if err := os.Symlink(outside, filepath.Join(root, ".pose/review-attestations")); err != nil {
 				t.Fatal(err)
 			}
-			s.review.reuse = newReviewReuseTraversal()
+			walk := proofWalk{reuse: newReviewReuseTraversal()}
 			if err := os.WriteFile(filepath.Join(outside, "rva-0123456789abcdef.json"), []byte("{}"), 0600); err != nil {
 				t.Fatal(err)
 			}
-			if err := reuseFor(s).reserveReuseArtifact("review-attestations", "rva-0123456789abcdef"); err == nil {
+			if err := reuseInWalk(s, walk).reserveReuseArtifact("review-attestations", "rva-0123456789abcdef"); err == nil {
 				t.Error("linked reuse directory accepted")
 			}
 			recording.forbidMetadata(t, filepath.Join(root, ".pose/review-attestations/rva-0123456789abcdef.json"))

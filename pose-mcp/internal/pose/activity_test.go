@@ -35,7 +35,7 @@ func TestActivityEventsAreStableBoundedAndCarryNoEmail(t *testing.T) {
 	}
 	os.Unsetenv("CLAUDECODE")
 	root := activityRepo(t, "Dev Name")
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	payload := map[string]string{"bundle": "rvb-1", "notes": "free text is dropped", "status": "someone@example.invalid"}
 	for i := 0; i < 2; i++ {
 		if err := Activities(s.Root, s.Federation.ProjectID).RecordActivity(settingapi.ActivityBundleSealed, "alpha", payload, "rvb-1"); err != nil {

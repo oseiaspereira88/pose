@@ -27,10 +27,14 @@ type closeoutView struct {
 	restrictions  func(string, []string) ([]Obligation, error)
 }
 
-func Closeouts(base Store) CloseoutReader {
+func Closeouts[S readInput](input S) CloseoutReader {
+	return closeoutsInWalk(projectRead(input), proofWalk{})
+}
+
+func closeoutsInWalk(base ProjectRead, walk proofWalk) CloseoutReader {
 	return CloseoutReader{
 		audited: func(ref string) (CloseoutState, error) {
-			return withGovernanceReviewReadView(base, "closeout", Closeouts, func(reader CloseoutReader) (CloseoutState, error) {
+			return auditedProof(base, walk, "closeout", closeoutsInWalk, func(reader CloseoutReader) (CloseoutState, error) {
 				return reader.getCloseoutState(ref, true)
 			}, func(state *CloseoutState, metadata *ReadViewMetadata, audit governanceReadViewAudit) {
 				applyCloseoutReadView(state, metadata, ref, audit)
@@ -39,29 +43,29 @@ func Closeouts(base Store) CloseoutReader {
 		federated: func(project string, resolver ArtifactResolver) CloseoutReader {
 			s := base
 			s.Federation.ProjectID, s.Federation.Resolver = project, &resolver
-			return Closeouts(s)
+			return closeoutsInWalk(s, walk)
 		},
 		open: func() closeoutView {
-			s := reviewOperation(base)
+			s, walk := reviewOperation(base, walk)
 			return closeoutView{
 				root:          s.Root,
 				files:         FilesOrNative(s.FS),
 				project:       s.Federation.ProjectID,
 				resolver:      s.Federation.Resolver,
-				check:         ReviewChecks(s).ReviewCheck,
-				child:         Closeouts(s).getCloseoutState,
+				check:         reviewChecksInWalk(s, walk).ReviewCheck,
+				child:         closeoutsInWalk(s, walk).getCloseoutState,
 				spec:          Specs(s).Get,
 				roadmap:       Roadmaps(s.Root, s.FS).Get,
-				adjudications: Verdicts(s).SpecAdjudications,
-				history:       Amendments(s).InspectAmendmentHistory,
-				target:        AggregateFor(s).CloseoutMemberTarget,
-				lifecycle:     scopeLifecycleFor(s),
+				adjudications: verdictsInWalk(s, walk).SpecAdjudications,
+				history:       amendmentsInWalk(s, walk).InspectAmendmentHistory,
+				target:        aggregateInWalk(s, walk).CloseoutMemberTarget,
+				lifecycle:     scopeLifecycleInWalk(s, walk),
 				judgments:     func() reviewHistoryReader { return reviewHistoryReaderFor(s) },
-				acceptance:    func() AcceptanceReader { return AcceptanceFor(s) },
+				acceptance:    func() AcceptanceReader { return acceptanceInWalk(s, walk) },
 				settings:      ReviewSettingsFor(s.Root, s.FS),
-				receipts:      Receipts(s),
+				receipts:      receiptsInWalk(s, walk),
 				delivery:      DeliveryFor(s),
-				restrictions:  EffectsFor(s).GovernedEffectRestrictions}
+				restrictions:  effectsInWalk(s, walk).GovernedEffectRestrictions}
 		},
 	}
 }

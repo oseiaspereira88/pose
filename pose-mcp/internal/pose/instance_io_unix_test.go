@@ -93,7 +93,7 @@ func TestATranscriptBehindALinkIsNotVerified(t *testing.T) {
 	real := filepath.Join(root, ".pose", "reviews", "runs", "r1")
 	os.MkdirAll(real, 0o755)
 	os.WriteFile(filepath.Join(real, "transcript.log"), body, 0o644)
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	if problem := runTranscriptsFor(store).checkReviewRunTranscript(run); problem != "" {
 		t.Fatalf("control: %s", problem)
 	}

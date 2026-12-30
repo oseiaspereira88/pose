@@ -15,7 +15,7 @@ const factsResultsPath = ".pose/results/delivery-validation.json"
 
 // factsWithResultsFile builds an index whose results were read from the results file, as
 // `pose index` does, and returns the store and a way to rewrite the file.
-func factsWithResultsFile(t *testing.T, indexed []DeliveryValidationResult) (Store, func(edit func(run map[string]any))) {
+func factsWithResultsFile(t *testing.T, indexed []DeliveryValidationResult) (ProjectRead, func(edit func(run map[string]any))) {
 	t.Helper()
 	for i := range indexed {
 		indexed[i].Report = factsResultsPath
@@ -70,7 +70,7 @@ func factsWithResultsFile(t *testing.T, indexed []DeliveryValidationResult) (Sto
 	return store, rewrite
 }
 
-func statusOf(t *testing.T, store Store) SpecFactsFreshness {
+func statusOf(t *testing.T, store ProjectRead) SpecFactsFreshness {
 	t.Helper()
 	facts, err := SpecFactsFor(store).DeriveSpecFacts("alpha")
 	if err != nil {

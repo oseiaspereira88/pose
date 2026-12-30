@@ -69,7 +69,7 @@ func TestADependencyQualifiedWithThisProjectIsLocal(t *testing.T) {
 	t.Setenv("POSE_PROJECT_ROOTS", "")
 	t.Setenv("POSE_PROJECT_ROOT", "")
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "")
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	for _, raw := range []string{"dep", "spec:dep", "proj.local:spec:dep", "xref:proj.local/spec:dep"} {
 		if _, err := ParseArtifactRef(raw); err != nil {
 			continue

@@ -866,15 +866,15 @@ type reviewConclusionReader struct {
 	verifyReviewRunProofForReading func(id, proofID string) (ReviewRunAssurance, error)
 }
 
-func reviewConclusionReaderFor(s Store) reviewConclusionReader {
+func reviewConclusionReaderInWalk(s ProjectRead, walk proofWalk) reviewConclusionReader {
 	return reviewConclusionReader{
 		transcriptIntact:               runTranscriptsFor(s).reviewRunTranscriptIntact,
 		loadBundle:                     Evidence(s).LoadReviewBundle,
 		reviewRunRecordStands:          ReviewRuns(s).ReviewRunRecordStands,
-		coverageReasons:                scopeEvidenceFor(s).verdictCoverageReasons,
-		verdict:                        verdictEvidenceFor(s).verifiedVerdictOf,
+		coverageReasons:                scopeEvidenceInWalk(s, walk).verdictCoverageReasons,
+		verdict:                        verdictEvidenceFor(s, walk).verifiedVerdictOf,
 		readReviewAttestations:         ReviewArchiveFor(s).ReadReviewAttestations,
-		runBlockers:                    attestationAuthorityFor(s).runBackedReviewBlockers,
-		verifyReviewRunProofForReading: Provenance(s).VerifyReviewRunProofForReading,
+		runBlockers:                    attestationAuthorityInWalk(s, walk).runBackedReviewBlockers,
+		verifyReviewRunProofForReading: provenanceInWalk(s, walk).VerifyReviewRunProofForReading,
 	}
 }

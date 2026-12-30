@@ -26,7 +26,7 @@ func (f *ledgerSelectionFiles) ReadFile(name string) ([]byte, error) {
 	return f.Files.ReadFile(name)
 }
 
-func selectionFixture(t *testing.T, n int) Store {
+func selectionFixture(t *testing.T, n int) ProjectRead {
 	t.Helper()
 	root := t.TempDir()
 	runStateTestGit(t, root, "init", "-q")
@@ -35,7 +35,7 @@ func selectionFixture(t *testing.T, n int) Store {
 	}
 	runStateTestGit(t, root, "add", ".pose")
 	runStateTestGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "-qm", "test")
-	return Store{Root: root}
+	return ProjectRead{Root: root}
 }
 
 func TestLedgerSelectionDistinctFilters(t *testing.T) {
@@ -75,7 +75,7 @@ func TestLedgerSelectionDistinctFilters(t *testing.T) {
 
 func TestLedgerSelectionCoverage(t *testing.T) {
 	for _, keyed := range []bool{false, true} {
-		var s Store
+		var s ProjectRead
 		var bundle ReviewBundle
 		if keyed {
 			s, bundle, _ = keyedFixture(t)
@@ -173,7 +173,7 @@ func TestLedgerSelectionBudget(t *testing.T) {
 // witnesses which are not part of the selected answer.
 func TestLedgerSelectionPreservesEvidence(t *testing.T) {
 	for _, keyed := range []bool{false, true} {
-		var s Store
+		var s ProjectRead
 		var bundle ReviewBundle
 		if keyed {
 			s, bundle, _ = keyedFixture(t)

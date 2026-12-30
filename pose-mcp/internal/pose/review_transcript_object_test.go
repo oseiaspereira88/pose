@@ -29,7 +29,7 @@ func TestATranscriptObjectIsReadOncePerOperation(t *testing.T) {
 	first, second := t.TempDir(), t.TempDir()
 	run := write(first, []byte("first transcript\n"))
 	write(second, []byte("another transcript\n"))
-	store := WithReviewInventory(Store{Root: first})
+	store := WithReviewInventory(ProjectRead{Root: first})
 	before := transcriptVerificationReads.Load()
 	for i := 0; i < 2; i++ {
 		if why := runTranscriptsFor(store).reviewRunTranscriptIntact(run); why != "" {
@@ -41,7 +41,7 @@ func TestATranscriptObjectIsReadOncePerOperation(t *testing.T) {
 	}
 	// The second root shares the allowance and the ledger, and holds the
 	// same run with another transcript: it is read, and it does not match.
-	other := Store{Root: second, capture: readCapture{inventory: store.capture.inventory}}
+	other := ProjectRead{Root: second, capture: readCapture{inventory: store.capture.inventory}}
 	if why := runTranscriptsFor(other).reviewRunTranscriptIntact(run); why == "" {
 		t.Fatal("N902: the second root inherited the first root's verification")
 	}

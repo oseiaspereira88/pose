@@ -7,14 +7,14 @@ import (
 	"time"
 )
 
-func actionTargetSpec(t *testing.T, s Store, slug, status, text string) {
+func actionTargetSpec(t *testing.T, s ProjectRead, slug, status, text string) {
 	t.Helper()
 	p := filepath.Join(s.Root, ".pose/specs/2026-10-21-"+slug+".md")
 	if err := os.WriteFile(p, []byte("---\nslug: "+slug+"\nstatus: "+status+"\n---\n# Spec: "+slug+"\n## 2. Requirements\n- R4: "+text+"\n"), 0644); err != nil {
 		t.Fatal(err)
 	}
 }
-func actionTargetItems(t *testing.T, s Store, scope string) []Obligation {
+func actionTargetItems(t *testing.T, s ProjectRead, scope string) []Obligation {
 	t.Helper()
 	r, e := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: scope})
 	if e != nil {
@@ -127,7 +127,7 @@ func TestActionTargetTerminalOriginStillVisible(t *testing.T) {
 	}
 }
 
-func actionTargetRoadmap(t *testing.T, s Store, slug, members string) {
+func actionTargetRoadmap(t *testing.T, s ProjectRead, slug, members string) {
 	t.Helper()
 	qualifiedFile(t, s.Root, "roadmaps/"+slug+".md", "---\nslug: "+slug+"\nstatus: in-progress\n---\n# Roadmap\n## Milestone: first\n- specs: "+members+"\n")
 }

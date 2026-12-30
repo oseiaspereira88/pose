@@ -69,7 +69,7 @@ func TestTheCloseTakesTheRecordsKeptByScope(t *testing.T) {
 // changed or added one is a miss.
 func TestTheVerdictCatalogueBindsTheKeyedBundles(t *testing.T) {
 	root := t.TempDir()
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	digest := func() string {
 		h := sha256.New()
 		if !writeKeyedCatalogueDigest(posemodel.FilesOrNative(nil), store.Root, posemodel.Evidence(store), h) {
@@ -154,11 +154,11 @@ func TestTheVerdictContextBindsAKeyedBundle(t *testing.T) {
 	if err := os.WriteFile(abs, []byte(`{"a":1}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	before := closeoutVerdictContext(posemodel.Store{Root: root})
+	before := closeoutVerdictContext(posemodel.ProjectRead{Root: root})
 	if err := os.WriteFile(abs, []byte(`{"a":2}`), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	after := closeoutVerdictContext(posemodel.Store{Root: root})
+	after := closeoutVerdictContext(posemodel.ProjectRead{Root: root})
 	if before == "" || before == after {
 		t.Fatalf("the verdict context did not bind the keyed bundle: %q %q", before, after)
 	}

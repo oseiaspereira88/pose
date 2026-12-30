@@ -85,6 +85,7 @@ type PointerReader struct {
 	spec  func(string) (*Spec, error)
 }
 
-func Pointers(s Store) PointerReader {
+func Pointers[S readInput](input S) PointerReader {
+	s := projectRead(input)
 	return PointerReader{root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get}
 }

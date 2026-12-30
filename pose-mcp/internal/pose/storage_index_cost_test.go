@@ -9,7 +9,7 @@ import (
 	"testing"
 )
 
-func projectionStore(t *testing.T) Store {
+func projectionStore(t *testing.T) ProjectRead {
 	t.Helper()
 	if runtime.GOOS != "linux" && runtime.GOOS != "darwin" {
 		t.Skip("single-link metadata unavailable")

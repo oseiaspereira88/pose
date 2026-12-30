@@ -983,14 +983,18 @@ type reviewPreparation struct {
 	currentReviewBundle func(scope string) (*ReviewBundle, error)
 }
 
-func reviewPreparationFor(s Store) reviewPreparation {
+func reviewPreparationFor(s ProjectRead) reviewPreparation {
+	return reviewPreparationInWalk(s, proofWalk{})
+}
+
+func reviewPreparationInWalk(s ProjectRead, walk proofWalk) reviewPreparation {
 	return reviewPreparation{
 		loadAttestation: Evidence(s).LoadReviewAttestation,
 		loadBundle:      Evidence(s).LoadReviewBundle,
 		integrity:       DeliveryFor(s).GetDeliveryIntegrity,
 		validatorAt: func(at time.Time) attestationValidator {
-			return attestationChecksFor(atReviewTime(s, at)).validateBundleAttestationWith
+			return attestationChecksInWalk(atReviewTime(s, at), proofWalk{diagnostic: walk.diagnostic}).validateBundleAttestationWith
 		},
-		currentReviewBundle: Bundles(s).CurrentReviewBundle,
+		currentReviewBundle: bundlesInWalk(s, walk).CurrentReviewBundle,
 	}
 }

@@ -125,33 +125,33 @@ func TestReviewReuseProvenanceBudgetsAreInconclusiveAndOperationLocal(t *testing
 	f, source, current, _ := reuseSourceFixture(t)
 	for _, name := range []string{"cycle", "depth", "nodes", "edges", "bytes"} {
 		t.Run(name, func(t *testing.T) {
-			s := reviewOperation(f.store)
+			s, walk := reviewOperation(f.store, proofWalk{})
 			switch name {
 			case "cycle":
-				s.review.reuse.active[source.AttestationID] = true
+				walk.reuse.active[source.AttestationID] = true
 			case "depth":
-				s.review.reuse.depth = reviewReuseMaxDepth
+				walk.reuse.depth = reviewReuseMaxDepth
 			case "nodes":
-				s.review.reuse.nodes = reviewReuseMaxNodes
+				walk.reuse.nodes = reviewReuseMaxNodes
 			case "edges":
-				s.review.reuse.edges = reviewReuseMaxEdges
+				walk.reuse.edges = reviewReuseMaxEdges
 			case "bytes":
-				s.review.reuse.bytes = reviewReuseMaxBytes
+				walk.reuse.bytes = reviewReuseMaxBytes
 			}
-			b, _ := reuseFor(s).evaluateReviewReuse(f.bundle, current, true)
+			b, _ := reuseInWalk(s, walk).evaluateReviewReuse(f.bundle, current, true)
 			if len(b) == 0 || !(strings.Contains(strings.Join(b, " "), "inconclusive")) {
 				t.Fatalf("budget returned success: %v", b)
 			}
 		})
 	}
-	s := reviewOperation(f.store)
-	if _, err := reuseFor(s).loadReuseAttestation(source.AttestationID); err != nil {
+	s, walk := reviewOperation(f.store, proofWalk{})
+	if _, err := reuseInWalk(s, walk).loadReuseAttestation(source.AttestationID); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := reuseFor(s).loadReuseAttestation(source.AttestationID); err != nil || s.review.reuse.nodes != 1 {
-		t.Fatalf("memo nodes=%d err=%v", s.review.reuse.nodes, err)
+	if _, err := reuseInWalk(s, walk).loadReuseAttestation(source.AttestationID); err != nil || walk.reuse.nodes != 1 {
+		t.Fatalf("memo nodes=%d err=%v", walk.reuse.nodes, err)
 	}
-	if s.review.reuse == reviewOperation(f.store).review.reuse {
+	if _, next := reviewOperation(f.store, proofWalk{}); walk.reuse == next.reuse {
 		t.Fatal("shared cache between operations")
 	}
 }

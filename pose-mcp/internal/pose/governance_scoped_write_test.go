@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func scopedWriteFixture(t *testing.T) (Store, *Roots) {
+func scopedWriteFixture(t *testing.T) (ProjectRead, *Roots) {
 	t.Helper()
 	local := governanceWriteGuardTestStore(t)
 	local.Federation.ProjectID = "local"
@@ -22,11 +22,11 @@ func scopedWriteFixture(t *testing.T) (Store, *Roots) {
 func TestGuardedProjectsShareAndReleaseLease(t *testing.T) {
 	t.Parallel()
 	local, roots := scopedWriteFixture(t)
-	var retained Store
+	var retained ProjectRead
 	var vector Files
 	var path string
 	stop := errors.New("callback stopped")
-	err := WithGovernanceWriteGuardForProjects(local, "test.outer", []string{"peer", "peer"}, func(outer Store) error {
+	err := WithGovernanceWriteGuardForProjects(local, "test.outer", []string{"peer", "peer"}, func(outer ProjectRead) error {
 		lease, ok := ActiveGovernanceLease(outer)
 		if !ok {
 			t.Fatal("outer lease missing")
@@ -38,7 +38,7 @@ func TestGuardedProjectsShareAndReleaseLease(t *testing.T) {
 		if child, ok := ActiveGovernanceLease(peer); !ok || child != lease || peer.Federation.ProjectID != "peer" {
 			t.Fatal("peer lost its lease or selector")
 		}
-		err = WithGovernanceWriteGuardForProjects(outer, "test.inner", []string{"peer"}, func(inner Store) error {
+		err = WithGovernanceWriteGuardForProjects(outer, "test.inner", []string{"peer"}, func(inner ProjectRead) error {
 			r := inner.Federation.Resolver
 			if !r.Authorize("peer") || r.Authorize("other") {
 				t.Fatal("nested authorization changed")
@@ -60,7 +60,7 @@ func TestGuardedProjectsShareAndReleaseLease(t *testing.T) {
 		if !lease.Active() {
 			t.Fatal("inner callback released the outer lease")
 		}
-		err = WithGovernanceWriteGuardForProjects(outer, "test.expand", []string{"other"}, func(Store) error { t.Fatal("nested guard expanded"); return nil })
+		err = WithGovernanceWriteGuardForProjects(outer, "test.expand", []string{"other"}, func(ProjectRead) error { t.Fatal("nested guard expanded"); return nil })
 		if !errors.Is(err, ErrGovernanceWriteGuardRootBinding) {
 			t.Fatalf("expansion: %v", err)
 		}
@@ -93,16 +93,14 @@ func TestGuardedProjectsDetachReadState(t *testing.T) {
 	t.Parallel()
 	local, _ := scopedWriteFixture(t)
 	local = WithReviewInventory(local)
-	local.closeout.ancestors = []string{"roadmap:parent"}
+	local.capture.policy.ancestors = []string{"roadmap:parent"}
 	local.Federation.Resolver.Authorize = func(id string) bool { return id == "local" }
-	err := WithGovernanceWriteGuardForProjects(local, "test.detach", []string{"peer"}, func(outer Store) error {
+	err := WithGovernanceWriteGuardForProjects(local, "test.detach", []string{"peer"}, func(outer ProjectRead) error {
 		if outer.Federation.Resolver.Authorize("peer") {
 			t.Fatal("selection widened read authorization")
 		}
 		outer.capture.snapshots.index = &IndexGenerationView{}
-		outer.review.reuse = newReviewReuseTraversal()
-		outer.closeout.diagnostic.memo = &doctorCloseoutMemo{}
-		return WithGovernanceWriteGuardForProjects(outer, "test.reuse", nil, func(inner Store) error {
+		return WithGovernanceWriteGuardForProjects(outer, "test.reuse", nil, func(inner ProjectRead) error {
 			r := inner.Federation.Resolver
 			if len(r.Roots.guarded) != 1 || len(outer.Federation.Resolver.Roots.guarded) != 2 {
 				t.Fatal("nested selection mutated its parent")
@@ -111,8 +109,8 @@ func TestGuardedProjectsDetachReadState(t *testing.T) {
 			if err != nil {
 				return err
 			}
-			for _, s := range []Store{inner, again} {
-				if s.FS != outer.FS || s.capture.inventory != local.capture.inventory || len(s.closeout.ancestors) != 1 || s.capture.snapshots.index != nil || s.review.reuse != nil || s.closeout.diagnostic.memo != nil {
+			for _, s := range []ProjectRead{inner, again} {
+				if s.FS != outer.FS || s.capture.inventory != local.capture.inventory || len(s.capture.policy.ancestors) != 1 || s.capture.snapshots.index != nil {
 					t.Fatal("guard lost operation inputs or carried a stale read")
 				}
 			}
@@ -163,8 +161,8 @@ func TestGuardedTransferRequiresExplicitAuthorization(t *testing.T) {
 func TestGuardedProjectsUnwrapOnlyReadView(t *testing.T) {
 	t.Parallel()
 	local, roots := scopedWriteFixture(t)
-	var retained Store
-	err := WithGovernanceWriteGuard("test.unwrap", []Store{local}, func(stores []Store) error {
+	var retained ProjectRead
+	err := WithGovernanceWriteGuard("test.unwrap", []ProjectRead{local}, func(stores []ProjectRead) error {
 		held := stores[0]
 		captured := newGovernanceReadView(held.Root, held.FS).filesFor("test")
 		observed := held
@@ -189,7 +187,7 @@ func TestGuardedProjectsUnwrapOnlyReadView(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := withGovernanceWriteGuard(retained, "test.expired", func(Store) error { t.Fatal("reused released lease"); return nil }); !errors.Is(err, ErrGovernanceWriteGuardReleased) {
+	if err := withGovernanceWriteGuard(retained, "test.expired", func(ProjectRead) error { t.Fatal("reused released lease"); return nil }); !errors.Is(err, ErrGovernanceWriteGuardReleased) {
 		t.Fatal(err)
 	}
 }

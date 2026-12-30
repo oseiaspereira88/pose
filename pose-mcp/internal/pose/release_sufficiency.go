@@ -365,6 +365,6 @@ type releaseRequests struct {
 	list func() ([]ActionRequestView, error)
 }
 
-func releaseRequestsFor(s Store) releaseRequests {
+func releaseRequestsFor(s ProjectRead) releaseRequests {
 	return releaseRequests{actionResolutionPolicy: actionResolutionPolicyFor(s.Root, s.FS, s.Federation), list: ActionHistoryFor(s).ListActionRequests}
 }

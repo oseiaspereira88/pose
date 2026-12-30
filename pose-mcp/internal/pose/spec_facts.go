@@ -275,7 +275,8 @@ type specFactView struct {
 	freshness func() SpecFactsFreshness
 }
 
-func SpecFactsFor(base Store) SpecFactReader {
+func SpecFactsFor[S readInput](input S) SpecFactReader {
+	base := projectRead(input)
 	return SpecFactReader{open: func() specFactView {
 		s := pinIndexesIfNeeded(base)
 		return specFactView{

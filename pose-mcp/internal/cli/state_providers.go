@@ -21,10 +21,11 @@ import (
 // deriveSection computes one named derived section's body. status is
 // non-empty only for sections that degrade openly when their data source
 // is unavailable (e.g. "unavailable" for Arquitetura today).
-func deriveSection(store pose.Store, name string) (body, status string) {
+func deriveSection(root string, name string) (body, status string) {
+	store := pose.Store{Root: root}
 	switch name {
 	case "Specs & Roadmaps":
-		return provideSpecsRoadmaps(store), ""
+		return provideSpecsRoadmaps(root), ""
 	case "Follow-ups":
 		return provideFollowups(store.Root), ""
 	case "Capabilities":
@@ -42,7 +43,8 @@ func deriveSection(store pose.Store, name string) (body, status string) {
 	}
 }
 
-func provideSpecsRoadmaps(store pose.Store) string {
+func provideSpecsRoadmaps(root string) string {
+	store := pose.Store{Root: root}
 	specs, err := pose.Specs(store).List("", "")
 	if err != nil {
 		return fmt.Sprintf("- specs: erro ao listar (%v)", err)

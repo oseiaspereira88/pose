@@ -8,7 +8,7 @@ import (
 )
 
 func TestDelegationHistoryInventoryLifetime(t *testing.T) {
-	store := Store{Root: t.TempDir()}
+	store := ProjectRead{Root: t.TempDir()}
 	history := Delegations(store)
 	for i := 0; i < 2; i++ {
 		before := reviewInventoryBudgetsMade.Load()
@@ -21,7 +21,7 @@ func TestDelegationHistoryInventoryLifetime(t *testing.T) {
 	}
 	var bound DelegationHistory
 	var budget *reviewInventoryBudget
-	if err := WithReviewOperationView(store, func(st Store) {
+	if err := WithReviewOperationView(store, func(st ProjectRead) {
 		bound = Delegations(st)
 		budget = st.capture.inventory
 		if budget == nil || bound.beginListing().inventory != budget {
@@ -39,7 +39,7 @@ func TestReviewReadersRespectPreviewLosses(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	files := NewPreviewFiles(time.Unix(10, 0))
-	store := Store{Root: root, FS: files}
+	store := ProjectRead{Root: root, FS: files}
 	settings, records := ReviewSettingsFor(store.Root, store.FS), ReviewRecordsFor(store.Root, store.FS)
 	for _, rel := range []string{"policy/review.json", "reviews/incomplete.md"} {
 		path := InstancePath(root, rel)

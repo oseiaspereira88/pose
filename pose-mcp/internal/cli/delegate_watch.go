@@ -56,7 +56,7 @@ func cmdDelegateWatch(root string, args []string, stdout, stderr io.Writer) int 
 	if f.refresh == 0 && !containsFlag(args, "--refresh") {
 		f.refresh = 2 * time.Second
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "watch", 1, err)
@@ -77,7 +77,7 @@ func cmdDelegateWatch(root string, args []string, stdout, stderr io.Writer) int 
 	}
 	w := &watchPrinter{out: stdout, profile: render(stdout, stderr).OutProfile(), f: f, losses: map[string]bool{}}
 	w.lose(lost)
-	code := w.follow(store, attempt)
+	code := w.follow(root, posemodel.ReviewRuns(store), posemodel.Delegations(store), attempt)
 	// What could not be read is said, and the watch does not end as if the
 	// history it showed were whole.
 	if len(w.losses) > 0 {
@@ -311,24 +311,24 @@ type watchPrinter struct {
 
 // follow replays the attempt's recorded runs, then its live events until the
 // record is published (R9, R10).
-func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.DelegationAttempt) int {
+func (w *watchPrinter) follow(root string, runs posemodel.ReviewRunReader, history posemodel.DelegationHistory, attempt posemodel.DelegationAttempt) int {
 	shown := map[string]bool{}
-	w.replay(store.Root, posemodel.ReviewRuns(store), attempt, shown)
+	w.replay(root, runs, attempt, shown)
 	if attempt.State == posemodel.DelegationStalled {
 		w.marker("■", tr("stalled: its process is gone and left no record (since ", "travado: o processo não existe mais e não deixou registro (desde ")+attempt.StalledAt+")", cliout.ToneBad, map[string]any{"attempt": attempt.AttemptID, "status": posemodel.DelegationStalled})
 		return 0
 	}
 	if !attempt.Active || w.f.noFollow {
 		if attempt.Active {
-			w.live(store.Root, attempt, 0)
+			w.live(root, attempt, 0)
 		}
 		return 0
 	}
 	w.marker("▶", tr("live: ", "ao vivo: ")+attempt.Agent+" ("+attempt.Purpose+")", cliout.ToneInfo, map[string]any{"attempt": attempt.AttemptID})
 	var offset int64
 	for {
-		offset = w.live(store.Root, attempt, offset)
-		attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
+		offset = w.live(root, attempt, offset)
+		attempts, lost, err := history.ListDelegationAttempts()
 		if err != nil {
 			return 1
 		}
@@ -345,13 +345,13 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 			// while the run was still writing its record is not one: what the
 			// watch ends on is the history read now, whole or not.
 			w.losses = map[string]bool{}
-			if _, final, err := posemodel.Delegations(store).ListDelegationAttempts(); err == nil {
+			if _, final, err := history.ListDelegationAttempts(); err == nil {
 				w.lose(final)
 			} else {
 				return 1
 			}
 			if found {
-				w.replay(store.Root, posemodel.ReviewRuns(store), current, shown)
+				w.replay(root, runs, current, shown)
 			}
 			return 0
 		}

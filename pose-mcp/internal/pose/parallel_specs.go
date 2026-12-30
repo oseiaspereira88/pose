@@ -464,7 +464,7 @@ type specDependencyReader struct {
 	list           func(string, string) ([]Spec, error)
 }
 
-func specDependencyReaderFor(s Store) specDependencyReader {
+func specDependencyReaderFor(s ProjectRead) specDependencyReader {
 	return specDependencyReader{
 		project:        s.Federation.ProjectID,
 		writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID,

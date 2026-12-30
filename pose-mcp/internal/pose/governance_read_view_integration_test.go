@@ -123,7 +123,7 @@ func TestGovernanceReadViewUsesUniqueAuthorizedProjectForPhysicalRoot(t *testing
 	root := obligationFixture(t).Root
 	const projectID = "coordinator"
 	resolver := ArtifactResolver{Roots: NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: root, DefaultProjectID: projectID})}
-	store := Store{Root: root, Federation: ProjectBinding{Resolver: &resolver}}
+	store := ProjectRead{Root: root, Federation: ProjectBinding{Resolver: &resolver}}
 	base, view := beginGovernanceReadView(store)
 	if base.Federation.ProjectID != projectID || view.operation.mainProject != projectID || view.operation.roots[0].project != projectID {
 		t.Fatalf("read view guessed a directory-derived identity instead of the unique resolver binding: store=%q main=%q root=%q", base.Federation.ProjectID, view.operation.mainProject, view.operation.roots[0].project)
@@ -139,7 +139,7 @@ func TestGovernanceReadViewRefusesAmbiguousAliasesForPhysicalRoot(t *testing.T) 
 		DefaultRoot: root, DefaultProjectID: "coordinator",
 		Explicit: map[string]string{"proj.alias": root},
 	})}
-	store := Store{Root: root, Federation: ProjectBinding{Resolver: &resolver}}
+	store := ProjectRead{Root: root, Federation: ProjectBinding{Resolver: &resolver}}
 	base, view := beginGovernanceReadView(store)
 	if base.Federation.ProjectID != "" || view.operation.mainProject != "" {
 		t.Fatalf("read view guessed one of multiple authorized aliases: store=%q main=%q", base.Federation.ProjectID, view.operation.mainProject)
@@ -166,7 +166,7 @@ func TestGovernanceReadViewRequiresDerivedIdentityToBeAuthorizedAndBound(t *test
 				Roots:     NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: otherRoot, DefaultProjectID: "unrelated"}),
 				Authorize: test.authorize,
 			}
-			base, view := beginGovernanceReadView(Store{Root: root, Federation: ProjectBinding{Resolver: &resolver}})
+			base, view := beginGovernanceReadView(ProjectRead{Root: root, Federation: ProjectBinding{Resolver: &resolver}})
 			if base.Federation.ProjectID != "" || view.operation.mainProject != "" {
 				t.Fatalf("read view invented a primary identity outside the resolver binding: store=%q main=%q", base.Federation.ProjectID, view.operation.mainProject)
 			}
@@ -182,7 +182,7 @@ func TestGovernanceReadViewRejectsAnExplicitIdentityBoundToAnotherRoot(t *testin
 	otherRoot := t.TempDir()
 	const projectID = "coordinator"
 	resolver := ArtifactResolver{Roots: NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: otherRoot, DefaultProjectID: projectID})}
-	store := Store{Root: root, Federation: ProjectBinding{ProjectID: projectID, Resolver: &resolver}}
+	store := ProjectRead{Root: root, Federation: ProjectBinding{ProjectID: projectID, Resolver: &resolver}}
 	_, view := beginGovernanceReadView(store)
 	if len(view.unknown["projection"]) == 0 {
 		t.Fatalf("explicit project identity mapped to another physical root was accepted: %v", view.unknown)
@@ -195,7 +195,7 @@ func TestGovernanceReadViewDoesNotFallbackFromMalformedDeclaredIdentity(t *testi
 		t.Fatal(err)
 	}
 	resolver := ArtifactResolver{Roots: NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: root})}
-	base, view := beginGovernanceReadView(Store{Root: root, Federation: ProjectBinding{Resolver: &resolver}})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root, Federation: ProjectBinding{Resolver: &resolver}})
 	if base.Federation.ProjectID != "" || view.operation.mainProject != "" {
 		t.Fatalf("malformed declared identity fell back to a directory-derived project: store=%q main=%q", base.Federation.ProjectID, view.operation.mainProject)
 	}
@@ -415,7 +415,7 @@ func TestGovernanceReadViewOperationSharesInputByteBudgetAcrossRoots(t *testing.
 		Explicit:         map[string]string{projectB: rootB},
 	})
 	resolver := ArtifactResolver{Roots: roots, FS: NativeFiles()}
-	store := Store{Root: rootA, Federation: ProjectBinding{ProjectID: projectA, Resolver: &resolver}}
+	store := ProjectRead{Root: rootA, Federation: ProjectBinding{ProjectID: projectA, Resolver: &resolver}}
 	_, viewA := beginGovernanceReadView(store)
 	if viewA.operation == nil {
 		t.Fatal("production read-view initializer omitted its operation")
@@ -577,7 +577,7 @@ func governanceReadViewIntegrationObligation(project, generation string) Obligat
 	return o
 }
 
-func governanceReadViewIntegrationProjectAsync(store Store) <-chan governanceReadViewIntegrationResult {
+func governanceReadViewIntegrationProjectAsync(store ProjectRead) <-chan governanceReadViewIntegrationResult {
 	result := make(chan governanceReadViewIntegrationResult, 1)
 	go func() {
 		report, err := ObligationsFor(store).ProjectObligations(ObligationQuery{})
@@ -672,7 +672,7 @@ func TestGovernanceReadViewOperationSharesRecordCapacityAndAuditsAcrossRoots(t *
 	resolver := ArtifactResolver{Roots: NewRootsIn(files, RootsConfig{
 		DefaultRoot: rootA, DefaultProjectID: projectA, Explicit: map[string]string{projectB: rootB},
 	}), FS: files}
-	store := Store{Root: rootA, FS: files, Federation: ProjectBinding{ProjectID: projectA, Resolver: &resolver}}
+	store := ProjectRead{Root: rootA, FS: files, Federation: ProjectBinding{ProjectID: projectA, Resolver: &resolver}}
 	_, view := beginGovernanceReadView(store)
 	captured := view.filesForProject("capacity", projectA)
 	for _, dir := range []string{dirA, dirB} {

@@ -19,7 +19,7 @@ func writeReviewFixture(t *testing.T, root, rel, body string) {
 	}
 }
 
-func reviewFixture(t *testing.T) (string, Store) {
+func reviewFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root := t.TempDir()
 	policy := `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1","milestone":"milestone-integration@1","roadmap":"roadmap-outcome@1"},"accepted_risk_severities":["low"],"continuous_closeout":true}`
@@ -37,10 +37,10 @@ func reviewFixture(t *testing.T) (string, Store) {
 	snapshotTestGit(t, root, "init", "-q")
 	snapshotTestGit(t, root, "add", "-A")
 	snapshotTestGit(t, root, "commit", "-q", "-m", "review closeout fixture")
-	return root, Store{Root: root}
+	return root, ProjectRead{Root: root}
 }
 
-func recordApprovedReview(t *testing.T, store Store, id, scope, profile, criterion, supersedes string) {
+func recordApprovedReview(t *testing.T, store ProjectRead, id, scope, profile, criterion, supersedes string) {
 	t.Helper()
 	digest, err := ScopeDigests(store).ScopeDigest(scope)
 	if err != nil {

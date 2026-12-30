@@ -335,7 +335,8 @@ func readWorkLedger(root string, now time.Time) (workLedger, PublishExpectation,
 
 // ClaimNextWork repeats discovery inside the governance lease. One atomic
 // publication covers all members, so overlapping groups cannot both win.
-func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
+func ClaimNextWork[S readInput](input S, item NextWork, agent string) (NextWork, error) {
+	s := projectRead(input)
 	if (item.Queue != "implementation" && item.Queue != "review") || ValidateSlug(agent) != nil || !activityValueKept(agent) {
 		return NextWork{}, fmt.Errorf("claim requires a queue and an agent id")
 	}
@@ -422,7 +423,7 @@ type workClaim struct {
 	start   func(StartPlan, string, StartFailureHook, string) (StartRecord, error)
 }
 
-func workClaimFor(s Store) workClaim {
+func workClaimFor(s ProjectRead) workClaim {
 	planner := WorkFor(s)
 	return workClaim{root: s.Root, next: planner.NextWork, preview: planner.preview, start: StartWrites(s).startForAgent}
 }
@@ -497,7 +498,7 @@ func nextReviewRemediation(e ReviewEvaluation) bool {
 
 // A reservation can precede its marker. Until a verified receipt exists
 // even an old reservation needs explicit reconciliation by its producer.
-func busyReviewReservations(s Store, busy map[string]bool) error {
+func busyReviewReservations(s ProjectRead, busy map[string]bool) error {
 	dirs, err := ledgerEntriesIn(FilesOrNative(s.FS), s.Root, reviewAttemptDir)
 	if err != nil {
 		return err
@@ -570,11 +571,11 @@ func matchReviewClaim(root string, scope, claim string, now time.Time, attempt s
 
 // Bind before publishing. On interruption or a publication conflict the
 // short lease remains consumed until expiry. Never replay a dispatch.
-func publishQueueAttempt(s Store, a DelegatedReviewAttempt, claim string, now func() time.Time) error {
+func publishQueueAttempt(s ProjectRead, a DelegatedReviewAttempt, claim string, now func() time.Time) error {
 	return publishQueueAttemptWith(s, a, claim, now, publishDelegatedReviewAttempt)
 }
 
-func publishQueueAttemptWith(s Store, a DelegatedReviewAttempt, claim string, now func() time.Time, publish func(string, DelegatedReviewAttempt) error) error {
+func publishQueueAttemptWith(s ProjectRead, a DelegatedReviewAttempt, claim string, now func() time.Time, publish func(string, DelegatedReviewAttempt) error) error {
 	if claim == "" {
 		return publish(s.Root, a)
 	}

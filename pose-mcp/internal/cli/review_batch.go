@@ -1091,7 +1091,7 @@ func removalID() string {
 // allows and records each removal in the activity journal, keyed by the
 // batch that ended (by the directory when a prepare collects).
 func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.AutoCleanup {
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	mode, policyErr := posemodel.HousekeepingAutoCleanupMode(root)
 	skipped := &posemodel.AutoCleanup{Mode: mode, Removed: []posemodel.Leftover{}}
 	if policyErr != nil {

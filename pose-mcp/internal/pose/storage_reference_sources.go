@@ -386,7 +386,7 @@ func (s *storageSources) resultClaims(sp Spec, id string) {
 
 func (s *storageSources) finish() {
 	g := s.g
-	store := Store{Root: s.root, FS: s.texts}
+	store := ProjectRead{Root: s.root, FS: s.texts}
 	specs, err := Specs(store).List("", "")
 	if err != nil {
 		g.loss("", "spec-catalogue")

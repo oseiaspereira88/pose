@@ -179,7 +179,7 @@ func TestVerdictsMeetThePlansIndependence(t *testing.T) {
 	}
 }
 
-func writeAdjudication(t *testing.T, s Store, rec AdjudicationRecord) {
+func writeAdjudication(t *testing.T, s ProjectRead, rec AdjudicationRecord) {
 	t.Helper()
 	raw, _ := json.Marshal(rec)
 	dir := filepath.Join(s.Root, filepath.FromSlash(AdjudicationsDir))

@@ -8,7 +8,7 @@ import (
 
 // Spec pose-delegated-review-brief.
 
-func briefFixture(t *testing.T) (Store, ReviewBundle) {
+func briefFixture(t *testing.T) (ProjectRead, ReviewBundle) {
 	t.Helper()
 	_, store := reviewBundleFixture(t)
 	bundle, err := Sealer(store).SealReviewBundle("spec:backend", time.Now().UTC().Truncate(time.Second))

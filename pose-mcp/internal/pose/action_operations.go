@@ -13,17 +13,21 @@ type ActionHistory struct {
 	verifyRecorded func(ActionRequest, ActionFulfillment) error
 }
 
-func ActionHistoryFor(s Store) ActionHistory {
+func ActionHistoryFor[S readInput](input S) ActionHistory {
+	return actionHistoryInWalk(projectRead(input), proofWalk{})
+}
+
+func actionHistoryInWalk(s ProjectRead, walk proofWalk) ActionHistory {
 	return ActionHistory{
 		root: s.Root, files: FilesOrNative(s.FS), materials: actionMaterialsFor(s),
 		subject: func(m ActionReviewRequest) string {
-			return delegatedReviewSubjectDigest(s.Root, Bundles(s).CurrentReviewBundle, m)
+			return delegatedReviewSubjectDigest(s.Root, bundlesInWalk(s, walk).CurrentReviewBundle, m)
 		},
 		verifyEvent: func(r ActionRequest, e ActionEvent) error {
-			return verifyFulfillmentEvent(Fulfillments(s).verifyFulfillment, r, e)
+			return verifyFulfillmentEvent(fulfillmentsInWalk(s, walk).verifyFulfillment, r, e)
 		},
 		verifyRecorded: func(r ActionRequest, f ActionFulfillment) error {
-			return fulfillmentHistoryFor(s).verifyRecordedFulfillment(r, f)
+			return fulfillmentHistoryFor(s, walk).verifyRecordedFulfillment(r, f)
 		},
 	}
 }
@@ -37,10 +41,14 @@ type ActionPreparation struct {
 	currentBundle func(string) (*ReviewBundle, error)
 }
 
-func Actions(s Store) ActionPreparation {
+func Actions[S readInput](input S) ActionPreparation {
+	return actionsInWalk(projectRead(input), proofWalk{})
+}
+
+func actionsInWalk(s ProjectRead, walk proofWalk) ActionPreparation {
 	return ActionPreparation{
-		history: ActionHistoryFor(s), resolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation), projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
-		adopted: ReviewSettingsFor(s.Root, s.FS).AgencyReadinessAdopted, currentBundle: Bundles(s).CurrentReviewBundle,
+		history: actionHistoryInWalk(s, walk), resolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation), projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
+		adopted: ReviewSettingsFor(s.Root, s.FS).AgencyReadinessAdopted, currentBundle: bundlesInWalk(s, walk).CurrentReviewBundle,
 	}
 }
 
@@ -51,8 +59,10 @@ type actionInputs struct {
 	prepare func(ActionRequest, time.Time) (ActionRequest, error)
 }
 
-func actionInputsFor(s Store) actionInputs {
-	return actionInputs{root: s.Root, files: FilesOrNative(s.FS), scope: actionWriteScopeFor(s), prepare: Actions(s).PrepareActionRequest}
+func actionInputsFor(s ProjectRead) actionInputs { return actionInputsInWalk(s, proofWalk{}) }
+
+func actionInputsInWalk(s ProjectRead, walk proofWalk) actionInputs {
+	return actionInputs{root: s.Root, files: FilesOrNative(s.FS), scope: actionWriteScopeFor(s, walk), prepare: actionsInWalk(s, walk).PrepareActionRequest}
 }
 
 // Only the guarded view can publish a request or dispatch a resolution.
@@ -70,11 +80,15 @@ type ActionWriter struct {
 	guardJournal func(string, func(actionJournal) error) error
 }
 
-func ActionWrites(s Store) ActionWriter {
+func ActionWrites[S readInput](input S) ActionWriter {
+	return actionWritesInWalk(projectRead(input), proofWalk{})
+}
+
+func actionWritesInWalk(s ProjectRead, walk proofWalk) ActionWriter {
 	return ActionWriter{
-		actionInputs: actionInputsFor(s), projectID: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).actionResolutionProjectID,
+		actionInputs: actionInputsInWalk(s, walk), projectID: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).actionResolutionProjectID,
 		guard: func(operation string, projects []string, run func(guardedActions) error) error {
-			return WithGovernanceWriteGuardForProjects(s, operation, projects, func(guarded Store) error {
+			return WithGovernanceWriteGuardForProjects(s, operation, projects, func(guarded ProjectRead) error {
 				return run(guardedActions{actionInputs: actionInputsFor(guarded), journal: actionJournalFor(guarded), dispatch: actionDispatchFor(guarded)})
 			})
 		},

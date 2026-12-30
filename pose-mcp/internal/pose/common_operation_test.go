@@ -32,7 +32,7 @@ func TestAnInProcessRunKeepsTheSpawnContract(t *testing.T) {
 		return 0
 	})
 	defer close(block)
-	s := Store{Root: "/r"}
+	s := ProjectRead{Root: "/r"}
 
 	out, err := s.runTestCLI(context.Background(), []string{"t-ok", "a", "b"})
 	if err != nil || string(out) != `{"root":"/r","args":"a,b"}` {
@@ -164,7 +164,7 @@ func TestACancelledCallerNeverStartsTheCommandAndNeverGetsAVerdict(t *testing.T)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	for i := 0; i < 50; i++ {
-		out, err := (Store{Root: "/r"}).runTestCLI(ctx, []string{"t-count"})
+		out, err := (ProjectRead{Root: "/r"}).runTestCLI(ctx, []string{"t-count"})
 		var exec *GateExecutionError
 		if out != nil || !errors.As(err, &exec) || exec.Cause != ExecutionCauseCanceled {
 			t.Fatalf("a cancelled caller got a result (%q, %v) instead of an execution failure", out, err)
@@ -184,7 +184,7 @@ func TestACompletionThatRacesACancellationIsDiscarded(t *testing.T) {
 	})
 	for i := 0; i < 20; i++ {
 		c, cc := context.WithCancel(ctx)
-		out, err := (Store{Root: "/r"}).runTestCLI(c, []string{"t-race"})
+		out, err := (ProjectRead{Root: "/r"}).runTestCLI(c, []string{"t-race"})
 		cc()
 		var exec *GateExecutionError
 		if out != nil || !errors.As(err, &exec) {
@@ -204,7 +204,7 @@ func TestAbandonedRunsDoNotAccumulateBeyondTheSlots(t *testing.T) {
 	})
 	for i := 0; i < 3*inProcessMaxRuns; i++ {
 		ctx, cancel := context.WithTimeout(context.Background(), 20*time.Millisecond)
-		_, err := (Store{Root: "/r"}).runTestCLI(ctx, []string{"t-hold"})
+		_, err := (ProjectRead{Root: "/r"}).runTestCLI(ctx, []string{"t-hold"})
 		cancel()
 		var exec *GateExecutionError
 		if !errors.As(err, &exec) {
@@ -258,7 +258,7 @@ func TestAnInProcessRunIsNotTakenWhenTheSpawnWouldRunAnotherEngine(t *testing.T)
 		_, _ = io.WriteString(stdout, `{"engine":"in-memory"}`)
 		return 0
 	})
-	out, err := (Store{Root: t.TempDir()}).runTestCLI(context.Background(), []string{"t-engine"})
+	out, err := (ProjectRead{Root: t.TempDir()}).runTestCLI(context.Background(), []string{"t-engine"})
 	if err != nil || !strings.Contains(string(out), "updated") || inProcess.Load() != 0 {
 		t.Fatalf("a replaced binary was not asked: %q %v (in-process runs %d)", out, err, inProcess.Load())
 	}
@@ -271,7 +271,7 @@ func TestAnInProcessRunIsNotTakenWhenTheSpawnWouldRunAnotherEngine(t *testing.T)
 	if inProcessRunsTheSpawnedEngine() {
 		t.Fatal("POSE_EXECUTABLE names another binary: it takes precedence")
 	}
-	out, err = (Store{Root: t.TempDir()}).runTestCLI(context.Background(), []string{"t-engine"})
+	out, err = (ProjectRead{Root: t.TempDir()}).runTestCLI(context.Background(), []string{"t-engine"})
 	if err != nil || !strings.Contains(string(out), "configured") {
 		t.Fatalf("POSE_EXECUTABLE was ignored: %q %v", out, err)
 	}
@@ -279,7 +279,7 @@ func TestAnInProcessRunIsNotTakenWhenTheSpawnWouldRunAnotherEngine(t *testing.T)
 
 func TestAPanicInAnInProcessCommandIsAFailedRunNotACrash(t *testing.T) {
 	registerTestCommand("t-panic", func(root string, args []string, stdout, stderr io.Writer) int { panic("boom") })
-	_, err := (Store{Root: "/r"}).runTestCLI(context.Background(), []string{"t-panic"})
+	_, err := (ProjectRead{Root: "/r"}).runTestCLI(context.Background(), []string{"t-panic"})
 	if err == nil || !strings.Contains(err.Error(), "panic: boom") {
 		t.Fatalf("a panic must become an error carrying its message: %v", err)
 	}
@@ -323,7 +323,7 @@ func TestAnInProcessCommandThatExitsItsGoroutineGivesItsSlotBack(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(context.Background(), 200*time.Millisecond)
 	defer cancel()
-	if _, err := (Store{Root: "/r"}).runTestCLI(ctx, []string{"t-goexit"}); err == nil {
+	if _, err := (ProjectRead{Root: "/r"}).runTestCLI(ctx, []string{"t-goexit"}); err == nil {
 		t.Fatal("a command that never delivered an outcome succeeded")
 	}
 	deadline := time.Now().Add(2 * time.Second)
@@ -353,7 +353,7 @@ func inProcessCommand(name string) (InProcessCommand, bool) {
 	return run, ok
 }
 
-func (s Store) runTestCLI(ctx context.Context, args []string) ([]byte, error) {
+func (s ProjectRead) runTestCLI(ctx context.Context, args []string) ([]byte, error) {
 	run, _ := inProcessCommand(args[0])
 	return runCLI(s.Root, ctx, args, run)
 }

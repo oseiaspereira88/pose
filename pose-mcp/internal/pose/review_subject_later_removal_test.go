@@ -125,7 +125,7 @@ func TestMilestoneSealRetainsADoneChildsApprovedReview(t *testing.T) {
 		}
 		return false
 	}
-	setup := func(t *testing.T, decision string) (string, Store, ReviewBundle) {
+	setup := func(t *testing.T, decision string) (string, ProjectRead, ReviewBundle) {
 		t.Helper()
 		root, store, _, _ := federatedTestMilestoneConsumer(t)
 		now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
@@ -311,7 +311,7 @@ func milestoneSubjectRemovalVariant(t *testing.T, seed, sourceSeed string, both 
 		}
 		resolver := federatedTestResolver("coordinator", "source", root, source)
 		resolver.Authorize = func(id string) bool { return id == "coordinator" || id == "source" }
-		store := Store{Root: root, Federation: ProjectBinding{ProjectID: "coordinator", Resolver: &resolver}}
+		store := ProjectRead{Root: root, Federation: ProjectBinding{ProjectID: "coordinator", Resolver: &resolver}}
 		writeReviewFixture(t, root, ".pose/specs/peer/spec.md", "---\nslug: peer\nstatus: done\ncreated_at: 2026-08-13\ncomponents: api\n---\n\n# Spec: peer\n\n## 3. Technical Plan\n\n### Artifacts\n- modified: api/server.go\n")
 		members := "backend, peer"
 		if c.remover {

@@ -644,7 +644,7 @@ func newRelocationIndex(relocations []RelocationEntry, normalize func(string) st
 		if e.Kind == RelocationKeyedKind {
 			idx.keyed[normalize(e.From)] = true
 			if e.origin != nil && idx.keyedResolve == nil {
-				store := Store{Root: e.origin.root, FS: e.origin.files}
+				store := ProjectRead{Root: e.origin.root, FS: e.origin.files}
 				idx.keyedResolve = func(path string) (string, bool) {
 					to, ok, err := Evidence(store).resolveByKeyedRule(path)
 					return to, err == nil && ok

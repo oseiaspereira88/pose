@@ -16,7 +16,7 @@ import (
 // Spec pose-journal-checkpoint-and-lock-recovery: journals, checkpoints and
 // start locks are read by the evidence they hold, never around it.
 
-func openedJournal(t *testing.T) (Store, string, []byte) {
+func openedJournal(t *testing.T) (ProjectRead, string, []byte) {
 	t.Helper()
 	store := actionFixture(t)
 	view, err := ActionWrites(store).OpenActionRequest(decisionRequest(), time.Now())

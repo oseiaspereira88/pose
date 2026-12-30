@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func closeoutBlockers(t *testing.T, store Store, structure *ReviewPlanStructure, band string, required map[string]ReviewPlanCriterion, disposition string, mappings []ReviewCriterionMapping) []string {
+func closeoutBlockers(t *testing.T, store ProjectRead, structure *ReviewPlanStructure, band string, required map[string]ReviewPlanCriterion, disposition string, mappings []ReviewCriterionMapping) []string {
 	t.Helper()
 	if disposition == "" {
 		disposition = "passed"
@@ -19,7 +19,7 @@ func closeoutBlockers(t *testing.T, store Store, structure *ReviewPlanStructure,
 	})
 }
 
-func rewriteCausalitySpec(t *testing.T, store Store, from, to string) {
+func rewriteCausalitySpec(t *testing.T, store ProjectRead, from, to string) {
 	t.Helper()
 	path := filepath.Join(store.Root, ".pose", "specs", "backend", "spec.md")
 	raw, err := os.ReadFile(path)

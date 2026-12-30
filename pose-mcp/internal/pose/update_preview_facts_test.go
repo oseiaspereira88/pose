@@ -14,7 +14,7 @@ import (
 func TestUpdateOperationFactsReadProjectedPolicyResultsAndHistory(t *testing.T) {
 	store, _ := factsWithResultsFile(t, []DeliveryValidationResult{{ID: "api/test", Module: "api", Check: "test", EvidenceClass: "unit", Outcome: "pass"}})
 	p := NewPreviewFiles(time.Date(2026, 10, 22, 12, 0, 0, 0, time.UTC))
-	projected := Store{Root: store.Root, FS: p}
+	projected := ProjectRead{Root: store.Root, FS: p}
 	if f := statusOf(t, projected); f.Status != SpecFactsFresh {
 		t.Fatalf("fixture: %+v", f)
 	}

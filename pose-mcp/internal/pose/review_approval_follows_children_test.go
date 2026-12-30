@@ -9,7 +9,7 @@ import (
 	"time"
 )
 
-func attestChildReview(t *testing.T, s Store, bundle ReviewBundle, at time.Time, decision string) {
+func attestChildReview(t *testing.T, s ProjectRead, bundle ReviewBundle, at time.Time, decision string) {
 	t.Helper()
 	attestation := approvedBundleAttestation(bundle, "agent:independent-probe")
 	attestation.Decision, attestation.AttestedAt = decision, at.Format(time.RFC3339)
@@ -28,7 +28,7 @@ func commitReviewFixture(t *testing.T, root, body string) {
 // approvedParentFixture is a done spec approved, then drifted, and its
 // milestone approved over the retained child; with current set, the child's
 // inputs are restored first so that it matches.
-func approvedParentFixture(t *testing.T, current bool) (string, Store, ReviewBundle, ReviewBundle, time.Time) {
+func approvedParentFixture(t *testing.T, current bool) (string, ProjectRead, ReviewBundle, ReviewBundle, time.Time) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "- specs: backend, xref:source/spec:backend\n", "- specs: backend\n")
@@ -54,7 +54,7 @@ func approvedParentFixture(t *testing.T, current bool) (string, Store, ReviewBun
 	return root, s, child, parent, now
 }
 
-func assertParentFallen(t *testing.T, s Store, scope, child string) {
+func assertParentFallen(t *testing.T, s ProjectRead, scope, child string) {
 	t.Helper()
 	verification, err := Verification(s).VerifyReviewBundle(scope)
 	if err != nil {
@@ -247,7 +247,7 @@ func TestReviewBundleLineage(t *testing.T) {
 
 // replacementFixture seals a child and records decision on it, then replaces
 // it with a backdated bundle under a declared identity.
-func replacementFixture(t *testing.T, decision string) (string, Store, ReviewBundle, time.Time) {
+func replacementFixture(t *testing.T, decision string) (string, ProjectRead, ReviewBundle, time.Time) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	s.Federation.Resolver = nil
@@ -327,7 +327,7 @@ func TestReplacementStandsOverWhatItReplaced(t *testing.T) {
 
 // persistSealedBundle writes bundle as a sealed record of its digest, as a
 // historical import would: what a sealed record holds is data.
-func persistSealedBundle(t *testing.T, s Store, bundle ReviewBundle, at time.Time) ReviewBundle {
+func persistSealedBundle(t *testing.T, s ProjectRead, bundle ReviewBundle, at time.Time) ReviewBundle {
 	t.Helper()
 	digest, err := reviewBundlePayloadDigest(bundle.Payload)
 	if err != nil {
@@ -352,7 +352,7 @@ func persistSealedBundle(t *testing.T, s Store, bundle ReviewBundle, at time.Tim
 	return bundle
 }
 
-func persistAttestation(t *testing.T, s Store, bundle ReviewBundle, at time.Time) {
+func persistAttestation(t *testing.T, s ProjectRead, bundle ReviewBundle, at time.Time) {
 	t.Helper()
 	attestation := approvedBundleAttestation(bundle, "agent:independent-probe")
 	attestation.AttestedAt = at.Format(time.RFC3339)
@@ -661,17 +661,20 @@ func TestParentStandsWithoutAResolverOverAFederatedChild(t *testing.T) {
 func TestChildVerificationIsOncePerOperation(t *testing.T) {
 	root, s, child, _, now := approvedParentFixture(t, false)
 	attestChildReview(t, s, child, now.Add(5*time.Minute), "rejected")
-	for name, call := range map[string]func(Store) error{
-		"verify": func(s Store) error {
+	for name, call := range map[string]func(ProjectRead) error{
+		"verify": func(s ProjectRead) error {
 			_, err := Verification(s).VerifyReviewBundle("milestone:program/core")
 			return err
 		},
-		"review-check": func(s Store) error { _, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); return err },
-		"closeout":     func(s Store) error { _, err := Closeouts(s).GetCloseoutState("milestone:program/core"); return err },
+		"review-check": func(s ProjectRead) error { _, err := ReviewChecks(s).ReviewCheck("milestone:program/core"); return err },
+		"closeout": func(s ProjectRead) error {
+			_, err := Closeouts(s).GetCloseoutState("milestone:program/core")
+			return err
+		},
 	} {
 		counted := map[string]int{}
 		observed := s
-		observed.review.onVerify = func(scope string) { counted[scope]++ }
+		observed.capture.policy.onVerify = func(scope string) { counted[scope]++ }
 		if err := call(observed); err != nil {
 			t.Fatal(name, err)
 		}
@@ -679,15 +682,15 @@ func TestChildVerificationIsOncePerOperation(t *testing.T) {
 			t.Errorf("%s verified the child %d times", name, counted["spec:backend"])
 		}
 	}
-	operation := reviewOperation(s)
-	first, err := verificationFor(operation).verifyReviewBundle("spec:backend")
+	operation, walk := reviewOperation(s, proofWalk{})
+	first, err := verificationInWalk(operation, walk).verifyReviewBundle("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := os.RemoveAll(filepath.Join(root, ".pose", "review-bundles")); err != nil {
 		t.Fatal(err)
 	}
-	if second, err := verificationFor(operation).verifyReviewBundle("spec:backend"); err != nil || second.State != first.State {
+	if second, err := verificationInWalk(operation, walk).verifyReviewBundle("spec:backend"); err != nil || second.State != first.State {
 		t.Fatalf("verified twice: %+v %v", second, err)
 	}
 	if fresh, err := Verification(s).VerifyReviewBundle("spec:backend"); err != nil || fresh.State == first.State {
@@ -700,7 +703,7 @@ func TestBundleVerifierObservesChildRejectionOnNextRequest(t *testing.T) {
 	_, store, child, _, now := approvedParentFixture(t, true)
 	const scope = "milestone:program/core"
 	visits := 0
-	store.review.onVerify = func(ref string) {
+	store.capture.policy.onVerify = func(ref string) {
 		if ref == "spec:backend" {
 			visits++
 		}

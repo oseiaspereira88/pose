@@ -261,7 +261,7 @@ type docsProjection struct {
 	files            Files
 }
 
-func docsProjectionFor(s Store) docsProjection {
+func docsProjectionFor(s ProjectRead) docsProjection {
 	return docsProjection{
 		docsReviewPath:   DocsReviewPath(s.Root),
 		loadDocsManifest: Docs(s).LoadDocsManifest,

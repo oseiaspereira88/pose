@@ -73,7 +73,7 @@ func (r ArtifactResolver) WithSpecSnapshots() ArtifactResolver {
 
 // withSpecSnapshot gives a store the operation's one spec listing of its project, when the
 // resolver carries snapshots; without them the store is returned as it is.
-func (r ArtifactResolver) withSpecSnapshot(project string, s Store) Store {
+func (r ArtifactResolver) withSpecSnapshot(project string, s ProjectRead) ProjectRead {
 	if r.snapshots != nil {
 		// A resolver copy can be rebound to another root or captured reader.
 		// Never use a project name alone as the operation key.

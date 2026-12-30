@@ -154,9 +154,9 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 	recordsCommit, recordsCount := "", 0
 	hook := &closeCommitHook{before: func(string) error { return nil }, after: func(string, *posemodel.OperationResult) {}}
 	if commitRecords != "" {
-		hook.records = func(r string, guarded posemodel.Store) (string, error) {
+		hook.records = func(r string, get func(string) (*posemodel.Spec, error), plans posemodel.CloseoutPlanner) (string, error) {
 			headBefore, _ := batchGit(r, "rev-parse", "HEAD")
-			commit, records, err := commitReviewRecords(guarded, r, ref, commitRecords)
+			commit, records, err := commitReviewRecords(get, plans, r, ref, commitRecords)
 			recordsCommit, recordsCount = commit, len(records)
 			// The records commit is this command's own: a marker an
 			// earlier invocation of this close bound to the head before it
@@ -463,7 +463,7 @@ func closeStepEffect(stepID string) string {
 	}
 }
 
-func applyClosePlan(root string, store posemodel.Store, ref, mode, digest, reviewer string, skipEvidence bool) posemodel.OperationResult {
+func applyClosePlan(root string, store posemodel.ProjectRead, ref, mode, digest, reviewer string, skipEvidence bool) posemodel.OperationResult {
 	return applyClosePlanWith(root, store, ref, mode, digest, reviewer, skipEvidence, nil)
 }
 
@@ -473,7 +473,7 @@ func applyClosePlan(root string, store posemodel.Store, ref, mode, digest, revie
 // round 20, close-orders N303).
 type closeCommitHook struct {
 	// records commits the review records first, inside the guard.
-	records func(root string, guarded posemodel.Store) (string, error)
+	records func(root string, get func(string) (*posemodel.Spec, error), plans posemodel.CloseoutPlanner) (string, error)
 	// before reads the state the commit is measured against; an error
 	// stops the close before any step runs (batch round 28,
 	// Close9MarkerFailure).
@@ -481,7 +481,7 @@ type closeCommitHook struct {
 	after  func(root string, result *posemodel.OperationResult)
 }
 
-func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, reviewer string, skipEvidence bool, hook *closeCommitHook) posemodel.OperationResult {
+func applyClosePlanWith(root string, store posemodel.ProjectRead, ref, mode, digest, reviewer string, skipEvidence bool, hook *closeCommitHook) posemodel.OperationResult {
 	// Only a call with no commit hook is read-only: a --commit recovery
 	// publishes a commit and updates its marker, so it takes the write guard
 	// even over a scope already done (batch round 26, close-orders N701).
@@ -504,7 +504,7 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 	}
 	var result posemodel.OperationResult
 	ran := false
-	err := posemodel.WithCloseoutWriteGuard(store, "closeout.apply", ref, func(guarded posemodel.Store) error {
+	err := posemodel.WithCloseoutWriteGuard(store, "closeout.apply", ref, func(guarded posemodel.ProjectRead) error {
 		ran = true
 		if hook.records != nil {
 			// The digest authorizes the repository the caller planned on:
@@ -522,7 +522,7 @@ func applyClosePlanWith(root string, store posemodel.Store, ref, mode, digest, r
 					return nil
 				}
 			}
-			commit, rerr := hook.records(guarded.Root, guarded)
+			commit, rerr := hook.records(guarded.Root, posemodel.Specs(guarded).Get, posemodel.CloseoutPlans(guarded))
 			if rerr != nil {
 				result = posemodel.NewOperationResult("close."+mode, ref)
 				// A commit that landed before a later step failed is in
@@ -600,7 +600,7 @@ func stopOnUnstableInputs(checkpoints posemodel.CheckpointService, ref, resume s
 	return *result
 }
 
-func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest, reviewer string, skipEvidence bool) posemodel.OperationResult {
+func applyClosePlanGuarded(root string, store posemodel.ProjectRead, ref, mode, digest, reviewer string, skipEvidence bool) posemodel.OperationResult {
 	result := posemodel.NewOperationResult("close."+mode, ref)
 	resume := "`pose close " + ref + " --resume`"
 	data := &closeApplyData{}

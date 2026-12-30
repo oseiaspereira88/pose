@@ -35,7 +35,7 @@ func round38DeadRuntime(t *testing.T, tmp, attempt, project string, age time.Dur
 // Batch round 38, reclaims W4: a review runtime with a free lock is checked
 // against its own project's active runs, not only the scanning project's.
 func TestAFreeLockStillAsksItsOwnProject(t *testing.T) {
-	a := Store{Root: t.TempDir()}
+	a := ProjectRead{Root: t.TempDir()}
 	attempt := "rat-" + strings.Repeat("0123456789abcdef", 4)
 	_, cancel := context.WithCancel(context.Background())
 	stop, _, err := markDelegationActive(a.Root, activeRun(attempt), cancel)
@@ -56,7 +56,7 @@ func TestAFreeLockStillAsksItsOwnProject(t *testing.T) {
 // retention passed it goes, and a run continued, or not resumable, keeps
 // nothing.
 func TestAResumableRunKeepsItsRuntimeForTheRetention(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, attemptLedgerPlan(), time.Now())
 	if err != nil {
 		t.Fatal(err)
@@ -134,7 +134,7 @@ func TestAContinuedRoundKeepsThePredecessorsRuntime(t *testing.T) {
 // and an unbounded retention, the collector's own unreadable one, collects
 // nothing by age.
 func TestAResumableRuntimeKeepsItsOwnersRetention(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, attemptLedgerPlan(), time.Now())
 	if err != nil {
 		t.Fatal(err)

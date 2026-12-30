@@ -52,7 +52,7 @@ func (f *interleavedReviewPolicyFile) Read(p []byte) (int, error) {
 	return f.reader.Read(p)
 }
 
-func interleavedReviewPolicyStore(t *testing.T, store Store) (*interleavedReviewPolicyFiles, Store) {
+func interleavedReviewPolicyStore(t *testing.T, store ProjectRead) (*interleavedReviewPolicyFiles, ProjectRead) {
 	t.Helper()
 	path := filepath.Join(store.Root, ".pose", "policy", "review.json")
 	accepted, err := os.ReadFile(path)
@@ -69,7 +69,7 @@ func interleavedReviewPolicyStore(t *testing.T, store Store) (*interleavedReview
 		accepted: accepted,
 		revoked:  []byte(revokedText),
 	}
-	return files, Store{Root: store.Root, FS: files}
+	return files, ProjectRead{Root: store.Root, FS: files}
 }
 
 func TestRetainedCompletedReviewBlocksWhenBothReadViewAttemptsChangePolicy(t *testing.T) {

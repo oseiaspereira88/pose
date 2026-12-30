@@ -14,7 +14,7 @@ import (
 )
 
 // Consume the shipped assets so the corpus also catches distribution drift.
-func progressiveReviewFixture(t *testing.T, criticality, kind, entrypoint string) Store {
+func progressiveReviewFixture(t *testing.T, criticality, kind, entrypoint string) ProjectRead {
 	t.Helper()
 	root, store := componentReviewFixture(t)
 	for _, name := range []string{"engineering-judgment", "high-criticality-review"} {
@@ -38,7 +38,7 @@ func progressiveReviewFixture(t *testing.T, criticality, kind, entrypoint string
 	return store
 }
 
-func adoptProgressiveReview(t *testing.T, store Store, floor string) {
+func adoptProgressiveReview(t *testing.T, store ProjectRead, floor string) {
 	t.Helper()
 	policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil {
@@ -55,7 +55,7 @@ func adoptProgressiveReview(t *testing.T, store Store, floor string) {
 	writeReviewFixture(t, store.Root, ".pose/policy/review.json", string(raw))
 }
 
-func progressivePlan(t *testing.T, store Store) ReviewPlan {
+func progressivePlan(t *testing.T, store ProjectRead) ReviewPlan {
 	t.Helper()
 	plan, err := ReviewPlans(store).ReviewPlan("spec:backend")
 	if err != nil || len(plan.Blockers) != 0 {

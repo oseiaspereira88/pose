@@ -2282,14 +2282,14 @@ type manifestReader struct {
 	sealedDeclarationHolds func(bundle *ReviewBundle) bool
 }
 
-func manifestReaderFor(s Store) manifestReader {
+func manifestReaderInWalk(s ProjectRead, walk proofWalk) manifestReader {
 	return manifestReader{
 		root: s.Root, roadmap: Roadmaps(s.Root, s.FS).Get,
 
 		resolver: s.Federation.Resolver,
 		files:    FilesOrNative(s.FS),
-		project:  s.Federation.ProjectID, accept: AcceptanceFor(s).milestoneAcceptance,
-		sealedDeclarationHolds: closeoutMembersFor(s).sealedDeclarationHolds,
+		project:  s.Federation.ProjectID, accept: acceptanceInWalk(s, walk).milestoneAcceptance,
+		sealedDeclarationHolds: closeoutMembersInWalk(s, walk).sealedDeclarationHolds,
 	}
 }
 
@@ -2302,7 +2302,7 @@ type approvalEvidence struct {
 	keyedBundleRel func(string) (keyedBundle, bool, error)
 }
 
-func approvalEvidenceFor(s Store) approvalEvidence {
+func approvalEvidenceFor(s ProjectRead) approvalEvidence {
 	specs := Specs(s)
 	return approvalEvidence{
 		root: s.Root, files: FilesOrNative(s.FS),

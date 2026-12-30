@@ -31,7 +31,7 @@ func pinNative(t *testing.T, root string, key IssuerKey, attestations, human boo
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := docs.Write(root, Store{Root: root}); err != nil {
+	if err := docs.Write(root, ProjectRead{Root: root}); err != nil {
 		t.Fatal(err)
 	}
 	return plan

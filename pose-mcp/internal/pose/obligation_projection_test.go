@@ -12,7 +12,7 @@ import (
 
 // Spec pose-obligation-projection.
 
-func obligationFixture(t *testing.T) Store {
+func obligationFixture(t *testing.T) ProjectRead {
 	t.Helper()
 	root := t.TempDir()
 	write := func(rel, body string) {
@@ -33,7 +33,7 @@ func obligationFixture(t *testing.T) Store {
 			t.Fatalf("git %v: %v %s", args, err, out)
 		}
 	}
-	return Store{Root: root}
+	return ProjectRead{Root: root}
 }
 
 func treeHash(t *testing.T, root string) string {

@@ -262,6 +262,6 @@ type reviewAssuranceReader struct {
 	files     Files
 }
 
-func reviewAssuranceReaderFor(s Store) reviewAssuranceReader {
-	return reviewAssuranceReader{authority: attestationAuthorityFor(s), reuse: reuseFor(s).describeReviewReuse, root: s.Root, files: FilesOrNative(s.FS)}
+func reviewAssuranceReaderInWalk(s ProjectRead, walk proofWalk) reviewAssuranceReader {
+	return reviewAssuranceReader{authority: attestationAuthorityInWalk(s, walk), reuse: reuseInWalk(s, walk).describeReviewReuse, root: s.Root, files: FilesOrNative(s.FS)}
 }

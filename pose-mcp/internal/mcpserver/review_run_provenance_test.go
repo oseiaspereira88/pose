@@ -16,7 +16,7 @@ import (
 // mcpRunFixture is an instance with spec:alpha sealed by a declared
 // implementation, an issuer the review policy trusts, and a completed review
 // run whose reviewer returned the conclusion writeRunConclusion writes.
-func mcpRunFixture(t *testing.T) (string, pose.Store, pose.IssuerKey, pose.ReviewBundle, pose.ReviewRun) {
+func mcpRunFixture(t *testing.T) (string, pose.ProjectRead, pose.IssuerKey, pose.ReviewBundle, pose.ReviewRun) {
 	t.Helper()
 	t.Setenv("POSE_ISSUER_HOME", filepath.Join(t.TempDir(), "issuers"))
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.fixture")
@@ -62,7 +62,7 @@ func mcpRunFixture(t *testing.T) (string, pose.Store, pose.IssuerKey, pose.Revie
 	graph := pose.DeliveryIntegrityGraph{SchemaVersion: 1, ProvenanceDigest: "sha256:" + strings.Repeat("1", 64), ChangeSets: []pose.ChangeSet{{ID: "cs-alpha", Spec: "alpha", Selector: "range:" + head + ".." + head, Base: head, Head: head, ResolvedBase: head, ResolvedHead: head, Paths: []pose.ObservedPath{{Action: "modified", Path: "pose-mcp/lib.go"}}, DiffDigest: "sha256:" + strings.Repeat("2", 64)}}, Deliveries: []pose.DeliveryTarget{{Spec: "alpha", Ref: "contract:alpha-api", Kind: "contract", ID: "alpha-api", Module: "pose-mcp", Profile: "api-contract", Entrypoint: "pose-mcp/lib.go"}}, ValidationResults: []pose.DeliveryValidationResult{{ID: "val-alpha", Module: "pose-mcp", Check: "go-test", EvidenceClass: "integration", Severity: "required", Outcome: "pass", GitHead: head, ProvenanceDigest: "sha256:" + strings.Repeat("1", 64)}}, Reverse: map[string][]string{"pose-mcp/lib.go": {"alpha"}}}
 	raw, _ = json.Marshal(graph)
 	write(".pose/indexes/delivery-integrity.json", string(raw))
-	s := pose.Store{Root: root}
+	s := pose.ProjectRead{Root: root}
 	// The implementer seals from its own session, so the bundle records it
 	// and the run is compared with it (spec pose-delegation-routing R1–R3).
 	t.Setenv("CODEX_THREAD_ID", "implementation-fixture")
@@ -149,7 +149,7 @@ func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 // writeRunConclusion writes the typed conclusion the fixture's reviewer
 // returns: the criterion and the tools the attestation will state (spec
 // pose-delegated-review-conclusions D1).
-func writeRunConclusion(t *testing.T, s pose.Store, bundleID, path string) {
+func writeRunConclusion(t *testing.T, s pose.ProjectRead, bundleID, path string) {
 	t.Helper()
 	prepared, e := pose.Attestations(s).PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
 	if e != nil {

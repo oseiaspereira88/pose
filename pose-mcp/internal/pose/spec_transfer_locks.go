@@ -17,7 +17,7 @@ type transferLockRoot struct {
 }
 type transferLockRoots map[string]transferLockRoot
 
-func transferLockRootFor(s Store) transferLockRoot {
+func transferLockRootFor(s ProjectRead) transferLockRoot {
 	return transferLockRoot{root: s.Root, project: s.Federation.ProjectID, files: s.FS}
 }
 

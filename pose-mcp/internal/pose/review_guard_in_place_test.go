@@ -8,7 +8,7 @@ import (
 
 // guardFromACopy is the guard's change-set part computed from a deep copy of
 // the graph, as it was before the guard read the graph in place.
-func guardFromACopy(t *testing.T, s Store, wanted map[string]bool) ([]string, string) {
+func guardFromACopy(t *testing.T, s ProjectRead, wanted map[string]bool) ([]string, string) {
 	t.Helper()
 	graph, err := DeliveryFor(s).GetDeliveryIntegrity("")
 	if err != nil {

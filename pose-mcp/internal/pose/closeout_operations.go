@@ -20,7 +20,8 @@ type CloseoutPlanner struct {
 	index            func() IndexGenerationView
 }
 
-func CloseoutPlans(s Store) CloseoutPlanner {
+func CloseoutPlans[S readInput](input S) CloseoutPlanner {
+	s := projectRead(input)
 	return CloseoutPlanner{
 		root: s.Root, files: FilesOrNative(s.FS),
 		read: func(ref string) (CloseoutPlan, error) {
@@ -49,7 +50,8 @@ type CheckpointService struct {
 	guard func(string, func(CheckpointService) error) error
 }
 
-func Checkpoints(s Store) CheckpointService {
+func Checkpoints[S readInput](input S) CheckpointService {
+	s := projectRead(input)
 	return CheckpointService{spec: Specs(s).Get, root: s.Root, files: FilesOrNative(s.FS),
 		plan:  func(ref string) (CloseoutPlan, error) { return CloseoutPlans(s).PlanCloseout(ref) },
 		guard: guardedService(s, Checkpoints)}

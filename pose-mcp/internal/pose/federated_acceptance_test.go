@@ -205,7 +205,7 @@ status: active
 	}
 	federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(ProjectRead{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -220,7 +220,7 @@ func TestFederatedLocalArtifactRevisionsSurviveEvidenceCommit(t *testing.T) {
 	federatedTestWrite(t, root, ".pose/specs/engine.md", "---\nslug: engine\nstatus: done\n---\n")
 	federatedTestProject(t, root, "coordinator")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: "coordinator"})}
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	before, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
@@ -264,7 +264,7 @@ func TestFederatedAcceptanceCarriedForwardProof(t *testing.T) {
 			}
 			federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 			resolver := federatedTestResolver("coordinator", "source", parent, source)
-			report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+			report, err := AcceptanceFor(ProjectRead{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -283,7 +283,7 @@ func TestFederatedAcceptanceCarriedForwardProof(t *testing.T) {
 				if !found {
 					t.Fatalf("manifest omitted post-subject carried evidence: %+v", report.Manifest)
 				}
-				verification, err := Verification(Store{Root: source}).VerifyReviewBundle("spec:backend")
+				verification, err := Verification(ProjectRead{Root: source}).VerifyReviewBundle("spec:backend")
 				if err != nil || verification.Bundle == nil {
 					t.Fatalf("source bundle unavailable: %v", err)
 				}
@@ -326,7 +326,7 @@ func TestFederatedAcceptanceComposesReviewedSiblingRoadmapAndStalesOnSourceRevis
 	}
 	federatedTestWrite(t, parent, ".pose/policy/federation.json", string(raw))
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	store := Store{Root: parent}
+	store := ProjectRead{Root: parent}
 	report, err := AcceptanceFor(store).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
@@ -456,7 +456,7 @@ func TestFederatedRoadmapRejectsMixedProjectCycles(t *testing.T) {
 	federatedTestWrite(t, parent, ".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\nconsumes: xref:source/roadmap:component\n---\n")
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: active\nconsumes: xref:coordinator/roadmap:program\n---\n")
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(ProjectRead{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -472,7 +472,7 @@ func TestFederatedRoadmapRejectsSelfReferenceThroughProjectAlias(t *testing.T) {
 		DefaultRoot: root, DefaultProjectID: "coordinator",
 		Explicit: map[string]string{"alias": root},
 	})}
-	report, err := AcceptanceFor(Store{Root: root}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(ProjectRead{Root: root}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -487,7 +487,7 @@ func TestFederatedRoadmapRejectsDuplicateActiveOwnership(t *testing.T) {
 	federatedTestWrite(t, source, ".pose/specs/engine.md", "---\nslug: engine\nstatus: done\n---\n")
 	federatedTestWrite(t, source, ".pose/roadmaps/component.md", "---\nslug: component\nstatus: active\n---\n## Milestone: current\n- specs: engine\n")
 	resolver := federatedTestResolver("coordinator", "source", parent, source)
-	report, err := AcceptanceFor(Store{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
+	report, err := AcceptanceFor(ProjectRead{Root: parent}).FederatedRoadmapAcceptance("coordinator", "program", resolver)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -614,7 +614,7 @@ func TestFederatedProjectTrustPathsStayWithinRepository(t *testing.T) {
 
 // federatedTestSpecConsumer makes the fixture's `backend` spec depend on a
 // reviewed spec owned by another project, trusted at its current pin.
-func federatedTestSpecConsumer(t *testing.T) (string, string, Store, FederatedProjectTrust) {
+func federatedTestSpecConsumer(t *testing.T) (string, string, ProjectRead, FederatedProjectTrust) {
 	t.Helper()
 	source, trust := federatedTestComposedRoadmapSource(t, "source")
 	root, store := reviewBundleFixture(t)
@@ -748,7 +748,7 @@ func TestFederatedSpecAcceptanceSurvivesUnrelatedCoordinatorCommit(t *testing.T)
 	federatedTestTrust(t, root, map[string]FederatedProjectTrust{"source": trust})
 	federatedTestProject(t, root, "coordinator")
 	resolver := federatedTestResolver("coordinator", "source", root, source)
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	before, applies, err := AcceptanceFor(store).FederatedSpecAcceptance("coordinator", "consumer", resolver)
 	if err != nil || !applies || !before.Ready || before.Manifest.CoordinatorRevision == "" {
 		t.Fatalf("committed consumer spec did not compose: applies=%v %+v err=%v", applies, before, err)
@@ -768,7 +768,7 @@ func TestFederatedSpecAcceptanceSurvivesUnrelatedCoordinatorCommit(t *testing.T)
 // federatedTestMilestoneConsumer builds a coordinator roadmap whose first
 // milestone owns the done `backend` spec and whose second milestone owns a spec
 // that is still open, with the roadmap consuming a trusted external outcome.
-func federatedTestMilestoneConsumer(t *testing.T) (string, Store, FederatedProjectTrust, *bool) {
+func federatedTestMilestoneConsumer(t *testing.T) (string, ProjectRead, FederatedProjectTrust, *bool) {
 	t.Helper()
 	source, trust := federatedTestComposedRoadmapSource(t, "source")
 	root, store := reviewBundleFixture(t)
@@ -878,7 +878,7 @@ func TestGovernanceWriteGuardFederatedReviewSealRequiresSourceLease(t *testing.T
 		t.Fatal(err)
 	}
 	sourceRoot.Federation.ProjectID = "source"
-	err = WithGovernanceWriteGuard("test.hold-federated-review-source", []Store{sourceRoot}, func([]Store) error {
+	err = WithGovernanceWriteGuard("test.hold-federated-review-source", []ProjectRead{sourceRoot}, func([]ProjectRead) error {
 		if _, err := Sealer(store).SealReviewBundleLead("milestone:program/core", "", time.Now()); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("federated seal while source root is held = %v, want root busy", err)
 		}
@@ -913,7 +913,7 @@ func TestGovernanceWriteGuardFederatedReviewSealRequiresSourceLease(t *testing.T
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = WithGovernanceWriteGuard("test.hold-federated-approval-source", []Store{sourceRoot}, func([]Store) error {
+	err = WithGovernanceWriteGuard("test.hold-federated-approval-source", []ProjectRead{sourceRoot}, func([]ProjectRead) error {
 		if _, err := Attestations(store).RecordReviewAttestation(att, now.Add(3*time.Minute)); !errors.Is(err, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("federated approval while source root is held = %v, want root busy", err)
 		}
@@ -951,8 +951,8 @@ func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testin
 	}
 	source.Federation.ProjectID = "source"
 	callbackRan := false
-	err = WithGovernanceWriteGuard("test.hold-closeout-source", []Store{source}, func([]Store) error {
-		return WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(Store) error {
+	err = WithGovernanceWriteGuard("test.hold-closeout-source", []ProjectRead{source}, func([]ProjectRead) error {
+		return WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(ProjectRead) error {
 			callbackRan = true
 			return nil
 		})
@@ -964,7 +964,7 @@ func TestGovernanceWriteGuardFederatedCloseoutUsesOnlyItsMaterialRoots(t *testin
 		t.Fatal("closeout callback ran without every material root lease")
 	}
 
-	leaseErr := WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(guarded Store) error {
+	leaseErr := WithCloseoutWriteGuard(store, "test.closeout", "milestone:program/core", func(guarded ProjectRead) error {
 		lease, ok := ActiveGovernanceLease(guarded)
 		if !ok || lease == nil || !lease.Covers(guarded.Root, guarded.Federation.ProjectID) || !lease.Active() {
 			return fmt.Errorf("closeout did not receive its active lease: lease=%v ok=%v", lease, ok)

@@ -84,7 +84,7 @@ func TestAListReadAheadNeverSpendsTheSharedBudget(t *testing.T) {
 	git("commit", "-qm", "many paths")
 	sha := git("rev-parse", "HEAD")
 	restore := posemodel.SetGovernanceReadCeilings(6<<10, 8<<30)
-	err := posemodel.WithGovernanceReadView(posemodel.Store{Root: root}, "index.delivery-integrity", func(s posemodel.Store) error {
+	err := posemodel.WithGovernanceReadView(posemodel.ProjectRead{Root: root}, "index.delivery-integrity", func(s posemodel.ProjectRead) error {
 		if err := trailerPathListViable(s.FS, root, sha, map[string][]byte{}); err != nil {
 			t.Fatalf("Lookahead11: a list the budget could not hold failed its spec: %v", err)
 		}
@@ -96,7 +96,7 @@ func TestAListReadAheadNeverSpendsTheSharedBudget(t *testing.T) {
 	}
 	defer func(old int) { trailerPathListLimit = old }(trailerPathListLimit)
 	trailerPathListLimit = 64
-	err = posemodel.WithGovernanceReadView(posemodel.Store{Root: root}, "index.delivery-integrity", func(s posemodel.Store) error {
+	err = posemodel.WithGovernanceReadView(posemodel.ProjectRead{Root: root}, "index.delivery-integrity", func(s posemodel.ProjectRead) error {
 		if err := trailerPathListViable(s.FS, root, sha, map[string][]byte{}); err == nil {
 			t.Fatal("a list past its own limit was taken as viable")
 		}
@@ -124,7 +124,7 @@ func TestAFailedSpeculativePathListReadIsConfirmedObserved(t *testing.T) {
 	}
 	missing := strings.Repeat("ab", 20)
 	var confirmed, kept error
-	_ = posemodel.WithGovernanceReadView(posemodel.Store{Root: root}, "index.delivery-integrity", func(s posemodel.Store) error {
+	_ = posemodel.WithGovernanceReadView(posemodel.ProjectRead{Root: root}, "index.delivery-integrity", func(s posemodel.ProjectRead) error {
 		confirmed = trailerPathListViable(s.FS, root, missing, map[string][]byte{})
 		kept = trailerPathListViable(s.FS, root, strings.TrimSpace(string(head)), map[string][]byte{})
 		return nil

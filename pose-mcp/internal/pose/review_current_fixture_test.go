@@ -9,7 +9,7 @@ import (
 // bindCurrentReviewFixture upgrades synthetic legacy indexes without rebuilding
 // their deliberately chosen evidence. Call after editing indexed inputs and
 // before evaluating a gate that asserts current approval rather than history.
-func bindCurrentReviewFixture(t *testing.T, store Store) {
+func bindCurrentReviewFixture(t *testing.T, store ProjectRead) {
 	t.Helper()
 	if _, err := os.Stat(filepath.Join(store.Root, ".git")); os.IsNotExist(err) {
 		federatedTestGit(t, store.Root, "init", "-q")

@@ -37,7 +37,7 @@ func TestIndexFederatedMaterialBindsReferencedSemanticsOnly(t *testing.T) {
 	if err != nil || project != "proj.local" {
 		t.Fatalf("resolver = %q, %v", project, err)
 	}
-	store := Store{Root: local, FS: NativeFiles(), Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}
+	store := ProjectRead{Root: local, FS: NativeFiles(), Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}
 	before, err := BuildIndexFederatedMaterialIn(store)
 	if err != nil {
 		t.Fatal(err)
@@ -113,7 +113,7 @@ func TestIndexFederatedMaterialIgnoresUnrelatedCoordinatorCommit(t *testing.T) {
 		}
 	}
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{DefaultRoot: root, DefaultProjectID: "proj.coordinator"}), FS: NativeFiles()}
-	store := Store{Root: root, FS: NativeFiles(), Federation: ProjectBinding{ProjectID: "proj.coordinator", Resolver: &resolver}}
+	store := ProjectRead{Root: root, FS: NativeFiles(), Federation: ProjectBinding{ProjectID: "proj.coordinator", Resolver: &resolver}}
 	before, err := BuildIndexFederatedMaterialIn(store)
 	if err != nil {
 		t.Fatal(err)

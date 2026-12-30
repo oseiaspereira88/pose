@@ -41,7 +41,7 @@ func TestAStreamedObjectReadRetainsOnlyItsDigest(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "stream-test")
 	var sink bytes.Buffer
 	if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-test", 1<<20, &sink, streamArgs(id)...); err != nil {
@@ -81,7 +81,7 @@ func TestTheStreamedBudgetIsExactAndOverflowIsUnknown(t *testing.T) {
 	root, id := streamTestRepo(t)
 	want, _ := exec.Command("git", append([]string{"-C", root}, streamArgs(id)...)...).Output()
 	for _, overflow := range []bool{false, true} {
-		base, view := beginGovernanceReadView(Store{Root: root})
+		base, view := beginGovernanceReadView(ProjectRead{Root: root})
 		store := view.bindProducer(base, "stream-budget")
 		prior := governanceReadViewMaxStreamedBytes - int64(len(want))
 		if overflow {
@@ -109,7 +109,7 @@ func TestTheStreamedBudgetIsExactAndOverflowIsUnknown(t *testing.T) {
 // consumer, and a different result leaves the producer unknown.
 func TestASecondStreamedReadIsReadAgainAndCompared(t *testing.T) {
 	root, id := streamTestRepo(t)
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "stream-again")
 	var first, second bytes.Buffer
 	if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-again", 1<<20, &first, streamArgs(id)...); err != nil {
@@ -155,7 +155,7 @@ func TestTheStreamedAuditStreamsEveryReadAgain(t *testing.T) {
 	}
 	defer func() { governanceAuditGitStream = original }()
 	read := func() *governanceReadView {
-		base, view := beginGovernanceReadView(Store{Root: root})
+		base, view := beginGovernanceReadView(ProjectRead{Root: root})
 		store := view.bindProducer(base, "stream-audit")
 		if err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-audit", 1<<20, io.Discard, streamArgs(id)...); err != nil {
 			t.Fatal(err)
@@ -178,7 +178,7 @@ func TestTheStreamedAuditStreamsEveryReadAgain(t *testing.T) {
 // leave the producer unknown (review round 1, F2).
 func TestConcurrentFirstStreamedReadsAreCompared(t *testing.T) {
 	root, id := streamTestRepo(t)
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "stream-race")
 	var calls atomic.Int64
 	started := make(chan struct{}, 2)
@@ -218,7 +218,7 @@ func TestConcurrentFirstStreamedReadsAreCompared(t *testing.T) {
 // fixed-size digest of the error, not its text.
 func TestAStreamedReadWarningIsRetainedAsADigest(t *testing.T) {
 	root, id := streamTestRepo(t)
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "stream-warning")
 	warning := strings.Repeat("w", governanceStreamStderrLimit)
 	original := governanceStreamRun
@@ -241,7 +241,7 @@ func TestAStreamedReadWarningIsRetainedAsADigest(t *testing.T) {
 func TestAStreamedReadPastItsLimitIsItsOwnFailure(t *testing.T) {
 	root, id := streamTestRepo(t)
 	want, _ := exec.Command("git", append([]string{"-C", root}, streamArgs(id)...)...).Output()
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "stream-limit")
 	var sink bytes.Buffer
 	err := StreamGovernanceRawHistoryGitIn(FilesOrNative(store.FS), context.Background(), root, "stream-limit", int64(len(want)-1), &sink, streamArgs(id)...)
@@ -260,7 +260,7 @@ func TestAStreamedReadPastItsLimitIsItsOwnFailure(t *testing.T) {
 func TestACapturedReadPastItsLimitLeavesTheViewComplete(t *testing.T) {
 	root, id := streamTestRepo(t)
 	want, _ := exec.Command("git", append([]string{"-C", root}, streamArgs(id)...)...).Output()
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "capture-limit")
 	_, err := CaptureGovernanceRawHistoryGitContextIn(FilesOrNative(store.FS), context.Background(), root, "capture-limit", int64(len(want)-1), streamArgs(id)...)
 	if !errors.Is(err, ErrStreamReadLimit) || errors.Is(err, errGovernanceReadViewBudget) {
@@ -278,7 +278,7 @@ func TestACapturedReadPastItsLimitLeavesTheViewComplete(t *testing.T) {
 func TestACaptureCutByTheSharedBudgetIsTheBudgets(t *testing.T) {
 	root, id := streamTestRepo(t)
 	want, _ := exec.Command("git", append([]string{"-C", root}, streamArgs(id)...)...).Output()
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "capture-shared")
 	// Leave less of the shared budget than the read returns, under a read
 	// limit that would hold it.
@@ -296,7 +296,7 @@ func TestACaptureCutByTheSharedBudgetIsTheBudgets(t *testing.T) {
 // charged, the bytes it captured on stderr included.
 func TestAFailedSpeculativeCaptureGivesBackItsCharge(t *testing.T) {
 	root, _ := streamTestRepo(t)
-	base, view := beginGovernanceReadView(Store{Root: root})
+	base, view := beginGovernanceReadView(ProjectRead{Root: root})
 	store := view.bindProducer(base, "speculative-failure")
 	view.operation.budgetMu.Lock()
 	before := view.operation.inputBytes

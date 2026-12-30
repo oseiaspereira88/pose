@@ -262,7 +262,7 @@ func readProjectDocument(root string) (map[string]json.RawMessage, error) {
 
 func layoutProjectInput(root string) (map[string]json.RawMessage, string, error) {
 	// The declaration reader's own contract: a regular file of at most
-	// 1 MiB (batch round 25, N8-ProjectRead).
+	// 1 MiB (batch round 25, N8-Store).
 	raw, err := readLayoutDeclaration(filepath.Join(root, ".pose", "project.json"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return map[string]json.RawMessage{}, "absent", nil
@@ -1519,9 +1519,10 @@ type LayoutMigrator struct {
 
 // LayoutFor resolves the writer lock on each acquisition because publishing
 // layout 2 changes the lock path before the barrier is installed.
-func LayoutFor(s Store) LayoutMigrator {
+func LayoutFor[S readInput](input S) LayoutMigrator {
+	s := projectRead(input)
 	return LayoutMigrator{root: s.Root, files: FilesOrNative(s.FS),
 		guard: func(op string, run func(LayoutMigrator) error) error {
-			return WithSingleGovernanceWriteGuard(s, op, func(guarded Store) error { return run(LayoutFor(guarded)) })
+			return WithSingleGovernanceWriteGuard(s, op, func(guarded ProjectRead) error { return run(LayoutFor(guarded)) })
 		}}
 }

@@ -13,14 +13,18 @@ type VerdictReader struct {
 	viewIntegrity func(func(DeliveryIntegrityGraph)) error
 }
 
-func Verdicts(s Store) VerdictReader {
+func Verdicts[S readInput](input S) VerdictReader {
+	return verdictsInWalk(projectRead(input), proofWalk{})
+}
+
+func verdictsInWalk(s ProjectRead, walk proofWalk) VerdictReader {
 	return VerdictReader{
 		root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
 		verify: func(run, proof string) (ReviewRunAssurance, error) {
-			return Provenance(s).VerifyReviewRunProof(run, proof)
+			return provenanceInWalk(s, walk).VerifyReviewRunProof(run, proof)
 		},
-		run: ReviewRuns(s).LoadProvenanceReviewRun, evidence: Evidence(s), bundles: Bundles(s),
-		scope:         func() scopeEvidence { return scopeEvidenceFor(s) },
+		run: ReviewRuns(s).LoadProvenanceReviewRun, evidence: Evidence(s), bundles: bundlesInWalk(s, walk),
+		scope:         func() scopeEvidence { return scopeEvidenceInWalk(s, walk) },
 		viewIntegrity: DeliveryFor(s).ViewDeliveryIntegrity,
 	}
 }
@@ -36,11 +40,15 @@ type BriefRenderer struct {
 	questions func(ReviewBundleScope) ([]AdjudicationQuestion, error)
 }
 
-func Briefs(s Store) BriefRenderer {
+func Briefs[S readInput](input S) BriefRenderer {
+	return briefsInWalk(projectRead(input), proofWalk{})
+}
+
+func briefsInWalk(s ProjectRead, walk proofWalk) BriefRenderer {
 	return BriefRenderer{
-		evidence: Evidence(s), bundles: Bundles(s), policy: ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy,
-		scope:     func() scopeEvidence { return scopeEvidenceFor(s) },
+		evidence: Evidence(s), bundles: bundlesInWalk(s, walk), policy: ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy,
+		scope:     func() scopeEvidence { return scopeEvidenceInWalk(s, walk) },
 		round:     func(b ReviewBundle) (ReviewRound, error) { return Rounds(s).ReviewRoundOf(b) },
-		questions: Verdicts(s).AdjudicationQuestions,
+		questions: verdictsInWalk(s, walk).AdjudicationQuestions,
 	}
 }

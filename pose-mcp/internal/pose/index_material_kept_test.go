@@ -21,7 +21,7 @@ func commitMaterialFixture(t *testing.T, root string) {
 // material's build is replaced by one that reads the file through the
 // operation's Files and counts its builds; unknown makes a build leave its
 // closure unknown.
-func keptMaterialFixture(t *testing.T) (Store, string, *int, *bool) {
+func keptMaterialFixture(t *testing.T) (ProjectRead, string, *int, *bool) {
 	t.Helper()
 	repo := func(body string) string {
 		root := t.TempDir()
@@ -58,12 +58,12 @@ func keptMaterialFixture(t *testing.T) (Store, string, *int, *bool) {
 		keptIndexMaterial.entries = map[string]keptMaterialEntry{}
 		keptIndexMaterial.Unlock()
 	})
-	return Store{Root: consumer, Federation: ProjectBinding{ProjectID: "proj.local", Resolver: &resolver}}, consumer, &builds, &unknown
+	return ProjectRead{Root: consumer, Federation: ProjectBinding{ProjectID: "proj.local", Resolver: &resolver}}, consumer, &builds, &unknown
 }
 
 // inOperation runs the material binding in a fresh read-view operation, as
 // one MCP call does, and returns the digest and the view it ran in.
-func inOperation(t *testing.T, store Store) (string, *governanceReadView) {
+func inOperation(t *testing.T, store ProjectRead) (string, *governanceReadView) {
 	t.Helper()
 	base, view := beginGovernanceReadView(store)
 	scoped := view.bindProducer(base, "review")
@@ -135,7 +135,7 @@ func TestIndexMaterialWithAnUnknownClosureIsNotKept(t *testing.T) {
 // federatedKeptFixture is a consumer whose spec and roadmap depend on a
 // foreign project's spec, built by the real federated builder; builds counts
 // them.
-func federatedKeptFixture(t *testing.T) (Store, string, string, *int) {
+func federatedKeptFixture(t *testing.T) (ProjectRead, string, string, *int) {
 	t.Helper()
 	local, foreign := t.TempDir(), t.TempDir()
 	for root, project := range map[string]string{local: "proj.local", foreign: "proj.foreign"} {
@@ -176,13 +176,13 @@ func federatedKeptFixture(t *testing.T) (Store, string, string, *int) {
 		keptIndexMaterial.entries = map[string]keptMaterialEntry{}
 		keptIndexMaterial.Unlock()
 	})
-	return Store{Root: local, FS: NativeFiles(), Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}, local, foreign, &builds
+	return ProjectRead{Root: local, FS: NativeFiles(), Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}, local, foreign, &builds
 }
 
 // coordinatorBinding asks a fresh coordinator operation over store for the
 // material binding of root, as an index check does, and returns the digest
 // and the operation.
-func coordinatorBinding(t *testing.T, store Store, root string) (string, *governanceReadViewOperation) {
+func coordinatorBinding(t *testing.T, store ProjectRead, root string) (string, *governanceReadViewOperation) {
 	t.Helper()
 	_, view := beginGovernanceReadView(store)
 	if view == nil || view.operation == nil {

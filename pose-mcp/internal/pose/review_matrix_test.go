@@ -10,7 +10,7 @@ import (
 
 func TestReviewMatrixAfterLayoutMigration(t *testing.T) {
 	root := relocationRepo(t)
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	commit := func(message string) string {
 		t.Helper()
 		reviewFixtureGit(t, root, "add", "-A")

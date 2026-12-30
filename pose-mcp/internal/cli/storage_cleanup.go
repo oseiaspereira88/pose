@@ -60,7 +60,7 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 				return 1
 			}
 		}
-		store := pose.Store{Root: root}
+		store := pose.ProjectRead{Root: root}
 		var failure string
 		switch {
 		case *restore:

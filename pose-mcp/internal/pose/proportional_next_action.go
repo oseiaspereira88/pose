@@ -183,8 +183,12 @@ type actionProjection struct {
 	checkResolution actionResolutionCheck
 }
 
-func actionProjectionFor(s Store) actionProjection {
-	return actionProjection{root: s.Root, files: FilesOrNative(s.FS), list: ActionHistoryFor(s).ListActionRequests,
+func actionProjectionFor(s ProjectRead) actionProjection {
+	return actionProjectionInWalk(s, proofWalk{})
+}
+
+func actionProjectionInWalk(s ProjectRead, walk proofWalk) actionProjection {
+	return actionProjection{root: s.Root, files: FilesOrNative(s.FS), list: actionHistoryInWalk(s, walk).ListActionRequests,
 		destinations: actionMaterialsFor(s).actionDestinations, policy: (DelegationSettings{Root: s.Root}).LoadDelegationPolicy,
 		availability: Delegations(s).DelegationAvailabilityOf, checkResolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).prepareActionResolutionAgainst}
 }

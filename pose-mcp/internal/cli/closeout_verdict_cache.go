@@ -81,7 +81,7 @@ func closeoutVerdictCachePath(root string) string {
 // published (batch review context-on-error); the index's current input
 // bindings stand for what the coordinator reads outside every scope (batch
 // review coordinator-closure).
-func closeoutVerdictContext(store pose.Store) string {
+func closeoutVerdictContext(store pose.ProjectRead) string {
 	root := store.Root
 	// Every shared input is read through the coordinator's audited view, so
 	// a change after this comparison reaches the final audit (batch review

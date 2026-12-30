@@ -62,7 +62,7 @@ var computedIndexFiles = map[string]bool{
 // did not catch (spec pose-upgrade-path-audit-fixes).
 func seedAbsentInstanceConfigIn(files posemodel.Files, dist fs.FS, target string, log func(english, portuguese string, a ...any)) {
 	seededComputedIndex := false
-	err := posemodel.WithSingleGovernanceWriteGuard(posemodel.Store{Root: target, FS: files}, "stack.seed", posemodel.GuardedFiles(func(root string, guarded posemodel.Files) error {
+	err := posemodel.WithSingleGovernanceWriteGuard(posemodel.ProjectRead{Root: target, FS: files}, "stack.seed", posemodel.GuardedFiles(func(root string, guarded posemodel.Files) error {
 		seededComputedIndex = seedAbsentInstanceConfigGuardedIn(guarded, dist, root, log)
 		return nil
 	}))
@@ -680,7 +680,7 @@ func shippedProfileIsCurrentSchema(raw []byte) bool {
 // migrateInstanceReviewPolicy upgrades existing schema-v1 review policies and
 // review profiles to schema-v2 in an idempotent manner.
 func migrateInstanceReviewPolicyIn(files posemodel.Files, dist fs.FS, target string, log func(english, portuguese string, a ...any)) {
-	store := posemodel.Store{Root: target, FS: files}
+	store := posemodel.ProjectRead{Root: target, FS: files}
 	if _, active := posemodel.ActiveGovernanceLease(store); active {
 		migrateInstanceReviewPolicyGuardedIn(store.FS, dist, store.Root, log)
 		return
@@ -851,7 +851,7 @@ func declaredProjectIdentity(target string) (string, string) {
 // delegation.json (schema 2) deterministically and removes the old file (spec
 // pose-delegation-surface R7). The preview of pose update shows both paths.
 func migrateDelegationPolicyIn(files posemodel.Files, target string, log func(english, portuguese string, a ...any)) {
-	store := posemodel.Store{Root: target, FS: files}
+	store := posemodel.ProjectRead{Root: target, FS: files}
 	if _, active := posemodel.ActiveGovernanceLease(store); active {
 		migrateDelegationPolicyGuardedIn(store.FS, store.Root, log)
 		return

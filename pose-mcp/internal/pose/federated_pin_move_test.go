@@ -26,7 +26,7 @@ func pinMoveManifest(trust string, deps ...FederatedDependency) *FederatedRoadma
 // pinMoveRepository is a dependency project whose spec alpha is committed
 // three times: sealed, with only a follow-up disposed, and with a changed
 // requirement. It returns the store that judges, and the three revisions.
-func pinMoveRepository(t *testing.T) (Store, [3]string) {
+func pinMoveRepository(t *testing.T) (ProjectRead, [3]string) {
 	t.Helper()
 	root := t.TempDir()
 	git := func(args ...string) string {
@@ -58,7 +58,7 @@ func pinMoveRepository(t *testing.T) (Store, [3]string) {
 		write("The engine shall do two things.", "[covered: other] F1: done elsewhere"),
 	}
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.engine": root}})}
-	return Store{Root: t.TempDir(), Federation: ProjectBinding{Resolver: &resolver}}, revs
+	return ProjectRead{Root: t.TempDir(), Federation: ProjectBinding{Resolver: &resolver}}, revs
 }
 
 // Spec pose-closed-scope-stands-over-a-moved-federated-pin, R1: a closed
@@ -107,7 +107,7 @@ func TestAMovedFederatedPinThatChangesTheCommitmentStales(t *testing.T) {
 			current := pinMoveManifest("t2")
 			change(&dep, current)
 			current.Dependencies = []FederatedDependency{dep}
-			if manifestReaderFor((Store{})).manifestStandsOver(sealed, current) {
+			if manifestReaderFor((ProjectRead{})).manifestStandsOver(sealed, current) {
 				t.Fatalf("a moved pin that changed the %s kept the closed scope approved", name)
 			}
 		})
@@ -119,7 +119,7 @@ func TestAMovedFederatedPinThatChangesTheCommitmentStales(t *testing.T) {
 func TestATrustPolicyChangeAloneStales(t *testing.T) {
 	sealed := pinMoveManifest("t1", pinMoveDependency("r1", "d1"))
 	current := pinMoveManifest("t2", pinMoveDependency("r1", "d1"))
-	if manifestReaderFor((Store{})).manifestStandsOver(sealed, current) {
+	if manifestReaderFor((ProjectRead{})).manifestStandsOver(sealed, current) {
 		t.Fatal("a changed trust policy with no moved dependency kept the closed scope approved")
 	}
 }
@@ -181,7 +181,7 @@ func TestASplitSpecDependencyIsComparedBySection(t *testing.T) {
 	r2 := write("one thing", "- [covered: other] F1")
 	r3 := write("two things", "- [covered: other] F1")
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.engine": root}})}
-	store := Store{Root: t.TempDir(), Federation: ProjectBinding{Resolver: &resolver}}
+	store := ProjectRead{Root: t.TempDir(), Federation: ProjectBinding{Resolver: &resolver}}
 	if !manifestReaderFor(store).manifestStandsOver(pinMoveManifest("t1", pinMoveDependency(r1, "d1")), pinMoveManifest("t2", pinMoveDependency(r2, "d2"))) {
 		t.Fatal("a split spec whose Final Report alone changed unapproved the closed scope")
 	}

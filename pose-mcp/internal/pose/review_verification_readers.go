@@ -18,16 +18,22 @@ type verificationReport struct {
 	round     func(ReviewBundle) (ReviewRound, error)
 }
 
-func Verification(s Store) BundleVerifier {
+func Verification[S readInput](input S) BundleVerifier {
+	return verifierInWalk(projectRead(input), proofWalk{})
+}
+
+func verifierInWalk(s ProjectRead, walk proofWalk) BundleVerifier {
 	return BundleVerifier{begin: func(at *time.Time) verificationReport {
 		current := s
+		walk := walk
 		if at != nil {
 			current = atReviewTime(current, *at)
+			walk.reuse = nil
 		}
-		current = reviewOperation(WithReviewInventory(current))
+		current, walk = reviewOperation(WithReviewInventory(current), walk)
 		return verificationReport{
-			root: current.Root, check: verificationFor(current).verifyReviewBundle,
-			assurance: Assurances(current).DescribeReviewAssurance, attempts: attemptLedgerFor(current),
+			root: current.Root, check: verificationInWalk(current, walk).verifyReviewBundle,
+			assurance: assurancesInWalk(current, walk).DescribeReviewAssurance, attempts: attemptLedgerFor(current),
 			round: Rounds(current).ReviewRoundOf,
 		}
 	}}
@@ -45,12 +51,12 @@ type verificationTraversal struct {
 	verify verificationReader
 }
 
-func verificationFor(s Store) bundleVerification {
+func verificationInWalk(s ProjectRead, walk proofWalk) bundleVerification {
 	return bundleVerification{
-		root: s.Root, federated: s.Federation.Resolver != nil, onReviewVerify: s.review.onVerify,
+		root: s.Root, federated: s.Federation.Resolver != nil, onReviewVerify: s.capture.policy.onVerify,
 		begin: func() verificationTraversal {
-			op := reviewOperation(s)
-			return verificationTraversal{state: op.review.reuse, verify: receiptReaderFor(op).proportionalReviewVerification}
+			op, walk := reviewOperation(s, walk)
+			return verificationTraversal{state: walk.reuse, verify: receiptReaderFor(op, walk).proportionalReviewVerification}
 		},
 	}
 }
@@ -72,15 +78,15 @@ type proportionalVerification struct {
 	lifecycle      scopeLifecycle
 }
 
-func proportionalFor(s Store) proportionalVerification {
+func proportionalFor(s ProjectRead, walk proofWalk) proportionalVerification {
 	return proportionalVerification{
-		compute:  bundleChecksFor(s).computeReviewVerification,
-		child:    verificationFor(s).verifyReviewBundle,
+		compute:  bundleChecksFor(s, walk).computeReviewVerification,
+		child:    verificationInWalk(s, walk).verifyReviewBundle,
 		settings: ReviewSettingsFor(s.Root, s.FS), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s.Root, s.FS),
-		policy: CloseoutPolicyFor(s), resolver: s.Federation.Resolver, project: s.Federation.ProjectID,
-		milestone: AcceptanceFor(s).FederatedMilestoneAcceptance, roadmap: AcceptanceFor(s).FederatedRoadmapAcceptance,
-		members: closeoutMembersFor(s), receiptStands: receiptReaderFor(s).receiptStandsFor,
-		lifecycle: scopeLifecycleFor(s),
+		policy: closeoutPolicyInWalk(s, walk), resolver: s.Federation.Resolver, project: s.Federation.ProjectID,
+		milestone: acceptanceInWalk(s, walk).FederatedMilestoneAcceptance, roadmap: acceptanceInWalk(s, walk).FederatedRoadmapAcceptance,
+		members: closeoutMembersInWalk(s, walk), receiptStands: receiptReaderFor(s, walk).receiptStandsFor,
+		lifecycle: scopeLifecycleInWalk(s, walk),
 	}
 }
 
@@ -98,12 +104,12 @@ type bundleChecks struct {
 	validate  attestationValidator
 }
 
-func bundleChecksFor(s Store) bundleChecks {
+func bundleChecksFor(s ProjectRead, walk proofWalk) bundleChecks {
 	return bundleChecks{
-		settings: ReviewSettingsFor(s.Root, s.FS), archive: ReviewArchiveFor(s), check: ReviewChecks(s).ReviewCheck,
-		lifecycle: scopeLifecycleFor(s), inputs: bundleInputsFor(s).currentReviewInputs, resolver: s.Federation.Resolver,
-		standing: reviewStandingFor(s), manifest: manifestReaderFor(s), approval: approvalEvidenceFor(s),
-		runs: ReviewRuns(s), validate: attestationChecksFor(s).validateBundleAttestationWith,
+		settings: ReviewSettingsFor(s.Root, s.FS), archive: ReviewArchiveFor(s), check: reviewChecksInWalk(s, walk).ReviewCheck,
+		lifecycle: scopeLifecycleInWalk(s, walk), inputs: bundleInputsInWalk(s, walk).currentReviewInputs, resolver: s.Federation.Resolver,
+		standing: reviewStandingInWalk(s, walk), manifest: manifestReaderInWalk(s, walk), approval: approvalEvidenceFor(s),
+		runs: ReviewRuns(s), validate: attestationChecksInWalk(s, walk).validateBundleAttestationWith,
 	}
 }
 
@@ -117,11 +123,18 @@ type attestationChecks struct {
 	reuse     func() reviewReuseEvaluator
 }
 
-func attestationChecksFor(s Store) attestationChecks {
+func attestationChecksFor(s ProjectRead) attestationChecks {
+	return attestationChecksInWalk(s, proofWalk{})
+}
+
+func attestationChecksInWalk(s ProjectRead, walk proofWalk) attestationChecks {
 	return attestationChecks{
-		root: s.Root, files: FilesOrNative(s.FS), begin: func() attestationChecks { return attestationChecksFor(reviewOperation(s)) },
-		authority: attestationAuthorityFor(s), members: closeoutMembersFor(s), integrity: DeliveryFor(s).GetDeliveryIntegrity,
+		root: s.Root, files: FilesOrNative(s.FS), begin: func() attestationChecks {
+			op, child := reviewOperation(s, walk)
+			return attestationChecksInWalk(op, child)
+		},
+		authority: attestationAuthorityInWalk(s, walk), members: closeoutMembersInWalk(s, walk), integrity: DeliveryFor(s).GetDeliveryIntegrity,
 		// Reused criteria recursively validate the evidence that supports them.
-		reuse: func() reviewReuseEvaluator { return reuseFor(s) },
+		reuse: func() reviewReuseEvaluator { return reuseInWalk(s, walk) },
 	}
 }

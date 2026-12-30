@@ -62,7 +62,7 @@ type materialSource struct {
 	build func() (IndexFederatedMaterial, error)
 }
 
-func materialSourceFor(s Store) materialSource {
+func materialSourceFor(s ProjectRead) materialSource {
 	return materialSource{root: s.Root, files: FilesOrNative(s.FS), build: func() (IndexFederatedMaterial, error) { return BuildIndexFederatedMaterialIn(s) }}
 }
 

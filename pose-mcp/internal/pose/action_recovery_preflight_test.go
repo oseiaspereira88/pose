@@ -48,7 +48,7 @@ func (f *recoveryFaultFiles) syncActionJournal(file *os.File) error {
 	}
 	return nil
 }
-func recoveryPrepared(t *testing.T, s Store, v ActionRequestView) ActionRequest {
+func recoveryPrepared(t *testing.T, s ProjectRead, v ActionRequestView) ActionRequest {
 	t.Helper()
 	r := decisionRequest()
 	r.Question = "Materially revised delivery question"

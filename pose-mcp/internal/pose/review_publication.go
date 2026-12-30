@@ -10,8 +10,12 @@ type BundlePreparation struct {
 }
 
 // Bundles selects the operation's inputs and archive without a write guard.
-func Bundles(s Store) BundlePreparation {
-	return BundlePreparation{inputs: bundleInputsFor(s).currentReviewInputs, resolver: s.Federation.Resolver, listBundles: ReviewArchiveFor(s).ListReviewBundles}
+func Bundles[S readInput](input S) BundlePreparation {
+	return bundlesInWalk(projectRead(input), proofWalk{})
+}
+
+func bundlesInWalk(s ProjectRead, walk proofWalk) BundlePreparation {
+	return BundlePreparation{inputs: bundleInputsInWalk(s, walk).currentReviewInputs, resolver: s.Federation.Resolver, listBundles: ReviewArchiveFor(s).ListReviewBundles}
 }
 
 // BundleSealer publishes immutable review subjects and records their identity.
@@ -26,7 +30,8 @@ type BundleSealer struct {
 }
 
 // Sealer rebinds every read and publication to the guarded project.
-func Sealer(s Store) BundleSealer {
+func Sealer[S readInput](input S) BundleSealer {
+	s := projectRead(input)
 	bundles := Bundles(s)
 	return BundleSealer{
 		evidence:       Evidence(s),
@@ -56,14 +61,18 @@ type AttestationWriter struct {
 
 // Attestations keeps the preview separate from the writer that rereads the
 // envelope and checks its project set while holding the governance locks.
-func Attestations(s Store) AttestationWriter {
-	writes := reviewWritesFor(s)
+func Attestations[S readInput](input S) AttestationWriter {
+	return attestationsInWalk(projectRead(input), proofWalk{})
+}
+
+func attestationsInWalk(s ProjectRead, walk proofWalk) AttestationWriter {
+	writes := reviewWritesInWalk(s, walk)
 	return AttestationWriter{
 		evidence:       Evidence(s),
-		preparation:    reviewPreparationFor(s),
-		reviewTime:     s.review.at,
+		preparation:    reviewPreparationInWalk(s, walk),
+		reviewTime:     s.capture.policy.at,
 		loadRun:        ReviewRuns(s).LoadProvenanceReviewRun,
-		verifyProof:    Provenance(s).VerifyReviewRunProofForReading,
+		verifyProof:    provenanceInWalk(s, walk).VerifyReviewRunProofForReading,
 		recordActivity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt,
 		projects:       writes.reviewAttestationProjectSet,
 		guard: func(operation string, att ReviewAttestation, publish func(AttestationWriter) error) error {

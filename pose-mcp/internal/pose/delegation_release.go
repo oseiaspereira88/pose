@@ -354,12 +354,15 @@ type reservationHistory struct {
 	inventory            *reviewInventoryBudget
 }
 
-func reservationHistoryFor(s Store) reservationHistory {
+func reservationHistoryFor(s ProjectRead) reservationHistory { return historySource(s).reservations() }
+
+func (s runHistorySource) reservations() reservationHistory {
+	runs := reviewRunsForScan(s, nil)
 	return reservationHistory{
-		listDelegationActive: (DelegationActivity{Root: s.Root}).ListDelegationActive,
-		readReviewRuns:       ReviewRuns(s).ReadReviewRuns,
-		root:                 s.Root,
-		files:                FilesOrNative(s.FS),
-		inventory:            s.capture.inventory,
+		listDelegationActive: (DelegationActivity{Root: s.ledger.root}).ListDelegationActive,
+		readReviewRuns:       runs.ReadReviewRuns,
+		root:                 s.ledger.root,
+		files:                s.ledger.files,
+		inventory:            s.inventory,
 	}
 }

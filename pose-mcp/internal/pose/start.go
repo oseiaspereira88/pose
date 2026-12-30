@@ -453,19 +453,23 @@ type StartReader struct {
 	warnings     func(string) []string
 }
 
-func Starts(s Store) StartReader {
+func Starts[S readInput](input S) StartReader {
+	return startsInWalk(projectRead(input), proofWalk{})
+}
+
+func startsInWalk(s ProjectRead, walk proofWalk) StartReader {
 	return StartReader{
 		root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
 		settings: ReviewSettingsFor(s.Root, s.FS), loadSettings: SettingsReader(s).Load,
-		readiness: ReadinessFor(s).SpecReadiness, restrictions: EffectsFor(s).GovernedEffectRestrictions,
+		readiness: readinessInWalk(s, walk).SpecReadiness, restrictions: effectsInWalk(s, walk).GovernedEffectRestrictions,
 		reviewPlan: func(ref string) (ReviewPlan, error) {
 			current := s
 			if current.capture.snapshots.index == nil {
 				current = PinIndexes(current)
 			}
-			return ReviewPlans(current).ReviewPlan(ref)
+			return reviewPlansInWalk(current, walk).ReviewPlan(ref)
 		},
-		warnings: Progress(s).StartWarnings,
+		warnings: progressInWalk(s, walk).StartWarnings,
 	}
 }
 
@@ -477,6 +481,7 @@ type StartWriter struct {
 	activity activityRecorder
 }
 
-func StartWrites(s Store) StartWriter {
-	return StartWriter{activity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt, guard: guardedService(s, func(guarded Store) startRecords { return startJournal(Starts(guarded)) })}
+func StartWrites[S readInput](input S) StartWriter {
+	s := projectRead(input)
+	return StartWriter{activity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt, guard: guardedService(s, func(guarded ProjectRead) startRecords { return startJournal(Starts(guarded)) })}
 }

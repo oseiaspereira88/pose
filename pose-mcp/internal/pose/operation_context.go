@@ -42,17 +42,22 @@ type readSnapshots struct {
 // readCapture keeps the inventory allowance with the view that owns it.
 // Multiple coordinators can adopt the same allowance for a single operation.
 type readCapture struct {
+	policy    proofPolicy
 	snapshots readSnapshots
 	memoHits  *atomic.Int64
 	view      *reviewOperationView
 	inventory *reviewInventoryBudget
 }
 
-func (c readCapture) withInventory(files Files) readCapture {
-	if c.inventory != nil && operationRetired(files, c.view) {
-		c.inventory = nil
+func inventoryForRead(files Files, view *reviewOperationView, inventory *reviewInventoryBudget) *reviewInventoryBudget {
+	if inventory != nil && operationRetired(files, view) {
+		inventory = nil
 	}
-	c.inventory = reviewInventory(files, c.inventory)
+	return reviewInventory(files, inventory)
+}
+
+func (c readCapture) withInventory(files Files) readCapture {
+	c.inventory = inventoryForRead(files, c.view, c.inventory)
 	return c
 }
 
@@ -64,7 +69,8 @@ func (c *readCapture) adoptInventory(files Files) {
 
 // WithMemoHits shares a counter across the command's read views. The
 // resident memo never owns the counter and a new command supplies its own.
-func WithMemoHits(s Store, hits *atomic.Int64) Store {
+func WithMemoHits[S readInput](input S, hits *atomic.Int64) ProjectRead {
+	s := projectRead(input)
 	s.capture.memoHits = hits
 	return s
 }
@@ -78,10 +84,17 @@ func (b ProjectBinding) withSpecSnapshots() ProjectBinding {
 	return b
 }
 
-// A fresh observation retires the diagnostic cache and trace. The ancestry
-// still belongs to the caller's dependency walk and prevents recursive proof.
-type closeoutContext struct {
-	ancestors  []string
+// Only the clock, observer and cycle boundary survive a fresh observation.
+type proofPolicy struct {
+	at        *time.Time
+	onVerify  func(string)
+	ancestors []string
+}
+
+// A walk belongs to one verification branch. Pass it explicitly only to
+// proof constructors. Producers and guarded callbacks cannot inherit it.
+type proofWalk struct {
+	reuse      *reviewReuseTraversal
 	diagnostic diagnosticContext
 }
 
@@ -92,27 +105,38 @@ type readContinuation struct {
 	files     Files
 	inventory *reviewInventoryBudget
 	memoHits  *atomic.Int64
-	at        *time.Time
-	onVerify  func(string)
-	ancestors []string
+	policy    proofPolicy
 }
 
-func continuationFor(s Store) readContinuation {
+func continuationFor(s ProjectRead) readContinuation {
 	return readContinuation{
 		files: s.FS, inventory: s.capture.inventory, memoHits: s.capture.memoHits,
-		at: s.review.at, onVerify: s.review.onVerify, ancestors: s.closeout.ancestors,
+		policy: s.capture.policy,
 	}
 }
 
-func (c readContinuation) begin(root string, binding ProjectBinding) (Store, *governanceReadView) {
+func (c readContinuation) begin(root string, binding ProjectBinding) (ProjectRead, *governanceReadView) {
 	return beginGovernanceReadView(c.store(root, binding))
 }
 
-func (c readContinuation) store(root string, binding ProjectBinding) Store {
-	return Store{
+func (c readContinuation) store(root string, binding ProjectBinding) ProjectRead {
+	return ProjectRead{
 		Root: root, FS: c.files, Federation: binding,
-		capture:  readCapture{inventory: c.inventory, memoHits: c.memoHits},
-		review:   reviewContext{at: c.at, onVerify: c.onVerify},
-		closeout: closeoutContext{ancestors: c.ancestors},
+		capture: readCapture{inventory: c.inventory, memoHits: c.memoHits, policy: c.policy},
+	}
+}
+
+// readInput is closed to prevent callers from substituting a resolver or
+// reconstructing a captured read from only its filesystem.
+type readInput interface{ Store | ProjectRead }
+
+func projectRead[S readInput](input S) ProjectRead {
+	switch s := any(input).(type) {
+	case Store:
+		return ProjectRead{Root: s.Root, FS: s.FS}
+	case ProjectRead:
+		return s
+	default:
+		panic("unreachable read input")
 	}
 }

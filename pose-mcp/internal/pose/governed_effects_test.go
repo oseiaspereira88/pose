@@ -9,7 +9,7 @@ import (
 
 // Spec pose-governed-effect-enforcement.
 
-func adoptAgencyReadiness(t *testing.T, s Store, extra string) {
+func adoptAgencyReadiness(t *testing.T, s ProjectRead, extra string) {
 	t.Helper()
 	policy := `{"schema_version":2,"enabled":false,"profiles":{"spec":"spec-closeout@1"},"agency_readiness_version":1` + extra + `}`
 	if err := os.WriteFile(filepath.Join(s.Root, ".pose/policy/review.json"), []byte(policy), 0o644); err != nil {

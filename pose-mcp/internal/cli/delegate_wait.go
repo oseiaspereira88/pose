@@ -365,7 +365,7 @@ wait:
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the detached run ended without handing back its attempt (an attempt it reserved is listed by pose delegate ls); its log ("+rel+") ends with:\n", "o run destacado terminou sem devolver a tentativa (uma tentativa que ele reservou aparece em pose delegate ls); o log ("+rel+") termina com:\n")+strings.TrimSpace(string(tail))))
 	}
 	records := posemodel.InstanceRel(root, "review-runs/")
-	if posemodel.Evidence((posemodel.Store{Root: root})).WritesKeyedEvidence() {
+	if posemodel.Evidence((posemodel.ProjectRead{Root: root})).WritesKeyedEvidence() {
 		// A run is kept in its bundle's directory (spec
 		// pose-evidence-ledgers-keyed-by-scope R1).
 		records = posemodel.KeyedEvidenceRoot + "/"
@@ -395,7 +395,7 @@ wait:
 // delegateAttemptReserved reports whether a run reserved attempt: it is
 // running or recorded.
 func delegateAttemptReserved(root, attempt string) bool {
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	if (posemodel.DelegationActivity{Root: store.Root}).DelegationActiveMarkerExists(attempt) {
 		return true
 	}
@@ -453,7 +453,7 @@ func cmdDelegateWait(root string, args []string, stdout, stderr io.Writer) int {
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, "wait", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate wait <run> [--timeout <d>] [--json]")
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	var deadline time.Time
 	if f.timeout > 0 {
 		deadline = core.SystemClock().Now().Add(f.timeout)

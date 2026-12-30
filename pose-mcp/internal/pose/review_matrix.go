@@ -127,7 +127,7 @@ type reviewMaterial struct {
 	readRelocations func() ([]RelocationEntry, error)
 }
 
-func reviewMaterialFor(s Store) reviewMaterial {
+func reviewMaterialFor(s ProjectRead) reviewMaterial {
 	ledger := Evidence(s)
 	return reviewMaterial{
 		root: s.Root, files: FilesOrNative(s.FS),

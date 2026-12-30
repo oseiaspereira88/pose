@@ -53,23 +53,23 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 	t.Run("the replacement is valid", func(t *testing.T) {
 		root, pose := settingsRoot(t)
 		os.WriteFile(filepath.Join(pose, "policy", settingapi.SettingsPolicyFile), []byte(replacement), 0o644)
-		if _, err := SettingsReader(Store{Root: root, FS: nil}).Load(); err != nil {
+		if _, err := SettingsReader(ProjectRead{Root: root, FS: nil}).Load(); err != nil {
 			t.Fatalf("the replacement body does not load: %v", err)
 		}
 	})
 	t.Run("native settings", func(t *testing.T) {
 		root, pose := settingsRoot(t)
 		swapped := swapOnce(t, pose, "policy", "elsewhere")
-		if _, err := SettingsReader(Store{Root: root, FS: nil}).Load(); err == nil || !*swapped {
+		if _, err := SettingsReader(ProjectRead{Root: root, FS: nil}).Load(); err == nil || !*swapped {
 			t.Fatal("R4: settings were loaded from a directory swapped after its check")
 		}
 	})
 	t.Run("governed settings", func(t *testing.T) {
 		root, pose := settingsRoot(t)
-		base, view := beginGovernanceReadView(Store{Root: root})
+		base, view := beginGovernanceReadView(ProjectRead{Root: root})
 		files := FilesOrNative(view.bindProducer(base, "io9-settings").FS)
 		swapped := swapOnce(t, pose, "policy", "elsewhere")
-		if _, err := SettingsReader(Store{Root: root, FS: files}).Load(); err == nil || !*swapped {
+		if _, err := SettingsReader(ProjectRead{Root: root, FS: files}).Load(); err == nil || !*swapped {
 			t.Fatalf("R4: governed settings were loaded from a directory swapped after its check (swapped %v)", *swapped)
 		}
 	})
@@ -86,7 +86,7 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 		os.MkdirAll(filepath.Join(runs, "copy"), 0o755)
 		os.WriteFile(filepath.Join(runs, "copy", "transcript.log"), body, 0o644)
 		swapOnce(t, runs, "r1", "copy")
-		if problem := runTranscriptsFor((Store{Root: root})).checkReviewRunTranscript(run); problem == "" {
+		if problem := runTranscriptsFor((ProjectRead{Root: root})).checkReviewRunTranscript(run); problem == "" {
 			t.Fatal("R4: a transcript was verified through a directory swapped after its check")
 		}
 	})
@@ -100,7 +100,7 @@ func TestConsumersRefuseADirectorySwappedAfterItsCheck(t *testing.T) {
 			os.MkdirAll(filepath.Join(runs, d), 0o755)
 			os.WriteFile(filepath.Join(runs, d, "transcript.log"), body, 0o644)
 		}
-		base, view := beginGovernanceReadView(Store{Root: root})
+		base, view := beginGovernanceReadView(ProjectRead{Root: root})
 		governed := view.bindProducer(base, "io9-transcript")
 		swapped := swapOnce(t, runs, "r1", "copy")
 		if problem := runTranscriptsFor(governed).checkReviewRunTranscript(run); problem == "" || !*swapped {

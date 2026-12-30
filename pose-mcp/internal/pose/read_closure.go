@@ -89,7 +89,8 @@ type ClosureReader struct {
 	inventory *reviewInventoryBudget
 }
 
-func ReadClosures(s Store) ClosureReader {
+func ReadClosures[S readInput](input S) ClosureReader {
+	s := projectRead(input)
 	return ClosureReader{files: FilesOrNative(s.FS), inventory: s.capture.inventory}
 }
 
