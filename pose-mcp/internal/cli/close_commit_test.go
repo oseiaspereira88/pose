@@ -513,7 +513,7 @@ func TestASkippedValidationClaimsNoResults(t *testing.T) {
 	for _, skipped := range []bool{true, false} {
 		checkpoint := posemodel.CloseoutCheckpoint{SchemaVersion: posemodel.CloseoutCheckpointSchemaVersion, Scope: "spec:alpha", StartedAt: "2026-12-12T00:00:00Z", PlanDigest: "sha256:00"}
 		var result posemodel.OperationResult
-		recordCloseOutputs(store, root, &checkpoint, &result, skipped)
+		recordCloseOutputs(posemodel.Checkpoints(store), root, &checkpoint, &result, skipped)
 		_, claimed := checkpoint.OutputDigests[".pose/results/delivery-validation.json"]
 		if claimed == skipped {
 			t.Fatalf("C11Results: evidence skipped=%v, results claimed=%v", skipped, claimed)

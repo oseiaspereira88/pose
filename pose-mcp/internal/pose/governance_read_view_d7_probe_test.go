@@ -247,7 +247,7 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 				var metadata *ReadViewMetadata
 				var approved, fresh, terminal bool
 				if gate == "review" {
-					value, err := withGovernanceReviewReadView(store, "review", func(s Store) (ReviewEvaluation, error) {
+					value, err := withGovernanceReviewReadView(store, "review", func(s Store) Store { return s }, func(s Store) (ReviewEvaluation, error) {
 						result, err := ReviewChecks(s).ReviewCheck("spec:backend")
 						inject(s)
 						return result, err
@@ -257,7 +257,7 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 					}
 					metadata, approved, fresh = value.ReadView, value.Approved, value.Fresh
 				} else {
-					value, err := withGovernanceReviewReadView(store, "closeout", func(s Store) (CloseoutState, error) {
+					value, err := withGovernanceReviewReadView(store, "closeout", func(s Store) Store { return s }, func(s Store) (CloseoutState, error) {
 						result, err := Closeouts(s).getCloseoutState("spec:backend", true)
 						inject(s)
 						return result, err

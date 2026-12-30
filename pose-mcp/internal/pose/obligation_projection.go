@@ -1259,8 +1259,8 @@ func projectCloseoutObligations(store Store, project, scope string, specs []Spec
 		milestoneCoverage := *coverage["closeout"]
 		var checks sync.WaitGroup
 		checks.Go(func() {
-			withDoctorCloseoutMemo(shared, func(query Store) {
-				reached, milestoneErr = ObligationsFor(query).milestoneReachedObligations(project, scope, &milestoneCoverage)
+			withDoctorCloseoutMemo(shared, ObligationsFor, func(query ObligationReader) {
+				reached, milestoneErr = query.milestoneReachedObligations(project, scope, &milestoneCoverage)
 			})
 		})
 		items, err = closeoutProjectionFor(shared).closeoutObligations(project, specs, coverage, assurance)

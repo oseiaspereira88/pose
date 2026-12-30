@@ -96,13 +96,22 @@ type reviewCheckView struct {
 	records   ReviewRecords
 }
 
+type auditedReview struct {
+	check  func(string) (ReviewEvaluation, error)
+	attach func(*ReviewEvaluation)
+}
+
+func auditedReviewFor(s Store) auditedReview {
+	return auditedReview{check: ReviewChecks(s).reviewCheck, attach: evaluationAssuranceFor(s).attachEvaluationAssurance}
+}
+
 func ReviewChecks(base Store) ReviewChecker {
 	return ReviewChecker{
 		audited: func(ref string) (ReviewEvaluation, error) {
-			return withGovernanceReviewReadView(base, "review", func(store Store) (ReviewEvaluation, error) {
-				eval, err := ReviewChecks(store).reviewCheck(ref)
+			return withGovernanceReviewReadView(base, "review", auditedReviewFor, func(reader auditedReview) (ReviewEvaluation, error) {
+				eval, err := reader.check(ref)
 				if err == nil {
-					evaluationAssuranceFor(store).attachEvaluationAssurance(&eval)
+					reader.attach(&eval)
 				}
 				return eval, err
 			}, applyReviewReadView)

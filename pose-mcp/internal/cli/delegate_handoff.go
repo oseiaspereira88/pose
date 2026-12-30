@@ -98,7 +98,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	} else if !recorded {
 		// A named agent is held to the floor and opt-in a routed one is,
 		// before a new continuation is dispatched (batch round 26, N32).
-		if err := handoffAgentReachesFloor(store, *latest, agent); err != nil {
+		if err := handoffAgentReachesFloor(store.Root, posemodel.Evidence(store), *latest, agent); err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "handoff", 2, err)
 		}
 	}
@@ -132,7 +132,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	}
 	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
-	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store.Root, posemodel.Conclusions(store), run, err, stdout, stderr)
 	delegateTerminalHook(store.Root, run, err, stdout, stderr, "handoff")
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, "handoff", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
@@ -145,23 +145,23 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 
 // handoffAgentReachesFloor refuses a named handoff agent that cannot reach
 // the floor the prior dispatch's opt-in and the plan require.
-func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, agent string) error {
-	policy, _, _, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
+func handoffAgentReachesFloor(root string, ledger posemodel.EvidenceLedger, prior posemodel.ReviewRun, agent string) error {
+	policy, _, _, err := (posemodel.DelegationSettings{Root: root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
-	bundle, err := posemodel.Evidence(store).LoadReviewBundle(prior.BundleID)
+	bundle, err := ledger.LoadReviewBundle(prior.BundleID)
 	if err != nil {
 		return err
 	}
-	impl, _, err := (posemodel.DelegationSettings{Root: store.Root}).RoutingImplementation(bundle, policy, prior.Lead)
+	impl, _, err := (posemodel.DelegationSettings{Root: root}).RoutingImplementation(bundle, policy, prior.Lead)
 	if err != nil {
 		return err
 	}
 	if why := signedReviewExecutionMissing(bundle, runBriefKind(prior)); why != "" {
 		return errors.New(why)
 	}
-	return handoffAgentCheck(store.Root, bundle.Payload.Plan, impl, policy, prior.Independence, agent)
+	return handoffAgentCheck(root, bundle.Payload.Plan, impl, policy, prior.Independence, agent)
 }
 
 // handoffAgentCheck refuses agent for a handoff of plan when it cannot reach
@@ -275,7 +275,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 		return nil
 	}
 	if latest.Purpose == posemodel.DelegationPurposeTask {
-		return delegateTaskNextActions(store, a, *latest)
+		return delegateTaskNextActions(store.Root, posemodel.Delegations(store), a, *latest)
 	}
 	reason := func(err error) string { return strings.TrimPrefix(err.Error(), "pose: ") }
 	var actions []delegateNextAction

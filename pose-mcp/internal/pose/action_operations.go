@@ -78,8 +78,6 @@ func ActionWrites(s Store) ActionWriter {
 				return run(guardedActions{actionInputs: actionInputsFor(guarded), journal: actionJournalFor(guarded), dispatch: actionDispatchFor(guarded)})
 			})
 		},
-		guardJournal: func(operation string, run func(actionJournal) error) error {
-			return withGovernanceWriteGuard(s, operation, func(guarded Store) error { return run(actionJournalFor(guarded)) })
-		},
+		guardJournal: guardedService(s, actionJournalFor),
 	}
 }

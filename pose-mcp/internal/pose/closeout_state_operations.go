@@ -30,8 +30,8 @@ type closeoutView struct {
 func Closeouts(base Store) CloseoutReader {
 	return CloseoutReader{
 		audited: func(ref string) (CloseoutState, error) {
-			return withGovernanceReviewReadView(base, "closeout", func(store Store) (CloseoutState, error) {
-				return Closeouts(store).getCloseoutState(ref, true)
+			return withGovernanceReviewReadView(base, "closeout", Closeouts, func(reader CloseoutReader) (CloseoutState, error) {
+				return reader.getCloseoutState(ref, true)
 			}, func(state *CloseoutState, metadata *ReadViewMetadata, audit governanceReadViewAudit) {
 				applyCloseoutReadView(state, metadata, ref, audit)
 			})

@@ -561,8 +561,8 @@ func ignoredRecordsAdvice(ignored []string) string {
 
 // recordsCommitHint names the command that commits uncommitted review records
 // when they are all that keeps a close from planning (R1).
-func recordsCommitHint(store posemodel.Store, root, ref string) string {
-	paths, err := posemodel.CloseoutPlans(store).CloseoutBlockingChanges(ref)
+func recordsCommitHint(reader posemodel.CloseoutPlanner, root, ref string) string {
+	paths, err := reader.CloseoutBlockingChanges(ref)
 	if err != nil || len(paths) == 0 {
 		return ""
 	}

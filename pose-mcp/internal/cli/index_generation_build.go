@@ -175,7 +175,7 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (index.Build, e
 			return index.Build{}, &index.BuildFailure{Code: "index-input-unknown", Message: "required index input has no binding: " + name}
 		}
 	}
-	retainPublishedIndexSource(store, material.SpecDependencyResolutions, specGraph, encoded, inputs)
+	retainPublishedIndexSource(store.Root, store.FS, store.Federation.ProjectID, material.SpecDependencyResolutions, specGraph, encoded, inputs)
 	return index.Build{
 		Encoded: encoded, Inputs: inputs, Projects: material.Projects, ReferencedProjects: material.ReferencedProjects,
 		RequiresPrimaryRevision: material.RequiresPrimaryRevision, Specs: len(specs), Roadmaps: len(roadmapMap),
@@ -187,13 +187,13 @@ func (op *patchRead) buildIndexGenerationIn(store posepkg.Store) (index.Build, e
 // recorded if rebuilding at that revision would reproduce every file and input.
 // The normal output is already encoded. Only the temporary graph shares these
 // resolution slices, and no foreign or redirected observation is rewritten.
-func retainPublishedIndexSource(store posepkg.Store, resolutions map[string][]posepkg.ArtifactResolution, graph any, encoded map[string][]byte, inputs map[string]string) {
+func retainPublishedIndexSource(root string, files posepkg.Files, project string, resolutions map[string][]posepkg.ArtifactResolution, graph any, encoded map[string][]byte, inputs map[string]string) {
 	var local []*posepkg.ArtifactResolution
 	var head string
 	for _, deps := range resolutions {
 		for i := range deps {
 			dep := &deps[i]
-			if !dep.Resolved || dep.Identity.Project != store.Federation.ProjectID || dep.Redirected || dep.CanonicalIdentity != nil || dep.Revision == "" {
+			if !dep.Resolved || dep.Identity.Project != project || dep.Redirected || dep.CanonicalIdentity != nil || dep.Revision == "" {
 				continue
 			}
 			if head != "" && dep.Revision != head {
@@ -203,7 +203,7 @@ func retainPublishedIndexSource(store posepkg.Store, resolutions map[string][]po
 			local = append(local, dep)
 		}
 	}
-	parent, published := posepkg.IndexPublicationSourceIn(store.FS, store.Root, head)
+	parent, published := posepkg.IndexPublicationSourceIn(files, root, head)
 	if parent == "" {
 		return
 	}

@@ -52,9 +52,33 @@ type materialRead struct {
 
 // indexMaterialCompute, when set, replaces the build of the material; tests
 // use it to count calls.
-var indexMaterialCompute func(Store) (IndexFederatedMaterial, error)
+var indexMaterialCompute func(materialSource) (IndexFederatedMaterial, error)
 
 const keptMaterialProducer = "index-material"
+
+type materialSource struct {
+	root  string
+	files Files
+	build func() (IndexFederatedMaterial, error)
+}
+
+func materialSourceFor(s Store) materialSource {
+	return materialSource{root: s.Root, files: FilesOrNative(s.FS), build: func() (IndexFederatedMaterial, error) { return BuildIndexFederatedMaterialIn(s) }}
+}
+
+func (source materialSource) digest() (string, bool) {
+	var material IndexFederatedMaterial
+	var err error
+	if indexMaterialCompute != nil {
+		material, err = indexMaterialCompute(source)
+	} else {
+		material, err = source.build()
+	}
+	if err != nil {
+		return "", false
+	}
+	return IndexFederatedMaterialDigest(material.Projection)
+}
 
 // keptIndexMaterialDigest returns the federated material digest of store.
 // Inside a read-view operation it reuses a kept digest whose closure reads
@@ -63,26 +87,15 @@ const keptMaterialProducer = "index-material"
 // whole closure, keeps it when that operation saw nothing unknown or changed,
 // and replays the closure into the current operation so its final audit
 // covers every input.
-func keptIndexMaterialDigest(store Store) (string, bool) {
-	build := func(s Store) (string, bool) {
-		run := BuildIndexFederatedMaterialIn
-		if indexMaterialCompute != nil {
-			run = indexMaterialCompute
-		}
-		material, err := run(s)
-		if err != nil {
-			return "", false
-		}
-		return IndexFederatedMaterialDigest(material.Projection)
-	}
-	view, _ := governanceReadViewFromFiles(FilesOrNative(store.FS))
-	if view == nil || view.operation == nil || store.Federation.Resolver == nil {
-		return build(store)
+func keptIndexMaterialDigest(source materialSource, binding ProjectBinding) (string, bool) {
+	view, _ := governanceReadViewFromFiles(source.files)
+	if view == nil || view.operation == nil || binding.Resolver == nil {
+		return source.digest()
 	}
 	op := view.operation
-	key, keyable := keptMaterialKey(store.Root, store.Federation)
+	key, keyable := keptMaterialKey(source.root, binding)
 	if !keyable {
-		return build(store)
+		return source.digest()
 	}
 	// Producers of one projection often reach a cold binding together.
 	// Serialize only identical questions in this operation. Each producer
@@ -94,14 +107,14 @@ func keptIndexMaterialDigest(store Store) (string, bool) {
 	keptIndexMaterial.Lock()
 	entry, found := keptIndexMaterial.entries[key]
 	keptIndexMaterial.Unlock()
-	if found && sameAuthorization(store.Federation.Resolver, entry.authorized) && replayMaterialClosure(op, FilesOrNative(store.FS), entry.closure) {
+	if found && sameAuthorization(binding.Resolver, entry.authorized) && replayMaterialClosure(op, source.files, entry.closure) {
 		return entry.digest, true
 	}
-	digest, closure, authorized, ok := buildIsolatedMaterial(op, store.Root, store.Federation, build)
-	if !ok || !sameAuthorization(store.Federation.Resolver, authorized) || !replayMaterialClosure(op, FilesOrNative(store.FS), closure) {
+	digest, closure, authorized, ok := buildIsolatedMaterial(op, source.root, binding)
+	if !ok || !sameAuthorization(binding.Resolver, authorized) || !replayMaterialClosure(op, source.files, closure) {
 		// The isolated build could not be proved, or its inputs moved before
 		// the replay: the current operation answers on its own reads.
-		return build(store)
+		return source.digest()
 	}
 	keptIndexMaterial.Lock()
 	if len(keptIndexMaterial.entries) >= keptIndexMaterialBound {
@@ -115,7 +128,7 @@ func keptIndexMaterialDigest(store Store) (string, bool) {
 // buildIsolatedMaterial builds the material in a fresh read-view operation
 // over the current operation's base binding, and returns its digest and the
 // closure of everything that operation read.
-func buildIsolatedMaterial(op *governanceReadViewOperation, root string, binding ProjectBinding, build func(Store) (string, bool)) (string, []materialRead, map[string]bool, bool) {
+func buildIsolatedMaterial(op *governanceReadViewOperation, root string, binding ProjectBinding) (string, []materialRead, map[string]bool, bool) {
 	// The isolated operation reads the requested store's root through the
 	// coordinator's base binding; withGovernanceReadView binds the resolver's
 	// files and roots to the isolated operation, so every read the material
@@ -130,7 +143,7 @@ func buildIsolatedMaterial(op *governanceReadViewOperation, root string, binding
 	blobs := &gitBatchReader{root: filepath.Clean(root), governed: true}
 	defer blobs.close()
 	scoped.FS.(*governanceReadViewFiles).materialBlobs = blobs
-	digest, known := build(scoped)
+	digest, known := materialSourceFor(scoped).digest()
 	if !blobs.finishGoverned() {
 		return "", nil, nil, false
 	}

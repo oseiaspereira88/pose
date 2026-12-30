@@ -813,7 +813,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	}
 	ref := target
 	if !strings.HasPrefix(target, "rvb-") {
-		resolved, err := resolveReviewBundleScope(store, target)
+		resolved, err := resolveReviewBundleScope(posemodel.Evidence(store), target)
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
@@ -824,7 +824,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	// pose-delegated-review-action-fulfillment R3).
 	var request *posemodel.ActionRequestView
 	if f.request != "" {
-		view, err := delegateRequestFor(store, &f, purpose, ref, notes)
+		view, err := delegateRequestFor(posemodel.ActionHistoryFor(store), &f, purpose, ref, notes)
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
@@ -937,7 +937,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		return delegateNoAgentWithBrief(planner, ref, kind, notes, f, purpose, stdout, stderr)
 	}
 	if err != nil {
-		delegateEscalateRefusal(store, request, err, f.dryRun, stdout, stderr)
+		delegateEscalateRefusal(posemodel.DelegationFor(store), request, err, f.dryRun, stdout, stderr)
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 	}
 	if request != nil && plan.Brief.Digest != request.Request.Review.BriefDigest {
@@ -1001,7 +1001,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	}
 	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
-	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store.Root, posemodel.Conclusions(store), run, err, stdout, stderr)
 	if request != nil {
 		delegateFulfilRequest(store, *request, run, err, stdout, stderr)
 	}
@@ -1537,7 +1537,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 	}
 	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
-	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store.Root, posemodel.Conclusions(store), run, err, stdout, stderr)
 	delegateTerminalHook(store.Root, run, err, stdout, stderr, "resume")
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, "resume", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {

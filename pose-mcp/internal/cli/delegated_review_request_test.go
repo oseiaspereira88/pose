@@ -133,7 +133,7 @@ func TestDelegateRunsWhatTheRequestAsks(t *testing.T) {
 	store := posemodel.Store{Root: root}
 	view, _ := posemodel.ActionHistoryFor(store).LoadActionRequest(opened.Request.ID)
 	var stdout, stderr strings.Builder
-	delegateEscalateRefusal(store, &view, &posemodel.DelegationRefusal{Code: posemodel.DelegationReasonBudgetExhausted, Err: os.ErrPermission}, false, &stdout, &stderr)
+	delegateEscalateRefusal(posemodel.DelegationFor(store), &view, &posemodel.DelegationRefusal{Code: posemodel.DelegationReasonBudgetExhausted, Err: os.ErrPermission}, false, &stdout, &stderr)
 	if !strings.Contains(stdout.String()+stderr.String(), "asked of a person: act-") {
 		t.Fatalf("a spent budget asked nobody: %s %s", stdout.String(), stderr.String())
 	}

@@ -52,7 +52,7 @@ func cmdReviewBrief(root string, args []string, stdout, stderr io.Writer) int {
 	store := cliGovernedStore(root)
 	ref := target
 	if !strings.HasPrefix(target, "rvb-") {
-		resolved, err := resolveReviewBundleScope(store, target)
+		resolved, err := resolveReviewBundleScope(posemodel.Evidence(store), target)
 		if err != nil {
 			render(stdout, stderr).Failure("pose review brief: " + strings.TrimPrefix(err.Error(), "pose: "))
 			return 1

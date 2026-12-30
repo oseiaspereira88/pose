@@ -313,7 +313,7 @@ type watchPrinter struct {
 // record is published (R9, R10).
 func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.DelegationAttempt) int {
 	shown := map[string]bool{}
-	w.replay(store, attempt, shown)
+	w.replay(store.Root, posemodel.ReviewRuns(store), attempt, shown)
 	if attempt.State == posemodel.DelegationStalled {
 		w.marker("■", tr("stalled: its process is gone and left no record (since ", "travado: o processo não existe mais e não deixou registro (desde ")+attempt.StalledAt+")", cliout.ToneBad, map[string]any{"attempt": attempt.AttemptID, "status": posemodel.DelegationStalled})
 		return 0
@@ -351,7 +351,7 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 				return 1
 			}
 			if found {
-				w.replay(store, current, shown)
+				w.replay(store.Root, posemodel.ReviewRuns(store), current, shown)
 			}
 			return 0
 		}
@@ -360,14 +360,14 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 }
 
 // replay prints the recorded runs of the attempt not printed yet.
-func (w *watchPrinter) replay(store posemodel.Store, attempt posemodel.DelegationAttempt, shown map[string]bool) {
-	runs, lost, err := posemodel.ReviewRuns(store).ReadReviewRuns("")
+func (w *watchPrinter) replay(root string, reader posemodel.ReviewRunReader, attempt posemodel.DelegationAttempt, shown map[string]bool) {
+	runs, lost, err := reader.ReadReviewRuns("")
 	if err != nil {
 		w.lose([]string{err.Error()})
 		return
 	}
 	// A task's runs are read where tasks keep them (spec pose-delegation-task R8).
-	tasks, taskLost := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns()
+	tasks, taskLost := (posemodel.DelegationTasks{Root: root}).ReadDelegationTaskRuns()
 	runs, lost = append(runs, tasks...), append(lost, taskLost...)
 	w.lose(lost)
 	byID := map[string]posemodel.ReviewRun{}
@@ -397,7 +397,7 @@ func (w *watchPrinter) replay(store posemodel.Store, attempt posemodel.Delegatio
 		} else {
 			w.marker("▶", tr("run ", "run ")+run.RunID+" ("+run.Adapter+", "+run.Purpose+")", cliout.ToneBold, map[string]any{"run": run.RunID})
 		}
-		events, err := (posemodel.DelegationActivity{Root: store.Root}).ReadDelegationEvents(run)
+		events, err := (posemodel.DelegationActivity{Root: root}).ReadDelegationEvents(run)
 		if err != nil {
 			w.marker("✗", tr("the events of this run could not be read: ", "os eventos deste run não puderam ser lidos: ")+err.Error(), cliout.ToneBad, map[string]any{"run": run.RunID})
 		}

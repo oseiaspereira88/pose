@@ -478,9 +478,5 @@ type StartWriter struct {
 }
 
 func StartWrites(s Store) StartWriter {
-	return StartWriter{activity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt, guard: func(operation string, run func(startRecords) error) error {
-		return withGovernanceWriteGuard(s, operation, func(guarded Store) error {
-			return run(startJournal(Starts(guarded)))
-		})
-	}}
+	return StartWriter{activity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt, guard: guardedService(s, func(guarded Store) startRecords { return startJournal(Starts(guarded)) })}
 }

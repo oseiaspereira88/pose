@@ -46,7 +46,7 @@ type cliArtifactRoute struct {
 	Context        posemodel.AgentProjectContext
 	Resolver       posemodel.ArtifactResolver
 	CurrentProject string
-	Store          posemodel.Store
+	Root           string
 	LocalRef       string
 	CrossProject   bool
 }
@@ -71,7 +71,7 @@ func cliResolveArtifactRoute(root, taskRef string) (cliArtifactRoute, error) {
 		Context:        context,
 		Resolver:       resolver,
 		CurrentProject: currentProject,
-		Store:          store,
+		Root:           store.Root,
 		LocalRef:       scopeRefForArtifact(*context.Authority),
 		CrossProject:   !sameCLIProjectRoot(root, store.Root) || context.Authority.Project != currentProject,
 	}, nil

@@ -185,7 +185,7 @@ func cmdActionOpen(root string, args []string, stdout, stderr io.Writer) int {
 		out.Failure("pose action open: " + err.Error())
 		return 1
 	}
-	identityWarning := actionIdentityFallback(store)
+	identityWarning := actionIdentityFallback(posemodel.ObligationsFor(store))
 	if jsonOutput {
 		if identityWarning != "" {
 			// stderr keeps the JSON on stdout parseable.
@@ -204,8 +204,8 @@ func cmdActionOpen(root string, args []string, stdout, stderr io.Writer) int {
 // id derived from the directory name: the journal keeps that xref, so a clone
 // in another directory would record a different project (found by the
 // agency-readiness pilot rehearsal).
-func actionIdentityFallback(store posemodel.Store) string {
-	snapshot := posemodel.ObligationsFor(store).CurrentObligationSnapshot()
+func actionIdentityFallback(obligations posemodel.ObligationReader) string {
+	snapshot := obligations.CurrentObligationSnapshot()
 	for _, limitation := range snapshot.Limitations {
 		if strings.Contains(limitation, "fell back to the directory name") {
 			return "the request is qualified as " + snapshot.Project + ", derived from the directory name; declare it in .pose/project.json so every checkout records the same project"

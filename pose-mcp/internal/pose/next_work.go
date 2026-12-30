@@ -340,12 +340,12 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 		return NextWork{}, fmt.Errorf("claim requires a queue and an agent id")
 	}
 	var result NextWork
-	err := withGovernanceWriteGuard(s, "next.claim", func(g Store) error {
-		ledger, expect, err := readWorkLedger(g.Root, engineEffects().Now().UTC())
+	err := guardedService(s, workClaimFor)("next.claim", func(g workClaim) error {
+		ledger, expect, err := readWorkLedger(g.root, engineEffects().Now().UTC())
 		if err != nil {
 			return err
 		}
-		current, err := WorkFor(g).NextWork(item.Queue)
+		current, err := g.next(item.Queue)
 		if err != nil {
 			return err
 		}
@@ -374,7 +374,7 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 		if err != nil || len(data) > nextReservationLimit {
 			return fmt.Errorf("work reservation limit exceeded")
 		}
-		_, cache, err := OpenInstanceCache(g.Root)
+		_, cache, err := OpenInstanceCache(g.root)
 		if err != nil {
 			return err
 		}
@@ -385,13 +385,13 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 		if current.Action == "start" {
 			// A failed start can have persisted its baseline. Leave the
 			// bounded reservation in place for recovery, never replay it.
-			current, err = startSelectedDraft(g, current, agent)
+			current, err = g.startSelectedDraft(current, agent)
 			if err != nil {
 				return err
 			}
 		}
 		if item.Queue == "review" {
-			current.ReviewClaim = reviewClaimRef(g.Root, ledger.Members[members[0]])
+			current.ReviewClaim = reviewClaimRef(g.root, ledger.Members[members[0]])
 		}
 		current.Agent = agent
 		current.Claimed = true
@@ -414,7 +414,20 @@ func (s WorkPlanner) ClaimNextDraft(item NextWork, agent string) (NextWork, erro
 	}
 	return s.claim(item, agent)
 }
-func startSelectedDraft(s Store, item NextWork, agent string) (NextWork, error) {
+
+type workClaim struct {
+	root    string
+	next    func(string) (NextWork, error)
+	preview func(string) (StartPlan, error)
+	start   func(StartPlan, string, StartFailureHook, string) (StartRecord, error)
+}
+
+func workClaimFor(s Store) workClaim {
+	planner := WorkFor(s)
+	return workClaim{root: s.Root, next: planner.NextWork, preview: planner.preview, start: StartWrites(s).startForAgent}
+}
+
+func (s workClaim) startSelectedDraft(item NextWork, agent string) (NextWork, error) {
 	if item.Queue != "implementation" || item.Action != "start" {
 		return NextWork{}, fmt.Errorf("claim requires a draft and an agent id")
 	}
@@ -422,14 +435,14 @@ func startSelectedDraft(s Store, item NextWork, agent string) (NextWork, error) 
 	if err != nil || ref.Kind != "spec" {
 		return NextWork{}, fmt.Errorf("invalid selection")
 	}
-	plan, err := Starts(s).PreviewStart(ref.Slug)
+	plan, err := s.preview(ref.Slug)
 	if err != nil {
 		return NextWork{}, err
 	}
 	if !plan.Ready || len(plan.PendingDependencies) > 0 {
 		return NextWork{}, fmt.Errorf("selection changed")
 	}
-	if _, err = StartWrites(s).startForAgent(plan, plan.Digest, nil, agent); err != nil {
+	if _, err = s.start(plan, plan.Digest, nil, agent); err != nil {
 		return NextWork{}, err
 	}
 	item.Agent = agent

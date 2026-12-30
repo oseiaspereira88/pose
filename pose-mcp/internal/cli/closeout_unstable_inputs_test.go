@@ -56,7 +56,7 @@ func TestTheStopOnUnstableInputsClearsAnOlderCheckpointAndSaysWhereTheStateIs(t 
 	for _, resume := range []string{"`pose close spec:bundle --resume`"} {
 		mustWrite(t, checkpoint, `{"schema_version":1,"scope":"spec:bundle","started_at":"2026-11-08T00:00:00Z","plan_digest":"sha256:old","completed":["context"],"last_error":"verify: unknown"}`)
 		result := posemodel.NewOperationResult("close.apply", "spec:bundle")
-		out := stopOnUnstableInputs(store, "spec:bundle", resume, &result, posemodel.CloseoutStepVerify, "governance read view is unknown")
+		out := stopOnUnstableInputs(posemodel.Checkpoints(store), "spec:bundle", resume, &result, posemodel.CloseoutStepVerify, "governance read view is unknown")
 		if out.Outcome != posemodel.OutcomeBlocked || out.Error == nil || out.Error.Cause != "terminal-verification-unstable-inputs" || !out.Resumable {
 			t.Fatalf("the stop was not reported as one on unstable inputs: %+v", out)
 		}
@@ -76,7 +76,7 @@ func TestAStopWhoseCheckpointCannotBeRemovedSaysSo(t *testing.T) {
 	dir := filepath.Join(root, ".pose/closeout-plans/spec-bundle.json")
 	mustWrite(t, filepath.Join(dir, "keep"), "x")
 	result := posemodel.NewOperationResult("close.apply", "spec:bundle")
-	out := stopOnUnstableInputs(store, "spec:bundle", "`pose close spec:bundle --resume`", &result, posemodel.CloseoutStepVerify, "governance read view is unknown")
+	out := stopOnUnstableInputs(posemodel.Checkpoints(store), "spec:bundle", "`pose close spec:bundle --resume`", &result, posemodel.CloseoutStepVerify, "governance read view is unknown")
 	if strings.Contains(out.NextAction, "no checkpoint is kept") || !strings.Contains(out.NextAction, "could not be removed") || len(out.Unconfirmed) == 0 {
 		t.Fatalf("the result claims a state it is not in: %q %+v", out.NextAction, out.Unconfirmed)
 	}

@@ -38,14 +38,14 @@ func keptMaterialFixture(t *testing.T) (Store, string, *int, *bool) {
 	resolver := ArtifactResolver{Roots: NewRoots(RootsConfig{Explicit: map[string]string{"proj.local": consumer, "proj.engine": dependency}})}
 	builds, unknown := 0, false
 	original := indexMaterialCompute
-	indexMaterialCompute = func(s Store) (IndexFederatedMaterial, error) {
+	indexMaterialCompute = func(s materialSource) (IndexFederatedMaterial, error) {
 		builds++
-		raw, err := FilesOrNative(s.FS).ReadFile(filepath.Join(s.Root, "spec.md"))
+		raw, err := s.files.ReadFile(filepath.Join(s.root, "spec.md"))
 		if err != nil {
 			return IndexFederatedMaterial{}, err
 		}
 		if unknown {
-			markGovernanceReadUnknownForProject(FilesOrNative(s.FS), s.Root, "", keptMaterialProducer, "fixture left the read unknown")
+			markGovernanceReadUnknownForProject(s.files, s.root, "", keptMaterialProducer, "fixture left the read unknown")
 		}
 		return IndexFederatedMaterial{Projection: IndexFederatedMaterialProjection{SchemaVersion: len(raw) + int(raw[0])}}, nil
 	}
@@ -163,9 +163,9 @@ func federatedKeptFixture(t *testing.T) (Store, string, string, *int) {
 	}
 	builds := 0
 	original := indexMaterialCompute
-	indexMaterialCompute = func(s Store) (IndexFederatedMaterial, error) {
+	indexMaterialCompute = func(s materialSource) (IndexFederatedMaterial, error) {
 		builds++
-		return BuildIndexFederatedMaterialIn(s)
+		return s.build()
 	}
 	keptIndexMaterial.Lock()
 	keptIndexMaterial.entries = map[string]keptMaterialEntry{}

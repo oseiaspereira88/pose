@@ -73,7 +73,7 @@ func pageList[T any](s *Server, store pose.Store, tool, filters string, before p
 	// The generation is read before the collection (by the caller) and again now:
 	// a publication that landed in between would label items read under one
 	// generation with another, so the page is refused instead of mislabelled.
-	after := s.pageGeneration(store)
+	after := s.pageGeneration(store.Root, pose.IndexReads(store))
 	if after != before {
 		return nil, "", pose.GenerationPage{}, fmt.Errorf("%s: the index generation moved while the collection was read; retry the call", tool)
 	}
@@ -95,14 +95,14 @@ func pageList[T any](s *Server, store pose.Store, tool, filters string, before p
 // not hidden behind a successful page).
 type pageGen struct{ id, status, reason, diverged string }
 
-func (s *Server) pageGeneration(store pose.Store) pageGen {
-	sig := generationSignature(store.Root)
+func (s *Server) pageGeneration(root string, indexes pose.IndexReader) pageGen {
+	sig := generationSignature(root)
 	s.pageGenMu.Lock()
 	defer s.pageGenMu.Unlock()
-	if entry, ok := s.pageGenMemo[store.Root]; ok && sig != "" && entry.sig == sig {
+	if entry, ok := s.pageGenMemo[root]; ok && sig != "" && entry.sig == sig {
 		return entry.gen
 	}
-	view := pose.IndexReads(store).ReadIndexGeneration()
+	view := indexes.ReadIndexGeneration()
 	diverged := append([]string(nil), view.Diverged...)
 	sort.Strings(diverged)
 	gen := pageGen{id: view.Descriptor.GenerationID, status: string(view.Status), reason: view.Reason, diverged: strings.Join(diverged, ",")}
@@ -112,7 +112,7 @@ func (s *Server) pageGeneration(store pose.Store) pageGen {
 	// A generation is verified once and reused while its descriptor and the files it
 	// names (and their legacy counterparts) are unchanged: verifying it reads and
 	// hashes every index file, which a page must not repeat.
-	s.pageGenMemo[store.Root] = pageGenEntry{sig: sig, gen: gen}
+	s.pageGenMemo[root] = pageGenEntry{sig: sig, gen: gen}
 	return gen
 }
 

@@ -60,9 +60,7 @@ func ReleaseWrites(s Store) ReleaseWriter {
 		plan: func(version string, allow bool, scope string) (ReleasePlan, error) {
 			return ReleasePlans(s).PlanReleaseScope(version, allow, scope)
 		},
-		guard: func(op string, run func(ReleaseWriter) error) error {
-			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(ReleaseWrites(g)) })
-		},
+		guard: guardedService(s, ReleaseWrites),
 	}
 }
 

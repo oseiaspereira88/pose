@@ -91,7 +91,7 @@ func (t *doctorCloseoutTrace) merge(visited []string, cut bool) {
 	}
 }
 
-func withDoctorCloseoutMemo(s Store, run func(Store)) {
+func withDoctorCloseoutMemo[R any](s Store, bind func(Store) R, run func(R)) {
 	// Local review expiry/trust checks in this diagnostic observe the instant
 	// the query starts (or its explicitly supplied review clock). They still
 	// use current authority and the normal final input audit. The next query
@@ -102,7 +102,7 @@ func withDoctorCloseoutMemo(s Store, run func(Store)) {
 		s.Federation.Resolver == nil || s.Federation.Resolver.Roots == nil ||
 		s.Federation.Resolver.Authorize != nil {
 		// A dynamic authorization callback must be asked on every traversal.
-		run(s)
+		run(bind(s))
 		return
 	}
 	// Fallback retains its existing clock semantics, including a live clock.
@@ -114,7 +114,7 @@ func withDoctorCloseoutMemo(s Store, run func(Store)) {
 		defer m.mu.Unlock()
 		m.closed, m.entries, m.visited = true, nil, 0
 	}()
-	run(s)
+	run(bind(s))
 }
 
 // A memo belongs to the diagnostic query. Its trace follows only one

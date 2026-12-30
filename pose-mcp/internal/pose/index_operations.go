@@ -18,9 +18,7 @@ type IndexWriter struct {
 }
 
 func IndexWrites(s Store) IndexWriter {
-	return IndexWriter{root: s.Root, guard: func(op string, run func(IndexReader) error) error {
-		return withGovernanceWriteGuard(s, op, func(g Store) error { return run(IndexReads(g)) })
-	}}
+	return IndexWriter{root: s.Root, guard: guardedService(s, IndexReads)}
 }
 
 type DeliveryReader struct {

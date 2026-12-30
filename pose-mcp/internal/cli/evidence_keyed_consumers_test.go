@@ -72,7 +72,7 @@ func TestTheVerdictCatalogueBindsTheKeyedBundles(t *testing.T) {
 	store := posemodel.Store{Root: root}
 	digest := func() string {
 		h := sha256.New()
-		if !writeKeyedCatalogueDigest(posemodel.FilesOrNative(nil), store, h) {
+		if !writeKeyedCatalogueDigest(posemodel.FilesOrNative(nil), store.Root, posemodel.Evidence(store), h) {
 			t.Fatal("the keyed catalogue was not read")
 		}
 		return hex.EncodeToString(h.Sum(nil))

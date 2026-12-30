@@ -610,3 +610,14 @@ func GuardedFiles(write func(root string, files Files) error) func(Store) error 
 	}
 	return func(s Store) error { return write(s.Root, s.FS) }
 }
+
+// Bind the service only after the lease is acquired or validated. Never
+// let a writer use readers constructed before the guard was entered.
+func guardedService[T any](s Store, bind func(Store) T) func(string, func(T) error) error {
+	return func(operation string, run func(T) error) error {
+		if run == nil {
+			return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
+		}
+		return withGovernanceWriteGuard(s, operation, func(guarded Store) error { return run(bind(guarded)) })
+	}
+}

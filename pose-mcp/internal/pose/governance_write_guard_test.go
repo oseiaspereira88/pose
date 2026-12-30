@@ -426,3 +426,42 @@ func TestReviewWriteScopeConclusionUsesGuardedFiles(t *testing.T) {
 		t.Fatalf("callback error or release lost: %v", err)
 	}
 }
+
+func TestGuardedServiceBindsOnlyWithinMatchingLease(t *testing.T) {
+	store := governanceWriteGuardTestStore(t)
+	other := governanceWriteGuardTestStore(t)
+	bindings := 0
+	bind := func(s Store) *GovernanceWriteLease {
+		bindings++
+		lease, ok := ActiveGovernanceLease(s)
+		if !ok {
+			t.Fatal("service constructed without an active lease")
+		}
+		return lease
+	}
+	var retained Store
+	err := WithSingleGovernanceWriteGuard(store, "test.outer", func(s Store) error {
+		retained = s
+		lease, _ := ActiveGovernanceLease(s)
+		wrong := s
+		wrong.Root = other.Root
+		if err := guardedService(wrong, bind)("test.other", func(*GovernanceWriteLease) error { return nil }); !errors.Is(err, ErrGovernanceWriteGuardRootBinding) {
+			t.Fatalf("wrong project: %v", err)
+		}
+		return guardedService(s, bind)("test.inner", func(inner *GovernanceWriteLease) error {
+			if inner != lease {
+				t.Fatal("service acquired another lease")
+			}
+			return nil
+		})
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := guardedService(retained, bind)("test.released", func(*GovernanceWriteLease) error { return nil }); !errors.Is(err, ErrGovernanceWriteGuardReleased) {
+		t.Fatalf("released: %v", err)
+	}
+	if bindings != 1 {
+		t.Fatalf("bound %d times, want 1", bindings)
+	}
+}

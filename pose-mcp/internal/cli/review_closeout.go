@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"bytes"
 	"crypto/sha256"
 	"encoding/hex"
@@ -20,8 +18,10 @@ import (
 	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
 func cliGovernedStore(root string) posemodel.Store {
@@ -542,7 +542,7 @@ func routeQualifiedReviewScope(root string, args []string, stdout, stderr io.Wri
 			return 1, true
 		}
 	}
-	targetRoot := route.Store.Root
+	targetRoot := route.Root
 	switch args[0] {
 	case "bundle":
 		return cmdReviewBundle(targetRoot, filtered[1:], stdout, stderr), true
@@ -714,7 +714,7 @@ func cmdReviewVerify(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	store := cliGovernedStore(root)
-	ref, err := resolveReviewBundleScope(store, target)
+	ref, err := resolveReviewBundleScope(posemodel.Evidence(store), target)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review verify: %v\n", err)
 		return 1
@@ -794,7 +794,7 @@ func cmdReviewVerify(root string, args []string, stdout, stderr io.Writer) int {
 	return 0
 }
 
-func resolveReviewBundleScope(store posemodel.Store, target string) (string, error) {
+func resolveReviewBundleScope(evidence posemodel.EvidenceLedger, target string) (string, error) {
 	if _, err := posemodel.ParseScopeRef(target); err == nil {
 		return target, nil
 	}
@@ -806,7 +806,7 @@ func resolveReviewBundleScope(store posemodel.Store, target string) (string, err
 		}
 		id = strings.TrimSuffix(filepath.Base(clean), ".json")
 	}
-	bundle, err := posemodel.Evidence(store).LoadReviewBundle(id)
+	bundle, err := evidence.LoadReviewBundle(id)
 	if err != nil {
 		return "", err
 	}
@@ -820,9 +820,9 @@ func resolveReviewBundleScope(store posemodel.Store, target string) (string, err
 // or stale bundle among its other blockers, and records a legitimate negative
 // about it, exactly as it does for the Store and a signed import (spec
 // pose-review-approval-domain-preflight R4, R5, R7).
-func resolveReviewAttestBundle(store posemodel.Store, target string) (*posemodel.ReviewBundle, error) {
+func resolveReviewAttestBundle(bundles posemodel.BundlePreparation, evidence posemodel.EvidenceLedger, target string) (*posemodel.ReviewBundle, error) {
 	if _, err := posemodel.ParseScopeRef(target); err == nil {
-		bundle, err := posemodel.Bundles(store).CurrentReviewBundle(target)
+		bundle, err := bundles.CurrentReviewBundle(target)
 		if err != nil {
 			return nil, err
 		}
@@ -839,7 +839,7 @@ func resolveReviewAttestBundle(store posemodel.Store, target string) (*posemodel
 		}
 		id = strings.TrimSuffix(filepath.Base(clean), ".json")
 	}
-	bundle, err := posemodel.Evidence(store).LoadReviewBundle(id)
+	bundle, err := evidence.LoadReviewBundle(id)
 	if err != nil {
 		return nil, err
 	}
@@ -861,7 +861,7 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 		if reportApprovalRefusal(stdout, stderr, "pose review attest", err) {
 			return 1
 		}
-		if reportCommittedAttestation(store, stdout, stderr, "pose review attest", attestation, err) {
+		if reportCommittedAttestation(posemodel.Evidence(store), stdout, stderr, "pose review attest", attestation, err) {
 			return 0
 		}
 		if err != nil {
@@ -977,7 +977,7 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 		render(stdout, stderr).Failure("pose review attest: " + strings.TrimPrefix(posemodel.ErrDelegationTaskRun(runID).Error(), "pose: "))
 		return 1
 	}
-	bundle, err := resolveReviewAttestBundle(store, target)
+	bundle, err := resolveReviewAttestBundle(posemodel.Bundles(store), posemodel.Evidence(store), target)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review attest: %v\n", err)
 		return 1
@@ -1051,7 +1051,7 @@ func cmdReviewAttest(root string, args []string, stdout, stderr io.Writer) int {
 	if reportApprovalRefusal(stdout, stderr, "pose review attest", err) {
 		return 1
 	}
-	if reportCommittedAttestation(store, stdout, stderr, "pose review attest", att, err) {
+	if reportCommittedAttestation(posemodel.Evidence(store), stdout, stderr, "pose review attest", att, err) {
 		return 0
 	}
 	if err != nil {
@@ -1111,7 +1111,7 @@ func signAndRecordAttestation(store posemodel.Store, att posemodel.ReviewAttesta
 		if reportApprovalRefusal(stdout, stderr, "pose review attest", err) {
 			return 1
 		}
-		if reportCommittedAttestation(store, stdout, stderr, "pose review attest", recorded, err) {
+		if reportCommittedAttestation(posemodel.Evidence(store), stdout, stderr, "pose review attest", recorded, err) {
 			return 0
 		}
 		if err != nil {
@@ -1151,12 +1151,12 @@ func reportApprovalRefusal(stdout, stderr io.Writer, command string, err error) 
 	return true
 }
 
-func reportCommittedAttestation(store posemodel.Store, stdout, stderr io.Writer, command string, att posemodel.ReviewAttestation, err error) bool {
+func reportCommittedAttestation(evidence posemodel.EvidenceLedger, stdout, stderr io.Writer, command string, att posemodel.ReviewAttestation, err error) bool {
 	var durability *posemodel.PublishDurabilityError
 	if err == nil || !errors.As(err, &durability) || att.AttestationID == "" {
 		return false
 	}
-	persisted, readErr := posemodel.Evidence(store).LoadReviewAttestation(att.AttestationID)
+	persisted, readErr := evidence.LoadReviewAttestation(att.AttestationID)
 	if readErr != nil || persisted.BundleDigest != att.BundleDigest {
 		return false
 	}
@@ -1269,7 +1269,7 @@ func cmdReviewAutoAttest(root string, args []string, stdout, stderr io.Writer) i
 	store := cliGovernedStore(root)
 	// The bundle as named, like `attest`: supersession is the domain's verdict,
 	// reported with every other blocker (spec pose-review-approval-domain-preflight R7).
-	bundle, err := resolveReviewAttestBundle(store, target)
+	bundle, err := resolveReviewAttestBundle(posemodel.Bundles(store), posemodel.Evidence(store), target)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review auto-attest: %v\n", err)
 		return 1
@@ -1302,7 +1302,7 @@ func cmdReviewAutoAttest(root string, args []string, stdout, stderr io.Writer) i
 		if reportApprovalRefusal(stdout, stderr, "pose review auto-attest", err) {
 			return 1
 		}
-		if reportCommittedAttestation(store, stdout, stderr, "pose review auto-attest", att, err) {
+		if reportCommittedAttestation(posemodel.Evidence(store), stdout, stderr, "pose review auto-attest", att, err) {
 			return 0
 		}
 	} else {
@@ -1964,7 +1964,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 	// The gates below judge the artifact as it is now; the transition is
 	// published only over those same bytes (spec
 	// pose-writer-coordination-and-atomic-publication R4).
-	judged := closeTargetDigest(root, store, ref)
+	judged := closeTargetDigest(root, store.FS, posemodel.Specs(store), ref)
 	state, err := cliCloseoutStateForStore(store, ref)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose close: %v\n", err)
@@ -2049,7 +2049,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 			label = "Closed"
 		}
 		fmt.Fprintf(stdout, "%s: %s\n", label, ref)
-		renderCloseNext(render(stdout, stderr), nextCloses(store, ref))
+		renderCloseNext(render(stdout, stderr), nextCloses(posemodel.Progress(store), ref))
 		return 0
 	}
 	var path string
@@ -2210,7 +2210,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 		warnActivity(stderr, posemodel.Activities(store.Root, store.Federation.ProjectID).RecordActivity(settingapi.ActivitySpecClosed, scope.Slug, map[string]string{"status": "done"}, ref))
 	}
 	fmt.Fprintf(stdout, "Closed: %s\n", ref)
-	renderCloseNext(render(stdout, stderr), nextCloses(store, ref))
+	renderCloseNext(render(stdout, stderr), nextCloses(posemodel.Progress(store), ref))
 	return 0
 }
 
@@ -2218,7 +2218,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 // spec finished, or the roadmap a milestone finished (spec
 // pose-milestone-closes-when-reached R3). A failed read is reported in its place,
 // since the close itself stands.
-func nextCloses(store posemodel.Store, ref string) []string {
+func nextCloses(progress specapi.Progress, ref string) []string {
 	scope, err := posemodel.ParseScopeRef(ref)
 	if err != nil {
 		return nil
@@ -2226,14 +2226,14 @@ func nextCloses(store posemodel.Store, ref string) []string {
 	next := []string{}
 	switch scope.Kind {
 	case "spec":
-		reached, err := posemodel.Progress(store).ReachedMilestones(scope.Slug)
+		reached, err := progress.ReachedMilestones(scope.Slug)
 		if err != nil {
 			return []string{"unavailable: " + err.Error()}
 		}
 		for _, milestone := range reached {
 			next = append(next, "pose close "+milestone)
 		}
-		roadmaps, err := posemodel.Progress(store).RoadmapsReachedBy(scope.Slug)
+		roadmaps, err := progress.RoadmapsReachedBy(scope.Slug)
 		if err != nil {
 			return []string{"unavailable: " + err.Error()}
 		}
@@ -2241,7 +2241,7 @@ func nextCloses(store posemodel.Store, ref string) []string {
 			next = append(next, "pose close roadmap:"+roadmap)
 		}
 	case "milestone":
-		if posemodel.Progress(store).RoadmapReached(scope.Roadmap) {
+		if progress.RoadmapReached(scope.Roadmap) {
 			next = append(next, "pose close roadmap:"+scope.Roadmap)
 		}
 	}
@@ -2442,7 +2442,7 @@ func applyLifecycleDoneIn(files posemodel.Files, path string, spec bool, judged 
 
 // closeTargetDigest is the SHA-256 of the spec or roadmap a close judges, or
 // "" when it cannot be resolved here (the gates report why).
-func closeTargetDigest(root string, store posemodel.Store, ref string) string {
+func closeTargetDigest(root string, files posemodel.Files, specs specapi.Catalogue, ref string) string {
 	scope, err := posemodel.ParseScopeRef(ref)
 	if err != nil {
 		return ""
@@ -2450,7 +2450,7 @@ func closeTargetDigest(root string, store posemodel.Store, ref string) string {
 	path := ""
 	switch scope.Kind {
 	case "spec":
-		sp, err := posemodel.Specs(store).Get(scope.Slug)
+		sp, err := specs.Get(scope.Slug)
 		if err != nil {
 			return ""
 		}
@@ -2460,7 +2460,7 @@ func closeTargetDigest(root string, store posemodel.Store, ref string) string {
 	default:
 		return ""
 	}
-	raw, err := posemodel.FilesOrNative(store.FS).ReadFile(path)
+	raw, err := posemodel.FilesOrNative(files).ReadFile(path)
 	if err != nil {
 		return ""
 	}

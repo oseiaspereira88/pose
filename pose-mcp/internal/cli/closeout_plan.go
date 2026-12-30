@@ -275,7 +275,7 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 		result.NextAction = "commit the closeout (spec, index, results) in one commit with its POSE-Spec trailer; the review records are in " + recordsCommit
 	}
 	if result.Outcome == posemodel.OutcomeBlocked && (result.Step == "" || result.Step == posemodel.CloseoutStepContext) {
-		if hint := recordsCommitHint(store, root, ref); hint != "" {
+		if hint := recordsCommitHint(posemodel.CloseoutPlans(store), root, ref); hint != "" {
 			result.NextAction = hint
 		}
 	}
@@ -584,9 +584,9 @@ func closeoutStopLeavesNoCheckpoint(plan posemodel.CloseoutPlan, step posemodel.
 // stopOnUnstableInputs ends a call at the terminal verification of a scope already done
 // whose governance read view is not current. It clears the checkpoint instead of
 // recording the stop, and says where the state is.
-func stopOnUnstableInputs(store posemodel.Store, ref, resume string, result *posemodel.OperationResult, step, reason string) posemodel.OperationResult {
+func stopOnUnstableInputs(checkpoints posemodel.CheckpointService, ref, resume string, result *posemodel.OperationResult, step, reason string) posemodel.OperationResult {
 	kept := ""
-	if err := posemodel.Checkpoints(store).ClearCloseoutCheckpoint(ref); err != nil {
+	if err := checkpoints.ClearCloseoutCheckpoint(ref); err != nil {
 		kept = err.Error()
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the checkpoint of the finished steps was not removed: " + err.Error()})
 	}
@@ -624,13 +624,13 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			if plan.StoppedOnUnstableInputs() {
 				// The same stop as inside the loop, reached by a call made after it: a
 				// checkpoint an earlier stop left is not progress either (R4).
-				return stopOnUnstableInputs(store, ref, resume, &result, posemodel.CloseoutStepVerify, strings.Join(plan.Blockers, "; "))
+				return stopOnUnstableInputs(posemodel.Checkpoints(store), ref, resume, &result, posemodel.CloseoutStepVerify, strings.Join(plan.Blockers, "; "))
 			}
 			result.Fail(posemodel.OutcomeBlocked, posemodel.CloseoutStepVerify, "terminal-verification-blocked", strings.Join(plan.Blockers, "; "))
 			result.NextAction = plan.NextAction
 			return result
 		}
-		data.NextCloses = nextCloses(store, ref)
+		data.NextCloses = nextCloses(posemodel.Progress(store), ref)
 		result.Outcome = posemodel.OutcomeAlreadySatisfied
 		result.NextAction = "the applicable terminal verifier passed; no lifecycle operation ran; repeat verification with `pose closeout-check " + ref + "`"
 		return result
@@ -705,7 +705,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 				// unknown is whether the inputs are stable. A checkpoint recording that
 				// would be read as an open defect and is not progress, so none is kept:
 				// --resume re-plans from the repository (R4).
-				return stopOnUnstableInputs(store, ref, resume, &result, next.ID, next.Reason)
+				return stopOnUnstableInputs(posemodel.Checkpoints(store), ref, resume, &result, next.ID, next.Reason)
 			}
 			record(next.ID, fmt.Errorf("%s", next.Reason))
 			result.Fail(posemodel.OutcomeBlocked, next.ID, "step-blocked", next.Reason)
@@ -723,7 +723,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			// The reviewer should not have to discover the evidence refs and
 			// required tools by trial and error (spec
 			// pose-quickstart-real-lifecycle): the sealed bundle names them.
-			data.EvidenceRefs, data.AttestCommand = closeoutAttestTemplate(store, plan)
+			data.EvidenceRefs, data.AttestCommand = closeoutAttestTemplate(posemodel.Evidence(store), plan)
 			record(next.ID, fmt.Errorf("waiting on a reviewer"))
 			return result
 		}
@@ -765,7 +765,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 			if code := cmdIndexIn(store.FS, root, nil, &buffer, &buffer); code != 0 {
 				stepErr = fmt.Errorf("index exited %d: %s", code, lastLine(buffer.String()))
 			} else {
-				recordCloseOutputs(store, root, &checkpoint, &result, skipEvidence)
+				recordCloseOutputs(posemodel.Checkpoints(store), root, &checkpoint, &result, skipEvidence)
 			}
 			next.ID, stepRef = posemodel.CloseoutStepIndex, posemodel.InstanceRel(root, "indexes")
 		case posemodel.CloseoutStepSeal:
@@ -890,7 +890,7 @@ func applyClosePlanGuarded(root string, store posemodel.Store, ref, mode, digest
 	}
 	result.Outcome = posemodel.OutcomeCompleted
 	result.NextAction = closeoutCommitAction
-	data.NextCloses = nextCloses(store, ref)
+	data.NextCloses = nextCloses(posemodel.Progress(store), ref)
 	return result
 }
 
@@ -999,8 +999,8 @@ func lastLine(text string) string {
 // command filled with them: one --tool per required tool the review owes,
 // one --criterion per pending judgment, each with a conclusion left for the
 // reviewer to write.
-func closeoutAttestTemplate(store posemodel.Store, plan posemodel.CloseoutPlan) ([]string, string) {
-	bundle, err := posemodel.Evidence(store).LoadReviewBundle(plan.BundleID)
+func closeoutAttestTemplate(evidence posemodel.EvidenceLedger, plan posemodel.CloseoutPlan) ([]string, string) {
+	bundle, err := evidence.LoadReviewBundle(plan.BundleID)
 	if err != nil {
 		return nil, ""
 	}
@@ -1477,7 +1477,7 @@ func closeoutDigestUnavailable(d string) bool {
 //
 // With the evidence step skipped, validate wrote no results: a dirty results
 // file is someone else's and is not claimed (batch round 30, C11Results).
-func recordCloseOutputs(store posemodel.Store, root string, checkpoint *posemodel.CloseoutCheckpoint, result *posemodel.OperationResult, evidenceSkipped bool) {
+func recordCloseOutputs(checkpoints posemodel.CheckpointService, root string, checkpoint *posemodel.CloseoutCheckpoint, result *posemodel.OperationResult, evidenceSkipped bool) {
 	changes, err := worktreeChanges(root)
 	if err != nil {
 		return
@@ -1500,7 +1500,7 @@ func recordCloseOutputs(store posemodel.Store, root string, checkpoint *posemode
 		}
 		checkpoint.OutputDigests[p] = closeoutFileDigest(root, p)
 	}
-	if err := posemodel.Checkpoints(store).WriteCloseoutCheckpoint(*checkpoint); err != nil {
+	if err := checkpoints.WriteCloseoutCheckpoint(*checkpoint); err != nil {
 		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the evidence outputs were not recorded as this close's: " + err.Error()})
 	}
 }

@@ -351,8 +351,8 @@ func cmdActionFulfil(root string, args []string, stdout, stderr io.Writer) int {
 // delegateRequestFor reads the delegated-review request a run is asked for
 // and checks the run would be the one it asks: open, of this purpose, scope
 // and notes, with an agent it accepts — which it names when it accepts one.
-func delegateRequestFor(store posemodel.Store, f *delegateFlags, purpose, ref, notes string) (posemodel.ActionRequestView, error) {
-	view, err := posemodel.ActionHistoryFor(store).LoadActionRequest(f.request)
+func delegateRequestFor(reader posemodel.ActionHistory, f *delegateFlags, purpose, ref, notes string) (posemodel.ActionRequestView, error) {
+	view, err := reader.LoadActionRequest(f.request)
 	if err != nil {
 		return view, err
 	}
@@ -416,11 +416,11 @@ func delegateFulfilRequest(store posemodel.Store, request posemodel.ActionReques
 
 // delegateEscalateRefusal asks a person when the request's run is refused
 // because the attempt budget is spent: no retry restores it (R7, R10).
-func delegateEscalateRefusal(store posemodel.Store, request *posemodel.ActionRequestView, err error, dryRun bool, stdout, stderr io.Writer) {
+func delegateEscalateRefusal(reader posemodel.DelegationService, request *posemodel.ActionRequestView, err error, dryRun bool, stdout, stderr io.Writer) {
 	if request == nil || dryRun || posemodel.DelegationReasonCode(err) != posemodel.DelegationReasonBudgetExhausted {
 		return
 	}
-	id, eerr := posemodel.DelegationFor(store).EscalateDelegatedReview(request.Request, posemodel.EscalationBudgetExhausted,
+	id, eerr := reader.EscalateDelegatedReview(request.Request, posemodel.EscalationBudgetExhausted,
 		"The attempt budget of "+request.Request.Review.Scope+" is spent without the requested review: what now?",
 		"Request "+request.Request.ID+" could not run: "+strings.TrimPrefix(err.Error(), "pose: "), nil, core.SystemClock().Now())
 	if eerr != nil {

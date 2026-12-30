@@ -1101,7 +1101,7 @@ func OwedReviews(s Store) ReviewObligations {
 		policy: CloseoutPolicyFor(s), check: ReviewChecks(s).ReviewCheck,
 		withView: func(run func(ReviewObligations)) error {
 			return WithReviewOperationView(s, func(shared Store) {
-				withDoctorCloseoutMemo(shared, func(query Store) { run(OwedReviews(query)) })
+				withDoctorCloseoutMemo(shared, OwedReviews, run)
 			})
 		},
 	}

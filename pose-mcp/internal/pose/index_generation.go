@@ -502,7 +502,7 @@ func IndexInputBindingIn(files Files, root, name string) (string, bool) {
 // rooted in the same Files carried by the Store.
 func IndexInputBindingForStoreIn(store Store, name string) (string, bool) {
 	if name == "federated-material" {
-		return keptIndexMaterialDigest(store)
+		return keptIndexMaterialDigest(materialSourceFor(store), store.Federation)
 	}
 	return IndexInputBindingIn(FilesOrNative(store.FS), store.Root, name)
 }

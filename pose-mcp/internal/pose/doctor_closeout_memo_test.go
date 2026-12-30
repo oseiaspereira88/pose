@@ -59,7 +59,7 @@ func doctorMemoFixture(t *testing.T, n int) (Store, []string) {
 
 func doctorMemoOperation(t *testing.T, s Store, run func(Store)) {
 	t.Helper()
-	err := WithReviewOperationView(s, func(shared Store) { withDoctorCloseoutMemo(shared, run) })
+	err := WithReviewOperationView(s, func(shared Store) { withDoctorCloseoutMemo(shared, func(s Store) Store { return s }, run) })
 	if err != nil && !errors.Is(err, ErrGovernanceReadViewUnknown) {
 		t.Fatal(err)
 	}
@@ -255,7 +255,7 @@ func TestDoctorCloseoutMemoErrorsAndRemoteBoundary(t *testing.T) {
 func TestDoctorCloseoutMemoBindingRefused(t *testing.T) {
 	s, refs := doctorMemoFixture(t, 1)
 	err := WithReviewOperationView(s, func(shared Store) {
-		withDoctorCloseoutMemo(shared, func(query Store) {
+		withDoctorCloseoutMemo(shared, func(s Store) Store { return s }, func(query Store) {
 			if closed, err := receiptLookupFor(query).closed(refs[0]); err != nil || !closed {
 				t.Fatal(closed, err)
 			}
@@ -288,7 +288,7 @@ func TestDoctorCloseoutMemoFallbackKeepsCallerClock(t *testing.T) {
 		}
 		err := WithReviewOperationView(input, func(shared Store) {
 			before := shared.review.at
-			withDoctorCloseoutMemo(shared, func(query Store) {
+			withDoctorCloseoutMemo(shared, func(s Store) Store { return s }, func(query Store) {
 				if query.closeout.diagnostic.memo != nil || query.review.at != before {
 					t.Fatal("fallback changed caller clock or enabled memo")
 				}

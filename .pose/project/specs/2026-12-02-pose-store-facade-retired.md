@@ -42,6 +42,14 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/approval_outlives_other_specs_test.go
+- modified: pose-mcp/internal/cli/close_commit_test.go
+- modified: pose-mcp/internal/cli/closeout_unstable_inputs_test.go
+- modified: pose-mcp/internal/cli/evidence_keyed_consumers_test.go
+- modified: pose-mcp/internal/cli/project_context.go
+- modified: pose-mcp/internal/cli/review_batch_cleanup_round39_test.go
+- modified: pose-mcp/internal/cli/review_batch_parallel_round31_test.go
+- modified: pose-mcp/internal/cli/review_batch_triage_round20_test.go
 - modified: pose-mcp/internal/pose/layout_barrier.go
 - modified: pose-mcp/internal/pose/principal_keys.go
 - modified: pose-mcp/internal/pose/governance_root_vector_files_test.go
@@ -766,6 +774,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-30 · Continuidade 14. R1–3. Grupos A a K sobre 8514adb5b. Store manteve zero métodos. A captura vincula os leitores após fixar a visão. A guarda vincula os escritores somente depois de validar a autorização. As declarações de funções da CLI com Store como parâmetro direto caíram de 65 para 29. Os callbacks de internal/pose passaram de 23 para 10. A verificação por AST alcança subpacotes, aliases locais, coleções e dependências dos domínios. A comparação CLI/MCP de uso valida cada horário no intervalo da respectiva chamada. Os 93 testes com detector de corridas passaram. As 95 falhas da suíte geral se reproduziram no merge e na candidata. Evidências e limites em knowledge:pose-continuation-14.
+
 2026-12-29 · Continuidade 13. R1–3. Trigésima terceira passagem com zero métodos e quatro campos adicionais antes e depois. A publicação de revisões usa serviços específicos após conferir os projetos sob a guarda. O catálogo executa callbacks sem parâmetros e encerra a visão ao sair. A decisão de repetir uma captura usa o resultado e a auditoria da visão, sem receber Store. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Trigésima segunda passagem com zero métodos e quatro campos adicionais antes e depois. Os 12 produtores vinculam as consultas antes da execução e seus callbacks não recebem Store. Projeção e restrições de escrita compartilham a interface de ações. A verificação por AST agora limita os nomes e tipos dos campos e dispensa a exceção de obligationFiles. Evidências e limites em knowledge:pose-continuation-13.
@@ -860,7 +870,7 @@ A contagem de 664 do briefing não corresponde à base atual.
 ### Requirement trace
 
 - R1 [deferred-integration: resta validar a equivalência no pose-dist] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard test:TestDispatchInventoryPerOperation test:TestDispatchCancellationPrecedesInventory test:TestReleaseWriterRejectsRetiredGuard test:TestQueueDispatchProcess test:TestIndexConsumersKeepProjectionPin test:TestIndexWriterRejectsRetiredGuard test:TestSpecDiscoveryReopensRetiredCatalogue test:TestReviewReadersPinPerOperation test:TestSpecFactReaderKeepsGenerationUntilNextCall test:TestEffectReaderRechecksRestrictions test:TestGovernanceProducerBindingSeparatesReviewState test:TestReviewContextClockAndInventoryLifetime test:TestHistoryScanOwnsKeyedCache test:TestBatchHeadIsLocalToDispatchPlan test:TestProjectBindingIsolatesProducerSnapshots test:TestReviewCaptureRenewsRetiredAllowance test:TestStoreParameterScope test:TestReadCaptureAndCloseoutLifetimes test:TestProjectBindingPinsIndependentCatalogues test:TestFileCallbacksUseSuppliedView test:TestReadCoordinatorsDoNotRetainStore test:TestReviewScopeResumesOriginalInputs test:TestOrdinaryReviewViewCannotOpenScope test:TestGuardedProjectsShareAndReleaseLease test:TestGuardedProjectsDetachReadState test:TestGuardedProjectsUnwrapOnlyReadView test:TestGuardedTransferRequiresExplicitAuthorization test:TestStoreProjectMaps test:TestTransferLockRequiresSharedProjectBindings test:TestFederatedOwnershipUnavailableProjects test:TestObligationProducerInputsShareOnlyPinnedGeneration test:TestObligationProducerContextLifetimes test:TestReviewWriteScopeConclusionUsesGuardedFiles test:TestReviewOperationViewRetiresAfterPanic test:TestGovernanceCaptureRetryRenewsPinsAndPreservesFailure test:TestGovernanceReadViewRegistryFinalAuditReachesProjection test:TestGovernanceWriteGuardPreservesDuplicateInputs test:TestGovernanceWriteGuardSingleRejectsNestedAcquisition test:TestFederatedSourceProofIsComputedOncePerOperation
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestGuardedServiceBindsOnlyWithinMatchingLease test:TestStoreBoundaryRules test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard test:TestDispatchInventoryPerOperation test:TestDispatchCancellationPrecedesInventory test:TestReleaseWriterRejectsRetiredGuard test:TestQueueDispatchProcess test:TestIndexConsumersKeepProjectionPin test:TestIndexWriterRejectsRetiredGuard test:TestSpecDiscoveryReopensRetiredCatalogue test:TestReviewReadersPinPerOperation test:TestSpecFactReaderKeepsGenerationUntilNextCall test:TestEffectReaderRechecksRestrictions test:TestGovernanceProducerBindingSeparatesReviewState test:TestReviewContextClockAndInventoryLifetime test:TestHistoryScanOwnsKeyedCache test:TestBatchHeadIsLocalToDispatchPlan test:TestProjectBindingIsolatesProducerSnapshots test:TestReviewCaptureRenewsRetiredAllowance test:TestStoreParameterScope test:TestReadCaptureAndCloseoutLifetimes test:TestProjectBindingPinsIndependentCatalogues test:TestFileCallbacksUseSuppliedView test:TestReadCoordinatorsDoNotRetainStore test:TestReviewScopeResumesOriginalInputs test:TestOrdinaryReviewViewCannotOpenScope test:TestGuardedProjectsShareAndReleaseLease test:TestGuardedProjectsDetachReadState test:TestGuardedProjectsUnwrapOnlyReadView test:TestGuardedTransferRequiresExplicitAuthorization test:TestStoreProjectMaps test:TestTransferLockRequiresSharedProjectBindings test:TestFederatedOwnershipUnavailableProjects test:TestObligationProducerInputsShareOnlyPinnedGeneration test:TestObligationProducerContextLifetimes test:TestReviewWriteScopeConclusionUsesGuardedFiles test:TestReviewOperationViewRetiresAfterPanic test:TestGovernanceCaptureRetryRenewsPinsAndPreservesFailure test:TestGovernanceReadViewRegistryFinalAuditReachesProjection test:TestGovernanceWriteGuardPreservesDuplicateInputs test:TestGovernanceWriteGuardSingleRejectsNestedAcquisition test:TestFederatedSourceProofIsComputedOncePerOperation
 - R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
@@ -874,7 +884,7 @@ o orçamento de inventário e separa os snapshots por operação.
 reviewContext e closeoutContext distinguem a travessia de verificação
 da cadeia de fechamento. R1 aguarda a comparação no pose-dist.
 R2 continua parcial. O teste por AST cobre parâmetros diretos e callbacks
-nos pacotes imediatos de internal. Só GuardedFiles mantém a exceção
+nos pacotes de internal, inclusive subdiretórios. Só GuardedFiles mantém a exceção
 para extrair raiz e arquivos nos callbacks de domínio. Os coordenadores de leitura
 e revisão não guardam mais Store em campos diretos. Roots mantém os vínculos
 de escrita sem armazenar Store. As transferências e a aceitação federada
@@ -887,5 +897,12 @@ executam sem parâmetros. O teste de arquitetura verifica nome e tipo dos
 quatro campos adicionais. As publicações recebem serviços específicos
 sob guarda. O catálogo de revisão executa o trabalho já vinculado e a
 auditoria da captura decide a repetição sem receber Store. As interfaces
-públicas de leitura preservam seus callbacks. Restam repasses internos
-na preparação de material de índice e no diagnóstico de fechamento.
+públicas de leitura preservam seus callbacks. A preparação do material de índice recebe a origem e o vínculo
+federado. O diagnóstico recebe o leitor da consulta e encerra o cache ao
+retornar. A guarda monta os serviços de escrita no projeto autorizado.
+A CLI e a paginação MCP passam os leitores e escritores necessários.
+Os testes cobrem cópias locais, serviços únicos, tipos aninhados e
+dependências diretas dos pacotes de domínio. A análise é sintática.
+Não comprova a necessidade de toda dependência transitiva dos construtores.
+A equivalência em fixtures e no corpus histórico está registrada em
+knowledge:pose-continuation-14. Ainda falta a qualificação integral.

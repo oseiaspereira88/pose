@@ -261,7 +261,7 @@ func TestAPrepareKeepsAResumableRunUnlessToldOtherwise(t *testing.T) {
 	dout += derr
 	runs, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ListReviewRuns("")
 	run := resumableRun(runs, "spec:beta")
-	if run == nil || !canResume(posemodel.Store{Root: root}, run.RunID) {
+	if run == nil || !canResume(posemodel.DispatchPlans(posemodel.Store{Root: root}), run.RunID) {
 		t.Fatalf("the fixture run is not resumable: %s", dout)
 	}
 	code, doc, out := runBatch(t, root, "prepare", "--trailer", "batchspec", "--lead", "openai/implementation-model")

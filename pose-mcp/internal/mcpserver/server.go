@@ -702,7 +702,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_capability_history", args); err != nil {
 			return nil, err
 		}
-		genBefore := s.pageGeneration(store)
+		genBefore := s.pageGeneration(store.Root, pose.IndexReads(store))
 		events, err := pose.LoadCapabilityHistory(pose.Capabilities(store).CapabilityHistoryPath())
 		if err != nil {
 			return nil, fmt.Errorf("pose_capability_history: %v", err)
@@ -800,7 +800,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			limit = *a.Limit
 		}
-		genBefore := s.pageGeneration(store)
+		genBefore := s.pageGeneration(store.Root, pose.IndexReads(store))
 		if v2 {
 			query := pose.SpecSelection{Visibility: a.Visibility, Storage: a.Storage, Status: a.Status, Components: a.Components, Recent: recent, Sort: a.Sort}
 			if a.Since != nil {
@@ -1485,7 +1485,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_list_roadmaps", args); err != nil {
 			return nil, err
 		}
-		genBefore := s.pageGeneration(store)
+		genBefore := s.pageGeneration(store.Root, pose.IndexReads(store))
 		roadmaps, err := pose.Roadmaps(store.Root, store.FS).List()
 		if err != nil {
 			return nil, err
@@ -1684,7 +1684,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_list_knowledge", args); err != nil {
 			return nil, err
 		}
-		genBefore := s.pageGeneration(store)
+		genBefore := s.pageGeneration(store.Root, pose.IndexReads(store))
 		items, err := knowledgeCatalogue.ListKnowledge()
 		if err != nil {
 			return nil, err
@@ -1717,7 +1717,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_list_reports", args); err != nil {
 			return nil, err
 		}
-		genBefore := s.pageGeneration(store)
+		genBefore := s.pageGeneration(store.Root, pose.IndexReads(store))
 		reports, err := reportCatalogue.ListReports()
 		if err != nil {
 			return nil, err
