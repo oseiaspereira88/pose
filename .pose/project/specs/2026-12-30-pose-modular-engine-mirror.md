@@ -1,0 +1,86 @@
+---
+slug: pose-modular-engine-mirror
+status: in-progress
+created_at: 2026-12-30
+completed_at:
+supersedes:
+depends_on:
+priority: 1
+components: pose-mcp
+task_type: refactor
+surface: minimal
+changelog: none
+delivers: governance:modular-engine-mirror
+---
+
+# Spec: Modular engine mirror
+
+## 1. Intent
+### Goal
+Keep the Harness mirror compilable across the Store retirement.
+### Business value
+Consumers can verify the exact pinned engine without reverting the domain services.
+### Constraints
+Preserve upstream bytes and the gitlink as the authority.
+### Non-goals
+No change to the CLI, MCP, or sealed evidence.
+
+## 2. Requirements
+### Functional
+- R1: Require an explicit transitive inventory of production imports across build tags.
+- R2: Compare mirrored sources and module metadata to the pinned revision and exercise the mirror in the Harness.
+### Non-functional
+- Keep the consumer build independent of the submodule checkout.
+### Security
+- Reject missing, extra and changed sources.
+### Compatibility
+- Replace only the single-package assumption of pose-engine-package-stays-mirrorable. Keep the engine version binding and all domain packages.
+
+## 3. Technical Plan
+### Affected areas
+- pose-mcp
+### Artifacts
+- created: pose-mcp/mirror-packages.txt
+- modified: pose-mcp/internal/pose/package_boundary_test.go
+- created: .pose/project/adr/2026-12-30-modular-engine-mirror.md
+
+### Delivery targets
+- governance:modular-engine-mirror module:pose-mcp profile:backend-go entrypoint:pose-mcp/internal/pose/package_boundary_test.go
+
+### API/contract changes
+- The local Go module replaces the old copy of one package.
+### Data/storage changes
+- SYNC.json records relative paths of the complete inventory.
+### Technical risks
+- A stale dependency inventory must fail before adoption.
+
+## 4. Tasks
+- [x] Identify production dependencies and the consumer boundary.
+- [ ] Verify the pinned consumer and negative drift cases.
+
+## 5. Decisions
+- ADR 2026-12-30-modular-engine-mirror documents the local module.
+
+## 6. Validation
+### Strategy
+Compare production bytes and compile the independent consumer.
+### Deterministic checks
+#### Test
+- go test ./...
+#### Lint
+- go vet ./...
+#### Build
+- go build ./...
+#### Security / Contract
+- python3 scripts/check-pose-mirror-parity.py --self-test
+### Execution log
+2026-12-30 · The previous boundary rejected 65 imports. The candidate keeps the Store method count at zero.
+### Known gaps
+- Cross-repository adoption requires coordinated review.
+
+## 7. Final Report
+### Delivered scope
+- Candidate for coordinated verification.
+### Residual risks
+- Adoption depends on the pinned module and consumer landing together.
+### Follow-ups
