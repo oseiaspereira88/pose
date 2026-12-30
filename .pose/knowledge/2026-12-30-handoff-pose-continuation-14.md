@@ -200,10 +200,33 @@ nas specs encerradas pose-instance-engine-version-tracking e
 pose-knowledge-durable-reference-type. Ambas passam no lint estrito.
 Os registros originais permanecem intactos.
 
+### Espelhamento modular do Harne8
+
+A spec pose-modular-engine-mirror registra a evolução da regra de pacote
+único. No commit 6f52b8b9a o consumidor pode montar um módulo local com
+a identidade original de pose-mcp. O pacote pose fica na raiz e as dez
+dependências ficam em internal. Os 400 arquivos de produção preservam
+os bytes originais depois do cabeçalho já usado pelo sincronizador.
+Nenhum import é reescrito. Store permanece sem métodos.
+
+No Harne8, o teste de paridade executou as suítes dos 11 pacotes com
+sobreposição dos fontes espelhados. Os 12 controles negativos passaram.
+A cópia do Harness com as fixtures de contracts compilou sem pose-dist,
+com a rede de módulos desativada. O vet passou. A suíte registrou 107
+aprovações e quatro saltos com CODEX_HOME removido do ambiente de teste.
+Em instância nova, a verificação real de governança aceitou o digest
+obtido por MCP e recusou uma edição posterior ao início da spec.
+
+A verificação histórica do Harne8 continua bloqueada. A reconstrução do
+índice federado depende da geração do motor. Em cópia descartável a
+geração do motor recusou o digest publicado show/3 da spec
+pose-clean-activation-evidence. Não houve publicação de índices ou
+alteração de provas. A adoção exige revisão coordenada nos dois repositórios.
+
 ## Next checks
 
-1. Resolver com os mantenedores o contrato de espelhamento do Harne8.
-   Provar compilação, paridade e testes no consumidor. Repetir a matriz
+1. Qualificar a renderização histórica show/3, verificar os índices e
+   repetir o teste de governança no Harne8 histórico. Repetir a matriz
    com temporários fora de Git, ancestrais confiáveis e espaço suficiente
    durante as compilações cruzadas.
 2. Comparar o corpus de produção autorizado, incluindo os cenários de sucesso

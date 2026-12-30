@@ -58,7 +58,7 @@ No change to the CLI, MCP, or sealed evidence.
 
 ## 4. Tasks
 - [x] Identify production dependencies and the consumer boundary.
-- [ ] Verify the pinned consumer and negative drift cases.
+- [x] Verify the pinned consumer and negative drift cases.
 
 ## 5. Decisions
 - ADR 2026-12-30-modular-engine-mirror documents the local module.
@@ -78,12 +78,18 @@ Compare production bytes and compile the independent consumer.
 ### Execution log
 2026-12-30 · The mirror module builds offline with only goldmark and x/sys. The full server module pulled an unrelated local mcp-enforce replacement into module enumeration.
 2026-12-30 · The previous boundary rejected 65 imports. The candidate keeps the Store method count at zero.
+2026-12-30 · Harne8 used the pinned POSE revision 6f52b8b9a81e0e604144ea844e0fc97c943b4063. The upstream tests passed with 400 files overlaid across 11 packages. All 12 drift controls were detected. The independent Harness build, vet and offline tests passed with the contract samples present. The dedicated MCP test accepted a started spec and refused the edited body.
+
+### Requirement trace
+- R1 [satisfied] test:TestProductionMirrorPackages test:TestProductionMirrorModule
+- R2 [satisfied] check:pose-mirror-parity
+
 ### Known gaps
-- Cross-repository adoption requires coordinated review.
+- The historical Harne8 strict gate requires valid federated indexes. The upstream index rebuild refused show/3 for pose-clean-activation-evidence. The original evidence was preserved.
 
 ## 7. Final Report
 ### Delivered scope
-- Candidate for coordinated verification.
+- The package inventory, reduced module metadata and production boundary tests allow the consumer to keep the original imports.
 ### Residual risks
 - Adoption depends on the pinned module and consumer landing together.
 ### Follow-ups
