@@ -451,7 +451,7 @@ func applyReviewAnswer(root string, req reviewRequest, date, issuer, givenReason
 			}
 		}
 		entry.Adopt(docs, date)
-		if _, _, _, _, err := docs.Rendered(posemodel.Store{Root: root}); err != nil {
+		if _, _, _, _, err := docs.Rendered(); err != nil {
 			return "", fmt.Errorf("the resulting policy would be refused: %v", err)
 		}
 		effects, err := posemodel.PlanAdoptionEffects(root, req.Capability, issuer, core.SystemClock().Now())

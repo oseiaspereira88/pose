@@ -80,7 +80,7 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 	if ctx != nil && bundleID != "" && bundleID != ctx.Bundle.BundleID {
 		applies = nil
 	}
-	advice := convergenceAdvice(store, applies, string(raw))
+	advice := convergenceAdvice(posemodel.ReviewSettingsFor(store.Root, store.FS), applies, string(raw))
 	if jsonOut {
 		doc := map[string]any{"ok": len(reasons) == 0, "reasons": nonNilStrings(reasons)}
 		if len(advice) > 0 {
@@ -111,8 +111,8 @@ func cmdReviewDraftCheck(root string, args []string, stdout, stderr io.Writer) i
 
 // convergenceAdvice applies the policy's convergence rule to the draft, at
 // the round of the run's context (spec pose-review-convergence-is-policy R3).
-func convergenceAdvice(store posemodel.Store, ctx *posemodel.ReviewDraftContext, raw string) []string {
-	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+func convergenceAdvice(settings posemodel.ReviewSettings, ctx *posemodel.ReviewDraftContext, raw string) []string {
+	policy, err := settings.GetReviewPolicy()
 	if err != nil || policy.Convergence == nil {
 		return nil
 	}

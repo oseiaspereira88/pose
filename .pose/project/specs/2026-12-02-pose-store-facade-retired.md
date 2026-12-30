@@ -42,6 +42,36 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/adopt.go
+- modified: pose-mcp/internal/cli/init_delegation.go
+- modified: pose-mcp/internal/cli/mcp_adapter_parity_test.go
+- modified: pose-mcp/internal/cli/reviewer_independence_routing_test.go
+- modified: pose-mcp/internal/cli/spec_transfer.go
+- modified: pose-mcp/internal/mcpserver/contract_nodes_test.go
+- modified: pose-mcp/internal/mcpserver/default_root_read_view_test.go
+- modified: pose-mcp/internal/mcpserver/delegate_tools_test.go
+- modified: pose-mcp/internal/mcpserver/delivery_integrity_tool_test.go
+- modified: pose-mcp/internal/mcpserver/docs_tool_test.go
+- modified: pose-mcp/internal/mcpserver/followup_routing_parity_test.go
+- modified: pose-mcp/internal/mcpserver/layout_guard_test.go
+- modified: pose-mcp/internal/mcpserver/observability_test.go
+- modified: pose-mcp/internal/mcpserver/operation_results_test.go
+- modified: pose-mcp/internal/mcpserver/pagination_test.go
+- modified: pose-mcp/internal/mcpserver/policy_scope_validation_test.go
+- modified: pose-mcp/internal/mcpserver/recovery_integrity_test.go
+- modified: pose-mcp/internal/mcpserver/release_status_tool_test.go
+- modified: pose-mcp/internal/mcpserver/release_sufficiency_test.go
+- modified: pose-mcp/internal/mcpserver/review_adapter_containment_test.go
+- modified: pose-mcp/internal/mcpserver/review_attempt_ledger_test.go
+- modified: pose-mcp/internal/mcpserver/review_attest_test.go
+- modified: pose-mcp/internal/mcpserver/review_run_continuity_test.go
+- modified: pose-mcp/internal/mcpserver/source_coverage_parity_test.go
+- modified: pose-mcp/internal/mcpserver/spec_discovery_contract_test.go
+- modified: pose-mcp/internal/mcpserver/start_test.go
+- modified: pose-mcp/internal/mcpserver/state_tool_test.go
+- modified: pose-mcp/internal/mcpserver/surface_assurance_tool_test.go
+- modified: pose-mcp/internal/mcpserver/trace_tool_test.go
+- modified: pose-mcp/internal/mcpserver/validate_orchestration_test.go
 - modified: pose-mcp/internal/pose/federated_source_proof_memo_test.go
 - modified: pose-mcp/internal/pose/governance_root_vector_files.go
 - modified: pose-mcp/internal/pose/index_federated_material_test.go
@@ -729,6 +759,8 @@ R1 mede os métodos por AST e remove incrementalmente o par de leitura do change
 
 ### Execution log
 
+2026-12-29 · Continuidade 13. R1–3. Vigésima sexta passagem com zero métodos antes e depois. Removidos parâmetros Store de 33 funções do motor, CLI e MCP. TestStoreParameterScope vigia o uso direto de raiz e arquivos. O observador de verificação passou a reviewContext e o teto de campos adicionais caiu de oito para sete. Evidências e limites em knowledge:pose-continuation-13.
+
 2026-12-29 · Continuidade 13. R1–3. Vigésima quinta passagem de um método para zero. O teste por AST exige uma declaração de Store e recusa novos métodos. O teto de campos adicionais passou de 12 para 8. A aceitação de insumos de índice ganhou um leitor específico. Seis campos foram reorganizados em três pares com ciclos de vida explícitos. TestProjectBindingIsolatesProducerSnapshots e TestReviewCaptureRenewsRetiredAllowance cobrem isolamento e renovação. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-29 · Continuidade 13. R1–3. Vigésima quarta passagem de 15 métodos para um único auxiliar privado de arquivos. Saíram os sete métodos públicos e sete privados. O teto por AST passou a zero públicos, um privado e 12 campos adicionais. Três campos migraram para seus consumidores. Quatro campos passaram a compor dois contextos por valor. TestReviewContextClockAndInventoryLifetime, TestHistoryScanOwnsKeyedCache e TestBatchHeadIsLocalToDispatchPlan cobrem a separação. Evidências e limites em knowledge:pose-continuation-13.
@@ -807,7 +839,7 @@ A contagem de 664 do briefing não corresponde à base atual.
 ### Requirement trace
 
 - R1 [deferred-integration: resta validar a equivalência no pose-dist] test:TestStoreMethodBudget test:TestGetChangelogUnreleasedAndReleases
-- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard test:TestDispatchInventoryPerOperation test:TestDispatchCancellationPrecedesInventory test:TestReleaseWriterRejectsRetiredGuard test:TestQueueDispatchProcess test:TestIndexConsumersKeepProjectionPin test:TestIndexWriterRejectsRetiredGuard test:TestSpecDiscoveryReopensRetiredCatalogue test:TestReviewReadersPinPerOperation test:TestSpecFactReaderKeepsGenerationUntilNextCall test:TestEffectReaderRechecksRestrictions test:TestGovernanceProducerBindingSeparatesReviewState test:TestReviewContextClockAndInventoryLifetime test:TestHistoryScanOwnsKeyedCache test:TestBatchHeadIsLocalToDispatchPlan test:TestProjectBindingIsolatesProducerSnapshots test:TestReviewCaptureRenewsRetiredAllowance
+- R2 [deferred-integration: ainda há capacidades acopladas a Store] test:TestEvidenceLedgerScanBudget test:TestChangelogReadPort test:TestListedReaderChecksSectionsBeforeObservation test:TestMarkdownCatalogueMCP test:TestKnowledgeCatalogueUsesOperationFiles test:TestDelegationHistoryInventoryLifetime test:TestReviewReadersRespectPreviewLosses test:TestRunProvenanceReaderKeepsInventoryAndClockLocal test:TestReviewArchiveKeepsLossesLocalToTheOperation test:TestAttestationImportRereadsInsideGuard test:TestDocsAndCapabilityEvidenceUseOperationPreview test:TestBundleVerifierObservesChildRejectionOnNextRequest test:TestStartReadersRecoverPublishedTransition test:TestActionWriterRechecksAuthorityAfterPreflight test:TestStatePointersUsePreviewWithoutPublishingEvidence test:TestCheckpointServiceRejectsReleasedGuard test:TestDispatchInventoryPerOperation test:TestDispatchCancellationPrecedesInventory test:TestReleaseWriterRejectsRetiredGuard test:TestQueueDispatchProcess test:TestIndexConsumersKeepProjectionPin test:TestIndexWriterRejectsRetiredGuard test:TestSpecDiscoveryReopensRetiredCatalogue test:TestReviewReadersPinPerOperation test:TestSpecFactReaderKeepsGenerationUntilNextCall test:TestEffectReaderRechecksRestrictions test:TestGovernanceProducerBindingSeparatesReviewState test:TestReviewContextClockAndInventoryLifetime test:TestHistoryScanOwnsKeyedCache test:TestBatchHeadIsLocalToDispatchPlan test:TestProjectBindingIsolatesProducerSnapshots test:TestReviewCaptureRenewsRetiredAllowance test:TestStoreParameterScope
 - R3 [satisfied] test:TestStoreMethodBudget commit:4508decf1 code:pose-mcp/internal/pose/changelogs.go
 
 ## 7. Final Report
@@ -815,9 +847,10 @@ A contagem de 664 do briefing não corresponde à base atual.
 ### Delivered scope
 Entrega parcial em andamento. Desde 3a97c048f, a superfície de Store
 passou de 763 métodos para zero. A contagem por AST cobre os arquivos
-de produção de todas as plataformas. Restam oito campos além de Root e
+de produção de todas as plataformas. Restam sete campos além de Root e
 FS. O modo de leitura dos insumos do índice foi retirado de Store. Os
 vínculos federados, os snapshots e a captura de revisão agrupam seis
 campos anteriores em três contextos. R1 aguarda a comparação no pose-dist.
-R2 continua parcial enquanto houver consumidores de Store inteiro que
-precisem apenas de raiz e arquivos.
+R2 continua parcial. O teste por AST cobre usos diretos nos pacotes
+imediatos de internal. Faltam os repasses indiretos, campos e callbacks
+que possam carregar Store apenas para consultar raiz e arquivos.

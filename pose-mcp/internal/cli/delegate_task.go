@@ -183,7 +183,7 @@ func runDelegateTask(root string, store posemodel.Store, ctx context.Context, pl
 		plan.OnStart = supervisorHandback()
 	}
 	run, err := (posemodel.DelegationTasks{Root: store.Root}).RunDelegationTask(ctx, plan, core.SystemClock().Now)
-	delegateTerminalHook(store, run, err, stdout, stderr, command)
+	delegateTerminalHook(store.Root, run, err, stdout, stderr, command)
 	code := delegatePrintTask(stdout, stderr, f.jsonOut, command, run, err, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut && !delegateSupervised() {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {

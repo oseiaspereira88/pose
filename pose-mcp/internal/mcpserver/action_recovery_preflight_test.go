@@ -71,7 +71,7 @@ func TestActionRecoveryMCPPreflightAndSignedResume(t *testing.T) {
 	fault := &recoveryMCPFault{Files: pose.NativeFiles(), path: filepath.Join(root, ".pose/actions", prepared.ID+".jsonl")}
 	serverStore := s
 	serverStore.FS = fault
-	ts := httptest.NewServer(New(s).Handler("", ""))
+	ts := httptest.NewServer(New(s.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	call := func(name string, args map[string]any) map[string]any {
 		t.Helper()

@@ -124,7 +124,7 @@ func cmdAmend(args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose amend: %s: %v\n", logPath, err)
 		return 1
 	}
-	adopted, err := posepkg.ReviewSettingsFor(posepkg.Store{Root: root}).ContractNodesAdopted()
+	adopted, err := posepkg.ReviewSettingsFor(root, nil).ContractNodesAdopted()
 	if err != nil {
 		render(stdout, stderr).Failure("pose amend: " + err.Error())
 		return 1

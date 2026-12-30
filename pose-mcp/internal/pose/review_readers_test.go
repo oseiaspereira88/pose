@@ -40,7 +40,7 @@ func TestReviewReadersRespectPreviewLosses(t *testing.T) {
 	root := t.TempDir()
 	files := NewPreviewFiles(time.Unix(10, 0))
 	store := Store{Root: root, FS: files}
-	settings, records := ReviewSettingsFor(store), ReviewRecordsFor(store)
+	settings, records := ReviewSettingsFor(store.Root, store.FS), ReviewRecordsFor(store.Root, store.FS)
 	for _, rel := range []string{"policy/review.json", "reviews/incomplete.md"} {
 		path := InstancePath(root, rel)
 		if err := files.MkdirAll(filepath.Dir(path), 0755); err != nil {

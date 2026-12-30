@@ -449,7 +449,7 @@ type actionResolutionPolicy struct {
 }
 
 func actionResolutionPolicyFor(s Store) actionResolutionPolicy {
-	return actionResolutionPolicy{root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver, writeProjectID: ProjectFor(s).WriteProjectID}
+	return actionResolutionPolicy{root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver, writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID}
 }
 
 // Dispatch prepares a candidate event. The guarded journal rechecks it
@@ -464,7 +464,7 @@ type actionDispatch struct {
 }
 
 func actionDispatchFor(s Store) actionDispatch {
-	return actionDispatch{load: ActionHistoryFor(s).LoadActionRequest, writeProjectID: ProjectFor(s).WriteProjectID,
+	return actionDispatch{load: ActionHistoryFor(s).LoadActionRequest, writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		checkResolution:   actionResolutionPolicyFor(s).prepareActionResolutionAgainst,
 		appendActionEvent: ActionWrites(s).appendActionEvent, verifyFulfillment: Fulfillments(s).verifyFulfillment, fulfillmentEscalations: Fulfillments(s).fulfillmentEscalations}
 }

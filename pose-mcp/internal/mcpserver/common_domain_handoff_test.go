@@ -121,7 +121,7 @@ func planFixtureRoot(t *testing.T) (*httptest.Server, string) {
 			t.Fatalf("git %v: %v\n%s", args, err, out)
 		}
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts, root
 }

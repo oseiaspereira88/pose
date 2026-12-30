@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Reduzir os oito campos adicionais e as dependências de Store na composição. O teto impede novos métodos. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Sete campos adicionais. TestStoreParameterScope cobre o acesso direto a raiz e arquivos. Revisar repasses indiretos. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -1106,6 +1106,48 @@ registrou quatro itens sem cobertura e duas fontes ilegíveis. A suíte
 integral e a comparação no pose-dist continuam pendentes. R2 segue
 parcial enquanto consumidores dependerem desnecessariamente de Store.
 
+### Vigésima sexta passagem exclusiva pela 14.12 em 2026-12-29
+
+Desde 1204017f1, 33 funções deixaram de receber Store. São 22 no motor,
+dez na CLI e uma no MCP. Os leitores de projeto, roadmaps, configurações
+e registros de revisão recebem raiz e arquivos. A verificação de gitlinks,
+as reservas de revisão e o estado das transferências recebem as raízes
+necessárias. A política é renderizada sem contexto. A publicação recebe
+ReviewSettings depois da validação da raiz e da aquisição da guarda.
+O construtor MCP de raiz única recebe o caminho diretamente.
+
+Store manteve zero métodos de produção. O limite de campos adicionais
+passou de oito para sete. O observador de verificações foi agrupado em
+reviewContext. Alterar o relógio reinicia a travessia e preserva o
+observador e a cota de inventário.
+
+TestStoreParameterScope examina parâmetros diretos Store e *Store nos
+pacotes imediatos de internal, inclusive importações com nome local.
+Detecta parâmetros sem uso ou usados exclusivamente como Root e FS.
+A regra usa a identidade da variável para distinguir nomes sombreados.
+Ainda é necessário revisar repasses indiretos, campos e callbacks.
+R2 permanece parcial.
+
+Passaram a compilação, go vet ./..., 33 testes com -race e 270 de 271
+testes comuns distintos, descontadas as repetições entre lotes.
+TestFederationHelperWrites reproduziu os mesmos 18 apontamentos em 12
+combinações de função e operação de arquivo de 1204017f1. A regra de
+detecção permaneceu intacta.
+
+A comparação com 1204017f1 cobriu 123 casos CLI e 234 MCP, incluindo
+recusas. No MCP foram excluídos evaluated_at e observed_at dos relatórios
+pertinentes. A listagem de specs, os oito arquivos de índice, a selagem
+em fixture (7.615 bytes) e os três briefs coincidiram byte a byte.
+A primeira comparação do Attention cruzou a virada do dia UTC e
+mudou os avisos de revisão vencida. Reexecutados na mesma data UTC,
+os dois binários produziram as mesmas 1.244 obrigações após excluir
+horários e durações.
+
+Discover atualizou a análise local. Integrate ainda aponta três rotas
+sem consumidor observado (/healthz, /mcp e /admin/refresh). Tech-debt
+registrou quatro itens sem cobertura e duas fontes ilegíveis. A suíte
+integral e a comparação no pose-dist continuam pendentes.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -1204,9 +1246,9 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Revisar os consumidores que ainda recebem Store para obter apenas
-   raiz e arquivos. Preservar o teto de zero métodos e comparar as
-   saídas no pose-dist.
+2. Revisar os repasses de Store em callbacks e campos de composição,
+   começando pela captura de leituras e os vínculos federados. Manter
+   zero métodos e comparar as saídas no pose-dist.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

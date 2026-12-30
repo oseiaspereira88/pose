@@ -155,7 +155,7 @@ func TestAnOldMalformedAttemptOfTheScopeOnlyWarns(t *testing.T) {
 func TestARecordWithoutItsRequiredFieldsIsALossInTheGlobalRead(t *testing.T) {
 	_, store := reviewFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-dddd4444.md", "---\nscope: spec:alpha\n")
-	read, err := ReviewRecordsFor(store).ReadReviewAttempts("")
+	read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 	if err != nil {
 		t.Fatal(err)
 	}

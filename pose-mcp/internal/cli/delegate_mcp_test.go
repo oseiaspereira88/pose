@@ -25,7 +25,7 @@ import (
 func delegateMCP(t *testing.T, root string) func(tool string, args map[string]any) map[string]any {
 	t.Helper()
 	binary := poseBinary(t)
-	server := mcpserver.New(posemodel.Store{Root: root}).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
+	server := mcpserver.New(root).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
 		cmd := exec.CommandContext(ctx, binary, append([]string{"delegate"}, args...)...)
 		cmd.Dir, cmd.Env = dir, mcpserver.DelegateEnv(dir)
 		out, err := cmd.Output()

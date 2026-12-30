@@ -105,7 +105,7 @@ func TestRunProvenanceMCPReadsCurrentMachineProof(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	ts := httptest.NewServer(New(s).Handler("", ""))
+	ts := httptest.NewServer(New(s.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	response := reviewAttestCall(t, ts, map[string]any{"envelope": envelope, "apply": true})
 	if response.Error != nil || response.Result["isError"] != false {

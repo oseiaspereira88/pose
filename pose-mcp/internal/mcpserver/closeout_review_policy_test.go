@@ -35,7 +35,7 @@ func TestCloseoutReviewPolicyParity(t *testing.T) {
 	}
 	write(".pose/roadmaps/program.md", "---\nslug: program\nstatus: active\n---\n\n## Milestone: small\n- specs: a, spec:a\n\n## Milestone: large\n- specs: a, b, c\n")
 	store := pose.Store{Root: root}
-	server := New(store)
+	server := New(store.Root)
 	ts := httptest.NewServer(server.Handler("", ""))
 	t.Cleanup(ts.Close)
 	for _, ref := range []string{"milestone:program/small", "milestone:program/large", "roadmap:program"} {

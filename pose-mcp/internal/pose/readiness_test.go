@@ -322,7 +322,7 @@ depends_on: milestone:serie/m1, milestone:serie/m2, roadmap:entregue, roadmap:se
 
 func TestRoadmapParsing(t *testing.T) {
 	s := roadmapStore(t)
-	rm, err := Roadmaps(s).Get("serie")
+	rm, err := Roadmaps(s.Root, s.FS).Get("serie")
 	if err != nil {
 		t.Fatalf("GetRoadmap: %v", err)
 	}
@@ -336,7 +336,7 @@ func TestRoadmapParsing(t *testing.T) {
 	if rm.Milestones[1].After[0] != "m1" {
 		t.Fatalf("m2.after = %v, want [m1]", rm.Milestones[1].After)
 	}
-	list, err := Roadmaps(s).List()
+	list, err := Roadmaps(s.Root, s.FS).List()
 	if err != nil || len(list) != 2 {
 		t.Fatalf("ListRoadmaps = %v/%v, want 2", list, err)
 	}

@@ -19,7 +19,7 @@ func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []s
 	localID := s.Federation.ProjectID
 	if localID == "" {
 		var err error
-		localID, err = ProjectFor(s).WriteProjectID()
+		localID, err = ProjectFor(s.Root, s.FS).WriteProjectID()
 		if err != nil {
 			return err
 		}

@@ -183,7 +183,7 @@ func TestANamedAgentIsHeldToTheFloor(t *testing.T) {
 func TestTheLevelsReportTheEffectiveFloorAndEachAgent(t *testing.T) {
 	root := dispatchInstance(t)
 	writeCloseoutCLIFile(t, root, ".pose/policy/review.json", `{"schema_version":2,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"},"review_bundles":true,"review_bundles_adopted_at":"2026-08-14","delegated_review":true,"authority_project":"proj.levels","authority_audience":"levels-audience","trusted_attestation_issuers":["levels-issuer#sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"],"reviewer_independence":{"spec":"same-actor-separate-execution"}}`)
-	doc, err := reviewerLevelsDoc(posemodel.Store{Root: root})
+	doc, err := reviewerLevelsDoc(posemodel.ReviewSettingsFor(root, nil))
 	if err != nil {
 		t.Fatal(err)
 	}

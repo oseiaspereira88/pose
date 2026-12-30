@@ -142,7 +142,7 @@ func TestCapabilityCatalogAdoptsAndRetiresEveryToggleThroughTheReader(t *testing
 			t.Fatalf("%s does not read back as adopted", id)
 		}
 	}
-	policy, err := ReviewSettingsFor(store).GetReviewPolicy()
+	policy, err := ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -166,7 +166,7 @@ func TestCapabilityCatalogAdoptsAndRetiresEveryToggleThroughTheReader(t *testing
 			t.Fatalf("retiring %s produced a policy the reader refuses: %v", order[i], err)
 		}
 	}
-	policy, _ = ReviewSettingsFor(store).GetReviewPolicy()
+	policy, _ = ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if policy.SchemaVersion != ReviewPolicySchemaVersion || len(policy.OverlayProfiles) != 0 || policy.AgencyReadinessVersion != 0 {
 		t.Fatalf("retiring everything did not restore the original contract: %+v", policy)
 	}

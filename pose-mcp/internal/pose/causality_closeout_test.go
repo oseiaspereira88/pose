@@ -178,7 +178,7 @@ func TestABMCausalityCloseoutIsStampedOnlyOnAdoptionAndSealsTheBasis(t *testing.
 	policy["causality_closeout_version"] = 2
 	raw, _ = json.Marshal(policy)
 	_ = os.WriteFile(policyPath, raw, 0o644)
-	if _, err := ReviewSettingsFor(store).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "unsupported causality_closeout_version") {
+	if _, err := ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy(); err == nil || !strings.Contains(err.Error(), "unsupported causality_closeout_version") {
 		t.Fatalf("an unknown capability version was accepted: %v", err)
 	}
 }

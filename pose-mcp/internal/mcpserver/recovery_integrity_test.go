@@ -49,7 +49,7 @@ func TestMCPStartStatusShowsAHeldLock(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	out, err := New(pose.Store{Root: root}).dispatch(context.Background(), "pose_start_status", json.RawMessage(`{"slug":"work"}`))
+	out, err := New(root).dispatch(context.Background(), "pose_start_status", json.RawMessage(`{"slug":"work"}`))
 	if err != nil {
 		t.Fatal(err)
 	}

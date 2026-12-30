@@ -253,7 +253,7 @@ func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err er
 	if conclusion == nil {
 		// R6 of spec pose-review-readiness-before-seal: a completed run that
 		// is not concluded automatically names the step that concludes it.
-		if next := delegateConcludeNextStep(store, run); next != "" {
+		if next := delegateConcludeNextStep(store.Root, run); next != "" {
 			render(stdout, stderr).Hint(next)
 		}
 		return ""
@@ -299,7 +299,7 @@ func printDelegateConclusion(stdout, stderr io.Writer, conclusion posemodel.Revi
 
 // delegateConcludeNextStep is the command that records the conclusion of a
 // completed run nothing concluded, or "" when there is none to record.
-func delegateConcludeNextStep(store posemodel.Store, run posemodel.ReviewRun) string {
+func delegateConcludeNextStep(root string, run posemodel.ReviewRun) string {
 	if run.Status != posemodel.ReviewRunCompleted || run.RunID == "" {
 		return ""
 	}
@@ -309,7 +309,7 @@ func delegateConcludeNextStep(store posemodel.Store, run posemodel.ReviewRun) st
 		return ""
 	}
 	command := "pose review conclude " + run.RunID
-	if policy, _, found, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy(); err != nil || !found || policy.ConclusionsIssuer() == "" {
+	if policy, _, found, err := (posemodel.DelegationSettings{Root: root}).LoadDelegationPolicy(); err != nil || !found || policy.ConclusionsIssuer() == "" {
 		command += " --issuer <name>"
 	}
 	return "pose delegate: nothing concluded this run automatically; preview its conclusion with `" + command + "`, then record it with `" + command + " --apply`"

@@ -13,8 +13,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/harne8/pose-mcp/internal/pose"
 )
 
 func paginationFixture(t *testing.T, n int) *httptest.Server {
@@ -31,7 +29,7 @@ func paginationFixture(t *testing.T, n int) *httptest.Server {
 			t.Fatal(err)
 		}
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts
 }
@@ -117,7 +115,7 @@ func TestPaginationConsistentAcrossStdioAndHTTP(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	s := New(pose.Store{Root: root})
+	s := New(root)
 	req := rpcRequest{JSONRPC: "2.0", ID: json.RawMessage(`1`), Method: "tools/call",
 		Params: json.RawMessage(`{"name":"pose_list_specs","arguments":{"limit":2}}`)}
 	resp := s.dispatchRPC(context.Background(), req)
@@ -164,7 +162,7 @@ func mixedStatusFixture(t *testing.T) *httptest.Server {
 	write("alpha", "draft")
 	write("beta", "in-progress")
 	write("gamma", "done")
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts
 }

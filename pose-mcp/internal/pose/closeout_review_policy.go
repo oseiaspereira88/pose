@@ -1011,7 +1011,7 @@ func closeoutMembersFor(s Store) closeoutMembers {
 	return closeoutMembers{
 		target:  AggregateFor(s).CloseoutMemberTarget,
 		spec:    Specs(s).Get,
-		roadmap: Roadmaps(s).Get,
+		roadmap: Roadmaps(s.Root, s.FS).Get,
 	}
 }
 
@@ -1052,8 +1052,8 @@ type closeoutEvaluation struct {
 func closeoutEvaluationFor(s Store) closeoutEvaluation {
 	return closeoutEvaluation{
 		root: s.Root, files: FilesOrNative(s.FS),
-		roadmap:                 Roadmaps(s).Get,
-		writeProjectID:          ProjectFor(s).WriteProjectID,
+		roadmap:                 Roadmaps(s.Root, s.FS).Get,
+		writeProjectID:          ProjectFor(s.Root, s.FS).WriteProjectID,
 		closeoutCanonicalMember: AggregateFor(s).closeoutCanonicalMember,
 	}
 }
@@ -1076,9 +1076,9 @@ type CloseoutPolicyReader struct {
 func CloseoutPolicyFor(s Store) CloseoutPolicyReader {
 	return CloseoutPolicyReader{
 		root: s.Root, files: FilesOrNative(s.FS), evaluation: closeoutEvaluationFor(s), decision: closeoutDecisionReaderFor(s),
-		receipts: Receipts(s), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s),
+		receipts: Receipts(s), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s.Root, s.FS),
 		approvedBeforeAdoption: reviewHistoryReaderFor(s).approvedBeforeAdoption,
-		roadmap:                Roadmaps(s).Get, members: closeoutMembersFor(s),
+		roadmap:                Roadmaps(s.Root, s.FS).Get, members: closeoutMembersFor(s),
 	}
 }
 
@@ -1097,7 +1097,7 @@ type ReviewObligations struct {
 func OwedReviews(s Store) ReviewObligations {
 	return ReviewObligations{
 		root: s.Root, files: FilesOrNative(s.FS), generation: IndexReads(s).ReadIndexGeneration,
-		list: Roadmaps(s).List, closed: receiptLookupFor(s).closed,
+		list: Roadmaps(s.Root, s.FS).List, closed: receiptLookupFor(s).closed,
 		policy: CloseoutPolicyFor(s), check: ReviewChecks(s).ReviewCheck,
 		withView: func(run func(ReviewObligations)) error {
 			return WithReviewOperationView(s, func(shared Store) {

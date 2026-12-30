@@ -27,12 +27,12 @@ type ReleasePlanner struct {
 func ReleasePlans(s Store) ReleasePlanner {
 	return ReleasePlanner{
 		root: s.Root, files: FilesOrNative(s.FS), selectCut: ReleaseCuts(s).selectCut, freeze: ReleaseWrites(s).freezeRelease,
-		adopted:      ReviewSettingsFor(s).AgencyReadinessAdopted,
+		adopted:      ReviewSettingsFor(s.Root, s.FS).AgencyReadinessAdopted,
 		restrictions: EffectsFor(s).GovernedEffectRestrictions,
 		assignmentTarget: func() (releaseMemberTarget, error) {
 			view := s
 			if view.Federation.ProjectID == "" {
-				id, err := ProjectFor(view).WriteProjectID()
+				id, err := ProjectFor(view.Root, view.FS).WriteProjectID()
 				if err != nil {
 					return nil, err
 				}
@@ -90,14 +90,14 @@ type ReleaseSelector struct {
 
 func ReleaseCuts(s Store) ReleaseSelector {
 	return ReleaseSelector{
-		root: s.Root, files: FilesOrNative(s.FS), projectID: ProjectFor(s).WriteProjectID,
+		root: s.Root, files: FilesOrNative(s.FS), projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		forProject: func(project string) ReleaseSelector { v := s; v.Federation.ProjectID = project; return ReleaseCuts(v) },
 		pin:        func() ReleaseSelector { return ReleaseCuts(PinIndexes(s)) },
 		member:     AggregateFor(s).CloseoutMemberTarget, acceptance: AcceptanceFor(s),
-		roadmap: Roadmaps(s).Get, listRoadmaps: Roadmaps(s).List,
+		roadmap: Roadmaps(s.Root, s.FS).Get, listRoadmaps: Roadmaps(s.Root, s.FS).List,
 		spec: Specs(s).Get, listSpecs: Specs(s).List,
 		plans:  func() ReleasePlanner { return ReleasePlans(s) },
-		policy: ReviewSettingsFor(s).GetReviewPolicy, state: Closeouts(s).GetCloseoutState,
+		policy: ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy, state: Closeouts(s).GetCloseoutState,
 		approval:  func(ref, id, path string) string { return releaseRequestsFor(s).releaseApproval(ref, id, path) },
 		integrity: DeliveryFor(s).GetDeliveryIntegrity, facts: SpecFactsFor(s).DeriveSpecFacts,
 	}

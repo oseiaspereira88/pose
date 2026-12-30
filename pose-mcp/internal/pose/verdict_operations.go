@@ -38,7 +38,7 @@ type BriefRenderer struct {
 
 func Briefs(s Store) BriefRenderer {
 	return BriefRenderer{
-		evidence: Evidence(s), bundles: Bundles(s), policy: ReviewSettingsFor(s).GetReviewPolicy,
+		evidence: Evidence(s), bundles: Bundles(s), policy: ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy,
 		scope:     func() scopeEvidence { return scopeEvidenceFor(s) },
 		round:     func(b ReviewBundle) (ReviewRound, error) { return Rounds(s).ReviewRoundOf(b) },
 		questions: Verdicts(s).AdjudicationQuestions,

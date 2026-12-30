@@ -1,7 +1,6 @@
 package mcpserver
 
 import (
-	"github.com/harne8/pose-mcp/internal/pose"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
@@ -22,7 +21,7 @@ func releaseServer(t *testing.T) (string, *httptest.Server) {
 			t.Fatal(e)
 		}
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return root, ts
 }

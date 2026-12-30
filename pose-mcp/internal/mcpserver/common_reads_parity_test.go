@@ -20,7 +20,7 @@ import (
 func TestCommonReadsHTTPCLI(t *testing.T) {
 	root := governanceReadViewParityFixture(t)
 	governanceReadViewParitySelectCLIProject(t, root)
-	server := httptest.NewServer(mcpserver.New(pose.Store{Root: root}).Handler("", ""))
+	server := httptest.NewServer(mcpserver.New(root).Handler("", ""))
 	defer server.Close()
 	var out, stderr bytes.Buffer
 	inv := cli.Invocation{Dir: root, Getenv: os.Getenv, Environ: os.Environ}
@@ -87,7 +87,7 @@ func TestActionOpenHTTPCLI(t *testing.T) {
 						t.Fatal(code, out.String(), stderr.String())
 					}
 				} else {
-					server := httptest.NewServer(mcpserver.New(store).Handler("", ""))
+					server := httptest.NewServer(mcpserver.New(store.Root).Handler("", ""))
 					defer server.Close()
 					args := map[string]any{"origin": "spec:base", "kind": kind, "question": question, "requested_by": "agent:impl", "targets": []string{"self"}, "effects": []string{"review:advisory"}, "apply": true}
 					body, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": "pose_action_open", "arguments": args}})

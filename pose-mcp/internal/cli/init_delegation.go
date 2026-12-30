@@ -125,7 +125,7 @@ func initDelegationGuarded(store posemodel.Store, stdout, stderr io.Writer) int 
 	}
 	docs.Review["delegated_review"] = true
 	docs.Review["delegated_review_adopted_at"] = core.SystemClock().Now().UTC().Format(time.DateOnly)
-	if _, _, _, _, err := docs.Rendered(store); err != nil {
+	if _, _, _, _, err := docs.Rendered(); err != nil {
 		return initDelegationError(stderr, err)
 	}
 	// The decision is published last. A conflict never leaves an enabled flag

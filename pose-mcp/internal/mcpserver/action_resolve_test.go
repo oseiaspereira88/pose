@@ -38,7 +38,7 @@ func actionResolveFixture(t *testing.T, actionsPolicy string) (string, *httptest
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(store).Handler("", ""))
+	ts := httptest.NewServer(New(store.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return root, ts, view
 }

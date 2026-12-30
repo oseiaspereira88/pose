@@ -111,7 +111,7 @@ func TestCloseoutReviewPolicySchema(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "policy", "review.json"), []byte(`{"schema_version":5,"enabled":true,"milestone_review_required":"never","roadmap_review_required":"never"}`), 0o644)
-	if err := requireSpecTransferCapability(NativeFiles(), Store{Root: root}); err == nil {
+	if err := requireSpecTransferCapability(ReviewSettingsFor(root, nil)); err == nil {
 		t.Fatal("transfer reads as adopted under schema 5 without transfer_version")
 	}
 }

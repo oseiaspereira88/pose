@@ -29,7 +29,7 @@ func newStateTestServer(t *testing.T, withArtifact bool) *httptest.Server {
 			t.Fatal(err)
 		}
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts
 }

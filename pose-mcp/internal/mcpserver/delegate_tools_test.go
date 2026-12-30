@@ -7,8 +7,6 @@ import (
 	"strings"
 	"testing"
 	"time"
-
-	"github.com/harne8/pose-mcp/internal/pose"
 )
 
 // Review round 1, B05: every subprocess of one call shares the call's
@@ -16,7 +14,7 @@ import (
 func TestDelegateToolsShareOneDeadlinePerCall(t *testing.T) {
 	root := t.TempDir()
 	var deadlines []time.Time
-	server := New(pose.Store{Root: root}).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
+	server := New(root).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
 		d, _ := ctx.Deadline()
 		deadlines = append(deadlines, d)
 		time.Sleep(20 * time.Millisecond)
@@ -43,7 +41,7 @@ func TestDelegateToolsShareOneDeadlinePerCall(t *testing.T) {
 func TestDelegateToolsBoundIsTheOperations(t *testing.T) {
 	root := t.TempDir()
 	var deadline time.Time
-	server := New(pose.Store{Root: root}).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
+	server := New(root).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
 		deadline, _ = ctx.Deadline()
 		raw, _ := json.Marshal(map[string]any{"schema": "pose.delegate.ls/v1", "attempts": []any{map[string]any{"attempt": "rat-x", "active": true}}})
 		return raw, 0, nil
@@ -81,7 +79,7 @@ func TestDelegateToolsProjectWhatTheyReturn(t *testing.T) {
 			map[string]any{"action": "handoff", "available": true, "command": "pose delegate handoff rat-x --to '" + secret + "'"},
 		}},
 	}
-	server := New(pose.Store{Root: root}).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
+	server := New(root).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
 		if args[0] == "wait" {
 			return []byte(`{"schema":"pose.delegate.error/v1"}`), 1, nil
 		}
@@ -131,7 +129,7 @@ func TestDelegateToolsProjectWhatTheyReturn(t *testing.T) {
 // (F07).
 func TestDelegateToolsStatusKeepsFailedAndHidesRunnerErrors(t *testing.T) {
 	root := t.TempDir()
-	server := New(pose.Store{Root: root}).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
+	server := New(root).WithDelegateRunner(func(ctx context.Context, dir string, args []string) ([]byte, int, error) {
 		raw, _ := json.Marshal(map[string]any{"schema": "pose.delegate.ls/v1", "attempts": []any{map[string]any{"attempt": "rat-x", "active": true, "status": "failed", "failure": "x"}}})
 		return raw, 0, nil
 	})

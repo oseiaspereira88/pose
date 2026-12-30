@@ -23,7 +23,7 @@ func TestABMContractNodesMCPReturnsProjectionAndCapability(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	out, err := server.dispatch(context.Background(), "pose_spec_amendments", json.RawMessage(`{"slug":"nodes"}`))
 	if err != nil {
 		t.Fatal(err)

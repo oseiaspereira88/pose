@@ -80,7 +80,7 @@ func TestReviewTimesAreComparedAsInstants(t *testing.T) {
 func TestATruncatedFindingLineIsALoss(t *testing.T) {
 	_, store := reviewFixture(t)
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-ffff6666.md", "---\nschema_version: 1\nreview_id: rvw-20260803T090000Z-ffff6666\nscope: spec:alpha\ndecision: approved\nreviewed_at: 2026-08-03T09:00:00Z\n---\n\n## Findings\n\n- F1 [op")
-	read, err := ReviewRecordsFor(store).ReadReviewAttempts("")
+	read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -201,7 +201,7 @@ func TestAttemptsAreReadInInstantOrder(t *testing.T) {
 	// By text 2026-08-02T10:00:00Z < 2026-08-02T12:00:00+09:00; by instant it is the opposite.
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260802T030000Z-aaaa0001.md", doc("rvw-20260802T030000Z-aaaa0001", "2026-08-02T12:00:00+09:00"))
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260802T100000Z-aaaa0002.md", doc("rvw-20260802T100000Z-aaaa0002", "2026-08-02T10:00:00Z"))
-	read, err := ReviewRecordsFor(store).ReadReviewAttempts("")
+	read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 	if err != nil || len(read.Attempts) != 2 {
 		t.Fatalf("%v %v", read, err)
 	}

@@ -197,10 +197,10 @@ func TestNextWorkConcurrentGroup(t *testing.T) {
 	if err = publishQueueAttempt(s, a1, ref, time.Now); err != nil {
 		t.Fatal(err)
 	}
-	if err = CheckReviewClaim(s, "spec:dep", ref, time.Now()); err != nil {
+	if err = CheckReviewClaim(s.Root, "spec:dep", ref, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	if CheckReviewClaim(s, "spec:work", ref, time.Now()) == nil {
+	if CheckReviewClaim(s.Root, "spec:work", ref, time.Now()) == nil {
 		t.Fatal("group member replay")
 	}
 }
@@ -225,10 +225,10 @@ func TestNextWorkDispatchClaim(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if CheckReviewClaim(other, c.Scope, c.ReviewClaim, time.Now()) == nil || CheckReviewClaim(s, c.Scope, c.ReviewClaim, expires) == nil || CheckReviewClaim(s, "spec:other", c.ReviewClaim, time.Now()) == nil {
+	if CheckReviewClaim(other.Root, c.Scope, c.ReviewClaim, time.Now()) == nil || CheckReviewClaim(s.Root, c.Scope, c.ReviewClaim, expires) == nil || CheckReviewClaim(s.Root, "spec:other", c.ReviewClaim, time.Now()) == nil {
 		t.Fatal("accepted mismatched or stale claim")
 	}
-	if err := CheckReviewClaim(other, second.Scope, second.ReviewClaim, time.Now()); err != nil {
+	if err := CheckReviewClaim(other.Root, second.Scope, second.ReviewClaim, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	plan := attemptLedgerPlan()
@@ -247,7 +247,7 @@ func TestNextWorkDispatchClaim(t *testing.T) {
 		t.Fatal(a, b)
 	}
 	ledger, _, err := readWorkLedger(s.Root, time.Now())
-	if err != nil || ledger.Members["work"].Attempt == "" || CheckReviewClaim(s, c.Scope, c.ReviewClaim, time.Now()) == nil {
+	if err != nil || ledger.Members["work"].Attempt == "" || CheckReviewClaim(s.Root, c.Scope, c.ReviewClaim, time.Now()) == nil {
 		t.Fatal(ledger, err)
 	}
 	busy := map[string]bool{}

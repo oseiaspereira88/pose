@@ -262,5 +262,5 @@ type AmendmentReader struct {
 }
 
 func Amendments(s Store) AmendmentReader {
-	return AmendmentReader{adopted: ReviewSettingsFor(s).ContractNodesAdopted, start: Starts(s).GetStartRecord}
+	return AmendmentReader{adopted: ReviewSettingsFor(s.Root, s.FS).ContractNodesAdopted, start: Starts(s).GetStartRecord}
 }

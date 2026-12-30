@@ -3884,7 +3884,7 @@ type dispatchOrigin struct {
 
 func dispatchOriginFor(s Store) dispatchOrigin {
 	return dispatchOrigin{
-		loadReviewersPolicyFor: ReviewSettingsFor(s).LoadReviewersPolicyFor,
+		loadReviewersPolicyFor: ReviewSettingsFor(s.Root, s.FS).LoadReviewersPolicyFor,
 		prepareReviewBundle:    Bundles(s).PrepareReviewBundle,
 		readReviewBundles:      ReviewArchiveFor(s).ReadReviewBundles,
 		root:                   s.Root,

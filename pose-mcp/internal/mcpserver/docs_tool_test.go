@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	"github.com/harne8/pose-mcp/internal/pose"
 )
 
 func newDocsTestServer(t *testing.T, manifestJSON string) *httptest.Server {
@@ -21,7 +19,7 @@ func newDocsTestServer(t *testing.T, manifestJSON string) *httptest.Server {
 			t.Fatal(err)
 		}
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts
 }
@@ -66,7 +64,7 @@ func TestToolsCall_DocsState_IncludesReviewPending(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_docs_state","arguments":{}}}`)
 	sc, _ := out.Result["structuredContent"].(map[string]any)

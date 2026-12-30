@@ -376,7 +376,7 @@ func cliCloseoutStateForStore(store posemodel.Store, ref string) (posemodel.Clos
 	}
 	project := store.Federation.ProjectID
 	if project == "" {
-		project, err = posemodel.ProjectFor(store).WriteProjectID()
+		project, err = posemodel.ProjectFor(store.Root, store.FS).WriteProjectID()
 		if err != nil {
 			return posemodel.CloseoutState{}, fmt.Errorf("invalid project configuration")
 		}
@@ -1396,7 +1396,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		return 2
 	}
 	store := cliGovernedStore(root)
-	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 1
@@ -1420,7 +1420,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		return cmdReviewAttest(root, adapted, stdout, stderr)
 	}
-	profile, err := posemodel.ReviewSettingsFor(store).ReviewProfileForScope(ref)
+	profile, err := posemodel.ReviewSettingsFor(store.Root, store.FS).ReviewProfileForScope(ref)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 1
@@ -1443,7 +1443,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stderr, "pose review record: expected plan digest %s, current is %s\n", expectedPlanDigest, plan.PlanDigest)
 		return 1
 	}
-	attemptsRead, err := posemodel.ReviewRecordsFor(store).ReadReviewAttempts(ref)
+	attemptsRead, err := posemodel.ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts(ref)
 	attempts := attemptsRead.Attempts
 	lastAt, lastID := "", ""
 	if len(attempts) > 0 {
@@ -1941,7 +1941,7 @@ func cliCloseGovernedPreflightRefusal(store posemodel.Store, ref string) error {
 		return nil
 	}
 	return posemodel.WithGovernanceWriteGuardForProjects(store, "close.restriction-refusal", nil, func(guarded posemodel.Store) error {
-		policy, err := posemodel.ReviewSettingsFor(guarded).GetReviewPolicy()
+		policy, err := posemodel.ReviewSettingsFor(guarded.Root, guarded.FS).GetReviewPolicy()
 		if err != nil || policy.Enabled || policy.AgencyReadinessVersion != posemodel.AgencyReadinessPolicyVersion {
 			return err
 		}
@@ -2019,7 +2019,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.Store, ref strin
 	// pose-closeout-review-policy-by-cost-benefit) the close of a milestone or a
 	// roadmap publishes a receipt. A receipt already there makes the close a
 	// read-only verification; a scope the evaluator cannot decide is refused.
-	receiptClose, code := closeoutReceiptPreflight(store, ref, scope, &state, stdout, stderr)
+	receiptClose, code := closeoutReceiptPreflight(posemodel.ReviewSettingsFor(store.Root, store.FS), ref, scope, &state, stdout, stderr)
 	if code >= 0 {
 		return code
 	}
@@ -2311,7 +2311,7 @@ func cmdContinuousCloseout(root string, args []string, stdout, stderr io.Writer)
 		}
 		ref := args[1]
 		store := cliGovernedStore(root)
-		policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+		policy, err := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 		if err != nil || !policy.Enabled || !policy.ContinuousCloseout {
 			fmt.Fprintln(stderr, "pose continuous-closeout: continuous mode is not enabled by review policy")
 			return 1
@@ -2505,11 +2505,11 @@ func closeReviewSatisfied(state posemodel.CloseoutState) bool {
 // current terminal contract. A done roadmap with no receipt is the incomplete
 // case: its decision is taken again over the current inputs, under the same
 // rules as an open scope, so a recorded rejection is never closed over.
-func closeoutReceiptPreflight(store posemodel.Store, ref string, scope posemodel.ScopeRef, state *posemodel.CloseoutState, stdout, stderr io.Writer) (*posemodel.CloseoutReviewDecision, int) {
+func closeoutReceiptPreflight(settings posemodel.ReviewSettings, ref string, scope posemodel.ScopeRef, state *posemodel.CloseoutState, stdout, stderr io.Writer) (*posemodel.CloseoutReviewDecision, int) {
 	if scope.Kind != "milestone" && scope.Kind != "roadmap" {
 		return nil, -1
 	}
-	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+	policy, err := settings.GetReviewPolicy()
 	if err != nil {
 		render(io.Discard, stderr).Failure("pose close: " + err.Error())
 		return nil, 1
@@ -2524,7 +2524,7 @@ func closeoutReceiptPreflight(store posemodel.Store, ref string, scope posemodel
 		}
 		// The gates the close passed are verified again, independently of the
 		// policy: a receipt does not stand for a gate that no longer holds.
-		if blocker := closeGateBlocker(store.Root, scope); blocker != "" {
+		if blocker := closeGateBlocker(settings.Root, scope); blocker != "" {
 			render(io.Discard, stderr).Failure("pose close: terminal verification blocked: " + blocker)
 			return nil, 1
 		}

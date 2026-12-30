@@ -70,7 +70,7 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 			return err == nil
 		},
 		Specs:        func() ([]Spec, error) { return Specs(store).List("", "") },
-		Roadmaps:     Roadmaps(store).List,
+		Roadmaps:     Roadmaps(store.Root, store.FS).List,
 		SpecID:       func(sp Spec) string { return sp.Slug },
 		RoadmapID:    func(rm Roadmap) string { return rm.Slug },
 		Dependencies: func(sp Spec) []string { return sp.DependsOn },

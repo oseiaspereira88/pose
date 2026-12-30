@@ -25,7 +25,7 @@ func TestActionTargetMCPStructuredAndLegacyEffects(t *testing.T) {
 		}
 	}
 	project := pose.ObligationsFor(pose.Store{Root: root}).CurrentObligationSnapshot().Project
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	args := map[string]any{"origin": "spec:alpha", "kind": "input", "question": "Which input?", "requested_by": "agent:impl", "targets": []string{"self"}, "effects": []any{"review:advisory", map[string]any{"phase": "start", "mode": "block", "scope": []string{"xref:" + project + "/spec:beta"}}}, "apply": true}
 	raw, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": "pose_action_open", "arguments": args}})

@@ -20,7 +20,7 @@ func cursorServer(t *testing.T, n int) (*httptest.Server, string) {
 	for i := 0; i < n; i++ {
 		writeCursorSpec(t, root, fmt.Sprintf("spec-%02d", i))
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts, root
 }
@@ -106,7 +106,7 @@ func TestACursorDoesNotSurviveAnotherServerProcess(t *testing.T) {
 	ts, root := cursorServer(t, 7)
 	first, _, _ := cursorCall(t, ts, "pose_list_specs", map[string]any{"limit": 3})
 	cursor, _ := first["next_cursor"].(string)
-	other := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	other := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(other.Close)
 	_, isErr, text := cursorCall(t, other, "pose_list_specs", map[string]any{"limit": 3, "cursor": cursor})
 	if !isErr || !strings.Contains(text, pose.CursorSignature) {

@@ -110,7 +110,7 @@ func TestUnsyncedDelegationActivationStillChecksItsConfiguration(t *testing.T) {
 			if err == nil || errors.Is(err, ErrPublishUnsynced) || !strings.Contains(err.Error(), "left disabled") {
 				t.Fatalf("configuration race read as a successful activation: %v", err)
 			}
-			current, err := ReviewSettingsFor(s).GetReviewPolicy()
+			current, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 			if err != nil || current.DelegatedReview {
 				t.Fatalf("racing activation remained enabled: %v", err)
 			}

@@ -420,7 +420,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	}
 	refused := withEvents(posemodel.ReviewRun{RunID: "r", Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}},
 		posemodel.DelegationEvent{Kind: posemodel.DelegationEventMessage, Text: "I will not continue this session."})
-	if !continuationRefused(store, refused) {
+	if !continuationRefused(store.Root, refused) {
 		t.Fatal("a refused continuation was not retried")
 	}
 	// Batch round 27, G44Refusal: a refusal is shown by an answer, never
@@ -433,7 +433,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	for i, text := range []string{"Session expired: start a new one", "No conversation found with session ID 1234", "thread 019a not found"} {
 		expired := withEvents(posemodel.ReviewRun{RunID: fmt.Sprintf("e%d", i), Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}},
 			posemodel.DelegationEvent{Kind: posemodel.DelegationEventError, Text: text})
-		if !continuationRefused(store, expired) {
+		if !continuationRefused(store.Root, expired) {
 			t.Errorf("G45-TypedExpiry: %q got no fresh retry", text)
 		}
 	}
@@ -449,14 +449,14 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 		{[]posemodel.DelegationEvent{{Kind: posemodel.DelegationEventError, Text: "Session expired"}, {Kind: posemodel.DelegationEventError, Text: "authentication failed"}}, false},
 	} {
 		run := withEvents(posemodel.ReviewRun{RunID: fmt.Sprintf("x%d", i), Status: posemodel.ReviewRunFailed, ExitCode: 1, Thread: &posemodel.ReviewThread{Mode: posemodel.ReviewThreadContinued}}, tc.events...)
-		if got := continuationRefused(store, run); got != tc.retry {
+		if got := continuationRefused(store.Root, run); got != tc.retry {
 			t.Errorf("X47/Y47: %+v retried=%v, want %v", tc.events, got, tc.retry)
 		}
 	}
 	noEvents := refused
 	noEvents.EventsDigest = ""
 	for name, run := range map[string]posemodel.ReviewRun{"no answer": silent, "provider error": providerError, "no events": noEvents} {
-		if continuationRefused(store, run) {
+		if continuationRefused(store.Root, run) {
 			t.Errorf("G44Refusal: %s was retried as a refused continuation", name)
 		}
 	}
@@ -479,7 +479,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 	uncertain.Safety.Operation.Outcome = posemodel.OutcomeCompleted
 	uncertain.Safety.Operation.Unconfirmed = []posemodel.OperationUncertain{{Step: "cleanup", Reason: "the process group could not be confirmed gone"}}
 	for name, run := range map[string]posemodel.ReviewRun{"not started": notStarted, "interrupted": interrupted, "capture limit": captureLimit, "setup": setup, "new session": newSession, "drafted": drafted, "unconfirmed cleanup": uncertain} {
-		if continuationRefused(store, run) {
+		if continuationRefused(store.Root, run) {
 			t.Errorf("%s was retried as a refused continuation", name)
 		}
 	}

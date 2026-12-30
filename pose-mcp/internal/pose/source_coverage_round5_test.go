@@ -123,7 +123,7 @@ func TestARecordThatNamesItsScopeTwiceIsALossNotAnotherScopes(t *testing.T) {
 	_, store := reviewFixture(t)
 	recordApprovedReview(t, store, "rvw-20260802T120000Z-aaaa1111", "spec:alpha", "spec-closeout@1", "requirements", "")
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-bbbb2222.md", "---\nschema_version: 1\nreview_id: rvw-20260803T090000Z-bbbb2222\nscope: spec:alpha\nscope: spec:other\ndecision: rejected\nreviewed_at: 2026-08-03T09:00:00Z\n---\n")
-	read, err := ReviewRecordsFor(store).ReadReviewAttempts("spec:alpha")
+	read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("spec:alpha")
 	if err != nil || read.Coverage.CompleteFor("spec:alpha") {
 		t.Fatalf("a repeated scope was filtered out as another scope's: %+v %v", read.Coverage, err)
 	}
@@ -131,7 +131,7 @@ func TestARecordThatNamesItsScopeTwiceIsALossNotAnotherScopes(t *testing.T) {
 	if err != nil || eval.Approved {
 		t.Fatalf("an earlier approval stood over a rejection whose scope is ambiguous: approved=%v err=%v", eval.Approved, err)
 	}
-	global, err := ReviewRecordsFor(store).ReadReviewAttempts("")
+	global, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 	if err != nil || global.Coverage.Complete() {
 		t.Fatalf("the global read accepted a record that names its scope twice: %+v", global.Coverage)
 	}
@@ -144,7 +144,7 @@ func TestARepeatedAttemptFieldIsALossUnattributedToAnyScope(t *testing.T) {
 		_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 		name := strings.SplitN(field, ":", 2)[0]
 		writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-cccc3333.md", "---\nschema_version: 1\nreview_id: rvw-20260803T090000Z-cccc3333\nscope: spec:alpha\ndecision: approved\nreviewed_at: 2026-08-03T09:00:00Z\n"+field+"\n"+field+"\n---\n")
-		read, err := ReviewRecordsFor(store).ReadReviewAttempts("")
+		read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 		if err != nil || len(read.Attempts) != 0 || read.Coverage.Complete() {
 			t.Errorf("%s: a repeated field was read: attempts=%d coverage=%+v", name, len(read.Attempts), read.Coverage)
 		}
@@ -152,7 +152,7 @@ func TestARepeatedAttemptFieldIsALossUnattributedToAnyScope(t *testing.T) {
 	_, store := reviewFixture(t)
 	_ = os.RemoveAll(filepath.Join(store.Root, ".pose/reviews"))
 	writeCoverageFile(t, store.Root, ".pose/reviews/rvw-20260803T090000Z-dddd4444.md", "---\nschema_version: 1\nreview_id: x\nscope: spec:alpha\nscope: spec:other\ndecision: approved\nreviewed_at: 2026-08-03T09:00:00Z\n---\n")
-	read, err := ReviewRecordsFor(store).ReadReviewAttempts("")
+	read, err := ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts("")
 	if err != nil || len(read.Coverage.Losses) != 1 || read.Coverage.Losses[0].Scope != "" {
 		t.Fatalf("a scope named twice must not be attributed to either: %+v %v", read.Coverage, err)
 	}

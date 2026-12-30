@@ -391,7 +391,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 			return "", nil, "", 2, werr
 		}
 	}
-	readers, found, err := posemodel.ReviewSettingsFor(store).LoadReviewersPolicyFor(kind)
+	readers, found, err := posemodel.ReviewSettingsFor(store.Root, store.FS).LoadReviewersPolicyFor(kind)
 	if err != nil {
 		return "", nil, "", 1, err
 	}
@@ -410,7 +410,7 @@ func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, n
 	if err != nil {
 		return "", nil, "", 1, err
 	}
-	reviewPolicy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+	reviewPolicy, err := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if err != nil {
 		return "", nil, bundle.BundleID, 1, err
 	}
@@ -703,7 +703,7 @@ func delegateReviewGroup(root, purpose string, args []string, f delegateFlags, s
 		// (N29-B).
 		var first []byte
 		retried := ""
-		if c != 0 && ctx.Err() == nil && continuationRefused(cliGovernedStore(root), last) {
+		if c != 0 && ctx.Err() == nil && continuationRefused(root, last) {
 			refused := last
 			first = append([]byte(nil), captured.Bytes()...)
 			retried = refused.RunID
@@ -949,7 +949,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 			"o bundle do escopo mudou enquanto o run era roteado; rode pose delegate de novo")))
 	}
 	if f.reviewClaim != "" {
-		if err := posemodel.CheckReviewClaim(store, plan.Brief.Scope, f.reviewClaim, core.SystemClock().Now()); err != nil {
+		if err := posemodel.CheckReviewClaim(store.Root, plan.Brief.Scope, f.reviewClaim, core.SystemClock().Now()); err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
 		plan.ReviewClaim = f.reviewClaim
@@ -1005,7 +1005,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	if request != nil {
 		delegateFulfilRequest(store, *request, run, err, stdout, stderr)
 	}
-	delegateTerminalHook(store, run, err, stdout, stderr, purpose)
+	delegateTerminalHook(store.Root, run, err, stdout, stderr, purpose)
 	if last != nil {
 		*last = run
 	}
@@ -1086,11 +1086,11 @@ func delegateGivenRoot(root string) (string, error) {
 
 // delegateTerminalHook runs the policy's on_terminal hook once the run is
 // recorded, and says so when it failed; the run's state does not change (R7).
-func delegateTerminalHook(store posemodel.Store, run posemodel.ReviewRun, err error, stdout, stderr io.Writer, command string) {
+func delegateTerminalHook(root string, run posemodel.ReviewRun, err error, stdout, stderr io.Writer, command string) {
 	if err != nil || run.RunID == "" {
 		return
 	}
-	if outcome := (posemodel.DelegationActivity{Root: store.Root}).RunDelegationTerminalHook(run); outcome != nil && outcome.Failure != "" {
+	if outcome := (posemodel.DelegationActivity{Root: root}).RunDelegationTerminalHook(run); outcome != nil && outcome.Failure != "" {
 		render(stdout, stderr).Hint("pose delegate " + command + ": on_terminal: " + outcome.Failure)
 	}
 }
@@ -1538,7 +1538,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
-	delegateTerminalHook(store, run, err, stdout, stderr, "resume")
+	delegateTerminalHook(store.Root, run, err, stdout, stderr, "resume")
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, "resume", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
@@ -1767,7 +1767,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 		// Levels that cannot be read are said, not left out: the floor and
 		// the default are what an agent decides with (batch round 34,
 		// N1104).
-		if levels, lerr := reviewerLevelsDoc(store); lerr == nil {
+		if levels, lerr := reviewerLevelsDoc(posemodel.ReviewSettingsFor(store.Root, store.FS)); lerr == nil {
 			doc["reviewer_levels"] = levels
 		} else {
 			doc["reviewer_levels_error"] = lerr.Error()
@@ -1861,7 +1861,7 @@ var continuedSessionExpired = regexp.MustCompile(`(?i)\b(session|thread|conversa
 // refused: it launched, exited non-zero, drafted nothing, and records no
 // interruption, capture limit or containment cause. Setup, capture and
 // verification failures have one of those, or never launched.
-func continuationRefused(store posemodel.Store, run posemodel.ReviewRun) bool {
+func continuationRefused(root string, run posemodel.ReviewRun) bool {
 	if run.RunID == "" || run.Status != posemodel.ReviewRunFailed || run.Thread == nil || run.Thread.Mode != posemodel.ReviewThreadContinued {
 		return false
 	}
@@ -1889,7 +1889,7 @@ func continuationRefused(store posemodel.Store, run posemodel.ReviewRun) bool {
 	// answered with a message, and its events hold no error or usage limit
 	// that a provider or engine failure would leave (batch round 27,
 	// G44Refusal).
-	events, err := (posemodel.DelegationActivity{Root: store.Root}).ReadDelegationEvents(run)
+	events, err := (posemodel.DelegationActivity{Root: root}).ReadDelegationEvents(run)
 	if err != nil {
 		return false
 	}

@@ -30,13 +30,15 @@ func reviewClock(observed *time.Time) time.Time {
 // Copies share the clock and traversal of a verification. Choosing a
 // different clock starts a separate traversal without changing the caller.
 type reviewContext struct {
-	at    *time.Time
-	reuse *reviewReuseTraversal
+	onVerify func(scope string)
+	at       *time.Time
+	reuse    *reviewReuseTraversal
 }
 
 func atReviewTime(s Store, now time.Time) Store {
 	now = now.UTC()
-	s.review = reviewContext{at: &now}
+	s.review.at = &now
+	s.review.reuse = nil
 	return s
 }
 

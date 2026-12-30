@@ -1660,7 +1660,7 @@ func diagnoseCloseoutReviewPolicy(root string, add func(string, string, string, 
 	// so an external or transferred member resolves here as it does there
 	// (review round 11, N37).
 	store := cliGovernedStore(root)
-	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if err != nil || !policy.CloseoutReviewAdopted() {
 		return
 	}

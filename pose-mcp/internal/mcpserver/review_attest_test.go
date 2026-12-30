@@ -23,7 +23,7 @@ func reviewAttestServer(t *testing.T) (string, *httptest.Server) {
 	if err := os.MkdirAll(filepath.Join(root, ".pose", "specs"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return root, ts
 }

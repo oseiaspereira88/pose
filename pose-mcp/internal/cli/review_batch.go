@@ -144,8 +144,8 @@ func resumeRefusalReseals(err error) bool {
 // runMadeNoToolCall reports whether the run's normalized events hold no tool
 // call: its reviewer answered from the brief alone. Events that cannot be
 // read never count as no call.
-func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
-	events, err := (posemodel.DelegationActivity{Root: store.Root}).ReadDelegationEvents(run)
+func runMadeNoToolCall(root string, run posemodel.ReviewRun) bool {
+	events, err := (posemodel.DelegationActivity{Root: root}).ReadDelegationEvents(run)
 	if err != nil || len(events) == 0 {
 		return false
 	}
@@ -161,7 +161,7 @@ func runMadeNoToolCall(store posemodel.Store, run posemodel.ReviewRun) bool {
 	// Stream10); a decoded result alone, as a Claude result event, is a
 	// structured answer and is read (batch round 33, Claude11).
 	structured := false
-	if policy, _, found, perr := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy(); perr == nil && found {
+	if policy, _, found, perr := (posemodel.DelegationSettings{Root: root}).LoadDelegationPolicy(); perr == nil && found {
 		if agent, ok := policy.Agents[run.Adapter]; ok && agent.Events != "" && agent.Events != posemodel.DelegationEventsPlain {
 			structured = true
 		}
@@ -3327,7 +3327,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 		// Only a recorded refusal is retried: a conclude that failed to run
 		// (no issuer, a store error) is an operational error to fix, not a
 		// reviewer that did not engage (batch round 30, N804).
-		if refused && len(s.Unengaged) < batchUnengagedRetries && runMadeNoToolCall(cliGovernedStore(wt), *run) {
+		if refused && len(s.Unengaged) < batchUnengagedRetries && runMadeNoToolCall(wt, *run) {
 			s.Unengaged = append(s.Unengaged, run.RunID)
 			s.State, s.Run = batchNotStarted, ""
 			s.Reason = fmt.Sprintf("run %s answered without a tool call (%s); dispatched again (%d of %d)", run.RunID, reason, len(s.Unengaged), batchUnengagedRetries)

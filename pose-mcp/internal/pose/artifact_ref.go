@@ -211,7 +211,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 	var deps []string
 	switch ref.Kind {
 	case "spec":
-		redirect, found, err := readSpecTransferRedirect(r.fsys(), s, ref)
+		redirect, found, err := readSpecTransferRedirect(r.fsys(), ReviewSettingsFor(s.Root, s.FS), ref)
 		if err != nil {
 			out.State = "invalid-spec-redirect"
 			return out
@@ -281,7 +281,7 @@ func (r ArtifactResolver) resolve(localProject, raw string, redirectPath map[str
 			out.State = "unavailable-artifact"
 			return out
 		}
-		rm, err := Roadmaps(s).Get(ref.Slug)
+		rm, err := Roadmaps(s.Root, s.FS).Get(ref.Slug)
 		if err != nil {
 			out.State = "unknown-roadmap"
 			return out
@@ -533,8 +533,8 @@ type ProjectReader struct {
 	files Files
 }
 
-func ProjectFor(s Store) ProjectReader {
-	return ProjectReader{root: s.Root, files: FilesOrNative(s.FS)}
+func ProjectFor(root string, fs Files) ProjectReader {
+	return ProjectReader{root: root, files: FilesOrNative(fs)}
 }
 
 // WriteProjectID is the project a governance write is recorded under. Unlike

@@ -145,7 +145,7 @@ func buildPortfolioProjection(now time.Time, knownProjects map[string]string, ma
 	for _, project := range projection.Projects {
 		root := knownProjects[project]
 		store := posepkg.Store{Root: root}
-		roadmaps, _ := posepkg.Roadmaps(store).List()
+		roadmaps, _ := posepkg.Roadmaps(store.Root, store.FS).List()
 		for _, roadmap := range roadmaps {
 			acceptance, err := posepkg.AcceptanceFor(store).FederatedRoadmapAcceptance(project, roadmap.Slug, resolver)
 			if err != nil {

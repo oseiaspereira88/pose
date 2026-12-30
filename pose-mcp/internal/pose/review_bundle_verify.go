@@ -2270,7 +2270,7 @@ type manifestReader struct {
 
 func manifestReaderFor(s Store) manifestReader {
 	return manifestReader{
-		root: s.Root, roadmap: Roadmaps(s).Get,
+		root: s.Root, roadmap: Roadmaps(s.Root, s.FS).Get,
 
 		resolver: s.Federation.Resolver,
 		files:    FilesOrNative(s.FS),

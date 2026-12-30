@@ -38,7 +38,7 @@ func publishedIndexRoot(t *testing.T, graph posemodel.DeliveryIntegrityGraph) st
 func TestDeliveryIntegrityToolReadsAPublishedGenerationAndRefusesAMixedOne(t *testing.T) {
 	graph := posemodel.DeliveryIntegrityGraph{SchemaVersion: posemodel.DeliveryIntegritySchemaVersion, InputDigest: "sha256:mcp", Reverse: map[string][]string{"internal/core.go": {"alpha"}}}
 	root := publishedIndexRoot(t, graph)
-	ts := httptest.NewServer(New(posemodel.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	call := `{"jsonrpc":"2.0","id":95,"method":"tools/call","params":{"name":"pose_delivery_integrity","arguments":{"path":"internal/core.go"}}}`
 

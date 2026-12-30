@@ -30,7 +30,7 @@ func DispatchPlans(s Store) DispatchPlanner {
 			return planner
 		},
 		brief: Briefs(s).RenderDispatchBrief, bundle: Evidence(s).LoadReviewBundle,
-		reviewers: ReviewSettingsFor(s).LoadReviewersPolicyFor, runs: ReviewRuns(s),
+		reviewers: ReviewSettingsFor(s.Root, s.FS).LoadReviewersPolicyFor, runs: ReviewRuns(s),
 		admit: attemptLedgerFor(s).reviewAttemptAdmission, thread: Rounds(s).planReviewThread,
 		pinned: Briefs(s).renderReviewBriefPinned, transcript: runTranscriptsFor(s).reviewRunTranscriptIntact,
 		origin: dispatchOriginFor(s).checkDispatchOrigin,
@@ -66,7 +66,7 @@ func DispatchRuns(s Store) DispatchRunner {
 		planner := DispatchPlans(v)
 		return dispatchRunView{
 			root: v.Root, files: FilesOrNative(v.FS), planner: planner,
-			claim:  func(scope, claim string, now time.Time) error { return CheckReviewClaim(v, scope, claim, now) },
+			claim:  func(scope, claim string, now time.Time) error { return CheckReviewClaim(v.Root, scope, claim, now) },
 			record: RunWrites(v).recordReviewRun, origin: planner.origin, admit: planner.admit, runs: planner.runs,
 			publish: func(a DelegatedReviewAttempt, claim string, now func() time.Time) error {
 				return publishQueueAttempt(v, a, claim, now)

@@ -26,7 +26,7 @@ func TestAdoptCatalogTogglesEveryCapabilityKind(t *testing.T) {
 			t.Fatalf("adopt %s: code=%d out=%s err=%s", id, code, out, errB)
 		}
 	}
-	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if err != nil || policy.SpecAuthorityTransferVersion != 1 || policy.SchemaVersion != posemodel.CloseoutReviewPolicySchemaVersion || policy.OverlayAdoptedAt["engineering-judgment@1"] != "2026-10-06" {
 		t.Fatalf("catalog adoptions did not reach the policy: %+v err=%v", policy, err)
 	}
@@ -40,7 +40,7 @@ func TestAdoptCatalogTogglesEveryCapabilityKind(t *testing.T) {
 	}
 	// A fresh install adopts the closeout review pair (schema 5), which no
 	// other capability lowers (spec pose-closeout-review-policy-by-cost-benefit).
-	if policy, _ := posemodel.ReviewSettingsFor(store).GetReviewPolicy(); policy.SchemaVersion != posemodel.CloseoutReviewPolicySchemaVersion || policy.QualifiedArtifactRefsVersion != 0 || policy.SpecAuthorityTransferVersion != 0 {
+	if policy, _ := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy(); policy.SchemaVersion != posemodel.CloseoutReviewPolicySchemaVersion || policy.QualifiedArtifactRefsVersion != 0 || policy.SpecAuthorityTransferVersion != 0 {
 		t.Fatalf("schema was not kept: %+v", policy)
 	}
 	if code, _, errB := runAdopt(t, repo, "signed-attestations", "--apply"); code == 0 || !strings.Contains(errB, "trusted issuer") {

@@ -138,27 +138,27 @@ func delegationDecisionChanged(d PolicyDocs) bool {
 // configuration at apply, then checks the same bytes after publication. An
 // uncooperative filesystem writer cannot be locked out; an observed replacement
 // fails closed and disables only our own still-unchanged published decision.
-func (d PolicyDocs) publishDelegationActivation(store Store, review []byte) error {
-	return d.publishDelegationActivationReading(store, review, ReadReviewAdapterFile)
+func (d PolicyDocs) publishDelegationActivation(settings ReviewSettings, review []byte) error {
+	return d.publishDelegationActivationReading(settings, review, ReadReviewAdapterFile)
 }
 
-func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byte, read func(string, int64) ([]byte, error)) error {
-	unlock, err := lockPrivateName((DelegationActivity{Root: store.Root}).DelegationPrivateDir, "adoption-locks", "delegated-review")
+func (d PolicyDocs) publishDelegationActivationReading(settings ReviewSettings, review []byte, read func(string, int64) ([]byte, error)) error {
+	unlock, err := lockPrivateName((DelegationActivity{Root: settings.Root}).DelegationPrivateDir, "adoption-locks", "delegated-review")
 	if err != nil {
 		return err
 	}
 	defer unlock()
-	if err := ValidateDelegationPaths(store.Root); err != nil {
+	if err := ValidateDelegationPaths(settings.Root); err != nil {
 		return err
 	}
-	_, path, found, err := (DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
+	_, path, found, err := (DelegationSettings{Root: settings.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
 	if !found {
 		return fmt.Errorf("delegation policy disappeared before activation")
 	}
-	before, err := read(InstancePath(store.Root, path), 1<<20)
+	before, err := read(InstancePath(settings.Root, path), 1<<20)
 	if err != nil {
 		return err
 	}
@@ -177,19 +177,19 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 	if err != nil {
 		return err
 	}
-	if err := ReviewSettingsFor(store).ValidateDelegatedReviewActivation(policy, d); err != nil {
+	if err := settings.ValidateDelegatedReviewActivation(policy, d); err != nil {
 		return err
 	}
-	target := filepath.Join(store.Root, InstanceRel(store.Root, "policy/review.json"))
+	target := filepath.Join(settings.Root, InstanceRel(settings.Root, "policy/review.json"))
 	var unsynced error
-	if err := FilesOrNative(store.FS).Publish(target, review, 0o644, PublishAuthoritative, d.reviewRead); err != nil {
+	if err := FilesOrNative(settings.FS).Publish(target, review, 0o644, PublishAuthoritative, d.reviewRead); err != nil {
 		if !errors.Is(err, ErrPublishUnsynced) {
 			return fmt.Errorf("activation publication failed; inspect the current decision before retrying: %w", err)
 		}
 		unsynced = err
 	}
-	after, readErr := read(InstancePath(store.Root, path), 1<<20)
-	_, currentPath, currentFound, policyErr := (DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
+	after, readErr := read(InstancePath(settings.Root, path), 1<<20)
+	_, currentPath, currentFound, policyErr := (DelegationSettings{Root: settings.Root}).LoadDelegationPolicy()
 	if readErr == nil && bytes.Equal(before, after) && policyErr == nil && currentFound && currentPath == path {
 		if unsynced != nil {
 			return fmt.Errorf("activation published; inspect its unconfirmed durability before relying on persistence: %w", unsynced)
@@ -206,7 +206,7 @@ func (d PolicyDocs) publishDelegationActivationReading(store Store, review []byt
 		return err
 	}
 	raw = append(raw, '\n')
-	if err := FilesOrNative(store.FS).Publish(target, raw, 0o644, PublishAuthoritative, ExpectBytes(review, true)); err != nil {
+	if err := FilesOrNative(settings.FS).Publish(target, raw, 0o644, PublishAuthoritative, ExpectBytes(review, true)); err != nil {
 		if errors.Is(err, ErrPublishUnsynced) {
 			// The rollback took effect, but this activation still failed. Do not
 			// expose the durability sentinel as a successful activation outcome.

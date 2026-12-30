@@ -35,7 +35,7 @@ func TestActionLifecycleMCPProofOnlyAndBoundIssuerControl(t *testing.T) {
 	if e != nil {
 		t.Fatal(e)
 	}
-	ts := httptest.NewServer(New(store).Handler("", ""))
+	ts := httptest.NewServer(New(store.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	call := func(name string, args map[string]any) map[string]any {
 		t.Helper()

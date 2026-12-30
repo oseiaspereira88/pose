@@ -24,7 +24,7 @@ func TestToolsCall_Obligations_ReturnsReportWithCoverage(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_obligations","arguments":{"kind":"dependency"}}}`)
 	sc, _ := out.Result["structuredContent"].(map[string]any)
@@ -50,7 +50,7 @@ func TestToolsCall_SpecReadiness_PhasesBesideLegacyReady(t *testing.T) {
 	p := filepath.Join(root, ".pose/specs/2026-10-01-base.md")
 	_ = os.MkdirAll(filepath.Dir(p), 0o755)
 	_ = os.WriteFile(p, []byte("---\nslug: base\nstatus: draft\n---\n\n# Spec: base\n"), 0o644)
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, plain := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_spec_readiness","arguments":{"slug":"base"}}}`)
 	sc, _ := plain.Result["structuredContent"].(map[string]any)
@@ -81,7 +81,7 @@ func TestToolsCall_CloseoutState_CarriesTheGovernedEffect(t *testing.T) {
 		Targets: []pose.NodeRef{{Artifact: "self"}}, Effects: []pose.ObligationEffect{{Phase: pose.PhaseCloseout, Mode: pose.EffectBlock}}}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(store).Handler("", ""))
+	ts := httptest.NewServer(New(store.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_closeout_state","arguments":{"scope":"spec:storage"}}}`)
 	sc, _ := out.Result["structuredContent"].(map[string]any)

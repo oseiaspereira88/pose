@@ -542,14 +542,14 @@ func TestFederatedGitlinkPinChecksNestedRevisionAndAllowsSiblingProjects(t *test
 	federatedTestGit(t, parent, "commit", "-q", "-m", "parent base")
 	federatedTestGit(t, parent, "update-index", "--add", "--cacheinfo", "160000,"+nestedHead+",vendor/dep")
 	federatedTestGit(t, parent, "commit", "-q", "-m", "pin child gitlink")
-	if !federatedGitlinkMatches(Store{Root: parent}, Store{Root: nested}, nestedHead) {
+	if !federatedGitlinkMatches(parent, nested, nestedHead) {
 		t.Fatal("nested submodule matching its selected revision was rejected")
 	}
 	wrongHead := strings.Repeat("0", len(nestedHead))
-	if federatedGitlinkMatches(Store{Root: parent}, Store{Root: nested}, wrongHead) {
+	if federatedGitlinkMatches(parent, nested, wrongHead) {
 		t.Fatal("nested submodule accepted a revision different from its gitlink")
 	}
-	if !federatedGitlinkMatches(Store{Root: parent}, Store{Root: child}, childHead) {
+	if !federatedGitlinkMatches(parent, child, childHead) {
 		t.Fatal("explicitly selected sibling project was incorrectly required to have a gitlink")
 	}
 }

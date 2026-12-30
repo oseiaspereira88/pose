@@ -5,8 +5,6 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
-
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 func TestReleaseStatusToolReadsProjectScopedLedger(t *testing.T) {
@@ -21,7 +19,7 @@ func TestReleaseStatusToolReadsProjectScopedLedger(t *testing.T) {
 		}
 	}
 	write(".pose/changelogs/unreleased/alpha.md", "---\nspec: alpha\ncategory: added\nbreaking: false\n---\n\nAlpha.\n")
-	ts := httptest.NewServer(New(posemodel.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":95,"method":"tools/call","params":{"name":"pose_release_status","arguments":{}}}`)
 	if out.Error != nil || out.Result["isError"] != false {

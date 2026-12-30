@@ -456,7 +456,7 @@ type StartReader struct {
 func Starts(s Store) StartReader {
 	return StartReader{
 		root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
-		settings: ReviewSettingsFor(s), loadSettings: SettingsReader(s).Load,
+		settings: ReviewSettingsFor(s.Root, s.FS), loadSettings: SettingsReader(s).Load,
 		readiness: ReadinessFor(s).SpecReadiness, restrictions: EffectsFor(s).GovernedEffectRestrictions,
 		reviewPlan: func(ref string) (ReviewPlan, error) {
 			current := s

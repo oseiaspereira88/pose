@@ -25,7 +25,7 @@ func FlowFor(s Store) FlowReader {
 			}
 			return FlowFor(v), nil
 		},
-		list: catalogue.List, spec: catalogue.Get, projectID: ProjectFor(s).WriteProjectID,
+		list: catalogue.List, spec: catalogue.Get, projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		estimate: closeoutMembersFor(s).estimateWork, phases: Phases(s).SpecPhases,
 		ledger: func() reviewAttemptLedger { return attemptLedgerFor(WithReviewInventory(s)) },
 	}

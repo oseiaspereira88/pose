@@ -245,7 +245,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 			return items, errors.Join(err, auditErr)
 		}},
 		{"start", func(store Store) ([]Obligation, error) {
-			return startObligationItems(ReviewSettingsFor(store).AtomicStartAdopted, Starts(store).GetStartStatus, project, specs, report.producerState["start"])
+			return startObligationItems(ReviewSettingsFor(store.Root, store.FS).AtomicStartAdopted, Starts(store).GetStartStatus, project, specs, report.producerState["start"])
 		}},
 		{"followups", func(store Store) ([]Obligation, error) {
 			return followupObligations(store.Root, FilesOrNative(store.FS), Followups(store).ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
@@ -269,7 +269,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 			return releaseQueueObligations(ReleaseHistory(store).GetReleaseStatus, project)
 		}},
 		{"findings", func(store Store) ([]Obligation, error) {
-			return findingObligations(ReviewRecordsFor(store).ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
+			return findingObligations(ReviewRecordsFor(store.Root, store.FS).ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
 		}},
 		{"action-requests", func(store Store) ([]Obligation, error) {
 			if actionRequestObligationSource == nil {

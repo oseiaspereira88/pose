@@ -21,11 +21,11 @@ type Milestone = specapi.Milestone
 func Progress(s Store) specapi.Progress {
 	members := closeoutMembersFor(s)
 	return specapi.Progress{
-		Roadmaps: Roadmaps(s), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, FilesOrNative(s.FS)) },
+		Roadmaps: Roadmaps(s.Root, s.FS), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, FilesOrNative(s.FS)) },
 		Closed:   receiptLookupFor(s).closed,
 		Approved: func(ref string) (bool, error) { return scopeApproved(ReviewChecks(s).ReviewCheck, ref) },
 		Refused: func(scope string) bool {
-			return milestoneReviewRefused(ReviewArchiveFor(s), ReviewRecordsFor(s), scope)
+			return milestoneReviewRefused(ReviewArchiveFor(s), ReviewRecordsFor(s.Root, s.FS), scope)
 		},
 		Canonical: members.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.Federation.Resolver, s.Federation.ProjectID, raw) }, Terminal: terminalStatuses,
 		Historical: func(slug string) bool {
@@ -257,8 +257,8 @@ func (s reviewHistoryReader) latestBundlesOf(refs []string) (map[string][]string
 	return latest, nil
 }
 
-func Roadmaps(s Store) specapi.RoadmapCatalogue {
-	return specapi.RoadmapCatalogue{Files: FilesOrNative(s.FS), Dir: InstancePath(s.Root, "roadmaps"), ValidateSlug: ValidateSlug}
+func Roadmaps(root string, fs Files) specapi.RoadmapCatalogue {
+	return specapi.RoadmapCatalogue{Files: FilesOrNative(fs), Dir: InstancePath(root, "roadmaps"), ValidateSlug: ValidateSlug}
 }
 
 func closeoutReviewPolicyAdopted(projectRoot string, sourceFS Files) (bool, error) {
@@ -278,7 +278,7 @@ type reviewHistoryReader struct {
 func reviewHistoryReaderFor(s Store) reviewHistoryReader {
 	return reviewHistoryReader{
 		loadBundle:       Evidence(s).LoadReviewBundle,
-		readAttempts:     ReviewRecordsFor(s).ReadReviewAttempts,
+		readAttempts:     ReviewRecordsFor(s.Root, s.FS).ReadReviewAttempts,
 		readAttestations: ReviewArchiveFor(s).ReadReviewAttestations,
 		root:             s.Root,
 		files:            FilesOrNative(s.FS),

@@ -317,7 +317,7 @@ func TestSpecTransferApplyPreservesHistoryAndRewritesApprovedReferences(t *testi
 	if err != nil || string(bundleAfter) != string(reviewBundle) {
 		t.Fatalf("existing executor review subject changed: %s, err=%v", bundleAfter, err)
 	}
-	if _, err := ReadSpecTransferStatus(Store{Root: sourceRoot}, plan.OperationID, "proj.unrelated"); err == nil || !strings.Contains(err.Error(), "operation-not-found") {
+	if _, err := ReadSpecTransferStatus(sourceRoot, plan.OperationID, "proj.unrelated"); err == nil || !strings.Contains(err.Error(), "operation-not-found") {
 		t.Fatalf("unrelated project status error = %v", err)
 	}
 	if err := os.Remove(filepath.Join(destinationRoot, plan.DestinationPath)); err != nil {

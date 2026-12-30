@@ -409,7 +409,7 @@ func (s AcceptanceReader) federatedAcceptance(projectID string, coordinator Arti
 					if proven.Project == item.parent {
 						// This edge remains inside the selected source repository;
 						// its local artifacts inherit that repository's pin.
-					} else if parentStore, parentErr := resolver.Roots.StoreFor(item.parent); parentErr != nil || !federatedGitlinkMatchesIn(s.files, parentStore, source, resolved.Revision) {
+					} else if parentStore, parentErr := resolver.Roots.StoreFor(item.parent); parentErr != nil || !federatedGitlinkMatchesIn(s.files, parentStore.Root, source.Root, resolved.Revision) {
 						gitlinkValid = false
 						if parentErr != nil {
 							entry.ResolutionState = projectResolutionState(parentErr)
@@ -461,7 +461,7 @@ func federatedArtifactLastChange(files Files, source Store, identity ArtifactRef
 		}
 		path = sp.Path
 	} else {
-		rm, err := Roadmaps(source).Get(identity.Slug)
+		rm, err := Roadmaps(source.Root, source.FS).Get(identity.Slug)
 		if err != nil {
 			return ""
 		}
@@ -532,7 +532,7 @@ func verifyFederatedArtifactAtRevision(files Files, source Store, identity Artif
 		}
 		path = sp.Path
 	} else {
-		rm, err := Roadmaps(source).Get(identity.Slug)
+		rm, err := Roadmaps(source.Root, source.FS).Get(identity.Slug)
 		if err != nil {
 			return fmt.Errorf("unavailable-artifact")
 		}
@@ -557,25 +557,25 @@ func verifyFederatedArtifactAtRevision(files Files, source Store, identity Artif
 	return nil
 }
 
-func federatedGitlinkMatchesIn(files Files, parent, child Store, revision string) bool {
-	top, err := captureFederatedGit(files, child.Root, "rev-parse", "--show-toplevel")
+func federatedGitlinkMatchesIn(files Files, parent, child string, revision string) bool {
+	top, err := captureFederatedGit(files, child, "rev-parse", "--show-toplevel")
 	if err != nil {
-		markFederatedGitReadUnknown(files, child.Root, "federated child Git root could not be identified")
+		markFederatedGitReadUnknown(files, child, "federated child Git root could not be identified")
 		return true // sibling checkouts have no consumer gitlink to compare.
 	}
-	if !sameProjectRoot(files, child.Root, strings.TrimSpace(string(top))) {
+	if !sameProjectRoot(files, child, strings.TrimSpace(string(top))) {
 		return true // sibling checkouts have no consumer gitlink to compare.
 	}
-	parentTop, err := captureFederatedGit(files, parent.Root, "rev-parse", "--show-toplevel")
+	parentTop, err := captureFederatedGit(files, parent, "rev-parse", "--show-toplevel")
 	if err != nil {
-		markFederatedGitReadUnknown(files, parent.Root, "federated parent Git root could not be identified")
+		markFederatedGitReadUnknown(files, parent, "federated parent Git root could not be identified")
 		return true
 	}
-	if !sameProjectRoot(files, parent.Root, strings.TrimSpace(string(parentTop))) {
+	if !sameProjectRoot(files, parent, strings.TrimSpace(string(parentTop))) {
 		return true
 	}
-	parentReal, err1 := files.EvalSymlinks(parent.Root)
-	childReal, err2 := files.EvalSymlinks(child.Root)
+	parentReal, err1 := files.EvalSymlinks(parent)
+	childReal, err2 := files.EvalSymlinks(child)
 	if err1 != nil || err2 != nil {
 		return false
 	}
@@ -583,7 +583,7 @@ func federatedGitlinkMatchesIn(files Files, parent, child Store, revision string
 	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
 		return true // sibling project, explicitly selected in Roots.
 	}
-	listing, err := captureFederatedGit(files, parent.Root, "ls-tree", "HEAD", "--", filepath.ToSlash(rel))
+	listing, err := captureFederatedGit(files, parent, "ls-tree", "HEAD", "--", filepath.ToSlash(rel))
 	if err != nil {
 		return false
 	}
@@ -595,7 +595,7 @@ func federatedGitlinkMatchesIn(files Files, parent, child Store, revision string
 }
 
 // federatedGitlinkMatches reads the filesystem directly; federatedGitlinkMatchesIn reads the operation's files.
-func federatedGitlinkMatches(parent, child Store, revision string) bool {
+func federatedGitlinkMatches(parent, child string, revision string) bool {
 	return federatedGitlinkMatchesIn(NativeFiles(), parent, child, revision)
 }
 
@@ -779,7 +779,7 @@ func federatedOwnershipConflicts(files Files, projectRoots map[string]Store, res
 	owners := map[string]string{}
 	blockers := []string{}
 	for project, store := range projectRoots {
-		roadmaps, err := Roadmaps(store).List()
+		roadmaps, err := Roadmaps(store.Root, store.FS).List()
 		if err != nil {
 			blockers = append(blockers, "federated-ownership-unavailable:"+project)
 			continue

@@ -14,7 +14,7 @@ import (
 // explicit review of the remaining adapter surface (pose-store-facade-retired).
 func TestStoreMethodBudget(t *testing.T) {
 	t.Parallel()
-	const maxPublic, maxPrivate, maxExtraFields = 0, 0, 8
+	const maxPublic, maxPrivate, maxExtraFields = 0, 0, 7
 	paths, err := filepath.Glob("*.go")
 	if err != nil {
 		t.Fatal(err)
@@ -120,4 +120,90 @@ func TestReviewReuseWithoutSourcesDoesNotStartTraversal(t *testing.T) {
 	if blockers, disclosures := evaluator.evaluateReviewReuse(ReviewBundle{}, ReviewAttestation{}, true); blockers != nil || disclosures != nil {
 		t.Fatal(blockers, disclosures)
 	}
+}
+
+// Check direct Store parameters in every platform file. A binding passed to
+// another operation may carry additional state. Only flag parameters whose
+// uses are entirely accounted for by Root and FS (including unused ones).
+func TestStoreParameterScope(t *testing.T) {
+	t.Parallel()
+	paths, err := filepath.Glob("../*/*.go")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range paths {
+		if strings.HasSuffix(path, "_test.go") {
+			continue
+		}
+		// Resolve local identifiers so shadowed names do not count as uses.
+		file, err := parser.ParseFile(token.NewFileSet(), path, nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		pkg := ""
+		if filepath.Base(filepath.Dir(path)) != "pose" {
+			for _, imp := range file.Imports {
+				if strings.Trim(imp.Path.Value, "\"") == "github.com/harne8/pose-mcp/internal/pose" {
+					pkg = "pose"
+					if imp.Name != nil {
+						pkg = imp.Name.Name
+					}
+				}
+			}
+			if pkg == "" {
+				continue
+			}
+		}
+		for _, decl := range file.Decls {
+			fn, ok := decl.(*ast.FuncDecl)
+			if !ok || fn.Body == nil {
+				continue
+			}
+			for _, param := range fn.Type.Params.List {
+				typ := param.Type
+				if ptr, ok := typ.(*ast.StarExpr); ok {
+					typ = ptr.X
+				}
+				if pkg != "" {
+					sel, ok := typ.(*ast.SelectorExpr)
+					if !ok {
+						continue
+					}
+					prefix, ok := sel.X.(*ast.Ident)
+					if !ok || prefix.Name != pkg {
+						continue
+					}
+					typ = sel.Sel
+				}
+				if id, ok := typ.(*ast.Ident); !ok || id.Name != "Store" {
+					continue
+				}
+				for _, name := range param.Names {
+					if name.Name != "_" && onlyProjectFiles(fn.Body, name) {
+						t.Errorf("%s: %s can replace Store parameter %s with its required inputs", path, fn.Name, name)
+					}
+				}
+			}
+		}
+	}
+}
+
+func onlyProjectFiles(body *ast.BlockStmt, param *ast.Ident) bool {
+	limited := true
+	ast.Inspect(body, func(n ast.Node) bool {
+		if !limited {
+			return false
+		}
+		if sel, ok := n.(*ast.SelectorExpr); ok {
+			if id, ok := sel.X.(*ast.Ident); ok && id.Obj == param.Obj {
+				limited = sel.Sel.Name == "Root" || sel.Sel.Name == "FS"
+				return false
+			}
+		}
+		if id, ok := n.(*ast.Ident); ok && id.Obj == param.Obj {
+			limited = false
+		}
+		return limited
+	})
+	return limited
 }

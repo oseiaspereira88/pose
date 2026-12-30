@@ -133,7 +133,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
 	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
-	delegateTerminalHook(store, run, err, stdout, stderr, "handoff")
+	delegateTerminalHook(store.Root, run, err, stdout, stderr, "handoff")
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, "handoff", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
 		if next, chose := offerDelegateChoices(root, run, stdout, stderr); chose {
@@ -204,7 +204,7 @@ func handoffRoutingBounds(root string, plan posemodel.ReviewBundlePlan, accepted
 // routeHandoff routes a handoff among the agents of the stopped run's purpose,
 // the stopped agent excluded (R7).
 func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
-	readers, found, err := posemodel.ReviewSettingsFor(store).LoadReviewersPolicyFor(prior.Kind)
+	readers, found, err := posemodel.ReviewSettingsFor(store.Root, store.FS).LoadReviewersPolicyFor(prior.Kind)
 	if err != nil {
 		return "", nil, err
 	}
@@ -406,12 +406,12 @@ func staleResetNote(resetAt string) string {
 
 // reviewerLevelsDoc is what pose delegate agents --json states about the
 // levels (spec pose-reviewer-independence-levels R6).
-func reviewerLevelsDoc(store posemodel.Store) (map[string]any, error) {
-	def, err := posemodel.ReviewerIndependenceDefault(store.Root)
+func reviewerLevelsDoc(settings posemodel.ReviewSettings) (map[string]any, error) {
+	def, err := posemodel.ReviewerIndependenceDefault(settings.Root)
 	if err != nil {
 		return nil, err
 	}
-	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+	policy, err := settings.GetReviewPolicy()
 	if err != nil {
 		return nil, err
 	}

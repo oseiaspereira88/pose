@@ -42,7 +42,7 @@ func TestDelegationInitAcceptedOfferCreatesOnlyExecutorTrust(t *testing.T) {
 		t.Fatal(code, out.String(), errOut.String())
 	}
 	s := posemodel.Store{Root: root}
-	p, err := posemodel.ReviewSettingsFor(s).GetReviewPolicy()
+	p, err := posemodel.ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if err != nil || !p.DelegatedReview || p.DelegatedReviewAdoptedAt != time.Now().UTC().Format(time.DateOnly) {
 		t.Fatal(p, err)
 	}
@@ -54,7 +54,7 @@ func TestDelegationInitAcceptedOfferCreatesOnlyExecutorTrust(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := posemodel.ReviewSettingsFor(s).ValidateDelegatedReviewActivation(policy, docs); err != nil {
+	if err := posemodel.ReviewSettingsFor(s.Root, s.FS).ValidateDelegatedReviewActivation(policy, docs); err != nil {
 		t.Fatal(err)
 	}
 	if len(p.HumanAuthorityIssuers) != 0 {
@@ -521,7 +521,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 	if err != nil || !v.Approved || v.Assurance == nil || v.Assurance.Run == nil {
 		t.Fatal(v.Blockers, err)
 	}
-	p, err := posemodel.ReviewSettingsFor(s).GetReviewPolicy()
+	p, err := posemodel.ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if err != nil || p.DelegatedReview {
 		t.Fatal("protected review re-enabled the capability", err)
 	}

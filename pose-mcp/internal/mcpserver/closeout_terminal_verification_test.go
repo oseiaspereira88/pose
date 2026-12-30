@@ -38,7 +38,7 @@ func TestTerminalVerificationMCPPlanMatchesStateAndDomain(t *testing.T) {
 					t.Fatalf("git: %v %s", err, out)
 				}
 			}
-			ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+			ts := httptest.NewServer(New(root).Handler("", ""))
 			t.Cleanup(ts.Close)
 			_, out := post(t, ts, `{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_closeout_state","arguments":{"scope":"spec:alpha","include_plan":true}}}`)
 			if out.Error != nil || out.Result["isError"] != false {

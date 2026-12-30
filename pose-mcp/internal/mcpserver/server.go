@@ -279,10 +279,10 @@ func (s *Server) observability() *observability.Provider {
 
 var sharedNoopObservability = defaultObservability()
 
-// New builds a single-root server (legacy / dev): every request resolves to this
-// store regardless of project_id only when project_id is empty.
-func New(store pose.Store) *Server {
-	server := &Server{roots: pose.NewRoots(pose.RootsConfig{DefaultRoot: store.Root}), policy: NewPolicyGate(PolicyConfig{}), auditor: defaultAuditor, orch: newOrchestrator(), obs: defaultObservability(), cursor: newMemoryCursorStore()}
+// New builds a single-root server (legacy / dev): requests without
+// a project_id resolve to root.
+func New(root string) *Server {
+	server := &Server{roots: pose.NewRoots(pose.RootsConfig{DefaultRoot: root}), policy: NewPolicyGate(PolicyConfig{}), auditor: defaultAuditor, orch: newOrchestrator(), obs: defaultObservability(), cursor: newMemoryCursorStore()}
 	server.runtimeMetadata()
 	return server
 }
@@ -626,7 +626,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if projectID == "" {
 			return nil, fmt.Errorf("pose_spec_transfer_status: explicit project_id is required")
 		}
-		return pose.ReadSpecTransferStatus(store, a.OperationID, projectID)
+		return pose.ReadSpecTransferStatus(store.Root, a.OperationID, projectID)
 	case "pose_capability_state":
 		capabilities := pose.Capabilities(store)
 		assessment, err := capabilities.LoadCapabilityAssessment()
@@ -731,7 +731,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err != nil {
 			return nil, fmt.Errorf("pose_spec_amendments: %v", err)
 		}
-		adopted, err := pose.ReviewSettingsFor(store).ContractNodesAdopted()
+		adopted, err := pose.ReviewSettingsFor(store.Root, store.FS).ContractNodesAdopted()
 		if err != nil {
 			return nil, fmt.Errorf("pose_spec_amendments: %v", err)
 		}
@@ -1486,7 +1486,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			return nil, err
 		}
 		genBefore := s.pageGeneration(store)
-		roadmaps, err := pose.Roadmaps(store).List()
+		roadmaps, err := pose.Roadmaps(store.Root, store.FS).List()
 		if err != nil {
 			return nil, err
 		}
@@ -1506,7 +1506,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_get_roadmap: required argument %q missing", "slug")
 		}
-		return pose.Roadmaps(store).Get(a.Slug)
+		return pose.Roadmaps(store.Root, store.FS).Get(a.Slug)
 	case "pose_suggest":
 		var a struct {
 			TaskType string `json:"task_type"`
@@ -1650,7 +1650,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		}
 		return commands.Check(ctx, a.Strict == nil || *a.Strict)
 	case "pose_extension_list":
-		items, err := pose.ProjectFor(store).ListExtensions()
+		items, err := pose.ProjectFor(store.Root, store.FS).ListExtensions()
 		if err != nil {
 			return nil, err
 		}

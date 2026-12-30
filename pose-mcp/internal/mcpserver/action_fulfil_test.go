@@ -35,7 +35,7 @@ func TestToolsCall_ActionFulfil(t *testing.T) {
 	if c, err := pose.Conclusions(s).ConcludeReviewRun(run.RunID, key.Name, true, time.Now()); err != nil || c.State != pose.ReviewConclusionRecorded {
 		t.Fatalf("conclude: %+v %v (bundle %s)", c, err, bundle.BundleID)
 	}
-	ts := httptest.NewServer(New(s).Handler("", ""))
+	ts := httptest.NewServer(New(s.Root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	args := map[string]any{"id": opened.Request.ID, "run": run.RunID, "runner": "agent:conductor", "request_digest": opened.Request.RequestDigest,
 		"expected_revision": opened.Revision, "idempotency_key": "mcp-1"}

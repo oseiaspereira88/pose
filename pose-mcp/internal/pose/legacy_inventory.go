@@ -60,11 +60,11 @@ type LegacyReader struct {
 func LegacyFor(s Store) LegacyReader {
 	return LegacyReader{
 		root: s.Root, files: FilesOrNative(s.FS), list: Specs(s).List,
-		archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s),
+		archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s.Root, s.FS),
 		coverage: LegacyLedgers(s).LegacyLedgerCoverage,
 		project:  func() string { return ObligationsFor(s).CurrentObligationSnapshot().Project },
 		status: func(id, project string) (SpecTransferStatus, error) {
-			return ReadSpecTransferStatusIn(FilesOrNative(s.FS), s, id, project)
+			return ReadSpecTransferStatusIn(FilesOrNative(s.FS), s.Root, id, project)
 		},
 	}
 }

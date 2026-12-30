@@ -34,12 +34,11 @@ type Store struct {
 
 	// capture binds the review view and its inventory allowance (spec
 	// pose-inventory-reads-share-one-allowance).
-	capture        reviewCapture
-	review         reviewContext
-	onReviewVerify func(scope string)
-	Root           string // project root containing .pose/
-	Federation     ProjectBinding
-	diagnostic     diagnosticContext
+	capture    reviewCapture
+	review     reviewContext
+	Root       string // project root containing .pose/
+	Federation ProjectBinding
+	diagnostic diagnosticContext
 	// closeoutChain is the chain of local aggregate scopes whose terminal
 	// verification is asking for this one, through their dependency edges:
 	// a scope already in it is a cycle and is not proven closed.

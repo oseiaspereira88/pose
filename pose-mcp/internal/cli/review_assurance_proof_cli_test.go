@@ -135,7 +135,7 @@ func TestReviewAssuranceProofCLIAndMCPConsumers(t *testing.T) {
 				}
 			}
 			t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.proof-test")
-			ts := httptest.NewServer(mcpserver.New(store).Handler("", ""))
+			ts := httptest.NewServer(mcpserver.New(store.Root).Handler("", ""))
 			defer ts.Close()
 			for _, tool := range []string{"pose_review_bundle", "pose_closeout_state"} {
 				request, err := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": tool, "arguments": map[string]string{"scope": "spec:bundle"}}})

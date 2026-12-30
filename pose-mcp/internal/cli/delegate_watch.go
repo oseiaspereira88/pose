@@ -320,14 +320,14 @@ func (w *watchPrinter) follow(store posemodel.Store, attempt posemodel.Delegatio
 	}
 	if !attempt.Active || w.f.noFollow {
 		if attempt.Active {
-			w.live(store, attempt, 0)
+			w.live(store.Root, attempt, 0)
 		}
 		return 0
 	}
 	w.marker("▶", tr("live: ", "ao vivo: ")+attempt.Agent+" ("+attempt.Purpose+")", cliout.ToneInfo, map[string]any{"attempt": attempt.AttemptID})
 	var offset int64
 	for {
-		offset = w.live(store, attempt, offset)
+		offset = w.live(store.Root, attempt, offset)
 		attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 		if err != nil {
 			return 1
@@ -423,8 +423,8 @@ func (w *watchPrinter) replay(store posemodel.Store, attempt posemodel.Delegatio
 }
 
 // live prints the live events from offset and returns the offset after them.
-func (w *watchPrinter) live(store posemodel.Store, attempt posemodel.DelegationAttempt, offset int64) int64 {
-	events, next, err := (posemodel.DelegationActivity{Root: store.Root}).ReadDelegationLiveEvents(attempt.AttemptID, offset)
+func (w *watchPrinter) live(root string, attempt posemodel.DelegationAttempt, offset int64) int64 {
+	events, next, err := (posemodel.DelegationActivity{Root: root}).ReadDelegationLiveEvents(attempt.AttemptID, offset)
 	if err != nil {
 		w.lose([]string{"the live events of attempt " + attempt.AttemptID + " could not be read: " + err.Error()})
 		return offset

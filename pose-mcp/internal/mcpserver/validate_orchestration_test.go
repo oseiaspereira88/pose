@@ -17,7 +17,6 @@ import (
 	"testing"
 
 	mcpenforce "github.com/harne8/mcp-enforce"
-	"github.com/harne8/pose-mcp/internal/pose"
 )
 
 func orchFixture(t *testing.T) string {
@@ -176,7 +175,7 @@ func TestOrchestrationUnknownRequestID(t *testing.T) {
 func orchServer(t *testing.T, secret []byte) (*Server, string) {
 	t.Helper()
 	root := orchFixture(t)
-	s := New(pose.Store{Root: root}).WithIdentitySecret(secret)
+	s := New(root).WithIdentitySecret(secret)
 	return s, root
 }
 

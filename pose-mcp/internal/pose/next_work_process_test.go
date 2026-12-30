@@ -106,7 +106,7 @@ func TestQueueDispatchProcess(t *testing.T) {
 			}
 			ledger, _, err := readWorkLedger(s.Root, time.Now())
 			bound := ledger.Members["work"].Attempt
-			if err != nil || bound == "" || CheckReviewClaim(s, claim.Scope, claim.ReviewClaim, time.Now()) == nil {
+			if err != nil || bound == "" || CheckReviewClaim(s.Root, claim.Scope, claim.ReviewClaim, time.Now()) == nil {
 				t.Fatal(ledger, err)
 			}
 			if interrupt && bound != attempts[0].AttemptID {

@@ -148,7 +148,7 @@ func TestReviewDomainPreflightCLIImportAndMCPAgreeWithTheDomain(t *testing.T) {
 
 	// MCP: the envelope preview names the blockers; apply is a typed refusal.
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.preflight-test")
-	ts := httptest.NewServer(mcpserver.New(store).Handler("", ""))
+	ts := httptest.NewServer(mcpserver.New(store.Root).Handler("", ""))
 	defer ts.Close()
 	call := func(apply bool) map[string]any {
 		body, _ := json.Marshal(map[string]any{"jsonrpc": "2.0", "id": 1, "method": "tools/call", "params": map[string]any{"name": "pose_review_attest", "arguments": map[string]any{"envelope": envelope, "apply": apply}}})

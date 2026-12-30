@@ -55,12 +55,12 @@ func TestAdapterContainmentConfiguration(t *testing.T) {
 	s := Store{Root: root}
 	for _, value := range []string{"0", "-1", "null", "999999999999999999999999", "\"3\""} {
 		writeReviewFixture(t, root, ".pose/policy/reviewers.json", `{"schema_version":1,"adapters":{"fake":{"command":["sh"],"vendor":"fixture","model":"fixture","max_runs_per_bundle":`+value+`}}}`)
-		if _, _, err := ReviewSettingsFor(s).LoadReviewersPolicy(); err == nil {
+		if _, _, err := ReviewSettingsFor(s.Root, s.FS).LoadReviewersPolicy(); err == nil {
 			t.Fatal("explicit bad budget", value)
 		}
 	}
 	writeReviewFixture(t, root, ".pose/policy/reviewers.json", `{"schema_version":1,"adapters":{"fake":{"command":["sh"],"vendor":"fixture","model":"fixture","containment":{"schema_version":1,"profile":"trusted-process","memroy_bytes":1}}}}`)
-	if _, _, err := ReviewSettingsFor(s).LoadReviewersPolicy(); err == nil {
+	if _, _, err := ReviewSettingsFor(s.Root, s.FS).LoadReviewersPolicy(); err == nil {
 		t.Fatal("unknown enforcement field dropped")
 	}
 	if _, err := os.Stat(filepath.Join(root, ".pose/review-attempts")); !os.IsNotExist(err) {

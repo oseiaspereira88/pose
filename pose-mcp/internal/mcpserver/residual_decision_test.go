@@ -61,7 +61,7 @@ func TestResidualTriageSignedAcrossCLIAndMCP(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(mcpserver.New(s).Handler("", ""))
+	ts := httptest.NewServer(mcpserver.New(s.Root).Handler("", ""))
 	defer ts.Close()
 	for _, step := range []struct {
 		tool, apply bool

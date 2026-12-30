@@ -40,7 +40,7 @@ func bundleViewFor(s Store) bundleInputView {
 		evidence:   scopeEvidenceFor(s),
 		delivery:   DeliveryFor(s),
 		members:    closeoutMembersFor(s),
-		settings:   ReviewSettingsFor(s),
+		settings:   ReviewSettingsFor(s.Root, s.FS),
 		acceptance: func() AcceptanceReader { return AcceptanceFor(s) },
 		material:   reviewMaterialFor(s),
 		lifecycle:  scopeLifecycleFor(s),

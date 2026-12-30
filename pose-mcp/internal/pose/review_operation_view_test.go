@@ -230,7 +230,7 @@ func TestReviewOperationViewAuditsConsumedGovernanceReadViewInputs(t *testing.T)
 	}
 
 	err := WithReviewOperationView(Store{Root: root}, func(shared Store) {
-		if _, err := ReviewSettingsFor(shared).GetReviewPolicy(); err != nil {
+		if _, err := ReviewSettingsFor(shared.Root, shared.FS).GetReviewPolicy(); err != nil {
 			t.Fatalf("read review policy: %v", err)
 		}
 		if err := os.WriteFile(policyPath, []byte("{\"schema_version\":1,\"enabled\":true}\n"), 0o644); err != nil {
@@ -242,7 +242,7 @@ func TestReviewOperationViewAuditsConsumedGovernanceReadViewInputs(t *testing.T)
 	}
 
 	stableErr := WithReviewOperationView(Store{Root: root}, func(shared Store) {
-		if _, err := ReviewSettingsFor(shared).GetReviewPolicy(); err != nil {
+		if _, err := ReviewSettingsFor(shared.Root, shared.FS).GetReviewPolicy(); err != nil {
 			t.Fatalf("read stable review policy: %v", err)
 		}
 	})

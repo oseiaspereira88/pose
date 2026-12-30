@@ -142,7 +142,7 @@ func TestCausalityCutoffRefusesMalformedOrOrphanedDates(t *testing.T) {
 				delete(p, "overlay_adopted_at")
 				edit(p)
 			})
-			if _, err := ReviewSettingsFor(store).GetReviewPolicy(); err == nil {
+			if _, err := ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy(); err == nil {
 				t.Fatal("the policy reader accepted it")
 			}
 		})

@@ -273,7 +273,7 @@ type actionWriteScope struct {
 }
 
 func actionWriteScopeFor(s Store) actionWriteScope {
-	return actionWriteScope{root: s.Root, files: FilesOrNative(s.FS), resolver: s.Federation.Resolver, writeProjectID: ProjectFor(s).WriteProjectID,
+	return actionWriteScope{root: s.Root, files: FilesOrNative(s.FS), resolver: s.Federation.Resolver, writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		bind: func(project string, resolver *ArtifactResolver) (actionMaterials, func(string) (ReviewBundle, error)) {
 			probe := s
 			probe.Federation.ProjectID = project

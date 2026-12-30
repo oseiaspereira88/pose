@@ -526,8 +526,8 @@ func debtReaderFor(s Store) debtReader {
 		spec:         Specs(s).Get,
 		root:         s.Root,
 		files:        FilesOrNative(s.FS),
-		listRoadmaps: Roadmaps(s).List,
-		roadmap:      Roadmaps(s).Get,
+		listRoadmaps: Roadmaps(s.Root, s.FS).List,
+		roadmap:      Roadmaps(s.Root, s.FS).Get,
 		projectState: StateFor(s.Root).ProjectState,
 	}
 }

@@ -524,18 +524,18 @@ func reviewClaimRef(root string, r workReservation) string {
 	return storageDigest([]string{root, r.ClaimID, r.Agent, r.Queue, r.Since.UTC().Format(time.RFC3339Nano)})
 }
 
-func CheckReviewClaim(s Store, scope, claim string, now time.Time) error {
-	return matchReviewClaim(s, scope, claim, now, "")
+func CheckReviewClaim(root string, scope, claim string, now time.Time) error {
+	return matchReviewClaim(root, scope, claim, now, "")
 }
 
-func matchReviewClaim(s Store, scope, claim string, now time.Time, attempt string) error {
-	ledger, expect, err := readWorkLedger(s.Root, now.UTC())
+func matchReviewClaim(root string, scope, claim string, now time.Time, attempt string) error {
+	ledger, expect, err := readWorkLedger(root, now.UTC())
 	if err != nil {
 		return err
 	}
 	slug, ok := strings.CutPrefix(scope, "spec:")
 	r := ledger.Members[slug]
-	if !ok || r.ClaimID == "" || r.Queue != "review" || r.Attempt != "" || claim != reviewClaimRef(s.Root, r) {
+	if !ok || r.ClaimID == "" || r.Queue != "review" || r.Attempt != "" || claim != reviewClaimRef(root, r) {
 		return errors.New("review queue claim expired, mismatched or already assigned")
 	}
 	if attempt == "" {
@@ -547,7 +547,7 @@ func matchReviewClaim(s Store, scope, claim string, now time.Time, attempt strin
 	if err != nil || len(raw) > nextReservationLimit {
 		return errors.New("work reservation limit exceeded")
 	}
-	cache, err := OpenInstanceDir(s.Root, InstanceRel(s.Root, "cache"), false)
+	cache, err := OpenInstanceDir(root, InstanceRel(root, "cache"), false)
 	if err != nil {
 		return err
 	}
@@ -569,7 +569,7 @@ func publishQueueAttemptWith(s Store, a DelegatedReviewAttempt, claim string, no
 		if a.AttemptID == "" || a.AttemptID != attemptIdentity(a) {
 			return errors.New("invalid review attempt")
 		}
-		if err := matchReviewClaim(g, a.Scope, claim, now(), a.AttemptID); err != nil {
+		if err := matchReviewClaim(g.Root, a.Scope, claim, now(), a.AttemptID); err != nil {
 			return err
 		}
 		return publish(g.Root, a)

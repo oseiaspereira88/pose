@@ -63,7 +63,7 @@ func (f *fakeReporter) PostEvent(_ context.Context, _ string, evtType string, _ 
 func newTestServerWithReporter(t *testing.T, r Reporter) *httptest.Server {
 	t.Helper()
 	root := t.TempDir()
-	ts := httptest.NewServer(New(pose.Store{Root: root}).WithReporter(r).Handler("", ""))
+	ts := httptest.NewServer(New(root).WithReporter(r).Handler("", ""))
 	t.Cleanup(ts.Close)
 	return ts
 }
@@ -91,7 +91,7 @@ func newTestServer(t *testing.T, token string) *httptest.Server {
 	write(".pose/policy/review.json", `{"schema_version":1,"enabled":true,"adopted_at":"2026-08-02","profiles":{"spec":"spec-closeout@1"}}`)
 	write(".pose/review-profiles/spec-closeout.json", `{"schema_version":1,"id":"spec-closeout","version":1,"scope":"spec","criteria":[{"id":"correctness","description":"reviewed"}]}`)
 
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler(token, ""))
+	ts := httptest.NewServer(New(root).Handler(token, ""))
 	t.Cleanup(ts.Close)
 	return ts
 }
@@ -199,7 +199,7 @@ func TestUsageRecordsMCPDispatchAndExcludesItsOwnQuery(t *testing.T) {
 	if err := os.WriteFile(workflow, []byte("# Feature\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	if _, err := server.dispatch(context.Background(), "pose_get_workflow", json.RawMessage(`{"name":"feature"}`)); err != nil {
 		t.Fatalf("dispatch workflow: %v", err)
 	}
@@ -226,7 +226,7 @@ func TestUsageMCPReportsHumanVerdictsBesideAutomaticCounts(t *testing.T) {
 	if err := usagepkg.RecordVerdict(root, usagepkg.VerdictInput{Tool: "pose_check", FindingID: "rule-a", Disposition: "false-positive", Reason: "Reviewed in project", By: "reviewer"}); err != nil {
 		t.Fatal(err)
 	}
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	out, err := server.dispatch(context.Background(), "pose_usage", json.RawMessage(`{"since_days":0,"tool":"pose_check"}`))
 	if err != nil {
 		t.Fatal(err)
@@ -556,7 +556,7 @@ func TestGetSSE(t *testing.T) {
 // the stream resumes live.
 func TestGetSSE_ResumesFromLastEventID(t *testing.T) {
 	root := t.TempDir()
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	ts := httptest.NewServer(server.Handler("", ""))
 	t.Cleanup(ts.Close)
 
@@ -1078,7 +1078,7 @@ func TestMarkdownCatalogueMCP(t *testing.T) {
 	} {
 		t.Run(tc.tool, func(t *testing.T) {
 			root := t.TempDir()
-			ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+			ts := httptest.NewServer(New(root).Handler("", ""))
 			t.Cleanup(ts.Close)
 			call := func(name string, wantErr bool) map[string]any {
 				t.Helper()

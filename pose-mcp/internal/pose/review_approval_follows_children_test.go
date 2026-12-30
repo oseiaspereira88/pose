@@ -671,7 +671,7 @@ func TestChildVerificationIsOncePerOperation(t *testing.T) {
 	} {
 		counted := map[string]int{}
 		observed := s
-		observed.onReviewVerify = func(scope string) { counted[scope]++ }
+		observed.review.onVerify = func(scope string) { counted[scope]++ }
 		if err := call(observed); err != nil {
 			t.Fatal(name, err)
 		}
@@ -700,7 +700,7 @@ func TestBundleVerifierObservesChildRejectionOnNextRequest(t *testing.T) {
 	_, store, child, _, now := approvedParentFixture(t, true)
 	const scope = "milestone:program/core"
 	visits := 0
-	store.onReviewVerify = func(ref string) {
+	store.review.onVerify = func(ref string) {
 		if ref == "spec:backend" {
 			visits++
 		}

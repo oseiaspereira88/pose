@@ -486,7 +486,7 @@ func TestArtifactGraphTransferMetadataPreservesIdentityAndProofs(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	redirect, found, err := readSpecTransferRedirect(NativeFiles(), source, original)
+	redirect, found, err := readSpecTransferRedirect(NativeFiles(), ReviewSettingsFor(source.Root, source.FS), original)
 	if err != nil || !found {
 		t.Fatalf("fixture transfer proof invalid: %v, found=%t", err, found)
 	}

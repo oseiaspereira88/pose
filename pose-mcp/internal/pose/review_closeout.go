@@ -908,7 +908,9 @@ type ReviewSettings struct {
 }
 
 // ReviewSettingsFor selects only the project and its file view.
-func ReviewSettingsFor(s Store) ReviewSettings { return ReviewSettings{Root: s.Root, FS: s.FS} }
+func ReviewSettingsFor(root string, fs Files) ReviewSettings {
+	return ReviewSettings{Root: root, FS: fs}
+}
 
 // GetReviewPolicy exposes the validated provider-neutral policy to command
 // frontends without allowing them to bypass its gates.
@@ -1195,7 +1197,7 @@ type ReviewRecords struct {
 }
 
 // ReviewRecordsFor selects only the project and its file view.
-func ReviewRecordsFor(s Store) ReviewRecords { return ReviewRecords{Root: s.Root, FS: s.FS} }
+func ReviewRecordsFor(root string, fs Files) ReviewRecords { return ReviewRecords{Root: root, FS: fs} }
 
 func (s ReviewRecords) ListReviewAttempts(scope string) ([]ReviewAttempt, error) {
 	read, err := s.ReadReviewAttempts(scope)
@@ -3086,6 +3088,6 @@ func evaluationAssuranceFor(s Store) evaluationAssurance {
 		describeReviewAssurance: Assurances(s).DescribeReviewAssurance,
 		loadBundle:              Evidence(s).LoadReviewBundle,
 		listReviewAttestations:  ReviewArchiveFor(s).ListReviewAttestations,
-		getReviewPolicy:         ReviewSettingsFor(s).GetReviewPolicy,
+		getReviewPolicy:         ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy,
 	}
 }

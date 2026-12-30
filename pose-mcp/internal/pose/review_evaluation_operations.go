@@ -23,7 +23,7 @@ func ScopeDigests(s Store) ScopeDigestReader {
 		root:     s.Root,
 		files:    FilesOrNative(s.FS),
 		spec:     Specs(s).Get,
-		roadmap:  Roadmaps(s).Get,
+		roadmap:  Roadmaps(s.Root, s.FS).Get,
 		validate: Remediations(s).ValidateRemediationLineage,
 		members:  closeoutMembersFor(s),
 	}
@@ -71,7 +71,7 @@ func Assurances(store Store) AssuranceReader {
 	return AssuranceReader{
 		open: func() (reviewAssuranceReader, ReviewRecords) {
 			s := reviewOperation(store)
-			return reviewAssuranceReaderFor(s), ReviewRecordsFor(s)
+			return reviewAssuranceReaderFor(s), ReviewRecordsFor(s.Root, s.FS)
 		},
 	}
 }
@@ -122,7 +122,7 @@ func ReviewChecks(base Store) ReviewChecker {
 				manifest:  func() manifestReader { return manifestReaderFor(s) },
 				archive:   ReviewArchiveFor(s),
 				plans:     ReviewPlans(s),
-				records:   ReviewRecordsFor(s),
+				records:   ReviewRecordsFor(s.Root, s.FS),
 			}
 		},
 	}

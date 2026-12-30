@@ -97,7 +97,7 @@ func TestReviewTrustReuseCLISignedHistoryMatchesMCPAndDomain(t *testing.T) {
 		t.Fatalf("history lost or current approval promoted: %+v %s", got, errOut.String())
 	}
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.trust-test")
-	ts := httptest.NewServer(mcpserver.New(store).Handler("", ""))
+	ts := httptest.NewServer(mcpserver.New(store.Root).Handler("", ""))
 	defer ts.Close()
 	response, err := http.Post(ts.URL+"/mcp", "application/json", strings.NewReader(`{"jsonrpc":"2.0","id":1,"method":"tools/call","params":{"name":"pose_review_bundle","arguments":{"scope":"spec:bundle"}}}`))
 	if err != nil {

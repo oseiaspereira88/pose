@@ -10,11 +10,15 @@ func TestReviewContextClockAndInventoryLifetime(t *testing.T) {
 	t.Parallel()
 	now := time.Date(2026, 12, 29, 10, 0, 0, 0, time.UTC)
 	original := reviewOperation(WithReviewInventory(atReviewTime(Store{Root: t.TempDir()}, now)))
+	original.review.onVerify = func(string) {}
 	child := reviewOperation(original)
 	if original.review.reuse == nil || child.review.reuse != original.review.reuse || child.review.at != original.review.at {
 		t.Fatal("nested verification lost the shared traversal or clock")
 	}
 	later := reviewOperation(atReviewTime(child, now.Add(time.Hour)))
+	if later.review.onVerify == nil {
+		t.Fatal("changing the evaluation time lost the verification observer")
+	}
 	if later.review.reuse == child.review.reuse || !later.review.at.Equal(now.Add(time.Hour)) || !original.review.at.Equal(now) {
 		t.Fatal("changing the evaluation time reused a traversal or changed its parent")
 	}

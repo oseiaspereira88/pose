@@ -19,7 +19,7 @@ func TestMCPToolsRefuseAnUnknownLayout(t *testing.T) {
 	root := t.TempDir()
 	os.MkdirAll(filepath.Join(root, ".pose"), 0o755)
 	os.WriteFile(filepath.Join(root, ".pose", "project.json"), []byte(`{"schema_version":1,"project_id":"p","layout_version":99}`), 0o644)
-	server := New(pose.Store{Root: root})
+	server := New(root)
 	for _, tool := range []string{"pose_extension_list", "pose_validate_request", "pose_list_specs"} {
 		_, err := server.dispatch(context.Background(), tool, json.RawMessage(`{}`))
 		if err == nil || !strings.Contains(err.Error(), "layout version 99") {

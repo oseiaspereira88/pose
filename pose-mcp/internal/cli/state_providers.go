@@ -30,9 +30,9 @@ func deriveSection(store pose.Store, name string) (body, status string) {
 	case "Capabilities":
 		return provideCapabilities(pose.Capabilities(store)), ""
 	case "Decisões & Conhecimento":
-		return provideDecisionsKnowledge(store), ""
+		return provideDecisionsKnowledge(pose.KnowledgeCatalogue{Root: store.Root, FS: store.FS}), ""
 	case "Validação & Evidência":
-		return provideValidationEvidence(store), ""
+		return provideValidationEvidence(store.Root), ""
 	case "Arquitetura":
 		return provideArchitecture(), "unavailable"
 	case "Docs":
@@ -55,7 +55,7 @@ func provideSpecsRoadmaps(store pose.Store) string {
 			closeouts = append(closeouts, s)
 		}
 	}
-	roadmaps, err := pose.Roadmaps(store).List()
+	roadmaps, err := pose.Roadmaps(store.Root, store.FS).List()
 	if err != nil {
 		roadmaps = nil
 	}
@@ -185,10 +185,10 @@ func provideCapabilities(capabilities pose.CapabilityReader) string {
 	}, "\n")
 }
 
-func provideDecisionsKnowledge(store pose.Store) string {
-	adrPaths, _ := filepath.Glob(pose.InstancePath(store.Root, "adr/*.md"))
+func provideDecisionsKnowledge(catalogue pose.KnowledgeCatalogue) string {
+	adrPaths, _ := filepath.Glob(pose.InstancePath(catalogue.Root, "adr/*.md"))
 	sort.Strings(adrPaths)
-	entries, err := (pose.KnowledgeCatalogue{Root: store.Root, FS: store.FS}).ListKnowledge()
+	entries, err := catalogue.ListKnowledge()
 	if err != nil {
 		entries = nil
 	}
@@ -215,10 +215,10 @@ func provideDecisionsKnowledge(store pose.Store) string {
 	return strings.Join(lines, "\n")
 }
 
-func provideValidationEvidence(store pose.Store) string {
+func provideValidationEvidence(root string) string {
 	var lines []string
 
-	reports, err := (pose.ReportCatalogue{Root: store.Root}).ListReports()
+	reports, err := (pose.ReportCatalogue{Root: root}).ListReports()
 	switch {
 	case err != nil:
 		lines = append(lines, fmt.Sprintf("- execution history: erro ao carregar (%v)", err))
@@ -241,7 +241,7 @@ func provideValidationEvidence(store pose.Store) string {
 		lines = append(lines, fmt.Sprintf("- últimos 30 dias: total=%d outcome_ok=%d outcome_outro=%d", total, ok, total-ok))
 	}
 
-	mdReports := newestReportsFirst(store.Root)
+	mdReports := newestReportsFirst(root)
 	lines = append(lines, fmt.Sprintf("- reports revisados (.md): total=%d", len(mdReports)))
 	recent := mdReports
 	if len(recent) > 5 {

@@ -18,7 +18,7 @@ type DelegationService struct {
 
 func DelegationFor(s Store) DelegationService {
 	return DelegationService{
-		root: s.Root, policy: ReviewSettingsFor(s).GetReviewPolicy,
+		root: s.Root, policy: ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy,
 		bundle: Evidence(s).LoadReviewBundle, current: Bundles(s).CurrentReviewBundle,
 		brief: Briefs(s).RenderDispatchBrief, needsPerson: Fulfillments(s).PersonRequiredByPlan,
 		authority: Fulfillments(s).RoleSupersessionAuthority, prepare: Actions(s).PrepareActionRequest,

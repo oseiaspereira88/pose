@@ -86,8 +86,8 @@ func TestUnadoptedCapabilitiesAreSupportedAndNotInForce(t *testing.T) {
 func TestTheProjectionReadsWhatTheGatesRead(t *testing.T) {
 	s := governanceFixture(t, `{"schema_version":2,"enabled":true,"profiles":{"spec":"spec-closeout@1"},"review_bundles":true,"review_bundles_adopted_at":"2026-08-14","atomic_start_version":1,"contract_nodes_version":1}`, `{"schema_version":1,"adopted_at":"2026-09-01"}`)
 	p, _ := GovernanceFor(s).EffectiveGovernance("")
-	gateAtomic, _ := ReviewSettingsFor(s).AtomicStartAdopted()
-	gateNodes, _ := ReviewSettingsFor(s).ContractNodesAdopted()
+	gateAtomic, _ := ReviewSettingsFor(s.Root, s.FS).AtomicStartAdopted()
+	gateNodes, _ := ReviewSettingsFor(s.Root, s.FS).ContractNodesAdopted()
 	if governanceEntry(t, p, "atomic-start").Effective != gateAtomic || governanceEntry(t, p, "contract-nodes").Effective != gateNodes || !gateAtomic {
 		t.Fatal("the projection and the gates disagree about adoption")
 	}

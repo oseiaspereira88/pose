@@ -55,7 +55,7 @@ func TestSuccessfulToolCallEmitsSpanAndDuration(t *testing.T) {
 		[]byte("---\nslug: alpha\nstatus: draft\ncreated_at: 2026-06-01\n---\n\n# Spec: alpha\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	s := New(pose.Store{Root: root}).WithObservability(obs)
+	s := New(root).WithObservability(obs)
 	ts := httptest.NewServer(s.Handler("", ""))
 	t.Cleanup(ts.Close)
 
@@ -115,7 +115,7 @@ func TestDefaultServerObservabilityIsNoopAndNeverPanics(t *testing.T) {
 		[]byte("---\nslug: alpha\nstatus: draft\ncreated_at: 2026-06-01\n---\n\n# Spec: alpha\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	ts := httptest.NewServer(New(pose.Store{Root: root}).Handler("", ""))
+	ts := httptest.NewServer(New(root).Handler("", ""))
 	t.Cleanup(ts.Close)
 	_, out := post(t, ts, `{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"pose_get_spec","arguments":{"slug":"alpha"}}}`)
 	if out.Error != nil {

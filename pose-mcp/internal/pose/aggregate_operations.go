@@ -16,7 +16,7 @@ type AcceptanceReader struct {
 func AcceptanceFor(s Store) AcceptanceReader {
 	return AcceptanceReader{
 		root: s.Root, files: FilesOrNative(s.FS),
-		roadmap: Roadmaps(s).Get, spec: Specs(s).Get, closed: closeoutDependenciesFor(s).localScopeClosed,
+		roadmap: Roadmaps(s.Root, s.FS).Get, spec: Specs(s).Get, closed: closeoutDependenciesFor(s).localScopeClosed,
 		blocked: func(ref ArtifactRef, why string) FederatedRoadmapAcceptanceReport {
 			return federatedBlockedReport(FilesOrNative(s.FS), s, ref, why)
 		},
@@ -56,9 +56,9 @@ func AggregateFor(s Store) AggregateReader {
 			v.Federation.ProjectID, v.Federation.Resolver, v.closeoutChain = project, resolver, chain
 			return AggregateFor(v)
 		},
-		projectID: ProjectFor(s).WriteProjectID,
+		projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		redirect: func(ref ArtifactRef) (specTransferRedirect, bool, error) {
-			return readSpecTransferRedirect(FilesOrNative(s.FS), s, ref)
+			return readSpecTransferRedirect(FilesOrNative(s.FS), ReviewSettingsFor(s.Root, s.FS), ref)
 		},
 		spec:    Specs(s).Get,
 		receipt: func(ref string) (*CloseoutReceipt, error) { return Receipts(s).ReadCloseoutReceipt(ref) },

@@ -364,7 +364,7 @@ func reviewPlanningFor(s Store) reviewPlanning {
 	return reviewPlanning{
 		spec:                Specs(s).Get,
 		readReviewBundles:   ReviewArchiveFor(s).ReadReviewBundles,
-		listRoadmaps:        Roadmaps(s).List,
+		listRoadmaps:        Roadmaps(s.Root, s.FS).List,
 		root:                s.Root,
 		files:               FilesOrNative(s.FS),
 		soleMember:          closeoutMembersFor(s).soleMemberOf,

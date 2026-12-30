@@ -627,7 +627,7 @@ func TestUpdateMigratesReviewPolicySchemaV1ToV2(t *testing.T) {
 	}
 
 	store := posemodel.Store{Root: root}
-	policy, err := posemodel.ReviewSettingsFor(store).GetReviewPolicy()
+	policy, err := posemodel.ReviewSettingsFor(store.Root, store.FS).GetReviewPolicy()
 	if err != nil {
 		t.Fatalf("GetReviewPolicy failed: %v", err)
 	}

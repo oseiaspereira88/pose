@@ -64,7 +64,7 @@ func TestDelegatedReviewCapabilityPublicationDistinguishesUnsyncedAndConflicting
 		if !errors.Is(err, ErrPublishUnsynced) || !strings.Contains(err.Error(), "inspect") {
 			t.Fatalf("publication state was concealed: %v", err)
 		}
-		p, err := ReviewSettingsFor(s).GetReviewPolicy()
+		p, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 		if err != nil || !p.DelegatedReview {
 			t.Fatal("published decision was misreported", p, err)
 		}
@@ -91,7 +91,7 @@ func TestDelegatedReviewCapabilityPublicationDistinguishesUnsyncedAndConflicting
 
 func TestDelegatedReviewCapabilityValidatesTheExactExecutor(t *testing.T) {
 	s, docs, p := adoptionFixture(t)
-	if err := ReviewSettingsFor(s).ValidateDelegatedReviewActivation(p, docs); err != nil {
+	if err := ReviewSettingsFor(s.Root, s.FS).ValidateDelegatedReviewActivation(p, docs); err != nil {
 		t.Fatal(err)
 	}
 	entry, ok := LookupCatalogEntry("delegated-review")
@@ -122,7 +122,7 @@ func TestDelegatedReviewCapabilityValidatesTheExactExecutor(t *testing.T) {
 				t.Fatal(err)
 			}
 			tc.mutate(d, &copy)
-			if err := ReviewSettingsFor(s).ValidateDelegatedReviewActivation(copy, d); err == nil {
+			if err := ReviewSettingsFor(s.Root, s.FS).ValidateDelegatedReviewActivation(copy, d); err == nil {
 				t.Fatal("invalid activation admitted")
 			}
 		})
@@ -154,7 +154,7 @@ func TestDelegatedReviewCapabilityAdoptsAndExplicitlyTurnsOff(t *testing.T) {
 	if err := docs.Write(s.Root, s); err != nil {
 		t.Fatal(err)
 	}
-	on, _ := ReviewSettingsFor(s).GetReviewPolicy()
+	on, _ := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if !on.DelegatedReview || on.DelegatedReviewAdoptedAt != "2026-10-29" {
 		t.Fatalf("bad decision %+v", on)
 	}
@@ -174,7 +174,7 @@ func TestDelegatedReviewCapabilityAdoptsAndExplicitlyTurnsOff(t *testing.T) {
 	if err := docs.Write(s.Root, s); err != nil {
 		t.Fatal(err)
 	}
-	off, _ := ReviewSettingsFor(s).GetReviewPolicy()
+	off, _ := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if off.DelegatedReview || !off.DelegatedReviewConfigured || off.DelegatedReviewDisabledAt == "" {
 		t.Fatal("missing explicit off decision")
 	}
@@ -396,7 +396,7 @@ func TestDelegatedReviewCapabilityRefusesAConfigurationRace(t *testing.T) {
 	if err := docs.Write(s.Root, s); err == nil || !strings.Contains(err.Error(), "left disabled") {
 		t.Fatalf("race result: %v", err)
 	}
-	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if err != nil || policy.DelegatedReview {
 		t.Fatal("racing configuration remained enabled", err)
 	}
@@ -406,7 +406,7 @@ func TestDelegatedReviewCapabilityValidatesTheCapturedConfiguration(t *testing.T
 	s, docs, p := adoptionFixture(t)
 	entry, _ := LookupCatalogEntry("delegated-review")
 	entry.Adopt(docs, "2026-10-29")
-	review, _, _, _, err := docs.Rendered(s)
+	review, _, _, _, err := docs.Rendered()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -427,10 +427,10 @@ func TestDelegatedReviewCapabilityValidatesTheCapturedConfiguration(t *testing.T
 		}
 		return ReadReviewAdapterFile(path, limit)
 	}
-	if err := docs.publishDelegationActivationReading(s, review, read); err == nil || !strings.Contains(err.Error(), "conclusions.issuer") {
+	if err := docs.publishDelegationActivationReading(ReviewSettingsFor(s.Root, s.FS), review, read); err == nil || !strings.Contains(err.Error(), "conclusions.issuer") {
 		t.Fatal("validated A but enabled B", err)
 	}
-	policy, err := ReviewSettingsFor(s).GetReviewPolicy()
+	policy, err := ReviewSettingsFor(s.Root, s.FS).GetReviewPolicy()
 	if err != nil || policy.DelegatedReview {
 		t.Fatal("captured invalid configuration was enabled", err)
 	}
