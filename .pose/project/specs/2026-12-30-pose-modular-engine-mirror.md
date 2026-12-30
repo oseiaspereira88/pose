@@ -40,6 +40,8 @@ No change to the CLI, MCP, or sealed evidence.
 ### Affected areas
 - pose-mcp
 ### Artifacts
+- created: pose-mcp/mirror.mod
+- created: pose-mcp/mirror.sum
 - created: pose-mcp/mirror-packages.txt
 - modified: pose-mcp/internal/pose/package_boundary_test.go
 - created: .pose/project/adr/2026-12-30-modular-engine-mirror.md
@@ -74,6 +76,7 @@ Compare production bytes and compile the independent consumer.
 #### Security / Contract
 - python3 scripts/check-pose-mirror-parity.py --self-test
 ### Execution log
+2026-12-30 · The mirror module builds offline with only goldmark and x/sys. The full server module pulled an unrelated local mcp-enforce replacement into module enumeration.
 2026-12-30 · The previous boundary rejected 65 imports. The candidate keeps the Store method count at zero.
 ### Known gaps
 - Cross-repository adoption requires coordinated review.
