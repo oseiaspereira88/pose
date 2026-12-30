@@ -1,11 +1,8 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"encoding/json"
 	"fmt"
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"os"
 	"regexp"
@@ -13,6 +10,9 @@ import (
 	"strconv"
 	"strings"
 	"unicode"
+
+	"github.com/harne8/pose-mcp/internal/core"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 type followup struct {
@@ -101,20 +101,20 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 			failOverdue = true
 		case "--owner":
 			if i+1 >= len(args) {
-				fmt.Fprintln(stderr, cliText(locale, "Error: --owner requires an alias.", "Erro: --owner exige um alias."))
+				writeContractLine(stderr, cliText(locale, "Error: --owner requires an alias.", "Erro: --owner exige um alias."))
 				return 2
 			}
 			i++
 			ownerFilter = args[i]
 		case "--open":
 			if scopeSet && all {
-				fmt.Fprintln(stderr, cliText(locale, "Error: --open and --all are mutually exclusive.", "Erro: --open e --all são mutuamente exclusivos."))
+				writeContractLine(stderr, cliText(locale, "Error: --open and --all are mutually exclusive.", "Erro: --open e --all são mutuamente exclusivos."))
 				return 2
 			}
 			scopeSet = true
 		case "--all":
 			if scopeSet && !all {
-				fmt.Fprintln(stderr, cliText(locale, "Error: --open and --all are mutually exclusive.", "Erro: --open e --all são mutuamente exclusivos."))
+				writeContractLine(stderr, cliText(locale, "Error: --open and --all are mutually exclusive.", "Erro: --open e --all são mutuamente exclusivos."))
 				return 2
 			}
 			all, scopeSet = true, true
@@ -122,13 +122,13 @@ func cmdFollowups(root string, args []string, stdout, stderr io.Writer) int {
 			jsonOut = true
 		case "--similarity":
 			if i+1 >= len(args) {
-				fmt.Fprintln(stderr, cliText(locale, "Error: --similarity requires an integer from 0 to 100.", "Erro: --similarity exige inteiro 0..100."))
+				writeContractLine(stderr, cliText(locale, "Error: --similarity requires an integer from 0 to 100.", "Erro: --similarity exige inteiro 0..100."))
 				return 2
 			}
 			i++
 			value, err := strconv.Atoi(args[i])
 			if err != nil || value < 0 || value > 100 {
-				fmt.Fprintln(stderr, cliText(locale, "Error: --similarity requires an integer from 0 to 100.", "Erro: --similarity exige inteiro 0..100."))
+				writeContractLine(stderr, cliText(locale, "Error: --similarity requires an integer from 0 to 100.", "Erro: --similarity exige inteiro 0..100."))
 				return 2
 			}
 			threshold = value

@@ -31,7 +31,7 @@ func (s *governanceReadViewGitState) lastChange(ctx context.Context, files Files
 	if h.requests == 4 {
 		h.head = governanceHeadAt(ctx, files, root)
 		if governanceFullObjectID.MatchString(h.head) {
-			out, stderr, err := runGovernanceGitCommandOutputContext(ctx, files, root, []string{"log", "--first-parent", "--full-history", "--sparse", "--diff-merges=first-parent", "--no-renames", "--format=%x00%H %P", "--name-only", "-z", h.head, "--", ".pose/project/specs", ".pose/project/roadmaps", ".pose/specs", ".pose/roadmaps"}, 8<<20)
+			out, stderr, err := runGovernanceGitCommandOutputContext(ctx, files, root, []string{"log", "--first-parent", "--full-history", "--sparse", "--diff-merges=first-parent", "--no-renames", "--format=%x00%H %P", "--name-only", "-z", h.head, "--", SpellInLayout(legacyInstancePath("specs"), LayoutVersion2), SpellInLayout(legacyInstancePath("roadmaps"), LayoutVersion2), legacyInstancePath("specs"), legacyInstancePath("roadmaps")}, 8<<20)
 			if err == nil && len(stderr) == 0 {
 				h.commits = parseGovernanceHistory(string(out))
 			}

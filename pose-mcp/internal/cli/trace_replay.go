@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"bytes"
 	"context"
 	"crypto/sha256"
@@ -15,6 +13,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -165,7 +164,7 @@ func cmdTraceReplay(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) != 3 || args[1] != "--commit" || pose.ValidateSlug(args[0]) != nil || args[2] == "" {
 		return usageError(stderr, "Usage: pose trace-replay <slug> --commit <revision>")
 	}
-	fail := func(err error) int { fmt.Fprintln(stderr, "pose trace-replay:", err); return 1 }
+	fail := func(err error) int { writeContractLine(stderr, fmt.Sprintf("pose trace-replay: %v", err)); return 1 }
 	slug := args[0]
 	raw, err := core.SystemProcesses().Output(pose.RawHistoryGit(root, "rev-parse", "--verify", "--end-of-options", args[2]+"^{commit}"))
 	if err != nil {
@@ -224,7 +223,7 @@ func cmdTraceReplay(root string, args []string, stdout, stderr io.Writer) int {
 		for i, m := range req.Entry.Mutants {
 			total++
 			result, err := r.run(matrix, m)
-			fmt.Fprintf(stdout, "%s %s #%d %s %s %s\n", slug, req.ID, i+1, m.Test, r.commit, result)
+			writeContractLine(stdout, fmt.Sprintf("%s %s #%d %s %s %s", slug, req.ID, i+1, m.Test, r.commit, result))
 			if err != nil {
 				fail(err)
 			}
@@ -238,7 +237,7 @@ func cmdTraceReplay(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	}
 	if total == 0 {
-		fmt.Fprintln(stdout, "no mutation witnesses")
+		writeContractLine(stdout, "no mutation witnesses")
 	}
 	return code
 }

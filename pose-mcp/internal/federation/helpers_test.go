@@ -2,6 +2,7 @@ package federation
 
 import (
 	"go/ast"
+	"go/format"
 	"go/parser"
 	"go/token"
 	"os"
@@ -30,6 +31,11 @@ func helperWrites(index map[string][]localFunction, roots []localFunction) []str
 		seen[item.fn] = true
 		unit := &ast.File{Imports: item.file.Imports, Decls: []ast.Decl{item.fn}}
 		for _, name := range directWrites(unit) {
+			// This confined Unix reader uses OpenFile only for no-follow and
+			// nonblocking flags. Any other expression or extra statement must fail.
+			if name == "OpenFile" && confinedReadOnlyOpen(item.fn) {
+				continue
+			}
 			found = append(found, item.fn.Name.Name+"."+name)
 		}
 		ast.Inspect(item.fn.Body, func(n ast.Node) bool {
@@ -50,6 +56,27 @@ func helperWrites(index map[string][]localFunction, roots []localFunction) []str
 		})
 	}
 	return found
+}
+
+func confinedReadOnlyOpen(fn *ast.FuncDecl) bool {
+	if fn.Name.Name != "openReviewRootFile" || len(fn.Body.List) != 1 {
+		return false
+	}
+	var line strings.Builder
+	return format.Node(&line, token.NewFileSet(), fn.Body.List[0]) == nil && line.String() == "return root.OpenFile(path, os.O_RDONLY|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)"
+}
+
+func TestConfinedReadRejectsWriteFlags(t *testing.T) {
+	for _, flag := range []string{"O_RDONLY", "O_RDWR", "O_WRONLY", "O_RDONLY|os.O_CREATE"} {
+		src := "package demo;func openReviewRootFile(){return root.OpenFile(path, os." + flag + "|syscall.O_NOFOLLOW|syscall.O_NONBLOCK, 0)}"
+		f, err := parser.ParseFile(token.NewFileSet(), "fixture.go", src, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if confinedReadOnlyOpen(f.Decls[0].(*ast.FuncDecl)) != (flag == "O_RDONLY") {
+			t.Errorf("wrong classification for %s", flag)
+		}
+	}
 }
 
 func TestFederationHelperWrites(t *testing.T) {

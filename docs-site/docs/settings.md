@@ -75,7 +75,7 @@ When to change: add a sink to report activity to a board or service; leave it em
 - Kind: one of `watch`, `skip`
 - Default: `watch`
 
-Values: watch or skip.
+Values: `watch` or `skip`.
 
 Watch follows GitHub Actions runs for the exact pushed commit using the authenticated GitHub CLI. A failed run fails publication after the push. Skip makes no CI request.
 
@@ -96,7 +96,7 @@ Values: positive integer days. Batched review counts full days from the oldest i
 - Kind: one of `sequential`, `batched`, `continuous`
 - Default: `sequential`
 
-Values: sequential, batched or continuous. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Dispatch stays manual.
+Values: `sequential`, `batched` or `continuous`. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Dispatch stays manual.
 
 ## `flow.review_wip`
 

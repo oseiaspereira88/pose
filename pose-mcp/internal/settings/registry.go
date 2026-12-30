@@ -121,13 +121,13 @@ type SettingDefinition struct {
 }
 
 var settingDefinitions = []SettingDefinition{
-	{Key: SettingFlowPolicy, Kind: SettingKindEnum, Default: "sequential", Allowed: []string{"sequential", "batched", "continuous"}, DescriptionEN: "review scheduling policy", Reference: "Values: sequential, batched or continuous. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Dispatch stays manual."},
+	{Key: SettingFlowPolicy, Kind: SettingKindEnum, Default: "sequential", Allowed: []string{"sequential", "batched", "continuous"}, DescriptionEN: "review scheduling policy", Reference: "Values: `sequential`, `batched` or `continuous`. Sequential and continuous retain full gates. Batched uses deferred gates. Setting either flow.policy or gates.mode replaces the other spelling. Inconsistent overrides are refused. Dispatch stays manual."},
 	{Key: SettingFlowAge, Kind: SettingKindInt, Default: "7", Min: 1, DescriptionEN: "oldest batch age warning in days", Reference: "Values: positive integer days. Batched review counts full days from the oldest in-progress creation date. An older batch produces a warning and permits starts."},
 	{Key: SettingFlowWIP, Kind: SettingKindInt, Default: "5", Min: 1, DescriptionEN: "continuous review queue warning threshold", Reference: "Values: positive integer. Continuous review warns above this many in-progress specs with all tasks checked. The queue is advisory and does not grant start authorization."},
 	{
 		Key: SettingCIObservation, Kind: SettingKindEnum, Default: CIObservationWatch, Allowed: []string{CIObservationWatch, CIObservationSkip},
 		DescriptionEN: "whether publication watches CI for the pushed commit or finishes immediately after push",
-		Reference: `Values: watch or skip.
+		Reference: "Values: `watch` or `skip`." + `
 
 Watch follows GitHub Actions runs for the exact pushed commit using the authenticated GitHub CLI. A failed run fails publication after the push. Skip makes no CI request.
 

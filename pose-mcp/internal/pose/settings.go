@@ -2,7 +2,6 @@ package pose
 
 import (
 	"errors"
-
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -17,18 +16,34 @@ func SettingsPath(root string) string {
 
 // SettingsDisk supplies the instance layout, confinement, lock and publisher.
 func SettingsDisk(root string) cfg.Disk {
+	disk := readOnlySettingsDisk(root)
+	disk.OpenDir = OpenInstanceDir
+	disk.Lock = lockInstanceFile
+	disk.Conflict = ErrPublishConflict
+	disk.Publish = func(dir *os.Root, name string, data []byte, mode fs.FileMode, prior []byte, exists bool) error {
+		return PublishInExpecting(dir, name, data, mode, ExpectBytes(prior, exists))
+	}
+	return disk
+}
+
+// Readers cannot lock, publish or create missing policy directories.
+func readOnlySettingsDisk(root string) cfg.Disk {
 	return cfg.Disk{
-		Root: root, PolicyDir: func() string { return InstanceRel(root, "policy") },
-		OpenDir: OpenInstanceDir, Read: ReadRegularIn, Lock: lockInstanceFile, Conflict: ErrPublishConflict,
-		Publish: func(dir *os.Root, name string, data []byte, mode fs.FileMode, prior []byte, exists bool) error {
-			return PublishInExpecting(dir, name, data, mode, ExpectBytes(prior, exists))
+		Root:      root,
+		PolicyDir: func() string { return InstanceRel(root, "policy") },
+		Read:      ReadRegularIn,
+		OpenDir: func(root, rel string, create bool) (*os.Root, error) {
+			if create {
+				return nil, fs.ErrPermission
+			}
+			return walkInstanceDir(root, rel, nil)
 		},
 	}
 }
 
 func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 	files = FilesOrNative(files)
-	disk := SettingsDisk(root)
+	disk := readOnlySettingsDisk(root)
 	if IsNativeFiles(files) {
 		return disk.ReadRaw(nil)
 	}

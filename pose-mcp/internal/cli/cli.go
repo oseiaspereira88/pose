@@ -2,8 +2,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"fmt"
 	"io"
 	"os"
@@ -12,7 +10,7 @@ import (
 	"sync/atomic"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
-
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/version"
 )
@@ -67,7 +65,7 @@ func Main(args []string, stdout, stderr io.Writer) int {
 
 func (inv Invocation) Main(args []string, stdout, stderr io.Writer) int {
 	if inv.Dir == "" || inv.Getenv == nil || inv.Environ == nil {
-		fmt.Fprintln(stderr, "pose: missing invocation directory or environment")
+		writeContractLine(stderr, "pose: missing invocation directory or environment")
 		return 2
 	}
 	if len(args) > 0 && args[0] == posemodel.ReviewShimArg {
@@ -127,7 +125,7 @@ func (inv Invocation) mainCommandWithMemoHits(args []string, stdout, stderr io.W
 	case "init":
 		root, err := inv.projectRoot()
 		if err != nil {
-			fmt.Fprintf(stderr, "pose init: %v\n", err)
+			writeContractLine(stderr, fmt.Sprintf("pose init: %v", err))
 			return 1
 		}
 		return cmdInitCommand(root, args, stdout, stderr)
@@ -655,6 +653,9 @@ Scaffolds:
   spec-format <migrate|status>        Inspect and migrate specs to the chronological layout
   storage <status|analyze|retention>   Measure local and versioned storage without writing
   path <.pose/ path>... [--absolute]  Print where the instance's layout keeps each path
+  next <queue> [--claim --agent id]   Select or reserve work
+  estimate [project|roadmap:slug]     Estimate delivery from project history
+  trace-replay <slug> --commit <rev>  Replay mutation witnesses at a trusted revision
   start spec:<slug> [--apply]         Preview or apply the atomic start of a draft spec
 
 Deterministic gates:
@@ -748,6 +749,9 @@ Scaffold:
   spec-format <migrate|status>        Inspeciona e migra specs para o layout cronológico
   storage <status|analyze|retention>   Mede o acervo local e versionado sem gravar
   path <caminho de .pose/>... [--absolute] Mostra onde o layout da instância guarda cada caminho
+  next <fila> [--claim --agent id]    Seleciona ou reserva trabalho
+  estimate [project|roadmap:slug]     Estima a entrega pelo histórico do projeto
+  trace-replay <slug> --commit <rev>  Repete mutações em uma revisão confiável
   start spec:<slug> [--apply]         Pré-visualiza ou aplica o início atômico de uma spec em rascunho
 
 Gates determinísticos:

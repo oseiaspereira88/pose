@@ -132,10 +132,80 @@ O tech-debt apontou quatro itens sem cobertura e duas fontes ilegíveis.
 O discover atualizou a leitura local. Os arquivos derivados ficaram fora
 do conjunto de alterações.
 
+### Correções posteriores a cc783158f
+
+A repetição controlada usou Linux com os ancestrais do sistema pertencentes
+a root e TMPDIR=/var/tmp, sem entrada .git nos ancestrais dos temporários.
+A amostra é o mesmo conjunto de 95 pares de pacote e teste da execução
+anterior, sem exclusões ou saltos.
+
+| Resultado | Merge 8514adb5b | Candidata |
+| --- | ---: | ---: |
+| Aprovações | 66 | 94 |
+| Falhas | 29 | 1 |
+
+Os 66 casos comuns passam na base com esse ambiente. Os outros 28 passaram
+após a correção de código, de documentos e de testes. Nenhuma guarda de
+propriedade dos diretórios foi relaxada. Uma execução com uma entrada
+.git vazia em /tmp reproduziu a falha do cenário fora de repositório em
+TestAFailedJournalLookupIsReported.
+
+- A leitura de configurações não recebe bloqueio, criação ou publicação.
+  O teste de federação distingue a abertura confinada de leitura e rejeita
+  flags de escrita. Um teste verifica que ler um projeto vazio não cria
+  diretórios. Os nomes históricos conservam a grafia dos componentes.
+- A matriz voltou a interpretar mutationTest e inclui o pacote validate nos
+  testes de seleção. O catálogo de comandos, os manuais, a referência de
+  configurações e a composição acompanham a superfície real da CLI.
+- A conferência de atributos externos recusa reuso antes de três consultas
+  Git dispensáveis. O teste com blob ausente exige recusa da reconstrução
+  e preservação do descritor e do digest anteriores. A fixture de revisão
+  injeta divergência no checkout privado e confirma a recusa antes do uso.
+- A comparação com o merge repetiu os casos de CLI e MCP, oito índices,
+  1.244 obrigações de Attention, uma selagem e três briefs. Build, vet e
+  65 testes com o detector de corridas passaram. Os tempos sob carga não
+  constituem uma medição isolada de desempenho.
+
+A primeira suíte desta rodada registrou 5.169 aprovações, 17 saltos e
+três falhas. Foram registradas as duas páginas de práticas operacionais
+no catálogo de declarações públicas e regenerada a página de configurações.
+O lote de seis testes que incluiu as três falhas confirmou as duas correções.
+
+A segunda suíte completa, com TMPDIR=/var/tmp, registrou 5.171 aprovações,
+17 saltos e duas falhas. O tutorial acionou o aviso de espaço livre do
+doctor durante as compilações cruzadas, com 3,7 GiB livres e mínimo de
+4 GiB. Após liberar cache de compilação, passaram os cinco capítulos
+e o lote cli-2-of-4 com 537 itens selecionados.
+
+A matriz de pose-mcp em modo tolerante registrou 246 aprovações e quatro
+falhas em 250 verificações. Além do lote de CLI, passaram nas repetições
+as jornadas de instalação e atualização com POSE_JOURNEYS=1 e a limpeza
+dos temporários. Foi revisado o diretório criado com mktemp e sua remoção
+no EXIT de tests/release/independent-verify.sh. Apenas seu hash mudou
+no arquivo de controle e os dez hashes conferem. O lote test-pose-0
+continua pendente pelo espelhamento. As repetições não alteram o resultado
+original da matriz e não constituem evidência selada de fechamento.
+
+O teste TestProductionFilesImportNoSiblingInternalPackage protege a cópia
+isolada prevista em spec:pose-engine-package-stays-mirrorable. Há 65 imports
+de pacotes irmãos no código de produção de pose. Um módulo temporário
+reproduziu a falha da cópia isolada. A inclusão de dez pacotes adicionais
+e a reescrita de 82 imports no conjunto permitiram compilar em Linux,
+mas alteram a cópia byte a byte exigida pelo Harne8. O protótipo ficou
+fora do produto. O teste original e o consumidor foram preservados.
+
+O integrate manteve as três lacunas anteriores. Os dois alertas do
+tech-debt decorrem de itens wont-do sem descrição depois do marcador
+nas specs encerradas pose-instance-engine-version-tracking e
+pose-knowledge-durable-reference-type. Ambas passam no lint estrito.
+Os registros originais permanecem intactos.
+
 ## Next checks
 
-1. Executar a matriz de validação no ambiente de integração, com diretórios
-   privados e todos os ancestrais pertencentes ao usuário ou a root.
+1. Resolver com os mantenedores o contrato de espelhamento do Harne8.
+   Provar compilação, paridade e testes no consumidor. Repetir a matriz
+   com temporários fora de Git, ancestrais confiáveis e espaço suficiente
+   durante as compilações cruzadas.
 2. Comparar o corpus de produção autorizado, incluindo os cenários de sucesso
    que as recusas de delegação não exercitaram. Repetir as medições de
    Attention em condições controladas, alternando a ordem dos binários.

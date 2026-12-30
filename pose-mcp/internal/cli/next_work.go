@@ -39,7 +39,7 @@ func cmdNextWork(root string, args []string, stdout, stderr io.Writer) int {
 		item, err = pose.ClaimNextWork(s, item, agent)
 	}
 	if err != nil {
-		fmt.Fprintln(stderr, err)
+		writeContractLine(stderr, err.Error())
 		return 1
 	}
 	if asJSON {
@@ -48,9 +48,9 @@ func cmdNextWork(root string, args []string, stdout, stderr io.Writer) int {
 		}
 	} else {
 		if item.ReviewClaim != "" {
-			fmt.Fprintf(stdout, "review_claim=%s\n", item.ReviewClaim)
+			writeContractLine(stdout, fmt.Sprintf("review_claim=%s", item.ReviewClaim))
 		}
-		fmt.Fprintf(stdout, "action=%s scope=%s group=%v claimed=%t agent=%s expires_at=%s limits=%v\n%s\n", item.Action, item.Scope, item.Group, item.Claimed, item.Agent, item.ExpiresAt, item.Limits, item.Command)
+		writeContractLine(stdout, fmt.Sprintf("action=%s scope=%s group=%v claimed=%t agent=%s expires_at=%s limits=%v\n%s", item.Action, item.Scope, item.Group, item.Claimed, item.Agent, item.ExpiresAt, item.Limits, item.Command))
 	}
 	return 0
 }

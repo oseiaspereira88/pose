@@ -150,7 +150,7 @@ func (u instanceUpdate) apply(files posemodel.Files, stdout, stderr io.Writer) (
 	}()
 	root, force, localeFlag, commandLocale, text := u.root, u.force, u.localeFlag, u.locale, u.text
 	if _, e := files.Stat(filepath.Join(root, ".git")); e != nil || posemodel.GitNotARepository(root) {
-		fmt.Fprintln(stderr, text("pose update: a git repository is required", "pose update: um repositório git é obrigatório"))
+		writeContractLine(stderr, text("pose update: a git repository is required", "pose update: um repositório git é obrigatório"))
 		return 1
 	}
 	poseDir := filepath.Join(root, ".pose")

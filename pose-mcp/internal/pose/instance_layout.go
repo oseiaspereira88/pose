@@ -21,6 +21,8 @@ import (
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
+const deliveryPolicyRecord = instancePrefix + "policy/delivery.json"
+
 // The instance layout resolver gives every reader and writer the path of an
 // instance artifact for the layout the instance declares (ADR
 // instance-layout-by-purpose; spec pose-instance-path-resolver). Callers name
@@ -357,6 +359,12 @@ func InstanceRel(root, v1 string) string {
 	return ".pose/" + mapLayoutV2(v1) + slash
 }
 
+// instancePrefix and legacyInstancePath are for recorded names, not live
+// filesystem access. A sealed record retains its original spelling.
+const instancePrefix = ".pose/"
+
+func legacyInstancePath(parts ...string) string { return instancePrefix + strings.Join(parts, "/") }
+
 // KeyedEvidenceRoot is where layout 2 keeps review evidence keyed by scope
 // and bundle (spec pose-evidence-ledgers-keyed-by-scope; ADR
 // instance-layout-by-purpose, section 3).
@@ -366,7 +374,7 @@ const KeyedEvidenceRoot = ".pose/evidence"
 // its own and its layout-2 one, deduplicated.
 func InstanceSpellings(v1 string) []string {
 	v1 = strings.TrimPrefix(path.Clean(filepath.ToSlash(v1)), ".pose/")
-	out := []string{".pose/" + v1}
+	out := []string{legacyInstancePath(v1)}
 	if v2 := ".pose/" + mapLayoutV2(v1); v2 != out[0] {
 		out = append(out, v2)
 	}

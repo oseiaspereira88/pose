@@ -1,12 +1,12 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"fmt"
 	"io"
 	"sync"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/core"
 )
 
 // Only workers that actually entered execute announce themselves. The
@@ -21,7 +21,7 @@ func (p *validationProgress) start(name string) func() {
 	write := func(state string) {
 		p.mu.Lock()
 		defer p.mu.Unlock()
-		fmt.Fprintf(p.out, "[%s] %q %.1fs\n", state, name, time.Since(started).Seconds())
+		writeContractLine(p.out, fmt.Sprintf("[%s] %q %.1fs", state, name, time.Since(started).Seconds()))
 	}
 	write("running")
 	stop, done := make(chan struct{}), make(chan struct{})

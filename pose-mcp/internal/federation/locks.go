@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"sort"
+
+	"github.com/harne8/pose-mcp/internal/core"
 )
 
 func transferError(code string) error { return fmt.Errorf("spec-transfer: %s", code) }
@@ -36,7 +38,7 @@ func LockRoots(paths []string, within func(string, string) bool, acquire func(*o
 		}
 	}
 	for _, root := range roots {
-		poseDir := filepath.Join(root, ".pose")
+		poseDir := filepath.Join(root, core.InstanceDirectory)
 		info, err := os.Lstat(poseDir)
 		if err != nil || !info.IsDir() || info.Mode()&os.ModeSymlink != 0 || !within(root, poseDir) {
 			cleanup()

@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"context"
 	"encoding/json"
 	"errors"
@@ -13,6 +11,7 @@ import (
 	"path"
 	"path/filepath"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	pose "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -36,7 +35,7 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 	}
 	p, err := preview()
 	if err != nil {
-		fmt.Fprintln(stderr, err)
+		writeContractLine(stderr, err.Error())
 		return 1
 	}
 	if *apply {
@@ -44,20 +43,20 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		// overwrite the diagnostic with caller-supplied, unverified data.
 		replay := !*restore && p.Class == pose.StorageOperational && p.Reason == "checkpoint-absent"
 		if !replay && (p.Digest != *expected || !p.Complete || p.Action != "archive" && p.Action != "quarantine" && p.Action != "restore") {
-			fmt.Fprintln(stderr, tr("Plan changed or blocked. Preview again.", "Plano alterado ou bloqueado. Gere nova prévia."))
+			writeContractLine(stderr, tr("Plan changed or blocked. Preview again.", "Plano alterado ou bloqueado. Gere nova prévia."))
 			return 1
 		}
 		log := func(string) error { return nil }
 		if !replay {
 			_, cache, err := pose.OpenInstanceCache(root)
 			if err != nil {
-				fmt.Fprintln(stderr, "storage cleanup: local log unavailable")
+				writeContractLine(stderr, "storage cleanup: local log unavailable")
 				return 1
 			}
 			defer cache.Close()
 			log = cleanupDiagnostic(cache, p)
 			if err := log("started"); err != nil {
-				fmt.Fprintln(stderr, "storage cleanup: local log unavailable")
+				writeContractLine(stderr, "storage cleanup: local log unavailable")
 				return 1
 			}
 		}
@@ -92,13 +91,13 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 		}
 		if err != nil {
 			if err := log("unconfirmed"); err != nil {
-				fmt.Fprintln(stderr, tr("Local diagnostic not updated.", "Diagnóstico local não atualizado."))
+				writeContractLine(stderr, tr("Local diagnostic not updated.", "Diagnóstico local não atualizado."))
 			}
-			fmt.Fprintln(stderr, failure)
+			writeContractLine(stderr, failure)
 			return 1
 		}
 		if err := log(p.Action); err != nil {
-			fmt.Fprintln(stderr, tr("Local diagnostic not updated.", "Diagnóstico local não atualizado."))
+			writeContractLine(stderr, tr("Local diagnostic not updated.", "Diagnóstico local não atualizado."))
 		}
 	}
 	if *asJSON {

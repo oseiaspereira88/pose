@@ -38,6 +38,22 @@ func InterleaveInstanceDirCheck(f func(comp string)) (restore func()) {
 // a missing component is made (spec pose-instance-io-is-bound-to-the-checked-
 // object R1).
 func OpenInstanceDir(projectRoot, rel string, create bool) (*os.Root, error) {
+	if !create {
+		return walkInstanceDir(projectRoot, rel, nil)
+	}
+	return walkInstanceDir(projectRoot, rel, &instanceCreators{
+		byName:       func(parent *os.Root, name string) error { return parent.Mkdir(name, 0755) },
+		byDescriptor: createInstanceDirAt,
+	})
+}
+
+// Readers supply no creation operations on either traversal path.
+type instanceCreators struct {
+	byName       func(*os.Root, string) error
+	byDescriptor func(int, string) error
+}
+
+func walkInstanceDir(projectRoot, rel string, create *instanceCreators) (*os.Root, error) {
 	clean := path.Clean(filepath.ToSlash(rel))
 	if clean != "." && (path.IsAbs(clean) || clean == ".." || strings.HasPrefix(clean, "../")) {
 		return nil, fmt.Errorf("pose: %s is not inside the project", rel)
@@ -52,7 +68,7 @@ func OpenInstanceDir(projectRoot, rel string, create bool) (*os.Root, error) {
 	return openInstanceDirByName(projectRoot, clean, rel, create)
 }
 
-func openInstanceDirByName(projectRoot, clean, rel string, create bool) (*os.Root, error) {
+func openInstanceDirByName(projectRoot, clean, rel string, create *instanceCreators) (*os.Root, error) {
 	cur, err := os.OpenRoot(projectRoot)
 	if err != nil {
 		return nil, err
@@ -62,8 +78,8 @@ func openInstanceDirByName(projectRoot, clean, rel string, create bool) (*os.Roo
 	}
 	for _, comp := range strings.Split(clean, "/") {
 		info, err := cur.Lstat(comp)
-		if errors.Is(err, fs.ErrNotExist) && create {
-			if merr := cur.Mkdir(comp, 0o755); merr != nil && !errors.Is(merr, fs.ErrExist) {
+		if errors.Is(err, fs.ErrNotExist) && create != nil {
+			if merr := create.byName(cur, comp); merr != nil && !errors.Is(merr, fs.ErrExist) {
 				cur.Close()
 				return nil, merr
 			}

@@ -42,6 +42,17 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/vision.go
+- created: pose-mcp/internal/core/instance.go
+- modified: pose-mcp/internal/pose/governance_history_batch.go
+- modified: pose-mcp/internal/pose/layout_report.go
+- modified: pose-mcp/internal/pose/review_bundle_attest.go
+- modified: pose-mcp/internal/pose/review_bundle_engine_dirs_test.go
+- modified: pose-mcp/internal/pose/review_bundle_seal.go
+- modified: pose-mcp/internal/pose/review_subject_classes.go
+- modified: pose-mcp/internal/pose/storage_reference_sources.go
+- modified: pose-mcp/internal/pose/testdata/pose_path_literals.json
+- modified: pose-mcp/internal/scaffold/gen/main.go
 - created: pose-mcp/internal/core/main_test.go
 - modified: pose-mcp/internal/cli/action.go
 - modified: pose-mcp/internal/cli/adopt.go
@@ -239,6 +250,8 @@ O que não está nos requisitos abaixo.
 R1 e R2 usam AST de imports e casos negativos. R3 exercita relógio fixo, cancelamento de processos e ambiente Git sob variáveis herdadas. Comparar saídas com o binário anterior sem alterar ou selar bundles reais.
 
 ### Execution log
+
+2026-12-30 · Continuidade 14. Centralizado o nome físico da instância em core. Reduzidas as ocorrências literais nos consumidores e mantida a grafia histórica dos registros. Evidências e limites em knowledge:pose-continuation-14.
 
 2026-12-28 · Continuidade 13. A auditoria de processos voltou a localizar os dois executores extraídos em delegation e validate e recusa um segundo lançamento sob a mesma classificação. TestMain de core isola os testes Git. Passaram core, testgit, os testes de direção, relógio, limite de Store e lançamento de Git. Restam efeitos fora de core. Evidências e limites em knowledge:pose-continuation-13.
 

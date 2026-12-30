@@ -871,14 +871,14 @@ func reviewCriterionInputContract(bundle ReviewBundle, criterion ReviewPlanCrite
 		}
 		if input.Kind == "rule" {
 			for _, rule := range criterion.Rules {
-				if input.Path == ".pose/rules/"+rule+".md" {
+				if input.Path == legacyInstancePath("rules", rule+".md") {
 					inputs = append(inputs, input)
 				}
 			}
 		}
 		if input.Kind == "review-profile" {
 			for _, profile := range criterion.Profiles {
-				if input.Path == ".pose/review-profiles/"+strings.Split(profile, "@")[0]+".json" {
+				if input.Path == legacyInstancePath("review-profiles", strings.Split(profile, "@")[0]+".json") {
 					inputs = append(inputs, input)
 				}
 			}

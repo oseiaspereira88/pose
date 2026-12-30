@@ -28,7 +28,9 @@ type projectVision struct {
 
 func readVision(files pose.Files, root string) (projectVision, error) {
 	var doc projectVision
-	for _, dir := range []string{filepath.Join(root, ".pose"), filepath.Join(root, ".pose", "project")} {
+	path := pose.InstancePath(root, "project/vision.json")
+	project := filepath.Dir(path)
+	for _, dir := range []string{filepath.Dir(project), project} {
 		info, err := files.Lstat(dir)
 		if errors.Is(err, fs.ErrNotExist) {
 			return doc, nil
@@ -37,7 +39,7 @@ func readVision(files pose.Files, root string) (projectVision, error) {
 			return doc, fmt.Errorf("invalid project directory")
 		}
 	}
-	path := filepath.Join(root, ".pose", "project", "vision.json")
+
 	info, err := files.Lstat(path)
 	if errors.Is(err, fs.ErrNotExist) {
 		return doc, nil

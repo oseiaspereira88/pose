@@ -1,10 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
-	delivery "github.com/harne8/pose-mcp/internal/delivery"
-
 	"bufio"
 	"bytes"
 	"context"
@@ -13,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"hash"
 	"io"
 	"io/fs"
@@ -28,6 +23,9 @@ import (
 	"sync"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
+	delivery "github.com/harne8/pose-mcp/internal/delivery"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -1106,12 +1104,12 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 	store := posemodel.Store{Root: root}
 	full, err := posemodel.Specs(store).Get(spec)
 	if err != nil {
-		fmt.Fprintf(stderr, "pose artifact-check: %v\n", err)
+		writeContractLine(stderr, fmt.Sprintf("pose artifact-check: %v", err))
 		return 1
 	}
 	policy, err := posemodel.LoadArtifactPolicy(root)
 	if err != nil {
-		fmt.Fprintf(stderr, "pose artifact-check: %v\n", err)
+		writeContractLine(stderr, fmt.Sprintf("pose artifact-check: %v", err))
 		return 1
 	}
 	claims, found, err := posemodel.ParseArtifactClaims(*full, policy)
@@ -2322,6 +2320,21 @@ func patchReuseState(files posemodel.Files, root string) (string, bool) {
 	if depth, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--is-shallow-repository"); err != nil || strings.TrimSpace(string(depth)) != "false" {
 		return print.String(), false
 	}
+	// An external attribute source already rules out reuse. Avoid listing
+	// the worktree and resolving the repository and system sources in that case.
+	var global string
+	// The user file Git reads when core.attributesFile is unset, and the
+	// system file (unless GIT_ATTR_NOSYSTEM).
+	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
+		global = filepath.Join(xdg, "git", "attributes")
+	} else if home, err := os.UserHomeDir(); err == nil {
+		global = filepath.Join(home, ".config", "git", "attributes")
+	} else {
+		return print.String(), false
+	}
+	if rel, err := filepath.Rel(root, global); err != nil || !filepath.IsLocal(rel) || rel == "." {
+		return print.String(), false
+	}
 	// Every .gitattributes in the worktree, tracked, untracked or ignored.
 	out, err := gitOutputBoundedIn(files, root, 1<<20, "ls-files", "-z", "--cached", "--others", "--", ":(glob)**/.gitattributes")
 	if err != nil || len(out) != 0 {
@@ -2331,16 +2344,7 @@ func patchReuseState(files posemodel.Files, root string) (string, bool) {
 	if err != nil {
 		return print.String(), false
 	}
-	candidates := []string{strings.TrimSpace(string(path))}
-	// The user file Git reads when core.attributesFile is unset, and the
-	// system file (unless GIT_ATTR_NOSYSTEM).
-	if xdg := os.Getenv("XDG_CONFIG_HOME"); xdg != "" {
-		candidates = append(candidates, filepath.Join(xdg, "git", "attributes"))
-	} else if home, err := os.UserHomeDir(); err == nil {
-		candidates = append(candidates, filepath.Join(home, ".config", "git", "attributes"))
-	} else {
-		return print.String(), false
-	}
+	candidates := []string{strings.TrimSpace(string(path)), global}
 	// Read as Git reads a boolean variable: 0, false, no and off are false
 	// (batch review round 11, system-attribute-boolean).
 	if !gitEnvTrue(os.Getenv("GIT_ATTR_NOSYSTEM")) {

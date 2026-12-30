@@ -166,16 +166,40 @@ func TestAnUnrelatedCommitDuringTheRunDoesNotInvalidateIt(t *testing.T) {
 // V2: a checkout that does not materialize the sealed content is not handed to the reviewer.
 func TestTheWorktreeIsComparedWithTheSealedCommitBeforeTheRun(t *testing.T) {
 	root := dispatchInstance(t)
-	if err := os.WriteFile(filepath.Join(root, ".git", "info", "attributes"), []byte("pose-mcp/lib.go filter=mangle\n"), 0o644); err != nil {
+	// Checkout uses a private Git directory. A smudge filter in the source
+	// repository cannot change it. Inject a real mismatch after read-tree.
+	realGit, err := exec.LookPath("git")
+	if err != nil {
 		t.Fatal(err)
 	}
-	if out, err := exec.Command("git", "-C", root, "config", "filter.mangle.smudge", "sed s/package/PACKAGE/").CombinedOutput(); err != nil {
-		t.Fatalf("%v %s", err, out)
+	bin := t.TempDir()
+	marker := filepath.Join(bin, "changed")
+	script := "#!/bin/sh\nset -eu\n" + shellQuote(realGit) + " \"$@\"\n" + `
+ dir=""
+ for arg do
+   case "$arg" in
+     --work-tree=*) dir=${arg#--work-tree=} ;;
+   esac
+ done
+ case " $* " in
+   *" read-tree -m -u "*)
+     if test -n "${dir:-}" && test -f "$dir/pose-mcp/lib.go"; then
+       printf 'package changed\n' > "$dir/pose-mcp/lib.go"
+       touch ` + shellQuote(marker) + `
+     fi ;;
+ esac
+ `
+	if err := os.WriteFile(filepath.Join(bin, "git"), []byte(script), 0755); err != nil {
+		t.Fatal(err)
 	}
+	t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
 	writeReviewers(t, root, map[string]posemodel.ReviewerAdapter{
 		"ok": {Command: []string{"sh", "-c", "cat >/dev/null; echo decision: approved"}, Vendor: "test", Model: "ok-1", Timeout: "30s"},
 	})
 	code, out := dispatchOnce(t, root, "ok")
+	if _, err := os.Stat(marker); err != nil {
+		t.Fatal("fixture did not corrupt the checkout", err)
+	}
 	if code == 0 || !strings.Contains(out, "sealed") || !strings.Contains(out, "pose-mcp/lib.go") {
 		t.Fatalf("a worktree that differs from the sealed commit was handed over: %d %s", code, out)
 	}

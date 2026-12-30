@@ -374,3 +374,23 @@ func accumulationGroups(ordered []string, ceiling, maxMembers int) [][]string {
 func proposeDeferredReviewMode(setting, grouping string, waiting int) *cfg.DeferredReviewMode {
 	return cfg.ProposeDeferredReviewMode(setting, grouping, waiting)
 }
+
+func TestSettingsDiskReadOnlyCannotCreatePolicy(t *testing.T) {
+	root := t.TempDir()
+	disk := readOnlySettingsDisk(root)
+	if disk.Lock != nil || disk.Publish != nil {
+		t.Fatal("reader has write capabilities")
+	}
+	if dir, err := disk.OpenDir(root, disk.PolicyDir(), true); !os.IsPermission(err) {
+		if dir != nil {
+			dir.Close()
+		}
+		t.Fatalf("creation should be denied, got %v", err)
+	}
+	if _, found, err := readSettingsRaw(nil, root); err != nil || found {
+		t.Fatalf("missing settings: found=%v err=%v", found, err)
+	}
+	if entries, err := os.ReadDir(root); err != nil || len(entries) != 0 {
+		t.Fatalf("read changed the project: %v %v", entries, err)
+	}
+}

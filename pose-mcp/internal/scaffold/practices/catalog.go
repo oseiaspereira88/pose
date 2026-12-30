@@ -87,6 +87,7 @@ func Pages(rows []Practice) map[string]string {
 		}
 		var b strings.Builder
 		fmt.Fprintf(&b, "# %s\n\n<!-- Generated from operating-practices.json by go generate ./internal/scaffold -->\n", title)
+		b.WriteString("\n**Doc type:** Reference · **Applies to:** POSE development branch\n")
 		for _, row := range rows {
 			c := row.English
 			if pt {

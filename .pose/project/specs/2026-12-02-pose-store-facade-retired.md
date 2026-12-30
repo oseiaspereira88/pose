@@ -42,6 +42,31 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: .pose/delivery/public/claims.json
+- modified: POSE.md
+- modified: composition-contract.json
+- modified: docs-site/docs/operating-practices.md
+- modified: docs-site/docs/operating-practices.pt-BR.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/cli/cli.go
+- modified: pose-mcp/internal/cli/command_catalog_parity_test.go
+- modified: pose-mcp/internal/cli/dora_events.go
+- modified: pose-mcp/internal/cli/fresh_install_health_test.go
+- modified: pose-mcp/internal/cli/output.go
+- modified: pose-mcp/internal/cli/release_review_regression_test.go
+- modified: pose-mcp/internal/cli/runtime_limits.go
+- modified: pose-mcp/internal/cli/runtime_limits_linux.go
+- modified: pose-mcp/internal/cli/scaffold.go
+- modified: pose-mcp/internal/cli/setup_test.go
+- modified: pose-mcp/internal/cli/storage_cleanup.go
+- modified: pose-mcp/internal/cli/testdata/direct-print-sites.json
+- modified: pose-mcp/internal/pose/operation_files_test.go
+- modified: pose-mcp/internal/scaffold/cli_surface_test.go
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/practices/catalog.go
+- modified: pose-mcp/internal/version/composition_contract_test.go
+- modified: tests/hygiene/temp-cleanup.pins
 - modified: pose-mcp/internal/cli/approval_outlives_other_specs_test.go
 - modified: pose-mcp/internal/cli/close_commit_test.go
 - modified: pose-mcp/internal/cli/closeout_unstable_inputs_test.go
@@ -773,6 +798,8 @@ O que não está nos requisitos abaixo.
 R1 mede os métodos por AST e remove incrementalmente o par de leitura do changelog. R2 passa só diretório, operações de leitura e parser, com fixtures para caminho inválido e paridade MCP. R3 registra a contagem reproduzível antes e depois. A aposentadoria integral depende das migrações pendentes.
 
 ### Execution log
+
+2026-12-30 · Continuidade 14. Corrigidas regressões da qualificação de Store. Adaptadores, referências e testes passam a verificar a invocação real, as recusas de escrita e os contratos em vigor. A guarda do espelhamento continua ativa. Evidências e limites em knowledge:pose-continuation-14.
 
 2026-12-30 · Continuidade 14. R1–3. Grupos A a K sobre 8514adb5b. Store manteve zero métodos. A captura vincula os leitores após fixar a visão. A guarda vincula os escritores somente depois de validar a autorização. As declarações de funções da CLI com Store como parâmetro direto caíram de 65 para 29. Os callbacks de internal/pose passaram de 23 para 10. A verificação por AST alcança subpacotes, aliases locais, coleções e dependências dos domínios. A comparação CLI/MCP de uso valida cada horário no intervalo da respectiva chamada. Os 93 testes com detector de corridas passaram. As 95 falhas da suíte geral se reproduziram no merge e na candidata. Evidências e limites em knowledge:pose-continuation-14.
 

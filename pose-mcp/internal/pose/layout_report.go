@@ -16,14 +16,14 @@ func rootReportName(name string) bool {
 }
 
 func rootReportDestination(name string) string {
-	return path.Join(".pose", mapLayoutV2("results"), name)
+	return legacyInstancePath(mapLayoutV2("results"), name)
 }
 
 // Only the policy's tracked root file can extend the inventory beyond
 // .pose. The original policy stays intact and follows the journal.
 func planRootReport(root string, plan *LayoutPlan) error {
-	file := filepath.Join(root, ".pose/policy/delivery.json")
-	if err := layoutAncestorsSafe(root, ".pose/policy/delivery.json"); err != nil {
+	file := filepath.Join(root, deliveryPolicyRecord)
+	if err := layoutAncestorsSafe(root, deliveryPolicyRecord); err != nil {
 		return err
 	}
 	info, err := os.Lstat(file)

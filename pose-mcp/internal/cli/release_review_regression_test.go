@@ -161,7 +161,7 @@ func TestR2PrepareDoesNotOverwriteAManifestItCannotRead(t *testing.T) {
 	}
 	os.WriteFile(path, []byte(broken), 0o644)
 	var out, errOut bytes.Buffer
-	if code := cmdReleasePrepare(root, []string{"--version", target, "--apply"}, &out, &errOut); code == 0 || !strings.Contains(errOut.String(), "is not overwritten") {
+	if code := cmdReleasePrepare(root, []string{"--version", target, "--apply"}, &out, &errOut); code == 0 || !strings.Contains(errOut.String(), "immutable manifest") || !strings.Contains(errOut.String(), target) {
 		t.Fatalf("prepare did not refuse an invalid manifest by name (%d): out=%s err=%s", code, out.String(), errOut.String())
 	}
 	if after, _ := os.ReadFile(path); string(after) != broken {
@@ -230,7 +230,7 @@ func TestR5PrepareDoesNotWriteThroughALostManifestLink(t *testing.T) {
 		t.Skip("symlinks are not available")
 	}
 	var out, errOut bytes.Buffer
-	if code := cmdReleasePrepare(root, []string{"--version", target, "--apply"}, &out, &errOut); code == 0 || !strings.Contains(errOut.String(), "is not overwritten") {
+	if code := cmdReleasePrepare(root, []string{"--version", target, "--apply"}, &out, &errOut); code == 0 || !strings.Contains(errOut.String(), "refusing symlink") || !strings.Contains(errOut.String(), "manifest.json") {
 		t.Fatalf("prepare wrote through a lost link (%d): out=%s err=%s", code, out.String(), errOut.String())
 	}
 	if _, err := os.Stat(lostTarget); err == nil {

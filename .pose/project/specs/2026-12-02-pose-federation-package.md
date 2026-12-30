@@ -42,6 +42,11 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/pose/instance_io.go
+- modified: pose-mcp/internal/pose/instance_io_linux.go
+- modified: pose-mcp/internal/pose/instance_io_other.go
+- modified: pose-mcp/internal/pose/settings.go
+- modified: pose-mcp/internal/pose/settings_test.go
 - created: pose-mcp/internal/federation/revision.go
 - created: pose-mcp/internal/federation/revision_test.go
 - created: pose-mcp/internal/federation/helpers_test.go
@@ -79,6 +84,8 @@ O que não está nos requisitos abaixo.
 R1 compara resolução do grafo, manifesto de aceitação e transferência em fixtures. R2 verifica por AST as escritas de transferência e testa conflitos e bloqueios. R3 executa a guarda de imports.
 
 ### Execution log
+
+2026-12-30 · Continuidade 14. O percurso de leitura não recebe criação, bloqueio ou publicação. A análise distingue a abertura confinada com flags somente de leitura e rejeita permissões de escrita. Evidências e limites em knowledge:pose-continuation-14.
 
 2026-12-28 · Continuidade 13. RequiresPrimaryRevision identifica vínculos locais e aninhados com acesso injetado às raízes e caminhos. TestRevisionScope cobre caminhos irmãos, raiz indisponível e resolução incerta. Passaram três rodadas de federation com race e o recorte de índices de pose. Qualificação entre repositórios continua pendente. Evidências e limites em knowledge:pose-continuation-13.
 

@@ -2,6 +2,7 @@ package validate
 
 import (
 	"context"
+	"encoding/json"
 	"sync/atomic"
 	"testing"
 )
@@ -45,5 +46,26 @@ func TestDispatchDeferredAndCancelled(t *testing.T) {
 		if finished.Load() != 3 || (cancelled && (refused.Load() != 3 || executed.Load() != 0)) || (!cancelled && (refused.Load() != 0 || executed.Load() != 2)) {
 			t.Fatal(finished.Load(), refused.Load(), executed.Load())
 		}
+	}
+}
+
+func TestMutationTestWireName(t *testing.T) {
+	type selector struct {
+		Program string `json:"program"`
+	}
+	matrix, err := Parse[selector, struct{}]([]byte(`{"moduleOverrides":{"app":{"mutationTest":{"program":"go"}}}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if test := matrix.ModuleOverrides["app"].MutationTest; test == nil || test.Program != "go" {
+		t.Fatalf("mutationTest missing from override: %+v", test)
+	}
+	raw, err := json.Marshal(matrix.ModuleOverrides["app"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	var encoded map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &encoded); err != nil || encoded["mutationTest"] == nil || encoded["M"] != nil {
+		t.Fatalf("unexpected override %s (%v)", raw, err)
 	}
 }

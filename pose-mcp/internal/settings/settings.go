@@ -8,6 +8,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/harne8/pose-mcp/internal/core"
 )
 
 // ProjectSettings is the settings file.
@@ -177,7 +179,7 @@ func (settings ProjectSettings) resolveDirect(key string) (SettingValue, error) 
 	// The source is where the layout puts the file (batch round 14, N504).
 	source := settings.source
 	if source == "" {
-		source = ".pose/policy/" + SettingsPolicyFile
+		source = path.Join(core.InstanceDirectory, "policy", SettingsPolicyFile)
 	}
 	return SettingValue{SettingDefinition: def, Value: text, Source: source}, nil
 }

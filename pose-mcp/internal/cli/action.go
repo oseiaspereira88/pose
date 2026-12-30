@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -12,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -40,7 +39,7 @@ func cmdAction(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		result, err := posemodel.TriageFor(posemodel.Store{Root: root}).TriageAction(args[1], args[2], args[3], apply, core.SystemClock().Now())
 		if err != nil {
-			fmt.Fprintln(stderr, err)
+			writeContractLine(stderr, err.Error())
 			return 1
 		}
 		returnCode := json.NewEncoder(stdout).Encode(result)

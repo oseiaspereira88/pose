@@ -60,7 +60,7 @@ func (s Publisher) PublishLocked(desc IndexGenerationDescriptor, outputs map[str
 
 	if basedOn != nil {
 		if !prevExists || !bytes.Equal(prevRaw, basedOn) {
-			return receipt, s.Conflict(filepath.ToSlash(filepath.Join(".pose", "indexes", DescriptorName)), core.DigestHex(basedOn), core.DigestHex(prevRaw))
+			return receipt, s.Conflict(filepath.ToSlash(filepath.Join(core.InstanceDirectory, "indexes", DescriptorName)), core.DigestHex(basedOn), core.DigestHex(prevRaw))
 		}
 		prevRaw = basedOn
 	}

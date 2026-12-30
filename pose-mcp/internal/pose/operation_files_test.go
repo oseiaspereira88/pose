@@ -218,6 +218,10 @@ func operationFixture(t *testing.T) (root, outside string) {
 		t.Fatal(err)
 	}
 	writeOp(t, filepath.Join(root, "a", "x.md"), "x\n", 0o644)
+	// The net-change fixture needs an exact initial mode even under umask 077.
+	if err := os.Chmod(filepath.Join(root, "a", "x.md"), 0644); err != nil {
+		t.Fatal(err)
+	}
 	writeOp(t, filepath.Join(root, "c", "target.md"), "target\n", 0o644)
 	writeOp(t, filepath.Join(root, "c", "private.md"), "private\n", 0o600)
 	for link, target := range map[string]string{
