@@ -306,7 +306,8 @@ func TestReviewOperationViewSpecCatalogueFallbackAndRetirement(t *testing.T) {
 			} else {
 				view.maxRetainedText = 1
 			}
-			err := withReviewOperationView(store, view, func(shared Store) {
+			err := view.run(func() {
+				shared := bindReviewOperation(store, view)
 				sp, err := Specs(shared).Get("late")
 				want, oldErr := Specs(store).Get("late")
 				if err != nil || oldErr != nil || !reflect.DeepEqual(sp, want) {
@@ -498,7 +499,8 @@ func TestReviewOperationViewBudgetFallback(t *testing.T) {
 			case "text":
 				view.maxRetainedText = 1
 			}
-			err := withReviewOperationView(store, view, func(shared Store) {
+			err := view.run(func() {
+				shared := bindReviewOperation(store, view)
 				for i := 0; i < 2; i++ {
 					got, err := ReviewArchiveFor(shared).ReadReviewBundles("spec:owned")
 					if err != nil || !reflect.DeepEqual(got, want) {
@@ -725,4 +727,24 @@ func TestReviewOperationViewContextBindingAndUnkeyedFiles(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+}
+
+func TestReviewOperationViewRetiresAfterPanic(t *testing.T) {
+	view := &reviewOperationView{}
+	original := withSpecSnapshot(Store{Root: t.TempDir()})
+	original.review.reuse = newReviewReuseTraversal()
+	scoped := bindReviewOperation(original, view)
+	if scoped.capture.view != view || scoped.capture.snapshots.specs != nil || scoped.review.reuse != nil {
+		t.Fatal("operation inherited an advisory catalogue or traversal")
+	}
+	marker := errors.New("worker interrupted")
+	defer func() {
+		if recover() != marker || !view.closed.Load() {
+			t.Fatal("panic was lost or catalogue remained active")
+		}
+		if original.capture.snapshots.specs == nil || original.review.reuse == nil || original.capture.view != nil {
+			t.Fatal("binding changed the original reader")
+		}
+	}()
+	_ = view.run(func() { panic(marker) })
 }

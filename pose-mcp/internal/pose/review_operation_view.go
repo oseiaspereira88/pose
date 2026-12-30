@@ -197,10 +197,12 @@ type reviewOperationView struct {
 // live. Finalization rereads observed bytes before the read can be green.
 // This is not an atomic filesystem snapshot or a write authorization cache.
 func WithReviewOperationView(s Store, run func(Store)) error {
-	return runReviewOperation(s, false, run)
+	shared, readView, view := beginReviewOperation(s, false)
+	operationErr := view.run(func() { run(shared) })
+	return finishReviewOperation(readView, view, operationErr)
 }
 
-func runReviewOperation(s Store, coordinate bool, run func(Store)) error {
+func beginReviewOperation(s Store, coordinate bool) (Store, *governanceReadView, *reviewOperationView) {
 	// One inventory budget for the whole operation (spec
 	// pose-inventory-reads-share-one-allowance R1).
 	s = WithReviewInventory(s)
@@ -225,19 +227,12 @@ func runReviewOperation(s Store, coordinate bool, run func(Store)) error {
 		// more roots than the caller is permitted to use.
 		view.scopes = &reviewScopeSource{root: base.Root, binding: base.Federation, operation: readView.operation}
 	}
-	var operationErr error
+	// A non-comparable Files binding cannot key a catalogue, but its
+	// governance observations must still be audited.
 	if !keyable {
-		// Unknown identity cannot safely key the bounded optimization. The
-		// operation still reads through the governance view and receives its
-		// final closure audit; it simply falls back to live catalogue traversal.
-		shared.capture.view = nil
-		shared.capture.snapshots.specs = nil
-		shared.review.reuse = nil
-		run(shared)
-	} else {
-		operationErr = withReviewOperationView(shared, view, run)
+		view = nil
 	}
-	return finishReviewOperation(readView, view, operationErr)
+	return bindReviewOperation(shared, view), readView, view
 }
 
 // Both the coordinator and individual scopes must complete the read audit
@@ -315,12 +310,21 @@ func reviewOperationReadLossIsCovered(audit governanceReadViewAudit, readView *g
 	return matched > 0 && len(covered) == 0
 }
 
-func withReviewOperationView(s Store, view *reviewOperationView, run func(Store)) error {
+func bindReviewOperation(s Store, view *reviewOperationView) Store {
 	s.capture.view = view
 	s.capture.snapshots.specs = nil // an earlier advisory listing is not this operation's capture
 	s.review.reuse = nil            // copied worker stores each start their own traversal
+	return s
+}
+
+// Retire the catalogue on every exit, including a panic in a worker.
+func (view *reviewOperationView) run(callback func()) error {
+	if view == nil {
+		callback()
+		return nil
+	}
 	defer view.closed.Store(true)
-	run(s)
+	callback()
 	// Join lazy initialization, if any; finalization must follow joined workers.
 	view.once.Do(func() {})
 	view.specOnce.Do(func() {})
@@ -688,16 +692,16 @@ func (v *reviewOperationView) validate() error {
 // scope callbacks join. Findings must be buffered until this function returns.
 // Scope operations certify their own closures, not a simultaneous batch snapshot.
 func WithReviewCoordinator(s Store, run func(Store) error) error {
+	shared, readView, view := beginReviewOperation(s, true)
 	var callbackErr error
-	auditErr := runReviewOperation(s, true, func(shared Store) {
-		v := shared.capture.view
-		if v == nil {
+	operationErr := view.run(func() {
+		if view == nil {
 			callbackErr = fmt.Errorf("pose: review coordinator requires comparable Files binding")
 			return
 		}
 		callbackErr = run(shared)
 	})
-	return errors.Join(callbackErr, auditErr)
+	return errors.Join(callbackErr, finishReviewOperation(readView, view, operationErr))
 }
 
 // Only an explicitly opened coordinator may start scope operations.
@@ -772,7 +776,8 @@ func WithReviewScopeOperationView(s Store, run func(Store) error) error {
 	view.specOnce.Do(func() {})
 	view.once.Do(func() {})
 	var callbackErr error
-	operationErr := withReviewOperationView(shared, view, func(scoped Store) { callbackErr = run(scoped) })
+	scoped := bindReviewOperation(shared, view)
+	operationErr := view.run(func() { callbackErr = run(scoped) })
 	return finishReviewOperation(readView, view, callbackErr, operationErr)
 }
 

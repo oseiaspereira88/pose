@@ -299,11 +299,11 @@ func TestReviewWriteScopeRechecksGuardedProjects(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			reads, writes := 0, 0
-			coordinator := reviewWrites{project: "preview", guard: func(op string, ids []string, run func(Store) error) error {
+			coordinator := reviewWrites{project: "preview", guard: func(op string, ids []string, run func(guardedProject) error) error {
 				if op != "review.test" || len(ids) != 2 || ids[0] != "a" || ids[1] != "b" {
 					t.Fatal(op, ids)
 				}
-				return run(Store{Federation: ProjectBinding{ProjectID: "guarded"}})
+				return run(guardedProject{binding: ProjectBinding{ProjectID: "guarded"}})
 			}}
 			err := coordinator.withStableProjects("review.test", func(r reviewWrites) (map[string]bool, error) {
 				reads++
@@ -314,9 +314,9 @@ func TestReviewWriteScopeRechecksGuardedProjects(t *testing.T) {
 					t.Fatal(reads, r.project)
 				}
 				return tc.observed, nil
-			}, func(s Store) error {
-				if s.Federation.ProjectID != "guarded" {
-					t.Fatal(s.Federation.ProjectID)
+			}, func(s guardedProject) error {
+				if s.binding.ProjectID != "guarded" {
+					t.Fatal(s.binding.ProjectID)
 				}
 				writes++
 				return nil
@@ -406,5 +406,23 @@ func TestGovernanceWriteGuardSingleRejectsNestedAcquisition(t *testing.T) {
 	})
 	if err != nil {
 		t.Fatal(err)
+	}
+}
+
+func TestReviewWriteScopeConclusionUsesGuardedFiles(t *testing.T) {
+	s := governanceWriteGuardTestStore(t)
+	s.Federation.ProjectID = "local"
+	var lease *GovernanceWriteLease
+	stop := errors.New("stop before publication")
+	err := reviewWritesFor(s).withReviewRunWriteGuard("review.test", "missing", func(service ConclusionService) error {
+		var ok bool
+		lease, ok = governanceWriteGuardInFiles(service.files)
+		if !ok || !lease.Covers(service.root, "local") || lease.Covers(service.root, "peer") {
+			t.Fatal("conclusion received the wrong guard")
+		}
+		return stop
+	})
+	if !errors.Is(err, stop) || lease == nil || lease.Active() {
+		t.Fatalf("callback error or release lost: %v", err)
 	}
 }

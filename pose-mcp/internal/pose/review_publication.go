@@ -36,9 +36,7 @@ func Sealer(s Store) BundleSealer {
 		integrity:      DeliveryFor(s).GetDeliveryIntegrity,
 		recordActivity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt,
 		guard: func(operation, ref string, publish func(BundleSealer) error) error {
-			return reviewWritesFor(s).withReviewBundleWriteGuard(operation, ref, func(guarded Store, _ ReviewBundle) error {
-				return publish(Sealer(guarded))
-			})
+			return reviewWritesFor(s).withReviewBundleWriteGuard(operation, ref, publish)
 		},
 	}
 }
@@ -69,10 +67,10 @@ func Attestations(s Store) AttestationWriter {
 		recordActivity: Activities(s.Root, s.Federation.ProjectID).recordActivityAt,
 		projects:       writes.reviewAttestationProjectSet,
 		guard: func(operation string, att ReviewAttestation, publish func(AttestationWriter) error) error {
-			return writes.withReviewAttestationWriteGuard(operation, att, func(guarded Store) error { return publish(Attestations(guarded)) })
+			return writes.withReviewAttestationWriteGuard(operation, att, publish)
 		},
 		guardImport: func(operation string, projects []string, publish func(AttestationWriter) error) error {
-			return WithGovernanceWriteGuardForProjects(s, operation, projects, func(guarded Store) error { return publish(Attestations(guarded)) })
+			return writes.guard(operation, projects, func(project guardedProject) error { return publish(Attestations(project.store())) })
 		},
 	}
 }

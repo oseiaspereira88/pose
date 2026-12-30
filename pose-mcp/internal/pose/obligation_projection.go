@@ -1250,7 +1250,8 @@ func projectCloseoutObligations(store Store, project, scope string, specs []Spec
 	v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: FilesOrNative(store.FS), project: store.Federation.ProjectID, resolver: store.Federation.Resolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
 	var items []Obligation
 	var err error
-	auditErr := withReviewOperationView(store, v, func(shared Store) {
+	auditErr := v.run(func() {
+		shared := bindReviewOperation(store, v)
 		// Both checks read through this producer's audited view. Join
 		// before validation, and preserve spec-first result order.
 		var reached []Obligation

@@ -66,7 +66,8 @@ func TestSpecCatalogueReadBudgetsAndAudit(t *testing.T) {
 	files := &governanceCountingFiles{Files: NativeFiles()}
 	s := Store{Root: root, FS: files}
 	v := &reviewOperationView{root: root, files: files, maxRecords: n, maxRetainedText: catalogueMetadata, maxInputBytes: catalogueInput}
-	err := withReviewOperationView(s, v, func(shared Store) {
+	err := v.run(func() {
+		shared := bindReviewOperation(s, v)
 		for i := range q {
 			sp, err := Specs(shared).Get(fmt.Sprintf("unit-%02d", i))
 			if err != nil || sp.Body != "body\n" {

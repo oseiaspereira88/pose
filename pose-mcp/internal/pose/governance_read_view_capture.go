@@ -29,7 +29,7 @@ func WithGovernanceReadView(s Store, producer string, run func(Store) error) err
 	if producer == "" {
 		return errors.New("pose: governance read view producer is required")
 	}
-	return withGovernanceReadViewCaptureAttempt(withoutGovernanceReadView(s), producer, 0, false, func(store Store) (bool, error) {
+	return captureGovernanceReads(s, producer, false, func(store Store) (bool, error) {
 		return true, run(store)
 	})
 }
@@ -45,47 +45,56 @@ func WithGovernanceReadViewForIndexBuild(s Store, producer string, run func(Stor
 	if producer == "" {
 		return errors.New("pose: governance read view producer is required")
 	}
-	return withGovernanceReadViewCaptureAttempt(withoutGovernanceReadView(s), producer, 0, true, run)
+	return captureGovernanceReads(s, producer, true, run)
 }
 
-func withGovernanceReadViewCaptureAttempt(s Store, producer string, attempt int, allowMissingPrimaryRevision bool, run func(Store) (bool, error)) error {
-	// A layout this engine does not know is refused before any read, on
-	// every entry path (batch review P1).
-	if err := CheckInstanceLayoutVersion(s.Root); err != nil {
-		return err
-	}
-	base, view := beginGovernanceReadView(s, allowMissingPrimaryRevision)
-	store := PinIndexes(view.bindProducer(base, producer))
-	if !allowMissingPrimaryRevision {
-		_, _ = captureGovernanceSourceRevision(FilesOrNative(store.FS), store.Root, producer)
-	}
-	requiresPrimaryRevision, err := run(store)
-	if err != nil {
-		// A callback can translate a failed read into a domain error. Preserve
-		// that error and the independently audited closure failure, without
-		// retrying a callback that has already failed.
-		audit := view.audit()
-		auditErr := governanceReadViewUnknownError(audit)
-		if governanceReviewAuditChanged(audit) {
-			auditErr = errors.Join(auditErr, ErrGovernanceReadViewChanged)
-		}
-		if auditErr == nil {
+// The public callbacks need a pinned reader. Keep the retry decision and
+// audit independent of that reader and never reuse a failed attempt's pins.
+func captureGovernanceReads(s Store, producer string, allowMissingPrimaryRevision bool, run func(Store) (bool, error)) error {
+	for attempt := 0; ; attempt++ {
+		s = withoutGovernanceReadView(s)
+		if err := CheckInstanceLayoutVersion(s.Root); err != nil {
 			return err
 		}
-		return errors.Join(err, auditErr)
+		base, view := beginGovernanceReadView(s, allowMissingPrimaryRevision)
+		captured := PinIndexes(view.bindProducer(base, producer))
+		if !allowMissingPrimaryRevision {
+			_, _ = captureGovernanceSourceRevision(FilesOrNative(captured.FS), captured.Root, producer)
+		}
+		required, callbackErr := run(captured)
+		retry, err := finishGovernanceCapture(view, producer, required, callbackErr, attempt == 0)
+		if !retry {
+			return err
+		}
+		s = base
 	}
-	if requiresPrimaryRevision {
+}
+
+// Failed callbacks are never retried. Audit their observations as well,
+// preserving both the domain error and any independent closure failure.
+func finishGovernanceCapture(view *governanceReadView, producer string, required bool, callbackErr error, mayRetry bool) (retry bool, err error) {
+	if callbackErr == nil && required {
 		view.operation.requirePrimaryRevision(producer)
 	}
 	audit := view.audit()
 	changed := governanceReviewAuditChanged(audit)
-	if changed && attempt == 0 {
-		return withGovernanceReadViewCaptureAttempt(withoutGovernanceReadView(base), producer, 1, allowMissingPrimaryRevision, run)
+	if callbackErr != nil {
+		auditErr := governanceReadViewUnknownError(audit)
+		if changed {
+			auditErr = errors.Join(auditErr, ErrGovernanceReadViewChanged)
+		}
+		if auditErr == nil {
+			return false, callbackErr
+		}
+		return false, errors.Join(callbackErr, auditErr)
 	}
 	if changed {
-		return ErrGovernanceReadViewChanged
+		if mayRetry {
+			return true, nil
+		}
+		return false, ErrGovernanceReadViewChanged
 	}
-	return governanceReadViewUnknownError(audit)
+	return false, governanceReadViewUnknownError(audit)
 }
 
 // Summaries contain producer labels and audit reasons, excluding observed paths

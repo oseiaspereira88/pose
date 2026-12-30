@@ -241,3 +241,32 @@ func TestGovernanceProducerBindingSeparatesReviewState(t *testing.T) {
 		t.Fatal("next operation retained the previous capture")
 	}
 }
+
+func TestGovernanceCaptureRetryRenewsPinsAndPreservesFailure(t *testing.T) {
+	root := snapshotRepo(t, map[string]string{"input": "a"})
+	path := filepath.Join(root, "input")
+	stop := errors.New("second callback failed")
+	var first *IndexGenerationView
+	calls := 0
+	err := WithGovernanceReadViewForIndexBuild(Store{Root: root}, "index.test", func(s Store) (bool, error) {
+		calls++
+		data, err := s.FS.ReadFile(path)
+		if err != nil {
+			return false, err
+		}
+		if calls == 1 {
+			first = s.capture.snapshots.index
+			return false, os.WriteFile(path, []byte("b"), 0644)
+		}
+		if first == nil || first == s.capture.snapshots.index || s.capture.snapshots.index == nil || string(data) != "b" {
+			t.Fatal("retry reused the previous attempt")
+		}
+		if err := os.WriteFile(path, []byte("c"), 0644); err != nil {
+			return false, err
+		}
+		return true, stop
+	})
+	if calls != 2 || !errors.Is(err, stop) || !errors.Is(err, ErrGovernanceReadViewChanged) {
+		t.Fatalf("calls=%d err=%v", calls, err)
+	}
+}

@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Quatro campos adicionais. Roots e os coordenadores de leitura e revisão não guardam Store em campos diretos. Zero mapas com valores diretos Store em internal/pose. Três ocorrências de []Store restritas ao adaptador público de guardas. Os 12 callbacks de obrigações executam sem parâmetros. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Quatro campos adicionais. Roots e os coordenadores de leitura e revisão não guardam Store em campos diretos. Zero mapas com valores diretos Store em internal/pose. Três ocorrências de []Store restritas ao adaptador público de guardas. Os 12 callbacks de obrigações executam sem parâmetros. A publicação de revisões usa serviços sob guarda. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -1394,6 +1394,44 @@ pose-dist permanecem pendentes. Integrate apontou /healthz, /mcp e
 /admin/refresh sem consumidor observado. Tech-debt registrou quatro
 itens sem cobertura e duas fontes ilegíveis.
 
+### Trigésima terceira passagem exclusiva pela 14.12 em 2026-12-29
+
+Desde b027eccb6, Store mantém zero métodos e quatro campos adicionais.
+Em review_write_scope.go, review_operation_view.go e
+governance_read_view_capture.go, as ocorrências de tipos de função
+e funções anônimas com Store como primeiro parâmetro caíram de 22
+para nove. As assinaturas públicas foram preservadas.
+
+A selagem, a atestação e a conclusão recebem serviços vinculados ao
+projeto protegido. A selagem usa a mesma conferência dos projetos antes
+e depois da aquisição das travas. O teste de conclusão verifica o vínculo
+da guarda aos arquivos e sua liberação após erro.
+
+O catálogo de revisão executa um callback sem argumentos. A vinculação
+limpa o catálogo anterior e a travessia de verificação sem alterar o
+chamador. Um teste interrompe o callback com panic e verifica se o catálogo
+foi encerrado. A captura de governança separa a execução da auditoria.
+Uma mudança permite uma única repetição após sucesso. O teste de índice
+confere a renovação da geração na segunda tentativa e a preservação dos
+dois erros quando o callback falha e os arquivos também mudam.
+
+Passaram a compilação, go vet ./..., 33 testes com -race e 133 dos
+134 testes comuns, incluindo TestSpecCatalogueFiftyThousand executado
+separadamente com POSE_CATALOGUE_SCALE=1. TestFederationHelperWrites
+repetiu os mesmos 18 apontamentos em 12 combinações da passagem anterior.
+
+A comparação com b027eccb6 cobriu 123 casos CLI e 234 MCP, excluindo
+evaluated_at e observed_at dos relatórios MCP pertinentes. A listagem
+de specs, os oito arquivos de índice, a selagem em fixture (7.615 bytes)
+e os três briefs coincidiram byte a byte. Attention manteve as 1.244
+obrigações locais após excluir horários e durações.
+
+R2 continua parcial. A adaptação das APIs públicas ainda usa Store
+e há repasses internos em material de índice e fechamento. A suíte
+integral e a comparação no pose-dist continuam pendentes. Integrate
+apontou /healthz, /mcp e /admin/refresh sem consumidor observado.
+Tech-debt registrou quatro itens sem cobertura e duas fontes ilegíveis.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -1492,9 +1530,9 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Revisar os callbacks de leitura e de escrita de revisões e a captura
-   de leituras de governança. Manter zero métodos e conferir a paridade
-   no pose-dist.
+2. Examinar o cálculo isolado de material de índice, a leitura de
+   fechamento sob governança e a reutilização de diagnósticos de
+   fechamento. Manter zero métodos e conferir a paridade no pose-dist.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.
