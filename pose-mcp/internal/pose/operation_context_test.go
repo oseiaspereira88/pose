@@ -109,7 +109,7 @@ func TestFileCallbacksUseSuppliedView(t *testing.T) {
 func TestReadCoordinatorsDoNotRetainStore(t *testing.T) {
 	t.Parallel()
 	store := reflect.TypeOf(Store{})
-	for _, value := range []any{governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}} {
+	for _, value := range []any{governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}, Roots{}, guardedProject{}, governanceRootVectorFiles{}, governanceRootFile{}} {
 		typ := reflect.TypeOf(value)
 		for i := 0; i < typ.NumField(); i++ {
 			field := typ.Field(i)

@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Quatro campos adicionais. Os coordenadores de leitura e revisão não guardam Store em campos diretos. Revisar a guarda de escrita entre projetos. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Quatro campos adicionais. Roots e os coordenadores de leitura e revisão não guardam Store em campos diretos. Revisar os mapas locais das transferências. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -1239,6 +1239,46 @@ e a qualificação em pose-dist. Discover atualizou a análise. Integrate
 aponta /healthz, /mcp e /admin/refresh sem consumidor observado. Tech-debt
 aponta quatro itens sem cobertura e duas fontes ilegíveis.
 
+### Vigésima nona passagem exclusiva pela 14.12 em 2026-12-29
+
+Desde 18dba86a6, Store mantém zero métodos de produção e quatro campos
+além de Root e FS. Roots.governanceStores foi substituído por um mapa
+de vínculos de escrita por projeto. Cada vínculo preserva a raiz, a
+identidade e o resolvedor do projeto e os dados de continuidade da
+operação, inclusive os arquivos que carregam a guarda original.
+StoreFor recompõe uma cópia sem reutilizar o catálogo, a geração de
+índices, a travessia de verificação ou o diagnóstico de outro consumidor.
+
+A aquisição e a reutilização de uma guarda compartilham a composição
+do resolvedor e o roteamento por raiz. A seleção continua limitada pela
+autorização anterior. O caminho de transferência exige arquivos nativos,
+autorização explícita de escrita e permissão do resolvedor. Desvincular
+uma leitura mantém a identidade da guarda e o estado de liberação.
+
+Os testes cobrem os projetos local e remoto, a recusa de expansão,
+a restrição da seleção aninhada sem alterar a externa, a saída por erro,
+o uso após liberação, a remoção da visão de leitura e as duas verificações
+de autorização de transferências. O teste de arquitetura inclui Roots,
+guardedProject e os tipos de roteamento de arquivos.
+
+Passaram a compilação, go vet ./..., 37 testes com -race e 150 dos
+151 testes comuns. TestFederationHelperWrites reproduziu os mesmos 18
+apontamentos em 12 combinações de função e operação de arquivo da
+passagem anterior. A regra de detecção permaneceu intacta.
+
+A comparação com 18dba86a6 cobriu 123 casos CLI e 234 MCP. Foram
+excluídos evaluated_at e observed_at dos relatórios MCP pertinentes.
+A listagem de specs, os oito arquivos de índice, a selagem em fixture
+(7.615 bytes) e os três briefs coincidiram byte a byte. Attention manteve
+as 1.244 obrigações após excluir horários e durações.
+
+R2 continua parcial. Ainda há mapas locais de Store na análise de
+impactos e na execução das transferências, além da aceitação federada.
+A suíte integral e a comparação no pose-dist continuam pendentes.
+Discover atualizou a análise. Integrate apontou /healthz, /mcp e
+/admin/refresh sem consumidor observado. Tech-debt registrou quatro
+itens sem cobertura e duas fontes ilegíveis.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -1337,8 +1377,9 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Revisar Roots.governanceStores e a propagação das guardas de escrita
-   entre projetos. Manter zero métodos e comparar as saídas no pose-dist.
+2. Revisar os mapas locais usados para impactos, execução e travas de
+   transferências e para aceitação federada. Manter zero métodos e
+   comparar as saídas no pose-dist.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

@@ -97,11 +97,22 @@ type readContinuation struct {
 	ancestors []string
 }
 
+func continuationFor(s Store) readContinuation {
+	return readContinuation{
+		files: s.FS, inventory: s.capture.inventory, memoHits: s.capture.memoHits,
+		at: s.review.at, onVerify: s.review.onVerify, ancestors: s.closeout.ancestors,
+	}
+}
+
 func (c readContinuation) begin(root string, binding ProjectBinding) (Store, *governanceReadView) {
-	return beginGovernanceReadView(Store{
+	return beginGovernanceReadView(c.store(root, binding))
+}
+
+func (c readContinuation) store(root string, binding ProjectBinding) Store {
+	return Store{
 		Root: root, FS: c.files, Federation: binding,
 		capture:  readCapture{inventory: c.inventory, memoHits: c.memoHits},
 		review:   reviewContext{at: c.at, onVerify: c.onVerify},
 		closeout: closeoutContext{ancestors: c.ancestors},
-	})
+	}
 }

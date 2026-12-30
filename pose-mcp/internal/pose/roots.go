@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -60,14 +61,45 @@ type Roots struct {
 	mu        sync.RWMutex
 	byProject map[string]string
 	conflicts map[string]bool
-	// governanceStores is an operation-local overlay used when a multi-root
-	// writer has already authorized and guarded its complete root set.
-	governanceStores map[string]Store
-	lastScan         time.Time
-	rescanWindow     time.Duration
+	// Only explicitly guarded projects carry their original lease through Files.
+	guarded      guardedProjects
+	lastScan     time.Time
+	rescanWindow time.Duration
 	// fs is the filesystem of the operation the registry serves; the stores
 	// it hands out carry it.
 	fs Files
+}
+
+// A guarded root retains the lease-bearing Files and the inputs that can
+// survive a new operation. It must never publish a cached catalogue, a
+// verification traversal or a diagnostic from another consumer.
+type guardedProject struct {
+	root    string
+	binding ProjectBinding
+	inputs  readContinuation
+}
+
+type guardedProjects map[string]guardedProject
+
+func guardedProjectFor(s Store) guardedProject {
+	return guardedProject{root: s.Root, binding: s.Federation, inputs: continuationFor(s)}
+}
+
+func (p guardedProject) store() Store { return p.inputs.store(p.root, p.binding) }
+
+// Snapshot the registry under one lock. Never mutate the caller's overlay
+// when restricting a nested guard or detaching a read view.
+func (r *Roots) cloneRegistry() *Roots {
+	r.mu.RLock()
+	defer r.mu.RUnlock()
+	return &Roots{cfg: r.cfg, byProject: maps.Clone(r.byProject), conflicts: maps.Clone(r.conflicts),
+		lastScan: r.lastScan, rescanWindow: r.rescanWindow, fs: r.fs, guarded: maps.Clone(r.guarded)}
+}
+
+func (r *Roots) withGuardedProjects(projects guardedProjects) *Roots {
+	clone := r.cloneRegistry()
+	clone.guarded = maps.Clone(projects)
+	return clone
 }
 
 func (r *Roots) fsys() Files { return FilesOrNative(r.fs) }
@@ -153,10 +185,10 @@ func (r *Roots) maybeRescan() {
 // there is no silent fallback.
 func (r *Roots) StoreFor(projectID string) (Store, error) {
 	r.mu.RLock()
-	guarded, hasGuarded := r.governanceStores[projectID]
+	guarded, hasGuarded := r.guarded[projectID]
 	r.mu.RUnlock()
 	if hasGuarded {
-		return guarded, nil
+		return guarded.store(), nil
 	}
 	if projectID == "" {
 		if r.cfg.DefaultRoot == "" {

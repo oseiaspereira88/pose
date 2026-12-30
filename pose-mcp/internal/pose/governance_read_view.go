@@ -897,10 +897,7 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 	primary := newGovernanceReadView(base.Root, FilesOrNative(base.FS))
 	op := &governanceReadViewOperation{
 		primary: primary, resolver: resolver, mainProject: project,
-		continuation: readContinuation{
-			files: base.FS, inventory: base.capture.inventory, memoHits: base.capture.memoHits,
-			at: base.review.at, onVerify: base.review.onVerify, ancestors: base.closeout.ancestors,
-		},
+		continuation:                      continuationFor(base),
 		allowMissingPrimarySourceRevision: len(allowMissingPrimaryRevision) > 0 && allowMissingPrimaryRevision[0],
 		rebuildsIndex:                     len(allowMissingPrimaryRevision) > 0 && allowMissingPrimaryRevision[0],
 		indexPins:                         map[string]*IndexGenerationView{}, indexInputChecks: map[string]*governanceReadViewIndexInputCheck{}, unknown: map[string]map[string]bool{},
@@ -2688,37 +2685,35 @@ func clearReviewState(s *Store) {
 // never an earlier observation that has already been finalized. Operation
 // caches tied to that observation are dropped with it.
 func withoutGovernanceReadView(s Store) Store {
-	if base, unwrapped := unwrapGovernanceReadViewFiles(FilesOrNative(s.FS)); unwrapped {
-		s.FS = base
-	}
-	if s.Federation.Resolver != nil {
-		resolver := *s.Federation.Resolver
-		if base, unwrapped := unwrapGovernanceReadViewFiles(resolver.fsys()); unwrapped {
-			resolver.FS = base
-		}
-		if resolver.Roots != nil {
-			rootFiles := resolver.Roots.fsys()
-			if base, unwrapped := unwrapGovernanceReadViewFiles(rootFiles); unwrapped {
-				roots := cloneRootsWithFiles(resolver.Roots, base)
-				roots.governanceStores = map[string]Store{}
-				resolver.Roots.mu.RLock()
-				stores := make(map[string]Store, len(resolver.Roots.governanceStores))
-				for id, store := range resolver.Roots.governanceStores {
-					stores[id] = store
-				}
-				resolver.Roots.mu.RUnlock()
-				for id, store := range stores {
-					roots.governanceStores[id] = withoutGovernanceReadView(store)
-				}
-				resolver.Roots = roots
-			}
-		}
-		resolver.snapshots = nil
-		s.Federation.Resolver = &resolver
-	}
+	s.FS, _ = unwrapGovernanceReadViewFiles(s.FS)
+	s.Federation = s.Federation.withoutReadView()
 	s.capture.snapshots = readSnapshots{}
 	clearReviewState(&s)
 	return s
+}
+
+// Drop only the observation wrapper. The underlying guarded Files continue
+// to carry the same lease, including after release.
+func (binding ProjectBinding) withoutReadView() ProjectBinding {
+	if binding.Resolver == nil {
+		return binding
+	}
+	resolver := *binding.Resolver
+	resolver.FS, _ = unwrapGovernanceReadViewFiles(resolver.FS)
+	if resolver.Roots != nil {
+		if base, ok := unwrapGovernanceReadViewFiles(resolver.Roots.fsys()); ok {
+			roots := cloneRootsWithFiles(resolver.Roots, base)
+			for id, project := range roots.guarded {
+				project.inputs.files, _ = unwrapGovernanceReadViewFiles(project.inputs.files)
+				project.binding = project.binding.withoutReadView()
+				roots.guarded[id] = project
+			}
+			resolver.Roots = roots
+		}
+	}
+	resolver.snapshots = nil
+	binding.Resolver = &resolver
+	return binding
 }
 
 func unwrapGovernanceReadViewFiles(files Files) (Files, bool) {
@@ -2740,26 +2735,8 @@ func cloneRootsWithFiles(roots *Roots, files Files) *Roots {
 	if roots == nil {
 		return nil
 	}
-	roots.mu.RLock()
-	clone := &Roots{
-		cfg:              roots.cfg,
-		byProject:        make(map[string]string, len(roots.byProject)),
-		conflicts:        make(map[string]bool, len(roots.conflicts)),
-		governanceStores: make(map[string]Store, len(roots.governanceStores)),
-		lastScan:         roots.lastScan,
-		rescanWindow:     roots.rescanWindow,
-		fs:               files,
-	}
-	for project, root := range roots.byProject {
-		clone.byProject[project] = root
-	}
-	for project, conflict := range roots.conflicts {
-		clone.conflicts[project] = conflict
-	}
-	for project, store := range roots.governanceStores {
-		clone.governanceStores[project] = store
-	}
-	roots.mu.RUnlock()
+	clone := roots.cloneRegistry()
+	clone.fs = files
 	return clone
 }
 
@@ -2774,7 +2751,7 @@ func (op *governanceReadViewOperation) rootsForProducer(roots *Roots, files File
 	rootMap, conflicts := op.initialRoots, op.initialConflicts
 	op.mu.Unlock()
 	return &Roots{
-		cfg: cfg, byProject: rootMap, conflicts: conflicts, governanceStores: map[string]Store{},
+		cfg: cfg, byProject: rootMap, conflicts: conflicts,
 		lastScan: engineEffects().Now(), rescanWindow: time.Duration(1 << 62), fs: files,
 	}
 }
