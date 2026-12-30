@@ -19,6 +19,7 @@ func TestStoreMethodBudget(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	allowed := map[string]string{"Root": "string", "FS": "Files", "Federation": "ProjectBinding", "capture": "readCapture", "review": "reviewContext", "closeout": "closeoutContext"}
 	var public, private, extraFields, stores int
 	for _, path := range paths {
 		if strings.HasSuffix(path, "_test.go") {
@@ -42,9 +43,14 @@ func TestStoreMethodBudget(t *testing.T) {
 					}
 					for _, field := range st.Fields.List {
 						if len(field.Names) == 0 {
+							t.Error("Store must not embed extra state")
 							extraFields++
 						}
 						for _, name := range field.Names {
+							id, ok := field.Type.(*ast.Ident)
+							if !ok || allowed[name.Name] != id.Name {
+								t.Errorf("unreviewed Store field or type: %s", name.Name)
+							}
 							if name.Name != "Root" && name.Name != "FS" {
 								extraFields++
 							}
@@ -165,9 +171,8 @@ func TestStoreParameterScope(t *testing.T) {
 				if !ok {
 					return true
 				}
-				// Only the two adapters that project a guarded or audited Store
-				// onto its files may take the whole binding for this purpose.
-				if pkg == "" && (fn.Name.Name == "GuardedFiles" || fn.Name.Name == "obligationFiles") {
+				// Only the guard adapter projects a Store onto its files.
+				if pkg == "" && fn.Name.Name == "GuardedFiles" {
 					return true
 				}
 				checkStoreInputs(t, path, pkg, fn.Name.Name+" callback", lit.Type.Params, lit.Body)

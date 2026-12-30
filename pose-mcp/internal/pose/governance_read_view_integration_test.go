@@ -46,9 +46,9 @@ func TestGovernanceReadViewProjectionRetriesOnceAndReturnsOnlyStableAttempt(t *t
 		}
 		actionRequestObligationSource = previous
 	})
-	actionRequestObligationSource = func(s Store, project string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
+	actionRequestObligationSource = func(s actionProjection, project string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
 		call := calls.Add(1)
-		raw, err := FilesOrNative(s.FS).ReadFile(path)
+		raw, err := s.files.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}
@@ -272,9 +272,9 @@ func TestGovernanceReadViewProjectionStopsAfterOneUnstableRetryAndLocalizesCover
 		}
 		actionRequestObligationSource = previous
 	})
-	actionRequestObligationSource = func(s Store, project string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
+	actionRequestObligationSource = func(s actionProjection, project string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
 		call := calls.Add(1)
-		raw, err := FilesOrNative(s.FS).ReadFile(path)
+		raw, err := s.files.ReadFile(path)
 		if err != nil {
 			return nil, err
 		}

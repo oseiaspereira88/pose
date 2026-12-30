@@ -204,8 +204,8 @@ func TestGovernanceReadViewD7ProbeScopeLossDoesNotPoisonHealthySibling(t *testin
 
 // The registry is an operation input, not a file in any one root. Inject its
 // final observation at the same boundary used by the production wrappers.
-func injectGovernanceRegistryAudit(store Store, mode string) {
-	view, _ := governanceReadViewFromFiles(FilesOrNative(store.FS))
+func injectGovernanceRegistryAudit(root string, files Files, mode string) {
+	view, _ := governanceReadViewFromFiles(FilesOrNative(files))
 	op := view.operation
 	op.mu.Lock()
 	roots := map[string]string{}
@@ -215,7 +215,7 @@ func injectGovernanceRegistryAudit(store Store, mode string) {
 	conflicts := cloneBoolMap(op.initialConflicts)
 	op.currentRoots = func() (map[string]string, map[string]bool, bool) {
 		if mode == "changed" {
-			roots["proj.added"] = filepath.Join(store.Root, "added-root")
+			roots["proj.added"] = filepath.Join(root, "added-root")
 		}
 		if mode == "conflict" {
 			conflicts[op.mainProject] = true
@@ -242,7 +242,7 @@ func TestGovernanceReadViewRegistryFinalAuditReachesReviewAndCloseout(t *testing
 					if selected == "once" {
 						selected = "changed"
 					}
-					injectGovernanceRegistryAudit(s, selected)
+					injectGovernanceRegistryAudit(s.Root, s.FS, selected)
 				}
 				var metadata *ReadViewMetadata
 				var approved, fresh, terminal bool
@@ -316,7 +316,7 @@ func TestGovernanceReadViewRegistryFinalAuditBindsIdentity(t *testing.T) {
 	if before.Freshness != ReadViewFreshnessCurrent {
 		t.Fatalf("stable registry fixture was not current: %+v", before)
 	}
-	injectGovernanceRegistryAudit(shared, "changed")
+	injectGovernanceRegistryAudit(shared.Root, shared.FS, "changed")
 	audit = view.audit()
 	after, _ := view.metadata(base.Federation.ProjectID, "fixture-revision", "legacy", audit)
 	if !audit.ChangedProducers["projection"] || after.Freshness != ReadViewFreshnessUnknown || after.ID == before.ID {
@@ -332,14 +332,14 @@ func TestGovernanceReadViewRegistryFinalAuditReachesProjection(t *testing.T) {
 			previous := actionRequestObligationSource
 			t.Cleanup(func() { actionRequestObligationSource = previous })
 			calls := 0
-			actionRequestObligationSource = func(s Store, _ string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
+			actionRequestObligationSource = func(s actionProjection, _ string, _ []Spec, _ bool, _ *Coverage, _ actionObservation) ([]Obligation, error) {
 				calls++
 				if mode != "stable" && !(mode == "once" && calls > 1) {
 					selected := mode
 					if selected == "once" {
 						selected = "changed"
 					}
-					injectGovernanceRegistryAudit(s, selected)
+					injectGovernanceRegistryAudit(s.root, s.files, selected)
 				}
 				return nil, nil
 			}

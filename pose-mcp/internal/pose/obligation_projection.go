@@ -133,16 +133,17 @@ type actionObservation struct {
 }
 
 // The producer seam also permits coverage fault injection in contract tests.
-var actionRequestObligationSource func(Store, string, []Spec, bool, *Coverage, actionObservation) ([]Obligation, error)
+var actionRequestObligationSource func(actionProjection, string, []Spec, bool, *Coverage, actionObservation) ([]Obligation, error)
 
 // A delegated fulfillment can consult governance, which reads this same
 // source. Bind the producer after package variables have been initialized.
 func init() {
-	actionRequestObligationSource = projectActionObligations
+	actionRequestObligationSource = actionProjection.scopedActionObligations
 }
 
-func projectActionObligations(s Store, project string, specs []Spec, global bool, coverage *Coverage, observation actionObservation) ([]Obligation, error) {
-	return actionProjectionFor(s).scopedActionObligations(project, specs, global, coverage, observation)
+type obligationProducer struct {
+	name string
+	run  func() ([]Obligation, error)
 }
 
 const ObligationReportSchemaVersion = 1
@@ -210,90 +211,72 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 		duration float64
 	}
 	assurance := map[string]ReviewAssurance{}
-	producers := []struct {
-		name string
-		fn   func(Store) ([]Obligation, error)
-	}{
-		{"readiness", func(store Store) ([]Obligation, error) {
-			return readinessObligations(store.Root, FilesOrNative(store.FS), store.Federation.Resolver, ReadinessFor(store).SpecReadinessWithResolver, project, specs)
+	// Bind the domain readers before starting workers. Only the closeout
+	// worker needs a nested review view. File-only reads need no resolver.
+	open := func(name string) Store { return s.openProducer(s.producerInputs(view, name)) }
+	readyInputs := s.producerInputs(view, "readiness")
+	readiness := ReadinessFor(s.openProducer(readyInputs))
+	closeout := s.producerInputs(view, "closeout")
+	start := Starts(open("start"))
+	followups := Followups(open("followups"))
+	assessments := Assessments(open("assessments"))
+	root := s.root
+	premises := view.filesFor("premises")
+	delivery := DeliveryFor(open("falsifiers"))
+	docs := docsProjectionFor(open("docs-review"))
+	capabilities := Capabilities(open("capability-trigger"))
+	release := ReleaseHistory(open("release"))
+	findings := ReviewRecordsFor(s.root, view.filesFor("findings")).ReadReviewAttempts
+	actions := actionProjectionFor(open("action-requests"))
+	coverage := report.producerState
+	generatedAt := report.Snapshot.GeneratedAt
+	producers := []obligationProducer{
+		{"readiness", func() ([]Obligation, error) {
+			return readinessObligations(readiness.root, readiness.files, readyInputs.binding.Resolver, readiness.SpecReadinessWithResolver, project, specs)
 		}},
-		{"closeout", func(store Store) ([]Obligation, error) {
-			// Share the bounded review catalogue without opening another Git
-			// view. Only the projection owner may audit the underlying snapshot.
-			v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: FilesOrNative(store.FS), project: store.Federation.ProjectID, resolver: store.Federation.Resolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
-			var items []Obligation
-			var err error
-			auditErr := withReviewOperationView(store, v, func(shared Store) {
-				// Both checks read through this producer's audited view. Join
-				// before validation, and preserve spec-first result order.
-				var reached []Obligation
-				var milestoneErr error
-				milestoneCoverage := *report.producerState["closeout"]
-				var checks sync.WaitGroup
-				checks.Go(func() {
-					withDoctorCloseoutMemo(shared, func(query Store) {
-						reached, milestoneErr = ObligationsFor(query).milestoneReachedObligations(project, q.Scope, &milestoneCoverage)
-					})
-				})
-				items, err = closeoutProjectionFor(shared).closeoutObligations(project, specs, report.producerState, assurance)
-				checks.Wait()
-				if err == nil {
-					*report.producerState["closeout"] = milestoneCoverage
-					items, err = append(items, reached...), milestoneErr
-				}
-			})
-			return items, errors.Join(err, auditErr)
+		{"closeout", func() ([]Obligation, error) {
+			return projectCloseoutObligations(s.openProducer(closeout), project, q.Scope, specs, coverage, assurance)
 		}},
-		{"start", func(store Store) ([]Obligation, error) {
-			return startObligationItems(ReviewSettingsFor(store.Root, store.FS).AtomicStartAdopted, Starts(store).GetStartStatus, project, specs, report.producerState["start"])
+		{"start", func() ([]Obligation, error) {
+			return startObligationItems(start.settings.AtomicStartAdopted, start.GetStartStatus, project, specs, coverage["start"])
 		}},
-		{"followups", func(store Store) ([]Obligation, error) {
-			return followupObligations(store.Root, FilesOrNative(store.FS), Followups(store).ReadFollowupCandidates, project, specs, q.Scope, report.producerState["followups"])
+		{"followups", func() ([]Obligation, error) {
+			return followupObligations(followups.root, followups.files, followups.ReadFollowupCandidates, project, specs, q.Scope, coverage["followups"])
 		}},
-		{"assessments", func(store Store) ([]Obligation, error) {
-			return assessmentObligations(store.Root, FilesOrNative(store.FS), Assessments(store).ComponentAssessmentFreshness, project, specs), nil
+		{"assessments", func() ([]Obligation, error) {
+			return assessmentObligations(assessments.root, assessments.files, assessments.ComponentAssessmentFreshness, project, specs), nil
 		}},
-		{"premises", obligationFiles(func(root string, files Files) ([]Obligation, error) {
-			return premiseObligations(root, FilesOrNative(files), project, specs)
-		})},
-		{"falsifiers", func(store Store) ([]Obligation, error) {
-			return falsifierObligations(FilesOrNative(store.FS), DeliveryFor(store).GetDeliveryIntegrity, project, specs)
+		{"premises", func() ([]Obligation, error) {
+			return premiseObligations(root, premises, project, specs)
 		}},
-		{"docs-review", func(store Store) ([]Obligation, error) {
-			return docsProjectionFor(store).docsReviewObligations(project)
+		{"falsifiers", func() ([]Obligation, error) {
+			return falsifierObligations(delivery.files, delivery.GetDeliveryIntegrity, project, specs)
 		}},
-		{"capability-trigger", func(store Store) ([]Obligation, error) {
-			return capabilityTriggerObligations(Capabilities(store), project)
+		{"docs-review", func() ([]Obligation, error) { return docs.docsReviewObligations(project) }},
+		{"capability-trigger", func() ([]Obligation, error) { return capabilityTriggerObligations(capabilities, project) }},
+		{"release", func() ([]Obligation, error) { return releaseQueueObligations(release.GetReleaseStatus, project) }},
+		{"findings", func() ([]Obligation, error) {
+			return findingObligations(findings, project, engineEffects().Now(), coverage["findings"], q.Scope, specs)
 		}},
-		{"release", func(store Store) ([]Obligation, error) {
-			return releaseQueueObligations(ReleaseHistory(store).GetReleaseStatus, project)
-		}},
-		{"findings", obligationFiles(func(root string, files Files) ([]Obligation, error) {
-			return findingObligations(ReviewRecordsFor(root, files).ReadReviewAttempts, project, engineEffects().Now(), report.producerState["findings"], q.Scope, specs)
-		})},
-		{"action-requests", func(store Store) ([]Obligation, error) {
-			if actionRequestObligationSource == nil {
-				cov := report.producerState["action-requests"]
+		{"action-requests", func() ([]Obligation, error) {
+			read := actionRequestObligationSource
+			cov := coverage["action-requests"]
+			if read == nil {
 				cov.State, cov.Detail = CoverageStateUnsupported, "action requests are not available in this engine"
 				return nil, nil
 			}
-			observedAt, _ := time.Parse(time.RFC3339, report.Snapshot.GeneratedAt)
-			return actionRequestObligationSource(store, project, specs, q.Scope == "", report.producerState["action-requests"], actionObservation{holder: q.Holder, at: observedAt})
+			observedAt, _ := time.Parse(time.RFC3339, generatedAt)
+			return read(actions, project, specs, q.Scope == "", cov, actionObservation{holder: q.Holder, at: observedAt})
 		}},
-	}
-	inputs := make([]obligationProducerInputs, len(producers))
-	for i, producer := range producers {
-		inputs[i] = s.producerInputs(view, producer.name)
 	}
 	results := make([]produced, len(producers))
 	var wg sync.WaitGroup
 	for i := range producers {
 		wg.Add(1)
 		go func(i int) {
-			store := s.openProducer(inputs[i])
 			defer wg.Done()
 			started := engineEffects().Now()
-			items, err := producers[i].fn(store)
+			items, err := producers[i].run()
 			results[i] = produced{items: items, err: err, duration: time.Since(started).Seconds()}
 		}(i)
 	}
@@ -1261,8 +1244,30 @@ func closeoutProjectionFor(s Store) closeoutProjection {
 	}
 }
 
-// Keep file-only producers on their own audited view, without passing
-// federation authority or the other producers' caches to the reader.
-func obligationFiles(read func(string, Files) ([]Obligation, error)) func(Store) ([]Obligation, error) {
-	return func(s Store) ([]Obligation, error) { return read(s.Root, s.FS) }
+func projectCloseoutObligations(store Store, project, scope string, specs []Spec, coverage map[string]*Coverage, assurance map[string]ReviewAssurance) ([]Obligation, error) {
+	// Share the bounded review catalogue without opening another Git
+	// view. Only the projection owner may audit the underlying snapshot.
+	v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: FilesOrNative(store.FS), project: store.Federation.ProjectID, resolver: store.Federation.Resolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
+	var items []Obligation
+	var err error
+	auditErr := withReviewOperationView(store, v, func(shared Store) {
+		// Both checks read through this producer's audited view. Join
+		// before validation, and preserve spec-first result order.
+		var reached []Obligation
+		var milestoneErr error
+		milestoneCoverage := *coverage["closeout"]
+		var checks sync.WaitGroup
+		checks.Go(func() {
+			withDoctorCloseoutMemo(shared, func(query Store) {
+				reached, milestoneErr = ObligationsFor(query).milestoneReachedObligations(project, scope, &milestoneCoverage)
+			})
+		})
+		items, err = closeoutProjectionFor(shared).closeoutObligations(project, specs, coverage, assurance)
+		checks.Wait()
+		if err == nil {
+			*coverage["closeout"] = milestoneCoverage
+			items, err = append(items, reached...), milestoneErr
+		}
+	})
+	return items, errors.Join(err, auditErr)
 }

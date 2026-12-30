@@ -98,7 +98,9 @@ func TestFileCallbacksUseSuppliedView(t *testing.T) {
 	if GuardedFiles(nil) != nil || GuardedFiles(check)(supplied) != ErrInstanceFileChanged {
 		t.Fatal("guard callback contract changed")
 	}
-	_, err := obligationFiles(func(path string, files Files) ([]Obligation, error) { return nil, check(path, files) })(supplied)
+	actions := actionProjectionFor(supplied)
+	worker := obligationProducer{name: "action-requests", run: func() ([]Obligation, error) { return nil, check(actions.root, actions.files) }}
+	_, err := worker.run()
 	if calls != 2 || err != ErrInstanceFileChanged {
 		t.Fatal("projection lost its callback error")
 	}
@@ -109,7 +111,7 @@ func TestFileCallbacksUseSuppliedView(t *testing.T) {
 func TestReadCoordinatorsDoNotRetainStore(t *testing.T) {
 	t.Parallel()
 	store := reflect.TypeOf(Store{})
-	for _, value := range []any{federatedProofReader{}, obligationProducerInputs{}, ObligationReader{}, governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}, Roots{}, guardedProject{}, governanceRootVectorFiles{}, governanceRootFile{}} {
+	for _, value := range []any{obligationProducer{}, actionProjection{}, federatedProofReader{}, obligationProducerInputs{}, ObligationReader{}, governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}, Roots{}, guardedProject{}, governanceRootVectorFiles{}, governanceRootFile{}} {
 		typ := reflect.TypeOf(value)
 		for i := 0; i < typ.NumField(); i++ {
 			field := typ.Field(i)
@@ -191,5 +193,30 @@ func TestObligationProducerInputsShareOnlyPinnedGeneration(t *testing.T) {
 		if r.FS != worker.FS || !r.Authorize("local") || r.Authorize("peer") {
 			t.Fatal("worker lost its audited files or expanded authorization")
 		}
+	}
+}
+
+func TestObligationProducerContextLifetimes(t *testing.T) {
+	t.Parallel()
+	now := time.Now()
+	base := WithReviewInventory(Store{Root: t.TempDir(), Federation: ProjectBinding{ProjectID: "local", Resolver: &ArtifactResolver{Authorize: func(project string) bool { return project == "local" }}}})
+	base.review = reviewContext{at: &now, reuse: newReviewReuseTraversal()}
+	base.closeout.ancestors = []string{"roadmap:parent"}
+	base.closeout.diagnostic.memo = &doctorCloseoutMemo{}
+	base.capture.view = &reviewOperationView{}
+	reader := ObligationsFor(base)
+	view := newGovernanceReadView(base.Root, NativeFiles())
+	child := reader.openProducer(reader.producerInputs(view, "closeout"))
+	if child.Federation.ProjectID != "local" || child.Federation.Resolver.Authorize("peer") || !child.Federation.Resolver.Authorize("local") {
+		t.Fatal("producer changed project authority")
+	}
+	if child.capture.inventory != base.capture.inventory || child.review.at != &now || !reflect.DeepEqual(child.closeout.ancestors, base.closeout.ancestors) {
+		t.Fatal("producer lost its inventory, clock or closeout ancestry")
+	}
+	if child.capture.view != nil || child.review.reuse != nil || child.closeout.diagnostic.memo != nil {
+		t.Fatal("producer inherited a review traversal or diagnostic")
+	}
+	if base.capture.view == nil || base.review.reuse == nil || base.closeout.diagnostic.memo == nil {
+		t.Fatal("producer cleared parent state")
 	}
 }

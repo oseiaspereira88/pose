@@ -34,7 +34,7 @@ func EffectsFor(s Store) EffectReader {
 			}
 			return func(specs []Spec) ([]Obligation, error) {
 				project := ObligationsFor(s).CurrentObligationSnapshot().Project
-				return read(s, project, specs, false, nil, actionObservation{})
+				return read(actionProjectionFor(s), project, specs, false, nil, actionObservation{})
 			}
 		},
 	}
