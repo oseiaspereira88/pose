@@ -1,8 +1,10 @@
 package pose
 
 import (
+	"reflect"
 	"sync/atomic"
 	"testing"
+	"time"
 )
 
 func TestProjectBindingIsolatesProducerSnapshots(t *testing.T) {
@@ -99,5 +101,70 @@ func TestFileCallbacksUseSuppliedView(t *testing.T) {
 	_, err := obligationFiles(func(path string, files Files) ([]Obligation, error) { return nil, check(path, files) })(supplied)
 	if calls != 2 || err != ErrInstanceFileChanged {
 		t.Fatal("projection lost its callback error")
+	}
+}
+
+// Keep the read boundary explicit, including the inputs used to resume a
+// scope or to compute index material in isolation.
+func TestReadCoordinatorsDoNotRetainStore(t *testing.T) {
+	t.Parallel()
+	store := reflect.TypeOf(Store{})
+	for _, value := range []any{governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}} {
+		typ := reflect.TypeOf(value)
+		for i := 0; i < typ.NumField(); i++ {
+			field := typ.Field(i)
+			ft := field.Type
+			for ft.Kind() == reflect.Pointer || ft.Kind() == reflect.Map || ft.Kind() == reflect.Slice || ft.Kind() == reflect.Array {
+				ft = ft.Elem()
+			}
+			if ft == store {
+				t.Errorf("%s.%s retains Store", typ, field.Name)
+			}
+		}
+	}
+}
+
+func TestReviewScopeResumesOriginalInputs(t *testing.T) {
+	root, _ := d7ProbeCoordinatorRoot(t)
+	var hits atomic.Int64
+	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
+	original := WithMemoHits(WithReviewInventory(atReviewTime(Store{Root: root}, now)), &hits)
+	original.closeout.ancestors = []string{"roadmap:ancestor"}
+	var observed string
+	original.review.onVerify = func(scope string) { observed = scope }
+	err := WithReviewCoordinator(original, func(shared Store) error {
+		// Caller-local mutations are not the source of the next scope.
+		shared.capture.inventory = nil
+		shared.capture.memoHits = nil
+		shared.capture.snapshots.index = &IndexGenerationView{}
+		shared.review = reviewContext{reuse: newReviewReuseTraversal()}
+		shared.closeout = closeoutContext{diagnostic: diagnosticContext{memo: &doctorCloseoutMemo{}}}
+		return WithReviewScopeOperationView(shared, func(scoped Store) error {
+			if scoped.Root != root || scoped.Federation.Resolver != nil || scoped.Federation.ProjectID != shared.Federation.ProjectID {
+				t.Fatal("scope widened the original binding")
+			}
+			if scoped.capture.inventory != original.capture.inventory || scoped.capture.memoHits != &hits || scoped.review.at != original.review.at || scoped.review.onVerify == nil || !reflect.DeepEqual(scoped.closeout.ancestors, original.closeout.ancestors) {
+				t.Fatal("scope lost command inputs")
+			}
+			if scoped.capture.snapshots.index != nil || scoped.review.reuse != nil || scoped.closeout.diagnostic.memo != nil || scoped.capture.view == shared.capture.view {
+				t.Fatal("scope borrowed a local cache or review view")
+			}
+			scoped.review.onVerify("spec:child")
+			return nil
+		})
+	})
+	if err != nil || observed != "spec:child" {
+		t.Fatalf("scope observer=%q err=%v", observed, err)
+	}
+}
+
+func TestOrdinaryReviewViewCannotOpenScope(t *testing.T) {
+	root, _ := d7ProbeCoordinatorRoot(t)
+	var refused error
+	_ = WithReviewOperationView(Store{Root: root}, func(shared Store) {
+		refused = WithReviewScopeOperationView(shared, func(Store) error { t.Fatal("ordinary view granted a coordinator scope"); return nil })
+	})
+	if refused == nil {
+		t.Fatal("ordinary view did not reject scope")
 	}
 }

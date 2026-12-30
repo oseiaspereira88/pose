@@ -85,7 +85,7 @@ func TestGovernanceReadViewD7ProbeContainmentPreservesUnavailableCause(t *testin
 	for _, failPath := range []string{root, path} {
 		t.Run(filepath.Base(failPath), func(t *testing.T) {
 			store := Store{Root: root, FS: d7ProbeContainmentFiles{Files: NativeFiles(), failPath: failPath, cause: errGovernanceReadViewBudget}}
-			_, err := listedReader(FilesOrNative(store.FS), store.Root, reviewReaderFor(store).observeReviewSpecBody).Read(Spec{Slug: "fixture", Path: path}, nil)
+			_, err := listedReader(FilesOrNative(store.FS), store.Root, reviewReaderFor(store.Root, store.FS, store.capture.view, store.Federation).observeReviewSpecBody).Read(Spec{Slug: "fixture", Path: path}, nil)
 			if !errors.Is(err, errGovernanceReadViewBudget) || strings.Contains(err.Error(), "escapes project") {
 				t.Fatalf("unavailable containment was misclassified or lost its cause: %v", err)
 			}
@@ -100,7 +100,7 @@ func TestGovernanceReadViewD7ProbeContainmentPreservesUnavailableCause(t *testin
 		t.Fatal(err)
 	}
 	store := Store{Root: root}
-	if _, err := listedReader(FilesOrNative(store.FS), root, reviewReaderFor(store).observeReviewSpecBody).Read(Spec{Slug: "escape", Path: link}, nil); err == nil || !strings.Contains(err.Error(), "escapes project") {
+	if _, err := listedReader(FilesOrNative(store.FS), root, reviewReaderFor(store.Root, store.FS, store.capture.view, store.Federation).observeReviewSpecBody).Read(Spec{Slug: "escape", Path: link}, nil); err == nil || !strings.Contains(err.Error(), "escapes project") {
 		t.Fatalf("actual escaping link was not refused as an escape: %v", err)
 	}
 }

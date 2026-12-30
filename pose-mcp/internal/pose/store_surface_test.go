@@ -84,7 +84,7 @@ func TestReviewReaderRetirement(t *testing.T) {
 	v := &reviewOperationView{root: root, files: FilesOrNative(s.FS), specBySlug: map[string]int{"alpha": 0}, specEntries: []Spec{{Slug: "alpha"}}}
 	v.specOnce.Do(func() {})
 	s.capture.view = v
-	reader := reviewReaderFor(s)
+	reader := reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation)
 	if entries, ok, err := reader.reviewViewSpecs("", ""); err != nil || !ok || len(entries) != 1 {
 		t.Fatal(entries, ok, err)
 	}

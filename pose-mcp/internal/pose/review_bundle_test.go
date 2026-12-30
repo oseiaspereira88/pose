@@ -2289,8 +2289,8 @@ func TestReviewTreeSnapshotRejectsDrift(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"file": "initial"})
 	s := Store{Root: root}
 	err := WithReviewOperationView(s, func(query Store) {
-		first := reviewReaderFor(query).reviewTreeSnapshot()
-		if !first.ok || reviewReaderFor(query).reviewTreeSnapshot() != first {
+		first := reviewReaderFor(query.Root, query.FS, query.capture.view, query.Federation).reviewTreeSnapshot()
+		if !first.ok || reviewReaderFor(query.Root, query.FS, query.capture.view, query.Federation).reviewTreeSnapshot() != first {
 			t.Fatal("status not shared")
 		}
 		writeReviewFixture(t, root, "file", "changed")

@@ -268,7 +268,7 @@ func walkSpecLocations(projectRoot string, sourceFS Files, readLocation specLoca
 	return digest, first
 }
 
-func (s SpecDiscoveryReader) readSpecLocation(provider SpecLocationResolver, reader *specCatalogueReader, e fs.DirEntry) (*Spec, error) {
+func (s specFileSource) readSpecLocation(provider SpecLocationResolver, reader *specCatalogueReader, e fs.DirEntry) (*Spec, error) {
 	files, dir := s.files, specsDir(s.root)
 	loc, err := provider.locate(s.root, s.files, e)
 	if err != nil {

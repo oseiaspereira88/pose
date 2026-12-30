@@ -1,6 +1,9 @@
 package pose
 
-import "sync/atomic"
+import (
+	"sync/atomic"
+	"time"
+)
 
 // ProjectBinding pairs a project identity with its authorized resolver.
 // A nil resolver permits environment lookup where the operation allows it.
@@ -80,4 +83,25 @@ func (b ProjectBinding) withSpecSnapshots() ProjectBinding {
 type closeoutContext struct {
 	ancestors  []string
 	diagnostic diagnosticContext
+}
+
+// readContinuation carries only state that survives a new audited read.
+// Each caller must supply the root and authority for that particular read.
+// Never carry a catalogue, index pin, verification traversal or diagnostic.
+type readContinuation struct {
+	files     Files
+	inventory *reviewInventoryBudget
+	memoHits  *atomic.Int64
+	at        *time.Time
+	onVerify  func(string)
+	ancestors []string
+}
+
+func (c readContinuation) begin(root string, binding ProjectBinding) (Store, *governanceReadView) {
+	return beginGovernanceReadView(Store{
+		Root: root, FS: c.files, Federation: binding,
+		capture:  readCapture{inventory: c.inventory, memoHits: c.memoHits},
+		review:   reviewContext{at: c.at, onVerify: c.onVerify},
+		closeout: closeoutContext{ancestors: c.ancestors},
+	})
 }

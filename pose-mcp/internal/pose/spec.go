@@ -101,20 +101,20 @@ func Specs(store Store) specapi.Catalogue {
 		if err != nil {
 			return specapi.View{}, err
 		}
-		return specView(reviewReaderFor(s), s.capture.snapshots.specs), nil
+		return specView(reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation), s.capture.snapshots.specs), nil
 	}}
 }
 
 func specView(reader reviewReader, snapshot *specSnapshot) specapi.View {
 	return specapi.View{
 		Reader: listedReader(reader.files, reader.root, reader.observeReviewSpecBody),
-		Scan:   catalogueScan(reader.root, reader.files, reader.readLocation), Changed: ErrGovernanceReadViewChanged,
+		Scan:   catalogueScan(reader.root, reader.files, reader.readSpecLocation), Changed: ErrGovernanceReadViewChanged,
 		ReviewSpec: reader.reviewViewSpec, ReviewList: reader.reviewViewSpecs,
 		Snapshot: func() *specapi.Snapshot {
 			if snapshot == nil {
 				return nil
 			}
-			return snapshotCatalogue(reader.root, reader.files, snapshot, reader.readLocation).snapshot()
+			return snapshotCatalogue(reader.root, reader.files, snapshot, reader.readSpecLocation).snapshot()
 		},
 		Served: specSnapshotServed,
 	}
@@ -124,7 +124,7 @@ func specView(reader reviewReader, snapshot *specSnapshot) specapi.View {
 func (r reviewReader) lookupFallback(slug string, source *string, digest [32]byte) (*Spec, error) {
 	view := specapi.View{
 		Reader:  listedReader(r.files, r.root, r.observeReviewSpecBody),
-		Scan:    catalogueScan(r.root, r.files, r.readLocation),
+		Scan:    catalogueScan(r.root, r.files, r.readSpecLocation),
 		Changed: ErrGovernanceReadViewChanged,
 	}
 	return view.Lookup(slug, source, (&specCatalogue{fallback: true, digest: digest}).snapshot())
@@ -175,7 +175,7 @@ var specSnapshotServed = func(n int) {}
 // work separately from read-view byte capture and final audit I/O.
 var specCatalogueListed = func(root string) {}
 
-func (s SpecDiscoveryReader) listCapturedSpecs(status, components string, expected *[32]byte) ([]Spec, error) {
+func (s specFileSource) listCapturedSpecs(status, components string, expected *[32]byte) ([]Spec, error) {
 	return specapi.ScanList(catalogueScan(s.root, s.files, s.readSpecLocation), status, components, expected, ErrGovernanceReadViewChanged)
 }
 
@@ -321,4 +321,10 @@ func SpecSlugForPath(path string) string {
 // them, not the directory).
 func SplitSpecSectionFiles(dir string) []string {
 	return splitSpecFiles(NativeFiles(), dir)
+}
+
+// A replay or storage scan checks containment and reads every selected
+// section without registering a new consumption in the view being audited.
+func (s specFileSource) detachedBodies() specapi.ListedReader {
+	return listedReader(s.files, s.root, func(Spec, *Spec) error { return nil })
 }

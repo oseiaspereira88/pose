@@ -80,7 +80,7 @@ repetir o plano e submeter a julgamento independente.
 
 | Spec | Verificação local | O que falta |
 | --- | --- | --- |
-| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Quatro campos adicionais. TestStoreParameterScope cobre parâmetros diretos e callbacks. Revisar campos e repasses entre funções. |
+| 14.12 | 763 → 636 → 600 → 550 → 500 → 474 → 450 → 425 → 400 → 375 → 343 → 318 → 300 → 275 → 244 → 225 → 200 → 173 → 150 → 119 → 77 → 47 → 28 → 15 → 1 → 0 métodos de Store. As funções extraídas usam dependências explícitas. TestStoreMethodBudget cobre todas as plataformas pelo AST. | Quatro campos adicionais. Os coordenadores de leitura e revisão não guardam Store em campos diretos. Revisar a guarda de escrita entre projetos. |
 | 14.06 | Orçamento de continuação entre tarefas e revisões. TestContinuationBudgetAcrossAgents cobre a origem e a substituição. | Execução, persistência, recuperação e adaptadores ainda divididos com pose. |
 | 14.07 | RewriteTransferReferences unifica prévia e recuperação. TestTransferReferenceFields cobre as referências. | Transferir as demais escritas, catálogo e efeitos da transação. |
 | 14.10 | CLI usa ResolveJobs e BindMaterial. TestRunMaterialWitness e recortes de reutilização passaram. | Completar execução e persistência no pacote e conferir consumidores MCP. |
@@ -1192,6 +1192,53 @@ integral e a comparação no pose-dist continuam pendentes. R2 continua
 parcial. A verificação sintática não acompanha valores repassados por
 campos, aliases ou cadeias de chamadas.
 
+### Vigésima oitava passagem exclusiva pela 14.12 em 2026-12-29
+
+Desde fc5fe1344, Store continua sem métodos de produção e com quatro
+campos além de Root e FS. A mudança elimina quatro campos diretos de
+tipo Store dos coordenadores. governanceReadViewRoot perdeu store,
+governanceReadViewOperation perdeu baseStore e reviewOperationView
+perdeu coordinatorStore e scopeBase.
+
+A retomada de uma leitura recebe arquivos, orçamento de inventário,
+contador de acertos, relógio, observador e ancestrais de fechamento.
+A raiz e a autorização vêm do consumidor original ou do cálculo isolado
+do material de índice. Uma visão comum não pode iniciar escopos. Cada
+escopo inicia sua própria captura e compartilha a validação das entradas
+de índice com o coordenador. O teste de arquitetura cobre também
+ponteiros e coleções diretas nos tipos examinados.
+
+A auditoria das raízes deixou de capturar Store. O leitor de revisão
+usa specFileSource para as varreduras e a releitura dos corpos não
+registra um segundo consumo. IndexReader registra o uso da geração e
+avalia a atualidade dos fatos diretamente. O observador intermediário e
+a construção recursiva de leitores saíram da composição.
+
+Passaram a compilação, go vet ./..., 29 testes com -race e 214 dos
+215 testes comuns, incluindo o catálogo de 50 mil specs e o censo
+opcional executado separadamente. TestFederationHelperWrites manteve os
+18 apontamentos em 12 combinações da passagem anterior.
+
+O primeiro censo registrou mudanças concorrentes e excedeu o prazo.
+Repetido sem edições concorrentes, registrou 913 escopos e 3.841
+relações. Ainda há perdas de cobertura em followup-coverage (2),
+missing-identity (2), reference-cycle (66), remote-unavailable (11)
+e unknown-producer (3). O teste aprovado não garante cobertura integral.
+
+A comparação com fc5fe1344 cobriu 123 casos CLI e 234 MCP. Foram
+excluídos evaluated_at e observed_at dos relatórios MCP pertinentes.
+A listagem de specs, os oito arquivos de índice, a selagem em fixture
+(7.615 bytes) e os três briefs coincidiram byte a byte. Attention manteve
+as 1.244 obrigações após excluir horários e durações.
+
+O mapa Roots.governanceStores continua responsável por devolver os
+vínculos sob guarda nas escritas entre projetos. Sua revisão exige
+preservar a identidade de cada guarda. R2 permanece parcial para os
+repasses indiretos fora dos leitores examinados. Faltam a suíte integral
+e a qualificação em pose-dist. Discover atualizou a análise. Integrate
+aponta /healthz, /mcp e /admin/refresh sem consumidor observado. Tech-debt
+aponta quatro itens sem cobertura e duas fontes ilegíveis.
+
 ### Frentes 11 a 13
 
 - 11.07. O diário de atividades recusa aliases físicos detectáveis antes
@@ -1290,9 +1337,8 @@ A intermitência sob carga permanece aberta.
 
 1. Executar a matriz registrada em checkout confiável, resolver a evidência
    de integração da 14.01 e conferir a geração do SHA efetivamente revisado.
-2. Revisar os campos que guardam Store nas operações de leitura e
-   nos coordenadores de revisão, incluindo repasses entre funções.
-   Manter zero métodos e comparar as saídas no pose-dist.
+2. Revisar Roots.governanceStores e a propagação das guardas de escrita
+   entre projetos. Manter zero métodos e comparar as saídas no pose-dist.
 3. Reproduzir as falhas em ambiente com diretórios confiáveis e isolar o
    ensaio de processos por usuário. Conferir os consumidores das três rotas.
 4. Separar custos de HEAD e profundidade dos demais produtores no Harne8.

@@ -159,7 +159,7 @@ func (s IndexReader) ReadIndexGeneration() IndexGenerationView {
 type indexFileReader func(string) ([]byte, IndexGenerationStatus, error)
 
 func (s IndexReader) ReadIndex(name string) ([]byte, IndexGenerationStatus, error) {
-	return indexReader(s.files, s.root).ReadIndex(name, s.indexPin, s.observed)
+	return indexReader(s.files, s.root).ReadIndex(name, s.indexPin, s.governanceIndexConsumed)
 }
 
 // PublishIndexGeneration publishes the seven supplied outputs and input

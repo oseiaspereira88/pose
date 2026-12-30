@@ -87,7 +87,7 @@ func TestSpecCatalogueFallbackRetainsNoPrefix(t *testing.T) {
 	governanceWrite(t, root, "a.md", "---\nslug: a\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: z\n---\nlate")
 	s := Store{Root: root}
-	lookup := specView(reviewReaderFor(s), s.capture.snapshots.specs)
+	lookup := specView(reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation), s.capture.snapshots.specs)
 	for _, budget := range []struct{ entries, text int }{{1, 1024}, {10, 1}} {
 		c := captureSpecCatalogue(s.Root, FilesOrNative(s.FS), SpecDiscoveryFor(s).readSpecLocation, budget.entries, budget.text, catalogueInput)
 		if !c.fallback || c.entries != nil || c.bySlug != nil || c.err != nil {

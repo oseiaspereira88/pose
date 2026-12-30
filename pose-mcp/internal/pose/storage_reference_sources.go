@@ -348,7 +348,7 @@ func (s *storageSources) target(raw, kind, reason string) {
 // Only structured claims on observed result paths add protections. A matching
 // name is not evidence that the current file still contains the released bytes.
 func (s *storageSources) resultClaims(sp Spec, id string) {
-	full, err := listedReader(s.texts, s.root, reviewReaderFor((Store{Root: s.root, FS: s.texts})).observeReviewSpecBody).Read(sp, nil)
+	full, err := (specFileSource{s.root, s.texts}).detachedBodies().Read(sp, nil)
 	if err != nil {
 		s.g.loss(id, "result-claim-input")
 		return

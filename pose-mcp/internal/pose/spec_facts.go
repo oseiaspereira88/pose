@@ -98,8 +98,8 @@ type SpecFactsFreshness struct {
 // said when every input a generation is made of is bound and unchanged, and the index
 // files are the ones the generation published. The axes a generation cannot bind (the
 // validation results and the Git history) are checked by the caller.
-func (s indexObservation) specFactsFreshness() SpecFactsFreshness {
-	view := s.readIndexGeneration()
+func (s IndexReader) specFactsFreshness() SpecFactsFreshness {
+	view := s.ReadIndexGeneration()
 	// The graph the facts are made from was read from one generation: the one this store is
 	// pinned to, if it is pinned. The judgment is about that generation, and a newer one is a
 	// finding of its own, not a reason to label the facts of an older one with the newer's identity.
@@ -281,7 +281,7 @@ func SpecFactsFor(base Store) SpecFactReader {
 		return specFactView{
 			root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
 			delivery:  DeliveryFor(s).GetDeliveryIntegrity,
-			freshness: indexObservationFor(s).specFactsFreshness,
+			freshness: IndexReads(s).specFactsFreshness,
 		}
 	}}
 }

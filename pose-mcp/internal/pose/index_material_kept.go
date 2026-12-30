@@ -120,11 +120,9 @@ func buildIsolatedMaterial(op *governanceReadViewOperation, root string, binding
 	// coordinator's base binding; withGovernanceReadView binds the resolver's
 	// files and roots to the isolated operation, so every read the material
 	// makes, a dependency's included, is in its closure.
-	base := op.baseStore
-	base.Root = root
 	resolver, authorized := recordingAuthorization(*binding.Resolver)
-	base.Federation.Resolver, base.Federation.ProjectID = &resolver, binding.ProjectID
-	isolatedBase, isolated := beginGovernanceReadView(base)
+	binding.Resolver = &resolver
+	isolatedBase, isolated := op.continuation.begin(root, binding)
 	scoped := isolated.bindProducer(isolatedBase, keptMaterialProducer)
 	scoped.Federation.ProjectID = binding.ProjectID
 	// Only this isolated operation may consume provisional batch results.

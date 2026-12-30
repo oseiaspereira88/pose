@@ -511,7 +511,11 @@ func withGovernanceReviewReadViewAttempt[T any](s Store, producer string, attemp
 		// the second attempt's changed or unknown closure remains visible.
 		return withGovernanceReviewReadViewAttempt(withoutGovernanceReadView(base), producer, 1, run, attach)
 	}
-	metadata := governanceReviewReadViewMetadata(store, view, audit)
+	project := store.Federation.ProjectID
+	if project == "" {
+		project = DefaultProjectIDIn(FilesOrNative(store.FS), store.Root)
+	}
+	metadata := governanceReviewReadViewMetadata(project, store.capture.snapshots.index, view, audit)
 	attach(&result, &metadata, audit)
 	return result, operationErr
 }
@@ -554,11 +558,7 @@ func governanceReviewReadViewFromFiles(files Files) *governanceReadView {
 	return nil
 }
 
-func governanceReviewReadViewMetadata(store Store, view *governanceReadView, audit governanceReadViewAudit) ReadViewMetadata {
-	project := store.Federation.ProjectID
-	if project == "" {
-		project = DefaultProjectIDIn(FilesOrNative(store.FS), store.Root)
-	}
+func governanceReviewReadViewMetadata(project string, pin *IndexGenerationView, view *governanceReadView, audit governanceReadViewAudit) ReadViewMetadata {
 	revision, indexGeneration := "unknown", "legacy"
 	if view.operation != nil {
 		for _, root := range view.operation.roots {
@@ -571,10 +571,10 @@ func governanceReviewReadViewMetadata(store Store, view *governanceReadView, aud
 			}
 		}
 	}
-	if store.capture.snapshots.index != nil {
-		switch store.capture.snapshots.index.Status {
+	if pin != nil {
+		switch pin.Status {
 		case IndexGenerationCurrent:
-			indexGeneration = store.capture.snapshots.index.Descriptor.GenerationID
+			indexGeneration = pin.Descriptor.GenerationID
 		case IndexGenerationUnavailable:
 			indexGeneration = "unknown"
 		}

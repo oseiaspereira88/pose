@@ -44,7 +44,7 @@ func bundleViewFor(s Store) bundleInputView {
 		acceptance: func() AcceptanceReader { return AcceptanceFor(s) },
 		material:   reviewMaterialFor(s),
 		lifecycle:  scopeLifecycleFor(s),
-		snapshot:   reviewReaderFor(s).reviewTreeSnapshot,
+		snapshot:   reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation).reviewTreeSnapshot,
 		checkout: func() *checkoutObservation {
 			if v := s.capture.view; v != nil && v.checkout != nil && v.matches(s.Root, FilesOrNative(s.FS), s.Federation) {
 				return v.checkout

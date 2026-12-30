@@ -12,7 +12,7 @@ type ReviewArchive struct {
 func ReviewArchiveFor(s Store) ReviewArchive {
 	return ReviewArchive{
 		evidence: Evidence(s),
-		headers:  reviewReaderFor(s),
+		headers:  reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation),
 		prepare: func() (ReviewArchive, error) {
 			current, err := prepareReviewOperationRead(s)
 			if err != nil {

@@ -67,7 +67,6 @@ type governanceReadViewRoot struct {
 	revision        string
 	indexGeneration string
 	indexPin        *IndexGenerationView
-	store           Store
 	view            *governanceReadView
 	ready           chan struct{}
 	producers       map[string]bool
@@ -107,7 +106,7 @@ type governanceReadViewOperation struct {
 	rebuildsIndex    bool
 	currentRoots     func() (map[string]string, map[string]bool, bool)
 	resolver         ArtifactResolver
-	baseStore        Store
+	continuation     readContinuation
 	mainProject      string
 	indexPins        map[string]*IndexGenerationView
 	indexInputChecks map[string]*governanceReadViewIndexInputCheck
@@ -265,7 +264,7 @@ func (op *governanceReadViewOperation) route(name, producer, project string) *go
 	rootStore.Root = rootPath
 	view := newGovernanceReadView(rootPath, FilesOrNative(rootStore.FS))
 	ready := make(chan struct{})
-	entry := &governanceReadViewRoot{project: rootID, root: rootPath, revision: "unknown", indexGeneration: "legacy", store: rootStore, view: view, ready: ready, producers: map[string]bool{producer: true}}
+	entry := &governanceReadViewRoot{project: rootID, root: rootPath, revision: "unknown", indexGeneration: "legacy", view: view, ready: ready, producers: map[string]bool{producer: true}}
 	op.roots = append(op.roots, entry)
 	slot := op.indexPins[rootID]
 	if slot == nil {
@@ -690,7 +689,7 @@ func (op *governanceReadViewOperation) indexInputBinding(files Files, root, prod
 	return IndexInputBindingForStoreIn(Store{Root: root, FS: files, Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}, name)
 }
 
-func (s indexObservation) governanceIndexConsumed(status IndexGenerationStatus, err error, pin *IndexGenerationView) {
+func (s IndexReader) governanceIndexConsumed(status IndexGenerationStatus, err error, pin *IndexGenerationView) {
 	if err != nil {
 		return
 	}
@@ -712,7 +711,7 @@ func (s indexObservation) governanceIndexConsumed(status IndexGenerationStatus, 
 		pin = s.indexPin
 	}
 	if pin == nil {
-		captured := s.readIndexGeneration()
+		captured := s.ReadIndexGeneration()
 		pin = &captured
 	}
 	if pin.Status != IndexGenerationCurrent {
@@ -897,7 +896,11 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 	}
 	primary := newGovernanceReadView(base.Root, FilesOrNative(base.FS))
 	op := &governanceReadViewOperation{
-		primary: primary, resolver: resolver, baseStore: base, mainProject: project,
+		primary: primary, resolver: resolver, mainProject: project,
+		continuation: readContinuation{
+			files: base.FS, inventory: base.capture.inventory, memoHits: base.capture.memoHits,
+			at: base.review.at, onVerify: base.review.onVerify, ancestors: base.closeout.ancestors,
+		},
 		allowMissingPrimarySourceRevision: len(allowMissingPrimaryRevision) > 0 && allowMissingPrimaryRevision[0],
 		rebuildsIndex:                     len(allowMissingPrimaryRevision) > 0 && allowMissingPrimaryRevision[0],
 		indexPins:                         map[string]*IndexGenerationView{}, indexInputChecks: map[string]*governanceReadViewIndexInputCheck{}, unknown: map[string]map[string]bool{},
@@ -919,20 +922,21 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 	if registryOverflow {
 		primary.markUnknown("projection", "authorized root registry exceeded its bounded snapshot budget")
 	}
-	rootMapForAudit := func() (map[string]string, map[string]bool, bool) {
+	// The final audit needs the original source, not the state of the consumer.
+	auditRoot, auditFiles := base.Root, FilesOrNative(base.FS)
+	op.currentRoots = func() (map[string]string, map[string]bool, bool) {
 		currentResolver := resolver
 		currentProject := project
 		if fromEnvironment {
 			var err error
-			currentResolver, currentProject, err = EnvironmentArtifactResolverIn(FilesOrNative(base.FS), base.Root, "")
+			currentResolver, currentProject, err = EnvironmentArtifactResolverIn(auditFiles, auditRoot, "")
 			if err != nil {
 				return map[string]string{}, map[string]bool{}, true
 			}
 			currentResolver.governanceDepthLimit = 8
 		}
-		return authorizedRootRegistrySnapshot(currentResolver.Roots, base.Root, currentProject, currentResolver.Authorize, nil)
+		return authorizedRootRegistrySnapshot(currentResolver.Roots, auditRoot, currentProject, currentResolver.Authorize, nil)
 	}
-	op.currentRoots = rootMapForAudit
 	mainRoot, mainErr := filepath.Abs(base.Root)
 	if mainErr == nil {
 		mainRoot = filepath.Clean(mainRoot)
@@ -943,7 +947,7 @@ func beginGovernanceReadView(s Store, allowMissingPrimaryRevision ...bool) (Stor
 	if project != "" {
 		op.indexPins[project] = primaryPin
 	}
-	op.roots = []*governanceReadViewRoot{{project: project, root: mainRoot, revision: "", indexGeneration: "legacy", indexPin: primaryPin, store: base, view: primary, producers: map[string]bool{"projection": true}}}
+	op.roots = []*governanceReadViewRoot{{project: project, root: mainRoot, revision: "", indexGeneration: "legacy", indexPin: primaryPin, view: primary, producers: map[string]bool{"projection": true}}}
 	primaryRevision, revisionErr := op.capture(mainRoot, "projection", "rev-parse", "--verify", "HEAD")
 	op.roots[0].revision = strings.TrimSpace(string(primaryRevision))
 	if revisionErr != nil || op.roots[0].revision == "" {
@@ -3185,20 +3189,4 @@ func openGovernanceInput(base Files, name string) (fs.File, error) {
 		return f, nil
 	}
 	return base.Open(name)
-}
-
-type indexObservation struct {
-	readIndexGeneration func() IndexGenerationView
-	root                string
-	files               Files
-	indexPin            *IndexGenerationView
-}
-
-func indexObservationFor(s Store) indexObservation {
-	return indexObservation{
-		readIndexGeneration: IndexReads(s).ReadIndexGeneration,
-		root:                s.Root,
-		files:               FilesOrNative(s.FS),
-		indexPin:            s.capture.snapshots.index,
-	}
 }

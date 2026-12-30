@@ -863,7 +863,7 @@ type ownershipCatalogue struct {
 func Needs(s Store) SpecNeeds {
 	return SpecNeeds{snapshot: func() ownershipCatalogue {
 		current := withSpecSnapshot(s)
-		reader := listedReader(FilesOrNative(current.FS), current.Root, reviewReaderFor(current).observeReviewSpecBody)
+		reader := listedReader(FilesOrNative(current.FS), current.Root, reviewReaderFor(current.Root, current.FS, current.capture.view, current.Federation).observeReviewSpecBody)
 		return ownershipCatalogue{
 			root: current.Root, audit: Changes(current), discover: SpecDiscoveryFor(current).discoverSpecs,
 			lookup: SpecDiscoveryFor(current).SpecLookup, read: func(sp Spec) (*Spec, error) { return reader.Read(sp, nil) },

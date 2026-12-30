@@ -3,8 +3,7 @@ package pose
 // SpecDiscoveryReader binds a catalogue to one read operation. Prepare on
 // entry so retaining the reader never extends a retired view's lifetime.
 type SpecDiscoveryReader struct {
-	root       string
-	files      Files
+	specFileSource
 	reviewView *reviewOperationView
 	specs      *specSnapshot
 	prepare    func() (SpecDiscoveryReader, error)
@@ -16,7 +15,7 @@ type SpecDiscoveryReader struct {
 func SpecDiscoveryFor(s Store) SpecDiscoveryReader {
 	catalogue := Specs(s)
 	return SpecDiscoveryReader{
-		root: s.Root, files: FilesOrNative(s.FS), reviewView: s.capture.view, specs: s.capture.snapshots.specs,
+		specFileSource: specFileSource{s.Root, FilesOrNative(s.FS)}, reviewView: s.capture.view, specs: s.capture.snapshots.specs,
 		prepare: func() (SpecDiscoveryReader, error) {
 			v, err := prepareReviewOperationRead(s)
 			if err != nil {
@@ -27,4 +26,11 @@ func SpecDiscoveryFor(s Store) SpecDiscoveryReader {
 		snapshot: func() SpecDiscoveryReader { return SpecDiscoveryFor(withSpecSnapshot(s)) },
 		list:     catalogue.List, spec: catalogue.Get,
 	}
+}
+
+// Catalogue scans need only the bound filesystem. In particular, their
+// method values must not retain the discovery callbacks that reopen a Store.
+type specFileSource struct {
+	root  string
+	files Files
 }
