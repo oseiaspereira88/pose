@@ -56,22 +56,8 @@ func TestAFreeLockStillAsksItsOwnProject(t *testing.T) {
 // retention passed it goes, and a run continued, or not resumable, keeps
 // nothing.
 func TestAResumableRunKeepsItsRuntimeForTheRetention(t *testing.T) {
-	s := ProjectRead{Root: t.TempDir()}
-	a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, attemptLedgerPlan(), time.Now())
-	if err != nil {
-		t.Fatal(err)
-	}
-	attempt := a.AttemptID
-	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: attempt, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-12-14T00:00:00Z", EndedAt: "2026-12-14T00:00:01Z", Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Cause: ReviewInterruptionNoFinal, Resumable: true}, SessionDigest: "sha256:session", TreeDigest: "sha256:tree", PartialDigest: digestBytes(nil)}, nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := finishDelegatedReviewAttempt(s.Root, a, run); err != nil {
-		t.Fatal(err)
-	}
-	if runs, lost, err := ReviewRuns(s).ReadReviewRuns(""); err != nil || len(lost) > 0 || len(runs) != 1 {
-		t.Fatalf("fixture: the history is not whole: %v %v", lost, err)
-	}
+	s, run := interruptedRuntimeFixture(t)
+	attempt := run.AttemptID
 	tmp := t.TempDir()
 	dir := round38DeadRuntime(t, tmp, attempt, s.Root, time.Hour)
 	reason := ""
@@ -179,5 +165,55 @@ func TestAResumableRuntimeKeepsItsOwnersRetention(t *testing.T) {
 	}
 	if got, _ := judge(math.MaxInt); got != LeftoverKeep {
 		t.Fatalf("F16: an unbounded retention collected a resumable runtime by age: %s", got)
+	}
+}
+
+func interruptedRuntimeFixture(t *testing.T) (ProjectRead, ReviewRun) {
+	t.Helper()
+	s := ProjectRead{Root: t.TempDir()}
+	a, err := reserveDelegatedReviewAttempt(s.Root, attemptLedgerFor(s).reviewAttemptAdmission, attemptLedgerPlan(), time.Now())
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, AttemptID: a.AttemptID, Reason: a.Reason, Scope: "spec:alpha", BundleID: "rvb-ledger", BundleDigest: "sha256:bundle", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-12-14T00:00:00Z", EndedAt: "2026-12-14T00:00:01Z", Status: ReviewRunInterrupted, Interruption: &ReviewInterruption{Cause: ReviewInterruptionNoFinal, Resumable: true}, SessionDigest: "sha256:session", TreeDigest: "sha256:tree", PartialDigest: digestBytes(nil)}, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := finishDelegatedReviewAttempt(s.Root, a, run); err != nil {
+		t.Fatal(err)
+	}
+	if runs, lost, err := ReviewRuns(s).ReadReviewRuns(""); err != nil || len(lost) > 0 || len(runs) != 1 {
+		t.Fatalf("fixture: the history is not whole: %v %v", lost, err)
+	}
+	return s, run
+}
+
+func TestStorageResiduePendingContinuation(t *testing.T) {
+	s, run := interruptedRuntimeFixture(t)
+	tmp := t.TempDir()
+	dir := round38DeadRuntime(t, tmp, run.AttemptID, s.Root, 120*time.Hour)
+	scan := func() Leftover {
+		result, err := ScanLeftoversFor(s.Root, tmp, 72, time.Now())
+		if err != nil || len(result.Entries) != 1 {
+			t.Fatal(err, result)
+		}
+		return result.Entries[0]
+	}
+	old := scan()
+	if old.Decision != LeftoverCollect {
+		t.Fatal(old.Reason)
+	}
+	if err := claimReviewContinuation(s.Root, run, time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if got := scan(); got.Decision != LeftoverKeep {
+		t.Error("pending claim ignored after retention", got.Reason)
+	}
+	if err := RemoveLeftover(tmp, old); err == nil {
+		t.Fatal("removed runtime with a new pending claim")
+	}
+	if _, err := os.Stat(filepath.Join(dir, "output.txt")); err != nil {
+		t.Fatal(err)
 	}
 }

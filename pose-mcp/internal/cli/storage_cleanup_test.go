@@ -187,6 +187,10 @@ func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
 		}
 		return p
 	}
+	var plan bytes.Buffer
+	if cmdClosePlan(root, []string{cp.Scope, "--plan"}, &plan, &plan) != 0 || !bytes.Contains(plan.Bytes(), []byte("pose storage cleanup --select "+args[2])) || bytes.Contains(plan.Bytes(), []byte("--resume continues")) {
+		t.Fatal(plan.String())
+	}
 	p := run()
 	if p.Action != "quarantine" {
 		t.Fatal(p)
@@ -222,5 +226,87 @@ func TestStorageCleanupTerminalCheckpoint(t *testing.T) {
 	checkLog(recovery, "restored")
 	if got.Action != "restored" || pose.Checkpoints(s).InspectCloseoutCheckpoint(cp.Scope).State != pose.CheckpointValid {
 		t.Fatal(got)
+	}
+}
+
+func TestStorageCleanupDiagnosticConflict(t *testing.T) {
+	dir := t.TempDir()
+	cache, err := os.OpenRoot(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cache.Close()
+	name := filepath.Join(dir, "storage-cleanup-last.json")
+	first := cleanupDiagnostic(cache, pose.CleanupPlan{Digest: "first"})
+	second := cleanupDiagnostic(cache, pose.CleanupPlan{Digest: "second"})
+	if err = first("started"); err != nil {
+		t.Fatal(err)
+	}
+	if err = second("started"); err != nil {
+		t.Fatal(err)
+	}
+	if err = first("unconfirmed"); err == nil {
+		t.Fatal("overwrote next writer")
+	}
+	if err = os.Link(name, name+".session"); err != nil {
+		t.Fatal(err)
+	}
+	if err = second("confirmed"); err == nil {
+		t.Fatal("replaced shared diagnostic")
+	}
+	raw, err := os.ReadFile(name)
+	if err != nil || !bytes.Contains(raw, []byte("second")) {
+		t.Fatal("lost current diagnostic", err)
+	}
+}
+
+// Only synthetic records are touched. Recompute both public verifiers
+// without the checkpoint and compare the immutable evidence and follow-up.
+func TestStorageResidueOctoberEquivalence(t *testing.T) {
+	for _, day := range []string{"2026-10-12", "2026-10-23"} {
+		t.Run(day, func(t *testing.T) {
+			root, base, head := artifactGitFixture(t)
+			const spec = ".pose/specs/alpha/spec.md"
+			const body = "---\nslug: alpha\nstatus: done\ncreated_at: 2026-07-01\ncompleted_at: 2026-10-24\n---\n# Spec: alpha\n\n## 2. Requirements\n- R1: preserve history.\n\n## 3. Technical Plan\n\n### Artifacts\n- modified: internal/core.go\n- created: internal/new.go\n\n## 7. Final Report\n\n### Follow-ups\n\n- [open] Retain historical evidence (owner:@core crit:low review:2099-01-01)\n"
+			writeArtifactTestFile(t, root, spec, body)
+			artifactGit(t, root, "add", spec)
+			artifactGit(t, root, "commit", "-qm", "close fixture")
+			store := pose.ProjectRead{Root: root}
+			cp := pose.CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: day + "T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+			if err := pose.Checkpoints(store).WriteCloseoutCheckpoint(cp); err != nil {
+				t.Fatal(err)
+			}
+			verify := func() [2]string {
+				t.Helper()
+				var out, diag bytes.Buffer
+				var state pose.CloseoutState
+				if cmdCloseoutCheck(root, []string{cp.Scope, "--json"}, &out, &diag) != 0 || json.Unmarshal(out.Bytes(), &state) != nil || !state.Terminal || !state.LifecycleDone {
+					t.Fatalf("closeout: %.500s %.300s", out.String(), diag.String())
+				}
+				out.Reset()
+				var graph pose.DeliveryIntegrityGraph
+				if cmdArtifactCheck(root, []string{"--spec", "alpha", "--from", base, "--to", head, "--strict", "--json"}, &out, &diag) != 0 || json.Unmarshal(out.Bytes(), &graph) != nil || len(graph.ChangeSets) != 1 || graph.ChangeSets[0].DiffDigest == "" {
+					t.Fatalf("artifact: %.500s %.300s", out.String(), diag.String())
+				}
+				if got, err := os.ReadFile(filepath.Join(root, spec)); err != nil || string(got) != body {
+					t.Fatal("follow-up changed", err)
+				}
+				return [2]string{state.ScopeDigest, graph.ChangeSets[0].DiffDigest}
+			}
+			before := verify()
+			sel := pose.Checkpoints(store).InspectCloseoutCheckpoint(cp.Scope).Path
+			var out bytes.Buffer
+			var p pose.CleanupPlan
+			if cmdStorage(root, []string{"cleanup", "--select", sel, "--json"}, &out, &out) != 0 || json.Unmarshal(out.Bytes(), &p) != nil || p.Action != "quarantine" {
+				t.Fatal(out.String())
+			}
+			out.Reset()
+			if cmdStorage(root, []string{"cleanup", "--select", sel, "--apply", "--expect-plan", p.Digest, "--json"}, &out, &out) != 0 || pose.Checkpoints(store).InspectCloseoutCheckpoint(cp.Scope).State != pose.CheckpointAbsent {
+				t.Fatal(out.String())
+			}
+			if after := verify(); after != before {
+				t.Fatal("verification changed", before, after)
+			}
+		})
 	}
 }

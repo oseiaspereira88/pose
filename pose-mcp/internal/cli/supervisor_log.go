@@ -22,6 +22,7 @@ type supervisorLog struct {
 	out     *os.File
 	path    string
 	prefix  int
+	written int64
 	tail    []byte
 	next    int
 	skipped bool
@@ -62,7 +63,7 @@ func (l *supervisorLog) ownsLog() bool {
 		return false
 	}
 	opened, err := l.out.Stat()
-	return err == nil && os.SameFile(named, opened) && pose.ExclusiveResidueFile(l.out)
+	return err == nil && opened.Size() == l.written && os.SameFile(named, opened) && pose.ExclusiveResidueFile(l.out)
 }
 
 func (l *supervisorLog) Write(p []byte) (int, error) {
@@ -80,6 +81,7 @@ func (l *supervisorLog) Write(p []byte) (int, error) {
 		}
 		wrote, err := l.out.Write(p[:n])
 		l.prefix -= wrote
+		l.written += int64(wrote)
 		if err != nil {
 			return wrote, err
 		}
@@ -88,7 +90,7 @@ func (l *supervisorLog) Write(p []byte) (int, error) {
 		}
 		p = p[n:]
 	}
-	const size = supervisorLogLimit/2 - len(supervisorGap)
+	const size = supervisorLogLimit / 2
 	if len(l.tail) < size {
 		n := min(size-len(l.tail), len(p))
 		l.tail = append(l.tail, p[:n]...)
@@ -120,12 +122,29 @@ func (l *supervisorLog) finish() {
 		l.tail = nil
 		return
 	}
+	// Reserve the marker only when bytes were actually dropped.
+	// The oldest bytes can straddle the wrap point of the ring.
+	first, second := l.tail[l.next:], l.tail[:l.next]
 	if l.skipped {
-		_, _ = io.WriteString(l.out, supervisorGap)
+		skip := min(len(first), len(supervisorGap))
+		first, second = first[skip:], second[len(supervisorGap)-skip:]
 	}
-	_, _ = l.out.Write(l.tail[l.next:])
-	if l.next > 0 {
-		_, _ = l.out.Write(l.tail[:l.next])
+	defer func() { l.tail = nil }()
+	parts := [][]byte{first, second}
+	if l.skipped {
+		parts = append([][]byte{[]byte(supervisorGap)}, parts...)
 	}
-	l.tail = nil
+	for _, part := range parts {
+		if len(part) == 0 {
+			continue
+		}
+		if !l.ownsLog() {
+			return
+		}
+		n, err := l.out.Write(part)
+		l.written += int64(n)
+		if err != nil || n != len(part) {
+			return
+		}
+	}
 }

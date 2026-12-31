@@ -133,6 +133,14 @@ func cmdClosePlan(root string, args []string, stdout, stderr io.Writer) int {
 		switch read.State {
 		case posemodel.CheckpointAbsent:
 		case posemodel.CheckpointValid:
+			if read.Residue == "terminal" {
+				out.Field("closeout_plan.checkpoint_next_action", checkpointRecoveryPreview(read.Path))
+				break
+			}
+			if read.Residue == "in-use" || read.Residue == "invalid" {
+				out.Field("closeout_plan.checkpoint_next_action", "preserve the checkpoint and recheck ownership and references before retrying")
+				break
+			}
 			out.Field("closeout_plan.interrupted", fmt.Sprintf("an apply started %s completed %s; --resume continues", read.Checkpoint.StartedAt, strings.Join(read.Checkpoint.Completed, ",")))
 			if lost := checkpointNotReflected(*read.Checkpoint, plan); len(lost) > 0 {
 				out.Field("closeout_plan.checkpoint", "the checkpoint records "+strings.Join(lost, ",")+" as completed and the repository does not reflect them; --resume refuses, `--apply --digest "+plan.Digest+"` applies this plan as a new run")
@@ -425,6 +433,10 @@ func checkpointNotReflected(cp posemodel.CloseoutCheckpoint, plan posemodel.Clos
 	return lost
 }
 
+func checkpointRecoveryPreview(path string) string {
+	return "preserve the checkpoint and preview recovery with `pose storage cleanup --select " + path + " --json`"
+}
+
 // checkpointNextAction is the supported next step for a checkpoint that does
 // not read: it is inspected and removed by a person, never by the engine.
 func checkpointNextAction(read posemodel.CloseoutCheckpointRead) string {
@@ -593,7 +605,7 @@ func stopOnUnstableInputs(checkpoints posemodel.CheckpointService, ref, resume s
 	result.Fail(posemodel.OutcomeBlocked, step, "terminal-verification-unstable-inputs", reason)
 	result.Resumable = true
 	if kept != "" {
-		result.NextAction = "the lifecycle is done and the repository carries the state; the checkpoint of this stop could not be removed (" + kept + "): remove .pose/closeout-plans/" + strings.ReplaceAll(strings.ReplaceAll(ref, ":", "-"), "/", "-") + ".json by hand, it is not progress. Then verify again with `pose closeout-check " + ref + "` or " + resume
+		result.NextAction = "the checkpoint could not be removed. Preserve it and verify again with `pose closeout-check " + ref + "` or " + resume
 		return *result
 	}
 	result.NextAction = "the lifecycle is done and the repository carries the state; no checkpoint is kept for this stop. Verify again with `pose closeout-check " + ref + "` or " + resume
@@ -880,7 +892,7 @@ func applyClosePlanGuarded(root string, store posemodel.ProjectRead, ref, mode, 
 		return result
 	}
 	if err := posemodel.Checkpoints(store).ClearOwnedCloseoutCheckpoint(checkpoint); err != nil {
-		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the checkpoint of the finished run was not removed: " + err.Error() + "; preserve the record and retry verification with `pose closeout-check " + ref + "` before planning recovery"})
+		result.Unconfirmed = append(result.Unconfirmed, posemodel.OperationUncertain{Step: "checkpoint", Reason: "the checkpoint of the finished run was not removed: " + err.Error() + ". " + checkpointRecoveryPreview(posemodel.Checkpoints(store).InspectCloseoutCheckpoint(ref).Path)})
 	}
 	if !ran {
 		// No operation step ran; the plan carries its readonly verification.

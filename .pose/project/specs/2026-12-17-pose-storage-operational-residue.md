@@ -40,6 +40,15 @@ Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas 
 Unificar sinais do closeout, do supervisor e do coletor de temporários com a decisão de posicionamento privado. Separar a remoção que pertence ao próprio produtor da triagem retrospectiva.
 
 ### Artifacts
+- modified: .pose/governance/validation-matrix.json
+- modified: pose-mcp/internal/cli/closeout_unstable_inputs_test.go
+- modified: pose-mcp/internal/cli/storage_cleanup.go
+- modified: pose-mcp/internal/cli/storage_cleanup_test.go
+- modified: pose-mcp/internal/pose/housekeeping.go
+- modified: pose-mcp/internal/pose/housekeeping_round36_linux_test.go
+- modified: pose-mcp/internal/pose/housekeeping_round38_test.go
+- modified: pose-mcp/internal/pose/storage_maintenance.go
+- modified: pose-mcp/internal/pose/storage_maintenance_test.go
 - modified: pose-mcp/internal/pose/activity.go
 - modified: pose-mcp/internal/pose/activity_test.go
 - modified: pose-mcp/internal/cli/publish.go
@@ -63,7 +72,7 @@ Unificar sinais do closeout, do supervisor e do coletor de temporários com a de
 
 ## 4. Tasks
 
-- [ ] Criar fixtures dos checkpoints e das sessões.
+- [x] Criar fixtures dos checkpoints e das sessões.
 - [x] Integrar finalização e detecção de sobras.
 - [x] Verificar que um crash não altera a conclusão.
 
@@ -82,11 +91,19 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 ### Requirement trace
 
 - R1 [satisfied] test:TestStorageResidueCheckpoint
-- R2 [deferred-integration: recuperação e falhas de publicação cobertas em fixture, falta ensaio nativo Windows] test:TestStorageResidueCheckpoint test:TestStorageResidueRecovery test:TestStorageResiduePublishFailure test:TestStorageResidueProcessInterruption
-- R3 [deferred-integration: rotação no descritor novo verificada em Linux, falta exercitar todos os produtores e plataformas] test:TestSupervisorLogRotation test:TestSupervisorLogReplacedWhileBuffered test:TestValidationScratchReplacedDuringRotation test:TestSupervisorLogSharedFile
-- R4 [deferred-integration: recuperação sob trava em fixtures, sem autorização para limpeza retrospectiva] test:TestStorageResidueCheckpoint test:TestStorageResidueCleanupPreview
+- R2 [deferred-integration: falta execução nativa Windows da recuperação e da sincronização de diretórios] test:TestStorageResidueCheckpoint test:TestStorageResidueRecovery test:TestStorageResiduePublishFailure test:TestStorageResidueProcessInterruption test:TestStorageResidueQuarantineProcessInterruption test:TestStorageResidueConcurrentRecovery test:TestStorageResidueIdenticalReplacement test:TestStorageResidueUnstableStopPreservesSharedRecord test:TestStorageResidueReplayAfterRevisionChange
+- R3 [deferred-integration: faltam execução nativa Windows e macOS e despacho em cadeia de diretórios confiável] test:TestSupervisorLogRotation test:TestSupervisorLogReplacedWhileBuffered test:TestSupervisorLogSharedFile test:TestSupervisorLogNoUnsafeFallback test:TestSupervisorLogExactLimit test:TestValidationScratchRotation test:TestValidationScratchReplacedDuringRotation test:TestValidationScratchPrivateUntilFinish test:TestActivityRotationCountsSeparator test:TestActivityRotationProtectsPriorGeneration test:TestStorageCleanupDiagnosticConflict test:TestMaintenanceDiagnosticShared test:TestStorageResidueSessionOwner test:TestStorageResiduePendingContinuation test:TestAContinuedRoundKeepsThePredecessorsRuntime test:TestStorageInventoryCensus test:TestStorageReadOnlyCLI test:TestReviewPrivatePlacement
+- R4 [satisfied] test:TestStorageResidueCleanupPreview test:TestStorageCleanupTerminalCheckpoint test:TestStorageResidueOctoberEquivalence test:TestStorageResiduePlannedRecovery test:TestStorageResidueRestore
 
 ### Execution log
+
+2026-12-31 · Qualificação da 11.07. O check da matriz passou em 59 testes. Passaram as seleções de 90 testes com e sem -race, de 64 testes de manutenção, atividade e arquitetura e duas rodadas adicionais com -race nas fixtures de outubro. Há sobreposição entre as seleções. Passaram go vet ./..., build Linux, lint estrito com --ready-check e compilação dos testes de pose e cli para windows/amd64 e darwin/amd64. TestDetachedRunHandsBackOnce e TestADetachedRunThatCannotHandBackDoesNotRun passaram. TestADetachedRunReadsTheCallersFiles recusou o ancestral / pertencente a outro usuário. O teste nativo requer diretórios confiáveis.
+
+2026-12-31 · Continuidade 15 sobre 373192af1. R1 e R2. A troca por arquivo de bytes idênticos durante a verificação reproduziu uma remoção indevida. O produtor mantém o descritor original aberto e confere a identidade novamente antes da remoção sob trava. Um segundo processo encontrou a trava ocupada. Após liberação, duas chamadas com o mesmo plano concluíram sem repetir o efeito. Uma parada por instabilidade preserva o registro compartilhado. A CLI orienta a prévia de recuperação quando o checkpoint já é terminal.
+
+2026-12-31 · R3. Reproduzidos truncamento prematuro, escrita direta em log compartilhado, diagnóstico publicado após perder privacidade, substituição de geração compartilhada, excesso de um byte ao separar linha parcial e conclusão atrasada sobre diagnóstico de outro produtor. A fixture de identidade reteve sessões de máquina desconhecida ou divergente. Uma continuação pendente em runtime de 120 horas era coletada após 72 horas. Agora a varredura e a remoção sob trava conferem a pendência. O check storage-operational-residue-integration registra a seleção de regressão na matriz.
+
+2026-12-31 · R4. Em repositórios temporários para 12 e 23 de outubro, a prévia identificou candidatos distintos. Antes e após a quarentena, closeout-check confirmou o término e artifact-check estrito verificou o mesmo conjunto de mudanças. Digest do escopo, digest do diff e bytes da spec com o follow-up permaneceram iguais. A autorização para expurgar dados reais não integra R4. Nenhum checkpoint histórico real foi movido.
 
 2026-12-28 · Continuidade 13. O diário de atividades rejeita vínculos físicos adicionais detectáveis antes da rotação e no descritor aberto. Reconferência de identidade antes do append. Testes Activity e LogRotat passaram, incluindo tamanhos normal, de rotação e excessivo. Cobertura nativa Windows pendente. Evidências e limites em knowledge:pose-continuation-13.
 
@@ -111,4 +128,13 @@ Execute `pose lint-spec pose-storage-operational-residue --strict --ready-check`
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+A observação, a recuperação, a quarentena e a restauração de checkpoints compartilham a verificação de término. O registro privado permanece local. O inventário mostra apenas totais por classe.
+
+| Produtor | Limite e término |
+|---|---|
+| Supervisor destacado | 1 MiB por invocação. Preserva o prefixo e publica a cauda no término sob identidade exclusiva. |
+| Validação de publicação | Segmentos privados de 1 MiB. Mantém a saída completa em falha e remove os segmentos próprios no sucesso. |
+| Atividade local | Rotação sob trava a 4 MiB incluindo a quebra de linha de recuperação. Protege a geração anterior compartilhada e preserva material excedente para inspeção. |
+| Limpeza e manutenção | Um diagnóstico de até 4 KiB por produtor. Escrita condicional, com verificação de propriedade e recusa de vínculos compartilhados. |
+
+O histórico de uso mensal, os vereditos, as trilhas de auditoria, as transcrições e os recibos possuem contratos próprios de leitura e preservação. Não são descartados como logs de diagnóstico. O nome legado pose-validate.log permanece protegido. A operação local não autoriza expurgo retrospectivo. As garantias de concorrência exigem cooperação com as travas. A qualificação nativa e a revisão independente permanecem pendentes.

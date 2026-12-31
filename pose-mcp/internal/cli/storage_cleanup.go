@@ -122,6 +122,7 @@ func cmdStorageCleanup(root string, args []string, stdout, stderr io.Writer) int
 
 func cleanupDiagnostic(cache *os.Root, p pose.CleanupPlan) func(string) error {
 	started := core.SystemClock().Now().UTC()
+	var startedRecord []byte
 	log := func(state string) error {
 		// A single rotating diagnostic, never used for replay. The relocation
 		// journal and its guard are authoritative and retained separately.
@@ -137,7 +138,12 @@ func cleanupDiagnostic(cache *os.Root, p pose.CleanupPlan) func(string) error {
 		if err != nil {
 			return err
 		}
-		return pose.PublishIn(cache, "storage-cleanup-last.json", append(data, '\n'), 0600)
+		data = append(data, '\n')
+		if err := pose.PublishCleanupDiagnostic(cache, data, startedRecord); err != nil {
+			return err
+		}
+		startedRecord = data
+		return nil
 	}
 	return log
 }

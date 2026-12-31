@@ -188,3 +188,55 @@ func TestActivityRefusesAliasedGeneration(t *testing.T) {
 		}
 	}
 }
+
+func TestActivityRotationProtectsPriorGeneration(t *testing.T) {
+	for _, suffix := range []string{".1", ".overgrown"} {
+		t.Run(suffix, func(t *testing.T) {
+			dir := t.TempDir()
+			name := filepath.Join(dir, activityJournalName)
+			if err := os.WriteFile(name, nil, 0600); err != nil {
+				t.Fatal(err)
+			}
+			size := int64(activityJournalMaxBytes)
+			if suffix == ".overgrown" {
+				size = activityReadMaxBytes + 1
+			}
+			if err := os.Truncate(name, size); err != nil {
+				t.Fatal(err)
+			}
+			prior := name + suffix
+			if err := os.WriteFile(prior, []byte("kept"), 0600); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.Link(prior, filepath.Join(dir, "session")); err != nil {
+				t.Fatal(err)
+			}
+			if err := appendActivityLine(name, []byte("{}\n")); err == nil {
+				t.Fatal("replaced shared prior generation")
+			}
+			if got, err := os.ReadFile(prior); err != nil || string(got) != "kept" {
+				t.Fatal("changed prior", err)
+			}
+			if info, err := os.Stat(name); err != nil || info.Size() != size {
+				t.Fatal("changed active", err)
+			}
+		})
+	}
+}
+
+func TestActivityRotationCountsSeparator(t *testing.T) {
+	path := filepath.Join(t.TempDir(), activityJournalName)
+	if err := os.WriteFile(path, nil, 0600); err != nil {
+		t.Fatal(err)
+	}
+	line := []byte("{}\n")
+	if err := os.Truncate(path, activityJournalMaxBytes-int64(len(line))); err != nil {
+		t.Fatal(err)
+	}
+	if err := appendActivityLine(path, line); err != nil {
+		t.Fatal(err)
+	}
+	if got, err := os.ReadFile(path); err != nil || string(got) != string(line) {
+		t.Fatal("partial tail exceeded rotation bound", len(got), err)
+	}
+}

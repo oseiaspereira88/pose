@@ -171,3 +171,20 @@ func TestValidationScratchReplacedDuringRotation(t *testing.T) {
 		}
 	}
 }
+
+func TestValidationScratchPrivateUntilFinish(t *testing.T) {
+	root := newGitRepo(t)
+	v := publishValidationRecord(root)
+	if v == nil {
+		t.Fatal("missing writer")
+	}
+	if _, err := v.Write([]byte("private")); err != nil {
+		t.Fatal(err)
+	}
+	if err := v.file.Chmod(0644); err != nil {
+		t.Fatal(err)
+	}
+	if name := v.finish(true); name != "" {
+		t.Fatal("published after privacy loss")
+	}
+}

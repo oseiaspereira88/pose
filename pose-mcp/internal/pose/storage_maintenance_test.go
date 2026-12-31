@@ -244,3 +244,26 @@ func TestMaintenanceRecheck(t *testing.T) {
 		})
 	}
 }
+
+func TestMaintenanceDiagnosticShared(t *testing.T) {
+	root := t.TempDir()
+	r, err := BeginMaintenance(root)
+	if err != nil || r == nil {
+		t.Fatal(err)
+	}
+	if err := r.cache.WriteFile(maintenanceState, []byte("{}"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := r.cache.Link(maintenanceState, "session"); err != nil {
+		t.Fatal(err)
+	}
+	var result AutoCleanup
+	r.Finish(&result)
+	if result.Note == "" {
+		t.Fatal("silent replacement")
+	}
+	raw, err := os.ReadFile(InstancePath(root, "cache/"+maintenanceState))
+	if err != nil || string(raw) != "{}" {
+		t.Fatal("changed shared diagnostic", err)
+	}
+}

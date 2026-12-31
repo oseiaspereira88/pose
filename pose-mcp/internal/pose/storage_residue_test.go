@@ -580,3 +580,70 @@ func TestCheckpointServiceRejectsReleasedGuard(t *testing.T) {
 		t.Fatalf("checkpoint after release: %v", got.State)
 	}
 }
+
+func TestStorageResidueIdenticalReplacement(t *testing.T) {
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	svc := Checkpoints(s)
+	if err := svc.WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	name := closeoutCheckpointPath(root, cp.Scope)
+	raw, err := os.ReadFile(name)
+	if err != nil {
+		t.Fatal(err)
+	}
+	swapped := false
+	err = clearOwnedCheckpointChecked(svc, cp, func() error {
+		if err := os.Rename(name, name+".old"); err != nil {
+			return err
+		}
+		swapped = true
+		return os.WriteFile(name, raw, 0600)
+	})
+	if !swapped || !errors.Is(err, ErrInstanceFileChanged) || !sameCheckpoint(svc.InspectCloseoutCheckpoint(cp.Scope), cp) {
+		t.Fatal("removed replacement or missed change", err)
+	}
+}
+
+func TestStorageResidueConcurrentRecovery(t *testing.T) {
+	if root := os.Getenv("POSE_TEST_RESIDUE_CONTENDER"); root != "" {
+		err := RecoverStorageCheckpoint(t.Context(), ProjectRead{Root: root}, os.Getenv("POSE_TEST_RESIDUE_PATH"), os.Getenv("POSE_TEST_RESIDUE_DIGEST"))
+		if !errors.Is(err, ErrGovernanceWriteGuardBusy) {
+			t.Fatalf("unlocked recovery: %v", err)
+		}
+		return
+	}
+	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
+	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-23T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
+	if err := Checkpoints(s).WriteCloseoutCheckpoint(cp); err != nil {
+		t.Fatal(err)
+	}
+	path := Checkpoints(s).InspectCloseoutCheckpoint(cp.Scope).Path
+	plan, err := PlanStorageCleanup(t.Context(), root, path, time.Now())
+	if err != nil || plan.Action != "quarantine" {
+		t.Fatal(plan, err)
+	}
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	err = withGovernanceWriteGuard(s, "test", func(ProjectRead) error {
+		ctx, cancel := context.WithTimeout(t.Context(), 30*time.Second)
+		defer cancel()
+		cmd := exec.CommandContext(ctx, exe, "-test.run=^TestStorageResidueConcurrentRecovery$")
+		cmd.Env = append(os.Environ(), "POSE_TEST_RESIDUE_CONTENDER="+root, "POSE_TEST_RESIDUE_PATH="+path, "POSE_TEST_RESIDUE_DIGEST="+plan.Digest)
+		if out, err := cmd.CombinedOutput(); err != nil {
+			t.Fatalf("%v %.400s", err, out)
+		}
+		return nil
+	})
+	if err != nil || !sameCheckpoint(Checkpoints(s).InspectCloseoutCheckpoint(cp.Scope), cp) {
+		t.Fatal("changed while locked", err)
+	}
+	for range 2 {
+		if err := RecoverStorageCheckpoint(t.Context(), s, path, plan.Digest); err != nil {
+			t.Fatal(err)
+		}
+	}
+}

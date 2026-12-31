@@ -796,6 +796,15 @@ func writeCloseoutCheckpoint(projectRoot string, sourceFS Files, cp CloseoutChec
 // behind silently. The directory is removed only when it is empty.
 func (s CheckpointService) ClearCloseoutCheckpoint(ref string) error {
 	return s.guard("closeout.checkpoint.clear", func(guarded CheckpointService) error {
+		// A stop on unstable inputs may retire an old checkpoint, but
+		// must never unlink a foreign, malformed or shared record.
+		read := inspectCloseoutCheckpoint(guarded.root, ref, true)
+		if read.State == CheckpointAbsent {
+			return nil
+		}
+		if read.State != CheckpointValid || !checkpointReferencesMatch(guarded.root, *read.Checkpoint) || !sameCheckpoint(inspectCloseoutCheckpoint(guarded.root, ref, true), *read.Checkpoint) {
+			return ErrInstanceFileChanged
+		}
 		return clearCloseoutCheckpoint(guarded.root, guarded.files, ref)
 	})
 }
