@@ -74,9 +74,22 @@ func TestThePopulatedCollectorForwardsTheBypass(t *testing.T) {
 	if code, out := runPose(t, root, "index"); code != 0 || alpha() != before {
 		t.Fatalf("ISB12TraceGap: pose index read a patch it could reuse: %d %q %.1500s", code, alpha(), out)
 	}
-	// Under --no-reuse the collector reads the patch, cannot, and the set
-	// it could not render is not published with the old digest.
-	if code, out := runPose(t, root, "index", "--no-reuse"); alpha() == before {
-		t.Fatalf("ISB12TraceGap: pose index --no-reuse kept the reused digest: %d %.1500s", code, out)
+	// A forced rebuild must read the broken patch and fail atomically.
+	// The last published generation must remain readable and unchanged.
+	generation := func() string {
+		t.Helper()
+		data, err := os.ReadFile(posemodel.InstancePath(root, "indexes/generation.json"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return string(data)
+	}
+	previous := generation()
+	code, out := runPose(t, root, "index", "--no-reuse")
+	if generation() != previous {
+		t.Fatal("ISB12TraceGap: failed rebuild changed the generation descriptor")
+	}
+	if code == 0 || !strings.Contains(out, "patch stream failed") || !strings.Contains(out, "spec alpha") || alpha() != before {
+		t.Fatalf("ISB12TraceGap: expected a patch failure with the previous publication intact: %d %.1500s", code, out)
 	}
 }

@@ -13,7 +13,7 @@ import (
 
 func TestReviewPrivatePlacement(t *testing.T) {
 	root := layoutFixture(t)
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	git := func(args ...string) string { return runStateTestGit(t, root, args...) }
 	for _, name := range []string{".gitignore", ".gitattributes"} {
 		raw, err := os.ReadFile(filepath.Join("..", "..", "..", name))
@@ -101,7 +101,7 @@ func TestReviewPrivatePlacement(t *testing.T) {
 func TestReviewPrivatePlacementAccess(t *testing.T) {
 	for _, problem := range []string{"mode", "directory", "ignore", "alias", "symlink", "swap"} {
 		t.Run(problem, func(t *testing.T) {
-			s := Store{Root: t.TempDir()}
+			s := ProjectRead{Root: t.TempDir()}
 			digest, err := saveReviewSession(s.Root, "synthetic")
 			if err != nil {
 				t.Fatal(err)
@@ -156,7 +156,7 @@ func TestReviewPrivatePlacementAccess(t *testing.T) {
 }
 
 func TestReviewPrivatePlacementConcurrent(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	var wg sync.WaitGroup
 	for range 8 {
 		wg.Go(func() {

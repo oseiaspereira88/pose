@@ -24,7 +24,7 @@ func TestReviewRequestIsFulfilledOverTheCLI(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &opened) != nil || opened.Request.Kind != posemodel.ActionDelegatedReview || opened.State != posemodel.ActionStateOpen {
 		t.Fatalf("request: %d %s", code, out)
 	}
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, bundleID, draftPath)
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)
@@ -130,10 +130,10 @@ func TestDelegateRunsWhatTheRequestAsks(t *testing.T) {
 	if code != 0 || !strings.Contains(out+errOut, "is not fulfilled: the engine recorded no conclusion") {
 		t.Fatalf("the request's run: %d %s %s", code, out, errOut)
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	view, _ := posemodel.ActionHistoryFor(store).LoadActionRequest(opened.Request.ID)
 	var stdout, stderr strings.Builder
-	delegateEscalateRefusal(store, &view, &posemodel.DelegationRefusal{Code: posemodel.DelegationReasonBudgetExhausted, Err: os.ErrPermission}, false, &stdout, &stderr)
+	delegateEscalateRefusal(posemodel.DelegationFor(store), &view, &posemodel.DelegationRefusal{Code: posemodel.DelegationReasonBudgetExhausted, Err: os.ErrPermission}, false, &stdout, &stderr)
 	if !strings.Contains(stdout.String()+stderr.String(), "asked of a person: act-") {
 		t.Fatalf("a spent budget asked nobody: %s %s", stdout.String(), stderr.String())
 	}
@@ -163,7 +163,7 @@ func TestDelegatedReviewCIJourneyAsDocumented(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &opened) != nil {
 		t.Fatalf("request: %d %s", code, out)
 	}
-	writeRunConclusion(t, posemodel.Store{Root: root}, bundleID, draftPath)
+	writeRunConclusion(t, posemodel.ProjectRead{Root: root}, bundleID, draftPath)
 	ci := filepath.Join(t.TempDir(), "ci-checkout")
 	if out, err := exec.Command("cp", "-a", root, ci).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
@@ -201,7 +201,7 @@ func TestReviewRequestSupersedes(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &second) != nil || second.Request.Supersedes != first.Request.ID {
 		t.Fatalf("successor: %d %s", code, out)
 	}
-	if old, _ := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
+	if old, _ := posemodel.ActionHistoryFor(posemodel.ProjectRead{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
 		t.Fatalf("the predecessor was not retired: %s", old.State)
 	}
 }
@@ -228,7 +228,7 @@ func TestReviewRequestSupersedesWithARole(t *testing.T) {
 	if code, out := runPose(t, root, append(replace, "--role", "maintainer", "--apply")...); code != 0 {
 		t.Fatalf("a maintainer could not retire it: %d %s", code, out)
 	}
-	if old, _ := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
+	if old, _ := posemodel.ActionHistoryFor(posemodel.ProjectRead{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
 		t.Fatalf("the predecessor was not retired: %s", old.State)
 	}
 }
@@ -258,7 +258,7 @@ func TestReviewRequestReplacementByAPerson(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &doc) != nil || doc.Escalation == "" {
 		t.Fatalf("replacement: %d %s", code, out)
 	}
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	if old, _ := posemodel.ActionHistoryFor(s).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
 		t.Fatalf("the predecessor was not retired: %s", old.State)
 	}
@@ -288,7 +288,7 @@ func TestReviewRequestReplacementByAPersonWithARole(t *testing.T) {
 	if code, out := runPose(t, root, "review", "request", "spec:alpha", "--kind", "delegated-review", "--requested-by", "human:ada", "--role", "maintainer", "--supersedes", first.Request.ID, "--apply"); code != 0 {
 		t.Fatalf("replacement by role: %d %s", code, out)
 	}
-	if old, _ := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
+	if old, _ := posemodel.ActionHistoryFor(posemodel.ProjectRead{Root: root}).LoadActionRequest(first.Request.ID); old.State != posemodel.ActionStateSuperseded {
 		t.Fatalf("the predecessor was not retired: %s", old.State)
 	}
 }
@@ -354,7 +354,7 @@ func TestFulfilledPredecessorWithAPersonAlreadyAsked(t *testing.T) {
 	if code != 0 || json.Unmarshal([]byte(out), &p) != nil {
 		t.Fatalf("request: %d %s", code, out)
 	}
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	writeRunConclusion(t, s, bundleID, draftPath)
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)

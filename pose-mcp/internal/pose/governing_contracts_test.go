@@ -62,7 +62,7 @@ func TestBundleGovernedBySeparatesUnstampedFromUngoverned(t *testing.T) {
 // exemption requires. Without it every assertion below passes for the wrong
 // reason — the first version of this test did, and the mutation that should have
 // failed it did not.
-func doneScopeFixture(t *testing.T) (Store, ScopeRef, ReviewPolicy) {
+func doneScopeFixture(t *testing.T) (ProjectRead, ScopeRef, ReviewPolicy) {
 	t.Helper()
 	root := t.TempDir()
 	dir := filepath.Join(root, ".pose", "specs", "alpha")
@@ -73,7 +73,7 @@ func doneScopeFixture(t *testing.T) (Store, ScopeRef, ReviewPolicy) {
 		[]byte("---\nslug: alpha\nstatus: done\ncreated_at: 2026-08-15\n---\n\n# Spec: alpha\n\nwork\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	scope := ScopeRef{Kind: "spec", Slug: "alpha"}
 	// The adoption date is in the future, so the dated rule would exempt every
 	// review recorded so far. That is the edit the old mechanism could not

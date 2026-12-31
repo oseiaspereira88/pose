@@ -19,7 +19,8 @@ type IndexFederatedMaterial = idx.Material[Spec, Roadmap, ArtifactResolution, Fe
 // Store must carry the operation's authorized resolver when one has already
 // been established; it is reused unchanged except for the captured Files the
 // operation view supplies.
-func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) {
+func BuildIndexFederatedMaterialIn[S readInput](input S) (IndexFederatedMaterial, error) {
+	store := projectRead(input)
 	resolver := ArtifactResolver{}
 	project := store.Federation.ProjectID
 	if store.Federation.Resolver != nil {
@@ -103,7 +104,7 @@ func BuildIndexFederatedMaterialIn(store Store) (IndexFederatedMaterial, error) 
 
 // A local dependency contributes source status only. Consulting its receipt
 // would read the index whose inputs this collector is computing.
-func indexAcceptanceFor(store Store) AcceptanceReader {
+func indexAcceptanceFor(store ProjectRead) AcceptanceReader {
 	reader := AcceptanceFor(store)
 	reader.indexMaterial = true
 	return reader

@@ -13,7 +13,7 @@ import (
 )
 
 // Spec pose-action-answers-reverify-on-read.
-func replaceAnswerEvent(t *testing.T, s Store, id string, mutate func(*ActionEvent)) {
+func replaceAnswerEvent(t *testing.T, s ProjectRead, id string, mutate func(*ActionEvent)) {
 	t.Helper()
 	path := actionJournalPath(s.Root, id)
 	raw, err := os.ReadFile(path)
@@ -38,7 +38,7 @@ func replaceAnswerEvent(t *testing.T, s Store, id string, mutate func(*ActionEve
 	}
 }
 
-func issuerAnswerFixture(t *testing.T, issued, expires time.Time) (Store, ActionRequestView, ActionResolution) {
+func issuerAnswerFixture(t *testing.T, issued, expires time.Time) (ProjectRead, ActionRequestView, ActionResolution) {
 	t.Helper()
 	s := actionFixture(t)
 	public, private, err := ed25519.GenerateKey(rand.Reader)

@@ -41,7 +41,7 @@ const protectedBaselineOverlay = `{
 // protectedBaselineFixture commits the strong contract, then leaves the working
 // tree free for the test to weaken. The change set attributes the contract
 // change to the spec under review, which is what arms the protection.
-func protectedBaselineFixture(t *testing.T) (string, Store) {
+func protectedBaselineFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root := t.TempDir()
 	designDeltaGit(t, root, "init", "-q")
@@ -69,7 +69,7 @@ func protectedBaselineFixture(t *testing.T) (string, Store) {
 		t.Fatal(err)
 	}
 	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
-	return root, Store{Root: root}
+	return root, ProjectRead{Root: root}
 }
 
 func weakenProtectedBaseline(t *testing.T, root string, mutate func(policy map[string]any)) {

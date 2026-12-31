@@ -2387,7 +2387,7 @@ var afterRunWitnessPublished = func(ReviewRun) error { return nil }
 
 // beforeAttemptPublished runs between the active marker and the reservation;
 // tests use it to stop a dispatch there.
-var beforeAttemptPublished = func(Store, DelegatedReviewAttempt) {}
+var beforeAttemptPublished = func(string, DelegatedReviewAttempt) {}
 
 // identifiedReviewRun is run as recordReviewRun persists it, with its
 // content identity: the same content always yields the same run id.
@@ -3882,10 +3882,12 @@ type dispatchOrigin struct {
 	loadBundle             func(string) (ReviewBundle, error)
 }
 
-func dispatchOriginFor(s Store) dispatchOrigin {
+func dispatchOriginFor(s ProjectRead) dispatchOrigin { return dispatchOriginInWalk(s, proofWalk{}) }
+
+func dispatchOriginInWalk(s ProjectRead, walk proofWalk) dispatchOrigin {
 	return dispatchOrigin{
 		loadReviewersPolicyFor: ReviewSettingsFor(s.Root, s.FS).LoadReviewersPolicyFor,
-		prepareReviewBundle:    Bundles(s).PrepareReviewBundle,
+		prepareReviewBundle:    bundlesInWalk(s, walk).PrepareReviewBundle,
 		readReviewBundles:      ReviewArchiveFor(s).ReadReviewBundles,
 		root:                   s.Root,
 		files:                  FilesOrNative(s.FS),
@@ -3905,15 +3907,16 @@ type runTranscripts struct {
 	readWitnessed func(string, *[]ReviewRun) ([]ReviewRun, []string, error)
 }
 
-func runTranscriptsFor(s Store) runTranscripts {
-	return transcriptsForScan(s, Evidence(s))
+func runTranscriptsFor(s ProjectRead) runTranscripts {
+	source := historySource(s)
+	return transcriptsForScan(source, source.ledger)
 }
 
-func transcriptsForScan(s Store, ledger EvidenceLedger) runTranscripts {
+func transcriptsForScan(s runHistorySource, ledger EvidenceLedger) runTranscripts {
 	return runTranscripts{
 		keyedEvidence: ledger.keyedEvidence,
 
-		root: s.Root, files: FilesOrNative(s.FS), inventory: s.capture.inventory,
+		root: ledger.root, files: ledger.files, inventory: s.inventory,
 		resolve: ledger.ResolveRelocatedPath,
 		readWitnessed: func(scope string, witnessed *[]ReviewRun) ([]ReviewRun, []string, error) {
 			return reviewRunsForScan(s, ledger.keyedScan).readReviewRunsWitnessed(scope, witnessed)

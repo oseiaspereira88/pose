@@ -13,7 +13,7 @@ import (
 
 // roadmapDependencyFixture is program, with milestones core and later, depending
 // on prereq, a roadmap that is not done.
-func roadmapDependencyFixture(t *testing.T) (string, Store) {
+func roadmapDependencyFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	federatedTestWrite(t, root, ".pose/roadmaps/prereq.md", "---\nslug: prereq\nstatus: active\n---\n\n# Prereq\n")
@@ -21,7 +21,7 @@ func roadmapDependencyFixture(t *testing.T) (string, Store) {
 	return root, s
 }
 
-func approveMember(t *testing.T, s Store, at time.Time) {
+func approveMember(t *testing.T, s ProjectRead, at time.Time) {
 	t.Helper()
 	child, err := Sealer(s).SealReviewBundle("spec:backend", at)
 	if err != nil {
@@ -30,7 +30,7 @@ func approveMember(t *testing.T, s Store, at time.Time) {
 	attestChildReview(t, s, child, at.Add(time.Minute), "approved")
 }
 
-func approveCore(t *testing.T, s Store, at time.Time) {
+func approveCore(t *testing.T, s ProjectRead, at time.Time) {
 	t.Helper()
 	milestone, err := Sealer(s).SealReviewBundle("milestone:program/core", at)
 	if err != nil {
@@ -39,7 +39,7 @@ func approveCore(t *testing.T, s Store, at time.Time) {
 	attestChildReview(t, s, milestone, at.Add(time.Minute), "approved")
 }
 
-func coreManifests(t *testing.T, s Store) (sealed, current *FederatedRoadmapManifest) {
+func coreManifests(t *testing.T, s ProjectRead) (sealed, current *FederatedRoadmapManifest) {
 	t.Helper()
 	wider, err := AcceptanceFor(s).milestoneAcceptance("coordinator", "program", "core", *s.Federation.Resolver, true)
 	if err != nil {
@@ -399,7 +399,7 @@ func TestAStartWarningNeverRefuses(t *testing.T) {
 	}
 }
 
-func attentionListsCore(t *testing.T, s Store) bool {
+func attentionListsCore(t *testing.T, s ProjectRead) bool {
 	t.Helper()
 	cov := &Coverage{Producer: "closeout", State: CoverageStateCurrent}
 	items, err := ObligationsFor(s).milestoneReachedObligations("coordinator", "milestone:program/core", cov)
@@ -469,7 +469,7 @@ func TestDecisionsAreOrderedByInstant(t *testing.T) {
 	}
 }
 
-func approvedCoreBundleFile(t *testing.T, s Store) (string, []byte) {
+func approvedCoreBundleFile(t *testing.T, s ProjectRead) (string, []byte) {
 	t.Helper()
 	now := time.Date(2026, 9, 26, 18, 0, 0, 0, time.UTC)
 	approveMember(t, s, now)

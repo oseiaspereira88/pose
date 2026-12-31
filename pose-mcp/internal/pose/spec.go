@@ -26,13 +26,18 @@ var slugPattern = regexp.MustCompile(core.SlugPattern)
 
 func ValidateSlug(slug string) error { return core.ValidateSlug(slug) }
 
-// Store reads POSE artifacts from one project root (ADR-013: project-scoped).
+// Store addresses an unscoped local project. It has no operation lifetime.
 type Store struct {
+	Root string
+	FS   Files
+}
+
+// ProjectRead binds an authorized project to its captured observations.
+// Verification traversals and diagnostic caches never travel with it.
+type ProjectRead struct {
 	Root       string // project root containing .pose/
 	Federation ProjectBinding
 	capture    readCapture
-	review     reviewContext
-	closeout   closeoutContext
 	// FS is the filesystem of the operation this store serves (spec
 	// pose-update-dry-run-reports-the-whole-update D2): nil reads and writes
 	// the disk, a preview reads its staged view. A store built from this one
@@ -83,7 +88,7 @@ func (snapshot *specSnapshot) bundleScope(dir, name string) string {
 
 // withSpecSnapshot returns a store whose spec listing is read once and reused
 // for the rest of the operation. Specs do not change during one read.
-func withSpecSnapshot(s Store) Store {
+func withSpecSnapshot(s ProjectRead) ProjectRead {
 	s.capture.snapshots.specs = &specSnapshot{}
 	return s
 }
@@ -95,7 +100,8 @@ func specsDir(projectRoot string) string { return InstancePath(projectRoot, "spe
 
 // Specs binds each operation to its current authorized view. A saved
 // method value must recheck the binding even after a shared view retires.
-func Specs(store Store) specapi.Catalogue {
+func Specs[S readInput](input S) specapi.Catalogue {
+	store := projectRead(input)
 	return specapi.Catalogue{Open: func() (specapi.View, error) {
 		s, err := prepareReviewOperationRead(store)
 		if err != nil {

@@ -7,7 +7,7 @@ import (
 	"testing"
 )
 
-func followupPlan(t *testing.T, s Store) LayoutPlan {
+func followupPlan(t *testing.T, s ProjectRead) LayoutPlan {
 	t.Helper()
 	p, err := LayoutFor(s).PlanLayoutMigration()
 	if err != nil || len(p.Conflicts)+len(p.Unknown) > 0 {
@@ -24,7 +24,7 @@ func migrationIgnore(t *testing.T, root, rule string) string {
 	return name
 }
 func TestMigrationPublicationModes(t *testing.T) {
-	s := Store{Root: layoutFixture(t)}
+	s := ProjectRead{Root: layoutFixture(t)}
 	files := map[string]os.FileMode{migrationIgnore(t, s.Root, "/.pose/review-runs/"): 0640, filepath.Join(s.Root, ".pose/project.json"): 0644}
 	for path, mode := range files {
 		if err := os.Chmod(path, mode); err != nil {
@@ -42,7 +42,7 @@ func TestMigrationPublicationModes(t *testing.T) {
 	}
 }
 func TestMigrationBracketIgnore(t *testing.T) {
-	s := Store{Root: layoutFixture(t)}
+	s := ProjectRead{Root: layoutFixture(t)}
 	migrationIgnore(t, s.Root, "/[.]pose/review-runs/")
 	p, err := LayoutFor(s).PlanLayoutMigration()
 	if err != nil || !strings.Contains(strings.Join(p.Conflicts, " "), "[.]pose") {
@@ -50,7 +50,7 @@ func TestMigrationBracketIgnore(t *testing.T) {
 	}
 }
 func TestMigrationEmptyIndexes(t *testing.T) {
-	s := Store{Root: relocationRepo(t)}
+	s := ProjectRead{Root: relocationRepo(t)}
 	dir := filepath.Join(s.Root, ".pose/indexes")
 	if err := os.MkdirAll(dir, 0755); err != nil {
 		t.Fatal(err)
@@ -63,7 +63,7 @@ func TestMigrationEmptyIndexes(t *testing.T) {
 	}
 }
 func TestMigrationDeclarationResidue(t *testing.T) {
-	s := Store{Root: relocationRepo(t)}
+	s := ProjectRead{Root: relocationRepo(t)}
 	if err := os.MkdirAll(filepath.Join(s.Root, ".pose"), 0755); err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestMigrationDeclarationResidue(t *testing.T) {
 	}
 }
 func TestMigrationExplicitVersionInput(t *testing.T) {
-	s := Store{Root: layoutFixture(t)}
+	s := ProjectRead{Root: layoutFixture(t)}
 	p := followupPlan(t, s)
 	qualifiedFile(t, s.Root, "project.json", `{"project_id":"p","layout_version":1}`)
 	if followupPlan(t, s).Digest == p.Digest {
@@ -89,7 +89,7 @@ func TestMigrationExplicitVersionInput(t *testing.T) {
 	}
 }
 func TestMigrationResumeIgnoreSource(t *testing.T) {
-	s := Store{Root: layoutFixture(t)}
+	s := ProjectRead{Root: layoutFixture(t)}
 	migrationIgnore(t, s.Root, "/.pose/review-runs/")
 	p := followupPlan(t, s)
 	writeJSONFile(t, layoutProgressPath(s.Root), layoutProgress{SchemaVersion: 1, Plan: p, PlanDigest: p.Digest})

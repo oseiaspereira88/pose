@@ -360,16 +360,16 @@ type reviewPlanning struct {
 	reviewBundleSubject func(scope ScopeRef, components []ReviewPlanComponent, graph DeliveryIntegrityGraph, blockers []string) (ReviewBundleSubject, []ReviewBundleInput, []string, error)
 }
 
-func reviewPlanningFor(s Store) reviewPlanning {
+func reviewPlanningFor(s ProjectRead, walk proofWalk) reviewPlanning {
 	return reviewPlanning{
 		spec:                Specs(s).Get,
 		readReviewBundles:   ReviewArchiveFor(s).ReadReviewBundles,
 		listRoadmaps:        Roadmaps(s.Root, s.FS).List,
 		root:                s.Root,
 		files:               FilesOrNative(s.FS),
-		soleMember:          closeoutMembersFor(s).soleMemberOf,
-		lastOpenMember:      closeoutMembersFor(s).lastOpenMemberOf,
+		soleMember:          closeoutMembersInWalk(s, walk).soleMemberOf,
+		lastOpenMember:      closeoutMembersInWalk(s, walk).lastOpenMemberOf,
 		integrity:           DeliveryFor(s).GetDeliveryIntegrity,
-		reviewBundleSubject: bundleViewFor(s).reviewBundleSubject,
+		reviewBundleSubject: bundleViewInWalk(s, walk).reviewBundleSubject,
 	}
 }

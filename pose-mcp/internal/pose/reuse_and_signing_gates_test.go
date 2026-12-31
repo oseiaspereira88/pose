@@ -18,7 +18,7 @@ import (
 )
 
 func TestCriterionReuseTakesTheSealedGate(t *testing.T) {
-	store := Store{Root: t.TempDir()}
+	store := ProjectRead{Root: t.TempDir()}
 	att := ReviewAttestation{
 		AttestationID: "rva-x", BundleID: "rvb-x", BundleDigest: "sha256:x",
 		Decision: "approved", AttestedAt: "2026-09-10T12:00:00Z", Reviewer: "agent:x",
@@ -49,7 +49,7 @@ func TestReuseIgnoresThePolicyOnDisk(t *testing.T) {
 	root := t.TempDir()
 	writeReviewFixture(t, root, ".pose/policy/review.json",
 		`{"schema_version":2,"enabled":true,"allow_criterion_reuse":true,"profiles":{"spec":"spec-closeout@1"}}`)
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 
 	bundle := ReviewBundle{
 		BundleID: "rvb-x", BundleDigest: "sha256:x", State: "sealed",
@@ -72,7 +72,7 @@ func TestSigningRequirementStaysLive(t *testing.T) {
 	root := t.TempDir()
 	writeReviewFixture(t, root, ".pose/policy/review.json",
 		`{"schema_version":2,"enabled":true,"require_signed_attestations":true,"profiles":{"spec":"spec-closeout@1"}}`)
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 
 	// A bundle sealed before the requirement carries no gate for it, and is
 	// held to it anyway.

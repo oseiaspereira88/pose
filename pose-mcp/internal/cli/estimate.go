@@ -1,14 +1,14 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"encoding/json"
 	"fmt"
-	pose "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"path/filepath"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/core"
+	pose "github.com/harne8/pose-mcp/internal/pose"
 )
 
 func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
@@ -52,7 +52,7 @@ func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
 		e, err = pose.FlowFor(store).EstimateThroughput(scope, core.SystemClock().Now(), prior)
 	}
 	if err != nil {
-		fmt.Fprintln(stderr, err)
+		writeContractLine(stderr, err.Error())
 		return 1
 	}
 	if asJSON {
@@ -60,9 +60,9 @@ func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
 			return 1
 		}
 	} else {
-		fmt.Fprintf(stdout, "scope=%s as_of=%s work=%d history=%d distribution=%s changes=%v\n", scope, e.AsOf.Format(time.RFC3339), len(e.Work), e.History, e.Fallback, e.Changes)
+		writeContractLine(stdout, fmt.Sprintf("scope=%s as_of=%s work=%d history=%d distribution=%s changes=%v", scope, e.AsOf.Format(time.RFC3339), len(e.Work), e.History, e.Fallback, e.Changes))
 		if old := e.Reconstructed; old != nil {
-			fmt.Fprintf(stdout, "previous_revision=%s previous_as_of=%s previous_work=%d\n", old.Revision, old.AsOf.Format(time.RFC3339), len(old.Work))
+			writeContractLine(stdout, fmt.Sprintf("previous_revision=%s previous_as_of=%s previous_work=%d", old.Revision, old.AsOf.Format(time.RFC3339), len(old.Work)))
 		}
 		date := func(at *time.Time) string {
 			if at == nil {
@@ -71,7 +71,7 @@ func cmdEstimate(root string, args []string, stdout, stderr io.Writer) int {
 			return at.Format(time.DateOnly)
 		}
 		show := func(name string, f pose.Forecast) {
-			fmt.Fprintf(stdout, "%s p50=%s p85=%s samples=%d weeks=%d backtests=%d within_p50=%d within_p85=%d unobserved_origins=%d unforecastable_origins=%d\n", name, date(f.P50), date(f.P85), f.Samples, f.Weeks, f.Backtests, f.Within50, f.Within85, f.Unobserved, f.Unforecastable)
+			writeContractLine(stdout, fmt.Sprintf("%s p50=%s p85=%s samples=%d weeks=%d backtests=%d within_p50=%d within_p85=%d unobserved_origins=%d unforecastable_origins=%d", name, date(f.P50), date(f.P85), f.Samples, f.Weeks, f.Backtests, f.Within50, f.Within85, f.Unobserved, f.Unforecastable))
 		}
 		show("implementation", e.Implementation)
 		show("acceptance", e.Acceptance)

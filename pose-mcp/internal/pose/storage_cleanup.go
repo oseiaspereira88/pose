@@ -138,7 +138,7 @@ func (p *CleanupPlan) previewCheckpoint(root string) (string, error) {
 	if ValidateSlug(slug) != nil || name != "spec-"+slug+".json" || path.Clean(p.Selection) != p.Selection {
 		return "", errors.New("invalid checkpoint selection")
 	}
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	ref := "spec:" + slug
 	observed := inspectCloseoutCheckpoint(s.Root, ref, true)
 	if observed.State == CheckpointAbsent && observed.Path == p.Selection {
@@ -223,16 +223,16 @@ func readCheckpointSlot(cache *os.Root) (checkpointQuarantine, error) {
 
 // RecoverStorageCheckpoint requires the digest of the explicit selection.
 // The producer's own terminal check runs under the same lease as the plan.
-func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+func RecoverStorageCheckpoint(ctx context.Context, s ProjectRead, selection, digest string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}
-	return withGovernanceWriteGuard(s, "storage.checkpoint.recover", func(g Store) error {
+	return guardedService(s, Checkpoints)("storage.checkpoint.recover", func(g CheckpointService) error {
 		if err := ctx.Err(); err != nil {
 			return err
 		}
 		preview := func() (CleanupPlan, error) {
-			return PlanStorageCleanup(ctx, g.Root, selection, engineEffects().Now())
+			return PlanStorageCleanup(ctx, g.root, selection, engineEffects().Now())
 		}
 		p, err := preview()
 		if err != nil || !p.Complete || p.Class != StorageOperational || digest == "" {
@@ -241,7 +241,7 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if p.Action == "keep" && p.Reason == "checkpoint-absent" {
 			// Rebuild the pre-removal census, including current project,
 			// policy, revision and terminal state, before acknowledging replay.
-			_, q, err := checkpointRestore(ctx, g.Root, selection, engineEffects().Now())
+			_, q, err := checkpointRestore(ctx, g.root, selection, engineEffects().Now())
 			if err != nil || q.Plan.Digest != digest {
 				return ErrInstanceFileChanged
 			}
@@ -252,11 +252,11 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		}
 		name := path.Base(selection)
 		ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(name, "spec-"), ".json")
-		read := inspectCloseoutCheckpoint(g.Root, ref, true)
+		read := inspectCloseoutCheckpoint(g.root, ref, true)
 		if read.State != CheckpointValid || read.Path != selection {
 			return ErrInstanceFileChanged
 		}
-		dir, err := OpenInstanceDir(g.Root, path.Dir(selection), false)
+		dir, err := OpenInstanceDir(g.root, path.Dir(selection), false)
 		if err != nil {
 			return err
 		}
@@ -276,7 +276,7 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if err := ctx.Err(); err != nil {
 			return err
 		}
-		_, cache, err := OpenInstanceCache(g.Root)
+		_, cache, err := OpenInstanceCache(g.root)
 		if err != nil {
 			return err
 		}
@@ -292,12 +292,12 @@ func RecoverStorageCheckpoint(ctx context.Context, s Store, selection, digest st
 		if err := syncRootDir(cache); err != nil {
 			return err
 		}
-		return clearOwnedCheckpointChecked(Checkpoints(g), *read.Checkpoint, func() error {
+		return clearOwnedCheckpointChecked(g, *read.Checkpoint, func() error {
 			current, err := preview()
 			if err != nil || current != p {
 				return ErrInstanceFileChanged
 			}
-			live, err := OpenInstanceDir(g.Root, InstanceRel(g.Root, "cache"), false)
+			live, err := OpenInstanceDir(g.root, InstanceRel(g.root, "cache"), false)
 			if err != nil {
 				return err
 			}
@@ -375,7 +375,7 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 	}
 	ref := "spec:" + strings.TrimSuffix(strings.TrimPrefix(path.Base(selection), "spec-"), ".json")
 	read := decodeCloseoutCheckpoint(root, ref, selection, q.Data)
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	if read.State != CheckpointValid || !checkpointReferencesMatch(s.Root, *read.Checkpoint) {
 		return invalid("references")
 	}
@@ -395,7 +395,7 @@ func checkpointRestore(ctx context.Context, root, selection string, now time.Tim
 	return p, q, nil
 }
 
-func RestoreStorageCheckpoint(ctx context.Context, s Store, selection, digest string) error {
+func RestoreStorageCheckpoint(ctx context.Context, s ProjectRead, selection, digest string) error {
 	if err := ctx.Err(); err != nil {
 		return err
 	}

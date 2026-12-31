@@ -14,7 +14,8 @@ type FlowReader struct {
 
 // FlowFor opens the review inventory per insights report. Queue reads
 // refresh their catalogue binding before evaluating implementation tasks.
-func FlowFor(s Store) FlowReader {
+func FlowFor[S readInput](input S) FlowReader {
+	s := projectRead(input)
 	catalogue := Specs(s)
 	return FlowReader{
 		root: s.Root, files: FilesOrNative(s.FS),

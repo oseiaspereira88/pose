@@ -368,7 +368,7 @@ func (s *storageSources) resultClaims(sp Spec, id string) {
 	seen := map[string]bool{}
 	for _, claim := range claims {
 		for _, candidate := range []string{claim.Path, claim.OldPath, claim.NewPath} {
-			if !strings.HasPrefix(LayoutV1Path(candidate), ".pose/results/") {
+			if !strings.HasPrefix(LayoutV1Path(candidate), instancePrefix+"results/") {
 				continue
 			}
 			rel := SpellInLayout(candidate, s.g.inventory.Layout)
@@ -386,7 +386,7 @@ func (s *storageSources) resultClaims(sp Spec, id string) {
 
 func (s *storageSources) finish() {
 	g := s.g
-	store := Store{Root: s.root, FS: s.texts}
+	store := ProjectRead{Root: s.root, FS: s.texts}
 	specs, err := Specs(store).List("", "")
 	if err != nil {
 		g.loss("", "spec-catalogue")

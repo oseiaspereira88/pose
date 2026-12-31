@@ -871,14 +871,14 @@ func reviewCriterionInputContract(bundle ReviewBundle, criterion ReviewPlanCrite
 		}
 		if input.Kind == "rule" {
 			for _, rule := range criterion.Rules {
-				if input.Path == ".pose/rules/"+rule+".md" {
+				if input.Path == legacyInstancePath("rules", rule+".md") {
 					inputs = append(inputs, input)
 				}
 			}
 		}
 		if input.Kind == "review-profile" {
 			for _, profile := range criterion.Profiles {
-				if input.Path == ".pose/review-profiles/"+strings.Split(profile, "@")[0]+".json" {
+				if input.Path == legacyInstancePath("review-profiles", strings.Split(profile, "@")[0]+".json") {
 					inputs = append(inputs, input)
 				}
 			}
@@ -1504,14 +1504,28 @@ func (s manifestReader) sameRoadmapApartFromLifecycle(identity ArtifactRef, from
 	rel = filepath.ToSlash(rel)
 	files := s.files
 	producer := governanceProducerFromFiles(files, "review")
-	then, err := captureGovernanceGit(files, s.root, producer, "show", from+":"+rel)
+	git := func(root string, args ...string) (string, error) {
+		raw, err := captureGovernanceGit(files, root, producer, args...)
+		return string(raw), err
+	}
+	read := func(revision string) ([]byte, error) {
+		if !isGitRevision(revision) {
+			return nil, fmt.Errorf("invalid roadmap revision")
+		}
+		layout, err := treeLayoutVersionWith(git, s.root, revision)
+		if err != nil {
+			return nil, err
+		}
+		return captureGovernanceGit(files, s.root, producer, "show", revision+":"+SpellInLayout(rel, layout))
+	}
+	then, err := read(from)
 	if err != nil {
 		if hasGitMetadataIn(files, s.root) {
 			markGovernanceReadUnknownForProject(files, s.root, "", producer, "the earlier roadmap revision could not be read from Git")
 		}
 		return false
 	}
-	now, err := captureGovernanceGit(files, s.root, producer, "show", to+":"+rel)
+	now, err := read(to)
 	if err != nil {
 		if hasGitMetadataIn(files, s.root) {
 			markGovernanceReadUnknownForProject(files, s.root, "", producer, "the later roadmap revision could not be read from Git")
@@ -2268,14 +2282,14 @@ type manifestReader struct {
 	sealedDeclarationHolds func(bundle *ReviewBundle) bool
 }
 
-func manifestReaderFor(s Store) manifestReader {
+func manifestReaderInWalk(s ProjectRead, walk proofWalk) manifestReader {
 	return manifestReader{
 		root: s.Root, roadmap: Roadmaps(s.Root, s.FS).Get,
 
 		resolver: s.Federation.Resolver,
 		files:    FilesOrNative(s.FS),
-		project:  s.Federation.ProjectID, accept: AcceptanceFor(s).milestoneAcceptance,
-		sealedDeclarationHolds: closeoutMembersFor(s).sealedDeclarationHolds,
+		project:  s.Federation.ProjectID, accept: acceptanceInWalk(s, walk).milestoneAcceptance,
+		sealedDeclarationHolds: closeoutMembersInWalk(s, walk).sealedDeclarationHolds,
 	}
 }
 
@@ -2288,7 +2302,7 @@ type approvalEvidence struct {
 	keyedBundleRel func(string) (keyedBundle, bool, error)
 }
 
-func approvalEvidenceFor(s Store) approvalEvidence {
+func approvalEvidenceFor(s ProjectRead) approvalEvidence {
 	specs := Specs(s)
 	return approvalEvidence{
 		root: s.Root, files: FilesOrNative(s.FS),

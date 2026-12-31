@@ -20,12 +20,13 @@ type CloseoutPlanner struct {
 	index            func() IndexGenerationView
 }
 
-func CloseoutPlans(s Store) CloseoutPlanner {
+func CloseoutPlans[S readInput](input S) CloseoutPlanner {
+	s := projectRead(input)
 	return CloseoutPlanner{
 		root: s.Root, files: FilesOrNative(s.FS),
 		read: func(ref string) (CloseoutPlan, error) {
-			return withGovernanceReviewReadView(s, "closeout-plan", func(v Store) (CloseoutPlan, error) {
-				return CloseoutPlans(v).planCloseout(ref)
+			return withGovernanceReviewReadView(s, "closeout-plan", CloseoutPlans, func(reader CloseoutPlanner) (CloseoutPlan, error) {
+				return reader.planCloseout(ref)
 			}, func(plan *CloseoutPlan, metadata *ReadViewMetadata, audit governanceReadViewAudit) {
 				applyCloseoutPlanReadView(plan, metadata, ref, audit)
 			})
@@ -49,10 +50,9 @@ type CheckpointService struct {
 	guard func(string, func(CheckpointService) error) error
 }
 
-func Checkpoints(s Store) CheckpointService {
+func Checkpoints[S readInput](input S) CheckpointService {
+	s := projectRead(input)
 	return CheckpointService{spec: Specs(s).Get, root: s.Root, files: FilesOrNative(s.FS),
-		plan: func(ref string) (CloseoutPlan, error) { return CloseoutPlans(s).PlanCloseout(ref) },
-		guard: func(op string, run func(CheckpointService) error) error {
-			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(Checkpoints(g)) })
-		}}
+		plan:  func(ref string) (CloseoutPlan, error) { return CloseoutPlans(s).PlanCloseout(ref) },
+		guard: guardedService(s, Checkpoints)}
 }

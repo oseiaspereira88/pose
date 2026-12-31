@@ -78,7 +78,7 @@ func requireApprovalRefusal(t *testing.T, root string, before map[string]string,
 // its scope. When the writer refuses the approval, the refusal is what the
 // verifier would have said: the helper asserts that nothing was written and
 // returns an unapproved verification carrying the refusal's blockers.
-func recordAndVerifyOrRefusal(t *testing.T, store Store, scope string, att ReviewAttestation, now time.Time) ReviewBundleVerification {
+func recordAndVerifyOrRefusal(t *testing.T, store ProjectRead, scope string, att ReviewAttestation, now time.Time) ReviewBundleVerification {
 	t.Helper()
 	before := poseTreeSnapshot(t, store.Root)
 	_, err := Attestations(store).RecordReviewAttestation(att, now)
@@ -100,7 +100,7 @@ func recordAndVerifyOrRefusal(t *testing.T, store Store, scope string, att Revie
 // but never admitted. It models persisted history, which the verifier keeps
 // judging and the preflight must not rewrite (spec
 // pose-review-approval-domain-preflight R3).
-func persistHistoricalAttestation(t *testing.T, store Store, att ReviewAttestation, now time.Time) ReviewAttestation {
+func persistHistoricalAttestation(t *testing.T, store ProjectRead, att ReviewAttestation, now time.Time) ReviewAttestation {
 	t.Helper()
 	bundle, err := Evidence(store).LoadReviewBundle(att.BundleID)
 	if err != nil {

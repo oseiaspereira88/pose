@@ -78,7 +78,8 @@ func adoptOperationInventory(sourceFS Files, seed *reviewInventoryBudget) *revie
 // keeps it. Coordinators call it once, at the operation's start (R1). Inside
 // a governed operation the budget is the operation's own, so two
 // coordinators of one operation share it.
-func WithReviewInventory(s Store) Store {
+func WithReviewInventory[S readInput](input S) ProjectRead {
+	s := projectRead(input)
 	// The allowance of an operation that retired is not carried into the
 	// next read, whichever entrypoint binds it (batch round 24, N506).
 	s.capture = s.capture.withInventory(FilesOrNative(s.FS))

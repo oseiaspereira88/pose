@@ -38,7 +38,7 @@ const contractComment = "Facts this repository owns about composing its images: 
 	"nowhere as literals; regenerate with UPDATE_COMPOSITION_CONTRACT=1 (spec pose-composition-contract)."
 
 var (
-	literalEnvRe = regexp.MustCompile(`os\.Getenv\("((?:POSE|HARNE8|GF)_[A-Z_]+)"\)`)
+	literalEnvRe = regexp.MustCompile(`(?:os|inv)\.Getenv\("((?:POSE|HARNE8|GF)_[A-Z_]+)"\)`)
 	exposeRe     = regexp.MustCompile(`(?m)^EXPOSE\s+(\d+)`)
 )
 

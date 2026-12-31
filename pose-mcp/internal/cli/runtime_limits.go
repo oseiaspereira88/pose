@@ -119,7 +119,7 @@ func (l *laneLimits) run(args []string, out, errb io.Writer) int {
 	code, err := l.runChild(args, out, errb)
 	if err != nil {
 		l.record(false, err.Error())
-		fmt.Fprintln(errb, "pose: cannot enforce hosted command limits:", err)
+		writeContractLine(errb, fmt.Sprintf("pose: cannot enforce hosted command limits: %v", err))
 		return 1
 	}
 	return code

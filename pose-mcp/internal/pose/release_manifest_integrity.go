@@ -542,7 +542,15 @@ func (tree *releaseTree) treeLayoutSpelling(rel string) (string, error) {
 // treeLayoutVersion reads the layout commit's tree declares in its own
 // .pose/project.json: 1 when the file or the field is absent.
 func treeLayoutVersion(root, commit string) (int, error) {
-	_, kind, object, found, err := gitTreeEntryExact(root, commit, layoutDeclarationRel)
+	return treeLayoutVersionWith(gitOutput, root, commit)
+}
+
+// Historical reads must observe the declaration through the same Git view
+// as the file whose spelling it determines.
+type treeGitOutput func(root string, args ...string) (string, error)
+
+func treeLayoutVersionWith(git treeGitOutput, root, commit string) (int, error) {
+	_, kind, object, found, err := gitTreeEntryExactWith(git, root, commit, layoutDeclarationRel)
 	if err != nil {
 		return 0, err
 	}
@@ -552,7 +560,7 @@ func treeLayoutVersion(root, commit string) (int, error) {
 	if kind != "blob" {
 		return 0, fmt.Errorf("pose: %s of commit %s is not a file", layoutDeclarationRel, commit)
 	}
-	raw, err := gitOutput(root, "cat-file", "blob", object)
+	raw, err := git(root, "cat-file", "blob", object)
 	if err != nil {
 		return 0, err
 	}
@@ -564,7 +572,11 @@ func treeLayoutVersion(root, commit string) (int, error) {
 }
 
 func gitTreeEntryExact(root, commit, rel string) (mode, kind, object string, found bool, err error) {
-	out, err := gitOutput(root, "ls-tree", "-z", commit, "--", rel)
+	return gitTreeEntryExactWith(gitOutput, root, commit, rel)
+}
+
+func gitTreeEntryExactWith(git treeGitOutput, root, commit, rel string) (mode, kind, object string, found bool, err error) {
+	out, err := git(root, "ls-tree", "-z", commit, "--", rel)
 	if err != nil {
 		return "", "", "", false, err
 	}
@@ -578,7 +590,7 @@ func gitTreeEntryExact(root, commit, rel string) (mode, kind, object string, fou
 		// a file or a submodule in the place of an ancestor hides what is below it, and Git then
 		// answers with nothing for the whole path.
 		for dir := path.Dir(rel); dir != "." && dir != "/" && dir != ""; dir = path.Dir(dir) {
-			parentOut, perr := gitOutput(root, "ls-tree", "-z", commit, "--", dir)
+			parentOut, perr := git(root, "ls-tree", "-z", commit, "--", dir)
 			if perr != nil {
 				return "", "", "", false, perr
 			}

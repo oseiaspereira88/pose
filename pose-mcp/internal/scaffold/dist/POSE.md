@@ -242,7 +242,7 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <.pose/ path>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
-pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]
+pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json]
 pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
@@ -352,6 +352,9 @@ pose extension <install|list|remove|verify> [...]
 pose index [--verify]              # regenerate indexes as one generation (--verify: read-only check)
 pose report --task "..." [--outcome pass|fail|partial|skipped|unknown] [--since <ref>] [--git-stage] [...]
 pose amend <slug> [...]            # record an append-only spec amendment
+pose next <queue> [--claim --agent <id>] [--json]
+pose estimate [project|roadmap:slug|milestone:slug/id] [--json]
+pose trace-replay <slug> --commit <revision>  # run trusted code only
 pose start spec:<slug> [--json|--apply --digest <sha256> [--json]|--status [--json]|--cancel|--recover-lock <owner digest> [--json]]  # atomic start of a draft spec
 pose adopt --list | <capability> [--off|--decline|--defer --reason <text>] [--date YYYY-MM-DD] [--apply] | --request <act-id> [--apply]  # decide a capability from the catalog
 pose setup [--json] [--no-input]  # what is in force, new and missing; the next step, confirmed one at a time

@@ -144,7 +144,7 @@ func (l *laneLimits) execute(cmd *exec.Cmd, measure func(*os.Root)) (code int, f
 				return exit.ExitCode(), nil
 			}
 			if cmd.Stderr != nil {
-				fmt.Fprintln(cmd.Stderr, "pose: limited child:", exit)
+				writeContractLine(cmd.Stderr, fmt.Sprintf("pose: limited child: %v", exit))
 			}
 			return 1, nil
 		}

@@ -34,16 +34,16 @@ func tagOf(t *testing.T, raw []byte) string {
 	return v.Tag
 }
 
-func newIndexStore(t *testing.T) Store {
+func newIndexStore(t *testing.T) ProjectRead {
 	t.Helper()
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".pose", "indexes"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	return Store{Root: root}
+	return ProjectRead{Root: root}
 }
 
-func publishTag(t *testing.T, s Store, tag string) IndexGenerationReceipt {
+func publishTag(t *testing.T, s ProjectRead, tag string) IndexGenerationReceipt {
 	t.Helper()
 	receipt, err := IndexWrites(s).PublishIndexGeneration(outputsFor(tag), map[string]string{"specs": "sha256:" + tag})
 	if err != nil {
@@ -269,8 +269,8 @@ func TestIndexGenerationStopAtTheDescriptorKeepsTheOldRecordWhole(t *testing.T) 
 
 // V4: what a reader cannot verify is unavailable, with its reason, never an empty set.
 func TestIndexGenerationUnverifiableSetsAreUnavailableWithAReason(t *testing.T) {
-	descriptorPath := func(s Store) string { return filepath.Join(s.Root, ".pose", "indexes", indexDescriptorName) }
-	mutate := func(s Store, f func(map[string]any)) {
+	descriptorPath := func(s ProjectRead) string { return filepath.Join(s.Root, ".pose", "indexes", indexDescriptorName) }
+	mutate := func(s ProjectRead, f func(map[string]any)) {
 		raw, _ := os.ReadFile(descriptorPath(s))
 		var doc map[string]any
 		if err := json.Unmarshal(raw, &doc); err != nil {
@@ -281,26 +281,26 @@ func TestIndexGenerationUnverifiableSetsAreUnavailableWithAReason(t *testing.T) 
 		_ = os.WriteFile(descriptorPath(s), out, 0o644)
 	}
 	cases := map[string]struct {
-		damage func(s Store)
+		damage func(s ProjectRead)
 		reason string
 	}{
-		"a file missing everywhere": {func(s Store) {
+		"a file missing everywhere": {func(s ProjectRead) {
 			v := IndexReads(s).ReadIndexGeneration()
 			_ = os.Remove(filepath.Join(indexGenerationDir(s.Root, v.Descriptor.GenerationID), "roadmaps.json"))
 			_ = os.Remove(filepath.Join(s.Root, ".pose", "indexes", "roadmaps.json"))
 		}, "roadmaps.json"},
-		"a file corrupt in both places": {func(s Store) {
+		"a file corrupt in both places": {func(s ProjectRead) {
 			v := IndexReads(s).ReadIndexGeneration()
 			_ = os.WriteFile(filepath.Join(indexGenerationDir(s.Root, v.Descriptor.GenerationID), "packages.json"), []byte("{}\n"), 0o644)
 			_ = os.WriteFile(filepath.Join(s.Root, ".pose", "indexes", "packages.json"), []byte("{}\n"), 0o644)
 		}, "packages.json"},
-		"another schema":                {func(s Store) { mutate(s, func(d map[string]any) { d["schema_version"] = 2 }) }, "schema_version"},
-		"an unknown field":              {func(s Store) { mutate(s, func(d map[string]any) { d["extra"] = true }) }, "descriptor"},
-		"an id that is not the content": {func(s Store) { mutate(s, func(d map[string]any) { d["generation_id"] = "gen-0000000000000000" }) }, "generation_id"},
-		"a file dropped from the list": {func(s Store) {
+		"another schema":                {func(s ProjectRead) { mutate(s, func(d map[string]any) { d["schema_version"] = 2 }) }, "schema_version"},
+		"an unknown field":              {func(s ProjectRead) { mutate(s, func(d map[string]any) { d["extra"] = true }) }, "descriptor"},
+		"an id that is not the content": {func(s ProjectRead) { mutate(s, func(d map[string]any) { d["generation_id"] = "gen-0000000000000000" }) }, "generation_id"},
+		"a file dropped from the list": {func(s ProjectRead) {
 			mutate(s, func(d map[string]any) { d["files"] = d["files"].([]any)[:6] })
 		}, "files"},
-		"a truncated descriptor": {func(s Store) {
+		"a truncated descriptor": {func(s ProjectRead) {
 			raw, _ := os.ReadFile(descriptorPath(s))
 			_ = os.WriteFile(descriptorPath(s), raw[:len(raw)/2], 0o644)
 		}, "descriptor"},

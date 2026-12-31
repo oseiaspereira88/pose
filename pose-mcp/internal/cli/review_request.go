@@ -351,8 +351,8 @@ func cmdActionFulfil(root string, args []string, stdout, stderr io.Writer) int {
 // delegateRequestFor reads the delegated-review request a run is asked for
 // and checks the run would be the one it asks: open, of this purpose, scope
 // and notes, with an agent it accepts — which it names when it accepts one.
-func delegateRequestFor(store posemodel.Store, f *delegateFlags, purpose, ref, notes string) (posemodel.ActionRequestView, error) {
-	view, err := posemodel.ActionHistoryFor(store).LoadActionRequest(f.request)
+func delegateRequestFor(reader posemodel.ActionHistory, f *delegateFlags, purpose, ref, notes string) (posemodel.ActionRequestView, error) {
+	view, err := reader.LoadActionRequest(f.request)
 	if err != nil {
 		return view, err
 	}
@@ -384,22 +384,22 @@ func delegateRequestFor(store posemodel.Store, f *delegateFlags, purpose, ref, n
 
 // delegateFulfilRequest submits the run that completed as the fulfilment of
 // the request it was asked for, once the engine recorded its conclusion.
-func delegateFulfilRequest(store posemodel.Store, request posemodel.ActionRequestView, run posemodel.ReviewRun, err error, stdout, stderr io.Writer) {
+func delegateFulfilRequest(conclusions posemodel.ConclusionService, history posemodel.ActionHistory, fulfillment posemodel.FulfillmentService, request posemodel.ActionRequestView, run posemodel.ReviewRun, err error, stdout, stderr io.Writer) {
 	out := render(stdout, stderr)
 	if err != nil || run.Status != posemodel.ReviewRunCompleted {
 		return
 	}
-	if c, _ := posemodel.Conclusions(store).ReadReviewConclusion(run.RunID); c == nil || c.State != posemodel.ReviewConclusionRecorded {
+	if c, _ := conclusions.ReadReviewConclusion(run.RunID); c == nil || c.State != posemodel.ReviewConclusionRecorded {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: the engine recorded no conclusion of " + run.RunID +
 			"; conclude it with pose review conclude " + run.RunID + " --issuer <name> --apply, then pose action fulfil " + request.Request.ID + " --run " + run.RunID)
 		return
 	}
-	current, lerr := posemodel.ActionHistoryFor(store).LoadActionRequest(request.Request.ID)
+	current, lerr := history.LoadActionRequest(request.Request.ID)
 	if lerr != nil {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: " + lerr.Error())
 		return
 	}
-	view, ferr := posemodel.Fulfillments(store).FulfilActionRequest(posemodel.ActionFulfillmentEnvelope{RequestID: current.Request.ID, RequestDigest: current.Request.RequestDigest,
+	view, ferr := fulfillment.FulfilActionRequest(posemodel.ActionFulfillmentEnvelope{RequestID: current.Request.ID, RequestDigest: current.Request.RequestDigest,
 		ExpectedRevision: current.Revision, IdempotencyKey: "delegate-" + run.RunID, RunID: run.RunID, Runner: "agent:" + run.Adapter, Channel: "cli"}, core.SystemClock().Now())
 	if ferr != nil {
 		out.Hint("pose delegate: request " + request.Request.ID + " is not fulfilled: " + strings.TrimPrefix(ferr.Error(), "pose: "))
@@ -416,11 +416,11 @@ func delegateFulfilRequest(store posemodel.Store, request posemodel.ActionReques
 
 // delegateEscalateRefusal asks a person when the request's run is refused
 // because the attempt budget is spent: no retry restores it (R7, R10).
-func delegateEscalateRefusal(store posemodel.Store, request *posemodel.ActionRequestView, err error, dryRun bool, stdout, stderr io.Writer) {
+func delegateEscalateRefusal(reader posemodel.DelegationService, request *posemodel.ActionRequestView, err error, dryRun bool, stdout, stderr io.Writer) {
 	if request == nil || dryRun || posemodel.DelegationReasonCode(err) != posemodel.DelegationReasonBudgetExhausted {
 		return
 	}
-	id, eerr := posemodel.DelegationFor(store).EscalateDelegatedReview(request.Request, posemodel.EscalationBudgetExhausted,
+	id, eerr := reader.EscalateDelegatedReview(request.Request, posemodel.EscalationBudgetExhausted,
 		"The attempt budget of "+request.Request.Review.Scope+" is spent without the requested review: what now?",
 		"Request "+request.Request.ID+" could not run: "+strings.TrimPrefix(err.Error(), "pose: "), nil, core.SystemClock().Now())
 	if eerr != nil {

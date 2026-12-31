@@ -24,7 +24,11 @@ type EffectReader struct {
 	source func() func([]Spec) ([]Obligation, error)
 }
 
-func EffectsFor(s Store) EffectReader {
+func EffectsFor[S readInput](input S) EffectReader {
+	return effectsInWalk(projectRead(input), proofWalk{})
+}
+
+func effectsInWalk(s ProjectRead, walk proofWalk) EffectReader {
 	return EffectReader{
 		list: Specs(s).List,
 		source: func() func([]Spec) ([]Obligation, error) {
@@ -33,8 +37,8 @@ func EffectsFor(s Store) EffectReader {
 				return nil
 			}
 			return func(specs []Spec) ([]Obligation, error) {
-				project := ObligationsFor(s).CurrentObligationSnapshot().Project
-				return read(actionProjectionFor(s), project, specs, false, nil, actionObservation{})
+				project := obligationsInWalk(s, walk).CurrentObligationSnapshot().Project
+				return read(actionProjectionInWalk(s, walk), project, specs, false, nil, actionObservation{})
 			}
 		},
 	}

@@ -74,12 +74,12 @@ func patchAttributeWitness(root string) (string, error) {
 			paths = append(paths, "/etc/gitattributes")
 		}
 	}
-	var b strings.Builder
+	var b []byte
 	for _, p := range paths {
 		if !filepath.IsAbs(p) {
 			p = filepath.Join(root, p)
 		}
-		fmt.Fprintf(&b, "%q ", p)
+		b = fmt.Appendf(b, "%q ", p)
 		for {
 			info, err := os.Lstat(p)
 			if errors.Is(err, fs.ErrNotExist) && filepath.Dir(p) != p {
@@ -89,7 +89,7 @@ func patchAttributeWitness(root string) (string, error) {
 			if err != nil {
 				return "", err
 			}
-			fmt.Fprintf(&b, "%q %v %d %d\n", p, info.Mode(), info.Size(), info.ModTime().UnixNano())
+			b = fmt.Appendf(b, "%q %v %d %d\n", p, info.Mode(), info.Size(), info.ModTime().UnixNano())
 			if info.Mode()&os.ModeSymlink != 0 {
 				resolved, e := filepath.EvalSymlinks(p)
 				if e != nil {
@@ -99,12 +99,12 @@ func patchAttributeWitness(root string) (string, error) {
 				if e != nil {
 					return "", e
 				}
-				fmt.Fprintf(&b, "%q %d %d\n", resolved, info.Size(), info.ModTime().UnixNano())
+				b = fmt.Appendf(b, "%q %d %d\n", resolved, info.Size(), info.ModTime().UnixNano())
 			}
 			break
 		}
 	}
-	return b.String(), nil
+	return string(b), nil
 }
 func capturePatchWitness(root string) func() error {
 	before, err := patchAttributeWitness(root)

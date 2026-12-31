@@ -300,7 +300,7 @@ func (d *ActionPolicyDocument) GrantRole(role, principal string) bool {
 
 // Write validates the result through the reader and writes it.
 func (d ActionPolicyDocument) Write(root string) error {
-	return WithSingleGovernanceWriteGuard(Store{Root: root}, "identity.action-policy.write", GuardedFiles(func(root string, files Files) error { return d.writeIn(files, root) }))
+	return WithSingleGovernanceWriteGuard(ProjectRead{Root: root}, "identity.action-policy.write", GuardedFiles(func(root string, files Files) error { return d.writeIn(files, root) }))
 }
 
 func (d ActionPolicyDocument) writeIn(files Files, root string) error {

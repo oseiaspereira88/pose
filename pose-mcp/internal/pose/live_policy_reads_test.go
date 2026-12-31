@@ -164,7 +164,7 @@ func TestEverySealedGateIsConsulted(t *testing.T) {
 }
 
 func TestLivePolicyReadsFollowAliasesAndIgnoreText(t *testing.T) {
-	source := `func validate(s Store) {
+	source := `func validate(s ProjectRead) {
  policy, _, _ := s.loadReviewPolicy()
  first := policy
  var second = &first

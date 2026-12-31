@@ -14,7 +14,7 @@ import (
 	"time"
 )
 
-func retentionFixture(t *testing.T) (Store, ReviewBundle, time.Time) {
+func retentionFixture(t *testing.T) (ProjectRead, ReviewBundle, time.Time) {
 	t.Helper()
 	root, store := reviewBundleFixture(t)
 	policyPath := filepath.Join(root, ".pose/policy/review.json")
@@ -39,7 +39,7 @@ func retentionFixture(t *testing.T) (Store, ReviewBundle, time.Time) {
 	return store, bundle, now
 }
 
-func closeBackendSpec(t *testing.T, store Store) {
+func closeBackendSpec(t *testing.T, store ProjectRead) {
 	t.Helper()
 	path := filepath.Join(store.Root, ".pose/specs/backend/spec.md")
 	raw, err := os.ReadFile(path)
@@ -54,7 +54,7 @@ func closeBackendSpec(t *testing.T, store Store) {
 
 // addMatrixCheck stands for the routine change that superseded every closed
 // bundle in pose-dist: a validation matrix gaining a check.
-func addMatrixCheck(t *testing.T, store Store) {
+func addMatrixCheck(t *testing.T, store ProjectRead) {
 	t.Helper()
 	writeReviewFixture(t, store.Root, ".pose/indexes/validation-matrix.json", `{"defaults":{"mode":"strict"},"moduleOverrides":{"api":{"checks":[{"name":"new-check","program":"true","severity":"required","evidenceClass":"unit"}]}}}`)
 }

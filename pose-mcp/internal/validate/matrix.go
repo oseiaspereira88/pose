@@ -39,7 +39,7 @@ type Stack struct {
 }
 
 type Override[M any] struct {
-	MutationTest         *M      `json:"M,omitempty"`
+	MutationTest         *M      `json:"mutationTest,omitempty"`
 	Stack                string  `json:"stack"`
 	Mode                 string  `json:"mode"`
 	Checks               []Check `json:"checks"`

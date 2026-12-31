@@ -390,7 +390,7 @@ func PlanAdoptionEffects(root, capability, issuer string, now time.Time) ([]Adop
 	if blocker := signedHistoryBlocker(NativeFiles(), root, docs, issuer, true); blocker != "" {
 		return nil, fmt.Errorf("pose: %s", blocker)
 	}
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	uncovered, err := LegacyLedgers(store).UncoveredUnsignedAttestations()
 	if err != nil || uncovered == 0 {
 		return nil, err
@@ -431,7 +431,8 @@ type LegacyLedgerService struct {
 }
 
 // LegacyLedgers binds the ledger to the operation's attestation history.
-func LegacyLedgers(s Store) LegacyLedgerService {
+func LegacyLedgers[S readInput](input S) LegacyLedgerService {
+	s := projectRead(input)
 	return LegacyLedgerService{
 		root: s.Root, files: FilesOrNative(s.FS),
 		readAttestations: ReviewArchiveFor(s).ReadReviewAttestations,

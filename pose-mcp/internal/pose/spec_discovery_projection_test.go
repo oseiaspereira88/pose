@@ -14,7 +14,7 @@ func TestSpecDiscoveryProjectsCompleteSnapshot(t *testing.T) {
 	}
 	governanceWrite(t, root, "older.md", "---\nslug: older\nstatus: done\ncompleted_at: 2025-01-01\ncomponents: api\n---\n### Follow-ups\n- [ ] Outstanding\n")
 	files := &governanceCountingFiles{Files: NativeFiles()}
-	store := withSpecSnapshot(Store{Root: root, FS: files})
+	store := withSpecSnapshot(ProjectRead{Root: root, FS: files})
 	all, err := Specs(store).List("", "")
 	if err != nil || len(all) != 7 {
 		t.Fatal(all, err)
@@ -69,7 +69,7 @@ func TestSpecDiscoveryConflictBeforeFilters(t *testing.T) {
 	governanceWrite(t, root, "a.md", "---\nslug: example\nstatus: draft\n---\n")
 	governanceWrite(t, root, "z.md", "---\nslug: example\nstatus: done\n---\n")
 	q, _ := (SpecSelection{Status: "draft", Components: "nonexistent"}).Resolve()
-	_, err := SpecDiscoveryFor(Store{Root: root}).DiscoverSpecs(q)
+	_, err := SpecDiscoveryFor(ProjectRead{Root: root}).DiscoverSpecs(q)
 	var conflict SpecIdentityConflictError
 	if !errors.As(err, &conflict) {
 		t.Fatalf("hidden duplicate: %v", err)
@@ -78,10 +78,10 @@ func TestSpecDiscoveryConflictBeforeFilters(t *testing.T) {
 
 func TestSpecDiscoveryReopensRetiredCatalogue(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	governanceWrite(t, root, "first.md", "---\nslug: first\nstatus: draft\n---\n")
 	var reader SpecDiscoveryReader
-	if err := WithReviewOperationView(s, func(v Store) {
+	if err := WithReviewOperationView(s, func(v ProjectRead) {
 		reader = SpecDiscoveryFor(v)
 		entries, err := reader.discoverSpecs(nil)
 		if err != nil || len(entries) != 1 {

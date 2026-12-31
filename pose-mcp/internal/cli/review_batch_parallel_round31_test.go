@@ -62,11 +62,11 @@ func TestAFatalSealStopsTheOtherSeals(t *testing.T) {
 	old := batchSeal
 	t.Cleanup(func() { batchSeal = old })
 	calls := 0
-	batchSeal = func(_ posemodel.Store, ref, _ string) (int, string, string) {
+	batchSeal = func(_ posemodel.BundleSealer, ref, _ string) (int, string, string) {
 		calls++
 		return 1, "", "the bundle names no implementation execution"
 	}
-	got := runBatchSeals(posemodel.Store{}, "lead", []batchSealJob{{ref: "spec:a"}, {ref: "spec:b"}, {ref: "spec:c"}})
+	got := runBatchSeals(posemodel.Sealer(posemodel.Store{}), "lead", []batchSealJob{{ref: "spec:a"}, {ref: "spec:b"}, {ref: "spec:c"}})
 	if calls != 1 || len(got) != 1 {
 		t.Fatalf("Stop3: %d seals after a fatal first one (%d results)", calls, len(got))
 	}

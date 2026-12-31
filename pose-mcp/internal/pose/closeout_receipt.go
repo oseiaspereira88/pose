@@ -293,6 +293,10 @@ type CloseoutReceipts struct {
 }
 
 // Receipts uses the same subject evaluation as the closeout decision.
-func Receipts(s Store) CloseoutReceipts {
-	return CloseoutReceipts{root: s.Root, files: FilesOrNative(s.FS), subject: closeoutEvaluationFor(s).closeoutSubject}
+func Receipts[S readInput](input S) CloseoutReceipts {
+	return receiptsInWalk(projectRead(input), proofWalk{})
+}
+
+func receiptsInWalk(s ProjectRead, walk proofWalk) CloseoutReceipts {
+	return CloseoutReceipts{root: s.Root, files: FilesOrNative(s.FS), subject: closeoutEvaluationFor(s, walk).closeoutSubject}
 }

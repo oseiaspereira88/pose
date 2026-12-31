@@ -63,13 +63,13 @@ func TestASealedApprovalSaysWhyItWasNotCarried(t *testing.T) {
 	}
 	wt := doc.Batch.Worktree
 	store := cliGovernedStore(wt)
-	if holds, why := batchApprovalWhy(store, "spec:beta"); !holds || why != "" {
+	if holds, why := batchApprovalWhy(posemodel.Verification(store), "spec:beta"); !holds || why != "" {
 		t.Fatalf("R2: a standing approval was reported: %v %q", holds, why)
 	}
 	writeCloseoutCLIFile(t, wt, "pose-mcp/beta.go", "package posemcp\n\n// beta changes itself\n")
 	groupGit(t, wt, "add", "-A")
 	groupGit(t, wt, "commit", "-q", "-m", "beta changes", "-m", "POSE-Spec: beta")
-	if holds, why := batchApprovalWhy(store, "spec:beta"); holds || why == "" {
+	if holds, why := batchApprovalWhy(posemodel.Verification(store), "spec:beta"); holds || why == "" {
 		t.Fatalf("R2: a dropped approval did not say why: %v %q", holds, why)
 	}
 	// Only a scope an ended batch recorded approved is told why.

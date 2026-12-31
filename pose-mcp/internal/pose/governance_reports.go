@@ -16,7 +16,8 @@ type GovernanceReader struct {
 	debt        func() (*TechDebtReportState, error)
 }
 
-func GovernanceFor(s Store) GovernanceReader {
+func GovernanceFor[S readInput](input S) GovernanceReader {
+	s := projectRead(input)
 	return GovernanceReader{
 		root: s.Root, files: FilesOrNative(s.FS), evidence: Evidence(s), archive: ReviewArchiveFor(s),
 		remediation: Remediations(s),

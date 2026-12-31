@@ -12,13 +12,13 @@ import (
 // Spec pose-spec-facts-evidence-binding: facts separate what ties a result to a spec from what
 // the index merely holds, and say how fresh the index is.
 
-func factsFixture(t *testing.T, components string, results []DeliveryValidationResult, publish bool) Store {
+func factsFixture(t *testing.T, components string, results []DeliveryValidationResult, publish bool) ProjectRead {
 	t.Helper()
 	return factsFixtureWith(t, components, results, publish, []ChangeSet{{ID: "cs-alpha", Spec: "alpha", Head: "h1", ResolvedBase: "b0", ResolvedHead: "h1", DiffDigest: "sha256:d", Commits: []string{"c1"}, Paths: []ObservedPath{{Action: "modified", Path: "api/server.go"}}}})
 }
 
 // factsFixtureWith is factsFixture with the change sets the index holds for the spec.
-func factsFixtureWith(t *testing.T, components string, results []DeliveryValidationResult, publish bool, changeSets []ChangeSet) Store {
+func factsFixtureWith(t *testing.T, components string, results []DeliveryValidationResult, publish bool, changeSets []ChangeSet) ProjectRead {
 	t.Helper()
 	root := t.TempDir()
 	write := func(rel, body string) {
@@ -51,7 +51,7 @@ func factsFixtureWith(t *testing.T, components string, results []DeliveryValidat
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	if publish {
 		// The history is an axis of freshness: a repository with a commit, as a project has.
 		message := "start"

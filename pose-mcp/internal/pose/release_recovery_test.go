@@ -24,7 +24,7 @@ func (u lostReleaseAck) Publish(path string, data []byte, mode os.FileMode, clas
 	}
 	return nil
 }
-func recoveryStore(t *testing.T) Store {
+func recoveryStore(t *testing.T) ProjectRead {
 	root := t.TempDir()
 	writeSourceFixture(t, root, ".pose/release-policy.json", `{"schema_version":1,"adopted_at":"2026-08-03","provider":"github","repository":"owner/repo","version_source":{"kind":"text","path":"VERSION"}}`)
 	writeSourceFixture(t, root, "VERSION", "1.0.0\n")
@@ -32,7 +32,7 @@ func recoveryStore(t *testing.T) Store {
 		writeSourceFixture(t, root, ".pose/specs/"+name+"/spec.md", "---\nslug: "+name+"\nstatus: done\n---\n")
 		writeSourceFixture(t, root, ".pose/changelogs/unreleased/"+name+".md", "---\nspec: "+name+"\ncategory: added\nbreaking: false\n---\n\nAdds "+name+".\n")
 	}
-	return Store{Root: root}
+	return ProjectRead{Root: root}
 }
 func TestReleaseRecovery(t *testing.T) {
 	const v = "v1.0.0"
@@ -145,7 +145,7 @@ func TestReleaseRecoveryRecord(t *testing.T) {
 func TestReleaseWriterRejectsRetiredGuard(t *testing.T) {
 	s := recoveryStore(t)
 	var retained ReleaseWriter
-	if err := withGovernanceWriteGuard(s, "release.prepare", func(g Store) error {
+	if err := withGovernanceWriteGuard(s, "release.prepare", func(g ProjectRead) error {
 		retained = ReleaseWrites(g)
 		return nil
 	}); err != nil {

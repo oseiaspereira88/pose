@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func governanceReadViewIndexConsumer(t *testing.T, store Store, inputs map[string]string, publish bool, legacy bool) (Store, *governanceReadView, string) {
+func governanceReadViewIndexConsumer(t *testing.T, store ProjectRead, inputs map[string]string, publish bool, legacy bool) (ProjectRead, *governanceReadView, string) {
 	t.Helper()
 	project := DefaultProjectID(store.Root)
 	roots := NewRootsIn(NativeFiles(), RootsConfig{DefaultRoot: store.Root, DefaultProjectID: project})
@@ -33,7 +33,7 @@ func governanceReadViewIndexConsumer(t *testing.T, store Store, inputs map[strin
 	return PinIndexes(view.bindProducer(base, "index-consumer")), view, project
 }
 
-func governanceReadViewIndexInputs(t *testing.T, store Store) map[string]string {
+func governanceReadViewIndexInputs(t *testing.T, store ProjectRead) map[string]string {
 	t.Helper()
 	inputs := IndexInputBindingsIn(NativeFiles(), store.Root)
 	for _, name := range IndexInputNames {

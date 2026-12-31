@@ -23,6 +23,12 @@ func render(stdout, stderr io.Writer) *cliout.Renderer {
 	return cliout.Resolve(stdout, stderr, cliout.ColorAuto, os.Getenv)
 }
 
+// writeContractLine preserves the command's existing wire text on the selected
+// output stream. It adds only the line terminator, including for pipes.
+func writeContractLine(stream io.Writer, line string) {
+	cliout.NewPlain(stream, io.Discard).ContractLine(line)
+}
+
 // renderWithColor builds the renderer with an explicit --color choice.
 func renderWithColor(stdout, stderr io.Writer, mode cliout.ColorMode) *cliout.Renderer {
 	return cliout.Resolve(stdout, stderr, mode, os.Getenv)

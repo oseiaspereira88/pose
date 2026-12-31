@@ -142,6 +142,7 @@ are logged and swallowed, bounded by the shutdown timeout.
 | `pose_action_fulfil` | `governance-write` | Standard |
 | `pose_action_open` | `governance-write` | Standard |
 | `pose_action_resolve` | `governance-write` | Standard |
+| `pose_next_claim` | `governance-write` | Standard |
 | `pose_review_attest` | `governance-write` | Standard |
 | `pose_action_requests` | `read` | Standard |
 | `pose_capability_history` | `read` | Standard |
@@ -178,7 +179,6 @@ are logged and swallowed, bounded by the shutdown timeout.
 | `pose_list_specs` | `read` | Standard |
 | `pose_mcp_context` | `read` | Standard |
 | `pose_next` | `read` | Standard |
-| `pose_next_claim` | `governance-write` | Standard |
 | `pose_obligations` | `read` | Standard |
 | `pose_project_state` | `read` | Standard |
 | `pose_release_status` | `read` | Standard |

@@ -35,7 +35,7 @@ func TestIndexWriterRejectsRetiredGuard(t *testing.T) {
 	s := newIndexStore(t)
 	publishTag(t, s, "original")
 	var retained IndexWriter
-	if err := withGovernanceWriteGuard(s, "index.publish", func(g Store) error {
+	if err := withGovernanceWriteGuard(s, "index.publish", func(g ProjectRead) error {
 		retained = IndexWrites(g)
 		return nil
 	}); err != nil {

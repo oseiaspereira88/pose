@@ -47,7 +47,7 @@ func TestActionPresenceLegacyRequiresMigration(t *testing.T) {
 	}
 }
 
-func presenceClaim(t *testing.T, s Store, view ActionRequestView, res ActionResolution, native bool, mutate func(*ActionAuthorityClaim)) ActionResolution {
+func presenceClaim(t *testing.T, s ProjectRead, view ActionRequestView, res ActionResolution, native bool, mutate func(*ActionAuthorityClaim)) ActionResolution {
 	t.Helper()
 	public, private, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {

@@ -261,6 +261,10 @@ type AmendmentReader struct {
 	start   func(string) (StartRecord, bool, error)
 }
 
-func Amendments(s Store) AmendmentReader {
-	return AmendmentReader{adopted: ReviewSettingsFor(s.Root, s.FS).ContractNodesAdopted, start: Starts(s).GetStartRecord}
+func Amendments[S readInput](input S) AmendmentReader {
+	return amendmentsInWalk(projectRead(input), proofWalk{})
+}
+
+func amendmentsInWalk(s ProjectRead, walk proofWalk) AmendmentReader {
+	return AmendmentReader{adopted: ReviewSettingsFor(s.Root, s.FS).ContractNodesAdopted, start: startsInWalk(s, walk).GetStartRecord}
 }

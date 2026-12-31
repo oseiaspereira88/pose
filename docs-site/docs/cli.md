@@ -66,6 +66,7 @@ Replace placeholders, select one alternative and check the effect before running
 
 ### E
 
+- `pose estimate [project|roadmap:slug|milestone:slug/id] [--json]`
 - `pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]`
 - `pose extension <install|list|remove|verify> [...]`
 
@@ -118,6 +119,7 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose new-roadmap <slug>`
 - `pose new-spec <slug> [--folder|--legacy] [--task <xref>] [--expect-context <digest>]`
 - `pose new-spec-qualified <slug> --task <xref> --expect-context <digest>`
+- `pose next <queue> [--claim --agent <id>] [--json]`
 
 ### P
 
@@ -186,6 +188,7 @@ Replace placeholders, select one alternative and check the effect before running
 ### T
 
 - `pose telemetry <enable|disable|status>`
+- `pose trace-replay <slug> --commit <revision>`
 
 ### U
 

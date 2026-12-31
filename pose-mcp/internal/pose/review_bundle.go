@@ -2085,8 +2085,8 @@ type scopeEvidence struct {
 	spec      func(string) (*Spec, error)
 }
 
-func scopeEvidenceFor(s Store) scopeEvidence {
+func scopeEvidenceInWalk(s ProjectRead, walk proofWalk) scopeEvidence {
 	return scopeEvidence{
 		root: s.Root, files: FilesOrNative(s.FS), roadmap: Roadmaps(s.Root, s.FS).Get, validateRemediationLineage: Remediations(s).ValidateRemediationLineage,
-		spec: Specs(s).Get, questions: Verdicts(s).AdjudicationQuestions}
+		spec: Specs(s).Get, questions: verdictsInWalk(s, walk).AdjudicationQuestions}
 }

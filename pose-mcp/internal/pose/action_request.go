@@ -1080,10 +1080,12 @@ type actionJournal struct {
 	verifyFulfillment fulfillmentVerifier
 }
 
-func actionJournalFor(s Store) actionJournal {
+func actionJournalFor(s ProjectRead) actionJournal { return actionJournalInWalk(s, proofWalk{}) }
+
+func actionJournalInWalk(s ProjectRead, walk proofWalk) actionJournal {
 	return actionJournal{
-		root: s.Root, files: FilesOrNative(s.FS), load: ActionHistoryFor(s).LoadActionRequest, prepare: Actions(s).PrepareActionRequest,
-		deriveActionView: ActionHistoryFor(s).deriveActionView, checkResolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).prepareActionResolutionAgainst,
-		verifyFulfillment: Fulfillments(s).verifyFulfillment,
+		root: s.Root, files: FilesOrNative(s.FS), load: actionHistoryInWalk(s, walk).LoadActionRequest, prepare: actionsInWalk(s, walk).PrepareActionRequest,
+		deriveActionView: actionHistoryInWalk(s, walk).deriveActionView, checkResolution: actionResolutionPolicyFor(s.Root, s.FS, s.Federation).prepareActionResolutionAgainst,
+		verifyFulfillment: fulfillmentsInWalk(s, walk).verifyFulfillment,
 	}
 }

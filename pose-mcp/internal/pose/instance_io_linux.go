@@ -13,6 +13,8 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+func createInstanceDirAt(fd int, name string) error { return syscall.Mkdirat(fd, name, 0755) }
+
 // openInstanceDirByDescriptor walks clean from projectRoot one component at
 // a time, each opened from its parent's descriptor with O_NOFOLLOW, so no
 // link is followed even when it resolves inside the project, O_DIRECTORY, so
@@ -22,7 +24,7 @@ import (
 // not an absence. The final descriptor becomes the returned handle through
 // its /proc entry, which names that object and no path (batch round 28,
 // IO9LinkTraversal, IO9DirectoryOpenBlocks and IO9DisappearingDirectory).
-func openInstanceDirByDescriptor(projectRoot, clean string, create bool) (*os.Root, bool, error) {
+func openInstanceDirByDescriptor(projectRoot, clean string, create *instanceCreators) (*os.Root, bool, error) {
 	if _, err := os.Stat("/proc/self/fd"); err != nil {
 		return nil, false, nil
 	}
@@ -35,8 +37,8 @@ func openInstanceDirByDescriptor(projectRoot, clean string, create bool) (*os.Ro
 		for _, comp := range strings.Split(clean, "/") {
 			var checked unix.Stat_t
 			err := unix.Fstatat(fd, comp, &checked, unix.AT_SYMLINK_NOFOLLOW)
-			if errors.Is(err, syscall.ENOENT) && create {
-				if merr := syscall.Mkdirat(fd, comp, 0o755); merr != nil && !errors.Is(merr, syscall.EEXIST) {
+			if errors.Is(err, syscall.ENOENT) && create != nil {
+				if merr := create.byDescriptor(fd, comp); merr != nil && !errors.Is(merr, syscall.EEXIST) {
 					syscall.Close(fd)
 					return nil, true, &os.PathError{Op: "mkdir", Path: comp, Err: merr}
 				}

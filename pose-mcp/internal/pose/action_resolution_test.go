@@ -16,7 +16,7 @@ import (
 // counts when it comes from the right authority, for the current content,
 // once.
 
-func openedDecision(t *testing.T, s Store) ActionRequestView {
+func openedDecision(t *testing.T, s ProjectRead) ActionRequestView {
 	t.Helper()
 	view, err := ActionWrites(s).OpenActionRequest(decisionRequest(), time.Date(2026, 10, 4, 12, 0, 0, 0, time.UTC))
 	if err != nil {

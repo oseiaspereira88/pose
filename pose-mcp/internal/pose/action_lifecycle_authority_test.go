@@ -14,7 +14,7 @@ import (
 
 var lifecycleNow = time.Date(2026, 10, 24, 10, 0, 0, 123, time.UTC)
 
-func lifecycleFixture(t *testing.T) (Store, ActionRequestView, ed25519.PrivateKey) {
+func lifecycleFixture(t *testing.T) (ProjectRead, ActionRequestView, ed25519.PrivateKey) {
 	t.Helper()
 	s := actionFixture(t)
 	private := ed25519.NewKeyFromSeed(bytes.Repeat([]byte{31}, ed25519.SeedSize))
@@ -28,7 +28,7 @@ func lifecycleFixture(t *testing.T) (Store, ActionRequestView, ed25519.PrivateKe
 	}
 	return s, v, private
 }
-func writeLifecycleFile(t *testing.T, s Store, path, body string) {
+func writeLifecycleFile(t *testing.T, s ProjectRead, path, body string) {
 	t.Helper()
 	if err := os.WriteFile(filepath.Join(s.Root, path), []byte(body), 0644); err != nil {
 		t.Fatal(err)
@@ -53,7 +53,7 @@ func signLifecycle(t *testing.T, v ActionRequestView, res ActionResolution, priv
 	res.Envelope = &ActionClaimEnvelope{Issuer: c.Issuer, Algorithm: "ed25519", PublicKey: base64.StdEncoding.EncodeToString(private.Public().(ed25519.PublicKey)), Signature: base64.StdEncoding.EncodeToString(ed25519.Sign(private, raw))}
 	return res
 }
-func assertLifecycleUnchanged(t *testing.T, s Store, id string, before []byte) {
+func assertLifecycleUnchanged(t *testing.T, s ProjectRead, id string, before []byte) {
 	t.Helper()
 	after, err := os.ReadFile(actionJournalPath(s.Root, id))
 	if err != nil || !bytes.Equal(before, after) {

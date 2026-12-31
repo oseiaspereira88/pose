@@ -11,7 +11,7 @@ import (
 
 // closedDerivedSeal is a done spec sealed over design evidence alone, with a profile
 // whose criterion takes it, as engines before this gate sealed and approved it.
-func closedDerivedSeal(t *testing.T) (string, Store, ReviewBundle) {
+func closedDerivedSeal(t *testing.T) (string, ProjectRead, ReviewBundle) {
 	t.Helper()
 	root, s := reviewBundleFixture(t)
 	policy := filepath.Join(root, ".pose/policy/review.json")

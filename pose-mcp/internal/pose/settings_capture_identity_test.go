@@ -41,7 +41,7 @@ func TestAConfinedCaptureOfAnotherObjectIsRefused(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := ledgerOperation(t, Store{Root: root})
+	store := ledgerOperation(t, ProjectRead{Root: root})
 	view, _ := governanceReadViewFromFiles(FilesOrNative(store.FS))
 	if err := view.captureConfined(path, "settings", raw, first); err != nil {
 		t.Fatal(err)

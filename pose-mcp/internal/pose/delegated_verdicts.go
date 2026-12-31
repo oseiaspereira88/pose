@@ -538,7 +538,8 @@ func (s VerdictReader) SmokeResults() ([]SmokeResult, error) {
 }
 
 // LoadSmokeResultsIn reads the smoke result documents of root.
-func LoadSmokeResultsIn(s Store, root string) ([]SmokeResult, error) {
+func LoadSmokeResultsIn[S readInput](input S, root string) ([]SmokeResult, error) {
+	s := projectRead(input)
 	return loadSmokeResultsIn(Verdicts(s), root, true)
 }
 
@@ -546,8 +547,8 @@ func LoadSmokeResultsIn(s Store, root string) ([]SmokeResult, error) {
 // smoke-result inputs of a derived index. ScopeProvenance is supplied from
 // the current delivery index and must not feed back into that index's own
 // input binding.
-func loadSmokeResultsInputIn(s Store, root string) ([]SmokeResult, error) {
-	return loadSmokeResultsIn(Verdicts(s), root, false)
+func loadSmokeResultsInputIn(s VerdictReader, root string) ([]SmokeResult, error) {
+	return loadSmokeResultsIn(s, root, false)
 }
 
 func loadSmokeResultsIn(s VerdictReader, root string, includeCurrentScopeProvenance bool) ([]SmokeResult, error) {
@@ -667,15 +668,15 @@ type verdictEvidence struct {
 	smokeScriptFor                 func(scope ReviewBundleScope) (smokeScript, error)
 }
 
-func verdictEvidenceFor(s Store) verdictEvidence {
+func verdictEvidenceFor(s ProjectRead, walk proofWalk) verdictEvidence {
 	return verdictEvidence{
 		loadProvenanceReviewRun:        ReviewRuns(s).LoadProvenanceReviewRun,
 		root:                           s.Root,
-		smokeResults:                   Verdicts(s).SmokeResults,
-		specAdjudications:              Verdicts(s).SpecAdjudications,
-		verifyReviewRunProofForReading: Provenance(s).VerifyReviewRunProofForReading,
+		smokeResults:                   verdictsInWalk(s, walk).SmokeResults,
+		specAdjudications:              verdictsInWalk(s, walk).SpecAdjudications,
+		verifyReviewRunProofForReading: provenanceInWalk(s, walk).VerifyReviewRunProofForReading,
 		viewDeliveryIntegrity:          DeliveryFor(s).ViewDeliveryIntegrity,
 		files:                          FilesOrNative(s.FS),
-		smokeScriptFor:                 scopeEvidenceFor(s).smokeScriptFor,
+		smokeScriptFor:                 scopeEvidenceInWalk(s, walk).smokeScriptFor,
 	}
 }

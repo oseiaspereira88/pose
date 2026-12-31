@@ -78,6 +78,8 @@ O relatório de uma simulação não é credencial. Cada escrita revalida a auto
 ## 6. Validation
 ### Execution log
 
+2026-12-31 · A validação da integração detectou a referência gerada desatualizada. Os dois manuais e suas cópias distribuídas voltaram a listar --restore conforme o parser e a ajuda de storage cleanup. python3 docs-site/reference.py passou após a regeneração.
+
 2026-12-28 · Continuidade 13. Subprocessos encerrados com código 74 antes e depois da remoção do checkpoint sob trava. TestStorageResidue e TestStorageCleanup passaram, inclusive repetição sem alterar o recibo e restauração integral. Outros provedores ainda sem autorização de descarte. Evidências e limites em knowledge:pose-continuation-13.
 
 2026-12-28 · Continuidade 12. Quarentena e restauração de checkpoints registram diagnóstico por item. A repetição confere a revisão, política e identidade terminal. Evidências em knowledge:pose-continuation-12.

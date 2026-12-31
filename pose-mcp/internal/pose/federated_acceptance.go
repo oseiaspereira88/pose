@@ -606,7 +606,7 @@ type federatedProofReader struct {
 	spec     func(string) (*Spec, error)
 }
 
-func federatedProofFor(s Store) federatedProofReader {
+func federatedProofFor(s ProjectRead) federatedProofReader {
 	return federatedProofReader{root: s.Root, closeout: Closeouts(s).GetCloseoutState,
 		verify: Verification(s).VerifyReviewBundle, sealed: closeoutMembersFor(s).sealedDeclarationHolds, spec: Specs(s).Get}
 }

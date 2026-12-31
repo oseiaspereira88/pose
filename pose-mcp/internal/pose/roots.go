@@ -81,11 +81,11 @@ type guardedProject struct {
 
 type guardedProjects map[string]guardedProject
 
-func guardedProjectFor(s Store) guardedProject {
+func guardedProjectFor(s ProjectRead) guardedProject {
 	return guardedProject{root: s.Root, binding: s.Federation, inputs: continuationFor(s)}
 }
 
-func (p guardedProject) store() Store { return p.inputs.store(p.root, p.binding) }
+func (p guardedProject) store() ProjectRead { return p.inputs.store(p.root, p.binding) }
 
 // Snapshot the registry under one lock. Never mutate the caller's overlay
 // when restricting a nested guard or detaching a read view.
@@ -104,7 +104,7 @@ func (r *Roots) withGuardedProjects(projects guardedProjects) *Roots {
 
 func (r *Roots) fsys() Files { return FilesOrNative(r.fs) }
 
-func (r *Roots) storeFor(projectID, root string) Store {
+func (r *Roots) storeFor(projectID, root string) ProjectRead {
 	files := r.fsys()
 	if view, carrier := governanceReadViewFromFiles(files); view != nil && carrier != nil {
 		if projectID == "" {
@@ -112,7 +112,7 @@ func (r *Roots) storeFor(projectID, root string) Store {
 		}
 		files = view.filesForProject(carrier.producer, projectID)
 	}
-	return Store{Root: root, FS: files}
+	return ProjectRead{Root: root, FS: files}
 }
 
 // RootsContext is the path-free runtime view exposed to MCP diagnostics. It
@@ -183,7 +183,7 @@ func (r *Roots) maybeRescan() {
 // project_id -> its root. An unknown id triggers one throttled rescan (a
 // project may have just been cloned) before returning ProjectUnknownError;
 // there is no silent fallback.
-func (r *Roots) StoreFor(projectID string) (Store, error) {
+func (r *Roots) StoreFor(projectID string) (ProjectRead, error) {
 	r.mu.RLock()
 	guarded, hasGuarded := r.guarded[projectID]
 	r.mu.RUnlock()
@@ -192,10 +192,10 @@ func (r *Roots) StoreFor(projectID string) (Store, error) {
 	}
 	if projectID == "" {
 		if r.cfg.DefaultRoot == "" {
-			return Store{}, ProjectAmbiguousError{Reason: "no-default"}
+			return ProjectRead{}, ProjectAmbiguousError{Reason: "no-default"}
 		}
 		if r.cfg.StrictSelection && r.registeredProjectCount() > 1 {
-			return Store{}, ProjectAmbiguousError{Reason: "multi-project-implicit"}
+			return ProjectRead{}, ProjectAmbiguousError{Reason: "multi-project-implicit"}
 		}
 		return r.storeFor(r.cfg.DefaultProjectID, r.cfg.DefaultRoot), nil
 	}
@@ -204,7 +204,7 @@ func (r *Roots) StoreFor(projectID string) (Store, error) {
 	conflict := r.conflicts[projectID]
 	r.mu.RUnlock()
 	if conflict {
-		return Store{}, ProjectBindingConflictError{ProjectID: projectID}
+		return ProjectRead{}, ProjectBindingConflictError{ProjectID: projectID}
 	}
 	if !ok {
 		r.maybeRescan()
@@ -213,11 +213,11 @@ func (r *Roots) StoreFor(projectID string) (Store, error) {
 		conflict = r.conflicts[projectID]
 		r.mu.RUnlock()
 		if conflict {
-			return Store{}, ProjectBindingConflictError{ProjectID: projectID}
+			return ProjectRead{}, ProjectBindingConflictError{ProjectID: projectID}
 		}
 	}
 	if !ok {
-		return Store{}, ProjectUnknownError{ProjectID: projectID}
+		return ProjectRead{}, ProjectUnknownError{ProjectID: projectID}
 	}
 	return r.storeFor(projectID, root), nil
 }

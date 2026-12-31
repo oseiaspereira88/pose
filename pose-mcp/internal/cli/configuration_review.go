@@ -45,7 +45,7 @@ type reviewRequest struct {
 
 // configurationReviewRequests lists the engine's review requests.
 func configurationReviewRequestsIn(files posemodel.Files, root string) ([]reviewRequest, error) {
-	views, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root, FS: files}).ListActionRequests()
+	views, err := posemodel.ActionHistoryFor(posemodel.ProjectRead{Root: root, FS: files}).ListActionRequests()
 	if err != nil {
 		return nil, err
 	}
@@ -381,7 +381,7 @@ func scaffoldConfigurationReviewIn(files posemodel.Files, root, engine, locale s
 	if err != nil {
 		return "", nil, err
 	}
-	store := posemodel.Store{Root: root, FS: files}
+	store := posemodel.ProjectRead{Root: root, FS: files}
 	opened := []posemodel.ActionRequestView{}
 	for _, state := range toAsk {
 		requirement := requirementNaming(string(raw), state.ID)
@@ -464,7 +464,7 @@ func applyReviewAnswer(root string, req reviewRequest, date, issuer, givenReason
 			}
 		}
 		note := ""
-		if err := docs.Write(root, posemodel.Store{Root: root}); errors.Is(err, posemodel.ErrPublishUnsynced) {
+		if err := docs.Write(root, posemodel.ProjectRead{Root: root}); errors.Is(err, posemodel.ErrPublishUnsynced) {
 			note = "; " + err.Error()
 		} else if err != nil {
 			return "", err
@@ -505,7 +505,7 @@ func applyReviewAnswer(root string, req reviewRequest, date, issuer, givenReason
 
 // loadReviewRequest finds an answerable configuration-review request by id.
 func loadReviewRequest(root, id string) (reviewRequest, error) {
-	view, err := posemodel.ActionHistoryFor(posemodel.Store{Root: root}).LoadActionRequest(id)
+	view, err := posemodel.ActionHistoryFor(posemodel.ProjectRead{Root: root}).LoadActionRequest(id)
 	if err != nil {
 		return reviewRequest{}, err
 	}

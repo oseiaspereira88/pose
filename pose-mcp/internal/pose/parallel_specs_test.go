@@ -29,7 +29,7 @@ func TestParallelSpecPlanKeepsOverlapsAndDependenciesApart(t *testing.T) {
 	writePlanSpec(t, root, "e", "priority: 5\ncomponents: web\n", "")
 	writePlanSpec(t, root, "f", "priority: 6\ncomponents: web\n", "")
 	writePlanSpec(t, root, "g", "priority: 7\ncomponents: core\n", "- modified: core\n")
-	plan, err := WorkFor(Store{Root: root}).ParallelSpecPlan(nil, 3)
+	plan, err := WorkFor(ProjectRead{Root: root}).ParallelSpecPlan(nil, 3)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -39,7 +39,7 @@ func TestParallelSpecPlanKeepsOverlapsAndDependenciesApart(t *testing.T) {
 	}
 	// Overlap is never batched, whatever the maximum (R4).
 	for _, max := range []int{1, 2, 10} {
-		plan, _ := WorkFor(Store{Root: root}).ParallelSpecPlan(nil, max)
+		plan, _ := WorkFor(ProjectRead{Root: root}).ParallelSpecPlan(nil, max)
 		where := map[string]int{}
 		for i, batch := range plan.Batches {
 			if len(batch) > max {
@@ -64,7 +64,7 @@ func TestParallelSpecPlanEndsOnADependencyCycle(t *testing.T) {
 	root := t.TempDir()
 	writePlanSpec(t, root, "a", "components: x\ndepends_on: b\n", "- created: a.go\n")
 	writePlanSpec(t, root, "b", "components: y\ndepends_on: a\n", "- created: b.go\n")
-	plan, err := WorkFor(Store{Root: root}).ParallelSpecPlan([]string{"a", "b"}, 4)
+	plan, err := WorkFor(ProjectRead{Root: root}).ParallelSpecPlan([]string{"a", "b"}, 4)
 	if err != nil || len(plan.Batches) != 2 {
 		t.Fatalf("%v %v", plan.Batches, err)
 	}
@@ -87,7 +87,7 @@ func TestParallelPlanReadsDependenciesAndCycles(t *testing.T) {
 	write("b", "draft", "")
 	write("pre", "in-progress", "")
 	write("waits", "draft", "pre")
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	plan, err := WorkFor(store).ParallelSpecPlan([]string{"a", "b", "a", "waits"}, 4)
 	if err != nil {
 		t.Fatal(err)
@@ -155,7 +155,7 @@ func TestParallelPlanResolvesWhatItCannotDropAndCanonicalizesPaths(t *testing.T)
 	writePlanSpec(t, root, "b", "priority: 2\n", "- modified: "+v2+"\n")
 	writePlanSpec(t, root, "c", "priority: 3\ndepends_on: roadmap:somewhere\n", "- created: docs/c.md\n")
 	writePlanSpec(t, root, "d", "priority: 4\n", "- invented: secret-token-value docs/d.md\n")
-	plan, err := WorkFor(Store{Root: root}).ParallelSpecPlan(nil, 4)
+	plan, err := WorkFor(ProjectRead{Root: root}).ParallelSpecPlan(nil, 4)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -178,7 +178,7 @@ func TestParallelPlanResolvesWhatItCannotDropAndCanonicalizesPaths(t *testing.T)
 	done := filepath.Join(root, ".pose", "specs", "2026-12-02-a.md")
 	raw, _ := os.ReadFile(done)
 	os.WriteFile(done, []byte(strings.Replace(string(raw), "status: draft", "status: done", 1)), 0o644)
-	if _, err := WorkFor(Store{Root: root}).ParallelSpecPlan([]string{"a"}, 2); err == nil {
+	if _, err := WorkFor(ProjectRead{Root: root}).ParallelSpecPlan([]string{"a"}, 2); err == nil {
 		t.Fatal("a done spec was planned")
 	}
 }
@@ -201,7 +201,7 @@ func TestParallelPlanRefusesADuplicatedSlug(t *testing.T) {
 	os.MkdirAll(dir, 0o755)
 	os.WriteFile(filepath.Join(dir, "2026-01-01-dup.md"), []byte("---\nslug: dup\nstatus: done\n---\n# A\n"), 0o644)
 	os.WriteFile(filepath.Join(dir, "2026-01-02-dup.md"), []byte("---\nslug: dup\nstatus: draft\n---\n# B\n"), 0o644)
-	if _, err := specDependencyReaderFor((Store{Root: root})).specStatuses(); err == nil || !strings.Contains(err.Error(), "dup") {
+	if _, err := specDependencyReaderFor((ProjectRead{Root: root})).specStatuses(); err == nil || !strings.Contains(err.Error(), "dup") {
 		t.Fatalf("a duplicated slug was planned: %v", err)
 	}
 }

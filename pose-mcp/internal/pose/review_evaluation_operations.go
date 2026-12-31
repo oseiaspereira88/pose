@@ -2,7 +2,7 @@ package pose
 
 // Keep generation selection at the start of each call. A reusable planner
 // must not retain the first generation it observed across operations.
-func pinIndexesIfNeeded(s Store) Store {
+func pinIndexesIfNeeded(s ProjectRead) ProjectRead {
 	if s.capture.snapshots.index == nil {
 		return PinIndexes(s)
 	}
@@ -18,14 +18,18 @@ type ScopeDigestReader struct {
 	members  closeoutMembers
 }
 
-func ScopeDigests(s Store) ScopeDigestReader {
+func ScopeDigests[S readInput](input S) ScopeDigestReader {
+	return scopeDigestsInWalk(projectRead(input), proofWalk{})
+}
+
+func scopeDigestsInWalk(s ProjectRead, walk proofWalk) ScopeDigestReader {
 	return ScopeDigestReader{
 		root:     s.Root,
 		files:    FilesOrNative(s.FS),
 		spec:     Specs(s).Get,
 		roadmap:  Roadmaps(s.Root, s.FS).Get,
 		validate: Remediations(s).ValidateRemediationLineage,
-		members:  closeoutMembersFor(s),
+		members:  closeoutMembersInWalk(s, walk),
 	}
 }
 
@@ -41,19 +45,23 @@ type reviewPlanView struct {
 	policy func() CloseoutPolicyReader
 }
 
-func ReviewPlans(store Store) ReviewPlanner {
+func ReviewPlans[S readInput](input S) ReviewPlanner {
+	return reviewPlansInWalk(projectRead(input), proofWalk{})
+}
+
+func reviewPlansInWalk(store ProjectRead, walk proofWalk) ReviewPlanner {
 	return ReviewPlanner{
 		open: func() reviewPlanView {
 			s := pinIndexesIfNeeded(store)
 			return reviewPlanView{
 				root:      s.Root,
 				files:     FilesOrNative(s.FS),
-				digest:    ScopeDigests(s).ScopeDigest,
-				members:   closeoutMembersFor(s),
+				digest:    scopeDigestsInWalk(s, walk).ScopeDigest,
+				members:   closeoutMembersInWalk(s, walk),
 				index:     IndexReads(s),
-				structure: reviewPlanningFor(s),
+				structure: reviewPlanningFor(s, walk),
 
-				policy: func() CloseoutPolicyReader { return CloseoutPolicyFor(s) },
+				policy: func() CloseoutPolicyReader { return closeoutPolicyInWalk(s, walk) },
 			}
 		},
 	}
@@ -67,11 +75,15 @@ type AssuranceReader struct {
 	open func() (reviewAssuranceReader, ReviewRecords)
 }
 
-func Assurances(store Store) AssuranceReader {
+func Assurances[S readInput](input S) AssuranceReader {
+	return assurancesInWalk(projectRead(input), proofWalk{})
+}
+
+func assurancesInWalk(store ProjectRead, walk proofWalk) AssuranceReader {
 	return AssuranceReader{
 		open: func() (reviewAssuranceReader, ReviewRecords) {
-			s := reviewOperation(store)
-			return reviewAssuranceReaderFor(s), ReviewRecordsFor(s.Root, s.FS)
+			s, walk := reviewOperation(store, walk)
+			return reviewAssuranceReaderInWalk(s, walk), ReviewRecordsFor(s.Root, s.FS)
 		},
 	}
 }
@@ -96,32 +108,45 @@ type reviewCheckView struct {
 	records   ReviewRecords
 }
 
-func ReviewChecks(base Store) ReviewChecker {
+type auditedReview struct {
+	check  func(string) (ReviewEvaluation, error)
+	attach func(*ReviewEvaluation)
+}
+
+func auditedReviewFor(s ProjectRead, walk proofWalk) auditedReview {
+	return auditedReview{check: reviewChecksInWalk(s, walk).reviewCheck, attach: evaluationAssuranceFor(s, walk).attachEvaluationAssurance}
+}
+
+func ReviewChecks[S readInput](input S) ReviewChecker {
+	return reviewChecksInWalk(projectRead(input), proofWalk{})
+}
+
+func reviewChecksInWalk(base ProjectRead, walk proofWalk) ReviewChecker {
 	return ReviewChecker{
 		audited: func(ref string) (ReviewEvaluation, error) {
-			return withGovernanceReviewReadView(base, "review", func(store Store) (ReviewEvaluation, error) {
-				eval, err := ReviewChecks(store).reviewCheck(ref)
+			return auditedProof(base, walk, "review", auditedReviewFor, func(reader auditedReview) (ReviewEvaluation, error) {
+				eval, err := reader.check(ref)
 				if err == nil {
-					evaluationAssuranceFor(store).attachEvaluationAssurance(&eval)
+					reader.attach(&eval)
 				}
 				return eval, err
 			}, applyReviewReadView)
 		},
 		open: func() reviewCheckView {
-			s := reviewOperation(pinIndexesIfNeeded(base))
+			s, walk := reviewOperation(pinIndexesIfNeeded(base), walk)
 			return reviewCheckView{
 				root:      s.Root,
 				files:     FilesOrNative(s.FS),
-				digest:    ScopeDigests(s).ScopeDigest,
-				policy:    func() CloseoutPolicyReader { return CloseoutPolicyFor(s) },
-				members:   closeoutMembersFor(s),
-				lifecycle: scopeLifecycleFor(s),
-				verifier:  Verification(s),
-				standing:  func() reviewStanding { return reviewStandingFor(s) },
+				digest:    scopeDigestsInWalk(s, walk).ScopeDigest,
+				policy:    func() CloseoutPolicyReader { return closeoutPolicyInWalk(s, walk) },
+				members:   closeoutMembersInWalk(s, walk),
+				lifecycle: scopeLifecycleInWalk(s, walk),
+				verifier:  verifierInWalk(s, walk),
+				standing:  func() reviewStanding { return reviewStandingInWalk(s, walk) },
 				resolver:  s.Federation.Resolver,
-				manifest:  func() manifestReader { return manifestReaderFor(s) },
+				manifest:  func() manifestReader { return manifestReaderInWalk(s, walk) },
 				archive:   ReviewArchiveFor(s),
-				plans:     ReviewPlans(s),
+				plans:     reviewPlansInWalk(s, walk),
 				records:   ReviewRecordsFor(s.Root, s.FS),
 			}
 		},

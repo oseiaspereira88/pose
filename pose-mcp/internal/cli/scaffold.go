@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"fmt"
 	"io"
 	"os"
@@ -11,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -229,7 +228,7 @@ func cmdNewADR(root string, args []string, stdout, stderr io.Writer) int {
 	locale := cliLocaleValue()
 	title := strings.TrimSpace(strings.Join(args, " "))
 	if title == "" {
-		fmt.Fprintln(stderr, cliText(locale, "Usage: pose new-adr <title>", "Uso: pose new-adr <título>"))
+		writeContractLine(stderr, cliText(locale, "Usage: pose new-adr <title>", "Uso: pose new-adr <título>"))
 		return 2
 	}
 	slug := scaffoldSlugify(title)
@@ -265,14 +264,14 @@ func cmdNewKnowledge(root string, args []string, stdout, stderr io.Writer) int {
 			positionals = append(positionals, args[i])
 		case "--owner":
 			if i+1 >= len(args) || args[i+1] == "" {
-				fmt.Fprintln(stderr, cliText(locale, "Error: --owner requires a value.", "Erro: --owner exige um valor."))
+				writeContractLine(stderr, cliText(locale, "Error: --owner requires a value.", "Erro: --owner exige um valor."))
 				return 2
 			}
 			i++
 			owner = args[i]
 		case "--ttl-days":
 			if i+1 >= len(args) {
-				fmt.Fprintln(stderr, cliText(locale, "Error: --ttl-days requires an integer greater than zero.", "Erro: --ttl-days exige inteiro > 0."))
+				writeContractLine(stderr, cliText(locale, "Error: --ttl-days requires an integer greater than zero.", "Erro: --ttl-days exige inteiro > 0."))
 				return 2
 			}
 			i++

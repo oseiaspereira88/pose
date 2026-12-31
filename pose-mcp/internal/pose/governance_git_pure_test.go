@@ -65,8 +65,8 @@ func TestTheFinalAuditSkipsPureReadsWhileTheirCommitStandsAndOnlyThen(t *testing
 	}
 	defer func() { governanceAuditGit = original }()
 
-	capture := func() (*governanceReadView, Store, string) {
-		base, view := beginGovernanceReadView(Store{Root: root})
+	capture := func() (*governanceReadView, ProjectRead, string) {
+		base, view := beginGovernanceReadView(ProjectRead{Root: root})
 		store := view.bindProducer(base, "pure-test")
 		head, err := captureGovernanceGit(FilesOrNative(store.FS), root, "pure-test", "rev-parse", "--verify", "HEAD")
 		if err != nil {

@@ -66,19 +66,31 @@ func (s *Server) pageKey() []byte {
 	return s.pageKeyValue
 }
 
+// Both observations use the same project, index reader and root. Only the
+// generation may change while the tool collects its items.
+type pageSource struct {
+	root, project string
+	indexes       pose.IndexReader
+	before        pageGen
+}
+
+func (s *Server) pageSource(root, project string, indexes pose.IndexReader) pageSource {
+	return pageSource{root: root, project: project, indexes: indexes, before: s.pageGeneration(root, indexes)}
+}
+
 // pageList pages one ordered collection of a list tool: filters is the canonical
 // string of the normalized filters and ordering, keys the total-order keys of
 // items. The response carries the page's generation metadata (R4).
-func pageList[T any](s *Server, store pose.Store, tool, filters string, before pageGen, items []T, keys []string, cursor string, limit int) ([]T, string, pose.GenerationPage, error) {
+func pageList[T any](s *Server, source pageSource, tool, filters string, items []T, keys []string, cursor string, limit int) ([]T, string, pose.GenerationPage, error) {
 	// The generation is read before the collection (by the caller) and again now:
 	// a publication that landed in between would label items read under one
 	// generation with another, so the page is refused instead of mislabelled.
-	after := s.pageGeneration(store)
-	if after != before {
+	after := s.pageGeneration(source.root, source.indexes)
+	if after != source.before {
 		return nil, "", pose.GenerationPage{}, fmt.Errorf("%s: the index generation moved while the collection was read; retry the call", tool)
 	}
-	sum := sha256.Sum256([]byte(store.Root))
-	project := store.Federation.ProjectID + "|" + hex.EncodeToString(sum[:8])
+	sum := sha256.Sum256([]byte(source.root))
+	project := source.project + "|" + hex.EncodeToString(sum[:8])
 	page, next, meta, err := pose.PageByGeneration(s.pageKey(), pose.GenerationQuery{Tool: tool, Project: project, Filters: filters}, after.id, items, keys, cursor, limit, core.SystemClock().Now())
 	meta.GenerationStatus, meta.GenerationReason = after.status, after.reason
 	if after.diverged != "" {
@@ -95,14 +107,14 @@ func pageList[T any](s *Server, store pose.Store, tool, filters string, before p
 // not hidden behind a successful page).
 type pageGen struct{ id, status, reason, diverged string }
 
-func (s *Server) pageGeneration(store pose.Store) pageGen {
-	sig := generationSignature(store.Root)
+func (s *Server) pageGeneration(root string, indexes pose.IndexReader) pageGen {
+	sig := generationSignature(root)
 	s.pageGenMu.Lock()
 	defer s.pageGenMu.Unlock()
-	if entry, ok := s.pageGenMemo[store.Root]; ok && sig != "" && entry.sig == sig {
+	if entry, ok := s.pageGenMemo[root]; ok && sig != "" && entry.sig == sig {
 		return entry.gen
 	}
-	view := pose.IndexReads(store).ReadIndexGeneration()
+	view := indexes.ReadIndexGeneration()
 	diverged := append([]string(nil), view.Diverged...)
 	sort.Strings(diverged)
 	gen := pageGen{id: view.Descriptor.GenerationID, status: string(view.Status), reason: view.Reason, diverged: strings.Join(diverged, ",")}
@@ -112,7 +124,7 @@ func (s *Server) pageGeneration(store pose.Store) pageGen {
 	// A generation is verified once and reused while its descriptor and the files it
 	// names (and their legacy counterparts) are unchanged: verifying it reads and
 	// hashes every index file, which a page must not repeat.
-	s.pageGenMemo[store.Root] = pageGenEntry{sig: sig, gen: gen}
+	s.pageGenMemo[root] = pageGenEntry{sig: sig, gen: gen}
 	return gen
 }
 

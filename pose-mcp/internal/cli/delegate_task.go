@@ -67,7 +67,7 @@ func cmdDelegateTask(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
-	agent, route, err := routeTask(store, policy, access, f.agent, f.lead, "")
+	agent, route, err := routeTask(posemodel.Delegations(store), policy, access, f.agent, f.lead, "")
 	if err != nil {
 		return delegateTaskFail(stdout, stderr, f.jsonOut, "task", err, route)
 	}
@@ -136,7 +136,7 @@ func delegateTaskFail(stdout, stderr io.Writer, jsonOut bool, command string, er
 // routeTask applies --agent to a task: a name is taken as given; auto (or no
 // flag) routes among the agents with a command for access, the launching
 // session as the implementation (R10), without exclude.
-func routeTask(store posemodel.Store, policy posemodel.DelegationPolicy, access, named, lead, exclude string) (string, *posemodel.DelegationRoutingRecord, error) {
+func routeTask(history posemodel.DelegationHistory, policy posemodel.DelegationPolicy, access, named, lead, exclude string) (string, *posemodel.DelegationRoutingRecord, error) {
 	if named != "" && named != "auto" {
 		return named, nil, nil
 	}
@@ -162,7 +162,7 @@ func routeTask(store posemodel.Store, policy posemodel.DelegationPolicy, access,
 		from = posemodel.ImplementationFromLead
 	}
 	now := core.SystemClock().Now()
-	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, posemodel.Delegations(store).DelegationAvailabilityOf(policy, now, true), now)
+	agent, record, err := posemodel.RouteDelegation(policy, eligible, impl, from, history.DelegationAvailabilityOf(policy, now, true), now)
 	if err != nil {
 		return "", &record, err
 	}
@@ -171,7 +171,7 @@ func routeTask(store posemodel.Store, policy posemodel.DelegationPolicy, access,
 
 // runDelegateTask prints the plan of a dry run, or runs the task, prints its
 // result and, at a terminal, offers the ways forward of a stopped run.
-func runDelegateTask(root string, store posemodel.Store, ctx context.Context, plan posemodel.DelegationTaskPlan, f delegateFlags, command string, extra map[string]any, stdout, stderr io.Writer) int {
+func runDelegateTask(root string, store posemodel.ProjectRead, ctx context.Context, plan posemodel.DelegationTaskPlan, f delegateFlags, command string, extra map[string]any, stdout, stderr io.Writer) int {
 	for _, warning := range plan.Warnings {
 		render(stdout, stderr).Hint("pose delegate " + command + ": " + warning)
 	}
@@ -280,7 +280,7 @@ func delegatePrintTask(stdout, stderr io.Writer, jsonOut bool, command string, r
 
 // cmdDelegateTaskResume continues a stopped task with its own agent and
 // session; without --prompt it sends the default continuation message (R8).
-func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, attempt posemodel.DelegationAttempt, target string, stdout, stderr io.Writer) int {
+func cmdDelegateTaskResume(root string, store posemodel.ProjectRead, f delegateFlags, attempt posemodel.DelegationAttempt, target string, stdout, stderr io.Writer) int {
 	prompt := ""
 	if f.promptFile != "" {
 		var err error
@@ -326,7 +326,7 @@ func cmdDelegateTaskResume(root string, store posemodel.Store, f delegateFlags, 
 
 // cmdDelegateTaskHandoff continues a stopped task with another agent, its
 // prompt the stopped run's followed by the handoff section.
-func cmdDelegateTaskHandoff(root string, store posemodel.Store, f delegateFlags, attempt posemodel.DelegationAttempt, latest posemodel.ReviewRun, target string, stdout, stderr io.Writer) int {
+func cmdDelegateTaskHandoff(root string, store posemodel.ProjectRead, f delegateFlags, attempt posemodel.DelegationAttempt, latest posemodel.ReviewRun, target string, stdout, stderr io.Writer) int {
 	agent := f.to
 	runs, _ := (posemodel.DelegationTasks{Root: store.Root}).ReadDelegationTaskRuns()
 	for _, r := range runs {
@@ -340,7 +340,7 @@ func cmdDelegateTaskHandoff(root string, store posemodel.Store, f delegateFlags,
 	}
 	var route *posemodel.DelegationRoutingRecord
 	if agent == "auto" {
-		chosen, record, err := routeTaskHandoff(store, latest)
+		chosen, record, err := routeTaskHandoff(store.Root, posemodel.Delegations(store), latest)
 		if err != nil {
 			return delegateTaskFail(stdout, stderr, f.jsonOut, "handoff", err, record)
 		}
@@ -362,15 +362,15 @@ func cmdDelegateTaskHandoff(root string, store posemodel.Store, f delegateFlags,
 
 // routeTaskHandoff routes the handoff of a task among the agents with a
 // command for its access, the stopped agent excluded; it never waits.
-func routeTaskHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
-	policy, _, found, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
+func routeTaskHandoff(root string, history posemodel.DelegationHistory, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
+	policy, _, found, err := (posemodel.DelegationSettings{Root: root}).LoadDelegationPolicy()
 	if err != nil {
 		return "", nil, err
 	}
 	if !found {
 		return "", nil, posemodel.ErrNoReviewerAdapter
 	}
-	agent, record, err := routeTask(store, policy, prior.Access, "auto", prior.Lead, prior.Adapter)
+	agent, record, err := routeTask(history, policy, prior.Access, "auto", prior.Lead, prior.Adapter)
 	if err != nil {
 		return "", record, err
 	}
@@ -383,12 +383,12 @@ func routeTaskHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string,
 
 // delegateTaskNextActions are the ways forward of a stopped task, judged by
 // the planning their commands run (R9).
-func delegateTaskNextActions(store posemodel.Store, a posemodel.DelegationAttempt, latest posemodel.ReviewRun) []delegateNextAction {
+func delegateTaskNextActions(root string, history posemodel.DelegationHistory, a posemodel.DelegationAttempt, latest posemodel.ReviewRun) []delegateNextAction {
 	reason := func(err error) string { return strings.TrimPrefix(err.Error(), "pose: ") }
 	var actions []delegateNextAction
 	if i := latest.Interruption; latest.Status == posemodel.ReviewRunInterrupted && i != nil {
 		resume := delegateNextAction{Action: "resume", Command: "pose delegate resume " + a.AttemptID}
-		plan, err := (posemodel.DelegationTasks{Root: store.Root}).PlanDelegationTaskResume(latest.RunID, "")
+		plan, err := (posemodel.DelegationTasks{Root: root}).PlanDelegationTaskResume(latest.RunID, "")
 		switch {
 		case !i.Resumable:
 			resume.Why = tr("the stop is not resumable", "a parada não é retomável")
@@ -419,9 +419,9 @@ func delegateTaskNextActions(store posemodel.Store, a posemodel.DelegationAttemp
 		actions = append(actions, resume)
 	}
 	handoff := delegateNextAction{Action: "handoff", Command: "pose delegate handoff " + a.AttemptID + " --to auto"}
-	if agent, _, err := routeTaskHandoff(store, latest); err != nil {
+	if agent, _, err := routeTaskHandoff(root, history, latest); err != nil {
 		handoff.Why = reason(err)
-	} else if plan, err := (posemodel.DelegationTasks{Root: store.Root}).PlanDelegationTaskHandoff(latest.RunID, agent); err != nil {
+	} else if plan, err := (posemodel.DelegationTasks{Root: root}).PlanDelegationTaskHandoff(latest.RunID, agent); err != nil {
 		handoff.Why = reason(err)
 	} else if plan.Existing != nil {
 		handoff.Why = tr("the run was already continued", "o run já foi continuado")

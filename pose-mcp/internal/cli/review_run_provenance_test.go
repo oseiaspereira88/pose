@@ -45,21 +45,21 @@ func cliProvenanceInstance(t *testing.T, policies ...func(root, draftPath string
 	if code, out := runPose(t, root, "review", "bundle", "spec:alpha", "--seal", "--lead", "openai/implementation-model"); code != 0 || !strings.Contains(out, "review_bundle.implementation=openai/implementation-model (declared)") {
 		t.Fatal(code, out)
 	}
-	current, e := posemodel.Bundles(posemodel.Store{Root: root}).CurrentReviewBundle("spec:alpha")
+	current, e := posemodel.Bundles(posemodel.ProjectRead{Root: root}).CurrentReviewBundle("spec:alpha")
 	if e != nil || current == nil {
 		t.Fatal(current, e)
 	}
 	return root, draftPath, current.BundleID
 }
 
-func cliRunProvenanceFixture(t *testing.T) (string, posemodel.Store, posemodel.ReviewRun, posemodel.ReviewRunProof) {
+func cliRunProvenanceFixture(t *testing.T) (string, posemodel.ProjectRead, posemodel.ReviewRun, posemodel.ReviewRunProof) {
 	t.Helper()
 	root, draftPath, bundleID := cliProvenanceInstance(t)
-	writeRunConclusion(t, posemodel.Store{Root: root}, bundleID, draftPath)
+	writeRunConclusion(t, posemodel.ProjectRead{Root: root}, bundleID, draftPath)
 	if code, out := runPose(t, root, "delegate", "review", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)
 	}
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	runs, lost, e := posemodel.ReviewRuns(s).ReadReviewRuns("")
 	if e != nil || len(lost) > 0 || len(runs) != 1 {
 		t.Fatal(runs, lost, e)
@@ -122,7 +122,7 @@ func TestRunProvenanceCLIPrefixCannotReplaceProof(t *testing.T) {
 	}
 }
 
-func appendRunProvenanceTools(t *testing.T, s posemodel.Store, bundle, reviewer string, args []string) []string {
+func appendRunProvenanceTools(t *testing.T, s posemodel.ProjectRead, bundle, reviewer string, args []string) []string {
 	t.Helper()
 	prepared, e := posemodel.Attestations(s).PrepareReviewAttestation(bundle, reviewer, time.Now())
 	if e != nil {
@@ -141,7 +141,7 @@ func appendRunProvenanceTools(t *testing.T, s posemodel.Store, bundle, reviewer 
 // writeRunConclusion writes the typed conclusion the fixture's reviewer
 // returns: the criterion and the tools the attestation will state (spec
 // pose-delegated-review-conclusions D1).
-func writeRunConclusion(t *testing.T, s posemodel.Store, bundleID, path string) {
+func writeRunConclusion(t *testing.T, s posemodel.ProjectRead, bundleID, path string) {
 	t.Helper()
 	prepared, e := posemodel.Attestations(s).PrepareReviewAttestation(bundleID, "agent:reviewer", time.Now())
 	if e != nil {

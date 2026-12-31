@@ -413,7 +413,8 @@ type remediationReader struct {
 	loadAttestation func(string) (ReviewAttestation, error)
 }
 
-func Remediations(s Store) remediationReader {
+func Remediations[S readInput](input S) remediationReader {
+	s := projectRead(input)
 	ledger := Evidence(s)
 	return remediationReader{
 		spec: Specs(s).Get,

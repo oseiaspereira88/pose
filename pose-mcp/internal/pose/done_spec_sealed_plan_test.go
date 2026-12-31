@@ -11,7 +11,7 @@ const backendSpecPath = ".pose/specs/backend/spec.md"
 
 // backend is the spec of the fixture that has an attributed change set; here it is the
 // only member of the milestone, which declares a gate, and it starts in progress.
-func soleMemberWithAGate(t *testing.T) (string, Store) {
+func soleMemberWithAGate(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root, s, _, _ := federatedTestMilestoneConsumer(t)
 	editRoadmapFixture(t, root, "- specs: backend, xref:source/spec:backend\n", "- specs: backend\n\n**Exit gate:** the export\nholds on restart.\n")

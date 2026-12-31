@@ -43,6 +43,8 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: pose-mcp/internal/cli/index_reuse_bypass_round28_test.go
+- modified: pose-mcp/internal/cli/patch_inputs.go
 
 - created: pose-mcp/internal/index/descriptor.go
 - created: pose-mcp/internal/index/disk_test.go
@@ -96,6 +98,8 @@ O que não está nos requisitos abaixo.
 R1 transfere parsing de mudanças, projeção de grafo e construção do mapa de módulos. R2 verifica a rota tipada atual e o registro em processo. R3 compara a saída com a versão anterior em cópias temporárias isoladas. R4 executa o teste de direção de imports.
 
 ### Execution log
+
+2026-12-30 · Continuidade 14. Antecipada a recusa de reuso para fontes de atributos externas. A reconstrução forçada testa falha do patch e preservação da geração anterior. Evidências e limites em knowledge:pose-continuation-14.
 
 2026-12-28 · Continuidade 13. O coletor ordena cópias das listas de specs e roadmaps, preservando a ordem dos catálogos de origem. TestCollectorOnePass recusa resultado parcial quando a segunda aceitação falha. Três rodadas de index com race passaram. Qualificação de instâncias federadas pendente. Evidências e limites em knowledge:pose-continuation-13.
 

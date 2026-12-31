@@ -95,9 +95,9 @@ func TestAMissingTimestampStaysUnknown(t *testing.T) {
 	if report.Unknown != 2 {
 		t.Fatalf("missing or unreadable timestamps were not counted as unknown: %+v", report)
 	}
-	if report.AgeSeconds.Count != 1 || report.AgeSeconds.Max != 3600 {
-		// The garbled answer time leaves the request measured up to now, and
-		// says so through Unknown; it never invents a zero-length wait.
+	// Neither endpoint can be inferred. Schema 2 excludes unknown durations
+	// from the distribution, including a request with a malformed answer.
+	if report.AgeSeconds.Count != 0 || report.AgeSeconds.Max != 0 || report.Open != 0 || report.Resolved != 0 {
 		t.Fatalf("age: %+v", report.AgeSeconds)
 	}
 }

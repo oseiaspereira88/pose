@@ -97,7 +97,8 @@ type EvidenceLedger struct {
 	keyedScan *keyedScanCache
 }
 
-func Evidence(store Store) EvidenceLedger {
+func Evidence[S readInput](input S) EvidenceLedger {
+	store := projectRead(input)
 	return EvidenceLedger{root: store.Root, files: FilesOrNative(store.FS), budget: selectionBudget(store.capture.view)}
 }
 

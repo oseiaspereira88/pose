@@ -44,7 +44,7 @@ func TestAJournalFIFOIsRefusedWithoutBlocking(t *testing.T) {
 // when the checkout moves on: the seal of one bundle is one event.
 func TestAnEventAtItsOwnHeadKeepsItsIDAcrossCommits(t *testing.T) {
 	root := activityRepo(t, "dev")
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	if err := Activities(store.Root, store.Federation.ProjectID).recordActivityAt(settingapi.ActivityBundleSealed, "alpha", "0123456789abcdef0123456789abcdef01234567", nil, "rvb-1"); err != nil {
 		t.Fatal(err)
 	}

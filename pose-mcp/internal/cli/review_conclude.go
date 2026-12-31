@@ -63,7 +63,7 @@ func cmdReviewConclude(root string, args []string, stdout, stderr io.Writer) int
 	// Follow-ups that cannot be read are said, never shown as none: a batch
 	// would otherwise settle the member with nothing to decide (batch round
 	// 20, BT204).
-	followUps, readErr := reviewRunFollowUpsChecked(store, conclusion.BundleID, conclusion.RunID)
+	followUps, readErr := reviewRunFollowUpsChecked(posemodel.ReviewRuns(store), conclusion.BundleID, conclusion.RunID)
 	unread := ""
 	if readErr != nil {
 		unread = strings.TrimPrefix(readErr.Error(), "pose: ")
@@ -93,21 +93,21 @@ type reviewFollowUp struct {
 // disposed follow-up, one that cites an accepted limit listed with the limit
 // it cites (whether that limit applies is the conclusion's check). Nil when
 // the run or its draft cannot be read.
-func reviewRunFollowUps(store posemodel.Store, bundleID, runID string) []reviewFollowUp {
-	followUps, _ := reviewRunFollowUpsChecked(store, bundleID, runID)
+func reviewRunFollowUps(reader posemodel.ReviewRunReader, bundleID, runID string) []reviewFollowUp {
+	followUps, _ := reviewRunFollowUpsChecked(reader, bundleID, runID)
 	return followUps
 }
 
 // reviewRunFollowUpsChecked is reviewRunFollowUps that says why the
 // follow-ups could not be read.
-func reviewRunFollowUpsChecked(store posemodel.Store, bundleID, runID string) ([]reviewFollowUp, error) {
+func reviewRunFollowUpsChecked(reader posemodel.ReviewRunReader, bundleID, runID string) ([]reviewFollowUp, error) {
 	// A conclusion that names no run, or a run whose draft cannot be
 	// parsed, has follow-ups nobody can read: that is said, never shown as
 	// none (batch round 21, N305).
 	if bundleID == "" || runID == "" {
 		return nil, fmt.Errorf("the conclusion names no bundle or run")
 	}
-	runs, _, err := posemodel.ReviewRuns(store).ReadReviewRuns(bundleID)
+	runs, _, err := reader.ReadReviewRuns(bundleID)
 	if err != nil {
 		return nil, fmt.Errorf("the runs of %s could not be read: %w", bundleID, err)
 	}
@@ -241,11 +241,11 @@ func printReviewConclusion(stdout, stderr io.Writer, jsonOut bool, c posemodel.R
 // It returns the conclusion's state, "" when none was recorded or tried: the
 // delegate's document gives the merit guidance only for a recorded one
 // (batch round 15, merit N1).
-func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err error, stdout, stderr io.Writer) string {
+func delegateAutoConclude(root string, service posemodel.ConclusionService, run posemodel.ReviewRun, err error, stdout, stderr io.Writer) string {
 	if err != nil {
 		return ""
 	}
-	conclusion, cerr := posemodel.Conclusions(store).AutoConcludeReviewRun(run, core.SystemClock().Now())
+	conclusion, cerr := service.AutoConcludeReviewRun(run, core.SystemClock().Now())
 	if cerr != nil {
 		render(stdout, stderr).Hint("pose delegate: the conclusion was not recorded: " + strings.TrimPrefix(cerr.Error(), "pose: "))
 		return ""
@@ -253,7 +253,7 @@ func delegateAutoConclude(store posemodel.Store, run posemodel.ReviewRun, err er
 	if conclusion == nil {
 		// R6 of spec pose-review-readiness-before-seal: a completed run that
 		// is not concluded automatically names the step that concludes it.
-		if next := delegateConcludeNextStep(store.Root, run); next != "" {
+		if next := delegateConcludeNextStep(root, run); next != "" {
 			render(stdout, stderr).Hint(next)
 		}
 		return ""

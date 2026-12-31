@@ -15,19 +15,25 @@ type ConclusionService struct {
 	attestations func() AttestationWriter
 }
 
-func Conclusions(s Store) ConclusionService {
+func Conclusions[S readInput](input S) ConclusionService {
+	return conclusionsInWalk(projectRead(input), proofWalk{})
+}
+
+func conclusionsInWalk(s ProjectRead, walk proofWalk) ConclusionService {
 	return ConclusionService{
 		root: s.Root, files: FilesOrNative(s.FS), evidence: Evidence(s),
 		guard: func(op, id string, run func(ConclusionService) error) error {
-			return reviewWritesFor(s).withReviewRunWriteGuardRetry(op, id, run)
+			return reviewWritesInWalk(s, walk).withReviewRunWriteGuardRetry(op, id, run)
 		},
-		load:         ReviewRuns(s).LoadProvenanceReviewRun,
-		required:     func(target string) (bool, error) { return DelegationFor(s).DelegatedReviewExecutionRequired(target) },
-		checks:       func() reviewConclusionReader { return reviewConclusionReaderFor(s) },
-		current:      Bundles(s).CurrentReviewBundle,
-		provenance:   func() RunProvenance { return Provenance(s) },
-		verdicts:     func() verdictEvidence { return verdictEvidenceFor(s) },
-		attestations: func() AttestationWriter { return Attestations(s) },
+		load: ReviewRuns(s).LoadProvenanceReviewRun,
+		required: func(target string) (bool, error) {
+			return delegationInWalk(s, walk).DelegatedReviewExecutionRequired(target)
+		},
+		checks:       func() reviewConclusionReader { return reviewConclusionReaderInWalk(s, walk) },
+		current:      bundlesInWalk(s, walk).CurrentReviewBundle,
+		provenance:   func() RunProvenance { return provenanceInWalk(s, walk) },
+		verdicts:     func() verdictEvidence { return verdictEvidenceFor(s, walk) },
+		attestations: func() AttestationWriter { return attestationsInWalk(s, walk) },
 	}
 }
 
@@ -38,9 +44,8 @@ type AttributionWriter struct {
 	guard    func(string, func(AttributionWriter) error) error
 }
 
-func Attributions(s Store) AttributionWriter {
+func Attributions[S readInput](input S) AttributionWriter {
+	s := projectRead(input)
 	return AttributionWriter{root: s.Root, files: FilesOrNative(s.FS), evidence: Evidence(s),
-		guard: func(op string, run func(AttributionWriter) error) error {
-			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(Attributions(g)) })
-		}}
+		guard: guardedService(s, Attributions)}
 }

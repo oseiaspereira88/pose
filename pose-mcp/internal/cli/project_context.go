@@ -24,20 +24,20 @@ func cliAgentContext(root, taskRef string) (posemodel.AgentProjectContext, posem
 	return context, resolver, currentProject, err
 }
 
-func cliAuthorizedWriteStore(root, projectID string, resolver posemodel.ArtifactResolver, currentProject string) (posemodel.Store, bool, error) {
+func cliAuthorizedWriteStore(root, projectID string, resolver posemodel.ArtifactResolver, currentProject string) (posemodel.ProjectRead, bool, error) {
 	store, err := resolver.Roots.StoreFor(projectID)
 	if err != nil {
-		return posemodel.Store{}, false, fmt.Errorf("project-selection-unavailable")
+		return posemodel.ProjectRead{}, false, fmt.Errorf("project-selection-unavailable")
 	}
 	if sameCLIProjectRoot(root, store.Root) {
 		if projectID != currentProject {
-			return posemodel.Store{}, false, fmt.Errorf("conflicting-project-binding")
+			return posemodel.ProjectRead{}, false, fmt.Errorf("conflicting-project-binding")
 		}
 		return store, false, nil
 	}
 	explicit, err := posemodel.ParseRootsJSON(os.Getenv("POSE_PROJECT_ROOTS"))
 	if err != nil || explicit[projectID] == "" || !sameCLIProjectRoot(explicit[projectID], store.Root) {
-		return posemodel.Store{}, true, fmt.Errorf("cross-project-write-unauthorized")
+		return posemodel.ProjectRead{}, true, fmt.Errorf("cross-project-write-unauthorized")
 	}
 	return store, true, nil
 }
@@ -46,7 +46,7 @@ type cliArtifactRoute struct {
 	Context        posemodel.AgentProjectContext
 	Resolver       posemodel.ArtifactResolver
 	CurrentProject string
-	Store          posemodel.Store
+	Root           string
 	LocalRef       string
 	CrossProject   bool
 }
@@ -71,7 +71,7 @@ func cliResolveArtifactRoute(root, taskRef string) (cliArtifactRoute, error) {
 		Context:        context,
 		Resolver:       resolver,
 		CurrentProject: currentProject,
-		Store:          store,
+		Root:           store.Root,
 		LocalRef:       scopeRefForArtifact(*context.Authority),
 		CrossProject:   !sameCLIProjectRoot(root, store.Root) || context.Authority.Project != currentProject,
 	}, nil

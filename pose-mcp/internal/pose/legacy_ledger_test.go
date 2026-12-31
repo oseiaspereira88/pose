@@ -13,7 +13,7 @@ import (
 
 type ledgerFixture struct {
 	root   string
-	store  Store
+	store  ProjectRead
 	bundle ReviewBundle
 	key    IssuerKey
 	old    ReviewAttestation
@@ -50,7 +50,7 @@ func (f ledgerFixture) requireSigned(t *testing.T) {
 		t.Fatal(err)
 	}
 	docs.Review["require_signed_attestations"] = true
-	if err := docs.Write(f.root, Store{Root: f.root}); err != nil {
+	if err := docs.Write(f.root, ProjectRead{Root: f.root}); err != nil {
 		t.Fatal(err)
 	}
 }
@@ -88,7 +88,7 @@ func TestLegacyLedgerKeepsSealedAttestationsValid(t *testing.T) {
 	}
 	docs, _ := LoadPolicyDocs(f.root)
 	docs.Review["require_signed_attestations"] = false
-	if err := docs.Write(f.root, Store{Root: f.root}); err != nil {
+	if err := docs.Write(f.root, ProjectRead{Root: f.root}); err != nil {
 		t.Fatal(err)
 	}
 	ledger := f.seal(t)
@@ -165,7 +165,7 @@ func TestLegacyLedgerRefusesEverythingOutsideIt(t *testing.T) {
 	// Unpinning the issuer removes the ledger's trust.
 	docs, _ := LoadPolicyDocs(f.root)
 	docs.Review["trusted_attestation_issuers"] = []any{}
-	if err := docs.Write(f.root, Store{Root: f.root}); err != nil {
+	if err := docs.Write(f.root, ProjectRead{Root: f.root}); err != nil {
 		t.Fatal(err)
 	}
 	if len(signatureBlockers(f, f.old)) == 0 {

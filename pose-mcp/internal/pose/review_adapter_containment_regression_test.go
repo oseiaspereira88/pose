@@ -89,7 +89,7 @@ func TestAdapterContainmentOverlappingSessionDoesNotExposeCredentialSuffix(t *te
 }
 
 type containmentCleanupFixture struct {
-	store                Store
+	store                ProjectRead
 	tmp, worktree        string
 	owned, worktreeOwned os.FileInfo
 	marker               []byte
@@ -141,7 +141,7 @@ func makeContainmentCleanupFixture(t *testing.T) containmentCleanupFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	store := Store{Root: repo}
+	store := ProjectRead{Root: repo}
 	ownership, err := captureReviewCleanupOwnership(store.Root, root, worktree, marker)
 	if err != nil {
 		t.Fatal(err)

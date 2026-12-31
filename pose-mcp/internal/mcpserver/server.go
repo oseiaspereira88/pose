@@ -598,7 +598,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_get_spec: required argument %q missing", "slug")
 		}
-		return s.getSpecThroughTransferRedirect(ctx, store, a.Slug)
+		return s.getSpecThroughTransferRedirect(ctx, store.Federation.ProjectID, pose.Specs(store).Get, a.Slug)
 	case "pose_requirement_trace":
 		var a struct {
 			Slug string `json:"slug"`
@@ -606,7 +606,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := json.Unmarshal(args, &a); err != nil || a.Slug == "" {
 			return nil, fmt.Errorf("pose_requirement_trace: required argument %q missing", "slug")
 		}
-		spec, err := s.getSpecThroughTransferRedirect(ctx, store, a.Slug)
+		spec, err := s.getSpecThroughTransferRedirect(ctx, store.Federation.ProjectID, pose.Specs(store).Get, a.Slug)
 		if err != nil {
 			return nil, err
 		}
@@ -702,7 +702,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_capability_history", args); err != nil {
 			return nil, err
 		}
-		genBefore := s.pageGeneration(store)
+		source := s.pageSource(store.Root, store.Federation.ProjectID, pose.IndexReads(store))
 		events, err := pose.LoadCapabilityHistory(pose.Capabilities(store).CapabilityHistoryPath())
 		if err != nil {
 			return nil, fmt.Errorf("pose_capability_history: %v", err)
@@ -711,7 +711,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if effective == nil {
 			effective = []pose.CapabilitySnapshot{}
 		}
-		page, next, meta, err := pageList(s, store, "pose_capability_history", "", genBefore, effective, contentKeys(effective), a.Cursor, a.Limit)
+		page, next, meta, err := pageList(s, source, "pose_capability_history", "", effective, contentKeys(effective), a.Cursor, a.Limit)
 		if err != nil {
 			return nil, err
 		}
@@ -800,7 +800,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 			}
 			limit = *a.Limit
 		}
-		genBefore := s.pageGeneration(store)
+		source := s.pageSource(store.Root, store.Federation.ProjectID, pose.IndexReads(store))
 		if v2 {
 			query := pose.SpecSelection{Visibility: a.Visibility, Storage: a.Storage, Status: a.Status, Components: a.Components, Recent: recent, Sort: a.Sort}
 			if a.Since != nil {
@@ -820,7 +820,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 				return nil, err
 			}
 			encoded, _ := json.Marshal([]any{pose.SpecDiscoveryV2, selection, discovery.Catalogue})
-			page, next, meta, err := pageList(s, store, "pose_list_specs", string(encoded), genBefore, discovery.Specs, contentKeys(discovery.Specs), a.Cursor, limit)
+			page, next, meta, err := pageList(s, source, "pose_list_specs", string(encoded), discovery.Specs, contentKeys(discovery.Specs), a.Cursor, limit)
 			if err != nil {
 				return nil, err
 			}
@@ -886,7 +886,7 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		// must not make two different queries read the same.
 		encoded, _ := json.Marshal([]any{canonicalList(a.Status), canonicalList(a.Components), effectiveSort, recent, sinceFilter})
 		filters := string(encoded)
-		page, next, meta, err := pageList(s, store, "pose_list_specs", filters, genBefore, specs, contentKeys(specs), a.Cursor, limit)
+		page, next, meta, err := pageList(s, source, "pose_list_specs", filters, specs, contentKeys(specs), a.Cursor, limit)
 		if err != nil {
 			return nil, err
 		}
@@ -1485,12 +1485,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_list_roadmaps", args); err != nil {
 			return nil, err
 		}
-		genBefore := s.pageGeneration(store)
+		source := s.pageSource(store.Root, store.Federation.ProjectID, pose.IndexReads(store))
 		roadmaps, err := pose.Roadmaps(store.Root, store.FS).List()
 		if err != nil {
 			return nil, err
 		}
-		page, next, meta, err := pageList(s, store, "pose_list_roadmaps", "", genBefore, roadmaps, contentKeys(roadmaps), a.Cursor, a.Limit)
+		page, next, meta, err := pageList(s, source, "pose_list_roadmaps", "", roadmaps, contentKeys(roadmaps), a.Cursor, a.Limit)
 		if err != nil {
 			return nil, err
 		}
@@ -1684,12 +1684,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_list_knowledge", args); err != nil {
 			return nil, err
 		}
-		genBefore := s.pageGeneration(store)
+		source := s.pageSource(store.Root, store.Federation.ProjectID, pose.IndexReads(store))
 		items, err := knowledgeCatalogue.ListKnowledge()
 		if err != nil {
 			return nil, err
 		}
-		page, next, meta, err := pageList(s, store, "pose_list_knowledge", "", genBefore, items, contentKeys(items), a.Cursor, a.Limit)
+		page, next, meta, err := pageList(s, source, "pose_list_knowledge", "", items, contentKeys(items), a.Cursor, a.Limit)
 		if err != nil {
 			return nil, err
 		}
@@ -1717,12 +1717,12 @@ func (s *Server) dispatch(ctx context.Context, name string, args json.RawMessage
 		if err := requirePositiveLimit("pose_list_reports", args); err != nil {
 			return nil, err
 		}
-		genBefore := s.pageGeneration(store)
+		source := s.pageSource(store.Root, store.Federation.ProjectID, pose.IndexReads(store))
 		reports, err := reportCatalogue.ListReports()
 		if err != nil {
 			return nil, err
 		}
-		page, next, meta, err := pageList(s, store, "pose_list_reports", "", genBefore, reports, contentKeys(reports), a.Cursor, a.Limit)
+		page, next, meta, err := pageList(s, source, "pose_list_reports", "", reports, contentKeys(reports), a.Cursor, a.Limit)
 		if err != nil {
 			return nil, err
 		}
@@ -2136,25 +2136,25 @@ func (s *Server) dispatchValidateOrchestration(ctx context.Context, name string,
 	}
 }
 
-func (s *Server) getSpecThroughTransferRedirect(ctx context.Context, store pose.Store, slug string) (*pose.Spec, error) {
-	projectID := store.Federation.ProjectID
+func (s *Server) getSpecThroughTransferRedirect(ctx context.Context, projectID string, get func(string) (*pose.Spec, error), slug string) (*pose.Spec, error) {
+
 	if projectID == "" {
 		projectID = policyInputFromContext(ctx).ProjectID
 	}
 	if projectID == "" || s.roots == nil {
-		return pose.Specs(store).Get(slug)
+		return get(slug)
 	}
 	ref := pose.ArtifactRef{Project: projectID, Kind: "spec", Slug: slug}
 	resolver := s.federatedArtifactResolver(ctx)
 	resolved := resolver.Resolve(projectID, ref.String())
 	if !resolved.Resolved {
 		if resolved.State == "unknown-spec" {
-			return pose.Specs(store).Get(slug)
+			return get(slug)
 		}
 		return nil, fmt.Errorf("spec artifact resolution failed: %s", resolved.State)
 	}
 	if !resolved.Redirected || resolved.CanonicalIdentity == nil {
-		return pose.Specs(store).Get(slug)
+		return get(slug)
 	}
 	canonical := *resolved.CanonicalIdentity
 	final := resolver.Resolve(canonical.Project, canonical.String())

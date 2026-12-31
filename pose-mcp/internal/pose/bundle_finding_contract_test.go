@@ -18,8 +18,8 @@ import (
 	"testing"
 )
 
-func gateFixture(gates ReviewBundleGates) (Store, ReviewBundle, ReviewAttestation) {
-	store := Store{Root: "."}
+func gateFixture(gates ReviewBundleGates) (ProjectRead, ReviewBundle, ReviewAttestation) {
+	store := ProjectRead{Root: "."}
 	bundle := ReviewBundle{
 		BundleID: "rvb-x", BundleDigest: "sha256:x", State: "sealed",
 		Payload: ReviewBundlePayload{Scope: ReviewBundleScope{Ref: "spec:alpha"}, Gates: &gates},

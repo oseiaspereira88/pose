@@ -18,7 +18,7 @@ import (
 var fixtureExtraReviewers map[string]ReviewerAdapter
 
 type runProvenanceFixture struct {
-	store  Store
+	store  ProjectRead
 	key    IssuerKey
 	run    ReviewRun
 	proof  ReviewRunProof

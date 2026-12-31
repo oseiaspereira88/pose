@@ -12,7 +12,7 @@ import (
 
 // keyedFixture seals a bundle of spec:backend with one attestation, then
 // keeps both where the keyed layout keeps them.
-func keyedFixture(t *testing.T) (Store, ReviewBundle, ReviewAttestation) {
+func keyedFixture(t *testing.T) (ProjectRead, ReviewBundle, ReviewAttestation) {
 	t.Helper()
 	store, bundle, now := retentionFixture(t)
 	atts, err := ReviewArchiveFor(store).ListReviewAttestations(bundle.BundleID)

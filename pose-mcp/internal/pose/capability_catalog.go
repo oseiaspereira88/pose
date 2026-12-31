@@ -116,7 +116,7 @@ func (d PolicyDocs) Rendered() (review, dor []byte, reviewChanged, dorChanged bo
 }
 
 // Write persists the changed documents after the readers accept them.
-func (d PolicyDocs) Write(root string, store Store) error {
+func (d PolicyDocs) Write(root string, store ProjectRead) error {
 	requestedRoot, err := canonicalGovernanceRoot(root)
 	if err != nil {
 		return err
@@ -610,7 +610,7 @@ func RecordAdoptionDecision(root, id, decision, reason, date string) error {
 // RecordAdoptionDecisionFor records a full decision, including the request
 // that carried it.
 func RecordAdoptionDecisionFor(root, id string, decision AdoptionDecision) error {
-	return withGovernanceWriteGuard(Store{Root: root}, "policy.adoption-decision.write", GuardedFiles(func(root string, files Files) error {
+	return withGovernanceWriteGuard(ProjectRead{Root: root}, "policy.adoption-decision.write", GuardedFiles(func(root string, files Files) error {
 		return recordAdoptionDecision(FilesOrNative(files), root, id, decision)
 	}))
 }
@@ -639,7 +639,7 @@ func recordAdoptionDecision(files Files, root, id string, decision AdoptionDecis
 // SetReviewedVersion records the engine release whose capabilities the
 // project has reviewed.
 func SetReviewedVersionIn(files Files, root, version string) error {
-	return withGovernanceWriteGuard(Store{Root: root, FS: files}, "policy.adoption-decision.write", GuardedFiles(func(root string, files Files) error {
+	return withGovernanceWriteGuard(ProjectRead{Root: root, FS: files}, "policy.adoption-decision.write", GuardedFiles(func(root string, files Files) error {
 		return setReviewedVersionIn(FilesOrNative(files), root, version)
 	}))
 }

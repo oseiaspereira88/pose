@@ -12,7 +12,8 @@ type SpecDiscoveryReader struct {
 	spec       func(string) (*Spec, error)
 }
 
-func SpecDiscoveryFor(s Store) SpecDiscoveryReader {
+func SpecDiscoveryFor[S readInput](input S) SpecDiscoveryReader {
+	s := projectRead(input)
 	catalogue := Specs(s)
 	return SpecDiscoveryReader{
 		specFileSource: specFileSource{s.Root, FilesOrNative(s.FS)}, reviewView: s.capture.view, specs: s.capture.snapshots.specs,

@@ -12,7 +12,7 @@ import (
 // recompute their material set under the guard and refuse any expansion.
 // Foreign projects must have explicit RootsConfig bindings. Resolver read
 // authorization and directory discovery do not grant write coordination.
-func WithGovernanceWriteGuardForProjects(s Store, operation string, projects []string, callback func(Store) error) error {
+func WithGovernanceWriteGuardForProjects(s ProjectRead, operation string, projects []string, callback func(ProjectRead) error) error {
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}

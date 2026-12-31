@@ -10,13 +10,10 @@ package cli
 // never individual scores).
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"bufio"
 	"encoding/json"
 	"errors"
 	"fmt"
-	pose "github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"io/fs"
 	"os"
@@ -24,6 +21,9 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/core"
+	pose "github.com/harne8/pose-mcp/internal/pose"
 )
 
 type deploymentEvent struct {
@@ -115,11 +115,11 @@ func cmdRecordDeployment(root string, args []string, stdout, stderr io.Writer) i
 		i++
 	}
 	if ev.Application == "" || ev.Environment == "" {
-		fmt.Fprintln(stderr, "pose record-deployment: --application and --environment are required")
+		writeContractLine(stderr, "pose record-deployment: --application and --environment are required")
 		return 2
 	}
 	if !validDeploymentKind[ev.DeploymentKind] {
-		fmt.Fprintln(stderr, "pose record-deployment: --deployment-kind must be planned|rework")
+		writeContractLine(stderr, "pose record-deployment: --deployment-kind must be planned|rework")
 		return 2
 	}
 	if !validDeploymentStatus[ev.Status] {

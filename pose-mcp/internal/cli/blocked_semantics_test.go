@@ -7,8 +7,6 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
-
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // Spec pose-blocked-semantics-alignment.
@@ -85,7 +83,7 @@ func TestNoCommandRewritesALegacyBlockedSpec(t *testing.T) {
 
 func TestStateListsBlockedSpecsWithTheirCause(t *testing.T) {
 	root := blockedFixture(t)
-	content := provideSpecsRoadmaps(posemodel.Store{Root: root})
+	content := provideSpecsRoadmaps(root)
 	if !strings.Contains(content, "- blocked (operational, non-terminal): spec:flat-blocked (cause: unknown), spec:folder-blocked (cause: unknown)") {
 		t.Fatalf("state does not list blocked specs as operational:\n%s", content)
 	}

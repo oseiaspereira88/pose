@@ -30,7 +30,7 @@ func validationResultsBindingIn(files Files, root string) (string, bool) {
 }
 
 func smokeResultsBindingIn(files Files, root string) (string, bool) {
-	results, err := loadSmokeResultsInputIn(Store{Root: root, FS: files}, root)
+	results, err := loadSmokeResultsInputIn(Verdicts(Store{Root: root, FS: files}), root)
 	if err != nil {
 		return "", false
 	}

@@ -81,7 +81,7 @@ func closeoutVerdictCachePath(root string) string {
 // published (batch review context-on-error); the index's current input
 // bindings stand for what the coordinator reads outside every scope (batch
 // review coordinator-closure).
-func closeoutVerdictContext(store pose.Store) string {
+func closeoutVerdictContext(store pose.ProjectRead) string {
 	root := store.Root
 	// Every shared input is read through the coordinator's audited view, so
 	// a change after this comparison reaches the final audit (batch review
@@ -129,7 +129,7 @@ func closeoutVerdictContext(store pose.Store) string {
 	}
 	// The bundles kept by scope are of the catalogue too (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
-	if !writeKeyedCatalogueDigest(files, store, h) {
+	if !writeKeyedCatalogueDigest(files, store.Root, pose.Evidence(store), h) {
 		return ""
 	}
 	bindings, unknown, _ := pose.IndexInputBindingsForStoreIn(store)
@@ -503,15 +503,15 @@ func writeCatalogueRecord(files pose.Files, h io.Writer, name, path string, read
 
 // writeKeyedCatalogueDigest writes the bundles kept by scope, each by its
 // path, into the digest.
-func writeKeyedCatalogueDigest(files pose.Files, store pose.Store, h io.Writer) bool {
-	rels, err := pose.Evidence(store).KeyedReviewBundleRecords()
+func writeKeyedCatalogueDigest(files pose.Files, root string, ledger pose.EvidenceLedger, h io.Writer) bool {
+	rels, err := ledger.KeyedReviewBundleRecords()
 	if err != nil {
 		return false
 	}
 	h.Write([]byte(fmt.Sprintf("keyed catalogue\x00%d\x00", len(rels))))
 	var read int64
 	for _, rel := range rels {
-		if !writeCatalogueRecord(files, h, rel, filepath.Join(store.Root, filepath.FromSlash(rel)), &read) {
+		if !writeCatalogueRecord(files, h, rel, filepath.Join(root, filepath.FromSlash(rel)), &read) {
 			return false
 		}
 	}

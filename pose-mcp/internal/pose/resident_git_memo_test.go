@@ -80,7 +80,7 @@ func TestTheResidentGitMemoIsOffByDefaultBoundedAndKeyedByTheCommit(t *testing.T
 func TestASecondOperationIsAnsweredFromTheMemoAndANewCommitMissesIt(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"a.md": "one\n", "b.md": "two\n"})
 	capture := func() string {
-		base, view := beginGovernanceReadView(Store{Root: root})
+		base, view := beginGovernanceReadView(ProjectRead{Root: root})
 		store := view.bindProducer(base, "memo-test")
 		out, err := captureGovernanceGit(FilesOrNative(store.FS), root, "memo-test", "log", "-1", "--format=%H", "--", "a.md")
 		if err != nil {
@@ -123,7 +123,7 @@ func TestTheEffectiveGitConfigurationFollowsTheUsersConfigurationFile(t *testing
 	t.Setenv("HOME", home)
 	t.Setenv("XDG_CONFIG_HOME", filepath.Join(home, "xdg"))
 	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
-	_, view := beginGovernanceReadView(Store{Root: root})
+	_, view := beginGovernanceReadView(ProjectRead{Root: root})
 	state := view.operation.git
 	ctx := context.Background()
 	before := state.effectiveGitConfig(ctx, NativeFiles(), root)
@@ -145,7 +145,7 @@ func TestTheEffectiveGitConfigurationFollowsTheUsersConfigurationFile(t *testing
 	if same := state.effectiveGitConfig(ctx, NativeFiles(), root); same != before {
 		t.Fatal("the digest changed inside one operation")
 	}
-	_, next := beginGovernanceReadView(Store{Root: root})
+	_, next := beginGovernanceReadView(ProjectRead{Root: root})
 	after := next.operation.git.effectiveGitConfig(ctx, NativeFiles(), root)
 	if after == before {
 		t.Fatal("a change of the user's Git configuration did not change the key")
@@ -158,7 +158,7 @@ func TestResidentHitCannotExceedRemainingBudget(t *testing.T) {
 	EnableResidentGitMemo(1 << 20)
 	defer DisableResidentGitMemo()
 	capture := func(exhaust bool) ([]byte, error) {
-		base, view := beginGovernanceReadView(Store{Root: root})
+		base, view := beginGovernanceReadView(ProjectRead{Root: root})
 		store := view.bindProducer(base, "memo-test")
 		op := view.operation
 		if exhaust && !op.reserveInput(op.remainingInput()-1) {

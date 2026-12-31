@@ -42,7 +42,7 @@ func countLedgerComputations(t *testing.T) func() map[string]int {
 	}
 }
 
-func ledgerOperation(t *testing.T, store Store) Store {
+func ledgerOperation(t *testing.T, store ProjectRead) ProjectRead {
 	t.Helper()
 	base, view := beginGovernanceReadView(store)
 	if view == nil || view.operation == nil {
@@ -295,7 +295,7 @@ func TestReviewLedgerMemoAttributesEveryConsumingProducer(t *testing.T) {
 	base, view := beginGovernanceReadView(f.store)
 	first := view.bindProducer(base, "producer-a")
 	second := view.bindProducer(base, "producer-b")
-	for _, s := range []Store{first, second} {
+	for _, s := range []ProjectRead{first, second} {
 		if _, _, err := ReviewRuns(s).ReadReviewRuns(run.BundleID); err != nil {
 			t.Fatal(err)
 		}
@@ -357,7 +357,7 @@ func TestAttentionPolicyParseIsOperationLocal(t *testing.T) {
 }
 
 func TestReviewArchiveKeepsLossesLocalToTheOperation(t *testing.T) {
-	store := Store{Root: t.TempDir()}
+	store := ProjectRead{Root: t.TempDir()}
 	const id = "rvb-0000000000000001"
 	const path = ".pose/review-attestations/rva-00000000000000a1.json"
 	writeCoverageFile(t, store.Root, path, `{"schema_version":1,"bundle_id":"`+id+`","decision":"rej`)

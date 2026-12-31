@@ -21,7 +21,8 @@ type DispatchPlanner struct {
 
 // DispatchPlans preserves the caller's inventory for continuations. A new
 // dispatch binds its merged batch context before opening the inventory.
-func DispatchPlans(s Store) DispatchPlanner {
+func DispatchPlans[S readInput](input S) DispatchPlanner {
+	s := projectRead(input)
 	return DispatchPlanner{
 		root: s.Root, files: FilesOrNative(s.FS), current: Bundles(s).CurrentReviewBundle,
 		begin: func(head *batchHeadSelection) DispatchPlanner {
@@ -60,7 +61,8 @@ type dispatchRunView struct {
 
 // DispatchRuns shares the inventory across revalidation, execution and recording.
 // The sealed checkout must resolve its own index generation.
-func DispatchRuns(s Store) DispatchRunner {
+func DispatchRuns[S readInput](input S) DispatchRunner {
+	s := projectRead(input)
 	return DispatchRunner{begin: func() dispatchRunView {
 		v := WithReviewInventory(s)
 		planner := DispatchPlans(v)
@@ -71,7 +73,7 @@ func DispatchRuns(s Store) DispatchRunner {
 			publish: func(a DelegatedReviewAttempt, claim string, now func() time.Time) error {
 				return publishQueueAttempt(v, a, claim, now)
 			},
-			beforePublish: func(a DelegatedReviewAttempt) { beforeAttemptPublished(v, a) },
+			beforePublish: func(a DelegatedReviewAttempt) { beforeAttemptPublished(v.Root, a) },
 			activity:      Activities(v.Root, v.Federation.ProjectID).recordActivityAt, reviewers: planner.reviewers, round: Rounds(v).ReviewRoundOf,
 			checkout: func(worktree, scope string) (ReviewBundle, error) {
 				checkout := v

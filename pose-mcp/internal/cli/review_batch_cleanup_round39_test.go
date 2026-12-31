@@ -67,7 +67,7 @@ func TestADeletionIsCountedOnceWhateverItsJournal(t *testing.T) {
 	tmp := t.TempDir()
 	isolateTempDir(t, tmp)
 	round38Intent(t, root, tmp, "9999000011112222", "pose-index-999", true, true)
-	journalRemovalOf = func(posemodel.Store, removalIntent, io.Writer) bool { return false }
+	journalRemovalOf = func(posemodel.ActivityWriter, removalIntent, io.Writer) bool { return false }
 	defer func() { journalRemovalOf = journalRemoval }()
 	first := collectBatchLeftovers(root, "", io.Discard)
 	if round39Removed(first, "pose-index-999") != 1 {

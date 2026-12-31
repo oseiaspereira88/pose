@@ -376,7 +376,7 @@ func namedAttempt(attempts []posemodel.DelegationAttempt, f delegateFlags) (pose
 // name is taken as given and the run still records the independence it
 // achieves; auto (or no flag) routes among the agents that can run the
 // purpose. The returned warnings go to stderr.
-func routeDelegateAgent(ctx context.Context, store posemodel.Store, kind, ref, notes string, f delegateFlags, now time.Time) (string, *posemodel.DelegationRoutingRecord, string, int, error) {
+func routeDelegateAgent(ctx context.Context, store posemodel.ProjectRead, kind, ref, notes string, f delegateFlags, now time.Time) (string, *posemodel.DelegationRoutingRecord, string, int, error) {
 	if err := ctx.Err(); err != nil {
 		return "", nil, "", 130, err
 	}
@@ -813,7 +813,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	}
 	ref := target
 	if !strings.HasPrefix(target, "rvb-") {
-		resolved, err := resolveReviewBundleScope(store, target)
+		resolved, err := resolveReviewBundleScope(posemodel.Evidence(store), target)
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
@@ -824,7 +824,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	// pose-delegated-review-action-fulfillment R3).
 	var request *posemodel.ActionRequestView
 	if f.request != "" {
-		view, err := delegateRequestFor(store, &f, purpose, ref, notes)
+		view, err := delegateRequestFor(posemodel.ActionHistoryFor(store), &f, purpose, ref, notes)
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 		}
@@ -937,7 +937,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		return delegateNoAgentWithBrief(planner, ref, kind, notes, f, purpose, stdout, stderr)
 	}
 	if err != nil {
-		delegateEscalateRefusal(store, request, err, f.dryRun, stdout, stderr)
+		delegateEscalateRefusal(posemodel.DelegationFor(store), request, err, f.dryRun, stdout, stderr)
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 	}
 	if request != nil && plan.Brief.Digest != request.Request.Review.BriefDigest {
@@ -1001,9 +1001,9 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	}
 	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
-	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store.Root, posemodel.Conclusions(store), run, err, stdout, stderr)
 	if request != nil {
-		delegateFulfilRequest(store, *request, run, err, stdout, stderr)
+		delegateFulfilRequest(posemodel.Conclusions(store), posemodel.ActionHistoryFor(store), posemodel.Fulfillments(store), *request, run, err, stdout, stderr)
 	}
 	delegateTerminalHook(store.Root, run, err, stdout, stderr, purpose)
 	if last != nil {
@@ -1303,7 +1303,7 @@ func cmdDelegateLs(root string, args []string, stdout, stderr io.Writer) int {
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, "ls", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate ls [<run>|<bundle-id>] [--active] [--agent <name>] [--access <level>] [--label <name>] [--lead <vendor>] [--json]")
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "ls", 1, err)
@@ -1537,7 +1537,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 	}
 	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
-	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store.Root, posemodel.Conclusions(store), run, err, stdout, stderr)
 	delegateTerminalHook(store.Root, run, err, stdout, stderr, "resume")
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, "resume", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
@@ -1553,7 +1553,7 @@ func cmdDelegateCancel(root string, args []string, stdout, stderr io.Writer) int
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, "cancel", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate cancel <run> [--confirm-abandoned] [--dry-run] [--json]")
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	attempts, lost, err := posemodel.Delegations(store).ListDelegationAttempts()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "cancel", 1, err)
@@ -1684,7 +1684,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 	if problem != "" {
 		return delegateUsage(stdout, stderr, args, "agents", problem+"\n"+tr("Usage: ", "Uso: ")+"pose delegate agents [--agent <name>] [--access <level>] [--label <name>] [--lead <vendor>] [--json]")
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	policy, path, found, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, "agents", 1, err)

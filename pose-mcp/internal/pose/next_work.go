@@ -335,17 +335,18 @@ func readWorkLedger(root string, now time.Time) (workLedger, PublishExpectation,
 
 // ClaimNextWork repeats discovery inside the governance lease. One atomic
 // publication covers all members, so overlapping groups cannot both win.
-func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
+func ClaimNextWork[S readInput](input S, item NextWork, agent string) (NextWork, error) {
+	s := projectRead(input)
 	if (item.Queue != "implementation" && item.Queue != "review") || ValidateSlug(agent) != nil || !activityValueKept(agent) {
 		return NextWork{}, fmt.Errorf("claim requires a queue and an agent id")
 	}
 	var result NextWork
-	err := withGovernanceWriteGuard(s, "next.claim", func(g Store) error {
-		ledger, expect, err := readWorkLedger(g.Root, engineEffects().Now().UTC())
+	err := guardedService(s, workClaimFor)("next.claim", func(g workClaim) error {
+		ledger, expect, err := readWorkLedger(g.root, engineEffects().Now().UTC())
 		if err != nil {
 			return err
 		}
-		current, err := WorkFor(g).NextWork(item.Queue)
+		current, err := g.next(item.Queue)
 		if err != nil {
 			return err
 		}
@@ -374,7 +375,7 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 		if err != nil || len(data) > nextReservationLimit {
 			return fmt.Errorf("work reservation limit exceeded")
 		}
-		_, cache, err := OpenInstanceCache(g.Root)
+		_, cache, err := OpenInstanceCache(g.root)
 		if err != nil {
 			return err
 		}
@@ -385,13 +386,13 @@ func ClaimNextWork(s Store, item NextWork, agent string) (NextWork, error) {
 		if current.Action == "start" {
 			// A failed start can have persisted its baseline. Leave the
 			// bounded reservation in place for recovery, never replay it.
-			current, err = startSelectedDraft(g, current, agent)
+			current, err = g.startSelectedDraft(current, agent)
 			if err != nil {
 				return err
 			}
 		}
 		if item.Queue == "review" {
-			current.ReviewClaim = reviewClaimRef(g.Root, ledger.Members[members[0]])
+			current.ReviewClaim = reviewClaimRef(g.root, ledger.Members[members[0]])
 		}
 		current.Agent = agent
 		current.Claimed = true
@@ -414,7 +415,20 @@ func (s WorkPlanner) ClaimNextDraft(item NextWork, agent string) (NextWork, erro
 	}
 	return s.claim(item, agent)
 }
-func startSelectedDraft(s Store, item NextWork, agent string) (NextWork, error) {
+
+type workClaim struct {
+	root    string
+	next    func(string) (NextWork, error)
+	preview func(string) (StartPlan, error)
+	start   func(StartPlan, string, StartFailureHook, string) (StartRecord, error)
+}
+
+func workClaimFor(s ProjectRead) workClaim {
+	planner := WorkFor(s)
+	return workClaim{root: s.Root, next: planner.NextWork, preview: planner.preview, start: StartWrites(s).startForAgent}
+}
+
+func (s workClaim) startSelectedDraft(item NextWork, agent string) (NextWork, error) {
 	if item.Queue != "implementation" || item.Action != "start" {
 		return NextWork{}, fmt.Errorf("claim requires a draft and an agent id")
 	}
@@ -422,14 +436,14 @@ func startSelectedDraft(s Store, item NextWork, agent string) (NextWork, error) 
 	if err != nil || ref.Kind != "spec" {
 		return NextWork{}, fmt.Errorf("invalid selection")
 	}
-	plan, err := Starts(s).PreviewStart(ref.Slug)
+	plan, err := s.preview(ref.Slug)
 	if err != nil {
 		return NextWork{}, err
 	}
 	if !plan.Ready || len(plan.PendingDependencies) > 0 {
 		return NextWork{}, fmt.Errorf("selection changed")
 	}
-	if _, err = StartWrites(s).startForAgent(plan, plan.Digest, nil, agent); err != nil {
+	if _, err = s.start(plan, plan.Digest, nil, agent); err != nil {
 		return NextWork{}, err
 	}
 	item.Agent = agent
@@ -484,30 +498,31 @@ func nextReviewRemediation(e ReviewEvaluation) bool {
 
 // A reservation can precede its marker. Until a verified receipt exists
 // even an old reservation needs explicit reconciliation by its producer.
-func busyReviewReservations(s Store, busy map[string]bool) error {
-	dirs, err := ledgerEntriesIn(FilesOrNative(s.FS), s.Root, reviewAttemptDir)
+func (source runHistorySource) busyReviewReservations(busy map[string]bool) error {
+	runs := reviewRunsForScan(source, nil)
+	dirs, err := ledgerEntriesIn(runs.files, runs.root, reviewAttemptDir)
 	if err != nil {
 		return err
 	}
-	budget := reviewReadBudget(FilesOrNative(s.FS), s.capture.inventory, nil)
+	budget := reviewReadBudget(runs.files, source.inventory, nil)
 	for _, d := range dirs {
 		if !d.IsDir() || len(d.Name()) != 24 || !isLowerHex(d.Name()) {
 			return fmt.Errorf("invalid review attempt directory")
 		}
-		file := filepath.Join(InstancePath(s.Root, reviewAttemptDir), d.Name(), "000001.json")
+		file := filepath.Join(InstancePath(runs.root, reviewAttemptDir), d.Name(), "000001.json")
 		var first DelegatedReviewAttempt
-		if err := readLedgerJSONBudgetIn(FilesOrNative(s.FS), file, &first, budget); err != nil {
+		if err := readLedgerJSONBudgetIn(runs.files, file, &first, budget); err != nil {
 			return err
 		}
 		if reviewAttemptKey(first.BundleID) != d.Name() {
 			return fmt.Errorf("invalid review attempt binding")
 		}
-		attempts, err := readDelegatedReviewAttempts(s.Root, FilesOrNative(s.FS), s.capture.inventory, first.BundleID, budget)
+		attempts, err := readDelegatedReviewAttempts(runs.root, runs.files, source.inventory, first.BundleID, budget)
 		if err != nil {
 			return err
 		}
 		for _, a := range attempts {
-			if _, err := ReviewRuns(s).readAttemptReceipt(a, budget); err != nil {
+			if _, err := runs.readAttemptReceipt(a, budget); err != nil {
 				if !errors.Is(err, os.ErrNotExist) {
 					return err
 				}
@@ -557,11 +572,11 @@ func matchReviewClaim(root string, scope, claim string, now time.Time, attempt s
 
 // Bind before publishing. On interruption or a publication conflict the
 // short lease remains consumed until expiry. Never replay a dispatch.
-func publishQueueAttempt(s Store, a DelegatedReviewAttempt, claim string, now func() time.Time) error {
+func publishQueueAttempt(s ProjectRead, a DelegatedReviewAttempt, claim string, now func() time.Time) error {
 	return publishQueueAttemptWith(s, a, claim, now, publishDelegatedReviewAttempt)
 }
 
-func publishQueueAttemptWith(s Store, a DelegatedReviewAttempt, claim string, now func() time.Time, publish func(string, DelegatedReviewAttempt) error) error {
+func publishQueueAttemptWith(s ProjectRead, a DelegatedReviewAttempt, claim string, now func() time.Time, publish func(string, DelegatedReviewAttempt) error) error {
 	if claim == "" {
 		return publish(s.Root, a)
 	}

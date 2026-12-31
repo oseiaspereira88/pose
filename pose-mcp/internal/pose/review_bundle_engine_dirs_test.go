@@ -86,3 +86,16 @@ func TestUsageVerdictJournalIsAGovernanceRecord(t *testing.T) {
 		t.Fatalf("usage verdicts: class=%q include=%v", class, include)
 	}
 }
+
+func TestLayoutTwoGovernanceRecordsHaveSpecificClasses(t *testing.T) {
+	for _, name := range []string{".pose/project/vision.json", ".pose/governance/rules/operating-practices.json"} {
+		if class, include := reviewBundlePathClass(2, name, ScopeRef{Kind: "spec", Slug: "test"}, nil); class != "governance" || !include {
+			t.Errorf("%s: %q, include=%v", name, class, include)
+		}
+	}
+	for _, name := range []string{".pose/project/unknown.json", ".pose/governance/unknown.json"} {
+		if class := ReviewSubjectPathClass(name); class != "" {
+			t.Errorf("%s: unexpected classification %q", name, class)
+		}
+	}
+}

@@ -28,7 +28,7 @@ func mainSwitchCommands(t *testing.T) []string {
 	seen := map[string]bool{}
 	ast.Inspect(file, func(node ast.Node) bool {
 		fn, ok := node.(*ast.FuncDecl)
-		if !ok || fn.Name.Name != "mainCommand" {
+		if !ok || fn.Recv == nil || fn.Name.Name != "mainCommandWithMemoHits" {
 			return true
 		}
 		for _, stmt := range fn.Body.List {

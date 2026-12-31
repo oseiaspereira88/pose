@@ -24,12 +24,12 @@ func TestATranscriptIsVerifiedWithoutRetainingItsBytes(t *testing.T) {
 	governanceReadViewMaxInputBytes = 8
 	defer func() { governanceReadViewMaxInputBytes = saved }()
 	view := newGovernanceReadView(root, NativeFiles())
-	store := Store{Root: root, FS: view.filesFor("transcripts")}
+	store := ProjectRead{Root: root, FS: view.filesFor("transcripts")}
 	if problem := runTranscriptsFor(store).checkReviewRunTranscript(run); problem != "" {
 		t.Fatalf("a transcript larger than the retained budget was not verified: %s", problem)
 	}
 	os.WriteFile(filepath.Join(dir, "transcript.log"), []byte("edited\n"), 0o644)
-	if problem := runTranscriptsFor((Store{Root: root, FS: newGovernanceReadView(root, NativeFiles()).filesFor("transcripts")})).checkReviewRunTranscript(run); problem == "" {
+	if problem := runTranscriptsFor((ProjectRead{Root: root, FS: newGovernanceReadView(root, NativeFiles()).filesFor("transcripts")})).checkReviewRunTranscript(run); problem == "" {
 		t.Fatal("an edited transcript was verified")
 	}
 }

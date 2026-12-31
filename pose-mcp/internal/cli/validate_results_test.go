@@ -263,7 +263,7 @@ func TestGovernanceWriteGuardValidateCanonicalResultRefusesBeforePublish(t *test
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	err := posemodel.WithGovernanceWriteGuard("test.hold-validation-root", []posemodel.Store{cliGovernedStore(root)}, func([]posemodel.Store) error {
+	err := posemodel.WithGovernanceWriteGuard("test.hold-validation-root", []posemodel.ProjectRead{cliGovernedStore(root)}, func([]posemodel.ProjectRead) error {
 		if code := cmdValidate(root, []string{"--json-out", relative}, &stdout, &stderr); code == 0 {
 			return fmt.Errorf("validation published the canonical result while the root was held")
 		}

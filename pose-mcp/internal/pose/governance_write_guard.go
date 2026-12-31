@@ -129,11 +129,11 @@ func (l *GovernanceWriteLease) Covers(path, project string) bool {
 // authorizes roots. The guard uses the stable B14 transfer lock path and must
 // be acquired before resource locks. A preview stages through PreviewFiles
 // without creating lock directories or files.
-func WithGovernanceWriteGuard(operation string, roots []Store, callback func([]Store) error) error {
+func WithGovernanceWriteGuard(operation string, roots []ProjectRead, callback func([]ProjectRead) error) error {
 	var run func([]guardedProject) error
 	if callback != nil {
 		run = func(projects []guardedProject) error {
-			stores := make([]Store, len(projects))
+			stores := make([]ProjectRead, len(projects))
 			for i, project := range projects {
 				stores[i] = project.store()
 			}
@@ -213,7 +213,8 @@ func acquireProjectGuards(operation string, roots []guardedProject, callback fun
 // ActiveGovernanceLease retrieves the explicit lease from a Store's Files
 // chain. Optional UnderlyingFiles wrappers are followed with a depth and
 // cycle bound, so a read-only view can carry but cannot manufacture a lease.
-func ActiveGovernanceLease(s Store) (*GovernanceWriteLease, bool) {
+func ActiveGovernanceLease[S readInput](input S) (*GovernanceWriteLease, bool) {
+	s := projectRead(input)
 	return guardedProjectFor(s).activeLease()
 }
 
@@ -228,7 +229,7 @@ func (p guardedProject) activeLease() (*GovernanceWriteLease, bool) {
 // withGovernanceWriteGuard runs an effectful operation under the explicit
 // per-root lease. Callers may compose guarded operations by carrying the Store
 // received in their callback; a released or misbound lease is a refusal.
-func withGovernanceWriteGuard(s Store, operation string, callback func(Store) error) error {
+func withGovernanceWriteGuard(s ProjectRead, operation string, callback func(ProjectRead) error) error {
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
@@ -250,7 +251,7 @@ func withGovernanceWriteGuard(s Store, operation string, callback func(Store) er
 
 // WithSingleGovernanceWriteGuard acquires a fresh guard for one authorized
 // project. Like WithGovernanceWriteGuard, it rejects an existing lease.
-func WithSingleGovernanceWriteGuard(s Store, operation string, callback func(Store) error) error {
+func WithSingleGovernanceWriteGuard(s ProjectRead, operation string, callback func(ProjectRead) error) error {
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("operation and callback are required"))
 	}
@@ -604,9 +605,20 @@ func ensureGovernanceLockDirectory(root governanceGuardRoot, path string) error 
 
 // GuardedFiles adapts a local writer to either governance guard. Resolve
 // its inputs at invocation so it uses the leased root and fresh file view.
-func GuardedFiles(write func(root string, files Files) error) func(Store) error {
+func GuardedFiles(write func(root string, files Files) error) func(ProjectRead) error {
 	if write == nil {
 		return nil
 	}
-	return func(s Store) error { return write(s.Root, s.FS) }
+	return func(s ProjectRead) error { return write(s.Root, s.FS) }
+}
+
+// Bind the service only after the lease is acquired or validated. Never
+// let a writer use readers constructed before the guard was entered.
+func guardedService[T any](s ProjectRead, bind func(ProjectRead) T) func(string, func(T) error) error {
+	return func(operation string, run func(T) error) error {
+		if run == nil {
+			return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
+		}
+		return withGovernanceWriteGuard(s, operation, func(guarded ProjectRead) error { return run(bind(guarded)) })
+	}
 }

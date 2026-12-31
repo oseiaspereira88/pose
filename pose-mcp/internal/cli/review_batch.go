@@ -1091,7 +1091,7 @@ func removalID() string {
 // allows and records each removal in the activity journal, keyed by the
 // batch that ended (by the directory when a prepare collects).
 func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.AutoCleanup {
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	mode, policyErr := posemodel.HousekeepingAutoCleanupMode(root)
 	skipped := &posemodel.AutoCleanup{Mode: mode, Removed: []posemodel.Leftover{}}
 	if policyErr != nil {
@@ -1112,7 +1112,8 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 	// journals (batch round 35, reclaims J9). Its deletion is finished
 	// only where the setting lets the flow collect, and counted with this
 	// collection's (batch round 38, reclaims W5).
-	resumed := reconcileRemovalIntents(store, round.Mode, stderr, round)
+	activity := posemodel.Activities(store.Root, store.Federation.ProjectID)
+	resumed := reconcileRemovalIntents(store.Root, activity, round.Mode, stderr, round)
 	// An aside an unsettled intent names is its removal's alone: no new
 	// removal takes it under another identity (batch round 38, reclaims
 	// W7).
@@ -1149,7 +1150,7 @@ func collectBatchLeftovers(root, batch string, stderr io.Writer) *posemodel.Auto
 			// reclaims K4).
 			intent.Completed = true
 			_ = writeRemovalIntent(root, intent)
-			if journalRemoval(store, intent, stderr) {
+			if journalRemoval(activity, intent, stderr) {
 				_ = dropRemovalIntent(root, intent.Removal)
 			}
 		}, nil
@@ -1288,12 +1289,12 @@ func readRemovalIntent(dir *os.Root, name string) (removalIntent, bool) {
 }
 
 // journalRemoval records a removal, and reports whether it was recorded.
-func journalRemoval(store posemodel.Store, intent removalIntent, stderr io.Writer) bool {
+func journalRemoval(activity posemodel.ActivityWriter, intent removalIntent, stderr io.Writer) bool {
 	payload := map[string]string{"family": intent.Family, "entry": intent.Entry, "bytes": strconv.FormatInt(intent.Bytes, 10), "removal": intent.Removal}
 	if intent.Batch != "" {
 		payload["batch"] = intent.Batch
 	}
-	err := posemodel.Activities(store.Root, store.Federation.ProjectID).RecordActivity(settingapi.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
+	err := activity.RecordActivity(settingapi.ActivityLeftoverCollected, "", payload, intent.Batch, intent.Entry, intent.Removal)
 	warnActivity(stderr, err)
 	return err == nil
 }
@@ -1362,9 +1363,9 @@ func pendingRemovalAsides(root string) map[string]bool {
 // when the directory went. An intent from an engine before the aside was
 // named is judged by its identity, and nothing is deleted for it. It
 // returns the removals journaled now.
-func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Writer, round *posemodel.MaintenanceRound) []posemodel.Leftover {
+func reconcileRemovalIntents(root string, activity posemodel.ActivityWriter, mode string, stderr io.Writer, round *posemodel.MaintenanceRound) []posemodel.Leftover {
 	deletedNow := []posemodel.Leftover{}
-	dir, err := openRemovalIntents(store.Root, false)
+	dir, err := openRemovalIntents(root, false)
 	if err != nil {
 		return deletedNow
 	}
@@ -1414,7 +1415,7 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 				deletedNow = append(deletedNow, posemodel.Leftover{Family: intent.Family, Path: intent.Path, Bytes: intent.Bytes, Decision: posemodel.LeftoverCollect, Reason: "an interrupted removal, finished"})
 			}
 			intent.Completed = true
-			if err := writeRemovalIntentOf(store.Root, intent); err != nil {
+			if err := writeRemovalIntentOf(root, intent); err != nil {
 				warnActivity(stderr, fmt.Errorf("the finished removal of %s could not be recorded done: %w; the next collection records it without counting it again", intent.Path, err))
 				continue
 			}
@@ -1430,11 +1431,11 @@ func reconcileRemovalIntents(store posemodel.Store, mode string, stderr io.Write
 				continue
 			}
 		}
-		journaled, ok := removalJournaled(store.Root, intent.Removal)
+		journaled, ok := removalJournaled(root, intent.Removal)
 		if !ok {
 			continue
 		}
-		if journaled || journalRemovalOf(store, intent, stderr) {
+		if journaled || journalRemovalOf(activity, intent, stderr) {
 			_ = dir.Remove(name)
 		}
 	}
@@ -1800,7 +1801,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		specs, _ := posemodel.Specs(origin).List("in-progress", "")
 		held := []string{}
 		for _, spec := range specs {
-			if run := resumableRun(runs, "spec:"+spec.Slug); run != nil && canResume(origin, run.RunID) {
+			if run := resumableRun(runs, "spec:"+spec.Slug); run != nil && canResume(posemodel.DispatchPlans(origin), run.RunID) {
 				held = append(held, run.RunID+" ("+spec.Slug+")")
 			}
 		}
@@ -1853,17 +1854,17 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	if specs, err := posemodel.Specs(cliGovernedStore(wt)).List("in-progress", ""); err == nil {
 		approving := cliGovernedStore(wt)
 		for _, spec := range specs {
-			if spec.Slug == trailer || !batchApprovalHolds(approving, "spec:"+spec.Slug) {
+			if spec.Slug == trailer || !batchApprovalHolds(posemodel.Verification(approving), "spec:"+spec.Slug) {
 				continue
 			}
 			// An approval whose follow-ups no batch decided is not closed
 			// over them: R3 closes an approval once each has a disposition
 			// (batch round 23, N501).
-			n, readErr := approvalFollowUps(approving, wt, "spec:"+spec.Slug)
+			n, readErr := approvalFollowUps(posemodel.Verification(approving), wt, "spec:"+spec.Slug)
 			if readErr != nil {
 				return b, readErr
 			}
-			if n > 0 || len(approvalFixes(approving, wt, "spec:"+spec.Slug)) > 0 {
+			if n > 0 || len(approvalFixes(posemodel.Verification(approving), wt, "spec:"+spec.Slug)) > 0 {
 				continue
 			}
 			scope := &reviewBatchScope{Slug: spec.Slug, State: batchApproved}
@@ -1958,7 +1959,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 		ref := "spec:" + spec.Slug
 		holds, notCarried := false, ""
 		if approvedBefore[spec.Slug] == nil && spec.Slug != trailer {
-			holds, notCarried = batchApprovalWhy(store, ref)
+			holds, notCarried = batchApprovalWhy(posemodel.Verification(store), ref)
 			if !heldBefore[spec.Slug] {
 				notCarried = ""
 			}
@@ -1970,12 +1971,12 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 			scope = *approvedBefore[spec.Slug]
 		case holds:
 			scope.State, scope.Reason = batchSkipped, "already approved: close it (`pose close "+ref+" --apply --commit`) instead of reviewing it again"
-			fixDecisions := approvalFixDecisions(store, wt, ref)
+			fixDecisions := approvalFixDecisions(posemodel.Verification(store), wt, ref)
 			fixes := []string{}
 			for _, f := range fixDecisions {
 				fixes = append(fixes, f.ID)
 			}
-			if carried, ok := carryApprovalWithFixes(store, wt, ref, fixDecisions); ok {
+			if carried, ok := carryApprovalWithFixes(posemodel.Verification(store), posemodel.ReviewRuns(store), wt, ref, fixDecisions); ok {
 				// The siblings no batch decided come in for triage even when
 				// one was chosen to fix; the chosen fix keeps the approval
 				// from closing (batch round 28, Triage10MixedFix).
@@ -1983,7 +1984,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 				scope = carried
 			} else if len(fixes) > 0 {
 				scope.Reason = "a batch decided to fix " + strings.Join(fixes, ", ") + ": commit the correction under its trailer, and the next batch reviews it; it is not closed before"
-			} else if carried, ok := carryUndecidedApproval(store, wt, ref); ok {
+			} else if carried, ok := carryUndecidedApproval(posemodel.Verification(store), posemodel.ReviewRuns(store), wt, ref); ok {
 				// The current approval's undecided follow-ups come into this
 				// batch with its run, for triage as usual: status lists them,
 				// triage decides them, and run closes the approval once each
@@ -1992,7 +1993,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 				scope = carried
 			}
 		default:
-			if run := resumableRun(runs, ref); run != nil && canResume(store, run.RunID) {
+			if run := resumableRun(runs, ref); run != nil && canResume(posemodel.DispatchPlans(store), run.RunID) {
 				scope.State, scope.Run, scope.Reason = batchInterrupted, run.RunID, "an interrupted run is resumable in its session; `pose review batch run` resumes it before anything else"
 				if run.Interruption != nil {
 					scope.ResetAt = run.Interruption.ResetAt
@@ -2025,7 +2026,7 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	}
 	// The seals run in this process, one after another, recorded in scope
 	// order.
-	for _, job := range runBatchSeals(cliGovernedStore(wt), lead, toSeal) {
+	for _, job := range runBatchSeals(posemodel.Sealer(cliGovernedStore(wt)), lead, toSeal) {
 		scope := &b.Scopes[job.scope]
 		text := job.out + "\n" + job.errOut
 		// A seal without the implementing execution can never be
@@ -2075,8 +2076,8 @@ func prepareReviewBatch(root, trailer, lead string, supersede bool, stderr io.Wr
 	return b, saveBatch(root, b)
 }
 
-func batchApprovalHolds(store posemodel.Store, ref string) bool {
-	approved, err := batchApproval(store, ref)
+func batchApprovalHolds(verifier posemodel.BundleVerifier, ref string) bool {
+	approved, err := batchApproval(verifier, ref)
 	return err == nil && approved
 }
 
@@ -2086,8 +2087,8 @@ var batchCloseHeld func(slug string) string
 
 // batchApprovalWhy is batchApprovalHolds with, when the approval does not
 // hold, the reason the verification gives for not carrying an earlier one.
-func batchApprovalWhy(store posemodel.Store, ref string) (bool, string) {
-	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
+func batchApprovalWhy(verifier posemodel.BundleVerifier, ref string) (bool, string) {
+	v, err := verifier.VerifyReviewBundle(ref)
 	if err != nil {
 		return false, ""
 	}
@@ -2179,9 +2180,9 @@ func recordedWaitDecisions(raw []byte, ref, run string) map[string]batchFollowUp
 // approvalFixes lists the follow-ups of the scope's current approval a
 // committed triage record decided to fix: the correction is owed, and it
 // outlives the batch that decided it (batch round 26, N801).
-func approvalFixes(store posemodel.Store, wt, ref string) []string {
+func approvalFixes(verifier posemodel.BundleVerifier, wt, ref string) []string {
 	var fixes []string
-	for _, f := range approvalFixDecisions(store, wt, ref) {
+	for _, f := range approvalFixDecisions(verifier, wt, ref) {
 		fixes = append(fixes, f.ID)
 	}
 	return fixes
@@ -2191,8 +2192,8 @@ func approvalFixes(store posemodel.Store, wt, ref string) []string {
 // approval holds, with its reason and time, so a batch that carries the
 // approval again keeps them in the record it rewrites (batch round 30,
 // Carry12).
-func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp {
-	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
+func approvalFixDecisions(verifier posemodel.BundleVerifier, wt, ref string) []batchFollowUp {
+	v, err := verifier.VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
 		return nil
 	}
@@ -2219,8 +2220,8 @@ func approvalFixDecisions(store posemodel.Store, wt, ref string) []batchFollowUp
 	return fixes
 }
 
-func approvalFollowUps(store posemodel.Store, wt, ref string) (int, error) {
-	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
+func approvalFollowUps(verifier posemodel.BundleVerifier, wt, ref string) (int, error) {
+	v, err := verifier.VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil {
 		return 0, nil
 	}
@@ -2255,8 +2256,8 @@ func approvalFollowUps(store posemodel.Store, wt, ref string) (int, error) {
 // carryUndecidedApproval is the batch member of a current approval whose
 // follow-ups no batch decided: approved, with the approving run and the
 // undecided findings as its triage. False when every one is decided.
-func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchScope, bool) {
-	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
+func carryUndecidedApproval(verifier posemodel.BundleVerifier, runs posemodel.ReviewRunReader, wt, ref string) (reviewBatchScope, bool) {
+	v, err := verifier.VerifyReviewBundle(ref)
 	if err != nil || v.Attestation == nil || v.Attestation.Run == nil || v.Attestation.Run.RunID == "" {
 		return reviewBatchScope{}, false
 	}
@@ -2275,7 +2276,7 @@ func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchS
 	// normal triage shows them; the attested action stands in only where the
 	// draft cannot be read (batch round 28, Triage10Context).
 	drafted := map[string]reviewFollowUp{}
-	for _, f := range reviewRunFollowUps(store, v.Attestation.BundleID, run) {
+	for _, f := range reviewRunFollowUps(runs, v.Attestation.BundleID, run) {
 		drafted[f.ID] = f
 	}
 	for _, f := range v.Attestation.Findings {
@@ -2312,11 +2313,11 @@ func carryUndecidedApproval(store posemodel.Store, wt, ref string) (reviewBatchS
 // committed triage chose others to fix: those stay decided as fixes, so the
 // run settles the scope as changes requested and never closes it. It
 // answers false when nothing chosen to fix or nothing undecided remains.
-func carryApprovalWithFixes(store posemodel.Store, wt, ref string, decisions []batchFollowUp) (reviewBatchScope, bool) {
+func carryApprovalWithFixes(verifier posemodel.BundleVerifier, runs posemodel.ReviewRunReader, wt, ref string, decisions []batchFollowUp) (reviewBatchScope, bool) {
 	if len(decisions) == 0 {
 		return reviewBatchScope{}, false
 	}
-	carried, ok := carryUndecidedApproval(store, wt, ref)
+	carried, ok := carryUndecidedApproval(verifier, runs, wt, ref)
 	if !ok {
 		return reviewBatchScope{}, false
 	}
@@ -2351,8 +2352,8 @@ func carryApprovalWithFixes(store posemodel.Store, wt, ref string, decisions []b
 
 // batchApproval says whether the scope's review bundle carries a current
 // approval, and why it could not tell.
-func batchApproval(store posemodel.Store, ref string) (bool, error) {
-	v, err := posemodel.Verification(store).VerifyReviewBundle(ref)
+func batchApproval(verifier posemodel.BundleVerifier, ref string) (bool, error) {
+	v, err := verifier.VerifyReviewBundle(ref)
 	if err != nil {
 		return false, err
 	}
@@ -2551,7 +2552,7 @@ func runReviewBatch(root, agent, noteFile string, now bool, stderr io.Writer) (*
 		if err != nil || c == nil || c.State != posemodel.ReviewConclusionRecorded || c.Scope != "spec:"+s.Slug || c.RunID != s.Run || (s.Bundle != "" && s.Bundle != c.BundleID) {
 			return b, fmt.Errorf("cannot recover the recorded conclusion for legacy follow-ups of %s (run %s)", s.Slug, s.Run)
 		}
-		findings, err := reviewRunFollowUpsChecked(store, c.BundleID, c.RunID)
+		findings, err := reviewRunFollowUpsChecked(posemodel.ReviewRuns(store), c.BundleID, c.RunID)
 		if err != nil {
 			return b, err
 		}
@@ -4051,8 +4052,8 @@ func dispatchNote(out, errOut string) string {
 }
 
 // canResume is the engine's own answer: the run's plan resumes in store.
-func canResume(store posemodel.Store, run string) bool {
-	_, err := posemodel.DispatchPlans(store).PlanReviewResume(run)
+func canResume(planner posemodel.DispatchPlanner, run string) bool {
+	_, err := planner.PlanReviewResume(run)
 	return err == nil
 }
 
@@ -4249,7 +4250,7 @@ func discardCloseCheckpoints(dir string) error {
 	removable, others := []string{}, []string{}
 	for _, p := range paths {
 		name, inCheckpoints := strings.CutPrefix(p, checkpoints)
-		if inCheckpoints && untracked[p] && ownCloseCheckpoint(store, name) {
+		if inCheckpoints && untracked[p] && ownCloseCheckpoint(posemodel.Checkpoints(store), name) {
 			removable = append(removable, p)
 			continue
 		}
@@ -4269,13 +4270,13 @@ func discardCloseCheckpoints(dir string) error {
 // ownCloseCheckpoint tells whether name, in the checkpoint directory, is a
 // closeout checkpoint the engine reads as valid for the spec its name
 // gives: a file name alone is no proof of the engine's ownership.
-func ownCloseCheckpoint(store posemodel.Store, name string) bool {
+func ownCloseCheckpoint(checkpoints posemodel.CheckpointService, name string) bool {
 	slug, ok := strings.CutPrefix(name, "spec-")
 	if !ok || strings.Contains(name, "/") || !strings.HasSuffix(slug, ".json") {
 		return false
 	}
 	ref := "spec:" + strings.TrimSuffix(slug, ".json")
-	read := posemodel.Checkpoints(store).InspectCloseoutCheckpoint(ref)
+	read := checkpoints.InspectCloseoutCheckpoint(ref)
 	return read.State == posemodel.CheckpointValid && read.Checkpoint != nil && read.Checkpoint.Scope == ref
 }
 
@@ -4693,8 +4694,8 @@ type batchSealJob struct {
 // reads (the spec catalogue, the integrity index, the review plan) is read
 // once and not once per process (spec
 // pose-review-batch-prepare-reuses-and-parallelizes R3).
-func sealInBatch(store posemodel.Store, ref, lead string) (int, string, string) {
-	bundle, err := posemodel.Sealer(store).SealReviewBundleLead(ref, lead, core.SystemClock().Now())
+func sealInBatch(sealer posemodel.BundleSealer, ref, lead string) (int, string, string) {
+	bundle, err := sealer.SealReviewBundleLead(ref, lead, core.SystemClock().Now())
 	var out, errOut strings.Builder
 	if err != nil {
 		errOut.WriteString("pose review bundle: " + err.Error() + "\n")
@@ -4717,10 +4718,10 @@ func sealInBatch(store posemodel.Store, ref, lead string) (int, string, string) 
 
 // runBatchSeals runs the seals in order, in this process: the governance
 // write guard admits one seal of a project at a time.
-func runBatchSeals(store posemodel.Store, lead string, jobs []batchSealJob) []batchSealJob {
+func runBatchSeals(sealer posemodel.BundleSealer, lead string, jobs []batchSealJob) []batchSealJob {
 	out := append([]batchSealJob(nil), jobs...)
 	for i := range out {
-		out[i].code, out[i].out, out[i].errOut = batchSeal(store, out[i].ref, lead)
+		out[i].code, out[i].out, out[i].errOut = batchSeal(sealer, out[i].ref, lead)
 		// A fatal result stops the preparation before another scope is
 		// sealed (batch round 31, Stop3).
 		if batchSealFatal(out[i]) {

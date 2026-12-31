@@ -15,26 +15,43 @@ type ReviewRunReader struct {
 
 // ReviewRuns binds the allowance when a read starts. A lookup by ID shares
 // that allowance across record discovery, scope selection and lineage checks.
-func ReviewRuns(s Store) ReviewRunReader {
-	return reviewRunsForScan(s, nil)
+func ReviewRuns[S readInput](input S) ReviewRunReader {
+	return reviewRunsForScan(historySource(projectRead(input)), nil)
+}
+
+// History scans need neither a federation resolver nor the proof clock.
+// Keep the observation only to select the budget and detect retirement.
+type runHistorySource struct {
+	ledger    EvidenceLedger
+	inventory *reviewInventoryBudget
+	view      *reviewOperationView
+}
+
+func historySource(s ProjectRead) runHistorySource {
+	return runHistorySource{ledger: Evidence(s), inventory: s.capture.inventory, view: s.capture.view}
+}
+
+func (s runHistorySource) withInventory() runHistorySource {
+	s.inventory = inventoryForRead(s.ledger.files, s.view, s.inventory)
+	return s
 }
 
 // A history scan shares path and relocation lookups with transcript reads.
 // Ordinary lookups and subsequent scans must not reuse this cache.
-func reviewRunsForScan(s Store, scan *keyedScanCache) ReviewRunReader {
-	ledger := Evidence(s)
+func reviewRunsForScan(s runHistorySource, scan *keyedScanCache) ReviewRunReader {
+	ledger := s.ledger
 	ledger.keyedScan = scan
 	return ReviewRunReader{
-		root:        s.Root,
-		files:       FilesOrNative(s.FS),
+		root:        ledger.root,
+		files:       ledger.files,
 		evidence:    ledger,
 		transcripts: transcriptsForScan(s, ledger),
 		historyScan: func() ReviewRunReader {
-			return reviewRunsForScan(WithReviewInventory(s), &keyedScanCache{values: map[string]any{}})
+			return reviewRunsForScan(s.withInventory(), &keyedScanCache{values: map[string]any{}})
 		},
-		withInventory: func() ReviewRunReader { return reviewRunsForScan(WithReviewInventory(s), scan) },
+		withInventory: func() ReviewRunReader { return reviewRunsForScan(s.withInventory(), scan) },
 		checkLineage: func(run ReviewRun, runs []ReviewRun) error {
-			return attemptLedgerFor(s).provenanceAttemptLineage(run, runs)
+			return s.attempts().provenanceAttemptLineage(run, runs)
 		},
 	}
 }
@@ -55,17 +72,21 @@ type RunProvenance struct {
 
 // Provenance defers clock selection to verification. Nested checks then
 // inherit the same observation time and approval traversal.
-func Provenance(s Store) RunProvenance {
+func Provenance[S readInput](input S) RunProvenance {
+	return provenanceInWalk(projectRead(input), proofWalk{})
+}
+
+func provenanceInWalk(s ProjectRead, walk proofWalk) RunProvenance {
 	return RunProvenance{
 		runs:          ReviewRuns(s),
-		origin:        dispatchOriginFor(s),
-		reviewTime:    s.review.at,
-		operation:     func() RunProvenance { return Provenance(reviewOperation(s)) },
-		render:        Briefs(s).renderReviewBriefPinned,
-		lifecycleDone: scopeLifecycleFor(s).scopeLifecycleDone,
+		origin:        dispatchOriginInWalk(s, walk),
+		reviewTime:    s.capture.policy.at,
+		operation:     func() RunProvenance { op, child := reviewOperation(s, walk); return provenanceInWalk(op, child) },
+		render:        briefsInWalk(s, walk).renderReviewBriefPinned,
+		lifecycleDone: scopeLifecycleInWalk(s, walk).scopeLifecycleDone,
 		attestations:  ReviewArchiveFor(s).ReadReviewAttestations,
 		carries:       approvalEvidenceFor(s).approvalCarriesHereWhy,
-		retained:      manifestReaderFor(s).retainedApprovalStands,
+		retained:      manifestReaderInWalk(s, walk).retainedApprovalStands,
 		reviewRoundOf: Rounds(s).ReviewRoundOf,
 	}
 }
@@ -79,7 +100,8 @@ type DraftReviewer struct {
 }
 
 // Drafts uses the same content checks as attestation preflight.
-func Drafts(s Store) DraftReviewer {
+func Drafts[S readInput](input S) DraftReviewer {
+	s := projectRead(input)
 	return DraftReviewer{
 		roundOf:    Rounds(s).ReviewRoundOf,
 		loadRun:    ReviewRuns(s).LoadProvenanceReviewRun,

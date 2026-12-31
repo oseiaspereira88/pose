@@ -213,7 +213,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 	assurance := map[string]ReviewAssurance{}
 	// Bind the domain readers before starting workers. Only the closeout
 	// worker needs a nested review view. File-only reads need no resolver.
-	open := func(name string) Store { return s.openProducer(s.producerInputs(view, name)) }
+	open := func(name string) ProjectRead { return s.openProducer(s.producerInputs(view, name)) }
 	readyInputs := s.producerInputs(view, "readiness")
 	readiness := ReadinessFor(s.openProducer(readyInputs))
 	closeout := s.producerInputs(view, "closeout")
@@ -223,7 +223,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 	root := s.root
 	premises := view.filesFor("premises")
 	delivery := DeliveryFor(open("falsifiers"))
-	docs := docsProjectionFor(open("docs-review"))
+	docs := docsProjectionFor(root, view.filesFor("docs-review"))
 	capabilities := Capabilities(open("capability-trigger"))
 	release := ReleaseHistory(open("release"))
 	findings := ReviewRecordsFor(s.root, view.filesFor("findings")).ReadReviewAttempts
@@ -1235,7 +1235,7 @@ type closeoutProjection struct {
 	files                    Files
 }
 
-func closeoutProjectionFor(s Store) closeoutProjection {
+func closeoutProjectionFor(s ProjectRead) closeoutProjection {
 	return closeoutProjection{
 		getCloseoutState:         Closeouts(s).GetCloseoutState,
 		prepareReviewAttestation: Attestations(s).PrepareReviewAttestation,
@@ -1244,7 +1244,7 @@ func closeoutProjectionFor(s Store) closeoutProjection {
 	}
 }
 
-func projectCloseoutObligations(store Store, project, scope string, specs []Spec, coverage map[string]*Coverage, assurance map[string]ReviewAssurance) ([]Obligation, error) {
+func projectCloseoutObligations(store ProjectRead, project, scope string, specs []Spec, coverage map[string]*Coverage, assurance map[string]ReviewAssurance) ([]Obligation, error) {
 	// Share the bounded review catalogue without opening another Git
 	// view. Only the projection owner may audit the underlying snapshot.
 	v := &reviewOperationView{checkout: &checkoutObservation{}, root: filepath.Clean(store.Root), files: FilesOrNative(store.FS), project: store.Federation.ProjectID, resolver: store.Federation.Resolver, maxRecords: catalogueRecords, maxInputBytes: catalogueInput, maxRetainedText: catalogueMetadata}
@@ -1259,8 +1259,8 @@ func projectCloseoutObligations(store Store, project, scope string, specs []Spec
 		milestoneCoverage := *coverage["closeout"]
 		var checks sync.WaitGroup
 		checks.Go(func() {
-			withDoctorCloseoutMemo(shared, func(query Store) {
-				reached, milestoneErr = ObligationsFor(query).milestoneReachedObligations(project, scope, &milestoneCoverage)
+			withDoctorCloseoutMemo(shared, obligationsInWalk, func(query ObligationReader) {
+				reached, milestoneErr = query.milestoneReachedObligations(project, scope, &milestoneCoverage)
 			})
 		})
 		items, err = closeoutProjectionFor(shared).closeoutObligations(project, specs, coverage, assurance)

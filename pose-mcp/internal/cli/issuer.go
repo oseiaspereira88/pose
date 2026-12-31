@@ -149,7 +149,7 @@ func pinIssuer(root, target string, attestations, humanAuthority bool, audience 
 		render(stdout, stderr).Field("issuer.apply", "false")
 		return 0
 	}
-	if err := policyPublished(docs.Write(root, posemodel.Store{Root: root}), stderr); err != nil {
+	if err := policyPublished(docs.Write(root, posemodel.ProjectRead{Root: root}), stderr); err != nil {
 		render(stdout, stderr).Failure(command + ": " + err.Error())
 		return 1
 	}

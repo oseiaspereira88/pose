@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func acceptedRemoval(t *testing.T) (string, Store, *ArtifactRemoval) {
+func acceptedRemoval(t *testing.T) (string, ProjectRead, *ArtifactRemoval) {
 	t.Helper()
 	root, store := reviewBundleFixture(t)
 	removal := &ArtifactRemoval{Spec: "later", Path: "api/server.go", Commit: "c1", Supersedes: map[string]string{"backend": "c1"}}
@@ -18,7 +18,7 @@ func acceptedRemoval(t *testing.T) (string, Store, *ArtifactRemoval) {
 	return root, store, removal
 }
 
-func subjectRefusal(t *testing.T, store Store) string {
+func subjectRefusal(t *testing.T, store ProjectRead) string {
 	t.Helper()
 	bundle, err := Bundles(store).PrepareReviewBundle("spec:backend")
 	if err != nil {
@@ -134,7 +134,7 @@ func TestShallowHistoryRefusesTheWitness(t *testing.T) {
 	}
 	shallow := filepath.Join(t.TempDir(), "shallow")
 	reviewFixtureGit(t, root, "clone", "-q", "--depth=3", "--no-local", "file://"+root, shallow)
-	if why := subjectRefusal(t, Store{Root: shallow}); !strings.Contains(why, "shallow") {
+	if why := subjectRefusal(t, ProjectRead{Root: shallow}); !strings.Contains(why, "shallow") {
 		t.Fatalf("the shallow clone: %q", why)
 	}
 }

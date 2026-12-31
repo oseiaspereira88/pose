@@ -15,7 +15,7 @@ import (
 // Spec pose-journal-checkpoint-and-lock-recovery V5/V6/V7: a start lock is
 // judged by its owner's identity, and only a proven-dead one is removed.
 
-func lockFixture(t *testing.T) Store {
+func lockFixture(t *testing.T) ProjectRead {
 	t.Helper()
 	store, _ := startFixture(t, true, "---\nslug: work\nstatus: draft\ncreated_at: 2026-09-27\n---\n\n# Spec: work\n\n## 2. Requirements\n\n- R1: One.\n")
 	if err := os.MkdirAll(filepath.Join(store.Root, ".pose", "starts"), 0o755); err != nil {
@@ -24,7 +24,7 @@ func lockFixture(t *testing.T) Store {
 	return store
 }
 
-func writeLockOwner(t *testing.T, store Store, edit func(*StartLockOwner)) {
+func writeLockOwner(t *testing.T, store ProjectRead, edit func(*StartLockOwner)) {
 	t.Helper()
 	owner := currentStartLockOwner(store.Root, "spec:work", "start.apply")
 	edit(&owner)

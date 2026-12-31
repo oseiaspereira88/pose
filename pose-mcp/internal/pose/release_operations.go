@@ -10,7 +10,8 @@ type ReleaseReader struct {
 	freeze releaseFreezer
 }
 
-func ReleaseHistory(s Store) ReleaseReader {
+func ReleaseHistory[S readInput](input S) ReleaseReader {
+	s := projectRead(input)
 	return ReleaseReader{root: s.Root, files: FilesOrNative(s.FS), freeze: ReleaseWrites(s).freezeRelease}
 }
 
@@ -24,7 +25,8 @@ type ReleasePlanner struct {
 	restrictions     func(string, []string) ([]Obligation, error)
 }
 
-func ReleasePlans(s Store) ReleasePlanner {
+func ReleasePlans[S readInput](input S) ReleasePlanner {
+	s := projectRead(input)
 	return ReleasePlanner{
 		root: s.Root, files: FilesOrNative(s.FS), selectCut: ReleaseCuts(s).selectCut, freeze: ReleaseWrites(s).freezeRelease,
 		adopted:      ReviewSettingsFor(s.Root, s.FS).AgencyReadinessAdopted,
@@ -53,16 +55,15 @@ type ReleaseWriter struct {
 }
 
 // ReleaseWrites binds planning and relocation to the guarded operation.
-func ReleaseWrites(s Store) ReleaseWriter {
+func ReleaseWrites[S readInput](input S) ReleaseWriter {
+	s := projectRead(input)
 	return ReleaseWriter{
 		root: s.Root, files: FilesOrNative(s.FS), selectCut: ReleaseCuts(s).selectCut,
 		relocate: Evidence(s).RecordRelocationUndoable,
 		plan: func(version string, allow bool, scope string) (ReleasePlan, error) {
 			return ReleasePlans(s).PlanReleaseScope(version, allow, scope)
 		},
-		guard: func(op string, run func(ReleaseWriter) error) error {
-			return withGovernanceWriteGuard(s, op, func(g Store) error { return run(ReleaseWrites(g)) })
-		},
+		guard: guardedService(s, ReleaseWrites),
 	}
 }
 
@@ -88,7 +89,8 @@ type ReleaseSelector struct {
 	facts        func(string) (SpecFacts, error)
 }
 
-func ReleaseCuts(s Store) ReleaseSelector {
+func ReleaseCuts[S readInput](input S) ReleaseSelector {
+	s := projectRead(input)
 	return ReleaseSelector{
 		root: s.Root, files: FilesOrNative(s.FS), projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		forProject: func(project string) ReleaseSelector { v := s; v.Federation.ProjectID = project; return ReleaseCuts(v) },

@@ -214,7 +214,7 @@ func TestSpecTransferPreservesFolderSpecAmendments(t *testing.T) {
 	if err != nil || string(gotAmendment) != string(amendment) {
 		t.Fatalf("source amendment changed: %s, err=%v", gotAmendment, err)
 	}
-	redirected, err := Specs((Store{Root: sourceRoot})).Get("source-task")
+	redirected, err := Specs((ProjectRead{Root: sourceRoot})).Get("source-task")
 	if err != nil || redirected.Status != "superseded" {
 		t.Fatalf("source folder redirect = %+v, err=%v", redirected, err)
 	}
@@ -300,7 +300,7 @@ func TestSpecTransferApplyPreservesHistoryAndRewritesApprovedReferences(t *testi
 	if err != nil || !strings.Contains(string(archive), "- R1:") {
 		t.Fatalf("source history archive missing: %v", err)
 	}
-	destination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
+	destination, err := Specs((ProjectRead{Root: destinationRoot})).Get("executor-task")
 	if err != nil || destination.Status != "in-progress" {
 		t.Fatalf("destination status = %+v, err=%v", destination, err)
 	}
@@ -476,11 +476,11 @@ func TestSpecTransferInterruptedOperationsResumeWithoutDuplicateAuthority(t *tes
 			if status.Phase != "activated" {
 				t.Fatalf("resumed status = %+v", status)
 			}
-			source, err := Specs((Store{Root: sourceRoot})).Get("source-task")
+			source, err := Specs((ProjectRead{Root: sourceRoot})).Get("source-task")
 			if err != nil || source.Status != "superseded" {
 				t.Fatalf("source status = %+v, err=%v", source, err)
 			}
-			destination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
+			destination, err := Specs((ProjectRead{Root: destinationRoot})).Get("executor-task")
 			if err != nil || destination.Status != "in-progress" {
 				t.Fatalf("destination status = %+v, err=%v", destination, err)
 			}
@@ -507,7 +507,7 @@ func TestSpecTransferResumeBlocksChangedReferenceInventory(t *testing.T) {
 	if err == nil || !strings.Contains(err.Error(), "injected-interruption") {
 		t.Fatalf("interrupted apply error = %v", err)
 	}
-	interruptedDestination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
+	interruptedDestination, err := Specs((ProjectRead{Root: destinationRoot})).Get("executor-task")
 	if err != nil || interruptedDestination.Status != "blocked" {
 		t.Fatalf("destination before resume = %+v, err=%v", interruptedDestination, err)
 	}
@@ -524,7 +524,7 @@ func TestSpecTransferResumeBlocksChangedReferenceInventory(t *testing.T) {
 	if resolved.Resolved || resolved.State != "transfer-in-progress" {
 		t.Fatalf("partial transfer was not kept blocked: %+v", resolved)
 	}
-	destination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
+	destination, err := Specs((ProjectRead{Root: destinationRoot})).Get("executor-task")
 	if err != nil || destination.Status != "blocked" {
 		t.Fatalf("destination status = %+v, err=%v", destination, err)
 	}
@@ -561,11 +561,11 @@ func TestSpecTransferConcurrentApplySerializesWriters(t *testing.T) {
 	if successes == 0 {
 		t.Fatal("neither concurrent apply completed")
 	}
-	source, err := Specs((Store{Root: sourceRoot})).Get("source-task")
+	source, err := Specs((ProjectRead{Root: sourceRoot})).Get("source-task")
 	if err != nil || source.Status != "superseded" {
 		t.Fatalf("source = %+v, err=%v", source, err)
 	}
-	destination, err := Specs((Store{Root: destinationRoot})).Get("executor-task")
+	destination, err := Specs((ProjectRead{Root: destinationRoot})).Get("executor-task")
 	if err != nil || destination.Status != "in-progress" {
 		t.Fatalf("destination = %+v, err=%v", destination, err)
 	}
@@ -580,12 +580,12 @@ func TestGovernanceWriteGuardSpecTransferRefusesBeforeOperationArtifacts(t *test
 		t.Fatal(err)
 	}
 	permissions := map[string]bool{"proj.source": true, "proj.destination": true, "proj.consumer": true}
-	guardRoots := []Store{
+	guardRoots := []ProjectRead{
 		{Root: sourceRoot, Federation: ProjectBinding{ProjectID: "proj.source"}},
 		{Root: destinationRoot, Federation: ProjectBinding{ProjectID: "proj.destination"}},
 		{Root: consumerRoot, Federation: ProjectBinding{ProjectID: "proj.consumer"}},
 	}
-	err = WithGovernanceWriteGuard("test.hold-transfer-roots", guardRoots, func([]Store) error {
+	err = WithGovernanceWriteGuard("test.hold-transfer-roots", guardRoots, func([]ProjectRead) error {
 		_, applyErr := ApplySpecTransfer(resolver, plan, plan.Digest, permissions, nil)
 		if !errors.Is(applyErr, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("transfer under root contention = %v, want governance guard busy", applyErr)
@@ -820,13 +820,14 @@ func TestTransferLockRequiresSharedProjectBindings(t *testing.T) {
 			t.Fatalf("lock error = %v, want %v", err, want)
 		}
 	}
+	lockRoot := func(v ProjectRead) transferLockRoot { return transferCatalogueFor(v).lockRoot(v.Federation.ProjectID) }
 	var held transferLockRoots
-	err := WithGovernanceWriteGuard("test.shared", []Store{a, b}, func(g []Store) error {
-		local, peer := transferLockRootFor(g[0]), transferLockRootFor(g[1])
+	err := WithGovernanceWriteGuard("test.shared", []ProjectRead{a, b}, func(g []ProjectRead) error {
+		local, peer := lockRoot(g[0]), lockRoot(g[1])
 		held = transferLockRoots{"local": local, "peer": peer}
 		check(held, nil)
 		check(transferLockRoots{"local": peer, "peer": local}, ErrGovernanceWriteGuardRootBinding)
-		check(transferLockRoots{"local": local, "peer": transferLockRootFor(b)}, ErrGovernanceWriteGuardRootBinding)
+		check(transferLockRoots{"local": local, "peer": lockRoot(b)}, ErrGovernanceWriteGuardRootBinding)
 		peer.root = local.root
 		check(transferLockRoots{"local": local, "peer": peer}, ErrGovernanceWriteGuardRootBinding)
 		check(held, nil)
@@ -836,9 +837,9 @@ func TestTransferLockRequiresSharedProjectBindings(t *testing.T) {
 		t.Fatal(err)
 	}
 	check(held, ErrGovernanceWriteGuardReleased)
-	err = WithGovernanceWriteGuard("test.local", []Store{a}, func(local []Store) error {
-		return WithGovernanceWriteGuard("test.peer", []Store{b}, func(peer []Store) error {
-			check(transferLockRoots{"local": transferLockRootFor(local[0]), "peer": transferLockRootFor(peer[0])}, ErrGovernanceWriteGuardRootBinding)
+	err = WithGovernanceWriteGuard("test.local", []ProjectRead{a}, func(local []ProjectRead) error {
+		return WithGovernanceWriteGuard("test.peer", []ProjectRead{b}, func(peer []ProjectRead) error {
+			check(transferLockRoots{"local": lockRoot(local[0]), "peer": lockRoot(peer[0])}, ErrGovernanceWriteGuardRootBinding)
 			return nil
 		})
 	})

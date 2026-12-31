@@ -27,7 +27,7 @@ func TestQueueDispatchProcess(t *testing.T) {
 		if err := json.NewDecoder(os.Stdin).Decode(&input); err != nil {
 			t.Fatal(err)
 		}
-		s := Store{Root: input.Root}
+		s := ProjectRead{Root: input.Root}
 		publish := DispatchRuns(s).begin().publish
 		if input.Interrupt {
 			publish = func(a DelegatedReviewAttempt, claim string, now func() time.Time) error {

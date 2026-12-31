@@ -8,7 +8,7 @@ import (
 // WithCloseoutWriteGuard runs a lifecycle close under the exact roots consumed
 // by its current closeout state and review bundle. The guarded callback gets a
 // freshly rebound Store and must use it for the final gates and publication.
-func WithCloseoutWriteGuard(s Store, operation, scope string, callback func(Store) error) error {
+func WithCloseoutWriteGuard(s ProjectRead, operation, scope string, callback func(ProjectRead) error) error {
 	if callback == nil {
 		return governanceGuardError(ErrGovernanceWriteGuardInvalid, operation, "", errors.New("callback is required"))
 	}
@@ -149,13 +149,15 @@ type reviewWrites struct {
 	guard                   func(string, []string, func(guardedProject) error) error
 }
 
-func reviewWritesFor(s Store) reviewWrites {
+func reviewWritesFor(s ProjectRead) reviewWrites { return reviewWritesInWalk(s, proofWalk{}) }
+
+func reviewWritesInWalk(s ProjectRead, walk proofWalk) reviewWrites {
 	return reviewWrites{
 		project: s.Federation.ProjectID, writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID,
-		getCloseoutState: Closeouts(s).GetCloseoutState, loadProvenanceReviewRun: ReviewRuns(s).LoadProvenanceReviewRun,
-		prepareReviewBundle: Bundles(s).PrepareReviewBundle, loadBundle: Evidence(s).LoadReviewBundle,
+		getCloseoutState: closeoutsInWalk(s, walk).GetCloseoutState, loadProvenanceReviewRun: ReviewRuns(s).LoadProvenanceReviewRun,
+		prepareReviewBundle: bundlesInWalk(s, walk).PrepareReviewBundle, loadBundle: Evidence(s).LoadReviewBundle,
 		guard: func(op string, projects []string, run func(guardedProject) error) error {
-			return WithGovernanceWriteGuardForProjects(s, op, projects, func(guarded Store) error { return run(guardedProjectFor(guarded)) })
+			return WithGovernanceWriteGuardForProjects(s, op, projects, func(guarded ProjectRead) error { return run(guardedProjectFor(guarded)) })
 		},
 	}
 }

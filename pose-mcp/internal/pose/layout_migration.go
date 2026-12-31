@@ -98,7 +98,7 @@ var layoutRootFixed = map[string]bool{"project.json": true, "schema-version": tr
 
 // layoutJournalDir is where the layout-2 journal lives under root.
 func layoutJournalDir(root string) string {
-	return filepath.Join(root, filepath.FromSlash(".pose/"+mapLayoutV2("relocations")))
+	return filepath.Join(root, filepath.FromSlash(instancePrefix+mapLayoutV2("relocations")))
 }
 
 // layoutFingerprint is the fingerprint of a source: for a file its mode, size
@@ -262,7 +262,7 @@ func readProjectDocument(root string) (map[string]json.RawMessage, error) {
 
 func layoutProjectInput(root string) (map[string]json.RawMessage, string, error) {
 	// The declaration reader's own contract: a regular file of at most
-	// 1 MiB (batch round 25, N8-ProjectRead).
+	// 1 MiB (batch round 25, N8-Store).
 	raw, err := readLayoutDeclaration(filepath.Join(root, ".pose", "project.json"))
 	if errors.Is(err, fs.ErrNotExist) {
 		return map[string]json.RawMessage{}, "absent", nil
@@ -316,7 +316,7 @@ func (s LayoutMigrator) PlanLayoutMigration() (LayoutPlan, error) {
 		} else if !errors.Is(err, fs.ErrNotExist) {
 			return fmt.Errorf("pose: the destination %s cannot be inspected: %w", to, err)
 		}
-		if err := layoutAncestorsSafe(s.root, ".pose/"+to); err != nil {
+		if err := layoutAncestorsSafe(s.root, instancePrefix+to); err != nil {
 			plan.Conflicts = append(plan.Conflicts, rel+" -> "+to+" ("+err.Error()+")")
 			return nil
 		}
@@ -325,7 +325,7 @@ func (s LayoutMigrator) PlanLayoutMigration() (LayoutPlan, error) {
 			plan.Conflicts = append(plan.Conflicts, rel+" ("+err.Error()+")")
 			return nil
 		}
-		plan.Moves = append(plan.Moves, LayoutMove{From: ".pose/" + rel, To: ".pose/" + to, Dir: entry.IsDir(), Input: input})
+		plan.Moves = append(plan.Moves, LayoutMove{From: instancePrefix + rel, To: instancePrefix + to, Dir: entry.IsDir(), Input: input})
 		return nil
 	}
 	for _, entry := range entries {
@@ -579,11 +579,11 @@ func validateLayoutProgress(progress layoutProgress, planDigest string) error {
 		if err == nil && from == move.From && rootReportName(from) && !move.Dir && move.To == rootReportDestination(from) {
 			continue
 		}
-		if err != nil || from != move.From || !strings.HasPrefix(from, ".pose/") {
+		if err != nil || from != move.From || !strings.HasPrefix(from, instancePrefix) {
 			return fmt.Errorf("move source %q is not canonical", move.From)
 		}
-		rel := strings.TrimPrefix(from, ".pose/")
-		if layoutRootFixed[rel] || ".pose/"+mapLayoutV2(rel) != move.To || move.To == move.From {
+		rel := strings.TrimPrefix(from, instancePrefix)
+		if layoutRootFixed[rel] || instancePrefix+mapLayoutV2(rel) != move.To || move.To == move.From {
 			return fmt.Errorf("move %s -> %s is not one the layout map makes", move.From, move.To)
 		}
 	}
@@ -841,7 +841,7 @@ func (s LayoutMigrator) applyLayoutMigration(planDigest string) (LayoutPlan, err
 			// itself, so nothing moved there is ever exposed to Git (batch
 			// review round 3 of pose-instance-cache-family,
 			// migration-creates-unignored-cache).
-			if strings.HasPrefix(move.To, ".pose/"+mapLayoutV2("cache")+"/") {
+			if strings.HasPrefix(move.To, instancePrefix+mapLayoutV2("cache")+"/") {
 				cache, handle, err := OpenInstanceCache(s.root)
 				if err != nil {
 					return plan, err
@@ -924,7 +924,7 @@ func (s LayoutMigrator) applyLayoutMigration(planDigest string) (LayoutPlan, err
 			}
 		}
 	}
-	cachePrefix := ".pose/" + mapLayoutV2("cache") + "/"
+	cachePrefix := instancePrefix + mapLayoutV2("cache") + "/"
 	for _, move := range plan.Moves {
 		to := filepath.Join(s.root, filepath.FromSlash(move.To))
 		info, err := os.Lstat(to)
@@ -1142,10 +1142,10 @@ func planIgnoreRewrite(root string, moves []LayoutMove) ([]byte, []string, error
 			// A rule for a path no move carries, but which the engine writes
 			// at its layout-2 spelling from now on (the guard's lock, the
 			// runtime locks), gains that spelling right after it.
-			if strings.HasPrefix(body, ".pose/") {
-				rest := strings.TrimPrefix(body, ".pose/")
+			if strings.HasPrefix(body, instancePrefix) {
+				rest := strings.TrimPrefix(body, instancePrefix)
 				if mapped := mapLayoutV2(strings.TrimSuffix(rest, "/")); mapped != strings.TrimSuffix(rest, "/") {
-					extra := prefix + ".pose/" + mapped
+					extra := prefix + instancePrefix + mapped
 					if strings.HasSuffix(rest, "/") {
 						extra += "/"
 					}
@@ -1210,7 +1210,7 @@ func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
 	for _, anyDepth := range []string{".pose/**/", "**/"} {
 		if tail, ok := strings.CutPrefix(body, anyDepth); ok && !strings.Contains(tail, "/") && !strings.Contains(tail, "**") {
 			for _, move := range moves {
-				if inInstanceCache(strings.TrimPrefix(move.To, ".pose/")) {
+				if inInstanceCache(strings.TrimPrefix(move.To, instancePrefix)) {
 					continue
 				}
 				before, _ := path.Match(tail, path.Base(move.From))
@@ -1228,7 +1228,7 @@ func ignoreGlobMayMatchMove(body string, moves []LayoutMove) bool {
 		literal++
 	}
 	for _, move := range moves {
-		if inInstanceCache(strings.TrimPrefix(move.To, ".pose/")) {
+		if inInstanceCache(strings.TrimPrefix(move.To, instancePrefix)) {
 			continue
 		}
 		from := strings.Split(move.From, "/")
@@ -1471,7 +1471,7 @@ func unreconciledLayoutEntries(root string) ([]string, error) {
 	unknown := []string{}
 	for _, entry := range entries {
 		if !known[entry.Name()] {
-			unknown = append(unknown, ".pose/"+entry.Name())
+			unknown = append(unknown, instancePrefix+entry.Name())
 		}
 	}
 	sort.Strings(unknown)
@@ -1490,7 +1490,7 @@ func lateLegacyEntries(root string, plan LayoutPlan) []string {
 		if legacy == mapped || strings.HasPrefix(mapped, legacy+"/") {
 			continue
 		}
-		rel := ".pose/" + legacy
+		rel := instancePrefix + legacy
 		if planned[rel] {
 			continue
 		}
@@ -1519,9 +1519,10 @@ type LayoutMigrator struct {
 
 // LayoutFor resolves the writer lock on each acquisition because publishing
 // layout 2 changes the lock path before the barrier is installed.
-func LayoutFor(s Store) LayoutMigrator {
+func LayoutFor[S readInput](input S) LayoutMigrator {
+	s := projectRead(input)
 	return LayoutMigrator{root: s.Root, files: FilesOrNative(s.FS),
 		guard: func(op string, run func(LayoutMigrator) error) error {
-			return WithSingleGovernanceWriteGuard(s, op, func(guarded Store) error { return run(LayoutFor(guarded)) })
+			return WithSingleGovernanceWriteGuard(s, op, func(guarded ProjectRead) error { return run(LayoutFor(guarded)) })
 		}}
 }

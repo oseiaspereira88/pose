@@ -100,20 +100,35 @@ Usar fixtures sintéticas e snapshot fixo. Os casos abaixo são planejamento de 
 | V9 — Import factual de publicação não autorizada previamente e controles P12 | Fato validado divulgado com não conformidade; não inventa approval ou verified. |
 | V10 — CLI/script/MCP e consultas repetidas | Mesmo resultado/coverage; zero writes e ausência de release/migração. |
 
+### Execution log
+
+2026-12-30 · R1, R3, R4, R6 e R8. O replay estrito recusava o segundo evento
+de 14 cortes v1 já presentes em 23881da8e, anteriores à verificação por
+papel. A política da tag declara `github` e o registro de publicação declara
+`github-actions`. A leitura reconhece somente os digests da tupla formada
+pelo commit da tag, pela política, pelo manifesto e pelos três primeiros
+eventos originais. A projeção mantém o provedor registrado, explicita a
+limitação e continua com confiança declaratória. A comparação normal vale
+para candidatos, tentativas posteriores e contratos assinados. Não há
+equivalência geral de provedores nem autenticação por URL. Os registros
+permanecem intactos. O teste histórico reproduziu 14 falhas antes da
+correção e passou depois dela, incluindo controles de alteração da prova.
+A decisão segue knowledge:adr-release-temporal-evidence-review.
+
 ### Deterministic checks
 
 Executar suíte Go do módulo e integração CLI/MCP/Attention dos produtores alterados, incluindo controles positivos; artifact-check, surface-check, lint/check e segurança pertinentes. Registrar evidência atual na matriz e no trace. Usar race detector se houver writers concorrentes ou estruturas compartilhadas. Lint da escrita não qualifica o target funcional.
 
 ### Requirement trace
 
-- R1 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R1 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI test:TestHistoricalActionsPublications
 - R2 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
-- R3 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
-- R4 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R3 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI test:TestHistoricalActionsPublications
+- R4 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI test:TestHistoricalActionsPublications
 - R5 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
-- R6 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R6 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI test:TestHistoricalActionsPublications
 - R7 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
-- R8 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
+- R8 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI test:TestHistoricalActionsPublications
 - R9 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
 - R10 [satisfied] test:TestReleaseEvidenceReplay test:TestReleaseEvidenceReplayCLI
 

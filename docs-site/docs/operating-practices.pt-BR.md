@@ -2,6 +2,8 @@
 
 <!-- Generated from operating-practices.json by go generate ./internal/scaffold -->
 
+**Doc type:** Reference · **Applies to:** POSE development branch
+
 ## Concluir ou abandonar um lote
 
 `batch-finish` · `documented`

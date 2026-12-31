@@ -10,7 +10,7 @@ import (
 	"time"
 )
 
-func verifyAndCloseoutAgree(t *testing.T, s Store, ref string) ReviewEvaluation {
+func verifyAndCloseoutAgree(t *testing.T, s ProjectRead, ref string) ReviewEvaluation {
 	t.Helper()
 	verification, err := Verification(s).VerifyReviewBundle(ref)
 	if err != nil {
@@ -80,7 +80,7 @@ func TestCloseoutRefusesRevokedTrust(t *testing.T) {
 func TestRetainedApprovalIsNotJudgedWithoutAResolver(t *testing.T) {
 	bundle := &ReviewBundle{}
 	bundle.Payload.FederatedManifest = &FederatedRoadmapManifest{Digest: "sealed"}
-	if !manifestReaderFor((Store{})).retainedApprovalStands(bundle, &FederatedRoadmapManifest{Digest: "other"}) {
+	if !manifestReaderFor((ProjectRead{})).retainedApprovalStands(bundle, &FederatedRoadmapManifest{Digest: "other"}) {
 		t.Fatal("a store with no resolver judged a manifest it cannot resolve")
 	}
 }

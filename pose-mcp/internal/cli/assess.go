@@ -114,7 +114,7 @@ func cmdAssess(root string, args []string, stdout, stderr io.Writer) int {
 }
 
 func assessInit(root string, stdout, stderr io.Writer, locale cliLocale) int {
-	capabilities := pose.Capabilities(pose.Store{Root: root})
+	capabilities := pose.CapabilityFilesFor(root, nil)
 	path := capabilities.CapabilityAssessmentPath()
 	if _, err := os.Stat(path); err == nil {
 		fmt.Fprintf(stderr, cliText(locale,
@@ -262,7 +262,7 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 			"Erro: corrija os erros de validação antes do snapshot"))
 		return 1
 	}
-	capabilities := pose.Capabilities(pose.Store{Root: root})
+	capabilities := pose.CapabilityFilesFor(root, nil)
 	raw, err := os.ReadFile(capabilities.CapabilityAssessmentPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
@@ -383,7 +383,7 @@ func assessDiff(root string, args []string, stdout, stderr io.Writer, locale cli
 	if against != "" {
 		return assessAgainst(root, against, asJSON, stdout, stderr, locale)
 	}
-	capabilities := pose.Capabilities(pose.Store{Root: root})
+	capabilities := pose.CapabilityFilesFor(root, nil)
 	history, err := pose.LoadCapabilityHistory(capabilities.CapabilityHistoryPath())
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff: %v\n", err)
@@ -502,12 +502,12 @@ func assessAgainst(root, projectID string, asJSON bool, stdout, stderr io.Writer
 			"Erro: projeto %q não é um root autorizado (self, scan de HARNE8_PROJECTS_DIR, ou POSE_PROJECT_ROOTS)\n"), projectID)
 		return 1
 	}
-	local, err := pose.Capabilities(pose.Store{Root: root}).LoadCapabilityAssessment()
+	local, err := pose.CapabilityFilesFor(root, nil).LoadCapabilityAssessment()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff --against: local: %v\n", err)
 		return 1
 	}
-	other, err := pose.Capabilities(pose.Store{Root: otherRoot}).LoadCapabilityAssessment()
+	other, err := pose.CapabilityFilesFor(otherRoot, nil).LoadCapabilityAssessment()
 	if err != nil {
 		fmt.Fprintf(stderr, "pose assess diff --against: %s: %v\n", projectID, err)
 		return 1

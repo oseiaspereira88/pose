@@ -134,7 +134,7 @@ func TestABMReviewSoundnessReuseCannotLaunderRejectedRisk(t *testing.T) {
 // one only a reviewer can, which is the shape every distributed profile has:
 // `spec-closeout` carries five judged criteria out of seven, `roadmap-outcome`
 // six out of six.
-func abmMixedProfileFixture(t *testing.T) (string, Store) {
+func abmMixedProfileFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, ".pose/review-profiles/spec-closeout.json", `{

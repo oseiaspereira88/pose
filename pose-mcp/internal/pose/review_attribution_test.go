@@ -112,7 +112,7 @@ func TestThe630CycleAttestationsReadAsLegacyNotHumanReview(t *testing.T) {
 	if err := json.Unmarshal([]byte(raw), &att); err != nil {
 		t.Fatal(err)
 	}
-	assurance := reviewAssuranceReaderFor(Store{}).describeReviewAssurance(declaredBundle("same-actor-separate-execution"), &att)
+	assurance := reviewAssuranceReaderFor(ProjectRead{}).describeReviewAssurance(declaredBundle("same-actor-separate-execution"), &att)
 	attribution := DescribeReviewAttribution(att, assurance, nil)
 	assurance.Attribution = &attribution
 	r := RenderReviewAssurance(assurance)

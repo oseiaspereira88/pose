@@ -38,7 +38,7 @@ status: done
 - Rationale: small fix, no hypothesis.
 `
 
-func falsifierFixture(t *testing.T, outcome string) Store {
+func falsifierFixture(t *testing.T, outcome string) ProjectRead {
 	t.Helper()
 	store := obligationFixture(t)
 	root := store.Root
@@ -70,7 +70,7 @@ func falsifierFixture(t *testing.T, outcome string) Store {
 	return store
 }
 
-func reconsiderations(t *testing.T, s Store) []Obligation {
+func reconsiderations(t *testing.T, s ProjectRead) []Obligation {
 	t.Helper()
 	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:retry"})
 	if err != nil {

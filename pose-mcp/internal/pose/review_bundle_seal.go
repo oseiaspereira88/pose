@@ -134,8 +134,8 @@ func (s BundleSealer) sealReviewBundleOnce(ref string, identity *ReviewBundleImp
 	}
 	bundle.State = "sealed"
 	bundle.SealedAt = now.UTC().Truncate(time.Second).Format(time.RFC3339)
-	bundle.Path = filepath.ToSlash(filepath.Join(".pose", "review-bundles", bundle.BundleID+".json"))
-	bundleDirRel, bundleFile := filepath.ToSlash(filepath.Join(".pose", "review-bundles")), bundle.BundleID+".json"
+	bundle.Path = legacyInstancePath("review-bundles", bundle.BundleID+".json")
+	bundleDirRel, bundleFile := legacyInstancePath("review-bundles"), bundle.BundleID+".json"
 	if s.evidence.WritesKeyedEvidence() {
 		// A new bundle starts its keyed directory (spec
 		// pose-evidence-ledgers-keyed-by-scope R1).
@@ -400,11 +400,11 @@ func (s EvidenceLedger) LoadReviewBundle(id string) (ReviewBundle, error) {
 	} else if ok {
 		return s.loadKeyedReviewBundle(keyed)
 	}
-	dir, err := ensureReviewArtifactDirIn(s.files, s.root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, legacyInstancePath("review-bundles"), false)
 	if err != nil {
 		return ReviewBundle{}, err
 	}
-	return s.loadReviewBundleFile(id, filepath.Join(dir, id+".json"), filepath.ToSlash(filepath.Join(".pose", "review-bundles", id+".json")))
+	return s.loadReviewBundleFile(id, filepath.Join(dir, id+".json"), legacyInstancePath("review-bundles", id+".json"))
 }
 
 // loadKeyedReviewBundle reads the bundle of a keyed directory.
@@ -560,7 +560,7 @@ func (s ReviewArchive) readKeyedReviewBundles(scope string, bundles *[]ReviewBun
 // readLegacyReviewBundles adds the bundles of the ledger directory of
 // before, as every reader did before the keyed layout.
 func (s ReviewArchive) readLegacyReviewBundles(scope string, bundles *[]ReviewBundle, coverage *SourceCoverage) error {
-	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, filepath.ToSlash(filepath.Join(".pose", "review-bundles")), false)
+	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, legacyInstancePath("review-bundles"), false)
 	if err != nil && scope != "" && s.headers.view != nil {
 		s.headers.view.observeDirectoryError(s.headers, err)
 	}
@@ -592,7 +592,7 @@ func (s ReviewArchive) readLegacyReviewBundles(scope string, bundles *[]ReviewBu
 			continue
 		}
 		id := strings.TrimSuffix(entry.Name(), ".json")
-		rel := filepath.ToSlash(filepath.Join(".pose", "review-bundles", entry.Name()))
+		rel := legacyInstancePath("review-bundles", entry.Name())
 		if scope != "" {
 			var observation reviewHeaderObservation
 			if headers != nil {

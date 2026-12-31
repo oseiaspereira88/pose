@@ -8,7 +8,7 @@ import (
 )
 
 func TestDispatchInventoryPerOperation(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	runner := DispatchRuns(s)
 	first, second := runner.begin(), runner.begin()
 	budget := first.runs.transcripts.inventory
@@ -32,7 +32,7 @@ func TestDispatchCancellationPrecedesInventory(t *testing.T) {
 	if _, err := (DispatchRunner{}).RunReviewDispatchContext(ctx, DispatchPlan{}, time.Now); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}
-	planner := DispatchPlans(Store{Root: t.TempDir()}).WithBatchHead(ctx, "")
+	planner := DispatchPlans(ProjectRead{Root: t.TempDir()}).WithBatchHead(ctx, "")
 	if _, err := planner.PlanReviewDispatch("spec:alpha", "review", "", ""); !errors.Is(err, context.Canceled) {
 		t.Fatal(err)
 	}

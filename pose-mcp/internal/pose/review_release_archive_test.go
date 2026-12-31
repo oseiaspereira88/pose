@@ -8,7 +8,7 @@ import (
 	"testing"
 )
 
-func reviewArchiveFixture(t *testing.T) (string, Store, DeliveryIntegrityGraph, ReviewBundleSubject) {
+func reviewArchiveFixture(t *testing.T) (string, ProjectRead, DeliveryIntegrityGraph, ReviewBundleSubject) {
 	t.Helper()
 	root, store := reviewBundleFixture(t)
 	writeReviewFixture(t, root, fragmentPending, "---\nspec: backend\ncategory: fixed\n---\n\nreviewed release fragment\r\n")

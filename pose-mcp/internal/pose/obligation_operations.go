@@ -22,7 +22,11 @@ type ObligationReader struct {
 	unreviewed   func(ScopeRef) string
 }
 
-func ObligationsFor(s Store) ObligationReader {
+func ObligationsFor[S readInput](input S) ObligationReader {
+	return obligationsInWalk(projectRead(input), proofWalk{})
+}
+
+func obligationsInWalk(s ProjectRead, walk proofWalk) ObligationReader {
 	return ObligationReader{
 		root: s.Root, files: FilesOrNative(s.FS), project: s.Federation.ProjectID, resolver: s.Federation.Resolver, indexPin: s.capture.snapshots.index,
 		begin: func() (ObligationReader, *governanceReadView) {
@@ -35,9 +39,9 @@ func ObligationsFor(s Store) ObligationReader {
 		inputs:       continuationFor(s),
 		currentFiles: func() Files { return FilesOrNative(withoutGovernanceReadView(s).FS) },
 		readIndex:    IndexReads(s).ReadIndex, discover: SpecDiscoveryFor(s).discoverSpecs, roadmap: Roadmaps(s.Root, s.FS).Get,
-		members: closeoutMembersFor(s), history: reviewHistoryReaderFor(s),
-		milestones: Progress(s).MilestonesWithTerminalMembers, closed: receiptLookupFor(s).closed,
-		unreviewed: scopeLifecycleFor(s).declaredUnreviewed,
+		members: closeoutMembersInWalk(s, walk), history: reviewHistoryReaderFor(s),
+		milestones: progressInWalk(s, walk).MilestonesWithTerminalMembers, closed: receiptLookupInWalk(s, walk).closed,
+		unreviewed: scopeLifecycleInWalk(s, walk).declaredUnreviewed,
 	}
 }
 
@@ -54,7 +58,7 @@ func (s ObligationReader) producerInputs(view *governanceReadView, name string) 
 	return obligationProducerInputs{files: files, binding: binding.forProducer(files, view.operation, name).withSpecSnapshots()}
 }
 
-func (s ObligationReader) openProducer(inputs obligationProducerInputs) Store {
+func (s ObligationReader) openProducer(inputs obligationProducerInputs) ProjectRead {
 	continuation := s.inputs
 	continuation.files = inputs.files
 	store := continuation.store(s.root, inputs.binding)

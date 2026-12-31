@@ -112,7 +112,15 @@ func TestFreshInstallHealthAttentionCoverageIsComplete(t *testing.T) {
 	if attention["incomplete"] != false {
 		t.Fatalf("a used, projected source made coverage incomplete: %v", attention)
 	}
-	if gates, _ := attention["gates"].([]any); len(gates) != 1 {
+	actions, _ := attention["actions"].([]any)
+	var marks int
+	for _, a := range actions {
+		item, _ := a.(map[string]any)
+		if item["reason_code"] == "docs-review-pending" && item["class"] == "advisory" && item["interrupt_now"] == false {
+			marks++
+		}
+	}
+	if marks != 1 {
 		raw, _ := json.Marshal(attention)
 		t.Fatalf("the open docs review mark is not in Attention: %s", raw)
 	}

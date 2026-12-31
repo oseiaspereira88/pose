@@ -18,18 +18,22 @@ type Roadmap = specapi.Roadmap
 type Milestone = specapi.Milestone
 
 // Progress binds roadmap queries to this operation's review and federation policies.
-func Progress(s Store) specapi.Progress {
-	members := closeoutMembersFor(s)
+func Progress[S readInput](input S) specapi.Progress {
+	return progressInWalk(projectRead(input), proofWalk{})
+}
+
+func progressInWalk(s ProjectRead, walk proofWalk) specapi.Progress {
+	members := closeoutMembersInWalk(s, walk)
 	return specapi.Progress{
 		Roadmaps: Roadmaps(s.Root, s.FS), Specs: Specs(s), Adopted: func() (bool, error) { return closeoutReviewPolicyAdopted(s.Root, FilesOrNative(s.FS)) },
-		Closed:   receiptLookupFor(s).closed,
-		Approved: func(ref string) (bool, error) { return scopeApproved(ReviewChecks(s).ReviewCheck, ref) },
+		Closed:   receiptLookupInWalk(s, walk).closed,
+		Approved: func(ref string) (bool, error) { return scopeApproved(reviewChecksInWalk(s, walk).ReviewCheck, ref) },
 		Refused: func(scope string) bool {
 			return milestoneReviewRefused(ReviewArchiveFor(s), ReviewRecordsFor(s.Root, s.FS), scope)
 		},
 		Canonical: members.canonicalMember, ExternalDone: func(raw string) bool { return externalMemberDone(s.Federation.Resolver, s.Federation.ProjectID, raw) }, Terminal: terminalStatuses,
 		Historical: func(slug string) bool {
-			return CloseoutPolicyFor(s).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug})
+			return closeoutPolicyInWalk(s, walk).closeoutScopeHistorical(ScopeRef{Kind: "roadmap", Slug: slug})
 		},
 		SoleMember: func(ref string) (string, bool) {
 			parsed, err := ParseScopeRef(ref)
@@ -275,7 +279,7 @@ type reviewHistoryReader struct {
 	keyedEvidence    func() (keyedEvidenceIndex, error)
 }
 
-func reviewHistoryReaderFor(s Store) reviewHistoryReader {
+func reviewHistoryReaderFor(s ProjectRead) reviewHistoryReader {
 	return reviewHistoryReader{
 		loadBundle:       Evidence(s).LoadReviewBundle,
 		readAttempts:     ReviewRecordsFor(s.Root, s.FS).ReadReviewAttempts,

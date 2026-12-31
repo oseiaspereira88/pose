@@ -57,7 +57,8 @@ type LegacyReader struct {
 	status   func(string, string) (SpecTransferStatus, error)
 }
 
-func LegacyFor(s Store) LegacyReader {
+func LegacyFor[S readInput](input S) LegacyReader {
+	s := projectRead(input)
 	return LegacyReader{
 		root: s.Root, files: FilesOrNative(s.FS), list: Specs(s).List,
 		archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s.Root, s.FS),

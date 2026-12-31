@@ -44,7 +44,7 @@ func TestACloseNeverPublishesOverAnEditMadeWhileItsGatesRan(t *testing.T) {
 	// The concurrent edit was refused above. Establish the repaired scenario's
 	// current inputs before evaluating a separate close attempt.
 	publishReviewCLIIndexFixture(t, root)
-	current, err := posemodel.CloseoutPlans(posemodel.Store{Root: root}).PlanCloseout("spec:bundle")
+	current, err := posemodel.CloseoutPlans(posemodel.ProjectRead{Root: root}).PlanCloseout("spec:bundle")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestGovernanceWriteGuardCloseRefusesBeforeTransitionEffect(t *testing.T) {
 		t.Fatal(err)
 	}
 	var stdout, stderr bytes.Buffer
-	err = posemodel.WithGovernanceWriteGuard("test.hold-close-root", []posemodel.Store{cliGovernedStore(root)}, func([]posemodel.Store) error {
+	err = posemodel.WithGovernanceWriteGuard("test.hold-close-root", []posemodel.ProjectRead{cliGovernedStore(root)}, func([]posemodel.ProjectRead) error {
 		if code := cmdCloseLocalWithEffect(root, "spec:bundle", nil, &stdout, &stderr, nil); code != 1 {
 			return fmt.Errorf("close under root contention returned %d", code)
 		}
@@ -122,7 +122,7 @@ func refreshLog(t *testing.T, root string) []refreshLogEntry {
 // the next refresh appends its own entry without making one up.
 func TestARefreshThatPublishedTheStateSaysSoWhenItsHistoryFails(t *testing.T) {
 	root := stateFixture(t)
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	history := posemodel.StateHistoryPath(store.Root)
 	before, _ := os.ReadFile(history)
 	if err := os.Remove(history); err != nil {
@@ -164,7 +164,7 @@ func TestARefreshThatPublishedTheStateSaysSoWhenItsHistoryFails(t *testing.T) {
 // overwritten: the refresh conflicts and the edit stays.
 func TestARefreshNeverOverwritesACuratedEditMadeWhileItRendered(t *testing.T) {
 	root := stateFixture(t)
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	edit := "Curated by a person while the refresh ran."
 	posemodel.PublishFault = func(path string) error {
 		if path != posemodel.StatePath(store.Root) {
@@ -283,7 +283,7 @@ func TestACloseRevalidatesItsAuthorizationInsideTheLock(t *testing.T) {
 // appends the entry.
 func TestAHookRefreshThatPublishedTheStateDoesNotClaimItIsPending(t *testing.T) {
 	root := stateFixture(t)
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	history := posemodel.StateHistoryPath(store.Root)
 	before, _ := os.ReadFile(history)
 	if err := os.Remove(history); err != nil {
@@ -319,7 +319,7 @@ func TestAHookRefreshThatPublishedTheStateDoesNotClaimItIsPending(t *testing.T) 
 // F2/R2 — the other writers of the state publish over what they read.
 func TestEveryStateWriterKeepsACuratedEdit(t *testing.T) {
 	root := stateFixture(t)
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	edit := "Curated while a writer ran."
 	curate := func(path string) error {
 		if path != posemodel.StatePath(store.Root) {

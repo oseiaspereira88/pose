@@ -50,14 +50,13 @@ func TestReviewCaptureRenewsRetiredAllowance(t *testing.T) {
 func TestReadCaptureAndCloseoutLifetimes(t *testing.T) {
 	t.Parallel()
 	var first, second atomic.Int64
-	base := WithMemoHits(WithReviewInventory(Store{Root: t.TempDir()}), &first)
-	base.closeout.ancestors = []string{"roadmap:a"}
-	base.closeout.diagnostic.memo = &doctorCloseoutMemo{}
+	base := WithMemoHits(WithReviewInventory(ProjectRead{Root: t.TempDir()}), &first)
+	base.capture.policy.ancestors = []string{"roadmap:a"}
 	base.capture.snapshots.specs = &specSnapshot{}
 	bound := newGovernanceReadView(base.Root, NativeFiles()).bindProducer(base, "test")
 	detached := withoutGovernanceReadView(bound)
-	for _, v := range []Store{bound, detached} {
-		if v.capture.memoHits != &first || v.capture.inventory != base.capture.inventory || v.closeout.diagnostic.memo != nil || len(v.closeout.ancestors) != 1 || v.closeout.ancestors[0] != "roadmap:a" {
+	for _, v := range []ProjectRead{bound, detached} {
+		if v.capture.memoHits != &first || v.capture.inventory != base.capture.inventory || len(v.capture.policy.ancestors) != 1 || v.capture.policy.ancestors[0] != "roadmap:a" {
 			t.Fatal("rebinding lost command state or leaked the diagnostic memo")
 		}
 	}
@@ -86,7 +85,7 @@ func TestFileCallbacksUseSuppliedView(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	view := newGovernanceReadView(root, NativeFiles())
-	supplied := Store{Root: root, FS: view.filesFor("test")}
+	supplied := ProjectRead{Root: root, FS: view.filesFor("test")}
 	calls := 0
 	check := func(path string, files Files) error {
 		calls++
@@ -110,18 +109,73 @@ func TestFileCallbacksUseSuppliedView(t *testing.T) {
 // scope or to compute index material in isolation.
 func TestReadCoordinatorsDoNotRetainStore(t *testing.T) {
 	t.Parallel()
-	store := reflect.TypeOf(Store{})
-	for _, value := range []any{obligationProducer{}, actionProjection{}, federatedProofReader{}, obligationProducerInputs{}, ObligationReader{}, governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}, Roots{}, guardedProject{}, governanceRootVectorFiles{}, governanceRootFile{}} {
+
+	for _, value := range []any{runHistorySource{}, ReviewRunReader{}, reservationHistory{}, reviewAttemptLedger{}, proofWalk{}, proofPolicy{}, readCapture{}, obligationProducer{}, actionProjection{}, federatedProofReader{}, obligationProducerInputs{}, ObligationReader{}, governanceReadViewRoot{}, governanceReadViewOperation{}, reviewOperationView{}, reviewScopeSource{}, readContinuation{}, reviewReader{}, specFileSource{}, IndexReader{}, Roots{}, guardedProject{}, governanceRootVectorFiles{}, governanceRootFile{}} {
 		typ := reflect.TypeOf(value)
 		for i := 0; i < typ.NumField(); i++ {
 			field := typ.Field(i)
-			ft := field.Type
-			for ft.Kind() == reflect.Pointer || ft.Kind() == reflect.Map || ft.Kind() == reflect.Slice || ft.Kind() == reflect.Array {
-				ft = ft.Elem()
+			if retainsReadBinding(field.Type, make(map[reflect.Type]bool)) {
+				t.Errorf("%s.%s retains a project binding through %s", typ, field.Name, field.Type)
 			}
-			if ft == store {
-				t.Errorf("%s.%s retains Store", typ, field.Name)
+		}
+	}
+}
+
+// Reflection resolves aliases and instantiated generics. Inspect result
+// types because a callback that returns a project can also retain one.
+// Inputs alone do not imply retention. Type cycles are common in readers.
+func retainsReadBinding(typ reflect.Type, seen map[reflect.Type]bool) bool {
+	if typ == reflect.TypeFor[Store]() || typ == reflect.TypeFor[ProjectRead]() {
+		return true
+	}
+	if seen[typ] {
+		return false
+	}
+	seen[typ] = true
+	nested := func(t reflect.Type) bool { return retainsReadBinding(t, seen) }
+	switch typ.Kind() {
+	case reflect.Pointer, reflect.Chan, reflect.Array, reflect.Slice:
+		return nested(typ.Elem())
+	case reflect.Map:
+		return nested(typ.Key()) || nested(typ.Elem())
+	case reflect.Struct:
+		for i := 0; i < typ.NumField(); i++ {
+			if nested(typ.Field(i).Type) {
+				return true
 			}
+		}
+	case reflect.Func:
+		for i := 0; i < typ.NumOut(); i++ {
+			if nested(typ.Out(i)) {
+				return true
+			}
+		}
+	case reflect.Interface:
+		for i := 0; i < typ.NumMethod(); i++ {
+			if nested(typ.Method(i).Type) {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+type readBox[T any] struct{ value T }
+
+func TestReadBindingRetention(t *testing.T) {
+	t.Parallel()
+	type alias = ProjectRead
+	type cycle struct{ next *cycle }
+	for typ, want := range map[reflect.Type]bool{
+		reflect.TypeFor[readBox[[]*alias]]():                           true,
+		reflect.TypeFor[interface{ Source() func() (Store, error) }](): true,
+		reflect.TypeFor[map[*Store]string]():                           true,
+		reflect.TypeFor[chan ProjectRead]():                            true,
+		reflect.TypeFor[func(ProjectRead) error]():                     false,
+		reflect.TypeFor[cycle]():                                       false,
+	} {
+		if retainsReadBinding(typ, make(map[reflect.Type]bool)) != want {
+			t.Errorf("retention of %s: want %v", typ, want)
 		}
 	}
 }
@@ -130,28 +184,26 @@ func TestReviewScopeResumesOriginalInputs(t *testing.T) {
 	root, _ := d7ProbeCoordinatorRoot(t)
 	var hits atomic.Int64
 	now := time.Date(2026, 12, 29, 12, 0, 0, 0, time.UTC)
-	original := WithMemoHits(WithReviewInventory(atReviewTime(Store{Root: root}, now)), &hits)
-	original.closeout.ancestors = []string{"roadmap:ancestor"}
+	original := WithMemoHits(WithReviewInventory(atReviewTime(ProjectRead{Root: root}, now)), &hits)
+	original.capture.policy.ancestors = []string{"roadmap:ancestor"}
 	var observed string
-	original.review.onVerify = func(scope string) { observed = scope }
-	err := WithReviewCoordinator(original, func(shared Store) error {
+	original.capture.policy.onVerify = func(scope string) { observed = scope }
+	err := WithReviewCoordinator(original, func(shared ProjectRead) error {
 		// Caller-local mutations are not the source of the next scope.
 		shared.capture.inventory = nil
 		shared.capture.memoHits = nil
 		shared.capture.snapshots.index = &IndexGenerationView{}
-		shared.review = reviewContext{reuse: newReviewReuseTraversal()}
-		shared.closeout = closeoutContext{diagnostic: diagnosticContext{memo: &doctorCloseoutMemo{}}}
-		return WithReviewScopeOperationView(shared, func(scoped Store) error {
+		return WithReviewScopeOperationView(shared, func(scoped ProjectRead) error {
 			if scoped.Root != root || scoped.Federation.Resolver != nil || scoped.Federation.ProjectID != shared.Federation.ProjectID {
 				t.Fatal("scope widened the original binding")
 			}
-			if scoped.capture.inventory != original.capture.inventory || scoped.capture.memoHits != &hits || scoped.review.at != original.review.at || scoped.review.onVerify == nil || !reflect.DeepEqual(scoped.closeout.ancestors, original.closeout.ancestors) {
+			if scoped.capture.inventory != original.capture.inventory || scoped.capture.memoHits != &hits || scoped.capture.policy.at != original.capture.policy.at || scoped.capture.policy.onVerify == nil || !reflect.DeepEqual(scoped.capture.policy.ancestors, original.capture.policy.ancestors) {
 				t.Fatal("scope lost command inputs")
 			}
-			if scoped.capture.snapshots.index != nil || scoped.review.reuse != nil || scoped.closeout.diagnostic.memo != nil || scoped.capture.view == shared.capture.view {
+			if scoped.capture.snapshots.index != nil || scoped.capture.view == shared.capture.view {
 				t.Fatal("scope borrowed a local cache or review view")
 			}
-			scoped.review.onVerify("spec:child")
+			scoped.capture.policy.onVerify("spec:child")
 			return nil
 		})
 	})
@@ -163,8 +215,8 @@ func TestReviewScopeResumesOriginalInputs(t *testing.T) {
 func TestOrdinaryReviewViewCannotOpenScope(t *testing.T) {
 	root, _ := d7ProbeCoordinatorRoot(t)
 	var refused error
-	_ = WithReviewOperationView(Store{Root: root}, func(shared Store) {
-		refused = WithReviewScopeOperationView(shared, func(Store) error { t.Fatal("ordinary view granted a coordinator scope"); return nil })
+	_ = WithReviewOperationView(ProjectRead{Root: root}, func(shared ProjectRead) {
+		refused = WithReviewScopeOperationView(shared, func(ProjectRead) error { t.Fatal("ordinary view granted a coordinator scope"); return nil })
 	})
 	if refused == nil {
 		t.Fatal("ordinary view did not reject scope")
@@ -175,7 +227,7 @@ func TestObligationProducerInputsShareOnlyPinnedGeneration(t *testing.T) {
 	t.Parallel()
 	root := t.TempDir()
 	resolver := ArtifactResolver{Authorize: func(id string) bool { return id == "local" }}.WithSpecSnapshots()
-	base := withSpecSnapshot(Store{Root: root, Federation: ProjectBinding{ProjectID: "local", Resolver: &resolver}})
+	base := withSpecSnapshot(ProjectRead{Root: root, Federation: ProjectBinding{ProjectID: "local", Resolver: &resolver}})
 	base.capture.snapshots.index = &IndexGenerationView{}
 	reader := ObligationsFor(base)
 	view := newGovernanceReadView(root, NativeFiles())
@@ -184,7 +236,7 @@ func TestObligationProducerInputsShareOnlyPinnedGeneration(t *testing.T) {
 	if a.FS == b.FS || a.capture.snapshots.specs == b.capture.snapshots.specs || a.Federation.Resolver.snapshots == b.Federation.Resolver.snapshots {
 		t.Fatal("workers share an observation or spec catalogue")
 	}
-	for _, worker := range []Store{a, b} {
+	for _, worker := range []ProjectRead{a, b} {
 		pins := worker.capture.snapshots
 		r := worker.Federation.Resolver
 		if pins.index != base.capture.snapshots.index || pins.specs == nil || pins.specs == base.capture.snapshots.specs || r.snapshots == nil || r.snapshots == resolver.snapshots {
@@ -199,10 +251,9 @@ func TestObligationProducerInputsShareOnlyPinnedGeneration(t *testing.T) {
 func TestObligationProducerContextLifetimes(t *testing.T) {
 	t.Parallel()
 	now := time.Now()
-	base := WithReviewInventory(Store{Root: t.TempDir(), Federation: ProjectBinding{ProjectID: "local", Resolver: &ArtifactResolver{Authorize: func(project string) bool { return project == "local" }}}})
-	base.review = reviewContext{at: &now, reuse: newReviewReuseTraversal()}
-	base.closeout.ancestors = []string{"roadmap:parent"}
-	base.closeout.diagnostic.memo = &doctorCloseoutMemo{}
+	base := WithReviewInventory(ProjectRead{Root: t.TempDir(), Federation: ProjectBinding{ProjectID: "local", Resolver: &ArtifactResolver{Authorize: func(project string) bool { return project == "local" }}}})
+	base.capture.policy.at = &now
+	base.capture.policy.ancestors = []string{"roadmap:parent"}
 	base.capture.view = &reviewOperationView{}
 	reader := ObligationsFor(base)
 	view := newGovernanceReadView(base.Root, NativeFiles())
@@ -210,13 +261,96 @@ func TestObligationProducerContextLifetimes(t *testing.T) {
 	if child.Federation.ProjectID != "local" || child.Federation.Resolver.Authorize("peer") || !child.Federation.Resolver.Authorize("local") {
 		t.Fatal("producer changed project authority")
 	}
-	if child.capture.inventory != base.capture.inventory || child.review.at != &now || !reflect.DeepEqual(child.closeout.ancestors, base.closeout.ancestors) {
+	if child.capture.inventory != base.capture.inventory || child.capture.policy.at != &now || !reflect.DeepEqual(child.capture.policy.ancestors, base.capture.policy.ancestors) {
 		t.Fatal("producer lost its inventory, clock or closeout ancestry")
 	}
-	if child.capture.view != nil || child.review.reuse != nil || child.closeout.diagnostic.memo != nil {
+	if child.capture.view != nil {
 		t.Fatal("producer inherited a review traversal or diagnostic")
 	}
-	if base.capture.view == nil || base.review.reuse == nil || base.closeout.diagnostic.memo == nil {
+	if base.capture.view == nil {
 		t.Fatal("producer cleared parent state")
 	}
+}
+
+// Fixture entry points for a single fresh proof. Production callers thread
+// their current traversal through the corresponding constructors.
+func receiptLookupFor(s ProjectRead) receiptLookup { return receiptLookupInWalk(s, proofWalk{}) }
+
+func reviewAssuranceReaderFor(s ProjectRead) reviewAssuranceReader {
+	return reviewAssuranceReaderInWalk(s, proofWalk{})
+}
+
+func scopeEvidenceFor(s ProjectRead) scopeEvidence { return scopeEvidenceInWalk(s, proofWalk{}) }
+
+func manifestReaderFor(s ProjectRead) manifestReader { return manifestReaderInWalk(s, proofWalk{}) }
+
+func reviewStandingFor(s ProjectRead) reviewStanding { return reviewStandingInWalk(s, proofWalk{}) }
+
+func scopeLifecycleFor(s ProjectRead) scopeLifecycle { return scopeLifecycleInWalk(s, proofWalk{}) }
+
+func reviewConclusionReaderFor(s ProjectRead) reviewConclusionReader {
+	return reviewConclusionReaderInWalk(s, proofWalk{})
+}
+
+func bundleInputsFor(s ProjectRead) bundleInputReader { return bundleInputsInWalk(s, proofWalk{}) }
+
+func bundleViewFor(s ProjectRead) bundleInputView { return bundleViewInWalk(s, proofWalk{}) }
+
+func reuseFor(s ProjectRead) reviewReuseEvaluator { return reuseInWalk(s, proofWalk{}) }
+
+func attestationAuthorityFor(s ProjectRead) attestationAuthority {
+	return attestationAuthorityInWalk(s, proofWalk{})
+}
+
+func verificationFor(s ProjectRead) bundleVerification { return verificationInWalk(s, proofWalk{}) }
+
+func TestBoundCataloguesReopenAfterReview(t *testing.T) {
+	root := t.TempDir()
+	add := func(slug string) {
+		qualifiedFile(t, root, "policy/settings.json", `{"version":"`+slug+`"}`)
+		governanceWrite(t, root, slug+".md", "---\nslug: "+slug+"\nstatus: in-progress\n---\n")
+	}
+	add("first")
+	var check func(string, int)
+	err := WithReviewOperationView(ProjectRead{Root: root}, func(v ProjectRead) {
+		settings := SettingsReader(v)
+		debt := debtReaderFor(v)
+		dependencies := specDependencyReaderFor(v)
+		acceptance := acceptanceCatalogueFor(v)
+		transfer := transferCatalogueFor(v)
+		action := actionSourceFor(v)
+		check = func(slug string, count int) {
+			t.Helper()
+			if raw, present, err := settings.ReadRaw(); err != nil || !present || string(raw) != `{"version":"`+slug+`"}` {
+				t.Fatalf("settings read: %q present=%v err=%v", raw, present, err)
+			}
+			members, present, err := settings.Members()
+			if err != nil || !present || len(members) != count {
+				t.Fatalf("settings members %v, present=%v, err=%v", members, present, err)
+			}
+			statuses, err := dependencies.specStatuses()
+			if err != nil || len(statuses) != count || statuses[slug] != "in-progress" {
+				t.Fatalf("statuses %v, err=%v", statuses, err)
+			}
+			specs, err := debt.listSpecs("", "")
+			if err != nil || len(specs) != count {
+				t.Fatalf("debt list %v, err=%v", specs, err)
+			}
+			for name, get := range map[string]func(string) (*Spec, error){
+				"debt": debt.spec, "dependencies": dependencies.spec,
+				"acceptance": acceptance.spec, "transfer": transfer.specs.Get, "action": action.spec,
+			} {
+				got, err := get(slug)
+				if err != nil || got == nil || got.Slug != slug {
+					t.Fatalf("%s lookup %s: %v %v", name, slug, got, err)
+				}
+			}
+		}
+		check("first", 1)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	add("second")
+	check("second", 2)
 }

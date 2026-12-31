@@ -43,6 +43,7 @@ func loadCLISurface(t *testing.T) cliSurface {
 	}
 	fset := token.NewFileSet()
 	funcs := map[string]*ast.FuncDecl{}
+	var dispatch *ast.FuncDecl
 	for _, e := range entries {
 		name := e.Name()
 		if e.IsDir() || !strings.HasSuffix(name, ".go") || strings.HasSuffix(name, "_test.go") {
@@ -53,13 +54,21 @@ func loadCLISurface(t *testing.T) cliSurface {
 			t.Fatalf("parsing %s: %v", name, err)
 		}
 		for _, d := range f.Decls {
-			if fn, ok := d.(*ast.FuncDecl); ok && fn.Recv == nil {
+			fn, ok := d.(*ast.FuncDecl)
+			if !ok {
+				continue
+			}
+			if fn.Recv != nil && fn.Name.Name == "mainCommandWithMemoHits" {
+				if recv, ok := fn.Recv.List[0].Type.(*ast.Ident); ok && recv.Name == "Invocation" {
+					dispatch = fn
+				}
+			}
+			if fn.Recv == nil {
 				funcs[fn.Name.Name] = fn
 			}
 		}
 	}
-	dispatch, ok := funcs["mainCommandWithMemoHits"]
-	if !ok {
+	if dispatch == nil {
 		t.Fatal("cli.mainCommandWithMemoHits not found: the dispatch moved, and the surface would read as empty")
 	}
 

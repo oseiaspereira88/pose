@@ -136,7 +136,7 @@ func TestEvidenceDirectoryOfflineClone(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	s := Store{Root: checkout}
+	s := ProjectRead{Root: checkout}
 	if _, err := Evidence(s).CopyLooseEvidence(inv, local); err != nil {
 		t.Fatal(err)
 	}
@@ -215,7 +215,7 @@ func TestEvidenceDirectorySharedRestore(t *testing.T) {
 
 func TestEvidenceDirectoryWitnessInventory(t *testing.T) {
 	root := t.TempDir()
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	git := func(args ...string) string { return strings.TrimSpace(runStateTestGit(t, root, args...)) }
 	git("init", "-q")
 	storageFixture(t, root, "project.json", `{"schema_version":1,"project_id":"proj.test","name":"test"}`)
@@ -265,7 +265,7 @@ func TestEvidenceDirectoryWitnessInventory(t *testing.T) {
 }
 
 func TestEvidenceDirectoryRejectsSessionInventory(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	tr := []byte("fixture")
 	run, err := RunWrites(s).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: "spec:alpha", BundleID: "rvb-ledger", Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted, SessionDigest: digestBytes(tr)}, tr)
 	if err != nil {
@@ -333,7 +333,7 @@ func TestEvidenceDirectorySealedChildren(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Run("bound run", func(t *testing.T) {
-		store := Store{Root: t.TempDir()}
+		store := ProjectRead{Root: t.TempDir()}
 		tr := []byte("fixture")
 		buildRun := func(digest string) (PortableInventory, map[string][]byte, error) {
 			run, err := RunWrites(store).recordReviewRun(ReviewRun{SchemaVersion: 1, Scope: top.Scope, BundleID: top.BundleID, BundleDigest: digest, Adapter: "fake", Vendor: "synthetic", Model: "test", StartedAt: "2026-10-25T00:00:00Z", EndedAt: "2026-10-25T00:00:01Z", Status: ReviewRunCompleted}, tr)

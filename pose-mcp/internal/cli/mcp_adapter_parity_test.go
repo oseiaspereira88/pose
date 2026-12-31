@@ -3,8 +3,6 @@ package cli
 import (
 	"bytes"
 	"encoding/json"
-	"github.com/harne8/pose-mcp/internal/mcpserver"
-	"github.com/harne8/pose-mcp/internal/pose"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -14,6 +12,10 @@ import (
 	"sort"
 	"strings"
 	"testing"
+	"time"
+
+	"github.com/harne8/pose-mcp/internal/mcpserver"
+	"github.com/harne8/pose-mcp/internal/pose"
 )
 
 func TestMCPBoundReadParity(t *testing.T) {
@@ -78,9 +80,14 @@ func TestMCPBoundReadParity(t *testing.T) {
 				}
 				want = map[string]any{"command": "pose " + strings.Join(args, " "), "exit_code": float64(exit), "passed": exit == 0, "output": strings.TrimSpace(string(output))}
 			} else {
+				started := time.Now()
 				code, out := runBuilt(t, tc.root, tc.args...)
+				ended := time.Now()
 				if code != 0 || json.Unmarshal([]byte(out), &want) != nil {
 					t.Fatalf("CLI %d %.200s", code, out)
+				}
+				if tc.tool == "pose_usage" {
+					checkUsageTime(t, "CLI", want, started, ended)
 				}
 			}
 			h := mcpserver.New(tc.root).Handler("", "")
@@ -92,7 +99,9 @@ func TestMCPBoundReadParity(t *testing.T) {
 			req.Header.Set("Content-Type", "application/json")
 			w := httptest.NewRecorder()
 			before := pose.CLIInProcessRuns()
+			started := time.Now()
 			h.ServeHTTP(w, req)
+			ended := time.Now()
 			var rpc struct {
 				Result struct {
 					Structured any `json:"structuredContent"`
@@ -118,6 +127,8 @@ func TestMCPBoundReadParity(t *testing.T) {
 				}
 			}
 			switch tc.tool {
+			case "pose_usage":
+				checkUsageTime(t, "MCP", got, started, ended)
 			case "pose_action_requests":
 				if tc.input["id"] == nil {
 					m, ok := got.(map[string]any)
@@ -180,3 +191,20 @@ func TestMCPBoundReadParity(t *testing.T) {
 }
 
 func mustParityJSON(value any) string { b, _ := json.Marshal(value); return string(b) }
+
+// Usage timestamps have second precision. The two independent commands may
+// straddle a second boundary, so verify each timestamp against its own call
+// before comparing the rest of the reports.
+func checkUsageTime(t *testing.T, adapter string, value any, start, end time.Time) {
+	t.Helper()
+	report, ok := value.(map[string]any)
+	if !ok {
+		t.Fatalf("%s usage report has type %T", adapter, value)
+	}
+	stamp, _ := report["generated_at"].(string)
+	at, err := time.Parse(time.RFC3339, stamp)
+	if err != nil || stamp != at.UTC().Format(time.RFC3339) || at.Before(start.Truncate(time.Second)) || at.After(end) {
+		t.Fatalf("%s usage generated_at %q outside %v to %v or invalid", adapter, stamp, start, end)
+	}
+	delete(report, "generated_at")
+}

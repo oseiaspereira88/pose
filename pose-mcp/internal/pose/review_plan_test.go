@@ -11,7 +11,7 @@ import (
 	"time"
 )
 
-func componentReviewFixture(t *testing.T) (string, Store) {
+func componentReviewFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root := t.TempDir()
 	writeReviewFixture(t, root, ".pose/policy/review.json", `{
@@ -95,7 +95,7 @@ components: web, api
 - modified: web/client.ts
 - modified: api/server.go
 `)
-	return root, Store{Root: root}
+	return root, ProjectRead{Root: root}
 }
 
 func TestReviewPlanRootDeliveryTarget(t *testing.T) {

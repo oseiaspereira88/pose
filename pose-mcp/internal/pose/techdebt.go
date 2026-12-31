@@ -520,14 +520,16 @@ type debtReader struct {
 	projectState func(ctx context.Context, section string) (*ProjectState, error)
 }
 
-func debtReaderFor(s Store) debtReader {
+func debtReaderFor(s ProjectRead) debtReader {
+	specs := Specs(s)
+	roadmaps := Roadmaps(s.Root, s.FS)
 	return debtReader{
-		listSpecs:    Specs(s).List,
-		spec:         Specs(s).Get,
+		listSpecs:    specs.List,
+		spec:         specs.Get,
 		root:         s.Root,
 		files:        FilesOrNative(s.FS),
-		listRoadmaps: Roadmaps(s.Root, s.FS).List,
-		roadmap:      Roadmaps(s.Root, s.FS).Get,
+		listRoadmaps: roadmaps.List,
+		roadmap:      roadmaps.Get,
 		projectState: StateFor(s.Root).ProjectState,
 	}
 }
@@ -540,6 +542,7 @@ type DebtAnalysis struct {
 	coverage    debtReader
 }
 
-func Debt(s Store) DebtAnalysis {
+func Debt[S readInput](input S) DebtAnalysis {
+	s := projectRead(input)
 	return DebtAnalysis{root: s.Root, files: FilesOrNative(s.FS), directories: Assessments(s).FindComponentDirectories, coverage: debtReaderFor(s)}
 }

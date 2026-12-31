@@ -213,7 +213,7 @@ func (s *storageScan) header(dir *os.Root, name string, owner *storageFile, info
 }
 
 func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) {
-	if rel == SpellInLayout(".pose/policy/delivery.json", s.report.Layout) {
+	if rel == SpellInLayout(deliveryPolicyRecord, s.report.Layout) {
 		raw, opened, exists, err := ReadRegularIn(dir, name, 1<<20)
 		if err != nil || !exists || !os.SameFile(info, opened) {
 			s.issue("access")
@@ -224,7 +224,7 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 		} else {
 			s.policyDigest = sha256Prefixed(raw)
 			var policy DeliveryPolicy
-			if rejectDuplicateJSONKeys(raw, false, true) == nil && json.Unmarshal(raw, &policy) == nil && policy.SchemaVersion == DeliveryIntegritySchemaVersion && strings.HasPrefix(policy.ResultsPath, ".pose/") && path.Clean(policy.ResultsPath) == policy.ResultsPath {
+			if rejectDuplicateJSONKeys(raw, false, true) == nil && json.Unmarshal(raw, &policy) == nil && policy.SchemaVersion == DeliveryIntegritySchemaVersion && strings.HasPrefix(policy.ResultsPath, instancePrefix) && path.Clean(policy.ResultsPath) == policy.ResultsPath {
 				s.recordedResult = policy.ResultsPath
 				s.declaredResult = SpellInLayout(policy.ResultsPath, s.report.Layout)
 			}

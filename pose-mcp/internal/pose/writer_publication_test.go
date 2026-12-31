@@ -313,7 +313,7 @@ func TestAdoptionPoliciesAreWrittenOnlyOverWhatWasRead(t *testing.T) {
 	if err := os.WriteFile(path, []byte(other), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if err := docs.Write(root, Store{Root: root}); !errors.Is(err, ErrPublishConflict) {
+	if err := docs.Write(root, ProjectRead{Root: root}); !errors.Is(err, ErrPublishConflict) {
 		t.Fatalf("an adoption overwrote a policy edit: %v", err)
 	}
 	if got, _ := os.ReadFile(path); string(got) != other {

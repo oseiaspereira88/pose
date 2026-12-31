@@ -354,9 +354,9 @@ func (s AggregateReader) AggregateDependencyClosed(resolver ArtifactResolver, lo
 		// Crossing roots is deliberately not memoized: the local trace's scopes
 		// use the existing unqualified cycle semantics. A remote cut must also
 		// invalidate every enclosing local computation, including on errors.
-		source.closeout.diagnostic.trace = s.closeoutTrace
-		source.closeout.ancestors = s.closeoutChain
-		owner = AggregateFor(source)
+		walk := proofWalk{diagnostic: diagnosticContext{trace: s.closeoutTrace}}
+		source.capture.policy.ancestors = s.closeoutChain
+		owner = aggregateInWalk(source, walk)
 	}
 	if owner.resolver == nil {
 		owner = owner.bind(identity.Project, &resolver, owner.closeoutChain)
@@ -969,17 +969,17 @@ type closeoutDecisionReader struct {
 	plan       func(string) (ReviewPlan, error)
 }
 
-func closeoutDecisionReaderFor(s Store) closeoutDecisionReader {
+func closeoutDecisionReaderFor(s ProjectRead, walk proofWalk) closeoutDecisionReader {
 	// Planning the human requirement must not re-enter the closeout gate.
-	planner := s
-	planner.closeout.diagnostic.memo = nil
+	planner := walk
+	planner.diagnostic.memo = nil
 	return closeoutDecisionReader{
 		readIndex:  IndexReads(s).ReadIndex,
 		root:       s.Root,
-		evaluate:   closeoutEvaluationFor(s).evaluateCloseoutReview,
+		evaluate:   closeoutEvaluationFor(s, walk).evaluateCloseoutReview,
 		files:      FilesOrNative(s.FS),
-		scopeSpecs: closeoutMembersFor(s).reviewScopeSpecs,
-		plan:       ReviewPlans(planner).planForGate,
+		scopeSpecs: closeoutMembersInWalk(s, walk).reviewScopeSpecs,
+		plan:       reviewPlansInWalk(s, planner).planForGate,
 	}
 }
 
@@ -991,13 +991,13 @@ type closeoutDependencies struct {
 	closedByReceipt func(ref string) (bool, error)
 }
 
-func closeoutDependenciesFor(s Store) closeoutDependencies {
+func closeoutDependenciesFor(s ProjectRead, walk proofWalk) closeoutDependencies {
 	return closeoutDependencies{
 		project:         s.Federation.ProjectID,
 		resolver:        s.Federation.Resolver,
-		closeoutChain:   s.closeout.ancestors,
-		closeoutTrace:   s.closeout.diagnostic.trace,
-		closedByReceipt: receiptLookupFor(s).closed,
+		closeoutChain:   s.capture.policy.ancestors,
+		closeoutTrace:   walk.diagnostic.trace,
+		closedByReceipt: receiptLookupInWalk(s, walk).closed,
 	}
 }
 
@@ -1007,9 +1007,13 @@ type closeoutMembers struct {
 	roadmap func(string) (*Roadmap, error)
 }
 
-func closeoutMembersFor(s Store) closeoutMembers {
+func closeoutMembersFor(s ProjectRead) closeoutMembers {
+	return closeoutMembersInWalk(s, proofWalk{})
+}
+
+func closeoutMembersInWalk(s ProjectRead, walk proofWalk) closeoutMembers {
 	return closeoutMembers{
-		target:  AggregateFor(s).CloseoutMemberTarget,
+		target:  aggregateInWalk(s, walk).CloseoutMemberTarget,
 		spec:    Specs(s).Get,
 		roadmap: Roadmaps(s.Root, s.FS).Get,
 	}
@@ -1025,16 +1029,16 @@ type receiptReader struct {
 	verify                  func(scope string) (ReviewBundleVerification, error)
 }
 
-func receiptReaderFor(s Store) receiptReader {
+func receiptReaderFor(s ProjectRead, walk proofWalk) receiptReader {
 	return receiptReader{
-		readReceipt:             Receipts(s).ReadCloseoutReceipt,
+		readReceipt:             receiptsInWalk(s, walk).ReadCloseoutReceipt,
 		root:                    s.Root,
 		approvedBeforeAdoption:  reviewHistoryReaderFor(s).approvedBeforeAdoption,
-		closeoutScopeHistorical: CloseoutPolicyFor(s).closeoutScopeHistorical,
-		closeoutSubject:         closeoutEvaluationFor(s).closeoutSubject,
+		closeoutScopeHistorical: closeoutPolicyInWalk(s, walk).closeoutScopeHistorical,
+		closeoutSubject:         closeoutEvaluationFor(s, walk).closeoutSubject,
 		files:                   FilesOrNative(s.FS),
 		verify: func(scope string) (ReviewBundleVerification, error) {
-			return proportionalFor(s).proportionalReviewVerificationOf(scope)
+			return proportionalFor(s, walk).proportionalReviewVerificationOf(scope)
 		},
 	}
 }
@@ -1049,12 +1053,12 @@ type closeoutEvaluation struct {
 	closeoutCanonicalMember func(string, string) (string, string)
 }
 
-func closeoutEvaluationFor(s Store) closeoutEvaluation {
+func closeoutEvaluationFor(s ProjectRead, walk proofWalk) closeoutEvaluation {
 	return closeoutEvaluation{
 		root: s.Root, files: FilesOrNative(s.FS),
 		roadmap:                 Roadmaps(s.Root, s.FS).Get,
 		writeProjectID:          ProjectFor(s.Root, s.FS).WriteProjectID,
-		closeoutCanonicalMember: AggregateFor(s).closeoutCanonicalMember,
+		closeoutCanonicalMember: aggregateInWalk(s, walk).closeoutCanonicalMember,
 	}
 }
 
@@ -1073,12 +1077,16 @@ type CloseoutPolicyReader struct {
 	members                closeoutMembers
 }
 
-func CloseoutPolicyFor(s Store) CloseoutPolicyReader {
+func CloseoutPolicyFor[S readInput](input S) CloseoutPolicyReader {
+	return closeoutPolicyInWalk(projectRead(input), proofWalk{})
+}
+
+func closeoutPolicyInWalk(s ProjectRead, walk proofWalk) CloseoutPolicyReader {
 	return CloseoutPolicyReader{
-		root: s.Root, files: FilesOrNative(s.FS), evaluation: closeoutEvaluationFor(s), decision: closeoutDecisionReaderFor(s),
-		receipts: Receipts(s), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s.Root, s.FS),
+		root: s.Root, files: FilesOrNative(s.FS), evaluation: closeoutEvaluationFor(s, walk), decision: closeoutDecisionReaderFor(s, walk),
+		receipts: receiptsInWalk(s, walk), archive: ReviewArchiveFor(s), records: ReviewRecordsFor(s.Root, s.FS),
 		approvedBeforeAdoption: reviewHistoryReaderFor(s).approvedBeforeAdoption,
-		roadmap:                Roadmaps(s.Root, s.FS).Get, members: closeoutMembersFor(s),
+		roadmap:                Roadmaps(s.Root, s.FS).Get, members: closeoutMembersInWalk(s, walk),
 	}
 }
 
@@ -1094,14 +1102,18 @@ type ReviewObligations struct {
 	check      func(string) (ReviewEvaluation, error)
 }
 
-func OwedReviews(s Store) ReviewObligations {
+func OwedReviews[S readInput](input S) ReviewObligations {
+	return owedReviewsInWalk(projectRead(input), proofWalk{})
+}
+
+func owedReviewsInWalk(s ProjectRead, walk proofWalk) ReviewObligations {
 	return ReviewObligations{
 		root: s.Root, files: FilesOrNative(s.FS), generation: IndexReads(s).ReadIndexGeneration,
-		list: Roadmaps(s.Root, s.FS).List, closed: receiptLookupFor(s).closed,
-		policy: CloseoutPolicyFor(s), check: ReviewChecks(s).ReviewCheck,
+		list: Roadmaps(s.Root, s.FS).List, closed: receiptLookupInWalk(s, walk).closed,
+		policy: closeoutPolicyInWalk(s, walk), check: reviewChecksInWalk(s, walk).ReviewCheck,
 		withView: func(run func(ReviewObligations)) error {
-			return WithReviewOperationView(s, func(shared Store) {
-				withDoctorCloseoutMemo(shared, func(query Store) { run(OwedReviews(query)) })
+			return WithReviewOperationView(s, func(shared ProjectRead) {
+				withDoctorCloseoutMemo(shared, owedReviewsInWalk, run)
 			})
 		},
 	}

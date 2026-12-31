@@ -13,7 +13,7 @@ import (
 // structuralFixture commits a base with one direct dependency, then leaves the
 // working tree and the attributed change set describing the head, so the plan
 // observes the subject the way a review would.
-func structuralFixture(t *testing.T, baseManifest, headManifest string, extra ...string) (string, Store) {
+func structuralFixture(t *testing.T, baseManifest, headManifest string, extra ...string) (string, ProjectRead) {
 	t.Helper()
 	root, store := componentReviewFixture(t)
 	designDeltaGit(t, root, "init", "-q")
@@ -55,7 +55,7 @@ func structuralFixture(t *testing.T, baseManifest, headManifest string, extra ..
 	return root, store
 }
 
-func adoptStructuralMateriality(t *testing.T, store Store) {
+func adoptStructuralMateriality(t *testing.T, store ProjectRead) {
 	t.Helper()
 	policy, _, err := loadReviewPolicy(store.Root, FilesOrNative(store.FS))
 	if err != nil {
@@ -159,7 +159,7 @@ func mustReadDistProfile(t *testing.T, id string) string {
 
 // The R7 corpus works against the gate directly, so each rule is measured on its
 // own predicate instead of through a whole sealed bundle.
-func causalityFixture(t *testing.T) Store {
+func causalityFixture(t *testing.T) ProjectRead {
 	t.Helper()
 	root, store := componentReviewFixture(t)
 	writeReviewFixture(t, root, ".pose/specs/backend/spec.md", `---
@@ -218,7 +218,7 @@ func causalityInputs() (*ReviewPlanStructure, map[string]ReviewPlanCriterion) {
 	return structure, required
 }
 
-func causalityBlockers(t *testing.T, store Store, mappings []ReviewCriterionMapping, disposition string) []string {
+func causalityBlockers(t *testing.T, store ProjectRead, mappings []ReviewCriterionMapping, disposition string) []string {
 	t.Helper()
 	structure, required := causalityInputs()
 	if disposition == "" {

@@ -30,7 +30,7 @@ func TestStorageResidueCheckpoint(t *testing.T) {
 	if got := classify(); got != "terminal" {
 		t.Fatal(got)
 	}
-	if err := withGovernanceWriteGuard(s, "test", func(Store) error {
+	if err := withGovernanceWriteGuard(s, "test", func(ProjectRead) error {
 		if got := classify(); got != "in-use" {
 			t.Errorf("active: %s", got)
 		}
@@ -429,7 +429,7 @@ func (f crashAfterCheckpoint) Publish(name string, data []byte, mode os.FileMode
 func TestStorageResidueProcessInterruption(t *testing.T) {
 	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
 	if root := os.Getenv("POSE_TEST_CRASH_AFTER_OWN_CHECKPOINT"); root != "" {
-		s := Store{Root: root, FS: crashAfterCheckpoint{NativeFiles(), closeoutCheckpointPath(root, cp.Scope)}}
+		s := ProjectRead{Root: root, FS: crashAfterCheckpoint{NativeFiles(), closeoutCheckpointPath(root, cp.Scope)}}
 		t.Fatal("did not interrupt publication", Checkpoints(s).WriteCloseoutCheckpoint(cp))
 	}
 	root, s := terminalVerificationFixture(t, "2026-07-01", terminalVerificationPolicy)
@@ -506,7 +506,7 @@ func (f crashDuringRemoval) Remove(name string) error {
 func TestStorageResidueQuarantineProcessInterruption(t *testing.T) {
 	cp := CloseoutCheckpoint{SchemaVersion: 1, Scope: "spec:alpha", StartedAt: "2026-10-12T12:00:00Z", PlanDigest: "sha256:fixture", Completed: []string{"context"}}
 	if root := os.Getenv("POSE_TEST_QUARANTINE_ROOT"); root != "" {
-		s := Store{Root: root, FS: crashDuringRemoval{NativeFiles(), closeoutCheckpointPath(root, cp.Scope), os.Getenv("POSE_TEST_QUARANTINE_POINT") == "after"}}
+		s := ProjectRead{Root: root, FS: crashDuringRemoval{NativeFiles(), closeoutCheckpointPath(root, cp.Scope), os.Getenv("POSE_TEST_QUARANTINE_POINT") == "after"}}
 		t.Fatal("did not interrupt removal", RecoverStorageCheckpoint(t.Context(), s, Checkpoints(s).InspectCloseoutCheckpoint(cp.Scope).Path, os.Getenv("POSE_TEST_QUARANTINE_PLAN")))
 	}
 	exe, err := os.Executable()
@@ -562,9 +562,9 @@ func TestStorageResidueQuarantineProcessInterruption(t *testing.T) {
 }
 
 func TestCheckpointServiceRejectsReleasedGuard(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	var retained CheckpointService
-	if err := withGovernanceWriteGuard(s, "closeout.checkpoint.write", func(g Store) error {
+	if err := withGovernanceWriteGuard(s, "closeout.checkpoint.write", func(g ProjectRead) error {
 		retained = Checkpoints(g)
 		return nil
 	}); err != nil {

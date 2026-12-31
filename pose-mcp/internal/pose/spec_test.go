@@ -10,7 +10,7 @@ import (
 // fixtureStore builds a hermetic .pose/specs tree: two canonical specs, one
 // section-split directory and one legacy flat file carrying template-style
 // trailing comments.
-func fixtureStore(t *testing.T) Store {
+func fixtureStore(t *testing.T) ProjectRead {
 	t.Helper()
 	root := t.TempDir()
 	write := func(rel, content string) {
@@ -72,7 +72,7 @@ Split spec intent.
 - **Estado:** in-progress
 `)
 	write(".pose/specs/.gitkeep", "")
-	return Store{Root: root}
+	return ProjectRead{Root: root}
 }
 
 func TestValidateSlug(t *testing.T) {
@@ -304,7 +304,7 @@ func TestIntegration_DogfoodRepo(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(root, ".pose", "specs", "semql-entity-aliases")); err != nil {
 		t.Skip("monorepo instance not available (standalone dist repo)")
 	}
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 	sp, err := Specs(s).Get("semql-entity-aliases")
 	if err != nil {
 		t.Fatalf("GetSpec(semql-entity-aliases): %v", err)
@@ -337,7 +337,7 @@ func TestGetSpec_HybridResolution(t *testing.T) {
 	// 3. Legacy folder
 	write(".pose/specs/legacy-folder/spec.md", "---\nslug: legacy-folder\nstatus: draft\n---\n# Legacy\n")
 
-	s := Store{Root: root}
+	s := ProjectRead{Root: root}
 
 	sp1, err := Specs(s).Get("auth-flow")
 	if err != nil || sp1.Slug != "auth-flow" || sp1.Status != "done" {

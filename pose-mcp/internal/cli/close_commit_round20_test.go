@@ -28,7 +28,7 @@ func TestACloseCommitsUnderItsWriteGuard(t *testing.T) {
 	hook := &closeCommitHook{
 		before: func(string) error { return nil },
 		after: func(r string, _ *posemodel.OperationResult) {
-			err := posemodel.WithGovernanceWriteGuard("test.second-writer", []posemodel.Store{cliGovernedStore(root)}, func([]posemodel.Store) error { return nil })
+			err := posemodel.WithGovernanceWriteGuard("test.second-writer", []posemodel.ProjectRead{cliGovernedStore(root)}, func([]posemodel.ProjectRead) error { return nil })
 			held = errors.Is(err, posemodel.ErrGovernanceWriteGuardBusy)
 		},
 	}

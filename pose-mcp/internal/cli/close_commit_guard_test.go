@@ -25,7 +25,7 @@ func TestACommitRecoveryOfADoneScopeTakesTheWriteGuard(t *testing.T) {
 	}
 	ran := false
 	hook := &closeCommitHook{before: func(string) error { ran = true; return nil }, after: func(string, *posemodel.OperationResult) {}}
-	_ = posemodel.WithGovernanceWriteGuard("test.hold", []posemodel.Store{store}, func([]posemodel.Store) error {
+	_ = posemodel.WithGovernanceWriteGuard("test.hold", []posemodel.ProjectRead{store}, func([]posemodel.ProjectRead) error {
 		applyClosePlanWith(wt, store, "spec:beta", "apply", "", "", false, hook)
 		return nil
 	})
@@ -48,7 +48,7 @@ func TestATerminalCloseWithoutPublicationStaysReadOnly(t *testing.T) {
 	wt := doc.Batch.Worktree
 	store := cliGovernedStore(wt)
 	code, got := 0, ""
-	_ = posemodel.WithGovernanceWriteGuard("test.hold", []posemodel.Store{store}, func([]posemodel.Store) error {
+	_ = posemodel.WithGovernanceWriteGuard("test.hold", []posemodel.ProjectRead{store}, func([]posemodel.ProjectRead) error {
 		code, got = runPose(t, wt, "close", "spec:beta", "--apply")
 		return nil
 	})

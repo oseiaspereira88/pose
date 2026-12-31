@@ -19,7 +19,7 @@ import (
 
 type preflightFixture struct {
 	root    string
-	store   Store
+	store   ProjectRead
 	bundle  ReviewBundle
 	private ed25519.PrivateKey
 	public  ed25519.PublicKey
@@ -118,7 +118,7 @@ func TestReviewDomainPreflightRefusesTheSameApprovalOnEveryChannel(t *testing.T)
 	}
 	for name, got := range map[string][]string{"preview": preview, "signed": signed, "import": imported} {
 		if !reflect.DeepEqual(got, store) {
-			t.Fatalf("%s diverged from the Store:\n%v\n%v", name, got, store)
+			t.Fatalf("%s diverged from the ProjectRead:\n%v\n%v", name, got, store)
 		}
 	}
 	if !strings.Contains(err.Error(), "nothing was written") {

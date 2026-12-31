@@ -41,7 +41,7 @@ func catalogFixture(t *testing.T) string {
 
 func TestGovernanceWriteGuardPolicyDocsFencesReviewAndStartPolicy(t *testing.T) {
 	root := catalogFixture(t)
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	docs, err := LoadPolicyDocs(root)
 	if err != nil {
 		t.Fatal(err)
@@ -52,7 +52,7 @@ func TestGovernanceWriteGuardPolicyDocsFencesReviewAndStartPolicy(t *testing.T) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = WithGovernanceWriteGuard("test.hold-policy-root", []Store{store}, func([]Store) error {
+	err = WithGovernanceWriteGuard("test.hold-policy-root", []ProjectRead{store}, func([]ProjectRead) error {
 		writeErr := docs.Write(root, store)
 		if !errors.Is(writeErr, ErrGovernanceWriteGuardBusy) {
 			return fmt.Errorf("policy write under root contention = %v, want busy", writeErr)
@@ -84,7 +84,7 @@ func TestGovernanceWriteGuardPolicyDocsRejectsMismatchedRootBeforePublish(t *tes
 	if err != nil {
 		t.Fatal(err)
 	}
-	err = docs.Write(root, Store{Root: other})
+	err = docs.Write(root, ProjectRead{Root: other})
 	if !errors.Is(err, ErrGovernanceWriteGuardRootBinding) {
 		t.Fatalf("mismatched root = %v, want root-binding refusal", err)
 	}
@@ -118,7 +118,7 @@ func TestCapabilityCatalogDescribesEveryEntry(t *testing.T) {
 
 func TestCapabilityCatalogAdoptsAndRetiresEveryToggleThroughTheReader(t *testing.T) {
 	root := catalogFixture(t)
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	order := []string{"agency-readiness", "atomic-start", "causality-closeout", "contract-nodes", "definition-of-ready",
 		"overlay:backend-review", "overlay:engineering-judgment", "overlay:frontend-review", "overlay:high-criticality-review",
 		"qualified-artifact-refs", "spec-authority-transfer"}
@@ -257,7 +257,7 @@ func TestCapabilityCatalogVerifiedIdentityWritesTheDeclaredProject(t *testing.T)
 		t.Fatalf("verified identity is blocked: %s", blocker)
 	}
 	changes := entry.Adopt(docs, "2026-10-06")
-	if err := docs.Write(root, Store{Root: root}); err != nil {
+	if err := docs.Write(root, ProjectRead{Root: root}); err != nil {
 		t.Fatalf("adopting verified identity produced a policy the reader refuses: %v (changes %v)", err, changes)
 	}
 	policy, err := (ReviewSettings{Root: root}).GetReviewPolicy()

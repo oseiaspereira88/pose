@@ -11,7 +11,7 @@ import (
 // backend: its own dependency addition, another spec's addition to the same
 // go.mod in between, and an ADR in a commit both specs claim. The change set
 // attributes backend's two commits, as a trailer change set does.
-func attributionFixture(t *testing.T) (string, Store) {
+func attributionFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root, store := structuralFixture(t, structuralBaseManifest, structuralBaseManifest)
 	commit := func(message string, files ...string) string {
@@ -50,7 +50,7 @@ func attributionFixture(t *testing.T) (string, Store) {
 	return root, store
 }
 
-func attributionSubject(t *testing.T, store Store) ReviewBundleSubject {
+func attributionSubject(t *testing.T, store ProjectRead) ReviewBundleSubject {
 	t.Helper()
 	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {

@@ -43,6 +43,7 @@ O que não está nos requisitos abaixo.
 ## 3. Technical Plan
 
 ### Artifacts
+- modified: docs-site/docs/settings.md
 
 - modified: pose-mcp/internal/cli/check_parallel.go
 - modified: pose-mcp/internal/cli/review_groups.go
@@ -154,6 +155,8 @@ O que não está nos requisitos abaixo.
 R1 restringe imports do pacote por teste. R2 compara settings e check com a CLI anterior na mesma árvore e exercita erros de validação em fixtures. R3 documenta operações e efeitos. R4 registra arquivos tocados e tempo observado.
 
 ### Execution log
+
+2026-12-30 · Continuidade 14. Alinhada a renderização dos valores do registro e a referência de configurações. Evidências e limites em knowledge:pose-continuation-14.
 
 2026-12-28 · Continuidade 13. No clone independente em 3a97c048f, show/3 foi reproduzido com zlib-ng 2.2.5 e a reconstrução resolveu os seis vínculos de geração. A prévia passou a current e needs-validation. O digest anterior da integração abm-atomic-start-integration está desatualizado. ABMAtomicStart passou nos três pacotes da candidata, sem publicação de evidência estruturada. Evidências e limites em knowledge:pose-continuation-13.
 

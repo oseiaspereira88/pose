@@ -8,7 +8,7 @@ import (
 	"time"
 )
 
-func recordedRun(t *testing.T, s Store, attempt, output string) ReviewRun {
+func recordedRun(t *testing.T, s ProjectRead, attempt, output string) ReviewRun {
 	t.Helper()
 	r := activeRun(attempt)
 	r.SchemaVersion, r.Status, r.Output, r.EndedAt = 1, ReviewRunCompleted, output, time.Now().UTC().Format(time.RFC3339Nano)
@@ -23,7 +23,7 @@ func recordedRun(t *testing.T, s Store, attempt, output string) ReviewRun {
 // record and removed its marker still finds the attempt, as running or as
 // recorded, never neither.
 func TestAReaderNeverLosesAnEndingAttempt(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	for i := 0; i < 120; i++ {
 		recordedRun(t, s, "", strings.Repeat("x", 16384)+time.Now().String())
 	}
@@ -53,7 +53,7 @@ func TestAReaderNeverLosesAnEndingAttempt(t *testing.T) {
 // read whole live, so the events keep the record's numbering and a session it
 // declares is redacted in every later line.
 func TestLiveEventsReadLongLinesWhole(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	w := startDelegationLive(s.Root, "att-long", DelegationEventsCodexJSONL, nil, `"thread_id":"([^"]+)"`, "", 0)
 	defer w.Close()
 	stream := `{"type":"thread.started","thread_id":"sess-long-123","pad":"` + strings.Repeat("x", delegationEventsMaxBytes+65536) + `"}` + "\n" +
@@ -82,7 +82,7 @@ func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 // B09 of the first review: a linked live directory is refused, and a linked
 // live file is replaced, never written through.
 func TestLiveEventsNeverFollowALink(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	outside := t.TempDir()
 	victim := filepath.Join(outside, "victim.ndjson")
 	os.WriteFile(victim, []byte(`{"v":1,"seq":1,"kind":"message","text":"outside"}`+"\n"), 0o600)
@@ -114,7 +114,7 @@ func TestLiveEventsNeverFollowALink(t *testing.T) {
 // B04 of the first review: a run's hook runs once, however often the run is
 // returned.
 func TestTheHookRunsOncePerRun(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	os.MkdirAll(filepath.Join(s.Root, filepath.FromSlash(reviewRunsDir)), 0o755)
 	os.MkdirAll(filepath.Join(s.Root, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath)), []byte(`{"schema_version":2,"agents":{"a":{"vendor":"v","model":"m","commands":{"read":["sh"]},"on_terminal":{"command":["sh","-c","echo once >> calls.txt"]}}}}`), 0o644)
@@ -133,7 +133,7 @@ func TestTheHookRunsOncePerRun(t *testing.T) {
 // N01 of the second review: a hook whose outcome could not be recorded is
 // reported, not read as no hook.
 func TestAnUnrecordedHookOutcomeIsReported(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	dir, err := delegationHookDirectory(s.Root)
 	if err != nil {
 		t.Fatal(err)
@@ -148,7 +148,7 @@ func TestAnUnrecordedHookOutcomeIsReported(t *testing.T) {
 // not reported as lost, and a relative hook command names a file of the
 // project.
 func TestHookBoundAndRelativeCommand(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	dir, err := delegationHookDirectory(s.Root)
 	if err != nil {
 		t.Fatal(err)

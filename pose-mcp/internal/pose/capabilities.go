@@ -92,22 +92,22 @@ type CapabilitySnapshot struct {
 }
 
 // CapabilitiesDir returns the artifact directory for a root.
-func (s CapabilityReader) CapabilitiesDir() string {
+func (s CapabilityFiles) CapabilitiesDir() string {
 	return InstancePath(s.root, "capabilities")
 }
 
 // CapabilityAssessmentPath returns the assessment file path for a root.
-func (s CapabilityReader) CapabilityAssessmentPath() string {
+func (s CapabilityFiles) CapabilityAssessmentPath() string {
 	return filepath.Join(s.CapabilitiesDir(), "assessment.md")
 }
 
 // CapabilityHistoryPath returns the history file path for a root.
-func (s CapabilityReader) CapabilityHistoryPath() string {
+func (s CapabilityFiles) CapabilityHistoryPath() string {
 	return filepath.Join(s.CapabilitiesDir(), "history.jsonl")
 }
 
 // HasCapabilityAssessment reports whether the opt-in artifact exists.
-func (s CapabilityReader) HasCapabilityAssessment() bool {
+func (s CapabilityFiles) HasCapabilityAssessment() bool {
 	_, err := s.files.Stat(s.CapabilityAssessmentPath())
 	return err == nil
 }
@@ -116,7 +116,7 @@ var mechanismHeading = regexp.MustCompile(`^## Mechanism:\s*([A-Za-z0-9._-]+)\s*
 var commitRefPattern = regexp.MustCompile(`^[0-9a-f]{7,40}$`)
 
 // LoadCapabilityAssessment reads and parses the artifact for this root.
-func (s CapabilityReader) LoadCapabilityAssessment() (*CapabilityAssessment, error) {
+func (s CapabilityFiles) LoadCapabilityAssessment() (*CapabilityAssessment, error) {
 	path := s.CapabilityAssessmentPath()
 	raw, err := s.files.ReadFile(path)
 	if err != nil {
@@ -511,13 +511,23 @@ func RenumberedMechanisms(latest CapabilitySnapshot, current *CapabilityAssessme
 	return missing
 }
 
-// CapabilityReader reads capability assessments and verifies their evidence.
+// CapabilityFiles reads assessment artifacts without resolving evidence.
+type CapabilityFiles struct {
+	root  string
+	files Files
+}
+
+func CapabilityFilesFor(root string, files Files) CapabilityFiles {
+	return CapabilityFiles{root: root, files: FilesOrNative(files)}
+}
+
+// CapabilityReader additionally verifies evidence against the authorized project.
 type CapabilityReader struct {
-	root    string
-	files   Files
+	CapabilityFiles
 	resolve func(string) (bool, string)
 }
 
-func Capabilities(s Store) CapabilityReader {
-	return CapabilityReader{root: s.Root, files: FilesOrNative(s.FS), resolve: Pointers(s).ResolvePointer}
+func Capabilities[S readInput](input S) CapabilityReader {
+	s := projectRead(input)
+	return CapabilityReader{CapabilityFiles: CapabilityFilesFor(s.Root, s.FS), resolve: Pointers(s).ResolvePointer}
 }

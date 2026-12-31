@@ -13,7 +13,7 @@ import (
 
 type authorityFixture struct {
 	root    string
-	store   Store
+	store   ProjectRead
 	bundle  ReviewBundle
 	private ed25519.PrivateKey
 	public  ed25519.PublicKey

@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"regexp"
 	"strings"
+
+	"github.com/harne8/pose-mcp/internal/core"
 )
 
 type ArtifactPolicy struct {
@@ -69,26 +71,27 @@ type DeliveryIntegrityEdge struct {
 var datePrefixRE = regexp.MustCompile(`^\d{4}-\d{2}-\d{2}-`)
 
 func NormalizeSpecPath(p string) string {
+	const specPrefix = core.InstanceDirectory + "/specs/"
 	p = filepath.ToSlash(filepath.Clean(p))
-	if !strings.HasPrefix(p, ".pose/specs/") {
+	if !strings.HasPrefix(p, specPrefix) {
 		return p
 	}
-	rel := strings.TrimPrefix(p, ".pose/specs/")
+	rel := strings.TrimPrefix(p, specPrefix)
 	if strings.HasSuffix(rel, "/spec.md") {
 		slug := strings.TrimSuffix(rel, "/spec.md")
 		slug = datePrefixRE.ReplaceAllString(slug, "")
-		return ".pose/specs/" + slug
+		return specPrefix + slug
 	}
 	if strings.HasSuffix(rel, ".md") && !strings.Contains(rel, "/") {
 		slug := strings.TrimSuffix(rel, ".md")
 		slug = datePrefixRE.ReplaceAllString(slug, "")
-		return ".pose/specs/" + slug
+		return specPrefix + slug
 	}
 	parts := strings.Split(rel, "/")
 	for i, part := range parts {
 		parts[i] = datePrefixRE.ReplaceAllString(part, "")
 	}
-	return ".pose/specs/" + strings.Join(parts, "/")
+	return specPrefix + strings.Join(parts, "/")
 }
 func ClaimKey(c ArtifactClaim) string { return c.Spec + "\x00" + ClaimKeyNoSpec(c) }
 func ClaimKeyNoSpec(c ArtifactClaim) string {

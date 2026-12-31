@@ -2,7 +2,6 @@ package pose
 
 import (
 	"errors"
-
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -17,18 +16,34 @@ func SettingsPath(root string) string {
 
 // SettingsDisk supplies the instance layout, confinement, lock and publisher.
 func SettingsDisk(root string) cfg.Disk {
+	disk := readOnlySettingsDisk(root)
+	disk.OpenDir = OpenInstanceDir
+	disk.Lock = lockInstanceFile
+	disk.Conflict = ErrPublishConflict
+	disk.Publish = func(dir *os.Root, name string, data []byte, mode fs.FileMode, prior []byte, exists bool) error {
+		return PublishInExpecting(dir, name, data, mode, ExpectBytes(prior, exists))
+	}
+	return disk
+}
+
+// Readers cannot lock, publish or create missing policy directories.
+func readOnlySettingsDisk(root string) cfg.Disk {
 	return cfg.Disk{
-		Root: root, PolicyDir: func() string { return InstanceRel(root, "policy") },
-		OpenDir: OpenInstanceDir, Read: ReadRegularIn, Lock: lockInstanceFile, Conflict: ErrPublishConflict,
-		Publish: func(dir *os.Root, name string, data []byte, mode fs.FileMode, prior []byte, exists bool) error {
-			return PublishInExpecting(dir, name, data, mode, ExpectBytes(prior, exists))
+		Root:      root,
+		PolicyDir: func() string { return InstanceRel(root, "policy") },
+		Read:      ReadRegularIn,
+		OpenDir: func(root, rel string, create bool) (*os.Root, error) {
+			if create {
+				return nil, fs.ErrPermission
+			}
+			return walkInstanceDir(root, rel, nil)
 		},
 	}
 }
 
 func readSettingsRaw(files Files, root string) ([]byte, bool, error) {
 	files = FilesOrNative(files)
-	disk := SettingsDisk(root)
+	disk := readOnlySettingsDisk(root)
 	if IsNativeFiles(files) {
 		return disk.ReadRaw(nil)
 	}
@@ -47,16 +62,27 @@ type confinedCapture interface {
 }
 
 // SettingsReader preserves the operation's snapshots for both settings and specs.
-func SettingsReader(s Store) cfg.Reader {
+func SettingsReader[S readInput](input S) cfg.Reader {
+	s := projectRead(input)
+	root, files, view := s.Root, FilesOrNative(s.FS), s.capture.view
+	catalogue := Specs(s)
+	// Reopen the same underlying files after retirement, retaining any lease.
+	currentFiles := func() Files {
+		if operationRetired(files, view) {
+			base, _ := unwrapGovernanceReadViewFiles(files)
+			return base
+		}
+		return files
+	}
 	return cfg.Reader{
-		ReadRaw:    func() ([]byte, bool, error) { return readSettingsRaw(FilesOrNative(s.FS), s.Root) },
-		SourcePath: func() string { return InstanceRel(s.Root, "policy/"+cfg.SettingsPolicyFile) },
+		ReadRaw:    func() ([]byte, bool, error) { return readSettingsRaw(currentFiles(), root) },
+		SourcePath: func() string { return InstanceRel(root, "policy/"+cfg.SettingsPolicyFile) },
 		GroupLimit: ReviewGroupMaxMembers,
 		Members: func() ([]cfg.Member, bool, error) {
-			if _, err := FilesOrNative(s.FS).Stat(InstancePath(s.Root, "specs")); errors.Is(err, fs.ErrNotExist) {
+			if _, err := currentFiles().Stat(InstancePath(root, "specs")); errors.Is(err, fs.ErrNotExist) {
 				return nil, false, nil
 			}
-			specs, err := Specs(s).List("in-progress", "")
+			specs, err := catalogue.List("in-progress", "")
 			if err != nil {
 				return nil, false, err
 			}

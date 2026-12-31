@@ -533,7 +533,8 @@ type PhaseWriter struct {
 	record func(string, string, map[string]string, ...string) error
 }
 
-func PhaseWrites(s Store) PhaseWriter {
+func PhaseWrites[S readInput](input S) PhaseWriter {
+	s := projectRead(input)
 	return PhaseWriter{root: s.Root, spec: Specs(s).Get, record: Activities(s.Root, s.Federation.ProjectID).RecordActivity}
 }
 
@@ -555,7 +556,8 @@ type phaseInventory struct {
 }
 
 // Phases shares a single review inventory within each report.
-func Phases(s Store) PhaseReader {
+func Phases[S readInput](input S) PhaseReader {
+	s := projectRead(input)
 	return PhaseReader{root: s.Root, projectID: s.Federation.ProjectID,
 		begin: func() phaseInventory {
 			v := WithReviewInventory(s)

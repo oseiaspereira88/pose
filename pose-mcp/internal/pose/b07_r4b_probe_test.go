@@ -113,7 +113,7 @@ func TestB07R4ArbitraryRegeneration(t *testing.T) {
 		})
 	}
 }
-func r4bRun(t *testing.T) (Store, ReviewRun) {
+func r4bRun(t *testing.T) (ProjectRead, ReviewRun) {
 	t.Helper()
 	s, b, now := retentionFixture(t)
 	base := ReviewRun{SchemaVersion: 1, Status: ReviewRunCompleted, Scope: "spec:backend", BundleID: b.BundleID, BundleDigest: b.BundleDigest, SealedCommit: b.Payload.Subject.Head, PolicyDigest: directoryDigest(filepath.Join(s.Root, ".pose/policy")), StartedAt: now.Format(time.RFC3339Nano), EndedAt: now.Format(time.RFC3339Nano)}
@@ -342,7 +342,7 @@ func TestB07R4BOtherWorktreeConfig(t *testing.T) {
 	}
 }
 
-func recordB07FixtureRun(t *testing.T, s Store, run ReviewRun, transcript []byte) (ReviewRun, error) {
+func recordB07FixtureRun(t *testing.T, s ProjectRead, run ReviewRun, transcript []byte) (ReviewRun, error) {
 	t.Helper()
 	if !hasGitMetadata(s.Root) {
 		snapshotTestGit(t, s.Root, "init", "-q")

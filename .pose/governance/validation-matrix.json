@@ -2742,7 +2742,7 @@
         {
           "name": "validate-refuses-empty-go-checks-integration",
           "program": "go",
-          "args": ["test", "./internal/cli", "-run", "TestValidateRefusesAGoCheckThatRanNoTest|TestGoTestPackagesReadsLinesInBoundedMemory|TestGoTestSelection", "-count=1"],
+          "args": ["test", "./internal/cli", "./internal/validate", "-run", "TestValidateRefusesAGoCheckThatRanNoTest|TestGoTestPackagesReadsLinesInBoundedMemory|TestGoTestSelection", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },

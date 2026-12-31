@@ -54,7 +54,7 @@ func TestACarryIsAnchoredAtTheCheckoutTheRunReviewed(t *testing.T) {
 	write(filepath.ToSlash(InstanceRel(root, "review-bundles"))+"/"+bundle.BundleID+".json", "{}\n")
 	git("add", "-A")
 	git("commit", "-q", "-m", "seal", "-m", "POSE-Spec: batchspec")
-	store := Store{Root: root}
+	store := ProjectRead{Root: root}
 	if ok, why := approvalEvidenceFor(store).approvalCarriesHereWhy(bundle, bundle, batchHead); !ok {
 		t.Fatalf("R6: a run bound to the batch head did not carry: %q", why)
 	}

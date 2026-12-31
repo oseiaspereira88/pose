@@ -27,7 +27,7 @@ func TestAdjudicationVerdictFailsLintSpec(t *testing.T) {
 	if code, out := runPose(t, root, "delegate", "adjudicate", "spec:alpha", "--agent", "fake"); code != 0 {
 		t.Fatal(code, out)
 	}
-	runs, _, _ := posemodel.ReviewRuns(posemodel.Store{Root: root}).ReadReviewRuns("")
+	runs, _, _ := posemodel.ReviewRuns(posemodel.ProjectRead{Root: root}).ReadReviewRuns("")
 	if len(runs) != 1 {
 		t.Fatalf("runs: %d", len(runs))
 	}
@@ -47,10 +47,10 @@ func TestAdjudicationVerdictFailsLintSpec(t *testing.T) {
 // closableWithAdjudication is an instance whose spec:alpha lints cleanly and
 // whose current bundle is approved by a concluded review, with a completed
 // adjudication run whose verdict — R1 does not hold — is not yet concluded.
-func closableWithAdjudication(t *testing.T) (string, posemodel.Store, string) {
+func closableWithAdjudication(t *testing.T) (string, posemodel.ProjectRead, string) {
 	t.Helper()
 	root, draftPath, bundleID := cliProvenanceInstance(t)
-	s := posemodel.Store{Root: root}
+	s := posemodel.ProjectRead{Root: root}
 	sp, err := posemodel.Specs(s).Get("alpha")
 	if err != nil {
 		t.Fatal(err)

@@ -11,14 +11,20 @@ type ReadinessReader struct {
 	obligations     func(ObligationQuery) (ObligationReport, error)
 }
 
-func ReadinessFor(s Store) ReadinessReader {
+func ReadinessFor[S readInput](input S) ReadinessReader {
+	return readinessInWalk(projectRead(input), proofWalk{})
+}
+
+func readinessInWalk(s ProjectRead, walk proofWalk) ReadinessReader {
 	return ReadinessReader{
 		root: s.Root, files: FilesOrNative(s.FS), spec: Specs(s).Get,
-		milestoneReason: func(ref string) string { return scopeLifecycleFor(s).milestoneWaitingReason(ref) },
+		milestoneReason: func(ref string) string { return scopeLifecycleInWalk(s, walk).milestoneWaitingReason(ref) },
 		closed: func(r ArtifactResolver, project string, resolved ArtifactResolution) (bool, string) {
-			return AggregateFor(s).AggregateDependencyClosed(r, project, resolved)
+			return aggregateInWalk(s, walk).AggregateDependencyClosed(r, project, resolved)
 		},
-		obligations: func(q ObligationQuery) (ObligationReport, error) { return ObligationsFor(s).ProjectObligations(q) },
+		obligations: func(q ObligationQuery) (ObligationReport, error) {
+			return obligationsInWalk(s, walk).ProjectObligations(q)
+		},
 	}
 }
 
@@ -41,7 +47,8 @@ type WorkPlanner struct {
 
 // WorkFor binds the queue to its project. ClaimNextWork recomputes the
 // selection under the write guard before recording any reservation.
-func WorkFor(s Store) WorkPlanner {
+func WorkFor[S readInput](input S) WorkPlanner {
+	s := projectRead(input)
 	catalogue := Specs(s)
 	starts := Starts(s)
 	return WorkPlanner{
@@ -49,7 +56,7 @@ func WorkFor(s Store) WorkPlanner {
 		preview: starts.PreviewStart, start: starts.GetStartRecord,
 		obligations: ObligationsFor(s).ProjectObligations, closeout: Closeouts(s).GetCloseoutState,
 		settings: SettingsReader(s), ready: ReadinessFor(s).SpecReadiness,
-		busy:      func(b map[string]bool) error { return busyReviewReservations(s, b) },
+		busy:      historySource(s).busyReviewReservations,
 		projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		claim:     func(item NextWork, agent string) (NextWork, error) { return ClaimNextWork(s, item, agent) },
 		statuses:  specDependencyReaderFor(s).specStatuses,

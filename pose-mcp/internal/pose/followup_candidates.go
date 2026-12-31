@@ -192,6 +192,7 @@ type FollowupReader struct {
 	discover func(*SourceCoverage) ([]Spec, error)
 }
 
-func Followups(s Store) FollowupReader {
+func Followups[S readInput](input S) FollowupReader {
+	s := projectRead(input)
 	return FollowupReader{root: s.Root, files: FilesOrNative(s.FS), discover: SpecDiscoveryFor(s).discoverSpecs}
 }

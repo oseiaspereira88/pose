@@ -12,7 +12,7 @@ import (
 
 // Spec pose-assumption-validity-scope.
 
-func premiseFixture(t *testing.T, trigger string) (string, Store) {
+func premiseFixture(t *testing.T, trigger string) (string, ProjectRead) {
 	t.Helper()
 	root := t.TempDir()
 	write := func(rel, body string) {
@@ -60,7 +60,7 @@ status: in-progress
 - Consequences: three attempts.
 - Falsifier: the provider drops idempotency keys.
 `)
-	return root, Store{Root: root}
+	return root, ProjectRead{Root: root}
 }
 
 func digestPrefix(t *testing.T, root, rel string) string {
@@ -72,7 +72,7 @@ func digestPrefix(t *testing.T, root, rel string) string {
 	return hex.EncodeToString(sum[:])[:12]
 }
 
-func premiseObligationsFor(t *testing.T, s Store) []Obligation {
+func premiseObligationsFor(t *testing.T, s ProjectRead) []Obligation {
 	t.Helper()
 	report, err := ObligationsFor(s).ProjectObligations(ObligationQuery{Scope: "spec:payments"})
 	if err != nil {
@@ -182,7 +182,7 @@ func TestValidityFieldsAreParsedAndDoNotChangeExistingDigests(t *testing.T) {
 	}
 }
 
-func mustReadSpec(t *testing.T, s Store, slug string) string {
+func mustReadSpec(t *testing.T, s ProjectRead, slug string) string {
 	t.Helper()
 	sp, err := Specs(s).Get(slug)
 	if err != nil {

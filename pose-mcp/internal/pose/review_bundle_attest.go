@@ -312,7 +312,7 @@ func (s AttestationWriter) recordReviewAttestation(att ReviewAttestation, now ti
 	}
 	// The attestation is kept where its bundle is (spec
 	// pose-evidence-ledgers-keyed-by-scope R1).
-	attDirRel := filepath.ToSlash(filepath.Join(".pose", "review-attestations"))
+	attDirRel := legacyInstancePath("review-attestations")
 	if keyed, ok, err := s.evidence.keyedBundleRel(bundle.BundleID); err != nil {
 		return ReviewAttestation{}, err
 	} else if ok {
@@ -643,10 +643,10 @@ func (s EvidenceLedger) LoadReviewAttestation(id string) (ReviewAttestation, err
 	if !strings.HasPrefix(id, "rva-") || len(id) != 20 {
 		return ReviewAttestation{}, fmt.Errorf("pose: invalid review attestation id %q", id)
 	}
-	dir, err := ensureReviewArtifactDirIn(s.files, s.root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
+	dir, err := ensureReviewArtifactDirIn(s.files, s.root, legacyInstancePath("review-attestations"), false)
 	if err == nil {
 		if _, statErr := s.files.Lstat(filepath.Join(dir, id+".json")); !os.IsNotExist(statErr) {
-			return s.loadReviewAttestationFile(id, filepath.Join(dir, id+".json"), filepath.ToSlash(filepath.Join(".pose", "review-attestations", id+".json")))
+			return s.loadReviewAttestationFile(id, filepath.Join(dir, id+".json"), legacyInstancePath("review-attestations", id+".json"))
 		}
 	} else if !os.IsNotExist(err) {
 		return ReviewAttestation{}, err
@@ -860,7 +860,7 @@ func (s EvidenceLedger) readKeyedReviewAttestations(bundleID string, result *[]R
 // readLegacyReviewAttestations adds the attestations of the ledger
 // directory of before, as every reader did before the keyed layout.
 func (s ReviewArchive) readLegacyReviewAttestations(bundleID string, result *[]ReviewAttestation, coverage *SourceCoverage) error {
-	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, filepath.ToSlash(filepath.Join(".pose", "review-attestations")), false)
+	dir, err := ensureReviewArtifactDirIn(s.evidence.files, s.evidence.root, legacyInstancePath("review-attestations"), false)
 	if os.IsNotExist(err) {
 		return nil
 	}
@@ -900,7 +900,7 @@ func (s ReviewArchive) readLegacyReviewAttestations(bundleID string, result *[]R
 			continue
 		}
 		id := strings.TrimSuffix(entry.Name(), ".json")
-		rel := filepath.ToSlash(filepath.Join(".pose", "review-attestations", entry.Name()))
+		rel := legacyInstancePath("review-attestations", entry.Name())
 		att, loadErr := s.evidence.LoadReviewAttestation(id)
 		if loadErr != nil {
 			loss := SourceLoss{Producer: "review-attestations", Artifact: rel, Kind: LossParseError, Detail: loadErr.Error()}
@@ -983,14 +983,18 @@ type reviewPreparation struct {
 	currentReviewBundle func(scope string) (*ReviewBundle, error)
 }
 
-func reviewPreparationFor(s Store) reviewPreparation {
+func reviewPreparationFor(s ProjectRead) reviewPreparation {
+	return reviewPreparationInWalk(s, proofWalk{})
+}
+
+func reviewPreparationInWalk(s ProjectRead, walk proofWalk) reviewPreparation {
 	return reviewPreparation{
 		loadAttestation: Evidence(s).LoadReviewAttestation,
 		loadBundle:      Evidence(s).LoadReviewBundle,
 		integrity:       DeliveryFor(s).GetDeliveryIntegrity,
 		validatorAt: func(at time.Time) attestationValidator {
-			return attestationChecksFor(atReviewTime(s, at)).validateBundleAttestationWith
+			return attestationChecksInWalk(atReviewTime(s, at), proofWalk{diagnostic: walk.diagnostic}).validateBundleAttestationWith
 		},
-		currentReviewBundle: Bundles(s).CurrentReviewBundle,
+		currentReviewBundle: bundlesInWalk(s, walk).CurrentReviewBundle,
 	}
 }

@@ -43,7 +43,7 @@ func cmdMigrate(root string, args []string, stdout, stderr io.Writer) int {
 	if !dryRun {
 		return usageError(stderr, usage)
 	}
-	inv, err := posemodel.LegacyFor(posemodel.Store{Root: root}).InventoryLegacy()
+	inv, err := posemodel.LegacyFor(posemodel.ProjectRead{Root: root}).InventoryLegacy()
 	if err != nil {
 		render(stdout, stderr).Failure("pose migrate: " + err.Error())
 		return 1
@@ -107,7 +107,7 @@ func cmdMigrateLayout(root string, args []string, stdout, stderr io.Writer, usag
 	if (digest != "" && !apply) || (apply && asJSON) {
 		return usageError(stderr, usage)
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	if apply {
 		if dryRun || digest == "" {
 			return usageError(stderr, usage)
@@ -222,7 +222,7 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 	if commit != (slug != "") || (commit && !apply) || (len(trailers) > 0 && !commit) {
 		return usageError(stderr, usage)
 	}
-	store := posemodel.Store{Root: root}
+	store := posemodel.ProjectRead{Root: root}
 	if apply {
 		if commit {
 			if err := structuralCommitReady(root, slug, trailers); err != nil {
@@ -244,7 +244,7 @@ func cmdMigrateEvidence(root string, args []string, stdout, stderr io.Writer, us
 			reportLayoutStaging(root, moves, stdout, stderr, func(en, _ string) string { return en })
 			return 0
 		}
-		return commitEvidenceMigration(store, plan, moves, slug, trailers, out)
+		return commitEvidenceMigration(store.Root, posemodel.Evidence(store), posemodel.Specs(store).Get, plan, moves, slug, trailers, out)
 	}
 	if pending, err := posemodel.Evidence(store).PendingEvidenceMigration(); err != nil {
 		out.Failure("pose migrate evidence: " + err.Error())
@@ -286,7 +286,7 @@ func structuralCommitReady(root, slug string, trailers []string) error {
 	if posemodel.ValidateSlug(slug) != nil {
 		return fmt.Errorf("%q is not a spec slug", slug)
 	}
-	spec, err := posemodel.Specs(posemodel.Store{Root: root}).Get(slug)
+	spec, err := posemodel.Specs(posemodel.ProjectRead{Root: root}).Get(slug)
 	if err != nil || spec == nil {
 		return fmt.Errorf("spec %s not found: %v", slug, err)
 	}
@@ -312,12 +312,12 @@ func structuralCommitReady(root, slug string, trailers []string) error {
 // POSE-Spec trailer (the change set of the spec does not list thousands of
 // moved records; precedent 07ebcf7d8), and records that commit in the
 // spec's execution log under its trailer.
-func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan, moves []posemodel.LayoutMove, slug string, trailers []string, out interface {
+func commitEvidenceMigration(root string, ledger posemodel.EvidenceLedger, get func(string) (*posemodel.Spec, error), plan posemodel.EvidencePlan, moves []posemodel.LayoutMove, slug string, trailers []string, out interface {
 	ContractLine(string)
 	Failure(string)
 	Hint(string)
 }) int {
-	root := store.Root
+
 	fail := func(text string) int {
 		out.Failure("pose migrate evidence: " + text)
 		return 1
@@ -325,7 +325,7 @@ func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan,
 	if _, err := posemodel.StageLayoutMoves(root, moves); err != nil {
 		return fail("the moves were applied but not staged: " + err.Error() + "; stage and commit them by hand")
 	}
-	journal, err := posemodel.Evidence(store).EvidenceMigrationJournalFiles(plan)
+	journal, err := ledger.EvidenceMigrationJournalFiles(plan)
 	if err != nil {
 		return fail("the journal entries cannot be listed: " + err.Error())
 	}
@@ -367,7 +367,7 @@ func commitEvidenceMigration(store posemodel.Store, plan posemodel.EvidencePlan,
 	}
 	sha := strings.TrimSpace(string(head))
 	out.ContractLine("structural-commit=" + sha)
-	spec, err := posemodel.Specs(store).Get(slug)
+	spec, err := get(slug)
 	if err != nil || spec == nil {
 		return fail(fmt.Sprintf("spec %s not found after the structural commit %s: %v; log it by hand", slug, sha, err))
 	}

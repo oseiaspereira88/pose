@@ -98,7 +98,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	} else if !recorded {
 		// A named agent is held to the floor and opt-in a routed one is,
 		// before a new continuation is dispatched (batch round 26, N32).
-		if err := handoffAgentReachesFloor(store, *latest, agent); err != nil {
+		if err := handoffAgentReachesFloor(store.Root, posemodel.Evidence(store), *latest, agent); err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "handoff", 2, err)
 		}
 	}
@@ -132,7 +132,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 	}
 	run, err := posemodel.DispatchRuns(store).RunReviewDispatchContext(ctx, plan, core.SystemClock().Now)
 	handBackExisting(run, err)
-	concluded := delegateAutoConclude(store, run, err, stdout, stderr)
+	concluded := delegateAutoConclude(store.Root, posemodel.Conclusions(store), run, err, stdout, stderr)
 	delegateTerminalHook(store.Root, run, err, stdout, stderr, "handoff")
 	code = delegatePrintRun(stdout, stderr, f.jsonOut, "handoff", run, err, concluded, delegateRunNextActions(store, run, err)...)
 	if err == nil && !f.jsonOut {
@@ -145,23 +145,23 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 
 // handoffAgentReachesFloor refuses a named handoff agent that cannot reach
 // the floor the prior dispatch's opt-in and the plan require.
-func handoffAgentReachesFloor(store posemodel.Store, prior posemodel.ReviewRun, agent string) error {
-	policy, _, _, err := (posemodel.DelegationSettings{Root: store.Root}).LoadDelegationPolicy()
+func handoffAgentReachesFloor(root string, ledger posemodel.EvidenceLedger, prior posemodel.ReviewRun, agent string) error {
+	policy, _, _, err := (posemodel.DelegationSettings{Root: root}).LoadDelegationPolicy()
 	if err != nil {
 		return err
 	}
-	bundle, err := posemodel.Evidence(store).LoadReviewBundle(prior.BundleID)
+	bundle, err := ledger.LoadReviewBundle(prior.BundleID)
 	if err != nil {
 		return err
 	}
-	impl, _, err := (posemodel.DelegationSettings{Root: store.Root}).RoutingImplementation(bundle, policy, prior.Lead)
+	impl, _, err := (posemodel.DelegationSettings{Root: root}).RoutingImplementation(bundle, policy, prior.Lead)
 	if err != nil {
 		return err
 	}
 	if why := signedReviewExecutionMissing(bundle, runBriefKind(prior)); why != "" {
 		return errors.New(why)
 	}
-	return handoffAgentCheck(store.Root, bundle.Payload.Plan, impl, policy, prior.Independence, agent)
+	return handoffAgentCheck(root, bundle.Payload.Plan, impl, policy, prior.Independence, agent)
 }
 
 // handoffAgentCheck refuses agent for a handoff of plan when it cannot reach
@@ -203,7 +203,7 @@ func handoffRoutingBounds(root string, plan posemodel.ReviewBundlePlan, accepted
 
 // routeHandoff routes a handoff among the agents of the stopped run's purpose,
 // the stopped agent excluded (R7).
-func routeHandoff(store posemodel.Store, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
+func routeHandoff(store posemodel.ProjectRead, prior posemodel.ReviewRun) (string, *posemodel.DelegationRoutingRecord, error) {
 	readers, found, err := posemodel.ReviewSettingsFor(store.Root, store.FS).LoadReviewersPolicyFor(prior.Kind)
 	if err != nil {
 		return "", nil, err
@@ -269,13 +269,13 @@ func delegateCancelAction() delegateNextAction {
 // the same read-only planning its command runs, so an action offered as
 // available is one its command would start (R9); nil for an attempt that runs
 // or concluded.
-func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) []delegateNextAction {
+func delegateNextActions(store posemodel.ProjectRead, a posemodel.DelegationAttempt) []delegateNextAction {
 	latest := a.Latest()
 	if a.Active || latest == nil || latest.Status == posemodel.ReviewRunCompleted || latest.Status == posemodel.ReviewRunStale {
 		return nil
 	}
 	if latest.Purpose == posemodel.DelegationPurposeTask {
-		return delegateTaskNextActions(store, a, *latest)
+		return delegateTaskNextActions(store.Root, posemodel.Delegations(store), a, *latest)
 	}
 	reason := func(err error) string { return strings.TrimPrefix(err.Error(), "pose: ") }
 	var actions []delegateNextAction
@@ -335,7 +335,7 @@ func delegateNextActions(store posemodel.Store, a posemodel.DelegationAttempt) [
 
 // delegateRunNextActions is the ways forward of the attempt run belongs to,
 // for a run that just stopped (R9).
-func delegateRunNextActions(store posemodel.Store, run posemodel.ReviewRun, err error) []delegateNextAction {
+func delegateRunNextActions(store posemodel.ProjectRead, run posemodel.ReviewRun, err error) []delegateNextAction {
 	if err != nil || run.AttemptID == "" || run.Status == posemodel.ReviewRunCompleted {
 		return nil
 	}

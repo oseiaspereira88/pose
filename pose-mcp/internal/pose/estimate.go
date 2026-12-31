@@ -360,8 +360,9 @@ func paceChanged(before, after Forecast) bool {
 // EstimateFromCheckout reconstructs the previous membership and training set
 // in a separate, caller-selected checkout. Never reuse today's dependency
 // graph to score an earlier week. Neither checkout is switched or updated.
-func EstimateFromCheckout(s Store, scope, previousRoot string, now time.Time) (Estimate, error) {
-	old := Store{Root: previousRoot}
+func EstimateFromCheckout[S readInput](input S, scope, previousRoot string, now time.Time) (Estimate, error) {
+	s := projectRead(input)
+	old := ProjectRead{Root: previousRoot}
 	project, declared, err := ReadProjectFileIn(FilesOrNative(old.FS), old.Root)
 	if err != nil || !declared {
 		return Estimate{}, fmt.Errorf("historical project identity required")

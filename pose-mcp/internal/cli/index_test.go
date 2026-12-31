@@ -20,7 +20,7 @@ func TestGovernanceWriteGuardIndexBuildRefusesBeforeOutputGeneration(t *testing.
 		}
 	}
 	var stdout, stderr bytes.Buffer
-	err := posemodel.WithGovernanceWriteGuard("test.hold-index-root", []posemodel.Store{{Root: root}}, func([]posemodel.Store) error {
+	err := posemodel.WithGovernanceWriteGuard("test.hold-index-root", []posemodel.ProjectRead{{Root: root}}, func([]posemodel.ProjectRead) error {
 		if code := cmdIndexIn(posemodel.NativeFiles(), root, nil, &stdout, &stderr); code != 1 {
 			return fmt.Errorf("index under root contention returned %d", code)
 		}

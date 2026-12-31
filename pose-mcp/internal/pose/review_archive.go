@@ -9,7 +9,8 @@ type ReviewArchive struct {
 
 // ReviewArchiveFor checks the operation binding at read time. A reader
 // retained beyond a closed operation can obtain a fresh bundle view.
-func ReviewArchiveFor(s Store) ReviewArchive {
+func ReviewArchiveFor[S readInput](input S) ReviewArchive {
+	s := projectRead(input)
 	return ReviewArchive{
 		evidence: Evidence(s),
 		headers:  reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation),

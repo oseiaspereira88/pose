@@ -59,7 +59,7 @@ func TestOnlyAValidCommittedTriageIsAdopted(t *testing.T) {
 // Batch round 20, BT204: follow-ups that cannot be read are said in the
 // conclusion's document, never shown as none.
 func TestUnreadFollowUpsAreSaid(t *testing.T) {
-	if _, err := reviewRunFollowUpsChecked(posemodel.Store{Root: t.TempDir()}, "rbn-missing", "rrn-missing"); err == nil {
+	if _, err := reviewRunFollowUpsChecked(posemodel.ReviewRuns(posemodel.Store{Root: t.TempDir()}), "rbn-missing", "rrn-missing"); err == nil {
 		t.Fatal("BT204: the follow-ups of an unreadable run read as none")
 	}
 	var out, errOut bytes.Buffer
@@ -72,7 +72,7 @@ func TestUnreadFollowUpsAreSaid(t *testing.T) {
 // Batch round 21, N305: a conclusion naming no run reads as unread, not as
 // no follow-ups.
 func TestAConclusionWithoutARunHasUnreadFollowUps(t *testing.T) {
-	if _, err := reviewRunFollowUpsChecked(posemodel.Store{Root: t.TempDir()}, "", ""); err == nil {
+	if _, err := reviewRunFollowUpsChecked(posemodel.ReviewRuns(posemodel.Store{Root: t.TempDir()}), "", ""); err == nil {
 		t.Fatal("N305: a conclusion naming no run read as having no follow-ups")
 	}
 }

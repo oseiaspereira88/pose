@@ -11,7 +11,7 @@ import (
 	"testing"
 )
 
-func doctorResolverFixture(t *testing.T) (Store, string, string) {
+func doctorResolverFixture(t *testing.T) (ProjectRead, string, string) {
 	t.Helper()
 	main, source := t.TempDir(), t.TempDir()
 	for _, root := range []string{main, source} {
@@ -22,7 +22,7 @@ func doctorResolverFixture(t *testing.T) (Store, string, string) {
 	federatedTestProject(t, main, "proj.main")
 	federatedTestProject(t, source, "proj.source")
 	resolver := federatedTestResolver("proj.main", "proj.source", main, source)
-	return Store{Root: main, Federation: ProjectBinding{ProjectID: "proj.main", Resolver: &resolver}}, main, source
+	return ProjectRead{Root: main, Federation: ProjectBinding{ProjectID: "proj.main", Resolver: &resolver}}, main, source
 }
 
 func TestDoctorResolverCatalogueIsSharedAndFresh(t *testing.T) {
@@ -35,7 +35,7 @@ func TestDoctorResolverCatalogueIsSharedAndFresh(t *testing.T) {
 	run := func(want string) {
 		t.Helper()
 		before := map[string]int{main: counts[main], source: counts[source]}
-		if err := WithReviewOperationView(store, func(shared Store) {
+		if err := WithReviewOperationView(store, func(shared ProjectRead) {
 			for n := 0; n < 20; n++ {
 				for _, project := range []string{"proj.main", "proj.source"} {
 					got := shared.Federation.Resolver.Resolve("proj.main", "xref:"+project+"/spec:member-0")
@@ -71,7 +71,7 @@ func TestDoctorResolverCatalogueIsSharedAndFresh(t *testing.T) {
 
 func TestDoctorResolverCatalogueChangeFailsFinalAudit(t *testing.T) {
 	store, _, source := doctorResolverFixture(t)
-	err := WithReviewOperationView(store, func(shared Store) {
+	err := WithReviewOperationView(store, func(shared ProjectRead) {
 		ref := "xref:proj.source/spec:member-0"
 		first := shared.Federation.Resolver.Resolve("proj.main", ref)
 		if !first.Resolved || first.Status != "done" {
@@ -116,7 +116,7 @@ func TestDoctorResolverCataloguePreservesResolution(t *testing.T) {
 			for i, ref := range refs {
 				want[i] = store.Federation.Resolver.Resolve("proj.main", ref)
 			}
-			err := WithReviewOperationView(store, func(shared Store) {
+			err := WithReviewOperationView(store, func(shared ProjectRead) {
 				for round := 0; round < 2; round++ {
 					for i, ref := range refs {
 						got := shared.Federation.Resolver.Resolve("proj.main", ref)

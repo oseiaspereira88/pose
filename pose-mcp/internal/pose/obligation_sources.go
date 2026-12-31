@@ -261,10 +261,11 @@ type docsProjection struct {
 	files            Files
 }
 
-func docsProjectionFor(s Store) docsProjection {
+func docsProjectionFor(root string, files Files) docsProjection {
+	files = FilesOrNative(files)
 	return docsProjection{
-		docsReviewPath:   DocsReviewPath(s.Root),
-		loadDocsManifest: Docs(s).LoadDocsManifest,
-		files:            FilesOrNative(s.FS),
+		docsReviewPath:   DocsReviewPath(root),
+		loadDocsManifest: func() (*DocsManifest, error) { return loadDocsManifestIn(root, files) },
+		files:            files,
 	}
 }

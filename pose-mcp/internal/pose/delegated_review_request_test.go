@@ -142,7 +142,7 @@ func TestDelegatedReviewRequestIsFulfilledByACIRunner(t *testing.T) {
 		t.Fatalf("%v %s", err, out)
 	}
 	runner := f
-	runner.store = Store{Root: ci}
+	runner.store = ProjectRead{Root: ci}
 	run := dispatchConclusion(t, runner, "the CI job")
 	if c, err := Conclusions(runner.store).ConcludeReviewRun(run.RunID, f.key.Name, true, time.Now()); err != nil || c.State != ReviewConclusionRecorded {
 		t.Fatalf("the CI conclusion: %+v %v", c, err)
@@ -157,10 +157,10 @@ func TestDelegatedReviewRequestIsFulfilledByACIRunner(t *testing.T) {
 	if out, err := exec.Command("cp", "-a", f.store.Root, other).CombinedOutput(); err != nil {
 		t.Fatalf("%v %s", err, out)
 	}
-	if read, err := ActionHistoryFor(Store{Root: other}).LoadActionRequest(view.Request.ID); err != nil || read.State != ActionStateFulfilled {
+	if read, err := ActionHistoryFor(ProjectRead{Root: other}).LoadActionRequest(view.Request.ID); err != nil || read.State != ActionStateFulfilled {
 		t.Fatalf("the fulfilment does not verify in another checkout: %+v %v", read, err)
 	}
-	if verification, err := Verification(Store{Root: other}).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
+	if verification, err := Verification(ProjectRead{Root: other}).VerifyReviewBundle(f.bundle.Payload.Scope.Ref); err != nil || !verification.Approved {
 		t.Fatalf("the run-backed attestation does not verify in another checkout: %v %v", verification.Blockers, err)
 	}
 }
@@ -376,7 +376,7 @@ func TestDelegatedReviewRequestRefusesOtherBriefsAndRefusedConclusions(t *testin
 
 // appendForgedEvent writes event at the end of a request's journal, as a
 // writer that bypasses the engine would.
-func appendForgedEvent(t *testing.T, s Store, id string, event ActionEvent) {
+func appendForgedEvent(t *testing.T, s ProjectRead, id string, event ActionEvent) {
 	t.Helper()
 	view, err := ActionHistoryFor(s).LoadActionRequest(id)
 	if err != nil {

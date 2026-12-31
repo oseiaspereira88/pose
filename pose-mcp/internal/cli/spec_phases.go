@@ -24,7 +24,7 @@ func cmdPhaseStats(root string, args []string, stdout, stderr io.Writer) int {
 	}
 	report, err := pose.Phases(pose.Store{Root: root}).SpecPhases(scope)
 	if err != nil {
-		fmt.Fprintln(stderr, err)
+		writeContractLine(stderr, err.Error())
 		return 1
 	}
 	if asJSON {
@@ -33,12 +33,12 @@ func cmdPhaseStats(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		return 0
 	}
-	fmt.Fprintf(stdout, "scope=%s rounds=%d partial=%d spec_seconds=%v samples=%v\n", scope, report.Rounds, report.Partial, report.Seconds, report.Samples)
+	writeContractLine(stdout, fmt.Sprintf("scope=%s rounds=%d partial=%d spec_seconds=%v samples=%v", scope, report.Rounds, report.Partial, report.Seconds, report.Samples))
 	for _, member := range report.External {
-		fmt.Fprintf(stdout, "external=%s revision=%s scope=%s bundle=%s run=%s\n", member.Member, member.Revision, member.Scope, member.Bundle, member.Run)
+		writeContractLine(stdout, fmt.Sprintf("external=%s revision=%s scope=%s bundle=%s run=%s", member.Member, member.Revision, member.Scope, member.Bundle, member.Run))
 	}
 	for _, r := range report.Specs {
-		fmt.Fprintf(stdout, "spec=%s rounds=%d partial=%t seconds=%v\n", r.Spec, r.Rounds, r.Partial, r.Seconds)
+		writeContractLine(stdout, fmt.Sprintf("spec=%s rounds=%d partial=%t seconds=%v", r.Spec, r.Rounds, r.Partial, r.Seconds))
 	}
 	return 0
 }
@@ -52,9 +52,9 @@ func cmdReadyMetric(root string, args []string, stdout, stderr io.Writer) int {
 		return usageError(stderr, "pose activity mark-ready SLUG RFC3339")
 	}
 	if err = pose.PhaseWrites(pose.Store{Root: root}).MarkImplementationReady(args[0], at); err != nil {
-		fmt.Fprintln(stderr, err)
+		writeContractLine(stderr, err.Error())
 		return 1
 	}
-	fmt.Fprintln(stdout, at.UTC().Format(time.RFC3339Nano))
+	writeContractLine(stdout, at.UTC().Format(time.RFC3339Nano))
 	return 0
 }

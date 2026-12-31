@@ -14,7 +14,7 @@ import (
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
-func adoptionFixture(t *testing.T) (Store, PolicyDocs, DelegationPolicy) {
+func adoptionFixture(t *testing.T) (ProjectRead, PolicyDocs, DelegationPolicy) {
 	t.Helper()
 	f := provenanceRunFixture(t, "anthropic", "review-model")
 	p, _, _, err := (DelegationSettings{Root: f.store.Root}).LoadDelegationPolicy()
@@ -490,7 +490,7 @@ func TestDelegatedReviewCapabilitySkillAliasSubject(t *testing.T) {
 			if class != "governance" || !included {
 				t.Fatalf("alias omitted: %q %v", class, included)
 			}
-			got, err := reviewMaterialFor((Store{Root: root})).reviewBundleFileDigest(rel, ChangeSet{}, DeliveryIntegrityGraph{}, nil)
+			got, err := reviewMaterialFor(Evidence(ProjectRead{Root: root})).reviewBundleFileDigest(rel, ChangeSet{}, DeliveryIntegrityGraph{}, nil)
 			if tc == "valid" {
 				if err != nil || got != digestBytes([]byte(target)) {
 					t.Fatalf("link bytes not sealed: %s %v", got, err)

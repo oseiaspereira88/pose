@@ -101,6 +101,8 @@ func isolateHome(t *testing.T) {
 
 func TestSetupOnAFreshInstallNamesTheNextStep(t *testing.T) {
 	isolateHome(t)
+	t.Setenv("GIT_CONFIG_GLOBAL", os.DevNull)
+	t.Setenv("GIT_CONFIG_NOSYSTEM", "1")
 	repo := freshInstall(t)
 	plan := setupJSON(t, repo)
 	if plan.ReviewedVersion != version.ReleaseBase() || len(plan.New) != 0 {

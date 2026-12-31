@@ -499,6 +499,6 @@ type fulfillmentHistory struct {
 	verifyProof  func(string, string) (string, error)
 }
 
-func fulfillmentHistoryFor(s Store) fulfillmentHistory {
-	return fulfillmentHistory{root: s.Root, run: ReviewRuns(s).LoadProvenanceReviewRun, attestations: ReviewArchiveFor(s).ReadReviewAttestations, verifyProof: Provenance(s).VerifyReviewRunProofRecord}
+func fulfillmentHistoryFor(s ProjectRead, walk proofWalk) fulfillmentHistory {
+	return fulfillmentHistory{root: s.Root, run: ReviewRuns(s).LoadProvenanceReviewRun, attestations: ReviewArchiveFor(s).ReadReviewAttestations, verifyProof: provenanceInWalk(s, walk).VerifyReviewRunProofRecord}
 }

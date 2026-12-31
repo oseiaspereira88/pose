@@ -91,30 +91,30 @@ func (t *doctorCloseoutTrace) merge(visited []string, cut bool) {
 	}
 }
 
-func withDoctorCloseoutMemo(s Store, run func(Store)) {
+func withDoctorCloseoutMemo[R any](s ProjectRead, bind func(ProjectRead, proofWalk) R, run func(R)) {
 	// Local review expiry/trust checks in this diagnostic observe the instant
 	// the query starts (or its explicitly supplied review clock). They still
 	// use current authority and the normal final input audit. The next query
 	// gets a fresh clock and capture; this is no extension of a review budget.
 	// Remote proofs keep their original clock handling and are not memoized.
-	s.closeout.diagnostic = diagnosticContext{}
+	var walk proofWalk
 	if s.capture.view == nil || !s.capture.view.matches(s.Root, FilesOrNative(s.FS), s.Federation) ||
 		s.Federation.Resolver == nil || s.Federation.Resolver.Roots == nil ||
 		s.Federation.Resolver.Authorize != nil {
 		// A dynamic authorization callback must be asked on every traversal.
-		run(s)
+		run(bind(s, walk))
 		return
 	}
 	// Fallback retains its existing clock semantics, including a live clock.
-	s = atReviewTime(s, reviewClock(s.review.at))
-	m := &doctorCloseoutMemo{view: s.capture.view, at: reviewClock(s.review.at), entries: map[string]doctorCloseoutEntry{}}
-	s.closeout.diagnostic.memo = m
+	s = atReviewTime(s, reviewClock(s.capture.policy.at))
+	m := &doctorCloseoutMemo{view: s.capture.view, at: reviewClock(s.capture.policy.at), entries: map[string]doctorCloseoutEntry{}}
+	walk.diagnostic.memo = m
 	defer func() {
 		m.mu.Lock()
 		defer m.mu.Unlock()
 		m.closed, m.entries, m.visited = true, nil, 0
 	}()
-	run(s)
+	run(bind(s, walk))
 }
 
 // A memo belongs to the diagnostic query. Its trace follows only one
@@ -131,11 +131,11 @@ type receiptLookup struct {
 	compute   func(string, *doctorCloseoutTrace) (bool, error)
 }
 
-func receiptLookupFor(s Store) receiptLookup {
+func receiptLookupInWalk(s ProjectRead, walk proofWalk) receiptLookup {
 	return receiptLookup{
-		context: s.closeout.diagnostic, ancestors: s.closeout.ancestors,
+		context: walk.diagnostic, ancestors: s.capture.policy.ancestors,
 		eligible: func(m *doctorCloseoutMemo) bool {
-			if s.capture.view != m.view || !m.view.matches(s.Root, FilesOrNative(s.FS), s.Federation) || s.review.at == nil || !s.review.at.Equal(m.at) ||
+			if s.capture.view != m.view || !m.view.matches(s.Root, FilesOrNative(s.FS), s.Federation) || s.capture.policy.at == nil || !s.capture.policy.at.Equal(m.at) ||
 				s.Federation.Resolver == nil || s.Federation.Resolver.Authorize != nil {
 				return false
 			}
@@ -148,9 +148,9 @@ func receiptLookupFor(s Store) receiptLookup {
 			return !view.closed
 		},
 		compute: func(ref string, trace *doctorCloseoutTrace) (bool, error) {
-			child := s
-			child.closeout.diagnostic.trace = trace
-			return AggregateFor(child).computeClosedByReceipt(ref)
+			child := walk
+			child.diagnostic.trace = trace
+			return aggregateInWalk(s, child).computeClosedByReceipt(ref)
 		},
 	}
 }

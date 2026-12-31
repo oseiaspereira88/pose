@@ -463,8 +463,10 @@ type actionDispatch struct {
 	fulfillmentEscalations func(ActionRequest, ActionFulfillment, time.Time) ([]string, error)
 }
 
-func actionDispatchFor(s Store) actionDispatch {
-	return actionDispatch{load: ActionHistoryFor(s).LoadActionRequest, writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID,
+func actionDispatchFor(s ProjectRead) actionDispatch { return actionDispatchInWalk(s, proofWalk{}) }
+
+func actionDispatchInWalk(s ProjectRead, walk proofWalk) actionDispatch {
+	return actionDispatch{load: actionHistoryInWalk(s, walk).LoadActionRequest, writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		checkResolution:   actionResolutionPolicyFor(s.Root, s.FS, s.Federation).prepareActionResolutionAgainst,
-		appendActionEvent: ActionWrites(s).appendActionEvent, verifyFulfillment: Fulfillments(s).verifyFulfillment, fulfillmentEscalations: Fulfillments(s).fulfillmentEscalations}
+		appendActionEvent: actionWritesInWalk(s, walk).appendActionEvent, verifyFulfillment: fulfillmentsInWalk(s, walk).verifyFulfillment, fulfillmentEscalations: fulfillmentsInWalk(s, walk).fulfillmentEscalations}
 }

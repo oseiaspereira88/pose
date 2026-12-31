@@ -13,7 +13,7 @@ import (
 
 // writeActiveMarker writes the marker of a run whose process is this one, or,
 // when dead, one whose recorded start no longer matches it.
-func writeActiveMarker(t *testing.T, s Store, attempt string, heartbeat time.Time, dead bool) {
+func writeActiveMarker(t *testing.T, s ProjectRead, attempt string, heartbeat time.Time, dead bool) {
 	t.Helper()
 	dir, err := resolveDelegationActiveDir(s.Root, true)
 	if err != nil {
@@ -36,7 +36,7 @@ func writeActiveMarker(t *testing.T, s Store, attempt string, heartbeat time.Tim
 // R4, D2: a run is stalled only when its heartbeat is older than three
 // intervals and its process is gone; concurrent readers agree on the record.
 func TestDelegationStallNeedsSilenceAndADeadOwner(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	old := time.Now().Add(-time.Minute)
 	writeActiveMarker(t, s, "att-silent-alive", old, false)
 	writeActiveMarker(t, s, "att-recent-dead", time.Now(), true)
@@ -88,7 +88,7 @@ func TestDelegationStallNeedsSilenceAndADeadOwner(t *testing.T) {
 
 // R4: the process running an attempt beats at its declared interval.
 func TestDelegationMarkerBeats(t *testing.T) {
-	s := Store{Root: t.TempDir()}
+	s := ProjectRead{Root: t.TempDir()}
 	saved := delegationHeartbeatEvery
 	delegationHeartbeatEvery = 50 * time.Millisecond
 	defer func() { delegationHeartbeatEvery = saved }()

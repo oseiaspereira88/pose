@@ -15,7 +15,7 @@ import (
 	"time"
 )
 
-func reviewBundleFixture(t *testing.T) (string, Store) {
+func reviewBundleFixture(t *testing.T) (string, ProjectRead) {
 	t.Helper()
 	root, store := componentReviewFixture(t)
 	writeReviewFixture(t, root, "api/server.go", "package api\n\nfunc Ready() bool { return true }\n")
@@ -386,7 +386,7 @@ func TestReviewCheckWithholdsFreshApprovalWhenReadViewChanges(t *testing.T) {
 	}
 	changedPolicy := strings.Replace(string(policyRaw), `"enabled": true`, `"enabled": false`, 1)
 	files := &mutateReviewPolicyAfterReadFiles{Files: NativeFiles(), path: filepath.Clean(policyPath), replacement: []byte(changedPolicy)}
-	eval, err := ReviewChecks(Store{Root: root, FS: files}).ReviewCheck("spec:backend")
+	eval, err := ReviewChecks(ProjectRead{Root: root, FS: files}).ReviewCheck("spec:backend")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1857,7 +1857,7 @@ func TestAutoAttestDoesNotInventToolEvidence(t *testing.T) {
 // seedMultiComponentEvidence gives the fixture a second delivery target and a
 // result from that module, which is the only shape where component scoping can
 // decide anything: with one target the bundle already filters to one module.
-func seedMultiComponentEvidence(t *testing.T, root string, store Store) {
+func seedMultiComponentEvidence(t *testing.T, root string, store ProjectRead) {
 	t.Helper()
 	graph, err := DeliveryFor(store).GetDeliveryIntegrity("")
 	if err != nil {
@@ -2287,8 +2287,8 @@ func TestSealedVerificationUsesCurrentInputs(t *testing.T) {
 
 func TestReviewTreeSnapshotRejectsDrift(t *testing.T) {
 	root := snapshotRepo(t, map[string]string{"file": "initial"})
-	s := Store{Root: root}
-	err := WithReviewOperationView(s, func(query Store) {
+	s := ProjectRead{Root: root}
+	err := WithReviewOperationView(s, func(query ProjectRead) {
 		first := reviewReaderFor(query.Root, query.FS, query.capture.view, query.Federation).reviewTreeSnapshot()
 		if !first.ok || reviewReaderFor(query.Root, query.FS, query.capture.view, query.Federation).reviewTreeSnapshot() != first {
 			t.Fatal("status not shared")

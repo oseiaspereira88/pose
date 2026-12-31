@@ -12,7 +12,7 @@ import (
 
 // Spec pose-signed-action-answers.
 
-func writeActionPolicy(t *testing.T, s Store, doc map[string]any) {
+func writeActionPolicy(t *testing.T, s ProjectRead, doc map[string]any) {
 	t.Helper()
 	raw, _ := json.Marshal(doc)
 	if err := os.WriteFile(filepath.Join(s.Root, ".pose", "policy", "actions.json"), raw, 0o644); err != nil {
@@ -46,7 +46,7 @@ func TestGovernanceWriteGuardIdentityPolicyCannotChangeDuringProtectedEvaluation
 	}
 	doc.GrantRole("reviewer", "agent:reviewer")
 	var writeErr error
-	err = WithGovernanceWriteGuard("test.hold-action-policy-root", []Store{s}, func([]Store) error {
+	err = WithGovernanceWriteGuard("test.hold-action-policy-root", []ProjectRead{s}, func([]ProjectRead) error {
 		writeErr = doc.Write(s.Root)
 		return nil
 	})
