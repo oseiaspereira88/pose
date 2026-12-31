@@ -57,9 +57,9 @@ A maior parte do custo vem depois da primeira correção, por isso o ciclo tamb�
 - R4: Com `until-clean`, os workflows e skills de feature, bugfix e refactor (este só workflow) orientam o ciclo implementar, validar, autorrevisar e corrigir antes do selo ou, em modo adiado, antes de deixar a spec à espera do lote. Com `off`, orientam a pular a etapa.
 - R5: Quando a revisão independente pede mudanças, o ciclo recomeça antes do novo selo. A passada cobre os achados, a correção e o que ela afeta. A última passada antes do selo cobre a spec inteira.
 - R6: O ciclo termina quando uma passada completa não encontra nada que valha corrigir. Se o mesmo achado voltar após uma correção, ou se duas passadas seguidas não reduzirem os achados abertos, o agente para e apresenta o impasse à pessoa. Não há limite fixo de passadas.
-- R7: O agente registra no `Execution log` da spec, por ciclo, o número de passadas, os achados, as correções e o motivo da parada, em um formato que o motor lê. Registrar isso não muda o digest do assunto da revisão.
+- R7: O agente registra no `Execution log` da spec, por ciclo, o número de passadas, os achados, as correções, o motivo da parada e o tipo de sessão, em um formato que o motor lê. O tipo é `mesma` (a sessão que implementou), `nova` ou `desconhecida`. Sem como saber, vale `desconhecida`. Registrar isso não muda o digest do assunto da revisão.
 - R8: O brief da revisão independente não inclui o resultado da autorrevisão, para não influenciar o revisor.
-- R9: Um relatório compara specs com e sem registro de autorrevisão em três medidas: aprovação na primeira rodada, rodadas até aprovar e achados bloqueantes. Declara o tamanho de cada grupo e não atribui causa.
+- R9: Um relatório compara as specs por grupo (`mesma`, `nova`, `desconhecida` e sem registro) e mostra também o total das que têm registro. Uma spec com ciclos de tipos diferentes aparece como `mista`. As medidas são três: aprovação na primeira rodada, rodadas até aprovar e achados bloqueantes. Declara o tamanho de cada grupo e não atribui causa.
 
 ### Non-functional
 
@@ -125,7 +125,7 @@ Nenhum ledger novo. O registro fica na própria spec (D3).
 ## 4. Tasks
 
 ### Planning
-- [ ] Confirmar com o mantenedor a questão aberta em Known gaps
+- [ ] Definir o formato do registro de R7
 - [ ] Rodar `pose assess discover --if-stale --component pose-mcp`
 
 ### Implementation
@@ -137,7 +137,7 @@ Nenhum ledger novo. O registro fica na própria spec (D3).
 
 ### Validation
 - [ ] Executar os checks da matriz para `pose-mcp`
-- [ ] Rodar o piloto em parte das specs acumuladas e comparar com as demais
+- [ ] Rodar o piloto: parte das specs acumuladas para a sessão nova, próximas specs para a mesma sessão
 
 ## 5. Decisions
 
@@ -180,6 +180,14 @@ Nenhum ledger novo. O registro fica na própria spec (D3).
 - Consequences: a entrega cresce e o piloto já começa com a medição disponível
 - Falsifier: registro de R7 insuficiente para separar os grupos comparados
 
+### Decision D5
+- Basis: R7, R9, A1
+- Minimal option: contar toda autorrevisão em um só grupo
+- Selected option: separar por tipo de sessão e mostrar também o total
+- Rationale: decisão do mantenedor em 2026-12-31; as specs acumuladas seriam quase todas revisadas em sessão nova, e os grupos podem ser somados depois, mas não separados
+- Consequences: grupos menores e um campo a mais no registro
+- Falsifier: grupos com resultados equivalentes no piloto
+
 ## 6. Validation
 
 ### Strategy
@@ -200,9 +208,8 @@ Testes unitários da chave, do roteiro e da leitura do registro. Teste de integr
 
 ### Known gaps
 
-Questão a decidir antes do início:
-
-- Specs acumuladas cujas sessões originais terminaram: a passada em sessão nova conta no piloto como autorrevisão ou como grupo separado?
+- O piloto dá indícios, não prova: as specs diferem em tamanho e risco, e os grupos serão pequenos.
+- O tipo de sessão é declarado pelo agente, salvo onde o motor puder observá-lo.
 
 ## 7. Final Report
 
