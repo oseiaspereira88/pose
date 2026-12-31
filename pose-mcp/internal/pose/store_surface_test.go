@@ -183,7 +183,7 @@ func TestStoreProjectMaps(t *testing.T) {
 	walkStoreSources(t, checkStoreTypes)
 }
 
-// Check direct Store parameters in every platform file. A binding passed to
+// Check direct and readInput-constrained parameters in every platform file. A binding passed to
 // another operation may carry additional state. Only flag parameters whose
 // uses are accounted for by Root, FS and at most one imported service.
 func TestStoreParameterScope(t *testing.T) {
@@ -194,7 +194,7 @@ func TestStoreParameterScope(t *testing.T) {
 			if !ok || fn.Body == nil {
 				continue
 			}
-			checkStoreInputs(t, path, pkg, fn.Name.Name, fn.Type.Params, fn.Body, false)
+			checkStoreInputs(t, path, pkg, fn.Name.Name, fn.Type.TypeParams, fn.Type.Params, fn.Body, false)
 			ast.Inspect(fn.Body, func(n ast.Node) bool {
 				lit, ok := n.(*ast.FuncLit)
 				if !ok {
@@ -206,14 +206,14 @@ func TestStoreParameterScope(t *testing.T) {
 				}
 				// Public callback signatures receive the binding after capture or locking.
 				// Check projections here, but permit constructing the service inside.
-				checkStoreInputs(t, path, pkg, fn.Name.Name+" callback", lit.Type.Params, lit.Body, true)
+				checkStoreInputs(t, path, pkg, fn.Name.Name+" callback", fn.Type.TypeParams, lit.Type.Params, lit.Body, true)
 				return true
 			})
 		}
 	})
 }
 
-func checkStoreInputs(t *testing.T, path, pkg, label string, params *ast.FieldList, body *ast.BlockStmt, callback bool) {
+func checkStoreInputs(t *testing.T, path, pkg, label string, typeParams, params *ast.FieldList, body *ast.BlockStmt, callback bool) {
 	t.Helper()
 	for _, param := range params.List {
 		typ := ast.Unparen(param.Type)
@@ -231,7 +231,7 @@ func checkStoreInputs(t *testing.T, path, pkg, label string, params *ast.FieldLi
 			}
 			typ = sel.Sel
 		}
-		if id, ok := typ.(*ast.Ident); !ok || !bindingName(id.Name) {
+		if id, ok := typ.(*ast.Ident); !ok || !(bindingName(id.Name) || pkg == "" && constrainedReadInput(id, typeParams)) {
 			continue
 		}
 		for _, name := range param.Names {
@@ -246,15 +246,52 @@ func checkStoreInputs(t *testing.T, path, pkg, label string, params *ast.FieldLi
 	}
 }
 
+// Resolve the constraint through the declaration, independent of the type
+// parameter spelling. A same-named local type must not match.
+func constrainedReadInput(id *ast.Ident, params *ast.FieldList) bool {
+	if id.Obj == nil || params == nil {
+		return false
+	}
+	for _, field := range params.List {
+		constraint, ok := ast.Unparen(field.Type).(*ast.Ident)
+		if !ok || constraint.Name != "readInput" || constraint.Obj != nil {
+			continue
+		}
+		for _, name := range field.Names {
+			if id.Obj == name.Obj {
+				return true
+			}
+		}
+	}
+	return false
+}
+
 // Follow simple local copies by object identity, including shadowing in closures.
 // Unknown uses (including reassignment) conservatively count as a full binding.
 func narrowStoreInput(body *ast.BlockStmt, param *ast.Ident, pkg string) bool {
 	var service string
 	aliases := map[*ast.Object]bool{param.Obj: true}
+	// projectRead preserves the binding. Only unwrap the package function,
+	// never a local replacement or a call whose result is passed on intact.
+	readsAlias := func(expr ast.Expr) bool {
+		expr = ast.Unparen(expr)
+		if call, ok := expr.(*ast.CallExpr); ok && pkg == "" && len(call.Args) == 1 {
+			target := ast.Unparen(call.Fun)
+			if inst, ok := target.(*ast.IndexExpr); ok {
+				target = ast.Unparen(inst.X)
+			}
+			fun, ok := target.(*ast.Ident)
+			if !ok || fun.Name != "projectRead" || fun.Obj != nil {
+				return false
+			}
+			expr = ast.Unparen(call.Args[0])
+		}
+		id, ok := expr.(*ast.Ident)
+		return ok && aliases[id.Obj]
+	}
 	isCopy := func(lhs, rhs ast.Expr) bool {
 		dst, ok := lhs.(*ast.Ident)
-		src, read := ast.Unparen(rhs).(*ast.Ident)
-		if ok && dst.Obj != nil && read && aliases[src.Obj] {
+		if ok && dst.Obj != nil && readsAlias(rhs) {
 			aliases[dst.Obj] = true
 			return true
 		}
@@ -287,7 +324,7 @@ func narrowStoreInput(body *ast.BlockStmt, param *ast.Ident, pkg string) bool {
 				return false
 			}
 		case *ast.SelectorExpr:
-			if id, ok := ast.Unparen(v.X).(*ast.Ident); ok && aliases[id.Obj] {
+			if readsAlias(v.X) {
 				limited = v.Sel.Name == "Root" || v.Sel.Name == "FS"
 				return false
 			}
@@ -474,6 +511,35 @@ func TestReadBindingBudget(t *testing.T) {
 			if field.Anonymous || allowed[field.Name] != field.Type {
 				t.Errorf("%s: unexpected %s %s", typ, field.Name, field.Type)
 			}
+		}
+	}
+}
+
+func TestStoreGenericInputScope(t *testing.T) {
+	t.Parallel()
+	for body, want := range map[string]bool{
+		"s:=projectRead(input); use(s.Root,s.FS)":                           true,
+		"use(projectRead[T](input).FS)":                                     true,
+		"use(projectRead(input).Root)":                                      true,
+		"var a=input; b:=projectRead(a); use(b.FS)":                         true,
+		"s:=projectRead(input); func(){s:=other;consume(s)}(); use(s.Root)": true,
+		"s:=projectRead(input); use(s.Federation)":                          false,
+		"use(projectRead(input).capture)":                                   false,
+		"consume(projectRead(input))":                                       false,
+		"s:=projectRead(input); s=other; use(s.Root)":                       false,
+		"projectRead:=other; use(projectRead(input).Root)":                  false,
+	} {
+		file, err := parser.ParseFile(token.NewFileSet(), "example.go", "package pose; func example[T readInput, U any](input T, other U){"+body+"}", 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		fn := file.Decls[0].(*ast.FuncDecl)
+		args := fn.Type.Params.List
+		if !constrainedReadInput(args[0].Type.(*ast.Ident), fn.Type.TypeParams) || constrainedReadInput(args[1].Type.(*ast.Ident), fn.Type.TypeParams) {
+			t.Fatal("incorrect type parameter identity")
+		}
+		if got := narrowStoreInput(fn.Body, args[0].Names[0], ""); got != want {
+			t.Errorf("%s: narrow=%t", body, got)
 		}
 	}
 }

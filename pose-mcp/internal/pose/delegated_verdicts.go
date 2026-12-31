@@ -547,8 +547,8 @@ func LoadSmokeResultsIn[S readInput](input S, root string) ([]SmokeResult, error
 // smoke-result inputs of a derived index. ScopeProvenance is supplied from
 // the current delivery index and must not feed back into that index's own
 // input binding.
-func loadSmokeResultsInputIn(s ProjectRead, root string) ([]SmokeResult, error) {
-	return loadSmokeResultsIn(Verdicts(s), root, false)
+func loadSmokeResultsInputIn(s VerdictReader, root string) ([]SmokeResult, error) {
+	return loadSmokeResultsIn(s, root, false)
 }
 
 func loadSmokeResultsIn(s VerdictReader, root string, includeCurrentScopeProvenance bool) ([]SmokeResult, error) {

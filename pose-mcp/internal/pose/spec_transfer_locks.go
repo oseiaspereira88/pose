@@ -17,8 +17,8 @@ type transferLockRoot struct {
 }
 type transferLockRoots map[string]transferLockRoot
 
-func transferLockRootFor(s ProjectRead) transferLockRoot {
-	return transferLockRoot{root: s.Root, project: s.Federation.ProjectID, files: s.FS}
+func (c transferCatalogue) lockRoot(project string) transferLockRoot {
+	return transferLockRoot{root: c.root, project: project, files: c.files}
 }
 
 func lockSpecTransferRoots(roots transferLockRoots) (func(), error) {

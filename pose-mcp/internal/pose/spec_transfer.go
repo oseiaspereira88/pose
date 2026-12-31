@@ -1737,7 +1737,7 @@ func advanceSpecTransfer(resolver ArtifactResolver, plan SpecTransferPlan, autho
 			return status, specTransferError("path-escape")
 		}
 		affected[id] = transferCatalogueFor(store)
-		lockRoots[id] = transferLockRootFor(store)
+		lockRoots[id] = affected[id].lockRoot(store.Federation.ProjectID)
 		if id == plan.Source.Project {
 			sourceHistory = ActionHistoryFor(store)
 			sourceWriter = ActionWrites(store)

@@ -465,10 +465,11 @@ type specDependencyReader struct {
 }
 
 func specDependencyReaderFor(s ProjectRead) specDependencyReader {
+	specs := Specs(s)
 	return specDependencyReader{
 		project:        s.Federation.ProjectID,
 		writeProjectID: ProjectFor(s.Root, s.FS).WriteProjectID,
-		spec:           Specs(s).Get,
-		list:           Specs(s).List,
+		spec:           specs.Get,
+		list:           specs.List,
 	}
 }

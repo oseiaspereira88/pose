@@ -46,7 +46,7 @@ func TestAttentionSourceDocsReviewMarksAreOwed(t *testing.T) {
 {"at":"2026-10-02T00:00:00Z","doc":"docs/old.md","kind":"marked","trigger":"spec:demo"}
 {"at":"2026-10-03T00:00:00Z","doc":"docs/old.md","kind":"resolved","outcome":"no_change_needed","reason":"unaffected"}
 `)
-	items := validSourceObligations(t)(docsProjectionFor(ProjectRead{Root: root}).docsReviewObligations("proj.test"))
+	items := validSourceObligations(t)(docsProjectionFor(root, NativeFiles()).docsReviewObligations("proj.test"))
 	if len(items) != 1 || items[0].Source.Detail != "docs/guide.md" || items[0].Recipient.Principal != "@docs-team" || items[0].Waiting != WaitingActor {
 		t.Fatalf("docs review obligations = %+v", items)
 	}

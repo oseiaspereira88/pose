@@ -38,6 +38,10 @@ func TestIndexFederatedMaterialBindsReferencedSemanticsOnly(t *testing.T) {
 		t.Fatalf("resolver = %q, %v", project, err)
 	}
 	store := ProjectRead{Root: local, FS: NativeFiles(), Federation: ProjectBinding{ProjectID: project, Resolver: &resolver}}
+	var deferred materialSource
+	if err := WithReviewOperationView(store, func(v ProjectRead) { deferred = materialSourceFor(v) }); err != nil {
+		t.Fatal(err)
+	}
 	before, err := BuildIndexFederatedMaterialIn(store)
 	if err != nil {
 		t.Fatal(err)
@@ -75,6 +79,13 @@ func TestIndexFederatedMaterialBindsReferencedSemanticsOnly(t *testing.T) {
 	foreignDigest, known := IndexFederatedMaterialDigest(afterForeign.Projection)
 	if !known || foreignDigest == beforeDigest {
 		t.Fatalf("referenced foreign edit did not stale federated material: %q -> %q", beforeDigest, foreignDigest)
+	}
+	reopened, err := deferred.build()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if digest, ok := IndexFederatedMaterialDigest(reopened.Projection); !ok || digest != foreignDigest {
+		t.Fatalf("retired source missed foreign edit: got %q want %q", digest, foreignDigest)
 	}
 	bound, known = IndexInputBindingIn(NativeFiles(), local, "federated-material")
 	if !known || bound != foreignDigest {
@@ -157,5 +168,17 @@ func TestIndexFederatedMaterialIgnoresUnrelatedCoordinatorCommit(t *testing.T) {
 		if resolution.Identity.Project == "proj.coordinator" && resolution.Revision != "" {
 			t.Fatalf("semantic input projection retained volatile local source revision %q", resolution.Revision)
 		}
+	}
+}
+
+func TestIndexMaterialRetirementPreservesExplicitAuthority(t *testing.T) {
+	root, _ := d7ProbeCoordinatorRoot(t)
+	store := ProjectRead{Root: root, Federation: ProjectBinding{ProjectID: "proj.local", Resolver: &ArtifactResolver{}}}
+	var source materialSource
+	if err := WithReviewOperationView(store, func(v ProjectRead) { source = materialSourceFor(v) }); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := source.build(); err == nil || err.Error() != "pose: authorized project roots are unavailable for index material" {
+		t.Fatalf("retirement replaced explicit empty authority: %v", err)
 	}
 }

@@ -820,13 +820,14 @@ func TestTransferLockRequiresSharedProjectBindings(t *testing.T) {
 			t.Fatalf("lock error = %v, want %v", err, want)
 		}
 	}
+	lockRoot := func(v ProjectRead) transferLockRoot { return transferCatalogueFor(v).lockRoot(v.Federation.ProjectID) }
 	var held transferLockRoots
 	err := WithGovernanceWriteGuard("test.shared", []ProjectRead{a, b}, func(g []ProjectRead) error {
-		local, peer := transferLockRootFor(g[0]), transferLockRootFor(g[1])
+		local, peer := lockRoot(g[0]), lockRoot(g[1])
 		held = transferLockRoots{"local": local, "peer": peer}
 		check(held, nil)
 		check(transferLockRoots{"local": peer, "peer": local}, ErrGovernanceWriteGuardRootBinding)
-		check(transferLockRoots{"local": local, "peer": transferLockRootFor(b)}, ErrGovernanceWriteGuardRootBinding)
+		check(transferLockRoots{"local": local, "peer": lockRoot(b)}, ErrGovernanceWriteGuardRootBinding)
 		peer.root = local.root
 		check(transferLockRoots{"local": local, "peer": peer}, ErrGovernanceWriteGuardRootBinding)
 		check(held, nil)
@@ -838,7 +839,7 @@ func TestTransferLockRequiresSharedProjectBindings(t *testing.T) {
 	check(held, ErrGovernanceWriteGuardReleased)
 	err = WithGovernanceWriteGuard("test.local", []ProjectRead{a}, func(local []ProjectRead) error {
 		return WithGovernanceWriteGuard("test.peer", []ProjectRead{b}, func(peer []ProjectRead) error {
-			check(transferLockRoots{"local": transferLockRootFor(local[0]), "peer": transferLockRootFor(peer[0])}, ErrGovernanceWriteGuardRootBinding)
+			check(transferLockRoots{"local": lockRoot(local[0]), "peer": lockRoot(peer[0])}, ErrGovernanceWriteGuardRootBinding)
 			return nil
 		})
 	})

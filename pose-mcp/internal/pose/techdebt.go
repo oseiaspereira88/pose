@@ -521,13 +521,15 @@ type debtReader struct {
 }
 
 func debtReaderFor(s ProjectRead) debtReader {
+	specs := Specs(s)
+	roadmaps := Roadmaps(s.Root, s.FS)
 	return debtReader{
-		listSpecs:    Specs(s).List,
-		spec:         Specs(s).Get,
+		listSpecs:    specs.List,
+		spec:         specs.Get,
 		root:         s.Root,
 		files:        FilesOrNative(s.FS),
-		listRoadmaps: Roadmaps(s.Root, s.FS).List,
-		roadmap:      Roadmaps(s.Root, s.FS).Get,
+		listRoadmaps: roadmaps.List,
+		roadmap:      roadmaps.Get,
 		projectState: StateFor(s.Root).ProjectState,
 	}
 }

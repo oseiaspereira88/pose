@@ -42,7 +42,7 @@ func bundleViewInWalk(s ProjectRead, walk proofWalk) bundleInputView {
 		members:    closeoutMembersInWalk(s, walk),
 		settings:   ReviewSettingsFor(s.Root, s.FS),
 		acceptance: func() AcceptanceReader { return acceptanceInWalk(s, walk) },
-		material:   reviewMaterialFor(s),
+		material:   reviewMaterialFor(Evidence(s)),
 		lifecycle:  scopeLifecycleInWalk(s, walk),
 		snapshot:   reviewReaderFor(s.Root, s.FS, s.capture.view, s.Federation).reviewTreeSnapshot,
 		checkout: func() *checkoutObservation {

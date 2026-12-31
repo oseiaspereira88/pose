@@ -251,7 +251,7 @@ func TestNextWorkDispatchClaim(t *testing.T) {
 		t.Fatal(ledger, err)
 	}
 	busy := map[string]bool{}
-	if err := busyReviewReservations(s, busy); err != nil || !busy[c.Scope] {
+	if err := historySource(s).busyReviewReservations(busy); err != nil || !busy[c.Scope] {
 		t.Fatal(busy, err)
 	}
 }

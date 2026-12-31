@@ -303,3 +303,54 @@ func attestationAuthorityFor(s ProjectRead) attestationAuthority {
 }
 
 func verificationFor(s ProjectRead) bundleVerification { return verificationInWalk(s, proofWalk{}) }
+
+func TestBoundCataloguesReopenAfterReview(t *testing.T) {
+	root := t.TempDir()
+	add := func(slug string) {
+		qualifiedFile(t, root, "policy/settings.json", `{"version":"`+slug+`"}`)
+		governanceWrite(t, root, slug+".md", "---\nslug: "+slug+"\nstatus: in-progress\n---\n")
+	}
+	add("first")
+	var check func(string, int)
+	err := WithReviewOperationView(ProjectRead{Root: root}, func(v ProjectRead) {
+		settings := SettingsReader(v)
+		debt := debtReaderFor(v)
+		dependencies := specDependencyReaderFor(v)
+		acceptance := acceptanceCatalogueFor(v)
+		transfer := transferCatalogueFor(v)
+		action := actionSourceFor(v)
+		check = func(slug string, count int) {
+			t.Helper()
+			if raw, present, err := settings.ReadRaw(); err != nil || !present || string(raw) != `{"version":"`+slug+`"}` {
+				t.Fatalf("settings read: %q present=%v err=%v", raw, present, err)
+			}
+			members, present, err := settings.Members()
+			if err != nil || !present || len(members) != count {
+				t.Fatalf("settings members %v, present=%v, err=%v", members, present, err)
+			}
+			statuses, err := dependencies.specStatuses()
+			if err != nil || len(statuses) != count || statuses[slug] != "in-progress" {
+				t.Fatalf("statuses %v, err=%v", statuses, err)
+			}
+			specs, err := debt.listSpecs("", "")
+			if err != nil || len(specs) != count {
+				t.Fatalf("debt list %v, err=%v", specs, err)
+			}
+			for name, get := range map[string]func(string) (*Spec, error){
+				"debt": debt.spec, "dependencies": dependencies.spec,
+				"acceptance": acceptance.spec, "transfer": transfer.specs.Get, "action": action.spec,
+			} {
+				got, err := get(slug)
+				if err != nil || got == nil || got.Slug != slug {
+					t.Fatalf("%s lookup %s: %v %v", name, slug, got, err)
+				}
+			}
+		}
+		check("first", 1)
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	add("second")
+	check("second", 2)
+}

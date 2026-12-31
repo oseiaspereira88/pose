@@ -63,7 +63,17 @@ type materialSource struct {
 }
 
 func materialSourceFor(s ProjectRead) materialSource {
-	return materialSource{root: s.Root, files: FilesOrNative(s.FS), build: func() (IndexFederatedMaterial, error) { return BuildIndexFederatedMaterialIn(s) }}
+	// The source may outlive the operation that supplied its files.
+	return materialSource{
+		root: s.Root, files: FilesOrNative(s.FS),
+		build: func() (IndexFederatedMaterial, error) {
+			current, err := prepareReviewOperationRead(s)
+			if err != nil {
+				return IndexFederatedMaterial{}, err
+			}
+			return BuildIndexFederatedMaterialIn(current)
+		},
+	}
 }
 
 func (source materialSource) digest() (string, bool) {
@@ -89,7 +99,7 @@ func (source materialSource) digest() (string, bool) {
 // covers every input.
 func keptIndexMaterialDigest(source materialSource, binding ProjectBinding) (string, bool) {
 	view, _ := governanceReadViewFromFiles(source.files)
-	if view == nil || view.operation == nil || binding.Resolver == nil {
+	if view == nil || view.operation == nil || binding.Resolver == nil || operationRetired(source.files, nil) {
 		return source.digest()
 	}
 	op := view.operation

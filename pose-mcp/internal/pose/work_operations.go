@@ -56,7 +56,7 @@ func WorkFor[S readInput](input S) WorkPlanner {
 		preview: starts.PreviewStart, start: starts.GetStartRecord,
 		obligations: ObligationsFor(s).ProjectObligations, closeout: Closeouts(s).GetCloseoutState,
 		settings: SettingsReader(s), ready: ReadinessFor(s).SpecReadiness,
-		busy:      func(b map[string]bool) error { return busyReviewReservations(s, b) },
+		busy:      historySource(s).busyReviewReservations,
 		projectID: ProjectFor(s.Root, s.FS).WriteProjectID,
 		claim:     func(item NextWork, agent string) (NextWork, error) { return ClaimNextWork(s, item, agent) },
 		statuses:  specDependencyReaderFor(s).specStatuses,

@@ -80,8 +80,12 @@ func (s Documentation) HasDocsManifest() bool {
 }
 
 func (s Documentation) LoadDocsManifest() (*DocsManifest, error) {
-	path := DocsManifestPath(s.root)
-	raw, err := s.files.ReadFile(path)
+	return loadDocsManifestIn(s.root, s.files)
+}
+
+func loadDocsManifestIn(root string, files Files) (*DocsManifest, error) {
+	path := DocsManifestPath(root)
+	raw, err := files.ReadFile(path)
 	if err != nil {
 		return nil, fmt.Errorf("pose: docs manifest not found at %s (run `pose docs-init`)", path)
 	}

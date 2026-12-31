@@ -223,7 +223,7 @@ func (s ObligationReader) projectObligationsAttempt(q ObligationQuery, attempt i
 	root := s.root
 	premises := view.filesFor("premises")
 	delivery := DeliveryFor(open("falsifiers"))
-	docs := docsProjectionFor(open("docs-review"))
+	docs := docsProjectionFor(root, view.filesFor("docs-review"))
 	capabilities := Capabilities(open("capability-trigger"))
 	release := ReleaseHistory(open("release"))
 	findings := ReviewRecordsFor(s.root, view.filesFor("findings")).ReadReviewAttempts
