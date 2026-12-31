@@ -125,7 +125,7 @@ Nenhum ledger novo. O registro fica na própria spec (D3).
 ## 4. Tasks
 
 ### Planning
-- [ ] Confirmar com o mantenedor as questões abertas em Known gaps
+- [ ] Confirmar com o mantenedor a questão aberta em Known gaps
 - [ ] Rodar `pose assess discover --if-stale --component pose-mcp`
 
 ### Implementation
@@ -172,6 +172,14 @@ Nenhum ledger novo. O registro fica na própria spec (D3).
 - Consequences: o registro é declaração do agente, não prova
 - Falsifier: registro que altere o digest do assunto da revisão
 
+### Decision D4
+- Basis: R7, R9
+- Minimal option: deixar o relatório comparativo para uma spec seguinte
+- Selected option: incluir o relatório nesta entrega
+- Rationale: decisão do mantenedor em 2026-12-31
+- Consequences: a entrega cresce e o piloto já começa com a medição disponível
+- Falsifier: registro de R7 insuficiente para separar os grupos comparados
+
 ## 6. Validation
 
 ### Strategy
@@ -192,10 +200,9 @@ Testes unitários da chave, do roteiro e da leitura do registro. Teste de integr
 
 ### Known gaps
 
-Questões a decidir antes do início:
+Questão a decidir antes do início:
 
 - Specs acumuladas cujas sessões originais terminaram: a passada em sessão nova conta no piloto como autorrevisão ou como grupo separado?
-- O relatório de R9 entra nesta entrega ou em uma spec seguinte?
 
 ## 7. Final Report
 
