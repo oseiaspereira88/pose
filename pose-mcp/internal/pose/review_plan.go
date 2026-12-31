@@ -261,7 +261,7 @@ func (r ReviewPlanner) plan(ref string, applyGate bool) (ReviewPlan, error) {
 	profileRevision := ""
 	if !policy.Enabled {
 		if !baseline.Resolved || !baseline.Policy.Enabled {
-			return ReviewPlan{}, fmt.Errorf("pose: review policy is absent or disabled")
+			return ReviewPlan{}, errReviewPolicyOff
 		}
 		policy, profileRevision = baseline.Policy, baseline.Revision
 	}

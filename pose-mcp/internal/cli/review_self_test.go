@@ -2,6 +2,7 @@ package cli
 
 import (
 	"encoding/json"
+	"os/exec"
 	"path/filepath"
 	"reflect"
 	"strings"
@@ -64,5 +65,26 @@ func TestReviewSelfIsNamedByTheFlowThatAsksForIt(t *testing.T) {
 				}
 			}
 		}
+	}
+}
+
+// R2: the guide follows a qualified reference to the project that owns the
+// spec, and writes in neither. That project has no review policy: the guide
+// says what it cannot list instead of failing the step the workflow asks for.
+func TestReviewSelfFollowsAQualifiedReference(t *testing.T) {
+	self, other, _ := setupTwoProjectPortfolio(t)
+	t.Setenv("POSE_PROJECT_ROOTS", "")
+	writeCloseoutCLIFile(t, other, ".pose/specs/2026-09-21-upstream.md", "---\nslug: upstream\nstatus: in-progress\n---\n\n# Spec: upstream\n\n## 2. Requirements\n- R1: owned elsewhere\n")
+	for _, args := range [][]string{{"add", "--all"}, {"-c", "user.name=t", "-c", "user.email=t@example.invalid", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "upstream"}} {
+		if out, err := exec.Command("git", append([]string{"-C", other}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %s: %v", args, out, err)
+		}
+	}
+	before, _ := hashTree(other, true)
+	if code, out := runPose(t, self, "review", "self", "xref:other-project/spec:upstream"); code != 0 || !strings.Contains(out, "review_self.requirement.R1=owned elsewhere") || !strings.Contains(out, "review policy is absent or disabled") || !strings.Contains(out, "review_self.sweep.") {
+		t.Fatalf("%d %s", code, out)
+	}
+	if after, _ := hashTree(other, true); !reflect.DeepEqual(after, before) {
+		t.Fatal("pose review self wrote to the other project")
 	}
 }

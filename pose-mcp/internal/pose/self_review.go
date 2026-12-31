@@ -7,6 +7,7 @@ package pose
 // declaration: no approval, seal or closeout reads it.
 
 import (
+	"errors"
 	"fmt"
 	"regexp"
 	"sort"
@@ -40,6 +41,9 @@ const (
 	SelfReviewReportSchema = "pose.review.self-report/v1"
 )
 
+// errReviewPolicyOff is a project that asks for no review.
+var errReviewPolicyOff = errors.New("pose: review policy is absent or disabled")
+
 // SelfReviewRecord is one cycle: the passes made before one seal, or before
 // the spec was left waiting for its batch.
 type SelfReviewRecord struct {
@@ -57,14 +61,21 @@ func (r SelfReviewRecord) Line() string {
 		r.At.UTC().Format(time.RFC3339), r.Session, r.Passes, r.Findings, r.Fixed, r.Stop)
 }
 
-var selfReviewLine = regexp.MustCompile(`^\s*[-*]\s*self-review\s*:\s*(.*)$`)
+var selfReviewLine = regexp.MustCompile(`(?i)^\s*[-*]\s*self-review\s*:\s*(.*)$`)
+
+// The headings as the template writes them, a translation after them included.
+var (
+	selfReviewValidation = regexp.MustCompile(`(?i)^##\s+(\d+\.\s*)?validation\b`)
+	selfReviewLog        = regexp.MustCompile(`(?i)^###\s+execution log\b`)
+)
 
 // ParseSelfReviewRecords reads the cycles in the `### Execution log` of a
-// spec's Validation section. A line that opens as a record and is not one is
-// reported and never counted. Fenced blocks are examples and are not read.
+// spec's Validation section. A line there that opens as a record and is not
+// one, and a record written anywhere else, are reported and never counted.
+// Fenced blocks are examples and are not read.
 func ParseSelfReviewRecords(body string) (records []SelfReviewRecord, problems []string) {
-	inLog, fence := false, ""
-	for _, line := range strings.Split(markdownLevelTwoSections(body)["validation"], "\n") {
+	inValidation, inLog, fence := false, false, ""
+	for _, line := range strings.Split(body, "\n") {
 		trimmed := strings.TrimSpace(line)
 		if fence != "" {
 			if strings.HasPrefix(trimmed, fence) {
@@ -76,15 +87,25 @@ func ParseSelfReviewRecords(body string) (records []SelfReviewRecord, problems [
 			fence = trimmed[:3]
 			continue
 		}
-		if strings.HasPrefix(trimmed, "### ") {
-			inLog = strings.EqualFold(strings.TrimSpace(strings.TrimPrefix(trimmed, "### ")), "execution log")
+		if strings.HasPrefix(line, "## ") {
+			inValidation, inLog = selfReviewValidation.MatchString(line), false
+			continue
+		}
+		if strings.HasPrefix(line, "### ") {
+			inLog = inValidation && selfReviewLog.MatchString(line)
 			continue
 		}
 		match := selfReviewLine.FindStringSubmatch(line)
-		if !inLog || match == nil {
+		if match == nil {
 			continue
 		}
 		record, err := parseSelfReviewFields(match[1])
+		if !inLog {
+			if err == nil {
+				problems = append(problems, fmt.Sprintf("self-review record %q is outside the Execution log and is not counted", quoteLedgerText(trimmed)))
+			}
+			continue
+		}
 		if err != nil {
 			problems = append(problems, fmt.Sprintf("self-review record %q: %v", quoteLedgerText(trimmed), err))
 			continue
@@ -174,7 +195,7 @@ type SelfReviewGuide struct {
 	Scope  string `json:"scope"`
 	// Mode is review.self_review as this project resolves it.
 	Mode string `json:"mode"`
-	// Round is the delegated round the next seal opens.
+	// Round is the delegated round the next seal opens; 0 without a policy.
 	Round        int                 `json:"round"`
 	Requirements []SelfReviewItem    `json:"requirements"`
 	Criteria     []SelfReviewItem    `json:"criteria"`
@@ -202,7 +223,7 @@ var selfReviewSteps = []string{
 	"Fix what is worth fixing now, validate again and make another pass over the fix and what it affects.",
 	"Stop as clean after one pass over the whole spec that finds nothing worth fixing.",
 	"Stop as stalled when a finding returns after its fix, or two passes in a row leave as many findings open; then show the person what is stuck.",
-	"Add the record line, with its values, to the spec's Execution log. It prepares the separate review and never replaces it.",
+	"Add the record line, with its values, to `### Execution log`, under the spec's Validation. It prepares the separate review and never replaces it.",
 }
 
 // SelfReviews reads the guide of a pass and the comparison of what followed.
@@ -252,17 +273,24 @@ func (s SelfReviews) Guide(ref string, now time.Time) (SelfReviewGuide, error) {
 		return SelfReviewGuide{}, err
 	}
 	bundle, err := s.prepare(scope.String())
-	if err != nil {
+	// The workflows ask for the pass by default, so a project without a review
+	// policy still gets what does not come from a review plan.
+	planless := errors.Is(err, errReviewPolicyOff)
+	if err != nil && !planless {
 		return SelfReviewGuide{}, err
 	}
-	round, err := s.roundOf(bundle)
-	if err != nil {
-		return SelfReviewGuide{}, err
+	var round ReviewRound
+	blockers := []string{}
+	if !planless {
+		if round, err = s.roundOf(bundle); err != nil {
+			return SelfReviewGuide{}, err
+		}
+		blockers = append(append(blockers, bundle.Blockers...), s.readiness(bundle)...)
 	}
 	guide := SelfReviewGuide{Schema: SelfReviewGuideSchema, Scope: scope.String(), Mode: mode.Value, Round: round.Number,
 		Requirements: selfReviewRequirements(spec.Body), Criteria: []SelfReviewItem{}, Files: []string{},
 		OpenFindings: append([]ReviewOpenFinding{}, round.Open...), Sweeps: selfReviewSweeps, Steps: selfReviewSteps,
-		SealBlockers: append([]string{}, uniqueSorted(append(append([]string{}, bundle.Blockers...), s.readiness(bundle)...))...),
+		SealBlockers: append([]string{}, uniqueSorted(blockers)...),
 		Warnings:     append([]string{}, bundle.Warnings...),
 		RecordLine:   SelfReviewRecord{At: now, Session: SelfReviewSessionUnknown, Passes: 1, Stop: SelfReviewStopClean}.Line()}
 	for _, c := range bundle.Payload.Plan.Criteria {
@@ -272,10 +300,14 @@ func (s SelfReviews) Guide(ref string, now time.Time) (SelfReviewGuide, error) {
 		guide.Files = append(guide.Files, entryPath(e))
 	}
 	guide.Files = append([]string{}, uniqueSorted(guide.Files)...)
+	_, malformed := ParseSelfReviewRecords(spec.Body)
+	guide.Warnings = append(guide.Warnings, malformed...)
 	if round.Broken != "" {
 		guide.Warnings = append(guide.Warnings, round.Broken)
 	}
-	if len(guide.Files) == 0 {
+	if planless {
+		guide.Warnings = append(guide.Warnings, "review policy is absent or disabled: the guide has no criteria, files or seal blockers; take the files from the diff")
+	} else if len(guide.Files) == 0 {
 		guide.Warnings = append(guide.Warnings, "no committed change is attributed to this spec yet: commit it with the POSE-Spec trailer and run `pose index`")
 	}
 	return guide, nil

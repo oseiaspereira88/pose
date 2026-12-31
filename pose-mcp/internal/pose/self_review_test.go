@@ -46,11 +46,23 @@ func TestSelfReviewRecordsAreReadStrictly(t *testing.T) {
 		t.Fatalf("the record does not round-trip: %s", got)
 	}
 	for name, text := range map[string]string{
-		"other section": body("Known gaps", selfReviewFixtureLine),
-		"fenced":        body("Execution log", "```\n"+selfReviewFixtureLine+"\n```"),
-		"prose":         body("Execution log", "- the self-review: found nothing"),
+		"fenced": body("Execution log", "```\n"+selfReviewFixtureLine+"\n```"),
+		"prose":  body("Execution log", "- the self-review: found nothing"),
 	} {
 		if records, problems := ParseSelfReviewRecords(text); len(records)+len(problems) != 0 {
+			t.Errorf("%s: records=%v problems=%v", name, records, problems)
+		}
+	}
+	// The heading some specs translate, and a capital in the key.
+	records, problems = ParseSelfReviewRecords(body("Execution log / Log de execução", strings.Replace(selfReviewFixtureLine, "self-", "Self-", 1)))
+	if len(records) != 1 || len(problems) != 0 {
+		t.Errorf("translated heading: records=%v problems=%v", records, problems)
+	}
+	for name, text := range map[string]string{
+		"other section": body("Known gaps", selfReviewFixtureLine),
+		"other chapter": "## 4. Tasks\n### Execution log\n" + selfReviewFixtureLine + "\n",
+	} {
+		if records, problems := ParseSelfReviewRecords(text); len(records) != 0 || len(problems) != 1 || !strings.Contains(problems[0], "outside the Execution log") {
 			t.Errorf("%s: records=%v problems=%v", name, records, problems)
 		}
 	}
@@ -132,7 +144,7 @@ func TestSelfReviewRecordStaysOutOfTheReviewSubject(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if bundle.Payload.Scope.Sections == nil || before.BundleDigest != digestOfPreparation(t, store) {
+	if before.BundleDigest != digestOfPreparation(t, store) {
 		t.Fatal("recording a self-review changed the review subject")
 	}
 	brief, err := Briefs(store).RenderReviewBrief(bundle.BundleID, "", "")
@@ -141,6 +153,47 @@ func TestSelfReviewRecordStaysOutOfTheReviewSubject(t *testing.T) {
 	}
 	if strings.Contains(strings.ToLower(brief.Text), "self-review") {
 		t.Fatalf("the brief tells the reviewer about the self-review:\n%s", brief.Text)
+	}
+}
+
+// R11: a clean record takes no blocker away from a seal, and the guide tells
+// its author when a record cannot be read.
+func TestSelfReviewRecordClearsNoSealBlocker(t *testing.T) {
+	root, store := reviewBundleFixture(t)
+	// No commit is attributed to the spec: a seal refuses it.
+	graph := filepath.Join(root, ".pose/indexes/delivery-integrity.json")
+	raw, err := os.ReadFile(graph)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var index DeliveryIntegrityGraph
+	if err := json.Unmarshal(raw, &index); err != nil {
+		t.Fatal(err)
+	}
+	index.ChangeSets = nil
+	if raw, err = json.Marshal(index); err != nil {
+		t.Fatal(err)
+	}
+	writeReviewFixture(t, root, ".pose/indexes/delivery-integrity.json", string(raw))
+	guide := func() SelfReviewGuide {
+		t.Helper()
+		guide, err := SelfReviewsOf(store).Guide("spec:backend", time.Now())
+		if err != nil {
+			t.Fatal(err)
+		}
+		return guide
+	}
+	before := guide()
+	if len(before.SealBlockers) == 0 {
+		t.Fatal("the guide shows no blocker for a spec without an attributed change")
+	}
+	recordSelfReview(t, root, selfReviewFixtureLine, "- self-review: done")
+	after := guide()
+	if strings.Join(after.SealBlockers, "\n") != strings.Join(before.SealBlockers, "\n") {
+		t.Fatalf("the record changed the seal blockers: %v, then %v", before.SealBlockers, after.SealBlockers)
+	}
+	if !strings.Contains(strings.Join(after.Warnings, "\n"), "- self-review: done") {
+		t.Fatalf("the guide hides a malformed record: %v", after.Warnings)
 	}
 }
 

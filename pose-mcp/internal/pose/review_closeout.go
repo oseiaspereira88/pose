@@ -1095,7 +1095,7 @@ func (s ReviewSettings) ReviewProfileForScope(ref string) (ReviewProfile, error)
 		return ReviewProfile{}, err
 	}
 	if !policy.Enabled {
-		return ReviewProfile{}, fmt.Errorf("pose: review policy is absent or disabled")
+		return ReviewProfile{}, errReviewPolicyOff
 	}
 	profileRef := policy.Profiles[scope.Kind]
 	if profileRef == "" {
