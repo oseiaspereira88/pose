@@ -346,6 +346,13 @@
           "evidenceClass": "integration"
         },
         {
+          "name": "storage-operational-residue-integration",
+          "program": "go",
+          "args": ["test", "./internal/pose", "./internal/cli", "-run", "^TestStorageResidue|^TestCheckpointServiceRejectsReleasedGuard|^TestSupervisorLog|^TestValidationScratch|^TestStorageCleanup|^TestStorageReadOnlyCLI|^TestStorageInventoryCensus|^TestActivityRotation|^TestActivityRefusesAliasedGeneration|^TestActivityEventsAreStable|^TestConcurrentActivityWriters|^TestAnOvergrownJournal|^TestAPartialTail|^TestMaintenanceDiagnostic|^TestAFreeLock|^TestAResumableRun|^TestAContinuedRoundKeeps|^TestAnActiveDelegationKeeps|^TestAnUnconfirmedTerminationKeeps|^TestAnotherProjectsActiveRun|^TestARuntimeLockDecides|^TestAReplacedLockFile|^TestAFailedPublishNames|^TestReviewPrivatePlacement", "-count=1"],
+          "severity": "required",
+          "evidenceClass": "integration"
+        },
+        {
           "name": "storage-cleanup-safety",
           "program": "go",
           "args": ["test", "./internal/pose", "./internal/cli", "-run", "^TestStorageCleanup", "-count=1"],

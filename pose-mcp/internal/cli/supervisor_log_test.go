@@ -126,3 +126,50 @@ func TestSupervisorLogReplacedWhileBuffered(t *testing.T) {
 		}
 	}
 }
+
+func TestSupervisorLogExactLimit(t *testing.T) {
+	for _, size := range []int{supervisorLogLimit - 1, supervisorLogLimit, supervisorLogLimit + 1} {
+		dir := t.TempDir()
+		t.Setenv(delegateHandback, filepath.Join(dir, "one.handback"))
+		name := filepath.Join(dir, "one.log")
+		f, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		l := ownedSupervisorLog(f, f)
+		data := bytes.Repeat([]byte("abCDE123"), size/8+1)[:size]
+		for start := 0; start < size; start += 7919 {
+			if _, err := l.Write(data[start:min(start+7919, size)]); err != nil {
+				t.Fatal(err)
+			}
+		}
+		l.finish()
+		got, err := os.ReadFile(name)
+		want := data
+		if size > supervisorLogLimit {
+			want = append(append(bytes.Clone(data[:supervisorLogLimit/2]), supervisorGap...), data[size-supervisorLogLimit/2+len(supervisorGap):]...)
+		}
+		if err != nil || !bytes.Equal(got, want) {
+			t.Errorf("size %d inconsistent rotation %d %v", size, len(got), err)
+		}
+	}
+}
+
+func TestSupervisorLogNoUnsafeFallback(t *testing.T) {
+	dir := t.TempDir()
+	t.Setenv(delegateHandback, filepath.Join(dir, "one.handback"))
+	name := filepath.Join(dir, "one.log")
+	f, err := os.OpenFile(name, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0600)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	if err := os.Link(name, name+".other"); err != nil {
+		t.Fatal(err)
+	}
+	cmdDelegate(dir, []string{"unknown-private-command"}, f, f)
+	if st, err := f.Stat(); err != nil || st.Size() != 0 {
+		t.Fatal("wrote unowned log", st, err)
+	}
+}

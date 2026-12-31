@@ -122,6 +122,67 @@ func (s ActivityWriter) recordActivityAt(kind, spec, at string, payload map[stri
 	return nil
 }
 
+// Called under the journal lock. Check both ends of a rotation before
+// replacing a generation. An overgrown file is retained for inspection.
+func prepareActivityGeneration(path string, length int) error {
+	info, err := os.Lstat(path)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if !info.Mode().IsRegular() || extraHardLinks(info) || !FileOwnedByCurrentUser(info) {
+		return errors.New("unsafe activity generation")
+	}
+	if info.Size() < activityJournalMaxBytes-int64(length) {
+		return nil
+	}
+	f, err := openActivityFile(path, os.O_RDONLY, 0)
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+	if err := activityFileIsChecked(f, path); err != nil {
+		return err
+	}
+	if !ExclusiveResidueFile(f) {
+		return errors.New("unowned activity generation")
+	}
+	if info.Size() == activityJournalMaxBytes-int64(length) {
+		if info.Size() == 0 {
+			return nil
+		}
+		var last [1]byte
+		if _, err := f.ReadAt(last[:], info.Size()-1); err != nil {
+			return err
+		}
+		if last[0] == '\n' {
+			return nil
+		}
+	}
+	dest := path + ".1"
+	if info.Size() > activityReadMaxBytes {
+		dest = path + ".overgrown"
+	}
+	if old, err := os.Lstat(dest); err == nil {
+		if dest != path+".1" || !old.Mode().IsRegular() || old.Size() > activityReadMaxBytes {
+			return errors.New("protected prior activity generation")
+		}
+		prior, err := openActivityFile(dest, os.O_RDONLY, 0)
+		if err != nil {
+			return err
+		}
+		defer prior.Close()
+		if activityFileIsChecked(prior, dest) != nil || !ExclusiveResidueFile(prior) {
+			return errors.New("shared prior activity generation")
+		}
+	} else if !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	return os.Rename(path, dest)
+}
+
 // appendActivityLine appends one line under the journal lock, rotating the
 // journal to one older generation when the line would pass the bound (R3).
 // The append is bound to the regular file it checked (batch round 19, J02,
@@ -132,26 +193,10 @@ func appendActivityLine(path string, line []byte) error {
 		return err
 	}
 	defer release()
-	if info, err := os.Lstat(path); err == nil {
-		if !info.Mode().IsRegular() || extraHardLinks(info) {
-			return fmt.Errorf("%s is not a regular file with a single name", filepath.Base(path))
-		}
-		switch {
-		case info.Size() > activityReadMaxBytes:
-			// A generation past what the writer leaves is not one it
-			// wrote, and a reader refuses it whole: it is set aside under
-			// its own name, kept for inspection and never read, instead of
-			// being promoted to the older generation (batch round 21,
-			// AJ302).
-			if err := os.Rename(path, path+".overgrown"); err != nil {
-				return err
-			}
-		case info.Size()+int64(len(line)) > activityJournalMaxBytes:
-			if err := os.Rename(path, path+".1"); err != nil {
-				return err
-			}
-		}
-	} else if !errors.Is(err, fs.ErrNotExist) {
+	if len(line) > activityJournalMaxBytes {
+		return errors.New("activity line exceeds generation limit")
+	}
+	if err := prepareActivityGeneration(path, len(line)); err != nil {
 		return err
 	}
 	f, err := openActivityFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o600)
@@ -165,7 +210,12 @@ func appendActivityLine(path string, line []byte) error {
 	// A partial append left a tail without its newline: the line starts on
 	// a fresh one, so the tail stays one unreadable record and this one is
 	// read (batch round 22, AJ4Tail).
-	if info, err := f.Stat(); err == nil && info.Size() > 0 {
+	info, err := f.Stat()
+	if err != nil || !ExclusiveResidueFile(f) {
+		_ = f.Close()
+		return errors.New("unverified activity writer")
+	}
+	if info.Size() > 0 {
 		last := make([]byte, 1)
 		if _, err := f.ReadAt(last, info.Size()-1); err != nil {
 			_ = f.Close()
@@ -178,6 +228,10 @@ func appendActivityLine(path string, line []byte) error {
 	if err := activityFileIsChecked(f, path); err != nil {
 		_ = f.Close()
 		return err
+	}
+	if info.Size() > activityJournalMaxBytes-int64(len(line)) {
+		_ = f.Close()
+		return errors.New("activity generation changed during append")
 	}
 	_, werr := f.Write(line)
 	cerr := f.Close()

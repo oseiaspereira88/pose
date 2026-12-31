@@ -81,3 +81,18 @@ func TestAStopWhoseCheckpointCannotBeRemovedSaysSo(t *testing.T) {
 		t.Fatalf("the result claims a state it is not in: %q %+v", out.NextAction, out.Unconfirmed)
 	}
 }
+
+func TestStorageResidueUnstableStopPreservesSharedRecord(t *testing.T) {
+	root := reviewBundleCLIFixture(t)
+	store := posemodel.Store{Root: root}
+	checkpoint := filepath.Join(root, ".pose/closeout-plans/spec-bundle.json")
+	mustWrite(t, checkpoint, `{"schema_version":1,"scope":"spec:bundle","started_at":"2026-11-08T00:00:00Z","plan_digest":"sha256:old","completed":["context"]}`)
+	if err := os.Link(checkpoint, checkpoint+".shared"); err != nil {
+		t.Fatal(err)
+	}
+	result := posemodel.NewOperationResult("close.apply", "spec:bundle")
+	out := stopOnUnstableInputs(posemodel.Checkpoints(store), "spec:bundle", "resume", &result, posemodel.CloseoutStepVerify, "unstable")
+	if _, err := os.Stat(checkpoint); err != nil || len(out.Unconfirmed) != 1 || strings.Contains(out.NextAction, "by hand") {
+		t.Fatal(out, err)
+	}
+}

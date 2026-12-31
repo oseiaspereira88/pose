@@ -255,7 +255,7 @@ func (r *MaintenanceRound) Finish(result *AutoCleanup) {
 		result.Note += " maintenance incomplete: " + r.report.Partial
 	}
 	raw, err := json.Marshal(r.report)
-	if err != nil || PublishIn(r.cache, maintenanceState, raw, 0600) != nil {
+	if err != nil || publishResidueDiagnostic(r.cache, maintenanceState, raw, nil) != nil {
 		result.Note += " maintenance diagnostic unavailable"
 	}
 }

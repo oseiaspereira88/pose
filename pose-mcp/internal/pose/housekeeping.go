@@ -429,6 +429,8 @@ func scanMaintenance(root, dir string, retentionHours int, now time.Time, round 
 			}
 			if why := legacyRuntimeInUse(root, path, active); why != "" {
 				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, why
+			} else if pendingRuntimeContinuation(path) {
+				entry.Decision, entry.Basis, entry.Reason = LeftoverKeep, LeftoverBasisOwner, "a review continuation is pending or cannot be verified"
 			}
 		}
 		// A run whose owner ended may have been interrupted resumably: its
@@ -562,6 +564,50 @@ func legacyRuntimeInUse(root, path string, active map[string]bool) string {
 		return "in use: an active delegation of its project names its run"
 	}
 	return ""
+}
+
+// A continuation claim outlives ordinary retention until its result is
+// confirmed. Check all runs sharing this runtime, including later rounds
+// whose attempt ID would otherwise point at a different directory.
+func pendingRuntimeContinuation(runtime string) bool {
+	owner, state := readRuntimeOwner(runtime)
+	if state != ownerValid || owner.Worktree == "" {
+		return true
+	}
+	project := owner.Worktree
+	dir, err := OpenInstanceDir(project, InstanceRel(project, reviewContinuationsDir), false)
+	if errors.Is(err, fs.ErrNotExist) {
+		return false
+	}
+	if err != nil {
+		return true
+	}
+	defer dir.Close()
+	// The record inventory verifies the predecessor and receipt bindings.
+	// Transcripts and private session contents are not needed here.
+	runs, lost, err := ReviewRuns(Store{Root: project}).reviewRunRecords()
+	if err != nil || len(lost) > 0 {
+		return true
+	}
+	name := leftoverRunName(filepath.Base(runtime))
+	for _, run := range runs {
+		path, ok := reviewRunRuntimeDirPath(runtimeSourceOf(run))
+		if !ok || filepath.Base(path) != name {
+			continue
+		}
+		claim, err := dir.Lstat(run.RunID + ".json")
+		if errors.Is(err, fs.ErrNotExist) {
+			continue
+		}
+		if err != nil || !claim.Mode().IsRegular() {
+			return true
+		}
+		receipt, err := dir.Lstat(run.RunID + ".result.json")
+		if err != nil || !receipt.Mode().IsRegular() {
+			return true
+		}
+	}
+	return false
 }
 
 // resumableRuntimeKept says why a review runtime whose owner ended is kept
@@ -731,7 +777,12 @@ func decideLeftover(path string, info fs.FileInfo, retentionHours int, now time.
 			// before the collection in the same process).
 			self := currentStartLockOwner("", "", "")
 			ownedHere := owner.PID == self.PID && owner.Host == self.Host && owner.BootID == self.BootID && owner.PIDNamespace == self.PIDNamespace && owner.ProcessStart == self.ProcessStart
-			if liveness, detail := probeRuntimeOwner(owner); liveness != LockOwnerDead && !ownedHere {
+			// Matching PID and hostname alone cannot override an unknown
+			// machine, boot or namespace. Only a confirmed live self can
+			// use the in-process lock registry as proof of release.
+			liveness, detail := probeRuntimeOwner(owner)
+			ownedHere = ownedHere && liveness == LockOwnerActive
+			if liveness != LockOwnerDead && !ownedHere {
 				return LeftoverKeep, LeftoverBasisOwner, "its runtime lock is free but its owner is not proven gone (" + detail + "); remove it by hand once no run uses it"
 			}
 			// This process's own run counts as ended only once its hold
@@ -1233,6 +1284,11 @@ func removeScannedLeftover(scanDir string, entry Leftover, how LeftoverRemoval, 
 		}
 	}
 	defer release()
+	// A scan is not a lease. A resume may have claimed the session in
+	// its project without changing any file in the runtime tree.
+	if leftoverFamilyOf(filepath.Base(entry.Path)) == "review-runtime" && pendingRuntimeContinuation(entry.Path) {
+		return errors.New("review continuation pending or unverified")
+	}
 	suffix := how.Suffix
 	if suffix == "" {
 		var b [6]byte

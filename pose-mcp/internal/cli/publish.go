@@ -741,7 +741,7 @@ func (v *validationScratch) segment(i int) string {
 
 func (v *validationScratch) sealSegment() error {
 	info, err := v.file.Stat()
-	if err == nil && !posemodel.ExclusiveResidueFile(v.file) {
+	if err == nil && (info.Mode().Perm()&0077 != 0 || !posemodel.ExclusiveResidueFile(v.file)) {
 		err = os.ErrPermission
 	}
 	err = errors.Join(err, v.file.Sync(), v.file.Close())
@@ -802,7 +802,7 @@ func (v *validationScratch) ownedPart(name string, expected os.FileInfo) bool {
 		return false
 	}
 	defer f.Close()
-	return os.SameFile(current, expected) && current.Size() == expected.Size() && current.ModTime() == expected.ModTime() && posemodel.ExclusiveResidueFile(f)
+	return current.Mode().Perm()&0077 == 0 && os.SameFile(current, expected) && current.Size() == expected.Size() && current.ModTime() == expected.ModTime() && posemodel.ExclusiveResidueFile(f)
 }
 
 func (v *validationScratch) finish(failed bool) string {

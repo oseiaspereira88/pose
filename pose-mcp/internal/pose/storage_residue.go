@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"os"
 	"path/filepath"
 	"strings"
 )
@@ -124,6 +126,22 @@ func clearOwnedCheckpointChecked(s CheckpointService, expected CloseoutCheckpoin
 		if !sameCheckpoint(read, expected) || !checkpointReferencesMatch(g.root, expected) {
 			return fmt.Errorf("checkpoint ownership or references changed")
 		}
+		// Hold the original object through terminal verification. Comparing
+		// decoded records alone cannot distinguish an identical replacement.
+		name := closeoutCheckpointPath(g.root, expected.Scope)
+		dir, err := OpenInstanceDir(g.root, InstanceRel(g.root, closeoutCheckpointDir), false)
+		if err != nil {
+			return ErrInstanceFileChanged
+		}
+		defer dir.Close()
+		held, original, ok, err := OpenRegularIn(dir, filepath.Base(name), maxCloseoutCheckpointBytes)
+		if err != nil || !ok {
+			return ErrInstanceFileChanged
+		}
+		defer held.Close()
+		if !ExclusiveResidueFile(held) {
+			return ErrInstanceFileChanged
+		}
 		plan, err := g.plan(expected.Scope)
 		if err != nil {
 			return err
@@ -139,6 +157,42 @@ func clearOwnedCheckpointChecked(s CheckpointService, expected CloseoutCheckpoin
 		if !checkpointReferencesMatch(g.root, expected) || !sameCheckpoint(inspectCloseoutCheckpoint(g.root, expected.Scope, true), expected) {
 			return ErrInstanceFileChanged
 		}
+		current, err := os.Lstat(name)
+		if err != nil || !os.SameFile(original, current) || !ExclusiveResidueFile(held) {
+			return ErrInstanceFileChanged
+		}
 		return clearCloseoutCheckpoint(g.root, g.files, expected.Scope)
 	})
+}
+
+// PublishCleanupDiagnostic replaces the one bounded record. A delayed
+// completion may only replace its own start, never another operation.
+func PublishCleanupDiagnostic(cache *os.Root, data, started []byte) error {
+	return publishResidueDiagnostic(cache, "storage-cleanup-last.json", data, started)
+}
+
+func publishResidueDiagnostic(cache *os.Root, name string, data, expected []byte) error {
+	const limit = 4096
+	if len(data) > limit {
+		return ErrInstanceFileChanged
+	}
+	f, info, ok, err := OpenRegularIn(cache, name, limit)
+	if err != nil {
+		return err
+	}
+	var prior []byte
+	if ok {
+		defer f.Close()
+		if !ExclusiveResidueFile(f) || info.Mode().Perm()&0077 != 0 {
+			return ErrInstanceFileChanged
+		}
+		prior, err = io.ReadAll(io.LimitReader(f, limit+1))
+		if err != nil || int64(len(prior)) != info.Size() || !json.Valid(prior) {
+			return ErrInstanceFileChanged
+		}
+	}
+	if expected != nil && (!ok || !bytes.Equal(expected, prior)) {
+		return ErrInstanceFileChanged
+	}
+	return PublishInExpecting(cache, name, data, 0600, ExpectBytes(prior, ok))
 }
