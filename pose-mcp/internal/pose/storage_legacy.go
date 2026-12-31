@@ -190,7 +190,7 @@ func (s *storageScan) observeResultLinks(raw []byte, rel string) {
 				x = strings.ToLower(x)
 			case len(x) == 64 && isLowerHex(x) && strings.HasSuffix(key, "sha256"):
 				x = "sha256:" + x
-			case strings.HasPrefix(x, ".pose/results/") || strings.HasPrefix(x, ".pose/delivery/results/"):
+			case strings.HasPrefix(x, ".pose/") && strings.HasPrefix(LayoutV1Path(x), ".pose/results/"):
 				if path.Clean(x) != x || strings.ContainsAny(x, "\\\x00\r\n") {
 					return
 				}
