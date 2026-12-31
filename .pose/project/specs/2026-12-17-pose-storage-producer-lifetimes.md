@@ -144,6 +144,8 @@ Separação de saídas da validação, promoção verificada, plano de disposiç
 
 ### Execution log
 
+2026-12-31 · R1, runner externo. A verificação de higiene detectou uma alocação temporária sem o helper da suíte. O runner agora prepara a lista em um subdiretório privado do mesmo filesystem e isola os traps em um subshell. A publicação não sobrescreve uma lista existente. Passaram a verificação de higiene, a leitura da lista em três repetições e a integração da 11.08 com detecção de corridas.
+
 2026-12-31 · R1, qualificação complementar. A matriz apontou a redução de sete impressões diretas da CLI, a substituição de um link no destino dos eventos ao vivo e uma condição de corrida ao informar a indisponibilidade do diretório privado do supervisor. As cinco contagens de referência foram reduzidas. A criação exclusiva no diretório conferido preserva o alvo do link e recusa uma segunda escrita sobre fluxo regular. O supervisor conserva a recusa de acesso quando o subdiretório ainda não existe. Os três testes de concorrência, link e ciclo do fluxo passaram em 100 repetições com `-race`. A diferença de duas chamadas Git no teste de desempenho foi reproduzida com `GIT_ATTR_NOSYSTEM=1` e desapareceu no ambiente padrão, sem alterar a expectativa.
 
 2026-12-31 · Continuidade 16, somente R1. O contrato da operação registra classe, produtor, tamanho em bytes, conclusão e recuperação em memória. Em JSONL, o tamanho cobre uma linha com LF. A confirmação descreve a gravação, independentemente do veredito. Falha de escrita ou fechamento exige inspeção antes de repetir um acréscimo. Interrupção não concede autoridade de coleta. Sem arquivos auxiliares de metadados, migração, mudança de schema ou adesão obrigatória.

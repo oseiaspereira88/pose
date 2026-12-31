@@ -202,6 +202,7 @@ func TestStorageProducerExternalListing(t *testing.T) {
 	run := func() {
 		cmd := exec.Command("bash", "-c", `set -eu
  record="$1"
+ ROOT=../../..
  go(){ printf 'TestA\nok  \tfixture/pkg\t0.01s\n'; }
  record_listing() {`+body+"\n}\nrecord_listing '' .*", "test", path)
 		if raw, err := cmd.CombinedOutput(); err != nil {

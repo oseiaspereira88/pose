@@ -47,15 +47,28 @@ record_listing() {
   listing="$(go test -list "$@" 2>/dev/null)" || return 0
   # A failed write leaves no usable record. A collision belongs to
   # another invocation, even when the other writer has already exited.
-  staged="$(mktemp "${record}.XXXXXXXX")" || return 0
-  {
-    printf '%s\n' 'pose-validate-test-record 1'
-    if [ -n "$shard" ]; then
-      printf 'shard %s\n' "$shard"
-    fi
-    printf '%s\n' "$listing"
-  } > "$staged" 2>/dev/null && ln "$staged" "$record" 2>/dev/null || true
-  rm -f "$staged" || true
+  (
+    # Keep traps local to this listing. The runner can publish several
+    # slices and must leave the validation process's record in place.
+    umask 077
+    source "$ROOT/tests/lib/tempdir.sh" || exit 0
+    TMPDIR="$(dirname "$record")" || exit 0
+    export TMPDIR
+    pose_test_tmp_init
+    [ -n "$POSE_TEST_TMP" ] || exit 0
+    staged="$POSE_TEST_TMP/listing"
+    {
+      printf '%s\n' 'pose-validate-test-record 1'
+      if [ -n "$shard" ]; then
+        printf 'shard %s\n' "$shard"
+      fi
+      printf '%s\n' "$listing"
+    } > "$staged" || exit 0
+    [ ! -e "$record" ] && [ ! -L "$record" ] || exit 0
+    ln "$staged" "$record" 2>/dev/null || exit 0
+    # Unlink before the helper restores access to its private tree.
+    rm -f "$staged"
+  ) || true
 }
 
 # run_selected runs go test and fails when the selection ran no test.
