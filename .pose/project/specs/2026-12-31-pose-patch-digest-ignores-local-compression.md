@@ -35,7 +35,7 @@ O que foi observado:
 
 - As identidades publicadas não mudam. Selos, atestações e specs encerradas as citam (ADR `2026-12-06-patch-rendering-full-index`).
 - Uma nova forma de renderizar recebe uma nova versão. `show/2` e `show/3` continuam legíveis.
-- A mudança altera uma decisão de ADR e exige ADR própria antes da implementação.
+- A mudança altera uma decisão de ADR e tem ADR própria, `2026-12-31-binary-patches-named-by-blob`.
 
 ### Non-goals
 
@@ -77,10 +77,11 @@ Renderização e verificação de patches na CLI, ADR e manual.
 Lista prevista. Ajustar antes do início funcional.
 
 - created: .pose/project/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md
+- created: .pose/project/adr/2026-12-31-binary-patches-named-by-blob.md
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - created: pose-mcp/internal/cli/patch_digest_compression_test.go
 
-A ADR, o fragmento de changelog e os trechos de `POSE.md` com suas cópias entram na lista quando a decisão D2 for tomada.
+O fragmento de changelog e os trechos de `POSE.md` com suas cópias entram na lista quando o texto for definido.
 
 ### Delivery targets
 
@@ -102,7 +103,7 @@ Nenhuma migração. Conjuntos novos usam `show/4` e os publicados mantêm sua ve
 
 ### Planning
 - [ ] Rodar `pose index --no-reuse` na máquina que publicou o digest e registrar R1
-- [ ] Decidir D2 e escrever a ADR
+- [x] Decidir D2 e escrever a ADR
 
 ### Implementation
 - [ ] Criar a renderização `show/4` (R2, R8)
@@ -132,8 +133,8 @@ Nenhuma migração. Conjuntos novos usam `show/4` e os publicados mantêm sua ve
 ### Decision D2
 - Basis: R4, R5, R7
 - Minimal option: manter a recusa e exigir a indexação na máquina que publicou
-- Selected option: proposta, a confirmar pelo mantenedor: manter o digest publicado com aviso de não verificado
-- Rationale: os nomes dos commits já fixam o conteúdo, e a ADR atual faz o mesmo com `show/2`
+- Selected option: manter o digest publicado com aviso de não verificado
+- Rationale: decisão do mantenedor em 2026-12-31; os nomes dos commits já fixam o conteúdo, e a ADR atual faz o mesmo com `show/2`
 - Consequences: muda a decisão 5 da ADR atual para um caso delimitado
 - Falsifier: um conjunto adulterado que passe com aviso e chegue a um selo ou fechamento
 
