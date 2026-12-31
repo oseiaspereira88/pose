@@ -1,0 +1,206 @@
+---
+slug: pose-implementer-self-review
+status: draft
+created_at: 2026-12-31
+completed_at:
+supersedes:
+depends_on:
+remediates:
+priority:
+components: pose-mcp
+task_type: feature
+surface: standard
+delivers: capability:implementer-self-review
+---
+
+# Spec: O implementador revisa o próprio trabalho antes da revisão independente
+
+## 1. Intent
+
+### Goal
+
+Orientar o agente implementador a revisar a própria implementação contra cada requisito e critério, corrigir o que encontrar e repetir até uma passada completa ficar limpa, antes de selar e a cada correção pedida pela revisão independente. O comportamento é uma configuração ligada por padrão.
+
+### Business value
+
+Reduzir as rodadas independentes gastas com pontos que o próprio implementador resolveria. Levantamento de 2026-12-31 em `.pose/evidence/spec`, nas 138 specs com atestação ligada a uma execução delegada:
+
+| Medida | Valor |
+|---|---:|
+| Primeira rodada com pedido de mudanças | 99 de 138 (72%) |
+| Rodadas até a aprovação | mediana 3, média 5,8, máximo 45 |
+| Rodadas com pedido de mudanças | 711, das quais 612 (86%) após a primeira |
+| Tempo de revisor nessas 711 rodadas | cerca de 104 h de 143 h |
+
+A maior parte do custo vem depois da primeira correção, por isso o ciclo também vale para as correções. Os dados não dizem quantas rodadas seriam evitadas. A amostra só tem specs que terminaram aprovadas.
+
+### Constraints
+
+- A autorrevisão é preparação. Não aprova, não gera atestação e não altera o piso de independência de `review.json`.
+- A chave fica em `pose settings` porque não muda o veredito de nenhum gate, conforme a ADR `2026-12-27-settings-and-policy-boundaries`.
+- O acúmulo de specs à espera de revisão independente é proposital. Esta spec não muda `gates.mode` nem o despacho.
+
+### Non-goals
+
+- Exigir autorrevisão para selar ou fechar. Isso seria policy e depende dos dados do piloto.
+- Aceitar a autorrevisão no lugar da revisão independente.
+- Executar o agente a partir do motor. O POSE entrega o roteiro e o agente da sessão o executa.
+- Autorrevisão de milestones e roadmaps.
+
+## 2. Requirements
+
+### Functional
+
+- R1: `pose settings` registra `review.self_review` com os valores `until-clean` (padrão) e `off`. Outro valor é recusado. A página de referência gerada descreve valores, interações e quando mudar.
+- R2: `pose review self <spec>` mostra o roteiro sem exigir bundle selado e sem escrever: requisitos da spec, critérios e regras do plano de revisão, arquivos do conjunto de mudanças e bloqueios de selagem já conhecidos. Oferece `--json`.
+- R3: O roteiro pede, para cada requisito e critério, uma conclusão com evidência (arquivo e linha, teste ou comando). Pede também a busca pelas classes recorrentes: requisito atendido em parte, erro engolido, teste que não exercita o caminho real e documentação divergente.
+- R4: Com `until-clean`, os workflows e skills de feature, bugfix e refactor (este só workflow) orientam o ciclo implementar, validar, autorrevisar e corrigir antes do selo ou, em modo adiado, antes de deixar a spec à espera do lote. Com `off`, orientam a pular a etapa.
+- R5: Quando a revisão independente pede mudanças, o ciclo recomeça antes do novo selo. A passada cobre os achados, a correção e o que ela afeta. A última passada antes do selo cobre a spec inteira.
+- R6: O ciclo termina quando uma passada completa não encontra nada que valha corrigir. Se o mesmo achado voltar após uma correção, ou se duas passadas seguidas não reduzirem os achados abertos, o agente para e apresenta o impasse à pessoa. Não há limite fixo de passadas.
+- R7: O agente registra no `Execution log` da spec, por ciclo, o número de passadas, os achados, as correções e o motivo da parada, em um formato que o motor lê. Registrar isso não muda o digest do assunto da revisão.
+- R8: O brief da revisão independente não inclui o resultado da autorrevisão, para não influenciar o revisor.
+- R9: Um relatório compara specs com e sem registro de autorrevisão em três medidas: aprovação na primeira rodada, rodadas até aprovar e achados bloqueantes. Declara o tamanho de cada grupo e não atribui causa.
+
+### Non-functional
+
+- R10: O roteiro é proporcional ao plano. Uma spec com um requisito e um componente não recebe critérios de componentes que não tocou.
+
+### Security
+
+- R11: Nenhum caminho de aprovação, selagem ou fechamento aceita o registro de autorrevisão como evidência. Um teste adversarial tenta usá-lo assim e é recusado.
+
+### Compatibility
+
+- R12: Specs sem registro continuam válidas e são contadas como "sem registro". Atualizar uma instância não altera uma chave já gravada. A nota de versão informa que o padrão ligado muda a orientação dada aos agentes.
+
+## 3. Technical Plan
+
+### Affected areas
+
+Registro de settings, comandos de `pose review`, workflows, skills, documentação e suas cópias em `locales` e no scaffold.
+
+### Artifacts
+
+Lista prevista. Ajustar antes do início funcional.
+
+- created: .pose/project/specs/2026-12-31-pose-implementer-self-review.md
+- modified: pose-mcp/internal/settings/registry.go
+- created: pose-mcp/internal/pose/self_review.go
+- created: pose-mcp/internal/pose/self_review_test.go
+- created: pose-mcp/internal/cli/review_self.go
+- created: pose-mcp/internal/cli/review_self_test.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: .pose/governance/workflows/feature.md
+- modified: .pose/governance/workflows/bugfix.md
+- modified: .pose/governance/workflows/refactor.md
+- modified: .agents/skills/pose-feature/SKILL.md
+- modified: .agents/skills/pose-bugfix/SKILL.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: docs-site/docs/settings.md
+- modified: docs-site/docs/settings-inventory.md
+- modified: docs-site/docs/review-and-trust.md
+- modified: docs-site/docs/cli.md
+
+As cópias de workflows, skills e manual em `locales/pt-BR` e `pose-mcp/internal/scaffold/dist` entram na lista quando o texto for definido.
+
+### Delivery targets
+- capability:implementer-self-review module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
+
+### API/contract changes
+
+Nova chave `review.self_review` e novo subcomando `pose review self`. Nenhum contrato existente muda.
+
+### Data/storage changes
+
+Nenhum ledger novo. O registro fica na própria spec (D3).
+
+### Technical risks
+
+- **Ok de fachada:** o agente pode declarar tudo certo sem revisar. A evidência por critério reduz o risco e não o elimina.
+- **Mesmo ponto cego:** quem entendeu mal o requisito tende a repetir o erro na revisão.
+- **Custo deslocado:** as passadas consomem tokens do implementador e podem superar a economia.
+
+## 4. Tasks
+
+### Planning
+- [ ] Confirmar com o mantenedor as questões abertas em Known gaps
+- [ ] Rodar `pose assess discover --if-stale --component pose-mcp`
+
+### Implementation
+- [ ] Registrar a chave e gerar a referência (R1)
+- [ ] Gerar o roteiro antes do selo (R2, R3, R10)
+- [ ] Atualizar workflows, skills e manuais (R4, R5, R6)
+- [ ] Ler o registro e gerar a comparação (R7, R9)
+- [ ] Cobrir brief e caminhos de aprovação (R8, R11)
+
+### Validation
+- [ ] Executar os checks da matriz para `pose-mcp`
+- [ ] Rodar o piloto em parte das specs acumuladas e comparar com as demais
+
+## 5. Decisions
+
+### Assumption A1
+- Claim: parte relevante dos achados independentes seria encontrada pelo próprio implementador
+- Status: unverified
+- Evidence: leitura de 30 achados de primeira rodada em 2026-12-31, sem classificação formal
+- Scope: specs deste repositório com revisão delegada
+- Affects: R4, R5
+
+### Decision D1
+- Basis: R1, R11
+- Minimal option: só orientar nas skills, sem configuração
+- Selected option: configuração ligada por padrão, sem gate
+- Rationale: o operador pode desligar e nenhum veredito muda
+- Consequences: o cumprimento depende do agente e só o registro o mostra
+- Falsifier: piloto sem diferença nas rodadas até aprovar
+
+### Decision D2
+- Basis: R5, A1
+- Minimal option: autorrevisar só antes da primeira revisão independente
+- Selected option: autorrevisar também após cada correção
+- Rationale: 86% das rodadas com pedido de mudanças ocorrem depois da primeira
+- Consequences: mais passadas por spec
+- Falsifier: piloto em que as passadas após correção não encontram achados
+
+### Decision D3
+- Basis: R7
+- Minimal option: não registrar
+- Selected option: registrar no `Execution log` da spec
+- Rationale: permite medir sem criar um novo tipo de evidência a reter
+- Consequences: o registro é declaração do agente, não prova
+- Falsifier: registro que altere o digest do assunto da revisão
+
+## 6. Validation
+
+### Strategy
+
+Testes unitários da chave, do roteiro e da leitura do registro. Teste de integração do roteiro em spec sem bundle selado. Teste adversarial para R11. Piloto para A1.
+
+### Deterministic checks
+
+#### Test
+- Command: `pose validate --strict --module pose-mcp --report`
+- Scope: pose-mcp
+- Expected: nenhum check obrigatório falha
+
+#### Security / Contract
+- Command: `pose assess integrate`
+- Scope: CLI e settings
+- Expected: nenhuma quebra de contrato existente
+
+### Known gaps
+
+Questões a decidir antes do início:
+
+- Specs acumuladas cujas sessões originais terminaram: a passada em sessão nova conta no piloto como autorrevisão ou como grupo separado?
+- O relatório de R9 entra nesta entrega ou em uma spec seguinte?
+
+## 7. Final Report
+
+### Delivered scope
+
+Nada implementado. Spec em rascunho.
+
+### Follow-ups
