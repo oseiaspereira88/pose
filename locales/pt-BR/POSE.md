@@ -247,7 +247,7 @@ pose spec-format <migrate <slug>|--all [--format folder|flat] [--dry-run]|status
 pose path <caminho de .pose/>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
-pose storage cleanup [--select PATH] [--dry-run | --apply --expect-plan DIGEST] [--json]
+pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json]
 pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
