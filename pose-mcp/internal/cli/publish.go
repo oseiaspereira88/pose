@@ -684,6 +684,7 @@ var betweenIndexInventoryAndAdd func(root string)
 // the index. A successful owner removes only its own staging file and the
 // prior diagnostic it observed. A failed attempt keeps a diagnostic.
 type validationScratch struct {
+	output   posemodel.ProducerOutput
 	dir      *os.Root
 	file     *os.File
 	previous os.FileInfo
@@ -725,7 +726,7 @@ func publishValidationRecord(root string) *validationScratch {
 		d.Close()
 		return nil
 	}
-	return &validationScratch{dir: d, file: f, previous: prev, name: name, folder: folder}
+	return &validationScratch{output: posemodel.ProducerOutput{Class: "ephemeral", Owner: "publish-validation", Recovery: "inspect-local-segments"}, dir: d, file: f, previous: prev, name: name, folder: folder}
 }
 
 // Rotate by segment instead of dropping the middle of a failed check.
@@ -754,6 +755,7 @@ func (v *validationScratch) sealSegment() error {
 		return os.ErrPermission
 	}
 	v.parts = append(v.parts, info)
+	v.output.Size += info.Size()
 	return nil
 }
 
@@ -814,6 +816,11 @@ func (v *validationScratch) finish(failed bool) string {
 		if !v.ownedPart(v.segment(i), info) {
 			return ""
 		}
+	}
+	v.output.Complete = true
+	if failed {
+		v.output.Class = "diagnostic"
+		v.output.Recovery = "inspect-before-retry"
 	}
 	if len(v.parts) > 1 && failed {
 		return fmt.Sprintf("%s and .part-000001 through .part-%06d", filepath.Join(v.folder, v.name), len(v.parts)-1)

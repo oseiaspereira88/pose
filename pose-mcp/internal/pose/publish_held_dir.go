@@ -99,13 +99,23 @@ func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode
 		if beforeHeldDirVerify != nil {
 			beforeHeldDirVerify(dir, base)
 		}
-		if publishedIs(dir, base, staged, data) {
-			if backup != "" && asideIsPrior() {
-				dir.Remove(backup)
-			}
-			return syncHeldDir(dir, target)
-		}
+		// Hold the prior generation through the durability barrier. A first
+		// publication has no predecessor to restore and retains its existing
+		// published-but-unconfirmed contract.
 		err = errors.New("pose: what was published at " + target + " is not what was written")
+		if publishedIs(dir, base, staged, data) {
+			if syncErr := syncHeldDir(dir, target); syncErr != nil {
+				if backup == "" {
+					return syncErr
+				}
+				err = fmt.Errorf("pose: directory sync failed before confirmation of %s: %v", target, syncErr)
+			} else if publishedIs(dir, base, staged, data) {
+				if backup != "" && asideIsPrior() {
+					dir.Remove(backup)
+				}
+				return nil
+			}
+		}
 	}
 	isOurs := func(info fs.FileInfo) bool {
 		for _, o := range ours {

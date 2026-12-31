@@ -180,8 +180,8 @@ func PublishFile(path string, data []byte, perm os.FileMode, class string, expec
 				if digestHex(current) != digestHex(data) {
 					return &PublishConflictError{Path: path, Expected: "absent", Found: digestHex(current)}
 				}
-				// The same immutable bytes are already published: a retry.
-				return nil
+				// A previous attempt may have stopped before directory sync.
+				// Remove only our staging name and repeat the durability barrier.
 			}
 		}
 		os.Remove(name)

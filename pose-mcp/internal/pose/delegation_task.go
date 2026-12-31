@@ -869,7 +869,7 @@ func recordDelegationTask(dir string, run ReviewRun, prompt string, stdout, stde
 }
 
 func createTaskFile(path string, data []byte) error {
-	return PublishFile(path, data, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
+	return publishPrivateProof("delegation-task", path, data)
 }
 
 // taskBudgetPolicy is the policy view the attempt's continuation budget reads.

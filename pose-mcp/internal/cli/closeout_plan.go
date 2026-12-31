@@ -1551,14 +1551,20 @@ func closeoutFileDigest(root, rel string) string {
 // anywhere else is never the close's (batch round 20, close-orders N303).
 func closeoutOutputs(root string) []string {
 	out := []string{}
-	for _, d := range []string{"specs", "state", "indexes", "results", "reports", "assessments", "reviews", "review-attestations", "review-bundles", "roadmaps", "changelogs", "closeout-plans"} {
+	for _, d := range []string{"specs", "state", "indexes", "reports", "assessments", "reviews", "review-attestations", "review-bundles", "roadmaps", "changelogs", "closeout-plans"} {
 		out = append(out, strings.TrimSuffix(posemodel.InstanceRel(root, d), "/")+"/")
 	}
 	// The validation results the close writes live where the policy says,
 	// which may be outside the default results directory: that exact path
 	// is an output too, not its directory (batch round 26, N704).
 	if policy, err := posemodel.LoadDeliveryPolicy(root); err == nil && policy.ResultsPath != "" {
-		out = append(out, filepath.ToSlash(filepath.Clean(policy.ResultsPath)))
+		recorded := filepath.ToSlash(filepath.Clean(policy.ResultsPath))
+		out = append(out, recorded)
+		if resolved, err := posemodel.Evidence(posemodel.ProjectRead{Root: root}).ResolveRelocatedWritablePath(recorded); err == nil && resolved != "" && resolved != recorded {
+			out = append(out, resolved)
+		}
+	} else if err == nil {
+		out = append(out, posemodel.InstanceRel(root, "results/delivery-validation.json"))
 	}
 	return append(out, generatedIndexCopies(root)...)
 }

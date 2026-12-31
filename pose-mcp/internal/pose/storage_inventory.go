@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -117,6 +118,7 @@ type storageHeader struct {
 
 type storageScan struct {
 	resultBytes     int64
+	resultLinks     map[string]bool
 	policyDigest    string
 	recordedResult  string
 	declaredResult  string
@@ -276,7 +278,7 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 			s.header(dir, name, &record, info)
 		}
 	}
-	if k.Type == "results" && path.Ext(name) == ".json" && info.Size() > 0 && info.Size() <= storageResultLimit {
+	if k.Type == "results" && info.Size() > 0 && info.Size() <= storageResultLimit {
 		s.resultBytes += info.Size()
 		// Classify the cohort as a whole or leave it unresolved. Enumeration
 		// order must not decide which reports receive a contract label.
@@ -287,8 +289,13 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 		raw, opened, exists, err := ReadRegularIn(dir, name, info.Size())
 		if err != nil || !exists || !os.SameFile(info, opened) || int64(len(raw)) != info.Size() {
 			s.issue("access")
-		} else if group := legacyResultGroup(raw, rel); group != "" {
-			record.result = &storageResultObservation{group: group, digest: sha256.Sum256(raw)}
+		} else {
+			record.result = &storageResultObservation{digest: sha256.Sum256(raw)}
+			if path.Ext(name) == ".json" {
+				record.result.group = classifyResultJSON(raw, rel, s)
+			} else if path.Ext(name) == ".md" || path.Ext(name) == ".log" {
+				record.result.group = legacyTextGroup(raw)
+			}
 		}
 	}
 	s.files[rel] = record
@@ -424,6 +431,16 @@ func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
 			group = "relocated-results-path"
 		case f.result != nil && s.report.Complete && s.resultBytes <= storageResultBudget:
 			group = f.result.group
+			if group == "" {
+				group = "unresolved-results-and-auxiliaries"
+				if path.Ext(rel) != ".json" {
+					if s.resultLinks[fmt.Sprintf("sha256:%x", f.result.digest)] {
+						group = "legacy-digest-references"
+					} else if s.resultLinks[rel] {
+						group = "legacy-path-references"
+					}
+				}
+			}
 		case f.kind.Type == "results":
 			group = "unresolved-results-and-auxiliaries"
 		case f.kind.Type == "investigations":
@@ -608,40 +625,58 @@ func legacyValidationContract(raw []byte, relative string) bool {
 // A recorded review check identifies a protected report only. It neither
 // authenticates the decision nor authorizes reuse, promotion or deletion.
 func legacyResultGroup(raw []byte, rel string) string {
-	if rejectDuplicateJSONKeys(raw, false, true) != nil {
+	return classifyResultJSON(raw, rel, nil)
+}
+
+func classifyResultJSON(raw []byte, rel string, s *storageScan) string {
+	if !utf8.Valid(raw) || rejectDuplicateJSONKeys(raw, false, true) != nil {
 		return ""
+	}
+	if s != nil {
+		s.observeResultLinks(raw, rel)
 	}
 	if legacyValidationContract(raw, rel) {
 		return "legacy-validation-reports"
 	}
+	var envelope map[string]json.RawMessage
+	if json.Unmarshal(raw, &envelope) != nil {
+		return ""
+	}
+	if legacyReviewCheck(raw) {
+		return "legacy-review-checks"
+	}
+	return legacyExtraGroup(raw, envelope)
+}
+
+func legacyReviewCheck(raw []byte) bool {
 	var report ReviewEvaluation
 	if DecodeStrictJSON(raw, &report) != nil || report.Current == nil {
-		return ""
+		return false
 	}
 	attempt := report.Current
 	if attempt.SchemaVersion != 1 || attempt.ReviewID == "" || attempt.Decision == "" {
-		return ""
+		return false
 	}
 	if _, err := time.Parse(time.RFC3339, attempt.ReviewedAt); err != nil {
-		return ""
+		return false
 	}
 	if !isSHA256(report.ScopeDigest) || report.ScopeDigest != report.BundleDigest || !isSHA256(report.PlanDigest) || report.BundleID != "rvb-"+strings.TrimPrefix(report.BundleDigest, "sha256:")[:16] {
-		return ""
+		return false
 	}
 	if report.Scope == "" || report.Scope != report.Current.Scope || report.ScopeDigest != report.Current.ScopeDigest || report.PlanDigest != report.Current.PlanDigest || report.Profile == "" || report.Profile != report.Current.Profile {
-		return ""
+		return false
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil {
-		return ""
+		return false
 	}
 	for _, key := range []string{"required", "fresh", "approved", "policy_enabled"} {
 		if raw := string(fields[key]); raw != "true" && raw != "false" {
-			return ""
+			return false
 		}
 	}
 	if fields["blockers"] == nil {
-		return ""
+		return false
 	}
-	return "legacy-review-checks"
+	return true
 }

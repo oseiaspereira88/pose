@@ -62,8 +62,14 @@ and records the relocation. No evidence is purged.
 
 Use `pose storage disposition` to plan what happens to investigation findings.
 Choose `keep`, `triage` or `consolidate`. Consolidation requires an existing
-knowledge document or report. The plan identifies the selected versions by
-digest and always preserves the original document.
+Markdown document in knowledge, reports, specs, rules or ADRs. The plan
+identifies both versions by digest and preserves the original, even when
+the destination has no backlink. A changed destination needs a new plan.
+
+Storage status counts historical contracts and exact JSON path or digest
+references to auxiliaries separately. Each candidate is limited to 1 MiB.
+Above 16 MiB of eligible results, the inventory withholds inferred groups.
+These observations grant no authority to reuse or delete any result.
 
 Run `pose storage retention` to compare hypothetical minimum ages. Add
 `--scope spec:slug` to trace obligations that protect a spec even after it

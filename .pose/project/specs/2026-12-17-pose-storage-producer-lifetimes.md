@@ -63,17 +63,29 @@ Conectar a produção de resultados ao escritor de evidência, ao journal e à m
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: pose-mcp/internal/cli/storage_test.go
 - modified: pose-mcp/internal/cli/publish.go
+- modified: .pose/governance/validation-matrix.json
+- modified: pose-mcp/internal/cli/closeout_plan.go
+- modified: pose-mcp/internal/pose/delegated_verdicts.go
+- modified: pose-mcp/internal/pose/delegation_events.go
+- modified: pose-mcp/internal/pose/delegation_task.go
+- modified: pose-mcp/internal/pose/publish_held_dir.go
+- modified: pose-mcp/internal/pose/review_dispatch.go
+- modified: pose-mcp/internal/pose/writer_publication.go
+- created: pose-mcp/internal/pose/storage_legacy.go
+- created: pose-mcp/internal/pose/storage_lifecycle_test.go
 
 ### Delivery targets
 - capability:storage-producer-lifetimes module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Especificar a transição de temporário para prova.
+- [x] Especificar a transição de temporário para prova.
 - [ ] Integrar produtores e inventário retroativo.
-- [ ] Testar promoção concorrente, limpeza e rollback.
+- [x] Testar promoção concorrente, limpeza e rollback.
 
 ## 5. Decisions
+
+Cada tentativa de publicação recebe um arquivo privado na área Git local. O produtor mede os segmentos ao fechá-los. Sucesso remove apenas os segmentos próprios. Falha mantém diagnóstico e interrupção não autoriza coleta. Exportações explícitas continuam diagnósticas. A prova recebe dono, tamanho e digest antes da escrita. A confirmação depende da sincronização e da leitura dos bytes publicados. Uma repetição imutável exige os mesmos bytes e nova barreira de durabilidade. Conflito preserva o vencedor. Ao substituir uma validação, manter a geração anterior até confirmar a nova. Nenhuma dessas transições promove o histórico retroativamente.
 
 Promover antes da referência evita que uma política de cache decida a disponibilidade de uma prova.
 
@@ -87,10 +99,10 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 
 ### Requirement trace
 
-- R1 [deferred-integration: validação e log local exercitados, falta cobertura dos outros produtores] test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
-- R2 [deferred-integration: validação e conclusão de review verificadas, faltam outros produtores] test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement
-- R3 [satisfied] test:TestStorageDisposition
-- R4 [deferred-integration: validações e referências de release identificadas, restam formatos legados e auxiliares] test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
+- R1 [deferred-integration: validar cobertura de produtores indiretos e externos] test:TestStorageAutomaticOutputs test:TestValidationScratchRotation test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
+- R2 [deferred-integration: falta qualificar a recuperação nativa em sistemas sem hard link] test:TestStorageProofRecovery test:TestStorageConcurrentProof test:TestStorageProcessInterruption test:TestStorageValidationRollback test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement
+- R3 [satisfied] test:TestStorageDisposition test:TestStorageFindingsPlans
+- R4 [deferred-integration: faltam vínculos completos da dependência pose-storage-reference-closure] test:TestStorageLegacyContracts test:TestStorageLegacyText test:TestStorageDependencies test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
 
 ## 7. Final Report
 
@@ -98,6 +110,8 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-31 · Continuidade 16 sobre 96b9055e6. R1–R4. A promoção cobre também vereditos delegados, tarefas, eventos e transcrições. A repetição imutável após falha de sincronização aceitava bytes iguais sem nova barreira. A validação perdia a geração anterior antes de confirmar o diretório. Os testes injetam essas falhas e interrompem subprocessos antes das duas sincronizações. O fechamento deixa de admitir todo o diretório de resultados. A consolidação também aceita spec, regra e ADR com preservação incondicional. O inventário confere documentos e vínculos em duas leituras sem autorizar remoção. Ver o check storage-producer-lifetimes-integration e a comparação abaixo.
 
 2026-12-28 · Continuidade 13. R4. Quatro resultados (77.148 bytes) satisfazem o contrato de consulta de revisão e permanecem protegidos. TestStorageLegacyReviewCheck recusa duplicidade, ausência de tipo, campo extra e divergência de vínculo. O inventário mantém 218 resultados e auxiliares inconclusivos e não concede validade probatória. Evidências e limites em knowledge:pose-continuation-13.
 

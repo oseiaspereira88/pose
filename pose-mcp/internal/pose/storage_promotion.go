@@ -1,11 +1,13 @@
 package pose
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
 	"path"
 	"strings"
+	"unicode/utf8"
 )
 
 // ProducerOutput binds a publication to its producer's exact bytes. The
@@ -58,6 +60,7 @@ func PlanFindingsDisposition(root, source, choice, destination string) (Findings
 	if choice != "keep" && choice != "triage" && choice != "consolidate" || (choice == "consolidate") != (destination != "") {
 		return zero, invalid
 	}
+	var original os.FileInfo
 	read := func(rel string, source bool) (string, error) {
 		if path.Clean(rel) != rel || strings.ContainsAny(rel, "\\\x00\r\n") || !strings.HasSuffix(rel, ".md") {
 			return "", invalid
@@ -68,16 +71,30 @@ func PlanFindingsDisposition(root, source, choice, destination string) (Findings
 			if !ok || len(parts) != 2 || ValidateSlug(parts[0]) != nil || !strings.HasSuffix(parts[1], "-findings.md") {
 				return "", invalid
 			}
-		} else if !strings.HasPrefix(rel, InstanceRel(root, "knowledge/")) && !strings.HasPrefix(rel, InstanceRel(root, "reports/")) {
-			return "", invalid
+		} else {
+			allowed := false
+			for _, family := range []string{"knowledge/", "reports/", "specs/", "rules/", "adr/"} {
+				if strings.HasPrefix(rel, InstanceRel(root, family)) {
+					allowed = true
+					break
+				}
+			}
+			if !allowed {
+				return "", invalid
+			}
 		}
 		d, err := OpenInstanceDir(root, path.Dir(rel), false)
 		if err != nil {
 			return "", invalid
 		}
 		defer d.Close()
-		b, _, exists, err := ReadRegularIn(d, path.Base(rel), 8<<20)
-		if err != nil || !exists || len(b) == 0 {
+		b, info, exists, err := ReadRegularIn(d, path.Base(rel), 8<<20)
+		if err != nil || !exists || len(bytes.TrimSpace(b)) == 0 || !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
+			return "", invalid
+		}
+		if source {
+			original = info
+		} else if os.SameFile(original, info) {
 			return "", invalid
 		}
 		return sha256Prefixed(b), nil
@@ -119,8 +136,17 @@ func (o ProducerOutput) ExportDiagnostic(target string, data []byte) error {
 // publication. A successful write alone is insufficient for a later seal,
 // receipt or manifest to refer to the result.
 func publishProof(files Files, owner, target string, data []byte, expect PublishExpectation) (ProducerOutput, error) {
+	return publishProofMode(files, owner, target, data, 0644, expect)
+}
+
+func publishPrivateProof(owner, target string, data []byte) error {
+	_, err := publishProofMode(NativeFiles(), owner, target, data, 0600, PublishExpectation{Mode: ExpectAbsent})
+	return err
+}
+
+func publishProofMode(files Files, owner, target string, data []byte, perm os.FileMode, expect PublishExpectation) (ProducerOutput, error) {
 	proof := ProducerOutput{Class: "proof", Owner: owner, Size: int64(len(data)), Digest: sha256Prefixed(data), Recovery: "inspect-before-retry"}
-	if err := files.Publish(target, data, 0644, PublishAuthoritative, expect); err != nil {
+	if err := files.Publish(target, data, perm, PublishAuthoritative, expect); err != nil {
 		return proof, err
 	}
 	got, err := readBoundedRegularIn(files, target, proof.Size)

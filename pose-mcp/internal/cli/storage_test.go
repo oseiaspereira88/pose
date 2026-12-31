@@ -108,7 +108,13 @@ func TestValidationScratchRotation(t *testing.T) {
 		if n, err := v.Write(data); err != nil || n != len(data) {
 			t.Fatal(n, err)
 		}
+		if v.output.Class != "ephemeral" || v.output.Owner != "publish-validation" || v.output.Complete {
+			t.Fatal(v.output)
+		}
 		kept := v.finish(failed)
+		if !v.output.Complete || v.output.Size != int64(len(data)) || (v.output.Class == "diagnostic") != failed {
+			t.Fatal(v.output)
+		}
 		if (kept != "") != failed || len(v.parts) != 3 {
 			t.Fatal(kept, len(v.parts))
 		}
@@ -186,5 +192,18 @@ func TestValidationScratchPrivateUntilFinish(t *testing.T) {
 	}
 	if name := v.finish(true); name != "" {
 		t.Fatal("published after privacy loss")
+	}
+}
+
+func TestStorageAutomaticOutputs(t *testing.T) {
+	root := newGitRepo(t)
+	writeArtifactTestFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"results_path":".pose/results/custom.json"}`)
+	outputs := closeoutOutputs(root)
+	for _, name := range []string{"custom.json", "validation.log", "validation-abc.tmp", ".custom.json.123.tmp", "other.json", "script.py"} {
+		rel := ".pose/results/" + name
+		want := name == "custom.json"
+		if closeoutOutput(outputs, rel) != want || closeEvidenceOutput(root, rel) != want {
+			t.Fatal(rel, outputs)
+		}
 	}
 }

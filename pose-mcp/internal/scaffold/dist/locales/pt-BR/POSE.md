@@ -62,8 +62,15 @@ registra a realocação. Nenhuma prova é expurgada.
 
 Use `pose storage disposition` para planejar o destino dos achados de uma
 investigação. Escolha manter (`keep`), encaminhar à triagem (`triage`) ou
-consolidar (`consolidate`) em um documento de conhecimento ou relatório já
-existente. O plano identifica as versões por digest e preserva o original.
+consolidar (`consolidate`) em um documento Markdown existente de conhecimento,
+relatório, spec, regra ou ADR. O plano identifica as duas versões por digest
+e preserva o original mesmo sem referência de retorno. Se o destino mudar,
+gere outro plano.
+
+O inventário separa os contratos históricos das referências exatas por
+caminho ou digest em JSON a arquivos auxiliares. Cada candidato tem limite
+de 1 MiB. Acima de 16 MiB de resultados elegíveis, o inventário omite os
+grupos inferidos. Essas observações não autorizam reúso nem remoção.
 
 Use `pose storage retention` para simular prazos. Acrescente
 `--scope spec:slug` para ver as obrigações que protegem uma spec, inclusive

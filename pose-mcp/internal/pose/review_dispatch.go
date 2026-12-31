@@ -2457,7 +2457,7 @@ func (s RunWriter) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun,
 	if run.Safety != nil && int64(len(pretty)+len(transcript)+len(events)) > run.Safety.RetainedBytes {
 		return ReviewRun{}, fmt.Errorf("retained run exceeds containment byte budget; attempt remains incomplete")
 	}
-	if err := PublishFile(filepath.Join(dir, path.Base(place.Transcript)), transcript, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
+	if err := publishPrivateProof("review-transcript", filepath.Join(dir, path.Base(place.Transcript)), transcript); err != nil {
 		return ReviewRun{}, err
 	}
 	if run.EventsDigest != "" {
@@ -2465,7 +2465,7 @@ func (s RunWriter) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun,
 			return ReviewRun{}, err
 		}
 	}
-	if err := PublishFile(filepath.Join(dir, path.Base(place.Record)), pretty, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent}); err != nil {
+	if err := publishPrivateProof("review-record", filepath.Join(dir, path.Base(place.Record)), pretty); err != nil {
 		return ReviewRun{}, err
 	}
 	run.Path = place.Record
