@@ -176,9 +176,13 @@ func (s *storageScan) protectedOutput(rel string, f storageFile) (group, reason 
 // Match an existing name first. Follow a file relocation only if every
 // journal entry binds the same bytes as the final observed result.
 func (s *storageSources) resultDestination(name string) string {
+	return s.boundDestination(name, resultTarget)
+}
+
+func (s *storageSources) boundDestination(name string, target func(string, int) string) string {
 	want := ""
 	for depth := 0; depth <= storageMaxDepth; depth++ {
-		if resultTarget(name, s.g.inventory.Layout) != name || name == "" {
+		if target(name, s.g.inventory.Layout) != name || name == "" {
 			return ""
 		}
 		if digest := s.digests[name]; digest != "" {
@@ -204,13 +208,17 @@ func (s *storageSources) pinResultDependencies() {
 		return
 	}
 	links := map[string][]string{}
+	findings := map[string]bool{}
 	for name, digest := range s.digests {
-		if resultTarget(name, s.g.inventory.Layout) == name {
+		if findingsTarget(name, s.g.inventory.Layout) == name {
+			findings[name] = true
+		}
+		if findings[name] || resultTarget(name, s.g.inventory.Layout) == name {
 			links[digest] = append(links[digest], name)
 		}
 	}
 	// Most SHA-256 values in validation runs describe code or policy.
-	// Only a digest with a matching result can extend a result chain.
+	// Only matching results or original findings can extend the chain.
 	for edge := range s.resultEdges {
 		if resultTarget(edge.from, s.g.inventory.Layout) != edge.from {
 			continue
@@ -220,6 +228,8 @@ func (s *storageSources) pinResultDependencies() {
 			if len(links[target]) == 0 {
 				continue
 			}
+		} else if findingsTarget(target, s.g.inventory.Layout) != "" {
+			target = s.boundDestination(target, findingsTarget)
 		} else {
 			target = s.resultDestination(target)
 		}
@@ -229,6 +239,7 @@ func (s *storageSources) pinResultDependencies() {
 	}
 	remaining := storageMaxEdges
 	counts := map[string]int{}
+	originals := map[string]int{}
 	for scope, roots := range s.resultRoots {
 		queue := make([]string, 0, len(roots))
 		seen := map[string]bool{}
@@ -247,10 +258,22 @@ func (s *storageSources) pinResultDependencies() {
 					continue
 				}
 				seen[target] = true
+				if findings[target] {
+					originals[scope]++
+					continue
+				}
 				queue = append(queue, target)
 				if !isSHA256(target) {
 					counts[scope]++
 				}
+			}
+		}
+	}
+	for scope, n := range originals {
+		for range n {
+			s.g.pin(scope, "bytes", "findings-dependency")
+			if s.g.pins[scope][storagePin{"bytes", "release"}] > 0 {
+				s.g.pin(scope, "bytes", "release-findings-dependency")
 			}
 		}
 	}

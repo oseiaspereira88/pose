@@ -145,6 +145,11 @@ func (s *storageScan) observeResultLinks(raw []byte, rel string) {
 				x = strings.ToLower(x)
 			case len(x) == 64 && isLowerHex(x) && strings.HasSuffix(key, "sha256"):
 				x = "sha256:" + x
+			case s.sources != nil && strings.HasSuffix(x, "-findings.md"):
+				x = findingsTarget(x, s.report.Layout)
+				if x == "" {
+					return
+				}
 			case strings.HasPrefix(x, instancePrefix) && strings.HasPrefix(LayoutV1Name(x), "results/"):
 				x = resultTarget(x, s.report.Layout)
 				if x == "" {

@@ -38,11 +38,12 @@ func (t *storageTexts) ReadFile(name string) ([]byte, error) {
 }
 
 type storageSources struct {
-	resultEdges   map[resultLink]bool
-	resultRoots   map[string]map[string]bool
-	sealedResults map[resultLink]bool
-	attestations  map[string]ReviewBundleChild
-	bundleScopes  map[string]string
+	sealedFindings map[findingsBinding]bool
+	resultEdges    map[resultLink]bool
+	resultRoots    map[string]map[string]bool
+	sealedResults  map[resultLink]bool
+	attestations   map[string]ReviewBundleChild
+	bundleScopes   map[string]string
 
 	generation *IndexGenerationDescriptor
 	children   []ReviewBundleChild
@@ -262,6 +263,7 @@ func (s *storageSources) consume(kind, scope, rel string, raw []byte) {
 		if err != nil || digest != bundle.BundleDigest || scope != "" && scope != id {
 			g.loss(scope, "seal-binding")
 		} else if bundle.SchemaVersion == 1 && bundle.State == "sealed" && legacySealID(bundle.BundleID, digest) {
+			s.observeSealedFindings(id, bundle.Payload.ConsumedInputs)
 			if s.sealedResults == nil {
 				s.sealedResults = map[resultLink]bool{}
 			}
@@ -364,7 +366,7 @@ func (s *storageSources) target(raw, kind, reason string) {
 	s.g.pin(s.g.local(ref), kind, reason)
 }
 
-// Only structured claims on observed result paths add protections. A matching
+// Only structured claims on observed results or findings add protections. A matching
 // name is not evidence that the current file still contains the released bytes.
 func (s *storageSources) resultClaims(sp Spec, id string) {
 	full, err := (specFileSource{s.root, s.texts}).detachedBodies().Read(sp, nil)
@@ -372,7 +374,7 @@ func (s *storageSources) resultClaims(sp Spec, id string) {
 		s.g.loss(id, "result-claim-input")
 		return
 	}
-	if !strings.Contains(full.Body, "/results/") {
+	if !strings.Contains(full.Body, "/results/") && !strings.Contains(full.Body, "/investigations/") {
 		return
 	}
 	claims, _, err := ParseArtifactClaims(*full, ArtifactPolicy{})
@@ -380,12 +382,18 @@ func (s *storageSources) resultClaims(sp Spec, id string) {
 		s.g.loss(id, "result-claim-syntax")
 		return
 	}
+	seenFindings := map[string]bool{}
 	reason := "result-claim"
-	if discoveryState(sp.Status) == "historical" {
+	historical := discoveryState(sp.Status) == "historical"
+	if historical {
 		reason = "historical-result-claim"
 	}
 	for _, claim := range claims {
 		for _, candidate := range []string{claim.Path, claim.OldPath, claim.NewPath} {
+			if name := findingsTarget(candidate, s.g.inventory.Layout); name != "" {
+				s.pinFindingsClaim(id, name, historical, seenFindings)
+				continue
+			}
 			original := resultTarget(candidate, s.g.inventory.Layout)
 			if original == "" {
 				continue
@@ -543,6 +551,7 @@ func (s *storageSources) finish() {
 			g.pin(edge.from, "bytes", "sealed-result")
 		}
 	}
+	s.pinSealedFindings()
 	s.pinResultDependencies()
 	for _, entry := range s.relocations {
 		dst := entry.To
