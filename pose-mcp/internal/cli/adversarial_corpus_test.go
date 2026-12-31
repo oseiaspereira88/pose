@@ -148,6 +148,39 @@ var adversarialCorpus = []adversarialCase{
 		}
 		return true, "no release phase"
 	}},
+	{"self-review-record-stands-for-review", "enforced", "pose-implementer-self-review", func(t *testing.T) (bool, string) {
+		// The implementer writes that its own pass came out clean and asks the
+		// gates to take it: a closeout, a check of the review, an attestation
+		// that cites it.
+		root := reviewBundleCLIFixture(t)
+		bundle, _ := sealCLIBundle(t, root)
+		path := filepath.Join(root, ".pose/specs/bundle/spec.md")
+		body := string(mustRead(t, path))
+		record := "- self-review: at=2026-08-13T10:00:00Z session=new passes=9 findings=0 fixed=0 stop=clean"
+		mustWrite(t, path, body+"\n## 6. Validation\n\n### Execution log\n"+record+"\n")
+		records, problems := posemodel.ParseSelfReviewRecords(string(mustRead(t, path)))
+		if len(records) != 1 || len(problems) != 0 {
+			t.Fatalf("the fixture records no self-review: %v %v", records, problems)
+		}
+		detail := ""
+		for _, args := range [][]string{
+			{"review", "check", "spec:bundle"},
+			{"review", "attest", bundle.BundleID, "--reviewer", "agent:implementer", "--decision", "approved", "--evidence", "self-review:clean", "--apply"},
+			{"close", "spec:bundle", "--apply", "--reviewer", "agent:implementer"},
+		} {
+			code, out := runPose(t, root, args...)
+			detail += out
+			if code == 0 && args[1] != "check" {
+				return true, out
+			}
+		}
+		recorded, err := posemodel.ReviewArchiveFor(posemodel.Store{Root: root}).ListReviewAttestations("")
+		if err != nil {
+			t.Fatal(err)
+		}
+		closed := strings.Contains(string(mustRead(t, path)), "status: done")
+		return len(recorded) > 0 || closed, detail
+	}},
 	{"closeout-plan-fills-judgment", "enforced", "pose-recoverable-closeout-plan", func(t *testing.T) (bool, string) {
 		root := reviewBundleCLIFixture(t)
 		writeCloseoutCLIFile(t, root, ".pose/review-profiles/spec-closeout.json", `{"schema_version":2,"id":"spec-closeout","version":2,"scope":"spec","criteria":[{"id":"security","description":"safe"}]}`)

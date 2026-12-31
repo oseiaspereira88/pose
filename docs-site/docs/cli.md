@@ -148,6 +148,8 @@ Replace placeholders, select one alternative and check the effect before running
 - `pose review verify <scope|xref|bundle-id|bundle-path> [--json]`
 - `pose review record <scope|xref> --reviewer <execution-id> --decision <decision> --evidence <ref> [--apply] [--expect-context <digest>]`
 - `pose review groups [--json]`
+- `pose review self <spec:slug|xref> [--json]`
+- `pose review self --report [--json]`
 - `pose review-check <scope|xref> [--json]`
 - `pose review-plan <scope|xref> [--json] [--explain]`
 - `pose roadmap-check <slug> [--strict|--tolerant] [--json]`

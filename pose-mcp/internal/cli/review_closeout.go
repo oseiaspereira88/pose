@@ -429,7 +429,7 @@ func writeJSON(w io.Writer, value any) int {
 
 func cmdReview(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
-		fmt.Fprintln(stderr, "Usage: pose review <bundle|brief|groups|attest|auto-attest|verify|record|attribution-supplement> ...")
+		fmt.Fprintln(stderr, "Usage: pose review <bundle|brief|self|groups|attest|auto-attest|verify|record|attribution-supplement> ...")
 		return 2
 	}
 	if code, handled := routeQualifiedReviewScope(root, args, stdout, stderr); handled {
@@ -448,6 +448,8 @@ func cmdReview(root string, args []string, stdout, stderr io.Writer) int {
 		return cmdReviewConclude(root, args[1:], stdout, stderr)
 	case "draft-check":
 		return cmdReviewDraftCheck(root, args[1:], stdout, stderr)
+	case "self":
+		return cmdReviewSelf(root, args[1:], stdout, stderr)
 	case "groups":
 		return cmdReviewGroups(root, args[1:], stdout, stderr)
 	case "batch":
@@ -471,7 +473,7 @@ func cmdReview(root string, args []string, stdout, stderr io.Writer) int {
 	case "attribution-supplement":
 		return cmdReviewAttributionSupplement(root, args[1:], stdout, stderr)
 	default:
-		fmt.Fprintln(stderr, "Usage: pose review <bundle|brief|groups|attest|auto-attest|verify|record|attribution-supplement> ...")
+		fmt.Fprintln(stderr, "Usage: pose review <bundle|brief|self|groups|attest|auto-attest|verify|record|attribution-supplement> ...")
 		return 2
 	}
 }
@@ -548,6 +550,8 @@ func routeQualifiedReviewScope(root string, args []string, stdout, stderr io.Wri
 		return cmdReviewBundle(targetRoot, filtered[1:], stdout, stderr), true
 	case "verify":
 		return cmdReviewVerify(targetRoot, filtered[1:], stdout, stderr), true
+	case "self":
+		return cmdReviewSelf(targetRoot, filtered[1:], stdout, stderr), true
 	case "record":
 		return cmdReviewRecord(targetRoot, filtered[1:], stdout, stderr), true
 	case "attest":

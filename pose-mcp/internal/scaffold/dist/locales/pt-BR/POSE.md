@@ -1249,6 +1249,14 @@ aprovação antiga baseada só em prefixo na verificação atual, sem reescrevê
 A capacidade adotada exige um run verificado no piso de revisor do plano:
 outro vendor ou modelo por padrão, ou outra sessão do mesmo modelo quando
 `reviewer_floor` em `.pose/governance/policy/review.json` declara `session` (veja
+**Autorrevisão do implementador.** `review.self_review` em `pose settings` (padrão `until-clean`; `off` pula) faz os workflows de feature, bugfix e refactor pedirem que o implementador revise o próprio trabalho e corrija o que encontrar, antes do selo ou da espera pelo lote e de novo após cada correção pedida por uma revisão separada. `pose review self <spec>` lista o que uma passada responde com evidência: os requisitos, os critérios do plano, os arquivos atribuídos, os achados que a rodada anterior deixou abertos, as classes recorrentes de defeito e o que um selo já recusaria. Não precisa de bundle selado e não grava nada. Cada ciclo é registrado em uma linha do Execution log da spec:
+
+```
+- self-review: at=2026-12-31T22:10:00Z session=same passes=3 findings=5 fixed=4 stop=clean
+```
+
+`session` é `same`, `new` ou `unknown`; `stop` é `clean`, ou `stalled` quando as passadas deixaram de convergir e uma pessoa foi consultada. Um ciclo não aprova nada: nenhum selo, atestação ou fechamento o lê, e ele não muda o digest do assunto da revisão. `pose review self --report` compara as rodadas de revisão delegada das specs por tipo de sessão e com as que não registraram nenhum. Um registro feito depois do selo da primeira rodada aparece à parte.
+
 **Níveis de independência do revisor**). Se o roteamento automático não
 alcançar esse piso, o motor abre uma action request ao maintainer em vez de
 enfraquecer o plano. Plano mandatory-human também escala. Além de um piso

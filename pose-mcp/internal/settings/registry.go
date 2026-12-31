@@ -88,6 +88,16 @@ const (
 	// SettingReviewIndependence is the reviewer independence level routing
 	// tries first (spec pose-reviewer-independence-levels R2).
 	SettingReviewIndependence = "review.independence_default"
+	// SettingReviewSelf says whether the flow asks the implementer to review
+	// its own work before the separate review (spec
+	// pose-implementer-self-review R1).
+	SettingReviewSelf = "review.self_review"
+)
+
+// Values of review.self_review.
+const (
+	SelfReviewUntilClean = "until-clean"
+	SelfReviewOff        = "off"
 )
 
 // Values of activity.actor.
@@ -242,6 +252,17 @@ The reviewer independence a delegated review tries first: another vendor, anothe
 Interactions: ` + "`" + `--independence` + "`" + ` raises it for one dispatch. The level reached is recorded in each run. An invalid value does not fall back: delegated review routing, ` + "`" + `--independence` + "`" + ` and the handoff stop on it until it is corrected.
 
 When to change: ` + "`" + `model` + "`" + ` when no reviewer of another vendor is available; ` + "`" + `vendor` + "`" + ` to always try one first.`,
+	},
+	{
+		Key: SettingReviewSelf, Kind: SettingKindEnum, Default: SelfReviewUntilClean, Allowed: []string{SelfReviewUntilClean, SelfReviewOff},
+		DescriptionEN: "whether the workflows ask the implementer to review its own work, and fix what it finds, before the separate review and again after each correction: until-clean repeats until a whole pass finds nothing worth fixing, off skips it",
+		Reference: `Values: ` + "`" + `until-clean` + "`" + ` or ` + "`" + `off` + "`" + `.
+
+Whether the feature, bugfix and refactor workflows ask the implementer to review its own work before the seal, or before leaving a spec to wait for its batch, and again after each correction a separate review asks for. ` + "`" + `until-clean` + "`" + ` repeats review and fix until one pass over the whole spec finds nothing worth fixing; it has no fixed number of passes, and the agent stops and asks the person when the passes stop converging. ` + "`" + `off` + "`" + ` skips the step. ` + "`" + `pose review self <spec>` + "`" + ` shows what a pass covers and ` + "`" + `pose review self --report` + "`" + ` compares the specs that recorded one with the others.
+
+Interactions: none with the gates. A self-review approves nothing, does not lower the reviewer floor of ` + "`" + `review.json` + "`" + `, and no seal or closeout asks for it, so whether it ran depends on the agent and on what it records.
+
+When to change: ` + "`" + `off` + "`" + ` when changes are trivial, or when the comparison shows the passes cost more than the delegated review rounds they save.`,
 	},
 	{
 		Key: SettingReviewBatchParallelGroups, Kind: SettingKindEnumOrInt, Default: "1", Allowed: []string{ReviewBatchParallelPerGroup}, Min: 1,

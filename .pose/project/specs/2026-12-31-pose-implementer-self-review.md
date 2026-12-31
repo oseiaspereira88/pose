@@ -1,6 +1,6 @@
 ---
 slug: pose-implementer-self-review
-status: draft
+status: in-progress
 created_at: 2026-12-31
 completed_at:
 supersedes:
@@ -81,29 +81,46 @@ Registro de settings, comandos de `pose review`, workflows, skills, documentaç�
 
 ### Artifacts
 
-Lista prevista. Ajustar antes do início funcional.
-
 - created: .pose/project/specs/2026-12-31-pose-implementer-self-review.md
+- modified: .agents/skills/pose-bugfix/SKILL.md
+- modified: .agents/skills/pose-feature/SKILL.md
+- modified: .pose/governance/workflows/bugfix.md
+- modified: .pose/governance/workflows/feature.md
+- modified: .pose/governance/workflows/refactor.md
+- modified: POSE.md
+- modified: docs-site/docs/cli.md
+- modified: docs-site/docs/review-and-trust.md
+- modified: docs-site/docs/settings-inventory.md
+- modified: docs-site/docs/settings.md
+- modified: locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: locales/pt-BR/.pose/workflows/bugfix.md
+- modified: locales/pt-BR/.pose/workflows/feature.md
+- modified: locales/pt-BR/.pose/workflows/refactor.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/cli/adversarial_corpus_test.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/testdata/adversarial/README.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/bugfix.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/.pose/workflows/refactor.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-bugfix/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.agents/skills/pose-feature/SKILL.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/bugfix.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/feature.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/refactor.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/settings/registry.go
-- created: pose-mcp/internal/pose/self_review.go
-- created: pose-mcp/internal/pose/self_review_test.go
+- created: .pose/execution/starts/pose-implementer-self-review.json
+- created: .pose/project/changelogs/unreleased/pose-implementer-self-review.md
 - created: pose-mcp/internal/cli/review_self.go
 - created: pose-mcp/internal/cli/review_self_test.go
-- modified: pose-mcp/internal/cli/review_closeout.go
-- modified: pose-mcp/internal/cli/help_catalog.go
-- modified: .pose/governance/workflows/feature.md
-- modified: .pose/governance/workflows/bugfix.md
-- modified: .pose/governance/workflows/refactor.md
-- modified: .agents/skills/pose-feature/SKILL.md
-- modified: .agents/skills/pose-bugfix/SKILL.md
-- modified: POSE.md
-- modified: locales/pt-BR/POSE.md
-- modified: docs-site/docs/settings.md
-- modified: docs-site/docs/settings-inventory.md
-- modified: docs-site/docs/review-and-trust.md
-- modified: docs-site/docs/cli.md
-
-As cópias de workflows, skills e manual em `locales/pt-BR` e `pose-mcp/internal/scaffold/dist` entram na lista quando o texto for definido.
+- created: pose-mcp/internal/pose/self_review.go
+- created: pose-mcp/internal/pose/self_review_test.go
 
 ### Delivery targets
 - capability:implementer-self-review module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go

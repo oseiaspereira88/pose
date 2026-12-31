@@ -36,6 +36,7 @@ subsequent policy change raised the floor.
 | `review.batch_parallel_groups` | Setting | Caps concurrent dispatch. A run can request fewer workers with `--parallel`. |
 | `review.deferred_mode` | Setting | Selects batch or per-spec dispatch for waiting work. |
 | `review.independence_default` | Setting | Chooses the first reviewer level to try above or at the policy floor. |
+| `review.self_review` | Setting | Chooses whether the workflows ask the implementer to review its own work first. No gate reads the result. |
 | `work.contract_surfaces` | Setting | Adds paths to advisory spec suggestions and warnings. |
 | `work.max_parallel_specs` | Setting | Caps the implementation plan. Overlaps and dependencies still exclude a pair. |
 

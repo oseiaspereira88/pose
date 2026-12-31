@@ -102,6 +102,30 @@ lower-level commands. `pose review groups` previews affinities. The managed
 `review.batch_grouping` changes the proposal in `pose settings`. See
 [settings](settings.md) for group sizes and worker limits.
 
+## Review your own work first
+
+By default the implementer reviews its own change before anyone else does.
+Commit it, run `pose index`, then ask for the guide:
+
+```bash
+pose review self spec:customer-export
+```
+
+Answer each requirement, criterion, open finding and sweep with a file and
+line, a test or a command. Fix what is worth fixing, validate and repeat until
+a pass over the whole spec finds nothing. Do it again after each correction a
+separate review asks for. If a finding returns after its fix, or two passes
+in a row leave as many open, stop and ask a person.
+
+Add the record line to the spec's Execution log. `pose review self --report`
+then compares the delegated review rounds of specs reviewed in the implementing
+session, in a new session and without a record. The groups are not equivalent,
+so read a difference as an indication.
+
+A self-review approves nothing. The separate review below is still
+required. Turn the step off with
+`pose settings set review.self_review off --apply`.
+
 ## Prepare the subject
 
 ```bash
