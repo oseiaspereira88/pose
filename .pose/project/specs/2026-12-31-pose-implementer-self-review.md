@@ -115,6 +115,8 @@ Registro de settings, comandos de `pose review`, workflows, skills, documentaç�
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/workflows/refactor.md
 - modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
 - modified: pose-mcp/internal/settings/registry.go
+- modified: pose-mcp/internal/pose/review_closeout.go
+- modified: pose-mcp/internal/pose/review_plan.go
 - created: .pose/execution/starts/pose-implementer-self-review.json
 - created: .pose/project/changelogs/unreleased/pose-implementer-self-review.md
 - created: pose-mcp/internal/cli/review_self.go
@@ -142,15 +144,15 @@ Nenhum ledger novo. O registro fica na própria spec (D3).
 ## 4. Tasks
 
 ### Planning
-- [ ] Definir o formato do registro de R7
+- [x] Definir o formato do registro de R7
 - [ ] Rodar `pose assess discover --if-stale --component pose-mcp`
 
 ### Implementation
-- [ ] Registrar a chave e gerar a referência (R1)
-- [ ] Gerar o roteiro antes do selo (R2, R3, R10)
-- [ ] Atualizar workflows, skills e manuais (R4, R5, R6)
-- [ ] Ler o registro e gerar a comparação (R7, R9)
-- [ ] Cobrir brief e caminhos de aprovação (R8, R11)
+- [x] Registrar a chave e gerar a referência (R1)
+- [x] Gerar o roteiro antes do selo (R2, R3, R10)
+- [x] Atualizar workflows, skills e manuais (R4, R5, R6)
+- [x] Ler o registro e gerar a comparação (R7, R9)
+- [x] Cobrir brief e caminhos de aprovação (R8, R11)
 
 ### Validation
 - [ ] Executar os checks da matriz para `pose-mcp`
@@ -223,7 +225,35 @@ Testes unitários da chave, do roteiro e da leitura do registro. Teste de integr
 - Scope: CLI e settings
 - Expected: nenhuma quebra de contrato existente
 
+### Requirement trace
+
+- R1 [satisfied] test:TestTheSettingsPageFollowsTheRegistry, test:TestSelfReviewGuideNeedsNoSealedBundle
+- R2 [satisfied] test:TestSelfReviewGuideNeedsNoSealedBundle, test:TestReviewSelfReadsAndWritesNothing, test:TestReviewSelfFollowsAQualifiedReference
+- R3 [satisfied] test:TestSelfReviewGuideNeedsNoSealedBundle
+- R4 [satisfied] test:TestReviewSelfIsNamedByTheFlowThatAsksForIt
+- R5 [satisfied] test:TestReviewSelfIsNamedByTheFlowThatAsksForIt
+- R6 [satisfied] test:TestReviewSelfIsNamedByTheFlowThatAsksForIt
+- R7 [satisfied] test:TestSelfReviewRecordsAreReadStrictly, test:TestSelfReviewRecordStaysOutOfTheReviewSubject
+- R8 [satisfied] test:TestSelfReviewRecordStaysOutOfTheReviewSubject
+- R9 [satisfied] test:TestSelfReviewGroups, test:TestSelfReviewMeasures, test:TestSelfReviewReportReadsTheLedger
+- R10 [satisfied] test:TestSelfReviewGuideNeedsNoSealedBundle
+- R11 [satisfied] test:TestAdversarialCorpus, test:TestSelfReviewRecordClearsNoSealBlocker
+- R12 [satisfied] test:TestSelfReviewReportReadsTheLedger
+
+### Execution log
+
+2026-12-31 · Primeira entrega. `pose review self --report` neste repositório conta 138 specs sem registro, 39 aprovadas na primeira rodada, mediana de 3 rodadas até aprovar e média de 5,8. Os números repetem o levantamento manual que motivou a spec.
+
+2026-12-31 · Autorrevisão na sessão que implementou. Oito achados, todos corrigidos: vocabulário que a suíte proíbe nos documentos, título traduzido do Execution log ignorado, chave com maiúscula ignorada, registro fora do Execution log perdido sem aviso, linha malformada ausente do roteiro, falta de teste de R11 na selagem, falta de teste do caminho `xref` e roteiro que falhava em projeto sem política de revisão.
+
+2026-12-31 · Checks em contêiner com Git 2.51. Passaram `go vet ./...`, a suíte de `internal/cli`, `internal/mcpserver` e os demais pacotes já concluídos. `pose assess integrate` terminou sem erro e apontou três rotas HTTP sem consumidor observado, nenhuma desta entrega. Não rodaram `pose validate --strict --module pose-mcp --report`. `pose artifact-check` passou do limite de 110 s sem resultado. `pose index` recusou o conjunto publicado de pose-clean-activation-evidence, que contém um GIF e não reproduz o digest neste contêiner. Por isso o roteiro desta spec ainda não lista os arquivos, e a autorrevisão usou o diff.
+
+- self-review: at=2026-12-31T23:44:58Z session=same passes=3 findings=8 fixed=8 stop=clean
+
 ### Known gaps
+
+- O brief não cita a autorrevisão, mas o revisor lê o repositório e pode abrir a linha no Execution log.
+- O roteiro só lista arquivos depois de um `pose index` bem-sucedido.
 
 - O piloto dá indícios, não prova: as specs diferem em tamanho e risco, e os grupos serão pequenos.
 - O tipo de sessão é declarado pelo agente, salvo onde o motor puder observá-lo.
@@ -232,6 +262,6 @@ Testes unitários da chave, do roteiro e da leitura do registro. Teste de integr
 
 ### Delivered scope
 
-Nada implementado. Spec em rascunho.
+Entregues a chave `review.self_review`, o comando `pose review self` com roteiro e comparação, e a orientação nos workflows, skills e manuais em inglês e português. O piloto de A1 e a revisão separada continuam pendentes.
 
 ### Follow-ups
