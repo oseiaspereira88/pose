@@ -207,3 +207,28 @@ func TestStorageAutomaticOutputs(t *testing.T) {
 		}
 	}
 }
+
+func TestStorageAutomaticOutputsBatch(t *testing.T) {
+	root := newGitRepo(t)
+	artifactGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--allow-empty", "-qm", "baseline")
+	head := artifactGit(t, root, "rev-parse", "HEAD")
+	writeArtifactTestFile(t, root, "operator", "staged")
+	artifactGit(t, root, "add", "operator")
+	tree := artifactGit(t, root, "write-tree")
+	for _, dir := range []string{".pose/indexes/", ".pose/index/"} {
+		for _, name := range []string{"runner.log", "RUN.LOG.1.gz", "hidden.tmp/data.json", ".probe/log", "run.log.json"} {
+			if closeoutOutput([]string{dir}, dir+name) || closeEvidenceOutput(root, dir+name) {
+				t.Fatal(name)
+			}
+		}
+	}
+	if !closeoutOutput([]string{".pose/results/selected.log"}, ".pose/results/selected.log") {
+		t.Fatal("lost explicit destination")
+	}
+	writeArtifactTestFile(t, root, ".pose/indexes/summary.json", "{}")
+	writeArtifactTestFile(t, root, ".pose/indexes/run.log", "temporary")
+	_, err := commitStepUnder(root, "batch", "sample", []string{".pose/indexes/", "operator"})
+	if err == nil || !strings.Contains(err.Error(), "run.log") || strings.Contains(err.Error(), "summary.json") || head != artifactGit(t, root, "rev-parse", "HEAD") || tree != artifactGit(t, root, "write-tree") {
+		t.Fatal(err)
+	}
+}

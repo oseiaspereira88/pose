@@ -1576,23 +1576,29 @@ func closeoutOutput(outputs []string, p string) bool {
 	if rec, ok := posemodel.EvidenceRecordOf(p); ok && rec.Keyed {
 		return rec.Kind == posemodel.EvidenceBundle || rec.Kind == posemodel.EvidenceAttestation
 	}
-	// Explicit policy destinations win. A directory alone cannot
-	// claim a temporary file or an incidental log as closeout evidence.
-	for _, o := range outputs {
-		if p == o {
-			return true
-		}
-	}
-	switch strings.ToLower(filepath.Ext(p)) {
-	case ".log", ".tmp", ".probe":
-		return false
-	}
-	for _, o := range outputs {
-		// A directory output ends with "/" and holds what is under it; any
-		// other output is that exact path.
-		if strings.HasSuffix(o, "/") && strings.HasPrefix(p, o) {
+	for _, output := range outputs {
+		if ownsStepOutput(output, p) {
 			return true
 		}
 	}
 	return false
+}
+
+// A policy may name an exact destination. A directory grant never
+// includes transient files, rotated logs or nested scratch directories.
+func ownsStepOutput(output, p string) bool {
+	if p == output {
+		return true
+	}
+	if !strings.HasSuffix(output, "/") || !strings.HasPrefix(p, output) {
+		return false
+	}
+	for component := range strings.SplitSeq(strings.ToLower(p), "/") {
+		for _, suffix := range []string{".log", ".tmp", ".probe"} {
+			if strings.Contains(component+".", suffix+".") {
+				return false
+			}
+		}
+	}
+	return true
 }

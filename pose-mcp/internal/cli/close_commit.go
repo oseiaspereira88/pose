@@ -512,7 +512,7 @@ func closeEvidenceOutput(root, p string) bool {
 		return true
 	}
 	indexes := posemodel.InstanceRel(root, "indexes/")
-	if rest, ok := strings.CutPrefix(p, indexes); ok && !strings.Contains(rest, "/") && strings.HasSuffix(rest, ".json") {
+	if rest, ok := strings.CutPrefix(p, indexes); ok && !strings.Contains(rest, "/") && strings.HasSuffix(rest, ".json") && ownsStepOutput(strings.TrimSuffix(indexes, "/")+"/", p) {
 		return true
 	}
 	for _, c := range generatedIndexCopies(root) {

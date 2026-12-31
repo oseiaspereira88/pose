@@ -39,7 +39,16 @@ Não mover automaticamente resultados antigos nem retirar a proteção de histor
 ### Affected areas
 Conectar a produção de resultados ao escritor de evidência, ao journal e à manutenção de relatórios. Consolidar uma conclusão em spec, regra ou ADR com vínculo explícito antes de propor descarte.
 
+O R4 separa três verificações. Primeiro, validar estrutura, versão e coerência dos relatórios com limites de leitura. Em seguida, conferir referências e proteger as entradas de reprodução e recorrência nos dois layouts. Por último, testar o staging real e comparar o inventário com os mesmos 260 arquivos. O relatório agregado não expõe nomes privados nem autoriza descarte.
+
 ### Artifacts
+
+- created: pose-mcp/internal/pose/storage_legacy_reports.go
+- created: pose-mcp/internal/pose/storage_legacy_logs.go
+- created: pose-mcp/internal/pose/storage_result_links.go
+- created: pose-mcp/internal/pose/storage_legacy_inventory_test.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/close_commit.go
 
 - modified: pose-mcp/internal/pose/review_bundle_attest.go
 - modified: pose-mcp/internal/pose/review_run_provenance.go
@@ -125,7 +134,7 @@ Conectar a produção de resultados ao escritor de evidência, ao journal e à m
 
 - [x] Especificar a transição de temporário para prova.
 - [x] Integrar ao ciclo de vida os produtores de resultados controlados pelo POSE (R1).
-- [ ] Completar o inventário retroativo (R4).
+- [x] Completar o inventário retroativo (R4).
 - [x] Testar promoção concorrente, limpeza e rollback.
 
 ## 5. Decisions
@@ -151,14 +160,20 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 - R1 [satisfied] test:TestStorageProducerContracts test:TestStorageProducerConfinement test:TestStorageProducerLive test:TestLiveEventsNeverFollowALink test:TestReviewPrivatePlacementConcurrent test:TestStorageProducerWriters test:TestStorageProducerReport test:TestStorageProducerExports test:TestStorageProducerScratch test:TestStorageProducerInterruption test:TestStorageProducerRecords test:TestStorageProducerExternalListing test:TestStorageProducerLocalCache test:TestStorageProducerRecordDirectoryReplacement test:TestStorageAutomaticOutputs test:TestValidationScratchRotation test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
 - R2 [satisfied] test:TestStorageProofRecovery test:TestStorageConcurrentProof test:TestStorageProcessInterruption test:TestStorageValidationRollback test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement test:TestStorageProofNativeRecovery test:TestStorageProofLastCheck test:TestStorageProofRetrySync test:TestStorageProofPreview test:TestStorageProofReviewBarrier test:TestStorageProofValidationSeal test:TestStorageProofSealedClone test:TestStorageProofReleaseBarrier test:TestStorageProofSignedClaim test:TestStorageProofSignedReference test:TestStorageProofInputSync
 - R3 [satisfied] test:TestStorageDisposition test:TestStorageFindingsPlans
-- R4 [deferred-integration: faltam vínculos completos da dependência pose-storage-reference-closure] test:TestStorageLegacyContracts test:TestStorageLegacyText test:TestStorageDependencies test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
+- R4 [satisfied] test:TestStorageLegacyInventoryContracts test:TestStorageLegacyMachineLogs test:TestStorageLegacyInventoryProtection test:TestStorageLegacyReleaseDependencies test:TestStorageLegacyReferenceRecheck test:TestStorageLegacySealedLinks test:TestStorageLegacyCanonicalLinks test:TestStorageLegacySharedValidation test:TestStorageAutomaticOutputsBatch test:TestStorageLegacyContracts test:TestStorageLegacyText test:TestStorageDependencies test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
 
 ## 7. Final Report
 
 ### Delivered scope
-Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
+Separação de saídas da validação, promoção verificada, plano de disposição de investigações e inventário retroativo implementados. Permanecem abertas a revisão independente e a conclusão formal da spec.
 
 ### Execution log
+
+2026-12-31 · R4 sobre a504bc859. A comparação de `pose storage status --json` com a rodada anterior cobre 260 arquivos e 15.909.197 bytes. A classificação passou de 131 para 240, sem regressão para indeterminado. Um arquivo é o destino declarado, 210 seguem contratos de produção e 29 têm referências por caminho ou digest. Há vínculo para 24 dos 25 scripts. Os 112 arquivos de histórico de recorrência são protegidos separadamente. Toda classificação é descritiva. Nenhum arquivo foi removido, migrado ou liberado para descarte.
+
+Os 20 indeterminados somam 5.225.216 bytes. Quatro JSON incluem uma revisão acima de 1 MiB, outra com chaves ambíguas e duas com revisão abreviada. Doze logs incluem dois vazios, avisos avulsos de gravação ou fechamento, listas de bloqueios sem marcador final, relatos em prosa e uma varredura incompleta. Três Markdown contêm prosa ou linhas de matriz sem revisão. Um script consta nas exclusões de um selo, fora do payload coberto pelo digest. Uma exclusão não comprova uso na reprodução. Os motivos agregados ficam em `unresolved_results`, sem caminhos ou conteúdo. O limite é de 16 MiB para a coorte de resultados elegíveis. As fontes de referências têm limite próprio de 256 KiB por documento e 16 MiB ao todo, com nova leitura e comparação.
+
+O censo com `POSE_STORAGE_REFERENCES_REAL=1` encontrou 129 vínculos históricos, 22 de release, 594 de selos e 125 dependências de resultados. Essas contagens por escopo e caminho podem se sobrepor. Filtrar digests sem resultado correspondente eliminou a perda por limite de arestas. O ensaio de mil arquivos em ciclo levou cerca de 6,7 ms por travessia no Linux do Cloud. Persistem perdas globais de referências externas, identidades, ciclos, follow-ups e produtores desconhecidos. O R4 preserva os originais sob essas condições. A dependência pose-storage-reference-closure continua em andamento. O teste de staging em Git confirma que um log incidental interrompe o lote antes de alterar o índice do operador.
 
 2026-12-31 · R2. Passaram 268 casos em cada execução da seleção de integração nos pacotes pose, cli e delegation, com e sem `-race`. A seleção inclui a verificação da matriz para 11.08, os casos de troca no diretório aberto, publicação imutável, revisão, proveniência, vereditos e recuperação de release. Passaram o build de `./cmd/pose`, `go vet ./...`, a análise estática de `./internal/pose` para Windows e Darwin amd64 e o lint estrito da spec. Os 260 SHA-256 da área de resultados históricos conferem com a base da rodada.
 

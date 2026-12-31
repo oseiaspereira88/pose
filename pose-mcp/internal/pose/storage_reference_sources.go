@@ -38,8 +38,11 @@ func (t *storageTexts) ReadFile(name string) ([]byte, error) {
 }
 
 type storageSources struct {
-	attestations map[string]ReviewBundleChild
-	bundleScopes map[string]string
+	resultEdges   map[resultLink]bool
+	resultRoots   map[string]map[string]bool
+	sealedResults map[resultLink]bool
+	attestations  map[string]ReviewBundleChild
+	bundleScopes  map[string]string
 
 	generation *IndexGenerationDescriptor
 	children   []ReviewBundleChild
@@ -258,6 +261,22 @@ func (s *storageSources) consume(kind, scope, rel string, raw []byte) {
 		digest, err := reviewBundlePayloadDigest(bundle.Payload)
 		if err != nil || digest != bundle.BundleDigest || scope != "" && scope != id {
 			g.loss(scope, "seal-binding")
+		} else if bundle.SchemaVersion == 1 && bundle.State == "sealed" && legacySealID(bundle.BundleID, digest) {
+			if s.sealedResults == nil {
+				s.sealedResults = map[resultLink]bool{}
+			}
+			for _, ev := range bundle.Payload.Evidence {
+				if derivedDesignEvidence(ev) {
+					continue
+				}
+				if target := resultTarget(ev.Report, 1); target != "" {
+					if len(s.sealedResults) >= storageMaxEdges {
+						g.loss(scope, "result-edge-limit")
+						break
+					}
+					s.sealedResults[resultLink{id, target}] = true
+				}
+			}
 		}
 		if _, dup := s.bundles[bundle.BundleID]; dup {
 			g.loss(scope, "duplicate-bundle")
@@ -365,17 +384,19 @@ func (s *storageSources) resultClaims(sp Spec, id string) {
 	if discoveryState(sp.Status) == "historical" {
 		reason = "historical-result-claim"
 	}
-	seen := map[string]bool{}
 	for _, claim := range claims {
 		for _, candidate := range []string{claim.Path, claim.OldPath, claim.NewPath} {
-			if !strings.HasPrefix(LayoutV1Path(candidate), instancePrefix+"results/") {
+			original := resultTarget(candidate, s.g.inventory.Layout)
+			if original == "" {
 				continue
 			}
-			rel := SpellInLayout(candidate, s.g.inventory.Layout)
-			if seen[rel] || s.digests[rel] == "" {
+			rel := s.resultDestination(original)
+			if rel == "" || !s.resultRoot(id, rel) {
 				continue
 			}
-			seen[rel] = true
+			if rel != original {
+				s.g.pin(id, "bytes", "relocated-result-claim")
+			}
 			s.g.pin(id, "bytes", reason)
 			if s.g.pins[id][storagePin{"bytes", "release"}] > 0 {
 				s.g.pin(id, "bytes", "release-result-claim")
@@ -516,6 +537,13 @@ func (s *storageSources) finish() {
 			}
 		}
 	}
+	for edge := range s.sealedResults {
+		if rel := s.resultDestination(SpellInLayout(edge.to, g.inventory.Layout)); rel != "" {
+			s.resultRoot(edge.from, rel)
+			g.pin(edge.from, "bytes", "sealed-result")
+		}
+	}
+	s.pinResultDependencies()
 	for _, entry := range s.relocations {
 		dst := entry.To
 		for n := 0; s.relocations[dst].From != ""; n++ {

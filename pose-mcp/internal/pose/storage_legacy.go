@@ -75,44 +75,6 @@ func legacyMutations(raw []byte) bool {
 	return killed == *r.Killed
 }
 
-// Only identify the envelope. Review-specific probes and recurrence data
-// are opaque and cannot be used to infer approval or authenticate a reviewer.
-func legacyReviewEnvelope(fields map[string]json.RawMessage) bool {
-	var spec, head, decision string
-	var reviewer map[string]json.RawMessage
-	var findings []struct{ ID, Severity, Title, Summary string }
-	if string(fields["schema_version"]) != "1" || json.Unmarshal(fields["spec"], &spec) != nil || ValidateSlug(spec) != nil ||
-		json.Unmarshal(fields["head"], &head) != nil || len(head) != 40 || !isLowerHex(head) ||
-		json.Unmarshal(fields["decision"], &decision) != nil || decision != "changes-requested" ||
-		json.Unmarshal(fields["findings"], &findings) != nil || len(findings) == 0 ||
-		json.Unmarshal(fields["reviewer"], &reviewer) != nil {
-		return false
-	}
-	seen := map[string]bool{}
-	for _, finding := range findings {
-		if strings.TrimSpace(finding.ID) == "" || seen[finding.ID] || strings.TrimSpace(finding.Title+finding.Summary) == "" {
-			return false
-		}
-		seen[finding.ID] = true
-		switch finding.Severity {
-		case "critical", "high", "medium", "low":
-		default:
-			return false
-		}
-	}
-	count := 0
-	for _, key := range []string{"id", "principal", "identity"} {
-		if value, ok := reviewer[key]; ok {
-			var id string
-			if json.Unmarshal(value, &id) != nil || !strings.HasPrefix(id, "agent:") || ValidateSlug(strings.TrimPrefix(id, "agent:")) != nil {
-				return false
-			}
-			count++
-		}
-	}
-	return count == 1
-}
-
 func legacyExtraGroup(raw []byte, fields map[string]json.RawMessage) string {
 	switch {
 	case fields["steps"] != nil:
@@ -137,10 +99,6 @@ func legacyExtraGroup(raw []byte, fields map[string]json.RawMessage) string {
 			d.Subject.Entries <= d.Coverage.MaxFiles && len(d.Coverage.Detectors) > 0 {
 			return "legacy-design-coverage"
 		}
-	case fields["reviewer"] != nil:
-		if fields["generated_at"] == nil && fields["current"] == nil && fields["total"] == nil && legacyReviewEnvelope(fields) {
-			return "legacy-review-envelopes"
-		}
 	case fields["mutations"] != nil:
 		if legacyMutations(raw) {
 			return "legacy-mutations"
@@ -156,9 +114,6 @@ func (s *storageScan) observeResultLinks(raw []byte, rel string) {
 	if json.Unmarshal(raw, &doc) != nil {
 		return
 	}
-	if s.resultLinks == nil {
-		s.resultLinks = map[string]bool{}
-	}
 	var visit func(string, any)
 	visit = func(key string, v any) {
 		switch x := v.(type) {
@@ -168,7 +123,7 @@ func (s *storageScan) observeResultLinks(raw []byte, rel string) {
 			}
 		case []any:
 			for _, item := range x {
-				visit("", item)
+				visit(key, item)
 			}
 		case string:
 			// Historical reproduction records quote the interpreter and script
@@ -191,16 +146,16 @@ func (s *storageScan) observeResultLinks(raw []byte, rel string) {
 			case len(x) == 64 && isLowerHex(x) && strings.HasSuffix(key, "sha256"):
 				x = "sha256:" + x
 			case strings.HasPrefix(x, instancePrefix) && strings.HasPrefix(LayoutV1Name(x), "results/"):
-				if path.Clean(x) != x || strings.ContainsAny(x, "\\\x00\r\n") {
+				x = resultTarget(x, s.report.Layout)
+				if x == "" {
 					return
 				}
-				x = SpellInLayout(x, s.report.Layout)
-			case key == "probe_harness" && path.Base(x) == x && strings.HasSuffix(x, ".py"):
+			case (key == "probe_harness" || key == "probe_script") && !strings.ContainsAny(x, "\\\x00\r\n") && path.Base(x) == x && strings.HasSuffix(x, ".py"):
 				x = path.Join(path.Dir(rel), x)
 			default:
 				return
 			}
-			s.resultLinks[x] = true
+			s.linkResult(rel, x)
 		}
 	}
 	visit("", doc)
@@ -214,6 +169,8 @@ func legacyTextGroup(raw []byte) string {
 	}
 	text := strings.TrimSuffix(string(raw), "\n")
 	switch {
+	case goPackageResult(text, "ok  "):
+		return "legacy-go-test-summaries"
 	case strings.HasPrefix(text, "- ") && strings.Contains(text, " matrix bound for review ("):
 		owner := ""
 		for row := range strings.SplitSeq(text, "\n") {
@@ -241,24 +198,24 @@ func legacyTextGroup(raw []byte) string {
 	case strings.Contains(text, "recurrence.flapping_keys="):
 		lines := strings.Split(text, "\n")
 		if len(lines) >= 6 && legacyCounts(lines[len(lines)-6:], "recurrence.flapping_keys", "recurrence.resolved_clusters", "recurrence.window_days", "recurrence.threshold", "recurrence.records_scanned", "recurrence.flagged_keys") {
+			values := lines[len(lines)-6:]
+			for _, i := range []int{2, 3} {
+				_, v, _ := strings.Cut(values[i], "=")
+				if strings.Trim(v, "0") == "" {
+					return ""
+				}
+			}
 			return "legacy-recurrence-summaries"
 		}
-	case strings.HasPrefix(text, "ok  \t"):
-		for row := range strings.SplitSeq(text, "\n") {
-			fields := strings.Split(row, "\t")
-			if len(fields) != 3 || fields[0] != "ok  " || !strings.Contains(fields[1], "/") || strings.ContainsAny(fields[1], " \r") {
-				return ""
-			}
-			if duration, err := time.ParseDuration(fields[2]); err != nil || duration < 0 {
-				return ""
-			}
-		}
-		return "legacy-go-test-summaries"
+
 	}
 	return ""
 }
 
 func legacyCounts(lines []string, keys ...string) bool {
+	if len(lines) < len(keys) {
+		return false
+	}
 	for i, key := range keys {
 		value, ok := strings.CutPrefix(lines[i], key+"=")
 		if !ok {
