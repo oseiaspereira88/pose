@@ -641,15 +641,12 @@ func (s ComponentAssessments) SaveComponentState(state *ComponentDiscoveryState)
 	}
 	state.ComponentSlug = slugifyAssessmentPath(state.ComponentSlug)
 	dir := s.ComponentStateDir()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
 	file := filepath.Join(dir, state.ComponentSlug+".json")
 	data, err := json.MarshalIndent(state, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(file, data, 0o644); err != nil {
+	if err := DiscoveryResult.Write(s.root, file, data); err != nil {
 		return err
 	}
 
@@ -662,9 +659,6 @@ func (s ComponentAssessments) GenerateComponentAssessmentMarkdown(state *Compone
 		return err
 	}
 	dir := s.AssessmentsDir()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
 
 	filename := slugifyAssessmentPath(state.ComponentSlug) + ".md"
 
@@ -702,7 +696,7 @@ O componente **%s** reside no caminho `+"`%s`"+` do projeto **%s**.
 
 	md += componentScanScopeMarkdown(state)
 	file := filepath.Join(dir, filename)
-	return os.WriteFile(file, []byte(md), 0o644)
+	return DiscoveryResult.Write(s.root, file, []byte(md))
 }
 
 // ScanIncomplete reports a component whose scan lost files. A state stored before the
@@ -749,9 +743,6 @@ func (s ComponentAssessments) GenerateConsolidatedAssessment(states []*Component
 		return err
 	}
 	dir := s.AssessmentsDir()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
 
 	var totalProd, totalTests, totalFiles int
 	var totalTODOs, totalFIXMEs, totalPanics, totalStubs int
@@ -854,7 +845,7 @@ func (s ComponentAssessments) GenerateConsolidatedAssessment(states []*Component
 	}
 
 	file := filepath.Join(dir, "consolidated.md")
-	if err := os.WriteFile(file, []byte(md), 0o644); err != nil {
+	if err := DiscoveryResult.Write(s.root, file, []byte(md)); err != nil {
 		return err
 	}
 
@@ -867,9 +858,6 @@ func (s ComponentAssessments) GenerateAssessmentsIndex(states []*ComponentDiscov
 		return err
 	}
 	dir := s.AssessmentsDir()
-	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return err
-	}
 
 	md := fmt.Sprintf(`# Component Assessments: %s
 
@@ -899,7 +887,7 @@ func (s ComponentAssessments) GenerateAssessmentsIndex(states []*ComponentDiscov
 		"- **[Relatório de Dívida Técnica & Backlog POSE](./technical-debt.md)**\n"
 
 	file := filepath.Join(dir, "README.md")
-	return os.WriteFile(file, []byte(md), 0o644)
+	return DiscoveryResult.Write(s.root, file, []byte(md))
 }
 
 // componentScanScopeMarkdown says what the walk over the component covered, so a clean

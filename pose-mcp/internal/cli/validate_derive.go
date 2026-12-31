@@ -4,7 +4,9 @@ import (
 	"bufio"
 	"bytes"
 	"fmt"
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	valcap "github.com/harne8/pose-mcp/internal/validate"
+	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -99,16 +101,27 @@ func parseTestRecord(raw []byte) (testRecord, bool) {
 }
 
 // readTestRecord reads the record a check left at path, if it left one.
-func readTestRecord(path string) (testRecord, bool) {
-	info, err := os.Lstat(path)
-	if err != nil || !info.Mode().IsRegular() || info.Size() > testRecordMaxBytes {
+func readTestRecord(dir *os.Root, path string, out *posemodel.ProducerOutput) (testRecord, bool) {
+	out.Complete = false
+	if dir == nil {
 		return testRecord{}, false
 	}
-	raw, err := os.ReadFile(path)
-	if err != nil {
+	f, info, exists, err := posemodel.OpenRegularIn(dir, filepath.Base(path), testRecordMaxBytes)
+	if err != nil || !exists {
 		return testRecord{}, false
 	}
-	return parseTestRecord(raw)
+	defer f.Close()
+	out.Size = info.Size()
+	if !posemodel.ExclusiveResidueFile(f) {
+		return testRecord{}, false
+	}
+	raw, err := io.ReadAll(io.LimitReader(f, testRecordMaxBytes+1))
+	if err != nil || int64(len(raw)) != out.Size || !bytes.HasSuffix(raw, []byte("\n")) {
+		return testRecord{}, false
+	}
+	record, ok := parseTestRecord(raw)
+	out.Complete = ok
+	return record, ok
 }
 
 // testCoverage is, for each package whose every test passed in this run, the

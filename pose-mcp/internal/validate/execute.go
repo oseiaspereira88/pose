@@ -87,12 +87,16 @@ func Execute[M, D any](parent context.Context, r Runner, moduleDir string, check
 	// reads their output would otherwise fail under another locale (spec
 	// pose-engine-diagnoses-operating-pitfalls R3). A check's own env wins.
 	cmd.Env = append(os.Environ(), "LC_ALL=C", "LANGUAGE=C")
-	if r.RecordPath != "" && check.Program != "go" {
-		cmd.Env = append(cmd.Env, TestRecordEnv+"="+r.RecordPath)
-	}
 	for key, value := range check.Env {
 		cmd.Env = append(cmd.Env, key+"="+value)
 	}
+	// A nested run, a matrix entry or a plain Go process must never
+	// inherit a different check's record destination.
+	recordPath := r.RecordPath
+	if check.Program == "go" {
+		recordPath = ""
+	}
+	cmd.Env = append(cmd.Env, TestRecordEnv+"="+recordPath)
 	started := core.SystemClock().Now()
 	err := r.Processes.Run(cmd)
 	deadline := ctx.Err()
@@ -113,8 +117,8 @@ func Execute[M, D any](parent context.Context, r Runner, moduleDir string, check
 		result.MarkCancelled()
 	case err == nil:
 		result.Outcome = "pass"
-		if r.RecordPath != "" {
-			r.OnRecord(r.RecordPath)
+		if recordPath != "" {
+			r.OnRecord(recordPath)
 		}
 		// go test exits 0 when a pattern selects nothing: a check that ran
 		// no test has no evidence (spec pose-validate-refuses-empty-go-checks).

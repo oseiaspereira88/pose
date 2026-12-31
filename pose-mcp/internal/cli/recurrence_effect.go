@@ -9,12 +9,12 @@ package cli
 
 import (
 	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/pose"
 
 	"encoding/json"
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
@@ -150,17 +150,7 @@ func cmdRecurrenceEffect(root string, args []string, stdout, stderr io.Writer) i
 		e := intervention{Schema: interventionSchema, At: core.SystemClock().Now().UTC().Format(time.RFC3339),
 			TaskSlug: task, Ref: ref, WindowDays: windowDays, Rationale: rationale, Author: author}
 		line, _ := json.Marshal(e)
-		if err := os.MkdirAll(filepath.Dir(interventionsPath(root)), 0o755); err != nil {
-			fmt.Fprintln(stderr, err)
-			return 1
-		}
-		f, err := os.OpenFile(interventionsPath(root), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-		if err != nil {
-			fmt.Fprintln(stderr, err)
-			return 1
-		}
-		defer f.Close()
-		if _, err := f.Write(append(line, '\n')); err != nil {
+		if err := pose.RecurrenceIntervention.Write(root, interventionsPath(root), line); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}

@@ -9,7 +9,9 @@ package cli
 
 import (
 	"bytes"
+	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/pose"
 	"io"
 	"os"
 	"path/filepath"
@@ -157,10 +159,7 @@ func writeJSONOut(r *cliout.Renderer, root, path string) error {
 		return err
 	}
 	target := filepath.Join(root, filepath.FromSlash(path))
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
-	}
-	return writeAtomic(target, buf.Bytes(), 0o644)
+	return pose.GateExport.Write(root, target, buf.Bytes())
 }
 
 // prepareJSONOut makes the report's directory and proves a file can be
@@ -171,14 +170,17 @@ func prepareJSONOut(root, path string) error {
 	if info, err := os.Lstat(target); err == nil && info.IsDir() {
 		return fmt.Errorf("%s is a directory", path)
 	}
-	if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-		return err
+	if aliasesDeliveryResult(root, path, configuredDeliveryResultsPath(root)) {
+		return fmt.Errorf("--json-out conflicts with results_path")
 	}
-	probe, err := os.CreateTemp(filepath.Dir(target), "."+filepath.Base(target)+".*.probe")
+	dir, err := pose.OpenInstanceDir(root, filepath.Dir(path), true)
 	if err != nil {
 		return err
 	}
-	name := probe.Name()
-	probe.Close()
-	return os.Remove(name)
+	defer dir.Close()
+	probe, err := newResultScratch(filepath.Dir(target), "."+filepath.Base(target)+".*.probe", "gate-output-probe")
+	if err != nil {
+		return err
+	}
+	return errors.Join(probe.finish(nil), probe.remove())
 }

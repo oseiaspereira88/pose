@@ -19,7 +19,7 @@ func TestStoragePromotion(t *testing.T) {
 	target := filepath.Join(root, "result")
 	proof := ValidationOutput(data, true)
 	export := ValidationOutput(data, false)
-	if err := export.ExportDiagnostic(target, data); err != nil {
+	if err := export.ExportDiagnostic(root, target, data); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := export.PromoteValidation(NativeFiles(), dir, target, data); err == nil {

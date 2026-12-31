@@ -73,6 +73,36 @@ Conectar a produção de resultados ao escritor de evidência, ao journal e à m
 - modified: pose-mcp/internal/pose/writer_publication.go
 - created: pose-mcp/internal/pose/storage_legacy.go
 - created: pose-mcp/internal/pose/storage_lifecycle_test.go
+- modified: pose-mcp/internal/cli/assess.go
+- modified: pose-mcp/internal/cli/capability_triggers.go
+- modified: pose-mcp/internal/cli/check.go
+- modified: pose-mcp/internal/cli/delegate_wait.go
+- modified: pose-mcp/internal/cli/docs_review.go
+- modified: pose-mcp/internal/cli/doctor_commit_graph.go
+- modified: pose-mcp/internal/cli/harness_evidence.go
+- modified: pose-mcp/internal/cli/insights.go
+- modified: pose-mcp/internal/cli/output.go
+- modified: pose-mcp/internal/cli/portfolio_projection.go
+- modified: pose-mcp/internal/cli/recurrence_effect.go
+- modified: pose-mcp/internal/cli/release_lifecycle.go
+- modified: pose-mcp/internal/cli/report.go
+- modified: pose-mcp/internal/cli/report_limitation.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/semantic_suggest.go
+- modified: pose-mcp/internal/cli/validate_derive.go
+- modified: pose-mcp/internal/pose/delegation_live.go
+- modified: pose-mcp/internal/pose/discovery.go
+- modified: pose-mcp/internal/pose/integration.go
+- modified: pose-mcp/internal/pose/review_draft_check.go
+- modified: pose-mcp/internal/pose/techdebt.go
+- modified: pose-mcp/internal/validate/dispatch.go
+- modified: pose-mcp/internal/validate/execute.go
+- modified: pose-mcp/internal/validate/validate_test.go
+- modified: scripts/test-engine-go.sh
+- created: pose-mcp/internal/cli/result_scratch.go
+- created: pose-mcp/internal/cli/storage_producers_test.go
+- created: pose-mcp/internal/pose/storage_producers.go
+- created: pose-mcp/internal/pose/storage_producers_test.go
 
 ### Delivery targets
 - capability:storage-producer-lifetimes module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -80,7 +110,8 @@ Conectar a produção de resultados ao escritor de evidência, ao journal e à m
 ## 4. Tasks
 
 - [x] Especificar a transição de temporário para prova.
-- [ ] Integrar produtores e inventário retroativo.
+- [x] Integrar ao ciclo de vida os produtores de resultados controlados pelo POSE (R1).
+- [ ] Completar o inventário retroativo (R4).
 - [x] Testar promoção concorrente, limpeza e rollback.
 
 ## 5. Decisions
@@ -99,7 +130,7 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 
 ### Requirement trace
 
-- R1 [deferred-integration: validar cobertura de produtores indiretos e externos] test:TestStorageAutomaticOutputs test:TestValidationScratchRotation test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
+- R1 [satisfied] test:TestStorageProducerContracts test:TestStorageProducerConfinement test:TestStorageProducerLive test:TestStorageProducerWriters test:TestStorageProducerReport test:TestStorageProducerExports test:TestStorageProducerScratch test:TestStorageProducerInterruption test:TestStorageProducerRecords test:TestStorageProducerExternalListing test:TestStorageProducerLocalCache test:TestStorageProducerRecordDirectoryReplacement test:TestStorageAutomaticOutputs test:TestValidationScratchRotation test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
 - R2 [deferred-integration: falta qualificar a recuperação nativa em sistemas sem hard link] test:TestStorageProofRecovery test:TestStorageConcurrentProof test:TestStorageProcessInterruption test:TestStorageValidationRollback test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement
 - R3 [satisfied] test:TestStorageDisposition test:TestStorageFindingsPlans
 - R4 [deferred-integration: faltam vínculos completos da dependência pose-storage-reference-closure] test:TestStorageLegacyContracts test:TestStorageLegacyText test:TestStorageDependencies test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
@@ -110,6 +141,20 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-31 · Continuidade 16, somente R1. O contrato da operação registra classe, produtor, tamanho em bytes, conclusão e recuperação em memória. Em JSONL, o tamanho cobre uma linha com LF. A confirmação descreve a gravação, independentemente do veredito. Falha de escrita ou fechamento exige inspeção antes de repetir um acréscimo. Interrupção não concede autoridade de coleta. Sem arquivos auxiliares de metadados, migração, mudança de schema ou adesão obrigatória.
+
+| Entrada do produtor | Saídas e responsabilidade |
+| --- | --- |
+| Validate pela CLI, closeout e automação de segurança | Prova em results_path. Diagnósticos em plano, JUnit, SARIF e JSON avulso. Cache privado sem logs. O runner externo recebe um destino exclusivo por verificação. Se a lista for inconclusiva, executar o teste. |
+| Publish, check, doctor e demais gates | Segmentos locais, sondas, trace e preparação de perfil são efêmeros. Falha na validação deixa diagnóstico privado. Perfil concluído e JSON explícito são diagnósticos. |
+| Report, stats, projeção de portfólio e backfill de release | Diagnósticos regeneráveis. O histórico do relatório é prova. Somente o histórico entra no staging explícito do relatório. |
+| Assess pela CLI, hooks e serviços de descoberta, integração e dívida técnica usados pelo MCP | JSON e Markdown gerados são diagnósticos. Preservar a avaliação editada, snapshots, feedback, intervenções, eventos de documentação e evidências de reconciliação como prova. |
+| Delegação, revisão e release | Contexto de rascunho e eventos ao vivo são efêmeros. O supervisor mantém um diagnóstico local, cuja devolução de controle não prova conclusão. Tarefas produzem diagnósticos. Transcrição final, eventos finais, registros, smoke, adjudicação, tentativas, selos, conclusões e recuperação de release mantêm seus escritores de prova. |
+
+A verificação de arquitetura procura escritas diretas nas famílias de resultados do módulo, inclusive em novos comandos. A qualificação cobre as interfaces de saída que o POSE fornece ao runner e aos workflows. O POSE não intercepta gravações arbitrárias de programas externos. Achados redigidos pelo operador permanecem sob sua guarda. Os demais requisitos conservam seus estados.
+
+Qualificação de R1 em Linux. A seleção ampliada passou em 508 testes de topo. A jornada opcional de atualização por download de release ficou desativada. Outros 50 testes passaram com `-race`. TestStorageProducerInterruption passou separadamente com e sem `-race`. O subprocesso terminou sem finalizar e uma execução posterior preservou o tamanho e a privacidade dos dois segmentos. Build, vet, lint estrito e os 260 hashes históricos conferidos. A matriz obrigatória inclui `^TestStorageProducer`.
 
 2026-12-31 · A regressão TestEveryEngineDirectoryUnderPoseIsClassified sinalizou uma grafia física no leitor de resultados. O teste TestPosePathLiteralsOnlyShrink também detectou os prefixos físicos. O leitor usa instancePrefix e LayoutV1Name. A matriz cobre ambas as regressões. A seleção ampliada de 33 casos passou com e sem race. Testes de estado privado e escalonamento MCP recusaram o proprietário de / na sandbox e passaram nas mesmas fixtures Linux fora dela. A qualificação não altera as regras de confiança.
 

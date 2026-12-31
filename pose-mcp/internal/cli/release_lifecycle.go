@@ -510,7 +510,7 @@ func cmdReleaseBackfill(root string, args []string, stdout, stderr io.Writer) in
 	}
 	if releaseFlag(args, "--apply") {
 		path := posemodel.InstancePath(root, "reports/release-backfill.json")
-		if err := writeAtomic(path, posemodel.CanonicalJSON(rows), 0o644); err != nil {
+		if err := posemodel.BackfillResult.Write(root, path, posemodel.CanonicalJSON(rows)); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}

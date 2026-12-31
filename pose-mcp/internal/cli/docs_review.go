@@ -16,7 +16,6 @@ import (
 	"fmt"
 	"io"
 	"os"
-	"path/filepath"
 	"reflect"
 	"sort"
 	"strings"
@@ -183,20 +182,11 @@ func resolveDocsViaPaths(root string, ev HookEvent, manifest *pose.DocsManifest)
 
 func appendDocsReviewEvent(root string, ev pose.DocsReviewEvent) error {
 	path := pose.DocsReviewPath(root)
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return err
-	}
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		return err
-	}
-	defer f.Close()
 	encoded, err := json.Marshal(ev)
 	if err != nil {
 		return err
 	}
-	_, err = f.Write(append(encoded, '\n'))
-	return err
+	return pose.DocsReviewHistory.Write(root, path, encoded)
 }
 
 // logDocsReviewOutcome mirrors logCapabilityTriggerOutcome — visible signal

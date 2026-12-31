@@ -41,17 +41,21 @@ record_whole=no
 # after the shard the slice is ("" for whole packages). It never fails the
 # slice: without a record, validate runs the checks it would have answered.
 record_listing() {
-  local shard="$1" listing
+  local shard="$1" listing staged
   shift
   [ -n "$record" ] || return 0
   listing="$(go test -list "$@" 2>/dev/null)" || return 0
+  # A failed write leaves no usable record. A collision belongs to
+  # another invocation, even when the other writer has already exited.
+  staged="$(mktemp "${record}.XXXXXXXX")" || return 0
   {
     printf '%s\n' 'pose-validate-test-record 1'
     if [ -n "$shard" ]; then
       printf 'shard %s\n' "$shard"
     fi
     printf '%s\n' "$listing"
-  } > "$record" 2>/dev/null || rm -f "$record"
+  } > "$staged" 2>/dev/null && ln "$staged" "$record" 2>/dev/null || true
+  rm -f "$staged" || true
 }
 
 # run_selected runs go test and fails when the selection ran no test.

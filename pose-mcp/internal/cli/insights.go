@@ -460,7 +460,7 @@ func cmdStats(root string, args []string, stdout, stderr io.Writer) int {
 		if result.DelegatedReview != nil {
 			content = strings.Replace(content, "</body>", renderDelegatedReviewHTML(result.DelegatedReview)+"</body>", 1)
 		}
-		if err := writeAtomic(out, []byte(content), 0o644); err != nil {
+		if err := posepkg.StatsResult.Write(root, out, []byte(content)); err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}

@@ -60,6 +60,22 @@ using its project-relative path. Repeat the same selection with
 plan or incomplete coverage blocks the move. Archiving retains the bytes
 and records the relocation. No evidence is purged.
 
+When POSE creates a result, the operation records its owner, class, byte
+count, completion and recovery action in memory. A stream grows as it is
+written. Completion describes the output, independently of the check verdict.
+
+| Output | Class and recovery |
+| --- | --- |
+| Test listings, validation cache, live events, draft context, probes and profile staging | Private temporary data. Rerun the check when the listing or cache is unusable. Consult the final run record for live events. |
+| Publication log | Private segments under the Git directory. Success clears the run's scratch files. Failure retains a local diagnostic. Inspect interrupted runs before retrying. |
+| JSON, JUnit, SARIF and plan exports, CPU profiles, reports, generated assessments, projections and task diagnostics | Diagnostics. Regenerate from the inputs. Review sensitive data before sharing. |
+| Canonical validation, curated assessments and feedback, history, review records and release evidence | Proof. Preserve the original. Inspect the latest history entry before retrying an uncertain append. |
+
+An explicit export cannot replace `results_path`. A report stages only its
+history on request. A class alone never authorizes removal or staging. CLI
+and MCP use the same project writers. External checks own any files they
+create outside the POSE output interfaces.
+
 Use `pose storage disposition` to plan what happens to investigation findings.
 Choose `keep`, `triage` or `consolidate`. Consolidation requires an existing
 Markdown document in knowledge, reports, specs, rules or ADRs. The plan

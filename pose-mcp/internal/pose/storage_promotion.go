@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
 	"unicode/utf8"
 )
@@ -26,7 +27,7 @@ func ValidationOutput(data []byte, canonical bool) ProducerOutput {
 	if canonical {
 		class, recovery = "proof", "retry-with-original-inputs"
 	}
-	return ProducerOutput{Class: class, Owner: "validate", Size: int64(len(data)), Digest: sha256Prefixed(data), Recovery: recovery}
+	return describeOutput(class, "validate", recovery, data)
 }
 
 // PromoteValidation uses the existing held-directory publisher. It already
@@ -125,11 +126,18 @@ func PlanFindingsDisposition(root, source, choice, destination string) (Findings
 
 // ExportDiagnostic keeps the user's explicit export path separate from
 // delivery policy. Completing an export never upgrades it to proof.
-func (o ProducerOutput) ExportDiagnostic(target string, data []byte) error {
-	if o != ValidationOutput(data, false) {
+func (o *ProducerOutput) ExportDiagnostic(root, target string, data []byte) error {
+	if *o != ValidationOutput(data, false) {
 		return errors.New("diagnostic payload or custody changed")
 	}
-	return os.WriteFile(target, data, 0644)
+	dir, err := resultDirectory(root, target)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	err = replaceResult(dir, filepath.Base(target), data, 0644, PublishExpectation{})
+	o.Complete = err == nil
+	return err
 }
 
 // publishProof binds the producer's intended bytes before the durable
@@ -145,7 +153,7 @@ func publishPrivateProof(owner, target string, data []byte) error {
 }
 
 func publishVerifiedOutput(files Files, class, owner, target string, data []byte, perm os.FileMode, expect PublishExpectation) (ProducerOutput, error) {
-	output := ProducerOutput{Class: class, Owner: owner, Size: int64(len(data)), Digest: sha256Prefixed(data), Recovery: "inspect-before-retry"}
+	output := describeOutput(class, owner, "inspect-before-retry", data)
 	if err := files.Publish(target, data, perm, PublishAuthoritative, expect); err != nil {
 		return output, err
 	}

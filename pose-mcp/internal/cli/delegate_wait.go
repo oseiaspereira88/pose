@@ -237,7 +237,10 @@ func detachDelegateRun(root, purpose string, args []string, f delegateFlags, std
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the current directory cannot be read ("+err.Error()+"); detach from an existing directory",
 			"o diretório atual não pode ser lido ("+err.Error()+"); destaque a partir de um diretório existente")))
 	}
-	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o600)
+	// The supervisor owns this local diagnostic until the detached
+	// child exits. A successful hand-back alone never completes the log.
+	logOutput := posemodel.ProducerOutput{Class: "diagnostic", Owner: "delegate-supervisor/" + stamp, Recovery: "inspect-detached-attempt"}
+	logFile, err := os.OpenFile(logPath, os.O_CREATE|os.O_EXCL|os.O_RDWR, 0o600)
 	if err != nil {
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, err)
 	}
@@ -358,9 +361,13 @@ wait:
 		if f.jsonOut {
 			return delegateFail(stdout, stderr, true, purpose, 1, errors.New("the detached run ended without handing back its attempt or a refusal; an attempt it reserved is listed by pose delegate ls"))
 		}
-		tail, _ := os.ReadFile(logPath)
-		if len(tail) > 2048 {
-			tail = tail[len(tail)-2048:]
+		var tail []byte
+		if info, err := logFile.Stat(); err == nil {
+			logOutput.Size = info.Size()
+			tail = make([]byte, min(logOutput.Size, 2048))
+			n, err := logFile.ReadAt(tail, logOutput.Size-int64(len(tail)))
+			logOutput.Complete = err == nil && n == len(tail)
+			tail = tail[:n]
 		}
 		return delegateFail(stdout, stderr, f.jsonOut, purpose, 1, errors.New(tr("the detached run ended without handing back its attempt (an attempt it reserved is listed by pose delegate ls); its log ("+rel+") ends with:\n", "o run destacado terminou sem devolver a tentativa (uma tentativa que ele reservou aparece em pose delegate ls); o log ("+rel+") termina com:\n")+strings.TrimSpace(string(tail))))
 	}

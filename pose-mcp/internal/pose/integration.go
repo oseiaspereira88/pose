@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
-	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -411,17 +410,11 @@ func (s ComponentAssessments) SaveIntegrationMatrix(matrix *IntegrationMatrix) e
 	if matrix == nil {
 		return fmt.Errorf("integration matrix is required")
 	}
-	if err := os.MkdirAll(filepath.Dir(IntegrationStatePath(s.root)), 0o755); err != nil {
-		return err
-	}
-	if err := os.MkdirAll(s.AssessmentsDir(), 0o755); err != nil {
-		return err
-	}
 	jsonData, err := json.MarshalIndent(matrix, "", "  ")
 	if err != nil {
 		return err
 	}
-	if err := os.WriteFile(IntegrationStatePath(s.root), append(jsonData, '\n'), 0o644); err != nil {
+	if err := IntegrationResult.Write(s.root, IntegrationStatePath(s.root), append(jsonData, '\n')); err != nil {
 		return err
 	}
 
@@ -455,5 +448,5 @@ func (s ComponentAssessments) SaveIntegrationMatrix(matrix *IntegrationMatrix) e
 		md += fmt.Sprintf("### [%s] %s\n- **Severidade**: %s\n- **Provedor**: `%s`\n- **Consumidor**: `%s`\n- **Evidência**: %s\n\n",
 			gap.GapID, gap.Title, gap.Severity, gap.Provider, gap.Consumer, gap.Description)
 	}
-	return os.WriteFile(IntegrationReportPath(s.root), []byte(strings.TrimRight(md, "\n")+"\n"), 0o644)
+	return IntegrationResult.Write(s.root, IntegrationReportPath(s.root), []byte(strings.TrimRight(md, "\n")+"\n"))
 }

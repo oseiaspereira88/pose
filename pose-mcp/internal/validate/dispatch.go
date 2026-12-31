@@ -12,7 +12,7 @@ import (
 // Finish releases the waiting reader exactly once per eligible entry.
 type Hooks[E, C any] struct {
 	Eligible, Plain, Exclusive, Ready func(E) bool
-	SetRecord                         func(E, string)
+	SetRecord                         func(E, string, *os.Root)
 	Execute, Cancel, Finish           func(E)
 	Coverage                          func([]E) C
 	Derived                           func(E, C) bool
@@ -27,11 +27,32 @@ func Dispatch[E, C any](ctx context.Context, entries []E, jobs int, h Hooks[E, C
 	// when they ran its packages whole and passed; otherwise it runs then
 	// (spec pose-validate-derives-integration-checks R4).
 	records, _ := os.MkdirTemp("", "pose-validate-records-")
+	var held *os.Root
+	recordSeq := 0
 	if records != "" {
-		defer os.RemoveAll(records)
+		// Only the reserved names belong to this run. Never recursively
+		// remove a replaced directory, a nested tree or a foreign file.
+		var err error
+		held, err = os.OpenRoot(records)
+		if err != nil {
+			records = ""
+		} else {
+			defer func() {
+				for i := 1; i <= recordSeq; i++ {
+					name := fmt.Sprintf("record-%d", i)
+					if info, err := held.Lstat(name); err == nil && info.Mode().IsRegular() {
+						_ = held.Remove(name)
+					}
+				}
+				initial, err := held.Stat(".")
+				_ = held.Close()
+				if current, e := os.Lstat(records); err == nil && e == nil && os.SameFile(initial, current) {
+					_ = os.Remove(records)
+				}
+			}()
+		}
 	}
 	deferred := []E{}
-	recordSeq := 0
 	cancelled := func(entry E) bool {
 		if ctx.Err() == nil {
 			return false
@@ -50,7 +71,7 @@ func Dispatch[E, C any](ctx context.Context, entries []E, jobs int, h Hooks[E, C
 				continue
 			}
 			recordSeq++
-			h.SetRecord(entry, filepath.Join(records, fmt.Sprintf("record-%d", recordSeq)))
+			h.SetRecord(entry, filepath.Join(records, fmt.Sprintf("record-%d", recordSeq)), held)
 		}
 		if h.Exclusive(entry) {
 			running.Wait()

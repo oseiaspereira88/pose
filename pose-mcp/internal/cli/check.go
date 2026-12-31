@@ -217,16 +217,21 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		}
 		// A short fixed prefix: a long destination name cannot push the
 		// staged name past the file-name limit (batch review round 7, N2).
-		file, err := os.CreateTemp(filepath.Dir(cpuProfile), ".pose-cpu-profile-*.tmp")
+		if canonical := configuredDeliveryResultsPath(root); canonical != "" && sameDestination(cpuProfile, filepath.Join(root, filepath.FromSlash(canonical))) {
+			render(stdout, stderr).Failure("pose check: --cpu-profile conflicts with results_path")
+			return 2
+		}
+		scratch, err := newResultScratch(filepath.Dir(cpuProfile), ".pose-cpu-profile-*.tmp", "check-cpu-profile")
 		if err != nil {
 			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %v (the profile is written to a new file)", cpuProfile, err))
 			return 2
 		}
+		file := scratch.file
 		staged := file.Name()
 		sink := &profileSink{w: file}
-		removeOwn := func() { os.Remove(staged) }
+		removeOwn := func() { _ = scratch.remove() }
 		if err := pprof.StartCPUProfile(sink); err != nil {
-			file.Close()
+			_ = scratch.finish(err)
 			removeOwn()
 			render(stdout, stderr).Failure(fmt.Sprintf("pose check: --cpu-profile %s: %v", cpuProfile, err))
 			return 2
@@ -240,14 +245,18 @@ func cmdCheckWithLocaleIn(files pose.Files, root string, args []string, stdout, 
 		finishProfile = func() error {
 			once.Do(func() {
 				pprof.StopCPUProfile()
-				closeErr := file.Close()
-				if sink.err == nil {
-					sink.err = closeErr
+				sink.err = scratch.finish(sink.err)
+				if sink.err == nil && !scratch.current() {
+					sink.err = pose.ErrInstanceFileChanged
 				}
 				if sink.err == nil {
 					// A link never replaces: a file that appeared at the
 					// destination meanwhile fails the publication.
 					sink.err = os.Link(staged, cpuProfile)
+					if sink.err == nil {
+						scratch.output.Class = "diagnostic"
+						scratch.output.Recovery = "regenerate-export"
+					}
 				}
 				removeOwn()
 			})
@@ -1882,6 +1891,9 @@ func (s *profileSink) Write(p []byte) (int, error) {
 		return 0, s.err
 	}
 	n, err := s.w.Write(p)
+	if n != len(p) && err == nil {
+		err = io.ErrShortWrite
+	}
 	if err != nil {
 		s.err = err
 	}

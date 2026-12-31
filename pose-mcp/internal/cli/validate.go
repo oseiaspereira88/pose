@@ -49,8 +49,10 @@ type validationEntry struct {
 	// recordPath is where a check that runs Go test slices may list what it
 	// ran, and record what it listed (spec
 	// pose-validate-derives-integration-checks R1).
-	recordPath string
-	record     *testRecord
+	recordDir    *os.Root
+	recordPath   string
+	recordOutput posemodel.ProducerOutput
+	record       *testRecord
 }
 
 // resolveWhen evaluates the check's condition at the moment it would start,
@@ -72,7 +74,7 @@ func (e *validationEntry) execute(parent context.Context, matrix validationMatri
 	runner.Verbose, runner.Stdout, runner.Stderr, runner.BeforeStream = verbose, stdout, stderr, beforeStream
 	runner.RecordPath = e.recordPath
 	runner.OnRecord = func(path string) {
-		if record, ok := readTestRecord(path); ok {
+		if record, ok := readTestRecord(e.recordDir, path, &e.recordOutput); ok {
 			e.record = &record
 		}
 	}
@@ -94,9 +96,13 @@ func (e *validationEntry) markCancelled() {
 func dispatchValidationEntries(ctx context.Context, entries []*validationEntry, jobs int, matrix validationMatrix) {
 
 	valcap.Dispatch(ctx, entries, jobs, valcap.Hooks[*validationEntry, testCoverage]{
-		Eligible:  func(e *validationEntry) bool { return e.note == "" && !e.silent && !e.isolated },
-		Plain:     func(e *validationEntry) bool { _, _, plain := plainGoTestSelection(e.check, os.Getenv); return plain },
-		SetRecord: func(e *validationEntry, path string) { e.recordPath = path },
+		Eligible: func(e *validationEntry) bool { return e.note == "" && !e.silent && !e.isolated },
+		Plain:    func(e *validationEntry) bool { _, _, plain := plainGoTestSelection(e.check, os.Getenv); return plain },
+		SetRecord: func(e *validationEntry, path string, held *os.Root) {
+			e.recordDir = held
+			e.recordPath = path
+			e.recordOutput = posemodel.ProducerOutput{Class: "ephemeral", Owner: "validate-test-record/" + filepath.Base(path), Recovery: "run-check-directly"}
+		},
 		Exclusive: func(e *validationEntry) bool { return e.check.Exclusive },
 		Ready:     func(e *validationEntry) bool { e.resolveWhen(); return e.skip == "" },
 		Execute:   func(e *validationEntry) { e.execute(ctx, matrix, false, nil, nil, nil) },
@@ -888,7 +894,7 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 	noteUsageFindings(stdout, run.Outcome, usageFindings, true)
 	for name, writer := range map[string]struct {
 		path  string
-		write func(string, validationRunResult) error
+		write func(string, string, validationRunResult) error
 	}{
 		"json":  {jsonOut, writeValidationJSON},
 		"junit": {junitOut, writeValidationJUnit},
@@ -914,15 +920,11 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 			render(stdout, stderr).ContractLine(fmt.Sprintf("%s: %s", name, target))
 			continue
 		}
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			fmt.Fprintf(stderr, cliText(locale, "Error: creating %s result directory: %v\n", "Erro: criando diretório do resultado %s: %v\n"), name, err)
-			return 1
-		}
 		if aliasesDeliveryResult(root, writer.path, configuredDeliveryResultsPath(root)) {
 			render(stdout, stderr).Failure(cliText(locale, "Diagnostic output would replace results_path.", "A saída de diagnóstico substituiria results_path."))
 			return 1
 		}
-		if err := writer.write(target, run); err != nil {
+		if err := writer.write(root, target, run); err != nil {
 			fmt.Fprintf(stderr, cliText(locale, "Error: writing %s result: %v\n", "Erro: escrevendo resultado %s: %v\n"), name, err)
 			return 1
 		}
@@ -958,7 +960,7 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 			render(stdout, stderr).Failure(cliText(locale, "Diagnostic output would replace results_path.", "A saída de diagnóstico substituiria results_path."))
 			return 1
 		}
-		if err := writeExecutionPlan(target, plan); err != nil {
+		if err := writeExecutionPlan(root, target, plan); err != nil {
 			fmt.Fprintf(stderr, cliText(locale, "Error: writing execution plan: %v\n", "Erro: escrevendo plano de execução: %v\n"), err)
 			return 1
 		}
@@ -1498,7 +1500,7 @@ func validationCache(root string) valcap.Cache {
 		Schema: validationResultSchema, Open: func() (*os.Root, error) { return openValidationCarryCache(root, true) },
 		Common:  func() (string, error) { return validationCarryCacheDir(root) },
 		Lock:    func(path string) (func(), error) { return posemodel.LockFileAt(path, "the validation cache lock") },
-		Publish: posemodel.PublishIn, OrderPath: func(common string) (string, error) { return validationCarryOrderPath(root, common) },
+		Publish: publishCarryEntry, OrderPath: func(common string) (string, error) { return validationCarryOrderPath(root, common) },
 		WriteOrder: posemodel.WriteFileAtomic, ReadOrder: posemodel.ReadRegularFileBounded,
 		BeforeList: beforeCarryList, BeforePrune: betweenCarryListAndPrune,
 	}
@@ -1577,4 +1579,20 @@ func seedValidationCarry(root, resultsPath, mode string) string {
 		func(run validationRunResult) error {
 			return publishCanonicalValidationJSON(root, resultsPath, normalizeValidationOutputPath(resultsPath), run)
 		})
+}
+
+// A carried copy is disposable even when its source is proof. Its bytes
+// and publication order are private to the existing per-project cache.
+func publishCarryEntry(dir *os.Root, name string, data []byte, mode os.FileMode) error {
+	_, err := keepCarryEntry(dir, name, data, mode)
+	return err
+}
+func keepCarryEntry(dir *os.Root, name string, data []byte, mode os.FileMode) (posemodel.ProducerOutput, error) {
+	out := posemodel.ProducerOutput{Class: "ephemeral", Owner: "validate-carry", Size: int64(len(data)), Recovery: "run-validation"}
+	if out.Size > valcap.CacheMaxBytes || mode != 0600 {
+		return out, os.ErrInvalid
+	}
+	err := posemodel.PublishIn(dir, name, data, mode)
+	out.Complete = err == nil
+	return out, err
 }

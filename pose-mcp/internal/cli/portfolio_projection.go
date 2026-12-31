@@ -300,7 +300,7 @@ func cmdPortfolioProjection(root string, args []string, stdout, stderr io.Writer
 		fmt.Fprintln(stderr, merr)
 		return 1
 	}
-	if err := writeAtomic(portfolioProjectionPath(root), append(out, '\n'), 0o644); err != nil {
+	if err := posepkg.PortfolioResult.Write(root, portfolioProjectionPath(root), append(out, '\n')); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
