@@ -2465,7 +2465,16 @@ func (s RunWriter) recordReviewRun(run ReviewRun, transcript []byte) (ReviewRun,
 			return ReviewRun{}, err
 		}
 	}
-	if err := publishPrivateProof("review-record", filepath.Join(dir, path.Base(place.Record)), pretty); err != nil {
+	var inputs proofInputs
+	if err := inputs.pin(NativeFiles(), filepath.Join(dir, path.Base(place.Transcript)), transcript); err != nil {
+		return ReviewRun{}, err
+	}
+	if run.EventsDigest != "" {
+		if err := inputs.pin(NativeFiles(), filepath.Join(dir, path.Base(place.Events)), events); err != nil {
+			return ReviewRun{}, err
+		}
+	}
+	if _, err := publishVerifiedOutput(NativeFiles(), "proof", "review-record", filepath.Join(dir, path.Base(place.Record)), pretty, 0600, inputs.bind(PublishExpectation{Mode: ExpectAbsent})); err != nil {
 		return ReviewRun{}, err
 	}
 	run.Path = place.Record

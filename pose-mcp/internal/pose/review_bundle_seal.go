@@ -96,7 +96,7 @@ func (s BundleSealer) sealReviewBundleOnce(ref string, identity *ReviewBundleImp
 	// historical bundle handed back (spec pose-delegation-routing D3).
 	if governing := governingSealedBundle(sealed, bundle); governing != nil {
 		if !declared || identity == nil || governing.Payload.Implementation != nil && sameImplementation(*governing.Payload.Implementation, *identity) {
-			return *governing, nil
+			return *governing, confirmReviewArtifact(s.evidence.files, s.evidence.root, governing.Path)
 		}
 		replaced := *identity
 		replaced.Replaces = governing.BundleID
@@ -155,14 +155,18 @@ func (s BundleSealer) sealReviewBundleOnce(ref string, identity *ReviewBundleImp
 		if existing.BundleDigest != bundle.BundleDigest {
 			return ReviewBundle{}, fmt.Errorf("pose: review bundle identity collision for %s", bundle.BundleID)
 		}
-		return existing, nil
+		return existing, confirmReviewArtifact(s.evidence.files, s.evidence.root, existing.Path)
 	}
 	raw, err := json.MarshalIndent(bundle, "", "  ")
 	if err != nil {
 		return ReviewBundle{}, err
 	}
 	raw = append(raw, '\n')
-	if err := writeImmutableJSONIn(s.evidence.files, path, raw); err != nil {
+	inputs, err := sealProofInputs(s.evidence.files, s.evidence.root, bundle.Payload.Evidence)
+	if err != nil {
+		return ReviewBundle{}, err
+	}
+	if err := writeImmutableJSONIn(s.evidence.files, path, raw, inputs...); err != nil {
 		var durability *PublishDurabilityError
 		if errors.As(err, &durability) {
 			// The publisher reports this error only after the immutable name is
@@ -326,14 +330,14 @@ func writeImmutableJSON(path string, raw []byte) error {
 	return writeImmutableJSONIn(NativeFiles(), path, raw)
 }
 
-func writeImmutableJSONIn(files Files, path string, raw []byte) error {
+func writeImmutableJSONIn(files Files, path string, raw []byte, checks ...func() error) error {
 	if len(raw) > maxReviewBundleBytes {
 		return fmt.Errorf("pose: review artifact exceeds %d bytes", maxReviewBundleBytes)
 	}
 	if err := files.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 		return err
 	}
-	if _, err := publishProof(files, "review-seal", path, raw, PublishExpectation{Mode: ExpectAbsent}); err != nil {
+	if _, err := publishProof(files, "review-seal", path, raw, proofInputs(checks).bind(PublishExpectation{Mode: ExpectAbsent})); err != nil {
 		if errors.Is(err, ErrPublishConflict) {
 			return fmt.Errorf("pose: immutable review artifact already exists: %s", filepath.Base(path))
 		}

@@ -55,114 +55,118 @@ func (v *governanceRootVectorFiles) publishInHeldDir(dir *os.Root, target string
 // renames it into place, all through dir; on failure only the staging file
 // is removed.
 func publishInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode) error {
-	// What is published is checked to be the bytes written, by identity and
-	// content, through the name after the rename: a staging file swapped or
-	// edited in place between its check and the rename is caught, and that
-	// publication is undone, never staged again (batch round 36, relocation
-	// Stage18; batch round 45, Retry24; batch round 47, Docs26).
-	//
-	// The result there before is kept aside, by a hard link through dir,
-	// until the publication is verified: a staging file edited on every
-	// attempt leaves the prior result in place, not the bad bytes (batch
-	// round 37, relocation Stage19).
+	return publishHeldProof(dir, target, data, perm, PublishExpectation{Mode: ExpectAny, proof: &proofPublication{digest: sha256Prefixed(data)}})
+}
+
+func publishHeldProof(dir *os.Root, target string, data []byte, perm fs.FileMode, expect PublishExpectation) error {
 	base := filepath.Base(target)
-	backup := ""
-	prior, perr := dir.Lstat(base)
-	if perr == nil && prior.Mode().IsRegular() {
-		// A result that cannot be kept aside is not replaced unprotected
-		// (batch round 38, relocation Backup20).
-		name, err := heldDirLinkAside(dir, base)
+	prior, err := dir.Lstat(base)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	if prior != nil && expect.Mode == ExpectAbsent {
+		return confirmProof(dir, target, data, perm, expect)
+	}
+	conflict := func() error {
+		return &PublishConflictError{Path: target, Expected: expect.Digest, Found: "missing or changed"}
+	}
+	if prior == nil && expect.Mode == ExpectDigest || prior != nil && !prior.Mode().IsRegular() {
+		return conflict()
+	}
+	var kept priorProof
+	if prior != nil {
+		kept, err = keepPriorProof(dir, base, prior)
 		if err != nil {
-			return fmt.Errorf("pose: the result at %s could not be kept aside before it is replaced (%v); nothing was published", target, err)
+			return fmt.Errorf("pose: the result at %s could not be kept aside before it is replaced (%w); nothing was published", target, err)
 		}
-		backup = name
 	}
-	// The aside is the prior result only while it is that object: one
-	// replaced meanwhile is neither restored nor removed.
-	asideIsPrior := func() bool {
-		now, err := dir.Lstat(backup)
-		return err == nil && os.SameFile(now, prior)
-	}
-	var err error
-	// Every object this call published at the name: what an error leaves
-	// there is undone only when it is one of them, and a failed attempt
-	// does not forget the last one (batch round 38, relocation Retry20 and
-	// Restore20).
-	var ours []fs.FileInfo
-	// One attempt: a publication that fails its check is undone, never
-	// published again, since another writer's result may reach the name
-	// while a second one is staged (batch round 45, relocation Retry24).
-	if staged, perr := publishOnceInHeldDir(dir, target, data, perm); perr != nil {
-		err = perr
-	} else {
-		ours = append(ours, staged)
-		if beforeHeldDirVerify != nil {
-			beforeHeldDirVerify(dir, base)
+	asideIsPrior := func() bool { return prior != nil && kept.matches(dir, kept.name, kept.saved) }
+	install := func(sub *os.Root, name string) error {
+		if prior == nil {
+			if err := expect.checkProof(data); err != nil {
+				return err
+			}
+			return installProof(sub, name, dir, base)
 		}
-		// Hold the prior generation through the durability barrier. A first
-		// publication has no predecessor to restore and retains its existing
-		// published-but-unconfirmed contract.
-		err = errors.New("pose: what was published at " + target + " is not what was written")
-		if publishedIs(dir, base, staged, data) {
-			if syncErr := syncHeldDir(dir, target); syncErr != nil {
-				if backup == "" {
-					return syncErr
+		if expect.Mode == ExpectDigest {
+			if kept.digest != expect.Digest {
+				return conflict()
+			}
+			if PublishBeforeReplace != nil {
+				PublishBeforeReplace(target)
+			}
+		}
+		if !asideIsPrior() || !kept.matches(dir, base, prior) {
+			return conflict()
+		}
+		if err := expect.checkProof(data); err != nil {
+			return err
+		}
+		return renameFromHeldDir(sub, name, dir, base)
+	}
+	staged, err := publishOnceInHeldDir(dir, target, data, perm, install)
+	if err != nil {
+		if prior == nil && errors.Is(err, fs.ErrExist) && expect.Mode == ExpectAbsent {
+			return confirmProof(dir, target, data, perm, expect)
+		}
+		if prior != nil && asideIsPrior() {
+			if kept.matches(dir, base, prior) {
+				dir.Remove(kept.name)
+			} else {
+				return fmt.Errorf("%w; the result there before is kept at %s", err, kept.name)
+			}
+		}
+		return err
+	}
+	if beforeHeldDirVerify != nil {
+		beforeHeldDirVerify(dir, base)
+	}
+	err = errors.New("pose: what was published at " + target + " is not what was written")
+	if publishedIs(dir, base, staged, data) {
+		if syncErr := syncHeldDir(dir, target); syncErr != nil {
+			if prior == nil && publishedIs(dir, base, staged, data) && expect.checkProof(data) == nil {
+				return syncErr
+			}
+			err = fmt.Errorf("pose: directory sync failed before confirmation of %s: %v", target, syncErr)
+		} else if publishedIs(dir, base, staged, data) {
+			if err = expect.checkProof(data); err == nil {
+				if expect.proof != nil {
+					expect.proof.installed = staged
 				}
-				err = fmt.Errorf("pose: directory sync failed before confirmation of %s: %v", target, syncErr)
-			} else if publishedIs(dir, base, staged, data) {
-				if backup != "" && asideIsPrior() {
-					dir.Remove(backup)
+				if asideIsPrior() {
+					dir.Remove(kept.name)
 				}
 				return nil
 			}
 		}
 	}
-	isOurs := func(info fs.FileInfo) bool {
-		for _, o := range ours {
-			if os.SameFile(info, o) {
-				return true
-			}
+	// Undo only this generation. A writer that wins either before or after
+	// the claim keeps its name. Leave the predecessor available for recovery.
+	ours := func(info fs.FileInfo) bool { return os.SameFile(info, staged) }
+	claim, why := takeBackHeldDirName(dir, base, ours)
+	if claim == "" {
+		if prior != nil {
+			why += "; the result there before is kept at " + kept.name
 		}
-		return false
+		return fmt.Errorf("%w; %s", err, why)
 	}
-	switch {
-	case backup != "" && !asideIsPrior():
-		return fmt.Errorf("%w; the result there before, kept aside at %s, was replaced and is not put back", err, backup)
-	case backup != "":
-		if now, lerr := dir.Lstat(base); lerr == nil && os.SameFile(now, prior) {
-			// Nothing replaced the result: the aside goes.
-			dir.Remove(backup)
-			return err
+	defer removeHeldDirClaim(dir, claim, ours)
+	if prior != nil {
+		if !asideIsPrior() {
+			return fmt.Errorf("%w; the result there before, kept aside at %s, was replaced and is not put back", err, kept.name)
 		}
-		claim, why := takeBackHeldDirName(dir, base, isOurs)
-		if claim == "" {
-			// Another writer's result is at the name, or one this call
-			// cannot prove its own: it is not overwritten with the older
-			// one, and the older one is kept aside, not removed (batch
-			// round 43, relocation Ownership22).
-			return fmt.Errorf("%w; %s; the result there before is kept at %s", err, why, backup)
+		if rerr := installProof(dir, kept.name, dir, base); rerr != nil {
+			return fmt.Errorf("%w; the result there before could not be put back from %s: %v", err, kept.name, rerr)
 		}
-		defer removeHeldDirClaim(dir, claim, isOurs)
-		// The prior result is linked back, never renamed over the name: a
-		// writer's result put there after the claim stays (batch round 44,
-		// relocation Undo23).
-		if lerr := dir.Link(backup, base); lerr != nil {
-			return fmt.Errorf("%w; the result there before could not be put back from %s: %v", err, backup, lerr)
+		if !kept.matches(dir, base, kept.saved) {
+			return fmt.Errorf("%w; restored result changed", err)
 		}
-		if asideIsPrior() {
-			dir.Remove(backup)
-		}
+	}
+	if serr := syncProofDirectory(dir); serr != nil {
+		return fmt.Errorf("%w; rollback sync failed: %v", err, serr)
+	}
+	if prior != nil {
 		return fmt.Errorf("%w; the result there before was put back", err)
-	default:
-		// Nothing was there before: a published object that is not what
-		// was written is taken from the name first and removed only when
-		// it is one this call put there.
-		claim, why := takeBackHeldDirName(dir, base, isOurs)
-		if claim != "" {
-			removeHeldDirClaim(dir, claim, isOurs)
-		} else if why != "" {
-			return fmt.Errorf("%w; %s", err, why)
-		}
 	}
 	return err
 }
@@ -173,7 +177,7 @@ var beforeHeldDirVerify, afterHeldDirClaim func(dir *os.Root, base string)
 
 // takeBackHeldDirName renames what is at base in dir to a fresh private
 // claim and returns the claim when it is one of this call's own objects.
-// What is not is put back by a link, which replaces nothing, and the
+// What is not is put back without replacing anything, and the
 // reason says where it is (batch round 44, relocation Undo23).
 func takeBackHeldDirName(dir *os.Root, base string, ours func(fs.FileInfo) bool) (string, string) {
 	// A name that holds none of this call's objects is left untouched,
@@ -197,10 +201,9 @@ func takeBackHeldDirName(dir *os.Root, base string, ours func(fs.FileInfo) bool)
 	if now, err := dir.Lstat(claim); err == nil && ours(now) {
 		return claim, ""
 	}
-	if err := dir.Link(claim, base); err != nil {
+	if err := installProof(dir, claim, dir, base); err != nil {
 		return "", "another result was at the name and is left at " + claim + ", as the name was taken again meanwhile"
 	}
-	dir.Remove(claim)
 	return "", "another result is at the name now and is left as it is"
 }
 
@@ -299,7 +302,7 @@ var afterHeldDirRename func(dir *os.Root, base string)
 // undone, and the publication stops there without another attempt over it
 // (batch round 42, relocation Swap21; batch round 43, relocation
 // Ownership22).
-func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode) (fs.FileInfo, error) {
+func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.FileMode, install func(*os.Root, string) error) (fs.FileInfo, error) {
 	base := filepath.Base(target)
 	// The staging file is made in a private directory of its own, created
 	// for this write with no access for others, and both are named as an
@@ -419,7 +422,10 @@ func publishOnceInHeldDir(dir *os.Root, target string, data []byte, perm fs.File
 	// through the staging directory's name, which a writer of the parent
 	// could have replaced after the check (batch round 45, relocation
 	// Swap24).
-	if err := renameFromHeldDir(sub, stage, dir, base); err != nil {
+	if !publishedIs(sub, stage, synced, data) {
+		return nil, ErrInstanceFileChanged
+	}
+	if err := install(sub, stage); err != nil {
 		return nil, err
 	}
 	published = true
@@ -447,18 +453,7 @@ func syncHeldDir(dir *os.Root, target string) error {
 			return &PublishDurabilityError{Path: target, Err: err}
 		}
 	}
-	// A directory is not synced on Windows, where FlushFileBuffers on a
-	// read-only directory handle fails every publication (batch round 35,
-	// relocation Sync17; as syncRootDir does).
-	if runtime.GOOS == "windows" {
-		return nil
-	}
-	held, err := dir.Open(".")
-	if err == nil {
-		err = held.Sync()
-		held.Close()
-	}
-	if err != nil {
+	if err := syncProofDirectory(dir); err != nil {
 		return &PublishDurabilityError{Path: target, Err: err}
 	}
 	return nil

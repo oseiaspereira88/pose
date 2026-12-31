@@ -45,6 +45,7 @@ const (
 type PublishExpectation struct {
 	Mode   int
 	Digest string
+	proof  *proofPublication
 }
 
 // ExpectBytes is the expectation for a file read as raw (nil: absent).
@@ -122,6 +123,14 @@ func PublishFile(path string, data []byte, perm os.FileMode, class string, expec
 	dir := filepath.Dir(path)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
+	}
+	if expect.proof != nil {
+		held, err := os.OpenRoot(dir)
+		if err != nil {
+			return err
+		}
+		defer held.Close()
+		return publishHeldProof(held, path, data, perm, expect)
 	}
 	tmp, err := os.CreateTemp(dir, "."+filepath.Base(path)+".*.tmp")
 	if err != nil {

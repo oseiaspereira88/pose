@@ -41,6 +41,18 @@ Conectar a produção de resultados ao escritor de evidência, ao journal e à m
 
 ### Artifacts
 
+- modified: pose-mcp/internal/pose/review_bundle_attest.go
+- modified: pose-mcp/internal/pose/review_run_provenance.go
+- created: pose-mcp/internal/pose/proof_install_other.go
+- created: pose-mcp/internal/pose/proof_install_unix.go
+- created: pose-mcp/internal/pose/proof_install_windows.go
+- created: pose-mcp/internal/pose/proof_move_darwin.go
+- created: pose-mcp/internal/pose/proof_move_linux.go
+- created: pose-mcp/internal/pose/proof_move_other.go
+- created: pose-mcp/internal/pose/proof_publication.go
+- created: pose-mcp/internal/pose/proof_publication_test.go
+- created: pose-mcp/internal/pose/proof_references.go
+- created: pose-mcp/internal/pose/proof_references_test.go
 - modified: pose-mcp/internal/pose/review_conclusions.go
 - modified: pose-mcp/internal/pose/storage_reference_sources.go
 - modified: pose-mcp/internal/pose/storage_references_test.go
@@ -122,6 +134,10 @@ Cada tentativa de publicação recebe um arquivo privado na área Git local. O p
 
 Promover antes da referência evita que uma política de cache decida a disponibilidade de uma prova.
 
+R2. O produtor sincroniza a prova inteira em área privada. A criação imutável exige instalação exclusiva. Quando o nome já existe, só se confirma a repetição após conferir os bytes e refazer as barreiras de durabilidade. Uma atualização condicionada reconfere a geração anterior sob a coordenação do escritor. Se o volume recusar o hard link, o escritor guarda uma cópia exclusiva, sincronizada e verificada antes da troca. Uma falha recuperável restaura a versão anterior sem substituir o resultado de terceiros.
+
+O registro da tentativa permite detectar uma interrupção. Ele não comprova conclusão. O escritor confere a identidade e o digest dos arquivos citados antes da instalação da referência e novamente depois da sincronização. A auditoria negativa sem assinatura pode registrar o nível `unproved`. Esse registro não concede aprovação nem recupera uma conclusão assinada. Uma interrupção pode deixar arquivos privados e uma geração completa sem confirmação. A recuperação exige conferir o conteúdo e repetir com as mesmas entradas. Não se apagam sobras por inferência.
+
 ## 6. Validation
 
 ### Strategy
@@ -133,7 +149,7 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 ### Requirement trace
 
 - R1 [satisfied] test:TestStorageProducerContracts test:TestStorageProducerConfinement test:TestStorageProducerLive test:TestLiveEventsNeverFollowALink test:TestReviewPrivatePlacementConcurrent test:TestStorageProducerWriters test:TestStorageProducerReport test:TestStorageProducerExports test:TestStorageProducerScratch test:TestStorageProducerInterruption test:TestStorageProducerRecords test:TestStorageProducerExternalListing test:TestStorageProducerLocalCache test:TestStorageProducerRecordDirectoryReplacement test:TestStorageAutomaticOutputs test:TestValidationScratchRotation test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
-- R2 [deferred-integration: falta qualificar a recuperação nativa em sistemas sem hard link] test:TestStorageProofRecovery test:TestStorageConcurrentProof test:TestStorageProcessInterruption test:TestStorageValidationRollback test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement
+- R2 [satisfied] test:TestStorageProofRecovery test:TestStorageConcurrentProof test:TestStorageProcessInterruption test:TestStorageValidationRollback test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement test:TestStorageProofNativeRecovery test:TestStorageProofLastCheck test:TestStorageProofRetrySync test:TestStorageProofPreview test:TestStorageProofReviewBarrier test:TestStorageProofValidationSeal test:TestStorageProofSealedClone test:TestStorageProofReleaseBarrier test:TestStorageProofSignedClaim test:TestStorageProofSignedReference test:TestStorageProofInputSync
 - R3 [satisfied] test:TestStorageDisposition test:TestStorageFindingsPlans
 - R4 [deferred-integration: faltam vínculos completos da dependência pose-storage-reference-closure] test:TestStorageLegacyContracts test:TestStorageLegacyText test:TestStorageDependencies test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
 
@@ -143,6 +159,12 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-31 · R2. Passaram 268 casos em cada execução da seleção de integração nos pacotes pose, cli e delegation, com e sem `-race`. A seleção inclui a verificação da matriz para 11.08, os casos de troca no diretório aberto, publicação imutável, revisão, proveniência, vereditos e recuperação de release. Passaram o build de `./cmd/pose`, `go vet ./...`, a análise estática de `./internal/pose` para Windows e Darwin amd64 e o lint estrito da spec. Os 260 SHA-256 da área de resultados históricos conferem com a base da rodada.
+
+2026-12-31 · R2 sobre d828d1f25. A publicação passou a bloquear troca da transcrição, dos eventos, do relatório de validação, do selo, da prova assinada e dos arquivos de release durante a escrita da referência. TestStorageProofSealedClone versionou somente o selo e a atestação sintéticos, clonou com `--no-local` e verificou os dois pelo leitor de evidências. O teste de preview não gravou no disco.
+
+2026-12-31 · R2 em FAT32. Compilei o pacote `./internal/pose` com `CGO_ENABLED=0 go test -c` e executei o binário em QEMU com Linux 6.12.117 amd64. Para reproduzir em um volume de teste VFAT montado em `/fat` com `quiet,dmask=0077,fmask=0177`, execute `POSE_TEST_NO_LINK_ROOT=/fat ./pose.test -test.v -test.run '^TestStorageProofNativeRecovery$'`. O driver recusou `os.Link` com EPERM. Passaram 12 subtestes, incluindo cinco saídas de subprocesso sem executar a limpeza, duas disputas de nome e a restauração da versão anterior após falha. A medição cobre interrupção de processo. Não simula perda de alimentação nem qualifica outros sistemas operacionais.
 
 2026-12-31 · R1, runner externo. A verificação de higiene detectou uma alocação temporária sem o helper da suíte. O runner agora prepara a lista em um subdiretório privado do mesmo filesystem e isola os traps em um subshell. A publicação não sobrescreve uma lista existente. Passaram a verificação de higiene, a leitura da lista em três repetições e a integração da 11.08 com detecção de corridas.
 

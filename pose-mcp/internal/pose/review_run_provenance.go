@@ -364,7 +364,11 @@ func (s RunProvenance) SignReviewRunProof(id string, key IssuerKey, ttl time.Dur
 		if e != nil {
 			return ReviewRunProof{}, e
 		}
-		if e = publishLedgerJSON(s.origin.root, rel, proof); e != nil {
+		var inputs proofInputs
+		if e = inputs.pinRun(s.runs.evidence, run, ""); e != nil {
+			return ReviewRunProof{}, e
+		}
+		if e = publishLedgerJSON(s.origin.root, rel, proof, inputs...); e != nil {
 			return ReviewRunProof{}, e
 		}
 	}

@@ -310,7 +310,11 @@ func (s verdictEvidence) recordDelegatedVerdict(run ReviewRun, bundle ReviewBund
 	if _, err := ensureReviewArtifactDir(s.root, filepath.ToSlash(filepath.Dir(rel)), true); err != nil {
 		return "", "", err
 	}
-	_, err := publishProof(NativeFiles(), "delegated-"+run.Kind, filepath.Join(s.root, filepath.FromSlash(rel)), append(raw, '\n'), PublishExpectation{Mode: ExpectAbsent})
+	var inputs proofInputs
+	if err := inputs.pinRun(Evidence(ProjectRead{Root: s.root}), run, proofID); err != nil {
+		return "", "", err
+	}
+	_, err := publishProof(NativeFiles(), "delegated-"+run.Kind, filepath.Join(s.root, filepath.FromSlash(rel)), append(raw, '\n'), inputs.bind(PublishExpectation{Mode: ExpectAbsent}))
 	var conflict *PublishConflictError
 	if errors.As(err, &conflict) {
 		existing, why := s.verifiedVerdictProof(run.Kind, run.RunID)
