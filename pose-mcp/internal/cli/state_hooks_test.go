@@ -11,6 +11,7 @@ import (
 	"testing"
 
 	"github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/testgit"
 )
 
 func hookTestRoot(t *testing.T) string {
@@ -129,6 +130,7 @@ func blockNewEntriesInStateDir(t *testing.T, root string) {
 }
 
 func TestStateRefreshConsumer_FailureMarksRefreshPendingNonStrict(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	root := hookTestRoot(t)
 	blockNewEntriesInStateDir(t, root)
 
@@ -153,6 +155,7 @@ func TestStateRefreshConsumer_FailureMarksRefreshPendingNonStrict(t *testing.T) 
 }
 
 func TestStateRefreshConsumer_StrictModePropagatesError(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	root := hookTestRoot(t)
 	if err := os.MkdirAll(filepath.Join(root, ".pose", "policy"), 0o755); err != nil {
 		t.Fatal(err)

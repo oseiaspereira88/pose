@@ -23,6 +23,7 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/testgit"
 )
 
 // staleInstance is an instance last updated by POSE 6.1.0, with a drifted
@@ -510,11 +511,13 @@ func TestUpdatePreviewDoesNotCallLostEvaluationNoChange(t *testing.T) {
 			case "corrupt-git-index":
 				mustWrite(t, filepath.Join(root, ".git/index"), "invalid-index")
 			case "unreadable-review-policy":
+				testgit.SkipUnlessModesBind(t)
 				if err := os.Chmod(policy, 0); err != nil {
 					t.Fatal(err)
 				}
 				t.Cleanup(func() { _ = os.Chmod(policy, 0o644) })
 			case "unlistable-source":
+				testgit.SkipUnlessModesBind(t)
 				dir := filepath.Join(root, "services/private")
 				mustWrite(t, filepath.Join(dir, "go.mod"), "module private\n")
 				if err := os.Chmod(dir, 0o100); err != nil {
@@ -689,6 +692,7 @@ func TestUpdatePreviewPreservesPartialDeliveryAtFailureBoundaries(t *testing.T) 
 // remains unchanged, and the preview explains the refusal without inventing a
 // fatal native outcome.
 func TestUpdatePreviewDistinguishesRefusedOperationsFromNoOp(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	root := staleInstance(t)
 	for i := 0; i < 2; i++ {
 		if code, out := runPose(t, root, "update", "--no-self", "--force"); code != 0 {

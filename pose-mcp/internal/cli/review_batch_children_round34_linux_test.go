@@ -10,12 +10,15 @@ import (
 	"strconv"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/testgit"
 )
 
 // Batch round 34, runs N1: a child whose record cannot be rewritten to
 // hold its descendants is not killed: it is left asked to stop, its record
 // standing, and the stop names it.
 func TestAChildThatCannotBeHeldIsNotKilled(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	dir := t.TempDir()
 	stubborn := exec.Command("sh", "-c", `trap '' TERM; while :; do sleep 0.05; done`)
 	registry := &batchChildRegistry{cmds: map[*exec.Cmd]chan struct{}{}, dir: filepath.Join(dir, "children")}

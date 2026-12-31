@@ -11,6 +11,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/harne8/pose-mcp/internal/testgit"
 )
 
 const closeoutDoneSpec = `---
@@ -169,6 +171,7 @@ func TestIntegration_NoProjectStateHooksStayNoOp(t *testing.T) {
 // though the lower-level stateRefreshConsumer unit test already proved the
 // function itself returns an error — the CLI command never saw it.
 func TestIntegration_StrictModePropagatesThroughRealCommand(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	root := newGitRepo(t)
 	if code, _, errOut := runState(t, root, "init"); code != 0 {
 		t.Fatalf("state init: %v", errOut)

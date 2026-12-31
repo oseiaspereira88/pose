@@ -2753,6 +2753,9 @@ var harmlessGitEnv = map[string]bool{
 	"GIT_SSH_VARIANT": true, "GIT_EDITOR": true, "GIT_SEQUENCE_EDITOR": true, "GIT_PAGER": true,
 	"GIT_AUTHOR_NAME": true, "GIT_AUTHOR_EMAIL": true, "GIT_AUTHOR_DATE": true,
 	"GIT_COMMITTER_NAME": true, "GIT_COMMITTER_EMAIL": true, "GIT_COMMITTER_DATE": true,
+	// TLS of the HTTPS transport: a machine behind a proxy exports its CA.
+	"GIT_SSL_CAINFO": true, "GIT_SSL_CAPATH": true, "GIT_SSL_CERT": true, "GIT_SSL_KEY": true,
+	"GIT_SSL_NO_VERIFY": true, "GIT_SSL_VERSION": true, "GIT_SSL_CIPHER_LIST": true,
 	"GIT_HTTP_USER_AGENT": true, "GIT_PROTOCOL_FROM_USER": true, "GIT_PROGRESS_DELAY": true,
 	// Repository discovery bounds, and the selectors of the global and
 	// system configuration files: every git command reads those the same

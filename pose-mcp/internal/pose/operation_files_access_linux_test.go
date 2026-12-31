@@ -13,6 +13,8 @@ import (
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/testgit"
 )
 
 func TestUpdateOperationSpecialReplacementReportingSubprocess(t *testing.T) {
@@ -88,6 +90,7 @@ func TestUpdateOperationVirtualRegularFileSubprocess(t *testing.T) {
 
 // Only this disposable child changes its process-wide umask.
 func TestUpdateOperationRestrictiveUmaskSubprocess(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	if os.Getenv("POSE_B29_PERMISSION_CHILD") != "1" {
 		cmd := exec.Command(os.Args[0], "-test.run=^TestUpdateOperationRestrictiveUmaskSubprocess$", "-test.v")
 		cmd.Env = append(os.Environ(), "POSE_B29_PERMISSION_CHILD=1")
@@ -95,9 +98,6 @@ func TestUpdateOperationRestrictiveUmaskSubprocess(t *testing.T) {
 			t.Fatalf("unprivileged child: %v\n%s", err, out)
 		}
 		return
-	}
-	if os.Geteuid() == 0 {
-		t.Fatal("run permission regression as an unprivileged user")
 	}
 	for _, mask := range []int{0111, 0400} {
 		t.Run(fmt.Sprintf("%04o", mask), func(t *testing.T) {

@@ -6,12 +6,15 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/testgit"
 )
 
 // Batch round 34, N4: when the corrected running list cannot be saved
 // after a group ended during the next admission, that next group does not
 // start and the failure is the pass's error.
 func TestAFailedCorrectionSaveStopsAdmission(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	oldDispatch, oldHook := batchDispatchChild, batchAfterAdmissionSave
 	t.Cleanup(func() { batchDispatchChild, batchAfterAdmissionSave = oldDispatch, oldHook })
 	root, b, jobs := scheduleBatch(t, "g1", "g2")
