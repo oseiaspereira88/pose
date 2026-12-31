@@ -50,8 +50,8 @@ func delegationLivePath(root string, attempt string) string {
 
 // startDelegationLive opens the live file of attempt; nil when the agent's
 // stream has no parser or the file cannot be made. The directory is reached
-// without following a link, and the file is a new one renamed into place, so
-// neither a linked directory nor a linked file is ever written through.
+// without following a link. The file is created exclusively in the held
+// directory, so an existing ordinary feed remains with its producer.
 func startDelegationLive(projectRoot string, attempt, format string, secrets []string, sessionPattern, knownSession string, limit int64) *delegationLiveWriter {
 	if format != DelegationEventsCodexJSONL && format != DelegationEventsClaudeStreamJSON || !validAttemptFileName(attempt) {
 		return nil
@@ -64,7 +64,24 @@ func startDelegationLive(projectRoot string, attempt, format string, secrets []s
 		return nil
 	}
 	output := ProducerOutput{Class: "ephemeral", Owner: "delegate-live/" + attempt, Recovery: "consult-run-record"}
-	file, err := os.OpenFile(filepath.Join(dir, attempt+".ndjson"), os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	rel, err := filepath.Rel(projectRoot, dir)
+	if err != nil {
+		return nil
+	}
+	held, err := OpenInstanceDir(projectRoot, rel, false)
+	if err != nil {
+		return nil
+	}
+	defer held.Close()
+	name := attempt + ".ndjson"
+	// A linked leaf is a stale alias. Drop the link itself, never its
+	// target. Exclusive creation refuses a second ordinary live writer.
+	if prior, err := held.Lstat(name); err == nil && prior.Mode()&os.ModeSymlink != 0 {
+		if err := held.Remove(name); err != nil {
+			return nil
+		}
+	}
+	file, err := held.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
 	if err != nil {
 		return nil
 	}

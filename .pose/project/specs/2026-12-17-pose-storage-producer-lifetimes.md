@@ -103,6 +103,8 @@ Conectar a produção de resultados ao escritor de evidência, ao journal e à m
 - created: pose-mcp/internal/cli/storage_producers_test.go
 - created: pose-mcp/internal/pose/storage_producers.go
 - created: pose-mcp/internal/pose/storage_producers_test.go
+- modified: pose-mcp/internal/pose/delegation_active.go
+- modified: pose-mcp/internal/cli/testdata/direct-print-sites.json
 
 ### Delivery targets
 - capability:storage-producer-lifetimes module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -130,7 +132,7 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 
 ### Requirement trace
 
-- R1 [satisfied] test:TestStorageProducerContracts test:TestStorageProducerConfinement test:TestStorageProducerLive test:TestStorageProducerWriters test:TestStorageProducerReport test:TestStorageProducerExports test:TestStorageProducerScratch test:TestStorageProducerInterruption test:TestStorageProducerRecords test:TestStorageProducerExternalListing test:TestStorageProducerLocalCache test:TestStorageProducerRecordDirectoryReplacement test:TestStorageAutomaticOutputs test:TestValidationScratchRotation test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
+- R1 [satisfied] test:TestStorageProducerContracts test:TestStorageProducerConfinement test:TestStorageProducerLive test:TestLiveEventsNeverFollowALink test:TestReviewPrivatePlacementConcurrent test:TestStorageProducerWriters test:TestStorageProducerReport test:TestStorageProducerExports test:TestStorageProducerScratch test:TestStorageProducerInterruption test:TestStorageProducerRecords test:TestStorageProducerExternalListing test:TestStorageProducerLocalCache test:TestStorageProducerRecordDirectoryReplacement test:TestStorageAutomaticOutputs test:TestValidationScratchRotation test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
 - R2 [deferred-integration: falta qualificar a recuperação nativa em sistemas sem hard link] test:TestStorageProofRecovery test:TestStorageConcurrentProof test:TestStorageProcessInterruption test:TestStorageValidationRollback test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement
 - R3 [satisfied] test:TestStorageDisposition test:TestStorageFindingsPlans
 - R4 [deferred-integration: faltam vínculos completos da dependência pose-storage-reference-closure] test:TestStorageLegacyContracts test:TestStorageLegacyText test:TestStorageDependencies test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
@@ -141,6 +143,8 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e contagens protegidas implementados. A qualificação completa permanece pendente.
 
 ### Execution log
+
+2026-12-31 · R1, qualificação complementar. A matriz apontou a redução de sete impressões diretas da CLI, a substituição de um link no destino dos eventos ao vivo e uma condição de corrida ao informar a indisponibilidade do diretório privado do supervisor. As cinco contagens de referência foram reduzidas. A criação exclusiva no diretório conferido preserva o alvo do link e recusa uma segunda escrita sobre fluxo regular. O supervisor conserva a recusa de acesso quando o subdiretório ainda não existe. Os três testes de concorrência, link e ciclo do fluxo passaram em 100 repetições com `-race`. A diferença de duas chamadas Git no teste de desempenho foi reproduzida com `GIT_ATTR_NOSYSTEM=1` e desapareceu no ambiente padrão, sem alterar a expectativa.
 
 2026-12-31 · Continuidade 16, somente R1. O contrato da operação registra classe, produtor, tamanho em bytes, conclusão e recuperação em memória. Em JSONL, o tamanho cobre uma linha com LF. A confirmação descreve a gravação, independentemente do veredito. Falha de escrita ou fechamento exige inspeção antes de repetir um acréscimo. Interrupção não concede autoridade de coleta. Sem arquivos auxiliares de metadados, migração, mudança de schema ou adesão obrigatória.
 

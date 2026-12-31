@@ -357,6 +357,12 @@ func (s DelegationActivity) DelegationPrivateDir(name string) (string, error) {
 		base := filepath.Join(s.Root, reviewPrivateDir)
 		for _, path := range []string{base, filepath.Join(base, name)} {
 			if componentErr := privateStateComponent(path); componentErr != nil {
+				// A concurrent creator may still be establishing the private
+				// root. A missing child adds no diagnosis. Keep the original
+				// refusal and never expose the private path in a PathError.
+				if errors.Is(componentErr, os.ErrNotExist) {
+					return "", errReviewPrivate
+				}
 				return "", componentErr
 			}
 		}
