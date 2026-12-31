@@ -120,12 +120,12 @@ func TestStorageReferencesReal(t *testing.T) {
 	totals := map[string]int{}
 	for _, pins := range g.pins {
 		for k, count := range pins {
-			if strings.HasSuffix(k.source, "result-claim") {
+			if strings.HasSuffix(k.source, "result-claim") || strings.HasSuffix(k.source, "result-dependency") || k.source == "sealed-result" {
 				totals[k.source] += count
 			}
 		}
 	}
-	t.Logf("result claims by scope and path: %v", totals)
+	t.Logf("result protections by scope and path: %v", totals)
 	t.Logf("scopes=%d edges=%d unique=%v losses=%v", len(g.scopes), g.edges, g.inventory.Unique, g.losses)
 }
 

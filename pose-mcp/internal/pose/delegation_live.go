@@ -37,7 +37,7 @@ type delegationLiveWriter struct {
 	calls    map[string]string // call identifiers to their ordinals
 	pending  []byte
 	seq      int
-	written  int64
+	output   ProducerOutput
 	// limit is the capture's stream budget: the live events read exactly the
 	// bytes the transcript keeps, so their numbering is the record's.
 	limit int64
@@ -50,8 +50,8 @@ func delegationLivePath(root string, attempt string) string {
 
 // startDelegationLive opens the live file of attempt; nil when the agent's
 // stream has no parser or the file cannot be made. The directory is reached
-// without following a link, and the file is a new one renamed into place, so
-// neither a linked directory nor a linked file is ever written through.
+// without following a link. The file is created exclusively in the held
+// directory, so an existing ordinary feed remains with its producer.
 func startDelegationLive(projectRoot string, attempt, format string, secrets []string, sessionPattern, knownSession string, limit int64) *delegationLiveWriter {
 	if format != DelegationEventsCodexJSONL && format != DelegationEventsClaudeStreamJSON || !validAttemptFileName(attempt) {
 		return nil
@@ -63,16 +63,30 @@ func startDelegationLive(projectRoot string, attempt, format string, secrets []s
 	if err != nil {
 		return nil
 	}
-	file, err := os.CreateTemp(dir, ".live-*")
+	output := ProducerOutput{Class: "ephemeral", Owner: "delegate-live/" + attempt, Recovery: "consult-run-record"}
+	rel, err := filepath.Rel(projectRoot, dir)
 	if err != nil {
 		return nil
 	}
-	if err := file.Chmod(0o600); err != nil || os.Rename(file.Name(), filepath.Join(dir, attempt+".ndjson")) != nil {
-		file.Close()
-		os.Remove(file.Name())
+	held, err := OpenInstanceDir(projectRoot, rel, false)
+	if err != nil {
 		return nil
 	}
-	w := &delegationLiveWriter{file: file, format: format, secrets: secrets, tools: map[string]string{}, started: map[string]bool{}, calls: map[string]string{}, limit: limit}
+	defer held.Close()
+	name := attempt + ".ndjson"
+	// A linked leaf is a stale alias. Drop the link itself, never its
+	// target. Exclusive creation refuses a second ordinary live writer.
+	if prior, err := held.Lstat(name); err == nil && prior.Mode()&os.ModeSymlink != 0 {
+		if err := held.Remove(name); err != nil {
+			return nil
+		}
+	}
+	file, err := held.OpenFile(name, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0600)
+	if err != nil {
+		return nil
+	}
+
+	w := &delegationLiveWriter{file: file, output: output, format: format, secrets: secrets, tools: map[string]string{}, started: map[string]bool{}, calls: map[string]string{}, limit: limit}
 	if knownSession != "" {
 		w.sessions = append(w.sessions, knownSession)
 	}
@@ -112,6 +126,9 @@ func (w *delegationLiveWriter) Write(p []byte) (int, error) {
 		line := w.pending[:i+1]
 		w.pending = w.pending[i+1:]
 		w.feed(line)
+		if w.file == nil {
+			return len(p), nil
+		}
 	}
 }
 
@@ -155,20 +172,20 @@ func (w *delegationLiveWriter) feed(line []byte) {
 	}
 	w.seq += len(events)
 	raw := EncodeDelegationEvents(events)
-	if w.written+int64(len(raw)) > delegationEventsMaxBytes {
-		w.closeLocked()
+	if w.output.Size+int64(len(raw)) > delegationEventsMaxBytes {
+		w.closeLocked(false)
 		return
 	}
-	if n, err := w.file.Write(raw); err != nil {
-		w.closeLocked()
-	} else {
-		w.written += int64(n)
+	n, err := w.file.Write(raw)
+	w.output.Size += int64(n)
+	if err != nil || n != len(raw) {
+		w.closeLocked(false)
 	}
 }
 
-func (w *delegationLiveWriter) closeLocked() {
+func (w *delegationLiveWriter) closeLocked(complete bool) {
 	if w.file != nil {
-		_ = w.file.Close()
+		w.output.Complete = w.file.Close() == nil && complete
 		w.file = nil
 	}
 }
@@ -180,7 +197,7 @@ func (w *delegationLiveWriter) Close() {
 	}
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	w.closeLocked()
+	w.closeLocked(true)
 }
 
 // ReadDelegationLiveEvents reads the live events of a running attempt from

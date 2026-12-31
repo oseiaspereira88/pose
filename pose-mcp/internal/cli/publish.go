@@ -684,6 +684,7 @@ var betweenIndexInventoryAndAdd func(root string)
 // the index. A successful owner removes only its own staging file and the
 // prior diagnostic it observed. A failed attempt keeps a diagnostic.
 type validationScratch struct {
+	output   posemodel.ProducerOutput
 	dir      *os.Root
 	file     *os.File
 	previous os.FileInfo
@@ -691,6 +692,8 @@ type validationScratch struct {
 	folder   string
 	parts    []os.FileInfo
 	broken   bool
+	finished bool
+	kept     string
 }
 
 func publishValidationRecord(root string) *validationScratch {
@@ -725,7 +728,7 @@ func publishValidationRecord(root string) *validationScratch {
 		d.Close()
 		return nil
 	}
-	return &validationScratch{dir: d, file: f, previous: prev, name: name, folder: folder}
+	return &validationScratch{output: posemodel.ProducerOutput{Class: "ephemeral", Owner: "publish-validation", Recovery: "inspect-local-segments"}, dir: d, file: f, previous: prev, name: name, folder: folder}
 }
 
 // Rotate by segment instead of dropping the middle of a failed check.
@@ -754,6 +757,7 @@ func (v *validationScratch) sealSegment() error {
 		return os.ErrPermission
 	}
 	v.parts = append(v.parts, info)
+
 	return nil
 }
 
@@ -785,6 +789,7 @@ func (v *validationScratch) Write(data []byte) (n int, err error) {
 		want := min(len(data), validationSegmentBytes-int(st.Size()))
 		wrote, err := v.file.Write(data[:want])
 		n += wrote
+		v.output.Size += int64(wrote)
 		if err != nil {
 			return n, err
 		}
@@ -805,15 +810,30 @@ func (v *validationScratch) ownedPart(name string, expected os.FileInfo) bool {
 	return current.Mode().Perm()&0077 == 0 && os.SameFile(current, expected) && current.Size() == expected.Size() && current.ModTime() == expected.ModTime() && posemodel.ExclusiveResidueFile(f)
 }
 
-func (v *validationScratch) finish(failed bool) string {
+func (v *validationScratch) finish(failed bool) (kept string) {
+	if v.finished {
+		return v.kept
+	}
+	defer func() { v.finished = true; v.kept = kept }()
 	defer v.dir.Close()
 	if v.file == nil || v.sealSegment() != nil || v.broken {
+		v.broken = true
 		return ""
 	}
+	var total int64
 	for i, info := range v.parts {
+		total += info.Size()
 		if !v.ownedPart(v.segment(i), info) {
 			return ""
 		}
+	}
+	// A step may also write to the owned file descriptor directly.
+	// The sealed lengths are authoritative for the completed output.
+	v.output.Size = total
+	v.output.Complete = true
+	if failed {
+		v.output.Class = "diagnostic"
+		v.output.Recovery = "inspect-before-retry"
 	}
 	if len(v.parts) > 1 && failed {
 		return fmt.Sprintf("%s and .part-000001 through .part-%06d", filepath.Join(v.folder, v.name), len(v.parts)-1)

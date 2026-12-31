@@ -122,12 +122,8 @@ func assessInit(root string, stdout, stderr io.Writer, locale cliLocale) int {
 			"Erro: %s já existe; edite-o em vez de re-inicializar\n"), path)
 		return 1
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		fmt.Fprintf(stderr, "pose assess init: %v\n", err)
-		return 1
-	}
 	content := capabilityTemplate(assessBaselineCommit(root))
-	if err := os.WriteFile(path, []byte(content), 0o644); err != nil {
+	if err := pose.CapabilityInit.Write(root, path, []byte(content)); err != nil {
 		fmt.Fprintf(stderr, "pose assess init: %v\n", err)
 		return 1
 	}
@@ -309,7 +305,7 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 		return 1
 	}
 	if len(clearedStale) > 0 {
-		if err := os.WriteFile(capabilities.CapabilityAssessmentPath(), []byte(content), 0o644); err != nil {
+		if err := pose.CapabilityEdit.Write(root, capabilities.CapabilityAssessmentPath(), []byte(content)); err != nil {
 			fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 			return 1
 		}
@@ -327,13 +323,7 @@ func assessSnapshot(root string, stdout, stderr io.Writer, locale cliLocale) int
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
 	}
-	f, err := os.OpenFile(capabilities.CapabilityHistoryPath(), os.O_APPEND|os.O_CREATE|os.O_WRONLY, 0o644)
-	if err != nil {
-		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
-		return 1
-	}
-	defer f.Close()
-	if _, err := f.Write(append(encoded, '\n')); err != nil {
+	if err := pose.CapabilityHistoryEntry.Write(root, capabilities.CapabilityHistoryPath(), encoded); err != nil {
 		fmt.Fprintf(stderr, "pose assess snapshot: %v\n", err)
 		return 1
 	}

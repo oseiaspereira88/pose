@@ -1,11 +1,14 @@
 package pose
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 	"os"
 	"path"
+	"path/filepath"
 	"strings"
+	"unicode/utf8"
 )
 
 // ProducerOutput binds a publication to its producer's exact bytes. The
@@ -24,7 +27,7 @@ func ValidationOutput(data []byte, canonical bool) ProducerOutput {
 	if canonical {
 		class, recovery = "proof", "retry-with-original-inputs"
 	}
-	return ProducerOutput{Class: class, Owner: "validate", Size: int64(len(data)), Digest: sha256Prefixed(data), Recovery: recovery}
+	return describeOutput(class, "validate", recovery, data)
 }
 
 // PromoteValidation uses the existing held-directory publisher. It already
@@ -36,6 +39,12 @@ func (o ProducerOutput) PromoteValidation(files Files, dir *os.Root, target stri
 	}
 	if err := PublishThroughHeldDir(files, dir, target, data, 0644); err != nil {
 		return o, err
+	}
+	if _, native := files.(heldDirPublisher); !native {
+		got, err := readBoundedRegularIn(files, target, o.Size)
+		if err != nil || sha256Prefixed(got) != o.Digest {
+			return o, &PublishDurabilityError{Path: target, Err: ErrInstanceFileChanged}
+		}
 	}
 	o.Complete = true
 	return o, nil
@@ -58,6 +67,7 @@ func PlanFindingsDisposition(root, source, choice, destination string) (Findings
 	if choice != "keep" && choice != "triage" && choice != "consolidate" || (choice == "consolidate") != (destination != "") {
 		return zero, invalid
 	}
+	var original os.FileInfo
 	read := func(rel string, source bool) (string, error) {
 		if path.Clean(rel) != rel || strings.ContainsAny(rel, "\\\x00\r\n") || !strings.HasSuffix(rel, ".md") {
 			return "", invalid
@@ -68,16 +78,30 @@ func PlanFindingsDisposition(root, source, choice, destination string) (Findings
 			if !ok || len(parts) != 2 || ValidateSlug(parts[0]) != nil || !strings.HasSuffix(parts[1], "-findings.md") {
 				return "", invalid
 			}
-		} else if !strings.HasPrefix(rel, InstanceRel(root, "knowledge/")) && !strings.HasPrefix(rel, InstanceRel(root, "reports/")) {
-			return "", invalid
+		} else {
+			allowed := false
+			for _, family := range []string{"knowledge/", "reports/", "specs/", "rules/", "adr/"} {
+				if strings.HasPrefix(rel, InstanceRel(root, family)) {
+					allowed = true
+					break
+				}
+			}
+			if !allowed {
+				return "", invalid
+			}
 		}
 		d, err := OpenInstanceDir(root, path.Dir(rel), false)
 		if err != nil {
 			return "", invalid
 		}
 		defer d.Close()
-		b, _, exists, err := ReadRegularIn(d, path.Base(rel), 8<<20)
-		if err != nil || !exists || len(b) == 0 {
+		b, info, exists, err := ReadRegularIn(d, path.Base(rel), 8<<20)
+		if err != nil || !exists || len(bytes.TrimSpace(b)) == 0 || !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
+			return "", invalid
+		}
+		if source {
+			original = info
+		} else if os.SameFile(original, info) {
 			return "", invalid
 		}
 		return sha256Prefixed(b), nil
@@ -108,25 +132,57 @@ func PlanFindingsDisposition(root, source, choice, destination string) (Findings
 
 // ExportDiagnostic keeps the user's explicit export path separate from
 // delivery policy. Completing an export never upgrades it to proof.
-func (o ProducerOutput) ExportDiagnostic(target string, data []byte) error {
-	if o != ValidationOutput(data, false) {
+func (o *ProducerOutput) ExportDiagnostic(root, target string, data []byte) error {
+	if *o != ValidationOutput(data, false) {
 		return errors.New("diagnostic payload or custody changed")
 	}
-	return os.WriteFile(target, data, 0644)
+	dir, err := resultDirectory(root, target)
+	if err != nil {
+		return err
+	}
+	defer dir.Close()
+	err = replaceResult(dir, filepath.Base(target), data, 0644, PublishExpectation{})
+	o.Complete = err == nil
+	return err
 }
 
 // publishProof binds the producer's intended bytes before the durable
 // publication. A successful write alone is insufficient for a later seal,
 // receipt or manifest to refer to the result.
 func publishProof(files Files, owner, target string, data []byte, expect PublishExpectation) (ProducerOutput, error) {
-	proof := ProducerOutput{Class: "proof", Owner: owner, Size: int64(len(data)), Digest: sha256Prefixed(data), Recovery: "inspect-before-retry"}
-	if err := files.Publish(target, data, 0644, PublishAuthoritative, expect); err != nil {
-		return proof, err
+	return publishVerifiedOutput(files, "proof", owner, target, data, 0644, expect)
+}
+
+func publishPrivateProof(owner, target string, data []byte) error {
+	_, err := publishVerifiedOutput(NativeFiles(), "proof", owner, target, data, 0600, PublishExpectation{Mode: ExpectAbsent})
+	return err
+}
+
+func publishVerifiedOutput(files Files, class, owner, target string, data []byte, perm os.FileMode, expect PublishExpectation) (ProducerOutput, error) {
+	output := describeOutput(class, owner, "inspect-before-retry", data)
+	if class == "proof" {
+		proof := &proofPublication{digest: output.Digest}
+		if expect.proof != nil {
+			proof.verify = expect.proof.verify
+		}
+		expect.proof = proof
+		if err := expect.checkProof(data); err != nil {
+			return output, err
+		}
 	}
-	got, err := readBoundedRegularIn(files, target, proof.Size)
-	if err != nil || int64(len(got)) != proof.Size || sha256Prefixed(got) != proof.Digest {
-		return proof, &PublishDurabilityError{Path: target, Err: ErrInstanceFileChanged}
+	if err := files.Publish(target, data, perm, PublishAuthoritative, expect); err != nil {
+		return output, err
 	}
-	proof.Complete = true
-	return proof, nil
+	got, err := readBoundedRegularIn(files, target, output.Size)
+	if err != nil || int64(len(got)) != output.Size || sha256Prefixed(got) != output.Digest {
+		return output, &PublishDurabilityError{Path: target, Err: ErrInstanceFileChanged}
+	}
+	if expect.proof != nil && expect.proof.installed != nil {
+		info, err := os.Lstat(layoutPath(target))
+		if err != nil || !os.SameFile(info, expect.proof.installed) {
+			return output, &PublishDurabilityError{Path: target, Err: ErrInstanceFileChanged}
+		}
+	}
+	output.Complete = true
+	return output, nil
 }

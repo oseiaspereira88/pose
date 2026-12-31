@@ -8,7 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"os"
+	"io"
 	"os/exec"
 	"strconv"
 	"strings"
@@ -99,13 +99,17 @@ func readCommitGraphState(root string, threshold int) (commitGraphState, error) 
 	if commits < threshold {
 		return state, nil
 	}
-	trace, err := os.CreateTemp("", "pose-doctor-trace2-*.json")
+	trace, err := newResultScratch("", "pose-doctor-trace2-*.json", "doctor-trace")
 	if err != nil {
 		return state, fmt.Errorf("Git trace could not be created: %w", err)
 	}
-	tracePath := trace.Name()
-	trace.Close()
-	defer os.Remove(tracePath)
+	tracePath := trace.file.Name()
+	defer trace.remove()
+	defer func() {
+		if !trace.closed {
+			_ = trace.finish(errors.New("trace interrupted"))
+		}
+	}()
 	// The path is literal: a name with pathspec magic must not change what
 	// Git looks up.
 	_, stderr, err := commitGraphGit(root, []string{"GIT_TRACE2_EVENT=" + tracePath, "GIT_LITERAL_PATHSPECS=1"}, "log", "-1", "--format=%H", "--", path)
@@ -117,7 +121,14 @@ func readCommitGraphState(root string, threshold int) (commitGraphState, error) 
 	if stderr != "" {
 		return state, fmt.Errorf("Git reported a problem while reading history: %s", stderr)
 	}
-	raw, err := os.ReadFile(tracePath)
+	// Git writes through a second descriptor. Read the original inode
+	// only, with a bound even if the trace grows during the read.
+	const maxTrace = 8 << 20
+	raw, err := io.ReadAll(io.LimitReader(trace.file, maxTrace+1))
+	if len(raw) > maxTrace {
+		err = errors.New("Git trace exceeds 8 MiB")
+	}
+	err = trace.finish(err)
 	if err != nil {
 		return state, fmt.Errorf("Git trace could not be read: %w", err)
 	}

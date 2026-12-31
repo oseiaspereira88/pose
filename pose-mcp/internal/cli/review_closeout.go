@@ -1475,11 +1475,7 @@ func cmdReviewRecord(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintf(stdout, "review.plan=record\nreview.id=%s\nreview.scope=%s\nreview.digest=%s\nreview.plan_digest=%s\nreview.path=%s\nreview.apply=false\n", reviewID, ref, digest, plan.PlanDigest, filepath.ToSlash(strings.TrimPrefix(path, root+string(os.PathSeparator))))
 		return 0
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		fmt.Fprintf(stderr, "pose review record: %v\n", err)
-		return 1
-	}
-	if err := writeFileExclusive(path, []byte(content)); err != nil {
+	if err := posemodel.ReviewRecord.Write(root, path, []byte(content)); err != nil {
 		fmt.Fprintf(stderr, "pose review record: %v\n", err)
 		return 1
 	}

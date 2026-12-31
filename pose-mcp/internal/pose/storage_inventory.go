@@ -14,6 +14,7 @@ import (
 	"strconv"
 	"strings"
 	"time"
+	"unicode/utf8"
 )
 
 const (
@@ -54,6 +55,7 @@ type StorageClassTotal struct {
 }
 
 type StorageReport struct {
+	UnresolvedResults    map[string]StorageBytes `json:"unresolved_results,omitempty"`
 	ProtectedOutputs     map[string]StorageBytes `json:"protected_outputs,omitempty"`
 	Classes              []StorageClassTotal     `json:"classes"`
 	ProtectedUnique      *StorageBytes           `json:"protected_unique,omitempty"`
@@ -106,6 +108,7 @@ type storageFile struct {
 	size, mtime int64
 	header      *storageHeader
 	result      *storageResultObservation
+	reference   *[32]byte
 }
 
 // Only the public owner headers affect cohort assignment. Their proofs
@@ -117,6 +120,8 @@ type storageHeader struct {
 
 type storageScan struct {
 	resultBytes     int64
+	resultLinks     map[string]bool
+	evidence        resultEvidence
 	policyDigest    string
 	recordedResult  string
 	declaredResult  string
@@ -182,7 +187,8 @@ func (s *storageScan) header(dir *os.Root, name string, owner *storageFile, info
 	fm, _ := SplitFrontmatter(string(raw))
 	slug := fm["slug"]
 	_, expected, _ := strings.Cut(scope, ":")
-	if len(slug) > 180 || ValidateSlug(slug) != nil || expected != slug || len(FrontmatterRepeats(string(raw), "slug", "status", "completed_at")) != 0 {
+	if len(slug) > 180 || ValidateSlug(slug) != nil || expected != slug ||
+		len(FrontmatterRepeats(string(raw), "slug", "status", "completed_at")) != 0 {
 		return
 	}
 	cohort := "unknown"
@@ -224,7 +230,9 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 		} else {
 			s.policyDigest = sha256Prefixed(raw)
 			var policy DeliveryPolicy
-			if rejectDuplicateJSONKeys(raw, false, true) == nil && json.Unmarshal(raw, &policy) == nil && policy.SchemaVersion == DeliveryIntegritySchemaVersion && strings.HasPrefix(policy.ResultsPath, instancePrefix) && path.Clean(policy.ResultsPath) == policy.ResultsPath {
+			if rejectDuplicateJSONKeys(raw, false, true) == nil && json.Unmarshal(raw, &policy) == nil &&
+				policy.SchemaVersion == DeliveryIntegritySchemaVersion && strings.HasPrefix(policy.ResultsPath, instancePrefix) &&
+				path.Clean(policy.ResultsPath) == policy.ResultsPath {
 				s.recordedResult = policy.ResultsPath
 				s.declaredResult = SpellInLayout(policy.ResultsPath, s.report.Layout)
 			}
@@ -247,6 +255,9 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 			}
 		} else if f.header != nil {
 			s.header(dir, name, &f, info)
+		}
+		if found && f.size == info.Size() {
+			s.observeResultSource(dir, rel, name, info, &f)
 		}
 		s.verified++
 		return
@@ -276,7 +287,8 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 			s.header(dir, name, &record, info)
 		}
 	}
-	if k.Type == "results" && path.Ext(name) == ".json" && info.Size() > 0 && info.Size() <= storageResultLimit {
+	s.observeResultSource(dir, rel, name, info, &record)
+	if k.Type == "results" && info.Size() > 0 && info.Size() <= storageResultLimit {
 		s.resultBytes += info.Size()
 		// Classify the cohort as a whole or leave it unresolved. Enumeration
 		// order must not decide which reports receive a contract label.
@@ -287,8 +299,22 @@ func (s *storageScan) observe(dir *os.Root, rel, name string, info os.FileInfo) 
 		raw, opened, exists, err := ReadRegularIn(dir, name, info.Size())
 		if err != nil || !exists || !os.SameFile(info, opened) || int64(len(raw)) != info.Size() {
 			s.issue("access")
-		} else if group := legacyResultGroup(raw, rel); group != "" {
-			record.result = &storageResultObservation{group: group, digest: sha256.Sum256(raw)}
+		} else {
+			record.result = &storageResultObservation{digest: sha256.Sum256(raw)}
+			switch strings.ToLower(path.Ext(name)) {
+			case ".json":
+				record.result.group, record.result.reason = inspectResultJSON(raw, rel, s)
+			case ".jsonl", ".txt":
+				record.result.group = legacyLogGroup(raw, path.Ext(name))
+			case ".md", ".log":
+				if strings.EqualFold(path.Ext(name), ".md") {
+					s.authoredLinks(rel, "results", raw)
+				}
+				record.result.group = legacyTextGroup(raw)
+				if record.result.group == "" {
+					record.result.group = legacyLogGroup(raw, path.Ext(name))
+				}
+			}
 		}
 	}
 	s.files[rel] = record
@@ -411,23 +437,42 @@ func (s *storageScan) aggregate(opt StorageOptions) (StorageReport, error) {
 	if s.resultBytes > storageResultBudget && s.report.Sources != nil {
 		s.report.Sources["results"] = "classification budget exceeded; undeclared results and auxiliaries stay unresolved and protected"
 	}
+	if s.evidence.limited && s.report.Sources != nil {
+		s.report.Sources["result_references"] = "reference budget exceeded; auxiliary links withheld"
+	}
+	if s.sources != nil {
+		if s.evidence.limited || s.resultBytes > storageResultBudget || !s.report.Complete {
+			s.sources.g.loss("", "result-coverage")
+		} else {
+			s.sources.resultEdges = s.evidence.edges
+			for rel, f := range s.files {
+				var observed *[32]byte
+				if f.result != nil {
+					observed = &f.result.digest
+				} else {
+					observed = f.reference
+				}
+				if observed != nil && s.sources.digests[rel] != fmt.Sprintf("sha256:%x", *observed) {
+					s.sources.g.loss("", "inputs-changed")
+					s.sources.resultEdges = nil
+					break
+				}
+			}
+		}
+	}
 	families := map[StorageGroup]StorageBytes{}
 	details := map[StorageGroup]StorageBytes{}
 	// Keep the literal declaration distinct from a journal destination.
 	// Neither classification is proof of dispensability.
 	for rel, f := range s.files {
-		group := ""
-		switch {
-		case rel == s.declaredResult:
-			group = "declared-results-path"
-		case rel == s.relocatedResult:
-			group = "relocated-results-path"
-		case f.result != nil && s.report.Complete && s.resultBytes <= storageResultBudget:
-			group = f.result.group
-		case f.kind.Type == "results":
-			group = "unresolved-results-and-auxiliaries"
-		case f.kind.Type == "investigations":
-			group = "investigation-originals"
+		group, reason := s.protectedOutput(rel, f)
+		if reason != "" {
+			if s.report.UnresolvedResults == nil {
+				s.report.UnresolvedResults = map[string]StorageBytes{}
+			}
+			count := s.report.UnresolvedResults[reason]
+			count.add(f.size)
+			s.report.UnresolvedResults[reason] = count
 		}
 		if group != "" {
 			if s.report.ProtectedOutputs == nil {
@@ -512,7 +557,8 @@ func inventoryStorage(ctx context.Context, root string, opt StorageOptions, sour
 	if opt.Limit == 0 {
 		opt.Limit = 50
 	}
-	if opt.Limit < 1 || opt.Limit > 500 || (!opt.Analyze && opt.Cursor != "") || (opt.Compare != "" && !storageCommitID.MatchString(opt.Compare)) {
+	if opt.Limit < 1 || opt.Limit > 500 || (!opt.Analyze && opt.Cursor != "") || (opt.Compare != "" &&
+		!storageCommitID.MatchString(opt.Compare)) {
 		return StorageReport{}, fmt.Errorf("expected a limit of 1..500 and a full lowercase commit ID for comparison")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
@@ -569,8 +615,8 @@ func inventoryStorage(ctx context.Context, root string, opt StorageOptions, sour
 // Classification is descriptive only. Unrecognized, ambiguous or oversized
 // results stay protected together with reproduction auxiliaries.
 type storageResultObservation struct {
-	group  string
-	digest [32]byte
+	group, reason string
+	digest        [32]byte
 }
 
 func legacyValidationContract(raw []byte, relative string) bool {
@@ -591,7 +637,7 @@ func legacyValidationContract(raw []byte, relative string) bool {
 	}
 	seen := map[string]bool{}
 	for _, check := range run.Checks {
-		if check.ID == "" || seen[check.ID] || (check.Severity != "required" && check.Severity != "optional") {
+		if strings.TrimSpace(check.ID) == "" || seen[check.ID] || (check.Severity != "required" && check.Severity != "optional") {
 			return false
 		}
 		seen[check.ID] = true
@@ -608,40 +654,84 @@ func legacyValidationContract(raw []byte, relative string) bool {
 // A recorded review check identifies a protected report only. It neither
 // authenticates the decision nor authorizes reuse, promotion or deletion.
 func legacyResultGroup(raw []byte, rel string) string {
-	if rejectDuplicateJSONKeys(raw, false, true) != nil {
-		return ""
+	group, _ := inspectResultJSON(raw, rel, nil)
+	return group
+}
+
+func inspectResultJSON(raw []byte, rel string, s *storageScan) (string, string) {
+	if !utf8.Valid(raw) || rejectDuplicateJSONKeys(raw, false, true) != nil {
+		return "", "invalid-or-ambiguous-json"
 	}
-	if legacyValidationContract(raw, rel) {
-		return "legacy-validation-reports"
+	if bytes.HasPrefix(bytes.TrimSpace(raw), []byte("[")) {
+		if group := legacyToolArray(raw); group != "" {
+			return group, ""
+		}
+		return "", "unrecognized-json-shape"
 	}
+	var envelope map[string]json.RawMessage
+	if json.Unmarshal(raw, &envelope) != nil || envelope == nil {
+		return "", "unrecognized-json-shape"
+	}
+	if v := envelope["schema_version"]; v != nil && string(v) != "1" && string(v) != "2" {
+		return "", "unsupported-version"
+	}
+	if ambiguousLegacyEnvelope(envelope) {
+		return "", "invalid-or-ambiguous-json"
+	}
+	if s != nil {
+		s.observeResultLinks(raw, rel)
+	}
+	if envelope["checks"] != nil && (envelope["mode"] != nil || envelope["generated_at"] != nil &&
+		envelope["decision"] == nil && envelope["source_head"] == nil) {
+		if envelope["reviewer"] == nil && envelope["mutations"] == nil && envelope["current"] == nil &&
+			envelope["steps"] == nil && legacyValidationContract(raw, rel) {
+			return "legacy-validation-reports", ""
+		}
+		return "", "incompatible-validation"
+	}
+	if legacyReviewCheck(raw) {
+		return "legacy-review-checks", ""
+	}
+	if group := legacyExtraGroup(raw, envelope); group != "" {
+		return group, ""
+	}
+	if group := legacyReportGroup(raw, envelope); group != "" {
+		return group, ""
+	}
+	return "", "unrecognized-json-contract"
+}
+
+func legacyReviewCheck(raw []byte) bool {
 	var report ReviewEvaluation
 	if DecodeStrictJSON(raw, &report) != nil || report.Current == nil {
-		return ""
+		return false
 	}
 	attempt := report.Current
 	if attempt.SchemaVersion != 1 || attempt.ReviewID == "" || attempt.Decision == "" {
-		return ""
+		return false
 	}
 	if _, err := time.Parse(time.RFC3339, attempt.ReviewedAt); err != nil {
-		return ""
+		return false
 	}
-	if !isSHA256(report.ScopeDigest) || report.ScopeDigest != report.BundleDigest || !isSHA256(report.PlanDigest) || report.BundleID != "rvb-"+strings.TrimPrefix(report.BundleDigest, "sha256:")[:16] {
-		return ""
+	if !isSHA256(report.ScopeDigest) || report.ScopeDigest != report.BundleDigest || !isSHA256(report.PlanDigest) ||
+		report.BundleID != "rvb-"+strings.TrimPrefix(report.BundleDigest, "sha256:")[:16] {
+		return false
 	}
-	if report.Scope == "" || report.Scope != report.Current.Scope || report.ScopeDigest != report.Current.ScopeDigest || report.PlanDigest != report.Current.PlanDigest || report.Profile == "" || report.Profile != report.Current.Profile {
-		return ""
+	if report.Scope == "" || report.Scope != report.Current.Scope || report.ScopeDigest != report.Current.ScopeDigest ||
+		report.PlanDigest != report.Current.PlanDigest || report.Profile == "" || report.Profile != report.Current.Profile {
+		return false
 	}
 	var fields map[string]json.RawMessage
 	if json.Unmarshal(raw, &fields) != nil {
-		return ""
+		return false
 	}
 	for _, key := range []string{"required", "fresh", "approved", "policy_enabled"} {
 		if raw := string(fields[key]); raw != "true" && raw != "false" {
-			return ""
+			return false
 		}
 	}
 	if fields["blockers"] == nil {
-		return ""
+		return false
 	}
-	return "legacy-review-checks"
+	return true
 }

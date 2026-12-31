@@ -707,7 +707,7 @@ func publishDelegationEventsAt(file string, events []byte) error {
 	if len(events) > delegationEventsMaxBytes {
 		return fmt.Errorf("normalized events exceed %d-byte bound; nothing published", delegationEventsMaxBytes)
 	}
-	return PublishFile(file, events, 0600, PublishAuthoritative, PublishExpectation{Mode: ExpectAbsent})
+	return publishPrivateProof("delegation-events", file, events)
 }
 
 // DelegationStreamFinal is the final message an agent's stream carries, for

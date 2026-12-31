@@ -255,7 +255,7 @@ func ledgerEntriesIn(files Files, root, rel string) ([]fs.DirEntry, error) {
 	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
 	return entries, nil
 }
-func publishLedgerJSON(root, rel string, v any) error {
+func publishLedgerJSON(root, rel string, v any, checks ...func() error) error {
 	rel = ResolveInstanceRef(root, rel) // spec pose-instance-path-resolver
 	dir, err := ensureReviewArtifactDir(root, filepath.ToSlash(filepath.Dir(rel)), true)
 	if err != nil {
@@ -268,7 +268,7 @@ func publishLedgerJSON(root, rel string, v any) error {
 	if len(raw) > reviewLedgerMaxBytes {
 		return fmt.Errorf("ledger record exceeds bound")
 	}
-	_, err = publishProof(NativeFiles(), "review-ledger", filepath.Join(dir, filepath.Base(rel)), append(raw, '\n'), PublishExpectation{Mode: ExpectAbsent})
+	_, err = publishProof(NativeFiles(), "review-ledger", filepath.Join(dir, filepath.Base(rel)), append(raw, '\n'), proofInputs(checks).bind(PublishExpectation{Mode: ExpectAbsent}))
 	return err
 }
 
@@ -424,7 +424,11 @@ func finishDelegatedReviewAttempt(projectRoot string, a DelegatedReviewAttempt, 
 	raw, _ := json.Marshal(run)
 	r := reviewAttemptReceipt{SchemaVersion: 1, AttemptID: a.AttemptID, RunID: run.RunID, RunDigest: digestBytes(raw)}
 	rel, _ := filepath.Rel(projectRoot, attemptReceiptPath(projectRoot, a))
-	return publishLedgerJSON(projectRoot, filepath.ToSlash(rel), r)
+	var inputs proofInputs
+	if err := inputs.pinRun(Evidence(ProjectRead{Root: projectRoot}), run, ""); err != nil {
+		return err
+	}
+	return publishLedgerJSON(projectRoot, filepath.ToSlash(rel), r, inputs...)
 }
 
 // ReviewRunLedgerFindings detects loss using immutable witnesses. No witness

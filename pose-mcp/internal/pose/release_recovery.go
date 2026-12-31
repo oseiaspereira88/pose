@@ -70,12 +70,12 @@ func releaseResult(op, v string, s ReleaseWriter, fn func(ReleaseWriter, *Operat
 	}
 	return r
 }
-func releasePublish(sourceFS Files, r *OperationResult, step, path string, old, data []byte) error {
+func releasePublish(sourceFS Files, r *OperationResult, step, path string, old, data []byte, checks ...func() error) error {
 	r.Step = step
 	if err := sourceFS.MkdirAll(filepath.Dir(path), 0755); err != nil {
 		return err
 	}
-	if _, err := publishProof(sourceFS, "release-"+step, path, data, ExpectBytes(old, old != nil)); err != nil {
+	if _, err := publishProof(sourceFS, "release-"+step, path, data, proofInputs(checks).bind(ExpectBytes(old, old != nil))); err != nil {
 		r.Unconfirmed = append(r.Unconfirmed, OperationUncertain{Step: step, Reason: err.Error()})
 		return err
 	}
@@ -175,9 +175,41 @@ func (s ReleaseWriter) freezeRelease(r *OperationResult, v string, allow bool, e
 	if err != nil {
 		return err
 	}
+	// Replayed phases may have lost the acknowledgement of either sync.
+	// Bind each new reference to the actual contents of its prerequisites.
+	var inputs proofInputs
+	pinArchive := func() error {
+		if err := inputs.pin(s.files, intent, CanonicalJSON(in)); err != nil {
+			return err
+		}
+		for _, fragment := range m.Fragments {
+			name := filepath.Join(archive, fragment.Path)
+			data, err := releaseRead(s.root, s.files, name)
+			if err != nil || data == nil || ReleaseDigest(string(data)) != fragment.Digest {
+				return fmt.Errorf("archive changed: %s", name)
+			}
+			if err := inputs.pin(s.files, name, data); err != nil {
+				return err
+			}
+		}
+		return nil
+	}
 	if done != nil {
 		if ReleaseDigest(string(nr)) != m.NotesDigest {
 			return errors.New("immutable notes changed")
+		}
+		if !inspect {
+			if err := pinArchive(); err != nil {
+				return err
+			}
+			for _, item := range []relcap.Artifact{{Path: notes, Data: nr}, {Path: manifest, Data: mb}, {Path: receipt, Data: rb}} {
+				if err := inputs.pin(s.files, item.Path, item.Data); err != nil {
+					return err
+				}
+			}
+			if err := inputs.verify(); err != nil {
+				return err
+			}
 		}
 		r.Outcome = OutcomeAlreadySatisfied
 		return nil
@@ -233,8 +265,25 @@ func (s ReleaseWriter) freezeRelease(r *OperationResult, v string, allow bool, e
 		Effect: func(effect, ref string) {
 			r.Effects = append(r.Effects, OperationEffect{Step: r.Step, Effect: effect, Ref: ref})
 		},
-		Publish: func(step, path string, data []byte) error { return releasePublish(s.files, r, step, path, nil, data) },
-		Gaps:    func() []string { gaps, _ := ReleaseCandidateGapsIn(s.files, s.root, v, &m); return gaps },
+		Publish: func(step, path string, data []byte) error {
+			if step != "intent" && len(inputs) == 0 {
+				if err := pinArchive(); err != nil {
+					return err
+				}
+			}
+			if step == "manifest" || step == "receipt" {
+				if err := inputs.pin(s.files, notes, nb); err != nil {
+					return err
+				}
+			}
+			if step == "receipt" {
+				if err := inputs.pin(s.files, manifest, mb); err != nil {
+					return err
+				}
+			}
+			return releasePublish(s.files, r, step, path, nil, data, inputs...)
+		},
+		Gaps: func() []string { gaps, _ := ReleaseCandidateGapsIn(s.files, s.root, v, &m); return gaps },
 	}
 	if record {
 		ops.Relocate = func(source, target string) (bool, error) {
@@ -359,7 +408,11 @@ func (s ReleaseWriter) RecordReleaseEvent(v, state, source string) OperationResu
 			return nil
 		}, func(data []byte) error {
 			r.Resumable = true
-			if err := releasePublish(g.files, r, "event", path, old, data); err != nil {
+			var inputs proofInputs
+			if err := inputs.pin(g.files, full, raw); err != nil {
+				return err
+			}
+			if err := releasePublish(g.files, r, "event", path, old, data, inputs...); err != nil {
 				return err
 			}
 			r.Resumable = false

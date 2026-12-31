@@ -3,8 +3,8 @@ package cli
 import (
 	"bytes"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/pose"
 	"io"
-	"os"
 	"path/filepath"
 	"runtime"
 	"strings"
@@ -85,11 +85,6 @@ func cmdReportLimitation(root string, args []string, stdout, stderr io.Writer) i
 
 	// Save local copy in .pose/feedback/
 	feedbackDir := instanceFile(root, "feedback")
-	if err := os.MkdirAll(feedbackDir, 0o755); err != nil {
-		fmt.Fprintf(stderr, text("pose report-limitation: creating feedback directory: %v\n", "pose report-limitation: criando diretório de feedback: %v\n"), err)
-		return 1
-	}
-
 	slug := slugify(title)
 	filename := fmt.Sprintf("%s-%s.md", kind, slug)
 	localPath := filepath.Join(feedbackDir, filename)
@@ -106,7 +101,7 @@ reported_at: %s
 %s
 `, title, kind, engineVer, timestamp, title, fullReport)
 
-	if err := writeAtomic(localPath, []byte(localContent), 0o644); err != nil {
+	if err := pose.FeedbackReport.Write(root, localPath, []byte(localContent)); err != nil {
 		fmt.Fprintf(stderr, text("pose report-limitation: writing local feedback: %v\n", "pose report-limitation: escrevendo feedback local: %v\n"), err)
 		return 1
 	}
@@ -117,8 +112,10 @@ reported_at: %s
 		ts := core.SystemClock().Now().UTC().Format("20060102-150405")
 		contribFilename := fmt.Sprintf("%s-%s.md", ts, slug)
 		contribPath := instanceFile(root, "contributions", contribFilename)
-		_ = os.MkdirAll(filepath.Dir(contribPath), 0o755)
-		_ = writeAtomic(contribPath, []byte(localContent), 0o644)
+		if err := pose.FeedbackReport.Write(root, contribPath, []byte(localContent)); err != nil {
+			fmt.Fprintln(stderr, err)
+			return 1
+		}
 		fmt.Fprintf(stdout, text("[INFO] Contributor Mode: Staged contribution draft at %s\n", "[INFO] Modo Contribuidor: Rascunho de contribuição registrado em %s\n"), contribPath)
 	}
 

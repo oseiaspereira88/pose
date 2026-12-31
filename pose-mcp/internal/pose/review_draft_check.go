@@ -66,7 +66,7 @@ func writeReviewDraftContext(dir string, ctx ReviewDraftContext) (string, error)
 		return "", err
 	}
 	path := filepath.Join(dir, "pose-review-draft-context.json")
-	return path, os.WriteFile(path, raw, 0o600)
+	return path, draftContext.Write(dir, path, raw)
 }
 
 // ReadReviewDraftContext reads a context file a dispatch wrote.

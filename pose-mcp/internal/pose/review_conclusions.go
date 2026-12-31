@@ -760,7 +760,11 @@ func writeReviewConclusion(projectRoot string, sourceFS Files, conclusionRel con
 	if over != nil {
 		expect = ExpectBytes(over, true)
 	}
-	_, err = publishProof(sourceFS, "review-conclusion", file, raw, expect)
+	inputs, err := conclusionInputs(projectRoot, sourceFS, result)
+	if err != nil {
+		return nil, err
+	}
+	_, err = publishProof(sourceFS, "review-conclusion", file, raw, inputs.bind(expect))
 	return raw, err
 }
 

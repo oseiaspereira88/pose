@@ -610,7 +610,7 @@ func commitStepUnder(dir, subject, slug string, outputs []string) (string, error
 				}
 				continue
 			}
-			if (strings.HasSuffix(o, "/") && strings.HasPrefix(p, o)) || p == o {
+			if ownsStepOutput(o, p) {
 				owned = true
 				break
 			}

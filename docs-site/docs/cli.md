@@ -529,8 +529,8 @@ the verified private copy without rewriting the destination.
 
 To plan the disposition of findings, pass a project-relative investigation
 file ending in `-findings.md`. Select `keep`, `triage` or `consolidate`.
-Only consolidation takes an existing Markdown document under knowledge or
-reports. The plan rechecks both digests and preserves the source even when
+Only consolidation takes an existing Markdown document under knowledge,
+reports, specs, rules or ADRs. The plan rechecks both digests and preserves the source even when
 no backlink is known. It neither changes the files nor records a decision.
 
 ```sh

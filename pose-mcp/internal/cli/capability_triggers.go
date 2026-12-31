@@ -110,8 +110,7 @@ func assessmentStalenessConsumer(root string, ev HookEvent) error {
 	if !changed {
 		return nil
 	}
-	_ = os.WriteFile(capabilities.CapabilityAssessmentPath(), []byte(content), 0o644)
-	return nil
+	return pose.CapabilityEdit.Write(root, capabilities.CapabilityAssessmentPath(), []byte(content))
 }
 
 func sortedMechanismKeys(m map[string][]string) []string {
@@ -417,7 +416,7 @@ func assessRequest(root string, args []string, stdout, stderr io.Writer, locale 
 		fmt.Fprintf(stderr, cliText(locale, "Error: %v\n", "Erro: %v\n"), err)
 		return 1
 	}
-	if err := os.WriteFile(capabilities.CapabilityAssessmentPath(), []byte(updated), 0o644); err != nil {
+	if err := pose.CapabilityEdit.Write(root, capabilities.CapabilityAssessmentPath(), []byte(updated)); err != nil {
 		fmt.Fprintf(stderr, "pose assess request: %v\n", err)
 		return 1
 	}

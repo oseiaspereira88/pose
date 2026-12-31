@@ -50,22 +50,23 @@ type planApproval struct {
 	Expires  string `json:"expires,omitempty"`
 }
 
-func writeExecutionPlan(path string, plan executionPlan) error {
+func writeExecutionPlan(root, path string, plan executionPlan) error {
 	payload, err := json.MarshalIndent(plan, "", "  ")
 	if err != nil {
 		return err
 	}
 	payload = append(payload, '\n')
-	return posemodel.ValidationOutput(payload, false).ExportDiagnostic(path, payload)
+	diagnostic := posemodel.ValidationOutput(payload, false)
+	return diagnostic.ExportDiagnostic(root, path, payload)
 }
 
-func writeValidationJSON(path string, run validationRunResult) error {
+func writeValidationJSON(root, path string, run validationRunResult) error {
 	payload, err := marshalValidationJSON(run)
 	if err != nil {
 		return err
 	}
 	diagnostic := posemodel.ValidationOutput(payload, false)
-	return diagnostic.ExportDiagnostic(path, payload)
+	return diagnostic.ExportDiagnostic(root, path, payload)
 }
 
 func marshalValidationJSON(run validationRunResult) ([]byte, error) { return valcap.MarshalResult(run) }
@@ -127,17 +128,19 @@ func publishCanonicalValidationJSONIn(store posemodel.ProjectRead, relative, exp
 // check and the publication through it.
 var beforeResultsPublished func(dir string)
 
-func writeValidationJUnit(path string, run validationRunResult) error {
+func writeValidationJUnit(root, path string, run validationRunResult) error {
 	payload, err := valcap.MarshalJUnit(run)
 	if err != nil {
 		return err
 	}
-	return posemodel.ValidationOutput(payload, false).ExportDiagnostic(path, payload)
+	diagnostic := posemodel.ValidationOutput(payload, false)
+	return diagnostic.ExportDiagnostic(root, path, payload)
 }
-func writeValidationSARIF(path string, run validationRunResult) error {
+func writeValidationSARIF(root, path string, run validationRunResult) error {
 	payload, err := valcap.MarshalSARIF(run, Version)
 	if err != nil {
 		return err
 	}
-	return posemodel.ValidationOutput(payload, false).ExportDiagnostic(path, payload)
+	diagnostic := posemodel.ValidationOutput(payload, false)
+	return diagnostic.ExportDiagnostic(root, path, payload)
 }

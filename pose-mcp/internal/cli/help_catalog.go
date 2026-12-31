@@ -297,7 +297,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 			{"--expect-plan DIGEST", "Require this preview digest", "Exige o digest desta prévia"},
 			{"--findings <path>", "Plan the disposition of an investigation without moving it", "Planeja a destinação de uma investigação sem movê-la"},
 			{"--choice <name>", "Choose keep, triage or consolidate", "Escolha keep, triage ou consolidate"},
-			{"--destination <path>", "Existing knowledge document for consolidation only", "Documento de conhecimento existente, apenas para consolidação"},
+			{"--destination <path>", "Existing Markdown destination for consolidation", "Destino Markdown existente para consolidação"},
 			{"--profile <name>", "Simulate essential, balanced or audit", "Simula essential, balanced ou audit"},
 			{"--scope <ref>", "Explain a local spec, roadmap or milestone", "Explica uma spec, roadmap ou milestone local"},
 			{"--compare <commit>", "Compare a full local commit ID", "Compara um commit local pelo ID completo"},

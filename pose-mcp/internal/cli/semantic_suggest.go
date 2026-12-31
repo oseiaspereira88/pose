@@ -12,6 +12,7 @@ package cli
 
 import (
 	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/pose"
 
 	"encoding/json"
 	"fmt"
@@ -334,7 +335,7 @@ func cmdSuggestFeedback(root string, args []string, stdout, stderr io.Writer) in
 	fb.RecordedAt = now.Format(time.RFC3339)
 	line, _ := json.Marshal(fb)
 	path := instanceFile(root, "reports", "history", "semantic-feedback-"+now.Format("2006-01")+".jsonl")
-	if err := appendEvent(path, line); err != nil {
+	if err := pose.SemanticFeedback.Write(root, path, line); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}

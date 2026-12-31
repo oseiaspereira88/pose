@@ -108,7 +108,13 @@ func TestValidationScratchRotation(t *testing.T) {
 		if n, err := v.Write(data); err != nil || n != len(data) {
 			t.Fatal(n, err)
 		}
+		if v.output.Class != "ephemeral" || v.output.Owner != "publish-validation" || v.output.Complete {
+			t.Fatal(v.output)
+		}
 		kept := v.finish(failed)
+		if !v.output.Complete || v.output.Size != int64(len(data)) || (v.output.Class == "diagnostic") != failed {
+			t.Fatal(v.output)
+		}
 		if (kept != "") != failed || len(v.parts) != 3 {
 			t.Fatal(kept, len(v.parts))
 		}
@@ -186,5 +192,43 @@ func TestValidationScratchPrivateUntilFinish(t *testing.T) {
 	}
 	if name := v.finish(true); name != "" {
 		t.Fatal("published after privacy loss")
+	}
+}
+
+func TestStorageAutomaticOutputs(t *testing.T) {
+	root := newGitRepo(t)
+	writeArtifactTestFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"results_path":".pose/results/custom.json"}`)
+	outputs := closeoutOutputs(root)
+	for _, name := range []string{"custom.json", "validation.log", "validation-abc.tmp", ".custom.json.123.tmp", "other.json", "script.py"} {
+		rel := ".pose/results/" + name
+		want := name == "custom.json"
+		if closeoutOutput(outputs, rel) != want || closeEvidenceOutput(root, rel) != want {
+			t.Fatal(rel, outputs)
+		}
+	}
+}
+
+func TestStorageAutomaticOutputsBatch(t *testing.T) {
+	root := newGitRepo(t)
+	artifactGit(t, root, "-c", "user.name=Test", "-c", "user.email=test@example.org", "commit", "--allow-empty", "-qm", "baseline")
+	head := artifactGit(t, root, "rev-parse", "HEAD")
+	writeArtifactTestFile(t, root, "operator", "staged")
+	artifactGit(t, root, "add", "operator")
+	tree := artifactGit(t, root, "write-tree")
+	for _, dir := range []string{".pose/indexes/", ".pose/index/"} {
+		for _, name := range []string{"runner.log", "RUN.LOG.1.gz", "hidden.tmp/data.json", ".probe/log", "run.log.json"} {
+			if closeoutOutput([]string{dir}, dir+name) || closeEvidenceOutput(root, dir+name) {
+				t.Fatal(name)
+			}
+		}
+	}
+	if !closeoutOutput([]string{".pose/results/selected.log"}, ".pose/results/selected.log") {
+		t.Fatal("lost explicit destination")
+	}
+	writeArtifactTestFile(t, root, ".pose/indexes/summary.json", "{}")
+	writeArtifactTestFile(t, root, ".pose/indexes/run.log", "temporary")
+	_, err := commitStepUnder(root, "batch", "sample", []string{".pose/indexes/", "operator"})
+	if err == nil || !strings.Contains(err.Error(), "run.log") || strings.Contains(err.Error(), "summary.json") || head != artifactGit(t, root, "rev-parse", "HEAD") || tree != artifactGit(t, root, "write-tree") {
+		t.Fatal(err)
 	}
 }

@@ -15,6 +15,7 @@ package cli
 
 import (
 	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/pose"
 
 	"bufio"
 	"encoding/json"
@@ -168,7 +169,7 @@ func cmdReconcileEvidenceRecord(root string, args []string, stdout, stderr io.Wr
 
 	ev.RecordedAt = core.SystemClock().Now().UTC().Format(time.RFC3339)
 	line, _ := json.Marshal(ev)
-	if err := appendEvent(harnessEvidencePath(root, core.SystemClock().Now().UTC()), line); err != nil {
+	if err := pose.HarnessEvidence.Write(root, harnessEvidencePath(root, core.SystemClock().Now().UTC()), line); err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}

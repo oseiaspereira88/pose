@@ -1551,14 +1551,20 @@ func closeoutFileDigest(root, rel string) string {
 // anywhere else is never the close's (batch round 20, close-orders N303).
 func closeoutOutputs(root string) []string {
 	out := []string{}
-	for _, d := range []string{"specs", "state", "indexes", "results", "reports", "assessments", "reviews", "review-attestations", "review-bundles", "roadmaps", "changelogs", "closeout-plans"} {
+	for _, d := range []string{"specs", "state", "indexes", "reports", "assessments", "reviews", "review-attestations", "review-bundles", "roadmaps", "changelogs", "closeout-plans"} {
 		out = append(out, strings.TrimSuffix(posemodel.InstanceRel(root, d), "/")+"/")
 	}
 	// The validation results the close writes live where the policy says,
 	// which may be outside the default results directory: that exact path
 	// is an output too, not its directory (batch round 26, N704).
 	if policy, err := posemodel.LoadDeliveryPolicy(root); err == nil && policy.ResultsPath != "" {
-		out = append(out, filepath.ToSlash(filepath.Clean(policy.ResultsPath)))
+		recorded := filepath.ToSlash(filepath.Clean(policy.ResultsPath))
+		out = append(out, recorded)
+		if resolved, err := posemodel.Evidence(posemodel.ProjectRead{Root: root}).ResolveRelocatedWritablePath(recorded); err == nil && resolved != "" && resolved != recorded {
+			out = append(out, resolved)
+		}
+	} else if err == nil {
+		out = append(out, posemodel.InstanceRel(root, "results/delivery-validation.json"))
 	}
 	return append(out, generatedIndexCopies(root)...)
 }
@@ -1570,12 +1576,29 @@ func closeoutOutput(outputs []string, p string) bool {
 	if rec, ok := posemodel.EvidenceRecordOf(p); ok && rec.Keyed {
 		return rec.Kind == posemodel.EvidenceBundle || rec.Kind == posemodel.EvidenceAttestation
 	}
-	for _, o := range outputs {
-		// A directory output ends with "/" and holds what is under it; any
-		// other output is that exact path.
-		if strings.HasSuffix(o, "/") && strings.HasPrefix(p, o) || p == o {
+	for _, output := range outputs {
+		if ownsStepOutput(output, p) {
 			return true
 		}
 	}
 	return false
+}
+
+// A policy may name an exact destination. A directory grant never
+// includes transient files, rotated logs or nested scratch directories.
+func ownsStepOutput(output, p string) bool {
+	if p == output {
+		return true
+	}
+	if !strings.HasSuffix(output, "/") || !strings.HasPrefix(p, output) {
+		return false
+	}
+	for component := range strings.SplitSeq(strings.ToLower(p), "/") {
+		for _, suffix := range []string{".log", ".tmp", ".probe"} {
+			if strings.Contains(component+".", suffix+".") {
+				return false
+			}
+		}
+	}
+	return true
 }

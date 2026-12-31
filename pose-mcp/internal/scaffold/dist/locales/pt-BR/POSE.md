@@ -60,10 +60,35 @@ pelo caminho relativo ao projeto. Repita a seleção com
 cobertura parcial impede a operação. O arquivamento preserva os bytes e
 registra a realocação. Nenhuma prova é expurgada.
 
+Ao criar um resultado, a operação registra em memória o produtor responsável,
+a classe, o tamanho em bytes, a conclusão e a ação de recuperação. O tamanho
+de um fluxo cresce com a escrita. A conclusão diz respeito à saída e independe
+do veredito da verificação.
+
+| Saída | Classe e recuperação |
+| --- | --- |
+| Listas de testes, cache de validação, eventos ao vivo, contexto de rascunho, sondas e preparação do perfil | Temporários privados. Repita a verificação se a lista ou o cache for inutilizável. Consulte o registro final para conferir os eventos. |
+| Log de publicação | Segmentos privados no diretório Git. O sucesso limpa os temporários da execução. A falha mantém um diagnóstico local. Inspecione execuções interrompidas antes de repetir. |
+| Exportações JSON, JUnit, SARIF e plano, perfis de CPU, relatórios, avaliações geradas, projeções e diagnósticos de tarefas | Diagnósticos. Gere novamente a partir das entradas. Revise dados sensíveis antes de compartilhar. |
+| Validação canônica, avaliações e feedback editados, histórico, registros de revisão e evidências de release | Provas. Preserve o original. Confira o último registro do histórico antes de repetir um acréscimo incerto. |
+
+Uma exportação explícita não pode substituir `results_path`. O relatório
+adiciona ao staging somente o histórico quando solicitado. A classe por si
+só nunca autoriza remoção ou staging. CLI e MCP usam os mesmos escritores
+do projeto. Verificações externas respondem pelos arquivos que criam fora
+das interfaces de saída do POSE.
+
 Use `pose storage disposition` para planejar o destino dos achados de uma
 investigação. Escolha manter (`keep`), encaminhar à triagem (`triage`) ou
-consolidar (`consolidate`) em um documento de conhecimento ou relatório já
-existente. O plano identifica as versões por digest e preserva o original.
+consolidar (`consolidate`) em um documento Markdown existente de conhecimento,
+relatório, spec, regra ou ADR. O plano identifica as duas versões por digest
+e preserva o original mesmo sem referência de retorno. Se o destino mudar,
+gere outro plano.
+
+O inventário separa os contratos históricos das referências exatas por
+caminho ou digest em JSON a arquivos auxiliares. Cada candidato tem limite
+de 1 MiB. Acima de 16 MiB de resultados elegíveis, o inventário omite os
+grupos inferidos. Essas observações não autorizam reúso nem remoção.
 
 Use `pose storage retention` para simular prazos. Acrescente
 `--scope spec:slug` para ver as obrigações que protegem uma spec, inclusive

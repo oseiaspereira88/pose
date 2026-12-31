@@ -10,6 +10,7 @@ import (
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/core"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -164,10 +165,6 @@ func runReportWith(root string, args []string, validationLog []byte, summary *va
 	now := core.SystemClock().Now().UTC()
 	reports := posemodel.InstancePath(root, "reports")
 	historyDir := filepath.Join(reports, "history")
-	if err := os.MkdirAll(historyDir, 0o755); err != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: creating reports: %v\n", "Erro: criando relatórios: %v\n"), err)
-		return 1
-	}
 	reportPath := filepath.Join(reports, now.Format("2006-01-02")+"-"+values["type"]+"-"+slug+".md")
 	historyPath := filepath.Join(historyDir, values["type"]+"-"+slug+".jsonl")
 	previous := readLastReportRecord(historyPath)
@@ -209,30 +206,28 @@ func runReportWith(root string, args []string, validationLog []byte, summary *va
 		render(stderr, stderr).Finding(cliout.Finding{State: cliout.StateWarning, Code: "report-changed-files", Message: fmt.Sprintf(cliText(locale, "the changed files cannot be listed: %v", "os arquivos alterados não podem ser listados: %v"), err)})
 	}
 	markdown := renderReportMarkdown(now, values, task, slug, outcome, outcomeSource, filesChanged, validationCommands, validationResults, carriedChecks, sequence, stableHash, compareStatus, previousAt, changes, changeSet)
-	if err := os.WriteFile(reportPath, []byte(markdown), 0o644); err != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: writing report: %v\n", "Erro: escrevendo relatório: %v\n"), err)
-		return 1
-	}
 	record := reportRecord{GeneratedAt: now.Format(time.RFC3339), Sequence: sequence, Task: task, TaskSlug: slug, ReportType: values["type"], Spec: values["spec"], Workflow: values["workflow"], Rules: values["rules"], ValidationProfile: values["validation-profile"], Context: values["context"], Risk: values["risk"], Outcome: outcome, OutcomeSource: outcomeSource, StableHash: stableHash, ReportPath: reportPath, ChangeSet: changeSet}
 	for flag, dst := range map[string]**float64{"duration-seconds": &record.DurationSeconds, "cost-usd": &record.CostUSD} {
 		if v := values[flag]; v != "" {
 			f, err := strconv.ParseFloat(v, 64)
-			if err != nil || f < 0 {
+			if err != nil || f < 0 || math.IsNaN(f) || math.IsInf(f, 0) {
 				fmt.Fprintf(stderr, cliText(locale, "Error: --%s requires a number >= 0.\n", "Erro: --%s exige número >= 0.\n"), flag)
 				return 2
 			}
 			*dst = &f
 		}
 	}
-	history, err := os.OpenFile(historyPath, os.O_CREATE|os.O_APPEND|os.O_WRONLY, 0o644)
+	line, err := json.Marshal(record)
 	if err != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: writing history: %v\n", "Erro: escrevendo histórico: %v\n"), err)
+		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	encodeErr := json.NewEncoder(history).Encode(record)
-	closeErr := history.Close()
-	if encodeErr != nil || closeErr != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: serializing history: %v %v\n", "Erro: serializando histórico: %v %v\n"), encodeErr, closeErr)
+	if err := posemodel.ReportMarkdown.Write(root, reportPath, []byte(markdown)); err != nil {
+		fmt.Fprintf(stderr, cliText(locale, "Error: writing report: %v\n", "Erro: escrevendo relatório: %v\n"), err)
+		return 1
+	}
+	if err := posemodel.ReportHistory.Write(root, historyPath, line); err != nil {
+		fmt.Fprintf(stderr, cliText(locale, "Error: writing history: %v\n", "Erro: escrevendo histórico: %v\n"), err)
 		return 1
 	}
 	if gitStage {

@@ -3,6 +3,7 @@ package validate
 import (
 	"context"
 	"encoding/json"
+	"os"
 	"sync/atomic"
 	"testing"
 )
@@ -37,7 +38,7 @@ func TestDispatchDeferredAndCancelled(t *testing.T) {
 		var finished, executed, refused atomic.Int32
 		Dispatch(ctx, []int{1, 2, 3}, 2, Hooks[int, int]{
 			Eligible: func(int) bool { return true }, Plain: func(i int) bool { return i == 3 },
-			SetRecord: func(int, string) {}, Exclusive: func(i int) bool { return i == 2 },
+			SetRecord: func(int, string, *os.Root) {}, Exclusive: func(i int) bool { return i == 2 },
 			Ready: func(int) bool { return true }, Execute: func(int) { executed.Add(1) },
 			Finish: func(int) { finished.Add(1) }, Cancel: func(int) { refused.Add(1) },
 			Coverage: func([]int) int { return int(executed.Load()) }, Derived: func(i, n int) bool { return i == 3 && n == 2 },

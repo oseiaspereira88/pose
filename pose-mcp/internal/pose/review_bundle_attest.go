@@ -328,7 +328,7 @@ func (s AttestationWriter) recordReviewAttestation(att ReviewAttestation, now ti
 		existingRaw, _ := json.Marshal(existing)
 		candidateRaw, _ := json.Marshal(att)
 		if bytes.Equal(existingRaw, candidateRaw) {
-			return existing, nil
+			return existing, confirmReviewArtifact(s.evidence.files, s.evidence.root, existing.Path)
 		}
 		return ReviewAttestation{}, fmt.Errorf("pose: review attestation identity collision for %s", att.AttestationID)
 	}
@@ -336,7 +336,32 @@ func (s AttestationWriter) recordReviewAttestation(att ReviewAttestation, now ti
 	if err != nil {
 		return ReviewAttestation{}, err
 	}
-	if err := writeImmutableJSONIn(s.evidence.files, path, append(raw, '\n')); err != nil {
+	var inputs proofInputs
+	// An unsigned negative audit can explicitly report an unproved run.
+	// It cannot grant approval or recover a signed conclusion.
+	negative := att.Decision == "changes-requested" || att.Decision == "rejected"
+	if att.Run != nil && (signed || !negative || att.Run.ReviewerLevel != "unproved") {
+		run, err := s.loadRun(att.Run.RunID)
+		if err != nil {
+			return ReviewAttestation{}, err
+		}
+		if err := inputs.pinRun(s.evidence, run, att.Run.ProofID); err != nil {
+			return ReviewAttestation{}, err
+		}
+	}
+	sealed := filepath.Join(s.evidence.root, filepath.FromSlash(bundle.Path))
+	proof, err := readBoundedRegularIn(s.evidence.files, sealed, maxReviewBundleBytes)
+	if err != nil {
+		return ReviewAttestation{}, err
+	}
+	if err := inputs.pin(s.evidence.files, sealed, proof); err != nil {
+		return ReviewAttestation{}, err
+	}
+	current, err := s.evidence.LoadReviewBundle(bundle.BundleID)
+	if err != nil || current.BundleDigest != bundle.BundleDigest {
+		return ReviewAttestation{}, ErrInstanceFileChanged
+	}
+	if err := writeImmutableJSONIn(s.evidence.files, path, append(raw, '\n'), inputs...); err != nil {
 		var durability *PublishDurabilityError
 		if errors.As(err, &durability) {
 			return att, err
