@@ -171,6 +171,20 @@ func (s *storageScan) observeResultLinks(raw []byte, rel string) {
 				visit("", item)
 			}
 		case string:
+			// Historical reproduction records quote the interpreter and script
+			// as one command. Accept only literal arguments, never evaluate them.
+			if key == "reproduce" || key == "command" {
+				if args, ok := strings.CutPrefix(x, "python3 -I "); ok {
+					if strings.ContainsAny(args, "\\\"'`$;&|<>*?[]{}()!\t\r\n") {
+						return
+					}
+					script, _, _ := strings.Cut(args, " ")
+					if !strings.HasSuffix(script, ".py") {
+						return
+					}
+					x = script
+				}
+			}
 			switch {
 			case isSHA256(x):
 				x = strings.ToLower(x)

@@ -249,3 +249,11 @@ func TestStorageLegacyText(t *testing.T) {
 		}
 	}
 }
+
+func TestStorageLegacyReproduction(t *testing.T) {
+	scan := storageScan{report: StorageReport{Layout: 2}}
+	scan.observeResultLinks([]byte(`{"reproduce":"python3 -I .pose/results/check.py","command":"python3 -I .pose/results/test.py --output out.json","bad":{"command":"python3 -I .pose/results/other.py && exit"},"note":"python3 -I .pose/results/uncertain.py"}`), ".pose/delivery/results/a.json")
+	if len(scan.resultLinks) != 2 || !scan.resultLinks[".pose/delivery/results/check.py"] || !scan.resultLinks[".pose/delivery/results/test.py"] {
+		t.Fatal(scan.resultLinks)
+	}
+}

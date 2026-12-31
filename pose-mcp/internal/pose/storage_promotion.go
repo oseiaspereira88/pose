@@ -136,23 +136,23 @@ func (o ProducerOutput) ExportDiagnostic(target string, data []byte) error {
 // publication. A successful write alone is insufficient for a later seal,
 // receipt or manifest to refer to the result.
 func publishProof(files Files, owner, target string, data []byte, expect PublishExpectation) (ProducerOutput, error) {
-	return publishProofMode(files, owner, target, data, 0644, expect)
+	return publishVerifiedOutput(files, "proof", owner, target, data, 0644, expect)
 }
 
 func publishPrivateProof(owner, target string, data []byte) error {
-	_, err := publishProofMode(NativeFiles(), owner, target, data, 0600, PublishExpectation{Mode: ExpectAbsent})
+	_, err := publishVerifiedOutput(NativeFiles(), "proof", owner, target, data, 0600, PublishExpectation{Mode: ExpectAbsent})
 	return err
 }
 
-func publishProofMode(files Files, owner, target string, data []byte, perm os.FileMode, expect PublishExpectation) (ProducerOutput, error) {
-	proof := ProducerOutput{Class: "proof", Owner: owner, Size: int64(len(data)), Digest: sha256Prefixed(data), Recovery: "inspect-before-retry"}
+func publishVerifiedOutput(files Files, class, owner, target string, data []byte, perm os.FileMode, expect PublishExpectation) (ProducerOutput, error) {
+	output := ProducerOutput{Class: class, Owner: owner, Size: int64(len(data)), Digest: sha256Prefixed(data), Recovery: "inspect-before-retry"}
 	if err := files.Publish(target, data, perm, PublishAuthoritative, expect); err != nil {
-		return proof, err
+		return output, err
 	}
-	got, err := readBoundedRegularIn(files, target, proof.Size)
-	if err != nil || int64(len(got)) != proof.Size || sha256Prefixed(got) != proof.Digest {
-		return proof, &PublishDurabilityError{Path: target, Err: ErrInstanceFileChanged}
+	got, err := readBoundedRegularIn(files, target, output.Size)
+	if err != nil || int64(len(got)) != output.Size || sha256Prefixed(got) != output.Digest {
+		return output, &PublishDurabilityError{Path: target, Err: ErrInstanceFileChanged}
 	}
-	proof.Complete = true
-	return proof, nil
+	output.Complete = true
+	return output, nil
 }

@@ -869,7 +869,8 @@ func recordDelegationTask(dir string, run ReviewRun, prompt string, stdout, stde
 }
 
 func createTaskFile(path string, data []byte) error {
-	return publishPrivateProof("delegation-task", path, data)
+	_, err := publishVerifiedOutput(NativeFiles(), "diagnostic", "delegation-task", path, data, 0600, PublishExpectation{Mode: ExpectAbsent})
+	return err
 }
 
 // taskBudgetPolicy is the policy view the attempt's continuation budget reads.
