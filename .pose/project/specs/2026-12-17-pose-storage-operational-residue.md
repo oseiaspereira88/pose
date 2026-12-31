@@ -40,6 +40,8 @@ Não remover uma sessão retomável, roubar locks pela idade, purgar tentativas 
 Unificar sinais do closeout, do supervisor e do coletor de temporários com a decisão de posicionamento privado. Separar a remoção que pertence ao próprio produtor da triagem retrospectiva.
 
 ### Artifacts
+- modified: docs-site/docs/cli.md
+- modified: pose-mcp/internal/pose/storage_references.go
 - modified: .pose/governance/validation-matrix.json
 - modified: pose-mcp/internal/cli/closeout_unstable_inputs_test.go
 - modified: pose-mcp/internal/cli/storage_cleanup.go
