@@ -120,7 +120,7 @@ func TestStorageReferencesReal(t *testing.T) {
 	totals := map[string]int{}
 	for _, pins := range g.pins {
 		for k, count := range pins {
-			if strings.HasSuffix(k.source, "result-claim") || strings.HasSuffix(k.source, "result-dependency") || k.source == "sealed-result" {
+			if strings.HasSuffix(k.source, "result-claim") || strings.HasSuffix(k.source, "result-dependency") || k.source == "sealed-result" || strings.Contains(k.source, "findings") {
 				totals[k.source] += count
 			}
 		}

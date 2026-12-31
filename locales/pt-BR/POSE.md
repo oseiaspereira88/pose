@@ -83,7 +83,12 @@ investigação. Escolha manter (`keep`), encaminhar à triagem (`triage`) ou
 consolidar (`consolidate`) em um documento Markdown existente de conhecimento,
 relatório, spec, regra ou ADR. O plano identifica as duas versões por digest
 e preserva o original mesmo sem referência de retorno. Se o destino mudar,
-gere outro plano.
+gere outro plano. Para conferir uma escolha anterior, repita o comando com
+`--expect-plan DIGEST` usando o valor de `plan_digest`. A verificação inclui
+os caminhos, a escolha e os bytes. Um documento ausente só pode seguir
+movimentos de arquivo com o mesmo digest no journal. O limite é de 8 MiB
+por documento. Confira o conteúdo da consolidação antes de encerrar a
+investigação. O comando não altera documentos nem registra uma decisão.
 
 O inventário separa os contratos históricos das referências exatas por
 caminho ou digest em JSON a arquivos auxiliares. Cada candidato tem limite
@@ -273,7 +278,7 @@ pose path <caminho de .pose/>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
 pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json]
-pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
+pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--expect-plan DIGEST] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...

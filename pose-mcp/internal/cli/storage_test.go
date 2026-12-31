@@ -232,3 +232,49 @@ func TestStorageAutomaticOutputsBatch(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+func TestStorageDispositionRevalidation(t *testing.T) {
+	root := newGitRepo(t)
+	const source = ".pose/investigations/sample/2026-12-01-findings.md"
+	const second = ".pose/investigations/another/2026-12-01-findings.md"
+	const dest = ".pose/reports/target.md"
+	const other = ".pose/specs/other.md"
+	for _, rel := range []string{source, second, dest, other} {
+		writeArtifactTestFile(t, root, rel, "same private content")
+	}
+	call := func(want int, args ...string) string {
+		t.Helper()
+		var out, diag bytes.Buffer
+		code := cmdStorage(root, append([]string{"disposition"}, args...), &out, &diag)
+		if code != want || code != 0 && out.Len() != 0 || strings.Contains(out.String()+diag.String(), "private content") {
+			t.Fatal(code, out.String(), diag.String())
+		}
+		return out.String()
+	}
+	args := []string{"--choice", "consolidate", "--findings", source, "--destination", dest, "--json"}
+	raw := call(0, args...)
+	var p struct {
+		Digest string `json:"plan_digest"`
+	}
+	if err := json.Unmarshal([]byte(raw), &p); err != nil || p.Digest == "" {
+		t.Fatal(err)
+	}
+	check := append(args, "--expect-plan", p.Digest)
+	if got := call(0, check...); got != raw {
+		t.Fatal(got)
+	}
+	if got := call(0, "--choice", "consolidate", "--findings", source, "--destination", dest, "--expect-plan", p.Digest); !strings.Contains(got, "storage.plan_digest="+p.Digest) {
+		t.Fatal(got)
+	}
+	call(2, append(check, "--expect-plan", p.Digest)...)
+	call(2, append(args, "--expect-plan=")...)
+	call(2, append(args, "--apply")...)
+	call(1, "--choice", "triage", "--findings", source, "--expect-plan", p.Digest)
+	call(1, "--choice", "consolidate", "--findings", second, "--destination", dest, "--expect-plan", p.Digest)
+	call(1, "--choice", "consolidate", "--findings", source, "--destination", other, "--expect-plan", p.Digest)
+	writeArtifactTestFile(t, root, dest, "changed private content")
+	call(1, check...)
+	writeArtifactTestFile(t, root, dest, "same private content")
+	writeArtifactTestFile(t, root, source, "changed private content")
+	call(1, check...)
+}

@@ -31,6 +31,14 @@ func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
 		choice := fs.String("choice", "", "")
 		source := fs.String("findings", "", "")
 		dest := fs.String("destination", "", "")
+		var expected string
+		fs.Func("expect-plan", "", func(value string) error {
+			if value == "" || expected != "" {
+				return flag.ErrHelp
+			}
+			expected = value
+			return nil
+		})
 		asJSON := fs.Bool("json", false, "")
 		if fs.Parse(args[1:]) != nil || fs.NArg() != 0 {
 			return invalid()
@@ -38,6 +46,10 @@ func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
 		plan, err := pose.PlanFindingsDisposition(root, *source, *choice, *dest)
 		if err != nil {
 			return invalid()
+		}
+		if expected != "" && expected != plan.PlanDigest {
+			render(stdout, stderr).Failure(text("The disposition plan changed. Preview it again.", "O plano de disposição mudou. Gere outra prévia."))
+			return 1
 		}
 		if *asJSON {
 			if json.NewEncoder(stdout).Encode(plan) != nil {
@@ -47,6 +59,7 @@ func cmdStorage(root string, args []string, stdout, stderr io.Writer) int {
 			out := render(stdout, stderr)
 			out.Field("storage.disposition", plan.Choice)
 			out.Field("storage.findings_digest", plan.FindingsDigest)
+			out.Field("storage.plan_digest", plan.PlanDigest)
 			if plan.Destination != "" {
 				out.Field("storage.destination", plan.Destination)
 				out.Field("storage.destination_digest", plan.DestinationDigest)

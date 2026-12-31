@@ -41,7 +41,12 @@ Conectar a produção de resultados ao escritor de evidência, ao journal e à m
 
 O R4 separa três verificações. Primeiro, validar estrutura, versão e coerência dos relatórios com limites de leitura. Em seguida, conferir referências e proteger as entradas de reprodução e recorrência nos dois layouts. Por último, testar o staging real e comparar o inventário com os mesmos 260 arquivos. O relatório agregado não expõe nomes privados nem autoriza descarte.
 
+O R3 mantém o planejamento somente leitura definido no manual. Conferir a identidade e o conteúdo dos dois documentos, admitir mudanças de caminho com vínculo verificável e oferecer a revalidação explícita de uma escolha. Usar o grafo para explicar a proteção por declaração, release, selo ou dependência. A ausência de vínculo não permite descartar os achados.
+
 ### Artifacts
+
+- created: pose-mcp/internal/pose/storage_findings.go
+- created: pose-mcp/internal/pose/storage_findings_test.go
 
 - created: pose-mcp/internal/pose/storage_legacy_reports.go
 - created: pose-mcp/internal/pose/storage_legacy_logs.go
@@ -132,6 +137,8 @@ O R4 separa três verificações. Primeiro, validar estrutura, versão e coerên
 
 ## 4. Tasks
 
+- [x] Qualificar o planejamento e os vínculos dos originais de investigações (R3).
+
 - [x] Especificar a transição de temporário para prova.
 - [x] Integrar ao ciclo de vida os produtores de resultados controlados pelo POSE (R1).
 - [x] Completar o inventário retroativo (R4).
@@ -159,7 +166,7 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 
 - R1 [satisfied] test:TestStorageProducerContracts test:TestStorageProducerConfinement test:TestStorageProducerLive test:TestLiveEventsNeverFollowALink test:TestReviewPrivatePlacementConcurrent test:TestStorageProducerWriters test:TestStorageProducerReport test:TestStorageProducerExports test:TestStorageProducerScratch test:TestStorageProducerInterruption test:TestStorageProducerRecords test:TestStorageProducerExternalListing test:TestStorageProducerLocalCache test:TestStorageProducerRecordDirectoryReplacement test:TestStorageAutomaticOutputs test:TestValidationScratchRotation test:TestValidationScratchIsolated test:TestValidateKeepsDiagnosticsOffCanonicalResult
 - R2 [satisfied] test:TestStorageProofRecovery test:TestStorageConcurrentProof test:TestStorageProcessInterruption test:TestStorageValidationRollback test:TestStoragePromotion test:TestStoragePromotionIndependentClone test:TestStorageConclusionReplacement test:TestStorageProofNativeRecovery test:TestStorageProofLastCheck test:TestStorageProofRetrySync test:TestStorageProofPreview test:TestStorageProofReviewBarrier test:TestStorageProofValidationSeal test:TestStorageProofSealedClone test:TestStorageProofReleaseBarrier test:TestStorageProofSignedClaim test:TestStorageProofSignedReference test:TestStorageProofInputSync
-- R3 [satisfied] test:TestStorageDisposition test:TestStorageFindingsPlans
+- R3 [satisfied] test:TestStorageDisposition test:TestStorageDispositionRevalidation test:TestStorageFindingsPlans test:TestStorageFindingsPlansLayouts test:TestStorageFindingsPlansRecheck test:TestStorageFindingsPlansConfinement test:TestStorageFindingsPlansClaims test:TestStorageFindingsPlansSealedInputs test:TestStorageFindingsPlansArchiveClone
 - R4 [satisfied] test:TestStorageLegacyInventoryContracts test:TestStorageLegacyMachineLogs test:TestStorageLegacyInventoryProtection test:TestStorageLegacyReleaseDependencies test:TestStorageLegacyReferenceRecheck test:TestStorageLegacySealedLinks test:TestStorageLegacyCanonicalLinks test:TestStorageLegacySharedValidation test:TestStorageAutomaticOutputsBatch test:TestStorageLegacyContracts test:TestStorageLegacyText test:TestStorageDependencies test:TestStorageProtectedOutputs test:TestStorageRelocatedResult test:TestStorageLegacyValidationContract test:TestStorageLegacyResultRecheck test:TestStorageReferencesReleaseClaims
 
 ## 7. Final Report
@@ -168,6 +175,12 @@ Execute `pose lint-spec pose-storage-producer-lifetimes --strict --ready-check`.
 Separação de saídas da validação, promoção verificada, plano de disposição de investigações e inventário retroativo implementados. Permanecem abertas a revisão independente e a conclusão formal da spec.
 
 ### Execution log
+
+2026-12-31 · Continuidade 17, R3 sobre 4f40c5db8. O censo de 914 escopos encontrou dois originais com 6.108 bytes. Uma spec concluída declara a investigação de redação da saída delegada. As menções nas exclusões de dois selos ficam fora dos dados consumidos. A investigação de uso contém uma resolução no próprio documento. A presença da spec correspondente na release v6.2.0 não substitui uma declaração do arquivo. O censo mantém as perdas globais já registradas em R4. A ausência de declaração nunca autoriza remover o original. Considere também knowledge:pose-continuation-13 para a continuidade da 11.08.
+
+A prévia de `storage disposition` oferece manter, encaminhar à triagem ou consolidar. O parâmetro opcional `--expect-plan` verifica o digest da escolha, caminhos solicitados e resolvidos e bytes observados. O plano não grava uma decisão, não cria uma triagem e não move os achados. O conteúdo da consolidação exige avaliação humana. Um link de retorno é opcional. Uma referência antiga só pode seguir movimentos de arquivo com o mesmo digest, dentro das famílias aceitas. A proteção cobre declarações ativas e históricas, releases, entradas consumidas em selos e referências por caminho e digest em resultados.
+
+Passaram os testes de integração, `go vet ./...` e o lint estrito da spec. As fixtures exercitam os dois layouts, instâncias sem adoção, clone independente, doze consultas concorrentes, alteração e substituição durante a leitura, aliases e o limite de 8 MiB por documento. Um plano sobre dois documentos de 64 KiB levou cerca de 0,50 ms no Linux do Cloud. A verificação de dependências reproduziu GO-2026-7051 em golang.org/x/net v0.60.0 na base e na candidata. O caminho indicado pelo scanner fica fora do R3.
 
 2026-12-31 · R4 sobre a504bc859. A comparação de `pose storage status --json` com a rodada anterior cobre 260 arquivos e 15.909.197 bytes. A classificação passou de 131 para 240, sem regressão para indeterminado. Um arquivo é o destino declarado, 210 seguem contratos de produção e 29 têm referências por caminho ou digest. Há vínculo para 24 dos 25 scripts. Os 112 arquivos de histórico de recorrência são protegidos separadamente. Toda classificação é descritiva. Nenhum arquivo foi removido, migrado ou liberado para descarte.
 

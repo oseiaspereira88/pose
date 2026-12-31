@@ -81,6 +81,12 @@ Choose `keep`, `triage` or `consolidate`. Consolidation requires an existing
 Markdown document in knowledge, reports, specs, rules or ADRs. The plan
 identifies both versions by digest and preserves the original, even when
 the destination has no backlink. A changed destination needs a new plan.
+To check a previous choice, repeat the command with `--expect-plan DIGEST`
+using the returned `plan_digest`. This checks the paths, choice and bytes.
+A missing document can follow only file moves bound to the same digest
+in the journal. Each document is limited to 8 MiB. Review the summary
+before closing the investigation. The command neither changes documents
+nor records a decision.
 
 Storage status counts historical contracts and exact JSON path or digest
 references to auxiliaries separately. Each candidate is limited to 1 MiB.
@@ -265,7 +271,7 @@ pose path <.pose/ path>... [--absolute]
 pose storage status [--compare <commit>] [--json]
 pose storage analyze [--limit N] [--cursor TOKEN] [--compare <commit>] [--json]
 pose storage cleanup [--select PATH] [--restore] [--dry-run | --apply --expect-plan DIGEST] [--json]
-pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--json]
+pose storage disposition --findings PATH --choice keep|triage|consolidate [--destination PATH] [--expect-plan DIGEST] [--json]
 pose storage retention [--profile essential|balanced|audit] [--scope REF] [--json]
 pose spec-transfer preview --source <xref> --destination <xref> --map R1=equivalent:R1 [--json]
 pose spec-transfer apply --plan <file> --digest <sha256> --authorize-project <id>...
