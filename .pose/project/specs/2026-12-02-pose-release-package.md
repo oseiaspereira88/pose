@@ -107,6 +107,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/release/version_source.go
 - created: pose-mcp/internal/release/withdraw.go
 - modified: README.md
+- modified: pose-mcp/internal/cli/testdata/direct-print-sites.json
 
 ### Delivery targets
 - capability:release-package module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
