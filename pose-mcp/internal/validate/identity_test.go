@@ -1,4 +1,4 @@
-package cli
+package validate
 
 import (
 	"os"
@@ -7,9 +7,9 @@ import (
 	"runtime/debug"
 	"strings"
 	"testing"
-
-	"github.com/harne8/pose-mcp/internal/version"
 )
+
+var build = Build{Version: "1.2.3-dev", Development: true}
 
 // A modified build is not a comparable engine identity (spec
 // pose-validate-carries-unchanged-checks, review round 2, N4).
@@ -21,12 +21,12 @@ func TestEngineIdentityRefusesModifiedBuilds(t *testing.T) {
 		want       string
 		verifiable bool
 	}{
-		{"clean", info(debug.BuildSetting{Key: "vcs.revision", Value: "abc"}, debug.BuildSetting{Key: "vcs.modified", Value: "false"}), version.Version + "+abc", true},
-		{"modified", info(debug.BuildSetting{Key: "vcs.revision", Value: "abc"}, debug.BuildSetting{Key: "vcs.modified", Value: "true"}), version.Version + "+abc.dirty", false},
-		{"unstamped", info(), version.Version, !version.IsDevelopment()},
+		{"clean", info(debug.BuildSetting{Key: "vcs.revision", Value: "abc"}, debug.BuildSetting{Key: "vcs.modified", Value: "false"}), build.Version + "+abc", true},
+		{"modified", info(debug.BuildSetting{Key: "vcs.revision", Value: "abc"}, debug.BuildSetting{Key: "vcs.modified", Value: "true"}), build.Version + "+abc.dirty", false},
+		{"unstamped", info(), build.Version, !build.Development},
 	}
 	for _, tc := range cases {
-		got, verifiable := engineIdentityFrom(tc.info, true)
+		got, verifiable := build.from(tc.info, true)
 		if got != tc.want || verifiable != tc.verifiable {
 			t.Fatalf("%s: identity %q verifiable %v, want %q %v", tc.name, got, verifiable, tc.want, tc.verifiable)
 		}
@@ -59,14 +59,14 @@ func TestTheEngineIdentityIsTheExecutablesDigest(t *testing.T) {
 	// Linux names the running image at /proc/self/exe; where that cannot be
 	// read, R1 falls back to the version alone (batch round 55, N9).
 	if _, err := os.Stat("/proc/self/exe"); runtime.GOOS == "linux" && err == nil {
-		identity, ok := engineIdentity()
-		if !ok || !strings.HasPrefix(identity, version.Version+"+sha256:") {
+		identity, ok := build.Identity()
+		if !ok || !strings.HasPrefix(identity, build.Version+"+sha256:") {
 			t.Fatalf("R1: the running engine's identity is %q (%v)", identity, ok)
 		}
 	}
 	// Without build information, a development version names no code
 	// (batch round 46, F2).
-	if _, ok := engineIdentityFrom(nil, false); ok == version.IsDevelopment() {
+	if _, ok := build.from(nil, false); ok == build.Development {
 		t.Fatal("F2: a version without build information was taken as comparable")
 	}
 }

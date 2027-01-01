@@ -1,6 +1,7 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -80,7 +81,7 @@ func TestReadyTransitionsSeeSpecsBelowTheRepositoryTop(t *testing.T) {
 			t.Fatal(args, err, string(out))
 		}
 	}
-	sel, err := computeChangedScopeWith(root, "HEAD~1", "HEAD", nil, scopeMetadata{})
+	sel, err := validationCheckout(root).ChangedScopeWith("HEAD~1", "HEAD", nil, valcap.ModuleMetadata{})
 	if err != nil || len(sel.Changed) != 2 || sel.Changed[1] != "x.txt" || strings.HasPrefix(strings.Join(sel.Changed, ","), "proj/") {
 		t.Fatalf("scope selection below the repository top: %v %v", sel.Changed, err)
 	}
@@ -97,7 +98,7 @@ func TestReadyTransitionsSeeSpecsBelowTheRepositoryTop(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(top, "outside.txt"), []byte("changed\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	sel, err = computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{})
+	sel, err = validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 	if err != nil || !strings.Contains(strings.Join(sel.Changed, ","), "../outside.txt") {
 		t.Fatalf("a change outside the root vanished: %v %v", sel.Changed, err)
 	}
@@ -105,16 +106,16 @@ func TestReadyTransitionsSeeSpecsBelowTheRepositoryTop(t *testing.T) {
 	if out, err := exec.Command("git", "-C", top, "config", "diff.relative", "true").CombinedOutput(); err != nil {
 		t.Fatal(err, string(out))
 	}
-	sel, err = computeChangedScopeWith(root, "HEAD~2", "HEAD", nil, scopeMetadata{})
+	sel, err = validationCheckout(root).ChangedScopeWith("HEAD~2", "HEAD", nil, valcap.ModuleMetadata{})
 	if err != nil || strings.Contains(strings.Join(sel.Changed, ","), "../x.txt") || !strings.Contains(strings.Join(sel.Changed, ","), "x.txt") {
 		t.Fatalf("diff.relative changed the names: %v %v", sel.Changed, err)
 	}
 	// Review round 3, N3: outside a root two levels down, the name is the
 	// relative path from the root.
-	if got := scopeRootRelative("a/b/", "a/c/f.txt"); got != "../c/f.txt" {
+	if got := valcap.RootRelative("a/b/", "a/c/f.txt"); got != "../c/f.txt" {
 		t.Fatalf("a change beside a deeper root: %s", got)
 	}
-	if got := scopeRootRelative(" sp/", " sp/x.txt"); got != "x.txt" {
+	if got := valcap.RootRelative(" sp/", " sp/x.txt"); got != "x.txt" {
 		t.Fatalf("a root whose name starts with a space: %s", got)
 	}
 }
@@ -142,7 +143,7 @@ func TestTheReportStatesNoPath(t *testing.T) {
 func TestScopeSelectionReportsAFailedUntrackedListing(t *testing.T) {
 	root, _ := staleIndexRepo(t)
 	cliStandInGit(t, `case "$*" in *"ls-files -z --others"*) echo "fatal: no listing here" >&2; exit 128;; esac`)
-	if _, err := computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{}); err == nil || !strings.Contains(err.Error(), "no listing here") {
+	if _, err := validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{}); err == nil || !strings.Contains(err.Error(), "no listing here") {
 		t.Fatalf("a failed untracked listing: %v", err)
 	}
 }
@@ -171,7 +172,7 @@ func TestTheRemainingIndexReadGuards(t *testing.T) {
 	if err := os.Mkdir(index, 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := computeChangedScopeWith(root, "HEAD^-", "", nil, scopeMetadata{}); err == nil || strings.Contains(err.Error(), "revision unknown?") {
+	if _, err := validationCheckout(root).ChangedScopeWith("HEAD^-", "", nil, valcap.ModuleMetadata{}); err == nil || strings.Contains(err.Error(), "revision unknown?") {
 		t.Fatalf("an X^- base whose read failed was taken for an unknown revision: %v", err)
 	}
 }
@@ -196,7 +197,7 @@ func TestScopeSelectionBelowADirectoryWithALeadingSpace(t *testing.T) {
 	if err := os.WriteFile(file, []byte("changed\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	sel, err := computeChangedScopeWith(root, "HEAD", "", nil, scopeMetadata{})
+	sel, err := validationCheckout(root).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 	if err != nil || len(sel.Changed) != 1 || sel.Changed[0] != "x.txt" {
 		t.Fatalf("a root below a leading-space directory: %v %v", sel.Changed, err)
 	}

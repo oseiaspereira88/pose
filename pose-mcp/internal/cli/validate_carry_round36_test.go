@@ -1,6 +1,7 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -21,7 +22,7 @@ func round36KeptRun(n int, generated string) validationRunResult {
 func TestConsecutivePrunesFollowThePublicationOrder(t *testing.T) {
 	root := t.TempDir()
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
-	dir, err := validationCarryCacheDir(root)
+	dir, err := validationCheckout(root).CacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -37,10 +38,10 @@ func TestConsecutivePrunesFollowThePublicationOrder(t *testing.T) {
 	// Runs 0..7 are kept in order; run 8 started first but is kept ninth;
 	// run 9 is kept tenth.
 	for n := 0; n < 8; n++ {
-		keepValidationForCarry(root, round36KeptRun(n, "2026-12-13T00:00:10Z"))
+		keepForCarry(root, round36KeptRun(n, "2026-12-13T00:00:10Z"))
 	}
-	keepValidationForCarry(root, round36KeptRun(8, "2026-12-13T00:00:00Z"))
-	keepValidationForCarry(root, round36KeptRun(9, "2026-12-13T00:00:10Z"))
+	keepForCarry(root, round36KeptRun(8, "2026-12-13T00:00:00Z"))
+	keepForCarry(root, round36KeptRun(9, "2026-12-13T00:00:10Z"))
 	for _, gone := range []int{0, 1} {
 		if _, err := os.Lstat(filepath.Join(dir, name(gone))); err == nil {
 			t.Fatalf("N801: run %d, kept among the first, survived", gone)
@@ -61,8 +62,8 @@ func TestTheCarryCacheKeepsNoOutput(t *testing.T) {
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	run := round36KeptRun(0, "2026-12-13T00:00:00Z")
 	run.Checks[0].Output = "INHERITED_SECRET_MARKER"
-	keepValidationForCarry(root, run)
-	dir, err := validationCarryCacheDir(root)
+	keepForCarry(root, run)
+	dir, err := validationCheckout(root).CacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -81,10 +82,10 @@ func TestTheCarryCacheKeepsNoOutput(t *testing.T) {
 	}
 	big := round36KeptRun(1, "2026-12-13T00:00:00Z")
 	big.Checks = nil
-	for i := 0; len(big.Checks) < validationCarryCacheMaxBytes/(4<<10)+1; i++ {
+	for i := 0; len(big.Checks) < valcap.CacheMaxBytes/(4<<10)+1; i++ {
 		big.Checks = append(big.Checks, checkResult{ID: strings.Repeat("c", 4<<10), Outcome: "pass"})
 	}
-	keepValidationForCarry(root, big)
+	keepForCarry(root, big)
 	if _, err := os.Lstat(filepath.Join(dir, big.GitHead+"-strict.json")); err == nil {
 		t.Fatal("N807: a run the reader refuses was kept")
 	}
@@ -97,7 +98,7 @@ func TestANestedProjectKeepsItsOwnOrder(t *testing.T) {
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	sub := filepath.Join(root, "sub")
 	os.MkdirAll(sub, 0o755)
-	dir, err := validationCarryCacheDir(root)
+	dir, err := validationCheckout(root).CacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -107,10 +108,10 @@ func TestANestedProjectKeepsItsOwnOrder(t *testing.T) {
 	}
 	defer func() { beforeCarryList = nil }()
 	for n := 0; n < 8; n++ {
-		keepValidationForCarry(root, round36KeptRun(n, "2026-12-13T00:00:10Z"))
+		keepForCarry(root, round36KeptRun(n, "2026-12-13T00:00:10Z"))
 	}
-	keepValidationForCarry(sub, round36KeptRun(0, "2026-12-13T00:00:10Z"))
-	keepValidationForCarry(root, round36KeptRun(8, "2026-12-13T00:00:10Z"))
+	keepForCarry(sub, round36KeptRun(0, "2026-12-13T00:00:10Z"))
+	keepForCarry(root, round36KeptRun(8, "2026-12-13T00:00:10Z"))
 	name := func(n int) string { return strings.Repeat(string(rune('0'+n)), 40) + "-strict.json" }
 	if _, err := os.Lstat(filepath.Join(dir, name(0))); err == nil {
 		t.Fatal("N901: the root's oldest survived after a nested keep")
@@ -127,7 +128,7 @@ func TestALegacyCacheFileIsReadWithoutOutput(t *testing.T) {
 	carryCacheGit(t, root, "init", "-q", "-b", "main")
 	run := round36KeptRun(0, "2026-12-13T00:00:00Z")
 	run.Checks[0].Output = "LEGACY_SECRET_MARKER"
-	dir, err := validationCarryCacheDir(root)
+	dir, err := validationCheckout(root).CacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,12 +137,12 @@ func TestALegacyCacheFileIsReadWithoutOutput(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, run.GitHead+"-strict.json"), raw, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	cache, err := openValidationCarryCache(root, false)
+	cache, err := validationCheckout(root).OpenCache(false)
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer cache.Close()
-	got, ok := readKeptValidation(cache, run.GitHead, "strict")
+	got, ok := keptValidation(cache, run.GitHead, "strict")
 	if !ok {
 		t.Fatal("fixture: the legacy run was not read")
 	}

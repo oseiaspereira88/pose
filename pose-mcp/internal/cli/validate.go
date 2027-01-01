@@ -2,23 +2,17 @@ package cli
 
 import (
 	"context"
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 	"os"
-	"os/exec"
 	"os/signal"
 	"path/filepath"
 	"regexp"
-	"runtime"
 	"sort"
 	"strconv"
 	"strings"
 	"syscall"
-	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	"github.com/harne8/pose-mcp/internal/core"
@@ -26,93 +20,7 @@ import (
 	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
-type validationWhen = valcap.When
 type validationCheck = valcap.Check
-
-// validationEntry is one line of a validation run, in matrix order: a module
-// note, a skipped check or a check to execute.
-type validationEntry struct {
-	progress  *validationProgress
-	note      string
-	check     validationCheck
-	moduleDir string
-	// skip is why the check does not run. silent marks a changed-scope skip,
-	// recorded in order without a step line.
-	skip     string
-	silent   bool
-	isolated bool
-	// carried marks a check whose result comes from the canonical base (spec
-	// pose-validate-carries-unchanged-checks R4); it is silent and never runs.
-	carried bool
-	result  checkResult
-	done    chan struct{}
-	// recordPath is where a check that runs Go test slices may list what it
-	// ran, and record what it listed (spec
-	// pose-validate-derives-integration-checks R1).
-	recordDir    *os.Root
-	recordPath   string
-	recordOutput posemodel.ProducerOutput
-	record       *testRecord
-}
-
-// resolveWhen evaluates the check's condition at the moment it would start,
-// so an earlier check, finished by then, can decide it (review round 1, B1).
-func (e *validationEntry) resolveWhen() {
-	if e.skip == "" {
-		e.skip = validationSkipReason(e.moduleDir, e.check.When)
-	}
-}
-
-func validationRunner() valcap.Runner {
-	return valcap.Runner{Processes: core.SystemProcesses(), Configure: func(cmd *exec.Cmd) {
-		setProcessGroup(cmd)
-		cmd.Cancel = func() error { return killProcessGroup(cmd) }
-	}}
-}
-func (e *validationEntry) execute(parent context.Context, matrix validationMatrix, verbose bool, stdout, stderr io.Writer, beforeStream func()) {
-	runner := validationRunner()
-	runner.Verbose, runner.Stdout, runner.Stderr, runner.BeforeStream = verbose, stdout, stderr, beforeStream
-	runner.RecordPath = e.recordPath
-	runner.OnRecord = func(path string) {
-		if record, ok := readTestRecord(e.recordDir, path, &e.recordOutput); ok {
-			e.record = &record
-		}
-	}
-	if e.progress != nil {
-		runner.Progress = e.progress.start
-	}
-	valcap.Execute(parent, runner, e.moduleDir, e.check, matrix, &e.result)
-}
-
-// markCancelled records a check the run's cancellation stopped or kept from
-// starting.
-func (e *validationEntry) markCancelled() {
-	e.result.MarkCancelled()
-}
-
-// dispatchValidationEntries starts the entries in matrix order, up to jobs at
-// a time; an exclusive check waits for the running ones and runs alone (spec
-// pose-validate-concurrent-steps R1–R2). A cancelled run starts nothing more.
-func dispatchValidationEntries(ctx context.Context, entries []*validationEntry, jobs int, matrix validationMatrix) {
-
-	valcap.Dispatch(ctx, entries, jobs, valcap.Hooks[*validationEntry, testCoverage]{
-		Eligible: func(e *validationEntry) bool { return e.note == "" && !e.silent && !e.isolated },
-		Plain:    func(e *validationEntry) bool { _, _, plain := plainGoTestSelection(e.check, os.Getenv); return plain },
-		SetRecord: func(e *validationEntry, path string, held *os.Root) {
-			e.recordDir = held
-			e.recordPath = path
-			e.recordOutput = posemodel.ProducerOutput{Class: "ephemeral", Owner: "validate-test-record/" + filepath.Base(path), Recovery: "run-check-directly"}
-		},
-		Exclusive: func(e *validationEntry) bool { return e.check.Exclusive },
-		Ready:     func(e *validationEntry) bool { e.resolveWhen(); return e.skip == "" },
-		Execute:   func(e *validationEntry) { e.execute(ctx, matrix, false, nil, nil, nil) },
-		Cancel:    func(e *validationEntry) { e.markCancelled() },
-		Finish:    func(e *validationEntry) { close(e.done) },
-		Coverage:  coverageOf,
-		Derived:   func(e *validationEntry, c testCoverage) bool { return deriveFromSlices(e, c, os.Getenv) },
-	})
-
-}
 
 // validationTimingNotes says where the run's time went: its wall time beside
 // the sum of its checks, and the slowest checks (spec
@@ -143,16 +51,21 @@ func validationTimingNotes(run validationRunResult) []string {
 }
 
 type validationStack = valcap.Stack
+
 type validationOverride = valcap.Override[mutationTest]
+
 type validationMatrix = valcap.Matrix[mutationTest, posemodel.DeliveryProfile]
+
 type validationModule = valcap.Module
 
 func parseValidationMatrix(raw []byte) (validationMatrix, error) {
 	return valcap.Parse[mutationTest, posemodel.DeliveryProfile](raw)
 }
+
 func parseStructuredChecks(raw []byte) ([]validationCheck, error) {
 	return valcap.StructuredChecks[mutationTest, posemodel.DeliveryProfile](raw)
 }
+
 func confinedRelativePath(path string) bool { return valcap.ConfinedRelativePath(path) }
 
 func discoverValidationModulesIn(files posemodel.Files, root string) ([]validationModule, error) {
@@ -243,48 +156,6 @@ func isAndroidModuleIn(files posemodel.Files, moduleDir string) bool {
 	return false
 }
 
-// isAndroidModule reads and writes the filesystem directly; isAndroidModuleIn takes the
-// operation's files.
-func isAndroidModule(moduleDir string) bool {
-	return isAndroidModuleIn(posemodel.NativeFiles(), moduleDir)
-}
-
-// validationSkipReason returns the deterministic selection reason when a
-// check must be skipped ("" = run it). Every skip is recorded with its
-// reason in the structured result (spec pose-structured-validation-results).
-func validationSkipReason(module string, when validationWhen) string {
-	return valcap.SkipReason(module, when)
-}
-
-func validateStructuredMatrixPaths(matrix validationMatrix) error {
-	validate := func(scope string, checks []validationCheck) error {
-		for index, check := range checks {
-			for field, path := range map[string]string{"fileExists": check.When.FileExists, "fileNotExists": check.When.FileNotExists} {
-				if !confinedRelativePath(path) {
-					return fmt.Errorf("%s.checks[%d].when.%s must remain inside its module", scope, index, field)
-				}
-			}
-			for i, path := range check.When.FileNotExistsAny {
-				if !confinedRelativePath(path) {
-					return fmt.Errorf("%s.checks[%d].when.fileNotExistsAny[%d] must remain inside its module", scope, index, i)
-				}
-			}
-		}
-		return nil
-	}
-	for name, stack := range matrix.Stacks {
-		if err := validate("stacks."+name, stack.Checks); err != nil {
-			return err
-		}
-	}
-	for name, override := range matrix.ModuleOverrides {
-		if err := validate("moduleOverrides."+name, override.Checks); err != nil {
-			return err
-		}
-	}
-	return nil
-}
-
 func validateDeliveryMatrixContract(matrix validationMatrix) error {
 	for scope, checks := range matrix.Stacks {
 		for _, check := range checks.Checks {
@@ -341,24 +212,6 @@ func validateDeliveryMatrixContract(matrix validationMatrix) error {
 	return nil
 }
 
-func matrixHasLegacyChecks(matrix validationMatrix) bool {
-	for _, stack := range matrix.Stacks {
-		for _, check := range stack.Checks {
-			if check.Command != "" {
-				return true
-			}
-		}
-	}
-	for _, override := range matrix.ModuleOverrides {
-		for _, check := range override.Checks {
-			if check.Command != "" {
-				return true
-			}
-		}
-	}
-	return false
-}
-
 func cmdValidate(root string, args []string, stdout, stderr io.Writer) int {
 	return cmdValidateWithStore(cliGovernedStore(root), args, stdout, stderr)
 }
@@ -378,7 +231,6 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 	carry := false
 	workspaceFilter := ""
 	jobs := 0
-	var isolationChecks []checkResult
 	for i := 0; i < len(args); i++ {
 		switch args[i] {
 		case "--strict":
@@ -536,346 +388,38 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 		fmt.Fprintln(stderr, cliText(locale, "Error: --module must remain inside the project.", "Erro: --module deve permanecer dentro do projeto."))
 		return 2
 	}
-	// HEAD and its movement witness are pinned before any plan input is read:
-	// the matrix and the module discovery then belong to this head, or the
-	// end-of-run comparison sees the move (review round 13, N37).
-	pinnedHead := ""
-	if head, err := gitOutputBounded(root, 1024, "rev-parse", "HEAD"); err == nil {
-		pinnedHead = strings.TrimSpace(string(head))
-	}
-	startReflog := movementWitness(root, pinnedHead)
-	// The working copy must match the pinned head before the plan inputs are
-	// read, by the same full predicate checked at the end: status, hidden
-	// index entries and submodule checkouts (review round 14, N40 and N41).
-	startedClean := pinnedHead != "" && validationMaterialClean(root, pinnedHead)
-	matrixPath := posemodel.InstancePath(root, "indexes/validation-matrix.json")
-	raw, err := os.ReadFile(matrixPath)
-	if err != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: validation matrix not found at %s\n", "Erro: matriz de validação não encontrada em %s\n"), matrixPath)
-		return 2
-	}
-	matrix, err := parseValidationMatrix(raw)
-	if err != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: invalid validation matrix: %v\n", "Erro: matriz de validação inválida: %v\n"), err)
-		return 2
-	}
-	if err := validateStructuredMatrixPaths(matrix); err != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: invalid validation matrix path: %v\n", "Erro: path inválido na matriz de validação: %v\n"), err)
-		return 2
-	}
-	if err := validateDeliveryMatrixContract(matrix); err != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: invalid delivery validation contract: %v\n", "Erro: contrato de validação de delivery inválido: %v\n"), err)
-		return 2
-	}
-	if matrixHasLegacyChecks(matrix) {
-		fmt.Fprintln(stderr, cliText(locale, "Error: legacy shell 'command' checks are unsupported; migrate each check to program + args + env.", "Erro: checks shell legados em 'command' não são suportados; migre cada check para program + args + env."))
-		return 2
-	}
-	if mode == "" {
-		mode = matrix.Defaults.Mode
-		if mode == "" {
-			mode = "strict"
+	request := valcap.Request{Mode: mode, Stack: stackFilter, Module: moduleFilter, Workspace: workspaceFilter, From: changedFrom, To: changedTo, Results: canonicalResultsPath, Carry: carry, Jobs: jobs}
+	show := &validationView{root: root, stdout: stdout, stderr: stderr, locale: locale, verbose: verbose, explain: explain, jsonOut: jsonOut, report: autoReport}
+	// The signals stay caught until the results are written.
+	defer func() {
+		if show.stop != nil {
+			show.stop()
 		}
-	}
-	modules, err := discoverValidationModules(root)
-	if err != nil {
-		fmt.Fprintf(stderr, cliText(locale, "Error: discovering modules: %v\n", "Erro: descobrir módulos: %v\n"), err)
-		return 1
-	}
-	if workspaceFilter != "" {
-		resolved, ok := resolveWorkspaceModulePath(root, modules, workspaceFilter)
-		if !ok {
-			fmt.Fprintf(stderr, cliText(locale, "Error: no module's manifest name matches --workspace %q.\n", "Erro: nenhum module tem name de manifesto igual a --workspace %q.\n"), workspaceFilter)
-			return 2
-		}
-		moduleFilter = resolved
-	}
-	knownModules := map[string]bool{}
-	for _, module := range modules {
-		knownModules[module.Rel] = true
-	}
-	for rel, override := range matrix.ModuleOverrides {
-		clean := filepath.ToSlash(filepath.Clean(rel))
-		if clean == ".." || strings.HasPrefix(clean, "../") || filepath.IsAbs(rel) {
-			fmt.Fprintf(stderr, cliText(locale, "Error: moduleOverrides contains a path outside the project: %s\n", "Erro: moduleOverrides contém path fora do projeto: %s\n"), rel)
-			return 2
-		}
-		if knownModules[clean] {
-			if override.Stack != "" {
-				for idx := range modules {
-					if modules[idx].Rel == clean {
-						modules[idx].Stack = override.Stack
-					}
-				}
-			}
-			continue
-		}
-		abs := filepath.Join(root, filepath.FromSlash(clean))
-		if info, err := os.Stat(abs); err == nil && info.IsDir() {
-			stack := override.Stack
-			if stack == "" {
-				stack = "contract"
-			}
-			modules = append(modules, validationModule{Rel: clean, Abs: abs, Stack: stack})
-			knownModules[clean] = true
-		}
-	}
-	sort.Slice(modules, func(i, j int) bool { return modules[i].Rel < modules[j].Rel })
-	var scope *scopeSelection
-	if changedTo != "" && changedFrom == "" {
-		fmt.Fprintln(stderr, cliText(locale, "Error: --changed-to requires --changed-from.", "Erro: --changed-to exige --changed-from."))
-		return 2
-	}
-	if changedFrom != "" {
-		sel, err := computeChangedScope(root, changedFrom, changedTo, modules)
-		if err != nil {
-			fmt.Fprintf(stderr, cliText(locale, "Error: changed-scope selection: %v\n", "Erro: seleção por escopo alterado: %v\n"), err)
-			return 2
-		}
-		scope = &sel
-		if explain {
-			fmt.Fprintf(stdout, "[changed-scope] %s: %d changed file(s), %d/%d module(s) selected\n", sel.rangeLabel(), len(sel.Changed), len(sel.Selected), len(modules))
-			for _, m := range modules {
-				if reason, ok := sel.Selected[m.Rel]; ok {
-					fmt.Fprintf(stdout, "  + %s: %s\n", m.Rel, reason)
-				} else {
-					fmt.Fprintf(stdout, "  - %s: not affected by %s\n", m.Rel, sel.rangeLabel())
-				}
-			}
-		}
-	}
-	run := validationRunResult{
-		SchemaVersion: validationResultSchema,
-		GeneratedAt:   core.SystemClock().Now().UTC().Format(time.RFC3339),
-		Mode:          mode,
-		StackFilter:   stackFilter,
-		ModuleFilter:  moduleFilter,
-		Checks:        []checkResult{},
-	}
-	matrixDigest := sha256.Sum256(raw)
-	run.MatrixSHA256 = "sha256:" + hex.EncodeToString(matrixDigest[:])
-	run.EngineVersion = validationEngineIdentity()
-	// The head is pinned before anything is planned: selection, carried
-	// results and the end-of-run comparison all name this one commit (review
-	// round 5, N14).
-	run.GitHead = pinnedHead
-	var carryState valcap.CarryPlan
-	if carry {
-		carryState = planCarry(root, canonicalResultsPath, mode, run.MatrixSHA256, run.GitHead, matrix, modules)
-		run.Carry = carryState.Record
-		out := render(stdout, stderr)
-		if !carryState.Record.Used {
-			out.ContractLine("[carry] full run: " + carryState.Record.Reason)
-		} else {
-			out.ContractLine(fmt.Sprintf("[carry] base %s: %d changed file(s), %d/%d module(s) run", carryState.Record.BaseHead, carryState.Record.Changed, len(carryState.Record.Selected), len(modules)))
-			if explain {
-				for _, m := range modules {
-					if reason, ok := carryState.Record.Selected[m.Rel]; ok {
-						out.ContractLine("  + " + m.Rel + ": " + reason)
-					} else {
-						out.ContractLine("  = " + m.Rel + ": carried from " + carryState.Record.BaseHead)
-					}
-				}
-			}
-		}
-	}
-	if graph, err := buildCurrentDeliveryGraph(root); err == nil {
-		run.ProvenanceDigest = graph.ProvenanceDigest
-		run.ScopeProvenance = map[string]string{}
-		seenSpecs := map[string]bool{}
-		for _, set := range graph.ChangeSets {
-			if set.Spec != "" {
-				seenSpecs[set.Spec] = true
-			}
-		}
-		// The binding names the committed tree. Checks run on the working copy, so a
-		// working copy that differs from it in any material path validated something
-		// else: the run then records the binding as unavailable.
-		clean := materialWorktreeClean(root)
-		for spec := range seenSpecs {
-			run.ScopeProvenance[spec] = posemodel.ScopedDeliveryProvenanceDigest(graph, spec)
-			if !clean {
-				if run.MaterialProvenance == nil {
-					run.MaterialProvenance = map[string]string{}
-				}
-				run.MaterialProvenance[spec] = posemodel.MaterialBindingUnavailable
-			} else if material, ok := posemodel.MaterialBinding(graph, spec); ok {
-				if run.MaterialProvenance == nil {
-					run.MaterialProvenance = map[string]string{}
-				}
-				run.MaterialProvenance[spec] = material
-			}
-		}
-	}
-	var tally valcap.Tally
-	r := render(stdout, stderr)
-	// A run recorded somewhere else is not the evidence a close reads (spec
-	// pose-engine-diagnoses-operating-pitfalls R5). It is said before the
-	// checks run, so a run that fails later, at the checks, the export or
-	// the plan, still names the canonical command (batch round 32, N402).
-	if hint := validationEvidenceHint(configuredDeliveryResultsPath(root), jsonOut, autoReport, locale); hint != "" {
-		r.Hint(hint)
-	}
-	r.SetVerbose(verbose)
-	for _, warning := range foreignProjectEnv(store.Root, os.Getenv) {
-		r.Hint(warning)
-	}
-	filters := valcap.Filters{Stack: stackFilter, Module: moduleFilter, Mode: mode}
-	if scope != nil {
-		filters.OutOfScope = func(rel string) string {
-			if _, selected := scope.Selected[rel]; !selected {
-				return "changed-scope: module not affected by " + scope.rangeLabel()
-			}
-			return ""
-		}
-	}
-	plans, planned := valcap.Plan(modules, matrix, filters, carryState)
-	steps := r.Steps(planned)
-	var entries []*validationEntry
-	for _, plan := range plans {
-		if plan.Active {
-			entries = append(entries, &validationEntry{note: fmt.Sprintf("[module] %s (%s, mode=%s)", plan.Module.Rel, plan.Stack, plan.Mode)})
-		}
-		for _, step := range plan.Steps {
-			entry := &validationEntry{check: step.Check, result: step.Result, isolated: step.Isolated, skip: step.Skip, carried: step.Carried, silent: !plan.Active}
-			if plan.Active {
-				entry.moduleDir = plan.Module.Abs
-				entry.done = make(chan struct{})
-			}
-			entries = append(entries, entry)
-		}
-	}
-	// Checks run up to jobs at a time; results are shown and counted here,
-	// in matrix order, whatever order they finish in (spec
-	// pose-validate-concurrent-steps R1). --verbose streams a check's output,
-	// so it runs them one at a time.
-	jobs, jobsSource := valcap.ResolveJobs(jobs, verbose, func() valcap.JobChoice {
-		choice := posemodel.SettingsReader(store).MachineJobs()
-		return valcap.JobChoice{Mode: choice.Mode, N: choice.N, Source: choice.Source, Invalid: choice.Problem != "", FileUnreadable: choice.FileUnreadable}
-	}, func() valcap.Resources { return valcap.EffectiveResources(os.ReadFile, runtime.NumCPU()) })
-	run.Jobs = jobs
-	run.JobsSource = jobsSource
-	runCtx, stopSignals := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-	defer stopSignals()
-	// The first signal cancels the run; a second one acts as it always did,
-	// even while the run shuts down (review round 1, B4).
-	go func() {
-		<-runCtx.Done()
-		stopSignals()
 	}()
-	if profile := r.ErrProfile(); profile.TTY && !profile.Quiet {
-		r.Hint(fmt.Sprintf(cliText(locale, "jobs is a maximum (%d). Executed includes checks cancelled before launch. wall_seconds covers dispatch through ordered results, including waits and excluding setup and exports.", "jobs é o máximo (%d). Executed inclui checks cancelados antes de iniciar. wall_seconds vai do despacho até os resultados em ordem, incluindo esperas e excluindo preparação e exportação."), jobs))
-		if jobs > 1 && cliout.IsTerminal(stderr) {
-			progress := &validationProgress{out: stderr}
-			for _, entry := range entries {
-				entry.progress = progress
-			}
-		}
+	project := validationProject(store)
+	project.Runner.Verbose, project.Runner.Stdout, project.Runner.Stderr, project.Runner.BeforeStream = verbose, stdout, stderr, func() { show.steps.Release() }
+	result, err := project.Run(request, show)
+	if err != nil {
+		return validationRefused(err, stderr, locale)
 	}
-	wallStart := core.SystemClock().Now()
-	if jobs > 1 {
-		go dispatchValidationEntries(runCtx, entries, jobs, matrix)
-	}
-	for _, entry := range entries {
-		if entry.note != "" {
-			steps.Note(entry.note)
-			continue
-		}
-		if entry.carried {
-			// A carried result counts toward the outcome exactly as it did in
-			// its own run; a carried failure stays a failure (R4).
-			tally.Add(&run, entry.result, true)
-			continue
-		}
-		if !entry.silent && !entry.isolated {
-			if jobs > 1 {
-				<-entry.done
-			} else if runCtx.Err() != nil {
-				entry.markCancelled()
-			} else {
-				entry.resolveWhen()
-			}
-		}
-		if entry.skip != "" {
-			entry.result.Outcome, entry.result.SkipReason = "skipped", entry.skip
-
-			if entry.isolated {
-				entry.result.Isolation = "required"
-				isolationChecks = append(isolationChecks, entry.result)
-			}
-			tally.Add(&run, entry.result, false)
-			// A skipped check used to print nothing at all, so a reader
-			// could not tell it from one that never existed (R7).
-			if !entry.silent {
-				steps.Start(entry.check.Name, "").Resolve(cliout.StateSkipped, entry.skip)
-			}
-			continue
-		}
-
-		step := steps.Start(entry.check.Name, strings.TrimSpace(entry.check.Program+" "+strings.Join(entry.check.Args, " "))).Named(entry.result.ID)
-		if jobs == 1 && entry.result.Outcome == "" {
-			entry.execute(runCtx, matrix, verbose, stdout, stderr, steps.Release)
-		}
-		result := &entry.result
-		note := ""
-		if result.LimitState != "" {
-			note = result.LimitState
-		} else if result.ExitCode != nil {
-			note = fmt.Sprintf("exit=%d", *result.ExitCode)
-		}
-		if result.Outcome == "fail" || result.Outcome == "error" {
-			// The summary names what failed inside the check too, so the
-			// last lines a publish keeps say which tests to look at.
-			if what := failedTestsIn(result.Output); what != "" {
-				step.Named(result.ID + " (" + what + ")")
-			}
-		}
-		step.Resolve(cliout.StateFromKey(result.Outcome), note)
-		if !verbose && (result.Outcome == "fail" || result.Outcome == "error") {
-			step.Detail(failureExcerpt(result.Output), jsonOut)
-		}
-		tally.Add(&run, *result, false)
-	}
-	run.WallSeconds = time.Since(wallStart).Seconds()
-	// A check that changed a tracked file changed the material it ran over: the
-	// committed tree no longer describes what was validated.
-	endedClean := materialTrackedUnchanged(root)
-	// The run validated its recorded head only if HEAD never moved: a commit
-	// made while checks ran would let them observe code the record does not
-	// name (review round 4, N10).
-	endHead := ""
-	if head, err := gitOutputBounded(root, 1024, "rev-parse", "HEAD"); err == nil {
-		endHead = strings.TrimSpace(string(head))
-	}
-	// Untracked material created while checks ran counts too (review round 8,
-	// N21): only ignored files may differ from the recorded head.
-
-	// Equal endpoints do not show HEAD never moved: H -> H' -> H leaves them
-	// equal. The reflog must not have grown (review round 12, N34).
-	// The witness covers HEAD and every submodule's HEAD: a submodule moved
-	// away and back while checks ran is movement too (review round 15, N43).
-	endReflog := movementWitness(root, run.GitHead)
-	run.BindMaterial(startedClean, endedClean, endHead, startReflog, endReflog, func(head string) bool { return validationMaterialClean(root, head) })
-	// A run that did not validate its recorded head binds no material: its
-	// bindings would let a later tree make a misattributed pass current again
-	// (review round 5, N12).
-	tally.Finish(&run, runCtx.Err() != nil, posemodel.MaterialBindingUnavailable)
+	run := result.Run
+	r := show.out
 	for _, line := range validationTimingNotes(run) {
-		steps.Note(line)
+		show.steps.Note(line)
 	}
-	steps.Summary()
+	show.steps.Summary()
 	if run.Counts.Executed == 0 && run.Counts.Carried == 0 {
 		fmt.Fprintln(stdout, "No modules/checks matched the matrix and filters.")
 	}
 	if run.Cancelled {
 		r.Verdict(cliout.Verdict{State: cliout.StateFail, Text: cliText(locale, "validation cancelled", "validação cancelada")})
-	} else if tally.Required > 0 {
+	} else if result.Tally.Required > 0 {
 		r.Verdict(cliout.Verdict{State: cliout.StateFail, Text: cliText(locale, "required check failed", "check obrigatório falhou")})
 	} else {
-		if tally.Optional > 0 {
+		if result.Tally.Optional > 0 {
 
 			r.Finding(cliout.Finding{State: cliout.StateWarning, Code: "optional-check",
-				Message: fmt.Sprintf(cliText(locale, "%d optional check(s) failed", "%d check(s) opcional(is) falharam"), tally.Optional)})
+				Message: fmt.Sprintf(cliText(locale, "%d optional check(s) failed", "%d check(s) opcional(is) falharam"), result.Tally.Optional)})
 		}
 		r.Verdict(cliout.Verdict{State: cliout.StatePass})
 	}
@@ -930,14 +474,8 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 		}
 		fmt.Fprintf(stdout, "%s: %s\n", name, target)
 	}
-	// A whole, clean run is kept beside the repository, so a later run at a
-	// descendant head can carry what the change did not touch (spec
-	// pose-review-batch-prepare-reuses-and-parallelizes R1).
-	if moduleFilter == "" && stackFilter == "" && workspaceFilter == "" && changedFrom == "" && run.MaterialClean && !run.Cancelled {
-		keepValidationForCarry(root, run)
-	}
+	project.Keep(request, run)
 	if planOut != "" {
-		digest := sha256.Sum256(raw)
 		head := ""
 		if out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "HEAD")); err == nil {
 			head = strings.TrimSpace(string(out))
@@ -948,8 +486,8 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 			ProjectID:     posemodel.DefaultProjectID(root),
 			Spec:          reportTask,
 			GitHead:       head,
-			MatrixSHA256:  hex.EncodeToString(digest[:]),
-			Checks:        isolationChecks,
+			MatrixSHA256:  strings.TrimPrefix(run.MatrixSHA256, "sha256:"),
+			Checks:        result.Isolated,
 			Approval:      planApproval{Required: true},
 		}
 		if plan.Checks == nil {
@@ -970,7 +508,7 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 		if reportTask == "" {
 			reportTask = "validate-native"
 		}
-		reportArgs := []string{"--task", reportTask, "--context", "auto-validate", "--validation-profile", mode}
+		reportArgs := []string{"--task", reportTask, "--context", "auto-validate", "--validation-profile", run.Mode}
 		// The outcome travels inside the summary, so it stays derived rather
 		// than being recorded as a manual assertion.
 		_ = runReportWith(root, reportArgs, nil, validationSummaryOf(run), io.Discard, stderr)
@@ -981,16 +519,152 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 	return 0
 }
 
-// validationSummaryOf projects a finished run for `pose report`: the commands
-// it executed and one line per check, with the outcome the run reached. It is
-// the structured replacement for parsing the printed output (spec
-// pose-cli-output-rendering-system R5).
-// moduleValidationChecks resolves the stack and checks one module runs after
-// overrides, and whether the stack/module filters select it at all. The counting
-// pass and the executing pass share it so a filter can never mean two things
-// (spec pose-cli-output-rendering-system R6).
-func moduleValidationChecks(module validationModule, matrix validationMatrix, stackFilter, moduleFilter string) (string, []validationCheck, bool) {
-	return valcap.Select(module, matrix, stackFilter, moduleFilter)
+// validationView prints a run as it happens, in matrix order.
+type validationView struct {
+	root                     string
+	stdout, stderr           io.Writer
+	locale                   cliLocale
+	verbose, explain, report bool
+	jsonOut                  string
+	out                      *cliout.Renderer
+	steps                    *cliout.StepSet
+	step                     *cliout.Step
+	stop                     func()
+}
+
+func (v *validationView) Scope(sel valcap.ScopeSelection, modules []validationModule) {
+	if !v.explain {
+		return
+	}
+	fmt.Fprintf(v.stdout, "[changed-scope] %s: %d changed file(s), %d/%d module(s) selected\n", sel.Range(), len(sel.Changed), len(sel.Selected), len(modules))
+	for _, m := range modules {
+		if reason, ok := sel.Selected[m.Rel]; ok {
+			fmt.Fprintf(v.stdout, "  + %s: %s\n", m.Rel, reason)
+		} else {
+			fmt.Fprintf(v.stdout, "  - %s: not affected by %s\n", m.Rel, sel.Range())
+		}
+	}
+}
+
+func (v *validationView) Carry(record valcap.CarryRecord, modules []validationModule) {
+	out := render(v.stdout, v.stderr)
+	if !record.Used {
+		out.ContractLine("[carry] full run: " + record.Reason)
+		return
+	}
+	out.ContractLine(fmt.Sprintf("[carry] base %s: %d changed file(s), %d/%d module(s) run", record.BaseHead, record.Changed, len(record.Selected), len(modules)))
+	if !v.explain {
+		return
+	}
+	for _, m := range modules {
+		if reason, ok := record.Selected[m.Rel]; ok {
+			out.ContractLine("  + " + m.Rel + ": " + reason)
+		} else {
+			out.ContractLine("  = " + m.Rel + ": carried from " + record.BaseHead)
+		}
+	}
+}
+
+func (v *validationView) Begin(steps int, jobs func() int) (context.Context, func(string) func()) {
+	r := render(v.stdout, v.stderr)
+	v.out = r
+	// A run recorded somewhere else is not the evidence a close reads (spec
+	// pose-engine-diagnoses-operating-pitfalls R5). It is said before the
+	// checks run, so a run that fails later, at the checks, the export or
+	// the plan, still names the canonical command (batch round 32, N402).
+	if hint := validationEvidenceHint(configuredDeliveryResultsPath(v.root), v.jsonOut, v.report, v.locale); hint != "" {
+		r.Hint(hint)
+	}
+	r.SetVerbose(v.verbose)
+	for _, warning := range foreignProjectEnv(v.root, os.Getenv) {
+		r.Hint(warning)
+	}
+	v.steps = r.Steps(steps)
+	most := jobs()
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	v.stop = stop
+	// The first signal cancels the run; a second one acts as it always did,
+	// even while the run shuts down (review round 1, B4).
+	go func() {
+		<-ctx.Done()
+		stop()
+	}()
+	if profile := r.ErrProfile(); profile.TTY && !profile.Quiet {
+		r.Hint(fmt.Sprintf(cliText(v.locale, "jobs is a maximum (%d). Executed includes checks cancelled before launch. wall_seconds covers dispatch through ordered results, including waits and excluding setup and exports.", "jobs é o máximo (%d). Executed inclui checks cancelados antes de iniciar. wall_seconds vai do despacho até os resultados em ordem, incluindo esperas e excluindo preparação e exportação."), most))
+		if most > 1 && cliout.IsTerminal(v.stderr) {
+			return ctx, (&validationProgress{out: v.stderr}).start
+		}
+	}
+	return ctx, nil
+}
+
+func (v *validationView) Module(plan valcap.ModulePlan) {
+	v.steps.Note(fmt.Sprintf("[module] %s (%s, mode=%s)", plan.Module.Rel, plan.Stack, plan.Mode))
+}
+
+// A skipped check used to print nothing at all, so a reader could not tell it
+// from one that never existed (R7).
+func (v *validationView) Skipped(check validationCheck, reason string) {
+	v.steps.Start(check.Name, "").Resolve(cliout.StateSkipped, reason)
+}
+
+func (v *validationView) Started(check validationCheck, result checkResult) {
+	v.step = v.steps.Start(check.Name, strings.TrimSpace(check.Program+" "+strings.Join(check.Args, " "))).Named(result.ID)
+}
+
+func (v *validationView) Finished(result checkResult) {
+	note := ""
+	if result.LimitState != "" {
+		note = result.LimitState
+	} else if result.ExitCode != nil {
+		note = fmt.Sprintf("exit=%d", *result.ExitCode)
+	}
+	failed := result.Outcome == "fail" || result.Outcome == "error"
+	if failed {
+		// The summary names what failed inside the check too, so the
+		// last lines a publish keeps say which tests to look at.
+		if what := failedTestsIn(result.Output); what != "" {
+			v.step.Named(result.ID + " (" + what + ")")
+		}
+	}
+	v.step.Resolve(cliout.StateFromKey(result.Outcome), note)
+	if failed && !v.verbose {
+		v.step.Detail(failureExcerpt(result.Output), v.jsonOut)
+	}
+}
+
+// validationRefused says why a run did not start.
+func validationRefused(err error, stderr io.Writer, locale cliLocale) int {
+	say := func(code int, en, pt string, args ...any) int {
+		fmt.Fprintf(stderr, cliText(locale, en, pt), args...)
+		return code
+	}
+	refused := valcap.AsRefusal(err)
+	if refused == nil {
+		return say(1, "Error: %v\n", "Erro: %v\n", err)
+	}
+	switch refused.Stage {
+	case valcap.RefusedMatrix:
+		return say(2, "Error: validation matrix not found at %s\n", "Erro: matriz de validação não encontrada em %s\n", refused.Detail)
+	case valcap.RefusedSyntax:
+		return say(2, "Error: invalid validation matrix: %v\n", "Erro: matriz de validação inválida: %v\n", refused.Err)
+	case valcap.RefusedPath:
+		return say(2, "Error: invalid validation matrix path: %v\n", "Erro: path inválido na matriz de validação: %v\n", refused.Err)
+	case valcap.RefusedContract:
+		return say(2, "Error: invalid delivery validation contract: %v\n", "Erro: contrato de validação de delivery inválido: %v\n", refused.Err)
+	case valcap.RefusedLegacy:
+		return say(2, "Error: legacy shell 'command' checks are unsupported; migrate each check to program + args + env.\n", "Erro: checks shell legados em 'command' não são suportados; migre cada check para program + args + env.\n")
+	case valcap.RefusedDiscovery:
+		return say(1, "Error: discovering modules: %v\n", "Erro: descobrir módulos: %v\n", refused.Err)
+	case valcap.RefusedWorkspace:
+		return say(2, "Error: no module's manifest name matches --workspace %q.\n", "Erro: nenhum module tem name de manifesto igual a --workspace %q.\n", refused.Detail)
+	case valcap.RefusedOverride:
+		return say(2, "Error: moduleOverrides contains a path outside the project: %s\n", "Erro: moduleOverrides contém path fora do projeto: %s\n", refused.Detail)
+	case valcap.RefusedRange:
+		return say(2, "Error: --changed-to requires --changed-from.\n", "Erro: --changed-to exige --changed-from.\n")
+	default:
+		return say(2, "Error: changed-scope selection: %v\n", "Erro: seleção por escopo alterado: %v\n", refused.Err)
+	}
 }
 
 // tailLines keeps the last n lines of a check's captured output: enough to see
@@ -1167,107 +841,6 @@ func validationSummaryOf(run validationRunResult) *validationSummary {
 	return summary
 }
 
-// materialWorktreeClean reports whether the working copy equals HEAD in every
-// path outside the administrative classes, untracked files included. A status
-// that cannot be read is not clean.
-func materialWorktreeClean(root string) bool {
-	// Mode changes count whatever core.fileMode says (review round 13, N36).
-	out, err := gitOutputBounded(root, 16*1024*1024, "-c", "core.fileMode=true", "status", "--porcelain=v1", "-z", "--ignore-submodules=none", "--untracked-files=all")
-	if err != nil {
-		return false
-	}
-	records := strings.Split(string(out), "\x00")
-	var administrative []string
-	for i := 0; i < len(records); i++ {
-		record := records[i]
-		if len(record) < 4 {
-			continue
-		}
-		paths := []string{record[3:]}
-		if record[0] == 'R' || record[0] == 'C' || record[1] == 'R' || record[1] == 'C' {
-			// A rename or copy carries its source as the next record.
-			if i+1 < len(records) {
-				i++
-				paths = append(paths, records[i])
-			}
-		}
-		for _, p := range paths {
-			if !posemodel.IsAdministrativePathAt(root, p) {
-				return false
-			}
-			administrative = append(administrative, p)
-		}
-	}
-	return administrativeRecordsAreRegular(root, administrative)
-}
-
-// materialTrackedUnchanged reports whether no tracked file differs from HEAD
-// outside the administrative records. Untracked files are not counted: checks
-// leave build products behind, and those are not the material they ran over.
-func materialTrackedUnchanged(root string) bool {
-	out, err := gitOutputBounded(root, 16*1024*1024, "-c", "core.fileMode=true", "status", "--porcelain=v1", "-z", "--ignore-submodules=none", "--untracked-files=no")
-	if err != nil {
-		return false
-	}
-	records := strings.Split(string(out), "\x00")
-	var administrative []string
-	for i := 0; i < len(records); i++ {
-		record := records[i]
-		if len(record) < 4 {
-			continue
-		}
-		paths := []string{record[3:]}
-		if record[0] == 'R' || record[0] == 'C' || record[1] == 'R' || record[1] == 'C' {
-			if i+1 < len(records) {
-				i++
-				paths = append(paths, records[i])
-			}
-		}
-		for _, p := range paths {
-			if !posemodel.IsAdministrativePathAt(root, p) {
-				return false
-			}
-			administrative = append(administrative, p)
-		}
-	}
-	return administrativeRecordsAreRegular(root, administrative)
-}
-
-// administrativeRecordsAreRegular reports whether every changed administrative
-// path is a regular file at HEAD (or new): editing a committed symlink or
-// submodule inside a class is a material change, as in MaterialSetDigest.
-func administrativeRecordsAreRegular(root string, paths []string) bool {
-	if len(paths) == 0 {
-		return true
-	}
-	args := []string{"ls-tree", "-z", "HEAD", "--"}
-	for _, p := range paths {
-		if strings.ContainsAny(p, "\n\x00") {
-			return false
-		}
-		// The working copy as well as HEAD: a regular record replaced by a link, or
-		// a new link, is not a record.
-		if info, err := os.Lstat(filepath.Join(root, filepath.FromSlash(p))); err == nil && !info.Mode().IsRegular() {
-			return false
-		}
-		args = append(args, ":(literal)"+p)
-	}
-	out, err := gitOutputBounded(root, 8*1024*1024, args...)
-	if err != nil {
-		return false
-	}
-	for _, record := range strings.Split(string(out), "\x00") {
-		meta, _, ok := strings.Cut(record, "\t")
-		if !ok {
-			continue
-		}
-		if fields := strings.Fields(meta); len(fields) == 3 && fields[0] != "100644" && fields[0] != "100755" {
-			return false
-		}
-	}
-	return true
-}
-
 func resolveOutputPath(root, out string) string {
 	if out == "" {
 		return ""
@@ -1368,231 +941,4 @@ func shellOperand(s string) string {
 		return s
 	}
 	return shellQuote(s)
-}
-
-// validationCarryCacheKeep is how many whole runs the carry cache keeps.
-const validationCarryCacheKeep = valcap.CacheKeep
-
-// validationCarryCacheDir is where whole, clean runs are kept: in the
-// repository's common Git directory, shared by its worktrees and never
-// committed.
-func validationCarryCacheDir(root string) (string, error) {
-	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--path-format=absolute", "--git-common-dir"))
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(gitOutputLine(out), "pose-validations"), nil
-}
-
-// gitOutputLine is a one-line Git answer without its line ending only: a
-// path may end in spaces, and trimming them would name a sibling (batch
-// round 33, Common5).
-// Git ends its answer with LF on every platform but Windows, where a CR
-// may precede it; a path of its own may end in a carriage return on Unix,
-// which is kept, or it would name a sibling (batch round 34, prepare N602).
-func gitOutputLine(out []byte) string {
-	line := strings.TrimSuffix(string(out), "\n")
-	if runtime.GOOS == "windows" {
-		line = strings.TrimSuffix(line, "\r")
-	}
-	return line
-}
-
-const validationCarryCacheMaxBytes = valcap.CacheMaxBytes
-
-// openValidationCarryCache opens the cache directory as a root, creating
-// it when asked; a directory that is a link is not the cache. The directory
-// opened must be the one checked: OpenRoot follows a link, so a swap between
-// the check and the opening is refused (batch round 31, Dir3). A project
-// below the Git top keeps its runs apart, keyed by its path from the top,
-// which every worktree shares: the relative check ids of sub/ are not those
-// of the repository's top (batch round 31, Root3).
-func openValidationCarryCache(root string, create bool) (*os.Root, error) {
-	dir, err := validationCarryCacheDir(root)
-	if err != nil {
-		return nil, err
-	}
-	prefix, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix"))
-	if err != nil {
-		return nil, err
-	}
-	if create {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
-			return nil, err
-		}
-	}
-	cache, err := openCheckedDir(dir, nil, "")
-	if err != nil {
-		return nil, err
-	}
-	sub := gitPrefixKey(prefix)
-	if sub == "" {
-		return cache, nil
-	}
-	sum := sha256.Sum256([]byte(sub))
-	name := "p-" + hex.EncodeToString(sum[:8])
-	if create {
-		if err := cache.Mkdir(name, 0o755); err != nil && !errors.Is(err, fs.ErrExist) {
-			cache.Close()
-			return nil, err
-		}
-	}
-	defer cache.Close()
-	return openCheckedDir(name, cache, name)
-}
-
-// gitPrefixKey is the subdirectory git rev-parse --show-prefix printed,
-// without its trailing slash: only Git's line terminator is stripped, so a
-// directory named with spaces keeps its own key and never shares the
-// top-level one (batch round 32, Prefix4).
-func gitPrefixKey(out []byte) string {
-	p := strings.TrimSuffix(string(out), "\n")
-	p = strings.TrimSuffix(p, "\r")
-	return strings.TrimSuffix(p, "/")
-}
-
-// openCheckedDir opens dir (in parent when given) as a root only when it is
-// a directory, not a link, and the directory opened is the one checked.
-func openCheckedDir(dir string, parent *os.Root, name string) (*os.Root, error) {
-	var info fs.FileInfo
-	var err error
-	if parent != nil {
-		info, err = parent.Lstat(name)
-	} else {
-		info, err = os.Lstat(dir)
-	}
-	if err != nil || !info.IsDir() {
-		return nil, fmt.Errorf("the validation cache is not a directory")
-	}
-	if betweenCacheCheckAndOpen != nil {
-		betweenCacheCheckAndOpen()
-	}
-	var opened *os.Root
-	if parent != nil {
-		opened, err = parent.OpenRoot(name)
-	} else {
-		opened, err = os.OpenRoot(dir)
-	}
-	if err != nil {
-		return nil, err
-	}
-	if now, err := opened.Stat("."); err != nil || !os.SameFile(info, now) {
-		opened.Close()
-		return nil, fmt.Errorf("the validation cache changed while it was opened")
-	}
-	return opened, nil
-}
-
-// betweenCacheCheckAndOpen lets a test act between a cache directory's
-// check and its opening.
-var betweenCacheCheckAndOpen func()
-
-// beforeCarryList lets a test act once a keep published its entry, before
-// it lists the cache.
-var beforeCarryList func()
-
-// betweenCarryListAndPrune lets a test act while a keep holds the cache lock,
-// between listing the entries and pruning them.
-var betweenCarryListAndPrune func()
-
-func validationCache(root string) valcap.Cache {
-	return valcap.Cache{
-		Schema: validationResultSchema, Open: func() (*os.Root, error) { return openValidationCarryCache(root, true) },
-		Common:  func() (string, error) { return validationCarryCacheDir(root) },
-		Lock:    func(path string) (func(), error) { return posemodel.LockFileAt(path, "the validation cache lock") },
-		Publish: publishCarryEntry, OrderPath: func(common string) (string, error) { return validationCarryOrderPath(root, common) },
-		WriteOrder: posemodel.WriteFileAtomic, ReadOrder: posemodel.ReadRegularFileBounded,
-		BeforeList: beforeCarryList, BeforePrune: betweenCarryListAndPrune,
-	}
-}
-
-func keepValidationForCarry(root string, run validationRunResult) { validationCache(root).Keep(run) }
-
-// validationCarryOrderSuffix names the cache's publication order, oldest
-// first, beside its lock; the cache bounds it.
-const (
-	validationCarryOrderSuffix = ".order"
-)
-
-// validationCarryOrderPath is the publication order file of root's
-// project cache, beside the shared cache lock.
-func validationCarryOrderPath(root, common string) (string, error) {
-	prefix, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "--show-prefix"))
-	if err != nil {
-		return "", err
-	}
-	sub := gitPrefixKey(prefix)
-	if sub == "" {
-		return common + validationCarryOrderSuffix, nil
-	}
-	sum := sha256.Sum256([]byte(sub))
-	return common + ".p-" + hex.EncodeToString(sum[:8]) + validationCarryOrderSuffix, nil
-}
-
-func readKeptValidation(cache *os.Root, head, mode string) (validationRunResult, bool) {
-	return valcap.ReadKept(cache, head, mode, validationResultSchema)
-}
-
-// parentPathDistance is the length of the shortest parent path from HEAD
-// back to head, the nearest-ancestor measure: rev-list --count counts every
-// commit of the range, so at a merge a grandparent on a short side could
-// outrank a parent on a long one (batch round 32, Distance4).
-func parentPathDistance(root, head string) (int, bool) {
-	top, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-parse", "HEAD"))
-	if err != nil {
-		return 0, false
-	}
-	start := strings.TrimSpace(string(top))
-	if start == head {
-		return 0, true
-	}
-	out, err := core.SystemProcesses().Output(posemodel.RawHistoryGit(root, "rev-list", "--parents", "--ancestry-path", head+"..HEAD"))
-	if err != nil {
-		return 0, false
-	}
-	return valcap.ParentDistance(start, head, out)
-}
-
-// seedValidationCarry copies into root's results path the kept run, in
-// mode, whose head is the nearest ancestor of root's HEAD (or HEAD itself),
-// so `pose validate --carry` carries what changed nothing since. It answers
-// the head it seeded, "" when no kept run applies. The seed is published
-// as validate publishes its results: the policy is read again under the
-// governance guard and the file replaced whole, never through a link
-// (batch round 30, N1); a results path outside the administrative records
-// is not seeded, since the seed would make the material unclean before the
-// validation reads it (N6).
-func seedValidationCarry(root, resultsPath, mode string) string {
-	if !posemodel.IsAdministrativePathAt(root, resultsPath) {
-		return ""
-	}
-	cache, err := openValidationCarryCache(root, false)
-	if err != nil {
-		return ""
-	}
-	defer cache.Close()
-	return valcap.Seed(cache, mode, validationResultSchema,
-		func(head string) bool {
-			return core.SystemProcesses().Run(posemodel.RawHistoryGit(root, "merge-base", "--is-ancestor", head, "HEAD")) == nil
-		},
-		func(head string) (int, bool) { return parentPathDistance(root, head) },
-		func(run validationRunResult) error {
-			return publishCanonicalValidationJSON(root, resultsPath, normalizeValidationOutputPath(resultsPath), run)
-		})
-}
-
-// A carried copy is disposable even when its source is proof. Its bytes
-// and publication order are private to the existing per-project cache.
-func publishCarryEntry(dir *os.Root, name string, data []byte, mode os.FileMode) error {
-	_, err := keepCarryEntry(dir, name, data, mode)
-	return err
-}
-func keepCarryEntry(dir *os.Root, name string, data []byte, mode os.FileMode) (posemodel.ProducerOutput, error) {
-	out := posemodel.ProducerOutput{Class: "ephemeral", Owner: "validate-carry", Size: int64(len(data)), Recovery: "run-validation"}
-	if out.Size > valcap.CacheMaxBytes || mode != 0600 {
-		return out, os.ErrInvalid
-	}
-	err := posemodel.PublishIn(dir, name, data, mode)
-	out.Complete = err == nil
-	return out, err
 }

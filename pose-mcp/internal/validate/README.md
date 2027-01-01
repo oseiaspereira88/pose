@@ -1,5 +1,15 @@
 # Validation
 
+Project.Run is the use case: it pins HEAD, reads the matrix, selects or carries
+modules, runs the checks and binds the result to the commit it ran on. The
+caller supplies a Project with its ports and an Observer that shows the run. A
+run that cannot start returns a Refusal with the stage it stopped at. In the
+CLI, `validate_adapter.go` supplies the ports and `validate.go` reads flags and
+prints.
+
+Checkout inspects the working copy: cleanliness, submodules, links that hide a
+change, the modules a range changed and the place of the carry cache.
+
 Parse decodes the validation matrix. Select applies module overrides and
 filters. SkipReason checks filesystem conditions when a step is about to
 run. Limits applies the declared timeout and output defaults.

@@ -22,7 +22,7 @@ func TestACommonDirectoryEndingInASpaceIsKept(t *testing.T) {
 	if err := os.Mkdir(filepath.Join(base, "repo.git"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	cache, err := validationCarryCacheDir(work)
+	cache, err := validationCheckout(work).CacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}

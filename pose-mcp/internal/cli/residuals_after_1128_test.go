@@ -1,6 +1,7 @@
 package cli
 
 import (
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -46,7 +47,7 @@ func TestAnUntrackedFileOutsideALowerRootIsListed(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(top, "a/c/new.txt"), []byte("n\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	sel, err := computeChangedScopeWith(filepath.Join(top, "a/b"), "HEAD", "", nil, scopeMetadata{})
+	sel, err := validationCheckout(filepath.Join(top, "a/b")).ChangedScopeWith("HEAD", "", nil, valcap.ModuleMetadata{})
 	if err != nil || !slices.Contains(sel.Changed, "../c/new.txt") {
 		t.Fatalf("an untracked file outside the root: %v %v", sel.Changed, err)
 	}
@@ -72,7 +73,7 @@ func TestASpecNamedWithASpaceOrAnAccentIsAReadyCandidate(t *testing.T) {
 func TestAFailedRootPrefixLookupFailsTheSelection(t *testing.T) {
 	outside := t.TempDir()
 	t.Setenv("GIT_CEILING_DIRECTORIES", filepath.Dir(outside))
-	if _, err := scopeRootPrefix(outside); err == nil || !strings.Contains(err.Error(), "show-prefix") {
+	if _, err := validationCheckout(outside).RootPrefix(); err == nil || !strings.Contains(err.Error(), "show-prefix") {
 		t.Fatalf("the root-prefix lookup outside a repository: %v", err)
 	}
 }
@@ -88,10 +89,10 @@ func TestCarryReadsBelowTheTopFromTheRoot(t *testing.T) {
 	residualsGit(t, top, "commit", "-qam", "state")
 	head := residualsGit(t, top, "rev-parse", "HEAD")
 	root := filepath.Join(top, "sub")
-	if got := carryExclusions(root, base, head, ".pose/results/r.json"); !slices.Contains(got, ".pose/state/s.json") {
+	if got := validationCheckout(root).CarryExclusions(base, head, ".pose/results/r.json"); !slices.Contains(got, ".pose/state/s.json") {
 		t.Fatalf("the exclusions below the top: %q", got)
 	}
-	if differs, err := workingFileDiffersFromHead(root, head, "f.txt"); err != nil || differs {
+	if differs, err := validationCheckout(root).DiffersFrom(head, "f.txt"); err != nil || differs {
 		t.Fatalf("a root-relative read at the head: differs=%v %v", differs, err)
 	}
 }

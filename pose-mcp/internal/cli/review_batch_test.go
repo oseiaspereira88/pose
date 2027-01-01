@@ -92,7 +92,7 @@ func TestTheEngineRunsAReviewBatch(t *testing.T) {
 	}
 	// The batch validation is kept for the next preparation to carry (spec
 	// pose-review-batch-prepare-reuses-and-parallelizes R1).
-	if dir, err := validationCarryCacheDir(root); err != nil {
+	if dir, err := validationCheckout(root).CacheDir(); err != nil {
 		t.Fatal(err)
 	} else if entries, err := os.ReadDir(dir); err != nil || len(entries) == 0 {
 		t.Fatalf("R1: the batch validation was not kept for carry: %v", err)

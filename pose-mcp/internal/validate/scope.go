@@ -1,21 +1,10 @@
-package cli
-
-// Explainable changed-scope validation (spec pose-changed-scope-validation):
-// select the minimum safe set of modules from explicit Git revisions,
-// declared dependency edges and policy. Selection is deterministic for the
-// same base/head/config; every decision carries a reason and every
-// unselected check is recorded as skipped with a machine-readable reason.
-// Uncertainty always widens toward safe execution.
+package validate
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
-	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -24,11 +13,11 @@ import (
 	"strings"
 )
 
-// safeGitRevRE rejects revisions that could be parsed as options or escape
+// safeRevision rejects revisions that could be parsed as options or escape
 // expected forms (confinement: never pass untrusted flags to git).
-var safeGitRevRE = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/~^-]*$`)
+var safeRevision = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9._/~^-]*$`)
 
-type scopeModuleMeta struct {
+type ModulePolicy struct {
 	Criticality string   `json:"criticality"`
 	DependsOn   []string `json:"dependsOn"`
 	// SelfContained declares that the module's checks read only its own
@@ -37,8 +26,8 @@ type scopeModuleMeta struct {
 	SelfContained bool `json:"selfContained"`
 }
 
-type scopeMetadata struct {
-	Modules map[string]scopeModuleMeta `json:"modules"`
+type ModuleMetadata struct {
+	Modules map[string]ModulePolicy `json:"modules"`
 	// carry is a selection for validate --carry: a high- or
 	// critical-criticality module nothing changed in carries its prior
 	// result, which ran the same checks over the same files with the same
@@ -47,13 +36,13 @@ type scopeMetadata struct {
 	carry bool
 }
 
-// loadScopeMetadata reads the module metadata. An absent file is empty
+// workingMetadata reads the module metadata. An absent file is empty
 // metadata; a file that does not decode is an error, never a partial
 // reading that could keep an exemption and drop a dependency (review round
 // 3, N6).
-func loadScopeMetadata(root string) (scopeMetadata, error) {
-	var meta scopeMetadata
-	raw, err := os.ReadFile(posemodel.InstancePath(root, "indexes/module-metadata.json"))
+func (c Checkout) workingMetadata() (ModuleMetadata, error) {
+	var meta ModuleMetadata
+	raw, err := os.ReadFile(filepath.Join(c.Root, filepath.FromSlash(c.Metadata)))
 	if errors.Is(err, os.ErrNotExist) {
 		return meta, nil
 	}
@@ -61,46 +50,70 @@ func loadScopeMetadata(root string) (scopeMetadata, error) {
 		return meta, fmt.Errorf("module metadata is unreadable: %v", err)
 	}
 	if err := json.Unmarshal(raw, &meta); err != nil {
-		return scopeMetadata{}, fmt.Errorf("module metadata does not decode: %v", err)
+		return ModuleMetadata{}, fmt.Errorf("module metadata does not decode: %v", err)
 	}
 	return meta, nil
 }
 
-// scopeSelection maps selected module → deterministic selection reason.
-type scopeSelection struct {
+// MetadataAt reads the module metadata of commit head: absent is empty,
+// undecodable is an error.
+func (c Checkout) MetadataAt(head string) (ModuleMetadata, error) {
+	var meta ModuleMetadata
+	rel := c.Metadata
+	// Absence is read from the pinned tree; a listed blob that cannot be read
+	// is an error, never an empty policy (review round 18, N52).
+	present, err := c.inTree(head, rel)
+	if err != nil {
+		return meta, err
+	}
+	if !present {
+		return meta, nil
+	}
+	raw, err := c.Processes.Output(c.Git("-C", c.Root, "show", head+":./"+rel))
+	if err != nil {
+		return meta, fmt.Errorf("module metadata at %s is unreadable: %v", head, err)
+	}
+	if err := json.Unmarshal(raw, &meta); err != nil {
+		return ModuleMetadata{}, fmt.Errorf("module metadata does not decode: %v", err)
+	}
+	return meta, nil
+}
+
+// ScopeSelection maps selected module → deterministic selection reason.
+type ScopeSelection struct {
 	Base, Head string
 	Changed    []string
 	Selected   map[string]string
 }
 
-func (s scopeSelection) rangeLabel() string {
+func (s ScopeSelection) Range() string {
 	if s.Head == "" {
 		return s.Base + "..worktree"
 	}
 	return s.Base + ".." + s.Head
 }
 
-// computeChangedScope resolves the selection. Modules are selected when they
+// ChangedScope resolves the selection. Modules are selected when they
 // contain changed files, depend (transitively) on a changed module, or policy
 // widens them (criticality high or critical). A change outside every module selects
 // every module that does not declare itself self-contained — uncertainty
 // prefers safe execution. Excluded paths (the run's own canonical result) are
 // not changes.
-func computeChangedScope(root, base, head string, modules []validationModule, exclude ...string) (scopeSelection, error) {
-	meta, err := loadScopeMetadata(root)
+func (c Checkout) ChangedScope(base, head string, modules []Module, exclude ...string) (ScopeSelection, error) {
+	meta, err := c.workingMetadata()
 	if err != nil {
-		return scopeSelection{Base: base, Head: head, Selected: map[string]string{}}, err
+		return ScopeSelection{Base: base, Head: head, Selected: map[string]string{}}, err
 	}
-	return computeChangedScopeWith(root, base, head, modules, meta, exclude...)
+	return c.ChangedScopeWith(base, head, modules, meta, exclude...)
 }
 
-// computeChangedScopeWith selects with the given metadata snapshot, so a
+// ChangedScopeWith selects with the given metadata snapshot, so a
 // caller that verified one snapshot selects with exactly it (review round 17,
 // N50).
-func computeChangedScopeWith(root, base, head string, modules []validationModule, meta scopeMetadata, exclude ...string) (scopeSelection, error) {
-	sel := scopeSelection{Base: base, Head: head, Selected: map[string]string{}}
+func (c Checkout) ChangedScopeWith(base, head string, modules []Module, meta ModuleMetadata, exclude ...string) (ScopeSelection, error) {
+	sel := ScopeSelection{Base: base, Head: head, Selected: map[string]string{}}
 	for _, rev := range []string{base, head} {
-		if rev != "" && !safeGitRevRE.MatchString(rev) {
+		if rev != "" && !safeRevision.MatchString(rev) {
 			return sel, fmt.Errorf("unsafe git revision: %q", rev)
 		}
 	}
@@ -110,28 +123,28 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 	// Configuration never hides a changed gitlink (review round 8, N23).
 	// diff.relative=false: the names are read as top-relative below
 	// (review round 3, N1).
-	gitArgs := []string{"-C", root, "-c", "diff.ignoreSubmodules=none", "-c", "diff.relative=false", "diff", "--ignore-submodules=none", "--name-only", "-z", "--no-renames", base}
+	gitArgs := []string{"-C", c.Root, "-c", "diff.ignoreSubmodules=none", "-c", "diff.relative=false", "diff", "--ignore-submodules=none", "--name-only", "-z", "--no-renames", base}
 	if head != "" {
 		gitArgs = append(gitArgs, head)
 	}
 	gitArgs = append(gitArgs, "--")
 	// The diff reads the index without writing it (spec
 	// pose-validate-reads-leave-the-index-alone R1).
-	out, err := posemodel.RawGitDiffReadOnly(root, gitArgs...)
+	out, err := c.Diff(gitArgs...)
 	if err != nil {
-		return sel, scopeDiffError(root, base, head, sel.rangeLabel(), err)
+		return sel, c.scopeDiffError(base, head, sel.Range(), err)
 	}
-	// Git names changes from the repository top. With the root below it, a
-	// change inside the root is named from the root, so its module owns it,
+	// Git names changes from the repository top. With the c.Root below it, a
+	// change inside the c.Root is named from the c.Root, so its module owns it,
 	// and one outside stays a change outside every module, which selects the
-	// root, never nothing (review rounds 1 N7, 2 N1).
-	prefix, err := scopeRootPrefix(root)
+	// c.Root, never nothing (review rounds 1 N7, 2 N1).
+	prefix, err := c.RootPrefix()
 	if err != nil {
-		return sel, fmt.Errorf("scope selection over %s: %v", sel.rangeLabel(), err)
+		return sel, fmt.Errorf("scope selection over %s: %v", sel.Range(), err)
 	}
 	for _, name := range strings.Split(string(out), "\x00") {
 		if name != "" {
-			sel.Changed = append(sel.Changed, scopeRootRelative(prefix, filepath.ToSlash(name)))
+			sel.Changed = append(sel.Changed, RootRelative(prefix, filepath.ToSlash(name)))
 		}
 	}
 	if head == "" {
@@ -139,21 +152,21 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 		// code must never silently narrow validation (safe execution wins).
 		// A failed listing fails the selection: untracked files never leave
 		// it silently (spec pose-validate-index-reads-residuals R4).
-		// From the whole repository, named from its top, then from the root
+		// From the whole repository, named from its top, then from the c.Root
 		// as the diff's names are: below the top an untracked file outside
-		// the root selects the root, as a tracked change there does (spec
+		// the c.Root selects the c.Root, as a tracked change there does (spec
 		// pose-residuals-after-2026-11-28 R1).
-		lsCmd := posemodel.RawHistoryGit(root, "ls-files", "-z", "--others", "--exclude-standard", "--full-name", "--", ":/")
-		posemodel.GitEnglish(lsCmd)
+		lsCmd := c.Git("-C", c.Root, "ls-files", "-z", "--others", "--exclude-standard", "--full-name", "--", ":/")
+		english(lsCmd)
 		var lsErr bytes.Buffer
 		lsCmd.Stderr = &lsErr
-		untracked, err := core.SystemProcesses().Output(lsCmd)
+		untracked, err := c.Processes.Output(lsCmd)
 		if err != nil {
-			return sel, fmt.Errorf("scope selection over %s: %v", sel.rangeLabel(), posemodel.GitReadError("git ls-files", err, lsErr.Bytes()))
+			return sel, fmt.Errorf("scope selection over %s: %v", sel.Range(), c.GitError("git ls-files", err, lsErr.Bytes()))
 		}
 		for _, name := range strings.Split(string(untracked), "\x00") {
 			if name != "" {
-				sel.Changed = append(sel.Changed, scopeRootRelative(prefix, filepath.ToSlash(name)))
+				sel.Changed = append(sel.Changed, RootRelative(prefix, filepath.ToSlash(name)))
 			}
 		}
 	}
@@ -189,8 +202,8 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 	//   - every module under it (a gitlink or a replaced directory changes what
 	//     lies beneath);
 	//   - every module whose declared dependsOn contains it, lies under it, or
-	//     is the project root ".", whether or not the dependency is discovered;
-	//   - when no module owns it: the root module and every module that does
+	//     is the project c.Root ".", whether or not the dependency is discovered;
+	//   - when no module owns it: the c.Root module and every module that does
 	//     not declare itself self-contained (safe execution wins).
 	selectModule := func(rel, reason string) {
 		if _, ok := sel.Selected[rel]; !ok {
@@ -202,7 +215,7 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 		if owner != "" {
 			selectModule(owner, "contains changed file: "+file)
 			// An enclosing module's checks may read inside the modules nested
-			// in its directory, and the root module encloses them all (review
+			// in its directory, and the c.Root module encloses them all (review
 			// round 9, N25).
 			for _, m := range modules {
 				if m.Rel != owner && (m.Rel == "." || strings.HasPrefix(owner, m.Rel+"/")) {
@@ -219,7 +232,7 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 			// A dependency that is the file's own owner reaches its dependents
 			// through the transitive widening; any other one, discovered or not,
 			// selects here (review round 6, N15).
-			for _, dep := range declaredDependencyHits(file, meta.Modules[m.Rel].DependsOn) {
+			for _, dep := range DeclaredDependencyHits(file, meta.Modules[m.Rel].DependsOn) {
 				if dep != owner {
 					selectModule(m.Rel, "declared dependency "+dep+" changed: "+file)
 					break
@@ -251,7 +264,7 @@ func computeChangedScopeWith(root, base, head string, modules []validationModule
 			continue
 		}
 		for _, dep := range meta.Modules[m.Rel].DependsOn {
-			if posemodel.MayHoldAdministrativeRecord(root, dep) {
+			if c.MayHoldRecord(dep) {
 				sel.Selected[m.Rel] = "carry: depends on " + filepath.ToSlash(filepath.Clean(dep)) + ", which can hold an administrative record whose content at the base no commit proves"
 				break
 			}
@@ -284,13 +297,6 @@ func firstScopeReason(reason string) string {
 	return reason
 }
 
-// declaredDependencyHits returns every declared dependency file changes: one
-// it lies in, one it lies above, or the project root ".", which every file
-// changes.
-func declaredDependencyHits(file string, deps []string) []string {
-	return valcap.DeclaredDependencyHits(file, deps)
-}
-
 // scopeDiffError names why a scope diff failed. The diff runs first, so
 // every revision it accepts (a tree, HEAD^-, a range) keeps its answer; only
 // after a failure is each revision resolved, never Git's message read
@@ -299,13 +305,13 @@ func declaredDependencyHits(file string, deps []string) []string {
 // unknown?"; a rev-parse that fails otherwise (no repository, a broken
 // config, dubious ownership) is reported with its own words; when every
 // revision resolves, the diff's own failure is.
-func scopeDiffError(root, base, head, label string, diffErr error) error {
+func (c Checkout) scopeDiffError(base, head, label string, diffErr error) error {
 	for _, rev := range scopeRevisions(base, head) {
-		cmd := posemodel.RawGit("-C", root, "rev-parse", "--verify", "--quiet", rev)
-		posemodel.GitEnglish(cmd)
+		cmd := c.Git("-C", c.Root, "rev-parse", "--verify", "--quiet", rev)
+		english(cmd)
 		var stderr bytes.Buffer
 		cmd.Stderr = &stderr
-		err := core.SystemProcesses().Run(cmd)
+		err := c.Processes.Run(cmd)
 		if err == nil {
 			continue
 		}
@@ -313,7 +319,7 @@ func scopeDiffError(root, base, head, label string, diffErr error) error {
 		if errors.As(err, &exit) && exit.ExitCode() == 1 && strings.TrimSpace(stderr.String()) == "" {
 			return fmt.Errorf("git diff %s failed (revision unknown?): %s does not resolve", label, rev)
 		}
-		return fmt.Errorf("scope selection over %s: %v", label, posemodel.GitReadError("git rev-parse "+rev, err, stderr.Bytes()))
+		return fmt.Errorf("scope selection over %s: %v", label, c.GitError("git rev-parse "+rev, err, stderr.Bytes()))
 	}
 	return fmt.Errorf("scope selection over %s: %v", label, diffErr)
 }
@@ -343,27 +349,27 @@ func scopeRevisions(base, head string) []string {
 	return revs
 }
 
-// scopeRootPrefix is the root's path from the repository top, with a trailing
+// RootPrefix is the root's path from the repository top, with a trailing
 // slash, or "" at the top. Only the newline Git ends it with is removed, so a
 // directory named with spaces keeps them; a failure fails the selection
 // rather than misnaming every change (review round 3, N2).
-func scopeRootPrefix(root string) (string, error) {
-	cmd := posemodel.RawGit("-C", root, "rev-parse", "--show-prefix")
-	posemodel.GitEnglish(cmd)
+func (c Checkout) RootPrefix() (string, error) {
+	cmd := c.Git("-C", c.Root, "rev-parse", "--show-prefix")
+	english(cmd)
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
-	out, err := core.SystemProcesses().Output(cmd)
+	out, err := c.Processes.Output(cmd)
 	if err != nil {
-		return "", posemodel.GitReadError("git rev-parse --show-prefix", err, stderr.Bytes())
+		return "", c.GitError("git rev-parse --show-prefix", err, stderr.Bytes())
 	}
 	return strings.TrimSuffix(string(out), "\n"), nil
 }
 
-// scopeRootRelative names a top-relative path from the root: inside it
+// RootRelative names a top-relative path from the root: inside it
 // without the prefix; outside it as the relative path from the root (../ as
 // many times as the root is deep), a change outside every module of the
 // root, which selects the root (review rounds 2 N1, 3 N3).
-func scopeRootRelative(prefix, name string) string {
+func RootRelative(prefix, name string) string {
 	if prefix == "" {
 		return name
 	}

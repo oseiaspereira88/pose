@@ -53,7 +53,7 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/validate_carry_test.go
 - modified: pose-mcp/internal/cli/validate_cgroup_containment_test.go
 - modified: pose-mcp/internal/cli/validate_concurrent_test.go
-- modified: pose-mcp/internal/cli/validate_derive.go
+- removed: pose-mcp/internal/cli/validate_derive.go
 - modified: pose-mcp/internal/cli/validate_empty_go_checks_test.go
 - modified: pose-mcp/internal/cli/validate_machine_jobs_test.go
 - modified: pose-mcp/internal/cli/validate_results_test.go
@@ -72,8 +72,8 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/validate/reuse.go
 - created: pose-mcp/internal/validate/carry.go
 - created: pose-mcp/internal/validate/carry_test.go
-- modified: pose-mcp/internal/cli/validate_carry.go
-- modified: pose-mcp/internal/cli/validate_scope.go
+- removed: pose-mcp/internal/cli/validate_carry.go
+- removed: pose-mcp/internal/cli/validate_scope.go
 - created: .pose/execution/starts/pose-validate-leaves-the-cli.json
 - modified: pose-mcp/internal/cli/validate.go
 - created: pose-mcp/internal/validate/matrix.go
@@ -81,6 +81,38 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/validate/validate_test.go
 - created: pose-mcp/internal/validate/README.md
 - modified: pose-mcp/ARCHITECTURE.md
+- created: pose-mcp/internal/validate/usecase.go
+- created: pose-mcp/internal/validate/usecase_test.go
+- created: pose-mcp/internal/validate/entry.go
+- created: pose-mcp/internal/validate/checkout.go
+- created: pose-mcp/internal/validate/carry_tree.go
+- created: pose-mcp/internal/validate/scope.go
+- created: pose-mcp/internal/validate/cache_place.go
+- created: pose-mcp/internal/validate/record.go
+- created: pose-mcp/internal/validate/record_test.go
+- created: pose-mcp/internal/validate/identity.go
+- created: pose-mcp/internal/validate/identity_test.go
+- created: pose-mcp/internal/validate/rules.go
+- created: pose-mcp/internal/cli/validate_adapter.go
+- created: pose-mcp/internal/cli/validate_adapter_test.go
+- modified: pose-mcp/internal/cli/trace_replay.go
+- modified: pose-mcp/internal/cli/cleanup.go
+- modified: pose-mcp/internal/cli/review_batch.go
+- modified: pose-mcp/internal/cli/git_common_dir_round33_unix_test.go
+- modified: pose-mcp/internal/cli/residuals_after_1128_test.go
+- modified: pose-mcp/internal/cli/review_batch_test.go
+- modified: pose-mcp/internal/cli/storage_producers_test.go
+- modified: pose-mcp/internal/cli/validate_carry_base_round31_test.go
+- modified: pose-mcp/internal/cli/validate_carry_cache_round30_unix_test.go
+- modified: pose-mcp/internal/cli/validate_carry_cache_round31_test.go
+- modified: pose-mcp/internal/cli/validate_carry_cache_test.go
+- modified: pose-mcp/internal/cli/validate_carry_round34_test.go
+- modified: pose-mcp/internal/cli/validate_carry_round36_test.go
+- modified: pose-mcp/internal/cli/validate_index_residuals_test.go
+- modified: pose-mcp/internal/cli/validate_jobs_progress_test.go
+- modified: pose-mcp/internal/cli/validate_material_worktree_test.go
+- modified: pose-mcp/internal/cli/validate_prefix_round32_test.go
+- modified: pose-mcp/internal/cli/validate_reads_index_test.go
 - modified: README.md
 
 ### Delivery targets
@@ -89,8 +121,14 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
+
+## 5. Decisions
+
+### Decision D1
+- Basis: R2
+- A CLI continua sendo o ponto de composição. `validate_adapter.go` liga Git, processos, travas, grafo de entrega e publicação sob guarda às portas do pacote, e não decide o que roda nem o que é reaproveitado. Levar essas ligações ao pacote faria a capacidade importar `internal/pose`, o que R3 proíbe.
 
 ## 6. Validation
 
@@ -99,6 +137,10 @@ O que não está nos requisitos abaixo.
 R1 cobre matrizes, filtros, concorrência, barreira exclusiva, cancelamento e derivação por cobertura. R2 compara resultados da CLI em fixture e verifica o adaptador de processo. R3 executa a guarda de imports.
 
 ### Execution log
+
+- self-review: at=2027-01-01T14:43:38Z session=same passes=1 findings=1 fixed=1 stop=clean
+
+2027-01-01 · R2. `Project.Run` recebe portas e um observador e faz a execução inteira: fixa o HEAD, lê a matriz, seleciona ou reaproveita, executa e vincula o material. Inspeção de Git, seleção por escopo, registros de testes, identidade do motor e lugar do cache saíram da CLI, que ficou com flags e impressão. Comparado com o motor de cd44ad6eb em 71 execuções sobre uma fixture, em inglês e português, com filtros, escopo alterado, reaproveitamento, exportações e oito matrizes ou árvores inválidas: código, stdout, stderr e arquivos iguais, fora horários e durações. A revisão própria recolocou comentários que a divisão anterior deixou soltos.
 
 2026-12-30 · Continuidade 14. Restaurada a leitura da chave mutationTest e a seleção dos testes movidos para validate. Verificação de ida e volta incluída. Evidências e limites em knowledge:pose-continuation-14.
 
@@ -127,10 +169,10 @@ e durações, os relatórios JSON coincidiram.
 ### Requirement trace
 
 - R1 [satisfied] test:TestMatrixPlanAndTally test:TestPlanCarryMissingCancelledAndDuplicate test:TestExecuteConcurrentStreams test:TestDispatchDeferredAndCancelled test:TestCarryDeclaredBoundaries
-- R2 [deferred-integration: restam a composição do comando, inspeção de Git e adaptadores de evidência na CLI] test:TestValidateKeepsMatrixOrderAndOutcomes
+- R2 [satisfied] test:TestRunIsATypedUseCase test:TestRunRefusalsNameTheirStage test:TestValidateKeepsMatrixOrderAndOutcomes
 - R3 [satisfied] test:TestCoreDirection
 
 ## 7. Final Report
 
 ### Delivered scope
-Rascunho: nada entregue ainda.
+A validação roda por um caso de uso tipado em `internal/validate`, sem passar pela linha de comando. Os comandos respondem como antes.

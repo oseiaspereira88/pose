@@ -18,10 +18,10 @@ func TestAnUnreadableNearerRunGivesWayToTheNextOne(t *testing.T) {
 		return carryCacheGit(t, root, "rev-parse", "HEAD")
 	}
 	first := commit("a")
-	keepValidationForCarry(root, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: first, Outcome: "pass",
+	keepForCarry(root, validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: first, Outcome: "pass",
 		MatrixSHA256: "m", EngineVersion: "e", GeneratedAt: "2026-12-13T00:00:00Z", Checks: []checkResult{{ID: "m/s/c"}}})
 	second := commit("b")
-	dir, err := validationCarryCacheDir(root)
+	dir, err := validationCheckout(root).CacheDir()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -63,22 +63,22 @@ func TestTheSeedIsTheNearestWholeRunByParentPath(t *testing.T) {
 	carryCacheGit(t, root, "checkout", "-q", "main")
 	parent := commit("p")
 	carryCacheGit(t, root, "-c", "user.name=t", "-c", "user.email=t@example.invalid", "merge", "-q", "--no-ff", "-m", "merge", "side")
-	keepValidationForCarry(root, whole(grand))
-	keepValidationForCarry(root, whole(parent))
+	keepForCarry(root, whole(grand))
+	keepForCarry(root, whole(parent))
 	writeCloseoutCLIFile(t, root, ".pose/policy/delivery.json", `{"schema_version":1,"enabled":true,"results_path":".pose/results/v.json"}`+"\n")
 	if got := seedValidationCarry(root, ".pose/results/v.json", "strict"); got != parent {
 		t.Fatalf("Distance4: seeded %q, want the parent %q", got, parent)
 	}
 	partial := whole(parent)
 	partial.MaterialClean = false
-	keepValidationForCarry(root, partial)
+	keepForCarry(root, partial)
 	if got := seedValidationCarry(root, ".pose/results/v.json", "strict"); got != grand {
 		t.Fatalf("Base4: seeded %q, want the whole grandparent %q", got, grand)
 	}
 	// Batch round 33, Whole5: a nearer object without the fields its
 	// producer writes gives way too.
 	bare := validationRunResult{SchemaVersion: validationResultSchema, MaterialClean: true, Mode: "strict", GitHead: parent}
-	keepValidationForCarry(root, bare)
+	keepForCarry(root, bare)
 	if got := seedValidationCarry(root, ".pose/results/v.json", "strict"); got != grand {
 		t.Fatalf("Whole5: seeded %q, want the whole grandparent %q", got, grand)
 	}

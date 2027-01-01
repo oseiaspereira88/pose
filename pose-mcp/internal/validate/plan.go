@@ -152,13 +152,3 @@ func PlanCarry[M, D any](in CarryInputs, matrix Matrix[M, D], modules []Module) 
 	plan.Record.Used, plan.Record.BaseHead, plan.Record.Changed, plan.Record.Selected = true, base.GitHead, changed, selectedModules
 	return plan
 }
-
-// carryExclusions are the changed paths that are not changes for the carry
-// selection (R3): the canonical result itself and the derived administrative
-// records of the engine's closed list (the same classes material bindings
-// ignore) that are still regular files, or gone, at HEAD. A symlink,
-// submodule or directory in a class stays a change.
-// withoutDeclaredDependencies keeps out of the exclusions every path a
-// module declares it depends on: an administrative record a module's checks
-// read is a change for it, even when the carry treats such records as noise
-// otherwise (batch round 50, cost N2).

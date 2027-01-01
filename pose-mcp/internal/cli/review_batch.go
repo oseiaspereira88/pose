@@ -24,6 +24,7 @@ import (
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
 // The review batch (ADR engine-runs-the-review-batch; specs
@@ -359,7 +360,7 @@ func batchGitDir(root string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("git rev-parse --git-common-dir: %w", err)
 	}
-	return filepath.Join(gitOutputLine(out), "pose-batches"), nil
+	return filepath.Join(valcap.GitLine(out), "pose-batches"), nil
 }
 
 func batchRecordPath(dir, id string) string { return filepath.Join(dir, id+".json") }

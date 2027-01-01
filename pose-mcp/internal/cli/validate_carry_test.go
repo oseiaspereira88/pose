@@ -590,13 +590,13 @@ func TestCarryRefusesModulesSharingADirectory(t *testing.T) {
 	modules := []validationModule{{Rel: "a", Abs: "/repo/a"}, {Rel: "A", Abs: "/repo/A"}}
 	same := func(string) (os.FileInfo, error) { return info, nil }
 	identity := func(p string) (string, error) { return p, nil }
-	if reason := aliasedModule(modules, identity, same); !strings.Contains(reason, "shares its directory") {
+	if reason := valcap.AliasedModule(modules, identity, same); !strings.Contains(reason, "shares its directory") {
 		t.Fatalf("reason = %q, want modules sharing a directory refused", reason)
 	}
 	distinct := func(p string) (os.FileInfo, error) {
 		return os.Stat(map[string]string{"/repo/a": dir, "/repo/A": t.TempDir()}[p])
 	}
-	if reason := aliasedModule(modules, identity, distinct); reason != "" {
+	if reason := valcap.AliasedModule(modules, identity, distinct); reason != "" {
 		t.Fatalf("distinct directories refused: %q", reason)
 	}
 }
@@ -619,7 +619,7 @@ func TestCarryPlansAgainstThePinnedHead(t *testing.T) {
 		t.Fatal(err)
 	}
 	digest := sha256.Sum256(raw)
-	plan := planCarry(f.root, carryResults, "strict", "sha256:"+hex.EncodeToString(digest[:]), pinned, matrix, modules)
+	plan := carryPlanOf(f.root, carryResults, "strict", "sha256:"+hex.EncodeToString(digest[:]), pinned, matrix, modules)
 	if plan.Record.Used && len(plan.Record.Selected) != 0 {
 		t.Fatalf("selected = %v, want nothing changed up to the pinned head", plan.Record.Selected)
 	}
@@ -716,7 +716,7 @@ func TestCarryDetectsACaseInsensitiveFilesystem(t *testing.T) {
 		t.Fatal(err)
 	}
 	folding := func(string) (os.FileInfo, error) { return info, nil }
-	if !caseInsensitiveFilesystem("/repo", folding) {
+	if !valcap.FoldsCase("/repo", folding) {
 		t.Fatal("a filesystem where .GIT names .git must read as case-insensitive")
 	}
 	sensitive := func(p string) (os.FileInfo, error) {
@@ -725,7 +725,7 @@ func TestCarryDetectsACaseInsensitiveFilesystem(t *testing.T) {
 		}
 		return info, nil
 	}
-	if caseInsensitiveFilesystem("/repo", sensitive) {
+	if valcap.FoldsCase("/repo", sensitive) {
 		t.Fatal("a case-sensitive filesystem refused")
 	}
 }
@@ -807,7 +807,7 @@ func TestCarryRefusesAnAliasingSymlinkInsideASubmodule(t *testing.T) {
 	run(sub, "add", "-A")
 	run(sub, "-c", "core.hooksPath=/dev/null", "commit", "-qm", "link out of the submodule")
 	f.commit("sub as a gitlink")
-	if links, _ := gitlinks(f.root, "HEAD"); links["sub"] == "" {
+	if links, _ := validationCheckout(f.root).Gitlinks(f.root, "HEAD"); links["sub"] == "" {
 		t.Fatalf("the fixture must track sub as a gitlink: %v", links)
 	}
 	f.baseline()
@@ -836,10 +836,10 @@ func TestCarryDetectsACaseFoldedDirectory(t *testing.T) {
 		}
 		return os.Stat(p)
 	}
-	if !casefoldedDirectory(dir, os.ReadDir, folding) {
+	if !valcap.FoldedDirectory(dir, os.ReadDir, folding) {
 		t.Fatal("a directory where INPUT names input must read as case-folded")
 	}
-	if casefoldedDirectory(dir, os.ReadDir, os.Stat) {
+	if valcap.FoldedDirectory(dir, os.ReadDir, os.Stat) {
 		t.Fatal("a case-sensitive directory read as case-folded")
 	}
 }
@@ -895,8 +895,8 @@ func TestCarryRelevantDirsIncludeEveryAncestor(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(root, "shared", "a"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	meta := scopeMetadata{Modules: map[string]scopeModuleMeta{"b": {DependsOn: []string{"shared/A/input"}}}}
-	dirs := carryRelevantDirs(root, nil, meta)
+	meta := valcap.ModuleMetadata{Modules: map[string]valcap.ModulePolicy{"b": {DependsOn: []string{"shared/A/input"}}}}
+	dirs := valcap.CarryRelevantDirs(root, nil, meta)
 	want := map[string]bool{root: false, filepath.Join(root, "shared"): false}
 	for _, d := range dirs {
 		if _, ok := want[d]; ok {
@@ -946,11 +946,11 @@ func TestCarryCaseProbeSkipsUnusableEntries(t *testing.T) {
 		}
 		return os.Lstat(p)
 	}
-	if !casefoldedDirectory(dir, os.ReadDir, folding) {
+	if !valcap.FoldedDirectory(dir, os.ReadDir, folding) {
 		t.Fatal("a folding directory must be detected past an unusable first entry")
 	}
 	unreadable := func(string) ([]os.DirEntry, error) { return nil, os.ErrPermission }
-	if !casefoldedDirectory(dir, unreadable, os.Lstat) {
+	if !valcap.FoldedDirectory(dir, unreadable, os.Lstat) {
 		t.Fatal("an unreadable directory must not count as case-sensitive")
 	}
 }
@@ -1069,11 +1069,11 @@ func TestCarryCaseProbeUsesOnlyASCIILetters(t *testing.T) {
 		}
 		return os.Lstat(p)
 	}
-	if !casefoldedDirectory(dir, os.ReadDir, folding) {
+	if !valcap.FoldedDirectory(dir, os.ReadDir, folding) {
 		t.Fatal("a folding directory must be detected despite a non-ASCII first entry")
 	}
 	empty := t.TempDir()
-	if !casefoldedDirectory(empty, os.ReadDir, os.Lstat) {
+	if !valcap.FoldedDirectory(empty, os.ReadDir, os.Lstat) {
 		t.Fatal("a directory without an ASCII letter entry cannot be shown not to fold")
 	}
 }
@@ -1106,14 +1106,14 @@ func TestValidateUninitializedSubmoduleIsNotClean(t *testing.T) {
 	if err := os.MkdirAll(filepath.Join(f.root, "b", "data"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	if !materialWorktreeClean(f.root) {
+	if !validationCheckout(f.root).Clean() {
 		t.Fatal("the fixture must look clean to status for this test to mean anything")
 	}
 	_, out, run := f.validate()
 	if run.MaterialClean {
 		t.Fatalf("material_clean = true with an uninitialized submodule: %s", out)
 	}
-	if sub := submodulesCheckedOut(f.root, "HEAD"); sub != "b/data" {
+	if sub := validationCheckout(f.root).MisplacedSubmodule("HEAD"); sub != "b/data" {
 		t.Fatalf("submodulesCheckedOut = %q, want b/data", sub)
 	}
 }
@@ -1157,7 +1157,7 @@ func TestValidateSubmoduleMovingAndReturningIsNotClean(t *testing.T) {
 	script := `git -C ../b/sub checkout -q HEAD~1 && git -C ../b/sub checkout -q -`
 	f.write(".pose/indexes/validation-matrix.json", strings.Replace(string(raw), `"stacks"`, `"moduleOverrides":{"a":{"checks":[{"name":"moves","program":"sh","args":["-c","`+script+`"],"severity":"required","evidenceClass":"unit"}]}},"stacks"`, 1))
 	f.commit("submodule and a check that moves it")
-	if !validationMaterialClean(f.root, f.git("rev-parse", "HEAD")) {
+	if !validationCheckout(f.root).Validates(f.git("rev-parse", "HEAD")) {
 		t.Fatal("the fixture must start clean for this test to mean anything")
 	}
 	_, out, run := f.validate()
@@ -1234,10 +1234,10 @@ func TestValidateNestedSubmodulesAreNotClean(t *testing.T) {
 	}
 	f.commit("submodule with a nested submodule")
 	head := f.git("rev-parse", "HEAD")
-	if !materialWorktreeClean(f.root) || submodulesCheckedOut(f.root, head) != "" {
+	if !validationCheckout(f.root).Clean() || validationCheckout(f.root).MisplacedSubmodule(head) != "" {
 		t.Fatal("the fixture must pass every other condition for this test to mean anything")
 	}
-	if validationMaterialClean(f.root, head) {
+	if validationCheckout(f.root).Validates(head) {
 		t.Fatal("a submodule with nested submodules must not read as clean material")
 	}
 }
@@ -1248,7 +1248,7 @@ func TestCarrySelectsWithThePinnedMetadataSnapshot(t *testing.T) {
 	f := newCarryFixture(t, `{"schemaVersion":1,"modules":{"b":{"selfContained":true,"dependsOn":["a"]}}}`)
 	head := f.git("rev-parse", "HEAD")
 	f.write(".pose/indexes/module-metadata.json", `{"schemaVersion":1,"modules":{"b":{"selfContained":true}}}`)
-	meta, err := scopeMetadataAt(f.root, head)
+	meta, err := validationCheckout(f.root).MetadataAt(head)
 	if err != nil || len(meta.Modules["b"].DependsOn) != 1 {
 		t.Fatalf("metadata at %s = %+v (%v), want the committed dependency", head, meta, err)
 	}
@@ -1257,7 +1257,7 @@ func TestCarrySelectsWithThePinnedMetadataSnapshot(t *testing.T) {
 		t.Fatal(err)
 	}
 	f.write("a/changed.go", "package a\n")
-	sel, err := computeChangedScopeWith(f.root, "HEAD", "", modules, meta)
+	sel, err := validationCheckout(f.root).ChangedScopeWith("HEAD", "", modules, meta)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1276,13 +1276,13 @@ func TestCarryRefusesAnUnreadableMetadataBlob(t *testing.T) {
 	if err := os.Remove(object); err != nil {
 		t.Fatalf("the fixture keeps the blob loose: %v", err)
 	}
-	if _, err := scopeMetadataAt(f.root, head); err == nil {
+	if _, err := validationCheckout(f.root).MetadataAt(head); err == nil {
 		t.Fatal("an unreadable metadata blob must be an error")
 	}
 	if err := os.Remove(filepath.Join(f.root, ".pose/indexes/module-metadata.json")); err != nil {
 		t.Fatal(err)
 	}
-	if differs, err := workingFileDiffersFromHead(f.root, head, ".pose/indexes/module-metadata.json"); err == nil && !differs {
+	if differs, err := validationCheckout(f.root).DiffersFrom(head, ".pose/indexes/module-metadata.json"); err == nil && !differs {
 		t.Fatal("an absent working file over an unreadable committed blob must not read as equal")
 	}
 }
@@ -1369,12 +1369,12 @@ func TestCarryLetsAnUnchangedCriticalModuleInherit(t *testing.T) {
 	if b := checkOf(run, "b"); b.CarriedFrom != base {
 		t.Fatalf("R6: the unchanged critical b = %+v, want carried from %s", b, base)
 	}
-	meta, err := scopeMetadataAt(f.root, "HEAD")
+	meta, err := validationCheckout(f.root).MetadataAt("HEAD")
 	if err != nil {
 		t.Fatal(err)
 	}
 	modules := []validationModule{{Rel: "a"}, {Rel: "b"}}
-	sel, err := computeChangedScopeWith(f.root, "HEAD~1", "HEAD", modules, meta)
+	sel, err := validationCheckout(f.root).ChangedScopeWith("HEAD~1", "HEAD", modules, meta)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -1389,12 +1389,12 @@ func TestCarryLetsAnUnchangedCriticalModuleInherit(t *testing.T) {
 // changes, while one that does not declare it still carries.
 func TestCarryKeepsADeclaredAdministrativeDependency(t *testing.T) {
 	modules := []validationModule{{Rel: "a"}, {Rel: "b"}}
-	meta := scopeMetadata{Modules: map[string]scopeModuleMeta{"b": {DependsOn: []string{".pose/indexes/module-metadata.json"}}}}
-	got := withoutDeclaredDependencies([]string{".pose/results/r.json", ".pose/indexes/module-metadata.json", ".pose/state/s.json"}, modules, meta)
+	meta := valcap.ModuleMetadata{Modules: map[string]valcap.ModulePolicy{"b": {DependsOn: []string{".pose/indexes/module-metadata.json"}}}}
+	got := withoutDeclared([]string{".pose/results/r.json", ".pose/indexes/module-metadata.json", ".pose/state/s.json"}, modules, meta)
 	if strings.Join(got, ",") != ".pose/results/r.json,.pose/state/s.json" {
 		t.Fatalf("N2: the exclusions are %v", got)
 	}
-	if got := withoutDeclaredDependencies([]string{".pose/state/s.json"}, modules, scopeMetadata{}); len(got) != 1 {
+	if got := withoutDeclared([]string{".pose/state/s.json"}, modules, valcap.ModuleMetadata{}); len(got) != 1 {
 		t.Fatalf("N2: an undeclared record was kept as a change: %v", got)
 	}
 }

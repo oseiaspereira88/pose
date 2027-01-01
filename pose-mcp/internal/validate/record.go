@@ -1,12 +1,9 @@
-package cli
+package validate
 
 import (
 	"bufio"
 	"bytes"
 	"fmt"
-	posemodel "github.com/harne8/pose-mcp/internal/pose"
-	valcap "github.com/harne8/pose-mcp/internal/validate"
-	"io"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -14,13 +11,6 @@ import (
 	"strconv"
 	"strings"
 )
-
-// validateTestRecordEnv names the file a check that runs a slice of the Go
-// tests writes the tests it ran to: the listing of go test -list with the
-// slice's own selection and packages. validate sets it for every check that
-// is not go itself; a check that does not know it ignores it (spec
-// pose-validate-derives-integration-checks R1).
-const validateTestRecordEnv = valcap.TestRecordEnv
 
 // testRecordMaxBytes bounds a record: a listing of every test of a package
 // is far shorter.
@@ -100,29 +90,38 @@ func parseTestRecord(raw []byte) (testRecord, bool) {
 	return record, true
 }
 
-// readTestRecord reads the record a check left at path, if it left one.
-func readTestRecord(dir *os.Root, path string, out *posemodel.ProducerOutput) (testRecord, bool) {
+// RecordOutput describes the record a check left, whether or not it was read.
+type RecordOutput struct {
+	Class, Owner, Recovery string
+	Size                   int64
+	Complete               bool
+}
+
+// readTestRecord reads the record a check left at path, if it left one. Read
+// answers the bytes of a regular file this run alone holds.
+func readTestRecord(read RecordReader, dir *os.Root, path string, out *RecordOutput) (testRecord, bool) {
 	out.Complete = false
 	if dir == nil {
 		return testRecord{}, false
 	}
-	f, info, exists, err := posemodel.OpenRegularIn(dir, filepath.Base(path), testRecordMaxBytes)
-	if err != nil || !exists {
-		return testRecord{}, false
-	}
-	defer f.Close()
-	out.Size = info.Size()
-	if !posemodel.ExclusiveResidueFile(f) {
-		return testRecord{}, false
-	}
-	raw, err := io.ReadAll(io.LimitReader(f, testRecordMaxBytes+1))
-	if err != nil || int64(len(raw)) != out.Size || !bytes.HasSuffix(raw, []byte("\n")) {
+	raw, size, ok := read(dir, filepath.Base(path), testRecordMaxBytes)
+	out.Size = size
+	if !ok || int64(len(raw)) != size || !bytes.HasSuffix(raw, []byte("\n")) {
 		return testRecord{}, false
 	}
 	record, ok := parseTestRecord(raw)
 	out.Complete = ok
 	return record, ok
 }
+
+// ValidRecord reports whether raw is a record a check may leave.
+func ValidRecord(raw []byte) bool {
+	_, ok := parseTestRecord(raw)
+	return ok
+}
+
+// RecordReader reads one file of dir, up to limit, and its size.
+type RecordReader func(dir *os.Root, name string, limit int64) (raw []byte, size int64, ok bool)
 
 // testCoverage is, for each package whose every test passed in this run, the
 // names of its tests and the checks that ran them.
@@ -133,7 +132,7 @@ type testCoverage map[string]struct {
 
 // coverageOf assembles the packages whose tests all ran and passed: one a
 // passing check ran whole, or one every slice of which passed (R2).
-func coverageOf(entries []*validationEntry) testCoverage {
+func coverageOf(entries []*Entry) testCoverage {
 	type shardSet struct {
 		n       int
 		seen    map[int]bool
@@ -144,7 +143,7 @@ func coverageOf(entries []*validationEntry) testCoverage {
 	whole := testCoverage{}
 	shards := map[string]*shardSet{}
 	for _, entry := range entries {
-		if entry.record == nil || entry.result.Outcome != "pass" {
+		if entry.record == nil || entry.Result.Outcome != "pass" {
 			continue
 		}
 		record := entry.record
@@ -157,7 +156,7 @@ func coverageOf(entries []*validationEntry) testCoverage {
 				for _, name := range names {
 					set.names[name] = true
 				}
-				set.sources = append(set.sources, entry.result.ID)
+				set.sources = append(set.sources, entry.Result.ID)
 				whole[pkg] = set
 				continue
 			}
@@ -174,7 +173,7 @@ func coverageOf(entries []*validationEntry) testCoverage {
 			for _, name := range names {
 				set.names[name] = true
 			}
-			set.sources = append(set.sources, entry.result.ID)
+			set.sources = append(set.sources, entry.Result.ID)
 		}
 	}
 	for pkg, set := range shards {
@@ -193,7 +192,7 @@ func coverageOf(entries []*validationEntry) testCoverage {
 // its module with -run and -count=1 and nothing else: no other flag, no
 // environment of its own, no GOFLAGS, no subtest selection. Only such a
 // check runs exactly what a slice of the same packages ran (R3).
-func plainGoTestSelection(check validationCheck, getenv func(string) string) (packages []string, pattern *regexp.Regexp, ok bool) {
+func plainGoTestSelection(check Check, getenv func(string) string) (packages []string, pattern *regexp.Regexp, ok bool) {
 	if check.Program != "go" || len(check.Args) < 4 || check.Args[0] != "test" || len(check.Env) > 0 || check.Exclusive || getenv("GOFLAGS") != "" {
 		return nil, nil, false
 	}
@@ -255,12 +254,12 @@ func goModulePath(dir string) string {
 // same run: it passes when every package it names was run whole by passing
 // slices and at least one test the pattern selects was among them; the
 // result names the slices. Otherwise the check runs (R4).
-func deriveFromSlices(entry *validationEntry, coverage testCoverage, getenv func(string) string) bool {
-	packages, pattern, ok := plainGoTestSelection(entry.check, getenv)
+func deriveFromSlices(entry *Entry, coverage testCoverage, getenv func(string) string) bool {
+	packages, pattern, ok := plainGoTestSelection(entry.Check, getenv)
 	if !ok {
 		return false
 	}
-	module := goModulePath(entry.moduleDir)
+	module := goModulePath(entry.Dir)
 	if module == "" {
 		return false
 	}
@@ -288,8 +287,8 @@ func deriveFromSlices(entry *validationEntry, coverage testCoverage, getenv func
 		from = append(from, source)
 	}
 	sort.Strings(from)
-	entry.result.Outcome = "pass"
-	entry.result.DerivedFrom = from
-	entry.result.Output = fmt.Sprintf("derived: the %d tests -run %s selects in %s passed in this run's slices %s", selected, pattern, strings.Join(packages, " "), strings.Join(from, ", "))
+	entry.Result.Outcome = "pass"
+	entry.Result.DerivedFrom = from
+	entry.Result.Output = fmt.Sprintf("derived: the %d tests -run %s selects in %s passed in this run's slices %s", selected, pattern, strings.Join(packages, " "), strings.Join(from, ", "))
 	return true
 }

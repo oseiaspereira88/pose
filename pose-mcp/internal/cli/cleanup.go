@@ -21,6 +21,7 @@ import (
 	"syscall"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	valcap "github.com/harne8/pose-mcp/internal/validate"
 )
 
 // cleanupReport is the JSON form of pose cleanup.
@@ -809,7 +810,7 @@ func worktreeAdminDir(root, worktree string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("the common Git directory cannot be read: %w", err)
 	}
-	admin := filepath.Join(gitOutputLine(out), "worktrees")
+	admin := filepath.Join(valcap.GitLine(out), "worktrees")
 	entries, err := os.ReadDir(admin)
 	if err != nil {
 		return "", err
@@ -822,7 +823,7 @@ func worktreeAdminDir(root, worktree string) (string, error) {
 		// directory cannot stall or exhaust the cleanup (batch round 36,
 		// reclaims K11).
 		raw, err := readGitdirFile(filepath.Join(dir, "gitdir"))
-		if err == nil && filepath.Clean(gitOutputLine(raw)) == want {
+		if err == nil && filepath.Clean(valcap.GitLine(raw)) == want {
 			return dir, nil
 		}
 	}
