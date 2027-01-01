@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"reflect"
 	"runtime"
 )
@@ -180,11 +181,11 @@ func decodeDeliveryIntegrityIndex(raw []byte) (DeliveryIntegrityGraph, bool) {
 		}
 		return graph, true
 	case DeliveryIntegrityIndexSchemaVersion:
-		var compact compactDeliveryGraph
+		var compact delivery.IndexGraph
 		if err := json.Unmarshal(raw, &compact); err != nil {
 			return DeliveryIntegrityGraph{}, false
 		}
-		graph, err := expandDeliveryIndex(compact)
+		graph, err := delivery.ExpandIndex(compact)
 		if err != nil {
 			return DeliveryIntegrityGraph{}, false
 		}

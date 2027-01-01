@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"io"
 	"io/fs"
 	"os"
@@ -212,7 +213,7 @@ func validateRelocationEntry(entry RelocationEntry) error {
 func RelocationRecordable(root string) (bool, error) {
 	if _, err := relocationCommit(root); err == nil {
 		return true, nil
-	} else if !hasGitMetadata(root) || HeadIsUnborn(func(args ...string) ([]byte, error) { return engineEffects().Output(RawHistoryGit(root, args...)) }) {
+	} else if !hasGitMetadata(root) || delivery.HeadIsUnborn(func(args ...string) ([]byte, error) { return engineEffects().Output(RawHistoryGit(root, args...)) }) {
 		return false, nil
 	} else {
 		return false, err

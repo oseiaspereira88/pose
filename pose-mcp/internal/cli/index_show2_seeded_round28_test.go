@@ -11,6 +11,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/harne8/pose-mcp/internal/delivery"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -50,9 +51,6 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	groupGit(t, root, "commit", "-q", "-m", "alpha", "-m", "POSE-Spec: alpha")
 	if code, out := runPose(t, root, "index"); code != 0 {
 		t.Fatalf("index: %d %s", code, out)
-	}
-	if _, set := renderingGitEnv(); set {
-		t.Skip("the test environment sets a Git variable")
 	}
 	// Seed: the published alpha set becomes a show/2 record whose digest is
 	// not the fresh show/2 rendering, republished as a valid generation.
@@ -95,7 +93,7 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "seeded show/2 publication")
 	alpha := func() (string, string) {
-		for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+		for _, set := range publishedChangeSets(t, root) {
 			if set.Spec == "alpha" {
 				return set.ID, set.DiffDigest
 			}
@@ -145,7 +143,7 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	assertWarnings("patch-rendering-drift")
 	// A failed stream: the commit's blob goes, the show/2 re-rendering
 	// cannot finish, and the recorded identity still stands.
-	blob, err := gitOutputBounded(root, 4096, "rev-parse", "HEAD~1:src/alpha.txt")
+	blob, err := delivery.DirectOutput(root, 4096, "rev-parse", "HEAD~1:src/alpha.txt")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -193,7 +191,7 @@ func TestFailedShow3StreamPreservesGeneration(t *testing.T) {
 	}
 	code, out := runPose(t, root, "index", "--no-reuse")
 	after := posemodel.IndexReads(store).ReadIndexGeneration()
-	if code == 0 || !strings.Contains(out, patchRenderingVersion+" patch stream") || !strings.Contains(out, "alpha") || after.Status != posemodel.IndexGenerationCurrent || after.Descriptor.GenerationID != before.Descriptor.GenerationID {
+	if code == 0 || !strings.Contains(out, currentRendering+" patch stream") || !strings.Contains(out, "alpha") || after.Status != posemodel.IndexGenerationCurrent || after.Descriptor.GenerationID != before.Descriptor.GenerationID {
 		t.Fatalf("code=%d %.1200s", code, out)
 	}
 }

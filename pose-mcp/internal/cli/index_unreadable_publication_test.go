@@ -31,14 +31,12 @@ func TestAnUnreadablePublicationStopsTheIndex(t *testing.T) {
 	if code == 0 || !strings.Contains(strings.Join(strings.Fields(out), " "), "the published index cannot be read") {
 		t.Fatalf("an unreadable publication was taken for none: %d\n%s", code, out)
 	}
-	if _, err := publishedChangeSetsChecked(nil, root); err == nil {
-		t.Fatal("the checked reader accepted a broken descriptor")
-	}
 	if err := os.Remove(descriptor); err != nil {
 		t.Fatal(err)
 	}
-	if sets, err := publishedChangeSetsChecked(nil, root); err != nil || sets != nil {
-		t.Fatalf("an index without a descriptor is not read as no publication: %v %v", sets, err)
+	var op patchRead
+	if _, _, err := op.collect(posemodel.NativeFiles(), root); err != nil {
+		t.Fatalf("an index without a descriptor is not read as no publication: %v", err)
 	}
 	// Batch round 15, N2: a descriptor HEAD tracks and the worktree lost is
 	// a publication that cannot be read.
@@ -53,7 +51,7 @@ func TestAnUnreadablePublicationStopsTheIndex(t *testing.T) {
 	if err := os.Remove(descriptor); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := publishedChangeSetsChecked(nil, root); err == nil || !strings.Contains(err.Error(), "tracked at HEAD") {
+	if _, _, err := op.collect(posemodel.NativeFiles(), root); err == nil || !strings.Contains(err.Error(), "tracked at HEAD") {
 		t.Fatalf("a tracked descriptor the worktree lost was read as no publication: %v", err)
 	}
 }

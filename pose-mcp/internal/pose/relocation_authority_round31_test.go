@@ -18,11 +18,11 @@ func TestAnUntrustedFileRecordIsNotReplacedByItsDirectoryMove(t *testing.T) {
 		{From: "docs", To: "arch", Digest: RelocationDirectoryDigest, Kind: "directory"},
 		{From: "docs/a.md", To: "elsewhere/a.md", Digest: "sha256:x", untrusted: true},
 	}, same)
-	if to, ok := idx.relocatedDestination("docs/a.md", tracked); ok {
+	if to, ok := idx.Destination("docs/a.md", tracked); ok {
 		t.Fatalf("J13Fallback: docs/a.md resolved to %s through its directory", to)
 	}
 	idx = newRelocationIndex([]RelocationEntry{{From: "docs", To: "arch", Digest: RelocationDirectoryDigest, Kind: "directory"}}, same)
-	if to, ok := idx.relocatedDestination("docs/a.md", tracked); !ok || to != "arch/a.md" {
+	if to, ok := idx.Destination("docs/a.md", tracked); !ok || to != "arch/a.md" {
 		t.Fatalf("a directory move no longer resolves its files: %s %v", to, ok)
 	}
 }
@@ -50,15 +50,15 @@ func TestAChainEndsAtTheBytesItsFileMoveCarried(t *testing.T) {
 		{From: "docs", To: "arch", Digest: RelocationDirectoryDigest, Kind: "directory", origin: origin},
 	}
 	tracked := func(p string) bool { return p == "arch/a.md" }
-	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).relocatedDestination("src/a.md", tracked); !ok || to != "arch/a.md" {
+	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).Destination("src/a.md", tracked); !ok || to != "arch/a.md" {
 		t.Fatalf("a chain carrying its bytes did not resolve: %s %v", to, ok)
 	}
 	writeRelocated(t, root, "arch/a.md", "other bytes\n")
-	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).relocatedDestination("src/a.md", tracked); ok {
+	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).Destination("src/a.md", tracked); ok {
 		t.Fatalf("J13Snapshot: a directory hop to other bytes resolved to %s", to)
 	}
 	os.Remove(filepath.Join(root, "arch", "a.md"))
-	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).relocatedDestination("src/a.md", tracked); ok {
+	if to, ok := newRelocationIndex(entries, func(p string) string { return p }).Destination("src/a.md", tracked); ok {
 		t.Fatalf("J13Inherited: an index name over a deleted file resolved to %s", to)
 	}
 }
@@ -89,7 +89,7 @@ func TestDeletingOneSideOfACommittedForkKeepsItAmbiguous(t *testing.T) {
 		}
 	}
 	tracked := func(p string) bool { return strings.HasSuffix(p, "/lib.go") }
-	if to, ok := newRelocationIndex(got, func(p string) string { return p }).relocatedDestination("a/lib.go", tracked); ok {
+	if to, ok := newRelocationIndex(got, func(p string) string { return p }).Destination("a/lib.go", tracked); ok {
 		t.Fatalf("J13Fork: deleting one committed side resolved a/lib.go to %s", to)
 	}
 	if out, err := exec.Command("git", "-C", root, "status", "--short").CombinedOutput(); err != nil || len(out) == 0 {

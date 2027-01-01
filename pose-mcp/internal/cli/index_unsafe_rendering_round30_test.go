@@ -17,9 +17,6 @@ func TestAFreshDigestReadUnderAnUnsafeRenderingIsNotReused(t *testing.T) {
 	root, _ := installFreshInstance(t)
 	localPatchAttributes(t, root)
 	withCommitIdentity(t, root)
-	if _, set := renderingGitEnv(); set {
-		t.Skip("the test environment sets a Git variable")
-	}
 	if code, out := runPose(t, root, "new-spec", "alpha"); code != 0 {
 		t.Fatalf("new-spec: %d %s", code, out)
 	}
@@ -40,7 +37,7 @@ func TestAFreshDigestReadUnderAnUnsafeRenderingIsNotReused(t *testing.T) {
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "alpha", "-m", "POSE-Spec: alpha")
 	alpha := func() posemodel.ChangeSet {
-		for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+		for _, set := range publishedChangeSets(t, root) {
 			if set.Spec == "alpha" && len(set.Commits) > 0 {
 				return set
 			}
@@ -55,15 +52,12 @@ func TestAFreshDigestReadUnderAnUnsafeRenderingIsNotReused(t *testing.T) {
 	if shaped.ID == "" {
 		t.Fatal("fixture: the index published no trailer set for alpha")
 	}
-	if knownPatchRendering(shaped.DiffRendering) {
+	if shaped.DiffRendering == currentRendering {
 		t.Fatalf("Origin14: a digest read under diff.default.binary was published as reusable (%q)", shaped.DiffRendering)
 	}
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "index")
 	groupGit(t, root, "config", "--unset", "diff.default.binary")
-	if guard, safe := patchReuseState(nil, root); !safe {
-		t.Skipf("reuse is not safe here: %s", guard)
-	}
 	if code, out := runPose(t, root, "index"); code != 0 {
 		t.Fatalf("index: %d %s", code, out)
 	}
@@ -72,7 +66,7 @@ func TestAFreshDigestReadUnderAnUnsafeRenderingIsNotReused(t *testing.T) {
 		t.Fatalf("index --no-reuse: %d %s", code, out)
 	}
 	fresh := alpha()
-	if reused.DiffDigest != fresh.DiffDigest || reused.ID != fresh.ID || !knownPatchRendering(fresh.DiffRendering) {
+	if reused.DiffDigest != fresh.DiffDigest || reused.ID != fresh.ID || fresh.DiffRendering != currentRendering {
 		t.Fatalf("Origin14: the run after the configuration went reused the shaped digest: reuse %s %s, no-reuse %s %s", reused.ID, reused.DiffDigest, fresh.ID, fresh.DiffDigest)
 	}
 }

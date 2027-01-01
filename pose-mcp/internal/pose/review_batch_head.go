@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"os/exec"
 	"sort"
 	"strconv"
@@ -223,7 +224,7 @@ func entryDigestAt(ctx context.Context, root, commit, path string, e ReviewBundl
 // engine attributes change sets: every line that starts with the prefix, its
 // whole trimmed value one slug (ParseSpecTrailerLogOrdered).
 func batchCommitSpecs(message string) []string {
-	entries := ParseSpecTrailerLogOrdered([]byte("x\x00" + message + "\x00"))
+	entries := delivery.ParseSpecTrailerLogOrdered([]byte("x\x00" + message + "\x00"))
 	if len(entries) == 0 {
 		return []string{}
 	}

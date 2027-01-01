@@ -2,6 +2,7 @@ package pose
 
 import (
 	"encoding/json"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"testing"
 )
 
@@ -36,10 +37,10 @@ func regularEntry(blob string) TreeEntry { return TreeEntry{Mode: "100644", Blob
 func TestMaterialSetDigestIgnoresAdministrativeRecordsOnly(t *testing.T) {
 	paths := []ObservedPath{obs("M", "a.go"), obs("M", ".pose/indexes/spec-graph.json")}
 	base := map[string]TreeEntry{"a.go": regularEntry("b1"), ".pose/indexes/spec-graph.json": regularEntry("i1"), ".pose/indexes/validation-matrix.json": regularEntry("m1")}
-	want := MaterialSetDigest(MaterialInputsOf(paths), base)
+	want := MaterialSetDigest(delivery.MaterialInputsOf(paths), base)
 
 	admin := map[string]TreeEntry{"a.go": regularEntry("b1"), ".pose/indexes/spec-graph.json": regularEntry("i2"), ".pose/indexes/validation-matrix.json": regularEntry("m1")}
-	if MaterialSetDigest(MaterialInputsOf(paths), admin) != want {
+	if MaterialSetDigest(delivery.MaterialInputsOf(paths), admin) != want {
 		t.Fatal("an administrative record changed the digest")
 	}
 	for name, mutate := range map[string]func(m map[string]TreeEntry){
@@ -59,7 +60,7 @@ func TestMaterialSetDigestIgnoresAdministrativeRecordsOnly(t *testing.T) {
 			m[k] = v
 		}
 		mutate(m)
-		if MaterialSetDigest(MaterialInputsOf(paths), m) == want {
+		if MaterialSetDigest(delivery.MaterialInputsOf(paths), m) == want {
 			t.Errorf("%s: digest unchanged", name)
 		}
 	}
@@ -69,7 +70,7 @@ func TestMaterialSetDigestTreatsRenamesOutOfAClassAsMaterial(t *testing.T) {
 	paths := []ObservedPath{{Action: "R", OldPath: "a.go", NewPath: ".pose/results/a.go"}}
 	moved := map[string]TreeEntry{".pose/results/a.go": regularEntry("b1")}
 	kept := map[string]TreeEntry{".pose/results/a.go": regularEntry("b1"), "a.go": regularEntry("b1")}
-	if MaterialSetDigest(MaterialInputsOf(paths), moved) == MaterialSetDigest(MaterialInputsOf(paths), kept) {
+	if MaterialSetDigest(delivery.MaterialInputsOf(paths), moved) == MaterialSetDigest(delivery.MaterialInputsOf(paths), kept) {
 		t.Fatal("the vanished source path must count")
 	}
 }
@@ -146,8 +147,8 @@ func TestUnreadableMaterialNeverBindsAndIsRecordedAsUnavailable(t *testing.T) {
 
 func TestRenameIntoAnAdministrativeClassStaysMaterial(t *testing.T) {
 	paths := []ObservedPath{{Action: "R", OldPath: "a.go", NewPath: ".pose/results/a.go"}}
-	first := MaterialSetDigest(MaterialInputsOf(paths), map[string]TreeEntry{".pose/results/a.go": regularEntry("b1")})
-	edited := MaterialSetDigest(MaterialInputsOf(paths), map[string]TreeEntry{".pose/results/a.go": regularEntry("b2")})
+	first := MaterialSetDigest(delivery.MaterialInputsOf(paths), map[string]TreeEntry{".pose/results/a.go": regularEntry("b1")})
+	edited := MaterialSetDigest(delivery.MaterialInputsOf(paths), map[string]TreeEntry{".pose/results/a.go": regularEntry("b2")})
 	if first == edited {
 		t.Fatal("editing the moved file inside the class kept the digest")
 	}
@@ -191,15 +192,15 @@ func TestCodeInsideAnAdministrativeClassIsMaterial(t *testing.T) {
 	}
 	// Editing a source file placed in a class moves the digest.
 	paths := []ObservedPath{obs("A", ".pose/results/helper.go")}
-	one := MaterialSetDigest(MaterialInputsOf(paths), map[string]TreeEntry{".pose/results/helper.go": regularEntry("b1")})
-	two := MaterialSetDigest(MaterialInputsOf(paths), map[string]TreeEntry{".pose/results/helper.go": regularEntry("b2")})
+	one := MaterialSetDigest(delivery.MaterialInputsOf(paths), map[string]TreeEntry{".pose/results/helper.go": regularEntry("b1")})
+	two := MaterialSetDigest(delivery.MaterialInputsOf(paths), map[string]TreeEntry{".pose/results/helper.go": regularEntry("b2")})
 	if one == two {
 		t.Fatal("editing code inside a class kept the digest")
 	}
 }
 
 func TestEvidenceIsJudgedAgainstTheCurrentMaterial(t *testing.T) {
-	in := MaterialInputsOf([]ObservedPath{obs("M", "a.go")})
+	in := delivery.MaterialInputsOf([]ObservedPath{obs("M", "a.go")})
 	g := materialGraph("h1", "sha256:indexed")
 	g.ChangeSets[0].MaterialInputs = &in
 	result := DeliveryValidationResult{GitHead: "h1", MaterialProvenance: map[string]string{"s": ScopedMaterialDigest(g, "s")}}
@@ -227,7 +228,7 @@ func TestLegacyDigestsIgnoreTheMaterialFields(t *testing.T) {
 	if ScopedDeliveryProvenanceDigest(plain, "s") != ScopedDeliveryProvenanceDigest(rich, "s") {
 		t.Fatal("the scoped provenance digest moved with the material inputs")
 	}
-	if string(mustJSON(t, withoutMaterialDigest(rich.ChangeSets))) != string(mustJSON(t, withoutMaterialDigest(plain.ChangeSets))) {
+	if string(mustJSON(t, delivery.WithoutMaterialDigest(rich.ChangeSets))) != string(mustJSON(t, delivery.WithoutMaterialDigest(plain.ChangeSets))) {
 		t.Fatal("the commit-bound representation of a change set kept a material field")
 	}
 }

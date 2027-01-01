@@ -3,6 +3,8 @@ package core
 import (
 	"bytes"
 	"context"
+	"errors"
+	"fmt"
 	"sync"
 )
 
@@ -41,3 +43,27 @@ func (w *BoundedCapture) Result() ([]byte, bool) {
 	defer w.mu.Unlock()
 	return append([]byte(nil), w.buf.Bytes()...), w.overflow
 }
+
+// LimitedBuffer refuses a write that would pass Limit, so the command that
+// writes to it fails instead of being read in part.
+type LimitedBuffer struct {
+	Buf   *bytes.Buffer
+	Limit int
+}
+
+func (w *LimitedBuffer) Write(p []byte) (int, error) {
+	if w.Buf.Len()+len(p) > w.Limit {
+		return 0, fmt.Errorf("bounded Git output exceeded %d bytes", w.Limit)
+	}
+	return w.Buf.Write(p)
+}
+
+// ErrStreamReadLimit is a streamed read past its own byte limit: the one
+// failure a smaller read can avoid (spec pose-index-streamed-budget-follows-history).
+// It is a result of that read, not a loss of the operation's view.
+var ErrStreamReadLimit = errors.New("pose: a streamed Git read exceeded its own byte limit")
+
+// ErrSpeculativeBudget is a speculative read the shared budget could not
+// hold, as opposed to one cut by its own limit; it is also an
+// ErrStreamReadLimit (batch round 30, Lookahead11).
+var ErrSpeculativeBudget = fmt.Errorf("%w: the shared read budget could not hold it", ErrStreamReadLimit)

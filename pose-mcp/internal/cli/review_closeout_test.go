@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/delivery"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -975,7 +976,7 @@ delivers: contract:my-contract
 	artifactGit(t, root, "add", "--", "internal/mypkg/lib.go", "cmd/myapp/main.go")
 	artifactGit(t, root, "commit", "-q", "-m", "feat: add mypkg and myapp", "-m", "POSE-Spec: my-contract-spec")
 
-	headRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	headRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	headSha := strings.TrimSpace(string(headRaw))
 
 	// Single-module pose validate records checks under module "."
@@ -1127,10 +1128,10 @@ delivers: contract:my-contract
 
 	// The unit check ran at the feature commit; a later commit of the spec
 	// recorded the result and carried it, as validate --carry does.
-	baseRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	baseRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	baseSha := strings.TrimSpace(string(baseRaw))
 	artifactGit(t, root, "commit", "-q", "--allow-empty", "-m", "chore: record the matrix", "-m", "POSE-Spec: my-contract-spec")
-	headRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	headRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	headSha := strings.TrimSpace(string(headRaw))
 
 	// Single-module pose validate records checks under module "."
@@ -1306,7 +1307,7 @@ delivers: contract:my-contract
 	artifactGit(t, root, "add", "--", "internal/mypkg/lib.go", "cmd/myapp/main.go")
 	artifactGit(t, root, "commit", "-q", "-m", "feat: add mypkg and myapp", "-m", "POSE-Spec: my-contract-spec")
 
-	headRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	headRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	featureSha := strings.TrimSpace(string(headRaw))
 	// The component map is governance, so it is committed before the record:
 	// only derived records may follow the subject head.
@@ -1324,7 +1325,7 @@ delivers: contract:my-contract
 }`, featureSha))
 	artifactGit(t, root, "add", "--", ".pose/results/current.json")
 	artifactGit(t, root, "commit", "-q", "-m", "chore: record the matrix", "-m", "POSE-Spec: my-contract-spec")
-	recordRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	recordRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	recordSha := strings.TrimSpace(string(recordRaw))
 	var acOut, acErr bytes.Buffer
 	if code := cmdArtifactCheck(root, []string{"--spec", "my-contract-spec", "--strict"}, &acOut, &acErr); code != 0 {
@@ -1338,7 +1339,7 @@ delivers: contract:my-contract
 	}
 	artifactGit(t, root, "add", "-A", "--", ".pose/indexes", ".pose/results")
 	artifactGit(t, root, "commit", "-q", "--allow-empty", "-m", "chore: index the matrix")
-	indexRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	indexRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	indexSha := strings.TrimSpace(string(indexRaw))
 	var out, errOut bytes.Buffer
 	if code := cmdReviewBundle(root, []string{"spec:my-contract-spec", "--seal"}, &out, &errOut); code != 0 {
@@ -1401,7 +1402,7 @@ delivers: contract:my-contract
 	writeCloseoutCLIFile(t, root, "internal/mypkg/extra.go", "package mypkg\n")
 	artifactGit(t, root, "add", "--", "internal/mypkg/extra.go")
 	artifactGit(t, root, "commit", "-q", "-m", "an extra source file")
-	editedRaw, _ := gitOutputBounded(root, 1024, "rev-parse", "HEAD")
+	editedRaw, _ := delivery.DirectOutput(root, 1024, "rev-parse", "HEAD")
 	edited := strings.TrimSpace(string(editedRaw))
 	artifactGit(t, root, "checkout", "-q", "-")
 	bundlePath := filepath.Join(instPath(root, "review-bundles"), bundle.BundleID+".json")

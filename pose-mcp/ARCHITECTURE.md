@@ -9,8 +9,8 @@ from the directory containing this file.
 | --- | --- | --- |
 | [Core](internal/core/README.md) | [Artifact grammar](internal/core/identity.go), [files and read metadata](internal/core/files.go), [native effects](internal/core/effects.go) | TestCoreEffects |
 | [Settings](internal/settings/README.md) | [Registry](internal/settings/registry.go), [resolution](internal/settings/settings.go), [flow](internal/settings/flow.go) | TestSettingsDefaultRoundtrip |
-| [Delivery](internal/delivery/README.md) | [Changes](internal/delivery/changes.go), [graph](internal/delivery/graph.go) | TestDeliveryChangeFraming |
-| [Index](internal/index/README.md) | [Modules](internal/index/modules.go) | TestModuleInventoryProjection |
+| [Delivery](internal/delivery/README.md) | [Collection](internal/delivery/collector.go), [change sets](internal/delivery/history.go), [graph](internal/delivery/integrity.go) | TestCollectArtifactGraphInputsGitParity, TestDeliveryChangeFraming |
+| [Index](internal/index/README.md) | [Modules](internal/index/modules.go), [generation](internal/index/generation.go), [publication](internal/index/publisher.go) | TestModuleInventoryProjection, TestPublishCaptured |
 | [Review](internal/review/README.md) | [Decision](internal/review/decision.go), [collection](internal/pose/review_bundle.go), [seal](internal/pose/review_bundle_seal.go), [attestations](internal/pose/review_bundle_attest.go), [verification](internal/pose/review_bundle_verify.go) | TestDecisionPrecedence |
 | [Delegation](internal/delegation/README.md) | [Routing](internal/delegation/routing.go), [dispatch](internal/delegation/dispatch.go), [proofs](internal/delegation/proof.go), [wait](internal/delegation/wait.go) | TestDelegationBoundaries |
 | [Specs](internal/specs/README.md) | [Parser](internal/specs/spec.go), [catalogue](internal/specs/catalogue.go), [roadmaps](internal/specs/roadmaps.go), [trace](internal/specs/trace.go), [follow-ups](internal/specs/followups.go) | TestCatalogueProjection |
@@ -57,15 +57,16 @@ completion from a recorded decision and its later verification.
 ### Index
 
 Start at [cmdIndexInGuarded](internal/cli/index.go). Follow the
-[collection of change sets](internal/cli/artifact_integrity.go) and
-[delivery graph](internal/pose/delivery_integrity.go). Inspect
+[collection of change sets](internal/delivery/collector.go) and
+[delivery graph](internal/delivery/integrity.go), composed with the instance
+in [DeliveryRepository](internal/pose/delivery_repository.go). Inspect
 [generation publication](internal/pose/index_generation.go) and the
 [retry test](internal/cli/index_generation_build_test.go) together. Check
 that a generation and its source bindings come from one operation.
 
 ## Proposed extractions
 
-Move delivery and indexing behind typed calls. Migrate review, delegation,
-specs, release, federation and validation incrementally. Compare serialized
+Migrate review, delegation and specs incrementally. Compare serialized
 results for each step before removing compatibility adapters. Track the
-[planned delivery and index boundary](../.pose/project/specs/2026-12-02-pose-delivery-and-index-leave-the-cli.md).
+[specs package](../.pose/project/specs/2026-12-02-pose-specs-and-roadmaps-package.md)
+and the [delegation package](../.pose/project/specs/2026-12-02-pose-delegation-package.md).

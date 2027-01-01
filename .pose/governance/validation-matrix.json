@@ -504,6 +504,7 @@
             "./internal/pose",
             "./internal/cli",
             "./internal/mcpserver",
+            "./internal/delivery",
             "-run",
             "ReadView|GovernanceWriteGuard|ReviewOperationView|IndexGeneration|IndexFederatedMaterial|IndexMaterialPreflight|IndexBuildFailure|ArtifactGraph|FederatedAcceptanceUniqueNodeBudgetAfterDedup|ModuleDiscoveryBinding|ValidationResultsBinding|SmokeResultsBinding|ReleaseStatusBinding|ReleaseStatusUsesCapturedTagObjectAfterRefMoves|ValidateCanonicalResult|LegacyDoneCloseout|TerminalVerification",
             "-count=1"
@@ -1713,6 +1714,7 @@
             "test",
             "./internal/pose",
             "./internal/cli",
+            "./internal/delivery",
             "-run",
             "BookkeepingChanges|EquivalenceAgrees|Reuse",
             "-count=1"
@@ -2376,7 +2378,7 @@
         {
           "name": "delivery-later-removal-integration",
           "program": "go",
-          "args": ["test", "./internal/cli", "./internal/pose", "-run", "LaterRemoval", "-count=1"],
+          "args": ["test", "./internal/cli", "./internal/pose", "./internal/delivery", "-run", "LaterRemoval", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -2404,7 +2406,7 @@
         {
           "name": "history-readers-read-raw-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "-run", "TestGitCommandReadsRawHistory|TestReviewReadersReadRawHistory|TestRangeReadersTakeTheEmptyTree|TestChangeSetRange|TestChangeSetResolvesFromTheFirstCommit|TestChangeSetFromACommitWithAParentKeepsItsBase|TestShallowBoundaryIsNotARoot|TestRootCommitIsReadFromItsObject|TestExplicitEmptyTreeBaseResolves|TestRootWithALargeMessageResolves|TestUnreadableHeaderRefuses", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/delivery", "-run", "TestGitCommandReadsRawHistory|TestReviewReadersReadRawHistory|TestRangeReadersTakeTheEmptyTree|TestChangeSetRange|TestChangeSetResolvesFromTheFirstCommit|TestChangeSetFromACommitWithAParentKeepsItsBase|TestShallowBoundaryIsNotARoot|TestRootCommitIsReadFromItsObject|TestExplicitEmptyTreeBaseResolves|TestRootWithALargeMessageResolves|TestUnreadableHeaderRefuses", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -2432,7 +2434,7 @@
         {
           "name": "governance-operation-performance-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "./internal/mcpserver", "-run", "GovernanceOperationPerformance|ReviewOperationView", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/mcpserver", "./internal/delivery", "-run", "GovernanceOperationPerformance|ReviewOperationView", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -2516,14 +2518,14 @@
         {
           "name": "read-view-streamed-object-digests-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "-run", "Streamed", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/delivery", "-run", "Streamed", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
         {
           "name": "index-streams-each-commit-once-integration",
           "program": "go",
-          "args": ["test", "./internal/cli", "-run", "SinglePass", "-count=1"],
+          "args": ["test", "./internal/cli", "./internal/delivery", "-run", "SinglePass", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },

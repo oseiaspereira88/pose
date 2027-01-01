@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 
+	"github.com/harne8/pose-mcp/internal/delivery"
 	posepkg "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -51,7 +52,7 @@ func cmdIndexInGuarded(files posepkg.Files, root string, args []string, stdout, 
 	// patch-rendering-full-index).
 	var op patchRead
 	defer func() {
-		reportPatchRenderingDrift(op.warnings(), out.Hint, func(f cliout.Finding) {
+		reportPatchRenderingDrift(op.Warnings(), out.Hint, func(f cliout.Finding) {
 			reportQuietPatchFailure(out, f)
 			if out.Recording() {
 				out.Finding(f)
@@ -239,7 +240,7 @@ func refreshDeliveryIndex(root string, data []byte, stderr io.Writer) {
 // R8Comparison).
 func reportPatchRenderingDrift(entries []string, hint func(string), warn func(cliout.Finding)) {
 	for _, entry := range entries {
-		en, _ := patchRenderingDriftMessage(entry)
+		en, _ := delivery.PatchDriftMessage(entry)
 		hint(en)
 		warn(patchWarning(entry, en))
 	}

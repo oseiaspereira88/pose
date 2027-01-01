@@ -2172,7 +2172,7 @@ func (u instanceUpdate) offerHistoryBaseline(files posemodel.Files, out io.Write
 	if err != nil || !policy.Enabled || policy.HistoryBaseline != "" || policy.Severities["undeclared"] != "error" {
 		return
 	}
-	raw, err := gitOutputBoundedIn(files, u.root, 4096, "rev-parse", "--verify", "-q", "HEAD^{commit}")
+	raw, err := posemodel.DeliveryGit(files, u.root, 4096, "rev-parse", "--verify", "-q", "HEAD^{commit}")
 	if err != nil {
 		return
 	}

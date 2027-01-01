@@ -12,6 +12,7 @@ package pose
 
 import (
 	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/delivery"
 
 	"bytes"
 	"context"
@@ -2948,7 +2949,7 @@ func sealedInputsThatDiffer(sealed, other ReviewBundle, checkout string) []strin
 			continue
 		}
 		rel := reviewBundleEntryPath(entry)
-		if strings.HasPrefix(filepath.ToSlash(rel), pendingFragmentDir) {
+		if strings.HasPrefix(filepath.ToSlash(rel), delivery.PendingFragmentDir) {
 			continue // archived since: the ledger, not the path, holds it
 		}
 		raw, err := os.ReadFile(filepath.Join(checkout, filepath.FromSlash(rel)))

@@ -155,7 +155,7 @@ func runReportWith(root string, args []string, validationLog []byte, summary *va
 			fmt.Fprintln(stderr, "Error: --change-from/--change-to require --spec.")
 			return 2
 		}
-		resolved, err := resolveGitChangeSet(root, values["spec"], values["change-from"], values["change-to"])
+		resolved, err := deliveryRepository(nil, root).ResolveChangeSet(values["spec"], values["change-from"], values["change-to"])
 		if err != nil {
 			fmt.Fprintf(stderr, "Error: resolving report change set: %v\n", err)
 			return 1

@@ -2,6 +2,7 @@ package pose
 
 import (
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"slices"
 	"sort"
 	"strings"
@@ -83,13 +84,13 @@ func phaseTasksDone(body string) bool {
 // so even a large catalogue requires just one history read.
 func phaseCommits(projectRoot string, sourceFS Files) map[string][]PhasePoint {
 	out := map[string][]PhasePoint{}
-	args := append([]string{}, SpecTrailerLogArgs...)
+	args := append([]string{}, delivery.SpecTrailerLogArgs...)
 	args[len(args)-1] = "--format=%H %cI%x00%B%x00"
 	raw, err := CaptureGovernanceRawHistoryGitIn(sourceFS, projectRoot, "phase-history", 32<<20, args...)
 	if err != nil {
 		return out
 	}
-	for _, e := range ParseSpecTrailerLogOrdered(raw) {
+	for _, e := range delivery.ParseSpecTrailerLogOrdered(raw) {
 		sha, stamp, ok := strings.Cut(e.SHA, " ")
 		at, err := time.Parse(time.RFC3339, stamp)
 		if !ok || err != nil {

@@ -36,14 +36,14 @@ func TestAPartialCloneIsRecognizedAndNotFetched(t *testing.T) {
 	if out, err := exec.Command("git", "clone", "-q", "--no-local", "--filter=blob:none", "file://"+origin, clone).CombinedOutput(); err != nil {
 		t.Skipf("this Git cannot make a partial clone: %v %s", err, out)
 	}
-	if isPartialClone(posemodel.NativeFiles(), origin) {
+	if posemodel.RepositoryIsPartialClone(origin) {
 		t.Fatal("a full repository was taken for a partial clone")
 	}
-	if !isPartialClone(posemodel.NativeFiles(), clone) {
+	if !posemodel.RepositoryIsPartialClone(clone) {
 		t.Fatal("a partial clone was not recognized")
 	}
 	first := strings.TrimSpace(git(clone, "rev-list", "--max-parents=0", "HEAD"))
-	if _, err := gitOutputBoundedIn(posemodel.NativeFiles(), clone, 1<<20, "show", first+":f"); err == nil {
+	if _, err := posemodel.DeliveryGit(posemodel.NativeFiles(), clone, 1<<20, "show", first+":f"); err == nil {
 		t.Fatal("the engine fetched a blob the partial clone left out")
 	}
 	if missing := git(clone, "rev-list", "--objects", "--all", "--missing=print"); !strings.Contains(missing, "\n?") && !strings.HasPrefix(missing, "?") {
@@ -67,11 +67,11 @@ func TestPromisorSettingsAreReadAsBooleans(t *testing.T) {
 	}
 	set("remote.trueish.url", "file:///nowhere")
 	set("remote.trueish.promisor", "false")
-	if isPartialClone(posemodel.NativeFiles(), repo) {
+	if posemodel.RepositoryIsPartialClone(repo) {
 		t.Fatal("a disabled promisor named trueish was taken for a partial clone")
 	}
 	set("remote.trueish.promisor", "yes")
-	if !isPartialClone(posemodel.NativeFiles(), repo) {
+	if !posemodel.RepositoryIsPartialClone(repo) {
 		t.Fatal("promisor = yes was not taken for a partial clone")
 	}
 }

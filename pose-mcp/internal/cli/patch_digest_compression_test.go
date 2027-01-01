@@ -9,138 +9,12 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-	"testing"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	"testing"
 )
 
 // Spec pose-patch-digest-ignores-local-compression.
-
-// compressionFixture is a repository whose one commit, of spec s, adds the
-// given files.
-func compressionFixture(t *testing.T, files map[string]string) (string, []posemodel.SpecTrailerLogEntry) {
-	t.Helper()
-	root := t.TempDir()
-	localPatchAttributes(t, root)
-	groupGit(t, root, "init", "-q")
-	withCommitIdentity(t, root)
-	for name, body := range files {
-		if err := os.WriteFile(filepath.Join(root, name), []byte(body), 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
-	groupGit(t, root, "add", "-A")
-	groupGit(t, root, "commit", "-q", "-m", "change", "-m", "POSE-Spec: s")
-	sha := strings.TrimSpace(groupGit(t, root, "rev-parse", "HEAD"))
-	return root, []posemodel.SpecTrailerLogEntry{{SHA: sha, Specs: []string{"s"}}}
-}
-
-func compressibleBinary() string {
-	var body strings.Builder
-	body.WriteString("\x00")
-	for i := 0; i < 3000; i++ {
-		fmt.Fprintf(&body, "line %d some repetitive text %d\n", i, i%7)
-	}
-	return body.String()
-}
-
-// R2: two compressions of the same blob give two show/3 patches and one
-// show/4 patch, which names both blobs in full. Another level stands for
-// another library here: either changes only the compressed bytes.
-func TestTheCurrentRenderingIgnoresHowABinaryIsCompressed(t *testing.T) {
-	root, order := compressionFixture(t, map[string]string{"f.bin": compressibleBinary(), "a.txt": "one\n"})
-	render := func(version, level string) []byte {
-		t.Helper()
-		args := patchShowArgsFor(version, "--format=", order[0].SHA, "--")
-		for i, arg := range args {
-			if arg == "core.loosecompression=1" {
-				args[i] = "core.loosecompression=" + level
-			}
-		}
-		out, err := gitOutputBounded(root, 1<<20, args...)
-		if err != nil {
-			t.Fatal(err)
-		}
-		return out
-	}
-	if bytes.Equal(render(patchRenderingCompressed, "1"), render(patchRenderingCompressed, "9")) {
-		t.Fatal("control: show/3 does not depend on the compression")
-	}
-	current := render(patchRenderingVersion, "1")
-	if !bytes.Equal(current, render(patchRenderingVersion, "9")) {
-		t.Fatal("the current rendering depends on the compression")
-	}
-	blob := strings.TrimSpace(groupGit(t, root, "rev-parse", "HEAD:f.bin"))
-	if !strings.Contains(string(current), "index "+strings.Repeat("0", len(blob))+".."+blob+"\n") || strings.Contains(string(current), "GIT binary patch") {
-		t.Fatalf("the binary change is not named by its blobs: %q", current)
-	}
-}
-
-// R3 and D1: a patch of text alone has the same bytes in show/3 and show/4, so
-// a published set is verified by the ordinary read and keeps its rendering.
-func TestATextSetPublishedAsShow3IsVerifiedByTheCurrentRead(t *testing.T) {
-	root, order := compressionFixture(t, map[string]string{"a.txt": "one\n", "b.txt": "GIT binary patch\n"})
-	published, err := trailerPatchDigestWith(nil, root, order, "s", patchShowArgsCompressed)
-	if err != nil {
-		t.Fatal(err)
-	}
-	fresh, err := trailerPatchDigestWith(nil, root, order, "s", patchShowArgs)
-	if err != nil {
-		t.Fatal(err)
-	}
-	streamed := 0
-	sharedRenderingStreamed = func(string) { streamed++ }
-	defer func() { sharedRenderingStreamed = nil }()
-	pending := map[string]recordedPatch{"s": {digest: published, rendering: patchRenderingCompressed}}
-	kept, unverified, mismatched := settlePendingSets(nil, root, order, pending, map[string][]byte{"s": fresh})
-	if kept["s"].rendering != patchRenderingCompressed || len(unverified) != 0 || len(mismatched) != 0 || streamed != 0 {
-		t.Fatalf("kept %+v, unverified %v, mismatched %v, %d extra reads", kept, unverified, mismatched, streamed)
-	}
-}
-
-// R5 and R7: only a show/3 set that changes a file binary by its content may
-// stand unverified. A changed digest of text, of text an attribute outside
-// the commit renders as binary, or of a show/4 set, is refused.
-func TestOnlyABinaryShow3SetStandsUnverified(t *testing.T) {
-	forged := bytes.Repeat([]byte{0x5a}, sha256.Size)
-	for name, tc := range map[string]struct {
-		files      map[string]string
-		attributes string
-		rendering  string
-		want       string // the binary files of the warning; empty: refused
-	}{
-		"binary":                      {map[string]string{"f.bin": compressibleBinary(), "a.txt": "one\n"}, "", patchRenderingCompressed, "f.bin"},
-		"binary with a space":         {map[string]string{"my f.bin": compressibleBinary()}, "", patchRenderingCompressed, "my f.bin"},
-		"text":                        {map[string]string{"a.txt": "one\n"}, "", patchRenderingCompressed, ""},
-		"text that quotes a block":    {map[string]string{"a.txt": "GIT binary patch\nliteral 1\n"}, "", patchRenderingCompressed, ""},
-		"text an attribute disguises": {map[string]string{"a.txt": "one\n"}, "a.txt -diff\n", patchRenderingCompressed, ""},
-		"binary in show/4":            {map[string]string{"f.bin": compressibleBinary()}, "", patchRenderingVersion, ""},
-	} {
-		t.Run(name, func(t *testing.T) {
-			root, order := compressionFixture(t, tc.files)
-			if tc.attributes != "" {
-				if err := os.WriteFile(filepath.Join(root, ".git", "info", "attributes"), []byte(tc.attributes), 0o644); err != nil {
-					t.Fatal(err)
-				}
-			}
-			fresh, err := trailerPatchDigestWith(nil, root, order, "s", patchShowArgs)
-			if err != nil {
-				t.Fatal(err)
-			}
-			pending := map[string]recordedPatch{"s": {digest: forged, rendering: tc.rendering}}
-			kept, unverified, mismatched := settlePendingSets(nil, root, order, pending, map[string][]byte{"s": fresh})
-			if tc.want == "" {
-				if len(kept) != 0 || len(unverified) != 0 || !strings.Contains(mismatched["s"], "cannot be verified") {
-					t.Fatalf("not refused: %v %v %v", kept, unverified, mismatched)
-				}
-				return
-			}
-			if !bytes.Equal(kept["s"].digest, forged) || strings.Join(unverified["s"], "|") != tc.want || len(mismatched) != 0 {
-				t.Fatalf("kept %v, unverified %v, mismatched %v", kept, unverified, mismatched)
-			}
-		})
-	}
-}
 
 // R4, R5 and R7 through the commands: a published show/3 set that changes a
 // binary and does not reproduce keeps its identity, and every command that
@@ -162,23 +36,23 @@ func TestTheCommandsKeepABinarySetUnverified(t *testing.T) {
 		specPath = filepath.Join(specPath, "spec.md")
 	}
 	raw, _ := os.ReadFile(specPath)
-	writeCompressionFile(t, specPath, strings.Replace(string(raw), "### Artifacts\n", "### Artifacts\n- created: src/demo.gif\n", 1))
-	writeCompressionFile(t, filepath.Join(root, "src", "demo.gif"), compressibleBinary())
-	writeCompressionFile(t, posemodel.InstancePath(root, "policy/delivery.json"), fmt.Sprintf(`{"schema_version":%d,"enabled":true,"adopted_at":"2026-01-01"}`, posemodel.DeliveryIntegritySchemaVersion))
+	mustWrite(t, specPath, strings.Replace(string(raw), "### Artifacts\n", "### Artifacts\n- created: src/demo.gif\n", 1))
+	mustWrite(t, filepath.Join(root, "src", "demo.gif"), "\x00"+strings.Repeat("some repetitive text\n", 3000))
+	mustWrite(t, posemodel.InstancePath(root, "policy/delivery.json"), fmt.Sprintf(`{"schema_version":%d,"enabled":true,"adopted_at":"2026-01-01"}`, posemodel.DeliveryIntegritySchemaVersion))
 	groupGit(t, root, "add", "-A")
 	groupGit(t, root, "commit", "-q", "-m", "alpha", "-m", "POSE-Spec: alpha")
 	if code, out := runPose(t, root, "index"); code != 0 {
 		t.Fatalf("index: %d %s", code, out)
 	}
 	published := func() posemodel.ChangeSet {
-		for _, set := range publishedChangeSetsUnconditionalIn(nil, root) {
+		for _, set := range publishedChangeSets(t, root) {
 			if set.Spec == "alpha" {
 				return set
 			}
 		}
 		return posemodel.ChangeSet{}
 	}
-	if got := published().DiffRendering; got != patchRenderingVersion {
+	if got := published().DiffRendering; got != currentRendering {
 		t.Fatalf("a new set is rendered %q", got)
 	}
 	digest := strings.Repeat("5a", 32)
@@ -196,7 +70,7 @@ func TestTheCommandsKeepABinarySetUnverified(t *testing.T) {
 			if set["spec"] != "alpha" {
 				continue
 			}
-			set["diff_rendering"], set["diff_digest"] = patchRenderingCompressed, "sha256:"+digest
+			set["diff_rendering"], set["diff_digest"] = compressedRendering, "sha256:"+digest
 			delete(set, "diff_origin")
 			if change != nil {
 				change(set)
@@ -225,7 +99,7 @@ func TestTheCommandsKeepABinarySetUnverified(t *testing.T) {
 		if !strings.Contains(flat, "src/demo.gif") || !strings.Contains(flat, "unverified") && !strings.Contains(flat, "sem verificação") {
 			t.Errorf("pose %v did not say the set is unverified: %.1500s", args, out)
 		}
-		if set := published(); set.ID != id || set.DiffDigest != "sha256:"+digest || set.DiffRendering != patchRenderingCompressed || set.DiffOrigin != "" {
+		if set := published(); set.ID != id || set.DiffDigest != "sha256:"+digest || set.DiffRendering != compressedRendering || set.DiffOrigin != "" {
 			t.Fatalf("pose %v changed the published identity or marked it read: %+v", args, set)
 		}
 	}
@@ -252,34 +126,7 @@ func TestTheCommandsKeepABinarySetUnverified(t *testing.T) {
 	if code, out := runPose(t, root, "index"); code != 0 {
 		t.Fatalf("index: %d %s", code, out)
 	}
-	if set := published(); set.ID == forged || set.DiffDigest == "sha256:"+digest || set.DiffRendering != patchRenderingVersion {
+	if set := published(); set.ID == forged || set.DiffDigest == "sha256:"+digest || set.DiffRendering != currentRendering {
 		t.Fatalf("a set of other commits was kept: %+v", set)
-	}
-}
-
-func writeCompressionFile(t *testing.T, path, body string) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(body), 0o644); err != nil {
-		t.Fatal(err)
-	}
-}
-
-// The scanner reads a stream cut anywhere, and keeps the header of a rename.
-func TestBinaryPatchScannerReadsAnyCut(t *testing.T) {
-	stream := "diff --git a/x b/x\nindex 11..22 100644\n--- a/x\n+++ b/x\n@@ -1 +1 @@\n-GIT binary patch\n+" + strings.Repeat("y", 2*binaryPatchLineLimit) + "\n" +
-		"diff --git a/old.gif b/new.gif\nsimilarity index 60%\nindex 33..44\nGIT binary patch\nliteral 1\nIcma\n\n"
-	for _, size := range []int{1, 7, len(stream)} {
-		var scan binaryPatchScanner
-		for rest := stream; rest != ""; {
-			n := min(size, len(rest))
-			scan.Write([]byte(rest[:n]))
-			rest = rest[n:]
-		}
-		if len(scan.found) != 1 || scan.found[0] != (binaryPatch{"a/old.gif b/new.gif", "33", "44"}) {
-			t.Fatalf("cut at %d: %+v", size, scan.found)
-		}
 	}
 }

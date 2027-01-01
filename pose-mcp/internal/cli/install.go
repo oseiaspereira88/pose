@@ -832,7 +832,7 @@ func recordHistoryBaseline(files posemodel.Files, root string) (string, bool) {
 	if value, _ := doc["history_baseline"].(string); value != "" {
 		return "", false
 	}
-	head, err := gitOutputBoundedIn(files, root, 4096, "rev-parse", "--verify", "-q", "HEAD^{commit}")
+	head, err := posemodel.DeliveryGit(files, root, 4096, "rev-parse", "--verify", "-q", "HEAD^{commit}")
 	if err != nil {
 		return "", false
 	}

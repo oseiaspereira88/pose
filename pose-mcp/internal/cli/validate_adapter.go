@@ -11,6 +11,7 @@ import (
 	"os/exec"
 
 	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	valcap "github.com/harne8/pose-mcp/internal/validate"
 	"github.com/harne8/pose-mcp/internal/version"
@@ -21,7 +22,7 @@ func validationCheckout(root string) valcap.Checkout {
 		Root: root, Metadata: posemodel.InstanceRel(root, "indexes/module-metadata.json"), Specs: posemodel.InstanceRel(root, "specs"),
 		Processes:      core.SystemProcesses(),
 		Git:            posemodel.RawGit,
-		Bounded:        func(limit int, args ...string) ([]byte, error) { return gitOutputBounded(root, limit, args...) },
+		Bounded:        func(limit int, args ...string) ([]byte, error) { return delivery.DirectOutput(root, limit, args...) },
 		Diff:           func(args ...string) ([]byte, error) { return posemodel.RawGitDiffReadOnly(root, args...) },
 		GitError:       posemodel.GitReadError,
 		Administrative: func(path string) bool { return posemodel.IsAdministrativePathAt(root, path) },

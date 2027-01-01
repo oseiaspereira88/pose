@@ -6,6 +6,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"io/fs"
 	"os"
 	slashpath "path"
@@ -65,38 +66,6 @@ type DeliveryProfile struct {
 	AnyEvidenceClasses      []string `json:"anyEvidenceClasses,omitempty"`
 }
 
-type DeliveryTarget struct {
-	Spec       string `json:"spec"`
-	Ref        string `json:"ref"`
-	Kind       string `json:"kind"`
-	ID         string `json:"id"`
-	Module     string `json:"module"`
-	Profile    string `json:"profile"`
-	Entrypoint string `json:"entrypoint"`
-}
-
-type DeliveryValidationResult struct {
-	ID               string            `json:"id"`
-	Module           string            `json:"module"`
-	Check            string            `json:"check"`
-	EvidenceClass    string            `json:"evidence_class"`
-	Severity         string            `json:"severity,omitempty"`
-	Outcome          string            `json:"outcome"`
-	GitHead          string            `json:"git_head,omitempty"`
-	GeneratedAt      string            `json:"generated_at,omitempty"`
-	ProvenanceDigest string            `json:"provenance_digest,omitempty"`
-	Report           string            `json:"report,omitempty"`
-	ScopeProvenance  map[string]string `json:"scope_provenance,omitempty"`
-	// MaterialProvenance binds the result to the material of each scope (ADR
-	// validation-evidence-binds-to-validated-material).
-	MaterialProvenance map[string]string `json:"material_provenance,omitempty"`
-	// Target and TargetSpec name the one delivery target a result observed —
-	// a delegated smoke run's — which it is evidence of and of no other
-	// (spec pose-delegated-verdict-destinations R2; review round 1, B03).
-	Target     string `json:"target,omitempty"`
-	TargetSpec string `json:"target_spec,omitempty"`
-}
-
 // resultCoversTarget reports whether result may be evidence of target: a
 // result that names a target covers that target of that spec only, and a
 // smoke result always names one.
@@ -105,16 +74,6 @@ func resultCoversTarget(result DeliveryValidationResult, target DeliveryTarget) 
 		return result.Target == target.Ref && result.TargetSpec == target.Spec
 	}
 	return true
-}
-
-type RoadmapCriterion struct {
-	ManualAssurance string   `json:"manual_assurance,omitempty"`
-	Roadmap         string   `json:"roadmap"`
-	ID              string   `json:"id"`
-	Refs            []string `json:"refs"`
-	Raw             string   `json:"raw"`
-	Passed          bool     `json:"passed"`
-	Reasons         []string `json:"reasons,omitempty"`
 }
 
 func LoadDeliveryPolicyIn(files Files, root string) (DeliveryPolicy, error) {
@@ -710,7 +669,7 @@ func ScopedDeliveryProvenanceDigest(graph DeliveryIntegrityGraph, spec string) s
 	raw, _ := json.Marshal(struct {
 		Claims []ArtifactClaim `json:"claims"`
 		Sets   []ChangeSet     `json:"change_sets"`
-	}{claims, withoutMaterialDigest(sets)})
+	}{claims, delivery.WithoutMaterialDigest(sets)})
 	sum := sha256.Sum256(raw)
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
@@ -761,8 +720,8 @@ func deliveryEvidenceCurrent(result DeliveryValidationResult, spec, status strin
 
 func finalizeExtendedDeliveryGraph(graph *DeliveryIntegrityGraph) {
 	sort.Slice(graph.Nodes, func(i, j int) bool { return graph.Nodes[i].ID < graph.Nodes[j].ID })
-	sort.Slice(graph.Edges, func(i, j int) bool { return edgeLess(graph.Edges[i], graph.Edges[j]) })
-	graph.Edges = dedupeSortedEdges(graph.Edges)
+	sort.Slice(graph.Edges, func(i, j int) bool { return delivery.EdgeLess(graph.Edges[i], graph.Edges[j]) })
+	graph.Edges = delivery.DedupeSortedEdges(graph.Edges)
 	sort.Slice(graph.Findings, func(i, j int) bool { return graph.Findings[i].ID < graph.Findings[j].ID })
 	sort.Slice(graph.Deliveries, func(i, j int) bool { return graph.Deliveries[i].Ref < graph.Deliveries[j].Ref })
 	sort.Slice(graph.ValidationResults, func(i, j int) bool { return graph.ValidationResults[i].ID < graph.ValidationResults[j].ID })
@@ -853,7 +812,7 @@ func matchingDeliveryRoot(path string, roots []DeliveryRoot) (DeliveryRoot, bool
 // the order they were found in is not something it can give back.
 func canonicalDeliveryPath(path []string) []string {
 	tail := len(path)
-	for tail > 0 && strings.HasPrefix(path[tail-1], validationResultPrefix) {
+	for tail > 0 && strings.HasPrefix(path[tail-1], delivery.ValidationResultPrefix) {
 		tail--
 	}
 	sort.Strings(path[tail:])

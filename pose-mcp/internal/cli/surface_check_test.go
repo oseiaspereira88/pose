@@ -42,11 +42,13 @@ func writeSurfaceResult(t *testing.T, root, provenance string, checks []checkRes
 
 func surfaceProvenance(t *testing.T, root string) string {
 	t.Helper()
-	specs, claims, sets, tracked, policy, err := collectArtifactGraphInputs(root)
+	files := posemodel.NativeFiles()
+	var op patchRead
+	_, collected, err := op.collect(files, root)
 	if err != nil {
 		t.Fatal(err)
 	}
-	return posemodel.BuildDeliveryIntegrity(specs, claims, sets, tracked, policy).ProvenanceDigest
+	return posemodel.DeclaredDeliveryGraph(files, root, collected, op.Repository).ProvenanceDigest
 }
 
 func TestSurfaceCheckRejectsGreenUnitEvidenceForUnreachableSurface(t *testing.T) {

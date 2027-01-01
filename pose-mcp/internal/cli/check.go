@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
+	"github.com/harne8/pose-mcp/internal/delivery"
 	"github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/release"
 	cfg "github.com/harne8/pose-mcp/internal/settings"
@@ -427,8 +428,8 @@ func (checker *nativeChecker) checkDeliveryContracts() {
 	// A show/2 change set that no longer renders its recorded digest keeps
 	// its identity; the drift is the known limit of that rendering (ADR
 	// patch-rendering-full-index).
-	for _, entry := range op.warnings() {
-		en, pt := patchRenderingDriftMessage(entry)
+	for _, entry := range op.Warnings() {
+		en, pt := delivery.PatchDriftMessage(entry)
 		message := checker.message("delivery contracts: "+en, "contratos de entrega: "+pt)
 		f := patchWarning(entry, message)
 		out := checker.renderer()
@@ -1899,21 +1900,21 @@ func sameDestination(a, b string) bool {
 func historyBaselineProblems(files pose.Files, root string, policy pose.ArtifactPolicy) []string {
 	var problems []string
 	ancestor := func(a, b string) bool {
-		_, err := gitOutputBoundedIn(files, root, 4096, "merge-base", "--is-ancestor", a, b)
+		_, err := pose.DeliveryGit(files, root, 4096, "merge-base", "--is-ancestor", a, b)
 		return err == nil
 	}
 	if policy.HistoryBaseline != "" && !ancestor(policy.HistoryBaseline, "HEAD") {
 		problems = append(problems, policy.HistoryBaseline+" is not an ancestor of HEAD")
 	}
 	rel := pose.InstanceRel(root, "policy/artifacts.json")
-	raw, err := gitOutputBoundedIn(files, root, 4<<20, "log", "--reverse", "--format=%H", "--", rel)
+	raw, err := pose.DeliveryGit(files, root, 4<<20, "log", "--reverse", "--format=%H", "--", rel)
 	if err != nil {
 		return append(problems, "the history of the artifact policy cannot be read")
 	}
 	type version struct{ baseline, approval, where string }
 	versions := []version{}
 	for _, sha := range strings.Fields(string(raw)) {
-		body, err := gitOutputBoundedIn(files, root, 1<<20, "show", sha+":"+rel)
+		body, err := pose.DeliveryGit(files, root, 1<<20, "show", sha+":"+rel)
 		if err != nil {
 			continue
 		}
