@@ -140,4 +140,4 @@ fornecida explicitamente, sem persistência oculta.
 `pose estimate` dá P50 e P85 para implementação e aceite. Diz o que mudou desde a previsão anterior e, com `--calibrate`, quanto as previsões passadas do mesmo escopo acertaram.
 
 ### Residual risk
-As amostras dependem das datas que sobreviveram no histórico, e o commit mais recente da spec data a implementação na falta de evento próprio. Neste repositório, a calibração de 2027-01-01 mostra previsões otimistas: 4 de 7 implementações dentro do P50 e 5 de 6 dentro do P85, e nenhum aceite dentro dos percentis, com as revisões separadas adiadas de propósito.
+As amostras dependem das datas que sobreviveram no histórico, e o último commit da spec antes da revisão data a implementação na falta de evento próprio. Neste repositório, a calibração de 2027-01-01 mostra previsões otimistas: 4 de 7 implementações dentro do P50 e 5 de 7 dentro do P85, e nenhum aceite dentro dos percentis, com as revisões separadas adiadas de propósito.
