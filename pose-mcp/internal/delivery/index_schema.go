@@ -275,6 +275,8 @@ func ExpandIndex(c IndexGraph) (DeliveryIntegrityGraph, error) {
 		g.ValidationResults = append(g.ValidationResults, expanded)
 	}
 
+	// An empty graph reads as it was written: lists, never null.
+	g.Nodes, g.Edges = []DeliveryIntegrityNode{}, []DeliveryIntegrityEdge{}
 	members := map[string][]string{}
 	for _, edge := range c.Edges {
 		if edge.Type == "contains" && strings.HasPrefix(edge.From, ValidationSetPrefix) {

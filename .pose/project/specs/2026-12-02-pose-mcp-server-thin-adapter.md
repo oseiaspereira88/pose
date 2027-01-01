@@ -55,6 +55,9 @@ O que não está nos requisitos abaixo.
 - modified: pose-mcp/internal/cli/common_operation_register.go
 - created: pose-mcp/internal/cli/mcp_adapter_parity_test.go
 - modified: pose-mcp/ARCHITECTURE.md
+- created: pose-mcp/internal/cli/mcp_route_parity_test.go
+- modified: pose-mcp/internal/delivery/index_schema.go
+- created: .pose/project/changelogs/unreleased/pose-mcp-server-thin-adapter.md
 
 ### Delivery targets
 - capability:mcp-server-thin-adapter module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
@@ -62,8 +65,22 @@ O que não está nos requisitos abaixo.
 ## 4. Tasks
 
 - [x] Completar a spec (artefatos, alvos de entrega, estratégia de validação) e iniciar
-- [ ] Implementar e testar
+- [x] Implementar e testar
 - [ ] Revisão e fechamento em lote
+
+## 5. Decisions
+
+### Decision D1
+- Basis: R3
+- Cada ferramenta anunciada tem uma única resposta: o teste que a compara com a CLI, ou o motivo de não haver comando. O teste lê o catálogo anunciado, então uma ferramenta nova sem resposta falha.
+
+### Decision D2
+- Basis: R3
+- Onde um canal envolve o documento em outro, compara-se a parte comum, nomeada no caso. Instantes e custos da chamada ficam fora; a ordem entre saída e erro de `check` também.
+
+### Decision D3
+- Basis: R3
+- A divergência encontrada é corrigida, e não registrada como exceção: um índice sem arestas é lido como foi escrito, com lista vazia. É a única mudança de saída desta spec.
 
 ## 6. Validation
 
@@ -72,6 +89,18 @@ O que não está nos requisitos abaixo.
 R1 inspeciona arquivos e executa testes HTTP, stdio e autenticação. R2 verifica ausência de registro aberto no código de produção, paridade das operações de leitura, concorrência, cancelamento e fallback. R3 compara consultas CLI e MCP em fixture e enumera lacunas por rota.
 
 ### Execution log
+
+- self-review: at=2027-01-01T21:10:24Z session=same passes=2 findings=2 fixed=2 stop=clean
+
+2027-01-01 · R3 completo. TestEveryMCPToolHasAParityAnswer cobre as 69 ferramentas
+anunciadas: 44 comparadas com a CLI e 25 com motivo declarado para não haver comando.
+TestMCPRouteParity acrescenta 22 casos sobre projetos de teste e
+TestMCPRefusalsAreTheCLIs compara seis recusas. Achado: `pose_delivery_integrity`
+devolvia `edges: null` para um índice sem arestas, e `surface-check --json` devolvia `[]`;
+corrigido em ExpandIndex. Segundo achado, no próprio teste: o índice da fixture não era o
+do motor, e a comparação passou a usar um projeto indexado. Passaram internal/delivery,
+internal/mcpserver e os testes de entrega e superfície de internal/cli.
+Suíte completa: pendente. Windows e macOS nativos não foram exercitados.
 
 2026-12-28 · Continuidade 13. TestActionOpenHTTPCLI compara a gravação de ações em raízes independentes, campos do pedido, efeitos e alvos. Uma categoria desconhecida produz erro sem persistência nos dois canais. Duas rodadas passaram junto com TestCommonReadsHTTPCLI. Outras mutações continuam pendentes. Evidências e limites em knowledge:pose-continuation-13.
 
@@ -99,7 +128,7 @@ têm testes próprios, sem paridade exaustiva do inventário de rotas.
 
 - R1 [satisfied] test:TestTokenAuthRejectsNoHeader
 - R2 [satisfied] test:TestMCPBoundReadParity test:TestCommonReadsHTTPCLI
-- R3 [deferred-integration: ampliar a matriz para todas as capacidades comuns] test:TestMCPBoundReadParity test:TestCommonReadsHTTPCLI
+- R3 [satisfied] test:TestEveryMCPToolHasAParityAnswer test:TestMCPRouteParity test:TestMCPRefusalsAreTheCLIs test:TestMCPBoundReadParity test:TestCommonReadsHTTPCLI
 
 ## 7. Final Report
 
