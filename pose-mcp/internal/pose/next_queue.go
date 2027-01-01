@@ -77,13 +77,12 @@ func invalidQueueLedger(dir *os.Root, name string) error {
 	return errors.New("invalid work reservation ledger " + filepath.Join(dir.Name(), name) + ": once no agent holds a reservation, remove it to start an empty one")
 }
 
-// specsInOtherWorktrees are the specs another worktree of the repository is
-// implementing, by the branch `pose specs worktree` makes for each. Their
-// status here is the one of before that work, so it cannot say they are taken.
-func specsInOtherWorktrees(files Files, root string) (map[string]bool, error) {
-	taken := map[string]bool{}
+// siblingWorktree is another worktree of the repository that is still there.
+type siblingWorktree struct{ path, branch string }
+
+func otherWorktrees(files Files, root string) ([]siblingWorktree, error) {
 	if enclosingGitEntry(root) == "" {
-		return taken, nil
+		return nil, nil
 	}
 	here, err := captureGovernanceGit(files, root, governanceProducerFromFiles(files, "next"), "rev-parse", "--show-toplevel")
 	if err != nil {
@@ -93,21 +92,66 @@ func specsInOtherWorktrees(files Files, root string) (map[string]bool, error) {
 	if err != nil {
 		return nil, err
 	}
+	var out []siblingWorktree
 	for _, record := range strings.Split(string(raw), "\x00\x00") {
-		var path, slug string
+		var w siblingWorktree
 		gone := false
 		for _, line := range strings.Split(record, "\x00") {
 			if p, ok := strings.CutPrefix(line, "worktree "); ok {
-				path = p
+				w.path = p
 			}
-			if b, ok := strings.CutPrefix(line, "branch refs/heads/spec/"); ok {
-				slug = b
+			if b, ok := strings.CutPrefix(line, "branch refs/heads/"); ok {
+				w.branch = b
 			}
-			gone = gone || line == "prunable" || strings.HasPrefix(line, "prunable ")
+			gone = gone || line == "bare" || line == "prunable" || strings.HasPrefix(line, "prunable ")
 		}
-		if slug != "" && !gone && filepath.Clean(path) != filepath.Clean(strings.TrimRight(string(here), "\r\n")) {
+		if w.path != "" && !gone && filepath.Clean(w.path) != filepath.Clean(strings.TrimRight(string(here), "\r\n")) {
+			out = append(out, w)
+		}
+	}
+	return out, nil
+}
+
+// specsInOtherWorktrees are the specs another worktree of the repository is
+// implementing, by the branch `pose specs worktree` makes for each. Their
+// status here is the one of before that work, so it cannot say they are taken.
+func specsInOtherWorktrees(files Files, root string) (map[string]bool, error) {
+	taken := map[string]bool{}
+	siblings, err := otherWorktrees(files, root)
+	for _, w := range siblings {
+		if slug, ok := strings.CutPrefix(w.branch, "spec/"); ok {
 			taken[slug] = true
 		}
 	}
-	return taken, nil
+	return taken, err
+}
+
+// reviewsInOtherWorktrees marks as busy the reviews running from another
+// worktree: each keeps its own run markers, and a review outlasts the
+// reservation that came before it. An unreadable marker refuses the answer, as
+// one of this checkout does.
+func reviewsInOtherWorktrees(files Files, root string, busy map[string]bool) error {
+	siblings, err := otherWorktrees(files, root)
+	if err != nil || len(siblings) == 0 {
+		return err
+	}
+	prefix, err := queueProjectPrefix(root)
+	if err != nil {
+		return err
+	}
+	for _, w := range siblings {
+		runs, lost, err := (DelegationActivity{Root: filepath.Join(w.path, filepath.FromSlash(prefix))}).ListDelegationActive()
+		if err == nil && len(lost) > 0 {
+			err = errors.New(lost[0])
+		}
+		if err != nil {
+			return fmt.Errorf("pose: reading the runs of worktree %s: %w", w.path, err)
+		}
+		for _, r := range runs {
+			if r.Purpose == ReviewBriefKindReview && r.Liveness != LockOwnerDead {
+				busy[r.Scope] = true
+			}
+		}
+	}
+	return nil
 }

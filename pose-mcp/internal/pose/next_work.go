@@ -238,6 +238,9 @@ func (s WorkPlanner) NextWork(query string) (NextWork, error) {
 	if err := s.busy(busy); err != nil {
 		return result, err
 	}
+	if err := reviewsInOtherWorktrees(s.files, s.root, busy); err != nil {
+		return result, err
+	}
 	var candidates []Spec
 	for _, sp := range specs {
 		if sp.Status != "in-progress" || busy["spec:"+sp.Slug] || !full[sp.Slug].Done {

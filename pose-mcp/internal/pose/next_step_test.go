@@ -290,3 +290,22 @@ func TestQueueClaimProcess(t *testing.T) {
 		t.Fatalf("%d processes claimed the same review", won)
 	}
 }
+
+// A review running in another worktree outlives its ten-minute reservation;
+// the queue still leaves it alone until the run ends.
+func TestNextWorkSeesAReviewRunningInAnotherWorktree(t *testing.T) {
+	s, _ := startFixture(t, true, tracedWorkBody)
+	other := linkedWorktree(t, s.Root, "elsewhere")
+	stop, _, err := markDelegationActive(other, ReviewRun{RunID: "run-1", AttemptID: "rat-1", Scope: "spec:work", Kind: ReviewBriefKindReview, Purpose: ReviewBriefKindReview, StartedAt: time.Now().UTC().Format(time.RFC3339Nano)}, func() {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := WorkFor(s).NextWork("review")
+	stop()
+	if err != nil || got.Action != "none" {
+		t.Fatal("offered a review that is running elsewhere", got, err)
+	}
+	if got, err := WorkFor(s).NextWork("review"); err != nil || got.Scope != "spec:work" {
+		t.Fatal("a run that ended still holds its review", got, err)
+	}
+}

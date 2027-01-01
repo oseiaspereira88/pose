@@ -102,6 +102,10 @@ R1 verifica prioridade, bloqueios e início transacional em repositório tempor�
 
 ### Execution log
 
+- self-review: at=2027-01-01T12:00:31Z session=same passes=2 findings=1 fixed=1 stop=clean
+
+2027-01-01 · Autorrevisão. A reserva expira em dez minutos e as marcas de execução são de cada checkout. Outro worktree voltava a oferecer uma revisão em curso. A fila agora lê as marcas dos demais worktrees. TestNextWorkSeesAReviewRunningInAnotherWorktree falha sem a correção.
+
 2027-01-01 · R1 e R2. Neste repositório, `pose next implementation` indicava pose-check-warnings-are-real, que só aguarda revisão. Agora indica pose-review-run-reaping-beyond-linux com R1, R2 e R4 em aberto. Na acumulação, o grupo é formado só com specs prontas. Antes, um membro em andamento segurava o grupo inteiro.
 
 2027-01-01 · R3 e R4. A ação sai do estado que o motor já calcula para o bundle, das tentativas e das conclusões. `validate` deixa de depender só do texto do log quando a revisão é consultada. TestNextWorkReviewLifecycle percorre validar, selar, revisar, corrigir e fechar sobre registros reais. TestNextWorkReviewSteps cobre run ativo, morto, concluído, recusado, interrompido e com falha. No modo adiado em lote, a spec pronta responde `await-batch`.
@@ -153,7 +157,7 @@ Os dois contratos foram corrigidos sem alterar as asserções.
 ### Requirement trace
 
 - R1 [satisfied] surface:next-work-queue evidence:integration test:TestNextWorkQueuesFollowTheTrace test:TestNextWorkProgress test:TestNextWorkExclusive test:TestNextWorkReservationLifetime test:TestNextWorkSkipsASpecOfAnotherWorktree
-- R2 [satisfied] test:TestNextWorkQueuesFollowTheTrace test:TestNextWorkAccumulatesWhatIsReady test:TestNextWorkReviewReservation test:TestNextWorkUnmarkedReservation test:TestNextWorkDispatchClaim test:TestNextWorkDispatchFlags test:TestQueueDispatchProcess
+- R2 [satisfied] test:TestNextWorkQueuesFollowTheTrace test:TestNextWorkAccumulatesWhatIsReady test:TestNextWorkSeesAReviewRunningInAnotherWorktree test:TestNextWorkReviewReservation test:TestNextWorkUnmarkedReservation test:TestNextWorkDispatchClaim test:TestNextWorkDispatchFlags test:TestQueueDispatchProcess
 - R3 [satisfied] test:TestNextWorkRead test:TestNextWorkValidationAndReport test:TestNextWorkSections test:TestNextWorkAccumulatesWhatIsReady
 - R4 [satisfied] test:TestNextWorkReviewLifecycle test:TestNextWorkReviewSteps test:TestNextWorkRemediation
 - R5 [satisfied] test:TestQueueClaimProcess test:TestNextWorkReservationsCrossWorktrees test:TestNextWorkConcurrentGroup test:TestNextWorkReservationLifetime test:TestNextWorkLedgerPerProject

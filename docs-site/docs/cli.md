@@ -848,7 +848,8 @@ kept in the common Git directory, so every worktree of the repository on this
 machine sees it and deleting the cache does not release it. Another clone or
 machine does not see it. An interrupted start may leave a reservation until
 expiry. The implementation queue also skips a spec whose `spec/slug` branch is
-checked out in another worktree. If the ledger is damaged, the error names the
+checked out in another worktree, and the review queue a review that is running
+from one. If the ledger is damaged, the error names the
 file to remove. The agent label conveys no authority. Dispatch still requires its own bundle,
 plan and attempt ledger. MCP exposes read-only `pose_next` and preview or
 apply through `pose_next_claim`.
