@@ -14,6 +14,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -406,7 +407,7 @@ func TestOnlyARefusedContinuationIsRetried(t *testing.T) {
 		for i := range events {
 			events[i].Version, events[i].Seq = posemodel.DelegationEventSchemaVersion, i+1
 		}
-		raw := posemodel.EncodeDelegationEvents(events)
+		raw := delegation.EncodeDelegationEvents(events)
 		path := filepath.Join(root, ".pose", "review-runs", run.RunID+".events.ndjson")
 		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
 			t.Fatal(err)

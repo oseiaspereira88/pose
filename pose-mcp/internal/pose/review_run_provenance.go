@@ -1,8 +1,6 @@
 package pose
 
 import (
-	"github.com/harne8/pose-mcp/internal/delegation"
-
 	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/base64"
@@ -18,6 +16,8 @@ import (
 	"regexp"
 	"strings"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 const reviewRunProofDir = ".pose/review-run-proofs"
@@ -28,42 +28,6 @@ const ReviewRunMachineAttested = "machine-attested"
 // of the transcript bytes retained as evidence.
 const reviewExecutableMaxBytes int64 = 512 * 1024 * 1024
 
-// ModelIdentity is explicitly declared by the executor's protected policy.
-// Signing authenticates that declaration, never an independent vendor receipt.
-type ModelIdentity struct {
-	Principal string `json:"principal"`
-	Execution string `json:"execution,omitempty"`
-	Vendor    string `json:"vendor"`
-	Model     string `json:"model"`
-}
-type ReviewRunProvenancePolicy struct {
-	Trust          string        `json:"trust"`
-	Implementation ModelIdentity `json:"implementation"`
-}
-type ReviewRunProvenance struct {
-	ExecutionState        string        `json:"execution_state"`
-	PlannedWireDigest     string        `json:"planned_wire_digest"`
-	WireBytes             int64         `json:"wire_bytes"`
-	WireComplete          bool          `json:"wire_complete"`
-	SchemaVersion         int           `json:"schema_version"`
-	Project               string        `json:"project"`
-	Audience              string        `json:"audience"`
-	WorktreeDigest        string        `json:"worktree_digest"`
-	Trust                 string        `json:"trust"`
-	Implementation        ModelIdentity `json:"implementation"`
-	Reviewer              ModelIdentity `json:"reviewer"`
-	ConfigDigest          string        `json:"config_digest"`
-	CommandTemplateDigest string        `json:"command_template_digest"`
-	ArgvDigest            string        `json:"argv_digest"`
-	ExecutableDigest      string        `json:"executable_digest"`
-	TemplateVersion       string        `json:"template_version"`
-	WireDigest            string        `json:"wire_digest"`
-	NotesDigest           string        `json:"notes_digest"`
-	RawTranscriptDigest   string        `json:"raw_transcript_digest"`
-	RawOutputDigest       string        `json:"raw_output_digest"`
-	OutputSource          string        `json:"output_source"`
-	OutputComplete        bool          `json:"output_complete"`
-}
 type ReviewRunReference struct {
 	RunID   string `json:"run_id"`
 	ProofID string `json:"proof_id"`
@@ -105,25 +69,6 @@ type ReviewRunAssurance struct {
 	ImplementationSource string `json:"implementation_source,omitempty"`
 }
 
-var runIdentityComponent = regexp.MustCompile(`^[a-z0-9][a-z0-9._:/@+\-]{0,255}$`)
-
-func normalizeModelIdentity(id ModelIdentity) (ModelIdentity, error) {
-	id.Vendor = strings.ToLower(strings.TrimSpace(id.Vendor))
-	id.Model = strings.ToLower(strings.TrimSpace(id.Model))
-	if !validReviewPrincipal(id.Principal) || strings.TrimSpace(id.Principal) != id.Principal {
-		return id, fmt.Errorf("provenance principal must be explicit")
-	}
-	for _, value := range []string{id.Vendor, id.Model} {
-		if !runIdentityComponent.MatchString(value) || value == "unknown" || value == "unspecified" || value == "default" {
-			return id, fmt.Errorf("provenance vendor/model baseline is unknown or malformed")
-		}
-	}
-	if id.Execution != "" && (len(id.Execution) > 256 || strings.TrimSpace(id.Execution) != id.Execution || strings.ContainsAny(id.Execution, "\r\n\x00")) {
-		return id, fmt.Errorf("invalid implementation execution")
-	}
-	return id, nil
-}
-
 // runImplementationIdentity is the implementation a run of bundle is compared
 // with: the identity the bundle sealed, or for a bundle sealed before it
 // recorded one, the policy's declaration (spec pose-delegation-routing R4).
@@ -139,7 +84,7 @@ func runImplementationIdentity(bundle ReviewBundle, policy *ReviewRunProvenanceP
 	if policy == nil {
 		return ModelIdentity{}, fmt.Errorf("provenance implementation is missing")
 	}
-	return normalizeModelIdentity(policy.Implementation)
+	return delegation.NormalizeModelIdentity(policy.Implementation)
 }
 
 func knownIdentityPart(v string) bool {
@@ -147,38 +92,11 @@ func knownIdentityPart(v string) bool {
 	return v != "" && v != ImplementationUnknown
 }
 
-func validateRunProvenancePolicy(policy ReviewersPolicy) error {
-	if policy.Provenance == nil {
-		return nil
-	}
-	if policy.Provenance.Trust != "executor-attested" {
-		return fmt.Errorf("provenance requires explicit executor-attested trust")
-	}
-	// The implementation is read from here only for bundles sealed before
-	// they recorded it (spec pose-delegation-routing R4); a policy for later
-	// bundles may omit it, but one that declares it declares it whole.
-	if policy.Provenance.Implementation != (ModelIdentity{}) {
-		id, e := normalizeModelIdentity(policy.Provenance.Implementation)
-		if e != nil {
-			return e
-		}
-		if id.Execution == "" {
-			return fmt.Errorf("provenance needs implementation execution")
-		}
-	}
-	for name, adapter := range policy.Adapters {
-		reviewer, e := normalizeModelIdentity(ModelIdentity{Principal: adapter.Executor, Vendor: adapter.Vendor, Model: adapter.Model})
-		if e != nil || !strings.HasPrefix(reviewer.Principal, "agent:") {
-			return fmt.Errorf("adapter %s needs an explicit agent executor and known vendor/model", name)
-		}
-	}
-	return nil
-}
 func prepareRunProvenance(projectRoot string, sourceFS Files, plan DispatchPlan, policy ReviewersPolicy) (*ReviewRunProvenance, error) {
 	if policy.Provenance == nil {
 		return nil, nil
 	}
-	if e := validateRunProvenancePolicy(policy); e != nil {
+	if e := delegation.ValidateRunProvenancePolicy(policy); e != nil {
 		return nil, e
 	}
 	review, _, e := loadReviewPolicy(projectRoot, sourceFS)
@@ -195,13 +113,13 @@ func prepareRunProvenance(projectRoot string, sourceFS Files, plan DispatchPlan,
 	if e != nil {
 		return nil, e
 	}
-	reviewer, e := normalizeModelIdentity(ModelIdentity{Principal: plan.Config.Executor, Vendor: plan.Config.Vendor, Model: plan.Config.Model})
+	reviewer, e := delegation.NormalizeModelIdentity(ModelIdentity{Principal: plan.Config.Executor, Vendor: plan.Config.Vendor, Model: plan.Config.Model})
 	if e != nil {
 		return nil, e
 	}
 	raw, _ := json.Marshal(plan.Config)
 	command := plan.Config.Command
-	if plan.predecessor != nil && !plan.handoff || plan.thread.continued() {
+	if plan.predecessor != nil && !plan.handoff || plan.thread.Continued() {
 		command = plan.Config.Resume.Command
 	}
 	argv, _ := json.Marshal(command)
@@ -513,8 +431,8 @@ func (s RunProvenance) verifyRunProof(proof ReviewRunProof, run ReviewRun, now t
 	if e != nil || implementation != p.Implementation || config.Provenance.Trust != p.Trust {
 		return fail("implementation baseline differs or is unknown")
 	}
-	reviewer, e := normalizeModelIdentity(ModelIdentity{Principal: adapter.Executor, Vendor: adapter.Vendor, Model: adapter.Model})
-	recorded, recordErr := normalizeModelIdentity(ModelIdentity{Principal: p.Reviewer.Principal, Vendor: run.Vendor, Model: run.Model})
+	reviewer, e := delegation.NormalizeModelIdentity(ModelIdentity{Principal: adapter.Executor, Vendor: adapter.Vendor, Model: adapter.Model})
+	recorded, recordErr := delegation.NormalizeModelIdentity(ModelIdentity{Principal: p.Reviewer.Principal, Vendor: run.Vendor, Model: run.Model})
 	if e != nil || recordErr != nil || recorded != reviewer || reviewer != p.Reviewer {
 		return fail("reviewer identity differs or is unknown")
 	}
@@ -524,7 +442,7 @@ func (s RunProvenance) verifyRunProof(proof ReviewRunProof, run ReviewRun, now t
 	// audience, the sealed bundle and the brief it binds are the same there
 	// (spec pose-delegated-review-action-fulfillment R3, R9; the amendment
 	// of 2026-10-28 to the delegation ADR).
-	if !validProofDigest(p.WorktreeDigest) {
+	if !delegation.ValidProofDigest(p.WorktreeDigest) {
 		return fail("the origin worktree of the run is not recorded")
 	}
 	brief, e := renderRunBriefMatching(s.render, run)
@@ -564,7 +482,7 @@ func (s RunProvenance) verifyRunProof(proof ReviewRunProof, run ReviewRun, now t
 		return fail("brief/template/notes/transmitted bytes differ")
 	}
 	command := adapter.Command
-	if run.Resumes != "" || run.Thread.continued() {
+	if run.Resumes != "" || run.Thread.Continued() {
 		if adapter.Resume == nil {
 			return fail("resume configuration missing")
 		}
@@ -579,7 +497,7 @@ func (s RunProvenance) verifyRunProof(proof ReviewRunProof, run ReviewRun, now t
 	}
 	switch p.ExecutionState {
 	case "started":
-		if !validProofDigest(p.ArgvDigest) || !validProofDigest(p.ExecutableDigest) || !validProofDigest(p.RawTranscriptDigest) || !validProofDigest(p.RawOutputDigest) {
+		if !delegation.ValidProofDigest(p.ArgvDigest) || !delegation.ValidProofDigest(p.ExecutableDigest) || !delegation.ValidProofDigest(p.RawTranscriptDigest) || !delegation.ValidProofDigest(p.RawOutputDigest) {
 			return fail("execution or original-byte digests missing")
 		}
 		if p.WireDigest != digestBytes([]byte(brief.Text)[:int(p.WireBytes)]) {
@@ -663,16 +581,16 @@ func (s RunProvenance) verifyRunProofAsSealed(proof ReviewRunProof, run ReviewRu
 	if e != nil {
 		return fail("the reviewed bundle cannot be read")
 	}
-	recorded, recordErr := normalizeModelIdentity(ModelIdentity{Principal: p.Reviewer.Principal, Vendor: run.Vendor, Model: run.Model})
+	recorded, recordErr := delegation.NormalizeModelIdentity(ModelIdentity{Principal: p.Reviewer.Principal, Vendor: run.Vendor, Model: run.Model})
 	if recordErr != nil || recorded != p.Reviewer {
 		return fail("reviewer identity differs or is unknown")
 	}
-	if !validProofDigest(p.WorktreeDigest) {
+	if !delegation.ValidProofDigest(p.WorktreeDigest) {
 		return fail("the origin worktree of the run is not recorded")
 	}
 	switch p.ExecutionState {
 	case "started":
-		if !validProofDigest(p.ArgvDigest) || !validProofDigest(p.ExecutableDigest) || !validProofDigest(p.RawTranscriptDigest) || !validProofDigest(p.RawOutputDigest) {
+		if !delegation.ValidProofDigest(p.ArgvDigest) || !delegation.ValidProofDigest(p.ExecutableDigest) || !delegation.ValidProofDigest(p.RawTranscriptDigest) || !delegation.ValidProofDigest(p.RawOutputDigest) {
 			return fail("execution or original-byte digests missing")
 		}
 		if p.WireComplete && (p.WireBytes < 0 || p.WireDigest != p.PlannedWireDigest) {
@@ -729,10 +647,6 @@ func (s RunProvenance) VerifyReviewRunProofForReading(id, proofID string) (Revie
 		assurance.ReviewerLevel = runLevelAgainstSeal(bundle, run, assurance)
 	}
 	return assurance, e
-}
-
-func validProofDigest(value string) bool {
-	return regexp.MustCompile(`^sha256:[0-9a-f]{64}$`).MatchString(value)
 }
 
 // errReviewRunHistoryIncomplete is a run history that could not be read whole.
@@ -903,12 +817,12 @@ func (s reviewAttemptLedger) provenanceAttemptLineage(run ReviewRun, runs []Revi
 	}
 	current := run
 	seen := map[string]bool{}
-	for current.continues() != "" {
+	for current.Continues() != "" {
 		if seen[current.RunID] {
 			return fmt.Errorf("cyclic provenance continuation")
 		}
 		seen[current.RunID] = true
-		parent, ok := byID[current.continues()]
+		parent, ok := byID[current.Continues()]
 		if !ok || parent.AttemptID != run.AttemptID {
 			return fmt.Errorf("provenance predecessor missing or foreign")
 		}

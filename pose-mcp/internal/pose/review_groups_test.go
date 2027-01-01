@@ -8,6 +8,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // Spec pose-review-groups-share-a-session R3: a group member's first round
@@ -121,7 +123,7 @@ func TestReviewGroupHandoffAndSection(t *testing.T) {
 	continuationRound(&resumed, prior, false)
 	// A cross-scope continuation is refused before a resume reaches the
 	// agent (D16), so the resume plan adds no group section (review round 24).
-	if !resumed.thread.continued() || resumed.groupSection != "" || resumed.Brief.Text != "brief" {
+	if !resumed.thread.Continued() || resumed.groupSection != "" || resumed.Brief.Text != "brief" {
 		t.Fatalf("a resume plan added a group section: %q", resumed.Brief.Text)
 	}
 	if reviewGroupSection("g1", &ReviewThread{Mode: ReviewThreadNew}, 1) != "" || reviewGroupSection("", prior.Thread, 1) != "" || reviewGroupSection("g1", prior.Thread, 2) == "" {
@@ -180,7 +182,7 @@ func TestReviewGroupIdentityAndLaunch(t *testing.T) {
 	if with.RunID != without.RunID || with.Group != "g1" {
 		t.Fatalf("the group changed the run id: %s %s", with.RunID, without.RunID)
 	}
-	if !reviewRunLaunched(ReviewRun{ExitCode: -1}) || !reviewRunLaunched(ReviewRun{ExitCode: 1}) || reviewRunLaunched(ReviewRun{ExitCode: 0, Provenance: &ReviewRunProvenance{ExecutionState: "not-started"}}) {
+	if !delegation.ReviewRunLaunched(ReviewRun{ExitCode: -1}) || !delegation.ReviewRunLaunched(ReviewRun{ExitCode: 1}) || delegation.ReviewRunLaunched(ReviewRun{ExitCode: 0, Provenance: &ReviewRunProvenance{ExecutionState: "not-started"}}) {
 		t.Fatal("launch classification")
 	}
 }
@@ -244,7 +246,7 @@ func TestReleasedRunKeepsItsContinuation(t *testing.T) {
 	reserved := DelegatedReviewAttempt{AttemptID: "rat-x", Scope: "spec:b", BundleID: "rvb-b", Adapter: "sol", ReservedAt: "2026-12-03T00:00:00Z"}
 	marker := &DelegationActiveRun{Purpose: DelegationPurposeReview, Round: 1, StartedAt: "2026-12-03T00:00:01Z", StalledAt: "2026-12-03T00:10:00Z", ContinuesFrom: "rrn-0123456789abcdef", Group: "g1"}
 	run := abandonmentRun(reserved, marker)
-	if run.Group != "g1" || !run.Thread.continued() || run.Thread.From != "rrn-0123456789abcdef" || !reviewRunLaunched(run) {
+	if run.Group != "g1" || !run.Thread.Continued() || run.Thread.From != "rrn-0123456789abcdef" || !delegation.ReviewRunLaunched(run) {
 		t.Fatalf("the released run lost its continuation: %+v %+v", run.Thread, run)
 	}
 	if plain := abandonmentRun(reserved, &DelegationActiveRun{Purpose: DelegationPurposeReview, StalledAt: "x"}); plain.Thread != nil {

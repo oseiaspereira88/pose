@@ -3,6 +3,8 @@ package pose
 import (
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // Batch round 14 of pose-codex-limit-reset-is-read, N3 and N4: the reset is
@@ -29,28 +31,28 @@ func TestTheResetClockIsReadExactly(t *testing.T) {
 		{"try again at 0:30 PM", false, time.Time{}},
 		{"try again at 12:75 PM", false, time.Time{}},
 	} {
-		got, ok := retryAtFromText(c.text, now)
+		got, ok := delegation.RetryAtFromText(c.text, now)
 		if ok != c.ok || (ok && !got.Equal(c.want)) {
 			t.Errorf("%q: got %v %v, want %v %v", c.text, got, ok, c.want, c.ok)
 		}
 	}
 	// Spring forward: 2:30 AM does not exist on 2027-03-14 in New York.
 	before := time.Date(2027, 3, 14, 0, 0, 0, 0, ny)
-	if got, ok := retryAtFromText("try again at Mar 14, 2027 2:30 AM", before); ok {
+	if got, ok := delegation.RetryAtFromText("try again at Mar 14, 2027 2:30 AM", before); ok {
 		t.Fatalf("a nonexistent dated time was coerced to %v", got)
 	}
-	if got, ok := retryAtFromText("try again at 2:30 AM", before); !ok || got.Day() != 15 || got.Hour() != 2 || got.Minute() != 30 {
+	if got, ok := delegation.RetryAtFromText("try again at 2:30 AM", before); !ok || got.Day() != 15 || got.Hour() != 2 || got.Minute() != 30 {
 		t.Fatalf("a nonexistent bare time is not the next real one: %v %v", got, ok)
 	}
 	// Fall back: 1:30 AM occurs twice on 2026-11-01; after the first, the
 	// second is the next occurrence, the same day.
 	first := time.Date(2026, 11, 1, 1, 30, 0, 0, ny)
-	occurrences := localOccurrences(2026, 11, 1, 1, 30, ny)
+	occurrences := delegation.LocalOccurrences(2026, 11, 1, 1, 30, ny)
 	if len(occurrences) != 2 {
 		t.Fatalf("a repeated time has %d occurrences", len(occurrences))
 	}
 	after := occurrences[0].Add(time.Minute)
-	got, ok := retryAtFromText("try again at 1:30 AM", after)
+	got, ok := delegation.RetryAtFromText("try again at 1:30 AM", after)
 	if !ok || !got.Equal(occurrences[1]) {
 		t.Fatalf("the second occurrence of a repeated time was skipped: %v %v (first %v)", got, ok, first)
 	}

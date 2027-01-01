@@ -14,9 +14,9 @@ import (
 const (
 	DelegationReasonRerunWithoutReason = "rerun-without-reason"
 	DelegationReasonBudgetExhausted    = "budget-exhausted"
-	DelegationReasonContainment        = "containment-incompatible"
-	DelegationReasonAgentUnavailable   = "agent-unavailable"
-	DelegationReasonNoAgent            = "no-agent"
+
+	DelegationReasonAgentUnavailable = "agent-unavailable"
+	DelegationReasonNoAgent          = "no-agent"
 )
 
 // DelegateRootEnv names the project root a `pose delegate` process runs in
@@ -49,22 +49,6 @@ func IsSealedCheckout(root string) bool {
 		return filepath.Clean(p)
 	}
 	return resolve(sealed) == resolve(root)
-}
-
-// DelegationRefusal is a refusal with its reason code.
-type DelegationRefusal struct {
-	Code string
-	Err  error
-}
-
-func (r *DelegationRefusal) Error() string { return r.Err.Error() }
-func (r *DelegationRefusal) Unwrap() error { return r.Err }
-
-func refusal(code string, err error) error {
-	if err == nil {
-		return nil
-	}
-	return &DelegationRefusal{Code: code, Err: err}
 }
 
 // DelegationReasonCode is the reason code of err, or "" when it is not a

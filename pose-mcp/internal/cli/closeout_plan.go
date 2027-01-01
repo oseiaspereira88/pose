@@ -374,7 +374,7 @@ func observePublishedResults(root, resultsPath string, before resultsSnapshot, s
 // with the typed cause, and stderr the human line (spec
 // pose-cli-mcp-operation-results R2).
 func writeOperationFailure(stdout, stderr io.Writer, operation, scope, cause, message string) int {
-	result := posemodel.NewOperationResult(operation, scope)
+	result := core.NewOperationResult(operation, scope)
 	result.Fail(posemodel.OutcomeFailed, "", cause, message)
 	render(io.Discard, stderr).Failure(message)
 	if writeJSON(stdout, result) != 0 {
@@ -506,7 +506,7 @@ func applyClosePlanWith(root string, store posemodel.ProjectRead, ref, mode, dig
 	// and publishes no checkpoint or lifecycle transition.
 	if plan, err := posemodel.CloseoutPlans(store).PlanCloseout(ref); err == nil && plan.LifecycleDone && readOnly {
 		if err := hook.before(root); err != nil {
-			result := posemodel.NewOperationResult("close."+mode, ref)
+			result := core.NewOperationResult("close."+mode, ref)
 			result.Fail(posemodel.OutcomeFailed, "", "commit-baseline", err.Error()+"; nothing was run")
 			return result
 		}
@@ -524,7 +524,7 @@ func applyClosePlanWith(root string, store posemodel.ProjectRead, ref, mode, dig
 			// the way the plan asked (N505).
 			if digest != "" {
 				if plan, perr := posemodel.CloseoutPlans(guarded).PlanCloseout(ref); perr != nil || plan.Digest != digest {
-					result = posemodel.NewOperationResult("close."+mode, ref)
+					result = core.NewOperationResult("close."+mode, ref)
 					current := ""
 					if perr == nil {
 						current = plan.Digest
@@ -536,7 +536,7 @@ func applyClosePlanWith(root string, store posemodel.ProjectRead, ref, mode, dig
 			}
 			commit, rerr := hook.records(guarded.Root, posemodel.Specs(guarded).Get, posemodel.CloseoutPlans(guarded))
 			if rerr != nil {
-				result = posemodel.NewOperationResult("close."+mode, ref)
+				result = core.NewOperationResult("close."+mode, ref)
 				// A commit that landed before a later step failed is in
 				// history: the result says so and carries it (batch round
 				// 30, C11Report).
@@ -558,7 +558,7 @@ func applyClosePlanWith(root string, store posemodel.ProjectRead, ref, mode, dig
 		}
 		recordsEffects := result.Effects
 		if err := hook.before(guarded.Root); err != nil {
-			result = posemodel.NewOperationResult("close."+mode, ref)
+			result = core.NewOperationResult("close."+mode, ref)
 			result.Effects = recordsEffects
 			result.Fail(posemodel.OutcomeFailed, "", "commit-baseline", err.Error()+"; the spec was not transitioned")
 			return nil
@@ -573,7 +573,7 @@ func applyClosePlanWith(root string, store posemodel.ProjectRead, ref, mode, dig
 		return result
 	}
 	if err != nil {
-		result = posemodel.NewOperationResult("close."+mode, ref)
+		result = core.NewOperationResult("close."+mode, ref)
 		result.Fail(posemodel.OutcomeConflict, "guard", "governance-write-guard", err.Error())
 		result.NextAction = "retry after the root's current governance writer has finished"
 	}
@@ -613,7 +613,7 @@ func stopOnUnstableInputs(checkpoints posemodel.CheckpointService, ref, resume s
 }
 
 func applyClosePlanGuarded(root string, store posemodel.ProjectRead, ref, mode, digest, reviewer string, skipEvidence bool) posemodel.OperationResult {
-	result := posemodel.NewOperationResult("close."+mode, ref)
+	result := core.NewOperationResult("close."+mode, ref)
 	resume := "`pose close " + ref + " --resume`"
 	data := &closeApplyData{}
 	result.Data = data

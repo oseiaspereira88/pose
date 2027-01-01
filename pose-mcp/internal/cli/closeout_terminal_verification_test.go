@@ -1,5 +1,7 @@
 package cli
 
+import "github.com/harne8/pose-mcp/internal/core"
+
 import (
 	"bytes"
 	"encoding/json"
@@ -93,7 +95,7 @@ func TestTerminalVerificationNoopDoesNotConfirmTransitionEffect(t *testing.T) {
 	}
 	out.Reset()
 	errOut.Reset()
-	result := pose.NewOperationResult("close.apply", "spec:bundle")
+	result := core.NewOperationResult("close.apply", "spec:bundle")
 	result.Outcome = pose.OutcomeCompleted
 	renderClosePlanResult(render(&out, &errOut), result)
 	if strings.Contains(out.String(), "result=closed") || !strings.Contains(out.String(), "no lifecycle transition was executed by this call") {

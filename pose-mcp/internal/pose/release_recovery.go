@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/core"
+
 import (
 	relcap "github.com/harne8/pose-mcp/internal/release"
 
@@ -48,7 +50,7 @@ func releaseRead(projectRoot string, sourceFS Files, path string) ([]byte, error
 	return readBoundedRegularIn(sourceFS, path, 64<<20)
 }
 func releaseResult(op, v string, s ReleaseWriter, fn func(ReleaseWriter, *OperationResult) error) OperationResult {
-	r := NewOperationResult(op, v)
+	r := core.NewOperationResult(op, v)
 	r.Step = "preflight"
 	err := ValidateReleaseVersion(v)
 	if err == nil {
@@ -430,7 +432,7 @@ type releaseFreezer func(result *OperationResult, version string, allow bool, ex
 // Inspect an interrupted operation without acquiring a writer lease or advancing it.
 func releaseRecoveryStatus(projectRoot string, sourceFS Files, freeze releaseFreezer, v string) *OperationResult {
 	path := filepath.Join(InstancePath(projectRoot, "releases"), ".prepare-"+v+".json")
-	r := NewOperationResult("release.prepare", v)
+	r := core.NewOperationResult("release.prepare", v)
 	var in releaseIntent
 	raw, err := releaseRead(projectRoot, sourceFS, path)
 	if err == nil {

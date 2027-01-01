@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // Delegated review as an action request (spec
 // pose-delegated-review-action-fulfillment).
 //
@@ -133,7 +135,7 @@ func (s DelegationService) PrepareDelegatedReviewMaterial(target, purpose, notes
 	if purpose != DelegationPurposeReview && purpose != DelegationPurposeAdjudicate && purpose != DelegationPurposeSmoke {
 		return ActionReviewRequest{}, fmt.Errorf("pose: a delegated-review request is for review, adjudicate or smoke, not %s", purpose)
 	}
-	brief, _, err := s.brief(target, DelegationKindForPurpose(purpose), notes)
+	brief, _, err := s.brief(target, delegation.DelegationKindForPurpose(purpose), notes)
 	if err != nil {
 		return ActionReviewRequest{}, err
 	}
@@ -240,7 +242,7 @@ func (s FulfillmentService) verifyFulfillment(r ActionRequest, runID, runner, ch
 		return fail("the run cannot be read: %v", err)
 	}
 	switch {
-	case run.Kind != DelegationKindForPurpose(m.Purpose):
+	case run.Kind != delegation.DelegationKindForPurpose(m.Purpose):
 		return fail("run %s is a %s run; the request asks for %s", run.RunID, run.Kind, m.Purpose)
 	case run.BundleID != m.BundleID || run.BundleDigest != m.BundleDigest || run.Scope != m.Scope:
 		return fail("run %s is of another bundle or scope", run.RunID)
@@ -327,7 +329,7 @@ func (s fulfillmentHistory) verifyRecordedFulfillment(r ActionRequest, f ActionF
 		return err
 	}
 	switch {
-	case run.Kind != DelegationKindForPurpose(m.Purpose) || run.BundleID != m.BundleID || run.BundleDigest != m.BundleDigest || run.BriefDigest != m.BriefDigest:
+	case run.Kind != delegation.DelegationKindForPurpose(m.Purpose) || run.BundleID != m.BundleID || run.BundleDigest != m.BundleDigest || run.BriefDigest != m.BriefDigest:
 		return errors.New("the run is not of the request's brief and bundle")
 	case len(m.Agents) > 0 && !slices.Contains(m.Agents, run.Adapter):
 		return errors.New("the run's agent is not one the request accepts")

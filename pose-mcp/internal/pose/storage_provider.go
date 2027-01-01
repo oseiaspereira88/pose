@@ -12,6 +12,8 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // Read below the decoder. The caller owns the checked descriptor and any
@@ -506,7 +508,7 @@ func SealedBundleInventory(project, revision, root string, records map[string][]
 		if _, ok := reviewInstant(b.SealedAt); !ok || b.State != "sealed" || b.BundleID != record.ID || !validReviewBundleID(b.BundleID) || len(b.Payload.Children) > edges {
 			return zero, ErrEvidenceCorrupt
 		}
-		if impl := b.Payload.Implementation; impl != nil && validateBundleImplementation(*impl) != nil {
+		if impl := b.Payload.Implementation; impl != nil && delegation.ValidateBundleImplementation(*impl) != nil {
 			return zero, ErrEvidenceCorrupt
 		}
 		edges -= len(b.Payload.Children)

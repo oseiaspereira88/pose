@@ -1,5 +1,7 @@
 package cli
 
+import "github.com/harne8/pose-mcp/internal/core"
+
 import (
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 
@@ -325,7 +327,7 @@ func TestACommitWithoutTheTransitionIsNotAPublication(t *testing.T) {
 		t.Fatal("the fixture's transition is not pending")
 	}
 	before := map[string]string{rel: closeoutFileDigest(root, rel)}
-	result := posemodel.NewOperationResult("close.apply", "spec:bundle")
+	result := core.NewOperationResult("close.apply", "spec:bundle")
 	result.Outcome = posemodel.OutcomeAlreadySatisfied
 	note := commitCloseout(root, "spec:bundle", before, true, &result)
 	if !strings.HasPrefix(note, "not committed") {

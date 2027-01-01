@@ -5,7 +5,6 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
-	specapi "github.com/harne8/pose-mcp/internal/specs"
 	"os"
 	"path/filepath"
 	"runtime"
@@ -13,6 +12,9 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
 // ObligationQuery filters the projection. Every field is optional; an empty
@@ -151,7 +153,7 @@ const ObligationReportSchemaVersion = 1
 
 // ProjectObligations aggregates obligations read-only. It changes no file.
 func (s ObligationReader) ProjectObligations(q ObligationQuery) (ObligationReport, error) {
-	if q.Holder != "" && (!validReviewPrincipal(q.Holder) || strings.ContainsAny(q.Holder, "* \t") || q.Actor != "") {
+	if q.Holder != "" && (!delegation.ValidReviewPrincipal(q.Holder) || strings.ContainsAny(q.Holder, "* \t") || q.Actor != "") {
 		return ObligationReport{}, fmt.Errorf("holder requires one concrete principal and excludes actor")
 	}
 	return s.projectObligationsAttempt(q, 0)

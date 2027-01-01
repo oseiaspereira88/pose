@@ -1,4 +1,4 @@
-package pose
+package delegation
 
 import "testing"
 
@@ -7,11 +7,11 @@ import "testing"
 // completed is a tool call.
 func TestToolWorkIsNeverReadAsAbsent(t *testing.T) {
 	numeric := []byte(`{"type":7,"item":{"type":"command_execution","command":"ls"}}` + "\n" + `{"type":"item.completed","item":{"type":"agent_message","text":"no"}}` + "\n")
-	if delegationStreamDecodes(numeric) {
+	if DelegationStreamDecodes(numeric) {
 		t.Fatal("N805: a numeric type passed as a readable stream")
 	}
 	untyped := []byte(`{"item":{"type":"command_execution"}}` + "\n")
-	if delegationStreamDecodes(untyped) {
+	if DelegationStreamDecodes(untyped) {
 		t.Fatal("N805: an event with no type passed as a readable stream")
 	}
 	completedOnly := []byte(`{"type":"item.completed","item":{"id":"w1","type":"web_search","query":"x"}}` + "\n" + `{"type":"item.completed","item":{"type":"agent_message","text":"done"}}` + "\n")
@@ -46,7 +46,7 @@ func TestOnlyTheReviewersTextIsAnAnswer(t *testing.T) {
 		}
 	}
 	malformed := []byte(`{"type":"assistant","message":{"content":[{"type":"text","text":{"x":1}}]}}` + "\n")
-	if delegationStreamDecodes(malformed) {
+	if DelegationStreamDecodes(malformed) {
 		t.Fatal("N73: a text block with an object for text passed as readable")
 	}
 }

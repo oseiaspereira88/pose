@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -84,14 +85,14 @@ func TestOnlyAFailedContinuationGivesWay(t *testing.T) {
 		"another bundle":    {posemodel.ReviewRun{BundleID: "other", Status: posemodel.ReviewRunFailed, Thread: continued}, false},
 		"another session":   {posemodel.ReviewRun{BundleID: "b", Status: posemodel.ReviewRunFailed, Thread: foreign}, false},
 	} {
-		if got := posemodel.FailedContinuation([]posemodel.ReviewRun{c.run}, "b", "prior") != nil; got != c.gave {
+		if got := delegation.FailedContinuation([]posemodel.ReviewRun{c.run}, "b", "prior") != nil; got != c.gave {
 			t.Errorf("%s: %v", name, got)
 		}
 	}
 }
 
 func TestFailedContinuationReasonIsBounded(t *testing.T) {
-	reason := posemodel.FailedContinuationReason(&posemodel.ReviewRun{RunID: "run-1", Failure: strings.Repeat("x", 4096)})
+	reason := delegation.FailedContinuationReason(&posemodel.ReviewRun{RunID: "run-1", Failure: strings.Repeat("x", 4096)})
 	if !strings.Contains(reason, "run-1") || len(reason) > 400 {
 		t.Fatalf("%d bytes: %s", len(reason), reason[:80])
 	}

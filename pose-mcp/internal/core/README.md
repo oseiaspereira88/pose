@@ -19,6 +19,10 @@ TestCoreProcessConstruction checks adapters and capabilities on every
 platform. The launch audit in internal/pose checks the program and arguments
 at the point where the caller requests the command.
 
+OperationResult is the one shape in which an interrupted operation says what it
+did, what is pending and what it cannot know. StartLockOwner identifies the
+process that holds a start.
+
 CanonicalJSON is the one encoding digests are taken over. SpecFileSlug reads a
 slug from a spec file name. SameRoot and PathWithin compare resolved paths.
 

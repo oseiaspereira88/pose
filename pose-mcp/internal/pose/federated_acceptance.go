@@ -2,6 +2,7 @@ package pose
 
 import (
 	"bytes"
+	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -13,7 +14,7 @@ import (
 	"strings"
 	"time"
 
-	"crypto/sha256"
+	"github.com/harne8/pose-mcp/internal/core"
 	fedcap "github.com/harne8/pose-mcp/internal/federation"
 )
 
@@ -127,13 +128,7 @@ func strictJSONBytes(raw []byte, target any) error {
 	return nil
 }
 
-func isSHA256(value string) bool {
-	if !strings.HasPrefix(value, "sha256:") || len(value) != len("sha256:")+64 {
-		return false
-	}
-	_, err := hex.DecodeString(strings.TrimPrefix(value, "sha256:"))
-	return err == nil
-}
+func isSHA256(value string) bool { return core.IsSHA256(value) }
 
 func isGitRevision(value string) bool { return fedcap.IsRevision(value) }
 

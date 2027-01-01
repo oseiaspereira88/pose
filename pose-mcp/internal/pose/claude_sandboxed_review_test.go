@@ -8,16 +8,18 @@ import (
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // Spec pose-claude-reviewer-runs-tests-in-sandbox.
 func sandboxedReviewFixture(t *testing.T, profile string) []byte {
 	t.Helper()
-	legacy, err := parseReviewersPolicy([]byte(legacyReviewersFixture))
+	legacy, err := delegation.ParseReviewersPolicy([]byte(legacyReviewersFixture), ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := MigrateReviewersPolicy(legacy)
+	p, err := delegation.MigrateReviewersPolicy(legacy)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,13 +46,13 @@ func sandboxedReviewFixture(t *testing.T, profile string) []byte {
 }
 
 func TestSandboxedReviewSelectsOnlyReviewAndKeepsResumeConfiguration(t *testing.T) {
-	p, err := ParseDelegationPolicy(sandboxedReviewFixture(t, `{"command":["sandbox","fresh","{output}"],"resume_command":["sandbox","resume","{session}","{output}"]}`))
+	p, err := delegation.ParseDelegationPolicy(sandboxedReviewFixture(t, `{"command":["sandbox","fresh","{output}"],"resume_command":["sandbox","resume","{session}","{output}"]}`), ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
 	before, _ := json.Marshal(p.Agents["codex"])
 	for _, purpose := range []string{DelegationPurposeReview, DelegationPurposeAdjudicate, DelegationPurposeSmoke, DelegationPurposeTask} {
-		a, ok := p.agentAdapter("codex", purpose)
+		a, ok := p.AgentAdapter("codex", purpose)
 		if !ok {
 			t.Fatal("missing agent")
 		}
@@ -65,7 +67,7 @@ func TestSandboxedReviewSelectsOnlyReviewAndKeepsResumeConfiguration(t *testing.
 			t.Fatalf("continuity lost: %+v", a)
 		}
 	}
-	a, _ := p.agentAdapter("codex", DelegationPurposeReview)
+	a, _ := p.AgentAdapter("codex", DelegationPurposeReview)
 	a.Resume.Command[0] = "changed"
 	a.Command[0] = "changed"
 	after, _ := json.Marshal(p.Agents["codex"])
@@ -75,16 +77,16 @@ func TestSandboxedReviewSelectsOnlyReviewAndKeepsResumeConfiguration(t *testing.
 }
 
 func TestSandboxedReviewOmissionPreservesLegacyAdapter(t *testing.T) {
-	legacy, err := parseReviewersPolicy([]byte(legacyReviewersFixture))
+	legacy, err := delegation.ParseReviewersPolicy([]byte(legacyReviewersFixture), ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := ParseDelegationPolicy(sandboxedReviewFixture(t, ""))
+	p, err := delegation.ParseDelegationPolicy(sandboxedReviewFixture(t, ""), ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
 	for name, want := range legacy.Adapters {
-		got, _ := p.agentAdapter(name, DelegationPurposeReview)
+		got, _ := p.AgentAdapter(name, DelegationPurposeReview)
 		if !reflect.DeepEqual(got, want) {
 			t.Fatalf("%s adapter changed: %+v != %+v", name, got, want)
 		}
@@ -100,7 +102,7 @@ func TestSandboxedReviewRefusesIncompleteOrUnsafeCommands(t *testing.T) {
 		`{"command":["sandbox","{outside_git}"],"resume_command":["sandbox","{session}"]}`,
 		`{"command":["sandbox"],"resume_command":["sh","-c","{session}"]}`,
 	} {
-		if _, err := ParseDelegationPolicy(sandboxedReviewFixture(t, profile)); err == nil {
+		if _, err := delegation.ParseDelegationPolicy(sandboxedReviewFixture(t, profile), ReviewHost()); err == nil {
 			t.Errorf("accepted %s", profile)
 		}
 	}
@@ -108,15 +110,15 @@ func TestSandboxedReviewRefusesIncompleteOrUnsafeCommands(t *testing.T) {
 
 func sandboxedClaudeReviewCommands(t *testing.T) [][]string {
 	t.Helper()
-	raw, err := os.ReadFile(repoRefPath(delegationPolicyPath))
+	raw, err := os.ReadFile(repoRefPath(delegation.DelegationPolicyPath))
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := ParseDelegationPolicy(raw)
+	p, err := delegation.ParseDelegationPolicy(raw, ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, _ := p.agentAdapter("claude-opus-5-5", DelegationPurposeReview)
+	a, _ := p.AgentAdapter("claude-opus-5-5", DelegationPurposeReview)
 	return [][]string{a.Command, a.Resume.Command}
 }
 
@@ -249,15 +251,15 @@ func TestSandboxedReviewCaptureFailureNamesTheSafeStageAndKeepsOutputWithheld(t 
 }
 
 func TestSandboxedReviewSessionPatternCapturesAnActualInitEvent(t *testing.T) {
-	raw, err := os.ReadFile(repoRefPath(delegationPolicyPath))
+	raw, err := os.ReadFile(repoRefPath(delegation.DelegationPolicyPath))
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := ParseDelegationPolicy(raw)
+	p, err := delegation.ParseDelegationPolicy(raw, ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
-	value, err := captureReviewValue(p.Agents["claude-opus-5-5"].Session.Pattern, `{"type":"system","subtype":"init","session_id":"synthetic-session"}`)
+	value, err := delegation.CaptureReviewValue(p.Agents["claude-opus-5-5"].Session.Pattern, `{"type":"system","subtype":"init","session_id":"synthetic-session"}`)
 	if err != nil || value != "synthetic-session" {
 		t.Fatalf("init capture: %q %v", value, err)
 	}
@@ -302,15 +304,15 @@ func TestSandboxedReviewStagingIsMaterializedBeforeIntegrityAndFilesStillCount(t
 }
 
 func TestSandboxedReviewRepeatedTypedInitKeepsOneIdentityButRejectsConflicts(t *testing.T) {
-	raw, err := os.ReadFile(repoRefPath(delegationPolicyPath))
+	raw, err := os.ReadFile(repoRefPath(delegation.DelegationPolicyPath))
 	if err != nil {
 		t.Fatal(err)
 	}
-	p, err := ParseDelegationPolicy(raw)
+	p, err := delegation.ParseDelegationPolicy(raw, ReviewHost())
 	if err != nil {
 		t.Fatal(err)
 	}
-	a, _ := p.agentAdapter("claude-opus-5-5", DelegationPurposeReview)
+	a, _ := p.AgentAdapter("claude-opus-5-5", DelegationPurposeReview)
 	first := `{"type":"system","subtype":"init","session_id":"synthetic-a"}`
 	for _, tc := range []struct {
 		name, second string
@@ -331,22 +333,5 @@ func TestSandboxedReviewRepeatedTypedInitKeepsOneIdentityButRejectsConflicts(t *
 				t.Fatal("the expected typed identity was not retained privately")
 			}
 		})
-	}
-}
-
-func TestSandboxedReviewSessionCodecPreservesUnambiguousChannelsExactly(t *testing.T) {
-	init := `{"type":"system","subtype":"init","session_id":"synthetic-a"}`
-	for _, channel := range []string{"session: synthetic-a", "log\nsession: synthetic-a", init, init + "\r\n", init + "\n" + init} {
-		pattern := `session: (\S+)$`
-		if strings.HasPrefix(channel, "{") {
-			pattern = `"session_id":"([^"]+)"\}`
-		}
-		if strings.Contains(channel, "\n"+init) {
-			pattern = `"session_id":"([^"]+)"\}$`
-		}
-		got, err := canonicalDelegationSessionChannel(DelegationEventsClaudeStreamJSON, pattern, channel)
-		if err != nil || got != channel {
-			t.Fatalf("unambiguous bytes changed: %q -> %q (%v)", channel, got, err)
-		}
 	}
 }

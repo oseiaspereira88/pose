@@ -6,12 +6,13 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/harne8/pose-mcp/internal/delivery"
 	"os/exec"
 	"sort"
 	"strconv"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/harne8/pose-mcp/internal/delivery"
 )
 
 // A batch review checks each scope out at the batch head: the commit where the
@@ -24,14 +25,6 @@ import (
 
 // CheckoutBasisBatchHead names a run checked out at the batch head.
 const CheckoutBasisBatchHead = "batch-head"
-
-// ReviewBatchCommit is one commit between the subject head and the batch head
-// that other specs claim (a commit this scope shares with another is kept).
-type ReviewBatchCommit struct {
-	Commit  string   `json:"commit"`
-	Specs   []string `json:"specs,omitempty"`
-	Subject string   `json:"subject"`
-}
 
 const (
 	// batchHeadMaxCommits bounds what the brief lists; the run records all.

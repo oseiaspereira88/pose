@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // The on_terminal hook (spec pose-delegated-review-completion-signal R7). A
 // command the policy declares for an agent or a purpose runs once after a run
 // ends, with the run identifier and its state in its environment and nothing
@@ -42,7 +44,7 @@ func (s DelegationActivity) RunDelegationTerminalHook(run ReviewRun) *Delegation
 	if hook == nil {
 		purpose := run.Purpose
 		if purpose == "" {
-			purpose = DelegationPurposeForKind(run.Kind)
+			purpose = delegation.DelegationPurposeForKind(run.Kind)
 		}
 		hook = policy.Purposes[purpose].OnTerminal
 	}
@@ -133,7 +135,7 @@ func (s DelegationActivity) ReadDelegationHook(runID string) *DelegationHookOutc
 		// lost, which is said rather than read as no hook at all.
 		if claim, claimErr := readLedgerRaw(filepath.Join(dir, runID+".claim")); claimErr == nil {
 			// A hook within its longest bound may still be running.
-			if at, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(string(claim))); err == nil && time.Since(at) < delegationHookMaxBound+time.Minute {
+			if at, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(string(claim))); err == nil && time.Since(at) < delegation.DelegationHookMaxBound+time.Minute {
 				return nil
 			}
 			return &DelegationHookOutcome{SchemaVersion: 1, RunID: runID, ExitCode: -1, Failure: "the hook was started but its outcome was not recorded"}

@@ -13,6 +13,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -357,7 +358,7 @@ func TestDelegatedReviewCapabilityRoutesPastASameModelAgent(t *testing.T) {
 		a.Model = "implementation-model"
 		p.Agents = map[string]posemodel.DelegationAgent{"aaa-same": a, "zzz-independent": b}
 		p.Routing = &posemodel.DelegationRouting{Prefer: "any"}
-		raw, err := posemodel.CanonicalDelegationPolicy(p)
+		raw, err := delegation.CanonicalDelegationPolicy(p)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -439,7 +440,7 @@ func TestDelegatedReviewCapabilityCannedApprovalDisclosesItsLimits(t *testing.T)
 			t.Fatal(err)
 		}
 		p.Conclusions = &posemodel.DelegationConclusions{Issuer: "fixture-executor"}
-		raw, err := posemodel.CanonicalDelegationPolicy(p)
+		raw, err := delegation.CanonicalDelegationPolicy(p)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -473,7 +474,7 @@ func TestDelegatedReviewCapabilityDisablingChangeStillConcludes(t *testing.T) {
 			t.Fatal(err)
 		}
 		p.Conclusions = &posemodel.DelegationConclusions{Issuer: "fixture-executor"}
-		raw, err = posemodel.CanonicalDelegationPolicy(p)
+		raw, err = delegation.CanonicalDelegationPolicy(p)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -595,7 +596,7 @@ func TestFixture(t *testing.T) {
 		a := p.Agents["fake"]
 		a.Commands[posemodel.DelegationAccessRead] = []string{"sh", "-c", `cat >/dev/null; if grep -q seeded-defect pose-mcp/lib.go; then cat "$1"; else cat "$2"; fi`, "sh", rejected, draft}
 		p.Agents["fake"] = a
-		raw, err := posemodel.CanonicalDelegationPolicy(p)
+		raw, err := delegation.CanonicalDelegationPolicy(p)
 		if err != nil {
 			t.Fatal(err)
 		}

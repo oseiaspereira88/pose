@@ -1,16 +1,16 @@
 //go:build !windows
 
-package pose
+package delegation
 
 import (
 	"os"
 	"syscall"
 )
 
-// stateDirOwner reports who owns a directory of the task-state path, and
+// StateDirOwner reports who owns a directory of the task-state path, and
 // whether that is the user (spec pose-delegation-task-detach-and-state R6,
 // R7); root also counts for the base and its ancestors.
-func stateDirOwner(info os.FileInfo) (user, root bool) {
+func StateDirOwner(info os.FileInfo) (user, root bool) {
 	st, ok := info.Sys().(*syscall.Stat_t)
 	if !ok {
 		return false, false

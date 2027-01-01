@@ -14,6 +14,7 @@ import (
 	"time"
 
 	jsoncheck "github.com/harne8/pose-mcp/internal/core/jsoncheck"
+	"github.com/harne8/pose-mcp/internal/delegation"
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
@@ -450,7 +451,7 @@ func (s EvidenceLedger) loadReviewBundleFile(id, file, rel string) (ReviewBundle
 		return ReviewBundle{}, fmt.Errorf("pose: review bundle %s digest mismatch", id)
 	}
 	if impl := bundle.Payload.Implementation; impl != nil {
-		if err := validateBundleImplementation(*impl); err != nil {
+		if err := delegation.ValidateBundleImplementation(*impl); err != nil {
 			return ReviewBundle{}, fmt.Errorf("pose: review bundle %s: %w", id, err)
 		}
 	}

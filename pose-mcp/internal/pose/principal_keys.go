@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // Principal keys: the SSH public keys a project registers for each principal
 // in .pose/policy/actions.json, and the statement an answer is signed over
 // (spec pose-signed-action-answers). A principal string is a declaration;
@@ -30,7 +32,7 @@ type PrincipalKey struct {
 func ValidatePrincipalKeys(keys map[string][]PrincipalKey) error {
 	owner := map[string]string{}
 	for principal, list := range keys {
-		if !validReviewPrincipal(principal) {
+		if !delegation.ValidReviewPrincipal(principal) {
 			return fmt.Errorf("keys: %q is not an agent: or human: principal", principal)
 		}
 		for _, entry := range list {
@@ -249,7 +251,7 @@ func LoadActionPolicyDocument(root string) (ActionPolicyDocument, error) {
 // AddKey registers key for principal, refusing a key another principal holds.
 // It reports false when the key was already registered to principal.
 func (d *ActionPolicyDocument) AddKey(principal string, key SSHPublicKey, comment, date string) (bool, error) {
-	if !validReviewPrincipal(principal) {
+	if !delegation.ValidReviewPrincipal(principal) {
 		return false, fmt.Errorf("%q is not an agent: or human: principal", principal)
 	}
 	if owner, ok := d.KeyOwner(key.Fingerprint()); ok {

@@ -1,5 +1,7 @@
 package cli
 
+import "github.com/harne8/pose-mcp/internal/core"
+
 // pose start — atomic start (spec pose-abm-atomic-start). Preview is the
 // default and writes nothing; --apply needs the atomic_start_version
 // capability and the digest of the reviewed preview.
@@ -270,7 +272,7 @@ func startRecordFile(root, slug string) string {
 // and the phases it reached; an effect whose step is not in steps_run was
 // published by an earlier call.
 func startApplyFailure(reader posemodel.StartReader, root string, specPath, slug, digest string, attempt *startAttempt, returned posemodel.StartRecord, err error) posemodel.OperationResult {
-	result := posemodel.NewOperationResult("start.apply", "spec:"+slug)
+	result := core.NewOperationResult("start.apply", "spec:"+slug)
 	var lockErr *posemodel.StartLockError
 	if errors.As(err, &lockErr) {
 		// Another call holds the start lock: nothing ran in this one.
@@ -423,7 +425,7 @@ func renderStartLock(r *cliout.Renderer, slug string, lock *posemodel.StartLockE
 // renderStartLockRecovery removes a start lock whose owner is proven dead,
 // naming the lock the caller inspected.
 func renderStartLockRecovery(r *cliout.Renderer, stdout io.Writer, jsonOutput bool, slug, ownerDigest, root string) int {
-	result := posemodel.NewOperationResult("start.recover-lock", "spec:"+slug)
+	result := core.NewOperationResult("start.recover-lock", "spec:"+slug)
 	lock, err := (posemodel.StartLocks{Root: root}).RecoverStartLock(slug, ownerDigest)
 	if lock != nil {
 		result.Data = lock

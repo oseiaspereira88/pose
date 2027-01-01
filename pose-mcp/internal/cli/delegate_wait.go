@@ -67,7 +67,7 @@ func delegateSupervised() bool { return os.Getenv(delegateHandback) != "" }
 // R11).
 func readDetachedCallerRoot() {
 	if delegateSupervised() {
-		posemodel.DetachedCallerRoot = os.Getenv(posemodel.DelegateLegacyRootEnv)
+		delegation.DetachedCallerRoot = os.Getenv(posemodel.DelegateLegacyRootEnv)
 	}
 }
 

@@ -77,11 +77,11 @@ func copyReviewRuns(runs []ReviewRun) []ReviewRun {
 	out := make([]ReviewRun, len(runs))
 	for i, run := range runs {
 		out[i] = deepCopyValue(run)
-		out[i].sessionForRedaction = run.sessionForRedaction
-		out[i].eventsDir = run.eventsDir
-		out[i].answerSource = run.answerSource
-		if run.eventsBytes != nil {
-			out[i].eventsBytes = append(make([]byte, 0, len(run.eventsBytes)), run.eventsBytes...)
+		out[i].SessionForRedaction = run.SessionForRedaction
+		out[i].EventsDir = run.EventsDir
+		out[i].AnswerSource = run.AnswerSource
+		if run.EventsBytes != nil {
+			out[i].EventsBytes = append(make([]byte, 0, len(run.EventsBytes)), run.EventsBytes...)
 		}
 	}
 	return out

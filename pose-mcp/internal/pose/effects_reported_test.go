@@ -6,6 +6,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 func TestHooksLiveWhereGitReadsThem(t *testing.T) {
@@ -89,7 +91,7 @@ func TestUnsyncedDelegationActivationStillChecksItsConfiguration(t *testing.T) {
 				if path == filepath.Join(s.Root, ".pose/policy/review.json") && !changed {
 					changed = true
 					policy.Routing = &DelegationRouting{Prefer: "any"}
-					raw, err := CanonicalDelegationPolicy(policy)
+					raw, err := delegation.CanonicalDelegationPolicy(policy)
 					if err != nil {
 						return err
 					}

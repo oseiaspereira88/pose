@@ -38,23 +38,6 @@ const ImplementationFromLead = delegation.ImplementationFromLead
 const ImplementationFromNone = delegation.ImplementationFromNone
 const ImplementationFromSession = delegation.ImplementationFromSession
 
-// DeclaredAgentNames lists the agents in the order the policy file declares
-// them; a policy converted from schema 1 has them in name order.
-func (p DelegationPolicy) DeclaredAgentNames() []string {
-	if len(p.agentOrder) == len(p.Agents) {
-		ok := true
-		for _, name := range p.agentOrder {
-			if _, found := p.Agents[name]; !found {
-				ok = false
-			}
-		}
-		if ok {
-			return append([]string{}, p.agentOrder...)
-		}
-	}
-	return p.AgentNames()
-}
-
 // RoutingImplementation is the identity a run of bundle is routed against
 // (R1, R4): the bundle's, the policy's for a bundle sealed before bundles
 // recorded it, the --lead given, or none.
@@ -63,7 +46,7 @@ func (s DelegationSettings) RoutingImplementation(bundle ReviewBundle, policy De
 		return *impl, ImplementationFromBundle, nil
 	}
 	if p := policy.Provenance; p != nil && p.Implementation != (ModelIdentity{}) {
-		id, err := normalizeModelIdentity(p.Implementation)
+		id, err := delegation.NormalizeModelIdentity(p.Implementation)
 		if err == nil {
 			out := ReviewBundleImplementation{Principal: id.Principal, Vendor: id.Vendor, Model: id.Model, Source: ImplementationDeclared}
 			if id.Execution != "" {
@@ -77,7 +60,7 @@ func (s DelegationSettings) RoutingImplementation(bundle ReviewBundle, policy De
 		if policy.Routing != nil {
 			leadModels = policy.Routing.LeadModels
 		}
-		id, _, err := SessionIdentity(func(string) string { return "" }, lead, leadModels)
+		id, _, err := delegation.SessionIdentity(func(string) string { return "" }, lead, leadModels)
 		if err != nil {
 			return ReviewBundleImplementation{}, "", err
 		}
@@ -153,7 +136,7 @@ func delegationAgentCLI(agent DelegationAgent) string {
 	if agent.CLI != "" {
 		return agent.CLI
 	}
-	for _, access := range delegationAccessLevels {
+	for _, access := range delegation.DelegationAccessLevels {
 		if argv := agent.Commands[access]; len(argv) > 0 {
 			return argv[0]
 		}

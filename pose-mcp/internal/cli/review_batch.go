@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"bytes"
 	"crypto/rand"
 	"crypto/sha256"
@@ -22,6 +20,8 @@ import (
 	"time"
 	"unicode/utf8"
 
+	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
 	valcap "github.com/harne8/pose-mcp/internal/validate"
@@ -3227,7 +3227,7 @@ func settleScopeRun(wt string, b *reviewBatch, s *reviewBatchScope, group, note,
 			if run.Interruption.Cause == posemodel.ReviewInterruptionNoFinal {
 				what = "worked and ended without a final message"
 			}
-			if run.Interruption.Resumable && !posemodel.ReviewSessionNudged(runs, *run) {
+			if run.Interruption.Resumable && !delegation.ReviewSessionNudged(runs, *run) {
 				s.State, s.ResetAt, s.Nudge = batchInterrupted, "", true
 				s.Reason = "run " + run.RunID + " " + what + "; to be resumed in its session with a nudge"
 				return nil

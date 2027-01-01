@@ -3,6 +3,8 @@ package pose
 import (
 	"os"
 	"testing"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // Batch round 28, N51 and N53: a final answer the dispatch selected from the
@@ -11,16 +13,16 @@ import (
 func TestTheSelectedAnswerAndWebSearchAreEvidence(t *testing.T) {
 	plan := DispatchPlan{Config: ReviewerAdapter{Events: DelegationEventsCodexJSONL, Resume: &ReviewerResume{Command: []string{"codex", "resume", "{session}"}}}}
 	tool := `{"type":"item.started","item":{"id":"i1","type":"command_execution","command":"ls"}}`
-	if noFinalReviewRun(plan, []byte(tool+"\n"), "The review found no blocker; the answer is in the file.") {
+	if delegation.NoFinalReviewRun(interruptionInput("", plan), []byte(tool+"\n"), "The review found no blocker; the answer is in the file.") {
 		t.Fatal("N51: an answer from the output file was taken for no final message")
 	}
-	if !noFinalReviewRun(plan, []byte(tool+"\n"), "") {
+	if !delegation.NoFinalReviewRun(interruptionInput("", plan), []byte(tool+"\n"), "") {
 		t.Fatal("control: a working turn with no answer is no-final")
 	}
 	search := `{"type":"item.started","item":{"id":"w1","type":"web_search","query":"x"}}` + "\n" +
 		`{"type":"item.completed","item":{"id":"w1","type":"web_search","query":"x"}}` + "\n" +
 		`{"type":"item.completed","item":{"id":"m1","type":"agent_message","text":"I read the sources; nothing blocks."}}` + "\n"
-	if unengagedReviewRun(plan, []byte(search), "") {
+	if delegation.UnengagedReviewRun(interruptionInput("", plan), []byte(search), "") {
 		t.Fatal("N53: a turn that used web search was taken for an unengaged one")
 	}
 }

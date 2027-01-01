@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // Conclusions of delegated runs (spec pose-delegated-review-conclusions).
 //
 // A review run whose record is intact and signed, whose draft is complete
@@ -127,7 +129,7 @@ func readReviewConclusionRaw(projectRoot string, conclusionRel conclusionResolve
 // conclusion is recorded, each a reason when it does not (R1, R3, R4).
 func (s reviewConclusionReader) reviewConclusionChecks(run ReviewRun) ([]string, *ReviewBundle, *ReviewDraft) {
 	var reasons []string
-	if run.Kind != ReviewBriefKindReview && run.Kind != ReviewBriefKindAdjudication && run.Kind != ReviewBriefKindSmoke || run.Purpose != "" && run.Purpose != DelegationPurposeForKind(run.Kind) {
+	if run.Kind != ReviewBriefKindReview && run.Kind != ReviewBriefKindAdjudication && run.Kind != ReviewBriefKindSmoke || run.Purpose != "" && run.Purpose != delegation.DelegationPurposeForKind(run.Kind) {
 		reasons = append(reasons, "the run is not a review, an adjudication or a smoke run")
 	}
 	if run.Status != ReviewRunCompleted {

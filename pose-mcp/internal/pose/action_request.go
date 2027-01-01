@@ -11,6 +11,8 @@ import (
 	"sort"
 	"strings"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // ActionRequest is a material request to an actor — a decision, an approval,
@@ -179,7 +181,7 @@ func (s ActionPreparation) PrepareActionRequest(r ActionRequest, now time.Time) 
 	if strings.TrimSpace(r.Question) == "" {
 		return fail("a question is required: the person must see what they decide")
 	}
-	if !validReviewPrincipal(r.RequestedBy.Principal) {
+	if !delegation.ValidReviewPrincipal(r.RequestedBy.Principal) {
 		return fail("requested_by must be an agent: or human: principal")
 	}
 	switch {
@@ -187,7 +189,7 @@ func (s ActionPreparation) PrepareActionRequest(r ActionRequest, now time.Time) 
 		return fail("an unassigned recipient names nobody")
 	case r.Recipient.Principal == "" && r.Recipient.Role == "":
 		r.Recipient = ObligationActor{Unassigned: true}
-	case r.Recipient.Principal != "" && !validReviewPrincipal(r.Recipient.Principal):
+	case r.Recipient.Principal != "" && !delegation.ValidReviewPrincipal(r.Recipient.Principal):
 		return fail("recipient principal must be an agent: or human: principal")
 	}
 	if fixed, ok := fixedActionOptions[r.Kind]; ok {

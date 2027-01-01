@@ -1,8 +1,6 @@
 package cli
 
 import (
-	"github.com/harne8/pose-mcp/internal/core"
-
 	"bufio"
 	"crypto/sha256"
 	"fmt"
@@ -13,6 +11,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/core"
+	"github.com/harne8/pose-mcp/internal/delegation"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
@@ -61,7 +61,7 @@ func initDelegationGuarded(store posemodel.ProjectRead, stdout, stderr io.Writer
 			}
 		}
 	}
-	policy := posemodel.ExampleDelegationPolicy()
+	policy := delegation.ExampleDelegationPolicy()
 	for name, agent := range policy.Agents {
 		if _, err := delegationLookupCLI(agent.CLI); err != nil {
 			delete(policy.Agents, name)
@@ -119,7 +119,7 @@ func initDelegationGuarded(store posemodel.ProjectRead, stdout, stderr io.Writer
 		agent.Executor = "agent:" + id
 		policy.Agents[id] = agent
 	}
-	raw, err := posemodel.CanonicalDelegationPolicy(policy)
+	raw, err := delegation.CanonicalDelegationPolicy(policy)
 	if err != nil {
 		return initDelegationError(stderr, err)
 	}

@@ -420,7 +420,7 @@ func actionReadFailure(stdout, stderr io.Writer, operation, command string, json
 	}
 	next := posemodel.ActionJournalNextAction(journal)
 	if jsonOutput {
-		result := posemodel.NewOperationResult(operation, journal.Request)
+		result := core.NewOperationResult(operation, journal.Request)
 		result.Fail(posemodel.OutcomeFailed, "read", "action-journal-invalid", err.Error())
 		result.Data, result.NextAction = journal, next
 		render(io.Discard, stderr).Failure(command + ": " + err.Error())

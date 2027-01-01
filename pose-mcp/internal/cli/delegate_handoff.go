@@ -1,5 +1,7 @@
 package cli
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // pose delegate handoff and the choices a stopped run offers (spec
 // pose-delegation-handoff R1, R7–R9). A handoff continues a stopped run with
 // another agent under the same attempt; --to auto routes among the agents
@@ -122,7 +124,7 @@ func cmdDelegateHandoff(root string, args []string, stdout, stderr io.Writer) in
 		if plan.Existing != nil {
 			extra["recorded_continuation"] = plan.Existing.RunID
 		}
-		argv := redactArgv(posemodel.ReviewerArgv(plan.Config.Command, "{output}", "", plan.Effort, plan.Config.Effort), plan.Config)
+		argv := redactArgv(delegation.ReviewerArgv(plan.Config.Command, "{output}", "", plan.Effort, plan.Config.Effort), plan.Config)
 		return delegatePrintPlan(stdout, stderr, f.jsonOut, plan, argv, extra)
 	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)

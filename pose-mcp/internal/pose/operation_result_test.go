@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/core"
+
 import (
 	"context"
 	"errors"
@@ -77,7 +79,7 @@ func TestAJSONQueryKilledByItsDeadlineIsInconclusive(t *testing.T) {
 }
 
 func TestOperationResultStartsWithRangeableLists(t *testing.T) {
-	result := NewOperationResult("close.apply", "spec:x")
+	result := core.NewOperationResult("close.apply", "spec:x")
 	if result.SchemaVersion != OperationResultSchemaVersion || result.StepsRun == nil || result.Effects == nil {
 		t.Fatalf("a new result is not ready to render: %+v", result)
 	}

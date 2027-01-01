@@ -7,11 +7,10 @@ package pose
 
 import (
 	"bytes"
-	"crypto/sha256"
-	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/harne8/pose-mcp/internal/delivery"
 	"io/fs"
 	"os"
@@ -2024,11 +2023,8 @@ func normalizeBundleText(value string) string {
 	return strings.TrimSpace(strings.Join(lines, "\n"))
 }
 
-func digestText(value string) string { return digestBytes([]byte(normalizeBundleText(value))) }
-func digestBytes(value []byte) string {
-	sum := sha256.Sum256(value)
-	return "sha256:" + hex.EncodeToString(sum[:])
-}
+func digestText(value string) string  { return digestBytes([]byte(normalizeBundleText(value))) }
+func digestBytes(value []byte) string { return core.DigestBytes(value) }
 
 func reviewBundlesDir(projectRoot string) string { return InstancePath(projectRoot, "review-bundles") }
 func reviewAttestationsDir(projectRoot string) string {

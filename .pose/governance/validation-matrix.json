@@ -405,7 +405,7 @@
         {
           "name": "delegated-output-redaction-diagnostics-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "-run", "TestDelegateTaskExplainsTheLegacyClaudeSessionCaptureFailure|TestDelegateTaskDiagnosesRedactionGrowth|TestDelegationCaptureFailureWithholdsPrivateErrorDetails", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/delegation", "-run", "TestDelegateTaskExplainsTheLegacyClaudeSessionCaptureFailure|TestDelegateTaskDiagnosesRedactionGrowth|TestDelegationCaptureFailureWithholdsPrivateErrorDetails", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },
@@ -3113,6 +3113,7 @@
             "-race",
             "./internal/pose",
             "./internal/cli",
+            "./internal/delegation",
             "-run",
             "TestTheClaudeAgentDeclaresASandboxedProfile|TestTheSandboxedProfile|TestTheDelegationPolicyReports|TestDelegateAgentsAndDoctorSay",
             "-count=1"

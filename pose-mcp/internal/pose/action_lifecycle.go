@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // ActionLifecycleNamespace prevents an answer signature from authorizing retirement.
@@ -73,7 +75,7 @@ func admitLifecycleMode(projectRoot string, sourceFS Files, r ActionRequest, e *
 	if e.LifecycleVersion != 1 {
 		return fail("unsupported lifecycle binding version")
 	}
-	if !validReviewPrincipal(e.Actor) {
+	if !delegation.ValidReviewPrincipal(e.Actor) {
 		return ErrActionNotAuthorized
 	}
 	if e.RequestDigest != r.RequestDigest {
@@ -183,7 +185,7 @@ func verifyLifecycleEvent(projectRoot string, sourceFS Files, r ActionRequest, e
 	if e.LifecycleVersion != 1 || e.RequestDigest != r.RequestDigest || e.ExpectedRevision != e.Seq-1 || e.Reason == "" || e.IdempotencyKey == "" {
 		return fail("invalid operation binding or predecessor revision")
 	}
-	if !validReviewPrincipal(e.Actor) {
+	if !delegation.ValidReviewPrincipal(e.Actor) {
 		return fail("invalid actor")
 	}
 	if e.Type == ActionEventCancelled && e.Actor != r.RequestedBy.Principal {

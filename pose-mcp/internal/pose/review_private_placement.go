@@ -9,13 +9,15 @@ import (
 	"runtime"
 	"strings"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // No path from private state belongs in a public error or bundle.
 var errReviewPrivate = errors.New("pose: private review state unavailable: check ownership, permissions, links and Git exclusions")
 
 func privateReviewAccess(info os.FileInfo, mode os.FileMode) bool {
-	owner, _ := stateDirOwner(info)
+	owner, _ := delegation.StateDirOwner(info)
 	return owner && (runtime.GOOS == "windows" || info.Mode().Perm() == mode) && (info.IsDir() || !extraHardLinks(info))
 }
 
@@ -88,7 +90,7 @@ func privateReviewSubdir(root, rel string, create bool) (string, error) {
 	if err != nil || !info.IsDir() {
 		return "", errReviewPrivate
 	}
-	owner, _ := stateDirOwner(info)
+	owner, _ := delegation.StateDirOwner(info)
 	// Older subdirectories can be 0755 behind the owner-only root.
 	if !owner || runtime.GOOS != "windows" && info.Mode().Perm()&0022 != 0 {
 		return "", errReviewPrivate

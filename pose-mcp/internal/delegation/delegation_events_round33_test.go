@@ -1,4 +1,4 @@
-package pose
+package delegation
 
 import "testing"
 

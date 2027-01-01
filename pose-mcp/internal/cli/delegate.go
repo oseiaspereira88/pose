@@ -168,7 +168,7 @@ func parseDelegateFlags(args []string, extra ...string) (delegateFlags, string) 
 				}
 				f.label = value
 			case "--lead":
-				vendor, model, err := posemodel.ParseLead(value)
+				vendor, model, err := delegation.ParseLead(value)
 				if err != nil {
 					return f, tr("--lead takes <vendor>[/<model>], such as openai or anthropic/claude-opus-5-5", "--lead recebe <vendor>[/<modelo>], como openai ou anthropic/claude-opus-5-5")
 				}
@@ -366,7 +366,7 @@ func namedAttempt(attempts []posemodel.DelegationAttempt, f delegateFlags) (pose
 	if ref == "" {
 		return posemodel.DelegationAttempt{}, 2, errors.New(tr("name a run (a run id, an attempt id, a label or a session prefix)", "nomeie um run (id de run, id de tentativa, label ou prefixo de sessão)"))
 	}
-	attempt, err := posemodel.ResolveDelegationRef(attempts, ref)
+	attempt, err := delegation.ResolveDelegationRef(attempts, ref)
 	if err != nil {
 		return attempt, 2, refError(err)
 	}
@@ -834,7 +834,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		}
 		request = &view
 	}
-	kind := posemodel.DelegationKindForPurpose(purpose)
+	kind := delegation.DelegationKindForPurpose(purpose)
 	// The group's interruption is honoured at each preparation boundary:
 	// before routing, after it and before planning (batch round 28,
 	// G45-PreparationContext).
@@ -985,10 +985,10 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 		if plan.Thread() != nil && plan.Thread().Mode == posemodel.ReviewThreadContinued {
 			session = "{session}"
 		}
-		argv := redactArgv(posemodel.ReviewerArgv(command, "{output}", session, plan.Effort, plan.Config.Effort), plan.Config)
+		argv := redactArgv(delegation.ReviewerArgv(command, "{output}", session, plan.Effort, plan.Config.Effort), plan.Config)
 		return delegatePrintPlan(stdout, stderr, f.jsonOut, plan, argv, map[string]any{"scope": plan.Brief.Scope, "bundle": plan.Bundle.BundleID,
 			"brief_digest": plan.Brief.Digest, "prior_runs": plan.PriorRuns, "label": plan.Label, "lead": plan.Lead,
-			"routing": plan.Routing, "independence": independence, "implementation": posemodel.DescribeImplementation(impl), "thread": plan.Thread(), "group": f.group})
+			"routing": plan.Routing, "independence": independence, "implementation": delegation.DescribeImplementation(impl), "thread": plan.Thread(), "group": f.group})
 	}
 	if delegateSupervised() {
 		plan.OnStart = supervisorHandback()
@@ -996,7 +996,7 @@ func delegatePurposeOne(parent context.Context, root, purpose string, args []str
 	// The containment the run will run under is disclosed before it runs, as
 	// pose review dispatch disclosed it (spec pose-delegation-parity-gate R6;
 	// review round 1, PG-R1-08); the JSON document carries it with the run.
-	if safety, _ := posemodel.ResolveReviewerContainment(plan.Config); safety != nil && !f.jsonOut {
+	if safety, _ := delegation.ResolveReviewerContainment(plan.Config, posemodel.ReviewHost()); safety != nil && !f.jsonOut {
 		raw, _ := json.Marshal(safety)
 		render(stdout, stderr).Field("delegate.safety", string(raw))
 	}
@@ -1071,7 +1071,7 @@ func delegateNoAgent(stdout, stderr io.Writer, jsonOut bool, command string) int
 	if jsonOut {
 		return delegateFail(stdout, stderr, true, command, 1, posemodel.ErrNoReviewerAdapter)
 	}
-	example, _ := posemodel.CanonicalDelegationPolicy(posemodel.ExampleDelegationPolicy())
+	example, _ := delegation.CanonicalDelegationPolicy(delegation.ExampleDelegationPolicy())
 	err := errors.New(tr("no agent is configured; add .pose/policy/delegation.json, for example:\n", "nenhum agente configurado; adicione .pose/policy/delegation.json, por exemplo:\n") + string(example))
 	return delegateFail(stdout, stderr, jsonOut, command, 1, err)
 }
@@ -1158,7 +1158,7 @@ func delegatePrintPlan(stdout, stderr io.Writer, jsonOut bool, plan posemodel.Di
 	// The containment a run would run under is disclosed before it runs, as
 	// pose review dispatch did (spec pose-delegated-adapter-containment;
 	// pose-delegation-parity-gate R6).
-	safety, _ := posemodel.ResolveReviewerContainment(plan.Config)
+	safety, _ := delegation.ResolveReviewerContainment(plan.Config, posemodel.ReviewHost())
 	if safety != nil {
 		doc["safety"] = safety
 	}
@@ -1313,7 +1313,7 @@ func cmdDelegateLs(root string, args []string, stdout, stderr io.Writer) int {
 		return delegateFail(stdout, stderr, f.jsonOut, "ls", 1, err)
 	}
 	if len(f.positional) == 1 && !strings.HasPrefix(f.positional[0], "rvb-") {
-		one, err := posemodel.ResolveDelegationRef(attempts, f.positional[0])
+		one, err := delegation.ResolveDelegationRef(attempts, f.positional[0])
 		if err != nil {
 			return delegateFail(stdout, stderr, f.jsonOut, "ls", 2, withDelegationLosses(refError(err), lost))
 		}
@@ -1515,7 +1515,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 			extra["wait"] = delay.String()
 		}
 		plan.Purpose = attempt.Purpose
-		argv := redactArgv(posemodel.ReviewerArgv(plan.Config.Resume.Command, "{output}", "{session}", plan.Effort, plan.Config.Effort), plan.Config)
+		argv := redactArgv(delegation.ReviewerArgv(plan.Config.Resume.Command, "{output}", "{session}", plan.Effort, plan.Config.Effort), plan.Config)
 		return delegatePrintPlan(stdout, stderr, f.jsonOut, plan, argv, extra)
 	}
 	if delay > 0 {
@@ -1535,7 +1535,7 @@ func cmdDelegateResume(root string, args []string, stdout, stderr io.Writer) int
 	// The containment the run will run under is disclosed before it runs, as
 	// pose review dispatch disclosed it (spec pose-delegation-parity-gate R6;
 	// review round 1, PG-R1-08); the JSON document carries it with the run.
-	if safety, _ := posemodel.ResolveReviewerContainment(plan.Config); safety != nil && !f.jsonOut {
+	if safety, _ := delegation.ResolveReviewerContainment(plan.Config, posemodel.ReviewHost()); safety != nil && !f.jsonOut {
 		raw, _ := json.Marshal(safety)
 		render(stdout, stderr).Field("delegate.safety", string(raw))
 	}
@@ -1711,7 +1711,7 @@ func cmdDelegateAgents(root string, args []string, stdout, stderr io.Writer) int
 	// A declared lead resolves its model as sealing does: a bare vendor
 	// takes routing.lead_models, so the level shown is the level a seal
 	// records (batch round 32, N903).
-	leadVendorDeclared, leadModelDeclared, _ := posemodel.ParseLead(f.lead)
+	leadVendorDeclared, leadModelDeclared, _ := delegation.ParseLead(f.lead)
 	if f.lead != "" {
 		if identity, _, ierr := posemodel.Sealer(store).SealingIdentity(f.lead); ierr == nil && identity.Vendor == leadVendorDeclared && identity.Model != posemodel.ImplementationUnknown {
 			leadModelDeclared = identity.Model

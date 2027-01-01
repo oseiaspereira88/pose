@@ -11,6 +11,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/harne8/pose-mcp/internal/delegation"
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
 )
 
@@ -22,7 +23,7 @@ func adoptionFixture(t *testing.T) (ProjectRead, PolicyDocs, DelegationPolicy) {
 		t.Fatal(err)
 	}
 	p.Conclusions = &DelegationConclusions{Issuer: f.key.Name}
-	raw, err := CanonicalDelegationPolicy(p)
+	raw, err := delegation.CanonicalDelegationPolicy(p)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -388,7 +389,7 @@ func TestDelegatedReviewCapabilityRefusesAConfigurationRace(t *testing.T) {
 		if path == filepath.Join(s.Root, ".pose/policy/review.json") && !changed {
 			changed = true
 			p.Routing = &DelegationRouting{Prefer: "any"}
-			raw, _ := CanonicalDelegationPolicy(p)
+			raw, _ := delegation.CanonicalDelegationPolicy(p)
 			return os.WriteFile(filepath.Join(s.Root, ".pose/policy/delegation.json"), raw, 0o600)
 		}
 		return nil
@@ -417,7 +418,7 @@ func TestDelegatedReviewCapabilityValidatesTheCapturedConfiguration(t *testing.T
 			// LoadDelegationPolicy already validated A. Replace it with B at
 			// precisely the old gap before the comparison bytes are captured.
 			p.Conclusions = nil
-			raw, err := CanonicalDelegationPolicy(p)
+			raw, err := delegation.CanonicalDelegationPolicy(p)
 			if err != nil {
 				return nil, err
 			}

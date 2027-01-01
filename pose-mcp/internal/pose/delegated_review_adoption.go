@@ -1,5 +1,7 @@
 package pose
 
+import "github.com/harne8/pose-mcp/internal/delegation"
+
 // Adoption composes the existing signed-run, conclusion and action contracts.
 // It does not confer human authority or turn task runs into review evidence.
 
@@ -95,7 +97,7 @@ func (s ReviewSettings) ValidateDelegatedReviewActivation(policy DelegationPolic
 	if policy.Provenance == nil || policy.Provenance.Trust != "executor-attested" || policy.ConclusionsIssuer() == "" {
 		return fmt.Errorf("configure executor-attested provenance and conclusions.issuer")
 	}
-	if err := validateDelegationPolicy(policy); err != nil {
+	if err := delegation.ValidateDelegationPolicy(policy, ReviewHost()); err != nil {
 		return err
 	}
 	project, found, err := ReadProjectFileIn(FilesOrNative(s.FS), s.Root)
@@ -165,13 +167,13 @@ func (d PolicyDocs) publishDelegationActivationReading(settings ReviewSettings, 
 	// Parse the captured bytes themselves. A prior parsed policy and a later
 	// byte snapshot may belong to different uncooperative filesystem writers.
 	var policy DelegationPolicy
-	if path == delegationPolicyPath {
-		policy, err = ParseDelegationPolicy(before)
+	if path == delegation.DelegationPolicyPath {
+		policy, err = delegation.ParseDelegationPolicy(before, ReviewHost())
 	} else {
 		var legacy ReviewersPolicy
-		legacy, err = parseReviewersPolicy(before)
+		legacy, err = delegation.ParseReviewersPolicy(before, ReviewHost())
 		if err == nil {
-			policy, err = MigrateReviewersPolicy(legacy)
+			policy, err = delegation.MigrateReviewersPolicy(legacy)
 		}
 	}
 	if err != nil {

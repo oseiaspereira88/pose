@@ -6,6 +6,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 func recordedRun(t *testing.T, s ProjectRead, attempt, output string) ReviewRun {
@@ -56,7 +58,7 @@ func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 	s := ProjectRead{Root: t.TempDir()}
 	w := startDelegationLive(s.Root, "att-long", DelegationEventsCodexJSONL, nil, `"thread_id":"([^"]+)"`, "", 0)
 	defer w.Close()
-	stream := `{"type":"thread.started","thread_id":"sess-long-123","pad":"` + strings.Repeat("x", delegationEventsMaxBytes+65536) + `"}` + "\n" +
+	stream := `{"type":"thread.started","thread_id":"sess-long-123","pad":"` + strings.Repeat("x", delegation.DelegationEventsMaxBytes+65536) + `"}` + "\n" +
 		`{"type":"item.completed","item":{"type":"agent_message","text":"a long line before me"}}` + "\n" +
 		`{"type":"item.completed","item":{"type":"agent_message","text":"I used sess-long-123"}}` + "\n"
 	for left := []byte(stream); len(left) > 0; {
@@ -65,7 +67,7 @@ func TestLiveEventsReadLongLinesWhole(t *testing.T) {
 		left = left[n:]
 	}
 	live, _, _ := (DelegationActivity{Root: s.Root}).ReadDelegationLiveEvents("att-long", 0)
-	final := NormalizeDelegationEvents(DelegationEventsCodexJSONL, []byte(stream), "")
+	final := delegation.NormalizeDelegationEvents(DelegationEventsCodexJSONL, []byte(stream), "")
 	if len(live) != len(final) || live[len(live)-1].Seq != final[len(final)-1].Seq {
 		t.Fatalf("live %d events, record %d: numbering differs", len(live), len(final))
 	}
@@ -117,7 +119,7 @@ func TestTheHookRunsOncePerRun(t *testing.T) {
 	s := ProjectRead{Root: t.TempDir()}
 	os.MkdirAll(filepath.Join(s.Root, filepath.FromSlash(reviewRunsDir)), 0o755)
 	os.MkdirAll(filepath.Join(s.Root, ".pose", "policy"), 0o755)
-	os.WriteFile(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath)), []byte(`{"schema_version":2,"agents":{"a":{"vendor":"v","model":"m","commands":{"read":["sh"]},"on_terminal":{"command":["sh","-c","echo once >> calls.txt"]}}}}`), 0o644)
+	os.WriteFile(filepath.Join(s.Root, filepath.FromSlash(delegation.DelegationPolicyPath)), []byte(`{"schema_version":2,"agents":{"a":{"vendor":"v","model":"m","commands":{"read":["sh"]},"on_terminal":{"command":["sh","-c","echo once >> calls.txt"]}}}}`), 0o644)
 	run := ReviewRun{RunID: "rrn-0123456789abcdef", Adapter: "a", Status: ReviewRunCompleted}
 	if (DelegationActivity{Root: s.Root}).RunDelegationTerminalHook(run) == nil {
 		t.Fatal("the hook did not run")
@@ -160,7 +162,7 @@ func TestHookBoundAndRelativeCommand(t *testing.T) {
 	os.MkdirAll(filepath.Join(s.Root, filepath.FromSlash(reviewRunsDir)), 0o755)
 	os.MkdirAll(filepath.Join(s.Root, ".pose", "policy"), 0o755)
 	os.WriteFile(filepath.Join(s.Root, "hook.sh"), []byte("#!/bin/sh\necho ran > relative-hook.txt\n"), 0o755)
-	os.WriteFile(filepath.Join(s.Root, filepath.FromSlash(delegationPolicyPath)), []byte(`{"schema_version":2,"agents":{"a":{"vendor":"v","model":"m","commands":{"read":["sh"]},"on_terminal":{"command":["./hook.sh"]}}}}`), 0o644)
+	os.WriteFile(filepath.Join(s.Root, filepath.FromSlash(delegation.DelegationPolicyPath)), []byte(`{"schema_version":2,"agents":{"a":{"vendor":"v","model":"m","commands":{"read":["sh"]},"on_terminal":{"command":["./hook.sh"]}}}}`), 0o644)
 	outcome := (DelegationActivity{Root: s.Root}).RunDelegationTerminalHook(ReviewRun{RunID: "rrn-bbbbbbbbbbbbbbbb", Adapter: "a", Status: ReviewRunCompleted})
 	if outcome == nil || outcome.Failure != "" {
 		t.Fatalf("a relative hook: %+v", outcome)

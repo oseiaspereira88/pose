@@ -6,6 +6,8 @@ import (
 	"strings"
 	"unicode"
 	"unicode/utf8"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // ReviewJudgedFollowUp is an open follow-up of the scope's spec that says
@@ -141,7 +143,7 @@ func boundJudgedText(text string, reason int) (string, bool) {
 		if len(s) <= n {
 			return s
 		}
-		for n > 0 && !utf8RuneStart(s[n]) {
+		for n > 0 && !delegation.Utf8RuneStart(s[n]) {
 			n--
 		}
 		return s[:n]

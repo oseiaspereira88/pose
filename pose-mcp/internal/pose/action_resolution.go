@@ -9,6 +9,8 @@ import (
 	"os"
 	"strings"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/delegation"
 )
 
 // ActionPolicy declares who may resolve requests addressed to a role, and
@@ -229,7 +231,7 @@ func (s actionResolutionPolicy) prepareActionResolutionAgainst(view ActionReques
 	if r.Project != project {
 		return view, ActionEvent{}, false, fmt.Errorf("%w: request %s belongs to %s, this project is %s", ErrActionForeignProject, r.ID, r.Project, project)
 	}
-	if !validReviewPrincipal(res.Actor) {
+	if !delegation.ValidReviewPrincipal(res.Actor) {
 		return view, ActionEvent{}, false, fmt.Errorf("%w: actor must be an agent: or human: principal", ErrActionNotAuthorized)
 	}
 	if res.ExpectedRevision < 1 {
@@ -249,7 +251,7 @@ func (s actionResolutionPolicy) prepareActionResolutionAgainst(view ActionReques
 		RequestDigest: res.RequestDigest, Answer: res.Answer, Evidence: res.Evidence, Reason: strings.TrimSpace(res.Reason), PreparedBy: res.PreparedBy, AppliedBy: res.AppliedBy,
 		ConfirmationMode: res.ConfirmationMode, IdempotencyKey: res.IdempotencyKey, Claim: res.Claim, Envelope: res.Envelope, Assurance: ReviewIdentityAssuranceDeclared}
 	for _, p := range []string{res.PreparedBy, res.AppliedBy} {
-		if p != "" && !validReviewPrincipal(p) {
+		if p != "" && !delegation.ValidReviewPrincipal(p) {
 			return view, ActionEvent{}, false, errors.New("pose: prepared_by and applied_by must be agent: or human: principals")
 		}
 	}
