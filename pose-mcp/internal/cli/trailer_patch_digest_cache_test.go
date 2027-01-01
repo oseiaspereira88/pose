@@ -259,6 +259,7 @@ func TestReuseIsOffUnderAnyRenderingGitVariable(t *testing.T) {
 	}
 	localPatchAttributes(t, dir)
 	t.Setenv("GIT_EDITOR", "true")
+	t.Setenv("GIT_SSL_CAINFO", "/etc/ssl/proxy.crt")
 	if !patchReuseIsSafe(nil, dir) {
 		t.Fatal("a harmless Git variable turned reuse off")
 	}

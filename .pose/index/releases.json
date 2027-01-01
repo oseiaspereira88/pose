@@ -961,6 +961,14 @@
       "digest": "sha256:d0e51e048449ab8ca0fa73b1eaa4d8b7453e02812e95a4ff490487f458449004"
     },
     {
+      "spec": "pose-implementer-self-review",
+      "category": "added",
+      "breaking": false,
+      "body": "The implementer now reviews its own work before the separate review. The\nfeature, bugfix and refactor workflows ask it to review, fix and repeat until\na pass over the whole spec finds nothing worth fixing, and again after each\ncorrection a separate review asks for.\n\n`pose review self \u003cspec\u003e` shows what a pass covers: requirements, criteria,\nchanged files, open findings of the previous round and what a seal would\nrefuse. It needs no sealed bundle. `pose review self --report` compares the\ndelegated review rounds of specs with and without a recorded self-review, by\nsession kind.\n\nThe setting `review.self_review` is new and defaults to `until-clean`, so an\nupdated project's agents get this guidance without configuring anything; `off`\nrestores the previous flow. No approval, seal or closeout reads the record,\nand specs without one stay valid.",
+      "path": "pose-implementer-self-review.md",
+      "digest": "sha256:649eb3a74940400086fc36922279a44894713bad2360bb7d15bff099edb06e7e"
+    },
+    {
       "spec": "pose-index-batched-reads-keep-the-individual-allowance",
       "category": "fixed",
       "breaking": false,
@@ -1199,6 +1207,14 @@
       "body": "Specs independentes executadas em paralelo",
       "path": "pose-parallel-spec-execution.md",
       "digest": "sha256:4b3d84b8613e8082c58c989e6d5aac1e8dcb59fc580d08aa52cb2f1620477830"
+    },
+    {
+      "spec": "pose-patch-digest-ignores-local-compression",
+      "category": "fixed",
+      "breaking": false,
+      "body": "A project whose history holds binary files can be indexed on any machine.\nPatch digests included the compressed content of binary files, whose bytes\ndepend on the compression library installed, so `pose index` could refuse on\none machine what another had published.\n\nNew digests use the rendering `show/4`, which identifies a binary file by its\nGit object names. Published digests keep their rendering and identity. When a\npublished set changes a binary file and its digest is not reproduced,\n`pose index`, `pose check` and `pose artifact-check` keep it and warn that it\nis unverified. Any other divergence is still refused.\n\nUpgrade every machine that publishes the index together: an earlier version\ndoes not know `show/4` and gives new sets with binary files another identity.",
+      "path": "pose-patch-digest-ignores-local-compression.md",
+      "digest": "sha256:c29ad830cc45af35aa96d7a4466a2130725544695b602798b06931c7086185f4"
     },
     {
       "spec": "pose-patch-rendering-full-index",

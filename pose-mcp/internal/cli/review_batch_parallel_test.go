@@ -10,6 +10,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/harne8/pose-mcp/internal/testgit"
 )
 
 // scheduleProbe replaces the group dispatch with one that records when each
@@ -311,6 +313,7 @@ func TestALimitReachedDuringPublicationKeepsTheSlotEmpty(t *testing.T) {
 // another dispatch runs stops admission and is the pass's error, even when
 // a later save succeeds.
 func TestAFailedIntermediateSaveIsReported(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	oldDispatch, oldReceive, oldHandle := batchDispatchChild, batchAfterReceive, batchAfterHandle
 	t.Cleanup(func() { batchDispatchChild, batchAfterReceive, batchAfterHandle = oldDispatch, oldReceive, oldHandle })
 	batchDispatchChild = func(_, _ string, args ...string) (int, string, string) {

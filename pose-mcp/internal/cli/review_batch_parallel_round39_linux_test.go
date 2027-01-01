@@ -11,11 +11,13 @@ import (
 	"time"
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/testgit"
 )
 
 // Batch round 39, runs N142: an ended dispatch's record that cannot be
 // removed is an error, not a reason to list the directory again for ever.
 func TestAnEndedRecordThatStaysIsAnError(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	root, dir := round38ChildrenDir(t)
 	dead := round38Dead(t)
 	raw, _ := json.Marshal(batchChildRecord{PID: dead, Start: "1"})

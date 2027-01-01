@@ -24,9 +24,10 @@ See `operating-practices.json` in the instance rules. Use `spec-need` for scope,
 7. Run relevant deterministic checks (`test`, `lint`, `typecheck`, `build`).
 8. Validate that the defect is gone and adjacent behavior is preserved.
 9. When governed by a spec, commit changes to Git with a `POSE-Spec: <slug>` trailer in the commit message before running `pose artifact-check` and `pose close`. Before opening a new spec, run `pose suggest --changes` and follow its level: `reuse:<slug>` takes that spec's trailer and an execution-log entry, `closed:<slug>` takes no new spec and none of its trailer, `spec` or any judgment question answered yes opens one.
-10. **Create a decision log** in `.pose/knowledge/` when the root cause reveals systemic debt or a trade-off with future impact (`pose new-knowledge decision-log <slug>`).
-11. Record residual risks and post-fix monitoring.
-12. In Contributor Mode, explain the opportunity and ask for explicit consent before staging a sanitized proposal with `pose contribute stage --type bug --title "<summary>"`. Show the draft and require separate authorization to submit.
+10. Review your own work before the seal, or before leaving the spec to wait for its batch, and again after each correction a separate review asks for, unless `pose settings get review.self_review` says `off`. Commit, run `pose index` and `pose review self spec:<slug>`, answer every item with evidence, fix what is worth fixing now, validate and repeat until a pass over the whole spec finds nothing. Stop and show the person what is stuck when a finding returns after its fix, or when two passes in a row leave as many findings open. Add the record line to the spec's Execution log, with `session=same` when this session implemented the change, `new` when another did, or `unknown`. This prepares the separate review and never replaces it. Without a governing spec, make the same pass over the diff and record nothing.
+11. **Create a decision log** in `.pose/knowledge/` when the root cause reveals systemic debt or a trade-off with future impact (`pose new-knowledge decision-log <slug>`).
+12. Record residual risks and post-fix monitoring.
+13. In Contributor Mode, explain the opportunity and ask for explicit consent before staging a sanitized proposal with `pose contribute stage --type bug --title "<summary>"`. Show the draft and require separate authorization to submit.
 
 ## Required outputs
 

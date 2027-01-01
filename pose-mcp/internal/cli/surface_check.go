@@ -233,7 +233,9 @@ func cmdSurfaceCheck(root string, args []string, stdout, stderr io.Writer) int {
 		}
 		policy.ResultsPath = filepath.ToSlash(filepath.Clean(resultsPath))
 	}
-	baseSpecs, claims, sets, tracked, artifactPolicy, gaps, err := collectArtifactGraphInputsWithGapsIn(posemodel.NativeFiles(), root)
+	var op patchRead
+	baseSpecs, claims, sets, tracked, artifactPolicy, gaps, err := op.collectArtifactGraphInputsWithGapsIn(posemodel.NativeFiles(), root)
+	warnUnverifiedPatch(stderr, op.warnings(), spec)
 	if err != nil {
 		fmt.Fprintf(stderr, "pose surface-check: %v\n", err)
 		return 1

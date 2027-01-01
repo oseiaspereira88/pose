@@ -8,7 +8,9 @@
 // under the full suite's load, in tests that commit many times. Pointing
 // GIT_CONFIG_GLOBAL at a file that disables automatic maintenance removes the
 // background writer. It also keeps the developer's ~/.gitconfig (hooks paths,
-// signing, aliases) out of tests, which CI runners already lack.
+// signing, aliases) out of tests, which CI runners already lack. The file
+// names a committer, because git refuses to commit on a machine whose host name
+// gives it none.
 package testgit
 
 import (
@@ -16,6 +18,7 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const config = `[maintenance]
@@ -23,6 +26,9 @@ const config = `[maintenance]
 [gc]
 	auto = 0
 	autoDetach = false
+[user]
+	name = POSE Tests
+	email = pose@example.invalid
 `
 
 // repositoryVariables point git at a repository other than the one its
@@ -57,6 +63,17 @@ func Isolate() (func(), error) {
 	for _, name := range repositoryVariables {
 		if err := os.Unsetenv(name); err != nil {
 			return func() {}, err
+		}
+	}
+	// The pairs GIT_CONFIG_COUNT counts go with it. Without the count git reads
+	// none, but the engine sees a Git variable it does not know and turns its
+	// patch reuse off.
+	for _, kv := range os.Environ() {
+		name, _, _ := strings.Cut(kv, "=")
+		if strings.HasPrefix(name, "GIT_CONFIG_KEY_") || strings.HasPrefix(name, "GIT_CONFIG_VALUE_") {
+			if err := os.Unsetenv(name); err != nil {
+				return func() {}, err
+			}
 		}
 	}
 	dir, err := os.MkdirTemp("", "pose-testgit-")
@@ -148,4 +165,25 @@ func removeTree(dir string) {
 		return nil
 	})
 	_ = os.RemoveAll(dir)
+}
+
+// SkipUnlessModesBind skips a test that makes a file or directory
+// inaccessible by its mode where the process ignores modes, as root with
+// CAP_DAC_OVERRIDE does in a container. It asks the filesystem and not the
+// user id: root without that capability still runs the test.
+func SkipUnlessModesBind(t interface {
+	Helper()
+	TempDir() string
+	Fatal(...any)
+	Skip(...any)
+}) {
+	t.Helper()
+	path := filepath.Join(t.TempDir(), "unreadable")
+	if err := os.WriteFile(path, nil, 0); err != nil {
+		t.Fatal(err)
+	}
+	if f, err := os.Open(path); err == nil {
+		_ = f.Close()
+		t.Skip("this process ignores file modes (root in a container); run it as an unprivileged user")
+	}
 }

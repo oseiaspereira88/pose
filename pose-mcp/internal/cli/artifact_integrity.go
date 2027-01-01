@@ -866,10 +866,10 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 		guardState, safe = patchReuseState(files, root)
 	}
 	// A published set keeps its digest and the rendering it was recorded
-	// with; a show/2 set is never re-identified under show/3 (ADR
+	// with; a show/2 set is never re-identified under a later one (ADR
 	// patch-rendering-full-index). Where a fresh read could differ — a
 	// promisor, attributes outside the commit — nothing is reused.
-	recordedDigests, renderingOf, pendingShow3 := op.recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
+	recordedDigests, renderingOf, pendingSets := op.recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
 	// The path lists come first, as the sequential resolver reads them: a
 	// spec whose list cannot be read fails before any of its patches is
 	// streamed, so its patches never spend the allowance a later spec needs
@@ -902,11 +902,11 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 	for spec, err := range pathFailures {
 		patchFailures[spec] = err
 	}
-	// A pending show/3 set the shared pass leaves to the per-spec path, one
+	// A pending set the shared pass leaves to the per-spec path, one
 	// whose trailer a commit repeats, is rendered here on its own so its
 	// origin is still settled before it resolves (batch round 35,
 	// Identity19).
-	for spec := range pendingShow3 {
+	for spec := range pendingSets {
 		if !toRead[spec] || patchDigests[spec] != nil || patchFailures[spec] != nil {
 			continue
 		}
@@ -916,19 +916,22 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 			patchDigests[spec] = digest
 		}
 	}
-	for spec := range pendingShow3 {
+	for spec := range pendingSets {
 		if err := patchFailures[spec]; err != nil && pathFailures[spec] == nil {
-			return nil, nil, nil, nil, policy, nil, fmt.Errorf("spec %s: show/3 patch stream failed: %w", spec, err)
+			return nil, nil, nil, nil, policy, nil, fmt.Errorf("spec %s: %s patch stream failed: %w", spec, patchRenderingVersion, err)
 		}
 	}
-	settled, mismatched := settleShow3Origins(files, root, trailerOrder, pendingShow3, patchDigests)
-	for spec, digest := range settled {
-		recordedDigests[spec], renderingOf[spec] = digest, patchRenderingVersion
+	settled, unverified, mismatched := settlePendingSets(files, root, trailerOrder, pendingSets, patchDigests)
+	for spec, record := range settled {
+		recordedDigests[spec], renderingOf[spec] = record.digest, record.rendering
 	}
-	// A show/3 set no rendering verifies stops the collection: it is never
-	// published under a fresh identity, dropped as a gap, nor kept
-	// unverified, and the published index is left as it was (batch round
-	// 34, Proof18).
+	for spec, paths := range unverified {
+		op.drift = append(op.drift, unverifiedBinaryEntry(spec, paths))
+	}
+	// A set no rendering verifies, and that holds no binary file to explain
+	// it, stops the collection: it is never published under a fresh
+	// identity, dropped as a gap, nor kept unverified, and the published
+	// index is left as it was (batch round 34, Proof18).
 	if len(mismatched) > 0 {
 		var lines []string
 		for spec, why := range mismatched {
@@ -955,7 +958,9 @@ func (op *patchRead) collectArtifactGraphInputsWithGapsIn(files posemodel.Files,
 				} else if !safe {
 					set.DiffRendering = ""
 				}
-				if safe && set.DiffRendering == patchRenderingVersion {
+				// A set kept unverified is never marked as read under a
+				// safe guard, so every later run compares and warns again.
+				if safe && knownPatchRendering(set.DiffRendering) && set.DiffRendering != patchRenderingLegacy && unverified[spec.Slug] == nil {
 					set.DiffOrigin = guardedPatchOrigin
 				}
 				changeSetsMap[set.ID] = set
@@ -1167,13 +1172,16 @@ func cmdArtifactCheck(root string, args []string, stdout, stderr io.Writer) int 
 				fresh := map[string][]byte{}
 				digest, err := trailerPatchDigestWith(nil, root, trailerOrder, spec, patchShowArgs)
 				if err != nil {
-					render(stdout, stderr).Failure("pose artifact-check: spec " + spec + ": its show/3 change set could not be read to verify its recorded digest: " + err.Error())
+					render(stdout, stderr).Failure("pose artifact-check: spec " + spec + ": its change set could not be read to verify its recorded digest: " + err.Error())
 					return 1
 				}
 				fresh[spec] = digest
-				settled, mismatched := settleShow3Origins(nil, root, trailerOrder, pending, fresh)
-				for s, digest := range settled {
-					digests[s], renderingOf[s] = digest, patchRenderingVersion
+				settled, unverified, mismatched := settlePendingSets(nil, root, trailerOrder, pending, fresh)
+				for s, record := range settled {
+					digests[s], renderingOf[s] = record.digest, record.rendering
+				}
+				if paths := unverified[spec]; paths != nil {
+					warnUnverifiedPatch(stderr, []string{unverifiedBinaryEntry(spec, paths)}, spec)
 				}
 				// The mismatch is the command's failure, not a warning no
 				// one drains (batch round 34, Silent18).
@@ -2001,7 +2009,7 @@ func recordedTrailerPatches(recorded []posemodel.ChangeSet, specTrailers map[str
 		if prior, taken := out[set.Spec]; taken && !(prior.rendering != patchRenderingLegacy && set.DiffRendering == patchRenderingLegacy) {
 			continue
 		}
-		out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering, unproven: set.DiffRendering == patchRenderingVersion && set.DiffOrigin != guardedPatchOrigin}
+		out[set.Spec] = recordedPatch{digest: raw, rendering: set.DiffRendering, unproven: set.DiffRendering != patchRenderingLegacy && set.DiffOrigin != guardedPatchOrigin}
 	}
 	return out
 }
@@ -2114,8 +2122,16 @@ var patchRenderingConfig = []string{
 // a new version (batch review round 3, ISB-2). show/3 writes full object
 // names in index lines (--full-index): show/2's core.abbrev=auto grows the
 // abbreviation with the repository, so the same commit rendered differently
-// over time (ADR patch-rendering-full-index).
-const patchRenderingVersion = "show/3"
+// over time (ADR patch-rendering-full-index). show/4 leaves out --binary: a
+// binary change is its two full blob names, not its compressed content, whose
+// bytes depend on the machine's compression library (ADR
+// binary-patches-named-by-blob). A patch of text alone has the same bytes in
+// show/3 and show/4.
+const patchRenderingVersion = "show/4"
+
+// patchRenderingCompressed is the rendering of digests published before
+// show/4; a set recorded with it keeps it, and is never re-identified.
+const patchRenderingCompressed = "show/3"
 
 // patchRenderingLegacy is the rendering of digests published before show/3;
 // they are kept as recorded, never rendered again by ordinary reuse.
@@ -2129,7 +2145,13 @@ func patchShowArgs(rest ...string) []string {
 // patchShowArgsFor is git show of a patch under rendering version.
 func patchShowArgsFor(version string, rest ...string) []string {
 	args := append([]string{}, patchRenderingConfig...)
-	show := []string{"show", "--binary", "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "--submodule=short"}
+	show := []string{"show"}
+	if version != patchRenderingVersion {
+		show = append(show, "--binary")
+	} else {
+		show = append(show, "--patch")
+	}
+	show = append(show, "--no-ext-diff", "--no-textconv", "--ignore-submodules=none", "--submodule=short")
 	if version == patchRenderingLegacy {
 		args = append(args, "-c", "core.abbrev=auto")
 	} else {
@@ -2141,7 +2163,7 @@ func patchShowArgsFor(version string, rest ...string) []string {
 
 // knownPatchRendering reports a rendering this engine can reuse and verify.
 func knownPatchRendering(version string) bool {
-	return version == patchRenderingVersion || version == patchRenderingLegacy
+	return version == patchRenderingVersion || version == patchRenderingCompressed || version == patchRenderingLegacy
 }
 
 // isPartialClone reports a clone with a promisor remote, whose objects may be
@@ -2464,18 +2486,18 @@ func recordedDiffDigest(set posemodel.ChangeSet) ([]byte, bool) {
 // patch-rendering-full-index): under --no-reuse, and also where the guard
 // refuses reuse, it is rendered again as show/2 — equal, it is confirmed;
 // different or unreadable, its digest and identity stand and the drift is
-// reported (batch round 15 of pose-patch-rendering-full-index, N3). A show/3
+// reported (batch round 15 of pose-patch-rendering-full-index, N3). Any other
 // set the guard refuses, or --no-reuse bypasses, is pending: it is read
 // fresh with the other specs, through the shared collector and after the
-// path checks, and settleShow3Origins decides with that fresh digest (batch
+// path checks, and settlePendingSets decides with that fresh digest (batch
 // round 33, Repeat17).
-func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string][]byte) {
+func recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string]recordedPatch) {
 	var op patchRead
 	return op.recordedPatchDecisions(files, root, trailerOrder, recorded, wanted, safe, bypass)
 }
 
-func (op *patchRead) recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string][]byte) {
-	digests, renderingOf, pending := map[string][]byte{}, map[string]string{}, map[string][]byte{}
+func (op *patchRead) recordedPatchDecisions(files posemodel.Files, root string, trailerOrder []posemodel.SpecTrailerLogEntry, recorded map[string]recordedPatch, wanted map[string]bool, safe, bypass bool) (map[string][]byte, map[string]string, map[string]recordedPatch) {
+	digests, renderingOf, pending := map[string][]byte{}, map[string]string{}, map[string]recordedPatch{}
 	legacy := map[string]bool{}
 	if !safe || bypass {
 		for spec, r := range recorded {
@@ -2503,56 +2525,73 @@ func (op *patchRead) recordedPatchDecisions(files posemodel.Files, root string, 
 				op.drift = append(op.drift, spec)
 			}
 			digests[spec], renderingOf[spec] = r.digest, patchRenderingLegacy
-		case r.rendering == patchRenderingVersion && wanted[spec]:
-			pending[spec] = r.digest
+		case r.rendering != patchRenderingLegacy && wanted[spec]:
+			pending[spec] = r
 		}
 	}
 	return digests, renderingOf, pending
 }
 
-// settleShow3Origins decides each pending show/3 set with the digest just
-// read fresh under the pinned rendering, which is kept, never read again. A
-// match keeps the recorded digest and identity. A digest published before
-// the compression pin was rendered at the repository's compression of that
-// time, which no setting records: the unpinned rendering is tried for every
-// set the pinned one did not derive, in one pass shared by all of them, so
-// a commit several such sets share is streamed once (batch round 34,
-// Repeat18). A set neither rendering derives is not verified, and only a
-// show/2 set may stand unverified (ADR patch-rendering-full-index, L2): it
-// is returned as a mismatch, with the renderings tried and their result,
-// and its caller fails the verification while the published identity is
-// left as it was (batch round 34, Proof18, Label18 and Silent18). A spec
-// whose fresh read failed is left to that failure.
-func settleShow3Origins(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, pending, fresh map[string][]byte) (map[string][]byte, map[string]string) {
-	kept, mismatched := map[string][]byte{}, map[string]string{}
+// settlePendingSets decides each pending set with the digest just read fresh
+// under the current rendering, which is kept, never read again. A match keeps
+// the recorded digest, rendering and identity; a show/3 set of text alone
+// matches here too, since both renderings write it the same way.
+//
+// A show/3 set that misses holds a binary file, or is not what was published.
+// It is rendered as show/3, and then as show/3 ran before the compression
+// pin, at the repository's own compression, which no setting records. Each
+// rendering is one pass shared by all such sets, so a commit several of them
+// share is streamed once (batch round 34, Repeat18). Where neither derives
+// the digest, a set that changes a binary file stands unverified, with those
+// files returned for the warning: its compressed bytes depend on the library
+// of the machine that published it (ADR binary-patches-named-by-blob).
+//
+// Every other set is a mismatch, returned with the renderings tried: its
+// caller fails the verification and the published identity is left as it was
+// (batch round 34, Proof18, Label18 and Silent18). A spec whose fresh read
+// failed is left to that failure.
+func settlePendingSets(files posemodel.Files, root string, order []posemodel.SpecTrailerLogEntry, pending map[string]recordedPatch, fresh map[string][]byte) (kept map[string]recordedPatch, unverified map[string][]string, mismatched map[string]string) {
+	kept, unverified, mismatched = map[string]recordedPatch{}, map[string][]string{}, map[string]string{}
 	retry := map[string]bool{}
-	for spec, digest := range pending {
-		now, ok := fresh[spec]
-		if !ok || now == nil {
-			continue
-		}
-		if bytes.Equal(now, digest) {
-			kept[spec] = digest
-			continue
-		}
-		retry[spec] = true
-	}
-	if len(retry) == 0 {
-		return kept, mismatched
-	}
-	unpinned, failed := trailerPatchDigestsSharedWith(files, root, order, retry, patchShowArgsBeforeThePin)
-	for spec := range retry {
-		digest := pending[spec]
+	for spec, record := range pending {
+		now := fresh[spec]
 		switch {
-		case failed[spec] != nil:
-			mismatched[spec] = "its show/3 change set renders to another digest under the pinned compression, and its rendering at the repository's own compression could not be read (" + failed[spec].Error() + "); its recorded digest cannot be verified"
-		case bytes.Equal(unpinned[spec], digest):
-			kept[spec] = digest
+		case now == nil:
+		case bytes.Equal(now, record.digest):
+			kept[spec] = record
+		case record.rendering == patchRenderingCompressed:
+			retry[spec] = true
 		default:
-			mismatched[spec] = "its show/3 change set renders to another digest under the pinned compression and under the repository's own; its recorded digest cannot be verified: restore the core.compression it was published under"
+			mismatched[spec] = "its " + record.rendering + " change set renders to another digest; its recorded digest cannot be verified"
 		}
 	}
-	return kept, mismatched
+	for _, args := range []func(...string) []string{patchShowArgsCompressed, patchShowArgsBeforeThePin} {
+		if len(retry) == 0 {
+			break
+		}
+		digests, failed := trailerPatchDigestsSharedWith(files, root, order, retry, args)
+		for spec := range retry {
+			if err := failed[spec]; err != nil {
+				mismatched[spec] = "its show/3 change set renders to another digest, and could not be rendered again as it was published (" + err.Error() + "); its recorded digest cannot be verified"
+				delete(retry, spec)
+			} else if bytes.Equal(digests[spec], pending[spec].digest) {
+				kept[spec] = pending[spec]
+				delete(retry, spec)
+			}
+		}
+	}
+	for spec := range retry {
+		paths, err := binaryFilesOfTrailerSet(files, root, order, spec)
+		switch {
+		case err != nil:
+			mismatched[spec] = "its show/3 change set renders to another digest, and its binary files could not be read (" + err.Error() + "); its recorded digest cannot be verified"
+		case len(paths) > 0:
+			kept[spec], unverified[spec] = pending[spec], paths
+		default:
+			mismatched[spec] = "its show/3 change set renders to another digest under the pinned compression and under the repository's own, and changes no binary file; its recorded digest cannot be verified"
+		}
+	}
+	return kept, unverified, mismatched
 }
 
 // sharedRenderingStreamed is a test seam called for each commit the shared
@@ -2644,10 +2683,15 @@ func streamRepeatedPatch(stream batchedGitStream, show []string, writers []io.Wr
 	return nil
 }
 
+// patchShowArgsCompressed is git show of a patch under show/3.
+func patchShowArgsCompressed(rest ...string) []string {
+	return patchShowArgsFor(patchRenderingCompressed, rest...)
+}
+
 // patchShowArgsBeforeThePin is show/3 as it ran before the compression pin
 // (batch round 31, Compression15): at the repository's own compression.
 func patchShowArgsBeforeThePin(rest ...string) []string {
-	args := patchShowArgs(rest...)
+	args := patchShowArgsFor(patchRenderingCompressed, rest...)
 	out := make([]string, 0, len(args))
 	for i := 0; i < len(args); i++ {
 		if args[i] == "-c" && i+1 < len(args) && args[i+1] == "core.loosecompression=1" {
@@ -2702,9 +2746,14 @@ func (op *patchRead) warnings() []string {
 
 // patchRenderingDriftMessage is the warning for one collected entry, in
 // English and Portuguese: a show/2 set that renders differently now, or one
-// that could not be rendered again.
+// that could not be rendered again, or a show/3 set that stands unverified
+// because it changes binary files (unverifiedBinaryEntry).
 func patchRenderingDriftMessage(entry string) (string, string) {
 	spec, reason, unreadable := strings.Cut(entry, "\x00")
+	if paths, binary := strings.CutPrefix(reason, "\x00"); binary {
+		return "spec " + spec + ": its show/3 change set changes binary files (" + paths + ") and its recorded digest was not reproduced here: it depends on the compression library of the machine that published it; its recorded digest and identity stand, unverified",
+			"spec " + spec + ": o change set show/3 dela altera arquivos binários (" + paths + ") e o digest gravado não foi reproduzido aqui: ele depende da biblioteca de compressão da máquina que o publicou; o digest e a identidade gravados ficam, sem verificação"
+	}
 	if unreadable {
 		return "spec " + spec + ": its show/2 change set could not be rendered again (" + reason + "); its recorded digest and identity stand, unverified",
 			"spec " + spec + ": o change set show/2 dela não pôde ser renderizado de novo (" + reason + "); o digest e a identidade gravados ficam, sem verificação"
@@ -2753,6 +2802,9 @@ var harmlessGitEnv = map[string]bool{
 	"GIT_SSH_VARIANT": true, "GIT_EDITOR": true, "GIT_SEQUENCE_EDITOR": true, "GIT_PAGER": true,
 	"GIT_AUTHOR_NAME": true, "GIT_AUTHOR_EMAIL": true, "GIT_AUTHOR_DATE": true,
 	"GIT_COMMITTER_NAME": true, "GIT_COMMITTER_EMAIL": true, "GIT_COMMITTER_DATE": true,
+	// TLS of the HTTPS transport: a machine behind a proxy exports its CA.
+	"GIT_SSL_CAINFO": true, "GIT_SSL_CAPATH": true, "GIT_SSL_CERT": true, "GIT_SSL_KEY": true,
+	"GIT_SSL_NO_VERIFY": true, "GIT_SSL_VERSION": true, "GIT_SSL_CIPHER_LIST": true,
 	"GIT_HTTP_USER_AGENT": true, "GIT_PROTOCOL_FROM_USER": true, "GIT_PROGRESS_DELAY": true,
 	// Repository discovery bounds, and the selectors of the global and
 	// system configuration files: every git command reads those the same

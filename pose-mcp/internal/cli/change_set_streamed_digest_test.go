@@ -15,7 +15,7 @@ import (
 
 // Spec pose-read-view-streamed-object-digests R3: streaming each commit's
 // patch into the digest keeps the digest the retained capture computed, the
-// SHA-256 of the concatenated `git show --binary` of the commits in order.
+// SHA-256 of the concatenated `git show` of the commits in order.
 func TestAStreamedChangeSetKeepsItsDiffDigest(t *testing.T) {
 	repo := newRemovalRepo(t)
 	repo.write("a.txt", "one\n")
@@ -29,7 +29,7 @@ func TestAStreamedChangeSetKeepsItsDiffDigest(t *testing.T) {
 	}
 	digest := sha256.New()
 	for _, sha := range []string{first, second} {
-		out, err := exec.Command("git", "--no-replace-objects", "-C", repo.root, "show", "--binary", "--no-ext-diff", "--full-index", "--format=", sha, "--").Output()
+		out, err := exec.Command("git", "--no-replace-objects", "-C", repo.root, "show", "--no-ext-diff", "--full-index", "--format=", sha, "--").Output()
 		if err != nil {
 			t.Fatal(err)
 		}

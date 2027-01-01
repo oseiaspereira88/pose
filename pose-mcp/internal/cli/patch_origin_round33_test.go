@@ -14,8 +14,9 @@ import (
 
 // Batch round 33, Origin17: a show/3 digest published before the pin under
 // core.compression=0 is not re-identified once the setting changes to 9,
-// where neither rendering derives it any more; since round 34 (Proof18) it
-// is a mismatch that fails verification, not a digest kept unverified.
+// where neither rendering derives it any more: it stands, reported as
+// unverified with the binary file that explains it (ADR
+// binary-patches-named-by-blob, which amends round 34's Proof18 for it).
 func TestAChangedCompressionKeepsAPrePinOrigin(t *testing.T) {
 	root := t.TempDir()
 	git := func(args ...string) []byte {
@@ -40,20 +41,19 @@ func TestAChangedCompressionKeepsAPrePinOrigin(t *testing.T) {
 	order := []posemodel.SpecTrailerLogEntry{{SHA: sha, Specs: []string{"s"}}}
 	origin := sha256.Sum256(git(patchShowArgsBeforeThePin("--format=", sha, "--")...))
 	git("config", "core.compression", "9")
-	pinned := sha256.Sum256(git(patchShowArgs("--format=", sha, "--")...))
+	pinned := sha256.Sum256(git(patchShowArgsCompressed("--format=", sha, "--")...))
+	fresh := sha256.Sum256(git(patchShowArgs("--format=", sha, "--")...))
 	unpinned := sha256.Sum256(git(patchShowArgsBeforeThePin("--format=", sha, "--")...))
 	if origin == pinned || origin == unpinned {
 		t.Skip("fixture: a rendering still derives the origin")
 	}
-	recorded := map[string]recordedPatch{"s": {digest: origin[:], rendering: patchRenderingVersion}}
+	recorded := map[string]recordedPatch{"s": {digest: origin[:], rendering: patchRenderingCompressed}}
 	var op patchRead
 	_, _, pending := op.recordedPatchDecisions(nil, root, order, recorded, map[string]bool{"s": true}, true, true)
-	kept, mismatched := settleShow3Origins(nil, root, order, pending, map[string][]byte{"s": pinned[:]})
-	// Batch round 34, Proof18 and Label18: the change set is neither
-	// re-identified nor kept unverified; the mismatch names the renderings
-	// tried, and no show/2 warning is queued for it.
-	if kept["s"] != nil || !strings.Contains(mismatched["s"], "under the pinned compression and under the repository's own") {
-		t.Fatalf("Proof18: an origin no rendering derives was not a mismatch: %x %q", kept["s"], mismatched["s"])
+	kept, unverified, mismatched := settlePendingSets(nil, root, order, pending, map[string][]byte{"s": fresh[:]})
+	// Label18: no show/2 warning is queued for it.
+	if !bytes.Equal(kept["s"].digest, origin[:]) || strings.Join(unverified["s"], " ") != "f.bin" || len(mismatched) != 0 {
+		t.Fatalf("an origin no rendering derives was re-identified or kept silently: %+v %v %v", kept["s"], unverified, mismatched)
 	}
 	if drift := op.warnings(); len(drift) != 0 {
 		t.Fatalf("Label18: a show/3 mismatch was queued as show/2 drift: %v", drift)
@@ -64,12 +64,12 @@ func TestAChangedCompressionKeepsAPrePinOrigin(t *testing.T) {
 // it is pending for the shared collector, after the path checks.
 func TestAShow3DecisionStreamsNothing(t *testing.T) {
 	notARepo := t.TempDir()
-	recorded := map[string]recordedPatch{"s": {digest: bytes.Repeat([]byte{1}, 32), rendering: patchRenderingVersion}}
+	recorded := map[string]recordedPatch{"s": {digest: bytes.Repeat([]byte{1}, 32), rendering: patchRenderingCompressed}}
 	digests, _, pending := recordedPatchDecisions(nil, notARepo, nil, recorded, map[string]bool{"s": true}, false, true)
-	if digests["s"] != nil || pending["s"] == nil {
+	if digests["s"] != nil || pending["s"].digest == nil {
 		t.Fatalf("Repeat17: the show/3 set was decided before the shared read: %v %v", digests, pending)
 	}
-	if kept, _ := settleShow3Origins(nil, notARepo, nil, pending, map[string][]byte{}); len(kept) != 0 {
+	if kept, _, _ := settlePendingSets(nil, notARepo, nil, pending, map[string][]byte{}); len(kept) != 0 {
 		t.Fatal("a set whose fresh read failed was kept")
 	}
 }

@@ -202,3 +202,27 @@ func TestIsolateSetsEveryTempVariable(t *testing.T) {
 		}
 	}
 }
+
+// A machine whose host name gives git no identity still commits, and the
+// configuration pairs of an inherited GIT_CONFIG_COUNT go with the count.
+func TestIsolateDoesNotDependOnTheMachinesGitSetup(t *testing.T) {
+	for name, value := range map[string]string{"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "user.useConfigOnly", "GIT_CONFIG_VALUE_0": "true"} {
+		t.Setenv(name, value)
+	}
+	cleanup, err := Isolate()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer cleanup()
+	for _, kv := range os.Environ() {
+		if strings.HasPrefix(kv, "GIT_CONFIG_KEY_") || strings.HasPrefix(kv, "GIT_CONFIG_VALUE_") {
+			t.Errorf("%s outlived its count", kv)
+		}
+	}
+	root := t.TempDir()
+	for _, args := range [][]string{{"init", "-q"}, {"-c", "user.useConfigOnly=true", "commit", "-q", "--allow-empty", "-m", "first"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("git %v: %v %s", args, err, out)
+		}
+	}
+}

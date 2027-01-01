@@ -12,6 +12,7 @@ import (
 
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	settingapi "github.com/harne8/pose-mcp/internal/settings"
+	"github.com/harne8/pose-mcp/internal/testgit"
 	usagepkg "github.com/harne8/pose-mcp/internal/usage"
 )
 
@@ -422,6 +423,7 @@ func TestResultsThisRunPublishedAreConfirmed(t *testing.T) {
 }
 
 func TestAStartThatFailsAfterRecordingItsBaselineSaysSoAndResumes(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	root := startCLIFixture(t, true)
 	out, _, _ := runCLI(t, root, "start", "spec:work", "--json")
 	var plan posemodel.StartPlan
@@ -546,6 +548,7 @@ func TestAStartThatFailsAfterMovingTheSpecResumesWithTheAdvertisedCommand(t *tes
 }
 
 func TestARetriedStartDoesNotOutliveARequestThatNowRestrictsIt(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	root := startCLIFixture(t, true)
 	t.Setenv("POSE_DEFAULT_PROJECT_ID", "proj.start-retry")
 	mustWrite(t, filepath.Join(root, ".pose", "policy", "review.json"), `{"schema_version":1,"enabled":false,"atomic_start_version":1,"agency_readiness_version":1}`)
@@ -624,6 +627,7 @@ func staleBaselineFixture(t *testing.T, change func(root string)) (string, strin
 }
 
 func TestAStaleStartBaselineIsNotAdvertisedAsResumable(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	for name, c := range map[string]struct {
 		change func(root string)
 		cause  string
@@ -719,6 +723,7 @@ func TestAStartReceiptNamesThePublishedTransitionAndOnlyItsOwnSteps(t *testing.T
 }
 
 func TestAStartWhoseTransitionFailsClaimsNoSpecEffect(t *testing.T) {
+	testgit.SkipUnlessModesBind(t)
 	root := startCLIFixture(t, true)
 	var plan posemodel.StartPlan
 	if code, _ := runPoseJSON(t, root, &plan, "start", "spec:work", "--json"); code != 0 {

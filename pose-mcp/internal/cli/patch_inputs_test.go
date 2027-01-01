@@ -27,7 +27,7 @@ func TestTrailerRangeAndOrigin(t *testing.T) {
 		sets[0].DiffOrigin = origin
 		chosen := recordedTrailerPatches(boundTrailerRecords(nil, root, sets, lists), lists)
 		d, _, pending := recordedPatchDecisions(nil, root, nil, chosen, map[string]bool{"x": true}, true, false)
-		if (d["x"] != nil) != (origin != "") || (pending["x"] != nil) != (origin == "") {
+		if (d["x"] != nil) != (origin != "") || (pending["x"].digest != nil) != (origin == "") {
 			t.Fatal("origin", origin, d, pending)
 		}
 	}

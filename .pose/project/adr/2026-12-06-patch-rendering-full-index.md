@@ -4,6 +4,9 @@
 Proposed — 2026-12-06. Decided by the maintainer in conversation after batch
 review round 8 (`pose-index-streamed-budget-follows-history`, N1); implemented
 by the spec `pose-patch-rendering-full-index`.
+Decisions 1 and 5 are amended by `2026-12-31-binary-patches-named-by-blob`:
+new digests are `show/4`, and a `show/3` set that changes a binary file may
+stand unverified.
 
 ## Context
 

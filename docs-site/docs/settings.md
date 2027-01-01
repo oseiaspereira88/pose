@@ -37,6 +37,7 @@ An unknown key or an invalid value is reported by `pose check`. `pose settings` 
 | [`review.batch_parallel_groups`](#reviewbatch_parallel_groups) | `1` | how many groups pose review batch run dispatches at once, or groups for one per group of the batch; conclusions, record commits and closes still happen one group at a time, in group order; --parallel lowers it for one run, never above it |
 | [`review.deferred_mode`](#reviewdeferred_mode) | `auto` | in deferred mode, how the waiting specs are reviewed: batch at the batch head (pose delegate review --batch-head), per-spec at each spec's own head, or auto: the engine proposes one and the agent asks the person to accept it before dispatching |
 | [`review.independence_default`](#reviewindependence_default) | `vendor` | the reviewer independence a delegated review tries first: vendor (another vendor), model (another model of the same vendor) or session (the same model in a session other than the sealing one); routing descends one level at a time to the review.json floor, never below it, and pose settings set refuses a value below a declared floor, while a value stored before a stronger floor was declared stays, and routing starts at that floor; --independence raises it for one dispatch |
+| [`review.self_review`](#reviewself_review) | `until-clean` | whether the workflows ask the implementer to review its own work, and fix what it finds, before the separate review and again after each correction: until-clean repeats until a whole pass finds nothing worth fixing, off skips it |
 | [`work.contract_surfaces`](#workcontract_surfaces) | `[]` | the instance's contract surfaces: a JSON array of path globs (`**` spans directories); pose suggest --changes recommends a spec for a change that touches one, beside the providers the pose assess integrate detectors find, and pose check warns about commits since the last release tag that touch one without a POSE-Spec line |
 | [`work.max_parallel_specs`](#workmax_parallel_specs) | `1` | how many independent specs pose specs parallel-plan puts in one batch to implement at once |
 
@@ -240,6 +241,19 @@ The reviewer independence a delegated review tries first: another vendor, anothe
 Interactions: `--independence` raises it for one dispatch. The level reached is recorded in each run. An invalid value does not fall back: delegated review routing, `--independence` and the handoff stop on it until it is corrected.
 
 When to change: `model` when no reviewer of another vendor is available; `vendor` to always try one first.
+
+## `review.self_review`
+
+- Kind: one of `until-clean`, `off`
+- Default: `until-clean`
+
+Values: `until-clean` or `off`.
+
+Whether the feature, bugfix and refactor workflows ask the implementer to review its own work before the seal, or before leaving a spec to wait for its batch, and again after each correction a separate review asks for. `until-clean` repeats review and fix until one pass over the whole spec finds nothing worth fixing; it has no fixed number of passes, and the agent stops and asks the person when the passes stop converging. `off` skips the step. `pose review self <spec>` shows what a pass covers and `pose review self --report` compares the specs that recorded one with the others.
+
+Interactions: none with the gates. A self-review approves nothing, does not lower the reviewer floor of `review.json`, and no seal or closeout asks for it, so whether it ran depends on the agent and on what it records.
+
+When to change: `off` when changes are trivial, or when the comparison shows the passes cost more than the delegated review rounds they save.
 
 ## `work.contract_surfaces`
 

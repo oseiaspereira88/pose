@@ -101,15 +101,17 @@ func TestTheUnpinnedRetryStreamsASharedCommitOnce(t *testing.T) {
 	sharedRenderingStreamed = func(sha string) { streamed[sha]++ }
 	defer func() { sharedRenderingStreamed = nil }()
 	stale := make([]byte, 32)
-	pending := map[string][]byte{"s": stale, "u": stale}
+	record := recordedPatch{digest: stale, rendering: patchRenderingCompressed}
+	pending := map[string]recordedPatch{"s": record, "u": record}
 	fresh := map[string][]byte{"s": stale[:31], "u": stale[:31]}
-	kept, mismatched := settleShow3Origins(nil, root, order, pending, fresh)
-	if len(kept) != 0 || len(mismatched) != 2 {
+	kept, unverified, mismatched := settlePendingSets(nil, root, order, pending, fresh)
+	if len(kept) != 0 || len(unverified) != 0 || len(mismatched) != 2 {
 		t.Fatalf("both sets should miss: %v %v", kept, mismatched)
 	}
 	for _, sha := range shas {
-		if streamed[sha] != 1 {
-			t.Fatalf("Repeat18: commit %s was streamed %d times for the unpinned retry", sha, streamed[sha])
+		// Once per rendering tried: pinned show/3, and show/3 before the pin.
+		if streamed[sha] != 2 {
+			t.Fatalf("Repeat18: commit %s was streamed %d times for two renderings", sha, streamed[sha])
 		}
 	}
 	want, err := trailerPatchDigestWith(nil, root, order, "s", patchShowArgsBeforeThePin)

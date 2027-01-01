@@ -326,6 +326,7 @@ pose artifact-backfill --from-git [--apply --confirm-spec-edits]
 pose delegate review|adjudicate|smoke <scope|bundle-id> [--agent auto|<name>] [--independence vendor|model|session] [--label <name>] [--lead <vendor>] [--reason <text>] [--note-file <path>] [--dry-run] [--json]
 pose delegate review --group <name> [--batch-head] <scope>... [--agent auto|<name>] [--reason <text>] [--json]
 pose review groups [--json]
+pose review self <spec:slug|xref> [--json] | --report [--json]
 pose delegate task <prompt-file|-> --agent <name> [--cd <dir>] [--access read|sandboxed|write|full] [--effort <level>] [--detach] [--dry-run] [--json]
 pose delegate ls [<run>|<bundle-id>] [--active] [--json]
 pose delegate watch [<run>] [-v] [--no-follow]
@@ -1278,6 +1279,14 @@ Messages follow `POSE_LOCALE` (`en` or `pt-BR`).
 A run reference is a run id, an attempt id, a label or a session prefix of six characters or more; an ambiguous reference exits 2 and lists the candidates.
 
 **Settings reference.** Every project setting — its values, limits, interactions with other keys and when to change it — is documented at <https://docs.harne8.com/POSE/settings/>, a page generated from the engine's settings registry; `pose settings` shows each key's current value.
+
+**Implementer self-review.** `review.self_review` in `pose settings` (default `until-clean`; `off` skips it) makes the feature, bugfix and refactor workflows ask the implementer to review its own work and fix what it finds, before the seal or the wait for a batch and again after each correction a separate review asks for. `pose review self <spec>` lists what a pass answers with evidence: the requirements, the plan's criteria, the attributed files, the findings the previous round left open, the recurring defect classes and what a seal would already refuse. It needs no sealed bundle and writes nothing. Each cycle is recorded as one line of the spec's Execution log:
+
+```
+- self-review: at=2026-12-31T22:10:00Z session=same passes=3 findings=5 fixed=4 stop=clean
+```
+
+`session` is `same`, `new` or `unknown`; `stop` is `clean`, or `stalled` when the passes stopped converging and a person was asked. A cycle approves nothing: no seal, attestation or closeout reads it, and it leaves the review subject's digest unchanged. `pose review self --report` compares the delegated review rounds of the specs by session kind and with those that recorded none. A record made after the seal of the first round is reported apart.
 
 **Reviewer independence levels.** A delegated review reaches one of three levels against the implementation, strongest first: `vendor` (another vendor), `model` (another model of the same vendor) and `session` (the same model in a session other than the one that sealed the bundle, proved by the run's session digest; pair review across sessions is allowed).
 
