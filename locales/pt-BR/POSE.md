@@ -60,6 +60,19 @@ pelo caminho relativo ao projeto. Repita a seleção com
 cobertura parcial impede a operação. O arquivamento preserva os bytes e
 registra a realocação. Nenhuma prova é expurgada.
 
+Sem `--select`, o comando planeja de uma vez todas as notas, relatórios,
+checkpoints e investigações, e lista os bytes de cada classe que não altera.
+Cada item informa a ação, o motivo e a forma de aplicação. `--apply
+--expect-plan DIGEST` executa os itens `batch`, até 64, e para no primeiro que
+não puder confirmar. Um checkpoint exige seleção própria, e uma consolidação
+exige `pose storage disposition`.
+
+Só um relatório arquivado há mais de 365 dias pode ser removido, e apenas se o
+commit atual guardar os mesmos bytes, nenhum caminho registrado resolver para
+ele e não houver lacuna aberta. `git restore --source=COMMIT PATH` o recupera.
+Nos demais casos, uma lacuna ligada a um escopo bloqueia só esse escopo, e
+`coverage_gap` lista as que estão abertas.
+
 Ao criar um resultado, a operação registra em memória o produtor responsável,
 a classe, o tamanho em bytes, a conclusão e a ação de recuperação. O tamanho
 de um fluxo cresce com a escrita. A conclusão diz respeito à saída e independe

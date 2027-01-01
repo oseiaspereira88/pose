@@ -168,15 +168,14 @@ func clearOwnedCheckpointChecked(s CheckpointService, expected CloseoutCheckpoin
 // PublishCleanupDiagnostic replaces the one bounded record. A delayed
 // completion may only replace its own start, never another operation.
 func PublishCleanupDiagnostic(cache *os.Root, data, started []byte) error {
-	return publishResidueDiagnostic(cache, "storage-cleanup-last.json", data, started)
+	return publishResidueDiagnostic(cache, "storage-cleanup-last.json", data, started, 16<<10)
 }
 
-func publishResidueDiagnostic(cache *os.Root, name string, data, expected []byte) error {
-	const limit = 4096
+func publishResidueDiagnostic(cache *os.Root, name string, data, expected []byte, limit int) error {
 	if len(data) > limit {
 		return ErrInstanceFileChanged
 	}
-	f, info, ok, err := OpenRegularIn(cache, name, limit)
+	f, info, ok, err := OpenRegularIn(cache, name, int64(limit))
 	if err != nil {
 		return err
 	}
@@ -186,7 +185,7 @@ func publishResidueDiagnostic(cache *os.Root, name string, data, expected []byte
 		if !ExclusiveResidueFile(f) || info.Mode().Perm()&0077 != 0 {
 			return ErrInstanceFileChanged
 		}
-		prior, err = io.ReadAll(io.LimitReader(f, limit+1))
+		prior, err = io.ReadAll(io.LimitReader(f, int64(limit)+1))
 		if err != nil || int64(len(prior)) != info.Size() || !json.Valid(prior) {
 			return ErrInstanceFileChanged
 		}

@@ -1425,6 +1425,12 @@ func lockKnowledgeArchive(root string) (func(), error) {
 // bytes; otherwise it goes back, and is kept (batch round 40, knowledge
 // Expiry10).
 func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo, eligible func([]byte) bool) (label, note string) {
+	return purgeLabelChecked(root, path, apply, err, judged, eligible, nil, "")
+}
+
+// purgeLabelChecked also asks check, once under the lock and before the claim,
+// and requires the claimed bytes to have the digest the plan names.
+func purgeLabelChecked(root, path string, apply bool, err *error, judged os.FileInfo, eligible func([]byte) bool, check func() error, object string) (label, note string) {
 	if linked := linkedArchiveParent(root, path); linked != "" {
 		return "KEPT", "|its directory " + linked + " is a link or cannot be read, so the journal cannot be checked against the path removed"
 	}
@@ -1473,6 +1479,12 @@ func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo,
 	if judged == nil {
 		return "KEPT", "|it was not judged as one object"
 	}
+	if check != nil {
+		if cerr := check(); cerr != nil {
+			*err = cerr
+			return "KEPT", "|" + cerr.Error()
+		}
+	}
 	// The claim moves inside the project root, whose parents the one-step
 	// rename opens without following a link.
 	project, perr := os.OpenRoot(root)
@@ -1481,18 +1493,10 @@ func purgeLabelIf(root, path string, apply bool, err *error, judged os.FileInfo,
 		return "KEPT", "|the project cannot be opened"
 	}
 	defer project.Close()
-	return purgeClaimed(project, rel, err, judged, eligible)
+	return purgeClaimed(project, rel, err, judged, eligible, object)
 }
 
-// archiveGuardName is the purge guard of an archived name: a fixed-length
-// name a purge never lists, written before a move into the archive and
-// removed once the move is recorded or undone, so an original an
-// interrupted or failed move leaves unjournaled in the archive is never
-// purged (batch round 41, knowledge Protection11).
-func archiveGuardName(base string) string {
-	sum := sha256.Sum256([]byte(base))
-	return ".pose-purge-guard-" + hex.EncodeToString(sum[:16])
-}
+func archiveGuardName(base string) string { return posemodel.ArchiveGuardName(base) }
 
 // archiveGuarded reports the guard of path, when one stands or cannot be
 // checked.
@@ -1551,9 +1555,12 @@ var beforeArchiveRestore func()
 // before the archive lock is taken.
 var beforePurgeLock func()
 
+// afterPurgeClaim is a test seam run once a purge holds its private name.
+var afterPurgeClaim func()
+
 // purgeClaimed removes name from dir only as the object judged: it is
 // claimed under a private name, which no save writes, and checked there.
-func purgeClaimed(dir *os.Root, name string, err *error, judged os.FileInfo, eligible func([]byte) bool) (label, note string) {
+func purgeClaimed(dir *os.Root, name string, err *error, judged os.FileInfo, eligible func([]byte) bool, object string) (label, note string) {
 	claim := pathpkg.Join(pathpkg.Dir(name), archiveClaimName(pathpkg.Base(name)))
 	if cerr := renameNoReplace(dir, name, claim); cerr != nil {
 		*err = cerr
@@ -1573,6 +1580,14 @@ func purgeClaimed(dir *os.Root, name string, err *error, judged os.FileInfo, eli
 	now, lerr := dir.Lstat(claim)
 	if lerr != nil || !now.Mode().IsRegular() || !os.SameFile(now, judged) || now.Size() != judged.Size() || !now.ModTime().Equal(judged.ModTime()) {
 		return keep("it changed since it was judged")
+	}
+	if afterPurgeClaim != nil {
+		afterPurgeClaim()
+	}
+	if object != "" {
+		if got, _, derr := digestIdentity(dir, claim, judged); derr != nil || got != object {
+			return keep("its bytes are not the ones planned")
+		}
 	}
 	if eligible != nil {
 		f, oerr := dir.Open(claim)
@@ -1596,65 +1611,13 @@ func purgeClaimed(dir *os.Root, name string, err *error, judged os.FileInfo, eli
 	return "PURGED", ""
 }
 
-// journalResolved memoizes, per journal content, the paths the relocation
-// journal resolves a recorded path to: each candidate reads the journal
-// once, and its chains are resolved once per content, not once per
-// candidate (batch round 32, N6).
-var journalResolved struct {
-	sync.Mutex
-	key      string
-	resolved map[string]bool
-}
-
-// journaled reports an archived file the relocation journal names as a
-// destination, or resolves a recorded path to through later moves, such as
-// its archive directory moved after it (batch round 31, Chain), with why it
-// is held.
+// journaled says whether the relocation journal holds the file, and why.
 func journaled(root, path string) (bool, string) {
 	rel, err := filepath.Rel(root, path)
 	if err != nil {
 		return false, ""
 	}
-	rel = filepath.ToSlash(rel)
-	store := posemodel.Store{Root: root}
-	entries, err := posemodel.Evidence(store).ReadRelocations()
-	if err != nil {
-		// An unreadable journal cannot rule a citation out.
-		return true, "the relocation journal cannot be read, so whether a recorded path resolves to it is unknown: " + err.Error()
-	}
-	raw, _ := json.Marshal(entries)
-	sum := sha256.Sum256(raw)
-	key := filepath.Clean(root) + "\x00" + hex.EncodeToString(sum[:])
-	journalResolved.Lock()
-	defer journalResolved.Unlock()
-	if journalResolved.key != key {
-		resolved := map[string]bool{}
-		for _, e := range entries {
-			resolved[e.To] = true
-			if r, err := posemodel.Evidence(store).ResolveRelocatedPath(e.From); err == nil {
-				resolved[filepath.ToSlash(r)] = true
-			}
-		}
-		journalResolved.key, journalResolved.resolved = key, resolved
-	}
-	// A directory the journal moved carries its children: a file under a
-	// recorded or resolved directory is held as the directory is, so an
-	// archive moved before the journal named its files is not purged
-	// (batch round 32, N1).
-	for p := rel; p != ""; {
-		if journalResolved.resolved[p] {
-			if p == rel {
-				return true, "the relocation journal resolves a recorded path to it"
-			}
-			return true, "the relocation journal moved its directory " + p
-		}
-		i := strings.LastIndex(p, "/")
-		if i < 0 {
-			break
-		}
-		p = p[:i]
-	}
-	return false, ""
+	return posemodel.JournalHolds(root, filepath.ToSlash(rel))
 }
 
 // linkedArchiveParent names the first directory between the project root

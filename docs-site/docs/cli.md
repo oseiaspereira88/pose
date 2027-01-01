@@ -507,6 +507,22 @@ using its project-relative path. Repeat the same selection with
 plan or incomplete coverage blocks the move. Archiving retains the bytes
 and records the relocation. No evidence is purged.
 
+Without `--select`, the command plans every note, report, checkpoint and
+investigation at once, and lists the bytes of each class it leaves alone. Each
+item says its action, its reason and how it is applied. `--apply --expect-plan
+DIGEST` runs the `batch` items, up to 64, and stops at the first one it cannot
+confirm. A checkpoint needs its own selection, and a consolidation needs
+`pose storage disposition`.
+
+Only an archived report older than 365 days is ever removed, and only when the
+current commit holds the same bytes, no recorded path resolves to it and no gap
+is open. `git restore --source=COMMIT PATH` takes it back. Elsewhere a gap bound
+to one scope blocks that scope alone; `coverage_gap` lists what is open.
+
+An item with reason `interrupted-operation` is the original of a move or
+removal that stopped halfway, under a `.pose-archiving-` name. Check its
+contents and rename it back before a new preview.
+
 For a terminal closeout checkpoint, select its exact project-relative path.
 Only a complete plan with action `quarantine` permits recovery. Apply it
 with the same selection and `--apply --expect-plan DIGEST`. Under the

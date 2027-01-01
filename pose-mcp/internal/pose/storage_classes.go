@@ -25,7 +25,7 @@ type storageRule struct {
 // its collection. New collections have to opt in, including new layout moves.
 var storageRules = []storageRule{
 	{"instance", "install", "project.json schema-version LICENSE NOTICE README.md"},
-	{"project", "authoring", "specs roadmaps adr changelogs"},
+	{"project", "authoring", "specs roadmaps adr changelogs project/vision.json"},
 	{"project", "assessment", "capabilities assessments"},
 	{"project", "archive", "archive relocations"},
 	{"governance", "install", "policy rules workflows templates review-profiles docs.json audit-redaction.yaml indexes/validation-matrix.json indexes/module-metadata.json indexes/extensions.lock.json"},
@@ -133,6 +133,13 @@ func storageTarget(layout int, rel string) (StorageKind, string) {
 		if len(parts) == 3 && parts[0] == "generations" && storageGenerationRE.MatchString(parts[1]) && slices.Contains(IndexGenerationFiles, parts[2]) {
 			return StorageKind{"index", "snapshot-" + parts[2], "index"}, ""
 		}
+	}
+	if path.Base(name) == ".gitkeep" {
+		// Keeps a collection in Git. Anywhere else the name says nothing.
+		if k, ok := storageKinds[first]; ok && nested && !strings.Contains(first, ".") {
+			return StorageKind{k.Family, "placeholder", "install"}, ""
+		}
+		return unknownStorage, ""
 	}
 	if k, ok := storageKinds[name]; ok && (strings.Contains(path.Base(name), ".") || k.Family == "instance") {
 		return k, ""
@@ -258,7 +265,7 @@ var (
 func (k StorageKind) Custody() StorageCustody {
 	switch k.Type {
 	case "layout-barrier", "schema-version", "LICENSE", "NOTICE", "README.md", "project.json",
-		"specs", "spec-amendments", "roadmaps", "adr", "changelogs", "archive", "relocations",
+		"placeholder", "vision.json", "specs", "spec-amendments", "roadmaps", "adr", "changelogs", "archive", "relocations",
 		"policy", "rules", "workflows", "templates", "review-profiles", "docs.json", "audit-redaction.yaml",
 		"validation-matrix.json", "module-metadata.json", "extensions.lock.json", "task-map.json",
 		"transfers", "migrations", "knowledge", "contributions", "feedback", "actions", "releases", "public":

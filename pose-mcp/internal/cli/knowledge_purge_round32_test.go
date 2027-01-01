@@ -37,26 +37,6 @@ func TestAPurgeSaysWhatReallyHappened(t *testing.T) {
 	}
 }
 
-// Batch round 32, N6: the journal's chains are resolved once per journal
-// content, not once per purge candidate.
-func TestThePurgeResolvesTheJournalOncePerContent(t *testing.T) {
-	root, note := archiveFixture(t)
-	to := filepath.Join(root, ".pose", "knowledge", "archive")
-	if err := archiveRecorded(root, note, filepath.Join(to, filepath.Base(note)), "knowledge-archive"); err != nil {
-		t.Fatal(err)
-	}
-	first, _ := journaled(root, filepath.Join(to, "a.md"))
-	cached := journalResolved.resolved
-	second, _ := journaled(root, filepath.Join(to, "b.md"))
-	if first || second || len(cached) == 0 {
-		t.Fatalf("unexpected hold: %v %v %v", first, second, cached)
-	}
-	journalResolved.resolved[filepath.ToSlash(filepath.Join(".pose", "knowledge", "archive", "c.md"))] = true
-	if held, _ := journaled(root, filepath.Join(to, "c.md")); !held {
-		t.Fatal("N6: the journal was resolved again for an unchanged content")
-	}
-}
-
 // Batch round 32, N9: taking the archive lock leaves the checkout clean.
 func TestTheArchiveLockLeavesTheCheckoutClean(t *testing.T) {
 	root, _ := archiveFixture(t)
