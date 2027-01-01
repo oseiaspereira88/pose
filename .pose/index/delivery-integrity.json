@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "input_digest": "sha256:3d44af2141ca86c74182249580ab754f09dabd0c7e890460e24e5e20abece8c2",
-  "provenance_digest": "sha256:4c596e3c03e584f121ba9e09e9681b3caf8cfef8b4e451023c66a3c3313204e9",
+  "input_digest": "sha256:8ffce013481d7b9e1507deee57561daf4605d284bbc243ab755bdb1dbe0dcffb",
+  "provenance_digest": "sha256:919383ecf6f516b9176339fbd8fc98468a0a87cafcec1b035319f49b665082eb",
   "implied_edges": [
     "changes"
   ],
@@ -129298,14 +129298,6 @@
       }
     },
     {
-      "id": "change-set:cs-0c9960a515a5",
-      "type": "change-set",
-      "attributes": {
-        "diff_digest": "sha256:b06e143e47a1d892009985b36af0140ed6b5d6ac5ad6b4b6c5b102b70bc08685",
-        "selector": "trailers:pose-patch-digest-ignores-local-compression"
-      }
-    },
-    {
       "id": "change-set:cs-0cea649dc268",
       "type": "change-set",
       "attributes": {
@@ -135234,6 +135226,14 @@
       }
     },
     {
+      "id": "change-set:cs-ffcbae79727f",
+      "type": "change-set",
+      "attributes": {
+        "diff_digest": "sha256:9045410891b615ad0b0d461b86809ad82ac7780ff9fbbbbdd1c8497c712aa171",
+        "selector": "trailers:pose-patch-digest-ignores-local-compression"
+      }
+    },
+    {
       "id": "change-set:cs-ffff9c1d0536",
       "type": "change-set",
       "attributes": {
@@ -136915,6 +136915,14 @@
     },
     {
       "id": "delivery:capability:parity-reads-the-cli-surface",
+      "type": "capability",
+      "attributes": {
+        "module": "pose-mcp",
+        "profile": "composed-capability"
+      }
+    },
+    {
+      "id": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "capability",
       "attributes": {
         "module": "pose-mcp",
@@ -150107,6 +150115,11 @@
     },
     {
       "from": "artifact:.pose/adr/2026-12-06-patch-rendering-full-index.md",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.pose/adr/2026-12-06-patch-rendering-full-index.md",
       "to": "delivery:capability:patch-rendering-full-index",
       "type": "implemented-by"
     },
@@ -150233,6 +150246,11 @@
     {
       "from": "artifact:.pose/adr/2026-12-30-modular-engine-mirror.md",
       "to": "delivery:governance:modular-engine-mirror",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.pose/adr/2026-12-31-binary-patches-named-by-blob.md",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -152459,6 +152477,11 @@
       "from": "artifact:.pose/changelogs/unreleased/pose-parity-reads-the-cli-surface.md",
       "to": "release:v5.0.1",
       "type": "archived-by"
+    },
+    {
+      "from": "artifact:.pose/changelogs/unreleased/pose-patch-digest-ignores-local-compression.md",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
     },
     {
       "from": "artifact:.pose/changelogs/unreleased/pose-phase-scoped-readiness.md",
@@ -155978,6 +156001,11 @@
     {
       "from": "artifact:.pose/reports/2026-12-06-patch-rendering-identity-measure.md",
       "to": "delivery:capability:patch-rendering-full-index",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.pose/reports/2027-01-01-patch-digest-compression-library.md",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -159503,6 +159531,11 @@
     {
       "from": "artifact:.pose/specs/2026-12-31-pose-implementer-self-review.md",
       "to": "delivery:capability:implementer-self-review",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:.pose/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -168311,6 +168344,11 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/cli/artifact_check_show3_round34_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/cli/artifact_integrity.go",
       "to": "delivery:capability:artifact-check-none-tolerance",
       "type": "implemented-by"
@@ -168408,6 +168446,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/artifact_integrity.go",
       "to": "delivery:capability:instance-relocation-journal",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/artifact_integrity.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -168883,6 +168926,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/change_set_single_pass_test.go",
       "to": "delivery:capability:index-streams-each-commit-once",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/change_set_streamed_digest_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -172677,6 +172725,11 @@
     },
     {
       "from": "artifact:pose-mcp/internal/cli/governance_operation_performance_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/governance_operation_performance_test.go",
       "to": "delivery:capability:patch-rendering-full-index",
       "type": "implemented-by"
     },
@@ -173058,6 +173111,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/help_catalog.go",
       "to": "delivery:capability:parity-reads-the-cli-surface",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/help_catalog.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -173697,6 +173755,11 @@
     },
     {
       "from": "artifact:pose-mcp/internal/cli/index_batched_reads_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/index_batched_reads_test.go",
       "to": "delivery:capability:patch-rendering-full-index",
       "type": "implemented-by"
     },
@@ -173797,6 +173860,11 @@
     },
     {
       "from": "artifact:pose-mcp/internal/cli/index_recorded_digests_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/index_recorded_digests_test.go",
       "to": "delivery:capability:patch-rendering-full-index",
       "type": "implemented-by"
     },
@@ -173828,6 +173896,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/index_revision_batch_test.go",
       "to": "delivery:capability:pose-index-remaining-git-reads",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/index_show2_seeded_round28_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -175561,8 +175634,23 @@
       "type": "implemented-by"
     },
     {
+      "from": "artifact:pose-mcp/internal/cli/patch_binary_sets.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
+    },
+    {
       "from": "artifact:pose-mcp/internal/cli/patch_compression_round31_test.go",
       "to": "delivery:capability:index-streamed-budget",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/patch_compression_round31_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/patch_digest_compression_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -175582,6 +175670,11 @@
     },
     {
       "from": "artifact:pose-mcp/internal/cli/patch_inputs_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/patch_inputs_test.go",
       "to": "delivery:capability:patch-rendering-full-index-follow-ups",
       "type": "implemented-by"
     },
@@ -175593,6 +175686,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/patch_origin_round33_test.go",
       "to": "delivery:capability:index-streamed-budget",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/patch_origin_round33_test.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -177673,6 +177771,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/review_closeout.go",
       "to": "delivery:capability:native-attestation-issuer",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/review_closeout.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -180233,6 +180336,11 @@
     {
       "from": "artifact:pose-mcp/internal/cli/surface_check.go",
       "to": "delivery:capability:lint-validates-delivery-targets",
+      "type": "implemented-by"
+    },
+    {
+      "from": "artifact:pose-mcp/internal/cli/surface_check.go",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
       "type": "implemented-by"
     },
     {
@@ -207749,6 +207857,11 @@
       "from": "delivery:capability:parity-reads-the-cli-surface",
       "to": "validation-set:699aed4e6876822a",
       "type": "validated-by"
+    },
+    {
+      "from": "delivery:capability:patch-digest-ignores-local-compression",
+      "to": "entrypoint:pose-mcp/cmd/pose/main.go",
+      "type": "composes"
     },
     {
       "from": "delivery:capability:patch-rendering-full-index",
@@ -249132,7 +249245,17 @@
     },
     {
       "from": "spec:pose-patch-digest-ignores-local-compression",
-      "to": "change-set:cs-0c9960a515a5",
+      "to": "artifact:pose-mcp/internal/cli/surface_check.go",
+      "type": "declares"
+    },
+    {
+      "from": "spec:pose-patch-digest-ignores-local-compression",
+      "to": "delivery:capability:patch-digest-ignores-local-compression",
+      "type": "delivers"
+    },
+    {
+      "from": "spec:pose-patch-digest-ignores-local-compression",
+      "to": "change-set:cs-ffcbae79727f",
       "type": "observed-by"
     },
     {
@@ -311327,6 +311450,11 @@
       "path": "pose-mcp/internal/cli/review_closeout.go"
     },
     {
+      "spec": "pose-patch-digest-ignores-local-compression",
+      "action": "modified",
+      "path": "pose-mcp/internal/cli/surface_check.go"
+    },
+    {
       "spec": "pose-patch-rendering-full-index",
       "action": "created",
       "path": ".pose/adr/2026-12-06-patch-rendering-full-index.md"
@@ -348347,131 +348475,6 @@
       }
     },
     {
-      "id": "cs-0c9960a515a5",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "selector": "trailers:pose-patch-digest-ignores-local-compression",
-      "base": "1abe0152a94f4782d9df960977134249b8f66e22^",
-      "head": "107b02f819ee31da5ac569d576102a214f671f08",
-      "resolved_base": "6d0023ab96b07a39f50aa61a8fe24f625be7d4d0",
-      "resolved_head": "107b02f819ee31da5ac569d576102a214f671f08",
-      "commits": [
-        "1abe0152a94f4782d9df960977134249b8f66e22",
-        "0cfe444520d51e4f8413426b09ce72463dbe190c",
-        "072208b2f95a55d1050e2c80150f7274750cab81",
-        "254445d6ba895e55d43200ac3d6921ec3b1c30ad",
-        "107b02f819ee31da5ac569d576102a214f671f08"
-      ],
-      "paths": [
-        {
-          "action": "created",
-          "path": ".pose/starts/pose-patch-digest-ignores-local-compression.json"
-        },
-        {
-          "action": "created",
-          "path": ".pose/reports/2027-01-01-patch-digest-compression-library.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/adr/2026-12-31-binary-patches-named-by-blob.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/changelogs/unreleased/pose-patch-digest-ignores-local-compression.md"
-        },
-        {
-          "action": "created",
-          "path": ".pose/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/patch_binary_sets.go"
-        },
-        {
-          "action": "created",
-          "path": "pose-mcp/internal/cli/patch_digest_compression_test.go"
-        },
-        {
-          "action": "modified",
-          "path": ".pose/adr/2026-12-06-patch-rendering-full-index.md"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/artifact_check_show3_round34_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/artifact_integrity.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/change_set_streamed_digest_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/governance_operation_performance_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/help_catalog.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/index_batched_reads_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/index_recorded_digests_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/index_show2_seeded_round28_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/patch_compression_round31_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/patch_inputs_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/patch_origin_round33_test.go"
-        },
-        {
-          "action": "modified",
-          "path": "pose-mcp/internal/cli/review_closeout.go"
-        }
-      ],
-      "diff_digest": "sha256:b06e143e47a1d892009985b36af0140ed6b5d6ac5ad6b4b6c5b102b70bc08685",
-      "material_digest": "sha256:406c0c2e91822969e267ad32620c688c9c2f78ca47576bd1b2f9b02e053b8287",
-      "material_inputs": {
-        "names": [
-          ".pose/execution/starts/pose-patch-digest-ignores-local-compression.json",
-          ".pose/indexes/validation-matrix.json",
-          ".pose/knowledge/reports/2027-01-01-patch-digest-compression-library.md",
-          ".pose/project/adr/2026-12-06-patch-rendering-full-index.md",
-          ".pose/project/adr/2026-12-31-binary-patches-named-by-blob.md",
-          ".pose/project/changelogs/unreleased/pose-patch-digest-ignores-local-compression.md",
-          ".pose/project/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md",
-          "pose-mcp/internal/cli/artifact_check_show3_round34_test.go",
-          "pose-mcp/internal/cli/artifact_integrity.go",
-          "pose-mcp/internal/cli/change_set_streamed_digest_test.go",
-          "pose-mcp/internal/cli/governance_operation_performance_test.go",
-          "pose-mcp/internal/cli/help_catalog.go",
-          "pose-mcp/internal/cli/index_batched_reads_test.go",
-          "pose-mcp/internal/cli/index_recorded_digests_test.go",
-          "pose-mcp/internal/cli/index_show2_seeded_round28_test.go",
-          "pose-mcp/internal/cli/patch_binary_sets.go",
-          "pose-mcp/internal/cli/patch_compression_round31_test.go",
-          "pose-mcp/internal/cli/patch_digest_compression_test.go",
-          "pose-mcp/internal/cli/patch_inputs_test.go",
-          "pose-mcp/internal/cli/patch_origin_round33_test.go",
-          "pose-mcp/internal/cli/review_closeout.go"
-        ]
-      }
-    },
-    {
       "id": "cs-0cea649dc268",
       "spec": "pose-dora-five-metrics-v2",
       "selector": "range:3131e6c^..3131e6c",
@@ -355927,7 +355930,7 @@
       ],
       "diff_digest": "sha256:973eccb1cd324feae002e9e814e838553b32048ac6ffdaf927b810527701a670",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:495e56a5e97538c7ccb1c35feb57751b7fd1d9fef6ee6e2952a233b492d91da0",
+      "material_digest": "sha256:0f6c1a9745786d0ed3396ace606626d3ad2869d9773d1895a10ab7e35352f500",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-18-bind-retroactive-delivery-attribution-to-signed-git-ranges.md",
@@ -359326,7 +359329,7 @@
       ],
       "diff_digest": "sha256:d2b1ee8eac3840a5b6077e8411803ce30df34076a2517b3d12d761fd606ef2e7",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:72153bfb3a0910211e0de1e8162e52d03fcb4abaeb4c9fd12eb8045255a08d05",
+      "material_digest": "sha256:ab3339e57936b827bd499101e95ac1b87620c960cb9fbeeab790ed63a0677ff8",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-15-local-disk-operations-trust-the-same-user.md",
@@ -360198,7 +360201,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:382ddcaa80f18b76324b821962350010eb499aa37e48b2f54d809e778a50c55c",
+      "material_digest": "sha256:58bfe2916a5d38346cc8bc7cc3c2053da4698efe6ca6c6e078db5fd61e5f5eb4",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -362779,7 +362782,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:859679e0079a2bf10502f9464dfa2502e2d1d4a8e74164c8e13548ad7f938c7d",
+      "material_digest": "sha256:9c051f1c6d2b1eb10bb8f64e77961fc0c2df96416ad1ba216cce9c0815f1374c",
       "material_inputs": {
         "names": [
           ".pose/assessments/README.md",
@@ -365641,7 +365644,7 @@
         "pose-mcp/internal/version/version.go",
         "pose-mcp/server.json"
       ],
-      "material_digest": "sha256:8898bd4f7b57919c8fc5cece9122cb3e3e2167ac34dcad645f871faa96706bf6",
+      "material_digest": "sha256:768e7cea7127838381bd1c969d4273dbf282c54981c57a7fad98eab86d86cd20",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-09-11-the-cli-has-one-rendering-layer-and-its-printed-lines-are-a-contract.md",
@@ -369134,7 +369137,7 @@
         }
       ],
       "diff_digest": "sha256:0260f3ac2eacb2c3f56646e0439f180e86ba0ee24d2ea60e03be59475d1eae78",
-      "material_digest": "sha256:e71314835b3100769823b429b7b72d64d4c10ae5b879f00255db6d02b55c814a",
+      "material_digest": "sha256:ce6ca88bb75744fb48257262e34f450fd40667ff9fb864dd942e137e5b39d85d",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-06-history-attribution-baseline.md",
@@ -372285,7 +372288,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:12270c22e321a730f334abb9d13e89e7226493251a1c8528428dd278dfa34a70",
+      "material_digest": "sha256:f0f4a42011ac0b66fc69c36c1a30a646403bd8fb09cabe34fcc391ce1b8564eb",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-09-11-release-archival-is-attested-by-the-ledger-never-written-into-specs.md",
@@ -389438,7 +389441,7 @@
       ],
       "diff_digest": "sha256:d566292b19a5ee6058bb8539270f63607ee7f4a054b5fd7577e309e03cdfaf18",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:9fc70750a6ef7fedb426302b1f50796d45bb4a41868f96917efda1701630e35f",
+      "material_digest": "sha256:f40b3924e3736641449a2113b960c58cf060d4ff3d23e8820bd8801251f64ed6",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -391269,7 +391272,7 @@
         "pose-mcp/internal/cli/surface_check.go",
         "pose-mcp/internal/pose/delivery_integrity.go"
       ],
-      "material_digest": "sha256:3c67c3ab064862c3083682532d726e3088c4da01ce76016e230fe4f218e9e87d",
+      "material_digest": "sha256:7b0886cea52360380886f644ba02b0f9a7ad1455939c28dc168d57107e0f9aef",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-closeout-delivery-assurance-convergence.md",
@@ -450066,7 +450069,7 @@
         }
       ],
       "diff_digest": "sha256:1719643e6ed7df43ad8feda3c76d2fb2ad679406aafc867801cda8cc9ab07100",
-      "material_digest": "sha256:2cf7f5fd6ad659dff7320748ad4f04126ec951bae02e010377fd3d416cbf242c",
+      "material_digest": "sha256:09da430430d8e7d3f89f1aab5b9db341511a8c28bdc70677300fe54d57071f3d",
       "material_inputs": {
         "names": [
           ".pose/execution/starts/pose-storage-scale-benchmarks.json",
@@ -451175,7 +451178,7 @@
         "pose-mcp/internal/scaffold/dist/POSE.md",
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md"
       ],
-      "material_digest": "sha256:c8a2564524faaaa7488a6cb230028dce450b9225236a9e3ef957b26fea47083e",
+      "material_digest": "sha256:a463c9aa8da31cbd2a7171894035945e0eb0fefc325475e9d95a4588e144e2b8",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-delegated-verdict-destinations.md",
@@ -451823,7 +451826,7 @@
         "pose-mcp/internal/cli/roadmap_check_gate_test.go",
         "pose-mcp/internal/cli/surface_check.go"
       ],
-      "material_digest": "sha256:dd5cc070197d5efbc9fd21a12214d3284498a43fd3881d48c7002f7d8a5e432a",
+      "material_digest": "sha256:0c3963c5fb89de93cecd43607fbd618ac31f6a3960c39c7adb5a0abab9318725",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-roadmap-check-reaches-its-gate.md",
@@ -455591,7 +455594,7 @@
         }
       ],
       "diff_digest": "sha256:fdaeab0396fac264846aee750cdfb0127037594019004ff51e9b36bc8be99396",
-      "material_digest": "sha256:06e70ff5e6776b6556555a055389b6f76f19f806ba2d331fe62c28a67bfa4830",
+      "material_digest": "sha256:28861cea99ada3257379653b656e33a14ae5a5f706494971c0f524c9bf1cc6d3",
       "material_inputs": {
         "names": [
           ".pose/delivery/public/claims.json",
@@ -456462,7 +456465,7 @@
         }
       ],
       "diff_digest": "sha256:6b5063c860e1f1b9b4e1fdde58bae1f4f559ef9bd88602d097b5e44ce41b5191",
-      "material_digest": "sha256:1a4d7dff9d078d1853981a113d915d10c005f35fffd09ee5dc562e451830a282",
+      "material_digest": "sha256:57868b97148edfd298bcf5158db52a43c3eae8396eda360e4a5f08bc9540b9d8",
       "material_inputs": {
         "names": [
           ".pose/execution/starts/pose-runtime-memo-hits-and-git-config-key.json",
@@ -465458,7 +465461,7 @@
         "pose-mcp/internal/pose/roadmaps.go",
         "pose-mcp/internal/pose/spec.go"
       ],
-      "material_digest": "sha256:568657a93e3198cc38343b5818afeb12768312d2b9b3ed7c4f22b8f946c86622",
+      "material_digest": "sha256:99679439630442fb4dbb94efee9900ccdb314b24f61d85caa76fb4142bbb02b0",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-09-21-federated-roadmap-acceptance-with-local-evidence-authority.md",
@@ -469405,7 +469408,7 @@
       ],
       "diff_digest": "sha256:7b99b24210cc639c1478b72bc527c6c7f6fb2287c9d984474441d5379f9a5c16",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:c502fd6831c0ebfe9e6002cbd0198fce4ebeddc4407316cc2ffc03120e3863cc",
+      "material_digest": "sha256:e0a2d89deb33f74c30121b096f40b65e6ee28a00d74c0d2dd0e792c8ecbab855",
       "material_inputs": {
         "names": [
           ".pose/indexes/delivery-integrity.json",
@@ -472099,7 +472102,7 @@
         "pose-mcp/schemas/v1/closeout-receipt.schema.json",
         "pose-mcp/schemas/v1/review-plan.schema.json"
       ],
-      "material_digest": "sha256:70c361d6a6508edd98763a000f391a41ed0c78d087d7b100cf66d7dc706f54b8",
+      "material_digest": "sha256:a359d0731e10c288602c9177b8576d3a51a597b43c8daabf76b2bf1eee5023e1",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-03-governance-reads-use-bounded-operation-scoped-views.md",
@@ -474419,7 +474422,7 @@
         "pose-mcp/internal/cli/surface_check.go",
         "pose-mcp/internal/cli/testdata/direct-print-sites.json"
       ],
-      "material_digest": "sha256:a82e92b9d2ad094c0ab9869d92c32b592166e9b31693bd7292239b189f7da49e",
+      "material_digest": "sha256:7f64f9a37fdb39db05d7ff856157cdb2470b8041839bf989800545a043e84849",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-09-21-federated-roadmap-acceptance-with-local-evidence-authority.md",
@@ -486060,7 +486063,7 @@
       ],
       "diff_digest": "sha256:8226c9292b01946484169ce208c35c860fa86d936ad98782a9f3fc3f7896b784",
       "diff_rendering": "show/3",
-      "material_digest": "sha256:4b168c5d1f4fd5203061c3db15867d2444661684944359cf6f7a3bc3f5d8219d",
+      "material_digest": "sha256:c423d9870301bbd127bf8693e35c0798f8ea482c3f44e9eb947e1227f508e4f9",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-12-02-instance-layout-by-purpose.md",
@@ -493143,7 +493146,7 @@
         "pose-mcp/internal/scaffold/distpolicy/distpolicy_test.go",
         "tests/journeys/install-and-upgrade.sh"
       ],
-      "material_digest": "sha256:d450953dc300fd1dac34c26665821837e7e11524bf46b5c992c8638b10e2df04",
+      "material_digest": "sha256:ffdc30329cac75577e1184cf6d181cb0ebda6b3da95754a7b314edb0ce116e0f",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-11-03-governance-reads-use-bounded-operation-scoped-views.md",
@@ -500301,7 +500304,7 @@
         "pose-mcp/internal/cli/delivery_graph_reuse_test.go",
         "pose-mcp/internal/cli/surface_check.go"
       ],
-      "material_digest": "sha256:f1e512d9cf7559d6f7b764ff02cfdf0b4aa56981c310b33de61c49dbb19c0844",
+      "material_digest": "sha256:8ca5881a60f6ca3c7416b331f5d3d21ba4ef5ca2c8268ce000bbc0ae4b0b35ac",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/check-builds-the-delivery-graph-once.md",
@@ -507160,7 +507163,7 @@
         "pose-mcp/internal/pose/update_preview_confinement_test.go",
         "pose-mcp/internal/pose/update_preview_facts_test.go"
       ],
-      "material_digest": "sha256:a4e01cfb4c76de16e7baf115e0f1f4c52b31f7e7b0ff66946adc62b0d5d06fe6",
+      "material_digest": "sha256:497b78a1c69a003c950cfd5907f009c6276a0235c6bd65dcba759af819b68f94",
       "material_inputs": {
         "names": [
           ".pose/adr/2026-10-22-update-preview-records-the-shared-execution-in-an-operation-scoped-view.md",
@@ -518513,7 +518516,7 @@
         "pose-mcp/schemas/v1/review-bundle.schema.json",
         "tests/e2e/review-bundle/run.sh"
       ],
-      "material_digest": "sha256:4e7d9a1e8c2716a6999d8be9a4e046808c1bcfbc1c22cac1aabd6a172698d238",
+      "material_digest": "sha256:2199ddd0f88a903ee53711e74a58fa3e1c7eb9b87eb06d1111d72f6384b8dc42",
       "material_inputs": {
         "names": [
           ".agents/skills/pose-feature/SKILL.md",
@@ -519227,7 +519230,7 @@
         "pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
         "pose-mcp/internal/scaffold/scaffold.go"
       ],
-      "material_digest": "sha256:b13858cdee4ee2f71e5a13aed34c37ed186a3d428220cd9200e492c9dede32af",
+      "material_digest": "sha256:fc364b1d02daec74f2aa6178c0b2c32ee9fcc00f436a870a76326d8434f72a66",
       "material_inputs": {
         "names": [
           ".agents/skills/README.md",
@@ -524489,7 +524492,7 @@
         }
       ],
       "diff_digest": "sha256:2b2db24035ffd7f70f9aed3a0fcf8bf2a950a2c73e208b110a95b647888ddb0e",
-      "material_digest": "sha256:e66bc1598c99b612c41ab84224183cfb55b0e1438b18680c9e4d8c1ecce250c3",
+      "material_digest": "sha256:8d6f519bb42506a893660bfd84472594ee1d340cef09b1a3fcc0507cf9726e9b",
       "material_inputs": {
         "names": [
           ".pose/execution/starts/pose-release-shared-sufficiency-contract.json",
@@ -529603,7 +529606,7 @@
         "pose-mcp/internal/pose/review_bundle_test.go",
         "pose-mcp/internal/pose/review_closeout.go"
       ],
-      "material_digest": "sha256:d5cb79e4302d26ab3945beca700e2d86ab6f9ddaeae6bb9f506282954ee31c6b",
+      "material_digest": "sha256:d32cadc88726d8a60c47ff0cf55d6eedf99e1fa7eecd0aeea8f24adb84e09a5b",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-governance-residual-diagnostics.md",
@@ -551816,7 +551819,7 @@
         }
       ],
       "diff_digest": "sha256:cc661095e55722447ec72c4082d3562734ad9fe4c6ed42b85fc8b13e980b9fed",
-      "material_digest": "sha256:c5be5ee241a9345330b230ba728d62a45deedcca1e87593fe83f680aa3a7d841",
+      "material_digest": "sha256:c9bab1549fe0bc2d46fed4f75b99a518aa5cf2df9303ea3b5d63a7d7191785e6",
       "material_inputs": {
         "names": [
           ".pose/execution/starts/pose-specs-and-roadmaps-package.json",
@@ -557068,7 +557071,7 @@
         "pose-mcp/internal/pose/review_bundle_test.go",
         "pose-mcp/internal/pose/review_closeout.go"
       ],
-      "material_digest": "sha256:6e52299f54cbb93a94367ac931bdbe84ae11e90881b393944dad0c1a94e41658",
+      "material_digest": "sha256:ef9ec85e2579a10cef411fd51ebc18ec3e2d8c944310c747541261338fe2a8b2",
       "material_inputs": {
         "names": [
           ".pose/changelogs/unreleased/pose-v6-2-0-delivery-authority-diagnostics.md",
@@ -569378,6 +569381,137 @@
       }
     },
     {
+      "id": "cs-ffcbae79727f",
+      "spec": "pose-patch-digest-ignores-local-compression",
+      "selector": "trailers:pose-patch-digest-ignores-local-compression",
+      "base": "1abe0152a94f4782d9df960977134249b8f66e22^",
+      "head": "e61ef2979aefdcc3f621ce142268000e6671251a",
+      "resolved_base": "6d0023ab96b07a39f50aa61a8fe24f625be7d4d0",
+      "resolved_head": "e61ef2979aefdcc3f621ce142268000e6671251a",
+      "commits": [
+        "1abe0152a94f4782d9df960977134249b8f66e22",
+        "0cfe444520d51e4f8413426b09ce72463dbe190c",
+        "072208b2f95a55d1050e2c80150f7274750cab81",
+        "254445d6ba895e55d43200ac3d6921ec3b1c30ad",
+        "107b02f819ee31da5ac569d576102a214f671f08",
+        "e61ef2979aefdcc3f621ce142268000e6671251a"
+      ],
+      "paths": [
+        {
+          "action": "created",
+          "path": ".pose/starts/pose-patch-digest-ignores-local-compression.json"
+        },
+        {
+          "action": "created",
+          "path": ".pose/reports/2027-01-01-patch-digest-compression-library.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/adr/2026-12-31-binary-patches-named-by-blob.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/changelogs/unreleased/pose-patch-digest-ignores-local-compression.md"
+        },
+        {
+          "action": "created",
+          "path": ".pose/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/patch_binary_sets.go"
+        },
+        {
+          "action": "created",
+          "path": "pose-mcp/internal/cli/patch_digest_compression_test.go"
+        },
+        {
+          "action": "modified",
+          "path": ".pose/adr/2026-12-06-patch-rendering-full-index.md"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/artifact_check_show3_round34_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/artifact_integrity.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/change_set_streamed_digest_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/governance_operation_performance_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/help_catalog.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index_batched_reads_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index_recorded_digests_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/index_show2_seeded_round28_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/patch_compression_round31_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/patch_inputs_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/patch_origin_round33_test.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/review_closeout.go"
+        },
+        {
+          "action": "modified",
+          "path": "pose-mcp/internal/cli/surface_check.go"
+        }
+      ],
+      "diff_digest": "sha256:9045410891b615ad0b0d461b86809ad82ac7780ff9fbbbbdd1c8497c712aa171",
+      "material_digest": "sha256:1f42e2225bfed647189c1697d19f22800619e70a2feab7d83b847ddc049a669b",
+      "material_inputs": {
+        "names": [
+          ".pose/execution/starts/pose-patch-digest-ignores-local-compression.json",
+          ".pose/indexes/validation-matrix.json",
+          ".pose/knowledge/reports/2027-01-01-patch-digest-compression-library.md",
+          ".pose/project/adr/2026-12-06-patch-rendering-full-index.md",
+          ".pose/project/adr/2026-12-31-binary-patches-named-by-blob.md",
+          ".pose/project/changelogs/unreleased/pose-patch-digest-ignores-local-compression.md",
+          ".pose/project/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md",
+          "pose-mcp/internal/cli/artifact_check_show3_round34_test.go",
+          "pose-mcp/internal/cli/artifact_integrity.go",
+          "pose-mcp/internal/cli/change_set_streamed_digest_test.go",
+          "pose-mcp/internal/cli/governance_operation_performance_test.go",
+          "pose-mcp/internal/cli/help_catalog.go",
+          "pose-mcp/internal/cli/index_batched_reads_test.go",
+          "pose-mcp/internal/cli/index_recorded_digests_test.go",
+          "pose-mcp/internal/cli/index_show2_seeded_round28_test.go",
+          "pose-mcp/internal/cli/patch_binary_sets.go",
+          "pose-mcp/internal/cli/patch_compression_round31_test.go",
+          "pose-mcp/internal/cli/patch_digest_compression_test.go",
+          "pose-mcp/internal/cli/patch_inputs_test.go",
+          "pose-mcp/internal/cli/patch_origin_round33_test.go",
+          "pose-mcp/internal/cli/review_closeout.go",
+          "pose-mcp/internal/cli/surface_check.go"
+        ]
+      }
+    },
+    {
       "id": "cs-ffff9c1d0536",
       "spec": "pose-shellcheck-ci-gate",
       "selector": "trailers:pose-shellcheck-ci-gate",
@@ -581189,6 +581323,7 @@
       "pose-instance-path-resolver",
       "pose-instance-relocation-journal",
       "pose-lint-spec-validates-delivery-profiles",
+      "pose-patch-digest-ignores-local-compression",
       "pose-release-archival-attested-by-the-ledger",
       "pose-release-shared-sufficiency-contract",
       "pose-retroactive-attribution-record",
@@ -589116,16 +589251,6 @@
       "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
     },
     {
-      "id": "dif-03162516200d",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/change_set_streamed_digest_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-0332bc1ed208",
       "code": "undeclared",
       "severity": "error",
@@ -590378,16 +590503,6 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
-      "id": "dif-22f74e7d0184",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/patch_origin_round33_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-2350eac3fde1",
       "code": "undeclared",
       "severity": "error",
@@ -591129,16 +591244,6 @@
       "remediation": "register a check for pose-mcp/internal/cli, or accept that a run of the containing module is what this target is gated on"
     },
     {
-      "id": "dif-3cafa154e8f9",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/review_closeout.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-3d0de58825f8",
       "code": "action-mismatch",
       "severity": "error",
@@ -591240,16 +591345,6 @@
       "spec": "pose-index-legacy-patch-reads-are-bounded",
       "path": "pose-mcp/internal/cli/index_batched_reads.go",
       "change_set": "cs-1686141b34c1",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
-      "id": "dif-3ec70ea7da9c",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/governance_operation_performance_test.go",
-      "change_set": "cs-0c9960a515a5",
       "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
@@ -591987,26 +592082,6 @@
       "remediation": "declare the exact action or narrow the attributed change set"
     },
     {
-      "id": "dif-58971056456c",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/help_catalog.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
-      "id": "dif-58a29357243d",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/index_show2_seeded_round28_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-58eb46247dfc",
       "code": "action-mismatch",
       "severity": "error",
@@ -592521,16 +592596,6 @@
       "path": "capability:retroactive-attribution-record",
       "message": "required current evidence is missing: integration",
       "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
-    },
-    {
-      "id": "dif-66ae13e55067",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/index_recorded_digests_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-66b9f49e4016",
@@ -593511,16 +593576,6 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
-      "id": "dif-82483a64a0fd",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/artifact_integrity.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-827ace8772c8",
       "code": "undeclared",
       "severity": "error",
@@ -593565,16 +593620,6 @@
       "path": "pose-mcp/internal/pose/delivery_integrity_test.go",
       "change_set": "cs-3cdf716fb989",
       "message": "changed delivery root pose-mcp/internal/pose has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
-      "id": "dif-836fef09268b",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/index_batched_reads_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
@@ -593967,16 +594012,6 @@
       "remediation": "declare the exact action or narrow the attributed change set"
     },
     {
-      "id": "dif-92098a8b62a6",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/artifact_check_show3_round34_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-92147586a7c3",
       "code": "stale-evidence",
       "severity": "error",
@@ -594141,6 +594176,15 @@
       "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
+      "id": "dif-96e0390fcfd3",
+      "code": "unconsumed-capability",
+      "severity": "error",
+      "spec": "pose-patch-digest-ignores-local-compression",
+      "path": "capability:patch-digest-ignores-local-compression",
+      "message": "required current evidence is missing: integration",
+      "remediation": "run registered checks with the required evidenceClass against the current provenance digest"
+    },
+    {
       "id": "dif-977e747ffbb4",
       "code": "action-mismatch",
       "severity": "error",
@@ -594167,16 +594211,6 @@
       "path": "pose-mcp/internal/cli/semantic_suggest.go",
       "message": "declared artifact action is absent from the attributed Git change sets",
       "remediation": "correct the action or record the exact attributed revisions"
-    },
-    {
-      "id": "dif-9861648b159e",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/patch_digest_compression_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-98ba88197270",
@@ -596272,16 +596306,6 @@
       "remediation": "no Git change sets are attributed to spec pose-storage-closure-record (ensure commits carry 'POSE-Spec: pose-storage-closure-record' trailer or generate report with pose report)"
     },
     {
-      "id": "dif-d00e03a0e950",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/patch_inputs_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-d0283441bd52",
       "code": "undeclared",
       "severity": "error",
@@ -596606,16 +596630,6 @@
       "remediation": "declare the exact action or narrow the attributed change set"
     },
     {
-      "id": "dif-dbae974d9b33",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/patch_binary_sets.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
-    },
-    {
       "id": "dif-dbbf8a8a806c",
       "code": "undeclared-delivery",
       "severity": "error",
@@ -596672,6 +596686,16 @@
       "path": "pose-mcp/internal/mcpserver/policy_test.go",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
+    },
+    {
+      "id": "dif-dd794abe5f08",
+      "code": "stale-evidence",
+      "severity": "error",
+      "spec": "pose-patch-digest-ignores-local-compression",
+      "path": "capability:patch-digest-ignores-local-compression",
+      "change_set": "pose-mcp/go/abm-atomic-start-integration",
+      "message": "passed integration evidence is bound to a different scoped provenance digest",
+      "remediation": "rerun the registered validation check for this delivery scope"
     },
     {
       "id": "dif-de64ae0762a7",
@@ -597386,16 +597410,6 @@
       "path": "pose-mcp/internal/cli/stack_catalog_test.go",
       "message": "governed tracked path has no spec provenance claim",
       "remediation": "backfill an explicit claim or add an exact reviewed exclusion"
-    },
-    {
-      "id": "dif-f3988cf61394",
-      "code": "undeclared-delivery",
-      "severity": "error",
-      "spec": "pose-patch-digest-ignores-local-compression",
-      "path": "pose-mcp/internal/cli/patch_compression_round31_test.go",
-      "change_set": "cs-0c9960a515a5",
-      "message": "changed delivery root pose-mcp/internal/cli has no delivery declaration",
-      "remediation": "declare a typed delivery target or narrow the attributed change set"
     },
     {
       "id": "dif-f3ce203e8824",
@@ -598890,7 +598904,7 @@
       "entrypoint": "pose-mcp/internal/cli/delegate.go"
     },
     {
-      "spec": "pose-delegation-task-detach-and-state",
+      "spec": "pose-delegation-task",
       "ref": "capability:delegation-task",
       "kind": "capability",
       "id": "delegation-task",
@@ -598908,7 +598922,7 @@
       "entrypoint": "pose-mcp/internal/cli/delegate_task.go"
     },
     {
-      "spec": "pose-delegation-task",
+      "spec": "pose-delegation-task-detach-and-state",
       "ref": "capability:delegation-task",
       "kind": "capability",
       "id": "delegation-task",
@@ -599898,6 +599912,15 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
+      "spec": "pose-patch-digest-ignores-local-compression",
+      "ref": "capability:patch-digest-ignores-local-compression",
+      "kind": "capability",
+      "id": "patch-digest-ignores-local-compression",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
       "spec": "pose-patch-rendering-full-index",
       "ref": "capability:patch-rendering-full-index",
       "kind": "capability",
@@ -600015,70 +600038,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-discovery-gitignore-and-root-alias-fix",
-      "ref": "capability:pose-mcp",
-      "kind": "capability",
-      "id": "pose-mcp",
-      "module": "pose-mcp",
-      "profile": "composed-capability",
-      "entrypoint": "pose-mcp/cmd/pose/main.go"
-    },
-    {
       "spec": "pose-update-instance-directory-completeness",
-      "ref": "capability:pose-mcp",
-      "kind": "capability",
-      "id": "pose-mcp",
-      "module": "pose-mcp",
-      "profile": "composed-capability",
-      "entrypoint": "pose-mcp/cmd/pose/main.go"
-    },
-    {
-      "spec": "pose-upgrade-path-audit-fixes",
-      "ref": "capability:pose-mcp",
-      "kind": "capability",
-      "id": "pose-mcp",
-      "module": "pose-mcp",
-      "profile": "composed-capability",
-      "entrypoint": "pose-mcp/cmd/pose/main.go"
-    },
-    {
-      "spec": "pose-review-scope-trailer-check",
-      "ref": "capability:pose-mcp",
-      "kind": "capability",
-      "id": "pose-mcp",
-      "module": "pose-mcp",
-      "profile": "composed-capability",
-      "entrypoint": "pose-mcp/cmd/pose/main.go"
-    },
-    {
-      "spec": "pose-review-bundle-root-file-classification",
-      "ref": "capability:pose-mcp",
-      "kind": "capability",
-      "id": "pose-mcp",
-      "module": "pose-mcp",
-      "profile": "composed-capability",
-      "entrypoint": "pose-mcp/cmd/pose/main.go"
-    },
-    {
-      "spec": "pose-derived-index-self-referential-leak",
-      "ref": "capability:pose-mcp",
-      "kind": "capability",
-      "id": "pose-mcp",
-      "module": "pose-mcp",
-      "profile": "composed-capability",
-      "entrypoint": "pose-mcp/cmd/pose/main.go"
-    },
-    {
-      "spec": "pose-scaffold-self-referential-policy-fix",
-      "ref": "capability:pose-mcp",
-      "kind": "capability",
-      "id": "pose-mcp",
-      "module": "pose-mcp",
-      "profile": "composed-capability",
-      "entrypoint": "pose-mcp/cmd/pose/main.go"
-    },
-    {
-      "spec": "pose-instance-engine-version-tracking",
       "ref": "capability:pose-mcp",
       "kind": "capability",
       "id": "pose-mcp",
@@ -600097,6 +600057,69 @@
     },
     {
       "spec": "pose-install-gate-failure-recovery-notice",
+      "ref": "capability:pose-mcp",
+      "kind": "capability",
+      "id": "pose-mcp",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
+      "spec": "pose-review-bundle-root-file-classification",
+      "ref": "capability:pose-mcp",
+      "kind": "capability",
+      "id": "pose-mcp",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
+      "spec": "pose-upgrade-path-audit-fixes",
+      "ref": "capability:pose-mcp",
+      "kind": "capability",
+      "id": "pose-mcp",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
+      "spec": "pose-scaffold-self-referential-policy-fix",
+      "ref": "capability:pose-mcp",
+      "kind": "capability",
+      "id": "pose-mcp",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
+      "spec": "pose-review-scope-trailer-check",
+      "ref": "capability:pose-mcp",
+      "kind": "capability",
+      "id": "pose-mcp",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
+      "spec": "pose-derived-index-self-referential-leak",
+      "ref": "capability:pose-mcp",
+      "kind": "capability",
+      "id": "pose-mcp",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
+      "spec": "pose-instance-engine-version-tracking",
+      "ref": "capability:pose-mcp",
+      "kind": "capability",
+      "id": "pose-mcp",
+      "module": "pose-mcp",
+      "profile": "composed-capability",
+      "entrypoint": "pose-mcp/cmd/pose/main.go"
+    },
+    {
+      "spec": "pose-discovery-gitignore-and-root-alias-fix",
       "ref": "capability:pose-mcp",
       "kind": "capability",
       "id": "pose-mcp",
@@ -602643,7 +602666,7 @@
       "entrypoint": "scripts/release.sh"
     },
     {
-      "spec": "pose-project-agnostic-assessment-engines",
+      "spec": "pose-debt-marker-lexical-precision",
       "ref": "governance:project-assessment",
       "kind": "governance",
       "id": "project-assessment",
@@ -602652,7 +602675,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-debt-marker-lexical-precision",
+      "spec": "pose-project-agnostic-assessment-engines",
       "ref": "governance:project-assessment",
       "kind": "governance",
       "id": "project-assessment",
@@ -603525,7 +603548,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-spec-surface-single-key",
+      "spec": "pose-progressive-spec-surface",
       "ref": "surface:progressive-spec-surface",
       "kind": "surface",
       "id": "progressive-spec-surface",
@@ -603534,7 +603557,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-progressive-spec-surface",
+      "spec": "pose-spec-surface-single-key",
       "ref": "surface:progressive-spec-surface",
       "kind": "surface",
       "id": "progressive-spec-surface",
@@ -603813,7 +603836,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-state-attention",
+      "spec": "pose-attention-federated-parity",
       "ref": "surface:state-attention",
       "kind": "surface",
       "id": "state-attention",
@@ -603822,7 +603845,7 @@
       "entrypoint": "pose-mcp/cmd/pose/main.go"
     },
     {
-      "spec": "pose-attention-federated-parity",
+      "spec": "pose-state-attention",
       "ref": "surface:state-attention",
       "kind": "surface",
       "id": "state-attention",
@@ -610226,30 +610249,31 @@
       "validation-set:699aed4e6876822a"
     ],
     "capability:delegation-task": [
-      "spec:pose-delegation-task",
-      "artifact:.pose/changelogs/unreleased/pose-delegation-task.md",
-      "artifact:.pose/starts/pose-delegation-task.json",
-      "artifact:pose-mcp/internal/cli/delegate_task.go",
-      "artifact:pose-mcp/internal/cli/delegate_task_test.go",
-      "artifact:pose-mcp/internal/pose/delegation_task.go",
+      "spec:pose-delegation-task-detach-and-state",
+      "artifact:.pose/changelogs/unreleased/pose-delegation-task-detach-and-state.md",
+      "artifact:.pose/specs/2026-10-29-pose-delegation-task-detach-and-state.md",
+      "artifact:.pose/specs/2026-10-29-pose-delegation-task-detach-and-state.amendments.jsonl",
+      "artifact:.pose/starts/pose-delegation-task-detach-and-state.json",
+      "artifact:pose-mcp/internal/cli/delegate_task_detach_test.go",
+      "artifact:pose-mcp/internal/pose/delegation_task_state_test.go",
+      "artifact:pose-mcp/internal/pose/delegation_task_state_unix.go",
+      "artifact:pose-mcp/internal/pose/delegation_task_state_windows.go",
+      "artifact:.pose/roadmaps/delegation.md",
+      "artifact:.pose/specs/2026-10-26-pose-delegation-parity-gate.md",
       "artifact:.pose/specs/2026-10-26-pose-delegation-task.md",
+      "artifact:.pose/state/history.jsonl",
+      "artifact:.pose/state/project-state.md",
+      "artifact:.pose/state/refresh-log.jsonl",
       "artifact:POSE.md",
       "artifact:locales/pt-BR/POSE.md",
+      "artifact:pose-mcp/internal/cli/cli.go",
       "artifact:pose-mcp/internal/cli/delegate.go",
-      "artifact:pose-mcp/internal/cli/delegate_handoff.go",
-      "artifact:pose-mcp/internal/cli/delegate_test.go",
-      "artifact:pose-mcp/internal/cli/delegate_watch.go",
+      "artifact:pose-mcp/internal/cli/delegate_mcp_test.go",
+      "artifact:pose-mcp/internal/cli/delegate_task.go",
+      "artifact:pose-mcp/internal/cli/delegate_wait.go",
       "artifact:pose-mcp/internal/cli/help_catalog.go",
-      "artifact:pose-mcp/internal/cli/review_closeout.go",
-      "artifact:pose-mcp/internal/pose/delegation_events.go",
-      "artifact:pose-mcp/internal/pose/delegation_list.go",
-      "artifact:pose-mcp/internal/pose/delegation_policy.go",
-      "artifact:pose-mcp/internal/pose/delegation_routing.go",
-      "artifact:pose-mcp/internal/pose/delegation_wait.go",
-      "artifact:pose-mcp/internal/pose/review_bundle.go",
-      "artifact:pose-mcp/internal/pose/review_dispatch.go",
-      "artifact:pose-mcp/internal/pose/review_run_continuity.go",
-      "artifact:pose-mcp/internal/pose/review_run_provenance.go",
+      "artifact:pose-mcp/internal/mcpserver/delegate_tools.go",
+      "artifact:pose-mcp/internal/pose/delegation_task.go",
       "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
       "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
       "delivery:capability:delegation-task",
@@ -613213,6 +613237,31 @@
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:699aed4e6876822a"
     ],
+    "capability:patch-digest-ignores-local-compression": [
+      "spec:pose-patch-digest-ignores-local-compression",
+      "artifact:.pose/adr/2026-12-31-binary-patches-named-by-blob.md",
+      "artifact:.pose/changelogs/unreleased/pose-patch-digest-ignores-local-compression.md",
+      "artifact:.pose/reports/2027-01-01-patch-digest-compression-library.md",
+      "artifact:.pose/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md",
+      "artifact:pose-mcp/internal/cli/patch_binary_sets.go",
+      "artifact:pose-mcp/internal/cli/patch_digest_compression_test.go",
+      "artifact:.pose/adr/2026-12-06-patch-rendering-full-index.md",
+      "artifact:pose-mcp/internal/cli/artifact_check_show3_round34_test.go",
+      "artifact:pose-mcp/internal/cli/artifact_integrity.go",
+      "artifact:pose-mcp/internal/cli/change_set_streamed_digest_test.go",
+      "artifact:pose-mcp/internal/cli/governance_operation_performance_test.go",
+      "artifact:pose-mcp/internal/cli/help_catalog.go",
+      "artifact:pose-mcp/internal/cli/index_batched_reads_test.go",
+      "artifact:pose-mcp/internal/cli/index_recorded_digests_test.go",
+      "artifact:pose-mcp/internal/cli/index_show2_seeded_round28_test.go",
+      "artifact:pose-mcp/internal/cli/patch_compression_round31_test.go",
+      "artifact:pose-mcp/internal/cli/patch_inputs_test.go",
+      "artifact:pose-mcp/internal/cli/patch_origin_round33_test.go",
+      "artifact:pose-mcp/internal/cli/review_closeout.go",
+      "artifact:pose-mcp/internal/cli/surface_check.go",
+      "delivery:capability:patch-digest-ignores-local-compression",
+      "entrypoint:pose-mcp/cmd/pose/main.go"
+    ],
     "capability:patch-rendering-full-index": [
       "spec:pose-patch-rendering-full-index",
       "artifact:.pose/adr/2026-12-06-patch-rendering-full-index.md",
@@ -613434,9 +613483,14 @@
       "validation-set:699aed4e6876822a"
     ],
     "capability:pose-mcp": [
-      "spec:pose-install-gate-failure-recovery-notice",
-      "artifact:pose-mcp/internal/cli/cli_test.go",
-      "artifact:pose-mcp/internal/cli/install.go",
+      "spec:pose-discovery-gitignore-and-root-alias-fix",
+      "artifact:pose-mcp/internal/cli/index.go",
+      "artifact:pose-mcp/internal/cli/stack_seed.go",
+      "artifact:pose-mcp/internal/cli/stack_seed_test.go",
+      "artifact:pose-mcp/internal/cli/validate.go",
+      "artifact:pose-mcp/internal/cli/validate_root_and_nodemodules_test.go",
+      "artifact:pose-mcp/internal/pose/discovery.go",
+      "artifact:pose-mcp/internal/pose/discovery_test.go",
       "delivery:capability:pose-mcp",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:699aed4e6876822a"
@@ -620247,7 +620301,18 @@
       "validation-set:699aed4e6876822a"
     ],
     "governance:project-assessment": [
-      "spec:pose-debt-marker-lexical-precision",
+      "spec:pose-project-agnostic-assessment-engines",
+      "artifact:.pose/changelogs/v0.16.2/pose-project-agnostic-assessment-engines.md",
+      "artifact:.pose/knowledge/2026-08-03-decision-log-project-agnostic-assessment-evidence.md",
+      "artifact:.pose/specs/pose-project-agnostic-assessment-engines/spec.md",
+      "artifact:pose-mcp/internal/cli/assessment_agnostic_test.go",
+      "artifact:pose-mcp/internal/pose/assessment_agnostic_test.go",
+      "artifact:pose-mcp/internal/pose/assessment_scan.go",
+      "artifact:pose-mcp/internal/cli/assess.go",
+      "artifact:pose-mcp/internal/mcpserver/server.go",
+      "artifact:pose-mcp/internal/pose/discovery.go",
+      "artifact:pose-mcp/internal/pose/integration.go",
+      "artifact:pose-mcp/internal/pose/techdebt.go",
       "delivery:governance:project-assessment",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:699aed4e6876822a"
@@ -621914,25 +621979,11 @@
       "validation-set:973d31731542984c"
     ],
     "surface:progressive-spec-surface": [
-      "spec:pose-progressive-spec-surface",
-      "artifact:.pose/specs/2026-10-04-pose-progressive-spec-surface.md",
-      "artifact:pose-mcp/internal/cli/spec_surface_test.go",
-      "artifact:pose-mcp/internal/pose/spec_facts.go",
-      "artifact:pose-mcp/internal/pose/spec_facts_test.go",
-      "artifact:.pose/indexes/validation-matrix.json",
-      "artifact:.pose/templates/spec.md",
-      "artifact:POSE.md",
-      "artifact:docs-site/docs/frontmatter.md",
-      "artifact:locales/pt-BR/.pose/templates/spec.md",
-      "artifact:locales/pt-BR/POSE.md",
-      "artifact:pose-mcp/internal/cli/lintspec.go",
+      "spec:pose-spec-surface-single-key",
+      "artifact:.pose/specs/2026-10-05-pose-spec-surface-single-key.md",
       "artifact:pose-mcp/internal/cli/scaffold.go",
-      "artifact:pose-mcp/internal/cli/specs_cmd.go",
-      "artifact:pose-mcp/internal/scaffold/dist/.pose/templates/spec.md",
-      "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
-      "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/.pose/templates/spec.md",
-      "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
-      "artifact:.pose/changelogs/v7.0.0/pose-progressive-spec-surface.md",
+      "artifact:pose-mcp/internal/cli/spec_surface_test.go",
+      "artifact:.pose/changelogs/v7.0.0/pose-spec-surface-single-key.md",
       "delivery:surface:progressive-spec-surface",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:973d31731542984c"
@@ -622530,12 +622581,25 @@
       "entrypoint:pose-mcp/cmd/pose/main.go"
     ],
     "surface:state-attention": [
-      "spec:pose-attention-federated-parity",
-      "artifact:.pose/specs/2026-10-05-pose-attention-federated-parity.md",
-      "artifact:.pose/indexes/validation-matrix.json",
+      "spec:pose-state-attention",
+      "artifact:.pose/specs/2026-10-04-pose-state-attention.md",
       "artifact:pose-mcp/internal/cli/state_attention.go",
       "artifact:pose-mcp/internal/cli/state_attention_test.go",
-      "artifact:.pose/changelogs/v7.0.0/pose-attention-federated-parity.md",
+      "artifact:pose-mcp/internal/mcpserver/obligations_test.go",
+      "artifact:pose-mcp/internal/pose/attention.go",
+      "artifact:.pose/indexes/validation-matrix.json",
+      "artifact:POSE.md",
+      "artifact:docs-site/docs/mcp.md",
+      "artifact:docs-site/docs/obligations.md",
+      "artifact:locales/pt-BR/POSE.md",
+      "artifact:pose-mcp/internal/cli/state.go",
+      "artifact:pose-mcp/internal/mcpserver/catalog.go",
+      "artifact:pose-mcp/internal/mcpserver/server.go",
+      "artifact:pose-mcp/internal/mcpserver/server_test.go",
+      "artifact:pose-mcp/internal/mcpserver/testdata/tool-catalog.golden.json",
+      "artifact:pose-mcp/internal/scaffold/dist/POSE.md",
+      "artifact:pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md",
+      "artifact:.pose/changelogs/v7.0.0/pose-state-attention.md",
       "delivery:surface:state-attention",
       "entrypoint:pose-mcp/cmd/pose/main.go",
       "validation-set:973d31731542984c"
