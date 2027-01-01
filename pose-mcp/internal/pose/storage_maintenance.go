@@ -26,7 +26,10 @@ type MaintenanceReport struct {
 	Entries       int       `json:"entries"`
 	FreeDelta     *int64    `json:"observed_free_bytes_delta,omitempty"`
 	LogicalBytes  int64     `json:"logical_bytes_removed"`
-	Partial       string    `json:"partial,omitempty"`
+	// Allocated is the disk space the removed files held alone. Absent where
+	// the platform does not say, never an estimate.
+	Allocated *int64 `json:"allocated_bytes_released,omitempty"`
+	Partial   string `json:"partial,omitempty"`
 }
 
 type MaintenanceRound struct {
@@ -39,7 +42,11 @@ type MaintenanceRound struct {
 	entries           int
 	inspected         int
 	listingLimit      int
+	treeLimit         int
 	spaceUnknown      bool
+	allocated         int64
+	allocationUnknown bool
+	releaseUnknown    bool
 }
 
 func maintenanceLimit(name string, fallback, ceiling int64) (int64, error) {
@@ -63,7 +70,7 @@ func readMaintenance(cache *os.Root) (MaintenanceReport, error) {
 		if rejectDuplicateJSONKeys(raw, false, true) != nil || json.Unmarshal(raw, &report) != nil ||
 			len(report.Scope) != 64 || !isLowerHex(report.Scope) ||
 			report.Cursor != "" && (len(report.Cursor) != 64 || !isLowerHex(report.Cursor)) ||
-			report.At.IsZero() || report.ExpiredClaims < 0 || report.Entries < 0 || report.ElapsedMS < 0 || report.LogicalBytes < 0 {
+			report.At.IsZero() || report.ExpiredClaims < 0 || report.Entries < 0 || report.ElapsedMS < 0 || report.LogicalBytes < 0 || report.Allocated != nil && *report.Allocated < 0 {
 			return MaintenanceReport{}, fmt.Errorf("invalid maintenance state")
 		}
 		switch report.Partial {
@@ -107,6 +114,12 @@ func BeginMaintenance(root string) (*MaintenanceRound, error) {
 		return nil, err
 	}
 	listing, err := maintenanceLimit("LISTING_ENTRIES", 32768, 100000)
+	if err != nil {
+		return nil, err
+	}
+	// What a round may read inside the directories it judges. Apart from the
+	// number it admits: one review runtime holds more files than that.
+	trees, err := maintenanceLimit("TREE_ENTRIES", 32768, 1000000)
 	if err != nil {
 		return nil, err
 	}
@@ -155,7 +168,7 @@ func BeginMaintenance(root string) (*MaintenanceRound, error) {
 		return nil, err
 	}
 	now := engineEffects().Now()
-	r := &MaintenanceRound{Mode: mode, cache: cache, release: func() { release(); f.Close() }, started: now, deadline: now.Add(time.Duration(ms) * time.Millisecond), remaining: size, entries: int(count), listingLimit: int(listing)}
+	r := &MaintenanceRound{Mode: mode, cache: cache, release: func() { release(); f.Close() }, started: now, deadline: now.Add(time.Duration(ms) * time.Millisecond), remaining: size, entries: int(count), listingLimit: int(listing), treeLimit: int(trees)}
 	r.report = MaintenanceReport{At: now.UTC(), Scope: maintenanceKey(root + "\x00" + os.TempDir())}
 	if prev.Scope == r.report.Scope {
 		if gap > 0 && now.Sub(prev.At) < time.Duration(gap)*time.Second {
@@ -266,6 +279,7 @@ func (r *MaintenanceRound) Finish(result *AutoCleanup) {
 // the limit. Only a complete observation can reach the removal checks.
 func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.Time, int64, bool) {
 	latest := expected.ModTime()
+	r.allocated, r.allocationUnknown = 0, false
 	var size int64
 	var walk func(*os.Root, os.FileInfo, int) bool
 	walk = func(dir *os.Root, expected os.FileInfo, depth int) bool {
@@ -287,7 +301,7 @@ func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.
 				r.report.Partial = "time"
 				return false
 			}
-			children, err := f.ReadDir(min(64, r.entries-r.inspected+1))
+			children, err := f.ReadDir(min(64, r.treeLimit-r.inspected+1))
 			if err != nil && err != io.EOF {
 				return false
 			}
@@ -296,7 +310,7 @@ func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.
 					r.report.Partial = "time"
 					return false
 				}
-				if r.inspected >= r.entries {
+				if r.inspected >= r.treeLimit {
 					r.report.Partial = "entries"
 					return false
 				}
@@ -314,6 +328,9 @@ func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.
 						return false
 					}
 					size += info.Size()
+					blocks, known := releasedBlocks(info)
+					r.allocated += blocks
+					r.allocationUnknown = r.allocationUnknown || !known
 				} else if info.IsDir() {
 					sub, e := dir.OpenRoot(child.Name())
 					if e != nil || !walk(sub, info, depth+1) {
@@ -335,6 +352,70 @@ func (r *MaintenanceRound) inspectTree(name string, expected os.FileInfo) (time.
 		return time.Time{}, 0, false
 	}
 	return latest, size, true
+}
+
+// beforeMaintenanceScan is a test seam run where the scan reads.
+var beforeMaintenanceScan func()
+
+// maintenanceGrace lets a scan that saw the deadline itself hand over its
+// cursor, so the next round goes on from there.
+const maintenanceGrace = 250 * time.Millisecond
+
+// scanWithin keeps a blocked read from holding the command: the scan runs
+// apart, on its own copy of the round, and is left behind once the deadline
+// passes. It only reads, so nothing it does later takes effect. A removal
+// already started is never abandoned.
+func (r *MaintenanceRound) scanWithin(scan func(*MaintenanceRound) (LeftoverScan, error)) (LeftoverScan, error) {
+	if r == nil {
+		return scan(nil)
+	}
+	left := r.deadline.Sub(engineEffects().Now())
+	if left <= 0 {
+		r.report.Partial = "time"
+		return LeftoverScan{}, nil
+	}
+	type outcome struct {
+		scan  LeftoverScan
+		err   error
+		round MaintenanceRound
+	}
+	done := make(chan outcome, 1)
+	own := *r
+	blocked := beforeMaintenanceScan
+	go func() {
+		if blocked != nil {
+			blocked()
+		}
+		found, err := scan(&own)
+		done <- outcome{found, err, own}
+	}()
+	timer := time.NewTimer(left + maintenanceGrace)
+	defer timer.Stop()
+	select {
+	case o := <-done:
+		*r = o.round
+		return o.scan, o.err
+	case <-timer.C:
+		r.report.Partial = "time"
+		return LeftoverScan{}, nil
+	}
+}
+
+// recordReleased adds what one confirmed removal freed on disk. One unknown
+// file leaves the whole round unknown.
+func (r *MaintenanceRound) recordReleased(e Leftover) {
+	if r == nil || r.releaseUnknown {
+		return
+	}
+	if e.allocated == nil {
+		r.releaseUnknown, r.report.Allocated = true, nil
+		return
+	}
+	total := *e.allocated
+	if r.report.Allocated != nil {
+		total += *r.report.Allocated
+	}
+	r.report.Allocated = &total
 }
 
 // Free space is a volume-wide observation. Other writers, open handles

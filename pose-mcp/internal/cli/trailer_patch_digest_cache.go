@@ -63,7 +63,7 @@ func (b *reuseBypass) Load() bool { return b.holders.Load() > 0 }
 var patchDigestCacheMu sync.Mutex
 
 func trailerPatchDigestCachePath(root string) string {
-	return pose.InstancePath(root, "cache/trailer-patch-digests.json")
+	return pose.InstancePath(root, "cache/"+pose.TrailerDigestCache)
 }
 
 // trailerPatchDigestContext binds the cache to the Git binary that renders

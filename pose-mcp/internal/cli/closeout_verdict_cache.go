@@ -70,7 +70,7 @@ const closeoutVerdictCacheSchema = 4
 const closeoutVerdictCacheMaxBytes = 64 << 20
 
 func closeoutVerdictCachePath(root string) string {
-	return pose.InstancePath(root, "cache/closeout-verdicts.json")
+	return pose.InstancePath(root, "cache/"+pose.CloseoutVerdictCache)
 }
 
 // closeoutVerdictContext binds a cache to the engine binary and to what the

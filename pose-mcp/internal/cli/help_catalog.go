@@ -291,7 +291,7 @@ var commandHelpCatalog = map[string]CommandHelp{
 		DescriptionPtBR: "Use status para totais, analyze para grupos por produtor e idade, e retention para comparar prazos e consultar proteções. Saída 1 indica cobertura parcial. Cleanup planeja todos os candidatos, ou só o selecionado. Com --apply e o plano correspondente, arquiva documentos, remove relatórios antigos já arquivados que o commit ainda guarda, ou põe em quarentena um checkpoint terminal selecionado. Nenhum perfil é ativado.",
 		Flags: []FlagHelp{
 			{"--restore", "Restore a verified checkpoint from quarantine", "Restaura um checkpoint verificado da quarentena"},
-			{"--select PATH", "Select one knowledge note, report or checkpoint (default: plan them all)", "Seleciona uma nota, relatório ou checkpoint (padrão: planeja todos)"},
+			{"--select PATH", "Select one knowledge note, report, checkpoint or cache (default: plan them all)", "Seleciona uma nota, relatório, checkpoint ou cache (padrão: planeja todos)"},
 			{"--dry-run", "Preview only (default)", "Apenas simula (padrão)"},
 			{"--apply", "Apply the plan previewed", "Aplica o plano simulado"},
 			{"--expect-plan DIGEST", "Require this preview digest", "Exige o digest desta prévia"},

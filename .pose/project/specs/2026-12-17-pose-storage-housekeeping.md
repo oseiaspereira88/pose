@@ -47,13 +47,28 @@ Integrar os pontos de término já usados pelo cleanup de lotes e a gestão de c
 - modified: pose-mcp/internal/pose/housekeeping.go
 - modified: pose-mcp/internal/cli/review_batch.go
 - modified: pose-mcp/internal/cli/doctor.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/storage_cleanup_batch.go
+- modified: pose-mcp/internal/cli/storage_cleanup_batch_test.go
+- modified: pose-mcp/internal/cli/closeout_verdict_cache.go
+- modified: pose-mcp/internal/cli/trailer_patch_digest_cache.go
+- modified: pose-mcp/internal/pose/storage_cleanup.go
+- modified: pose-mcp/internal/pose/storage_cleanup_batch.go
+- modified: pose-mcp/internal/pose/storage_blocks_unix.go
+- modified: pose-mcp/internal/pose/storage_blocks_other.go
+- modified: docs-site/docs/cli.md
+- modified: POSE.md
+- modified: locales/pt-BR/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/POSE.md
+- modified: pose-mcp/internal/scaffold/dist/locales/pt-BR/POSE.md
+- created: .pose/project/changelogs/unreleased/pose-storage-housekeeping.md
 
 ### Delivery targets
 - capability:storage-housekeeping module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ## 4. Tasks
 
-- [ ] Medir custo e fixar orçamentos de varredura.
+- [x] Medir custo e fixar orçamentos de varredura.
 - [x] Conectar fronteiras de término e rotação.
 - [x] Exercitar modo desligado e falhas recuperáveis.
 
@@ -61,9 +76,21 @@ Integrar os pontos de término já usados pelo cleanup de lotes e a gestão de c
 
 Automação restrita aos itens de menor risco. A manutenção de dados compartilhados continua uma operação governada.
 
+### Decision D1
+- Basis: R2, R4
+- Uma leitura bloqueada não pode ser cancelada, então a varredura roda à parte e é abandonada no prazo. Ela só lê, e nada do que fizer depois tem efeito. Uma remoção iniciada sempre vai até o fim.
+
+### Decision D2
+- Basis: R1
+- Só os dois caches que o leitor seguinte recalcula entram no plano, por seleção própria. Apagá-los em todo lote custaria o recálculo. Sobras do TMPDIR aparecem no plano, e quem as remove é o coletor que já confere dono e trava.
+
 ## 6. Validation
 
 ### Execution log
+
+- self-review: at=2027-01-01T14:22:57Z session=same passes=1 findings=2 fixed=2 stop=clean
+
+2027-01-01 · R1 a R3. Medição do custo: uma rodada sobre 2.000 diretórios levou 2 ms e parou em 22, porque o teto de 128 somava os arquivos de todas as árvores. Com isso um runtime de revisão com mais de 128 arquivos nunca era recolhido. `POSE_MAINTENANCE_TREE_ENTRIES` separa esse teto, com padrão de 32.768. A varredura bloqueada não segura mais o comando além do prazo, e a espera pela trava de outro coletor também respeita o prazo. O doctor informa os bytes liberados em disco, sem contar arquivo que outro nome ainda mantém. A revisão própria também fez a prévia relatar remoção interrompida no cache.
 
 2026-12-28 · Continuidade 13. Uma travessia por árvore na inspeção manual mede idade e tamanho e mantém a árvore quando a leitura fica incompleta. Reconferência sob trava preservada. Leftover, Housekeeping, Maintenance e AutoCleanup passaram. Outros caches e E/S bloqueante continuam pendentes. Evidências e limites em knowledge:pose-continuation-13.
 
@@ -86,9 +113,9 @@ Não há garantia de teto durante leitura de diretório, travas e remoção em c
 
 ### Requirement trace
 
-- R1 [deferred-integration: falta incorporar caches ao planejador comum] test:TestAutoCollectFollowsTheSetting
-- R2 [deferred-integration: falta limitar E/S bloqueante] test:TestMaintenanceLimits test:TestMaintenanceNestedBudget test:TestMaintenanceInvalidCursor test:TestMaintenanceListingCeiling test:TestMaintenanceRecheck
-- R3 [deferred-integration: doctor indica remoção lógica sem estimar bytes físicos] test:TestMaintenancePolicyRefusal
+- R1 [satisfied] test:TestAutoCollectFollowsTheSetting test:TestMaintenanceCachesJoinTheCleanupPlan
+- R2 [satisfied] test:TestMaintenanceLimits test:TestMaintenanceNestedBudget test:TestMaintenanceCollectsALargeTree test:TestMaintenanceInvalidCursor test:TestMaintenanceListingCeiling test:TestMaintenanceRecheck test:TestMaintenanceBlockedScan
+- R3 [satisfied] test:TestMaintenancePolicyRefusal test:TestMaintenanceReleasedBytes test:TestMaintenanceFreeSpace
 - R4 [satisfied] test:TestMaintenanceLimits test:TestAPendingAsideWaitsForItsOwnRemoval
 
 
@@ -101,4 +128,7 @@ Execute `pose lint-spec pose-storage-housekeeping --strict --ready-check`. Antes
 ## 7. Final Report
 
 ### Delivered scope
-Proposta de trabalho. A aceitação depende dos critérios e ensaios acima.
+A manutenção automática recolhe as sobras do próprio motor dentro de tetos de tempo, arquivos, bytes e frequência, sem alterar o resultado do lote. A prévia de limpeza mostra também caches e sobras do TMPDIR.
+
+### Residual risk
+No Windows o sistema não informa os blocos por esta via, e o doctor omite os bytes liberados em disco. Uma remoção já iniciada pode passar do prazo.

@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	pose "github.com/harne8/pose-mcp/internal/pose"
 )
@@ -256,5 +257,55 @@ func TestStorageCleanupRemovalAfterTheClaim(t *testing.T) {
 	_, plan, _ = run()
 	if item := batchItem(t, plan, filepath.ToSlash(rel)); item.Action != "block" || item.Reason != "interrupted-operation" {
 		t.Fatal(item)
+	}
+}
+
+// Only the reproducible files of the cache are offered, one by one. What a run
+// left under TMPDIR is listed for its own collector.
+func TestMaintenanceCachesJoinTheCleanupPlan(t *testing.T) {
+	root, run := batchFixture(t)
+	tmp := t.TempDir()
+	t.Setenv("TMPDIR", tmp)
+	cache := pose.InstanceRel(root, "cache") + "/"
+	verdicts := cache + pose.CloseoutVerdictCache
+	for _, name := range []string{verdicts, cache + "storage-checkpoint-quarantine.json", cache + "maintenance.lock"} {
+		writeArtifactTestFile(t, root, name, "{}")
+	}
+	// A gap in the references holds no cache.
+	writeArtifactTestFile(t, root, ".pose/unheard/of", "x")
+	_, before, _ := run()
+	stale := filepath.Join(tmp, "pose-index-123")
+	if err := os.Mkdir(stale, 0o700); err != nil {
+		t.Fatal(err)
+	}
+	old := time.Now().Add(-200 * time.Hour)
+	if err := os.Chtimes(stale, old, old); err != nil {
+		t.Fatal(err)
+	}
+	_, plan, _ := run()
+	if item := batchItem(t, plan, "pose-index-123"); item.Apply != pose.CleanupByCollector || item.Class != pose.StorageTemporary || before.Digest != plan.Digest {
+		t.Fatal(item, before.Digest, plan.Digest)
+	}
+	item := batchItem(t, plan, verdicts)
+	if item.Action != "remove" || item.Reason != "reproducible-cache" || item.Apply != pose.CleanupBySelection || item.Recovered != 2 {
+		t.Fatal(item)
+	}
+	for _, other := range plan.Items {
+		if strings.HasPrefix(other.Selection, cache) && other.Selection != verdicts {
+			t.Error("offered", other)
+		}
+	}
+	if code, _, _ := run("--select", cache+"storage-checkpoint-quarantine.json"); code == 0 {
+		t.Error("the recovery copy was accepted as a cache")
+	}
+	var out bytes.Buffer
+	if cmdStorage(root, []string{"cleanup", "--select", verdicts, "--apply", "--expect-plan", item.Digest}, &out, &out) != 0 {
+		t.Fatal(out.String())
+	}
+	if _, err := os.Lstat(filepath.Join(root, verdicts)); !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	if _, err := os.Lstat(filepath.Join(root, cache, "storage-checkpoint-quarantine.json")); err != nil {
+		t.Fatal(err)
 	}
 }

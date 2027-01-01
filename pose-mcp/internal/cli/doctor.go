@@ -1698,6 +1698,9 @@ func doctorLeftovers(root string, locale cliLocale) (level, message, hint string
 			if last.ExpiredClaims > 0 {
 				message += fmt.Sprintf(cliText(locale, ", %d expired queue reservations removed", ", %d reservas expiradas removidas"), last.ExpiredClaims)
 			}
+			if last.Allocated != nil {
+				message += fmt.Sprintf(cliText(locale, ", %d bytes released on disk", ", %d bytes liberados em disco"), *last.Allocated)
+			}
 			if last.FreeDelta != nil {
 				message += fmt.Sprintf(cliText(locale, ", observed filesystem free space change %+d bytes", ", variação observada de espaço livre no volume %+d bytes"), *last.FreeDelta)
 			}

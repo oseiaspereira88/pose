@@ -511,8 +511,8 @@ Without `--select`, the command plans every note, report, checkpoint and
 investigation at once, and lists the bytes of each class it leaves alone. Each
 item says its action, its reason and how it is applied. `--apply --expect-plan
 DIGEST` runs the `batch` items, up to 64, and stops at the first one it cannot
-confirm. A checkpoint needs its own selection, and a consolidation needs
-`pose storage disposition`.
+confirm. A checkpoint or a cache needs its own selection, a consolidation needs
+`pose storage disposition`, and a leftover under TMPDIR needs `pose cleanup`.
 
 Only an archived report older than 365 days is ever removed, and only when the
 current commit holds the same bytes, no recorded path resolves to it and no gap
@@ -522,6 +522,28 @@ to one scope blocks that scope alone; `coverage_gap` lists what is open.
 An item with reason `interrupted-operation` is the original of a move or
 removal that stopped halfway, under a `.pose-archiving-` name. Check its
 contents and rename it back before a new preview.
+
+The plan also lists the two reproducible caches, each removed by its own
+selection, and the leftovers under TMPDIR, which `pose cleanup` removes.
+
+### Automatic maintenance
+
+After a review batch ends, POSE collects its own leftovers as
+`housekeeping.auto_cleanup` allows. These variables bound each round:
+
+| Variable | Default | Limits |
+|---|---|---|
+| `POSE_MAINTENANCE_MS` | 2000 | Time. A read that blocks is left behind when it runs out |
+| `POSE_MAINTENANCE_ENTRIES` | 128 | Directories judged |
+| `POSE_MAINTENANCE_TREE_ENTRIES` | 32768 | Files read inside them |
+| `POSE_MAINTENANCE_LISTING_ENTRIES` | 32768 | Names listed in TMPDIR |
+| `POSE_MAINTENANCE_BYTES` | 1073741824 | Logical bytes removed |
+| `POSE_MAINTENANCE_INTERVAL_SECONDS` | none | Least time between rounds |
+
+A round that reaches a limit says so, and the next one goes on from there. It
+never changes the verdict of the batch. A removal already started runs to its
+end. `pose doctor` shows the last round: its time, the logical bytes removed
+and, where the system tells, the bytes released on disk.
 
 For a terminal closeout checkpoint, select its exact project-relative path.
 Only a complete plan with action `quarantine` permits recovery. Apply it

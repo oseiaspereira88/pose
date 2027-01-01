@@ -30,6 +30,8 @@ const (
 	CleanupByBatch       = "batch"
 	CleanupBySelection   = "selection"
 	CleanupByDisposition = "disposition"
+	// The engine's leftovers under TMPDIR are collected by `pose cleanup`.
+	CleanupByCollector = "pose cleanup"
 )
 
 // CleanupItem is one candidate of the joint plan. Its digest is the one a
@@ -54,8 +56,17 @@ type CleanupBatch struct {
 	Gaps    map[string]int      `json:"coverage_gaps,omitempty"`
 	Classes []StorageClassTotal `json:"classes"`
 	Items   []CleanupItem       `json:"items"`
-	base    cleanupBase
+	// LeftoversPartial says the scan of TMPDIR did not reach its end.
+	LeftoversPartial bool `json:"leftovers_partial,omitempty"`
+	base             cleanupBase
 }
+
+// The reproducible files of the instance cache. Whatever else lies there, such
+// as the checkpoint quarantine, a lock or a diagnostic, is never offered.
+const (
+	CloseoutVerdictCache = "closeout-verdicts.json"
+	TrailerDigestCache   = "trailer-patch-digests.json"
+)
 
 // cleanupBase is the observation every item of a plan shares.
 type cleanupBase struct {
@@ -202,6 +213,59 @@ func (b cleanupBase) document(ctx context.Context, root, selection string, now t
 	return p, nil
 }
 
+// cache plans one reproducible cache file. No reference can protect it, so a
+// gap in them does not hold it, and the next reader computes it again.
+func (b cleanupBase) cache(root, selection string) (CleanupPlan, error) {
+	name := path.Base(selection)
+	if name != CloseoutVerdictCache && name != TrailerDigestCache || path.Clean(selection) != selection {
+		return CleanupPlan{}, errors.New("select one reproducible cache file")
+	}
+	dir, err := OpenInstanceDir(root, path.Dir(selection), false)
+	if err != nil {
+		return CleanupPlan{}, errors.New("unavailable cache directory")
+	}
+	defer dir.Close()
+	f, info, exists, err := OpenRegularIn(dir, name, storageReadLimit)
+	if err != nil || !exists || !ownedByCurrentUser(path.Join(root, selection), info) || fileIdentity(info) == "" {
+		return CleanupPlan{}, errors.New("selected cache unavailable or unowned")
+	}
+	defer f.Close()
+	h := sha256.New()
+	if n, err := io.Copy(h, io.LimitReader(f, info.Size()+1)); err != nil || n != info.Size() {
+		return CleanupPlan{}, ErrInstanceFileChanged
+	}
+	p := b.plan
+	p.Selection, p.Class, p.Complete = selection, StorageDerived, true
+	p.Bytes, p.Recovered = info.Size(), info.Size()
+	p.Object = "sha256:" + hex.EncodeToString(h.Sum(nil))
+	p.Action, p.Reason = "remove", "reproducible-cache"
+	if !ExclusiveResidueFile(f) {
+		p.Action, p.Reason, p.Recovered = "block", "shared-document", 0
+	}
+	p.finish(root, fileIdentity(info))
+	return p, nil
+}
+
+// leftovers lists what `pose cleanup` would collect, within the limits of a
+// maintenance round. They come and go with other runs, so they are not part of
+// the plan's digest, and the plan never applies them.
+func (b *CleanupBatch) leftovers(root string, now time.Time) {
+	retention, err := HousekeepingRetentionHours(root)
+	if err != nil {
+		return
+	}
+	round := &MaintenanceRound{deadline: engineEffects().Now().Add(2 * time.Second), entries: 10000, listingLimit: 100000, treeLimit: 1000000, remaining: 1 << 40}
+	scan, err := round.scanWithin(func(r *MaintenanceRound) (LeftoverScan, error) {
+		return scanMaintenance(root, "", retention, now, r)
+	})
+	b.LeftoversPartial = err != nil || round.report.Partial != "" || len(scan.Problems) > 0
+	for _, e := range scan.Entries {
+		if e.Decision == LeftoverCollect {
+			b.Items = append(b.Items, CleanupItem{Selection: filepath.Base(e.Path), Class: StorageTemporary, Complete: true, Action: "remove", Reason: e.Basis, Apply: CleanupByCollector, Bytes: e.Bytes, Recovered: e.Bytes})
+		}
+	}
+}
+
 // removal offers a removal only for bytes the bound commit holds: Git is the
 // quarantine, and `git restore` takes the report back.
 func (p *CleanupPlan) removal(ctx context.Context, root string, data []byte) {
@@ -278,6 +342,19 @@ func PlanStorageCleanupBatch(ctx context.Context, root string, now time.Time) (C
 			add(checkpoints+"/"+name, CleanupBySelection, p, err)
 		}
 	}
+	caches := InstanceRel(root, "cache")
+	names, err = cleanupNames(root, caches)
+	if err != nil {
+		return b, err
+	}
+	for _, name := range names {
+		if name == CloseoutVerdictCache || name == TrailerDigestCache {
+			p, err := base.cache(root, caches+"/"+name)
+			add(caches+"/"+name, CleanupBySelection, p, err)
+		} else if strings.HasPrefix(name, ".pose-archiving-") {
+			add(caches+"/"+name, "", CleanupPlan{Class: StorageDerived, Complete: true, Action: "block", Reason: "interrupted-operation"}, nil)
+		}
+	}
 	investigations := InstanceRel(root, "investigations")
 	scopes, err := cleanupNames(root, investigations)
 	if err != nil {
@@ -319,6 +396,7 @@ func PlanStorageCleanupBatch(ctx context.Context, root string, now time.Time) (C
 		b.Action, b.Reason = "block", "incomplete-coverage"
 	}
 	b.Digest = storageDigest([]any{"storage-cleanup-batch/v1", b.CleanupPlan, b.Gaps, b.Items})
+	b.leftovers(root, now)
 	return b, nil
 }
 

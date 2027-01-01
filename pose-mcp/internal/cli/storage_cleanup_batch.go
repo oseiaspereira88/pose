@@ -25,6 +25,7 @@ type cleanupBatchJSON struct {
 	Gaps    map[string]int           `json:"coverage_gaps,omitempty"`
 	Classes []pose.StorageClassTotal `json:"classes"`
 	Items   []cleanupItemResult      `json:"items"`
+	Partial bool                     `json:"leftovers_partial,omitempty"`
 	Result  string                   `json:"result,omitempty"`
 }
 
@@ -38,7 +39,7 @@ func cmdStorageCleanupBatch(root string, apply bool, expected string, asJSON boo
 		writeContractLine(stderr, err.Error())
 		return 1
 	}
-	view := cleanupBatchJSON{CleanupPlan: batch.CleanupPlan, Gaps: batch.Gaps, Classes: batch.Classes}
+	view := cleanupBatchJSON{CleanupPlan: batch.CleanupPlan, Gaps: batch.Gaps, Classes: batch.Classes, Partial: batch.LeftoversPartial}
 	for _, item := range batch.Items {
 		view.Items = append(view.Items, cleanupItemResult{CleanupItem: item})
 	}

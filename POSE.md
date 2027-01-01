@@ -64,8 +64,8 @@ Without `--select`, the command plans every note, report, checkpoint and
 investigation at once, and lists the bytes of each class it leaves alone. Each
 item says its action, its reason and how it is applied. `--apply --expect-plan
 DIGEST` runs the `batch` items, up to 64, and stops at the first one it cannot
-confirm. A checkpoint needs its own selection, and a consolidation needs
-`pose storage disposition`.
+confirm. A checkpoint or a cache needs its own selection, a consolidation needs
+`pose storage disposition`, and a leftover under TMPDIR needs `pose cleanup`.
 
 Only an archived report older than 365 days is ever removed, and only when the
 current commit holds the same bytes, no recorded path resolves to it and no gap

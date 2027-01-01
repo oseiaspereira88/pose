@@ -44,6 +44,9 @@ func PlanStorageCleanup(ctx context.Context, root, selection string, now time.Ti
 	if path.Dir(selection) == InstanceRel(root, closeoutCheckpointDir) {
 		return base.checkpoint(root, selection)
 	}
+	if path.Dir(selection) == InstanceRel(root, "cache") {
+		return base.cache(root, selection)
+	}
 	return base.document(ctx, root, selection, now)
 }
 

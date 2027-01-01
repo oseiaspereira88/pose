@@ -64,8 +64,9 @@ Sem `--select`, o comando planeja de uma vez todas as notas, relatórios,
 checkpoints e investigações, e lista os bytes de cada classe que não altera.
 Cada item informa a ação, o motivo e a forma de aplicação. `--apply
 --expect-plan DIGEST` executa os itens `batch`, até 64, e para no primeiro que
-não puder confirmar. Um checkpoint exige seleção própria, e uma consolidação
-exige `pose storage disposition`.
+não puder confirmar. Um checkpoint ou cache exige seleção própria, uma
+consolidação exige `pose storage disposition`, e uma sobra no TMPDIR exige
+`pose cleanup`.
 
 Só um relatório arquivado há mais de 365 dias pode ser removido, e apenas se o
 commit atual guardar os mesmos bytes, nenhum caminho registrado resolver para
