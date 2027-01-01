@@ -228,6 +228,7 @@ var selfReviewSteps = []string{
 
 // SelfReviews reads the guide of a pass and the comparison of what followed.
 type SelfReviews struct {
+	root       string
 	specs      specapi.Catalogue
 	prepare    func(string) (ReviewBundle, error)
 	readiness  func(ReviewBundle) []string
@@ -240,7 +241,7 @@ type SelfReviews struct {
 // SelfReviewsOf binds the readers of one operation.
 func SelfReviewsOf[S readInput](input S) SelfReviews {
 	s := projectRead(input)
-	return SelfReviews{specs: Specs(s), prepare: Bundles(s).PrepareReviewBundle, readiness: Sealer(s).ReadinessBlockers,
+	return SelfReviews{root: s.Root, specs: Specs(s), prepare: Bundles(s).PrepareReviewBundle, readiness: Sealer(s).ReadinessBlockers,
 		roundOf: Rounds(s).ReviewRoundOf, archive: ReviewArchiveFor(s), loadBundle: Evidence(s).LoadReviewBundle, settings: SettingsReader(s)}
 }
 
@@ -296,10 +297,7 @@ func (s SelfReviews) Guide(ref string, now time.Time) (SelfReviewGuide, error) {
 	for _, c := range bundle.Payload.Plan.Criteria {
 		guide.Criteria = append(guide.Criteria, SelfReviewItem{ID: c.ID, Text: c.Description, Kind: ReviewCriterionKind(c), Rules: c.Rules})
 	}
-	for _, e := range bundle.Payload.Subject.Entries {
-		guide.Files = append(guide.Files, entryPath(e))
-	}
-	guide.Files = append([]string{}, uniqueSorted(guide.Files)...)
+	guide.Files = selfReviewFiles(s.root, bundle.Payload.Subject.Entries)
 	_, malformed := ParseSelfReviewRecords(spec.Body)
 	guide.Warnings = append(guide.Warnings, malformed...)
 	if round.Broken != "" {
@@ -311,6 +309,16 @@ func (s SelfReviews) Guide(ref string, now time.Time) (SelfReviewGuide, error) {
 		guide.Warnings = append(guide.Warnings, "no committed change is attributed to this spec yet: commit it with the POSE-Spec trailer and run `pose index`")
 	}
 	return guide, nil
+}
+
+// selfReviewFiles are the paths of the subject. It names instance files as
+// layout 1 does; the reader opens them where this project keeps them.
+func selfReviewFiles(root string, entries []ReviewBundleSubjectEntry) []string {
+	paths := []string{}
+	for _, e := range entries {
+		paths = append(paths, SpellInLayout(entryPath(e), InstanceLayoutVersion(root)))
+	}
+	return append([]string{}, uniqueSorted(paths)...)
 }
 
 // selfReviewRequirements are the requirements a spec declares, each with the

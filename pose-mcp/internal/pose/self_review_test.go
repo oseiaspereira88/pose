@@ -306,3 +306,18 @@ func TestSelfReviewReportReadsTheLedger(t *testing.T) {
 		t.Fatalf("a malformed record is not reported: %v", report.Problems)
 	}
 }
+
+// R2: the guide names files the implementer can open, in the layout the
+// project keeps them.
+func TestSelfReviewFilesFollowTheLayout(t *testing.T) {
+	entries := []ReviewBundleSubjectEntry{{Path: ".pose/workflows/feature.md"}, {Path: "api/server.go"}}
+	root := t.TempDir()
+	if got := strings.Join(selfReviewFiles(root, entries), " "); got != ".pose/workflows/feature.md api/server.go" {
+		t.Fatalf("layout 1: %s", got)
+	}
+	root = t.TempDir()
+	writeReviewFixture(t, root, ".pose/project.json", `{"layout_version":2}`)
+	if got := strings.Join(selfReviewFiles(root, entries), " "); got != ".pose/governance/workflows/feature.md api/server.go" {
+		t.Fatalf("layout 2: %s", got)
+	}
+}

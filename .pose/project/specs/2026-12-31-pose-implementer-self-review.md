@@ -250,6 +250,10 @@ Testes unitários da chave, do roteiro e da leitura do registro. Teste de integr
 
 - self-review: at=2026-12-31T23:44:58Z session=same passes=3 findings=8 fixed=8 stop=clean
 
+2027-01-01 · `pose index` e `pose artifact-check --spec pose-implementer-self-review` passaram neste contêiner com a zlib-ng 2.3.3, que reproduz o digest do conjunto com GIF (report:2027-01-01-patch-digest-compression-library). São 42 artefatos declarados e 42 observados. Com o roteiro completo, um segundo ciclo achou e corrigiu um defeito: os arquivos da instância apareciam com o caminho do layout 1, que não existe aqui.
+
+- self-review: at=2027-01-01T00:22:42Z session=same passes=2 findings=1 fixed=1 stop=clean
+
 ### Known gaps
 
 - O brief não cita a autorrevisão, mas o revisor lê o repositório e pode abrir a linha no Execution log.
