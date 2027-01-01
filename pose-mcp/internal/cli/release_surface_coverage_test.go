@@ -20,6 +20,8 @@ import (
 	"testing"
 
 	"github.com/harne8/pose-mcp/internal/version"
+
+	posemodel "github.com/harne8/pose-mcp/internal/pose"
 )
 
 // releaseSurfaceFixture is a repository with one done spec and one pending
@@ -168,8 +170,8 @@ func TestVersionLessOrdersNumericallyNotLexicographically(t *testing.T) {
 		// of a higher version.
 		{"v1.0.0-rc1", "v1.1.0", true},
 	} {
-		if got := versionLess(tc.a, tc.b); got != tc.want {
-			t.Errorf("versionLess(%q, %q) = %v, want %v", tc.a, tc.b, got, tc.want)
+		if got := posemodel.CompareReleasePrecedence(tc.a, tc.b) < 0; got != tc.want {
+			t.Errorf("CompareReleasePrecedence(%q, %q) < 0 = %v, want %v", tc.a, tc.b, got, tc.want)
 		}
 	}
 }
@@ -203,7 +205,7 @@ func TestConfinedProjectPathRefusesEveryWayOut(t *testing.T) {
 	}
 }
 
-// resolveReleaseTag must answer with a commit or not at all: a tag that does
+// ResolveReleaseTag must answer with a commit or not at all: a tag that does
 // not resolve is what a release must refuse to be cut from.
 func TestResolveReleaseTagOnlyAnswersForARealTag(t *testing.T) {
 	root := t.TempDir()
@@ -213,14 +215,14 @@ func TestResolveReleaseTagOnlyAnswersForARealTag(t *testing.T) {
 	releaseGit(t, root, "-C", root, "commit", "-q", "-m", "first")
 	releaseGit(t, root, "-C", root, "tag", "v9.9.9")
 
-	commit, ok := resolveReleaseTag(root, "v9.9.9")
-	if !ok {
-		t.Fatalf("a real tag did not resolve: %q", commit)
+	commit, _, err := posemodel.ResolveReleaseTag(root, "v9.9.9")
+	if err != nil {
+		t.Fatalf("a real tag did not resolve: %v", err)
 	}
 	if len(commit) != 40 {
 		t.Errorf("commit=%q, want a full object name", commit)
 	}
-	if _, ok := resolveReleaseTag(root, "v0.0.0-absent"); ok {
+	if _, _, err := posemodel.ResolveReleaseTag(root, "v0.0.0-absent"); err == nil {
 		t.Error("a tag that does not exist resolved")
 	}
 }
@@ -242,9 +244,9 @@ func preparedReleaseFixture(t *testing.T) (root, target, commit string) {
 	releaseGit(t, root, "add", ".")
 	releaseGit(t, root, "commit", "-q", "-m", "release "+target)
 	releaseGit(t, root, "tag", target)
-	resolved, ok := resolveReleaseTag(root, target)
-	if !ok {
-		t.Fatalf("the fixture tag did not resolve: %q", resolved)
+	resolved, _, err := posemodel.ResolveReleaseTag(root, target)
+	if err != nil {
+		t.Fatalf("the fixture tag did not resolve: %v", err)
 	}
 	return root, target, resolved
 }

@@ -27,6 +27,7 @@ import (
 
 	"errors"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	"github.com/harne8/pose-mcp/internal/release"
 	"github.com/harne8/pose-mcp/internal/scaffold"
 	"github.com/harne8/pose-mcp/internal/version"
 	"os/exec"
@@ -2147,83 +2148,20 @@ func cmdReleaseNotes(root string, args []string, stdout, stderr io.Writer) int {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	categories := []string{"security", "added", "changed", "fixed", "deprecated", "removed"}
-	titles := map[string]string{"security": "Security", "added": "Added", "changed": "Changed", "fixed": "Fixed", "deprecated": "Deprecated", "removed": "Removed"}
-	buckets := map[string][]string{}
-	breaking := []string{}
+	var sources []release.PreviewSource
 	for _, e := range entries {
 		if e.IsDir() || !strings.HasSuffix(e.Name(), ".md") {
 			continue
 		}
-		path := filepath.Join(dir, e.Name())
-		raw, er := os.ReadFile(path)
-		if er != nil {
+		raw, err := os.ReadFile(filepath.Join(dir, e.Name()))
+		if err != nil {
 			continue
 		}
-		fm, er := readFlatFrontmatter(path)
-		if er != nil {
-			continue
+		if fields, err := parseFlatFrontmatter(raw); err == nil {
+			sources = append(sources, release.PreviewSource{Name: e.Name(), Text: string(raw), Fields: fields})
 		}
-		parts := strings.SplitN(string(raw), "---", 3)
-		if len(parts) < 3 {
-			continue
-		}
-		body := strings.TrimSpace(parts[2])
-		for {
-			start := strings.Index(body, "<!--")
-			if start < 0 {
-				break
-			}
-			end := strings.Index(body[start+4:], "-->")
-			if end < 0 {
-				body = body[:start]
-				break
-			}
-			body = body[:start] + body[start+4+end+3:]
-		}
-		body = strings.Join(strings.Fields(body), " ")
-		if body == "" {
-			continue
-		}
-		spec := fm["spec"]
-		if spec == "" {
-			spec = strings.TrimSuffix(e.Name(), ".md")
-		}
-		if filter != "" && !strings.HasPrefix(spec, filter) {
-			continue
-		}
-		cat := fm["category"]
-		if titles[cat] == "" {
-			cat = "changed"
-		}
-		line := fmt.Sprintf("- %s (`%s`)", body, spec)
-		if strings.EqualFold(fm["breaking"], "true") {
-			breaking = append(breaking, line)
-		}
-		buckets[cat] = append(buckets[cat], line)
 	}
-	if version == "" {
-		fmt.Fprintln(stdout, "## Unreleased")
-	} else {
-		fmt.Fprintf(stdout, "## POSE %s\n", version)
-	}
-	fmt.Fprintln(stdout)
-	if len(breaking) > 0 {
-		fmt.Fprintln(stdout, "### ⚠️ Breaking changes")
-		fmt.Fprintln(stdout, strings.Join(breaking, "\n"))
-		fmt.Fprintln(stdout)
-	}
-	empty := true
-	for _, cat := range categories {
-		if len(buckets[cat]) == 0 {
-			continue
-		}
-		empty = false
-		fmt.Fprintf(stdout, "### %s\n%s\n\n", titles[cat], strings.Join(buckets[cat], "\n"))
-	}
-	if empty {
-		fmt.Fprintln(stdout, "_No user-facing changes recorded._")
-	}
+	fmt.Fprint(stdout, release.PreviewNotes(version, filter, sources))
 	return 0
 }
 

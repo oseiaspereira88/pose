@@ -2,24 +2,15 @@ package cli
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
-	"io/fs"
 
-	"os"
-	"path/filepath"
-	"regexp"
-	"sort"
 	"strings"
 
 	"github.com/harne8/pose-mcp/internal/cli/cliout"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
 	"github.com/harne8/pose-mcp/internal/release"
 )
-
-var immutableCommitRE = regexp.MustCompile(`^[0-9a-f]{40}$`)
-var assetDigestRE = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
 
 func cmdRelease(root string, args []string, stdout, stderr io.Writer) int {
 	if len(args) == 0 {
@@ -66,6 +57,7 @@ func releaseArg(args []string, name string) (string, bool, error) {
 	}
 	return value, found, nil
 }
+
 func releaseFlag(args []string, name string) bool {
 	for _, arg := range args {
 		if arg == name {
@@ -74,6 +66,7 @@ func releaseFlag(args []string, name string) bool {
 	}
 	return false
 }
+
 func rejectReleaseArgs(args []string, allowedValues, allowedFlags map[string]bool) error {
 	for i := 0; i < len(args); i++ {
 		arg := args[i]
@@ -91,18 +84,6 @@ func rejectReleaseArgs(args []string, allowedValues, allowedFlags map[string]boo
 	}
 	return nil
 }
-
-// releaseVersionEvidence selects the authoritative version a cut is compared
-// with: the file the policy declares, or, only inside the engine repository, the
-// compiled engine version. Elsewhere the engine's number belongs to another
-// project, so it is refused instead of silently accepted.
-func releaseVersionEvidence(root string, policy posemodel.ReleasePolicy) (map[string]string, error) {
-	return posemodel.ReleaseVersionEvidence(root, policy)
-}
-
-// versionLess orders release versions by Semantic Versioning precedence: rc.2 is before rc.10
-// and a release candidate is before its final version.
-func versionLess(a, b string) bool { return posemodel.CompareReleasePrecedence(a, b) < 0 }
 
 func cmdReleasePlan(root string, args []string, stdout, stderr io.Writer) int {
 	if err := rejectReleaseArgs(args, map[string]bool{"--version": true, "--scope": true}, map[string]bool{"--json": true, "--allow-moved-claims": true}); err != nil {
@@ -185,6 +166,7 @@ func cmdReleasePrepare(root string, args []string, stdout, stderr io.Writer) int
 	}
 	return releaseOperationOutput(posemodel.ReleaseWrites(store).PrepareReleaseScope(target, allow, expected, scope), asJSON, stdout, stderr)
 }
+
 func releaseOperationOutput(r posemodel.OperationResult, asJSON bool, stdout, stderr io.Writer) int {
 	if asJSON {
 		_ = writeJSON(stdout, r)
@@ -201,106 +183,6 @@ func releaseOperationOutput(r posemodel.OperationResult, asJSON bool, stdout, st
 	return 0
 }
 
-func checkRelease(root, target string, operationFiles ...posemodel.Files) ([]string, *posemodel.ReleaseManifest) {
-	files := posemodel.NativeFiles()
-	if len(operationFiles) > 0 {
-		files = posemodel.FilesOrNative(operationFiles[0])
-	}
-
-	manifest, err := posemodel.LoadReleaseManifestIn(files, root, target)
-	if err != nil {
-		return append([]string{"manifest missing or invalid: " + err.Error()}, releaseTagSnapshotGaps(root, target)...), nil
-	}
-	check := release.Check{
-		PreparationGap: func() string {
-			return posemodel.ReleasePlans(posemodel.Store{Root: root, FS: files}).ReleasePreparationGap(target)
-		},
-		TagState: func() ([]string, bool) { return releaseTagState(root, target) },
-		Tagged:   func() []string { return taggedReleaseWorktreeGaps(root, target, manifest, files) },
-		Prepared: func() []string { return preparedReleaseGaps(root, target, manifest, files) },
-		Pending: func() ([]release.ReleaseFragment, error) {
-			return posemodel.LoadReleaseFragmentsIn(files, posemodel.InstancePath(root, "changelogs/unreleased"), posemodel.LoadChangelogPolicyIn(files, root))
-		},
-		Journal: func() (string, []string, error) {
-			events, err := posemodel.LoadReleaseEventsIn(files, root, target)
-			if err != nil {
-				return "", nil, err
-			}
-			projection := posemodel.ProjectRelease(manifest, events)
-			if commit, ok := resolveReleaseTag(root, target); ok {
-				projection = posemodel.ProjectReleaseAtTag(root, manifest, events, commit)
-			}
-			return projection.State, projection.Gaps, nil
-		},
-	}
-	return check.Gaps(target, manifest.Fragments), manifest
-}
-
-// preparedReleaseGaps judges a cut that has no tag yet; the domain does it, for the status as well.
-func preparedReleaseGaps(root, target string, manifest *posemodel.ReleaseManifest, operationFiles ...posemodel.Files) []string {
-	files := posemodel.NativeFiles()
-	if len(operationFiles) > 0 {
-		files = posemodel.FilesOrNative(operationFiles[0])
-	}
-
-	gaps, _ := posemodel.ReleaseCandidateGapsIn(files, root, target, manifest)
-	return gaps
-}
-
-// taggedReleaseWorktreeGaps binds the working tree's copy of a tagged release to the cut the tag
-// holds (the domain checks it; the status uses the same function).
-func taggedReleaseWorktreeGaps(root, target string, manifest *posemodel.ReleaseManifest, operationFiles ...posemodel.Files) []string {
-	files := posemodel.NativeFiles()
-	if len(operationFiles) > 0 {
-		files = posemodel.FilesOrNative(operationFiles[0])
-	}
-
-	snap, err := posemodel.ReadReleaseSnapshot(root, target)
-	if err != nil {
-		return nil // reported by releaseTagState
-	}
-	return posemodel.TaggedReleaseWorktreeGapsIn(files, root, target, manifest, snap)
-}
-
-// releaseTagState says whether target is a tag, and what is wrong with the snapshot it holds. A
-// tag that cannot be read is neither tagged nor absent: it is a gap.
-func releaseTagState(root, target string) (gaps []string, tagged bool) {
-	if _, _, err := posemodel.ResolveReleaseTag(root, target); err != nil {
-		if errors.Is(err, posemodel.ErrReleaseTagMissing) {
-			return nil, false
-		}
-		return []string{"the tag " + target + " could not be resolved: " + err.Error()}, false
-	}
-	return releaseTagSnapshotGaps(root, target), true
-}
-
-func gitUnavailableAt(root string) bool {
-	// Not a repository at all: there are no tags to list, which is not a failure to list them. Any
-	// other failure of git, a repository whose gitdir was lost among them, is a failure.
-	return posemodel.GitNotARepository(root)
-}
-
-// releaseTagSnapshotGaps verifies, when the release has a tag, the snapshot the tag points at: the
-// manifest, the notes and the frozen fragments are read from the tagged tree, never from the working tree
-// (spec pose-release-manifest-tag-integrity). A release with no tag has no snapshot to verify.
-func releaseTagSnapshotGaps(root, target string) []string {
-	if _, _, err := posemodel.ResolveReleaseTag(root, target); err != nil {
-		return nil
-	}
-	snap, err := posemodel.ReadReleaseSnapshot(root, target)
-	if err != nil {
-		return []string{"tag " + target + " has no release snapshot in its tree: " + err.Error()}
-	}
-	gaps := []string{}
-	for _, issue := range snap.Issues {
-		gaps = append(gaps, "tag snapshot manifest "+issue.String())
-	}
-	for _, gap := range snap.Gaps {
-		gaps = append(gaps, "tag snapshot: "+gap)
-	}
-	return gaps
-}
-
 func cmdReleaseCheck(root string, args []string, stdout, stderr io.Writer) int {
 	if err := rejectReleaseArgs(args, map[string]bool{"--version": true}, map[string]bool{"--strict": true, "--json": true}); err != nil {
 		return usageError(stderr, err.Error())
@@ -309,51 +191,24 @@ func cmdReleaseCheck(root string, args []string, stdout, stderr io.Writer) int {
 	if !ok {
 		return usageError(stderr, "pose release check: --version is required")
 	}
-	gaps, manifest := checkRelease(root, target)
-	// On a prepared tree the fragments sit in the archive; a claim at their
-	// unreleased path by another spec is what CI's structural gate rejects.
-	if archived, err := posemodel.LoadReleaseFragments(filepath.Join(posemodel.InstancePath(root, "changelogs"), target), posemodel.LoadChangelogPolicy(root)); err == nil {
-		if foreign, err := posemodel.ReleaseCuts(posemodel.Store{Root: root}).ForeignFragmentClaims(archived); err == nil {
-			gaps = append(gaps, foreign...)
-		}
-	}
-	tagCommit, tagged := resolveReleaseTag(root, target)
-	if tagged && manifest == nil {
-		gaps = append(gaps, "tag exists without prepared manifest")
-	}
-	var tagLimits []string
-	if tagged {
-		if snap, err := posemodel.ReadReleaseSnapshot(root, target); err == nil {
-			tagLimits = snap.Limits
-		}
-	}
+	verdict := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Verdict(target)
 	if releaseFlag(args, "--json") {
-		raw, _ := json.MarshalIndent(map[string]any{"version": target, "valid": len(gaps) == 0, "tagged": tagged, "tag_commit": tagCommit, "gaps": gaps, "snapshot_limits": tagLimits}, "", "  ")
+		raw, _ := json.MarshalIndent(map[string]any{"version": target, "valid": verdict.Valid, "tagged": verdict.Tagged, "tag_commit": verdict.TagCommit, "gaps": verdict.Gaps, "snapshot_limits": verdict.Limits}, "", "  ")
 		fmt.Fprintln(stdout, string(raw))
-	} else if len(gaps) == 0 {
-		fmt.Fprintf(stdout, "Release %s: valid prepared snapshot; tagged=%t.\n", target, tagged)
-		for _, limit := range tagLimits {
+	} else if verdict.Valid {
+		fmt.Fprintf(stdout, "Release %s: valid prepared snapshot; tagged=%t.\n", target, verdict.Tagged)
+		for _, limit := range verdict.Limits {
 			render(stdout, stderr).Field("release.not_reverified", limit)
 		}
 	} else {
-		for _, gap := range gaps {
+		for _, gap := range verdict.Gaps {
 			fmt.Fprintln(stderr, "release:", gap)
 		}
 	}
-	if len(gaps) > 0 && releaseFlag(args, "--strict") {
+	if !verdict.Valid && releaseFlag(args, "--strict") {
 		return 1
 	}
 	return 0
-}
-
-// resolveReleaseTag is the commit a release tag names. Only refs/tags counts: a branch of the same
-// name is not a tag, and an object that is not a commit is not a release.
-func resolveReleaseTag(root, target string) (string, bool) {
-	commit, _, err := posemodel.ResolveReleaseTag(root, target)
-	if err != nil {
-		return "", false
-	}
-	return commit, immutableCommitRE.MatchString(commit)
 }
 
 func cmdReleaseNotesSnapshot(root string, args []string, stdout, stderr io.Writer) int {
@@ -368,22 +223,13 @@ func cmdReleaseNotesSnapshot(root string, args []string, stdout, stderr io.Write
 		fmt.Fprintln(stderr, err)
 		return 2
 	}
-	raw, err := os.ReadFile(filepath.Join(posemodel.InstancePath(root, "changelogs"), target+".md"))
+	raw, err := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Notes(target)
 	if err != nil {
-		fmt.Fprintln(stderr, "pose release notes: immutable prepared snapshot not found")
-		return 1
-	}
-	gaps, manifest := checkRelease(root, target)
-	if manifest == nil || len(gaps) > 0 || posemodel.ReleaseDigest(string(raw)) != manifest.NotesDigest {
-		fmt.Fprintln(stderr, "pose release notes: stale or invalid snapshot")
+		fmt.Fprintln(stderr, "pose release notes:", err)
 		return 1
 	}
 	_, _ = stdout.Write(raw)
 	return 0
-}
-
-func validateReleaseEvidence(event, target string, e posemodel.ReleaseEvidence) error {
-	return posemodel.ValidateReleaseEvidence(event, target, e)
 }
 
 func cmdReleaseRecord(root string, args []string, stdout, stderr io.Writer) int {
@@ -453,20 +299,12 @@ func cmdReleaseOpenNext(root string, args []string, stdout, stderr io.Writer) in
 	if !ok || posemodel.ValidateReleaseVersion(next) != nil {
 		return usageError(stderr, "pose release open-next: valid --version required")
 	}
-	status, err := posemodel.ReleaseHistory(posemodel.Store{Root: root}).GetReleaseStatus("")
+	latest, err := posemodel.ReleaseHistory(posemodel.Store{Root: root}).OpenNext(next)
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	if len(status.Recovery) > 0 || len(status.Releases) == 0 || status.Releases[0].State != "verified" || !status.Releases[0].Sound() {
-		fmt.Fprintln(stderr, "pose release open-next: latest release is not verified")
-		return 1
-	}
-	if !versionLess(status.Releases[0].Version, next) {
-		fmt.Fprintln(stderr, "pose release open-next: next version must be greater than latest verified release")
-		return 1
-	}
-	fmt.Fprintf(stdout, "Next-cycle plan: %s after verified %s (no mutation). Update project version evidence in reviewed work.\n", next, status.Releases[0].Version)
+	fmt.Fprintf(stdout, "Next-cycle plan: %s after verified %s (no mutation). Update project version evidence in reviewed work.\n", next, latest)
 	return 0
 }
 
@@ -477,40 +315,15 @@ func cmdReleaseBackfill(root string, args []string, stdout, stderr io.Writer) in
 	if !releaseFlag(args, "--from-git") {
 		return usageError(stderr, "pose release backfill: --from-git required")
 	}
-	raw, err := posemodel.ListReleaseTags(root)
+	checks := posemodel.ReleaseChecks(posemodel.Store{Root: root})
+	rows, err := checks.Backfill()
 	if err != nil {
 		fmt.Fprintln(stderr, err)
 		return 1
 	}
-	tags := strings.Fields(string(raw))
-	sort.Slice(tags, func(i, j int) bool { return posemodel.CompareReleasePrecedence(tags[i], tags[j]) < 0 })
-	type row struct {
-		Version    string   `json:"version"`
-		Archive    bool     `json:"archive"`
-		Manifest   bool     `json:"manifest"`
-		Confidence string   `json:"confidence"`
-		Gaps       []string `json:"gaps"`
-	}
-	rows := []row{}
-	for _, tag := range tags {
-		r := row{Version: tag, Confidence: "low", Gaps: []string{}}
-		if info, err := os.Stat(filepath.Join(posemodel.InstancePath(root, "changelogs"), tag)); err == nil && info.IsDir() {
-			r.Archive = true
-			r.Confidence = "medium"
-		} else {
-			r.Gaps = append(r.Gaps, "missing local fragment archive")
-		}
-		if _, err := os.Stat(filepath.Join(posemodel.InstancePath(root, "releases"), tag, "manifest.json")); err == nil {
-			r.Manifest = true
-			r.Confidence = "high"
-		} else {
-			r.Gaps = append(r.Gaps, "missing manifest; publication evidence not imported")
-		}
-		rows = append(rows, r)
-	}
 	if releaseFlag(args, "--apply") {
-		path := posemodel.InstancePath(root, "reports/release-backfill.json")
-		if err := posemodel.BackfillResult.Write(root, path, posemodel.CanonicalJSON(rows)); err != nil {
+		path, err := checks.RecordBackfill(rows)
+		if err != nil {
 			fmt.Fprintln(stderr, err)
 			return 1
 		}
@@ -529,246 +342,14 @@ func cmdReleaseBackfill(root string, args []string, stdout, stderr io.Writer) in
 }
 
 func appendReleasePolicyChecks(checker *nativeChecker) {
-	hasPolicy := false
-	for _, rel := range []string{posemodel.InstanceRel(checker.root, "policy/release.json"), posemodel.InstanceRel(checker.root, "release-policy.json")} {
-		absent, absentErr := posemodel.ProvenAbsentIn(checker.fsys(), filepath.Join(checker.root, filepath.FromSlash(rel)))
-		if absentErr != nil {
-			// A policy that is there as a link whose target was lost is a policy that was lost.
-			checker.failOrWarn("release: " + absentErr.Error())
-			return
-		}
-		hasPolicy = hasPolicy || !absent
-	}
-	if !hasPolicy {
-		// A policy that is gone now is not a policy that never was: a cut in the working tree or
-		// a tag holding a manifest still witnesses a project that adopted governed releases.
-		if witness, err := governedReleaseWitness(checker.root, checker.fsys()); err != nil {
-			checker.failOrWarn("release: the release policy is missing and whether the project adopted governed releases could not be told: " + err.Error())
-		} else if witness != "" {
-			checker.failOrWarn("release: the release policy is missing, and " + witness + " shows the project adopted governed releases")
-		}
-		return
-	}
-	policy, err := posemodel.LoadReleasePolicyIn(checker.fsys(), checker.root)
-	if err != nil {
-		checker.failOrWarn("release: " + err.Error())
-		return
-	}
-	if policy.AdoptedAt == "" {
-		return
-	}
-	_ = policy
-	for _, msg := range posemodel.ReleasePlans(posemodel.Store{Root: checker.root, FS: checker.fsys()}).ReleaseAssignmentGaps(policy, "", nil) {
-		checker.failOrWarn("release: " + msg)
-	}
-	raw, listErr := posemodel.ListReleaseTags(checker.root)
-	if listErr != nil && !gitUnavailableAt(checker.root) {
-		checker.failOrWarn("release: the release tags could not be listed: " + listErr.Error())
-	}
-	// The cut of every governed release in the working tree is judged the way `release check`
-	// judges it: a candidate against its inputs, a tagged one against the cut its tag holds.
-	releasesDir := posemodel.InstancePath(checker.root, "releases")
-	releases, relErr := checker.fsys().ReadDir(releasesDir)
-	if relErr != nil {
-		// The inventory of the cuts is read, or its absence is proven; a lost one is not "no cuts".
-		if absent, absentErr := posemodel.ProvenAbsentIn(checker.fsys(), releasesDir); absentErr != nil || !absent {
-			if absentErr == nil {
-				absentErr = relErr
-			}
-			checker.failOrWarn("release: the release inventory could not be read: " + absentErr.Error())
-		}
-	}
-	judged := map[string]bool{}
-	for _, release := range releases {
-		if posemodel.ValidateReleaseVersion(release.Name()) != nil || (policy.LegacyCutoff != "" && !versionLess(policy.LegacyCutoff, release.Name())) {
-			continue
-		}
-		judged[release.Name()] = true
-		// A withdrawn cut will never be tagged, and its maintainer said why:
-		// it is not judged as a candidate (spec pose-check-warnings-are-real
-		// R5); a withdrawal that is not sound is an error.
-		if skip, issue := withdrawnReleaseIssue(checker.fsys(), checker.root, release.Name()); skip {
-			if issue != "" {
-				checker.issue(cliout.StateError, issue)
-			}
-			continue
-		}
-		gaps, manifest := checkRelease(checker.root, release.Name(), checker.fsys())
-		if manifest == nil || len(gaps) > 0 {
-			if manifest != nil {
-				if _, tagged := releaseTagState(checker.root, release.Name()); !tagged && neverHadAnEvent(checker.root, release.Name(), checker.fsys()) && posemodel.ReleaseCandidateSupersededIn(checker.fsys(), checker.root, manifest) {
-					// A prepared cut the project's version has passed can no longer be tagged: it
-					// is said, not failed, and its inputs are not judged against today's.
-					checker.issue(cliout.StateWarning, "release: "+release.Name()+" is a prepared cut that the project's version has passed; it cannot be tagged: "+strings.Join(gaps, "; "))
-					continue
-				}
-			}
-			checker.failOrWarn("release: " + release.Name() + " is not a sound cut: " + strings.Join(gaps, "; "))
-		}
-	}
-	// A tag name has no whitespace, and a scanner would stop silently at a line past its buffer.
-	for _, tag := range strings.Fields(string(raw)) {
-		if policy.LegacyCutoff != "" && !versionLess(policy.LegacyCutoff, tag) {
-			continue
-		}
-		if snap, err := posemodel.ReadReleaseSnapshot(checker.root, tag); err != nil {
-			checker.failOrWarn("release: governed tag " + tag + " has no manifest in its tagged tree")
-		} else if !snap.Intact() {
-			checker.failOrWarn("release: governed tag " + tag + " has a snapshot that is not intact: " + strings.Join(append(issueStrings(snap.Issues), snap.Gaps...), "; "))
-		} else if !judged[tag] {
-			// The tag is the witness that the release exists: a working tree that lost its directory
-			// (or the whole inventory) is judged like one that kept it, not taken for "no releases".
-			if gaps, manifest := checkRelease(checker.root, tag, checker.fsys()); manifest == nil || len(gaps) > 0 {
-				checker.failOrWarn("release: governed tag " + tag + " is not a sound cut in the working tree: " + strings.Join(gaps, "; "))
-			}
-		}
-	}
-}
-
-func issueStrings(issues []posemodel.ReleaseManifestIssue) []string {
-	out := make([]string, 0, len(issues))
-	for _, issue := range issues {
-		out = append(out, issue.String())
-	}
-	return out
-}
-
-// governedReleaseWitness names what shows that governed releases existed. "" with a nil error is
-// a project nothing of which says so; a loss, a Git failure or an unreadable tag is an error, never
-// that answer.
-func governedReleaseWitness(root string, operationFiles ...posemodel.Files) (string, error) {
-	files := posemodel.NativeFiles()
-	if len(operationFiles) > 0 {
-		files = posemodel.FilesOrNative(operationFiles[0])
-	}
-
-	dir := posemodel.InstancePath(root, "releases")
-	entries, err := files.ReadDir(dir)
-	if err != nil {
-		if absent, absentErr := posemodel.ProvenAbsentIn(files, dir); absentErr != nil {
-			return "", fmt.Errorf("the release inventory could not be read: %w", absentErr)
-		} else if !absent {
-			return "", fmt.Errorf("the release inventory could not be read: %w", err)
-		}
-	}
-	for _, entry := range entries {
-		if posemodel.ValidateReleaseVersion(entry.Name()) == nil {
-			return "the cut " + entry.Name() + " in the working tree", nil
-		}
-	}
-	if gitUnavailableAt(root) {
-		return "", nil
-	}
-	raw, err := posemodel.ListReleaseTags(root)
-	if err != nil {
-		return "", fmt.Errorf("the release tags could not be listed: %w", err)
-	}
-	for _, tag := range strings.Fields(string(raw)) {
-		if posemodel.ValidateReleaseVersion(tag) != nil {
-			continue // not a release tag: it witnesses nothing about governed releases
-		}
-		_, err := posemodel.ReadReleaseSnapshot(root, tag)
-		switch {
-		case err == nil:
-			return "the manifest in the tree of tag " + tag, nil
-		case errors.Is(err, posemodel.ErrReleaseSnapshotMissing):
-			// A tag without a manifest is either older than the adoption or a cut that lost it: the
-			// policy in its own tree tells which.
-			adopted, policyErr := posemodel.TagHoldsAdoptedReleasePolicy(root, tag)
-			if policyErr != nil {
-				return "", fmt.Errorf("the release policy in the tree of tag %s could not be read: %w", tag, policyErr)
-			}
-			if adopted {
-				return "the adopted release policy in the tree of tag " + tag, nil
-			}
+	for _, finding := range posemodel.ReleaseChecks(posemodel.Store{Root: checker.root, FS: checker.fsys()}).Audit() {
+		switch finding.Level {
+		case release.Passed:
+			checker.issue(cliout.StateWarning, finding.Message)
+		case release.Unsound:
+			checker.issue(cliout.StateError, finding.Message)
 		default:
-			return "", fmt.Errorf("tag %s could not be read: %w", tag, err)
+			checker.failOrWarn(finding.Message)
 		}
 	}
-	return "", nil
-}
-
-// neverHadAnEvent reports that the journal of version is readable and empty: only then is a
-// prepared cut shown never to have been tagged, published or verified.
-func neverHadAnEvent(root, version string, operationFiles ...posemodel.Files) bool {
-	files := posemodel.NativeFiles()
-	if len(operationFiles) > 0 {
-		files = posemodel.FilesOrNative(operationFiles[0])
-	}
-
-	events, err := posemodel.LoadReleaseEventsIn(files, root, version)
-	return err == nil && len(events) == 0
-}
-
-// manifestIsNotProvenAbsent reports that the manifest of target is not proven to be absent: it is
-// there, or something on the way to it could not be looked at.
-func manifestIsNotProvenAbsent(root, target string) bool {
-	absent, err := posemodel.ProvenAbsent(filepath.Join(posemodel.InstancePath(root, "releases"), target, "manifest.json"))
-	return err != nil || !absent
-}
-
-// retractRecorded retracts the journal entries a release preparation
-// published, last first, and returns why each one that failed did.
-func retractRecorded(retracts []func() error) []string {
-	var failed []string
-	for i := len(retracts) - 1; i >= 0; i-- {
-		if err := retracts[i](); err != nil {
-			failed = append(failed, err.Error())
-		}
-	}
-	return failed
-}
-
-// retractRestored retracts the journal records of the fragments the
-// rollback moved back, never those of a fragment it could not, and names
-// the retractions that failed.
-func retractRestored(paths []string, unrestored []unrestoredFragment, retractOf map[string]func() error) []string {
-	kept := map[string]bool{}
-	for _, u := range unrestored {
-		kept[u.path] = true
-	}
-	restored := []func() error{}
-	for _, p := range paths {
-		if r := retractOf[p]; r != nil && !kept[p] {
-			restored = append(restored, r)
-		}
-	}
-	return retractRecorded(restored)
-}
-
-// unrestoredFragment is an archived fragment the rollback could not move
-// back, and why.
-type unrestoredFragment struct{ path, why string }
-
-// restoreArchivedFragments moves each archived fragment back to the
-// unreleased directory, never over an existing file, and names those it
-// could not move back.
-func restoreArchivedFragments(archiveDir, unreleasedDir string, paths []string) []unrestoredFragment {
-	var unrestored []unrestoredFragment
-	for _, p := range paths {
-		from, to := filepath.Join(archiveDir, p), filepath.Join(unreleasedDir, p)
-		if _, err := os.Lstat(from); errors.Is(err, fs.ErrNotExist) {
-			continue
-		} else if err != nil {
-			unrestored = append(unrestored, unrestoredFragment{p, err.Error()})
-			continue
-		}
-		// The move itself refuses an occupied destination: a fragment
-		// saved there after any check is never replaced (batch round 33,
-		// N1504).
-		handled, err := renameExclusivePath(from, to)
-		switch {
-		case !handled:
-			unrestored = append(unrestored, unrestoredFragment{p, "this file system cannot move it back without risking a file saved at " + to})
-		case errors.Is(err, fs.ErrExist):
-			unrestored = append(unrestored, unrestoredFragment{p, "a file is already at " + to})
-		case err != nil:
-			unrestored = append(unrestored, unrestoredFragment{p, err.Error()})
-		}
-	}
-	return unrestored
-}
-
-func releaseInputs(root, target string) (posemodel.ReleasePolicy, []posemodel.ReleaseFragment, string, map[string]string, error) {
-	return posemodel.ReleasePlans(posemodel.Store{Root: root}).ReleaseInputs(target)
 }

@@ -1,6 +1,8 @@
 package release
 
 import (
+	"encoding/json"
+	"fmt"
 	"regexp"
 	"sort"
 	"strings"
@@ -180,4 +182,19 @@ func WriteFragment(slug, taskType string, raw []byte, valid map[string]bool) []b
 	}
 	category := ChangelogCategoryOf(taskType, valid)
 	return []byte("---\nspec: " + slug + "\ncategory: " + category + "\nbreaking: false\n---\n" + entry + "\n")
+}
+
+// ParseChangelogPolicy decodes a changelog policy and holds it to its contract.
+func ParseChangelogPolicy(raw []byte) (ChangelogPolicy, error) {
+	policy := ChangelogPolicy{SchemaVersion: 1}
+	if err := json.Unmarshal(raw, &policy); err != nil {
+		return policy, fmt.Errorf("invalid changelog policy: %w", err)
+	}
+	if policy.SchemaVersion != 1 {
+		return policy, fmt.Errorf("the changelog policy schema_version %d is not supported by this engine", policy.SchemaVersion)
+	}
+	if len(policy.Categories) == 0 {
+		policy.Categories = DefaultChangelogCategories()
+	}
+	return policy, nil
 }

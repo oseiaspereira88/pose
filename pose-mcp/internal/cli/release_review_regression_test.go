@@ -182,7 +182,7 @@ func TestR2PreparedEvidenceNamesTheSourceOfThePolicy(t *testing.T) {
 	policy, _ := posemodel.LoadReleasePolicy(root)
 	forged := posemodel.NewReleaseManifest(target, manifest.PreviousVersion, manifest.PreparedAt, manifest.Fragments, policy, posemodel.LoadChangelogPolicy(root), evidence)
 	os.WriteFile(path, posemodel.CanonicalJSON(forged), 0o644)
-	gaps, _ := checkRelease(root, target)
+	gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Gaps(target)
 	if !strings.Contains(strings.Join(gaps, ";"), "version evidence of the manifest names") {
 		t.Fatalf("a source the policy does not name passed: %v", gaps)
 	}
@@ -201,7 +201,7 @@ func TestR4PreparedNotesAreTheRenderingAndTheReaderRefusesOtherwise(t *testing.T
 	manifest.NotesDigest = posemodel.ReleaseDigest(other)
 	os.WriteFile(manifestPath, posemodel.CanonicalJSON(manifest), 0o644)
 	os.WriteFile(filepath.Join(root, ".pose", "changelogs", target+".md"), []byte(other), 0o644)
-	if gaps, _ := checkRelease(root, target); !strings.Contains(strings.Join(gaps, ";"), "not the rendering") {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Gaps(target); !strings.Contains(strings.Join(gaps, ";"), "not the rendering") {
 		t.Fatalf("notes that are not the rendering passed once their digest followed: %v", gaps)
 	}
 	var out, errOut bytes.Buffer
@@ -257,7 +257,7 @@ func TestR6ALostReleaseInventoryIsNotNoReleases(t *testing.T) {
 	if checker, out := releaseCheckerFor(root); checker.errors == 0 || !strings.Contains(out.String(), "release inventory") {
 		t.Fatalf("the checker called a lost inventory sound: errors=%d %q", checker.errors, out.String())
 	}
-	if _, _, previous, _, err := releaseInputs(root, target); err == nil {
+	if _, _, previous, _, err := posemodel.ReleasePlans(posemodel.Store{Root: root}).ReleaseInputs(target); err == nil {
 		t.Fatalf("the plan took a lost inventory for no earlier release (previous=%q)", previous)
 	}
 }
@@ -559,14 +559,14 @@ func TestR10ALostGitdirIsNotNoRepository(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeReleaseFixture(t, root, ".git", "gitdir: "+filepath.Join(root, "gone")+"\n")
-	if gitUnavailableAt(root) {
+	if posemodel.GitNotARepository(root) {
 		t.Fatal("a lost gitdir was taken for no repository")
 	}
 	if checker, out := releaseCheckerFor(root); checker.errors == 0 {
 		t.Fatalf("a lost gitdir passed: %q", out.String())
 	}
 	bare := t.TempDir()
-	if !gitUnavailableAt(bare) {
+	if !posemodel.GitNotARepository(bare) {
 		t.Fatal("a directory with no repository was not recognised")
 	}
 }

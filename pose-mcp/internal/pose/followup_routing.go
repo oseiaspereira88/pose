@@ -4,27 +4,20 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
 )
 
-// FollowupRoute describes the recorded destination without changing it.
-type FollowupRoute struct {
-	Disposition  string   `json:"disposition"`
-	Target       string   `json:"target"`
-	Chain        []string `json:"chain,omitempty"`
-	Reason       string   `json:"reason"`
-	DecisionRefs []string `json:"decision_refs,omitempty"`
-	Incomplete   bool     `json:"incomplete,omitempty"`
-	Candidate    bool     `json:"candidate"`
-}
+type FollowupRoute = core.FollowupRoute
 
 type routeSpec struct {
 	decisions []string
 	status    string
 	evidence  map[string]string
 }
+
 type routeIndex struct {
 	tests      map[string]bool
 	specs      map[string]routeSpec

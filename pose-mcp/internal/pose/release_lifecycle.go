@@ -1,93 +1,40 @@
 package pose
 
 import (
-	relcap "github.com/harne8/pose-mcp/internal/release"
-
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
-
 	"sort"
 	"strings"
 	"time"
+
+	relcap "github.com/harne8/pose-mcp/internal/release"
 )
 
-type ReleasePolicy struct {
-	EvidenceContract int    `json:"evidence_contract,omitempty"`
-	PublisherKey     string `json:"publisher_key,omitempty"`
-	VerifierKey      string `json:"verifier_key,omitempty"`
-	VerifierProvider string `json:"verifier_provider,omitempty"`
-	SchemaVersion    int    `json:"schema_version"`
-	AdoptedAt        string `json:"adopted_at"`
-	TagPattern       string `json:"tag_pattern"`
-	AllowEmpty       bool   `json:"allow_empty"`
-	LegacyCutoff     string `json:"legacy_cutoff"`
-	Provider         string `json:"provider"`
-	Repository       string `json:"repository"`
-	RequireVerify    bool   `json:"require_verification"`
-	// VersionSource names the project file that holds the project's own version.
-	// It is a pointer with omitempty so a policy that leaves it unset serializes,
-	// and therefore digests, exactly as it did before the field existed.
-	VersionSource *ReleaseVersionSource `json:"version_source,omitempty"`
+type (
+	ReleasePolicy     = relcap.ReleasePolicy
+	ReleaseManifest   = relcap.ReleaseManifest
+	ReleaseEvidence   = relcap.ReleaseEvidence
+	ReleaseEvent      = relcap.ReleaseEvent
+	ReleaseProjection = relcap.ReleaseProjection
+)
+
+func ValidateReleasePolicy(policy ReleasePolicy) error { return releaseKeys.ValidatePolicy(policy) }
+
+func NewReleaseManifest(version, previous, preparedAt string, fragments []ReleaseFragment, policy ReleasePolicy, changelog ChangelogPolicy, versionEvidence map[string]string) ReleaseManifest {
+	return relcap.NewReleaseManifest(version, previous, preparedAt, fragments, policy, RenderReleaseNotes(version, fragments, changelog), versionEvidence)
 }
+
+func NewReleaseEvent(version, state string, evidence ReleaseEvidence, now time.Time) ReleaseEvent {
+	return relcap.NewReleaseEvent(version, state, evidence, now)
+}
+
+func CanonicalJSON(value any) []byte { return relcap.CanonicalJSON(value) }
 
 type ReleaseFragment = relcap.ReleaseFragment
-type ReleaseManifest struct {
-	Selection          *ReleaseSelection `json:"selection,omitempty"`
-	SchemaVersion      int               `json:"schema_version"`
-	Version            string            `json:"version"`
-	PreviousVersion    string            `json:"previous_version,omitempty"`
-	PreparedAt         string            `json:"prepared_at"`
-	Specs              []string          `json:"specs"`
-	Categories         map[string]int    `json:"categories"`
-	Fragments          []ReleaseFragment `json:"fragments"`
-	Breaking           bool              `json:"breaking"`
-	NotesDigest        string            `json:"notes_digest"`
-	ReleaseInputDigest string            `json:"release_input_digest"`
-	PolicyDigest       string            `json:"policy_digest"`
-	VersionEvidence    map[string]string `json:"version_evidence"`
-}
-
-type ReleaseEvidence struct {
-	Supersedes    string            `json:"supersedes,omitempty"`
-	Signature     string            `json:"signature,omitempty"`
-	Methods       map[string]string `json:"methods,omitempty"`
-	Platforms     map[string]string `json:"platforms,omitempty"`
-	SchemaVersion int               `json:"schema_version"`
-	Provider      string            `json:"provider"`
-	Repository    string            `json:"repository"`
-	Version       string            `json:"version"`
-	Tag           string            `json:"tag"`
-	Commit        string            `json:"commit"`
-	PublishedAt   string            `json:"published_at"`
-	URL           string            `json:"url"`
-	WorkflowRun   string            `json:"workflow_run,omitempty"`
-	Assets        map[string]string `json:"assets,omitempty"`
-	Publication   string            `json:"publication_digest,omitempty"`
-}
-
-type ReleaseEvent struct {
-	SchemaVersion  int             `json:"schema_version"`
-	Version        string          `json:"version"`
-	State          string          `json:"state"`
-	RecordedAt     string          `json:"recorded_at"`
-	Evidence       ReleaseEvidence `json:"evidence"`
-	EvidenceDigest string          `json:"evidence_digest"`
-}
-
-type ReleaseProjection struct {
-	Assurance ReleaseAssurance `json:"assurance"`
-	Version   string           `json:"version"`
-	State     string           `json:"state"`
-	Manifest  *ReleaseManifest `json:"manifest,omitempty"`
-	Events    []ReleaseEvent   `json:"events"`
-	Gaps      []string         `json:"gaps"`
-	// Snapshot is what the tree of the release's tag says, read from the tag and not from
-	// the working tree. It is absent while the release has no tag.
-	Snapshot *ReleaseSnapshot `json:"snapshot,omitempty"`
-}
 
 type ReleaseStatus struct {
 	Recovery []OperationResult   `json:"recovery,omitempty"`
@@ -140,32 +87,6 @@ func LoadReleasePolicyIn(files Files, root string) (ReleasePolicy, error) {
 		return policy, err
 	}
 	return policy, nil
-}
-
-// ValidateReleasePolicy checks a release policy without touching the file system, so the policy
-// a cut was made under can be held to the contract it was written for.
-func ValidateReleasePolicy(policy ReleasePolicy) error {
-	if err := validateEvidencePolicy(policy); err != nil {
-		return err
-	}
-	if policy.SchemaVersion != 1 {
-		return fmt.Errorf("invalid release policy: schema_version must be 1")
-	}
-	if policy.AdoptedAt != "" && (policy.Provider == "" || policy.Repository == "") {
-		return fmt.Errorf("invalid release policy: provider and repository are required once adopted")
-	}
-	if policy.VersionSource != nil {
-		if err := policy.VersionSource.Validate(); err != nil {
-			return fmt.Errorf("invalid release policy: version_source: %w", err)
-		}
-	}
-	if policy.LegacyCutoff != "" {
-		// A cutoff that is not a version orders after every version: it would hide every tag.
-		if err := ValidateReleaseVersion(policy.LegacyCutoff); err != nil {
-			return fmt.Errorf("invalid release policy: legacy_cutoff: %w", err)
-		}
-	}
-	return nil
 }
 
 func LoadReleaseFragments(dir string, policy ChangelogPolicy) ([]ReleaseFragment, error) {
@@ -292,23 +213,6 @@ func LoadReleaseEventsIn(files Files, root, version string) ([]ReleaseEvent, err
 		return nil, err
 	}
 	return decodeReleaseJournal(path, raw)
-}
-
-// Sound reports a release whose record can be relied on as evidence: no gap in its events or in
-// what the tag holds, and, once it has a tag, a snapshot that is intact. A state an event
-// claimed on top of a snapshot that is not intact is a claim, not evidence.
-func (p ReleaseProjection) Sound() bool {
-	if len(p.Gaps) > 0 {
-		return false
-	}
-	if p.Snapshot != nil && !p.Snapshot.Intact() {
-		return false
-	}
-	switch p.State {
-	case "tagged", "published", "verified", "yanked":
-		return p.Snapshot != nil
-	}
-	return true
 }
 
 func (s ReleaseReader) GetReleaseStatus(version string) (*ReleaseStatus, error) {
@@ -514,39 +418,6 @@ func isNumericIdentifier(s string) bool { return relcap.IsNumericIdentifier(s) }
 // compareNumericString compares two decimal strings without leading zeros as numbers, however long.
 func compareNumericString(a, b string) int { return relcap.CompareNumericString(a, b) }
 
-func NewReleaseManifest(version, previous, preparedAt string, fragments []ReleaseFragment, policy ReleasePolicy, changelog ChangelogPolicy, versionEvidence map[string]string) ReleaseManifest {
-	specs := []string{}
-	categories := map[string]int{}
-	breaking := false
-	if fragments == nil {
-		// An empty release freezes an empty list, never null.
-		fragments = []ReleaseFragment{}
-	}
-	for _, f := range fragments {
-		specs = append(specs, f.Spec)
-		categories[f.Category]++
-		breaking = breaking || f.Breaking
-	}
-	notes := RenderReleaseNotes(version, fragments, changelog)
-	input := struct {
-		Version   string            `json:"version"`
-		Previous  string            `json:"previous"`
-		Fragments []ReleaseFragment `json:"fragments"`
-		Policy    string            `json:"policy"`
-		Evidence  map[string]string `json:"evidence"`
-	}{version, previous, fragments, ReleaseDigest(policy), versionEvidence}
-	return ReleaseManifest{SchemaVersion: 1, Version: version, PreviousVersion: previous, PreparedAt: preparedAt, Specs: specs, Categories: categories, Fragments: fragments, Breaking: breaking, NotesDigest: ReleaseDigest(notes), ReleaseInputDigest: ReleaseDigest(input), PolicyDigest: ReleaseDigest(policy), VersionEvidence: versionEvidence}
-}
-
-func CanonicalJSON(value any) []byte {
-	raw, _ := json.MarshalIndent(value, "", "  ")
-	return append(raw, '\n')
-}
-
-func NewReleaseEvent(version, state string, evidence ReleaseEvidence, now time.Time) ReleaseEvent {
-	return ReleaseEvent{SchemaVersion: 1, Version: version, State: state, RecordedAt: now.UTC().Format(time.RFC3339), Evidence: evidence, EvidenceDigest: ReleaseDigest(evidence)}
-}
-
 // GitNotARepository reports that root is not inside a Git repository at all, which is the only
 // reason a failing git command says nothing about the releases there are. A `.git` that is there,
 // whose gitdir was lost, is a repository that could not be read: Git words both the same way.
@@ -590,42 +461,27 @@ func ReleaseFilesGaps(root, target string, manifest *ReleaseManifest) []string {
 }
 
 func ReleaseFilesGapsIn(files Files, root, target string, manifest *ReleaseManifest) []string {
-	gaps := []string{}
-	notes, nerr := files.ReadFile(filepath.Join(InstancePath(root, "changelogs"), target+".md"))
-	if nerr != nil {
-		gaps = append(gaps, "canonical notes missing")
-	} else if ReleaseDigest(string(notes)) != manifest.NotesDigest {
-		gaps = append(gaps, "canonical notes digest mismatch")
-	}
-	frozen := map[string]bool{}
-	for _, f := range manifest.Fragments {
-		frozen[f.Path] = true
-		raw, rerr := files.ReadFile(filepath.Join(InstancePath(root, "changelogs"), target, f.Path))
-		switch {
-		case rerr != nil:
-			gaps = append(gaps, "fragment "+f.Spec+" could not be read from the working tree: "+rerr.Error())
-		case ReleaseDigest(string(raw)) != f.Digest:
-			gaps = append(gaps, "fragment digest mismatch: "+f.Spec)
-		}
-	}
-	archiveDir := filepath.Join(InstancePath(root, "changelogs"), target)
-	entries, derr := files.ReadDir(archiveDir)
-	if derr != nil {
-		if absent, absentErr := ProvenAbsentIn(files, archiveDir); absentErr == nil && absent {
-			derr = nil // a release with no fragments leaves no directory
-		} else if absentErr != nil {
-			derr = absentErr
-		}
-	}
-	switch {
-	case derr != nil:
-		gaps = append(gaps, "the archive of the working tree could not be listed: "+derr.Error())
-	default:
-		for _, entry := range entries {
-			if !entry.IsDir() && strings.HasSuffix(entry.Name(), ".md") && entry.Name() != "README.md" && !frozen[entry.Name()] {
-				gaps = append(gaps, "the working tree archives fragment "+entry.Name()+" that the manifest does not freeze")
+	return releaseArchiveIn(files, root, target).Gaps(manifest)
+}
+
+func releaseArchiveIn(files Files, root, target string) relcap.Archive {
+	dir := filepath.Join(InstancePath(root, "changelogs"), target)
+	return relcap.Archive{
+		Notes:    func() ([]byte, error) { return files.ReadFile(dir + ".md") },
+		Fragment: func(name string) ([]byte, error) { return files.ReadFile(filepath.Join(dir, name)) },
+		List: func() ([]fs.DirEntry, error) {
+			entries, err := files.ReadDir(dir)
+			if err == nil {
+				return entries, nil
 			}
-		}
+			absent, absentErr := ProvenAbsentIn(files, dir)
+			if absentErr != nil {
+				return nil, absentErr
+			}
+			if absent {
+				return entries, nil
+			}
+			return nil, err
+		},
 	}
-	return gaps
 }

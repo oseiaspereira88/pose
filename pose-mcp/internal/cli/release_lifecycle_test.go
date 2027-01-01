@@ -70,7 +70,7 @@ func TestReleasePrepareConsumesOnlyPendingSnapshotAndIsIdempotent(t *testing.T) 
 	if !bytes.Equal(notesBefore, notesAfter) || !strings.Contains(string(notesBefore), "Adds alpha") || strings.Contains(string(notesBefore), "Fixes beta") {
 		t.Fatal("new pending work altered prior notes")
 	}
-	if gaps, _ := checkRelease(root, target); len(gaps) != 0 {
+	if gaps, _ := posemodel.ReleaseChecks(posemodel.Store{Root: root}).Gaps(target); len(gaps) != 0 {
 		t.Fatalf("prepared release gaps=%v", gaps)
 	}
 }
@@ -96,7 +96,7 @@ func TestReleaseBackfillReportsArchiveWithoutFabricatingManifest(t *testing.T) {
 
 func TestReleaseEvidenceRejectsCredentialsAndUnsafeAssetNames(t *testing.T) {
 	evidence := posemodel.ReleaseEvidence{SchemaVersion: 1, Provider: "github", Repository: "owner/repo", Version: "v1.0.0", Tag: "v1.0.0", Commit: strings.Repeat("a", 40), PublishedAt: "2026-08-03T00:00:00Z", URL: "https://token@example.com/release", Assets: map[string]string{"../pose": "sha256:" + strings.Repeat("b", 64)}}
-	if err := validateReleaseEvidence("published", "v1.0.0", evidence); err == nil {
+	if err := posemodel.ValidateReleaseEvidence("published", "v1.0.0", evidence); err == nil {
 		t.Fatal("unsafe provider evidence accepted")
 	}
 }

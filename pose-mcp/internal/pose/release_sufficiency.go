@@ -6,15 +6,11 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	relcap "github.com/harne8/pose-mcp/internal/release"
 )
 
-type ReleaseCondition struct {
-	Source    string `json:"source"`
-	Phase     string `json:"phase"`
-	Cause     string `json:"cause"`
-	Condition string `json:"condition"`
-	State     string `json:"state"`
-}
+type ReleaseCondition = relcap.ReleaseCondition
 
 type ReleasePlan struct {
 	Residuals      []ResidualDimensions `json:"residuals,omitempty"`
@@ -39,7 +35,7 @@ type ReleasePlan struct {
 }
 
 func (p *ReleasePlan) add(source, code, state, reason string) {
-	p.Conditions = append(p.Conditions, ReleaseCondition{source, PhaseRelease, code, reason, state})
+	p.Conditions = append(p.Conditions, ReleaseCondition{Source: source, Phase: PhaseRelease, Cause: code, Condition: reason, State: state})
 	if state == "unknown" {
 		p.Complete = false
 	}
@@ -295,9 +291,11 @@ func (s releaseRequests) releaseApproval(ref, id, path string) string {
 	}
 	return ""
 }
+
 func (s ReleasePlanner) ReleaseInputs(target string) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
 	return releaseInputs(s.root, target, false)
 }
+
 func releaseInputs(projectRoot string, target string, resume bool) (ReleasePolicy, []ReleaseFragment, string, map[string]string, error) {
 	root := projectRoot
 	if err := ValidateReleaseVersion(target); err != nil {

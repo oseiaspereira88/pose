@@ -19,6 +19,9 @@ TestCoreProcessConstruction checks adapters and capabilities on every
 platform. The launch audit in internal/pose checks the program and arguments
 at the point where the caller requests the command.
 
+ResidualDimensions and FollowupRoute describe a residual declaration that
+more than one capability records.
+
 AuditBudget tracks the remaining record, metadata and input limits across
 roots during one serial verification. A refused charge preserves the budget.
 

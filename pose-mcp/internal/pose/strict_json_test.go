@@ -48,22 +48,22 @@ func TestDecodeStrictJSONReadsOneValueAndNothingElse(t *testing.T) {
 // is the predicate this guard can measure exactly (spec
 // pose-strict-json-readers-require-the-end, D2).
 var strictJSONReadersOutsideTheHelper = map[string]string{
-	"internal/cli/spec_transfer.go#decodeTransferPlan":                         "a second decode of the input must return io.EOF",
-	"internal/cli/spec_transfer.go#readTransferMapFile":                        "a second decode of the input must return io.EOF",
-	"internal/mcpserver/server.go#dispatch":                                    "tool arguments are one value the JSON-RPC transport already parsed",
-	"internal/pose/action_scoping.go#ParseActionEffect":                        "a second decode of the input must return io.EOF",
-	"internal/pose/closeout_receipt.go#parseCloseoutReceipt":                   "a second decode of the input must return io.EOF",
-	"internal/pose/delegation_policy.go#ParseDelegationPolicy":                 "a second decode of the input must return io.EOF",
-	"internal/pose/federated_acceptance.go#strictJSONBytes":                    "a second decode of the input must return io.EOF",
-	"internal/index/reader.go#Descriptor":                                      "a Token read after the value must return io.EOF",
-	"internal/pose/journal_integrity.go#decodeActionEvent":                     "a second decode of the input must return io.EOF",
-	"internal/pose/release_manifest_integrity.go#ValidateReleaseManifestBytes": "the field decode of the same bytes before it must end in io.EOF",
-	"internal/pose/review_adapter_containment.go#UnmarshalJSON":                "json.Unmarshal of the same bytes before it refuses content after the value",
-	"internal/pose/review_bundle_seal.go#strictJSONFileIn":                     "a second decode of the input must return io.EOF",
-	"internal/pose/review_closeout.go#parseReviewProfile":                      "json.Unmarshal of the same bytes before it refuses content after the value",
-	"internal/pose/review_rounds.go#ParseReviewDraft":                          "a Token read after the value must return io.EOF",
-	"internal/pose/spec_transfer.go#readSpecTransferPlan":                      "a second decode of the input must return io.EOF",
-	"internal/pose/spec_transfer.go#readSpecTransferRedirect":                  "a second decode of the input must return io.EOF",
+	"internal/cli/spec_transfer.go#decodeTransferPlan":          "a second decode of the input must return io.EOF",
+	"internal/cli/spec_transfer.go#readTransferMapFile":         "a second decode of the input must return io.EOF",
+	"internal/mcpserver/server.go#dispatch":                     "tool arguments are one value the JSON-RPC transport already parsed",
+	"internal/pose/action_scoping.go#ParseActionEffect":         "a second decode of the input must return io.EOF",
+	"internal/pose/closeout_receipt.go#parseCloseoutReceipt":    "a second decode of the input must return io.EOF",
+	"internal/pose/delegation_policy.go#ParseDelegationPolicy":  "a second decode of the input must return io.EOF",
+	"internal/pose/federated_acceptance.go#strictJSONBytes":     "a second decode of the input must return io.EOF",
+	"internal/index/reader.go#Descriptor":                       "a Token read after the value must return io.EOF",
+	"internal/pose/journal_integrity.go#decodeActionEvent":      "a second decode of the input must return io.EOF",
+	"internal/release/manifest.go#ValidateReleaseManifestBytes": "the field decode of the same bytes before it must end in io.EOF",
+	"internal/pose/review_adapter_containment.go#UnmarshalJSON": "json.Unmarshal of the same bytes before it refuses content after the value",
+	"internal/pose/review_bundle_seal.go#strictJSONFileIn":      "a second decode of the input must return io.EOF",
+	"internal/pose/review_closeout.go#parseReviewProfile":       "json.Unmarshal of the same bytes before it refuses content after the value",
+	"internal/pose/review_rounds.go#ParseReviewDraft":           "a Token read after the value must return io.EOF",
+	"internal/pose/spec_transfer.go#readSpecTransferPlan":       "a second decode of the input must return io.EOF",
+	"internal/pose/spec_transfer.go#readSpecTransferRedirect":   "a second decode of the input must return io.EOF",
 }
 
 // Spec pose-strict-json-readers-require-the-end, R2: a function of the

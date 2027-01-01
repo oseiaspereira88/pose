@@ -3,33 +3,13 @@ package pose
 import (
 	"strings"
 
+	"github.com/harne8/pose-mcp/internal/core"
 	"github.com/yuin/goldmark"
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
 )
 
-// ResidualDimensions describes a source declaration. Phase restrictions remain
-// exclusively on the obligation that supplied them.
-type ResidualDimensions struct {
-	Version     int               `json:"version"`
-	Subject     string            `json:"subject"`
-	Nature      string            `json:"nature"`
-	Source      string            `json:"source,omitempty"`
-	DeclaredFor string            `json:"declared_for,omitempty"`
-	Basis       map[string]string `json:"basis,omitempty"`
-	Requirement string            `json:"requirement,omitempty"`
-	Portion     string            `json:"portion,omitempty"`
-	TriageOwner string            `json:"triage_owner,omitempty"`
-	Review      string            `json:"review,omitempty"`
-	Severity    string            `json:"severity,omitempty"`
-	Criticality string            `json:"criticality,omitempty"`
-	Urgency     string            `json:"urgency,omitempty"`
-	Implementer string            `json:"implementer,omitempty"`
-	Release     string            `json:"release,omitempty"`
-	Consumer    string            `json:"consumer,omitempty"`
-	Route       *FollowupRoute    `json:"route,omitempty"`
-	Limit       string            `json:"limit,omitempty"`
-}
+type ResidualDimensions = core.ResidualDimensions
 
 var natureBasis = map[string][]string{
 	"technical-debt":        {"decision", "cost", "trigger"},
@@ -289,18 +269,4 @@ func (g *ResidualGroups) add(id string, d ResidualDimensions, identity *Residual
 	} else {
 		g.OpenFollowups++
 	}
-}
-
-func (d ResidualDimensions) Description() string {
-	line := "nature=" + d.Nature
-	if d.Requirement != "" {
-		line += " requirement=" + d.Requirement + " (" + d.Portion + ")"
-	}
-	if d.Release != "" {
-		line += " release=" + d.Release + " consumer=" + d.Consumer
-	}
-	if d.Limit != "" {
-		line += " — " + d.Limit
-	}
-	return line
 }
