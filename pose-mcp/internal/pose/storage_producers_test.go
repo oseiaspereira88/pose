@@ -197,7 +197,7 @@ func TestStorageProducerWriters(t *testing.T) {
 		"internal/cli/delegate_wait.go:detachDelegateRun:OpenFile":      true,
 		"internal/cli/publish.go:publishValidationRecord:OpenFile":      true,
 		"internal/cli/result_scratch.go:newResultScratch:CreateTemp":    true,
-		"internal/cli/validate.go:keepCarryEntry:PublishIn":             true,
+		"internal/cli/validate_adapter.go:keepCarryEntry:PublishIn":     true,
 		"internal/pose/delegation_live.go:startDelegationLive:OpenFile": true,
 		// These read assessments and publish curated PROJECT-STATE, not a result.
 		"internal/cli/assess.go:updateProjectStateArchitecture:PublishFile": true,

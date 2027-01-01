@@ -25,7 +25,7 @@ func keptValidation(cache *os.Root, head, mode string) (validationRunResult, boo
 }
 
 func carryPlanOf(root, results, mode, matrixSHA, head string, matrix validationMatrix, modules []validationModule) valcap.CarryPlan {
-	project := validationProject(cliGovernedStore(root))
+	project := validationProject(root, posemodel.SettingsReader(cliGovernedStore(root)))
 	return project.PlanCarry(valcap.Request{Mode: mode, Results: results}, matrix, matrixSHA, head, modules)
 }
 

@@ -5,6 +5,7 @@ package cli
 // evidence. Nothing here decides what a run executes or carries.
 
 import (
+	cfg "github.com/harne8/pose-mcp/internal/settings"
 	"io"
 	"os"
 	"os/exec"
@@ -35,8 +36,7 @@ func validationRunner() valcap.Runner {
 	}}
 }
 
-func validationProject(store posemodel.ProjectRead) valcap.Project[mutationTest, posemodel.DeliveryProfile] {
-	root := store.Root
+func validationProject(root string, settings cfg.Reader) valcap.Project[mutationTest, posemodel.DeliveryProfile] {
 	return valcap.Project[mutationTest, posemodel.DeliveryProfile]{
 		Checkout: validationCheckout(root), MatrixPath: posemodel.InstancePath(root, "indexes/validation-matrix.json"), Schema: validationResultSchema,
 		Contract: validateDeliveryMatrixContract,
@@ -47,7 +47,7 @@ func validationProject(store posemodel.ProjectRead) valcap.Project[mutationTest,
 		Engine: valcap.Build{Version: version.Version, Development: version.IsDevelopment()},
 		Bind:   func(run *validationRunResult, clean func() bool) { bindDeliveryEvidence(root, run, clean) }, Unavailable: posemodel.MaterialBindingUnavailable,
 		MachineJobs: func() valcap.JobChoice {
-			choice := posemodel.SettingsReader(store).MachineJobs()
+			choice := settings.MachineJobs()
 			return valcap.JobChoice{Mode: choice.Mode, N: choice.N, Source: choice.Source, Invalid: choice.Problem != "", FileUnreadable: choice.FileUnreadable}
 		},
 		Runner: validationRunner(), ReadRecord: readExclusiveRecord, Getenv: os.Getenv,

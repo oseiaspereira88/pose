@@ -396,7 +396,7 @@ func cmdValidateWithStore(store posemodel.ProjectRead, args []string, stdout, st
 			show.stop()
 		}
 	}()
-	project := validationProject(store)
+	project := validationProject(store.Root, posemodel.SettingsReader(store))
 	project.Runner.Verbose, project.Runner.Stdout, project.Runner.Stderr, project.Runner.BeforeStream = verbose, stdout, stderr, func() { show.steps.Release() }
 	result, err := project.Run(request, show)
 	if err != nil {
