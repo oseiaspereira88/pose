@@ -849,6 +849,14 @@
       "digest": "sha256:add6e15e2eea1d25a30ade844bb30c515be2903d6d56491566d6fee25d4a3cc7"
     },
     {
+      "spec": "pose-federation-package",
+      "category": "fixed",
+      "breaking": false,
+      "body": "`pose spec-transfer apply` funciona em instâncias de layout 2, e `resume` termina uma transferência interrompida depois de criar o destino",
+      "path": "pose-federation-package.md",
+      "digest": "sha256:241031583d1711fdb435001ca3113be9512512bb6076d60a7bf3cfa1898190ad"
+    },
+    {
       "spec": "pose-first-governed-loop-quickstart",
       "category": "changed",
       "breaking": false,
@@ -1839,6 +1847,22 @@
       "body": "Transfer completion, `after` references and redirect stubs",
       "path": "pose-spec-transfer-completion-and-references.md",
       "digest": "sha256:495c03bbb3c8d1e875c2d937bd74d85736d2075a286c03ffad792d3a722cf953"
+    },
+    {
+      "spec": "pose-storage-cleanup-plans",
+      "category": "added",
+      "breaking": false,
+      "body": "`pose storage cleanup` plans every expired note, stale report, finished\ncheckpoint and investigation in one preview, with the reason for each. With the\ndigest of that preview it archives and removes in one batch, and stops at the\nfirst item it cannot confirm. Only archived reports older than 365 days that\nthe current commit still holds are removed. A coverage gap bound to one scope\nno longer blocks unrelated documents.",
+      "path": "pose-storage-cleanup-plans.md",
+      "digest": "sha256:5b7f6ebde39e5723ff7c40f91b624b03557efe33b188ffe46115a263582cfc3e"
+    },
+    {
+      "spec": "pose-storage-housekeeping",
+      "category": "added",
+      "breaking": false,
+      "body": "Automatic maintenance after a review batch stops at its time limit even when a\nread blocks, and collects directories with many files, which the limit of 128\nentries used to leave in place. `POSE_MAINTENANCE_TREE_ENTRIES` bounds the\nfiles read. `pose doctor` shows the bytes released on disk, and\n`pose storage cleanup` lists the reproducible caches and the leftovers under\nTMPDIR.",
+      "path": "pose-storage-housekeeping.md",
+      "digest": "sha256:50aea6a19d477495edd317297acb5d103bc09a0394f85980790b085a8c83f4f5"
     },
     {
       "spec": "pose-strict-json-readers-require-the-end",
