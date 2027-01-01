@@ -386,6 +386,13 @@ func InstancePath(root, v1 string) string {
 	return filepath.Join(root, filepath.FromSlash(InstanceRel(root, v1)))
 }
 
+// instanceRelsOfEveryLayout names where each layout keeps v1. A past revision
+// can predate the migration of the instance, so the layout of today does not
+// say where its files are.
+func instanceRelsOfEveryLayout(v1 string) []string {
+	return []string{".pose/" + v1, ".pose/" + mapLayoutV2(v1)}
+}
+
 func mapLayoutV2(v1 string) string {
 	best := ""
 	for from := range layoutV2Map {

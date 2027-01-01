@@ -1,14 +1,47 @@
 package cli
 
 import (
+	"bytes"
+	"encoding/json"
 	"io"
+	"os/exec"
+	"path/filepath"
 	"testing"
+
+	pose "github.com/harne8/pose-mcp/internal/pose"
 )
 
 func TestEstimatePrevious(t *testing.T) {
 	for _, args := range [][]string{{"--previous-json", "null"}, {"--previous-json", "{"}, {"project", "other"}} {
 		if cmdEstimate(t.TempDir(), args, io.Discard, io.Discard) != 2 {
 			t.Fatal(args)
+		}
+	}
+}
+
+func TestEstimateCalibrateFlag(t *testing.T) {
+	root := t.TempDir()
+	mustWrite(t, filepath.Join(root, ".pose/specs/2026-01-01-work.md"), "---\nslug: work\nstatus: in-progress\n---\n# Spec: work\n")
+	for _, args := range [][]string{{"init", "-q"}, {"add", "-A"}, {"-c", "user.name=F", "-c", "user.email=f@example.invalid", "-c", "commit.gpgsign=false", "commit", "-qm", "work"}} {
+		if out, err := exec.Command("git", append([]string{"-C", root}, args...)...).CombinedOutput(); err != nil {
+			t.Fatalf("%v %s", err, out)
+		}
+	}
+	for _, on := range []bool{false, true} {
+		args := []string{"project", "--json"}
+		if on {
+			args = append(args, "--calibrate")
+		}
+		var out, errs bytes.Buffer
+		if code := cmdEstimate(root, args, &out, &errs); code != 0 {
+			t.Fatal(code, errs.String())
+		}
+		var e pose.Estimate
+		if err := json.Unmarshal(out.Bytes(), &e); err != nil || (e.Calibration != nil) != on {
+			t.Fatal(on, err, out.String())
+		}
+		if on && (len(e.Calibration.Origins) != 12 || e.Calibration.Origins[0].Unavailable == "") {
+			t.Fatal(out.String())
 		}
 	}
 }

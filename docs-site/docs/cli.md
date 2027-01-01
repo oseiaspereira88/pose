@@ -66,7 +66,7 @@ Replace placeholders, select one alternative and check the effect before running
 
 ### E
 
-- `pose estimate [project|roadmap:slug|milestone:slug/id] [--json]`
+- `pose estimate [project|roadmap:slug|milestone:slug/id] [--calibrate] [--json]`
 - `pose events-housekeeping <list-expired|purge> [--older-than-days N] [--apply]`
 - `pose extension <install|list|remove|verify> [...]`
 
@@ -790,7 +790,9 @@ Use `roadmap:slug` or `milestone:slug/id` for explicitly planned work, including
 draft members and prerequisites. Unresolved dependencies stop the estimate.
 Use `--previous-json` with a prior JSON result from the same project and scope
 to compare membership and the distributions of weekly capacity and review
-rounds. Older files without distribution digests use averages. In JSON,
+rounds. An older file without distribution digests is compared by distribution
+when today's evidence still gives its sample, and by averages otherwise.
+`comparison` says which one was used. In JSON,
 each forecast includes a prior_observation for a nonempty previous work list.
 Percentile comparisons require dated observations for every previous member.
 No baseline is written.
@@ -812,6 +814,15 @@ A question mark or JSON null means there were fewer than two observations
 or the percentile exceeded ten years. Zero remaining items use the reference date.
 Backtests measure the next observed item at up to twelve prior weekly cutoffs.
 They use the current surviving history and cannot reconstruct deleted records.
+
+Add `--calibrate` to recreate the forecast of the whole scope at twelve weekly
+origins and compare each percentile with what happened. The members of each
+origin come from the specs and roadmaps Git had on the mainline at that time,
+and the training stops there. Nothing is checked out. `late` means a percentile
+date passed with a member still open. `bounded` means an undated member closed
+early enough, or a dated one late enough, to settle a percentile. `pending`,
+`unknown` and `unforecastable` origins do not count in the score.
+An implemented spec without a recorded date is not remaining implementation.
 
 ### Next work
 

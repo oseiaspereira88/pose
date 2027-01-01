@@ -24,6 +24,8 @@ type PhaseRow struct {
 	Seconds map[string]float64 `json:"seconds"`
 	Rounds  int                `json:"rounds"`
 	Partial bool               `json:"partial"`
+	// undated says the requirement trace is settled and no event dates it.
+	undated bool
 }
 type ExternalParticipation struct {
 	Member   string `json:"member"`
@@ -142,6 +144,7 @@ func phaseRow(sp Spec, events []ActivityEvent, inferred PhasePoint) PhaseRow {
 	if !ready.At.IsZero() {
 		row.Events = append(row.Events, ready)
 	}
+	row.undated = ready.At.IsZero() && workProgressOf(sp.Body).Done
 	sort.SliceStable(row.Events, func(i, j int) bool { return row.Events[i].At.Before(row.Events[j].At) })
 	times := map[string]time.Time{}
 	for _, p := range row.Events {
