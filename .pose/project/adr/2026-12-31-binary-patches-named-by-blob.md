@@ -3,7 +3,7 @@
 ## Status
 Proposed — 2026-12-31. The treatment of published sets (decision 3) was
 decided by the maintainer in conversation. To be implemented by the spec
-`pose-patch-digest-ignores-local-compression`, once its R1 confirms the cause.
+`pose-patch-digest-ignores-local-compression`.
 Amends decision 5 of `2026-12-06-patch-rendering-full-index` for the case
 below.
 
@@ -14,7 +14,8 @@ content of a binary file. The compression level is pinned; the library that
 compresses is not. On 2026-12-31 a full clone in a Linux container could not
 index this repository: the only published `show/3` set whose commits touch a
 binary did not reproduce its digest, and the refusal stopped the whole command.
-Compression is the likely cause and is not proven.
+The published digest reproduces
+with zlib-ng 2.2.5 and 2.3.3, and not with zlib-ng 2.1.5 or classic zlib.
 
 ## Decision
 

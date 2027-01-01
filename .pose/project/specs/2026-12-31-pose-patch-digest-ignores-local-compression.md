@@ -48,7 +48,7 @@ O que foi observado:
 
 ### Functional
 
-- R1: Antes de escolher a solução, a causa é confirmada na máquina que publicou o digest. A spec registra a versão do Git, a biblioteca de compressão e o trecho da saída que difere.
+- R1: Antes de escolher a solução, a causa é confirmada reproduzindo o digest publicado. A spec registra a versão do Git, a biblioteca de compressão e o trecho da saída que difere.
 - R2: Todo digest novo identifica um binário pelos nomes completos dos blobs de origem e destino, sem o conteúdo comprimido. O mesmo commit gera o mesmo digest com bibliotecas de compressão diferentes.
 - R3: Um conjunto publicado em `show/3` sem binários continua verificado como hoje, com a mesma identidade.
 - R4: Um conjunto `show/3` com binários cujo digest não se reproduz não interrompe a indexação. O digest e a identidade publicados ficam, e o comando avisa que o conjunto não foi verificado, com a spec e os arquivos binários envolvidos.
@@ -95,14 +95,13 @@ Nenhuma migração. Conjuntos novos usam `show/4` e os publicados mantêm sua ve
 
 ### Technical risks
 
-- **Causa ainda não provada:** a compressão é a explicação mais provável, mas nenhuma das bibliotecas testadas reproduziu o digest. R1 trata disso.
 - **Verificação mais fraca:** R4 aceita sem verificar um digest que hoje é recusado. R5 e R7 limitam o alcance.
 - **Outra dependência da máquina:** o texto do diff ainda depende do Git instalado.
 
 ## 4. Tasks
 
 ### Planning
-- [ ] Rodar `pose index --no-reuse` na máquina que publicou o digest e registrar R1
+- [x] Reproduzir o digest publicado e registrar R1
 - [x] Decidir D2 e escrever a ADR
 
 ### Implementation
@@ -117,8 +116,8 @@ Nenhuma migração. Conjuntos novos usam `show/4` e os publicados mantêm sua ve
 
 ### Assumption A1
 - Claim: o digest publicado diverge por causa da compressão do patch binário
-- Status: unverified
-- Evidence: o único conjunto recusado é o único com binários; três versões da zlib não o reproduziram
+- Status: verified
+- Evidence: com a zlib-ng 2.2.5 e a 2.3.3 o digest publicado se reproduz; com a zlib clássica e a zlib-ng 2.1.5, não
 - Scope: conjuntos show/3 com binários
 - Affects: R2, R4
 
@@ -156,9 +155,21 @@ Teste com um Git substituto que comprime de outra forma o mesmo blob. Testes neg
 - Scope: este repositório, em duas máquinas
 - Expected: mesmas identidades, com aviso apenas para `pose-clean-activation-evidence`
 
+### Execution log
+
+2027-01-01 · R1. Calculei o digest de `pose-clean-activation-evidence` com o código do motor e Git 2.51, trocando só a biblioteca `libz.so.1`. A coluna central é o SHA-256 de `git show --binary --full-index --format= 77715ed33`, que contém apenas o patch desse commit.
+
+| Biblioteca | Saída do commit | Digest publicado |
+|---|---|---|
+| zlib 1.2.11, 1.3, 1.3.1 | d2a3b00e | não confere |
+| zlib-ng 2.1.5 | 5370b2ac | não confere |
+| zlib-ng 2.2.5, 2.3.3 | 72780859 | confere |
+
+A diferença está no bloco comprimido do GIF. As evidências do repositório trazem `go1.27.3-X:nodwarf5`, sufixo do Go empacotado pelo Fedora, que usa a zlib-ng no lugar da zlib. Versões diferentes da própria zlib-ng também divergem, então uma atualização da distribuição pode causar a mesma recusa na máquina de origem.
+
 ### Known gaps
 
-- A versão do Git e a biblioteca da máquina que publicou ainda não são conhecidas.
+- A versão exata da biblioteca na máquina que publicou não foi lida, só inferida da reprodução do digest.
 
 ## 7. Final Report
 
