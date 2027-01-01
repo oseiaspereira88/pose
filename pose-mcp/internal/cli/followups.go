@@ -6,18 +6,17 @@ import (
 	"io"
 	"os"
 	"regexp"
-	"sort"
 	"strconv"
 	"strings"
-	"unicode"
 
 	"github.com/harne8/pose-mcp/internal/core"
 	posemodel "github.com/harne8/pose-mcp/internal/pose"
+	specapi "github.com/harne8/pose-mcp/internal/specs"
 )
 
 type followup struct {
 	Dimensions *posemodel.ResidualDimensions `json:"dimensions,omitempty"`
-	Route      *posemodel.FollowupRoute      `json:"route,omitempty"`
+	Route      *core.FollowupRoute           `json:"route,omitempty"`
 	posemodel.ResidualIdentity
 	Ordinal        int    `json:"ordinal,omitempty"`
 	Spec           string `json:"spec"`
@@ -36,17 +35,6 @@ type followup struct {
 	// DispositionErr: the bullet carries a [disposition] this engine does not know. It is
 	// read as unresolved (it is not a resolution) and says why.
 	DispositionErr string `json:"disposition_error,omitempty"`
-}
-
-type nearDuplicateMember struct {
-	Spec        string `json:"spec"`
-	Text        string `json:"text"`
-	Disposition string `json:"disposition"`
-}
-
-type nearDuplicateCandidate struct {
-	Members []nearDuplicateMember `json:"members"`
-	Specs   []string              `json:"specs"`
 }
 
 var followupBullet = regexp.MustCompile(`^\s*-\s+(.*\S)\s*$`)
@@ -348,177 +336,12 @@ func frontmatterStatus(text string) string {
 	return "unset"
 }
 
-func normalizeFollowup(text string) string {
-	var builder strings.Builder
-	space := true
-	for _, char := range strings.ToLower(strings.ReplaceAll(text, "`", " ")) {
-		if unicode.IsLetter(char) || unicode.IsDigit(char) {
-			builder.WriteRune(char)
-			space = false
-		} else if !space {
-			builder.WriteByte(' ')
-			space = true
-		}
+func clusterFollowups(entries []followup, threshold float64) []specapi.NearDuplicate {
+	members := make([]specapi.NearDuplicateMember, len(entries))
+	for i, entry := range entries {
+		members[i] = specapi.NearDuplicateMember{Spec: entry.Spec, Text: entry.Text, Disposition: entry.RawDisposition}
 	}
-	return strings.TrimSpace(builder.String())
-}
-
-var followupStopwords = map[string]bool{
-	"the": true, "and": true, "for": true, "with": true, "uma": true, "para": true,
-	"por": true, "com": true, "sem": true, "que": true, "não": true, "nao": true,
-	"mais": true, "cada": true, "when": true, "onde": true, "como": true,
-}
-
-func followupTokens(text string) map[string]bool {
-	tokens := map[string]bool{}
-	for _, token := range strings.Fields(text) {
-		if len([]rune(token)) > 2 && !followupStopwords[token] {
-			tokens[token] = true
-		}
-	}
-	return tokens
-}
-
-func followupSimilarity(left, right string) float64 {
-	return preparedFollowupSimilarity(prepareFollowupSimilarity(left), prepareFollowupSimilarity(right))
-}
-
-type preparedFollowupText struct {
-	runes  []rune
-	tokens map[string]bool
-}
-
-func prepareFollowupSimilarity(text string) preparedFollowupText {
-	normalized := normalizeFollowup(text)
-	return preparedFollowupText{runes: []rune(normalized), tokens: followupTokens(normalized)}
-}
-
-func preparedFollowupSimilarity(left, right preparedFollowupText) float64 {
-	intersection, union := 0, len(left.tokens)
-	for token := range right.tokens {
-		if left.tokens[token] {
-			intersection++
-		} else {
-			union++
-		}
-	}
-	jaccard := 0.0
-	if union > 0 {
-		jaccard = float64(intersection) / float64(union)
-	}
-	sequence := ratcliffRatio(left.runes, right.runes)
-	if sequence > jaccard {
-		return sequence
-	}
-	return jaccard
-}
-
-func ratcliffRatio(left, right []rune) float64 {
-	if len(left)+len(right) == 0 {
-		return 1
-	}
-	return 2 * float64(matchingRunes(left, right)) / float64(len(left)+len(right))
-}
-
-func matchingRunes(left, right []rune) int {
-	bestLength, bestLeft, bestRight := 0, 0, 0
-	for i := range left {
-		for j := range right {
-			length := 0
-			for i+length < len(left) && j+length < len(right) && left[i+length] == right[j+length] {
-				length++
-			}
-			if length > bestLength {
-				bestLength, bestLeft, bestRight = length, i, j
-			}
-		}
-	}
-	if bestLength == 0 {
-		return 0
-	}
-	return bestLength + matchingRunes(left[:bestLeft], right[:bestRight]) + matchingRunes(left[bestLeft+bestLength:], right[bestRight+bestLength:])
-}
-
-func clusterFollowups(entries []followup, threshold float64) []nearDuplicateCandidate {
-	parents := make([]int, len(entries))
-	// Bound the input retained by normalization to one MiB per operation. Above
-	// that budget use the original exact pairwise path, never drop candidates or
-	// switch to approximate similarity. This is not a heap/RSS byte estimate.
-	const preparationInputBudget = 1024 * 1024
-	remaining := preparationInputBudget
-	for _, entry := range entries {
-		if len(entry.Text) > remaining {
-			remaining = -1
-			break
-		}
-		remaining -= len(entry.Text)
-	}
-	var prepared []preparedFollowupText
-	if remaining >= 0 {
-		prepared = make([]preparedFollowupText, len(entries))
-	}
-	for index := range parents {
-		parents[index] = index
-		if prepared != nil {
-			prepared[index] = prepareFollowupSimilarity(entries[index].Text)
-		}
-	}
-	var find func(int) int
-	find = func(index int) int {
-		if parents[index] != index {
-			parents[index] = find(parents[index])
-		}
-		return parents[index]
-	}
-	for left := range entries {
-		for right := left + 1; right < len(entries); right++ {
-			if entries[left].Spec == entries[right].Spec {
-				continue
-			}
-			var similarity float64
-			if prepared != nil {
-				similarity = preparedFollowupSimilarity(prepared[left], prepared[right])
-			} else {
-				similarity = followupSimilarity(entries[left].Text, entries[right].Text)
-			}
-			if similarity >= threshold {
-				parents[find(left)] = find(right)
-			}
-		}
-	}
-	groups := map[int][]followup{}
-	for index, entry := range entries {
-		groups[find(index)] = append(groups[find(index)], entry)
-	}
-	keys := make([]int, 0, len(groups))
-	for key := range groups {
-		keys = append(keys, key)
-	}
-	sort.Ints(keys)
-	result := []nearDuplicateCandidate{}
-	for _, key := range keys {
-		group, specs := groups[key], map[string]bool{}
-		for _, entry := range group {
-			specs[entry.Spec] = true
-		}
-		if len(specs) < 2 {
-			continue
-		}
-		candidate := nearDuplicateCandidate{}
-		for _, entry := range group {
-			disposition := entry.RawDisposition
-			if disposition == "" {
-				disposition = "open"
-			}
-			candidate.Members = append(candidate.Members, nearDuplicateMember{entry.Spec, entry.Text, disposition})
-		}
-		for spec := range specs {
-			candidate.Specs = append(candidate.Specs, spec)
-		}
-		sort.Strings(candidate.Specs)
-		result = append(result, candidate)
-	}
-	return result
+	return specapi.NearDuplicates(members, threshold)
 }
 
 func uniqueFollowupSpecs(entries []followup) int {

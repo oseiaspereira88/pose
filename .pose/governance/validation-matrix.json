@@ -1550,6 +1550,7 @@
             "test",
             "./internal/pose",
             "./internal/cli",
+            "./internal/specs",
             "-run",
             "Projection|Resolving|FailingProducer|Unintegrated|Correlation|SnapshotChanges|QueryFilters|TestAdversarialCorpus|Followup",
             "-count=1"
@@ -1743,6 +1744,7 @@
             "test",
             "./internal/pose",
             "./internal/cli",
+            "./internal/specs",
             "-run",
             "CandidatesAreRaised|FollowupCandidatesAreReachable|Followup",
             "-count=1"
@@ -2306,6 +2308,7 @@
             "./internal/pose",
             "./internal/cli",
             "./internal/mcpserver",
+            "./internal/specs",
             "-run",
             "ProportionalNextAction|RelatedRequestsAreGrouped|ActionRecoveryNextSteps|ConditionMetrics|GovernanceWaits|WaitsSeparateAge|ResidualTriage|ResidualDimensions|FollowupMetadataCalendar|FollowupRouting|ResidualIdentity|DocumentCoversDebt|ProjectAgnosticAssessment|SourceCoverage|UnreadableSpec|UnresolvedFollowups|FollowupProducerIsIncomplete|DroppedObligation|VeryLongLine|TechDebtCoverage|TechDebtReportSays|UnreadableNewerAttempt|UnreadableOlderAttempt|NoReadableAttempt|AnotherScopeDoesNotConcern|UnscopedUnreadable|UnreadableAttestation|UnreadableBundle|FindingsProducerIsIncomplete|BacklogAndTheProjectState|SpecItCouldNotRead|FailOverdueRefuses|AssessTechDebtStates|ReviewCheckCarries|FollowupParity|UnreadableLaterRejection|ReviewRecordRefusesToSupersede|ClosedScopeDoesNotRetain|Sniffing|DecoyInATruncated|ValidJSONWithoutAHeader|UnreadableAttemptOfTheSameSecond|OldMalformedAttempt|RequiredFields|FindingsLossInAnother|ComponentDiscoveryFinds|SkippedDirectoriesAndLinks|UnlistableSpecFolder|LegacySplitLayout|TruncatedHeaderIsALoss|AttentionCarriesTheFollowup|DebtClassificationSays|GovernanceConsumersDisclose|UnreadableLegacyLedger|InvalidElementWithoutAProducer|AttentionTextNames|CandidatesRefuse|UnknownDispositionAsUnresolved|ARejectionThatFailsItsDigest|RepeatedHeaderName|SniffingSeesARepeated|UnresolvableSpecEntry|FindingsLossOfTheRequested|DirectorySymlinkIsADeclared|ARoadmapOrTheProjectState|UnreadableLedgerDirectory|InvalidValuesIsALoss|NotPlannedOverAnIncomplete|ConsolidatedAssessmentDeclares|ProjectStateDoesNotCertify|HumanOutputsCarry|CaseFoldedHeaderNames|LostLaterBundleBlocks|ComparedAsInstants|TruncatedFindingLine|DanglingSpecFolderLink|DanglingReviewsRoot|LostRootForAbsence|InheritsTheLossOfItsMilestone|DoesNotCutTheTable|KeepsTheDebtReports|AttemptsAreReadInInstantOrder|ItemCutAnywhere|AttestationsAreOrderedByInstant|EmptyOpenFollowup|FutureSchemaIsUnsupported|UnreadablePersistedComponentState|WithoutASealedInstant|AnnotatedFollowupThatLost|PersistedComponentStateIsValidated|NoConsumerOrdersTheBundle|KeepsTheKindOfItsFailure|NamesItsScopeTwice|ReadsComponentsThroughTheValidating|ADiscoveryOfOneComponentKeeps|RepeatedAttemptFieldIsALoss",
             "-count=1"
@@ -2434,7 +2437,7 @@
         {
           "name": "governance-operation-performance-integration",
           "program": "go",
-          "args": ["test", "./internal/pose", "./internal/cli", "./internal/mcpserver", "./internal/delivery", "-run", "GovernanceOperationPerformance|ReviewOperationView", "-count=1"],
+          "args": ["test", "./internal/pose", "./internal/cli", "./internal/mcpserver", "./internal/delivery", "./internal/specs", "-run", "GovernanceOperationPerformance|ReviewOperationView", "-count=1"],
           "severity": "required",
           "evidenceClass": "integration"
         },

@@ -9,6 +9,18 @@ import (
 // SectionReader uses the caller's captured files in the order supplied.
 type SectionReader interface{ ReadFile(string) ([]byte, error) }
 
+// SplitSectionFiles are the files of a split spec, in reading order.
+var SplitSectionFiles = []string{
+	"intent.md",
+	"requirements.md",
+	"technical-plan.md",
+	"tasks.md",
+	"decisions.md",
+	"validation.md",
+	"final-report.md",
+	"STATUS.md",
+}
+
 func ParseSplit(fsys SectionReader, dir, slug string, files []string, includeBody bool) (*Spec, error) {
 	body, status, err := splitSpecContent(fsys, files)
 	if err != nil {

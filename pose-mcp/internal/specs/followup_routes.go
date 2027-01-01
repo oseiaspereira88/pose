@@ -1,4 +1,4 @@
-package pose
+package specs
 
 import (
 	"regexp"
@@ -9,8 +9,6 @@ import (
 	"github.com/yuin/goldmark/ast"
 	"github.com/yuin/goldmark/text"
 )
-
-type FollowupRoute = core.FollowupRoute
 
 type routeSpec struct {
 	decisions []string
@@ -84,17 +82,17 @@ func routeEvidence(body string) map[string]string {
 
 const maxFollowupRoute = 16
 
-func (idx routeIndex) resolve(item SpecFollowup) *FollowupRoute {
+func (idx routeIndex) resolve(item Followup) *core.FollowupRoute {
 	switch item.RawDisposition {
 	case "spawned", "covered", "duplicate":
 	default:
 		return nil
 	}
-	r := &FollowupRoute{Target: item.Target, Disposition: item.RawDisposition, Candidate: true}
+	r := &core.FollowupRoute{Target: item.Target, Disposition: item.RawDisposition, Candidate: true}
 	slug := strings.TrimPrefix(item.Target, "spec:")
 	seen := map[string]bool{}
 	for len(r.Chain) < maxFollowupRoute {
-		if ValidateSlug(slug) != nil {
+		if core.ValidateSlug(slug) != nil {
 			r.Reason = "missing or invalid destination"
 			return r
 		}

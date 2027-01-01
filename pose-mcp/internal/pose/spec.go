@@ -236,16 +236,7 @@ func componentsMatchAny(specComponents []string, wanted []string) bool {
 	return specapi.ComponentsMatchAny(specComponents, wanted)
 }
 
-var splitSpecSectionFiles = []string{
-	"intent.md",
-	"requirements.md",
-	"technical-plan.md",
-	"tasks.md",
-	"decisions.md",
-	"validation.md",
-	"final-report.md",
-	"STATUS.md",
-}
+var splitSpecSectionFiles = specapi.SplitSectionFiles
 
 func splitSpecFiles(fsys Files, dir string) []string {
 	var files []string

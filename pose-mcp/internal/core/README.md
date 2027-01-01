@@ -25,6 +25,10 @@ slug from a spec file name. SameRoot and PathWithin compare resolved paths.
 ResidualDimensions and FollowupRoute describe a residual declaration that
 more than one capability records.
 
+SourceCoverage says what a read could not see and for which scope, so a
+consumer asks whether the part it depends on was read instead of taking an
+empty list as an answer.
+
 AuditBudget tracks the remaining record, metadata and input limits across
 roots during one serial verification. A refused charge preserves the budget.
 
