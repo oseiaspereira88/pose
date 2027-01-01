@@ -78,6 +78,7 @@ Lista prevista. Ajustar antes do início funcional.
 
 - created: .pose/project/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md
 - created: .pose/project/adr/2026-12-31-binary-patches-named-by-blob.md
+- created: .pose/knowledge/reports/2027-01-01-patch-digest-compression-library.md
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - created: pose-mcp/internal/cli/patch_digest_compression_test.go
 
@@ -117,7 +118,7 @@ Nenhuma migração. Conjuntos novos usam `show/4` e os publicados mantêm sua ve
 ### Assumption A1
 - Claim: o digest publicado diverge por causa da compressão do patch binário
 - Status: verified
-- Evidence: com a zlib-ng 2.2.5 e a 2.3.3 o digest publicado se reproduz; com a zlib clássica e a zlib-ng 2.1.5, não
+- Evidence: report:2027-01-01-patch-digest-compression-library
 - Scope: conjuntos show/3 com binários
 - Affects: R2, R4
 
