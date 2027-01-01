@@ -70,6 +70,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/core/canonical.go
 - created: pose-mcp/internal/federation/acceptance_walk.go
 - created: pose-mcp/internal/federation/acceptance_walk_test.go
+- created: pose-mcp/internal/federation/isolate_main_test.go
 - created: pose-mcp/internal/federation/reach_test.go
 - created: pose-mcp/internal/federation/source_proof.go
 - created: pose-mcp/internal/federation/transfer_plan.go
