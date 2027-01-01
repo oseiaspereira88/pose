@@ -2,9 +2,9 @@
 
 ## Status
 Proposed — 2026-12-31. The treatment of published sets (decision 3) was
-decided by the maintainer in conversation. To be implemented by the spec
+decided by the maintainer in conversation. Implemented by the spec
 `pose-patch-digest-ignores-local-compression`.
-Amends decision 5 of `2026-12-06-patch-rendering-full-index` for the case
+Amends decisions 1 and 5 of `2026-12-06-patch-rendering-full-index` for the case
 below.
 
 ## Context
@@ -27,7 +27,12 @@ with zlib-ng 2.2.5 and 2.3.3, and not with zlib-ng 2.1.5 or classic zlib.
    warning.** Its digest and identity are kept and reported as unverified, also
    with `--quiet`. This holds only when the ordered commits and the endpoints
    match the history and at least one of those commits changes a binary.
-4. **Every other `show/3` divergence is still refused.**
+   A file is binary by its content, as Git judges it without attributes: a NUL
+   in the first 8000 bytes of a blob the patch names. An attribute outside the
+   commit therefore never turns a set of text into an exception.
+4. **Every other divergence is still refused,** `show/4` ones included.
+5. **An unverified set is never marked as read under a safe guard**
+   (`diff_origin`), so every later run compares it and warns again.
 
 ## Consequences
 
@@ -35,6 +40,15 @@ with zlib-ng 2.2.5 and 2.3.3, and not with zlib-ng 2.1.5 or classic zlib.
 - The engine accepts, without verifying it, a digest it refuses today. The
   commit names still fix the content; the recorded digest is what goes
   unchecked.
+- A patch of text alone has the same bytes in `show/3` and `show/4`: a
+  published set of text is verified by the ordinary read, and an earlier
+  engine derives the same digest and identity for it.
+- An earlier engine does not know `show/4` and computes the set again under
+  `show/3`, without a message. For a set that changes a binary this gives a new
+  identity; upgrade every machine that publishes the index together.
+- Text that a committed attribute marks as binary (`-diff`, `binary`) is also
+  compressed in `show/3`. Such a published set is still refused where it does
+  not reproduce; `show/4` does not have the problem.
 - The text of a diff still depends on the installed Git.
 
 ## Alternatives considered

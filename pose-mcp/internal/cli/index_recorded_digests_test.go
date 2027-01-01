@@ -214,7 +214,7 @@ func TestPublishedShow2SetsKeepTheirRendering(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	current, err := gitOutputBounded(root, 1<<20, patchShowArgsFor(patchRenderingVersion, "--format=", commits[1], "--")...)
+	current, err := gitOutputBounded(root, 1<<20, patchShowArgsFor(patchRenderingCompressed, "--format=", commits[1], "--")...)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -242,7 +242,7 @@ func TestARefusedGuardNeverReidentifiesAShow2Set(t *testing.T) {
 	if string(digests["alpha"]) != string(legacy) || rendering["alpha"] != patchRenderingLegacy {
 		t.Fatalf("a show/2 set lost its identity when the guard refused reuse: %v %v", digests, rendering)
 	}
-	if digests["beta"] != nil || pending["beta"] == nil {
+	if digests["beta"] != nil || pending["beta"].digest == nil {
 		t.Fatal("a show/3 set the guard refused was reused instead of read fresh and settled")
 	}
 	if len(op.warnings()) == 0 {

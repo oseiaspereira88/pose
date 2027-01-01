@@ -2074,7 +2074,7 @@ func cmdCloseLocalWithGuardedStore(root string, store posemodel.ProjectRead, ref
 			fmt.Fprintf(stderr, "pose close: %v\n", err)
 			return 1
 		} else if policy.Enabled && sp.CreatedAt >= policy.AdoptedAt {
-			if graph, graphErr := buildCurrentDeliveryGraphIn(store.FS, root); graphErr != nil {
+			if graph, graphErr := closeoutDeliveryGraph(store.FS, root, sp.Slug, stderr); graphErr != nil {
 				render(io.Discard, stderr).Failure(fmt.Sprintf("pose close: delivery assurance gate failed: %s", graphErr))
 				PrintContributorFailureHint(root, stderr, cliLocaleValue())
 				return 1

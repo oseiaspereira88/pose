@@ -1,6 +1,6 @@
 ---
 slug: pose-patch-digest-ignores-local-compression
-status: draft
+status: in-progress
 created_at: 2026-12-31
 completed_at:
 supersedes:
@@ -74,15 +74,25 @@ Renderização e verificação de patches na CLI, ADR e manual.
 
 ### Artifacts
 
-Lista prevista. Ajustar antes do início funcional.
-
 - created: .pose/project/specs/2026-12-31-pose-patch-digest-ignores-local-compression.md
 - created: .pose/project/adr/2026-12-31-binary-patches-named-by-blob.md
 - created: .pose/knowledge/reports/2027-01-01-patch-digest-compression-library.md
-- modified: pose-mcp/internal/cli/artifact_integrity.go
+- created: .pose/project/changelogs/unreleased/pose-patch-digest-ignores-local-compression.md
+- created: pose-mcp/internal/cli/patch_binary_sets.go
 - created: pose-mcp/internal/cli/patch_digest_compression_test.go
-
-O fragmento de changelog e os trechos de `POSE.md` com suas cópias entram na lista quando o texto for definido.
+- modified: pose-mcp/internal/cli/artifact_integrity.go
+- modified: pose-mcp/internal/cli/help_catalog.go
+- modified: pose-mcp/internal/cli/review_closeout.go
+- modified: .pose/project/adr/2026-12-06-patch-rendering-full-index.md
+- modified: pose-mcp/internal/cli/artifact_check_show3_round34_test.go
+- modified: pose-mcp/internal/cli/change_set_streamed_digest_test.go
+- modified: pose-mcp/internal/cli/governance_operation_performance_test.go
+- modified: pose-mcp/internal/cli/index_batched_reads_test.go
+- modified: pose-mcp/internal/cli/index_recorded_digests_test.go
+- modified: pose-mcp/internal/cli/index_show2_seeded_round28_test.go
+- modified: pose-mcp/internal/cli/patch_compression_round31_test.go
+- modified: pose-mcp/internal/cli/patch_inputs_test.go
+- modified: pose-mcp/internal/cli/patch_origin_round33_test.go
 
 ### Delivery targets
 

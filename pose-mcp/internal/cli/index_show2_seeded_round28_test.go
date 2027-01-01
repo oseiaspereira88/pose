@@ -165,7 +165,7 @@ func TestTheNoReuseCommandsKeepASeededShow2Set(t *testing.T) {
 	assertWarnings("patch-rendering-unverified")
 }
 
-// A failed show/3 stream, unlike a legacy warning, must abort after the
+// A failed stream of the current rendering, unlike a legacy warning, must abort after the
 // actual patch read and leave the previously committed generation intact.
 func TestFailedShow3StreamPreservesGeneration(t *testing.T) {
 	root, _ := installFreshInstance(t)
@@ -193,7 +193,7 @@ func TestFailedShow3StreamPreservesGeneration(t *testing.T) {
 	}
 	code, out := runPose(t, root, "index", "--no-reuse")
 	after := posemodel.IndexReads(store).ReadIndexGeneration()
-	if code == 0 || !strings.Contains(out, "show/3 patch stream") || !strings.Contains(out, "alpha") || after.Status != posemodel.IndexGenerationCurrent || after.Descriptor.GenerationID != before.Descriptor.GenerationID {
+	if code == 0 || !strings.Contains(out, patchRenderingVersion+" patch stream") || !strings.Contains(out, "alpha") || after.Status != posemodel.IndexGenerationCurrent || after.Descriptor.GenerationID != before.Descriptor.GenerationID {
 		t.Fatalf("code=%d %.1200s", code, out)
 	}
 }

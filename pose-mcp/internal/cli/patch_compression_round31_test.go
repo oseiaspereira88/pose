@@ -34,8 +34,9 @@ func TestABinaryPatchIgnoresTheConfiguredCompression(t *testing.T) {
 	os.WriteFile(filepath.Join(root, "f.bin"), []byte(body.String()), 0o644)
 	git("add", "f.bin")
 	git("commit", "-q", "-m", "binary")
+	// Both renderings: show/3 still verifies the digests published with it.
 	render := func() string {
-		return fmt.Sprintf("%x", sha256.Sum256(git(patchShowArgs("HEAD")...)))
+		return fmt.Sprintf("%x %x", sha256.Sum256(git(patchShowArgsCompressed("HEAD")...)), sha256.Sum256(git(patchShowArgs("HEAD")...)))
 	}
 	want := render()
 	for _, level := range []string{"0", "9"} {
@@ -53,7 +54,9 @@ func TestABinaryPatchIgnoresTheConfiguredCompression(t *testing.T) {
 
 // Batch round 32, Upgrade16: a show/3 digest published before the
 // compression pin, under core.compression=0, keeps its identity when
-// --no-reuse renders it again; a digest no rendering derives is read fresh.
+// --no-reuse renders it again. A digest no rendering derives stands
+// unverified, since the set changes a binary file (ADR
+// binary-patches-named-by-blob, decision 3).
 func TestAShow3DigestFromBeforeThePinKeepsItsIdentity(t *testing.T) {
 	root := t.TempDir()
 	git := func(args ...string) []byte {
@@ -77,7 +80,8 @@ func TestAShow3DigestFromBeforeThePinKeepsItsIdentity(t *testing.T) {
 	sha := strings.TrimSpace(string(git("rev-parse", "HEAD")))
 	order := []posemodel.SpecTrailerLogEntry{{SHA: sha, Specs: []string{"s"}}}
 	before := sha256.Sum256(git(patchShowArgsBeforeThePin("--format=", sha, "--")...))
-	pinned := sha256.Sum256(git(patchShowArgs("--format=", sha, "--")...))
+	pinned := sha256.Sum256(git(patchShowArgsCompressed("--format=", sha, "--")...))
+	fresh := sha256.Sum256(git(patchShowArgs("--format=", sha, "--")...))
 	if before == pinned {
 		t.Fatal("the fixture renders the same patch with and without the pin")
 	}
@@ -85,16 +89,14 @@ func TestAShow3DigestFromBeforeThePinKeepsItsIdentity(t *testing.T) {
 		digest   []byte
 		verified bool
 	}{"before the pin": {before[:], true}, "pinned": {pinned[:], true}, "neither": {make([]byte, 32), false}} {
-		recorded := map[string]recordedPatch{"s": {digest: tc.digest, rendering: patchRenderingVersion}}
+		recorded := map[string]recordedPatch{"s": {digest: tc.digest, rendering: patchRenderingCompressed}}
 		_, _, pending := recordedPatchDecisions(nil, root, order, recorded, map[string]bool{"s": true}, true, true)
-		kept, mismatched := settleShow3Origins(nil, root, order, pending, map[string][]byte{"s": pinned[:]})
-		// Batch round 34, Proof18: a digest no rendering derives is not
-		// kept unverified: it is a mismatch its caller fails on.
-		if tc.verified && !bytes.Equal(kept["s"], tc.digest) {
-			t.Errorf("Upgrade16 %s: the recorded digest was not kept: %x", name, kept["s"])
+		kept, unverified, mismatched := settlePendingSets(nil, root, order, pending, map[string][]byte{"s": fresh[:]})
+		if !bytes.Equal(kept["s"].digest, tc.digest) || kept["s"].rendering != patchRenderingCompressed || len(mismatched) != 0 {
+			t.Errorf("Upgrade16 %s: the recorded digest was not kept: %+v %v", name, kept["s"], mismatched)
 		}
-		if !tc.verified && (kept["s"] != nil || !strings.Contains(mismatched["s"], "cannot be verified")) {
-			t.Errorf("Proof18 %s: an unverified show/3 digest was kept: %x %q", name, kept["s"], mismatched["s"])
+		if verified := unverified["s"] == nil; verified != tc.verified {
+			t.Errorf("%s: verified=%v, want %v", name, verified, tc.verified)
 		}
 	}
 }
