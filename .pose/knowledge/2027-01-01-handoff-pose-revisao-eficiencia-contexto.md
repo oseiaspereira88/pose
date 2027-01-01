@@ -35,15 +35,20 @@ estudo ainda se aplica antes de reutilizá-lo.
 
 ## Next checks
 
-1. Abra apenas o prompt em uma sessão nova e confirme a revisão a avaliar.
-2. Registre o diagnóstico independente antes de abrir o arquivo histórico.
-3. Confira o SHA-256 indicado no prompt e siga as etapas de comparação e parecer.
+1. Leia o [prompt](reports/pose-context-efficiency/README.md) e os achados
+   iniciais. Confira o SHA-256 do [kit histórico](reports/pose-context-efficiency/POSE-kit-integrado-v3.zip)
+   e consulte as evidências desde o início.
+2. Confirme o SHA das entregas e registre, antes de medir, como cada hipótese
+   poderia ser refutada. Inclua casos novos e medições por método próprio.
+3. Confronte as evidências, explique divergências e emita um parecer sobre a
+   necessidade da frente, seu escopo e suas prioridades.
 
 ## Risks
 
-Uma sessão que já conhece as conclusões anteriores pode repetir suas
-premissas. Registre qualquer exposição prévia. Evite confundir a revisão
-que contém o material de apoio com a revisão em que as entregas ocorreram.
+O volume produzido por um comando pode diferir do contexto recebido pelo
+modelo. Verifique o que cada agente leu desde a implementação inicial.
+Questione a seleção dos casos anteriores e a própria proposta de agrupar
+fluxos, CLI e MCP. Registre também resultados negativos ou inconclusivos.
 
 ## Next owner
 
