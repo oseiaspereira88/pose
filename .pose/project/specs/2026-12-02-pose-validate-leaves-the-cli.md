@@ -72,7 +72,7 @@ O que não está nos requisitos abaixo.
 - created: pose-mcp/internal/validate/reuse.go
 - created: pose-mcp/internal/validate/carry.go
 - created: pose-mcp/internal/validate/carry_test.go
-- removed: pose-mcp/internal/cli/validate_carry.go
+- modified: pose-mcp/internal/cli/validate_carry.go
 - removed: pose-mcp/internal/cli/validate_scope.go
 - created: .pose/execution/starts/pose-validate-leaves-the-cli.json
 - modified: pose-mcp/internal/cli/validate.go
@@ -142,7 +142,12 @@ R1 cobre matrizes, filtros, concorrência, barreira exclusiva, cancelamento e de
 
 ### Execution log
 
-- self-review: at=2027-01-01T14:43:38Z session=same passes=1 findings=1 fixed=1 stop=clean
+- self-review: at=2027-01-01T14:43:38Z session=same passes=1 findings=2 fixed=2 stop=clean
+
+2027-01-01 · `pose index` recusou a árvore: pose-validation-and-review-cost-less, já
+fechada, declara `internal/cli/validate_carry.go` como ponto de entrada, e a mudança
+tinha removido o arquivo. As ligações da CLI com o reaproveitamento voltaram a esse
+caminho; as regras continuam em `internal/validate`.
 
 2027-01-01 · R2. `Project.Run` recebe portas e um observador e faz a execução inteira: fixa o HEAD, lê a matriz, seleciona ou reaproveita, executa e vincula o material. Inspeção de Git, seleção por escopo, registros de testes, identidade do motor e lugar do cache saíram da CLI, que ficou com flags e impressão. Comparado com o motor de cd44ad6eb em 71 execuções sobre uma fixture, em inglês e português, com filtros, escopo alterado, reaproveitamento, exportações e oito matrizes ou árvores inválidas: código, stdout, stderr e arquivos iguais, fora horários e durações. A revisão própria recolocou comentários que a divisão anterior deixou soltos.
 
