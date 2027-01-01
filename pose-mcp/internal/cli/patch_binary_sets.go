@@ -149,10 +149,10 @@ func unverifiedBinaryEntry(spec string, paths []string) string {
 }
 
 // warnUnverifiedPatch says on stderr that spec's own set stands unverified,
-// for the commands that judge one spec: its check and its closeout.
+// for the commands that judge one spec. Without a spec, every set is named.
 func warnUnverifiedPatch(stderr io.Writer, entries []string, spec string) {
 	for _, entry := range entries {
-		if strings.HasPrefix(entry, spec+"\x00\x00") {
+		if owner, paths, _ := strings.Cut(entry, "\x00"); strings.HasPrefix(paths, "\x00") && (spec == "" || owner == spec) {
 			message, _ := patchRenderingDriftMessage(entry)
 			cliout.NewPlain(stderr, stderr).Hint(message)
 		}

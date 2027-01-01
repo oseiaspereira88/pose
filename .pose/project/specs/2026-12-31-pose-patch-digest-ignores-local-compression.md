@@ -10,7 +10,7 @@ priority:
 components: pose-mcp
 task_type: bugfix
 surface: standard
-delivers:
+delivers: capability:patch-digest-ignores-local-compression
 ---
 
 # Spec: O digest de um patch não depende da compressão da máquina
@@ -83,6 +83,7 @@ Renderização e verificação de patches na CLI, ADR e manual.
 - modified: pose-mcp/internal/cli/artifact_integrity.go
 - modified: pose-mcp/internal/cli/help_catalog.go
 - modified: pose-mcp/internal/cli/review_closeout.go
+- modified: pose-mcp/internal/cli/surface_check.go
 - modified: .pose/project/adr/2026-12-06-patch-rendering-full-index.md
 - modified: pose-mcp/internal/cli/artifact_check_show3_round34_test.go
 - modified: pose-mcp/internal/cli/change_set_streamed_digest_test.go
@@ -95,6 +96,7 @@ Renderização e verificação de patches na CLI, ADR e manual.
 - modified: pose-mcp/internal/cli/patch_origin_round33_test.go
 
 ### Delivery targets
+- capability:patch-digest-ignores-local-compression module:pose-mcp profile:composed-capability entrypoint:pose-mcp/cmd/pose/main.go
 
 ### API/contract changes
 
@@ -116,12 +118,12 @@ Nenhuma migração. Conjuntos novos usam `show/4` e os publicados mantêm sua ve
 - [x] Decidir D2 e escrever a ADR
 
 ### Implementation
-- [ ] Criar a renderização `show/4` (R2, R8)
-- [ ] Tratar a divergência em conjuntos com binários (R4, R5, R7)
+- [x] Criar a renderização `show/4` (R2, R8)
+- [x] Tratar a divergência em conjuntos com binários (R4, R5, R7)
 
 ### Validation
-- [ ] Testar R2 com duas saídas de compressão diferentes para o mesmo commit
-- [ ] Indexar este repositório no contêiner em que a falha foi observada
+- [x] Testar R2 com duas saídas de compressão diferentes para o mesmo commit
+- [x] Indexar este repositório no contêiner em que a falha foi observada
 
 ## 5. Decisions
 
@@ -178,14 +180,28 @@ Teste com um Git substituto que comprime de outra forma o mesmo blob. Testes neg
 
 A diferença está no bloco comprimido do GIF. As evidências do repositório trazem `go1.27.3-X:nodwarf5`, sufixo do Go empacotado pelo Fedora, que usa a zlib-ng no lugar da zlib. Versões diferentes da própria zlib-ng também divergem, então uma atualização da distribuição pode causar a mesma recusa na máquina de origem.
 
+2027-01-01 · Implementação. Testes em `patch_digest_compression_test.go`: R2 compara dois níveis de compressão do mesmo blob, que mudam `show/3` e não mudam `show/4`; R3 e R6 verificam um conjunto de texto `show/3` sem leitura extra; R5 e R7 recusam digest adulterado em texto, em texto disfarçado por atributo local e em `show/4`; R4 passa pelos comandos `index`, `check`, `artifact-check` e `surface-check`, e pela leitura do grafo no `close`.
+
+2027-01-01 · R4 neste repositório, em 107b02f81, com a zlib clássica do contêiner: `pose index --no-reuse` terminou com sucesso. Dos 777 conjuntos, nenhum foi removido, e só mudaram os das duas specs em andamento. Houve um aviso, para `pose-clean-activation-evidence` e `docs-site/docs/assets/demo.gif`.
+
+2027-01-01 · R8. Um motor compilado de 9e3106e61 indexou com `--no-reuse` um repositório publicado em `show/4`. Ele calculou tudo de novo em `show/3`, sem mensagem: o conjunto de texto manteve a identidade, e o conjunto com binário recebeu outra. O motor novo, em seguida, manteve as identidades que encontrou.
+
+2027-01-01 · `pose validate --strict --module pose-mcp --report` em 288da1aee, com a zlib clássica: 252 checks, 252 aprovados.
+
+- self-review: at=2027-01-01T05:13:28Z session=same passes=3 findings=4 fixed=4 stop=clean
+
 ### Known gaps
 
+- `pose roadmap-check` e a atualização do índice dentro de `pose validate` leem o mesmo grafo e não repetem o aviso. Nenhum deles apresenta o conjunto como verificado.
+- Texto marcado como binário por atributo versionado (`-diff`, `binary`) também é comprimido em `show/3`. Um conjunto publicado assim ainda é recusado onde não se reproduz.
+- Uma versão anterior do motor não conhece `show/4` (R8): as máquinas que publicam o índice precisam ser atualizadas juntas.
+- A verificação em duas máquinas foi simulada em uma só, trocando a biblioteca de compressão.
 - A versão exata da biblioteca na máquina que publicou não foi lida, só inferida da reprodução do digest.
 
 ## 7. Final Report
 
 ### Delivered scope
 
-Nada implementado. Spec em rascunho.
+Renderização `show/4` para digests novos e conjuntos `show/3` com binários mantidos com aviso quando não se reproduzem. Falta a revisão separada.
 
 ### Follow-ups

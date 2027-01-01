@@ -219,7 +219,7 @@ func TestTheCommandsKeepABinarySetUnverified(t *testing.T) {
 		return id
 	}
 	id := seed(nil)
-	for _, args := range [][]string{{"index"}, {"index"}, {"index", "--quiet"}, {"index", "--no-reuse"}, {"check", "--quiet"}, {"artifact-check", "--spec", "alpha"}, {"artifact-check", "--spec", "alpha", "--json"}} {
+	for _, args := range [][]string{{"index"}, {"index"}, {"index", "--quiet"}, {"index", "--no-reuse"}, {"check", "--quiet"}, {"artifact-check", "--spec", "alpha"}, {"artifact-check", "--spec", "alpha", "--json"}, {"surface-check", "--spec", "alpha"}, {"surface-check"}} {
 		_, out := runPose(t, root, args...)
 		flat := strings.Join(strings.Fields(out), " ")
 		if !strings.Contains(flat, "src/demo.gif") || !strings.Contains(flat, "unverified") && !strings.Contains(flat, "sem verificação") {
